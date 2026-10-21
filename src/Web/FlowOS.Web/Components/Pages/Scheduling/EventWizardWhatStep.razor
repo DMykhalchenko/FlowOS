@@ -11,7 +11,7 @@
    stops the step being left — a name is required — is the model's. *@
 
 <div class="wzt">
-    <EventWizardOrganiserRow Hidden="@Model.IsEditing" Organiser="Model.Organiser" OrganiserChanged="OnOrganiserChanged" />
+    <EventWizardOrganiserRow Hidden="@Model.IsEditing" Organiser="Model.Organiser" OrganiserChanged="OnOrganiserChanged" RequestedStudioId="Model.RequestedStudioId" OnRequested="OnRequested" />
 
     <div class="wzt-group">
         <div class="wzt-head"><span class="wzt-label">@Shared["Wizard.What.Type"]</span></div>
@@ -100,6 +100,12 @@
     private bool Has(WhatError error) => Errors.Contains(error);
 
     private async Task ChangedAsync() => await OnChanged.InvokeAsync();
+
+    private async Task OnRequested(RequestableStudio studio)
+    {
+        Model.SetRequestedStudio(studio.TenantId, studio.Name);
+        await ChangedAsync();
+    }
 
     private async Task OnOrganiserChanged(EventOrganiser organiser)
     {

@@ -3009,6 +3009,24 @@ Submitted: {SubmittedAt}</value>
   <data name="Wizard.Who.SelfLeads" xml:space="preserve">
     <value>Leads · {0}</value>
   </data>
+  <data name="Wizard.Organiser.RoleRequest" xml:space="preserve">
+    <value>by request</value>
+  </data>
+  <data name="Wizard.Event.FinishRequest" xml:space="preserve">
+    <value>Send to the studio</value>
+  </data>
+  <data name="Wizard.Review.OrganiserRequest" xml:space="preserve">
+    <value>Organiser · needs confirmation</value>
+  </data>
+  <data name="Wizard.Review.RequestValue" xml:space="preserve">
+    <value>{0} · request</value>
+  </data>
+  <data name="Wizard.Review.RequestHall" xml:space="preserve">
+    <value>{0} · the studio assigns the hall</value>
+  </data>
+  <data name="Wizard.Review.RequestNote" xml:space="preserve">
+    <value>The studio will see the request in «Needs action». The class appears in its schedule once it confirms.</value>
+  </data>
   <data name="Wizard.Who.PayNoChannel" xml:space="preserve">
     <value>Prepayment — when payments are connected.</value>
   </data>

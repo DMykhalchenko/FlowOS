@@ -14,7 +14,7 @@
 
 <div class="wzo">
     <div class="wzo-group">
-        @if (Model.IsSelf)
+        @if (Model.IsPersonal)
         {
             <EventWizardSelfLeaderRow />
         }
@@ -59,7 +59,7 @@
 
     @* «Особисто» (board EventPayTerms, D21-P1/P2): the teacher sets the payment terms of her own class — when it is paid and the first-lesson offer. A studio's class takes
        the studio's own rules (its policy and the fact line below), so none of this is drawn for it. *@
-    @if (Model.IsSelf)
+    @if (Model.IsPersonal)
     {
         <div class="wzo-group">
             <div class="wzo-label-b">@Shared["Wizard.Who.Pay"]</div>
@@ -132,7 +132,7 @@
     // «+ Додати інструктора» in the sheet «Хто веде»: the page owns the quick-add sheet and the tenant, so this only asks. No delegate = no such key in the sheet.
     [Parameter] public EventCallback OnAddInstructor { get; set; }
 
-    private bool TrialPolicyApplies => StudioTrialPolicy && !Model.IsSelf && Model.Price > 0;
+    private bool TrialPolicyApplies => StudioTrialPolicy && !Model.IsPersonal && Model.Price > 0;
 
     // Board EventPayTerms: the display order of «Перше заняття» is Безкоштовно · −50% · Повна · Своя, decoupled from the enum's numbers.
     private static readonly EventTrial[] TrialOrder = [EventTrial.Free, EventTrial.Half, EventTrial.Full, EventTrial.Custom];

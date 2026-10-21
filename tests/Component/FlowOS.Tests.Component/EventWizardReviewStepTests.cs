@@ -211,5 +211,43 @@ public sealed class EventWizardReviewStepTests : FlowOSTestContext
 
         Assert.Contains("Камерний зал", Row(cut, 2));
     }
+
+    // #7431 S6b, board EventOrgReq: a request names the studio asked first, says the hall is the studio's to assign, and the «Хто» is the teacher herself.
+    [Fact]
+    public void ARequest_NamesTheStudio_TheHallTheStudioAssigns_AndTheTeacherHerself()
+    {
+        var model = Model();
+        model.SetRequestedStudio(Guid.NewGuid(), "Йога-лофт «Тиша»");
+        model.Price = 350m;
+        var cut = Render<EventWizardReviewStep>(p => p
+            .Add(x => x.Model, model)
+            .Add(x => x.Halls, Halls)
+            .Add(x => x.Instructors, Teachers)
+            .Add(x => x.Disciplines, Disciplines)
+            .Add(x => x.OwnName, "Марія Бондар")
+            .Add(x => x.OnEdit, EventCallback.Factory.Create<int>(this, _edited.Add)));
+
+        Assert.Equal(6, cut.FindAll(".wzr-row").Count);
+        Assert.Contains("needs confirmation", cut.FindAll(".wzr-lbl")[0].TextContent);
+        Assert.Equal("Йога-лофт «Тиша» · request", Row(cut, 0));
+        Assert.Equal("Йога-лофт «Тиша» · the studio assigns the hall", Row(cut, 3));
+        Assert.Equal("Марія Бондар", Row(cut, 4));
+        Assert.DoesNotContain("in the hall", Row(cut, 5));
+        Assert.Contains("The studio will see the request", cut.Find(".wzr-note").TextContent);
+    }
+
+    [Fact]
+    public void ARequest_WithAFreeFirstClass_SaysSoBesideThePrice()
+    {
+        var model = Model();
+        model.SetRequestedStudio(Guid.NewGuid(), "Студія");
+        model.Price = 350m;
+        model.Trial = EventTrial.Free;
+
+        var cut = RenderReview(model);
+
+        Assert.Contains("350", Row(cut, 5));
+        Assert.True(Row(cut, 5).Split(" · ").Length == 3);
+    }
 }
 

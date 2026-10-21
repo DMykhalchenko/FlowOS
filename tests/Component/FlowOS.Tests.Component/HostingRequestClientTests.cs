@@ -90,4 +90,19 @@ public sealed class HostingRequestClientTests
 
         Assert.Equal(["Абрикос", "Яблуня"], result.Select(s => s.Name));
     }
+
+    // Review of #8232: the list is read when the wizard opens; the right to ask is asked AGAIN at send, before a draft is made. The services hold no scheduling handlers, so a
+    // send that got past the check would fail on resolving one — with another message; the right one proves the refusal came first.
+    [Fact]
+    public async Task Sending_ToAStudioThatIsNoLongerAskable_IsRefused_BeforeAnythingIsMade()
+    {
+        var studio = TenantId.New();
+        var client = ClientFor([Collaboration(studio.Value, "Студія «Рух»", status: "Ended")], [LinkedRosterEntry(studio)]);
+        var draft = new HostingRequestDraft("Запит", DateTimeOffset.UtcNow.AddDays(3), DateTimeOffset.UtcNow.AddDays(3).AddHours(1), 10, "Hatha", null, null, FlowOS.BuildingBlocks.Domain.Online.ClassFormat.InPerson, null, null);
+
+        var ex = await Assert.ThrowsAsync<InvalidOperationException>(() => client.SendRequestAsync(Teacher, studio.Value, draft, CancellationToken.None));
+
+        Assert.Equal("slot_hosting.studio_not_askable", ex.Message);
+    }
 }
+

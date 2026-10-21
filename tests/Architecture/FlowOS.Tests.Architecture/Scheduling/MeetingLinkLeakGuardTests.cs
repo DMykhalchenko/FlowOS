@@ -36,6 +36,8 @@ public sealed class MeetingLinkLeakGuardTests
         typeof(CreateScheduleSlotCommand).FullName!,
         // #7860 — the wizard's draft is an INPUT that carries the link in, born online like the single-class create.
         typeof(CreateScheduleSlotDraftCommand).FullName!,
+        // #7431 S6b — the teacher's request to a studio is an INPUT that carries her own online link IN (draft, then send); nothing reads it back out through this type.
+        typeof(FlowOS.Web.Scheduling.HostingRequestDraft).FullName!,
         typeof(UpdateScheduleSlotCommand).FullName!,
         // #6978 slice 5 — the series create is an INPUT that carries the link in, exactly like the single-class create.
         typeof(CreateSlotSeriesCommand).FullName!,

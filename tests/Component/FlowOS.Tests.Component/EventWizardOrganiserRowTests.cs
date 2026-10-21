@@ -180,9 +180,65 @@ public sealed class EventWizardOrganiserRowTests : FlowOSTestContext
         Assert.Empty(reported);
     }
 
+    // #7431 S6b (board EventOrg): below the person and the own space, the studios she may ASK — role «by request», the studio's rounded square.
+    private static readonly FlowOS.Web.Scheduling.RequestableStudio Asked = new(Guid.NewGuid(), "Йога-лофт «Тиша»", null);
+
+    private void TheseStudiosMayBeAsked() =>
+        Services.GetRequiredService<FlowOS.Web.Scheduling.IHostingRequestClient>()
+            .GetRequestableStudiosAsync(Arg.Any<FlowOS.BuildingBlocks.Domain.Platform.PlatformActorId>(), Arg.Any<CancellationToken>())
+            .Returns(Task.FromResult<IReadOnlyList<FlowOS.Web.Scheduling.RequestableStudio>>([Asked]));
+
+    [Fact]
+    public void WithTheFlagOn_TheSheetListsTheStudiosSheMayAsk_AfterTheOwnSpace_AsByRequest()
+    {
+        Services.AddSingleton<IReleaseFlagGate>(new OnlyReleaseFlagGate(ReleaseFlags.SchedulingEventWizardSelf));
+        TheseStudiosMayBeAsked();
+        var cut = RenderRow(FlowOSRoles.Teacher, tenant: true, studioName: "Простір Дихання", ownName: "Марія Коваленко");
+
+        cut.Find(".wzr-row").Click();
+        var items = cut.FindAll(".wzc-item");
+
+        Assert.Equal(3, items.Count);
+        Assert.Contains("Йога-лофт «Тиша»", items[2].TextContent);
+        Assert.Contains("by request", items[2].TextContent);
+        Assert.Single(items[2].QuerySelectorAll(".wza--space"));
+    }
+
+    [Fact]
+    public void WithTheFlagOff_NoStudioIsOfferedForARequest()
+    {
+        TheseStudiosMayBeAsked();
+        var cut = RenderRow(FlowOSRoles.Teacher, tenant: true, studioName: "Простір Дихання", ownName: "Марія Коваленко");
+
+        cut.Find(".wzr-row").Click();
+
+        Assert.Equal(2, cut.FindAll(".wzc-item").Count);
+    }
+
+    [Fact]
+    public void ChoosingAStudioToAsk_ReportsThatStudio_AndTheRowThenNamesIt()
+    {
+        Services.AddSingleton<IReleaseFlagGate>(new OnlyReleaseFlagGate(ReleaseFlags.SchedulingEventWizardSelf));
+        TheseStudiosMayBeAsked();
+        var reported = new List<FlowOS.Web.Scheduling.RequestableStudio>();
+        var cut = RenderRow(FlowOSRoles.Teacher, tenant: true, studioName: "Простір Дихання", ownName: "Марія Коваленко", onRequested: reported.Add);
+        var dock = Services.GetRequiredService<ShellDockState>();
+
+        cut.Find(".wzr-row").Click();
+        cut.FindAll(".wzc-item")[2].Click();
+        cut.InvokeAsync(() => dock.Current!.Keys!.Last().OnClick.InvokeAsync());
+        Assert.Equal([Asked], reported);
+
+        var asking = RenderRow(FlowOSRoles.Teacher, tenant: true, studioName: "Простір Дихання", ownName: "Марія Коваленко",
+            organiser: EventOrganiser.RequestStudio, requestedStudio: Asked.TenantId);
+        Assert.Contains("Йога-лофт «Тиша»", asking.Find(".wzr-row").TextContent);
+        Assert.Contains("by request", asking.Find(".wzr-row").TextContent);
+    }
+
     private IRenderedComponent<CascadingValue<Task<AuthenticationState>>> RenderRow(
         string role, bool tenant, bool hidden = false, string? studioName = null, string? ownName = null,
-        EventOrganiser organiser = EventOrganiser.OwnSpace, Action<EventOrganiser>? onChanged = null)
+        EventOrganiser organiser = EventOrganiser.OwnSpace, Action<EventOrganiser>? onChanged = null,
+        Guid? requestedStudio = null, Action<FlowOS.Web.Scheduling.RequestableStudio>? onRequested = null)
     {
         var claims = new List<Claim> { new(ClaimTypes.Name, "Person"), new(ClaimTypes.Role, role) };
         if (tenant) claims.Add(new Claim("tenant_id", TenantId.ToString()));
@@ -200,6 +256,8 @@ public sealed class EventWizardOrganiserRowTests : FlowOSTestContext
             .AddChildContent<EventWizardOrganiserRow>(child => child
                 .Add(c => c.Hidden, hidden)
                 .Add(c => c.Organiser, organiser)
+                .Add(c => c.RequestedStudioId, requestedStudio)
+                .Add(c => c.OnRequested, EventCallback.Factory.Create<FlowOS.Web.Scheduling.RequestableStudio>(this, st => onRequested?.Invoke(st)))
                 .Add(c => c.OrganiserChanged, EventCallback.Factory.Create<EventOrganiser>(this, o => onChanged?.Invoke(o)))));
     }
 }

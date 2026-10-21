@@ -47,10 +47,14 @@
         <FlowSegmented Items="_durationLabels" AriaLabel="@Shared["Wizard.When.Duration"].Value" ActiveIndex="DurationIndex" ActiveIndexChanged="OnDurationChanged" />
     </div>
 
-    <div class="wzw-group">
-        <div class="wzw-head"><span class="wzw-label">@Shared["Wizard.When.Repeat"]</span></div>
-        <FlowSegmented Items="_repeatLabels" AriaLabel="@Shared["Wizard.When.Repeat"].Value" ActiveIndex="(int)Model.Repeat" ActiveIndexChanged="OnRepeatChanged" />
-    </div>
+    @* A request to a studio is ONE class in one window — the studio confirms a class, not a series (D21-O3) — so no repeat is offered for it. *@
+    @if (!Model.IsRequest)
+    {
+        <div class="wzw-group">
+            <div class="wzw-head"><span class="wzw-label">@Shared["Wizard.When.Repeat"]</span></div>
+            <FlowSegmented Items="_repeatLabels" AriaLabel="@Shared["Wizard.When.Repeat"].Value" ActiveIndex="(int)Model.Repeat" ActiveIndexChanged="OnRepeatChanged" />
+        </div>
+    }
 
     @if (Model.Repeat == EventRepeat.Custom)
     {

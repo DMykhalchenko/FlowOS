@@ -165,4 +165,16 @@ public sealed class EventWizardWhenStepTests : FlowOSTestContext
     {
         Assert.Empty(RenderStep().FindAll(".wzw-err"));
     }
+
+    // #7431 S6b: the studio confirms ONE class, so a request offers no repeat.
+    [Fact]
+    public void ForARequest_NoRepeatIsOffered()
+    {
+        var model = EventWizardModel.CreateDefault(new DateTime(2026, 10, 14, 17, 25, 0));
+        model.SetRequestedStudio(Guid.NewGuid(), "Студія");
+
+        var cut = Render<EventWizardWhenStep>(p => p.Add(x => x.Model, model));
+
+        Assert.DoesNotContain("Repeat", cut.Markup);
+    }
 }

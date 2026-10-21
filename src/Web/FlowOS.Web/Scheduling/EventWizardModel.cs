@@ -38,6 +38,8 @@ public enum EventOrganiser
 {
     OwnSpace = 0,
     Self = 1,
+    // A studio the teacher ASKS to host her class (D21-O3): she is the teacher and the class is hers, the studio assigns the hall when it confirms (DEC-373).
+    RequestStudio = 2,
 }
 
 // Step 4 «Перше заняття» for «особисто» (board EventPayTerms, D21-P2): four quick choices that all become the one TrialOffer the slot stores. «Своя» is a percent the teacher
@@ -147,6 +149,24 @@ public sealed class EventWizardModel
 
     public bool IsSelf => Organiser == EventOrganiser.Self;
 
+    // A class the teacher asks a studio to host: no hall of hers, no roster to lead it, one class in one window — the studio answers it (confirms with a hall, or declines).
+    public bool IsRequest => Organiser == EventOrganiser.RequestStudio;
+
+    // The two modes where the teacher leads her own class and a studio's roster, hall and policies are not hers to set: the personal class and the request.
+    public bool IsPersonal => IsSelf || IsRequest;
+
+    public Guid? RequestedStudioId { get; private set; }
+    public string RequestedStudioName { get; private set; } = string.Empty;
+
+    // Choosing a studio to ask: the organiser becomes the request, a series is not a request (the studio confirms one class), and a different studio replaces the first.
+    public void SetRequestedStudio(Guid studioTenantId, string studioName)
+    {
+        SetOrganiser(EventOrganiser.RequestStudio);
+        RequestedStudioId = studioTenantId;
+        RequestedStudioName = studioName;
+        Repeat = EventRepeat.Once;
+    }
+
     // «Особисто» in a RENTED hall (D21-O4): the studio and the hall of a rental the teacher holds. Both or neither; only meaningful for the personal organiser, and the
     // hall is the studio's own — never one of the teacher's studio roster, which is why it is not HallId.
     public Guid? RentalStudioId { get; private set; }
@@ -182,7 +202,7 @@ public sealed class EventWizardModel
     };
 
     // A discount needs a price to take it from: a free class carries no offer whatever the control last said (the domain refuses one: scheduling.discount_on_free_class).
-    public PaymentTerms? TermsForSave() => IsSelf ? PaymentTerms.Create(PayTiming, Price > 0 ? TrialOffer : TrialOffer.None) : null;
+    public PaymentTerms? TermsForSave() => IsPersonal ? PaymentTerms.Create(PayTiming, Price > 0 ? TrialOffer : TrialOffer.None) : null;
     public Guid? HallId { get; set; }
     // The chosen hall's capacity travels with its id so the seat ceiling is a MODEL bound every path sees — the stepper,
     // a progress-jump and the save — not a UI-only clamp that holds solely while step 4 is on screen (code review #7317 S4a).
@@ -370,6 +390,8 @@ public sealed class EventWizardModel
             return;
 
         Organiser = organiser;
+        RequestedStudioId = null;
+        RequestedStudioName = string.Empty;
         ClearHall();
         ClearRental();
         InstructorId = null;
@@ -390,7 +412,7 @@ public sealed class EventWizardModel
     public IReadOnlyList<WhereError> ValidateWhere()
     {
         var errors = new List<WhereError>();
-        if (IsOffline && Place == EventPlace.InStudio && (IsSelf ? RentalHallId is null : HallId is null))
+        if (IsOffline && Place == EventPlace.InStudio && !IsRequest && (IsSelf ? RentalHallId is null : HallId is null))
             errors.Add(WhereError.HallRequired);
         if (IsOffline && Place == EventPlace.Elsewhere && string.IsNullOrWhiteSpace(Address))
             errors.Add(WhereError.AddressRequired);
@@ -405,13 +427,13 @@ public sealed class EventWizardModel
     public IReadOnlyList<WhoError> ValidateWho()
     {
         var errors = new List<WhoError>();
-        if (InstructorId is null && !IsSelf)
+        if (InstructorId is null && !IsPersonal)
             errors.Add(WhoError.TeacherRequired);
         if (Seats < 1 || (IsOffline && Place == EventPlace.InStudio && HallCapacity is { } cap && Seats > cap))
             errors.Add(WhoError.SeatsInvalid);
         if (Price < 0)
             errors.Add(WhoError.PriceNegative);
-        if (IsSelf && Price > 0 && Trial == EventTrial.Custom && CustomTrialPercent is not (>= 1 and <= 99))
+        if (IsPersonal && Price > 0 && Trial == EventTrial.Custom && CustomTrialPercent is not (>= 1 and <= 99))
             errors.Add(WhoError.TrialPercentInvalid);
 
         return errors;
