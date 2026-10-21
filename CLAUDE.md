@@ -52,10 +52,10 @@ Skills are invoked with `/skill-name`. Reserve them for substantive lifecycle ga
 
 ## UI Development — Spec, Mockup, Canon, Screenshots
 
-FlowOS UI work is spec-and-mockup driven — `docs/ui/` is the design source of truth, not a design tool:
+FlowOS UI work is **board driven** (owner ruling 2026-10-21): the only visual source is the approved board in `docs/ui/redesign/canvas/`, found through `docs/ui/redesign/board-index.md` (route or component → board). The agent does not draw or guess — no board means STOP and `нет доски: …` in the chat (`AGENTS.md` → *Before any UI change — board-index hard gate*). Specs and the older `mockup.html` below remain only where the index says `нет доски`:
 
 - **Specs** (`docs/ui/components/<Name>/spec.md`, `docs/ui/pages/<area>/spec.md`) define intended behavior, states, and canon cross-references (`§N` codes into `component-canon.md` / `page-canon.md`).
-- **Mockups** (`mockup.html` next to each spec) show the intended visual result — check these before implementing, not just the spec prose.
+- **Mockups** (`mockup.html` next to each spec) are the OLD canon: where the index names a board, the board wins and the mockup is not a source; where it says `нет доски`, the old mockup stays until the board is drawn — never draw a new one.
 - **Canon resolution**: `flowos canon <component-or-route>` / `flowos ui canon-check` resolves a component or route to its canon section and flags UI changes whose canon wasn't touched — run before opening a UI PR.
 - **Rationale-first discipline**: load the `/frontend-ux` skill before any UI/frontend change — it has the full canon-check gate, mobile-first ergonomics rules, and self-review checklist. Not optional for UI work.
 - **Runtime verification — driving a real browser is expected, not a last resort.** The Definition

@@ -92,7 +92,13 @@ If the task is a small tweak (one control, copy change), compress to 2–3 lines
 
 ## Step 2 — Canon check (before code, EVERY touch)
 
-**First — load the in-repo canon for THIS surface** (per-touch, not once per session; this is the AGENTS.md hard gate): resolve the target to `docs/ui/components/<Name>/{spec.md, mockup.html}` (a component) or `docs/ui/pages/<route>/{spec.md, mockup.html}` (a page), plus the relevant `component-canon.md` / `page-canon.md` § and any `brand-assets/` эталон the spec cites — and read them. `flowos canon <component|route>` surfaces the paths (flowos-ops#263). If the design must change, update the canon **spec-first** (mockup + spec + §) before code; **never invent a parallel mockup/artifact**; if canon is missing, STOP and flag.
+**First — find the approved board for THIS surface** (per-touch, not once per session; this is the AGENTS.md hard gate; owner ruling 2026-10-21). The visual source is ONE: the approved board in `docs/ui/redesign/canvas/`. Resolve the route or component through **`docs/ui/redesign/board-index.md`** → board (phone / `Desk*` / states) → the D-decisions that refine it. Open the board and the spec, and implement what the board shows. `docs/ui/**/mockup.html` is not a source where the index names a board.
+
+- **You do not draw or guess.** No new `mockup.html`, spec pictures or glyphs; no layout, spacing, colour, state or text that is not on the board. Only the invisible is yours: domain, data, tests, slicing, order, technique.
+- **No board, or the board does not cover this state → STOP at that place.** One line to the team chat: `нет доски: <screen/component> · <state> · <where in code>`. Take another slice. The owner has the board drawn; you put it into `canvas/` and implement it.
+- A picker, date or time field is a **template with its own board** (`FlowSelect` → `SelectPhone` / `SelectDesk` / `PickerRules`; date and time → `DatePhone` / `TimePhone` / `DateTimeDesk`) — find it in the index, never draw a variant.
+- The PR carries a `Board:` line with the board file, and 390 and 1440 px screenshots beside the board, same states.
+- `flowos canon <component|route>` still prints the old paths until flowos-ops resolves through the index — go by the index.
 
 Then load the reference material above. Key rules:
 

@@ -41,15 +41,17 @@ Finding a doc: the generated, always-fresh, ranked per-file index at `.tmp/flowo
 
 **Flowos-first — never reach for raw `gh`/API when a `flowos` command exists** (FOP §3). Then consult `docs/process/context-routing.md` for FlowOS routing; read only the docs relevant to the task; inspect the current implementation and repo format before proposing changes; delegate to a subagent in `.claude/agents/` when one fits (see [Subagents](#subagents)).
 
-### Before any UI change — canon-check hard gate
+### Before any UI change — board-index hard gate
 
-Before **any** change under `src/Web/**` (page, component, style, animation), STOP and load the canon FIRST — this is per-touch, not optional or once-per-session:
+Before **any** change under `src/Web/**` (page, component, style, animation), STOP and find the approved board FIRST — this is per-touch, not optional or once-per-session (owner ruling 2026-10-21):
 
-1. Resolve the target to its canon: `docs/ui/components/<Name>/{spec.md, mockup.html}` (a component) or `docs/ui/pages/<route>/{spec.md, mockup.html}` (a page), plus the relevant `component-canon.md` / `page-canon.md` section and any `brand-assets/` эталон the spec cites.
-2. Read them. If the design must change, update the canon **spec-first** (mockup + spec + §) BEFORE writing code.
-3. **Never invent a parallel mockup/artifact.** If canon is missing, STOP and flag it — do not guess.
+1. Resolve the route or component through **`docs/ui/redesign/board-index.md`** to its board in `docs/ui/redesign/canvas/` (phone, `Desk*` for 1440 px, states), plus the `decisions-D*.md` that refine it and the spec in `docs/ui/**/spec.md`.
+2. Read them and implement what the board shows. **The board is the only visual source**; where a board exists, an old `mockup.html` is not.
+3. **The agent does not draw or guess**: no `mockup.html`, spec picture or glyph of your own, and no layout, spacing, colour, state or text that is not on the board. If the board is missing or does not cover the state, STOP at that place and post `нет доски: <screen/component> · <state> · <where in code>` to the team chat; take another slice. The board is drawn in the owner's design chat, the owner approves, the agent puts it into `canvas/` and implements it.
+4. Only the invisible is the agent's call: domain, data, tests, slicing, order, technique.
+5. A UI PR carries a `Board:` line and 390/1440 px screenshots beside the board, same states; the reviewer compares to the board, not to the spec.
 
-The `frontend-ux` skill Step 2 *is* this check. Tooling to surface a component/page's canon: `flowos canon <component|route>` (flowos-ops#263).
+The `frontend-ux` skill Step 2 *is* this check. `flowos canon <component|route>` still points at the old `mockup.html` until flowos-ops resolves through the index — go by the index.
 
 **Daemon-maintained artifacts** — read these instead of querying GitHub directly: `.tmp/flowos/state/github-state.json` (daily GitHub snapshot), `.tmp/flowos/context-index/flowos-context-guide.md` (ranked doc map, rebuilt every commit), and the project reports, which are **not files in your checkout**: read them with `flowos report get project-health` / `flowos report get current-iteration` (built live by the daemon over gRPC; `flowos report generate` only regenerates the daemon's own copy, which lives inside its container — until flowos-ops#2197 its printed `/app/...` paths sent readers to a file they could not open). The `docs/reports/` copies are **retired stubs that never update**, and `release-readiness.md` was deleted outright in #3247 — this line named it for months after. Full table, freshness, and the 48-hour staleness rule are in the `flowos-tooling` skill.
 
