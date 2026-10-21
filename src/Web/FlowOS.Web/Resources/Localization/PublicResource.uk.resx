@@ -2290,6 +2290,9 @@
   <data name="Calendar.PageTitle" xml:space="preserve">
     <value>Календар</value>
   </data>
+  <data name="Calendar.Tomorrow" xml:space="preserve">
+    <value>Завтра</value>
+  </data>
   <data name="Calendar.Today" xml:space="preserve">
     <value>Сьогодні</value>
   </data>
@@ -2307,6 +2310,12 @@
   </data>
   <data name="Calendar.RoleAttending" xml:space="preserve">
     <value>відвідую</value>
+  </data>
+  <data name="Calendar.WeekMoved" xml:space="preserve">
+    <value>перенос</value>
+  </data>
+  <data name="Calendar.WeekMark" xml:space="preserve">
+    <value>відмітьте</value>
   </data>
   <data name="Calendar.ModeWeek" xml:space="preserve">
     <value>Тиждень</value>
@@ -5126,6 +5135,9 @@
   </data>
   <data name="Filter.PeriodHelp" xml:space="preserve">
     <value>Період запамʼятовується для цієї стрічки на цьому пристрої.</value>
+  </data>
+  <data name="Filter.Category.Role" xml:space="preserve">
+    <value>Роль</value>
   </data>
   <data name="Filter.Category.Discipline" xml:space="preserve">
     <value>Дисципліна</value>

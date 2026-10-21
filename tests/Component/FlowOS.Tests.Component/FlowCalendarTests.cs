@@ -302,6 +302,48 @@ public sealed class FlowCalendarTests : FlowOSTestContext
         Assert.Equal(2, afterTwo);
     }
 
+    [Fact]
+    public async Task RoleFilter_OffersTheRolesTheWindowCarries_NarrowsByThem_AndResetBringsThemBack()
+    {
+        var today = StudioToday;
+        TestCalItem[] items =
+        [
+            Class("Teach", today, "hatha") with { RoleValue = CalendarEventRole.Teaching },
+            Class("Own", today, "hatha") with { RoleValue = CalendarEventRole.OwnSpace },
+            Class("Go", today, "hatha") with { RoleValue = CalendarEventRole.Attending },
+            Class("Followed", today, "hatha"),
+        ];
+        var cut = Render<FlowCalendar<TestCalItem>>(p => p
+            .Add(c => c.Mode, CalendarMode.Month)
+            .Add(c => c.LoadItems, (_, _) => Task.FromResult<IReadOnlyList<TestCalItem>>(items)));
+        await cut.WaitForStateAsync(() => cut.FindAll(".ff-pill").Count > 0);
+        Assert.NotNull(cut.Find(".ff-row .ff-pill[data-category='role']"));
+        var all = LinesOnToday(cut);
+        Assert.Equal(4, all);
+
+        await cut.InvokeAsync(() => cut.Find(".ff-row .ff-pill[data-category='role']").Click());
+        await cut.InvokeAsync(() => cut.FindAll(".ff-pop [role='checkbox']")[0].Click());
+        Assert.Equal(1, LinesOnToday(cut));
+        await cut.InvokeAsync(() => cut.FindAll(".ff-pop [role='checkbox']")[1].Click());
+        Assert.Equal(2, LinesOnToday(cut));
+
+        await cut.InvokeAsync(() => cut.Find(".ff-reset").Click());
+        Assert.Equal(all, LinesOnToday(cut));
+    }
+
+    [Fact]
+    public async Task RoleFilter_IsNotOffered_WhenTheWindowCarriesOneRoleOnly()
+    {
+        var today = StudioToday;
+        var cut = Render<FlowCalendar<TestCalItem>>(p => p
+            .Add(c => c.Mode, CalendarMode.Month)
+            .Add(c => c.LoadItems, (_, _) => Task.FromResult<IReadOnlyList<TestCalItem>>(
+                [Class("A", today, "hatha") with { RoleValue = CalendarEventRole.Teaching }, Class("B", today, "vinyasa") with { RoleValue = CalendarEventRole.Teaching }])));
+        await cut.WaitForStateAsync(() => cut.FindAll(".ff-pill").Count > 0);
+
+        Assert.Empty(cut.FindAll(".ff-row .ff-pill[data-category='role']"));
+    }
+
     // ── #8201 C3 — the month cell of DeskCalMonth: «● 18:30 Назва», three at most, «+N ще»; a role dot; the key of the dots ──
 
     private static TestCalItem OnTodayAt(string title, int hour, CalendarEventRole? role = null)
@@ -368,6 +410,129 @@ public sealed class FlowCalendarTests : FlowOSTestContext
 
         var with = await RenderRows(OnTodayAt("X", 8, CalendarEventRole.Teaching));
         Assert.Equal(3, with.FindAll(".fcal-roles .fcal-roles-item").Count);
+    }
+
+    // ── #8201 C4 — the week of DeskCalWeek: a time grid, a block per class with its time, one state word and its title ──
+
+    private static TestCalItem InWeek(string title, int dayOffset, int hour, int minutes = 60, int total = 12, int? booked = null)
+    {
+        var monday = StudioToday.AddDays(-(((int)StudioToday.DayOfWeek + 6) % 7));
+        var start = new DateTimeOffset(monday.Year, monday.Month, monday.Day, hour, 0, 0, TimeSpan.Zero).AddDays(dayOffset);
+        return MakeItem(title, DateOnly.FromDateTime(start.UtcDateTime)) with { StartUtc = start, EndUtc = start.AddMinutes(minutes), CapacityTotal = total, CapacityBooked = booked };
+    }
+
+    private async Task<IRenderedComponent<FlowCalendar<TestCalItem>>> RenderWeekGrid(params TestCalItem[] items)
+    {
+        var cut = Render<FlowCalendar<TestCalItem>>(p => p
+            .Add(c => c.Mode, CalendarMode.Week)
+            .Add(c => c.LoadItems, (_, _) => Task.FromResult<IReadOnlyList<TestCalItem>>(items)));
+        await cut.WaitForStateAsync(() => cut.FindAll(".fcal-wev").Count == items.Length);
+        return cut;
+    }
+
+    [Fact]
+    public async Task WeekGrid_DrawsSevenDayColumns_AndABlockPerClassInItsDay()
+    {
+        var cut = await RenderWeekGrid(InWeek("Mon", 0, 8), InWeek("Wed", 2, 18));
+
+        Assert.Equal(7, cut.FindAll(".fcal-wcol").Count);
+        Assert.Equal(7, cut.FindAll(".fcal-wgrid-day").Count);
+        Assert.Equal(["Mon"], cut.FindAll(".fcal-wcol")[0].QuerySelectorAll(".fcal-wev-title").Select(t => t.TextContent.Trim()).ToArray());
+        Assert.Equal(["Wed"], cut.FindAll(".fcal-wcol")[2].QuerySelectorAll(".fcal-wev-title").Select(t => t.TextContent.Trim()).ToArray());
+    }
+
+    [Fact]
+    public async Task WeekGrid_APlacesABlockByItsStartAndLength_FromTheFirstHour()
+    {
+        var late = InWeek("Late", 1, 9, minutes: 90);
+        var cut = await RenderWeekGrid(late);
+
+        var local = Services.GetRequiredService<FlowOS.Web.Scheduling.StudioTime>().ToDisplay(late.StartUtc);
+        var block = cut.Find(".fcal-wev");
+        Assert.Equal((local.Hour - 7).ToString(System.Globalization.CultureInfo.InvariantCulture), block.GetAttribute("data-top"));   // hours down from 07:00, in the studio's time
+        Assert.Equal("1.5", block.GetAttribute("data-height"));
+        Assert.Null(block.GetAttribute("style"));                  // no inline style (CSP); the module writes it
+    }
+
+    [Fact]
+    public async Task WeekGrid_OverlappingClasses_ShareTheColumnSideBySide()
+    {
+        var cut = await RenderWeekGrid(InWeek("One", 3, 10, minutes: 90), InWeek("Two", 3, 10, minutes: 60));
+
+        var blocks = cut.FindAll(".fcal-wev");
+        Assert.All(blocks, b => Assert.Equal("50", b.GetAttribute("data-width")));
+        Assert.Equal("0", blocks[0].GetAttribute("data-left"));
+        Assert.Equal("50", blocks[1].GetAttribute("data-left"));
+    }
+
+    [Fact]
+    public async Task WeekGrid_ALoneClass_BetweenAnOverlappingPair_KeepsTheFullWidth()
+    {
+        var cut = await RenderWeekGrid(InWeek("A", 2, 9, minutes: 90), InWeek("B", 2, 9, minutes: 60), InWeek("Lone", 2, 13, minutes: 60));
+
+        var lone = cut.FindAll(".fcal-wev").Single(b => b.QuerySelector(".fcal-wev-title")!.TextContent.Trim() == "Lone");
+        Assert.Equal("100", lone.GetAttribute("data-width"));
+        Assert.Equal("0", lone.GetAttribute("data-left"));
+        Assert.All(cut.FindAll(".fcal-wev").Where(b => b != lone), b => Assert.Equal("50", b.GetAttribute("data-width")));
+    }
+
+    [Fact]
+    public async Task WeekGrid_ARowWithNoRole_IsNeutral_NeverTeaching()
+    {
+        var cut = await RenderWeekGrid(InWeek("No role", 1, 9));
+
+        Assert.Contains("fcal-wev--none", cut.Find(".fcal-wev").ClassName);
+        Assert.DoesNotContain("fcal-wev--teaching", cut.Find(".fcal-wev").ClassName);
+    }
+
+    [Fact]
+    public async Task WeekGrid_AClassPastMidnight_IsCutAtTheGridsLastLine()
+    {
+        // 20:30 UTC is 23:30 or 22:30 in the studio; three hours long it runs past midnight either way.
+        var late = InWeek("Past midnight", 0, 20, minutes: 180) with { };
+        var cut = await RenderWeekGrid(late);
+
+        var block = cut.Find(".fcal-wev");
+        var top = double.Parse(block.GetAttribute("data-top")!, System.Globalization.CultureInfo.InvariantCulture);
+        var height = double.Parse(block.GetAttribute("data-height")!, System.Globalization.CultureInfo.InvariantCulture);
+        var lines = cut.FindAll(".fcal-wgrid-hour").Count - 1;
+        Assert.True(top + height <= lines + 1e-9, $"the block ends at {top + height}, the grid at {lines}");
+    }
+
+    [Fact]
+    public async Task WeekGrid_AClassOutsideTheBoardsHours_WidensTheGridInsteadOfVanishing()
+    {
+        // 19:00 UTC is 21:00 or 22:00 in the studio, whichever the season; the class ends an hour later, and the grid reaches that line either way.
+        var night = InWeek("Night", 0, 19, minutes: 60);
+        var cut = await RenderWeekGrid(night);
+
+        var lastLine = Services.GetRequiredService<FlowOS.Web.Scheduling.StudioTime>().ToDisplay(night.EndUtc).Hour + (Services.GetRequiredService<FlowOS.Web.Scheduling.StudioTime>().ToDisplay(night.EndUtc).Minute > 0 ? 1 : 0);
+        Assert.True(lastLine > 21, "the fixture has to end after the board's last hour");
+        Assert.Contains($"{lastLine:00}:00", cut.FindAll(".fcal-wgrid-hour").Select(h => h.TextContent.Trim()));
+    }
+
+    [Fact]
+    public async Task WeekGrid_ABlockSaysItsStateInOneWord_TheClassRowsWord()
+    {
+        var cut = await RenderWeekGrid(InWeek("Next", 6, 18, total: 12, booked: 3));
+
+        Assert.Equal("3/12", cut.Find(".fcal-wev-state").TextContent.Trim());
+    }
+
+    [Fact]
+    public async Task WeekGrid_ABlockOpensItsClass()
+    {
+        var opened = new List<string>();
+        var item = InWeek("Opened", 4, 9);
+        var cut = Render<FlowCalendar<TestCalItem>>(p => p
+            .Add(c => c.Mode, CalendarMode.Week)
+            .Add(c => c.OnItemSelected, EventCallback.Factory.Create<TestCalItem>(this, i => opened.Add(i.Title)))
+            .Add(c => c.LoadItems, (_, _) => Task.FromResult<IReadOnlyList<TestCalItem>>([item])));
+        await cut.WaitForStateAsync(() => cut.FindAll(".fcal-wev").Count == 1);
+
+        await cut.InvokeAsync(() => cut.Find(".fcal-wev").Click());
+
+        Assert.Equal(["Opened"], opened);
     }
 
     [Fact]

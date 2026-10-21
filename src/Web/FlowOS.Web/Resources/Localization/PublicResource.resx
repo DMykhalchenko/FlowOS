@@ -2287,6 +2287,9 @@ If you didn't create this account, you can ignore this message.</value>
   <data name="Calendar.PageTitle" xml:space="preserve">
     <value>Calendar</value>
   </data>
+  <data name="Calendar.Tomorrow" xml:space="preserve">
+    <value>Tomorrow</value>
+  </data>
   <data name="Calendar.Today" xml:space="preserve">
     <value>Today</value>
   </data>
@@ -2304,6 +2307,12 @@ If you didn't create this account, you can ignore this message.</value>
   </data>
   <data name="Calendar.RoleAttending" xml:space="preserve">
     <value>attending</value>
+  </data>
+  <data name="Calendar.WeekMoved" xml:space="preserve">
+    <value>moved</value>
+  </data>
+  <data name="Calendar.WeekMark" xml:space="preserve">
+    <value>mark attendance</value>
   </data>
   <data name="Calendar.ModeWeek" xml:space="preserve">
     <value>Week</value>
@@ -5123,6 +5132,9 @@ The links work for 24 hours, each of them once. Nothing happens to your account 
   </data>
   <data name="Filter.PeriodHelp" xml:space="preserve">
     <value>The period is remembered for this feed on this device.</value>
+  </data>
+  <data name="Filter.Category.Role" xml:space="preserve">
+    <value>Role</value>
   </data>
   <data name="Filter.Category.Discipline" xml:space="preserve">
     <value>Discipline</value>

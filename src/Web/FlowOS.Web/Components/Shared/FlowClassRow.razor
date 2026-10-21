@@ -130,22 +130,7 @@ else
         _name = string.Join(", ", new[] { _time, Item.Title, _teacher, TypeWord, ChipName, format, marks, _stateText, _alert }.Where(part => !string.IsNullOrWhiteSpace(part)));
     }
 
-    private string StateText() => _facts.State switch
-    {
-        ClassRowStateKind.Draft => Localizer["ClassRow.StateDraft"],
-        ClassRowStateKind.Cancelled => Localizer["ClassRow.StateCancelled"],
-        ClassRowStateKind.Now => Localizer["ClassRow.StateNow"],
-        ClassRowStateKind.Paused => Localizer["ClassRow.StatePaused"],
-        ClassRowStateKind.Booked => Localizer["ClassRow.StateBooked"],
-        ClassRowStateKind.Queued => string.Format(Localizer["ClassRow.StateQueued"].Value, _facts.StateFirst),
-        ClassRowStateKind.Capacity => $"{_facts.StateFirst}/{_facts.StateSecond}",
-        ClassRowStateKind.Full => Localizer["ClassRow.StateFull"],
-        ClassRowStateKind.Attended => Localizer["ClassRow.StateAttended"],
-        ClassRowStateKind.Missed => Localizer["ClassRow.StateMissed"],
-        ClassRowStateKind.AttendedCount => string.Format(Localizer["ClassRow.StateAttendedCount"].Value, _facts.StateFirst),
-        ClassRowStateKind.Ended => Localizer["ClassRow.StateEnded"],
-        _ => string.Empty,
-    };
+    private string StateText() => ClassRowStateText.For(_facts, Localizer);
 
     private string? AlertText() => _facts.Alert switch
     {
