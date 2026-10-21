@@ -3579,6 +3579,21 @@ public sealed class EventDetailPageTests : FlowOSTestContext
             return Task.FromResult(NextActionResult);
         }
 
+        public int ConfirmOwnPresenceCalls { get; private set; }
+        public int DeclineOwnPresenceCalls { get; private set; }
+
+        public Task<FlowOS.Web.Attendance.RosterActionResult> ConfirmOwnPresenceAsync(Guid tenantId, Guid occurrenceId, Guid actorId, CancellationToken ct)
+        {
+            ConfirmOwnPresenceCalls++;
+            return Task.FromResult(NextActionResult);
+        }
+
+        public Task<FlowOS.Web.Attendance.RosterActionResult> DeclineOwnPresenceAsync(Guid tenantId, Guid occurrenceId, Guid actorId, CancellationToken ct)
+        {
+            DeclineOwnPresenceCalls++;
+            return Task.FromResult(NextActionResult);
+        }
+
         public Task<FlowOS.Web.Attendance.RosterActionResult> RecordPartNotFulfilledAsync(Guid tenantId, Guid occurrenceId, FlowOS.Modules.Attendance.Domain.ValueObjects.ActRole role, Guid? subjectActorId, DateTimeOffset scheduledStartUtc, Guid recordedByActorId, CancellationToken ct)
         {
             RecordPartNotFulfilledCalls++;
@@ -3793,11 +3808,11 @@ public sealed class EventDetailPageTests : FlowOSTestContext
     // when a host is on a host route.
     private void ActivateHostFacet() => Services.GetRequiredService<ActiveFacetState>().SetFacet(AppFacet.Host);
 
-    private IRenderedComponent<EventDetailPage> OpenConductSheet(Guid id, Guid tenantId)
+    private IRenderedComponent<EventDetailPage> OpenConductSheet(Guid id, Guid tenantId, Guid? viewerActor = null)
     {
         ActivateHostFacet();
         var cut = Render<EventDetailPage>(ps => ps
-            .AddCascadingValue(Task.FromResult(new AuthenticationState(HostUser(Guid.NewGuid(), tenantId))))
+            .AddCascadingValue(Task.FromResult(new AuthenticationState(HostUser(viewerActor ?? Guid.NewGuid(), tenantId))))
             .Add(p => p.SlotId, id));
 
         var dock = Services.GetRequiredService<ShellDockState>();
@@ -3869,6 +3884,67 @@ public sealed class EventDetailPageTests : FlowOSTestContext
         // #2557 — these roster action labels are localized now; English under the invariant test culture.
         Assert.Single(cut.FindAll("button"), b => b.TextContent.Contains("Present"));
         Assert.Single(cut.FindAll("button"), b => b.TextContent.Contains("No-show"));
+    }
+
+    // #8237 — an occurrence opened by the clock or by the teacher lays the HOST's part Pending. The host used to have no way to answer for it (no buttons on the Host row), so the
+    // part stayed Pending, the seal was refused and every host met «Не всі учасники підтверджені». The host's OWN row now carries the buttons — by self-attestation, not by ruling.
+    [Fact]
+    public void ConductSheet_TheHostsOwnPendingRow_CarriesPresentAndNoShow_AndConfirmsThroughTheirOwnWord()
+    {
+        var id = Guid.NewGuid();
+        var tenantId = Guid.NewGuid();
+        var hostActor = Guid.NewGuid();
+        UseClient(new EventDetailViewModel(id, "Ранкова Hatha", Start, Start.AddHours(1), "My Studio", tenantId, "Олена", null, 8, 4, "BookingOpen", null, null));
+        _attendanceClient.NextRoster = new(FlowOS.Web.Attendance.RosterStateKind.Open, Guid.NewGuid(),
+        [
+            new(FlowOS.Modules.Attendance.Domain.ValueObjects.ActRole.Host, hostActor, "Олена", FlowOS.Modules.Attendance.Domain.ValueObjects.PartFulfilment.Pending),
+        ], []);
+
+        var cut = OpenConductSheet(id, tenantId, hostActor);
+
+        cut.WaitForAssertion(() => Assert.Single(cut.FindAll("button"), b => b.TextContent.Contains("Present")));
+        cut.FindAll("button").Single(b => b.TextContent.Contains("Present")).Click();
+
+        cut.WaitForAssertion(() => Assert.Equal(1, _attendanceClient.ConfirmOwnPresenceCalls));
+        Assert.Equal(0, _attendanceClient.RecordTeacherPresentCalls);
+    }
+
+    [Fact]
+    public void ConductSheet_TheHostsOwnPendingRow_NoShowIsTheirOwnDeclaration()
+    {
+        var id = Guid.NewGuid();
+        var tenantId = Guid.NewGuid();
+        var hostActor = Guid.NewGuid();
+        UseClient(new EventDetailViewModel(id, "Ранкова Hatha", Start, Start.AddHours(1), "My Studio", tenantId, "Олена", null, 8, 4, "BookingOpen", null, null));
+        _attendanceClient.NextRoster = new(FlowOS.Web.Attendance.RosterStateKind.Open, Guid.NewGuid(),
+        [
+            new(FlowOS.Modules.Attendance.Domain.ValueObjects.ActRole.Host, hostActor, "Олена", FlowOS.Modules.Attendance.Domain.ValueObjects.PartFulfilment.Pending),
+        ], []);
+
+        var cut = OpenConductSheet(id, tenantId, hostActor);
+
+        cut.WaitForAssertion(() => Assert.Single(cut.FindAll("button"), b => b.TextContent.Contains("No-show")));
+        cut.FindAll("button").Single(b => b.TextContent.Contains("No-show")).Click();
+
+        cut.WaitForAssertion(() => Assert.Equal(1, _attendanceClient.DeclineOwnPresenceCalls));
+    }
+
+    // The control: someone ELSE'S Pending Host row (a teacher conducting sees the host by name) carries no buttons — the host's word is the host's.
+    [Fact]
+    public void ConductSheet_AnotherPersonsPendingHostRow_CarriesNoButtons()
+    {
+        var id = Guid.NewGuid();
+        var tenantId = Guid.NewGuid();
+        UseClient(new EventDetailViewModel(id, "Ранкова Hatha", Start, Start.AddHours(1), "My Studio", tenantId, "Олена", null, 8, 4, "BookingOpen", null, null));
+        _attendanceClient.NextRoster = new(FlowOS.Web.Attendance.RosterStateKind.Open, Guid.NewGuid(),
+        [
+            new(FlowOS.Modules.Attendance.Domain.ValueObjects.ActRole.Host, Guid.NewGuid(), "Олена", FlowOS.Modules.Attendance.Domain.ValueObjects.PartFulfilment.Pending),
+        ], []);
+
+        var cut = OpenConductSheet(id, tenantId);
+
+        cut.WaitForAssertion(() => Assert.Contains("Олена", cut.Markup));
+        Assert.DoesNotContain(cut.FindAll("button"), b => b.TextContent.Contains("Present") || b.TextContent.Contains("No-show"));
     }
 
     // ── #3932 (#3241 slice c) — walk-ins ────────────────────────────────────────────────────────────

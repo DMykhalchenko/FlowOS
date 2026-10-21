@@ -54,6 +54,11 @@ public interface IAttendanceAdminClient
 
     Task<RosterActionResult> RecordStudentPresentAsync(Guid tenantId, Guid occurrenceId, Guid studentActorId, Guid recordedByActorId, CancellationToken cancellationToken);
     Task<RosterActionResult> RecordTeacherPresentAsync(Guid tenantId, Guid occurrenceId, Guid teacherActorId, Guid recordedByActorId, CancellationToken cancellationToken);
+
+    // #8237 — the viewer's OWN part (the host's, when the clock or the teacher opened the class and so laid it Pending): «I was there» / «I was not». Self-attestation, never the host
+    // ruling on themselves; authorization is having an expected part in the occurrence, not a tenant claim (#2595).
+    Task<RosterActionResult> ConfirmOwnPresenceAsync(Guid tenantId, Guid occurrenceId, Guid actorId, CancellationToken cancellationToken);
+    Task<RosterActionResult> DeclineOwnPresenceAsync(Guid tenantId, Guid occurrenceId, Guid actorId, CancellationToken cancellationToken);
     Task<RosterActionResult> RecordPartNotFulfilledAsync(Guid tenantId, Guid occurrenceId, ActRole role, Guid? subjectActorId, DateTimeOffset scheduledStartUtc, Guid recordedByActorId, CancellationToken cancellationToken);
 
     // #3932 (#3241 slice c) — a person who came WITHOUT a booking. The same RecordStudentPresentCommand as
@@ -505,6 +510,40 @@ public sealed class AttendanceAdminClient : IAttendanceAdminClient
         }
         // #2708 — every rejection this method never named. Act throws 17 codes, and each invariant added
         // later is an 18th: without a terminal arm they escape and take the circuit down.
+        catch (InvalidOperationException ex) when (DomainErrorLocalizer.IsDomainErrorCode(ex.Message))
+        {
+            return RosterActionResult.Failed(ex.Message);
+        }
+    }
+
+    public async Task<RosterActionResult> ConfirmOwnPresenceAsync(Guid tenantId, Guid occurrenceId, Guid actorId, CancellationToken cancellationToken)
+    {
+        await using var scope = _scopeFactory.CreateAsyncScope();
+        var handler = scope.ServiceProvider.GetRequiredService<ConfirmOwnPresenceHandler>();
+        try
+        {
+            await handler.HandleAsync(
+                new ConfirmOwnPresenceCommand(new TenantId(tenantId), new ActOccurrenceId(occurrenceId), TrustSubjectRef.From(new PlatformActorId(actorId))),
+                cancellationToken).ConfigureAwait(false);
+            return RosterActionResult.Success();
+        }
+        catch (InvalidOperationException ex) when (DomainErrorLocalizer.IsDomainErrorCode(ex.Message))
+        {
+            return RosterActionResult.Failed(ex.Message);
+        }
+    }
+
+    public async Task<RosterActionResult> DeclineOwnPresenceAsync(Guid tenantId, Guid occurrenceId, Guid actorId, CancellationToken cancellationToken)
+    {
+        await using var scope = _scopeFactory.CreateAsyncScope();
+        var handler = scope.ServiceProvider.GetRequiredService<DeclineOwnPresenceHandler>();
+        try
+        {
+            await handler.HandleAsync(
+                new DeclineOwnPresenceCommand(new TenantId(tenantId), new ActOccurrenceId(occurrenceId), TrustSubjectRef.From(new PlatformActorId(actorId))),
+                cancellationToken).ConfigureAwait(false);
+            return RosterActionResult.Success();
+        }
         catch (InvalidOperationException ex) when (DomainErrorLocalizer.IsDomainErrorCode(ex.Message))
         {
             return RosterActionResult.Failed(ex.Message);
