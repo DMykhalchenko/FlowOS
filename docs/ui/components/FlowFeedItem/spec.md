@@ -176,7 +176,7 @@ already degrade; the field's *animation* is dropped, not the distinction itself.
 | 4 | Format mark | an online / hybrid glyph, 14px, after the teacher; none for an in-person class (the hybrid glyph arrives with #7308's data) | D13-R1 |
 | 5 | Marks | at most **two** outlined 20px circles, left of the state: `₴` green — paid · `₴` terracotta — payment pending · `А` — membership · `+N` — queue. A person row carries the same marks | D13-R4 |
 | 6 | State | **exactly one**, right-aligned, 13px 600 (below) | D13-R3 |
-| 7 | Alert line | a second line, 12px, colour `fire` (`--ouchre-ink`), **only** for an alert that needs an action (below) | D13-R2 |
+| 7 | Alert line | a second line, 12px, colour `fire` (`--rose-ink`, the board terracotta rgb(156,70,48) — «пауза» and the pending ₴ are the same colour; it read `--ouchre-ink` until #8150, which is a different, browner tone), **only** for an alert that needs an action (below) | D13-R2 |
 
 **The state — one word, by priority** (the first that applies): **now / paused** («зараз» green, «пауза» terracotta) → **yours** (the viewer's own relation: «записано», «у черзі · N», «було», «пропущено») → **capacity** («5/8», «Повно» — §6d wording; an individual session has none, #6767) → **past** (a host's «N присутні», «завершено»; «скасовано» for a cancelled class). «чернетка» is the host's state of a draft. Row height is at least 56px (a one-line row), 72px with an alert line; the hit area is the whole row.
 

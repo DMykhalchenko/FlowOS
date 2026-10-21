@@ -12,9 +12,19 @@ namespace FlowOS.Web.Payments;
 // read: one PaymentStatusView per booking, looped in ONE DI scope (mirrors
 // CollaborationClient.GetPendingRequestsByTenantAsync's per-row loop) rather than the heavier
 // per-call GetAsync(slotId) round trip GetBookingPaymentStateAsync would cost per row.
+// #8150 — what a booking still owes, read from the same PaymentStatusView as its mark: the sum, and the order's «Оплатіть до» moment when it has one (null = no deadline).
+public readonly record struct BookingPaymentDue(long OutstandingKopecks, DateTimeOffset? PayByUtc);
+
+// The marks and, for the bookings that await payment, what they owe — one Payments read per booking serves both.
+public sealed record BookingPaymentRead(IReadOnlyDictionary<Guid, BookingPaymentMark> Marks, IReadOnlyDictionary<Guid, BookingPaymentDue> Dues);
+
 public interface IBookingPaymentMarkClient
 {
     Task<IReadOnlyDictionary<Guid, BookingPaymentMark>> GetManyAsync(
+        IReadOnlyList<(TenantId TenantId, Guid BookingId, bool IsFromMembership)> bookings,
+        CancellationToken cancellationToken);
+
+    Task<BookingPaymentRead> ReadManyAsync(
         IReadOnlyList<(TenantId TenantId, Guid BookingId, bool IsFromMembership)> bookings,
         CancellationToken cancellationToken);
 }
@@ -27,10 +37,16 @@ public sealed class BookingPaymentMarkClient : IBookingPaymentMarkClient
 
     public async Task<IReadOnlyDictionary<Guid, BookingPaymentMark>> GetManyAsync(
         IReadOnlyList<(TenantId TenantId, Guid BookingId, bool IsFromMembership)> bookings,
+        CancellationToken cancellationToken) =>
+        (await ReadManyAsync(bookings, cancellationToken).ConfigureAwait(false)).Marks;
+
+    public async Task<BookingPaymentRead> ReadManyAsync(
+        IReadOnlyList<(TenantId TenantId, Guid BookingId, bool IsFromMembership)> bookings,
         CancellationToken cancellationToken)
     {
         var result = new Dictionary<Guid, BookingPaymentMark>();
-        if (bookings.Count == 0) return result;
+        var dues = new Dictionary<Guid, BookingPaymentDue>();
+        if (bookings.Count == 0) return new BookingPaymentRead(result, dues);
 
         await using var scope = _scopeFactory.CreateAsyncScope();
         var handler = scope.ServiceProvider.GetRequiredService<GetPaymentStatusByOrderIdQueryHandler>();
@@ -50,9 +66,11 @@ public sealed class BookingPaymentMarkClient : IBookingPaymentMarkClient
                 .ConfigureAwait(false);
 
             result[bookingId] = Resolve(status);
+            if (result[bookingId] == BookingPaymentMark.AwaitingPayment && status.OutstandingKopecks is > 0 and var owed)
+                dues[bookingId] = new BookingPaymentDue(owed, status.PayByUtc);
         }
 
-        return result;
+        return new BookingPaymentRead(result, dues);
     }
 
     // #5622 owner ruling — четыре состояния: Оплачено / Очікує оплату / Абонемент (handled above,

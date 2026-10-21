@@ -100,6 +100,25 @@ public sealed class ClassMoneyTests : FlowOSTestContext
         Assert.Equal($"Unpaid: {count} · 700 ₴", line);
     }
 
+    // #8150, board Statuses: «Оплатіть до 09:00 · 350 ₴». The time is the studio's wall clock; a deadline on another studio day names the day; none says only the sum.
+    [Fact]
+    public void ThePayByLine_NamesTheTimeToday_TheDayWhenLater_AndOnlyTheSumWithoutADeadline()
+    {
+        var localizer = Services.GetRequiredService<Microsoft.Extensions.Localization.IStringLocalizer<FlowOS.Web.Localization.PublicResource>>();
+        var clock = new FakeTimeProvider(new DateTimeOffset(2026, 10, 21, 7, 0, 0, TimeSpan.Zero));
+        var studio = new FlowOS.Web.Scheduling.StudioTime(new Microsoft.Extensions.Configuration.ConfigurationBuilder().Build(), clock);
+        var dueToday = new DateTimeOffset(2026, 10, 21, 9, 0, 0, TimeSpan.Zero);
+        var dueLater = new DateTimeOffset(2026, 10, 23, 9, 0, 0, TimeSpan.Zero);
+
+        var today = ClassMoneyText.PayBy(35_000, dueToday, studio, localizer, CultureInfo.InvariantCulture);
+        var later = ClassMoneyText.PayBy(35_000, dueLater, studio, localizer, CultureInfo.InvariantCulture);
+        var none = ClassMoneyText.PayBy(35_000, null, studio, localizer, CultureInfo.InvariantCulture);
+
+        Assert.Equal($"Pay by {studio.ToDisplay(dueToday):HH:mm} · 350 ₴", today);
+        Assert.Equal($"Pay by {studio.ToDisplay(dueLater).ToString("d MMM, HH:mm", CultureInfo.InvariantCulture)} · 350 ₴", later);
+        Assert.Equal("Pay · 350 ₴", none);
+    }
+
     [Fact]
     public void NoDebt_AndNoRefund_SayNothing()
     {
@@ -108,5 +127,10 @@ public sealed class ClassMoneyTests : FlowOSTestContext
 
         Assert.Null(ClassMoneyText.Unpaid(none, localizer, Uk));
         Assert.Null(ClassMoneyText.Refund(none, localizer, Uk));
+    }
+
+    private sealed class FakeTimeProvider(DateTimeOffset now) : TimeProvider
+    {
+        public override DateTimeOffset GetUtcNow() => now;
     }
 }

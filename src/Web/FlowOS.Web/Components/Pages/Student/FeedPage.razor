@@ -2052,6 +2052,10 @@
                 return (ClassRowAlertKind.Unpaid, unpaid);
         }
 
+        // The student's own row of a booking that still awaits payment: «Оплатіть до 09:00 · 350 ₴» (#8150). Once the class has ended the past state speaks, as the mark does.
+        if (item is { PaymentMark: BookingPaymentMark.AwaitingPayment, PaymentDueKopecks: > 0 } && item.EndUtc > DateTimeOffset.UtcNow)
+            return (ClassRowAlertKind.Unpaid, ClassMoneyText.PayBy(item.PaymentDueKopecks.Value, item.PayByUtc, StudioTime, Localizer, System.Globalization.CultureInfo.CurrentUICulture));
+
         return (ClassRowAlertKind.None, null);
     }
 

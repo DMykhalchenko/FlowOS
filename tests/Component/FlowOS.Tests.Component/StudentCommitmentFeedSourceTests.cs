@@ -242,6 +242,32 @@ public sealed class StudentCommitmentFeedSourceTests
         Assert.Equal(BookingPaymentMark.AwaitingPayment, item.PaymentMark);
     }
 
+    // #8150 — the owed sum and the pay-by moment travel with the mark to the student's own row; a booking that owes nothing carries neither.
+    [Fact]
+    public async Task Commitment_AwaitingPayment_CarriesWhatItOwesAndByWhen_AndAPaidOneCarriesNothing()
+    {
+        var unpaid = Booking("Unpaid Flow", Now.AddDays(1), "Confirmed");
+        var paid = Booking("Paid Flow", Now.AddDays(2), "Confirmed");
+        var marks = new Dictionary<Guid, BookingPaymentMark>
+        {
+            [unpaid.BookingId] = BookingPaymentMark.AwaitingPayment,
+            [paid.BookingId] = BookingPaymentMark.Paid,
+        };
+        var payBy = Now.AddHours(20);
+        var dues = new Dictionary<Guid, BookingPaymentDue> { [unpaid.BookingId] = new(35_000, payBy) };
+        var source = new StudentCommitmentFeedSource(
+            new FakeBookingClient { Upcoming = [unpaid, paid] }, new FakeAttendanceProjectionClient(), Avatars(), PaymentMarks(marks, dues));
+
+        var items = (await source.GetAsync(new PlatformActorId(Guid.NewGuid()), Now.AddDays(-7), Now.AddDays(7))).Cast<FeedEventItemDto>().ToList();
+
+        var owing = items.Single(i => i.Title == "Unpaid Flow");
+        Assert.Equal(35_000, owing.DueKopecks);
+        Assert.Equal(payBy, owing.PayBy);
+        var settled = items.Single(i => i.Title == "Paid Flow");
+        Assert.Null(settled.DueKopecks);
+        Assert.Null(settled.PayBy);
+    }
+
     private static IPersonAvatarClient Avatars(IReadOnlyDictionary<Guid, string>? faces = null)
     {
         var avatars = Substitute.For<IPersonAvatarClient>();
@@ -253,12 +279,15 @@ public sealed class StudentCommitmentFeedSourceTests
 
     // #5622 — defaults every booking to None (nothing set here has money or a membership), so the
     // existing fixtures stay unaffected unless a test explicitly wires marks.
-    private static IBookingPaymentMarkClient PaymentMarks(IReadOnlyDictionary<Guid, BookingPaymentMark>? marks = null)
+    private static IBookingPaymentMarkClient PaymentMarks(IReadOnlyDictionary<Guid, BookingPaymentMark>? marks = null, IReadOnlyDictionary<Guid, BookingPaymentDue>? dues = null)
     {
         var client = Substitute.For<IBookingPaymentMarkClient>();
         client
             .GetManyAsync(Arg.Any<IReadOnlyList<(FlowOS.BuildingBlocks.Domain.Tenancy.TenantId TenantId, Guid BookingId, bool IsFromMembership)>>(), Arg.Any<CancellationToken>())
             .Returns(marks ?? new Dictionary<Guid, BookingPaymentMark>());
+        client
+            .ReadManyAsync(Arg.Any<IReadOnlyList<(FlowOS.BuildingBlocks.Domain.Tenancy.TenantId TenantId, Guid BookingId, bool IsFromMembership)>>(), Arg.Any<CancellationToken>())
+            .Returns(new BookingPaymentRead(marks ?? new Dictionary<Guid, BookingPaymentMark>(), dues ?? new Dictionary<Guid, BookingPaymentDue>()));
         return client;
     }
 
