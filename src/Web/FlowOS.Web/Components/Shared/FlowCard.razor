@@ -13,7 +13,7 @@
 @* #7315 — behind `Release.Feed.ClassRow` a class is drawn by the one-line class row (FlowClassRow); every other item, and every class while the flag is off, is the card below. *@
 @if (_classRow)
 {
-    <FlowClassRow Item="@Item" OnOpen="@OnOpen" HideEyebrow="@HideEyebrow" Alert="@ClassAlert" />
+    <FlowClassRow Item="@Item" OnOpen="@OnOpen" HideEyebrow="@HideEyebrow" Alert="@ClassAlert" AlertKind="@ClassAlertKind" />
 }
 else
 {
@@ -237,6 +237,8 @@ else
 
     /// <summary>The alert an open ActionItem asks for on this class («Відмітьте присутніх»), supplied by the host that read the items; only the class row draws it.</summary>
     [Parameter] public string? ClassAlert { get; set; }
+
+    [Parameter] public FlowOS.Web.Feed.ClassRowAlertKind ClassAlertKind { get; set; } = FlowOS.Web.Feed.ClassRowAlertKind.MarkAttendance;
 
     private bool _classRow => Item.Kind == FeedItemKind.Schedule && Item.HasTime
         && ReleaseGate.IsEnabled(FlowOS.BuildingBlocks.Application.Releases.ReleaseFlags.FeedClassRow);

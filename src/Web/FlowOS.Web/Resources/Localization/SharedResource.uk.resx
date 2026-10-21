@@ -2886,4 +2886,40 @@ Email: {Email}
   <data name="Form.Summary.Many" xml:space="preserve">
     <value>Перевірте {0} полів:</value>
   </data>
+  <data name="Wizard.Series.ScopeTitle" xml:space="preserve">
+    <value>Змінити це й наступні заняття?</value>
+  </data>
+  <data name="Wizard.Series.OnlyThis" xml:space="preserve">
+    <value>Лише це</value>
+  </data>
+  <data name="Wizard.Series.ThisAndFollowing" xml:space="preserve">
+    <value>Це й наступні ({0})</value>
+  </data>
+  <data name="Wizard.Series.Conflicts" xml:space="preserve">
+    <value>Не всі заняття змінено: {0} з {1} конфліктують ({2}). Решту змінено — перевірте їх у календарі.</value>
+  </data>
+  <data name="Wizard.What.TypeSeries" xml:space="preserve">
+    <value>Серія занять</value>
+  </data>
+  <data name="Wizard.Organiser.OwnSpace" xml:space="preserve">
+    <value>{0} · мій простір</value>
+  </data>
+  <data name="Wizard.Organiser.Self" xml:space="preserve">
+    <value>{0} · особисто</value>
+  </data>
+  <data name="Wizard.Who.LeaderSheet" xml:space="preserve">
+    <value>Хто веде</value>
+  </data>
+  <data name="Wizard.Who.LeaderPick" xml:space="preserve">
+    <value>Оберіть, хто веде</value>
+  </data>
+  <data name="Wizard.Who.RoleTeacher" xml:space="preserve">
+    <value>Викладач</value>
+  </data>
+  <data name="Wizard.Who.RoleInstructor" xml:space="preserve">
+    <value>Інструктор</value>
+  </data>
+  <data name="Wizard.Who.AddInstructor" xml:space="preserve">
+    <value>+ Додати інструктора</value>
+  </data>
 </root>

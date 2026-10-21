@@ -32,7 +32,13 @@ public sealed record EnrichedBookingDto(
     // #5622 — non-null iff this booking's seat was drawn from a MembershipPlan (Booking.MembershipId).
     Guid? MembershipId = null,
     // #6767 — the slot is a one-to-one session; the student's own row says so.
-    bool IsIndividual = false);
+    bool IsIndividual = false,
+    // #8134 — the slot's own facts the one-line class row reads, off the ScheduleSlot this client already loads: its format name, when a moved class was first
+    // announced (#7307), when a paused one goes on (#7309), and whether the CLASS (not the booking) was cancelled.
+    string Format = "InPerson",
+    DateTimeOffset? OriginalStart = null,
+    DateTimeOffset? ResumeAtUtc = null,
+    bool SlotCancelled = false);
 
 public interface IStudentBookingClient
 {
@@ -182,7 +188,11 @@ public sealed class StudentBookingClient : IStudentBookingClient
                 instructor?.DisplayName ?? string.Empty,
                 instructor?.LinkedActorId?.Value,
                 b.MembershipId,
-                slot?.EventType == ScheduleEventType.Individual));
+                IsIndividual: slot?.EventType == ScheduleEventType.Individual,
+                Format: slot?.Format.ToString() ?? "InPerson",
+                OriginalStart: slot?.OriginalStart,
+                ResumeAtUtc: slot?.ResumeAtUtc,
+                SlotCancelled: slot?.Status == ScheduleSlotStatus.Cancelled));
         }
         return result;
     }

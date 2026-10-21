@@ -4,6 +4,21 @@
    secondary, plain HH:mm time. No depth ladder, no capacity, no «Заброньовано» label (the source word replaces it, #6962), no relative-day
    label — all owner-confirmed drops (see docs/ui/components/CalendarDayRow/spec.md). *@
 
+@inject FlowOS.BuildingBlocks.Application.Releases.IReleaseFlagGate ReleaseGate
+@inject IStringLocalizer<PublicResource> Localizer
+
+@if (_classRow)
+{
+    @* #8135 — while Release.Feed.ClassRow is on, the day list takes the one-line class row of the feed (CalendarDayRow spec → The D13 class row). The calendar keeps two things
+       of its own: the source chip above the state, and «Індивідуальне» as a plain word after the teacher. The studio follows the teacher only on a day that mixes studios. *@
+    <div class="cdr-cr">
+        <FlowClassRow Item="@Item" OnOpen="@OnOpen" HideEyebrow="@(!MixedStudios)" TypeWord="@TypeLabel"
+                      ChipName="@(ShowsSourceChip ? _sourceWord : null)"
+                      Chip="@(ShowsSourceChip ? _chip : null)" />
+    </div>
+}
+else
+{
 <div class="cdr"
      role="button"
      tabindex="0"
@@ -42,6 +57,7 @@
         </div>
     }
 </div>
+}
 
 @code {
     [Parameter] public string? Element { get; set; }
@@ -74,6 +90,19 @@
 
     [Parameter] public EventCallback OnOpen { get; set; }
 
+    /// <summary>The item this row stands for. Only the class row reads it (#8135); without it, or for an item that is not a timed class, the shipped row is drawn.</summary>
+    [Parameter] public IEventFeedItem? Item { get; set; }
+
+    /// <summary>The day this row sits on carries classes of more than one studio — the only day on which the class row names its studio (#8154). The shipped row keeps its own eyebrow rule.</summary>
+    [Parameter] public bool MixedStudios { get; set; }
+
+    private bool _classRow;
+    private string _sourceWord = string.Empty;
+
+    private readonly RenderFragment _chip;
+
+    public CalendarDayRow() => _chip = __builder => { <CalendarSourceMark Source="@Source" /> };
+
     private static readonly string[] Elements = ["wood", "fire", "water", "earth", "metal"];
 
     private IReadOnlyDictionary<string, double> _disciplines = new Dictionary<string, double>();
@@ -93,6 +122,11 @@
             : new Dictionary<string, double>();
         _photoUrl = string.IsNullOrEmpty(AvatarRef) ? null : $"/media/{AvatarRef}";
         _ariaLabel = Title;
+        _classRow = Item is { Kind: FeedItemKind.Schedule, HasTime: true }
+            && ReleaseGate.IsEnabled(FlowOS.BuildingBlocks.Application.Releases.ReleaseFlags.FeedClassRow);
+        _sourceWord = _classRow && ShowsSourceChip
+            ? (Source == CalendarEventSource.FollowedStudio ? Localizer["Calendar.SourceStudio"] : Localizer["Calendar.SourceTeacher"])
+            : string.Empty;
     }
 
     // Stable text → element fallback, identical to FlowCard.DeriveElement so an item with no

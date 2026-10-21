@@ -601,7 +601,7 @@ internal sealed class DefaultActiveFeedStore : IActiveFeedStore
     // dots on the old card) — the flag merges dark.
     private Task<IReadOnlyList<IEventFeedItem>> EnrichForClassRowAsync(IReadOnlyList<IEventFeedItem> feed) =>
         _releaseGate.IsEnabled(FlowOS.BuildingBlocks.Application.Releases.ReleaseFlags.FeedClassRow)
-            ? EnrichBookedCountsAsync(feed)
+            ? EnrichQueuesAsync(EnrichBookedCountsAsync(feed))
             : Task.FromResult(feed);
 
     // #3191 — «Актуальне» slot cards showed only «N місць» (total capacity) and never «X of N booked»,
@@ -631,6 +631,38 @@ internal sealed class DefaultActiveFeedStore : IActiveFeedStore
             return feed;
         }
     }
+
+    // #8141 — «+N» on a full class: how many people wait for a place, from the waitlist Booking owns, in ONE batched read for the whole cell. Only the host and teacher
+    // cells call it (their slots are already scoped to the viewer, which is what GetBySlotIdsAsync requires). A read that fails degrades to the row without the number.
+    private async Task<IReadOnlyList<IEventFeedItem>> EnrichQueuesAsync(Task<IReadOnlyList<IEventFeedItem>> loaded)
+    {
+        var feed = await loaded.ConfigureAwait(false);
+        // Only a FULL class has a queue worth a mark (D13-R4: «+N» beside «Повно»), so only those slots are read — the booked counts it follows have just been stamped.
+        var slotIds = feed.OfType<FeedEventItemDto>().Where(IsFull).Select(d => new SlotId(d.SlotId)).Distinct().ToList();
+        if (slotIds.Count == 0)
+            return feed;
+
+        try
+        {
+            await using var scope = _scopeFactory.CreateAsyncScope();
+            var waitlist = scope.ServiceProvider.GetRequiredService<IWaitlistRepository>();
+            var entries = await waitlist.GetBySlotIdsAsync(slotIds, CancellationToken.None).ConfigureAwait(false);
+            return ApplyQueueCounts(feed, entries
+                .Where(e => e.Status == Modules.Booking.Domain.Entities.WaitlistStatus.Queued)
+                .GroupBy(e => e.SlotId.Value)
+                .ToDictionary(g => g.Key, g => g.Count()));
+        }
+        catch (Exception ex)
+        {
+            _logger.LogError(ex, "Feed queue-count enrichment failed; rendering rows without the queue mark.");
+            return feed;
+        }
+    }
+
+    internal static IReadOnlyList<IEventFeedItem> ApplyQueueCounts(IReadOnlyList<IEventFeedItem> feed, IReadOnlyDictionary<Guid, int> queuedBySlot) =>
+        [.. feed.Select(i => i is FeedEventItemDto d && IsFull(d) ? d with { QueueCount = queuedBySlot.GetValueOrDefault(d.SlotId) } : i)];
+
+    private static bool IsFull(FeedEventItemDto d) => d.CapacityTotal > 0 && d.CapacityBooked >= d.CapacityTotal;
 
     // The slot a capacity-bearing card counts against. Only the two slot DTOs that carry a real capacity
     // qualify; an own-booking row has CapacityTotal == 0 (its read-model holds no capacity), so FlowCard

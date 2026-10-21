@@ -35,7 +35,7 @@ public sealed class EventWizardWhoStepTests : FlowOSTestContext
     [Fact]
     public void TheTeacherPicker_IsShown_AndItsErrorRendersWhenRefused()
     {
-        Assert.Single(RenderStep().FindAll(".wzo-teacher"));
+        Assert.Single(RenderStep().FindAll(".wzl-row"));   // «Веде» is a pick row (D21-N2)
         Assert.Single(RenderStep(false, WhoError.TeacherRequired).FindAll(".wzo-err"));
     }
 
@@ -47,18 +47,56 @@ public sealed class EventWizardWhoStepTests : FlowOSTestContext
             .Add(x => x.Instructors, OneTeacher)
             .Add(x => x.OnChanged, EventCallback.Factory.Create(this, () => _changes++)));
 
-        cut.Find(".wzo-teacher .fep-result-btn").Click();
+        cut.Find(".wzl-row").Click();       // the row opens the sheet «Хто веде»
+        cut.Find(".wzl-item").Click();      // and a leader in it is the choice
 
         Assert.Equal(OneTeacher[0].Id, _model.InstructorId);
     }
 
-    // Code review #7317 S4b: an empty roster is not a dead end — the required «Веде» offers a way to add a teacher.
+    // Code review #7317 S4b: an empty roster is not a dead end — the required «Веде» offers a way to add one. Since #7431 S4 it is the sheet's «+ Додати інструктора».
     [Fact]
-    public void AnEmptyRoster_OffersALinkToAddATeacher()
+    public void AnEmptyRoster_StillOffersToAddAnInstructor_InTheSheet()
     {
-        var cut = RenderStep(); // no instructors passed
+        var added = 0;
+        var cut = Render<EventWizardWhoStep>(p => p
+            .Add(x => x.Model, _model)
+            .Add(x => x.OnAddInstructor, EventCallback.Factory.Create(this, () => added++)));
 
-        Assert.Single(cut.FindAll(".wzo-teacher a.wzo-add"));
+        cut.Find(".wzl-row").Click();
+        cut.Find(".wzl-add").Click();
+
+        Assert.Equal(1, added);
+    }
+
+    // D21-N1/N2: an account makes a «викладач» with an avatar, no account an «інструктор» with a dashed circle; the role stands on the right and the words never mix.
+    [Fact]
+    public void TheSheet_NamesEachLeaderByRole_AndDrawsADashedCircleOnlyForAnInstructor()
+    {
+        var teacher = new StudioInstructorDto(Guid.NewGuid(), "Марія Коваленко", Guid.NewGuid());
+        var instructor = new StudioInstructorDto(Guid.NewGuid(), "Петро Іваненко", null);
+        var cut = Render<EventWizardWhoStep>(p => p
+            .Add(x => x.Model, _model)
+            .Add(x => x.Instructors, [teacher, instructor]));
+
+        cut.Find(".wzl-row").Click();
+        var items = cut.FindAll(".wzl-item");
+
+        Assert.Equal(2, items.Count);
+        Assert.Contains("Teacher", items[0].TextContent);
+        Assert.Contains("Instructor", items[1].TextContent);
+        Assert.Empty(items[0].QuerySelectorAll(".wzl-av--dashed"));
+        Assert.Single(items[1].QuerySelectorAll(".wzl-av--dashed"));
+    }
+
+    [Fact]
+    public void TheRow_ShowsTheChosenLeaderWithTheirRole_AndAPlaceholderBeforeAnyChoice()
+    {
+        var before = Render<EventWizardWhoStep>(p => p.Add(x => x.Model, _model).Add(x => x.Instructors, OneTeacher));
+        Assert.Contains("Choose who leads", before.Find(".wzl-row").TextContent);
+
+        _model.InstructorId = OneTeacher[0].Id;
+        var after = Render<EventWizardWhoStep>(p => p.Add(x => x.Model, _model).Add(x => x.Instructors, OneTeacher));
+        Assert.Contains(OneTeacher[0].DisplayName, after.Find(".wzl-row").TextContent);
     }
 
     [Fact]

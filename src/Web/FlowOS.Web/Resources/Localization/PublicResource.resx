@@ -5157,6 +5157,24 @@ The links work for 24 hours, each of them once. Nothing happens to your account 
   <data name="ClassRow.AlertMoved" xml:space="preserve">
     <value>Moved to {0}</value>
   </data>
+  <data name="ClassRow.AlertUnpaidOne" xml:space="preserve">
+    <value>{0} unpaid · {1} ₴</value>
+  </data>
+  <data name="ClassRow.AlertUnpaidFew" xml:space="preserve">
+    <value>{0} unpaid · {1} ₴</value>
+  </data>
+  <data name="ClassRow.AlertUnpaidMany" xml:space="preserve">
+    <value>{0} unpaid · {1} ₴</value>
+  </data>
+  <data name="ClassRow.AlertRefundOne" xml:space="preserve">
+    <value>Refund {0} payment · {1} ₴</value>
+  </data>
+  <data name="ClassRow.AlertRefundFew" xml:space="preserve">
+    <value>Refund {0} payments · {1} ₴</value>
+  </data>
+  <data name="ClassRow.AlertRefundMany" xml:space="preserve">
+    <value>Refund {0} payments · {1} ₴</value>
+  </data>
   <data name="ClassRow.AlertMarkAttendance" xml:space="preserve">
     <value>Mark who came</value>
   </data>
@@ -5168,5 +5186,8 @@ The links work for 24 hours, each of them once. Nothing happens to your account 
   </data>
   <data name="ClassRow.MarkMembership" xml:space="preserve">
     <value>A</value>
+  </data>
+  <data name="ClassRow.MarkQueue" xml:space="preserve">
+    <value>in the queue, {0}</value>
   </data>
 </root>

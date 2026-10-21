@@ -34,8 +34,13 @@ internal sealed class HostFeedSource
         var personAvatar = scope.ServiceProvider.GetRequiredService<IPersonAvatarClient>();
         var taxonomy = scope.ServiceProvider.GetRequiredService<IDisciplineTaxonomyReader>();
 
+        // A paused class joins the host's open list only while the class row that can say «пауза» is on (#8134, Release.Feed.ClassRow); resolved here so the source's own
+        // constructor stays as it is.
+        var classRow = scope.ServiceProvider.GetService<FlowOS.BuildingBlocks.Application.Releases.IReleaseFlagGate>()
+            ?.IsEnabled(FlowOS.BuildingBlocks.Application.Releases.ReleaseFlags.FeedClassRow) ?? false;
+
         var slots = await feed
-            .HandleAsync(new GetHostFeedQuery(tenantId, from, to), CancellationToken.None)
+            .HandleAsync(new GetHostFeedQuery(tenantId, from, to, IncludePaused: classRow), CancellationToken.None)
             .ConfigureAwait(false);
         return await FeedSlotMapper.MapAsync(slots, tenants, halls, personAvatar, CancellationToken.None, taxonomy: taxonomy).ConfigureAwait(false);
     }

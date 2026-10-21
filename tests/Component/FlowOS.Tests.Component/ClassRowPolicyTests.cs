@@ -15,13 +15,13 @@ public sealed class ClassRowPolicyTests
     private static FeedEventItemDto Item(
         TimeSpan? startsIn = null, int minutes = 60, int capacity = 12, int? booked = 3, Guid? bookingId = null,
         ViewerAttendanceMark past = ViewerAttendanceMark.Unknown, int? attended = null, BookingPaymentMark payment = BookingPaymentMark.None,
-        DateTimeOffset? original = null, DateTimeOffset? resume = null, bool individual = false)
+        DateTimeOffset? original = null, DateTimeOffset? resume = null, bool individual = false, int? queue = null)
     {
         var start = Now + (startsIn ?? TimeSpan.FromHours(2));
         return new FeedEventItemDto(
             Guid.NewGuid(), "Вечірня віньяса", start, start.AddMinutes(minutes), "Студія", "Марія Бондар", CapacityTotal: capacity, CapacityBooked: booked,
             BookingId: bookingId, PastMark: past, AttendedCount: attended, PaymentMark: payment, IsIndividual: individual,
-            OriginalStart: original, ResumeAt: resume);
+            OriginalStart: original, ResumeAt: resume, QueueCount: queue);
     }
 
     private sealed record CancelledItem(IEventFeedItem Inner) : IEventFeedItem
@@ -43,7 +43,7 @@ public sealed class ClassRowPolicyTests
         bool IEventFeedItem.IsCancelled => true;
     }
 
-    private static ClassRowFacts Facts(IEventFeedItem item, bool alert = false) => ClassRowPolicy.For(item, Now, alert);
+    private static ClassRowFacts Facts(IEventFeedItem item, bool alert = false, ClassRowAlertKind kind = ClassRowAlertKind.MarkAttendance) => ClassRowPolicy.For(item, Now, alert, kind);
 
     [Theory]
     [InlineData("Марія Бондар", "Марія Б.")]
@@ -57,6 +57,57 @@ public sealed class ClassRowPolicyTests
     [InlineData(null, "")]
     public void TeacherShort_IsFirstNameAndTheLastInitial(string? full, string expected) =>
         Assert.Equal(expected, ClassRowPolicy.TeacherShort(full));
+
+    [Fact]
+    public void TheHostsUnpaidLine_CarriesTheDashedMoneyMark_AndTheLineIsTheKindItWas()
+    {
+        var facts = Facts(Item(), alert: true, kind: ClassRowAlertKind.Unpaid);
+
+        Assert.Equal(ClassRowAlertKind.Unpaid, facts.Alert);
+        Assert.Equal([ClassRowMark.PendingMoney], facts.Marks);
+    }
+
+    [Fact]
+    public void TheUnpaidMark_SitsBehindAQueue_AndNeverTwice()
+    {
+        Assert.Equal(
+            [ClassRowMark.Queue, ClassRowMark.PendingMoney],
+            Facts(Item(capacity: 12, booked: 12, queue: 2), alert: true, kind: ClassRowAlertKind.Unpaid).Marks);
+        Assert.Equal(
+            [ClassRowMark.PendingMoney],
+            Facts(Item(payment: BookingPaymentMark.AwaitingPayment), alert: true, kind: ClassRowAlertKind.Unpaid).Marks);
+    }
+
+    [Fact]
+    public void ARefundOwedLine_IsNotAMoneyMark_AndAPausedOrMovedClassKeepsItsOwnLine()
+    {
+        Assert.Empty(Facts(Item(startsIn: TimeSpan.FromHours(-5)), alert: true, kind: ClassRowAlertKind.RefundOwed).Marks);
+        Assert.Equal(
+            ClassRowAlertKind.Moved,
+            Facts(Item(original: Now.AddHours(1), startsIn: TimeSpan.FromHours(3)), alert: true, kind: ClassRowAlertKind.Unpaid).Alert);
+    }
+
+    [Fact]
+    public void AQueue_IsTheFirstMark_AheadOfMoney_AndOnlyTwoAreDrawn()
+    {
+        var facts = Facts(Item(capacity: 12, booked: 12, queue: 2, payment: BookingPaymentMark.AwaitingPayment));
+
+        Assert.Equal([ClassRowMark.Queue, ClassRowMark.PendingMoney], facts.Marks);
+        Assert.Equal(ClassRowStateKind.Full, facts.State);
+    }
+
+    [Fact]
+    public void ALeftoverQueue_OnAClassThatEnded_DrawsNoMark_AndDoesNotCostMoneyItsPlace()
+    {
+        var facts = Facts(Item(startsIn: TimeSpan.FromHours(-5), capacity: 12, booked: 12, queue: 3, payment: BookingPaymentMark.Paid));
+
+        Assert.Equal([ClassRowMark.PaidMoney], facts.Marks);
+    }
+
+    [Theory]
+    [InlineData(null)]
+    [InlineData(0)]
+    public void NoQueue_DrawsNoQueueMark(int? queue) => Assert.DoesNotContain(ClassRowMark.Queue, Facts(Item(queue: queue)).Marks);
 
     [Fact]
     public void ACancelledClass_SaysCancelled_AndIsStruckAndMuted()

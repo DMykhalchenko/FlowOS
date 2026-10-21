@@ -100,3 +100,8 @@
         transition: none;
     }
 }
+
+/* #8135 — the class row hosted by the day list; the row draws its own hairline and height. */
+.cdr-cr {
+    display: block;
+}

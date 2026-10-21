@@ -108,7 +108,7 @@ public sealed class FeedPageNeedsActionTests : FlowOSTestContext
     private static ActionItemRow OpenRow(string title) =>
         new(new ActionItemDto(
                 Guid.NewGuid(), ActionItemType.MarkAttendance, ActionItemSubjectKind.Slot, Guid.NewGuid(), null,
-                DateTimeOffset.UtcNow.AddHours(-3), DateTimeOffset.UtcNow.AddHours(-3), ActionItemStatus.Open, null, false),
+                DateTimeOffset.UtcNow.AddHours(-3), DateTimeOffset.UtcNow.AddHours(-3), ActionItemStatus.Open, null, false, null),
             title, null);
 
     private IRenderedComponent<CascadingValue<Task<AuthenticationState>>> RenderFeed(string cell, IActionItemsClient actions, Guid? actor = null)

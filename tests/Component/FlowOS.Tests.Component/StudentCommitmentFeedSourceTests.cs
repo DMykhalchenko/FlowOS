@@ -46,6 +46,43 @@ public sealed class StudentCommitmentFeedSourceTests
         Assert.DoesNotContain("Old Class", titles);          // outside the ±7d window
     }
 
+    // #8134 — the student's own rows are built from EnrichedBookingDto, which now carries the slot's facts; the class row needs them for the online mark, «пауза» and
+    // «Перенесено на …» (D13-R3), and a cancelled CLASS is not the same as a cancelled booking.
+    [Fact]
+    public async Task TheSlotsFormat_Resume_OriginalStart_AndCancellation_ReachTheStudentsRow()
+    {
+        var original = Now.AddDays(1).AddHours(-3);
+        var resume = Now.AddDays(1).AddMinutes(20);
+        var booked = Booking("Online Flow", Now.AddDays(1), "Confirmed") with
+        {
+            Format = "Online",
+            OriginalStart = original,
+            ResumeAtUtc = resume,
+            SlotCancelled = true,
+        };
+        var source = new StudentCommitmentFeedSource(new FakeBookingClient { Upcoming = [booked] }, new FakeAttendanceProjectionClient(), Avatars(), PaymentMarks());
+
+        var item = Assert.Single(await source.GetAsync(new PlatformActorId(Guid.NewGuid()), Now.AddDays(-7), Now.AddDays(7)));
+
+        Assert.Equal(FlowOS.BuildingBlocks.Domain.Online.ClassFormat.Online, item.ClassFormat);
+        Assert.Equal(original, item.OriginalStartUtc);
+        Assert.Equal(resume, item.ResumeAtUtc);
+        Assert.True(item.IsCancelled);
+    }
+
+    [Fact]
+    public async Task APlainBooking_CarriesNoSlotFacts()
+    {
+        var source = new StudentCommitmentFeedSource(new FakeBookingClient { Upcoming = [Booking("Plain", Now.AddDays(1), "Confirmed")] }, new FakeAttendanceProjectionClient(), Avatars(), PaymentMarks());
+
+        var item = Assert.Single(await source.GetAsync(new PlatformActorId(Guid.NewGuid()), Now.AddDays(-7), Now.AddDays(7)));
+
+        Assert.Equal(FlowOS.BuildingBlocks.Domain.Online.ClassFormat.InPerson, item.ClassFormat);
+        Assert.Null(item.OriginalStartUtc);
+        Assert.Null(item.ResumeAtUtc);
+        Assert.False(item.IsCancelled);
+    }
+
     [Fact]
     public async Task Commitment_CarriesBookingId_SoTheCardShowsBooked()
     {

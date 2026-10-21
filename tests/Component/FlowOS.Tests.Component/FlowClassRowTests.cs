@@ -19,12 +19,12 @@ public sealed class FlowClassRowTests : FlowOSTestContext
     private static FeedEventItemDto Item(
         TimeSpan? startsIn = null, int minutes = 60, int? booked = 3, Guid? bookingId = null, int? attended = null,
         BookingPaymentMark payment = BookingPaymentMark.None, ClassFormat format = ClassFormat.InPerson, DateTimeOffset? original = null,
-        DateTimeOffset? resume = null, string studio = "Простір Дихання", string teacher = "Марія Бондар")
+        DateTimeOffset? resume = null, string studio = "Простір Дихання", string teacher = "Марія Бондар", int? queue = null)
     {
         var start = Now + (startsIn ?? TimeSpan.FromHours(2));
         return new FeedEventItemDto(
             Guid.NewGuid(), "Вечірня віньяса", start, start.AddMinutes(minutes), studio, teacher, CapacityTotal: 12, CapacityBooked: booked, BookingId: bookingId,
-            AttendedCount: attended, PaymentMark: payment, Format: format, OriginalStart: original, ResumeAt: resume);
+            AttendedCount: attended, PaymentMark: payment, Format: format, OriginalStart: original, ResumeAt: resume, QueueCount: queue);
     }
 
     private IRenderedComponent<FlowClassRow> Render(IEventFeedItem item, bool clickable = false, bool hideEyebrow = true, string? alert = null) =>
@@ -36,6 +36,45 @@ public sealed class FlowClassRowTests : FlowOSTestContext
             if (clickable)
                 p.Add(x => x.OnOpen, EventCallback.Factory.Create(this, () => { }));
         });
+
+    [Fact]
+    public void AFullClassWithAQueue_DrawsPlusN_BesideFull_AndNamesItInTheRowsName()
+    {
+        var cut = Render(Item(booked: 12, queue: 2));
+
+        Assert.Equal("+2", cut.Find(".cr-mk--queue").TextContent);
+        Assert.Contains("Full", cut.Find(".cr-s").TextContent);
+        Assert.Contains("in the queue, 2", cut.Find(".cr").GetAttribute("aria-label"));
+    }
+
+    [Fact]
+    public void TheHostsMoneyLine_IsTheAlertLine_WithTheDashedMark()
+    {
+        var cut = Render<FlowClassRow>(p => p
+            .Add(x => x.Item, Item(startsIn: TimeSpan.FromHours(-5)))
+            .Add(x => x.HideEyebrow, true).Add(x => x.Now, Now)
+            .Add(x => x.Alert, "2 unpaid · 700 ₴").Add(x => x.AlertKind, ClassRowAlertKind.Unpaid));
+
+        Assert.Equal("2 unpaid · 700 ₴", cut.Find(".cr-al").TextContent);
+        Assert.Single(cut.FindAll(".cr-mk--pending"));
+        Assert.Contains("2 unpaid · 700 ₴", cut.Find(".cr").GetAttribute("aria-label"));
+        Assert.DoesNotContain("cr--muted", cut.Find(".cr").ClassName);
+    }
+
+    [Fact]
+    public void ARefundLine_IsDrawnOnACancelledClass_WithNoMoneyMark()
+    {
+        var cut = Render<FlowClassRow>(p => p
+            .Add(x => x.Item, Item(startsIn: TimeSpan.FromHours(-5)))
+            .Add(x => x.HideEyebrow, true).Add(x => x.Now, Now)
+            .Add(x => x.Alert, "Refund 3 payments · 1 050 ₴").Add(x => x.AlertKind, ClassRowAlertKind.RefundOwed));
+
+        Assert.Equal("Refund 3 payments · 1 050 ₴", cut.Find(".cr-al").TextContent);
+        Assert.Empty(cut.FindAll(".cr-mk"));
+    }
+
+    [Fact]
+    public void AClassNobodyWaitsFor_DrawsNoQueueMark() => Assert.Empty(Render(Item(booked: 12, queue: 0)).FindAll(".cr-mk--queue"));
 
     [Fact]
     public void TheRow_IsOneLine_TimeTitleTeacherShortThenTheState()

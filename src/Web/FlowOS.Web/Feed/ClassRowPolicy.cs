@@ -27,6 +27,7 @@ public enum ClassRowMark
     PaidMoney,
     PendingMoney,
     Membership,
+    Queue,
 }
 
 public enum ClassRowAlertKind
@@ -35,6 +36,8 @@ public enum ClassRowAlertKind
     Paused,
     Moved,
     MarkAttendance,
+    Unpaid,
+    RefundOwed,
 }
 
 public sealed record ClassRowFacts(
@@ -51,8 +54,8 @@ public sealed record ClassRowFacts(
 
 public static class ClassRowPolicy
 {
-    // D13-R4: at most two marks beside the state. The tie-break when more apply is `+N`, `₴`, `А` (DEC-370 item 2); `+N` (the queue) is not on a
-    // class item yet, so today the order is money, then membership.
+    // D13-R4: at most two marks beside the state. The tie-break when more apply is `+N`, `₴`, `А` (DEC-370 item 2); `+N` is the queue, which only the host
+    // and teacher cells read (#8141), so for any other viewer the order is money, then membership.
     private const int MaxMarks = 2;
 
     // «Марія Бондар» → «Марія Б.» (D13-R1). One word is kept whole; with more than two the last word gives the initial.
@@ -71,7 +74,8 @@ public static class ClassRowPolicy
         return initial == default ? words[0] : $"{words[0]} {char.ToUpperInvariant(initial)}.";
     }
 
-    public static ClassRowFacts For(IEventFeedItem item, DateTimeOffset now, bool hasAttendanceAlert)
+    // `hasExternalAlert` — the host that read the open ActionItems has a line for this class; `externalKind` says which one (the text is the host's, the row computes none).
+    public static ClassRowFacts For(IEventFeedItem item, DateTimeOffset now, bool hasExternalAlert, ClassRowAlertKind externalKind = ClassRowAlertKind.MarkAttendance)
     {
         var ended = item.EndUtc <= now;
 
@@ -92,9 +96,9 @@ public static class ClassRowPolicy
             alert = ClassRowAlertKind.Moved;
             alertAt = item.StartUtc;
         }
-        else if (hasAttendanceAlert)
+        else if (hasExternalAlert)
         {
-            alert = ClassRowAlertKind.MarkAttendance;
+            alert = externalKind;
         }
 
         var moved = alert == ClassRowAlertKind.Moved;
@@ -104,7 +108,7 @@ public static class ClassRowPolicy
             state,
             first,
             second,
-            MarksOf(item, ended),
+            MarksOf(item, ended, unpaidAlert: alert == ClassRowAlertKind.Unpaid),
             alert,
             alertAt,
             moved ? item.OriginalStartUtc!.Value : item.StartUtc,
@@ -155,9 +159,12 @@ public static class ClassRowPolicy
     }
 
     // #5765: once a class has ended an unpaid mark gives way (the past state speaks); a refunded booking has no mark on the board.
-    private static IReadOnlyList<ClassRowMark> MarksOf(IEventFeedItem item, bool ended)
+    private static IReadOnlyList<ClassRowMark> MarksOf(IEventFeedItem item, bool ended, bool unpaidAlert)
     {
         var marks = new List<ClassRowMark>();
+        // A queue is a promise about a class still to come: once it has ended, or was cancelled or never published, a leftover entry is not news.
+        if (item.QueueCount is > 0 && !ended && !item.IsCancelled && !item.IsDraft)
+            marks.Add(ClassRowMark.Queue);
         switch (item.PaymentMark)
         {
             case BookingPaymentMark.Paid:
@@ -170,6 +177,10 @@ public static class ClassRowPolicy
                 marks.Add(ClassRowMark.Membership);
                 break;
         }
+
+        // The host's «N не оплатили» line carries the dashed ₴ of the board; a student's own pending mark is already there from the item.
+        if (unpaidAlert && !marks.Contains(ClassRowMark.PendingMoney))
+            marks.Insert(marks.Contains(ClassRowMark.Queue) ? 1 : 0, ClassRowMark.PendingMoney);
 
         return [.. marks.Take(MaxMarks)];
     }

@@ -11570,3 +11570,20 @@ broken one (#4788).
   4. *(Author's reconciliation.)* **The shelter has two homes that answer two questions, not one:** «Поруч · Укриття» is WHERE it is on the map of the neighbourhood (a distance or a place word); step 4's amenity «Укриття» is how long it takes to walk there and what the class does during an alarm (DEC-359). Whether the wizard should ask for both, or derive one from the other, is put to the owner in the register — it is a text and a new-entity question, not the author's.
 - Impacted Docs: `docs/domain/place-characteristics-schema.md` (*Nearby*), `docs/ui/pages/practitioner/venues/spec.md` (*Step 3, «Поруч»*).
 - Next Action: the owner's answer on item 4; the board W3-03c / NewSpace3 still draws a parking row and is superseded by this entry for that row.
+
+## DEC-372
+- Title: Editing a class of a series asks «this one or it and the following», shifts the following classes by the studio's wall clock, and reports the ones it could not change (#7317 E3)
+- Status: **Agent decision, on the owner's draft texts of 2026-10-20 21:20 (item 5), for ratification**
+- Priority: P2
+- Owner: Danylo
+- Related: #7317, #8129, DEC-250, D13-W4, Q9 of `docs/ui/pages/admin/schedule/new/spec.md`
+- Context: a series is not an aggregate — its classes are independent `ScheduleSlot`s sharing a `RecurrenceGroupId` — so «edit the series» had no home. The owner's draft texts fix the question («Змінити це й наступні заняття?», «Це й наступні ({N})», «Лише це»), the conflict sentence, and that whoever edits one class edits the series. Q9 of the spec fixes the default («Лише це»).
+- Decision:
+  1. **The scope is asked only when something follows.** A class with later, non-cancelled, not-yet-begun classes in its series gets the sheet on «Зберегти»; the last class of a series, and a class of none, save straight away as «лише це». «Лише це» is the default and the primary key — the safer reading of a tap.
+  2. **«Це й наступні» is a loop over the ordinary single edit** (`UpdateScheduleSlotSeriesHandler` over `UpdateScheduleSlotHandler`), so every guard of the single edit — availability, instructor calendar, format, a class that has begun — applies to each class unchanged. The class the person opened goes first and alone: if it is refused, nothing else is touched and the refusal is theirs.
+  3. **The time moves by the studio's wall clock, not by a UTC difference.** «18:00 → 19:00, a day later» is a shift of local time, converted back per class, so a class on the other side of a daylight-saving change still starts at the new local hour. A wall-clock time that does not exist takes the next hour; one that happens twice takes its first occurrence.
+  4. **A later class that cannot follow is reported, not fatal.** The rest are changed and the person reads the owner's sentence — «Не всі заняття змінено: {M} з {N} конфліктують ({причина}). Решту змінено — перевірте їх у календарі.» — with the first class's reason. Nothing is rolled back: each class is its own aggregate and its own change.
+  5. **Not carried to the following classes:** payment terms (locked per class by that class's own bookings, DEC-250), the meeting link, and the event type — a series cannot be retyped (`SetEventType`), so the «Тип» control is shown as a fact («Серія занять») for a class of one and nothing is sent.
+  6. **Every changed class tells its own booked people** (#8129, DEC-372 builds on it): a booked person in five edited classes receives five notices, one per class, because the booking and the change are per class. If that proves noisy, batching per person is a follow-up of the notification, not of this edit.
+- Impacted Docs: `docs/ui/pages/admin/schedule/new/spec.md` (*Edit* and Q9).
+- Next Action: ratification at the daily slice; the batching in 6 only if the owner finds five notices too many.

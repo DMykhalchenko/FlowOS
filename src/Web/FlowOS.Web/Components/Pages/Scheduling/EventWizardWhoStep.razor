@@ -13,22 +13,7 @@
 
 <div class="wzo">
     <div class="wzo-group">
-        <FlowEntityPicker T="StudioInstructorDto"
-                          RootClass="wzo-teacher"
-                          Label="@Shared["Wizard.Who.Teacher"].Value"
-                          AutoLoad="true"
-                          Load="LoadInstructorsAsync"
-                          Selected="SelectedInstructor"
-                          OnSelect="OnInstructorSelected"
-                          OnClear="OnInstructorCleared"
-                          EmptyMessage="@Shared["Wizard.Who.TeachersEmpty"].Value">
-            <SelectedTemplate Context="teacher"><span>@teacher.DisplayName</span></SelectedTemplate>
-            <ItemTemplate Context="teacher"><span class="fep-result-name">@teacher.DisplayName</span></ItemTemplate>
-            @* A studio with no instructors is not a dead end: «Веде» is required, so offer a way to add one (code review #7317 S4b). *@
-            <EmptyActions>
-                <a class="wzo-add" href="/practitioner/instructors/new?returnUrl=/admin/schedule/new">@Shared["Wizard.Who.AddTeacher"]</a>
-            </EmptyActions>
-        </FlowEntityPicker>
+        <EventWizardLeaderRow Leaders="Instructors" Selected="SelectedInstructor" OnSelect="OnInstructorSelected" OnAdd="OnAddInstructor" />
         @if (Has(WhoError.TeacherRequired))
         {
             <p class="wzo-err" role="alert">@Shared["Wizard.Who.ErrTeacher"]</p>
@@ -85,21 +70,16 @@
     // The studio's trial-class policy is on (read by the page from Payments); this step only shows it.
     [Parameter] public bool StudioTrialPolicy { get; set; }
 
+    // «+ Додати інструктора» in the sheet «Хто веде»: the page owns the quick-add sheet and the tenant, so this only asks. No delegate = no such key in the sheet.
+    [Parameter] public EventCallback OnAddInstructor { get; set; }
+
     private bool TrialPolicyApplies => StudioTrialPolicy && Model.Price > 0;
 
     private StudioInstructorDto? SelectedInstructor => Instructors.FirstOrDefault(t => t.Id == Model.InstructorId);
 
-    private Task<IReadOnlyList<StudioInstructorDto>> LoadInstructorsAsync(string? query) => Task.FromResult(Instructors);
-
     private async Task OnInstructorSelected(StudioInstructorDto teacher)
     {
         Model.InstructorId = teacher.Id;
-        await ChangedAsync();
-    }
-
-    private async Task OnInstructorCleared()
-    {
-        Model.InstructorId = null;
         await ChangedAsync();
     }
 

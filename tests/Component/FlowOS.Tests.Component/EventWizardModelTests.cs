@@ -490,10 +490,27 @@ public sealed class EventWizardModelTests
     [InlineData(ClassFormat.InPerson, true, "Class", true)]    // in one of the studio's halls
     [InlineData(ClassFormat.Online, false, "Class", true)]     // online needs no hall
     [InlineData(ClassFormat.InPerson, false, "Class", false)]  // off-site: the update command cannot write an address
-    [InlineData(ClassFormat.InPerson, true, "Series", false)]  // a series stays on the flat form until the scope question (Q9) is built
-    [InlineData(ClassFormat.Online, false, "Series", false)]
-    public void CanEdit_OnlyASingleHallOrOnlineClass(ClassFormat format, bool hasHall, string eventType, bool expected)
+    [InlineData(ClassFormat.InPerson, true, "Series", true)]   // #7317 E3: a class of a series opens too, and «Зберегти» asks which classes the edit is for
+    [InlineData(ClassFormat.Online, false, "Series", true)]
+    public void CanEdit_OnlyAHallOrOnlineClass(ClassFormat format, bool hasHall, string eventType, bool expected)
         => Assert.Equal(expected, EventWizardModel.CanEdit(Slot(format, hasHall ? Guid.NewGuid() : null, eventType)));
+
+    [Fact]
+    public void FromSlot_ASeriesClass_KnowsHowManyLaterOnesFollow_AndAPlainClassKnowsNoSeries()
+    {
+        var local = new DateTime(2027, 10, 30, 18, 0, 0);
+        var inSeries = EventWizardModel.FromSlot(Slot(ClassFormat.InPerson, Guid.NewGuid(), "Series") with { InSeries = true, FollowingCount = 3 }, local, hallCapacity: 20);
+        var last = EventWizardModel.FromSlot(Slot(ClassFormat.InPerson, Guid.NewGuid(), "Series") with { InSeries = true, FollowingCount = 0 }, local, hallCapacity: 20);
+        var plain = EventWizardModel.FromSlot(Slot(ClassFormat.InPerson, Guid.NewGuid(), "Class"), local, hallCapacity: 20);
+
+        Assert.True(inSeries.InSeries);
+        Assert.Equal(3, inSeries.FollowingInSeries);
+        Assert.True(last.InSeries);
+        Assert.Equal(0, last.FollowingInSeries);
+        Assert.False(plain.InSeries);
+        Assert.Null(plain.FollowingInSeries);
+        Assert.Equal(EventType.Class, inSeries.Type);   // «Series» is not a wizard type: it is shown, not chosen
+    }
 
     [Fact]
     public void AnExistingOnlineClass_IsNotRefusedForLackingALink_ItsLinkIsNotHeldHere()

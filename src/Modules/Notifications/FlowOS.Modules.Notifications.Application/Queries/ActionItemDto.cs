@@ -15,10 +15,13 @@ public sealed record ActionItemDto(
     DateTimeOffset? ClassStartsAtUtc,
     ActionItemStatus Status,
     DateTimeOffset? ClosedAtUtc,
-    bool ForSpace)
+    bool ForSpace,
+    // #8142 — the space the item belongs to; null for a person's own item. The class row reads the sum of a booking's debt or a payment's refund in THAT space.
+    Guid? TenantId)
 {
     public static ActionItemDto From(ActionItem item) => new(
         item.Id.Value, item.Type, item.SubjectKind, item.SubjectId, item.DeadlineUtc, item.VisibleFromUtc,
         item.ClassStartsAtUtc, item.Status, item.ClosedAtUtc,
-        item.RecipientRef.StartsWith(ActionItemRecipient.SpaceKind + ":", StringComparison.Ordinal));
+        item.RecipientRef.StartsWith(ActionItemRecipient.SpaceKind + ":", StringComparison.Ordinal),
+        item.TenantId?.Value);
 }

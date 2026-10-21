@@ -184,7 +184,7 @@ public sealed class CreateSlotSeriesHandler
             // original day each time only clamps where the calendar actually forces it (Sep 31 → 30)
             // and recovers on the next long month (Oct 30 → 31), matching what a host who picked "the
             // 31st" actually meant. Found live: deterministic, not flaky — reproduces every August.
-            var start = Advance(command.StartUtc, command.Frequency, i);
+            var start = Advance(command.StartUtc, command.Frequency, i, _zone?.Zone);
             if (command.UntilUtc is DateTimeOffset u && start > u)
                 break;
 
@@ -252,10 +252,18 @@ public sealed class CreateSlotSeriesHandler
     }
 
     // Anchor-relative: occurrence i is computed from the ORIGINAL anchor, never from occurrence i-1.
-    private static DateTimeOffset Advance(DateTimeOffset anchor, RecurrenceFrequency frequency, int occurrenceIndex) => frequency switch
+    // On the STUDIO'S wall clock when it is known (#7317): «every Saturday at 18:00» is 18:00 on the studio's clock all year, so the step is taken on the local time and
+    // converted back — counted in UTC a series created across a clock change drifted an hour from then on. With no studio clock (a bare construction site) the step is UTC.
+    private static DateTimeOffset Advance(DateTimeOffset anchor, RecurrenceFrequency frequency, int occurrenceIndex, TimeZoneInfo? zone)
     {
-        RecurrenceFrequency.Weekly => anchor.AddDays(7 * occurrenceIndex),
-        RecurrenceFrequency.Monthly => anchor.AddMonths(occurrenceIndex),
-        _ => throw new InvalidOperationException(DomainErrorCodes.Schedule.RecurrenceFrequencyInvalid),
-    };
+        if (frequency is not (RecurrenceFrequency.Weekly or RecurrenceFrequency.Monthly))
+            throw new InvalidOperationException(DomainErrorCodes.Schedule.RecurrenceFrequencyInvalid);
+
+        // The first class IS the anchor — the instant the person chose, even when it is the second of an hour that happens twice, which a round trip through local time would move.
+        if (zone is null || occurrenceIndex == 0)
+            return frequency == RecurrenceFrequency.Weekly ? anchor.AddDays(7 * occurrenceIndex) : anchor.AddMonths(occurrenceIndex);
+
+        var local = SlotSeries.LocalDateTime(anchor, zone);
+        return SlotSeries.ToUtc(frequency == RecurrenceFrequency.Weekly ? local.AddDays(7 * occurrenceIndex) : local.AddMonths(occurrenceIndex), zone);
+    }
 }

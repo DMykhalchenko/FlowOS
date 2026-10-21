@@ -11,9 +11,19 @@
    stops the step being left — a name is required — is the model's. *@
 
 <div class="wzt">
+    <EventWizardOrganiserRow Hidden="@Model.IsEditing" />
+
     <div class="wzt-group">
         <div class="wzt-head"><span class="wzt-label">@Shared["Wizard.What.Type"]</span></div>
-        <FlowSegmented Items="_typeLabels" AriaLabel="@Shared["Wizard.What.Type"].Value" ActiveIndex="TypeIndex" ActiveIndexChanged="OnTypeChanged" />
+        @if (Model.InSeries)
+        {
+            @* #7317 E3 — a class of a series stays a series: it cannot be retyped (ScheduleSlot.SetEventType), so the type is shown, not offered. *@
+            <p class="wzt-fixed">@Shared["Wizard.What.TypeSeries"]</p>
+        }
+        else
+        {
+            <FlowSegmented Items="_typeLabels" AriaLabel="@Shared["Wizard.What.Type"].Value" ActiveIndex="TypeIndex" ActiveIndexChanged="OnTypeChanged" />
+        }
     </div>
 
     @* «Складники практики», interim single part (owner 2026-10-19): one discipline pick from the taxonomy. The part's

@@ -65,7 +65,8 @@ public sealed class GetTeacherFeedHandler
                     s.EventType.ToString(),
                     s.Format.ToString(),
                     s.OriginalStart,
-                    s.ResumeAtUtc);
+                    s.ResumeAtUtc,
+                    s.Status.ToString());
             })
             .OrderBy(s => s.StartUtc)
             .ToList();

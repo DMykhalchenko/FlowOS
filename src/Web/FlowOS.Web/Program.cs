@@ -510,6 +510,7 @@ builder.Services.AddHeartbeatWorker<FlowOS.Web.Notifications.ParticipantReminder
 builder.Services.AddScoped<INotificationsAdminClient, NotificationsAdminClient>();
 builder.Services.AddScoped<IPersonalNotificationsClient, PersonalNotificationsClient>();
 builder.Services.AddScoped<FlowOS.Web.Notifications.ActionItems.IActionItemsClient, FlowOS.Web.Notifications.ActionItems.ActionItemsClient>();
+builder.Services.AddScoped<FlowOS.Web.Notifications.ActionItems.IClassMoneyClient, FlowOS.Web.Notifications.ActionItems.ClassMoneyClient>();
 // #7459 (A6) — the «Вхідні» conversations, composed with names and the space's authority.
 builder.Services.AddScoped<FlowOS.Web.Conversations.IConversationsClient, FlowOS.Web.Conversations.ConversationsClient>();
 builder.Services.AddScoped<FlowOS.Web.Conversations.ISendToBookedClient, FlowOS.Web.Conversations.SendToBookedClient>();
