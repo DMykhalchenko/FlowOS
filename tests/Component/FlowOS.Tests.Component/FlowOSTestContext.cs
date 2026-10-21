@@ -100,12 +100,16 @@ public abstract class FlowOSTestContext : BunitContext
         nav.NavigateTo(nav.GetUriWithQueryParameter("q", query));
     }
 
+    // The calendar's own module, kept so a test can see what the component asked of it (a scroll, a placement).
+    protected BunitJSModuleInterop CalendarModule { get; }
+
     protected FlowOSTestContext()
     {
         // FlowCalendar imports its swipe module on first render; every page hosting one would otherwise
         // fail on the unplanned import. Loose because the gesture itself needs a real touch device —
         // FlowCalendarTests drives the JSInvokable it calls instead.
-        JSInterop.SetupModule($"./js/flow-calendar.js?v={FlowOS.Web.AssetVersion.Current}").Mode = JSRuntimeMode.Loose;
+        CalendarModule = JSInterop.SetupModule($"./js/flow-calendar.js?v={FlowOS.Web.AssetVersion.Current}");
+        CalendarModule.Mode = JSRuntimeMode.Loose;
         // #6962 — FlowCalendar reads the hidden followed sources on first render when the host opts in; "none
         // hidden" is the default, and a test that wants a stored choice re-plans getHidden itself.
         var calendarPrefs = JSInterop.SetupModule($"./js/calendar-prefs.js?v={FlowOS.Web.AssetVersion.Current}");

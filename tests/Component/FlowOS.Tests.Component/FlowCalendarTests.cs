@@ -498,6 +498,26 @@ public sealed class FlowCalendarTests : FlowOSTestContext
         Assert.Empty(cut.FindAll(".fcal-pstate"));
     }
 
+    // Boards CalendarMonth / CalendarMonthEmpty: the muted days of the neighbouring months carry no dots, a class on them or not.
+    [Fact]
+    public async Task PhoneMonth_DaysOutsideTheMonth_CarryNoDots_ADayInsideDoes()
+    {
+        PhoneBoardsOn();
+        var first = new DateOnly(StudioToday.Year, StudioToday.Month, 1);
+        // The grid shows the days around the month only when the month does not fill whole weeks, so BOTH neighbours are offered and whichever is drawn must stay dotless.
+        var before = first.AddDays(-1);
+        var after = first.AddMonths(1);
+        var cut = Render<FlowCalendar<TestCalItem>>(p => p
+            .Add(c => c.Mode, CalendarMode.Month)
+            .Add(c => c.LoadItems, (_, _) => Task.FromResult<IReadOnlyList<TestCalItem>>(
+                [MakeItem("Inside", first) with { RoleValue = CalendarEventRole.Teaching }, MakeItem("Before", before) with { RoleValue = CalendarEventRole.Teaching },
+                 MakeItem("After", after) with { RoleValue = CalendarEventRole.Teaching }])));
+        await cut.WaitForStateAsync(() => cut.FindAll(".fcal-dot").Count > 0);
+
+        Assert.Single(cut.FindAll(".fcal-dot"));
+        Assert.Empty(cut.FindAll(".fcal-cell--other .fcal-dot"));
+    }
+
     // The control: with the flag off none of the three states is drawn — the old skeleton / error / grid stay as they were.
     [Fact]
     public async Task WithTheFlagOff_NoPhoneStateIsDrawn()
@@ -509,6 +529,75 @@ public sealed class FlowCalendarTests : FlowOSTestContext
 
         Assert.Empty(cut.FindAll(".fcal-pstate"));
         Assert.Empty(cut.FindAll(".fcal-pstate-skel"));
+    }
+
+    // ── #8201 C6e — the phone week (board Calendar): the strip of seven days over the classes by day ──
+
+    private async Task<IRenderedComponent<FlowCalendar<TestCalItem>>> RenderPhoneWeek(params TestCalItem[] items)
+    {
+        PhoneBoardsOn();
+        var cut = Render<FlowCalendar<TestCalItem>>(p => p
+            .Add(c => c.Mode, CalendarMode.Week)
+            .Add(c => c.LoadItems, (_, _) => Task.FromResult<IReadOnlyList<TestCalItem>>(items)));
+        await cut.WaitForStateAsync(() => cut.FindAll(".fcal-wstrip-day").Count > 0);
+        return cut;
+    }
+
+    private static DateOnly WeekMonday() => StudioToday.AddDays(-(((int)StudioToday.DayOfWeek + 6) % 7));
+
+    [Fact]
+    public async Task PhoneWeek_DrawsSevenDays_WithADotOnlyWhereThereAreClasses_AndTodayPicked()
+    {
+        var cut = await RenderPhoneWeek(MakeItem("A", StudioToday), MakeItem("B", WeekMonday()));
+
+        var days = cut.FindAll(".fcal-wstrip-day");
+        Assert.Equal(7, days.Count);
+        var withClasses = new[] { StudioToday, WeekMonday() }.Distinct().Count();
+        Assert.Equal(withClasses, cut.FindAll(".fcal-wstrip-dot--on").Count);
+        var picked = Assert.Single(days, d => d.ClassList.Contains("fcal-wstrip-day--sel"));
+        Assert.Equal(StudioToday.Day.ToString(), picked.QuerySelector(".fcal-wstrip-num")!.TextContent.Trim());
+    }
+
+    [Fact]
+    public async Task PhoneWeek_TappingADay_MovesThePick_AndScrollsToItsClasses_WithoutNavigating()
+    {
+        var other = WeekMonday() == StudioToday ? StudioToday.AddDays(1) : WeekMonday();
+        var cut = await RenderPhoneWeek(MakeItem("A", StudioToday), MakeItem("B", other));
+
+        var uriBefore = Services.GetRequiredService<NavigationManager>().Uri;
+        await cut.InvokeAsync(() => cut.FindAll(".fcal-wstrip-day").Single(d => d.QuerySelector(".fcal-wstrip-num")!.TextContent.Trim() == other.Day.ToString()).Click());
+
+        var picked = Assert.Single(cut.FindAll(".fcal-wstrip-day--sel"));
+        Assert.Equal(other.Day.ToString(), picked.QuerySelector(".fcal-wstrip-num")!.TextContent.Trim());
+        // Scrolling is not navigation: the address does not move and no history entry is made (a fragment NavigateTo left /calendar for /me/feed in the live run).
+        Assert.Equal(uriBefore, Services.GetRequiredService<NavigationManager>().Uri);
+        var invocation = Assert.Single(CalendarModule.Invocations, i => i.Identifier == "scrollToDay");
+        Assert.Equal($"fcal-wd-{other:yyyy-MM-dd}", invocation.Arguments[1]);
+    }
+
+    [Fact]
+    public async Task PhoneWeek_HeadsEachDayWithItsWordAndDate_AsTwoParts_NotTheOldButton()
+    {
+        var cut = await RenderPhoneWeek(MakeItem("A", StudioToday));
+
+        var hdr = Assert.Single(cut.FindAll(".fcal-week-byday-hdr"));
+        Assert.Equal(Localize("Calendar.Today"), hdr.QuerySelector(".fcal-byday-word")!.TextContent.Trim());
+        Assert.False(string.IsNullOrWhiteSpace(hdr.QuerySelector(".fcal-byday-date")!.TextContent));
+        Assert.Empty(cut.FindAll(".fcal-week-dayhdr"));
+        Assert.Equal($"fcal-wd-{StudioToday:yyyy-MM-dd}", cut.Find(".fcal-week-day").Id);
+    }
+
+    // The control: with the flag off the week is the old one — no strip, the day's own button for a header.
+    [Fact]
+    public async Task WithTheFlagOff_TheWeekHasNoStrip_AndKeepsItsDayButton()
+    {
+        var cut = Render<FlowCalendar<TestCalItem>>(p => p
+            .Add(c => c.Mode, CalendarMode.Week)
+            .Add(c => c.LoadItems, (_, _) => Task.FromResult<IReadOnlyList<TestCalItem>>([MakeItem("A", StudioToday)])));
+        await cut.WaitForStateAsync(() => cut.FindAll(".fcal-week-dayhdr").Count > 0);
+
+        Assert.Empty(cut.FindAll(".fcal-wstrip"));
+        Assert.Empty(cut.FindAll(".fcal-week-byday-hdr"));
     }
 
     private string Localize(string key) =>
@@ -1771,7 +1860,9 @@ public sealed class FlowCalendarTests : FlowOSTestContext
             .Add(c => c.LoadItems, (_, _) => Task.FromResult<IReadOnlyList<TestCalItem>>([Sourced("own", CalendarEventSource.Own)])));
         await cut.WaitForStateAsync(() => cut.FindAll(".fcal-filter").Count == 1);
 
-        Assert.Equal("fcal-header", cut.Find(".fcal-filter").PreviousElementSibling!.ClassName);
+        // C6e: the header and the phone week's strip are one pinned unit (.fcal-pin, invisible from 768), and the legend still comes straight after it.
+        Assert.Equal("fcal-pin", cut.Find(".fcal-filter").PreviousElementSibling!.ClassName);
+        Assert.NotNull(cut.Find(".fcal-pin > .fcal-header"));
         Assert.NotNull(cut.Find(".fcal-header .fcal-filter-row"));   // the FlowFilter row (#8201 C2) is inside the header, under the title
     }
 
