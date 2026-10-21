@@ -14,10 +14,17 @@
 
 <div class="wzo">
     <div class="wzo-group">
-        <EventWizardLeaderRow Leaders="Instructors" Selected="SelectedInstructor" OnSelect="OnInstructorSelected" OnAdd="OnAddInstructor" />
-        @if (Has(WhoError.TeacherRequired))
+        @if (Model.IsSelf)
         {
-            <p class="wzo-err" role="alert">@Shared["Wizard.Who.ErrTeacher"]</p>
+            <EventWizardSelfLeaderRow />
+        }
+        else
+        {
+            <EventWizardLeaderRow Leaders="Instructors" Selected="SelectedInstructor" OnSelect="OnInstructorSelected" OnAdd="OnAddInstructor" />
+            @if (Has(WhoError.TeacherRequired))
+            {
+                <p class="wzo-err" role="alert">@Shared["Wizard.Who.ErrTeacher"]</p>
+            }
         }
     </div>
 
@@ -56,9 +63,13 @@
     {
         <div class="wzo-group">
             <div class="wzo-label-b">@Shared["Wizard.Who.Pay"]</div>
-            <FlowSegmented Items="_payLabels" AriaLabel="@Shared["Wizard.Who.Pay"].Value" ActiveIndex="PayIndex" ActiveIndexChanged="OnPayChanged" />
+            <FlowSegmented Items="_payLabels" AriaLabel="@Shared["Wizard.Who.Pay"].Value" ActiveIndex="PayIndex" ActiveIndexChanged="OnPayChanged"
+                           LockedIndex="@(PrepayAvailable ? null : Array.IndexOf(PayOrder, PaymentTiming.Prepay))" LockedHint="@Shared["Wizard.Who.PayConnect"].Value" />
         </div>
 
+        @* Owner 2026-10-21 (item 11): the offer is a discount on a price — a free class has none to take it from, so the block is not drawn (the domain refuses it too). *@
+        @if (Model.Price > 0)
+        {
         <div class="wzo-group">
             <div class="wzo-label-b">@Shared["Wizard.Who.Trial"]</div>
             <FlowSegmented Items="_trialLabels" AriaLabel="@Shared["Wizard.Who.Trial"].Value" ActiveIndex="TrialIndex" ActiveIndexChanged="OnTrialChanged" />
@@ -78,6 +89,7 @@
             {
                 <p class="wzo-err" role="alert">@Shared["Wizard.Who.ErrTrialPercent"]</p>
             }
+        }
         }
     }
 
@@ -101,6 +113,10 @@
 
     // The studio's trial-class policy is on (read by the page from Payments); this step only shows it.
     [Parameter] public bool StudioTrialPolicy { get; set; }
+
+    // The person has a payment rail that can charge (read by the page from Payments). Without one «Передоплата» is drawn dimmed with its reason: a student never sees a prepayment
+    // that cannot be made (owner 2026-10-21, item 10).
+    [Parameter] public bool PrepayAvailable { get; set; }
 
     // «+ Додати інструктора» in the sheet «Хто веде»: the page owns the quick-add sheet and the tenant, so this only asks. No delegate = no such key in the sheet.
     [Parameter] public EventCallback OnAddInstructor { get; set; }

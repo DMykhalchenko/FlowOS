@@ -44,7 +44,7 @@
     }
     else if (_step == 4)
     {
-        <EventWizardWhoStep Model="_model" Instructors="Instructors" Errors="_whoErrors" OnChanged="WhoChanged" StudioTrialPolicy="StudioTrialPolicy" OnAddInstructor="OnAddInstructor" />
+        <EventWizardWhoStep Model="_model" Instructors="Instructors" Errors="_whoErrors" OnChanged="WhoChanged" StudioTrialPolicy="StudioTrialPolicy" PrepayAvailable="PrepayAvailable" OnAddInstructor="OnAddInstructor" />
     }
     else if (_step == 5)
     {
@@ -88,6 +88,9 @@
     // The studio's first-class-free policy is on, read by the page from Payments. The wizard only SHOWS it (a fact line on step 4, a suffix on the review): it is a
     // studio policy, not a field of the class, so nothing here writes it.
     [Parameter] public bool StudioTrialPolicy { get; set; }
+
+    // A rail that can charge is connected for the person who would be paid; step 4 locks «Передоплата» without one.
+    [Parameter] public bool PrepayAvailable { get; set; }
 
     // #7317 E1 — EDIT. A class that already exists, handed in by the page. The wizard then opens on the overview (step 5), a «Змінити» opens a step,
     // and «Зберегти» (OnSave) runs the same final pass as «Створити заняття» before raising it. Nothing here saves: the page owns the tenant and the client.

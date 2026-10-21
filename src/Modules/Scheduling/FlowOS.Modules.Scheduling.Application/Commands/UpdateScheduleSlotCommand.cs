@@ -166,6 +166,11 @@ public sealed class UpdateScheduleSlotHandler
         if (command.Format is { } requestedFormat)
             slot.EnsureFormatUnchanged(requestedFormat);
 
+        // The offer and the price are one pair (scheduling.discount_on_free_class): asked here with the values this edit will leave, so it does not matter which of the two is applied
+        // first and a refusal leaves the class as it was.
+        if (!slot.CreationPending)
+            ScheduleSlot.EnsureDiscountMatchesPrice(command.PriceKopecks, command.PaymentTerms is { } pair ? pair.Terms : slot.PaymentTerms);
+
         // #3067 — the aggregate refuses a MOVE of a class that has begun; an unchanged range passes through
         // untouched, so the details below can still be corrected on a past class.
         slot.UpdateTimeRange(new TimeRange(command.StartUtc, command.EndUtc), _clock.GetUtcNow(), hall?.Name);

@@ -181,7 +181,8 @@ public sealed class EventWizardModel
         _ => TrialOffer.None,
     };
 
-    public PaymentTerms? TermsForSave() => IsSelf ? PaymentTerms.Create(PayTiming, TrialOffer) : null;
+    // A discount needs a price to take it from: a free class carries no offer whatever the control last said (the domain refuses one: scheduling.discount_on_free_class).
+    public PaymentTerms? TermsForSave() => IsSelf ? PaymentTerms.Create(PayTiming, Price > 0 ? TrialOffer : TrialOffer.None) : null;
     public Guid? HallId { get; set; }
     // The chosen hall's capacity travels with its id so the seat ceiling is a MODEL bound every path sees — the stepper,
     // a progress-jump and the save — not a UI-only clamp that holds solely while step 4 is on screen (code review #7317 S4a).
@@ -410,7 +411,7 @@ public sealed class EventWizardModel
             errors.Add(WhoError.SeatsInvalid);
         if (Price < 0)
             errors.Add(WhoError.PriceNegative);
-        if (IsSelf && Trial == EventTrial.Custom && CustomTrialPercent is not (>= 1 and <= 99))
+        if (IsSelf && Price > 0 && Trial == EventTrial.Custom && CustomTrialPercent is not (>= 1 and <= 99))
             errors.Add(WhoError.TrialPercentInvalid);
 
         return errors;
