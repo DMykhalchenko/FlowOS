@@ -5325,6 +5325,9 @@ The links work for 24 hours, each of them once. Nothing happens to your account 
   <data name="Calendar.HoursDone" xml:space="preserve">
     <value>Done</value>
   </data>
+  <data name="Calendar.WeekStrip" xml:space="preserve">
+    <value>Days of the week</value>
+  </data>
   <data name="Calendar.ModeList" xml:space="preserve">
     <value>List</value>
   </data>

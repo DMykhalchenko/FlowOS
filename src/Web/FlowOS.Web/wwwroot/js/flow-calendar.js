@@ -211,3 +211,12 @@ function wireCreate(body, dotNet) {
         dotNet.invokeMethodAsync('CreateAt', target.date, target.time);
     });
 }
+
+// C6e: a tap on the week strip brings that day's classes up. Scrolling is not navigation — a `#fragment` NavigateTo resolves against the app's base address and leaves the calendar — so the list
+// scrolls itself. Smooth, unless the person asks for less motion.
+export function scrollToDay(root, id) {
+    const el = root?.querySelector(`#${CSS.escape(id)}`);
+    if (!el) return;
+    const calm = matchMedia('(prefers-reduced-motion: reduce)').matches;
+    el.scrollIntoView({ block: 'start', behavior: calm ? 'auto' : 'smooth' });
+}
