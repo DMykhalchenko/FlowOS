@@ -2874,4 +2874,19 @@ Email: {Email}
   <data name="Wizard.Organiser.Self" xml:space="preserve">
     <value>{0} · особисто</value>
   </data>
+  <data name="Wizard.Who.LeaderSheet" xml:space="preserve">
+    <value>Хто веде</value>
+  </data>
+  <data name="Wizard.Who.LeaderPick" xml:space="preserve">
+    <value>Оберіть, хто веде</value>
+  </data>
+  <data name="Wizard.Who.RoleTeacher" xml:space="preserve">
+    <value>Викладач</value>
+  </data>
+  <data name="Wizard.Who.RoleInstructor" xml:space="preserve">
+    <value>Інструктор</value>
+  </data>
+  <data name="Wizard.Who.AddInstructor" xml:space="preserve">
+    <value>+ Додати інструктора</value>
+  </data>
 </root>
