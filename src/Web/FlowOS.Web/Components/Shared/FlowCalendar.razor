@@ -127,7 +127,7 @@
         @LegendStrip
     }
 
-    @if (_state == CalState.Loading)
+    @if (_state == CalState.Loading && !PhoneMonthStates)
     {
         @if (_mode == CalendarMode.Month)
         {
@@ -152,7 +152,7 @@
             </div>
         }
     }
-    else if (_state == CalState.Error)
+    else if (_state == CalState.Error && !PhoneMonthStates)
     {
         <div class="fcal-empty">
             <p class="fcal-empty-msg">@Localizer["Feed.Error"]</p>
@@ -163,7 +163,7 @@
     {
         @* The grid always renders so the calendar keeps its shape and navigation when empty; an empty month
            says nothing (#7180) — the bare grid is the message. *@
-        <div class="fcal-grid">
+        <div class="fcal-grid" aria-busy="@(_state == CalState.Loading ? "true" : null)">
             @foreach (var (hdr, col) in DayHeaders.Select((h, i) => (h, i)))
             {
                 <div class="fcal-day-hdr @(col >= 5 ? "fcal-day-hdr--weekend" : "")">@hdr</div>
@@ -274,6 +274,49 @@
         @if (ShowLegend)
         {
             @LegendStrip
+        }
+
+        @if (PhoneMonthStates && _state == CalState.Loading)
+        {
+            @* C6d (board CalendarMonthLoading): the grid keeps its shape — the dates are known, the dots are not — and six rows of two bars stand where the classes will be. *@
+            <div class="fcal-pstate-skel" aria-busy="true" aria-label="@Localizer["Feed.Loading"]">
+                @for (var i = 0; i < 6; i++)
+                {
+                    <div class="fcal-pstate-skel-row"><span class="fcal-pstate-bar fcal-pstate-bar--time"></span><span class="fcal-pstate-bar fcal-pstate-bar--title"></span></div>
+                }
+            </div>
+        }
+        else if (PhoneMonthStates && _state == CalState.Error)
+        {
+            @* C6d (board CalendarMonthError): the grid stays, the list area says what failed and offers the one move. *@
+            <div class="fcal-pstate" role="alert">
+                <div class="fcal-pstate-title">@Localizer["Calendar.PhoneError.Title"]</div>
+                <div class="fcal-pstate-sub">@Localizer["Calendar.PhoneError.Hint"]</div>
+                <div class="fcal-pstate-actions">
+                    <button type="button" class="fcal-pstate-btn fcal-pstate-btn--take" @onclick="Reload">@Localizer["Calendar.PhoneError.Retry"]</button>
+                </div>
+            </div>
+        }
+        else if (PhoneMonthStates && MonthIsEmpty)
+        {
+            @* C6d (board CalendarMonthEmpty): the grid stays (no dots); «Скинути фільтр» only when a filter narrows; «+ Заняття» for whoever may create. *@
+            <div class="fcal-pstate">
+                <div class="fcal-pstate-title">@Localizer[$"Calendar.PhoneEmpty.Title.{_month}"]</div>
+                <div class="fcal-pstate-sub">@Localizer["Calendar.PhoneEmpty.Hint"]</div>
+                @if (Narrowed || CanCreateFromHeader)
+                {
+                    <div class="fcal-pstate-actions">
+                        @if (Narrowed)
+                        {
+                            <button type="button" class="fcal-pstate-btn" @onclick="ResetFilterAsync">@Localizer["Calendar.PhoneEmpty.Reset"]</button>
+                        }
+                        @if (CanCreateFromHeader)
+                        {
+                            <button type="button" class="fcal-pstate-btn fcal-pstate-btn--take" @onclick="OpenCreateInMonth">@Localizer["Calendar.NewClass"]</button>
+                        }
+                    </div>
+                }
+            </div>
         }
 
         @if (PhoneBoards && _state == CalState.Loaded)
@@ -590,6 +633,19 @@
     // The board draws 07:00–21:00; a class outside that range widens it (a 06:30 or a 22:00 never vanishes off the grid).
     // «+ Заняття» (DeskCalMonthCreate / DeskCalWeekCreate): a creator who has somewhere to create. The click goes to the same event form the day panel's row used, with ?date=.
     private bool CanCreateFromHeader => Role == CalendarRole.Creator && !RangeMode && !string.IsNullOrEmpty(CreateHref);
+
+    // The phone's Loading / Error / Empty states (boards CalendarMonthLoading / -Error / -Empty) replace the list area under a grid that stays; the month only, and not the range picker.
+    private bool PhoneMonthStates => PhoneBoards && _mode == CalendarMode.Month && !RangeMode;
+
+    private bool MonthIsEmpty => _state == CalState.Loaded && _cells.Where(c => c.IsCurrentMonth).All(c => c.Items.Count == 0);
+
+    // «+ Заняття» of the empty month: the month on screen when it is ahead of today (a class cannot start in the past), today otherwise.
+    private void OpenCreateInMonth()
+    {
+        var today = DateOnly.FromDateTime(StudioTime.Today);
+        var first = new DateOnly(_year, _month, 1);
+        Nav.NavigateTo($"{CreateHref}?date={(first > today ? first : today):yyyy-MM-dd}");
+    }
 
     private void OpenCreateToday() => Nav.NavigateTo($"{CreateHref}?date={DateOnly.FromDateTime(StudioTime.Today):yyyy-MM-dd}");
 
@@ -1326,6 +1382,9 @@
     {
         var generation = Interlocked.Increment(ref _loadGeneration);
         _state = CalState.Loading;
+        // C6d: the phone shows the month being loaded (its dates, no dots) while it loads and when the load fails, so the grid is the target month's, not the last one's.
+        if (_mode == CalendarMode.Month && !RangeMode)
+            _cells = BuildCells([]);
         StateHasChanged();
         await _loadGate.WaitAsync();
         try
