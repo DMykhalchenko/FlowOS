@@ -159,6 +159,10 @@ public interface IEventFeedItem : IFeedItem
     // Defaults Own: only the tracked (followed) legs of «Актуальне» stamp anything else, and a tracked slot
     // the student has booked is Own again (AsBooked re-projects it as a commitment).
     CalendarEventSource CalendarSource => CalendarEventSource.Own;
+
+    // #8163 / C7 — the viewer's role on this event (see CalendarEventRole); null = none (a followed class that is not booked, or a projection the calendar does not stamp). Stamped by
+    // the store's calendar loader from the facet the event came through, never decided by a row.
+    CalendarEventRole? CalendarRole => null;
 }
 
 // #6845 — see IEventFeedItem.StatusTone.
