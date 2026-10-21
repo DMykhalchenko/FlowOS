@@ -2881,7 +2881,7 @@ Submitted: {SubmittedAt}</value>
     <value>Needs action</value>
   </data>
   <data name="Actual.Actions.Empty" xml:space="preserve">
-    <value>Nothing is waiting for you</value>
+    <value>No events need action</value>
   </data>
   <data name="Actual.Actions.Verb.Mark" xml:space="preserve">
     <value>Mark</value>

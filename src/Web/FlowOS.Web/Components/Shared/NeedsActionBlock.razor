@@ -14,10 +14,7 @@
 <section class="na" aria-labelledby="na-title" data-testid="needs-action">
     @if (Rows.Count == 0)
     {
-        <p class="na-empty" id="na-title">
-            <FlowIcon Name="success-check" Size="20" />
-            <span>@Shared["Actual.Actions.Empty"]</span>
-        </p>
+        <p class="na-empty" id="na-title">@Shared["Actual.Actions.Empty"]</p>
     }
     else
     {
