@@ -2309,6 +2309,44 @@ public sealed class CreateSlotPageTests : FlowOSTestContext
         Assert.Equal(expected, _scheduleClient.LastVenuelessSeriesTerms);
     }
 
+    // #7431 S6b (D21-O3): «Чернетка» of a request is the teacher's own draft naming the studio; «Надіслати студії» files it. The hall is the studio's to assign, so none is carried.
+    private static EventWizardModel RequestModel(Guid studio)
+    {
+        var model = SelfModel();
+        model.SetRequestedStudio(studio, "Йога-лофт «Тиша»");
+        model.Price = 350m;
+        return model;
+    }
+
+    [Fact]
+    public async Task EventWizardRequest_Draft_IsTheTeachersOwnDraftNamingTheStudio_AndSendsNothing()
+    {
+        var (cut, host, actor) = RenderWizardAs();
+        var requests = Services.GetRequiredService<FlowOS.Web.Scheduling.IHostingRequestClient>();
+        var studio = Guid.NewGuid();
+
+        await cut.InvokeAsync(() => host.OnSaveDraft.InvokeAsync(RequestModel(studio)));
+
+        await requests.Received(1).SaveRequestDraftAsync(
+            new PlatformActorId(actor), studio, Arg.Is<FlowOS.Web.Scheduling.HostingRequestDraft>(d => d.Title == "Особисте заняття" && d.Seats == 6 && d.PriceKopecks == 35000),
+            Arg.Any<CancellationToken>());
+        await requests.DidNotReceiveWithAnyArgs().SendRequestAsync(default, default, default!, default);
+    }
+
+    [Fact]
+    public async Task EventWizardRequest_Finish_SendsTheRequestToTheStudio_NotACreate()
+    {
+        var (cut, host, actor) = RenderWizardAs();
+        var requests = Services.GetRequiredService<FlowOS.Web.Scheduling.IHostingRequestClient>();
+        var studio = Guid.NewGuid();
+
+        await cut.InvokeAsync(() => host.OnPublish.InvokeAsync(RequestModel(studio)));
+
+        await requests.Received(1).SendRequestAsync(
+            new PlatformActorId(actor), studio, Arg.Is<FlowOS.Web.Scheduling.HostingRequestDraft>(d => d.Discipline == "Hatha" && d.Terms != null), Arg.Any<CancellationToken>());
+        Assert.Null(_scheduleClient.LastVenuelessTerms);       // no class was created for it
+    }
+
     [Fact]
     public async Task EventWizard_TheStudiosOwnClass_CarriesNoTerms()
     {

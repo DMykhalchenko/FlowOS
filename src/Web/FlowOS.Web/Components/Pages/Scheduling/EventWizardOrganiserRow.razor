@@ -15,6 +15,7 @@
 @inject ActiveFacetRoles FacetRoles
 @inject IStudioSettingsClient StudioSettings
 @inject IPractitionerClient Practitioners
+@inject IHostingRequestClient HostingRequests
 @inject FlowOS.BuildingBlocks.Application.Releases.IReleaseFlagGate ReleaseGate
 
 @* #7431 — step 1's «Організатор» (board EventOrg, D21-O1): a row «<mark> Простір Дихання · мій простір ›» that opens the sheet «Хто організовує» — the person first («особисто»), then the
@@ -34,6 +35,7 @@
 @code {
     private const string OwnKey = "own";
     private const string SelfKey = "self";
+    private const string RequestPrefix = "req:";
 
     [CascadingParameter] private Task<AuthenticationState>? AuthenticationStateTask { get; set; }
 
@@ -46,9 +48,16 @@
 
     [Parameter] public EventCallback<EventOrganiser> OrganiserChanged { get; set; }
 
+    /// <summary>The studio the class is asked of while the organiser is a request (D21-O3).</summary>
+    [Parameter] public Guid? RequestedStudioId { get; set; }
+
+    /// <summary>A studio chosen to be asked to host the class («за запитом»): raised with the studio, the page of the wizard sets the organiser and the studio on its model.</summary>
+    [Parameter] public EventCallback<RequestableStudio> OnRequested { get; set; }
+
     private IReadOnlyList<WizardChoice> _choices = [];
     private WizardChoice? _own;
     private WizardChoice? _self;
+    private IReadOnlyList<RequestableStudio> _requestable = [];
     private bool _visible;
     private bool _open;
     private bool _read;
@@ -78,10 +87,30 @@
 
         _own = new WizardChoice(OwnKey, Named(studioName, "EventMode.StudioFallback"), Shared["Wizard.Organiser.RoleOwnSpace"].Value, WizardAvatar.Space);
         _self = new WizardChoice(SelfKey, Named(ownName, "EventMode.SelfFallback"), Shared["Wizard.Organiser.RoleSelf"].Value, WizardAvatar.Person);
-        _choices = [_self, _own];
+        // «за запитом» rows: the studios that may be asked (an Active collaboration and a roster entry linked to her), only while «особисто» stays in the wizard — the request is its sibling.
+        _requestable = [];
+        if (SelfStaysInWizard && Guid.TryParse(user.FindFirst(FlowClaimTypes.PlatformActorId)?.Value, out var requesterId))
+        {
+            try
+            {
+                _requestable = await HostingRequests.GetRequestableStudiosAsync(new PlatformActorId(requesterId), CancellationToken.None);
+            }
+            catch (Exception)
+            {
+                // A failed read offers no request rows; the two choices she has stay usable.
+            }
+        }
+
+        _choices = [_self, _own, .. _requestable.Select(RequestChoice)];
     }
 
-    private WizardChoice Current => Organiser == EventOrganiser.Self && _self is not null ? _self : _own!;
+    private WizardChoice RequestChoice(RequestableStudio studio) =>
+        new(RequestPrefix + studio.TenantId, studio.Name, Shared["Wizard.Organiser.RoleRequest"].Value, WizardAvatar.Space);
+
+    private WizardChoice Current =>
+        Organiser == EventOrganiser.Self && _self is not null ? _self
+        : Organiser == EventOrganiser.RequestStudio && _choices.FirstOrDefault(c => c.Id == RequestPrefix + RequestedStudioId) is { } asked ? asked
+        : _own!;
 
     private string Named(string? name, string fallbackKey) => string.IsNullOrWhiteSpace(name) ? Shared[fallbackKey].Value : name.Trim();
 
@@ -106,6 +135,13 @@
     private async Task Chosen(string key)
     {
         _open = false;
+        if (key.StartsWith(RequestPrefix, StringComparison.Ordinal) && _requestable.FirstOrDefault(s => RequestPrefix + s.TenantId == key) is { } asked)
+        {
+            if (Organiser != EventOrganiser.RequestStudio || RequestedStudioId != asked.TenantId)
+                await OnRequested.InvokeAsync(asked);
+            return;
+        }
+
         var chosen = key == SelfKey ? EventOrganiser.Self : EventOrganiser.OwnSpace;
         if (chosen == EventOrganiser.Self && !SelfStaysInWizard)
         {

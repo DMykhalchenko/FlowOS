@@ -2982,6 +2982,24 @@ Email: {Email}
   <data name="Wizard.Who.SelfLeads" xml:space="preserve">
     <value>Веде · {0}</value>
   </data>
+  <data name="Wizard.Organiser.RoleRequest" xml:space="preserve">
+    <value>за запитом</value>
+  </data>
+  <data name="Wizard.Event.FinishRequest" xml:space="preserve">
+    <value>Надіслати студії</value>
+  </data>
+  <data name="Wizard.Review.OrganiserRequest" xml:space="preserve">
+    <value>Організатор · потрібне підтвердження</value>
+  </data>
+  <data name="Wizard.Review.RequestValue" xml:space="preserve">
+    <value>{0} · запит</value>
+  </data>
+  <data name="Wizard.Review.RequestHall" xml:space="preserve">
+    <value>{0} · зал призначить студія</value>
+  </data>
+  <data name="Wizard.Review.RequestNote" xml:space="preserve">
+    <value>Студія побачить запит у «Потребує дії». Заняття зʼявиться в її розкладі після підтвердження.</value>
+  </data>
   <data name="Wizard.Who.PayOnSite" xml:space="preserve">
     <value>На місці</value>
   </data>

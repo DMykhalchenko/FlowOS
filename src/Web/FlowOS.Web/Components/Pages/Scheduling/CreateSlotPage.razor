@@ -36,6 +36,7 @@
 @inject FlowOS.Web.CRM.ICrmAdminClient CrmClient
 @inject FlowOS.Web.Practitioner.IHostPaymentClient PaymentClient
 @inject IPractitionerClient PractitionerClient
+@inject IHostingRequestClient HostingRequests
 @inject ActiveFacetRoles FacetRoles
 @inject NavigationManager Navigation
 @inject IStringLocalizer<SharedResource> Shared
@@ -64,7 +65,7 @@ else if (UseWizard && !_requiresSpaceOnboarding)
     {
         <p class="@MessageClass" role="alert">@_message</p>
     }
-    <EventWizardHost Halls="_halls" Rentals="_rentals" Instructors="_instructors" Disciplines="_wizardDisciplines" Existing="_editWizardModel" StudioTrialPolicy="@(_payContextLoaded && !_payContextFailed && _trialPolicyEnabled)" PrepayAvailable="@(_payContextLoaded && !_payContextFailed && _personalPayProviderConnected)" OnAddInstructor="@(_isHost && _tenantId is not null ? EventCallback.Factory.Create(this, () => _addInstructorOpen = true) : default)" InstructorToSelect="_wizardInstructorToSelect" OnSaveDraft="SaveWizardDraftAsync" OnPublish="SaveWizardPublishAsync" OnSave="RequestWizardSaveAsync" />
+    <EventWizardHost Halls="_halls" Rentals="_rentals" Instructors="_instructors" Disciplines="_wizardDisciplines" Existing="_editWizardModel" StudioTrialPolicy="@(_payContextLoaded && !_payContextFailed && _trialPolicyEnabled)" PrepayAvailable="@(_payContextLoaded && !_payContextFailed && _personalPayProviderConnected)" OwnName="@_ownName" OnAddInstructor="@(_isHost && _tenantId is not null ? EventCallback.Factory.Create(this, () => _addInstructorOpen = true) : default)" InstructorToSelect="_wizardInstructorToSelect" OnSaveDraft="SaveWizardDraftAsync" OnPublish="SaveWizardPublishAsync" OnSave="RequestWizardSaveAsync" />
     @if (_addInstructorOpen && _tenantId is { } wizardAddInstructorTenant)
     {
         <QuickAddInstructorSheet TenantId="wizardAddInstructorTenant" OnCreated="OnInstructorAdded" OnClose="@(() => { _addInstructorOpen = false; })" />
@@ -1039,6 +1040,7 @@ else
     private PaymentTimingPolicy _payPolicy = PaymentTimingPolicy.Off;
     private bool _payProviderConnected;
     private bool _personalPayProviderConnected;
+    private string? _ownName;
     private bool _payContextLoaded;
 
     // #5571 review (flowos-devops) — UNKNOWN, not "confirmed no rail". A read that throws must not leave
@@ -1254,6 +1256,9 @@ else
     // full invariants run only when the draft is opened): Hybrid collapses to ClassFormat.Online (it carries the meeting
     // link; the Hybrid domain #7308 is not built), and an off-site address (Place=Elsewhere) has no field on the draft
     // command (venue-less is a separate surface) — a draft of an off-site class saves without it.
+    private static HostingRequestDraft RequestDraftOf(EventWizardModel wizard, DateTimeOffset startUtc, DateTimeOffset endUtc, ClassFormat format, string? meetingLink, long? priceKopecks, string? description) =>
+        new(wizard.Title.Trim(), startUtc, endUtc, wizard.Seats, string.IsNullOrWhiteSpace(wizard.Discipline) ? null : wizard.Discipline.Trim(), priceKopecks, description, format, meetingLink, wizard.TermsForSave());
+
     private async Task SaveWizardDraftAsync(EventWizardModel wizard)
     {
         if (_tenantId is null)
@@ -1272,6 +1277,21 @@ else
             long? priceKopecks = wizard.Price > 0 ? Money.FromUah(wizard.Price).Kopecks : null;
             var description = string.IsNullOrWhiteSpace(wizard.Description) ? null : wizard.Description.Trim();
             var actor = await GetActorIdAsync();
+
+            // A request to a studio (#7431 S6b, D21-O3): the teacher's own draft naming the studio, seen by nobody else until «Надіслати студії».
+            if (wizard.IsRequest)
+            {
+                if (actor is not { } requester || wizard.RequestedStudioId is not { } askedStudio)
+                {
+                    _isSuccess = false;
+                    _message = Shared["Common.UnexpectedError"];
+                    return;
+                }
+
+                await HostingRequests.SaveRequestDraftAsync(requester, askedStudio, RequestDraftOf(wizard, startUtc, endUtc, format, meetingLink, priceKopecks, description), CancellationToken.None);
+                Navigation.NavigateTo("/calendar");
+                return;
+            }
 
             // «Особисто» (#7431, D21-O2): a draft of the teacher's own class has no tenant — the owner is the teacher, whom the draft command names.
             await ScheduleClient.CreateSlotDraftAsync(
@@ -1414,6 +1434,21 @@ else
             var description = string.IsNullOrWhiteSpace(wizard.Description) ? null : wizard.Description.Trim();
             var discipline = wizard.Discipline.Trim();
             var actor = await GetActorIdAsync();
+
+            // «Надіслати студії»: the request is filed with the studio asked; the hall is its to assign when it confirms.
+            if (wizard.IsRequest)
+            {
+                if (actor is not { } requester || wizard.RequestedStudioId is not { } askedStudio)
+                {
+                    _isSuccess = false;
+                    _message = Shared["Common.UnexpectedError"];
+                    return;
+                }
+
+                await HostingRequests.SendRequestAsync(requester, askedStudio, RequestDraftOf(wizard, startUtc, endUtc, format, meetingLink, priceKopecks, description), CancellationToken.None);
+                Navigation.NavigateTo("/calendar");
+                return;
+            }
 
             if (wizard.IsSeries)
             {
@@ -1608,8 +1643,11 @@ else
             // has. «Передоплата» of step 4 is only drawn for that class, so it asks about HER rail, not the studio's above.
             _personalPayProviderConnected = false;
             if (await GetActorIdAsync() is { } personalActor)
+            {
                 _personalPayProviderConnected = BookingPaymentFlowResolver.AnyConnectedRailCanCharge(
                     await Payments.GetConnectionsAsync(PaymentsSubject.Practitioner(personalActor.Value), CancellationToken.None));
+                _ownName = (await PractitionerClient.GetOwnProfileAsync(personalActor, CancellationToken.None))?.DisplayName;
+            }
 
             var connections = await Payments.GetConnectionsAsync(payerSubject, CancellationToken.None);
 

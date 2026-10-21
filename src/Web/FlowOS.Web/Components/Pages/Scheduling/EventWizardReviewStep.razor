@@ -25,7 +25,7 @@
     }
     @* A new class says what «Чернетка» and «Створити заняття» do; an existing class has neither, and its overview says what a change does to those already booked
        (board W1-M5-06 EditOverview: «Зміна часу, місця чи ціни сповістить записаних. «Скасувати» — без змін.»). *@
-    <p class="wzr-note">@(Model.IsEditing ? Shared["Wizard.Review.EditNote"] : Shared["Wizard.Review.Note"])</p>
+    <p class="wzr-note">@(Model.IsEditing ? Shared["Wizard.Review.EditNote"] : Model.IsRequest ? Shared["Wizard.Review.RequestNote"] : Shared["Wizard.Review.Note"])</p>
 </div>
 
 @code {
@@ -48,10 +48,15 @@
     // The studio's trial-class policy is on (the page reads it from Payments).
     [Parameter] public bool StudioTrialPolicy { get; set; }
 
+    // The teacher's own name: the «Хто» of a request is her (the board shows «Марія Бондар»).
+    [Parameter] public string? OwnName { get; set; }
+
     private static readonly CultureInfo Inv = CultureInfo.InvariantCulture;
 
     private IReadOnlyList<(string Label, string Value, int Step)> Rows() =>
     [
+        // A request names its organiser first (board EventOrgReq): the studio asked, and that the class needs its confirmation.
+        .. Model.IsRequest ? [(Shared["Wizard.Review.OrganiserRequest"].Value, string.Format(Shared["Wizard.Review.RequestValue"].Value, Model.RequestedStudioName), 1)] : Array.Empty<(string, string, int)>(),
         (Shared["Wizard.Review.What"].Value, WhatSummary, 1),
         (Shared["Wizard.Review.When"].Value, WhenSummary, 2),
         (Shared["Wizard.Review.Where"].Value, WhereSummary, 3),
@@ -120,6 +125,10 @@
                     : (string.IsNullOrWhiteSpace(Model.Address) ? null : Model.Address.Trim());
             }
 
+            // The studio assigns the hall when it confirms (board EventOrgReq).
+            if (Model.IsRequest && Model.IsOffline)
+                offline = string.Format(Shared["Wizard.Review.RequestHall"].Value, Model.RequestedStudioName);
+
             if (Model.IsOnline)
                 return offline is null ? Shared["Wizard.Review.Online"].Value : string.Format(Shared["Wizard.Review.PlusOnline"].Value, offline);
 
@@ -131,6 +140,9 @@
     {
         get
         {
+            if (Model.IsRequest && !string.IsNullOrWhiteSpace(OwnName))
+                return OwnName;
+
             var name = Instructors.FirstOrDefault(i => i.Id == Model.InstructorId)?.DisplayName;
             return string.IsNullOrWhiteSpace(name) ? "—" : name;
         }
@@ -145,7 +157,7 @@
                 : string.Format(Shared["Wizard.Review.PriceUah"].Value, Model.Price.ToString("0.##", CultureInfo.CurrentUICulture));
 
             // The studio's first-class-free policy shows beside a priced class (board EditOverview: «14 у залі · 350 ₴ · перше безкоштовне»).
-            if (StudioTrialPolicy && Model.Price > 0)
+            if ((StudioTrialPolicy || (Model.IsRequest && Model.Trial == EventTrial.Free)) && Model.Price > 0)
                 price = $"{price} · {Shared["Wizard.Review.TrialSuffix"].Value}";
 
             // «Індивідуальне» is one seat by definition (the «Місць» control is hidden in step 4), so the seat count would
@@ -153,7 +165,7 @@
             if (Model.IsIndividual)
                 return price;
 
-            var inStudio = Model.IsOffline && Model.Place == EventPlace.InStudio;
+            var inStudio = Model.IsOffline && Model.Place == EventPlace.InStudio && !Model.IsRequest;
             var seats = inStudio
                 ? string.Format(Shared["Wizard.Review.SeatsInHall"].Value, Model.Seats)
                 : string.Format(Shared["Wizard.Review.SeatsCount"].Value, Model.Seats);
