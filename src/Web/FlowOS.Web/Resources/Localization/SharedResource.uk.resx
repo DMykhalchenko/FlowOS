@@ -2854,7 +2854,7 @@ Email: {Email}
     <value>Потребує дії</value>
   </data>
   <data name="Actual.Actions.Empty" xml:space="preserve">
-    <value>✓ Нічого не чекає на вас</value>
+    <value>Немає подій, що потребують дій</value>
   </data>
   <data name="Actual.Actions.Verb.Mark" xml:space="preserve">
     <value>Відмітити</value>
@@ -2927,5 +2927,26 @@ Email: {Email}
   </data>
   <data name="Wizard.Organiser.RoleOwnSpace" xml:space="preserve">
     <value>мій простір</value>
+  </data>
+  <data name="Wizard.Where.Rented" xml:space="preserve">
+    <value>Орендований зал</value>
+  </data>
+  <data name="Wizard.Where.RentalConfirmed" xml:space="preserve">
+    <value>оренда підтверджена</value>
+  </data>
+  <data name="Wizard.Where.RentalNotCovers" xml:space="preserve">
+    <value>не покриває {0}</value>
+  </data>
+  <data name="Wizard.Where.FindHallForTime" xml:space="preserve">
+    <value>Знайти зал на цей час</value>
+  </data>
+  <data name="Wizard.Where.RentalNone" xml:space="preserve">
+    <value>На {0} оренди немає</value>
+  </data>
+  <data name="Wizard.Where.RentalNoneHint" xml:space="preserve">
+    <value>Забронюйте зал у просторі або оберіть «Інше місце».</value>
+  </data>
+  <data name="Wizard.Where.FindHall" xml:space="preserve">
+    <value>Знайти зал</value>
   </data>
 </root>

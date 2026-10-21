@@ -34,6 +34,9 @@
     // The studio's halls and teachers, loaded once by the create page and threaded down so the read-out can name the
     // chosen hall and teacher — the review runs no query of its own, exactly like steps 3 and 4.
     [Parameter] public IReadOnlyList<HallDto> Halls { get; set; } = [];
+
+    // The teacher's rentals, to name the rented hall of a personal class.
+    [Parameter] public IReadOnlyList<WizardRental> Rentals { get; set; } = [];
     [Parameter] public IReadOnlyList<StudioInstructorDto> Instructors { get; set; } = [];
 
     // The discipline taxonomy, so the «Що» row can name the single part's discipline by its label, not its slug (#7317).
@@ -111,7 +114,9 @@
             if (Model.IsOffline)
             {
                 offline = Model.Place == EventPlace.InStudio
-                    ? Halls.FirstOrDefault(h => h.Id == Model.HallId)?.Name
+                    ? (Model.IsSelf
+                        ? Rentals.FirstOrDefault(r => r.StudioTenantId == Model.RentalStudioId && r.HallId == Model.RentalHallId)?.HallName
+                        : Halls.FirstOrDefault(h => h.Id == Model.HallId)?.Name)
                     : (string.IsNullOrWhiteSpace(Model.Address) ? null : Model.Address.Trim());
             }
 

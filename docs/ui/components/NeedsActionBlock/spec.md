@@ -34,7 +34,7 @@
 | State | Shape |
 |---|---|
 | rows | the title «Потребує дії · N» over the rows |
-| nothing open | **one row** «✓ Нічого не чекає на вас» (D14-H4); the feed stays below |
+| nothing open | **one row** «Немає подій, що потребують дій» with **no tick** (owner, 2026-10-21, replacing «✓ Нічого не чекає на вас» of D14-H4); the feed stays below |
 | loading | nothing renders (no skeleton, no empty row) until the first read answers |
 | read failed | the block is left out and the failure is logged; the feed is not affected |
 
