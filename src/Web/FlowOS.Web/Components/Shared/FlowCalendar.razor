@@ -8,6 +8,7 @@
 @inject NavigationManager Nav
 @inject IJSRuntime JS
 @inject ILogger<FlowCalendar<TItem>> Logger
+@inject FlowOS.BuildingBlocks.Domain.Taxonomy.IDisciplineTaxonomyReader Taxonomy
 @implements IAsyncDisposable
 
 @* FlowCalendar — the consolidated calendar (component-canon §5 · §4a, TRC-CALENDAR-001).
@@ -56,6 +57,14 @@
                 <button type="button" class="fcal-today" @onclick="GoToday">@Localizer["Calendar.Today"]</button>
             }
         </div>
+        @* #8201 C2 (DeskCalMonth / DeskCalWeek, D13-A5): the FlowFilter row under the header — «Пошук» and «Дисципліна», the categories whose data the items carry
+           today (Роль / Статус / Формат / Зал wait for #8163). From 768; a phone keeps the old controls until C6 (the FAB). *@
+        @if (ShowFilterRow)
+        {
+            <div class="fcal-filter-row">
+                <FlowFilter Categories="FilterCategories" OnChange="OnFilterChangeAsync" OnReset="ResetFilterAsync" />
+            </div>
+        }
     </div>
 
     @if (ShowLegend && _mode == CalendarMode.Week)
@@ -472,6 +481,74 @@
         </fieldset>
     };
 
+    // ── #8201 C2 — the FlowFilter row's state ────────────────────────────────────────────────────────────────
+    private string _query = string.Empty;
+    private readonly HashSet<string> _disciplines = new(StringComparer.OrdinalIgnoreCase);
+
+    private bool ShowFilterRow => !RangeMode && _state == CalState.Loaded;
+
+    private bool Narrowed => _query.Length > 0 || _disciplines.Count > 0;
+
+    private IReadOnlyList<FilterOption> DisciplineOptions
+    {
+        get
+        {
+            var entries = Taxonomy.GetAll();
+            return [.. _loaded
+                .Select(i => i.DisciplineKey)
+                .OfType<string>()
+                .Concat(_disciplines)
+                .Distinct(StringComparer.OrdinalIgnoreCase)
+                .Select(key => new FilterOption(key, DisciplineDisplayName.Resolve(key, entries)))
+                .OrderBy(o => o.Label, StringComparer.CurrentCultureIgnoreCase)];
+        }
+    }
+
+    // The same categories, labels and defaults as the feed's (one FlowFilter, not a second): a search, and the disciplines the loaded window carries when there are two
+    // or more. Роль · Статус · Формат · Зал are drawn when the items carry them (#8163) — never as pills with nothing behind them.
+    private IReadOnlyList<FilterCategory> FilterCategories
+    {
+        get
+        {
+            var categories = new List<FilterCategory>
+            {
+                new("q", Localizer["Filter.Category.Search"].Value, "search", FilterCategoryKind.Search, [], _query.Length > 0 ? [_query] : []),
+            };
+            var options = DisciplineOptions;
+            if (options.Count >= 2)
+                categories.Add(new("discipline", Localizer["Filter.Category.Discipline"].Value, "discipline-tag", FilterCategoryKind.Multi,
+                    options, [.. options.Where(o => _disciplines.Contains(o.Key)).Select(o => o.Key)]));
+            return categories;
+        }
+    }
+
+    private Task OnFilterChangeAsync(FilterChange change)
+    {
+        switch (change.CategoryId)
+        {
+            case "q":
+                _query = (change.Values.FirstOrDefault() ?? string.Empty).Trim();
+                break;
+            case "discipline":
+                _disciplines.Clear();
+                foreach (var key in change.Values)
+                    _disciplines.Add(key);
+                break;
+        }
+
+        Rebuild();
+        return Task.CompletedTask;
+    }
+
+    // «Скинути»: the filter's own categories back to their defaults (D13-F5); the old «Завершені / Закриті» tags are not the filter's and are not touched.
+    private Task ResetFilterAsync()
+    {
+        _query = string.Empty;
+        _disciplines.Clear();
+        Rebuild();
+        return Task.CompletedTask;
+    }
+
     // «Завершені» hides events that have ended; «Закриті» (teachers and hosts only) hides classes the viewer ran
     // and already closed. Both are session-only — the persisted choice is the followed sources'.
     private bool _hidePast;
@@ -502,11 +579,13 @@
         if (Role == CalendarRole.Creator)
             items = [.. items.Where(i => i.CalendarSource == CalendarEventSource.Own)];
 
-        return _hiddenSources.Count == 0 && !_hidePast && !_hideClosed
+        return _hiddenSources.Count == 0 && !_hidePast && !_hideClosed && !Narrowed
             ? items
             : [.. items.Where(i => !_hiddenSources.Contains(i.CalendarSource)
                 && !(_hidePast && i.EndUtc < DateTimeOffset.UtcNow)
-                && !(_hideClosed && IsClosed(i)))];
+                && !(_hideClosed && IsClosed(i))
+                && (_query.Length == 0 || FeedFilter.MatchesText(i, _query))
+                && (_disciplines.Count == 0 || FeedFilter.MatchesDisciplines(i, _disciplines)))];
     }
 
     private static string SourceLineClass(TItem item) => item.CalendarSource switch

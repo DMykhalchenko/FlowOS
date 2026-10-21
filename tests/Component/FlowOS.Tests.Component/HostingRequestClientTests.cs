@@ -38,7 +38,7 @@ public sealed class HostingRequestClientTests
         var services = new ServiceCollection();
         services.AddSingleton(collabClient);
         services.AddSingleton(instructors);
-        return new HostingRequestClient(services.BuildServiceProvider().GetRequiredService<IServiceScopeFactory>());
+        return new HostingRequestClient(services.BuildServiceProvider().GetRequiredService<IServiceScopeFactory>(), Microsoft.Extensions.Logging.Abstractions.NullLogger<HostingRequestClient>.Instance);
     }
 
     [Fact]
