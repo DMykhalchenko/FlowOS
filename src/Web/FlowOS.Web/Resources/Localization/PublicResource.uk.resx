@@ -5130,6 +5130,9 @@
   <data name="Filter.PeriodHelp" xml:space="preserve">
     <value>Період запамʼятовується для цієї стрічки на цьому пристрої.</value>
   </data>
+  <data name="Filter.Category.Role" xml:space="preserve">
+    <value>Роль</value>
+  </data>
   <data name="Filter.Category.Discipline" xml:space="preserve">
     <value>Дисципліна</value>
   </data>

@@ -5127,6 +5127,9 @@ The links work for 24 hours, each of them once. Nothing happens to your account 
   <data name="Filter.PeriodHelp" xml:space="preserve">
     <value>The period is remembered for this feed on this device.</value>
   </data>
+  <data name="Filter.Category.Role" xml:space="preserve">
+    <value>Role</value>
+  </data>
   <data name="Filter.Category.Discipline" xml:space="preserve">
     <value>Discipline</value>
   </data>

@@ -527,10 +527,11 @@
     // ── #8201 C2 — the FlowFilter row's state ────────────────────────────────────────────────────────────────
     private string _query = string.Empty;
     private readonly HashSet<string> _disciplines = new(StringComparer.OrdinalIgnoreCase);
+    private readonly HashSet<string> _roles = new(StringComparer.OrdinalIgnoreCase);
 
     private bool ShowFilterRow => !RangeMode && _state == CalState.Loaded;
 
-    private bool Narrowed => _query.Length > 0 || _disciplines.Count > 0;
+    private bool Narrowed => _query.Length > 0 || _disciplines.Count > 0 || _roles.Count > 0;
 
     private IReadOnlyList<FilterOption> DisciplineOptions
     {
@@ -557,6 +558,11 @@
             {
                 new("q", Localizer["Filter.Category.Search"].Value, "search", FilterCategoryKind.Search, [], _query.Length > 0 ? [_query] : []),
             };
+            // «Роль» (D13-N5): the roles the loaded window carries, drawn when there are two or more — a single role has nothing to narrow to (C7 data, #8221).
+            var roleOptions = RoleOptions;
+            if (roleOptions.Count >= 2)
+                categories.Add(new("role", Localizer["Filter.Category.Role"].Value, "clients", FilterCategoryKind.Multi,
+                    roleOptions, [.. roleOptions.Where(o => _roles.Contains(o.Key)).Select(o => o.Key)]));
             var options = DisciplineOptions;
             if (options.Count >= 2)
                 categories.Add(new("discipline", Localizer["Filter.Category.Discipline"].Value, "discipline-tag", FilterCategoryKind.Multi,
@@ -565,12 +571,38 @@
         }
     }
 
+    private IReadOnlyList<FilterOption> RoleOptions => [.. _loaded
+        .Select(i => i.CalendarRole)
+        .OfType<CalendarEventRole>()
+        .Distinct()
+        .Order()
+        .Select(r => new FilterOption(RoleKey(r), RoleLabel(r)))];
+
+    private static string RoleKey(CalendarEventRole role) => role.ToString().ToLowerInvariant();
+
+    // The option is the legend's word with a capital («Викладаю · Мій простір · Відвідую», board RoleFilter) — the same keys, no second set of role words.
+    private string RoleLabel(CalendarEventRole role)
+    {
+        var word = Localizer[role switch
+        {
+            CalendarEventRole.Teaching => "Calendar.RoleTeaching",
+            CalendarEventRole.OwnSpace => "Calendar.RoleOwnSpace",
+            _ => "Calendar.RoleAttending",
+        }].Value;
+        return char.ToUpper(word[0], CultureInfo.CurrentUICulture) + word[1..];
+    }
+
     private Task OnFilterChangeAsync(FilterChange change)
     {
         switch (change.CategoryId)
         {
             case "q":
                 _query = (change.Values.FirstOrDefault() ?? string.Empty).Trim();
+                break;
+            case "role":
+                _roles.Clear();
+                foreach (var key in change.Values)
+                    _roles.Add(key);
                 break;
             case "discipline":
                 _disciplines.Clear();
@@ -588,6 +620,7 @@
     {
         _query = string.Empty;
         _disciplines.Clear();
+        _roles.Clear();
         Rebuild();
         return Task.CompletedTask;
     }
@@ -628,7 +661,8 @@
                 && !(_hidePast && i.EndUtc < DateTimeOffset.UtcNow)
                 && !(_hideClosed && IsClosed(i))
                 && (_query.Length == 0 || FeedFilter.MatchesText(i, _query))
-                && (_disciplines.Count == 0 || FeedFilter.MatchesDisciplines(i, _disciplines)))];
+                && (_disciplines.Count == 0 || FeedFilter.MatchesDisciplines(i, _disciplines))
+                && (_roles.Count == 0 || (i.CalendarRole is { } role && _roles.Contains(RoleKey(role)))))];
     }
 
     private static string SourceLineClass(TItem item) => item.CalendarSource switch
