@@ -1109,8 +1109,11 @@
 
     // The dots under a date: one per distinct role the day's events have, in the legend's order (● викладаю, ■ мій простір, ○ відвідую). An event with no role (a followed class
     // the person has not booked) draws none.
+    // Boards CalendarMonth / CalendarMonthEmpty (owner 2026-10-21): the days of the neighbouring months are muted and lie outside the month, so they carry no dots even when a class is there.
     private static IEnumerable<CalendarEventRole> DotRoles(DayCell cell) =>
-        cell.Items.Select(i => i.CalendarRole).OfType<CalendarEventRole>().Distinct().Order();
+        cell.IsCurrentMonth
+            ? cell.Items.Select(i => i.CalendarRole).OfType<CalendarEventRole>().Distinct().Order()
+            : [];
     private sealed record WeekDay(string DayName, string DayNum, DateOnly Date, bool IsToday, List<TItem> Items);
 
     private CalState _state = CalState.Loading;
