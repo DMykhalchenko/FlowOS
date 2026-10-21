@@ -3075,4 +3075,16 @@ Email: {Email}
   <data name="Wizard.Who.ErrTrialPercent" xml:space="preserve">
     <value>Знижка — від 1 до 99 %.</value>
   </data>
+  <data name="Rail.Overview" xml:space="preserve">
+    <value>Огляд</value>
+  </data>
+  <data name="Rail.Students" xml:space="preserve">
+    <value>Учні</value>
+  </data>
+  <data name="Rail.Halls" xml:space="preserve">
+    <value>Зали</value>
+  </data>
+  <data name="Rail.Shop" xml:space="preserve">
+    <value>Магазин</value>
+  </data>
 </root>

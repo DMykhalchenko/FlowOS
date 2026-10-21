@@ -41,12 +41,10 @@ src/Web/FlowOS.Web/Components/Shared/FlowCard.razor.css	8
 src/Web/FlowOS.Web/Components/Shared/FlowDateTimeField.razor.css	1
 src/Web/FlowOS.Web/Components/Shared/FlowDock.razor.css	2
 src/Web/FlowOS.Web/Components/Shared/FlowEventFacts.razor.css	8
-src/Web/FlowOS.Web/Components/Shared/FlowHeaderSearch.razor.css	1
 src/Web/FlowOS.Web/Components/Shared/FlowLanguageSwitcher.razor.css	2
 src/Web/FlowOS.Web/Components/Shared/FlowLineField.razor.css	1
 src/Web/FlowOS.Web/Components/Shared/FlowMasterDetail.razor.css	2
 src/Web/FlowOS.Web/Components/Shared/FlowQrCode.razor.css	2
-src/Web/FlowOS.Web/Components/Shared/FlowRoleBadge.razor.css	1
 src/Web/FlowOS.Web/Components/Shared/FlowSkeleton.razor.css	1
 src/Web/FlowOS.Web/Components/Shared/FlowTextarea.razor.css	1
 src/Web/FlowOS.Web/Components/Shared/FlowThemeSwitch.razor.css	2

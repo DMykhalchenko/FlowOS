@@ -124,5 +124,14 @@ public static class ReleaseFlags
         purpose: "The phone «Календар» by the boards CalendarMonth / Calendar (#8201, C6) in place of the current phone layout. Dark until its zones match the boards on staging; "
             + "then the old phone layout goes with the flag.");
 
-    public static readonly IReadOnlyList<ReleaseFlag> All = [ReleaseNotifications, BookingEmbedWidget, SchedulingEventWizard, SchedulingEventWizardSelf, AttendanceStudioLessOccurrence, SpacesPremisesWizard, LeasingFindHall, FeedClassRow, NotificationsClassTermsChanged, CalendarPhoneBoards];
+    /// <summary>The desktop navigation rail (owner 2026-10-21, P0 «Оболочка»; D46-N5 / DEC-349): from 1024 px the left rail `FlowRail` — wordmark, avatar, bell, then Актуальне · Календар · Огляд · Учні · Зали · Магазин · Меню — replaces the
+    /// header and the bottom dock. It changes the frame of every desktop page, so it merges dark and the owner flips it; the old header + dock are deleted with this flag.</summary>
+    public static readonly ReleaseFlag ShellDesktopRail = new(
+        name: "Release.Shell.DesktopRail",
+        owner: "DMykhalchenko",
+        removalDeadline: new DateOnly(2027, 1, 31),
+        purpose: "The desktop rail FlowRail (D46-N5) in place of the header and the bottom dock from 1024 px (P0 «Оболочка», 2026-10-21). Dark until the owner says so; "
+            + "then the old desktop header + dock go with the flag.");
+
+    public static readonly IReadOnlyList<ReleaseFlag> All = [ReleaseNotifications, BookingEmbedWidget, SchedulingEventWizard, SchedulingEventWizardSelf, AttendanceStudioLessOccurrence, SpacesPremisesWizard, LeasingFindHall, FeedClassRow, NotificationsClassTermsChanged, CalendarPhoneBoards, ShellDesktopRail];
 }

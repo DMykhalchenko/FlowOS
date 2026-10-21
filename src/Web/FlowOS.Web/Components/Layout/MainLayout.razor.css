@@ -148,3 +148,25 @@
         display: none;
     }
 }
+
+/* P0 «Оболочка» (D46-N5) — with the rail on, from 1024 px the frame is [rail | page]: no header, no resting dock. The context dock (a form's or a detail's own keys) stays until each such surface carries
+   its actions inside its panel (21j §3 / 21l §1) — hiding it here would take Save away from a settings page. Below 1024 nothing changes. */
+@media (min-width: 1024px) {
+    .flow-shell--rail {
+        grid-template-columns: auto minmax(0, 1fr);
+    }
+
+    .flow-shell--rail > .flow-main {
+        grid-column: 2;
+        grid-template-rows: 1fr;
+    }
+
+    .flow-shell--rail .flow-header {
+        display: none;
+    }
+
+    .flow-shell--rail ::deep .dock-wrap:not(.has-context),
+    .flow-shell--rail ::deep .dock-fade {
+        display: none;
+    }
+}
