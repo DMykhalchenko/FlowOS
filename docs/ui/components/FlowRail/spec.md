@@ -1,0 +1,40 @@
+# FlowRail — spec
+
+> **P0 «Оболочка» (owner 2026-10-21, answers 2026-10-22; D46-N5 / DEC-349; boards `NavRules`, `NavDesk`, `NavDeskItems`).** The desktop navigation: from 1024 px the left rail replaces the header and the resting bottom dock. Behind the release flag `Release.Shell.DesktopRail` (staging on, production off — the owner flips it at promotion).
+
+| field | value |
+|---|---|
+| **Type** | `FlowRail` |
+| **Source** | `src/Web/FlowOS.Web/Components/Shared/FlowRail.razor` (+ `.razor.css`), mounted by `MainLayout` |
+| **Below 1024 px** | not drawn (CSS); the header (wordmark · bell · avatar) and the three-key dock stay. 768–1023 is the phone's frame. |
+| **Shape** | a floating glass plate: 12 px from the edges, 84 wide, radius 24, `--header-glass` + `--header-glass-blur`, a 1 px `--glass-border`, `--glass-shadow` — tokens only, both themes (boards `DeskActual`, `DeskCalMonth`, `DeskCalWeek`) |
+
+## Contents, top to bottom
+
+1. The wordmark (to the calendar).
+2. The avatar → «Акаунт».
+3. The bell → «Вхідні», its name carries the count («Вхідні, 3 нових»).
+4. At the bottom: **Актуальне · Календар · up to four items of the person's «Меню» · Меню**. «Меню» is the lowest and is not a page: it raises the launcher sheet (lit, reading «Закрити», while it is up).
+
+**Tab order** (`NavRules`): the rail first — wordmark → avatar → bell → sections — then the content; «Перейти до вмісту» skips it (D41).
+
+## Which items a person sees — role → rail items → where it comes from
+
+An item shows only to the person whose role opens that group (the same source the launcher reads: `IActiveFeedStore.GetGroupsAsync`), never more than four.
+
+| Role | Items after «Календар» | Group (`?group=`) | Source |
+|---|---|---|---|
+| Space (host) | Огляд · Учні · Зали · Магазин | `studio` · `clients` · `host-leases` · `products` | `NavRules`: «для простору: Огляд, Учні, Зали, Магазин»; the owner, 2026-10-22: «верно» |
+| Teacher (no space) | the first sections of the «Меню» blocks — «Огляд», «Учні» | by the same mapping, those the role opens | owner 2026-10-22: «у преподавателя: Огляд, Учні» |
+| Student | none — Актуальне · Календар · Меню only | — | owner 2026-10-22: the student's sections («Навчання», «Обране», «Мої викладачі») are items of «Меню» |
+
+«Оплати», «Розклад» and «Абонементи» are **not** in the rail: they are the tabs of one space (`FlowFeedGroupBar`), reached through «Меню → Мої простори».
+
+## Contextual dock on ≥ 1024
+
+Only the **resting** dock is hidden. A contextual dock (a form's Save, a detail's keys) stays until that surface carries its actions inside its panel (21j §3). The screens that still have one are listed in the dock spec's guard; it can only shrink — the calendar and the class detail go first.
+
+## Open
+
+- **Teacher's rail items.** The mapping above is the space's; what the teacher's «Огляд» opens (their own overview) has no group of its own today — the rail shows only what the role's groups already open.
+- **Staging checks not done:** dark theme, 768–1023.
