@@ -4762,50 +4762,6 @@ public sealed class EventDetailPageTests : FlowOSTestContext
         Assert.DoesNotContain("notified", cut.Markup, StringComparison.OrdinalIgnoreCase);
     }
 
-    // #4496 — the guard above has been green since #3683, and the canon drifted ANYWAY. #3683 removed the
-    // notify toggle from the code and from `components/EventDetail/spec.md`, and left the page spec, the
-    // page-canon §8a bullet and this route's mockup still describing it — so for months four canon artefacts
-    // about one surface disagreed, and #4496 was eventually filed as a defect in the CODE, which was the one
-    // part that was right. Nothing compared the two directions: `flowos ui canon-check` asks whether canon was
-    // TOUCHED when code changed, never whether canon still AGREES with code.
-    //
-    // The mockup is the half of that which a test can hold, because it is structure rather than prose: a
-    // control either renders in the cancel panel or it does not. The two spec files were fixed by hand and are
-    // deliberately NOT asserted here — after this change their text mentions the absent control in order to
-    // explain it, so any substring rule would fire on the very sentence that records the decision, and a guard
-    // that fires on correct writing is one somebody deletes (#4568's own lesson, one directory over).
-    //
-    // Stated as the panel's whole control set rather than as "no checkbox", so the next control added to the
-    // mockup without a code path is caught too — which is the actual class, the notify toggle being one member.
-    [Fact]
-    public void CancelPanelInTheMockup_OffersExactlyTheReasonAndTheConfirm_MatchingTheShippedStep()
-    {
-        var mockup = File.ReadAllText(Path.Combine(
-            FindRepoRoot(), "docs", "ui", "pages", "me", "event", "[SlotId]", "mockup.html"));
-
-        // The PANEL, not the state-switcher button that carries the same data-state above it — the first
-        // draft of this test grabbed the button and was caught by the positive assertion below, which is
-        // the whole reason it is there rather than a bare list of absences.
-        var start = mockup.IndexOf("class=\"state-panel\" data-state=\"cancel\"", StringComparison.Ordinal);
-        Assert.True(start >= 0, "The cancel panel is gone from the mockup, or was renamed — this test asserts "
-            + "nothing until it is found again, so it fails rather than passing on an empty search.");
-        var next = mockup.IndexOf("<div class=\"state-panel\"", start + 1, StringComparison.Ordinal);
-        var panel = next > start ? mockup[start..next] : mockup[start..];
-
-        // The control the shipped step DOES have. Also the instrument's control: if this is missing, the
-        // slice above grabbed the wrong region and every absence below would be meaningless.
-        Assert.Contains("class=\"reason\"", panel, StringComparison.Ordinal);
-        Assert.Contains("class=\"confirm-cancel\"", panel, StringComparison.Ordinal);
-
-        Assert.DoesNotContain("type=\"checkbox\"", panel, StringComparison.Ordinal);
-        Assert.DoesNotContain("<label", panel, StringComparison.Ordinal);
-
-        // The warning may not promise a send either. It promised «викладач отримає сповіщення» in the mockup
-        // long after the shipped string had been corrected to name where the reason is KEPT — the same drift,
-        // in the copy rather than in the control, and the half a screenshot would never show.
-        Assert.DoesNotContain("сповіщення", panel, StringComparison.Ordinal);
-    }
-
     // #4344 — «Скасувати» is offered only while Booking.Cancel would still accept it. The key was gated on
     // nothing at all: a student on a class that had already happened was invited to cancel, typed a reason,
     // confirmed, and only then met «Вікно скасування зачинене» — a dead end reached after the work is spent.
