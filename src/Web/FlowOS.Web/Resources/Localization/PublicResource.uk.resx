@@ -5241,4 +5241,55 @@
   <data name="Calendar.GhostNew" xml:space="preserve">
     <value>нове заняття</value>
   </data>
+  <data name="Calendar.PhoneEmpty.Title.1" xml:space="preserve">
+    <value>У січні занять немає</value>
+  </data>
+  <data name="Calendar.PhoneEmpty.Title.2" xml:space="preserve">
+    <value>У лютому занять немає</value>
+  </data>
+  <data name="Calendar.PhoneEmpty.Title.3" xml:space="preserve">
+    <value>У березні занять немає</value>
+  </data>
+  <data name="Calendar.PhoneEmpty.Title.4" xml:space="preserve">
+    <value>У квітні занять немає</value>
+  </data>
+  <data name="Calendar.PhoneEmpty.Title.5" xml:space="preserve">
+    <value>У травні занять немає</value>
+  </data>
+  <data name="Calendar.PhoneEmpty.Title.6" xml:space="preserve">
+    <value>У червні занять немає</value>
+  </data>
+  <data name="Calendar.PhoneEmpty.Title.7" xml:space="preserve">
+    <value>У липні занять немає</value>
+  </data>
+  <data name="Calendar.PhoneEmpty.Title.8" xml:space="preserve">
+    <value>У серпні занять немає</value>
+  </data>
+  <data name="Calendar.PhoneEmpty.Title.9" xml:space="preserve">
+    <value>У вересні занять немає</value>
+  </data>
+  <data name="Calendar.PhoneEmpty.Title.10" xml:space="preserve">
+    <value>У жовтні занять немає</value>
+  </data>
+  <data name="Calendar.PhoneEmpty.Title.11" xml:space="preserve">
+    <value>У листопаді занять немає</value>
+  </data>
+  <data name="Calendar.PhoneEmpty.Title.12" xml:space="preserve">
+    <value>У грудні занять немає</value>
+  </data>
+  <data name="Calendar.PhoneEmpty.Hint" xml:space="preserve">
+    <value>Змініть фільтр або перейдіть до іншого місяця.</value>
+  </data>
+  <data name="Calendar.PhoneEmpty.Reset" xml:space="preserve">
+    <value>Скинути фільтр</value>
+  </data>
+  <data name="Calendar.PhoneError.Title" xml:space="preserve">
+    <value>Не вдалося завантажити календар</value>
+  </data>
+  <data name="Calendar.PhoneError.Hint" xml:space="preserve">
+    <value>Перевірте зʼєднання і спробуйте ще раз.</value>
+  </data>
+  <data name="Calendar.PhoneError.Retry" xml:space="preserve">
+    <value>Спробувати ще</value>
+  </data>
 </root>
