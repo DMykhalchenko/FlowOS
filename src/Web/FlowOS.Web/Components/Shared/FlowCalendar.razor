@@ -203,6 +203,25 @@
             @LegendStrip
         }
 
+        @if (PhoneBoards && _state == CalState.Loaded)
+        {
+            @* C6b (board CalendarMonth / Calendar): below 768 the month is followed by its classes BY DAY — «Сьогодні · пн, 12 жовтня», «Завтра · вт, 13 жовтня», «Четвер · 15 жовтня» — each the
+               D13 class row; from today forward in the current month, the whole month otherwise. The day sheet is not drawn there (CSS), the list takes its place. *@
+            <div class="fcal-bydays">
+                @foreach (var day in ByDayCells())
+                {
+                    var mixes = FeedEyebrowPolicy.MixesStudios(day.Items.Cast<IEventFeedItem>());
+                    <section class="fcal-byday" aria-label="@ByDayLabel(day.Date)">
+                        <h3 class="fcal-byday-hdr">@ByDayLabel(day.Date)</h3>
+                        @foreach (var item in day.Items)
+                        {
+                            @DayRowOf(item, false, mixes)
+                        }
+                    </section>
+                }
+            </div>
+        }
+
         @if (_panelDay is not null)
         {
             @* Narrow: the sheet pushes the calendar to the top half (in-flow split, no overlay — §5).
@@ -244,21 +263,7 @@
                            are the next step. *@
                         @foreach (var item in _panelDay.Items)
                         {
-                            var it = item;
-                            <CalendarDayRow Item="@it"
-                                            Element="@it.AccentElement"
-                                            HasDiscipline="@it.HasDiscipline"
-                                            Initial="@NameInitials.Of(RowEssence(it))"
-                                            AvatarRef="@it.InstructorPhotoUrl"
-                                            Eyebrow="@(HideDayEyebrow ? null : it.StudioName)"
-                                            MixedStudios="@DayMixesStudios"
-                                            Title="@RowEssence(it)"
-                                            Detail="@RowDetail(it)"
-                                            Time="@RowTime(it)"
-                                            TypeLabel="@(it.IsIndividual ? Localizer["Feed.EventTypeIndividual"].Value : null)"
-                                            ShowSource="@AllowSourceFilter"
-                                            Source="@it.CalendarSource"
-                                            OnOpen="@(() => SelectItem(it))" />
+                            @DayRowOf(item, HideDayEyebrow, DayMixesStudios)
                         }
 
                         @* Role-specific assist on the SHARED AssistRow row-law (#2906, #3304); why each is gated: spec → Assist rows (#6832). *@
@@ -629,6 +634,45 @@
     }
 
     private sealed record DayCell(DateOnly Date, bool IsCurrentMonth, bool IsToday, List<TItem> Items);
+
+    private RenderFragment DayRowOf(TItem it, bool hideEyebrow, bool mixedStudios) => __builder =>
+    {
+        <CalendarDayRow Item="@it"
+                        Element="@it.AccentElement"
+                        HasDiscipline="@it.HasDiscipline"
+                        Initial="@NameInitials.Of(RowEssence(it))"
+                        AvatarRef="@it.InstructorPhotoUrl"
+                        Eyebrow="@(hideEyebrow ? null : it.StudioName)"
+                        MixedStudios="@mixedStudios"
+                        Title="@RowEssence(it)"
+                        Detail="@RowDetail(it)"
+                        Time="@RowTime(it)"
+                        TypeLabel="@(it.IsIndividual ? Localizer["Feed.EventTypeIndividual"].Value : null)"
+                        ShowSource="@AllowSourceFilter"
+                        Source="@it.CalendarSource"
+                        OnOpen="@(() => SelectItem(it))" />
+    };
+
+    // The days that have classes: from today when the window is the current month (the board starts at «Сьогодні»), the whole month otherwise.
+    private IEnumerable<DayCell> ByDayCells()
+    {
+        var today = DateOnly.FromDateTime(StudioTime.Today);
+        var showsToday = _cells.Any(c => c.IsCurrentMonth && c.Date == today);
+        return _cells.Where(c => c.IsCurrentMonth && c.Items.Count > 0 && (!showsToday || c.Date >= today));
+    }
+
+    // «Сьогодні · пн, 12 жовтня» · «Завтра · вт, 13 жовтня» · «Четвер · 15 жовтня» (the board's three forms; spec → by-day list).
+    private string ByDayLabel(DateOnly day)
+    {
+        var today = DateOnly.FromDateTime(StudioTime.Today);
+        var culture = System.Globalization.CultureInfo.CurrentUICulture;
+        if (day == today)
+            return $"{Localizer["Calendar.Today"]} · {day.ToString("ddd, d MMMM", culture)}";
+        if (day == today.AddDays(1))
+            return $"{Localizer["Calendar.Tomorrow"]} · {day.ToString("ddd, d MMMM", culture)}";
+        var weekday = day.ToString("dddd", culture);
+        return $"{char.ToUpper(weekday[0], culture)}{weekday[1..]} · {day.ToString("d MMMM", culture)}";
+    }
 
     // C6 (#8201): the phone calendar by the boards, built in slices behind Release.Calendar.PhoneBoards — dark until its zones match CalendarMonth / Calendar.
     private bool PhoneBoards => ReleaseGate.IsEnabled(FlowOS.BuildingBlocks.Application.Releases.ReleaseFlags.CalendarPhoneBoards);

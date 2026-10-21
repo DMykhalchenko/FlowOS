@@ -2290,6 +2290,9 @@
   <data name="Calendar.PageTitle" xml:space="preserve">
     <value>Календар</value>
   </data>
+  <data name="Calendar.Tomorrow" xml:space="preserve">
+    <value>Завтра</value>
+  </data>
   <data name="Calendar.Today" xml:space="preserve">
     <value>Сьогодні</value>
   </data>

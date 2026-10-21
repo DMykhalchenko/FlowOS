@@ -1050,3 +1050,22 @@
         padding-top: var(--space-2);
     }
 }
+
+/* C6b (#8201) — the classes of the month BY DAY under the grid, behind Release.Calendar.PhoneBoards. Below 768 only: the list takes the place of the day sheet. */
+.fcal-bydays { display: none; }
+
+@media (max-width: 767.98px) {
+    .fcal-shell--phone .fcal-panel { display: none; }
+
+    .fcal-shell--phone .fcal-bydays {
+        display: block;
+        padding: 12px 16px 0;
+    }
+
+    .fcal-shell--phone .fcal-byday-hdr {
+        margin: 16px 0 6px;
+        font: 600 13px/1.2 var(--sans);
+        color: var(--sumi-2);
+    }
+}
+
