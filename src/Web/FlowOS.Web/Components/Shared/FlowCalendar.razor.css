@@ -1062,10 +1062,22 @@
         padding: 12px 16px 0;
     }
 
+    /* The board's by-day header (CalendarMonth): the day word left (13/700 ink), the date at the right edge (12px, sumi-2), a 1px rule under them at 45% of the ink. */
     .fcal-shell--phone .fcal-byday-hdr {
-        margin: 16px 0 6px;
-        font: 600 13px/1.2 var(--sans);
+        display: flex;
+        justify-content: space-between;
+        align-items: baseline;
+        margin: 0;
+        padding: 14px 0 7px;
+        border-bottom: 1px solid color-mix(in srgb, var(--sumi) 45%, transparent);
+        font: 400 12px/1.2 var(--sans);
         color: var(--sumi-2);
+    }
+
+    .fcal-shell--phone .fcal-byday-word {
+        font-size: 13px;
+        font-weight: 700;
+        color: var(--sumi);
     }
 }
 
