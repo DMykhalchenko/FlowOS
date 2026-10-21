@@ -101,21 +101,17 @@ read through `ICatalogueReader`) plus up to 10 **own** ones, stored as `jsonb` o
 A hall-level override (a nullable set of the same fields on a hall that differs from the place) is
 ratified in DEC-359 and **not built**: the place is the default and the only level today.
 
-## Nearby — «Поруч» (D16-S3, DEC-229 item 2, #7344)
+## Nearby — «Поруч» (D16-S3, DEC-229 item 2, #7344; DEC-371)
 
-What is near the place is a **separate set** from the amenities, stored as `jsonb` on `PlaceCharacteristics` (`nearby`, default `[]`, so a row
-that existed before the column reads as «declared nothing»). It is replaced whole by `SetPlaceNearbyCommand`, like the amenities, and read
-by `GetPlaceNearbyQuery`; the event is `PlaceNearbyUpdated` (the kinds that were set, the actor).
+What is near the place at INPUT is a **separate set** from the amenities, stored as `jsonb` on `PlaceCharacteristics` (`nearby`, default `[]`, so a row that existed before the column reads as «declared nothing»). It is replaced whole by `SetPlaceNearbyCommand`, like the amenities, and read by `GetPlaceNearbyQuery`; the event is `PlaceNearbyUpdated` (the kinds that were set, the actor).
 
 | Field | Meaning | Bounds |
 |---|---|---|
-| `Kind` | `Metro = 1`, `Shelter = 3` — by name in storage, numbers written out; **2 was `Parking` and is retired, never reused** (DEC-371) | one row per kind (`place.nearby_duplicate`) |
+| `Kind` | `Metro = 1` — by name in storage, numbers written out; **2 was `Parking` and 3 was `Shelter`: both retired, never reused** (DEC-371) | one row per kind (`place.nearby_duplicate`) |
 | `Metres` | the distance in whole metres | 1–20 000 (`place.nearby_metres_invalid`) |
-| `Place` | `InBuilding = 1`, `InYard = 2` — «у будівлі», «у дворі»; **shelter only** (a metro is a distance, `place.nearby_place_invalid`) | instead of a distance, never with one (`place.nearby_distance_ambiguous`, `place.nearby_distance_required`) |
+| `Place` | `InBuilding = 1`, `InYard = 2` — the stored shape keeps the word, but **no kind takes one today** (`place.nearby_place_invalid`) | never with a distance (`place.nearby_distance_ambiguous`), never absent with no distance (`place.nearby_distance_required`) |
 
-**Only external places (owner, 2026-10-20, DEC-371).** «Поруч» holds the metro and the shelter. **Parking is not here**: it is the D48 amenity «Парковка — безкоштовна / платна» — one fact in one place. The `Shelter` here is WHERE the shelter is on the map of the neighbourhood (a distance, or «у будівлі» / «у дворі»); the walking minutes and the alarm rule of the same shelter are the amenity of step 4 (DEC-359) — how far to walk and what the class does. `Parking = 2` shipped for an hour with #8124 and was never written by any screen; the number is retired and a stored row that still names it is dropped on read.
-
----
+**Only external places are entered here (owner, 2026-10-21, DEC-371).** The **shelter is entered once — on step 4 «Під час тривоги»** (the amenity with its walking minutes and the alarm rule, DEC-359); the card's line «Поруч: укриття 3 хв · метро …» (D16-A1) is composed from both. **Parking is the D48 amenity** «Парковка — безкоштовна / платна». `Parking = 2` and `Shelter = 3` each lived a day and were written by no screen that shipped; a stored row that still names either is dropped on read, never thrown.
 
 ## Implementation notes
 

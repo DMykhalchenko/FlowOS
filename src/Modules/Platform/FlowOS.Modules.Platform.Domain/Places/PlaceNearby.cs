@@ -3,7 +3,7 @@ namespace FlowOS.Modules.Platform.Domain.Places;
 
 // One thing near a place: a kind and EITHER a distance in whole metres OR a place word, never both and never neither (D16-S3,
 // «Метро · 400 м», «Укриття · у дворі»). The bounds are sanity limits the domain enforces so a stored row can never carry an
-// absurd value; they are not product rules. A place word («у будівлі», «у дворі») answers only for the shelter — a metro station is a distance (D16-S3, DEC-371).
+// absurd value; they are not product rules. A place word («у будівлі», «у дворі») is refused for every kind today (a metro station is a distance, D16-S3; DEC-371).
 public sealed record PlaceNearby
 {
     public const int MinMetres = 1;
@@ -22,8 +22,6 @@ public sealed record PlaceNearby
 
     public static PlaceNearby AtDistance(PlaceNearbyKind kind, int metres) => Build(kind, metres, null);
 
-    public static PlaceNearby At(PlaceNearbyKind kind, PlaceNearbyPlace place) => Build(kind, null, place);
-
     // Storage only — see PlaceAmenity.Rehydrate: a read never throws, because a bound that a later change moves must not make the row
     // (and with it the studio's amenities and welcomed disciplines, which share it) unreadable.
     public static PlaceNearby Rehydrate(PlaceNearbyKind kind, int? metres, PlaceNearbyPlace? place) => new(kind, metres, place);
@@ -38,7 +36,8 @@ public sealed record PlaceNearby
             throw new InvalidOperationException("place.nearby_distance_required");
         if (metres is < MinMetres or > MaxMetres)
             throw new InvalidOperationException("place.nearby_metres_invalid");
-        if (place is { } word && (!Enum.IsDefined(word) || kind != PlaceNearbyKind.Shelter))
+        // No kind takes a place word today: the shelter, which did, is entered once on step 4 (DEC-371). The word stays in the stored shape for a kind that may.
+        if (place is not null)
             throw new InvalidOperationException("place.nearby_place_invalid");
 
         return new PlaceNearby(kind, metres, place);

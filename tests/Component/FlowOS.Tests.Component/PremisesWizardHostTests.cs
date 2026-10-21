@@ -364,12 +364,12 @@ public sealed class PremisesWizardHostTests : FlowOSTestContext
     }
 
     [Fact]
-    public async Task StepThree_Nearby_ShowsTwoEmptyRows_UnderThePills()
+    public async Task StepThree_Nearby_ShowsOneEmptyRow_TheMetro_UnderThePills()
     {
         var cut = RenderHost();
         await GoToStepThreeAsync(cut);
 
-        Assert.Equal(["Metro | Not set", "Shelter | Not set"], NearbyRows(cut));
+        Assert.Equal(["Metro | Not set"], NearbyRows(cut));   // the shelter is entered once, on step 4 (DEC-371)
     }
 
     [Fact]
@@ -385,28 +385,16 @@ public sealed class PremisesWizardHostTests : FlowOSTestContext
     }
 
     [Fact]
-    public async Task StepThree_Nearby_TheMetroSheetOffersNoPlaceWord_TheShelterSheetDoes()
+    public async Task StepThree_Nearby_TheSheetAsksForADistanceOnly_NoPlaceWordAndNoShelterRow()
     {
         var cut = RenderHost();
         await GoToStepThreeAsync(cut);
 
         await cut.InvokeAsync(() => cut.FindAll(".premises-near-row")[0].Click());
+
         Assert.Empty(cut.FindAll(".pns-choice"));
-    }
-
-    [Fact]
-    public async Task StepThree_Nearby_TheShelterTakesAPlaceWord_InsteadOfADistance()
-    {
-        var cut = RenderHost();
-        await GoToStepThreeAsync(cut);
-
-        await cut.InvokeAsync(() => cut.FindAll(".premises-near-row")[1].Click());
-        Assert.Equal(3, cut.FindAll(".pns-choice").Count);
-        await cut.InvokeAsync(() => cut.FindAll(".pns-choice")[2].Click());
-        Assert.Empty(cut.FindAll("input[name=premises-nearby-metres]"));
-        await cut.InvokeAsync(() => cut.FindAll(".pns-btn").Last().Click());
-
-        Assert.Equal("Shelter | In the yard", NearbyRows(cut)[1]);
+        Assert.NotEmpty(cut.FindAll("input[name=premises-nearby-metres]"));
+        Assert.Single(cut.FindAll(".premises-near-row"));
     }
 
     [Theory]
