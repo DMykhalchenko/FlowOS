@@ -6,8 +6,8 @@
 | **Source** | `src/Web/FlowOS.Web/Components/Shared/FlowAvatar.razor` |
 | **Canon** | [`../../component-canon.md`](../../component-canon.md) §7 — Avatar (nebula) · TRC-AVATAR-001 |
 | **Vocabulary** | *(identity primitive)* |
-| **Mockup** | [`./mockup.html`](./mockup.html) |
-| **Эталон** | [`./mockup.html`](./mockup.html) (aura) |
+| **Board** | `canvas/Profile.html`, `canvas/Leaders.html`, `canvas/Students.html`, `canvas/A11yChecklist.html` — via [`board-index.md`](../../redesign/board-index.md); the old `mockup.html` was removed (#8174) |
+| **Эталон** | `./mockup.html` (aura) |
 | **Status** | ratified (smith) — soft-edged core, discipline colour NEBULA (filaments from behind core, depth); no ring, no backing |
 
 **Design (reconciled #2468 — canon was stale, code is correct):** a **soft-edged core** (no ring, no backing disc) + serif initial + a **discipline nebula** behind it — colour weaves out from behind the core as smooth blurred filaments, no visible dots. **The 300° open arc / weighted discipline segments / head overlay geometry is dropped**, and so is the plain-ring-on-a-backing revision that briefly superseded it — both predate the current shipped design (`cbe6c00e`, #1902, 2026-07-02). The discipline-light **stays** and is the **same treatment everywhere**, including the profile-hero `Ambient` full-bleed variant.

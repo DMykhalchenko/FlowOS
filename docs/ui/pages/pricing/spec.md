@@ -7,7 +7,7 @@
 | **Layout** | `LandingLayout` (banner: wordmark, nav, auth keys, `FlowLanguageSwitcher` — #3612) |
 | **Auth** | anon (`@attribute [AllowAnonymous]` — `Components/Pages/_Imports.razor` authorizes by default) |
 | **Archetype** | Public-Marketing ([`../ARCHETYPES.md`](../ARCHETYPES.md)) |
-| **Mockup** | [`./mockup.html`](./mockup.html) |
+| **Board** | `canvas/Pricing.html` — via [`board-index.md`](../../redesign/board-index.md); the old `mockup.html` was removed (#8174) |
 | **Эталон** | TRC-PACKAGING-001 → [`../../blueprints/packaging-pricing-entitlement-ux.md`](../../blueprints/packaging-pricing-entitlement-ux.md) · TRC-OPEN-CORE-BOUNDARY-001 → [`../../../architecture/domain/open-core-boundary-blueprint.md`](../../../architecture/domain/open-core-boundary-blueprint.md) §2 |
 | **Status** | **shipped (#4151, multi-period #4166, online-payments capability + DEC-088 correction #4402, catalogue-vs-charge agreement #4556, pricing by payer #4572)** — catalogue-driven; renders prices when the catalogue is configured, the honest no-price state when it is not, and refuses to boot on a catalogue that contradicts the charged price |
 

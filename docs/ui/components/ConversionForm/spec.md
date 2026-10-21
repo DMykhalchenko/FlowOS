@@ -1,5 +1,7 @@
 # ConversionForm — public locale-density conversion form — component spec
 
+Board: `canvas/BringFlowOS.html` — via `docs/ui/redesign/board-index.md`; the old `mockup.html` was removed (#8174).
+
 Trace IDs: TRC-GROWTH-001, TRC-SEO-001 · Issue: #2635 · Parent: #453
 
 ## Purpose — the locale-density play, not "request access"

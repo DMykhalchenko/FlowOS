@@ -1,5 +1,7 @@
 # Payments (`/admin/payments`) — page spec
 
+Board: `canvas/Payments.html`, `canvas/PaymentsDark.html`, `canvas/SwipePayments.html`, `canvas/RentLedger.html` — via `docs/ui/redesign/board-index.md`; the old `mockup.html` was removed (#8174).
+
 > **D23 (DEC-260, owner 2026-10-13):** providers in groups «Онлайн» and «На місці»; «приймаємо готівку» is a tenant setting; «Куди повертаємо» is the way a refund goes.
 
 > **D15 (DEC-215, owner 2026-10-12):** the space tab **«Оплати»** (first of «Оплати · Розклад · Абонементи»): the week's sum + bars by day, the space's «Потребує дії» («Нагадати», «Повернути»), payment rows with a method mark (К / М / ↩) and the sum on the right (struck through when refunded). **Not yet in code.**

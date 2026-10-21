@@ -6,7 +6,7 @@
 | **Source** | `src/Web/FlowOS.Web/Components/Shared/FlowKeyRowToggle.razor` · `src/Web/FlowOS.Web/wwwroot/js/key-row-fit.js` · `.fkr-*` in `src/Web/FlowOS.Web/wwwroot/app.css` |
 | **Canon** | [`../../component-canon.md`](../../component-canon.md) §3b — Key-row overflow · §1 (44px target) |
 | **Vocabulary** | Key row |
-| **Mockup** | [`./mockup.html`](./mockup.html) |
+| **Board** | `canvas/DockFour.html`, `canvas/EventReview.html`, `canvas/FocusFlow.html` — via [`board-index.md`](../../redesign/board-index.md); the old `mockup.html` was removed (#8174) |
 | **Status** | spec-done (#6835, owner request + ruling 2026-10-02) |
 
 A **key row** is a one-line run of equal keys (glyph over caption) — `/p/{slug}`'s `pub-plate` and `/s/{slug}`'s social row today. This contract says what such a row does when the keys do not fit one line. It exists once so the two surfaces cannot drift: until #6835 each wrapped to a second row on its own CSS, with a hairline rule that could not know which key began the wrapped row.

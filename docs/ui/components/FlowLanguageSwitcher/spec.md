@@ -6,7 +6,7 @@
 | **Source** | `src/Web/FlowOS.Web/Components/Shared/FlowLanguageSwitcher.razor` |
 | **Canon** | [`../../component-canon.md`](../../component-canon.md) §9 |
 | **Vocabulary** | *(chrome control)* |
-| **Mockup** | [`./mockup.html`](./mockup.html) |
+| **Board** | `canvas/Profile.html` — via [`board-index.md`](../../redesign/board-index.md); the old `mockup.html` was removed (#8174) |
 | **Status** | spec-done |
 
 OS-style language cycle — shows the **active** language as a short badge and cycles to the next on click (`en` ↔ `uk`). A native `<form method="post" action="/culture/set">` with a `returnUrl`, so it works without JS.

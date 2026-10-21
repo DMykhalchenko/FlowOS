@@ -7,7 +7,7 @@
 | **Canon** | [`../../component-canon.md`](../../component-canon.md) §6b — Master-detail (item-open detail) + **detail-sheet family** · §6 (feed-item row law) |
 | **Family** | [`PaymentDetail`](../PaymentDetail/spec.md) · [`DebtDetail`](../DebtDetail/spec.md) · [`RentChargeDetail`](../RentChargeDetail/spec.md) · **HostLeaseDetail** |
 | **Vocabulary** | FeedItem (expanded) — **host-lease** kind, `HostLeaseFeedItem` (landlord) / `LeasedHallFeedItem` (grantee) |
-| **Mockup** | [`./mockup.html`](./mockup.html) |
+| **Board** | `canvas/RentRequest.html`, `canvas/RentLedger.html` — via [`board-index.md`](../../redesign/board-index.md); the old `mockup.html` was removed (#8174) |
 | **Status** | shipped (#4646; grantee side added #5953); the record rows, the rate's unit and the «use» block added #6315; the counterparty link and the classes list added #6328 |
 
 The **expanded view of one host lease** — the drill-in of a row in the landlord's «Оренда» cell (`pages/me/feed`, host facet) **and, since #5953, of a row in the grantee's «Оренда приміщень» cell** (teacher facet). One sheet, two sides: §6b's family law gives a detail per item **kind**, and a lease is one kind — what differs is which party is reading it and therefore which of the aggregate's own transitions are reachable (`Side`, below). Not money: a lease is a **permission** over a hall and a window, at a rate the rent charges it later raises will copy. Its sibling `RentChargeDetail` is the money half; the link between them is one-directional and stated in both specs.

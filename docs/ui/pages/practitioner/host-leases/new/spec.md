@@ -7,7 +7,7 @@
 | **Layout** | `PractitionerGateLayout` (folder default) |
 | **Auth** | `[Authorize]` + a resolvable **studio tenant** — the acting side here is the venue, not the teacher |
 | **Archetype** | Form (create), page-canon §4a — flat line-fields under a header, actions on the bottom action-dock |
-| **Mockup** | `./mockup.html` |
+| **Board** | `canvas/RentRequest.html` — via [`board-index.md`](../../../../redesign/board-index.md); the old `mockup.html` was removed (#8174) |
 | **Эталон** | component-canon §4a (editing surface) · page-canon §8 (required states) |
 | **Status** | built (#4646); window picker, past/horizon guards and «приміщення» wording amended in #6843 |
 

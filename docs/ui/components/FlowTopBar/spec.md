@@ -4,13 +4,13 @@
 |---|---|
 | **Type** | **Not a component** — the top-bar markup lives in `MainLayout.razor` + `MainLayout.razor.css`. There is no `FlowTopBar.razor` and there is not meant to be one. |
 | **Canon** | [`../../page-canon.md`](../../page-canon.md) §1 (the OS shell — top-bar) |
-| **Mockup** | [`./mockup.html`](./mockup.html) |
+| **Board** | `canvas/NavPhoneHost.html`, `canvas/NavPhoneStudent.html`, `canvas/NavDesk.html`, `canvas/NavDeskItems.html`, `canvas/NavRules.html` — via [`board-index.md`](../../redesign/board-index.md); the old `mockup.html` was removed (#8174) |
 | **Status** | **shipped** — #1973 merged and closed. Retained as the historical record of that fix; the **law** is page-canon §1, and this folder does not make the top-bar a component. Under the [canon-coverage rule](../../README.md#canon-coverage--which-components-get-their-own-spec) a layout surface is governed by page-canon §1, not by a component spec — resolved 2026-07-11 (#2442). |
 | **Related** | #1970 (bug batch), #1973 (this fix), #1962 (separate: lang/theme icon-system unification, not in scope here) |
 
 ## Why this doc exists
 
-Per team process (2026-07-03): visual fixes need spec+mockup before code, even bug fixes. This covers only the two **confirmed, canon-restoring** defects below — not a redesign. The former `15-calendar` top-bar reference illustration was **stale** relative to current `page-canon.md` §1 (it showed a role-switcher chevron and a centre context label, both since removed from canon — "Doc wins over mockup") and has since been **retired** (superseded by [`../../pages/calendar/mockup.html`](../../pages/calendar/mockup.html), ratified 2026-07-07); it was not a reliable current reference, hence a fresh minimal mockup here.
+Per team process (2026-07-03): visual fixes need spec+mockup before code, even bug fixes. This covers only the two **confirmed, canon-restoring** defects below — not a redesign. The former `15-calendar` top-bar reference illustration was **stale** relative to current `page-canon.md` §1 (it showed a role-switcher chevron and a centre context label, both since removed from canon — "Doc wins over mockup") and has since been **retired** (superseded by `../../pages/calendar/mockup.html`, ratified 2026-07-07); it was not a reliable current reference, hence a fresh minimal mockup here.
 
 ## Confirmed defects (this fix)
 
@@ -20,7 +20,7 @@ Per team process (2026-07-03): visual fixes need spec+mockup before code, even b
 
 ### 2. Action-cluster icons over-spaced on desktop (text labels always visible above 640px)
 
-`MainLayout.razor.css` (`.flow-hact-lb { display: none }`) only hides the bell/gear/logout text labels **below** 640px — above that width all three show icon **and** text ("Сповіщення", "Налаштування", "Вийти"), which is wider/denser than the icon-only tray canon §1 already describes for this cluster. Confirmed against the settings-gear treatment (icon-only, no adjacent label — as carried into the ratified [`../../pages/calendar/mockup.html`](../../pages/calendar/mockup.html); the retired `15-calendar.html` `.gear` showed the same, even though it predated other since-changed parts of the top-bar). Fix: apply the existing icon-only treatment at all viewport widths, not just mobile — this is extending an already-decided pattern consistently, not introducing a new one.
+`MainLayout.razor.css` (`.flow-hact-lb { display: none }`) only hides the bell/gear/logout text labels **below** 640px — above that width all three show icon **and** text ("Сповіщення", "Налаштування", "Вийти"), which is wider/denser than the icon-only tray canon §1 already describes for this cluster. Confirmed against the settings-gear treatment (icon-only, no adjacent label — as carried into the ratified `../../pages/calendar/mockup.html`; the retired `15-calendar.html` `.gear` showed the same, even though it predated other since-changed parts of the top-bar). Fix: apply the existing icon-only treatment at all viewport widths, not just mobile — this is extending an already-decided pattern consistently, not introducing a new one.
 
 ### 3. Gap + non-canon panel between header and ring
 

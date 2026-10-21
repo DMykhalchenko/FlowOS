@@ -10,7 +10,7 @@
 | **Source** | `src/Web/FlowOS.Web/Components/Shared/EventCreateModeSwitch.razor` |
 | **Canon** | [`../../component-canon.md`](../../component-canon.md) §4a-event — Event form |
 | **Vocabulary** | Editor-Form *(primitive built on `FlowSegmented`)* |
-| **Mockup** | `mockup.html` |
+| **Board** | `canvas/EventForm.html`, `canvas/EventWhere.html` — via [`board-index.md`](../../redesign/board-index.md); the old `mockup.html` was removed (#8174) |
 | **Status** | spec-done (#7208, DEC-172) — this component had no spec of its own before; it lived only as paragraphs in the two page specs |
 
 ## What it is

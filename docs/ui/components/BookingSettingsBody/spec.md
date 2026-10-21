@@ -30,7 +30,7 @@ default — and a teacher who never set it gets **4 hours** (the same default a 
 
 ## Layout (§5b, #7062)
 
-One line-row, nothing under it: the label names the role of the number («Строк скасування, годин»), the control is the explanation, the stored default (4) is the value the box already shows. The «Збережено.» / error line is feedback, not help, and stays. Mockup: [`../SpaceBookingSettingsBody/mockup.html`](../SpaceBookingSettingsBody/mockup.html) (shared with `SpaceBookingSettingsBody` — one file, both bodies, so the parity is visible).
+One line-row, nothing under it: the label names the role of the number («Строк скасування, годин»), the control is the explanation, the stored default (4) is the value the box already shows. The «Збережено.» / error line is feedback, not help, and stays. Mockup: the old `mockup.html` (removed, #8174 — see `board-index.md`) (shared with `SpaceBookingSettingsBody` — one file, both bodies, so the parity is visible).
 
 Parity with the studio's twin, row by row: [`SpaceBookingSettingsBody` → *Parity*](../SpaceBookingSettingsBody/spec.md#parity-teacher--space).
 

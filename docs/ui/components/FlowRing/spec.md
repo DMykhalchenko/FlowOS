@@ -6,7 +6,7 @@
 | **Supersedes** | `FlowFeedGroupBar` + `SettingsCategoryDrum` |
 | **Canon** | [`../../component-canon.md`](../../component-canon.md) §6a (ring of feed groups) · §4a (settings drum) |
 | **Vocabulary** | DrumFeed / ring |
-| **Mockup** | [`./mockup.html`](./mockup.html) |
+| **Board** | `canvas/StatesLight.html` — via [`board-index.md`](../../redesign/board-index.md); the old `mockup.html` was removed (#8174) |
 | **Status** | spec-done — **consolidation B1 (code-verified 2→1)** |
 
 The horizontal **wrap-around ring** (a barrel turned sideways): active cell **centred**, ±1 neighbours **peek** (scale + a quieter ink, same width — **flat, no `rotateY` tilt**), the ring **rotates** on ratchet (the whole track slides one position, labels moving together), **wraps**, with fixed vertical **stripe separators** and a snap ratchet (one at a time). One primitive for **both** the Стрічка feed-group ring (§6a) **and** the settings-category drum (§4a).

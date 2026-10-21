@@ -1,5 +1,7 @@
 # Instructors roster (`/practitioner/instructors`) — page spec
 
+Board: `canvas/Leaders.html`, `canvas/LeaderSheet.html`, `canvas/LeaderRemove.html` — via `docs/ui/redesign/board-index.md`; the old `mockup.html` was removed (#8174).
+
 > **D21 (DEC-254, owner 2026-10-13):** a leader without an account is an «інструктор» (a dashed circle); «Викладач» has an account. The list, the phone, the flag «Показувати на сторінці» and the archive are specified by D23 (DEC-258).
 
 Trace ID: TRC-UI-PRACTITIONER-INSTRUCTORS-001

@@ -9,7 +9,7 @@
 | **Layout** | AccountLayout |
 | **Auth** | anon |
 | **Archetype** | Public-Marketing (auth surface) — see [`../sign-in/spec.md`](../sign-in/spec.md) Discrepancies |
-| **Mockup** | [`./mockup.html`](./mockup.html) |
+| **Board** | `canvas/EmailSignIn.html`, `canvas/CheckMail.html`, `canvas/DeskSignIn.html` — via [`board-index.md`](../../../redesign/board-index.md); the old `mockup.html` was removed (#8174) |
 | **Эталон** | TRC-UI-AUTH-001 |
 | **Status** | washi-done — widened from "forgot password" to "cannot get in" (DEC-120, #5225) |
 

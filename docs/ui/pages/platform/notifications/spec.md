@@ -9,8 +9,8 @@
 | **Layout** | `MainLayout` |
 | **Auth** | `[Authorize]` + an in-page graded check — **`AuthorizationPolicies.PlatformSupport`** (`SupportAdmin`/`PlatformOperator`/`PlatformAdmin`/`PlatformOwner`, DEC-138), the same level `/platform/metrics` uses (#5990). Read-only: neither section mutates anything, so there is no Admin-only sub-section here the way the payment funnel is. Not a route attribute — see *Required states*. |
 | **Archetype** | Tenant-Desktop — a dashboard of aggregate counts, flat divided rows grouped by section (and, within the failures section, by studio). **Not a feed.** See [`../../ARCHETYPES.md`](../../ARCHETYPES.md). |
-| **Mockup** | [`mockup.html`](mockup.html) |
-| **Эталон** | [`./mockup.html`](./mockup.html) (page-canon §8a; sibling: [`../metrics/spec.md`](../metrics/spec.md) — same archetype and unknown-not-zero mechanism) |
+| **Board** | `canvas/PlatformDelivery.html` — via [`board-index.md`](../../../redesign/board-index.md); the old `mockup.html` was removed (#8174) |
+| **Эталон** | `./mockup.html` (page-canon §8a; sibling: [`../metrics/spec.md`](../metrics/spec.md) — same archetype and unknown-not-zero mechanism) |
 | **Status** | spec-done |
 
 ## Purpose

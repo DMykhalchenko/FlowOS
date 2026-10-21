@@ -1,5 +1,7 @@
 # Bookings (`/admin/bookings`) — page spec
 
+Board: `canvas/Booked.html`, `canvas/Attend.html` — via `docs/ui/redesign/board-index.md`; the old `mockup.html` was removed (#8174).
+
 | field | value |
 |---|---|
 | **Route** | `/admin/bookings` — **a redirect, not a screen**. The create form (`/admin/bookings/new`) is unchanged (page-canon §6). |

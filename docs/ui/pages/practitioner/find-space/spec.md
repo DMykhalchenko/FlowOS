@@ -7,7 +7,7 @@
 | **Layout** | PractitionerGateLayout |
 | **Auth** | auth (gate) + `AuthorizationPolicies.Practitioner` (RequireRole Teacher, per #1847) |
 | **Archetype** | Tenant-Mobile / Tenant-Desktop |
-| **Mockup** | `./mockup.html` |
+| **Board** | `canvas/FindHall.html` — via [`board-index.md`](../../../redesign/board-index.md); the old `mockup.html` was removed (#8174) |
 | **Эталон** | TRC-SHELL-001 |
 | **Status** | scaffolded — spec pending → this pass |
 
@@ -43,7 +43,7 @@ Hand-rolled `.fsp-tile` result cards, each with a discipline-chip row (`.disc-ta
 
 ## «Рекомендована студія» — where a student's recommendation lands (#6771, canon #6778)
 
-A student who follows both this practitioner and a studio may recommend that studio to the practitioner (`CollaborationRecommendation`, direction `StudioToPractitioner`, TRC-COLLAB-RECOMMEND-001). The practitioner is told by notification (#6777) — **there is no inbox** — and the notification's link lands **here**, on the page that already offers «Запросити співпрацю». The recommender's own side is specified in [`PractitionerDetail`](../../../components/PractitionerDetail/spec.md) → *«Порадити»*; mockup: the **«Рекомендація»** state of [`./mockup.html`](./mockup.html).
+A student who follows both this practitioner and a studio may recommend that studio to the practitioner (`CollaborationRecommendation`, direction `StudioToPractitioner`, TRC-COLLAB-RECOMMEND-001). The practitioner is told by notification (#6777) — **there is no inbox** — and the notification's link lands **here**, on the page that already offers «Запросити співпрацю». The recommender's own side is specified in [`PractitionerDetail`](../../../components/PractitionerDetail/spec.md) → *«Порадити»*; mockup: the **«Рекомендація»** state of `./mockup.html`.
 
 **No new component.** The recommended studio is an ordinary `.fsp-tile`; the action is the dock key the page already has; «Відхилити» is one more dock key.
 

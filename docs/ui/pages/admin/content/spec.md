@@ -1,5 +1,7 @@
 # Admin Content Hub (`/admin/content`) — page spec
 
+Board: `canvas/ContentPage.html` — via `docs/ui/redesign/board-index.md`; the old `mockup.html` was removed (#8174).
+
 | field | value |
 |---|---|
 | **Route** | `/admin/content` — **a redirect, not a screen**. The editor routes (`/admin/content/new`, `/admin/content/{Id:guid}`) are **unchanged** — a create/edit surface is a form, and a form is not folded (page-canon §6). |

@@ -7,7 +7,7 @@
 | **Layout** | **MainLayout** — explicit `@layout MainLayout`, matching the sibling gate at [`../disciplines`](../disciplines/spec.md) and page-canon §8's settings-layout matrix. |
 | **Auth** | auth (`[Authorize]`) |
 | **Archetype** | Tenant-Mobile / Tenant-Desktop — flat form on the page tone (§0 lines-not-boxes), one key in the shell dock. |
-| **Mockup** | `./mockup.html` |
+| **Board** | `canvas/SignUpName.html` — via [`board-index.md`](../../../../redesign/board-index.md); the old `mockup.html` was removed (#8174) |
 | **Эталон** | TRC-IA-NAV-001 (onboarding gate, page-canon §5) — the same hard-gate pattern the disciplines gate uses. |
 | **Status** | live — #5236 / DEC-121 (its SMS-only ruling 2 is DEC-122's) |
 

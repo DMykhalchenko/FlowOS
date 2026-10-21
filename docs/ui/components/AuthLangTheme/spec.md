@@ -6,7 +6,7 @@
 | **Source** | `src/Web/FlowOS.Web/Components/Shared/AuthLangTheme.razor` |
 | **Canon** | [`../../component-canon.md`](../../component-canon.md) §9 — light + dark, one law |
 | **Vocabulary** | *(chrome control)* |
-| **Mockup** | [`./mockup.html`](./mockup.html) |
+| **Board** | `canvas/SignInMore.html`, `canvas/DeskSignIn.html` — via [`board-index.md`](../../redesign/board-index.md); the old `mockup.html` was removed (#8174) |
 | **Status** | spec-done |
 
 The auth funnel's utility cluster: [`FlowLanguageSwitcher`](../FlowLanguageSwitcher/spec.md) (`Separated="true"`) with the theme toggle stacked **directly under** it, ~6px gap, both centred on the switcher's own middle (near the `EN|UA` separator). One unit, one position, on **every** auth page.

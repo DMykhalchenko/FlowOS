@@ -9,7 +9,7 @@
 | **Layout** | AccountLayout |
 | **Auth** | anon |
 | **Archetype** | Public-Marketing (auth surface) — see [`../sign-in/spec.md`](../sign-in/spec.md) Discrepancies |
-| **Mockup** | *(none yet)* |
+| **Board** | `canvas/CheckMail.html`, `canvas/LinkExpired.html` — via [`board-index.md`](../../../redesign/board-index.md); the old `mockup.html` was removed (#8174) |
 | **Эталон** | TRC-UI-AUTH-001 |
 | **Status** | scaffolded — spec pending → this pass |
 

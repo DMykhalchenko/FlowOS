@@ -7,8 +7,8 @@
 | **Layout** | `PractitionerGateLayout` (folder default) |
 | **Auth** | auth (gate) — `[Authorize]`, practitioner-and-above (self-presentation is a role capability, page-canon §7) |
 | **Archetype** | **Redirect** (since #6954) — the catalogue moved into the settings tree; this route is a redirect-only shell. |
-| **Mockup** | [`mockup.html`](mockup.html) |
-| **Эталон** | [`./mockup.html`](./mockup.html) (page-canon §7) |
+| **Board** | `canvas/ContentPage.html` — via [`board-index.md`](../../../redesign/board-index.md); the old `mockup.html` was removed (#8174) |
+| **Эталон** | `./mockup.html` (page-canon §7) |
 | **Status** | redirect — folded into settings (#6954) |
 
 > **Folded into the settings tree (#6954, epic #6941).** The teacher's own page catalogue is now **Викладач →

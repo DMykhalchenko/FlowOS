@@ -9,8 +9,8 @@
 | **Layout** | `MainLayout` |
 | **Auth** | `[Authorize]` + an in-page graded check — **`AuthorizationPolicies.PlatformSupport`** (`SupportAdmin`/`PlatformOperator`/`PlatformAdmin`/`PlatformOwner`, DEC-138), the same level `/platform/metrics` and `/platform/notifications` use. Read-only: neither section mutates anything, so there is no Admin-only sub-section here the way `/platform/outbox`'s requeue is. Not a route attribute — see *Required states*. |
 | **Archetype** | Tenant-Desktop — a dashboard of aggregate counts and one process-liveness list, flat divided rows grouped by section (and, within the failures section, by studio). **Not a feed.** See [`../../ARCHETYPES.md`](../../ARCHETYPES.md). |
-| **Mockup** | [`mockup.html`](mockup.html) |
-| **Эталон** | [`./mockup.html`](./mockup.html) (page-canon §8a; sibling: [`../notifications/spec.md`](../notifications/spec.md) — same archetype, same two-independent-sections discipline, same unknown-not-zero mechanism) |
+| **Board** | `canvas/PlatformIntegrations.html` — via [`board-index.md`](../../../redesign/board-index.md); the old `mockup.html` was removed (#8174) |
+| **Эталон** | `./mockup.html` (page-canon §8a; sibling: [`../notifications/spec.md`](../notifications/spec.md) — same archetype, same two-independent-sections discipline, same unknown-not-zero mechanism) |
 | **Status** | spec-done |
 
 ## Purpose

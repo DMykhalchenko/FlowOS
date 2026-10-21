@@ -11,7 +11,7 @@ Trace ID: TRC-004, TRC-005
 | **Layout** | `LandingLayout` (matches `BookingPage.razor`'s own choice — public, not the authenticated shell) |
 | **Auth** | `[AllowAnonymous]` at the page, matching `BookingPage.razor`'s own reason: an unauthenticated visitor must still see the event summary and be offered a sign-in link with `returnUrl` back to this page, rather than the router redirecting them away before the page ever renders. The BOOKING action itself needs any signed-in FlowOS identity (matching `VenuelessBookingEndpoints.cs`'s own `.RequireAuthorization()` with no policy, including the lightweight phone-only accounts DEC-119/DEC-120 already allow through this door) — enforced by the page's own `SignInRequired` state, checked in code, not by the route attribute |
 | **Archetype** | a strict subset of the Public class-booking page (`docs/ui/pages/s/[Slug]/book/[SlotId]/spec.md`) |
-| **Mockup** | `./mockup.html` |
+| **Board** | `canvas/EventBook.html` — via [`board-index.md`](../../../../redesign/board-index.md); the old `mockup.html` was removed (#8174) |
 | **Status** | new (#6523 Part 3); card follows EventDetail (#6754) |
 
 ## Purpose

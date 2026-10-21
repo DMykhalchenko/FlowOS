@@ -1,5 +1,7 @@
 # Waitlist (`/admin/bookings/waitlist`) — page spec
 
+Board: `canvas/TakeSeat.html` — via `docs/ui/redesign/board-index.md`; the old `mockup.html` was removed (#8174).
+
 | field | value |
 |---|---|
 | **Route** | `/admin/bookings/waitlist` — **a redirect, not a screen** |

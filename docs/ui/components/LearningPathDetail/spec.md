@@ -7,7 +7,7 @@
 | **Canon** | [`../../component-canon.md`](../../component-canon.md) §6b — Master-detail (item-open detail) + **detail-sheet family** · §6 (feed-item row law) · [`../../page-canon.md`](../../page-canon.md) §6 (document-with-status volume rule) |
 | **Family** | [`PaymentDetail`](../PaymentDetail/spec.md) · [`DebtDetail`](../DebtDetail/spec.md) · [`RentChargeDetail`](../RentChargeDetail/spec.md) · [`HostLeaseDetail`](../HostLeaseDetail/spec.md) · **LearningPathDetail** · [`EnrollmentDetail`](../EnrollmentDetail/spec.md) |
 | **Vocabulary** | FeedItem (expanded) — **learning-path** kind, `LearningPathFeedItem` |
-| **Mockup** | [`./mockup.html`](./mockup.html) |
+| **Board** | `canvas/Learning.html` — via [`board-index.md`](../../redesign/board-index.md); the old `mockup.html` was removed (#8174) |
 | **Status** | spec-first, not yet implemented (#5241, epic #4900 — the domain shipped with no surface at all) |
 
 The **expanded view of one curriculum the studio has authored** — the drill-in of a row in the «Плани навчання» cell (`pages/me/feed`, Host + Teacher facets). Unlike every other document-with-status cell folded so far (`docs/ui/pages/admin/content/spec.md`'s pages, «Види абонементів»'s plans), a curriculum's row opens a **sheet**, not the editor directly — because a curriculum carries state worth reviewing before you touch it: who is enrolled, and how far they have gotten (epic #4900's own acceptance criterion).

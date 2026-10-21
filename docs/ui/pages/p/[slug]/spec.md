@@ -10,7 +10,7 @@
 | **Layout** | LandingLayout |
 | **Auth** | anon |
 | **Archetype** | Tenant-Mobile — see [`archetypes.md`](../../../archetypes.md) |
-| **Mockup** | [`mockup.html`](mockup.html) — matches the shipped hero + FlowPlate actions + gallery; see [Mockup vs. this spec](#mockup-vs-this-spec) for what the mockup does not show |
+| **Board** | `canvas/PublicProfile.html`, `canvas/PublicProfileQuiet.html`, `canvas/PublicLogin.html`, `canvas/TeachDiscPublic.html`, `canvas/SpacePropose.html`, `canvas/DeskPublic.html` — via [`board-index.md`](../../../redesign/board-index.md); the old `mockup.html` was removed (#8174) |
 | **Эталон** | TRC-UI-PUBLIC-PAGE-001 |
 | **Status** | dissolved from spec; trust-signal boundary enforced (no balance/tier) |
 

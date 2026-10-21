@@ -1,5 +1,7 @@
 # CRM client roster (`/admin/crm`) — page spec
 
+Board: `canvas/Students.html`, `canvas/StudentCard.html`, `canvas/StudentCardNoContact.html`, `canvas/ImportClients.html`, `canvas/DeskStudents.html`, `canvas/DeskMyStudents.html`, `canvas/DeskPeopleMap.html`, `canvas/MyStudents.html`, `canvas/MyStudentsEmpty.html` — via `docs/ui/redesign/board-index.md`; the old `mockup.html` was removed (#8174).
+
 > **D27 (DEC-276, DEC-277, owner 2026-10-13):** the list shows the source tag «Звідки» and the segments Нові · Ходять · Зникли by attendance (30 days); a person without an account has a dashed avatar and «Запросити»; students of a renter's slot are not here.
 
 > **D25 (DEC-271, DEC-272, owner 2026-10-13):** the student card has «Написати», «Подзвонити» only with a disclosed phone (no `mailto:`), five rows, the note (owner and administrators), «Записати»; the word «борг» is replaced by «чекає N ₴».

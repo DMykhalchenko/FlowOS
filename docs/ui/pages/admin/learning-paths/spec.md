@@ -8,7 +8,7 @@
 | **Auth** | Studio: `StudioStaff` (the `/admin` folder default) · Teacher: `Practitioner` — **no studio needed** |
 | **Archetype** | §4a Form — **the one real dedicated route in this whole task**; everything else #5241 specs is a feed cell or a detail sheet (page-canon §6, DoD item 3). |
 | **Canon** | [`../../../component-canon.md`](../../../component-canon.md) §4a (the one form pattern) · [`../../../components/ContentBlockEditor/spec.md`](../../../components/ContentBlockEditor/spec.md) (the ordered-sub-list interaction this form reuses) |
-| **Mockup** | `./mockup.html` |
+| **Board** | `canvas/Learning.html` — via [`board-index.md`](../../../redesign/board-index.md); the old `mockup.html` was removed (#8174) |
 | **Status** | implemented (#5244) |
 
 ## Purpose

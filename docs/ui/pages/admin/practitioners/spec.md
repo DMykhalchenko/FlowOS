@@ -1,5 +1,7 @@
 # Practitioners (`/admin/practitioners` → «Викладачі» feed cell) — page spec
 
+Board: `canvas/Leaders.html`, `canvas/Access.html` — via `docs/ui/redesign/board-index.md`; the old `mockup.html` was removed (#8174).
+
 | field | value |
 |---|---|
 | **Route** | `/admin/practitioners` — **redirect only** |

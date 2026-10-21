@@ -9,7 +9,7 @@
 | **Layout** | `LandingLayout` (banner: wordmark, nav, auth keys, `FlowLanguageSwitcher`) |
 | **Auth** | anon (`@attribute [AllowAnonymous]`) |
 | **Archetype** | Public-Marketing (form) — [`../ARCHETYPES.md`](../ARCHETYPES.md) |
-| **Mockup** | [`./mockup.html`](./mockup.html) |
+| **Board** | `canvas/FeedbackForm.html`, `canvas/FeedbackSent.html` — via [`board-index.md`](../../redesign/board-index.md); the old `mockup.html` was removed (#8174) |
 | **Эталон** | none — no эталон blueprint governs this surface; the nearest in-repo precedent is `docs/ui/components/ConversionForm/spec.md` (same §4a public-form adaptation, cited below) |
 | **Status** | new (#4153) |
 

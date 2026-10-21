@@ -5,7 +5,7 @@
 | **Type** | `RoomsSettingsBody` |
 | **Source** | `src/Web/FlowOS.Web/Components/Shared/Settings/RoomsSettingsBody.razor` |
 | **Status** | **live (#7063, epic #6941)** — replaces `SpacesSettingsBody` (a single link-out `AssistRow`). |
-| **Mockup** | [`mockup.html`](mockup.html) |
+| **Board** | `canvas/Halls.html`, `canvas/HallRules.html` — via [`board-index.md`](../../redesign/board-index.md); the old `mockup.html` was removed (#8174) |
 | **Canon** | `docs/ui/pages/settings/spec.md` (the «Приміщення» row, id `rooms`) · page-canon §8 «Tenant-Desktop for a self-contained list/record surface» (#4970 — card grid) · page-canon §5b (layout law) · `docs/ui/pages/practitioner/venues/spec.md` (the editor) |
 
 The settings category «Приміщення» (`?active=rooms`, Space section, Host). It lists the space's

@@ -6,7 +6,7 @@
 | **Source** | `src/Web/FlowOS.Web/Components/Shared/FlowSpinner.razor` |
 | **Canon** | [`../../component-canon.md`](../../component-canon.md) §4 — Loading (spinner) |
 | **Vocabulary** | *(feedback primitive)* |
-| **Mockup** | [`./mockup.html`](./mockup.html) |
+| **Board** | `canvas/MotionTokens.html` — via [`board-index.md`](../../redesign/board-index.md); the old `mockup.html` was removed (#8174) |
 | **Status** | **retired (#2469)** — **deleted**: zero call sites. Waiting is expressed by skeletons that reserve the final layout (the loading spec's 150ms rule), never by a spinner. |
 
 > ⚠ **This component no longer exists.** The file was deleted in #2469 — dead UI code with a live spec is

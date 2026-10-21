@@ -7,7 +7,7 @@
 | **Layout** | StudentMeLayout (`Student/_Imports.razor`) |
 | **Auth** | auth (base `[Authorize]`, no policy) |
 | **Archetype** | **Redirect** → `/me/profile` (membership is a fact-row on the profile) |
-| **Mockup** | N/A — retired with the standalone page (was `./mockup.html`) |
+| **Board** | `canvas/Memberships.html`, `canvas/BuyPlan.html` — via [`board-index.md`](../../../redesign/board-index.md); the old `mockup.html` was removed (#8174) |
 | **Эталон** | page-canon §5a · component-canon §6a (AssistRow, `Static`) |
 | **Status** | folded onto the profile (#2903) |
 

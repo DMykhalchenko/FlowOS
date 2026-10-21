@@ -6,7 +6,7 @@
 | **Source** | `src/Web/FlowOS.Web/Components/Shared/FlowWordmark.razor` |
 | **Canon** | [`../../component-canon.md`](../../component-canon.md) §9 (themes) · [`./brand/`](./brand/) |
 | **Vocabulary** | *(brand primitive)* |
-| **Mockup** | [`./mockup.html`](./mockup.html) |
+| **Board** | `canvas/Welcome.html`, `canvas/LandingPhoneHero.html`, `canvas/LandingHero.html` — via [`board-index.md`](../../redesign/board-index.md); the old `mockup.html` was removed (#8174) |
 | **Эталон** | [`./brand/wordmark-mono.svg`](./brand/wordmark-mono.svg) |
 | **Status** | spec-done |
 

@@ -8,7 +8,7 @@
 | **Source** | `src/Web/FlowOS.Web/Components/Shared/FlowHeaderSearch.razor` |
 | **Canon** | [`../../page-canon.md`](../../page-canon.md) §1 — top-bar; [`../../component-canon.md`](../../component-canon.md) §6a — the plate it left |
 | **Vocabulary** | *(shell chrome)* |
-| **Mockup** | [`../../pages/me/feed/header-search.mockup.html`](../../pages/me/feed/header-search.mockup.html) — the whole flow lives on one page mockup, because every result of this control lands in the feed |
+| **Mockup** | the old `header-search.mockup.html` (removed, #8174 — see `board-index.md`) — the whole flow lives on one page mockup, because every result of this control lands in the feed |
 | **Status** | spec-done (#6172, owner-ratified 2026-09-24) |
 
 The top-bar search, `[search][bell][account]`, mounted by `MainLayout` on **every authenticated page** (owner, 2026-09-24). It searches **every feed cell the actor reaches in the active facet** (roles never mix, #2061), so it belongs to no one page — which is why it left the feed's pinned plate.

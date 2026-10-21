@@ -6,7 +6,7 @@
 | **Source** | `src/Web/FlowOS.Web/Components/Shared/Profile.razor` |
 | **Canon** | [`../../page-canon.md`](../../page-canon.md) §5a · [`../../component-canon.md`](../../component-canon.md) §7 (avatar aura) |
 | **Vocabulary** | Profile |
-| **Mockup** | [`./mockup.html`](./mockup.html) |
+| **Board** | `canvas/Profile.html`, `canvas/PublicProfile.html`, `canvas/DeskPublic.html` — via [`board-index.md`](../../redesign/board-index.md); the old `mockup.html` was removed (#8174) |
 | **Status** | **ratified** (smith) — owner edit-form (§4a) **partly built**: «Про себе» (bio, #2773 — `ProfileBioEditBody`, shown as the first below-hero block) + the **handle/slug** half of name/handle (#5129, the first field of «Основне») + «Галерея» (#2324, `ProfileGalleryEditBody`) categories live; «Фото» · the **name** half of name/handle · «Дисципліни» remain unbuilt (avatar already has its own inline hero edit; Дисципліни already lives in `/practitioner/settings`) |
 
 The canonical **role-projection surface** — **one** presentational component rendered for **any role** (Учень · Практик · Хост) and either viewing angle (**own** = editable affordances; **peer** = read-only). It **grows with the role**, not a separate page per role. Shared by `/me/profile` (student variant) and `/practitioner/profile` (own-mode).

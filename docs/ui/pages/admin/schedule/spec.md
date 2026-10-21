@@ -1,5 +1,7 @@
 # Schedule (`/admin/schedule`) — page spec
 
+Board: `canvas/Main.html`, `canvas/MainAlarm.html`, `canvas/SlotPause.html`, `canvas/DeskSpace.html`, `canvas/SpaceEmpty.html` — via `docs/ui/redesign/board-index.md`; the old `mockup.html` was removed (#8174).
+
 > **D16 (DEC-225, DEC-226, DEC-229, owner 2026-10-12):** «Розклад» of a space has the switch «Заняття · Зали»; a class is created in the wizard with «Складники практики», the place «У просторі · Інше місце» and the first row of step 4 «Розрахунок із простором». Class parts and an address with no hall are domain Tasks. **Not yet in code.**
 > **D17 (DEC-231, DEC-232, owner 2026-10-12):** the step «Де» of an online or hybrid class carries the «Ліміт» indicator (1 online class a week without Pro) and «Активувати Pro» in the dock; any link, the platform is recognised.
 > **D18 (DEC-235, DEC-236, owner 2026-10-12):** «Зали» opens «День залу» (hours, own schedule, rented, a request); a class moved online stays in the schedule with «онлайн · не в залі».

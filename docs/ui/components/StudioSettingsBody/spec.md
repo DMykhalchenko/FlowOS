@@ -8,7 +8,7 @@
 | **Vocabulary** | Settings *(drum-cell body — the «Студія» category detail)* |
 | **Related page** | [`../../pages/admin/settings/studio/spec.md`](../../pages/admin/settings/studio/spec.md) (`/admin/settings/studio` deep-link fallback host) |
 | **Primitives** | [`FlowLineField`](../FlowLineField/spec.md) · [`AddressMapPicker`](../AddressMapPicker/spec.md) · [`SocialLinks`](../SocialLinks/spec.md) · Switch (§2) |
-| **Mockup** | [`./mockup.html`](./mockup.html) |
+| **Board** | `canvas/SpacePage.html`, `canvas/Policies.html` — via [`board-index.md`](../../redesign/board-index.md); the old `mockup.html` was removed (#8174) |
 | **Issue** | #1976 (forms canon-alignment — Tier A first target) · parent #1612 |
 | **Status** | **#7060 (epic #6941, T-I) re-orders and trims this body — see *«Профіль простору» rebuild (#7060)* below; where it contradicts a bullet further down, the #7060 section wins.** Earlier: **shipped** — the realignment this spec proposed landed in #1982 (Tier A) and was refined by #2186. Corrected 2026-07-11 (#2453 / canon-rot sweep #2449): until then this spec still read as a *pre-implementation proposal* and asked an implementer to delete code that no longer exists. |
 

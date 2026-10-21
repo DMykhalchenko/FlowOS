@@ -1,5 +1,7 @@
 # NotificationsSettingsBody — spec
 
+Board: `canvas/NotifSettings.html`, `canvas/QuietHours.html`, `canvas/PushAsk.html` — via `docs/ui/redesign/board-index.md`; the old `mockup.html` was removed (#8174).
+
 | field | value |
 |---|---|
 | **Type** | `NotificationsSettingsBody` |

@@ -9,7 +9,7 @@
 | **Layout** | LandingLayout |
 | **Auth** | **mixed**, exactly as `../book/[SlotId]/spec.md` — `[AllowAnonymous]` on the attribute, with the page redirecting to `/account/sign-in?returnUrl=…` itself at the one branch that converts. Not `[Authorize]`: this app's default policy already demands an authenticated user, so `AuthorizeRouteView` would redirect an anonymous visitor **before this component's code runs**, and a plan that was withdrawn or never existed would send them to sign in to be told so (#3794 learned this live on the sibling route). |
 | **Archetype** | Tenant-Mobile (conversion surface) — a **form/detail** surface under `component-canon.md` §4a, explicitly *not* a public feed (§6d names `BookingPage` and `ConversionFormPage` as this same case) |
-| **Mockup** | [`mockup.html`](mockup.html) |
+| **Board** | `canvas/BuyPlan.html` — via [`board-index.md`](../../../../../redesign/board-index.md); the old `mockup.html` was removed (#8174) |
 | **Эталон** | TRC-UI-PUBLIC-PAGE-001 |
 | **Status** | **built** — canon authored by #3730, page built by #3741 (under feature #3739). |
 

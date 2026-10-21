@@ -6,7 +6,7 @@
 | **Source** | `src/Web/FlowOS.Web/Components/Shared/SeoPreviewCard.razor` |
 | **Canon** | [`../../page-canon.md`](../../page-canon.md) §7 "Content Hub management" · TRC-CONTENT-HUB-001 |
 | **Vocabulary** | *(read-only display primitive — not a form control)* |
-| **Mockup** | [`./mockup.html`](./mockup.html) |
+| **Board** | `canvas/SpacePage.html` — via [`board-index.md`](../../redesign/board-index.md); the old `mockup.html` was removed (#8174) |
 | **Status** | **ratified** (#2270, updated #4845) |
 
 A read-only reflection of a Content Hub page's SEO fields: how the page will render in (a) a Google-style search result and (b) a social/share card. Reflects already-bound field values when a field **commits** (blur / Enter / tab-away) — `FlowLineField` binds on the `onchange` event, not `oninput` (`FlowLineField.razor`'s own comment states this is deliberate, not per-keystroke), so the preview updates on commit, not on every keystroke. No separate "preview" trigger; Blazor's own re-render on the bound value changing is the mechanism.

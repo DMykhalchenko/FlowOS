@@ -11,7 +11,7 @@
 | **Layout** | LandingLayout |
 | **Auth** | anon (`[AllowAnonymous]`) |
 | **Archetype** | Public-Marketing (document render) — see [`../../archetypes.md`](../../archetypes.md) |
-| **Mockup** | [`./mockup.html`](./mockup.html) |
+| **Board** | `canvas/LegalDoc.html`, `canvas/PrivacyNext.html`, `canvas/LegalDesk.html` — via [`board-index.md`](../../redesign/board-index.md); the old `mockup.html` was removed (#8174) |
 | **Эталон** | TRC-PRIVACY-CONSENT-001 |
 | **Status** | new (#3540) |
 

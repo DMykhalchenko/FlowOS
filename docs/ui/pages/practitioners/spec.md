@@ -9,7 +9,7 @@
 | **Layout** | LandingLayout |
 | **Auth** | anon (`@attribute [AllowAnonymous]`) |
 | **Archetype** | Tenant-Mobile (public discovery surface) — the same stance as [`../s/[Slug]/classes/spec.md`](../s/[Slug]/classes/spec.md): no `FlowDock`, no admin chrome, no Radzen |
-| **Mockup** | [`./mockup.html`](./mockup.html) |
+| **Board** | `canvas/PractitionersPhone.html`, `canvas/Practitioners.html` — via [`board-index.md`](../../redesign/board-index.md); the old `mockup.html` was removed (#8174) |
 | **Эталон** | TRC-UI-PUBLIC-PAGE-001 |
 | **Canon** | page-canon §8 (required states) · §8a *Content Hub hosted page* (the discovery graph this page is the entry to) · component-canon §2 (discipline/element colour) |
 | **Status** | spec-first for #3599 (epic #3598); studios section spec-first for #3610; location filter spec-first for #3888; filter bar layout for #5488 (epic #4977); entry by intent for #6675 (epic #6670); **two feeds switched by a `FlowRing` for #6706** — reverses #6675's rejection of a Studios tab; **collapsible filter bar on phones, per-feed centred epilogue, «Навчальні простори» for #6720** |

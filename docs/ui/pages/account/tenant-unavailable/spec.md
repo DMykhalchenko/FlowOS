@@ -11,7 +11,7 @@
 | **Layout** | AccountLayout |
 | **Auth** | auth (reached via middleware redirect for a signed-in user whose tenant isn't usable) |
 | **Archetype** | Public-Marketing (auth surface) — see [`../sign-in/spec.md`](../sign-in/spec.md) Discrepancies |
-| **Mockup** | *(none yet)* |
+| **Board** | `canvas/SpaceOff.html` — via [`board-index.md`](../../../redesign/board-index.md); the old `mockup.html` was removed (#8174) |
 | **Эталон** | TRC-UI-AUTH-001 |
 | **Status** | scaffolded — spec pending → this pass |
 

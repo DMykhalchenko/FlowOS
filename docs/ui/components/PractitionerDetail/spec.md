@@ -1,5 +1,7 @@
 # PractitionerDetail — spec
 
+Board: `canvas/TeachDiscPublic.html`, `canvas/PublicProfile.html`, `canvas/DeskPublic.html` — via `docs/ui/redesign/board-index.md`; the old `mockup.html` was removed (#8174).
+
 | field | value |
 |---|---|
 | **Type** | `PractitionerDetail` |
@@ -140,7 +142,7 @@ no drum to leave — this is not a mutation of the *practitioner* row's own aggr
 
 ## «Порадити» — a student recommends a studio and a practitioner to each other (#6771, canon #6778)
 
-**Mockup:** [`./mockup.html`](./mockup.html) — the first one this component has; frames 1–6 are this section, frame 7 is the open question below. **Domain:** `CollaborationRecommendation` (TRC-COLLAB-RECOMMEND-001, #6775): the recommender follows BOTH the studio and the practitioner, and a recommendation is a signal only — it never creates or alters a `StudioCollaboration`. **No new component, no new sheet and no new inbox**: everything below lands in this sheet, `FlowMasterDetail`'s one-sheet law, and the existing `FlowOS` field components. If a surface seems to need a new one, stop and raise it on #6771.
+**Mockup:** `./mockup.html` — the first one this component has; frames 1–6 are this section, frame 7 is the open question below. **Domain:** `CollaborationRecommendation` (TRC-COLLAB-RECOMMEND-001, #6775): the recommender follows BOTH the studio and the practitioner, and a recommendation is a signal only — it never creates or alters a `StudioCollaboration`. **No new component, no new sheet and no new inbox**: everything below lands in this sheet, `FlowMasterDetail`'s one-sheet law, and the existing `FlowOS` field components. If a surface seems to need a new one, stop and raise it on #6771.
 
 ### The recommender's side — an in-body step, the dock confirms
 

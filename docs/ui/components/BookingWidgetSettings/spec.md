@@ -8,7 +8,7 @@
 | **Source** | `src/Web/FlowOS.Web/Components/Shared/Settings/BookingWidgetSettings.razor` · client `Booking/BookingWidgetSettingsClient.cs` · aggregate `FlowOS.Modules.Booking.Domain.Entities.BookingWidgetSettings` |
 | **Canon** | [`../../page-canon.md`](../../page-canon.md) §5a, §5b (settings layout law) · [`../../component-canon.md`](../../component-canon.md) §0a (choice chips), §2 (fields) |
 | **Vocabulary** | Settings |
-| **Mockup** | [`mockup.html`](mockup.html) |
+| **Board** | `canvas/WidgetSettings.html` — via [`board-index.md`](../../redesign/board-index.md); the old `mockup.html` was removed (#8174) |
 | **Status** | implemented (#7249) |
 
 The «Віджет запису» group inside Settings → **Інтеграції** (`?active=integrations`,

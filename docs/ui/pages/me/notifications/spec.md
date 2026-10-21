@@ -11,7 +11,7 @@
 | **Layout** | MainLayout (root `_Imports.razor`, no override) — despite the `/me/` prefix this is **not** a `StudentMeLayout` page: no `.me-tabs` strip, no facet-specific chrome. It lives in `docs/ui/pages/me/` only because the *URL path* starts with `/me/`, matching every other `docs/ui/pages/**` directory (path-based); `docs/ui/sitemap.md` groups it under "Top-level authenticated — MainLayout" (layout-based) alongside `/calendar` and `/discover` — the two grouping schemes disagree here on purpose, do not "fix" the sitemap placement to match the folder. |
 | **Auth** | auth (base `[Authorize]`, no policy) |
 | **Archetype** | Bell/inbox — a personal notification list, not a Feed (§ below) and not a Settings ring tab. |
-| **Mockup** | `./mockup.html` |
+| **Board** | `canvas/InboxMsgs.html`, `canvas/Inbox.html`, `canvas/Convo.html`, `canvas/ConvoTpl.html`, `canvas/Reply.html`, `canvas/Broadcast.html`, `canvas/InboxDark.html`, `canvas/DeskInbox.html`, `canvas/InboxMsgsEmpty.html`, `canvas/SwipeInbox.html`, `canvas/SwipeConvos.html` — via [`board-index.md`](../../../redesign/board-index.md); the old `mockup.html` was removed (#8174) |
 | **Эталон** | N/A |
 | **Status** | «Події» (the notification list below) shipped; **«Повідомлення» and the conversation specified 2026-10-17 for A6 (#7459), not yet built** — the sections «Вхідні after D24» and «The conversation» are the spec, spec-first |
 

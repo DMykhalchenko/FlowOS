@@ -11,7 +11,7 @@
 | **Layout** | `EmbedLayout` — no header, no footer, no nav, transparent `<body>`; **not** `LandingLayout` |
 | **Auth** | anon (`[AllowAnonymous]`) — and always anonymous in practice: the frame has no cookies (ADR-0024) |
 | **Archetype** | Tenant-Mobile (conversion surface), drawn as an overlay |
-| **Mockup** | [`mockup.html`](mockup.html) — a stand-in studio site, the trigger, and every sheet state |
+| **Board** | `canvas/Widget.html`, `canvas/WidgetBook.html`, `canvas/WidgetSettings.html`, `canvas/EmbedButton.html` — via [`board-index.md`](../../../../redesign/board-index.md); the old `mockup.html` was removed (#8174) |
 | **Эталон** | TRC-UI-PUBLIC-PAGE-001 |
 | **Status** | **implemented, dark** behind `Release.Booking.EmbedWidget` (#7250 page, #7251 loader). Turning it on is #7258 |
 

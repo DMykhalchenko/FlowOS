@@ -8,7 +8,7 @@
 | **Source** | `src/Web/FlowOS.Web/Components/Shared/InstallPrompt.razor` (static markup) + `wwwroot/js/install-prompt.js` (state + `beforeinstallprompt` capture + iOS-Safari instructional variant) |
 | **Canon** | [`../../component-canon.md`](../../component-canon.md) §13 — Install prompt (system surface) |
 | **Vocabulary** | *(system surface — not Feed / Form / Settings; same kind as `CookieConsent` §12)* |
-| **Mockup** | `mockup.html` — **required** beside this spec |
+| **Board** | `canvas/InstallApp.html` — via [`board-index.md`](../../redesign/board-index.md); the old `mockup.html` was removed (#8174) |
 | **Status** | spec-done |
 | **Blueprint** | [`../../blueprints/mobile-pwa-experience.md`](../../blueprints/mobile-pwa-experience.md) — PWA Install Experience |
 | **Task** | #3840, blocked-by #3838 (manifest/installability) |

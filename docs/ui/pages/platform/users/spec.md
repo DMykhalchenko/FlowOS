@@ -11,8 +11,8 @@
 | **Layout** | `MainLayout` |
 | **Auth** | `[Authorize]` + an in-page `AuthorizationPolicies.PlatformAdmin` check — `PlatformOwner`/`PlatformAdmin` only, **never** `Host`. Not a route attribute; see *Required states* |
 | **Archetype** | Tenant-Desktop — a lookup and a report, flat divided rows. **Not a feed** (below). See [`../../ARCHETYPES.md`](../../ARCHETYPES.md). |
-| **Mockup** | [`mockup.html`](mockup.html) |
-| **Эталон** | [`./mockup.html`](./mockup.html) (page-canon §8a; sibling: [`../privacy-requests/spec.md`](../privacy-requests/spec.md)) |
+| **Board** | `canvas/PlatformUsers.html` — via [`board-index.md`](../../../redesign/board-index.md); the old `mockup.html` was removed (#8174) |
+| **Эталон** | `./mockup.html` (page-canon §8a; sibling: [`../privacy-requests/spec.md`](../privacy-requests/spec.md)) |
 | **Status** | spec-done — read-only slice (#5879), **repair actions** (#5975, parent #5878) per DEC-136/**DEC-137**, and **account controls** (#5976) per DEC-141; see *Repair actions* and *Account controls*. Re-specced 2026-09-23: DEC-137 (same day as DEC-136) withdrew retire-only and ratified a merge. Extended 2026-10-06 (#7008): **repair action C «Звільнити ключі»** per DEC-137 §9/§10 — the release-without-survivor case the #7005 handler added with no caller; this revision gives it its spec, mockup and the `UsersAdminClient` caller |
 
 ## Purpose

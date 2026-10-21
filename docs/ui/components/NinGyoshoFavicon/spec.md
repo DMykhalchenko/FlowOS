@@ -6,7 +6,7 @@
 | **Source** | `src/Web/FlowOS.Web/Components/Brand/NinGyoshoFavicon.razor` |
 | **Canon** | [`../FlowWordmark/brand/favicon/`](../FlowWordmark/brand/favicon/) · TRC-LOGO-GYOSHO-001 |
 | **Vocabulary** | *(brand mark)* |
-| **Mockup** | [`./mockup.html`](./mockup.html) |
+| **Board** | `canvas/AppIcons.html` — via [`board-index.md`](../../redesign/board-index.md); the old `mockup.html` was removed (#8174) |
 | **Status** | spec-done |
 
 Compact gyōsho (人 ningyō-shō) seal mark for **favicon / tiny brand** contexts (16–32px). Inline SVG (`viewBox 0 0 64 64`), `fill="currentColor"`, slight `-4°` rotation. Font geometry: Yuji Syuku, OFL 1.1.

@@ -6,7 +6,7 @@
 | **Source** | `src/Web/FlowOS.Web/Components/Shared/CreateMenu.razor` |
 | **Canon** | [`../../component-canon.md`](../../component-canon.md) §6b — nested create-menu (drill-in law) · §6a (assist rows) |
 | **Uses** | `AssistRow` — both the trigger and every option (its spec is pending, #2446) |
-| **Mockup** | [`./mockup.html`](./mockup.html) |
+| **Board** | `canvas/Menu.html`, `canvas/DeskMenu.html` — via [`board-index.md`](../../redesign/board-index.md); the old `mockup.html` was removed (#8174) |
 | **Status** | **RETIRED — component deleted (#3304, owner ruling 2026-07-28).** The event type is now chosen inside the create form; the create affordance is a plain `AssistRow` straight to it. This spec is kept as the record of why, not as a description of anything shipped. |
 
 ## Why it was retired

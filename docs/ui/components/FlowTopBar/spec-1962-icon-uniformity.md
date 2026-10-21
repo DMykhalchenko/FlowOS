@@ -4,7 +4,7 @@
 |---|---|
 | **Type** | Not a new component — `FlowThemeSwitch.razor`, `FlowLanguageSwitcher.razor`, `MainLayout.razor` markup |
 | **Canon** | [`../../page-canon.md`](../../page-canon.md) §1 (the OS shell — top-bar) |
-| **Mockup** | [`./mockup-1962-icon-uniformity.html`](./mockup-1962-icon-uniformity.html) |
+| **Mockup** | the old `mockup-1962-icon-uniformity.html` (removed, #8174 — see `board-index.md`) |
 | **Status** | spec-done, pending team approval — see #1962 |
 | **Related** | #1970 (bug batch), #1973/#1978 (divider + icon-only-at-all-widths fix, merged — explicitly did not touch lang/theme), #1962 (this) |
 
@@ -46,4 +46,4 @@ Per team process: visual/canon changes need spec+mockup before code. #1962 diagn
 
 ## Mockup
 
-`./mockup-1962-icon-uniformity.html` — static HTML/CSS, washi tokens. Shows the top-bar action cluster **before** (mixed 16px hand-drawn SVG + text badge sitting next to 24px `FlowIcon`-styled buttons) and **after** (Option 1a/2a applied: `moon`/`theme-toggle` pair on the shared icon system, language badge in a matching 40×40 shell) side by side, in both light and dark tokens.
+the old `mockup-1962-icon-uniformity.html` (removed, #8174 — see `board-index.md`) — static HTML/CSS, washi tokens. Shows the top-bar action cluster **before** (mixed 16px hand-drawn SVG + text badge sitting next to 24px `FlowIcon`-styled buttons) and **after** (Option 1a/2a applied: `moon`/`theme-toggle` pair on the shared icon system, language badge in a matching 40×40 shell) side by side, in both light and dark tokens.

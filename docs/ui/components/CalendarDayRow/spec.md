@@ -6,7 +6,7 @@
 | **Source** | `src/Web/FlowOS.Web/Components/Shared/CalendarDayRow.razor` (+ `.razor.css`) |
 | **Canon** | [`../../component-canon.md`](../../component-canon.md) §6 — the **light interactive sibling** of `FlowFeedItem` (`FlowCard`), alongside `ProfileEventRow` |
 | **Vocabulary** | FeedItem (calendar day-panel variant) |
-| **Mockup** | [`./mockup.html`](./mockup.html) |
+| **Board** | `canvas/Calendar.html`, `canvas/CalendarMonth.html`, `canvas/DeskCalWeek.html`, `canvas/DeskCalMonth.html` — via [`board-index.md`](../../redesign/board-index.md); the old `mockup.html` was removed (#8174) |
 | **Эталон** | owner report (team chat, 2026-09-28, screenshot of `/calendar`'s day-detail panel) |
 | **Status** | spec-done (owner-ratified via #6495's clarifying questions, 2026-09-29) |
 

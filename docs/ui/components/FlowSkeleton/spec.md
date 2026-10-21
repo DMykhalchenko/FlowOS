@@ -6,7 +6,7 @@
 | **Source** | `src/Web/FlowOS.Web/Components/Shared/FlowSkeleton.razor` |
 | **Canon** | [`../../component-canon.md`](../../component-canon.md) §4 — Loading (skeleton) |
 | **Vocabulary** | *(feedback primitive)* |
-| **Mockup** | [`./mockup.html`](./mockup.html) |
+| **Board** | `canvas/StatesLight.html` — via [`board-index.md`](../../redesign/board-index.md); the old `mockup.html` was removed (#8174) |
 | **Status** | spec-done |
 
 Skeleton placeholder for data loads — **warm paper-tone pulsing blocks**. Canon §4: skeletons **reserve the exact final dimensions (zero layout shift)** with a **150ms show-delay**.
