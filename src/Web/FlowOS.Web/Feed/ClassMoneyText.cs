@@ -22,14 +22,14 @@ internal static class ClassMoneyText
     public static string? Unpaid(ClassMoney money, IStringLocalizer<PublicResource> localizer, CultureInfo culture) =>
         money.UnpaidCount <= 0
             ? null
-            : string.Format(culture, localizer[Plural(money.UnpaidCount, "ClassRow.AlertUnpaid")].Value, money.UnpaidCount, Sum(money.UnpaidKopecks, culture));
+            : string.Format(culture, localizer["ClassRow.AlertUnpaid"].Value, money.UnpaidCount, Sum(money.UnpaidKopecks, culture));
 
     public static string? Refund(ClassMoney money, IStringLocalizer<PublicResource> localizer, CultureInfo culture) =>
         money.RefundCount <= 0
             ? null
             : string.Format(culture, localizer[Plural(money.RefundCount, "ClassRow.AlertRefund")].Value, money.RefundCount, Sum(money.RefundKopecks, culture));
 
-    // Ukrainian has three forms (1, 21 · 2–4, 22–24 · the rest, 11–14 included); the resource names them One / Few / Many. English carries the same three keys with the same text.
+    // The refund line has three Ukrainian forms (1, 21 · 2–4, 22–24 · the rest, 11–14 included); the resource names them One / Few / Many, and English carries the same three keys with the same text. The unpaid line has ONE form for every count («Без оплати: N …», A-1, owner 2026-10-21): the verb of «не оплатили» had a gender, the noun phrase has none.
     internal static string Plural(int count, string key)
     {
         var tens = count % 100;

@@ -5157,14 +5157,8 @@ The links work for 24 hours, each of them once. Nothing happens to your account 
   <data name="ClassRow.AlertMoved" xml:space="preserve">
     <value>Moved to {0}</value>
   </data>
-  <data name="ClassRow.AlertUnpaidOne" xml:space="preserve">
-    <value>{0} unpaid · {1} ₴</value>
-  </data>
-  <data name="ClassRow.AlertUnpaidFew" xml:space="preserve">
-    <value>{0} unpaid · {1} ₴</value>
-  </data>
-  <data name="ClassRow.AlertUnpaidMany" xml:space="preserve">
-    <value>{0} unpaid · {1} ₴</value>
+  <data name="ClassRow.AlertUnpaid" xml:space="preserve">
+    <value>Unpaid: {0} · {1} ₴</value>
   </data>
   <data name="ClassRow.AlertRefundOne" xml:space="preserve">
     <value>Refund {0} payment · {1} ₴</value>
