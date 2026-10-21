@@ -5325,4 +5325,10 @@
   <data name="Calendar.HoursDone" xml:space="preserve">
     <value>Готово</value>
   </data>
+  <data name="Calendar.ModeList" xml:space="preserve">
+    <value>Список</value>
+  </data>
+  <data name="Calendar.YouTeach" xml:space="preserve">
+    <value>ви ведете</value>
+  </data>
 </root>
