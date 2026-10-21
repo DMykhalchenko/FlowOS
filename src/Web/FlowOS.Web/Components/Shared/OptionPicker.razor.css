@@ -382,10 +382,10 @@
     justify-content: center;
     width: 22px;
     height: 22px;
-    border: 1.5px solid var(--line-2, var(--line-1));
+    border: 1.5px solid var(--line-1);
     border-radius: 6px;
     background: transparent;
-    color: var(--paper-1, #fff);
+    color: var(--paper);
 }
 
 .op-check--on {
