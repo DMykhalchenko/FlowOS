@@ -210,6 +210,14 @@ body:has(.fmd-detail-open) .ff-phone {
     display: none;
 }
 
+/* The same for the launcher («Меню», `.ls-sheet`) and for any other sheet of the shell (`.fsh-sheet`) except the filter's OWN card (`.ff-card`, which keeps its FAB so the card can be closed —
+   D13-L1): the FAB sits at z-index 40, above the sheet band (27–28) and the dock's, so without this it floated over the menu and over every sheet (owner, 2026-10-22 01:57: «кнопка фильтра снова
+   над меню и шторками»). */
+body:has(.ls-sheet) .ff-phone,
+body:has(.fsh-sheet:not(.ff-card)) .ff-phone {
+    display: none;
+}
+
 /* The studio's answer to a teacher's request (HostingRequestSheet, #7431 S6d) is a sheet over the feed too: its FAB is not drawn either. */
 body:has(.hrs) .ff-phone {
     display: none;

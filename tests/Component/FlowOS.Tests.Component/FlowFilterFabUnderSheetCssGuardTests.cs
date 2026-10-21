@@ -32,6 +32,20 @@ public sealed class FlowFilterFabUnderSheetCssGuardTests
         Assert.Matches(@"body:has\(\.hrs\)\s+\.ff-phone\s*\{\s*display:\s*none;", css);
     }
 
+    // Owner, 2026-10-22 01:57: the FAB came back over the menu and the shell's sheets. Hidden under the launcher and under any sheet but the filter's own card.
+    [Fact]
+    public void WhileTheMenuOrAnotherSheetIsUp_ThePhonePartOfTheFilterIsNotDrawn_ButItsOwnCardKeepsItsFab()
+    {
+        var css = ReadCss("src", "Web", "FlowOS.Web", "Components", "Shared", "FlowFilter.razor.css");
+        var launcher = ReadCss("src", "Web", "FlowOS.Web", "Components", "Shared", "LauncherSheet.razor");
+        var panel = ReadCss("src", "Web", "FlowOS.Web", "Components", "Shared", "FlowSheetPanel.razor");
+
+        Assert.Contains("ls-sheet", launcher);       // the classes the rule keys on exist where it says
+        Assert.Contains("fsh-sheet", panel);
+        Assert.Matches(@"body:has\(\.ls-sheet\)\s+\.ff-phone", css);
+        Assert.Matches(@"body:has\(\.fsh-sheet:not\(\.ff-card\)\)\s+\.ff-phone\s*\{\s*display:\s*none;", css);
+    }
+
     private static string ReadCss(params string[] path)
     {
         var dir = AppContext.BaseDirectory;
