@@ -57,6 +57,42 @@ public sealed class DefaultActiveFeedStoreMergeTests
         Assert.Equal(reflection.OccurrenceId, Assert.Single(merged).Id);
     }
 
+    // #8249 (DEC-375) — a student booked ONE class of a followed teacher's series: the feed's «Актуальне» keeps that one (with its richer tracked projection) and none of the rest.
+    [Fact]
+    public void FeedKeepsOfTheTrackedLeg_OnlyTheClassesTheStudentBooked()
+    {
+        var booked = Item(Guid.NewGuid(), "Хатха для початківців", Now.AddDays(1), instructor: "Власта", capacity: 12, bookingId: null);
+        var next = Item(Guid.NewGuid(), "Хатха для початківців", Now.AddDays(2), instructor: "Власта", capacity: 12, bookingId: null);
+        var later = Item(Guid.NewGuid(), "Хатха для початківців", Now.AddDays(3), instructor: "Власта", capacity: 12, bookingId: null);
+
+        var kept = DefaultActiveFeedStore.KeepBookedOnly([booked, next, later], new HashSet<Guid> { booked.Id });
+
+        Assert.Equal(booked.Id, Assert.Single(kept).Id);
+        Assert.Equal("Власта", Assert.Single(kept).InstructorName);
+    }
+
+    // The instrument must be able to say NO: a student booked on nothing of the followed leg keeps none of it.
+    [Fact]
+    public void FeedKeepsNothingOfTheTrackedLeg_WhenTheStudentBookedNoneOfIt()
+    {
+        var one = Item(Guid.NewGuid(), "Хатха", Now.AddDays(1), instructor: "Власта", capacity: 12, bookingId: null);
+
+        Assert.Empty(DefaultActiveFeedStore.KeepBookedOnly([one], new HashSet<Guid>()));
+    }
+
+    // #8249 — the wiring: the loader the FEED binds asks for no followed classes unless told to (the calendar passes `includeFollowed: true`). A default that flips to true would put every class
+    // of a followed series back in a student's «Актуальне» and no merge test above would notice.
+    [Fact]
+    public void TheActualLoader_LeavesFollowedClassesOut_UnlessAskedTo()
+    {
+        var parameter = typeof(DefaultActiveFeedStore)
+            .GetMethod("ActualLoader", System.Reflection.BindingFlags.NonPublic | System.Reflection.BindingFlags.Instance)!
+            .GetParameters().Single(p => p.Name == "includeFollowed");
+
+        Assert.True(parameter.HasDefaultValue);
+        Assert.Equal(false, parameter.DefaultValue);
+    }
+
     private static readonly DateTimeOffset Now = new(2026, 7, 6, 12, 0, 0, TimeSpan.Zero);
 
     // #2100 — «Актуальне» is role-scoped by the active facet: teacher → own led classes, host → own
