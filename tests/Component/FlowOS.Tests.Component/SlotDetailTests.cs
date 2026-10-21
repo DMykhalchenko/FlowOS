@@ -70,7 +70,7 @@ public sealed class SlotDetailTests : FlowOSTestContext
             .Add(p => p.StatusLabel, "Open"));
 
         var dock = Services.GetRequiredService<ShellDockState>();
-        cut.WaitForAssertion(() => Assert.Contains(dock.Current!.Keys!, k => k.Label == "Cancel class"));
+        cut.WaitForAssertion(() => Assert.Contains(dock.AllKeys(), k => k.Label == "Cancel class"));
     }
 
     // ── #5025 — the per-session public-iCal-feed toggle (TRC-ICAL-FEED-001) ────────────────────────────
@@ -100,8 +100,8 @@ public sealed class SlotDetailTests : FlowOSTestContext
         var cut = RenderSlot(Slot("BookingOpen", includeInPublicFeed: true));
 
         var dock = Services.GetRequiredService<ShellDockState>();
-        cut.WaitForAssertion(() => Assert.Contains(dock.Current!.Keys!, k => k.Label == "Hide from feed"));
-        Assert.DoesNotContain(dock.Current!.Keys!, k => k.Label == "Add to feed");
+        cut.WaitForAssertion(() => Assert.Contains(dock.AllKeys(), k => k.Label == "Hide from feed"));
+        Assert.DoesNotContain(dock.AllKeys(), k => k.Label == "Add to feed");
     }
 
     [Fact]
@@ -111,8 +111,8 @@ public sealed class SlotDetailTests : FlowOSTestContext
         var cut = RenderSlot(Slot("BookingOpen", includeInPublicFeed: false));
 
         var dock = Services.GetRequiredService<ShellDockState>();
-        cut.WaitForAssertion(() => Assert.Contains(dock.Current!.Keys!, k => k.Label == "Add to feed"));
-        Assert.DoesNotContain(dock.Current!.Keys!, k => k.Label == "Hide from feed");
+        cut.WaitForAssertion(() => Assert.Contains(dock.AllKeys(), k => k.Label == "Add to feed"));
+        Assert.DoesNotContain(dock.AllKeys(), k => k.Label == "Hide from feed");
     }
 
     // A Draft is on its way to BookingOpen, so the toggle is a pre-setting rather than a no-op — the one
@@ -124,7 +124,7 @@ public sealed class SlotDetailTests : FlowOSTestContext
         var cut = RenderSlot(Slot("Draft", includeInPublicFeed: true));
 
         var dock = Services.GetRequiredService<ShellDockState>();
-        cut.WaitForAssertion(() => Assert.Contains(dock.Current!.Keys!, k => k.Label == "Hide from feed"));
+        cut.WaitForAssertion(() => Assert.Contains(dock.AllKeys(), k => k.Label == "Hide from feed"));
     }
 
     // Cancel is terminal and the feed read requires BookingOpen, so on a cancelled class the key could
@@ -136,8 +136,8 @@ public sealed class SlotDetailTests : FlowOSTestContext
         var cut = RenderSlot(Slot("Cancelled", includeInPublicFeed: true));
 
         var dock = Services.GetRequiredService<ShellDockState>();
-        cut.WaitForAssertion(() => Assert.Contains(dock.Current!.Keys!, k => k.Label == "Back"));
-        Assert.DoesNotContain(dock.Current!.Keys!, k => k.Label is "Hide from feed" or "Add to feed");
+        cut.WaitForAssertion(() => Assert.Contains(dock.AllKeys(), k => k.Label == "Back"));
+        Assert.DoesNotContain(dock.AllKeys(), k => k.Label is "Hide from feed" or "Add to feed");
     }
 
     [Fact]
@@ -148,15 +148,15 @@ public sealed class SlotDetailTests : FlowOSTestContext
         var cut = RenderSlot(slot);
 
         var dock = Services.GetRequiredService<ShellDockState>();
-        cut.WaitForAssertion(() => Assert.Contains(dock.Current!.Keys!, k => k.Label == "Hide from feed"));
+        cut.WaitForAssertion(() => Assert.Contains(dock.AllKeys(), k => k.Label == "Hide from feed"));
 
-        var key = dock.Current!.Keys!.Single(k => k.Label == "Hide from feed");
+        var key = dock.AllKeys().Single(k => k.Label == "Hide from feed");
         await cut.InvokeAsync(key.OnClick.InvokeAsync);
 
         var call = Assert.Single(client.FeedCalls);
         Assert.Equal(slot.Id, call.SlotId);
         Assert.False(call.Include);
-        cut.WaitForAssertion(() => Assert.Contains(dock.Current!.Keys!, k => k.Label == "Add to feed"));
+        cut.WaitForAssertion(() => Assert.Contains(dock.AllKeys(), k => k.Label == "Add to feed"));
     }
 
     // The sheet must SURVIVE the toggle. FeedPage.SlotChanged clears the selection, so raising OnChanged
@@ -176,13 +176,13 @@ public sealed class SlotDetailTests : FlowOSTestContext
             .Add(p => p.OnChanged, () => { changed++; }));
 
         var dock = Services.GetRequiredService<ShellDockState>();
-        cut.WaitForAssertion(() => Assert.Contains(dock.Current!.Keys!, k => k.Label == "Hide from feed"));
+        cut.WaitForAssertion(() => Assert.Contains(dock.AllKeys(), k => k.Label == "Hide from feed"));
 
-        await cut.InvokeAsync(dock.Current!.Keys!.Single(k => k.Label == "Hide from feed").OnClick.InvokeAsync);
+        await cut.InvokeAsync(dock.AllKeys().Single(k => k.Label == "Hide from feed").OnClick.InvokeAsync);
 
         // Positive control in the same render: the toggle DID run (so a zero here means "not raised",
         // not "nothing happened at all").
-        cut.WaitForAssertion(() => Assert.Contains(dock.Current!.Keys!, k => k.Label == "Add to feed"));
+        cut.WaitForAssertion(() => Assert.Contains(dock.AllKeys(), k => k.Label == "Add to feed"));
         Assert.Equal(0, changed);
     }
 
@@ -336,7 +336,7 @@ public sealed class SlotDetailTests : FlowOSTestContext
     // ── D41-F6a (#7752) — «Скасувати» is a STEP of this sheet, not a change of the key's label ─────────────────
     private ShellNotices Notices => Services.GetRequiredService<ShellNotices>();
 
-    private IReadOnlyList<DockKey> Keys => Services.GetRequiredService<ShellDockState>().Current!.Keys!;
+    private IReadOnlyList<DockKey> Keys => Services.GetRequiredService<ShellDockState>().AllKeys();
 
     private async Task OpenTheStepAsync(IRenderedComponent<SlotDetail> cut)
     {

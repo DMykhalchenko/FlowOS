@@ -5241,6 +5241,9 @@
   <data name="Calendar.GhostNew" xml:space="preserve">
     <value>нове заняття</value>
   </data>
+  <data name="Dock.More" xml:space="preserve">
+    <value>Ще</value>
+  </data>
   <data name="Calendar.PhoneEmpty.Title.1" xml:space="preserve">
     <value>У січні занять немає</value>
   </data>

@@ -181,9 +181,9 @@ public sealed class ShellDockStateTests : FlowOSTestContext
 
     private static DockKey Key(string label) => new(label, "check", EventCallback.Empty);
 
-    private static DockContext WithKeys(int count, string? waiver = null) => new(
+    private static DockContext WithKeys(int count) => new(
         OnSave: EventCallback.Empty, SaveLabel: "Save", OnClose: () => { }, CloseLabel: "Close",
-        Keys: [.. Enumerable.Range(1, count).Select(i => Key($"K{i}"))], OverLimitWaiver: waiver);
+        Keys: [.. Enumerable.Range(1, count).Select(i => Key($"K{i}"))]);
 
     [Fact]
     public void ThreeKeysAreWelcome_FourAreRefused_InDevelopmentAndInTests()
@@ -222,15 +222,27 @@ public sealed class ShellDockStateTests : FlowOSTestContext
         NewDock().Enter(triple);
     }
 
-    // A surface that cannot yet meet the limit names itself and the task that will: it is let through (and logged), so the screen works while the debt is visible.
+    // There is NO exemption (owner, 2026-10-21, after an exemption let EventDetail keep five keys): the same six keys are refused whatever a surface says about itself.
     [Fact]
-    public void AWaiverLetsAKnownSurfaceThrough_NamedWithItsTask()
+    public void ThereIsNoWayToEnterMoreThanThreeKeys_InDevelopmentOrInTests()
     {
         var dock = NewDock();
 
-        dock.Enter(WithKeys(6, "EventDetail — #7960"));
+        Assert.Throws<InvalidOperationException>(() => dock.Enter(WithKeys(6)));
+        Assert.Null(dock.Current);
+    }
 
-        Assert.Equal(6, dock.Current!.KeyCount);
+    // The first version was strict only in «Development», and the component tests run in «Test» — so no test ever saw an over-limit dock and the guard stayed green while EventDetail drew five keys.
+    [Theory]
+    [InlineData("Development")]
+    [InlineData("Test")]
+    public void InDevelopmentAndInTheTestHost_AnOverLimitDockIsThrown(string environmentName)
+    {
+        var environment = Substitute.For<Microsoft.Extensions.Hosting.IHostEnvironment>();
+        environment.EnvironmentName.Returns(environmentName);
+        var dock = new ShellDockState(Services.GetRequiredService<NavigationManager>(), null, environment);
+
+        Assert.Throws<InvalidOperationException>(() => dock.Enter(WithKeys(4)));
     }
 
     // Outside Development a person must not lose a screen to a rule a developer should have met: it is logged and the dock is drawn.

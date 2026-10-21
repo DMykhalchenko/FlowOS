@@ -40,7 +40,7 @@ public sealed class StudentDetailTests : FlowOSTestContext
 
         var dock = Services.GetRequiredService<ShellDockState>();
         Assert.NotNull(dock.Current);
-        var keys = dock.Current!.Keys!;
+        var keys = dock.AllKeys();
         Assert.Contains(keys, k => k.IconName == "check" && k.Kind == DockKeyKind.Primary);
         Assert.Contains(keys, k => k.IconName == "back-arrow");
     }
@@ -53,7 +53,7 @@ public sealed class StudentDetailTests : FlowOSTestContext
             .Add(c => c.IsWelcomed, true));
 
         var dock = Services.GetRequiredService<ShellDockState>();
-        var keys = dock.Current!.Keys!;
+        var keys = dock.AllKeys();
         Assert.DoesNotContain(keys, k => k.IconName == "check");
         Assert.Contains(keys, k => k.IconName == "back-arrow");
     }
@@ -70,7 +70,7 @@ public sealed class StudentDetailTests : FlowOSTestContext
             .Add(c => c.OnClose, () => closed = true));
 
         var dock = Services.GetRequiredService<ShellDockState>();
-        var greetKey = Assert.Single(dock.Current!.Keys!, k => k.IconName == "check");
+        var greetKey = Assert.Single(dock.AllKeys(), k => k.IconName == "check");
         await cut.InvokeAsync(greetKey.OnClick.InvokeAsync);
 
         Assert.True(greeted);
@@ -94,7 +94,7 @@ public sealed class StudentDetailTests : FlowOSTestContext
     // states, unlike Greet. It is an ordinary key now (it only OPENS the step); the destructive key lives in the step.
     private ShellNotices Notices => Services.GetRequiredService<ShellNotices>();
 
-    private IReadOnlyList<DockKey> Keys => Services.GetRequiredService<ShellDockState>().Current!.Keys!;
+    private IReadOnlyList<DockKey> Keys => Services.GetRequiredService<ShellDockState>().AllKeys();
 
     private async Task OpenTheSeverStepAsync(IRenderedComponent<StudentDetail> cut)
     {
@@ -318,7 +318,7 @@ public sealed class StudentDetailTests : FlowOSTestContext
     {
         Render<StudentDetail>(p => p.Add(c => c.Student, MakeStudent(channelOpen: channelOpen)));
 
-        var keys = Services.GetRequiredService<ShellDockState>().Current!.Keys!;
+        var keys = Services.GetRequiredService<ShellDockState>().AllKeys();
         Assert.Equal(offered, keys.Any(k => k.IconName == "content"));
     }
 
@@ -334,12 +334,12 @@ public sealed class StudentDetailTests : FlowOSTestContext
         await plans.Received(1).GetOwnedPathsAsync(
             PlanOwner.Practitioner(teacherId), LearningPathStatus.Published, Arg.Any<PageRequest>(), Arg.Any<CancellationToken>());
         Assert.Equal(2, cut.FindAll(".sd-plan").Count);
-        Assert.Contains(Services.GetRequiredService<ShellDockState>().Current!.Keys!,
+        Assert.Contains(Services.GetRequiredService<ShellDockState>().AllKeys(),
             k => k.Kind == DockKeyKind.Primary && k is { IconName: "check", Enabled: false });
 
         cut.FindAll(".sd-plan")[0].Click();
 
-        Assert.Contains(Services.GetRequiredService<ShellDockState>().Current!.Keys!,
+        Assert.Contains(Services.GetRequiredService<ShellDockState>().AllKeys(),
             k => k.Kind == DockKeyKind.Primary && k is { IconName: "check", Enabled: true });
         Assert.Equal("true", cut.FindAll(".sd-plan")[0].GetAttribute("aria-checked"));
     }
@@ -399,7 +399,7 @@ public sealed class StudentDetailTests : FlowOSTestContext
 
         var cut = Render<StudentDetail>(p => p.Add(c => c.Student, MakeStudent()).Add(c => c.OnClose, () => closed = true));
         await OpenEnrolStep(cut);
-        var back = Assert.Single(Services.GetRequiredService<ShellDockState>().Current!.Keys!, k => k.IconName == "back-arrow");
+        var back = Assert.Single(Services.GetRequiredService<ShellDockState>().AllKeys(), k => k.IconName == "back-arrow");
         await cut.InvokeAsync(() => back.OnClick.InvokeAsync());
 
         Assert.Empty(cut.FindAll(".sd-step"));
@@ -420,14 +420,14 @@ public sealed class StudentDetailTests : FlowOSTestContext
 
     private async Task OpenEnrolStep(IRenderedComponent<StudentDetail> cut)
     {
-        var enrol = Assert.Single(Services.GetRequiredService<ShellDockState>().Current!.Keys!, k => k.IconName == "content");
+        var enrol = Assert.Single(Services.GetRequiredService<ShellDockState>().AllKeys(), k => k.IconName == "content");
         await cut.InvokeAsync(() => enrol.OnClick.InvokeAsync());
         cut.WaitForAssertion(() => Assert.NotEmpty(cut.FindAll(".sd-step")));
     }
 
     private async Task ConfirmEnrol(IRenderedComponent<StudentDetail> cut)
     {
-        var confirm = Assert.Single(Services.GetRequiredService<ShellDockState>().Current!.Keys!, k => k is { IconName: "check", Enabled: true });
+        var confirm = Assert.Single(Services.GetRequiredService<ShellDockState>().AllKeys(), k => k is { IconName: "check", Enabled: true });
         await cut.InvokeAsync(() => confirm.OnClick.InvokeAsync());
     }
 
