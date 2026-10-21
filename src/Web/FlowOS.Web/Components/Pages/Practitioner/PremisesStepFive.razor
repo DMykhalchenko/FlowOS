@@ -77,10 +77,14 @@
 
     // The evening label: the domain's default window clipped to the open days (RentalTerms.EveningWindowWithin), so what is shown is what the domain will accept; null when
     // the hours leave no evening — then there is no evening price to ask for.
+    // While the hours are still INCOMPLETE (no open day, a span that ends before it starts) nothing is known about the evening: the default is shown and what was typed stays,
+    // rather than claiming «no evening» — which is a statement about hours that are valid.
     private string? EveningLabel =>
-        Hours.IsValid && RentalTerms.EveningWindowWithin(RentalHours.Of(Hours.ToSpans().Select(d => (d.Day, d.FromMinutes, d.ToMinutes)))) is { } window
-            ? $"{window.From.Hour}{(window.From.Minute == 0 ? string.Empty : $":{window.From.Minute:00}")}–{Clock(window.ToMinutes)}"
-            : null;
+        !Hours.IsValid
+            ? $"{RentalTerms.DefaultEveningFrom.Hour}–{RentalTerms.DefaultEveningToMinutes / 60}"
+            : RentalTerms.EveningWindowWithin(RentalHours.Of(Hours.ToSpans().Select(d => (d.Day, d.FromMinutes, d.ToMinutes)))) is { } window
+                ? $"{window.From.Hour}{(window.From.Minute == 0 ? string.Empty : $":{window.From.Minute:00}")}–{Clock(window.ToMinutes)}"
+                : null;
 
     private static string Clock(int minutes) => minutes % 60 == 0 ? (minutes / 60).ToString(CultureInfo.InvariantCulture) : $"{minutes / 60}:{minutes % 60:00}";
 

@@ -707,6 +707,26 @@ public sealed class PremisesWizardHostTests : FlowOSTestContext
         Assert.NotEmpty(cut.FindAll("input[name=premises-hour-price]"));   // the hour price is still asked
     }
 
+    // The hours are only INCOMPLETE (no open day): that says nothing about the evening, so the price the person typed must not vanish behind a «no evening» claim.
+    [Fact]
+    public async Task StepFive_IncompleteHours_KeepTheEveningPrice_AndDoNotClaimThereIsNoEvening()
+    {
+        var cut = RenderHallHost();
+        await GoToHallStepFiveAsync(cut);
+        await cut.InvokeAsync(() => cut.Find("input[name=premises-evening-price]").Input("400"));
+        await ChoosePresetAsync(cut, 2);
+
+        for (var day = 0; day < 7; day++)
+        {
+            var index = day;
+            await cut.InvokeAsync(() => cut.FindAll(".phk-open")[index].Click());
+        }
+
+        Assert.Empty(cut.FindAll(".phk-open--on"));
+        Assert.Equal("400", cut.Find("input[name=premises-evening-price]").GetAttribute("value"));
+        Assert.DoesNotContain("no evening price", cut.Markup);
+    }
+
     [Fact]
     public async Task StepFive_TheChosenHours_AreHeldInTheHost_AndComeBackWithTheStep()
     {

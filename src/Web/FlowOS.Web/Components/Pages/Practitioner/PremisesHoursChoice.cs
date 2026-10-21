@@ -16,7 +16,8 @@ public enum PremisesHoursPreset
 
 public sealed record PremisesDayHours(DayOfWeek Day, bool Open, string From, string To)
 {
-    public bool Valid => !Open || (TryMinutes(From, out var from) && TryMinutes(To, out var to) && from < to);
+    // On the rental's half-hour grid: the domain refuses an evening that is off it, and the pickers only offer :00 and :30, so a pasted «09:10» is the one thing to catch here.
+    public bool Valid => !Open || (TryMinutes(From, out var from) && TryMinutes(To, out var to) && from < to && from % 30 == 0 && to % 30 == 0);
 
     public static bool TryMinutes(string value, out int minutes)
     {

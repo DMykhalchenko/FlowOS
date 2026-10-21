@@ -186,9 +186,6 @@ public sealed class RentalTerms : ITenantOwned, IHasDomainEvents
         return TimeZoneInfo.ConvertTime(instant, zone).TimeOfDay.Ticks % TimeSpan.FromMinutes(StepMinutes).Ticks == 0;
     }
 
-    // From before To on the same day, To at most 24:00 (so a window across midnight cannot be written), and the window inside the
-    // hours offered on every day that offers any: a window sticking out of a day's hours is an error, not a silent clip. A studio
-    // that has stated no hours has no day to check against.
     // The evening a form should OFFER for these hours: the default window [18:00, 22:00) clipped to what EVERY open day allows, because `EnsureEveningWindow` refuses an
     // evening that sticks out of the hours of any open day (`rental_terms.evening_outside_rental_hours`) — «Будні 9–21» cannot carry an evening that runs to 22:00. The
     // bounds are moved INWARD onto the 30-minute grid the rental is priced on. `null` when nothing fits (no open day, or the open days leave no half-hour inside the
@@ -218,6 +215,9 @@ public sealed class RentalTerms : ITenantOwned, IHasDomainEvents
         return to > from ? (new TimeOnly(from / 60, from % 60), to) : null;
     }
 
+    // From before To on the same day, To at most 24:00 (so a window across midnight cannot be written), and the window inside the
+    // hours offered on every day that offers any: a window sticking out of a day's hours is an error, not a silent clip. A studio
+    // that has stated no hours has no day to check against.
     private static void EnsureEveningWindow(TimeOnly eveningFrom, int eveningToMinutes, RentalHours hours, bool againstOpenDays)
     {
         var fromMinutes = eveningFrom.Hour * 60 + eveningFrom.Minute;

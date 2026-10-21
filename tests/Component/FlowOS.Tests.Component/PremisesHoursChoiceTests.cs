@@ -54,6 +54,8 @@ public sealed class PremisesHoursChoiceTests : FlowOSTestContext
     [InlineData("00:00", "23:30", true)]
     [InlineData("", "10:00", false)]
     [InlineData("09:00", "24:00", false)]   // the time field has no 24
+    [InlineData("09:10", "12:00", false)]   // off the half-hour grid the domain asks for
+    [InlineData("09:00", "12:15", false)]
     public void AnOpenDay_NeedsASpanThatEndsAfterItStarts(string from, string to, bool expected) =>
         Assert.Equal(expected, new PremisesDayHours(DayOfWeek.Monday, true, from, to).Valid);
 
