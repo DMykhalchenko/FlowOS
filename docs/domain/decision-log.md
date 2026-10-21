@@ -11590,3 +11590,20 @@ broken one (#4788).
   6. **Every changed class tells its own booked people** (#8129, DEC-372 builds on it): a booked person in five edited classes receives five notices, one per class, because the booking and the change are per class. If that proves noisy, batching per person is a follow-up of the notification, not of this edit.
 - Impacted Docs: `docs/ui/pages/admin/schedule/new/spec.md` (*Edit* and Q9).
 - Next Action: ratification at the daily slice; the batching in 6 only if the owner finds five notices too many.
+
+## DEC-373
+- Title: A teacher's draft of a request to a foreign studio is her own ordinary slot draft, kept by her alone until «Надіслати студії» (#7431 S6, board EventOrgReq)
+- Status: **Agent decision, on the owner's word of 2026-10-21 (the draft saves without sending, through the wizard's own draft mechanism, no new storage; the studio sees nothing until it is sent), for ratification**
+- Priority: P2
+- Owner: Danylo
+- Related: #7431, DEC-249 (D21-K1/O3), DEC-250, DEC-254, `SlotHostingRequest`
+- Context: the board draws «Чернетка» beside «Надіслати студії» for a request, while every slot mint door refused a HostStudio organiser (`schedule.hosting_request_required`), so such a draft could not be saved. A separate store of request drafts was ruled out.
+- Decision:
+  1. **It is the module's ordinary slot draft** (`ScheduleSlot.CreateHostingRequestDraft`): no tenant, the OWNER is the teacher personally, the ORGANISER names the studio asked. It is the one slot whose organiser and owner disagree, and that disagreement is its marker (`IsHostingRequestDraft`). No migration: both columns already hold it.
+  2. **Private by construction.** Every studio read keys on the tenant and the draft has none; the author's own read is the owner-checked venue-less one. It raises no event, so nothing reaches the studio's «Потребує дії», the calendar or the outbox before the request is sent.
+  3. **It can never be opened for booking** (`OpenBooking` → `schedule.hosting_request_required`): a class in a foreign studio exists only when the studio confirms. It carries no hall and no instructor of the studio (the studio assigns its own hall at Confirm, owner decision 2026-10-20), and no tenant at all — a command that gives it one is refused (`schedule.hosting_request_draft_is_personal`).
+  4. **Sending files the request and consumes the draft in one unit of work** (`SendSlotHostingRequestFromDraftHandler`): Pending, «чекає підтвердження». A draft that is not the requester's reads as not found, never as someone else's. A draft without a time, capacity or discipline is kept and refused (`schedule.hosting_request_incomplete`). Asking again for the same start answers with the request already pending (the existing rule of `SendSlotHostingRequestHandler`). Whether the teacher may ask this studio (an Active `StudioCollaboration` and a linked instructor, DEC-254) is still the caller's check, made when sending.
+  5. **An online draft of a request does not count toward the teacher's own online quota** — it would run under the studio's limits (D21-O2), so `CountOnlineByOwnerAsync` leaves it out.
+  6. **A draft keeps no event type** (the draft door has none; it is a class), so an «Індивідуальне» request is typed when it is sent.
+- Impacted Docs: `docs/domain/aggregates.md` (SlotHostingRequest), `docs/ui/pages/admin/schedule/new/spec.md`.
+- Next Action: the wizard surfaces (the draft key on the request steps, «Надіслати студії», the draft's place in «Календар», board `MyRequestsCalendar`) come after the boards are merged; ratification at the daily slice.

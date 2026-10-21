@@ -74,5 +74,7 @@ public interface IScheduleSlotRepository
     Task<int> CountOnlineByOwnerAsync(
         SlotOwner owner, DateTimeOffset fromUtc, DateTimeOffset toUtc, CancellationToken cancellationToken, ScheduleSlotId? excludeSlotId = null);
     Task AddAsync(ScheduleSlot slot, CancellationToken cancellationToken);
+    // Only a never-published draft is ever removed (a request draft once it has been sent); a slot that has been announced is cancelled, not deleted.
+    Task RemoveAsync(ScheduleSlot slot, CancellationToken cancellationToken);
     Task SaveChangesAsync(CancellationToken cancellationToken);
 }

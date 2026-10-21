@@ -35,6 +35,12 @@ public sealed class ScheduleSlot : IHasDomainEvents, INullableTenantOwned
     // backfills exactly that. Never travels in a domain event (keeps the outbox ordinal trap dormant —
     // SlotOrganizerKind.cs).
     public SlotOrganizer Organizer { get; private set; }
+
+    // D21-O3 / DEC-249 — a teacher's DRAFT of a request to run a class in a foreign studio. It is this module's ordinary slot draft (no separate store of
+    // wizard drafts exists), kept by the teacher alone: the OWNER stays the practitioner and there is no tenant, so no studio reader can reach it, while the
+    // ORGANISER names the studio that will be asked. It is the one slot whose organiser and owner disagree, and that disagreement is what marks it: it can
+    // never be opened for booking (a class in a foreign studio exists only once the studio confirms), and sending it files a SlotHostingRequest and consumes it.
+    public bool IsHostingRequestDraft => Organizer.Kind == SlotOrganizerKind.HostStudio && Owner.Kind == SlotOwnerKind.Practitioner;
     // #7422 / DEC-249 D21-K1 — set only by CreateHostedClass: the visiting teacher who organised this class
     // in a FOREIGN studio (a hosting request they sent, the studio confirmed). Trust and "who leads" point at
     // the teacher, while Owner and Organizer (HostStudio) point at the studio that takes the payment (owner
@@ -519,6 +525,39 @@ public sealed class ScheduleSlot : IHasDomainEvents, INullableTenantOwned
             CreationPending = true,
         };
 
+        return slot;
+    }
+
+    // D21-O3 — the teacher's «Чернетка» of a request to a FOREIGN studio (board EventOrgReq). The same draft CreateDraft makes — the title is the only
+    // required field, the rest is validated when given — owned by the teacher personally and tenant-less, with the asked studio as its organiser. No hall
+    // (the confirming studio assigns its own, owner decision 2026-10-20) and no instructor (a teacher never names a foreign studio's roster); it raises
+    // nothing, so the studio is told only when the request is SENT. Whether this teacher may ask this studio (an Active StudioCollaboration and a linked
+    // instructor, DEC-254) is the caller's: Scheduling cannot see those relations, so it is checked when the request is sent, not here.
+    public static ScheduleSlot CreateHostingRequestDraft(
+        PlatformActorId teacher,
+        TenantId hostStudio,
+        string title,
+        TimeRange? timeRange = null,
+        int? capacity = null,
+        string? discipline = null,
+        long? priceKopecks = null,
+        string? description = null,
+        ClassFormat format = ClassFormat.InPerson,
+        string? meetingLink = null,
+        PaymentTerms? paymentTerms = null)
+    {
+        if (teacher.Value == Guid.Empty)
+            throw new InvalidOperationException("slot_hosting.requester_required");
+
+        if (hostStudio.Value == Guid.Empty)
+            throw new InvalidOperationException("schedule.slot_organiser_required");
+
+        var slot = CreateDraft(
+            tenantId: null, title, ownedBy: SlotOwner.Practitioner(teacher), timeRange, capacity, discipline,
+            hallId: null, instructorId: null, priceKopecks, description, format, meetingLink,
+            organisedBy: SlotOrganizer.Self(teacher), paymentTerms);
+
+        slot.Organizer = SlotOrganizer.HostStudio(hostStudio);
         return slot;
     }
 
@@ -1156,6 +1195,9 @@ public sealed class ScheduleSlot : IHasDomainEvents, INullableTenantOwned
     public void OpenBooking(bool silent = false, int? hallCapacity = null, string? location = null, DateTimeOffset? nowUtc = null)
     {
         EnsureNotCancelled();
+        if (IsHostingRequestDraft)
+            throw new InvalidOperationException("schedule.hosting_request_required");
+
         EnsureCompleteToOpen(hallCapacity, nowUtc ?? DateTimeOffset.UtcNow);
 
         var wasPending = CreationPending;
