@@ -76,6 +76,22 @@ public sealed class HostingRequestSheetTests : FlowOSTestContext
         Assert.Equal(1, _answered);
     }
 
+    // Review of #8243: a refusal at confirm (the hall was taken between the read and the click) is SHOWN, not reported as an answer — the sheet stays, the request stays.
+    [Fact]
+    public async Task ARefusedConfirm_IsShown_AndIsNotReportedAsAnAnswer()
+    {
+        var cut = RenderSheet(Request(halls: [new HostingRequestHallOption(BigHall, "Великий зал", 20, true, true)]));
+        cut.WaitForAssertion(() => Assert.Contains("Confirm", DockLabels()));
+        _client.ConfirmAsync(Actor, Studio, RequestId, BigHall.Value, Arg.Any<CancellationToken>())
+            .Returns(Task.FromException(new InvalidOperationException("schedule.hall_unavailable")));
+
+        await cut.InvokeAsync(() => DockKeyOf("Confirm").OnClick.InvokeAsync());
+
+        Assert.Equal(0, _answered);
+        Assert.NotEmpty(cut.Find(".hrs-notice").TextContent);
+        Assert.Contains("Confirm", DockLabels());
+    }
+
     [Fact]
     public async Task Decline_ReportsTheAnswer_WithoutConfirming()
     {
