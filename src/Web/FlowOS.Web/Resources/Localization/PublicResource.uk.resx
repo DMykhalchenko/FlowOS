@@ -2293,6 +2293,21 @@
   <data name="Calendar.Today" xml:space="preserve">
     <value>Сьогодні</value>
   </data>
+  <data name="Calendar.MoreRows" xml:space="preserve">
+    <value>+{0} ще</value>
+  </data>
+  <data name="Calendar.RolesLegend" xml:space="preserve">
+    <value>Ролі</value>
+  </data>
+  <data name="Calendar.RoleTeaching" xml:space="preserve">
+    <value>викладаю</value>
+  </data>
+  <data name="Calendar.RoleOwnSpace" xml:space="preserve">
+    <value>мій простір</value>
+  </data>
+  <data name="Calendar.RoleAttending" xml:space="preserve">
+    <value>відвідую</value>
+  </data>
   <data name="Calendar.ModeWeek" xml:space="preserve">
     <value>Тиждень</value>
   </data>

@@ -2290,6 +2290,21 @@ If you didn't create this account, you can ignore this message.</value>
   <data name="Calendar.Today" xml:space="preserve">
     <value>Today</value>
   </data>
+  <data name="Calendar.MoreRows" xml:space="preserve">
+    <value>+{0} more</value>
+  </data>
+  <data name="Calendar.RolesLegend" xml:space="preserve">
+    <value>Roles</value>
+  </data>
+  <data name="Calendar.RoleTeaching" xml:space="preserve">
+    <value>teaching</value>
+  </data>
+  <data name="Calendar.RoleOwnSpace" xml:space="preserve">
+    <value>my space</value>
+  </data>
+  <data name="Calendar.RoleAttending" xml:space="preserve">
+    <value>attending</value>
+  </data>
   <data name="Calendar.ModeWeek" xml:space="preserve">
     <value>Week</value>
   </data>
