@@ -481,11 +481,34 @@
             </div>
             </div>
         </div>
+        @if (PhoneBoards)
+        {
+            @* C6e (board Calendar): below 768 the week is a strip of its seven days — the weekday over the number, a dot where the day has classes, the picked day underlined — over the classes BY DAY. *@
+            <div class="fcal-wstrip" role="group" aria-label="@Localizer["Calendar.WeekStrip"]">
+                @foreach (var sd in _weekDays)
+                {
+                    var stripDay = sd;
+                    <button type="button" class="fcal-wstrip-day @(stripDay.Date == StripDay ? "fcal-wstrip-day--sel" : null)" aria-pressed="@(stripDay.Date == StripDay)"
+                            aria-label="@stripDay.Date.ToString("d MMMM")" @onclick="() => PickStripDay(stripDay)">
+                        <span class="fcal-wstrip-name">@stripDay.DayName</span>
+                        <span class="fcal-wstrip-num">@stripDay.DayNum</span>
+                        <span class="fcal-wstrip-dot @(stripDay.Items.Count > 0 ? "fcal-wstrip-dot--on" : null)"></span>
+                    </button>
+                }
+            </div>
+        }
         <div class="fcal-week@(weekEmpty ? " fcal-week--empty" : "")">
             @foreach (var day in _weekDays.Where(d => weekEmpty || d.Items.Count > 0))
             {
                 var d = day;
-                <div class="fcal-week-day @(d.IsToday ? "fcal-week-day--today" : "") @(IsWeekend(d.Date.DayOfWeek) ? "fcal-week-day--weekend" : "")">
+                <div id="fcal-wd-@d.Date.ToString("yyyy-MM-dd")" class="fcal-week-day @(d.IsToday ? "fcal-week-day--today" : "") @(IsWeekend(d.Date.DayOfWeek) ? "fcal-week-day--weekend" : "")">
+                    @if (PhoneBoards)
+                    {
+                        var (dayWord, dayDate) = ByDayParts(d.Date);
+                        <h3 class="fcal-byday-hdr fcal-week-byday-hdr"><span class="fcal-byday-word">@dayWord</span><span class="fcal-byday-date">@dayDate</span></h3>
+                    }
+                    else
+                    {
                     <button type="button"
                             class="fcal-week-dayhdr @(_selectedWeekDay == d.Date ? "fcal-week-dayhdr--sel" : "")"
                             aria-label="@d.Date.ToString("d MMMM")"
@@ -494,6 +517,7 @@
                         <span class="fcal-week-dayname">@d.DayName</span>
                         <span class="fcal-week-daynum">@d.DayNum</span>
                     </button>
+                    }
                     @foreach (var item in d.Items)
                     {
                         var it = item;
@@ -1360,6 +1384,18 @@
     }
 
     private void SelectWeekDay(DateOnly date) => _selectedWeekDay = date;
+
+    // The strip's picked day: the one chosen, else today when the week holds it, else the week's first day.
+    private DateOnly? StripDay => _selectedWeekDay
+        ?? (_weekDays.FirstOrDefault(d => d.IsToday)?.Date ?? _weekDays.FirstOrDefault()?.Date);
+
+    // A tap on the strip picks the day and scrolls to its classes; a day with none just takes the underline. Scrolling is not navigation (owner 2026-10-21): the fragment REPLACES the history entry, so «назад» leaves the calendar.
+    private void PickStripDay(WeekDay day)
+    {
+        _selectedWeekDay = day.Date;
+        if (day.Items.Count > 0)
+            Nav.NavigateTo($"#fcal-wd-{day.Date:yyyy-MM-dd}", replace: true);
+    }
 
     private Task SelectWeekDayAndOpen(DateOnly date, TItem item)
     {

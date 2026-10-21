@@ -511,6 +511,71 @@ public sealed class FlowCalendarTests : FlowOSTestContext
         Assert.Empty(cut.FindAll(".fcal-pstate-skel"));
     }
 
+    // ── #8201 C6e — the phone week (board Calendar): the strip of seven days over the classes by day ──
+
+    private async Task<IRenderedComponent<FlowCalendar<TestCalItem>>> RenderPhoneWeek(params TestCalItem[] items)
+    {
+        PhoneBoardsOn();
+        var cut = Render<FlowCalendar<TestCalItem>>(p => p
+            .Add(c => c.Mode, CalendarMode.Week)
+            .Add(c => c.LoadItems, (_, _) => Task.FromResult<IReadOnlyList<TestCalItem>>(items)));
+        await cut.WaitForStateAsync(() => cut.FindAll(".fcal-wstrip-day").Count > 0);
+        return cut;
+    }
+
+    private static DateOnly WeekMonday() => StudioToday.AddDays(-(((int)StudioToday.DayOfWeek + 6) % 7));
+
+    [Fact]
+    public async Task PhoneWeek_DrawsSevenDays_WithADotOnlyWhereThereAreClasses_AndTodayPicked()
+    {
+        var cut = await RenderPhoneWeek(MakeItem("A", StudioToday), MakeItem("B", WeekMonday()));
+
+        var days = cut.FindAll(".fcal-wstrip-day");
+        Assert.Equal(7, days.Count);
+        var withClasses = new[] { StudioToday, WeekMonday() }.Distinct().Count();
+        Assert.Equal(withClasses, cut.FindAll(".fcal-wstrip-dot--on").Count);
+        var picked = Assert.Single(days, d => d.ClassList.Contains("fcal-wstrip-day--sel"));
+        Assert.Equal(StudioToday.Day.ToString(), picked.QuerySelector(".fcal-wstrip-num")!.TextContent.Trim());
+    }
+
+    [Fact]
+    public async Task PhoneWeek_TappingADay_MovesThePick_AndANonEmptyDayBringsItsClassesUp()
+    {
+        var other = WeekMonday() == StudioToday ? StudioToday.AddDays(1) : WeekMonday();
+        var cut = await RenderPhoneWeek(MakeItem("A", StudioToday), MakeItem("B", other));
+
+        await cut.InvokeAsync(() => cut.FindAll(".fcal-wstrip-day").Single(d => d.QuerySelector(".fcal-wstrip-num")!.TextContent.Trim() == other.Day.ToString()).Click());
+
+        var picked = Assert.Single(cut.FindAll(".fcal-wstrip-day--sel"));
+        Assert.Equal(other.Day.ToString(), picked.QuerySelector(".fcal-wstrip-num")!.TextContent.Trim());
+        Assert.EndsWith($"#fcal-wd-{other:yyyy-MM-dd}", Services.GetRequiredService<NavigationManager>().Uri);
+    }
+
+    [Fact]
+    public async Task PhoneWeek_HeadsEachDayWithItsWordAndDate_AsTwoParts_NotTheOldButton()
+    {
+        var cut = await RenderPhoneWeek(MakeItem("A", StudioToday));
+
+        var hdr = Assert.Single(cut.FindAll(".fcal-week-byday-hdr"));
+        Assert.Equal(Localize("Calendar.Today"), hdr.QuerySelector(".fcal-byday-word")!.TextContent.Trim());
+        Assert.False(string.IsNullOrWhiteSpace(hdr.QuerySelector(".fcal-byday-date")!.TextContent));
+        Assert.Empty(cut.FindAll(".fcal-week-dayhdr"));
+        Assert.Equal($"fcal-wd-{StudioToday:yyyy-MM-dd}", cut.Find(".fcal-week-day").Id);
+    }
+
+    // The control: with the flag off the week is the old one — no strip, the day's own button for a header.
+    [Fact]
+    public async Task WithTheFlagOff_TheWeekHasNoStrip_AndKeepsItsDayButton()
+    {
+        var cut = Render<FlowCalendar<TestCalItem>>(p => p
+            .Add(c => c.Mode, CalendarMode.Week)
+            .Add(c => c.LoadItems, (_, _) => Task.FromResult<IReadOnlyList<TestCalItem>>([MakeItem("A", StudioToday)])));
+        await cut.WaitForStateAsync(() => cut.FindAll(".fcal-week-dayhdr").Count > 0);
+
+        Assert.Empty(cut.FindAll(".fcal-wstrip"));
+        Assert.Empty(cut.FindAll(".fcal-week-byday-hdr"));
+    }
+
     private string Localize(string key) =>
         Services.GetRequiredService<Microsoft.Extensions.Localization.IStringLocalizer<FlowOS.Web.Localization.PublicResource>>()[key].Value;
 

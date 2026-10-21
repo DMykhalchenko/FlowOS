@@ -1081,6 +1081,47 @@
     }
 }
 
+/* C6e (#8201) — the phone week by the board Calendar, behind Release.Calendar.PhoneBoards, below 768 only: a strip of the seven days (58px; weekday 11/600, number 16/600, a 4px dot where the day has
+   classes; the picked day underlined 2px in take) over the classes by day, whose header is C6b's two parts. Values are the board's own inline styles. */
+.fcal-wstrip { display: none; }
+
+@media (max-width: 767.98px) {
+    .fcal-shell--phone .fcal-wstrip {
+        display: grid;
+        grid-template-columns: repeat(7, minmax(0, 1fr));
+        margin-top: 10px;
+        border-bottom: 1px solid color-mix(in srgb, var(--sumi) 13%, transparent);
+    }
+
+    .fcal-shell--phone .fcal-wstrip-day {
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        justify-content: center;
+        gap: 2px;
+        height: 58px;
+        border: 0;
+        border-bottom: 2px solid transparent;
+        background: transparent;
+        color: var(--sumi);
+        font-family: inherit;
+        cursor: pointer;
+    }
+
+    .fcal-shell--phone .fcal-wstrip-day--sel { border-bottom-color: var(--take); color: var(--take-ink); }
+
+    .fcal-shell--phone .fcal-wstrip-day:focus-visible { outline: var(--focus-ring); outline-offset: var(--focus-ring-inset); }
+
+    .fcal-shell--phone .fcal-wstrip-name { font-size: 11px; font-weight: 600; color: var(--sumi-2); }
+
+    .fcal-shell--phone .fcal-wstrip-num { font-size: 16px; font-weight: 600; font-variant-numeric: tabular-nums; }
+
+    .fcal-shell--phone .fcal-wstrip-dot { width: 4px; height: 4px; border-radius: 2px; background: transparent; }
+    .fcal-shell--phone .fcal-wstrip-dot--on { background: var(--take); }
+
+    .fcal-shell--phone .fcal-week-byday-hdr { margin: 0 16px; }
+}
+
 /* C6d (#8201) — the phone month's Loading / Error / Empty (boards CalendarMonthLoading / -Error / -Empty), behind Release.Calendar.PhoneBoards, below 768 only. Values are the boards' own inline
    styles: the block 22px 20px 0; the title Cormorant 22/600; the hint 14px sumi-2; the buttons 36px pills, the take one 13/700 take-ink; the skeleton six rows of two 12px bars at 8 % of the ink. */
 .fcal-pstate,
