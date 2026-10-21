@@ -111,7 +111,7 @@ What is near the place at INPUT is a **separate set** from the amenities, stored
 | `Metres` | the distance in whole metres | 1–20 000 (`place.nearby_metres_invalid`) |
 | `Place` | `InBuilding = 1`, `InYard = 2` — the stored shape keeps the word, but **no kind takes one today** (`place.nearby_place_invalid`) | never with a distance (`place.nearby_distance_ambiguous`), never absent with no distance (`place.nearby_distance_required`) |
 
-**Only external places are entered here (owner, 2026-10-21, DEC-371).** The **shelter is entered once — on step 4 «Під час тривоги»** (the amenity with its walking minutes and the alarm rule, DEC-359); the card's line «Поруч: укриття 3 хв · метро …» (D16-A1) is composed from both. **Parking is the D48 amenity** «Парковка — безкоштовна / платна». `Parking = 2` and `Shelter = 3` each lived a day and were written by no screen that shipped; a stored row that still names either is dropped on read, never thrown.
+**Only external places are entered here (owner, 2026-10-21, DEC-371).** The **shelter is entered once — on step 4 «Під час тривоги»** (the amenity with its walking minutes and the alarm rule, DEC-359); the card's line «Поруч: укриття 3 хв · метро …» (D16-A1) is composed from both. **Parking is the D48 amenity** «Парковка — безкоштовна / платна». `Parking = 2` and `Shelter = 3` each lived a day — `Shelter` was written by the step-3 screen on staging (test data only, never production); a stored row that still names either is dropped on read, never thrown.
 
 ## Implementation notes
 
