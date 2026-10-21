@@ -1,4 +1,5 @@
 // SPDX-License-Identifier: Apache-2.0
+using NSubstitute;
 using System.Security.Claims;
 using Bunit;
 using FlowOS.BuildingBlocks.Domain.Tenancy;
@@ -1012,6 +1013,138 @@ public sealed class PremisesWizardHostTests : FlowOSTestContext
         Assert.Equal("Basement", cut.Find("input[name=premises-shelter-where]").GetAttribute("value"));
         Assert.Equal("3", cut.Find("input[name=premises-shelter-minutes]").GetAttribute("value"));
         Assert.Equal("true", cut.FindAll(".premises-rule")[2].GetAttribute("aria-checked"));
+    }
+
+    // ── slice 5b-4 (#8160): «Безкоштовно для», the confirmation, the free cancellation ──
+
+    private void StudioCollaborators(params (Guid Id, string Name)[] people)
+    {
+        var leases = Substitute.For<FlowOS.Web.Leasing.IHostLeaseClient>();
+        leases.GetLeaseCandidatesAsync(Arg.Any<TenantId>(), Arg.Any<CancellationToken>())
+            .Returns(Task.FromResult<IReadOnlyList<FlowOS.Web.Leasing.LeaseCandidate>>([.. people.Select(p => new FlowOS.Web.Leasing.LeaseCandidate(p.Id, p.Name))]));
+        Services.AddScoped(_ => leases);
+    }
+
+    private static string FreeForRowValue(IRenderedComponent<CascadingValue<Task<AuthenticationState>>> cut) =>
+        cut.FindAll(".premises-rent-row .premises-rent-row-value").First().TextContent.Trim();
+
+    [Fact]
+    public async Task StepFive_OpensWithManualConfirmation_TwentyFourFreeHours_AndNobodyNamed()
+    {
+        var cut = RenderHallHost();
+        await GoToHallStepFiveAsync(cut);
+
+        Assert.Equal("seg-item seg-on", cut.FindAll(".premises-confirm .seg-item")[1].GetAttribute("class")?.Replace("  ", " ").Trim());
+        Assert.Equal("24", cut.Find("input[name=premises-free-cancel]").GetAttribute("value"));
+        Assert.Equal("by arrangement", FreeForRowValue(cut));
+        Assert.Empty(cut.FindAll("button.premises-rent-row"));   // nobody to pick: an inert row, never an invented list
+    }
+
+    [Fact]
+    public async Task StepFive_FreeFor_PicksSeveralCollaborators_AndTheRowNamesThemByInitial()
+    {
+        StudioCollaborators((Guid.NewGuid(), "Maria Bondar"), (Guid.NewGuid(), "Kateryna Lysenko"), (Guid.NewGuid(), "Olena Koval"));
+        var cut = RenderHallHost();
+        await GoToHallStepFiveAsync(cut);
+
+        await cut.InvokeAsync(() => cut.Find("button.premises-rent-row").Click());
+        await cut.InvokeAsync(() => cut.FindAll(".pfs-pill")[0].Click());
+        await cut.InvokeAsync(() => cut.FindAll(".pfs-pill")[2].Click());
+        Assert.Equal("true", cut.FindAll(".pfs-pill")[0].GetAttribute("aria-pressed"));
+        await cut.InvokeAsync(() => cut.Find(".pfs-btn").Click());
+
+        Assert.Empty(cut.FindAll(".pfs-sheet"));
+        Assert.Equal("Maria B., Olena K.", FreeForRowValue(cut));
+    }
+
+    [Fact]
+    public async Task StepFive_FreeFor_NothingIsSetBeforeDone_AndAPickIsUndone()
+    {
+        StudioCollaborators((Guid.NewGuid(), "Maria Bondar"));
+        var cut = RenderHallHost();
+        await GoToHallStepFiveAsync(cut);
+
+        await cut.InvokeAsync(() => cut.Find("button.premises-rent-row").Click());
+        await cut.InvokeAsync(() => cut.FindAll(".pfs-pill")[0].Click());
+        await cut.InvokeAsync(() => cut.FindAll(".pfs-pill")[0].Click());
+        Assert.Equal("false", cut.FindAll(".pfs-pill")[0].GetAttribute("aria-pressed"));
+        await cut.InvokeAsync(() => cut.Find(".pfs-btn").Click());
+
+        Assert.Equal("by arrangement", FreeForRowValue(cut));
+    }
+
+    [Fact]
+    public async Task StepFive_FreeFor_ComesBackWithTheStep()
+    {
+        StudioCollaborators((Guid.NewGuid(), "Maria Bondar"));
+        var cut = RenderHallHost();
+        await GoToHallStepFiveAsync(cut);
+        await cut.InvokeAsync(() => cut.Find("button.premises-rent-row").Click());
+        await cut.InvokeAsync(() => cut.FindAll(".pfs-pill")[0].Click());
+        await cut.InvokeAsync(() => cut.Find(".pfs-btn").Click());
+
+        await PressAsync(cut, 0);
+        await PressAsync(cut, 2);
+
+        Assert.Equal("Maria B.", FreeForRowValue(cut));
+    }
+
+    [Fact]
+    public async Task StepFive_AFailedCollaboratorsRead_ShowsTheInertRow_NeverTakesThePageDown()
+    {
+        var leases = Substitute.For<FlowOS.Web.Leasing.IHostLeaseClient>();
+        leases.GetLeaseCandidatesAsync(Arg.Any<TenantId>(), Arg.Any<CancellationToken>())
+            .Returns<Task<IReadOnlyList<FlowOS.Web.Leasing.LeaseCandidate>>>(_ => throw new HttpRequestException("down"));
+        Services.AddScoped(_ => leases);
+        var cut = RenderHallHost();
+        await GoToHallStepFiveAsync(cut);
+
+        Assert.Equal("by arrangement", FreeForRowValue(cut));
+        Assert.Empty(cut.FindAll("button.premises-rent-row"));
+    }
+
+    [Fact]
+    public async Task StepFive_Confirmation_IsChosenHeld_AndExplainedUnderTheControl()
+    {
+        var cut = RenderHallHost();
+        await GoToHallStepFiveAsync(cut);
+        Assert.Contains("You answer every request.", cut.Markup);
+
+        await cut.InvokeAsync(() => cut.FindAll(".premises-confirm .seg-item")[0].Click());
+        Assert.Contains("is confirmed without you", cut.Markup);
+
+        await PressAsync(cut, 0);
+        await PressAsync(cut, 2);
+        Assert.Equal("seg-item seg-on", cut.FindAll(".premises-confirm .seg-item")[0].GetAttribute("class")?.Replace("  ", " ").Trim());
+    }
+
+    [Theory]
+    [InlineData("0", false)]
+    [InlineData("24", false)]
+    [InlineData("720", false)]
+    [InlineData("721", true)]
+    [InlineData("-1", true)]
+    [InlineData("2.5", true)]
+    public async Task StepFive_FreeCancel_ZeroToSevenTwenty_AnythingElseSaysSo(string typed, bool expectedError)
+    {
+        var cut = RenderHallHost();
+        await GoToHallStepFiveAsync(cut);
+
+        await cut.InvokeAsync(() => cut.Find("input[name=premises-free-cancel]").Input(typed));
+
+        Assert.Equal(expectedError, cut.Markup.Contains("From 0 to 720 hours."));
+    }
+
+    [Fact]
+    public async Task StepFive_FreeFor_StopsAtTheAggregatesLimit()
+    {
+        var people = Enumerable.Range(0, FlowOS.Modules.Leasing.Domain.Rentals.RentalTerms.MaxFreeForTeachers + 1).Select(i => new FlowOS.Web.Leasing.LeaseCandidate(Guid.NewGuid(), $"Name{i} Surname")).ToList();
+        var cut = Render<PremisesFreeForSheet>(p => p.Add(c => c.Candidates, people));
+
+        for (var i = 0; i < people.Count; i++)
+            await cut.InvokeAsync(() => cut.FindAll(".pfs-pill")[i].Click());
+
+        Assert.Equal(FlowOS.Modules.Leasing.Domain.Rentals.RentalTerms.MaxFreeForTeachers, cut.FindAll(".pfs-pill--on").Count);
     }
 
     internal sealed class FakeRentalTermsClient : FlowOS.Web.Leasing.IRentalTermsClient

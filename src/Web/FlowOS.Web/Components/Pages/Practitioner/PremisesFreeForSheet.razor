@@ -1,0 +1,44 @@
+@* SPDX-License-Identifier: Apache-2.0 *@
+@using FlowOS.Web.Components.Shared
+@using FlowOS.Web.Leasing
+@using FlowOS.Web.Localization
+@inject IStringLocalizer<SharedResource> Shared
+
+@* #7359 (#8160, slice 5b-4) — the sheet of «Безкоштовно для»: one pill per candidate (the studio's own collaborators), several choosable; nothing is set until «Готово». *@
+<FlowSheet Label="@Shared["Wizard.Premises.FreeFor"].Value" OnClose="OnClose">
+    <div class="pfs-sheet">
+        <div class="pfs-title">@Shared["Wizard.Premises.FreeFor"].Value</div>
+        <p class="pfs-hint">@Shared["Wizard.Premises.FreeForHint"].Value</p>
+
+        <div class="pfs-pills">
+            @foreach (var candidate in Candidates)
+            {
+                var on = _chosen.Contains(candidate.ActorId);
+                <button type="button" class="pfs-pill @(on ? "pfs-pill--on" : null)" aria-pressed="@(on ? "true" : "false")"
+                        @onclick="() => Toggle(candidate.ActorId)">@(on ? "✓ " : null)@candidate.DisplayName</button>
+            }
+        </div>
+
+        <div class="pfs-dock">
+            <button type="button" class="pfs-btn" @onclick="() => OnDone.InvokeAsync(_chosen)">@Shared["Wizard.Premises.Done"].Value</button>
+        </div>
+    </div>
+</FlowSheet>
+
+@code {
+    [Parameter, EditorRequired] public IReadOnlyList<LeaseCandidate> Candidates { get; set; } = [];
+    [Parameter] public IReadOnlySet<Guid> Chosen { get; set; } = new HashSet<Guid>();
+    [Parameter] public EventCallback<IReadOnlySet<Guid>> OnDone { get; set; }
+    [Parameter, EditorRequired] public EventCallback OnClose { get; set; }
+
+    private HashSet<Guid> _chosen = [];
+
+    protected override void OnInitialized() => _chosen = [.. Chosen];
+
+    // More than the aggregate takes (RentalTerms.MaxFreeForTeachers) cannot be chosen: the pill that would be the next one does nothing.
+    private void Toggle(Guid actorId)
+    {
+        if (!_chosen.Remove(actorId) && _chosen.Count < FlowOS.Modules.Leasing.Domain.Rentals.RentalTerms.MaxFreeForTeachers)
+            _chosen.Add(actorId);
+    }
+}
