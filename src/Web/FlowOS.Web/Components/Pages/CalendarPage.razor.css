@@ -49,3 +49,13 @@
         flex: 0 0 360px;
     }
 }
+
+/* #8201 C2e — from 1024 the calendar has the whole width and an open class takes half of it at the right edge (EventDesk): the calendar narrows to what is left, it is not overlapped.
+   The panel's own surface, actions and the missing dock are the shell's (P0). */
+@media (min-width: 1024px) {
+    .cal-shell { max-width: none; }
+
+    .cal-shell ::deep .fmd.fmd-detail-open > .fmd-detail {
+        flex: 0 0 min(50%, 720px);
+    }
+}

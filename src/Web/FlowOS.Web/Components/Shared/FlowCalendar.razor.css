@@ -875,10 +875,11 @@
 
 @media (min-width: 768px) {
     .fcal-header {
-        display: grid;
-        grid-template-columns: auto auto auto auto auto auto 1fr auto;
+        display: flex;
+        flex-direction: row;
+        flex-wrap: wrap;
         align-items: center;
-        column-gap: 12px;
+        gap: 8px 12px;
         padding: var(--space-3, 12px) var(--space-2);
         /* The boards draw the header on the page itself — no tonal bar (owner 2026-10-21: «тональная полоса осталась»). */
         background: transparent;
@@ -892,6 +893,7 @@
         grid-column: 1;
         font: 600 24px/1.2 var(--display);   /* D13-R7: screen titles are Cormorant 24px */
         color: var(--sumi);
+        white-space: nowrap;
     }
 
     .fcal-toolbar { display: contents; }
@@ -1566,4 +1568,20 @@
 /* The segment of three keeps its items on one line whatever the header's free space is (the «1fr» before it can shrink to nothing in a narrow column). */
 @media (min-width: 768px) {
     .fcal-shell ::deep .fcal-seg--list { display: flex; flex-wrap: nowrap; min-width: max-content; white-space: nowrap; }
+}
+
+/* #8201 C2e — a header that does not fit (the calendar narrows when a class is open beside it) wraps by whole items and keeps the segment visible, at the right: the title never breaks in two. */
+@media (min-width: 768px) {
+    .fcal-shell ::deep .fcal-seg { margin-left: auto; }
+}
+
+@media (min-width: 768px) {
+    .fcal-header .fcal-title { order: 0; }
+    .fcal-header .fcal-nav-btn--prev { order: 1; }
+    .fcal-header .fcal-nav-btn--next { order: 2; }
+    .fcal-header .fcal-today { order: 3; }
+    .fcal-header .fcal-create { order: 4; }
+    .fcal-header .fcal-hours-wrap { order: 5; }
+    .fcal-shell ::deep .fcal-seg { order: 6; }
+    .fcal-header .fcal-filter-row { order: 10; flex: 1 1 100%; }
 }
