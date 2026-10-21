@@ -114,5 +114,15 @@ public static class ReleaseFlags
         purpose: "Tell the booked when a class's time, place or price changes (#8129): in-app + mandatory e-mail. On at staging (mail to the sink); dark in "
             + "production until the owner has read the letter on staging and says so.");
 
-    public static readonly IReadOnlyList<ReleaseFlag> All = [ReleaseNotifications, BookingEmbedWidget, SchedulingEventWizard, SchedulingEventWizardSelf, AttendanceStudioLessOccurrence, SpacesPremisesWizard, LeasingFindHall, FeedClassRow, NotificationsClassTermsChanged];
+    /// <summary>The «Календар» on a phone by the boards (owner 2026-10-21, #8201 / C6): the month as numbers with a dot per role under each date, the list of the day's classes beneath it
+    /// (the D13 class row), the board's header and the filter's button. It is built in slices and each merges dark: a half-built phone calendar must never replace the working one
+    /// in front of a person. Flipped on by the owner once the zones match the boards on staging; the old phone layout is then deleted with this flag.</summary>
+    public static readonly ReleaseFlag CalendarPhoneBoards = new(
+        name: "Release.Calendar.PhoneBoards",
+        owner: "DMykhalchenko",
+        removalDeadline: new DateOnly(2027, 1, 31),
+        purpose: "The phone «Календар» by the boards CalendarMonth / Calendar (#8201, C6) in place of the current phone layout. Dark until its zones match the boards on staging; "
+            + "then the old phone layout goes with the flag.");
+
+    public static readonly IReadOnlyList<ReleaseFlag> All = [ReleaseNotifications, BookingEmbedWidget, SchedulingEventWizard, SchedulingEventWizardSelf, AttendanceStudioLessOccurrence, SpacesPremisesWizard, LeasingFindHall, FeedClassRow, NotificationsClassTermsChanged, CalendarPhoneBoards];
 }
