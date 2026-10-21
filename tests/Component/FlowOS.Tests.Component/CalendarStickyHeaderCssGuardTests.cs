@@ -26,6 +26,20 @@ public sealed class CalendarStickyHeaderCssGuardTests
         Assert.Contains("100% - 72px", mask);
     }
 
+    // #8263 — the phone calendar by the boards starts 16px from the edge on both sides (boards CalendarMonth / Calendar: padding 12px 16px). The page's .flow-content gives 16, so CalendarPage's own
+    // 12px side gutter must be dropped when the phone layout is on (it made the title 44px from the edge in the owner's screenshot), and the pinned block runs edge to edge over that 16.
+    [Fact]
+    public void PhoneCalendar_KeepsOnlyThePagesSixteenPixels_NotAnotherTwelveFromTheShell()
+    {
+        var page = ReadCalendarPageCss();
+        Assert.Matches(new Regex(@"@media\s*\(max-width:\s*767\.98px\)\s*\{\s*\.cal-shell:has\(\.fcal-shell--phone\)\s*\{\s*padding-inline:\s*0"), page);
+
+        var pin = Rule(ReadShared("FlowCalendar.razor.css"), @"\.fcal-shell--phone \.fcal-pin\s*\{");
+        Assert.Contains("margin-inline: -16px", pin);
+        var bydays = Rule(ReadShared("FlowCalendar.razor.css"), @"\.fcal-shell--phone \.fcal-bydays\s*\{");
+        Assert.DoesNotMatch(new Regex(@"padding:\s*\d+px\s+[1-9]\d*px"), bydays);   // no side padding of its own
+    }
+
     [Fact]
     public void PeriodHeader_HasSymmetricVerticalPadding_SoTheMonthLabelIsNotGluedToTheTop()
     {

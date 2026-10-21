@@ -945,6 +945,9 @@
 
     .fcal-shell--phone .fcal-header {
         flex-direction: row;
+        /* On a 360px screen the title and the segment together are wider than the box (#8263, measured: 338 in 328): the segment drops under the title instead of running past the edge. */
+        flex-wrap: wrap;
+        row-gap: 4px;
         align-items: center;
         justify-content: space-between;
         padding: 8px 16px 6px;
@@ -960,7 +963,8 @@
     .fcal-shell--phone .fcal-pin {
         display: block;
         align-self: stretch;
-        width: 100%;
+        /* Edge to edge: the page already keeps 16px at each side (main.flow-content) and the header carries its own 16px, so the title text lands 16px from the screen's edge as on the boards (#8263). */
+        margin-inline: -16px;
         position: sticky;
         top: 0;
         z-index: 3;
@@ -1075,7 +1079,7 @@
 
     .fcal-shell--phone .fcal-bydays {
         display: block;
-        padding: 12px 16px 0;
+        padding: 12px 0 0;   /* the page's own 16px is the board's inset; the old 16px made the day headers 32px from the edge (#8263) */
     }
 
     /* The board's by-day header (CalendarMonth): the day word left (13/700 ink), the date at the right edge (12px, sumi-2), a 1px rule under them at 45% of the ink. */
@@ -1137,7 +1141,7 @@
     .fcal-shell--phone .fcal-wstrip-dot { width: 4px; height: 4px; border-radius: 2px; background: transparent; }
     .fcal-shell--phone .fcal-wstrip-dot--on { background: var(--take); }
 
-    .fcal-shell--phone .fcal-week-byday-hdr { margin: 0 16px; }
+    .fcal-shell--phone .fcal-week-byday-hdr { margin: 0; }
 
     .fcal-shell--phone .fcal-week-day { scroll-margin-top: 150px; }
 }

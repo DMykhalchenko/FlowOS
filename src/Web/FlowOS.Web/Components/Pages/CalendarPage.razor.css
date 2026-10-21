@@ -21,6 +21,12 @@
     overflow: hidden;
 }
 
+/* #8263 — the phone calendar by the boards starts 16px from the edge (CalendarMonth / Calendar: padding 12px 16px); the page's own 16px is that, so the shell's 12px side gutter would make it 28.
+   Only when the phone layout is on (the flag's .fcal-shell--phone) and only below 768, where the old layout keeps its gutter. */
+@media (max-width: 767.98px) {
+    .cal-shell:has(.fcal-shell--phone) { padding-inline: 0; }
+}
+
 /* #2827 — FlowMasterDetail's default wide split gives the MASTER a fixed 340px (it is built for a
    narrow list→detail). The calendar's master is a full month GRID that ALSO carries its own 288px
    day-panel (FlowCalendar's .fcal-shell--has-panel), so once a class opened EventDetail the 7-column
