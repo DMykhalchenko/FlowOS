@@ -22,7 +22,7 @@
                  StepCount="StepCount"
                  StepTitles="_titles"
                  Eyebrow="@(_isEdit ? Shared["Wizard.Event.EyebrowEdit"].Value : Shared["Wizard.Event.Eyebrow"].Value)"
-                 FinishLabel="@Shared["Wizard.Event.Finish"].Value"
+                 FinishLabel="@(_model.IsRequest ? Shared["Wizard.Event.FinishRequest"].Value : Shared["Wizard.Event.Finish"].Value)"
                  OnCancel="CancelAsync"
                  OnBack="BackAsync"
                  OnNext="NextAsync"
@@ -48,7 +48,7 @@
     }
     else if (_step == 5)
     {
-        <EventWizardReviewStep Model="_model" Halls="Halls" Rentals="Rentals" Instructors="Instructors" Disciplines="Disciplines" OnEdit="GoToAsync" StudioTrialPolicy="StudioTrialPolicy" />
+        <EventWizardReviewStep Model="_model" Halls="Halls" Rentals="Rentals" Instructors="Instructors" Disciplines="Disciplines" OnEdit="GoToAsync" StudioTrialPolicy="StudioTrialPolicy" OwnName="@OwnName" />
     }
 </FlowWizardShell>
 
@@ -88,6 +88,9 @@
     // The studio's first-class-free policy is on, read by the page from Payments. The wizard only SHOWS it (a fact line on step 4, a suffix on the review): it is a
     // studio policy, not a field of the class, so nothing here writes it.
     [Parameter] public bool StudioTrialPolicy { get; set; }
+
+    // The teacher's own name, for the «Хто» of a request on the review.
+    [Parameter] public string? OwnName { get; set; }
 
     // A rail that can charge is connected for the person who would be paid; step 4 locks «Передоплата» without one.
     [Parameter] public bool PrepayAvailable { get; set; }
@@ -149,7 +152,7 @@
         if (_isEdit && _model.HallId is { } heldHall && _model.HallCapacity is null)
             _model.HallCapacity = Halls.FirstOrDefault(h => h.Id == heldHall)?.Capacity;
 
-        if (!_isEdit && !_hallDefaulted && Halls.Count > 0 && _model.HallId is null && !_model.IsSelf && _model.IsOffline && _model.Place == EventPlace.InStudio)
+        if (!_isEdit && !_hallDefaulted && Halls.Count > 0 && _model.HallId is null && !_model.IsPersonal && _model.IsOffline && _model.Place == EventPlace.InStudio)
         {
             _model.SetHall(Halls[0].Id, Halls[0].Capacity);
             if (!_model.IsIndividual && _model.Seats == 1) // fill the room (#2825); not for «Індивідуальне» (one seat), nor over a set count

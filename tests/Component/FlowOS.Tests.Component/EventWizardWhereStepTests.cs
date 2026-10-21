@@ -244,5 +244,15 @@ public sealed class EventWizardWhereStepTests : FlowOSTestContext
         Assert.Empty(cut.FindAll(".wzd-rent"));
         Assert.Equal(2, SegItems(cut, 1).Count);
     }
-}
 
+    // #7431 S6b: a request names no hall (the studio assigns it when it confirms), so an offline format asks nothing more of the place — no place choice, no hall, no rental.
+    [Fact]
+    public void ForARequest_AnOfflineFormat_AsksNoPlaceAndNoHall()
+    {
+        _model.SetRequestedStudio(Guid.NewGuid(), "Студія");
+        var cut = RenderWithHalls();
+
+        Assert.Single(cut.FindAll(".seg"));                 // the format only
+        Assert.Empty(cut.FindAll(".wzd-hall"));
+    }
+}

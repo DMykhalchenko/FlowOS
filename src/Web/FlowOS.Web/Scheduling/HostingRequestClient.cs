@@ -1,6 +1,11 @@
 // SPDX-License-Identifier: Apache-2.0
+using FlowOS.BuildingBlocks.Application.Errors;
+using FlowOS.BuildingBlocks.Domain.Online;
 using FlowOS.BuildingBlocks.Domain.Platform;
+using FlowOS.BuildingBlocks.Domain.Tenancy;
+using FlowOS.Modules.Scheduling.Application.Commands;
 using FlowOS.Modules.Scheduling.Application.Queries;
+using FlowOS.Modules.Scheduling.Domain.ValueObjects;
 using FlowOS.Web.Practitioner;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Logging;
@@ -10,8 +15,19 @@ namespace FlowOS.Web.Scheduling;
 // A studio a teacher may send a request to host her class: its name for the «за запитом» row of the organiser sheet, and its id for the request.
 public sealed record RequestableStudio(Guid TenantId, string Name, string? LogoRef);
 
+// What the wizard holds of a class the teacher asks a studio to host. The studio is named by the call; the hall is the studio's to assign when it confirms, so none is carried.
+public sealed record HostingRequestDraft(
+    string Title, DateTimeOffset StartUtc, DateTimeOffset EndUtc, int Seats, string? Discipline, long? PriceKopecks, string? Description,
+    ClassFormat Format, string? MeetingLink, PaymentTerms? Terms);
+
 public interface IHostingRequestClient
 {
+    // #7431 S6b — «Чернетка» of a request: the teacher's own draft naming the studio asked (DEC-373). Nobody but her can see it until it is sent.
+    Task<Guid> SaveRequestDraftAsync(PlatformActorId actorId, Guid studioTenantId, HostingRequestDraft draft, CancellationToken cancellationToken);
+
+    // «Надіслати студії»: the draft becomes the request the studio sees, in one unit of work. If the send refuses, the draft this call made is removed so a retry starts clean.
+    Task SendRequestAsync(PlatformActorId actorId, Guid studioTenantId, HostingRequestDraft draft, CancellationToken cancellationToken);
+
     // #7431 S6a — the studios this person may ask: an ACTIVE collaboration AND a roster entry linked to her in that studio (DEC-254). Eligibility is the CALLER's duty — the send command
     // does not check it — so the wizard asks here before it offers a studio. A caller that is the studio's own host must not offer its own studio as a request; this read does not know the caller's tenant and does not filter it.
     Task<IReadOnlyList<RequestableStudio>> GetRequestableStudiosAsync(PlatformActorId actorId, CancellationToken cancellationToken);
@@ -32,7 +48,11 @@ public sealed class HostingRequestClient : IHostingRequestClient
     public async Task<IReadOnlyList<RequestableStudio>> GetRequestableStudiosAsync(PlatformActorId actorId, CancellationToken cancellationToken)
     {
         await using var scope = _scopeFactory.CreateAsyncScope();
+        return await ReadRequestableAsync(scope, actorId, cancellationToken).ConfigureAwait(false);
+    }
 
+    private async Task<IReadOnlyList<RequestableStudio>> ReadRequestableAsync(AsyncServiceScope scope, PlatformActorId actorId, CancellationToken cancellationToken)
+    {
         var collaborations = await scope.ServiceProvider.GetRequiredService<ICollaborationClient>()
             .GetActiveCollaborationsAsync(actorId, cancellationToken).ConfigureAwait(false);
         if (collaborations.Count == 0)
@@ -56,5 +76,55 @@ public sealed class HostingRequestClient : IHostingRequestClient
             .Where(c => !string.IsNullOrWhiteSpace(c.TenantName))
             .Select(c => new RequestableStudio(c.TenantId, c.TenantName!, c.TenantLogoRef))
             .OrderBy(s => s.Name, StringComparer.CurrentCultureIgnoreCase)];
+    }
+
+    public async Task<Guid> SaveRequestDraftAsync(PlatformActorId actorId, Guid studioTenantId, HostingRequestDraft draft, CancellationToken cancellationToken)
+    {
+        await using var scope = _scopeFactory.CreateAsyncScope();
+        return await CreateDraftAsync(scope, actorId, studioTenantId, draft, cancellationToken).ConfigureAwait(false);
+    }
+
+    public async Task SendRequestAsync(PlatformActorId actorId, Guid studioTenantId, HostingRequestDraft draft, CancellationToken cancellationToken)
+    {
+        await using var scope = _scopeFactory.CreateAsyncScope();
+
+        // The list was read when the wizard opened; the studio may have ended the collaboration while she filled five steps. The send command leaves eligibility to its caller,
+        // so it is asked again here, in the same scope and before anything is made (review of #8232).
+        var askable = await ReadRequestableAsync(scope, actorId, cancellationToken).ConfigureAwait(false);
+        if (askable.All(s => s.TenantId != studioTenantId))
+            throw new InvalidOperationException(DomainErrorCodes.SlotHosting.StudioNotAskable);
+
+        var draftId = await CreateDraftAsync(scope, actorId, studioTenantId, draft, cancellationToken).ConfigureAwait(false);
+        try
+        {
+            await scope.ServiceProvider.GetRequiredService<SendSlotHostingRequestFromDraftHandler>()
+                .HandleAsync(new SendSlotHostingRequestFromDraftCommand(new ScheduleSlotId(draftId), actorId), cancellationToken).ConfigureAwait(false);
+        }
+        catch
+        {
+            // A failed clean-up must not replace the error that made it necessary: log it, keep the original.
+            try
+            {
+                await scope.ServiceProvider.GetRequiredService<DiscardOwnDraftHandler>()
+                    .HandleAsync(new DiscardOwnDraftCommand(new ScheduleSlotId(draftId), actorId), CancellationToken.None).ConfigureAwait(false);
+            }
+            catch (Exception discardFailure)
+            {
+                _logger.LogWarning(discardFailure, "Removing the draft of a request that failed to send failed ({DraftId})", draftId);
+            }
+
+            throw;
+        }
+    }
+
+    private static async Task<Guid> CreateDraftAsync(AsyncServiceScope scope, PlatformActorId actorId, Guid studioTenantId, HostingRequestDraft draft, CancellationToken cancellationToken)
+    {
+        var id = await scope.ServiceProvider.GetRequiredService<CreateScheduleSlotDraftHandler>().HandleAsync(
+            new CreateScheduleSlotDraftCommand(
+                TenantId: null, draft.Title, CreatedByActorId: actorId, StartUtc: draft.StartUtc, EndUtc: draft.EndUtc, Capacity: draft.Seats, Discipline: draft.Discipline,
+                PriceKopecks: draft.PriceKopecks, Description: draft.Description, Format: draft.Format, MeetingLink: draft.MeetingLink,
+                Organizer: SlotOrganizer.HostStudio(new TenantId(studioTenantId)), PaymentTerms: draft.Terms),
+            cancellationToken).ConfigureAwait(false);
+        return id.Value;
     }
 }

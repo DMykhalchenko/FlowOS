@@ -743,5 +743,49 @@ public sealed class EventWizardModelTests
         Assert.Null(model.TermsForSave());
         Assert.DoesNotContain(WhoError.TrialPercentInvalid, model.ValidateWho());
     }
+
+    // #7431 S6b — a class the teacher asks a studio to host (D21-O3, DEC-373): hers, in the studio's hall that the studio assigns, one class in one window.
+    [Fact]
+    public void AskingAStudio_MakesARequest_WithNoHallRosterOrSeries()
+    {
+        var model = Valid();
+        model.SetHall(Guid.NewGuid(), 14);
+        model.Repeat = EventRepeat.Weekly;
+        var studio = Guid.NewGuid();
+
+        model.SetRequestedStudio(studio, "Йога-лофт «Тиша»");
+
+        Assert.True(model.IsRequest);
+        Assert.True(model.IsPersonal);
+        Assert.False(model.IsSelf);
+        Assert.Equal(studio, model.RequestedStudioId);
+        Assert.Null(model.HallId);
+        Assert.Null(model.InstructorId);
+        Assert.Equal(EventRepeat.Once, model.Repeat);
+    }
+
+    [Fact]
+    public void ARequestNeedsNeitherAHallNorATeacher_ToLeaveItsSteps()
+    {
+        var model = Valid();
+        model.SetRequestedStudio(Guid.NewGuid(), "Студія");
+
+        Assert.DoesNotContain(WhereError.HallRequired, model.ValidateWhere());
+        Assert.DoesNotContain(WhoError.TeacherRequired, model.ValidateWho());
+        Assert.NotNull(model.TermsForSave());
+    }
+
+    [Fact]
+    public void LeavingTheRequest_ForgetsTheStudio()
+    {
+        var model = Valid();
+        model.SetRequestedStudio(Guid.NewGuid(), "Студія");
+
+        model.SetOrganiser(EventOrganiser.Self);
+
+        Assert.False(model.IsRequest);
+        Assert.Null(model.RequestedStudioId);
+        Assert.Equal(string.Empty, model.RequestedStudioName);
+    }
 }
 

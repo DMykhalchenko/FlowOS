@@ -9,7 +9,7 @@
     display: flex; align-items: center; justify-content: space-between; gap: 12px;
     min-height: 48px; padding: 10px 0; border-bottom: 1px solid var(--line-1);
 }
-.wzr-lbl { flex: none; font-size: 12px; color: var(--sumi-3); text-transform: uppercase; letter-spacing: .06em; }
+.wzr-lbl { flex: 0 1 auto; min-width: 0; font-size: 12px; color: var(--sumi-3); text-transform: uppercase; letter-spacing: .06em; }
 
 .wzr-val { display: flex; align-items: center; justify-content: flex-end; gap: 10px; max-width: 70%; text-align: right; }
 .wzr-text { font-size: 15px; color: var(--sumi); }
