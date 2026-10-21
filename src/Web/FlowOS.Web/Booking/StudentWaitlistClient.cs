@@ -72,8 +72,9 @@ public sealed class StudentWaitlistClient : IStudentWaitlistClient
         var result = new List<StudentQueuedEntryDto>(places.Count);
         foreach (var place in places)
         {
-            // A queue for a class that cannot be read, or has already begun, is not a row: there is nothing left to wait for.
-            if (slotsById[place.SlotId] is not { } slot || slot.ScheduledRange.StartUtc <= now)
+            // A queue for a class that cannot be read, has begun, was cancelled or is only a draft is not a row: there is nothing left to wait for. Nothing clears a queue when its
+            // class is cancelled, so the class is judged here (review of #8177).
+            if (slotsById[place.SlotId] is not { } slot || !IsStillWorthWaitingFor(slot, now))
                 continue;
 
             if (!tenantNames.TryGetValue(place.TenantId, out var tenantName))
@@ -90,4 +91,9 @@ public sealed class StudentWaitlistClient : IStudentWaitlistClient
 
         return [.. result.OrderBy(e => e.StartUtc)];
     }
+
+    // A queue stands for a class that exists, is on offer and is still ahead: not cancelled, not a draft, not begun. (A PAUSED class stays: the host stopped it by hand and may resume it.)
+    internal static bool IsStillWorthWaitingFor(Modules.Scheduling.Domain.Entities.ScheduleSlot slot, DateTimeOffset now) =>
+        slot.Status is not (Modules.Scheduling.Domain.Entities.ScheduleSlotStatus.Cancelled or Modules.Scheduling.Domain.Entities.ScheduleSlotStatus.Draft)
+        && slot.TimeRange is { } range && range.StartUtc > now;
 }
