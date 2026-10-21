@@ -54,7 +54,7 @@ public sealed class ShellDockState
 
     /// A surface that covers another one for a while (a sheet over a wizard) enters OVER it: the dock is not a stack, so the covered context is kept here and
     /// handed back, with its own token and its «can save» state, when the covering surface exits. If the covered surface exits FIRST (the page is left with the
-    /// sheet still open) its Exit(token) drops the kept context, so the later exit of the sheet leaves the dock empty instead of resurrecting one nobody owns.
+    /// sheet still open) its Exit(token) drops the kept context, so the later exit of the sheet leaves the dock empty instead of resurrecting one nobody owns. ONE level only: a second EnterOver replaces what was kept, so a sheet opened over a sheet would lose the surface beneath both — no such surface exists yet.
     public int EnterOver(DockContext context)
     {
         (DockContext, int, bool)? under = Current is null ? null : (Current, _token, CanSave);
