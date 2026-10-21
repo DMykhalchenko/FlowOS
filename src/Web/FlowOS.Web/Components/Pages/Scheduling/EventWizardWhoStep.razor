@@ -64,7 +64,15 @@
         <div class="wzo-group">
             <div class="wzo-label-b">@Shared["Wizard.Who.Pay"]</div>
             <FlowSegmented Items="_payLabels" AriaLabel="@Shared["Wizard.Who.Pay"].Value" ActiveIndex="PayIndex" ActiveIndexChanged="OnPayChanged"
-                           LockedIndex="@(PrepayAvailable ? null : Array.IndexOf(PayOrder, PaymentTiming.Prepay))" LockedHint="@Shared["Wizard.Who.PayConnect"].Value" />
+                           LockedIndex="@(PrepayAvailable ? null : Array.IndexOf(PayOrder, PaymentTiming.Prepay))" />
+            @* Board EventPayTermsNoChannel: under the segment, the reason and the way out — a link to where the payment is connected. *@
+            @if (!PrepayAvailable)
+            {
+                <div class="wzo-nochan">
+                    <span>@Shared["Wizard.Who.PayNoChannel"]</span>
+                    <a href="/practitioner/payments">@Shared["Wizard.Who.PayConnect"]</a>
+                </div>
+            }
         </div>
 
         @* Owner 2026-10-21 (item 11): the offer is a discount on a price — a free class has none to take it from, so the block is not drawn (the domain refuses it too). *@
