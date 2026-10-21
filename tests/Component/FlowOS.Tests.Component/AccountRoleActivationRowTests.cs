@@ -75,6 +75,7 @@ public sealed class AccountRoleActivationRowTests : FlowOSTestContext
     // test would simply not render. A student who holds neither is the only person this bug can reach.
     private string OpenRoleBadge()
     {
+        JSInterop.Setup<string>("flowosTheme.get").SetResult("light");       // the account screen draws the theme switch
         Services.AddScoped<IClientPermissionCheck>(_ => new HoldsNothingElse());
         var shell = RenderShell();
         return shell.Find(".arr").InnerHtml;

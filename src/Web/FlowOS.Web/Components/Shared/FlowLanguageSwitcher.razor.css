@@ -58,7 +58,7 @@
     .flow-lang-opt:hover:not(:disabled) { color: var(--take-ink); }
 }
 
-.flow-lang-opt.is-on {
+.flow-lang-opt.flow-lang-opt--on {
     color: var(--sumi);
     cursor: default;
 }

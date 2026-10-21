@@ -511,6 +511,7 @@
         if (ActiveFacet.Active is { } facet && facet != _activeFacet)
         {
             _activeFacet = facet;
+            RebuildAccountSurface();
             _ = InvokeAsync(StateHasChanged);
             // #2876 — switching INTO a facet for the first time is also a "first run" of that role, so seed
             // its nudges too. Idempotent, so a return to a facet already seeded is a no-op.
@@ -570,6 +571,7 @@
         if (ActiveFacet.Active is { } live)
         {
             _activeFacet = live;
+            RebuildAccountSurface();      // the account screen's role rows are computed against the active facet
             return;
         }
 
@@ -591,6 +593,7 @@
             : held[0].Facet;
 
         ActiveFacet.SetFacet(_activeFacet);
+        RebuildAccountSurface();
     }
 
     private static bool TryGetUserId(ClaimsPrincipal user, out Guid userId)

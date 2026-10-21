@@ -81,10 +81,12 @@ public sealed class AccountRoleRowsTests : FlowOSTestContext
         };
         var cut = RenderMenu(heldFacets: held, activeFacet: AppFacet.Student);
 
+        // The role she is in is not a row (#2057: you cannot switch to it), so from the student's seat the rows are the teacher's and the host's…
         var crestIcons = cut.FindAll(".s-crest svg").Select(svg => svg.GetAttribute("aria-label")).ToList();
-        Assert.Contains("role-student", crestIcons);
-        Assert.Contains("role-teacher", crestIcons);
-        Assert.Contains("role-host", crestIcons);
+        Assert.Equal(["role-teacher", "role-host"], crestIcons);
+
+        // …and from the teacher's seat the student's icon appears.
+        Assert.Contains("role-student", RenderMenu(heldFacets: held, activeFacet: AppFacet.Teacher).FindAll(".s-crest svg").Select(svg => svg.GetAttribute("aria-label")));
     }
 
     // #2890 — facet ACTIVATION moved here from the retired «Роль і студії» settings category. Teacher
