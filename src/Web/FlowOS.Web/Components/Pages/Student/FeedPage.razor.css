@@ -460,6 +460,11 @@
 /* stylelint-disable-next-line no-descending-specificity */
 .fd--stream .fd-item::after { animation: none; width: 94%; background: var(--line-1); box-shadow: none; opacity: 1; }
 
+/* One line under a class row. The row draws its own, full width, as the boards do (Statuses, DeskSpace); the feed's inset hairline under it would be a second one (owner,
+   2026-10-21: «какой-то айтем задаёт дополнительно нижний бордер»). Measured live: two lines per item wherever .cr renders, one on a FlowCard. */
+/* stylelint-disable-next-line no-descending-specificity */
+.fd-item:has(> .cr)::after { content: none; }
+
 /* #4047 — the stream lights on hover, but it does not CONVERGE. Measured live: the hover rule above
    sets the drum's lit width (86%), so on this facet hovering also shortened the line from 94% to 86% —
    importing the one cue the stream exists to retire. Ink, height and glow are the hover signal; the
