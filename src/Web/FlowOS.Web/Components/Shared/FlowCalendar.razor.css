@@ -1081,6 +1081,68 @@
     }
 }
 
+/* C6d (#8201) — the phone month's Loading / Error / Empty (boards CalendarMonthLoading / -Error / -Empty), behind Release.Calendar.PhoneBoards, below 768 only. Values are the boards' own inline
+   styles: the block 22px 20px 0; the title Cormorant 22/600; the hint 14px sumi-2; the buttons 36px pills, the take one 13/700 take-ink; the skeleton six rows of two 12px bars at 8 % of the ink. */
+.fcal-pstate,
+.fcal-pstate-skel { display: none; }
+
+@media (max-width: 767.98px) {
+    .fcal-shell--phone .fcal-pstate { display: block; padding: 22px 20px 0; }
+
+    .fcal-shell--phone .fcal-pstate-title { font: 600 22px/1.2 var(--serif); color: var(--sumi); }
+
+    .fcal-shell--phone .fcal-pstate-sub { margin-top: 4px; font-size: 14px; color: var(--sumi-2); }
+
+    .fcal-shell--phone .fcal-pstate-actions { display: flex; gap: 10px; margin-top: 12px; }
+
+    .fcal-shell--phone .fcal-pstate-btn {
+        display: inline-flex;
+        align-items: center;
+        height: 36px;
+        padding: 0 14px;
+        border: 1px solid color-mix(in srgb, var(--sumi) 13%, transparent);
+        border-radius: 18px;
+        background: transparent;
+        color: var(--sumi);
+        font: 600 13px/1 var(--sans);
+        cursor: pointer;
+    }
+
+    .fcal-shell--phone .fcal-pstate-btn--take {
+        border-color: color-mix(in srgb, var(--take) 60%, transparent);
+        background: color-mix(in srgb, var(--take) 20%, transparent);
+        color: var(--take-ink);
+        font-weight: 700;
+    }
+
+    .fcal-shell--phone .fcal-pstate-btn:focus-visible { outline: var(--focus-ring); outline-offset: var(--focus-ring-inset); }
+
+    .fcal-shell--phone .fcal-pstate-skel {
+        display: flex;
+        flex-direction: column;
+        gap: 14px;
+        padding: 18px 20px 0;
+    }
+
+    .fcal-shell--phone .fcal-pstate-skel-row {
+        display: flex;
+        align-items: center;
+        gap: 14px;
+        min-height: 40px;
+        border-bottom: 1px solid color-mix(in srgb, var(--sumi) 13%, transparent);
+    }
+
+    .fcal-shell--phone .fcal-pstate-bar {
+        display: block;
+        height: 12px;
+        border-radius: 6px;
+        background: color-mix(in srgb, var(--sumi) 8%, transparent);
+    }
+
+    .fcal-shell--phone .fcal-pstate-bar--time { width: 48px; }
+    .fcal-shell--phone .fcal-pstate-bar--title { width: 60%; }
+}
+
 /* C6c (#8201) — the phone filter is FlowFilter's FAB (board FeedFan, D13-F1), behind Release.Calendar.PhoneBoards: the row that is display:none below 768 is shown so the filter's own
    phone half (the fixed FAB, the fan, the card) is drawn, and the old «Фільтр подій» tags block gives way to it. The row's pills are hidden by FlowFilter's own rule below 768. */
 @media (max-width: 767.98px) {
