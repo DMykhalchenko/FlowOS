@@ -31,6 +31,10 @@ The licence texts and their copyright notices are in:
       https://github.com/productiontype/Spectral
       -> licenses/Spectral-OFL.txt
 
+  Cormorant Garamond        Copyright 2015 The Cormorant Project Authors
+      https://github.com/CatharsisFonts/Cormorant
+      -> licenses/Cormorant-OFL.txt
+
 See src/Web/FlowOS.Web/wwwroot/fonts/README.md for which family serves which
 typographic role, and why two of them supply a script their name does not suggest.
 
