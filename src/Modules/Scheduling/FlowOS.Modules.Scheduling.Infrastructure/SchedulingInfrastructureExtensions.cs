@@ -38,6 +38,7 @@ public static class SchedulingInfrastructureExtensions
         services.AddScoped<CreateScheduleSlotHandler>();
         services.AddScoped<CreateScheduleSlotDraftHandler>();
         services.AddScoped<SendSlotHostingRequestHandler>();
+        services.AddScoped<SendSlotHostingRequestFromDraftHandler>();
         services.AddScoped<ConfirmSlotHostingRequestHandler>();
         services.AddScoped<DeclineSlotHostingRequestHandler>();
         services.AddScoped<CancelSlotHostingRequestHandler>();
