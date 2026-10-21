@@ -2338,7 +2338,7 @@ Submitted: {SubmittedAt}</value>
     <value>Type</value>
   </data>
   <data name="Wizard.What.TypeClass" xml:space="preserve">
-    <value>Group</value>
+    <value>Class</value>
   </data>
   <data name="Wizard.What.TypeMasterclass" xml:space="preserve">
     <value>Masterclass</value>
@@ -2902,7 +2902,7 @@ Submitted: {SubmittedAt}</value>
     <value>Needs action</value>
   </data>
   <data name="Actual.Actions.Empty" xml:space="preserve">
-    <value>No events need action</value>
+    <value>Nothing is waiting for you</value>
   </data>
   <data name="Actual.Actions.Verb.Mark" xml:space="preserve">
     <value>Mark</value>

@@ -2311,7 +2311,7 @@ Email: {Email}
     <value>Тип</value>
   </data>
   <data name="Wizard.What.TypeClass" xml:space="preserve">
-    <value>Групове</value>
+    <value>Заняття</value>
   </data>
   <data name="Wizard.What.TypeMasterclass" xml:space="preserve">
     <value>Майстер-клас</value>
@@ -2875,7 +2875,7 @@ Email: {Email}
     <value>Потребує дії</value>
   </data>
   <data name="Actual.Actions.Empty" xml:space="preserve">
-    <value>Немає подій, що потребують дій</value>
+    <value>✓ Нічого не чекає на вас</value>
   </data>
   <data name="Actual.Actions.Verb.Mark" xml:space="preserve">
     <value>Відмітити</value>
