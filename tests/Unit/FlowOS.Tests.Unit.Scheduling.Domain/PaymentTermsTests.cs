@@ -163,16 +163,28 @@ public sealed class PaymentTermsTests
         Assert.Equal(PaymentTerms.Default, slot.PaymentTerms);
     }
 
+    // The rule is about the PAIR, so an edit is judged once, at its end (ConcludeEdit) — after both the price and the terms are applied, whichever came first.
     [Fact]
-    public void SetPaymentTerms_TrialOffer_OnAnAnnouncedFreeClass_IsRefused()
+    public void ConcludeEdit_TrialOffer_OnAnAnnouncedFreeClass_IsRefused()
     {
         var slot = ScheduleSlot.Create(TenantId.New(), "Morning Yoga", ValidRange(), 10, "Hatha", Space);
-        var terms = PaymentTerms.Create(PaymentTiming.OnSite, TrialOffer.Free);
+        slot.SetPaymentTerms(PaymentTerms.Create(PaymentTiming.OnSite, TrialOffer.Free), hasBookings: false);
 
-        var ex = Assert.Throws<InvalidOperationException>(() => slot.SetPaymentTerms(terms, hasBookings: false));
+        var ex = Assert.Throws<InvalidOperationException>(() => slot.ConcludeEdit(DateTimeOffset.UtcNow));
 
         Assert.Equal("scheduling.discount_on_free_class", ex.Message);
-        Assert.Equal(PaymentTerms.Default, slot.PaymentTerms);
+    }
+
+    [Fact]
+    public void ConcludeEdit_PriceAwayAndOfferClearedInOneEdit_Passes()
+    {
+        var slot = ScheduleSlot.Create(TenantId.New(), "Morning Yoga", ValidRange(), 10, "Hatha", Space, priceKopecks: 35000,
+            paymentTerms: PaymentTerms.Create(PaymentTiming.OnSite, TrialOffer.OfPercent(50)));
+
+        slot.UpdateDetails("Morning Yoga", "Hatha", Space, 10, null, null, null, null);
+        slot.SetPaymentTerms(PaymentTerms.Default, hasBookings: false);
+
+        slot.ConcludeEdit(DateTimeOffset.UtcNow);
+        Assert.Null(slot.PriceKopecks);
     }
 }
-

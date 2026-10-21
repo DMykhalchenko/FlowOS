@@ -64,7 +64,7 @@ else if (UseWizard && !_requiresSpaceOnboarding)
     {
         <p class="@MessageClass" role="alert">@_message</p>
     }
-    <EventWizardHost Halls="_halls" Rentals="_rentals" Instructors="_instructors" Disciplines="_wizardDisciplines" Existing="_editWizardModel" StudioTrialPolicy="@(_payContextLoaded && !_payContextFailed && _trialPolicyEnabled)" PrepayAvailable="@(_payContextLoaded && !_payContextFailed && _payProviderConnected)" OnAddInstructor="@(_isHost && _tenantId is not null ? EventCallback.Factory.Create(this, () => _addInstructorOpen = true) : default)" InstructorToSelect="_wizardInstructorToSelect" OnSaveDraft="SaveWizardDraftAsync" OnPublish="SaveWizardPublishAsync" OnSave="RequestWizardSaveAsync" />
+    <EventWizardHost Halls="_halls" Rentals="_rentals" Instructors="_instructors" Disciplines="_wizardDisciplines" Existing="_editWizardModel" StudioTrialPolicy="@(_payContextLoaded && !_payContextFailed && _trialPolicyEnabled)" PrepayAvailable="@(_payContextLoaded && !_payContextFailed && _personalPayProviderConnected)" OnAddInstructor="@(_isHost && _tenantId is not null ? EventCallback.Factory.Create(this, () => _addInstructorOpen = true) : default)" InstructorToSelect="_wizardInstructorToSelect" OnSaveDraft="SaveWizardDraftAsync" OnPublish="SaveWizardPublishAsync" OnSave="RequestWizardSaveAsync" />
     @if (_addInstructorOpen && _tenantId is { } wizardAddInstructorTenant)
     {
         <QuickAddInstructorSheet TenantId="wizardAddInstructorTenant" OnCreated="OnInstructorAdded" OnClose="@(() => { _addInstructorOpen = false; })" />
@@ -1038,6 +1038,7 @@ else
     // they are typing is the reason online prepay will not appear.
     private PaymentTimingPolicy _payPolicy = PaymentTimingPolicy.Off;
     private bool _payProviderConnected;
+    private bool _personalPayProviderConnected;
     private bool _payContextLoaded;
 
     // #5571 review (flowos-devops) — UNKNOWN, not "confirmed no rail". A read that throws must not leave
@@ -1602,6 +1603,13 @@ else
                 if (hasLiveLease)
                     payerSubject = PaymentsSubject.Practitioner(actorId.Value);
             }
+
+            // #7431 (review of #8216) — a PERSONAL class is always the person's own: the booking flow pays the owner of the slot (Practitioner → Practitioner), whatever rail the studio
+            // has. «Передоплата» of step 4 is only drawn for that class, so it asks about HER rail, not the studio's above.
+            _personalPayProviderConnected = false;
+            if (await GetActorIdAsync() is { } personalActor)
+                _personalPayProviderConnected = BookingPaymentFlowResolver.AnyConnectedRailCanCharge(
+                    await Payments.GetConnectionsAsync(PaymentsSubject.Practitioner(personalActor.Value), CancellationToken.None));
 
             var connections = await Payments.GetConnectionsAsync(payerSubject, CancellationToken.None);
 

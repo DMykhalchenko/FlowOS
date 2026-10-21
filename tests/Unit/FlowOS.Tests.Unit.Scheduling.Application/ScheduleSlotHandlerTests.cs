@@ -861,6 +861,63 @@ public sealed class ScheduleSlotHandlerTests
     // DEC-250 (#7423) — the command threads the Web-composition «has bookings» fact into SetPaymentTerms.
     // Covers the WIRING the aggregate-level test cannot: a mis-wired HasBookings would pass every domain test
     // while silently disabling the lock in production.
+    // The offer and the price are one pair (scheduling.discount_on_free_class): an edit that moves both is judged on how it LEAVES the class, whichever is applied first.
+    private async Task<(FakeScheduleSlotRepository Repo, UpdateScheduleSlotHandler Handler, ScheduleSlot Slot, HallId Hall)> AnnouncedClassWithAnOfferAsync()
+    {
+        var repo = new FakeScheduleSlotRepository();
+        var halls = await SeededHallsAsync();
+        var hallId = (await halls.GetByTenantAsync(Tenant, CancellationToken.None))[0].Id;
+        var half = PaymentTerms.Create(PaymentTiming.OnSite, TrialOffer.OfPercent(50));
+        var slot = ScheduleSlot.Create(Tenant, DefaultTitle, new(Now.AddDays(1), Now.AddDays(1).AddHours(1)), 5, discipline: "Yin", hallId: hallId, priceKopecks: 35000, paymentTerms: half);
+        await repo.AddAsync(slot, CancellationToken.None);
+        var handler = new UpdateScheduleSlotHandler(repo, halls, new FakeStudioInstructorRepository(), new FakePractitionerAvailabilityRepository(), new FakeDisciplineTaxonomyReader());
+        return (repo, handler, slot, hallId);
+    }
+
+    [Fact]
+    public async Task UpdateSlot_PriceAway_AndTheOfferCleared_InOneEdit_Applies()
+    {
+        var (repo, handler, slot, hallId) = await AnnouncedClassWithAnOfferAsync();
+
+        await handler.HandleAsync(
+            new UpdateScheduleSlotCommand(Tenant, slot.Id, DefaultTitle, Now.AddDays(1), Now.AddDays(1).AddHours(1), 5, "Yin", HallId: hallId, PriceKopecks: null, PaymentTerms: (PaymentTerms.Default, false)),
+            CancellationToken.None);
+
+        var stored = await repo.FindAsync(slot.Id, Tenant, CancellationToken.None);
+        Assert.Null(stored!.PriceKopecks);
+        Assert.Equal(PaymentTerms.Default, stored.PaymentTerms);
+    }
+
+    [Fact]
+    public async Task UpdateSlot_PriceAway_WhileTheOfferStays_IsRefused_AndTheClassIsUntouched()
+    {
+        var (repo, handler, slot, hallId) = await AnnouncedClassWithAnOfferAsync();
+
+        var ex = await Assert.ThrowsAsync<InvalidOperationException>(() =>
+            handler.HandleAsync(
+                new UpdateScheduleSlotCommand(Tenant, slot.Id, DefaultTitle, Now.AddDays(1), Now.AddDays(1).AddHours(1), 5, "Yin", HallId: hallId, PriceKopecks: null),
+                CancellationToken.None));
+
+        Assert.Equal("scheduling.discount_on_free_class", ex.Message);
+        var stored = await repo.FindAsync(slot.Id, Tenant, CancellationToken.None);
+        Assert.Equal(35000, stored!.PriceKopecks);
+    }
+
+    [Fact]
+    public async Task UpdateSlot_AnOfferAndAPriceChangedTogether_IsJudgedOnTheResult()
+    {
+        var (repo, handler, slot, hallId) = await AnnouncedClassWithAnOfferAsync();
+        var free = PaymentTerms.Create(PaymentTiming.OnSite, TrialOffer.Free);
+
+        await handler.HandleAsync(
+            new UpdateScheduleSlotCommand(Tenant, slot.Id, DefaultTitle, Now.AddDays(1), Now.AddDays(1).AddHours(1), 5, "Yin", HallId: hallId, PriceKopecks: 20000, PaymentTerms: (free, false)),
+            CancellationToken.None);
+
+        var stored = await repo.FindAsync(slot.Id, Tenant, CancellationToken.None);
+        Assert.Equal(20000, stored!.PriceKopecks);
+        Assert.Equal(free, stored.PaymentTerms);
+    }
+
     [Fact]
     public async Task UpdateSlot_PaymentTerms_WithBookings_IsLocked()
     {

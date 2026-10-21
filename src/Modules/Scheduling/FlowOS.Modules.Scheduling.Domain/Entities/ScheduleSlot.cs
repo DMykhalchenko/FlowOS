@@ -803,6 +803,9 @@ public sealed class ScheduleSlot : IHasDomainEvents, INullableTenantOwned
     // a baseline, so it raises nothing here: ClassMovedOnline owns that notice.
     public void ConcludeEdit(DateTimeOffset nowUtc)
     {
+        if (!CreationPending)
+            EnsureDiscountMatchesPrice(PriceKopecks, PaymentTerms);
+
         if (_termsBaseline is not { } before)
             return;
 
@@ -900,9 +903,6 @@ public sealed class ScheduleSlot : IHasDomainEvents, INullableTenantOwned
             || capacity != Capacity
             || priceKopecks != PriceKopecks
             || normalizedDescription != Description;
-
-        if (!CreationPending)
-            EnsureDiscountMatchesPrice(priceKopecks, PaymentTerms);
 
         CaptureTermsBaseline();
 
@@ -1172,10 +1172,6 @@ public sealed class ScheduleSlot : IHasDomainEvents, INullableTenantOwned
         if (terms == PaymentTerms)
             return;
 
-        // A DRAFT may carry terms before its price is typed; it is held to the rule when it is opened. A slot that is already announced is held to it now.
-        if (!CreationPending)
-            EnsureDiscountMatchesPrice(PriceKopecks, terms);
-
         if (hasBookings)
             throw new InvalidOperationException("schedule.payment_terms_locked");
 
@@ -1228,9 +1224,10 @@ public sealed class ScheduleSlot : IHasDomainEvents, INullableTenantOwned
             AddDomainEvent(new BookingOpened(TenantId, Id, DateTimeOffset.UtcNow, Capacity!.Value));
     }
 
-    // D21-P2 (owner 2026-10-21): the first-lesson offer is a discount on a PRICE. A class with none (no price, or 0) has nothing to take it from, so an offer on it — Free or a percent — is
+    // D21-P2 (owner 2026-10-21): the first-lesson offer is a discount on a PRICE. It is a rule about the PAIR, so an edit that changes both is checked once, after both (ConcludeEdit),
+    // and the edit handler asks it beforehand with the values it is about to apply, so a refusal leaves the tracked class untouched. A class with none (no price, or 0) has nothing to take it from, so an offer on it — Free or a percent — is
     // refused rather than stored and silently meaning nothing at booking.
-    private static void EnsureDiscountMatchesPrice(long? priceKopecks, PaymentTerms terms)
+    public static void EnsureDiscountMatchesPrice(long? priceKopecks, PaymentTerms terms)
     {
         if (terms.TrialKind != TrialOfferKind.None && priceKopecks is null or 0)
             throw new InvalidOperationException("scheduling.discount_on_free_class");

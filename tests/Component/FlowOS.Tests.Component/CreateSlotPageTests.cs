@@ -2077,6 +2077,32 @@ public sealed class CreateSlotPageTests : FlowOSTestContext
         return (cut, cut.FindComponent<EventWizardHost>().Instance, actor);
     }
 
+    // Review of #8216: a personal class belongs to the PERSON, and the booking flow pays the slot's owner — so «Передоплата» asks about her rail, never the studio's.
+    [Fact]
+    public void EventWizardSelf_Prepayment_IsLocked_WhenOnlyTheStudioHasARail()
+    {
+        Services.AddSingleton<IPaymentProviderConnectionsClient>(
+            new PerSubjectPaymentsClient(connectedSubject: PaymentsSubject.Studio(_tenantId), provider: PaymentProvider.Monobank));
+
+        var (cut, host, _) = RenderWizardAs();
+
+        cut.WaitForAssertion(() => Assert.False(host.PrepayAvailable));
+    }
+
+    [Fact]
+    public void EventWizardSelf_Prepayment_IsAvailable_WhenThePersonHasHerOwnRail()
+    {
+        var actor = Guid.NewGuid();
+        Services.AddSingleton<IPaymentProviderConnectionsClient>(
+            new PerSubjectPaymentsClient(connectedSubject: PaymentsSubject.Practitioner(actor), provider: PaymentProvider.Monobank));
+        WizardFlagOn();
+
+        var cut = RenderPage(actorId: actor);
+        var host = cut.FindComponent<EventWizardHost>().Instance;
+
+        cut.WaitForAssertion(() => Assert.True(host.PrepayAvailable));
+    }
+
     [Fact]
     public async Task EventWizardSelf_Draft_IsSavedWithNoTenant_ForTheTeacher()
     {
