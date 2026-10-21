@@ -49,6 +49,17 @@ public static class ReleaseFlags
         purpose: "The five-step event wizard (#7317, D13-W1…W5) in place of the flat create form. Dark until all five steps are built and "
             + "the create flow is verified on staging with the real action; then the flat form goes with the flag.");
 
+    /// <summary>The event wizard for a teacher who organises «особисто» (D21-O2, #7431): «особисто» in the organiser sheet stays in the wizard instead of leading
+    /// to the flat venue-less form, and the steps for it — «Веде», «Де» with the rented halls, the payment terms and their lock — are built in slices. Each slice merges
+    /// dark: a half-built path must never replace a working one in front of a teacher. Flipped on by the owner once the steps are done and verified on staging with the
+    /// real action; the flat venue-less form is then deleted with this flag.</summary>
+    public static readonly ReleaseFlag SchedulingEventWizardSelf = new(
+        name: "Release.Scheduling.EventWizardSelf",
+        owner: "DMykhalchenko",
+        removalDeadline: new DateOnly(2027, 1, 31),
+        purpose: "The event wizard's «особисто» organiser path (#7431, D21-O2) in place of the flat venue-less form. Dark until its steps are built and the create "
+            + "flow is verified on staging with the real action; then the flat form goes with the flag.");
+
     /// <summary>The occurrence of a class with no studio (DEC-364, #7393): the clock opens one for an independent teacher's venue-less class, so the teacher and the
     /// students meet attendance, reflections and a profile entry for a class that had none. It merges dark because the closing reminder and the closed-class email
     /// both need a tenant and a studio-less class gets neither yet, and because it is not verified on staging with a real venue-less class.</summary>
@@ -103,5 +114,5 @@ public static class ReleaseFlags
         purpose: "Tell the booked when a class's time, place or price changes (#8129): in-app + mandatory e-mail. On at staging (mail to the sink); dark in "
             + "production until the owner has read the letter on staging and says so.");
 
-    public static readonly IReadOnlyList<ReleaseFlag> All = [ReleaseNotifications, BookingEmbedWidget, SchedulingEventWizard, AttendanceStudioLessOccurrence, SpacesPremisesWizard, LeasingFindHall, FeedClassRow, NotificationsClassTermsChanged];
+    public static readonly IReadOnlyList<ReleaseFlag> All = [ReleaseNotifications, BookingEmbedWidget, SchedulingEventWizard, SchedulingEventWizardSelf, AttendanceStudioLessOccurrence, SpacesPremisesWizard, LeasingFindHall, FeedClassRow, NotificationsClassTermsChanged];
 }
