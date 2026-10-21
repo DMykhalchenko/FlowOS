@@ -867,3 +867,64 @@
     outline: var(--focus-ring);
     outline-offset: var(--focus-ring-offset);
 }
+
+/* ── ≥ 768 px — the header of DeskCalMonth / DeskCalWeek (#8201 C1): the title in Cormorant, round ‹ ›, the pill «Сьогодні» on the left, the segment on the right.
+   Below 768 the title and the pill are not drawn and the quiet period line with the edge arrows stays. ── */
+.fcal-title,
+.fcal-today { display: none; }
+
+@media (min-width: 768px) {
+    .fcal-header {
+        display: grid;
+        grid-template-columns: auto auto auto auto 1fr auto;
+        align-items: center;
+        column-gap: 12px;
+        padding: var(--space-3, 12px) var(--space-2);
+    }
+
+    .fcal-period { display: none; }
+
+    .fcal-title {
+        display: block;
+        grid-column: 1;
+        font: 500 32px/1.1 var(--serif);
+        color: var(--sumi);
+    }
+
+    .fcal-toolbar { display: contents; }
+
+    .fcal-nav-btn {
+        width: 40px;
+        height: 40px;
+        border: 1px solid var(--line-1);
+        border-radius: 50%;
+    }
+
+    /* One row, explicitly: the segment sits in the last column and comes before «›» in the DOM, so auto-placement would push «›» and «Сьогодні» to a second row. */
+    .fcal-title,
+    .fcal-nav-btn--prev,
+    .fcal-nav-btn--next,
+    .fcal-today,
+    .fcal-shell ::deep .fcal-seg { grid-row: 1; }
+
+    .fcal-nav-btn--prev { grid-column: 2; }
+    .fcal-nav-btn--next { grid-column: 3; }
+
+    .fcal-today {
+        display: inline-flex;
+        grid-column: 4;
+        align-items: center;
+        min-height: 40px;
+        padding: 0 16px;
+        border: 1px solid var(--line-1);
+        border-radius: 999px;
+        background: transparent;
+        color: var(--sumi);
+        font: 500 14px/1 var(--sans);
+        cursor: pointer;
+    }
+
+    .fcal-today:focus-visible { outline: var(--focus-ring); outline-offset: var(--focus-ring-inset); }
+
+    .fcal-shell ::deep .fcal-seg { grid-column: 6; }
+}

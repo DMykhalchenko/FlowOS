@@ -189,6 +189,57 @@ public sealed class FlowCalendarTests : FlowOSTestContext
         Assert.NotEqual(initialPeriod, swiped);
     }
 
+    // ── #8201 C1 — the header of DeskCalMonth / DeskCalWeek: the title, the round arrows, «Сьогодні» ──
+
+    [Fact]
+    public async Task Header_ABoardTitle_AMonthReadsMonthAndYear_AWeekReadsMonthAndTheDaysItSpans()
+    {
+        var month = Render<FlowCalendar<TestCalItem>>(p => p
+            .Add(c => c.Mode, CalendarMode.Month)
+            .Add(c => c.LoadItems, (_, _) => Task.FromResult<IReadOnlyList<TestCalItem>>([])));
+        await month.WaitForStateAsync(() => month.FindAll(".fcal-cell").Count > 0);
+        Assert.Equal(month.Find(".fcal-period").TextContent, month.Find(".fcal-title").TextContent);
+
+        var week = Render<FlowCalendar<TestCalItem>>(p => p
+            .Add(c => c.Mode, CalendarMode.Week)
+            .Add(c => c.LoadItems, (_, _) => Task.FromResult<IReadOnlyList<TestCalItem>>([])));
+        await week.WaitForStateAsync(() => week.FindAll(".fcal-week-day").Count > 0);
+        Assert.Matches(@"^\p{L}+ · \d{1,2}–\d{1,2}$|^\p{L}+ \d{1,2} – \p{L}+ \d{1,2}$", week.Find(".fcal-title").TextContent.Trim());
+    }
+
+    [Theory]
+    [InlineData(CalendarMode.Month)]
+    [InlineData(CalendarMode.Week)]
+    public async Task TodayPill_BringsTheWindowBack_FromAPagedWindow(CalendarMode mode)
+    {
+        var cut = Render<FlowCalendar<TestCalItem>>(p => p
+            .Add(c => c.Mode, mode)
+            .Add(c => c.LoadItems, (_, _) => Task.FromResult<IReadOnlyList<TestCalItem>>([])));
+        await cut.WaitForStateAsync(() => cut.FindAll(".fcal-today").Count == 1);
+        var home = cut.Find(".fcal-title").TextContent;
+
+        await cut.Find(".fcal-nav-btn--next").ClickAsync(new());
+        await cut.WaitForStateAsync(() => cut.Find(".fcal-title").TextContent != home);
+        var paged = cut.Find(".fcal-title").TextContent;
+
+        await cut.Find(".fcal-today").ClickAsync(new());
+        await cut.WaitForStateAsync(() => cut.Find(".fcal-title").TextContent == home);
+        Assert.NotEqual(paged, cut.Find(".fcal-title").TextContent);
+        Assert.Equal(home, cut.Find(".fcal-title").TextContent);
+    }
+
+    [Fact]
+    public async Task TodayPill_IsNotOfferedWhenPickingARange()
+    {
+        var cut = Render<FlowCalendar<TestCalItem>>(p => p
+            .Add(c => c.Mode, CalendarMode.Month)
+            .Add(c => c.RangeMode, true)
+            .Add(c => c.LoadItems, (_, _) => Task.FromResult<IReadOnlyList<TestCalItem>>([])));
+        await cut.WaitForStateAsync(() => cut.FindAll(".fcal-cell").Count > 0);
+
+        Assert.Empty(cut.FindAll(".fcal-today"));
+    }
+
     [Fact]
     public async Task Week_SwipePage_IsIgnored()
     {
