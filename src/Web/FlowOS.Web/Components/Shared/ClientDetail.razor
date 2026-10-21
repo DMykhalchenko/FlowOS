@@ -78,7 +78,26 @@
     }
 </div>
 
+@* «Ще» — the actions that do not fit the three-key dock (DockKeyLimit.Cap); a sheet lists them. *@
+@if (_moreKeys is not null)
+{
+    <DockMoreSheet Keys="_moreKeys" OnClose="CloseMoreKeys" />
+}
+
 @code {
+    private IReadOnlyList<DockKey>? _moreKeys;
+
+    private void OpenMoreKeys(IReadOnlyList<DockKey> more)
+    {
+        _moreKeys = more;
+        StateHasChanged();
+    }
+
+    private void CloseMoreKeys()
+    {
+        _moreKeys = null;
+    }
+
     private int _dockToken;
     [Parameter, EditorRequired] public Guid ClientId { get; set; }
     [Parameter, EditorRequired] public Guid TenantId { get; set; }
@@ -198,7 +217,7 @@
 
         _dockToken = Dock.Enter(new DockContext(
             OnSave: EventCallback.Empty, SaveLabel: string.Empty,
-            OnClose: () => { }, CloseLabel: string.Empty, Keys: keys));
+            OnClose: () => { }, CloseLabel: string.Empty, Keys: DockKeyLimit.Cap(keys, Localizer["Dock.More"].Value, OpenMoreKeys)));
     }
 
     private async Task InviteAsync()

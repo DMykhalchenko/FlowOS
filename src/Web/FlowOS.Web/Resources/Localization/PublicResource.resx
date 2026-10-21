@@ -5238,4 +5238,7 @@ The links work for 24 hours, each of them once. Nothing happens to your account 
   <data name="Calendar.GhostNew" xml:space="preserve">
     <value>new class</value>
   </data>
+  <data name="Dock.More" xml:space="preserve">
+    <value>More</value>
+  </data>
 </root>
