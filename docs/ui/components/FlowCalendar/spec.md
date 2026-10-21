@@ -172,4 +172,4 @@ A third use of the same grid: **choose a span of days** — the host-lease windo
 
 ## Статус filter (#8201 C2f)
 
-The filter row offers «Статус» — Майбутні · Завершені · Скасовані — with «Майбутні» as the default, so an ended or cancelled class is not drawn until it is picked. Not applied in range-pick, and not applied on a phone without `Release.Calendar.PhoneBoards`, where no filter is drawn to bring the classes back. Page spec: `pages/calendar/spec.md` → C2.
+The filter row offers «Статус» — Майбутні · Завершені · Скасовані — with «Майбутні» as the default, so an ended or cancelled class is not drawn until it is picked. Not applied in range-pick, and not applied — nor offered — on the old phone screen (below 768 px, `Release.Calendar.PhoneBoards` off: `OldPhoneScreen`), where no filter is drawn to bring the classes back; the exception goes with the flag. Page spec: `pages/calendar/spec.md` → C2.

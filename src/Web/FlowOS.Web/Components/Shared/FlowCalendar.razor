@@ -968,8 +968,9 @@
                     formatOptions, [.. formatOptions.Where(o => _formats.Contains(o.Key)).Select(o => o.Key)]));
             // «Статус» (DeskCalStatus, owner 2026-10-21): Майбутні · Завершені · Скасовані, several at once, the default «Майбутні» (nothing picked) — always drawn, it is a
             // property of every event, not of the window.
-            categories.Add(new("status", Localizer["Filter.Category.Status"].Value, "clock", FilterCategoryKind.Multi, StatusOptions,
-                [.. _statuses], StatusUpcoming));
+            if (!OldPhoneScreen)
+                categories.Add(new("status", Localizer["Filter.Category.Status"].Value, "clock", FilterCategoryKind.Multi, StatusOptions,
+                    [.. _statuses], StatusUpcoming));
             var options = DisciplineOptions;
             if (options.Count >= 2)
                 categories.Add(new("discipline", Localizer["Filter.Category.Discipline"].Value, "discipline-tag", FilterCategoryKind.Multi,
@@ -992,9 +993,23 @@
     private static string StatusOf(TItem item) => item.IsCancelled ? StatusCancelled : item.EndUtc < DateTimeOffset.UtcNow ? StatusPast : StatusUpcoming;
 
     // Range-pick has no filter row, so there is nothing to widen the default with — it shows every event.
-    private bool _statusOff;
+    // The old phone screen: below 768 px with Release.Calendar.PhoneBoards off, where no filter is drawn — so «Майбутні» would hide the ended classes with nothing to bring them back.
+    // The one predicate for both the category and its effect, and it goes with the flag (and with the width JS tells us in PhoneWidth).
+    private bool _narrow;
 
-    private bool MatchesStatus(TItem item) => RangeMode || _statusOff || (_statuses.Count == 0 ? StatusOf(item) == StatusUpcoming : _statuses.Contains(StatusOf(item)));
+    private bool OldPhoneScreen => _narrow && !PhoneBoards;
+
+    [JSInvokable]
+    public Task PhoneWidth(bool narrow) => InvokeAsync(() =>
+    {
+        if (_narrow == narrow)
+            return;
+        _narrow = narrow;
+        Rebuild();
+        StateHasChanged();
+    });
+
+    private bool MatchesStatus(TItem item) => RangeMode || OldPhoneScreen || (_statuses.Count == 0 ? StatusOf(item) == StatusUpcoming : _statuses.Contains(StatusOf(item)));
 
     private IReadOnlyList<FilterOption> FormatOptions => [.. _loaded
         .Select(i => i.ClassFormat)
@@ -1607,12 +1622,6 @@
             await ReadHiddenSourcesAsync();
         }
 
-        if (!_widthRead && !PhoneBoards && !RangeMode && _state == CalState.Loaded)
-        {
-            _widthRead = true;
-            await ReadPhoneWidthAsync();
-        }
-
         if (!_hoursRead && _mode == CalendarMode.Week && !RangeMode)
         {
             _hoursRead = true;
@@ -1677,25 +1686,6 @@
         _panelRaised = true;
         StateHasChanged();
     });
-
-    private bool _widthRead;
-
-    // Below 768 without the phone boards no filter is drawn, so «Майбутні» would hide the ended classes with nothing to bring them back; a failed read leaves the default on.
-    private async Task ReadPhoneWidthAsync()
-    {
-        try
-        {
-            _prefsModule ??= await PrefsModuleAsync();
-            if (await _prefsModule.InvokeAsync<bool>("isPhoneWidth"))
-            {
-                _statusOff = true;
-                Rebuild();
-                StateHasChanged();
-            }
-        }
-        catch (JSException) { }
-        catch (JSDisconnectedException) { }
-    }
 
     // #6962 — a failed or blocked read means "all shown", the owner's default; it never blocks the calendar.
     private async Task ReadHiddenSourcesAsync()
