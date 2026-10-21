@@ -236,6 +236,10 @@ namespace FlowOS.Modules.Payments.Infrastructure.Persistence.Migrations
                         .HasColumnType("timestamp with time zone")
                         .HasColumnName("last_reminder_requested_at");
 
+                    b.Property<DateTimeOffset?>("PayByUtc")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("pay_by_utc");
+
                     b.Property<Guid>("TenantId")
                         .HasColumnType("uuid")
                         .HasColumnName("tenant_id");

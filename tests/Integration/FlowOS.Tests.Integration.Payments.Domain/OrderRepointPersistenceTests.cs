@@ -38,6 +38,38 @@ public sealed class OrderRepointPersistenceTests(SharedPostgresContainer postgre
             .UseNpgsql(_connectionString)
             .Options;
 
+    // #8150 — the deadline is a column (the migration), and the status read hands it to the student's row: written, then read back from ANOTHER context through the same handler the
+    // feed uses. A fake repository cannot tell a column from a field.
+    [Fact]
+    public async Task TheDeadlineOfAnOrder_IsPersisted_AndTheStatusReadReturnsIt()
+    {
+        await using (var ctx = new PaymentsDbContext(Options()))
+            await ctx.Database.MigrateAsync();
+
+        var tenant = TenantId.New();
+        var client = PaymentClientId.ForCrmClient(Guid.NewGuid());
+        const string withDeadline = "booking-33333333-3333-3333-3333-333333333333";
+        const string withoutDeadline = "booking-44444444-4444-4444-4444-444444444444";
+        var payBy = new DateTimeOffset(2026, 10, 25, 14, 30, 0, TimeSpan.Zero);
+
+        await using (var ctx = new PaymentsDbContext(Options()))
+        {
+            ctx.Orders.Add(Order.Create(tenant, ConnectionOwner.Studio(tenant), client, withDeadline, 35000, "Хатха", DateTimeOffset.UtcNow, payByUtc: payBy));
+            ctx.Orders.Add(Order.Create(tenant, ConnectionOwner.Studio(tenant), client, withoutDeadline, 35000, "Хатха", DateTimeOffset.UtcNow));
+            await ctx.SaveChangesAsync();
+        }
+
+        await using var read = new PaymentsDbContext(Options());
+        var handler = new GetPaymentStatusByOrderIdQueryHandler(new PaymentRepository(read), new OrderRepository(read));
+
+        var stated = await handler.HandleAsync(new GetPaymentStatusByOrderIdQuery(tenant, withDeadline), CancellationToken.None);
+        var none = await handler.HandleAsync(new GetPaymentStatusByOrderIdQuery(tenant, withoutDeadline), CancellationToken.None);
+
+        Assert.Equal(payBy, stated.PayByUtc);
+        Assert.Equal(35000, stated.OutstandingKopecks);
+        Assert.Null(none.PayByUtc);
+    }
+
     [Fact]
     public async Task RepointingASettledOrder_Persists_AndTheNewBookingReadsAsPaid()
     {
