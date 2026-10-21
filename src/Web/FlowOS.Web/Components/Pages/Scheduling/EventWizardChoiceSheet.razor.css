@@ -1,0 +1,16 @@
+/* SPDX-License-Identifier: Apache-2.0 */
+/* #7431 — boards EventOrg / EventTeach: serif title, hairline rows, the chosen one in the stronger ink with a tick, the foot action in the ink of the take colour. Tokens only. */
+.wzc { display: flex; flex-direction: column; gap: 8px; padding: 8px 24px 96px; }
+.wzc-title { margin: 0 0 8px; font: 500 22px/1.2 var(--serif); color: var(--sumi); }
+.wzc-empty { margin: 0; color: var(--sumi-2); }
+.wzc-list { list-style: none; margin: 0; padding: 0; }
+.wzc-item {
+    display: flex; align-items: center; gap: 12px; width: 100%; min-height: 56px; padding: 8px 0;
+    border: 0; border-bottom: 1px solid var(--line-1); background: none; font: inherit; text-align: left; color: var(--sumi); cursor: pointer;
+}
+.wzc-item--on .wzc-name { font-weight: 700; }
+.wzc-item:focus-visible, .wzc-add:focus-visible { outline: 2px solid var(--take); outline-offset: 2px; }
+.wzc-name { flex: 1 1 auto; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.wzc-role { flex: 0 0 auto; font-size: 14px; color: var(--sumi-2); }
+.wzc-tick { flex: 0 0 18px; text-align: right; color: var(--sumi); }
+.wzc-add { align-self: flex-start; min-height: 44px; padding: 0; border: 0; background: none; font: inherit; font-weight: 700; color: var(--take-ink); cursor: pointer; }

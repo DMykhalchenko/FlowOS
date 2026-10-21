@@ -39,8 +39,9 @@ public sealed class EventWizardHostTests : FlowOSTestContext
 
     private async Task PickTeacherAsync(IRenderedComponent<EventWizardHost> cut)
     {
-        await cut.InvokeAsync(() => cut.Find(".wzl-row").Click());      // «Веде» is a row that opens the sheet «Хто веде» (#7431 S4)
-        await cut.InvokeAsync(() => cut.FindAll(".wzl-item")[0].Click());
+        await cut.InvokeAsync(() => cut.Find(".wzr-row").Click());      // «Веде» is a row that opens the sheet «Хто веде» (board EventTeach)
+        await cut.InvokeAsync(() => cut.FindAll(".wzc-item")[0].Click());
+        await cut.InvokeAsync(() => Dock.Current!.Keys!.Last().OnClick.InvokeAsync());   // «Обрати»
     }
 
     // On step 1: pick the single discipline chip (the final publish pass refuses with none).
@@ -99,6 +100,22 @@ public sealed class EventWizardHostTests : FlowOSTestContext
         Assert.Equal("step", cut.FindAll(".wiz-seg")[4].GetAttribute("aria-current"));
     }
 
+    // The choice sheet takes the dock over («Назад · Обрати») and must hand it back: the dock is not a stack, so a sheet that only exits leaves the wizard with no keys at all.
+    [Fact]
+    public async Task AfterTheLeaderSheetCloses_TheWizardsOwnKeysAreBack()
+    {
+        var cut = Render<EventWizardHost>(p => p.Add(x => x.Halls, OneHall).Add(x => x.Instructors, OneTeacher));
+        await NameItAsync(cut);
+        await cut.InvokeAsync(() => cut.FindAll(".wiz-seg")[3].Click());
+        var before = KeyLabels();
+
+        await cut.InvokeAsync(() => cut.Find(".wzr-row").Click());
+        Assert.Equal(["Back", "Choose"], KeyLabels());                       // the sheet's own dock
+        await cut.InvokeAsync(() => Dock.Current!.Keys!.First().OnClick.InvokeAsync());   // «Назад»
+
+        Assert.Equal(before, KeyLabels());
+    }
+
     // #7431 S4: the instructor the page just created through «+ Додати інструктора» becomes the leader, once, without a click in the sheet.
     [Fact]
     public async Task TheInstructorAddedFromTheSheet_BecomesTheLeader()
@@ -109,7 +126,7 @@ public sealed class EventWizardHostTests : FlowOSTestContext
 
         await cut.InvokeAsync(() => cut.FindAll(".wiz-seg")[3].Click());
 
-        Assert.Contains("Новий Інструктор", cut.Find(".wzl-row").TextContent);
+        Assert.Contains("Новий Інструктор", cut.Find(".wzr-row").TextContent);
     }
 
     // Review of #8156: choosing the instructor by adding one must clear «оберіть, хто веде» the way a pick in the sheet does — «Далі» with no leader shows the error, the
@@ -127,7 +144,7 @@ public sealed class EventWizardHostTests : FlowOSTestContext
         cut.Render(p => p.Add(x => x.Halls, OneHall).Add(x => x.Instructors, [added]).Add(x => x.InstructorToSelect, added.Id));
 
         cut.WaitForAssertion(() => Assert.Empty(cut.FindAll(".wzo-err")));
-        Assert.Contains("Новий Інструктор", cut.Find(".wzl-row").TextContent);
+        Assert.Contains("Новий Інструктор", cut.Find(".wzr-row").TextContent);
     }
 
     [Fact]
