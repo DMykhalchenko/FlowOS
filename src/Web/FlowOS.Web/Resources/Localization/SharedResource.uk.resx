@@ -3003,6 +3003,51 @@ Email: {Email}
   <data name="Wizard.Who.PayNoChannel" xml:space="preserve">
     <value>Передоплата — коли підключена оплата.</value>
   </data>
+  <data name="HostingRequest.Title" xml:space="preserve">
+    <value>Запит на заняття</value>
+  </data>
+  <data name="HostingRequest.Loading" xml:space="preserve">
+    <value>Завантаження…</value>
+  </data>
+  <data name="HostingRequest.Gone" xml:space="preserve">
+    <value>Цей запит уже не доступний: на нього відповіли, його скасували або він прострочений.</value>
+  </data>
+  <data name="HostingRequest.UnnamedTeacher" xml:space="preserve">
+    <value>Викладач</value>
+  </data>
+  <data name="HostingRequest.Wants" xml:space="preserve">
+    <value>хоче провести заняття у вас</value>
+  </data>
+  <data name="HostingRequest.When" xml:space="preserve">
+    <value>Коли</value>
+  </data>
+  <data name="HostingRequest.What" xml:space="preserve">
+    <value>Заняття</value>
+  </data>
+  <data name="HostingRequest.Seats" xml:space="preserve">
+    <value>Місць</value>
+  </data>
+  <data name="HostingRequest.Hall" xml:space="preserve">
+    <value>Зал</value>
+  </data>
+  <data name="HostingRequest.HallFree" xml:space="preserve">
+    <value>вільний</value>
+  </data>
+  <data name="HostingRequest.HallBusy" xml:space="preserve">
+    <value>зайнятий</value>
+  </data>
+  <data name="HostingRequest.NoHall" xml:space="preserve">
+    <value>немає залу, що вміщує заняття</value>
+  </data>
+  <data name="HostingRequest.Payment" xml:space="preserve">
+    <value>Розрахунок</value>
+  </data>
+  <data name="HostingRequest.PaymentRules" xml:space="preserve">
+    <value>за правилами студії</value>
+  </data>
+  <data name="HostingRequest.Decline" xml:space="preserve">
+    <value>Відхилити</value>
+  </data>
   <data name="Wizard.Who.PayOnSite" xml:space="preserve">
     <value>На місці</value>
   </data>

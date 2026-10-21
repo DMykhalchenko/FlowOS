@@ -119,6 +119,12 @@
         {
             <NeedsActionBlock Rows="NeedsActionRows" OnOpen="OpenActionAsync" />
         }
+
+        @* #7431 S6d — «Підтвердити заняття»: the studio's answer to a teacher's request (board HostingRequest). The studio is the item's own tenant, the answer is the account's to give. *@
+        @if (_hostingRequest is { } asked && asked.Item.TenantId is { } askedStudio)
+        {
+            <HostingRequestSheet Actor="_actorId.Value" StudioTenantId="askedStudio" RequestId="asked.RequestId!.Value" OnClose="CloseHostingRequest" OnAnswered="HostingRequestAnswered" />
+        }
     }
     @if (_actorId is null && _initialized)
     {
@@ -2610,8 +2616,24 @@
     {
         if (row.SlotId is { } slotId)
             OpenClassFromDetail(slotId);
+        else if (row is { RequestId: not null, Item.TenantId: not null })
+            _hostingRequest = row;
 
         return Task.CompletedTask;
+    }
+
+    // The studio's sheet for a hosting request (S6d): opened from its row, closed by «Назад» or once the studio answered — then the list is read again, the row being gone.
+    private FlowOS.Web.Notifications.ActionItems.ActionItemRow? _hostingRequest;
+
+    private void CloseHostingRequest() => _hostingRequest = null;
+
+    // The item closes through the outbox a moment AFTER the answer, so a re-read now would bring the row back; it is taken off the list here, and the live signal (InboxLiveRefresh) reads
+    // the list again once the item is closed.
+    private void HostingRequestAnswered()
+    {
+        var answered = _hostingRequest?.RequestId;
+        _hostingRequest = null;
+        _actionRows = [.. _actionRows.Where(r => r.RequestId != answered)];
     }
 
     private async Task LoadActiveAsync()
