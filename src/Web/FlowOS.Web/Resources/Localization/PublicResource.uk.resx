@@ -5100,6 +5100,15 @@
   <data name="Filter.Category.Search" xml:space="preserve">
     <value>Пошук</value>
   </data>
+  <data name="Filter.Category.Period" xml:space="preserve">
+    <value>Період</value>
+  </data>
+  <data name="Filter.Category.View" xml:space="preserve">
+    <value>Вид</value>
+  </data>
+  <data name="Filter.PeriodHelp" xml:space="preserve">
+    <value>Період запамʼятовується для цієї стрічки на цьому пристрої.</value>
+  </data>
   <data name="Filter.Category.Discipline" xml:space="preserve">
     <value>Дисципліна</value>
   </data>

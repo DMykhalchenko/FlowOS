@@ -102,7 +102,8 @@ public sealed class FeedPageClassesFoldTests : FlowOSTestContext
         Assert.Null(line.Closest("[role=listitem]"));
         Assert.Equal("fd-period-line", cut.Find("[role=list]").LastElementChild!.ClassName);
 
-        await cut.InvokeAsync(() => cut.Find(".fd-period-line-action").Click());
+        // The old period line's own «Усе» — the filter's line carries a «Скинути» of the same class (S2b), which also leaves the sub-view.
+        await cut.InvokeAsync(() => cut.Find(".fd-period-line .fd-period-line-action").Click());
 
         cut.WaitForAssertion(() => Assert.Contains("Скасований клас", cut.Markup));
         Assert.Empty(cut.FindAll(".fd-period-line"));

@@ -47,13 +47,84 @@ public sealed class FeedPageFlowFilterTests : FlowOSTestContext
         Assert.Empty(cut.FindAll(".fd-filter-line"));
     }
 
+    // S2b (#8171): every feed cell carries the filter, the teacher's «Розклад» included.
     [Fact]
-    public void TheTeachersRozklad_HasNoFilterYet()
+    public void TheTeachersRozklad_CarriesTheFilterToo()
     {
         var cut = RenderFeed(FlowOSRoles.Teacher, $"/me/feed?group={FeedGroupPolicy.ScheduleId}");
 
         cut.WaitForAssertion(() => Assert.Contains("Віньяса-клас", cut.Markup));
-        Assert.Empty(cut.FindAll(".ff-fab"));
+        Assert.Single(cut.FindAll(".ff-fab"));
+    }
+
+    private static void OpenCategory(IRenderedComponent<CascadingValue<Task<AuthenticationState>>> cut, string label)
+    {
+        cut.Find(".ff-fab").Click();
+        cut.FindAll(".ff-cat").First(c => c.GetAttribute("aria-label")!.StartsWith(label)).Click();
+    }
+
+    // The fan, as the board FeedFan draws it: a single category names its value even at rest — «Період · Усе», «Вид · Відкриті» — and the disciplines come last.
+    [Fact]
+    public void TheFan_ListsSearch_Period_View_Discipline_InThatOrder_WithTheDefaultsNamed()
+    {
+        var cut = RenderFeed(FlowOSRoles.Host, $"/me/feed?group={FeedGroupPolicy.StudioId}");
+        cut.WaitForAssertion(() => Assert.Contains("Хатха-клас", cut.Markup));
+
+        cut.Find(".ff-fab").Click();
+
+        var names = cut.FindAll(".ff-fan-label").Select(l => l.TextContent.Replace("\u00A0", " ").Trim()).ToList();
+        Assert.Equal(4, names.Count);
+        Assert.Equal("Search", names[0]);
+        Assert.Equal("Period · All", names[1]);
+        Assert.StartsWith("View · ", names[2]);
+        Assert.Equal("Discipline", names[3]);
+        Assert.Empty(cut.FindAll(".ff-badge"));
+    }
+
+    [Fact]
+    public void PickingAPeriod_NarrowsTheList_NamesItInTheLine_AndResetPutsThePeriodBack()
+    {
+        var cut = RenderFeed(FlowOSRoles.Host, $"/me/feed?group={FeedGroupPolicy.StudioId}");
+        cut.WaitForAssertion(() => Assert.Contains("Хатха-клас", cut.Markup));
+
+        OpenCategory(cut, "Period");
+        cut.FindAll(".ff-seg .seg-item").First(o => o.TextContent.Contains("Week")).Click();
+
+        cut.WaitForAssertion(() => Assert.Contains("Week", cut.Find(".fd-filter-line .fd-filter-phone").TextContent));
+        cut.Find(".ff-fab").Click();
+        Assert.Equal("1", cut.Find(".ff-badge").TextContent);
+
+        cut.Find(".fd-filter-line button").Click();
+
+        cut.WaitForAssertion(() => Assert.Empty(cut.FindAll(".fd-filter-line")));
+        Assert.Empty(cut.FindAll(".ff-badge"));
+    }
+
+    [Fact]
+    public void PickingTheDefaultPeriod_AgainIsNotANarrowing()
+    {
+        var cut = RenderFeed(FlowOSRoles.Host, $"/me/feed?group={FeedGroupPolicy.StudioId}");
+        cut.WaitForAssertion(() => Assert.Contains("Хатха-клас", cut.Markup));
+
+        OpenCategory(cut, "Period");
+        cut.FindAll(".ff-seg .seg-item").First(o => o.TextContent.Contains("All")).Click();
+
+        Assert.Empty(cut.FindAll(".fd-filter-line"));
+        Assert.Empty(cut.FindAll(".ff-badge"));
+    }
+
+    [Fact]
+    public void PickingAnotherView_IsNamedInTheLine_AndResetGoesBackToTheFirst()
+    {
+        var cut = RenderFeed(FlowOSRoles.Host, $"/me/feed?group={FeedGroupPolicy.StudioId}");
+        cut.WaitForAssertion(() => Assert.Contains("Хатха-клас", cut.Markup));
+
+        OpenCategory(cut, "View");
+        cut.FindAll(".ff-seg .seg-item")[1].Click();
+
+        cut.WaitForAssertion(() => Assert.Contains("Ранкова чернетка", cut.Markup));
+        Assert.NotEmpty(cut.Find(".fd-filter-line .fd-filter-phone").TextContent);
+        Assert.Contains($"view={FeedGroupPolicy.ViewDrafts}", Services.GetRequiredService<NavigationManager>().Uri);
     }
 
     [Fact]
@@ -62,8 +133,7 @@ public sealed class FeedPageFlowFilterTests : FlowOSTestContext
         var cut = RenderFeed(FlowOSRoles.Host, $"/me/feed?group={FeedGroupPolicy.StudioId}");
         cut.WaitForAssertion(() => Assert.Contains("Хатха-клас", cut.Markup));
 
-        cut.Find(".ff-fab").Click();
-        cut.FindAll(".ff-cat")[1].Click();
+        OpenCategory(cut, "Discipline");
         var option = cut.FindAll(".ff-option")[0];
         var label = option.TextContent.Trim();
         option.Click();
@@ -87,14 +157,14 @@ public sealed class FeedPageFlowFilterTests : FlowOSTestContext
     {
         var cut = RenderFeed(FlowOSRoles.Host, $"/me/feed?group={FeedGroupPolicy.StudioId}");
         cut.WaitForAssertion(() => Assert.Contains("Хатха-клас", cut.Markup));
-        cut.Find(".ff-fab").Click();
-        cut.FindAll(".ff-cat")[1].Click();
-        cut.FindAll(".ff-option")[0].Click();
+        OpenCategory(cut, "Discipline");
+        var chosen = cut.FindAll(".ff-option")[0].TextContent.Trim();
 
         cut.FindAll(".ftb-views .seg-item")[1].Click();
 
         cut.WaitForAssertion(() => Assert.Contains("Ранкова чернетка", cut.Markup));
-        Assert.Empty(cut.FindAll(".fd-filter-line"));
+        // The drafts view is itself a narrowing now (named in the line), but the discipline is gone from it: the drafts rows carry none.
+        Assert.DoesNotContain(chosen, cut.Find(".fd-filter-line .fd-filter-phone").TextContent);
     }
 
     [Fact]
@@ -105,7 +175,8 @@ public sealed class FeedPageFlowFilterTests : FlowOSTestContext
 
         cut.Find(".ff-fab").Click();
 
-        Assert.Single(cut.FindAll(".ff-cat"));
+        Assert.DoesNotContain(cut.FindAll(".ff-cat"), c => c.GetAttribute("aria-label")!.StartsWith("Discipline"));
+        Assert.Contains(cut.FindAll(".ff-cat"), c => c.GetAttribute("aria-label")!.StartsWith("Search"));
     }
 
     private IRenderedComponent<CascadingValue<Task<AuthenticationState>>> RenderFeed(string role, string url)

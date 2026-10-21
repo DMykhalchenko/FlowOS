@@ -25,6 +25,56 @@ public sealed class FlowFilterTests : FlowOSTestContext
             .Add(x => x.Categories, categories)
             .Add(x => x.OnChange, Microsoft.AspNetCore.Components.EventCallback.Factory.Create<FilterChange>(this, c => onChange?.Invoke(c))));
 
+    // S2b (#8171): a single category with a default always names its value, as the boards' fan draws it («Період · Усе», «Вид · Відкриті»), and the default is no narrowing.
+    private static FilterCategory Period(params string[] selected) =>
+        new("period", "Період", "clock", FilterCategoryKind.Single,
+            [new("today", "Сьогодні"), new("week", "Тиждень"), new("all", "Усе")], selected, DefaultKey: "all", Help: "Період запамʼятовується для цієї стрічки на цьому пристрої.");
+
+    [Fact]
+    public void ASingleWithADefault_NamesItsDefaultAtRest_WithoutBeingANarrowing()
+    {
+        var cut = RenderFilter([Search(), Period()]);
+
+        cut.Find(".ff-fab").Click();
+
+        Assert.Equal("Період · Усе", cut.FindAll(".ff-fan-label")[1].TextContent.Replace("\u00A0", " ").Trim());
+        Assert.Equal("Період · Усе", cut.FindAll(".ff-cat")[1].GetAttribute("aria-label"));
+        Assert.Empty(cut.FindAll(".ff-lit"));
+        Assert.Empty(cut.FindAll(".ff-badge"));
+    }
+
+    [Fact]
+    public void ThePeriodCard_ShowsTheDefaultAsChosen_TheHintAndTheHelpLine()
+    {
+        var cut = RenderFilter([Search(), Period()]);
+        cut.Find(".ff-fab").Click();
+        cut.FindAll(".ff-cat")[1].Click();
+
+        // Board FeedCard: three short options are the underlined segment, the default chosen, and the hint on the right says «Усі» — not the default's name.
+        var options = cut.FindAll(".ff-seg .seg-item");
+        Assert.Equal(["Сьогодні", "Тиждень", "Усе"], options.Select(o => o.TextContent.Trim()));
+        Assert.Equal(["false", "false", "true"], options.Select(o => o.GetAttribute("aria-checked")));
+        Assert.Empty(cut.FindAll(".ff-option"));
+        Assert.Equal("All", cut.Find(".ff-card-hint").TextContent.Trim());
+        Assert.Equal("Період запамʼятовується для цієї стрічки на цьому пристрої.", cut.Find(".ff-card-help").TextContent.Trim());
+    }
+
+    [Fact]
+    public void PickingTheDefault_SendsNothing_AndAnotherOptionSendsItsKey()
+    {
+        FilterChange? last = null;
+        var cut = RenderFilter([Search(), Period("week")], c => last = c);
+        cut.Find(".ff-fab").Click();
+        cut.FindAll(".ff-cat")[1].Click();
+
+        Assert.Equal(["false", "true", "false"], cut.FindAll(".ff-seg .seg-item").Select(o => o.GetAttribute("aria-checked")));
+        cut.FindAll(".ff-seg .seg-item")[2].Click();   // «Усе», the default → back to nothing
+
+        Assert.NotNull(last);
+        Assert.Equal("period", last!.CategoryId);
+        Assert.Empty(last.Values);
+    }
+
     [Fact]
     public void AtRest_NothingIsOpenAndThereIsNoBadge()
     {
