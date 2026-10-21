@@ -3,6 +3,7 @@
 @using System.Globalization
 @using FlowOS.Web.Feed
 @inject FlowOS.Web.Scheduling.StudioTime StudioTime
+@inject FlowOS.BuildingBlocks.Application.Releases.IReleaseFlagGate ReleaseGate
 @inject IStringLocalizer<PublicResource> Localizer
 @inject NavigationManager Nav
 @inject IJSRuntime JS
@@ -15,7 +16,7 @@
      Mode=Week  → a feed-barrel day list of FlowFeedItem rows.
    Supersedes FlowMonthGrid + FlowCalendarGrid. *@
 
-<div @ref="_shell" class="fcal-shell fcal-shell--@(_mode == CalendarMode.Week ? "week" : "month") @(_mode == CalendarMode.Month && _panelDay is not null ? "fcal-shell--has-panel" : "") @(_mode == CalendarMode.Month && _panelDay is not null && !_panelUserOpened ? "fcal-shell--panel-default" : "") @(TextOn ? "fcal-shell--text" : "")">
+<div @ref="_shell" class="fcal-shell fcal-shell--@(_mode == CalendarMode.Week ? "week" : "month") @(PhoneBoards ? "fcal-shell--phone" : "") @(_mode == CalendarMode.Month && _panelDay is not null ? "fcal-shell--has-panel" : "") @(_mode == CalendarMode.Month && _panelDay is not null && !_panelUserOpened ? "fcal-shell--panel-default" : "") @(TextOn ? "fcal-shell--text" : "")">
     @* Header — paging arrows at the far edges, the Тиждень/Місяць toggle centred; below it a quiet
        period line names the month + year (e.g. «Липень 2026»), not just the year (§5, TRC-CALENDAR-001).
        The selected day's full date reads in the day-detail inspector, not repeated here (#2068). *@
@@ -119,6 +120,18 @@
                      @onclick="() => OnCellClick(c)"
                      @onkeydown="@(async (e) => { if (e.Key == "Enter" || e.Key == " ") await OnCellClick(c); })">
                     <span class="fcal-cell-num @(c.IsToday ? "fcal-cell-num--today" : "")">@c.Date.Day</span>
+
+                    @if (PhoneBoards)
+                    {
+                        @* C6 (board CalendarMonth): below 768 the month is the numbers with a dot per role under each date; the event lines are not drawn there. The dots are the
+                           distinct roles of the day's events (C7: CalendarEventRole), in the legend's order. *@
+                        <span class="fcal-dots" aria-hidden="true">
+                            @foreach (var role in DotRoles(c))
+                            {
+                                <i class="fcal-dot fcal-dot--@role.ToString().ToLowerInvariant()"></i>
+                            }
+                        </span>
+                    }
 
                     @if (c.Items.Count > 0)
                     {
@@ -537,6 +550,14 @@
     }
 
     private sealed record DayCell(DateOnly Date, bool IsCurrentMonth, bool IsToday, List<TItem> Items);
+
+    // C6 (#8201): the phone calendar by the boards, built in slices behind Release.Calendar.PhoneBoards — dark until its zones match CalendarMonth / Calendar.
+    private bool PhoneBoards => ReleaseGate.IsEnabled(FlowOS.BuildingBlocks.Application.Releases.ReleaseFlags.CalendarPhoneBoards);
+
+    // The dots under a date: one per distinct role the day's events have, in the legend's order (● викладаю, ■ мій простір, ○ відвідую). An event with no role (a followed class
+    // the person has not booked) draws none.
+    private static IEnumerable<CalendarEventRole> DotRoles(DayCell cell) =>
+        cell.Items.Select(i => i.CalendarRole).OfType<CalendarEventRole>().Distinct().Order();
     private sealed record WeekDay(string DayName, string DayNum, DateOnly Date, bool IsToday, List<TItem> Items);
 
     private CalState _state = CalState.Loading;
