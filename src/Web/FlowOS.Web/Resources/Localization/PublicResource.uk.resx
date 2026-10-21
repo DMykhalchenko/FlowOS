@@ -5291,6 +5291,7 @@
   </data>
   <data name="Calendar.PhoneError.Retry" xml:space="preserve">
     <value>Спробувати ще</value>
+  </data>
   <data name="Calendar.Hours" xml:space="preserve">
     <value>Години</value>
   </data>
