@@ -184,6 +184,12 @@ internal sealed class FakeScheduleSlotRepository : IScheduleSlotRepository
             && s.ScheduledRange.StartUtc >= fromUtc
             && s.ScheduledRange.StartUtc < toUtc));
 
+    public Task RemoveAsync(ScheduleSlot slot, CancellationToken cancellationToken)
+    {
+        _store.Remove(slot);
+        return Task.CompletedTask;
+    }
+
     public Task AddAsync(ScheduleSlot slot, CancellationToken cancellationToken)
     {
         if (AddFailure?.Invoke(++_adds) is { } failure) throw failure;

@@ -266,6 +266,8 @@ public sealed class ScheduleSlotRepository : IScheduleSlotRepository
             || s.Format == FlowOS.BuildingBlocks.Domain.Online.ClassFormat.Hybrid)
             && (excludeSlotId == null || s.Id != excludeSlotId)
             && s.Status != ScheduleSlotStatus.Cancelled
+            // A teacher's draft of a request to a foreign studio (organiser HostStudio, owner the teacher) is not yet a class of hers: it would run under that studio's limits (D21-O2).
+            && s.Organizer.Kind != SlotOrganizerKind.HostStudio
             && s.Owner.Kind == owner.Kind
             && s.Owner.Id == owner.Id
             && s.TimeRange!.Value.StartUtc >= fromUtc
@@ -275,6 +277,12 @@ public sealed class ScheduleSlotRepository : IScheduleSlotRepository
     public Task AddAsync(ScheduleSlot slot, CancellationToken cancellationToken)
     {
         _db.ScheduleSlots.Add(slot);
+        return Task.CompletedTask;
+    }
+
+    public Task RemoveAsync(ScheduleSlot slot, CancellationToken cancellationToken)
+    {
+        _db.ScheduleSlots.Remove(slot);
         return Task.CompletedTask;
     }
 

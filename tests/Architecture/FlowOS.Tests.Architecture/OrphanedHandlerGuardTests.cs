@@ -279,6 +279,7 @@ public sealed class OrphanedHandlerGuardTests
         // cancel actions are #7431, whose canon spec+mockup is the hard gate before the Web client (ADR-0014) is
         // written. ConfirmSlotHostingRequestHandler is not here — ScheduleSlot.CreateHostedClass names it as its one
         // producer, which the guard counts as a caller. The expiry sweeper calls ExpireDueSlotHostingRequestsHandler.
+        ["SendSlotHostingRequestFromDraftHandler"] = "#7431 — «Надіслати студії» on the teacher's saved draft of a request (board EventOrgReq) is the first caller; the requester comes from the session, never a request field",
         ["SendSlotHostingRequestHandler"] = "#7431 — the teacher's «Надіслати студії» on the event wizard's organiser row is the first caller; the requester comes from the session, never a request field",
         ["DeclineSlotHostingRequestHandler"] = "#7431 — the studio's «Відхилити» on the «Потребує дії» item is the first caller (this task built the handler)",
         ["CancelSlotHostingRequestHandler"] = "#7431 — the teacher's and studio's «Скасувати» on the pending request is the first caller (this task built the handler)",

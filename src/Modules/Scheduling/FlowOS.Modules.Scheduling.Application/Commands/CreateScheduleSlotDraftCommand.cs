@@ -52,10 +52,10 @@ public sealed class CreateScheduleSlotDraftHandler
         if (command.StartUtc.HasValue != command.EndUtc.HasValue)
             throw new InvalidOperationException("schedule.slot_invalid_time_range");
 
-        // DEC-249 item 6 (#7421) — a foreign-studio organiser is a hosting request (DEC-249 D21-K1), refused
-        // here in #7421; a named organiser otherwise satisfies the owner requirement on its own.
-        if (command.Organizer is { Kind: SlotOrganizerKind.HostStudio })
-            throw new InvalidOperationException("schedule.hosting_request_required");
+        // D21-O3 — a foreign-studio organiser makes this the teacher's draft of a REQUEST, not a class: it is the teacher's alone (no tenant, no hall,
+        // no instructor of that studio) and the studio learns of it only when it is sent (the send-from-draft command).
+        if (command.Organizer is { Kind: SlotOrganizerKind.HostStudio } hosting)
+            return await CreateRequestDraftAsync(command, hosting, cancellationToken).ConfigureAwait(false);
 
         // A default(SlotOrganizer) is non-null (Id = Guid.Empty); refuse it here as the domain does, so it
         // cannot pose as a named organiser and slip past the owner-required guard below.
@@ -93,6 +93,38 @@ public sealed class CreateScheduleSlotDraftHandler
             command.MeetingLink,
             organisedBy: command.Organizer,
             paymentTerms: command.PaymentTerms);
+
+        await _repository.AddAsync(slot, cancellationToken).ConfigureAwait(false);
+        await _repository.SaveChangesAsync(cancellationToken).ConfigureAwait(false);
+
+        return slot.Id;
+    }
+
+    private async Task<ScheduleSlotId> CreateRequestDraftAsync(CreateScheduleSlotDraftCommand command, SlotOrganizer hosting, CancellationToken cancellationToken)
+    {
+        // The draft belongs to a person, so the person must be named; a tenant, a hall or a studio instructor would put it where the asked studio (or the
+        // teacher's own) could see it, and the foreign studio's hall is assigned by the studio when it confirms.
+        if (command.CreatedByActorId is not { } teacher)
+            throw new InvalidOperationException("slot_hosting.requester_required");
+
+        if (command.TenantId is not null || command.HallId is not null || command.InstructorId is not null)
+            throw new InvalidOperationException("schedule.hosting_request_draft_is_personal");
+
+        if (command.StartUtc.HasValue != command.EndUtc.HasValue)
+            throw new InvalidOperationException("schedule.slot_invalid_time_range");
+
+        var slot = ScheduleSlot.CreateHostingRequestDraft(
+            teacher,
+            new TenantId(hosting.Id),
+            command.Title,
+            command.StartUtc is { } start && command.EndUtc is { } end ? new TimeRange(start, end) : null,
+            command.Capacity,
+            command.Discipline,
+            command.PriceKopecks,
+            command.Description,
+            command.Format,
+            command.MeetingLink,
+            command.PaymentTerms);
 
         await _repository.AddAsync(slot, cancellationToken).ConfigureAwait(false);
         await _repository.SaveChangesAsync(cancellationToken).ConfigureAwait(false);
