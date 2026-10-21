@@ -1,0 +1,93 @@
+// SPDX-License-Identifier: Apache-2.0
+using FlowOS.BuildingBlocks.Domain.Platform;
+using FlowOS.BuildingBlocks.Domain.Tenancy;
+using FlowOS.Modules.Practitioner.Application.Queries;
+using FlowOS.Modules.Scheduling.Application.Queries;
+using FlowOS.Modules.Scheduling.Domain.Entities;
+using FlowOS.Web.Practitioner;
+using FlowOS.Web.Scheduling;
+using Microsoft.Extensions.DependencyInjection;
+using NSubstitute;
+using Xunit;
+
+namespace FlowOS.Tests.Component;
+
+// #7431 S6a — who a teacher may send a hosting request to: an Active collaboration AND a roster entry linked to her in that studio (DEC-254). The send command does not check
+// eligibility, so this read is the gate the wizard stands behind.
+public sealed class HostingRequestClientTests
+{
+    private static readonly PlatformActorId Teacher = PlatformActorId.New();
+
+    private static CollaborationDto Collaboration(Guid tenant, string name, string status = "Active") =>
+        new(Guid.NewGuid(), tenant, Teacher.Value, Guid.NewGuid(), status, false, TenantName: name);
+
+    private static StudioInstructor LinkedRosterEntry(TenantId tenant)
+    {
+        var entry = StudioInstructor.Create(tenant, "Марія");
+        entry.LinkActor(Teacher);
+        return entry;
+    }
+
+    private static HostingRequestClient ClientFor(IReadOnlyList<CollaborationDto> collaborations, IReadOnlyList<StudioInstructor> roster)
+    {
+        var collabClient = Substitute.For<ICollaborationClient>();
+        collabClient.GetActiveCollaborationsAsync(Teacher, Arg.Any<CancellationToken>()).Returns(collaborations.Where(c => c.Status == "Active").ToList());
+        var instructors = Substitute.For<IStudioInstructorRepository>();
+        instructors.GetByLinkedActorIdsAsync(Arg.Any<IReadOnlyList<PlatformActorId>>(), Arg.Any<CancellationToken>()).Returns(roster);
+
+        var services = new ServiceCollection();
+        services.AddSingleton(collabClient);
+        services.AddSingleton(instructors);
+        return new HostingRequestClient(services.BuildServiceProvider().GetRequiredService<IServiceScopeFactory>());
+    }
+
+    [Fact]
+    public async Task AStudioWithAnActiveCollaborationAndALinkedRosterEntry_IsOffered()
+    {
+        var studio = TenantId.New();
+
+        var result = await ClientFor([Collaboration(studio.Value, "Йога-лофт «Тиша»")], [LinkedRosterEntry(studio)])
+            .GetRequestableStudiosAsync(Teacher, CancellationToken.None);
+
+        var offered = Assert.Single(result);
+        Assert.Equal(studio.Value, offered.TenantId);
+        Assert.Equal("Йога-лофт «Тиша»", offered.Name);
+    }
+
+    [Fact]
+    public async Task AnActiveCollaborationWithNoLinkedRosterEntry_IsNotOffered()
+    {
+        var studio = TenantId.New();
+
+        var result = await ClientFor([Collaboration(studio.Value, "Студія «Рух»")], [])
+            .GetRequestableStudiosAsync(Teacher, CancellationToken.None);
+
+        Assert.Empty(result);
+    }
+
+    [Fact]
+    public async Task ALinkedRosterEntryWithoutAnActiveCollaboration_IsNotOffered()
+    {
+        var studio = TenantId.New();
+
+        var result = await ClientFor([Collaboration(studio.Value, "Студія «Рух»", status: "Paused")], [LinkedRosterEntry(studio)])
+            .GetRequestableStudiosAsync(Teacher, CancellationToken.None);
+
+        Assert.Empty(result);
+    }
+
+    [Fact]
+    public async Task OnlyTheStudioWhereBothHold_IsOffered_AndTheListIsByName()
+    {
+        var withRoster = TenantId.New();
+        var withoutRoster = TenantId.New();
+        var other = TenantId.New();
+
+        var result = await ClientFor(
+                [Collaboration(withRoster.Value, "Яблуня"), Collaboration(withoutRoster.Value, "Без запису"), Collaboration(other.Value, "Абрикос")],
+                [LinkedRosterEntry(withRoster), LinkedRosterEntry(other)])
+            .GetRequestableStudiosAsync(Teacher, CancellationToken.None);
+
+        Assert.Equal(["Абрикос", "Яблуня"], result.Select(s => s.Name));
+    }
+}
