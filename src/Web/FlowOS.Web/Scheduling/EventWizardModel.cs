@@ -40,6 +40,16 @@ public enum EventOrganiser
     Self = 1,
 }
 
+// Step 4 «Перше заняття» for «особисто» (board EventPayTerms, D21-P2): four quick choices that all become the one TrialOffer the slot stores. «Своя» is a percent the teacher
+// types; «−50%» is the same offer as a typed 50, kept as its own choice because the board draws it. Held by the wizard only, never persisted by ordinal.
+public enum EventTrial
+{
+    Full = 0,
+    Free = 1,
+    Half = 2,
+    Custom = 3,
+}
+
 public enum EventRepeat
 {
     Once = 0,
@@ -83,6 +93,7 @@ public enum WhoError
     TeacherRequired,
     SeatsInvalid,
     PriceNegative,
+    TrialPercentInvalid,
 }
 
 // #7317 — the state of the event wizard. It grows one step at a time: each step moves the fields it touches here from the flat form, and the rules that
@@ -152,6 +163,25 @@ public sealed class EventWizardModel
         RentalStudioId = null;
         RentalHallId = null;
     }
+
+    // The payment terms of a PERSONAL class (D21-P1/P2, board EventPayTerms): when the person pays, and the first-lesson offer. A studio's class takes the studio's own rules
+    // (its payment timing policy, the studio trial policy), so these are read only for «особисто» — TermsForSave is null for the studio.
+    public PaymentTiming PayTiming { get; set; } = PaymentTiming.OnSite;
+
+    public EventTrial Trial { get; set; } = EventTrial.Full;
+
+    // The percent of «Своя»; empty until the person types it, and a chosen «Своя» without a valid one stops step 4.
+    public int? CustomTrialPercent { get; set; }
+
+    public TrialOffer TrialOffer => Trial switch
+    {
+        EventTrial.Free => TrialOffer.Free,
+        EventTrial.Half => TrialOffer.OfPercent(50),
+        EventTrial.Custom when CustomTrialPercent is >= 1 and <= 99 => TrialOffer.OfPercent((byte)CustomTrialPercent.Value),
+        _ => TrialOffer.None,
+    };
+
+    public PaymentTerms? TermsForSave() => IsSelf ? PaymentTerms.Create(PayTiming, TrialOffer) : null;
     public Guid? HallId { get; set; }
     // The chosen hall's capacity travels with its id so the seat ceiling is a MODEL bound every path sees — the stepper,
     // a progress-jump and the save — not a UI-only clamp that holds solely while step 4 is on screen (code review #7317 S4a).
@@ -380,6 +410,8 @@ public sealed class EventWizardModel
             errors.Add(WhoError.SeatsInvalid);
         if (Price < 0)
             errors.Add(WhoError.PriceNegative);
+        if (IsSelf && Trial == EventTrial.Custom && CustomTrialPercent is not (>= 1 and <= 99))
+            errors.Add(WhoError.TrialPercentInvalid);
 
         return errors;
     }

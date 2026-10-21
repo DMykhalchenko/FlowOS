@@ -24,3 +24,38 @@
     text-decoration: underline; text-underline-offset: 3px;
 }
 .wzo-add:focus-visible { outline: 2px solid var(--take); outline-offset: 2px; }
+
+/* Board EventPayTerms (D21-P1/P2), measured at 390: the group labels read 12px/400 in the secondary ink, sentence case (the step's older labels are the small caps of the first
+   slices); the discount is one row — «Знижка на перше заняття» 15px on the left, the number 18px/700 underlined in the take green and «%» on the right. */
+.wzo-label-b { font-size: 12px; font-weight: 400; color: var(--sumi-2); }
+
+.wzo-disc {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    min-height: 44px;
+    padding: 6px 0;
+    border-bottom: 1px solid color-mix(in srgb, var(--sumi) 13%, transparent);
+    font-size: 15px;
+    color: var(--sumi);
+}
+
+.wzo-disc-v { display: inline-flex; align-items: baseline; gap: 6px; }
+
+.wzo-disc-in {
+    width: 56px;
+    padding: 2px 0;
+    border: 0;
+    border-bottom: 1px solid var(--take);
+    background: none;
+    font: 700 18px var(--sans);
+    color: var(--sumi);
+    text-align: right;
+    -moz-appearance: textfield;
+    appearance: textfield;
+}
+
+.wzo-disc-in::-webkit-outer-spin-button, .wzo-disc-in::-webkit-inner-spin-button { -webkit-appearance: none; margin: 0; }
+.wzo-disc-in:focus-visible { outline: 2px solid var(--take); outline-offset: 2px; }
+.wzo-disc-pct { font: 700 18px var(--sans); color: var(--sumi); }
