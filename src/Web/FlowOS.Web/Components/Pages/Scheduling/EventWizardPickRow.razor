@@ -1,0 +1,37 @@
+@* SPDX-License-Identifier: Apache-2.0 *@
+@using FlowOS.Web.Scheduling
+
+@* #7431 — a wizard step row that opens a choice sheet, as the boards EventOrg / EventTeach draw it: the small label above, then the leading mark, the chosen name, the role on the
+   right (when the board shows one) and a chevron. The row holds no state; the sheet it opens belongs to the caller. *@
+<div class="wzr">
+    <span class="wzr-label">@Label</span>
+    <button type="button" class="wzr-row" aria-haspopup="dialog" @onclick="OnOpen">
+        @if (Choice is { } chosen)
+        {
+            <EventWizardAvatar Kind="chosen.Avatar" Name="@chosen.Name" ImageUrl="@chosen.ImageUrl" />
+            <span class="wzr-name">@chosen.Name</span>
+            @if (ShowRole)
+            {
+                <span class="wzr-role">@chosen.Role</span>
+            }
+        }
+        else
+        {
+            <span class="wzr-placeholder">@Placeholder</span>
+        }
+        <span class="wzr-chev" aria-hidden="true">›</span>
+    </button>
+</div>
+
+@code {
+    [Parameter, EditorRequired] public string Label { get; set; } = string.Empty;
+
+    [Parameter] public WizardChoice? Choice { get; set; }
+
+    [Parameter] public string Placeholder { get; set; } = string.Empty;
+
+    /// <summary>The organiser row shows the role beside the name («мій простір»); the leader row does not (board EventTeach).</summary>
+    [Parameter] public bool ShowRole { get; set; }
+
+    [Parameter] public EventCallback OnOpen { get; set; }
+}

@@ -2916,12 +2916,6 @@ Submitted: {SubmittedAt}</value>
   <data name="Wizard.What.TypeSeries" xml:space="preserve">
     <value>Series of classes</value>
   </data>
-  <data name="Wizard.Organiser.OwnSpace" xml:space="preserve">
-    <value>{0} · my space</value>
-  </data>
-  <data name="Wizard.Organiser.Self" xml:space="preserve">
-    <value>{0} · in person</value>
-  </data>
   <data name="Wizard.Who.LeaderSheet" xml:space="preserve">
     <value>Who leads</value>
   </data>
@@ -2929,12 +2923,24 @@ Submitted: {SubmittedAt}</value>
     <value>Choose who leads</value>
   </data>
   <data name="Wizard.Who.RoleTeacher" xml:space="preserve">
-    <value>Teacher</value>
+    <value>teacher</value>
   </data>
   <data name="Wizard.Who.RoleInstructor" xml:space="preserve">
-    <value>Instructor</value>
+    <value>instructor</value>
   </data>
   <data name="Wizard.Who.AddInstructor" xml:space="preserve">
     <value>+ Add an instructor</value>
+  </data>
+  <data name="Wizard.Choose.Confirm" xml:space="preserve">
+    <value>Choose</value>
+  </data>
+  <data name="Wizard.Organiser.Sheet" xml:space="preserve">
+    <value>Who organises</value>
+  </data>
+  <data name="Wizard.Organiser.RoleSelf" xml:space="preserve">
+    <value>in person</value>
+  </data>
+  <data name="Wizard.Organiser.RoleOwnSpace" xml:space="preserve">
+    <value>my space</value>
   </data>
 </root>

@@ -2889,12 +2889,6 @@ Email: {Email}
   <data name="Wizard.What.TypeSeries" xml:space="preserve">
     <value>Серія занять</value>
   </data>
-  <data name="Wizard.Organiser.OwnSpace" xml:space="preserve">
-    <value>{0} · мій простір</value>
-  </data>
-  <data name="Wizard.Organiser.Self" xml:space="preserve">
-    <value>{0} · особисто</value>
-  </data>
   <data name="Wizard.Who.LeaderSheet" xml:space="preserve">
     <value>Хто веде</value>
   </data>
@@ -2902,12 +2896,24 @@ Email: {Email}
     <value>Оберіть, хто веде</value>
   </data>
   <data name="Wizard.Who.RoleTeacher" xml:space="preserve">
-    <value>Викладач</value>
+    <value>викладач</value>
   </data>
   <data name="Wizard.Who.RoleInstructor" xml:space="preserve">
-    <value>Інструктор</value>
+    <value>інструктор</value>
   </data>
   <data name="Wizard.Who.AddInstructor" xml:space="preserve">
     <value>+ Додати інструктора</value>
+  </data>
+  <data name="Wizard.Choose.Confirm" xml:space="preserve">
+    <value>Обрати</value>
+  </data>
+  <data name="Wizard.Organiser.Sheet" xml:space="preserve">
+    <value>Хто організовує</value>
+  </data>
+  <data name="Wizard.Organiser.RoleSelf" xml:space="preserve">
+    <value>особисто</value>
+  </data>
+  <data name="Wizard.Organiser.RoleOwnSpace" xml:space="preserve">
+    <value>мій простір</value>
   </data>
 </root>

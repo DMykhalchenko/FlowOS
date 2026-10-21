@@ -1,63 +1,19 @@
 @* SPDX-License-Identifier: Apache-2.0 *@
 @using FlowOS.Modules.Scheduling.Application.Queries
-@using FlowOS.Web.Components.Shared
 @using FlowOS.Web.Localization
+@using FlowOS.Web.Scheduling
 @inject IStringLocalizer<SharedResource> Shared
 
-@* #7431 S4 — step 4's «Веде» (D21-N1/N2): a pick row «Веде · <name> · <role> ›» that opens the sheet «Хто веде». The sheet lists the studio's leaders — a «викладач» (has an
-   account) with an avatar, an «інструктор» (no account, DEC-031) with a dashed circle — each with its role on the right, and «+ Додати інструктора» at the foot. The two words
-   are never mixed (D21-N1). It replaces the inline list the step had: that list showed names only and offered a way to add one only while it was empty. The row holds no state
-   but the open sheet; the choice goes up through OnSelect, the add through OnAdd (the page owns the quick-add sheet and the tenant). *@
+@* #7431 S4 — step 4's «Веде» (board EventTeach, D21-N1/N2): a row «<mark> Марія Бондар ›» that opens the sheet «Хто веде». The sheet lists the studio's leaders — a «викладач» (has an account, a filled
+   circle) before an «інструктор» (no account, DEC-031, a dashed circle), the role on the right, a tick on the current one, «+ Додати інструктора» at the foot and the dock «Назад · Обрати». The two
+   words are never mixed (D21-N1). The row holds no state but the open sheet; the choice goes up through OnSelect, the add through OnAdd (the page owns the quick-add sheet and the tenant). *@
 
-<div class="wzl">
-    <span class="wzl-label">@Shared["Wizard.Who.Teacher"]</span>
-    <button type="button" class="wzl-row" aria-haspopup="dialog" @onclick="Open">
-        @if (Selected is { } leader)
-        {
-            @Avatar(leader)
-            <span class="wzl-name">@leader.DisplayName</span>
-            <span class="wzl-role">@Role(leader)</span>
-        }
-        else
-        {
-            <span class="wzl-placeholder">@Shared["Wizard.Who.LeaderPick"]</span>
-        }
-        <span class="wzl-chev" aria-hidden="true">›</span>
-    </button>
-</div>
-
+<EventWizardPickRow Label="@Shared["Wizard.Who.Teacher"].Value" Choice="Current" Placeholder="@Shared["Wizard.Who.LeaderPick"].Value" OnOpen="Open" />
 @if (_open)
 {
-    <FlowSheet OnClose="Close" Label="@Shared["Wizard.Who.LeaderSheet"].Value">
-        <div class="wzl-sheet">
-            <p class="wzl-sheet-title">@Shared["Wizard.Who.LeaderSheet"]</p>
-            @if (Leaders.Count == 0)
-            {
-                <p class="wzl-empty">@Shared["Wizard.Who.TeachersEmpty"]</p>
-            }
-            else
-            {
-                <ul class="wzl-list">
-                    @foreach (var leader in Leaders)
-                    {
-                        var current = leader;
-                        <li>
-                            <button type="button" class="wzl-item" aria-current="@(current.Id == Selected?.Id ? "true" : null)" @onclick="@(() => PickAsync(current))">
-                                @Avatar(current)
-                                <span class="wzl-name">@current.DisplayName</span>
-                                <span class="wzl-role">@Role(current)</span>
-                            </button>
-                        </li>
-                    }
-                </ul>
-            }
-
-            @if (OnAdd.HasDelegate)
-            {
-                <button type="button" class="wzl-add" @onclick="AddAsync">@Shared["Wizard.Who.AddInstructor"]</button>
-            }
-        </div>
-    </FlowSheet>
+    <EventWizardChoiceSheet Title="@Shared["Wizard.Who.LeaderSheet"].Value" Choices="Choices" SelectedId="@Selected?.Id.ToString()" EmptyText="@Shared["Wizard.Who.TeachersEmpty"].Value"
+                            FooterAction="@(OnAdd.HasDelegate ? EventCallback.Factory.Create(this, AddAsync) : default)" FooterText="@Shared["Wizard.Who.AddInstructor"].Value"
+                            OnChosen="PickAsync" OnClose="Close" />
 }
 
 @code {
@@ -72,14 +28,25 @@
 
     private bool _open;
 
+    // Teachers before instructors, as the board orders them; the order inside each group is the roster's.
+    private IReadOnlyList<WizardChoice> Choices =>
+        [.. Leaders.OrderBy(l => l.LinkedActorId is null).Select(Map)];
+
+    private WizardChoice? Current => Selected is { } s ? Map(s) : null;
+
+    private WizardChoice Map(StudioInstructorDto leader) => leader.LinkedActorId is null
+        ? new WizardChoice(leader.Id.ToString(), leader.DisplayName, Shared["Wizard.Who.RoleInstructor"].Value, WizardAvatar.Dashed)
+        : new WizardChoice(leader.Id.ToString(), leader.DisplayName, Shared["Wizard.Who.RoleTeacher"].Value, WizardAvatar.Person, leader.AvatarUrl);
+
     private void Open() => _open = true;
 
     private void Close() => _open = false;
 
-    private async Task PickAsync(StudioInstructorDto leader)
+    private async Task PickAsync(string id)
     {
         _open = false;
-        await OnSelect.InvokeAsync(leader);
+        if (Leaders.FirstOrDefault(l => l.Id.ToString() == id) is { } leader)
+            await OnSelect.InvokeAsync(leader);
     }
 
     private async Task AddAsync()
@@ -87,24 +54,4 @@
         _open = false;
         await OnAdd.InvokeAsync();
     }
-
-    // One word for each kind and never a mix (D21-N1): an account makes a «викладач», no account an «інструктор».
-    private string Role(StudioInstructorDto leader) => leader.LinkedActorId is null ? Shared["Wizard.Who.RoleInstructor"].Value : Shared["Wizard.Who.RoleTeacher"].Value;
-
-    private RenderFragment Avatar(StudioInstructorDto leader) => __builder =>
-    {
-        var account = leader.LinkedActorId is not null;
-        <span class="@("wzl-av" + (account ? string.Empty : " wzl-av--dashed"))" aria-hidden="true">
-            @if (!string.IsNullOrWhiteSpace(leader.AvatarUrl))
-            {
-                <img src="@leader.AvatarUrl" alt="" />
-            }
-            else
-            {
-                @Initial(leader.DisplayName)
-            }
-        </span>
-    };
-
-    private static string Initial(string name) => string.IsNullOrWhiteSpace(name) ? "?" : name.Trim()[..1].ToUpperInvariant();
 }

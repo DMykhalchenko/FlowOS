@@ -6,6 +6,7 @@
 @using FlowOS.Web.Feed
 @using FlowOS.Web.Localization
 @using FlowOS.Web.Practitioner
+@using FlowOS.Web.Scheduling
 @using FlowOS.Web.Security
 @using Microsoft.AspNetCore.Components.Authorization
 @using Microsoft.AspNetCore.WebUtilities
@@ -15,21 +16,22 @@
 @inject IStudioSettingsClient StudioSettings
 @inject IPractitionerClient Practitioners
 
-@* #7431 — step 1's «Організатор» row (D21-O1, DEC-249): «Простір Дихання · мій простір ›», a pick row over the variants the person has. It replaces, inside the wizard, the
-   segmented control of the flat form (EventCreateModeSwitch): the wizard had NO way to the personal form, so a person with a studio and the Teacher role could not reach it with
-   the flag on. Two variants today — the studio's own space (this page) and «особисто» (the venue-less page, reached the same way the switch reaches it); a foreign studio
-   «за запитом» is a request and arrives with its own slice. A ROW that opens a sheet even with two variants — D21-O1 removed the segment of two (review of #8153). Renders nothing for anyone who has no choice (Host-only, tenant-less teachers) and in edit mode. *@
+@* #7431 — step 1's «Організатор» (board EventOrg, D21-O1): a row «<mark> Простір Дихання · мій простір ›» that opens the sheet «Хто організовує» — the person first («особисто»), then the
+   studio's own space («мій простір»), a tick on the current one, the dock «Назад · Обрати». It replaces, inside the wizard, the flat form's segmented switch (EventCreateModeSwitch): the wizard
+   had NO way to the personal form. Two variants today; a foreign studio «за запитом» is a request and arrives with its own slice, so it is not listed before it can be acted on. Renders nothing for
+   anyone who has no choice (Host-only, tenant-less teachers) and in edit mode. Choosing «особисто» goes where the switch went; choosing the studio's own space is this page. *@
 
 @if (_visible)
 {
-    <div class="wzor">
-        <OptionPicker TValue="string" Name="wzt-organiser" Label="@Shared["EventMode.Label"].Value" Options="_options" Value="@StudioKey"
-                      ValueChanged="OnChosen" Clearable="false" Mode="PickerMode.Sheet" />
-    </div>
+    <EventWizardPickRow Label="@Shared["EventMode.Label"].Value" Choice="_own" ShowRole="true" OnOpen="Open" />
+    @if (_open)
+    {
+        <EventWizardChoiceSheet Title="@Shared["Wizard.Organiser.Sheet"].Value" Choices="_choices" SelectedId="@OwnKey" OnChosen="Chosen" OnClose="Close" />
+    }
 }
 
 @code {
-    private const string StudioKey = "studio";
+    private const string OwnKey = "own";
     private const string SelfKey = "self";
 
     [CascadingParameter] private Task<AuthenticationState>? AuthenticationStateTask { get; set; }
@@ -37,8 +39,10 @@
     /// <summary>An existing class has no organiser choice: the two edit routes are separate pages.</summary>
     [Parameter] public bool Hidden { get; set; }
 
-    private IReadOnlyList<PickerOption<string>> _options = [];
+    private IReadOnlyList<WizardChoice> _choices = [];
+    private WizardChoice? _own;
     private bool _visible;
+    private bool _open;
     private bool _read;
 
     protected override async Task OnParametersSetAsync()
@@ -64,10 +68,11 @@
         if (Guid.TryParse(user.FindFirst(FlowClaimTypes.PlatformActorId)?.Value, out var actorId))
             ownName = await TryReadAsync(async () => (await Practitioners.GetOwnProfileAsync(new PlatformActorId(actorId), CancellationToken.None))?.DisplayName);
 
-        _options =
+        _own = new WizardChoice(OwnKey, Named(studioName, "EventMode.StudioFallback"), Shared["Wizard.Organiser.RoleOwnSpace"].Value, WizardAvatar.Space);
+        _choices =
         [
-            new(StudioKey, string.Format(Shared["Wizard.Organiser.OwnSpace"].Value, Named(studioName, "EventMode.StudioFallback"))),
-            new(SelfKey, string.Format(Shared["Wizard.Organiser.Self"].Value, Named(ownName, "EventMode.SelfFallback"))),
+            new WizardChoice(SelfKey, Named(ownName, "EventMode.SelfFallback"), Shared["Wizard.Organiser.RoleSelf"].Value, WizardAvatar.Person),
+            _own,
         ];
     }
 
@@ -85,9 +90,14 @@
         }
     }
 
+    private void Open() => _open = true;
+
+    private void Close() => _open = false;
+
     // The studio's own space is this page: choosing it again is nothing. «Особисто» is the venue-less form, reached with `replace` so Back does not ping-pong; only `?date=` travels.
-    private void OnChosen(string? key)
+    private void Chosen(string key)
     {
+        _open = false;
         if (key != SelfKey)
             return;
 

@@ -1,0 +1,118 @@
+@* SPDX-License-Identifier: Apache-2.0 *@
+@using FlowOS.Web.Components
+@using FlowOS.Web.Components.Shared
+@using FlowOS.Web.Localization
+@using FlowOS.Web.Scheduling
+@implements IDisposable
+@inject ShellDockState Dock
+@inject IStringLocalizer<SharedResource> Shared
+@inject IStringLocalizer<PublicResource> Public
+
+@* #7431 — the sheet of a wizard choice, as the boards EventOrg («Хто організовує») and EventTeach («Хто веде») draw it: a serif title, one line per choice (the leading
+   mark, the name, the role on the right, a tick on the chosen one), an optional action at the foot, and the dock «Назад · Обрати». A tap on a line marks it; nothing changes
+   until «Обрати». (The generic single-choice template SelectPhone closes at once; these two boards carry the confirm key, and the board of the screen is the one followed.) *@
+<FlowSheet OnClose="CloseAsync" Label="@Title">
+    <div class="wzc">
+        <p class="wzc-title">@Title</p>
+        @if (Choices.Count == 0)
+        {
+            <p class="wzc-empty">@EmptyText</p>
+        }
+        else
+        {
+            <ul class="wzc-list">
+                @foreach (var choice in Choices)
+                {
+                    var current = choice;
+                    var on = current.Id == _pending;
+                    <li>
+                        <button type="button" class="@("wzc-item" + (on ? " wzc-item--on" : string.Empty))" aria-current="@(on ? "true" : null)" @onclick="@(() => Mark(current.Id))">
+                            <EventWizardAvatar Kind="current.Avatar" Name="@current.Name" ImageUrl="@current.ImageUrl" />
+                            <span class="wzc-name">@current.Name</span>
+                            <span class="wzc-role">@current.Role</span>
+                            <span class="wzc-tick" aria-hidden="true">@(on ? "✓" : string.Empty)</span>
+                        </button>
+                    </li>
+                }
+            </ul>
+        }
+
+        @if (FooterAction.HasDelegate && !string.IsNullOrEmpty(FooterText))
+        {
+            <button type="button" class="wzc-add" @onclick="FooterAsync">@FooterText</button>
+        }
+    </div>
+</FlowSheet>
+
+@code {
+    [Parameter, EditorRequired] public string Title { get; set; } = string.Empty;
+
+    [Parameter] public IReadOnlyList<WizardChoice> Choices { get; set; } = [];
+
+    [Parameter] public string? SelectedId { get; set; }
+
+    [Parameter] public string EmptyText { get; set; } = string.Empty;
+
+    /// <summary>The foot action («+ Додати інструктора»): raised, never handled here. No delegate or no text = no such line.</summary>
+    [Parameter] public EventCallback FooterAction { get; set; }
+
+    [Parameter] public string? FooterText { get; set; }
+
+    [Parameter] public EventCallback<string> OnChosen { get; set; }
+
+    [Parameter] public EventCallback OnClose { get; set; }
+
+    private string? _pending;
+    private int _dockToken;
+    private bool _entered;
+
+    // The dock is not a stack (Enter replaces, Exit clears): the wizard's own keys «Назад · Чернетка · Далі» are the context this sheet takes over, so it remembers them and puts them
+    // back when it closes — otherwise the wizard is left with no keys at all (found by the host tests, not on a screen).
+    private DockContext? _previous;
+
+    protected override void OnParametersSet()
+    {
+        if (_entered)
+            return;
+
+        _entered = true;
+        _pending = SelectedId;
+        _previous = Dock.Current;
+        RefreshDock();
+    }
+
+    private void Mark(string id)
+    {
+        _pending = id;
+        RefreshDock();
+    }
+
+    private void RefreshDock()
+    {
+        Dock.Exit(_dockToken);
+        var keys = new List<DockKey>
+        {
+            DockKey.Exit(Public, EventCallback.Factory.Create(this, CloseAsync)),
+            new(Shared["Wizard.Choose.Confirm"].Value, "check", EventCallback.Factory.Create(this, ChooseAsync), DockKeyKind.Primary, Enabled: _pending is not null),
+        };
+
+        _dockToken = Dock.Enter(new DockContext(OnSave: EventCallback.Empty, SaveLabel: string.Empty, OnClose: () => { }, CloseLabel: string.Empty, Keys: keys));
+    }
+
+    private Task CloseAsync() => OnClose.InvokeAsync();
+
+    private async Task ChooseAsync()
+    {
+        if (_pending is { } id)
+            await OnChosen.InvokeAsync(id);
+    }
+
+    private Task FooterAsync() => FooterAction.InvokeAsync();
+
+    public void Dispose()
+    {
+        Dock.Exit(_dockToken);
+        if (_previous is not null)
+            Dock.Enter(_previous);
+    }
+}

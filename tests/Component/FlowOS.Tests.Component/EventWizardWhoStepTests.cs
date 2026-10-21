@@ -3,7 +3,9 @@ using Bunit;
 using FlowOS.Modules.Scheduling.Application.Queries;
 using FlowOS.Web.Components.Pages.Scheduling;
 using FlowOS.Web.Scheduling;
+using FlowOS.Web.Components;
 using Microsoft.AspNetCore.Components;
+using Microsoft.Extensions.DependencyInjection;
 using Xunit;
 
 namespace FlowOS.Tests.Component;
@@ -35,7 +37,7 @@ public sealed class EventWizardWhoStepTests : FlowOSTestContext
     [Fact]
     public void TheTeacherPicker_IsShown_AndItsErrorRendersWhenRefused()
     {
-        Assert.Single(RenderStep().FindAll(".wzl-row"));   // «Веде» is a pick row (D21-N2)
+        Assert.Single(RenderStep().FindAll(".wzr-row"));   // «Веде» is a pick row (board EventTeach)
         Assert.Single(RenderStep(false, WhoError.TeacherRequired).FindAll(".wzo-err"));
     }
 
@@ -47,8 +49,11 @@ public sealed class EventWizardWhoStepTests : FlowOSTestContext
             .Add(x => x.Instructors, OneTeacher)
             .Add(x => x.OnChanged, EventCallback.Factory.Create(this, () => _changes++)));
 
-        cut.Find(".wzl-row").Click();       // the row opens the sheet «Хто веде»
-        cut.Find(".wzl-item").Click();      // and a leader in it is the choice
+        cut.Find(".wzr-row").Click();       // the row opens the sheet «Хто веде»
+        cut.Find(".wzc-item").Click();      // a tap marks a leader; nothing changes yet
+        Assert.Null(_model.InstructorId);
+
+        ChooseOnTheDock(cut);               // «Обрати» (board EventTeach)
 
         Assert.Equal(OneTeacher[0].Id, _model.InstructorId);
     }
@@ -62,8 +67,8 @@ public sealed class EventWizardWhoStepTests : FlowOSTestContext
             .Add(x => x.Model, _model)
             .Add(x => x.OnAddInstructor, EventCallback.Factory.Create(this, () => added++)));
 
-        cut.Find(".wzl-row").Click();
-        cut.Find(".wzl-add").Click();
+        cut.Find(".wzr-row").Click();
+        cut.Find(".wzc-add").Click();
 
         Assert.Equal(1, added);
     }
@@ -78,25 +83,26 @@ public sealed class EventWizardWhoStepTests : FlowOSTestContext
             .Add(x => x.Model, _model)
             .Add(x => x.Instructors, [teacher, instructor]));
 
-        cut.Find(".wzl-row").Click();
-        var items = cut.FindAll(".wzl-item");
+        cut.Find(".wzr-row").Click();
+        var items = cut.FindAll(".wzc-item");
 
         Assert.Equal(2, items.Count);
-        Assert.Contains("Teacher", items[0].TextContent);
-        Assert.Contains("Instructor", items[1].TextContent);
-        Assert.Empty(items[0].QuerySelectorAll(".wzl-av--dashed"));
-        Assert.Single(items[1].QuerySelectorAll(".wzl-av--dashed"));
+        Assert.Contains("teacher", items[0].TextContent);       // roles are lower case on the board
+        Assert.Contains("instructor", items[1].TextContent);
+        Assert.Empty(items[0].QuerySelectorAll(".wza--dashed"));
+        Assert.Single(items[0].QuerySelectorAll(".wza--person"));
+        Assert.Single(items[1].QuerySelectorAll(".wza--dashed"));
     }
 
     [Fact]
     public void TheRow_ShowsTheChosenLeaderWithTheirRole_AndAPlaceholderBeforeAnyChoice()
     {
         var before = Render<EventWizardWhoStep>(p => p.Add(x => x.Model, _model).Add(x => x.Instructors, OneTeacher));
-        Assert.Contains("Choose who leads", before.Find(".wzl-row").TextContent);
+        Assert.Contains("Choose who leads", before.Find(".wzr-row").TextContent);
 
         _model.InstructorId = OneTeacher[0].Id;
         var after = Render<EventWizardWhoStep>(p => p.Add(x => x.Model, _model).Add(x => x.Instructors, OneTeacher));
-        Assert.Contains(OneTeacher[0].DisplayName, after.Find(".wzl-row").TextContent);
+        Assert.Contains(OneTeacher[0].DisplayName, after.Find(".wzr-row").TextContent);
     }
 
     [Fact]
@@ -173,5 +179,13 @@ public sealed class EventWizardWhoStepTests : FlowOSTestContext
             Assert.Contains("First class free", cut.Find(".wzo-fact").TextContent);
             Assert.Empty(cut.FindAll("[role=switch]"));   // a fact, never a switch
         }
+    }
+
+    // The sheet's dock is «Назад · Обрати»: the last key is the primary one, and only it changes anything.
+    private void ChooseOnTheDock(IRenderedComponent<EventWizardWhoStep> cut)
+    {
+        var key = Services.GetRequiredService<ShellDockState>().Current!.Keys!.Last();
+        Assert.Equal("Choose", key.Label);
+        cut.InvokeAsync(() => key.OnClick.InvokeAsync());
     }
 }
