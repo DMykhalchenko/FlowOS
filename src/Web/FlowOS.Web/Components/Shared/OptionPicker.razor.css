@@ -138,7 +138,8 @@
 .op-sheet-opt--sel button { color: var(--take-ink); font-weight: 600; }
 
 /* SelectPhoneMulti: a picked row keeps the ink and goes heavier (700, a row not picked 500); the selection itself is the tick box, not a green name. */
-.op-sheet-opt--multi button { font-weight: 500; }
+.op-sheet-list[aria-multiselectable="true"] { padding: 4px 0; }
+.op-sheet-opt--multi button { font-weight: 500; padding-left: 0; }   /* the tick box starts on the sheet's own left edge, under «Скасувати» (SelectPhoneMulti) */
 .op-sheet-opt--multi.op-sheet-opt--sel button { color: var(--sumi); font-weight: 700; }
 .op-sheet-opt--add button { color: var(--take-ink); }
 
@@ -412,7 +413,7 @@
     justify-content: space-between;
     gap: 8px;
     min-height: 52px;
-    padding: 0 18px;
+    padding: 0;   /* the sheet panel already insets the list; «N обрано» stands under the tick boxes, «Очистити» ends at the same inset */
     border-top: 1px solid var(--line-1);
     color: var(--sumi-2);
     font-size: 14px;

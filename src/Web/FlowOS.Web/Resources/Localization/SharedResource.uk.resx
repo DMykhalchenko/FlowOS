@@ -2311,7 +2311,7 @@ Email: {Email}
     <value>Тип</value>
   </data>
   <data name="Wizard.What.TypeClass" xml:space="preserve">
-    <value>Заняття</value>
+    <value>Групове</value>
   </data>
   <data name="Wizard.What.TypeMasterclass" xml:space="preserve">
     <value>Майстер-клас</value>
