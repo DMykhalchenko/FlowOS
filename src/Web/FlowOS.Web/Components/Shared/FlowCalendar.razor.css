@@ -1098,6 +1098,7 @@
 
     .fcal-wev:focus-visible { outline: var(--focus-ring); outline-offset: 1px; }
     .fcal-wev--space { border-left-color: var(--sumi-2); background: color-mix(in srgb, var(--sumi-2) 18%, transparent); }
+    .fcal-wev--none { border-left-color: var(--sumi-3); background: color-mix(in srgb, var(--sumi-3) 14%, transparent); }
     .fcal-wev--attending { border: 1.5px solid var(--sumi-2); background: transparent; border-radius: 10px; }
     .fcal-wev--past { opacity: .6; }
 

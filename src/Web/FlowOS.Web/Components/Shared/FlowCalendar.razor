@@ -541,32 +541,55 @@
     {
         var now = DateTimeOffset.UtcNow;
         var origin = WeekStartHour;
+        var gridEnd = WeekEndHour - origin;               // the grid's last line, in hours from its first
         var ordered = day.Items.OrderBy(i => i.StartUtc).ThenBy(i => i.EndUtc).ToList();
-        var lanes = new List<DateTimeOffset>();           // when each lane frees up
+
+        // Lanes by CLUSTER: a class shares its width only with the classes it chains into by overlap — a lone class between two overlapping pairs is full width, not narrowed
+        // by a collision elsewhere in the day.
         var laneOf = new Dictionary<Guid, int>();
+        var lanesOf = new Dictionary<Guid, int>();
+        var cluster = new List<TItem>();
+        var lanes = new List<DateTimeOffset>();           // when each lane of the cluster frees up
+        var clusterEnd = DateTimeOffset.MinValue;
+        void Close()
+        {
+            foreach (var member in cluster)
+                lanesOf[member.Id] = Math.Max(1, lanes.Count);
+            cluster.Clear();
+            lanes.Clear();
+        }
+
         foreach (var item in ordered)
         {
+            if (cluster.Count > 0 && item.StartUtc >= clusterEnd)
+                Close();
+
             var lane = lanes.FindIndex(free => free <= item.StartUtc);
             if (lane < 0) { lanes.Add(item.EndUtc); lane = lanes.Count - 1; }
             else lanes[lane] = item.EndUtc;
             laneOf[item.Id] = lane;
+            cluster.Add(item);
+            clusterEnd = cluster.Count == 1 ? item.EndUtc : (item.EndUtc > clusterEnd ? item.EndUtc : clusterEnd);
         }
 
-        var count = Math.Max(1, lanes.Count);
+        Close();
+
         return [.. ordered.Select(item =>
         {
             var start = StudioTime.ToDisplay(item.StartUtc);
-            var end = StudioTime.ToDisplay(item.EndUtc);
             var top = (start.Hour - origin) + start.Minute / 60.0;
-            var height = Math.Max(0.5, (item.EndUtc - item.StartUtc).TotalHours);
+            // A class that runs past the grid's last line (past midnight) is cut there, not drawn hanging below the column.
+            var height = Math.Max(0.5, Math.Min((item.EndUtc - item.StartUtc).TotalHours, Math.Max(0.5, gridEnd - top)));
             var facts = ClassRowPolicy.For(item, now, hasExternalAlert: false);
             var ended = item.EndUtc <= now;
             var (state, tone) = facts.Alert == ClassRowAlertKind.Moved ? (Localizer["Calendar.WeekMoved"].Value, "warn")
                 : Role == CalendarRole.Creator && ended && !IsClosed(item) && !item.IsCancelled ? (Localizer["Calendar.WeekMark"].Value, "warn")
                 : (ClassRowStateText.For(facts, Localizer), facts.State is ClassRowStateKind.Paused or ClassRowStateKind.Cancelled ? "warn" : facts.State == ClassRowStateKind.Booked ? "good" : "plain");
-            return new WeekBlock(item, top, height, 100.0 * laneOf[item.Id] / count, 100.0 / count,
+            var lanesInCluster = lanesOf[item.Id];
+            return new WeekBlock(item, top, height, 100.0 * laneOf[item.Id] / lanesInCluster, 100.0 / lanesInCluster,
                 start.ToString("HH:mm", CultureInfo.InvariantCulture), state, tone,
-                item.CalendarRole switch { CalendarEventRole.OwnSpace => "space", CalendarEventRole.Attending => "attending", _ => "teaching" },
+                // A row with no role is not «teaching»: it gets the neutral block, as its dot does in the month.
+                item.CalendarRole switch { CalendarEventRole.Teaching => "teaching", CalendarEventRole.OwnSpace => "space", CalendarEventRole.Attending => "attending", _ => "none" },
                 ended);
         })];
     }

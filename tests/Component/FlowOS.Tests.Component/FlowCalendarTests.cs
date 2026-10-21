@@ -424,6 +424,40 @@ public sealed class FlowCalendarTests : FlowOSTestContext
     }
 
     [Fact]
+    public async Task WeekGrid_ALoneClass_BetweenAnOverlappingPair_KeepsTheFullWidth()
+    {
+        var cut = await RenderWeekGrid(InWeek("A", 2, 9, minutes: 90), InWeek("B", 2, 9, minutes: 60), InWeek("Lone", 2, 13, minutes: 60));
+
+        var lone = cut.FindAll(".fcal-wev").Single(b => b.QuerySelector(".fcal-wev-title")!.TextContent.Trim() == "Lone");
+        Assert.Equal("100", lone.GetAttribute("data-width"));
+        Assert.Equal("0", lone.GetAttribute("data-left"));
+        Assert.All(cut.FindAll(".fcal-wev").Where(b => b != lone), b => Assert.Equal("50", b.GetAttribute("data-width")));
+    }
+
+    [Fact]
+    public async Task WeekGrid_ARowWithNoRole_IsNeutral_NeverTeaching()
+    {
+        var cut = await RenderWeekGrid(InWeek("No role", 1, 9));
+
+        Assert.Contains("fcal-wev--none", cut.Find(".fcal-wev").ClassName);
+        Assert.DoesNotContain("fcal-wev--teaching", cut.Find(".fcal-wev").ClassName);
+    }
+
+    [Fact]
+    public async Task WeekGrid_AClassPastMidnight_IsCutAtTheGridsLastLine()
+    {
+        // 20:30 UTC is 23:30 or 22:30 in the studio; three hours long it runs past midnight either way.
+        var late = InWeek("Past midnight", 0, 20, minutes: 180) with { };
+        var cut = await RenderWeekGrid(late);
+
+        var block = cut.Find(".fcal-wev");
+        var top = double.Parse(block.GetAttribute("data-top")!, System.Globalization.CultureInfo.InvariantCulture);
+        var height = double.Parse(block.GetAttribute("data-height")!, System.Globalization.CultureInfo.InvariantCulture);
+        var lines = cut.FindAll(".fcal-wgrid-hour").Count - 1;
+        Assert.True(top + height <= lines + 1e-9, $"the block ends at {top + height}, the grid at {lines}");
+    }
+
+    [Fact]
     public async Task WeekGrid_AClassOutsideTheBoardsHours_WidensTheGridInsteadOfVanishing()
     {
         // 19:00 UTC is 21:00 or 22:00 in the studio, whichever the season; the class ends an hour later, and the grid reaches that line either way.
