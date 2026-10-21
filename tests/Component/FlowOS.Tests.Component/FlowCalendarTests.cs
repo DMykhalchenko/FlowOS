@@ -1897,19 +1897,47 @@ public sealed class FlowCalendarTests : FlowOSTestContext
         Assert.Single(cut.FindAll(".fcal-cell--today .fcal-line"));
     }
 
-    [Fact]
-    public async Task StatusFilter_OnAPhoneWithoutTheBoards_IsNotApplied_BecauseNoFilterIsDrawnThere()
+    // «Майбутні» — a class that has not ended; one that ended today is «Завершені» at any width. The one exception is the OLD phone screen (below 768 px, Release.Calendar.PhoneBoards
+    // off), where no filter is drawn to bring the ended classes back; it goes with the flag.
+    private async Task<IRenderedComponent<FlowCalendar<TestCalItem>>> RenderWithAnEndedClassAsync(bool narrow)
     {
-        var prefs = JSInterop.SetupModule($"./js/calendar-prefs.js?v={FlowOS.Web.AssetVersion.Current}");
-        prefs.Setup<bool>("getText").SetResult(false);
-        prefs.Setup<bool>("isPhoneWidth").SetResult(true);
-        var ended = Sourced("ended", CalendarEventSource.Own) with { EndUtc = DateTimeOffset.UtcNow.AddMinutes(-1) };
-        var upcoming = Sourced("upcoming", CalendarEventSource.Own) with { EndUtc = DateTimeOffset.UtcNow.AddDays(2) };
+        // Two roles, so the dots of the phone month tell the two classes apart.
+        var ended = Sourced("ended", CalendarEventSource.Own) with { EndUtc = DateTimeOffset.UtcNow.AddMinutes(-1), RoleValue = CalendarEventRole.Teaching };
+        var upcoming = Sourced("upcoming", CalendarEventSource.Own) with { EndUtc = DateTimeOffset.UtcNow.AddDays(2), RoleValue = CalendarEventRole.Attending };
         var cut = Render<FlowCalendar<TestCalItem>>(p => p
             .Add(c => c.Mode, CalendarMode.Month)
             .Add(c => c.LoadItems, (_, _) => Task.FromResult<IReadOnlyList<TestCalItem>>([ended, upcoming])));
+        await cut.WaitForStateAsync(() => cut.FindAll(".fcal-cell--today .fcal-line").Count > 0 || cut.FindAll(".fcal-cell--today .fcal-dot").Count > 0);
+        await cut.InvokeAsync(() => cut.Instance.PhoneWidth(narrow));
+        return cut;
+    }
 
-        await cut.WaitForStateAsync(() => cut.FindAll(".fcal-cell--today .fcal-line").Count == 2);
+    [Fact]
+    public async Task StatusFilter_OnADesktopWithTheFlagOff_IsApplied()
+    {
+        var cut = await RenderWithAnEndedClassAsync(narrow: false);
+
+        Assert.Single(cut.FindAll(".fcal-cell--today .fcal-line"));
+        Assert.NotEmpty(cut.FindAll(".ff-row .ff-pill[data-category='status']"));
+    }
+
+    [Fact]
+    public async Task StatusFilter_OnThePhoneWithTheFlagOff_IsNotApplied_AndHasNoPill()
+    {
+        var cut = await RenderWithAnEndedClassAsync(narrow: true);
+
+        Assert.Equal(2, cut.FindAll(".fcal-cell--today .fcal-line").Count);
+        Assert.Empty(cut.FindAll(".ff-pill[data-category='status']"));
+    }
+
+    [Fact]
+    public async Task StatusFilter_OnThePhoneWithTheFlagOn_IsApplied()
+    {
+        PhoneBoardsOn();
+        var cut = await RenderWithAnEndedClassAsync(narrow: true);
+
+        Assert.NotEmpty(cut.FindAll(".ff-pill[data-category='status']"));
+        Assert.Single(cut.FindAll(".fcal-cell--today .fcal-dot"));
     }
 
     [Fact]
@@ -2033,7 +2061,6 @@ public sealed class FlowCalendarTests : FlowOSTestContext
         var prefs = JSInterop.SetupModule($"./js/calendar-prefs.js?v={FlowOS.Web.AssetVersion.Current}");
         prefs.Setup<string[]>("getHidden").SetResult(["FollowedStudio"]);
         prefs.Setup<bool>("getText").SetResult(false);
-        prefs.Setup<bool>("isPhoneWidth").SetResult(false);
 
         var cut = RenderSources([
             Sourced("own", CalendarEventSource.Own),
@@ -2052,7 +2079,6 @@ public sealed class FlowCalendarTests : FlowOSTestContext
         prefs.Setup<string[]>("getHidden").SetResult([]);
         prefs.SetupVoid("setHidden", _ => true).SetVoidResult();
         prefs.Setup<bool>("getText").SetResult(false);
-        prefs.Setup<bool>("isPhoneWidth").SetResult(false);
 
         var cut = RenderSources([
             Sourced("own", CalendarEventSource.Own),
@@ -2161,7 +2187,6 @@ public sealed class FlowCalendarTests : FlowOSTestContext
     {
         var prefs = JSInterop.SetupModule($"./js/calendar-prefs.js?v={FlowOS.Web.AssetVersion.Current}");
         prefs.Setup<bool>("getText").SetResult(textOn);
-        prefs.Setup<bool>("isPhoneWidth").SetResult(false);
         var cut = RenderMonth(items);
         await cut.WaitForStateAsync(() => cut.FindAll(".fcal-cell--today .fcal-line").Count > 0);
         if (textOn)

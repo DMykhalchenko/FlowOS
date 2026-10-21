@@ -103,6 +103,12 @@ export function attach(el, dotNet) {
     el.addEventListener('touchend', onRaiseEnd, { passive: true });
     el.addEventListener('touchcancel', onTouchCancel, { passive: true });
 
+    // #8201 C2f — whether the window is below 768 px, the breakpoint the stylesheet draws the old phone screen at; told once now and again on every crossing (a rotation).
+    const phone = window.matchMedia('(max-width: 767.98px)');
+    const reportWidth = () => Promise.resolve(dotNet.invokeMethodAsync('PhoneWidth', phone.matches)).catch(() => { });
+    phone.addEventListener('change', reportWidth);
+    reportWidth();
+
     bound.set(el, () => {
         ro.disconnect();
         mo.disconnect();
@@ -111,6 +117,7 @@ export function attach(el, dotNet) {
         el.removeEventListener('touchend', onTouchEnd);
         el.removeEventListener('touchend', onRaiseEnd);
         el.removeEventListener('touchcancel', onTouchCancel);
+        phone.removeEventListener('change', reportWidth);
     });
 }
 
