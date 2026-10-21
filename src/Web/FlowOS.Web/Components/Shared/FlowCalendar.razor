@@ -222,6 +222,7 @@
                                             Initial="@NameInitials.Of(RowEssence(it))"
                                             AvatarRef="@it.InstructorPhotoUrl"
                                             Eyebrow="@(HideDayEyebrow ? null : it.StudioName)"
+                                            MixedStudios="@DayMixesStudios"
                                             Title="@RowEssence(it)"
                                             Detail="@RowDetail(it)"
                                             Time="@RowTime(it)"
@@ -570,6 +571,10 @@
     // row), memoised on the panel-day instance since _panelDay is replaced, never mutated, on every
     // selection/reload.
     private DayCell? _eyebrowDay;
+
+    // #8154 — the class row names the studio only on a day that MIXES studios (CalendarDayRow spec). The eyebrow rule above is not that: it is «constant across 2+ rows», so a
+    // one-class day is never constant and its lone studio kept being named. Two different studios on the day is the whole question.
+    private bool DayMixesStudios => _panelDay is { } day && day.Items.Cast<IEventFeedItem>().Select(i => i.StudioName).Distinct().Count() > 1;
     private bool _hideDayEyebrow;
     private bool HideDayEyebrow
     {

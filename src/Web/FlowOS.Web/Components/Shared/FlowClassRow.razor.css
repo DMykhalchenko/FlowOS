@@ -54,14 +54,19 @@
 }
 
 .cr-n {
-    min-width: 0;
+    /* The title is what the row is FOR: it may shorten but never vanish (#8154 — in a 287px day panel the studio and the teacher took the whole line and the title was 0px wide). */
+    min-width: min(100%, 10ch);
     overflow: hidden;
     text-overflow: ellipsis;
     font: 600 15px var(--sans);
 }
 
 .cr-w {
-    flex: none;
+    /* The teacher and the studio give way first, with an ellipsis, so a narrow column cuts them and not the title. */
+    flex: 0 1 auto;
+    min-width: 0;
+    overflow: hidden;
+    text-overflow: ellipsis;
     font: 13px var(--sans);
     color: var(--sumi-3);
 }

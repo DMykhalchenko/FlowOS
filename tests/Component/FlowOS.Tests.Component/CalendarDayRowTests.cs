@@ -20,13 +20,13 @@ public sealed class CalendarDayRowTests : FlowOSTestContext
         new(Guid.NewGuid(), "Вечірня віньяса", Start, Start.AddHours(1), "Простір Дихання", "Марія Бондар", CapacityTotal: 12, CapacityBooked: 5, IsIndividual: individual);
 
     private IRenderedComponent<CalendarDayRow> RenderHosted(
-        bool flagOn, string? eyebrow = null, CalendarEventSource source = CalendarEventSource.Own, bool showSource = false, string? typeLabel = null)
+        bool flagOn, bool mixedStudios = false, CalendarEventSource source = CalendarEventSource.Own, bool showSource = false, string? typeLabel = null)
     {
         Services.AddSingleton<IReleaseFlagGate>(flagOn ? new OnlyReleaseFlagGate(ReleaseFlags.FeedClassRow) : new OffReleaseFlagGate());
         return Render<CalendarDayRow>(p => p
             .Add(c => c.Item, ClassItem())
             .Add(c => c.Title, "Вечірня віньяса")
-            .Add(c => c.Eyebrow, eyebrow)
+            .Add(c => c.MixedStudios, mixedStudios)
             .Add(c => c.Source, source)
             .Add(c => c.ShowSource, showSource)
             .Add(c => c.TypeLabel, typeLabel)
@@ -118,11 +118,11 @@ public sealed class CalendarDayRowTests : FlowOSTestContext
     // The positive half and the negative half are two tests: a context takes its services once.
     [Fact]
     public void ADayThatMixesStudios_NamesTheStudio_AfterTheTeacher() =>
-        Assert.Contains("Простір Дихання", RenderHosted(flagOn: true, eyebrow: "Простір Дихання").Find(".cr-b").TextContent);
+        Assert.Contains("Простір Дихання", RenderHosted(flagOn: true, mixedStudios: true).Find(".cr-b").TextContent);
 
     [Fact]
     public void ADayOfOneStudio_DropsTheStudio() =>
-        Assert.DoesNotContain("Простір Дихання", RenderHosted(flagOn: true, eyebrow: null).Find(".cr-b").TextContent);
+        Assert.DoesNotContain("Простір Дихання", RenderHosted(flagOn: true, mixedStudios: false).Find(".cr-b").TextContent);
 
     [Fact]
     public void RendersTitleDetailAndTime()

@@ -12,7 +12,7 @@
     @* #8135 — while Release.Feed.ClassRow is on, the day list takes the one-line class row of the feed (CalendarDayRow spec → The D13 class row). The calendar keeps two things
        of its own: the source chip above the state, and «Індивідуальне» as a plain word after the teacher. The studio follows the teacher only on a day that mixes studios. *@
     <div class="cdr-cr">
-        <FlowClassRow Item="@Item" OnOpen="@OnOpen" HideEyebrow="@string.IsNullOrEmpty(Eyebrow)" TypeWord="@TypeLabel"
+        <FlowClassRow Item="@Item" OnOpen="@OnOpen" HideEyebrow="@(!MixedStudios)" TypeWord="@TypeLabel"
                       ChipName="@(ShowsSourceChip ? _sourceWord : null)"
                       Chip="@(ShowsSourceChip ? _chip : null)" />
     </div>
@@ -92,6 +92,9 @@ else
 
     /// <summary>The item this row stands for. Only the class row reads it (#8135); without it, or for an item that is not a timed class, the shipped row is drawn.</summary>
     [Parameter] public IEventFeedItem? Item { get; set; }
+
+    /// <summary>The day this row sits on carries classes of more than one studio — the only day on which the class row names its studio (#8154). The shipped row keeps its own eyebrow rule.</summary>
+    [Parameter] public bool MixedStudios { get; set; }
 
     private bool _classRow;
     private string _sourceWord = string.Empty;
