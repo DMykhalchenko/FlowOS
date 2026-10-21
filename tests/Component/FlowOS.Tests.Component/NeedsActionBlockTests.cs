@@ -51,6 +51,26 @@ public sealed class NeedsActionBlockTests : FlowOSTestContext
         Assert.Single(cut.FindAll(".na-empty svg"));
     }
 
+    // Owner 2026-10-21: «✓ ✓ Нічого не чекає на вас» — the row draws its own check icon, so the Ukrainian string must not carry a second one.
+    [Fact]
+    public void NoRows_TheUkrainianLineCarriesNoTickOfItsOwn_TheIconIsTheOnlyOne()
+    {
+        var before = System.Globalization.CultureInfo.CurrentUICulture;
+        System.Globalization.CultureInfo.CurrentUICulture = new System.Globalization.CultureInfo("uk");
+        try
+        {
+            var cut = RenderBlock([]);
+
+            Assert.Equal("Нічого не чекає на вас", cut.Find(".na-empty > span:not(.na-empty-ico)").TextContent.Trim());
+            Assert.DoesNotContain("✓", cut.Find(".na-empty").TextContent);
+            Assert.Single(cut.FindAll(".na-empty svg, .na-empty .flow-icon, .na-empty [class*='icon']"));
+        }
+        finally
+        {
+            System.Globalization.CultureInfo.CurrentUICulture = before;
+        }
+    }
+
     [Fact]
     public void Rows_ShowTheCountInTheTitle_OneRowPerAction()
     {
