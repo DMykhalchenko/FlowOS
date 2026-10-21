@@ -40,6 +40,17 @@ public sealed class NeedsActionBlockTests : FlowOSTestContext
         Assert.Empty(cut.FindAll(".na-title"));
     }
 
+    // Board ActualDone: the tick sits INSIDE the circle (one element, one icon) — not a bare icon beside the words.
+    [Fact]
+    public void NoRows_TheTickIsOneIconInsideTheCircle()
+    {
+        var cut = RenderBlock([]);
+
+        var circle = cut.Find(".na-empty .na-empty-ico");
+        Assert.Single(circle.QuerySelectorAll("svg"));
+        Assert.Single(cut.FindAll(".na-empty svg"));
+    }
+
     [Fact]
     public void Rows_ShowTheCountInTheTitle_OneRowPerAction()
     {
