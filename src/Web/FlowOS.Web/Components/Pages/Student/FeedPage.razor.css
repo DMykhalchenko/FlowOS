@@ -646,3 +646,25 @@ details.fd-ns-welcomed > .fd-ns { margin-top: 4px; }
     padding: 8px 16px 12px;
     line-height: 1.4;
 }
+
+/* S2b (#8171) — the filter's summary line names the period and the view on a phone, where the old period line is gone with its key; from 768 the old line stays and the
+   filter's line writes only what the old controls do not (the search, the disciplines), or nothing at all. */
+@media (max-width: 767.98px) {
+    .fd-period-line {
+        display: none;
+    }
+
+    .fd-filter-wide {
+        display: none;
+    }
+}
+
+@media (min-width: 768px) {
+    .fd-filter-phone {
+        display: none;
+    }
+
+    .fd-filter-line--phone {
+        display: none;
+    }
+}

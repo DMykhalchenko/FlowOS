@@ -20,9 +20,20 @@ public sealed record FilterCategory(
     string Icon,
     FilterCategoryKind Kind,
     IReadOnlyList<FilterOption> Options,
-    IReadOnlyList<string> Selected)
+    IReadOnlyList<string> Selected,
+    // A SINGLE category that always has a value («Період · Усе», «Вид · Відкриті», the boards' fan): the option that is the default. Empty Selected = this one; picking it
+    // goes back to Selected = [] — the default is never a narrowing and never counts (D13-F4/F5). Null for a category that has no default option (a search, a multi).
+    string? DefaultKey = null,
+    // The one line under the options («Період запамʼятовується для цієї стрічки на цьому пристрої.», board FeedCard); null = none.
+    string? Help = null)
 {
     public bool IsNarrowed => Selected.Count > 0;
+
+    // The default option's label, for a category that always shows its value even at rest.
+    public string? DefaultLabel => DefaultKey is null ? null : Options.FirstOrDefault(o => o.Key == DefaultKey)?.Label;
+
+    // Whether this option reads as chosen: a picked key, or — for a category with a default — the default while nothing else is picked.
+    public bool IsOn(string key) => Selected.Contains(key) || (Selected.Count == 0 && DefaultKey == key);
 
     // The value as the fan plate and the summary line write it: «text» for a search, labels joined by «, ».
     public string ValueText => Kind == FilterCategoryKind.Search

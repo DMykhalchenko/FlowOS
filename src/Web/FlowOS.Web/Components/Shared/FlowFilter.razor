@@ -14,7 +14,7 @@
             {
                 var id = category.Id;
                 <div class="ff-fan-item">
-                    <span class="ff-fan-label">@category.Label@if (category.IsNarrowed){<text> · </text><em>@FanValue(category)</em>}</span>
+                    <span class="ff-fan-label">@category.Label@if (FanValue(category) is { Length: > 0 } fanValue){<text> · </text><em>@fanValue</em>}</span>
                     <button type="button" role="menuitem" class="@(category.IsNarrowed ? "ff-cat ff-lit" : "ff-cat")"
                             aria-label="@CategoryName(category)" @onclick="@(() => OpenCard(id))"
                             @onfocus="@(() => _focused = id)" @ref="_catButtons[id]">
@@ -41,13 +41,27 @@
                 }
                 <p class="ff-card-help">@Localizer["Filter.SearchHelp"]</p>
             }
+            else if (card.DefaultKey is not null && card.Options.Count <= SegmentMaxOptions)
+            {
+                @* Board FeedCard: a short single choice with an always-on default («Період»: Сьогодні · Тиждень · Усе) is the underlined segment (D13-W5, 2–4 options), not a list. *@
+                <div class="ff-seg-wrap">
+                    <FlowSegmented Items="@(card.Options.Select(o => o.Label).ToArray())"
+                                   ActiveIndex="@card.Options.ToList().FindIndex(o => card.IsOn(o.Key))"
+                                   ActiveIndexChanged="@(i => SelectAsync(card, card.Options[i].Key))"
+                                   AriaLabel="@card.Label" Class="ff-seg" />
+                </div>
+                @if (card.Help is { } segHelp)
+                {
+                    <p class="ff-card-help">@segHelp</p>
+                }
+            }
             else
             {
                 <div class="ff-options" role="group" aria-label="@card.Label">
                     @foreach (var option in card.Options)
                     {
                         var key = option.Key;
-                        var on = card.Selected.Contains(key);
+                        var on = card.IsOn(key);
                         <button type="button" role="@(card.Kind == FilterCategoryKind.Multi ? "checkbox" : "radio")" class="ff-option"
                                 aria-checked="@(on ? "true" : "false")" @onclick="@(() => PickAsync(card, key))">
                             <span>@option.Label</span>
@@ -55,6 +69,10 @@
                         </button>
                     }
                 </div>
+                @if (card.Help is { } help)
+                {
+                    <p class="ff-card-help">@help</p>
+                }
             }
         </FlowSheet>
     }
@@ -71,6 +89,9 @@
 
 @code {
     private enum Layer { Rest, Fan, Card }
+
+    // D13-W5: a short single choice with an always-on default is the underlined segment (2–4 options; the period card has three).
+    private const int SegmentMaxOptions = 3;
 
     /// <summary>The categories this cell can be narrowed by, in fan order: the first is nearest the thumb.</summary>
     [Parameter, EditorRequired] public IReadOnlyList<FilterCategory> Categories { get; set; } = [];
@@ -93,10 +114,12 @@
     private FilterCategory? OpenCategory => Categories.FirstOrDefault(c => c.Id == _cardId);
     private string FabName => Narrowed > 0 ? string.Format(Localizer["Filter.FabNarrowed"].Value, Narrowed) : Localizer["Filter.Fab"].Value;
 
+    // What the fan writes after a category's name: its value when narrowed, and for a category that always has one (a single with a default — «Період · Усе») its default too.
     private static string FanValue(FilterCategory c) =>
-        c.Kind == FilterCategoryKind.Multi && c.Selected.Count > 1 ? c.Selected.Count.ToString() : c.ValueText;
+        !c.IsNarrowed ? c.DefaultLabel ?? string.Empty
+        : c.Kind == FilterCategoryKind.Multi && c.Selected.Count > 1 ? c.Selected.Count.ToString() : c.ValueText;
 
-    private string CategoryName(FilterCategory c) => c.IsNarrowed ? $"{c.Label} · {FanValue(c)}" : c.Label;
+    private string CategoryName(FilterCategory c) => FanValue(c) is { Length: > 0 } value ? $"{c.Label} · {value}" : c.Label;
 
     private string CardHint(FilterCategory c) => c.Kind switch
     {
@@ -176,11 +199,14 @@
         }
     }
 
+    // A segment is a radio: choosing sets the choice and never toggles it off; the default option is «nothing picked».
+    private Task SelectAsync(FilterCategory card, string key) => ApplyAsync(card.Id, card.DefaultKey == key ? [] : [key]);
+
     private Task PickAsync(FilterCategory card, string key)
     {
         IReadOnlyList<string> values = card.Kind == FilterCategoryKind.Multi
             ? (card.Selected.Contains(key) ? [.. card.Selected.Where(k => k != key)] : [.. card.Selected, key])
-            : (card.Selected.Contains(key) ? [] : [key]);
+            : (card.Selected.Contains(key) || card.DefaultKey == key ? [] : [key]);
         return ApplyAsync(card.Id, values);
     }
 

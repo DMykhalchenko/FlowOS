@@ -221,3 +221,15 @@
         transform: translateY(8px);
     }
 }
+
+/* Board FeedCard: the period card's three segments share the card's width, the active one underlined (the segment is FlowSegmented, so the line and the touch targets are its own).
+   The wrapper is FlowFilter's own element, so it carries this component's scope even inside the sheet's content. */
+.ff-seg-wrap ::deep .seg {
+    display: flex;
+    width: 100%;
+}
+
+.ff-seg-wrap ::deep .seg-item {
+    flex: 1 1 0;
+    justify-content: center;
+}
