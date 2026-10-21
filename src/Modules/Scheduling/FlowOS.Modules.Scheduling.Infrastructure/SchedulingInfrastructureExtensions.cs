@@ -83,6 +83,7 @@ public static class SchedulingInfrastructureExtensions
         services.AddScoped<MoveSlotOnlineHandler>();
         services.AddScoped<GetOnlineWeekQuotaHandler>();
         services.AddScoped<PlaceDraftInLeasedHallHandler>();
+        services.AddScoped<DiscardOwnDraftHandler>();
         services.AddScoped<GetHostCalendarHandler>();
         services.AddScoped<CreateHallHandler>();
         services.AddScoped<UpdateHallHandler>();
