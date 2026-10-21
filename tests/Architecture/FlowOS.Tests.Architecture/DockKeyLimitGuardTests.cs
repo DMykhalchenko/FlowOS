@@ -46,6 +46,34 @@ public sealed class DockKeyLimitGuardTests
         Assert.DoesNotMatch(@"overflow-x\s*:\s*(auto|scroll)", pill.Value);
     }
 
+    // «Ще» is a temporary stopgap (owner 2026-10-21, 22:48): it is on NO board. These are the screens that still have it, each with the task that removes it (#8251, deadline 24.10); the list can only
+    // SHRINK — a new screen with «Ще» is red, because that is the exemption that was removed coming back under another name.
+    private static readonly string[] ScreensWithMore =
+    [
+        "ClientDetail.razor",
+        "EventDetail.razor",
+        "SlotDetail.razor",
+        "StudentDetail.razor",
+    ];
+
+    private static IEnumerable<string> FilesCallingCap() =>
+        Directory.EnumerateFiles(Path.Combine(RepoRoot, "src", "Web", "FlowOS.Web", "Components"), "*.razor", SearchOption.AllDirectories)
+            .Where(f => !f.Contains($"{Path.DirectorySeparatorChar}obj{Path.DirectorySeparatorChar}") && File.ReadAllText(f).Contains("DockKeyLimit.Cap("))
+            .Select(Path.GetFileName)!;
+
+    [Fact]
+    public void TheListOfScreensWithMore_OnlyShrinks()
+    {
+        var calling = FilesCallingCap().Distinct().OrderBy(f => f).ToList();
+
+        var added = calling.Except(ScreensWithMore).ToList();
+        Assert.True(added.Count == 0, "A new screen puts its dock keys behind «Ще», which is on no board and is being removed (#8251): " + string.Join(", ", added)
+            + " — draw the three keys the board gives it instead (owner, 2026-10-21).");
+
+        var gone = ScreensWithMore.Except(calling).ToList();
+        Assert.True(gone.Count == 0, "These screens no longer use «Ще» — remove them from ScreensWithMore so the list keeps saying what is true: " + string.Join(", ", gone));
+    }
+
     private static string FindRepoRoot()
     {
         var dir = new DirectoryInfo(AppContext.BaseDirectory);
