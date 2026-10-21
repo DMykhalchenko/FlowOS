@@ -15,41 +15,45 @@
 @inject IStringLocalizer<PublicResource> Localizer
 
 <div class="@PlateClass">
-    @if (HasSubViews)
+    @* The surface carries the filter (S2b, #8171): «Період» and «Вид» are its categories, so the period scope, the sub-view axis and the key are not drawn at any width. *@
+    @if (!FilterStandsIn)
     {
-        @* §6a-subview (#6267) — ONE axis at a time. The sub-view axis holds the centre; the period collapses
-           into a 44px key and, opened, takes that same centre slot until a period is picked. A timeless
-           sub-view has no period at all, so no key. The plate's height never changes (#3332).
-           #6382 (owner ruling B) — the key is anchored to the AXIS's left edge, not the plate's: at the plate
-           edge it sat 216px from the segments at 1440 and proximity bound it to nothing. Out of flow inside
-           .ftb-axis, so the axis stays centred whether the key renders or not. It draws `filter`, not the
-           dock's `calendar` (a navigation), and is lit while a period is narrowed — until then the narrowed
-           plate was pixel-identical to the «Усе» one. *@
-        <div class="ftb-axis">
-            @if (HasTimelineAxis)
-            {
-                <button type="button" class="@(Period == FeedPeriod.All ? "ftb-period-key" : "ftb-period-key is-narrowed")"
-                        @onclick="TogglePeriod" aria-expanded="@(_periodOpen ? "true" : "false")"
-                        aria-label="@PeriodKeyLabel" title="@PeriodKeyLabel">
-                    <FlowIcon Name="filter" Size="20" />
-                </button>
-            }
-            @if (_periodOpen && HasTimelineAxis)
-            {
-                <FlowSegmented Items="_labels" ActiveIndex="@((int)Period)" ActiveIndexChanged="OnSegment"
-                               Class="ftb-period" AriaLabel="@Localizer["Feed.Period"]" />
-            }
-            else
-            {
-                <FlowSegmented Items="_viewLabels" ActiveIndex="@ActiveViewIndex" ActiveIndexChanged="OnView"
-                               Class="@(SubViews.Count == 2 ? "ftb-views ftb-views--two" : "ftb-views")" AriaLabel="@SubViewsLabel" />
-            }
-        </div>
-    }
-    else if (HasTimelineAxis)
-    {
-        <FlowSegmented Items="_labels" ActiveIndex="@((int)Period)" ActiveIndexChanged="OnSegment"
-                       Class="ftb-period" AriaLabel="@Localizer["Feed.Period"]" />
+        @if (HasSubViews)
+        {
+            @* §6a-subview (#6267) — ONE axis at a time. The sub-view axis holds the centre; the period collapses
+               into a 44px key and, opened, takes that same centre slot until a period is picked. A timeless
+               sub-view has no period at all, so no key. The plate's height never changes (#3332).
+               #6382 (owner ruling B) — the key is anchored to the AXIS's left edge, not the plate's: at the plate
+               edge it sat 216px from the segments at 1440 and proximity bound it to nothing. Out of flow inside
+               .ftb-axis, so the axis stays centred whether the key renders or not. It draws `filter`, not the
+               dock's `calendar` (a navigation), and is lit while a period is narrowed — until then the narrowed
+               plate was pixel-identical to the «Усе» one. *@
+            <div class="ftb-axis">
+                @if (HasTimelineAxis)
+                {
+                    <button type="button" class="@(Period == FeedPeriod.All ? "ftb-period-key" : "ftb-period-key is-narrowed")"
+                            @onclick="TogglePeriod" aria-expanded="@(_periodOpen ? "true" : "false")"
+                            aria-label="@PeriodKeyLabel" title="@PeriodKeyLabel">
+                        <FlowIcon Name="filter" Size="20" />
+                    </button>
+                }
+                @if (_periodOpen && HasTimelineAxis)
+                {
+                    <FlowSegmented Items="_labels" ActiveIndex="@((int)Period)" ActiveIndexChanged="OnSegment"
+                                   Class="ftb-period" AriaLabel="@Localizer["Feed.Period"]" />
+                }
+                else
+                {
+                    <FlowSegmented Items="_viewLabels" ActiveIndex="@ActiveViewIndex" ActiveIndexChanged="OnView"
+                                   Class="@(SubViews.Count == 2 ? "ftb-views ftb-views--two" : "ftb-views")" AriaLabel="@SubViewsLabel" />
+                }
+            </div>
+        }
+        else if (HasTimelineAxis)
+        {
+            <FlowSegmented Items="_labels" ActiveIndex="@((int)Period)" ActiveIndexChanged="OnSegment"
+                           Class="ftb-period" AriaLabel="@Localizer["Feed.Period"]" />
+        }
     }
     @* #6257 — the cell's own «mark all read», present only while it has something unread: its
        disappearance is the confirmation (#4760's rule for the bell page's button). Absolutely placed at the
@@ -64,12 +68,12 @@
 </div>
 
 @code {
-    /// <summary>The surface carries the filter, whose fan holds «Період» and «Вид» on a phone (S2b): below 768 the period scope, the sub-view axis and the key leave the plate. False — the
-    /// plate keeps them on every width, so a surface without the filter never loses its only way to change the period.</summary>
-    [Parameter] public bool FilterStandsInOnPhone { get; set; }
+    /// <summary>The surface carries the filter, whose categories «Період» and «Вид» (the fan on a phone, the row from 768) replace the period scope, the sub-view axis and the key: the
+    /// plate does not draw them. False — the plate keeps them, so a surface without the filter never loses its only way to change the period.</summary>
+    [Parameter] public bool FilterStandsIn { get; set; }
 
     private string PlateClass =>
-        !FilterStandsInOnPhone ? "ftb" : UnreadCount is > 0 ? "ftb ftb--filtered" : "ftb ftb--filtered ftb--bare";
+        !FilterStandsIn ? "ftb" : UnreadCount is > 0 ? "ftb ftb--filtered" : "ftb ftb--filtered ftb--bare";
 
     [Parameter] public FeedPeriod Period { get; set; } = FeedPeriod.All;
     [Parameter] public EventCallback<FeedPeriod> OnPeriodChanged { get; set; }

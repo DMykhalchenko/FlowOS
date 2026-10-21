@@ -52,11 +52,11 @@ public sealed class FeedPageStaleLoadTests : FlowOSTestContext
             .Add(p => p.Value, Task.FromResult(new AuthenticationState(user)))
             .AddChildContent<FeedPage>());
 
-        cut.WaitForAssertion(() => Assert.Equal(2, cut.FindAll(".ftb-views .seg-item").Count), Wait);
+        cut.WaitForAssertion(() => Assert.Equal(2, cut.Options("view").Length), Wait);
         // `cut` is the CascadingValue wrapper: a render of the child FeedPage does not refresh the wrapper's
         // DOM snapshot, so its FindAll can hand back handler ids the renderer has already replaced.
         var page = cut.FindComponent<FeedPage>();
-        await page.InvokeAsync(() => page.FindAll(".ftb-views .seg-item")[1].Click());
+        await page.PickAsync("view", 1);
         cut.WaitForAssertion(() => Assert.Contains("Ранкова чернетка", page.Markup), Wait);
 
         slowOpen.SetResult([Slot("Відкритий клас", "BookingOpen", 2)]);

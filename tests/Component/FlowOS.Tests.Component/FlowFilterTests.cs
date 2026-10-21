@@ -245,4 +245,82 @@ public sealed class FlowFilterTests : FlowOSTestContext
 
         Assert.Empty(cut.FindAll(".ff-card-link"));
     }
+
+    // S2b desktop half (#8171; boards Wide, DeskSpace): from 768 the categories are a row of pills and a card is a popover under its pill. Both parts are in the markup and the
+    // stylesheet shows one, so these tests read the row part directly.
+    private static string Flat(string text) => text.Replace("\u00A0", " ").Trim();
+
+    [Fact]
+    public void TheRow_HasOnePillPerCategory_NamingTheValueAChosenOrDefaultCategoryHas()
+    {
+        var cut = RenderFilter([Search(), Period(), Discipline("hatha")]);
+
+        var pills = cut.FindAll(".ff-row .ff-pill");
+
+        Assert.Equal(["Пошук", "Період · Усе", "Дисципліна · Хатха"], pills.Select(p => p.GetAttribute("aria-label")));
+        Assert.Equal(["ff-pill", "ff-pill", "ff-pill ff-lit"], pills.Select(p => p.ClassName));
+        Assert.Empty(cut.FindAll(".ff-pop"));
+    }
+
+    [Fact]
+    public void APill_OpensItsPopover_AndASecondClickClosesIt()
+    {
+        var cut = RenderFilter([Search(), Discipline()]);
+
+        cut.FindAll(".ff-row .ff-pill")[1].Click();
+        Assert.Equal("Дисципліна", Flat(cut.Find(".ff-pop .ff-card-title").TextContent));
+        Assert.Equal("true", cut.FindAll(".ff-row .ff-pill")[1].GetAttribute("aria-expanded"));
+        Assert.Equal(["Віньяса", "Інь-йога", "Хатха"], cut.FindAll(".ff-pop .ff-chip").Select(c => Flat(c.TextContent)));
+
+        cut.FindAll(".ff-row .ff-pill")[1].Click();
+        Assert.Empty(cut.FindAll(".ff-pop"));
+    }
+
+    [Fact]
+    public void AMultiPopover_AppliesLive_AndStaysOpen_ASinglePopoverAppliesAndCloses()
+    {
+        var changes = new List<FilterChange>();
+        var cut = RenderFilter([Discipline("hatha"), Hall()], changes.Add);
+
+        cut.FindAll(".ff-row .ff-pill")[0].Click();
+        cut.FindAll(".ff-pop .ff-chip")[0].Click();
+        Assert.Equal(["hatha", "vinyasa"], changes.Last().Values);
+        Assert.NotEmpty(cut.FindAll(".ff-pop"));
+
+        cut.FindAll(".ff-row .ff-pill")[1].Click();
+        cut.FindAll(".ff-pop .ff-chip")[0].Click();
+        Assert.Equal("hall", changes.Last().CategoryId);
+        Assert.Equal(["light"], changes.Last().Values);
+        Assert.Empty(cut.FindAll(".ff-pop"));
+    }
+
+    [Fact]
+    public void ANarrowedPopover_ClearsItsCategoryFromTheHeader_Escape_ClosesIt()
+    {
+        var changes = new List<FilterChange>();
+        var cut = RenderFilter([Discipline("hatha")], changes.Add);
+        cut.FindAll(".ff-row .ff-pill")[0].Click();
+
+        cut.Find(".ff-pop-all").Click();
+        Assert.Equal(new FilterChange("discipline", []), changes.Single());
+
+        cut.Find(".ff").KeyDown(new Microsoft.AspNetCore.Components.Web.KeyboardEventArgs { Key = "Escape" });
+        Assert.Empty(cut.FindAll(".ff-pop"));
+    }
+
+    [Fact]
+    public void Reset_IsInTheRowOnlyWhileSomethingIsNarrowed_AndCallsTheSurface()
+    {
+        var resets = 0;
+        var categories = new[] { Search(), Discipline("hatha") };
+        var cut = Render<FlowFilter>(p => p
+            .Add(x => x.Categories, categories)
+            .Add(x => x.OnReset, Microsoft.AspNetCore.Components.EventCallback.Factory.Create(this, () => resets++)));
+
+        cut.Find(".ff-reset").Click();
+        Assert.Equal(1, resets);
+
+        cut.Render(p => p.Add(x => x.Categories, [Search(), Discipline()]));
+        Assert.Empty(cut.FindAll(".ff-reset"));
+    }
 }

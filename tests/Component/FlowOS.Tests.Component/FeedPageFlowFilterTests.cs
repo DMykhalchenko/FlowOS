@@ -90,7 +90,7 @@ public sealed class FeedPageFlowFilterTests : FlowOSTestContext
         OpenCategory(cut, "Period");
         cut.FindAll(".ff-seg .seg-item").First(o => o.TextContent.Contains("Week")).Click();
 
-        cut.WaitForAssertion(() => Assert.Contains("Week", cut.Find(".fd-filter-line .fd-filter-phone").TextContent));
+        cut.WaitForAssertion(() => Assert.Contains("Week", cut.Find(".fd-filter-line").TextContent));
         cut.Find(".ff-fab").Click();
         Assert.Equal("1", cut.Find(".ff-badge").TextContent);
 
@@ -123,7 +123,7 @@ public sealed class FeedPageFlowFilterTests : FlowOSTestContext
         cut.FindAll(".ff-seg .seg-item")[1].Click();
 
         cut.WaitForAssertion(() => Assert.Contains("Ранкова чернетка", cut.Markup));
-        Assert.NotEmpty(cut.Find(".fd-filter-line .fd-filter-phone").TextContent);
+        Assert.NotEmpty(cut.Find(".fd-filter-line").TextContent);
         Assert.Contains($"view={FeedGroupPolicy.ViewDrafts}", Services.GetRequiredService<NavigationManager>().Uri);
     }
 
@@ -153,18 +153,18 @@ public sealed class FeedPageFlowFilterTests : FlowOSTestContext
     }
 
     [Fact]
-    public void ADisciplineChoice_IsDropped_WhenTheSubViewChanges_SoDraftsAreNotEmptiedByIt()
+    public async Task ADisciplineChoice_IsDropped_WhenTheSubViewChanges_SoDraftsAreNotEmptiedByIt()
     {
         var cut = RenderFeed(FlowOSRoles.Host, $"/me/feed?group={FeedGroupPolicy.StudioId}");
         cut.WaitForAssertion(() => Assert.Contains("Хатха-клас", cut.Markup));
         OpenCategory(cut, "Discipline");
         var chosen = cut.FindAll(".ff-option")[0].TextContent.Trim();
 
-        cut.FindAll(".ftb-views .seg-item")[1].Click();
+        await cut.PickAsync("view", 1);
 
         cut.WaitForAssertion(() => Assert.Contains("Ранкова чернетка", cut.Markup));
         // The drafts view is itself a narrowing now (named in the line), but the discipline is gone from it: the drafts rows carry none.
-        Assert.DoesNotContain(chosen, cut.Find(".fd-filter-line .fd-filter-phone").TextContent);
+        Assert.DoesNotContain(chosen, cut.Find(".fd-filter-line").TextContent);
     }
 
     [Fact]

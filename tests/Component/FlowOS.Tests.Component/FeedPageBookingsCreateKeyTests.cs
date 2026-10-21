@@ -109,7 +109,7 @@ public sealed class FeedPageBookingsCreateKeyTests : FlowOSTestContext
         var cut = RenderFeedAs(AppFacet.Host, FlowOSRoles.Host, withTenant: true);
         cut.WaitForAssertion(() => Assert.NotEmpty(cut.FindAll(".fd-ct .fd-item")));
 
-        await cut.InvokeAsync(() => cut.FindAll(".ftb-period .seg-item")[0].Click()); // «Сьогодні»
+        await cut.PickAsync("period", 0); // «Сьогодні»
 
         cut.WaitForAssertion(() => Assert.Empty(cut.FindAll(".fd-ct .fd-item")));
         Assert.Equal("Nothing in this period.", cut.Find(".fd-ct .fd-empty-msg").TextContent.Trim());

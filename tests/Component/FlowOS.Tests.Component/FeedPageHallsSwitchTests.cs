@@ -51,7 +51,7 @@ public sealed class FeedPageHallsSwitchTests : FlowOSTestContext
 
         cut.WaitForAssertion(() => Assert.Equal(2, cut.FindAll(".me-halls-switch .seg-item").Count));
         Assert.Equal(["Classes", "Halls"], cut.FindAll(".me-halls-switch .seg-item").Select(e => e.TextContent.Trim()));
-        Assert.Equal(["Open", "Drafts", "All classes"], cut.FindAll(".ftb-views .seg-item").Select(e => e.TextContent.Trim()));
+        Assert.Equal(["Open", "Drafts", "All classes"], cut.Options("view"));
         Assert.Empty(cut.FindAll(".sh"));
     }
 
@@ -64,7 +64,7 @@ public sealed class FeedPageHallsSwitchTests : FlowOSTestContext
         cut.FindAll(".me-halls-switch .seg-item")[1].Click();
 
         cut.WaitForAssertion(() => Assert.Single(cut.FindAll(".sh-strip")));
-        Assert.Empty(cut.FindAll(".ftb-views"));
+        Assert.False(cut.Offers("view"));
         Assert.Equal("true", cut.FindAll(".me-halls-switch .seg-item")[1].GetAttribute("aria-checked"));
     }
 
@@ -79,7 +79,7 @@ public sealed class FeedPageHallsSwitchTests : FlowOSTestContext
         cut.FindAll(".me-halls-switch .seg-item")[0].Click();
 
         cut.WaitForAssertion(() => Assert.Empty(cut.FindAll(".sh")));
-        Assert.Equal(3, cut.FindAll(".ftb-views .seg-item").Count);
+        Assert.Equal(3, cut.Options("view").Length);
     }
 
     [Fact]
@@ -87,7 +87,7 @@ public sealed class FeedPageHallsSwitchTests : FlowOSTestContext
     {
         var cut = RenderFeed(FlowOSRoles.Host, new FakeSpaceHallsClient());
 
-        cut.WaitForAssertion(() => Assert.Equal(3, cut.FindAll(".ftb-views .seg-item").Count));
+        cut.WaitForAssertion(() => Assert.Equal(3, cut.Options("view").Length));
         Assert.Empty(cut.FindAll(".me-halls-switch"));
     }
 
@@ -96,7 +96,7 @@ public sealed class FeedPageHallsSwitchTests : FlowOSTestContext
     {
         var cut = RenderFeed(FlowOSRoles.Host, new FakeSpaceHallsClient(OneHall()) { Failure = new InvalidOperationException("boom") });
 
-        cut.WaitForAssertion(() => Assert.Equal(3, cut.FindAll(".ftb-views .seg-item").Count));
+        cut.WaitForAssertion(() => Assert.Equal(3, cut.Options("view").Length));
         Assert.Empty(cut.FindAll(".me-halls-switch"));
     }
 
@@ -117,7 +117,7 @@ public sealed class FeedPageHallsSwitchTests : FlowOSTestContext
     {
         var cut = RenderFeed(FlowOSRoles.Teacher, new FakeSpaceHallsClient(OneHall()));
 
-        cut.WaitForAssertion(() => Assert.Equal(3, cut.FindAll(".ftb-views .seg-item").Count));
+        cut.WaitForAssertion(() => Assert.Equal(3, cut.Options("view").Length));
         Assert.Empty(cut.FindAll(".me-halls-switch"));
     }
 

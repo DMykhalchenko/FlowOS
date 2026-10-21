@@ -61,7 +61,7 @@ public sealed class FeedPageNeedsActionTests : FlowOSTestContext
     {
         var cut = RenderFeed(FeedGroupPolicy.StudioId, new StubActionItems([OpenRow("Ранкова хатха")]));
 
-        cut.WaitForAssertion(() => Assert.NotEmpty(cut.FindAll(".ftb-views, .fd-empty-msg, .fd-item")));
+        cut.WaitForAssertion(() => Assert.NotEmpty(cut.FindAll(".ff-pill[data-category='view'], .fd-empty-msg, .fd-item")));
         Assert.Empty(cut.FindAll("[data-testid=needs-action]"));
     }
 
