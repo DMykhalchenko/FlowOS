@@ -32,6 +32,14 @@ public enum EventPlace
     Elsewhere = 1,
 }
 
+// Who organises the class (D21-O2, #7431), chosen on step 1: the studio's own space, or the teacher personally («особисто»). A foreign studio is a
+// request and arrives with its own slice. Not persisted by ordinal anywhere — the wizard holds it and maps it at save — but written out like an enum that is.
+public enum EventOrganiser
+{
+    OwnSpace = 0,
+    Self = 1,
+}
+
 public enum EventRepeat
 {
     Once = 0,
@@ -121,6 +129,12 @@ public sealed class EventWizardModel
     // format, the place, the chosen hall (У просторі), the off-site address and the online meeting link.
     public EventFormat Format { get; set; } = EventFormat.Offline;
     public EventPlace Place { get; set; } = EventPlace.InStudio;
+
+    // The organiser (D21-O2). «Особисто» is a class of the teacher alone: no studio, so no studio hall and no roster to lead it — the teacher leads it herself.
+    // Set through SetOrganiser, which clears what belongs to the studio, so the model never holds a hall for a class that has none.
+    public EventOrganiser Organiser { get; private set; } = EventOrganiser.OwnSpace;
+
+    public bool IsSelf => Organiser == EventOrganiser.Self;
     public Guid? HallId { get; set; }
     // The chosen hall's capacity travels with its id so the seat ceiling is a MODEL bound every path sees — the stepper,
     // a progress-jump and the save — not a UI-only clamp that holds solely while step 4 is on screen (code review #7317 S4a).
@@ -296,6 +310,21 @@ public sealed class EventWizardModel
             ClearHall();
     }
 
+    // «Особисто» leaves the studio: a studio hall, a studio instructor and the studio's seat ceiling do not exist for a class the teacher runs on her own. Rented
+    // halls (D21-O4) are a later slice, so until then a personal class is online or at an address of her own.
+    public void SetOrganiser(EventOrganiser organiser)
+    {
+        if (Organiser == organiser)
+            return;
+
+        Organiser = organiser;
+        if (organiser != EventOrganiser.Self)
+            return;
+
+        SetPlace(EventPlace.Elsewhere);
+        InstructorId = null;
+    }
+
     // «Any link is accepted» (canon) keeps this LENIENT — any meeting platform's URL, with or without a scheme
     // (people paste «meet.google.com/abc»). It only rules out what is plainly not a link ("tomorrow", a value with a
     // space, an empty one), so the step is not left with nothing to join. Provider recognition («Google Meet ✓») is #7367.
@@ -325,7 +354,7 @@ public sealed class EventWizardModel
     public IReadOnlyList<WhoError> ValidateWho()
     {
         var errors = new List<WhoError>();
-        if (InstructorId is null)
+        if (InstructorId is null && !IsSelf)
             errors.Add(WhoError.TeacherRequired);
         if (Seats < 1 || (IsOffline && Place == EventPlace.InStudio && HallCapacity is { } cap && Seats > cap))
             errors.Add(WhoError.SeatsInvalid);
