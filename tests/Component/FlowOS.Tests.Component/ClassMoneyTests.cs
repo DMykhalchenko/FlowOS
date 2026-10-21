@@ -85,6 +85,21 @@ public sealed class ClassMoneyTests : FlowOSTestContext
         public IServiceScope CreateScope() => throw new InvalidOperationException("a person's own item must not be read");
     }
 
+    // One form for every count (A-1): «Без оплати: N · сума ₴», never a verb with a gender.
+    [Theory]
+    [InlineData(1)]
+    [InlineData(2)]
+    [InlineData(5)]
+    [InlineData(21)]
+    public void TheUnpaidLine_HasOneForm_ForEveryCount(int count)
+    {
+        var localizer = Services.GetRequiredService<Microsoft.Extensions.Localization.IStringLocalizer<FlowOS.Web.Localization.PublicResource>>();
+
+        var line = ClassMoneyText.Unpaid(new ClassMoney(count, 70_000, 0, 0), localizer, CultureInfo.InvariantCulture);
+
+        Assert.Equal($"Unpaid: {count} · 700 ₴", line);
+    }
+
     [Fact]
     public void NoDebt_AndNoRefund_SayNothing()
     {
