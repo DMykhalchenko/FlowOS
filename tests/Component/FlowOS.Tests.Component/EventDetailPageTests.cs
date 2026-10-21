@@ -5395,24 +5395,4 @@ public sealed class EventDetailPageTests : FlowOSTestContext
         }
         Assert.NotNull(rows[1].QuerySelector(".ev-face-slot .ev-face--sq")); // the studio squircle sits INSIDE the slot
     }
-
-    // Same shape as PageTitleSuffixTests' own: a docs file is addressed from the repo root, not from the
-    // test binary's directory, and REPO_ROOT wins when the harness sets it.
-    private static string FindRepoRoot()
-    {
-        var envRoot = Environment.GetEnvironmentVariable("REPO_ROOT");
-        if (envRoot is not null && File.Exists(Path.Combine(envRoot, "FlowOS.sln")))
-            return envRoot;
-
-        var current = AppContext.BaseDirectory;
-        while (!string.IsNullOrWhiteSpace(current))
-        {
-            if (File.Exists(Path.Combine(current, "FlowOS.sln")))
-                return current;
-
-            current = Directory.GetParent(current)?.FullName ?? string.Empty;
-        }
-
-        throw new InvalidOperationException("Could not locate repository root containing FlowOS.sln.");
-    }
 }
