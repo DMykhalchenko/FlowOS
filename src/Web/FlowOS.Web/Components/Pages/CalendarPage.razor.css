@@ -57,5 +57,11 @@
 
     .cal-shell ::deep .fmd.fmd-detail-open > .fmd-detail {
         flex: 0 0 min(50%, 720px);
+        /* D13-L5 (#7310): a sheet's surface is the gradient of the page's own bottom tone — the tokens carry both themes; the panel has no colour of its own. A soft corner, a light shadow and an
+           indent from the screen's edge (board EventDesk) instead of a slab laid over the page. */
+        background: var(--sheet-grad);
+        border-radius: 28px;
+        box-shadow: var(--shadow-md);
+        margin: var(--space-2) 0 var(--space-2) var(--space-2);
     }
 }
