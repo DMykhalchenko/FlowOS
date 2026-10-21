@@ -50,6 +50,9 @@
     box-shadow: var(--glass-shadow);
     border-radius: 20px;
     padding: 4px;
+    /* The pill never outgrows the screen (owner, 2026-10-21). This is a net, not the limit: the limit of three keys is the code's (DockContext.MaxKeys, ShellDockState),
+       so keys are never cut here silently — a dock that reaches this width was refused before it was drawn. */
+    max-width: calc(100vw - 32px);
 }
 
 /* Key wrapper — non-moving; owns the separator pseudo-element */
