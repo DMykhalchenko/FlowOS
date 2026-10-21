@@ -47,6 +47,12 @@ public sealed class Order : ITenantOwned, IHasDomainEvents
     public string? VoidReason { get; private set; }
     public DateTimeOffset? AttemptLapsedAt { get; private set; }
 
+    // #8150 (owner C-1, DEC-284 / 18b §3) — the «Оплатіть до» moment the obligation was given AT ITS CREATION (OrderPayBy has the rule): the class start minus 30 minutes when the seat is released on
+    // expiry, the class start when it is held, none under an optional or off policy and for a debt of nothing. Stamped once, like ClientDisplayName: a value fixed when the obligation arose
+    // must not be re-derived from a policy read later. It was only on the OrderCreated event (and the studio's action item) until the student's own row needed to say it. Null for an order
+    // created before this field existed — that reads as «no deadline», the same as an optional policy.
+    public DateTimeOffset? PayByUtc { get; private set; }
+
     // #7329 — when the host last asked for a reminder to the payer; null until one was asked. State, not derived: the rate limit has to
     // survive a restart and a second host clicking, and nothing else records that a reminder was requested.
     public DateTimeOffset? LastReminderRequestedAt { get; private set; }
@@ -72,11 +78,11 @@ public sealed class Order : ITenantOwned, IHasDomainEvents
     private Order() { }
 
     private Order(OrderId id, TenantId tenantId, ConnectionOwner payee, PaymentClientId clientId, string subjectRef,
-        long amountDueKopecks, string description, string? clientDisplayName, DateTimeOffset createdAt)
+        long amountDueKopecks, string description, string? clientDisplayName, DateTimeOffset createdAt, DateTimeOffset? payByUtc)
     {
         Id = id; TenantId = tenantId; Payee = payee; ClientId = clientId;
         AmountDueKopecks = amountDueKopecks; Description = description; ClientDisplayName = clientDisplayName;
-        CreatedAt = createdAt;
+        CreatedAt = createdAt; PayByUtc = payByUtc;
         _subjectRefs.Add(subjectRef);
     }
 
@@ -106,7 +112,7 @@ public sealed class Order : ITenantOwned, IHasDomainEvents
         if (amountDueKopecks < 0)
             throw new InvalidOperationException("payment.amount_invalid");
 
-        var order = new Order(OrderId.New(), tenantId, payee, clientId, subjectRef, amountDueKopecks, description, clientDisplayName, now);
+        var order = new Order(OrderId.New(), tenantId, payee, clientId, subjectRef, amountDueKopecks, description, clientDisplayName, now, payByUtc);
         order._events.Add(new OrderCreated(tenantId, order.Id, clientId, subjectRef, amountDueKopecks, description, now, payByUtc));
         return order;
     }

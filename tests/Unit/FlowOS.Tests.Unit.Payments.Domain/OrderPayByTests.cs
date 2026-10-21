@@ -13,6 +13,30 @@ public sealed class OrderPayByTests
     private static readonly DateTimeOffset Now = new(2026, 10, 20, 12, 0, 0, TimeSpan.Zero);
     private static readonly DateTimeOffset ClassStart = Now.AddDays(3);
 
+    // #8150 — the deadline the obligation was given is kept ON THE ORDER, not only on its event and the studio's action item: the student's own row has neither of those.
+    [Fact]
+    public void TheOrder_KeepsTheDeadlineItWasCreatedWith_AndTheEventCarriesTheSameOne()
+    {
+        var tenant = TenantId.New();
+        var payBy = ClassStart.AddMinutes(-30);
+
+        var order = Order.Create(tenant, ConnectionOwner.Studio(tenant), PaymentClientId.ForCrmClient(Guid.NewGuid()), "booking-11111111-1111-1111-1111-111111111111",
+            25000, "Хатха", Now, payByUtc: payBy);
+
+        Assert.Equal(payBy, order.PayByUtc);
+        Assert.Equal(payBy, Assert.Single(order.DomainEvents.OfType<OrderCreated>()).PayByUtc);
+    }
+
+    [Fact]
+    public void AnOrderCreatedWithNoDeadline_HasNone()
+    {
+        var tenant = TenantId.New();
+
+        var order = Order.Create(tenant, ConnectionOwner.Studio(tenant), PaymentClientId.ForCrmClient(Guid.NewGuid()), "booking-11111111-1111-1111-1111-111111111111", 25000, "Хатха", Now);
+
+        Assert.Null(order.PayByUtc);
+    }
+
     // Owner C-1: a released seat can still be offered on from the queue, so the deadline leaves the offer window's lower bound.
     [Fact]
     public void Required_WithReleaseOnExpiry_IsThirtyMinutesBeforeTheStart()
