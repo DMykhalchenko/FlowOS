@@ -2,13 +2,61 @@
 
 > **D13 (DEC-207, owner 2026-10-12):** from 768 the views are Список · Тиждень · Місяць, default Тиждень; on a phone Тиждень · Місяць (the week is the list). «Роль» (Викладаю · Мій простір · Відвідую) is a filter category. See page-canon §4.
 
+## Redesign by the boards (owner 2026-10-21, 15:00 — P1, #8201)
+
+**The boards are the only visual source** (`board-index.md`: `DeskCalMonth`, `DeskCalWeek` for 1440 px; `CalendarMonth`, `Calendar` for a phone; `FeedFan` / `FeedCard` for the filter on a phone; `SwipeDays`; the shell rail `DeskCalMonth` draws is #7657, not this page). Where a section below describes something the boards do not draw — the TYPE-SPINES plates, the day panel, the «Фільтр подій» tags and the «Завершені / Закриті» chips, the source chips — **this section wins**. An element absent from the boards is not built (rule of 2026-10-21): the list at the end names each such place, one `нет доски` line per place, in the chat.
+
+### ≥ 768 px — `DeskCalMonth`, `DeskCalWeek`
+
+| Zone | The board draws | Today (staging) |
+|---|---|---|
+| Header, left | the title in Cormorant: «Жовтень 2026» (week: «Жовтень · 12–18»), round «‹ ›», the pill «Сьогодні» | a tonal bar: a small «Жовтень 2026» in the middle, the arrows at the edges |
+| Header, right | an underlined segment **«Список · Тиждень · Місяць»**, default **Тиждень** (D13, DEC-207) | «Тиждень · Місяць» |
+| Under the header | one **`FlowFilter` row**: «Пошук · Роль · усі · Статус · Майбутні · Формат · Дисципліна» (D13-A5) — the same component as the feed's, not a second one | «Фільтр подій» and the chips «Завершені / Закриті» under the grid |
+| Right of the filter | the role legend **● викладаю · ■ мій простір · ○ відвідую** (the role is a filter category; the legend is its key) | none |
+| Month cell | up to **3** lines «● 18:30 Pilates для спини» — a dot by role, the time, the title — then **«+N ще»**; today = a green disc on the number and a tinted cell; past days muted; weekend names red (§ below) | filled plates «Хатха-йога · демо» without a time |
+| Week | a time grid 07:00–21:00, day columns «пн 12 … нд 18»; an event is a block with the time, the title and **one state word**: «відмітьте» · «6 присутні» · «пауза» · «1/12» · «4/10» · «Повно» · «записано» · «перенос» | the week list of cards |
+| Right panel | **none** — selecting an event opens its sheet (`EventDetail` in `FlowMasterDetail`) as before | a day panel «21 жовтня» with «Додати подію» |
+| Create | **not drawn** — see `нет доски` 1 | «Додати подію» in the day panel |
+| Shell | the rail on the left (#7657) and no dock on a desktop; no role chip and no search in the header where the filter stands (D13-F3) | the header with the role chip and search, the dock at the bottom |
+
+### Phone — `CalendarMonth`, `Calendar`
+
+- Header: the title «Жовтень 2026» on the left, the segment **«Тиждень · Місяць»** on the right.
+- Month grid: the numbers with **dots under the date by role** (● / ○), **no plates**. The week view is the strip of the seven days with their numbers.
+- Under the grid, the list **by day**: «Сьогодні · пн, 12 жовтня», «Завтра · вт, 13 жовтня», «Четвер · 15 жовтня», … — each row is the D13 class row (`FlowClassRow`: time · title · fill «1/12» or a status «завершено» / «записано», the teacher's name and avatar for a class of someone else).
+- The filter is the **FAB at the right above the dock** (D13-F1, `FeedFan` → the category card); it is `FlowFilter`'s phone half, already built (#8182).
+
+### What `FlowFilter` brings and what it does not yet (QA, #8191/#8182)
+
+One component, `Components/Shared/FlowFilter.razor`; ≥768 it draws the row of pills with a popover each and «Скинути», a phone the FAB, the fan and the card. The calendar passes its own categories: **Пошук** and **Дисципліна** can be filled today; **Роль** (викладаю / мій простір / відвідую), **Статус**, **Формат** and **Зал** need data the rows do not carry (no role on a row, no hall id, no glyph for the format) — those are #8163 (calendar projections, P2) and they arrive pill by pill, **not as dead pills**.
+
+### Slices (each one flagged, default-off where unfinished; each PR carries the board file and 390/1440 shots beside it)
+
+1. **C1 — header and segment** (≥768): the Cormorant title, the round arrows, «Сьогодні», the segment «Список · Тиждень · Місяць»; the tonal bar leaves.
+2. **C2 — the filter row**: `FlowFilter` in the calendar with the categories that have data; «Фільтр подій» and «Завершені / Закриті» leave.
+3. **C3 — the month cell** (≥768): «● 18:30 Title» lines, max 3, «+N ще», today / past; the plates, the type-spines and the day panel leave.
+4. **C4 — the week grid** (≥768): the time grid with the state words.
+5. **C5 — «Список»** (≥768): the list view the segment names (rows of the D13 class row, by day).
+6. **C6 — the phone**: dots under the date, the by-day list of `FlowClassRow`, the header and the segment.
+7. **C7 — data** for the missing categories (#8163).
+
+### `нет доски` — said once, here and in the chat
+
+1. **Creating a class from the calendar on a desktop** — `DeskCalMonth` draws no create button (the old day panel carried «Додати подію»). Until a board says where it lives, the calendar has none on ≥768; the create entry stays where the boards put it (the rail's «Меню» / «Актуальне»).
+2. **The «Список» view** on ≥768 — the segment names it, no board draws it. Built last, behind the others, or after a board.
+3. **The week grid's empty hours and the event overflow in a narrow column** — `DeskCalWeek` draws a full week only.
+4. **The phone's empty day and the loading / error states** — `CalendarMonth` draws one filled month.
+5. **The marks of a source** (a followed teacher / studio — the chips «Викладач» / «Студія» of §Event sources) — the boards draw the role legend, not the source; the chip is `FlowClassRow`'s (S1c) and is kept on the phone list only.
+
+
 | field | value |
 |---|---|
 | **Route** | `/calendar` |
 | **Page file** | `src/Web/FlowOS.Web/Components/Pages/CalendarPage.razor` |
 | **Layout** | MainLayout (root `_Imports.razor`, no override) |
 | **Auth** | auth (base `[Authorize]`, no policy) |
-| **Archetype** | Tenant-Mobile / Tenant-Desktop — **SHELL-tier**: `FacetRoutes.Home` maps the Host facet here (`Host → /calendar`), and page-canon §4/§6 name Календар as "the desktop" — the second of the three OS-shell dock destinations (Стрічка · **Календар** · Профіль). Heavier canon obligations than an ordinary page: the month-grid rules of component-canon §5, the layout law of page-canon §2, and the dock destination binding of §1 all apply here. |
+| **Archetype** | Tenant-Mobile / Tenant-Desktop — **SHELL-tier**: `FacetRoutes.Home` maps the Host facet here (`Host → /calendar`), and page-canon §4/§6 name Календар as "the desktop" — one of the three dock destinations on a phone (**Актуальне · Календар · Меню**, D46 — the profile and «Вхідні» live in the header; on a desktop the rail replaces the dock, #7657). Heavier canon obligations than an ordinary page: the month-grid rules of component-canon §5, the layout law of page-canon §2, and the dock destination binding of §1 all apply here. |
 | **Board** | `canvas/Calendar.html`, `canvas/CalendarMonth.html`, `canvas/RoleFilter.html`, `canvas/DeskCalWeek.html`, `canvas/DeskCalMonth.html`, `canvas/FeedFan.html`, `canvas/SwipeDays.html`, `canvas/SwipeMap.html`, `canvas/SwipeTeachers.html` — via [`board-index.md`](../../redesign/board-index.md); the old `mockup.html` was removed (#8174) |
 | **Эталон** | TRC-SHELL-001 · TRC-CALENDAR-001 |
 | **Status** | scaffolded — spec pending → this pass |
@@ -29,6 +77,8 @@ The **Календар** dock destination — "the desktop with links" (page-can
 This section is the source of truth for the parity rule: when the feed's order, empty/error, «зараз» semantics, or create-trigger vocabulary change, mirror them here.
 
 ## Event sources — colour-coded, and a student can hide the followed ones (#6962)
+
+> **Superseded on the desktop by *Redesign by the boards*:** the boards draw the role legend (● викладаю · ■ мій простір · ○ відвідую) and the `FlowFilter` row; the «Фільтр подій» tags, the source spines and the plates below are removed in slices C2/C3. What is kept: the rule that followed events never appear in a teacher's or host's calendar, and the chips on the phone list.
 
 Since #5943 the grid mixes three kinds of event, and a student cannot tell whose class a cell is. Owner rulings (2026-10-08, on #6962): **three sources**, **everything shown by default and remembered on the device**, **the toggle is for students only**.
 
