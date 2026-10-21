@@ -18,6 +18,7 @@ the paperwork that has to accompany them.
 | Zen Old Mincho | `zen-old-mincho-*` | [`licenses/ZenOldMincho-OFL.txt`](./licenses/ZenOldMincho-OFL.txt) | `--serif` — headings, names, brand |
 | Onest | `onest-cyrillic.woff2` | [`licenses/Onest-OFL.txt`](./licenses/Onest-OFL.txt) | the Cyrillic range of `--sans` (#5003) |
 | Spectral | `spectral-*-cyrillic.woff2` | [`licenses/Spectral-OFL.txt`](./licenses/Spectral-OFL.txt) | the Cyrillic range of `--serif` (#5855) |
+| Cormorant Garamond | `cormorant-garamond-*` | [`licenses/Cormorant-OFL.txt`](./licenses/Cormorant-OFL.txt) | `--display` — the titles of screens and sheets the boards set in Cormorant (D13-R7; #8201 C1, the start of F-36) |
 
 The two Zen Kaku Gothic families share one licence file because they are one upstream project with one
 copyright line, and the two files fetched from it are byte-identical. Zen Old Mincho is a separate

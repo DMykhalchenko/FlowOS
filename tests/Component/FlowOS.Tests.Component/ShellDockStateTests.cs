@@ -248,5 +248,21 @@ public sealed class ShellDockStateTests : FlowOSTestContext
         logger.Received().Log(
             Microsoft.Extensions.Logging.LogLevel.Error, Arg.Any<Microsoft.Extensions.Logging.EventId>(), Arg.Any<object>(), null, Arg.Any<Func<object, Exception?, string>>());
     }
+
+    // Replace swaps the keys of the context a token owns; it is the one door that is not Enter, so it holds the same limit (review of #8209) — and, refused, leaves what was on screen.
+    [Fact]
+    public void Replace_WithFourKeys_IsRefused_AndTheKeysThatWereThereStay()
+    {
+        var dock = NewDock();
+        var token = dock.Enter(WithKeys(2));
+        var before = dock.Current;
+
+        var ex = Assert.Throws<InvalidOperationException>(() => dock.Replace(token, WithKeys(4)));
+
+        Assert.Contains("dock.too_many_keys", ex.Message);
+        Assert.Same(before, dock.Current);
+        dock.Replace(token, WithKeys(3));                           // three still pass
+        Assert.Equal(3, dock.Current!.KeyCount);
+    }
 }
 

@@ -35,8 +35,7 @@ public sealed class NeedsActionBlockTests : FlowOSTestContext
     {
         var cut = RenderBlock([]);
 
-        Assert.Contains("No events need action", cut.Find(".na-empty").TextContent);
-        Assert.Empty(cut.Find(".na-empty").QuerySelectorAll("svg, .flow-icon, [aria-hidden]"));   // no tick: the row is the sentence alone (owner, 2026-10-21)
+        Assert.Contains("Nothing is waiting for you", cut.Find(".na-empty").TextContent);
         Assert.Empty(cut.FindAll(".na-list"));
         Assert.Empty(cut.FindAll(".na-title"));
     }

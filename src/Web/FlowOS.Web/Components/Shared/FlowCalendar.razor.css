@@ -880,6 +880,9 @@
         align-items: center;
         column-gap: 12px;
         padding: var(--space-3, 12px) var(--space-2);
+        /* The boards draw the header on the page itself — no tonal bar (owner 2026-10-21: «тональная полоса осталась»). */
+        background: transparent;
+        border-bottom: none;
     }
 
     .fcal-period { display: none; }
@@ -887,7 +890,7 @@
     .fcal-title {
         display: block;
         grid-column: 1;
-        font: 500 32px/1.1 var(--serif);
+        font: 600 24px/1.2 var(--display);   /* D13-R7: screen titles are Cormorant 24px */
         color: var(--sumi);
     }
 
