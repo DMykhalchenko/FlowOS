@@ -22,6 +22,7 @@
     @* Header — paging arrows at the far edges, the Тиждень/Місяць toggle centred; below it a quiet
        period line names the month + year (e.g. «Липень 2026»), not just the year (§5, TRC-CALENDAR-001).
        The selected day's full date reads in the day-detail inspector, not repeated here (#2068). *@
+    <div class="fcal-pin">
     <div class="fcal-header">
         <span class="fcal-period">@PeriodLabel</span>
         @* From 768px (DeskCalMonth / DeskCalWeek, owner 2026-10-21, #8201 C1) the header is the board's: the title in Cormorant on the left
@@ -117,6 +118,23 @@
                         <span class="fcal-roles-item"><span class="fcal-ev-dot fcal-ev-dot--space" aria-hidden="true"></span>@Localizer["Calendar.RoleOwnSpace"]</span>
                         <span class="fcal-roles-item"><span class="fcal-ev-dot fcal-ev-dot--attending" aria-hidden="true"></span>@Localizer["Calendar.RoleAttending"]</span>
                     </div>
+                }
+            </div>
+        }
+    </div>
+        @if (PhoneBoards && _mode == CalendarMode.Week && !RangeMode && _state == CalState.Loaded && _weekDays.Count > 0)
+        {
+            @* C6e (board Calendar): below 768 the week is a strip of its seven days — the weekday over the number, a dot where the day has classes, the picked day underlined — over the classes BY DAY. *@
+            <div class="fcal-wstrip" role="group" aria-label="@Localizer["Calendar.WeekStrip"]">
+                @foreach (var sd in _weekDays)
+                {
+                    var stripDay = sd;
+                    <button type="button" class="fcal-wstrip-day @(stripDay.Date == StripDay ? "fcal-wstrip-day--sel" : null)" aria-pressed="@(stripDay.Date == StripDay)"
+                            aria-label="@stripDay.Date.ToString("d MMMM")" @onclick="() => PickStripDay(stripDay)">
+                        <span class="fcal-wstrip-name">@stripDay.DayName</span>
+                        <span class="fcal-wstrip-num">@stripDay.DayNum</span>
+                        <span class="fcal-wstrip-dot @(stripDay.Items.Count > 0 ? "fcal-wstrip-dot--on" : null)"></span>
+                    </button>
                 }
             </div>
         }
@@ -481,22 +499,6 @@
             </div>
             </div>
         </div>
-        @if (PhoneBoards)
-        {
-            @* C6e (board Calendar): below 768 the week is a strip of its seven days — the weekday over the number, a dot where the day has classes, the picked day underlined — over the classes BY DAY. *@
-            <div class="fcal-wstrip" role="group" aria-label="@Localizer["Calendar.WeekStrip"]">
-                @foreach (var sd in _weekDays)
-                {
-                    var stripDay = sd;
-                    <button type="button" class="fcal-wstrip-day @(stripDay.Date == StripDay ? "fcal-wstrip-day--sel" : null)" aria-pressed="@(stripDay.Date == StripDay)"
-                            aria-label="@stripDay.Date.ToString("d MMMM")" @onclick="() => PickStripDay(stripDay)">
-                        <span class="fcal-wstrip-name">@stripDay.DayName</span>
-                        <span class="fcal-wstrip-num">@stripDay.DayNum</span>
-                        <span class="fcal-wstrip-dot @(stripDay.Items.Count > 0 ? "fcal-wstrip-dot--on" : null)"></span>
-                    </button>
-                }
-            </div>
-        }
         <div class="fcal-week@(weekEmpty ? " fcal-week--empty" : "")">
             @foreach (var day in _weekDays.Where(d => weekEmpty || d.Items.Count > 0))
             {
@@ -1392,13 +1394,22 @@
     private DateOnly? StripDay => _selectedWeekDay
         ?? (_weekDays.FirstOrDefault(d => d.IsToday)?.Date ?? _weekDays.FirstOrDefault()?.Date);
 
-    // A tap on the strip picks the day and scrolls to its classes; a day with none just takes the underline. Scrolling is not navigation (owner 2026-10-21): the fragment REPLACES the history entry, so «назад» leaves the calendar.
-    private void PickStripDay(WeekDay day)
+    // A tap on the strip picks the day and scrolls to its classes; a day with none just takes the underline. Scrolling is not navigation (owner 2026-10-21): no history entry, and «назад» leaves the
+    // calendar. A `#fragment` NavigateTo is not an option — Blazor resolves it against the app's base address and leaves the page (measured: /calendar → /me/feed#…) — so the module scrolls.
+    private async Task PickStripDay(WeekDay day)
     {
         _selectedWeekDay = day.Date;
-        if (day.Items.Count > 0)
-            Nav.NavigateTo($"#fcal-wd-{day.Date:yyyy-MM-dd}", replace: true);
+        if (day.Items.Count == 0 || _swipeModule is null)
+            return;
+        try
+        {
+            await _swipeModule.InvokeVoidAsync("scrollToDay", _shell, $"fcal-wd-{day.Date:yyyy-MM-dd}");
+        }
+        catch (Exception ex) when (ex is JSException or JSDisconnectedException or InvalidOperationException)
+        {
+        }
     }
+
 
     private Task SelectWeekDayAndOpen(DateOnly date, TItem item)
     {

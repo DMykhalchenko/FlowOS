@@ -948,7 +948,21 @@
         padding: 8px 16px 6px;
         border-bottom: none;
         margin-bottom: 0;
+        position: static;
         background: transparent;
+    }
+
+    /* C6e: the title row and the week strip are ONE pinned unit and the list scrolls under it, on a surface of the page's own tone — what scrolls beneath never collides with the title (measured in
+       the live run). NO backdrop-filter here: it would make this box the containing block of the filter's fixed button, which lives inside the header (measured: the button jumped to the top). From 768
+       the wrapper is invisible (display: contents). */
+    .fcal-shell--phone .fcal-pin {
+        display: block;
+        align-self: stretch;
+        width: 100%;
+        position: sticky;
+        top: 0;
+        z-index: 3;
+        background: color-mix(in srgb, var(--paper) 94%, transparent);
     }
 
     .fcal-shell--phone .fcal-period {
@@ -1084,10 +1098,12 @@
 /* C6e (#8201) — the phone week by the board Calendar, behind Release.Calendar.PhoneBoards, below 768 only: a strip of the seven days (58px; weekday 11/600, number 16/600, a 4px dot where the day has
    classes; the picked day underlined 2px in take) over the classes by day, whose header is C6b's two parts. Values are the board's own inline styles. */
 .fcal-wstrip { display: none; }
+.fcal-pin { display: contents; }
 
 @media (max-width: 767.98px) {
     .fcal-shell--phone .fcal-wstrip {
         display: grid;
+        margin-inline: 16px;
         grid-template-columns: repeat(7, minmax(0, 1fr));
         margin-top: 10px;
         border-bottom: 1px solid color-mix(in srgb, var(--sumi) 13%, transparent);
@@ -1120,6 +1136,8 @@
     .fcal-shell--phone .fcal-wstrip-dot--on { background: var(--take); }
 
     .fcal-shell--phone .fcal-week-byday-hdr { margin: 0 16px; }
+
+    .fcal-shell--phone .fcal-week-day { scroll-margin-top: 150px; }
 }
 
 /* C6d (#8201) — the phone month's Loading / Error / Empty (boards CalendarMonthLoading / -Error / -Empty), behind Release.Calendar.PhoneBoards, below 768 only. Values are the boards' own inline

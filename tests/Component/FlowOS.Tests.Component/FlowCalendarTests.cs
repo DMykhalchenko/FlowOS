@@ -559,16 +559,20 @@ public sealed class FlowCalendarTests : FlowOSTestContext
     }
 
     [Fact]
-    public async Task PhoneWeek_TappingADay_MovesThePick_AndANonEmptyDayBringsItsClassesUp()
+    public async Task PhoneWeek_TappingADay_MovesThePick_AndScrollsToItsClasses_WithoutNavigating()
     {
         var other = WeekMonday() == StudioToday ? StudioToday.AddDays(1) : WeekMonday();
         var cut = await RenderPhoneWeek(MakeItem("A", StudioToday), MakeItem("B", other));
 
+        var uriBefore = Services.GetRequiredService<NavigationManager>().Uri;
         await cut.InvokeAsync(() => cut.FindAll(".fcal-wstrip-day").Single(d => d.QuerySelector(".fcal-wstrip-num")!.TextContent.Trim() == other.Day.ToString()).Click());
 
         var picked = Assert.Single(cut.FindAll(".fcal-wstrip-day--sel"));
         Assert.Equal(other.Day.ToString(), picked.QuerySelector(".fcal-wstrip-num")!.TextContent.Trim());
-        Assert.EndsWith($"#fcal-wd-{other:yyyy-MM-dd}", Services.GetRequiredService<NavigationManager>().Uri);
+        // Scrolling is not navigation: the address does not move and no history entry is made (a fragment NavigateTo left /calendar for /me/feed in the live run).
+        Assert.Equal(uriBefore, Services.GetRequiredService<NavigationManager>().Uri);
+        var invocation = Assert.Single(CalendarModule.Invocations, i => i.Identifier == "scrollToDay");
+        Assert.Equal($"fcal-wd-{other:yyyy-MM-dd}", invocation.Arguments[1]);
     }
 
     [Fact]
@@ -1783,7 +1787,9 @@ public sealed class FlowCalendarTests : FlowOSTestContext
             .Add(c => c.LoadItems, (_, _) => Task.FromResult<IReadOnlyList<TestCalItem>>([Sourced("own", CalendarEventSource.Own)])));
         await cut.WaitForStateAsync(() => cut.FindAll(".fcal-filter").Count == 1);
 
-        Assert.Equal("fcal-header", cut.Find(".fcal-filter").PreviousElementSibling!.ClassName);
+        // C6e: the header and the phone week's strip are one pinned unit (.fcal-pin, invisible from 768), and the legend still comes straight after it.
+        Assert.Equal("fcal-pin", cut.Find(".fcal-filter").PreviousElementSibling!.ClassName);
+        Assert.NotNull(cut.Find(".fcal-pin > .fcal-header"));
         Assert.NotNull(cut.Find(".fcal-header .fcal-filter-row"));   // the FlowFilter row (#8201 C2) is inside the header, under the title
     }
 
