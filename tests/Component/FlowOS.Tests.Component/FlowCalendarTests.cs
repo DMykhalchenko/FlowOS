@@ -831,6 +831,79 @@ public sealed class FlowCalendarTests : FlowOSTestContext
         Assert.Equal("22", cut.Find(".fcal-wgrid-scroll").GetAttribute("data-vis-end"));
     }
 
+    // ── #8201 C5 — «Список» (DeskCalList): the days from today, a row per class ──
+
+    private async Task<IRenderedComponent<FlowCalendar<TestCalItem>>> RenderList(params TestCalItem[] items)
+    {
+        var cut = Render<FlowCalendar<TestCalItem>>(p => p
+            .Add(c => c.Mode, CalendarMode.Month)
+            .Add(c => c.AllowList, true)
+            .Add(c => c.LoadItems, (_, _) => Task.FromResult<IReadOnlyList<TestCalItem>>(items)));
+        await cut.WaitForStateAsync(() => cut.FindAll(".fcal-grid").Count > 0);
+        await cut.InvokeAsync(() => cut.FindAll(".seg-item")[0].Click());
+        return cut;
+    }
+
+    [Fact]
+    public async Task List_IsTheSegmentsFirstOfThree_WhereTheHostAllowsIt_AndNotOtherwise()
+    {
+        var cut = await RenderList(MakeItem("A", StudioToday));
+        Assert.Equal(["List", "Week", "Month"], cut.FindAll(".seg-item").Select(s => s.TextContent.Trim()).ToArray());
+
+        var plain = Render<FlowCalendar<TestCalItem>>(p => p
+            .Add(c => c.Mode, CalendarMode.Month)
+            .Add(c => c.LoadItems, (_, _) => Task.FromResult<IReadOnlyList<TestCalItem>>([])));
+        await plain.WaitForStateAsync(() => plain.FindAll(".fcal-grid").Count > 0);
+        Assert.Equal(2, plain.FindAll(".seg-item").Count);
+    }
+
+    [Fact]
+    public async Task List_DrawsADayHeaderOfTwoParts_AndARowPerClass_FromToday()
+    {
+        var today = StudioToday;
+        var cut = await RenderList(
+            InWeek("Morning", ((int)today.DayOfWeek + 6) % 7, 8) with { RoleValue = CalendarEventRole.Teaching, InstructorNameValue = "Teacher" },
+            MakeItem("Tomorrow class", today.AddDays(1)) with { InstructorNameValue = "Olena K." });
+
+        Assert.NotEmpty(cut.FindAll(".fcal-list"));
+        Assert.Empty(cut.FindAll(".fcal-grid"));
+        var headers = cut.FindAll(".fcal-list-hdr");
+        Assert.True(headers.Count >= 1);
+        Assert.NotEmpty(headers[0].QuerySelectorAll(".fcal-list-word"));
+        Assert.NotEmpty(headers[0].QuerySelectorAll(".fcal-list-date"));
+        var rows = cut.FindAll(".fcal-list-row");
+        Assert.Contains(rows, r => r.QuerySelector(".fcal-list-name")!.TextContent.Trim() == "Morning" && r.QuerySelector(".fcal-list-who")!.TextContent.Trim() == "you teach");
+    }
+
+    [Fact]
+    public async Task List_ARowOpensItsClass()
+    {
+        var opened = new List<string>();
+        var cut = Render<FlowCalendar<TestCalItem>>(p => p
+            .Add(c => c.Mode, CalendarMode.Month)
+            .Add(c => c.AllowList, true)
+            .Add(c => c.OnItemSelected, EventCallback.Factory.Create<TestCalItem>(this, i => opened.Add(i.Title)))
+            .Add(c => c.LoadItems, (_, _) => Task.FromResult<IReadOnlyList<TestCalItem>>([MakeItem("Opened", StudioToday)])));
+        await cut.WaitForStateAsync(() => cut.FindAll(".fcal-grid").Count > 0);
+        await cut.InvokeAsync(() => cut.FindAll(".seg-item")[0].Click());
+
+        await cut.InvokeAsync(() => cut.Find(".fcal-list-row").Click());
+
+        Assert.Equal(["Opened"], opened);
+    }
+
+    [Fact]
+    public async Task List_BackToTheMonth_DrawsTheGridAgain()
+    {
+        var cut = await RenderList(MakeItem("A", StudioToday));
+        Assert.Empty(cut.FindAll(".fcal-grid"));
+
+        await cut.InvokeAsync(() => cut.FindAll(".seg-item")[2].Click());
+
+        Assert.NotEmpty(cut.FindAll(".fcal-grid"));
+        Assert.Empty(cut.FindAll(".fcal-list"));
+    }
+
     [Fact]
     public async Task WeekGrid_ARowWithNoRole_IsNeutral_NeverTeaching()
     {

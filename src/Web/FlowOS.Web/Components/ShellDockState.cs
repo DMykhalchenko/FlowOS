@@ -32,31 +32,26 @@ public sealed class ShellDockState
 
     private readonly ILogger<ShellDockState>? _logger;
 
-    // Outside Development (Staging, Production) an over-limit dock is logged, never thrown: a person must not lose a screen to a rule a developer should have met. Built with no environment
-    // (a unit test constructing it directly) it is strict, which is what makes every test that opens a surface a check of the limit.
+    // On Staging and Production an over-limit dock is logged, never thrown: a person must not lose a screen to a rule a developer should have met. EVERYWHERE ELSE it is strict — Development, the test
+    // host (environment «Test»: it was strict only in «Development», so no component test ever saw an over-limit dock and the guard stayed green while EventDetail drew five keys) and a dock built with no
+    // environment at all. That is what makes every test that opens a surface a check of the limit.
     private readonly bool _strict;
 
     public ShellDockState(NavigationManager nav, ILogger<ShellDockState>? logger = null, IHostEnvironment? environment = null)
     {
         _nav = nav;
         _logger = logger;
-        _strict = environment is null || environment.IsDevelopment();
+        _strict = environment is null || !(environment.IsStaging() || environment.IsProduction());
     }
 
     // Owner, 2026-10-21: a contextual dock holds at most DockContext.MaxKeys keys — keys the pill cannot fit are pushed off its edges and cannot be pressed. The limit is held HERE, by the code,
-    // not by the CSS cutting keys silently; a surface that cannot yet meet it names itself in OverLimitWaiver with the task that will, and the architecture guard counts those.
+    // not by the CSS cutting keys silently, and there is NO exemption: a surface with more keys puts the surplus in its body (owner's ruling the same day, after an exemption let a surface keep five).
     private void EnforceKeyLimit(DockContext context)
     {
         if (context.KeyCount <= DockContext.MaxKeys)
             return;
 
         var labels = string.Join(" · ", (context.Keys ?? []).Select(k => k.Label));
-        if (context.OverLimitWaiver is { } waiver)
-        {
-            _logger?.LogWarning("Dock with {Count} keys (limit {Max}) entered under a waiver ({Waiver}): {Labels}", context.KeyCount, DockContext.MaxKeys, waiver, labels);
-            return;
-        }
-
         _logger?.LogError("Dock with {Count} keys (limit {Max}) entered: {Labels}", context.KeyCount, DockContext.MaxKeys, labels);
         if (_strict)
             throw new InvalidOperationException($"dock.too_many_keys: {context.KeyCount} keys (limit {DockContext.MaxKeys}): {labels}");

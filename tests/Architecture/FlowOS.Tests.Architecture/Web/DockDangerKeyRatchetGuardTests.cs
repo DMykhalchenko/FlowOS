@@ -32,12 +32,12 @@ public sealed class DockDangerKeyRatchetGuardTests
         new(StringComparer.Ordinal) { "src/Web/FlowOS.Web/Components/Shared/FlowConfirmStep.razor" };
 
     /// <summary>
-    /// The dock itself. <c>FlowDock</c> maps the kind to the class <c>dk-act--danger</c> when it DRAWS a key; it does not
-    /// arm a confirmation and is not a place to migrate, so it is not counted (the reply of 2026-10-15 (b)). It is named
-    /// here, not left in the baseline, so the exemption has a reason where a reader will look for one.
+    /// The dock itself, and the sheet «Ще» that lists the keys that did not fit it. <c>FlowDock</c> maps the kind to the class <c>dk-act--danger</c> when it DRAWS a key, and
+    /// <c>DockMoreSheet</c> (the board's «⋯») draws the same keys as rows; neither arms a confirmation and neither is a place to migrate, so they are not counted (the reply of
+    /// 2026-10-15 (b)). They are named here, not left in the baseline, so the exemption has a reason where a reader will look for one.
     /// </summary>
     private static readonly HashSet<string> RendererFiles =
-        new(StringComparer.Ordinal) { "src/Web/FlowOS.Web/Components/Shared/FlowDock.razor" };
+        new(StringComparer.Ordinal) { "src/Web/FlowOS.Web/Components/Shared/FlowDock.razor", "src/Web/FlowOS.Web/Components/Shared/DockMoreSheet.razor" };
 
     private static readonly Regex BlockComments =
         new(@"/\*.*?\*/|@\*.*?\*@", RegexOptions.Compiled | RegexOptions.Singleline);

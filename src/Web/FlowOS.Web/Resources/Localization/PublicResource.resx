@@ -5238,6 +5238,9 @@ The links work for 24 hours, each of them once. Nothing happens to your account 
   <data name="Calendar.GhostNew" xml:space="preserve">
     <value>new class</value>
   </data>
+  <data name="Dock.More" xml:space="preserve">
+    <value>More</value>
+  </data>
   <data name="Calendar.PhoneEmpty.Title.1" xml:space="preserve">
     <value>No classes in January</value>
   </data>
@@ -5324,5 +5327,11 @@ The links work for 24 hours, each of them once. Nothing happens to your account 
   </data>
   <data name="Calendar.WeekStrip" xml:space="preserve">
     <value>Days of the week</value>
+  </data>
+  <data name="Calendar.ModeList" xml:space="preserve">
+    <value>List</value>
+  </data>
+  <data name="Calendar.YouTeach" xml:space="preserve">
+    <value>you teach</value>
   </data>
 </root>
