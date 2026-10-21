@@ -5232,4 +5232,10 @@ The links work for 24 hours, each of them once. Nothing happens to your account 
   <data name="ClassRow.MarkQueue" xml:space="preserve">
     <value>in the queue, {0}</value>
   </data>
+  <data name="Calendar.NewClass" xml:space="preserve">
+    <value>+ Class</value>
+  </data>
+  <data name="Calendar.GhostNew" xml:space="preserve">
+    <value>new class</value>
+  </data>
 </root>

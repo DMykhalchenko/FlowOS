@@ -514,6 +514,69 @@ public sealed class FlowCalendarTests : FlowOSTestContext
     }
 
     [Fact]
+    public async Task CreateButton_IsOfferedToACreator_OnlyFromTheHeader_AndOpensTheFormOnToday()
+    {
+        var cut = Render<FlowCalendar<TestCalItem>>(p => p
+            .Add(c => c.Mode, CalendarMode.Week)
+            .Add(c => c.Role, CalendarRole.Creator)
+            .Add(c => c.CreateHref, "/admin/schedule/new")
+            .Add(c => c.LoadItems, (_, _) => Task.FromResult<IReadOnlyList<TestCalItem>>([])));
+        await cut.WaitForStateAsync(() => cut.FindAll(".fcal-wgrid").Count > 0);
+
+        await cut.InvokeAsync(() => cut.Find(".fcal-create").Click());
+
+        Assert.EndsWith($"/admin/schedule/new?date={StudioToday:yyyy-MM-dd}", Services.GetRequiredService<NavigationManager>().Uri);
+    }
+
+    [Fact]
+    public async Task CreateButton_IsNotOffered_ToAStudent()
+    {
+        var cut = Render<FlowCalendar<TestCalItem>>(p => p
+            .Add(c => c.Mode, CalendarMode.Week)
+            .Add(c => c.LoadItems, (_, _) => Task.FromResult<IReadOnlyList<TestCalItem>>([])));
+        await cut.WaitForStateAsync(() => cut.FindAll(".fcal-wgrid").Count > 0);
+
+        Assert.Empty(cut.FindAll(".fcal-create"));
+        Assert.Equal("0", cut.Find(".fcal-wgrid-body").GetAttribute("data-create"));
+    }
+
+    [Fact]
+    public async Task WeekGrid_APastDayOffersNoHour_AFutureDayAll()
+    {
+        var cut = Render<FlowCalendar<TestCalItem>>(p => p
+            .Add(c => c.Mode, CalendarMode.Week)
+            .Add(c => c.Role, CalendarRole.Creator)
+            .Add(c => c.LoadItems, (_, _) => Task.FromResult<IReadOnlyList<TestCalItem>>([])));
+        await cut.WaitForStateAsync(() => cut.FindAll(".fcal-wcol").Count == 7);
+
+        var cols = cut.FindAll(".fcal-wcol");
+        var todayIndex = ((int)StudioToday.DayOfWeek + 6) % 7;
+        Assert.All(cols.Take(todayIndex), c => Assert.Equal("999", c.GetAttribute("data-from")));
+        Assert.All(cols.Skip(todayIndex + 1), c => Assert.Equal("0", c.GetAttribute("data-from")));
+        Assert.NotEqual("999", cols[todayIndex].GetAttribute("data-from"));
+    }
+
+    [Fact]
+    public async Task CreateAt_OpensTheFormOnThatDayAndHour_AndRefusesThePast()
+    {
+        var cut = Render<FlowCalendar<TestCalItem>>(p => p
+            .Add(c => c.Mode, CalendarMode.Week)
+            .Add(c => c.Role, CalendarRole.Creator)
+            .Add(c => c.CreateHref, "/admin/schedule/new")
+            .Add(c => c.LoadItems, (_, _) => Task.FromResult<IReadOnlyList<TestCalItem>>([])));
+        await cut.WaitForStateAsync(() => cut.FindAll(".fcal-wgrid").Count > 0);
+        var nav = Services.GetRequiredService<NavigationManager>();
+        var before = nav.Uri;
+
+        await cut.InvokeAsync(() => cut.Instance.CreateAt(StudioToday.AddDays(-1).ToString("yyyy-MM-dd"), "11:00"));
+        Assert.Equal(before, nav.Uri);
+
+        var future = StudioToday.AddDays(3).ToString("yyyy-MM-dd");
+        await cut.InvokeAsync(() => cut.Instance.CreateAt(future, "11:00"));
+        Assert.EndsWith($"/admin/schedule/new?date={future}&time=11:00", nav.Uri);
+    }
+
+    [Fact]
     public async Task WeekGrid_ARowWithNoRole_IsNeutral_NeverTeaching()
     {
         var cut = await RenderWeekGrid(InWeek("No role", 1, 9));

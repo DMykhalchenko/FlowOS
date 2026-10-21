@@ -126,7 +126,7 @@ export function detach(el) {
 // one way a style reaches a page whose CSP forbids the style attribute. 58px is the hour (the stylesheet's own constant).
 const HOUR = 58;
 
-export function placeGrid(root) {
+export function placeGrid(root, dotNet) {
     if (!root) return;
     const num = (el, name) => Number.parseFloat(el.dataset[name]);
     for (const body of root.querySelectorAll('.fcal-wgrid-body[data-hours]'))
@@ -137,10 +137,48 @@ export function placeGrid(root) {
         if (el.dataset.left !== undefined) el.style.left = `${num(el, 'left')}%`;
         if (el.dataset.width !== undefined) el.style.width = `${num(el, 'width')}%`;
     }
+    for (const body of root.querySelectorAll('.fcal-wgrid-body')) wireCreate(body, dotNet);
     // The hours scroll in their own container; it opens at the current hour once per week shown, so a re-render does not throw the reader back.
     for (const scroller of root.querySelectorAll('.fcal-wgrid-scroll[data-week]')) {
         if (scroller.dataset.opened === scroller.dataset.week) continue;
         scroller.dataset.opened = scroller.dataset.week;
         scroller.scrollTop = HOUR * num(scroller, 'openAt');
     }
+}
+
+// A creator's click on an empty hour of the week: the hovered hour shows «+ 11:00 · нове заняття» (the board's ghost) and a click reports the day and the hour. The ghost is one
+// element the page draws; the module only places it and writes its label through a data attribute (the stylesheet prints it), so Blazor's own DOM is never edited.
+function wireCreate(body, dotNet) {
+    if (body.dataset.wired === '1' || body.dataset.create !== '1' || !dotNet) return;
+    body.dataset.wired = '1';
+    const ghost = body.querySelector('.fcal-wghost');
+    if (!ghost) return;
+    let target = null;
+
+    const hide = () => { ghost.style.display = 'none'; target = null; };
+    hide();
+
+    body.addEventListener('pointermove', e => {
+        if (e.pointerType === 'touch') return;
+        const col = e.target.closest('.fcal-wcol');
+        if (!col || e.target.closest('.fcal-wev')) { hide(); return; }
+        const rect = col.getBoundingClientRect();
+        const offset = Math.floor((e.clientY - rect.top) / HOUR);
+        const start = Number.parseInt(body.dataset.start, 10);
+        const hours = Number.parseInt(body.dataset.hours, 10);
+        if (offset < Number.parseFloat(col.dataset.from) || offset < 0 || offset >= hours) { hide(); return; }
+        const hour = start + offset;
+        const time = `${String(hour).padStart(2, '0')}:00`;
+        target = { date: col.dataset.date, time };
+        ghost.dataset.label = `+ ${time} · ${body.dataset.new}`;
+        ghost.style.left = `${col.offsetLeft + 4}px`;
+        ghost.style.width = `${col.offsetWidth - 8}px`;
+        ghost.style.top = `${HOUR * offset + 2}px`;
+        ghost.style.display = 'flex';
+    });
+    body.addEventListener('pointerleave', hide);
+    body.addEventListener('click', e => {
+        if (!target || e.target.closest('.fcal-wev')) return;
+        dotNet.invokeMethodAsync('CreateAt', target.date, target.time);
+    });
 }
