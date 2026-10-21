@@ -104,5 +104,36 @@ public sealed class HostingRequestClientTests
 
         Assert.Equal("slot_hosting.studio_not_askable", ex.Message);
     }
+
+    // #7431 S6d — the studio's side asks FIRST whether the person owns or administers THAT studio (the account's answer); anyone else reads «not found» and no handler is reached. The services
+    // hold no scheduling handlers, so a call that got past the check would fail on resolving one, with another message.
+    private static HostingRequestClient StudioClientFor(bool mayAnswer)
+    {
+        var authority = Substitute.For<FlowOS.BuildingBlocks.Application.Platform.ISpaceAuthority>();
+        authority.IsOwnerOrAdminAsync(Teacher, Arg.Any<TenantId>(), Arg.Any<CancellationToken>()).Returns(mayAnswer);
+        var services = new ServiceCollection();
+        services.AddSingleton(authority);
+        return new HostingRequestClient(services.BuildServiceProvider().GetRequiredService<IServiceScopeFactory>(), Microsoft.Extensions.Logging.Abstractions.NullLogger<HostingRequestClient>.Instance);
+    }
+
+    [Fact]
+    public async Task ASomeoneWhoDoesNotRunTheStudio_ReadsNotFound()
+    {
+        var found = await StudioClientFor(mayAnswer: false).GetForStudioAsync(Teacher, Guid.NewGuid(), Guid.NewGuid(), CancellationToken.None);
+
+        Assert.Null(found);
+    }
+
+    [Fact]
+    public async Task ASomeoneWhoDoesNotRunTheStudio_CannotConfirmOrDecline()
+    {
+        var client = StudioClientFor(mayAnswer: false);
+
+        var confirm = await Assert.ThrowsAsync<InvalidOperationException>(() => client.ConfirmAsync(Teacher, Guid.NewGuid(), Guid.NewGuid(), null, CancellationToken.None));
+        var decline = await Assert.ThrowsAsync<InvalidOperationException>(() => client.DeclineAsync(Teacher, Guid.NewGuid(), Guid.NewGuid(), CancellationToken.None));
+
+        Assert.Equal("slot_hosting.not_found", confirm.Message);
+        Assert.Equal("slot_hosting.not_found", decline.Message);
+    }
 }
 

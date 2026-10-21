@@ -49,6 +49,12 @@ public sealed class ConfirmSlotHostingRequestHandler
             ? null
             : await ResolveSpaceAsync(command.StudioTenant, command.HallId, cancellationToken).ConfigureAwait(false);
 
+        // The hall is fixed HERE, so the availability rule every path that fixes (hall, time) runs here too (#3352, review of #8243): the sheet's «вільний» is advisory and may be older than the click, and two
+        // requests for one evening, or a class made by hand in between, must not put two live classes in one hall. An online class has no hall and so nothing to clash on (#6978).
+        if (hall is not null)
+            await SlotAvailabilityGuard.EnsureAvailableAsync(_slots, command.StudioTenant, request.ProposedRange.StartUtc, request.ProposedRange.EndUtc, hall.Id, null, null, cancellationToken)
+                .ConfigureAwait(false);
+
         var slot = ScheduleSlot.CreateHostedClass(
             command.StudioTenant,
             request.RequesterActorId,
