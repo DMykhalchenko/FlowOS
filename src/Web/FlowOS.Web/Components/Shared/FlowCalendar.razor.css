@@ -1077,6 +1077,7 @@
 }
 
 
+
 /* ── #8201 C3 — the month cell of DeskCalMonth, from 768 px: hairline cells, the day number in a disc (today green), «● 18:30 Назва» rows, three at most, «+N ще».
    Below 768 the cell keeps its rounded plate and the spines (C6 changes the phone). The day panel is not drawn from 768: a class opens from its row. ── */
 .fcal-desk-rows,
