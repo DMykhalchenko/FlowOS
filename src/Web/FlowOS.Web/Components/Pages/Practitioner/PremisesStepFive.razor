@@ -65,21 +65,17 @@
         <p class="premises-step-hint" role="status">@Shared["Wizard.Premises.NoEvening"].Value</p>
     }
 
-    @if (Candidates.Count > 0)
-    {
-        <button type="button" class="premises-rent-row" aria-haspopup="dialog" @onclick="() => _freeForOpen = true">
-            <span class="premises-rent-row-label">@Shared["Wizard.Premises.FreeFor"].Value</span>
-            <span class="premises-rent-row-value">@FreeForText</span>
-            <span class="premises-rent-chevron" aria-hidden="true">›</span>
-        </button>
-    }
-    else
-    {
-        <div class="premises-rent-row premises-rent-row--inert">
-            <span class="premises-rent-row-label">@Shared["Wizard.Premises.FreeFor"].Value</span>
-            <span class="premises-rent-row-value">@Shared["Wizard.Premises.FreeForNone"].Value</span>
-        </div>
-    }
+    @* «Безкоштовно для» is OptionPicker's multiple choice (boards SelectPhoneMulti / SelectDesk, D47): chips with × in the field, ticks in the list, «Готово» on a
+       phone. Nobody to pick (the «Новий простір» path has no tenant yet, or the read failed) — the field is inert and says «за погодженням», never an invented list. *@
+    <OptionPicker TValue="Guid"
+                  Label="@Shared["Wizard.Premises.FreeFor"].Value"
+                  Placeholder="@Shared["Wizard.Premises.FreeForNone"].Value"
+                  Multiple="true"
+                  Options="_candidateOptions"
+                  Values="_freeForList"
+                  ValuesChanged="FreeForPickedAsync"
+                  MaxValues="RentalTerms.MaxFreeForTeachers"
+                  Disabled="@(Candidates.Count == 0)" />
 
     <div class="premises-confirm">
         <FlowSegmented Label="@Shared["Wizard.Premises.Confirmation"].Value"
@@ -100,10 +96,6 @@
         <p class="premises-rent-err" role="alert">@Shared["Wizard.Premises.FreeCancelInvalid"].Value</p>
     }
 
-    @if (_freeForOpen)
-    {
-        <PremisesFreeForSheet Candidates="Candidates" Chosen="FreeFor" OnDone="FreeForDoneAsync" OnClose="() => _freeForOpen = false" />
-    }
 
     <p class="premises-step-hint">@Shared["Wizard.Premises.RentCaption"].Value</p>
 </div>
@@ -113,29 +105,23 @@
     public const int MaxPrice = 1_000_000;
     public const string DefaultFreeCancel = "24";
 
-    private bool _freeForOpen;
     private string[] _confirmations = [];
+    private IReadOnlyList<PickerOption<Guid>> _candidateOptions = [];
+    private IReadOnlyList<Guid> _freeForList = [];
 
-    // The segment order is the board's: «Автоматично | Вручну».
+    // The segment order is the board's: «Автоматично | Вручну». The picker's options and its picked list are rebuilt when the parameters arrive.
     protected override void OnInitialized() =>
         _confirmations = [Shared["Wizard.Premises.ConfirmationAuto"].Value, Shared["Wizard.Premises.ConfirmationManual"].Value];
 
-    private async Task FreeForDoneAsync(IReadOnlySet<Guid> chosen)
+    protected override void OnParametersSet()
     {
-        _freeForOpen = false;
-        await FreeForChanged.InvokeAsync(chosen);
+        _candidateOptions = [.. Candidates.Select(c => new PickerOption<Guid>(c.ActorId, Short(c.DisplayName)))];
+        _freeForList = [.. Candidates.Where(c => FreeFor.Contains(c.ActorId)).Select(c => c.ActorId)];
     }
 
-    // «Марія Б., Катерина Л.» — the first name and the initial of the surname, in the order the candidates are listed; «за погодженням» when nobody is chosen.
-    private string FreeForText
-    {
-        get
-        {
-            var names = Candidates.Where(c => FreeFor.Contains(c.ActorId)).Select(c => Short(c.DisplayName)).ToList();
-            return names.Count == 0 ? Shared["Wizard.Premises.FreeForNone"].Value : string.Join(", ", names);
-        }
-    }
+    private Task FreeForPickedAsync(IReadOnlyList<Guid> picked) => FreeForChanged.InvokeAsync(picked.ToHashSet());
 
+    // «Марія Б.» — the first name and the initial of the surname, as the board writes the colleagues.
     private static string Short(string displayName)
     {
         var parts = displayName.Split(' ', StringSplitOptions.RemoveEmptyEntries);
