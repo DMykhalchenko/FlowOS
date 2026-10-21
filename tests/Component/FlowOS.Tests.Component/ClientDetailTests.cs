@@ -39,7 +39,7 @@ public sealed class ClientDetailTests : FlowOSTestContext
 
         EnterEditMode(cut);
 
-        var saveKey = Services.GetRequiredService<ShellDockState>().Current!.Keys!
+        var saveKey = Services.GetRequiredService<ShellDockState>().AllKeys()
             .Single(k => k.IconName == "save");
         Assert.True(saveKey.Enabled);
     }
@@ -56,7 +56,7 @@ public sealed class ClientDetailTests : FlowOSTestContext
 
         EnterEditMode(cut);
 
-        var saveKey = Services.GetRequiredService<ShellDockState>().Current!.Keys!
+        var saveKey = Services.GetRequiredService<ShellDockState>().AllKeys()
             .Single(k => k.IconName == "save");
         Assert.False(saveKey.Enabled);
     }
@@ -74,7 +74,7 @@ public sealed class ClientDetailTests : FlowOSTestContext
             .Add(c => c.ClientId, clientId)
             .Add(c => c.TenantId, Guid.NewGuid()));
 
-        var keys = Services.GetRequiredService<ShellDockState>().Current!.Keys!;
+        var keys = Services.GetRequiredService<ShellDockState>().AllKeys();
         Assert.Equal(reactivate, keys.Any(k => k.IconName == "refresh"));
         Assert.Equal(inactivate, keys.Any(k => k.IconName == "cancel"));
     }
@@ -90,14 +90,14 @@ public sealed class ClientDetailTests : FlowOSTestContext
             .Add(c => c.TenantId, Guid.NewGuid()));
 
         var dock = Services.GetRequiredService<ShellDockState>();
-        var reactivateKey = dock.Current!.Keys!.Single(k => k.IconName == "refresh");
+        var reactivateKey = dock.AllKeys().Single(k => k.IconName == "refresh");
         Assert.NotEqual(FlowOS.Web.Components.DockKeyKind.Danger, reactivateKey.Kind);
         cut.InvokeAsync(() => reactivateKey.OnClick.InvokeAsync());
 
         cut.WaitForAssertion(() =>
         {
             Assert.Equal(1, _crmClient.ReactivateCalls);
-            var keys = dock.Current!.Keys!;
+            var keys = dock.AllKeys();
             Assert.DoesNotContain(keys, k => k.IconName == "refresh");
             Assert.Contains(keys, k => k.IconName == "cancel");
         });
@@ -107,7 +107,7 @@ public sealed class ClientDetailTests : FlowOSTestContext
     {
         cut.WaitForAssertion(() => Assert.NotNull(cut.Instance));
         var dock = cut.Services.GetRequiredService<ShellDockState>();
-        var editKey = dock.Current!.Keys!.Single(k => k.IconName == "edit");
+        var editKey = dock.AllKeys().Single(k => k.IconName == "edit");
         cut.InvokeAsync(() => editKey.OnClick.InvokeAsync());
     }
 
