@@ -2790,6 +2790,27 @@ Email: {Email}
   <data name="Wizard.Premises.NoEvening" xml:space="preserve">
     <value>Години закінчуються до вечора — вечірньої ціни немає.</value>
   </data>
+  <data name="Wizard.Premises.FreeFor" xml:space="preserve">
+    <value>Безкоштовно для</value>
+  </data>
+  <data name="Wizard.Premises.FreeForNone" xml:space="preserve">
+    <value>за погодженням</value>
+  </data>
+  <data name="Wizard.Premises.Confirmation" xml:space="preserve">
+    <value>Підтвердження броні</value>
+  </data>
+  <data name="Wizard.Premises.ConfirmationAuto" xml:space="preserve">
+    <value>Автоматично</value>
+  </data>
+  <data name="Wizard.Premises.ConfirmationManual" xml:space="preserve">
+    <value>Вручну</value>
+  </data>
+  <data name="Wizard.Premises.FreeCancel" xml:space="preserve">
+    <value>Скасування без оплати, год</value>
+  </data>
+  <data name="Wizard.Premises.FreeCancelInvalid" xml:space="preserve">
+    <value>Від 0 до 720 годин.</value>
+  </data>
   <data name="Halls.Mode.Classes" xml:space="preserve">
     <value>Заняття</value>
   </data>
@@ -2948,5 +2969,35 @@ Email: {Email}
   </data>
   <data name="Wizard.Where.FindHall" xml:space="preserve">
     <value>Знайти зал</value>
+  </data>
+  <data name="Wizard.Who.Pay" xml:space="preserve">
+    <value>Оплата</value>
+  </data>
+  <data name="Wizard.Who.PayPrepay" xml:space="preserve">
+    <value>Передоплата</value>
+  </data>
+  <data name="Wizard.Who.PayOnSite" xml:space="preserve">
+    <value>На місці</value>
+  </data>
+  <data name="Wizard.Who.Trial" xml:space="preserve">
+    <value>Перше заняття</value>
+  </data>
+  <data name="Wizard.Who.TrialFree" xml:space="preserve">
+    <value>Безкоштовно</value>
+  </data>
+  <data name="Wizard.Who.TrialHalf" xml:space="preserve">
+    <value>−50%</value>
+  </data>
+  <data name="Wizard.Who.TrialFull" xml:space="preserve">
+    <value>Повна</value>
+  </data>
+  <data name="Wizard.Who.TrialCustom" xml:space="preserve">
+    <value>Своя</value>
+  </data>
+  <data name="Wizard.Who.TrialDiscount" xml:space="preserve">
+    <value>Знижка на перше заняття</value>
+  </data>
+  <data name="Wizard.Who.ErrTrialPercent" xml:space="preserve">
+    <value>Знижка — від 1 до 99 %.</value>
   </data>
 </root>

@@ -2817,6 +2817,27 @@ Submitted: {SubmittedAt}</value>
   <data name="Wizard.Premises.NoEvening" xml:space="preserve">
     <value>The hours end before the evening — there is no evening price.</value>
   </data>
+  <data name="Wizard.Premises.FreeFor" xml:space="preserve">
+    <value>Free for</value>
+  </data>
+  <data name="Wizard.Premises.FreeForNone" xml:space="preserve">
+    <value>by arrangement</value>
+  </data>
+  <data name="Wizard.Premises.Confirmation" xml:space="preserve">
+    <value>Booking confirmation</value>
+  </data>
+  <data name="Wizard.Premises.ConfirmationAuto" xml:space="preserve">
+    <value>Automatic</value>
+  </data>
+  <data name="Wizard.Premises.ConfirmationManual" xml:space="preserve">
+    <value>Manual</value>
+  </data>
+  <data name="Wizard.Premises.FreeCancel" xml:space="preserve">
+    <value>Free cancellation, hours before</value>
+  </data>
+  <data name="Wizard.Premises.FreeCancelInvalid" xml:space="preserve">
+    <value>From 0 to 720 hours.</value>
+  </data>
   <data name="Halls.Mode.Classes" xml:space="preserve">
     <value>Classes</value>
   </data>
@@ -2975,5 +2996,35 @@ Submitted: {SubmittedAt}</value>
   </data>
   <data name="Wizard.Where.FindHall" xml:space="preserve">
     <value>Find a hall</value>
+  </data>
+  <data name="Wizard.Who.Pay" xml:space="preserve">
+    <value>Payment</value>
+  </data>
+  <data name="Wizard.Who.PayPrepay" xml:space="preserve">
+    <value>Prepayment</value>
+  </data>
+  <data name="Wizard.Who.PayOnSite" xml:space="preserve">
+    <value>On site</value>
+  </data>
+  <data name="Wizard.Who.Trial" xml:space="preserve">
+    <value>First class</value>
+  </data>
+  <data name="Wizard.Who.TrialFree" xml:space="preserve">
+    <value>Free</value>
+  </data>
+  <data name="Wizard.Who.TrialHalf" xml:space="preserve">
+    <value>−50%</value>
+  </data>
+  <data name="Wizard.Who.TrialFull" xml:space="preserve">
+    <value>Full price</value>
+  </data>
+  <data name="Wizard.Who.TrialCustom" xml:space="preserve">
+    <value>Custom</value>
+  </data>
+  <data name="Wizard.Who.TrialDiscount" xml:space="preserve">
+    <value>First-class discount</value>
+  </data>
+  <data name="Wizard.Who.ErrTrialPercent" xml:space="preserve">
+    <value>The discount is 1 to 99 %.</value>
   </data>
 </root>

@@ -1276,7 +1276,7 @@ else
             await ScheduleClient.CreateSlotDraftAsync(
                 wizard.IsSelf ? null : _tenantId.Value, wizard.Title.Trim(), actor, startUtc, endUtc, wizard.Seats,
                 discipline: null, wizard.IsSelf ? null : hallId, wizard.InstructorId, priceKopecks, description, format, meetingLink,
-                CancellationToken.None);
+                CancellationToken.None, paymentTerms: wizard.TermsForSave());
 
             Navigation.NavigateTo(wizard.IsSelf ? "/calendar" : "/admin/schedule");
         }
@@ -1436,7 +1436,7 @@ else
                     await ScheduleClient.CreateVenuelessSeriesAsync(
                         teacher, wizard.Title.Trim(), startUtc, endUtc, wizard.Seats, frequency, untilUtc, occurrenceCount,
                         discipline, online ? null : wizard.Address.Trim(), geoLocation: null, priceKopecks, description,
-                        CancellationToken.None, format: format, meetingLink: meetingLink);
+                        CancellationToken.None, format: format, meetingLink: meetingLink, paymentTerms: wizard.TermsForSave());
                 }
                 else
                 {
@@ -1469,7 +1469,7 @@ else
                         // whole class), then opened for booking under the studio's tenant — the owner stays her, the venue becomes the studio (DEC-362 B-5).
                         var draftId = await ScheduleClient.CreateSlotDraftAsync(
                             null, wizard.Title.Trim(), teacher, startUtc, endUtc, wizard.Seats, discipline, hallId: null, instructorId: null,
-                            priceKopecks, description, format, meetingLink, CancellationToken.None);
+                            priceKopecks, description, format, meetingLink, CancellationToken.None, paymentTerms: wizard.TermsForSave());
                         await ScheduleClient.PlaceDraftInLeasedHallAsync(teacher, draftId, new TenantId(rentedStudio), rentedHall, CancellationToken.None);
                         await ScheduleClient.OpenSlotAsync(new TenantId(rentedStudio), draftId, CancellationToken.None);
                     }
@@ -1478,7 +1478,7 @@ else
                         await ScheduleClient.CreateVenuelessSlotAsync(
                             teacher, wizard.Title.Trim(), startUtc, endUtc, wizard.Seats, discipline,
                             online ? null : wizard.Address.Trim(), geoLocation: null, priceKopecks, description, CancellationToken.None,
-                            eventType: eventType, byInvitation: false, format: format, meetingLink: meetingLink);
+                            eventType: eventType, byInvitation: false, format: format, meetingLink: meetingLink, paymentTerms: wizard.TermsForSave());
                     }
                 }
                 else
