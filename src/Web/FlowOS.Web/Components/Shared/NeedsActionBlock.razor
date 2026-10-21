@@ -55,7 +55,7 @@
                 <span class="na-name">@row.Title</span>
             }
         </span>
-        <span class="na-pill">@Verb(row.Item)</span>
+        <span class="na-pill">@(row.Pill ?? Verb(row.Item))</span>
     </text>;
 
     [Parameter, EditorRequired] public IReadOnlyList<ActionItemRow> Rows { get; set; } = [];
