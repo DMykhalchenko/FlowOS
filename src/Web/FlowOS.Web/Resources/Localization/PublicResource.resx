@@ -5253,47 +5253,17 @@ The links work for 24 hours, each of them once. Nothing happens to your account 
   <data name="Dock.More" xml:space="preserve">
     <value>More</value>
   </data>
-  <data name="Calendar.PhoneEmpty.Title.1" xml:space="preserve">
-    <value>No classes in January</value>
+  <data name="Calendar.PhoneDayEmpty.Title" xml:space="preserve">
+    <value>No classes on {0}</value>
   </data>
-  <data name="Calendar.PhoneEmpty.Title.2" xml:space="preserve">
-    <value>No classes in February</value>
+  <data name="Calendar.PhoneDayEmpty.HintCreate" xml:space="preserve">
+    <value>Pick another day or create a class.</value>
   </data>
-  <data name="Calendar.PhoneEmpty.Title.3" xml:space="preserve">
-    <value>No classes in March</value>
+  <data name="Calendar.PhoneDayEmpty.Hint" xml:space="preserve">
+    <value>Pick another day.</value>
   </data>
-  <data name="Calendar.PhoneEmpty.Title.4" xml:space="preserve">
-    <value>No classes in April</value>
-  </data>
-  <data name="Calendar.PhoneEmpty.Title.5" xml:space="preserve">
-    <value>No classes in May</value>
-  </data>
-  <data name="Calendar.PhoneEmpty.Title.6" xml:space="preserve">
-    <value>No classes in June</value>
-  </data>
-  <data name="Calendar.PhoneEmpty.Title.7" xml:space="preserve">
-    <value>No classes in July</value>
-  </data>
-  <data name="Calendar.PhoneEmpty.Title.8" xml:space="preserve">
-    <value>No classes in August</value>
-  </data>
-  <data name="Calendar.PhoneEmpty.Title.9" xml:space="preserve">
-    <value>No classes in September</value>
-  </data>
-  <data name="Calendar.PhoneEmpty.Title.10" xml:space="preserve">
-    <value>No classes in October</value>
-  </data>
-  <data name="Calendar.PhoneEmpty.Title.11" xml:space="preserve">
-    <value>No classes in November</value>
-  </data>
-  <data name="Calendar.PhoneEmpty.Title.12" xml:space="preserve">
-    <value>No classes in December</value>
-  </data>
-  <data name="Calendar.PhoneEmpty.Hint" xml:space="preserve">
-    <value>Change the filter or go to another month.</value>
-  </data>
-  <data name="Calendar.PhoneEmpty.Reset" xml:space="preserve">
-    <value>Reset filter</value>
+  <data name="Calendar.PhoneDayEmpty.Create" xml:space="preserve">
+    <value>+ Class on {0}</value>
   </data>
   <data name="Calendar.PhoneError.Title" xml:space="preserve">
     <value>Could not load the calendar</value>

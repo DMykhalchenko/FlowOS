@@ -474,7 +474,7 @@
 
 /* ── Release.Shell.MenuBoard, from 1024 px — the board DeskMenu: a ~400 px panel tied to the rail's «Меню», growing up from it ─────────────────────────────────────────────────────────────────────────────────── */
 .ls-scrim--menu,
-.mn-search {
+.mn-search-wrap {
     display: none;
 }
 
@@ -503,41 +503,57 @@
         display: none;
     }
 
-    .mn-search {
-        display: flex;
-        align-items: center;
-        gap: 8px;
-        min-height: 44px;
-        padding: 0 14px;
-        border-radius: 22px;
-        border: 1px solid var(--line-1);
-        background: var(--paper-1);
-    }
-
-    .mn-search-ico {
-        color: var(--sumi-2);
-        display: inline-grid;
-    }
-
-    .mn-search-in {
-        flex: 1 1 auto;
-        min-width: 0;
-        border: none;
-        background: none;
-        -webkit-appearance: none;
-        appearance: none;
-        color: var(--sumi);
-        font: inherit;
-        font-size: 16px;
-    }
-
-    .mn-search-in:focus-visible {
-        outline: var(--focus-ring);
-        outline-offset: var(--focus-ring-offset);
+    .mn-search-wrap {
+        display: block;
     }
 
     .mn-row {
         font-size: 17px;
         min-height: 46px;
+    }
+
+    /* The card of the board DeskMenu: the role at the right of the name, the chips in ONE row — «Розклад · Оплати · Абонементи». «Огляд», «Учні» and «Магазин» are in the rail from 1024 px (NavRules), so the menu
+       does not repeat them; the phone keeps all of its chips (board Menu). */
+    .mn-space-name {
+        display: flex;
+        align-items: baseline;
+        justify-content: space-between;
+        gap: 8px;
+    }
+
+    .mn-space-role {
+        flex: 0 0 auto;
+        color: var(--sumi-3);
+        font-size: 15px;
+        font-weight: 400;
+    }
+
+    .mn-space-sub {
+        display: none;
+    }
+
+    .mn-chips {
+        flex-wrap: nowrap;
+    }
+
+    .mn-chip--studio,
+    .mn-chip--clients,
+    .mn-chip--products {
+        display: none;
+    }
+
+    .mn-chip--schedule { order: 1; }
+    .mn-chip--payments { order: 2; }
+    .mn-chip--memberships { order: 3; }
+}
+
+/* The role word beside the name exists for the desktop card only; the phone has it in the caption under the name. */
+.mn-space-role {
+    display: none;
+}
+
+@media (min-width: 1024px) {
+    .mn-space-role {
+        display: inline;
     }
 }

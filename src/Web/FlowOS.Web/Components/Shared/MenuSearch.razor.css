@@ -1,0 +1,127 @@
+/* SPDX-License-Identifier: Apache-2.0 */
+/* «Шукати в усьому» — the field of the desktop «Меню» panel and its answers (board DeskMenu). Tokens only. */
+.ms-bar {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    min-height: 44px;
+    padding: 0 14px;
+    border-radius: 22px;
+    border: 1px solid var(--line-1);
+    background: var(--paper-1);
+}
+
+.ms-ico {
+    display: inline-grid;
+    color: var(--sumi-2);
+}
+
+.ms-in {
+    flex: 1 1 auto;
+    min-width: 0;
+    border: none;
+    background: none;
+    -webkit-appearance: none;
+    appearance: none;
+    color: var(--sumi);
+    font: inherit;
+    font-size: 16px;
+}
+
+.ms-in:focus-visible {
+    outline: var(--focus-ring);
+    outline-offset: var(--focus-ring-offset);
+}
+
+.ms-panel {
+    margin-top: 8px;
+    display: flex;
+    flex-direction: column;
+}
+
+.ms-lab {
+    padding: 8px 4px 4px;
+    font-size: 12px;
+    font-weight: 700;
+    letter-spacing: .08em;
+    text-transform: uppercase;
+    color: var(--sumi-2);
+}
+
+.ms-row,
+.ms-grp,
+.ms-hit {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    min-height: 44px;
+    padding: 0 4px;
+    border: none;
+    background: none;
+    border-bottom: 1px solid var(--line-1);
+    color: var(--sumi);
+    font: inherit;
+    text-align: left;
+    cursor: pointer;
+}
+
+.ms-row:focus-visible,
+.ms-grp:focus-visible,
+.ms-hit:focus-visible {
+    outline: var(--focus-ring);
+    outline-offset: var(--focus-ring-inset);
+}
+
+.ms-nm {
+    flex: 1 1 auto;
+    min-width: 0;
+    font-size: 16px;
+}
+
+.ms-go {
+    color: var(--sumi-2);
+    font-size: 14px;
+}
+
+.ms-run .ms-nm {
+    color: var(--take-ink);
+}
+
+.ms-gn {
+    font-size: 15px;
+    font-weight: 600;
+}
+
+.ms-gc {
+    color: var(--sumi-2);
+    font-size: 13px;
+}
+
+.ms-all {
+    margin-left: auto;
+    color: var(--take-ink);
+    font-size: 13px;
+}
+
+.ms-hit {
+    padding-left: 20px;
+}
+
+.ms-t {
+    flex: 1 1 auto;
+    min-width: 0;
+    font-size: 15px;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+
+.ms-s {
+    color: var(--sumi-2);
+    font-size: 13px;
+}
+
+.ms-note {
+    padding: 12px 4px;
+    color: var(--sumi-2);
+}

@@ -1,0 +1,212 @@
+@* SPDX-License-Identifier: Apache-2.0 *@
+@* MenuSearch — the field «Шукати в усьому» at the top of the desktop «Меню» panel (board DeskMenu; owner 2026-10-22: it leads where «Шукати в усіх стрічках →» of the board FeedSearch leads — to the cross-feed
+   search, with its own view of the results). Two answers, priced differently, as the header search had them (#6172; the header field itself is retired, D13-F3):
+     · while typing — the actor's feed CELLS whose name matches, from the ring's descriptors, so a suggestion follows every keystroke without loading a row;
+     · on Enter / the «search everywhere» row — the ROWS that match, across every cell, grouped by cell with a count (CrossFeedSearch, in a child DI scope), asked only when the visitor confirms.
+   Every result leads into the feed: a cell opens as itself, a hit opens its cell already filtered (/me/feed?group=…&q=…). *@
+@implements IDisposable
+@using FlowOS.BuildingBlocks.Domain.Platform
+@using FlowOS.BuildingBlocks.Domain.Tenancy
+@using FlowOS.Web.Feed
+@using FlowOS.Web.Scheduling
+@inject CrossFeedSearch Search
+@inject ActiveFacetRoles FacetRoles
+@inject ActiveFacetState Facets
+@inject NavigationManager Nav
+@inject StudioTime StudioTime
+@inject IStringLocalizer<PublicResource> Localizer
+@inject IStringLocalizer<SharedResource> Shared
+@inject ILogger<MenuSearch> Logger
+
+<div class="ms" role="search">
+    <div class="ms-bar">
+        <span class="ms-ico" aria-hidden="true"><FlowIcon Name="search" Size="18" /></span>
+        @* The DOM owns the value while typing: re-rendering value="@_query" on every keystroke races the in-flight ones over the Blazor Server round trip and drops characters (#1886). *@
+        <input class="ms-in" type="search" placeholder="@Shared["Menu.SearchAll"]" aria-label="@Shared["Menu.SearchAll"]" aria-controls="ms-panel"
+               aria-expanded="@(_mode != PanelMode.None ? "true" : "false")" autocomplete="off" enterkeyhint="search"
+               @oninput="OnInput" @onkeydown="OnKeyDown" />
+    </div>
+
+    @if (_mode != PanelMode.None)
+    {
+        <div id="ms-panel" class="ms-panel" aria-live="polite">
+            @switch (_mode)
+            {
+                case PanelMode.Suggest:
+                    var cells = MatchingCells();
+                    @if (cells.Count > 0)
+                    {
+                        <div class="ms-lab">@Localizer["HeaderSearch.Cells"]</div>
+                        @foreach (var cell in cells)
+                        {
+                            <button type="button" class="ms-row" @onclick="() => OpenCell(cell.Id, null)">
+                                <span class="ms-nm">@Localizer[cell.LabelKey]</span>
+                                <span class="ms-go" aria-hidden="true">›</span>
+                            </button>
+                        }
+                    }
+                    <button type="button" class="ms-row ms-run" @onclick="RunAsync">
+                        <span class="ms-nm">@string.Format(Localizer["HeaderSearch.RunAll"], _query.Trim())</span>
+                        <span class="ms-go" aria-hidden="true">↵</span>
+                    </button>
+                    break;
+
+                case PanelMode.Searching:
+                    <div class="ms-note">@Localizer["HeaderSearch.Searching"]</div>
+                    break;
+
+                case PanelMode.Failed:
+                    <div class="ms-note">@Localizer["HeaderSearch.Failed"]</div>
+                    break;
+
+                case PanelMode.Results when _hits.Count == 0:
+                    <div class="ms-note">@string.Format(Localizer["HeaderSearch.NoResults"], _searchedFor)</div>
+                    break;
+
+                case PanelMode.Results:
+                    @foreach (var hit in _hits)
+                    {
+                        <button type="button" class="ms-grp" @onclick="() => OpenCell(hit.GroupId, _searchedFor, hit.ViewId)">
+                            <span class="ms-gn">@HitLabel(hit)</span>
+                            <span class="ms-gc">@hit.Count</span>
+                            <span class="ms-all">@Localizer["HeaderSearch.SeeAll"] ›</span>
+                        </button>
+                        @foreach (var row in hit.Top)
+                        {
+                            <button type="button" class="ms-hit" @onclick="() => OpenCell(hit.GroupId, _searchedFor, hit.ViewId)">
+                                <span class="ms-t">@row.Title</span>
+                                @if (row.HasTime)
+                                {
+                                    <span class="ms-s">@StudioTime.ToDisplay(row.FeedTime).ToString("d MMM")</span>
+                                }
+                            </button>
+                        }
+                    }
+                    break;
+            }
+        </div>
+    }
+</div>
+
+@code {
+    [CascadingParameter]
+    private Task<AuthenticationState>? AuthenticationStateTask { get; set; }
+
+    private enum PanelMode { None, Suggest, Searching, Results, Failed }
+
+    private const int MaxCellSuggestions = 5;
+
+    private string _query = string.Empty;
+    private string _searchedFor = string.Empty;
+    private PanelMode _mode;
+    private IReadOnlyList<FeedGroup>? _cells;
+    private IReadOnlyList<CrossFeedHit> _hits = [];
+    private CancellationTokenSource? _searchCts;
+
+    protected override void OnInitialized() => Facets.Changed += OnFacetChanged;
+
+    // Roles never mix (#2061): another facet has another ring, so the cached cells are someone else's.
+    private void OnFacetChanged() => _cells = null;
+
+    private async Task OnInput(ChangeEventArgs e)
+    {
+        _searchCts?.Cancel();
+        _query = e.Value?.ToString() ?? string.Empty;
+        _mode = string.IsNullOrWhiteSpace(_query) ? PanelMode.None : PanelMode.Suggest;
+        await EnsureCellsAsync();
+    }
+
+    private async Task OnKeyDown(KeyboardEventArgs e)
+    {
+        if (e.Key == "Enter" && !string.IsNullOrWhiteSpace(_query))
+            await RunAsync();
+    }
+
+    private IReadOnlyList<FeedGroup> MatchingCells()
+    {
+        var q = _query.Trim();
+        return _cells is null || q.Length == 0
+            ? []
+            : [.. _cells.Where(c => Localizer[c.LabelKey].Value.Contains(q, StringComparison.CurrentCultureIgnoreCase)).Take(MaxCellSuggestions)];
+    }
+
+    private async Task EnsureCellsAsync()
+    {
+        if (_cells is not null || await ResolveActorAsync() is not { } who)
+            return;
+        try
+        {
+            _cells = await Search.GetCellsAsync(who.Actor, who.Tenant, who.Roles);
+        }
+        catch (Exception ex)
+        {
+            // This runs from an event handler; an unhandled throw here would end the circuit. Without cells the panel still offers «search everywhere», which reports its own failure.
+            Logger.LogWarning(ex, "Menu search could not resolve the actor's feed cells");
+        }
+    }
+
+    private async Task RunAsync()
+    {
+        if (string.IsNullOrWhiteSpace(_query) || await ResolveActorAsync() is not { } who)
+            return;
+
+        var superseded = _searchCts;
+        superseded?.Cancel();
+        var cts = _searchCts = new CancellationTokenSource();
+        superseded?.Dispose();
+        _searchedFor = _query.Trim();
+        _mode = PanelMode.Searching;
+        StateHasChanged();
+        try
+        {
+            var hits = await Search.SearchAsync(who.Actor, who.Tenant, who.Roles, _searchedFor, cts.Token);
+            // The cell loaders take no token, so a cancel landing during the last cell still returns here.
+            if (cts.IsCancellationRequested)
+                return;
+            _hits = hits;
+            _mode = PanelMode.Results;
+        }
+        catch (OperationCanceledException)
+        {
+            // Superseded by a newer keystroke — that one owns the panel now.
+        }
+        catch (Exception ex) when (!cts.IsCancellationRequested)
+        {
+            // CrossFeedSearch already isolates a failing cell; reaching here means the ring itself could not be resolved. Say so rather than leaving «Шукаю…» up forever.
+            Logger.LogWarning(ex, "Menu search failed");
+            _mode = PanelMode.Failed;
+        }
+    }
+
+    // §6a-subview (#6267) — a hit from a sub-view opens that sub-view (&view=) and names it beside its cell.
+    private void OpenCell(string groupId, string? query, string? view = null)
+    {
+        _mode = PanelMode.None;
+        var target = $"/me/feed?group={Uri.EscapeDataString(groupId)}"
+            + (view is null ? "" : $"&view={Uri.EscapeDataString(view)}")
+            + (query is null ? "" : $"&q={Uri.EscapeDataString(query)}");
+        Nav.NavigateTo(target);
+    }
+
+    private string HitLabel(CrossFeedHit hit) =>
+        hit.ViewLabelKey is null ? Localizer[hit.LabelKey] : $"{Localizer[hit.LabelKey]} · {Localizer[hit.ViewLabelKey]}";
+
+    // The same identity FeedPage resolves: the actor claim, the tenant claim, and the ACTIVE facet's roles (ActiveFacetRoles — never the union of what is held, #2762).
+    private async Task<(PlatformActorId Actor, TenantId? Tenant, IReadOnlyList<string> Roles)?> ResolveActorAsync()
+    {
+        if (AuthenticationStateTask is null)
+            return null;
+        var user = (await AuthenticationStateTask).User;
+        if (!Guid.TryParse(user.FindFirst(FlowClaimTypes.PlatformActorId)?.Value, out var actor))
+            return null;
+        TenantId? tenant = Guid.TryParse(user.FindFirst(FlowClaimTypes.TenantIdSnakeCase)?.Value, out var t) ? new TenantId(t) : null;
+        return (new PlatformActorId(actor), tenant, await FacetRoles.EffectiveRolesAsync(user));
+    }
+
+    public void Dispose()
+    {
+        Facets.Changed -= OnFacetChanged;
+        _searchCts?.Cancel();
+        _searchCts?.Dispose();
+    }
+}

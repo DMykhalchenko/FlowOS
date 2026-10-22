@@ -140,7 +140,13 @@
            wide detail (the calendar EventDetail's «Заняття вже відбулося»/booking status, a client card's
            edit block) came to rest under the dock-fade tone (#3333). */
         padding-bottom: var(--dock-fade-h);
-        background: var(--sheet-grad);
+        /* D13-L5d (owner 2026-10-22): the side panel has no fill of its own — the page shows through the glass; radius 28, no shadow, 12 px blur, 16 px from the screen edge. The narrow sheet above stays on --sheet-grad. */
+        background: var(--panel-glass);
+        -webkit-backdrop-filter: var(--panel-glass-blur);
+        backdrop-filter: var(--panel-glass-blur);
+        border: 1px solid var(--panel-glass-border);
+        border-radius: 28px;
+        margin: 16px 16px 16px 0;
         /* The pane owns its own scroll (#3300): the shell clamps to viewport height + overflow:hidden
            when a detail is open, so a detail taller than the viewport (the client card's private note +
            edit block ran past the bottom) must scroll inside the pane, not be clipped. min-height:0 lets
