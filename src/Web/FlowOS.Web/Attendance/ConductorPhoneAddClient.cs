@@ -9,6 +9,7 @@ using FlowOS.Modules.Booking.Domain.Entities;
 using FlowOS.Modules.Booking.Domain.ValueObjects;
 using FlowOS.Modules.CRM.Application.Commands;
 using FlowOS.Modules.CRM.Application.Queries;
+using FlowOS.Modules.CRM.Domain.ValueObjects;
 using FlowOS.Modules.Platform.Application.Identity;
 using FlowOS.Modules.Platform.Domain.Identity;
 using FlowOS.Modules.Platform.Infrastructure.Identity;
@@ -206,7 +207,7 @@ public sealed class ConductorPhoneAddClient : IConductorPhoneAddClient
         IServiceProvider sp, TenantId tenant, EventDetailDto detail, PlatformActorId person, string displayName, CancellationToken cancellationToken)
     {
         var linkCommand = await sp.GetRequiredService<ILinkedClientCommandLookup>().ForAsync(tenant, person, cancellationToken).ConfigureAwait(false);
-        var clientId = await sp.GetRequiredService<ResolveOrCreateLinkedClientHandler>().HandleAsync(linkCommand, cancellationToken).ConfigureAwait(false);
+        var clientId = await sp.GetRequiredService<ResolveOrCreateLinkedClientHandler>().HandleAsync(linkCommand with { Origin = ClientOrigin.ConductorPhone }, cancellationToken).ConfigureAwait(false);
 
         try
         {

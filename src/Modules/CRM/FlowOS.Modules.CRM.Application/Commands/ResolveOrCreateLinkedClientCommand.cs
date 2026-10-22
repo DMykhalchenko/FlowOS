@@ -29,7 +29,10 @@ public sealed record ResolveOrCreateLinkedClientCommand(
     // DEC-133 — null for a phone-keyed account with no email; never the phone number or a username.
     string? Email,
     string? DisplayName = null,
-    string? Phone = null);
+    string? Phone = null,
+    // DEC-277 D27-S1 — how this person reached the list, recorded only when a NEW client is created (steps 1 and 2
+    // above change no origin). Booking is the ordinary path; the conductor's phone add passes ConductorPhone.
+    ClientOrigin Origin = ClientOrigin.Booking);
 
 public sealed class ResolveOrCreateLinkedClientHandler
 {
@@ -65,7 +68,7 @@ public sealed class ResolveOrCreateLinkedClientHandler
         }
 
         // 3 — no record; create a minimal linked client
-        var created = Client.CreateLinked(command.TenantId, command.ActorId, command.Email, command.DisplayName, command.Phone);
+        var created = Client.CreateLinked(command.TenantId, command.ActorId, command.Email, command.DisplayName, command.Phone, command.Origin);
         await _repository.AddAsync(created, cancellationToken).ConfigureAwait(false);
         await _repository.SaveChangesAsync(cancellationToken).ConfigureAwait(false);
         return created.Id;

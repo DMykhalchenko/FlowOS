@@ -40,6 +40,8 @@ public sealed class CrmDbContext : DbContext
             b.Property(c => c.GdprConsentGiven).HasColumnName("gdpr_consent_given").HasDefaultValue(false);
             b.Property(c => c.GdprConsentAt).HasColumnName("gdpr_consent_at");
             b.Property(c => c.RelationshipStartedAt).HasColumnName("relationship_started_at");
+            // A STRING (the append-only reason on ClientOrigin), nullable: a row that predates the field has none.
+            b.Property(c => c.Origin).HasColumnName("origin").HasConversion<string>().HasMaxLength(32).IsRequired(false);
 
             // The roster's only honest axis (#2542) — «who joined, and when». Indexed because that is
             // exactly how it will be read: a tenant's clients, newest first, in a window.
