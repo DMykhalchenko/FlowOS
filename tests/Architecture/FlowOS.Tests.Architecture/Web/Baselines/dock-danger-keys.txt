@@ -2,7 +2,6 @@
 # FlowDock draws the key and is exempt by name in the test, not counted here).
 # The list can only shrink: a place that migrates to the confirmation step removes its line. Never add or raise one.
 src/Web/FlowOS.Web/Components/Shared/BookingDetail.razor	2
-src/Web/FlowOS.Web/Components/Shared/ClientDetail.razor	2
 src/Web/FlowOS.Web/Components/Shared/EventDetail.razor	2
 src/Web/FlowOS.Web/Components/Shared/FlowCreatePanel.razor	1
 src/Web/FlowOS.Web/Components/Shared/LearningPathEditor.razor	1

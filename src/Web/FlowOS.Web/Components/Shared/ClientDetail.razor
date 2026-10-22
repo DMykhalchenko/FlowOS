@@ -28,6 +28,20 @@
     {
         <p class="cd-msg" role="alert">@Admin["ClientDetail.NotFoundBody"]</p>
     }
+    else if (_askingInactivate && _card.Status == "Active")
+    {
+        @* D41-F6a / D41-F6b — deactivating takes a person off every list, so it is a STEP of this sheet that replaces the body, with its own dock «Назад» +
+           the destructive key, not a key that runs on the first press (the row in the edit step only opens it). «Назад» returns to the edit step. *@
+        <FlowConfirmStep Question="@Admin["ClientDetail.ConfirmInactivationQuestion"]"
+                         ConfirmLabel="@Admin["ClientDetail.Inactivate"]"
+                         ConfirmIcon="cancel"
+                         DoneAnnouncement="@Admin["ClientDetail.InactivateDone"]"
+                         Notice="@_notice"
+                         OnConfirm="InactivateAsync"
+                         OnBack="CancelInactivate">
+            <Consequences>@Admin["ClientDetail.ConfirmInactivationBody"]</Consequences>
+        </FlowConfirmStep>
+    }
     else
     {
         @if (!string.IsNullOrWhiteSpace(_notice))
@@ -37,6 +51,8 @@
 
         <CrmClientDetail Card="@_card"
                          OnMessageClick="@OnMessageClick"
+                         OnEditClick="@(_card.IsErased || _editing || _askingInactivate ? default : EventCallback.Factory.Create(this, ToggleEdit))"
+                         OnInviteClick="@(CanInvite ? EventCallback.Factory.Create(this, InviteAsync) : default)"
                          OnMembershipClick="@(EventCallback.Factory.Create(this, OpenMembership))"
                          OnBookClick="@OnBookClick"
                          OnPaymentClick="@OnPaymentClick"
@@ -56,15 +72,10 @@
             </section>
         }
 
-        @if (_askingInactivate && _card.Status == "Active")
-        {
-            <section class="cd-confirm" role="alert" aria-label="@Admin["ClientDetail.ConfirmInactivationAria"]">
-                <p class="cd-confirm-tx">@Admin["ClientDetail.ConfirmInactivationBody"]</p>
-            </section>
-        }
-
         @if (_editing)
         {
+            @* StudentCardEdit: the edit step of the card. The board draws it as a sheet; the detail-sheet family never opens a sheet of its
+               own (component-canon §6b), so it is a step of this one, with its own dock «Скасувати · Зберегти». *@
             <section class="cd-edit" aria-label="@Admin["ClientDetail.EditAria"]">
                 <h2 class="cd-edit-title">@Admin["ClientDetail.EditProfile"]</h2>
                 <div class="flow-form-col">
@@ -73,31 +84,29 @@
                     <FlowLineField Label="@Shared["Table.Email"]" Name="cd-email" Type="email" @bind-Value="_email" />
                     <FlowLineField Label="@Admin["ClientDetail.Phone"]" Name="cd-phone" Type="tel" @bind-Value="_phone" />
                 </div>
+
+                @* The rare, destructive action is the LAST row of the step, below a hairline (StudentCardEdit). It only opens the
+                   confirmation; the key that fires it is the dock's. A blocked client has no row: Inactivate refuses it. *@
+                @if (_card.Status == "Active")
+                {
+                    <button type="button" class="cd-row-danger" disabled="@_busy" @onclick="AskInactivate">
+                        <span class="cd-row-danger-label">@Admin["ClientDetail.Inactivate"]</span>
+                        <span class="cd-row-danger-hint">@Admin["ClientDetail.InactivateHint"]</span>
+                    </button>
+                }
+                else if (_card.Status == "Inactive")
+                {
+                    @* Restoring is not destructive: no danger colour, no confirmation (#6621). *@
+                    <button type="button" class="cd-row-restore" disabled="@_busy" @onclick="ReactivateAsync">
+                        <span class="cd-row-danger-label">@Admin["ClientDetail.Reactivate"]</span>
+                    </button>
+                }
             </section>
         }
     }
 </div>
 
-@* «Ще» — the actions that do not fit the three-key dock (DockKeyLimit.Cap); a sheet lists them. *@
-@if (_moreKeys is not null)
-{
-    <DockMoreSheet Keys="_moreKeys" OnClose="CloseMoreKeys" />
-}
-
 @code {
-    private IReadOnlyList<DockKey>? _moreKeys;
-
-    private void OpenMoreKeys(IReadOnlyList<DockKey> more)
-    {
-        _moreKeys = more;
-        StateHasChanged();
-    }
-
-    private void CloseMoreKeys()
-    {
-        _moreKeys = null;
-    }
-
     private int _dockToken;
     [Parameter, EditorRequired] public Guid ClientId { get; set; }
     [Parameter, EditorRequired] public Guid TenantId { get; set; }
@@ -132,6 +141,11 @@
     private string _lastName = string.Empty;
     private string _email = string.Empty;
     private string _phone = string.Empty;
+
+    // #2168 — «Запросити в FlowOS» exists only where the domain would ACCEPT it. InviteClientAsStudentHandler throws on an
+    // erased client, on a BLOCKED one, and on one already linked to an account — so the button is absent in exactly those
+    // three cases. Read from the handler's guards, not from what looked reasonable (the #2520 lesson).
+    private bool CanInvite => _card is { IsErased: false, IsLinked: false } && _card.Status != "Blocked";
 
     // Mirrors Client.UpdateProfile's own guard (INV-CRM-003, DEC-133/#5894): email OR phone, not both
     // required — a phone-only client (Client.CreateLinked's fallback-name case) must stay saveable.
@@ -171,53 +185,43 @@
 
     // THE KEYS ARE THE AGGREGATE'S RULES, NOT THE OLD SCREEN'S. Read from `Client`'s own guards rather
     // than copied from the inspector (the #2520 mistake — a row offering an action the domain refuses):
-    //   · `UpdateProfile` and `SetNote` THROW on an erased client (`crm.client_erased`) → no edit key, and
+    //   · `UpdateProfile` and `SetNote` THROW on an erased client (`crm.client_erased`) → no «Змінити», and
     //     `CrmClientDetail` hides the note editor for the same reason.
     //   · `Inactivate` THROWS on a BLOCKED client (`crm.client_blocked`) and is a silent no-op on one that
-    //     is already inactive → the key appears only while the client is Active. Blocked is a real status
-    //     (`Client.Block()`), so "not Active" is not the same as "Inactive", and offering the key on a
+    //     is already inactive → the row appears only while the client is Active. Blocked is a real status
+    //     (`Client.Block()`), so "not Active" is not the same as "Inactive", and offering the row on a
     //     blocked client would be offering a refusal.
-    // «Закрити» never sits next to a destructive key wearing the same glyph (#2491): deactivation is a
-    // Danger key with its own icon and asks for confirmation before it fires.
+    //
+    // THE DOCK IS THE BOARD'S (StudentCard, #8251): «Назад · Записати», and nothing behind «Ще». What used to be
+    // dock keys has a place on the card: «Змінити» is the link by the name, «Деактивувати/Активувати» the last row of
+    // the edit step (StudentCardEdit), «Запросити» the button that stands where «Написати» would for a client with no
+    // account (StudentCardNoAccount). While the edit step is up it owns the dock: «Скасувати · Зберегти».
     private void RefreshDock()
     {
-        var keys = new List<DockKey> { DockKey.Exit(Localizer, EventCallback.Factory.Create(this, CloseAsync)) };
+        // While the confirmation step is up it owns the dock (FlowConfirmStep); entering ours would take it away.
+        if (_askingInactivate)
+            return;
 
-        if (_card is { IsErased: false })
+        var keys = new List<DockKey>();
+
+        if (_editing)
         {
-            keys.Add(_editing
-                ? new DockKey(Admin["ClientDetail.SaveChanges"].Value, "save", EventCallback.Factory.Create(this, SaveEditAsync),
-                              Enabled: CanSaveEdit && !_busy)
-                : new DockKey(Admin["ClientDetail.Edit"].Value, "edit", EventCallback.Factory.Create(this, ToggleEdit), Enabled: !_busy));
+            keys.Add(new DockKey(Shared["Common.Cancel"].Value, "close", EventCallback.Factory.Create(this, ToggleEdit), Enabled: !_busy));
+            keys.Add(new DockKey(Admin["ClientDetail.SaveChanges"].Value, "save", EventCallback.Factory.Create(this, SaveEditAsync),
+                Enabled: CanSaveEdit && !_busy));
+        }
+        else
+        {
+            keys.Add(DockKey.Exit(Localizer, EventCallback.Factory.Create(this, CloseAsync)));
 
-            // #2168 — «Запросити як учня» exists only where the domain would ACCEPT it. InviteClientAsStudentHandler
-            // throws on an erased client, on a BLOCKED one, and on one already linked to an account — so the key is
-            // absent in exactly those three cases, and present for an Active or Inactive client with no account.
-            // Read from the handler's guards, not from what looked reasonable (the #2520 lesson).
-            if (!_card.IsLinked && _card.Status != "Blocked")
-            {
-                keys.Add(new DockKey(Admin["ClientDetail.Invite"].Value, "share", EventCallback.Factory.Create(this, InviteAsync), Enabled: !_busy));
-            }
-
-            if (_card.Status == "Active")
-            {
-                keys.Add(_askingInactivate
-                    ? new DockKey(Shared["Common.Confirm"].Value, "check", EventCallback.Factory.Create(this, InactivateAsync), DockKeyKind.Danger, Enabled: !_busy)
-                    : new DockKey(Admin["ClientDetail.Inactivate"].Value, "cancel", EventCallback.Factory.Create(this, AskInactivate), DockKeyKind.Danger, Enabled: !_busy));
-            }
-
-            // #6621 — «inactive» is not terminal. `Reactivate` throws on a BLOCKED client and is a no-op on an
-            // Active one, so the key is the mirror of «Деактивувати»: present only while Inactive, in the same slot.
-            // Restoring is not destructive → no Danger kind, no confirmation step.
-            if (_card.Status == "Inactive")
-            {
-                keys.Add(new DockKey(Admin["ClientDetail.Reactivate"].Value, "refresh", EventCallback.Factory.Create(this, ReactivateAsync), Enabled: !_busy));
-            }
+            // «Записати» only where the host wired it, and never on an erased client (nothing to book a person who is gone).
+            if (OnBookClick.HasDelegate && _card is { IsErased: false })
+                keys.Add(new DockKey(Admin["ClientCard.ActionBook"].Value, "schedule", OnBookClick, Enabled: !_busy));
         }
 
         _dockToken = Dock.Enter(new DockContext(
             OnSave: EventCallback.Empty, SaveLabel: string.Empty,
-            OnClose: () => { }, CloseLabel: string.Empty, Keys: DockKeyLimit.Cap(keys, Localizer["Dock.More"].Value, OpenMoreKeys)));
+            OnClose: () => { }, CloseLabel: string.Empty, Keys: keys));
     }
 
     private async Task InviteAsync()
@@ -261,10 +265,19 @@
         return Task.CompletedTask;
     }
 
+    // The confirmation is a step over the edit step it was opened from: «Скасувати» goes back to the edit step, not out of the sheet.
     private Task AskInactivate()
     {
         _askingInactivate = true;
-        _editing = false;
+        _notice = null;
+        RefreshDock();
+        StateHasChanged();
+        return Task.CompletedTask;
+    }
+
+    private Task CancelInactivate()
+    {
+        _askingInactivate = false;
         _notice = null;
         RefreshDock();
         StateHasChanged();
@@ -299,28 +312,32 @@
         }
     }
 
-    private async Task InactivateAsync()
+    // true = the client is inactive (FlowConfirmStep announces it and the card shows its new state); false = the error is on the step and the step stays.
+    private async Task<bool> InactivateAsync()
     {
         if (_busy || _card is null)
-            return;
+            return false;
 
         _busy = true;
-        RefreshDock();
+        _notice = null;
+        StateHasChanged();
         try
         {
             await Crm.InactivateClientAsync(new TenantId(TenantId), ClientId, CancellationToken.None);
             _askingInactivate = false;
+            _editing = false;
             await LoadAsync();
             await OnChanged.InvokeAsync();
+            return true;
         }
         catch
         {
             _notice = Admin["ClientDetail.InactivateErrorBody"];
+            return false;
         }
         finally
         {
             _busy = false;
-            RefreshDock();
             StateHasChanged();
         }
     }
