@@ -39,6 +39,8 @@
 | `FinishLabel` | `string?` | «Створити» | The last create key: the event wizard passes «Створити заняття», or «Надіслати студії» for a foreign-studio organiser (D21-O3, W9-07); the premises wizard keeps «Створити». |
 | `NextLabel` | `string?` | «Далі» | The forward key of a step that is not the last, when it must say something else: the event wizard's step 3 says **«Активувати Pro»** when the week's online quota is taken (D17-Q4, owner 2026-10-17 20:10 — the only «Активувати Pro» on the screen). The page decides when; the shell only shows it. |
 | `OnCancel` · `OnBack` · `OnDraft` · `OnNext` · `OnFinish` · `OnSave` | `EventCallback` | — | The keys. A key whose callback is not given stays in the dock and does nothing when pressed. |
+| `ShowDraft` | `bool` | `true` | «Чернетка» on a create step. The premises wizard passes `false`: its boards (`NewSpace` … `NewSpace5`) draw none. |
+| `DeclineLabel` · `OnDecline` | `string?` · `EventCallback` | — | Set on the last create step, the dock is exactly `DeclineLabel` and `FinishLabel` — no «Назад», no «Чернетка» (board `NewSpaceQuota`, D28-Q2: «Без оренди» · «Активувати Pro»). The page decides when. Ignored before the last step. |
 | `OnStepRequested` | `EventCallback<int>` | — | A progress segment was tapped. |
 | `ChildContent` | `RenderFragment` | — | The body of the current step. |
 
@@ -46,7 +48,7 @@
 
 The shell publishes them through `ShellDockState` as *contextual, morphed keys* (FlowDock Mode 3) — **no new dock mode**. They are re-published when the mode, the step, a `Can*` flag or a label changes, not on every render.
 
-| Mode | Step | Keys (left → right; the last is the lit key) |
+| Mode | Step | Keys (left → right; the last is the lit key; «Чернетка» only with `ShowDraft`, the default) |
 |---|---|---|
 | `Create` | 1 | «Скасувати» · «Чернетка» · «Далі» |
 | `Create` | 2 … N−1 | «Назад» · «Чернетка» · «Далі» |
@@ -54,7 +56,7 @@ The shell publishes them through `ShellDockState` as *contextual, morphed keys* 
 | `EditOverview` | — | «Скасувати» · «Зберегти» |
 | `EditStep` | — | «Назад» · «Зберегти» |
 
-«Чернетка» is on **every** create step (D13-W3) and does not publish. «Скасувати» leaves the wizard (the page decides where); «Назад» goes one step back in `Create` and back to the overview in `EditStep`. The shell does not decide what «Далі» validates — it raises `OnNext` and the page moves `Step`.
+«Чернетка» is shown only in a wizard whose board draws it; the premises wizard is without it (`ShowDraft = false`). It does not publish. «Скасувати» leaves the wizard (the page decides where); «Назад» goes one step back in `Create` and back to the overview in `EditStep`. The shell does not decide what «Далі» validates — it raises `OnNext` and the page moves `Step`.
 
 ## States
 
@@ -73,4 +75,4 @@ The fields of a step, per-step validation (D45), the draft save, the route, the 
 
 ## Test plan
 
-Component tests (bUnit): the dock key set per `Mode`/`Step` (every row of the table), «Чернетка» present on every create step and absent in edit, `OnStepRequested` raised by a segment tap and no step change by itself, `aria-valuenow` follows `Step`, a disabled forward key stays in the dock, the dock is released on dispose.
+Component tests (bUnit): the dock key set per `Mode`/`Step` (every row of the table), «Чернетка» present on every create step of a wizard that shows it (`ShowDraft`), absent in edit and for `ShowDraft = false`, the decline dock, `OnStepRequested` raised by a segment tap and no step change by itself, `aria-valuenow` follows `Step`, a disabled forward key stays in the dock, the dock is released on dispose.

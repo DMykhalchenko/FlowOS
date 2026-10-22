@@ -447,6 +447,8 @@ builder.Services.AddScoped<ICollaborationClient, CollaborationClient>();
 builder.Services.AddScoped<FlowOS.Web.Leasing.IRentChargeClient, FlowOS.Web.Leasing.RentChargeClient>();
 builder.Services.AddScoped<FlowOS.Web.Leasing.IHostLeaseClient, FlowOS.Web.Leasing.HostLeaseClient>();
 builder.Services.AddScoped<FlowOS.Web.Leasing.IRentalTermsClient, FlowOS.Web.Leasing.RentalTermsClient>();
+builder.Services.AddScoped<FlowOS.Web.Practitioner.IPremisesHallCreator, FlowOS.Web.Practitioner.PremisesHallCreator>();
+builder.Services.AddScoped<FlowOS.Web.Practitioner.PremisesWizardSession>();
 // #7342 — Leasing asks which halls a studio holds (to count the rentable ones against its plan); Scheduling answers.
 builder.Services.AddScoped<FlowOS.Modules.Leasing.Application.Queries.IStudioHallDirectory, FlowOS.Web.Leasing.StudioHallDirectory>();
 builder.Services.AddScoped<FlowOS.Web.Leasing.CancelHallRentalOperation>();

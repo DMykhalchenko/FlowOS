@@ -2523,6 +2523,18 @@ Email: {Email}
   <data name="Wizard.Premises.Eyebrow" xml:space="preserve">
     <value>Нове приміщення</value>
   </data>
+  <data name="Wizard.Premises.NoRent" xml:space="preserve">
+    <value>Без оренди</value>
+  </data>
+  <data name="Wizard.Premises.ActivatePro" xml:space="preserve">
+    <value>Активувати Pro</value>
+  </data>
+  <data name="Wizard.Premises.CreateFailed" xml:space="preserve">
+    <value>Не вдалося створити зал. Нічого не збережено — спробуйте ще раз.</value>
+  </data>
+  <data name="Wizard.Premises.Retry" xml:space="preserve">
+    <value>Спробувати ще</value>
+  </data>
   <data name="Wizard.Premises.Finish" xml:space="preserve">
     <value>Створити</value>
   </data>
@@ -2741,6 +2753,9 @@ Email: {Email}
   </data>
   <data name="Wizard.Premises.QuotaOver" xml:space="preserve">
     <value>понад ліміт</value>
+  </data>
+  <data name="Wizard.Premises.QuotaOverNoteNamed" xml:space="preserve">
+    <value>Без Pro в оренду здається один зал — зараз це «{0}». Активуйте Pro або створіть «{1}» без оренди: свій розклад працює й так.</value>
   </data>
   <data name="Wizard.Premises.QuotaOverNote" xml:space="preserve">
     <value>Без Pro в оренду здається обмежена кількість залів ({0}). Активуйте Pro або створіть зал без оренди: свій розклад працює й так.</value>

@@ -21,11 +21,16 @@ public sealed class PremisesWizardHostTests : FlowOSTestContext
 {
     private readonly FakePremisesClient _premises = new();
     private readonly FakeRentalTermsClient _rentals = new();
+    private readonly FlowOS.Web.Practitioner.IHostCalendarClient _halls = NSubstitute.Substitute.For<FlowOS.Web.Practitioner.IHostCalendarClient>();
+    private readonly FlowOS.Web.Practitioner.IPremisesHallCreator _hallCreator = NSubstitute.Substitute.For<FlowOS.Web.Practitioner.IPremisesHallCreator>();
     private readonly TenantId _tenant = TenantId.New();
 
     public PremisesWizardHostTests()
     {
         Services.AddSingleton<IPremisesClient>(_premises);
+        Services.AddSingleton<FlowOS.Web.Practitioner.IPremisesHallCreator>(_hallCreator);
+        Services.AddScoped<FlowOS.Web.Practitioner.PremisesWizardSession>();
+        Services.AddSingleton(_halls);
         Services.AddSingleton<FlowOS.Web.Leasing.IRentalTermsClient>(_rentals);
         Services.AddSingleton<FlowOS.BuildingBlocks.Domain.Catalogue.ICatalogueReader>(
             FlowOS.Modules.Platform.Infrastructure.Catalogue.JsonCatalogueReader.FromJson([File.ReadAllText(RepoFile("config", "disciplines", "taxonomy.json")), File.ReadAllText(RepoFile("config", "catalogues", "amenities.json"))]));
@@ -42,9 +47,9 @@ public sealed class PremisesWizardHostTests : FlowOSTestContext
 
     private async Task GoToStepThreeAsync(IRenderedComponent<CascadingValue<Task<AuthenticationState>>> cut)
     {
-        await PressAsync(cut, 2);
+        await PressAsync(cut, 1);
         await FillStepTwoAsync(cut);
-        await PressAsync(cut, 2);
+        await PressAsync(cut, 1);
     }
 
     // The host reads the studio from the signed-in person's claim, like CreateHallPage.
@@ -84,7 +89,7 @@ public sealed class PremisesWizardHostTests : FlowOSTestContext
         Assert.Equal("New premises · step 1 of 5", cut.Find(".wiz-eyebrow").TextContent);
         Assert.Equal("Your premises", cut.Find("h1").TextContent);
         Assert.Equal(5, cut.FindAll(".wiz-seg").Count);
-        Assert.Equal(["Cancel", "Draft", "Next"], KeyLabels());
+        Assert.Equal(["Cancel", "Next"], KeyLabels());
     }
 
     [Fact]
@@ -97,7 +102,7 @@ public sealed class PremisesWizardHostTests : FlowOSTestContext
         {
             if (cut.Find("h1").TextContent == "How to find you")
                 await FillStepTwoAsync(cut);
-            await PressAsync(cut, 2);
+            await PressAsync(cut, 1);
             titles.Add(cut.Find("h1").TextContent);
         }
 
@@ -109,9 +114,9 @@ public sealed class PremisesWizardHostTests : FlowOSTestContext
     {
         var cut = RenderHost();
 
-        await PressAsync(cut, 2);
+        await PressAsync(cut, 1);
         Assert.Equal("How to find you", cut.Find("h1").TextContent);
-        Assert.Equal(["Back", "Draft", "Next"], KeyLabels());
+        Assert.Equal(["Back", "Next"], KeyLabels());
 
         await PressAsync(cut, 0);
         Assert.Equal("Your premises", cut.Find("h1").TextContent);
@@ -125,11 +130,11 @@ public sealed class PremisesWizardHostTests : FlowOSTestContext
         {
             if (cut.Find("h1").TextContent == "How to find you")
                 await FillStepTwoAsync(cut);
-            await PressAsync(cut, 2);
+            await PressAsync(cut, 1);
         }
 
         Assert.Equal("Rental terms", cut.Find("h1").TextContent);
-        Assert.Equal(["Back", "Draft", "Create"], KeyLabels());
+        Assert.Equal(["Back", "Create"], KeyLabels());
         Assert.Equal("step", cut.FindAll(".wiz-seg")[4].GetAttribute("aria-current"));
     }
 
@@ -139,7 +144,7 @@ public sealed class PremisesWizardHostTests : FlowOSTestContext
         var cut = RenderHost();
 
         // On step one the left key is «Cancel», so press «Back» only after going forward and back again.
-        await PressAsync(cut, 2);
+        await PressAsync(cut, 1);
         await PressAsync(cut, 0);
         Assert.Equal("Your premises", cut.Find("h1").TextContent);
         Assert.Equal("Cancel", KeyLabels()[0]);
@@ -183,7 +188,7 @@ public sealed class PremisesWizardHostTests : FlowOSTestContext
         await cut.InvokeAsync(() => cut.FindAll(".seg-item")[2].Click());
         Assert.Contains("your own schedule has priority", cut.Markup);
 
-        await PressAsync(cut, 2);
+        await PressAsync(cut, 1);
         await PressAsync(cut, 0);
 
         Assert.Equal("true", cut.FindAll(".seg-item")[2].GetAttribute("aria-checked"));
@@ -194,7 +199,7 @@ public sealed class PremisesWizardHostTests : FlowOSTestContext
     {
         var cut = RenderHost();
 
-        await PressAsync(cut, 2);
+        await PressAsync(cut, 1);
 
         Assert.Empty(cut.FindAll(".seg-item"));
     }
@@ -213,7 +218,7 @@ public sealed class PremisesWizardHostTests : FlowOSTestContext
     public async Task StepTwo_ShowsFreeForAFreeSlug_AndTakenForATakenOne()
     {
         var cut = RenderHost();
-        await PressAsync(cut, 2);
+        await PressAsync(cut, 1);
 
         await cut.InvokeAsync(() => cut.FindAll("input.lf-input")[1].Change("prostir"));
         Assert.Equal("free ✓", cut.Find(".premises-slug-state").TextContent.Trim());
@@ -229,13 +234,13 @@ public sealed class PremisesWizardHostTests : FlowOSTestContext
     public async Task StepTwo_CannotGoOnWithoutANameAndAnAddress()
     {
         var cut = RenderHost();
-        await PressAsync(cut, 2);
+        await PressAsync(cut, 1);
 
-        await PressAsync(cut, 2);
+        await PressAsync(cut, 1);
         Assert.Equal("How to find you", cut.Find("h1").TextContent);
 
         await FillStepTwoAsync(cut);
-        await PressAsync(cut, 2);
+        await PressAsync(cut, 1);
         Assert.Equal("Conditions", cut.Find("h1").TextContent);
     }
 
@@ -243,10 +248,10 @@ public sealed class PremisesWizardHostTests : FlowOSTestContext
     public async Task StepTwo_KeepsWhatWasTyped_WhenYouLeaveAndReturn()
     {
         var cut = RenderHost();
-        await PressAsync(cut, 2);
+        await PressAsync(cut, 1);
         await FillStepTwoAsync(cut);
 
-        await PressAsync(cut, 2);
+        await PressAsync(cut, 1);
         await PressAsync(cut, 0);
 
         Assert.Equal("Prostir", cut.FindAll("input.lf-input")[0].GetAttribute("value"));
@@ -268,7 +273,7 @@ public sealed class PremisesWizardHostTests : FlowOSTestContext
     public async Task StepTwo_AFailedCheck_ShowsNoVerdict_AndDoesNotBreakTheStep()
     {
         var cut = RenderHost();
-        await PressAsync(cut, 2);
+        await PressAsync(cut, 1);
         _premises.Fail = true;
 
         await cut.InvokeAsync(() => cut.FindAll("input.lf-input")[1].Change("prostir"));
@@ -454,7 +459,7 @@ public sealed class PremisesWizardHostTests : FlowOSTestContext
         var cut = RenderHost();
         await GoToStepThreeAsync(cut);
 
-        await PressAsync(cut, 2);
+        await PressAsync(cut, 1);
 
         Assert.Empty(cut.FindAll(".premises-near-row"));
     }
@@ -532,7 +537,7 @@ public sealed class PremisesWizardHostTests : FlowOSTestContext
         var cut = RenderHallHost();
         await TypeHallAsync(cut, name, capacity);
 
-        await PressAsync(cut, 2);
+        await PressAsync(cut, 1);
 
         Assert.Equal(expected, cut.FindAll(".wiz-seg")[1].GetAttribute("aria-current") == "step");
     }
@@ -577,7 +582,7 @@ public sealed class PremisesWizardHostTests : FlowOSTestContext
     private async Task GoToHallStepFiveAsync(IRenderedComponent<CascadingValue<Task<AuthenticationState>>> cut)
     {
         await TypeHallAsync(cut, "Hall A", "12");
-        await PressAsync(cut, 2);
+        await PressAsync(cut, 1);
     }
 
     private static string QuotaRow(IRenderedComponent<CascadingValue<Task<AuthenticationState>>> cut) =>
@@ -606,7 +611,7 @@ public sealed class PremisesWizardHostTests : FlowOSTestContext
         await cut.InvokeAsync(() => cut.Find("input[name=premises-evening-price]").Input("400"));
 
         await PressAsync(cut, 0);
-        await PressAsync(cut, 2);
+        await PressAsync(cut, 1);
 
         Assert.Equal("300", cut.Find("input[name=premises-hour-price]").GetAttribute("value"));
         Assert.Equal("400", cut.Find("input[name=premises-evening-price]").GetAttribute("value"));
@@ -724,7 +729,7 @@ public sealed class PremisesWizardHostTests : FlowOSTestContext
         await ChoosePresetAsync(cut, 1);
 
         await PressAsync(cut, 0);
-        await PressAsync(cut, 2);
+        await PressAsync(cut, 1);
 
         Assert.Equal("seg-item seg-on", cut.FindAll(".phk .seg-item")[1].GetAttribute("class")?.Replace("  ", " ").Trim());
         Assert.Contains("Evening · 18–21", cut.Markup);
@@ -736,7 +741,7 @@ public sealed class PremisesWizardHostTests : FlowOSTestContext
         var cut = RenderHost();
         await cut.InvokeAsync(() => cut.FindAll(".wiz-seg")[4].Click());
         await cut.InvokeAsync(() => cut.FindAll(".wiz-seg")[3].Click());
-        await PressAsync(cut, 2);
+        await PressAsync(cut, 1);
 
         Assert.NotEmpty(cut.FindAll(".phk"));
     }
@@ -799,7 +804,7 @@ public sealed class PremisesWizardHostTests : FlowOSTestContext
         var cut = RenderHost();
         await cut.InvokeAsync(() => cut.FindAll(".wiz-seg")[4].Click());
         await cut.InvokeAsync(() => cut.FindAll(".wiz-seg")[3].Click());
-        await PressAsync(cut, 2);
+        await PressAsync(cut, 1);
 
         Assert.NotEmpty(cut.FindAll("input[name=premises-hour-price]"));
         Assert.Empty(cut.FindAll(".premises-rent-quota"));
@@ -811,7 +816,7 @@ public sealed class PremisesWizardHostTests : FlowOSTestContext
     {
         var cut = RenderHallHost();
         await TypeHallAsync(cut, "Hall A", "12");
-        await PressAsync(cut, 2);
+        await PressAsync(cut, 1);
 
         Assert.Empty(cut.FindAll("input[name=premises-hall-name]"));
 
@@ -881,7 +886,7 @@ public sealed class PremisesWizardHostTests : FlowOSTestContext
         await cut.InvokeAsync(() => cut.FindAll(".premises-cond-pill")[4].Click());
         await AddOwnAsync(cut, "Sauna");
 
-        await PressAsync(cut, 2);
+        await PressAsync(cut, 1);
         await PressAsync(cut, 0);
 
         Assert.Equal("true", cut.FindAll(".premises-cond-pill")[4].GetAttribute("aria-pressed"));
@@ -891,7 +896,7 @@ public sealed class PremisesWizardHostTests : FlowOSTestContext
     private async Task GoToStepFourAsync(IRenderedComponent<CascadingValue<Task<AuthenticationState>>> cut)
     {
         await GoToStepThreeAsync(cut);
-        await PressAsync(cut, 2);
+        await PressAsync(cut, 1);
     }
 
     private Task TypeAsync(IRenderedComponent<CascadingValue<Task<AuthenticationState>>> cut, string name, string value) =>
@@ -910,7 +915,7 @@ public sealed class PremisesWizardHostTests : FlowOSTestContext
         Assert.Single(cut.FindAll("input.lf-input"));
         Assert.Empty(cut.FindAll(".premises-rule"));
 
-        await PressAsync(cut, 2);
+        await PressAsync(cut, 1);
         Assert.Equal("Rental terms", cut.Find("h1").TextContent);
     }
 
@@ -960,7 +965,7 @@ public sealed class PremisesWizardHostTests : FlowOSTestContext
         await TypeAsync(cut, "premises-shelter-where", "Basement");
         await TypeAsync(cut, "premises-shelter-minutes", minutes);
 
-        await PressAsync(cut, 2);
+        await PressAsync(cut, 1);
 
         Assert.Equal(goesOn ? "Rental terms" : "During an alarm", cut.Find("h1").TextContent);
     }
@@ -978,7 +983,7 @@ public sealed class PremisesWizardHostTests : FlowOSTestContext
         await TypeAsync(cut, "premises-shelter-minutes", "5");
         await TypeAsync(cut, "premises-shelter-transfer", threshold);
 
-        await PressAsync(cut, 2);
+        await PressAsync(cut, 1);
 
         Assert.Equal(goesOn ? "Rental terms" : "During an alarm", cut.Find("h1").TextContent);
     }
@@ -993,7 +998,7 @@ public sealed class PremisesWizardHostTests : FlowOSTestContext
         await TypeAsync(cut, "premises-shelter-transfer", "999");
         await cut.InvokeAsync(() => cut.FindAll(".premises-rule")[1].Click());
 
-        await PressAsync(cut, 2);
+        await PressAsync(cut, 1);
 
         Assert.Equal("Rental terms", cut.Find("h1").TextContent);
     }
@@ -1007,7 +1012,7 @@ public sealed class PremisesWizardHostTests : FlowOSTestContext
         await TypeAsync(cut, "premises-shelter-minutes", "3");
         await cut.InvokeAsync(() => cut.FindAll(".premises-rule")[2].Click());
 
-        await PressAsync(cut, 2);
+        await PressAsync(cut, 1);
         await PressAsync(cut, 0);
 
         Assert.Equal("Basement", cut.Find("input[name=premises-shelter-where]").GetAttribute("value"));
@@ -1085,7 +1090,7 @@ public sealed class PremisesWizardHostTests : FlowOSTestContext
         await PickFreeForAsync(cut, 0);
 
         await PressAsync(cut, 0);
-        await PressAsync(cut, 2);
+        await PressAsync(cut, 1);
 
         Assert.Equal(["Maria B."], FreeForChips(cut));
     }
@@ -1113,7 +1118,7 @@ public sealed class PremisesWizardHostTests : FlowOSTestContext
 
         await cut.InvokeAsync(() => cut.FindAll(".premises-confirm .seg-item")[0].Click());
         await PressAsync(cut, 0);
-        await PressAsync(cut, 2);
+        await PressAsync(cut, 1);
 
         Assert.Equal("seg-item seg-on", cut.FindAll(".premises-confirm .seg-item")[0].GetAttribute("class")?.Replace("  ", " ").Trim());
     }
@@ -1133,6 +1138,318 @@ public sealed class PremisesWizardHostTests : FlowOSTestContext
         await cut.InvokeAsync(() => cut.Find("input[name=premises-free-cancel]").Input(typed));
 
         Assert.Equal(expectedError, cut.Markup.Contains("From 0 to 720 hours."));
+    }
+
+    // ── slice 5b-5 (#8274, DEC-376): «Створити» of the hall mode ──
+
+    private static readonly FlowOS.Web.Practitioner.PremisesHallResult MadeHall = new(FlowOS.Web.Practitioner.PremisesHallOutcome.Created, Guid.NewGuid(), null);
+
+    private async Task<IRenderedComponent<CascadingValue<Task<AuthenticationState>>>> HallStepFiveWithPriceAsync(string price = "300")
+    {
+        var cut = RenderHallHost();
+        await GoToHallStepFiveAsync(cut);
+        await cut.InvokeAsync(() => cut.Find("input[name=premises-hour-price]").Input(price));
+        return cut;
+    }
+
+    [Fact]
+    public async Task StepFive_TheDock_IsBackAndCreate_WithNoDraft()
+    {
+        var cut = await HallStepFiveWithPriceAsync();
+
+        Assert.Equal(["Back", "Create"], KeyLabels());
+        Assert.All(Dock.Current!.Keys!, k => Assert.True(k.Enabled));
+    }
+
+    [Theory]
+    [InlineData("")]
+    [InlineData("0")]
+    [InlineData("abc")]
+    public async Task StepFive_Create_IsNotOfferedForAnHourPriceTheDomainWouldSendBack(string price)
+    {
+        var cut = await HallStepFiveWithPriceAsync(price);
+
+        Assert.False(Dock.Current!.Keys![1].Enabled);
+        await PressAsync(cut, 1);
+        await _hallCreator.DidNotReceiveWithAnyArgs().CreateAsync(default, default!, default, default, default!, default);
+    }
+
+    [Fact]
+    public async Task StepFive_Create_SendsTheHallAndItsTermsInKopecks_AndLeavesForTheVenues()
+    {
+        _hallCreator.CreateAsync(default, default!, default, default, default!, default).ReturnsForAnyArgs(MadeHall);
+        var cut = await HallStepFiveWithPriceAsync("300");
+        await cut.InvokeAsync(() => cut.Find("input[name=premises-evening-price]").Input("400"));
+
+        await PressAsync(cut, 1);
+
+        var call = _hallCreator.ReceivedCalls().Single();
+        var args = call.GetArguments();
+        Assert.Equal(_tenant, args[0]);
+        Assert.Equal("Hall A", args[1]);
+        Assert.Equal(12, args[2]);
+        var terms = Assert.IsType<FlowOS.Modules.Leasing.Application.Commands.RentalTermsForm>(args[4]);
+        Assert.Equal((30_000L, 40_000L, true, "Manual", 24), (terms.HourPriceKopecks, terms.EveningPriceKopecks, terms.IsRentable, terms.Confirmation, terms.FreeCancelHours));
+        Assert.Null(terms.HallId);
+        Assert.EndsWith("/practitioner/venues", Services.GetRequiredService<NavigationManager>().Uri);
+    }
+
+    [Fact]
+    public async Task StepFive_ARefusal_CreatesNothingAndStaysOnTheStep()
+    {
+        _hallCreator.CreateAsync(default, default!, default, default, default!, default).ReturnsForAnyArgs(
+            new FlowOS.Web.Practitioner.PremisesHallResult(FlowOS.Web.Practitioner.PremisesHallOutcome.Refused, null, "rental_terms.price_negative"));
+        var cut = await HallStepFiveWithPriceAsync();
+
+        await PressAsync(cut, 1);
+
+        Assert.DoesNotContain("/practitioner/venues", Services.GetRequiredService<NavigationManager>().Uri);
+        Assert.NotEmpty(cut.FindAll("input[name=premises-hour-price]"));
+        Assert.True(Dock.Current!.Keys![1].Enabled);
+    }
+
+    // Review finding: a quota taken since step 5 was read must turn the dock into «Без оренди» / «Активувати Pro», not refuse the same way forever.
+    [Fact]
+    public async Task StepFive_ARefusalForTheQuota_ReadsItAgain_AndTheDockTurnsOverTheLimit()
+    {
+        _rentals.Quota = new(1, 0);
+        _hallCreator.CreateAsync(default, default!, default, default, default!, default).ReturnsForAnyArgs(
+            new FlowOS.Web.Practitioner.PremisesHallResult(FlowOS.Web.Practitioner.PremisesHallOutcome.Refused, null, "platform.quota_exceeded.rentable_halls"));
+        var cut = await HallStepFiveWithPriceAsync();
+        Assert.Equal(["Back", "Create"], KeyLabels());
+
+        _rentals.Quota = new(1, 1);
+        await PressAsync(cut, 1);
+
+        Assert.Equal(["No rent", "Activate Pro"], KeyLabels());
+        Assert.Empty(cut.FindAll(".premises-create-error"));
+    }
+
+    // Review finding: «Без оренди» must never do nothing silently because of what was typed for a rent that is not being turned on.
+    [Fact]
+    public async Task OverTheLimit_NoRent_WorksWithABadEveningPrice()
+    {
+        _rentals.Quota = new(1, 1);
+        _hallCreator.CreateAsync(default, default!, default, default, default!, default).ReturnsForAnyArgs(MadeHall);
+        var cut = await HallStepFiveWithPriceAsync();
+        await cut.InvokeAsync(() => cut.Find("input[name=premises-evening-price]").Input("abc"));
+
+        await PressAsync(cut, 0);
+
+        await _hallCreator.ReceivedWithAnyArgs(1).CreateAsync(default, default!, default, default, default!, default);
+    }
+
+    // A draft belongs to the studio it was typed for.
+    [Fact]
+    public async Task AHallDraft_OfAnotherStudio_IsNotRestored()
+    {
+        _rentals.Quota = new(1, 1);
+        var cut = await HallStepFiveWithPriceAsync("350");
+        await PressAsync(cut, 1);
+        Session.HallDraft = Session.HallDraft! with { Tenant = TenantId.New() };
+        _rentals.Quota = new(1, 0);
+
+        var again = RenderHallHost();
+
+        Assert.Equal("step", again.FindAll(".wiz-seg")[0].GetAttribute("aria-current"));
+        Assert.Null(Session.HallDraft);
+    }
+
+    [Fact]
+    public async Task StepFive_AHallThatWasMade_IsNotMadeTwice()
+    {
+        _hallCreator.CreateAsync(default, default!, default, default, default!, default).ReturnsForAnyArgs(
+            new FlowOS.Web.Practitioner.PremisesHallResult(FlowOS.Web.Practitioner.PremisesHallOutcome.CreatedWithoutRent, Guid.NewGuid(), "platform.quota_exceeded.rentable_halls"));
+        var cut = await HallStepFiveWithPriceAsync();
+
+        await PressAsync(cut, 1);
+        await PressAsync(cut, 1);
+
+        await _hallCreator.ReceivedWithAnyArgs(1).CreateAsync(default, default!, default, default, default!, default);
+    }
+
+    private FlowOS.Web.Practitioner.PremisesWizardSession Session => Services.GetRequiredService<FlowOS.Web.Practitioner.PremisesWizardSession>();
+
+    // Board NewSpaceError: nothing was saved — the message sits under the rows and the key reads «Спробувати ще».
+    [Fact]
+    public async Task StepFive_ARefusal_ShowsTheErrorAndTheRetryKey()
+    {
+        _hallCreator.CreateAsync(default, default!, default, default, default!, default).ReturnsForAnyArgs(
+            new FlowOS.Web.Practitioner.PremisesHallResult(FlowOS.Web.Practitioner.PremisesHallOutcome.Refused, null, "rental_terms.price_negative"));
+        var cut = await HallStepFiveWithPriceAsync();
+        Assert.Empty(cut.FindAll(".premises-create-error"));
+
+        await PressAsync(cut, 1);
+
+        var alert = cut.Find(".premises-create-error");
+        Assert.Equal("alert", alert.GetAttribute("role"));
+        Assert.Contains("Could not create the hall. Nothing was saved", alert.TextContent);
+        Assert.Equal(["Back", "Try again"], KeyLabels());
+    }
+
+    [Fact]
+    public async Task StepFive_AnUnexpectedFailure_IsTheSameErrorNotACrash()
+    {
+        _hallCreator.CreateAsync(default, default!, default, default, default!, default).ReturnsForAnyArgs<Task<FlowOS.Web.Practitioner.PremisesHallResult>>(_ => throw new TimeoutException("slow"));
+        var cut = await HallStepFiveWithPriceAsync();
+
+        await PressAsync(cut, 1);
+
+        Assert.NotEmpty(cut.FindAll(".premises-create-error"));
+        Assert.Equal(["Back", "Try again"], KeyLabels());
+    }
+
+    [Fact]
+    public async Task StepFive_TryingAgain_ClearsTheErrorWhenItWorks()
+    {
+        _hallCreator.CreateAsync(default, default!, default, default, default!, default).ReturnsForAnyArgs(
+            new FlowOS.Web.Practitioner.PremisesHallResult(FlowOS.Web.Practitioner.PremisesHallOutcome.Refused, null, "x"),
+            MadeHall);
+        var cut = await HallStepFiveWithPriceAsync();
+
+        await PressAsync(cut, 1);
+        await PressAsync(cut, 1);
+
+        Assert.Empty(cut.FindAll(".premises-create-error"));
+        Assert.EndsWith("/practitioner/venues", Services.GetRequiredService<NavigationManager>().Uri);
+    }
+
+    // Board NewSpaceNoRent: the venues list is told once.
+    [Fact]
+    public async Task StepFive_AHallWithoutRent_LeavesTheNoticeForTheVenuesList()
+    {
+        var hall = Guid.NewGuid();
+        _hallCreator.CreateAsync(default, default!, default, default, default!, default).ReturnsForAnyArgs(
+            new FlowOS.Web.Practitioner.PremisesHallResult(FlowOS.Web.Practitioner.PremisesHallOutcome.CreatedWithoutRent, hall, "platform.quota_exceeded.rentable_halls"));
+        var cut = await HallStepFiveWithPriceAsync();
+
+        await PressAsync(cut, 1);
+
+        Assert.Equal(new FlowOS.Web.Practitioner.PremisesHallWithoutRent(hall, "platform.quota_exceeded.rentable_halls"), Session.HallWithoutRent);
+        Assert.EndsWith("/practitioner/venues", Services.GetRequiredService<NavigationManager>().Uri);
+    }
+
+    // Owner 2026-10-22: «Активувати Pro» → the tariff → back: the fields are where they were, on step 5.
+    [Fact]
+    public async Task OverTheLimit_ActivatePro_KeepsWhatWasTyped_AndTheWizardOpensAgainOnStepFive()
+    {
+        _rentals.Quota = new(1, 1);
+        var cut = await HallStepFiveWithPriceAsync("350");
+        await cut.InvokeAsync(() => cut.Find("input[name=premises-evening-price]").Input("450"));
+        await PressAsync(cut, 1);
+        Assert.NotNull(Session.HallDraft);
+
+        _rentals.Quota = new(1, 0);
+        var again = RenderHallHost();
+
+        again.WaitForAssertion(() =>
+        {
+            Assert.Equal("350", again.Find("input[name=premises-hour-price]").GetAttribute("value"));
+            Assert.Equal("450", again.Find("input[name=premises-evening-price]").GetAttribute("value"));
+            Assert.Equal("step", again.FindAll(".wiz-seg")[1].GetAttribute("aria-current"));
+        });
+        Assert.Equal(["Back", "Create"], KeyLabels());
+        Assert.Null(Session.HallDraft);
+    }
+
+    [Fact]
+    public async Task AHallStepOpenedAfterActivatePro_KeepsTheNameAndTheCapacity()
+    {
+        _rentals.Quota = new(1, 1);
+        var cut = await HallStepFiveWithPriceAsync();
+        await PressAsync(cut, 1);
+        _rentals.Quota = new(1, 0);
+        var again = RenderHallHost();
+
+        await PressAsync(again, 0);
+
+        Assert.Equal("Hall A", again.Find("input[name=premises-hall-name]").GetAttribute("value"));
+        Assert.Equal("12", again.Find("input[name=premises-hall-capacity]").GetAttribute("value"));
+    }
+
+    // NewSpaceQuota: the note names the hall that is for rent now and the one being created, from the data.
+    [Fact]
+    public async Task OverTheLimit_TheNote_NamesTheRentedHallAndTheNewOne()
+    {
+        var rented = Guid.NewGuid();
+        _rentals.Quota = new(1, 1);
+        _rentals.RentableHalls = [rented];
+        _halls.GetHallsAsync(_tenant.Value, Arg.Any<CancellationToken>()).Returns([new FlowOS.Web.Practitioner.HallView(rented, "Світло", 12, null, null)]);
+        var cut = await HallStepFiveWithPriceAsync();
+
+        var note = cut.Find(".premises-rent-over").TextContent;
+
+        Assert.Equal("Without Pro one hall can be rented out — right now it is «Світло». Activate Pro or create «Hall A» without rent: your own timetable works anyway.", note);
+    }
+
+    [Fact]
+    public async Task OverTheLimit_TheNote_FallsBackToTheGeneralTextWhenTheNameCannotBeRead()
+    {
+        _rentals.Quota = new(1, 1);
+        _rentals.RentableHalls = [Guid.NewGuid()];
+        _halls.GetHallsAsync(_tenant.Value, Arg.Any<CancellationToken>()).Returns(Task.FromException<IReadOnlyList<FlowOS.Web.Practitioner.HallView>>(new TimeoutException()));
+        var cut = await HallStepFiveWithPriceAsync();
+
+        Assert.DoesNotContain("«Hall A»", cut.Find(".premises-rent-over").TextContent);
+    }
+
+    [Fact]
+    public async Task OverTheLimit_TheDock_IsNoRentAndActivatePro_InPlaceOfCreate()
+    {
+        _rentals.Quota = new(1, 1);
+        var cut = await HallStepFiveWithPriceAsync();
+
+        Assert.Equal(["No rent", "Activate Pro"], KeyLabels());
+    }
+
+    [Fact]
+    public async Task OverTheLimit_NoRent_MakesTheHallWithATermsRowThatIsNotForRent()
+    {
+        _rentals.Quota = new(1, 1);
+        _hallCreator.CreateAsync(default, default!, default, default, default!, default).ReturnsForAnyArgs(MadeHall);
+        var cut = await HallStepFiveWithPriceAsync();
+
+        await PressAsync(cut, 0);
+
+        var terms = Assert.IsType<FlowOS.Modules.Leasing.Application.Commands.RentalTermsForm>(_hallCreator.ReceivedCalls().Single().GetArguments()[4]);
+        Assert.False(terms.IsRentable);
+        Assert.EndsWith("/practitioner/venues", Services.GetRequiredService<NavigationManager>().Uri);
+    }
+
+    [Fact]
+    public async Task OverTheLimit_NoRent_NeedsNoPrices()
+    {
+        _rentals.Quota = new(1, 1);
+        _hallCreator.CreateAsync(default, default!, default, default, default!, default).ReturnsForAnyArgs(MadeHall);
+        var cut = RenderHallHost();
+        await GoToHallStepFiveAsync(cut);
+
+        await PressAsync(cut, 0);
+
+        var terms = Assert.IsType<FlowOS.Modules.Leasing.Application.Commands.RentalTermsForm>(_hallCreator.ReceivedCalls().Single().GetArguments()[4]);
+        Assert.False(terms.IsRentable);
+        Assert.Equal(0, terms.HourPriceKopecks);
+    }
+
+    [Fact]
+    public async Task OverTheLimit_ActivatePro_GoesToTheTariff_AndMakesNothing()
+    {
+        _rentals.Quota = new(1, 1);
+        var cut = await HallStepFiveWithPriceAsync();
+
+        await PressAsync(cut, 1);
+
+        await _hallCreator.DidNotReceiveWithAnyArgs().CreateAsync(default, default!, default, default, default!, default);
+        Assert.EndsWith("/practitioner/settings", Services.GetRequiredService<NavigationManager>().Uri);
+    }
+
+    [Fact]
+    public async Task AtTheLimitExactly_TheDock_IsStillCreate()
+    {
+        _rentals.Quota = new(2, 1);
+        var cut = await HallStepFiveWithPriceAsync();
+
+        Assert.Equal(["Back", "Create"], KeyLabels());
     }
 
     internal sealed class FakeRentalTermsClient : FlowOS.Web.Leasing.IRentalTermsClient
@@ -1156,6 +1473,13 @@ public sealed class PremisesWizardHostTests : FlowOSTestContext
 
         public Task<FlowOS.Modules.Leasing.Application.Queries.RentalTermsDto> SaveAsync(TenantId landlordTenantId, FlowOS.Modules.Leasing.Application.Commands.RentalTermsForm input, CancellationToken cancellationToken) =>
             throw new NotSupportedException("«Створити» is slice 5b-5");
+
+        public IReadOnlyList<Guid> RentableHalls { get; set; } = [];
+
+        public Task<IReadOnlyList<Guid>> GetRentableHallIdsAsync(TenantId landlordTenantId, CancellationToken cancellationToken) => Task.FromResult(RentableHalls);
+
+        public Task CheckForNewHallAsync(TenantId landlordTenantId, FlowOS.Modules.Leasing.Application.Commands.RentalTermsForm input, CancellationToken cancellationToken) =>
+            Task.CompletedTask;
     }
 
     internal sealed class FakePremisesClient : IPremisesClient

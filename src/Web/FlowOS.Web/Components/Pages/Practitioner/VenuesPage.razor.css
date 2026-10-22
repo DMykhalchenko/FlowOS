@@ -414,3 +414,16 @@
     }
 }
 
+
+/* Board NewSpaceNoRent: a hall was made and its rent did not turn on — said once, above the list. */
+.ven-norent {
+    margin-top: 14px; padding: 12px 14px; border-radius: 14px;
+    background: var(--ouchre-lo); color: var(--sumi); font-size: 14px; line-height: 1.4;
+}
+.ven-norent-title { font-weight: 700; }
+.ven-norent-acts { margin-top: 10px; display: flex; gap: 10px; align-items: center; }
+.ven-norent-pro {
+    display: inline-flex; align-items: center; height: 36px; padding: 0 14px;
+    background: var(--take-lo); color: var(--take-ink); border: 1px solid var(--take); border-radius: 18px;
+    font: 700 13px/1 var(--sans); cursor: pointer;
+}

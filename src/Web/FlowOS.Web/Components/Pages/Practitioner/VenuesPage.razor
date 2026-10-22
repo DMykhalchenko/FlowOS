@@ -11,6 +11,7 @@
 @inject NavigationManager Nav
 @inject IStringLocalizer<AdminResource> Localizer
 @inject ILogger<VenuesPage> Logger
+@inject PremisesWizardSession WizardSession
 
 <PageTitle>@Localizer["Venues.Title"]</PageTitle>
 
@@ -37,6 +38,20 @@
             </button>
         </div>
     </header>
+
+    @if (_noRent is { } noRent)
+    {
+        <div class="ven-norent" role="status">
+            <div class="ven-norent-title">@Localizer["Venues.NoRent.Title"]</div>
+            @if (noRent.Code == FlowOS.BuildingBlocks.Application.Errors.DomainErrorCodes.Platform.QuotaExceededRentableHalls)
+            {
+                <div>@Localizer["Venues.NoRent.Quota"]</div>
+                <div class="ven-norent-acts">
+                    <button type="button" class="ven-norent-pro" @onclick="@(() => Nav.NavigateTo(PremisesWizardSession.TariffHref))">@Localizer["Venues.NoRent.ActivatePro"]</button>
+                </div>
+            }
+        </div>
+    }
 
     @if (_loading)
     {
@@ -245,7 +260,13 @@
     // Delete
     private HallView? _deleteHall;
 
-    protected override void OnInitialized() => FacetRoles.Changed += OnFacetChanged;
+    private PremisesHallWithoutRent? _noRent;
+
+    protected override void OnInitialized()
+    {
+        FacetRoles.Changed += OnFacetChanged;
+        _noRent = WizardSession.TakeHallWithoutRent();
+    }
 
     // #7063 — the «Приміщення» settings cards link here as ?edit={hallId}. An id that matches no hall (deleted in
     // another tab, a stale link) opens the page with no sheet rather than failing.

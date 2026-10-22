@@ -2550,6 +2550,18 @@ Submitted: {SubmittedAt}</value>
   <data name="Wizard.Premises.Eyebrow" xml:space="preserve">
     <value>New premises</value>
   </data>
+  <data name="Wizard.Premises.NoRent" xml:space="preserve">
+    <value>No rent</value>
+  </data>
+  <data name="Wizard.Premises.ActivatePro" xml:space="preserve">
+    <value>Activate Pro</value>
+  </data>
+  <data name="Wizard.Premises.CreateFailed" xml:space="preserve">
+    <value>Could not create the hall. Nothing was saved — try again.</value>
+  </data>
+  <data name="Wizard.Premises.Retry" xml:space="preserve">
+    <value>Try again</value>
+  </data>
   <data name="Wizard.Premises.Finish" xml:space="preserve">
     <value>Create</value>
   </data>
@@ -2768,6 +2780,9 @@ Submitted: {SubmittedAt}</value>
   </data>
   <data name="Wizard.Premises.QuotaOver" xml:space="preserve">
     <value>over the limit</value>
+  </data>
+  <data name="Wizard.Premises.QuotaOverNoteNamed" xml:space="preserve">
+    <value>Without Pro one hall can be rented out — right now it is «{0}». Activate Pro or create «{1}» without rent: your own timetable works anyway.</value>
   </data>
   <data name="Wizard.Premises.QuotaOverNote" xml:space="preserve">
     <value>Without Pro a limited number of halls can be rented out ({0}). Activate Pro, or create the hall without rental: your own schedule works either way.</value>
