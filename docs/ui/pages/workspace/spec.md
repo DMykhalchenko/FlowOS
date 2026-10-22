@@ -1,5 +1,18 @@
 # Flow Workspace — the launcher sheet («Меню») — spec
 
+> **Owner 2026-10-22 (P0 «Оболочка»; board `Menu`; flag `Release.Shell.MenuBoard`) — the launcher becomes the screen of the board Menu.** Behind the flag the sheet is full height UNDER the header, with **no scrim**, the dock visible and its «Меню» key staying «Меню», lit (not «Закрити»), and the grid of tiles gives way to the sections **«Моє» · «Мої простори» · «Викладання» · «Інше»**. A person sees only what they have: no empty section, no row without a page.
+>
+> | Section | Rows | Where / source |
+> |---|---|---|
+> | «Моє» | «Навчання», «Обране» | `?group=enrollments`, `?group=favorites` — those the person's roles open. «Мої викладачі» has a board (`MyTeachers`) and no page yet: **no row until the page exists** |
+> | «Мої простори» | the space card — monogram (first letters of the first two words of the name), the name, chips «Огляд · Оплати · Розклад · Абонементи · Учні · Магазин» with the count of the cell (`GetRingCountsAsync`; «Оплати» in the attention ink) | the name is read ONCE per circuit (`ShellSpaceNameState`, through `IStudioSettingsClient`'s own child scope — ADR-0014; `Invalidate()` for a rename, which has no UI path today) |
+> | «+ Створити простір» | `/onboarding/host` | **only a person WITHOUT a space** (owner 2026-10-20, one space first — newer than the board, which draws it for an owner) |
+> | «Викладання» | «Учні» (a teacher without a space), «Публічна сторінка» `/p/{slug}`, «Виплати» `/practitioner/payments` | a practitioner profile; a teacher's «Огляд» has no destination today, so no row |
+> | «Інше» | «Налаштування» `/settings` | everyone |
+>
+> **Not in this slice:** the row captions («1 план», «38 · 24 ходять», «власник · 2 зали · 3 викладачі», the payouts provider name / «не підключено»), each from its own reader — a caption without a reader is a task item, never an invented number. **The flag stays off in production until they exist** (the owner's call at promotion). The back gesture of the phone closing the screen is not built yet; the dock's «Меню», Escape and the swipe close it as before.
+
+
 > **D16 (DEC-225, owner 2026-10-12):** inside «Розклад» a switch **«Заняття · Зали»**; «Зали» shows the free hours of the week and a strip 07–22 per hall; «Запити на оренду» is a block of the space's «Потребує дії» (none when confirmation is automatic). **Not yet in code.**
 
 > **D15 (DEC-215, DEC-216, owner 2026-10-12):** the space's tabs are a fixed order **«Оплати · Розклад · Абонементи»** with «Розклад» the default; «Учні» and «Магазин» are sections outside the tabs, reached from the quick links in the menu. Replaces the order of D13-N8 (DEC-203 item 6).
