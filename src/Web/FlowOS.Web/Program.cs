@@ -981,6 +981,17 @@ builder.Services.AddScoped<IOutboxEventHandler, FlowOS.Web.Scheduling.Instructor
 builder.Services.AddScoped<IOutboxEventHandler, FlowOS.Web.Scheduling.InstructorActorUnlinkedOccurrenceRelationHandler>();
 builder.Services.AddScoped<IOutboxEventHandler, FlowOS.Web.Scheduling.PlatformAccountsMergedOccurrenceRelationHandler>();
 builder.Services.AddScoped<IOutboxEventHandler, FlowOS.Web.Scheduling.OccurrenceRelationAccountErasureHandler>();
+// ... and the Booking and CRM side (slice 1b): bookings, the queue, an accepted client invitation.
+builder.Services.AddScoped<FlowOS.Web.Scheduling.OccurrenceRelationActorResolver>();
+builder.Services.AddScoped<IOutboxEventHandler, FlowOS.Web.Scheduling.BookingConfirmedOccurrenceRelationHandler>();
+builder.Services.AddScoped<IOutboxEventHandler, FlowOS.Web.Scheduling.BookingCancelledOccurrenceRelationHandler>();
+builder.Services.AddScoped<IOutboxEventHandler, FlowOS.Web.Scheduling.WaitlistEntryCreatedOccurrenceRelationHandler>();
+builder.Services.AddScoped<IOutboxEventHandler, FlowOS.Web.Scheduling.WaitlistEntryRemovedOccurrenceRelationHandler>();
+builder.Services.AddScoped<IOutboxEventHandler, FlowOS.Web.Scheduling.WaitlistPromotedOccurrenceRelationHandler>();
+builder.Services.AddScoped<IOutboxEventHandler, FlowOS.Web.Scheduling.WaitlistPromotionAcceptedOccurrenceRelationHandler>();
+builder.Services.AddScoped<IOutboxEventHandler, FlowOS.Web.Scheduling.WaitlistPromotionDeclinedOccurrenceRelationHandler>();
+builder.Services.AddScoped<IOutboxEventHandler, FlowOS.Web.Scheduling.WaitlistPromotionExpiredOccurrenceRelationHandler>();
+builder.Services.AddScoped<IOutboxEventHandler, FlowOS.Web.Scheduling.ClientInvitationAcceptedOccurrenceRelationHandler>();
 // #7675 — the student's booking note goes with the client (ClientDataErased) and with the account (AccountDeletion).
 builder.Services.AddScoped<IOutboxEventHandler, FlowOS.Web.Booking.BookingStudentNoteClientErasureHandler>();
 builder.Services.AddScoped<IOutboxEventHandler, FlowOS.Web.Booking.BookingStudentNoteAccountErasureHandler>();

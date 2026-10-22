@@ -469,6 +469,15 @@ the latter.
 - Tenant Requirements: TenantId required
 - Idempotency Considerations: dedupe by WaitlistEntryId
 
+### WaitlistEntryRemoved
+- Classification: Domain Event
+- Description: A queued waitlist entry left the queue without being offered the seat (the client left, or the class went away). An offered seat that is declined or expires has its own events.
+- Producer Context: Booking
+- Consumer Contexts: Scheduling (the person · occurrence read model, DEC-377)
+- Required Data: TenantId, WaitlistEntryId, ClientId, SlotId, ReasonCode, OccurredAtUtc
+- Tenant Requirements: TenantId required
+- Idempotency Considerations: `WaitlistEntry.Remove` is allowed only from `Queued`, so it is raised at most once per entry; the consumer re-reads the entry and acts on its status
+
 ### WaitlistPromoted
 - Classification: Domain Event
 - Description: Waitlist entry promoted after capacity became available.
