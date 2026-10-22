@@ -110,11 +110,7 @@ public abstract class FlowOSTestContext : BunitContext
         // FlowCalendarTests drives the JSInvokable it calls instead.
         CalendarModule = JSInterop.SetupModule($"./js/flow-calendar.js?v={FlowOS.Web.AssetVersion.Current}");
         CalendarModule.Mode = JSRuntimeMode.Loose;
-        // #6962 — FlowCalendar reads the hidden followed sources on first render when the host opts in; "none
-        // hidden" is the default, and a test that wants a stored choice re-plans getHidden itself.
         var calendarPrefs = JSInterop.SetupModule($"./js/calendar-prefs.js?v={FlowOS.Web.AssetVersion.Current}");
-        calendarPrefs.Setup<string[]>("getHidden").SetResult([]);
-        calendarPrefs.SetupVoid("setHidden", _ => true).SetVoidResult();
         // #7228 — the «Текст у календарі» device setting is off unless a test plans getText itself.
         calendarPrefs.Setup<bool>("getText").SetResult(false);
         calendarPrefs.SetupVoid("setText", _ => true).SetVoidResult();

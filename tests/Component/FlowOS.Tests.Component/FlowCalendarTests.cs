@@ -501,6 +501,25 @@ public sealed class FlowCalendarTests : FlowOSTestContext
         Assert.EndsWith($"/admin/schedule/new?date={StudioToday:yyyy-MM-dd}", Services.GetRequiredService<NavigationManager>().Uri);
     }
 
+    // Owner 2026-10-22 (11:25), board CalendarMonthEmpty: over a day with no classes there is no header «Сьогодні · …» — the message IS the header. A day WITH classes keeps its header (the next test).
+    [Fact]
+    public async Task PhoneMonth_AnEmptyDay_HasNoDayHeaderOverIt()
+    {
+        var cut = await RenderPhoneMonth(true);
+
+        Assert.NotEmpty(cut.FindAll(".fcal-pstate--day"));   // the positive half: the empty block is what is on screen
+        Assert.Empty(cut.FindAll(".fcal-byday-hdr"));
+    }
+
+    [Fact]
+    public async Task PhoneMonth_ADayWithClasses_KeepsItsHeader_AndHasNoEmptyBlock()
+    {
+        var cut = await RenderPhoneMonth(true, MakeItem("Alpha class", StudioToday));
+
+        Assert.Single(cut.FindAll(".fcal-byday-hdr"));
+        Assert.Empty(cut.FindAll(".fcal-pstate--day"));
+    }
+
     [Fact]
     public async Task PhoneMonth_AnEmptyDay_OfSomeoneWhoCannotCreate_OnlySaysToPickAnotherDay()
     {
@@ -1979,16 +1998,8 @@ public sealed class FlowCalendarTests : FlowOSTestContext
     private IRenderedComponent<FlowCalendar<TestCalItem>> RenderSources(TestCalItem[] items, bool allow = true) =>
         ShowEveryStatus(Render<FlowCalendar<TestCalItem>>(p => p
             .Add(c => c.Mode, CalendarMode.Month)
-            .Add(c => c.AllowSourceFilter, allow)
+            .Add(c => c.ShowSources, allow)
             .Add(c => c.LoadItems, (_, _) => Task.FromResult<IReadOnlyList<TestCalItem>>(items))));
-
-    private static IReadOnlyList<AngleSharp.Dom.IElement> SourceChips(IRenderedComponent<FlowCalendar<TestCalItem>> cut) =>
-        [.. cut.FindAll("button.fcal-chip").Where(b => b.ClassList.Contains("fcal-chip--teacher") || b.ClassList.Contains("fcal-chip--studio"))];
-
-    private static AngleSharp.Dom.IElement PastChip(IRenderedComponent<FlowCalendar<TestCalItem>> cut) =>
-        cut.FindAll("button.fcal-chip").Single(b => b.ClassList.Contains("fcal-chip--past"));
-
-    private static bool Pressed(AngleSharp.Dom.IElement chip) => chip.GetAttribute("aria-pressed") == "true";
 
     private static TestCalItem Sourced(string title, CalendarEventSource source) =>
         MakeItem(title, StudioToday) with { SourceValue = source };
@@ -2008,53 +2019,31 @@ public sealed class FlowCalendarTests : FlowOSTestContext
         Assert.Single(lines, l => l.ClassList.Contains("fcal-line--src-studio"));
     }
 
-    [Fact]
-    public async Task Sources_Chips_AreAbsentWhenTheHostDidNotOptIn()
+    // Owner 2026-10-22 (12:17), #8304: the old «Фільтр подій» block under the grid is gone — no board draws it, and its role passes to «Роль · Стежу» (22m, not built yet, no temporary replacement).
+    // For every role, in the month and in the week: no fieldset, no tag, no title — while the things that stay are there (the FlowFilter row, the calendar itself, the source mark on a row).
+    [Theory]
+    [InlineData(CalendarRole.Consumer, CalendarMode.Month)]
+    [InlineData(CalendarRole.Consumer, CalendarMode.Week)]
+    [InlineData(CalendarRole.Creator, CalendarMode.Month)]
+    [InlineData(CalendarRole.Creator, CalendarMode.Week)]
+    public async Task NoEventFilterBlock_IsDrawnUnderTheCalendar_ForAnyRole(CalendarRole role, CalendarMode mode)
     {
-        var cut = RenderSources([Sourced("teacher", CalendarEventSource.FollowedTeacher)], allow: false);
-        await cut.WaitForStateAsync(() => cut.FindAll(".fcal-cell--today .fcal-line").Count == 1);
+        var cut = ShowEveryStatus(Render<FlowCalendar<TestCalItem>>(p => p
+            .Add(c => c.Mode, mode)
+            .Add(c => c.Role, role)
+            .Add(c => c.ShowSources, role == CalendarRole.Consumer)
+            .Add(c => c.LoadItems, (_, _) => Task.FromResult<IReadOnlyList<TestCalItem>>([
+                Sourced("own", CalendarEventSource.Own),
+                Sourced("teacher", CalendarEventSource.FollowedTeacher),
+                MakeItem("closed", StudioToday) with { ClosedCount = 3 }]))));
+        await cut.WaitForStateAsync(() => cut.FindAll(".fcal-filter-row").Count > 0);
 
-        Assert.Empty(cut.FindAll(".fcal-chip--teacher, .fcal-chip--studio"));
-        Assert.Empty(cut.FindAll(".csm"));
-    }
-
-    [Fact]
-    public async Task Sources_Chips_AreAbsentWhenNothingIsFollowed()
-    {
-        var cut = RenderSources([Sourced("own", CalendarEventSource.Own)]);
-        await cut.WaitForStateAsync(() => cut.FindAll(".fcal-cell--today .fcal-line").Count == 1);
-
-        Assert.Empty(cut.FindAll(".fcal-chip--teacher, .fcal-chip--studio"));
-        Assert.Empty(cut.FindAll(".fcal-filter .csm"));
+        Assert.NotEmpty(cut.FindAll(".fcal-grid, .fcal-wgrid, .fcal-bydays"));   // the positive half: the calendar is drawn and the filter row is there
+        Assert.Empty(cut.FindAll("fieldset.fcal-filter, .fcal-filter-title, .fcal-filter-list, .fcal-chip"));
+        Assert.DoesNotContain("Event filter", cut.Markup);
     }
 
     // ── Day marks and legend placement (#7180) ──────────────────────────────────
-
-    [Fact]
-    public async Task Legend_InMonth_SitsUnderTheGrid_AsTheEventTypesControl()
-    {
-        var cut = RenderSources([Sourced("own", CalendarEventSource.Own)], allow: false);
-        await cut.WaitForStateAsync(() => cut.FindAll(".fcal-filter").Count == 1);
-
-        var legend = cut.Find(".fcal-filter");
-        Assert.Equal("fcal-grid", legend.PreviousElementSibling!.ClassName);
-        Assert.Single(legend.QuerySelectorAll(".fcal-filter-title"));
-        Assert.True(Pressed(PastChip(cut)));
-    }
-
-    [Fact]
-    public async Task Legend_InWeek_StaysUnderTheHeader()
-    {
-        var cut = Render<FlowCalendar<TestCalItem>>(p => p
-            .Add(c => c.Mode, CalendarMode.Week)
-            .Add(c => c.LoadItems, (_, _) => Task.FromResult<IReadOnlyList<TestCalItem>>([Sourced("own", CalendarEventSource.Own)])));
-        await cut.WaitForStateAsync(() => cut.FindAll(".fcal-filter").Count == 1);
-
-        // C6e: the header and the phone week's strip are one pinned unit (.fcal-pin, invisible from 768), and the legend still comes straight after it.
-        Assert.Equal("fcal-pin", cut.Find(".fcal-filter").PreviousElementSibling!.ClassName);
-        Assert.NotNull(cut.Find(".fcal-pin > .fcal-header"));
-        Assert.NotNull(cut.Find(".fcal-header .fcal-filter-row"));   // the FlowFilter row (#8201 C2) is inside the header, under the title
-    }
 
     [Fact]
     public async Task Weekend_SaturdayAndSunday_MarkOnlyTheColumnNames()
@@ -2131,45 +2120,6 @@ public sealed class FlowCalendarTests : FlowOSTestContext
     }
 
     [Fact]
-    public async Task PastChip_HidesEndedEvents_AndShowsThemAgain()
-    {
-        var ended = Sourced("ended", CalendarEventSource.Own) with { EndUtc = DateTimeOffset.UtcNow.AddMinutes(-1) };
-        var upcoming = Sourced("upcoming", CalendarEventSource.Own) with { EndUtc = DateTimeOffset.UtcNow.AddDays(2) };
-        var cut = RenderSources([ended, upcoming], allow: false);
-        await cut.WaitForStateAsync(() => cut.FindAll(".fcal-cell--today .fcal-line").Count == 2);
-
-        PastChip(cut).Click();
-        Assert.Single(cut.FindAll(".fcal-cell--today .fcal-line"));
-        Assert.False(Pressed(PastChip(cut)));
-
-        PastChip(cut).Click();
-        Assert.Equal(2, cut.FindAll(".fcal-cell--today .fcal-line").Count);
-    }
-
-    [Fact]
-    public async Task ClosedChip_IsOfferedToCreatorsOnly_AndHidesClosedClasses()
-    {
-        TestCalItem[] items = [Sourced("closed", CalendarEventSource.Own) with { ClosedCount = 5 }, Sourced("open", CalendarEventSource.Own)];
-
-        var student = Render<FlowCalendar<TestCalItem>>(p => p
-            .Add(c => c.Mode, CalendarMode.Month)
-            .Add(c => c.LoadItems, (_, _) => Task.FromResult<IReadOnlyList<TestCalItem>>(items)));
-        await student.WaitForStateAsync(() => student.FindAll(".fcal-cell--today .fcal-line").Count == 2);
-        Assert.Empty(student.FindAll(".fcal-chip--closed"));
-
-        var host = Render<FlowCalendar<TestCalItem>>(p => p
-            .Add(c => c.Mode, CalendarMode.Month)
-            .Add(c => c.Role, CalendarRole.Creator)
-            .Add(c => c.LoadItems, (_, _) => Task.FromResult<IReadOnlyList<TestCalItem>>(items)));
-        await host.WaitForStateAsync(() => host.FindAll(".fcal-cell--today .fcal-line").Count == 2);
-        Assert.Single(host.FindAll(".fcal-line--closed"));
-
-        host.FindAll("button.fcal-chip").Single(b => b.ClassList.Contains("fcal-chip--closed")).Click();
-        Assert.Single(host.FindAll(".fcal-cell--today .fcal-line"));
-        Assert.Empty(host.FindAll(".fcal-line--closed"));
-    }
-
-    [Fact]
     public async Task PastEvents_RecedeOnTheSpine_AndFutureOnesDoNot()
     {
         var ended = Sourced("ended", CalendarEventSource.Own) with { EndUtc = DateTimeOffset.UtcNow.AddMinutes(-1) };
@@ -2179,108 +2129,6 @@ public sealed class FlowCalendarTests : FlowOSTestContext
 
         var lines = cut.FindAll(".fcal-cell--today .fcal-line");
         Assert.Single(lines, l => l.ClassList.Contains("fcal-line--past"));
-    }
-
-    [Fact]
-    public async Task Sources_HidingFollowedTeachers_RemovesOnlyThoseEvents_AndTogglesBack()
-    {
-        var cut = RenderSources([
-            Sourced("own", CalendarEventSource.Own),
-            Sourced("teacher", CalendarEventSource.FollowedTeacher),
-            Sourced("studio", CalendarEventSource.FollowedStudio)]);
-        await cut.WaitForStateAsync(() => cut.FindAll(".fcal-filter").Count == 1);
-        var teachers = SourceChips(cut)[0];
-        Assert.True(Pressed(teachers));
-
-        teachers.Click();
-
-        Assert.Equal(2, cut.FindAll(".fcal-cell--today .fcal-line").Count);
-        Assert.Empty(cut.FindAll(".fcal-line--src-teacher"));
-        Assert.Single(cut.FindAll(".fcal-line--src-studio"));
-        Assert.False(Pressed(SourceChips(cut)[0]));
-        // The legend survives hiding everything it controls, or the choice could never be undone.
-        Assert.Single(cut.FindAll(".fcal-filter"));
-
-        SourceChips(cut)[0].Click();
-
-        Assert.Equal(3, cut.FindAll(".fcal-cell--today .fcal-line").Count);
-    }
-
-    // #7197 — colour is the tag's border, never anything inside it: a tag carries only its word.
-    [Fact]
-    public async Task FilterTags_CarryOnlyTheirWord_ColourLivesOnTheModifierClass()
-    {
-        var cut = RenderSources([
-            Sourced("own", CalendarEventSource.Own),
-            Sourced("teacher", CalendarEventSource.FollowedTeacher),
-            Sourced("studio", CalendarEventSource.FollowedStudio)]);
-        await cut.WaitForStateAsync(() => cut.FindAll(".fcal-filter").Count == 1);
-
-        var tags = cut.FindAll(".fcal-filter button.fcal-chip");
-        Assert.Equal(3, tags.Count);
-        Assert.All(tags, t => Assert.Empty(t.QuerySelectorAll("*")));
-        Assert.All(tags, t => Assert.False(string.IsNullOrWhiteSpace(t.TextContent)));
-        Assert.Single(tags, t => t.ClassList.Contains("fcal-chip--teacher"));
-        Assert.Single(tags, t => t.ClassList.Contains("fcal-chip--studio"));
-        Assert.Single(tags, t => t.ClassList.Contains("fcal-chip--past"));
-    }
-
-    [Fact]
-    public async Task Sources_OwnEvents_AreNeverHideable()
-    {
-        var cut = RenderSources([
-            Sourced("own", CalendarEventSource.Own),
-            Sourced("teacher", CalendarEventSource.FollowedTeacher)]);
-        await cut.WaitForStateAsync(() => cut.FindAll(".fcal-filter").Count == 1);
-
-        // Exactly two toggles (teachers, studios) and no control for «Моє» at all — a locked one changed
-        // nothing (#7192), and no switch is drawn anywhere in the filter.
-        var sourceToggles = SourceChips(cut);
-        Assert.Equal(2, sourceToggles.Count);
-        Assert.Empty(cut.FindAll(".fcal-filter [disabled]"));
-        Assert.Empty(cut.FindAll(".fcal-filter [role=switch]"));
-        Assert.Empty(cut.FindAll(".fcal-filter .csm"));
-        foreach (var toggle in sourceToggles) toggle.Click();
-
-        Assert.Single(cut.FindAll(".fcal-cell--today .fcal-line"));
-    }
-
-    [Fact]
-    public async Task Sources_AStoredChoice_HidesThoseEventsOnFirstPaint()
-    {
-        var prefs = JSInterop.SetupModule($"./js/calendar-prefs.js?v={FlowOS.Web.AssetVersion.Current}");
-        prefs.Setup<string[]>("getHidden").SetResult(["FollowedStudio"]);
-        prefs.Setup<bool>("getText").SetResult(false);
-
-        var cut = RenderSources([
-            Sourced("own", CalendarEventSource.Own),
-            Sourced("studio", CalendarEventSource.FollowedStudio)]);
-        await cut.WaitForStateAsync(() => cut.FindAll(".fcal-filter").Count == 1);
-
-        cut.WaitForAssertion(() => Assert.Single(cut.FindAll(".fcal-cell--today .fcal-line")));
-        Assert.False(Pressed(SourceChips(cut)[1]));
-    }
-
-    [Fact]
-    public async Task Sources_AFilterSwitchedOnAfterFirstRender_StillSavesTheChoice()
-    {
-        // CalendarPage resolves the viewer's role asynchronously, so the opt-in can arrive after the first render.
-        var prefs = JSInterop.SetupModule($"./js/calendar-prefs.js?v={FlowOS.Web.AssetVersion.Current}");
-        prefs.Setup<string[]>("getHidden").SetResult([]);
-        prefs.SetupVoid("setHidden", _ => true).SetVoidResult();
-        prefs.Setup<bool>("getText").SetResult(false);
-
-        var cut = RenderSources([
-            Sourced("own", CalendarEventSource.Own),
-            Sourced("teacher", CalendarEventSource.FollowedTeacher)], allow: false);
-        await cut.WaitForStateAsync(() => cut.FindAll(".fcal-cell--today .fcal-line").Count == 2);
-        cut.Render(p => p.Add(c => c.AllowSourceFilter, true));
-        await cut.WaitForStateAsync(() => cut.FindAll(".fcal-filter").Count == 1);
-
-        SourceChips(cut)[0].Click();
-
-        var saved = Assert.Single(prefs.Invocations, i => i.Identifier == "setHidden");
-        Assert.Equal(["FollowedTeacher"], Assert.IsType<string[]>(saved.Arguments[0]));
     }
 
     // #7193 — each role sees its own projection: a Creator (teacher/host) calendar never shows followed events.
@@ -2294,7 +2142,7 @@ public sealed class FlowCalendarTests : FlowOSTestContext
         var cut = Render<FlowCalendar<TestCalItem>>(p => p
             .Add(c => c.Mode, CalendarMode.Month)
             .Add(c => c.Role, CalendarRole.Creator)
-            .Add(c => c.AllowSourceFilter, true)
+            .Add(c => c.ShowSources, true)
             .Add(c => c.LoadItems, (_, _) => Task.FromResult<IReadOnlyList<TestCalItem>>(items)));
         await cut.WaitForStateAsync(() => cut.FindAll(".fcal-cell--today .fcal-line").Count > 0);
 
@@ -2344,7 +2192,7 @@ public sealed class FlowCalendarTests : FlowOSTestContext
     {
         var cut = Render<FlowCalendar<TestCalItem>>(p => p
             .Add(c => c.Mode, CalendarMode.Week)
-            .Add(c => c.AllowSourceFilter, true)
+            .Add(c => c.ShowSources, true)
             .Add(c => c.LoadItems, (_, _) => Task.FromResult<IReadOnlyList<TestCalItem>>([
                 Sourced("own", CalendarEventSource.Own),
                 Sourced("teacher", CalendarEventSource.FollowedTeacher),

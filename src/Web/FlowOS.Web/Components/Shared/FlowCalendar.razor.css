@@ -35,10 +35,8 @@
     .fcal-shell--has-panel .fcal-empty      { grid-column: 1; }
     .fcal-shell--has-panel .fcal-panel      { grid-column: 2; }
 
-    /* #7180 / #7192 — the filter sits under the grid, in the grid's own column; the panel spans both rows beside them. */
-    .fcal-shell--has-panel { grid-template-rows: auto 1fr auto; }
-    .fcal-shell--has-panel .fcal-filter { grid-column: 1; grid-row: 3; }
-    .fcal-shell--has-panel .fcal-panel  { grid-row: 2 / 4; }
+    /* The panel spans the grid's rows beside it. */
+    .fcal-shell--has-panel .fcal-panel  { grid-row: 2 / 3; }
 }
 
 /* Header — arrows at the far EDGES, the Тиждень/Місяць toggle centred; a quiet selected-date line
@@ -793,81 +791,6 @@
     .fcal-week-item[data-fcal-week-now]::after { width: 86%; height: 2px; background: var(--take); box-shadow: 0 0 9px var(--take-glow); opacity: 1; }
 }
 
-/* #6962 / #7192 — the event filter: a titled row of tags under the grid (Week: under the header). Each tag is a pill
-   button with a 44px hit area (canon §1); a pressed tag is shown, drawn by tone — never a border or shadow
-   (§5 law: tone only). */
-.fcal-filter {
-    margin: 4px 0 8px;
-    padding: var(--space-3) 0 0;
-    border: none;
-    border-top: 1px solid var(--line);
-    min-width: 0;
-}
-
-.fcal-filter-title {
-    /* #7218 — a <legend> is drawn THROUGH its fieldset's top border, so the hairline used to start beside the title.
-       Floated full-width the legend becomes an ordinary block inside the padding box: the rule sits above it. */
-    float: left;
-    width: 100%;
-    box-sizing: border-box;
-    display: flex;
-    align-items: center;
-    gap: 6px;
-    padding: 0 4px 8px;
-    font: 600 11px var(--sans);
-    letter-spacing: .06em;
-    text-transform: uppercase;
-    color: var(--sumi-2);
-}
-
-.fcal-filter-list {
-    clear: both;
-    display: flex;
-    flex-wrap: wrap;
-    gap: 14px 6px;
-}
-
-/* The pill is compact (28px) but its hit area is still 44px: the ::after reaches 8px past it on each side, and
-   the row gap above (14px) keeps the reaches of two wrapped rows from overlapping.
-   #7218 — colour is a soft FILL (supersedes #7197's border): a pressed tag is a tonal plane of its category colour
-   (`color-mix`, ~24%), an unpressed one a quiet neutral plane. The 1.5px border stays, transparent, so pressing
-   shifts nothing and the tag keeps its size. The word in the tag is the non-colour cue (§9). */
-.fcal-chip {
-    --fcal-chip-colour: var(--take);
-    position: relative;
-    display: inline-flex;
-    align-items: center;
-    min-height: 28px;
-    padding: 0 12px;
-    border: 1.5px solid transparent;
-    border-radius: var(--r-pill);
-    background: color-mix(in srgb, var(--sumi-3) 12%, transparent);
-    color: var(--sumi-2);
-    font: 12px var(--sans);
-    cursor: pointer;
-}
-
-.fcal-chip--teacher { --fcal-chip-colour: var(--sakura); }
-.fcal-chip--studio { --fcal-chip-colour: var(--wave); }
-.fcal-chip--past { --fcal-chip-colour: var(--take); }
-.fcal-chip--closed { --fcal-chip-colour: var(--sumi-3); }
-
-.fcal-chip::after {
-    content: "";
-    position: absolute;
-    inset: -8px 0;
-}
-
-.fcal-chip[aria-pressed="true"] {
-    background: color-mix(in srgb, var(--fcal-chip-colour) 24%, transparent);
-    color: var(--sumi);
-}
-
-.fcal-chip:focus-visible {
-    outline: var(--focus-ring);
-    outline-offset: var(--focus-ring-offset);
-}
-
 /* ── ≥ 768 px — the header of DeskCalMonth / DeskCalWeek (#8201 C1): the title in Cormorant, round ‹ ›, the pill «Сьогодні» on the left, the segment on the right.
    Below 768 the title and the pill are not drawn and the quiet period line with the edge arrows stays. ── */
 .fcal-title,
@@ -968,7 +891,9 @@
         position: sticky;
         top: 0;
         z-index: 3;
-        background: color-mix(in srgb, var(--paper) 94%, transparent);
+        /* The page's own gradient, fixed to the viewport exactly as the page paints it (html: --bg-grad over the whole screen), so the pinned unit has the tone of the page at its place and shows no edge or band
+           where it ends — the board has no strip behind the grid or the list (22b §9, owner 2026-10-22). It stays opaque: what scrolls beneath it must not show through. */
+        background: var(--paper) var(--bg-grad) fixed;
     }
 
     .fcal-shell--phone .fcal-period {
@@ -990,14 +915,32 @@
         color: var(--sumi-2);
     }
 
-    .fcal-shell--phone .fcal-toolbar ::deep .seg-item.seg-on { color: var(--take-ink); }
-    .fcal-shell--phone .fcal-toolbar ::deep .seg-line { display: block; }
+    /* The board draws the tabs as buttons with a bottom border — 1px quiet, 2px take on the active one (CalendarMonth / Calendar). The indicator is that border, part of the tab itself: nothing is
+       positioned or sized apart from the active label, so it cannot drift from it on a screen of another width (D13-S2, owner 2026-10-22). */
+    .fcal-shell--phone .fcal-toolbar ::deep .seg-item {
+        border-bottom: 1px solid color-mix(in srgb, var(--sumi) 13%, transparent);
+    }
 
-    /* The month is a block of numbers; the list of the days is under it (C6b), so the shell is no longer one screen tall. */
-    .fcal-shell--phone.fcal-shell--month {
+    .fcal-shell--phone .fcal-toolbar ::deep .seg-item.seg-on {
+        color: var(--take-ink);
+        border-bottom: 2px solid var(--take);
+    }
+
+    .fcal-shell--phone .fcal-toolbar ::deep .seg-line,
+    .fcal-shell--phone .fcal-toolbar ::deep .seg-divided::before { display: none; }
+
+    /* D13-S2 (owner 2026-10-22): the phone calendar is a flex COLUMN — the header, the strip or grid, then the list area (flex: 1). The shell is at least as tall as its container (the page's own box,
+       already above the dock) and grows past it when the rows do, so nothing below the grid is placed by a number fitted to one screen. */
+    .fcal-shell--phone {
+        display: flex;
+        flex-direction: column;
+        gap: 0;
         height: auto;
         min-height: 0;
+        flex: 1 0 auto;
     }
+
+    .fcal-shell--phone .fcal-grid { flex: 0 0 auto; }
 
     .fcal-shell--phone .fcal-grid {
         grid-auto-rows: 46px;
@@ -1090,7 +1033,9 @@
     .fcal-shell--phone .fcal-panel { display: none; }
 
     .fcal-shell--phone .fcal-bydays {
-        display: block;
+        display: flex;
+        flex-direction: column;
+        flex: 1 1 auto;
         padding: 12px 0 0;   /* the page's own 16px is the board's inset; the old 16px made the day headers 32px from the edge (#8263) */
     }
 
@@ -1186,8 +1131,6 @@
     .fcal-shell--phone .fcal-pstate-bar--hdr { width: 72px; }
 
     /* The empty and the failed week sit well below the strip, centred, the one move under the text (the boards' own values). */
-    .fcal-shell--phone .fcal-pstate.fcal-pstate--week { padding-top: 220px; text-align: center; }
-    .fcal-shell--phone .fcal-pstate.fcal-pstate--week .fcal-pstate-actions { justify-content: center; }
 }
 
 /* C6d (#8201) — the phone month's Loading / Error / Empty (boards CalendarMonthLoading / -Error / -Empty), behind Release.Calendar.PhoneBoards, below 768 only. Values are the boards' own inline
@@ -1201,8 +1144,23 @@
     .fcal-shell--phone .fcal-pstate-title { font: 600 22px/1.2 var(--display); color: var(--sumi); }
 
     /* Board CalendarMonthEmpty (owner 2026-10-22, «день без занять»): the empty DAY under the grid is centred and sits well below it, with the one move under the text. */
-    .fcal-shell--phone .fcal-pstate--day { padding-top: 150px; text-align: center; }
-    .fcal-shell--phone .fcal-pstate--day .fcal-pstate-actions { justify-content: center; }
+    .fcal-shell--phone .fcal-byday { display: flex; flex-direction: column; flex: 1 1 auto; }
+
+    /* D13-S2: an empty day or week is centred INSIDE the list area (the space left under the grid or the strip), clear of the filter's button on the right. */
+    .fcal-shell--phone .fcal-pstate--day,
+    .fcal-shell--phone .fcal-pstate.fcal-pstate--week {
+        flex: 1 1 auto;
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        justify-content: center;
+        padding: 0 20px;
+        padding-inline-end: calc(var(--fab-size) + 16px);
+        text-align: center;
+    }
+
+    .fcal-shell--phone .fcal-pstate--day .fcal-pstate-actions,
+    .fcal-shell--phone .fcal-pstate.fcal-pstate--week .fcal-pstate-actions { justify-content: center; }
 
     .fcal-shell--phone .fcal-pstate-sub { margin-top: 4px; font-size: 14px; color: var(--sumi-2); }
 
@@ -1257,10 +1215,9 @@
 }
 
 /* C6c (#8201) — the phone filter is FlowFilter's FAB (board FeedFan, D13-F1), behind Release.Calendar.PhoneBoards: the row that is display:none below 768 is shown so the filter's own
-   phone half (the fixed FAB, the fan, the card) is drawn, and the old «Фільтр подій» tags block gives way to it. The row's pills are hidden by FlowFilter's own rule below 768. */
+   phone half (the fixed FAB, the fan, the card) is drawn. The row's pills are hidden by FlowFilter's own rule below 768. */
 @media (max-width: 767.98px) {
     .fcal-shell--phone .fcal-filter-row { display: block; }
-    .fcal-shell--phone .fcal-filter { display: none; }
 }
 
 
@@ -1451,22 +1408,12 @@
     }
 }
 
-/* #8201 C2b — from 768 the old «Фільтр подій» tags «Завершені / Закриті» are gone (owner, 2026-10-21): the filter row above the grid is the one filter. What stays is the followed
-   teachers' / studios' chips — a persisted choice with no other way to undo it — and the block with them is drawn only when they exist. */
-@media (min-width: 768px) {
-    .fcal-chip--past,
-    .fcal-chip--closed { display: none; }
-
-    .fcal-filter:not(:has(.fcal-chip--teacher)) { display: none; }
-}
-
 /* #8201 C2b — from 1024 the page does not scroll: the header, the filter row and the day names are one still zone, and only the hours scroll, in their own container
    (board DeskCalWeek). The chain .flow-content → .cal-shell → .fmd → .fmd-master hands its height down in app.css. */
 @media (min-width: 1024px) {
     .fcal-shell--week { display: flex; flex-direction: column; height: 100%; min-height: 0; }
     .fcal-shell--week .fcal-header,
-    .fcal-shell--week .fcal-filter-row,
-    .fcal-shell--week .fcal-filter { flex: none; }
+    .fcal-shell--week .fcal-filter-row { flex: none; }
     .fcal-shell--week .fcal-wgrid { flex: 1 1 0; min-height: 0; display: flex; flex-direction: column; background: var(--paper); }
     .fcal-shell--week .fcal-wgrid-head { flex: none; }
     .fcal-shell--week .fcal-wgrid-scroll { flex: 1 1 0; min-height: 0; overflow-x: hidden; overflow-y: auto; }

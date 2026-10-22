@@ -109,14 +109,14 @@ The handle under the grid and the two grid positions (normal / expanded) were a 
 
 `IEventFeedItem.CalendarSource` (`CalendarEventSource`: `Own` default · `FollowedTeacher` · `FollowedStudio`) is read in four places; the table of colours, patterns and words is in [`pages/calendar/spec.md` → *Event sources*](../../pages/calendar/spec.md).
 
-- **Month cell spine** — `fcal-line--src-teacher` (solid, `--sakura`) / `fcal-line--src-studio` (solid, `--wave`, #7180 — was dashed `--ouchre`, which read as a warning); `Own` keeps the solid kind-coloured line. A line whose event has ended adds `fcal-line--past` (muted); Saturday/Sunday mark only the column header name (`fcal-day-hdr--weekend`, red) — cells are never tinted. Stack order, the 5-line cap and «+N» are unchanged; hidden sources are filtered out *before* the cap.
+- **Month cell spine** — `fcal-line--src-teacher` (solid, `--sakura`) / `fcal-line--src-studio` (solid, `--wave`, #7180 — was dashed `--ouchre`, which read as a warning); `Own` keeps the solid kind-coloured line. A line whose event has ended adds `fcal-line--past` (muted); Saturday/Sunday mark only the column header name (`fcal-day-hdr--weekend`, red) — cells are never tinted. Stack order, the 5-line cap and «+N» are unchanged; the cap is applied to what `FlowFilter` leaves.
 - **Month day-panel row** — `CalendarDayRow` gets `SourceLabel` + `Source` (its spec).
 - **Week row** — `FlowCard` draws the same word + shape beside «Заброньовано».
-- **«Фільтр подій» tag row** (#7192, supersedes the #7180 switch list) — `fieldset.fcal-filter` with a titled legend and `button.fcal-chip` tags (`aria-pressed`; compact 28px pill, 44px hit area via `::after`; 8px under the title, 14px between wrapped rows), **colour as the border** (modifiers `fcal-chip--teacher|studio|past|closed`; pressed = coloured 1.5px border, unpressed = neutral `--line-1`; no inner indicator, no fill — a named exception to the §5 tone-only law, #7197). Month: under the grid (left column when the day-panel is a side column); Week: under `.fcal-header`. Tags: «Викладачі» · «Студії» (only when `AllowSourceFilter` and a followed event is in the window; persisted per device, `wwwroot/js/calendar-prefs.js`) · «Завершені» (always; session-only) · «Закриті» (`Role=Creator` and a closed class — `RunAttendedCount is not null` — is loaded; session-only). **No «Моє» control** — own events are never hideable, so a locked one changed nothing. Weekend is NOT a tag. Closed spines add `fcal-line--closed`.
+- **The «Фільтр подій» tag row is gone (#8304, owner 2026-10-22):** no fieldset, no `fcal-chip`, no hidden-sources state and no `getHidden` / `setHidden` — the filter is `FlowFilter`'s row alone, and what the tags did for followed sources passes to «Роль · Стежу» (22m) when it is built. See [`pages/calendar/spec.md` → *Event sources*](../../pages/calendar/spec.md).
 
 | Parameter | Type | Default | Purpose |
 |---|---|---|---|
-| `AllowSourceFilter` | `bool` | `false` | **#6962.** The host opts in to the legend strip. `/calendar` passes `true` for the student (Consumer) facet only; creators and `/discover` pass nothing and see no change. |
+| `ShowSources` | `bool` | `false` | **#6962** (was `AllowSourceFilter` until #8304, which removed the filter it named). The host opts in to the source mark on a row. `/calendar` passes `true` for the student (Consumer) facet only; creators and `/discover` pass nothing and see no change. |
 
 ## Assist rows — a row is offered only when its action is possible (#6832)
 
