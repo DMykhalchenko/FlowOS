@@ -86,8 +86,8 @@ public sealed class SettingsPageHostFacetTests : FlowOSTestContext
 
         // #2064 — the redundant «Вигляд» (theme+language) category was removed from the host ring at the time
         // and is back under Акаунт in the unified tree; it renders only when chosen, never alongside another.
-        cut.WaitForAssertion(() => Assert.Single(cut.FindAll("[role=tablist]")), Liveness);
-        Assert.Contains("fr-active-label", cut.Markup);
+        cut.WaitForAssertion(() => Assert.Single(cut.FindAll(".sgl")), Liveness);
+        Assert.NotEmpty(cut.FindAll(".sgl-row.is-active"));
         Assert.DoesNotContain("appearance-settings-body", cut.Markup);
     }
 
@@ -141,9 +141,9 @@ public sealed class SettingsPageHostFacetTests : FlowOSTestContext
         // its OWN category drum + dock), inside the settings drum's OWN ring — two tab strips
         // stacked. The disciplines body must own only the picker (DisciplineChips), not a second drum.
         var cut = RenderPage(activeQuery: "space-disciplines");
-        cut.WaitForAssertion(() => Assert.Contains("fr-active-label", cut.Markup), Liveness);
+        cut.WaitForAssertion(() => Assert.NotEmpty(cut.FindAll(".sgl-row.is-active")), Liveness);
 
-        Assert.Single(cut.FindAll("[role=tablist]"));
+        Assert.Single(cut.FindAll(".sgl"));
         Assert.Empty(cut.FindAll(".disc-gate"));
         Assert.Empty(cut.FindAll(".fdrum"));
     }
@@ -244,7 +244,7 @@ public sealed class SettingsPageHostFacetTests : FlowOSTestContext
         // Gate query is awaiting: the shell (and with it every body) must not be on screen yet, and the
         // body's own GetAsync must not have been called — that call IS the concurrent operation.
         cut.WaitForAssertion(() => Assert.Equal(1, gate.DisciplinesCalls), Liveness);
-        Assert.Empty(cut.FindAll("[role=tablist]"));
+        Assert.Empty(cut.FindAll(".sgl"));
         Assert.Equal(0, gate.GetCalls);
 
         // Release on the renderer's dispatcher: the awaiting OnInitializedAsync continuation must resume
@@ -258,7 +258,7 @@ public sealed class SettingsPageHostFacetTests : FlowOSTestContext
         // untouched): #2908's studio-name fetch for the «Студія: {name}» owner-section heading (awaited in
         // OnInitializedAsync before the shell mounts), then the studio body's own load. Both go through the
         // scope-isolated client (ADR-0014), so neither shares the gate's context even were they concurrent.
-        cut.WaitForAssertion(() => Assert.Single(cut.FindAll("[role=tablist]")), Liveness);
+        cut.WaitForAssertion(() => Assert.Single(cut.FindAll(".sgl")), Liveness);
         cut.WaitForAssertion(() => Assert.Equal(2, gate.GetCalls), Liveness);
     }
 
@@ -269,11 +269,11 @@ public sealed class SettingsPageHostFacetTests : FlowOSTestContext
     public void HostRing_GroupsCategoriesIntoOwnerSections()
     {
         var cut = RenderPage(activeQuery: "space-profile");
-        cut.WaitForAssertion(() => Assert.Single(cut.FindAll("[role=tablist]")), Liveness);
+        cut.WaitForAssertion(() => Assert.Single(cut.FindAll(".sgl")), Liveness);
 
-        var sections = cut.FindAll(".ss-section").Select(s => s.TextContent).ToList();
-        Assert.Contains("Your account", sections);
-        Assert.Contains("Studio: Studio", sections); // FakeStudioSettingsClient.Name = "Studio"
+        var sections = cut.FindAll(".sgl-heading").Select(s => s.TextContent).ToList();
+        Assert.Contains("Account", sections);
+        Assert.Contains("Space · Studio", sections); // FakeStudioSettingsClient.Name = "Studio"
     }
 
     // #3978 — a host inside the disciplines hard gate is forced onto «disciplines» whatever `active=`
@@ -319,7 +319,7 @@ public sealed class SettingsPageHostFacetTests : FlowOSTestContext
     {
         var cut = RenderPage(uri: "/settings?active=messenger&messenger=error");
 
-        cut.WaitForAssertion(() => Assert.Single(cut.FindAll("[role=tablist]")), Liveness);
+        cut.WaitForAssertion(() => Assert.Single(cut.FindAll(".sgl")), Liveness);
         Assert.Empty(cut.FindAll(".stg-outcome"));
     }
 

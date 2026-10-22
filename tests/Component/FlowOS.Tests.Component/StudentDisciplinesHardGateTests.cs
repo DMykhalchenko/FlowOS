@@ -61,7 +61,7 @@ public sealed class StudentDisciplinesHardGateTests : FlowOSTestContext
         var gate = ShellGateFor(disciplines);
         var rendered = RenderPage();
         // The gate is resolved before any category mounts, so a mounted category is the signal it has settled.
-        rendered.WaitForAssertion(() => Assert.NotEmpty(rendered.FindAll(".ss")));
+        rendered.WaitForAssertion(() => Assert.NotEmpty(rendered.FindAll(".sgl")));
         return gate;
     }
 

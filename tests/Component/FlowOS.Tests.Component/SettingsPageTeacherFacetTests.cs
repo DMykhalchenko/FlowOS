@@ -60,7 +60,7 @@ public sealed class SettingsPageTeacherFacetTests : FlowOSTestContext
     public void NoActiveHardGate_DefaultsToSecurityCategory()
     {
         var cut = RenderPage();
-        cut.WaitForAssertion(() => Assert.Single(cut.FindAll("[role=tablist]")));
+        cut.WaitForAssertion(() => Assert.Single(cut.FindAll(".sgl")));
     }
 
     [Fact]
@@ -106,10 +106,12 @@ public sealed class SettingsPageTeacherFacetTests : FlowOSTestContext
 
         cut.WaitForAssertion(() =>
         {
-            Assert.Contains("Payment settings", cut.Markup);
-            Assert.Contains("Subscription and plans", cut.Markup);
+            var rows = cut.FindAll(".sgl-row").Select(r => r.TextContent.Trim()).ToList();
+            Assert.Contains("Payouts", rows);
+            Assert.Contains("Plan", rows);
         });
-        Assert.Contains("Public calendar feed", cut.Markup);
+        // «Інтеграції» merges Google Calendar and the public feed; the feed is the independent teacher's alone.
+        cut.Find(".sgl-row[href='/settings?active=google-calendar']");
     }
 
     [Fact]
@@ -119,10 +121,11 @@ public sealed class SettingsPageTeacherFacetTests : FlowOSTestContext
 
         var cut = RenderPage();
 
-        cut.WaitForAssertion(() => Assert.Single(cut.FindAll("[role=tablist]")));
-        Assert.DoesNotContain("Payment settings", cut.Markup);
-        Assert.DoesNotContain("Subscription and plans", cut.Markup);
-        Assert.DoesNotContain("Public calendar feed", cut.Markup);
+        cut.WaitForAssertion(() => Assert.Single(cut.FindAll(".sgl")));
+        var rows = cut.FindAll(".sgl-row").Select(r => r.TextContent.Trim()).ToList();
+        Assert.DoesNotContain("Payouts", rows);
+        Assert.DoesNotContain("Plan", rows);
+        Assert.Contains("Integrations", rows);
     }
 
     [Fact]

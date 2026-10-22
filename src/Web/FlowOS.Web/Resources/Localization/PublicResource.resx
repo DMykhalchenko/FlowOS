@@ -5370,4 +5370,64 @@ The links work for 24 hours, each of them once. Nothing happens to your account 
   <data name="Detail.CancelBooking" xml:space="preserve">
     <value>Cancel booking</value>
   </data>
+  <data name="Settings.List.Account" xml:space="preserve">
+    <value>Account</value>
+  </data>
+  <data name="Settings.List.SpaceNamed" xml:space="preserve">
+    <value>Space · {0}</value>
+  </data>
+  <data name="Settings.List.Profile" xml:space="preserve">
+    <value>Profile and sign-in</value>
+  </data>
+  <data name="Settings.List.WhatsNew" xml:space="preserve">
+    <value>What's new</value>
+  </data>
+  <data name="Settings.List.PaymentMethods" xml:space="preserve">
+    <value>Payment methods</value>
+  </data>
+  <data name="Settings.List.TeacherBookings" xml:space="preserve">
+    <value>Classes</value>
+  </data>
+  <data name="Settings.List.TeacherPayments" xml:space="preserve">
+    <value>Payouts</value>
+  </data>
+  <data name="Settings.List.LearningPaths" xml:space="preserve">
+    <value>Learning plans</value>
+  </data>
+  <data name="Settings.List.Integrations" xml:space="preserve">
+    <value>Integrations</value>
+  </data>
+  <data name="Settings.List.TeacherSubscription" xml:space="preserve">
+    <value>Plan</value>
+  </data>
+  <data name="Settings.List.SpaceProfile" xml:space="preserve">
+    <value>Profile and page</value>
+  </data>
+  <data name="Settings.List.SpaceDisciplines" xml:space="preserve">
+    <value>Disciplines</value>
+  </data>
+  <data name="Settings.List.SpaceBookings" xml:space="preserve">
+    <value>Classes and policies</value>
+  </data>
+  <data name="Settings.List.MembershipPlans" xml:space="preserve">
+    <value>Memberships</value>
+  </data>
+  <data name="Settings.List.Facilitators" xml:space="preserve">
+    <value>Hosts</value>
+  </data>
+  <data name="Settings.List.Rooms" xml:space="preserve">
+    <value>Halls and rental</value>
+  </data>
+  <data name="Settings.List.Shop" xml:space="preserve">
+    <value>Shop</value>
+  </data>
+  <data name="Settings.List.SpacePayments" xml:space="preserve">
+    <value>Payment</value>
+  </data>
+  <data name="Settings.List.SpaceNotificationDefaults" xml:space="preserve">
+    <value>Notifications to students</value>
+  </data>
+  <data name="Settings.List.SpaceSubscription" xml:space="preserve">
+    <value>Plan and invoices</value>
+  </data>
 </root>

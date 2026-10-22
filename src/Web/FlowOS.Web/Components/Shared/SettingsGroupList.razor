@@ -1,0 +1,35 @@
+@* SPDX-License-Identifier: Apache-2.0 *@
+@using FlowOS.Web.Settings
+@* SettingsGroupList — the list of groups on the boards Settings (phone) and DeskSettings (1440), #8354: the title
+   «Налаштування», then per group an eyebrow heading and one row each — label, a chevron, a hairline under it.
+   A row is a plain link, so the open category lives in the URL (back works, a deep link works). A row a hard gate
+   holds shut is inert, not hidden. *@
+<nav class="sgl" aria-label="@Title">
+    <h1 class="sgl-title">@Title</h1>
+    @foreach (var group in Groups)
+    {
+        <div class="sgl-heading">@group.Heading</div>
+        @foreach (var row in group.Rows)
+        {
+            @if (row.IsLocked)
+            {
+                <span class="sgl-row is-locked" aria-disabled="true">
+                    <span class="sgl-label">@row.Label</span>
+                    <FlowIcon Name="chevron-right" Size="16" Decorative="true" />
+                </span>
+            }
+            else
+            {
+                <a class="sgl-row @(row.IsActive ? "is-active" : null)" href="@row.Href" aria-current="@(row.IsActive ? "page" : null)">
+                    <span class="sgl-label">@row.Label</span>
+                    <FlowIcon Name="chevron-right" Size="16" Decorative="true" />
+                </a>
+            }
+        }
+    }
+</nav>
+
+@code {
+    [Parameter, EditorRequired] public string Title { get; set; } = string.Empty;
+    [Parameter, EditorRequired] public IReadOnlyList<SettingsGroupView> Groups { get; set; } = [];
+}

@@ -72,7 +72,8 @@ public sealed class DockBottomReserveGuardTests
     [InlineData("Components/Shared/ClientDetail.razor.css", ".cd-shell")]
     [InlineData("Components/Shared/Profile.razor.css", ".pf")]
     [InlineData("Components/Shared/FlowMasterDetail.razor.css", ".fmd-detail")]
-    [InlineData("Components/Pages/Settings/SettingsPage.razor.css", ".ss-body")]
+    [InlineData("Components/Pages/Settings/SettingsPage.razor.css", ".stg-body")]
+    [InlineData("Components/Shared/SettingsGroupList.razor.css", ".sgl")]
     public void RestingContentBody_ReservesTheFade_NotJustThePill(string relativePath, string selector)
     {
         var css = File.ReadAllText(Path.Combine(WebRoot, relativePath.Replace('/', Path.DirectorySeparatorChar)));

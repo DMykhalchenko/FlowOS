@@ -10,14 +10,52 @@
 }
 
 /* The body scrolls and its last rows rest ABOVE the dock fade: it reserves --dock-fade-h, the pill's footprint
-   PLUS the fade's roll-off ramp (#3315). SettingsShell.razor.css's own .ss-body supplies the side inset
-   (var(--space-4)) — overriding with a 3-value shorthand would zero it and put every control flush against the
-   viewport on mobile (#2707). Scrollbar styling is the ONE global rule in app.css (component-canon §4). */
-.settings-surface ::deep .ss-body {
+   PLUS the fade's roll-off ramp (#3315). The side inset is explicit — a body flush against the viewport edge on
+   mobile was #2707. Scrollbar styling is the ONE global rule in app.css (component-canon §4). */
+.stg-body {
     flex: 1;
     min-height: 0;
+    min-width: 0;
     overflow: auto;
-    padding: 14px var(--space-4) calc(var(--dock-fade-h) + var(--space-4));
+    padding: 8px var(--space-4) calc(var(--dock-fade-h) + var(--space-4));
+}
+
+/* «‹ Назад» to the list — narrow only: on wide the list is always beside the body (board Security). */
+.stg-back {
+    display: flex;
+    align-items: center;
+    gap: 4px;
+    height: 44px;
+    font-size: 15px;
+    font-weight: 600;
+    color: var(--take-ink);
+    text-decoration: none;
+}
+
+@media (min-width: 880px) {
+    .stg-back {
+        display: none;
+    }
+
+    .stg-body {
+        padding: 16px var(--space-6) calc(var(--dock-fade-h) + var(--space-4));
+    }
+}
+
+/* Narrow, nothing asked for: the list is the whole screen. FlowMasterDetail is held open (a wide screen needs a
+   detail pane) so the swap is undone here. */
+@media (max-width: 879px) {
+    .settings-surface.is-list ::deep .fmd.fmd-detail-open > .fmd-detail {
+        display: none;
+    }
+
+    .settings-surface.is-list ::deep .fmd.fmd-detail-open > .fmd-master {
+        display: block;
+    }
+
+    .settings-surface:not(.is-list) ::deep .fmd.fmd-detail-open > .fmd-master {
+        display: none;
+    }
 }
 
 /* The page-level skeleton while the gate resolve is in flight (page-canon §8): the same max-width and rhythm as
