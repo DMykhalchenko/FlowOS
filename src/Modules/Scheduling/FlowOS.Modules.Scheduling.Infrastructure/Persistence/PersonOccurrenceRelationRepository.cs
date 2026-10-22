@@ -36,6 +36,14 @@ public sealed class PersonOccurrenceRelationRepository : IPersonOccurrenceRelati
     public async Task<IReadOnlyList<PersonOccurrenceRelation>> ListBySlotAsync(ScheduleSlotId slotId, CancellationToken cancellationToken)
         => await _db.PersonOccurrenceRelations.Where(r => r.SlotId == slotId).ToListAsync(cancellationToken);
 
+    public async Task<IReadOnlyList<PersonOccurrenceRelation>> ListByActorAndPeriodAsync(
+        PlatformActorId actorId, DateTimeOffset fromUtc, DateTimeOffset toUtc, CancellationToken cancellationToken)
+        => await _db.PersonOccurrenceRelations
+            .AsNoTracking()
+            .Where(r => r.ActorId == actorId && r.StartUtc >= fromUtc && r.StartUtc < toUtc)
+            .OrderBy(r => r.StartUtc)
+            .ToListAsync(cancellationToken);
+
     public async Task<IReadOnlyList<PersonOccurrenceRelation>> ListByActorAsync(PlatformActorId actorId, CancellationToken cancellationToken)
         => await _db.PersonOccurrenceRelations.Where(r => r.ActorId == actorId).ToListAsync(cancellationToken);
 

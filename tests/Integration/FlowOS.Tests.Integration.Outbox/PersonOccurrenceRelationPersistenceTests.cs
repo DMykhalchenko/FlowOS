@@ -166,4 +166,31 @@ public sealed class PersonOccurrenceRelationPersistenceTests : IClassFixture<Out
         var row = await read.PersonOccurrenceRelations.SingleAsync(r => r.ActorId == actor);
         Assert.Equal((published.Id, OccurrenceRelationFlags.Leads), (row.SlotId, row.Flags));
     }
+
+    // «Календар» reads by person and period: half-open, ordered by start, served by the (person, start) index.
+    [Fact]
+    public async Task TheRelationsOfAPerson_AreReadByPeriod_HalfOpen_InTheOrderOfTheirStart()
+    {
+        var person = PlatformActorId.New();
+        var from = new DateTimeOffset(2026, 12, 1, 0, 0, 0, TimeSpan.Zero);
+        async Task<ScheduleSlotId> RelatedAsync(DateTimeOffset start)
+        {
+            var slot = ScheduleSlot.CreateHistoricalFixture(_tenant, "Hatha", new TimeRange(start, start.AddHours(1)), 10, "Hatha", HallId.New());
+            await using var db = Db();
+            db.ScheduleSlots.Add(slot);
+            await db.SaveChangesAsync();
+            await SetAsync(db, person, slot.Id, OccurrenceRelationFlags.Booked);
+            return slot.Id;
+        }
+
+        var later = await RelatedAsync(from.AddDays(3));
+        var earlier = await RelatedAsync(from.AddDays(1));
+        await RelatedAsync(from.AddDays(-1));
+        await RelatedAsync(from.AddDays(7));
+
+        await using var read = Db();
+        var found = await new PersonOccurrenceRelationRepository(read).ListByActorAndPeriodAsync(person, from, from.AddDays(7), default);
+
+        Assert.Equal([earlier, later], found.Select(r => r.SlotId));
+    }
 }

@@ -24,6 +24,9 @@ internal sealed class FakePersonOccurrenceRelationRepository : IPersonOccurrence
     public Task<IReadOnlyList<PersonOccurrenceRelation>> ListBySlotAsync(ScheduleSlotId slotId, CancellationToken cancellationToken)
         => Task.FromResult<IReadOnlyList<PersonOccurrenceRelation>>(_rows.Values.Where(r => r.SlotId == slotId).ToList());
 
+    public Task<IReadOnlyList<PersonOccurrenceRelation>> ListByActorAndPeriodAsync(PlatformActorId actorId, DateTimeOffset fromUtc, DateTimeOffset toUtc, CancellationToken cancellationToken)
+        => Task.FromResult<IReadOnlyList<PersonOccurrenceRelation>>(_rows.Values.Where(r => r.ActorId == actorId && r.StartUtc >= fromUtc && r.StartUtc < toUtc).OrderBy(r => r.StartUtc).ToList());
+
     public Task<IReadOnlyList<PersonOccurrenceRelation>> ListByActorAsync(PlatformActorId actorId, CancellationToken cancellationToken)
         => Task.FromResult<IReadOnlyList<PersonOccurrenceRelation>>(_rows.Values.Where(r => r.ActorId == actorId).ToList());
 
