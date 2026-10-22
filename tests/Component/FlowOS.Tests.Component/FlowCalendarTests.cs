@@ -625,6 +625,106 @@ public sealed class FlowCalendarTests : FlowOSTestContext
         return cut;
     }
 
+    // ── Owner 2026-10-22 (1.6; boards CalendarWeekLoading / -Error / -Empty): the strip of the seven days stays, and ONE of three under it ──
+
+    [Fact]
+    public async Task PhoneWeek_WhileLoading_KeepsTheStrip_AndDrawsTwoDaysOfSkeleton()
+    {
+        PhoneBoardsOn();
+        var release = new TaskCompletionSource<IReadOnlyList<TestCalItem>>();
+        var cut = Render<FlowCalendar<TestCalItem>>(p => p
+            .Add(c => c.Mode, CalendarMode.Week)
+            .Add(c => c.LoadItems, (_, _) => release.Task));
+
+        cut.WaitForAssertion(() => Assert.NotEmpty(cut.FindAll(".fcal-pstate-skel--week")));
+        Assert.Equal(7, cut.FindAll(".fcal-wstrip-day").Count);
+        Assert.Empty(cut.FindAll(".fcal-wstrip-dot--on"));
+        Assert.Single(cut.FindAll(".fcal-wstrip-day--sel"));
+        Assert.Equal(2, cut.FindAll(".fcal-pwk-hdr").Count);
+        Assert.Equal(5, cut.FindAll(".fcal-pstate-skel--week .fcal-pstate-skel-row").Count);
+
+        release.SetResult([]);
+        await cut.WaitForStateAsync(() => cut.FindAll(".fcal-pstate-skel--week").Count == 0);
+    }
+
+    [Fact]
+    public async Task PhoneWeek_WhenTheLoadFails_KeepsTheStrip_SaysSo_AndRetryLoadsAgain()
+    {
+        PhoneBoardsOn();
+        var calls = 0;
+        var cut = Render<FlowCalendar<TestCalItem>>(p => p
+            .Add(c => c.Mode, CalendarMode.Week)
+            .Add(c => c.LoadItems, (_, _) => ++calls == 1
+                ? Task.FromException<IReadOnlyList<TestCalItem>>(new InvalidOperationException("down"))
+                : Task.FromResult<IReadOnlyList<TestCalItem>>([MakeItem("Class", StudioToday)])));
+        await cut.WaitForStateAsync(() => cut.FindAll(".fcal-pstate--week[role='alert']").Count > 0);
+
+        Assert.Equal(Localize("Calendar.PhoneError.Title"), cut.Find(".fcal-pstate--week .fcal-pstate-title").TextContent.Trim());
+        Assert.Equal(7, cut.FindAll(".fcal-wstrip-day").Count);
+
+        await cut.InvokeAsync(() => cut.Find(".fcal-pstate--week .fcal-pstate-btn--take").Click());
+        await cut.WaitForStateAsync(() => cut.FindAll(".fcal-pstate--week").Count == 0);
+        Assert.Equal(2, calls);
+    }
+
+    [Fact]
+    public async Task PhoneWeek_WithNoClasses_SaysSo_AndOffersAClassToACreator_OnTheFirstDayNotInThePast()
+    {
+        PhoneBoardsOn();
+        var cut = Render<FlowCalendar<TestCalItem>>(p => p
+            .Add(c => c.Mode, CalendarMode.Week)
+            .Add(c => c.Role, CalendarRole.Creator)
+            .Add(c => c.CreateHref, "/admin/schedule/new")
+            .Add(c => c.LoadItems, (_, _) => Task.FromResult<IReadOnlyList<TestCalItem>>([])));
+        await cut.WaitForStateAsync(() => cut.FindAll(".fcal-pstate--week").Count > 0);
+
+        Assert.Equal(Localize("Calendar.PhoneWeekEmpty.Title"), cut.Find(".fcal-pstate--week .fcal-pstate-title").TextContent.Trim());
+        Assert.Equal(Localize("Calendar.PhoneWeekEmpty.HintCreate"), cut.Find(".fcal-pstate--week .fcal-pstate-sub").TextContent.Trim());
+        Assert.Equal(7, cut.FindAll(".fcal-wstrip-day").Count);
+        Assert.Empty(cut.FindAll(".fcal-pstate--week[role='alert']"));
+
+        await cut.InvokeAsync(() => cut.Find(".fcal-pstate--week .fcal-pstate-btn--take").Click());
+
+        // The week on screen is this one, so the first day a class can still start on is today.
+        Assert.EndsWith($"/admin/schedule/new?date={StudioToday:yyyy-MM-dd}", Services.GetRequiredService<NavigationManager>().Uri);
+    }
+
+    [Fact]
+    public async Task PhoneWeek_WithNoClasses_ForSomeoneWhoCannotCreate_OnlySaysToGoToAnotherWeek()
+    {
+        PhoneBoardsOn();
+        var cut = Render<FlowCalendar<TestCalItem>>(p => p
+            .Add(c => c.Mode, CalendarMode.Week)
+            .Add(c => c.LoadItems, (_, _) => Task.FromResult<IReadOnlyList<TestCalItem>>([])));
+        await cut.WaitForStateAsync(() => cut.FindAll(".fcal-pstate--week").Count > 0);
+
+        Assert.Equal(Localize("Calendar.PhoneWeekEmpty.Hint"), cut.Find(".fcal-pstate--week .fcal-pstate-sub").TextContent.Trim());
+        Assert.Empty(cut.FindAll(".fcal-pstate--week .fcal-pstate-btn"));
+    }
+
+    [Fact]
+    public async Task PhoneWeek_WithAClass_DrawsNoStateBlock_AndTheStripHasItsDot()
+    {
+        var cut = await RenderPhoneWeek(MakeItem("A", StudioToday));
+
+        Assert.Empty(cut.FindAll(".fcal-pstate--week"));
+        Assert.Empty(cut.FindAll(".fcal-pstate-skel--week"));
+        Assert.NotEmpty(cut.FindAll(".fcal-wstrip-dot--on"));
+    }
+
+    // The control: with the flag off none of the three phone week states is drawn and the strip is not either.
+    [Fact]
+    public async Task WithTheFlagOff_NoPhoneWeekStateIsDrawn()
+    {
+        var cut = Render<FlowCalendar<TestCalItem>>(p => p
+            .Add(c => c.Mode, CalendarMode.Week)
+            .Add(c => c.LoadItems, (_, _) => Task.FromResult<IReadOnlyList<TestCalItem>>([])));
+        await cut.WaitForStateAsync(() => cut.FindAll(".fcal-week-dayhdr").Count > 0);
+
+        Assert.Empty(cut.FindAll(".fcal-pstate--week"));
+        Assert.Empty(cut.FindAll(".fcal-wstrip"));
+    }
+
     private static DateOnly WeekMonday() => StudioToday.AddDays(-(((int)StudioToday.DayOfWeek + 6) % 7));
 
     [Fact]

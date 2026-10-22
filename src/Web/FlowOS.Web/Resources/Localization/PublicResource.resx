@@ -5274,6 +5274,15 @@ The links work for 24 hours, each of them once. Nothing happens to your account 
   <data name="Calendar.PhoneError.Retry" xml:space="preserve">
     <value>Try again</value>
   </data>
+  <data name="Calendar.PhoneWeekEmpty.Title" xml:space="preserve">
+    <value>No classes this week</value>
+  </data>
+  <data name="Calendar.PhoneWeekEmpty.HintCreate" xml:space="preserve">
+    <value>Go to another week or create a class.</value>
+  </data>
+  <data name="Calendar.PhoneWeekEmpty.Hint" xml:space="preserve">
+    <value>Go to another week.</value>
+  </data>
   <data name="Calendar.Hours" xml:space="preserve">
     <value>Hours</value>
   </data>
