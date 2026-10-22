@@ -471,3 +471,73 @@
     color: var(--sumi-3);
     font-size: 15px;
 }
+
+/* ── Release.Shell.MenuBoard, from 1024 px — the board DeskMenu: a ~400 px panel tied to the rail's «Меню», growing up from it ─────────────────────────────────────────────────────────────────────────────────── */
+.ls-scrim--menu,
+.mn-search {
+    display: none;
+}
+
+@media (min-width: 1024px) {
+    .ls-scrim--menu {
+        display: block;
+        -webkit-backdrop-filter: blur(12px);
+        backdrop-filter: blur(12px);
+    }
+
+    .ls-sheet--menu {
+        top: auto;
+        left: 108px;
+        right: auto;
+        bottom: 12px;
+        width: 400px;
+        max-height: calc(100% - 24px);
+        border-radius: 28px;
+        border: 1px solid var(--glass-border);
+        background: var(--sheet-grad);
+        box-shadow: var(--glass-shadow);
+        padding: 20px 20px 16px;
+    }
+
+    .ls-sheet--menu .mn-title {
+        display: none;
+    }
+
+    .mn-search {
+        display: flex;
+        align-items: center;
+        gap: 8px;
+        min-height: 44px;
+        padding: 0 14px;
+        border-radius: 22px;
+        border: 1px solid var(--line-1);
+        background: var(--paper-1);
+    }
+
+    .mn-search-ico {
+        color: var(--sumi-2);
+        display: inline-grid;
+    }
+
+    .mn-search-in {
+        flex: 1 1 auto;
+        min-width: 0;
+        border: none;
+        background: none;
+        -webkit-appearance: none;
+        appearance: none;
+        color: var(--sumi);
+        font: inherit;
+        font-size: 16px;
+    }
+
+    .mn-search-in:focus-visible {
+        outline: var(--focus-ring);
+        outline-offset: var(--focus-ring-offset);
+    }
+
+    .mn-row {
+        font-size: 17px;
+        min-height: 46px;
+    }
+}

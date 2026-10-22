@@ -14,10 +14,12 @@ namespace FlowOS.Tests.Component;
 // the flag gates it: dark, the shell is exactly what it was.
 public sealed class FlowRailTests : FlowOSTestContext
 {
-    private IRenderedComponent<CascadingValue<Task<AuthenticationState>>> RenderShell(bool railOn)
+    private IRenderedComponent<CascadingValue<Task<AuthenticationState>>> RenderShell(bool railOn, bool menuBoard = false)
     {
         JSInterop.Setup<string>("flowosTheme.get").SetResult("light");
-        if (railOn)
+        if (railOn && menuBoard)
+            Services.AddSingleton<IReleaseFlagGate>(new OnlyReleaseFlagGate(ReleaseFlags.ShellDesktopRail, ReleaseFlags.ShellMenuBoard));
+        else if (railOn)
             Services.AddSingleton<IReleaseFlagGate>(new OnlyReleaseFlagGate(ReleaseFlags.ShellDesktopRail));
 
         var user = new ClaimsPrincipal(new ClaimsIdentity([new Claim(ClaimTypes.Name, "Student"), new Claim("tenant_id", Guid.NewGuid().ToString())], "test"));
@@ -65,5 +67,33 @@ public sealed class FlowRailTests : FlowOSTestContext
 
         cut.Find("button.frl-key--menu").Click();
         Assert.Empty(cut.FindAll("#launcher-sheet"));
+    }
+
+    // Board DeskMenu (owner 2026-10-22, 2.1): with the board on, the rail's «Меню» stays «Меню» and is the ONLY lit key while its panel is up; the page behind sits under a scrim that closes the panel by a click.
+    [Fact]
+    public void MenuBoardOn_TheRailMenuKeyStaysMenu_IsTheOnlyLitKey_AndTheScrimClosesThePanel()
+    {
+        var cut = RenderShell(railOn: true, menuBoard: true);
+
+        cut.Find("button.frl-key--menu").Click();
+
+        var menu = cut.Find("button.frl-key--menu");
+        Assert.Equal("Menu", menu.QuerySelector(".frl-lb")!.TextContent.Trim());
+        Assert.Contains("is-on", menu.ClassList);
+        Assert.DoesNotContain(cut.FindAll(".frl-key.is-on"), k => !k.ClassList.Contains("frl-key--menu"));   // nothing else is lit
+        Assert.NotEmpty(cut.FindAll("#launcher-sheet"));
+
+        cut.Find(".ls-scrim--menu").Click();
+        Assert.Empty(cut.FindAll("#launcher-sheet"));
+    }
+
+    [Fact]
+    public void MenuBoardOff_TheRailMenuKeyReadsClose_WhileItsSheetIsUp()
+    {
+        var cut = RenderShell(railOn: true);
+
+        cut.Find("button.frl-key--menu").Click();
+
+        Assert.Equal("Close", cut.Find("button.frl-key--menu .frl-lb").TextContent.Trim());
     }
 }

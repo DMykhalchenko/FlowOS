@@ -43,7 +43,14 @@
 {
     @* Release.Shell.MenuBoard (owner 2026-10-22, board Menu): the sheet is the screen the board draws — full height under the header, NO scrim, the dock visible with «Меню» lit; sections «Моє» · «Мої простори» ·
        «Викладання» · «Інше». A person sees only what they have: no empty section, no row without a page (answers 1 and 6). The row captions («1 план», «38 · 24 ходять») are the next slice, each from its own reader. *@
+    @* From 1024 px (board DeskMenu) the screen is a ~400 px panel tied to the rail's «Меню», growing up from it, with the page behind it under a blur — this scrim; it closes by a click beside, Escape and «Меню» again.
+       Below 1024 the scrim is not drawn (the phone's Menu is a screen, not a sheet over one). *@
+    <div class="ls-scrim ls-scrim--menu" aria-hidden="true" @onclick="CloseAsync"></div>
     <section id="@SheetId" class="ls-sheet ls-sheet--menu" role="dialog" aria-modal="true" aria-label="@Shared["Nav.Menu"]" tabindex="-1" @ref="_sheet" @onkeydown="OnKeyDown">
+        <form class="mn-search" method="get" action="/me/feed" role="search">
+            <span class="mn-search-ico" aria-hidden="true"><FlowIcon Name="search" Size="18" /></span>
+            <input class="mn-search-in" type="search" name="q" autocomplete="off" placeholder="@Shared["Menu.SearchAll"]" aria-label="@Shared["Menu.SearchAll"]" />
+        </form>
         <h1 class="mn-title">@Shared["Nav.Menu"]</h1>
         @if (_menu.Mine.Count > 0)
         {
