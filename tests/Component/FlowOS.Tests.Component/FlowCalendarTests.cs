@@ -2059,6 +2059,7 @@ public sealed class FlowCalendarTests : FlowOSTestContext
     [Fact]
     public async Task StatusFilter_DefaultsToUpcoming_AndPastShowsOnceChosen_ResetBringsTheDefaultBack()
     {
+        UseWallClock();
         var ended = Sourced("ended", CalendarEventSource.Own) with { EndUtc = DateTimeOffset.UtcNow.AddMinutes(-1) };
         var upcoming = Sourced("upcoming", CalendarEventSource.Own) with { EndUtc = DateTimeOffset.UtcNow.AddDays(2) };
         var cut = Render<FlowCalendar<TestCalItem>>(p => p
@@ -2080,6 +2081,7 @@ public sealed class FlowCalendarTests : FlowOSTestContext
     // off), where no filter is drawn to bring the ended classes back; it goes with the flag.
     private async Task<IRenderedComponent<FlowCalendar<TestCalItem>>> RenderWithAnEndedClassAsync(bool narrow)
     {
+        UseWallClock();
         // Two roles, so the dots of the phone month tell the two classes apart.
         var ended = Sourced("ended", CalendarEventSource.Own) with { EndUtc = DateTimeOffset.UtcNow.AddMinutes(-1), RoleValue = CalendarEventRole.Teaching };
         var upcoming = Sourced("upcoming", CalendarEventSource.Own) with { EndUtc = DateTimeOffset.UtcNow.AddDays(2), RoleValue = CalendarEventRole.Attending };
