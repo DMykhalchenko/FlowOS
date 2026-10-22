@@ -5277,6 +5277,15 @@
   <data name="Calendar.PhoneError.Retry" xml:space="preserve">
     <value>Спробувати ще</value>
   </data>
+  <data name="Calendar.PhoneWeekEmpty.Title" xml:space="preserve">
+    <value>На цьому тижні занять немає</value>
+  </data>
+  <data name="Calendar.PhoneWeekEmpty.HintCreate" xml:space="preserve">
+    <value>Перейдіть до іншого тижня або створіть заняття.</value>
+  </data>
+  <data name="Calendar.PhoneWeekEmpty.Hint" xml:space="preserve">
+    <value>Перейдіть до іншого тижня.</value>
+  </data>
   <data name="Calendar.Hours" xml:space="preserve">
     <value>Години</value>
   </data>

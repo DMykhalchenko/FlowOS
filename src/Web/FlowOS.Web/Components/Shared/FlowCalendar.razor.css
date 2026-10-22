@@ -1156,6 +1156,38 @@
     .fcal-shell--phone .fcal-week-byday-hdr { margin: 0; }
 
     .fcal-shell--phone .fcal-week-day { scroll-margin-top: 150px; }
+
+    /* Owner 2026-10-22 (1.5; board Calendar): inside a day the rows are separated by spacing alone — the one rule is under the day header. The perspective line each row drew under itself (and
+       turned take-green at the centre of the scrollport) is not the phone's. */
+    .fcal-shell--phone .fcal-week-item::after { display: none; animation: none; }
+}
+
+/* Owner 2026-10-22 (1.6; boards CalendarWeekEmpty / -Loading / -Error), behind Release.Calendar.PhoneBoards, below 768 only: the strip stays and under it comes ONE of the three. They replace the
+   old week skeleton, the old error line and the list of seven empty day headers, which are not drawn here. */
+.fcal-pwk-hdr { display: none; }
+
+@media (max-width: 767.98px) {
+    .fcal-shell--phone.fcal-shell--week .fcal-week[aria-busy],
+    .fcal-shell--phone.fcal-shell--week .fcal-empty,
+    .fcal-shell--phone.fcal-shell--week .fcal-empty-note,
+    .fcal-shell--phone .fcal-week--empty { display: none; }
+
+    /* The skeleton: two days — a short header bar over the day's rule, then two rows and three rows of two bars (the time, the title). */
+    .fcal-shell--phone .fcal-pstate-skel.fcal-pstate-skel--week { display: block; padding: 6px 16px 0; }
+
+    .fcal-shell--phone .fcal-pwk-hdr {
+        display: block;
+        padding: 14px 0 10px;
+        border-bottom: 1px solid color-mix(in srgb, var(--sumi) 45%, transparent);
+    }
+
+    .fcal-shell--phone .fcal-pstate-skel--week .fcal-pstate-skel-row { min-height: 52px; border-bottom: 0; }
+
+    .fcal-shell--phone .fcal-pstate-bar--hdr { width: 72px; }
+
+    /* The empty and the failed week sit well below the strip, centred, the one move under the text (the boards' own values). */
+    .fcal-shell--phone .fcal-pstate.fcal-pstate--week { padding-top: 220px; text-align: center; }
+    .fcal-shell--phone .fcal-pstate.fcal-pstate--week .fcal-pstate-actions { justify-content: center; }
 }
 
 /* C6d (#8201) — the phone month's Loading / Error / Empty (boards CalendarMonthLoading / -Error / -Empty), behind Release.Calendar.PhoneBoards, below 768 only. Values are the boards' own inline
