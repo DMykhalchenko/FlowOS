@@ -3117,4 +3117,25 @@ Email: {Email}
   <data name="Menu.Memberships" xml:space="preserve">
     <value>Абонементи</value>
   </data>
+  <data name="Menu.Plans.One" xml:space="preserve">
+    <value>{0} план</value>
+  </data>
+  <data name="Menu.Plans.Few" xml:space="preserve">
+    <value>{0} плани</value>
+  </data>
+  <data name="Menu.Plans.Many" xml:space="preserve">
+    <value>{0} планів</value>
+  </data>
+  <data name="Menu.Halls.One" xml:space="preserve">
+    <value>{0} зал</value>
+  </data>
+  <data name="Menu.Halls.Few" xml:space="preserve">
+    <value>{0} зали</value>
+  </data>
+  <data name="Menu.Halls.Many" xml:space="preserve">
+    <value>{0} залів</value>
+  </data>
+  <data name="Menu.Owner" xml:space="preserve">
+    <value>власник</value>
+  </data>
 </root>

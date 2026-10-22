@@ -45,6 +45,9 @@ public interface ISpaceHallsClient
 {
     Task<bool> HasHallsAsync(TenantId tenant, CancellationToken cancellationToken);
 
+    /// <summary>How many halls the space has — the caption of its card in the «Меню» (board Menu). A count, not the week's overview: the menu opens often and must not build a calendar to say «2 зали».</summary>
+    Task<int> CountHallsAsync(TenantId tenant, CancellationToken cancellationToken);
+
     Task<SpaceHallsOverview> GetAsync(TenantId tenant, CancellationToken cancellationToken);
 
     /// <summary>The requests that still wait for the studio and can still be confirmed, soonest window first. Under automatic confirmation there are none: a request is
@@ -71,6 +74,13 @@ public sealed class SpaceHallsClient : ISpaceHallsClient
         using var scope = _scopes.CreateScope();
         var halls = await scope.ServiceProvider.GetRequiredService<IHallRepository>().GetByTenantAsync(tenant, cancellationToken).ConfigureAwait(false);
         return halls.Count > 0;
+    }
+
+    public async Task<int> CountHallsAsync(TenantId tenant, CancellationToken cancellationToken)
+    {
+        using var scope = _scopes.CreateScope();
+        var halls = await scope.ServiceProvider.GetRequiredService<IHallRepository>().GetByTenantAsync(tenant, cancellationToken).ConfigureAwait(false);
+        return halls.Count;
     }
 
     public async Task<SpaceHallsOverview> GetAsync(TenantId tenant, CancellationToken cancellationToken)
