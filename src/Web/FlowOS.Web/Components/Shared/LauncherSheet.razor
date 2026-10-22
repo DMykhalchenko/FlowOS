@@ -77,10 +77,12 @@
                 </div>
             </div>
         }
-        else if (_menu.CreateSpace)
+        @if (_menu.Start)
         {
-            <h2 class="mn-sec">@Shared["Menu.Spaces"]</h2>
-            <a class="mn-create" href="/onboarding/host" @onclick="CloseAsync"><span class="mn-create-plus" aria-hidden="true">+</span><span class="mn-create-lb">@Shared["Menu.CreateSpace"]</span></a>
+            @* Board MenuStudent (ratified 2026-10-22, #8226): «Почати» for one who neither teaches nor owns a space — the two doors, each with a line of what it is. *@
+            <h2 class="mn-sec">@Shared["Menu.Start"]</h2>
+            <a class="mn-start" href="/activate" @onclick="CloseAsync"><span class="mn-start-body"><span class="mn-start-lb">@Shared["Menu.BecomeTeacher"]</span><span class="mn-start-hint">@Shared["Menu.BecomeTeacherHint"]</span></span><span class="mn-chev" aria-hidden="true">›</span></a>
+            <a class="mn-start" href="/onboarding/host" @onclick="CloseAsync"><span class="mn-start-body"><span class="mn-start-lb mn-start-lb--create">+ @Shared["Menu.CreateSpace"]</span><span class="mn-start-hint">@Shared["Menu.CreateSpaceHint"]</span></span><span class="mn-chev" aria-hidden="true">›</span></a>
         }
         @if (_menu.Teaching.Count > 0)
         {
@@ -178,7 +180,7 @@ else
 
     private sealed record MenuSpace(string Name, string Monogram, IReadOnlyList<MenuChip> Chips, string? Subtitle = null, string? Role = null);
 
-    private sealed record MenuModel(IReadOnlyList<MenuRow> Mine, MenuSpace? Space, bool CreateSpace, IReadOnlyList<MenuRow> Teaching)
+    private sealed record MenuModel(IReadOnlyList<MenuRow> Mine, MenuSpace? Space, bool Start, IReadOnlyList<MenuRow> Teaching)
     {
         public static readonly MenuModel Empty = new([], null, false, []);
     }
@@ -421,8 +423,9 @@ else
                 ownerWord);
         }
 
-        // «+ Створити простір» is for the person WITHOUT a space (owner 2026-10-20, one space first — newer than the board).
-        var createSpace = space is null;
+        // «Почати» (board MenuStudent, 2026-10-22) is for the person who neither teaches nor owns a space: a teacher has a practitioner profile or the Teacher role.
+        var teaches = practitionerSlug is not null || roles.Contains(FlowOS.Modules.Platform.Domain.Identity.FlowOSRoles.Teacher);
+        var start = space is null && !teaches;
 
         List<MenuRow> teaching = [];
         if (practitionerSlug is not null)
@@ -433,7 +436,7 @@ else
             teaching.Add(new(Shared["Menu.Payouts"].Value, "/practitioner/payments"));
         }
 
-        return new(mine, space, createSpace, teaching);
+        return new(mine, space, start, teaching);
     }
 
     private void OnFacetChanged() => _ = InvokeAsync(async () =>

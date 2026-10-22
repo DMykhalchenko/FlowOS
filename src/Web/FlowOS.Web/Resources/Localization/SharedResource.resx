@@ -3144,6 +3144,18 @@ Submitted: {SubmittedAt}</value>
   <data name="Menu.CreateSpace" xml:space="preserve">
     <value>Create a space</value>
   </data>
+  <data name="Menu.Start" xml:space="preserve">
+    <value>Get started</value>
+  </data>
+  <data name="Menu.BecomeTeacher" xml:space="preserve">
+    <value>Become a teacher</value>
+  </data>
+  <data name="Menu.BecomeTeacherHint" xml:space="preserve">
+    <value>lead classes — your own or in spaces</value>
+  </data>
+  <data name="Menu.CreateSpaceHint" xml:space="preserve">
+    <value>a studio, a hall or a room</value>
+  </data>
   <data name="Menu.PublicPage" xml:space="preserve">
     <value>Public page</value>
   </data>

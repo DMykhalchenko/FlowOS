@@ -575,22 +575,23 @@ public sealed class LauncherSheetTests : FlowOSTestContext
     }
 
     [Fact]
-    public void MenuBoard_AStudent_SeesMineAndOther_AndTheCreateSpaceRow_NotTheSpaceOrTeaching()
+    public void MenuBoard_AStudent_SeesMineStartAndOther_BecomeATeacherAndCreateASpace_NotTheSpaceOrTeaching()
     {
         MenuBoardOn();
         var cut = Render(Student());
 
         Assert.NotEmpty(cut.FindAll(".mn-title"));                // the positive half: the board IS drawn
         Assert.Empty(cut.FindAll("a.ws-tile"));                   // …and the tiles are not
-        Assert.Equal(["Mine", "My spaces", "Other"], Sections(cut));
-        Assert.Equal("/onboarding/host", cut.Find("a.mn-create").GetAttribute("href"));
+        Assert.Equal(["Mine", "Get started", "Other"], Sections(cut));
+        Assert.Equal(["/activate", "/onboarding/host"], cut.FindAll("a.mn-start").Select(a => a.GetAttribute("href")!).ToArray());
+        Assert.Equal("Become a teacher", cut.FindAll("a.mn-start")[0].QuerySelector(".mn-start-lb")!.TextContent);
         Assert.Empty(cut.FindAll(".mn-space"));
         Assert.Equal(["/me/feed?group=enrollments", "/me/feed?group=favorites"], cut.FindAll(".mn-row").Take(2).Select(r => r.GetAttribute("href")!).ToArray());
         Assert.Equal("/settings", cut.FindAll("a.mn-row").Last().GetAttribute("href"));
     }
 
     [Fact]
-    public void MenuBoard_ASpaceOwner_SeesTheSpaceCardWithItsNameAndChips_AndNoCreateRow()
+    public void MenuBoard_ASpaceOwner_SeesTheSpaceCardWithItsNameAndChips_AndNoStartSection()
     {
         MenuBoardOn();
         GivenSpaceNamed("Простір Дихання");
@@ -600,7 +601,7 @@ public sealed class LauncherSheetTests : FlowOSTestContext
 
         cut.WaitForAssertion(() => Assert.Equal("Простір Дихання", cut.Find(".mn-space-name").ChildNodes[0].TextContent.Trim()));   // the role word sits beside the name, in its own span
         Assert.Equal("ПД", cut.Find(".mn-mono").TextContent.Trim());
-        Assert.Empty(cut.FindAll("a.mn-create"));
+        Assert.Empty(cut.FindAll("a.mn-start"));
         Assert.Contains("/me/feed?group=payments", cut.FindAll("a.mn-chip").Select(a => a.GetAttribute("href")));
     }
 
@@ -632,6 +633,8 @@ public sealed class LauncherSheetTests : FlowOSTestContext
         var hrefs = cut.FindAll("a.mn-row").Select(a => a.GetAttribute("href")).ToList();
         Assert.Contains("/p/mariia", hrefs);
         Assert.Contains("/practitioner/payments", hrefs);
+        Assert.DoesNotContain("Get started", Sections(cut));       // board MenuStudent: «Почати» disappears when the person teaches
+        Assert.Empty(cut.FindAll("a.mn-start"));
     }
 
     [Fact]

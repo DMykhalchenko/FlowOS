@@ -368,7 +368,7 @@
 
 .mn-row:focus-visible,
 .mn-chip:focus-visible,
-.mn-create:focus-visible {
+.mn-start:focus-visible {
     outline: var(--focus-ring);
     outline-offset: var(--focus-ring-offset);
 }
@@ -434,30 +434,36 @@
     color: var(--rose-ink);
 }
 
-.mn-create {
+.mn-start {
     display: flex;
     align-items: center;
-    gap: 12px;
-    min-height: 52px;
-    padding: 8px 0;
+    gap: 10px;
+    min-height: 60px;
+    padding: 6px 0;
+    box-sizing: border-box;
     border-bottom: 1px solid var(--line-1);
-    color: var(--take-ink);
+    color: var(--sumi);
     text-decoration: none;
 }
 
-.mn-create-plus {
-    display: inline-grid;
-    place-items: center;
-    width: 44px;
-    height: 44px;
-    border-radius: 12px;
-    border: 1px dashed var(--sumi-2);
-    font-size: 22px;
+.mn-start-body {
+    flex: 1 1 0;
+    min-width: 0;
 }
 
-.mn-create-lb {
-    font-size: 18px;
-    font-weight: 600;
+.mn-start-lb {
+    display: block;
+    font-size: 16px;
+}
+
+.mn-start-lb--create {
+    color: var(--take-ink);
+}
+
+.mn-start-hint {
+    display: block;
+    font-size: 13px;
+    color: var(--sumi-2);
 }
 
 .mn-row-meta {
