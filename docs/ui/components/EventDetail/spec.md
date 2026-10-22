@@ -192,25 +192,23 @@ neither of which is THIS class. Canon: `page-canon.md` → *App ↔ public edges
 
 ## The dock by the boards (#8251) — no key sits behind «Ще»
 
-The dock is what the board draws for the audience, in the board's order, at most three keys; the stopgap «Ще» (#8248) no longer holds anything on the main dock. It closes by swipe or a tap on the scrim, so the
-boards that draw it without «Назад» (the host's and the booked student's) have none.
+The dock is what the board draws for the audience, in the board's order, at most three keys; the stopgap «Ще» (#8248) holds nothing in this component any more. It closes by swipe or a tap on the scrim, so the boards that draw it without «Назад» (the host's and the booked student's) have none.
 
 | Audience / state | Board | Dock |
 |---|---|---|
 | The space's class, or the teacher's own — before the start | `EventOwner`, `EventTeacher` | «Написати всім» · «Змінити» · «Скасувати» |
-| The same, running or finished | `EventOwnerStarted` | «Написати всім» · «Відмітити» (the conduct key, «Проведено» once sealed) |
-| A booked student | `EventStudent` | «Скасувати запис» (while the cancellation window is open) — with «Перенести» and «Оплатити» where they apply |
+| The same, online, inside the join window | `EventOwnerSoonOnline` | «Написати всім» · «Змінити» · «Відкрити кімнату» («Скасувати» yields; «Змінити» still reaches «Скасувати подію») |
+| The same, running | `EventOwnerStarted` | «Написати всім» · «Відмітити» |
+| The same, finished | `EventOwnerPast` | «Написати всім» · «Дублювати» (no conduct key once the roster is sealed) |
+| A booked student | `EventStudent`, `EventStudentUnpaid` | «Сплатити» (while an online payment is owed) · «Скасувати запис» (while the cancellation window is open); with «Приєднатися» inside the join window |
 | An unbooked student | — | «Назад» · «Записатися» / «Долучитись», unchanged |
 
-- **«Скасувати» is a step of the sheet** (D41-F6a, `FlowConfirmStep`): «Скасувати заняття?», the reason as the required step, «Назад» and the destructive key on the dock. It sends `CancelSlotCommand` through
-  `IEventDetailClient.CancelClassAsync` — under the tenant for a studio class, under the owning practitioner for a venue-less one (the handler re-checks the owner). Offered only where `ScheduleSlot.Cancel` accepts it:
-  a class that has not begun and is not already cancelled.
+- **«Скасувати» is a step of the sheet** (D41-F6a, `FlowConfirmStep`): «Скасувати заняття?», the reason as the required step, «Назад» and the destructive key on the dock. It sends `CancelSlotCommand` through `IEventDetailClient.CancelClassAsync` — under the tenant for a studio class, under the owning practitioner for a venue-less one (the handler re-checks the owner). Offered only where `ScheduleSlot.Cancel` accepts it: a class that has not begun and is not already cancelled.
 - **«Додати запис» (#6125) is «+ Додати» in the header of «Записані»** (`EventOwnerAdd`, the D15-S5 pattern), with the same gates (`_canEdit`, not begun). The header is drawn for an empty list too when the host can add.
-- **«Дублювати» (#6608) is a row inside «Змінити»** (`EditOverviewClone`): «Дублювати заняття / нове з тими ж налаштуваннями», on the wizard's overview, the studio form and the practitioner form
-  (`EventDuplicateRow`).
-- **Not on a board, reported on #8251 as `нет доски`:** «Приєднатися/Відкрити» for the host (the minutes before an online class — it takes a place, and «Скасувати» yields to it); «Перенести» for a student when the dock would
-  otherwise hold four keys; «Дублювати» for a class that has begun (kept on the dock exactly where there is no «Змінити» to hold it); «У календар» (EventStudent) and «Скасувати оренду» (EventRentOwner) are not built here.
-- **Still behind «Ще»:** the payment step after adding a person by phone (`Step.AddByPhone`, «Готово · QR · Термінал · Готівкою» — no board).
+- **«Дублювати» (#6608) is a row inside «Змінити»** (`EditOverviewClone`): «Дублювати заняття / нове з тими ж налаштуваннями», on the wizard's overview, the studio form and the practitioner form (`EventDuplicateRow`). On a class that has begun there is no «Змінити», and `EventOwnerPast` draws «Дублювати» on the dock.
+- **«Перенести на інше заняття / оплата перейде разом із записом ›» is a row of the body** (`EventStudentUnpaid`) for a booked student with a future booking; it opens the reschedule step. It is not a dock key.
+- **Taking a payment after adding a person by phone (`AddByPhoneDone`, `PayOnSite`, `PayQr`, `PayQrPaid`).** The «додана» sheet says what is owed («не оплачено · 300 ₴») and offers one row, «Прийняти оплату › QR monobank · готівка»; its dock is «Готово» alone. The row opens `PhoneAddPhase.PayMethod`: the person, the sum (editable, no reason asked), and «Як» as rows of a radio group — «QR monobank» (needs the studio's online rail), «Термінал на телефоні» (a Connected terminal rail; otherwise inactive, «скоро · Tap to Phone»), «Готівка» («відмітити отримано») — with the dock «Скасувати · Далі». «Далі» runs the chosen way: QR opens the checkout (dock «Скасувати · Поділитися посиланням», the checkout stays open and the row resumes it), the terminal starts its charge, cash records what was received and returns to the «додана» sheet. While a checkout is open only QR is offered (cash or a terminal on the same order is the double-charge risk). The roster's «Оплата» opens the same step directly.
+- **Not built, reported on #8251:** «У календар» (EventStudent) and «Скасувати оренду» (EventRentOwner) — `EventDetail` has no such function.
 
 ## Clone «Дублювати» (#6608)
 
