@@ -17,7 +17,6 @@ src/Web/FlowOS.Web/Components/Pages/Public/StudioClassesPage.razor.css	1
 src/Web/FlowOS.Web/Components/Pages/Public/StudioPublicHomePage.razor.css	1
 src/Web/FlowOS.Web/Components/Pages/Public/StudioShopPage.razor.css	1
 src/Web/FlowOS.Web/Components/Pages/Student/FeedPage.razor.css	1
-src/Web/FlowOS.Web/Components/Pages/Student/StudentProfilePage.razor.css	1
 src/Web/FlowOS.Web/Components/Pages/Student/TrustReflectionPage.razor.css	1
 src/Web/FlowOS.Web/Components/Shared/AuthSubmit.razor.css	2
 src/Web/FlowOS.Web/Components/Shared/ClientDetail.razor.css	1

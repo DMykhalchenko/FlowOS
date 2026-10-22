@@ -143,15 +143,5 @@ public static class ReleaseFlags
         purpose: "The «Меню» by the board Menu (sections, the space card with chips, no tiles) in place of the launcher's grid of tiles. Dark in production until the row captions have their "
             + "readers and the owner says so; then the grid goes with the flag.");
 
-    /// <summary>The shell without an ACTIVE ROLE (owner 2026-10-22, 22j / 22q, #8337): a person is no longer "in" a role. «Мій публічний профіль →» of the avatar's screen is for one who TEACHES
-    /// and leads to the public page, and `/me/profile` — the student's identity page that no approved board draws — leads to «Акаунт» (`/me/account`). It changes what a person sees and where
-    /// a link goes, so it merges dark and the owner flips it; the old row and the old page are deleted with this flag.</summary>
-    public static readonly ReleaseFlag ShellNoActiveRole = new(
-        name: "Release.Shell.NoActiveRole",
-        owner: "DMykhalchenko",
-        removalDeadline: new DateOnly(2027, 1, 31),
-        purpose: "The shell with no active role (22j, #8337): the avatar's «Мій публічний профіль →» only for one who teaches and to /p/{slug}; /me/profile to /me/account. Dark in production "
-            + "until the owner says so; then StudentProfilePage and the old row go with the flag.");
-
-    public static readonly IReadOnlyList<ReleaseFlag> All = [ReleaseNotifications, BookingEmbedWidget, SchedulingEventWizard, SchedulingEventWizardSelf, AttendanceStudioLessOccurrence, SpacesPremisesWizard, LeasingFindHall, FeedClassRow, NotificationsClassTermsChanged, CalendarPhoneBoards, ShellDesktopRail, ShellMenuBoard, ShellNoActiveRole];
+    public static readonly IReadOnlyList<ReleaseFlag> All = [ReleaseNotifications, BookingEmbedWidget, SchedulingEventWizard, SchedulingEventWizardSelf, AttendanceStudioLessOccurrence, SpacesPremisesWizard, LeasingFindHall, FeedClassRow, NotificationsClassTermsChanged, CalendarPhoneBoards, ShellDesktopRail, ShellMenuBoard];
 }
