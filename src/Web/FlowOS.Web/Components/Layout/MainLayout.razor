@@ -120,7 +120,7 @@
     private bool Rail => ReleaseGate.IsEnabled(FlowOS.BuildingBlocks.Application.Releases.ReleaseFlags.ShellDesktopRail);
 
     private void RebuildAccountSurface() =>
-        _accountSurface = new AccountSurface(_displayName, _avatarInitial, _avatarSrc, _proUpgradeHref, _platformLinks, _facets, _activatable, _activeFacet);
+        _accountSurface = new AccountSurface(_displayName, _avatarInitial, _avatarSrc, _proUpgradeHref, _platformLinks, _facets, _activatable, _activeFacet, _publicProfileHref);
 
     // The bell counts what «Вхідні» shows: the events (notifications) and the unread conversations, each from its own authority-filtered query.
     private int TotalUnread => _unreadCount + _conversationUnread;
@@ -160,6 +160,9 @@
     // #6490 — null for a Pro tenant, a non-Host account, or a tenant-less one; resolved once alongside
     // _facets/_platformLinks above, same lifetime.
     private string? _proUpgradeHref;
+
+    // The public page of one who teaches (AccountSurface.PublicProfileHrefOf). Null for everyone else.
+    private string? _publicProfileHref;
     private AppFacet _activeFacet;
 
     // #5137 — the settings route this circuit is held on, or null when no key gate is active.
@@ -198,6 +201,7 @@
             // comes from the profile's display name — practitioner first, then student, as the settings body asks.
             var practitioner = await PractitionerProfiles.GetOwnProfileAsync(new PlatformActorId(actorId), CancellationToken.None);
             var student = practitioner is null ? await StudentProfiles.GetOwnProfileAsync(new PlatformActorId(actorId), CancellationToken.None) : null;
+            _publicProfileHref = AccountSurface.PublicProfileHrefOf(practitioner);
             var who = practitioner?.DisplayName ?? student?.DisplayName;
             _avatarInitial = who?.Trim().FirstOrDefault(char.IsLetter) is { } letter && letter != '\0'
                 ? char.ToUpperInvariant(letter).ToString()

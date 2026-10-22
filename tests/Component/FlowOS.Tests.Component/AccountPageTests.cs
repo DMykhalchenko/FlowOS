@@ -26,8 +26,13 @@ public sealed class AccountPageTests : FlowOSTestContext
         Assert.Equal("О", cut.Find(".acc-head svg").GetAttribute("aria-label"));
     }
 
+    private void NoActiveRoleOn() =>
+        Services.AddSingleton<FlowOS.BuildingBlocks.Application.Releases.IReleaseFlagGate>(
+            new OnlyReleaseFlagGate(FlowOS.BuildingBlocks.Application.Releases.ReleaseFlags.ShellNoActiveRole));
+
+    // Release.Shell.NoActiveRole OFF: the row as it was — for everyone, to the person's own profile screen.
     [Fact]
-    public void PublicProfileIsTheFirstRow()
+    public void PublicProfileIsTheFirstRow_ToTheOwnProfileScreen_WithTheFlagOff()
     {
         var cut = RenderPage();
 
@@ -35,6 +40,49 @@ public sealed class AccountPageTests : FlowOSTestContext
         Assert.Equal("/me/profile", first.GetAttribute("href"));
         Assert.Contains("→", first.TextContent);
     }
+
+    // ON (the boards Profile / NavProfile, owner 2026-10-22, #8337): «Мій публічний профіль →» is for one who TEACHES, and it leads to the public page — not to
+    // the person's own profile screen, and not for a student, who has no public page.
+    [Fact]
+    public void PublicProfile_IsTheFirstRow_ForOneWhoTeaches_AndLeadsToThePublicPage()
+    {
+        NoActiveRoleOn();
+        var cut = RenderPage(new AccountSurface("Олена Коваль", "О", null, null, [], [new FacetOption(AppFacet.Teacher, "Teacher")], [], AppFacet.Teacher, "/p/olena"));
+
+        var first = cut.FindAll("a.acc-row").First();
+        Assert.Equal("/p/olena", first.GetAttribute("href"));
+        Assert.Contains("→", first.TextContent);
+    }
+
+    [Fact]
+    public void PublicProfile_IsAbsent_ForOneWhoDoesNotTeach()
+    {
+        NoActiveRoleOn();
+        var cut = RenderPage();
+
+        Assert.DoesNotContain(cut.FindAll("a.acc-row"), r => r.TextContent.Contains("→"));
+        Assert.Empty(cut.FindAll("a.acc-row[href^='/p/']"));
+        Assert.Empty(cut.FindAll("a.acc-row[href='/me/profile']"));
+    }
+
+    // The rule behind the link: only an ACTIVE practitioner profile has a public page, so a draft, a suspended or a deleted one — and a person with no profile — get none.
+    [Theory]
+    [InlineData("Active", "olena", "/p/olena")]
+    [InlineData("Active", "", null)]
+    [InlineData("Draft", "olena", null)]
+    [InlineData("Suspended", "olena", null)]
+    [InlineData("Deleted", "olena", null)]
+    public void PublicProfileHrefOf_IsTheSlug_OnlyForAnActiveProfile(string status, string slug, string? expected)
+    {
+        var profile = new FlowOS.Modules.Practitioner.Application.Queries.PractitionerProfileDto(
+            Guid.NewGuid(), Guid.NewGuid(), "Олена", slug, status, [], [], null, null, DateTimeOffset.UtcNow);
+
+        Assert.Equal(expected, AccountSurface.PublicProfileHrefOf(profile));
+    }
+
+    [Fact]
+    public void PublicProfileHrefOf_IsNull_ForAPersonWithNoPractitionerProfile() =>
+        Assert.Null(AccountSurface.PublicProfileHrefOf(null));
 
     // Owner 2026-10-21: the role chip left the header, so the switch to another role and the activation of one she does not hold live HERE — nothing a person could do was lost.
     [Fact]
