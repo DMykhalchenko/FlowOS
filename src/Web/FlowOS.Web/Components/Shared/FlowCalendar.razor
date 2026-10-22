@@ -140,11 +140,6 @@
         }
     </div>
 
-    @if (ShowLegend && _mode == CalendarMode.Week)
-    {
-        @LegendStrip
-    }
-
     @if (PhoneBoards && _mode == CalendarMode.Week && !RangeMode)
     {
         @* Owner 2026-10-22 (1.6; boards CalendarWeekLoading / -Error / -Empty): the strip of the seven days stays above each of the three; they are drawn below 768 only (the stylesheet hides
@@ -360,11 +355,6 @@
                 </div>
             }
         </div>
-
-        @if (ShowLegend)
-        {
-            @LegendStrip
-        }
 
         @if (PhoneMonthStates && _state == CalState.Loading)
         {
@@ -594,7 +584,7 @@
                             @* #6625 — BeltManaged: the drum's own view() timeline owns depth and the single «зараз» focus here,
                                  exactly as in FeedPage. Without it every card renders fc-depth-0 + fc-focus, so all
                                  rows wear the lit «active» title and none reads as past or ordinary. *@
-                            <FlowCard Item="@it" BeltManaged="true" ShowSource="@AllowSourceFilter" OnOpen="@(() => SelectWeekDayAndOpen(d.Date, it))" />
+                            <FlowCard Item="@it" BeltManaged="true" ShowSource="@ShowSources" OnOpen="@(() => SelectWeekDayAndOpen(d.Date, it))" />
                         </div>
                     }
                 </div>
@@ -666,10 +656,10 @@
     [Parameter]
     public bool RangeMode { get; set; }
 
-    // #6962 — the host opts in to the source legend + show/hide filter (the student's calendar). Off by default:
-    // a creator's calendar and /discover render exactly as before.
+    // #6962 — the host opts in to the mark of a followed source on a row (the student's calendar). Off by default:
+    // a creator's calendar and /discover render exactly as before. The show/hide block that came with it is gone (#8304).
     [Parameter]
-    public bool AllowSourceFilter { get; set; }
+    public bool ShowSources { get; set; }
 
     [Parameter]
     public DateOnly? RangeFrom { get; set; }
@@ -688,13 +678,10 @@
 
     private enum CalState { Loading, Loaded, Error }
 
-    // #6962 — the last window LoadItems returned, unfiltered, so a toggle re-derives cells/week without a
-    // second query (the data is already fetched; hiding is a client-side filter). Followed sources the
-    // student hid are remembered per device (wwwroot/js/calendar-prefs.js); empty = all shown.
+    // #6962 — the last window LoadItems returned, unfiltered, so a filter change re-derives cells/week without a
+    // second query (the data is already fetched; narrowing is a client-side filter).
     private IReadOnlyList<TItem> _loaded = [];
-    private readonly HashSet<CalendarEventSource> _hiddenSources = [];
     private IJSObjectReference? _prefsModule;
-    private bool _prefsRead;
 
     // #7228 — the device setting «Текст у календарі» (calendar-prefs.js, switched in Вигляд); read once per mount,
     // a failed read means off.
@@ -705,14 +692,6 @@
     private bool _panelRaised;
 
     private bool TextOn => _showText && !RangeMode && _mode == CalendarMode.Month;
-
-    private bool IsHidden(CalendarEventSource source) => _hiddenSources.Contains(source);
-
-    // #7180 — the legend always carries the past filter; the source chips join it only for a host that
-    // opted in and a window that holds a followed event.
-    private bool ShowLegend => !RangeMode && _state == CalState.Loaded;
-
-    private bool ShowSourceChips => AllowSourceFilter && _loaded.Any(i => i.CalendarSource != CalendarEventSource.Own);
 
     private static bool IsWeekend(DayOfWeek day) => day is DayOfWeek.Saturday or DayOfWeek.Sunday;
 
@@ -955,40 +934,6 @@
 
     private static string PastLineClass(TItem item) => item.EndUtc < DateTimeOffset.UtcNow ? " fcal-line--past" : "";
 
-    // #6962 / #7192 — «Фільтр подій»: a labelled row of tags; every tag carries its indicator and is a button
-    // (aria-pressed) that shows/hides that kind of event — a pressed tag is shown. There is no «Моє» control: own
-    // events can never be hidden, so a locked control for them changed nothing. Month draws it under the grid,
-    // Week under the header.
-    // Spec: pages/calendar/spec.md → Event filter.
-    private RenderFragment LegendStrip => __builder =>
-    {
-        <fieldset class="fcal-filter">
-            <legend class="fcal-filter-title"><FlowIcon Name="filter" Size="14" />@Localizer["Calendar.EventFilter"]</legend>
-            <div class="fcal-filter-list">
-                @if (ShowSourceChips)
-                {
-                    <button type="button" class="fcal-chip fcal-chip--teacher" aria-pressed="@((!IsHidden(CalendarEventSource.FollowedTeacher)).ToString().ToLower())"
-                            @onclick="() => ToggleSource(CalendarEventSource.FollowedTeacher)">
-                        @Localizer["Calendar.SourceTeachers"]
-                    </button>
-                    <button type="button" class="fcal-chip fcal-chip--studio" aria-pressed="@((!IsHidden(CalendarEventSource.FollowedStudio)).ToString().ToLower())"
-                            @onclick="() => ToggleSource(CalendarEventSource.FollowedStudio)">
-                        @Localizer["Calendar.SourceStudios"]
-                    </button>
-                }
-                <button type="button" class="fcal-chip fcal-chip--past" aria-pressed="@((!_hidePast).ToString().ToLower())" @onclick="TogglePast">
-                    @Localizer["Calendar.LegendPast"]
-                </button>
-                @if (ShowClosedChip)
-                {
-                    <button type="button" class="fcal-chip fcal-chip--closed" aria-pressed="@((!_hideClosed).ToString().ToLower())" @onclick="ToggleClosed">
-                        @Localizer["Calendar.LegendClosed"]
-                    </button>
-                }
-            </div>
-        </fieldset>
-    };
-
     // ── #8201 C2 — the FlowFilter row's state ────────────────────────────────────────────────────────────────
     private string _query = string.Empty;
     private readonly HashSet<string> _disciplines = new(StringComparer.OrdinalIgnoreCase);
@@ -1157,26 +1102,7 @@
         return Task.CompletedTask;
     }
 
-    // «Завершені» hides events that have ended; «Закриті» (teachers and hosts only) hides classes the viewer ran
-    // and already closed. Both are session-only — the persisted choice is the followed sources'.
-    private bool _hidePast;
-    private bool _hideClosed;
-
-    private bool ShowClosedChip => Role == CalendarRole.Creator && _loaded.Any(IsClosed);
-
     private static bool IsClosed(TItem item) => item.RunAttendedCount is not null;
-
-    private void TogglePast()
-    {
-        _hidePast = !_hidePast;
-        Rebuild();
-    }
-
-    private void ToggleClosed()
-    {
-        _hideClosed = !_hideClosed;
-        Rebuild();
-    }
 
     private IReadOnlyList<TItem> Visible(IReadOnlyList<TItem> items)
     {
@@ -1187,10 +1113,7 @@
         if (Role == CalendarRole.Creator)
             items = [.. items.Where(i => i.CalendarSource == CalendarEventSource.Own)];
 
-        return [.. items.Where(i => !_hiddenSources.Contains(i.CalendarSource)
-                && MatchesStatus(i)
-                && !(_hidePast && i.EndUtc < DateTimeOffset.UtcNow)
-                && !(_hideClosed && IsClosed(i))
+        return [.. items.Where(i => MatchesStatus(i)
                 && (_query.Length == 0 || FeedFilter.MatchesText(i, _query))
                 && (_disciplines.Count == 0 || FeedFilter.MatchesDisciplines(i, _disciplines))
                 && (_formats.Count == 0 || _formats.Contains(i.ClassFormat.ToString().ToLowerInvariant()))
@@ -1203,23 +1126,6 @@
         CalendarEventSource.FollowedStudio => " fcal-line--src-studio",
         _ => "",
     };
-
-    private async Task ToggleSource(CalendarEventSource source)
-    {
-        if (!_hiddenSources.Remove(source))
-            _hiddenSources.Add(source);
-        Rebuild();
-        if (_prefsModule is not null)
-        {
-            try
-            {
-                // A string[] passed bare binds to `params object[]` and is spread into separate arguments.
-                await _prefsModule.InvokeVoidAsync("setHidden", (object)_hiddenSources.Select(h => h.ToString()).ToArray());
-            }
-            catch (JSException) { }
-            catch (JSDisconnectedException) { }
-        }
-    }
 
     // Re-derive the visible grid from _loaded and keep the open day-panel on the same date.
     private void Rebuild()
@@ -1252,7 +1158,7 @@
                         Detail="@RowDetail(it)"
                         Time="@RowTime(it)"
                         TypeLabel="@(it.IsIndividual ? Localizer["Feed.EventTypeIndividual"].Value : null)"
-                        ShowSource="@AllowSourceFilter"
+                        ShowSource="@ShowSources"
                         Source="@it.CalendarSource"
                         OnOpen="@(() => SelectItem(it))" />
     };
@@ -1682,15 +1588,6 @@
             await _swipeModule.InvokeVoidAsync("attach", _shell, _self);
         }
 
-        // Not tied to firstRender: the host may only switch the filter on after its own state resolves
-        // (CalendarPage resolves the viewer's role asynchronously), and a read skipped on the first render
-        // would leave the module unloaded and the student's choice neither read nor saved.
-        if (AllowSourceFilter && !_prefsRead)
-        {
-            _prefsRead = true;
-            await ReadHiddenSourcesAsync();
-        }
-
         if (!_hoursRead && _mode == CalendarMode.Week && !RangeMode)
         {
             _hoursRead = true;
@@ -1755,29 +1652,6 @@
         _panelRaised = true;
         StateHasChanged();
     });
-
-    // #6962 — a failed or blocked read means "all shown", the owner's default; it never blocks the calendar.
-    private async Task ReadHiddenSourcesAsync()
-    {
-        try
-        {
-            _prefsModule = await PrefsModuleAsync();
-            var hidden = await _prefsModule.InvokeAsync<string[]>("getHidden");
-            foreach (var name in hidden)
-            {
-                if (Enum.TryParse<CalendarEventSource>(name, out var source) && source != CalendarEventSource.Own)
-                    _hiddenSources.Add(source);
-            }
-
-            if (_hiddenSources.Count > 0 && _state == CalState.Loaded)
-            {
-                Rebuild();
-                StateHasChanged();
-            }
-        }
-        catch (JSException) { }
-        catch (JSDisconnectedException) { }
-    }
 
     private bool IsOutsideBounds(DateOnly day) =>
         (MinDate is { } min && day < min) || (MaxDate is { } max && day > max);

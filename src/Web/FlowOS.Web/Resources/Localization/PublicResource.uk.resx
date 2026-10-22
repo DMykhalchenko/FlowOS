@@ -2329,21 +2329,6 @@
   <data name="Calendar.SourceStudio" xml:space="preserve">
     <value>Студія</value>
   </data>
-  <data name="Calendar.SourceTeachers" xml:space="preserve">
-    <value>Викладачі</value>
-  </data>
-  <data name="Calendar.SourceStudios" xml:space="preserve">
-    <value>Студії</value>
-  </data>
-  <data name="Calendar.LegendPast" xml:space="preserve">
-    <value>Завершені</value>
-  </data>
-  <data name="Calendar.LegendClosed" xml:space="preserve">
-    <value>Закриті</value>
-  </data>
-  <data name="Calendar.EventFilter" xml:space="preserve">
-    <value>Фільтр подій</value>
-  </data>
   <data name="Calendar.MoreEvents" xml:space="preserve">
     <value>ще {0}</value>
   </data>
