@@ -42,7 +42,7 @@ public sealed class FeedPageClientsTests : FlowOSTestContext
     }
 
     private IRenderedComponent<CascadingValue<Task<AuthenticationState>>> RenderFeed(
-        ClientDto client, bool deepLinked = false)
+        ClientDto client, bool deepLinked = false, string? query = null)
     {
         Services.AddScoped<IActiveFeedStore>(_ => new ClientsOnlyFeedStore([Item(client)]));
         Services.AddSingleton<IFeedAssistProvider>(new NullFeedAssistProvider());
@@ -53,6 +53,8 @@ public sealed class FeedPageClientsTests : FlowOSTestContext
         // navigated here rather than by the test body.
         if (deepLinked)
             Services.GetRequiredService<NavigationManager>().NavigateTo($"/me/feed?client={client.Id}");
+        else if (query is not null)
+            Services.GetRequiredService<NavigationManager>().NavigateTo($"/me/feed?q={Uri.EscapeDataString(query)}");
 
         var user = new ClaimsPrincipal(new ClaimsIdentity(
         [
@@ -130,6 +132,27 @@ public sealed class FeedPageClientsTests : FlowOSTestContext
         Assert.Equal("Students", cut.Find(".me-feed-title").TextContent.Trim());
         Assert.Equal("/admin/crm/new", cut.Find("a.me-feed-add").GetAttribute("href"));
         Assert.Empty(cut.FindAll("[data-category='period']"));
+    }
+
+    // A search that matches nobody: the message, not the table's header over no rows. The positive control is the next test's row.
+    [Fact]
+    public void ASearchThatMatchesNobody_ShowsTheNoResultsMessage_AndNoTable()
+    {
+        var cut = RenderFeed(Client("Дарія", "Коваль"), query: "нікого-такого");
+
+        cut.WaitForAssertion(() => Assert.Single(cut.FindAll(".fd-empty-msg")));
+        Assert.Equal("Nothing matches your search.", cut.Find(".fd-empty-msg").TextContent.Trim());
+        Assert.Empty(cut.FindAll(".ct-row"));
+        Assert.Empty(cut.FindAll(".ct-h"));
+    }
+
+    [Fact]
+    public void ASearchThatMatchesAClient_KeepsTheTable_AndNoMessage()
+    {
+        var cut = RenderFeed(Client("Дарія", "Коваль"), query: "Коваль");
+
+        cut.WaitForAssertion(() => Assert.Single(cut.FindAll(".ct-row")));
+        Assert.Empty(cut.FindAll(".fd-empty-msg"));
     }
 
     // The bug itself: «Назад» left the sheet on screen forever, because the client selection survived it.
