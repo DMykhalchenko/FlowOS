@@ -383,31 +383,144 @@ public sealed class FlowCalendarTests : FlowOSTestContext
 
     // ── #8201 C6b — the phone calendar's classes by day (board CalendarMonth): the day word left, the date at the right edge, no « · » between them ──
 
-    [Fact]
-    public async Task PhoneByDayList_HeadsEachDayWithItsWordAndItsDate_AsTwoParts()
-    {
-        Services.AddSingleton<FlowOS.BuildingBlocks.Application.Releases.IReleaseFlagGate>(
-            new OnlyReleaseFlagGate(FlowOS.BuildingBlocks.Application.Releases.ReleaseFlags.CalendarPhoneBoards));
-        var today = StudioToday;
-        // Only days of the month on screen are listed, so a run on the last days of a month drops the ones that fall into the next.
-        var offsets = new[] { 0, 1, 2 }.Where(d => today.AddDays(d).Month == today.Month).ToArray();
-        var items = offsets.Select(d => MakeItem($"Class {d}", today.AddDays(d))).ToArray();
-        var cut = Render<FlowCalendar<TestCalItem>>(p => p
-            .Add(c => c.Mode, CalendarMode.Month)
-            .Add(c => c.LoadItems, (_, _) => Task.FromResult<IReadOnlyList<TestCalItem>>(items)));
-        await cut.WaitForStateAsync(() => cut.FindAll(".fcal-byday").Count == items.Length);
+    // ── Owner 2026-10-22 (1.1–1.3; boards CalendarMonth / CalendarMonthEmpty «день без занять»): ONE day under the phone's grid, the selected one; a tap selects ──
 
-        var words = cut.FindAll(".fcal-byday-word").Select(w => w.TextContent.Trim()).ToArray();
-        Assert.Equal(Localize("Calendar.Today"), words[0]);
-        if (offsets.Length > 1)
-            Assert.Equal(Localize("Calendar.Tomorrow"), words[1]);
-        if (offsets.Length > 2)
-            Assert.True(char.IsUpper(words[2][0]), $"the third form names the weekday with a capital, got «{words[2]}»");
-        Assert.All(cut.FindAll(".fcal-byday-hdr"), h =>
+    private async Task<IRenderedComponent<FlowCalendar<TestCalItem>>> RenderPhoneMonth(bool creator, params TestCalItem[] items)
+    {
+        PhoneBoardsOn();
+        var cut = Render<FlowCalendar<TestCalItem>>(p =>
         {
-            Assert.DoesNotContain("·", h.TextContent);
-            Assert.False(string.IsNullOrWhiteSpace(h.QuerySelector(".fcal-byday-date")!.TextContent));
+            p.Add(c => c.Mode, CalendarMode.Month)
+             .Add(c => c.LoadItems, (_, _) => Task.FromResult<IReadOnlyList<TestCalItem>>(items));
+            if (creator)
+                p.Add(c => c.Role, CalendarRole.Creator).Add(c => c.CreateHref, "/admin/schedule/new");
         });
+        await cut.WaitForStateAsync(() => cut.FindAll(".fcal-bydays").Count > 0);
+        await cut.InvokeAsync(() => cut.Instance.PhoneWidth(true));
+        return cut;
+    }
+
+    // A day of the month on screen other than today: tomorrow, or yesterday on the last day of the month.
+    private static DateOnly AnotherDayOfThisMonth() => StudioToday.Day < DateTime.DaysInMonth(StudioToday.Year, StudioToday.Month) ? StudioToday.AddDays(1) : StudioToday.AddDays(-1);
+
+    private static AngleSharp.Dom.IElement DayCellOf(IRenderedComponent<FlowCalendar<TestCalItem>> cut, DateOnly day) =>
+        cut.FindAll(".fcal-cell").Single(c => !c.ClassList.Contains("fcal-cell--other") && c.QuerySelector(".fcal-cell-num")!.TextContent.Trim() == day.Day.ToString());
+
+    [Fact]
+    public async Task PhoneByDay_ListsOnlyTheSelectedDay_TodayByDefault_HeadedWithItsWordAndDate_AsTwoParts()
+    {
+        var other = AnotherDayOfThisMonth();
+        var cut = await RenderPhoneMonth(false, MakeItem("Alpha class", StudioToday), MakeItem("Beta class", other));
+
+        var section = Assert.Single(cut.FindAll(".fcal-byday"));
+        Assert.Equal(Localize("Calendar.Today"), section.QuerySelector(".fcal-byday-word")!.TextContent.Trim());
+        Assert.DoesNotContain("·", section.QuerySelector(".fcal-byday-hdr")!.TextContent);
+        Assert.False(string.IsNullOrWhiteSpace(section.QuerySelector(".fcal-byday-date")!.TextContent));
+        Assert.Contains("Alpha class", section.TextContent);
+        Assert.DoesNotContain("Beta class", cut.Find(".fcal-bydays").TextContent);
+    }
+
+    [Fact]
+    public async Task PhoneMonth_TappingADay_SelectsIt_AndTheListIsThatDays_AndASecondTapDoesNotUnselect()
+    {
+        var other = AnotherDayOfThisMonth();
+        var cut = await RenderPhoneMonth(false, MakeItem("Alpha class", StudioToday), MakeItem("Beta class", other));
+
+        await cut.InvokeAsync(() => DayCellOf(cut, other).Click());
+
+        var section = Assert.Single(cut.FindAll(".fcal-byday"));
+        Assert.Contains("Beta class", section.TextContent);
+        Assert.DoesNotContain("Alpha class", cut.Find(".fcal-bydays").TextContent);
+        Assert.Single(cut.FindAll(".fcal-cell--pick"));
+        Assert.Contains("fcal-cell--pick", DayCellOf(cut, other).ClassList);
+        Assert.DoesNotContain("fcal-cell--pick", DayCellOf(cut, StudioToday).ClassList);
+
+        await cut.InvokeAsync(() => DayCellOf(cut, other).Click());
+
+        Assert.Contains("Beta class", Assert.Single(cut.FindAll(".fcal-byday")).TextContent);
+        Assert.Single(cut.FindAll(".fcal-cell--pick"));
+    }
+
+    // 1.2: today is its own state; the picked day is another; picking today is a third (the stylesheet draws them — here the classes that say which is which).
+    [Fact]
+    public async Task PhoneMonth_TodayAndThePickedDay_AreTwoDifferentCells_WhenThePickIsElsewhere_AndOneWhenItIsToday()
+    {
+        var other = AnotherDayOfThisMonth();
+        var cut = await RenderPhoneMonth(false, MakeItem("Alpha class", StudioToday));
+
+        Assert.Contains("fcal-cell--pick", DayCellOf(cut, StudioToday).ClassList);
+        Assert.Contains("fcal-cell--today", DayCellOf(cut, StudioToday).ClassList);
+
+        await cut.InvokeAsync(() => DayCellOf(cut, other).Click());
+
+        var today = DayCellOf(cut, StudioToday);
+        Assert.Contains("fcal-cell--today", today.ClassList);
+        Assert.DoesNotContain("fcal-cell--pick", today.ClassList);
+        Assert.Contains("fcal-cell-num--today", today.QuerySelector(".fcal-cell-num")!.ClassList);
+        Assert.Contains("fcal-cell--pick", DayCellOf(cut, other).ClassList);
+        Assert.DoesNotContain("fcal-cell--today", DayCellOf(cut, other).ClassList);
+    }
+
+    [Fact]
+    public async Task PhoneMonth_ADayBeforeToday_IsMarkedPast_Today_IsNot()
+    {
+        if (StudioToday.Day == 1) return;
+        var cut = await RenderPhoneMonth(false, MakeItem("Alpha class", StudioToday));
+
+        Assert.Contains("fcal-cell--past", DayCellOf(cut, StudioToday.AddDays(-1)).ClassList);
+        Assert.DoesNotContain("fcal-cell--past", DayCellOf(cut, StudioToday).ClassList);
+    }
+
+    [Fact]
+    public async Task PhoneMonth_ADayOfAnotherMonth_CannotBeSelectedOnThePhone()
+    {
+        var cut = await RenderPhoneMonth(false, MakeItem("Alpha class", StudioToday));
+        var muted = cut.FindAll(".fcal-cell--other").FirstOrDefault();
+        if (muted is null) return;
+
+        await cut.InvokeAsync(() => muted.Click());
+
+        Assert.Single(cut.FindAll(".fcal-cell--pick"));
+        Assert.Contains("fcal-cell--pick", DayCellOf(cut, StudioToday).ClassList);
+    }
+
+    // 1.1, board CalendarMonthEmpty: a day with no classes says so, by its date, and offers the class on that date to whoever may create.
+    [Fact]
+    public async Task PhoneMonth_AnEmptyDay_NamesTheDate_AndOffersTheClassOnThatDate_ToACreator()
+    {
+        var cut = await RenderPhoneMonth(true);
+
+        var dayName = StudioToday.ToString("d MMMM", System.Globalization.CultureInfo.CurrentUICulture);
+        Assert.Equal(string.Format(Localize("Calendar.PhoneDayEmpty.Title"), dayName), cut.Find(".fcal-pstate-title").TextContent.Trim());
+        Assert.Equal(Localize("Calendar.PhoneDayEmpty.HintCreate"), cut.Find(".fcal-pstate-sub").TextContent.Trim());
+        Assert.Equal(string.Format(Localize("Calendar.PhoneDayEmpty.Create"), dayName), cut.Find(".fcal-pstate-btn--take").TextContent.Trim());
+        Assert.Empty(cut.FindAll(".fcal-pstate[role='alert']"));
+
+        await cut.InvokeAsync(() => cut.Find(".fcal-pstate-btn--take").Click());
+
+        Assert.EndsWith($"/admin/schedule/new?date={StudioToday:yyyy-MM-dd}", Services.GetRequiredService<NavigationManager>().Uri);
+    }
+
+    [Fact]
+    public async Task PhoneMonth_AnEmptyDay_OfSomeoneWhoCannotCreate_OnlySaysToPickAnotherDay()
+    {
+        var cut = await RenderPhoneMonth(false);
+
+        Assert.Equal(Localize("Calendar.PhoneDayEmpty.Hint"), cut.Find(".fcal-pstate-sub").TextContent.Trim());
+        Assert.Empty(cut.FindAll(".fcal-pstate-btn"));
+    }
+
+    // A class cannot start in the past, so an empty day before today offers no «+ Заняття».
+    [Fact]
+    public async Task PhoneMonth_AnEmptyPastDay_OffersNoClass()
+    {
+        if (StudioToday.Day == 1) return;
+        var cut = await RenderPhoneMonth(true, MakeItem("Alpha class", StudioToday));
+
+        await cut.InvokeAsync(() => DayCellOf(cut, StudioToday.AddDays(-1)).Click());
+
+        Assert.NotEmpty(cut.FindAll(".fcal-pstate--day"));
+        Assert.Empty(cut.FindAll(".fcal-pstate-btn"));
     }
 
     // ── #8201 C6d — the phone month's Loading / Error / Empty (boards CalendarMonthLoading / -Error / -Empty) ──
@@ -453,37 +566,6 @@ public sealed class FlowCalendarTests : FlowOSTestContext
         await cut.InvokeAsync(() => cut.Find(".fcal-pstate-btn--take").Click());
         await cut.WaitForStateAsync(() => cut.FindAll(".fcal-pstate").Count == 0);
         Assert.Equal(2, calls);
-    }
-
-    [Fact]
-    public async Task PhoneMonth_WithNoClasses_NamesTheMonth_AndOffersNoResetUntilAFilterNarrows()
-    {
-        PhoneBoardsOn();
-        var cut = Render<FlowCalendar<TestCalItem>>(p => p
-            .Add(c => c.Mode, CalendarMode.Month)
-            .Add(c => c.LoadItems, (_, _) => Task.FromResult<IReadOnlyList<TestCalItem>>([])));
-        await cut.WaitForStateAsync(() => cut.FindAll(".fcal-pstate").Count > 0);
-
-        Assert.Equal(Localize($"Calendar.PhoneEmpty.Title.{StudioToday.Month}"), cut.Find(".fcal-pstate-title").TextContent.Trim());
-        Assert.Equal(Localize("Calendar.PhoneEmpty.Hint"), cut.Find(".fcal-pstate-sub").TextContent.Trim());
-        Assert.Empty(cut.FindAll(".fcal-pstate[role='alert']"));
-        Assert.Empty(cut.FindAll(".fcal-pstate-btn"));
-    }
-
-    [Fact]
-    public async Task PhoneMonth_WithNoClasses_OffersNewClassToACreator_OnThatMonth()
-    {
-        PhoneBoardsOn();
-        var cut = Render<FlowCalendar<TestCalItem>>(p => p
-            .Add(c => c.Mode, CalendarMode.Month)
-            .Add(c => c.Role, CalendarRole.Creator)
-            .Add(c => c.CreateHref, "/admin/schedule/new")
-            .Add(c => c.LoadItems, (_, _) => Task.FromResult<IReadOnlyList<TestCalItem>>([])));
-        await cut.WaitForStateAsync(() => cut.FindAll(".fcal-pstate-btn--take").Count > 0);
-
-        await cut.InvokeAsync(() => cut.Find(".fcal-pstate-btn--take").Click());
-
-        Assert.EndsWith($"/admin/schedule/new?date={StudioToday:yyyy-MM-dd}", Services.GetRequiredService<NavigationManager>().Uri);
     }
 
     [Fact]

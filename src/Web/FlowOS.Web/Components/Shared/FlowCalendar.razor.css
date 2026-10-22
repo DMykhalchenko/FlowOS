@@ -1034,7 +1034,19 @@
     }
 
     .fcal-shell--phone .fcal-cell--other .fcal-cell-num { color: var(--sumi-3); }
-    .fcal-shell--phone .fcal-cell-num--today { background: var(--take); color: var(--paper); }
+
+    /* Owner 2026-10-22 (1.2; board CalendarMonth): THREE different states of a day number, and the keyboard focus is a fourth thing that is never the selected style.
+       a past day is dimmed; today = a green number in a thin green ring, no fill; the selected day = filled with the text colour, the number in paper; today selected = the green fill. */
+    .fcal-shell--phone .fcal-cell--past .fcal-cell-num { color: var(--sumi-3); }
+    .fcal-shell--phone .fcal-cell-num--today { background: transparent; box-shadow: inset 0 0 0 1.5px var(--take); color: var(--take-ink); }
+    .fcal-shell--phone .fcal-cell--pick .fcal-cell-num { background: var(--sumi); box-shadow: none; color: var(--paper); }
+    .fcal-shell--phone .fcal-cell--today.fcal-cell--pick .fcal-cell-num { background: var(--take); color: var(--paper); }
+
+    /* The tonal plane of --selected belongs to the desktop's master-detail; the phone marks the day on the number alone. */
+    .fcal-shell--phone .fcal-cell--selected { background: transparent; }
+
+    .fcal-shell--phone .fcal-cell:focus-visible { outline: none; }
+    .fcal-shell--phone .fcal-cell:focus-visible .fcal-cell-num { outline: var(--focus-ring); outline-offset: var(--focus-ring-offset); }
 
     .fcal-shell--phone .fcal-dots {
         display: flex;
@@ -1155,6 +1167,10 @@
     .fcal-shell--phone .fcal-pstate { display: block; padding: 22px 20px 0; }
 
     .fcal-shell--phone .fcal-pstate-title { font: 600 22px/1.2 var(--display); color: var(--sumi); }
+
+    /* Board CalendarMonthEmpty (owner 2026-10-22, «день без занять»): the empty DAY under the grid is centred and sits well below it, with the one move under the text. */
+    .fcal-shell--phone .fcal-pstate--day { padding-top: 150px; text-align: center; }
+    .fcal-shell--phone .fcal-pstate--day .fcal-pstate-actions { justify-content: center; }
 
     .fcal-shell--phone .fcal-pstate-sub { margin-top: 4px; font-size: 14px; color: var(--sumi-2); }
 
