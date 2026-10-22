@@ -3156,6 +3156,18 @@ Submitted: {SubmittedAt}</value>
   <data name="Menu.CreateSpaceHint" xml:space="preserve">
     <value>a studio, a hall or a room</value>
   </data>
+  <data name="Menu.TeachDisc" xml:space="preserve">
+    <value>What I teach</value>
+  </data>
+  <data name="Menu.Directions.One" xml:space="preserve">
+    <value>{0} direction</value>
+  </data>
+  <data name="Menu.Directions.Few" xml:space="preserve">
+    <value>{0} directions</value>
+  </data>
+  <data name="Menu.Directions.Many" xml:space="preserve">
+    <value>{0} directions</value>
+  </data>
   <data name="Menu.PublicPage" xml:space="preserve">
     <value>Public page</value>
   </data>

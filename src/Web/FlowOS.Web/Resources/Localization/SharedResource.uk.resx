@@ -3129,6 +3129,18 @@ Email: {Email}
   <data name="Menu.CreateSpaceHint" xml:space="preserve">
     <value>студія, зал або кабінет</value>
   </data>
+  <data name="Menu.TeachDisc" xml:space="preserve">
+    <value>Що викладаю</value>
+  </data>
+  <data name="Menu.Directions.One" xml:space="preserve">
+    <value>{0} напрям</value>
+  </data>
+  <data name="Menu.Directions.Few" xml:space="preserve">
+    <value>{0} напрями</value>
+  </data>
+  <data name="Menu.Directions.Many" xml:space="preserve">
+    <value>{0} напрямів</value>
+  </data>
   <data name="Menu.PublicPage" xml:space="preserve">
     <value>Публічна сторінка</value>
   </data>

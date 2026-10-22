@@ -633,8 +633,28 @@ public sealed class LauncherSheetTests : FlowOSTestContext
         var hrefs = cut.FindAll("a.mn-row").Select(a => a.GetAttribute("href")).ToList();
         Assert.Contains("/p/mariia", hrefs);
         Assert.Contains("/practitioner/payments", hrefs);
+        Assert.True(hrefs.IndexOf("/settings?active=teach-disciplines") is var teach and >= 0 && teach < hrefs.IndexOf("/p/mariia"));   // board MenuTeachDisc: «Що викладаю ›» before «Публічна сторінка»
         Assert.DoesNotContain("Get started", Sections(cut));       // board MenuStudent: «Почати» disappears when the person teaches
         Assert.Empty(cut.FindAll("a.mn-start"));
+    }
+
+    // The caption of «Що викладаю ›» is the count of the disciplines (it has a reader); no discipline, no caption.
+    [Theory]
+    [InlineData(3, "3 directions")]
+    [InlineData(1, "1 direction")]
+    [InlineData(0, null)]
+    public void MenuBoard_TeachDisc_CarriesTheNumberOfDisciplines_AndNoCaptionWhenThereIsNone(int disciplines, string? caption)
+    {
+        MenuBoardOn();
+        GivenPractitionerProfile(has: true, disciplines);
+        var parameters = TeacherOrHost(FlowOS.Modules.Platform.Domain.Identity.FlowOSRoles.Teacher);
+        Services.GetRequiredService<ActiveFacetState>().SetFacet(AppFacet.Teacher);
+        var cut = Render(parameters);
+
+        cut.WaitForAssertion(() => Assert.Contains("Teaching", Sections(cut)));
+        var row = cut.FindAll("a.mn-row").Single(a => a.GetAttribute("href") == "/settings?active=teach-disciplines");
+        Assert.Equal("What I teach", row.QuerySelector(".mn-row-lb")!.TextContent);
+        Assert.Equal(caption, row.QuerySelector(".mn-row-meta")?.TextContent);
     }
 
     [Fact]
@@ -741,12 +761,12 @@ public sealed class LauncherSheetTests : FlowOSTestContext
     }
 
     // The launcher reads «has a practitioner profile» through IPractitionerClient; the gate uses only whether it is null.
-    private void GivenPractitionerProfile(bool has)
+    private void GivenPractitionerProfile(bool has, int disciplines = 0)
     {
         var client = NSubstitute.Substitute.For<FlowOS.Web.Practitioner.IPractitionerClient>();
         var profile = has
             ? new FlowOS.Modules.Practitioner.Application.Queries.PractitionerProfileDto(
-                Guid.NewGuid(), Guid.NewGuid(), "Марія", "mariia", "Active", [], [], null, null, DateTimeOffset.UtcNow)
+                Guid.NewGuid(), Guid.NewGuid(), "Марія", "mariia", "Active", [.. Enumerable.Range(1, disciplines).Select(i => new FlowOS.Modules.Practitioner.Application.Queries.DisciplineDto($"D{i}", "c", "e"))], [], null, null, DateTimeOffset.UtcNow)
             : null;
         NSubstitute.SubstituteExtensions.Returns(
             client.GetOwnProfileAsync(NSubstitute.Arg.Any<PlatformActorId>(), NSubstitute.Arg.Any<CancellationToken>()),
