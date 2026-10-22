@@ -9,4 +9,6 @@ public enum CalendarEventRole
     Teaching = 0,
     OwnSpace = 1,
     Attending = 2,
+    // 22m / DEC-377 — a class of someone the viewer follows and has no other relation to: the filter value «Стежу», off by default, a dashed hollow dot and the word «стежу».
+    Following = 3,
 }

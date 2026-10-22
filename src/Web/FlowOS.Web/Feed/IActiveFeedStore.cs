@@ -17,6 +17,12 @@ public interface IActiveFeedStore
     Func<DateTimeOffset, DateTimeOffset, Task<IReadOnlyList<IEventFeedItem>>> GetAggregateLoader(
         PlatformActorId actorId, TenantId? tenantId, IReadOnlyCollection<string> roles);
 
+    // The calendar's «Роль · Стежу» (22m, DEC-377): the public classes of the people and spaces the viewer follows, each stamped CalendarEventRole.Following. Read ONLY when
+    // the viewer has the value on — it is off by default — so a calendar that never turns it on never pays for it. The default answers nothing, so a store that does
+    // not follow anyone (a test double) needs no opinion.
+    Func<DateTimeOffset, DateTimeOffset, Task<IReadOnlyList<IEventFeedItem>>> GetFollowedLoader(PlatformActorId actorId, TenantId? tenantId)
+        => (_, _) => Task.FromResult<IReadOnlyList<IEventFeedItem>>([]);
+
     // The feed-group ring for this actor, derived from their facet roles. Host groups require a
     // tenant context; when absent they are omitted. Async because a Pro-capability cell (Shop's
     // «Товари»/«Замовлення», #3181; Gamification's «Досягнення», #3182) is omitted for a non-Pro tenant,

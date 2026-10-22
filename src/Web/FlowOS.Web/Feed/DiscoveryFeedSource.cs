@@ -201,7 +201,9 @@ public sealed record DiscoverySlotFeedItemDto(
     // #6833 — see IEventFeedItem.SeriesMore.
     int SeriesMore = 0,
     // #6962 — see IEventFeedItem.CalendarSource.
-    CalendarEventSource CalendarSource = CalendarEventSource.Own) : IEventFeedItem
+    CalendarEventSource CalendarSource = CalendarEventSource.Own,
+    // 22m / DEC-377 — see IEventFeedItem.CalendarRole: stamped CalendarEventRole.Following for the calendar's «Стежу»; null everywhere else.
+    CalendarEventRole? Role = null) : IEventFeedItem
 {
     Guid IFeedItem.Id => SlotId;
     DateTimeOffset IFeedItem.FeedTime => StartUtc;
@@ -212,6 +214,7 @@ public sealed record DiscoverySlotFeedItemDto(
     // happened yet" is a question this row has and the past-mark answers.
     bool IEventFeedItem.SubjectIsEventInTime => true;
     string? IEventFeedItem.InstructorName => InstructorDisplayName;
+    CalendarEventRole? IEventFeedItem.CalendarRole => Role;
     // Raw avatar ref (like NewStudentFeedItem); FlowCard builds the /media/{ref} URL.
     string? IEventFeedItem.InstructorPhotoUrl => InstructorAvatarRef;
     string? IEventFeedItem.Location => Place;

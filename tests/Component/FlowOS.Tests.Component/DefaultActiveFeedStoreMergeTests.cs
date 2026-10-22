@@ -169,6 +169,23 @@ public sealed class DefaultActiveFeedStoreMergeTests
         Assert.Equal(3, alone.ViewerQueuePlace);
     }
 
+    // 22m / DEC-377 — «Роль · Стежу»: the followed people's and the followed spaces' classes are merged by class (a class both edges reach shows once) and stamped Following.
+    [Fact]
+    public void MergeFollowed_StampsFollowing_AndAClassBothEdgesReachShowsOnce()
+    {
+        var shared = Guid.NewGuid();
+        var byPerson = new DiscoverySlotFeedItemDto(shared, "Yin", Now.AddDays(1), Now.AddDays(1).AddHours(1), "Studio", "studio", "Ira", 10, null, null, null, CalendarSource: CalendarEventSource.FollowedTeacher);
+        var bySpace = byPerson with { CalendarSource = CalendarEventSource.FollowedStudio };
+        var other = new DiscoverySlotFeedItemDto(Guid.NewGuid(), "Hatha", Now.AddDays(2), Now.AddDays(2).AddHours(1), "Studio", "studio", "Ira", 10, null, null, null, CalendarSource: CalendarEventSource.FollowedStudio);
+
+        var merged = DefaultActiveFeedStore.MergeFollowed([byPerson], [bySpace, other]);
+
+        Assert.Equal(2, merged.Count);
+        Assert.All(merged, i => Assert.Equal(CalendarEventRole.Following, ((IEventFeedItem)i).CalendarRole));
+        Assert.Equal(CalendarEventSource.FollowedTeacher, merged.Single(i => i.Id == shared).CalendarSource);
+        Assert.Null(byPerson.Role);
+    }
+
     // #6962 — the leg a tracked row came from is its calendar source; a booked twin is a commitment (Own).
     [Fact]
     public void WithSource_StampsOnlyTheTrackedSlotShapes_AndABookedTwinReturnsToOwn()

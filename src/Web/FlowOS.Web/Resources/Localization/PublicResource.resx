@@ -2350,6 +2350,9 @@ If you didn't create this account, you can ignore this message.</value>
   <data name="Calendar.RoleAttending" xml:space="preserve">
     <value>attending</value>
   </data>
+  <data name="Calendar.RoleFollowing" xml:space="preserve">
+    <value>following</value>
+  </data>
   <data name="Calendar.WeekMoved" xml:space="preserve">
     <value>moved</value>
   </data>
@@ -2361,12 +2364,6 @@ If you didn't create this account, you can ignore this message.</value>
   </data>
   <data name="Calendar.ModeMonth" xml:space="preserve">
     <value>Month</value>
-  </data>
-  <data name="Calendar.SourceTeacher" xml:space="preserve">
-    <value>Teacher</value>
-  </data>
-  <data name="Calendar.SourceStudio" xml:space="preserve">
-    <value>Studio</value>
   </data>
   <data name="Calendar.MoreEvents" xml:space="preserve">
     <value>{0} more</value>

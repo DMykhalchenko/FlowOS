@@ -331,6 +331,199 @@ public sealed class FlowCalendarTests : FlowOSTestContext
         Assert.Equal(all, LinesOnToday(cut));
     }
 
+    // ── 22m / DEC-377 — «Роль · Стежу» (boards RoleFilterFollow, CalendarMonthFollow, DeskCalMonthFollow) ──────────────────────────────────────────────────────
+
+    private static TestCalItem FollowedClass(string title, DateOnly day) =>
+        Class(title, day, "hatha") with { RoleValue = CalendarEventRole.Following, SourceValue = CalendarEventSource.FollowedTeacher };
+
+    private async Task<(IRenderedComponent<FlowCalendar<TestCalItem>> Cut, List<int> FollowedCalls)> RenderFollowable(params TestCalItem[] followed)
+    {
+        var today = StudioToday;
+        TestCalItem[] own =
+        [
+            Class("Teach", today, "hatha") with { RoleValue = CalendarEventRole.Teaching },
+            Class("Go", today, "hatha") with { RoleValue = CalendarEventRole.Attending },
+        ];
+        var calls = new List<int>();
+        var cut = Render<FlowCalendar<TestCalItem>>(p => p
+            .Add(c => c.Mode, CalendarMode.Month)
+            .Add(c => c.LoadItems, (_, _) => Task.FromResult<IReadOnlyList<TestCalItem>>(own))
+            .Add(c => c.LoadFollowed, (_, _) =>
+            {
+                calls.Add(1);
+                return Task.FromResult<IReadOnlyList<TestCalItem>>(followed);
+            }));
+        await cut.WaitForStateAsync(() => cut.FindAll(".ff-pill").Count > 0);
+        return (cut, calls);
+    }
+
+    private static async Task ChooseFollowingAsync(IRenderedComponent<FlowCalendar<TestCalItem>> cut)
+    {
+        await cut.InvokeAsync(() => cut.Find(".ff-row .ff-pill[data-category='role']").Click());
+        var boxes = cut.FindAll(".ff-pop [role='checkbox']");
+        await cut.InvokeAsync(() => boxes[^1].Click());
+    }
+
+    [Fact]
+    public async Task Following_IsOfferedLast_AndOffByDefault_ItsClassesAreNotReadUntilChosen()
+    {
+        var (cut, calls) = await RenderFollowable(FollowedClass("Yin", StudioToday));
+
+        await cut.InvokeAsync(() => cut.Find(".ff-row .ff-pill[data-category='role']").Click());
+        var options = cut.FindAll(".ff-pop [role='checkbox']").Select(o => o.TextContent.Trim()).ToList();
+
+        Assert.Equal(["Teaching", "Attending", "Following"], options);
+        Assert.Empty(calls);
+        cut.WaitForAssertion(() => Assert.Equal(2, LinesOnToday(cut)));
+    }
+
+    [Fact]
+    public async Task ChoosingFollowing_ReadsTheFollowedClasses_AndShowsThemWithTheDashedDot()
+    {
+        var (cut, calls) = await RenderFollowable(FollowedClass("Yin", StudioToday));
+
+        await ChooseFollowingAsync(cut);
+
+        Assert.Single(calls);
+        cut.WaitForAssertion(() => Assert.Equal(1, LinesOnToday(cut)));
+        await cut.WaitForStateAsync(() => cut.FindAll(".fcal-roles-item").Count == 4);
+        Assert.NotEmpty(cut.FindAll(".fcal-roles .fcal-ev-dot--following"));
+    }
+
+    [Fact]
+    public async Task FollowingTogetherWithAnOwnRole_ShowsBoth_AndResetDropsTheFollowedAgain()
+    {
+        var (cut, _) = await RenderFollowable(FollowedClass("Yin", StudioToday));
+        await cut.InvokeAsync(() => cut.Find(".ff-row .ff-pill[data-category='role']").Click());
+        await cut.InvokeAsync(() => cut.FindAll(".ff-pop [role='checkbox']")[0].Click());
+        await cut.InvokeAsync(() => cut.FindAll(".ff-pop [role='checkbox']")[^1].Click());
+
+        cut.WaitForAssertion(() => Assert.Equal(2, LinesOnToday(cut)));
+
+        await cut.InvokeAsync(() => cut.Find(".ff-reset").Click());
+
+        cut.WaitForAssertion(() => Assert.Equal(2, LinesOnToday(cut)));
+        Assert.Empty(cut.FindAll(".fcal-roles .fcal-ev-dot--following"));
+    }
+
+    [Fact]
+    public async Task AFollowedClassThatIsAlsoTheViewersOwn_IsOneRow_ByTheirOwnRelation()
+    {
+        var today = StudioToday;
+        var go = Class("Go", today, "hatha") with { RoleValue = CalendarEventRole.Attending };
+        var cut = Render<FlowCalendar<TestCalItem>>(p => p
+            .Add(c => c.Mode, CalendarMode.Month)
+            .Add(c => c.LoadItems, (_, _) => Task.FromResult<IReadOnlyList<TestCalItem>>([go]))
+            .Add(c => c.LoadFollowed, (_, _) => Task.FromResult<IReadOnlyList<TestCalItem>>(
+                [go with { RoleValue = CalendarEventRole.Following, SourceValue = CalendarEventSource.FollowedTeacher }])));
+        await cut.WaitForStateAsync(() => cut.FindAll(".ff-pill").Count > 0);
+
+        await cut.InvokeAsync(() => cut.Find(".ff-row .ff-pill[data-category='role']").Click());
+        await cut.InvokeAsync(() => cut.FindAll(".ff-pop [role='checkbox']")[0].Click());
+        await cut.InvokeAsync(() => cut.FindAll(".ff-pop [role='checkbox']")[^1].Click());
+
+        // the class is ONE row (the key still names «стежу», because the value is on)
+        cut.WaitForAssertion(() => Assert.Equal(1, LinesOnToday(cut)));
+    }
+
+    // «Усі» is every role but «Стежу»: a followed row that is somehow in the window (a host that hands one over) is not shown until the value is chosen.
+    [Fact]
+    public async Task UnderAll_AFollowingRowInTheWindow_IsNotShown()
+    {
+        var today = StudioToday;
+        TestCalItem[] items =
+        [
+            Class("Teach", today, "hatha") with { RoleValue = CalendarEventRole.Teaching },
+            Class("Go", today, "hatha") with { RoleValue = CalendarEventRole.Attending },
+            FollowedClass("Yin", today),
+        ];
+        var cut = Render<FlowCalendar<TestCalItem>>(p => p
+            .Add(c => c.Mode, CalendarMode.Month)
+            .Add(c => c.LoadItems, (_, _) => Task.FromResult<IReadOnlyList<TestCalItem>>(items)));
+        await cut.WaitForStateAsync(() => cut.FindAll(".ff-pill").Count > 0);
+
+        cut.WaitForAssertion(() => Assert.Equal(2, LinesOnToday(cut)));
+    }
+
+    // 22j — no mode: a teacher's or a host's calendar (Creator) has the value too, and shows the followed classes it asked for — while every OTHER followed row stays off a creator's calendar (#7193).
+    [Fact]
+    public async Task ACreatorCalendar_OffersFollowing_ShowsWhatItAskedFor_AndStillDropsAnyOtherFollowedRow()
+    {
+        var today = StudioToday;
+        TestCalItem[] own =
+        [
+            Class("Teach", today, "hatha") with { RoleValue = CalendarEventRole.Teaching },
+            Class("Strange", today, "hatha") with { SourceValue = CalendarEventSource.FollowedStudio },
+        ];
+        var cut = Render<FlowCalendar<TestCalItem>>(p => p
+            .Add(c => c.Mode, CalendarMode.Month)
+            .Add(c => c.Role, CalendarRole.Creator)
+            .Add(c => c.CreateHref, "/admin/schedule/new")
+            .Add(c => c.LoadItems, (_, _) => Task.FromResult<IReadOnlyList<TestCalItem>>(own))
+            .Add(c => c.LoadFollowed, (_, _) => Task.FromResult<IReadOnlyList<TestCalItem>>([FollowedClass("Yin", today)])));
+        await cut.WaitForStateAsync(() => cut.FindAll(".ff-pill").Count > 0);
+        cut.WaitForAssertion(() => Assert.Equal(1, LinesOnToday(cut)));
+
+        await ChooseFollowingAsync(cut);
+
+        // «Стежу» alone narrows to the followed classes (the same narrowing every other role value does); the creator's own class is back when the value is turned off.
+        cut.WaitForAssertion(() => Assert.Equal(1, LinesOnToday(cut)));
+        Assert.Contains("Yin", cut.Markup);
+        Assert.DoesNotContain("Strange", cut.Markup);
+    }
+
+    // Review finding: the host took the loader away (a changed scope) while «Стежу» was chosen — the value must not stay chosen with nothing behind it, or the filter keeps only rows of a role nothing loads.
+    [Fact]
+    public async Task WhenTheFollowedLoaderGoesAway_TheChosenValueIsDropped_AndTheOwnRowsComeBack()
+    {
+        var (cut, _) = await RenderFollowable(FollowedClass("Yin", StudioToday));
+        await ChooseFollowingAsync(cut);
+        cut.WaitForAssertion(() => Assert.Equal(1, LinesOnToday(cut)));
+
+        cut.Render(p => p.Add(c => c.LoadFollowed, (Func<DateTimeOffset, DateTimeOffset, Task<IReadOnlyList<TestCalItem>>>?)null));
+
+        cut.WaitForAssertion(() => Assert.Equal(2, LinesOnToday(cut)));
+    }
+
+    [Fact]
+    public async Task WithoutALoaderForFollowed_TheValueIsNotOffered()
+    {
+        var today = StudioToday;
+        TestCalItem[] items =
+        [
+            Class("Teach", today, "hatha") with { RoleValue = CalendarEventRole.Teaching },
+            Class("Go", today, "hatha") with { RoleValue = CalendarEventRole.Attending },
+        ];
+        var cut = Render<FlowCalendar<TestCalItem>>(p => p
+            .Add(c => c.Mode, CalendarMode.Month)
+            .Add(c => c.LoadItems, (_, _) => Task.FromResult<IReadOnlyList<TestCalItem>>(items)));
+        await cut.WaitForStateAsync(() => cut.FindAll(".ff-pill").Count > 0);
+
+        await cut.InvokeAsync(() => cut.Find(".ff-row .ff-pill[data-category='role']").Click());
+
+        Assert.Equal(["Teaching", "Attending"], cut.FindAll(".ff-pop [role='checkbox']").Select(o => o.TextContent.Trim()).ToList());
+    }
+
+    [Fact]
+    public async Task ACalendarWithNoOwnRelationsAtAll_StillOffersFollowing_SoTheValueCanBeTurnedOn()
+    {
+        var calls = new List<int>();
+        var cut = Render<FlowCalendar<TestCalItem>>(p => p
+            .Add(c => c.Mode, CalendarMode.Month)
+            .Add(c => c.LoadItems, (_, _) => Task.FromResult<IReadOnlyList<TestCalItem>>([]))
+            .Add(c => c.LoadFollowed, (_, _) =>
+            {
+                calls.Add(1);
+                return Task.FromResult<IReadOnlyList<TestCalItem>>([FollowedClass("Yin", StudioToday)]);
+            }));
+        await cut.WaitForStateAsync(() => cut.FindAll(".ff-pill").Count > 0);
+
+        await ChooseFollowingAsync(cut);
+
+        Assert.Single(calls);
+        cut.WaitForAssertion(() => Assert.Equal(1, LinesOnToday(cut)));
+    }
+
     [Fact]
     public async Task FormatFilter_OffersTheFormatsTheWindowCarries_AndNarrowsByThem()
     {
@@ -2164,7 +2357,7 @@ public sealed class FlowCalendarTests : FlowOSTestContext
         Assert.Single(cut.FindAll(".fcal-line--src-teacher"));
     }
 
-    // #7226 — a followed row carries a word chip at the top of its right column (above the time); an own row
+    // #7226, 22m — a followed row carries the dashed chip «стежу» at the top of its right column (above the time), for a followed teacher and a followed space alike; an own row
     // carries none. The own row's time is the control: the side column rendered, the chip is absent from it.
     [Fact]
     public async Task Sources_DayPanelRows_NameTheirSourceInAChip_OwnRowsCarryNone()
@@ -2177,7 +2370,7 @@ public sealed class FlowCalendarTests : FlowOSTestContext
         cut.Find(".fcal-cell--today").Click();
 
         var words = cut.FindAll(".cdr .csm").Select(w => w.TextContent).ToList();
-        Assert.Equal(["Teacher", "Studio"], words);
+        Assert.Equal(["following", "following"], words);
 
         var sides = cut.FindAll(".cdr .cdr-side");
         Assert.Equal(3, sides.Count);
@@ -2201,7 +2394,7 @@ public sealed class FlowCalendarTests : FlowOSTestContext
                 Sourced("studio", CalendarEventSource.FollowedStudio)])));
         await cut.WaitForStateAsync(() => cut.FindAll(".fcal-week-item").Count == 3);
 
-        Assert.Equal(["Teacher", "Studio"], cut.FindAll(".fcal-week-item .csm").Select(c => c.TextContent).ToList());
+        Assert.Equal(["following", "following"], cut.FindAll(".fcal-week-item .csm").Select(c => c.TextContent).ToList());
 
         var rights = cut.FindAll(".fcal-week-item .fc-right");
         Assert.Equal(3, rights.Count);

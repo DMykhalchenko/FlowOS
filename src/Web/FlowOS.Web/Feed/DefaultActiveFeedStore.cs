@@ -179,6 +179,25 @@ internal sealed class DefaultActiveFeedStore : IActiveFeedStore
     public Func<DateTimeOffset, DateTimeOffset, Task<IReadOnlyList<IEventFeedItem>>> GetLoader(PlatformActorId actorId)
         => (from, to) => _student.GetAsync(actorId, from, to);
 
+    public Func<DateTimeOffset, DateTimeOffset, Task<IReadOnlyList<IEventFeedItem>>> GetFollowedLoader(PlatformActorId actorId, TenantId? tenantId)
+        => (from, to) => FollowedClassesAsync(actorId, tenantId, from, to);
+
+    // Both legs read the one follow edge through the sources «Обране» uses, so their public rules and blocks apply; a class reachable by both edges shows once. A source that
+    // fails degrades to nothing (SafeLoadAsync) — the same law every other source follows.
+    private async Task<IReadOnlyList<IEventFeedItem>> FollowedClassesAsync(PlatformActorId actorId, TenantId? tenantId, DateTimeOffset from, DateTimeOffset to)
+    {
+        var people = await SafeLoadAsync("calendar:followed-people", () => FollowedActorsIntentAsync(actorId, tenantId, from, to)).ConfigureAwait(false);
+        var studios = await SafeLoadAsync("calendar:followed-studios", () => FollowedStudiosAsync(actorId, tenantId, from, to)).ConfigureAwait(false);
+        return MergeFollowed(people, studios);
+    }
+
+    // The two legs merged by class and stamped Following — the role the calendar's «Стежу» keys on. Only the discovery DTO carries a role; any other shape passes through unstamped.
+    internal static IReadOnlyList<IEventFeedItem> MergeFollowed(IEnumerable<IEventFeedItem> people, IEnumerable<IEventFeedItem> studios) =>
+        [.. WithSource(people, CalendarEventSource.FollowedTeacher)
+            .Concat(WithSource(studios, CalendarEventSource.FollowedStudio))
+            .DistinctBy(i => i.Id)
+            .Select(i => i is DiscoverySlotFeedItemDto d ? d with { Role = CalendarEventRole.Following } : i)];
+
     // The calendar shows ALL of an actor's events over time — the union of every time-axis event feed
     // they own (bookings as a student + classes they teach + studio events they host), not just the
     // consumer feed. Without this the calendar used GetLoader (student-only), so a teacher/host's own
@@ -212,11 +231,9 @@ internal sealed class DefaultActiveFeedStore : IActiveFeedStore
             // relationship is not an event at an instant; an allowlist keeps the next such cell off too.
             if (!IsCalendarEventRole(group.Role))
                 continue;
-            // The calendar of a student is their OWN relations to classes — bookings, the queue, what they lead or own — and
-            // nothing they merely follow (owner 2026-10-22, 22m): the followed people's and spaces' classes come back only
-            // through the filter value «Роль · Стежу», off by default, which is not built yet (#8294). Until then a student
-            // who follows and has booked nothing has an empty calendar — no narrowing, because there is nothing to narrow.
-            // (It showed the followed OPEN slots from #5943 until #8308.)
+            // The calendar of a student is their OWN relations to classes — bookings, the queue, what they lead or own — and nothing they merely follow (owner 2026-10-22, 22m): the followed
+            // people's and spaces' classes come back only through the filter value «Роль · Стежу», off by default, which reads GetFollowedLoader. (They showed here, as the followed OPEN
+            // slots of #5943, until #8308.)
             var loader = group.Id == FeedGroupPolicy.ActualId ? ActualLoader(actorId, tenantId, actualFacet) : group.Loader;
             // Guard each contributing feed so one failing source doesn't blank the whole calendar.
             // Use the resolved actualFacet (not group.Role) for the "actual" group: group.Role is always

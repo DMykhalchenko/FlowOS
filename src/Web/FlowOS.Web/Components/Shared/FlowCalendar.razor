@@ -110,13 +110,17 @@
         {
             <div class="fcal-filter-row">
                 <FlowFilter Categories="FilterCategories" OnChange="OnFilterChangeAsync" OnReset="ResetFilterAsync" />
-                @if (_loaded.Any(i => i.CalendarRole is not null))
+                @if (FollowingOn || _loaded.Any(i => i.CalendarRole is not null))
                 {
                     @* The key of the dots (board: «● викладаю · ■ мій простір · ○ відвідую»); drawn only when the rows carry a role. *@
                     <div class="fcal-roles" aria-label="@Localizer["Calendar.RolesLegend"]">
                         <span class="fcal-roles-item"><span class="fcal-ev-dot fcal-ev-dot--teaching" aria-hidden="true"></span>@Localizer["Calendar.RoleTeaching"]</span>
                         <span class="fcal-roles-item"><span class="fcal-ev-dot fcal-ev-dot--space" aria-hidden="true"></span>@Localizer["Calendar.RoleOwnSpace"]</span>
                         <span class="fcal-roles-item"><span class="fcal-ev-dot fcal-ev-dot--attending" aria-hidden="true"></span>@Localizer["Calendar.RoleAttending"]</span>
+                        @if (FollowingOn)
+                        {
+                            <span class="fcal-roles-item"><span class="fcal-ev-dot fcal-ev-dot--following" aria-hidden="true"></span>@Localizer["Calendar.RoleFollowing"]</span>
+                        }
                     </div>
                 }
             </div>
@@ -290,7 +294,7 @@
                             @foreach (var it in c.Items.Take(DeskRowsMax))
                             {
                                 var row = it;
-                                <button type="button" class="fcal-ev @(row.EndUtc < DateTimeOffset.UtcNow ? "fcal-ev--past" : null)"
+                                <button type="button" class="fcal-ev @(row.EndUtc < DateTimeOffset.UtcNow ? "fcal-ev--past" : null) @(row.CalendarRole == CalendarEventRole.Following ? "fcal-ev--following" : null)"
                                         @onclick="() => SelectItem(row)" @onclick:stopPropagation="true">
                                     <span class="fcal-ev-dot @RoleDotClass(row)" aria-hidden="true"></span>
                                     <time class="fcal-ev-time" datetime="@row.StartUtc.ToString("O")">@StudioTime.ToDisplay(row.StartUtc).ToString("HH:mm", CultureInfo.InvariantCulture)</time>
@@ -375,6 +379,18 @@
                 <div class="fcal-pstate-actions">
                     <button type="button" class="fcal-pstate-btn fcal-pstate-btn--take" @onclick="Reload">@Localizer["Calendar.PhoneError.Retry"]</button>
                 </div>
+            </div>
+        }
+
+        @if (PhoneBoards && _mode == CalendarMode.Month && !RangeMode && _state == CalState.Loaded && FollowingOn)
+        {
+            @* 22m (board CalendarMonthFollow): with «Стежу» on, the key of the dots sits between the grid and the day — «викладаю · мій простір · відвідую · стежу». It is drawn only then: the
+               boards without «Стежу» have no key on the phone. *@
+            <div class="fcal-plegend" aria-label="@Localizer["Calendar.RolesLegend"]">
+                <span class="fcal-plegend-item"><span class="fcal-dot fcal-dot--teaching" aria-hidden="true"></span>@Localizer["Calendar.RoleTeaching"]</span>
+                <span class="fcal-plegend-item"><span class="fcal-dot fcal-dot--ownspace" aria-hidden="true"></span>@Localizer["Calendar.RoleOwnSpace"]</span>
+                <span class="fcal-plegend-item"><span class="fcal-dot fcal-dot--attending" aria-hidden="true"></span>@Localizer["Calendar.RoleAttending"]</span>
+                <span class="fcal-plegend-item"><span class="fcal-dot fcal-dot--following" aria-hidden="true"></span>@Localizer["Calendar.RoleFollowing"]</span>
             </div>
         }
 
@@ -614,6 +630,12 @@
     [Parameter, EditorRequired]
     public Func<DateTimeOffset, DateTimeOffset, Task<IReadOnlyList<TItem>>> LoadItems { get; set; } = default!;
 
+    // 22m / DEC-377 — the public classes of the people and spaces the viewer follows. Read ONLY while the «Роль» filter has «Стежу» on (it is off by default), merged into the
+    // window under the same rules as LoadItems; a class the viewer already has stays one row, by their own relation. Null = the host has no follows to offer, and the filter
+    // does not draw the value.
+    [Parameter]
+    public Func<DateTimeOffset, DateTimeOffset, Task<IReadOnlyList<TItem>>>? LoadFollowed { get; set; }
+
     [Parameter]
     public string EmptyMessage { get; set; } = string.Empty;
 
@@ -715,6 +737,7 @@
         CalendarEventRole.Teaching => "fcal-ev-dot--teaching",
         CalendarEventRole.OwnSpace => "fcal-ev-dot--space",
         CalendarEventRole.Attending => "fcal-ev-dot--attending",
+        CalendarEventRole.Following => "fcal-ev-dot--following",
         _ => "fcal-ev-dot--none",
     };
 
@@ -925,7 +948,7 @@
             return new WeekBlock(item, top, height, 100.0 * laneOf[item.Id] / lanesInCluster, 100.0 / lanesInCluster,
                 start.ToString("HH:mm", CultureInfo.InvariantCulture), state, tone,
                 // A row with no role is not «teaching»: it gets the neutral block, as its dot does in the month.
-                item.CalendarRole switch { CalendarEventRole.Teaching => "teaching", CalendarEventRole.OwnSpace => "space", CalendarEventRole.Attending => "attending", _ => "none" },
+                item.CalendarRole switch { CalendarEventRole.Teaching => "teaching", CalendarEventRole.OwnSpace => "space", CalendarEventRole.Attending => "attending", CalendarEventRole.Following => "following", _ => "none" },
                 ended);
         })];
     }
@@ -972,7 +995,7 @@
             };
             // «Роль» (D13-N5): the roles the loaded window carries, drawn when there are two or more — a single role has nothing to narrow to (C7 data, #8221).
             var roleOptions = RoleOptions;
-            if (roleOptions.Count >= 2)
+            if (roleOptions.Count >= 2 || LoadFollowed is not null)
                 categories.Add(new("role", Localizer["Filter.Category.Role"].Value, "clients", FilterCategoryKind.Multi,
                     roleOptions, [.. roleOptions.Where(o => _roles.Contains(o.Key)).Select(o => o.Key)]));
             // «Формат» (DeskCalWeek / DeskCalMonth): the wizard's three words, drawn when the window carries two or more of them — one format has nothing to narrow to.
@@ -1036,12 +1059,21 @@
             _ => "Wizard.Where.Offline",
         }].Value))];
 
-    private IReadOnlyList<FilterOption> RoleOptions => [.. _loaded
-        .Select(i => i.CalendarRole)
-        .OfType<CalendarEventRole>()
-        .Distinct()
-        .Order()
-        .Select(r => new FilterOption(RoleKey(r), RoleLabel(r)))];
+    // «Стежу» is offered whenever the host can load it (LoadFollowed): it is OFF by default, so no loaded row carries it until it is chosen — the other values are drawn from what the window has.
+    private IReadOnlyList<FilterOption> RoleOptions
+    {
+        get
+        {
+            var roles = _loaded.Select(i => i.CalendarRole).OfType<CalendarEventRole>().ToHashSet();
+            if (LoadFollowed is not null)
+                roles.Add(CalendarEventRole.Following);
+            return [.. roles.Order().Select(r => new FilterOption(RoleKey(r), RoleLabel(r)))];
+        }
+    }
+
+    private const string FollowingKey = "following";
+
+    private bool FollowingOn => LoadFollowed is not null && _roles.Contains(FollowingKey);
 
     private static string RoleKey(CalendarEventRole role) => role.ToString().ToLowerInvariant();
 
@@ -1052,22 +1084,27 @@
         {
             CalendarEventRole.Teaching => "Calendar.RoleTeaching",
             CalendarEventRole.OwnSpace => "Calendar.RoleOwnSpace",
+            CalendarEventRole.Following => "Calendar.RoleFollowing",
             _ => "Calendar.RoleAttending",
         }].Value;
         return char.ToUpper(word[0], CultureInfo.CurrentUICulture) + word[1..];
     }
 
-    private Task OnFilterChangeAsync(FilterChange change)
+    private async Task OnFilterChangeAsync(FilterChange change)
     {
+        var followingChanged = false;
         switch (change.CategoryId)
         {
             case "q":
                 _query = (change.Values.FirstOrDefault() ?? string.Empty).Trim();
                 break;
             case "role":
+                var wasFollowing = FollowingOn;
                 _roles.Clear();
                 foreach (var key in change.Values)
                     _roles.Add(key);
+                // «Стежу» is read only while it is on: turning it on (or off) changes what the window holds, not only what shows.
+                followingChanged = wasFollowing != FollowingOn;
                 break;
             case "status":
                 _statuses.Clear();
@@ -1086,20 +1123,25 @@
                 break;
         }
 
-        Rebuild();
-        return Task.CompletedTask;
+        if (followingChanged)
+            await LoadAsync();
+        else
+            Rebuild();
     }
 
     // «Скинути»: the filter's own categories back to their defaults (D13-F5); the old «Завершені / Закриті» tags are not the filter's and are not touched.
-    private Task ResetFilterAsync()
+    private async Task ResetFilterAsync()
     {
+        var wasFollowing = FollowingOn;
         _query = string.Empty;
         _disciplines.Clear();
         _roles.Clear();
         _formats.Clear();
         _statuses.Clear();
-        Rebuild();
-        return Task.CompletedTask;
+        if (wasFollowing)
+            await LoadAsync();
+        else
+            Rebuild();
     }
 
     private static bool IsClosed(TItem item) => item.RunAttendedCount is not null;
@@ -1110,14 +1152,15 @@
         // event is a student-role event and never belongs on it, whatever the loader handed over. The loader is
         // the first line (it no longer adds them); this is the second, so a host that passes a wider loader still
         // cannot show a Creator someone else's schedule.
+        // The one exception is «Стежу» (22m): a followed class the viewer asked for with the filter value is shown on any calendar, whatever else the viewer is.
         if (Role == CalendarRole.Creator)
-            items = [.. items.Where(i => i.CalendarSource == CalendarEventSource.Own)];
+            items = [.. items.Where(i => i.CalendarSource == CalendarEventSource.Own || i.CalendarRole == CalendarEventRole.Following)];
 
         return [.. items.Where(i => MatchesStatus(i)
                 && (_query.Length == 0 || FeedFilter.MatchesText(i, _query))
                 && (_disciplines.Count == 0 || FeedFilter.MatchesDisciplines(i, _disciplines))
                 && (_formats.Count == 0 || _formats.Contains(i.ClassFormat.ToString().ToLowerInvariant()))
-                && (_roles.Count == 0 || (i.CalendarRole is { } role && _roles.Contains(RoleKey(role)))))];
+                && (_roles.Count == 0 ? i.CalendarRole != CalendarEventRole.Following : (i.CalendarRole is { } role && _roles.Contains(RoleKey(role)))))];
     }
 
     private static string SourceLineClass(TItem item) => item.CalendarSource switch
@@ -1360,7 +1403,9 @@
 
     protected override async Task OnParametersSetAsync()
     {
-        if (ReferenceEquals(LoadItems, _loadedWith))
+        // The host took the followed loader away (no actor, a changed scope): the value cannot stay chosen, or the filter would keep only rows of a role nothing loads any more.
+        var droppedFollowing = LoadFollowed is null && _roles.Remove(FollowingKey);
+        if (ReferenceEquals(LoadItems, _loadedWith) && !droppedFollowing)
             return;
         _loadedWith = LoadItems;
         await LoadAsync();
@@ -1487,6 +1532,17 @@
 
     private async Task Reload() => await LoadAsync();
 
+    // 22m — the followed classes join the window only while «Стежу» is on; one the viewer already has (booked, led, in their space) is not added a second time.
+    private async Task<IReadOnlyList<TItem>> WithFollowedAsync(IReadOnlyList<TItem> items, DateTimeOffset from, DateTimeOffset to)
+    {
+        if (!FollowingOn)
+            return items;
+
+        var followed = await LoadFollowed!(from, to);
+        var own = items.Select(i => i.Id).ToHashSet();
+        return [.. items, .. followed.Where(f => !own.Contains(f.Id))];
+    }
+
     // #7299 — loads are serialized and last-wins. CalendarPage re-resolves the loader when the shell restores
     // the stored facet, so on a fresh circuit two loads start back to back (consumer roles, then the creator's).
     // Unserialized, the older one could finish last and overwrite the creator's data with the student's, and
@@ -1529,7 +1585,7 @@
                 }
                 else
                 {
-                    var items = await LoadItems(from, to);
+                    var items = await WithFollowedAsync(await LoadItems(from, to), from, to);
                     if (generation != _loadGeneration)
                         return;
                     _loaded = items;
@@ -1540,7 +1596,7 @@
             else
             {
                 var to = StudioTime.StartOfDay(StudioTime.ToDisplay(_weekStart).Date.AddDays(7));
-                var items = await LoadItems(_weekStart, to);
+                var items = await WithFollowedAsync(await LoadItems(_weekStart, to), _weekStart, to);
                 if (generation != _loadGeneration)
                     return;
                 _loaded = items;

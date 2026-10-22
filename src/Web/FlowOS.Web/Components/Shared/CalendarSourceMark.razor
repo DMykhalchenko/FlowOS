@@ -7,15 +7,13 @@
    docs/ui/pages/calendar/spec.md → Event sources. *@
 @if (Source != CalendarEventSource.Own)
 {
-    <span class="csm csm--@ChipClass">@Word</span>
+    @* 22m / DEC-377 (boards CalendarMonthFollow, DeskCalMonthFollow): a followed class of a teacher and of a space is marked the same way — the dashed chip «стежу» — because the
+       relation is one: the viewer follows. Which of the two it came from is not drawn. *@
+    <span class="csm csm--following">@Word</span>
 }
 
 @code {
     [Parameter, EditorRequired] public CalendarEventSource Source { get; set; }
 
-    private string ChipClass => Source == CalendarEventSource.FollowedStudio ? "studio" : "teacher";
-
-    private string Word => Source == CalendarEventSource.FollowedStudio
-        ? Localizer["Calendar.SourceStudio"]
-        : Localizer["Calendar.SourceTeacher"];
+    private string Word => Localizer["Calendar.RoleFollowing"];
 }
