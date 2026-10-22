@@ -26,6 +26,10 @@
     @* A new class says what «Чернетка» and «Створити заняття» do; an existing class has neither, and its overview says what a change does to those already booked
        (board W1-M5-06 EditOverview: «Зміна часу, місця чи ціни сповістить записаних. «Скасувати» — без змін.»). *@
     <p class="wzr-note">@(Model.IsEditing ? Shared["Wizard.Review.EditNote"] : Model.IsRequest ? Shared["Wizard.Review.RequestNote"] : Shared["Wizard.Review.Note"])</p>
+    @if (Model.IsEditing && OnDuplicate.HasDelegate)
+    {
+        <EventDuplicateRow OnClick="OnDuplicate" />
+    }
 </div>
 
 @code {
@@ -50,6 +54,9 @@
 
     // The teacher's own name: the «Хто» of a request is her (the board shows «Марія Бондар»).
     [Parameter] public string? OwnName { get; set; }
+
+    // «Дублювати заняття» (#8251): drawn only while editing an existing class and only when the page gave something to do about it.
+    [Parameter] public EventCallback OnDuplicate { get; set; }
 
     private static readonly CultureInfo Inv = CultureInfo.InvariantCulture;
 

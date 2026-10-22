@@ -443,6 +443,32 @@
             </div>
         }
 
+        @* #8251 (EventOwner / EventTeacher) — the host's «Скасувати»: the confirmation is a step of this sheet (D41-F6a), the reason is its required step, and FlowConfirmStep owns the dock
+           («Назад» and «Скасувати заняття») for as long as it is up — RefreshDock leaves it alone. The notice above carries a refusal, so the step is not given one of its own. *@
+        @if (_step == Step.CancelClass)
+        {
+            <div @ref="_stepRef">
+                <FlowConfirmStep Question="@Localizer["Slot.CancelQuestion"]"
+                                 ConfirmLabel="@Localizer["Slot.CancelConfirm"]"
+                                 ConfirmIcon="cancel"
+                                 DoneAnnouncement="@Localizer["Slot.CancelDone"]"
+                                 RequiredDone="@(!string.IsNullOrWhiteSpace(_hostCancelReason))"
+                                 RequiredHint="@Localizer["Slot.CancelReasonHint"]"
+                                 OnConfirm="CancelClassAsync"
+                                 OnBack="BackFromStep">
+                    <Facts>
+                        <strong>@_model.Title</strong>
+                        <div>@StudioTime.ToDisplay(_model.StartUtc).ToString("d MMM, HH:mm")</div>
+                    </Facts>
+                    <Consequences>@Localizer["Slot.CancelConsequences"]</Consequences>
+                    <RequiredStep>
+                        <input class="ev-reason" type="text" maxlength="120" aria-label="@Localizer["Detail.CancelReasonPlaceholder"]" placeholder="@Localizer["Detail.CancelReasonPlaceholder"]"
+                               value="@_hostCancelReason" @oninput="@(e => { _hostCancelReason = e.Value?.ToString() ?? string.Empty; })" />
+                    </RequiredStep>
+                </FlowConfirmStep>
+            </div>
+        }
+
         @* #7376 (D17-O3) — «Приєднатися»: the short-sheet body as a step. The dock carries «Назад · Приєднатись»; the key runs the join command
            first and only then opens the room (ActivateJoinLinkAsync). The link is never drawn — only the platform's name. *@
         @if (_step == Step.Join)
@@ -704,9 +730,17 @@
                 @* #3298 — a region heading now that the list is inline, not reached by a labelled dock key:
                    without it a list of names would appear below the capacity bar with no word for what it is.
                    Reuses «Хто записався» (Detail.SignUps) — the retired key's own label. *@
-                @if (!SignUpsKnownEmpty)
+                @* #8251 (EventOwnerAdd, the D15-S5 pattern) — «+ Додати» sits in the section header, where «Додати запис» (#6125) used to be a dock key. The header is drawn for an EMPTY list too when the host can add:
+                   the board shows the filled list only, and an empty class is exactly where the first booking has to be added. *@
+                @if (!SignUpsKnownEmpty || CanAddParticipant)
                 {
-                    <h2 class="ev-signup-heading">@Localizer["Detail.SignUps"]</h2>
+                    <div class="ev-signup-head">
+                        <h2 class="ev-signup-heading">@Localizer["Detail.SignUps"]</h2>
+                        @if (CanAddParticipant)
+                        {
+                            <button type="button" class="ev-signup-add" disabled="@_busy" @onclick="OpenAddParticipantFromDock">@Localizer["Detail.AddShort"]</button>
+                        }
+                    </div>
                 }
                 @if (!_signUpsLoaded)
                 {
@@ -1280,7 +1314,7 @@
 
     // #2494 — the detail has STEPS in its own body, not nested sheets. The dock morphs to the step (the
     // same mechanism it already uses for item-open), so nothing is ever rendered over the detail.
-    private enum Step { None, Cancel, Conduct, Reschedule, Pay, AddParticipant, Transfer, AddByPhone, WriteToBooked, Join }
+    private enum Step { None, Cancel, Conduct, Reschedule, Pay, AddParticipant, Transfer, AddByPhone, WriteToBooked, Join, CancelClass }
     private Step _step = Step.None;
     private BookingPayTiming? _payTiming;
 
@@ -1747,6 +1781,10 @@
         if (_step == Step.Join && !JoinLinkRevealed)
             _step = Step.None;
 
+        // #8251 — the host's «Скасувати» step is a FlowConfirmStep, which owns the dock («Назад» and the destructive key) for as long as it lives; entering ours would take it away.
+        if (_step == Step.CancelClass)
+            return;
+
         var keys = new List<DockKey> { DockKey.Exit(Localizer, EventCallback.Factory.Create(this, CloseAsync)) };
 
         // A STEP owns the dock while it is open (#2494): the body carries the input, the dock carries the
@@ -1899,49 +1937,44 @@
                     keys.Add(new DockKey(Localizer["Detail.Edit"].Value, "edit", EventCallback.Factory.Create(this, OpenVenuelessEditAsync), Enabled: !_busy));
                 }
 
-                // #6608 — «Дублювати»: ownership only, deliberately not time-gated — a class that has already
-                // happened is the main thing worth copying, and «Редагувати» above is withheld for it.
-                if (_ownsVenuelessSlot)
+                // #8251 (EventTeacher) — «Скасувати» is the board's third key; «Дублювати» (#6608) went inside «Змінити» (EditOverviewClone), so the dock holds Open · Змінити · Скасувати at most.
+                if (_ownsVenuelessSlot && CanCancelHostedClass)
+                {
+                    keys.Add(new DockKey(Localizer["Detail.Cancel"].Value, "cancel", EventCallback.Factory.Create(this, OpenCancelClass), Enabled: !_busy, Role: DockRoles.ConfirmOpener));
+                }
+
+                // #6608 — the same stopgap as the tenant dock below: a venue-less class that has begun has no «Змінити» to hold «Дублювати», so it stays a key there (нет доски, #8251).
+                if (_ownsVenuelessSlot && _model.StartUtc <= DateTimeOffset.UtcNow && keys.Count - 1 < DockContext.MaxKeys)
                 {
                     keys.Add(new DockKey(Localizer["Detail.Clone"].Value, "recurring", EventCallback.Factory.Create(this, OpenVenuelessCloneAsync), Enabled: !_busy));
                 }
 
+                // The board draws this dock without «Назад»: the sheet closes by swipe or a tap on the scrim (21f §2).
+                if (_ownsVenuelessSlot && keys.Count > 1)
+                    keys.RemoveAt(0);
+
                 _dockToken = Dock.Enter(new DockContext(
                     OnSave: EventCallback.Empty, SaveLabel: string.Empty,
-                    OnClose: () => { }, CloseLabel: string.Empty, Keys: DockKeyLimit.Cap(keys, Localizer["Dock.More"].Value, OpenMoreKeys)));
+                    OnClose: () => { }, CloseLabel: string.Empty, Keys: keys));
                 return;
             }
 
-            // #3353 — «Редагувати» moved off the hero and onto the dock, beside «Назад» (component-canon
-            // §6b's contextual-key pattern — the same shape «Провести заняття» below already uses). Same
-            // ownership gate as before (_canEdit) and the same time gate (#3297 — the domain refuses
-            // editing a started slot, so the key must not offer an action the aggregate rejects).
-            if (_canEdit && _model.StartUtc > DateTimeOffset.UtcNow)
-            {
-                keys.Add(new DockKey(Localizer["Detail.Edit"].Value, "edit", EventCallback.Factory.Create(this, OpenEditAsync), Enabled: !_busy));
-            }
+            // #8251 — the dock is what the board draws for the audience, in the board's order, and no key sits behind «Ще»: the host's EventOwner / EventTeacher is
+            // «Написати всім · Змінити · Скасувати», and EventOwnerStarted «Написати всім · Відмітити». «Додати запис» (#6125) moved to «+ Додати» in «Записані»
+            // (EventOwnerAdd) and «Дублювати» (#6608) inside «Змінити» (EditOverviewClone), so neither is a dock key any more.
 
-            // #6125 — a pre-class add-participant key, same ownership + not-yet-begun gates as «Редагувати»
-            // directly above (component-canon §6b's "create affordance" pattern applied to a second surface,
-            // not a second create pattern — see the spec). It reuses CreateSlotPage's own
-            // FlowParticipants/FlowClientPicker/BookingAdminClient.CreateBookingAsync mechanism.
-            if (_canEdit && _model.StartUtc > DateTimeOffset.UtcNow)
-            {
-                keys.Add(new DockKey(Localizer["Detail.AddParticipant"].Value, "plus", EventCallback.Factory.Create(this, OpenAddParticipantFromDock), Enabled: !_busy));
-            }
-
-            // #7451 (D24-C4) — «Написати записаним»: the ownership gate of «Редагувати» (_canEdit), not withheld once the class began, and
+            // #7451 (D24-C4) — «Написати всім»: the ownership gate of «Змінити» (_canEdit), not withheld once the class began, and
             // absent on a cancelled one — the cancel already told the booked, and this key is not the way to say it again.
             if (_canEdit && _model.Status != "Cancelled")
             {
                 keys.Add(new DockKey(Localizer["Detail.WriteToBooked"].Value, "inbox", EventCallback.Factory.Create(this, OpenWriteToBooked), Enabled: !_busy));
             }
 
-            // #6608 — «Дублювати»: same audience as «Редагувати» (_canEdit) but NOT time-gated and not withheld
-            // for a cancelled class — copying a class that already happened is the point.
-            if (_canEdit)
+            // #3353 — «Змінити» on the dock (component-canon §6b's contextual-key pattern). Same ownership gate (_canEdit) and the same time gate (#3297 —
+            // the domain refuses editing a started slot, so the key must not offer an action the aggregate rejects).
+            if (_canEdit && _model.StartUtc > DateTimeOffset.UtcNow)
             {
-                keys.Add(new DockKey(Localizer["Detail.Clone"].Value, "recurring", EventCallback.Factory.Create(this, OpenCloneAsync), Enabled: !_busy));
+                keys.Add(new DockKey(Localizer["Detail.Edit"].Value, "edit", EventCallback.Factory.Create(this, OpenEditAsync), Enabled: !_busy));
             }
 
             // #2278/#2488 — the host's roster. Host-only, never on a cancelled class, and NEVER BEFORE THE
@@ -1975,6 +2008,22 @@
             if (JoinLinkRevealed)
                 keys.Add(JoinEntryKey(isHostStaff: _canEdit || _canConduct));
 
+            // #8251 — «Скасувати» is the host's last key (EventOwner / EventTeacher), and the dock holds three. Inside the join window (the minutes before the class) «Відкрити» takes a place, so
+            // when the dock is full the host's «Скасувати» yields — the class is about to begin and «Змінити» still reaches «Скасувати подію». The board draws no online-entry key: нет доски,
+            // reported on #8251 as `EventDetail · онлайн-вхід`.
+            if (CanCancelHostedClass && keys.Count - 1 < DockContext.MaxKeys)
+            {
+                keys.Add(new DockKey(Localizer["Detail.Cancel"].Value, "cancel", EventCallback.Factory.Create(this, OpenCancelClass), Enabled: !_busy, Role: DockRoles.ConfirmOpener));
+            }
+
+            // #6608 — «Дублювати» went inside «Змінити» (EditOverviewClone), but «Змінити» is withheld once the class has begun, and copying a class that already happened is the main use of the
+            // copy. The boards draw neither «Змінити» nor «Дублювати» for a class that has begun (EventOwnerStarted), so it stays a dock key exactly where there is no «Змінити» to hold it, and only
+            // while the dock has a place: нет доски, reported on #8251 as `EventDetail · дублювання минулого заняття`.
+            if (_canEdit && _model.StartUtc <= DateTimeOffset.UtcNow && keys.Count - 1 < DockContext.MaxKeys)
+            {
+                keys.Add(new DockKey(Localizer["Detail.Clone"].Value, "recurring", EventCallback.Factory.Create(this, OpenCloneAsync), Enabled: !_busy));
+            }
+
             if (_myBookingId is not null)
             {
                 // #4344 — «Скасувати» is offered only while Booking.Cancel would still ACCEPT it. It used to
@@ -1988,12 +2037,21 @@
                 // key withheld only on a started class would still dead-end for the whole last day. The
                 // window is ASKED of the client rather than re-typed here, so this offer and the command
                 // CancelAsync issues read the same value and cannot drift.
-                if (CanCancelBooking)
-                    keys.Add(new DockKey(Localizer["Detail.Cancel"].Value, "cancel", EventCallback.Factory.Create(this, OpenCancelFromDock), DockKeyKind.Danger, Enabled: !_busy));
+                //
+                // #8251 (EventStudent) — the board draws «У календар · Скасувати запис»: the destructive key LAST, so it is added at the end of this block.
+                var cancelBookingKey = CanCancelBooking
+                    ? new DockKey(Localizer["Detail.CancelBooking"].Value, "cancel", EventCallback.Factory.Create(this, OpenCancelFromDock), DockKeyKind.Danger, Enabled: !_busy)
+                    : null;
                 // #2847 — «Перенести» is a move, not a destructive key: Primary, shown only for a FUTURE
                 // booking. Cancel refuses a class that has already begun, so offering a move on a started
                 // class would offer an action the aggregate refuses (detail-sheet law: keys = the guards).
-                if (_model.StartUtc > DateTimeOffset.UtcNow)
+                var offerReschedule = _model.StartUtc > DateTimeOffset.UtcNow;
+                var offerPay = _paymentState is { OwesPayment: true } && _model.StartUtc > DateTimeOffset.UtcNow;
+                // Join (inside the join window), Перенести, Сплатити and Скасувати запис can all be true only when the studio's cancellation window is shorter than the join window; the dock holds
+                // three and the board draws two, so the move yields (a cancel and a new booking does the same) — нет доски for «Перенести»: `EventDetail · перенесення запису`.
+                if (offerReschedule && keys.Count - 1 + 1 + (offerPay ? 1 : 0) + (cancelBookingKey is null ? 0 : 1) > DockContext.MaxKeys)
+                    offerReschedule = false;
+                if (offerReschedule)
                     keys.Add(new DockKey(Localizer["Detail.Reschedule"].Value, "schedule", EventCallback.Factory.Create(this, OpenRescheduleFromDock), DockKeyKind.Primary, Enabled: !_busy));
 
                 // #3402 — the key this whole fix exists for: an in-app booking that still needs an online
@@ -2016,7 +2074,7 @@
                 // DebtDetail's «Записати платіж»), same as any other debt, not through the future-booking
                 // prepay flow. The time-state banner above already tells the viewer why (#3081) — no new
                 // copy needed here.
-                if (_paymentState is { OwesPayment: true } && _model.StartUtc > DateTimeOffset.UtcNow)
+                if (offerPay)
                 {
                     // #5178 — the key names the VERB only. The amount is already a body row two lines up
                     // (the price row), and the dock's scarcest resource is width: on a three-key dock at
@@ -2027,6 +2085,9 @@
                     // a different defect from this one.
                     keys.Add(new DockKey(Localizer["Detail.Pay"].Value, "check", EventCallback.Factory.Create(this, () => OpenPayFromDock()), DockKeyKind.Primary, Enabled: !_busy));
                 }
+
+                if (cancelBookingKey is not null)
+                    keys.Add(cancelBookingKey);
             }
             // #2523 — no booking key on a class the viewer RUNS. Not «Записатися» and not «Долучитись»
             // either: joining the waitlist for your own class is the same nonsense one step removed. The
@@ -2070,11 +2131,16 @@
                 // The amount is never in the key (#5178).
                 keys.Add(new DockKey(Localizer["Detail.Book"].Value, "check", EventCallback.Factory.Create(this, BookFromDockAsync), DockKeyKind.Primary, Enabled: !_busy));
             }
+
+            // #8251 — the boards draw the dock of the class's host (EventOwner, EventTeacher) and of a booked student (EventStudent) without «Назад»: the sheet closes by swipe or a tap on the scrim
+            // (21f §2), and the keys the board names are the whole dock. A host or a student with nothing else to offer keeps «Назад» — never a dead end.
+            if (keys.Count > 1 && _model.TenantId is not null && (_canEdit || _myBookingId is not null))
+                keys.RemoveAt(0);
         }
 
         _dockToken = Dock.Enter(new DockContext(
             OnSave: EventCallback.Empty, SaveLabel: string.Empty,
-            OnClose: () => { }, CloseLabel: string.Empty, Keys: DockKeyLimit.Cap(keys, Localizer["Dock.More"].Value, OpenMoreKeys)));
+            OnClose: () => { }, CloseLabel: string.Empty, Keys: keys));
     }
 
     private Task CloseAsync() => OnClose.InvokeAsync();
@@ -2161,6 +2227,73 @@
 
     private Task OpenCancelFromDock() { if (_busy) return Task.CompletedTask; EnterStep(Step.Cancel); return Task.CompletedTask; }
 
+    // #8251 — the host's «Скасувати» (EventOwner / EventTeacher): offered where ScheduleSlot.Cancel would still ACCEPT it — a class that has not begun (it refuses a started one with
+    // schedule.slot_already_started) and is not already cancelled (it does not refuse that, it raises ClassCancelled a second time). The audience is the one that may edit the class: the studio's
+    // host for a tenant class, the owning practitioner for a venue-less one (CancelSlotHandler re-checks that owner for the null-tenant path).
+    private bool CanCancelHostedClass =>
+        _model is not null
+        && (_model.TenantId is null ? _ownsVenuelessSlot : _canEdit)
+        && _model.Status != "Cancelled"
+        && _model.StartUtc > DateTimeOffset.UtcNow;
+
+    // #6608 — «Дублювати» opens the CREATE form prefilled from this class. The link carries only the source
+    // id; the create page re-reads it through the same tenant/ownership-scoped query edit uses, so nothing is
+    // copied server-side until the person saves.
+    private Task OpenCloneAsync()
+    {
+        if (_busy) return Task.CompletedTask;
+        Nav.NavigateTo($"/admin/schedule/new?from={SlotId}");
+        return Task.CompletedTask;
+    }
+
+    private Task OpenVenuelessCloneAsync()
+    {
+        if (_busy) return Task.CompletedTask;
+        Nav.NavigateTo($"/practitioner/events/new?from={SlotId}");
+        return Task.CompletedTask;
+    }
+
+    // #6125 — a pre-class add-participant door, the ownership + not-yet-begun gates the dock key had; OpenAddParticipantFromDock re-checks both.
+    private bool CanAddParticipant => _model is { TenantId: not null } && _canEdit && _model.StartUtc > DateTimeOffset.UtcNow;
+
+    private string _hostCancelReason = string.Empty;
+
+    private Task OpenCancelClass()
+    {
+        if (_busy || !CanCancelHostedClass) return Task.CompletedTask;
+        _hostCancelReason = string.Empty;
+        EnterStep(Step.CancelClass);
+        return Task.CompletedTask;
+    }
+
+    // The step's confirm: true = the class is cancelled (the step closes and the detail re-reads, so the dock and the body say so); false = the refusal is in the notice and the step stays.
+    private async Task<bool> CancelClassAsync()
+    {
+        if (_busy || _model is null || !CanCancelHostedClass || string.IsNullOrWhiteSpace(_hostCancelReason))
+            return false;
+
+        _busy = true;
+        _notice = null;
+        StateHasChanged();
+        try
+        {
+            await Client.CancelClassAsync(_model.TenantId is { } tenantId ? new TenantId(tenantId) : null, _actor.GetValueOrDefault(), SlotId, _hostCancelReason.Trim(), CancellationToken.None);
+            _busy = false;
+            _step = Step.None;
+            await LoadAsync();
+            await OnBookingChanged.InvokeAsync();
+            return true;
+        }
+        catch (InvalidOperationException ex)
+        {
+            _notice = DomainErrorLocalizer.Localize(ex.Message);
+        }
+
+        _busy = false;
+        StateHasChanged();
+        return false;
+    }
+
     // #3353 — the dock's «Редагувати» key: a plain navigation to the admin edit form, same destination the
     // retired hero link used. Not a step (nothing here is a body input the dock would confirm) — it leaves
     // the detail entirely, the same shape as the deep-link page it navigates to.
@@ -2179,23 +2312,6 @@
     {
         if (_busy) return Task.CompletedTask;
         Nav.NavigateTo($"/practitioner/events/{SlotId}/edit");
-        return Task.CompletedTask;
-    }
-
-    // #6608 — «Дублювати» opens the CREATE form prefilled from this class. The link carries only the source
-    // id; the create page re-reads it through the same tenant/ownership-scoped query edit uses, so nothing is
-    // copied server-side until the person saves.
-    private Task OpenCloneAsync()
-    {
-        if (_busy) return Task.CompletedTask;
-        Nav.NavigateTo($"/admin/schedule/new?from={SlotId}");
-        return Task.CompletedTask;
-    }
-
-    private Task OpenVenuelessCloneAsync()
-    {
-        if (_busy) return Task.CompletedTask;
-        Nav.NavigateTo($"/practitioner/events/new?from={SlotId}");
         return Task.CompletedTask;
     }
 

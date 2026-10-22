@@ -281,6 +281,11 @@ public interface IEventDetailClient
     // so the caller can name the conflicting time instead of a "conflicts" banner with nothing to check.
     Task<FlowOS.Web.Practitioner.PractitionerCalendarConflictDto?> GetCalendarConflictAsync(
         Guid slotId, PlatformActorId instructorActorId, DateTimeOffset startUtc, DateTimeOffset endUtc, CancellationToken cancellationToken);
+
+    // #8251 — the host's «Скасувати» on the dock (EventOwner / EventTeacher): the same CancelSlotCommand SlotDetail and the edit form send, from the sheet that has the class open. A tenant
+    // class is cancelled under its tenant; a venue-less one (tenantId null) under the practitioner who owns it, the handler re-checking that. A default so a test double that does not care stays valid.
+    Task CancelClassAsync(TenantId? tenantId, PlatformActorId actorId, Guid slotId, string reasonCode, CancellationToken cancellationToken)
+        => throw new NotSupportedException();
 }
 
 public sealed class EventDetailClient : IEventDetailClient
@@ -1155,5 +1160,14 @@ public sealed class EventDetailClient : IEventDetailClient
             .HandleAsync(new FlowOS.Web.Practitioner.GetPractitionerCalendarConflictsQuery(instructorActorId, startUtc, endUtc), cancellationToken)
             .ConfigureAwait(false);
         return conflicts.FirstOrDefault(c => c.SessionId == slotId);
+    }
+
+    public async Task CancelClassAsync(TenantId? tenantId, PlatformActorId actorId, Guid slotId, string reasonCode, CancellationToken cancellationToken)
+    {
+        await using var scope = _scopeFactory.CreateAsyncScope();
+        var handler = scope.ServiceProvider.GetRequiredService<FlowOS.Modules.Scheduling.Application.Commands.CancelSlotHandler>();
+        await handler.HandleAsync(
+            new FlowOS.Modules.Scheduling.Application.Commands.CancelSlotCommand(tenantId, new ScheduleSlotId(slotId), reasonCode, RequestingActorId: tenantId is null ? actorId : null),
+            cancellationToken).ConfigureAwait(false);
     }
 }
