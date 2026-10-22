@@ -1,0 +1,227 @@
+@* SPDX-License-Identifier: Apache-2.0 *@
+@* EventOwnerView — the detail of a class the person OWNS THE SPACE of, in two combinations (DEC-377 / #8350):
+   · LEADS it herself (board EventOwnerLeads): the leader's set — the booked list WITH the students' notes — united with the space's extras — the sum of payments;
+   · is BOOKED on it, someone else leading (board EventOwnerBooked, filter «Усі»): the space's view, with her own booking on top and no notes — those are the leader's.
+   One detail, never two. The component is handed the roster the roster client composed for exactly that role, and has no parameter for anything a lesser role would not be given. The dock
+   is EventDetail's own — the host's three keys; the viewer's own booking is cancelled from the band under the title, which is why the dock never holds four.
+   «Замінити ведучу» / «Замінити» (the boards draw it beside the leader) is not drawn: the substitution it opens (Subst) is not built — a task under #8294. *@
+@using FlowOS.Web.Booking
+@using FlowOS.Web.Components.Shared
+@inject IStringLocalizer<PublicResource> Localizer
+@inject FlowOS.Web.Scheduling.StudioTime StudioTime
+
+<div class="eov">
+    <div class="eov-eyebrow">@Eyebrow</div>
+    <h2 class="eov-title"><span class="eov-dot" aria-hidden="true"></span>@Title</h2>
+    <p class="eov-when">@WhenText</p>
+
+    @* Board EventOwnerBooked: the viewer's own booking, and the way out of it, on top of the space's view. «абонемент» only when her own row says the seat is drawn from one. *@
+    @if (OwnRow is not null)
+    {
+        <div class="eov-own" role="status">
+            <span>@OwnBookingText</span>
+            @if (CanCancelOwn)
+            {
+                <button type="button" class="eov-own-cancel" disabled="@Busy" @onclick="OnCancelOwn">@Localizer["EventOwner.CancelOwn"]</button>
+            }
+        </div>
+    }
+
+    <div class="eov-strip @(YouLead ? "" : "eov-strip--three")" role="group" aria-label="@Localizer["EventOwner.StripAria"]">
+        <div class="eov-cell"><div class="eov-num">@Roster.Registered / @Roster.Capacity</div><div class="eov-cap">@Localizer["EventOwner.Booked"]</div></div>
+        @if (YouLead)
+        {
+            <div class="eov-cell"><div class="eov-num">@Roster.Paid</div><div class="eov-cap">@Localizer["EventOwner.Paid"]</div></div>
+            <div class="eov-cell"><div class="eov-num">@Roster.Queued</div><div class="eov-cap">@Localizer["EventOwner.Queued"]</div></div>
+            <div class="eov-cell"><div class="eov-num">@Money(Roster.PaidKopecks ?? 0)</div><div class="eov-cap">@Localizer["EventOwner.Sum"]</div></div>
+        }
+        else
+        {
+            @* EventOwnerBooked draws three: the sum under «оплачено» (the money received), and the queue. *@
+            <div class="eov-cell"><div class="eov-num">@Money(Roster.PaidKopecks ?? 0)</div><div class="eov-cap">@Localizer["EventOwner.Received"]</div></div>
+            <div class="eov-cell"><div class="eov-num">@Roster.Queued</div><div class="eov-cap">@Localizer["EventOwner.Queued"]</div></div>
+        }
+    </div>
+
+    @if (!string.IsNullOrWhiteSpace(LeaderName))
+    {
+        <h3 class="eov-label"><span>@Localizer["EventFollower.Leads"]</span></h3>
+        <div class="eov-row">
+            <span class="eov-face eov-face--leader" aria-hidden="true">@NameInitials.Of(LeaderName)</span>
+            <span class="eov-row-tx">
+                <span class="eov-name">@LeaderName</span>
+                <span class="eov-sub">@Localizer[YouLead ? "EventOwner.YouOwner" : "EventOwner.Leader"]</span>
+            </span>
+        </div>
+    }
+
+    @if (Roster.Rows.Count > 0)
+    {
+        <h3 class="eov-label">
+            <span>@Localizer["EventOwner.Roster"]</span>
+            @* «+ Додати» (board EventOwnerAdd) takes the place of the hint where the host may add a booking; the board draws no header with both. *@
+            @if (CanAdd)
+            {
+                <button type="button" class="eov-add" disabled="@Busy" @onclick="OnAdd">@Localizer["Detail.AddShort"]</button>
+            }
+            else
+            {
+                <span class="eov-hint">@Localizer[YouLead ? "EventOwner.NotesHint" : "EventOwner.NotesHintLeaderOnly"]</span>
+            }
+        </h3>
+        @foreach (var row in Visible)
+        {
+            <div class="eov-row">
+                <span class="eov-face" aria-hidden="true">@NameInitials.Of(row.Name)</span>
+                <span class="eov-row-tx eov-row-tx--pad">
+                    <span class="eov-name">
+                        @Named(row.Name)@(IsOwn(row) ? $" ({Localizer["EventOwner.You"].Value})" : string.Empty)
+                        @if (row.FirstTime)
+                        {
+                            <span class="eov-badge eov-badge--first">@Localizer["EventOwner.First"]</span>
+                        }
+                        @if (row.Payment == BookingPaymentMark.AwaitingPayment)
+                        {
+                            <span class="eov-badge eov-badge--owed">@Localizer["EventOwner.Unpaid"]</span>
+                        }
+                    </span>
+                    @if (!string.IsNullOrWhiteSpace(row.Note))
+                    {
+                        <span class="eov-note">@Localizer["EventOwner.Note", row.Note]</span>
+                    }
+                </span>
+                @switch (row.Payment)
+                {
+                    case BookingPaymentMark.Paid:
+                        <span class="eov-pay">@Localizer["EventOwner.PaidMark"]<br />@Money(row.PaidKopecks)</span>
+                        break;
+                    case BookingPaymentMark.Membership:
+                        <span class="eov-pay">@Localizer["EventOwner.Membership"]</span>
+                        break;
+                }
+            </div>
+        }
+
+        @if (_expanded && Roster.Queue.Count > 0)
+        {
+            <h3 class="eov-label"><span>@Localizer["EventOwner.QueueLabel"]</span></h3>
+            @foreach (var waiting in Roster.Queue)
+            {
+                <div class="eov-row">
+                    <span class="eov-face" aria-hidden="true">@NameInitials.Of(waiting.Name)</span>
+                    <span class="eov-row-tx"><span class="eov-name">@Named(waiting.Name)</span></span>
+                    <span class="eov-pay">@waiting.Position</span>
+                </div>
+            }
+        }
+
+        @if (Hidden > 0 || (Roster.Queued > 0 && !_expanded))
+        {
+            <button type="button" class="eov-more" aria-expanded="@(_expanded ? "true" : "false")" @onclick="Toggle">@MoreText</button>
+        }
+        else if (_expanded)
+        {
+            <button type="button" class="eov-more" aria-expanded="true" @onclick="Toggle">@Localizer["EventOwner.Less"]</button>
+        }
+    }
+
+    @if (!string.IsNullOrWhiteSpace(Notice))
+    {
+        <p class="flow-inline-message" role="status">@Notice</p>
+    }
+</div>
+
+@code {
+    private const int CollapsedRows = 3;
+
+    [Parameter, EditorRequired] public string Title { get; set; } = string.Empty;
+    [Parameter, EditorRequired] public DateTimeOffset StartUtc { get; set; }
+    [Parameter, EditorRequired] public DateTimeOffset EndUtc { get; set; }
+    [Parameter] public string SpaceName { get; set; } = string.Empty;
+    [Parameter] public string? HallName { get; set; }
+    // The person who leads the class: the viewer herself in EventOwnerLeads, someone else in EventOwnerBooked; blank when the class has no leader to name.
+    [Parameter] public string LeaderName { get; set; } = string.Empty;
+
+    // True for EventOwnerLeads (the viewer leads and owns the space), false for EventOwnerBooked (she owns the space and is booked on a class someone else leads).
+    [Parameter] public bool YouLead { get; set; } = true;
+
+    // The viewer's own booking (EventOwnerBooked): which row of the roster is hers, and whether the band offers to cancel it.
+    [Parameter] public Guid? OwnBookingId { get; set; }
+    [Parameter] public bool CanCancelOwn { get; set; }
+    [Parameter] public EventCallback OnCancelOwn { get; set; }
+    [Parameter, EditorRequired] public ClassRosterView Roster { get; set; } = default!;
+    [Parameter] public string? Notice { get; set; }
+    [Parameter] public bool CanAdd { get; set; }
+    [Parameter] public bool Busy { get; set; }
+    [Parameter] public EventCallback OnAdd { get; set; }
+
+    private bool _expanded;
+
+    private ClassRosterRow? OwnRow => !YouLead && OwnBookingId is { } own ? Roster.Rows.FirstOrDefault(r => r.BookingId == own) : null;
+
+    private bool IsOwn(ClassRosterRow row) => OwnRow is { } own && own.BookingId == row.BookingId;
+
+    private string OwnBookingText => OwnRow?.Payment == BookingPaymentMark.Membership
+        ? $"{Localizer["EventOwner.YouBooked"]} · {Localizer["EventOwner.Membership"]}"
+        : Localizer["EventOwner.YouBooked"].Value;
+
+    private IEnumerable<ClassRosterRow> Visible => _expanded ? Roster.Rows : Roster.Rows.Take(CollapsedRows);
+
+    private int Hidden => Math.Max(0, Roster.Rows.Count - CollapsedRows);
+
+    private void Toggle() => _expanded = !_expanded;
+
+    private string Named(string name) => string.IsNullOrWhiteSpace(name) ? Localizer["Detail.UnnamedParticipant"].Value : name;
+
+    private static string Money(long kopecks)
+        => (kopecks / 100m).ToString("#,0.##", MoneyFormat) + " ₴";
+
+    // «2 700 ₴»: a non-breaking space between thousands, as the board sets it.
+    private static readonly System.Globalization.NumberFormatInfo MoneyFormat = new() { NumberGroupSeparator = " ", NumberDecimalSeparator = "," };
+
+    // «Ще 6 записаних · Черга 2» — the board's one link under the list; the part that has nothing to say is left out.
+    private string MoreText
+    {
+        get
+        {
+            if (_expanded)
+                return Localizer["EventOwner.Less"].Value;
+
+            var parts = new List<string>();
+            if (Hidden > 0)
+                parts.Add(FlowOS.Web.Profile.ProfileMetaFormatter.Plural(Localizer, "EventOwner.More", Hidden));
+            // EventOwnerBooked says only how many more are booked: the queue is a cell of its own in its strip.
+            if (Roster.Queued > 0 && (YouLead || Hidden == 0))
+                parts.Add(string.Format(System.Globalization.CultureInfo.CurrentCulture, Localizer["EventOwner.QueueCount"].Value, Roster.Queued));
+            return string.Join(" · ", parts);
+        }
+    }
+
+    private string WhenText
+    {
+        get
+        {
+            var start = StudioTime.ToDisplay(StartUtc);
+            var end = StudioTime.ToDisplay(EndUtc);
+            var when = $"{start:ddd, d MMMM} · {start:HH:mm}–{end:HH:mm}";
+            return string.IsNullOrWhiteSpace(HallName) ? when : $"{when} · {HallName}";
+        }
+    }
+
+    // «Простір · ви ведете · через 2 дні» — the space, why the class is on this person's screen, and how far away it is.
+    private string Eyebrow
+    {
+        get
+        {
+            var days = (StudioTime.ToDisplay(StartUtc).Date - StudioTime.Today).Days;
+            var away = days switch
+            {
+                <= 0 => Localizer["EventFollower.Today"].Value,
+                1 => Localizer["EventFollower.Tomorrow"].Value,
+                _ => FlowOS.Web.Profile.ProfileMetaFormatter.Plural(Localizer, "EventFollower.InDays", days),
+            };
+            var why = YouLead ? $"{Localizer["EventOwner.Leading"]} · " : string.Empty;
+            return string.IsNullOrWhiteSpace(SpaceName) ? $"{why}{away}" : $"{SpaceName} · {why}{away}";
+        }
+    }
+}

@@ -5962,8 +5962,8 @@ public sealed class EventDetailPageTests : FlowOSTestContext
 
         var cut = RenderAsHost(id, tenantId);
 
-        cut.WaitForAssertion(() => Assert.Single(cut.FindAll(".eol")));
-        var text = cut.Find(".eol").TextContent.Replace("\u00A0", " ");
+        cut.WaitForAssertion(() => Assert.Single(cut.FindAll(".eov")));
+        var text = cut.Find(".eov").TextContent.Replace("\u00A0", " ");
         Assert.Contains("Ірина Шевчук", text);
         Assert.Contains("note: після травми коліна", text);
         Assert.Contains("300 ₴", text);
@@ -5982,7 +5982,7 @@ public sealed class EventDetailPageTests : FlowOSTestContext
         var cut = RenderAsHost(id, tenantId);
 
         var dock = Services.GetRequiredService<ShellDockState>();
-        cut.WaitForAssertion(() => Assert.Single(cut.FindAll(".eol")));
+        cut.WaitForAssertion(() => Assert.Single(cut.FindAll(".eov")));
         Assert.Equal(["Message those booked", "Edit", "Cancel"], dock.AllKeys().Select(k => k.Label).ToArray());
     }
 
@@ -5997,7 +5997,7 @@ public sealed class EventDetailPageTests : FlowOSTestContext
         var cut = RenderAsHost(id, tenantId);
 
         cut.WaitForAssertion(() => Assert.NotEmpty(cut.FindAll(".ev-hero")));
-        Assert.Empty(cut.FindAll(".eol"));
+        Assert.Empty(cut.FindAll(".eov"));
         Assert.Equal(0, access.Calls);
         Assert.Equal(0, roster.Calls);
     }
@@ -6013,7 +6013,7 @@ public sealed class EventDetailPageTests : FlowOSTestContext
         var cut = RenderAsHost(id, tenantId);
 
         cut.WaitForAssertion(() => Assert.NotEmpty(cut.FindAll(".ev-hero")));
-        Assert.Empty(cut.FindAll(".eol"));
+        Assert.Empty(cut.FindAll(".eov"));
         Assert.Equal(1, access.Calls);   // the positive half: it WAS asked, and the facet is what kept the old body
         Assert.Equal(0, roster.Calls);
     }
@@ -6034,7 +6034,7 @@ public sealed class EventDetailPageTests : FlowOSTestContext
         var cut = RenderAsHost(id, tenantId);
 
         cut.WaitForAssertion(() => Assert.NotEmpty(cut.FindAll(".ev-hero")));
-        Assert.Empty(cut.FindAll(".eol"));
+        Assert.Empty(cut.FindAll(".eov"));
         Assert.Equal(0, roster.Calls);
     }
 
@@ -6051,7 +6051,7 @@ public sealed class EventDetailPageTests : FlowOSTestContext
         var cut = RenderAsHost(id, tenantId);
 
         cut.WaitForAssertion(() => Assert.NotEmpty(cut.FindAll(".ev-hero")));
-        Assert.Empty(cut.FindAll(".eol"));
+        Assert.Empty(cut.FindAll(".eov"));
         Assert.Equal(1, roster.Calls);   // the positive half: it WAS asked
     }
 
@@ -6064,13 +6064,100 @@ public sealed class EventDetailPageTests : FlowOSTestContext
         UseOwnerLeadsDetail(flagOn: true, LeadsOwnClass, OwnerLeadsRoster());
 
         var cut = RenderAsHost(id, tenantId);
-        cut.WaitForAssertion(() => Assert.Single(cut.FindAll(".eol-add")));
+        cut.WaitForAssertion(() => Assert.Single(cut.FindAll(".eov-add")));
 
-        cut.Find(".eol-add").Click();
+        cut.Find(".eov-add").Click();
 
-        cut.WaitForAssertion(() => Assert.Empty(cut.FindAll(".eol")));
+        cut.WaitForAssertion(() => Assert.Empty(cut.FindAll(".eov")));
         var dock = Services.GetRequiredService<ShellDockState>();
         cut.InvokeAsync(() => dock.AllKeys().First(k => k.Label == "Back").OnClick.InvokeAsync());
-        cut.WaitForAssertion(() => Assert.Single(cut.FindAll(".eol")));
+        cut.WaitForAssertion(() => Assert.Single(cut.FindAll(".eov")));
+    }
+
+    // ── Board EventOwnerBooked: the host owns the space and is BOOKED on a class someone else leads (filter «Усі») ───────────────────────
+
+    private static readonly EventAccessResult OwnsSpaceAndBooked = AccessFor(
+        PersonOccurrenceRoles.OwnSpace | PersonOccurrenceRoles.Attending,
+        FlowOS.Modules.Scheduling.Domain.ValueObjects.OccurrenceRelationFlags.Booked, inOwnSpace: true);
+
+    private FlowOS.Web.Booking.ClassRosterView OwnerBookedRoster(Guid ownBooking, FlowOS.Web.Booking.ClassRosterRole role = FlowOS.Web.Booking.ClassRosterRole.Space) => new(
+        role, 12, 2, 0, 2, 0, 0, 60000,
+        [
+            new FlowOS.Web.Booking.ClassRosterRow(ownBooking, Guid.NewGuid(), "Олена Коваль", false, "Confirmed", null, FlowOS.Web.Components.Shared.BookingPaymentMark.Paid, null, 30000),
+            new FlowOS.Web.Booking.ClassRosterRow(Guid.NewGuid(), Guid.NewGuid(), "Ірина Шевчук", true, "Confirmed", null, FlowOS.Web.Components.Shared.BookingPaymentMark.Paid, null, 30000),
+        ],
+        []);
+
+    private EventDetailViewModel OwnerBookedModel(Guid id, Guid tenantId)
+        => new(id, "Вечірня віньяса", Upcoming, Upcoming.AddHours(1), "Простір Дихання", tenantId, "Марія Бондар", Guid.NewGuid(), 12, 2, "BookingOpen", "Світлий зал", 30000);
+
+    [Fact]
+    public void TheHostBookedOnAClassOfHerSpace_SeesTheOwnerBookedView_AndTheDockIsTheHostsThreeKeys()
+    {
+        var id = Guid.NewGuid();
+        var tenantId = Guid.NewGuid();
+        var booking = Guid.NewGuid();
+        UseClient(OwnerBookedModel(id, tenantId), myBooking: booking);
+        UseOwnerLeadsDetail(flagOn: true, OwnsSpaceAndBooked, OwnerBookedRoster(booking));
+
+        var cut = RenderAsHost(id, tenantId);
+
+        var dock = Services.GetRequiredService<ShellDockState>();
+        cut.WaitForAssertion(() => Assert.Single(cut.FindAll(".eov")));
+        Assert.Contains("You are booked", cut.Find(".eov-own").TextContent);
+        Assert.Contains("Марія Бондар", cut.Find(".eov").TextContent);
+        Assert.Empty(cut.FindAll(".ev-hero, .ev-signup-row"));
+        // The old body's dock held FOUR keys here (message · edit · cancel · cancel booking) and threw dock.too_many_keys: the own booking is cancelled from the band instead.
+        Assert.Equal(["Message those booked", "Edit", "Cancel"], dock.AllKeys().Select(k => k.Label).ToArray());
+    }
+
+    [Fact]
+    public void TheCancelOnTheBand_OpensTheOwnBookingsCancelStep_WhichHasTheSheetToItself()
+    {
+        var id = Guid.NewGuid();
+        var tenantId = Guid.NewGuid();
+        var booking = Guid.NewGuid();
+        UseClient(OwnerBookedModel(id, tenantId), myBooking: booking);
+        UseOwnerLeadsDetail(flagOn: true, OwnsSpaceAndBooked, OwnerBookedRoster(booking));
+
+        var cut = RenderAsHost(id, tenantId);
+        cut.WaitForAssertion(() => Assert.Single(cut.FindAll(".eov-own-cancel")));
+
+        cut.Find(".eov-own-cancel").Click();
+
+        cut.WaitForAssertion(() => Assert.Empty(cut.FindAll(".eov")));
+        var dock = Services.GetRequiredService<ShellDockState>();
+        Assert.Contains(dock.AllKeys(), k => k.Label == "Back");
+    }
+
+    [Fact]
+    public void AHostOfTheSpaceWithNoBooking_KeepsTheOldBody_AndTheRosterIsNotAsked()
+    {
+        var id = Guid.NewGuid();
+        var tenantId = Guid.NewGuid();
+        UseClient(OwnerBookedModel(id, tenantId));
+        var (access, roster) = UseOwnerLeadsDetail(flagOn: true, AccessFor(PersonOccurrenceRoles.OwnSpace, FlowOS.Modules.Scheduling.Domain.ValueObjects.OccurrenceRelationFlags.None, inOwnSpace: true), OwnerBookedRoster(Guid.NewGuid()));
+
+        var cut = RenderAsHost(id, tenantId);
+
+        cut.WaitForAssertion(() => Assert.NotEmpty(cut.FindAll(".ev-hero")));
+        Assert.Empty(cut.FindAll(".eov"));
+        Assert.Equal(1, access.Calls);   // the positive half: it WAS asked
+        Assert.Equal(0, roster.Calls);
+    }
+
+    [Fact]
+    public void TheBookingRead_NotTheStoredRelation_DecidesThatTheHostIsBooked()
+    {
+        // The relation is written by the outbox AFTER the booking, so right after the host added herself it still says «only the space»: her own booking, read with the detail, wins.
+        var id = Guid.NewGuid();
+        var tenantId = Guid.NewGuid();
+        var booking = Guid.NewGuid();
+        UseClient(OwnerBookedModel(id, tenantId), myBooking: booking);
+        UseOwnerLeadsDetail(flagOn: true, AccessFor(PersonOccurrenceRoles.OwnSpace, FlowOS.Modules.Scheduling.Domain.ValueObjects.OccurrenceRelationFlags.None, inOwnSpace: true), OwnerBookedRoster(booking));
+
+        var cut = RenderAsHost(id, tenantId);
+
+        cut.WaitForAssertion(() => Assert.Single(cut.FindAll(".eov-own")));
     }
 }

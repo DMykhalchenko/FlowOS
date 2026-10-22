@@ -1,8 +1,9 @@
 // SPDX-License-Identifier: Apache-2.0
-// #8350 — the detail of a class whose HOST leads it herself (board EventOwnerLeads), behind Release.Calendar.FollowerDetail. REAL clicks on the page's own controls.
-// Carries its own control: a second class of the SAME host and studio, where she holds no Leads relation, must show the old body (.ev-hero, the signup list) and no .eol — so
+// #8350 — the detail of a class whose HOST leads it herself (board EventOwnerLeads) or is booked on it as a student of her own space (board EventOwnerBooked), behind Release.Calendar.FollowerDetail. REAL clicks on the page's own controls.
+// Carries its own control: a second class of the SAME host and studio, where she holds no Leads relation, must show the old body (.ev-hero, the signup list) and no .eov — so
 // "the owner view is there" cannot pass for a page that ignores the relation. With `add`, «+ Додати» is clicked for real: the view must give way to the add step and come back on «Назад».
-// Usage: node probe-8350-owner-leads.js <wsPort> <baseUrl> <email> <password> <leadsSlotId> <controlSlotId> <outDir> [WxH=390x844] [theme=light] [add]
+// With `cancel-own` (EventOwnerBooked), the band's «Скасувати свій запис» is clicked for real: the view must give way to the cancel step.
+// Usage: node probe-8350-owner-leads.js <wsPort> <baseUrl> <email> <password> <leadsSlotId> <controlSlotId> <outDir> [WxH=390x844] [theme=light] [add|cancel-own]
 const fs = require('fs');
 const { connect, setup, nav, sleep, evaluate, fillAndSubmitLogin, isDisciplinesGateActive, passDisciplinesGate, setDeviceMetrics, setTheme } = require('./_cdp');
 const [port, base, email, pass, leadsSlot, controlSlot, outDir, size = '390x844', theme = 'light', action = ''] = process.argv.slice(2);
@@ -16,17 +17,18 @@ const [W, H] = size.split('x').map(Number);
   const shot = async (n) => { const r = await send('Page.captureScreenshot', { format: 'png' }); fs.writeFileSync(`${outDir}/${n}-${size}-${theme}.png`, Buffer.from(r.data, 'base64')); console.log('captured', n); };
   const state = () => evaluate(send, `JSON.stringify({
     path: location.pathname,
-    ownerView: !!document.querySelector('.eol'),
+    ownerView: !!document.querySelector('.eov'),
     oldBody: !!document.querySelector('.ev-hero'),
     oldList: document.querySelectorAll('.ev-signup-row').length,
-    eyebrow: (document.querySelector('.eol-eyebrow') || {}).textContent || null,
-    title: (document.querySelector('.eol-title') || {}).textContent || null,
-    when: (document.querySelector('.eol-when') || {}).textContent || null,
-    strip: [...document.querySelectorAll('.eol-cell')].map(e => e.textContent.replace(/\\s+/g, ' ').trim()),
-    labels: [...document.querySelectorAll('.eol-label')].map(e => e.textContent.replace(/\\s+/g, ' ').trim()),
-    rows: [...document.querySelectorAll('.eol-row')].map(e => e.textContent.replace(/\\s+/g, ' ').trim()),
-    more: (document.querySelector('.eol-more') || {}).textContent || null,
-    add: !!document.querySelector('.eol-add'),
+    eyebrow: (document.querySelector('.eov-eyebrow') || {}).textContent || null,
+    title: (document.querySelector('.eov-title') || {}).textContent || null,
+    when: (document.querySelector('.eov-when') || {}).textContent || null,
+    strip: [...document.querySelectorAll('.eov-cell')].map(e => e.textContent.replace(/\\s+/g, ' ').trim()),
+    labels: [...document.querySelectorAll('.eov-label')].map(e => e.textContent.replace(/\\s+/g, ' ').trim()),
+    rows: [...document.querySelectorAll('.eov-row')].map(e => e.textContent.replace(/\\s+/g, ' ').trim()),
+    own: (document.querySelector('.eov-own') || {}).textContent || null,
+    more: (document.querySelector('.eov-more') || {}).textContent || null,
+    add: !!document.querySelector('.eov-add'),
     dock: [...document.querySelectorAll('.dock button, .dk-act')].map(e => e.textContent.trim()).filter(Boolean),
   })`);
   const click = async (sel) => {
@@ -52,10 +54,14 @@ const [W, H] = size.split('x').map(Number);
   console.log('DETAIL', await state()); await shot('owner-leads');
 
   if (action === 'add') {
-    console.log('add clicked', await click('.eol-add')); await sleep(2500);
+    console.log('add clicked', await click('.eov-add')); await sleep(2500);
     console.log('AFTER ADD', await state()); await shot('after-add');
     console.log('back clicked', await click('.dk-act')); await sleep(2500);
     console.log('AFTER BACK', await state());
+  }
+  if (action === 'cancel-own') {
+    console.log('cancel-own clicked', await click('.eov-own-cancel')); await sleep(2500);
+    console.log('AFTER CANCEL-OWN', await state()); await shot('after-cancel-own');
   }
   ws.close(); process.exit(0);
 })().catch(e => { console.error('ERR', e.message); process.exit(1); });
