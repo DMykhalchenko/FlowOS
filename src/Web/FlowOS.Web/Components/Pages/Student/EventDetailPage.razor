@@ -11,7 +11,7 @@
 
 <PageTitle>@Localizer["EventDetail.PageTitle"]</PageTitle>
 
-<EventDetail SlotId="SlotId" OnClose="@(() => Nav.NavigateTo("/me/feed"))" />
+<EventDetail SlotId="SlotId" AsPage="true" OnClose="@(() => Nav.NavigateTo("/me/feed"))" />
 
 @code {
     [Parameter] public Guid SlotId { get; set; }

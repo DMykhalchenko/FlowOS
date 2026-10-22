@@ -10,5 +10,6 @@ Release.Leasing.FindHall
 Release.Notifications.ClassTermsChanged
 Release.Feed.ClassRow
 Release.Calendar.PhoneBoards
+Release.Calendar.FollowerDetail
 Release.Shell.DesktopRail
 Release.Shell.MenuBoard

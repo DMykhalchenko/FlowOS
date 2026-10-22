@@ -1,0 +1,125 @@
+@* SPDX-License-Identifier: Apache-2.0 *@
+@* EventFollowerView — the detail of a class the person only FOLLOWS (board EventFollower, DEC-377 / #8350): the public view. Time, place, who leads, «Є місця» with no
+   count and no names, the price, and the link that stops the follow. What it does not draw is not hidden by CSS: EventAccess gave a follow `Public` fields and nothing
+   else, and this component is only handed what a follower may see — it has no parameter for a count, a name or a payment, so it cannot leak one.
+   The dock is EventDetail's own («Назад · Записатися»); the board draws «Записатися» alone and the sheet closes by swipe, but «Назад» stays in the stopgap (#8251). *@
+@using FlowOS.Web.Payments
+@inject IStringLocalizer<PublicResource> Localizer
+@inject FlowOS.Web.Scheduling.StudioTime StudioTime
+
+<div class="efv">
+    <div class="efv-eyebrow">@Eyebrow</div>
+    <h2 class="efv-title">
+        @* The dashed dot is the calendar's own mark of a followed class (board CalendarMonthFollow): the same shape here says why this class is on screen. *@
+        <span class="efv-dot" aria-hidden="true"></span>@Title
+    </h2>
+    <p class="efv-when">@WhenText</p>
+
+    @if (!string.IsNullOrWhiteSpace(Place))
+    {
+        <h3 class="efv-label">@Localizer["EventFollower.Where"]</h3>
+        <div class="efv-row">
+            <span class="efv-row-tx">
+                @Place
+                @if (!string.IsNullOrWhiteSpace(AddressLine))
+                {
+                    <span class="efv-row-sub">@AddressLine</span>
+                }
+            </span>
+            @* «Маршрут» only with an address to route to: a link that opens Maps at nothing is worse than none (StudioDirections). *@
+            @if (!string.IsNullOrEmpty(RouteHref))
+            {
+                <a class="efv-link" href="@RouteHref" target="_blank" rel="noopener noreferrer">@Localizer["EventFollower.Route"]</a>
+            }
+        </div>
+    }
+
+    <h3 class="efv-label">@Localizer["EventFollower.Leads"]</h3>
+    <div class="efv-row">
+        <span class="efv-face" aria-hidden="true">@Initials</span>
+        <span class="efv-row-tx">@TeacherName</span>
+        @if (!string.IsNullOrEmpty(TeacherProfileSlug))
+        {
+            <a class="efv-link" href="@($"/p/{TeacherProfileSlug}")">@Localizer["EventFollower.Profile"]</a>
+        }
+    </div>
+
+    <h3 class="efv-label">@Localizer["EventFollower.Seats"]</h3>
+    <p class="efv-value">@Localizer[HasSpots ? "EventFollower.HasSpots" : "EventFollower.Full"]</p>
+
+    @if (PriceKopecks is { } price)
+    {
+        <h3 class="efv-label">@Localizer["EventFollower.Price"]</h3>
+        <p class="efv-value">@(price == 0 ? Localizer["Detail.Free"].Value : PublicPriceDisplay.Format(price))</p>
+    }
+
+    @* The choice a booking asks for (when to pay), exactly as the class sheet draws it: «Записатися» below acts on it, so it is on screen. Nothing is drawn when there is no choice to make. *@
+    @PayChoice
+
+    <p class="efv-note">@Localizer["EventFollower.NoNames"]</p>
+
+    @* What the sheet has to say about the viewer's last action (a refused booking, a place in the queue): the dock acts on the class whatever body is drawn, so its answer must be seen. *@
+    @if (!string.IsNullOrWhiteSpace(Notice))
+    {
+        <p class="flow-inline-message" role="status">@Notice</p>
+    }
+
+    <button type="button" class="efv-unfollow" disabled="@Busy" @onclick="OnUnfollow">@Localizer[FollowedIsTeacher ? "EventFollower.UnfollowTeacher" : "EventFollower.UnfollowSpace"]</button>
+</div>
+
+@code {
+    [Parameter, EditorRequired] public string Title { get; set; } = string.Empty;
+    [Parameter, EditorRequired] public DateTimeOffset StartUtc { get; set; }
+    [Parameter, EditorRequired] public DateTimeOffset EndUtc { get; set; }
+
+    // «Space · Hall» or the typed address of a venue-less event; null when there is none to say.
+    [Parameter] public string? Place { get; set; }
+    [Parameter] public string SpaceName { get; set; } = string.Empty;
+
+    // The public address of the space («вул. Ярославів Вал, 8 · до укриття 3 хв») and the route to it — the facts `/s/{Slug}` shows. Either may be absent; neither is invented.
+    [Parameter] public string? AddressLine { get; set; }
+    [Parameter] public string? RouteHref { get; set; }
+    [Parameter, EditorRequired] public string TeacherName { get; set; } = string.Empty;
+    [Parameter] public string? TeacherProfileSlug { get; set; }
+
+    // Only whether there is room — a follower is never told how many are booked.
+    [Parameter] public bool HasSpots { get; set; }
+    [Parameter] public long? PriceKopecks { get; set; }
+
+    // Who the follow is of: the teacher when the person follows them, otherwise the space. The link names the KIND, not the person — a name is not declined by code, and who leads is the row above.
+    [Parameter] public bool FollowedIsTeacher { get; set; } = true;
+    [Parameter] public bool Busy { get; set; }
+    [Parameter] public string? Notice { get; set; }
+    [Parameter] public RenderFragment? PayChoice { get; set; }
+    [Parameter, EditorRequired] public EventCallback OnUnfollow { get; set; }
+
+    private string Initials => string.Concat(TeacherName.Split(' ', StringSplitOptions.RemoveEmptyEntries).Take(2).Select(w => char.ToUpperInvariant(w[0])));
+
+    private string WhenText
+    {
+        get
+        {
+            var start = StudioTime.ToDisplay(StartUtc);
+            var end = StudioTime.ToDisplay(EndUtc);
+            return $"{start:ddd, d MMMM} · {start:HH:mm}–{end:HH:mm}";
+        }
+    }
+
+    // «Простір · ви стежите · через 3 дні» — the space, why the class is here, and how far away it is.
+    private string Eyebrow
+    {
+        get
+        {
+            var days = (StudioTime.ToDisplay(StartUtc).Date - StudioTime.Today).Days;
+            var away = days switch
+            {
+                <= 0 => Localizer["EventFollower.Today"].Value,
+                1 => Localizer["EventFollower.Tomorrow"].Value,
+                _ => FlowOS.Web.Profile.ProfileMetaFormatter.Plural(Localizer, "EventFollower.InDays", days),
+            };
+            return string.IsNullOrWhiteSpace(SpaceName)
+                ? $"{Localizer["EventFollower.Following"]} · {away}"
+                : $"{SpaceName} · {Localizer["EventFollower.Following"]} · {away}";
+        }
+    }
+}

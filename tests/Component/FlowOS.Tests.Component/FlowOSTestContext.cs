@@ -568,6 +568,9 @@ public abstract class FlowOSTestContext : BunitContext
         // registers its own after base setup (last registration wins).
         Services.AddScoped<FlowOS.Web.Student.IFollowClient, NullFollowClientBase>();
 
+        // EventDetail asks what the viewer may see of a class only behind Release.Calendar.FollowerDetail (#8350), but it injects the client always: the default is «no relation».
+        Services.AddScoped<FlowOS.Web.Scheduling.IEventAccessClient>(_ => new FakeEventAccessClient());
+
         // AccountLayout/LandingLayout inject PersistentComponentState to survive the theme value
         // across the prerender → interactive-circuit transition (#2398). Real ASP.NET Core apps get
         // this from the hosting pipeline; bUnit doesn't wire one up, so register a real (empty)

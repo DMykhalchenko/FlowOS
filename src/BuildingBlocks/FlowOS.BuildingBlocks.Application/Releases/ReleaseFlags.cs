@@ -124,6 +124,17 @@ public static class ReleaseFlags
         purpose: "The phone «Календар» by the boards CalendarMonth / Calendar (#8201, C6) in place of the current phone layout. Dark until its zones match the boards on staging; "
             + "then the old phone layout goes with the flag.");
 
+    /// <summary>The detail of a class the person only FOLLOWS (board EventFollower, DEC-377 / #8350): the public view — time, place, who leads, «Є місця» with no count and no names, price —
+    /// instead of the detail of a class they could book as a stranger, read through EventAccess. It is the first screen to be drawn from the stored person · occurrence relation, and the rest
+    /// of the detail (the owner's combinations, the student's) follows it, so it merges dark: a half-moved detail must never replace the one a person reads today. Flipped on by the owner once
+    /// the detail reads every relation through EventAccess and is verified on staging with the real action; the old per-role branches of the detail are then deleted with this flag.</summary>
+    public static readonly ReleaseFlag CalendarFollowerDetail = new(
+        name: "Release.Calendar.FollowerDetail",
+        owner: "DMykhalchenko",
+        removalDeadline: new DateOnly(2027, 1, 31),
+        purpose: "The class detail for a follower by the board EventFollower, read through EventAccess (#8350, DEC-377). Dark until the detail reads every relation through "
+            + "EventAccess and is verified on staging; then the old per-role branches of EventDetail go with the flag.");
+
     /// <summary>The desktop navigation rail (owner 2026-10-21, P0 «Оболочка»; D46-N5 / DEC-349): from 1024 px the left rail `FlowRail` — wordmark, avatar, bell, then Актуальне · Календар · Огляд · Учні · Зали · Магазин · Меню — replaces the
     /// header and the bottom dock. It changes the frame of every desktop page, so it merges dark and the owner flips it; the old header + dock are deleted with this flag.</summary>
     public static readonly ReleaseFlag ShellDesktopRail = new(
@@ -143,5 +154,5 @@ public static class ReleaseFlags
         purpose: "The «Меню» by the board Menu (sections, the space card with chips, no tiles) in place of the launcher's grid of tiles. Dark in production until the row captions have their "
             + "readers and the owner says so; then the grid goes with the flag.");
 
-    public static readonly IReadOnlyList<ReleaseFlag> All = [ReleaseNotifications, BookingEmbedWidget, SchedulingEventWizard, SchedulingEventWizardSelf, AttendanceStudioLessOccurrence, SpacesPremisesWizard, LeasingFindHall, FeedClassRow, NotificationsClassTermsChanged, CalendarPhoneBoards, ShellDesktopRail, ShellMenuBoard];
+    public static readonly IReadOnlyList<ReleaseFlag> All = [ReleaseNotifications, BookingEmbedWidget, SchedulingEventWizard, SchedulingEventWizardSelf, AttendanceStudioLessOccurrence, SpacesPremisesWizard, LeasingFindHall, FeedClassRow, NotificationsClassTermsChanged, CalendarPhoneBoards, CalendarFollowerDetail, ShellDesktopRail, ShellMenuBoard];
 }
