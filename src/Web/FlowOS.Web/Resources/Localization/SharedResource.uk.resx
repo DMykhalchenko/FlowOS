@@ -3138,4 +3138,7 @@ Email: {Email}
   <data name="Menu.Owner" xml:space="preserve">
     <value>власник</value>
   </data>
+  <data name="Menu.SearchAll" xml:space="preserve">
+    <value>Шукати в усьому</value>
+  </data>
 </root>

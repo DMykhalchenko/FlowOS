@@ -9,6 +9,7 @@
 @inject ActiveFacetRoles FacetRoles
 @inject NavigationManager Nav
 @inject IStringLocalizer<SharedResource> Localizer
+@inject FlowOS.BuildingBlocks.Application.Releases.IReleaseFlagGate ReleaseGate
 @implements IDisposable
 
 @* P0 «Оболочка» (owner 2026-10-21; D46-N5 / DEC-349; board NavRules «desktop rail»): from 1024 px the rail replaces the header and the bottom dock. Top — the wordmark, the avatar (to «Акаунт»), the bell
@@ -33,21 +34,21 @@
         </AuthorizeView>
     </div>
     <div class="frl-keys">
-        <a class="frl-key @(IsActual ? "is-on" : "")" href="@FacetRoutes.Feed" aria-current="@(IsActual ? "page" : null)">
+        <a class="frl-key @(IsActual && !_menuOpen ? "is-on" : "")" href="@FacetRoutes.Feed" aria-current="@(IsActual ? "page" : null)">
             <span class="frl-ico"><FlowIcon Name="feed" Size="22" /></span><span class="frl-lb">@Localizer["Nav.Actual"]</span>
         </a>
-        <a class="frl-key @(IsCalendar ? "is-on" : "")" href="/calendar" aria-current="@(IsCalendar ? "page" : null)">
+        <a class="frl-key @(IsCalendar && !_menuOpen ? "is-on" : "")" href="/calendar" aria-current="@(IsCalendar ? "page" : null)">
             <span class="frl-ico"><FlowIcon Name="calendar" Size="22" /></span><span class="frl-lb">@Localizer["Nav.Calendar"]</span>
         </a>
         @foreach (var item in _items)
         {
-            var on = IsGroup(item.Group);
+            var on = IsGroup(item.Group) && !_menuOpen;   // only the Menu key is lit while its panel is up (board DeskMenu)
             <a class="frl-key @(on ? "is-on" : "")" href="@item.Href" aria-current="@(on ? "page" : null)">
                 <span class="frl-ico">@item.Icon</span><span class="frl-lb">@item.Label</span>
             </a>
         }
         <button type="button" class="frl-key frl-key--menu @(_menuOpen ? "is-on" : "")" aria-expanded="@(_menuOpen ? "true" : "false")" aria-controls="@LauncherSheet.SheetId" @onclick="ToggleMenu">
-            <span class="frl-ico"><FlowIcon Name="@(_menuOpen ? "close" : "dashboard")" Size="22" /></span><span class="frl-lb">@(_menuOpen ? Localizer["Common.Close"] : Localizer["Nav.Menu"])</span>
+            <span class="frl-ico"><FlowIcon Name="@(_menuOpen && !MenuBoard ? "close" : "dashboard")" Size="22" /></span><span class="frl-lb">@(_menuOpen && !MenuBoard ? Localizer["Common.Close"] : Localizer["Nav.Menu"])</span>
         </button>
     </div>
 </nav>
@@ -78,6 +79,9 @@
 
     private IReadOnlyList<RailItem> _items = [];
     private bool _menuOpen;
+
+    // Release.Shell.MenuBoard (board DeskMenu): the rail's «Меню» stays «Меню», lit, while its panel is open — the board draws no «Закрити».
+    private bool MenuBoard => ReleaseGate.IsEnabled(FlowOS.BuildingBlocks.Application.Releases.ReleaseFlags.ShellMenuBoard);
 
     private string InboxName => Unread > 0 ? string.Format(Localizer["Nav.InboxUnread"].Value, Unread) : Localizer["Nav.Inbox"].Value;
 
