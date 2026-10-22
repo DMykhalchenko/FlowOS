@@ -78,6 +78,21 @@ public abstract class FlowOSTestContext : BunitContext
     // hours a day, so a test that pins StudioTime to an instant AWAY from the real "today" is what makes
     // the bug fail loudly instead of passing by coincidence. Shared here rather than reimplemented per
     // test file (StudioClassesPageTests, FlowCardTests, FlowDateTimeFieldTests each needed one).
+    // For a test that is ABOUT the wall clock — a class that ended a minute ago, one that starts in two days: StudioTime on the real clock, replacing the
+    // suite's default (the start of the studio day, #8330). Call it before the first render.
+    protected void UseWallClock() =>
+        Services.AddSingleton(new FlowOS.Web.Scheduling.StudioTime(new Microsoft.Extensions.Configuration.ConfigurationBuilder().Build()));
+
+    // The start of the studio's today, expressed in UTC: the day is read off the wall clock, the instant is pinned to its first moment.
+    private sealed class StartOfStudioDayClock : TimeProvider
+    {
+        public override DateTimeOffset GetUtcNow()
+        {
+            var display = StudioClock.ToDisplay(DateTimeOffset.UtcNow);
+            return new DateTimeOffset(display.Date, display.Offset).ToUniversalTime();
+        }
+    }
+
     protected sealed class FixedClock(DateTimeOffset now) : TimeProvider
     {
         public override DateTimeOffset GetUtcNow() => now;
@@ -242,8 +257,12 @@ public abstract class FlowOSTestContext : BunitContext
         // rendered by a large share of this suite: without the registration every one of those tests fails
         // on DI rather than on anything it asserts. Built from empty configuration on purpose, so tests
         // exercise the same Europe/Kyiv default the app falls back to.
+        //
+        // #8330 — and its clock stands at the START of the studio day, not at the wall clock. The calendar's «Майбутні» hides what has already
+        // ended against this clock, and the fixtures are anchored on today (MakeItem at 10:00Z): on the wall clock every one of them goes stale
+        // at some hour and the suite is red from then to midnight, every day. A test that is about "past" or "now" pins the clock itself (PinClock).
         Services.AddSingleton(new FlowOS.Web.Scheduling.StudioTime(
-            new Microsoft.Extensions.Configuration.ConfigurationBuilder().Build()));
+            new Microsoft.Extensions.Configuration.ConfigurationBuilder().Build(), new StartOfStudioDayClock()));
 
 
         // #3518 — StudioClassesPage injects IConfiguration to read the platform Maps browser key
