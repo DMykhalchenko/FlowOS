@@ -526,6 +526,69 @@ public sealed class EventDetailPageTests : FlowOSTestContext
         Assert.Equal(["Message those booked", "Run the class", "Duplicate"], DockKeys.Select(k => k.Label));
     }
 
+    // ── #8251 (EventOwnerDraft) — a draft: «Чернетка · бачите лише ви», the dashed plate, and the dock «Змінити · Відкрити запис»; nothing to write to, no booking list, no «Скасувати».
+    private IRenderedComponent<CascadingValue<Task<AuthenticationState>>> RenderHostOfADraft(Guid id, Guid tenantId)
+    {
+        UseClient(new EventDetailViewModel(id, "Ранкова Hatha", Upcoming, Upcoming.AddHours(1), "My Studio", tenantId, "Олена", null, 8, 0, "Draft", null, null));
+        ActivateHostFacet();
+        return Render<CascadingValue<Task<AuthenticationState>>>(ps => ps
+            .Add(p => p.Value, Task.FromResult(new AuthenticationState(HostUser(Guid.NewGuid(), tenantId))))
+            .AddChildContent<EventDetailPage>(cps => cps.Add(p => p.SlotId, id)));
+    }
+
+    [Fact]
+    public void HostOfADraft_SeesTheDraftEyebrowAndPlate_AndTheDockIsEditAndOpenBooking()
+    {
+        var cut = RenderHostOfADraft(Guid.NewGuid(), Guid.NewGuid());
+
+        cut.WaitForAssertion(() => Assert.Contains(DockKeys, k => k.Label == "Open booking"));
+        Assert.Equal(["Edit", "Open booking"], DockKeys.Select(k => k.Label));
+        Assert.Equal(DockKeyKind.Primary, DockKeys.Last().Kind);
+        Assert.Contains("only you see it", cut.Find(".ev-draft-eyebrow").TextContent);
+        Assert.Contains("not published", cut.Find(".ev-draft-plate").TextContent);
+        // Nobody can book a draft: no booking list, no «+ Додати», nothing to write to.
+        Assert.Empty(cut.FindAll("button.ev-signup-add"));
+        Assert.Empty(cut.FindAll(".ev-signup-heading"));
+    }
+
+    [Fact]
+    public async Task OpenBooking_OpensTheDraftUnderTheTenant_AndTheDockBecomesTheOpenClassDock()
+    {
+        var id = Guid.NewGuid();
+        var tenantId = Guid.NewGuid();
+        var cut = RenderHostOfADraft(id, tenantId);
+        cut.WaitForAssertion(() => Assert.Contains(DockKeys, k => k.Label == "Open booking"));
+
+        await cut.InvokeAsync(DockKeys.Single(k => k.Label == "Open booking").OnClick.InvokeAsync);
+
+        var opened = Assert.Single(_fake!.OpenedClasses);
+        Assert.Equal((new FlowOS.BuildingBlocks.Domain.Tenancy.TenantId(tenantId), id), opened);
+        cut.WaitForAssertion(() => Assert.Contains(DockKeys, k => k.Label == "Cancel"));
+        Assert.Equal(["Message those booked", "Edit", "Cancel"], DockKeys.Select(k => k.Label));
+        Assert.Empty(cut.FindAll(".ev-draft-plate"));
+        Assert.Empty(cut.FindAll(".ev-draft-eyebrow"));
+    }
+
+    [Fact]
+    public void OwningPractitioner_OfAVenuelessDraft_SeesEditAndOpenBooking()
+    {
+        var id = Guid.NewGuid();
+        var ownerActorId = Guid.NewGuid();
+        UseClient(new EventDetailViewModel(
+            SlotId: id, Title: "Особисте заняття", StartUtc: Upcoming, EndUtc: Upcoming.AddHours(1),
+            StudioName: string.Empty, TenantId: null, InstructorDisplayName: string.Empty, InstructorActorId: null,
+            Capacity: 8, Booked: 0, Status: "Draft", HallName: null, PriceKopecks: null,
+            OwnerActorId: ownerActorId));
+
+        var cut = Render<CascadingValue<Task<AuthenticationState>>>(ps => ps
+            .Add(p => p.Value, Task.FromResult(new AuthenticationState(StudentUser(ownerActorId))))
+            .AddChildContent<EventDetailPage>(cps => cps.Add(p => p.SlotId, id)));
+
+        cut.WaitForAssertion(() => Assert.Contains(DockKeys, k => k.Label == "Open booking"));
+        Assert.Equal(["Edit", "Open booking"], DockKeys.Select(k => k.Label));
+        Assert.NotEmpty(cut.FindAll(".ev-draft-plate"));
+    }
+
     [Fact]
     public void NonOwnerSignedIn_NeverSeesCloneKey()
     {
@@ -3881,6 +3944,14 @@ public sealed class EventDetailPageTests : FlowOSTestContext
         // #8251 — the host's «Скасувати» step: what it sent, and the refusal the domain may answer instead.
         public List<(FlowOS.BuildingBlocks.Domain.Tenancy.TenantId? Tenant, Guid SlotId, string Reason)> CancelledClasses { get; } = [];
         public string? CancelClassRefusal { get; set; }
+        // #8251 (EventOwnerDraft) — «Відкрити запис»: the draft becomes an open class, as the handler would make it.
+        public List<(FlowOS.BuildingBlocks.Domain.Tenancy.TenantId? Tenant, Guid SlotId)> OpenedClasses { get; } = [];
+        public Task OpenClassAsync(FlowOS.BuildingBlocks.Domain.Tenancy.TenantId? tenantId, PlatformActorId actorId, Guid slotId, CancellationToken ct)
+        {
+            OpenedClasses.Add((tenantId, slotId));
+            _model = _model! with { Status = "BookingOpen" };
+            return Task.CompletedTask;
+        }
         public Task CancelClassAsync(FlowOS.BuildingBlocks.Domain.Tenancy.TenantId? tenantId, PlatformActorId actorId, Guid slotId, string reasonCode, CancellationToken ct)
         {
             if (CancelClassRefusal is { } refusal)

@@ -530,6 +530,13 @@ a.ev-hero-studio:focus-visible,
     .ev-paymethod:hover:not(:disabled):not([aria-checked="true"]) { background: var(--paper-2); }
 }
 
+/* #8251 (EventOwnerDraft) — «Чернетка · бачите лише ви» above the title, and the dashed plate under the facts: booking is closed, students do not see the class. */
+.ev-draft-eyebrow { margin: 0 0 4px; font: 700 11px/1.2 var(--sans); letter-spacing: .14em; text-transform: uppercase; color: var(--sumi-3); }
+.ev-draft-plate {
+    margin: var(--space-3) 0 0; padding: 12px 14px; border: 1px dashed var(--line-1); border-radius: 12px;
+    font-size: 13px; line-height: 1.45; color: var(--sumi-2);
+}
+
 .ev-step {
     display: flex;
     flex-direction: column;

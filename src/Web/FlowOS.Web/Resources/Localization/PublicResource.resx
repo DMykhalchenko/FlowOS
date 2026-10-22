@@ -6701,4 +6701,13 @@ The links work for 24 hours, each of them once. Nothing happens to your account 
   <data name="Detail.WalkInPay.Share" xml:space="preserve">
     <value>Share the link</value>
   </data>
+  <data name="Detail.DraftEyebrow" xml:space="preserve">
+    <value>Draft · only you see it</value>
+  </data>
+  <data name="Detail.DraftPlate" xml:space="preserve">
+    <value>Booking is closed — the class is not published. Students cannot see it.</value>
+  </data>
+  <data name="Detail.OpenBooking" xml:space="preserve">
+    <value>Open booking</value>
+  </data>
 </root>

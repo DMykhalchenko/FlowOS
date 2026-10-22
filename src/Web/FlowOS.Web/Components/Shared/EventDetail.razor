@@ -232,8 +232,14 @@
                (3) the duration, (4) the fill (the feed card's idiom: six dots + the exact ratio, or the «Заповнено»
                tag once full; #3342 — both channels always there; #6364 — once sealed it states ATTENDANCE). *@
             <div class="ev-where-tx">
+                @* #8251 (EventOwnerDraft) — a draft says so first, in the place of the status line: only its owner sees it. *@
+                @if (IsDraftClass)
+                {
+                    <p class="ev-draft-eyebrow">@Localizer["Detail.DraftEyebrow"]</p>
+                }
                 @* #6705 — «Переглянути» (#6696) sits on the title row, right-aligned top (owner review 2026-09-30). *@
-                @{ var publicViewHref = _step == Step.None ? PublicViewHref : null; }
+                @* #8251 — a draft has no public page to look at: students do not see it. *@
+                @{ var publicViewHref = _step == Step.None && !IsDraftClass ? PublicViewHref : null; }
                 @if (_what is not null || publicViewHref is not null)
                 {
                     <div class="ev-where-head">
@@ -284,6 +290,12 @@
         @if (!string.IsNullOrEmpty(_model.Description))
         {
             <p class="ev-desc">@_model.Description</p>
+        }
+
+        @* #8251 (EventOwnerDraft) — the dashed plate: booking is closed and students do not see the class. *@
+        @if (IsDraftClass && _step == Step.None)
+        {
+            <p class="ev-draft-plate" role="note">@Localizer["Detail.DraftPlate"]</p>
         }
 
         @* The PRICE-AND-PAYMENT group (revision 4) — everything the viewer pays or acts on, in ONE block under the
@@ -780,7 +792,7 @@
                 }
             </div>
         }
-        else if (_canSeeSignUps && _step == Step.None)
+        else if (_canSeeSignUps && _step == Step.None && !IsDraftClass)
         {
             <div class="ev-step" role="group" aria-label="@Localizer["Detail.SignUpsStepAria"]">
                 @* #3298 — a region heading now that the list is inline, not reached by a labelled dock key:
@@ -2112,6 +2124,11 @@ else if (payOptions.Length == 1)
                 }
 
                 // #8251 (EventTeacher) — «Скасувати» is the board's third key; «Дублювати» (#6608) went inside «Змінити» (EditOverviewClone), so the dock holds Open · Змінити · Скасувати at most.
+                if (_ownsVenuelessSlot && IsDraftClass)
+                {
+                    keys.Add(new DockKey(Localizer["Detail.OpenBooking"].Value, "check", EventCallback.Factory.Create(this, OpenDraftAsync), DockKeyKind.Primary, Enabled: !_busy));
+                }
+
                 if (_ownsVenuelessSlot && CanCancelHostedClass)
                 {
                     keys.Add(new DockKey(Localizer["Detail.Cancel"].Value, "cancel", EventCallback.Factory.Create(this, OpenCancelClass), Enabled: !_busy, Role: DockRoles.ConfirmOpener));
@@ -2139,7 +2156,7 @@ else if (payOptions.Length == 1)
 
             // #7451 (D24-C4) — «Написати всім»: the ownership gate of «Змінити» (_canEdit), not withheld once the class began, and
             // absent on a cancelled one — the cancel already told the booked, and this key is not the way to say it again.
-            if (_canEdit && _model.Status != "Cancelled")
+            if (_canEdit && _model.Status != "Cancelled" && !IsDraftClass)
             {
                 keys.Add(new DockKey(Localizer["Detail.WriteToBooked"].Value, "inbox", EventCallback.Factory.Create(this, OpenWriteToBooked), Enabled: !_busy));
             }
@@ -2149,6 +2166,12 @@ else if (payOptions.Length == 1)
             if (_canEdit && _model.StartUtc > DateTimeOffset.UtcNow)
             {
                 keys.Add(new DockKey(Localizer["Detail.Edit"].Value, "edit", EventCallback.Factory.Create(this, OpenEditAsync), Enabled: !_busy));
+            }
+
+            // #8251 (EventOwnerDraft) — a draft's dock is «Змінити · Відкрити запис»: nothing else is offered on a class nobody can book.
+            if (_canEdit && IsDraftClass)
+            {
+                keys.Add(new DockKey(Localizer["Detail.OpenBooking"].Value, "check", EventCallback.Factory.Create(this, OpenDraftAsync), DockKeyKind.Primary, Enabled: !_busy));
             }
 
             // #2278/#2488 — the host's roster. Host-only, never on a cancelled class, and NEVER BEFORE THE
@@ -2410,7 +2433,11 @@ else if (payOptions.Length == 1)
         _model is not null
         && (_model.TenantId is null ? _ownsVenuelessSlot : _canEdit)
         && _model.Status != "Cancelled"
+        && !IsDraftClass
         && _model.StartUtc > DateTimeOffset.UtcNow;
+
+    // #8251 (EventOwnerDraft) — a draft is a class that is not published: only its owner sees it, nobody can book it and there is nobody to write to.
+    private bool IsDraftClass => _model is { Status: "Draft" };
 
     // #6608 — «Дублювати» opens the CREATE form prefilled from this class. The link carries only the source
     // id; the create page re-reads it through the same tenant/ownership-scoped query edit uses, so nothing is
@@ -2429,8 +2456,36 @@ else if (payOptions.Length == 1)
         return Task.CompletedTask;
     }
 
+    // #8251 (EventOwnerDraft) — «Відкрити запис»: the draft is opened for booking (OpenSlotForBookingCommand) and the detail re-reads, so the dock and the body say it is no longer a draft.
+    private async Task OpenDraftAsync()
+    {
+        if (_busy || _model is null || !IsDraftClass || !(_model.TenantId is null ? _ownsVenuelessSlot : _canEdit))
+            return;
+
+        _busy = true;
+        _notice = null;
+        RefreshDock();
+        StateHasChanged();
+        try
+        {
+            await Client.OpenClassAsync(_model.TenantId is { } tenantId ? new TenantId(tenantId) : null, _actor.GetValueOrDefault(), SlotId, CancellationToken.None);
+            _busy = false;
+            await LoadAsync();
+            await OnBookingChanged.InvokeAsync();
+            return;
+        }
+        catch (InvalidOperationException ex)
+        {
+            _notice = DomainErrorLocalizer.Localize(ex.Message);
+        }
+
+        _busy = false;
+        RefreshDock();
+        StateHasChanged();
+    }
+
     // #6125 — a pre-class add-participant door, the ownership + not-yet-begun gates the dock key had; OpenAddParticipantFromDock re-checks both.
-    private bool CanAddParticipant => _model is { TenantId: not null } && _canEdit && _model.StartUtc > DateTimeOffset.UtcNow;
+    private bool CanAddParticipant => _model is { TenantId: not null } && _canEdit && !IsDraftClass && _model.StartUtc > DateTimeOffset.UtcNow;
 
     // #2847 / #8251 — the move row of a booked student: a FUTURE booking only, and only while no step owns the body.
     private bool CanRescheduleBooking =>
