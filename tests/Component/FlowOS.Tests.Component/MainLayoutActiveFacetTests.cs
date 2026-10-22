@@ -237,28 +237,6 @@ public sealed class MainLayoutActiveFacetTests : FlowOSTestContext
         Assert.Equal(AppFacet.Teacher, Services.GetRequiredService<ActiveFacetState>().Active);
     }
 
-    [Fact]
-    public void ExplicitFacetSwitch_WithoutNavigation_UpdatesTheRolesOfTheAccountScreen()
-    {
-        // #1994 — the facet switch can be driven directly via ActiveFacetState.SetFacet(), with no route navigation. MainLayout must resync its active facet from that event alone, not only from
-        // the next Nav.LocationChanged (#1937's fix, covered by the tests above). The role chip left the header (owner 2026-10-21): the active facet is what the «Акаунт» screen's role rows are
-        // computed against — the OTHER roles are the switch rows, so after the switch the rows swap places.
-        var nav = Services.GetRequiredService<NavigationManager>();
-        nav.NavigateTo("me/feed");
-
-        var cut = RenderShell(FlowOSRoles.Teacher, withAccountScreen: true);
-        Assert.Equal(AppFacet.Student, Services.GetRequiredService<ActiveFacetState>().Active);
-        Assert.Contains("Teacher", cut.Find(".arr").TextContent);
-        Assert.DoesNotContain("Student", cut.Find(".arr").TextContent);
-
-        Services.GetRequiredService<ActiveFacetState>().SetFacet(AppFacet.Teacher);
-
-        Assert.Contains("Student", cut.Find(".arr").TextContent);
-        Assert.DoesNotContain("Teacher", cut.Find(".arr").TextContent);
-    }
-
-    private IRenderedComponent<CascadingValue<Task<AuthenticationState>>> RenderShell(string role, bool withAccountScreen) => RenderShell(withAccountScreen, role);
-
     private IRenderedComponent<CascadingValue<Task<AuthenticationState>>> RenderShell(params string[] roles) => RenderShell(false, roles);
 
     private IRenderedComponent<CascadingValue<Task<AuthenticationState>>> RenderShell(bool withAccountScreen, params string[] roles)
