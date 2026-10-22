@@ -688,6 +688,10 @@
     --sheet-top:        #f4eee4;
     --sheet-bottom:     #ece3d2;
     --sheet-grad:       linear-gradient(to bottom, var(--sheet-top), var(--sheet-bottom));
+    /* D13-L5d (owner 2026-10-22) — the SIDE panel on the desktop has no fill of its own: the page shows through it. The phone's sheets stay on --sheet-grad (D13-L5). */
+    --panel-glass:        rgba(255,255,255,.22);
+    --panel-glass-border: rgba(42,38,32,.08);
+    --panel-glass-blur:   blur(12px);
     --glass-blur:       blur(18px) saturate(1.15);
     --glass-border:     rgba(255,255,255,.5);
     --glass-shadow:     0 6px 24px rgba(42,38,32,.12);
@@ -988,6 +992,9 @@ body:has(.flow-bottom-bar) {
     --sheet-top:        #2c2b24;
     --sheet-bottom:     #211f1a;
     --sheet-grad:       linear-gradient(to bottom, var(--sheet-top), var(--sheet-bottom));
+    --panel-glass:        rgba(255,255,255,.035);
+    --panel-glass-border: rgba(255,255,255,.07);
+    --panel-glass-blur:   blur(12px);
     --glass-blur:       blur(18px) saturate(1.15);
     --glass-border:     rgba(238,229,211,.14);
     --glass-shadow:     0 6px 24px rgba(0,0,0,.4);
