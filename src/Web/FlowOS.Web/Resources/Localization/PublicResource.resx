@@ -1827,6 +1827,48 @@ If you didn't create this account, you can ignore this message.</value>
   <data name="Slot.AddToFeed" xml:space="preserve">
     <value>Add to feed</value>
   </data>
+  <data name="SlotStatus.Paused" xml:space="preserve">
+    <value>Paused</value>
+  </data>
+  <data name="Slot.Pause" xml:space="preserve">
+    <value>Pause</value>
+  </data>
+  <data name="Slot.Resume" xml:space="preserve">
+    <value>Resume</value>
+  </data>
+  <data name="Slot.PauseConfirm" xml:space="preserve">
+    <value>Pause the class</value>
+  </data>
+  <data name="Slot.PauseTitle" xml:space="preserve">
+    <value>Pause</value>
+  </data>
+  <data name="Slot.PauseLead" xml:space="preserve">
+    <value>{0}. No reason needed.</value>
+  </data>
+  <data name="Slot.PauseResumeAt" xml:space="preserve">
+    <value>We will continue at</value>
+  </data>
+  <data name="Slot.PauseOtherTime" xml:space="preserve">
+    <value>Another time</value>
+  </data>
+  <data name="Slot.PausePreview" xml:space="preserve">
+    <value>This is how it will look in the schedule</value>
+  </data>
+  <data name="Slot.PauseRowState" xml:space="preserve">
+    <value>Pause · we will continue at {0}</value>
+  </data>
+  <data name="Slot.PauseRowBadge" xml:space="preserve">
+    <value>paused</value>
+  </data>
+  <data name="Slot.PauseBooked" xml:space="preserve">
+    <value>{0} booked</value>
+  </data>
+  <data name="Slot.PauseDone" xml:space="preserve">
+    <value>Class paused</value>
+  </data>
+  <data name="Slot.ResumeDone" xml:space="preserve">
+    <value>Class resumed</value>
+  </data>
   <data name="Feed.GroupBookings" xml:space="preserve">
     <value>Bookings</value>
   </data>
@@ -5324,5 +5366,11 @@ The links work for 24 hours, each of them once. Nothing happens to your account 
   </data>
   <data name="Feed.ClientsInvite" xml:space="preserve">
     <value>Invite</value>
+  </data>
+  <data name="Detail.AddShort" xml:space="preserve">
+    <value>+ Add</value>
+  </data>
+  <data name="Detail.CancelBooking" xml:space="preserve">
+    <value>Cancel booking</value>
   </data>
 </root>

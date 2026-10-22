@@ -128,6 +128,40 @@ public sealed class OccurrenceRelationBookingHandlersTests
         Assert.Empty(_rows.Rows);
     }
 
+    // The first booking events carry only the tenant and the booking id. Found on staging 2026-10-22: 33 of them made the rebuild fail (a null
+    // subject), so the rebuild rolled back rather than commit half a table. They are read through the booking itself.
+    private static OutboxMessage Legacy(string eventType, TenantId tenant, BookingId booking) =>
+        OutboxMessage.For(
+            tenant,
+            eventType,
+            $"{{\"TenantId\":{{\"Value\":\"{tenant.Value}\"}},\"BookingId\":{{\"Value\":\"{booking.Value}\"}},\"OccurredAtUtc\":\"2026-07-29T19:20:57.7439597+00:00\"}}",
+            DateTimeOffset.UtcNow);
+
+    [Fact]
+    public async Task ALegacyBookingConfirmed_WithOnlyTheTenantAndTheBookingId_IsReadThroughTheBooking()
+    {
+        var booking = ConfirmedBooking();
+
+        await OnConfirmed().HandleAsync(Legacy(typeof(BookingConfirmed).FullName!, _studio, booking.Id), CancellationToken.None);
+
+        var row = Assert.Single(_rows.Rows);
+        Assert.Equal((_person, _slot, OccurrenceRelationFlags.Booked), (row.ActorId, row.SlotId, row.Flags));
+    }
+
+    [Fact]
+    public async Task ALegacyBookingCancelled_ClearsIt_AndALegacyEventForAMissingBooking_IsSkipped()
+    {
+        var booking = ConfirmedBooking();
+        await OnConfirmed().HandleAsync(Message(EventOf<BookingConfirmed>(booking), _studio), CancellationToken.None);
+        booking.Cancel(Now.AddMinutes(1), Start, TimeSpan.Zero, "client_request");
+
+        await OnCancelled().HandleAsync(Legacy(typeof(BookingCancelled).FullName!, _studio, booking.Id), CancellationToken.None);
+        Assert.Empty(_rows.Rows);
+
+        await OnConfirmed().HandleAsync(Legacy(typeof(BookingConfirmed).FullName!, _studio, BookingId.New()), CancellationToken.None);
+        Assert.Empty(_rows.Rows);
+    }
+
     private WaitlistEntry Queued()
     {
         var entry = WaitlistEntry.Join(

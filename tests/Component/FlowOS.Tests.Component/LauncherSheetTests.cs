@@ -17,7 +17,7 @@ namespace FlowOS.Tests.Component;
 // facet resolves (the same source the Стрічка ring itself resolves from), plus Student's one
 // genuinely-unsurfaced extra (Дисципліни). The other three "extra" candidates the original spec
 // named (Абонемент/Мої записи/Моя історія) were dropped in review: they are dead-end redirects
-// folded into /me/profile and /me/feed by #2903/#2912, not standalone pages.
+// folded into /me/account and /me/feed by #2903/#2912, not standalone pages.
 public sealed class LauncherSheetTests : FlowOSTestContext
 {
     // #8021 — the swipe module only adds a gesture. A failed import (a versioned asset gone after a deploy, a network error) used to escape
@@ -445,7 +445,7 @@ public sealed class LauncherSheetTests : FlowOSTestContext
     // of the one flat flow, for every facet. The profile follows the ACTIVE facet (the dock key it replaced
     // did too, #1928), so it always agrees with the role badge in the header.
     [Theory]
-    [InlineData(AppFacet.Student, "/me/profile")]
+    [InlineData(AppFacet.Student, "/me/account")]
     [InlineData(AppFacet.Teacher, "/practitioner/profile")]
     [InlineData(AppFacet.Host, "/practitioner/profile")]
     public void AccountTiles_AreTheLastTwo_ProfileFollowsTheActiveFacet(AppFacet facet, string profileHref)
@@ -469,7 +469,7 @@ public sealed class LauncherSheetTests : FlowOSTestContext
     {
         var cut = Render(Student());
 
-        var profile = cut.FindAll("a.ws-tile").Single(a => a.GetAttribute("href") == "/me/profile");
+        var profile = cut.FindAll("a.ws-tile").Single(a => a.GetAttribute("href") == "/me/account");
         var feedback = cut.FindAll("a.ws-tile").Single(a => a.GetAttribute("href") == "/me/feedback");
 
         Assert.Equal("profile", profile.GetAttribute("data-track-click-tile"));
@@ -480,15 +480,15 @@ public sealed class LauncherSheetTests : FlowOSTestContext
     }
 
     [Fact]
-    public void OverTheProfilePage_TheProfileTile_IsCurrent()
+    public void OverTheAccountScreen_TheProfileTile_IsCurrent()
     {
         var parameters = Student();
-        Services.GetRequiredService<NavigationManager>().NavigateTo("/me/profile");
+        Services.GetRequiredService<NavigationManager>().NavigateTo("/me/account");
 
         var cut = Render(parameters);
 
         var current = cut.FindAll("a.ws-tile[aria-current=page]");
-        Assert.Equal("/me/profile", Assert.Single(current).GetAttribute("href"));
+        Assert.Equal("/me/account", Assert.Single(current).GetAttribute("href"));
     }
 
     // #8008 — dark in production: with Release.Leasing.FindHall off (the default) the tile is absent even for a practitioner with a profile.
@@ -766,7 +766,7 @@ public sealed class LauncherSheetTests : FlowOSTestContext
     // them, and the tests below read only them. #7361 — «Знайти зал» is the same kind of tile (appended by the
     // sheet, never a ring cell), so the feed-cell counts read around it too; its own tests are below.
     private static bool IsAccountTile(string? href) =>
-        href is "/me/profile" or "/practitioner/profile" or LauncherAccountTiles.FeedbackHref or LauncherAccountTiles.FindHallHref;
+        href is "/me/account" or "/practitioner/profile" or LauncherAccountTiles.FeedbackHref or LauncherAccountTiles.FindHallHref;
 
     private Action<ComponentParameterCollectionBuilder<CascadingValue<Task<AuthenticationState>>>> Student()
     {

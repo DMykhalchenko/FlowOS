@@ -1,0 +1,15 @@
+@* SPDX-License-Identifier: Apache-2.0 *@
+@using FlowOS.Web.Localization
+@using Microsoft.Extensions.Localization
+@inject IStringLocalizer<SharedResource> Shared
+
+@* #8251 (board EditOverviewClone) — «Дублювати заняття / нове з тими ж налаштуваннями»: the way to a copy of the class lives INSIDE «Змінити», at the foot of the edit, and no longer as a key on the class's dock
+   (#6608). One row for every edit surface of a class (the wizard's overview, the studio form, the practitioner's form), so the three say it in the same words. It leaves the edit without saving it. *@
+<button type="button" class="edr" @onclick="() => OnClick.InvokeAsync()">
+    <span class="edr-title">@Shared["EventEdit.Duplicate"]</span>
+    <span class="edr-hint">@Shared["EventEdit.DuplicateHint"]</span>
+</button>
+
+@code {
+    [Parameter, EditorRequired] public EventCallback OnClick { get; set; }
+}

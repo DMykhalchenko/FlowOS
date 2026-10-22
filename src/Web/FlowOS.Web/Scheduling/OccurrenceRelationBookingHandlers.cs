@@ -57,26 +57,38 @@ public abstract class BookingOccurrenceRelationHandler : IOccurrenceRelationEven
             ?? throw new InvalidOperationException("outbox.booking_event_unreadable");
 
         var tenant = payload.TenantId is { } t ? new TenantId(t.Value) : (TenantId?)null;
-        var actor = payload.Subject.Kind == (int)BookingSubjectKind.PlatformActor
-            ? new PlatformActorId(payload.Subject.Id)
+
+        // The first booking events (before July 2026) carry only the tenant and the booking id — no subject, no slot. The booking itself says both,
+        // and a booking with a tenant can always be re-read, so the state is the evidence for those exactly as it is for the newer ones.
+        var booking = tenant is { } scope
+            ? await _bookings.FindAsync(new BookingId(payload.BookingId.Value), scope, cancellationToken).ConfigureAwait(false)
+            : null;
+
+        var subject = payload.Subject ?? (booking is null ? null : new SubjectPayload((int)booking.SubjectKind, booking.SubjectId));
+        var slotId = payload.SlotId?.Value ?? booking?.SlotId.Value;
+        if (subject is null || slotId is null)
+            return;
+
+        var actor = subject.Kind == (int)BookingSubjectKind.PlatformActor
+            ? new PlatformActorId(subject.Id)
             : tenant is { } studio
-                ? await _actors.OfClientAsync(studio, payload.Subject.Id, cancellationToken).ConfigureAwait(false)
+                ? await _actors.OfClientAsync(studio, subject.Id, cancellationToken).ConfigureAwait(false)
                 : null;
         if (actor is not { } person)
             return;
 
-        var confirmed = tenant is { } scope
-            ? (await _bookings.FindAsync(new BookingId(payload.BookingId.Value), scope, cancellationToken).ConfigureAwait(false))?.Status == BookingStatus.Confirmed
+        var confirmed = tenant is not null
+            ? booking?.Status == BookingStatus.Confirmed
             : EventSaysConfirmed;
 
-        var slot = new ScheduleSlotId(payload.SlotId.Value);
+        var slot = new ScheduleSlotId(slotId.Value);
         if (confirmed)
             await _relations.HandleAsync(new SetOccurrenceRelationCommand(person, slot, OccurrenceRelationFlags.Booked), cancellationToken).ConfigureAwait(false);
         else
             await _relations.HandleAsync(new ClearOccurrenceRelationCommand(person, slot, OccurrenceRelationFlags.Booked), cancellationToken).ConfigureAwait(false);
     }
 
-    private sealed record BookingPayload(GuidValue? TenantId, GuidValue BookingId, SubjectPayload Subject, GuidValue SlotId);
+    private sealed record BookingPayload(GuidValue? TenantId, GuidValue BookingId, SubjectPayload? Subject, GuidValue? SlotId);
 
     private sealed record SubjectPayload(int Kind, Guid Id);
 

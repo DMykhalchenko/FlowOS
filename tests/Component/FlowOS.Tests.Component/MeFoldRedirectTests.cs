@@ -28,10 +28,18 @@ public sealed class MeFoldRedirectTests : FlowOSTestContext
     }
 
     [Fact]
-    public void Membership_RedirectsToProfile()
+    public void Membership_RedirectsToAccount()
     {
         Render<MyMembershipPage>();
-        Assert.EndsWith("/me/profile", Nav().Uri);
+        Assert.EndsWith("/me/account", Nav().Uri);
+    }
+
+    // 22j / 22q (#8337) — the student's identity page is gone; its route survives only as a redirect.
+    [Fact]
+    public void Profile_RedirectsToAccount()
+    {
+        Render<MyProfileRedirectPage>();
+        Assert.EndsWith("/me/account", Nav().Uri);
     }
 
     // #3652 — bare /admin had no screen of its own and fell through to /error/404, even though it is

@@ -4,11 +4,11 @@
 @inject NavigationManager Nav
 
 @* Folded onto the profile (#2903, ratifies #2061). A membership is a single nullable object with no
-   time axis, so unlike bookings/history it does NOT dissolve into «Актуальне» — it moves onto the
-   student profile as a static fact-row (page-canon §5a). The route survives only as a redirect to
-   /me/profile to preserve inbound links. *@
+   time axis, so unlike bookings/history it does NOT dissolve into «Актуальне» — it has its place
+   in «Меню → Навчання» (the profile page is gone, #8337). The route survives only as a redirect to
+   /me/account to preserve inbound links. *@
 
 @code {
     protected override void OnInitialized() =>
-        Nav.NavigateTo("/me/profile", replace: true);
+        Nav.NavigateTo(FacetRoutes.Account, replace: true);
 }

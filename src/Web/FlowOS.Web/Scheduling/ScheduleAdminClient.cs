@@ -75,6 +75,10 @@ public interface IScheduleAdminClient
     // #6523 — the venue-less counterpart of CancelSlotAsync above, same actorId/ownership shape as
     // UpdateVenuelessSlotAsync.
     Task<ScheduleSlotDto> CancelVenuelessSlotAsync(PlatformActorId actorId, Guid slotId, string reasonCode, CancellationToken cancellationToken);
+    // #8251 (PauseSheet) — «Пауза» / «Відновити» of the host's slot sheet (DEC-192 F2): a pause stops an open class and promises when it goes on,
+    // no reason is asked. Tenant-scoped like the sheet; the domain refuses a class that is not open, has ended, or a promise that is not ahead.
+    Task<ScheduleSlotDto> PauseSlotAsync(TenantId tenantId, Guid slotId, DateTimeOffset resumeAtUtc, CancellationToken cancellationToken);
+    Task<ScheduleSlotDto> ResumeSlotAsync(TenantId tenantId, Guid slotId, CancellationToken cancellationToken);
     // TRC-ICAL-FEED-001 (#5025) — the per-session half of the public iCal feed: include this one session
     // in the studio's feed, or hold it back. The feed-level token (enable/rotate/disable) is a different
     // aggregate in a different module and stays in PublicCalendarFeedSettingsBody.
@@ -324,6 +328,20 @@ public sealed class ScheduleAdminClient : IScheduleAdminClient
         await using var scope = _scopeFactory.CreateAsyncScope();
         var handler = scope.ServiceProvider.GetRequiredService<CancelSlotHandler>();
         return await handler.HandleAsync(new CancelSlotCommand(tenantId, new ScheduleSlotId(slotId), reasonCode), cancellationToken).ConfigureAwait(false);
+    }
+
+    public async Task<ScheduleSlotDto> PauseSlotAsync(TenantId tenantId, Guid slotId, DateTimeOffset resumeAtUtc, CancellationToken cancellationToken)
+    {
+        await using var scope = _scopeFactory.CreateAsyncScope();
+        var handler = scope.ServiceProvider.GetRequiredService<PauseSlotHandler>();
+        return await handler.HandleAsync(new PauseSlotCommand(tenantId, new ScheduleSlotId(slotId), resumeAtUtc), cancellationToken).ConfigureAwait(false);
+    }
+
+    public async Task<ScheduleSlotDto> ResumeSlotAsync(TenantId tenantId, Guid slotId, CancellationToken cancellationToken)
+    {
+        await using var scope = _scopeFactory.CreateAsyncScope();
+        var handler = scope.ServiceProvider.GetRequiredService<ResumeSlotHandler>();
+        return await handler.HandleAsync(new ResumeSlotCommand(tenantId, new ScheduleSlotId(slotId)), cancellationToken).ConfigureAwait(false);
     }
 
     public async Task<ScheduleSlotDto> CancelVenuelessSlotAsync(PlatformActorId actorId, Guid slotId, string reasonCode, CancellationToken cancellationToken)

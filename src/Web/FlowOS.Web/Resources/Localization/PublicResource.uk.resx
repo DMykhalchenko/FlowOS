@@ -1830,6 +1830,48 @@
   <data name="Slot.AddToFeed" xml:space="preserve">
     <value>Додати в стрічку</value>
   </data>
+  <data name="SlotStatus.Paused" xml:space="preserve">
+    <value>Пауза</value>
+  </data>
+  <data name="Slot.Pause" xml:space="preserve">
+    <value>Пауза</value>
+  </data>
+  <data name="Slot.Resume" xml:space="preserve">
+    <value>Відновити</value>
+  </data>
+  <data name="Slot.PauseConfirm" xml:space="preserve">
+    <value>Призупинити</value>
+  </data>
+  <data name="Slot.PauseTitle" xml:space="preserve">
+    <value>Пауза</value>
+  </data>
+  <data name="Slot.PauseLead" xml:space="preserve">
+    <value>{0}. Причину вказувати не треба.</value>
+  </data>
+  <data name="Slot.PauseResumeAt" xml:space="preserve">
+    <value>Продовжимо о</value>
+  </data>
+  <data name="Slot.PauseOtherTime" xml:space="preserve">
+    <value>Інший час</value>
+  </data>
+  <data name="Slot.PausePreview" xml:space="preserve">
+    <value>Так це виглядатиме в розкладі</value>
+  </data>
+  <data name="Slot.PauseRowState" xml:space="preserve">
+    <value>Пауза · продовжимо о {0}</value>
+  </data>
+  <data name="Slot.PauseRowBadge" xml:space="preserve">
+    <value>пауза</value>
+  </data>
+  <data name="Slot.PauseBooked" xml:space="preserve">
+    <value>{0} записані</value>
+  </data>
+  <data name="Slot.PauseDone" xml:space="preserve">
+    <value>Заняття призупинено</value>
+  </data>
+  <data name="Slot.ResumeDone" xml:space="preserve">
+    <value>Заняття відновлено</value>
+  </data>
   <data name="Feed.GroupBookings" xml:space="preserve">
     <value>Бронювання</value>
   </data>
@@ -2435,7 +2477,7 @@
     <value>Скасувати</value>
   </data>
   <data name="Detail.Conduct" xml:space="preserve">
-    <value>Провести</value>
+    <value>Відмітити</value>
   </data>
   <data name="Detail.Conducted" xml:space="preserve">
     <value>Проведено</value>
@@ -2651,7 +2693,7 @@
     <value>Спробувати знову</value>
   </data>
   <data name="Detail.Edit" xml:space="preserve">
-    <value>Редагувати</value>
+    <value>Змінити</value>
   </data>
   <data name="Detail.Clone" xml:space="preserve">
     <value>Дублювати</value>
@@ -4931,7 +4973,7 @@
     <value>Щось пішло не так. Спробуйте ще раз.</value>
   </data>
   <data name="Detail.WriteToBooked" xml:space="preserve">
-    <value>Написати записаним</value>
+    <value>Написати всім</value>
   </data>
   <data name="Detail.WriteToBooked.Aria" xml:space="preserve">
     <value>Повідомлення записаним</value>
@@ -5327,5 +5369,11 @@
   </data>
   <data name="Feed.ClientsInvite" xml:space="preserve">
     <value>Запросити</value>
+  </data>
+  <data name="Detail.AddShort" xml:space="preserve">
+    <value>+ Додати</value>
+  </data>
+  <data name="Detail.CancelBooking" xml:space="preserve">
+    <value>Скасувати запис</value>
   </data>
 </root>

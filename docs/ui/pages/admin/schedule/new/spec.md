@@ -308,7 +308,7 @@ both read whatever `HostLeaseOwnership` resolved, same as before this note exist
 ## Clone — `/admin/schedule/new?from=<SlotId>` (#6608)
 
 A **create** page that opens prefilled from an existing slot of the same tenant. The entry point is «Дублювати» on
-`EventDetail`'s dock ([spec](../../../../components/EventDetail/spec.md), *Clone*), never a control on this form. It is a mode
+«Дублювати заняття» inside «Змінити» (#8251, board `EditOverviewClone`: the wizard's overview and the studio form, `EventDuplicateRow`) and, for a class that has begun, `EventDetail`'s dock ([spec](../../../../components/EventDetail/spec.md), *Clone*), never a control on this form. It is a mode
 of this page and not a new page: the edit prefill (`LoadForEditAsync`) already reads everything a clone needs, so the clone reuses
 that read and differs from edit in exactly two ways — it saves through the **create** path, and it never keeps the original's date.
 

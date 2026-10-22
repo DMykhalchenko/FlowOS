@@ -115,16 +115,16 @@ public sealed class SlotDetailTests : FlowOSTestContext
         Assert.DoesNotContain(dock.AllKeys(), k => k.Label == "Hide from feed");
     }
 
-    // A Draft is on its way to BookingOpen, so the toggle is a pre-setting rather than a no-op — the one
-    // state where "the feed cannot see it today" is deliberately NOT a reason to withhold the key.
+    // #8251 — a draft's dock is «Назад · Відкрити · Скасувати»: three keys and nothing behind «Ще», so the feed toggle waits until the
+    // class is open (it is there from that moment, before the class starts).
     [Fact]
-    public void DraftSlot_StillOffersTheFeedKey()
+    public void DraftSlot_HoldsBackOpenAndCancel_AndNoFeedKey()
     {
         UseRecordingClient();
         var cut = RenderSlot(Slot("Draft", includeInPublicFeed: true));
 
         var dock = Services.GetRequiredService<ShellDockState>();
-        cut.WaitForAssertion(() => Assert.Contains(dock.AllKeys(), k => k.Label == "Hide from feed"));
+        cut.WaitForAssertion(() => Assert.Equal(["Back", "Open for booking", "Cancel class"], dock.AllKeys().Select(k => k.Label)));
     }
 
     // Cancel is terminal and the feed read requires BookingOpen, so on a cancelled class the key could
@@ -453,8 +453,273 @@ public sealed class SlotDetailTests : FlowOSTestContext
         Assert.Null(Notices.Announcement);
     }
 
+    // ── #8251 (SlotPause / PauseSheet) — the dock of a class that is running, and «Пауза» as a step of the sheet ──────────────
+    private static ScheduleSlotDto Running(string status = "BookingOpen") => new(
+        Guid.NewGuid(), "Mobility", DateTimeOffset.UtcNow.AddMinutes(-20), DateTimeOffset.UtcNow.AddMinutes(25), 8, status);
+
+    private IRenderedComponent<SlotDetail> RenderRunning(ScheduleSlotDto slot, Action? onChanged = null) => Render<SlotDetail>(ps =>
+    {
+        ps.Add(p => p.Slot, slot).Add(p => p.TenantId, Guid.NewGuid()).Add(p => p.StatusLabel, "Open");
+        if (onChanged is not null)
+            ps.Add(p => p.OnChanged, Microsoft.AspNetCore.Components.EventCallback.Factory.Create(this, onChanged));
+    });
+
+    private DockKey Key(string label) => Keys.Single(k => k.Label == label);
+
+    private static string Hhmm(DateTimeOffset moment) => StudioClock.ToDisplay(moment).ToString("HH:mm");
+
+    [Fact]
+    public void ARunningClass_HasTheBoardsDock_BackPauseEdit_AndNothingElse()
+    {
+        UseRecordingClient();
+        RenderRunning(Running());
+
+        Assert.Equal(["Back", "Pause", "Edit"], Keys.Select(k => k.Label));
+        Assert.True(Keys.Count <= DockContext.MaxKeys);
+    }
+
+    [Fact]
+    public void ARunningClass_HasNoCancelOrFeedKey_BecauseTheDomainRefusesTheFirstAndTheFeedReadsOnlyUpcomingClasses()
+    {
+        UseRecordingClient();
+        RenderRunning(Running());
+
+        Assert.Contains(Keys, k => k.Label == "Pause");
+        Assert.DoesNotContain(Keys, k => k.Role == DockRoles.ConfirmOpener);
+        Assert.DoesNotContain(Keys, k => k.Label is "Hide from feed" or "Add to feed");
+    }
+
+    [Fact]
+    public async Task Edit_NavigatesToTheAdminEditPage()
+    {
+        UseRecordingClient();
+        var slot = Running();
+        var cut = RenderRunning(slot);
+
+        await cut.InvokeAsync(Key("Edit").OnClick.InvokeAsync);
+
+        Assert.EndsWith($"/admin/schedule/{slot.Id}/edit", Services.GetRequiredService<Microsoft.AspNetCore.Components.NavigationManager>().Uri);
+    }
+
+    [Fact]
+    public void ACancelledClass_HasBackAlone()
+    {
+        UseRecordingClient();
+        RenderRunning(Running("Cancelled"));
+
+        Assert.Equal(["Back"], Keys.Select(k => k.Label));
+    }
+
+    [Fact]
+    public void AnUpcomingOpenClass_KeepsBackFeedCancel_ThreeKeys()
+    {
+        UseRecordingClient();
+        RenderSlot(Slot("BookingOpen", includeInPublicFeed: true));
+
+        Assert.Equal(["Back", "Hide from feed", "Cancel class"], Keys.Select(k => k.Label));
+    }
+
+    [Fact]
+    public void AnEndedOpenClass_KeepsBackAndFeedOnly()
+    {
+        UseRecordingClient();
+        RenderSlot(PastSlot("BookingOpen"));
+
+        Assert.Equal(["Back", "Hide from feed"], Keys.Select(k => k.Label));
+    }
+
+    [Fact]
+    public void APausedClass_HasResumeWherePauseWas_AndEdit()
+    {
+        UseRecordingClient();
+        RenderRunning(Running("Paused"));
+
+        Assert.Equal(["Back", "Resume", "Edit"], Keys.Select(k => k.Label));
+    }
+
+    [Fact]
+    public async Task Resume_CallsTheClient_AnnouncesIt_AndRaisesOnChanged()
+    {
+        var client = UseRecordingClient();
+        var changed = 0;
+        var slot = Running("Paused");
+        var cut = RenderRunning(slot, () => changed++);
+
+        await cut.InvokeAsync(Key("Resume").OnClick.InvokeAsync);
+
+        Assert.Equal([slot.Id], client.ResumeCalls);
+        Assert.Equal(1, changed);
+        Assert.Equal("Class resumed", Notices.Announcement);
+    }
+
+    private async Task<IRenderedComponent<SlotDetail>> OpenThePauseStepAsync(ScheduleSlotDto slot, Action? onChanged = null)
+    {
+        var cut = RenderRunning(slot, onChanged);
+        await cut.InvokeAsync(Key("Pause").OnClick.InvokeAsync);
+        cut.WaitForAssertion(() => Assert.Contains(Keys, k => k.Label == "Pause the class"));
+        return cut;
+    }
+
+    private static string ChipTime(AngleSharp.Dom.IElement chip) => chip.TextContent.Replace("✓ ", "");
+
+    [Fact]
+    public async Task ThePauseKey_OnlyOpensTheStep_ItsDockIsBackAndPauseTheClass_AndNothingIsPausedYet()
+    {
+        var client = UseRecordingClient();
+        var cut = await OpenThePauseStepAsync(Running());
+
+        Assert.Equal(["Back", "Pause the class"], Keys.Select(k => k.Label));
+        Assert.DoesNotContain("sld-where", cut.Markup);
+        Assert.Empty(client.PauseCalls);
+    }
+
+    [Fact]
+    public async Task TheStep_OffersFourTenMinuteChips_TheSecondIsChecked_AndNoReasonIsAsked()
+    {
+        UseRecordingClient();
+        var cut = await OpenThePauseStepAsync(Running());
+
+        var chips = cut.FindAll("button.sld-chip");
+        Assert.Equal(4, chips.Count);
+        Assert.Equal(["false", "true", "false", "false"], chips.Select(c => c.GetAttribute("aria-checked")));
+        Assert.StartsWith("✓ ", chips[1].TextContent);
+        var minutes = chips.Select(c => TimeSpan.ParseExact(ChipTime(c), @"hh\:mm", null).TotalMinutes).ToList();
+        Assert.All(minutes, m => Assert.Equal(0, m % 10));
+        Assert.Equal([10d, 10d, 10d], minutes.Zip(minutes.Skip(1), (a, b) => (b - a + 1440) % 1440));
+        Assert.Empty(cut.FindAll("input.sld-input"));
+    }
+
+    [Fact]
+    public async Task Pausing_SendsTheCheckedChipsMoment_AndAnnouncesIt()
+    {
+        var client = UseRecordingClient();
+        var changed = 0;
+        var slot = Running();
+        var cut = await OpenThePauseStepAsync(slot, () => changed++);
+        var promised = ChipTime(cut.FindAll("button.sld-chip")[1]);
+
+        await cut.InvokeAsync(Key("Pause the class").OnClick.InvokeAsync);
+
+        var call = Assert.Single(client.PauseCalls);
+        Assert.Equal(slot.Id, call.SlotId);
+        Assert.Equal(promised, Hhmm(call.ResumeAtUtc));
+        Assert.True(call.ResumeAtUtc > DateTimeOffset.UtcNow);
+        Assert.Equal(1, changed);
+        Assert.Equal("Class paused", Notices.Announcement);
+    }
+
+    [Fact]
+    public async Task ChoosingAnotherChip_ChangesWhatIsPromised()
+    {
+        var client = UseRecordingClient();
+        var cut = await OpenThePauseStepAsync(Running());
+        var lastTime = ChipTime(cut.FindAll("button.sld-chip")[3]);
+
+        await cut.InvokeAsync(() => cut.FindAll("button.sld-chip")[3].Click());
+        cut.WaitForAssertion(() => Assert.Equal("✓ " + lastTime, cut.FindAll("button.sld-chip")[3].TextContent));
+        await cut.InvokeAsync(Key("Pause the class").OnClick.InvokeAsync);
+
+        Assert.Equal(lastTime, Hhmm(Assert.Single(client.PauseCalls).ResumeAtUtc));
+    }
+
+    [Fact]
+    public async Task ThePreview_ReadsTheWayTheScheduleWill_WithTheBookedCount()
+    {
+        var client = UseRecordingClient();
+        client.BookedCount = 6;
+        var cut = await OpenThePauseStepAsync(Running());
+
+        cut.WaitForAssertion(() => Assert.Contains("6 booked", cut.Find(".sld-pause-row").TextContent));
+        var row = cut.Find(".sld-pause-row").TextContent;
+        Assert.Contains("Mobility", row);
+        Assert.Contains("paused", row);
+        Assert.Contains("Pause · we will continue at " + ChipTime(cut.FindAll("button.sld-chip")[1]), row);
+    }
+
+    [Fact]
+    public async Task AnUnknownBookedCount_IsLeftOutOfThePreview_NotShownAsNobody()
+    {
+        var client = UseRecordingClient();
+        client.BookedCount = null;
+        var cut = await OpenThePauseStepAsync(Running());
+
+        cut.WaitForAssertion(() => Assert.Contains("paused", cut.Find(".sld-pause-row").TextContent));
+        Assert.DoesNotContain("booked", cut.Find(".sld-pause-row").TextContent);
+    }
+
+    [Fact]
+    public async Task Back_LeavesTheStep_ReturnsTheSheetsDock_AndPausesNothing()
+    {
+        var client = UseRecordingClient();
+        var cut = await OpenThePauseStepAsync(Running());
+
+        await cut.InvokeAsync(Keys.Single(k => k.Role == DockRoles.Back).OnClick.InvokeAsync);
+
+        cut.WaitForAssertion(() => Assert.Equal(["Back", "Pause", "Edit"], Keys.Select(k => k.Label)));
+        Assert.Contains("sld-where", cut.Markup);
+        Assert.Empty(client.PauseCalls);
+        Assert.Null(Notices.Announcement);
+    }
+
+    [Fact]
+    public async Task APauseRefusal_StaysOnThePauseStep_SaysSo_AndAnnouncesNothing()
+    {
+        var client = UseRecordingClient();
+        client.PauseRefusal = "schedule.slot_already_ended";
+        var changed = 0;
+        var cut = await OpenThePauseStepAsync(Running(), () => changed++);
+
+        await cut.InvokeAsync(Key("Pause the class").OnClick.InvokeAsync);
+
+        cut.WaitForAssertion(() => Assert.Equal("alert", cut.Find(".flow-inline-message").GetAttribute("role")));
+        Assert.Contains("sld-chip", cut.Markup);
+        Assert.Equal(0, changed);
+        Assert.Null(Notices.Announcement);
+        Assert.True(Key("Pause the class").Enabled);
+    }
+
+    [Fact]
+    public void NoStateOfTheSheet_HasMoreThanThreeKeys_OrAKeyBehindMore()
+    {
+        UseRecordingClient();
+        foreach (var status in new[] { "Draft", "BookingOpen", "Paused", "Cancelled" })
+        {
+            foreach (var slot in new[] { Slot(status, true), Running(status), PastSlot(status) })
+            {
+                var cut = RenderRunning(slot);
+                Assert.Contains(Keys, k => k.Label == "Back");
+                Assert.True(Keys.Count <= DockContext.MaxKeys, $"{status}: {string.Join(", ", Keys.Select(k => k.Label))}");
+                Assert.DoesNotContain(Keys, k => k.Label == "More");
+                cut.Dispose();
+            }
+        }
+    }
+
     private sealed class FakeScheduleAdminClient(bool unavailable, SlotHostDetailDto? hostDetail = null) : IScheduleAdminClient
     {
+        // #8251 — what the pause step and «Відновити» actually sent; the booked count the preview reads (null = unknown).
+        public List<(Guid SlotId, DateTimeOffset ResumeAtUtc)> PauseCalls { get; } = [];
+        public List<Guid> ResumeCalls { get; } = [];
+        public string? PauseRefusal { get; set; }
+        public int? BookedCount { get; set; } = 3;
+
+        public Task<ScheduleSlotDto> PauseSlotAsync(TenantId tenantId, Guid slotId, DateTimeOffset resumeAtUtc, CancellationToken ct)
+        {
+            if (PauseRefusal is not null)
+                throw new InvalidOperationException(PauseRefusal);
+            PauseCalls.Add((slotId, resumeAtUtc));
+            return Task.FromResult(new ScheduleSlotDto(slotId, "Mobility", Start, Start.AddHours(1), 8, "Paused", ResumeAtUtc: resumeAtUtc));
+        }
+
+        public Task<ScheduleSlotDto> ResumeSlotAsync(TenantId tenantId, Guid slotId, CancellationToken ct)
+        {
+            ResumeCalls.Add(slotId);
+            return Task.FromResult(new ScheduleSlotDto(slotId, "Mobility", Start, Start.AddHours(1), 8, "BookingOpen"));
+        }
+
+        public Task<ClassAvailabilityDto?> GetAvailabilityAsync(TenantId tenantId, Guid slotId, CancellationToken ct)
+            => Task.FromResult(BookedCount is { } booked ? new ClassAvailabilityDto(slotId, Start, Start.AddHours(1), 8, booked, true) : null);
+
         public Task<bool> HasPractitionerUnavailableConflictAsync(TenantId tenantId, Guid slotId, CancellationToken ct)
             => Task.FromResult(unavailable);
 
@@ -505,7 +770,6 @@ public sealed class SlotDetailTests : FlowOSTestContext
             return Task.FromResult(new ScheduleSlotDto(slotId, "Vinyasa Flow", Start, Start.AddHours(1), 10, "Cancelled"));
         }
         public Task<ScheduleSlotDto> CancelVenuelessSlotAsync(PlatformActorId actorId, Guid slotId, string reasonCode, CancellationToken ct) => throw new NotSupportedException();
-        public Task<ClassAvailabilityDto?> GetAvailabilityAsync(TenantId tenantId, Guid slotId, CancellationToken ct) => throw new NotSupportedException();
         public Task<IReadOnlyList<ScheduleSlotDto>> GetSlotsInWindowAsync(TenantId tenantId, DateTimeOffset from, DateTimeOffset to, CancellationToken ct) => throw new NotSupportedException();
         public Task<string> UploadSlotCoverImageAsync(TenantId tenantId, string contentType, Stream stream, CancellationToken ct) => throw new NotSupportedException();
         public Task<ScheduleImportResult> ParseImportAsync(TenantId tenantId, string rawInput, CancellationToken ct) => throw new NotSupportedException();

@@ -26,27 +26,61 @@ public sealed class AccountPageTests : FlowOSTestContext
         Assert.Equal("О", cut.Find(".acc-head svg").GetAttribute("aria-label"));
     }
 
+    // The boards Profile / NavProfile (owner 2026-10-22, #8337): «Мій публічний профіль →» is for one who TEACHES, and it leads to the public page — not to
+    // the person's own profile screen, and not for a student, who has no public page.
     [Fact]
-    public void PublicProfileIsTheFirstRow()
+    public void PublicProfile_IsTheFirstRow_ForOneWhoTeaches_AndLeadsToThePublicPage()
     {
-        var cut = RenderPage();
+        var cut = RenderPage(new AccountSurface("Олена Коваль", "О", null, null, [], [new FacetOption(AppFacet.Teacher, "Teacher")], [], AppFacet.Teacher, "/p/olena"));
 
         var first = cut.FindAll("a.acc-row").First();
-        Assert.Equal("/me/profile", first.GetAttribute("href"));
+        Assert.Equal("/p/olena", first.GetAttribute("href"));
         Assert.Contains("→", first.TextContent);
     }
 
-    // Owner 2026-10-21: the role chip left the header, so the switch to another role and the activation of one she does not hold live HERE — nothing a person could do was lost.
     [Fact]
-    public void TheRolesGroup_OffersTheOtherRoles_AndTheActivation_ButNotTheRoleSheIsIn()
+    public void PublicProfile_IsAbsent_ForOneWhoDoesNotTeach()
+    {
+        var cut = RenderPage();
+
+        Assert.DoesNotContain(cut.FindAll("a.acc-row"), r => r.TextContent.Contains("→"));
+        Assert.Empty(cut.FindAll("a.acc-row[href^='/p/']"));
+        Assert.Empty(cut.FindAll("a.acc-row[href='/me/profile']"));
+    }
+
+    // The rule behind the link: only an ACTIVE practitioner profile has a public page, so a draft, a suspended or a deleted one — and a person with no profile — get none.
+    [Theory]
+    [InlineData("Active", "olena", "/p/olena")]
+    [InlineData("Active", "", null)]
+    [InlineData("Draft", "olena", null)]
+    [InlineData("Suspended", "olena", null)]
+    [InlineData("Deleted", "olena", null)]
+    public void PublicProfileHrefOf_IsTheSlug_OnlyForAnActiveProfile(string status, string slug, string? expected)
+    {
+        var profile = new FlowOS.Modules.Practitioner.Application.Queries.PractitionerProfileDto(
+            Guid.NewGuid(), Guid.NewGuid(), "Олена", slug, status, [], [], null, null, DateTimeOffset.UtcNow);
+
+        Assert.Equal(expected, AccountSurface.PublicProfileHrefOf(profile));
+    }
+
+    [Fact]
+    public void PublicProfileHrefOf_IsNull_ForAPersonWithNoPractitionerProfile() =>
+        Assert.Null(AccountSurface.PublicProfileHrefOf(null));
+
+    // No group «Ролі» for ANY role — not the switch, not the activation rows (owner 2026-10-22, #8337).
+    [Theory]
+    [InlineData(AppFacet.Student)]
+    [InlineData(AppFacet.Teacher)]
+    [InlineData(AppFacet.Host)]
+    public void NoRolesGroupIsDrawn_ForAnyRole(AppFacet active)
     {
         var cut = RenderPage(new AccountSurface("A", "A", null, null, [],
-            [new FacetOption(AppFacet.Student, "Student"), new FacetOption(AppFacet.Teacher, "Teacher")],
-            [new FacetActivation(AppFacet.Host, "Open a studio", IsPost: false, "/onboarding/host")], AppFacet.Student));
+            [new FacetOption(AppFacet.Student, "Student"), new FacetOption(AppFacet.Teacher, "Teacher"), new FacetOption(AppFacet.Host, "Host")],
+            [new FacetActivation(AppFacet.Host, "Open a studio", IsPost: false, "/onboarding/host")], active));
 
-        var rows = cut.FindAll(".arr-row").Select(r => r.TextContent.Trim()).ToList();
-        Assert.Equal(["Teacher", "Open a studio"], rows);
-        Assert.Equal("Roles", cut.FindAll(".acc-section")[0].TextContent.Trim());
+        Assert.Empty(cut.FindAll(".arr"));
+        Assert.Empty(cut.FindAll(".arr-row"));
+        Assert.DoesNotContain(cut.FindAll(".acc-section"), h => h.TextContent.Trim() == "Roles");
     }
 
     [Fact]

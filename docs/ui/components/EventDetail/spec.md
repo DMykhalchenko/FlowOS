@@ -177,10 +177,33 @@ neither of which is THIS class. Canon: `page-canon.md` → *App ↔ public edges
   teacher the link, `pages/practitioner/events/new/spec.md`); a preview mode that disables booking; a new
   icon.
 
+## The dock by the boards (#8251) — no key sits behind «Ще»
+
+The dock is what the board draws for the audience, in the board's order, at most three keys; the stopgap «Ще» (#8248) no longer holds anything on the main dock. It closes by swipe or a tap on the scrim, so the
+boards that draw it without «Назад» (the host's and the booked student's) have none.
+
+| Audience / state | Board | Dock |
+|---|---|---|
+| The space's class, or the teacher's own — before the start | `EventOwner`, `EventTeacher` | «Написати всім» · «Змінити» · «Скасувати» |
+| The same, running or finished | `EventOwnerStarted` | «Написати всім» · «Відмітити» (the conduct key, «Проведено» once sealed) |
+| A booked student | `EventStudent` | «Скасувати запис» (while the cancellation window is open) — with «Перенести» and «Оплатити» where they apply |
+| An unbooked student | — | «Назад» · «Записатися» / «Долучитись», unchanged |
+
+- **«Скасувати» is a step of the sheet** (D41-F6a, `FlowConfirmStep`): «Скасувати заняття?», the reason as the required step, «Назад» and the destructive key on the dock. It sends `CancelSlotCommand` through
+  `IEventDetailClient.CancelClassAsync` — under the tenant for a studio class, under the owning practitioner for a venue-less one (the handler re-checks the owner). Offered only where `ScheduleSlot.Cancel` accepts it:
+  a class that has not begun and is not already cancelled.
+- **«Додати запис» (#6125) is «+ Додати» in the header of «Записані»** (`EventOwnerAdd`, the D15-S5 pattern), with the same gates (`_canEdit`, not begun). The header is drawn for an empty list too when the host can add.
+- **«Дублювати» (#6608) is a row inside «Змінити»** (`EditOverviewClone`): «Дублювати заняття / нове з тими ж налаштуваннями», on the wizard's overview, the studio form and the practitioner form
+  (`EventDuplicateRow`).
+- **Not on a board, reported on #8251 as `нет доски`:** «Приєднатися/Відкрити» for the host (the minutes before an online class — it takes a place, and «Скасувати» yields to it); «Перенести» for a student when the dock would
+  otherwise hold four keys; «Дублювати» for a class that has begun (kept on the dock exactly where there is no «Змінити» to hold it); «У календар» (EventStudent) and «Скасувати оренду» (EventRentOwner) are not built here.
+- **Still behind «Ще»:** the payment step after adding a person by phone (`Step.AddByPhone`, «Готово · QR · Термінал · Готівкою» — no board).
+
 ## Clone «Дублювати» (#6608)
 
 Owner request (team chat, 2026-09-29): make a new class from an existing one, on a different date. Scope,
 entry point and carried-over fields were decided with the owner on 2026-09-30 (recommendations accepted as written).
+**Since #8251 the entry point is «Змінити» (see above); the dock key remains only for a class that has begun.**
 
 - **Entry point: a dock key, not a form control.** «Дублювати» sits on the contextual nav-dock beside «Назад»/«Редагувати»
   (§6b's contextual-key pattern — the same shape as every other host key here). It navigates to the matching create

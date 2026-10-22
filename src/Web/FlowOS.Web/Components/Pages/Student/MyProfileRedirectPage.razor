@@ -1,0 +1,12 @@
+@* SPDX-License-Identifier: Apache-2.0 *@
+@page "/me/profile"
+@attribute [Authorize]
+@inject NavigationManager Nav
+
+@* The student's identity page is gone (22j / 22q, #8337): no approved board draws it, and its content has its places on the boards — the disciplines in the settings tree, the visits and the membership
+   in «Меню → Навчання». The route survives only as a redirect to «Акаунт» (/me/account), so inbound links — a stored notification target, a bookmark — keep resolving. *@
+
+@code {
+    protected override void OnInitialized() =>
+        Nav.NavigateTo(FacetRoutes.Account, replace: true);
+}
