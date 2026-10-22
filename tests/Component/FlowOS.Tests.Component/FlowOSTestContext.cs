@@ -74,10 +74,6 @@ public abstract class FlowOSTestContext : BunitContext
         }
     }
 
-    // A studio-clock regression (#3058, #5253, #5260) is invisible on any real host except for a few
-    // hours a day, so a test that pins StudioTime to an instant AWAY from the real "today" is what makes
-    // the bug fail loudly instead of passing by coincidence. Shared here rather than reimplemented per
-    // test file (StudioClassesPageTests, FlowCardTests, FlowDateTimeFieldTests each needed one).
     // For a test that is ABOUT the wall clock — a class that ended a minute ago, one that starts in two days: StudioTime on the real clock, replacing the
     // suite's default (the start of the studio day, #8330). Call it before the first render.
     protected void UseWallClock() =>
@@ -93,6 +89,10 @@ public abstract class FlowOSTestContext : BunitContext
         }
     }
 
+    // A studio-clock regression (#3058, #5253, #5260) is invisible on any real host except for a few
+    // hours a day, so a test that pins StudioTime to an instant AWAY from the real "today" is what makes
+    // the bug fail loudly instead of passing by coincidence. Shared here rather than reimplemented per
+    // test file (StudioClassesPageTests, FlowCardTests, FlowDateTimeFieldTests each needed one).
     protected sealed class FixedClock(DateTimeOffset now) : TimeProvider
     {
         public override DateTimeOffset GetUtcNow() => now;
