@@ -986,6 +986,7 @@ builder.Services.AddScoped<FlowOS.Web.Scheduling.OccurrenceRelationActorResolver
 builder.Services.AddScoped<FlowOS.Web.Scheduling.OccurrenceRelationRebuilder>();
 builder.Services.AddScoped<FlowOS.Web.Scheduling.IFollowedOccurrences, FlowOS.Web.Scheduling.FollowedOccurrences>();
 builder.Services.AddScoped<FlowOS.Web.Scheduling.PersonOccurrenceReader>();
+builder.Services.AddScoped<FlowOS.Web.Scheduling.IEventAccessClient, FlowOS.Web.Scheduling.EventAccessClient>();
 builder.Services.AddScoped<IOutboxEventHandler, FlowOS.Web.Scheduling.BookingConfirmedOccurrenceRelationHandler>();
 builder.Services.AddScoped<IOutboxEventHandler, FlowOS.Web.Scheduling.BookingCancelledOccurrenceRelationHandler>();
 builder.Services.AddScoped<IOutboxEventHandler, FlowOS.Web.Scheduling.WaitlistEntryCreatedOccurrenceRelationHandler>();

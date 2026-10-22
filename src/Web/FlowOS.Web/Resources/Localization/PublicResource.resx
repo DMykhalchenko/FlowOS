@@ -5370,4 +5370,49 @@ The links work for 24 hours, each of them once. Nothing happens to your account 
   <data name="Detail.CancelBooking" xml:space="preserve">
     <value>Cancel booking</value>
   </data>
+  <data name="EventFollower.Where" xml:space="preserve">
+    <value>Where</value>
+  </data>
+  <data name="EventFollower.Leads" xml:space="preserve">
+    <value>Leads</value>
+  </data>
+  <data name="EventFollower.Profile" xml:space="preserve">
+    <value>Profile ›</value>
+  </data>
+  <data name="EventFollower.Seats" xml:space="preserve">
+    <value>Seats</value>
+  </data>
+  <data name="EventFollower.HasSpots" xml:space="preserve">
+    <value>There is room</value>
+  </data>
+  <data name="EventFollower.Full" xml:space="preserve">
+    <value>No places left</value>
+  </data>
+  <data name="EventFollower.Price" xml:space="preserve">
+    <value>Price</value>
+  </data>
+  <data name="EventFollower.NoNames" xml:space="preserve">
+    <value>We do not show who or how many are booked — only whether there is room.</value>
+  </data>
+  <data name="EventFollower.Unfollow" xml:space="preserve">
+    <value>Stop following · {0}</value>
+  </data>
+  <data name="EventFollower.Following" xml:space="preserve">
+    <value>you follow</value>
+  </data>
+  <data name="EventFollower.Today" xml:space="preserve">
+    <value>today</value>
+  </data>
+  <data name="EventFollower.Tomorrow" xml:space="preserve">
+    <value>tomorrow</value>
+  </data>
+  <data name="EventFollower.InDays.One" xml:space="preserve">
+    <value>in {0} day</value>
+  </data>
+  <data name="EventFollower.InDays.Few" xml:space="preserve">
+    <value>in {0} days</value>
+  </data>
+  <data name="EventFollower.InDays.Many" xml:space="preserve">
+    <value>in {0} days</value>
+  </data>
 </root>

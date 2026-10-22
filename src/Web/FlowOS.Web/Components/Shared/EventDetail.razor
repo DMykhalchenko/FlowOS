@@ -44,6 +44,9 @@
 @inject NavigationManager Nav
 @inject ActiveFacetRoles FacetRoles
 @inject FlowOS.Web.Scheduling.StudioTime StudioTime
+@inject FlowOS.Web.Scheduling.IEventAccessClient EventAccessClient
+@inject FlowOS.Web.Student.IFollowClient Follows
+@inject FlowOS.BuildingBlocks.Application.Releases.IReleaseFlagGate ReleaseGate
 @inject FlowOS.Web.Scheduling.ISignUpListClient SignUps
 @inject FlowOS.Web.Profile.IPastClassClient PastClass
 @implements IAsyncDisposable
@@ -70,6 +73,23 @@
     else if (_model is null)
     {
         <p class="ev-msg">@Localizer["Detail.EventNotFound"]</p>
+    }
+    else if (_followerView)
+    {
+        @* DEC-377 / #8350, behind Release.Calendar.FollowerDetail — a person who only FOLLOWS this class is shown the public view the board EventFollower draws, and nothing the
+           old body would add (a count of the booked, a roster): EventAccess gave a follow `Public` fields only. Every other relation still reads the body below. *@
+        <PageTitle>@_model.Title</PageTitle>
+        <EventFollowerView Title="@_model.Title"
+                           StartUtc="@_model.StartUtc" EndUtc="@_model.EndUtc"
+                           SpaceName="@_model.StudioName"
+                           Place="@FollowerPlace"
+                           TeacherName="@_who"
+                           TeacherProfileSlug="@_model.InstructorProfileSlug"
+                           HasSpots="@(_model.Capacity > _model.Booked)"
+                           PriceKopecks="@_model.PriceKopecks"
+                           FollowedName="@_followedName"
+                           Busy="@_busy"
+                           OnUnfollow="@UnfollowAsync" />
     }
     else
     {
@@ -1212,6 +1232,15 @@
     [CascadingParameter]
     private Task<AuthenticationState>? AuthenticationStateTask { get; set; }
 
+    // DEC-377 / #8350 — the viewer's ONLY relation to this class is a follow (and Release.Calendar.FollowerDetail is on): the body is the public view. `_followedName` is who the
+    // follow is of — the teacher when the viewer follows them, otherwise the space — so «Не стежити» stops the follow that put the class here.
+    private bool _followerView;
+    private bool _followedIsTeacher;
+    private string _followedName = string.Empty;
+
+    private string? FollowerPlace => _model is null ? null
+        : string.IsNullOrWhiteSpace(_model.HallName) ? (string.IsNullOrWhiteSpace(_model.Location) ? null : _model.Location) : _model.HallName;
+
     private enum ViewState { Loading, Loaded, Error }
     private ViewState _state = ViewState.Loading;
     private EventDetailViewModel? _model;
@@ -1645,6 +1674,30 @@
         _signUpViewer = user;
     }
 
+    // «Не стежити · …»: the follow that put this class on the person's calendar ends, and with it their relation to the class — there is nothing left to show, so the sheet closes
+    // and the host (calendar, feed) reloads.
+    private async Task UnfollowAsync()
+    {
+        if (_busy || _model is null || _actor is not { } viewer)
+            return;
+
+        _busy = true;
+        try
+        {
+            if (_followedIsTeacher && _model.InstructorActorId is { } leader)
+                await Follows.SetFollowingTeacherAsync(viewer, new PlatformActorId(leader), false, CancellationToken.None);
+            else if (_model.TenantId is { } space)
+                await Follows.SetFollowingStudioAsync(viewer, new TenantId(space), false, CancellationToken.None);
+
+            await OnBookingChanged.InvokeAsync();
+            await OnClose.InvokeAsync();
+        }
+        finally
+        {
+            _busy = false;
+        }
+    }
+
     private async Task LoadAsync()
     {
         // Generation token: FeedPage reuses one EventDetail across selections, so a fast A→B switch can
@@ -1713,6 +1766,20 @@
 
             if (gen != _gen) return; // a newer load superseded this one
 
+            var followerView = false;
+            var followedIsTeacher = false;
+            if (model is not null && _actor is { } viewerForAccess && ReleaseGate.IsEnabled(FlowOS.BuildingBlocks.Application.Releases.ReleaseFlags.CalendarFollowerDetail))
+            {
+                followerView = (await EventAccessClient.GetAsync(viewerForAccess, SlotId, CancellationToken.None)).FollowsOnly;
+                if (followerView)
+                    followedIsTeacher = model.InstructorActorId is { } leader && await Follows.IsFollowingActorAsync(viewerForAccess, new PlatformActorId(leader), CancellationToken.None);
+            }
+
+            if (gen != _gen) return; // a newer load superseded this one
+
+            _followerView = followerView;
+            _followedIsTeacher = followedIsTeacher;
+            _followedName = followedIsTeacher ? model!.InstructorDisplayName : model?.StudioName ?? string.Empty;
             _model = model;
             _myBookingId = bookingId;
             _join = join;

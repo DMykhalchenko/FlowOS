@@ -1,0 +1,121 @@
+/* SPDX-License-Identifier: Apache-2.0 */
+/* EventFollowerView — the board EventFollower: section labels with a hairline, 56px rows, plain values. */
+
+.efv {
+    display: flex;
+    flex-direction: column;
+    padding-bottom: var(--dock-fade-h);
+}
+
+.efv-eyebrow {
+    font: 700 11px/1.3 var(--sans);
+    letter-spacing: 0.14em;
+    text-transform: uppercase;
+    color: var(--sumi-2);
+}
+
+.efv-title {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    margin: 4px 0 0;
+    font: 600 28px/1.15 var(--display);
+    color: var(--sumi);
+}
+
+.efv-dot {
+    flex-shrink: 0;
+    width: 9px;
+    height: 9px;
+    border: 1.5px dashed var(--sumi-2);
+    border-radius: 50%;
+    box-sizing: border-box;
+}
+
+.efv-when {
+    margin: 4px 0 0;
+    font: var(--text-sm)/1.4 var(--sans);
+    color: var(--sumi-2);
+}
+
+.efv-label {
+    margin: 14px 0 0;
+    padding-bottom: 5px;
+    border-bottom: 1px solid var(--line);
+    font: 700 13px/1.3 var(--sans);
+    color: var(--sumi);
+}
+
+.efv-row {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    min-height: 56px;
+    border-bottom: 1px solid var(--line-1);
+}
+
+.efv-row-tx {
+    flex: 1;
+    min-width: 0;
+    font: 15px/1.3 var(--sans);
+    color: var(--sumi);
+}
+
+.efv-face {
+    flex-shrink: 0;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    width: 36px;
+    height: 36px;
+    border-radius: 50%;
+    background: var(--paper-2);
+    font: 700 12px/1 var(--sans);
+    color: var(--sumi);
+}
+
+.efv-link {
+    font: 700 13px/1.3 var(--sans);
+    color: var(--take-ink);
+    white-space: nowrap;
+    text-decoration: none;
+}
+
+@media (hover: hover) {
+    .efv-link:hover { text-decoration: underline; }
+}
+
+.efv-link:focus-visible { outline: var(--focus-ring); outline-offset: var(--focus-ring-inset); }
+
+.efv-value {
+    margin: 8px 0 0;
+    font: 15px/1.45 var(--sans);
+    color: var(--sumi);
+}
+
+.efv-note {
+    margin: 10px 0 0;
+    font: var(--text-sm)/1.45 var(--sans);
+    color: var(--sumi-2);
+}
+
+/* The link that stops the follow: text, not a key — it is not the thing the sheet is for. A 44px hit area without growing the page. */
+.efv-unfollow {
+    align-self: flex-start;
+    min-height: 44px;
+    margin-top: 6px;
+    padding: 0;
+    background: none;
+    border: none;
+    font: 600 13px/1.3 var(--sans);
+    color: var(--take-ink);
+    text-align: left;
+    cursor: pointer;
+}
+
+@media (hover: hover) {
+    .efv-unfollow:hover:not(:disabled) { text-decoration: underline; }
+}
+
+.efv-unfollow:disabled { cursor: default; opacity: 0.5; }
+.efv-unfollow:focus-visible { outline: var(--focus-ring); outline-offset: var(--focus-ring-inset); }

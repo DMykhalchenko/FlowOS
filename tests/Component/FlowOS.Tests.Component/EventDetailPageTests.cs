@@ -3257,6 +3257,150 @@ public sealed class EventDetailPageTests : FlowOSTestContext
         });
     }
 
+    // ── DEC-377 / #8350 — the detail of a class the person only FOLLOWS (board EventFollower), behind Release.Calendar.FollowerDetail ──────
+
+    private static readonly EventAccessResult FollowsOnly = new(
+        PersonOccurrenceRoles.Following, EventAccess.For(new PersonOccurrence(Guid.NewGuid(), DateTimeOffset.UtcNow, FlowOS.Modules.Scheduling.Domain.ValueObjects.OccurrenceRelationFlags.None, false, true), new EventFacts(), PersonOccurrenceRoles.Following));
+
+    private FakeEventAccessClient UseFollowerDetail(bool flagOn, EventAccessResult answer)
+    {
+        var access = new FakeEventAccessClient(answer);
+        Services.AddScoped<IEventAccessClient>(_ => access);
+        Services.AddSingleton<FlowOS.BuildingBlocks.Application.Releases.IReleaseFlagGate>(
+            flagOn ? new OnlyReleaseFlagGate(FlowOS.BuildingBlocks.Application.Releases.ReleaseFlags.CalendarFollowerDetail) : new OffReleaseFlagGate());
+        return access;
+    }
+
+    [Fact]
+    public void AFollower_SeesThePublicView_NoCountNoNames_AndTheOldBodyIsNotDrawn()
+    {
+        var id = Guid.NewGuid();
+        UseClient(new EventDetailViewModel(id, "Інь-йога", Upcoming, Upcoming.AddMinutes(75), "Йога-лофт", Guid.NewGuid(), "Олена Коваль", Guid.NewGuid(), 12, 9, "BookingOpen", "Зал 2", 30000));
+        UseFollowerDetail(flagOn: true, FollowsOnly);
+
+        var cut = RenderAsStudent(id);
+
+        cut.WaitForAssertion(() => Assert.Single(cut.FindAll(".efv")));
+        var text = cut.Find(".efv").TextContent;
+        Assert.Contains("Є місця", text.Replace("There is room", "Є місця"));
+        Assert.Contains("Олена Коваль", text);
+        Assert.Contains("Зал 2", text);
+        // The count of the booked (9 of 12) and the fill dots are what a follower is never told; the positive half is above: the follower view IS drawn.
+        Assert.DoesNotContain("9", cut.Find(".efv-value").TextContent);
+        Assert.Empty(cut.FindAll(".ffd-dot, .ev-where, .ev-hero"));
+    }
+
+    [Fact]
+    public void AFullClass_SaysThereAreNoPlaces_NotHowManyAreBooked()
+    {
+        var id = Guid.NewGuid();
+        UseClient(new EventDetailViewModel(id, "Інь-йога", Upcoming, Upcoming.AddMinutes(75), "Йога-лофт", Guid.NewGuid(), "Олена Коваль", null, 12, 12, "BookingOpen", null, null));
+        UseFollowerDetail(flagOn: true, FollowsOnly);
+
+        var cut = RenderAsStudent(id);
+
+        cut.WaitForAssertion(() => Assert.Single(cut.FindAll(".efv")));
+        var seats = cut.FindAll(".efv-value")[0].TextContent;
+        Assert.True(seats.Contains("No places left") || seats.Contains("Місць немає"));
+        Assert.DoesNotContain("12", seats);
+    }
+
+    [Fact]
+    public void TheFlagOff_TheOldBodyIsDrawn_AndTheAccessClientIsNotEvenAsked()
+    {
+        var id = Guid.NewGuid();
+        UseClient(new EventDetailViewModel(id, "Інь-йога", Upcoming, Upcoming.AddMinutes(75), "Йога-лофт", Guid.NewGuid(), "Олена Коваль", null, 12, 9, "BookingOpen", null, null));
+        var access = UseFollowerDetail(flagOn: false, FollowsOnly);
+
+        var cut = RenderAsStudent(id);
+
+        cut.WaitForAssertion(() => Assert.NotEmpty(cut.FindAll(".ev-hero")));
+        Assert.Empty(cut.FindAll(".efv"));
+        Assert.Equal(0, access.Calls);
+    }
+
+    [Theory]
+    [InlineData(PersonOccurrenceRoles.None)]
+    [InlineData(PersonOccurrenceRoles.Attending)]
+    [InlineData(PersonOccurrenceRoles.Following | PersonOccurrenceRoles.Attending)]
+    public void ANonFollowOnlyRelation_KeepsTheOldBody_EvenWithTheFlagOn(PersonOccurrenceRoles roles)
+    {
+        var id = Guid.NewGuid();
+        UseClient(new EventDetailViewModel(id, "Інь-йога", Upcoming, Upcoming.AddMinutes(75), "Йога-лофт", Guid.NewGuid(), "Олена Коваль", null, 12, 9, "BookingOpen", null, null));
+        var access = UseFollowerDetail(flagOn: true, new EventAccessResult(roles, EventView.Hidden));
+
+        var cut = RenderAsStudent(id);
+
+        cut.WaitForAssertion(() => Assert.NotEmpty(cut.FindAll(".ev-hero")));
+        Assert.Empty(cut.FindAll(".efv"));
+        Assert.Equal(1, access.Calls);   // the positive half: it WAS asked, and its answer is what kept the old body
+    }
+
+    [Fact]
+    public void TheUnfollowLink_StopsTheFollowOfTheTeacher_AndClosesTheSheet()
+    {
+        var id = Guid.NewGuid();
+        var teacher = Guid.NewGuid();
+        UseClient(new EventDetailViewModel(id, "Інь-йога", Upcoming, Upcoming.AddMinutes(75), "Йога-лофт", Guid.NewGuid(), "Олена Коваль", teacher, 12, 9, "BookingOpen", null, null));
+        UseFollowerDetail(flagOn: true, FollowsOnly);
+        var follows = new RecordingFollowClient { FollowsTeacher = true };
+        Services.AddScoped<FlowOS.Web.Student.IFollowClient>(_ => follows);
+        var closed = 0;
+
+        var cut = Render<CascadingValue<Task<AuthenticationState>>>(ps => ps
+            .Add(p => p.Value, Task.FromResult(new AuthenticationState(StudentUser(Guid.NewGuid()))))
+            .AddChildContent<FlowOS.Web.Components.Shared.EventDetail>(cps => cps.Add(p => p.SlotId, id).Add(p => p.OnClose, EventCallback.Factory.Create(this, () => closed++))));
+        cut.WaitForAssertion(() => Assert.Single(cut.FindAll(".efv-unfollow")));
+        Assert.Contains("Олена Коваль", cut.Find(".efv-unfollow").TextContent);
+
+        cut.Find(".efv-unfollow").Click();
+
+        cut.WaitForAssertion(() =>
+        {
+            Assert.Equal([(teacher, false)], follows.TeacherToggles);
+            Assert.Empty(follows.StudioToggles);
+            Assert.Equal(1, closed);
+        });
+    }
+
+    [Fact]
+    public void WhenTheFollowIsOfTheSpace_TheLinkNamesTheSpace_AndStopsThatFollow()
+    {
+        var id = Guid.NewGuid();
+        var space = Guid.NewGuid();
+        UseClient(new EventDetailViewModel(id, "Інь-йога", Upcoming, Upcoming.AddMinutes(75), "Йога-лофт", space, "Олена Коваль", Guid.NewGuid(), 12, 9, "BookingOpen", null, null));
+        UseFollowerDetail(flagOn: true, FollowsOnly);
+        var follows = new RecordingFollowClient { FollowsTeacher = false };
+        Services.AddScoped<FlowOS.Web.Student.IFollowClient>(_ => follows);
+
+        var cut = RenderAsStudent(id);
+        cut.WaitForAssertion(() => Assert.Single(cut.FindAll(".efv-unfollow")));
+        Assert.Contains("Йога-лофт", cut.Find(".efv-unfollow").TextContent);
+
+        cut.Find(".efv-unfollow").Click();
+
+        cut.WaitForAssertion(() =>
+        {
+            Assert.Equal([(space, false)], follows.StudioToggles);
+            Assert.Empty(follows.TeacherToggles);
+        });
+    }
+
+    private sealed class RecordingFollowClient : FlowOS.Web.Student.IFollowClient
+    {
+        public bool FollowsTeacher { get; init; }
+        public List<(Guid Id, bool Follow)> TeacherToggles { get; } = [];
+        public List<(Guid Id, bool Follow)> StudioToggles { get; } = [];
+
+        public Task<bool> IsFollowingTeacherAsync(PlatformActorId student, PlatformActorId teacher, CancellationToken cancellationToken) => Task.FromResult(FollowsTeacher);
+        public Task SetFollowingTeacherAsync(PlatformActorId student, PlatformActorId teacher, bool follow, CancellationToken cancellationToken) { TeacherToggles.Add((teacher.Value, follow)); return Task.CompletedTask; }
+        public Task<bool> IsFollowingStudioAsync(PlatformActorId student, FlowOS.BuildingBlocks.Domain.Tenancy.TenantId studio, CancellationToken cancellationToken) => Task.FromResult(!FollowsTeacher);
+        public Task SetFollowingStudioAsync(PlatformActorId student, FlowOS.BuildingBlocks.Domain.Tenancy.TenantId studio, bool follow, CancellationToken cancellationToken) { StudioToggles.Add((studio.Value, follow)); return Task.CompletedTask; }
+        public Task<bool> IsFollowingActorAsync(PlatformActorId follower, PlatformActorId followed, CancellationToken cancellationToken) => Task.FromResult(FollowsTeacher);
+        public Task SetFollowingActorAsync(PlatformActorId follower, PlatformActorId followed, bool follow, CancellationToken cancellationToken) => Task.CompletedTask;
+        public Task<bool> FollowsAnyoneAsync(PlatformActorId follower, CancellationToken cancellationToken) => Task.FromResult(true);
+    }
+
     // ── #6978 / DEC-163 — an online class: «Місце» · «Онлайн», «Приєднатись», and the line before the window ──
 
     private const string OnlineRoom = "https://zoom.us/j/123456789?room=main";
