@@ -114,6 +114,31 @@ public sealed class StudentProfileMembershipTests : FlowOSTestContext
         Assert.Equal(_actorId, _memberships.AskedFor);
     }
 
+    // Release.Shell.NoActiveRole (22j / 22q, #8337): no approved board draws this page, so with the flag on the route leads to «Акаунт». The positive half: with the flag
+    // OFF the same render keeps the page and does not move (every test above renders it).
+    [Fact]
+    public void WithNoActiveRoleOn_TheRouteLeadsToTheAccountScreen()
+    {
+        Services.AddSingleton<FlowOS.BuildingBlocks.Application.Releases.IReleaseFlagGate>(
+            new OnlyReleaseFlagGate(FlowOS.BuildingBlocks.Application.Releases.ReleaseFlags.ShellNoActiveRole));
+
+        var cut = RenderPage();
+
+        Assert.EndsWith("/me/account", Services.GetRequiredService<NavigationManager>().Uri);
+        Assert.Empty(cut.FindAll(".asr--fact"));
+    }
+
+    [Fact]
+    public void WithNoActiveRoleOff_ThePageStaysWhereItIs()
+    {
+        _memberships.Result = [];
+
+        var cut = RenderPage();
+
+        cut.WaitForAssertion(() => Assert.NotEmpty(cut.FindAll("a.asr[href='/discover']")));
+        Assert.DoesNotContain("/me/account", Services.GetRequiredService<NavigationManager>().Uri);
+    }
+
     private IRenderedComponent<CascadingValue<Task<AuthenticationState>>> RenderPage()
     {
         var user = new ClaimsPrincipal(new ClaimsIdentity(

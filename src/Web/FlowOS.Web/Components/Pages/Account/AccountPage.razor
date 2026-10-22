@@ -4,6 +4,7 @@
 @inject IStringLocalizer<SharedResource> Localizer
 @inject IStringLocalizer<FlowOS.Web.Localization.PublicResource> PublicLocalizer
 @inject FlowOS.Web.Components.ActiveFacetState ActiveFacet
+@inject FlowOS.BuildingBlocks.Application.Releases.IReleaseFlagGate ReleaseGate
 
 @* «Акаунт» (spec: docs/ui/pages/me/account/spec.md; board W29-03, D46-N2 / DEC-349, #7655). The place the header
    avatar leads to. It holds what the avatar's popover used to hold — Налаштування, «Розблокувати Pro», the platform
@@ -24,15 +25,21 @@
         </div>
     </header>
 
-    <nav class="acc-group" aria-label="@Localizer["Account.PublicProfile"]">
-        <a class="acc-row" href="@ProfileHref">
-            <span class="s-crest"><FlowIcon Name="profile" Size="18" /></span>
-            <span class="acc-k">@Localizer["Account.PublicProfile"] →</span>
-        </a>
-    </nav>
+    @* Release.Shell.NoActiveRole (22j / 22q, #8337): «Мій публічний профіль →» is for one who TEACHES and leads to the public page; with the flag off it is the old row for everyone, to the own-profile screen. *@
+    @if (PublicProfileHref is { } publicHref)
+    {
+        <nav class="acc-group" aria-label="@Localizer["Account.PublicProfile"]">
+            <a class="acc-row" href="@publicHref">
+                <span class="s-crest"><FlowIcon Name="profile" Size="18" /></span>
+                <span class="acc-k">@Localizer["Account.PublicProfile"] →</span>
+            </a>
+        </nav>
+    }
 
+    @* Release.Shell.NoActiveRole (22j, owner 2026-10-22, #8337): NO group «Ролі» for any role — a person is not "in" a role, so there is nothing to switch, and the boards Profile / NavProfile draw none. Becoming a teacher is
+       «Меню» and the first run, becoming a host is «+ Створити простір» of «Меню» (D13-N9, D16-E3). *@
     @* The roles (owner 2026-10-21: the chip left the header): switch to another role she holds, or activate one she does not. A group only when there is something to do. *@
-    @if (Surface is { } roles && (roles.HeldFacets.Any(f => f.Facet != roles.ActiveFacet) || roles.ActivatableFacets.Count > 0))
+    @if (!NoActiveRole && Surface is { } roles && (roles.HeldFacets.Any(f => f.Facet != roles.ActiveFacet) || roles.ActivatableFacets.Count > 0))
     {
         <h2 class="acc-section">@Localizer["Account.Roles"]</h2>
         <div class="acc-group">
@@ -90,7 +97,11 @@
 @code {
     [CascadingParameter] private FlowOS.Web.Components.AccountSurface? Surface { get; set; }
 
-    private string ProfileHref => FacetRoutes.Profile(ActiveFacet.Active ?? AppFacet.Student);
+    private bool NoActiveRole => ReleaseGate.IsEnabled(FlowOS.BuildingBlocks.Application.Releases.ReleaseFlags.ShellNoActiveRole);
+
+    private string? PublicProfileHref => NoActiveRole
+        ? Surface?.PublicProfileHref
+        : FacetRoutes.Profile(ActiveFacet.Active ?? AppFacet.Student);
 
     private static string NotificationsHref => $"{FacetRoutes.Settings}?active=notifications";
 }

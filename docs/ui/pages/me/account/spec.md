@@ -22,6 +22,7 @@ One place for what belongs to the person and not to a studio or a role: how the 
 
 1. **Identity** — the avatar (photo or initial) and the name.
 2. **«Мій публічний профіль →»** — `FacetRoutes.Profile(activeFacet)`. The same destination is also a tile in «Меню».
+   **With `Release.Shell.NoActiveRole` on (22j / 22q, owner 2026-10-22, #8337):** the row is shown only to one who teaches (an Active practitioner profile) and leads to the public page `/p/{slug}`; a student has no row. `/me/profile` leads here. There is no group «Ролі» for any role — no switch and no activation rows (becoming a teacher is «Меню» and the first run; a space is «+ Створити простір» of «Меню»).
 3. **Вигляд** — theme and language (`AppearanceSettingsBody`: the live controls sit in the row, instant-apply), and the calendar-text switch it already carries.
 4. **Акаунт** — «Налаштування» (`/settings`, the unified tree), «Безпека» (`/account/settings/security`), «Що нового» (`/me/whats-new`).
 5. **«Розблокувати Pro»** — only for a Host on a non-Pro tenant (`ProUpgradeHref`, resolved by `MainLayout`, null hides the row). Behaviour unchanged from #6490.

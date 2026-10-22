@@ -15,6 +15,8 @@
 @inject IStringLocalizer<PublicResource> Localizer
 @inject IStringLocalizer<SharedResource> Shared
 @inject ILogger<StudentProfilePage> Logger
+@inject NavigationManager Nav
+@inject FlowOS.BuildingBlocks.Application.Releases.IReleaseFlagGate ReleaseGate
 
 @* Own-mode student profile (page-canon §5a) — the dock «Профіль» destination for a student.
    The same shared <Profile> projection as the practitioner/host, in its student variant: practice-time
@@ -151,6 +153,14 @@ else
 
     protected override async Task OnInitializedAsync()
     {
+        // Release.Shell.NoActiveRole (22j / 22q, #8337): no approved board draws this page, and the content already has its places on the boards — the disciplines in the settings
+        // tree, the visits and the membership in «Меню → Навчання». With the flag on the route leads to «Акаунт» (/me/account); this page goes with the flag.
+        if (ReleaseGate.IsEnabled(FlowOS.BuildingBlocks.Application.Releases.ReleaseFlags.ShellNoActiveRole))
+        {
+            Nav.NavigateTo("/me/account", replace: true);
+            return;
+        }
+
         if (AuthState is null) { _loading = false; return; }
         var auth = await AuthState;
         var value = auth.User.FindFirst(FlowClaimTypes.PlatformActorId)?.Value;
