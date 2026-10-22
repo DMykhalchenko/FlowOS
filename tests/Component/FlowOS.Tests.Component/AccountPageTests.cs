@@ -97,6 +97,23 @@ public sealed class AccountPageTests : FlowOSTestContext
         Assert.Equal("Roles", cut.FindAll(".acc-section")[0].TextContent.Trim());
     }
 
+    // ON: no group «Ролі» for ANY role — not the switch, not the activation rows. The positive half is the same surface with the flag OFF (the test above).
+    [Theory]
+    [InlineData(AppFacet.Student)]
+    [InlineData(AppFacet.Teacher)]
+    [InlineData(AppFacet.Host)]
+    public void WithNoActiveRoleOn_NoRolesGroupIsDrawn_ForAnyRole(AppFacet active)
+    {
+        NoActiveRoleOn();
+        var cut = RenderPage(new AccountSurface("A", "A", null, null, [],
+            [new FacetOption(AppFacet.Student, "Student"), new FacetOption(AppFacet.Teacher, "Teacher"), new FacetOption(AppFacet.Host, "Host")],
+            [new FacetActivation(AppFacet.Host, "Open a studio", IsPost: false, "/onboarding/host")], active));
+
+        Assert.Empty(cut.FindAll(".arr"));
+        Assert.Empty(cut.FindAll(".arr-row"));
+        Assert.DoesNotContain(cut.FindAll(".acc-section"), h => h.TextContent.Trim() == "Roles");
+    }
+
     [Fact]
     public void WithOneRoleAndNothingToActivate_NoRolesGroupIsDrawn()
     {

@@ -36,8 +36,10 @@
         </nav>
     }
 
+    @* Release.Shell.NoActiveRole (22j, owner 2026-10-22, #8337): NO group «Ролі» for any role — a person is not "in" a role, so there is nothing to switch, and the boards Profile / NavProfile draw none. Becoming a teacher is
+       «Меню» and the first run, becoming a host is «+ Створити простір» of «Меню» (D13-N9, D16-E3). *@
     @* The roles (owner 2026-10-21: the chip left the header): switch to another role she holds, or activate one she does not. A group only when there is something to do. *@
-    @if (Surface is { } roles && (roles.HeldFacets.Any(f => f.Facet != roles.ActiveFacet) || roles.ActivatableFacets.Count > 0))
+    @if (!NoActiveRole && Surface is { } roles && (roles.HeldFacets.Any(f => f.Facet != roles.ActiveFacet) || roles.ActivatableFacets.Count > 0))
     {
         <h2 class="acc-section">@Localizer["Account.Roles"]</h2>
         <div class="acc-group">
