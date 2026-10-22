@@ -6,6 +6,7 @@ using FlowOS.Modules.Platform.Domain.Identity;
 using FlowOS.Modules.Practitioner.Application.Queries;
 using FlowOS.Web.Components;
 using FlowOS.Web.Components.Pages.Settings;
+using FlowOS.Web.Components.Shared.Settings;
 using FlowOS.Web.Practitioner;
 using FlowOS.Web.Security;
 using FlowOS.Web.Settings;
@@ -53,12 +54,13 @@ public sealed class SettingsPageGatesTests : FlowOSTestContext
 
         var cut = RenderPage();
 
-        cut.WaitForAssertion(() => Assert.NotEmpty(cut.FindAll(".ss-li")));
-        // The requested category did not open; the one that releases the gate did.
-        Assert.Equal("page", cut.Find(".ss-li[aria-current=page]").GetAttribute("aria-current"));
-        var locked = cut.FindAll(".ss-li.is-locked").Count;
-        Assert.Equal(cut.FindAll(".ss-li").Count - 1, locked);
-        Assert.Contains("is-active", cut.Find(".ss-li[aria-current=page]").GetAttribute("class"));
+        cut.WaitForAssertion(() => Assert.NotEmpty(cut.FindAll(".sgl-row")));
+        // The requested category did not open; the one that releases the gate did. «Безпека» has no row of its own
+        // (board Security opens from the profile row), so the gate shuts every row.
+        cut.WaitForAssertion(() => Assert.Single(cut.FindComponents<SecuritySettingsBody>()));
+        Assert.Empty(cut.FindComponents<NotificationsSettingsBody>());
+        Assert.Equal(cut.FindAll(".sgl-row").Count, cut.FindAll(".sgl-row.is-locked").Count);
+        Assert.Empty(cut.FindAll(".stg-back"));
     }
 
     // The control: with no gate at all, nothing is locked and the requested category opens.
@@ -72,9 +74,10 @@ public sealed class SettingsPageGatesTests : FlowOSTestContext
 
         var cut = RenderPage();
 
-        cut.WaitForAssertion(() => Assert.NotEmpty(cut.FindAll(".ss-li")));
-        Assert.Empty(cut.FindAll(".ss-li.is-locked"));
-        Assert.Contains("Notifications", cut.Find(".ss-li[aria-current=page]").TextContent);
+        cut.WaitForAssertion(() => Assert.NotEmpty(cut.FindAll(".sgl-row")));
+        Assert.Empty(cut.FindAll(".sgl-row.is-locked"));
+        cut.WaitForAssertion(() => Assert.Single(cut.FindComponents<NotificationsSettingsBody>()));
+        Assert.NotEmpty(cut.FindAll(".stg-back"));
     }
 
     [Fact]
@@ -90,7 +93,8 @@ public sealed class SettingsPageGatesTests : FlowOSTestContext
         Assert.Equal(SettingsTree.Profile, shell.HardGateCategory);
         // The name gate's own form is the body — a real POST to the endpoint that records the name.
         Assert.Equal("/account/complete-profile", cut.Find("form#np").GetAttribute("action"));
-        Assert.Equal(cut.FindAll(".ss-li").Count - 1, cut.FindAll(".ss-li.is-locked").Count);
+        Assert.Equal(cut.FindAll(".sgl-row").Count - 1, cut.FindAll(".sgl-row.is-locked").Count);
+        Assert.Contains("is-active", cut.Find(".sgl-row:not(.is-locked)").GetAttribute("class"));
 
         cut.Instance.Dispose();
 
@@ -109,9 +113,9 @@ public sealed class SettingsPageGatesTests : FlowOSTestContext
 
         var cut = RenderPage();
 
-        cut.WaitForAssertion(() => Assert.NotEmpty(cut.FindAll(".ss-li")));
+        cut.WaitForAssertion(() => Assert.NotEmpty(cut.FindAll(".sgl-row")));
         Assert.Empty(cut.FindAll("form#np"));
-        Assert.Empty(cut.FindAll(".ss-li.is-locked"));
+        Assert.Empty(cut.FindAll(".sgl-row.is-locked"));
     }
 
     [Fact]
@@ -131,8 +135,9 @@ public sealed class SettingsPageGatesTests : FlowOSTestContext
         var cut = RenderPage();
 
         cut.WaitForAssertion(() => Assert.True(shell.HardGateActive));
-        Assert.Contains("Disciplines", cut.Find(".ss-li[aria-current=page]").TextContent);
-        Assert.Equal(cut.FindAll(".ss-li").Count - 1, cut.FindAll(".ss-li.is-locked").Count);
+        // The teacher's «Дисципліни» lives in «Меню» on the boards, so it has no row: the gate shuts every row.
+        cut.WaitForAssertion(() => Assert.Single(cut.FindComponents<TeacherDisciplinesSettingsBody>()));
+        Assert.Equal(cut.FindAll(".sgl-row").Count, cut.FindAll(".sgl-row.is-locked").Count);
         // The gate's one manual action: it activates the profile, so it is the only save key on the page.
         cut.WaitForAssertion(() => Assert.Single(cut.FindAll(".settings-save-row")));
 
@@ -157,8 +162,8 @@ public sealed class SettingsPageGatesTests : FlowOSTestContext
 
         var cut = RenderPage();
 
-        cut.WaitForAssertion(() => Assert.NotEmpty(cut.FindAll(".ss-li")));
-        Assert.Empty(cut.FindAll(".ss-li.is-locked"));
+        cut.WaitForAssertion(() => Assert.NotEmpty(cut.FindAll(".sgl-row")));
+        Assert.Empty(cut.FindAll(".sgl-row.is-locked"));
         Assert.False(Services.GetRequiredService<ShellGateState>().HardGateActive);
     }
 
@@ -171,12 +176,12 @@ public sealed class SettingsPageGatesTests : FlowOSTestContext
 
         var cut = RenderPage();
 
-        Assert.Empty(cut.FindAll(".ss-li"));
+        Assert.Empty(cut.FindAll(".sgl-row"));
         Assert.NotEmpty(cut.FindAll(".stg-loading"));
 
         cut.InvokeAsync(() => Services.GetRequiredService<ActiveFacetState>().SetFacet(AppFacet.Student));
 
-        cut.WaitForAssertion(() => Assert.NotEmpty(cut.FindAll(".ss-li")));
+        cut.WaitForAssertion(() => Assert.NotEmpty(cut.FindAll(".sgl-row")));
         Assert.Empty(cut.FindAll(".stg-loading"));
     }
 
