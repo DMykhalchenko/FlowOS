@@ -112,7 +112,7 @@ The handle under the grid and the two grid positions (normal / expanded) were a 
 - **Month cell spine** — `fcal-line--src-teacher` (solid, `--sakura`) / `fcal-line--src-studio` (solid, `--wave`, #7180 — was dashed `--ouchre`, which read as a warning); `Own` keeps the solid kind-coloured line. A line whose event has ended adds `fcal-line--past` (muted); Saturday/Sunday mark only the column header name (`fcal-day-hdr--weekend`, red) — cells are never tinted. Stack order, the 5-line cap and «+N» are unchanged; the cap is applied to what `FlowFilter` leaves.
 - **Month day-panel row** — `CalendarDayRow` gets `SourceLabel` + `Source` (its spec).
 - **Week row** — `FlowCard` draws the same word + shape beside «Заброньовано».
-- **The «Фільтр подій» tag row is gone (#8304, owner 2026-10-22):** no fieldset, no `fcal-chip`, no hidden-sources state and no `getHidden` / `setHidden` — the filter is `FlowFilter`'s row alone, and what the tags did for followed sources passes to «Роль · Стежу» (22m) when it is built. See [`pages/calendar/spec.md` → *Event sources*](../../pages/calendar/spec.md).
+- **The «Фільтр подій» tag row is gone (#8304, owner 2026-10-22):** no fieldset, no `fcal-chip`, no hidden-sources state and no `getHidden` / `setHidden` — the filter is `FlowFilter`'s row alone, and what the tags did for followed sources passes to «Роль · Стежу» (22m) when it is built. **Until then the loader hands the student's calendar no followed class at all** (#8308; `DefaultActiveFeedStore.MergeOwnWithBookedTwins` keeps only the twins of what they booked), so `ShowSources` has nothing to mark. See [`pages/calendar/spec.md` → *Event sources*](../../pages/calendar/spec.md).
 
 | Parameter | Type | Default | Purpose |
 |---|---|---|---|
