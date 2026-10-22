@@ -73,7 +73,7 @@
     word-break: break-word;
 }
 
-.msb-state.ok {
+.msb-state.msb-ok {
     color: var(--take-ink);
 }
 

@@ -5484,4 +5484,64 @@
   <data name="EventOwnerLeads.Less" xml:space="preserve">
     <value>Згорнути</value>
   </data>
+  <data name="Settings.List.Account" xml:space="preserve">
+    <value>Акаунт</value>
+  </data>
+  <data name="Settings.List.SpaceNamed" xml:space="preserve">
+    <value>Простір · {0}</value>
+  </data>
+  <data name="Settings.List.Profile" xml:space="preserve">
+    <value>Профіль і вхід</value>
+  </data>
+  <data name="Settings.List.WhatsNew" xml:space="preserve">
+    <value>Що нового</value>
+  </data>
+  <data name="Settings.List.PaymentMethods" xml:space="preserve">
+    <value>Способи оплати</value>
+  </data>
+  <data name="Settings.List.TeacherBookings" xml:space="preserve">
+    <value>Заняття</value>
+  </data>
+  <data name="Settings.List.TeacherPayments" xml:space="preserve">
+    <value>Виплати</value>
+  </data>
+  <data name="Settings.List.LearningPaths" xml:space="preserve">
+    <value>Плани навчання</value>
+  </data>
+  <data name="Settings.List.Integrations" xml:space="preserve">
+    <value>Інтеграції</value>
+  </data>
+  <data name="Settings.List.TeacherSubscription" xml:space="preserve">
+    <value>Тариф</value>
+  </data>
+  <data name="Settings.List.SpaceProfile" xml:space="preserve">
+    <value>Профіль і сторінка</value>
+  </data>
+  <data name="Settings.List.SpaceDisciplines" xml:space="preserve">
+    <value>Дисципліни</value>
+  </data>
+  <data name="Settings.List.SpaceBookings" xml:space="preserve">
+    <value>Заняття й політики</value>
+  </data>
+  <data name="Settings.List.MembershipPlans" xml:space="preserve">
+    <value>Абонементи</value>
+  </data>
+  <data name="Settings.List.Facilitators" xml:space="preserve">
+    <value>Ведучі</value>
+  </data>
+  <data name="Settings.List.Rooms" xml:space="preserve">
+    <value>Зали й оренда</value>
+  </data>
+  <data name="Settings.List.Shop" xml:space="preserve">
+    <value>Магазин</value>
+  </data>
+  <data name="Settings.List.SpacePayments" xml:space="preserve">
+    <value>Оплата</value>
+  </data>
+  <data name="Settings.List.SpaceNotificationDefaults" xml:space="preserve">
+    <value>Сповіщення учням</value>
+  </data>
+  <data name="Settings.List.SpaceSubscription" xml:space="preserve">
+    <value>Тариф і рахунки</value>
+  </data>
 </root>
