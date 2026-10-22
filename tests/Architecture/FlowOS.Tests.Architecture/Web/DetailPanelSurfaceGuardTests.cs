@@ -20,12 +20,13 @@ public sealed class DetailPanelSurfaceGuardTests
         Regex.Replace(File.ReadAllText(Path.Combine(RepoRoot, "src", "Web", "FlowOS.Web", "Components", "Shared", file)), @"/\*.*?\*/", string.Empty, RegexOptions.Singleline);
 
     [Fact]
-    public void TheMasterDetailPanel_TakesItsSurfaceFromTheSheetGradient_InEveryRuleThatPaintsIt()
+    public void TheMasterDetailPanel_IsGlassOnTheDesktop_AndTheSheetGradientOnAPhone_AndNeverAFlatPaper()
     {
         var values = Background.Matches(Css("FlowMasterDetail.razor.css")).Select(m => m.Groups["value"].Value.Trim()).ToList();
 
         Assert.NotEmpty(values);   // the positive half: the panel IS painted somewhere in this file
-        Assert.Contains("var(--sheet-grad)", values);
+        Assert.Contains("var(--sheet-grad)", values);     // D13-L5 — the phone's sheet
+        Assert.Contains("var(--panel-glass)", values);    // D13-L5d — the desktop's side panel: no fill of its own
         Assert.DoesNotContain("var(--paper-2)", values);
     }
 
@@ -40,11 +41,17 @@ public sealed class DetailPanelSurfaceGuardTests
     }
 
     [Fact]
-    public void TheSheetTokens_AreDefinedInBothThemes()
+    public void TheSheetAndPanelTokens_AreDefinedInBothThemes_WithTheOwnersValues()
     {
         var theme = File.ReadAllText(Path.Combine(RepoRoot, "src", "Web", "FlowOS.Web", "wwwroot", "css", "radzen-theme.css"));
 
         Assert.True(Regex.Matches(theme, @"--sheet-grad\s*:").Count >= 2);
+        // D13-L5d: light / dark fill and edge, as the owner gave them (2026-10-22).
+        Assert.Contains("--panel-glass:        rgba(255,255,255,.22);", theme);
+        Assert.Contains("--panel-glass:        rgba(255,255,255,.035);", theme);
+        Assert.Contains("--panel-glass-border: rgba(42,38,32,.08);", theme);
+        Assert.Contains("--panel-glass-border: rgba(255,255,255,.07);", theme);
+        Assert.Equal(2, Regex.Matches(theme, @"--panel-glass-blur:\s*blur\(12px\);").Count);
     }
 
     private static string FindRepoRoot()
