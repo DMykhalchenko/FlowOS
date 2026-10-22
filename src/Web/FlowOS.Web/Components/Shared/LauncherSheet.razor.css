@@ -459,3 +459,15 @@
     font-size: 18px;
     font-weight: 600;
 }
+
+.mn-row-meta {
+    margin-inline-start: auto;
+    color: var(--sumi-3);
+    font-size: 16px;
+}
+
+.mn-space-sub {
+    margin: -4px 0 8px;
+    color: var(--sumi-3);
+    font-size: 15px;
+}
