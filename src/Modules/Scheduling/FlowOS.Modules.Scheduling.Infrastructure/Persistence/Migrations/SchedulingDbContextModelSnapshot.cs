@@ -299,6 +299,39 @@ namespace FlowOS.Modules.Scheduling.Infrastructure.Persistence.Migrations
                     b.ToTable("leased_host_grants", "scheduling");
                 });
 
+            modelBuilder.Entity("FlowOS.Modules.Scheduling.Domain.Entities.PersonOccurrenceRelation", b =>
+                {
+                    b.Property<Guid>("ActorId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("actor_id");
+
+                    b.Property<Guid>("SlotId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("slot_id");
+
+                    b.Property<int>("Flags")
+                        .HasColumnType("integer")
+                        .HasColumnName("flags");
+
+                    b.Property<DateTimeOffset>("StartUtc")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("start_utc");
+
+                    b.Property<DateTimeOffset>("UpdatedAtUtc")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("updated_at_utc");
+
+                    b.HasKey("ActorId", "SlotId");
+
+                    b.HasIndex("SlotId")
+                        .HasDatabaseName("ix_person_occurrence_relations_slot_id");
+
+                    b.HasIndex("ActorId", "StartUtc")
+                        .HasDatabaseName("ix_person_occurrence_relations_actor_start");
+
+                    b.ToTable("person_occurrence_relations", "scheduling");
+                });
+
             modelBuilder.Entity("FlowOS.Modules.Scheduling.Domain.Entities.PractitionerAvailability", b =>
                 {
                     b.Property<Guid>("Id")

@@ -971,6 +971,16 @@ builder.Services.AddScoped<IOutboxEventHandler, FlowOS.Web.Privacy.CompletePriva
 // same PrivacyRequestCompleted event above, filtered to AccountDeletion.
 builder.Services.AddScoped<IOutboxEventHandler, FlowOS.Web.Practitioner.PractitionerIntegrationGdprErasureHandler>();
 builder.Services.AddScoped<IOutboxEventHandler, FlowOS.Web.Relationships.CollaborationRecommendationErasureHandler>();
+// DEC-377 / #8294 — the person · occurrence read model, Scheduling's side (slice 1).
+builder.Services.AddScoped<IOutboxEventHandler, FlowOS.Web.Scheduling.ScheduleCreatedOccurrenceRelationHandler>();
+builder.Services.AddScoped<IOutboxEventHandler, FlowOS.Web.Scheduling.ScheduleUpdatedOccurrenceRelationHandler>();
+builder.Services.AddScoped<IOutboxEventHandler, FlowOS.Web.Scheduling.ClassCancelledOccurrenceRelationHandler>();
+builder.Services.AddScoped<IOutboxEventHandler, FlowOS.Web.Scheduling.SlotInstructorAssignedOccurrenceRelationHandler>();
+builder.Services.AddScoped<IOutboxEventHandler, FlowOS.Web.Scheduling.SlotClaimedByPractitionerOccurrenceRelationHandler>();
+builder.Services.AddScoped<IOutboxEventHandler, FlowOS.Web.Scheduling.InstructorActorLinkedOccurrenceRelationHandler>();
+builder.Services.AddScoped<IOutboxEventHandler, FlowOS.Web.Scheduling.InstructorActorUnlinkedOccurrenceRelationHandler>();
+builder.Services.AddScoped<IOutboxEventHandler, FlowOS.Web.Scheduling.PlatformAccountsMergedOccurrenceRelationHandler>();
+builder.Services.AddScoped<IOutboxEventHandler, FlowOS.Web.Scheduling.OccurrenceRelationAccountErasureHandler>();
 // #7675 — the student's booking note goes with the client (ClientDataErased) and with the account (AccountDeletion).
 builder.Services.AddScoped<IOutboxEventHandler, FlowOS.Web.Booking.BookingStudentNoteClientErasureHandler>();
 builder.Services.AddScoped<IOutboxEventHandler, FlowOS.Web.Booking.BookingStudentNoteAccountErasureHandler>();

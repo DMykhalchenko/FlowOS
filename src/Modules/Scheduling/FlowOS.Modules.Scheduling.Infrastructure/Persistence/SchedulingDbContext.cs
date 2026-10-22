@@ -23,6 +23,7 @@ public sealed class SchedulingDbContext : DbContext
     public DbSet<StudioInstructor> StudioInstructors => Set<StudioInstructor>();
     public DbSet<Hall> Halls => Set<Hall>();
     public DbSet<PractitionerAvailability> PractitionerAvailabilities => Set<PractitionerAvailability>();
+    public DbSet<PersonOccurrenceRelation> PersonOccurrenceRelations => Set<PersonOccurrenceRelation>();
     public DbSet<LeasedHostGrant> LeasedHostGrants => Set<LeasedHostGrant>();
 
     protected override void OnModelCreating(ModelBuilder builder)
@@ -322,6 +323,33 @@ public sealed class SchedulingDbContext : DbContext
             b.HasIndex(nameof(PractitionerAvailability.ActorId))
              .IsUnique()
              .HasDatabaseName("ix_practitioner_availabilities_actor_id");
+        });
+
+        // DEC-377 / #8294 — a person's relation to an occurrence. A READ MODEL written only by the outbox handlers in Web and
+        // rebuildable from the events. IPlatformOwned: no tenant column (the space is read from the slot).
+        builder.Entity<PersonOccurrenceRelation>(b =>
+        {
+            b.ToTable("person_occurrence_relations", "scheduling");
+            // Keyed by the pair, not a surrogate: a redelivered event must land on the one row.
+            b.HasKey(r => new { r.ActorId, r.SlotId });
+            b.Property(r => r.ActorId)
+             .HasConversion(id => id.Value, raw => new PlatformActorId(raw))
+             .HasColumnName("actor_id");
+            b.Property(r => r.SlotId)
+             .HasConversion(id => id.Value, raw => new ScheduleSlotId(raw))
+             .HasColumnName("slot_id");
+            // Persisted by number (OccurrenceRelationFlags is append-only, its values written out in the source).
+            b.Property(r => r.Flags).HasConversion<int>().HasColumnName("flags");
+            b.Property(r => r.StartUtc).HasColumnName("start_utc");
+            b.Property(r => r.UpdatedAtUtc).HasColumnName("updated_at_utc");
+            b.Ignore(r => r.IsEmpty);
+
+            // «Календар» reads by person and period: one index serves it.
+            b.HasIndex(nameof(PersonOccurrenceRelation.ActorId), nameof(PersonOccurrenceRelation.StartUtc))
+             .HasDatabaseName("ix_person_occurrence_relations_actor_start");
+            // Cancel, move and a change of leader read by occurrence.
+            b.HasIndex(nameof(PersonOccurrenceRelation.SlotId))
+             .HasDatabaseName("ix_person_occurrence_relations_slot_id");
         });
 
         // #4626 / DEC-098 — the local copy of Leasing's live grants. A PROJECTION: written only by the

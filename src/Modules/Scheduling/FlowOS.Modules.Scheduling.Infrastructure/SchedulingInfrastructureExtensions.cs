@@ -36,6 +36,8 @@ public static class SchedulingInfrastructureExtensions
         services.AddScoped<IHallNameLookup, HallNameLookup>();
         services.AddScoped<IPractitionerAvailabilityRepository, PractitionerAvailabilityRepository>();
         services.AddScoped<ILeasedHostGrantRepository, LeasedHostGrantRepository>();
+        services.AddScoped<IPersonOccurrenceRelationRepository, PersonOccurrenceRelationRepository>();
+        services.AddScoped<OccurrenceRelationHandler>();
         services.AddScoped<CreateScheduleSlotHandler>();
         services.AddScoped<CreateScheduleSlotDraftHandler>();
         services.AddScoped<SendSlotHostingRequestHandler>();
@@ -98,6 +100,7 @@ public static class SchedulingInfrastructureExtensions
         services.AddScoped<UpdateAvailabilityBlocksHandler>();
 
         services.AddScoped<IEmptinessProbe, PractitionerAvailabilityEmptinessProbe>();
+        services.AddScoped<IEmptinessProbe, PersonOccurrenceRelationEmptinessProbe>();
         services.AddScoped<IEmptinessProbe, LeasedHostGrantEmptinessProbe>();
         services.AddScoped<IEmptinessProbe, StudioInstructorEmptinessProbe>();
         services.AddScoped<IEmptinessProbe, SlotHostingRequestEmptinessProbe>();
