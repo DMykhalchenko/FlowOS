@@ -35,6 +35,10 @@ The licence texts and their copyright notices are in:
       https://github.com/CatharsisFonts/Cormorant
       -> licenses/Cormorant-OFL.txt
 
+  Golos Text                Copyright 2019 The Golos Text Project Authors
+      https://github.com/googlefonts/golos-text
+      -> licenses/GolosText-OFL.txt
+
 See src/Web/FlowOS.Web/wwwroot/fonts/README.md for which family serves which
 typographic role, and why two of them supply a script their name does not suggest.
 

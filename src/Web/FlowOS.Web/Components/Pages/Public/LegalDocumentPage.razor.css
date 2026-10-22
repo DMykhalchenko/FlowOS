@@ -16,7 +16,7 @@
 }
 
 .legal-title {
-    font: 700 2rem/1.2 var(--serif);
+    font: 700 2rem/1.2 var(--display);
     color: var(--sumi);
     margin: 0 0 0.5rem;
 }
@@ -40,13 +40,13 @@
 /* The body is sanitized HTML inside a MarkupString, so its elements carry no scope attribute and
    plain scoped selectors cannot reach them — ::deep is required here, not stylistic preference. */
 .legal-body ::deep h2 {
-    font: 600 1.35rem/1.3 var(--serif);
+    font: 600 1.35rem/1.3 var(--display);
     color: var(--sumi);
     margin: 2rem 0 0.6rem;
 }
 
 .legal-body ::deep h3 {
-    font: 600 1.1rem/1.3 var(--serif);
+    font: 600 1.1rem/1.3 var(--display);
     color: var(--sumi);
     margin: 1.5rem 0 0.4rem;
 }
@@ -98,7 +98,7 @@
 }
 
 .legal-state-title {
-    font: 600 1.5rem/1.25 var(--serif);
+    font: 600 1.5rem/1.25 var(--display);
     color: var(--sumi);
     margin: 0;
 }

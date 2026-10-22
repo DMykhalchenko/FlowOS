@@ -38,7 +38,7 @@
 /* FOCUS = the grantee, not the rate: the decision is whether this permission stands, and the rate is a
    term of it. The money siblings put an amount here for the opposite reason. */
 .hld-hero-title {
-    font-family: var(--serif);
+    font-family: var(--display);
     font-size: 26px;
     font-weight: 600;
     color: var(--sumi);

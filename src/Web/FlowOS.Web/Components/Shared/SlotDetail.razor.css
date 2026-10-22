@@ -42,7 +42,7 @@
 .sld-person-cap { font-size: 12px; line-height: 16px; color: var(--sumi-3); }
 
 .sld-hero-title {
-    font-family: var(--serif);
+    font-family: var(--display);
     font-size: 19px;
     font-weight: 600;
     color: var(--sumi);

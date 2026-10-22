@@ -7,7 +7,7 @@
    same irreversibility warning §9 → §2 requires in words. */
 
 
-.reds-title { font: 600 17px var(--serif); margin: 0 0 4px; }
+.reds-title { font: 600 17px var(--display); margin: 0 0 4px; }
 .reds-lead { font-size: 13px; line-height: 1.55; color: var(--sumi-2); margin: 0 0 10px; }
 
 .reds-row { border-top: 1px solid var(--line-1); padding: 8px 0; margin: 0; }

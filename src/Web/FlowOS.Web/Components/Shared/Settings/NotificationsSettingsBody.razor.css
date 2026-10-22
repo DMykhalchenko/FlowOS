@@ -3,7 +3,7 @@
     margin: 0;
     padding: 40px 20px;
     text-align: center;
-    font-family: var(--sans, 'Zen Kaku Gothic New', system-ui, sans-serif);
+    font-family: var(--sans);
     font-size: var(--text-sm, 13px);
     color: var(--sumi-3, #897e6c);
 }
@@ -65,7 +65,7 @@
 .ns-note {
     margin: 4px 0 0;
     padding: 12px 16px;
-    font-family: var(--sans, 'Zen Kaku Gothic New', system-ui, sans-serif);
+    font-family: var(--sans);
     font-size: var(--text-sm, 13px);
     line-height: 1.5;
     color: var(--sumi-3, #897e6c);
@@ -75,7 +75,7 @@
    as the settings surface, carrying the rows' 16px inset so it reads as a section header of the list. */
 .ns-cat {
     padding: 18px 16px 6px;
-    font-family: var(--sans, 'Zen Kaku Gothic New', system-ui, sans-serif);
+    font-family: var(--sans);
     font-size: var(--text-xs, 11px);
     letter-spacing: 0.08em;
     text-transform: uppercase;
@@ -93,7 +93,7 @@
 .ns-gate-hint {
     margin: -2px 0 6px;
     padding: 0 16px;
-    font-family: var(--sans, 'Zen Kaku Gothic New', system-ui, sans-serif);
+    font-family: var(--sans);
     font-size: var(--text-xs, 11px);
     line-height: 1.4;
     color: var(--sumi-3, #897e6c);
@@ -125,7 +125,7 @@
     display: inline-flex;
     align-items: center;
     gap: 5px;
-    font-family: var(--sans, 'Zen Kaku Gothic New', system-ui, sans-serif);
+    font-family: var(--sans);
     font-size: var(--text-xs, 11px);
     color: var(--sumi-3, #897e6c);
 }
@@ -192,7 +192,7 @@
     border: none;
     cursor: pointer;
     text-align: left;
-    font-family: var(--sans, 'Zen Kaku Gothic New', system-ui, sans-serif);
+    font-family: var(--sans);
     font-size: var(--text-sm, 13px);
     color: var(--sumi, #2b2620);
 }
@@ -206,7 +206,7 @@
 .ns-menu-note {
     margin: 0;
     padding: 4px 0;
-    font-family: var(--sans, 'Zen Kaku Gothic New', system-ui, sans-serif);
+    font-family: var(--sans);
     font-size: var(--text-xs, 11px);
     line-height: 1.4;
     color: var(--sumi-3, #897e6c);

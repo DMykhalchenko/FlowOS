@@ -12,7 +12,7 @@
 }
 
 .tcr-line {
-    font-family: var(--serif);
+    font-family: var(--sans);
     font-size: var(--text-lg, 20px);
     color: var(--sumi);
     margin: 0;

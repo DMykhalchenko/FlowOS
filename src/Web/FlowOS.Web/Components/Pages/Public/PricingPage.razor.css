@@ -14,7 +14,7 @@
 }
 
 .pr-title {
-    font-family: var(--serif);
+    font-family: var(--display);
     font-size: var(--text-2xl);
     margin: 0 0 10px;
 }
@@ -63,7 +63,7 @@
 }
 
 .pr-tier-name {
-    font-family: var(--serif);
+    font-family: var(--display);
     font-size: var(--text-lg);
     margin: 0 0 4px;
 }
@@ -213,7 +213,7 @@
 }
 
 .pr-h2 {
-    font-family: var(--serif);
+    font-family: var(--display);
     font-size: var(--text-lg);
     margin: 0 0 16px;
 }

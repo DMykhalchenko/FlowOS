@@ -57,7 +57,7 @@
 }
 
 .cls-card-title {
-    font-family: var(--serif, 'Zen Old Mincho', Georgia, serif);
+    font-family: var(--display);
     font-size: 16px;
     font-weight: 600;
     color: var(--sumi, #2a2620);
@@ -87,7 +87,7 @@
 /* #5446 — the studio's own class blurb. Clamped to 2 lines (same clamp Profile.razor.css's bio line
    already uses) until the toggle below expands it; absent renders nothing (no empty block ships). */
 .cls-card-desc {
-    font-family: var(--sans, 'Zen Kaku Gothic New', system-ui, sans-serif);
+    font-family: var(--sans);
     font-size: 13px;
     line-height: 1.4;
     color: var(--sumi-2, #574f43);
@@ -105,7 +105,7 @@
 
 .cls-desc-toggle {
     align-self: flex-start;
-    font-family: var(--sans, 'Zen Kaku Gothic New', system-ui, sans-serif);
+    font-family: var(--sans);
     font-size: 12px;
     font-weight: 600;
     /* --take-ink, not --take (#3493) — see .cls-empty-action above. */

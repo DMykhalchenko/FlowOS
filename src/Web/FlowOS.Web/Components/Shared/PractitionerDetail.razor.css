@@ -85,7 +85,7 @@
 }
 
 .prd-hero-title {
-    font-family: var(--serif);
+    font-family: var(--display);
     font-size: 19px;
     font-weight: 600;
     color: var(--sumi);

@@ -123,9 +123,10 @@ Default follows `prefers-color-scheme`. User override persists. Text in dark is 
 ## Typography
 
 ```css
---sans:  'Zen Kaku Gothic New', system-ui, sans-serif;   /* UI, body, labels */
---serif: 'Zen Old Mincho', Georgia, serif;               /* names, headings, brand */
---num:   'Zen Kaku Gothic Antique', system-ui, sans-serif; /* numbers, metrics, IDs */
+--sans:    'Golos Text', 'Zen Kaku Gothic New', system-ui, sans-serif;      /* UI, body, labels, list rows */
+--display: 'Cormorant Garamond', 'Zen Old Mincho', Georgia, serif;          /* names and titles: hero names, sheet titles, page titles */
+--num:     'Golos Text', 'Zen Kaku Gothic Antique', system-ui, sans-serif;  /* numbers, metrics, IDs */
+/* --serif is retired (#8250, F-36): nothing uses it. */
 ```
 
 | Role | Size | Weight | Tracking | Font |
@@ -162,7 +163,9 @@ because Ж, Щ and Ю are denser than Latin capitals and collide sooner.
 
 **Two of these families render Cyrillic from a different font than their name suggests**, via a `unicode-range` split in `radzen-theme.css` — the family name in the token is still the one to write, but the glyphs a Ukrainian user sees come from elsewhere, and a by-eye "is the right font loaded?" check will mislead you. `--sans` Cyrillic is served by **Onest** (#5003: Google's Zen Kaku Gothic New does not vary Є/є, Ґ/ґ, Ї/ї by weight). `--serif` Cyrillic is served by **Spectral** (#5855: Zen Old Mincho's own Cyrillic lowercase carries ~45% empty side-bearing upstream, so it is never shipped — and the previous Georgia fall-through left headings on an OS-dependent serif). Latin is unaffected in both cases.
 
-**The three families have 400 / 500 / 700 and nothing else — `--serif` alone also has 600.** A weight
+**Since #8250 `--sans` and `--num` are served by Golos Text, ONE VARIABLE file (wght 400–900): any weight in that range, 650 included, is rendered exactly.** The rest of this paragraph describes the static fallback faces (Zen Kaku Gothic New / Antique), which still have only 400 / 500 / 700 — it applies to a character Golos Text does not carry. `--display` (Cormorant Garamond) is 500–600 only; a heavier weight on it is clamped to 600.
+
+**The fallback faces have 400 / 500 / 700 and nothing else — `Zen Old Mincho` alone also has 600.** A weight
 outside that set is not an error and not a smaller step; CSS font matching silently rounds it to a
 face that does exist (for a target above 500 it searches UPWARD first, so `600` lands on `700`). So
 asking for 600 on `--sans` or `--num` does not give you something between medium and bold — it gives

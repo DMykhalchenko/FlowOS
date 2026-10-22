@@ -42,7 +42,7 @@
 /* FOCUS = what state the curriculum is in, not an amount — the decision is "is this working", not "let
    me change it" (canon docs/ui/components/LearningPathDetail/spec.md). */
 .lpd-hero-title {
-    font-family: var(--serif);
+    font-family: var(--display);
     font-size: 26px;
     font-weight: 600;
     color: var(--sumi);

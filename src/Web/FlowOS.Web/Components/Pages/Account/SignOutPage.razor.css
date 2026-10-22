@@ -8,7 +8,7 @@
 
     .signout-title {
         margin: 0;
-        font-family: var(--serif, 'Zen Old Mincho', Georgia, serif);
+        font-family: var(--display);
         font-size: 22px;
         font-weight: 600;
         color: var(--sumi, #2a2620);
@@ -16,7 +16,7 @@
 
     .signout-message {
         margin: 0;
-        font-family: var(--sans, 'Zen Kaku Gothic New', system-ui, sans-serif);
+        font-family: var(--sans);
         font-size: 16px;
         color: var(--sumi-3, #897e6c);
     }

@@ -23,7 +23,7 @@
    (.auth-invite, the sibling line #2168 added, has no rule at all — see the page spec's Discrepancies.) */
 .auth-context {
     margin: 0 0 18px;
-    font-family: var(--sans, 'Zen Kaku Gothic New', system-ui, sans-serif);
+    font-family: var(--sans);
     font-size: 14px;
     line-height: 1.45;
     color: var(--sumi-2, #574f43);
@@ -38,7 +38,7 @@
 
 .auth-hint {
     margin: 0;
-    font-family: var(--sans, 'Zen Kaku Gothic New', system-ui, sans-serif);
+    font-family: var(--sans);
     font-size: 13px;
     color: var(--sumi-3, #897e6c);
     text-align: center;

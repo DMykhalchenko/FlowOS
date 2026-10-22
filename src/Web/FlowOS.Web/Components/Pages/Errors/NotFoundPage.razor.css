@@ -9,7 +9,7 @@
     }
 
     .error-code {
-        font-family: var(--serif, 'Zen Old Mincho', Georgia, serif);
+        font-family: var(--display);
         font-size: 56px;
         font-weight: 600;
         color: var(--sumi-3, #6a6153);
@@ -19,7 +19,7 @@
 
     .error-title {
         margin: 0;
-        font-family: var(--serif, 'Zen Old Mincho', Georgia, serif);
+        font-family: var(--display);
         font-size: 20px;
         font-weight: 600;
         color: var(--sumi, #2a2620);
@@ -27,7 +27,7 @@
 
     .error-body {
         margin: 0;
-        font-family: var(--sans, 'Zen Kaku Gothic New', system-ui, sans-serif);
+        font-family: var(--sans);
         font-size: 13px;
         color: var(--sumi-3, #897e6c);
         max-width: 280px;
@@ -43,7 +43,7 @@
         border-radius: 8px;
         background: transparent;
         color: var(--take-ink, #4b6132);
-        font-family: var(--sans, 'Zen Kaku Gothic New', system-ui, sans-serif);
+        font-family: var(--sans);
         font-size: 13px;
         font-weight: 600;
         text-decoration: none;

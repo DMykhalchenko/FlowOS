@@ -146,17 +146,17 @@ platform-level warmth signal and is not overridden.
 ## Typography
 
 ```css
---sans:  'Zen Kaku Gothic New', system-ui, sans-serif;   /* UI, body, labels */
---serif: 'Zen Old Mincho', Georgia, serif;               /* names, headings, brand */
---num:   'Zen Kaku Gothic Antique', system-ui, sans-serif; /* numbers, metrics, IDs */
+--sans:    'Golos Text', 'Zen Kaku Gothic New', system-ui, sans-serif;      /* UI, body, labels */
+--display: 'Cormorant Garamond', 'Zen Old Mincho', Georgia, serif;          /* names and titles */
+--num:     'Golos Text', 'Zen Kaku Gothic Antique', system-ui, sans-serif;  /* numbers, metrics, IDs */
 ```
 
 Usage:
-- **Mincho serif** for practitioner names, page titles, section labels, the
-  wordmark. Calligraphic character, the painting's brush.
-- **Gothic sans** for all UI, navigation, body, metadata.
-- **Gothic Antique** for numeric values (points, counts, times, Довіра) — gives
-  numbers weight and tabular clarity.
+- **Cormorant Garamond (`--display`)** for names and titles of entities in a hero,
+  sheet titles and page titles (D12-H1). Replaces the Mincho serif.
+- **Golos Text (`--sans`)** for all UI, navigation, body, list rows, metadata.
+- **Golos Text with `tabular-nums` (`--num`)** for numeric values (points, counts,
+  times, Довіра) — numbers keep their tabular clarity.
 
 Scale:
 - Display (metric values): 26–32px / 700 / -0.02em (num)
@@ -280,7 +280,7 @@ These surface reference mockups have been retired (the folder that held them was
 - **Generic SaaS gradients, lotus/namaste clichés, jewelry-store luxury**
 - **Pure black dark mode** — replaced by warm sumi-soaked `#181712`
 - **Drop-shadow depth** — replaced by tone steps + hairlines
-- **Cormorant/decorative serifs** — replaced by Mincho (structural, calligraphic)
+- **Cormorant/decorative serifs** — rejected here originally in favour of Mincho; **superseded by D12-H1 (DEC-194, DEC-199, owner 2026-10-21)**: Cormorant Garamond now sets names and titles (`--display`) and Golos Text the interface (`--sans`)
 
 ---
 

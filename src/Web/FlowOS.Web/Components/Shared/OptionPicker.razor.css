@@ -399,7 +399,7 @@
 }
 
 /* SelectPhoneMulti: «Скасувати» · the title · «Готово» on one line, the role (Detail) under the name, «N обрано · Очистити» under the list. */
-.op-sheet-title { flex: 1; text-align: center; font: 600 22px/1.2 var(--serif); color: var(--sumi); }
+.op-sheet-title { flex: 1; text-align: center; font: 600 22px/1.2 var(--display); color: var(--sumi); }
 
 .op-sheet-text { display: flex; flex-direction: column; align-items: flex-start; min-width: 0; text-align: left; }
 

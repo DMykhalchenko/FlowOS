@@ -136,7 +136,7 @@
 .pf-name {
     position: relative;
     z-index: 1;
-    font: 600 24px/1.1 var(--serif);
+    font: 600 24px/1.1 var(--display);
     color: var(--sumi);
 }
 
@@ -205,7 +205,7 @@
 }
 
 .pf-list-wrap ::deep .pf-list-eb {
-    font-family: var(--serif);
+    font-family: var(--display);
     font-size: 13px;
     color: var(--sumi-2);
     /* #2823 — was 28px; the oversized top gap (between the gallery/edit block and «Викладає в») broke the

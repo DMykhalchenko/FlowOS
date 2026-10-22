@@ -6,7 +6,7 @@
 .ox { display: block; padding: 0 20px 24px; }
 
 .ox-head { padding: 2px 0 4px; }
-.ox-title { font-family: var(--serif); font-weight: 600; font-size: 20px; color: var(--sumi); margin: 0 0 2px; }
+.ox-title { font-family: var(--display); font-weight: 600; font-size: 20px; color: var(--sumi); margin: 0 0 2px; }
 .ox-sub { font-size: 13px; color: var(--sumi-2); margin: 0 0 20px; font-family: var(--num); }
 .ox-fresh { font-size: 11px; color: var(--sumi-3); font-family: var(--num); margin: 0 0 10px; }
 
@@ -41,7 +41,7 @@
 .ox-dot-unk { background: transparent; border: 1.5px solid var(--sumi-4); }
 
 .ox-state { font-size: 14px; line-height: 1.55; color: var(--sumi-2); padding-top: 12px; }
-.ox-state b { display: block; font: 600 16px var(--serif); color: var(--sumi); margin-bottom: 6px; }
+.ox-state b { display: block; font: 600 16px var(--display); color: var(--sumi); margin-bottom: 6px; }
 .ox-key {
     display: inline-flex; align-items: center; margin-top: 16px; font: 600 14px var(--sans);
     border-radius: var(--r-sm); padding: 11px 18px; min-height: 44px; border: 1px solid var(--line-1);

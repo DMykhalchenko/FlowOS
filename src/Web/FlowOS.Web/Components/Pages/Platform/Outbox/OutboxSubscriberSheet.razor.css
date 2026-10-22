@@ -6,7 +6,7 @@
    field — see docs/ui/pages/platform/outbox/spec.md → "Requeue confirmation". */
 
 
-.ox-sheet-title { font-family: var(--serif); font-weight: 600; font-size: 16px; margin: 0 0 4px; overflow-wrap: anywhere; }
+.ox-sheet-title { font-family: var(--display); font-weight: 600; font-size: 16px; margin: 0 0 4px; overflow-wrap: anywhere; }
 .ox-sheet-meta { font-size: 13px; color: var(--sumi-2); margin: 0 0 4px; font-family: var(--num); }
 .ox-sheet-error { font-size: 13px; color: var(--sumi-2); margin: 0 0 12px; overflow-wrap: anywhere; }
 

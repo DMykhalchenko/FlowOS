@@ -21,7 +21,7 @@
 
 .fer-title {
     margin: 0;
-    font-family: var(--serif);
+    font-family: var(--display);
     font-size: var(--text-xl);
     line-height: 1.3;
     color: var(--sumi);

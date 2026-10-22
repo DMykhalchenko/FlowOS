@@ -1,11 +1,11 @@
 /* SPDX-License-Identifier: Apache-2.0 */
 /* Slice 3 of «Знайти зал» — the short sheet (component-canon §4e): lines and tone, no cards; the dock is a FlowPlate with two keys. */
 .bh-sheet { display: flex; flex-direction: column; gap: 4px; }
-.bh-title { font: 700 17px/1.2 var(--serif); color: var(--sumi); text-align: center; }
+.bh-title { font: 700 17px/1.2 var(--display); color: var(--sumi); text-align: center; }
 .bh-where { font-size: 13px; color: var(--sumi-3); text-align: center; margin-bottom: 8px; }
 
 .bh-time { display: flex; align-items: baseline; justify-content: space-between; padding: 10px 0; border-bottom: 1px solid var(--line); }
-.bh-time-range { font: 600 22px/1.1 var(--serif); color: var(--sumi); }
+.bh-time-range { font: 600 22px/1.1 var(--sans); color: var(--sumi); }
 .bh-time-date { font-size: 14px; color: var(--sumi-3); }
 
 .bh-row { display: flex; align-items: center; justify-content: space-between; gap: 12px; min-height: 48px; border-bottom: 1px solid var(--line); }

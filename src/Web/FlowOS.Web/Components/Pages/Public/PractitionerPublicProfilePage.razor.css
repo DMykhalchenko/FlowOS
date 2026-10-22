@@ -84,7 +84,7 @@
 
 .pub-name {
     margin: 0 0 8px;
-    font: 600 24px/1.1 var(--serif);
+    font: 600 24px/1.1 var(--display);
     color: var(--sumi);
     position: relative;
     z-index: 1;
@@ -233,7 +233,7 @@
 .pub-studios-heading {
     margin: 0 0 6px;
     padding: 0 16px;
-    font-family: var(--sans, 'Zen Kaku Gothic New', system-ui, sans-serif);
+    font-family: var(--sans);
     font-size: 11px;
     font-weight: 600;
     letter-spacing: .08em;
@@ -256,7 +256,7 @@
     min-height: 44px;
     padding: 10px 16px;
     border-top: 1px solid var(--line, rgba(42, 38, 32, .10));
-    font-family: var(--sans, 'Zen Kaku Gothic New', system-ui, sans-serif);
+    font-family: var(--sans);
     color: var(--sumi, #2a2620);
     text-decoration: none;
 }
@@ -389,7 +389,7 @@
     border-top: 1px solid var(--line, rgba(42, 38, 32, .10));
     text-align: left;
     color: var(--take-ink);
-    font: 14px var(--sans, 'Zen Kaku Gothic New', system-ui, sans-serif);
+    font: 14px var(--sans);
     cursor: pointer;
 }
 
@@ -418,7 +418,7 @@
 .pub-pages-heading {
     margin: 0 0 6px;
     padding: 0 16px;
-    font-family: var(--sans, 'Zen Kaku Gothic New', system-ui, sans-serif);
+    font-family: var(--sans);
     font-size: 11px;
     font-weight: 600;
     letter-spacing: .08em;
@@ -449,7 +449,7 @@
     min-height: 44px;
     padding: 10px 16px;
     border-top: 1px solid var(--line, rgba(42, 38, 32, .10));
-    font-family: var(--sans, 'Zen Kaku Gothic New', system-ui, sans-serif);
+    font-family: var(--sans);
     font-size: 14px;
     color: var(--sumi, #2a2620);
     text-decoration: none;
@@ -525,7 +525,7 @@
     border-radius: 12px;
     background: transparent;
     color: var(--take-ink);
-    font: 15px var(--sans, 'Zen Kaku Gothic New', system-ui, sans-serif);
+    font: 15px var(--sans);
     text-decoration: none;
     cursor: pointer;
 }

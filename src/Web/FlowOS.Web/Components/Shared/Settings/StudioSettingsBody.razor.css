@@ -21,7 +21,7 @@
 
 .ssb-state-title {
     margin: 0 0 6px;
-    font-family: var(--serif);
+    font-family: var(--display);
     font-size: 15px;
     color: var(--sumi);
 }
@@ -54,7 +54,7 @@
 }
 
 .ssb-grp-head .lbl {
-    font-family: var(--serif);
+    font-family: var(--display);
     font-size: 13px;
     color: var(--sumi-2);
     letter-spacing: .02em;
@@ -370,7 +370,7 @@
 }
 
 .ssb-logo-initial {
-    font-family: var(--serif, 'Zen Old Mincho', Georgia, serif);
+    font-family: var(--display);
     font-size: 28px;
     font-weight: 600;
     user-select: none;

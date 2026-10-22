@@ -15,7 +15,7 @@
 }
 
 .gcs-grp-head .lbl {
-    font-family: var(--serif);
+    font-family: var(--display);
     font-size: 13px;
     color: var(--sumi-2);
     letter-spacing: .02em;

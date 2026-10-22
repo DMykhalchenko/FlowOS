@@ -21,7 +21,7 @@
     display: flex;
     align-items: center;
     justify-content: center;
-    font: 700 20px/1 var(--serif);
+    font: 700 20px/1 var(--display);
 }
 
 /* #6743 — status + membership badges, top-right of the head: one right-aligned column, never filled. */
@@ -44,7 +44,7 @@
 }
 
 .cc-name {
-    font: 600 var(--text-lg)/1.2 var(--serif);
+    font: 600 var(--text-lg)/1.2 var(--display);
     color: var(--sumi);
     overflow: hidden;
     text-overflow: ellipsis;

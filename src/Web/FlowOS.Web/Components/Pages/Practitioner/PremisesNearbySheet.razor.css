@@ -1,6 +1,6 @@
 /* SPDX-License-Identifier: Apache-2.0 */
 .pns-sheet { display: flex; flex-direction: column; gap: 4px; }
-.pns-title { font: 700 15px/1.2 var(--serif); color: var(--sumi); text-align: center; margin-bottom: 6px; }
+.pns-title { font: 700 15px/1.2 var(--display); color: var(--sumi); text-align: center; margin-bottom: 6px; }
 .pns-hint { margin: 0; font-size: 0.8125rem; color: var(--sumi-2); }
 .pns-choices { display: flex; flex-wrap: wrap; gap: 0.5rem; margin-bottom: 0.5rem; }
 .pns-choice {

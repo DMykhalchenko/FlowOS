@@ -104,13 +104,13 @@
 }
 
 .pub-content-state-code {
-    font: 700 3.5rem/1 var(--serif);
+    font: 700 3.5rem/1 var(--display);
     color: var(--sumi-3, #6a6153);
     letter-spacing: .02em;
 }
 
 .pub-content-state-title {
-    font: 600 1.5rem/1.25 var(--serif);
+    font: 600 1.5rem/1.25 var(--display);
     color: var(--sumi);
     margin: 0;
 }
@@ -168,13 +168,13 @@
 }
 
 .pub-content-h2 {
-    font: 600 1.4rem/1.25 var(--serif);
+    font: 600 1.4rem/1.25 var(--display);
     color: var(--sumi);
     margin: 1.5rem 0 0.5rem;
 }
 
 .pub-content-h3 {
-    font: 600 1.1rem/1.3 var(--serif);
+    font: 600 1.1rem/1.3 var(--display);
     color: var(--sumi);
     margin: 1.2rem 0 0.4rem;
 }

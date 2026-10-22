@@ -8,7 +8,7 @@
 
     .verify-title {
         margin: 0;
-        font-family: var(--serif, 'Zen Old Mincho', Georgia, serif);
+        font-family: var(--display);
         font-size: 22px;
         font-weight: 600;
         color: var(--sumi, #2a2620);
@@ -16,7 +16,7 @@
 
     .verify-hint {
         margin: 0;
-        font-family: var(--sans, 'Zen Kaku Gothic New', system-ui, sans-serif);
+        font-family: var(--sans);
         font-size: 13px;
         color: var(--sumi-3, #897e6c);
     }
@@ -27,7 +27,7 @@
         background: var(--take-lo, rgba(94,122,63,.08));
         border: 1px solid var(--take-line, rgba(94,122,63,.25));
         color: var(--take-ink, #4b6132);
-        font-family: var(--sans, 'Zen Kaku Gothic New', system-ui, sans-serif);
+        font-family: var(--sans);
         font-size: 13px;
     }
 
@@ -37,6 +37,6 @@
         background: rgba(180,35,24,.08);
         border: 1px solid rgba(180,35,24,.25);
         color: var(--rose-ink, #b42318);
-        font-family: var(--sans, 'Zen Kaku Gothic New', system-ui, sans-serif);
+        font-family: var(--sans);
         font-size: 13px;
     }

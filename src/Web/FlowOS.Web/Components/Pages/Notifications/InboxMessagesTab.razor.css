@@ -29,7 +29,7 @@
     place-items: center;
     background: var(--paper-1);
     border: 1px solid var(--line-1);
-    font: 600 14px var(--sans, 'Zen Kaku Gothic New', system-ui, sans-serif);
+    font: 600 14px var(--sans);
     color: var(--sumi-2);
 }
 .ib-avatar--space { border-radius: var(--r-md, 12px); }
@@ -38,7 +38,7 @@
 .ib-line { display: flex; align-items: baseline; gap: 8px; min-width: 0; }
 
 .ib-name {
-    font: 600 15px/1.2 var(--sans, 'Zen Kaku Gothic New', system-ui, sans-serif);
+    font: 600 15px/1.2 var(--sans);
     color: var(--sumi);
     white-space: nowrap;
     overflow: hidden;
@@ -50,7 +50,7 @@
 .ib-context {
     flex: 0 1 auto;
     min-width: 0;
-    font: 400 12px/1 var(--sans, 'Zen Kaku Gothic New', system-ui, sans-serif);
+    font: 400 12px/1 var(--sans);
     color: var(--sumi-3);
     white-space: nowrap;
     overflow: hidden;
@@ -59,13 +59,13 @@
 .ib-time {
     margin-left: auto;
     flex-shrink: 0;
-    font: 400 12px var(--sans, 'Zen Kaku Gothic New', system-ui, sans-serif);
+    font: 400 12px var(--sans);
     color: var(--sumi-3);
 }
 .ib-last {
     flex: 1;
     min-width: 0;
-    font: 400 14px/1.3 var(--sans, 'Zen Kaku Gothic New', system-ui, sans-serif);
+    font: 400 14px/1.3 var(--sans);
     color: var(--sumi-2);
     white-space: nowrap;
     overflow: hidden;
@@ -75,4 +75,4 @@
 
 .ib-empty { padding: 40px 8px; text-align: center; }
 .ib-empty ul { list-style: none; margin: 0; padding: 0; }
-.ib-empty li { margin: 6px 0; font: 400 14px/1.5 var(--sans, 'Zen Kaku Gothic New', system-ui, sans-serif); color: var(--sumi-3); }
+.ib-empty li { margin: 6px 0; font: 400 14px/1.5 var(--sans); color: var(--sumi-3); }

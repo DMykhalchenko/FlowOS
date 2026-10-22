@@ -34,7 +34,7 @@
 }
 
 .pc-title {
-    font-family: var(--serif);
+    font-family: var(--display);
     color: var(--sumi);
     margin: 0;
 }

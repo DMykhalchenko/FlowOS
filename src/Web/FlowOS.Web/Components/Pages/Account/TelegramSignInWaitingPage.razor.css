@@ -17,7 +17,7 @@
    it is the primary copy rather than a caption under a field. */
 .auth-lede {
     margin: 0;
-    font-family: var(--sans, 'Zen Kaku Gothic New', system-ui, sans-serif);
+    font-family: var(--sans);
     font-size: 15px;
     line-height: 1.5;
     color: var(--sumi, #3f3a33);
@@ -26,7 +26,7 @@
 
 .auth-hint {
     margin: 0;
-    font-family: var(--sans, 'Zen Kaku Gothic New', system-ui, sans-serif);
+    font-family: var(--sans);
     font-size: 13px;
     color: var(--sumi-3, #897e6c);
     text-align: center;
@@ -84,7 +84,7 @@
        send the number), and .auth-view's uniform 16px gap spaced them as though they were two
        unrelated lines. Proximity, not decoration. */
     margin: -10px 0 0;
-    font-family: var(--sans, 'Zen Kaku Gothic New', system-ui, sans-serif);
+    font-family: var(--sans);
     font-size: 13px;
     color: var(--sumi-3, #897e6c);
     text-align: center;

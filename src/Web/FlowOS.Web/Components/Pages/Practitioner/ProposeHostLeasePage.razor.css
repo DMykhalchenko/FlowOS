@@ -3,7 +3,7 @@
    to the component that owns it (measured on this page's sibling, see HostLeasesPage.razor.css). */
 .phl-hint {
     margin: 4px 0 0;
-    font-family: var(--sans, 'Zen Kaku Gothic New', system-ui, sans-serif);
+    font-family: var(--sans);
     font-size: 12px;
     line-height: 1.45;
     color: var(--sumi-3, #897e6c);

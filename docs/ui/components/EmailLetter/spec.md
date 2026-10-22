@@ -64,7 +64,7 @@ Nine blocks, top to bottom. Four are conditional; the mood decides which (§ *Th
 | 2 | **Wordmark** | always | The `flow` mark, centred, PNG (§ *The wordmark is a PNG*) | 140 × 50 CSS px |
 | 3 | **Mood rule** | always | A 1px full-bleed hairline directly under the wordmark, in the mood's accent ink | `--line` width, accent colour |
 | 4 | **Eyebrow** | always | The mood's **short label** (one word, or two where one cannot carry the ask), uppercase, letter-spaced | 11px `--sans`, accent ink |
-| 5 | **Headline** | always | The template's resolved `Subject`, verbatim — never a second copy written for the letter | 26px/1.25 `--serif`, `--sumi` |
+| 5 | **Headline** | always | The template's resolved `Subject`, verbatim — never a second copy written for the letter | 26px/1.25 `--display`, `--sumi` |
 | 6 | **Prose** | always | The template's resolved `Body`, verbatim. `\n\n` → new paragraph, single `\n` → `<br>` | 16px/1.6 `--sans`, `--sumi-2` |
 | 7 | **Fact block** | conditional | Label/value rows on a `--paper-1` tone step | § *The fact block* |
 | 8 | **Call to action** | conditional | One filled cell, one destination | § *The filled CTA* |
@@ -364,7 +364,7 @@ solid cell backgrounds are the one thing email renders reliably.
 | Row separator | `--line` `rgba(42,38,32,.10)` / `rgba(235,226,207,.08)` | 1px, between rows only — never around the block |
 | Label | `--sumi-3` `#6a6153` / `#9a917f`, 13px `--sans` | The muted rung that **carries text** — never `--sumi-4`, which is 1.78:1 and clears nothing (design-tokens.md #3571) |
 | Value | `--sumi` `#2a2620` / `#ebe2cf`, 16px | Full contrast: this is content |
-| **Numeric value** | `--num` `'Zen Kaku Gothic Antique', system-ui, sans-serif` + **`font-variant-numeric: tabular-nums`** | Prices (`{Price}`) and timestamps (`{SubmittedAt}`) align on the decimal down the column. Falls back to the system numeric face when the webfont does not load, which is most of the time — `tabular-nums` is honoured by system-ui in every modern client and is the half that actually matters. |
+| **Numeric value** | `--num` `'Golos Text', system-ui, sans-serif` + **`font-variant-numeric: tabular-nums`** | Prices (`{Price}`) and timestamps (`{SubmittedAt}`) align on the decimal down the column. Falls back to the system numeric face when the webfont does not load, which is most of the time — `tabular-nums` is honoured by system-ui in every modern client and is the half that actually matters. |
 | Deadline value (ВІКНО only) | `--ouchre-ink` `#7e4e23` / `#d19a60` | The single sanctioned accent outside the eyebrow |
 
 Rows are label-left / value-right on ≥ 480px and stack label-over-value below it. The five-row
@@ -405,14 +405,14 @@ truth when the two disagree.
 
 ### Type
 
-`--sans` and `--serif` are named first and **will not load**. Webfonts are blocked or ignored by Gmail's
+`--sans` and `--display` are named first and **will not load**. Webfonts are blocked or ignored by Gmail's
 web client, Outlook desktop and most of the rest, so the letter declares the washi stack and accepts
 the fallback rather than shipping an `@font-face` that works in two clients and adds weight in twenty.
 
-- Headline: `'Zen Old Mincho', Georgia, serif` — Georgia is present nearly everywhere and is tonally
+- Headline: `'Cormorant Garamond', Georgia, serif` — Georgia is present nearly everywhere and is tonally
   close enough that the letter still reads as ours.
-- Body and labels: `'Zen Kaku Gothic New', system-ui, -apple-system, 'Segoe UI', sans-serif`.
-- Numerics: `'Zen Kaku Gothic Antique', system-ui, sans-serif` with `font-variant-numeric: tabular-nums`.
+- Body and labels: `'Golos Text', system-ui, -apple-system, 'Segoe UI', sans-serif`.
+- Numerics: `'Golos Text', system-ui, sans-serif` with `font-variant-numeric: tabular-nums`.
 
 Body text is **16px and never smaller**, per the mobile floor. The 11px eyebrow and footer are the two
 exceptions and both are non-content chrome.

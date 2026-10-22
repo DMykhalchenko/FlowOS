@@ -18,7 +18,7 @@
 
 .mn-title {
     margin: 0;
-    font-family: var(--serif, 'Zen Old Mincho', Georgia, serif);
+    font-family: var(--display);
     font-size: 22px;
     font-weight: 600;
     color: var(--sumi, #2a2620);
@@ -32,7 +32,7 @@
     color: var(--take-ink, #4b6132);
     border: 1.5px solid var(--take, #5e7a3f);
     border-radius: 100px;
-    font: 600 13px/1 var(--sans, 'Zen Kaku Gothic New', system-ui, sans-serif);
+    font: 600 13px/1 var(--sans);
     cursor: pointer;
 }
 
@@ -43,7 +43,7 @@
 
 .mn-day-heading {
     margin: 8px 0 0;
-    font-family: var(--sans, 'Zen Kaku Gothic New', system-ui, sans-serif);
+    font-family: var(--sans);
     font-size: 12px;
     font-weight: 600;
     color: var(--sumi-3, #897e6c);
@@ -53,7 +53,7 @@
 
 .mn-empty {
     margin: 0;
-    font-family: var(--sans, 'Zen Kaku Gothic New', system-ui, sans-serif);
+    font-family: var(--sans);
     font-size: 14px;
     color: var(--sumi-3, #897e6c);
 }
@@ -116,7 +116,7 @@
 }
 
 .mn-template {
-    font-family: var(--serif, 'Zen Old Mincho', Georgia, serif);
+    font-family: var(--sans);
     font-size: 15px;
     font-weight: 600;
     color: var(--sumi, #2a2620);
@@ -167,7 +167,7 @@
     display: flex;
     align-items: center;
     gap: 8px;
-    font-family: var(--sans, 'Zen Kaku Gothic New', system-ui, sans-serif);
+    font-family: var(--sans);
     font-size: 12px;
     color: var(--sumi-3, #897e6c);
 }
@@ -195,7 +195,7 @@
 .mn-delivery-reason {
     display: block;
     margin-top: 2px;
-    font-family: var(--sans, 'Zen Kaku Gothic New', system-ui, sans-serif);
+    font-family: var(--sans);
     font-size: 12px;
     color: var(--sumi-3, #897e6c);
 }
@@ -217,7 +217,7 @@
     min-height: 44px;
     background: none;
     border: 0;
-    font: 600 15px/1 var(--sans, 'Zen Kaku Gothic New', system-ui, sans-serif);
+    font: 600 15px/1 var(--sans);
     color: var(--sumi-3);
     cursor: pointer;
 }

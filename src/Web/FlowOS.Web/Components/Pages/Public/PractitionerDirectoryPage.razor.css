@@ -495,7 +495,7 @@
 
 .pd-cond-sheet-title {
     margin: 0 0 var(--space-3, 0.75rem);
-    font-family: var(--serif);
+    font-family: var(--display);
     font-size: 1.125rem;
     font-weight: 500;
 }

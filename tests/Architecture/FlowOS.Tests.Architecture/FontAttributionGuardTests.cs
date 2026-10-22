@@ -32,6 +32,7 @@ public sealed class FontAttributionGuardTests
         ("onest-", "Onest", "Onest-OFL.txt"),
         ("spectral-", "Spectral", "Spectral-OFL.txt"),
         ("cormorant-garamond-", "Cormorant Garamond", "Cormorant-OFL.txt"),
+        ("golos-text-", "Golos Text", "GolosText-OFL.txt"),
     ];
 
     [Fact]

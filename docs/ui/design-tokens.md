@@ -200,9 +200,11 @@ Used by `DisciplinePicker` chips and avatar aura gradients. Never labelled — c
 
 | Token | Value | Intent |
 |---|---|---|
-| `--sans` | `'Zen Kaku Gothic New', system-ui, sans-serif` | Body, UI labels |
-| `--serif` | `'Zen Old Mincho', Georgia, serif` | Display text, headings |
-| `--num` | `'Zen Kaku Gothic Antique', system-ui, sans-serif` | Numerics, tabular data |
+| `--sans` | `'Golos Text', 'Zen Kaku Gothic New', system-ui, sans-serif` | Body, UI labels, list rows (Golos Text is one variable file, wght 400–900; Zen Kaku Gothic New is the fallback for a character Golos Text does not carry) |
+| `--display` | `'Cormorant Garamond', 'Zen Old Mincho', Georgia, serif` | Names and titles of entities in a hero, sheet titles and page titles (D12-H1, DEC-194, DEC-199) |
+| `--num` | `'Golos Text', 'Zen Kaku Gothic Antique', system-ui, sans-serif` | Numerics, tabular data (`font-variant-numeric: tabular-nums`) |
+
+`--serif` (Zen Old Mincho) is retired: no stylesheet uses it any more (#8250, F-36).
 
 ### Type scale
 

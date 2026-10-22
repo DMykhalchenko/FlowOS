@@ -24,7 +24,7 @@
     }
 
     .vlb-title {
-        font-family: var(--serif, 'Zen Old Mincho', serif);
+        font-family: var(--display);
         font-size: 20px;
         font-weight: 600;
         line-height: 1.2;
@@ -105,7 +105,7 @@
         border: 1.5px solid var(--take, #5e7a3f);
         background: transparent;
         color: var(--take-ink, #4b6132);
-        font: 15px var(--sans, 'Zen Kaku Gothic New', system-ui, sans-serif);
+        font: 15px var(--sans);
         font-weight: 700;
         cursor: pointer;
         text-align: center;

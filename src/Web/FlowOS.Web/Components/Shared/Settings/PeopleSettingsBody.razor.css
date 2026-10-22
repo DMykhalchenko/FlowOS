@@ -6,7 +6,7 @@
 .ppl-empty {
     margin: 0;
     padding: 14px 4px;
-    font-family: var(--sans, 'Zen Kaku Gothic New', system-ui, sans-serif);
+    font-family: var(--sans);
     font-size: 14px;
     color: var(--sumi-3, #897e6c);
 }
@@ -18,7 +18,7 @@
 
 .ppl-muted {
     margin: 0 0 4px;
-    font-family: var(--sans, 'Zen Kaku Gothic New', system-ui, sans-serif);
+    font-family: var(--sans);
     font-size: 13px;
     color: var(--sumi-3, #897e6c);
     line-height: 1.5;
@@ -33,7 +33,7 @@
     margin: 8px 0;
     padding: 9px 14px;
     border-radius: 8px;
-    font-family: var(--sans, 'Zen Kaku Gothic New', system-ui, sans-serif);
+    font-family: var(--sans);
     font-size: 13px;
 }
 
@@ -88,7 +88,7 @@
     border: 0;
     border-top: 1px solid var(--line-1, rgba(42, 38, 32, .18));
     background: none;
-    font-family: var(--sans, 'Zen Kaku Gothic New', system-ui, sans-serif);
+    font-family: var(--sans);
     font-size: 14px;
     color: var(--take-ink, #4a6432);
     cursor: pointer;
@@ -218,7 +218,7 @@
 
 .ppl-confirm-title {
     margin: 0 0 6px;
-    font-family: var(--sans, 'Zen Kaku Gothic New', system-ui, sans-serif);
+    font-family: var(--sans);
     font-size: 16px;
     color: var(--sumi, #2a2620);
 }
@@ -251,7 +251,7 @@
     display: inline-flex;
     align-items: center;
     gap: 5px;
-    font-family: var(--sans, 'Zen Kaku Gothic New', system-ui, sans-serif);
+    font-family: var(--sans);
     font-size: var(--text-xs, 11px);
     color: var(--sumi-3, #897e6c);
 }
@@ -270,7 +270,7 @@
 /* Student lens caption over the teacher list (#7152). */
 .ppl-caption {
     margin: 12px 4px 4px;
-    font-family: var(--sans, 'Zen Kaku Gothic New', system-ui, sans-serif);
+    font-family: var(--sans);
     font-size: 13px;
     color: var(--sumi-2, #5c5446);
 }

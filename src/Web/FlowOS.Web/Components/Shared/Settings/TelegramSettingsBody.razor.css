@@ -17,7 +17,7 @@
 }
 
 .tsb-grp-head .lbl {
-    font-family: var(--serif);
+    font-family: var(--display);
     font-size: 13px;
     color: var(--sumi-2);
     letter-spacing: .02em;
@@ -196,7 +196,7 @@
    is styled here. Names the resource (title) and the consequence (body), never window.confirm. */
 .tsb-confirm h3 {
     margin: 0 0 8px;
-    font-family: var(--serif);
+    font-family: var(--display);
     font-size: 16px;
     font-weight: 400;
 }
