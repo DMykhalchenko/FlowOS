@@ -3117,6 +3117,18 @@ Email: {Email}
   <data name="Menu.CreateSpace" xml:space="preserve">
     <value>Створити простір</value>
   </data>
+  <data name="Menu.Start" xml:space="preserve">
+    <value>Почати</value>
+  </data>
+  <data name="Menu.BecomeTeacher" xml:space="preserve">
+    <value>Стати викладачем</value>
+  </data>
+  <data name="Menu.BecomeTeacherHint" xml:space="preserve">
+    <value>вести заняття — свої або в просторах</value>
+  </data>
+  <data name="Menu.CreateSpaceHint" xml:space="preserve">
+    <value>студія, зал або кабінет</value>
+  </data>
   <data name="Menu.PublicPage" xml:space="preserve">
     <value>Публічна сторінка</value>
   </data>
