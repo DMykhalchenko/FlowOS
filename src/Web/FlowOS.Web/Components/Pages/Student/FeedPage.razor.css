@@ -62,11 +62,9 @@
     padding-block-start: var(--space-2);
 }
 
-/* Large screens: the shell is a centred, constrained floating window (page-canon §1) — full-bleed is
-   mobile-only; never let the drum sprawl edge-to-edge across a wide desktop. 880px, not an
-   independently-picked value (#2419) — matches FlowMasterDetail.razor.css's own sheet↔split-pane
-   breakpoint and the documented value in docs/ui/pages/me/feed/spec.md ("Wide (≥880px)… Narrow
-   (<880px)"); the previous 760px inset the shell ~120px before the real split-pane layout engaged. */
+/* 880–1023 px, and ≥1024 with the rail flag off (no rail, the header and the dock): the shell is a column of 720 px, centred. 880px matches FlowMasterDetail.razor.css's own sheet↔split-pane
+   breakpoint (#2419). From 1024 px WITH the rail (Release.Shell.DesktopRail) this rule does not apply: the body runs from the rail to the right edge with a 24 px gutter and no centring (D46-N6, owner
+   2026-10-22) — the override is the one block in MainLayout.razor.css, with the audit of every other max-width (docs/ui/redesign/audit-max-width-2026-10-22.md). It goes with the flag. */
 @media (min-width: 880px) {
     .me-shell {
         max-width: 720px;

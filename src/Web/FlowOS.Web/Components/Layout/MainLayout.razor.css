@@ -170,3 +170,29 @@
         display: none;
     }
 }
+
+/* D46-N6 (owner 2026-10-22: «сжатие тела страницы уже не актуально») — from 1024 px, with the rail on, the body of a page starts behind the rail with a 24 px gutter and runs to the right edge (24 px) or to a side panel:
+   no centring, no common max-width. A block keeps a width ONLY if its screen's board draws one (forms and the wizard — DeskWizard; settings — DeskSettings; sign-in — AccountLayout; the landing; long text by its board);
+   one with no board stretches to the column. The audit of every `max-width` of the pages is docs/ui/redesign/audit-max-width-2026-10-22.md. The shells below are the app's own pages that had a width of their own and no desk board.
+   Below 1024, and with the rail flag off, nothing changes — the old widths stay where they were. */
+@media (min-width: 1024px) {
+    /* The feed's shell has no padding of its own around it (its ring is a full-bleed band), so it carries the 24 px gutter itself — the same x as the calendar's. */
+    .flow-shell--rail ::deep .me-shell {
+        max-width: none;
+        margin-inline: 24px;
+    }
+
+    /* The pages inside `.flow-content` get their 24 px from its padding; they only lose the width. */
+    .flow-shell--rail ::deep .ven-shell,
+    .flow-shell--rail ::deep .sc-shell,
+    .flow-shell--rail ::deep .ins-shell,
+    .flow-shell--rail ::deep .cl-shell,
+    .flow-shell--rail ::deep .fsp-shell,
+    .flow-shell--rail ::deep .fh-shell,
+    .flow-shell--rail ::deep .mf-shell,
+    .flow-shell--rail ::deep .wn-shell,
+    .flow-shell--rail ::deep .mn-shell:not(.mn-shell--convo) {
+        max-width: none;
+        margin-inline: 0;
+    }
+}
