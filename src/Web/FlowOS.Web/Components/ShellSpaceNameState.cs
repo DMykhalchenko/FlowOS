@@ -23,15 +23,15 @@ public sealed class ShellSpaceNameState
 
     public void Invalidate() => (_tenant, _name) = (null, null);
 
-    // The monogram of the board: the first letters of the first two words of the name.
+    // The monogram of the board: the first letters of the first two WORDS of the name — a word has a letter or a digit in it, so a separator standing alone («Демо-стенд · перевірка») is not the second word.
     public static string Monogram(string name)
     {
-        var words = name.Split(' ', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries);
+        var words = name.Split(' ', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries).Where(w => w.Any(char.IsLetterOrDigit)).ToArray();
         return words.Length switch
         {
             0 => "?",
-            1 => char.ToUpperInvariant(words[0][0]).ToString(),
-            _ => string.Concat(char.ToUpperInvariant(words[0][0]), char.ToUpperInvariant(words[1][0])),
+            1 => char.ToUpperInvariant(words[0].First(char.IsLetterOrDigit)).ToString(),
+            _ => string.Concat(char.ToUpperInvariant(words[0].First(char.IsLetterOrDigit)), char.ToUpperInvariant(words[1].First(char.IsLetterOrDigit))),
         };
     }
 }
