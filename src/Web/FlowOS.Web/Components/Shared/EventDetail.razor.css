@@ -549,6 +549,23 @@ a.ev-hero-studio:focus-visible,
     margin: 0 0 8px;
 }
 
+/* #8251 (EventOwnerAdd) — the section header with «+ Додати» at the end of the line. The heading keeps its own bottom margin, so the row's does not double it. */
+.ev-signup-head {
+    display: flex; align-items: baseline; justify-content: space-between; gap: 12px;
+}
+.ev-signup-head .ev-signup-heading { margin-bottom: 0; }
+.ev-signup-add {
+    min-height: 44px; padding: 0 4px; margin: -12px -4px -12px 0;
+    background: none; border: 0; cursor: pointer;
+    font: 700 var(--text-sm)/1.2 var(--sans);
+    color: var(--take-ink);
+}
+.ev-signup-add:focus-visible { outline: var(--focus-ring); outline-offset: var(--focus-ring-inset); }
+.ev-signup-add:disabled { opacity: .5; cursor: default; }
+@media (hover: hover) {
+    .ev-signup-add:hover:not(:disabled) { text-decoration: underline; }
+}
+
 .ev-signup-label {
     font: 600 var(--text-xs)/1 var(--sans);
     letter-spacing: .04em;

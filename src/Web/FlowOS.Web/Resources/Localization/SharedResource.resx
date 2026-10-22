@@ -3183,4 +3183,10 @@ Submitted: {SubmittedAt}</value>
   <data name="Menu.SearchAll" xml:space="preserve">
     <value>Search everything</value>
   </data>
+  <data name="EventEdit.Duplicate" xml:space="preserve">
+    <value>Duplicate this class</value>
+  </data>
+  <data name="EventEdit.DuplicateHint" xml:space="preserve">
+    <value>a new one with the same settings</value>
+  </data>
 </root>

@@ -65,7 +65,7 @@ else if (UseWizard && !_requiresSpaceOnboarding)
     {
         <p class="@MessageClass" role="alert">@_message</p>
     }
-    <EventWizardHost Halls="_halls" Rentals="_rentals" Instructors="_instructors" Disciplines="_wizardDisciplines" Existing="_editWizardModel" StudioTrialPolicy="@(_payContextLoaded && !_payContextFailed && _trialPolicyEnabled)" PrepayAvailable="@(_payContextLoaded && !_payContextFailed && _personalPayProviderConnected)" OwnName="@_ownName" OnAddInstructor="@(_isHost && _tenantId is not null ? EventCallback.Factory.Create(this, () => _addInstructorOpen = true) : default)" InstructorToSelect="_wizardInstructorToSelect" OnSaveDraft="SaveWizardDraftAsync" OnPublish="SaveWizardPublishAsync" OnSave="RequestWizardSaveAsync" />
+    <EventWizardHost Halls="_halls" Rentals="_rentals" Instructors="_instructors" Disciplines="_wizardDisciplines" Existing="_editWizardModel" StudioTrialPolicy="@(_payContextLoaded && !_payContextFailed && _trialPolicyEnabled)" PrepayAvailable="@(_payContextLoaded && !_payContextFailed && _personalPayProviderConnected)" OwnName="@_ownName" OnAddInstructor="@(_isHost && _tenantId is not null ? EventCallback.Factory.Create(this, () => _addInstructorOpen = true) : default)" InstructorToSelect="_wizardInstructorToSelect" OnSaveDraft="SaveWizardDraftAsync" OnPublish="SaveWizardPublishAsync" OnSave="RequestWizardSaveAsync" OnDuplicate="@(IsEdit ? EventCallback.Factory.Create(this, DuplicateClass) : default)" />
     @if (_addInstructorOpen && _tenantId is { } wizardAddInstructorTenant)
     {
         <QuickAddInstructorSheet TenantId="wizardAddInstructorTenant" OnCreated="OnInstructorAdded" OnClose="@(() => { _addInstructorOpen = false; })" />
@@ -626,6 +626,11 @@ else
                     </div>
                 </FlowAccordion>
 
+                @* #8251 (board EditOverviewClone) — «Дублювати заняття» is inside «Змінити», not a key on the class's dock (#6608). *@
+                @if (IsEdit)
+                {
+                    <EventDuplicateRow OnClick="@(EventCallback.Factory.Create(this, DuplicateClass))" />
+                }
             </EditForm>
         </section>
     }
@@ -665,6 +670,10 @@ else
     // subtitle, and the danger «Скасувати подію» dock key. Guid.Empty = create.
     [Parameter] public Guid SlotId { get; set; }
     private bool IsEdit => SlotId != Guid.Empty;
+
+    // #8251 (board EditOverviewClone) — the copy is the create form prefilled from this class (#6608); the link carries only the source id and the create page re-reads it through the same
+    // tenant/ownership-scoped query edit uses, so nothing is copied until the person saves.
+    private void DuplicateClass() => Navigation.NavigateTo($"/admin/schedule/new?from={SlotId}");
 
     // #3351 — picker-level courtesy for the domain's future-start guard on a NEW slot; null on Edit, where
     // backdating an existing slot is untouched by this rule. Day granularity (today 00:00 UTC), not

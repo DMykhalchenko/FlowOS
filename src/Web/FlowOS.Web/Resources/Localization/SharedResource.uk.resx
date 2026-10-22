@@ -3156,4 +3156,10 @@ Email: {Email}
   <data name="Menu.SearchAll" xml:space="preserve">
     <value>Шукати в усьому</value>
   </data>
+  <data name="EventEdit.Duplicate" xml:space="preserve">
+    <value>Дублювати заняття</value>
+  </data>
+  <data name="EventEdit.DuplicateHint" xml:space="preserve">
+    <value>нове з тими ж налаштуваннями</value>
+  </data>
 </root>
