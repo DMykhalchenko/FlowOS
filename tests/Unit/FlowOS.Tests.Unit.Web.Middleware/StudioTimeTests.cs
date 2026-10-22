@@ -163,4 +163,22 @@ public sealed class StudioTimeTests
         Assert.Equal(TimeZoneInfo.ConvertTime(DateTimeOffset.UtcNow, TimeZoneInfo.FindSystemTimeZoneById("Europe/Kyiv")).Date,
             Kyiv().Today);
     }
+
+    // #8330 — whatever asks "has this already ended" (the calendar's «Майбутні») reads UtcNow from here, so it pins together with Today.
+    [Fact]
+    public void UtcNow_IsOnTheSameClockAsToday()
+    {
+        var pinned = new DateTimeOffset(2026, 7, 20, 20, 30, 0, TimeSpan.Zero); // 23:30 Kyiv on the 20th
+        var studio = new StudioTime(
+            new ConfigurationBuilder().AddInMemoryCollection(new Dictionary<string, string?> { ["Scheduling:TimeZoneId"] = "Europe/Kyiv" }).Build(),
+            new PinnedClock(pinned));
+
+        Assert.Equal(pinned, studio.UtcNow);
+        Assert.Equal(new DateTime(2026, 7, 20), studio.Today);
+    }
+
+    private sealed class PinnedClock(DateTimeOffset now) : TimeProvider
+    {
+        public override DateTimeOffset GetUtcNow() => now;
+    }
 }
