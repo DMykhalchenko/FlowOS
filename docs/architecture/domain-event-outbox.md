@@ -216,7 +216,7 @@ independently traced past that point).
 wrong in this project more than once, and it does not decay slowly: it more than doubled overnight
 (2026-08-11) while #3847 wired the payment outcomes.
 
-**Superseded — a historical figure, do not quote it.** On 2026-10-22 (#8294) `grep -c 'AddScoped<IOutboxEventHandler' src/Web/FlowOS.Web/Program.cs` counted **163** registrations; the census command above is the way to a current number. The run below is kept for its method and its controls only.
+**Superseded — a historical figure, do not quote it.** No count is kept in this document; run the census command above for a current one. The runs below are kept for their method and their controls only.
 
 Last run 2026-09-21 (#5971): **79 consumers over 45 event types** (controls held: 79 rows against 79
 registrations, nothing `UNRESOLVED`). The defined-event-type count and the per-module split were **not**
