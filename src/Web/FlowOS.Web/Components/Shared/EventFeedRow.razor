@@ -1,0 +1,28 @@
+@* SPDX-License-Identifier: Apache-2.0 *@
+@using FlowOS.Web.Localization
+@using Microsoft.Extensions.Localization
+@inject IStringLocalizer<SharedResource> Shared
+
+@* #8251 (board EditOverviewFeed) — «Показувати в стрічці простору / учні побачать заняття у стрічці й на сторінці простору» and its switch: the place of the old «Додати до стрічки / Прибрати зі стрічки» key of the
+   class's dock. A row inside «Змінити», after «Місця й ціна»: switched off, the class leaves the space's feed and its page, and stays for those already booked. It changes nothing by itself — the edit's
+   «Зберегти» sends it. *@
+<div class="efr">
+    <span class="efr-text">
+        <span class="efr-title">@Shared["EventEdit.Feed"]</span>
+        <span class="efr-hint">@Shared["EventEdit.FeedHint"]</span>
+    </span>
+    <button type="button" class="efr-sw @(Value ? "on" : string.Empty)" role="switch" aria-checked="@(Value ? "true" : "false")"
+            aria-label="@Shared["EventEdit.Feed"]" disabled="@Disabled" @onclick="ToggleAsync">
+        <span class="knob" aria-hidden="true"></span>
+    </button>
+</div>
+
+@code {
+    [Parameter] public bool Value { get; set; }
+
+    [Parameter] public EventCallback<bool> ValueChanged { get; set; }
+
+    [Parameter] public bool Disabled { get; set; }
+
+    private Task ToggleAsync() => ValueChanged.InvokeAsync(!Value);
+}

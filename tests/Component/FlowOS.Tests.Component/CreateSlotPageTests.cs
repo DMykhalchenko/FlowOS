@@ -1608,6 +1608,59 @@ public sealed class CreateSlotPageTests : FlowOSTestContext
         Assert.Equal(8, _scheduleClient.LastUpdateCapacity);
     }
 
+    // ── #8251 (board EditOverviewFeed) — the feed switch inside «Змінити»: read from the class, sent by «Зберегти» only when it changed, for THIS class.
+    [Fact]
+    public void Edit_ShowsTheFeedSwitch_AsTheClassHasIt()
+    {
+        var id = Guid.NewGuid();
+        var start = new DateTimeOffset(2026, 3, 1, 9, 0, 0, TimeSpan.Zero);
+        _scheduleClient.SlotForEdit = new SlotEditDto(id, "Morning Flow", start, start.AddHours(1), 12, null, null, null, "BookingOpen", IncludeInPublicFeed: false);
+
+        var cut = RenderEditPage(id);
+
+        cut.WaitForAssertion(() => Assert.Equal("Morning Flow", TitleValue(cut)));
+        Assert.Equal("false", cut.Find("button[role='switch']").GetAttribute("aria-checked"));
+        Assert.Contains("Show in the space's feed", cut.Markup);
+    }
+
+    [Fact]
+    public void Edit_SwitchingTheFeedOff_AndSaving_SendsItForThatClass()
+    {
+        var id = Guid.NewGuid();
+        var start = new DateTimeOffset(2026, 3, 1, 9, 0, 0, TimeSpan.Zero);
+        _scheduleClient.SlotForEdit = new SlotEditDto(id, "Morning Flow", start, start.AddHours(1), 12, null, null, null, "BookingOpen");
+        var cut = RenderEditPage(id);
+        cut.WaitForAssertion(() => Assert.Equal("Morning Flow", TitleValue(cut)));
+        Assert.Equal("true", cut.Find("button[role='switch']").GetAttribute("aria-checked"));
+
+        cut.Find("button[role='switch']").Click();
+        SelectDiscipline(cut);
+        SelectSpace(cut);
+        SelectInstructor(cut);
+        cut.Find("form").Submit();
+
+        Assert.True(_scheduleClient.UpdateCalled);
+        Assert.Equal([(id, false)], _scheduleClient.FeedCalls);
+    }
+
+    [Fact]
+    public void Edit_Save_WithoutTouchingTheFeedSwitch_SendsNoFeedChange()
+    {
+        var id = Guid.NewGuid();
+        var start = new DateTimeOffset(2026, 3, 1, 9, 0, 0, TimeSpan.Zero);
+        _scheduleClient.SlotForEdit = new SlotEditDto(id, "Morning Flow", start, start.AddHours(1), 12, null, null, null, "BookingOpen");
+        var cut = RenderEditPage(id);
+        cut.WaitForAssertion(() => Assert.Equal("Morning Flow", TitleValue(cut)));
+
+        SelectDiscipline(cut);
+        SelectSpace(cut);
+        SelectInstructor(cut);
+        cut.Find("form").Submit();
+
+        Assert.True(_scheduleClient.UpdateCalled);
+        Assert.Empty(_scheduleClient.FeedCalls);
+    }
+
     [Fact]
     public async Task Edit_DeleteKey_Confirm_Calls_CancelSlot()
     {
@@ -3725,7 +3778,14 @@ public sealed class CreateSlotPageTests : FlowOSTestContext
             return Task.FromResult(new ScheduleSlotDto(slotId, title, startUtc, endUtc, capacity, "Draft", (eventType ?? ScheduleEventType.Class).ToString()));
         }
 
-        public Task<ScheduleSlotDto> SetSlotIncludeInPublicFeedAsync(TenantId tenantId, Guid slotId, bool includeInPublicFeed, CancellationToken ct) => throw new NotSupportedException();
+        // #8251 (EditOverviewFeed) — what «Зберегти» sent for the feed switch; the edit sends it only when it changed.
+        public List<(Guid SlotId, bool Include)> FeedCalls { get; } = [];
+
+        public Task<ScheduleSlotDto> SetSlotIncludeInPublicFeedAsync(TenantId tenantId, Guid slotId, bool includeInPublicFeed, CancellationToken ct)
+        {
+            FeedCalls.Add((slotId, includeInPublicFeed));
+            return Task.FromResult(new ScheduleSlotDto(slotId, "x", DateTimeOffset.UtcNow, DateTimeOffset.UtcNow.AddHours(1), 1, "BookingOpen", "Class", IncludeInPublicFeed: includeInPublicFeed));
+        }
 
         public Task<ScheduleSlotDto> CancelSlotAsync(
             TenantId tenantId, Guid slotId, string reasonCode, CancellationToken cancellationToken)

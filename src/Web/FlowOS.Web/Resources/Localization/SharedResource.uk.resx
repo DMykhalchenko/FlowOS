@@ -3368,5 +3368,10 @@ Email: {Email}
   </data>
   <data name="Activate.Sheet.CityHints" xml:space="preserve">
     <value>Київ|Харків|Одеса|Дніпро|Львів|Запоріжжя|Кривий Ріг|Миколаїв|Вінниця|Полтава|Чернігів|Черкаси|Суми|Житомир|Рівне|Івано-Франківськ|Тернопіль|Луцьк|Ужгород|Чернівці|Кам'янське|Кропивницький|Хмельницький|Біла Церква|Бровари|Ірпінь</value>
+  <data name="EventEdit.Feed" xml:space="preserve">
+    <value>Показувати в стрічці простору</value>
+  </data>
+  <data name="EventEdit.FeedHint" xml:space="preserve">
+    <value>учні побачать заняття у стрічці й на сторінці простору</value>
   </data>
 </root>
