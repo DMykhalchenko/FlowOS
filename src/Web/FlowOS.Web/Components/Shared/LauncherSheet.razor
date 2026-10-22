@@ -18,6 +18,8 @@
 @inject FlowOS.Web.Practitioner.IPractitionerClient Practitioner
 @inject FlowOS.Web.Admin.IStudioSettingsClient StudioSettings
 @inject ShellSpaceNameState SpaceName
+@inject FlowOS.Web.LearningPaths.IEnrollmentClient Enrollments
+@inject FlowOS.Web.Leasing.ISpaceHallsClient SpaceHalls
 @implements IAsyncDisposable
 
 @* docs/ui/pages/workspace/spec.md — the launcher sheet (#6368): the app-launcher grid, raised over the
@@ -48,7 +50,7 @@
             <h2 class="mn-sec">@Shared["Menu.Mine"]</h2>
             @foreach (var row in _menu.Mine)
             {
-                <a class="mn-row" href="@row.Href" @onclick="CloseAsync"><span class="mn-row-lb">@row.Label</span><span class="mn-chev" aria-hidden="true">›</span></a>
+                <a class="mn-row" href="@row.Href" @onclick="CloseAsync"><span class="mn-row-lb">@row.Label</span>@if (row.Meta is not null){<span class="mn-row-meta">@row.Meta</span>}<span class="mn-chev" aria-hidden="true">›</span></a>
             }
         }
         @if (_menu.Space is { } space)
@@ -58,6 +60,10 @@
                 <span class="mn-mono" aria-hidden="true">@space.Monogram</span>
                 <div class="mn-space-body">
                     <p class="mn-space-name">@space.Name</p>
+                    @if (space.Subtitle is not null)
+                    {
+                        <p class="mn-space-sub">@space.Subtitle</p>
+                    }
                     <div class="mn-chips">
                         @foreach (var chip in space.Chips)
                         {
@@ -77,7 +83,7 @@
             <h2 class="mn-sec">@Shared["Menu.Teaching"]</h2>
             @foreach (var row in _menu.Teaching)
             {
-                <a class="mn-row" href="@row.Href" @onclick="CloseAsync"><span class="mn-row-lb">@row.Label</span><span class="mn-chev" aria-hidden="true">›</span></a>
+                <a class="mn-row" href="@row.Href" @onclick="CloseAsync"><span class="mn-row-lb">@row.Label</span>@if (row.Meta is not null){<span class="mn-row-meta">@row.Meta</span>}<span class="mn-chev" aria-hidden="true">›</span></a>
             }
         }
         <h2 class="mn-sec">@Shared["Menu.Other"]</h2>
@@ -162,11 +168,11 @@ else
 
     private bool MenuBoard => ReleaseGate.IsEnabled(FlowOS.BuildingBlocks.Application.Releases.ReleaseFlags.ShellMenuBoard);
 
-    private sealed record MenuRow(string Label, string Href);
+    private sealed record MenuRow(string Label, string Href, string? Meta = null);
 
     private sealed record MenuChip(string Label, string Href, int? Count, bool Attention);
 
-    private sealed record MenuSpace(string Name, string Monogram, IReadOnlyList<MenuChip> Chips);
+    private sealed record MenuSpace(string Name, string Monogram, IReadOnlyList<MenuChip> Chips, string? Subtitle = null);
 
     private sealed record MenuModel(IReadOnlyList<MenuRow> Mine, MenuSpace? Space, bool CreateSpace, IReadOnlyList<MenuRow> Teaching)
     {
@@ -322,7 +328,7 @@ else
                 tiles[i] = tiles[i] with { Count = count };
         }
 
-        var menu = menuBoard ? await BuildMenuAsync(groups.Select(g => g.Id).ToHashSet(), counts, tenantId, profile?.Slug) : MenuModel.Empty;
+        var menu = menuBoard ? await BuildMenuAsync(groups.Select(g => g.Id).ToHashSet(), counts, actorId, tenantId, roles, profile?.Slug) : MenuModel.Empty;
 
         // A newer LoadAsync (Facets.Changed firing while this run was still awaiting the store) has
         // already committed its own result — this run's verdict is stale, so it must not overwrite it.
@@ -367,13 +373,17 @@ else
 
     // The board's sections from what the person HAS (answers 1, 2, 5, 6): no empty section, no row whose page does not exist («Мої викладачі» waits for its page; «Огляд» of a teacher has no group), the chips'
     // numbers from the same map the ring read, the space's name once per circuit.
-    private async Task<MenuModel> BuildMenuAsync(HashSet<string> held, IReadOnlyDictionary<string, int?> counts, TenantId? tenantId, string? practitionerSlug)
+    private async Task<MenuModel> BuildMenuAsync(HashSet<string> held, IReadOnlyDictionary<string, int?> counts, PlatformActorId actorId, TenantId? tenantId, IReadOnlyCollection<string> roles, string? practitionerSlug)
     {
         static string Group(string id) => $"/me/feed?group={id}";
 
         List<MenuRow> mine = [];
         if (held.Contains(FeedGroupPolicy.EnrollmentsId))
-            mine.Add(new(Localizer["Feed.GroupEnrollments"].Value, Group(FeedGroupPolicy.EnrollmentsId)));
+        {
+            // «1 план» — the plans the person is in right now (Active), from the enrollment reader; no plan, no caption.
+            var plans = (await Enrollments.GetEnrollmentsForActorAsync(actorId, CancellationToken.None)).Count(e => e.Status == nameof(FlowOS.Modules.LearningPaths.Domain.Aggregates.EnrollmentStatus.Active));
+            mine.Add(new(Localizer["Feed.GroupEnrollments"].Value, Group(FeedGroupPolicy.EnrollmentsId), plans > 0 ? FlowOS.Web.Profile.ProfileMetaFormatter.Plural(Shared, "Menu.Plans", plans) : null));
+        }
         if (held.Contains(FeedGroupPolicy.FavoritesId))
             mine.Add(new(Localizer["Feed.GroupFavorites"].Value, Group(FeedGroupPolicy.FavoritesId)));
 
@@ -391,10 +401,18 @@ else
                 (FeedGroupPolicy.ClientsId, Shared["Rail.Students"].Value),
                 (FeedGroupPolicy.ProductsId, Shared["Rail.Shop"].Value),
             ];
+            // «власник · 2 зали» — the role from the claims and the halls from their own count. The board's third part («3 викладачі») has no reader yet: it is left out, not invented.
+            List<string> sub = [];
+            if (roles.Contains(FlowOS.Modules.Platform.Domain.Identity.FlowOSRoles.Host))
+                sub.Add(Shared["Menu.Owner"].Value);
+            var hallCount = await SpaceHalls.CountHallsAsync(tenant, CancellationToken.None);
+            if (hallCount > 0)
+                sub.Add(FlowOS.Web.Profile.ProfileMetaFormatter.Plural(Shared, "Menu.Halls", hallCount));
             space = new(
                 name ?? Shared["Menu.Spaces"].Value,
                 ShellSpaceNameState.Monogram(name ?? Shared["Menu.Spaces"].Value),
-                [.. cells.Where(c => held.Contains(c.Id)).Select(c => new MenuChip(c.Label, Group(c.Id), counts.GetValueOrDefault(c.Id), Attention: c.Id == FeedGroupPolicy.PaymentsId))]);
+                [.. cells.Where(c => held.Contains(c.Id)).Select(c => new MenuChip(c.Label, Group(c.Id), counts.GetValueOrDefault(c.Id), Attention: c.Id == FeedGroupPolicy.PaymentsId))],
+                sub.Count > 0 ? string.Join(" · ", sub) : null);
         }
 
         // «+ Створити простір» is for the person WITHOUT a space (owner 2026-10-20, one space first — newer than the board).

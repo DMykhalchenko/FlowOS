@@ -3144,4 +3144,25 @@ Submitted: {SubmittedAt}</value>
   <data name="Menu.Memberships" xml:space="preserve">
     <value>Memberships</value>
   </data>
+  <data name="Menu.Plans.One" xml:space="preserve">
+    <value>{0} plan</value>
+  </data>
+  <data name="Menu.Plans.Few" xml:space="preserve">
+    <value>{0} plans</value>
+  </data>
+  <data name="Menu.Plans.Many" xml:space="preserve">
+    <value>{0} plans</value>
+  </data>
+  <data name="Menu.Halls.One" xml:space="preserve">
+    <value>{0} hall</value>
+  </data>
+  <data name="Menu.Halls.Few" xml:space="preserve">
+    <value>{0} halls</value>
+  </data>
+  <data name="Menu.Halls.Many" xml:space="preserve">
+    <value>{0} halls</value>
+  </data>
+  <data name="Menu.Owner" xml:space="preserve">
+    <value>owner</value>
+  </data>
 </root>

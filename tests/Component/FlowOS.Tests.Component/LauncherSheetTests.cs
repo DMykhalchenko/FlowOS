@@ -644,6 +644,51 @@ public sealed class LauncherSheetTests : FlowOSTestContext
         Assert.DoesNotContain("Teaching", Sections(cut));
     }
 
+    // Row captions with a reader of their own (owner 2026-10-22, answer 2): «1 план» and «власник · 2 зали». A caption without a reader is not drawn.
+    [Fact]
+    public void MenuBoard_Learning_CarriesTheNumberOfActivePlans_AndNoCaptionWhenThereIsNone()
+    {
+        MenuBoardOn();
+        var enrollments = NSubstitute.Substitute.For<FlowOS.Web.LearningPaths.IEnrollmentClient>();
+        FlowOS.Web.LearningPaths.StudentEnrollmentSummary Plan(string status) => new(
+            null, null, new FlowOS.Modules.LearningPaths.Domain.ValueObjects.PlanOwner(FlowOS.Modules.LearningPaths.Domain.ValueObjects.PlanOwnerKind.Studio, Guid.NewGuid()),
+            Guid.NewGuid(), Guid.NewGuid(), "Основи", status, DateTimeOffset.UtcNow, null, 8, 2);
+        NSubstitute.SubstituteExtensions.Returns(
+            enrollments.GetEnrollmentsForActorAsync(NSubstitute.Arg.Any<PlatformActorId>(), NSubstitute.Arg.Any<CancellationToken>()),
+            Task.FromResult<IReadOnlyList<FlowOS.Web.LearningPaths.StudentEnrollmentSummary>>([Plan("Active"), Plan("Completed"), Plan("Withdrawn")]));
+        Services.AddSingleton(enrollments);
+
+        var cut = Render(Student());
+
+        cut.WaitForAssertion(() => Assert.Equal("1 plan", cut.Find("a.mn-row[href='/me/feed?group=enrollments'] .mn-row-meta").TextContent.Trim()));
+    }
+
+    [Fact]
+    public void MenuBoard_Learning_WithNoPlans_DrawsNoCaption()
+    {
+        MenuBoardOn();
+        var cut = Render(Student());
+
+        Assert.NotEmpty(cut.FindAll("a.mn-row[href='/me/feed?group=enrollments']"));      // the positive half: the row is there
+        Assert.Empty(cut.FindAll("a.mn-row[href='/me/feed?group=enrollments'] .mn-row-meta"));
+    }
+
+    [Fact]
+    public void MenuBoard_TheSpaceCard_CarriesTheRoleAndTheNumberOfHalls()
+    {
+        MenuBoardOn();
+        GivenSpaceNamed("Простір Дихання");
+        var monday = DateOnly.FromDateTime(DateTime.UtcNow);
+        Services.AddSingleton<FlowOS.Web.Leasing.ISpaceHallsClient>(new FakeSpaceHallsClient(new FlowOS.Web.Leasing.SpaceHallsOverview(
+            [monday],
+            [new(Guid.NewGuid(), "A", 14, true, 30_000, 40_000, []), new(Guid.NewGuid(), "B", 8, true, 30_000, 40_000, [])])));
+        var parameters = TeacherOrHost(FlowOS.Modules.Platform.Domain.Identity.FlowOSRoles.Host);
+        Services.GetRequiredService<ActiveFacetState>().SetFacet(AppFacet.Host);
+        var cut = Render(parameters);
+
+        cut.WaitForAssertion(() => Assert.Equal("owner · 2 halls", cut.Find(".mn-space-sub").TextContent.Trim()));
+    }
+
     // The launcher reads «has a practitioner profile» through IPractitionerClient; the gate uses only whether it is null.
     private void GivenPractitionerProfile(bool has)
     {
