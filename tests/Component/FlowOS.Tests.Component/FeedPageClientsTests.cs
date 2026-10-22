@@ -99,6 +99,7 @@ public sealed class FeedPageClientsTests : FlowOSTestContext
 
         cut.WaitForAssertion(() => Assert.Single(cut.FindAll(".ct-row")));
         Assert.Equal(["Student", "State"], cut.FindAll(".ct-h").Select(h => h.TextContent.Trim()).ToArray());
+        Assert.Empty(cut.FindAll("[role=row], [role=cell], [role=columnheader]"));   // a row is a button with its own text; no table roles on it
     }
 
     [Fact]

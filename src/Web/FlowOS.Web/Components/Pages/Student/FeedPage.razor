@@ -1068,6 +1068,13 @@
                             }
                         </div>
                     }
+                    else if (rows.Count == 0)
+                    {
+                        @* A search that matches nobody: the toolbar above stays so the query can be cleared, and the table (a header with no rows) is not drawn. *@
+                        <div class="fd-empty">
+                            <p class="fd-empty-msg">@Localizer["Feed.NoSearchResults"]</p>
+                        </div>
+                    }
                     else
                     {
                         @* Owner 2026-10-22 (#8286 step 1, board DeskStudents): the table of «Учні» across the column; only the columns that have data. The row opens the client's card as before. *@

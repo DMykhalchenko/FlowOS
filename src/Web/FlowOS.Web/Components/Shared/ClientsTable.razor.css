@@ -1,5 +1,5 @@
 /* SPDX-License-Identifier: Apache-2.0 */
-/* The table of «Учні» (board DeskStudents): rows across the whole column, the header in small capitals, a line between rows. Tokens only. */
+/* The table of «Учні» (board DeskStudents): rows across the whole column, the header in small capitals, a line between rows. Tokens only. The sizes are the board's, measured: the avatar 36, the name 15 / 600, the row 58, the header 11 px with .08em tracking. */
 .ct {
     display: flex;
     flex-direction: column;
@@ -20,7 +20,7 @@
 
 .ct-h {
     color: var(--sumi-2);
-    font-size: 12px;
+    font-size: 11px;
     font-weight: 700;
     letter-spacing: .08em;
     text-transform: uppercase;
@@ -31,8 +31,8 @@
 }
 
 .ct-row {
-    grid-template-columns: 44px minmax(0, 1fr) auto;
-    min-height: 64px;
+    grid-template-columns: 36px minmax(0, 1fr) auto;
+    min-height: 58px;
     padding: 8px 12px;
     border: none;
     border-bottom: 1px solid var(--line-1);
@@ -57,12 +57,12 @@
 .ct-av {
     display: inline-grid;
     place-items: center;
-    width: 44px;
-    height: 44px;
+    width: 36px;
+    height: 36px;
     border-radius: 50%;
     background: var(--paper-1);
     border: 1px solid var(--line-1);
-    font-size: 14px;
+    font-size: 12px;
     font-weight: 600;
 }
 
@@ -78,7 +78,7 @@
 }
 
 .ct-name {
-    font-size: 17px;
+    font-size: 15px;
     font-weight: 600;
     overflow: hidden;
     text-overflow: ellipsis;
@@ -87,7 +87,7 @@
 
 .ct-sub {
     color: var(--sumi-3);
-    font-size: 14px;
+    font-size: 13px;
 }
 
 .ct-state {

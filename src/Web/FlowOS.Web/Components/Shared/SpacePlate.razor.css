@@ -14,12 +14,12 @@
 .sp-mono {
     display: inline-grid;
     place-items: center;
-    width: 28px;
-    height: 28px;
-    border-radius: 8px;
+    width: 22px;
+    height: 22px;
+    border-radius: 6px;
     background: var(--paper-1);
     border: 1px solid var(--glass-border);
     color: var(--sumi);
-    font-size: 11px;
+    font-size: 10px;
     letter-spacing: 0;
 }
