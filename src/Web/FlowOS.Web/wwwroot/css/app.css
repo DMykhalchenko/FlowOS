@@ -1919,6 +1919,31 @@ a {
     }
 }
 
+/* D13-S2 (owner 2026-10-22): the phone calendar (week as well as month) is a flex column chain that is at least its container tall AND grows with its content — so an empty day or week is centred in what
+   is left under the grid or the strip, above the dock, on whatever height the screen has, and a screen too short for the content scrolls with the page's own reserve under it (a fixed `height: 100%` link
+   would let the content overflow past that reserve instead). */
+@media (max-width: 767.98px) {
+    .flow-content > .cal-shell:has(.fcal-shell--phone) {
+        display: flex;
+        flex-direction: column;
+        height: auto;
+        min-height: 100%;
+    }
+
+    .cal-shell:has(.fcal-shell--phone) > .fmd {
+        flex: 1 0 auto;
+        height: auto;
+        min-height: 0;
+    }
+
+    .cal-shell:has(.fcal-shell--phone) > .fmd > .fmd-master {
+        display: flex;
+        flex-direction: column;
+        flex: 1 0 auto;
+        min-height: auto;
+    }
+}
+
 /* The cell is a size container only where its height is definite (this page's chain above): a container ignores
    its content's size, so on a host that gives the grid no height it would collapse to the 56px floor. */
 .cal-shell .fcal-shell--month.fcal-shell--text .fcal-cell {

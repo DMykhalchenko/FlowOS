@@ -396,7 +396,11 @@
             var (pickedWord, pickedDate) = ByDayParts(pickedDay.Date);
             <div class="fcal-bydays">
                 <section class="fcal-byday" aria-label="@ByDayLabel(pickedDay.Date)">
-                    <h3 class="fcal-byday-hdr"><span class="fcal-byday-word">@pickedWord</span><span class="fcal-byday-date">@pickedDate</span></h3>
+                    @* Board CalendarMonthEmpty (owner 2026-10-22, 11:25): over a day with no classes there is no header — the message IS the header. *@
+                    @if (pickedDay.Items.Count > 0)
+                    {
+                        <h3 class="fcal-byday-hdr"><span class="fcal-byday-word">@pickedWord</span><span class="fcal-byday-date">@pickedDate</span></h3>
+                    }
                     @foreach (var item in pickedDay.Items)
                     {
                         @DayRowOf(item, false, pickedMixes)
