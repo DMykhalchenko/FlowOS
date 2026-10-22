@@ -214,13 +214,14 @@
             {
                 <div class="fcal-day-hdr @(col >= 5 ? "fcal-day-hdr--weekend" : "")">@hdr</div>
             }
+            @{ var cellToday = DateOnly.FromDateTime(StudioTime.Today); }
             @foreach (var cell in _cells)
             {
                 var c = cell;
                 var isSelected = _panelDay?.Date == c.Date;
                 var rangeClass = RangeMode ? RangeCellClass(c.Date) : "";
                 var disabled = RangeMode && IsOutsideBounds(c.Date);
-                <div class="fcal-cell @(c.IsToday ? "fcal-cell--today" : "") @(c.IsCurrentMonth ? "" : "fcal-cell--other") @(isSelected ? "fcal-cell--selected" : "") @rangeClass"
+                <div class="fcal-cell @(c.IsToday ? "fcal-cell--today" : "") @(c.IsCurrentMonth ? "" : "fcal-cell--other") @(isSelected ? "fcal-cell--selected" : "") @(PhoneBoards && PhoneDay?.Date == c.Date ? "fcal-cell--pick" : "") @(c.Date < cellToday ? "fcal-cell--past" : "") @rangeClass"
                      role="button"
                      tabindex="@(disabled ? "-1" : "0")"
                      aria-label="@c.Date.ToString("d MMMM")"
@@ -343,45 +344,36 @@
                 </div>
             </div>
         }
-        else if (PhoneMonthStates && MonthIsEmpty)
-        {
-            @* C6d (board CalendarMonthEmpty): the grid stays (no dots); «Скинути фільтр» only when a filter narrows; «+ Заняття» for whoever may create. *@
-            <div class="fcal-pstate">
-                <div class="fcal-pstate-title">@Localizer[$"Calendar.PhoneEmpty.Title.{_month}"]</div>
-                <div class="fcal-pstate-sub">@Localizer["Calendar.PhoneEmpty.Hint"]</div>
-                @if (Narrowed || CanCreateFromHeader)
-                {
-                    <div class="fcal-pstate-actions">
-                        @if (Narrowed)
-                        {
-                            <button type="button" class="fcal-pstate-btn" @onclick="ResetFilterAsync">@Localizer["Calendar.PhoneEmpty.Reset"]</button>
-                        }
-                        @if (CanCreateFromHeader)
-                        {
-                            <button type="button" class="fcal-pstate-btn fcal-pstate-btn--take" @onclick="OpenCreateInMonth">@Localizer["Calendar.NewClass"]</button>
-                        }
-                    </div>
-                }
-            </div>
-        }
 
-        @if (PhoneBoards && _state == CalState.Loaded)
+        @if (PhoneBoards && _state == CalState.Loaded && PhoneDay is { } pickedDay)
         {
-            @* C6b (board CalendarMonth / Calendar): below 768 the month is followed by its classes BY DAY — «Сьогодні · пн, 12 жовтня», «Завтра · вт, 13 жовтня», «Четвер · 15 жовтня» — each the
-               D13 class row; from today forward in the current month, the whole month otherwise. The day sheet is not drawn there (CSS), the list takes its place. *@
+            @* Owner 2026-10-22 (1.1; boards CalendarMonth / CalendarMonthEmpty): under the grid there is ONE day, the selected one — the person is waiting for the classes of that day or for the move to
+               make one, not for the list of the days after it. A day without classes says so and offers «+ Заняття на {date}» to whoever may create. The day sheet is not drawn there (CSS). *@
+            var pickedMixes = FeedEyebrowPolicy.MixesStudios(pickedDay.Items.Cast<IEventFeedItem>());
+            var (pickedWord, pickedDate) = ByDayParts(pickedDay.Date);
             <div class="fcal-bydays">
-                @foreach (var day in ByDayCells())
-                {
-                    var mixes = FeedEyebrowPolicy.MixesStudios(day.Items.Cast<IEventFeedItem>());
-                    <section class="fcal-byday" aria-label="@ByDayLabel(day.Date)">
-                        @{ var (dayWord, dayDate) = ByDayParts(day.Date); }
-                        <h3 class="fcal-byday-hdr"><span class="fcal-byday-word">@dayWord</span><span class="fcal-byday-date">@dayDate</span></h3>
-                        @foreach (var item in day.Items)
-                        {
-                            @DayRowOf(item, false, mixes)
-                        }
-                    </section>
-                }
+                <section class="fcal-byday" aria-label="@ByDayLabel(pickedDay.Date)">
+                    <h3 class="fcal-byday-hdr"><span class="fcal-byday-word">@pickedWord</span><span class="fcal-byday-date">@pickedDate</span></h3>
+                    @foreach (var item in pickedDay.Items)
+                    {
+                        @DayRowOf(item, false, pickedMixes)
+                    }
+                    @if (pickedDay.Items.Count == 0)
+                    {
+                        var dayName = pickedDay.Date.ToString("d MMMM", CultureInfo.CurrentUICulture);
+                        var canCreateOnDay = CanCreateFromHeader && pickedDay.Date >= DateOnly.FromDateTime(StudioTime.Today);
+                        <div class="fcal-pstate fcal-pstate--day">
+                            <div class="fcal-pstate-title">@string.Format(CultureInfo.CurrentUICulture, Localizer["Calendar.PhoneDayEmpty.Title"].Value, dayName)</div>
+                            <div class="fcal-pstate-sub">@Localizer[canCreateOnDay ? "Calendar.PhoneDayEmpty.HintCreate" : "Calendar.PhoneDayEmpty.Hint"]</div>
+                            @if (canCreateOnDay)
+                            {
+                                <div class="fcal-pstate-actions">
+                                    <button type="button" class="fcal-pstate-btn fcal-pstate-btn--take" @onclick="() => OpenCreateOn(pickedDay.Date)">@string.Format(CultureInfo.CurrentUICulture, Localizer["Calendar.PhoneDayEmpty.Create"].Value, dayName)</button>
+                                </div>
+                            }
+                        </div>
+                    }
+                </section>
             </div>
         }
 
@@ -708,15 +700,21 @@
     // The phone's Loading / Error / Empty states (boards CalendarMonthLoading / -Error / -Empty) replace the list area under a grid that stays; the month only, and not the range picker.
     private bool PhoneMonthStates => PhoneBoards && _mode == CalendarMode.Month && !RangeMode;
 
-    private bool MonthIsEmpty => _state == CalState.Loaded && _cells.Where(c => c.IsCurrentMonth).All(c => c.Items.Count == 0);
-
-    // «+ Заняття» of the empty month: the month on screen when it is ahead of today (a class cannot start in the past), today otherwise.
-    private void OpenCreateInMonth()
+    // The one day under the phone's grid (owner 2026-10-22, 1.1): the day the person picked; none picked yet — today when it is on screen, the first of the month otherwise. Only a day of the month
+    // on screen can be it (the muted days of the neighbouring months are not selectable on the phone).
+    private DayCell? PhoneDay
     {
-        var today = DateOnly.FromDateTime(StudioTime.Today);
-        var first = new DateOnly(_year, _month, 1);
-        Nav.NavigateTo($"{CreateHref}?date={(first > today ? first : today):yyyy-MM-dd}");
+        get
+        {
+            if (_mode != CalendarMode.Month || RangeMode) return null;
+            if (_panelDay is { } picked && _cells.FirstOrDefault(c => c.Date == picked.Date && c.IsCurrentMonth) is { } kept) return kept;
+            var today = DateOnly.FromDateTime(StudioTime.Today);
+            return _cells.FirstOrDefault(c => c.IsCurrentMonth && c.Date == today) ?? _cells.FirstOrDefault(c => c.IsCurrentMonth);
+        }
     }
+
+    // «+ Заняття на {date}» of an empty day: the same event form the header's «+ Заняття» opens, on that date.
+    private void OpenCreateOn(DateOnly day) => Nav.NavigateTo($"{CreateHref}?date={day:yyyy-MM-dd}");
 
     private void OpenCreateToday() => Nav.NavigateTo($"{CreateHref}?date={DateOnly.FromDateTime(StudioTime.Today):yyyy-MM-dd}");
 
@@ -1791,6 +1789,18 @@
 
     private async Task ToggleDay(DayCell cell)
     {
+        // The phone (C6, owner 2026-10-22 1.3): a tap SELECTS the day — the list under the grid is that day's, there is no sheet to close, so a second tap does not unselect. A muted day of a neighbouring
+        // month is not selectable.
+        if (PhoneBoards && _narrow && _mode == CalendarMode.Month)
+        {
+            if (!cell.IsCurrentMonth) return;
+            _panelDay = cell;
+            _panelUserOpened = true;
+            await OnDateClick.InvokeAsync(cell.Date);
+            return;
+        }
+
+
         // Only a user-opened panel toggles shut on re-tap; tapping the default today-focus opens it
         // (so the mobile sheet, hidden by default, appears) rather than closing the selection. #1779
         if (_panelDay?.Date == cell.Date && _panelUserOpened)
