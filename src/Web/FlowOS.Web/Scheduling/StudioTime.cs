@@ -120,6 +120,12 @@ public sealed class StudioTime : IScheduleTimeZone
     public DateTime Today => TimeZoneInfo.ConvertTime(_clock.GetUtcNow(), _zone).Date;
 
     /// <summary>
+    /// Now, on the same clock as <see cref="Today"/>. Whatever decides "is this already past" (the calendar's «Майбутні») reads it from here and not from
+    /// DateTimeOffset.UtcNow, so a test that pins the clock pins both and a fixture anchored on today does not go stale at some hour of the day (#8330).
+    /// </summary>
+    public DateTimeOffset UtcNow => _clock.GetUtcNow();
+
+    /// <summary>
     /// The instant a studio day begins — the boundary form, and the one that fails LOUDEST if it is wrong.
     ///
     /// Query ranges built at UTC midnight do not merely display an odd number, they change which rows come
