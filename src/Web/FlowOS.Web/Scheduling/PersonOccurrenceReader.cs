@@ -36,6 +36,27 @@ internal sealed class PersonOccurrenceReader
         _followed = followed;
     }
 
+    // The detail's question: what is this person to THIS occurrence. Null is «nothing» — no relation, a draft, a cancelled class — and
+    // EventAccess answers a null as Hidden, which is also how a follower of a closed or private class, or a blocked one, sees nothing:
+    // the follow legs already apply the public rules and subtract the blocks, so a class they do not return is not the follower's.
+    public async Task<PersonOccurrence?> GetOneAsync(PlatformActorId actor, ScheduleSlotId slotId, CancellationToken cancellationToken)
+    {
+        var slot = await _slots.FindByIdAsync(slotId, cancellationToken).ConfigureAwait(false);
+        if (slot is null || slot.Status != ScheduleSlotStatus.BookingOpen || slot.TimeRange is not { } range)
+            return null;
+
+        var personal = (await _relations.FindAsync(actor, slotId, cancellationToken).ConfigureAwait(false))?.Flags ?? OccurrenceRelationFlags.None;
+        var inOwnSpace = slot.TenantId is { } space && await _spaces.IsOwnerOrAdminAsync(actor, space, cancellationToken).ConfigureAwait(false);
+
+        // A class that is the person's own is one row by that relation (22m), so the follow edge is only asked when nothing else is.
+        var follows = personal == OccurrenceRelationFlags.None && !inOwnSpace
+            && (await _followed.ListAsync(actor, range.StartUtc.AddMinutes(-1), range.StartUtc.AddMinutes(1), cancellationToken).ConfigureAwait(false))
+                .Any(f => f.SlotId == slotId.Value);
+
+        var occurrence = new PersonOccurrence(slotId.Value, range.StartUtc, personal, inOwnSpace, follows);
+        return occurrence.Roles == PersonOccurrenceRoles.None ? null : occurrence;
+    }
+
     // `roles` is the «Роль» filter: an occurrence is in when ANY of its relations is among the chosen ones. None means «Усі».
     public async Task<IReadOnlyList<PersonOccurrence>> GetAsync(
         PlatformActorId actor, DateTimeOffset fromUtc, DateTimeOffset toUtc, PersonOccurrenceRoles roles, CancellationToken cancellationToken)
