@@ -169,7 +169,7 @@
     // The hall being created counts too: it is rentable by default, so the row says what the count WILL be.
     private static int Shown(RentableHallQuotaDto quota) => quota.Used + 1;
 
-    private static bool IsOver(RentableHallQuotaDto quota) => quota.Limit is { } limit && Shown(quota) > limit;
+    public static bool IsOver(RentableHallQuotaDto quota) => quota.Limit is { } limit && Shown(quota) > limit;
 
     private string QuotaCount(RentableHallQuotaDto quota) =>
         string.Format(CultureInfo.CurrentUICulture, Shared["Wizard.Premises.QuotaValue"].Value, Shown(quota), quota.Limit);

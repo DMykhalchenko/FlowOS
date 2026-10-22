@@ -2550,6 +2550,12 @@ Submitted: {SubmittedAt}</value>
   <data name="Wizard.Premises.Eyebrow" xml:space="preserve">
     <value>New premises</value>
   </data>
+  <data name="Wizard.Premises.NoRent" xml:space="preserve">
+    <value>No rent</value>
+  </data>
+  <data name="Wizard.Premises.ActivatePro" xml:space="preserve">
+    <value>Activate Pro</value>
+  </data>
   <data name="Wizard.Premises.Finish" xml:space="preserve">
     <value>Create</value>
   </data>

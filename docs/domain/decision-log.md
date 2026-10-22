@@ -11635,3 +11635,18 @@ broken one (#4788).
   3. **A booked class keeps its richer projection** (instructor, capacity): of the tracked leg the feed keeps exactly the rows the student has booked.
 - Impacted Docs: `docs/ui/pages/me/feed/spec.md` («Актуальне» paragraph, series-collapse note).
 - Next Action: `staging ok` with a «Усе» snapshot as `flowos-syntez`. Open question for the owner: «Обране» lists a followed teacher as a person row with their next class and the classes of followed STUDIOS; whether it should also list every class of a followed teacher is not decided here.
+
+## DEC-376
+- Title: «Створити» of the premises wizard's hall mode — the terms are checked before the hall exists, a quota taken in between leaves a hall without rent, and nothing is rolled back (#8274)
+- Status: **Owner ruling of 2026-10-22, for ratification**
+- Priority: P2
+- Owner: Danylo
+- Related: #8274, #7359, DEC-221, DEC-224, DEC-362, D28-Q1/Q2, boards `NewSpace5`, `NewSpaceQuota`, `NewSpaceError`, `NewSpaceNoRent`, ADR-0015 (outbox)
+- Context: «Додати зал» creates a hall (Scheduling) and its rental terms (Leasing). They are two modules with two stores, so no single command and one `SaveChanges` can write both, and a compensation run from the Web layer is exactly the cross-module coupling the architecture forbids.
+- Decision:
+  1. **The terms are checked before the hall is created.** One Leasing query (`CheckNewHallRentalTermsQuery`) builds the terms through the domain's own factory for a hall that does not exist yet — every bound and typed refusal — and compares the plan's rentable-halls limit (`IPlanQuotaQuery`) with the studio's count plus the new hall. It writes nothing. If it refuses, **no hall is created** and the form shows the reason (board `NewSpaceError`).
+  2. **No rollback.** If another hall takes the quota between the check and the save of the terms, the hall stays and its terms are not saved: **«hall without rent»**, the same state as a hall made with «Без оренди» on `NewSpaceQuota` (own timetable works, `IsRentable = false`). It is not a new outcome, only reached without the person choosing it, so they are told that the rent did not turn on and why (board `NewSpaceNoRent`). They can turn it on later in «Простір → Правила оренди».
+  3. **«Без оренди» saves an own row with `IsRentable = false`**, never no row: a hall without a row follows the studio's default row, which may be for rent.
+  4. **The outbox chain is not taken** (hall created → `HallCreated` → a Leasing `IOutboxEventHandler` saves the terms). The wizard reads the terms back right after saving, and an asynchronous write would show it a hall with no terms that are about to appear. Do not return to this variant without a new reason.
+- Impacted Docs: `docs/ui/pages/practitioner/venues/spec.md` (premises wizard, «Створити»), `docs/ui/components/FlowWizardShell/spec.md` (dock keys of the premises wizard).
+- Next Action: boards `NewSpaceError` and `NewSpaceNoRent` (owner) — until they land, the message of both states is not built.

@@ -65,6 +65,14 @@
     // The last create key; the premises wizard says «Створити», the event wizard «Створити заняття» or, for a foreign studio, «Надіслати студії».
     [Parameter] public string? FinishLabel { get; set; }
 
+    // «Чернетка» on a create step (D13-W3). The premises wizard's boards (NewSpace … NewSpace5) draw none, so it passes false.
+    [Parameter] public bool ShowDraft { get; set; } = true;
+
+    // The last step's other way out, when the finish key cannot be pressed as is: the premises wizard over its rentable-halls limit says «Без оренди» next to «Активувати Pro»
+    // (NewSpaceQuota, D28-Q2). Set, the last step's dock is exactly these two keys — no «Назад», no «Чернетка» — as the board draws it. The page decides when.
+    [Parameter] public string? DeclineLabel { get; set; }
+    [Parameter] public EventCallback OnDecline { get; set; }
+
     [Parameter] public EventCallback OnCancel { get; set; }
     [Parameter] public EventCallback OnBack { get; set; }
     [Parameter] public EventCallback OnDraft { get; set; }
@@ -83,7 +91,7 @@
     private bool _entered;
     private bool _busy;
     private bool _focusTitle;
-    private (WizardMode Mode, int Step, int StepCount, bool CanNext, bool CanFinish, bool CanSave, string? FinishLabel, string? NextLabel, bool Busy) _synced;
+    private (WizardMode Mode, int Step, int StepCount, bool CanNext, bool CanFinish, bool CanSave, string? FinishLabel, string? NextLabel, bool Busy, bool ShowDraft, string? DeclineLabel) _synced;
 
     private string FinishLabelResolved => string.IsNullOrWhiteSpace(FinishLabel) ? Shared["Wizard.Finish"].Value : FinishLabel;
 
@@ -104,7 +112,7 @@
 
     protected override void OnParametersSet()
     {
-        var now = (Mode, Mode == WizardMode.Create ? Step : 0, StepCount, CanNext, CanFinish, CanSave, FinishLabel, NextLabel, _busy);
+        var now = (Mode, Mode == WizardMode.Create ? Step : 0, StepCount, CanNext, CanFinish, CanSave, FinishLabel, NextLabel, _busy, ShowDraft, DeclineLabel);
 
         // Re-publish the keys only when something they depend on changed, not on every render.
         if (!_entered || now != _synced)
@@ -135,9 +143,15 @@
 
         switch (Mode)
         {
+            case WizardMode.Create when isLast && !string.IsNullOrWhiteSpace(DeclineLabel):
+                keys.Add(Key(DeclineLabel, "close", OnDecline));
+                keys.Add(Key(FinishLabelResolved, "check", OnFinish, DockKeyKind.Primary, CanFinish));
+                break;
+
             case WizardMode.Create:
                 keys.Add(Key(Step <= 1 ? Shared["Common.Cancel"].Value : Shared["Common.Back"].Value, Step <= 1 ? "close" : "back-arrow", Step <= 1 ? OnCancel : OnBack));
-                keys.Add(Key(Shared["Wizard.Draft"].Value, "draft", OnDraft));
+                if (ShowDraft)
+                    keys.Add(Key(Shared["Wizard.Draft"].Value, "draft", OnDraft));
                 keys.Add(isLast
                     ? Key(FinishLabelResolved, "check", OnFinish, DockKeyKind.Primary, CanFinish)
                     : Key(string.IsNullOrWhiteSpace(NextLabel) ? Shared["Common.Next"].Value : NextLabel, "chevron-right", OnNext, DockKeyKind.Primary, CanNext));

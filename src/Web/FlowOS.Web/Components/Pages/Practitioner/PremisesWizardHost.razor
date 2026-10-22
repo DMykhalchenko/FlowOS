@@ -7,6 +7,7 @@
 @using FlowOS.Web.Admin
 @using FlowOS.Web.Components
 @using FlowOS.Web.Components.Shared
+@using FlowOS.Web.Practitioner
 @using System.Globalization
 @using FlowOS.Web.Localization
 @inject NavigationManager Navigation
@@ -15,6 +16,7 @@
 @inject IPremisesClient Premises
 @inject FlowOS.Web.Leasing.IRentalTermsClient Rentals
 @inject FlowOS.Web.Leasing.IHostLeaseClient Leases
+@inject FlowOS.Web.Practitioner.IPremisesHallCreator HallCreator
 
 @* #7359 (D16-S1…S6 = DEC-224) — the host of the five-step premises wizard «Нове приміщення», behind `Release.Spaces.PremisesWizard` (default-off;
    CreateHallPage mounts it only when the flag is on). Its mockups are the board canvases NewSpace … NewSpace5 and NewSpaceQuota (screen map W3-03…W3-03e,
@@ -38,12 +40,16 @@ else
                      StepCount="StepCount"
                      StepTitles="_titles"
                      Eyebrow="@Shared["Wizard.Premises.Eyebrow"].Value"
-                     FinishLabel="@Shared["Wizard.Premises.Finish"].Value"
+                     FinishLabel="@FinishLabel"
+                     CanFinish="CanFinish"
+                     ShowDraft="false"
+                     DeclineLabel="@DeclineLabel"
+                     OnDecline="DeclineAsync"
                      OnCancel="CancelAsync"
                      OnBack="BackAsync"
                      OnNext="NextAsync"
                      OnDraft="NotYetAsync"
-                     OnFinish="NotYetAsync"
+                     OnFinish="FinishAsync"
                      OnStepRequested="GoToAsync">
         @if (Mode == PremisesWizardMode.Hall)
         {
@@ -87,6 +93,7 @@ else
 @code {
     private int StepCount => Mode == PremisesWizardMode.Hall ? 2 : 5;
     private const string VenuesHref = "/practitioner/venues";
+    private const string TariffHref = "/practitioner/settings";
 
     // `Space` creates a new space (five steps); `Hall` adds a hall to the space the person has (the hall step, then step 5) — #8136.
     [Parameter] public PremisesWizardMode Mode { get; set; } = PremisesWizardMode.Space;
@@ -118,6 +125,7 @@ else
     private ShelterAlarmOutcome _shelterRule = ShelterAlarmOutcome.PauseAndShelter;
     private string _shelterTransfer = PlaceAmenity.DefaultTransferAfterMinutes.ToString();
     private TenantId? _tenantId;
+    private PremisesHallResult? _hallResult;
 
     [CascadingParameter] private Task<AuthenticationState>? AuthenticationStateTask { get; set; }
 
@@ -133,6 +141,22 @@ else
         };
 
     // The hall step cannot go on without a name and a capacity the aggregate accepts (1–500); the photo is optional.
+    // Over the plan's rentable-halls limit (NewSpaceQuota, D28-Q2) the last step's dock is «Без оренди» and «Активувати Pro» in place of «Створити». Hall mode only: the
+    // «Новий простір» path has no studio yet to count.
+    private bool OverTheLimit => Mode == PremisesWizardMode.Hall && _quota is { } quota && PremisesStepFive.IsOver(quota);
+
+    private string FinishLabel => Shared[OverTheLimit ? "Wizard.Premises.ActivatePro" : "Wizard.Premises.Finish"].Value;
+
+    private string? DeclineLabel => OverTheLimit ? Shared["Wizard.Premises.NoRent"].Value : null;
+
+    // A hall that was made is made: a second press must not make another, whatever came back for its terms. «Створити» is offered only for a form the domain would not send
+    // back for what can be seen here (the prices, the hours, the free-cancel window); «Активувати Pro» is always offered over the limit.
+    private bool CanFinish => Mode != PremisesWizardMode.Hall
+        || (_hallResult is null && (OverTheLimit || TryTerms(rentable: true, out _)));
+
+    private bool TryTerms(bool rentable, out FlowOS.Modules.Leasing.Application.Commands.RentalTermsForm form) =>
+        PremisesRentalTermsForm.TryBuild(_hourPrice, _eveningPrice, _hours, _freeFor, _confirmation, _freeCancel, rentable, out form);
+
     private bool HallStepIsComplete =>
         !string.IsNullOrWhiteSpace(_hallName)
         && int.TryParse(_hallCapacity, NumberStyles.None, CultureInfo.InvariantCulture, out var capacity)
@@ -256,6 +280,41 @@ else
 
         _step = Math.Clamp(step, 1, StepCount);
         return Task.CompletedTask;
+    }
+
+    private Task FinishAsync()
+    {
+        if (Mode != PremisesWizardMode.Hall)
+            return Task.CompletedTask;
+
+        // «Активувати Pro» is the tariff, which lives in the settings (board Tariff); the wizard's rows are not kept across the trip.
+        if (OverTheLimit)
+        {
+            Navigation.NavigateTo(TariffHref);
+            return Task.CompletedTask;
+        }
+
+        return CreateHallAsync(rentable: true);
+    }
+
+    private Task DeclineAsync() => CreateHallAsync(rentable: false);
+
+    // DEC-376: the terms are checked before the hall exists, so a refusal creates nothing; a quota taken in between leaves a hall without rent. The messages of both
+    // (boards NewSpaceError, NewSpaceNoRent) are not drawn yet, so the result is held and not shown: a refusal leaves the wizard where it is, and a hall that was made
+    // closes the way a created one does.
+    private async Task CreateHallAsync(bool rentable)
+    {
+        if (_tenantId is not { } tenant || _hallResult is not null || !HallStepIsComplete || !TryTerms(rentable, out var terms))
+            return;
+
+        var capacity = int.Parse(_hallCapacity, NumberStyles.None, CultureInfo.InvariantCulture);
+        var result = await HallCreator.CreateAsync(tenant, _hallName.Trim(), capacity, _hallPhoto, terms, CancellationToken.None);
+
+        if (result.Outcome != PremisesHallOutcome.Refused)
+        {
+            _hallResult = result;
+            Navigation.NavigateTo(VenuesHref);
+        }
     }
 
     private static Task NotYetAsync() => Task.CompletedTask;

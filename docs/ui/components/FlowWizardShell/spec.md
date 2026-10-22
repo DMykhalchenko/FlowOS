@@ -39,6 +39,8 @@
 | `FinishLabel` | `string?` | «Створити» | The last create key: the event wizard passes «Створити заняття», or «Надіслати студії» for a foreign-studio organiser (D21-O3, W9-07); the premises wizard keeps «Створити». |
 | `NextLabel` | `string?` | «Далі» | The forward key of a step that is not the last, when it must say something else: the event wizard's step 3 says **«Активувати Pro»** when the week's online quota is taken (D17-Q4, owner 2026-10-17 20:10 — the only «Активувати Pro» on the screen). The page decides when; the shell only shows it. |
 | `OnCancel` · `OnBack` · `OnDraft` · `OnNext` · `OnFinish` · `OnSave` | `EventCallback` | — | The keys. A key whose callback is not given stays in the dock and does nothing when pressed. |
+| `ShowDraft` | `bool` | `true` | «Чернетка» on a create step. The premises wizard passes `false`: its boards (`NewSpace` … `NewSpace5`) draw none. |
+| `DeclineLabel` · `OnDecline` | `string?` · `EventCallback` | — | Set on the last create step, the dock is exactly `DeclineLabel` and `FinishLabel` — no «Назад», no «Чернетка» (board `NewSpaceQuota`, D28-Q2: «Без оренди» · «Активувати Pro»). The page decides when. Ignored before the last step. |
 | `OnStepRequested` | `EventCallback<int>` | — | A progress segment was tapped. |
 | `ChildContent` | `RenderFragment` | — | The body of the current step. |
 

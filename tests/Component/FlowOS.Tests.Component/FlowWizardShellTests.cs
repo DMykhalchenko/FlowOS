@@ -107,6 +107,44 @@ public sealed class FlowWizardShellTests : FlowOSTestContext
         Assert.Contains("Draft", KeyLabels());
     }
 
+    // The premises wizard's boards (NewSpace … NewSpace5) draw no «Чернетка»; the event wizard keeps it.
+    [Fact]
+    public void ShowDraftFalse_DropsOnlyTheDraftKey()
+    {
+        Render<FlowWizardShell>(p => p
+            .Add(c => c.Step, 2).Add(c => c.StepTitles, Titles).Add(c => c.Eyebrow, "Нове приміщення")
+            .Add(c => c.ShowDraft, false).Add(c => c.ChildContent, Body));
+
+        Assert.Equal(["Back", "Next"], KeyLabels());
+    }
+
+    // NewSpaceQuota / D28-Q2: over the limit the last step is exactly «Без оренди» and «Активувати Pro» — no «Назад», no «Чернетка».
+    [Fact]
+    public async Task ALastStepWithADeclineLabel_IsTheDeclineKeyAndTheFinishKey()
+    {
+        var declined = 0;
+        var cut = Render<FlowWizardShell>(p => p
+            .Add(c => c.Step, 5).Add(c => c.StepTitles, Titles).Add(c => c.Eyebrow, "Нове приміщення")
+            .Add(c => c.FinishLabel, "Activate Pro").Add(c => c.DeclineLabel, "No rent")
+            .Add(c => c.OnDecline, EventCallback.Factory.Create(this, () => declined++))
+            .Add(c => c.ChildContent, Body));
+
+        Assert.Equal(["No rent", "Activate Pro"], KeyLabels());
+        Assert.Equal(DockKeyKind.Primary, Dock.Current!.Keys![1].Kind);
+        await cut.InvokeAsync(() => Dock.Current.Keys[0].OnClick.InvokeAsync());
+        Assert.Equal(1, declined);
+    }
+
+    [Fact]
+    public void ADeclineLabel_IsIgnoredBeforeTheLastStep()
+    {
+        Render<FlowWizardShell>(p => p
+            .Add(c => c.Step, 3).Add(c => c.StepTitles, Titles).Add(c => c.Eyebrow, "Нове приміщення")
+            .Add(c => c.DeclineLabel, "No rent").Add(c => c.ChildContent, Body));
+
+        Assert.Equal(["Back", "Draft", "Next"], KeyLabels());
+    }
+
     [Fact]
     public void EditOverview_OffersCancel_Save_AndNoProgressNoDraft()
     {

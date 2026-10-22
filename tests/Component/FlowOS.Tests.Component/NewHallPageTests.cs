@@ -18,6 +18,7 @@ public sealed class NewHallPageTests : FlowOSTestContext
     public NewHallPageTests()
     {
         Services.AddSingleton<IPremisesClient>(new PremisesWizardHostTests.FakePremisesClient());
+        Services.AddSingleton(NSubstitute.Substitute.For<FlowOS.Web.Practitioner.IPremisesHallCreator>());
         Services.AddSingleton<FlowOS.Web.Leasing.IRentalTermsClient>(new PremisesWizardHostTests.FakeRentalTermsClient());
     }
 

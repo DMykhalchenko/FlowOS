@@ -2523,6 +2523,12 @@ Email: {Email}
   <data name="Wizard.Premises.Eyebrow" xml:space="preserve">
     <value>Нове приміщення</value>
   </data>
+  <data name="Wizard.Premises.NoRent" xml:space="preserve">
+    <value>Без оренди</value>
+  </data>
+  <data name="Wizard.Premises.ActivatePro" xml:space="preserve">
+    <value>Активувати Pro</value>
+  </data>
   <data name="Wizard.Premises.Finish" xml:space="preserve">
     <value>Створити</value>
   </data>
