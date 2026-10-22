@@ -1004,7 +1004,7 @@
         new(StatusCancelled, Localizer["Calendar.StatusCancelled"].Value),
     ];
 
-    private static string StatusOf(TItem item) => item.IsCancelled ? StatusCancelled : item.EndUtc < DateTimeOffset.UtcNow ? StatusPast : StatusUpcoming;
+    private string StatusOf(TItem item) => item.IsCancelled ? StatusCancelled : item.EndUtc < StudioTime.UtcNow ? StatusPast : StatusUpcoming;
 
     // Range-pick has no filter row, so there is nothing to widen the default with — it shows every event.
     // The old phone screen: below 768 px with Release.Calendar.PhoneBoards off, where no filter is drawn — so «Майбутні» would hide the ended classes with nothing to bring them back.

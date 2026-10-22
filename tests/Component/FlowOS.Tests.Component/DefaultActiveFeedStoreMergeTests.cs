@@ -80,17 +80,43 @@ public sealed class DefaultActiveFeedStoreMergeTests
         Assert.Empty(DefaultActiveFeedStore.KeepBookedOnly([one], new HashSet<Guid>()));
     }
 
-    // #8249 — the wiring: the loader the FEED binds asks for no followed classes unless told to (the calendar passes `includeFollowed: true`). A default that flips to true would put every class
-    // of a followed series back in a student's «Актуальне» and no merge test above would notice.
+    // #8308 (owner 2026-10-22, 22m) — the calendar of a student is their own relations to classes and nothing they merely follow: the followed people's and spaces' classes come back only through
+    // «Роль · Стежу» (not built, #8294). A student who follows teachers and a studio and booked NOTHING has an empty calendar.
     [Fact]
-    public void TheActualLoader_LeavesFollowedClassesOut_UnlessAskedTo()
+    public void TheCalendarOfAStudent_WhoFollowsAndBookedNothing_IsEmpty()
     {
-        var parameter = typeof(DefaultActiveFeedStore)
-            .GetMethod("ActualLoader", System.Reflection.BindingFlags.NonPublic | System.Reflection.BindingFlags.Instance)!
-            .GetParameters().Single(p => p.Name == "includeFollowed");
+        var followedByTeacher = Item(Guid.NewGuid(), "Хатха", Now.AddDays(1), instructor: "Власта", capacity: 12, bookingId: null) with { Source = CalendarEventSource.FollowedTeacher };
+        var followedByStudio = Item(Guid.NewGuid(), "Вінʼяса", Now.AddDays(2), instructor: "Олена", capacity: 12, bookingId: null) with { Source = CalendarEventSource.FollowedStudio };
 
-        Assert.True(parameter.HasDefaultValue);
-        Assert.Equal(false, parameter.DefaultValue);
+        Assert.Empty(DefaultActiveFeedStore.MergeOwnWithBookedTwins([], [followedByTeacher, followedByStudio]));
+    }
+
+    // The positive half: the same follows with ONE booking — the booked class shows once, as the student's own (it keeps the richer tracked projection), and the other followed class stays out.
+    [Fact]
+    public void TheCalendarOfAStudent_WhoFollowsAndBookedOneClass_HoldsThatClassAsTheirOwn_AndNothingElseFollowed()
+    {
+        var bookedSlot = Guid.NewGuid();
+        var trackedBooked = Item(bookedSlot, "Хатха", Now.AddDays(1), instructor: "Власта", capacity: 12, bookingId: null) with { Source = CalendarEventSource.FollowedTeacher };
+        var trackedOther = Item(Guid.NewGuid(), "Хатха", Now.AddDays(2), instructor: "Власта", capacity: 12, bookingId: null) with { Source = CalendarEventSource.FollowedTeacher };
+        var commitment = Item(bookedSlot, "Хатха", Now.AddDays(1), instructor: null, capacity: 0, bookingId: Guid.NewGuid());
+
+        var merged = Assert.Single(DefaultActiveFeedStore.MergeOwnWithBookedTwins([commitment], [trackedBooked, trackedOther]));
+
+        Assert.Equal(bookedSlot, merged.Id);
+        Assert.Equal(CalendarEventSource.Own, merged.CalendarSource);
+        Assert.Equal("Власта", merged.InstructorName);
+    }
+
+    // The wiring: the loader has no switch that brings the followed classes back (#8308) — a flag with a default would be the way the calendar silently showed them again.
+    [Fact]
+    public void TheActualLoader_HasNoSwitchForFollowedClasses()
+    {
+        var parameters = typeof(DefaultActiveFeedStore)
+            .GetMethod("ActualLoader", System.Reflection.BindingFlags.NonPublic | System.Reflection.BindingFlags.Instance)!
+            .GetParameters();
+
+        Assert.NotEmpty(parameters);   // the positive half: the method is found and read
+        Assert.DoesNotContain(parameters, p => p.Name!.Contains("Followed", StringComparison.OrdinalIgnoreCase));
     }
 
     private static readonly DateTimeOffset Now = new(2026, 7, 6, 12, 0, 0, TimeSpan.Zero);
@@ -292,6 +318,8 @@ public sealed class DefaultActiveFeedStoreMergeTests
         string StudioName, string? Instructor, int CapacityTotal, Guid? BookingId) : IEventFeedItem
     {
         public int? Place { get; init; }
+        public CalendarEventSource Source { get; init; }
+        CalendarEventSource IEventFeedItem.CalendarSource => Source;
         int? IEventFeedItem.ViewerQueuePlace => Place;
         DateTimeOffset IFeedItem.FeedTime => StartUtc;
         string? IFeedItem.AccentElement => null;
