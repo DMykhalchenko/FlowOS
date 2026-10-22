@@ -17,6 +17,7 @@ using FlowOS.Web.Payments;
 using FlowOS.Web.Scheduling;
 using FlowOS.Web.Telegram;
 using Microsoft.AspNetCore.Identity;
+using ClientOrigin = FlowOS.Modules.CRM.Domain.ValueObjects.ClientOrigin;
 
 namespace FlowOS.Web.Embed;
 
@@ -253,7 +254,7 @@ public sealed class WidgetBookingClient : IWidgetBookingClient
 
                 actorId = PlatformActorId.From(keyed.Id);
                 var link = await services.GetRequiredService<ILinkedClientCommandLookup>()
-                    .ForAsync(slot.TenantId, actorId, cancellationToken).ConfigureAwait(false);
+                    .ForAsync(slot.TenantId, actorId, ClientOrigin.Booking, cancellationToken).ConfigureAwait(false);
                 crmClientId = (await services.GetRequiredService<ResolveOrCreateLinkedClientHandler>()
                     .HandleAsync(link, cancellationToken).ConfigureAwait(false)).Value;
             }

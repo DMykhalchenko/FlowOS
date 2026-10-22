@@ -7,6 +7,7 @@ using FlowOS.Web.CRM;
 using FlowOS.Web.Practitioner;
 using FlowOS.Web.Student;
 using Microsoft.AspNetCore.Identity;
+using ClientOrigin = FlowOS.Modules.CRM.Domain.ValueObjects.ClientOrigin;
 
 namespace FlowOS.Web.Booking;
 
@@ -34,7 +35,7 @@ public sealed class LinkedClientCommandLookup : ILinkedClientCommandLookup
     }
 
     public async Task<ResolveOrCreateLinkedClientCommand> ForAsync(
-        TenantId tenantId, PlatformActorId actorId, CancellationToken cancellationToken)
+        TenantId tenantId, PlatformActorId actorId, ClientOrigin origin, CancellationToken cancellationToken)
     {
         await using var scope = _scopeFactory.CreateAsyncScope();
         var sp = scope.ServiceProvider;
@@ -49,6 +50,6 @@ public sealed class LinkedClientCommandLookup : ILinkedClientCommandLookup
         if (email is null)
             phone ??= user?.PhoneNumber;
 
-        return new ResolveOrCreateLinkedClientCommand(tenantId, actorId, email, displayName, phone);
+        return new ResolveOrCreateLinkedClientCommand(tenantId, actorId, email, displayName, phone, origin);
     }
 }

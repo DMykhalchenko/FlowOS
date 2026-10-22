@@ -20,6 +20,7 @@ using FlowOS.Web.Practitioner;
 using FlowOS.Web.Student;
 using Microsoft.AspNetCore.Identity;
 using Microsoft.Extensions.Configuration;
+using ClientOrigin = FlowOS.Modules.CRM.Domain.ValueObjects.ClientOrigin;
 
 namespace FlowOS.Web.Telegram;
 
@@ -257,7 +258,8 @@ internal sealed class TelegramBookingAdapter : ITelegramBookingPort
             .HandleAsync(new ResolveOrCreateLinkedClientCommand(
                 tenantId, actorId, string.IsNullOrWhiteSpace(user.Email) ? null : user.Email, displayName,
                 // DEC-133 (#5894) — with no email the account's phone key is the only way to reach them.
-                phone ?? (string.IsNullOrWhiteSpace(user.Email) ? user.PhoneNumber : null)), cancellationToken)
+                phone ?? (string.IsNullOrWhiteSpace(user.Email) ? user.PhoneNumber : null),
+                ClientOrigin.Booking), cancellationToken)
             .ConfigureAwait(false);
 
         return created.Value;
