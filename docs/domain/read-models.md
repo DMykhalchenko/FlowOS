@@ -257,3 +257,9 @@ For `Tenant -> Client -> Class/Schedule -> Booking -> Attendance -> Notification
 - Stable error code mapping for query failures.
 - Localization applied at presentation layer.
 - Observability: correlation identifiers available in operational views where needed.
+
+## PersonOccurrenceRelation (DEC-377, #8294)
+
+What one person is to one occurrence — leads it, is booked on it, is queued for it — worked out when the fact happens and stored, so «Календар», «Актуальне» and the detail read it with one query by person and period. Lives in Scheduling, `IPlatformOwned`, no tenant in the row. Written only by the outbox handlers in `src/Web/FlowOS.Web/Scheduling/` (the ones marked `IOccurrenceRelationEventHandler`), each of which re-reads the state its event speaks of. The relation through a space or a follow is an edge and a selection, never a row.
+
+**Rebuild and check:** `OccurrenceRelationRebuilder` resets the table and replays the outbox log through those handlers; the check is the same run in a transaction that is rolled back, and reports what is missing, extra or changed. Started at boot by the setting `Scheduling:OccurrenceRelations:Rebuild` = `check` or `rebuild` (off when unset). A rebuild commits only when no handler failed.

@@ -33,7 +33,7 @@ public sealed class OccurrenceRelationActorResolver
         (await _clients.FindAsync(new FlowOS.Modules.CRM.Domain.ValueObjects.ClientId(clientId), tenantId, cancellationToken).ConfigureAwait(false))?.LinkedActorId;
 }
 
-public abstract class BookingOccurrenceRelationHandler : IOutboxEventHandler
+public abstract class BookingOccurrenceRelationHandler : IOccurrenceRelationEventHandler
 {
     private readonly OccurrenceRelationHandler _relations;
     private readonly IBookingRepository _bookings;
@@ -110,7 +110,7 @@ public sealed class BookingCancelledOccurrenceRelationHandler : BookingOccurrenc
 // The queue: one flag, set while the entry is Queued and cleared in every other state. An offered seat (Promoted) is not "in the queue" any
 // more — the person becomes Booked when the booking confirms — and an expired offer returns the person to the queue, which this reads as
 // Queued again. So all six events of an entry mean the same thing: re-read it.
-public abstract class WaitlistOccurrenceRelationHandler : IOutboxEventHandler
+public abstract class WaitlistOccurrenceRelationHandler : IOccurrenceRelationEventHandler
 {
     private readonly OccurrenceRelationHandler _relations;
     private readonly IWaitlistRepository _waitlist;
@@ -210,7 +210,7 @@ public sealed class WaitlistPromotionExpiredOccurrenceRelationHandler : Waitlist
 
 // A client who signs in behind their studio client (an invitation accepted) now has an account to show things in: the bookings and the
 // queue places the client already had get their rows, for the classes still to come. Later ones arrive through the events above.
-public sealed class ClientInvitationAcceptedOccurrenceRelationHandler : IOutboxEventHandler
+public sealed class ClientInvitationAcceptedOccurrenceRelationHandler : IOccurrenceRelationEventHandler
 {
     private const int PageSize = 500;
 
