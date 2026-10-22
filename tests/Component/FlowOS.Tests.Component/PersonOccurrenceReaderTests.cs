@@ -137,6 +137,88 @@ public sealed class PersonOccurrenceReaderTests
         await _followed.DidNotReceiveWithAnyArgs().ListAsync(default, default, default, default);
     }
 
+    private ScheduleSlot Stored(ScheduleSlot slot)
+    {
+        _slots.FindByIdAsync(slot.Id, Arg.Any<CancellationToken>()).Returns(slot);
+        return slot;
+    }
+
+    private Task<PersonOccurrence?> ReadOne(ScheduleSlot slot) => _reader.GetOneAsync(_person, slot.Id, CancellationToken.None);
+
+    private async Task Relate(ScheduleSlot slot, OccurrenceRelationFlags flag)
+    {
+        _rows.SlotStarts[slot.Id] = slot.TimeRange!.Value.StartUtc;
+        await _rows.TryAddAsync(PersonOccurrenceRelation.Begin(_person, slot.Id, flag, slot.TimeRange!.Value.StartUtc, DateTimeOffset.UtcNow), default);
+    }
+
+    [Fact]
+    public async Task TheDetail_ReadsTheStoredRelation_OfOneOccurrence()
+    {
+        var slot = Stored(SlotInSpace(From.AddDays(1)));
+        _spaceSlots.Clear();
+        await Relate(slot, OccurrenceRelationFlags.Booked);
+
+        var one = await ReadOne(slot);
+
+        Assert.Equal((PersonOccurrenceRoles.Attending, slot.TimeRange!.Value.StartUtc), (one!.Roles, one.StartUtc));
+    }
+
+    [Fact]
+    public async Task TheDetail_OfASpaceOwner_IsTheSpaceRelation_AndTheEdgeIsAskedForThatSlotsSpaceOnly()
+    {
+        var slot = Stored(SlotInSpace(From.AddDays(1)));
+        _spaces.IsOwnerOrAdminAsync(_person, _space, Arg.Any<CancellationToken>()).Returns(true);
+
+        var one = await ReadOne(slot);
+
+        Assert.Equal(PersonOccurrenceRoles.OwnSpace, one!.Roles);
+        await _spaces.DidNotReceiveWithAnyArgs().GetSpacesOfAsync(default, default);
+    }
+
+    [Fact]
+    public async Task TheDetail_OfAFollower_IsFollowing_WhenTheFollowLegsReturnTheClass()
+    {
+        var slot = Stored(SlotInSpace(From.AddDays(1)));
+        _followedSlots.Add(new FollowedOccurrence(slot.Id.Value, slot.TimeRange!.Value.StartUtc));
+
+        Assert.Equal(PersonOccurrenceRoles.Following, (await ReadOne(slot))!.Roles);
+    }
+
+    // A closed or private class, and a blocked follower, are both «the follow legs do not return it» — the follower has no class.
+    [Fact]
+    public async Task TheDetail_OfAClassTheFollowLegsDoNotReturn_IsNothing()
+    {
+        var slot = Stored(SlotInSpace(From.AddDays(1)));
+
+        Assert.Null(await ReadOne(slot));
+    }
+
+    // 22m: a followed class the person already has as their own is one view, by the own relation — and the follow edge is not even read.
+    [Fact]
+    public async Task TheDetail_OfAnOwnClassThatIsAlsoFollowed_IsNotFollowing()
+    {
+        var slot = Stored(SlotInSpace(From.AddDays(1)));
+        await Relate(slot, OccurrenceRelationFlags.Leads);
+        _followedSlots.Add(new FollowedOccurrence(slot.Id.Value, slot.TimeRange!.Value.StartUtc));
+
+        Assert.Equal(PersonOccurrenceRoles.Teaching, (await ReadOne(slot))!.Roles);
+        await _followed.DidNotReceiveWithAnyArgs().ListAsync(default, default, default, default);
+    }
+
+    [Fact]
+    public async Task TheDetail_OfADraft_OrACancelledClass_OrAMissingOne_IsNothing()
+    {
+        var draft = Stored(SlotInSpace(From.AddDays(1), published: false));
+        await Relate(draft, OccurrenceRelationFlags.Leads);
+        var cancelled = Stored(SlotInSpace(From.AddDays(2)));
+        await Relate(cancelled, OccurrenceRelationFlags.Booked);
+        cancelled.Cancel("test", DateTimeOffset.UtcNow);
+
+        Assert.Null(await ReadOne(draft));
+        Assert.Null(await ReadOne(cancelled));
+        Assert.Null(await _reader.GetOneAsync(_person, ScheduleSlotId.New(), CancellationToken.None));
+    }
+
     [Fact]
     public async Task TheRowsComeInTheOrderOfTheirStart()
     {
