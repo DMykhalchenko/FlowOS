@@ -58,6 +58,22 @@ public abstract class FlowOSTestContext : BunitContext
     // Now, on the studio's wall clock — the frame every calendar fixture must seed in.
     protected static DateTime StudioNow => StudioClock.ToDisplay(DateTimeOffset.UtcNow).DateTime;
 
+    // A class that starts an hour from now, for a test that needs a row the calendar's default «Майбутні» still draws. A fixed hour of today
+    // (noon, 10:00Z) is past by the afternoon and the row drops out — the suite went red every day from that hour (#8299, #8322). An hour from now
+    // can already be next Monday, which the current week does not draw, so then it is a minute from now (#2604's week border).
+    protected static DateTimeOffset ComingUpUtc()
+    {
+        var now = DateTimeOffset.UtcNow;
+        var soon = now.AddHours(1);
+        return MondayOf(soon) == MondayOf(now) ? soon : now.AddMinutes(1);
+
+        static DateOnly MondayOf(DateTimeOffset instant)
+        {
+            var day = StudioClock.ToDisplay(instant);
+            return DateOnly.FromDateTime(day.DateTime).AddDays(-(((int)day.DayOfWeek + 6) % 7));
+        }
+    }
+
     // A studio-clock regression (#3058, #5253, #5260) is invisible on any real host except for a few
     // hours a day, so a test that pins StudioTime to an instant AWAY from the real "today" is what makes
     // the bug fail loudly instead of passing by coincidence. Shared here rather than reimplemented per

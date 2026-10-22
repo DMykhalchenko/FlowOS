@@ -135,26 +135,14 @@ public sealed class SchedulePageTests : FlowOSTestContext
     private static PractitionerCalendarDayDto MakeDay(params PractitionerCalendarSlotDto[] slots) =>
         new(StudioToday, slots);
 
-    // ANCHORED INSIDE THE CURRENTLY-RENDERED WEEK, DELIBERATELY (#2604).
-    //
-    // This was `UtcNow.AddHours(1)`, and it made the suite fail for the last hour of every week. The
-    // calendar renders one week and buckets items by UTC date (`FlowCalendar.BuildWeekDays`:
-    // `i.FeedTime.UtcDateTime.Date == day`, days walked from `_weekStart`), so a slot an hour after a
-    // Sunday 23:xx UTC "now" falls into MONDAY — the NEXT week — and is filtered out of the view. The
-    // page then renders "no sessions in this range", the studio name never appears, and every assertion
-    // about the rendered slot fails. Reproduced on clean main at 23:35 UTC on a Sunday; the same commit
-    // had passed CI 50 minutes earlier, at 22:42.
-    //
-    // #3546 — this used to read "noon of the current UTC day is always inside the week the calendar is
-    // showing", and that is false: the calendar windows in STUDIO time, so for the three hours after
-    // midnight in Kyiv the UTC day is yesterday, and when the studio day is a Monday, yesterday is the
-    // previous WEEK. Anchor to the studio day instead; 09:00 UTC is noon in Kyiv.
-    private static DateTimeOffset TodayStudioNoon
-        => new(StudioToday.Year, StudioToday.Month, StudioToday.Day, 9, 0, 0, TimeSpan.Zero);
-
-    private static PractitionerCalendarSlotDto MakeSlot(string title) => new(
-        Guid.NewGuid(), title, TodayStudioNoon, TodayStudioNoon.AddHours(1),
-        10, "BookingOpen", TenantIdValue);
+    // An hour from now, inside the studio week the calendar renders (ComingUpUtc, FlowOSTestContext): the default «Майбутні» hides a class
+    // that is already past, so the fixed studio noon this used to be went red every afternoon (#8322); the week border it was anchored
+    // for (#2604, #3546) is kept by the helper.
+    private static PractitionerCalendarSlotDto MakeSlot(string title)
+    {
+        var start = ComingUpUtc();
+        return new(Guid.NewGuid(), title, start, start.AddHours(1), 10, "BookingOpen", TenantIdValue);
+    }
 
     private sealed class FakeCollaborationClient(
         string tenantName = "", bool hasActiveCollaboration = true, bool failFirstCall = false)
