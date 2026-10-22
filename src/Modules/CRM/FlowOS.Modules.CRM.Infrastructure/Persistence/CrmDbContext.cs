@@ -15,12 +15,23 @@ public sealed class CrmDbContext : DbContext
 
     public DbSet<Client> Clients => Set<Client>();
     public DbSet<ClientInvitation> ClientInvitations => Set<ClientInvitation>();
+    public DbSet<BackfillRun> BackfillRuns => Set<BackfillRun>();
 
     protected override void OnModelCreating(ModelBuilder builder)
     {
         base.OnModelCreating(builder);
 
         builder.AddOutbox(ownsMigration: false);
+
+        // The mark «done» of a startup backfill (#8286 step 2b): one row per job, by name.
+        builder.Entity<BackfillRun>(b =>
+        {
+            b.ToTable("backfill_runs", "crm");
+            b.HasKey(r => r.Name);
+            b.Property(r => r.Name).HasColumnName("name").HasMaxLength(100);
+            b.Property(r => r.CompletedAtUtc).HasColumnName("completed_at_utc");
+            b.Property(r => r.Summary).HasColumnName("summary").HasMaxLength(1000);
+        });
 
         builder.Entity<Client>(b =>
         {

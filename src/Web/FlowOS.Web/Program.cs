@@ -1400,6 +1400,17 @@ if (applyMigrations)
         sp.GetRequiredService<ILoggerFactory>().CreateLogger("FlowOS.Web.CRM.CrmClientPhoneNormalization"),
         CancellationToken.None);
 
+    // #8286 step 2b — the origin of the clients that predate `crm.clients.origin`, by facts only (a booking, a purchase), once: a mark in crm.backfill_runs stops the second start. The numbers are logged
+    // and kept in the mark's summary.
+    await FlowOS.Web.CRM.ClientOriginBackfillJob.RunAsync(
+        sp.GetRequiredService<CrmDbContext>(),
+        sp.GetRequiredService<BookingDbContext>(),
+        sp.GetRequiredService<FlowOS.Modules.Memberships.Infrastructure.Persistence.MembershipsDbContext>(),
+        sp.GetRequiredService<FlowOS.BuildingBlocks.Application.Tenancy.ITenantContextAccessor>(),
+        sp.GetRequiredService<TimeProvider>(),
+        sp.GetRequiredService<ILoggerFactory>().CreateLogger("FlowOS.Web.CRM.ClientOriginBackfillJob"),
+        CancellationToken.None);
+
     // Dev convenience only — never seed a Host in staging/production.
     if (isLocalEnvironment)
         await DevAdminSeeder.SeedHostAsync(sp, builder.Configuration);

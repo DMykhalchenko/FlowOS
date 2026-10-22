@@ -341,6 +341,28 @@ namespace FlowOS.Modules.CRM.Infrastructure.Persistence.Migrations
 
                     b.ToTable("client_invitations", "crm");
                 });
+
+            modelBuilder.Entity("FlowOS.Modules.CRM.Infrastructure.Persistence.BackfillRun", b =>
+                {
+                    b.Property<string>("Name")
+                        .HasMaxLength(100)
+                        .HasColumnType("character varying(100)")
+                        .HasColumnName("name");
+
+                    b.Property<DateTimeOffset>("CompletedAtUtc")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("completed_at_utc");
+
+                    b.Property<string>("Summary")
+                        .IsRequired()
+                        .HasMaxLength(1000)
+                        .HasColumnType("character varying(1000)")
+                        .HasColumnName("summary");
+
+                    b.HasKey("Name");
+
+                    b.ToTable("backfill_runs", "crm");
+                });
 #pragma warning restore 612, 618
         }
     }
