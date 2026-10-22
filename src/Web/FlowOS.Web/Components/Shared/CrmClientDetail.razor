@@ -25,6 +25,11 @@
         }
         <div class="cc-hero-info">
             <span class="cc-name">@Card.FirstName @Card.LastName</span>
+            @* StudentCard: «Змінити» is the link by the name — the edit step is its, the dock does not carry it (#8251). *@
+            @if (OnEditClick.HasDelegate)
+            {
+                <button type="button" class="cc-edit-link" @onclick="@(async () => await OnEditClick.InvokeAsync())">@Localizer["ClientCard.EditLink"]</button>
+            }
         </div>
         @* #6743 — the head's right-top column: the status badge, and UNDER it the client's membership(s) as badges
            (owner review 2026-10-01 — the «Членство» section is gone). #6726's rule stands: ONE outlined badge per fact,
@@ -75,7 +80,16 @@
        Every key renders only when the host wired its handler — never a dead button (#2067). *@
     <div class="cc-plate-wrap">
         <FlowPlate Class="cc-plate" Role="toolbar" AriaLabel="@Localizer["ClientCard.PlateAria"]">
-            @if (OnMessageClick.HasDelegate)
+            @* StudentCardNoAccount: a client with no FlowOS account has nobody to message (D24-K3), so «Запросити в FlowOS» stands where
+               «Написати» would. The host wires OnInviteClick only where the invitation is possible (#2168). *@
+            @if (OnInviteClick.HasDelegate)
+            {
+                <button class="cc-ak cc-ak-prim" @onclick="@(async () => await OnInviteClick.InvokeAsync())">
+                    <FlowIcon Name="share" Size="19" />
+                    <span>@Localizer["ClientCard.ActionInvite"]</span>
+                </button>
+            }
+            else if (OnMessageClick.HasDelegate)
             {
                 <button class="cc-ak cc-ak-prim" @onclick="@(async () => await OnMessageClick.InvokeAsync())">
                     <FlowIcon Name="mail" Size="19" />
@@ -219,6 +233,9 @@
 
     [Parameter, EditorRequired] public ClientCardModel? Card { get; set; }
     [Parameter] public EventCallback OnMessageClick { get; set; }
+    // #8251 — «Змінити» by the name and «Запросити в FlowOS» in place of «Написати»; the host wires each only where the domain accepts it.
+    [Parameter] public EventCallback OnEditClick { get; set; }
+    [Parameter] public EventCallback OnInviteClick { get; set; }
     [Parameter] public EventCallback OnMembershipClick { get; set; }
     [Parameter] public EventCallback OnBookClick { get; set; }
     [Parameter] public EventCallback OnPaymentClick { get; set; }

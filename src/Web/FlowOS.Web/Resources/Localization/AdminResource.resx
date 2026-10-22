@@ -155,7 +155,7 @@
     <value>Could not inactivate this client. Please try again.</value>
   </data>
   <data name="ClientDetail.Reactivate" xml:space="preserve">
-    <value>Reactivate</value>
+    <value>Activate the card</value>
   </data>
   <data name="ClientDetail.ReactivateErrorBody" xml:space="preserve">
     <value>Could not reactivate this client. Please try again.</value>
@@ -167,10 +167,10 @@
     <value>This client will stop appearing as active. You can still see their history.</value>
   </data>
   <data name="ClientDetail.EditProfile" xml:space="preserve">
-    <value>Edit profile</value>
+    <value>Change the card</value>
   </data>
   <data name="ClientDetail.Inactivate" xml:space="preserve">
-    <value>Inactivate</value>
+    <value>Deactivate the card</value>
   </data>
   <data name="ClientDetail.ConfirmInactivationAria" xml:space="preserve">
     <value>Confirm client inactivation</value>
@@ -6786,5 +6786,20 @@
   </data>
   <data name="FindHall.Sheet.Confirmed" xml:space="preserve">
     <value>Hall booked.</value>
+  </data>
+  <data name="ClientDetail.InactivateHint" xml:space="preserve">
+    <value>leaves the lists, the history is kept</value>
+  </data>
+  <data name="ClientCard.EditLink" xml:space="preserve">
+    <value>Change</value>
+  </data>
+  <data name="ClientCard.ActionInvite" xml:space="preserve">
+    <value>Invite to FlowOS</value>
+  </data>
+  <data name="ClientDetail.ConfirmInactivationQuestion" xml:space="preserve">
+    <value>Deactivate the card?</value>
+  </data>
+  <data name="ClientDetail.InactivateDone" xml:space="preserve">
+    <value>The card is deactivated</value>
   </data>
 </root>

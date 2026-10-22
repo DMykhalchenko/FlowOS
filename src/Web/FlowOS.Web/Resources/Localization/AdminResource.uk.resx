@@ -155,7 +155,7 @@
     <value>Не вдалося деактивувати клієнта. Спробуйте ще раз.</value>
   </data>
   <data name="ClientDetail.Reactivate" xml:space="preserve">
-    <value>Активувати</value>
+    <value>Активувати картку</value>
   </data>
   <data name="ClientDetail.ReactivateErrorBody" xml:space="preserve">
     <value>Не вдалося активувати клієнта. Спробуйте ще раз.</value>
@@ -167,10 +167,10 @@
     <value>Клієнт перестане бути активним. Історія залишиться видимою.</value>
   </data>
   <data name="ClientDetail.EditProfile" xml:space="preserve">
-    <value>Редагувати профіль</value>
+    <value>Змінити картку</value>
   </data>
   <data name="ClientDetail.Inactivate" xml:space="preserve">
-    <value>Деактивувати</value>
+    <value>Деактивувати картку</value>
   </data>
   <data name="ClientDetail.ConfirmInactivationAria" xml:space="preserve">
     <value>Підтвердження деактивації клієнта</value>
@@ -6786,5 +6786,20 @@
   </data>
   <data name="FindHall.Sheet.Confirmed" xml:space="preserve">
     <value>Зал заброньовано.</value>
+  </data>
+  <data name="ClientDetail.InactivateHint" xml:space="preserve">
+    <value>зникне зі списків, історія збережеться</value>
+  </data>
+  <data name="ClientCard.EditLink" xml:space="preserve">
+    <value>Змінити</value>
+  </data>
+  <data name="ClientCard.ActionInvite" xml:space="preserve">
+    <value>Запросити в FlowOS</value>
+  </data>
+  <data name="ClientDetail.ConfirmInactivationQuestion" xml:space="preserve">
+    <value>Деактивувати картку?</value>
+  </data>
+  <data name="ClientDetail.InactivateDone" xml:space="preserve">
+    <value>Картку деактивовано</value>
   </data>
 </root>
