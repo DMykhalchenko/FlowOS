@@ -1,0 +1,25 @@
+/* SPDX-License-Identifier: Apache-2.0 */
+.sp-plate {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    margin: 0 0 4px;
+    color: var(--sumi-2);
+    font-size: 12px;
+    font-weight: 700;
+    letter-spacing: .08em;
+    text-transform: uppercase;
+}
+
+.sp-mono {
+    display: inline-grid;
+    place-items: center;
+    width: 28px;
+    height: 28px;
+    border-radius: 8px;
+    background: var(--paper-1);
+    border: 1px solid var(--glass-border);
+    color: var(--sumi);
+    font-size: 11px;
+    letter-spacing: 0;
+}

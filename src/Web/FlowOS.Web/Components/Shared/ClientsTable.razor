@@ -1,0 +1,38 @@
+@* SPDX-License-Identifier: Apache-2.0 *@
+@using FlowOS.Web.CRM
+@inject IStringLocalizer<PublicResource> Localizer
+
+@* «Учні» as the table of the board DeskStudents (owner 2026-10-22, #8286 step 1): one row per person across the column — the avatar (dashed for a person with no account), the name and, under it, what is known; at the
+   right, the state. ONLY the columns that have data are drawn (the owner: «пустые колонки не рисуй»): the origin («Звідки»), the last visit, the visits and the membership line wait for their readers
+   (steps 2–4 of #8286). The state today is «Запросити» for a person with no account. A row opens the client, as the card always did. *@
+<div class="ct" role="table" aria-label="@Localizer["Feed.GroupClients"]">
+    <div class="ct-head" role="row">
+        <span class="ct-h ct-h--who" role="columnheader">@Localizer["Feed.ClientsColStudent"]</span>
+        <span class="ct-h ct-h--state" role="columnheader">@Localizer["Feed.ClientsColState"]</span>
+    </div>
+    @foreach (var item in Items)
+    {
+        var c = item;
+        var noAccount = c.Client.LinkedActorId is null;
+        <button type="button" class="ct-row" role="row" @onclick="@(() => OnOpen.InvokeAsync(c))">
+            <span class="@("ct-av" + (noAccount ? " ct-av--none" : string.Empty))" role="cell" aria-hidden="true">@Initials(c.DisplayName)</span>
+            <span class="ct-who" role="cell">
+                <span class="ct-name">@c.DisplayName</span>
+                @if (noAccount)
+                {
+                    <span class="ct-sub">@Localizer["Feed.ClientsNoAccount"]</span>
+                }
+            </span>
+            <span class="ct-state" role="cell">@if (noAccount){@Localizer["Feed.ClientsInvite"]}</span>
+        </button>
+    }
+</div>
+
+@code {
+    [Parameter, EditorRequired] public IReadOnlyList<ClientFeedItem> Items { get; set; } = [];
+
+    [Parameter] public EventCallback<ClientFeedItem> OnOpen { get; set; }
+
+    // The first letters of the first two words, as the space's monogram.
+    private static string Initials(string name) => ShellSpaceNameState.Monogram(name);
+}

@@ -1921,7 +1921,7 @@ If you didn't create this account, you can ignore this message.</value>
     <value>Did it change your trust?</value>
   </data>
   <data name="Feed.GroupClients" xml:space="preserve">
-    <value>Clients</value>
+    <value>Students</value>
   </data>
   <data name="Feed.ClientsNew" xml:space="preserve">
     <value>Add a client</value>
@@ -5315,5 +5315,20 @@ The links work for 24 hours, each of them once. Nothing happens to your account 
   </data>
   <data name="Calendar.YouTeach" xml:space="preserve">
     <value>you teach</value>
+  </data>
+  <data name="Feed.ClientsAddStudent" xml:space="preserve">
+    <value>Add a student</value>
+  </data>
+  <data name="Feed.ClientsColStudent" xml:space="preserve">
+    <value>Student</value>
+  </data>
+  <data name="Feed.ClientsColState" xml:space="preserve">
+    <value>State</value>
+  </data>
+  <data name="Feed.ClientsNoAccount" xml:space="preserve">
+    <value>no account</value>
+  </data>
+  <data name="Feed.ClientsInvite" xml:space="preserve">
+    <value>Invite</value>
   </data>
 </root>

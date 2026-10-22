@@ -83,7 +83,19 @@
         }
         else
         {
-            <h1 class="me-feed-title">@ScreenTitle</h1>
+            <header class="me-feed-head">
+            <div class="me-feed-head-main">
+                @if (_active?.Role == FeedRole.Clients && _tenantId is { } plateTenant)
+                {
+                    <SpacePlate Tenant="plateTenant" />
+                }
+                <h1 class="me-feed-title">@ScreenTitle</h1>
+            </div>
+            @if (_active?.Role == FeedRole.Clients)
+            {
+                <a class="me-feed-add" href="/admin/crm/new">@Localizer["Feed.ClientsAddStudent"]</a>
+            }
+        </header>
         }
     }
     @* #7360 — «Заняття · Зали» (D16-R1, owner Q1/Q2): a separate two-option switch above the cell body, only in the space's «Розклад» and only for a space with at
@@ -1042,23 +1054,8 @@
                    opening a sheet: the card is a whole surface — memberships, bookings, GDPR, the private
                    note — not a next-move. Same choice «Сторінки» made in #2510. *@
                 <div class="fd-ct">
-                    <AssistRow Icon="plus"
-                               Title="@Localizer["Feed.ClientsNew"]"
-                               Href="/admin/crm/new" />
-                    @{ var rows = Visible.OfType<ClientFeedItem>().Cast<IEventFeedItem>().ToList(); }
-                    @if (rows.Count == 0 && PeriodNarrowed)
-                    {
-                        @* #6239 — RelationshipStartedAt is a past creation timestamp, not a future
-                           occurrence; a narrower period can empty this cell exactly like any other
-                           backward-looking one. *@
-                        <div class="fd-empty">
-                            <p class="fd-empty-msg">@Localizer["Feed.PeriodFilteredEmpty"]</p>
-                            <button type="button" class="fd-empty-action" @onclick="@(() => OnPeriodChanged(FeedPeriod.All))">
-                                @Localizer["Feed.PeriodAll"]
-                            </button>
-                        </div>
-                    }
-                    else if (_items.Count == 0)
+                    @{ var rows = Visible.OfType<ClientFeedItem>().ToList(); }
+                    @if (_items.Count == 0)
                     {
                         <div class="fd-empty">
                             <p class="fd-empty-msg">@Localizer["Feed.ClientsEmpty"]</p>
@@ -1073,27 +1070,8 @@
                     }
                     else
                     {
-                        <div class="fd" role="list" aria-label="@Localizer["Feed.GroupClients"]" @ref="_drum">
-                            @for (var i = 0; i < rows.Count; i++)
-                            {
-                                var item = (ClientFeedItem)rows[i];
-                                @if (DayLabel(rows, i) is { } day)
-                                {
-                                    <div class="fd-day" role="separator" aria-label="@day">@day</div>
-                                }
-                                <div class="fd-item" role="listitem" data-fd-now="@(item.Client.Id == _nowItemId ? "true" : null)">
-                                    @* #3373 / #5597 — the window is backward-only (every relationship BEGAN, none is
-                                       still to begin), so EndUtc is always in the past on every row: the «Відбулося»
-                                       past-mark would read identically everywhere and distinguish nothing. The mark
-                                       is declined at the SUBJECT since #5597 (ClientFeedItem leaves
-                                       SubjectIsEventInTime at its false default — a relationship is not an
-                                       occurrence), which makes Stream here REDUNDANT rather than load-bearing;
-                                       kept for the reason given on the Content cell above. Depth, dates and day
-                                       markers are unaffected either way (component-canon §6c). *@
-                                    <FlowCard Item="@item" OnOpen="@(() => OpenClient(item))" BeltManaged="true" HideEyebrow="@HideEyebrow" HideStudio="@ClassRowHideStudio" Stream="true" />
-                                </div>
-                            }
-                        </div>
+                        @* Owner 2026-10-22 (#8286 step 1, board DeskStudents): the table of «Учні» across the column; only the columns that have data. The row opens the client's card as before. *@
+                        <ClientsTable Items="rows" OnOpen="OpenClient" />
                     }
                 </div>
             }
@@ -2004,7 +1982,8 @@
     // HasTime), which the picker narrows by exactly like any other cell's FeedTime. See
     // FlowFeedToolbar/spec.md → #6198 and docs/ui/pages/me/feed/spec.md → *Обране* for why Favorites'
     // followed-PEOPLE rows are then exempted from that same filter in Visible, below.
-    private bool HasTimelineAxis => _active is { } active &&
+    // «Учні» has no period (board DeskStudents): its segments will be by attendance (D27-K5), not by when the relationship began.
+    private bool HasTimelineAxis => _active is { } active && active.Role != FeedRole.Clients &&
         (FeedDayMarkerRule.HasTimelineAxis(active.Role) || active.Role is FeedRole.Discover or FeedRole.Favorites);
 
     // A text filter (the header search's ?q=) reads the cell's WHOLE window, because that is what the

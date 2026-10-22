@@ -657,3 +657,45 @@ details.fd-ns-welcomed > .fd-ns { margin-top: 4px; }
 .me-shell:has(.me-feed-title) ::deep .ftb {
     top: 0;
 }
+
+/* The head of a screen: the title (with the space's plate above it on «Учні») and, at the right, the one action. */
+.me-feed-head {
+    display: flex;
+    align-items: flex-start;
+    justify-content: space-between;
+    gap: 16px;
+    padding-right: 16px;
+}
+
+.me-feed-head .me-feed-title {
+    padding-top: 4px;
+}
+
+.me-feed-head-main {
+    min-width: 0;
+    padding: 12px 0 0 16px;
+}
+
+.me-feed-head-main .me-feed-title {
+    padding-left: 0;
+}
+
+.me-feed-add {
+    flex: 0 0 auto;
+    margin-top: 16px;
+    padding: 0 18px;
+    display: inline-flex;
+    align-items: center;
+    min-height: 44px;
+    border-radius: 22px;
+    border: 1px solid var(--take);
+    background: var(--take-lo);
+    color: var(--take-ink);
+    font-weight: 700;
+    text-decoration: none;
+}
+
+.me-feed-add:focus-visible {
+    outline: var(--focus-ring);
+    outline-offset: var(--focus-ring-offset);
+}

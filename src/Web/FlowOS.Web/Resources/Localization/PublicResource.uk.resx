@@ -1924,7 +1924,7 @@
     <value>Чи змінило заняття вашу довіру?</value>
   </data>
   <data name="Feed.GroupClients" xml:space="preserve">
-    <value>Клієнти</value>
+    <value>Учні</value>
   </data>
   <data name="Feed.ClientsNew" xml:space="preserve">
     <value>Додати клієнта</value>
@@ -5318,5 +5318,20 @@
   </data>
   <data name="Calendar.YouTeach" xml:space="preserve">
     <value>ви ведете</value>
+  </data>
+  <data name="Feed.ClientsAddStudent" xml:space="preserve">
+    <value>Додати учня</value>
+  </data>
+  <data name="Feed.ClientsColStudent" xml:space="preserve">
+    <value>Учень</value>
+  </data>
+  <data name="Feed.ClientsColState" xml:space="preserve">
+    <value>Стан</value>
+  </data>
+  <data name="Feed.ClientsNoAccount" xml:space="preserve">
+    <value>без облікового запису</value>
+  </data>
+  <data name="Feed.ClientsInvite" xml:space="preserve">
+    <value>Запросити</value>
   </data>
 </root>
