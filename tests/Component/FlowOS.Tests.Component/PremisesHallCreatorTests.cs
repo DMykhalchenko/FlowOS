@@ -150,6 +150,31 @@ public sealed class PremisesHallCreatorTests : IDisposable
         Assert.Equal(1, await RentableRowsAsync());
     }
 
+    // The check is the rule SetRentalTerms applies once the hall exists, asked early — not a second, stricter one.
+    [Fact]
+    public async Task UnderARentableStudioDefault_TheCheckAgreesWithSave()
+    {
+        _limit = 1;
+        var existing = Guid.NewGuid();
+        _halls.Add(existing);
+        await Terms().SaveAsync(Studio, Form() with { HallId = null }, CancellationToken.None);
+
+        var result = await CreateAsync(Form(), "Камерний");
+
+        Assert.Equal(PremisesHallOutcome.Created, result.Outcome);
+    }
+
+    [Fact]
+    public async Task AFaultThatIsNotADomainCode_IsNotDressedAsARefusal()
+    {
+        var terms = Substitute.For<IRentalTermsClient>();
+        terms.CheckForNewHallAsync(default, default!, default).ReturnsForAnyArgs<Task>(_ => throw new InvalidOperationException("A second operation was started on this context instance."));
+        var creator = new PremisesHallCreator(_hallClient, terms, NullLogger<PremisesHallCreator>.Instance);
+
+        await Assert.ThrowsAsync<InvalidOperationException>(() => creator.CreateAsync(Studio, "Камерний", 12, null, Form(), CancellationToken.None));
+        Assert.Empty(_halls);
+    }
+
     [Fact]
     public async Task AFreeQuota_CreatesTheHallAndItsTerms()
     {

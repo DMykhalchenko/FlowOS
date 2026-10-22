@@ -21,6 +21,7 @@ public sealed class PremisesWizardHostTests : FlowOSTestContext
 {
     private readonly FakePremisesClient _premises = new();
     private readonly FakeRentalTermsClient _rentals = new();
+    private readonly FlowOS.Web.Practitioner.IHostCalendarClient _halls = NSubstitute.Substitute.For<FlowOS.Web.Practitioner.IHostCalendarClient>();
     private readonly FlowOS.Web.Practitioner.IPremisesHallCreator _hallCreator = NSubstitute.Substitute.For<FlowOS.Web.Practitioner.IPremisesHallCreator>();
     private readonly TenantId _tenant = TenantId.New();
 
@@ -29,6 +30,7 @@ public sealed class PremisesWizardHostTests : FlowOSTestContext
         Services.AddSingleton<IPremisesClient>(_premises);
         Services.AddSingleton<FlowOS.Web.Practitioner.IPremisesHallCreator>(_hallCreator);
         Services.AddScoped<FlowOS.Web.Practitioner.PremisesWizardSession>();
+        Services.AddSingleton(_halls);
         Services.AddSingleton<FlowOS.Web.Leasing.IRentalTermsClient>(_rentals);
         Services.AddSingleton<FlowOS.BuildingBlocks.Domain.Catalogue.ICatalogueReader>(
             FlowOS.Modules.Platform.Infrastructure.Catalogue.JsonCatalogueReader.FromJson([File.ReadAllText(RepoFile("config", "disciplines", "taxonomy.json")), File.ReadAllText(RepoFile("config", "catalogues", "amenities.json"))]));
@@ -1206,6 +1208,53 @@ public sealed class PremisesWizardHostTests : FlowOSTestContext
         Assert.True(Dock.Current!.Keys![1].Enabled);
     }
 
+    // Review finding: a quota taken since step 5 was read must turn the dock into «Без оренди» / «Активувати Pro», not refuse the same way forever.
+    [Fact]
+    public async Task StepFive_ARefusalForTheQuota_ReadsItAgain_AndTheDockTurnsOverTheLimit()
+    {
+        _rentals.Quota = new(1, 0);
+        _hallCreator.CreateAsync(default, default!, default, default, default!, default).ReturnsForAnyArgs(
+            new FlowOS.Web.Practitioner.PremisesHallResult(FlowOS.Web.Practitioner.PremisesHallOutcome.Refused, null, "platform.quota_exceeded.rentable_halls"));
+        var cut = await HallStepFiveWithPriceAsync();
+        Assert.Equal(["Back", "Create"], KeyLabels());
+
+        _rentals.Quota = new(1, 1);
+        await PressAsync(cut, 1);
+
+        Assert.Equal(["No rent", "Activate Pro"], KeyLabels());
+        Assert.Empty(cut.FindAll(".premises-create-error"));
+    }
+
+    // Review finding: «Без оренди» must never do nothing silently because of what was typed for a rent that is not being turned on.
+    [Fact]
+    public async Task OverTheLimit_NoRent_WorksWithABadEveningPrice()
+    {
+        _rentals.Quota = new(1, 1);
+        _hallCreator.CreateAsync(default, default!, default, default, default!, default).ReturnsForAnyArgs(MadeHall);
+        var cut = await HallStepFiveWithPriceAsync();
+        await cut.InvokeAsync(() => cut.Find("input[name=premises-evening-price]").Input("abc"));
+
+        await PressAsync(cut, 0);
+
+        await _hallCreator.ReceivedWithAnyArgs(1).CreateAsync(default, default!, default, default, default!, default);
+    }
+
+    // A draft belongs to the studio it was typed for.
+    [Fact]
+    public async Task AHallDraft_OfAnotherStudio_IsNotRestored()
+    {
+        _rentals.Quota = new(1, 1);
+        var cut = await HallStepFiveWithPriceAsync("350");
+        await PressAsync(cut, 1);
+        Session.HallDraft = Session.HallDraft! with { Tenant = TenantId.New() };
+        _rentals.Quota = new(1, 0);
+
+        var again = RenderHallHost();
+
+        Assert.Equal("step", again.FindAll(".wiz-seg")[0].GetAttribute("aria-current"));
+        Assert.Null(Session.HallDraft);
+    }
+
     [Fact]
     public async Task StepFive_AHallThatWasMade_IsNotMadeTwice()
     {
@@ -1318,6 +1367,32 @@ public sealed class PremisesWizardHostTests : FlowOSTestContext
         Assert.Equal("12", again.Find("input[name=premises-hall-capacity]").GetAttribute("value"));
     }
 
+    // NewSpaceQuota: the note names the hall that is for rent now and the one being created, from the data.
+    [Fact]
+    public async Task OverTheLimit_TheNote_NamesTheRentedHallAndTheNewOne()
+    {
+        var rented = Guid.NewGuid();
+        _rentals.Quota = new(1, 1);
+        _rentals.RentableHalls = [rented];
+        _halls.GetHallsAsync(_tenant.Value, Arg.Any<CancellationToken>()).Returns([new FlowOS.Web.Practitioner.HallView(rented, "Світло", 12, null, null)]);
+        var cut = await HallStepFiveWithPriceAsync();
+
+        var note = cut.Find(".premises-rent-over").TextContent;
+
+        Assert.Equal("Without Pro one hall can be rented out — right now it is «Світло». Activate Pro or create «Hall A» without rent: your own timetable works anyway.", note);
+    }
+
+    [Fact]
+    public async Task OverTheLimit_TheNote_FallsBackToTheGeneralTextWhenTheNameCannotBeRead()
+    {
+        _rentals.Quota = new(1, 1);
+        _rentals.RentableHalls = [Guid.NewGuid()];
+        _halls.GetHallsAsync(_tenant.Value, Arg.Any<CancellationToken>()).Returns(Task.FromException<IReadOnlyList<FlowOS.Web.Practitioner.HallView>>(new TimeoutException()));
+        var cut = await HallStepFiveWithPriceAsync();
+
+        Assert.DoesNotContain("«Hall A»", cut.Find(".premises-rent-over").TextContent);
+    }
+
     [Fact]
     public async Task OverTheLimit_TheDock_IsNoRentAndActivatePro_InPlaceOfCreate()
     {
@@ -1398,6 +1473,10 @@ public sealed class PremisesWizardHostTests : FlowOSTestContext
 
         public Task<FlowOS.Modules.Leasing.Application.Queries.RentalTermsDto> SaveAsync(TenantId landlordTenantId, FlowOS.Modules.Leasing.Application.Commands.RentalTermsForm input, CancellationToken cancellationToken) =>
             throw new NotSupportedException("«Створити» is slice 5b-5");
+
+        public IReadOnlyList<Guid> RentableHalls { get; set; } = [];
+
+        public Task<IReadOnlyList<Guid>> GetRentableHallIdsAsync(TenantId landlordTenantId, CancellationToken cancellationToken) => Task.FromResult(RentableHalls);
 
         public Task CheckForNewHallAsync(TenantId landlordTenantId, FlowOS.Modules.Leasing.Application.Commands.RentalTermsForm input, CancellationToken cancellationToken) =>
             Task.CompletedTask;

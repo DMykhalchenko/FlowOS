@@ -10,7 +10,9 @@ namespace FlowOS.Web.Components.Pages.Practitioner;
 // it can see, so «Створити» is not offered for a form the domain would send back.
 public static class PremisesRentalTermsForm
 {
-    // `rentable` false is «Без оренди»: the row still exists (a hall with no row follows the studio's default, which may be for rent), and prices that were not filled count as none.
+    // `rentable` false is «Без оренди»: the row still exists (a hall with no row follows the studio's default, which may be for rent), and it is saved whatever was typed —
+    // prices that are not valid count as none, hours that are not valid as no hours, a free-cancel window that is not valid as the default — so the key never does nothing silently.
+    // For a rentable form the step must be valid; an evening price is read only while the hours leave an evening (otherwise its field is not on screen and it is the hour price).
     public static bool TryBuild(
         string hourPrice,
         string eveningPrice,
@@ -23,23 +25,27 @@ public static class PremisesRentalTermsForm
     {
         form = default!;
 
-        if (!hours.IsValid || !PremisesStepFive.IsValidFreeCancel(freeCancel))
+        var hoursOk = hours.IsValid;
+        var cancelOk = PremisesStepFive.IsValidFreeCancel(freeCancel);
+        if (rentable && (!hoursOk || !cancelOk))
             return false;
 
+        var spans = hoursOk ? hours.ToSpans() : [];
+        var window = RentalTerms.EveningWindowWithin(RentalHours.Of(spans.Select(d => (d.Day, d.FromMinutes, d.ToMinutes))));
         var hourOk = PremisesStepFive.IsValidPrice(hourPrice);
-        var eveningFilled = !string.IsNullOrEmpty(eveningPrice);
-        if ((rentable && !hourOk) || (eveningFilled && !PremisesStepFive.IsValidPrice(eveningPrice)))
+        var eveningFilled = window is not null && !string.IsNullOrEmpty(eveningPrice);
+        var eveningOk = eveningFilled && PremisesStepFive.IsValidPrice(eveningPrice);
+        if (rentable && (!hourOk || (eveningFilled && !eveningOk)))
             return false;
 
         var hourKopecks = hourOk ? Kopecks(hourPrice) : 0;
-        var eveningKopecks = eveningFilled ? Kopecks(eveningPrice) : hourKopecks;
-        var spans = hours.ToSpans();
-        var window = RentalTerms.EveningWindowWithin(RentalHours.Of(spans.Select(d => (d.Day, d.FromMinutes, d.ToMinutes))))
-            ?? (RentalTerms.DefaultEveningFrom, RentalTerms.DefaultEveningToMinutes);
+        var eveningKopecks = eveningOk ? Kopecks(eveningPrice) : hourKopecks;
+        var (eveningFrom, eveningToMinutes) = window ?? (RentalTerms.DefaultEveningFrom, RentalTerms.DefaultEveningToMinutes);
 
         form = new RentalTermsForm(
-            null, hourKopecks, eveningKopecks, window.Item1, window.Item2, false, confirmation.ToString(),
-            int.Parse(freeCancel, NumberStyles.None, CultureInfo.InvariantCulture), [.. freeFor], spans, rentable);
+            null, hourKopecks, eveningKopecks, eveningFrom, eveningToMinutes, false, confirmation.ToString(),
+            cancelOk ? int.Parse(freeCancel, NumberStyles.None, CultureInfo.InvariantCulture) : int.Parse(PremisesStepFive.DefaultFreeCancel, CultureInfo.InvariantCulture),
+            [.. freeFor], spans, rentable);
         return true;
     }
 

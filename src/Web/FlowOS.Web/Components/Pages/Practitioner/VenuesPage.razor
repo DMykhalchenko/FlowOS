@@ -47,7 +47,7 @@
             {
                 <div>@Localizer["Venues.NoRent.Quota"]</div>
                 <div class="ven-norent-acts">
-                    <button type="button" class="ven-norent-pro" @onclick="@(() => Nav.NavigateTo("/practitioner/settings"))">@Localizer["Venues.NoRent.ActivatePro"]</button>
+                    <button type="button" class="ven-norent-pro" @onclick="@(() => Nav.NavigateTo(PremisesWizardSession.TariffHref))">@Localizer["Venues.NoRent.ActivatePro"]</button>
                 </div>
             }
         </div>

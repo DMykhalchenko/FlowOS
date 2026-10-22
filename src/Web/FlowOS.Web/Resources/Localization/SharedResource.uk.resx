@@ -2754,6 +2754,9 @@ Email: {Email}
   <data name="Wizard.Premises.QuotaOver" xml:space="preserve">
     <value>понад ліміт</value>
   </data>
+  <data name="Wizard.Premises.QuotaOverNoteNamed" xml:space="preserve">
+    <value>Без Pro в оренду здається один зал — зараз це «{0}». Активуйте Pro або створіть «{1}» без оренди: свій розклад працює й так.</value>
+  </data>
   <data name="Wizard.Premises.QuotaOverNote" xml:space="preserve">
     <value>Без Pro в оренду здається обмежена кількість залів ({0}). Активуйте Pro або створіть зал без оренди: свій розклад працює й так.</value>
   </data>

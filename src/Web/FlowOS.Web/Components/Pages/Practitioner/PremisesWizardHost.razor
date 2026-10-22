@@ -16,6 +16,7 @@
 @inject IPremisesClient Premises
 @inject FlowOS.Web.Leasing.IRentalTermsClient Rentals
 @inject FlowOS.Web.Leasing.IHostLeaseClient Leases
+@inject FlowOS.Web.Practitioner.IHostCalendarClient Halls
 @inject FlowOS.Web.Practitioner.IPremisesHallCreator HallCreator
 @inject FlowOS.Web.Practitioner.PremisesWizardSession Session
 @inject ILogger<PremisesWizardHost> Logger
@@ -61,7 +62,7 @@ else
             }
             else
             {
-                <PremisesStepFive @bind-HourPrice="_hourPrice" @bind-EveningPrice="_eveningPrice" @bind-Hours="_hours" Quota="_quota" Candidates="_candidates" @bind-FreeFor="_freeFor" @bind-Confirmation="_confirmation" @bind-FreeCancel="_freeCancel" />
+                <PremisesStepFive @bind-HourPrice="_hourPrice" @bind-EveningPrice="_eveningPrice" @bind-Hours="_hours" Quota="_quota" RentedHallName="@_rentedHallName" NewHallName="@_hallName" Candidates="_candidates" @bind-FreeFor="_freeFor" @bind-Confirmation="_confirmation" @bind-FreeCancel="_freeCancel" />
                 @if (_createFailed)
                 {
                     <div class="premises-create-error" role="alert">
@@ -102,7 +103,6 @@ else
 @code {
     private int StepCount => Mode == PremisesWizardMode.Hall ? 2 : 5;
     private const string VenuesHref = "/practitioner/venues";
-    private const string TariffHref = "/practitioner/settings";
 
     // `Space` creates a new space (five steps); `Hall` adds a hall to the space the person has (the hall step, then step 5) — #8136.
     [Parameter] public PremisesWizardMode Mode { get; set; } = PremisesWizardMode.Space;
@@ -114,6 +114,7 @@ else
     private CroppedImage? _hallPhoto;
     private PremisesProfileDto? _profile;
     private RentableHallQuotaDto? _quota;
+    private string? _rentedHallName;
     private PremisesHoursChoice _hours = PremisesHoursChoice.Daily;
     private IReadOnlyList<FlowOS.Web.Leasing.LeaseCandidate> _candidates = [];
     private IReadOnlySet<Guid> _freeFor = new HashSet<Guid>();
@@ -206,7 +207,7 @@ else
                 Shared["Wizard.Premises.Step5"].Value,
             ];
 
-        if (Mode == PremisesWizardMode.Hall && Session.TakeHallDraft() is { } draft)
+        if (Mode == PremisesWizardMode.Hall && _tenantId is { } draftTenant && Session.TakeHallDraft(draftTenant) is { } draft)
             Restore(draft);
 
         // Read-only on the hall step: the space's kind and mode. A space it cannot find is no profile, never a default one.
@@ -221,16 +222,7 @@ else
                 _profile = null;
             }
 
-            // The quota row is the studio's own count: a read that fails shows no row, never a made-up count.
-            try
-            {
-                _quota = await Rentals.GetQuotaAsync(tenant, CancellationToken.None);
-            }
-            catch (Exception ex) when (ex is not OperationCanceledException)
-            {
-                // A hint must not take the page down: any failure of the read is «no row».
-                _quota = null;
-            }
+            await ReadQuotaAsync(tenant);
 
             // The teachers «Безкоштовно для» can name: the studio's own collaborators. A failed read is no list, never an invented one.
             try
@@ -241,6 +233,41 @@ else
             {
                 _candidates = [];
             }
+        }
+    }
+
+    // The quota row is the studio's own count: a read that fails shows no row, never a made-up count.
+    private async Task ReadQuotaAsync(TenantId tenant)
+    {
+        try
+        {
+            _quota = await Rentals.GetQuotaAsync(tenant, CancellationToken.None);
+        }
+        catch (Exception ex) when (ex is not OperationCanceledException)
+        {
+            // A hint must not take the page down: any failure of the read is «no row».
+            _quota = null;
+        }
+
+        await ReadRentedHallNameAsync(tenant);
+    }
+
+    // The note over the limit names the hall that is for rent now. A failed read is no name, and the note falls back to its general text.
+    private async Task ReadRentedHallNameAsync(TenantId tenant)
+    {
+        _rentedHallName = null;
+        if (_quota is not { } quota || !PremisesStepFive.IsOver(quota))
+            return;
+
+        try
+        {
+            var rented = await Rentals.GetRentableHallIdsAsync(tenant, CancellationToken.None);
+            if (rented.Count > 0)
+                _rentedHallName = (await Halls.GetHallsAsync(tenant.Value, CancellationToken.None)).FirstOrDefault(h => h.Id == rented[0])?.Name;
+        }
+        catch (Exception ex) when (ex is not OperationCanceledException)
+        {
+            _rentedHallName = null;
         }
     }
 
@@ -319,10 +346,10 @@ else
 
         // «Активувати Pro» is the tariff, which lives in the settings (board Tariff). What was typed stays in the circuit and is put back when the wizard opens again, on step 5,
         // where the quota is read afresh — after the activation «Створити» is offered again without «понад ліміт» (owner 2026-10-22).
-        if (OverTheLimit)
+        if (OverTheLimit && _tenantId is { } tenantForDraft)
         {
-            Session.HallDraft = new PremisesHallDraft(_hallName, _hallCapacity, _hallPhoto, _hourPrice, _eveningPrice, _hours, _freeFor, _confirmation, _freeCancel);
-            Navigation.NavigateTo(TariffHref);
+            Session.HallDraft = new PremisesHallDraft(tenantForDraft, _hallName, _hallCapacity, _hallPhoto, _hourPrice, _eveningPrice, _hours, _freeFor, _confirmation, _freeCancel);
+            Navigation.NavigateTo(FlowOS.Web.Practitioner.PremisesWizardSession.TariffHref);
             return Task.CompletedTask;
         }
 
@@ -355,6 +382,14 @@ else
 
         if (result.Outcome == PremisesHallOutcome.Refused)
         {
+            // Another hall took the quota since step 5 was read: read it again, so the dock turns into «Без оренди» / «Активувати Pro» instead of refusing the same way forever.
+            if (result.Code == FlowOS.BuildingBlocks.Application.Errors.DomainErrorCodes.Platform.QuotaExceededRentableHalls)
+            {
+                await ReadQuotaAsync(tenant);
+                _createFailed = !OverTheLimit;
+                return;
+            }
+
             _createFailed = true;
             return;
         }

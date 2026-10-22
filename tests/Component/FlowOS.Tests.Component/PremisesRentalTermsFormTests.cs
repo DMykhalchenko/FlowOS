@@ -45,6 +45,28 @@ public sealed class PremisesRentalTermsFormTests
         Assert.Equal(expected, Build(hour, "", PremisesHoursChoice.Daily, true, out _));
     }
 
+    // The evening field is not on screen when the hours leave no evening; what was typed there before must not block «Створити».
+    [Fact]
+    public void AStaleEveningPrice_IsIgnored_WhenTheHoursLeaveNoEvening()
+    {
+        var before18 = new PremisesHoursChoice(PremisesHoursPreset.Custom, [.. PremisesHoursChoice.Daily.Days.Select(d => d with { To = "17:00" })]);
+
+        Assert.True(Build("300", "abc", before18, true, out var form));
+
+        Assert.Equal(30_000L, form.EveningPriceKopecks);
+    }
+
+    [Fact]
+    public void NoRent_NeverRefusesWhatWasTyped_BecauseTheRowIsNotForRent()
+    {
+        var noDay = new PremisesHoursChoice(PremisesHoursPreset.Custom, [.. PremisesHoursChoice.Daily.Days.Select(d => d with { Open = false })]);
+
+        Assert.True(Build("x", "y", noDay, false, out var form, "999"));
+
+        Assert.Equal((false, 0L, 24), (form.IsRentable, form.HourPriceKopecks, form.FreeCancelHours));
+        Assert.Empty(form.Hours);
+    }
+
     [Fact]
     public void NoRent_NeedsNoPrices_ButStillSendsARow()
     {
@@ -58,8 +80,10 @@ public sealed class PremisesRentalTermsFormTests
     [InlineData("721")]
     [InlineData("-1")]
     [InlineData("2.5")]
-    public void AFreeCancelWindowOutOfRange_IsRefusedEvenWithoutRent(string freeCancel)
+    public void AFreeCancelWindowOutOfRange_RefusesARentableForm_AndFallsBackToTheDefaultForNoRent(string freeCancel)
     {
-        Assert.False(Build("300", "", PremisesHoursChoice.Daily, false, out _, freeCancel));
+        Assert.False(Build("300", "", PremisesHoursChoice.Daily, true, out _, freeCancel));
+        Assert.True(Build("300", "", PremisesHoursChoice.Daily, false, out var form, freeCancel));
+        Assert.Equal(24, form.FreeCancelHours);
     }
 }

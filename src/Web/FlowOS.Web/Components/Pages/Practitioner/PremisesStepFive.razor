@@ -31,7 +31,10 @@
 
     @if (Quota is { Limit: { } limit } overQuota && IsOver(overQuota))
     {
-        <p class="premises-step-hint premises-rent-over" role="status">@Shared["Wizard.Premises.QuotaOverNote", limit].Value</p>
+        @* NewSpaceQuota: with one rentable hall the note names it and the new one; with another limit, or a name that could not be read, the general text. *@
+        <p class="premises-step-hint premises-rent-over" role="status">@(limit == 1 && !string.IsNullOrWhiteSpace(RentedHallName) && !string.IsNullOrWhiteSpace(NewHallName)
+            ? Shared["Wizard.Premises.QuotaOverNoteNamed", RentedHallName, NewHallName.Trim()].Value
+            : Shared["Wizard.Premises.QuotaOverNote", limit].Value)</p>
     }
 
     <PremisesHoursPicker Choice="Hours" ChoiceChanged="HoursChanged" />
@@ -154,6 +157,10 @@
 
     // Hall mode only: the limit (null for Pro) and the studio's rentable halls today. Null = not read, or the «Новий простір» path — no row.
     [Parameter] public RentableHallQuotaDto? Quota { get; set; }
+
+    // The names the over-limit note speaks with: the hall that is for rent now, and the one being created.
+    [Parameter] public string? RentedHallName { get; set; }
+    [Parameter] public string? NewHallName { get; set; }
 
     // «Безкоштовно для»: the studio's collaborators the sheet offers (none in the «Новий простір» path — its tenant does not exist yet — or when the read failed), and the ones chosen.
     [Parameter] public IReadOnlyList<LeaseCandidate> Candidates { get; set; } = [];

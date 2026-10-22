@@ -1,6 +1,5 @@
 // SPDX-License-Identifier: Apache-2.0
 using FlowOS.BuildingBlocks.Application.Entitlements;
-using FlowOS.BuildingBlocks.Application.Errors;
 using FlowOS.BuildingBlocks.Domain.Tenancy;
 using FlowOS.Modules.Leasing.Application.Commands;
 using FlowOS.Modules.Leasing.Domain.Rentals;
@@ -35,21 +34,24 @@ public sealed class CheckNewHallRentalTermsHandler
         var command = query.Form.ToCommand(query.LandlordTenantId);
 
         // Throwaway: never added to the repository.
+        var newHall = Guid.NewGuid();
+        var now = _clock.GetUtcNow();
         _ = RentalTerms.Create(
-            command.LandlordTenantId, Guid.NewGuid(), command.HourPriceKopecks, command.EveningPriceKopecks, command.EveningFrom, command.EveningToMinutes,
-            command.WeekendAllDayEvening, command.Confirmation, command.FreeCancelHours, command.FreeForActorIds, command.Hours, command.IsRentable, _clock.GetUtcNow());
+            command.LandlordTenantId, newHall, command.HourPriceKopecks, command.EveningPriceKopecks, command.EveningFrom, command.EveningToMinutes,
+            command.WeekendAllDayEvening, command.Confirmation, command.FreeCancelHours, command.FreeForActorIds, command.Hours, command.IsRentable, now);
 
         if (!command.IsRentable)
             return;
 
         var limit = await _quota.LimitAsync(query.LandlordTenantId, QuotaKind.RentableHalls, cancellationToken).ConfigureAwait(false);
-        if (limit is not { } max)
+        if (limit is null)
             return;
 
+        // The same rule SetRentalTerms applies once the hall exists, asked now: the studio's halls plus this one, and its rows plus this hall's own row.
         var halls = await _halls.ListHallIdsAsync(query.LandlordTenantId, cancellationToken).ConfigureAwait(false);
-        var rows = RentableHallQuota.Snapshot(await _terms.ListForTenantAsync(query.LandlordTenantId, cancellationToken).ConfigureAwait(false));
+        var before = RentableHallQuota.Snapshot(await _terms.ListForTenantAsync(query.LandlordTenantId, cancellationToken).ConfigureAwait(false));
+        var after = new List<RentableHallQuota.Row>(before) { new(newHall, true, now) };
 
-        if (RentableHallQuota.RentableHalls(halls, rows).Count + 1 > max)
-            throw new InvalidOperationException(DomainErrorCodes.Platform.QuotaExceededRentableHalls);
+        RentableHallQuota.EnsureChangeFits(limit, [.. halls, newHall], before, after);
     }
 }

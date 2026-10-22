@@ -1,4 +1,5 @@
 // SPDX-License-Identifier: Apache-2.0
+using FlowOS.BuildingBlocks.Application.Errors;
 using FlowOS.BuildingBlocks.Domain.Tenancy;
 using FlowOS.Modules.Leasing.Application.Commands;
 using FlowOS.Web.Components.Shared;
@@ -51,7 +52,7 @@ public sealed class PremisesHallCreator : IPremisesHallCreator
         {
             await _terms.CheckForNewHallAsync(tenantId, terms, cancellationToken).ConfigureAwait(false);
         }
-        catch (InvalidOperationException ex)
+        catch (InvalidOperationException ex) when (DomainErrorLocalizer.IsDomainErrorCode(ex.Message))
         {
             return new PremisesHallResult(PremisesHallOutcome.Refused, null, ex.Message);
         }
@@ -73,7 +74,7 @@ public sealed class PremisesHallCreator : IPremisesHallCreator
         catch (Exception ex) when (ex is not OperationCanceledException)
         {
             _logger.LogWarning(ex, "Hall {HallId} of tenant {TenantId} was created but its rental terms were not saved", hallId, tenantId);
-            return new PremisesHallResult(PremisesHallOutcome.CreatedWithoutRent, hallId, ex is InvalidOperationException ? ex.Message : null);
+            return new PremisesHallResult(PremisesHallOutcome.CreatedWithoutRent, hallId, ex is InvalidOperationException && DomainErrorLocalizer.IsDomainErrorCode(ex.Message) ? ex.Message : null);
         }
     }
 }

@@ -21,6 +21,9 @@ public interface IRentalTermsClient
     // rental_terms.* bounds), thrown as InvalidOperationException for the caller to put at its field. Returns the row read back.
     Task<RentalTermsDto> SaveAsync(TenantId landlordTenantId, RentalTermsForm input, CancellationToken cancellationToken);
 
+    // The studio's halls that are for rent, the oldest first — to name them next to the limit (NewSpaceQuota).
+    Task<IReadOnlyList<Guid>> GetRentableHallIdsAsync(TenantId landlordTenantId, CancellationToken cancellationToken);
+
     // DEC-376 — asks whether these terms would be accepted for a hall that does not exist yet, and writes nothing. Throws the same typed refusals SaveAsync does.
     Task CheckForNewHallAsync(TenantId landlordTenantId, RentalTermsForm input, CancellationToken cancellationToken);
 }
@@ -65,5 +68,13 @@ public sealed class RentalTermsClient : IRentalTermsClient
 
         await scope.ServiceProvider.GetRequiredService<CheckNewHallRentalTermsHandler>()
             .HandleAsync(new CheckNewHallRentalTermsQuery(landlordTenantId, input), cancellationToken).ConfigureAwait(false);
+    }
+
+    public async Task<IReadOnlyList<Guid>> GetRentableHallIdsAsync(TenantId landlordTenantId, CancellationToken cancellationToken)
+    {
+        await using var scope = _scopeFactory.CreateAsyncScope();
+
+        return await scope.ServiceProvider.GetRequiredService<GetRentableHallIdsHandler>()
+            .HandleAsync(new GetRentableHallIdsQuery(landlordTenantId), cancellationToken).ConfigureAwait(false);
     }
 }
