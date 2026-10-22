@@ -5876,4 +5876,45 @@ public sealed class EventDetailPageTests : FlowOSTestContext
         }
         Assert.NotNull(rows[1].QuerySelector(".ev-face-slot .ev-face--sq")); // the studio squircle sits INSIDE the slot
     }
+
+    // Board EventOwnerBookedStudent (DEC-377 / #8350): the owner of a space who BOOKED a class of it, looked at as a student («Відвідую»). The board is the student's own screen — the
+    // owner's roster, «Змінити» and «Скасувати подію» are not drawn, and «Імен інших учнів не показуємо». Today the active facet carries this choice (_canEdit reads the ACTIVE Host facet),
+    // so this pins it: when the role «Усі» arrives (EventOwnerBooked) the student's view must still be reachable.
+    [Fact]
+    public void OwnerBooked_AsStudent_ShowsTheStudentsScreen_NoRoster_NoHostKeys()
+    {
+        var id = Guid.NewGuid();
+        var tenantId = Guid.NewGuid();
+        UseClient(new EventDetailViewModel(id, "Ранкова Hatha", Upcoming, Upcoming.AddHours(1), "My Studio", tenantId, "Олена", null, 8, 4, "BookingOpen", null, null),
+            myBooking: Guid.NewGuid());
+        UseSignUps(Person("Ірина Шевчук"));
+
+        var cut = Render<CascadingValue<Task<AuthenticationState>>>(ps => ps
+            .Add(p => p.Value, Task.FromResult(new AuthenticationState(HostUser(Guid.NewGuid(), tenantId))))
+            .AddChildContent<EventDetailPage>(cps => cps.Add(p => p.SlotId, id)));
+
+        var dock = Services.GetRequiredService<ShellDockState>();
+        cut.WaitForAssertion(() => Assert.Contains(dock.AllKeys(), k => k.Label == "Cancel booking"));
+        Assert.DoesNotContain(dock.AllKeys(), k => k.Label is "Edit" or "Cancel");
+        Assert.DoesNotContain("Ірина Шевчук", cut.Markup);
+        Assert.Equal(0, _signUpClient!.Calls);
+    }
+
+    [Fact]
+    public void OwnerNotBooked_AsSpace_ShowsTheRoster_AndTheHostKeys_Control()
+    {
+        var id = Guid.NewGuid();
+        var tenantId = Guid.NewGuid();
+        UseClient(new EventDetailViewModel(id, "Ранкова Hatha", Upcoming, Upcoming.AddHours(1), "My Studio", tenantId, "Олена", null, 8, 4, "BookingOpen", null, null));
+        UseSignUps(Person("Ірина Шевчук"));
+        ActivateHostFacet();
+
+        var cut = Render<CascadingValue<Task<AuthenticationState>>>(ps => ps
+            .Add(p => p.Value, Task.FromResult(new AuthenticationState(HostUser(Guid.NewGuid(), tenantId))))
+            .AddChildContent<EventDetailPage>(cps => cps.Add(p => p.SlotId, id)));
+
+        var dock = Services.GetRequiredService<ShellDockState>();
+        cut.WaitForAssertion(() => Assert.Contains("Ірина Шевчук", cut.Markup));
+        Assert.Contains(dock.AllKeys(), k => k.Label == "Edit");
+    }
 }
