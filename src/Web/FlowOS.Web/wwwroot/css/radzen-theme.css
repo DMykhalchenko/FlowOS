@@ -723,6 +723,9 @@
     --dock-h:      calc(73px + max(env(safe-area-inset-bottom) - 10px, 8px));
     --dock-fade-ramp: 72px;
     --dock-fade-h: calc(var(--dock-h) + var(--dock-fade-ramp));
+    /* The filter's round button (FlowFilter .ff-fab) floats over the right edge of a phone page: a surface that centres text
+       over its own area keeps clear of it by this width plus the gap, instead of a number fitted to one screen (D13-S2). */
+    --fab-size: 56px;
 
     /* auth-dock (.adk keys, min-height 44px + 5px padding top/bottom) is a second, unrelated bottom
        bar. --bottom-bar-h is the shared clearance any transient bottom-anchored overlay (the consent

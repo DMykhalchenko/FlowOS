@@ -968,7 +968,9 @@
         position: sticky;
         top: 0;
         z-index: 3;
-        background: color-mix(in srgb, var(--paper) 94%, transparent);
+        /* The page's own gradient, fixed to the viewport exactly as the page paints it (html: --bg-grad over the whole screen), so the pinned unit has the tone of the page at its place and shows no edge or band
+           where it ends — the board has no strip behind the grid or the list (22b §9, owner 2026-10-22). It stays opaque: what scrolls beneath it must not show through. */
+        background: var(--paper) var(--bg-grad) fixed;
     }
 
     .fcal-shell--phone .fcal-period {
@@ -990,14 +992,32 @@
         color: var(--sumi-2);
     }
 
-    .fcal-shell--phone .fcal-toolbar ::deep .seg-item.seg-on { color: var(--take-ink); }
-    .fcal-shell--phone .fcal-toolbar ::deep .seg-line { display: block; }
+    /* The board draws the tabs as buttons with a bottom border — 1px quiet, 2px take on the active one (CalendarMonth / Calendar). The indicator is that border, part of the tab itself: nothing is
+       positioned or sized apart from the active label, so it cannot drift from it on a screen of another width (D13-S2, owner 2026-10-22). */
+    .fcal-shell--phone .fcal-toolbar ::deep .seg-item {
+        border-bottom: 1px solid color-mix(in srgb, var(--sumi) 13%, transparent);
+    }
 
-    /* The month is a block of numbers; the list of the days is under it (C6b), so the shell is no longer one screen tall. */
-    .fcal-shell--phone.fcal-shell--month {
+    .fcal-shell--phone .fcal-toolbar ::deep .seg-item.seg-on {
+        color: var(--take-ink);
+        border-bottom: 2px solid var(--take);
+    }
+
+    .fcal-shell--phone .fcal-toolbar ::deep .seg-line,
+    .fcal-shell--phone .fcal-toolbar ::deep .seg-divided::before { display: none; }
+
+    /* D13-S2 (owner 2026-10-22): the phone calendar is a flex COLUMN — the header, the strip or grid, then the list area (flex: 1). The shell is at least as tall as its container (the page's own box,
+       already above the dock) and grows past it when the rows do, so nothing below the grid is placed by a number fitted to one screen. */
+    .fcal-shell--phone {
+        display: flex;
+        flex-direction: column;
+        gap: 0;
         height: auto;
         min-height: 0;
+        flex: 1 0 auto;
     }
+
+    .fcal-shell--phone .fcal-grid { flex: 0 0 auto; }
 
     .fcal-shell--phone .fcal-grid {
         grid-auto-rows: 46px;
@@ -1090,7 +1110,9 @@
     .fcal-shell--phone .fcal-panel { display: none; }
 
     .fcal-shell--phone .fcal-bydays {
-        display: block;
+        display: flex;
+        flex-direction: column;
+        flex: 1 1 auto;
         padding: 12px 0 0;   /* the page's own 16px is the board's inset; the old 16px made the day headers 32px from the edge (#8263) */
     }
 
@@ -1186,8 +1208,6 @@
     .fcal-shell--phone .fcal-pstate-bar--hdr { width: 72px; }
 
     /* The empty and the failed week sit well below the strip, centred, the one move under the text (the boards' own values). */
-    .fcal-shell--phone .fcal-pstate.fcal-pstate--week { padding-top: 220px; text-align: center; }
-    .fcal-shell--phone .fcal-pstate.fcal-pstate--week .fcal-pstate-actions { justify-content: center; }
 }
 
 /* C6d (#8201) — the phone month's Loading / Error / Empty (boards CalendarMonthLoading / -Error / -Empty), behind Release.Calendar.PhoneBoards, below 768 only. Values are the boards' own inline
@@ -1201,8 +1221,23 @@
     .fcal-shell--phone .fcal-pstate-title { font: 600 22px/1.2 var(--display); color: var(--sumi); }
 
     /* Board CalendarMonthEmpty (owner 2026-10-22, «день без занять»): the empty DAY under the grid is centred and sits well below it, with the one move under the text. */
-    .fcal-shell--phone .fcal-pstate--day { padding-top: 150px; text-align: center; }
-    .fcal-shell--phone .fcal-pstate--day .fcal-pstate-actions { justify-content: center; }
+    .fcal-shell--phone .fcal-byday { display: flex; flex-direction: column; flex: 1 1 auto; }
+
+    /* D13-S2: an empty day or week is centred INSIDE the list area (the space left under the grid or the strip), clear of the filter's button on the right. */
+    .fcal-shell--phone .fcal-pstate--day,
+    .fcal-shell--phone .fcal-pstate.fcal-pstate--week {
+        flex: 1 1 auto;
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        justify-content: center;
+        padding: 0 20px;
+        padding-inline-end: calc(var(--fab-size) + 16px);
+        text-align: center;
+    }
+
+    .fcal-shell--phone .fcal-pstate--day .fcal-pstate-actions,
+    .fcal-shell--phone .fcal-pstate.fcal-pstate--week .fcal-pstate-actions { justify-content: center; }
 
     .fcal-shell--phone .fcal-pstate-sub { margin-top: 4px; font-size: 14px; color: var(--sumi-2); }
 

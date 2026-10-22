@@ -1,0 +1,77 @@
+// SPDX-License-Identifier: Apache-2.0
+using System.Text.RegularExpressions;
+
+namespace FlowOS.Tests.Component;
+
+// D13-S2 (owner 2026-10-22, #8293): the phone calendar's layout is derived from the screen, not fitted to the board's 844 px. A component test cannot lay a page out, so what it can hold is the STYLE:
+// the numbers that were fitted are gone and the rules that replace them are there. The measured half is a probe in a browser (.claude/skills/verify/scripts/probe-8293-calendar-phone-layout.js), run at
+// 360x800, 390x844 and 430x932 — it is what says the button is above the dock and the tab's border is centred on its label.
+public sealed partial class CalendarPhoneLayoutCssGuardTests
+{
+    [GeneratedRegex(@"\.fcal-pstate(?:--day|\.fcal-pstate--week)\b[^{]*\{[^}]*(?:padding-top|margin-top)\s*:\s*\d+px", RegexOptions.Singleline)]
+    private static partial Regex EmptyStateOffsetInPx();
+
+    [GeneratedRegex(@"\.fcal-shell--phone \.fcal-pstate--day,\s*\.fcal-shell--phone \.fcal-pstate\.fcal-pstate--week\s*\{[^}]*flex:\s*1 1 auto[^}]*justify-content:\s*center[^}]*padding-inline-end:\s*calc\(var\(--fab-size\) \+ 16px\)", RegexOptions.Singleline)]
+    private static partial Regex EmptyStateCentredInTheListArea();
+
+    [GeneratedRegex(@"\.fcal-shell--phone \.fcal-toolbar ::deep \.seg-item\.seg-on\s*\{[^}]*border-bottom:\s*2px solid var\(--take\)", RegexOptions.Singleline)]
+    private static partial Regex ActiveTabCarriesItsOwnBorder();
+
+    [GeneratedRegex(@"\.fcal-shell--phone \.fcal-toolbar ::deep \.seg-line[^{]*\{[^}]*display:\s*none", RegexOptions.Singleline)]
+    private static partial Regex SlidingLineIsOffOnThePhone();
+
+    [GeneratedRegex(@"\.fcal-shell--phone \.fcal-pin\s*\{[^}]*background:\s*var\(--paper\) var\(--bg-grad\) fixed", RegexOptions.Singleline)]
+    private static partial Regex PinnedUnitIsOnThePageGradient();
+
+    [Fact]
+    public void TheEmptyDayAndWeek_AreNotPlacedByANumberFittedToAScreen()
+    {
+        var css = Calendar();
+
+        Assert.Matches(EmptyStateCentredInTheListArea(), css);   // the positive half: what places them instead
+        Assert.DoesNotMatch(EmptyStateOffsetInPx(), css);
+    }
+
+    [Fact]
+    public void ThePhoneShell_IsAFlexColumnChain_AtLeastAsTallAsItsContainer_AndGrowsWithItsContent()
+    {
+        Assert.Matches(@"\.fcal-shell--phone\s*\{[^}]*display:\s*flex[^}]*flex-direction:\s*column[^}]*min-height:\s*0[^}]*flex:\s*1 0 auto", Calendar());
+        var app = File.ReadAllText(Path.Combine(Web(), "wwwroot", "css", "app.css"));
+        Assert.Matches(@"\.flow-content > \.cal-shell:has\(\.fcal-shell--phone\)\s*\{[^}]*display:\s*flex[^}]*height:\s*auto[^}]*min-height:\s*100%", app);
+        Assert.Matches(@"\.fmd-master\s*\{[^}]*flex:\s*1 0 auto", app);   // no link of the chain is a fixed `height: 100%` that lets the content overflow past the page's reserve
+    }
+
+    [Fact]
+    public void TheActiveTab_IsItsOwnBorder_NotALineSizedAndPlacedApart()
+    {
+        var css = Calendar();
+
+        Assert.Matches(ActiveTabCarriesItsOwnBorder(), css);
+        Assert.Matches(SlidingLineIsOffOnThePhone(), css);
+    }
+
+    [Fact]
+    public void ThePinnedUnit_IsOnThePageGradient_SoNoStripShowsBehindTheGridAndTheList()
+    {
+        Assert.Matches(PinnedUnitIsOnThePageGradient(), Calendar());
+    }
+
+    [Fact]
+    public void TheGuards_CanSayNo()
+    {
+        Assert.Matches(EmptyStateOffsetInPx(), ".fcal-shell--phone .fcal-pstate--day { padding-top: 150px; text-align: center; }");
+        Assert.Matches(EmptyStateOffsetInPx(), ".fcal-shell--phone .fcal-pstate.fcal-pstate--week { padding-top: 220px; }");
+        Assert.DoesNotMatch(ActiveTabCarriesItsOwnBorder(), ".fcal-shell--phone .fcal-toolbar ::deep .seg-item.seg-on { color: var(--take-ink); }");
+        Assert.DoesNotMatch(PinnedUnitIsOnThePageGradient(), ".fcal-shell--phone .fcal-pin { background: color-mix(in srgb, var(--paper) 94%, transparent); }");
+    }
+
+    private static string Calendar() => File.ReadAllText(Path.Combine(Web(), "Components", "Shared", "FlowCalendar.razor.css"));
+
+    private static string Web()
+    {
+        var dir = new DirectoryInfo(AppContext.BaseDirectory);
+        while (dir is not null && !File.Exists(Path.Combine(dir.FullName, "FlowOS.sln")))
+            dir = dir.Parent;
+        return Path.Combine(dir?.FullName ?? throw new InvalidOperationException("FlowOS.sln not found above the test assembly."), "src", "Web", "FlowOS.Web");
+    }
+}

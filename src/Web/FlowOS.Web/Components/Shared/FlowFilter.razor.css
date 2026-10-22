@@ -11,8 +11,8 @@
 
 .ff-fab {
     bottom: calc(var(--dock-h) + 15px);
-    width: 56px;
-    height: 56px;
+    width: var(--fab-size);
+    height: var(--fab-size);
     padding: 0;
     border-radius: 50%;
     border: 1px solid var(--glass-border);

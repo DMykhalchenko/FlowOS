@@ -501,6 +501,25 @@ public sealed class FlowCalendarTests : FlowOSTestContext
         Assert.EndsWith($"/admin/schedule/new?date={StudioToday:yyyy-MM-dd}", Services.GetRequiredService<NavigationManager>().Uri);
     }
 
+    // Owner 2026-10-22 (11:25), board CalendarMonthEmpty: over a day with no classes there is no header «Сьогодні · …» — the message IS the header. A day WITH classes keeps its header (the next test).
+    [Fact]
+    public async Task PhoneMonth_AnEmptyDay_HasNoDayHeaderOverIt()
+    {
+        var cut = await RenderPhoneMonth(true);
+
+        Assert.NotEmpty(cut.FindAll(".fcal-pstate--day"));   // the positive half: the empty block is what is on screen
+        Assert.Empty(cut.FindAll(".fcal-byday-hdr"));
+    }
+
+    [Fact]
+    public async Task PhoneMonth_ADayWithClasses_KeepsItsHeader_AndHasNoEmptyBlock()
+    {
+        var cut = await RenderPhoneMonth(true, MakeItem("Alpha class", StudioToday));
+
+        Assert.Single(cut.FindAll(".fcal-byday-hdr"));
+        Assert.Empty(cut.FindAll(".fcal-pstate--day"));
+    }
+
     [Fact]
     public async Task PhoneMonth_AnEmptyDay_OfSomeoneWhoCannotCreate_OnlySaysToPickAnotherDay()
     {
