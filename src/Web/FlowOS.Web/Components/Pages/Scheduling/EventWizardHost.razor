@@ -48,7 +48,7 @@
     }
     else if (_step == 5)
     {
-        <EventWizardReviewStep Model="_model" Halls="Halls" Rentals="Rentals" Instructors="Instructors" Disciplines="Disciplines" OnEdit="GoToAsync" StudioTrialPolicy="StudioTrialPolicy" OwnName="@OwnName" />
+        <EventWizardReviewStep Model="_model" Halls="Halls" Rentals="Rentals" Instructors="Instructors" Disciplines="Disciplines" OnEdit="GoToAsync" StudioTrialPolicy="StudioTrialPolicy" OwnName="@OwnName" OnDuplicate="OnDuplicate" />
     }
 </FlowWizardShell>
 
@@ -100,6 +100,9 @@
     [Parameter] public EventWizardModel? Existing { get; set; }
 
     [Parameter] public EventCallback<EventWizardModel> OnSave { get; set; }
+
+    // #8251 — «Дублювати заняття» on the edit overview (board EditOverviewClone); the page decides where it goes.
+    [Parameter] public EventCallback OnDuplicate { get; set; }
 
     private bool _isEdit;
     private int _step = 1;

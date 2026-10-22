@@ -5325,4 +5325,10 @@ The links work for 24 hours, each of them once. Nothing happens to your account 
   <data name="Feed.ClientsInvite" xml:space="preserve">
     <value>Invite</value>
   </data>
+  <data name="Detail.AddShort" xml:space="preserve">
+    <value>+ Add</value>
+  </data>
+  <data name="Detail.CancelBooking" xml:space="preserve">
+    <value>Cancel booking</value>
+  </data>
 </root>
