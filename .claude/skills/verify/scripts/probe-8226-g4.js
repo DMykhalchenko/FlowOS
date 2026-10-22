@@ -2,12 +2,11 @@
 // #8226 group 4 — board vs real screen: a clipped screenshot of each and the computed styles of the title, the primary action, the first input and the logo.
 // Usage: node probe-8226-g4.js <wsPort> <appBase> <boardBase> <outDir> <W>x<H> <shotId,...|all>   (accounts are the demo-seed logins below)
 const fs = require('fs');
-const { connect, setup, nav, sleep, evaluate, fillAndSubmitLogin, setDeviceMetrics, setTheme, clickSelector } = require('./_cdp');
+const { connect, setup, nav, sleep, evaluate, fillAndSubmitLogin, setDeviceMetrics, setTheme } = require('./_cdp');
 
 const [port, base, boards, outDir, vp, only] = process.argv.slice(2);
 const [W, H] = vp.split('x').map(Number);
 const STUDENT = ['s2.student@demo.flowos.ua', 'Demo!S2#2026'];
-const TEACHER = ['s6.teacher@demo.flowos.ua', 'Demo!S6#2026'];
 
 // id, board (phone) , desk board, live route, account, optional pre-step run in the page
 const SHOTS = [
