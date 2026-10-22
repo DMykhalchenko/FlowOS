@@ -18,6 +18,9 @@ public interface IPersonOccurrenceRelationRepository
 
     Task<IReadOnlyList<PersonOccurrenceRelation>> ListBySlotAsync(ScheduleSlotId slotId, CancellationToken cancellationToken);
 
+    // «Календар» and «Актуальне»: one query by person and period, served by the (person, start) index.
+    Task<IReadOnlyList<PersonOccurrenceRelation>> ListByActorAndPeriodAsync(PlatformActorId actorId, DateTimeOffset fromUtc, DateTimeOffset toUtc, CancellationToken cancellationToken);
+
     Task<IReadOnlyList<PersonOccurrenceRelation>> ListByActorAsync(PlatformActorId actorId, CancellationToken cancellationToken);
 
     // The coming published classes an instructor leads (drafts and cancelled ones are nobody's class).

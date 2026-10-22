@@ -984,6 +984,8 @@ builder.Services.AddScoped<IOutboxEventHandler, FlowOS.Web.Scheduling.Occurrence
 // ... and the Booking and CRM side (slice 1b): bookings, the queue, an accepted client invitation.
 builder.Services.AddScoped<FlowOS.Web.Scheduling.OccurrenceRelationActorResolver>();
 builder.Services.AddScoped<FlowOS.Web.Scheduling.OccurrenceRelationRebuilder>();
+builder.Services.AddScoped<FlowOS.Web.Scheduling.IFollowedOccurrences, FlowOS.Web.Scheduling.FollowedOccurrences>();
+builder.Services.AddScoped<FlowOS.Web.Scheduling.PersonOccurrenceReader>();
 builder.Services.AddScoped<IOutboxEventHandler, FlowOS.Web.Scheduling.BookingConfirmedOccurrenceRelationHandler>();
 builder.Services.AddScoped<IOutboxEventHandler, FlowOS.Web.Scheduling.BookingCancelledOccurrenceRelationHandler>();
 builder.Services.AddScoped<IOutboxEventHandler, FlowOS.Web.Scheduling.WaitlistEntryCreatedOccurrenceRelationHandler>();
