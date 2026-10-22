@@ -24,6 +24,7 @@ using FlowOS.Web.Booking;
 using FlowOS.Web.Components.Shared;
 using FlowOS.Web.Payments;
 using Microsoft.Extensions.DependencyInjection;
+using ClientOrigin = FlowOS.Modules.CRM.Domain.ValueObjects.ClientOrigin;
 
 namespace FlowOS.Web.Scheduling;
 
@@ -764,7 +765,7 @@ public sealed class EventDetailClient : IEventDetailClient
         try
         {
             var command = await sp.GetRequiredService<FlowOS.Web.Booking.ILinkedClientCommandLookup>()
-                .ForAsync(tenantId, actor, cancellationToken).ConfigureAwait(false);
+                .ForAsync(tenantId, actor, ClientOrigin.Booking, cancellationToken).ConfigureAwait(false);
             return await sp.GetRequiredService<ResolveOrCreateLinkedClientHandler>()
                 .HandleAsync(command, cancellationToken).ConfigureAwait(false);
         }

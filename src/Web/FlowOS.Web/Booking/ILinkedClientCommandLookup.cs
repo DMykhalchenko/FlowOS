@@ -2,6 +2,7 @@
 using FlowOS.BuildingBlocks.Domain.Platform;
 using FlowOS.BuildingBlocks.Domain.Tenancy;
 using FlowOS.Modules.CRM.Application.Commands;
+using FlowOS.Modules.CRM.Domain.ValueObjects;
 
 namespace FlowOS.Web.Booking;
 
@@ -9,5 +10,6 @@ namespace FlowOS.Web.Booking;
 // account it books as without standing up Identity and the profile clients behind it.
 public interface ILinkedClientCommandLookup
 {
-    Task<ResolveOrCreateLinkedClientCommand> ForAsync(TenantId tenantId, PlatformActorId actorId, CancellationToken cancellationToken);
+    // `origin` is required on purpose: the client this command may create keeps it for good, so every caller says how the person arrived (DEC-277 D27-S1).
+    Task<ResolveOrCreateLinkedClientCommand> ForAsync(TenantId tenantId, PlatformActorId actorId, ClientOrigin origin, CancellationToken cancellationToken);
 }

@@ -31,8 +31,8 @@ public sealed record ResolveOrCreateLinkedClientCommand(
     string? DisplayName = null,
     string? Phone = null,
     // DEC-277 D27-S1 — how this person reached the list, recorded only when a NEW client is created (steps 1 and 2
-    // above change no origin). Booking is the ordinary path; the conductor's phone add passes ConductorPhone.
-    ClientOrigin Origin = ClientOrigin.Booking);
+    // above change no origin). Null is «not recorded», never a guess: a caller that does not say leaves the chip empty.
+    ClientOrigin? Origin = null);
 
 public sealed class ResolveOrCreateLinkedClientHandler
 {

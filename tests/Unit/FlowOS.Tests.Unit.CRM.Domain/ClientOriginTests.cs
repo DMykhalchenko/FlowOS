@@ -53,6 +53,7 @@ public sealed class ClientOriginTests
     [InlineData(ClientOrigin.ConductorPhone, "ConductorPhone")]
     [InlineData(ClientOrigin.Guest, "Guest")]
     [InlineData(ClientOrigin.Manual, "Manual")]
+    [InlineData(ClientOrigin.Membership, "Membership")]
     public void TheStoredNames_AreStable(ClientOrigin origin, string stored)
     {
         Assert.Equal(stored, origin.ToString());

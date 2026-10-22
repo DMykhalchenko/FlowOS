@@ -37,19 +37,31 @@ public sealed class ClientOriginHandlerTests
         Assert.Equal(ClientOrigin.Guest, (await clients.FindAsync(id, Tenant, CancellationToken.None))!.Origin);
     }
 
-    [Fact]
-    public async Task LinkedClient_DefaultsToBooking_AndTheConductorsPhoneAddSaysSo()
+    // The command records the origin its caller names and NOTHING when the caller names none — never a guess that would
+    // stay on the row for good.
+    [Theory]
+    [InlineData(ClientOrigin.Booking)]
+    [InlineData(ClientOrigin.ConductorPhone)]
+    [InlineData(ClientOrigin.Membership)]
+    public async Task LinkedClient_RecordsTheOriginTheCallerNames(ClientOrigin origin)
     {
         var clients = new FakeClientRepository();
-        var handler = new ResolveOrCreateLinkedClientHandler(clients);
 
-        var booked = await handler.HandleAsync(
-            new ResolveOrCreateLinkedClientCommand(Tenant, PlatformActorId.New(), "booked@example.test"), CancellationToken.None);
-        var atTheDoor = await handler.HandleAsync(
-            new ResolveOrCreateLinkedClientCommand(Tenant, PlatformActorId.New(), "door@example.test", Origin: ClientOrigin.ConductorPhone), CancellationToken.None);
+        var id = await new ResolveOrCreateLinkedClientHandler(clients).HandleAsync(
+            new ResolveOrCreateLinkedClientCommand(Tenant, PlatformActorId.New(), "someone@example.test", Origin: origin), CancellationToken.None);
 
-        Assert.Equal(ClientOrigin.Booking, (await clients.FindAsync(booked, Tenant, CancellationToken.None))!.Origin);
-        Assert.Equal(ClientOrigin.ConductorPhone, (await clients.FindAsync(atTheDoor, Tenant, CancellationToken.None))!.Origin);
+        Assert.Equal(origin, (await clients.FindAsync(id, Tenant, CancellationToken.None))!.Origin);
+    }
+
+    [Fact]
+    public async Task LinkedClient_WithNoOriginNamed_HasNone()
+    {
+        var clients = new FakeClientRepository();
+
+        var id = await new ResolveOrCreateLinkedClientHandler(clients).HandleAsync(
+            new ResolveOrCreateLinkedClientCommand(Tenant, PlatformActorId.New(), "someone@example.test"), CancellationToken.None);
+
+        Assert.Null((await clients.FindAsync(id, Tenant, CancellationToken.None))!.Origin);
     }
 
     // Linking a record the host typed in earlier is not a new origin: «вручну» stays «вручну», and a record with

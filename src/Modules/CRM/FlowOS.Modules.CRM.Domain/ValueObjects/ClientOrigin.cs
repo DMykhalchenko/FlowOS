@@ -14,4 +14,6 @@ public enum ClientOrigin
     Guest,
     // «вручну» — the host typed the person in (CreateClientCommand).
     Manual,
+    // «абонемент» — the person bought a membership before ever booking (MembershipPurchaseClient).
+    Membership,
 }
