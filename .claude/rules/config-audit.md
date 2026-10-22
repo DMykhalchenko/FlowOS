@@ -14,7 +14,7 @@ paths:
 
 Re-run this checklist (not the whole of `CLAUDE.md`) on the next audit — it exists so that pass
 does not re-walk ground already covered. Prior systematic pass: #4347. Full pass: #5633, 2026-09-14.
-Corrections against the Claude Code docs as of 2026-09-25 (CLI 2.1.282): #6260 — the `Monitor`
+Latest pass: #8347, 2026-10-22 (CLI 2.1.308, first block below the Slack paragraph). Corrections against the Claude Code docs as of 2026-09-25 (CLI 2.1.282): #6260 — the `Monitor`
 recipe, the read-only-subagent claim, the Chrome DevTools plugin, the GitHub MCP wording, and the two
 rows below that had shipped. Hook wiring against the same docs: #6259 — `if` filters, `async`,
 `filter-build-output` no longer self-approving, and the `StopFailure`/`PostModelSwitch` rows below
@@ -54,6 +54,13 @@ it to Slack via the release topic (flowos-ops#2251) and the changelog (flowos-op
 client banner would duplicate that and fire per session rather than per window. No `.claude/rules/hooks.md`
 change, because no banner was added. Revisit only if a stored freeze flag appears that a banner could
 honestly read.
+
+**#8347 (2026-10-22, CLI 2.1.308) — re-audit against the docs fetched that day.** Changelog 2.1.282–2.1.294 was **not read** (the fetch was cut off inside 2.1.295), so "no change" below means "none found in what was read", not "none exist".
+- **Unchanged, verified against the current docs:** `Monitor` is still capped at 30 minutes and documents no `persistent` parameter (default deadline 5 minutes) — the `CLAUDE.md` re-arm recipe stands. Plain `PostToolUse` stdout still reaches the agent only via `hookSpecificOutput.additionalContext` (or `updatedToolOutput`, or exit 2). `Bash(git push *)` does not match `git -C . push …` / `git -c k=v push …`; the docs call it not a security boundary, which is why `block-push-main` inspects the command itself.
+- **Fixed:** `.claude/rules/hooks.md` had no section for `suite-reach`, `session-end-reap-watch` (and its shared `watch-ownership.sh`) or `statusline`, all wired in `settings.json` — added. The deny rules `Bash(git push * main:*)` / `master:*` raised a startup warning; now `main*` / `master*` (owner-observed). **Side effect worth knowing:** `main*` also matches a branch named `main-fix`; pushing one is denied until the rule is tightened to `Bash(git push * main)` plus the explicit refspec forms already listed.
+- **New, decided:** hook `onFailure: "block"` (2.1.295), `asyncRewake`, `updatedToolOutput` for every tool, `classifierContext` (2.1.236) — no current need; `filter-build-output` stays a `PreToolUse` rewrite for the reason in `hooks.md`. Subagent `omitClaudeMd` (2.1.271), `autoCompactWindow` (2.1.296), `maxTurns` — considered for the five reviewers, **not adopted**: they rely on the `AGENTS.md` rules, and no cost complaint justifies the quality risk (same call as `effort`/`model` above). Skill frontmatter `paths`, `when_to_use`, `disallowed-tools`: unused, no need.
+- **Unverified, left as is:** whether `if` sees through `env`/`timeout` on 2.1.308 (the docs are silent; `hooks.md` carries the 2.1.282 measurement); which hook events were added since 2.1.282 (the docs list 33 — the eleven this repo wires or has decided on are unchanged).
+- **Filed, not fixed here:** `.claude/skills/verify/SKILL.md` is 22,714 bytes (~5.7k tokens at the bytes/4 estimate `compact-skill-guard` uses), over the ~5k-token re-attach budget — it was 47,760 bytes at #4713. Splitting it into reference files is its own change.
 
 **Checked and found current (no drift):**
 - `.claude/agents/*.md` ↔ CLAUDE.md's Subagents table: 9/9 match, no orphans either side.
