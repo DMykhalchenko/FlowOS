@@ -152,3 +152,7 @@ reaching this page always means arriving via a specific event's own detail first
 ## #7170 — group order
 
 The persisted fields follow the shared order (canon `component-canon.md` §4a-event): Дисципліна → timing → read-only Адреса → Місткість, Ціна → Опис, with **no group captions** (#7208 removed them on the create and edit forms alike). Формат is create-only (INV-SCH-011), so it is not drawn here and no Pro marker applies.
+
+## «Дублювати заняття» (#8251)
+
+Board `EditOverviewClone`: the way to a copy lives inside «Змінити» — a row at the foot of the form, «Дублювати заняття / нове з тими ж налаштуваннями» (`EventDuplicateRow`), going to `/practitioner/events/new?from=<SlotId>` without saving this edit. It replaces the dock key on `EventDetail` (kept there only for a class that has begun).
