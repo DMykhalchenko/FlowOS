@@ -2,6 +2,13 @@
 
 Board: `canvas/Students.html`, `canvas/StudentCard.html`, `canvas/StudentCardNoContact.html`, `canvas/ImportClients.html`, `canvas/DeskStudents.html`, `canvas/DeskMyStudents.html`, `canvas/DeskPeopleMap.html`, `canvas/MyStudents.html`, `canvas/MyStudentsEmpty.html` — via `docs/ui/redesign/board-index.md`; the old `mockup.html` was removed (#8174).
 
+> **«Учні» on the desktop — the segments and the origin, as the owner settled them (chat, 2026-10-22, to the holder of #8286).**
+> - **Segments (D27-K5, D27-S3), disjoint, counted from the FIRST visit with one threshold constant, 30 days:** *Нові* — the first visit not earlier than 30 days ago; *Ходять* — at least one visit in the last 30 days and not new; *Зникли* — the last visit more than 30 days ago. «Нові» is NOT «the relationship began in the last 30 days».
+> - **Two rules the owner added when settling it:** a **deactivated** client is in no segment — only in «Усі»; a person in the list who has **never visited** is also only in «Усі».
+> - **«Звідки» for the existing rows is derived from FACTS only, no guessing** (the list of origins: D27-S1): a linked actor and a booking → «запис»; a membership purchased with no booking → «абонемент»; created through `CreateClientCommand` → «вручну» (only if the log keeps that — otherwise not derived); everything else stays EMPTY: no chip in the row, only the date in «Звідки в списку». The rule and the number of rows left empty go into the PR of the migration.
+> - **«Ходить з …»** is from the first visit (the same source as the segments); for a person with no visits it reads «у списку з <date>», the start of the relationship.
+> - **Built in steps (#8286):** step 1 — the title «Учні» with the space's plate, «+ Додати учня» at the top right, no «Період», and the table with ONLY the columns that have data («Учень», «Стан»: «Запросити» for a person with no account); the columns «Звідки», «Останнє», «Відв.», the segments and the chips are not drawn until their readers exist.
+
 > **D27 (DEC-276, DEC-277, owner 2026-10-13):** the list shows the source tag «Звідки» and the segments Нові · Ходять · Зникли by attendance (30 days); a person without an account has a dashed avatar and «Запросити»; students of a renter's slot are not here.
 
 > **D25 (DEC-271, DEC-272, owner 2026-10-13):** the student card has «Написати», «Подзвонити» only with a disclosed phone (no `mailto:`), five rows, the note (owner and administrators), «Записати»; the word «борг» is replaced by «чекає N ₴».
