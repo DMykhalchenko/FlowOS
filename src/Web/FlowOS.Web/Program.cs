@@ -983,6 +983,7 @@ builder.Services.AddScoped<IOutboxEventHandler, FlowOS.Web.Scheduling.PlatformAc
 builder.Services.AddScoped<IOutboxEventHandler, FlowOS.Web.Scheduling.OccurrenceRelationAccountErasureHandler>();
 // ... and the Booking and CRM side (slice 1b): bookings, the queue, an accepted client invitation.
 builder.Services.AddScoped<FlowOS.Web.Scheduling.OccurrenceRelationActorResolver>();
+builder.Services.AddScoped<FlowOS.Web.Scheduling.OccurrenceRelationRebuilder>();
 builder.Services.AddScoped<IOutboxEventHandler, FlowOS.Web.Scheduling.BookingConfirmedOccurrenceRelationHandler>();
 builder.Services.AddScoped<IOutboxEventHandler, FlowOS.Web.Scheduling.BookingCancelledOccurrenceRelationHandler>();
 builder.Services.AddScoped<IOutboxEventHandler, FlowOS.Web.Scheduling.WaitlistEntryCreatedOccurrenceRelationHandler>();
@@ -1483,6 +1484,14 @@ if (applyMigrations)
     await FlowOS.Web.Payments.ClientKindClassificationBackfillJob.RunAsync(
         sp.GetRequiredService<PaymentsDbContext>(),
         sp.GetRequiredService<ILoggerFactory>().CreateLogger("FlowOS.Web.Payments.ClientKindClassificationBackfillJob"));
+
+    // DEC-377 / #8294 — the person · occurrence read model: an exact rebuild from the outbox log, or only its check. OFF unless asked
+    // for, by setting Scheduling:OccurrenceRelations:Rebuild to "check" (replays inside a transaction that is rolled back and logs
+    // the drift) or "rebuild" (commits when no handler failed). The first fill after a deploy is "rebuild"; set it back afterwards.
+    await FlowOS.Web.Scheduling.OccurrenceRelationRebuildJob.RunAsync(
+        builder.Configuration["Scheduling:OccurrenceRelations:Rebuild"],
+        sp.GetRequiredService<FlowOS.Web.Scheduling.OccurrenceRelationRebuilder>(),
+        sp.GetRequiredService<ILoggerFactory>().CreateLogger("FlowOS.Web.Scheduling.OccurrenceRelationRebuildJob"));
 }
 
 // Platform administrators (#3567) — OUTSIDE the applyMigrations block, for the same reason as the
