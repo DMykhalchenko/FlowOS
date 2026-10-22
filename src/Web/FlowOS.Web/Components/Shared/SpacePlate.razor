@@ -1,0 +1,30 @@
+@* SPDX-License-Identifier: Apache-2.0 *@
+@using FlowOS.BuildingBlocks.Domain.Tenancy
+@using FlowOS.Web.Components
+@inject ShellSpaceNameState SpaceName
+@inject FlowOS.Web.Admin.IStudioSettingsClient StudioSettings
+
+@* The plate of the space above a space screen's title («ПД · ПРОСТІР ДИХАННЯ», board DeskStudents): the monogram and the name in small capitals. The name is read once per circuit (ShellSpaceNameState,
+   through the settings client's own child scope — ADR-0014); until it is read, or if it cannot be, nothing is drawn. *@
+@if (_name is not null)
+{
+    <p class="sp-plate"><span class="sp-mono" aria-hidden="true">@ShellSpaceNameState.Monogram(_name)</span><span class="sp-name">@_name</span></p>
+}
+
+@code {
+    [Parameter, EditorRequired] public TenantId Tenant { get; set; }
+
+    private string? _name;
+
+    protected override async Task OnParametersSetAsync()
+    {
+        try
+        {
+            _name = await SpaceName.GetAsync(Tenant, async t => (await StudioSettings.GetAsync(t, CancellationToken.None))?.Name);
+        }
+        catch (Exception)
+        {
+            _name = null;   // a plate that cannot be read is no plate, never a failed screen
+        }
+    }
+}

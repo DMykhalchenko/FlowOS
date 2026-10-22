@@ -122,11 +122,11 @@
             </div>
         }
     </div>
-        @if (PhoneBoards && _mode == CalendarMode.Week && !RangeMode && _state == CalState.Loaded && _weekDays.Count > 0)
+        @if (PhoneBoards && _mode == CalendarMode.Week && !RangeMode)
         {
             @* C6e (board Calendar): below 768 the week is a strip of its seven days — the weekday over the number, a dot where the day has classes, the picked day underlined — over the classes BY DAY. *@
             <div class="fcal-wstrip" role="group" aria-label="@Localizer["Calendar.WeekStrip"]">
-                @foreach (var sd in _weekDays)
+                @foreach (var sd in StripDays)
                 {
                     var stripDay = sd;
                     <button type="button" class="fcal-wstrip-day @(stripDay.Date == StripDay ? "fcal-wstrip-day--sel" : null)" aria-pressed="@(stripDay.Date == StripDay)"
@@ -143,6 +143,49 @@
     @if (ShowLegend && _mode == CalendarMode.Week)
     {
         @LegendStrip
+    }
+
+    @if (PhoneBoards && _mode == CalendarMode.Week && !RangeMode)
+    {
+        @* Owner 2026-10-22 (1.6; boards CalendarWeekLoading / -Error / -Empty): the strip of the seven days stays above each of the three; they are drawn below 768 only (the stylesheet hides
+           them from 768, where the week is the time grid and keeps its own states, and hides the old week skeleton, error and list of empty days below 768). *@
+        @if (_state == CalState.Loading)
+        {
+            <div class="fcal-pstate-skel fcal-pstate-skel--week" aria-busy="true" aria-label="@Localizer["Feed.Loading"]">
+                @foreach (var rows in new[] { 2, 3 })
+                {
+                    <div class="fcal-pwk-hdr"><span class="fcal-pstate-bar fcal-pstate-bar--hdr"></span></div>
+                    @for (var i = 0; i < rows; i++)
+                    {
+                        <div class="fcal-pstate-skel-row"><span class="fcal-pstate-bar fcal-pstate-bar--time"></span><span class="fcal-pstate-bar fcal-pstate-bar--title"></span></div>
+                    }
+                }
+            </div>
+        }
+        else if (_state == CalState.Error)
+        {
+            <div class="fcal-pstate fcal-pstate--week" role="alert">
+                <div class="fcal-pstate-title">@Localizer["Calendar.PhoneError.Title"]</div>
+                <div class="fcal-pstate-sub">@Localizer["Calendar.PhoneError.Hint"]</div>
+                <div class="fcal-pstate-actions">
+                    <button type="button" class="fcal-pstate-btn fcal-pstate-btn--take" @onclick="Reload">@Localizer["Calendar.PhoneError.Retry"]</button>
+                </div>
+            </div>
+        }
+        else if (_state == CalState.Loaded && _weekDays.All(d => d.Items.Count == 0))
+        {
+            var createOn = WeekCreateDate();
+            <div class="fcal-pstate fcal-pstate--week">
+                <div class="fcal-pstate-title">@Localizer["Calendar.PhoneWeekEmpty.Title"]</div>
+                <div class="fcal-pstate-sub">@Localizer[createOn is not null ? "Calendar.PhoneWeekEmpty.HintCreate" : "Calendar.PhoneWeekEmpty.Hint"]</div>
+                @if (createOn is { } createDay)
+                {
+                    <div class="fcal-pstate-actions">
+                        <button type="button" class="fcal-pstate-btn fcal-pstate-btn--take" @onclick="() => OpenCreateOn(createDay)">@Localizer["Calendar.NewClass"]</button>
+                    </div>
+                }
+            </div>
+        }
     }
 
     @if (_state == CalState.Loading && !PhoneMonthStates)
@@ -715,6 +758,30 @@
 
     // «+ Заняття на {date}» of an empty day: the same event form the header's «+ Заняття» opens, on that date.
     private void OpenCreateOn(DateOnly day) => Nav.NavigateTo($"{CreateHref}?date={day:yyyy-MM-dd}");
+
+    // The seven days of the phone week's strip: the loaded week when it is there; while it loads or has failed, the dates of the week on screen with no classes (the strip stays, without dots).
+    private IReadOnlyList<WeekDay> StripDays => _state == CalState.Loaded && _weekDays.Count > 0 ? _weekDays : BareWeekDays();
+
+    private List<WeekDay> BareWeekDays()
+    {
+        var today = StudioTime.Today;
+        var start = StudioTime.ToDisplay(_weekStart).Date;
+        return [.. Enumerable.Range(0, 7).Select(d =>
+        {
+            var day = start.AddDays(d);
+            return new WeekDay(day.ToString("ddd", CultureInfo.CurrentCulture), day.Day.ToString(), DateOnly.FromDateTime(day), day == today, []);
+        })];
+    }
+
+    // «+ Заняття» of an empty phone week: the first day of the week a class can still start on — today or later, never before — and nothing for a creator-less viewer or a week wholly in the past.
+    private DateOnly? WeekCreateDate()
+    {
+        if (!CanCreateFromHeader) return null;
+        var today = DateOnly.FromDateTime(StudioTime.Today);
+        var start = DateOnly.FromDateTime(StudioTime.ToDisplay(_weekStart).Date);
+        var last = start.AddDays(6);
+        return last < today ? null : start > today ? start : today;
+    }
 
     private void OpenCreateToday() => Nav.NavigateTo($"{CreateHref}?date={DateOnly.FromDateTime(StudioTime.Today):yyyy-MM-dd}");
 
@@ -1483,7 +1550,7 @@
 
     // The strip's picked day: the one chosen, else today when the week holds it, else the week's first day.
     private DateOnly? StripDay => _selectedWeekDay
-        ?? (_weekDays.FirstOrDefault(d => d.IsToday)?.Date ?? _weekDays.FirstOrDefault()?.Date);
+        ?? (StripDays.FirstOrDefault(d => d.IsToday)?.Date ?? StripDays.FirstOrDefault()?.Date);
 
     // A tap on the strip picks the day and scrolls to its classes; a day with none just takes the underline. Scrolling is not navigation (owner 2026-10-21): no history entry, and «назад» leaves the
     // calendar. A `#fragment` NavigateTo is not an option — Blazor resolves it against the app's base address and leaves the page (measured: /calendar → /me/feed#…) — so the module scrolls.

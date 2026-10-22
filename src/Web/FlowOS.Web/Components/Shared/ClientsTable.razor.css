@@ -1,0 +1,97 @@
+/* SPDX-License-Identifier: Apache-2.0 */
+/* The table of «Учні» (board DeskStudents): rows across the whole column, the header in small capitals, a line between rows. Tokens only. The sizes are the board's, measured: the avatar 36, the name 15 / 600, the row 58, the header 11 px with .08em tracking. */
+.ct {
+    display: flex;
+    flex-direction: column;
+}
+
+.ct-head,
+.ct-row {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto;
+    align-items: center;
+    column-gap: 16px;
+}
+
+.ct-head {
+    padding: 8px 12px;
+    border-bottom: 1px solid var(--line-1);
+}
+
+.ct-h {
+    color: var(--sumi-2);
+    font-size: 11px;
+    font-weight: 700;
+    letter-spacing: .08em;
+    text-transform: uppercase;
+}
+
+.ct-h--state {
+    text-align: right;
+}
+
+.ct-row {
+    grid-template-columns: 36px minmax(0, 1fr) auto;
+    min-height: 58px;
+    padding: 8px 12px;
+    border: none;
+    border-bottom: 1px solid var(--line-1);
+    background: none;
+    color: var(--sumi);
+    font: inherit;
+    text-align: left;
+    cursor: pointer;
+}
+
+@media (hover: hover) {
+    .ct-row:hover {
+        background: var(--key-press);
+    }
+}
+
+.ct-row:focus-visible {
+    outline: var(--focus-ring);
+    outline-offset: var(--focus-ring-inset);
+}
+
+.ct-av {
+    display: inline-grid;
+    place-items: center;
+    width: 36px;
+    height: 36px;
+    border-radius: 50%;
+    background: var(--paper-1);
+    border: 1px solid var(--line-1);
+    font-size: 12px;
+    font-weight: 600;
+}
+
+.ct-av--none {
+    border: 1px dashed var(--sumi-2);
+    background: transparent;
+}
+
+.ct-who {
+    display: flex;
+    flex-direction: column;
+    min-width: 0;
+}
+
+.ct-name {
+    font-size: 15px;
+    font-weight: 600;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+
+.ct-sub {
+    color: var(--sumi-3);
+    font-size: 13px;
+}
+
+.ct-state {
+    color: var(--take-ink);
+    font-weight: 600;
+    text-align: right;
+}

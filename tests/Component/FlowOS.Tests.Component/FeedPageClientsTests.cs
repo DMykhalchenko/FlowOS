@@ -42,7 +42,7 @@ public sealed class FeedPageClientsTests : FlowOSTestContext
     }
 
     private IRenderedComponent<CascadingValue<Task<AuthenticationState>>> RenderFeed(
-        ClientDto client, bool deepLinked = false)
+        ClientDto client, bool deepLinked = false, string? query = null)
     {
         Services.AddScoped<IActiveFeedStore>(_ => new ClientsOnlyFeedStore([Item(client)]));
         Services.AddSingleton<IFeedAssistProvider>(new NullFeedAssistProvider());
@@ -53,6 +53,8 @@ public sealed class FeedPageClientsTests : FlowOSTestContext
         // navigated here rather than by the test body.
         if (deepLinked)
             Services.GetRequiredService<NavigationManager>().NavigateTo($"/me/feed?client={client.Id}");
+        else if (query is not null)
+            Services.GetRequiredService<NavigationManager>().NavigateTo($"/me/feed?q={Uri.EscapeDataString(query)}");
 
         var user = new ClaimsPrincipal(new ClaimsIdentity(
         [
@@ -70,8 +72,8 @@ public sealed class FeedPageClientsTests : FlowOSTestContext
     {
         var cut = RenderFeed(Client("Дарія", "Коваль"));
 
-        cut.WaitForAssertion(() => Assert.Single(cut.FindAll(".fd .fd-item")));
-        cut.Find(".fc-open").Click();
+        cut.WaitForAssertion(() => Assert.Single(cut.FindAll(".ct-row")));
+        cut.Find(".ct-row").Click();
 
         cut.WaitForAssertion(() => Assert.Single(cut.FindComponents<ClientDetail>()));
     }
@@ -79,15 +81,78 @@ public sealed class FeedPageClientsTests : FlowOSTestContext
     // #3373 — RelationshipStartedAt is always in the past, so every row's EndUtc is always in the past too:
     // without Stream="true" every single client row would carry the «Відбулося» past-mark, distinguishing
     // nothing. The drum itself stays (unlike the student living stream, #3334) — only the mark is suppressed.
+    // Board DeskStudents (owner 2026-10-22, #8286 step 1): the cell is the table of «Учні» across the column, not a drum of cards — so a row carries no card chrome and no past mark at all.
     [Fact]
-    public void ClientRow_NeverCarriesThePastMark_ButKeepsTheDrum()
+    public void ClientRow_IsATableRow_WithNoCardChrome_AndNoPastMark()
     {
         var cut = RenderFeed(Client("Дарія", "Коваль"));
 
-        cut.WaitForAssertion(() => Assert.Single(cut.FindAll(".fd .fd-item")));
+        cut.WaitForAssertion(() => Assert.Single(cut.FindAll(".ct-row")));      // the positive half: the row is there
         Assert.Empty(cut.FindAll(".fc-card--past"));
         Assert.Empty(cut.FindAll(".fc-past-label"));
-        Assert.Empty(cut.FindAll(".fd--stream"));
+        Assert.Empty(cut.FindAll(".fc-open"));
+    }
+
+    // Only the columns that have data (the owner: «пустые колонки не рисуй»): the student and the state. «Звідки», «Останнє» and «Відв.» wait for their readers.
+    [Fact]
+    public void TheTable_DrawsOnlyTheColumnsThatHaveData()
+    {
+        var cut = RenderFeed(Client("Дарія", "Коваль"));
+
+        cut.WaitForAssertion(() => Assert.Single(cut.FindAll(".ct-row")));
+        Assert.Equal(["Student", "State"], cut.FindAll(".ct-h").Select(h => h.TextContent.Trim()).ToArray());
+        Assert.Empty(cut.FindAll("[role=row], [role=cell], [role=columnheader]"));   // a row is a button with its own text; no table roles on it
+    }
+
+    [Fact]
+    public void APersonWithNoAccount_HasADashedAvatar_TheNoAccountLine_AndInvite_AccountHolderHasNone()
+    {
+        var withAccount = Client("Анна", "Шевчук") with { LinkedActorId = Guid.NewGuid() };
+        var cut = RenderFeed(withAccount, Client("Леся", "Коваленко"), Substitute.For<IHostPaymentClient>());
+
+        cut.WaitForAssertion(() => Assert.Equal(2, cut.FindAll(".ct-row").Count));
+        var rows = cut.FindAll(".ct-row");
+        var anna = rows.Single(r => r.TextContent.Contains("Анна"));
+        var lesia = rows.Single(r => r.TextContent.Contains("Леся"));
+
+        Assert.Empty(anna.QuerySelectorAll(".ct-av--none"));
+        Assert.Empty(anna.QuerySelectorAll(".ct-sub"));
+        Assert.NotEmpty(lesia.QuerySelectorAll(".ct-av--none"));
+        Assert.Equal("no account", lesia.QuerySelector(".ct-sub")!.TextContent.Trim());
+        Assert.Equal("Invite", lesia.QuerySelector(".ct-state")!.TextContent.Trim());
+    }
+
+    // The head: «Учні» (not «Клієнти»), the one action at the top right — «Додати учня» to the create form — and NO «Період» (the segments will be by attendance, D27-K5).
+    [Fact]
+    public void TheHead_HoldsTheTitle_TheAddAction_AndNoPeriod()
+    {
+        var cut = RenderFeed(Client("Дарія", "Коваль"));
+
+        cut.WaitForAssertion(() => Assert.Single(cut.FindAll(".ct-row")));
+        Assert.Equal("Students", cut.Find(".me-feed-title").TextContent.Trim());
+        Assert.Equal("/admin/crm/new", cut.Find("a.me-feed-add").GetAttribute("href"));
+        Assert.Empty(cut.FindAll("[data-category='period']"));
+    }
+
+    // A search that matches nobody: the message, not the table's header over no rows. The positive control is the next test's row.
+    [Fact]
+    public void ASearchThatMatchesNobody_ShowsTheNoResultsMessage_AndNoTable()
+    {
+        var cut = RenderFeed(Client("Дарія", "Коваль"), query: "нікого-такого");
+
+        cut.WaitForAssertion(() => Assert.Single(cut.FindAll(".fd-empty-msg")));
+        Assert.Equal("Nothing matches your search.", cut.Find(".fd-empty-msg").TextContent.Trim());
+        Assert.Empty(cut.FindAll(".ct-row"));
+        Assert.Empty(cut.FindAll(".ct-h"));
+    }
+
+    [Fact]
+    public void ASearchThatMatchesAClient_KeepsTheTable_AndNoMessage()
+    {
+        var cut = RenderFeed(Client("Дарія", "Коваль"), query: "Коваль");
+
+        cut.WaitForAssertion(() => Assert.Single(cut.FindAll(".ct-row")));
+        Assert.Empty(cut.FindAll(".fd-empty-msg"));
     }
 
     // The bug itself: «Назад» left the sheet on screen forever, because the client selection survived it.
@@ -96,8 +161,8 @@ public sealed class FeedPageClientsTests : FlowOSTestContext
     {
         var cut = RenderFeed(Client("Дарія", "Коваль"));
 
-        cut.WaitForAssertion(() => Assert.Single(cut.FindAll(".fc-open")));
-        cut.Find(".fc-open").Click();
+        cut.WaitForAssertion(() => Assert.Single(cut.FindAll(".ct-row")));
+        cut.Find(".ct-row").Click();
         cut.WaitForAssertion(() => Assert.Single(cut.FindComponents<ClientDetail>()));
 
         var dock = Services.GetRequiredService<ShellDockState>();
@@ -146,8 +211,8 @@ public sealed class FeedPageClientsTests : FlowOSTestContext
         var client = Client("Дарія", "Коваль") with { LinkedActorId = person };
         var cut = RenderFeed(client);
 
-        cut.WaitForAssertion(() => Assert.Single(cut.FindAll(".fc-open")));
-        cut.Find(".fc-open").Click();
+        cut.WaitForAssertion(() => Assert.Single(cut.FindAll(".ct-row")));
+        cut.Find(".ct-row").Click();
         cut.WaitForAssertion(() => Assert.Single(cut.FindComponents<ClientDetail>()));
 
         cut.WaitForAssertion(() => Assert.Single(cut.FindAll(".cc-ak-prim")));
@@ -162,8 +227,8 @@ public sealed class FeedPageClientsTests : FlowOSTestContext
         var client = Client("Дарія", "Коваль");
         var cut = RenderFeed(client);
 
-        cut.WaitForAssertion(() => Assert.Single(cut.FindAll(".fc-open")));
-        cut.Find(".fc-open").Click();
+        cut.WaitForAssertion(() => Assert.Single(cut.FindAll(".ct-row")));
+        cut.Find(".ct-row").Click();
         cut.WaitForAssertion(() => Assert.Single(cut.FindComponents<ClientDetail>()));
 
         cut.WaitForAssertion(() => Assert.NotEmpty(cut.FindAll(".cc-plate .cc-ak")));
@@ -184,8 +249,8 @@ public sealed class FeedPageClientsTests : FlowOSTestContext
         Services.AddSingleton<IEnrollmentClient>(new NoOpEnrollmentClient());
         var cut = RenderFeed(client);
 
-        cut.WaitForAssertion(() => Assert.Single(cut.FindAll(".fc-open")));
-        cut.Find(".fc-open").Click();
+        cut.WaitForAssertion(() => Assert.Single(cut.FindAll(".ct-row")));
+        cut.Find(".ct-row").Click();
         cut.WaitForAssertion(() => Assert.Single(cut.FindComponents<ClientDetail>()));
 
         // #6433 — «Навчання» sits under the «Записати» group: open it, then tap the sub-row key.
@@ -210,8 +275,8 @@ public sealed class FeedPageClientsTests : FlowOSTestContext
         var clientB = Client("Олена", "Шевченко");
         var cut = RenderFeed(clientA, clientB, Substitute.For<IHostPaymentClient>());
 
-        cut.WaitForAssertion(() => Assert.Equal(2, cut.FindAll(".fc-open").Count));
-        cut.FindAll(".fc-open")[0].Click();
+        cut.WaitForAssertion(() => Assert.Equal(2, cut.FindAll(".ct-row").Count));
+        cut.FindAll(".ct-row")[0].Click();
         cut.WaitForAssertion(() => Assert.Single(cut.FindComponents<ClientDetail>()));
 
         // #6433 — recording a payment is «Оплата» ▸ «Внести» now; select by label, never by position.
@@ -224,7 +289,7 @@ public sealed class FeedPageClientsTests : FlowOSTestContext
         var preset = cut.FindComponent<RecordPaymentSheet>().Instance.PresetClient;
         var other = Equals(preset, clientA) ? clientB : clientA;
 
-        cut.FindAll(".fc-open")[1].Click();
+        cut.FindAll(".ct-row")[1].Click();
 
         cut.WaitForAssertion(() =>
         {
