@@ -862,6 +862,14 @@ public sealed class FlowCalendarTests : FlowOSTestContext
         return MakeItem(title, DateOnly.FromDateTime(start.UtcDateTime)) with { StartUtc = start, EndUtc = start.AddMinutes(minutes), CapacityTotal = total, CapacityBooked = booked };
     }
 
+    // A class that starts an hour from now: the list is drawn "from today" and a row already past at the hour the suite runs is not in
+    // it, so a fixed hour of today (08:00) made the test fail every day after it (#8299).
+    private static TestCalItem ComingUp(string title)
+    {
+        var start = DateTimeOffset.UtcNow.AddHours(1);
+        return MakeItem(title, DateOnly.FromDateTime(start.UtcDateTime)) with { StartUtc = start, EndUtc = start.AddMinutes(60), CapacityTotal = 12 };
+    }
+
     private async Task<IRenderedComponent<FlowCalendar<TestCalItem>>> RenderWeekGrid(params TestCalItem[] items)
     {
         var cut = ShowEveryStatus(Render<FlowCalendar<TestCalItem>>(p => p
@@ -1044,7 +1052,7 @@ public sealed class FlowCalendarTests : FlowOSTestContext
     {
         var today = StudioToday;
         var cut = await RenderList(
-            InWeek("Morning", ((int)today.DayOfWeek + 6) % 7, 8) with { RoleValue = CalendarEventRole.Teaching, InstructorNameValue = "Teacher" },
+            ComingUp("Morning") with { RoleValue = CalendarEventRole.Teaching, InstructorNameValue = "Teacher" },
             MakeItem("Tomorrow class", today.AddDays(1)) with { InstructorNameValue = "Olena K." });
 
         Assert.NotEmpty(cut.FindAll(".fcal-list"));
