@@ -1,3 +1,4 @@
+using FlowOS.BuildingBlocks.Domain.Online;
 using FlowOS.BuildingBlocks.Domain.Platform;
 using FlowOS.BuildingBlocks.Domain.Tenancy;
 using FlowOS.Modules.Scheduling.Application.Commands;
@@ -131,6 +132,26 @@ public sealed class OccurrenceRelationHandlerTests
         await Sync();
 
         Assert.Equal(owner, Assert.Single(_rows.Rows).ActorId);
+    }
+
+    // DEC-377's open point, proved: a confirmed hosting request makes a slot OWNED by the studio with the visiting teacher recorded on it,
+    // and that teacher is the one who leads it.
+    [Fact]
+    public async Task Sync_OfAConfirmedHostedClass_MakesTheVisitingTeacherTheLeader_NotTheStudio()
+    {
+        var now = DateTimeOffset.UtcNow;
+        var slot = ScheduleSlot.CreateHostedClass(
+            Tenant, _teacher, "Hatha", new TimeRange(now.AddDays(2), now.AddDays(2).AddHours(1)), 10, "Hatha", HallId.New(), 12, null, null, null,
+            ScheduleEventType.Class, "Hall", false, ClassFormat.InPerson, null, PaymentTerms.Default, now);
+        slot.OpenBooking();
+        await _slots.AddAsync(slot, CancellationToken.None);
+        _rows.SlotStarts[slot.Id] = now.AddDays(2);
+        _slot = slot.Id;
+
+        await Sync();
+
+        var row = Assert.Single(_rows.Rows);
+        Assert.Equal((_teacher, OccurrenceRelationFlags.Leads), (row.ActorId, row.Flags));
     }
 
     [Fact]

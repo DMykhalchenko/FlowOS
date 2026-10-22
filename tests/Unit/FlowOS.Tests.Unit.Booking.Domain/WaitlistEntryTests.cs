@@ -277,6 +277,24 @@ public sealed class WaitlistEntryTests
         Assert.NotNull(entry.RemovedAtUtc);
     }
 
+    // DEC-377 / #8294 — leaving the queue was the one silent way out of it.
+    [Fact]
+    public void Remove_WhenQueued_RaisesWaitlistEntryRemovedOnce_AndAFailedRemoveRaisesNothing()
+    {
+        var (tenantId, clientId, slotId) = Ids();
+        var entry = WaitlistEntry.Join(tenantId, clientId, slotId, bookerIsSlotInstructor: false, slotAtCapacity: true, duplicateWaitlistEntry: false, slotStatusIsBookingOpen: true, nextPosition: 1, slotStartUtc: DateTimeOffset.UtcNow.AddHours(1), nowUtc: DateTimeOffset.UtcNow);
+        entry.ClearDomainEvents();
+
+        entry.Remove("client_requested");
+
+        var removed = Assert.IsType<WaitlistEntryRemoved>(Assert.Single(entry.DomainEvents));
+        Assert.Equal((tenantId, entry.Id, clientId, slotId, "client_requested"), (removed.TenantId, removed.EntryId, removed.ClientId, removed.SlotId, removed.ReasonCode));
+
+        entry.ClearDomainEvents();
+        Assert.Throws<InvalidOperationException>(() => entry.Remove("again"));
+        Assert.Empty(entry.DomainEvents);
+    }
+
     [Fact]
     public void Remove_WhenAlreadyPromoted_ThrowsInvalidWaitlistTransition()
     {

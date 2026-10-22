@@ -216,6 +216,8 @@ independently traced past that point).
 wrong in this project more than once, and it does not decay slowly: it more than doubled overnight
 (2026-08-11) while #3847 wired the payment outcomes.
 
+**Superseded — a historical figure, do not quote it.** No count is kept in this document; run the census command above for a current one. The runs below are kept for their method and their controls only.
+
 Last run 2026-09-21 (#5971): **79 consumers over 45 event types** (controls held: 79 rows against 79
 registrations, nothing `UNRESOLVED`). The defined-event-type count and the per-module split were **not**
 re-measured in that run; the 2026-09-14 figures below remain the last full measurement. #5971 added two of the

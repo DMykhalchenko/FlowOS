@@ -24,7 +24,7 @@ public sealed class OccurrenceRelationHandler
 
     public async Task HandleAsync(SetOccurrenceRelationCommand command, CancellationToken cancellationToken)
     {
-        if (!await SetAsync(command.ActorId, command.SlotId, command.Flag, cancellationToken).ConfigureAwait(false))
+        if (!await SetAsync(command.ActorId, command.SlotId, command.Flag, cancellationToken, command.OnlyComing).ConfigureAwait(false))
             return;
 
         await _relations.SaveChangesAsync(cancellationToken).ConfigureAwait(false);
@@ -124,8 +124,8 @@ public sealed class OccurrenceRelationHandler
         await _relations.SaveChangesAsync(cancellationToken).ConfigureAwait(false);
     }
 
-    // A published class is led by its practitioner owner and by its instructor when that instructor has an account of their own
-    // (DEC-032). A draft is nobody's class and a cancelled one is gone, so they have no leader.
+    // A published class is led by its practitioner owner, by the visiting teacher of a hosted class, and by its instructor when that
+    // instructor has an account of their own (DEC-032). A draft is nobody's class and a cancelled one is gone, so they have no leader.
     private async Task<HashSet<PlatformActorId>> LeadersOfAsync(ScheduleSlotId slotId, CancellationToken cancellationToken)
     {
         var leaders = new HashSet<PlatformActorId>();
@@ -136,6 +136,11 @@ public sealed class OccurrenceRelationHandler
         if (slot.Owner is { Kind: SlotOwnerKind.Practitioner, IsUnowned: false } owner)
             leaders.Add(new PlatformActorId(owner.Id));
 
+        // A visiting teacher's hosted class (SlotHostingRequestConfirmed) is owned by the studio and has no instructor: the teacher is
+        // recorded on the slot itself as the one who leads it.
+        if (slot.OrganisingTeacherActorId is { } visiting)
+            leaders.Add(visiting);
+
         if (slot.InstructorId is { } instructorId && slot.TenantId is { } tenantId
             && await _instructors.FindAsync(instructorId, tenantId, cancellationToken).ConfigureAwait(false) is { LinkedActorId: { } linked })
             leaders.Add(linked);
@@ -144,12 +149,16 @@ public sealed class OccurrenceRelationHandler
     }
 
     // False when the slot is unknown: with no start there is nothing to relate the person to.
-    private async Task<bool> SetAsync(PlatformActorId actorId, ScheduleSlotId slotId, OccurrenceRelationFlags flag, CancellationToken cancellationToken)
+    private async Task<bool> SetAsync(
+        PlatformActorId actorId, ScheduleSlotId slotId, OccurrenceRelationFlags flag, CancellationToken cancellationToken, bool onlyComing = false)
     {
         if (await _relations.GetSlotStartUtcAsync(slotId, cancellationToken).ConfigureAwait(false) is not { } start)
             return false;
 
         var now = _clock.GetUtcNow();
+        if (onlyComing && start < now)
+            return false;
+
         var existing = await _relations.FindAsync(actorId, slotId, cancellationToken).ConfigureAwait(false);
         if (existing is null)
         {

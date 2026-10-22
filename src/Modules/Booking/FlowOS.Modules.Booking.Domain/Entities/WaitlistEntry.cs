@@ -274,8 +274,11 @@ public sealed class WaitlistEntry : ITenantOwned, IHasDomainEvents
         if (Status != WaitlistStatus.Queued)
             throw new InvalidOperationException("booking.invalid_waitlist_transition");
 
+        var now = DateTimeOffset.UtcNow;
         Status = WaitlistStatus.Removed;
-        RemovedAtUtc = DateTimeOffset.UtcNow;
+        RemovedAtUtc = now;
         RemovalReasonCode = reasonCode;
+
+        _domainEvents.Add(new WaitlistEntryRemoved(TenantId, Id, ClientId, SlotId, reasonCode, now));
     }
 }

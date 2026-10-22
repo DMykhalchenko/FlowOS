@@ -6,7 +6,8 @@ namespace FlowOS.Modules.Scheduling.Application.Commands;
 
 // DEC-377 / #8294 — the writes of the person · occurrence read model. Each is idempotent: the outbox delivers at least once.
 
-public sealed record SetOccurrenceRelationCommand(PlatformActorId ActorId, ScheduleSlotId SlotId, OccurrenceRelationFlags Flag);
+// OnlyComing: a backfill must not write rows for classes that already happened (nothing reads them).
+public sealed record SetOccurrenceRelationCommand(PlatformActorId ActorId, ScheduleSlotId SlotId, OccurrenceRelationFlags Flag, bool OnlyComing = false);
 
 public sealed record ClearOccurrenceRelationCommand(PlatformActorId ActorId, ScheduleSlotId SlotId, OccurrenceRelationFlags Flag);
 

@@ -279,6 +279,7 @@ Scope is pragmatic DDD for a modular monolith with tenant-aware behavior.
   - decline a promotion (`Promoted -> Removed`, reason `promotion_declined`; the seat key is released and the freed seat is handed on). Decided #7322: an explicit refusal is not a missed message, so unlike expiry (which returns the person to the queue at their position) the entry leaves the queue; FIFO still holds for everyone who stays (DEC-002)
 - Events:
   - WaitlistEntryCreated
+  - WaitlistEntryRemoved
   - WaitlistPromoted
   - WaitlistPromotionExpired
   - WaitlistPromotionAccepted
