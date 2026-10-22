@@ -56,3 +56,32 @@ The «Місць» row of the place block is a **capacity**; an `Individual` slo
 ## «Скасувати» is a step of this sheet (D41-F6a, #7752)
 
 The dock key «Скасувати» (`Role = confirm-opener`, an ordinary key — it only opens the step) replaces the body with [`FlowConfirmStep`](../FlowConfirmStep/spec.md): the question «Скасувати заняття?», the class and its time and hall, the consequences in words (active bookings are cancelled and the people booked are notified; for paid bookings it is recorded that the money is owed back — read from `CancelBookingsOnClassCancelledHandler`, `BookingParticipantCancellationNotificationHandler` and `PaymentRefundOwedOnBookingCancellationHandler`, #7752), and the reason as the required step. The dock becomes «Назад» · **«Скасувати заняття»** (Danger, unavailable until a reason is written, the hint says why). The focus enters on the reason field; «Назад» and Esc return to the body with the focus on «Скасувати»; after success the sheet closes, «Заняття скасовано» is announced, and the focus goes to the row (now «Скасовано»). This is the first place on the component; the other twelve move in their own page PRs (D44-R3).
+
+## The dock (#8251) — three keys, nothing behind «Ще»
+
+**Supersedes** every «nothing changes on the dock» above: those lines were true of the PR they sit in, and the dock is now this section's.
+
+**Board:** `SlotPause`, `TabletSlot` (phone and tablet: «Назад · Пауза · Змінити»), `PauseSheet` (the pause step), `NavDesk` / `EventDesk` (desktop). The dock holds `DockContext.MaxKeys` = 3; `DockKeyLimit.Cap` and `DockMoreSheet` are gone from this sheet.
+
+| State of the class | Dock | Where it comes from |
+|---|---|---|
+| open, **running** (started, not ended) | Назад · **Пауза** · Змінити | `SlotPause`, `TabletSlot` — drawn |
+| **paused**, not ended | Назад · **Відновити** · Змінити | «Відновити» where «Пауза» was — **нет доски** (the boards show the row «Пауза · продовжимо о …» but no sheet of a paused class) |
+| open, not started | Назад · Прибрати з фіду / Додати у фід · Скасувати | the keys the sheet already had; three, so nothing gives way — **нет доски** |
+| open, ended | Назад · Прибрати з фіду / Додати у фід | as above |
+| **draft** | Назад · Відкрити запис · Скасувати | the feed toggle gives way (it was the fourth); it is there from the moment the class is open — **нет доски** |
+| cancelled | Назад | — |
+
+What no longer has a key, and why that is a decision and not an omission: **«Скасувати» on a running class** — `ScheduleSlot.Cancel` refuses a started class (`schedule.slot_already_started`), so it was never offered there; **the feed toggle on a draft, a running or a paused class** — the iCal feed reads only an upcoming `BookingOpen` class, and the toggle is reachable on every class before it starts; **«Змінити» on an upcoming class** — the boards draw it only on a running one, and a fourth key would put «Ще» back. Desktop's fourth key «Відмітити всіх» (`NavDesk`) is attendance, not this sheet's: not built here.
+
+**«Змінити»** navigates to the edit wizard (`/admin/schedule/{id}/edit`, D13-W4, `EditOverview`) exactly like `EventDetail`'s; the page refuses a move of a started class (`UpdateTimeRange`) and lets the rest of it be corrected.
+
+### «Пауза» is a step of this sheet (PauseSheet, DEC-192 F2)
+
+The key only OPENS the step (no nested sheet, D41-V3): the body is replaced by the title «Пауза», the lead «<клас> · <зал>. Причину вказувати не треба.», «Продовжимо о» with four chips, the time field «Інший час», and «Так це виглядатиме в розкладі» — the row with the class, «Пауза · продовжимо о 12:40 · <зал>», «пауза» and «N записані». The dock becomes **«Назад · Призупинити»**.
+
+- **The chips** are the next four ten-minute marks of the studio's clock that are at least five minutes ahead; the **second** is checked on entry (the board's `✓ 12:40`). The board shows one sample, not a rule; this is the rule the sample fits. The options are fixed when the step opens.
+- **«Інший час»** is `FlowTimeField` (no picker of our own): a time of today in the studio's clock. Choosing a chip clears it; choosing a time unchecks the chips.
+- **«Призупинити»** is unavailable until the promised moment is ahead of now (the domain refuses one that is not); a refusal of the domain is said on the step and the step stays. On success `IScheduleAdminClient.PauseSlotAsync` → `PauseSlotHandler`, «Заняття призупинено» is announced and `OnChanged` closes the sheet (the row now reads «Пауза»). **«Відновити»** calls `ResumeSlotAsync` → `ResumeSlotHandler` without a step.
+- **The booked count** in the preview is read through `GetAvailabilityAsync`; when it cannot be read it is left out rather than shown as nobody.
+- **Not built, and the sheet does not say otherwise:** the board's lead also says «Шість записаних отримають сповіщення». `ClassPaused` has no consumer yet (DEC-182: telling the booked is not built), so that sentence is not shown — the lead promises only what happens.

@@ -153,3 +153,44 @@
 .sld-input::placeholder { color: var(--sumi-3); }
 
 .sld-input:focus { border-bottom-color: var(--take); }
+
+/* #8251 (PauseSheet) — the pause step: title and lead, the radio chips of the promised time, the time field, and the schedule row as it will read.
+   Values are the board's (canvas/PauseSheet.html): 40px pills with a 1.5px green outline on the chosen one, a 54px time column, the pause in the fire ink. */
+.sld-pause-title { font-family: var(--display); font-size: 24px; font-weight: 600; line-height: 1.1; color: var(--sumi); margin: 0; }
+.sld-pause-lead { margin: 8px 0 0; font-size: 14px; line-height: 1.5; color: var(--sumi-2); }
+.sld-pause-label { font-size: 12px; color: var(--sumi-3); margin-bottom: 8px; }
+
+.sld-chips { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 6px; }
+.sld-chip {
+    height: 40px;
+    padding: 0 14px;
+    border-radius: 20px;
+    border: 1px solid var(--line-1);
+    background: transparent;
+    font: inherit;
+    font-size: 15px;
+    font-weight: 600;
+    font-variant-numeric: tabular-nums;
+    color: var(--sumi);
+    cursor: pointer;
+}
+.sld-chip[aria-checked="true"] { border: 1.5px solid var(--take); color: var(--take-ink); }
+.sld-chip:disabled { opacity: .5; cursor: default; }
+.sld-chip:focus-visible { outline: 2px solid var(--take); outline-offset: 2px; }
+
+.sld-pause-row {
+    display: grid;
+    grid-template-columns: 54px minmax(0, 1fr) auto;
+    column-gap: 12px;
+    align-items: center;
+    padding: 11px 0;
+    border-top: 1px solid var(--line-1);
+    border-bottom: 1px solid var(--line-1);
+}
+.sld-pause-row-time { display: block; font-size: 18px; font-weight: 600; font-variant-numeric: tabular-nums; color: var(--sumi); }
+.sld-pause-row-sub { display: block; font-size: 11px; color: var(--sumi-3); }
+.sld-pause-row-main { min-width: 0; }
+.sld-pause-row-title { display: block; font-size: 15px; font-weight: 600; color: var(--sumi); }
+.sld-pause-row-state { display: block; margin-top: 2px; font-size: 12px; color: var(--fire-ink); }
+.sld-pause-row-end { text-align: right; }
+.sld-pause-row-badge { display: block; font-size: 14px; font-weight: 700; color: var(--fire-ink); }

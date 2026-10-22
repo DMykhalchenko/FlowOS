@@ -52,7 +52,6 @@ public sealed class DockKeyLimitGuardTests
     [
         "ClientDetail.razor",
         "EventDetail.razor",
-        "SlotDetail.razor",
         "StudentDetail.razor",
     ];
 

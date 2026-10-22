@@ -14,7 +14,10 @@
        first: a cancellation without a reason is not auditable.
      · «Прибрати з фіду»/«Додати у фід» (#5025) — the per-session public-iCal-feed toggle. A dock key and
        not a body switch: it mutates THIS sheet's own aggregate, and component-canon §6b's «a row control
-       that mutates FlowOS state ... belongs on the dock» has no exception for a toggle. *@
+       that mutates FlowOS state ... belongs on the dock» has no exception for a toggle.
+     · #8251 — the dock holds three keys at most and nothing sits behind «Ще». A class that is running is
+       «Назад · Пауза · Змінити» (SlotPause, TabletSlot); «Пауза» is a STEP of this sheet (PauseSheet), like
+       «Скасувати». Which key gives way in a state the boards do not draw is in SlotDetail/spec.md. *@
 @using FlowOS.BuildingBlocks.Application.Errors
 @using FlowOS.BuildingBlocks.Domain.Tenancy
 @using FlowOS.Modules.Scheduling.Application.Queries
@@ -25,6 +28,8 @@
 @inject IScheduleAdminClient ScheduleClient
 @inject ISignUpListClient SignUps
 @inject ShellDockState Dock
+@inject ShellNotices Notices
+@inject NavigationManager Nav
 @inject IStringLocalizer<PublicResource> Localizer
 @inject IStringLocalizer<SharedResource> Shared
 @inject ILogger<SlotDetail> Logger
@@ -59,6 +64,58 @@
                        @oninput="@(e => _reasonCode = e.Value?.ToString() ?? string.Empty)" />
             </RequiredStep>
         </FlowConfirmStep>
+    </div>
+}
+else if (_pausing)
+{
+    @* #8251 (PauseSheet) — «Пауза» is a STEP of this sheet, not a sheet over it (D41-V3): the body is replaced, the dock becomes
+       «Назад · Призупинити». No reason is asked (DEC-182). The chips are the next four ten-minute marks; «Інший час» is the
+       time field; the last block is the row the way the schedule will show it. *@
+    <div class="sld-shell sld-pause">
+        <div>
+            <h2 class="sld-pause-title">@Localizer["Slot.PauseTitle"]</h2>
+            <p class="sld-pause-lead">@PauseLead</p>
+        </div>
+        <div>
+            <div class="sld-pause-label" id="sld-pause-at">@Localizer["Slot.PauseResumeAt"]</div>
+            <div class="sld-chips" role="radiogroup" aria-labelledby="sld-pause-at">
+                @foreach (var option in _pauseOptions)
+                {
+                    var selected = !_pauseUseCustom && option == _pauseChoice;
+                    <button type="button" role="radio" class="sld-chip" aria-checked="@(selected ? "true" : "false")"
+                            disabled="@_busy" @onclick="() => ChoosePauseOption(option)">@(selected ? "✓ " : "")@WallTime(option)</button>
+                }
+            </div>
+            <FlowTimeField Label="@Localizer["Slot.PauseOtherTime"]" Name="sld-pause-custom" MinuteStep="5" Disabled="@_busy"
+                           Value="@_pauseCustomTime" ValueChanged="ChoosePauseCustomTime" />
+        </div>
+        @if (PauseResumeAt is { } resumeAt)
+        {
+            <div>
+                <div class="sld-pause-label">@Localizer["Slot.PausePreview"]</div>
+                <div class="sld-pause-row">
+                    <span>
+                        <span class="sld-pause-row-time">@WallTime(Slot.StartUtc)</span>
+                        <span class="sld-pause-row-sub">@DurationText</span>
+                    </span>
+                    <span class="sld-pause-row-main">
+                        <span class="sld-pause-row-title">@Slot.Title</span>
+                        <span class="sld-pause-row-state">@Localizer["Slot.PauseRowState", WallTime(resumeAt)]@(string.IsNullOrEmpty(_hostDetail?.HallName) ? "" : " · " + _hostDetail!.HallName)</span>
+                    </span>
+                    <span class="sld-pause-row-end">
+                        <span class="sld-pause-row-badge">@Localizer["Slot.PauseRowBadge"]</span>
+                        @if (_pauseBooked is { } booked)
+                        {
+                            <span class="sld-pause-row-sub">@Localizer["Slot.PauseBooked", booked]</span>
+                        }
+                    </span>
+                </div>
+            </div>
+        }
+        @if (_notice is not null)
+        {
+            <p class="flow-inline-message flow-inline-message-error" role="alert">@_notice</p>
+        }
     </div>
 }
 else
@@ -183,26 +240,7 @@ else
     </div>
 }
 
-@* «Ще» — the actions that do not fit the three-key dock (DockKeyLimit.Cap); a sheet lists them. *@
-@if (_moreKeys is not null)
-{
-    <DockMoreSheet Keys="_moreKeys" OnClose="CloseMoreKeys" />
-}
-
 @code {
-    private IReadOnlyList<DockKey>? _moreKeys;
-
-    private void OpenMoreKeys(IReadOnlyList<DockKey> more)
-    {
-        _moreKeys = more;
-        StateHasChanged();
-    }
-
-    private void CloseMoreKeys()
-    {
-        _moreKeys = null;
-    }
-
     private int _dockToken;
     [Parameter, EditorRequired] public ScheduleSlotDto Slot { get; set; } = default!;
     [Parameter, EditorRequired] public Guid TenantId { get; set; }
@@ -218,6 +256,15 @@ else
     private bool _confirming;
     private string _reasonCode = string.Empty;
     private string? _notice;
+
+    // #8251 (PauseSheet) — the pause step. The options are fixed when the step opens (a chip that moved under the finger would be
+    // a different promise from the one tapped); a custom time comes from the time field as "HH:mm" in the studio's clock.
+    private bool _pausing;
+    private IReadOnlyList<DateTimeOffset> _pauseOptions = [];
+    private DateTimeOffset _pauseChoice;
+    private bool _pauseUseCustom;
+    private string? _pauseCustomTime;
+    private int? _pauseBooked;
     private Guid _loadedId;
     private int _gen;
 
@@ -260,6 +307,7 @@ else
 
     private bool IsDraft => Slot.Status == nameof(ScheduleSlotStatus.Draft);
     private bool IsCancelled => Slot.Status == nameof(ScheduleSlotStatus.Cancelled);
+    private bool IsPaused => Slot.Status == nameof(ScheduleSlotStatus.Paused);
 
     // #6721 — the badge row's time-state, and the terminal rule (DetailSheet/spec.md → sheet grammar §6): a sheet
     // whose subject has ended or been cancelled keeps exactly ONE badge at full ink and greys the rest. A cancelled
@@ -286,6 +334,7 @@ else
         _notice = null;
         _busy = false;
         _confirming = false;
+        _pausing = false;
         _reasonCode = string.Empty;
         _isUnavailable = false;
         _hostDetail = null;
@@ -351,32 +400,224 @@ else
         if (_confirming)
             return;
 
-        var keys = new List<DockKey> { DockKey.Exit(Localizer, EventCallback.Factory.Create(this, CloseAsync)) };
+        var keys = new List<DockKey>();
 
+        // #8251 (PauseSheet) — «Назад · Призупинити». «Призупинити» waits for a promised time that is still ahead (the domain refuses one that is not).
+        if (_pausing)
+        {
+            keys.Add(new DockKey(Localizer["Detail.Back"].Value, "back-arrow", EventCallback.Factory.Create(this, LeavePause), Role: DockRoles.Back));
+            keys.Add(new DockKey(Localizer["Slot.PauseConfirm"].Value, "pause", EventCallback.Factory.Create(this, PauseAsync), DockKeyKind.Primary,
+                                 Enabled: !_busy && PauseResumeAt is { } at && at > DateTimeOffset.UtcNow));
+            EnterDock(keys);
+            return;
+        }
+
+        keys.Add(DockKey.Exit(Localizer, EventCallback.Factory.Create(this, CloseAsync)));
+
+        // #8251 — at most three keys (DockContext.MaxKeys) and nothing behind «Ще». The boards draw one dock for this sheet: a class that is
+        // running is «Назад · Пауза · Змінити» (SlotPause, TabletSlot), and a paused one has «Відновити» where «Пауза» was. For every other
+        // state the boards are silent, so the keys the sheet already had stay, and only a state that would exceed three loses one (spec).
         if (IsDraft)
+        {
             keys.Add(new DockKey(Localizer["Slot.OpenForBooking"].Value, "check", EventCallback.Factory.Create(this, OpenForBookingAsync), DockKeyKind.Primary, Enabled: !_busy));
 
-        // #5025 — no aggregate guard exists (SetIncludeInPublicFeed always succeeds), so the absence here is
-        // the feed READ's rule instead: GetPublishedForFeedByTenantIdsAsync requires BookingOpen, and Cancel
-        // is terminal, so on a cancelled class the key could never change what a subscriber sees. A Draft
-        // still gets it — a draft is on its way to BookingOpen, so the toggle is a pre-setting, not a no-op.
-        if (!IsCancelled)
+            // The feed toggle is not offered on a draft any more: Назад · Відкрити · Скасувати is the three, and the toggle is there the moment the class is open.
+            if (NotYetStarted)
+                keys.Add(CancelOpenerKey());
+        }
+        else if (IsPaused)
         {
+            if (!Ended)
+            {
+                keys.Add(new DockKey(Localizer["Slot.Resume"].Value, "play", EventCallback.Factory.Create(this, ResumeAsync), DockKeyKind.Primary, Enabled: !_busy));
+                keys.Add(EditKey());
+            }
+        }
+        else if (!IsCancelled && InProgress)
+        {
+            // The domain pauses only an open class that has not ended; the board shows the key on a class that is running.
+            keys.Add(new DockKey(Localizer["Slot.Pause"].Value, "pause", EventCallback.Factory.Create(this, OpenPause), Enabled: !_busy));
+            keys.Add(EditKey());
+        }
+        else if (!IsCancelled)
+        {
+            // #5025 — no aggregate guard exists (SetIncludeInPublicFeed always succeeds), so the absence on a cancelled class is
+            // the feed READ's rule instead: GetPublishedForFeedByTenantIdsAsync requires BookingOpen, and Cancel is terminal.
             keys.Add(_includeInPublicFeed
                 ? new DockKey(Localizer["Slot.RemoveFromFeed"].Value, "visibility_off", EventCallback.Factory.Create(this, ToggleFeedAsync), Enabled: !_busy)
                 : new DockKey(Localizer["Slot.AddToFeed"].Value, "visibility", EventCallback.Factory.Create(this, ToggleFeedAsync), Enabled: !_busy));
+
+            if (NotYetStarted)
+                keys.Add(CancelOpenerKey());
         }
 
-        if (!IsCancelled && NotYetStarted)
-        {
-            // D41-F6a: this key only OPENS the step, so it is an ordinary key; the destructive one lives in FlowConfirmStep.
-            keys.Add(new DockKey(Localizer["Slot.Cancel"].Value, "cancel", EventCallback.Factory.Create(this, OpenConfirmation),
-                                 Enabled: !_busy, Role: DockRoles.ConfirmOpener));
-        }
+        EnterDock(keys);
+    }
 
+    // D41-F6a: this key only OPENS the step, so it is an ordinary key; the destructive one lives in FlowConfirmStep.
+    private DockKey CancelOpenerKey() =>
+        new(Localizer["Slot.Cancel"].Value, "cancel", EventCallback.Factory.Create(this, OpenConfirmation), Enabled: !_busy, Role: DockRoles.ConfirmOpener);
+
+    private DockKey EditKey() =>
+        new(Localizer["Detail.Edit"].Value, "edit", EventCallback.Factory.Create(this, OpenEdit), Enabled: !_busy);
+
+    private void EnterDock(IReadOnlyList<DockKey> keys) =>
         _dockToken = Dock.Enter(new DockContext(
             OnSave: EventCallback.Empty, SaveLabel: string.Empty,
-            OnClose: () => { }, CloseLabel: string.Empty, Keys: DockKeyLimit.Cap(keys, Localizer["Dock.More"].Value, OpenMoreKeys)));
+            OnClose: () => { }, CloseLabel: string.Empty, Keys: keys));
+
+    // #3353 — the same plain navigation EventDetail's «Змінити» makes: the edit wizard leaves the sheet entirely (D13-W4).
+    private Task OpenEdit()
+    {
+        if (!_busy)
+            Nav.NavigateTo($"/admin/schedule/{Slot.Id}/edit");
+        return Task.CompletedTask;
+    }
+
+    // ── #8251 (PauseSheet) — «Пауза» ───────────────────────────────────────────────────────────────────────────
+    private const int PauseOptionCount = 4;
+    private const int PauseOptionStepMinutes = 10;
+    private const int PauseOptionMarginMinutes = 5;
+
+    private string WallTime(DateTimeOffset moment) => StudioTime.ToDisplay(moment).ToString("HH:mm");
+
+    private string PauseLead => string.IsNullOrEmpty(_hostDetail?.HallName) ? Localizer["Slot.PauseLead", Slot.Title].Value : Localizer["Slot.PauseLead", Slot.Title + " · " + _hostDetail!.HallName].Value;
+
+    // The promise the step would make: a chip, or the time field's "HH:mm" on today's date in the studio's clock. Null while the field holds nothing usable.
+    private DateTimeOffset? PauseResumeAt
+    {
+        get
+        {
+            if (!_pauseUseCustom)
+                return _pauseChoice;
+
+            return TimeSpan.TryParseExact(_pauseCustomTime, @"hh\:mm", System.Globalization.CultureInfo.InvariantCulture, out var time)
+                ? StudioTime.FromWallClock(StudioTime.ToDisplay(DateTimeOffset.UtcNow).Date + time)
+                : null;
+        }
+    }
+
+    // The next four ten-minute marks of the studio's clock that are at least five minutes away: «12:30 · 12:40 · 12:50 · 13:00» on the board at about 12:20.
+    private IReadOnlyList<DateTimeOffset> BuildPauseOptions()
+    {
+        var local = StudioTime.ToDisplay(DateTimeOffset.UtcNow.AddMinutes(PauseOptionMarginMinutes));
+        var wall = new DateTime(local.Year, local.Month, local.Day, local.Hour, local.Minute, 0);
+        if (local.Second > 0 || local.Millisecond > 0)
+            wall = wall.AddMinutes(1);
+        wall = wall.AddMinutes((PauseOptionStepMinutes - wall.Minute % PauseOptionStepMinutes) % PauseOptionStepMinutes);
+
+        return [.. Enumerable.Range(0, PauseOptionCount).Select(i => StudioTime.FromWallClock(wall.AddMinutes(i * PauseOptionStepMinutes)))];
+    }
+
+    private async Task OpenPause()
+    {
+        if (_busy || !InProgress) return;
+
+        _pauseOptions = BuildPauseOptions();
+        _pauseChoice = _pauseOptions[1];
+        _pauseUseCustom = false;
+        _pauseCustomTime = null;
+        _pauseBooked = null;
+        _pausing = true;
+        _notice = null;
+        RefreshDock();
+        StateHasChanged();
+
+        // How many people the pause concerns. An unknown count is left out of the preview rather than shown as nobody.
+        var slotId = Slot.Id;
+        try
+        {
+            var availability = await ScheduleClient.GetAvailabilityAsync(new TenantId(TenantId), slotId, CancellationToken.None);
+            if (_pausing && slotId == Slot.Id)
+            {
+                _pauseBooked = availability?.BookedCount;
+                StateHasChanged();
+            }
+        }
+        catch (Exception ex)
+        {
+            Logger.LogWarning(ex, "Could not read the booked count of slot {SlotId} for the pause step", slotId);
+        }
+    }
+
+    private void ChoosePauseOption(DateTimeOffset option)
+    {
+        _pauseChoice = option;
+        _pauseUseCustom = false;
+        _pauseCustomTime = null;
+        _notice = null;
+        RefreshDock();
+    }
+
+    private void ChoosePauseCustomTime(string? time)
+    {
+        _pauseCustomTime = time;
+        _pauseUseCustom = !string.IsNullOrEmpty(time);
+        _notice = null;
+        RefreshDock();
+    }
+
+    private Task LeavePause()
+    {
+        _pausing = false;
+        _notice = null;
+        RefreshDock();
+        return Task.CompletedTask;
+    }
+
+    private async Task PauseAsync()
+    {
+        if (_busy || !_pausing || PauseResumeAt is not { } resumeAt) return;
+
+        if (await TryActAsync(() => ScheduleClient.PauseSlotAsync(new TenantId(TenantId), Slot.Id, resumeAt, CancellationToken.None), "Pausing"))
+        {
+            _pausing = false;
+            RefreshDock();
+            Notices.Announce(Localizer["Slot.PauseDone"].Value);
+            await OnChanged.InvokeAsync();
+        }
+    }
+
+    private async Task ResumeAsync()
+    {
+        if (_busy || !IsPaused) return;
+
+        if (await TryActAsync(() => ScheduleClient.ResumeSlotAsync(new TenantId(TenantId), Slot.Id, CancellationToken.None), "Resuming"))
+        {
+            Notices.Announce(Localizer["Slot.ResumeDone"].Value);
+            await OnChanged.InvokeAsync();
+        }
+    }
+
+    // true = done. A refusal of the domain is said on the sheet in words; anything else is logged and said as an unexpected error.
+    private async Task<bool> TryActAsync(Func<Task> act, string what)
+    {
+        _busy = true;
+        _notice = null;
+        RefreshDock();
+        StateHasChanged();
+
+        try
+        {
+            await act();
+            _busy = false;
+            RefreshDock();
+            return true;
+        }
+        catch (InvalidOperationException ex)
+        {
+            _notice = DomainErrorLocalizer.Localize(ex.Message);
+        }
+        catch (Exception ex)
+        {
+            Logger.LogError(ex, "{What} slot {SlotId} failed", what, Slot.Id);
+            _notice = Shared["Common.UnexpectedError"];
+        }
+
+        _busy = false;
+        RefreshDock();
+        StateHasChanged();
+        return false;
     }
 
     private Task CloseAsync() => OnClose.InvokeAsync();
