@@ -124,8 +124,7 @@ public sealed class CalendarPageTests : FlowOSTestContext
     [Fact]
     public async Task Calendar_TrustClosingRow_OpensTheClosingForm_NotEventDetail()
     {
-        var today = StudioToday;
-        var sealedAt = new DateTimeOffset(today.Year, today.Month, today.Day, 10, 0, 0, TimeSpan.Zero);
+        var sealedAt = ComingUpUtc();
         var occurrenceId = Guid.NewGuid();
 
         Services.AddScoped<IActiveFeedStore>(_ => new AggregateOnlyFeedStore(
