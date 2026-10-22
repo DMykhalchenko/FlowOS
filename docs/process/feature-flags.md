@@ -87,7 +87,6 @@ is added or removed, so read the files when the two differ.
 | `Release.Feed.ClassRow` | on (owner rule 2026-10-18, everything behind a flag is on at staging) | off — the row is built in slices (#7315), on the owner's word when they are done |
 | `Release.Shell.DesktopRail` | on (owner rule 2026-10-18, everything behind a flag is on at staging) | off — the rail changes the frame of every desktop page (D46-N5); the owner says when, removal-by 2027-01-31 |
 | `Release.Shell.MenuBoard` | on (owner rule 2026-10-18, everything behind a flag is on at staging) | off — the «Меню» replaces the main navigation; the owner says when, and not before the rows' captions have their readers (his answer 2026-10-22); removal-by 2027-01-31 |
-| `Release.Shell.NoActiveRole` | on (owner rule 2026-10-18, everything behind a flag is on at staging) | off — a person is no longer «in» a role (22j / 22q, #8337): «Мій публічний профіль →» only for one who teaches, `/me/profile` to `/me/account`; the owner says when, removal-by 2027-01-31 |
 | `Release.Calendar.PhoneBoards` | on — the owner's word of 2026-10-21 18:47 («включаем») replaced his earlier «off until its zones match the boards»: it cannot be tested while dark, and the staging compose default follows it (flowos-ops) | off — the phone «Календар» by the boards (#8201, C6), built in slices; on at the owner's word |
 
 **A flag that sends mail is turned on at staging only after the mail cannot reach a real person.**

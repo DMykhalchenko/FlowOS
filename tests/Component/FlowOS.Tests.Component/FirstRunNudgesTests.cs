@@ -53,7 +53,7 @@ public sealed class FirstRunNudgesTests : FlowOSTestContext
     }
 
     [Theory]
-    [InlineData(NudgeTemplateKeys.StudentCompleteProfile, "/me/profile")]
+    [InlineData(NudgeTemplateKeys.StudentCompleteProfile, "/me/account")]
     [InlineData(NudgeTemplateKeys.StudentFindClass, "/me/feed")]
     [InlineData(NudgeTemplateKeys.TeacherSetDisciplines, "/practitioner/settings/disciplines")]
     [InlineData(NudgeTemplateKeys.TeacherCreateClass, "/practitioner/events/new")]

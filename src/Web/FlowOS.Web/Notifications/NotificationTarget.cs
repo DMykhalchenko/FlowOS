@@ -78,7 +78,7 @@ public static class NotificationTarget
         {
             // #2876 — each first-run nudge deep-links to the surface that COMPLETES its step, so opening the
             // card takes the person straight to the action (and marks the nudge read). Routes verified real.
-            NudgeTemplateKeys.StudentCompleteProfile => "/me/profile",
+            NudgeTemplateKeys.StudentCompleteProfile => "/me/account",
             NudgeTemplateKeys.StudentFindClass => "/me/feed",
             // The email form lives in the security section (SecuritySettingsBody → /account/change-email).
             NudgeTemplateKeys.StudentAddEmail => "/me/settings?active=security",

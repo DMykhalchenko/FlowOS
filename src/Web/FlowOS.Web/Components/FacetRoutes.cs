@@ -14,13 +14,13 @@ public static class FacetRoutes
 
     public static string Home(AppFacet facet) => Feed;
 
-    // The role-profile destination for a facet (page-canon §5a) — shared profile page for
-    // Teacher/Host, the student projection otherwise. Used by the nav-dock's «Профіль» key so it
-    // always agrees with the top-bar's active-facet label (#1928).
+    // The profile destination for a facet — shared profile page for Teacher/Host, «Акаунт» otherwise:
+    // the student's identity page no approved board draws is gone (22j / 22q, #8337). Used by the
+    // nav-dock's «Профіль» key so it always agrees with the top-bar's active-facet label (#1928).
     public static string Profile(AppFacet facet) => facet switch
     {
         AppFacet.Teacher or AppFacet.Host => "/practitioner/profile",
-        _ => "/me/profile",
+        _ => Account,
     };
 
     // The ONE settings surface (#6951, epic #6941): the three per-facet rings (/me|/practitioner|/admin/settings)

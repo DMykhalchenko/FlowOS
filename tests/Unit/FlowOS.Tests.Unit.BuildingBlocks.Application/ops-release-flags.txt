@@ -12,4 +12,3 @@ Release.Feed.ClassRow
 Release.Calendar.PhoneBoards
 Release.Shell.DesktopRail
 Release.Shell.MenuBoard
-Release.Shell.NoActiveRole

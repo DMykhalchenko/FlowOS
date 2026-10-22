@@ -26,27 +26,11 @@ public sealed class AccountPageTests : FlowOSTestContext
         Assert.Equal("О", cut.Find(".acc-head svg").GetAttribute("aria-label"));
     }
 
-    private void NoActiveRoleOn() =>
-        Services.AddSingleton<FlowOS.BuildingBlocks.Application.Releases.IReleaseFlagGate>(
-            new OnlyReleaseFlagGate(FlowOS.BuildingBlocks.Application.Releases.ReleaseFlags.ShellNoActiveRole));
-
-    // Release.Shell.NoActiveRole OFF: the row as it was — for everyone, to the person's own profile screen.
-    [Fact]
-    public void PublicProfileIsTheFirstRow_ToTheOwnProfileScreen_WithTheFlagOff()
-    {
-        var cut = RenderPage();
-
-        var first = cut.FindAll("a.acc-row").First();
-        Assert.Equal("/me/profile", first.GetAttribute("href"));
-        Assert.Contains("→", first.TextContent);
-    }
-
-    // ON (the boards Profile / NavProfile, owner 2026-10-22, #8337): «Мій публічний профіль →» is for one who TEACHES, and it leads to the public page — not to
+    // The boards Profile / NavProfile (owner 2026-10-22, #8337): «Мій публічний профіль →» is for one who TEACHES, and it leads to the public page — not to
     // the person's own profile screen, and not for a student, who has no public page.
     [Fact]
     public void PublicProfile_IsTheFirstRow_ForOneWhoTeaches_AndLeadsToThePublicPage()
     {
-        NoActiveRoleOn();
         var cut = RenderPage(new AccountSurface("Олена Коваль", "О", null, null, [], [new FacetOption(AppFacet.Teacher, "Teacher")], [], AppFacet.Teacher, "/p/olena"));
 
         var first = cut.FindAll("a.acc-row").First();
@@ -57,7 +41,6 @@ public sealed class AccountPageTests : FlowOSTestContext
     [Fact]
     public void PublicProfile_IsAbsent_ForOneWhoDoesNotTeach()
     {
-        NoActiveRoleOn();
         var cut = RenderPage();
 
         Assert.DoesNotContain(cut.FindAll("a.acc-row"), r => r.TextContent.Contains("→"));
@@ -84,27 +67,13 @@ public sealed class AccountPageTests : FlowOSTestContext
     public void PublicProfileHrefOf_IsNull_ForAPersonWithNoPractitionerProfile() =>
         Assert.Null(AccountSurface.PublicProfileHrefOf(null));
 
-    // Owner 2026-10-21: the role chip left the header, so the switch to another role and the activation of one she does not hold live HERE — nothing a person could do was lost.
-    [Fact]
-    public void TheRolesGroup_OffersTheOtherRoles_AndTheActivation_ButNotTheRoleSheIsIn()
-    {
-        var cut = RenderPage(new AccountSurface("A", "A", null, null, [],
-            [new FacetOption(AppFacet.Student, "Student"), new FacetOption(AppFacet.Teacher, "Teacher")],
-            [new FacetActivation(AppFacet.Host, "Open a studio", IsPost: false, "/onboarding/host")], AppFacet.Student));
-
-        var rows = cut.FindAll(".arr-row").Select(r => r.TextContent.Trim()).ToList();
-        Assert.Equal(["Teacher", "Open a studio"], rows);
-        Assert.Equal("Roles", cut.FindAll(".acc-section")[0].TextContent.Trim());
-    }
-
-    // ON: no group «Ролі» for ANY role — not the switch, not the activation rows. The positive half is the same surface with the flag OFF (the test above).
+    // No group «Ролі» for ANY role — not the switch, not the activation rows (owner 2026-10-22, #8337).
     [Theory]
     [InlineData(AppFacet.Student)]
     [InlineData(AppFacet.Teacher)]
     [InlineData(AppFacet.Host)]
-    public void WithNoActiveRoleOn_NoRolesGroupIsDrawn_ForAnyRole(AppFacet active)
+    public void NoRolesGroupIsDrawn_ForAnyRole(AppFacet active)
     {
-        NoActiveRoleOn();
         var cut = RenderPage(new AccountSurface("A", "A", null, null, [],
             [new FacetOption(AppFacet.Student, "Student"), new FacetOption(AppFacet.Teacher, "Teacher"), new FacetOption(AppFacet.Host, "Host")],
             [new FacetActivation(AppFacet.Host, "Open a studio", IsPost: false, "/onboarding/host")], active));
