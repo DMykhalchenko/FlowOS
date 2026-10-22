@@ -47,10 +47,7 @@
        Below 1024 the scrim is not drawn (the phone's Menu is a screen, not a sheet over one). *@
     <div class="ls-scrim ls-scrim--menu" aria-hidden="true" @onclick="CloseAsync"></div>
     <section id="@SheetId" class="ls-sheet ls-sheet--menu" role="dialog" aria-modal="true" aria-label="@Shared["Nav.Menu"]" tabindex="-1" @ref="_sheet" @onkeydown="OnKeyDown">
-        <form class="mn-search" method="get" action="/me/feed" role="search">
-            <span class="mn-search-ico" aria-hidden="true"><FlowIcon Name="search" Size="18" /></span>
-            <input class="mn-search-in" type="search" name="q" autocomplete="off" placeholder="@Shared["Menu.SearchAll"]" aria-label="@Shared["Menu.SearchAll"]" />
-        </form>
+        <div class="mn-search-wrap"><MenuSearch /></div>
         <h1 class="mn-title">@Shared["Nav.Menu"]</h1>
         @if (_menu.Mine.Count > 0)
         {
@@ -66,7 +63,7 @@
             <div class="mn-space">
                 <span class="mn-mono" aria-hidden="true">@space.Monogram</span>
                 <div class="mn-space-body">
-                    <p class="mn-space-name">@space.Name</p>
+                    <p class="mn-space-name">@space.Name@if (space.Role is not null){<span class="mn-space-role">@space.Role</span>}</p>
                     @if (space.Subtitle is not null)
                     {
                         <p class="mn-space-sub">@space.Subtitle</p>
@@ -74,7 +71,7 @@
                     <div class="mn-chips">
                         @foreach (var chip in space.Chips)
                         {
-                            <a class="mn-chip" href="@chip.Href" @onclick="CloseAsync">@chip.Label@if (chip.Count is > 0){<span class="@("mn-chip-n" + (chip.Attention ? " mn-chip-n--attn" : string.Empty))">@chip.Count</span>}</a>
+                            <a class="@("mn-chip mn-chip--" + chip.Id)" href="@chip.Href" @onclick="CloseAsync">@chip.Label@if (chip.Count is > 0){<span class="@("mn-chip-n" + (chip.Attention ? " mn-chip-n--attn" : string.Empty))">@chip.Count</span>}</a>
                         }
                     </div>
                 </div>
@@ -177,9 +174,9 @@ else
 
     private sealed record MenuRow(string Label, string Href, string? Meta = null);
 
-    private sealed record MenuChip(string Label, string Href, int? Count, bool Attention);
+    private sealed record MenuChip(string Id, string Label, string Href, int? Count, bool Attention);
 
-    private sealed record MenuSpace(string Name, string Monogram, IReadOnlyList<MenuChip> Chips, string? Subtitle = null);
+    private sealed record MenuSpace(string Name, string Monogram, IReadOnlyList<MenuChip> Chips, string? Subtitle = null, string? Role = null);
 
     private sealed record MenuModel(IReadOnlyList<MenuRow> Mine, MenuSpace? Space, bool CreateSpace, IReadOnlyList<MenuRow> Teaching)
     {
@@ -410,16 +407,18 @@ else
             ];
             // «власник · 2 зали» — the role from the claims and the halls from their own count. The board's third part («3 викладачі») has no reader yet: it is left out, not invented.
             List<string> sub = [];
-            if (roles.Contains(FlowOS.Modules.Platform.Domain.Identity.FlowOSRoles.Host))
-                sub.Add(Shared["Menu.Owner"].Value);
+            var ownerWord = roles.Contains(FlowOS.Modules.Platform.Domain.Identity.FlowOSRoles.Host) ? Shared["Menu.Owner"].Value : null;
+            if (ownerWord is not null)
+                sub.Add(ownerWord);
             var hallCount = await SpaceHalls.CountHallsAsync(tenant, CancellationToken.None);
             if (hallCount > 0)
                 sub.Add(FlowOS.Web.Profile.ProfileMetaFormatter.Plural(Shared, "Menu.Halls", hallCount));
             space = new(
                 name ?? Shared["Menu.Spaces"].Value,
                 ShellSpaceNameState.Monogram(name ?? Shared["Menu.Spaces"].Value),
-                [.. cells.Where(c => held.Contains(c.Id)).Select(c => new MenuChip(c.Label, Group(c.Id), counts.GetValueOrDefault(c.Id), Attention: c.Id == FeedGroupPolicy.PaymentsId))],
-                sub.Count > 0 ? string.Join(" · ", sub) : null);
+                [.. cells.Where(c => held.Contains(c.Id)).Select(c => new MenuChip(c.Id, c.Label, Group(c.Id), counts.GetValueOrDefault(c.Id), Attention: c.Id == FeedGroupPolicy.PaymentsId))],
+                sub.Count > 0 ? string.Join(" · ", sub) : null,
+                ownerWord);
         }
 
         // «+ Створити простір» is for the person WITHOUT a space (owner 2026-10-20, one space first — newer than the board).

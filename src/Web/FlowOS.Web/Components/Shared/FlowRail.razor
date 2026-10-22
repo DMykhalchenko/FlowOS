@@ -146,7 +146,12 @@
 
     private void CloseMenu() => _menuOpen = false;
 
-    private void OnLocationChanged(object? sender, Microsoft.AspNetCore.Components.Routing.LocationChangedEventArgs e) => _ = InvokeAsync(StateHasChanged);
+    // A navigation closes the «Меню» panel (a result of its search, a row, a chip) — as the dock's menu always did.
+    private void OnLocationChanged(object? sender, Microsoft.AspNetCore.Components.Routing.LocationChangedEventArgs e) => _ = InvokeAsync(() =>
+    {
+        _menuOpen = false;
+        StateHasChanged();
+    });
 
     public void Dispose() => Nav.LocationChanged -= OnLocationChanged;
 }

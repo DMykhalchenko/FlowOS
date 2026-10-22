@@ -598,7 +598,7 @@ public sealed class LauncherSheetTests : FlowOSTestContext
         Services.GetRequiredService<ActiveFacetState>().SetFacet(AppFacet.Host);
         var cut = Render(parameters);
 
-        cut.WaitForAssertion(() => Assert.Equal("Простір Дихання", cut.Find(".mn-space-name").TextContent.Trim()));
+        cut.WaitForAssertion(() => Assert.Equal("Простір Дихання", cut.Find(".mn-space-name").ChildNodes[0].TextContent.Trim()));   // the role word sits beside the name, in its own span
         Assert.Equal("ПД", cut.Find(".mn-mono").TextContent.Trim());
         Assert.Empty(cut.FindAll("a.mn-create"));
         Assert.Contains("/me/feed?group=payments", cut.FindAll("a.mn-chip").Select(a => a.GetAttribute("href")));
@@ -687,6 +687,54 @@ public sealed class LauncherSheetTests : FlowOSTestContext
         var cut = Render(parameters);
 
         cut.WaitForAssertion(() => Assert.Equal("owner · 2 halls", cut.Find(".mn-space-sub").TextContent.Trim()));
+    }
+
+    // «Шукати в усьому» (board DeskMenu, owner 2026-10-22): the field leads to the cross-feed search — cells that match while typing, the rows across every cell on Enter / the «search everywhere» row.
+    [Fact]
+    public void MenuSearch_Typing_OffersTheMatchingCell_AndOpeningItNavigatesToThatCell()
+    {
+        MenuBoardOn();
+        var cut = Render(Student());
+        var localizer = Services.GetRequiredService<Microsoft.Extensions.Localization.IStringLocalizer<FlowOS.Web.Localization.PublicResource>>();
+        var learning = localizer["Feed.GroupEnrollments"].Value;
+
+        cut.Find(".ms-in").Input(learning[..3]);
+
+        cut.WaitForAssertion(() => Assert.Contains(cut.FindAll(".ms-row:not(.ms-run) .ms-nm"), n => n.TextContent == learning));
+        cut.FindAll(".ms-row:not(.ms-run)").First(r => r.QuerySelector(".ms-nm")!.TextContent == learning).Click();
+
+        Assert.EndsWith("/me/feed?group=enrollments", Services.GetRequiredService<NavigationManager>().Uri);
+    }
+
+    [Fact]
+    public void MenuSearch_RunAll_ShowsItsAnswer_NotAnEndlessSearching()
+    {
+        MenuBoardOn();
+        var cut = Render(Student());
+
+        cut.Find(".ms-in").Input("zzzz-no-such-thing");
+        cut.WaitForAssertion(() => Assert.NotEmpty(cut.FindAll(".ms-run")));
+        cut.Find(".ms-run").Click();
+
+        // The positive half: the panel moved on from the suggestions to a verdict — here, no hit anywhere.
+        cut.WaitForAssertion(() => Assert.NotEmpty(cut.FindAll(".ms-note")));
+        Assert.Contains("zzzz-no-such-thing", cut.Find(".ms-note").TextContent);
+    }
+
+    [Fact]
+    public void MenuBoard_TheSpaceCard_ReusesTheChipsOfThePhone_WithTheirIdsForTheDesktopRow()
+    {
+        MenuBoardOn();
+        GivenSpaceNamed("Простір Дихання");
+        var parameters = TeacherOrHost(FlowOS.Modules.Platform.Domain.Identity.FlowOSRoles.Host);
+        Services.GetRequiredService<ActiveFacetState>().SetFacet(AppFacet.Host);
+        var cut = Render(parameters);
+
+        cut.WaitForAssertion(() => Assert.NotEmpty(cut.FindAll(".mn-chip")));
+        // The desktop shows only the three tabs of a space; the rest is in the rail. The markup names every chip by its cell so the stylesheet can hide and order them.
+        Assert.Contains(cut.FindAll(".mn-chip"), c => c.ClassList.Contains("mn-chip--payments"));
+        Assert.Contains(cut.FindAll(".mn-chip"), c => c.ClassList.Contains("mn-chip--studio"));
+        Assert.Equal("owner", cut.Find(".mn-space-role").TextContent.Trim());
     }
 
     // The launcher reads «has a practitioner profile» through IPractitionerClient; the gate uses only whether it is null.
