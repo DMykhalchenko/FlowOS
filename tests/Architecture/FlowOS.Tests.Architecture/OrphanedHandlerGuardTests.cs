@@ -191,7 +191,6 @@ public sealed class OrphanedHandlerGuardTests
         ["RecordPlatformContactDisclosureHandler"] = "#6562 — StudentDetail's gated, audited contact read is its only caller (DEC-153 piece 3); remove this entry when #6562 wires it",
         ["CancelBookingMovedOnlineHandler"] = "#7385 — the student cancel sheet that offers «перенесено онлайн» when the window has passed is the UI follow-up (#7361/#7353); the handler is ready for it",
         ["SetSlotMeetingLinkHandler"] = "#7980 — online-class link repair; the edit-mode control that calls it is slice 4 of DEC-163 (#6978, closed), remove this entry when #7980 lands",
-        ["PauseSlotHandler"] = "#7309 — the «Пауза» dock key of the host's slot sheet (D13-L3, #7316) is the first caller; the handler is ready for it",
 
         // #4577 shipped the teacher-facing READ/toggle surface (now PeopleSettingsBody, via
         // IPeopleClient, #6950) — GetClientRelationshipsForTeacherHandler and

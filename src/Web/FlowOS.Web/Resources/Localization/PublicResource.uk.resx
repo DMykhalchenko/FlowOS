@@ -1830,6 +1830,48 @@
   <data name="Slot.AddToFeed" xml:space="preserve">
     <value>Додати в стрічку</value>
   </data>
+  <data name="SlotStatus.Paused" xml:space="preserve">
+    <value>Пауза</value>
+  </data>
+  <data name="Slot.Pause" xml:space="preserve">
+    <value>Пауза</value>
+  </data>
+  <data name="Slot.Resume" xml:space="preserve">
+    <value>Відновити</value>
+  </data>
+  <data name="Slot.PauseConfirm" xml:space="preserve">
+    <value>Призупинити</value>
+  </data>
+  <data name="Slot.PauseTitle" xml:space="preserve">
+    <value>Пауза</value>
+  </data>
+  <data name="Slot.PauseLead" xml:space="preserve">
+    <value>{0}. Причину вказувати не треба.</value>
+  </data>
+  <data name="Slot.PauseResumeAt" xml:space="preserve">
+    <value>Продовжимо о</value>
+  </data>
+  <data name="Slot.PauseOtherTime" xml:space="preserve">
+    <value>Інший час</value>
+  </data>
+  <data name="Slot.PausePreview" xml:space="preserve">
+    <value>Так це виглядатиме в розкладі</value>
+  </data>
+  <data name="Slot.PauseRowState" xml:space="preserve">
+    <value>Пауза · продовжимо о {0}</value>
+  </data>
+  <data name="Slot.PauseRowBadge" xml:space="preserve">
+    <value>пауза</value>
+  </data>
+  <data name="Slot.PauseBooked" xml:space="preserve">
+    <value>{0} записані</value>
+  </data>
+  <data name="Slot.PauseDone" xml:space="preserve">
+    <value>Заняття призупинено</value>
+  </data>
+  <data name="Slot.ResumeDone" xml:space="preserve">
+    <value>Заняття відновлено</value>
+  </data>
   <data name="Feed.GroupBookings" xml:space="preserve">
     <value>Бронювання</value>
   </data>
