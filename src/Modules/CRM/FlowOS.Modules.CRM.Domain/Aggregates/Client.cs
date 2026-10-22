@@ -52,6 +52,11 @@ public sealed class Client : ITenantOwned, IHasDomainEvents
     // Never set unilaterally by the studio (anti-capture, Article II).
     public PlatformActorId? LinkedActorId { get; private set; }
 
+    // DEC-277 D27-S1 — how this person came onto the list. Set once, at creation, by the path that created the
+    // record; linking an existing record later (Link) does not change it. Null for a row created before the field
+    // existed and not derivable from facts: no chip, not a guessed one.
+    public ClientOrigin? Origin { get; private set; }
+
     public IReadOnlyCollection<object> DomainEvents => _events.AsReadOnly();
 
 
@@ -81,7 +86,8 @@ public sealed class Client : ITenantOwned, IHasDomainEvents
         string? email = null,
         string? phone = null,
         bool gdprConsentGiven = false,
-        bool lastNameOptional = false)
+        bool lastNameOptional = false,
+        ClientOrigin? origin = null)
     {
         if (string.IsNullOrWhiteSpace(firstName))
             throw new InvalidOperationException("crm.client_name_required");
@@ -103,7 +109,8 @@ public sealed class Client : ITenantOwned, IHasDomainEvents
         {
             GdprConsentGiven = true,
             GdprConsentAt = DateTimeOffset.UtcNow,
-            RelationshipStartedAt = DateTimeOffset.UtcNow
+            RelationshipStartedAt = DateTimeOffset.UtcNow,
+            Origin = origin
         };
 
         client._events.Add(new ClientCreated(
@@ -130,7 +137,8 @@ public sealed class Client : ITenantOwned, IHasDomainEvents
 
         var client = new Client(ClientId.New(), tenantId, label, string.Empty, null, null)
         {
-            RelationshipStartedAt = DateTimeOffset.UtcNow
+            RelationshipStartedAt = DateTimeOffset.UtcNow,
+            Origin = ClientOrigin.Guest
         };
 
         client._events.Add(new ClientCreated(
@@ -279,7 +287,7 @@ public sealed class Client : ITenantOwned, IHasDomainEvents
     //
     // DEC-133 (#5894) — `email` is optional when `phone` is present: a phone-keyed account (DEC-116) has
     // none, and booking must not demand one. A present-but-malformed email is still refused.
-    public static Client CreateLinked(TenantId tenantId, PlatformActorId actorId, string? email, string? displayName = null, string? phone = null)
+    public static Client CreateLinked(TenantId tenantId, PlatformActorId actorId, string? email, string? displayName = null, string? phone = null, ClientOrigin? origin = null)
     {
         var normalizedPhone = NormalizePhone(phone);
         var parsedEmail = ParseOptionalEmail(email, normalizedPhone);
@@ -310,7 +318,8 @@ public sealed class Client : ITenantOwned, IHasDomainEvents
             GdprConsentGiven = true,
             GdprConsentAt = DateTimeOffset.UtcNow,
             RelationshipStartedAt = DateTimeOffset.UtcNow,
-            LinkedActorId = actorId
+            LinkedActorId = actorId,
+            Origin = origin
         };
 
         client._events.Add(new ClientCreated(

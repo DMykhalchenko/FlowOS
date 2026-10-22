@@ -19,8 +19,10 @@ public sealed record ClientDto(
     // #2542 — when this relationship began. The roster had no axis to sort or window on, which is why it
     // could not become a feed cell (#2540) and why «new student» had to be inferred from other modules'
     // events instead of read off the person.
-    DateTimeOffset RelationshipStartedAt = default)
+    DateTimeOffset RelationshipStartedAt = default,
+    // DEC-277 D27-S1 — how the person came onto the list; null when it was not recorded (a row from before the field).
+    string? Origin = null)
 {
     public static ClientDto From(Client c) =>
-        new(c.Id.Value, c.FirstName, c.LastName, c.Email, c.Phone, c.Status.ToString(), c.GdprConsentGiven, c.IsErased, c.PrivateNote, c.LinkedActorId?.Value, c.RelationshipStartedAt);
+        new(c.Id.Value, c.FirstName, c.LastName, c.Email, c.Phone, c.Status.ToString(), c.GdprConsentGiven, c.IsErased, c.PrivateNote, c.LinkedActorId?.Value, c.RelationshipStartedAt, c.Origin?.ToString());
 }

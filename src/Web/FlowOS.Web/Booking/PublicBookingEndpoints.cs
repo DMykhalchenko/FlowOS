@@ -18,6 +18,7 @@ using FlowOS.Web.Practitioner;
 using FlowOS.Web.Student;
 using Microsoft.AspNetCore.Identity;
 using Microsoft.AspNetCore.Mvc;
+using ClientOrigin = FlowOS.Modules.CRM.Domain.ValueObjects.ClientOrigin;
 
 namespace FlowOS.Web.Booking;
 
@@ -157,7 +158,8 @@ internal static class PublicBookingEndpoints
                         actorId,
                         email,
                         displayName,
-                        phone),
+                        phone,
+                        ClientOrigin.Booking),
                     ct).ConfigureAwait(false);
 
                 // #3096 — null means pay-per-class, not a failure. Whether the booking then owes an online

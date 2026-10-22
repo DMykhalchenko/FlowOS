@@ -1434,7 +1434,7 @@ else
             // (ResolveOrCreateLinkedClient), never the raw actor id — so it is found both by the studio's
             // client views and by the student's own «Актуальне» feed (which resolves the actor the same way).
             var crmClientId = await ResolveClient.HandleAsync(
-                await LinkedClientCommand.ForAsync(Slot.TenantId, new PlatformActorId(actorGuid), CancellationToken.None),
+                await LinkedClientCommand.ForAsync(Slot.TenantId, new PlatformActorId(actorGuid), FlowOS.Modules.CRM.Domain.ValueObjects.ClientOrigin.Booking, CancellationToken.None),
                 CancellationToken.None);
 
             // Reserve the spot first (book-then-pay): a booking that fails its own guards — class full,
@@ -1854,7 +1854,7 @@ else
         // The booking stores the tenant's CRM client id, not the actor id (DEC-032/#2965) — comparing
         // against the raw actor would never match and would silently hide every legitimate return.
         var crmClientId = await ResolveClient.HandleAsync(
-            await LinkedClientCommand.ForAsync(Slot.TenantId, new PlatformActorId(actorGuid), CancellationToken.None),
+            await LinkedClientCommand.ForAsync(Slot.TenantId, new PlatformActorId(actorGuid), FlowOS.Modules.CRM.Domain.ValueObjects.ClientOrigin.Booking, CancellationToken.None),
             CancellationToken.None);
 
         return booking.ClientId == crmClientId.Value;

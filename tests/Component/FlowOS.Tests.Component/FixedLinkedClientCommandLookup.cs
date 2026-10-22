@@ -2,6 +2,7 @@
 using FlowOS.BuildingBlocks.Domain.Platform;
 using FlowOS.BuildingBlocks.Domain.Tenancy;
 using FlowOS.Modules.CRM.Application.Commands;
+using FlowOS.Modules.CRM.Domain.ValueObjects;
 using FlowOS.Web.Booking;
 
 namespace FlowOS.Tests.Component;
@@ -12,6 +13,6 @@ internal sealed class FixedLinkedClientCommandLookup(string? email = "actor@exam
     : ILinkedClientCommandLookup
 {
     public Task<ResolveOrCreateLinkedClientCommand> ForAsync(
-        TenantId tenantId, PlatformActorId actorId, CancellationToken cancellationToken)
-        => Task.FromResult(new ResolveOrCreateLinkedClientCommand(tenantId, actorId, email, Phone: phone));
+        TenantId tenantId, PlatformActorId actorId, ClientOrigin origin, CancellationToken cancellationToken)
+        => Task.FromResult(new ResolveOrCreateLinkedClientCommand(tenantId, actorId, email, Phone: phone, Origin: origin));
 }
