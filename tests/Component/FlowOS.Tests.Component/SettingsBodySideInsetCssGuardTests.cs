@@ -3,7 +3,7 @@ using Xunit;
 
 namespace FlowOS.Tests.Component;
 
-// #2707 — the settings page's SettingsPage.razor.css (one per role until #6951 unified them) overrides SettingsShell.razor.css's own `.ss-body` rule
+// #2707 — the settings page's SettingsPage.razor.css (one per role until #6951 unified them) sets `.stg-body`, the settings body,
 // to add dock-clearance bottom padding, and both copies used the 3-value shorthand `14px 0 180px`,
 // which zeros left AND right along with the top — cancelling the side inset SettingsShell's own rule
 // supplies (var(--space-4)). Every control on every settings page sat edge-to-edge on mobile as a
@@ -16,7 +16,7 @@ public sealed class SettingsBodySideInsetCssGuardTests
     public void SettingsSurface_SsBodyOverride_KeepsANonZeroSideInset(string rolePageFolder)
     {
         var css = ReadCss(rolePageFolder);
-        var rule = ExtractRuleBlock(css, ".settings-surface ::deep .ss-body");
+        var rule = ExtractRuleBlock(css, ".stg-body");
 
         var padding = ExtractDeclaration(rule, "padding");
         var parts = padding.Split(' ', StringSplitOptions.RemoveEmptyEntries);

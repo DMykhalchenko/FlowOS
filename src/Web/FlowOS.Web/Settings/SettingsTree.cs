@@ -186,6 +186,11 @@ public static class SettingsTree
     public static string DefaultFor(SettingsTreeContext context) =>
         VisibleFor(context).First().Id;
 
+    // Whether the request names a category this person can see — the page opens its body only then; otherwise a
+    // narrow screen shows the list and a wide one falls back to the default category.
+    public static bool IsVisibleRequest(string? requestedId, SettingsTreeContext context) =>
+        Find(requestedId) is { } node && IsVisible(node, context);
+
     // Resolves a requested id to the category to open: itself when the person can see it, else the default.
     public static string Resolve(string? requestedId, SettingsTreeContext context)
     {

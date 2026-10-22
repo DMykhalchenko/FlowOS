@@ -271,7 +271,7 @@ else
 
     private static string StateClass(string statusCode) => statusCode switch
     {
-        "Connected" => "ok",
+        "Connected" => "msb-ok",
         "Degraded" => "warn",
         _ => "off",
     };

@@ -1,0 +1,77 @@
+/* SPDX-License-Identifier: Apache-2.0 */
+/* The /settings list by the boards Settings / DeskSettings (#8354): title, an eyebrow per group, 50px rows with a
+   hairline and a chevron. Tone + lines, no cards. The bottom padding reserves the dock + its fade ramp (#3315),
+   so the last row can be scrolled clear of it. */
+.sgl {
+    display: flex;
+    flex-direction: column;
+    padding: 14px var(--space-4) calc(var(--dock-fade-h) + var(--space-4));
+}
+
+.sgl-title {
+    margin: 0;
+    font: 600 24px/1.1 var(--display);
+}
+
+.sgl-heading {
+    margin: 20px 0 2px;
+    font: 700 11px/1 var(--sans);
+    letter-spacing: .12em;
+    text-transform: uppercase;
+    color: var(--sumi-3);
+}
+
+.sgl-row {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    min-height: 50px;
+    border-bottom: 1px solid var(--line-1);
+    color: var(--sumi);
+    text-decoration: none;
+}
+
+.sgl-label {
+    flex: 1 1 0;
+    min-width: 0;
+    font-size: 16px;
+}
+
+.sgl-row ::deep svg {
+    flex-shrink: 0;
+    color: var(--sumi-3);
+}
+
+@media (hover: hover) {
+    .sgl-row:hover {
+        background: var(--key-press);
+    }
+}
+
+.sgl-row:focus-visible {
+    outline: var(--focus-ring);
+    outline-offset: var(--focus-ring-inset);
+}
+
+/* The open row is marked only where the list stands beside its body (≥880px, board DeskSettings). On a phone the
+   list is the whole screen, and a default category that no one chose must not look chosen (board Settings). */
+.sgl {
+    --sgl-open-ink: var(--sumi);
+    --sgl-open-weight: 400;
+}
+
+@media (min-width: 880px) {
+    .sgl {
+        --sgl-open-ink: var(--take-ink);
+        --sgl-open-weight: 600;
+    }
+}
+
+.sgl-row.is-active .sgl-label {
+    color: var(--sgl-open-ink);
+    font-weight: var(--sgl-open-weight);
+}
+
+.sgl-row.is-locked {
+    color: var(--sumi-3);
+}

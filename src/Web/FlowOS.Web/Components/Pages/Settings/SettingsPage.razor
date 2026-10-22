@@ -28,7 +28,7 @@
 
 @* The ONE settings surface (docs/ui/pages/settings/spec.md, epic #6941; #6951) — it replaced the three per-facet
    rings (/me/settings, /practitioner/settings, /admin/settings), which are redirects now. Four owner-boundary
-   sections — Акаунт · Учень · Викладач · Простір — over the shared SettingsShell, the visible ones decided by the
+   sections — Акаунт · Учень · Викладач · Простір — over the list of groups (SettingsGroupList, #8354), the visible ones decided by the
    ACTIVE facet, not by held roles. Each body is unchanged and still resolves its own platform- or tenant-scoped
    client; only the entry and the visual surface merged.
 
@@ -57,147 +57,166 @@ else
         <p class="stg-outcome flow-inline-message @(_outcomeIsError ? "flow-inline-message-error" : "flow-inline-message-success")"
            role="@(_outcomeIsError ? "alert" : "status")">@_outcome</p>
     }
-    <div class="settings-surface">
-        <SettingsShell Categories="_categories" ActiveId="@_active" OnActivate="SelectCategory" AriaLabel="@Localizer["Settings.PageTitle"]">
-            @switch (_active)
-            {
-                case SettingsTree.Profile:
-                    @if (_active == _gateCategory && _gateKind == GateKind.NewAccount)
+    <div class="settings-surface @(_listOnly ? "is-list" : null)">
+        <FlowMasterDetail DetailOpen="true">
+            <Master>
+                <SettingsGroupList Title="@Localizer["Settings.Title"]" Groups="_groups" />
+            </Master>
+            <Detail>
+                <div class="stg-body" role="region" aria-label="@Localizer["Settings.PageTitle"]">
+                    @if (_gateCategory is null)
                     {
-                        <NewAccountGateBody Error="@Error" />
+                        <a class="stg-back" href="/settings"><span aria-hidden="true">‹ </span>@Localizer["Detail.Back"]</a>
                     }
-                    else
+                    @foreach (var id in _activeIds)
                     {
-                        @* #4789 — SocialMediaLink is client/student-only (owner ruling). *@
-                        <PersonalInfoSettingsBody ShowSocialMediaLink="@(_facet == AppFacet.Student)" />
+                        @CategoryBody(id)
                     }
-                    break;
-                case SettingsTree.Security:
-                    @* #6952 — «Приватність» is now folded INTO SecuritySettingsBody as its own accordion
-                       section; the body renders it itself, so it is no longer stacked here. *@
-                    <SecuritySettingsBody />
-                    break;
-                case SettingsTree.Notifications:
-                    <NotificationsSettingsBody Scope="NotificationsScope.Account" />
-                    break;
-                case SettingsTree.Appearance:
-                    <AppearanceSettingsBody />
-                    break;
-
-                case SettingsTree.Disciplines:
-                    <StudentDisciplinesSettingsBody GateActive="@(_gateKind == GateKind.Disciplines)" />
-                    break;
-                case SettingsTree.PaymentMethods:
-                    <StoredPaymentMethodsBody />
-                    break;
-                case SettingsTree.StudentPeople:
-                    @* #6950 — «Люди», the student lens: teachers with an open channel only (#7056), consent above. *@
-                    <PeopleSettingsBody Lens="PeopleLens.Student" />
-                    break;
-
-                case SettingsTree.TeachDisciplines:
-                    <TeacherDisciplinesSettingsBody GateActive="@(_gateKind == GateKind.Disciplines)" />
-                    break;
-                case SettingsTree.TeacherPeople:
-                    @* #6950 — «Люди», the teacher lens: clients · students · followers in one list. *@
-                    <PeopleSettingsBody />
-                    break;
-                case SettingsTree.GoogleCalendar:
-                    <GoogleCalendarSettingsBody />
-                    break;
-                case SettingsTree.TeacherBookings:
-                    <BookingSettingsBody />
-                    break;
-                case SettingsTree.LearningPaths:
-                    @* #6954 — the teacher's own plan catalogue; a row opens the LearningPathDetail sheet,
-                       «Редагувати» → the editor route (settings spec L1/L2/L3). *@
-                    <LearningPathsSettingsBody />
-                    break;
-                case SettingsTree.Pages:
-                    @* #6954 — the teacher's own Content-Hub pages; a row drills straight into the editor. *@
-                    <ContentPagesSettingsBody Studio="false" />
-                    break;
-                case SettingsTree.PublicFeed:
-                    <PublicCalendarFeedSettingsBody />
-                    break;
-                case SettingsTree.TeacherPayments:
-                    @* #7064 — «Налаштування платежів» (independent-teacher subject). *@
-                    <PaymentsSettingsBody />
-                    break;
-                case SettingsTree.TeacherSubscription:
-                    @* #7064 — «Підписка і тарифи» (independent-teacher subject). *@
-                    <SubscriptionSettingsBody />
-                    break;
-
-                case SettingsTree.SpaceProfile:
-                    <StudioSettingsBody />
-                    break;
-                case SettingsTree.SpaceDisciplines:
-                    <AdminDisciplinesSettingsBody />
-                    break;
-                case SettingsTree.Rooms:
-                    <RoomsSettingsBody Tenant="_tenantId" />
-                    break;
-                case SettingsTree.Facilitators:
-                    <InstructorsSettingsBody Tenant="_tenantId" />
-                    break;
-                case SettingsTree.SpaceBookings:
-                    <SpaceBookingSettingsBody Tenant="_tenantId" />
-                    break;
-                case SettingsTree.SpacePeople:
-                    @* #6950 — «Люди», the space lens: the studio's CRM clients · a follower count. *@
-                    <PeopleSettingsBody Lens="PeopleLens.Space" Tenant="_tenantId" />
-                    break;
-                case SettingsTree.MembershipPlans:
-                    <MembershipPlansSettingsBody Tenant="_tenantId" />
-                    break;
-                case SettingsTree.SpacePages:
-                    @* #6954 — the studio's Content-Hub pages; a row drills straight into the editor. *@
-                    <ContentPagesSettingsBody Studio="true" Tenant="_tenantId" />
-                    break;
-                case SettingsTree.SpaceLearningPaths:
-                    @* #7034 — the studio's own plan catalogue (PlanOwner.Studio); the editor stays /admin/learning-paths/*. *@
-                    <LearningPathsSettingsBody Studio="true" Tenant="_tenantId" />
-                    break;
-                case SettingsTree.Telegram:
-                    <TelegramSettingsBody />
-                    break;
-                case SettingsTree.Messenger:
-                    <MessengerSettingsBody />
-                    break;
-                case SettingsTree.Integrations:
-                    <IntegrationsSettingsBody />
-                    break;
-
-                case SettingsTree.Shop:
-                    @* #6956 — product catalogue, moved out of the «Товари» feed cell into settings (§6 rule C). *@
-                    <ShopSettingsBody Tenant="_tenantId" />
-                    break;
-                case SettingsTree.SpacePayments:
-                    @* #7064 — «Налаштування платежів» (studio subject + fiscal group). *@
-                    <PaymentsSettingsBody Tenant="_tenantId" />
-                    break;
-                case SettingsTree.SpaceSubscription:
-                    @* #7064 — «Підписка і тарифи» (studio subject). *@
-                    <SubscriptionSettingsBody Tenant="_tenantId" />
-                    break;
-                case SettingsTree.SpaceNotificationDefaults:
-                    @* #2863 — the studio's tenant-level defaults. Space-section by placement, so a student or
-                       teacher never reaches the tenant-defaults body. *@
-                    <TenantNotificationDefaultsBody />
-                    @* #7117 — the host's own notifications about the space they run: present because the Host role
-                       is held, listed under the space rather than in the account's «Сповіщення». *@
-                    <NotificationsSettingsBody Scope="NotificationsScope.Space" />
-                    break;
-                case SettingsTree.TeacherNotifications:
-                    <NotificationsSettingsBody Scope="NotificationsScope.Teacher" />
-                    break;
-            }
-        </SettingsShell>
+                </div>
+            </Detail>
+        </FlowMasterDetail>
     </div>
 }
 
 @code {
+    // One category's body. A list row that merges several (board «Інтеграції») renders them stacked, in the row's order.
+    private RenderFragment CategoryBody(string id) => @<text>
+    @switch (id)
+    {
+        case SettingsTree.Profile:
+            @if (id == _gateCategory && _gateKind == GateKind.NewAccount)
+            {
+                <NewAccountGateBody Error="@Error" />
+            }
+            else
+            {
+                @* #4789 — SocialMediaLink is client/student-only (owner ruling). *@
+                <PersonalInfoSettingsBody ShowSocialMediaLink="@(_facet == AppFacet.Student)" />
+            }
+            break;
+        case SettingsTree.Security:
+            @* #6952 — «Приватність» is now folded INTO SecuritySettingsBody as its own accordion
+               section; the body renders it itself, so it is no longer stacked here. *@
+            <SecuritySettingsBody />
+            break;
+        case SettingsTree.Notifications:
+            <NotificationsSettingsBody Scope="NotificationsScope.Account" />
+            break;
+        case SettingsTree.Appearance:
+            <AppearanceSettingsBody />
+            break;
+
+        case SettingsTree.Disciplines:
+            <StudentDisciplinesSettingsBody GateActive="@(_gateKind == GateKind.Disciplines)" />
+            break;
+        case SettingsTree.PaymentMethods:
+            <StoredPaymentMethodsBody />
+            break;
+        case SettingsTree.StudentPeople:
+            @* #6950 — «Люди», the student lens: teachers with an open channel only (#7056), consent above. *@
+            <PeopleSettingsBody Lens="PeopleLens.Student" />
+            break;
+
+        case SettingsTree.TeachDisciplines:
+            <TeacherDisciplinesSettingsBody GateActive="@(_gateKind == GateKind.Disciplines)" />
+            break;
+        case SettingsTree.TeacherPeople:
+            @* #6950 — «Люди», the teacher lens: clients · students · followers in one list. *@
+            <PeopleSettingsBody />
+            break;
+        case SettingsTree.GoogleCalendar:
+            <GoogleCalendarSettingsBody />
+            break;
+        case SettingsTree.TeacherBookings:
+            <BookingSettingsBody />
+            break;
+        case SettingsTree.LearningPaths:
+            @* #6954 — the teacher's own plan catalogue; a row opens the LearningPathDetail sheet,
+               «Редагувати» → the editor route (settings spec L1/L2/L3). *@
+            <LearningPathsSettingsBody />
+            break;
+        case SettingsTree.Pages:
+            @* #6954 — the teacher's own Content-Hub pages; a row drills straight into the editor. *@
+            <ContentPagesSettingsBody Studio="false" />
+            break;
+        case SettingsTree.PublicFeed:
+            <PublicCalendarFeedSettingsBody />
+            break;
+        case SettingsTree.TeacherPayments:
+            @* #7064 — «Налаштування платежів» (independent-teacher subject). *@
+            <PaymentsSettingsBody />
+            break;
+        case SettingsTree.TeacherSubscription:
+            @* #7064 — «Підписка і тарифи» (independent-teacher subject). *@
+            <SubscriptionSettingsBody />
+            break;
+
+        case SettingsTree.SpaceProfile:
+            <StudioSettingsBody />
+            break;
+        case SettingsTree.SpaceDisciplines:
+            <AdminDisciplinesSettingsBody />
+            break;
+        case SettingsTree.Rooms:
+            <RoomsSettingsBody Tenant="_tenantId" />
+            break;
+        case SettingsTree.Facilitators:
+            <InstructorsSettingsBody Tenant="_tenantId" />
+            break;
+        case SettingsTree.SpaceBookings:
+            <SpaceBookingSettingsBody Tenant="_tenantId" />
+            break;
+        case SettingsTree.SpacePeople:
+            @* #6950 — «Люди», the space lens: the studio's CRM clients · a follower count. *@
+            <PeopleSettingsBody Lens="PeopleLens.Space" Tenant="_tenantId" />
+            break;
+        case SettingsTree.MembershipPlans:
+            <MembershipPlansSettingsBody Tenant="_tenantId" />
+            break;
+        case SettingsTree.SpacePages:
+            @* #6954 — the studio's Content-Hub pages; a row drills straight into the editor. *@
+            <ContentPagesSettingsBody Studio="true" Tenant="_tenantId" />
+            break;
+        case SettingsTree.SpaceLearningPaths:
+            @* #7034 — the studio's own plan catalogue (PlanOwner.Studio); the editor stays /admin/learning-paths/*. *@
+            <LearningPathsSettingsBody Studio="true" Tenant="_tenantId" />
+            break;
+        case SettingsTree.Telegram:
+            <TelegramSettingsBody />
+            break;
+        case SettingsTree.Messenger:
+            <MessengerSettingsBody />
+            break;
+        case SettingsTree.Integrations:
+            <IntegrationsSettingsBody />
+            break;
+
+        case SettingsTree.Shop:
+            @* #6956 — product catalogue, moved out of the «Товари» feed cell into settings (§6 rule C). *@
+            <ShopSettingsBody Tenant="_tenantId" />
+            break;
+        case SettingsTree.SpacePayments:
+            @* #7064 — «Налаштування платежів» (studio subject + fiscal group). *@
+            <PaymentsSettingsBody Tenant="_tenantId" />
+            break;
+        case SettingsTree.SpaceSubscription:
+            @* #7064 — «Підписка і тарифи» (studio subject). *@
+            <SubscriptionSettingsBody Tenant="_tenantId" />
+            break;
+        case SettingsTree.SpaceNotificationDefaults:
+            @* #2863 — the studio's tenant-level defaults. Space-section by placement, so a student or
+               teacher never reaches the tenant-defaults body. *@
+            <TenantNotificationDefaultsBody />
+            @* #7117 — the host's own notifications about the space they run: present because the Host role
+               is held, listed under the space rather than in the account's «Сповіщення». *@
+            <NotificationsSettingsBody Scope="NotificationsScope.Space" />
+            break;
+        case SettingsTree.TeacherNotifications:
+            <NotificationsSettingsBody Scope="NotificationsScope.Teacher" />
+            break;
+    }
+    </text>;
+
     private enum GateKind
     {
         None,
@@ -231,7 +250,11 @@ else
     private TenantId? _tenantId;
     private string? _spaceName;
     private string _active = SettingsTree.Profile;
-    private IReadOnlyList<SettingsCategory> _categories = [];
+    private IReadOnlyList<SettingsGroupView> _groups = [];
+    // The categories whose bodies are showing: the open row's visible categories, or just the one a gate forces.
+    private IReadOnlyList<string> _activeIds = [];
+    // Narrow only (CSS): no category was asked for and no gate holds, so the list is the whole screen.
+    private bool _listOnly;
 
     private GateKind _gateKind;
     private string? _gateCategory;
@@ -355,37 +378,39 @@ else
         }
 
         _active = _gateCategory ?? SettingsTree.Resolve(RequestedActive, _context);
+        _listOnly = _gateCategory is null && !SettingsTree.IsVisibleRequest(RequestedActive, _context);
         RefreshCategories();
     }
 
     private void RefreshCategories()
     {
-        var account = Localizer["Settings.SectionAccount"].Value;
-        var student = Localizer["Settings.SectionStudent"].Value;
-        var teacher = Localizer["Settings.SectionTeacher"].Value;
+        var rows = SettingsList.VisibleFor(_context);
+        var openRow = SettingsList.Find(_active, _context);
+        _activeIds = openRow is { } row && _gateCategory is null ? SettingsList.VisibleCategories(row, _context) : [_active];
+
         var space = string.IsNullOrWhiteSpace(_spaceName)
             ? Localizer["Settings.SectionStudio"].Value
-            : Localizer["Settings.SectionStudioNamed", _spaceName].Value;
+            : Localizer["Settings.List.SpaceNamed", _spaceName].Value;
 
-        _categories = [.. SettingsTree.VisibleFor(_context).Select(node => new SettingsCategory(
-            node.Id,
-            node.LabelSource == SettingsLabelSource.Admin ? Admin[node.LabelKey].Value : Localizer[node.LabelKey].Value,
-            Locked: _gateCategory is not null && node.Id != _gateCategory,
-            Section: node.Section switch
-            {
-                SettingsSection.Account => account,
-                SettingsSection.Student => student,
-                SettingsSection.Teacher => teacher,
-                _ => space,
-            }))];
+        _groups = [.. Enum.GetValues<SettingsSection>()
+            .Select(section => new SettingsGroupView(
+                section switch
+                {
+                    SettingsSection.Account => Localizer["Settings.List.Account"].Value,
+                    SettingsSection.Student => Localizer["Settings.SectionStudent"].Value,
+                    SettingsSection.Teacher => Localizer["Settings.SectionTeacher"].Value,
+                    _ => space,
+                },
+                [.. rows.Where(r => r.Section == section).Select(r => new SettingsRowView(
+                    Localizer[r.LabelKey].Value,
+                    RowHref(r),
+                    IsActive: openRow == r,
+                    IsLocked: _gateCategory is not null && (r.Route is not null || !SettingsList.VisibleCategories(r, _context).Contains(_gateCategory))))]))
+            .Where(g => g.Rows.Count > 0)];
     }
 
-    private void SelectCategory(string id)
-    {
-        if (_gateCategory is not null && id != _gateCategory)
-            return;
-        _active = id;
-    }
+    private string RowHref(SettingsListRow row) => row.Route
+        ?? $"/settings?active={SettingsList.VisibleCategories(row, _context)[0]}";
 
     // The rule is "whoever renders it, states it once" — keyed on the RESOLVED category, not on the gate. When
     // «messenger» actually opens, MessengerSettingsBody owns the param and this stays silent; whenever the page
