@@ -34,7 +34,7 @@ public sealed class PhoneKeyedAccountBookingTests
     [Fact]
     public async Task Lookup_AccountWithNoEmail_GivesNoEmail_AndTheAccountPhone()
     {
-        var command = await NewLookup(PhoneKeyedUser(phoneConfirmed: false)).ForAsync(Tenant, Actor, CancellationToken.None);
+        var command = await NewLookup(PhoneKeyedUser(phoneConfirmed: false)).ForAsync(Tenant, Actor, ClientOrigin.Booking, CancellationToken.None);
 
         Assert.Null(command.Email);
         Assert.Equal(Phone, command.Phone);
@@ -46,7 +46,7 @@ public sealed class PhoneKeyedAccountBookingTests
     {
         var user = FlowOSUser.CreatePlatformUser(AccountPhoneKey.Create(Phone), "olena@example.com");
 
-        var command = await NewLookup(user).ForAsync(Tenant, Actor, CancellationToken.None);
+        var command = await NewLookup(user).ForAsync(Tenant, Actor, ClientOrigin.Booking, CancellationToken.None);
 
         Assert.Equal("olena@example.com", command.Email);
         Assert.Null(command.Phone);

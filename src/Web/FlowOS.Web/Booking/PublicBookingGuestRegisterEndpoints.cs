@@ -15,6 +15,7 @@ using FlowOS.Modules.Scheduling.Domain.ValueObjects;
 using FlowOS.Web.Account;
 using FlowOS.Web.Scheduling;
 using Microsoft.AspNetCore.Identity;
+using ClientOrigin = FlowOS.Modules.CRM.Domain.ValueObjects.ClientOrigin;
 
 namespace FlowOS.Web.Booking;
 
@@ -183,7 +184,7 @@ public static class PublicBookingGuestRegisterEndpoints
         await signInManager.SignInAsync(user, isPersistent: false);
 
         var actorId = PlatformActorId.From(user.Id);
-        var linkCommand = await linkedClientCommand.ForAsync(slot.TenantId, actorId, cancellationToken);
+        var linkCommand = await linkedClientCommand.ForAsync(slot.TenantId, actorId, ClientOrigin.Booking, cancellationToken);
         var crmClientId = await resolveLinkedClient.HandleAsync(linkCommand, cancellationToken);
 
         try

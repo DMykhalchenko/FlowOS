@@ -9,6 +9,7 @@ using FlowOS.Modules.Booking.Domain.Entities;
 using FlowOS.Modules.Booking.Domain.ValueObjects;
 using FlowOS.Modules.CRM.Application.Commands;
 using FlowOS.Modules.CRM.Application.Queries;
+using ClientOrigin = FlowOS.Modules.CRM.Domain.ValueObjects.ClientOrigin;
 using FlowOS.Modules.Platform.Application.Identity;
 using FlowOS.Modules.Platform.Domain.Identity;
 using FlowOS.Modules.Platform.Infrastructure.Identity;
@@ -205,7 +206,7 @@ public sealed class ConductorPhoneAddClient : IConductorPhoneAddClient
     private async Task<PhoneAddConfirmResult> AttachAsBookingAsync(
         IServiceProvider sp, TenantId tenant, EventDetailDto detail, PlatformActorId person, string displayName, CancellationToken cancellationToken)
     {
-        var linkCommand = await sp.GetRequiredService<ILinkedClientCommandLookup>().ForAsync(tenant, person, cancellationToken).ConfigureAwait(false);
+        var linkCommand = await sp.GetRequiredService<ILinkedClientCommandLookup>().ForAsync(tenant, person, ClientOrigin.ConductorPhone, cancellationToken).ConfigureAwait(false);
         var clientId = await sp.GetRequiredService<ResolveOrCreateLinkedClientHandler>().HandleAsync(linkCommand, cancellationToken).ConfigureAwait(false);
 
         try

@@ -13,6 +13,7 @@ using FlowOS.Modules.Platform.Application.Tenants;
 using FlowOS.Modules.Platform.Domain.Tenants;
 using FlowOS.Web.Scheduling;
 using Microsoft.Extensions.DependencyInjection;
+using ClientOrigin = FlowOS.Modules.CRM.Domain.ValueObjects.ClientOrigin;
 
 namespace FlowOS.Web.Memberships;
 
@@ -183,7 +184,7 @@ public sealed class MembershipPurchaseClient : IMembershipPurchaseClient
     {
         await using var scope = _scopeFactory.CreateAsyncScope();
         var command = await scope.ServiceProvider.GetRequiredService<FlowOS.Web.Booking.ILinkedClientCommandLookup>()
-            .ForAsync(tenantId, actorId, cancellationToken).ConfigureAwait(false);
+            .ForAsync(tenantId, actorId, ClientOrigin.Membership, cancellationToken).ConfigureAwait(false);
         var clientId = await scope.ServiceProvider.GetRequiredService<ResolveOrCreateLinkedClientHandler>()
             .HandleAsync(command, cancellationToken)
             .ConfigureAwait(false);

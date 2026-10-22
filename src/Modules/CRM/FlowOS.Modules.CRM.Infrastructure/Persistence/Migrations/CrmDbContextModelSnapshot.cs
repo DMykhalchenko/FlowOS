@@ -69,6 +69,12 @@ namespace FlowOS.Modules.CRM.Infrastructure.Persistence.Migrations
                         .HasColumnType("uuid")
                         .HasColumnName("tenant_id");
 
+                    b.Property<bool>("WasRequeued")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("boolean")
+                        .HasDefaultValue(false)
+                        .HasColumnName("was_requeued");
+
                     b.HasKey("Sequence");
 
                     b.HasIndex("Id")
@@ -238,6 +244,11 @@ namespace FlowOS.Modules.CRM.Infrastructure.Persistence.Migrations
                     b.Property<Guid?>("LinkedActorId")
                         .HasColumnType("uuid")
                         .HasColumnName("linked_actor_id");
+
+                    b.Property<string>("Origin")
+                        .HasMaxLength(32)
+                        .HasColumnType("character varying(32)")
+                        .HasColumnName("origin");
 
                     b.Property<string>("Phone")
                         .HasMaxLength(50)

@@ -13,6 +13,7 @@ using FlowOS.Modules.Scheduling.Domain.ValueObjects;
 using FlowOS.Web.Payments;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Logging;
+using ClientOrigin = FlowOS.Modules.CRM.Domain.ValueObjects.ClientOrigin;
 
 namespace FlowOS.Web.Booking;
 
@@ -198,7 +199,7 @@ public sealed class RescheduleClient : IRescheduleClient
         var tenantId = new TenantId(newTenantIdValue);
         var crmClientId = await sp.GetRequiredService<ResolveOrCreateLinkedClientHandler>()
             .HandleAsync(
-                await sp.GetRequiredService<ILinkedClientCommandLookup>().ForAsync(tenantId, actor, cancellationToken).ConfigureAwait(false),
+                await sp.GetRequiredService<ILinkedClientCommandLookup>().ForAsync(tenantId, actor, ClientOrigin.Booking, cancellationToken).ConfigureAwait(false),
                 cancellationToken)
             .ConfigureAwait(false);
 
