@@ -105,6 +105,7 @@ public sealed class EmptinessProbeRegistryCoverageTests
         ["FlowOS.Modules.Relationships.Domain.Aggregates.TeacherStudentEdge"] = "Relationships.TeacherStudentEdge",
         ["FlowOS.Modules.Scheduling.Domain.Entities.LeasedHostGrant"] = "Scheduling.LeasedHostGrant",
         ["FlowOS.Modules.Scheduling.Domain.Entities.PractitionerAvailability"] = "Scheduling.PractitionerAvailability",
+        ["FlowOS.Modules.Scheduling.Domain.Entities.PersonOccurrenceRelation"] = "Scheduling.PersonOccurrenceRelation",
         ["FlowOS.Modules.Scheduling.Domain.Entities.StudioInstructor"] = "Scheduling.StudioInstructor",
     };
 
