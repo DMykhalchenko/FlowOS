@@ -98,12 +98,12 @@ GH_PR_CREATE = """🚫 Don't run `gh pr create` for FlowOS. Open PRs the flowos-
     DIFFERENT repo (e.g. a FlowOS change closing a flowos-ops issue): the work
     context stays on the issue's own repo, --pr-repo says where the PR itself
     opens (flowos-ops#843 — no FLOWOS_GUARD_OFF needed for this case).
-flowos-ops PRs are fine with an explicit --repo Ligare-Method/flowos-ops.
+flowos-ops PRs are fine with an explicit --repo DMykhalchenko/flowos-ops.
 Daemon-down fallback (AGENTS.md): FLOWOS_GUARD_OFF=1 gh pr create --template …"""
 
 GH_ISSUE_CREATE = """🚫 Create FlowOS issues with `flowos issue create` — it builds a governance-compliant
 body (type/priority/milestone/parent/trace/DoD) and runs the duplicate-title check.
-Raw `gh issue create` is only for the flowos-ops repo (add --repo Ligare-Method/flowos-ops).
+Raw `gh issue create` is only for the flowos-ops repo (add --repo DMykhalchenko/flowos-ops).
 Override for a genuine exception: FLOWOS_GUARD_OFF=1 gh issue create …"""
 
 
