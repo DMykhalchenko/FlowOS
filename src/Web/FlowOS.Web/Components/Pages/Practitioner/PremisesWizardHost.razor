@@ -7,6 +7,7 @@
 @using FlowOS.Web.Admin
 @using FlowOS.Web.Components
 @using FlowOS.Web.Components.Shared
+@using FlowOS.Web.Practitioner
 @using System.Globalization
 @using FlowOS.Web.Localization
 @inject NavigationManager Navigation
@@ -15,6 +16,10 @@
 @inject IPremisesClient Premises
 @inject FlowOS.Web.Leasing.IRentalTermsClient Rentals
 @inject FlowOS.Web.Leasing.IHostLeaseClient Leases
+@inject FlowOS.Web.Practitioner.IHostCalendarClient Halls
+@inject FlowOS.Web.Practitioner.IPremisesHallCreator HallCreator
+@inject FlowOS.Web.Practitioner.PremisesWizardSession Session
+@inject ILogger<PremisesWizardHost> Logger
 
 @* #7359 (D16-S1…S6 = DEC-224) — the host of the five-step premises wizard «Нове приміщення», behind `Release.Spaces.PremisesWizard` (default-off;
    CreateHallPage mounts it only when the flag is on). Its mockups are the board canvases NewSpace … NewSpace5 and NewSpaceQuota (screen map W3-03…W3-03e,
@@ -38,12 +43,16 @@ else
                      StepCount="StepCount"
                      StepTitles="_titles"
                      Eyebrow="@Shared["Wizard.Premises.Eyebrow"].Value"
-                     FinishLabel="@Shared["Wizard.Premises.Finish"].Value"
+                     FinishLabel="@FinishLabel"
+                     CanFinish="CanFinish"
+                     ShowDraft="false"
+                     DeclineLabel="@DeclineLabel"
+                     OnDecline="DeclineAsync"
                      OnCancel="CancelAsync"
                      OnBack="BackAsync"
                      OnNext="NextAsync"
                      OnDraft="NotYetAsync"
-                     OnFinish="NotYetAsync"
+                     OnFinish="FinishAsync"
                      OnStepRequested="GoToAsync">
         @if (Mode == PremisesWizardMode.Hall)
         {
@@ -53,7 +62,14 @@ else
             }
             else
             {
-                <PremisesStepFive @bind-HourPrice="_hourPrice" @bind-EveningPrice="_eveningPrice" @bind-Hours="_hours" Quota="_quota" Candidates="_candidates" @bind-FreeFor="_freeFor" @bind-Confirmation="_confirmation" @bind-FreeCancel="_freeCancel" />
+                <PremisesStepFive @bind-HourPrice="_hourPrice" @bind-EveningPrice="_eveningPrice" @bind-Hours="_hours" Quota="_quota" RentedHallName="@_rentedHallName" NewHallName="@_hallName" Candidates="_candidates" @bind-FreeFor="_freeFor" @bind-Confirmation="_confirmation" @bind-FreeCancel="_freeCancel" />
+                @if (_createFailed)
+                {
+                    <div class="premises-create-error" role="alert">
+                        <FlowIcon Name="warning-triangle" Size="18" Decorative="true" />
+                        <span>@Shared["Wizard.Premises.CreateFailed"].Value</span>
+                    </div>
+                }
             }
         }
         else
@@ -98,6 +114,7 @@ else
     private CroppedImage? _hallPhoto;
     private PremisesProfileDto? _profile;
     private RentableHallQuotaDto? _quota;
+    private string? _rentedHallName;
     private PremisesHoursChoice _hours = PremisesHoursChoice.Daily;
     private IReadOnlyList<FlowOS.Web.Leasing.LeaseCandidate> _candidates = [];
     private IReadOnlySet<Guid> _freeFor = new HashSet<Guid>();
@@ -118,6 +135,8 @@ else
     private ShelterAlarmOutcome _shelterRule = ShelterAlarmOutcome.PauseAndShelter;
     private string _shelterTransfer = PlaceAmenity.DefaultTransferAfterMinutes.ToString();
     private TenantId? _tenantId;
+    private PremisesHallResult? _hallResult;
+    private bool _createFailed;
 
     [CascadingParameter] private Task<AuthenticationState>? AuthenticationStateTask { get; set; }
 
@@ -133,6 +152,23 @@ else
         };
 
     // The hall step cannot go on without a name and a capacity the aggregate accepts (1–500); the photo is optional.
+    // Over the plan's rentable-halls limit (NewSpaceQuota, D28-Q2) the last step's dock is «Без оренди» and «Активувати Pro» in place of «Створити». Hall mode only: the
+    // «Новий простір» path has no studio yet to count.
+    private bool OverTheLimit => Mode == PremisesWizardMode.Hall && _quota is { } quota && PremisesStepFive.IsOver(quota);
+
+    // Board NewSpaceError: after a failed «Створити» the same key reads «Спробувати ще».
+    private string FinishLabel => Shared[OverTheLimit ? "Wizard.Premises.ActivatePro" : _createFailed ? "Wizard.Premises.Retry" : "Wizard.Premises.Finish"].Value;
+
+    private string? DeclineLabel => OverTheLimit ? Shared["Wizard.Premises.NoRent"].Value : null;
+
+    // A hall that was made is made: a second press must not make another, whatever came back for its terms. «Створити» is offered only for a form the domain would not send
+    // back for what can be seen here (the prices, the hours, the free-cancel window); «Активувати Pro» is always offered over the limit.
+    private bool CanFinish => Mode != PremisesWizardMode.Hall
+        || (_hallResult is null && (OverTheLimit || TryTerms(rentable: true, out _)));
+
+    private bool TryTerms(bool rentable, out FlowOS.Modules.Leasing.Application.Commands.RentalTermsForm form) =>
+        PremisesRentalTermsForm.TryBuild(_hourPrice, _eveningPrice, _hours, _freeFor, _confirmation, _freeCancel, rentable, out form);
+
     private bool HallStepIsComplete =>
         !string.IsNullOrWhiteSpace(_hallName)
         && int.TryParse(_hallCapacity, NumberStyles.None, CultureInfo.InvariantCulture, out var capacity)
@@ -171,6 +207,9 @@ else
                 Shared["Wizard.Premises.Step5"].Value,
             ];
 
+        if (Mode == PremisesWizardMode.Hall && _tenantId is { } draftTenant && Session.TakeHallDraft(draftTenant) is { } draft)
+            Restore(draft);
+
         // Read-only on the hall step: the space's kind and mode. A space it cannot find is no profile, never a default one.
         if (Mode == PremisesWizardMode.Hall && _tenantId is { } tenant)
         {
@@ -183,16 +222,7 @@ else
                 _profile = null;
             }
 
-            // The quota row is the studio's own count: a read that fails shows no row, never a made-up count.
-            try
-            {
-                _quota = await Rentals.GetQuotaAsync(tenant, CancellationToken.None);
-            }
-            catch (Exception ex) when (ex is not OperationCanceledException)
-            {
-                // A hint must not take the page down: any failure of the read is «no row».
-                _quota = null;
-            }
+            await ReadQuotaAsync(tenant);
 
             // The teachers «Безкоштовно для» can name: the studio's own collaborators. A failed read is no list, never an invented one.
             try
@@ -204,6 +234,57 @@ else
                 _candidates = [];
             }
         }
+    }
+
+    // The quota row is the studio's own count: a read that fails shows no row, never a made-up count.
+    private async Task ReadQuotaAsync(TenantId tenant)
+    {
+        try
+        {
+            _quota = await Rentals.GetQuotaAsync(tenant, CancellationToken.None);
+        }
+        catch (Exception ex) when (ex is not OperationCanceledException)
+        {
+            // A hint must not take the page down: any failure of the read is «no row».
+            _quota = null;
+        }
+
+        await ReadRentedHallNameAsync(tenant);
+    }
+
+    // The note over the limit names the hall that is for rent now. A failed read is no name, and the note falls back to its general text.
+    private async Task ReadRentedHallNameAsync(TenantId tenant)
+    {
+        _rentedHallName = null;
+        if (_quota is not { } quota || !PremisesStepFive.IsOver(quota))
+            return;
+
+        try
+        {
+            var rented = await Rentals.GetRentableHallIdsAsync(tenant, CancellationToken.None);
+            if (rented.Count > 0)
+                _rentedHallName = (await Halls.GetHallsAsync(tenant.Value, CancellationToken.None)).FirstOrDefault(h => h.Id == rented[0])?.Name;
+        }
+        catch (Exception ex) when (ex is not OperationCanceledException)
+        {
+            _rentedHallName = null;
+        }
+    }
+
+    // Back from the tariff: the hall step and step 5 as they were, on step 5.
+    private void Restore(PremisesHallDraft draft)
+    {
+        _hallName = draft.Name;
+        _hallCapacity = draft.Capacity;
+        _hallPhoto = draft.Photo;
+        _hallPhotoPreview = draft.Photo is null ? null : $"data:{draft.Photo.ContentType};base64,{Convert.ToBase64String(draft.Photo.Bytes)}";
+        _hourPrice = draft.HourPrice;
+        _eveningPrice = draft.EveningPrice;
+        _hours = draft.Hours;
+        _freeFor = draft.FreeFor;
+        _confirmation = draft.Confirmation;
+        _freeCancel = draft.FreeCancel;
+        _step = StepCount;
     }
 
     private void ChooseAmenity((string Key, int? Hours) choice) => _amenities[choice.Key] = choice.Hours;
@@ -256,6 +337,68 @@ else
 
         _step = Math.Clamp(step, 1, StepCount);
         return Task.CompletedTask;
+    }
+
+    private Task FinishAsync()
+    {
+        if (Mode != PremisesWizardMode.Hall)
+            return Task.CompletedTask;
+
+        // «Активувати Pro» is the tariff, which lives in the settings (board Tariff). What was typed stays in the circuit and is put back when the wizard opens again, on step 5,
+        // where the quota is read afresh — after the activation «Створити» is offered again without «понад ліміт» (owner 2026-10-22).
+        if (OverTheLimit && _tenantId is { } tenantForDraft)
+        {
+            Session.HallDraft = new PremisesHallDraft(tenantForDraft, _hallName, _hallCapacity, _hallPhoto, _hourPrice, _eveningPrice, _hours, _freeFor, _confirmation, _freeCancel);
+            Navigation.NavigateTo(FlowOS.Web.Practitioner.PremisesWizardSession.TariffHref);
+            return Task.CompletedTask;
+        }
+
+        return CreateHallAsync(rentable: true);
+    }
+
+    private Task DeclineAsync() => CreateHallAsync(rentable: false);
+
+    // DEC-376: the terms are checked before the hall exists, so a refusal creates nothing; a quota taken in between leaves a hall without rent. A refusal and any failure of the
+    // call show the board NewSpaceError and leave the wizard on step 5 (nothing was saved); a hall made without its terms leaves for the venues list, which says so once
+    // (board NewSpaceNoRent).
+    private async Task CreateHallAsync(bool rentable)
+    {
+        if (_tenantId is not { } tenant || _hallResult is not null || !HallStepIsComplete || !TryTerms(rentable, out var terms))
+            return;
+
+        _createFailed = false;
+        PremisesHallResult result;
+        try
+        {
+            var capacity = int.Parse(_hallCapacity, NumberStyles.None, CultureInfo.InvariantCulture);
+            result = await HallCreator.CreateAsync(tenant, _hallName.Trim(), capacity, _hallPhoto, terms, CancellationToken.None);
+        }
+        catch (Exception ex) when (ex is not OperationCanceledException)
+        {
+            Logger.LogError(ex, "Creating a hall failed for tenant {TenantId}", tenant);
+            _createFailed = true;
+            return;
+        }
+
+        if (result.Outcome == PremisesHallOutcome.Refused)
+        {
+            // Another hall took the quota since step 5 was read: read it again, so the dock turns into «Без оренди» / «Активувати Pro» instead of refusing the same way forever.
+            if (result.Code == FlowOS.BuildingBlocks.Application.Errors.DomainErrorCodes.Platform.QuotaExceededRentableHalls)
+            {
+                await ReadQuotaAsync(tenant);
+                _createFailed = !OverTheLimit;
+                return;
+            }
+
+            _createFailed = true;
+            return;
+        }
+
+        _hallResult = result;
+        if (result is { Outcome: PremisesHallOutcome.CreatedWithoutRent, HallId: { } hallId })
+            Session.HallWithoutRent = new PremisesHallWithoutRent(hallId, result.Code);
+
+        Navigation.NavigateTo(VenuesHref);
     }
 
     private static Task NotYetAsync() => Task.CompletedTask;

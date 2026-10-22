@@ -25,6 +25,7 @@ public sealed class VenuesPageTests : FlowOSTestContext
     {
         Services.AddSingleton(_client);
         Services.AddSingleton<ILoggerProvider>(_log);
+        Services.AddScoped<FlowOS.Web.Practitioner.PremisesWizardSession>();
     }
 
     private static HallView Hall(string name) => new(Guid.NewGuid(), name, 20, null, null);
@@ -36,6 +37,38 @@ public sealed class VenuesPageTests : FlowOSTestContext
         var authState = Task.FromResult(new AuthenticationState(new ClaimsPrincipal(new ClaimsIdentity(claims, "test"))));
 
         return Render<VenuesPage>(p => p.AddCascadingValue(authState));
+    }
+
+    // Board NewSpaceNoRent (#8274): the wizard made a hall and its terms were not saved — the list says so once.
+    [Fact]
+    public void AHallMadeWithoutRent_IsSaidOnce_WithTheReasonAndThePathToPro()
+    {
+        _client.GetHallsAsync(_tenant, Arg.Any<CancellationToken>()).Returns([Hall("Annex")]);
+        Services.GetRequiredService<FlowOS.Web.Practitioner.PremisesWizardSession>().HallWithoutRent =
+            new FlowOS.Web.Practitioner.PremisesHallWithoutRent(Guid.NewGuid(), "platform.quota_exceeded.rentable_halls");
+
+        var cut = RenderPage();
+
+        var banner = cut.Find(".ven-norent");
+        Assert.Equal("status", banner.GetAttribute("role"));
+        Assert.Contains("Hall created.", banner.TextContent);
+        Assert.Contains("without Pro one hall can be rented out", banner.TextContent);
+        Assert.Single(cut.FindAll(".ven-norent-pro"));
+
+        Assert.Empty(RenderPage().FindAll(".ven-norent"));
+    }
+
+    [Fact]
+    public void AHallMadeWithoutRentForAnotherReason_SaysOnlyThatItWasMade()
+    {
+        _client.GetHallsAsync(_tenant, Arg.Any<CancellationToken>()).Returns([Hall("Annex")]);
+        Services.GetRequiredService<FlowOS.Web.Practitioner.PremisesWizardSession>().HallWithoutRent =
+            new FlowOS.Web.Practitioner.PremisesHallWithoutRent(Guid.NewGuid(), null);
+
+        var cut = RenderPage();
+
+        Assert.Contains("Hall created.", cut.Find(".ven-norent").TextContent);
+        Assert.Empty(cut.FindAll(".ven-norent-pro"));
     }
 
     [Fact]

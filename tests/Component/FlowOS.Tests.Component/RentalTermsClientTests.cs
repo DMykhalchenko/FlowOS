@@ -41,6 +41,7 @@ public sealed class RentalTermsClientTests : IDisposable
             .AddScoped<SetRentalTermsHandler>()
             .AddScoped<GetRentalTermsHandler>()
             .AddScoped<GetRentableHallQuotaHandler>()
+            .AddScoped<GetRentableHallIdsHandler>()
             .BuildServiceProvider();
     }
 
@@ -90,6 +91,16 @@ public sealed class RentalTermsClientTests : IDisposable
 
         var ex = await Assert.ThrowsAsync<InvalidOperationException>(() => Client().SaveAsync(Studio, Input(SecondHall), CancellationToken.None));
         Assert.Equal("platform.quota_exceeded.rentable_halls", ex.Message);
+    }
+
+    [Fact]
+    public async Task TheRentableHalls_AreTheOnesTheQuotaRowCounts_OldestFirst()
+    {
+        Assert.Empty(await Client().GetRentableHallIdsAsync(Studio, CancellationToken.None));
+
+        await Client().SaveAsync(Studio, Input(SecondHall), CancellationToken.None);
+
+        Assert.Equal([SecondHall], await Client().GetRentableHallIdsAsync(Studio, CancellationToken.None));
     }
 
     [Fact]

@@ -2563,6 +2563,15 @@
   <data name="Venues.Subtitle" xml:space="preserve">
     <value>Керуйте приміщеннями простору</value>
   </data>
+  <data name="Venues.NoRent.Title" xml:space="preserve">
+    <value>Зал створено.</value>
+  </data>
+  <data name="Venues.NoRent.Quota" xml:space="preserve">
+    <value>Оренду не ввімкнено: без Pro в оренду здається один зал.</value>
+  </data>
+  <data name="Venues.NoRent.ActivatePro" xml:space="preserve">
+    <value>Активувати Pro</value>
+  </data>
   <data name="Venues.Add" xml:space="preserve">
     <value>Додати</value>
   </data>
