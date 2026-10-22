@@ -20,7 +20,7 @@
         align-items: center;
         min-height: 44px;
         margin-bottom: -8px;
-        font-family: var(--sans, 'Zen Kaku Gothic New', system-ui, sans-serif);
+        font-family: var(--sans);
         font-size: 13px;
         color: var(--take-ink, #4b6132);
         text-decoration: none;
@@ -57,7 +57,7 @@
 
     .mp-plan-terms {
         margin: 2px 0;
-        font-family: var(--sans, 'Zen Kaku Gothic New', system-ui, sans-serif);
+        font-family: var(--sans);
         font-size: 13px;
         line-height: 1.5;
         color: var(--sumi-2, #574f43);
@@ -66,7 +66,7 @@
     /* One notch above the terms beside it: the price is what decides whether the reader goes on. */
     .mp-plan-price {
         margin: 10px 0 0;
-        font-family: var(--sans, 'Zen Kaku Gothic New', system-ui, sans-serif);
+        font-family: var(--sans);
         font-size: 15px;
         font-weight: 600;
         color: var(--sumi, #2a2620);
@@ -85,7 +85,7 @@
         border: none;
         background: none;
         color: var(--take-ink, #4b6132);
-        font-family: var(--sans, 'Zen Kaku Gothic New', system-ui, sans-serif);
+        font-family: var(--sans);
         font-size: 15px;
         font-weight: 600;
         text-shadow: 0 0 10px var(--take-glow, rgba(94,122,63,.22));
@@ -134,7 +134,7 @@
        reading red would shout about the one fact that cost the client nothing. */
     .mp-note {
         margin: 0;
-        font-family: var(--sans, 'Zen Kaku Gothic New', system-ui, sans-serif);
+        font-family: var(--sans);
         font-size: 14px;
         line-height: 1.55;
         color: var(--sumi-2, #574f43);
@@ -142,7 +142,7 @@
 
     .mp-refusal {
         margin: 0;
-        font-family: var(--sans, 'Zen Kaku Gothic New', system-ui, sans-serif);
+        font-family: var(--sans);
         font-size: 14px;
         line-height: 1.55;
         color: var(--sumi-2, #574f43);
@@ -154,7 +154,7 @@
         border-radius: var(--r-md, 10px);
         background: var(--rose-lo, rgba(184,116,112,.08));
         border: 1px solid var(--rose-line, rgba(184,116,112,.3));
-        font-family: var(--sans, 'Zen Kaku Gothic New', system-ui, sans-serif);
+        font-family: var(--sans);
         font-size: var(--text-sm, 13px);
         color: var(--sumi-2, #574f43);
     }
@@ -175,7 +175,7 @@
     /* --wave-ink for the same reason as the mark above: this one is a real 13px link, so the AA failure the
        mockup's --wave carries would land on text a client has to read. */
     .mp-onward {
-        font-family: var(--sans, 'Zen Kaku Gothic New', system-ui, sans-serif);
+        font-family: var(--sans);
         font-size: 13px;
         color: var(--wave-ink, #425669);
         text-decoration: underline;

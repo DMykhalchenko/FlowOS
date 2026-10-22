@@ -5,7 +5,7 @@
     margin: 0;
     padding: 14px 0 0;
     border-top: 1px solid var(--line);
-    font-family: var(--sans, 'Zen Kaku Gothic New', system-ui, sans-serif);
+    font-family: var(--sans);
     font-size: var(--text-sm, 13px);
     line-height: 1.5;
     color: var(--sumi-3, #897e6c);

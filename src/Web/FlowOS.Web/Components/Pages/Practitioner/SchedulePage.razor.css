@@ -46,7 +46,7 @@
 
     .sc-error-msg {
         margin: 0;
-        font-family: var(--sans, 'Zen Kaku Gothic New', system-ui, sans-serif);
+        font-family: var(--sans);
         font-size: 14px;
         color: var(--sumi-3, #897e6c);
     }
@@ -89,13 +89,13 @@
 
     .sc-empty-hint {
         margin: 0;
-        font-family: var(--sans, 'Zen Kaku Gothic New', system-ui, sans-serif);
+        font-family: var(--sans);
         font-size: 13px;
         color: var(--sumi-3, #897e6c);
     }
 
     .sc-link {
-        font-family: var(--sans, 'Zen Kaku Gothic New', system-ui, sans-serif);
+        font-family: var(--sans);
         font-size: 13px;
         font-weight: 600;
         color: var(--take-ink, #4b6132);

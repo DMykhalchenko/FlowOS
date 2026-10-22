@@ -5,7 +5,7 @@
         align-items: center;
         gap: 12px;
         padding: 48px 24px;
-        font-family: var(--sans, 'Zen Kaku Gothic New', system-ui, sans-serif);
+        font-family: var(--sans);
         font-size: 14px;
         color: var(--sumi-3, #897e6c);
         text-align: center;
@@ -103,7 +103,7 @@
        both under AA for this 13px text. Same fix as .cls-day-label below. */
     .cls-subtitle {
         margin: 0;
-        font-family: var(--sans, 'Zen Kaku Gothic New', system-ui, sans-serif);
+        font-family: var(--sans);
         font-size: 13px;
         color: var(--sumi-2, #574f43);
     }
@@ -117,7 +117,7 @@
         flex-wrap: wrap;
         gap: 12px;
         margin: 2px 0 0;
-        font-family: var(--sans, 'Zen Kaku Gothic New', system-ui, sans-serif);
+        font-family: var(--sans);
         font-size: 13px;
     }
 
@@ -185,7 +185,7 @@
        same --sumi-2 floor as the fixes above, not one step down. */
     .cls-empty-msg {
         margin: 0;
-        font-family: var(--sans, 'Zen Kaku Gothic New', system-ui, sans-serif);
+        font-family: var(--sans);
         font-size: 13px;
         color: var(--sumi-2, #574f43);
     }
@@ -193,13 +193,13 @@
     /* #3745 — the launch-gate line, same --sumi-2 AA floor as .cls-empty-msg above (#3438). */
     .cls-booking-opens-at {
         margin: 0 0 12px;
-        font-family: var(--sans, 'Zen Kaku Gothic New', system-ui, sans-serif);
+        font-family: var(--sans);
         font-size: 13px;
         color: var(--sumi-2, #574f43);
     }
 
     .cls-empty-action {
-        font-family: var(--sans, 'Zen Kaku Gothic New', system-ui, sans-serif);
+        font-family: var(--sans);
         font-size: 13px;
         font-weight: 600;
         /* --take-ink, not --take (#3493) — plain --take on --paper measures 3.60:1 in light, under
@@ -230,7 +230,7 @@
        .cls-price--free above (#3391). */
     .cls-day-label {
         margin: 0;
-        font-family: var(--sans, 'Zen Kaku Gothic New', system-ui, sans-serif);
+        font-family: var(--sans);
         font-size: 11px;
         font-weight: 600;
         letter-spacing: .06em;
@@ -514,7 +514,7 @@
 
         /* --sumi-2, not --sumi-3 (#3438) — same AA fix as .cls-day-label above. */
         .cls-week-dow {
-            font-family: var(--sans, 'Zen Kaku Gothic New', system-ui, sans-serif);
+            font-family: var(--sans);
             font-size: 10px;
             font-weight: 600;
             letter-spacing: .06em;
@@ -568,7 +568,7 @@
 
         /* --sumi-2, not --sumi-3 (#3438) — same AA fix as .cls-day-label above. */
         .cls-week-time {
-            font-family: var(--sans, 'Zen Kaku Gothic New', system-ui, sans-serif);
+            font-family: var(--sans);
             font-size: 10px;
             font-weight: 600;
             color: var(--sumi-2, #574f43);
@@ -579,7 +579,7 @@
            the font/color properties below. */
         /* stylelint-disable-next-line no-descending-specificity */
         .cls-week-title {
-            font-family: var(--sans, 'Zen Kaku Gothic New', system-ui, sans-serif);
+            font-family: var(--sans);
             font-size: 12px;
             font-weight: 600;
             color: var(--sumi, #2a2620);
@@ -608,7 +608,7 @@
         /* --sumi-2, not --sumi-3 (#3438) — same AA fix as .cls-day-label above. */
         .cls-month-dow-cell {
             text-align: center;
-            font-family: var(--sans, 'Zen Kaku Gothic New', system-ui, sans-serif);
+            font-family: var(--sans);
             font-size: 10px;
             font-weight: 600;
             letter-spacing: .06em;
@@ -706,7 +706,7 @@
         .cls-month-line--cancelled { opacity: .6; }
 
         .cls-month-more {
-            font-family: var(--sans, 'Zen Kaku Gothic New', system-ui, sans-serif);
+            font-family: var(--sans);
             font-size: 9px;
             font-weight: 700;
             color: var(--sumi-3, #6a6153);

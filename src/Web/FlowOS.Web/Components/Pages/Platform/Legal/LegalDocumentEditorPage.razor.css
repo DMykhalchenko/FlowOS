@@ -117,7 +117,7 @@
     border: 0;
     background: transparent;
     color: var(--sumi);
-    /* --num is NOT monospace in this system ('Zen Kaku Gothic Antique' — a numeral face); the mockup
+    /* --num is NOT monospace in this system (a proportional face, Golos Text); the mockup
        only looks monospace because it defines a local --num of its own. Markdown needs real
        fixed-width, so it takes the token that actually delivers it. */
     font-family: var(--font-family-mono);

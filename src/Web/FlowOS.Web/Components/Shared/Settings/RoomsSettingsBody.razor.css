@@ -62,7 +62,7 @@
 }
 
 .rm-name {
-    font: 600 15px/1.2 var(--sans, 'Zen Kaku Gothic New', system-ui, sans-serif);
+    font: 600 15px/1.2 var(--sans);
     color: var(--sumi);
     white-space: nowrap;
     overflow: hidden;
@@ -81,7 +81,7 @@
     margin: 0;
     padding: 14px 0 0;
     border-top: 1px solid var(--line);
-    font-family: var(--sans, 'Zen Kaku Gothic New', system-ui, sans-serif);
+    font-family: var(--sans);
     font-size: var(--text-sm, 13px);
     line-height: 1.5;
     color: var(--sumi-3, #897e6c);

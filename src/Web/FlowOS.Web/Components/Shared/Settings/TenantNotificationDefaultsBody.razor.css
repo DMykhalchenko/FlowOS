@@ -5,7 +5,7 @@
     margin: 0;
     padding: 40px 20px;
     text-align: center;
-    font-family: var(--sans, 'Zen Kaku Gothic New', system-ui, sans-serif);
+    font-family: var(--sans);
     font-size: var(--text-sm, 13px);
     color: var(--sumi-3, #897e6c);
 }
@@ -17,7 +17,7 @@
 
 .tnd-cat {
     padding: 18px 16px 6px;
-    font-family: var(--sans, 'Zen Kaku Gothic New', system-ui, sans-serif);
+    font-family: var(--sans);
     font-size: var(--text-xs, 11px);
     letter-spacing: 0.08em;
     text-transform: uppercase;
@@ -38,7 +38,7 @@
 .tnd-qh-tz {
     margin: 0;
     padding: 2px 16px 8px;
-    font-family: var(--sans, 'Zen Kaku Gothic New', system-ui, sans-serif);
+    font-family: var(--sans);
     font-size: var(--text-xs, 11px);
     color: var(--sumi-3, #897e6c);
 }

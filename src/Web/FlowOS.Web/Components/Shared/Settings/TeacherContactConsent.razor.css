@@ -6,7 +6,7 @@
         margin: 0 0 4px;
         padding: 9px 14px;
         border-radius: 8px;
-        font-family: var(--sans, 'Zen Kaku Gothic New', system-ui, sans-serif);
+        font-family: var(--sans);
         font-size: 13px;
     }
 
@@ -36,7 +36,7 @@
         padding: 0 4px;
         border: 0;
         background: none;
-        font-family: var(--sans, 'Zen Kaku Gothic New', system-ui, sans-serif);
+        font-family: var(--sans);
         font-size: 14px;
         color: var(--take-ink, #4a6432);
         cursor: pointer;

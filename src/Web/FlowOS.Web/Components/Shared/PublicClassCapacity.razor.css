@@ -1,7 +1,7 @@
 /* SPDX-License-Identifier: Apache-2.0 */
 /* --sumi-2, not --sumi-3 (#3438) — the AA fix shared with the classes page's day labels. */
 .cls-spots {
-    font-family: var(--sans, 'Zen Kaku Gothic New', system-ui, sans-serif);
+    font-family: var(--sans);
     font-size: 12px;
     color: var(--sumi-2, #574f43);
 }
@@ -14,7 +14,7 @@
     /* --take-dark, not --take (#3493). */
     background: var(--take-dark, #6e8c4a);
     color: var(--ink-on-take, #181712);
-    font-family: var(--sans, 'Zen Kaku Gothic New', system-ui, sans-serif);
+    font-family: var(--sans);
     font-size: 13px;
     font-weight: 600;
     text-decoration: none;

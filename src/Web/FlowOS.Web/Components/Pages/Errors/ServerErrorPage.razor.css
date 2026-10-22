@@ -27,7 +27,7 @@
 
     .error-body {
         margin: 0;
-        font-family: var(--sans, 'Zen Kaku Gothic New', system-ui, sans-serif);
+        font-family: var(--sans);
         font-size: 13px;
         color: var(--sumi-3, #897e6c);
         max-width: 300px;
@@ -43,7 +43,7 @@
         border-radius: 8px;
         background: transparent;
         color: var(--take-ink, #4b6132);
-        font-family: var(--sans, 'Zen Kaku Gothic New', system-ui, sans-serif);
+        font-family: var(--sans);
         font-size: 13px;
         font-weight: 600;
         text-decoration: none;

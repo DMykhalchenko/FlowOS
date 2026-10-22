@@ -2,7 +2,7 @@
 /* #3391 — the price, one notch above the capacity line beside it (13px semibold vs 12px regular): it is what
    decides whether the visitor reads on. A free class says so quietly. */
 .cls-price {
-    font-family: var(--sans, 'Zen Kaku Gothic New', system-ui, sans-serif);
+    font-family: var(--sans);
     font-size: 13px;
     font-weight: 600;
     color: var(--sumi, #2a2620);
