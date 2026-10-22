@@ -34,7 +34,7 @@
 }
 
 .tr-hero-title {
-    font-family: var(--serif);
+    font-family: var(--display);
     font-size: 26px;
     color: var(--sumi);
     margin: 0;
@@ -84,7 +84,7 @@
     background: var(--line);
 }
 
-.tr-question { font-family: var(--serif); font-size: 16px; color: var(--sumi-2); margin: 0; }
+.tr-question { font-family: var(--sans); font-size: 16px; color: var(--sumi-2); margin: 0; }
 
 .tr-ask-acts { display: flex; justify-content: center; gap: var(--space-2); margin-top: var(--space-3); }
 
@@ -125,7 +125,7 @@
 }
 
 /* answer step */
-.tr-q2 { font-family: var(--serif); font-size: 16px; color: var(--sumi); margin: 0; padding-top: var(--space-2); }
+.tr-q2 { font-family: var(--sans); font-size: 16px; color: var(--sumi); margin: 0; padding-top: var(--space-2); }
 
 .tr-note {
     display: flex; gap: 9px; align-items: flex-start;
@@ -180,7 +180,7 @@
 
 .tr-done { display: flex; flex-direction: column; align-items: center; gap: var(--space-3); padding: var(--space-6) 0; }
 .tr-done-ic { color: var(--take-ink); display: inline-flex; filter: drop-shadow(0 0 7px var(--take-glow)); }
-.tr-done-tx { font-family: var(--serif); font-size: 16px; color: var(--sumi-2); text-align: center; margin: 0; }
+.tr-done-tx { font-family: var(--sans); font-size: 16px; color: var(--sumi-2); text-align: center; margin: 0; }
 
 .tr-skel { background: var(--paper-2); border-radius: 8px; animation: tr-pulse 1.4s ease-in-out infinite; }
 .tr-skel--hero { height: 96px; }

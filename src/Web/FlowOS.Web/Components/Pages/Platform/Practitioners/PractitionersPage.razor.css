@@ -6,7 +6,7 @@
 .pd { display: block; padding-bottom: 24px; }
 
 .pd-head { padding: 2px 20px 12px; }
-.pd-title { font-family: var(--serif); font-weight: 600; font-size: 17px; color: var(--sumi); margin: 0; }
+.pd-title { font-family: var(--display); font-weight: 600; font-size: 17px; color: var(--sumi); margin: 0; }
 .pd-sub { font-size: 11px; color: var(--sumi-2); font-family: var(--num); margin-top: 4px; }
 
 .pd-group {
@@ -55,7 +55,7 @@
 .pd-dot.off { background: var(--sumi-4); }
 
 .pd-state { padding: 26px 20px 0; font-size: 14px; line-height: 1.55; color: var(--sumi-2); }
-.pd-state b { display: block; font: 600 16px var(--serif); color: var(--sumi); margin-bottom: 6px; }
+.pd-state b { display: block; font: 600 16px var(--display); color: var(--sumi); margin-bottom: 6px; }
 .pd-state p { margin: 0 0 12px; }
 
 .pd-sk { display: flex; flex-direction: column; gap: 8px; padding: 14px 20px; border-top: 1px solid var(--line); }

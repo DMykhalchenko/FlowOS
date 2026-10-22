@@ -1,7 +1,7 @@
 /* SPDX-License-Identifier: Apache-2.0 */
 /* #7431 — boards EventOrg / EventTeach: serif title, hairline rows, the chosen one in the stronger ink with a tick, the foot action in the ink of the take colour. Tokens only. */
 .wzc { display: flex; flex-direction: column; gap: 8px; padding: 8px 24px 96px; }
-.wzc-title { margin: 0 0 8px; font: 500 22px/1.2 var(--serif); color: var(--sumi); }
+.wzc-title { margin: 0 0 8px; font: 500 22px/1.2 var(--display); color: var(--sumi); }
 .wzc-empty { margin: 0; color: var(--sumi-2); }
 .wzc-list { list-style: none; margin: 0; padding: 0; }
 .wzc-item {

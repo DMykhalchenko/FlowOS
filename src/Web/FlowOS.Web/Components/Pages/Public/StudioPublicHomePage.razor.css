@@ -90,7 +90,7 @@
 }
 
 .sh-mark-initial {
-    font-family: var(--serif, 'Zen Old Mincho', Georgia, serif);
+    font-family: var(--display);
     font-size: 2.125rem;
     font-weight: 600;
     user-select: none;

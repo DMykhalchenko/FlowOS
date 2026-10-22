@@ -48,7 +48,7 @@
 
     .mp-plan-name {
         display: block;
-        font-family: var(--serif, 'Zen Old Mincho', Georgia, serif);
+        font-family: var(--display);
         font-size: var(--text-lg, 20px);
         font-weight: 600;
         color: var(--sumi, #2a2620);

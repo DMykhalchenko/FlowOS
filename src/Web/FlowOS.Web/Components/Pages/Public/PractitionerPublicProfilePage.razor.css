@@ -84,7 +84,7 @@
 
 .pub-name {
     margin: 0 0 8px;
-    font: 600 24px/1.1 var(--serif);
+    font: 600 24px/1.1 var(--display);
     color: var(--sumi);
     position: relative;
     z-index: 1;

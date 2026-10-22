@@ -14,7 +14,7 @@
 }
 
 .ig-title {
-    font-family: var(--serif);
+    font-family: var(--display);
     font-weight: 600;
     font-size: 17px;
     color: var(--sumi);
@@ -215,7 +215,7 @@
 
 .ig-state b {
     display: block;
-    font-family: var(--serif);
+    font-family: var(--display);
     font-weight: 600;
     font-size: 16px;
     color: var(--sumi);

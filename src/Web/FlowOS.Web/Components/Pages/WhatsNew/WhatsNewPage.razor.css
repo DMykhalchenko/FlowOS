@@ -7,7 +7,7 @@
 
 .wn-title {
     margin: 0 0 2px;
-    font-family: var(--serif);
+    font-family: var(--display);
     font-size: 22px;
     font-weight: 600;
     color: var(--sumi);
@@ -112,7 +112,7 @@
 .wn-state b {
     display: block;
     margin-bottom: 6px;
-    font-family: var(--serif);
+    font-family: var(--display);
     font-size: 16px;
     font-weight: 600;
     color: var(--sumi);

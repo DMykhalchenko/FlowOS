@@ -66,7 +66,7 @@
 .asr-av { overflow: hidden; }
 /* #7154 — a person with no picture: their initial in the disc, in the serif the profile's own avatar uses. */
 .asr-av-initial {
-    font-family: var(--serif, 'Zen Old Mincho', Georgia, serif);
+    font-family: var(--display);
     font-size: 18px;
     line-height: 1;
     text-transform: uppercase;

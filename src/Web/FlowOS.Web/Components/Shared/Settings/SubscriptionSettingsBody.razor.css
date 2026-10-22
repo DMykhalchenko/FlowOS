@@ -20,7 +20,7 @@
 }
 
 .sub-grp-head .lbl {
-    font-family: var(--serif);
+    font-family: var(--display);
     font-size: 11px;
     letter-spacing: 0.10em;
     text-transform: uppercase;

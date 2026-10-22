@@ -31,7 +31,7 @@
 /* FOCUS = the studio, and the sub-line is when the request went out: the only thing an unanswered request
    has to say is who has not replied, and for how long. */
 .crd-hero-title {
-    font-family: var(--serif);
+    font-family: var(--display);
     font-size: 26px;
     font-weight: 600;
     color: var(--sumi);

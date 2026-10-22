@@ -2,7 +2,7 @@
 /* #7431 S6d — board HostingRequest: who asks, the class in hairline rows, the hall with its state. Tokens only. */
 .hrs { display: flex; flex-direction: column; gap: 12px; padding: 8px 24px 96px; }
 .hrs-muted { margin: 0; color: var(--sumi-2); }
-.hrs-who { margin: 0; font: 500 22px/1.25 var(--serif); color: var(--sumi); }
+.hrs-who { margin: 0; font: 500 22px/1.25 var(--display); color: var(--sumi); }
 .hrs-name { font-weight: 600; }
 .hrs-wants { font-weight: 400; color: var(--sumi-2); }
 .hrs-facts { margin: 0; }

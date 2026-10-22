@@ -37,7 +37,7 @@
 /* #6455 — inside FlowPresentationOverlay: the checkout amount above the enlarged QR plate, so the payer
    sees what they are confirming before scanning. */
 .co-presentation-amount {
-    font-family: var(--serif);
+    font-family: var(--sans);
     font-size: var(--text-xl, 22px);
     color: var(--sumi);
 }

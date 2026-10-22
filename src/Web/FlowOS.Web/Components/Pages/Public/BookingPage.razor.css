@@ -79,7 +79,7 @@
     }
 
     .bk-slot-title {
-        font-family: var(--serif, 'Zen Old Mincho', Georgia, serif);
+        font-family: var(--display);
         font-size: 20px;
         font-weight: 600;
         color: var(--sumi, #2a2620);
@@ -146,7 +146,7 @@
     }
 
     .bk-face-initial {
-        font-family: var(--serif, 'Zen Old Mincho', Georgia, serif);
+        font-family: var(--display);
         font-size: 18px;
         font-weight: 600;
         color: var(--sumi, #2a2620);
@@ -332,7 +332,7 @@
 
     .bk-success-title {
         margin: 0;
-        font-family: var(--serif, 'Zen Old Mincho', Georgia, serif);
+        font-family: var(--display);
         font-size: 20px;
         font-weight: 600;
         color: var(--sumi, #2a2620);

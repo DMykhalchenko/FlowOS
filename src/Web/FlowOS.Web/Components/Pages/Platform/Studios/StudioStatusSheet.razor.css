@@ -6,7 +6,7 @@
    keys: no fill, no full-width bar, no dock. */
 
 
-.ss-title { font-family: var(--serif); font-weight: 600; font-size: 17px; margin: 0 0 8px; }
+.ss-title { font-family: var(--display); font-weight: 600; font-size: 17px; margin: 0 0 8px; }
 .ss-what, .ss-kept { font-size: 14px; line-height: 1.55; color: var(--sumi-2); margin: 0 0 6px; }
 .ss-kept { color: var(--sumi); }
 

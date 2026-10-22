@@ -40,7 +40,7 @@
 
 .ven-hero { display: flex; align-items: flex-start; justify-content: space-between; gap: var(--space-3); }
 .ven-hero-txt { display: flex; flex-direction: column; gap: 2px; }
-.ven-title { font-family: var(--serif); font-size: 22px; color: var(--sumi); margin: 0; }
+.ven-title { font-family: var(--display); font-size: 22px; color: var(--sumi); margin: 0; }
 .ven-sub { font-size: 12px; color: var(--sumi-3); margin: 0; }
 
 .ven-add {
@@ -139,7 +139,7 @@
     display: flex; flex-direction: column; gap: 4px;
 }
 
-.ven-sheet-title { font: 700 15px/1.2 var(--serif); color: var(--sumi); text-align: center; margin-bottom: 6px; flex-shrink: 0; }
+.ven-sheet-title { font: 700 15px/1.2 var(--display); color: var(--sumi); text-align: center; margin-bottom: 6px; flex-shrink: 0; }
 .ven-sheet-body { font-size: 13.5px; color: var(--sumi-2); line-height: 1.5; margin: 4px 0 8px; }
 
 /* ── Photo section ───────────────────────────────────────────── */

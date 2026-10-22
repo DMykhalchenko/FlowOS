@@ -7,7 +7,7 @@
 .us { display: block; padding-bottom: 24px; }
 
 .us-head { padding: 2px 20px 12px; }
-.us-title { font-family: var(--serif); font-weight: 600; font-size: 17px; color: var(--sumi); margin: 0; }
+.us-title { font-family: var(--display); font-weight: 600; font-size: 17px; color: var(--sumi); margin: 0; }
 .us-sub { font-size: 11px; color: var(--sumi-2); font-family: var(--num); margin-top: 4px; }
 
 .us-group {
@@ -74,7 +74,7 @@
 .us-dv-val { display: block; font: 600 14px var(--num); color: var(--sumi); padding: 0 20px; }
 
 .us-state { padding: 26px 20px 0; font-size: 14px; line-height: 1.55; color: var(--sumi-2); }
-.us-state b { display: block; font: 600 16px var(--serif); color: var(--sumi); margin-bottom: 6px; }
+.us-state b { display: block; font: 600 16px var(--display); color: var(--sumi); margin-bottom: 6px; }
 .us-state p { margin: 0 0 12px; }
 
 .us-sk { display: flex; flex-direction: column; gap: 8px; padding: 14px 20px; border-top: 1px solid var(--line); }

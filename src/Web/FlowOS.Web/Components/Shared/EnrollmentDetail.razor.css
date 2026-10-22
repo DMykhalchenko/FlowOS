@@ -42,7 +42,7 @@
 /* FOCUS = the curriculum's title, and how far in the student is — not the curriculum's own fields
    (canon docs/ui/components/EnrollmentDetail/spec.md). */
 .end-hero-title {
-    font-family: var(--serif);
+    font-family: var(--display);
     font-size: 26px;
     font-weight: 600;
     color: var(--sumi);

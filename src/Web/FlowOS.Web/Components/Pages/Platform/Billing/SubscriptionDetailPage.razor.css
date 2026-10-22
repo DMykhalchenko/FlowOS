@@ -7,7 +7,7 @@
 .sd-head { padding: 2px 20px 12px; }
 .sd-back { display: inline-flex; align-items: center; min-height: 44px; font-size: 13px; color: var(--sumi-2); text-decoration: none; }
 .sd-back:focus-visible { outline: var(--focus-ring); outline-offset: var(--focus-ring-offset); }
-.sd-title { font-family: var(--serif); font-weight: 600; font-size: 17px; color: var(--sumi); margin: 0; overflow-wrap: anywhere; }
+.sd-title { font-family: var(--display); font-weight: 600; font-size: 17px; color: var(--sumi); margin: 0; overflow-wrap: anywhere; }
 .sd-sub { margin: 6px 0 0; }
 
 .sd-group {
@@ -51,7 +51,7 @@
 .sd-dot.off { background: var(--sumi-4); }
 
 .sd-state { padding: 26px 20px 0; font-size: 14px; line-height: 1.55; color: var(--sumi-2); }
-.sd-state b { display: block; font: 600 16px var(--serif); color: var(--sumi); margin-bottom: 6px; }
+.sd-state b { display: block; font: 600 16px var(--display); color: var(--sumi); margin-bottom: 6px; }
 .sd-state p { margin: 0 0 12px; }
 
 .sd-sk { display: flex; flex-direction: column; gap: 8px; padding: 14px 20px; border-top: 1px solid var(--line); }

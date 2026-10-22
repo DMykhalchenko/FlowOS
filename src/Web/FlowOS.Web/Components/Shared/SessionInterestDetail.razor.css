@@ -30,7 +30,7 @@
 
 /* FOCUS = who is asking; the sub-line is when they'd like to meet. */
 .sid-hero-title {
-    font-family: var(--serif);
+    font-family: var(--display);
     font-size: 26px;
     font-weight: 600;
     color: var(--sumi);

@@ -24,7 +24,7 @@
     }
 
     .vlb-title {
-        font-family: var(--serif, 'Zen Old Mincho', serif);
+        font-family: var(--display);
         font-size: 20px;
         font-weight: 600;
         line-height: 1.2;

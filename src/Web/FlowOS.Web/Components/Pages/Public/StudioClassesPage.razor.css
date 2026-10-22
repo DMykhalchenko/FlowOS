@@ -38,7 +38,7 @@
            Home.razor.css's .lp-btn-primary. */
         background: var(--take-dark, #6e8c4a);
         color: var(--ink-on-take, #181712);
-        font-family: var(--serif, 'Zen Old Mincho', Georgia, serif);
+        font-family: var(--display);
         font-size: 20px;
         font-weight: 600;
         display: flex;
@@ -67,7 +67,7 @@
 
     .cls-studio-name {
         margin: 0;
-        font-family: var(--serif, 'Zen Old Mincho', Georgia, serif);
+        font-family: var(--display);
         font-size: 20px;
         font-weight: 600;
         color: var(--sumi, #2a2620);
@@ -476,7 +476,7 @@
     .cls-period-label {
         min-width: 172px;
         text-align: center;
-        font-family: var(--serif, 'Zen Old Mincho', Georgia, serif);
+        font-family: var(--sans);
         font-size: 16px;
         font-weight: 600;
         color: var(--sumi, #2a2620);
@@ -523,7 +523,7 @@
         }
 
         .cls-week-dom {
-            font-family: var(--serif, 'Zen Old Mincho', Georgia, serif);
+            font-family: var(--sans);
             font-size: 18px;
             font-weight: 600;
             color: var(--sumi, #2a2620);
@@ -659,7 +659,7 @@
         .cls-month-cell:focus-visible { outline: var(--focus-ring); outline-offset: var(--focus-ring-offset); }
 
         .cls-month-num {
-            font-family: var(--serif, 'Zen Old Mincho', Georgia, serif);
+            font-family: var(--sans);
             font-size: 15px;
             font-weight: 600;
             color: var(--sumi, #2a2620);

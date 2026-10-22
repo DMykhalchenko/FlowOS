@@ -86,7 +86,7 @@
 
 .bw-title {
     margin: 0;
-    font: 400 var(--text-lg)/1.25 var(--serif);
+    font: 400 var(--text-lg)/1.25 var(--display);
 }
 
 .bw-title:focus {
@@ -279,7 +279,7 @@
 
 .bw-chosen {
     margin: 4px 4px 2px;
-    font: 400 var(--text-xl)/1.2 var(--serif);
+    font: 400 var(--text-xl)/1.2 var(--display);
 }
 
 .bw-chosen-sub {
@@ -290,7 +290,7 @@
 
 .bw-lead {
     margin: 28px 4px 6px;
-    font: 400 var(--text-xl)/1.2 var(--serif);
+    font: 400 var(--text-xl)/1.2 var(--display);
     text-align: center;
 }
 

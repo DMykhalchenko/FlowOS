@@ -546,7 +546,7 @@
 }
 
 .fcal-panel-date {
-    font-family: var(--serif, var(--sans));
+    font-family: var(--sans);
     font-size: 15px;
     font-weight: 600;
     color: var(--sumi);
@@ -1154,7 +1154,7 @@
 @media (max-width: 767.98px) {
     .fcal-shell--phone .fcal-pstate { display: block; padding: 22px 20px 0; }
 
-    .fcal-shell--phone .fcal-pstate-title { font: 600 22px/1.2 var(--serif); color: var(--sumi); }
+    .fcal-shell--phone .fcal-pstate-title { font: 600 22px/1.2 var(--display); color: var(--sumi); }
 
     .fcal-shell--phone .fcal-pstate-sub { margin-top: 4px; font-size: 14px; color: var(--sumi-2); }
 

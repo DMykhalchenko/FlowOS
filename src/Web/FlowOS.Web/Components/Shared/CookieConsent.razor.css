@@ -130,7 +130,7 @@
 /* ── Category manager ── */
 .cc-title {
     margin: 0 0 12px;
-    font: 600 15px var(--serif);
+    font: 600 15px var(--display);
     color: var(--sumi);
 }
 

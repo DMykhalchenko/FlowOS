@@ -8,7 +8,7 @@
 
     .verify-title {
         margin: 0;
-        font-family: var(--serif, 'Zen Old Mincho', Georgia, serif);
+        font-family: var(--display);
         font-size: 22px;
         font-weight: 600;
         color: var(--sumi, #2a2620);

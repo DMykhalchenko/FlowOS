@@ -8,7 +8,7 @@
    live in app.css rather than being duplicated per scope. What stays here is the landing's own page
    body, hero downward. */
 
-:where(h1, h2, h3) { font-family: var(--serif); color: var(--sumi); margin: 0; }
+:where(h1, h2, h3) { font-family: var(--display); color: var(--sumi); margin: 0; }
 p { margin: 0; }
 
 .lp-section-inner {
@@ -27,7 +27,7 @@ p { margin: 0; }
 
    OWNER RULING (#5858): labels stay on --num and do NOT move to serif, and washi-tokens.md's
    "Label (eyebrow) = 11px/600/0.10em/SERIF" was the stale party, not the code. Three reasons, hardest
-   first: --serif has no Cyrillic of its own, so before #5855 a serif label fell to whatever the OS
+   first: the serif token (retired in #8250) had no Cyrillic of its own, so before #5855 a serif label fell to whatever the OS
    supplied; even after it, a serif at 11-13px in dark theme with a ~1px stem either disappears or
    smears, and uppercase-with-tracking is the worst case for a serif because the extra spacing pulls
    apart details that are already weak; and role — serif is the brand voice, the grotesque is utility,
@@ -203,7 +203,7 @@ p { margin: 0; }
    name whole. The separator stays on ::after (trailing), so a wrapped line ends with a middot
    rather than starting with one. */
 .lp-scope-item {
-    font-family: var(--serif);
+    font-family: var(--sans);
     font-size: var(--text-md);
     color: var(--sumi-2);
     line-height: 1.9;
@@ -227,7 +227,7 @@ p { margin: 0; }
     cursor: pointer;
     list-style: none;
     padding: 18px 2px;
-    font-family: var(--serif);
+    font-family: var(--sans);
     font-size: var(--text-lg);
     color: var(--sumi);
     display: flex;
@@ -305,7 +305,7 @@ p { margin: 0; }
     gap: 8px;
 }
 .lp-ress {
-    font-family: var(--serif);
+    font-family: var(--sans);
     font-size: var(--text-xl);
     font-weight: 700;
     color: var(--sumi);
@@ -409,7 +409,7 @@ p { margin: 0; }
     border-radius: 8px;
     background: var(--take-lo);
     color: var(--take-ink);
-    font-family: var(--serif);
+    font-family: var(--sans);
     font-size: 22px;
     grid-row: 1 / span 2;
 }

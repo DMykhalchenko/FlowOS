@@ -91,7 +91,7 @@ internal static class EmailLetterPalette
     // ignore webfonts, so the letter declares the washi stack and accepts the fallback rather than shipping
     // an @font-face that works in two clients and adds weight in twenty. Georgia is present nearly
     // everywhere and is tonally close enough that the letter still reads as ours.
-    internal const string SerifStack = "'Zen Old Mincho', Georgia, serif";
-    internal const string SansStack = "'Zen Kaku Gothic New', system-ui, -apple-system, 'Segoe UI', sans-serif";
-    internal const string NumericStack = "'Zen Kaku Gothic Antique', system-ui, sans-serif";
+    internal const string SerifStack = "'Cormorant Garamond', Georgia, serif";
+    internal const string SansStack = "'Golos Text', system-ui, -apple-system, 'Segoe UI', sans-serif";
+    internal const string NumericStack = "'Golos Text', system-ui, sans-serif";
 }

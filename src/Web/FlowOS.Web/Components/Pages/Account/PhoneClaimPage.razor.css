@@ -1,7 +1,7 @@
 /* SPDX-License-Identifier: Apache-2.0 */
 /* DEC-365 — the page the phone-claim letter lands on. Same anatomy as VerifyEmailPage: a title, one block of copy or one status line, the shared dock. */
 .claim-form { display: flex; flex-direction: column; gap: 20px; text-align: center; }
-.claim-title { margin: 0; font-family: var(--serif); font-size: 22px; font-weight: 600; color: var(--sumi); }
+.claim-title { margin: 0; font-family: var(--display); font-size: 22px; font-weight: 600; color: var(--sumi); }
 .claim-text { margin: 0; font-family: var(--sans); font-size: 15px; line-height: 1.5; color: var(--sumi-2); }
 .claim-ok {
     padding: 12px 14px; border-radius: 6px; background: var(--take-lo); border: 1px solid var(--take-line);

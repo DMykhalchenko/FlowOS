@@ -14,7 +14,7 @@
 }
 
 .gate-title {
-    font-family: var(--serif);
+    font-family: var(--display);
     font-size: var(--text-xl);
     color: var(--sumi);
     margin: 0;
