@@ -222,7 +222,7 @@ public sealed class FeedPageClientsTests : FlowOSTestContext
     }
 
     [Fact]
-    public void AClientWithNoAccount_HasNoWriteKey_ThereIsNoFallbackChannel()
+    public void AClientWithNoAccount_HasNoWriteKey_InvitingStandsInItsPlace_ThereIsNoFallbackChannel()
     {
         var client = Client("Дарія", "Коваль");
         var cut = RenderFeed(client);
@@ -232,7 +232,7 @@ public sealed class FeedPageClientsTests : FlowOSTestContext
         cut.WaitForAssertion(() => Assert.Single(cut.FindComponents<ClientDetail>()));
 
         cut.WaitForAssertion(() => Assert.NotEmpty(cut.FindAll(".cc-plate .cc-ak")));
-        Assert.Empty(cut.FindAll(".cc-ak-prim"));
+        Assert.Contains("FlowOS", Assert.Single(cut.FindAll(".cc-ak-prim")).TextContent);
     }
 
     // #5245 — the same class of bug #5239 already fixed once for «Написати»: OnEnrolClick was declared as
@@ -375,7 +375,7 @@ public sealed class FeedPageClientsTests : FlowOSTestContext
             var client = _clients.FirstOrDefault(c => c.Id == clientId) ?? _clients[0];
             return Task.FromResult<ClientCardModel?>(new ClientCardModel(
                 client.Id, client.FirstName, client.LastName, client.Email, client.Phone, client.Status,
-                IsErased: false, IsLinked: false,
+                IsErased: false, IsLinked: client.LinkedActorId is not null,
                 IsEmailConfirmed: false, IsPhoneVerified: null, IsTelegramConnected: false,
                 PrivateNote: null,
                 TotalBookings: 0, ConfirmedBookings: 0, LastSeenAt: null,

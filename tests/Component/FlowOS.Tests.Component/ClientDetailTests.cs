@@ -61,26 +61,70 @@ public sealed class ClientDetailTests : FlowOSTestContext
         Assert.False(saveKey.Enabled);
     }
 
-    [Theory]
-    [InlineData("Inactive", true, false)]
-    [InlineData("Active", false, true)]
-    [InlineData("Blocked", false, false)]
-    public void DockOffersReactivateOnlyForAnInactiveClient(string status, bool reactivate, bool inactivate)
+    // #8251 — the card has no «Ще» and its dock is the board's (StudentCard): «Назад · Записати». Everything that used to be a key has a place
+    // on the card: «Змінити» by the name, the activate/deactivate row at the bottom of the edit step, «Запросити в FlowOS» where «Написати» stands.
+    [Fact]
+    public void TheDock_IsBackAndBook_AndNothingElse()
     {
         var clientId = Guid.NewGuid();
-        _crmClient.Card = MakeCard(clientId, email: "a@example.com", phone: null, status: status);
+        _crmClient.Card = MakeCard(clientId, email: "a@example.com", phone: null);
+
+        Render<ClientDetail>(p => p
+            .Add(c => c.ClientId, clientId)
+            .Add(c => c.TenantId, Guid.NewGuid())
+            .Add(c => c.OnBookClick, Microsoft.AspNetCore.Components.EventCallback.Empty));
+
+        var keys = Services.GetRequiredService<ShellDockState>().AllKeys();
+        Assert.Equal(["back-arrow", "schedule"], keys.Select(k => k.IconName));
+    }
+
+    [Fact]
+    public void TheBookKey_IsAbsent_WhenTheHostWiredNoBooking()
+    {
+        var clientId = Guid.NewGuid();
+        _crmClient.Card = MakeCard(clientId, email: "a@example.com", phone: null);
 
         Render<ClientDetail>(p => p
             .Add(c => c.ClientId, clientId)
             .Add(c => c.TenantId, Guid.NewGuid()));
 
-        var keys = Services.GetRequiredService<ShellDockState>().AllKeys();
-        Assert.Equal(reactivate, keys.Any(k => k.IconName == "refresh"));
-        Assert.Equal(inactivate, keys.Any(k => k.IconName == "cancel"));
+        Assert.Equal(["back-arrow"], Services.GetRequiredService<ShellDockState>().AllKeys().Select(k => k.IconName));
     }
 
     [Fact]
-    public void ReactivateKey_RestoresTheClient_AndSwapsBackToDeactivate()
+    public void TheEditStep_OwnsTheDock_CancelAndSave()
+    {
+        var clientId = Guid.NewGuid();
+        _crmClient.Card = MakeCard(clientId, email: "a@example.com", phone: null);
+
+        var cut = Render<ClientDetail>(p => p
+            .Add(c => c.ClientId, clientId)
+            .Add(c => c.TenantId, Guid.NewGuid()));
+        EnterEditMode(cut);
+
+        Assert.Equal(["close", "save"], Services.GetRequiredService<ShellDockState>().AllKeys().Select(k => k.IconName));
+    }
+
+    [Theory]
+    [InlineData("Inactive", true, false)]
+    [InlineData("Active", false, true)]
+    [InlineData("Blocked", false, false)]
+    public void TheEditStep_EndsInTheActivateRow_OnlyForAnInactiveClient_AndTheDeactivateRowOnlyForAnActiveOne(string status, bool restore, bool deactivate)
+    {
+        var clientId = Guid.NewGuid();
+        _crmClient.Card = MakeCard(clientId, email: "a@example.com", phone: null, status: status);
+
+        var cut = Render<ClientDetail>(p => p
+            .Add(c => c.ClientId, clientId)
+            .Add(c => c.TenantId, Guid.NewGuid()));
+        EnterEditMode(cut);
+
+        Assert.Equal(restore, cut.FindAll(".cd-row-restore").Count == 1);
+        Assert.Equal(deactivate, cut.FindAll(".cd-row-danger").Count == 1);
+    }
+
+    [Fact]
+    public void TheActivateRow_RestoresTheClient_AndTheStepNowOffersDeactivate()
     {
         var clientId = Guid.NewGuid();
         _crmClient.Card = MakeCard(clientId, email: "a@example.com", phone: null, status: "Inactive");
@@ -88,27 +132,87 @@ public sealed class ClientDetailTests : FlowOSTestContext
         var cut = Render<ClientDetail>(p => p
             .Add(c => c.ClientId, clientId)
             .Add(c => c.TenantId, Guid.NewGuid()));
-
-        var dock = Services.GetRequiredService<ShellDockState>();
-        var reactivateKey = dock.AllKeys().Single(k => k.IconName == "refresh");
-        Assert.NotEqual(FlowOS.Web.Components.DockKeyKind.Danger, reactivateKey.Kind);
-        cut.InvokeAsync(() => reactivateKey.OnClick.InvokeAsync());
+        EnterEditMode(cut);
+        cut.Find(".cd-row-restore").Click();
 
         cut.WaitForAssertion(() =>
         {
             Assert.Equal(1, _crmClient.ReactivateCalls);
-            var keys = dock.AllKeys();
-            Assert.DoesNotContain(keys, k => k.IconName == "refresh");
-            Assert.Contains(keys, k => k.IconName == "cancel");
+            Assert.Empty(cut.FindAll(".cd-row-restore"));
         });
+    }
+
+    [Fact]
+    public void TheDeactivateRow_OnlyOpensTheConfirmation_TheDangerKeyFiresIt_AndCancelGoesBackToTheEditStep()
+    {
+        var clientId = Guid.NewGuid();
+        _crmClient.Card = MakeCard(clientId, email: "a@example.com", phone: null);
+        var dock = Services.GetRequiredService<ShellDockState>();
+
+        var cut = Render<ClientDetail>(p => p
+            .Add(c => c.ClientId, clientId)
+            .Add(c => c.TenantId, Guid.NewGuid()));
+        EnterEditMode(cut);
+        cut.Find(".cd-row-danger").Click();
+
+        Assert.Equal(0, _crmClient.InactivateCalls);
+        var keys = dock.AllKeys();
+        Assert.Equal([("back-arrow", DockKeyKind.Default), ("cancel", DockKeyKind.Danger)], keys.Select(k => (k.IconName, k.Kind)));
+
+        cut.InvokeAsync(() => keys.Single(k => k.IconName == "back-arrow").OnClick.InvokeAsync());
+        cut.WaitForAssertion(() =>
+        {
+            Assert.Single(cut.FindAll(".cd-row-danger"));
+            Assert.Equal(["close", "save"], dock.AllKeys().Select(k => k.IconName));
+        });
+
+        cut.Find(".cd-row-danger").Click();
+        cut.InvokeAsync(() => dock.AllKeys().Single(k => k.Kind == DockKeyKind.Danger).OnClick.InvokeAsync());
+        cut.WaitForAssertion(() => Assert.Equal(1, _crmClient.InactivateCalls));
+    }
+
+    [Fact]
+    public void AClientWithNoAccount_GetsInviteWhereWriteStands_AndALinkedOneGetsWrite()
+    {
+        var unlinked = Guid.NewGuid();
+        _crmClient.Card = MakeCard(unlinked, email: "a@example.com", phone: null);
+        var cut = Render<ClientDetail>(p => p
+            .Add(c => c.ClientId, unlinked)
+            .Add(c => c.TenantId, Guid.NewGuid())
+            .Add(c => c.OnMessageClick, Microsoft.AspNetCore.Components.EventCallback.Empty));
+
+        Assert.Single(cut.FindAll(".cc-plate .cc-ak-prim"));
+        Assert.Contains("FlowOS", cut.Find(".cc-plate .cc-ak-prim").TextContent);
+        cut.Find(".cc-plate .cc-ak-prim").Click();
+        cut.WaitForAssertion(() => Assert.Equal(1, _crmClient.InviteCalls));
+
+        var linked = Guid.NewGuid();
+        _crmClient.Card = MakeCard(linked, email: "a@example.com", phone: null) with { IsLinked = true };
+        var linkedCut = Render<ClientDetail>(p => p
+            .Add(c => c.ClientId, linked)
+            .Add(c => c.TenantId, Guid.NewGuid())
+            .Add(c => c.OnMessageClick, Microsoft.AspNetCore.Components.EventCallback.Empty));
+
+        Assert.DoesNotContain("FlowOS", linkedCut.Find(".cc-plate .cc-ak-prim").TextContent);
+    }
+
+    [Fact]
+    public void TheEditLink_IsAbsent_OnAnErasedClient()
+    {
+        var clientId = Guid.NewGuid();
+        _crmClient.Card = MakeCard(clientId, email: "a@example.com", phone: null) with { IsErased = true };
+
+        var cut = Render<ClientDetail>(p => p
+            .Add(c => c.ClientId, clientId)
+            .Add(c => c.TenantId, Guid.NewGuid()));
+
+        Assert.Empty(cut.FindAll(".cc-edit-link"));
     }
 
     private static void EnterEditMode(Bunit.IRenderedComponent<ClientDetail> cut)
     {
-        cut.WaitForAssertion(() => Assert.NotNull(cut.Instance));
-        var dock = cut.Services.GetRequiredService<ShellDockState>();
-        var editKey = dock.AllKeys().Single(k => k.IconName == "edit");
-        cut.InvokeAsync(() => editKey.OnClick.InvokeAsync());
+        cut.WaitForAssertion(() => Assert.NotEmpty(cut.FindAll(".cc-edit-link")));
+        cut.Find(".cc-edit-link").Click();
     }
 
     private static ClientCardModel MakeCard(Guid id, string? email, string? phone, string status = "Active") => new(
@@ -155,8 +259,15 @@ public sealed class ClientDetailTests : FlowOSTestContext
         public Task<ClientDto> CreateAnonymousVisitorAsync(TenantId tenantId, string? displayLabel, CancellationToken cancellationToken)
             => throw new NotSupportedException("Not exercised by this test.");
 
+        public int InactivateCalls { get; private set; }
+
         public Task<ClientDto> InactivateClientAsync(TenantId tenantId, Guid clientId, CancellationToken cancellationToken)
-            => throw new NotSupportedException("Not exercised by this test.");
+        {
+            InactivateCalls++;
+            Card = Card! with { Status = "Inactive" };
+            return Task.FromResult(new ClientDto(clientId, Card.FirstName, Card.LastName, Card.Email, Card.Phone, "Inactive", true, false));
+        }
+
         public int ReactivateCalls { get; private set; }
 
         public Task<ClientDto> ReactivateClientAsync(TenantId tenantId, Guid clientId, CancellationToken cancellationToken)
@@ -169,8 +280,13 @@ public sealed class ClientDetailTests : FlowOSTestContext
         public Task<ClientDto> SetClientNoteAsync(TenantId tenantId, Guid clientId, string? note, CancellationToken cancellationToken)
             => throw new NotSupportedException("Not exercised by this test.");
 
+        public int InviteCalls { get; private set; }
+
         public Task<string> InviteClientAsStudentAsync(TenantId tenantId, Guid clientId, CancellationToken cancellationToken)
-            => throw new NotSupportedException("Not exercised by this test.");
+        {
+            InviteCalls++;
+            return Task.FromResult("token");
+        }
 
         public Task<ClientDto?> GetClientByActorAsync(TenantId tenantId, Guid actorId, CancellationToken cancellationToken)
             => throw new NotSupportedException("Not exercised by this test.");

@@ -51,6 +51,27 @@
     white-space: nowrap;
 }
 
+/* #8251 — «Змінити», the link by the name (StudentCard). A text link in the same ink as the card's other links, hit area 44px tall without growing the row. */
+.cc-edit-link {
+    align-self: flex-start;
+    min-height: 44px;
+    margin-block: -14px;
+    padding: 0;
+    background: none;
+    border: none;
+    font: inherit;
+    font-size: var(--text-sm);
+    color: var(--take-ink);
+    cursor: pointer;
+}
+
+@media (hover: hover) {
+    .cc-edit-link:hover { text-decoration: underline; }
+}
+
+.cc-edit-link:active { text-decoration: underline; }
+.cc-edit-link:focus-visible { text-decoration: underline; }
+
 /* Stats */
 .cc-stats {
     display: flex;
