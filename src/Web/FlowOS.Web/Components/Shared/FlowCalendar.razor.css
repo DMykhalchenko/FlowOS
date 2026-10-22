@@ -1009,6 +1009,21 @@
     .fcal-shell--phone .fcal-dot--teaching { background: var(--take); }
     .fcal-shell--phone .fcal-dot--ownspace { background: var(--sumi-2); }
     .fcal-shell--phone .fcal-dot--attending { border: 1px solid var(--sumi-2); background: transparent; }
+    .fcal-shell--phone .fcal-dot--following { border: 1.3px dashed var(--sumi-2); background: transparent; }
+
+    /* 22m (board CalendarMonthFollow): the key of the dots under the grid while «Стежу» is on — 12px, muted, wrapping; its dots are the board's 6px. */
+    .fcal-shell--phone .fcal-plegend {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 6px 14px;
+        padding: 10px 16px 2px;
+        font-size: 12px;
+        color: var(--sumi-2);
+    }
+
+    .fcal-shell--phone .fcal-plegend-item { display: inline-flex; align-items: center; gap: 6px; }
+    .fcal-shell--phone .fcal-plegend .fcal-dot { width: 6px; height: 6px; }
+    .fcal-shell--phone .fcal-plegend .fcal-dot--attending { border-width: 1.2px; }
 }
 
 
@@ -1028,6 +1043,7 @@
 
 /* C6b (#8201) — the classes of the month BY DAY under the grid, behind Release.Calendar.PhoneBoards. Below 768 only: the list takes the place of the day sheet. */
 .fcal-bydays { display: none; }
+.fcal-plegend { display: none; }
 
 @media (max-width: 767.98px) {
     .fcal-shell--phone .fcal-panel { display: none; }
@@ -1287,6 +1303,8 @@
 
     .fcal-ev:focus-visible { outline: var(--focus-ring); outline-offset: 2px; }
     .fcal-ev--past { opacity: .55; }
+    /* 22m (board DeskCalMonthFollow): a followed class is read as someone else's — muted text beside its dashed dot. */
+    .fcal-ev--following .fcal-ev-title { color: var(--sumi-2); }
     .fcal-ev-time { color: var(--sumi-2); font-variant-numeric: tabular-nums; }
     .fcal-ev-title { min-width: 0; overflow: hidden; text-overflow: ellipsis; }
     .fcal-ev-more { display: block; margin-top: 3px; font-size: 12px; font-weight: 600; color: var(--take-ink); }
@@ -1296,6 +1314,7 @@
     .fcal-ev-dot--space { background: var(--sumi-2); }
     .fcal-ev-dot--attending { background: transparent; border: 1.5px solid var(--sumi-2); }
     .fcal-ev-dot--none { background: var(--sumi-3); }
+    .fcal-ev-dot--following { background: transparent; border: 1.3px dashed var(--sumi-2); }
 
     .fcal-roles {
         display: flex;
@@ -1377,6 +1396,7 @@
     .fcal-wev--space { border-left-color: var(--sumi-2); background: color-mix(in srgb, var(--sumi-2) 18%, transparent); }
     .fcal-wev--none { border-left-color: var(--sumi-3); background: color-mix(in srgb, var(--sumi-3) 14%, transparent); }
     .fcal-wev--attending { border: 1.5px solid var(--sumi-2); background: transparent; border-radius: 10px; }
+    .fcal-wev--following { border: 1.3px dashed var(--sumi-2); background: transparent; border-radius: 10px; color: var(--sumi-2); }
     .fcal-wev--past { opacity: .6; }
 
     .fcal-wev-head { display: flex; justify-content: space-between; gap: 6px; }

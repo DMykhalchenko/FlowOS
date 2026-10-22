@@ -1,17 +1,16 @@
 /* SPDX-License-Identifier: Apache-2.0 */
-/* #7226 — word chip per calendar source, the filter tag's soft fill at row scale. Mockup: docs/ui/pages/calendar/mockup.html (.src-chip). */
+/* 22m / DEC-377 — the dashed chip «стежу» (boards CalendarMonthFollow, DeskCalMonthFollow): a followed class is marked by one word on a dashed outline, the same dashed
+   shape as its dot and its filter value. It replaced #7226's tonal word chips (Викладач / Студія); the relation is one — the viewer follows — so one chip. */
 
 .csm {
-    --csm-colour: var(--sakura);
     display: inline-flex;
     align-items: center;
     height: 18px;
-    padding: 0 7px;
-    border-radius: var(--r-pill);
-    background: color-mix(in srgb, var(--csm-colour) 24%, transparent);
-    color: var(--sumi);
-    font: 11px/1 var(--sans);
+    padding: 0 6px;
+    border-radius: 9px;
+    border: 1px dashed color-mix(in srgb, var(--sumi) 40%, transparent);
+    background: transparent;
+    color: var(--sumi-2);
+    font: 700 10px/1 var(--sans);
     white-space: nowrap;
 }
-
-.csm--studio { --csm-colour: var(--wave); }

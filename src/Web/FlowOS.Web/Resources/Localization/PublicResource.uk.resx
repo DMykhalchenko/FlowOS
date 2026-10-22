@@ -2353,6 +2353,9 @@
   <data name="Calendar.RoleAttending" xml:space="preserve">
     <value>відвідую</value>
   </data>
+  <data name="Calendar.RoleFollowing" xml:space="preserve">
+    <value>стежу</value>
+  </data>
   <data name="Calendar.WeekMoved" xml:space="preserve">
     <value>перенос</value>
   </data>
@@ -2364,12 +2367,6 @@
   </data>
   <data name="Calendar.ModeMonth" xml:space="preserve">
     <value>Місяць</value>
-  </data>
-  <data name="Calendar.SourceTeacher" xml:space="preserve">
-    <value>Викладач</value>
-  </data>
-  <data name="Calendar.SourceStudio" xml:space="preserve">
-    <value>Студія</value>
   </data>
   <data name="Calendar.MoreEvents" xml:space="preserve">
     <value>ще {0}</value>

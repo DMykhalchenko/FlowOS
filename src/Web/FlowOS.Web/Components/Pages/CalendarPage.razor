@@ -42,6 +42,7 @@
                               Role="_menuRole"
                               CreateHref="@EventCreateRoute.Href(_tenantId is not null)"
                               LoadItems="_loadItems!"
+                              LoadFollowed="_loadFollowed"
                               OnItemSelected="SelectSlot"
                               OnDayPanelOpened="ClearSelection"
                               ProposeStep="@(_menuRole == CalendarRole.Consumer ? ProposeStep : null)"
@@ -81,6 +82,10 @@
     // actually changes. FlowCalendar reloads when this delegate's reference changes, so a loader rebuilt
     // on every render would re-query the whole month window on every render of this page.
     private Func<DateTimeOffset, DateTimeOffset, Task<IReadOnlyList<IEventFeedItem>>>? _loadItems;
+
+    // 22m / DEC-377 — «Роль · Стежу»: the public classes of what the viewer follows, read only while the value is on. Offered to everyone: a person follows whatever else they are (22j —
+    // no mode), so a teacher's or a host's calendar has the value too; it is off until chosen.
+    private Func<DateTimeOffset, DateTimeOffset, Task<IReadOnlyList<IEventFeedItem>>>? _loadFollowed;
     private (PlatformActorId? Actor, TenantId? Tenant, string Roles)? _loaderScope;
 
     // The class selected from the calendar (a day-panel row or a week row) — its EventDetail fills the
@@ -162,6 +167,7 @@
         if (_actorId is not { } actor)
         {
             _loadItems = null;
+            _loadFollowed = null;
             _loaderScope = null;
             return;
         }
@@ -172,5 +178,6 @@
 
         _loaderScope = scope;
         _loadItems = FeedStore.GetAggregateLoader(actor, _tenantId, _roles);
+        _loadFollowed = FeedStore.GetFollowedLoader(actor, _tenantId);
     }
 }
