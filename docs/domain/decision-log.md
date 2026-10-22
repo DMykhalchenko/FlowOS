@@ -11638,7 +11638,7 @@ broken one (#4788).
 
 ## DEC-376
 - Title: «Створити» of the premises wizard's hall mode — the terms are checked before the hall exists, a quota taken in between leaves a hall without rent, and nothing is rolled back (#8274)
-- Status: **Owner ruling of 2026-10-22, for ratification**
+- Status: **Owner ruling of 2026-10-22 (chat 10:30), for ratification**
 - Priority: P2
 - Owner: Danylo
 - Related: #8274, #7359, DEC-221, DEC-224, DEC-362, D28-Q1/Q2, boards `NewSpace5`, `NewSpaceQuota`, `NewSpaceError`, `NewSpaceNoRent`, ADR-0015 (outbox)
@@ -11647,6 +11647,8 @@ broken one (#4788).
   1. **The terms are checked before the hall is created.** One Leasing query (`CheckNewHallRentalTermsQuery`) builds the terms through the domain's own factory for a hall that does not exist yet — every bound and typed refusal — and compares the plan's rentable-halls limit (`IPlanQuotaQuery`) with the studio's count plus the new hall. It writes nothing. If it refuses, **no hall is created** and the form shows the reason (board `NewSpaceError`).
   2. **No rollback.** If another hall takes the quota between the check and the save of the terms, the hall stays and its terms are not saved: **«hall without rent»**, the same state as a hall made with «Без оренди» on `NewSpaceQuota` (own timetable works, `IsRentable = false`). It is not a new outcome, only reached without the person choosing it, so they are told that the rent did not turn on and why (board `NewSpaceNoRent`). They can turn it on later in «Простір → Правила оренди».
   3. **«Без оренди» saves an own row with `IsRentable = false`**, never no row: a hall without a row follows the studio's default row, which may be for rent.
-  4. **The outbox chain is not taken** (hall created → `HallCreated` → a Leasing `IOutboxEventHandler` saves the terms). The wizard reads the terms back right after saving, and an asynchronous write would show it a hall with no terms that are about to appear. Do not return to this variant without a new reason.
+  4. **«Новий простір» takes the same scheme, no new DEC:** everything checkable is checked before the space is created; a later failure leaves the space without that part (a space without halls is the board `SpaceEmpty`); nothing is rolled back from the Web layer; the old «undo in reverse» text of the spec is removed.
+  5. **«Активувати Pro» keeps the wizard's values** in the circuit and the wizard opens again on step 5 with the quota read afresh.
+  6. **The outbox chain is not taken** (hall created → `HallCreated` → a Leasing `IOutboxEventHandler` saves the terms). The wizard reads the terms back right after saving, and an asynchronous write would show it a hall with no terms that are about to appear. Do not return to this variant without a new reason.
 - Impacted Docs: `docs/ui/pages/practitioner/venues/spec.md` (premises wizard, «Створити»), `docs/ui/components/FlowWizardShell/spec.md` (dock keys of the premises wizard).
-- Next Action: boards `NewSpaceError` and `NewSpaceNoRent` (owner) — until they land, the message of both states is not built.
+- Next Action: `staging ok` — a refusal, a quota taken between the check and the save, and the Pro round trip, by real clicks.

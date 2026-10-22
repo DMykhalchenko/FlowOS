@@ -1,0 +1,9 @@
+/* SPDX-License-Identifier: Apache-2.0 */
+/* Board NewSpaceError: a failed «Створити» says so under the rows of step 5 — nothing was saved. */
+.premises-create-error {
+    display: flex; align-items: flex-start; gap: 10px;
+    margin-top: 14px; padding: 12px 14px; border-radius: 14px;
+    background: color-mix(in srgb, var(--rose) 10%, transparent);
+    border: 1px solid color-mix(in srgb, var(--rose) 35%, transparent);
+    color: var(--rose-ink); font-size: 14px; line-height: 1.4;
+}

@@ -28,6 +28,7 @@ public sealed class PremisesWizardHostTests : FlowOSTestContext
     {
         Services.AddSingleton<IPremisesClient>(_premises);
         Services.AddSingleton<FlowOS.Web.Practitioner.IPremisesHallCreator>(_hallCreator);
+        Services.AddScoped<FlowOS.Web.Practitioner.PremisesWizardSession>();
         Services.AddSingleton<FlowOS.Web.Leasing.IRentalTermsClient>(_rentals);
         Services.AddSingleton<FlowOS.BuildingBlocks.Domain.Catalogue.ICatalogueReader>(
             FlowOS.Modules.Platform.Infrastructure.Catalogue.JsonCatalogueReader.FromJson([File.ReadAllText(RepoFile("config", "disciplines", "taxonomy.json")), File.ReadAllText(RepoFile("config", "catalogues", "amenities.json"))]));
@@ -1216,6 +1217,105 @@ public sealed class PremisesWizardHostTests : FlowOSTestContext
         await PressAsync(cut, 1);
 
         await _hallCreator.ReceivedWithAnyArgs(1).CreateAsync(default, default!, default, default, default!, default);
+    }
+
+    private FlowOS.Web.Practitioner.PremisesWizardSession Session => Services.GetRequiredService<FlowOS.Web.Practitioner.PremisesWizardSession>();
+
+    // Board NewSpaceError: nothing was saved — the message sits under the rows and the key reads «Спробувати ще».
+    [Fact]
+    public async Task StepFive_ARefusal_ShowsTheErrorAndTheRetryKey()
+    {
+        _hallCreator.CreateAsync(default, default!, default, default, default!, default).ReturnsForAnyArgs(
+            new FlowOS.Web.Practitioner.PremisesHallResult(FlowOS.Web.Practitioner.PremisesHallOutcome.Refused, null, "rental_terms.price_negative"));
+        var cut = await HallStepFiveWithPriceAsync();
+        Assert.Empty(cut.FindAll(".premises-create-error"));
+
+        await PressAsync(cut, 1);
+
+        var alert = cut.Find(".premises-create-error");
+        Assert.Equal("alert", alert.GetAttribute("role"));
+        Assert.Contains("Could not create the hall. Nothing was saved", alert.TextContent);
+        Assert.Equal(["Back", "Try again"], KeyLabels());
+    }
+
+    [Fact]
+    public async Task StepFive_AnUnexpectedFailure_IsTheSameErrorNotACrash()
+    {
+        _hallCreator.CreateAsync(default, default!, default, default, default!, default).ReturnsForAnyArgs<Task<FlowOS.Web.Practitioner.PremisesHallResult>>(_ => throw new TimeoutException("slow"));
+        var cut = await HallStepFiveWithPriceAsync();
+
+        await PressAsync(cut, 1);
+
+        Assert.NotEmpty(cut.FindAll(".premises-create-error"));
+        Assert.Equal(["Back", "Try again"], KeyLabels());
+    }
+
+    [Fact]
+    public async Task StepFive_TryingAgain_ClearsTheErrorWhenItWorks()
+    {
+        _hallCreator.CreateAsync(default, default!, default, default, default!, default).ReturnsForAnyArgs(
+            new FlowOS.Web.Practitioner.PremisesHallResult(FlowOS.Web.Practitioner.PremisesHallOutcome.Refused, null, "x"),
+            MadeHall);
+        var cut = await HallStepFiveWithPriceAsync();
+
+        await PressAsync(cut, 1);
+        await PressAsync(cut, 1);
+
+        Assert.Empty(cut.FindAll(".premises-create-error"));
+        Assert.EndsWith("/practitioner/venues", Services.GetRequiredService<NavigationManager>().Uri);
+    }
+
+    // Board NewSpaceNoRent: the venues list is told once.
+    [Fact]
+    public async Task StepFive_AHallWithoutRent_LeavesTheNoticeForTheVenuesList()
+    {
+        var hall = Guid.NewGuid();
+        _hallCreator.CreateAsync(default, default!, default, default, default!, default).ReturnsForAnyArgs(
+            new FlowOS.Web.Practitioner.PremisesHallResult(FlowOS.Web.Practitioner.PremisesHallOutcome.CreatedWithoutRent, hall, "platform.quota_exceeded.rentable_halls"));
+        var cut = await HallStepFiveWithPriceAsync();
+
+        await PressAsync(cut, 1);
+
+        Assert.Equal(new FlowOS.Web.Practitioner.PremisesHallWithoutRent(hall, "platform.quota_exceeded.rentable_halls"), Session.HallWithoutRent);
+        Assert.EndsWith("/practitioner/venues", Services.GetRequiredService<NavigationManager>().Uri);
+    }
+
+    // Owner 2026-10-22: «Активувати Pro» → the tariff → back: the fields are where they were, on step 5.
+    [Fact]
+    public async Task OverTheLimit_ActivatePro_KeepsWhatWasTyped_AndTheWizardOpensAgainOnStepFive()
+    {
+        _rentals.Quota = new(1, 1);
+        var cut = await HallStepFiveWithPriceAsync("350");
+        await cut.InvokeAsync(() => cut.Find("input[name=premises-evening-price]").Input("450"));
+        await PressAsync(cut, 1);
+        Assert.NotNull(Session.HallDraft);
+
+        _rentals.Quota = new(1, 0);
+        var again = RenderHallHost();
+
+        again.WaitForAssertion(() =>
+        {
+            Assert.Equal("350", again.Find("input[name=premises-hour-price]").GetAttribute("value"));
+            Assert.Equal("450", again.Find("input[name=premises-evening-price]").GetAttribute("value"));
+            Assert.Equal("step", again.FindAll(".wiz-seg")[1].GetAttribute("aria-current"));
+        });
+        Assert.Equal(["Back", "Create"], KeyLabels());
+        Assert.Null(Session.HallDraft);
+    }
+
+    [Fact]
+    public async Task AHallStepOpenedAfterActivatePro_KeepsTheNameAndTheCapacity()
+    {
+        _rentals.Quota = new(1, 1);
+        var cut = await HallStepFiveWithPriceAsync();
+        await PressAsync(cut, 1);
+        _rentals.Quota = new(1, 0);
+        var again = RenderHallHost();
+
+        await PressAsync(again, 0);
+
+        Assert.Equal("Hall A", again.Find("input[name=premises-hall-name]").GetAttribute("value"));
+        Assert.Equal("12", again.Find("input[name=premises-hall-capacity]").GetAttribute("value"));
     }
 
     [Fact]

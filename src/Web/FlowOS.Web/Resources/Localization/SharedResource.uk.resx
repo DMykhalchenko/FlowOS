@@ -2529,6 +2529,12 @@ Email: {Email}
   <data name="Wizard.Premises.ActivatePro" xml:space="preserve">
     <value>Активувати Pro</value>
   </data>
+  <data name="Wizard.Premises.CreateFailed" xml:space="preserve">
+    <value>Не вдалося створити зал. Нічого не збережено — спробуйте ще раз.</value>
+  </data>
+  <data name="Wizard.Premises.Retry" xml:space="preserve">
+    <value>Спробувати ще</value>
+  </data>
   <data name="Wizard.Premises.Finish" xml:space="preserve">
     <value>Створити</value>
   </data>

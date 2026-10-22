@@ -19,6 +19,7 @@ public sealed class NewSpacePageTests : FlowOSTestContext
     {
         Services.AddSingleton<FlowOS.Web.Admin.IPremisesClient>(new PremisesWizardHostTests.FakePremisesClient());
         Services.AddSingleton(NSubstitute.Substitute.For<FlowOS.Web.Practitioner.IPremisesHallCreator>());
+        Services.AddScoped<FlowOS.Web.Practitioner.PremisesWizardSession>();
         Services.AddSingleton<FlowOS.Web.Leasing.IRentalTermsClient>(new PremisesWizardHostTests.FakeRentalTermsClient());
     }
 
