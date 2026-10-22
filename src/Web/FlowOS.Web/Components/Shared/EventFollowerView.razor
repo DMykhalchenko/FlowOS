@@ -42,6 +42,12 @@
 
     <p class="efv-note">@Localizer["EventFollower.NoNames"]</p>
 
+    @* What the sheet has to say about the viewer's last action (a refused booking, a place in the queue): the dock acts on the class whatever body is drawn, so its answer must be seen. *@
+    @if (!string.IsNullOrWhiteSpace(Notice))
+    {
+        <p class="flow-inline-message" role="status">@Notice</p>
+    }
+
     <button type="button" class="efv-unfollow" disabled="@Busy" @onclick="OnUnfollow">@string.Format(Localizer["EventFollower.Unfollow"].Value, FollowedName)</button>
 </div>
 
@@ -63,6 +69,7 @@
     // Who the follow is of: the teacher's name when the person follows them, otherwise the space's.
     [Parameter, EditorRequired] public string FollowedName { get; set; } = string.Empty;
     [Parameter] public bool Busy { get; set; }
+    [Parameter] public string? Notice { get; set; }
     [Parameter, EditorRequired] public EventCallback OnUnfollow { get; set; }
 
     private string Initials => string.Concat(TeacherName.Split(' ', StringSplitOptions.RemoveEmptyEntries).Take(2).Select(w => char.ToUpperInvariant(w[0])));

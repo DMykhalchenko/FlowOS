@@ -3336,6 +3336,44 @@ public sealed class EventDetailPageTests : FlowOSTestContext
         Assert.Equal(1, access.Calls);   // the positive half: it WAS asked, and its answer is what kept the old body
     }
 
+    // The stored relation is written by the outbox AFTER a booking, so right after the viewer's own action it still says «only a follow». The follower view must not outlive their own booking:
+    // found live — a click on «Записатися» made the booking and the sheet went on showing «Є місця» and «Не стежити» with «Скасувати запис» on the dock.
+    [Fact]
+    public void AFollowerWhoHoldsABooking_IsNotShownTheFollowerView_WhateverTheStoredRelationStillSays()
+    {
+        var id = Guid.NewGuid();
+        UseClient(new EventDetailViewModel(id, "Інь-йога", Upcoming, Upcoming.AddMinutes(75), "Йога-лофт", Guid.NewGuid(), "Олена Коваль", null, 12, 9, "BookingOpen", null, null),
+            myBooking: Guid.NewGuid());
+        var access = UseFollowerDetail(flagOn: true, FollowsOnly);
+
+        var cut = RenderAsStudent(id);
+
+        cut.WaitForAssertion(() => Assert.NotEmpty(cut.FindAll(".ev-hero")));
+        Assert.Empty(cut.FindAll(".efv"));
+        Assert.Equal(1, access.Calls);   // the positive half: the stored relation WAS read and did say «follow only»; the booking is what overruled it
+    }
+
+    [Fact]
+    public void JoiningTheQueue_LeavesTheFollowerView_AndTheAnswerIsSeen()
+    {
+        var id = Guid.NewGuid();
+        UseClient(new EventDetailViewModel(id, "Інь-йога", Upcoming, Upcoming.AddMinutes(75), "Йога-лофт", Guid.NewGuid(), "Олена Коваль", null, 12, 12, "BookingOpen", null, null));
+        UseFollowerDetail(flagOn: true, FollowsOnly);
+
+        var cut = RenderAsStudent(id);
+        var dock = Services.GetRequiredService<ShellDockState>();
+        cut.WaitForAssertion(() => Assert.Single(cut.FindAll(".efv")));
+        var join = dock.AllKeys().Single(k => k.Label == "Join the waitlist");
+
+        cut.InvokeAsync(() => join.OnClick.InvokeAsync());
+
+        cut.WaitForAssertion(() =>
+        {
+            Assert.Empty(cut.FindAll(".efv"));
+            Assert.Contains("waitlist", cut.Markup, StringComparison.OrdinalIgnoreCase);
+        });
+    }
+
     [Fact]
     public void TheUnfollowLink_StopsTheFollowOfTheTeacher_AndClosesTheSheet()
     {

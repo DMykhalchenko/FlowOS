@@ -74,7 +74,7 @@
     {
         <p class="ev-msg">@Localizer["Detail.EventNotFound"]</p>
     }
-    else if (_followerView)
+    else if (FollowerViewShown)
     {
         @* DEC-377 / #8350, behind Release.Calendar.FollowerDetail — a person who only FOLLOWS this class is shown the public view the board EventFollower draws, and nothing the
            old body would add (a count of the booked, a roster): EventAccess gave a follow `Public` fields only. Every other relation still reads the body below. *@
@@ -89,6 +89,7 @@
                            PriceKopecks="@_model.PriceKopecks"
                            FollowedName="@_followedName"
                            Busy="@_busy"
+                           Notice="@_notice"
                            OnUnfollow="@UnfollowAsync" />
     }
     else
@@ -1236,6 +1237,12 @@
     // follow is of — the teacher when the viewer follows them, otherwise the space — so «Не стежити» stops the follow that put the class here.
     private bool _followerView;
     private bool _followedIsTeacher;
+
+    // The stored relation is written by the outbox AFTER a booking, so right after the viewer's own action it still says «only a follow»: what the viewer just did wins. Their own
+    // booking is known here (_myBookingId), a queue place is remembered from the join; and while a step of the sheet is open (confirming a booking, paying) the step's own body is
+    // the old one — the follower view yields to it and comes back when the step is left.
+    private bool _joinedQueue;
+    private bool FollowerViewShown => _followerView && _myBookingId is null && !_joinedQueue && _step == Step.None;
     private string _followedName = string.Empty;
 
     private string? FollowerPlace => _model is null ? null
@@ -1604,6 +1611,7 @@
         if (SlotId != _loadedSlot)
         {
             _loadedSlot = SlotId;
+            _joinedQueue = false;
             _notice = null;
             _step = Step.None;
             _payTiming = null;
@@ -3521,6 +3529,12 @@
         _ => string.Empty,
     };
 
+    private string JoinedQueue()
+    {
+        _joinedQueue = true;
+        return Localizer["Detail.WaitlistJoined"];
+    }
+
     private async Task OnWaitlist()
     {
         if (_busy) return;
@@ -3533,7 +3547,7 @@
         // gate line renders, so BookingNotOpen here only fires on a load/tap race.
         _notice = outcome switch
         {
-            RegisterOutcome.Waitlisted => Localizer["Detail.WaitlistJoined"],
+            RegisterOutcome.Waitlisted => JoinedQueue(),
             RegisterOutcome.BookingNotOpen => _model?.BookingOpensAtUtc is { } opensAt
                 ? Localizer["Schedule.SpaceAndBookingOpenAt", StudioTime.ToDisplay(opensAt).ToString("d MMMM")]
                 : Localizer["Detail.ActionFailed"],
