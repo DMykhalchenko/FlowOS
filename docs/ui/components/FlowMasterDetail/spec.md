@@ -1,5 +1,7 @@
 # FlowMasterDetail — spec
 
+> **Owner 2026-10-22 (D46-N6): the feed column is not squeezed on the desktop.** With the rail on, from 1024 px, `.me-shell` is not a 720 px column centred in the window: it starts behind the rail with a 24 px gutter and runs to the right edge or to the side panel (measured 1440 px: `x = 132`, `width = 1284`; 1920 px: `1764` — the calendar's own box). Below that, and with the rail flag off, the 720 px column stays. The rule lives in one block of `MainLayout.razor.css`.
+
 | field | value |
 |---|---|
 | **Type** | `FlowMasterDetail` |

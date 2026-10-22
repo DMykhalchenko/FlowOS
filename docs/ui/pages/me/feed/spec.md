@@ -1,5 +1,7 @@
 # Стрічка (`/me/feed`) — page spec
 
+> **Owner 2026-10-22 (D46-N6): the feed column is not squeezed on the desktop.** With the rail on, from 1024 px, `.me-shell` is not a 720 px column centred in the window: it starts behind the rail with a 24 px gutter and runs to the right edge or to the side panel (measured 1440 px: `x = 132`, `width = 1284`; 1920 px: `1764` — the calendar's own box). Below that, and with the rail flag off, the 720 px column stays. The rule lives in one block of `MainLayout.razor.css`.
+
 > **Owner 2026-10-22 (P0 «Оболочка», 21c; boards Actual, Main, NavPhoneHost, NavDesk) — the strip is the SPACE'S, not the feed's.** «Актуальне» is its own place of the dock, not a cell of a ring: no strip, no dots, the screen is its title in the display serif (`.me-feed-title`). The only strip left is the space's three text tabs «Оплати · Розклад · Абонементи» (`FlowFeedGroupBar` over those cells); every other cell is its own screen under its own title, reached from «Меню» (and, from 1024 px, the rail). **The position-indicator dots are retired** with the ring that needed them. A student's and a teacher's sections have no strip — they are items of «Меню». What follows describes the retired ring and is kept for the space's strip only where it still applies.
 
 > **D30 (DEC-287, owner 2026-10-13):** «Нові замовлення» show the payment state («оплачено · N ₴» only with a Payments settlement, otherwise «оплата при видачі»); «Видати» of an unpaid order is one step with the payment.
