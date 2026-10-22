@@ -15,6 +15,8 @@ public sealed class LegacySettingsRoutesTests : FlowOSTestContext
 {
     [Theory]
     [InlineData("/me/settings", "/settings")]
+    [InlineData("/account/settings", "/settings")]
+    [InlineData("/account/settings?messenger=connected", "/settings?messenger=connected")]
     [InlineData("/me/settings?active=personalInfo", "/settings?active=profile")]
     [InlineData("/me/settings?active=payments", "/settings?active=payment-methods")]
     [InlineData("/practitioner/settings?active=disciplines", "/settings?active=teach-disciplines")]
@@ -36,6 +38,40 @@ public sealed class LegacySettingsRoutesTests : FlowOSTestContext
         Render<CascadingValue<Task<AuthenticationState>>>(parameters => parameters
             .Add(p => p.Value, Task.FromResult(new AuthenticationState(new ClaimsPrincipal(new ClaimsIdentity([], "test")))))
             .AddChildContent<LegacySettingsRoutes>());
+
+        Assert.EndsWith(expectedPathAndQuery, nav.Uri, StringComparison.Ordinal);
+    }
+
+    // #8355 — the component is only reachable at the routes it declares: rendering it directly (above) would pass
+    // even for an address nobody routes to, which is exactly how /account/settings answered 404.
+    [Theory]
+    [InlineData("/account/settings")]
+    [InlineData("/me/settings")]
+    [InlineData("/practitioner/settings")]
+    [InlineData("/admin/settings")]
+    public void TheRetiredRingsAreRoutedToTheRedirect(string route)
+    {
+        var routes = typeof(LegacySettingsRoutes)
+            .GetCustomAttributes(typeof(Microsoft.AspNetCore.Components.RouteAttribute), inherit: false)
+            .Cast<Microsoft.AspNetCore.Components.RouteAttribute>()
+            .Select(a => a.Template);
+
+        Assert.Contains(route, routes);
+    }
+
+    // #8355 — the security deep link goes straight to the unified tree (not via /me/settings) and keeps the status
+    // query the Google/Facebook link handlers redirect with (#2312), or the banner never renders.
+    [Theory]
+    [InlineData("/account/settings/security", "/settings?active=security")]
+    [InlineData("/account/settings/security?success=unlinked", "/settings?active=security&success=unlinked")]
+    public void AccountSecurityRoute_RedirectsToTheSecurityCategory_KeepingTheQuery(string from, string expectedPathAndQuery)
+    {
+        var nav = Services.GetRequiredService<NavigationManager>();
+        nav.NavigateTo(from);
+
+        Render<CascadingValue<Task<AuthenticationState>>>(parameters => parameters
+            .Add(p => p.Value, Task.FromResult(new AuthenticationState(new ClaimsPrincipal(new ClaimsIdentity([], "test")))))
+            .AddChildContent<FlowOS.Web.Components.Pages.Account.SecuritySettingsPage>());
 
         Assert.EndsWith(expectedPathAndQuery, nav.Uri, StringComparison.Ordinal);
     }
