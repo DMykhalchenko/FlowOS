@@ -308,3 +308,154 @@
     color: var(--take-ink);
     font-weight: 600;
 }
+
+/* ── Release.Shell.MenuBoard — the «Меню» as the screen of the board Menu (owner 2026-10-22) ────────────────────────────────────────────────────────────────────────────────────────────────────
+   Full height UNDER the header (the header stays visible and the dock stays lit below), no scrim, no grab handle, no animated rise: it is a screen, not a sheet over one. From 1024 px the frame is the
+   rail's plate, so the screen starts to the right of it and from the top. Tokens only. */
+.ls-sheet--menu {
+    top: calc(54px + env(safe-area-inset-top, 0px));
+    max-height: none;
+    border-radius: 0;
+    border-top: none;
+    box-shadow: none;
+    background: var(--bg-grad);
+    padding: 12px 16px calc(24px + var(--dock-h));
+    animation: none;
+}
+
+@media (min-width: 1024px) {
+    .ls-sheet--menu {
+        top: 0;
+        left: 108px;
+    }
+}
+
+.mn-title {
+    margin: 0 0 8px;
+    font-family: var(--display);
+    font-size: 32px;
+    font-weight: 600;
+    line-height: 1.15;
+    color: var(--sumi);
+}
+
+.mn-sec {
+    margin: 20px 0 4px;
+    font-size: 12px;
+    font-weight: 700;
+    letter-spacing: .08em;
+    text-transform: uppercase;
+    color: var(--sumi-2);
+}
+
+.mn-row {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    min-height: 52px;
+    border-bottom: 1px solid var(--line-1);
+    color: var(--sumi);
+    text-decoration: none;
+    font-size: 20px;
+}
+
+.mn-chev {
+    color: var(--sumi-2);
+    font-size: 22px;
+    line-height: 1;
+}
+
+.mn-row:focus-visible,
+.mn-chip:focus-visible,
+.mn-create:focus-visible {
+    outline: var(--focus-ring);
+    outline-offset: var(--focus-ring-offset);
+}
+
+.mn-space {
+    display: flex;
+    gap: 12px;
+    padding: 10px 0 14px;
+    border-bottom: 1px solid var(--line-1);
+}
+
+.mn-mono {
+    flex: 0 0 auto;
+    display: inline-grid;
+    place-items: center;
+    width: 44px;
+    height: 44px;
+    border-radius: 12px;
+    background: var(--paper-1);
+    border: 1px solid var(--glass-border);
+    font-weight: 700;
+    color: var(--sumi);
+}
+
+.mn-space-body {
+    min-width: 0;
+    flex: 1 1 auto;
+}
+
+.mn-space-name {
+    margin: 0 0 8px;
+    font-size: 20px;
+    font-weight: 700;
+    color: var(--sumi);
+}
+
+.mn-chips {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+}
+
+.mn-chip {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    min-height: 44px;
+    padding: 0 16px;
+    border-radius: 22px;
+    border: 1px solid var(--glass-border);
+    background: var(--header-glass);
+    color: var(--sumi);
+    font-weight: 600;
+    text-decoration: none;
+}
+
+.mn-chip-n {
+    color: var(--take-ink);
+    font-weight: 700;
+}
+
+.mn-chip-n--attn {
+    color: var(--rose-ink);
+}
+
+.mn-create {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    min-height: 52px;
+    padding: 8px 0;
+    border-bottom: 1px solid var(--line-1);
+    color: var(--take-ink);
+    text-decoration: none;
+}
+
+.mn-create-plus {
+    display: inline-grid;
+    place-items: center;
+    width: 44px;
+    height: 44px;
+    border-radius: 12px;
+    border: 1px dashed var(--sumi-2);
+    font-size: 22px;
+}
+
+.mn-create-lb {
+    font-size: 18px;
+    font-weight: 600;
+}

@@ -87,11 +87,11 @@ CASES = [
     # CI status reads have a flowos-first equivalent (flowos pr checks / pipeline status)
     ("gh api repos/DMykhalchenko/FlowOS/commits/abc123/status", True),
     (
-        "gh api repos/Ligare-Method/flowos-ops/commits/abc/status --jq .state",
+        "gh api repos/DMykhalchenko/flowos-ops/commits/abc/status --jq .state",
         True,
     ),  # not exempt for ops
     ("gh pr view 441 --json statusCheckRollup", True),
-    ("gh pr view 441 --repo Ligare-Method/flowos-ops --json statusCheckRollup", True),
+    ("gh pr view 441 --repo DMykhalchenko/flowos-ops --json statusCheckRollup", True),
     # #2354: raw merge bypasses the only CI gate there is (flowos pr merge)
     ("gh pr merge 2351 --squash", True),
     ("gh pr merge --squash --delete-branch", True),
@@ -100,7 +100,7 @@ CASES = [
         True,
     ),  # --admin waives protection: strictly worse
     (
-        "gh pr merge 472 --repo Ligare-Method/flowos-ops --squash",
+        "gh pr merge 472 --repo DMykhalchenko/flowos-ops --squash",
         True,
     ),  # ops is NOT exempt
     ("gh api -X PUT repos/DMykhalchenko/FlowOS/pulls/2351/merge", True),  # raw-API twin
@@ -117,7 +117,7 @@ CASES = [
     ("gh pr review 441 --approve", True),
     ('gh pr review 441 --request-changes --body "needs work"', True),
     (
-        "gh pr review 441 --repo Ligare-Method/flowos-ops --approve",
+        "gh pr review 441 --repo DMykhalchenko/flowos-ops --approve",
         True,
     ),  # ops is NOT exempt
     ("echo hi && gh pr review 441 --approve", True),  # chained command
@@ -136,10 +136,10 @@ CASES = [
         False,
     ),  # review: quoted flag as data
     (
-        'gh pr create --repo "Ligare-Method/flowos-ops" --title x',
+        'gh pr create --repo "DMykhalchenko/flowos-ops" --title x',
         False,
     ),  # review: quoted --repo exemption
-    ("gh issue create --repo Ligare-Method/flowos-ops -t x", False),
+    ("gh issue create --repo DMykhalchenko/flowos-ops -t x", False),
     ("FLOWOS_GUARD_OFF=1 gh pr create --title x", False),  # override
     ("flowos issue finish 2238", False),
     # a PR body/view that isn't a status read must still pass
@@ -183,7 +183,7 @@ CASES = [
     ("git push -u origin task/foo-2238", False),
     # #938: the correct, token-prefixed form must pass — the inverted-polarity rule
     ("GH_TOKEN=$(cat ~/.flowos/review-token) gh pr review 441 --approve", False),
-    ("GH_TOKEN=$T gh pr review 441 --repo Ligare-Method/flowos-ops --approve", False),
+    ("GH_TOKEN=$T gh pr review 441 --repo DMykhalchenko/flowos-ops --approve", False),
     ("FLOWOS_GUARD_OFF=1 gh pr review 441 --approve", False),  # documented override
     ("gh pr list --search review", False),  # `review` as a search term, not the verb
     # $(...) command substitution must not shred the token it's inside of

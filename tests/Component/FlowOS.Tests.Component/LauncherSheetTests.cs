@@ -547,6 +547,103 @@ public sealed class LauncherSheetTests : FlowOSTestContext
         Assert.DoesNotContain(LauncherAccountTiles.FindHallHref, cut.FindAll("a.ws-tile").Select(a => a.GetAttribute("href")));
     }
 
+    // ── Release.Shell.MenuBoard (owner 2026-10-22, board Menu): the sections by what the person HAS ──────────────────────────────────────────────────────────────────────────────────────────────────
+
+    private void MenuBoardOn() =>
+        Services.AddSingleton<FlowOS.BuildingBlocks.Application.Releases.IReleaseFlagGate>(
+            new OnlyReleaseFlagGate(FlowOS.BuildingBlocks.Application.Releases.ReleaseFlags.ShellMenuBoard));
+
+    private void GivenSpaceNamed(string name)
+    {
+        var client = NSubstitute.Substitute.For<FlowOS.Web.Admin.IStudioSettingsClient>();
+        NSubstitute.SubstituteExtensions.Returns(
+            client.GetAsync(NSubstitute.Arg.Any<TenantId>(), NSubstitute.Arg.Any<CancellationToken>()),
+            Task.FromResult<FlowOS.Web.Admin.StudioSettingsDto?>(new FlowOS.Web.Admin.StudioSettingsDto(name, null, null, null, null, "Europe/Kyiv", false, false)));
+        Services.AddSingleton(client);
+    }
+
+    private static string[] Sections(IRenderedComponent<CascadingValue<Task<AuthenticationState>>> cut) =>
+        [.. cut.FindAll("h2.mn-sec").Select(h => h.TextContent.Trim())];
+
+    [Fact]
+    public void MenuBoardOff_TheGridOfTilesIsUnchanged_AndNoBoardIsDrawn()
+    {
+        var cut = Render(Student());
+
+        Assert.NotEmpty(cut.FindAll("a.ws-tile"));
+        Assert.Empty(cut.FindAll(".mn-title"));
+    }
+
+    [Fact]
+    public void MenuBoard_AStudent_SeesMineAndOther_AndTheCreateSpaceRow_NotTheSpaceOrTeaching()
+    {
+        MenuBoardOn();
+        var cut = Render(Student());
+
+        Assert.NotEmpty(cut.FindAll(".mn-title"));                // the positive half: the board IS drawn
+        Assert.Empty(cut.FindAll("a.ws-tile"));                   // …and the tiles are not
+        Assert.Equal(["Mine", "My spaces", "Other"], Sections(cut));
+        Assert.Equal("/onboarding/host", cut.Find("a.mn-create").GetAttribute("href"));
+        Assert.Empty(cut.FindAll(".mn-space"));
+        Assert.Equal(["/me/feed?group=enrollments", "/me/feed?group=favorites"], cut.FindAll(".mn-row").Take(2).Select(r => r.GetAttribute("href")!).ToArray());
+        Assert.Equal("/settings", cut.FindAll("a.mn-row").Last().GetAttribute("href"));
+    }
+
+    [Fact]
+    public void MenuBoard_ASpaceOwner_SeesTheSpaceCardWithItsNameAndChips_AndNoCreateRow()
+    {
+        MenuBoardOn();
+        GivenSpaceNamed("Простір Дихання");
+        var parameters = TeacherOrHost(FlowOS.Modules.Platform.Domain.Identity.FlowOSRoles.Host);
+        Services.GetRequiredService<ActiveFacetState>().SetFacet(AppFacet.Host);
+        var cut = Render(parameters);
+
+        cut.WaitForAssertion(() => Assert.Equal("Простір Дихання", cut.Find(".mn-space-name").TextContent.Trim()));
+        Assert.Equal("ПД", cut.Find(".mn-mono").TextContent.Trim());
+        Assert.Empty(cut.FindAll("a.mn-create"));
+        Assert.Contains("/me/feed?group=payments", cut.FindAll("a.mn-chip").Select(a => a.GetAttribute("href")));
+    }
+
+    [Fact]
+    public void MenuBoard_AChipCarriesItsCount_ThePaymentsOneAsAttention()
+    {
+        MenuBoardOn();
+        GivenSpaceNamed("Простір Дихання");
+        var parameters = TeacherOrHost(FlowOS.Modules.Platform.Domain.Identity.FlowOSRoles.Host);   // registers its own store — the counted one goes AFTER it, the last registration wins
+        Services.AddScoped<IActiveFeedStore>(_ => new PolicyBackedFeedStore(new Dictionary<string, int?> { [FeedGroupPolicy.PaymentsId] = 2 }));
+        Services.GetRequiredService<ActiveFacetState>().SetFacet(AppFacet.Host);
+        var cut = Render(parameters);
+
+        cut.WaitForAssertion(() => Assert.Single(cut.FindAll(".mn-chip-n")));
+        Assert.Equal("2", cut.Find(".mn-chip-n").TextContent.Trim());
+        Assert.Contains("mn-chip-n--attn", cut.Find(".mn-chip-n").ClassList);
+    }
+
+    [Fact]
+    public void MenuBoard_ATeacherWithAProfile_SeesTeaching_WithTheirPublicPageAndPayouts()
+    {
+        MenuBoardOn();
+        GivenPractitionerProfile(has: true);
+        var parameters = TeacherOrHost(FlowOS.Modules.Platform.Domain.Identity.FlowOSRoles.Teacher);
+        Services.GetRequiredService<ActiveFacetState>().SetFacet(AppFacet.Teacher);
+        var cut = Render(parameters);
+
+        cut.WaitForAssertion(() => Assert.Contains("Teaching", Sections(cut)));
+        var hrefs = cut.FindAll("a.mn-row").Select(a => a.GetAttribute("href")).ToList();
+        Assert.Contains("/p/mariia", hrefs);
+        Assert.Contains("/practitioner/payments", hrefs);
+    }
+
+    [Fact]
+    public void MenuBoard_AStudentWithoutAProfile_HasNoTeachingSection()
+    {
+        MenuBoardOn();
+        GivenPractitionerProfile(has: false);
+        var cut = Render(Student());
+
+        Assert.DoesNotContain("Teaching", Sections(cut));
+    }
+
     // The launcher reads «has a practitioner profile» through IPractitionerClient; the gate uses only whether it is null.
     private void GivenPractitionerProfile(bool has)
     {

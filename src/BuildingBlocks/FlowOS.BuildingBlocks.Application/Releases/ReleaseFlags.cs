@@ -133,5 +133,15 @@ public static class ReleaseFlags
         purpose: "The desktop rail FlowRail (D46-N5) in place of the header and the bottom dock from 1024 px (P0 «Оболочка», 2026-10-21). Dark until the owner says so; "
             + "then the old desktop header + dock go with the flag.");
 
-    public static readonly IReadOnlyList<ReleaseFlag> All = [ReleaseNotifications, BookingEmbedWidget, SchedulingEventWizard, SchedulingEventWizardSelf, AttendanceStudioLessOccurrence, SpacesPremisesWizard, LeasingFindHall, FeedClassRow, NotificationsClassTermsChanged, CalendarPhoneBoards, ShellDesktopRail];
+    /// <summary>The «Меню» by the board `Menu` (owner 2026-10-22, P0 «Оболочка»): the launcher sheet as the screen the board draws — full height, no scrim, the header and the dock visible — with the sections «Моє» ·
+    /// «Мої простори» · «Викладання» · «Інше» in place of the grid of tiles. It replaces the main navigation, so it merges dark; the owner flips it at promotion, and not before the row captions have
+    /// their readers. The tile grid goes with this flag.</summary>
+    public static readonly ReleaseFlag ShellMenuBoard = new(
+        name: "Release.Shell.MenuBoard",
+        owner: "DMykhalchenko",
+        removalDeadline: new DateOnly(2027, 1, 31),
+        purpose: "The «Меню» by the board Menu (sections, the space card with chips, no tiles) in place of the launcher's grid of tiles. Dark in production until the row captions have their "
+            + "readers and the owner says so; then the grid goes with the flag.");
+
+    public static readonly IReadOnlyList<ReleaseFlag> All = [ReleaseNotifications, BookingEmbedWidget, SchedulingEventWizard, SchedulingEventWizardSelf, AttendanceStudioLessOccurrence, SpacesPremisesWizard, LeasingFindHall, FeedClassRow, NotificationsClassTermsChanged, CalendarPhoneBoards, ShellDesktopRail, ShellMenuBoard];
 }
