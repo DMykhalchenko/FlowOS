@@ -333,6 +333,17 @@ public sealed class Client : ITenantOwned, IHasDomainEvents
         return client;
     }
 
+    // #8286 step 2b — fills the origin of a row that predates the field, from facts read elsewhere. Only an EMPTY origin is ever filled: one a creating path
+    // recorded is the truth and is never overwritten, and an erased client has nothing to say about where they came from. Returns whether it changed.
+    public bool RecordOriginIfUnknown(ClientOrigin origin)
+    {
+        if (Origin is not null || IsErased)
+            return false;
+
+        Origin = origin;
+        return true;
+    }
+
     // DEC-032: links an existing unlinked tenant-local client to a platform actor.
     // Idempotent when called with the same actor. Rejects relinking to a different actor.
     //

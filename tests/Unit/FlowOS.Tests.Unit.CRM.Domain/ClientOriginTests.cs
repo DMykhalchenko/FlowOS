@@ -46,6 +46,31 @@ public sealed class ClientOriginTests
         Assert.Equal(ClientOrigin.Manual, client.Origin);
     }
 
+    // #8286 step 2b — an EMPTY origin is filled from facts; a recorded one is never overwritten and an erased client is left alone.
+    [Fact]
+    public void RecordOriginIfUnknown_FillsOnlyAnEmptyOrigin()
+    {
+        var empty = Client.Create(Tenant, "Ana", "Doe", "ana@example.com", gdprConsentGiven: true);
+        var recorded = Client.Create(Tenant, "Bo", "Roe", "bo@example.com", gdprConsentGiven: true, origin: ClientOrigin.Manual);
+
+        Assert.True(empty.RecordOriginIfUnknown(ClientOrigin.Booking));
+        Assert.False(recorded.RecordOriginIfUnknown(ClientOrigin.Booking));
+        Assert.False(empty.RecordOriginIfUnknown(ClientOrigin.Membership));   // already filled by the first call
+
+        Assert.Equal(ClientOrigin.Booking, empty.Origin);
+        Assert.Equal(ClientOrigin.Manual, recorded.Origin);
+    }
+
+    [Fact]
+    public void RecordOriginIfUnknown_LeavesAnErasedClientAlone()
+    {
+        var erased = Client.Create(Tenant, "Ana", "Doe", "ana@example.com", gdprConsentGiven: true);
+        erased.Erase(DateTimeOffset.UtcNow);
+
+        Assert.False(erased.RecordOriginIfUnknown(ClientOrigin.Booking));
+        Assert.Null(erased.Origin);
+    }
+
     // A string in the database: appending a value later renumbers nothing, and a renamed member is the one
     // change that would relabel stored rows — pinned so it is a decision, not an accident.
     [Theory]

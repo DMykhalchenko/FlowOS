@@ -84,6 +84,13 @@ public sealed class OutboxFixture : IAsyncLifetime
             await scheduling.Database.MigrateAsync();
         }
 
+        // Memberships: #8286's origin backfill reads membership_purchases beside bookings, so the table must exist in the same test database.
+        await using (var memberships = new FlowOS.Modules.Memberships.Infrastructure.Persistence.MembershipsDbContext(
+            new DbContextOptionsBuilder<FlowOS.Modules.Memberships.Infrastructure.Persistence.MembershipsDbContext>().UseNpgsql(ConnectionString).Options))
+        {
+            await memberships.Database.MigrateAsync();
+        }
+
         // Payments: #3250's trial-policy-change audit travels through the event log, so the audit table
         // (and the trial-policy table that raises the event) must exist in the same test database.
         await using (var payments = new PaymentsDbContext(
