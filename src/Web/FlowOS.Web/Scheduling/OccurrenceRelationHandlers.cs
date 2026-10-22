@@ -18,7 +18,7 @@ namespace FlowOS.Web.Scheduling;
 // Who leads a class is read from the class as it is now (OccurrenceRelationHandler, SyncOccurrenceLeadersCommand), so the four events
 // that can change it — a class published, an instructor put on it, a practitioner claiming it, an instructor's account linked or
 // unlinked — only say WHICH class to re-read, and a retried older one cannot put an old leader back.
-public sealed class ScheduleCreatedOccurrenceRelationHandler : IOutboxEventHandler
+public sealed class ScheduleCreatedOccurrenceRelationHandler : IOccurrenceRelationEventHandler
 {
     private readonly OccurrenceRelationHandler _relations;
 
@@ -30,7 +30,7 @@ public sealed class ScheduleCreatedOccurrenceRelationHandler : IOutboxEventHandl
         _relations.HandleAsync(new SyncOccurrenceLeadersCommand(OccurrenceRelationPayload.SlotOf(message)), cancellationToken);
 }
 
-public sealed class ScheduleUpdatedOccurrenceRelationHandler : IOutboxEventHandler
+public sealed class ScheduleUpdatedOccurrenceRelationHandler : IOccurrenceRelationEventHandler
 {
     private readonly OccurrenceRelationHandler _relations;
 
@@ -43,7 +43,7 @@ public sealed class ScheduleUpdatedOccurrenceRelationHandler : IOutboxEventHandl
 }
 
 // A cancelled class relates nobody to anything; a booking's own cancellation is a separate event and finds nothing left to clear.
-public sealed class ClassCancelledOccurrenceRelationHandler : IOutboxEventHandler
+public sealed class ClassCancelledOccurrenceRelationHandler : IOccurrenceRelationEventHandler
 {
     private readonly OccurrenceRelationHandler _relations;
 
@@ -55,7 +55,7 @@ public sealed class ClassCancelledOccurrenceRelationHandler : IOutboxEventHandle
         _relations.HandleAsync(new RemoveOccurrenceRelationsCommand(OccurrenceRelationPayload.SlotOf(message)), cancellationToken);
 }
 
-public sealed class SlotInstructorAssignedOccurrenceRelationHandler : IOutboxEventHandler
+public sealed class SlotInstructorAssignedOccurrenceRelationHandler : IOccurrenceRelationEventHandler
 {
     private readonly OccurrenceRelationHandler _relations;
 
@@ -68,7 +68,7 @@ public sealed class SlotInstructorAssignedOccurrenceRelationHandler : IOutboxEve
 }
 
 // A practitioner claiming an open class raises its own event and not SlotInstructorAssigned.
-public sealed class SlotClaimedByPractitionerOccurrenceRelationHandler : IOutboxEventHandler
+public sealed class SlotClaimedByPractitionerOccurrenceRelationHandler : IOccurrenceRelationEventHandler
 {
     private readonly OccurrenceRelationHandler _relations;
 
@@ -80,7 +80,7 @@ public sealed class SlotClaimedByPractitionerOccurrenceRelationHandler : IOutbox
         _relations.HandleAsync(new SyncOccurrenceLeadersCommand(OccurrenceRelationPayload.SlotOf(message)), cancellationToken);
 }
 
-public sealed class InstructorActorLinkedOccurrenceRelationHandler : IOutboxEventHandler
+public sealed class InstructorActorLinkedOccurrenceRelationHandler : IOccurrenceRelationEventHandler
 {
     private readonly OccurrenceRelationHandler _relations;
 
@@ -92,7 +92,7 @@ public sealed class InstructorActorLinkedOccurrenceRelationHandler : IOutboxEven
         _relations.HandleAsync(new SyncComingLeadersOfInstructorCommand(OccurrenceRelationPayload.InstructorOf(message)), cancellationToken);
 }
 
-public sealed class InstructorActorUnlinkedOccurrenceRelationHandler : IOutboxEventHandler
+public sealed class InstructorActorUnlinkedOccurrenceRelationHandler : IOccurrenceRelationEventHandler
 {
     private readonly OccurrenceRelationHandler _relations;
 
@@ -121,7 +121,7 @@ internal static class OccurrenceRelationPayload
 }
 
 // Two accounts became one: the rows of the retired one move to the survivor (DEC-137).
-public sealed class PlatformAccountsMergedOccurrenceRelationHandler : IOutboxEventHandler
+public sealed class PlatformAccountsMergedOccurrenceRelationHandler : IOccurrenceRelationEventHandler
 {
     private readonly OccurrenceRelationHandler _relations;
 
@@ -144,7 +144,7 @@ public sealed class PlatformAccountsMergedOccurrenceRelationHandler : IOutboxEve
 }
 
 // An erased person is related to nothing. Filtered to AccountDeletion, the signal every erasure handler reads.
-public sealed class OccurrenceRelationAccountErasureHandler : IOutboxEventHandler
+public sealed class OccurrenceRelationAccountErasureHandler : IOccurrenceRelationEventHandler
 {
     private readonly OccurrenceRelationHandler _relations;
 
