@@ -3087,4 +3087,34 @@ Email: {Email}
   <data name="Rail.Shop" xml:space="preserve">
     <value>Магазин</value>
   </data>
+  <data name="Menu.Mine" xml:space="preserve">
+    <value>Моє</value>
+  </data>
+  <data name="Menu.Spaces" xml:space="preserve">
+    <value>Мої простори</value>
+  </data>
+  <data name="Menu.Teaching" xml:space="preserve">
+    <value>Викладання</value>
+  </data>
+  <data name="Menu.Other" xml:space="preserve">
+    <value>Інше</value>
+  </data>
+  <data name="Menu.CreateSpace" xml:space="preserve">
+    <value>Створити простір</value>
+  </data>
+  <data name="Menu.PublicPage" xml:space="preserve">
+    <value>Публічна сторінка</value>
+  </data>
+  <data name="Menu.Payouts" xml:space="preserve">
+    <value>Виплати</value>
+  </data>
+  <data name="Menu.Payments" xml:space="preserve">
+    <value>Оплати</value>
+  </data>
+  <data name="Menu.Schedule" xml:space="preserve">
+    <value>Розклад</value>
+  </data>
+  <data name="Menu.Memberships" xml:space="preserve">
+    <value>Абонементи</value>
+  </data>
 </root>

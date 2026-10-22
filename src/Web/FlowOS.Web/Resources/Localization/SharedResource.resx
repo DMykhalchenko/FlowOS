@@ -3114,4 +3114,34 @@ Submitted: {SubmittedAt}</value>
   <data name="Rail.Shop" xml:space="preserve">
     <value>Shop</value>
   </data>
+  <data name="Menu.Mine" xml:space="preserve">
+    <value>Mine</value>
+  </data>
+  <data name="Menu.Spaces" xml:space="preserve">
+    <value>My spaces</value>
+  </data>
+  <data name="Menu.Teaching" xml:space="preserve">
+    <value>Teaching</value>
+  </data>
+  <data name="Menu.Other" xml:space="preserve">
+    <value>Other</value>
+  </data>
+  <data name="Menu.CreateSpace" xml:space="preserve">
+    <value>Create a space</value>
+  </data>
+  <data name="Menu.PublicPage" xml:space="preserve">
+    <value>Public page</value>
+  </data>
+  <data name="Menu.Payouts" xml:space="preserve">
+    <value>Payouts</value>
+  </data>
+  <data name="Menu.Payments" xml:space="preserve">
+    <value>Payments</value>
+  </data>
+  <data name="Menu.Schedule" xml:space="preserve">
+    <value>Schedule</value>
+  </data>
+  <data name="Menu.Memberships" xml:space="preserve">
+    <value>Memberships</value>
+  </data>
 </root>

@@ -1120,6 +1120,7 @@ builder.Services.AddScoped<IOutboxEventHandler, FlowOS.Web.Billing.SubscriptionI
 builder.Services.AddScoped<IOutboxEventHandler, FlowOS.Web.Billing.PeriodActSigningRequestOnSettlementHandler>();
 builder.Services.AddScoped<IOutboxEventHandler, FlowOS.Web.Billing.LicenceContractSigningRequestOnActivationHandler>();
 builder.Services.AddScoped<FlowOS.Web.Components.ShellGateState>();
+builder.Services.AddScoped<FlowOS.Web.Components.ShellSpaceNameState>();
 builder.Services.AddScoped<FlowOS.Web.Components.ShellDockState>();
 builder.Services.AddScoped<FlowOS.Web.Components.ShellNotices>();
 builder.Services.AddScoped<FlowOS.Web.Components.SheetHostState>();

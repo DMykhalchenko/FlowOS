@@ -487,6 +487,8 @@ public abstract class FlowOSTestContext : BunitContext
 
         // MainLayout injects ShellGateState (drives the dock hard-gate lock). Concrete, no deps.
         Services.AddScoped<FlowOS.Web.Components.ShellGateState>();
+        // LauncherSheet reads the space's name once per circuit for the «Меню» board (Release.Shell.MenuBoard).
+        Services.AddScoped<FlowOS.Web.Components.ShellSpaceNameState>();
         // FlowDock injects ShellDockState (drives the contextual dock). Concrete, no deps.
         Services.AddScoped<FlowOS.Web.Components.ShellDockState>();
         // #7752 — MainLayout mounts FlowNotices (the shell's polite region and its one toast).

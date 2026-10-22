@@ -20,6 +20,7 @@
 @inject IStringLocalizer<SharedResource> Localizer
 @inject ShellDockState Dock
 @inject SheetHostState Sheets
+@inject FlowOS.BuildingBlocks.Application.Releases.IReleaseFlagGate ReleaseGate
 @implements IDisposable
 
 @* The paper fade hides while the sheet is up: the sheet reserves only the pill, so the fade's ramp would
@@ -106,7 +107,7 @@
                         disabled="@(IsLocked || SheetUp)"
                         @onclick="ToggleMenu">
                     <div class="dk-inner">
-                        @if (MenuOpen)
+                        @if (MenuOpen && !MenuBoard)
                         {
                             <FlowIcon Name="close" Size="22" />
                             <span>@Localizer["Common.Close"]</span>
@@ -145,6 +146,9 @@
     [Parameter] public bool Locked { get; set; }
     // Falls back to the localized default when the caller doesn't override it (#2557).
     [Parameter] public string? LockedHint { get; set; }
+
+    // Release.Shell.MenuBoard (board Menu): the «Меню» screen is up and its dock key stays «Меню», lit — the board draws no «Закрити».
+    private bool MenuBoard => ReleaseGate.IsEnabled(FlowOS.BuildingBlocks.Application.Releases.ReleaseFlags.ShellMenuBoard);
 
     private string EffectiveLockedHint => LockedHint ?? Localizer["Nav.LockedHint"];
 
