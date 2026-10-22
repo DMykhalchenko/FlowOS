@@ -18,7 +18,20 @@
     @if (!string.IsNullOrWhiteSpace(Place))
     {
         <h3 class="efv-label">@Localizer["EventFollower.Where"]</h3>
-        <div class="efv-row"><span class="efv-row-tx">@Place</span></div>
+        <div class="efv-row">
+            <span class="efv-row-tx">
+                @Place
+                @if (!string.IsNullOrWhiteSpace(AddressLine))
+                {
+                    <span class="efv-row-sub">@AddressLine</span>
+                }
+            </span>
+            @* «Маршрут» only with an address to route to: a link that opens Maps at nothing is worse than none (StudioDirections). *@
+            @if (!string.IsNullOrEmpty(RouteHref))
+            {
+                <a class="efv-link" href="@RouteHref" target="_blank" rel="noopener noreferrer">@Localizer["EventFollower.Route"]</a>
+            }
+        </div>
     }
 
     <h3 class="efv-label">@Localizer["EventFollower.Leads"]</h3>
@@ -40,6 +53,9 @@
         <p class="efv-value">@(price == 0 ? Localizer["Detail.Free"].Value : PublicPriceDisplay.Format(price))</p>
     }
 
+    @* The choice a booking asks for (when to pay), exactly as the class sheet draws it: «Записатися» below acts on it, so it is on screen. Nothing is drawn when there is no choice to make. *@
+    @PayChoice
+
     <p class="efv-note">@Localizer["EventFollower.NoNames"]</p>
 
     @* What the sheet has to say about the viewer's last action (a refused booking, a place in the queue): the dock acts on the class whatever body is drawn, so its answer must be seen. *@
@@ -48,7 +64,7 @@
         <p class="flow-inline-message" role="status">@Notice</p>
     }
 
-    <button type="button" class="efv-unfollow" disabled="@Busy" @onclick="OnUnfollow">@string.Format(Localizer["EventFollower.Unfollow"].Value, FollowedName)</button>
+    <button type="button" class="efv-unfollow" disabled="@Busy" @onclick="OnUnfollow">@Localizer[FollowedIsTeacher ? "EventFollower.UnfollowTeacher" : "EventFollower.UnfollowSpace"]</button>
 </div>
 
 @code {
@@ -59,6 +75,10 @@
     // «Space · Hall» or the typed address of a venue-less event; null when there is none to say.
     [Parameter] public string? Place { get; set; }
     [Parameter] public string SpaceName { get; set; } = string.Empty;
+
+    // The public address of the space («вул. Ярославів Вал, 8 · до укриття 3 хв») and the route to it — the facts `/s/{Slug}` shows. Either may be absent; neither is invented.
+    [Parameter] public string? AddressLine { get; set; }
+    [Parameter] public string? RouteHref { get; set; }
     [Parameter, EditorRequired] public string TeacherName { get; set; } = string.Empty;
     [Parameter] public string? TeacherProfileSlug { get; set; }
 
@@ -66,10 +86,11 @@
     [Parameter] public bool HasSpots { get; set; }
     [Parameter] public long? PriceKopecks { get; set; }
 
-    // Who the follow is of: the teacher's name when the person follows them, otherwise the space's.
-    [Parameter, EditorRequired] public string FollowedName { get; set; } = string.Empty;
+    // Who the follow is of: the teacher when the person follows them, otherwise the space. The link names the KIND, not the person — a name is not declined by code, and who leads is the row above.
+    [Parameter] public bool FollowedIsTeacher { get; set; } = true;
     [Parameter] public bool Busy { get; set; }
     [Parameter] public string? Notice { get; set; }
+    [Parameter] public RenderFragment? PayChoice { get; set; }
     [Parameter, EditorRequired] public EventCallback OnUnfollow { get; set; }
 
     private string Initials => string.Concat(TeacherName.Split(' ', StringSplitOptions.RemoveEmptyEntries).Take(2).Select(w => char.ToUpperInvariant(w[0])));

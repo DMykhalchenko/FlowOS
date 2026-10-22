@@ -61,6 +61,12 @@
     color: var(--sumi);
 }
 
+.efv-row-sub {
+    display: block;
+    font: var(--text-sm)/1.35 var(--sans);
+    color: var(--sumi-2);
+}
+
 .efv-face {
     flex-shrink: 0;
     display: flex;

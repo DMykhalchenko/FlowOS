@@ -83,13 +83,16 @@
                            StartUtc="@_model.StartUtc" EndUtc="@_model.EndUtc"
                            SpaceName="@_model.StudioName"
                            Place="@FollowerPlace"
+                           AddressLine="@FollowerAddressLine"
+                           RouteHref="@FollowerRouteHref"
                            TeacherName="@_who"
                            TeacherProfileSlug="@_model.InstructorProfileSlug"
                            HasSpots="@(_model.Capacity > _model.Booked)"
                            PriceKopecks="@_model.PriceKopecks"
-                           FollowedName="@_followedName"
+                           FollowedIsTeacher="@_followedIsTeacher"
                            Busy="@_busy"
                            Notice="@_notice"
+                           PayChoice="@PayChoice()"
                            OnUnfollow="@UnfollowAsync" />
     }
     else
@@ -335,46 +338,7 @@
             </div>
         }
 
-        @* Revision 2 — the pay-timing choice is ON SCREEN from the start, as a labelled group of NATIVE radios
-           (component-canon §1: native, accent-color --take) — or, with one option, a one-line FACT. Nothing
-           is drawn for a free class with no membership (#3176). The options are resolved at load
-           (ResolvePayChoiceAsync); the default is meaningful (SelectedPayTiming); the dock carries the ONE
-           Primary and its text repeats the choice. *@
-        @* #6815 — a membership the viewer holds that excludes individual sessions is never offered above; say why. *@
-        @if (_membershipNotCovering)
-        {
-            <p class="ev-pay-fact" role="note">@Localizer["Detail.MembershipNotCovering"]</p>
-        }
-        @if (payOptions.Length > 1)
-        {
-            <fieldset class="ev-pay" aria-label="@Localizer["Detail.PayLegend"]">
-                <div class="ev-pay-opts">
-                    @foreach (var (timing, label) in payOptions)
-                    {
-                        var choice = timing;
-                        <label class="ev-pay-opt">
-                            <input type="radio" name="ev-pay-@SlotId" checked="@(selectedTiming == choice)"
-                                   @onchange="@(() => SelectTiming(choice))" />
-                            <span>@label</span>
-                        </label>
-                    }
-                </div>
-            </fieldset>
-            @* #5569 — «Бронь не вимагає оплати» is true only while «після» is the picked option, which also
-               keeps it away from the Required flow, where «після» is not offered at all. *@
-            @if (selectedTiming == BookingPayTiming.PayAfter)
-            {
-                <p class="ev-pay-note">@Localizer["Detail.BookingNoPaymentHint"]</p>
-            }
-        }
-        else if (payOptions.Length == 1)
-        {
-            <p class="ev-pay-fact">@PayFactText(payOptions[0].Timing)</p>
-            @if (_isDemoSpace && !_hasMembership)
-            {
-                <p class="ev-pay-note">@Localizer["Detail.PayDemoLine"]</p>
-            }
-        }
+        @PayChoice()
 
         @* #4344 — the cancellation terms, stated ONCE. «Безкоштовне скасування до …» while the window is open,
            «Скасування вже недоступне» once it has closed, from the same CancellationWindow that gates the
@@ -1230,11 +1194,14 @@
     // refresh — the in-place drill-in doesn't remount the way the old full-page nav did.
     [Parameter] public EventCallback OnBookingChanged { get; set; }
 
+    // True on the deep-link page /me/event/{id}: not a sheet, so it cannot be closed by a swipe and its dock keeps «Назад» where a board would drop it.
+    [Parameter] public bool AsPage { get; set; }
+
     [CascadingParameter]
     private Task<AuthenticationState>? AuthenticationStateTask { get; set; }
 
-    // DEC-377 / #8350 — the viewer's ONLY relation to this class is a follow (and Release.Calendar.FollowerDetail is on): the body is the public view. `_followedName` is who the
-    // follow is of — the teacher when the viewer follows them, otherwise the space — so «Не стежити» stops the follow that put the class here.
+    // DEC-377 / #8350 — the viewer's ONLY relation to this class is a follow (and Release.Calendar.FollowerDetail is on): the body is the public view. `_followedIsTeacher` says who
+    // the follow is of — the teacher when the viewer follows them, otherwise the space — so «Не стежити» stops the follow that put the class here.
     private bool _followerView;
     private bool _followedIsTeacher;
 
@@ -1243,10 +1210,68 @@
     // the old one — the follower view yields to it and comes back when the step is left.
     private bool _joinedQueue;
     private bool FollowerViewShown => _followerView && _myBookingId is null && !_joinedQueue && _step == Step.None;
-    private string _followedName = string.Empty;
 
+    // The pay-timing choice and what stands in for it (a one-line fact, the membership note). ONE definition for the two bodies that offer a booking: this one and the follower's
+    // (EventFollowerView takes it as a child), so «Записатися» from a follower opens the same choice the old body shows — never a default picked in silence.
+    private RenderFragment PayChoice() => @<text>
+    @{ var payOptions = _step == Step.None && CanBookNow ? PayTimings : []; var selectedTiming = SelectedPayTiming; }
+@* Revision 2 — the pay-timing choice is ON SCREEN from the start, as a labelled group of NATIVE radios
+   (component-canon §1: native, accent-color --take) — or, with one option, a one-line FACT. Nothing
+   is drawn for a free class with no membership (#3176). The options are resolved at load
+   (ResolvePayChoiceAsync); the default is meaningful (SelectedPayTiming); the dock carries the ONE
+   Primary and its text repeats the choice. *@
+@* #6815 — a membership the viewer holds that excludes individual sessions is never offered above; say why. *@
+@if (_membershipNotCovering)
+{
+    <p class="ev-pay-fact" role="note">@Localizer["Detail.MembershipNotCovering"]</p>
+}
+@if (payOptions.Length > 1)
+{
+    <fieldset class="ev-pay" aria-label="@Localizer["Detail.PayLegend"]">
+        <div class="ev-pay-opts">
+            @foreach (var (timing, label) in payOptions)
+            {
+                var choice = timing;
+                <label class="ev-pay-opt">
+                    <input type="radio" name="ev-pay-@SlotId" checked="@(selectedTiming == choice)"
+                           @onchange="@(() => SelectTiming(choice))" />
+                    <span>@label</span>
+                </label>
+            }
+        </div>
+    </fieldset>
+    @* #5569 — «Бронь не вимагає оплати» is true only while «після» is the picked option, which also
+       keeps it away from the Required flow, where «після» is not offered at all. *@
+    @if (selectedTiming == BookingPayTiming.PayAfter)
+    {
+        <p class="ev-pay-note">@Localizer["Detail.BookingNoPaymentHint"]</p>
+    }
+}
+else if (payOptions.Length == 1)
+{
+    <p class="ev-pay-fact">@PayFactText(payOptions[0].Timing)</p>
+    @if (_isDemoSpace && !_hasMembership)
+    {
+        <p class="ev-pay-note">@Localizer["Detail.PayDemoLine"]</p>
+    }
+}
+    </text>;
+
+    // «вул. Ярославів Вал, 8 · до укриття 3 хв»: the space's public address and the walk to its shelter, the facts `/s/{Slug}` shows; a venue-less event has its typed place instead.
+    private string? FollowerAddress => _model is null ? null
+        : string.Join(", ", new[] { _model.StreetAddress, _model.AddressLocality }.Where(p => !string.IsNullOrWhiteSpace(p))) is { Length: > 0 } address ? address
+        : string.IsNullOrWhiteSpace(_model.Location) ? null : _model.Location;
+
+    private string? FollowerAddressLine => _model is null ? null
+        : string.Join(" · ", new[] { FollowerAddress, _model.ShelterMinutes is { } minutes ? string.Format(PlaceWords["Conditions.Shelter"].Value, minutes) : null }.Where(p => !string.IsNullOrWhiteSpace(p))) is { Length: > 0 } line ? line : null;
+
+    private string? FollowerRouteHref => StudioDirections.BuildAddressUrl(FollowerAddress);
+
+    // The board's «Де»: «Простір · Зал» (the space, then the hall), or the typed place of a venue-less event.
     private string? FollowerPlace => _model is null ? null
-        : string.IsNullOrWhiteSpace(_model.HallName) ? (string.IsNullOrWhiteSpace(_model.Location) ? null : _model.Location) : _model.HallName;
+        : string.IsNullOrWhiteSpace(_model.HallName)
+            ? (string.IsNullOrWhiteSpace(_model.Location) ? null : _model.Location)
+            : string.IsNullOrWhiteSpace(_model.StudioName) ? _model.HallName : $"{_model.StudioName} · {_model.HallName}";
 
     private enum ViewState { Loading, Loaded, Error }
     private ViewState _state = ViewState.Loading;
@@ -1787,7 +1812,6 @@
 
             _followerView = followerView;
             _followedIsTeacher = followedIsTeacher;
-            _followedName = followedIsTeacher ? model!.InstructorDisplayName : model?.StudioName ?? string.Empty;
             _model = model;
             _myBookingId = bookingId;
             _join = join;
@@ -2210,6 +2234,11 @@
             // #8251 — the boards draw the dock of the class's host (EventOwner, EventTeacher) and of a booked student (EventStudent) without «Назад»: the sheet closes by swipe or a tap on the scrim
             // (21f §2), and the keys the board names are the whole dock. A host or a student with nothing else to offer keeps «Назад» — never a dead end.
             if (keys.Count > 1 && _model.TenantId is not null && (_canEdit || _myBookingId is not null))
+                keys.RemoveAt(0);
+
+            // EventFollower (owner, 2026-10-22): the follower's dock is ONE wide «Записатися» in a sheet (opened from «Календар» / «Актуальне»), which closes by swipe or scrim; on the page
+            // opened by a link there is nothing to swipe, and «Назад» stays (as on StudentCard).
+            if (FollowerViewShown && !AsPage && keys.Count > 1)
                 keys.RemoveAt(0);
         }
 

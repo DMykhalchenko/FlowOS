@@ -3338,6 +3338,47 @@ public sealed class EventDetailPageTests : FlowOSTestContext
 
     // The stored relation is written by the outbox AFTER a booking, so right after the viewer's own action it still says «only a follow». The follower view must not outlive their own booking:
     // found live — a click on «Записатися» made the booking and the sheet went on showing «Є місця» and «Не стежити» with «Скасувати запис» on the dock.
+    // EventFollower: in a sheet the dock is ONE wide «Записатися» (the sheet closes by swipe or scrim); on the page opened by a link «Назад» stays.
+    // EventFollower (owner, 2026-10-22): «Записатися» from a follower asks the same question the class sheet asks — when to pay — and a default is never picked in silence.
+    [Fact]
+    public void TheFollowerView_DrawsThePayChoice_ThatTheDockKeyActsOn()
+    {
+        var id = Guid.NewGuid();
+        UseClient(new EventDetailViewModel(id, "Ранкова Hatha", Upcoming, Upcoming.AddHours(1), "My Studio", Guid.Empty, "Олена", null, 8, 4, "BookingOpen", null, 25000));
+        UseFollowerDetail(flagOn: true, FollowsOnly);
+
+        var cut = RenderAsStudent(id);
+
+        cut.WaitForAssertion(() => Assert.Single(cut.FindAll(".efv")));
+        var radios = cut.FindAll(".efv fieldset.ev-pay .ev-pay-opt input[type=radio]");
+        Assert.Equal(2, radios.Count);
+        Assert.True(radios[0].HasAttribute("checked"));
+
+        cut.FindAll(".efv .ev-pay-opt input")[1].Change(true);
+
+        cut.WaitForAssertion(() => Assert.Contains("Booking requires no payment", cut.Find(".efv .ev-pay-note").TextContent));
+        Assert.Empty(cut.FindAll(".ev-hero"));   // the follower view is still the body: the choice is drawn INSIDE it, not by the old body
+    }
+
+    [Fact]
+    public void TheFollowersDock_InASheetIsBookAlone_AndOnThePageBackAndBook()
+    {
+        var id = Guid.NewGuid();
+        UseClient(new EventDetailViewModel(id, "Інь-йога", Upcoming, Upcoming.AddMinutes(75), "Йога-лофт", Guid.NewGuid(), "Олена Коваль", null, 12, 3, "BookingOpen", null, null));
+        UseFollowerDetail(flagOn: true, FollowsOnly);
+        var dock = Services.GetRequiredService<ShellDockState>();
+
+        var sheet = Render<CascadingValue<Task<AuthenticationState>>>(ps => ps
+            .Add(p => p.Value, Task.FromResult(new AuthenticationState(StudentUser(Guid.NewGuid()))))
+            .AddChildContent<FlowOS.Web.Components.Shared.EventDetail>(cps => cps.Add(p => p.SlotId, id)));
+        sheet.WaitForAssertion(() => Assert.Single(sheet.FindAll(".efv")));
+        Assert.Equal(["Book"], dock.AllKeys().Select(k => k.Label));
+
+        var page = RenderAsStudent(id);
+        page.WaitForAssertion(() => Assert.Single(page.FindAll(".efv")));
+        Assert.Equal(["Back", "Book"], dock.AllKeys().Select(k => k.Label));
+    }
+
     [Fact]
     public void AFollowerWhoHoldsABooking_IsNotShownTheFollowerView_WhateverTheStoredRelationStillSays()
     {
@@ -3389,7 +3430,9 @@ public sealed class EventDetailPageTests : FlowOSTestContext
             .Add(p => p.Value, Task.FromResult(new AuthenticationState(StudentUser(Guid.NewGuid()))))
             .AddChildContent<FlowOS.Web.Components.Shared.EventDetail>(cps => cps.Add(p => p.SlotId, id).Add(p => p.OnClose, EventCallback.Factory.Create(this, () => closed++))));
         cut.WaitForAssertion(() => Assert.Single(cut.FindAll(".efv-unfollow")));
-        Assert.Contains("Олена Коваль", cut.Find(".efv-unfollow").TextContent);
+        // The link names the KIND of follow, never the person (a name is not declined by code; «Веде» above says who).
+        Assert.Contains("teacher", cut.Find(".efv-unfollow").TextContent);
+        Assert.DoesNotContain("Олена", cut.Find(".efv-unfollow").TextContent);
 
         cut.Find(".efv-unfollow").Click();
 
@@ -3413,7 +3456,8 @@ public sealed class EventDetailPageTests : FlowOSTestContext
 
         var cut = RenderAsStudent(id);
         cut.WaitForAssertion(() => Assert.Single(cut.FindAll(".efv-unfollow")));
-        Assert.Contains("Йога-лофт", cut.Find(".efv-unfollow").TextContent);
+        Assert.Contains("space", cut.Find(".efv-unfollow").TextContent);
+        Assert.DoesNotContain("Йога-лофт", cut.Find(".efv-unfollow").TextContent);
 
         cut.Find(".efv-unfollow").Click();
 

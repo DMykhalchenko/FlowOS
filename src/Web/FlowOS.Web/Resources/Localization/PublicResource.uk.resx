@@ -5397,10 +5397,7 @@
   <data name="EventFollower.NoNames" xml:space="preserve">
     <value>Імен і кількості записаних не показуємо — лише чи є місця.</value>
   </data>
-  <data name="EventFollower.Unfollow" xml:space="preserve">
-    <value>Не стежити · {0}</value>
-  </data>
-  <data name="EventFollower.Following" xml:space="preserve">
+    <data name="EventFollower.Following" xml:space="preserve">
     <value>ви стежите</value>
   </data>
   <data name="EventFollower.Today" xml:space="preserve">
@@ -5417,5 +5414,14 @@
   </data>
   <data name="EventFollower.InDays.Many" xml:space="preserve">
     <value>через {0} днів</value>
+  </data>
+  <data name="EventFollower.UnfollowTeacher" xml:space="preserve">
+    <value>Не стежити за викладачем</value>
+  </data>
+  <data name="EventFollower.UnfollowSpace" xml:space="preserve">
+    <value>Не стежити за простором</value>
+  </data>
+  <data name="EventFollower.Route" xml:space="preserve">
+    <value>Маршрут</value>
   </data>
 </root>

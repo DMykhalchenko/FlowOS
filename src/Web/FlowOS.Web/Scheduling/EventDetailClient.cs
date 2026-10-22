@@ -99,7 +99,11 @@ public sealed record EventDetailViewModel(
     // GetPlaceConditionsHandler.Badges) and how many exist. Null / 0 = nothing declared, or a venue-less slot —
     // the sheet draws no strip.
     IReadOnlyList<string>? ConditionBadges = null,
-    int ConditionsTotal = 0)
+    int ConditionsTotal = 0,
+    // EventFollower (owner, 2026-10-22): the PUBLIC address of the space and the walk to its shelter — the same facts `/s/{Slug}` shows. Null when the space declared none, or on a venue-less slot.
+    string? StreetAddress = null,
+    string? AddressLocality = null,
+    int? ShelterMinutes = null)
 {
     public bool IsOnline => Format == nameof(FlowOS.BuildingBlocks.Domain.Online.ClassFormat.Online);
 
@@ -440,19 +444,22 @@ public sealed class EventDetailClient : IEventDetailClient
             EventType: detail.EventType,
             Format: detail.Format,
             ConditionBadges: conditions.Names,
-            ConditionsTotal: conditions.Total);
+            ConditionsTotal: conditions.Total,
+            StreetAddress: tenant?.StreetAddress,
+            AddressLocality: tenant?.AddressLocality,
+            ShelterMinutes: conditions.ShelterMinutes);
     }
 
     // The strip is an enrichment: a place that declared nothing, or a host without the handler, is no strip —
     // never a reason the class sheet fails to open.
     private const int ConditionBadgeLimit = 4;
 
-    private static async Task<(IReadOnlyList<string> Names, int Total)> ConditionBadgesAsync(
+    private static async Task<(IReadOnlyList<string> Names, int Total, int? ShelterMinutes)> ConditionBadgesAsync(
         IServiceProvider sp, TenantId tenantId, CancellationToken cancellationToken)
     {
         var handler = sp.GetService<FlowOS.Modules.Platform.Application.Places.GetPlaceConditionsHandler>();
         if (handler is null)
-            return ([], 0);
+            return ([], 0, null);
 
         try
         {
@@ -461,7 +468,8 @@ public sealed class EventDetailClient : IEventDetailClient
                     tenantId, System.Globalization.CultureInfo.CurrentUICulture.TwoLetterISOLanguageName),
                 cancellationToken).ConfigureAwait(false);
 
-            return (conditions.Badges.Take(ConditionBadgeLimit).Select(b => b.Name).ToList(), conditions.Total);
+            return (conditions.Badges.Take(ConditionBadgeLimit).Select(b => b.Name).ToList(), conditions.Total,
+                conditions.Badges.Select(b => b.ShelterMinutes).FirstOrDefault(m => m is not null));
         }
         catch (Exception ex) when (ex is not OperationCanceledException)
         {
@@ -472,7 +480,7 @@ public sealed class EventDetailClient : IEventDetailClient
             sp.GetService<ILogger<EventDetailClient>>()?.LogWarning(
                 ex, "Reading the place conditions of tenant {TenantId} for the class sheet failed; the strip is omitted.",
                 tenantId.Value);
-            return ([], 0);
+            return ([], 0, null);
         }
     }
 

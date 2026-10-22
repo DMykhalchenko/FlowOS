@@ -12,6 +12,8 @@ const [W, H] = size.split('x').map(Number);
   fs.mkdirSync(outDir, { recursive: true });
   const { ws, send } = await connect(Number(port));
   await setup(send, { dom: true });
+  // the interface is Ukrainian: without this the headless browser asks for English and the English resource fallback is what gets photographed
+  await send('Network.enable'); await send('Network.setExtraHTTPHeaders', { headers: { 'Accept-Language': 'uk-UA,uk;q=0.9' } });
   const shot = async (n) => { const r = await send('Page.captureScreenshot', { format: 'png' }); fs.writeFileSync(`${outDir}/${n}-${size}-${theme}.png`, Buffer.from(r.data, 'base64')); console.log('captured', `${n}-${size}-${theme}`); };
   const state = () => evaluate(send, `JSON.stringify({
     path: location.pathname,
