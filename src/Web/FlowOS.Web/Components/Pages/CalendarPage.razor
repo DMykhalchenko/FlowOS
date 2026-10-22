@@ -45,7 +45,7 @@
                               OnItemSelected="SelectSlot"
                               OnDayPanelOpened="ClearSelection"
                               ProposeStep="@(_menuRole == CalendarRole.Consumer ? ProposeStep : null)"
-                              AllowSourceFilter="@(_menuRole == CalendarRole.Consumer)" />
+                              ShowSources="@(_menuRole == CalendarRole.Consumer)" />
             </Master>
             <Detail>
                 @if (_selectedSlot is { } slot)
