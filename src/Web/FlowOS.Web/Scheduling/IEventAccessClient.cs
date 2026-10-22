@@ -16,4 +16,7 @@ public sealed record EventAccessResult(PersonOccurrenceRoles Roles, EventView Vi
     public static readonly EventAccessResult Nothing = new(PersonOccurrenceRoles.None, EventView.Hidden);
 
     public bool FollowsOnly => Roles == PersonOccurrenceRoles.Following && View.Visible;
+
+    // Board EventOwnerLeads: the person leads the class AND owns the space it is held in — the leader's set united with the space's, and nothing else (a booking of their own is EventOwnerBooked).
+    public bool LeadsOwnClass => Roles == (PersonOccurrenceRoles.Teaching | PersonOccurrenceRoles.OwnSpace) && View.Visible;
 }

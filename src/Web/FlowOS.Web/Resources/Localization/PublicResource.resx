@@ -5421,4 +5421,64 @@ The links work for 24 hours, each of them once. Nothing happens to your account 
   <data name="EventFollower.Route" xml:space="preserve">
     <value>Route</value>
   </data>
+  <data name="EventOwnerLeads.Leading" xml:space="preserve">
+    <value>you lead</value>
+  </data>
+  <data name="EventOwnerLeads.StripAria" xml:space="preserve">
+    <value>The class in numbers</value>
+  </data>
+  <data name="EventOwnerLeads.Booked" xml:space="preserve">
+    <value>booked</value>
+  </data>
+  <data name="EventOwnerLeads.Paid" xml:space="preserve">
+    <value>paid</value>
+  </data>
+  <data name="EventOwnerLeads.Queued" xml:space="preserve">
+    <value>in the queue</value>
+  </data>
+  <data name="EventOwnerLeads.Sum" xml:space="preserve">
+    <value>total</value>
+  </data>
+  <data name="EventOwnerLeads.YouOwner" xml:space="preserve">
+    <value>you · space owner</value>
+  </data>
+  <data name="EventOwnerLeads.Roster" xml:space="preserve">
+    <value>Booked</value>
+  </data>
+  <data name="EventOwnerLeads.NotesHint" xml:space="preserve">
+    <value>you see the notes as the leader</value>
+  </data>
+  <data name="EventOwnerLeads.First" xml:space="preserve">
+    <value>first time</value>
+  </data>
+  <data name="EventOwnerLeads.Unpaid" xml:space="preserve">
+    <value>unpaid</value>
+  </data>
+  <data name="EventOwnerLeads.PaidMark" xml:space="preserve">
+    <value>paid</value>
+  </data>
+  <data name="EventOwnerLeads.Membership" xml:space="preserve">
+    <value>membership</value>
+  </data>
+  <data name="EventOwnerLeads.Note" xml:space="preserve">
+    <value>note: {0}</value>
+  </data>
+  <data name="EventOwnerLeads.More.One" xml:space="preserve">
+    <value>{0} more booked</value>
+  </data>
+  <data name="EventOwnerLeads.More.Few" xml:space="preserve">
+    <value>{0} more booked</value>
+  </data>
+  <data name="EventOwnerLeads.More.Many" xml:space="preserve">
+    <value>{0} more booked</value>
+  </data>
+  <data name="EventOwnerLeads.QueueCount" xml:space="preserve">
+    <value>Queue {0}</value>
+  </data>
+  <data name="EventOwnerLeads.QueueLabel" xml:space="preserve">
+    <value>In the queue</value>
+  </data>
+  <data name="EventOwnerLeads.Less" xml:space="preserve">
+    <value>Show less</value>
+  </data>
 </root>

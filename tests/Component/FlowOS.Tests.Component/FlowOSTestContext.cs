@@ -571,6 +571,9 @@ public abstract class FlowOSTestContext : BunitContext
         // EventDetail asks what the viewer may see of a class only behind Release.Calendar.FollowerDetail (#8350), but it injects the client always: the default is «no relation».
         Services.AddScoped<FlowOS.Web.Scheduling.IEventAccessClient>(_ => new FakeEventAccessClient());
 
+        // EventDetail asks the roster of a class its viewer leads and owns the space of (EventOwnerLeads, #8350) only behind the same flag; the default is «not the leader, not the host»: null.
+        Services.AddScoped<FlowOS.Web.Booking.IClassRosterClient>(_ => new FakeClassRosterClient());
+
         // AccountLayout/LandingLayout inject PersistentComponentState to survive the theme value
         // across the prerender → interactive-circuit transition (#2398). Real ASP.NET Core apps get
         // this from the hosting pipeline; bUnit doesn't wire one up, so register a real (empty)

@@ -23,20 +23,36 @@ namespace FlowOS.Web.Booking;
 // never read, not read and hidden.
 public enum ClassRosterRole
 {
-    /// <summary>The class's leader — its owning practitioner, or the studio instructor linked to this person.
-    /// A studio host who is ALSO the linked instructor reads as the leader (the wider role), as in #7675.</summary>
+    /// <summary>The class's leader — its owning practitioner, or the studio instructor linked to this person — who is not
+    /// also the host of the space it is held in.</summary>
     Leader,
 
     /// <summary>The studio's host (owner) when they do not lead this class.</summary>
-    Space
+    Space,
+
+    /// <summary>The host of the space who ALSO leads the class (board EventOwnerLeads, DEC-377 / #8350): the leader's set — the
+    /// students' notes — united with the space's extras — the sum, where each person came from. One roster, never two.
+    /// Appended last: the role is a value in code, not a stored number, but a reader should not have to wonder.</summary>
+    LeaderAndSpace
+}
+
+public static class ClassRosterRoles
+{
+    /// <summary>Notes are the leader's right — whoever else the viewer also is.</summary>
+    public static bool Leads(this ClassRosterRole role) => role is ClassRosterRole.Leader or ClassRosterRole.LeaderAndSpace;
+
+    /// <summary>The sum and the source of each person are the space's fields.</summary>
+    public static bool OwnsSpace(this ClassRosterRole role) => role is ClassRosterRole.Space or ClassRosterRole.LeaderAndSpace;
 }
 
 // Payment is the same four-state mark the booking card shows (BookingPaymentMarkClient): a membership-drawn seat
 // is its OWN state, never counted as money, and a refunded or refund-owed charge is not «оплатили».
-// Source is how the person first arrived — the space's field, so it is null for the leader.
+// Source is how the person first arrived — the space's field, so it is null for a leader who is not also the space.
 public sealed record ClassRosterRow(
     Guid BookingId, Guid ClientId, string Name, bool FirstTime, string Status, string? Note,
-    BookingPaymentMark Payment, string? Source);
+    BookingPaymentMark Payment, string? Source,
+    // What this person paid, in kopecks — the leader's and the space's field alike («оплата кожного»); 0 unless Payment is Paid.
+    long PaidKopecks = 0);
 
 public sealed record ClassRosterQueueRow(int Position, Guid ClientId, string Name);
 
@@ -48,7 +64,7 @@ public sealed record ClassRosterView(
     int Paid,
     int OnMembership,
     int Awaiting,
-    // The money received for the paid seats — the space's number; null for the leader. Membership seats add
+    // The money received for the paid seats — the space's number; null for a leader who is not also the space. Membership seats add
     // nothing here: they are not new money.
     long? PaidKopecks,
     IReadOnlyList<ClassRosterRow> Rows,
@@ -87,10 +103,16 @@ public sealed class ClassRosterClient : IClassRosterClient
         var isLeader = (slot.Owner.Kind == SlotOwnerKind.Practitioner && slot.Owner.Id == viewer.Value)
             || await sp.GetRequiredService<IsActorSlotInstructorHandler>()
                 .HandleAsync(new IsActorSlotInstructorQuery(slot.Id, viewer), cancellationToken).ConfigureAwait(false);
-        var role = isLeader ? ClassRosterRole.Leader : ClassRosterRole.Space;
-        if (!isLeader
-            && !await sp.GetRequiredService<ITenantHostResolver>().IsHostOfTenantAsync(tenant, viewer, cancellationToken).ConfigureAwait(false))
+        var isHost = await sp.GetRequiredService<ITenantHostResolver>().IsHostOfTenantAsync(tenant, viewer, cancellationToken).ConfigureAwait(false);
+        if (!isLeader && !isHost)
             return null;
+
+        var role = (isLeader, isHost) switch
+        {
+            (true, true) => ClassRosterRole.LeaderAndSpace,
+            (true, false) => ClassRosterRole.Leader,
+            _ => ClassRosterRole.Space,
+        };
 
         var roster = await sp.GetRequiredService<GetClassRosterHandler>()
             .HandleAsync(new GetClassRosterQuery(tenant, new BookingSlotId(slotId)), cancellationToken).ConfigureAwait(false);
@@ -121,7 +143,7 @@ public sealed class ClassRosterClient : IClassRosterClient
         }
 
         var notes = new Dictionary<Guid, string>();
-        if (role == ClassRosterRole.Leader)
+        if (role.Leads())
         {
             foreach (var n in await sp.GetRequiredService<GetSlotStudentNotesHandler>()
                          .HandleAsync(new GetSlotStudentNotesQuery(tenant, new BookingSlotId(slotId)), cancellationToken)
@@ -156,7 +178,8 @@ public sealed class ClassRosterClient : IClassRosterClient
                 e.Status,
                 notes.GetValueOrDefault(e.BookingId.Value),
                 marks[e.BookingId.Value].Mark,
-                role == ClassRosterRole.Space ? e.Source : null))
+                role.OwnsSpace() ? e.Source : null,
+                marks[e.BookingId.Value].Mark == BookingPaymentMark.Paid ? marks[e.BookingId.Value].Kopecks : 0))
             .ToList();
 
         var queue = roster.Queue
@@ -164,7 +187,7 @@ public sealed class ClassRosterClient : IClassRosterClient
             .Select(q => new ClassRosterQueueRow(q.Position, q.ClientId, NameOf(q.ClientId)))
             .ToList();
 
-        var paidKopecks = role == ClassRosterRole.Space
+        var paidKopecks = role.OwnsSpace()
             ? roster.Entries.Where(e => marks[e.BookingId.Value].Mark == BookingPaymentMark.Paid).Sum(e => marks[e.BookingId.Value].Kopecks)
             : (long?)null;
 

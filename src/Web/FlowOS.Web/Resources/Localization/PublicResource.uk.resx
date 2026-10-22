@@ -5424,4 +5424,64 @@
   <data name="EventFollower.Route" xml:space="preserve">
     <value>Маршрут</value>
   </data>
+  <data name="EventOwnerLeads.Leading" xml:space="preserve">
+    <value>ви ведете</value>
+  </data>
+  <data name="EventOwnerLeads.StripAria" xml:space="preserve">
+    <value>Заняття в цифрах</value>
+  </data>
+  <data name="EventOwnerLeads.Booked" xml:space="preserve">
+    <value>записано</value>
+  </data>
+  <data name="EventOwnerLeads.Paid" xml:space="preserve">
+    <value>оплатили</value>
+  </data>
+  <data name="EventOwnerLeads.Queued" xml:space="preserve">
+    <value>у черзі</value>
+  </data>
+  <data name="EventOwnerLeads.Sum" xml:space="preserve">
+    <value>сума</value>
+  </data>
+  <data name="EventOwnerLeads.YouOwner" xml:space="preserve">
+    <value>ви · власник простору</value>
+  </data>
+  <data name="EventOwnerLeads.Roster" xml:space="preserve">
+    <value>Записані</value>
+  </data>
+  <data name="EventOwnerLeads.NotesHint" xml:space="preserve">
+    <value>нотатки бачите як ведучий</value>
+  </data>
+  <data name="EventOwnerLeads.First" xml:space="preserve">
+    <value>вперше</value>
+  </data>
+  <data name="EventOwnerLeads.Unpaid" xml:space="preserve">
+    <value>не оплачено</value>
+  </data>
+  <data name="EventOwnerLeads.PaidMark" xml:space="preserve">
+    <value>оплачено</value>
+  </data>
+  <data name="EventOwnerLeads.Membership" xml:space="preserve">
+    <value>абонемент</value>
+  </data>
+  <data name="EventOwnerLeads.Note" xml:space="preserve">
+    <value>нотатка: {0}</value>
+  </data>
+  <data name="EventOwnerLeads.More.One" xml:space="preserve">
+    <value>Ще {0} записаний</value>
+  </data>
+  <data name="EventOwnerLeads.More.Few" xml:space="preserve">
+    <value>Ще {0} записані</value>
+  </data>
+  <data name="EventOwnerLeads.More.Many" xml:space="preserve">
+    <value>Ще {0} записаних</value>
+  </data>
+  <data name="EventOwnerLeads.QueueCount" xml:space="preserve">
+    <value>Черга {0}</value>
+  </data>
+  <data name="EventOwnerLeads.QueueLabel" xml:space="preserve">
+    <value>У черзі</value>
+  </data>
+  <data name="EventOwnerLeads.Less" xml:space="preserve">
+    <value>Згорнути</value>
+  </data>
 </root>

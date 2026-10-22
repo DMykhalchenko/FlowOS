@@ -1,0 +1,192 @@
+/* SPDX-License-Identifier: Apache-2.0 */
+/* EventOwnerLeadsView — the board EventOwnerLeads: eyebrow, serif title, a strip of four numbers between hairlines, section labels with a hairline, 56px rows. */
+
+.eol {
+    display: flex;
+    flex-direction: column;
+    padding-bottom: var(--dock-fade-h);
+}
+
+.eol-eyebrow {
+    font: 700 11px/1.3 var(--sans);
+    letter-spacing: 0.14em;
+    text-transform: uppercase;
+    color: var(--sumi-2);
+}
+
+.eol-title {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    margin: 4px 0 0;
+    font: 600 28px/1.15 var(--display);
+    color: var(--sumi);
+}
+
+.eol-dot {
+    flex-shrink: 0;
+    width: 8px;
+    height: 8px;
+    border-radius: 50%;
+    background: var(--take-ink);
+}
+
+.eol-when {
+    margin: 4px 0 0;
+    font: var(--text-sm)/1.4 var(--sans);
+    color: var(--sumi-2);
+}
+
+.eol-strip {
+    display: grid;
+    grid-template-columns: repeat(4, 1fr);
+    margin-top: 12px;
+    border-top: 1px solid var(--line-1);
+    border-bottom: 1px solid var(--line-1);
+}
+
+.eol-cell {
+    min-width: 0;
+    padding: 10px 0 10px 10px;
+    border-left: 1px solid var(--line-1);
+}
+
+.eol-cell:first-child {
+    padding-left: 0;
+    border-left: none;
+}
+
+.eol-num {
+    font: 700 18px/1.3 var(--sans);
+    white-space: nowrap;
+    color: var(--sumi);
+}
+
+.eol-cap {
+    font: 12px/1.3 var(--sans);
+    color: var(--sumi-2);
+}
+
+.eol-label {
+    display: flex;
+    justify-content: space-between;
+    align-items: baseline;
+    margin: 14px 0 0;
+    padding-bottom: 5px;
+    border-bottom: 1px solid var(--line);
+    font: 700 13px/1.3 var(--sans);
+    color: var(--sumi);
+}
+
+.eol-hint {
+    font: 500 12px/1.3 var(--sans);
+    color: var(--sumi-2);
+}
+
+.eol-row {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    min-height: 56px;
+    border-bottom: 1px solid var(--line-1);
+}
+
+.eol-row-tx {
+    flex: 1;
+    min-width: 0;
+}
+
+.eol-row-tx--pad {
+    padding: 6px 0;
+}
+
+.eol-name {
+    display: flex;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 6px;
+    font: 600 15px/1.3 var(--sans);
+    color: var(--sumi);
+}
+
+.eol-sub {
+    display: block;
+    font: 12px/1.35 var(--sans);
+    color: var(--sumi-2);
+}
+
+.eol-note {
+    display: block;
+    margin-top: 2px;
+    font: italic 12px/1.4 var(--sans);
+    color: var(--sumi-2);
+}
+
+.eol-face {
+    flex-shrink: 0;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    width: 36px;
+    height: 36px;
+    border-radius: 50%;
+    background: var(--paper-2);
+    font: 700 12px/1 var(--sans);
+    color: var(--sumi);
+}
+
+.eol-face--leader {
+    background: var(--take-lo);
+}
+
+.eol-badge {
+    display: inline-flex;
+    align-items: center;
+    height: 20px;
+    padding: 0 7px;
+    border-radius: 10px;
+    font: 700 11px/1 var(--sans);
+    white-space: nowrap;
+}
+
+.eol-badge--first {
+    background: var(--take-lo);
+    color: var(--take-ink);
+}
+
+.eol-badge--owed {
+    background: var(--ouchre-lo);
+    color: var(--ouchre-ink);
+}
+
+.eol-pay {
+    font: 13px/1.3 var(--sans);
+    color: var(--sumi-2);
+    text-align: right;
+}
+
+.eol-more {
+    align-self: flex-start;
+    min-height: 44px;
+    margin-top: 2px;
+    padding: 0;
+    background: none;
+    border: none;
+    font: 700 13px/1.3 var(--sans);
+    color: var(--take-ink);
+    text-align: left;
+    cursor: pointer;
+}
+
+.eol-more:focus-visible { outline: var(--focus-ring); outline-offset: var(--focus-ring-inset); }
+
+.eol-add {
+    padding: 0;
+    background: none;
+    border: none;
+    font: 700 13px/1.3 var(--sans);
+    color: var(--take-ink);
+    cursor: pointer;
+}
+
+.eol-add:focus-visible { outline: var(--focus-ring); outline-offset: var(--focus-ring-inset); }
