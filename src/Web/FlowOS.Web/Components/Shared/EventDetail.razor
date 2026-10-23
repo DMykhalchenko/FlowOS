@@ -46,6 +46,7 @@
 @inject FlowOS.Web.Scheduling.StudioTime StudioTime
 @inject FlowOS.Web.Scheduling.IEventAccessClient EventAccessClient
 @inject FlowOS.Web.Student.IFollowClient Follows
+@inject FlowOS.Web.Booking.IClassRosterClient RosterClient
 @inject FlowOS.BuildingBlocks.Application.Releases.IReleaseFlagGate ReleaseGate
 @inject FlowOS.Web.Scheduling.ISignUpListClient SignUps
 @inject FlowOS.Web.Profile.IPastClassClient PastClass
@@ -94,6 +95,27 @@
                            Notice="@_notice"
                            PayChoice="@PayChoice()"
                            OnUnfollow="@UnfollowAsync" />
+    }
+    else if (OwnerViewShown)
+    {
+        @* DEC-377 / #8350, behind Release.Calendar.FollowerDetail — the host of this space who LEADS the class herself is shown the one detail the board EventOwnerLeads draws: the leader's set
+           (the booked list with the students' notes) united with the space's (the sum). Read through EventAccess and the roster the roster client composed for exactly that role. A step of the sheet
+           (writing to the booked, editing, adding a booking, cancelling the class) has the old body to itself and this view comes back when it is left. *@
+        <PageTitle>@_model.Title</PageTitle>
+        <EventOwnerView Title="@_model.Title"
+                             YouLead="@_ownerYouLead"
+                             OwnBookingId="@_myBookingId"
+                             CanCancelOwn="@CanCancelBooking"
+                             OnCancelOwn="@OpenCancelFromDock"
+                             StartUtc="@_model.StartUtc" EndUtc="@_model.EndUtc"
+                             SpaceName="@_model.StudioName"
+                             HallName="@_model.HallName"
+                             LeaderName="@(_what is null ? string.Empty : _who)"
+                             Roster="@_ownerRoster"
+                             CanAdd="@CanAddParticipant"
+                             Busy="@_busy"
+                             Notice="@_notice"
+                             OnAdd="@OpenAddParticipantFromDock" />
     }
     else
     {
@@ -1209,6 +1231,12 @@
     // booking is known here (_myBookingId), a queue place is remembered from the join; and while a step of the sheet is open (confirming a booking, paying) the step's own body is
     // the old one — the follower view yields to it and comes back when the step is left.
     private bool _joinedQueue;
+    // Boards EventOwnerLeads / EventOwnerBooked: the roster of a class the viewer owns the space of and either leads (`_ownerYouLead`) or is booked on; null for any other viewer, and while
+    // the flag is off. In the second combination the viewer's own booking is cancelled from the band under the title, so the dock keeps the host's three keys.
+    private FlowOS.Web.Booking.ClassRosterView? _ownerRoster;
+    private bool _ownerYouLead;
+    private bool OwnerViewShown => _ownerRoster is not null && _step == Step.None;
+
     private bool FollowerViewShown => _followerView && _myBookingId is null && !_joinedQueue && _step == Step.None;
 
     // The pay-timing choice and what stands in for it (a one-line fact, the membership note). ONE definition for the two bodies that offer a booking: this one and the follower's
@@ -1801,9 +1829,14 @@ else if (payOptions.Length == 1)
 
             var followerView = false;
             var followedIsTeacher = false;
+            var leadsOwnClass = false;
+            var ownsSpaceNotLeading = false;
             if (model is not null && _actor is { } viewerForAccess && ReleaseGate.IsEnabled(FlowOS.BuildingBlocks.Application.Releases.ReleaseFlags.CalendarFollowerDetail))
             {
-                followerView = (await EventAccessClient.GetAsync(viewerForAccess, SlotId, CancellationToken.None)).FollowsOnly;
+                var access = await EventAccessClient.GetAsync(viewerForAccess, SlotId, CancellationToken.None);
+                followerView = access.FollowsOnly;
+                leadsOwnClass = access.LeadsOwnClass;
+                ownsSpaceNotLeading = access.OwnsSpaceNotLeading;
                 if (followerView)
                     followedIsTeacher = model.InstructorActorId is { } leader && await Follows.IsFollowingActorAsync(viewerForAccess, new PlatformActorId(leader), CancellationToken.None);
             }
@@ -1812,6 +1845,7 @@ else if (payOptions.Length == 1)
 
             _followerView = followerView;
             _followedIsTeacher = followedIsTeacher;
+            _ownerRoster = null;
             _model = model;
             _myBookingId = bookingId;
             _join = join;
@@ -1831,6 +1865,18 @@ else if (payOptions.Length == 1)
 
             RecomputeIdentityDerived(model);
 
+            // EventOwnerLeads / EventOwnerBooked: asked only of a host whose Host facet is ACTIVE (the same gate the roster of the old body keeps, #3111) who either leads this class or owns the
+            // space it is held in and holds a booking on it. The roster client answers LeaderAndSpace / Space for exactly that viewer and null for anyone else, so a refusal leaves the old body.
+            var ownerBooked = ownsSpaceNotLeading && bookingId is not null;
+            if ((leadsOwnClass || ownerBooked) && _canEdit && model!.TenantId is { } rosterTenant)
+            {
+                var roster = await RosterClient.GetAsync(rosterTenant, SlotId, _actor!.Value, CancellationToken.None);
+                if (gen != _gen) return; // a newer load superseded this one
+                var wanted = leadsOwnClass ? FlowOS.Web.Booking.ClassRosterRole.LeaderAndSpace : FlowOS.Web.Booking.ClassRosterRole.Space;
+                _ownerRoster = roster is not null && roster.Role == wanted ? roster : null;
+                _ownerYouLead = leadsOwnClass;
+            }
+
             // Owner review 2026-09-30 — the pay-timing choice is on screen from the start, so what this studio
             // can honour is resolved here, before the first render of it, rather than at the «Записатися» tap.
             // After RecomputeIdentityDerived: it reads _ownsThisClass.
@@ -1844,7 +1890,7 @@ else if (payOptions.Length == 1)
             // fast A→B selection switch reuses this instance, so a stale list must not win over B's.
             _signUpsLoaded = false;
             _signUps = null;
-            if (_canSeeSignUps && _signUpViewer is not null)
+            if (_canSeeSignUps && _signUpViewer is not null && _ownerRoster is null)
             {
                 var signUps = await SignUps.GetAsync(SlotId, _signUpViewer, CancellationToken.None);
                 if (gen != _gen) return; // a newer load superseded this one
@@ -2123,7 +2169,8 @@ else if (payOptions.Length == 1)
                 keys.Add(new DockKey(Localizer["Detail.Clone"].Value, "recurring", EventCallback.Factory.Create(this, OpenCloneAsync), Enabled: !_busy));
             }
 
-            if (_myBookingId is not null)
+            // EventOwnerBooked: the viewer's own booking is cancelled from the band under the title, and the dock is the host's three keys (the board draws no fourth).
+            if (_myBookingId is not null && !(OwnerViewShown && !_ownerYouLead))
             {
                 // #4344 — «Скасувати» is offered only while Booking.Cancel would still ACCEPT it. It used to
                 // be offered unconditionally, three lines above the sibling key that already states this
@@ -2773,6 +2820,10 @@ else if (payOptions.Length == 1)
     {
         if (_canSeeSignUps && _signUpViewer is not null)
             _signUps = await SignUps.GetAsync(SlotId, _signUpViewer, CancellationToken.None);
+
+        // EventOwnerLeads draws its list from the roster, so a booking added from the sheet must reach it as well.
+        if (_ownerRoster is not null && _model?.TenantId is { } rosterTenant && _actor is { } rosterViewer)
+            _ownerRoster = await RosterClient.GetAsync(rosterTenant, SlotId, rosterViewer, CancellationToken.None) ?? _ownerRoster;
     }
 
     private void ResetPhoneAdd()

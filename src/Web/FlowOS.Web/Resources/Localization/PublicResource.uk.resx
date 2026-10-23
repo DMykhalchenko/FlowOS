@@ -5424,6 +5424,66 @@
   <data name="EventFollower.Route" xml:space="preserve">
     <value>Маршрут</value>
   </data>
+  <data name="EventOwner.Leading" xml:space="preserve">
+    <value>ви ведете</value>
+  </data>
+  <data name="EventOwner.StripAria" xml:space="preserve">
+    <value>Заняття в цифрах</value>
+  </data>
+  <data name="EventOwner.Booked" xml:space="preserve">
+    <value>записано</value>
+  </data>
+  <data name="EventOwner.Paid" xml:space="preserve">
+    <value>оплатили</value>
+  </data>
+  <data name="EventOwner.Queued" xml:space="preserve">
+    <value>у черзі</value>
+  </data>
+  <data name="EventOwner.Sum" xml:space="preserve">
+    <value>сума</value>
+  </data>
+  <data name="EventOwner.YouOwner" xml:space="preserve">
+    <value>ви · власник простору</value>
+  </data>
+  <data name="EventOwner.Roster" xml:space="preserve">
+    <value>Записані</value>
+  </data>
+  <data name="EventOwner.NotesHint" xml:space="preserve">
+    <value>нотатки бачите як ведучий</value>
+  </data>
+  <data name="EventOwner.First" xml:space="preserve">
+    <value>вперше</value>
+  </data>
+  <data name="EventOwner.Unpaid" xml:space="preserve">
+    <value>не оплачено</value>
+  </data>
+  <data name="EventOwner.PaidMark" xml:space="preserve">
+    <value>оплачено</value>
+  </data>
+  <data name="EventOwner.Membership" xml:space="preserve">
+    <value>абонемент</value>
+  </data>
+  <data name="EventOwner.Note" xml:space="preserve">
+    <value>нотатка: {0}</value>
+  </data>
+  <data name="EventOwner.More.One" xml:space="preserve">
+    <value>Ще {0} записаний</value>
+  </data>
+  <data name="EventOwner.More.Few" xml:space="preserve">
+    <value>Ще {0} записані</value>
+  </data>
+  <data name="EventOwner.More.Many" xml:space="preserve">
+    <value>Ще {0} записаних</value>
+  </data>
+  <data name="EventOwner.QueueCount" xml:space="preserve">
+    <value>Черга {0}</value>
+  </data>
+  <data name="EventOwner.QueueLabel" xml:space="preserve">
+    <value>У черзі</value>
+  </data>
+  <data name="EventOwner.Less" xml:space="preserve">
+    <value>Згорнути</value>
+  </data>
   <data name="Settings.List.Account" xml:space="preserve">
     <value>Акаунт</value>
   </data>
@@ -5483,5 +5543,23 @@
   </data>
   <data name="Settings.List.SpaceSubscription" xml:space="preserve">
     <value>Тариф і рахунки</value>
+  </data>
+  <data name="EventOwner.CancelOwn" xml:space="preserve">
+    <value>Скасувати свій запис</value>
+  </data>
+  <data name="EventOwner.YouBooked" xml:space="preserve">
+    <value>Ви записані</value>
+  </data>
+  <data name="EventOwner.You" xml:space="preserve">
+    <value>ви</value>
+  </data>
+  <data name="EventOwner.Received" xml:space="preserve">
+    <value>оплачено</value>
+  </data>
+  <data name="EventOwner.Leader" xml:space="preserve">
+    <value>ведучий</value>
+  </data>
+  <data name="EventOwner.NotesHintLeaderOnly" xml:space="preserve">
+    <value>нотатки — лише ведучому</value>
   </data>
 </root>

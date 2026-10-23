@@ -16,4 +16,11 @@ public sealed record EventAccessResult(PersonOccurrenceRoles Roles, EventView Vi
     public static readonly EventAccessResult Nothing = new(PersonOccurrenceRoles.None, EventView.Hidden);
 
     public bool FollowsOnly => Roles == PersonOccurrenceRoles.Following && View.Visible;
+
+    // Board EventOwnerLeads: the person leads the class AND owns the space it is held in — the leader's set united with the space's, and nothing else (a booking of their own is EventOwnerBooked).
+    // Board EventOwnerBooked: she owns the space and does NOT lead the class — someone else does. Whether she is also booked is the detail's own read (her booking), not the stored relation,
+    // which the outbox writes after the booking and which a moment later still says «only the space».
+    public bool OwnsSpaceNotLeading => Roles.HasFlag(PersonOccurrenceRoles.OwnSpace) && !Roles.HasFlag(PersonOccurrenceRoles.Teaching) && !Roles.HasFlag(PersonOccurrenceRoles.Following) && View.Visible;
+
+    public bool LeadsOwnClass => Roles == (PersonOccurrenceRoles.Teaching | PersonOccurrenceRoles.OwnSpace) && View.Visible;
 }

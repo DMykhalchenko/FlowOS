@@ -52,7 +52,7 @@ public sealed class ClassRosterClientTests
 
     private static Fixture Setup(
         IReadOnlyList<ScheduleSlot>? annasOtherSlots = null, TenantId? slotTenant = null, bool olhaCancelled = false,
-        bool annaPaidInCash = false, bool olhaOnMembership = false)
+        bool annaPaidInCash = false, bool olhaOnMembership = false, bool teacherIsHost = false)
     {
         var teacher = PlatformActorId.New();
         var host = PlatformActorId.New();
@@ -103,6 +103,8 @@ public sealed class ClassRosterClientTests
 
         var hosts = Substitute.For<ITenantHostResolver>();
         hosts.IsHostOfTenantAsync(Studio, host, Arg.Any<CancellationToken>()).Returns(true);
+        if (teacherIsHost)
+            hosts.IsHostOfTenantAsync(Studio, teacher, Arg.Any<CancellationToken>()).Returns(true);
 
         var orders = Substitute.For<IOrderRepository>();
         var payments = Substitute.For<IPaymentRepository>();
@@ -267,5 +269,22 @@ public sealed class ClassRosterClientTests
         Assert.All(forLeader!.Rows, r => Assert.Null(r.Source));
         Assert.Null(forLeader.PaidKopecks);
         Assert.Equal(1, forLeader.Paid);
+    }
+
+    // Board EventOwnerLeads (DEC-377 / #8350): the owner of the space who leads the class herself is ONE roster — the notes of the leader united with the sum and the source of the space.
+    [Fact]
+    public async Task TheHost_WhoAlsoLeadsTheClass_GetsTheLeadersNotes_AndTheSpacesSumAndSource()
+    {
+        var f = Setup(annaPaidInCash: true, teacherIsHost: true);
+
+        var view = await f.Client.GetAsync(Studio.Value, f.Slot.Id.Value, f.Teacher, CancellationToken.None);
+
+        Assert.NotNull(view);
+        Assert.Equal(ClassRosterRole.LeaderAndSpace, view.Role);
+        var anna = view.Rows.Single(r => r.ClientId == f.Anna.Id.Value);
+        Assert.Equal("коліно", anna.Note);
+        Assert.Equal("instagram", anna.Source);
+        Assert.Equal(45000, view.PaidKopecks);
+        Assert.Equal(1, view.Paid);
     }
 }

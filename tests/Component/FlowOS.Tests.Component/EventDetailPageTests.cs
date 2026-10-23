@@ -5876,4 +5876,288 @@ public sealed class EventDetailPageTests : FlowOSTestContext
         }
         Assert.NotNull(rows[1].QuerySelector(".ev-face-slot .ev-face--sq")); // the studio squircle sits INSIDE the slot
     }
+
+    // Board EventOwnerBookedStudent (DEC-377 / #8350): the owner of a space who BOOKED a class of it, looked at as a student («Відвідую»). The board is the student's own screen — the
+    // owner's roster, «Змінити» and «Скасувати подію» are not drawn, and «Імен інших учнів не показуємо». Today the active facet carries this choice (_canEdit reads the ACTIVE Host facet),
+    // so this pins it: when the role «Усі» arrives (EventOwnerBooked) the student's view must still be reachable.
+    [Fact]
+    public void OwnerBooked_AsStudent_ShowsTheStudentsScreen_NoRoster_NoHostKeys()
+    {
+        var id = Guid.NewGuid();
+        var tenantId = Guid.NewGuid();
+        UseClient(new EventDetailViewModel(id, "Ранкова Hatha", Upcoming, Upcoming.AddHours(1), "My Studio", tenantId, "Олена", null, 8, 4, "BookingOpen", null, null),
+            myBooking: Guid.NewGuid());
+        UseSignUps(Person("Ірина Шевчук"));
+
+        var cut = Render<CascadingValue<Task<AuthenticationState>>>(ps => ps
+            .Add(p => p.Value, Task.FromResult(new AuthenticationState(HostUser(Guid.NewGuid(), tenantId))))
+            .AddChildContent<EventDetailPage>(cps => cps.Add(p => p.SlotId, id)));
+
+        var dock = Services.GetRequiredService<ShellDockState>();
+        cut.WaitForAssertion(() => Assert.Contains(dock.AllKeys(), k => k.Label == "Cancel booking"));
+        Assert.DoesNotContain(dock.AllKeys(), k => k.Label is "Edit" or "Cancel");
+        Assert.DoesNotContain("Ірина Шевчук", cut.Markup);
+        Assert.Equal(0, _signUpClient!.Calls);
+    }
+
+    [Fact]
+    public void OwnerNotBooked_AsSpace_ShowsTheRoster_AndTheHostKeys_Control()
+    {
+        var id = Guid.NewGuid();
+        var tenantId = Guid.NewGuid();
+        UseClient(new EventDetailViewModel(id, "Ранкова Hatha", Upcoming, Upcoming.AddHours(1), "My Studio", tenantId, "Олена", null, 8, 4, "BookingOpen", null, null));
+        UseSignUps(Person("Ірина Шевчук"));
+        ActivateHostFacet();
+
+        var cut = Render<CascadingValue<Task<AuthenticationState>>>(ps => ps
+            .Add(p => p.Value, Task.FromResult(new AuthenticationState(HostUser(Guid.NewGuid(), tenantId))))
+            .AddChildContent<EventDetailPage>(cps => cps.Add(p => p.SlotId, id)));
+
+        var dock = Services.GetRequiredService<ShellDockState>();
+        cut.WaitForAssertion(() => Assert.Contains("Ірина Шевчук", cut.Markup));
+        Assert.Contains(dock.AllKeys(), k => k.Label == "Edit");
+    }
+
+    // ── DEC-377 / #8350 — the host who LEADS her own class (board EventOwnerLeads), behind Release.Calendar.FollowerDetail ──────────────────
+
+    private static EventAccessResult AccessFor(PersonOccurrenceRoles roles, FlowOS.Modules.Scheduling.Domain.ValueObjects.OccurrenceRelationFlags personal, bool inOwnSpace)
+        => new(roles, EventAccess.For(new PersonOccurrence(Guid.NewGuid(), DateTimeOffset.UtcNow, personal, inOwnSpace, false), new EventFacts()));
+
+    private static readonly EventAccessResult LeadsOwnClass = AccessFor(
+        PersonOccurrenceRoles.Teaching | PersonOccurrenceRoles.OwnSpace, FlowOS.Modules.Scheduling.Domain.ValueObjects.OccurrenceRelationFlags.Leads, inOwnSpace: true);
+
+    private static FlowOS.Web.Booking.ClassRosterView OwnerLeadsRoster(FlowOS.Web.Booking.ClassRosterRole role = FlowOS.Web.Booking.ClassRosterRole.LeaderAndSpace) => new(
+        role, 12, 2, 1, 1, 0, 0, 30000,
+        [
+            new FlowOS.Web.Booking.ClassRosterRow(Guid.NewGuid(), Guid.NewGuid(), "Ірина Шевчук", true, "Confirmed", "після травми коліна", FlowOS.Web.Components.Shared.BookingPaymentMark.Paid, null, 30000),
+            new FlowOS.Web.Booking.ClassRosterRow(Guid.NewGuid(), Guid.NewGuid(), "Тетяна Гнатюк", false, "Confirmed", null, FlowOS.Web.Components.Shared.BookingPaymentMark.AwaitingPayment, null),
+        ],
+        [new FlowOS.Web.Booking.ClassRosterQueueRow(1, Guid.NewGuid(), "Ольга Мельник")]);
+
+    private (FakeEventAccessClient Access, FakeClassRosterClient Roster) UseOwnerLeadsDetail(bool flagOn, EventAccessResult access, FlowOS.Web.Booking.ClassRosterView? roster, bool hostFacet = true)
+    {
+        var accessClient = UseFollowerDetail(flagOn, access);
+        var rosterClient = new FakeClassRosterClient(roster);
+        Services.AddScoped<FlowOS.Web.Booking.IClassRosterClient>(_ => rosterClient);
+        if (hostFacet)
+            ActivateHostFacet();
+        return (accessClient, rosterClient);
+    }
+
+    private IRenderedComponent<CascadingValue<Task<AuthenticationState>>> RenderAsHost(Guid slotId, Guid tenantId) =>
+        Render<CascadingValue<Task<AuthenticationState>>>(ps => ps
+            .Add(p => p.Value, Task.FromResult(new AuthenticationState(HostUser(Guid.NewGuid(), tenantId))))
+            .AddChildContent<EventDetailPage>(cps => cps.Add(p => p.SlotId, slotId)));
+
+    private EventDetailViewModel OwnerLeadsModel(Guid id, Guid tenantId)
+        => new(id, "Вечірня віньяса", Upcoming, Upcoming.AddHours(1), "Простір Дихання", tenantId, "Олена Коваль", null, 12, 2, "BookingOpen", "Світлий зал", 30000);
+
+    [Fact]
+    public void TheHostWhoLeads_SeesTheOwnerLeadsView_WithNotesAndTheSum_AndNotTheOldBody()
+    {
+        var id = Guid.NewGuid();
+        var tenantId = Guid.NewGuid();
+        UseClient(OwnerLeadsModel(id, tenantId));
+        UseOwnerLeadsDetail(flagOn: true, LeadsOwnClass, OwnerLeadsRoster());
+
+        var cut = RenderAsHost(id, tenantId);
+
+        cut.WaitForAssertion(() => Assert.Single(cut.FindAll(".eov")));
+        var text = cut.Find(".eov").TextContent.Replace("\u00A0", " ");
+        Assert.Contains("Ірина Шевчук", text);
+        Assert.Contains("note: після травми коліна", text);
+        Assert.Contains("300 ₴", text);
+        Assert.Contains("Світлий зал", text);
+        Assert.Empty(cut.FindAll(".ev-hero, .ev-signup-row, .ev-signup-head"));
+    }
+
+    [Fact]
+    public void TheOwnerLeadsDock_IsTheBoardsThreeKeys_WithNoBack()
+    {
+        var id = Guid.NewGuid();
+        var tenantId = Guid.NewGuid();
+        UseClient(OwnerLeadsModel(id, tenantId));
+        UseOwnerLeadsDetail(flagOn: true, LeadsOwnClass, OwnerLeadsRoster());
+
+        var cut = RenderAsHost(id, tenantId);
+
+        var dock = Services.GetRequiredService<ShellDockState>();
+        cut.WaitForAssertion(() => Assert.Single(cut.FindAll(".eov")));
+        Assert.Equal(["Message those booked", "Edit", "Cancel"], dock.AllKeys().Select(k => k.Label).ToArray());
+    }
+
+    [Fact]
+    public void TheFlagOff_TheOldBodyIsDrawn_AndNeitherClientIsAsked()
+    {
+        var id = Guid.NewGuid();
+        var tenantId = Guid.NewGuid();
+        UseClient(OwnerLeadsModel(id, tenantId));
+        var (access, roster) = UseOwnerLeadsDetail(flagOn: false, LeadsOwnClass, OwnerLeadsRoster());
+
+        var cut = RenderAsHost(id, tenantId);
+
+        cut.WaitForAssertion(() => Assert.NotEmpty(cut.FindAll(".ev-hero")));
+        Assert.Empty(cut.FindAll(".eov"));
+        Assert.Equal(0, access.Calls);
+        Assert.Equal(0, roster.Calls);
+    }
+
+    [Fact]
+    public void AHostWhoseFacetIsNotActive_KeepsTheOldBody_AndTheRosterIsNotAsked()
+    {
+        var id = Guid.NewGuid();
+        var tenantId = Guid.NewGuid();
+        UseClient(OwnerLeadsModel(id, tenantId));
+        var (access, roster) = UseOwnerLeadsDetail(flagOn: true, LeadsOwnClass, OwnerLeadsRoster(), hostFacet: false);
+
+        var cut = RenderAsHost(id, tenantId);
+
+        cut.WaitForAssertion(() => Assert.NotEmpty(cut.FindAll(".ev-hero")));
+        Assert.Empty(cut.FindAll(".eov"));
+        Assert.Equal(1, access.Calls);   // the positive half: it WAS asked, and the facet is what kept the old body
+        Assert.Equal(0, roster.Calls);
+    }
+
+    [Theory]
+    [InlineData(PersonOccurrenceRoles.Teaching)]
+    [InlineData(PersonOccurrenceRoles.OwnSpace)]
+    [InlineData(PersonOccurrenceRoles.Teaching | PersonOccurrenceRoles.OwnSpace | PersonOccurrenceRoles.Attending)]
+    public void ARelationThatIsNotLeadsAndOwnsTheSpaceAlone_KeepsTheOldBody(PersonOccurrenceRoles roles)
+    {
+        var id = Guid.NewGuid();
+        var tenantId = Guid.NewGuid();
+        UseClient(OwnerLeadsModel(id, tenantId));
+        var (access, roster) = UseOwnerLeadsDetail(flagOn: true, new EventAccessResult(roles, EventAccess.For(
+            new PersonOccurrence(Guid.NewGuid(), DateTimeOffset.UtcNow, FlowOS.Modules.Scheduling.Domain.ValueObjects.OccurrenceRelationFlags.Leads | FlowOS.Modules.Scheduling.Domain.ValueObjects.OccurrenceRelationFlags.Booked,
+                roles.HasFlag(PersonOccurrenceRoles.OwnSpace), false), new EventFacts())), OwnerLeadsRoster());
+
+        var cut = RenderAsHost(id, tenantId);
+
+        cut.WaitForAssertion(() => Assert.NotEmpty(cut.FindAll(".ev-hero")));
+        Assert.Empty(cut.FindAll(".eov"));
+        Assert.Equal(0, roster.Calls);
+    }
+
+    [Theory]
+    [InlineData(FlowOS.Web.Booking.ClassRosterRole.Leader)]
+    [InlineData(FlowOS.Web.Booking.ClassRosterRole.Space)]
+    public void ARosterThatIsNotTheUnion_LeavesTheOldBody(FlowOS.Web.Booking.ClassRosterRole role)
+    {
+        var id = Guid.NewGuid();
+        var tenantId = Guid.NewGuid();
+        UseClient(OwnerLeadsModel(id, tenantId));
+        var (_, roster) = UseOwnerLeadsDetail(flagOn: true, LeadsOwnClass, OwnerLeadsRoster(role));
+
+        var cut = RenderAsHost(id, tenantId);
+
+        cut.WaitForAssertion(() => Assert.NotEmpty(cut.FindAll(".ev-hero")));
+        Assert.Empty(cut.FindAll(".eov"));
+        Assert.Equal(1, roster.Calls);   // the positive half: it WAS asked
+    }
+
+    [Fact]
+    public void TheAddEntry_OpensTheAddStep_ThatHasTheSheetToItself_AndTheViewComesBack()
+    {
+        var id = Guid.NewGuid();
+        var tenantId = Guid.NewGuid();
+        UseClient(OwnerLeadsModel(id, tenantId));
+        UseOwnerLeadsDetail(flagOn: true, LeadsOwnClass, OwnerLeadsRoster());
+
+        var cut = RenderAsHost(id, tenantId);
+        cut.WaitForAssertion(() => Assert.Single(cut.FindAll(".eov-add")));
+
+        cut.Find(".eov-add").Click();
+
+        cut.WaitForAssertion(() => Assert.Empty(cut.FindAll(".eov")));
+        var dock = Services.GetRequiredService<ShellDockState>();
+        cut.InvokeAsync(() => dock.AllKeys().First(k => k.Label == "Back").OnClick.InvokeAsync());
+        cut.WaitForAssertion(() => Assert.Single(cut.FindAll(".eov")));
+    }
+
+    // ── Board EventOwnerBooked: the host owns the space and is BOOKED on a class someone else leads (filter «Усі») ───────────────────────
+
+    private static readonly EventAccessResult OwnsSpaceAndBooked = AccessFor(
+        PersonOccurrenceRoles.OwnSpace | PersonOccurrenceRoles.Attending,
+        FlowOS.Modules.Scheduling.Domain.ValueObjects.OccurrenceRelationFlags.Booked, inOwnSpace: true);
+
+    private FlowOS.Web.Booking.ClassRosterView OwnerBookedRoster(Guid ownBooking, FlowOS.Web.Booking.ClassRosterRole role = FlowOS.Web.Booking.ClassRosterRole.Space) => new(
+        role, 12, 2, 0, 2, 0, 0, 60000,
+        [
+            new FlowOS.Web.Booking.ClassRosterRow(ownBooking, Guid.NewGuid(), "Олена Коваль", false, "Confirmed", null, FlowOS.Web.Components.Shared.BookingPaymentMark.Paid, null, 30000),
+            new FlowOS.Web.Booking.ClassRosterRow(Guid.NewGuid(), Guid.NewGuid(), "Ірина Шевчук", true, "Confirmed", null, FlowOS.Web.Components.Shared.BookingPaymentMark.Paid, null, 30000),
+        ],
+        []);
+
+    private EventDetailViewModel OwnerBookedModel(Guid id, Guid tenantId)
+        => new(id, "Вечірня віньяса", Upcoming, Upcoming.AddHours(1), "Простір Дихання", tenantId, "Марія Бондар", Guid.NewGuid(), 12, 2, "BookingOpen", "Світлий зал", 30000);
+
+    [Fact]
+    public void TheHostBookedOnAClassOfHerSpace_SeesTheOwnerBookedView_AndTheDockIsTheHostsThreeKeys()
+    {
+        var id = Guid.NewGuid();
+        var tenantId = Guid.NewGuid();
+        var booking = Guid.NewGuid();
+        UseClient(OwnerBookedModel(id, tenantId), myBooking: booking);
+        UseOwnerLeadsDetail(flagOn: true, OwnsSpaceAndBooked, OwnerBookedRoster(booking));
+
+        var cut = RenderAsHost(id, tenantId);
+
+        var dock = Services.GetRequiredService<ShellDockState>();
+        cut.WaitForAssertion(() => Assert.Single(cut.FindAll(".eov")));
+        Assert.Contains("You are booked", cut.Find(".eov-own").TextContent);
+        Assert.Contains("Марія Бондар", cut.Find(".eov").TextContent);
+        Assert.Empty(cut.FindAll(".ev-hero, .ev-signup-row"));
+        // The old body's dock held FOUR keys here (message · edit · cancel · cancel booking) and threw dock.too_many_keys: the own booking is cancelled from the band instead.
+        Assert.Equal(["Message those booked", "Edit", "Cancel"], dock.AllKeys().Select(k => k.Label).ToArray());
+    }
+
+    [Fact]
+    public void TheCancelOnTheBand_OpensTheOwnBookingsCancelStep_WhichHasTheSheetToItself()
+    {
+        var id = Guid.NewGuid();
+        var tenantId = Guid.NewGuid();
+        var booking = Guid.NewGuid();
+        UseClient(OwnerBookedModel(id, tenantId), myBooking: booking);
+        UseOwnerLeadsDetail(flagOn: true, OwnsSpaceAndBooked, OwnerBookedRoster(booking));
+
+        var cut = RenderAsHost(id, tenantId);
+        cut.WaitForAssertion(() => Assert.Single(cut.FindAll(".eov-own-cancel")));
+
+        cut.Find(".eov-own-cancel").Click();
+
+        cut.WaitForAssertion(() => Assert.Empty(cut.FindAll(".eov")));
+        var dock = Services.GetRequiredService<ShellDockState>();
+        Assert.Contains(dock.AllKeys(), k => k.Label == "Back");
+    }
+
+    [Fact]
+    public void AHostOfTheSpaceWithNoBooking_KeepsTheOldBody_AndTheRosterIsNotAsked()
+    {
+        var id = Guid.NewGuid();
+        var tenantId = Guid.NewGuid();
+        UseClient(OwnerBookedModel(id, tenantId));
+        var (access, roster) = UseOwnerLeadsDetail(flagOn: true, AccessFor(PersonOccurrenceRoles.OwnSpace, FlowOS.Modules.Scheduling.Domain.ValueObjects.OccurrenceRelationFlags.None, inOwnSpace: true), OwnerBookedRoster(Guid.NewGuid()));
+
+        var cut = RenderAsHost(id, tenantId);
+
+        cut.WaitForAssertion(() => Assert.NotEmpty(cut.FindAll(".ev-hero")));
+        Assert.Empty(cut.FindAll(".eov"));
+        Assert.Equal(1, access.Calls);   // the positive half: it WAS asked
+        Assert.Equal(0, roster.Calls);
+    }
+
+    [Fact]
+    public void TheBookingRead_NotTheStoredRelation_DecidesThatTheHostIsBooked()
+    {
+        // The relation is written by the outbox AFTER the booking, so right after the host added herself it still says «only the space»: her own booking, read with the detail, wins.
+        var id = Guid.NewGuid();
+        var tenantId = Guid.NewGuid();
+        var booking = Guid.NewGuid();
+        UseClient(OwnerBookedModel(id, tenantId), myBooking: booking);
+        UseOwnerLeadsDetail(flagOn: true, AccessFor(PersonOccurrenceRoles.OwnSpace, FlowOS.Modules.Scheduling.Domain.ValueObjects.OccurrenceRelationFlags.None, inOwnSpace: true), OwnerBookedRoster(booking));
+
+        var cut = RenderAsHost(id, tenantId);
+
+        cut.WaitForAssertion(() => Assert.Single(cut.FindAll(".eov-own")));
+    }
 }
