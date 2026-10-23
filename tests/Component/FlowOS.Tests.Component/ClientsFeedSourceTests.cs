@@ -5,6 +5,8 @@ using FlowOS.Web.CRM;
 using FlowOS.Web.Feed;
 using FlowOS.Web.Localization;
 using Microsoft.Extensions.Localization;
+using Microsoft.Extensions.Logging.Abstractions;
+using NSubstitute;
 using Xunit;
 
 namespace FlowOS.Tests.Component;
@@ -131,6 +133,44 @@ public sealed class ClientsFeedSourceTests
         Assert.Null(item.InstructorPhotoUrl);
     }
 
+    // #8286 — the visits ride on the row; the people do not depend on them.
+    [Fact]
+    public async Task GetAsync_CarriesTheVisitSummaryOfEachClientOntoItsRow()
+    {
+        var came = Client("Daria", "Koval", joined: Now.AddDays(-90));
+        var never = Client("Olena", "Bondar", joined: Now.AddDays(-10));
+        var summary = new ClientVisitSummary(Now.AddDays(-60), Now.AddDays(-2), 7);
+
+        var items = await Source(Visits(new Dictionary<Guid, ClientVisitSummary> { [came.Id] = summary }), came, never)
+            .GetAsync(TenantId, Now.AddDays(-365), Now, CancellationToken.None);
+
+        Assert.Equal(summary, items.Cast<ClientFeedItem>().Single(i => i.Client.Id == came.Id).Visits);
+        Assert.Null(items.Cast<ClientFeedItem>().Single(i => i.Client.Id == never.Id).Visits);
+    }
+
+    // The cell's own safety net turns an exception into an EMPTY cell — «nobody joined», calm and wrong (#2168).
+    [Fact]
+    public async Task GetAsync_AFailedVisitsRead_KeepsThePeople_AndDropsOnlyTheirVisits()
+    {
+        var visits = Substitute.For<IClientVisitsClient>();
+        visits.GetSummariesAsync(Arg.Any<TenantId>(), Arg.Any<IReadOnlyCollection<ClientDto>>(), Arg.Any<CancellationToken>())
+            .Returns<Task<IReadOnlyDictionary<Guid, ClientVisitSummary>>>(_ => throw new InvalidOperationException("attendance is down"));
+
+        var item = Assert.Single(await Source(visits, Client("Daria", "Koval", joined: Now.AddDays(-3)))
+            .GetAsync(TenantId, Now.AddDays(-365), Now, CancellationToken.None));
+
+        Assert.Equal("Daria Koval", ((ClientFeedItem)item).DisplayName);
+        Assert.Null(((ClientFeedItem)item).Visits);
+    }
+
+    private static IClientVisitsClient Visits(IReadOnlyDictionary<Guid, ClientVisitSummary> summaries)
+    {
+        var visits = Substitute.For<IClientVisitsClient>();
+        visits.GetSummariesAsync(Arg.Any<TenantId>(), Arg.Any<IReadOnlyCollection<ClientDto>>(), Arg.Any<CancellationToken>())
+            .Returns(summaries);
+        return visits;
+    }
+
     private static ClientDto Client(
         string first, string last, DateTimeOffset joined,
         string status = "Active", bool erased = false, string email = "client@studio.ua", Guid? linkedActorId = null) =>
@@ -140,7 +180,12 @@ public sealed class ClientsFeedSourceTests
     private static ClientsFeedSource Source(params ClientDto[] clients) => Source(faces: null, clients);
 
     private static ClientsFeedSource Source(IReadOnlyDictionary<Guid, string>? faces, params ClientDto[] clients) =>
-        new(new FakeCrmAdminClient(clients), Localizer(), new FakePersonAvatarClient(faces));
+        Source(Visits(new Dictionary<Guid, ClientVisitSummary>()), faces, clients);
+
+    private static ClientsFeedSource Source(IClientVisitsClient visits, params ClientDto[] clients) => Source(visits, faces: null, clients);
+
+    private static ClientsFeedSource Source(IClientVisitsClient visits, IReadOnlyDictionary<Guid, string>? faces, params ClientDto[] clients) =>
+        new(new FakeCrmAdminClient(clients), Localizer(), new FakePersonAvatarClient(faces), visits, NullLogger<ClientsFeedSource>.Instance);
 
     private static IStringLocalizer<PublicResource> Localizer()
     {

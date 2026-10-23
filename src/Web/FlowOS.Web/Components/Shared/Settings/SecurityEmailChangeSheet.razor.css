@@ -1,0 +1,12 @@
+/* SPDX-License-Identifier: Apache-2.0 */
+/* #8354 — board EmailChange: a sheet over «Безпека»; the actions are the dock. Tokens only. */
+.sec { display: flex; flex-direction: column; gap: 12px; padding: 8px 24px 96px; }
+.sec-title { margin: 0; font: 600 26px/1.1 var(--display); color: var(--sumi); }
+.sec-now { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 10px; margin: 0; font-size: 14px; color: var(--sumi-2); }
+.sec-link { min-height: 44px; padding: 0; border: 0; background: none; font: inherit; font-size: 14px; font-weight: 600; color: var(--take-ink); cursor: pointer; }
+.sec-link:focus-visible { outline: var(--focus-ring); outline-offset: var(--focus-ring-offset); }
+.sec-why { margin: 0; font-size: 14px; line-height: 1.45; color: var(--sumi-2); }
+.sec-form { display: flex; flex-direction: column; gap: 12px; }
+/* The not-confirmed state keeps the global .ctxbadge shape in a muted tone — written here, not borrowed from the
+   body's scoped sheet, because a class scoped to another component renders unstyled (#4663). */
+.sec-badge--muted { margin-left: 0; background: none; border: 1px solid var(--line); color: var(--sumi-2); }

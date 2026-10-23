@@ -50,10 +50,6 @@
     }
 }
 
-/* ── #4823 — the phone row's verified state. It is a note ABOUT the row above, so it sits tight under
-   it and carries the muted tone of a detail rather than the weight of a section of its own.
-   The action reuses .sec-edit, this component's own text-button rule, rather than a class borrowed
-   from elsewhere — a borrowed class is an unstyled class, not an inherited one (#4663, #4736). ── */
 /* #5153 — the gate's own explanation, and the most prominent thing on this surface while it holds.
    Deliberately NOT the muted 13px of .sec-phone-verify below: that styling is correct for a footnote
    about a row, and was wrong the moment it became the only thing standing between a person and the
@@ -71,152 +67,7 @@
     color: var(--sumi);
     margin-bottom: 4px;
 }
-
-.sec-gate-b {
-    margin: 0;
-    color: var(--sumi-2);
-    line-height: 1.5;
-}
-
-/* The negative top margin below pulls this line up under a FILLED phone row, which is what it was
-   written for (#4823). With no number stored the row above renders empty, so label, input, note and
-   button collapsed into one heap — reported from staging as «контролы сползлись в кучу» (#5153). The
-   pull-up is therefore conditional on there being something to pull up under. This now covers only the
-   unconfirmed / no-bot-configured states — the confirmed state is the global .ctxbadge below (#5600). */
-.sec-phone-verify {
-    display: flex;
-    align-items: center;
-    flex-wrap: wrap;
-    gap: 10px;
-    margin: 4px 0 18px;
-    font-size: 13px;
-    color: var(--sumi-2);
-}
-
-/* #5600 — the confirmed state, beside the field label in .sec-phone-head/.sec-email-head rather than as
-   its own full-row sentence below the field. Reuses component-canon §4a's global `.ctxbadge` class
-   (wwwroot/css/app.css, loaded on every page) directly, the same way FlowCreatePanel already does —
-   this is NOT the borrowed-scoped-class trap the .sec-edit comment above warns about, because .ctxbadge
-   lives in the global, unscoped stylesheet rather than another component's `.razor.css`; only a class
-   scoped by Blazor to a *different* component would render unstyled here. .sec-phone-verified/
-   .sec-email-confirmed carry no styling of their own; they are left on the element as state markers
-   only (component tests assert them). */
-
-/* #5408/DEC-126 — the phone field and its "Змінити номер"/"Скасувати" trigger share one row so the action
-   reads as belonging to the phone field, not whatever renders last inside this block.
-   #7147 — the trigger sits on the INPUT row: `align-items: flex-end` bottom-aligns it with the value's
-   underline (the field's own label line sits above it, and now carries the confirmed badge via
-   FlowLineField.LabelAddon). It used to be flex-start, which put the button level with the label.
-   flex-wrap stays for the button alone: if the field's floor leaves it no room (390px, a long label such
-   as «Скасувати зміну номера»), it drops to its own line under the field — the #5731-ratified
-   stack-under-rather-than-squeeze answer. */
-.sec-phone-head {
-    display: flex;
-    flex-wrap: wrap;
-    align-items: flex-end;
-    gap: 10px;
-}
-
-/* #5731 — `> :first-child` alone never matched: Blazor's CSS-isolation compiler appends the scope
-   attribute selector to the LAST compound selector in a scoped rule, and FlowLineField's rendered
-   root (`.lf`) carries FlowLineField's OWN scope, not SecuritySettingsBody's. `::deep` is the documented
-   escape hatch for reaching a child component's own root from the parent's scoped CSS (see
-   FlowFieldRow.razor.css's `.flow-field-two ::deep .lf` for the same pattern against the same
-   component). The 160px floor gives the row something to overflow so flex-wrap can push the button to
-   its own line instead of squeezing the number. */
-.sec-phone-head ::deep .lf {
-    flex: 1 1 auto;
-    min-width: 160px;
-}
-
-.sec-phone-toggle {
-    flex: 0 0 auto;
-    white-space: nowrap;
-}
-
-.sec-phone-why {
-    margin: 10px 0;
-}
-
-.sec-phone-change {
-    margin-top: 10px;
-}
-
-.sec-phone-submit {
-    margin-top: 6px;
-}
-
-/* ── #5015 — the email row and its confirmed state. Same two rules as the phone pair above, written out
-   rather than shared with them: they are two different facts about two different rows, and merging the
-   selectors would mean a later change to one silently moving the other.
-   The resend's <form> is a hidden sibling referenced by the button's form="…" attribute, so nothing
-   here has to undo a wrapper's box — see the component. ── */
-/* The submit sits UNDER the field, not beside it. Side-by-side was the first shape and it was wrong on a
-   phone in a way only a 390px shot showed: the field kept its flex basis, the button took the rest, and a
-   perfectly ordinary address rendered as «s2.student@demo.flow» — truncated, with no ellipsis to say so.
-   Stacking also restores the section's rhythm, since the row above ends in the phone-format hint and a
-   button on that same line read as belonging to it. */
-.sec-email {
-    margin-top: 14px;
-}
-
-/* #5378 — the field and its "Змінити"/"Скасувати" trigger share one row so the action reads as
-   belonging to Email, rather than to whatever control happens to render last inside the form (it used
-   to be the password field, which is why "Змінити пошту" read as the PASSWORD field's own button).
-   #7147 — bottom-aligned with the value's underline, same as .sec-phone-head above; the confirmed badge
-   rides the label line, so the toggle is the only sibling left beside the field. */
-.sec-email-head {
-    display: flex;
-    flex-wrap: wrap;
-    align-items: flex-end;
-    gap: 10px;
-}
-
-/* #5731 — `::deep .lf`, see .sec-phone-head ::deep .lf above for why `> :first-child` never matched. The
-   220px floor is the one this row has always carried: a real address clipped to "stand.student@demo.f"
-   in a 185px field at 390px, so the row overflows — and wraps the toggle to its own line — before the
-   address is squeezed. */
-.sec-email-head ::deep .lf {
-    flex: 1 1 auto;
-    min-width: 220px;
-}
-
-.sec-email-toggle {
-    flex: 0 0 auto;
-    white-space: nowrap;
-}
-
-/* The reason line and the submit step it leads into now follow the confirm/resend row rather than the
-   field directly, since that row moved up to sit tight under Email (component-canon's "a note is a fact
-   about the row above it" placement rule, same as the phone field's verification note). */
-.sec-email-why {
-    margin: 10px 0;
-}
-
-.sec-email-submit {
-    margin-top: 6px;
-}
-
-.sec-email-verify {
-    display: flex;
-    align-items: center;
-    flex-wrap: wrap;
-    gap: 10px;
-    margin: 10px 0 12px;
-    font-size: 13px;
-    color: var(--sumi-2);
-}
-
-/* #5325 — passkeys. The explanation belongs to the section rather than to any one row: what a passkey
-   is, and what it does NOT replace, is the question a person has before they have any rows at all. */
-.sec-passkey-why {
-    margin: -2px 0 12px;
-    font-size: 13px;
-    color: var(--sumi-2);
-}
-
-/* #7116 — телефон/email/ключі/привʼязки are plain sections now; the two that no field names (passkeys,
-   providers) carry the §4a field-label treatment as their title — lines, not boxes (§0). */
+/* #7116 — a section is a plain block; its title carries the §4a field-label treatment — lines, not boxes (§0). */
 .sec-section {
     margin: 0 0 20px;
 }
@@ -230,9 +81,8 @@
     color: var(--sumi-3);
 }
 
-/* #7147 — the three form submits (change number, change email, set/change password) are the same
-   row-action key, right-aligned under the last field like the row actions above them — not the left-
-   aligned key two of them used to be, and not the full `flow-button-primary` the password form had. */
+/* #7147 — the password submit is the row-action key, right-aligned under the last field — not the full
+   `flow-button-primary` the form once had. */
 .sec-submit {
     display: block;
     margin-left: auto;
@@ -253,4 +103,81 @@
     background: none;
     border: 1px solid var(--line);
     color: var(--sumi-2);
+}
+
+/* ── #8354 — board SecurityFull. «Способи входу» is ONE list; a row is a state and one plain-text action in the
+   take colour (the board draws no bordered button on a row), 44px high at least. The password form and the sheets
+   keep their own keys; `.sec-edit` below stays for the password submit. ── */
+.sec-methods .sec-h {
+    margin: 0 0 4px;
+    padding-bottom: 4px;
+    border-bottom: 1px solid color-mix(in srgb, var(--sumi) 45%, transparent);
+    font-size: 11px;
+    font-weight: 700;
+    letter-spacing: 0.12em;
+    color: var(--sumi-2);
+}
+
+.sec-act {
+    min-height: 44px;
+    padding: 0 4px;
+    border: 0;
+    background: none;
+    font: inherit;
+    font-size: 14px;
+    font-weight: 600;
+    color: var(--take-ink);
+    cursor: pointer;
+    white-space: nowrap;
+}
+
+.sec-act:focus-visible {
+    outline: var(--focus-ring);
+    outline-offset: var(--focus-ring-offset);
+}
+
+.sec-act:disabled {
+    color: var(--sumi-3);
+    cursor: default;
+}
+
+@media (hover: hover) {
+    .sec-act:hover:not(:disabled) {
+        text-decoration: underline;
+    }
+}
+
+.sec-act--danger {
+    color: var(--rose-ink);
+}
+
+.sec-act-none {
+    padding: 0 4px;
+    font-size: 14px;
+    color: var(--sumi-3);
+}
+
+/* The rule under the list — the board's 13px muted line. */
+.sec-rule {
+    margin: 10px 0 0;
+    font-size: 13px;
+    line-height: 1.45;
+    color: var(--sumi-2);
+}
+
+/* The key-gate banner on the board: one line and its action beside it. */
+.sec-gate {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 4px 12px;
+}
+
+.sec-gate-t {
+    margin-bottom: 0;
+}
+
+.sec-privacy {
+    margin: 0 0 20px;
 }

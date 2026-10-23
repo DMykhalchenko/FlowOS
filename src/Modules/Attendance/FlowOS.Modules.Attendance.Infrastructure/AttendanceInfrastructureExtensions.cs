@@ -74,6 +74,7 @@ public static class AttendanceInfrastructureExtensions
         services.AddScoped<GetAttendedClassCountQueryHandler>();
         services.AddScoped<GetAttendedOccurrencesBySubjectQueryHandler>();
         services.AddScoped<GetConductedOccurrencesBySubjectQueryHandler>();
+        services.AddScoped<GetStudentVisitsInTenantQueryHandler>();
         // #6092, DEC-137 §4/§6 — the account-merge re-point step.
         services.AddScoped<ReassignAttendanceParticipantSubjectsOnMergeHandler>();
 

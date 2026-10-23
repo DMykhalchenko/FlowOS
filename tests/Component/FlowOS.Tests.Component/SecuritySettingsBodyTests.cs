@@ -1,5 +1,6 @@
 using Microsoft.AspNetCore.Components;
 using FlowOS.Modules.Platform.Domain.Identity;
+using FlowOS.Web.Components;
 using FlowOS.Web.Components.Shared.Settings;
 using FlowOS.Web.Seeding;
 using Microsoft.AspNetCore.Authentication;
@@ -11,356 +12,41 @@ using Xunit;
 
 namespace FlowOS.Tests.Component;
 
-// #2182 — the linked-account provider rows ride the shared AssistRow row-law (component-canon §6a):
-// icon avatar · provider title · linked-state detail · native link/unlink POST form as the trailing
-// action. No chevron-nav rows, no .flow-panel card.
+// #8354 — «Безпека» by the boards SecurityFull / SecurityStates: ONE list «Способи входу» (a state and one action per
+// row), the number and the e-mail changed in sheets over it, «Приватність ›» as its own screen.
 public sealed class SecuritySettingsBodyTests : FlowOSTestContext
 {
-    // #7054 — a visit with no deep-link lands with both accordions expanded, so the shared helper is a plain
-    // render; the deep-link tests at the bottom assert the other half (only the target accordion opens).
     private IRenderedComponent<SecuritySettingsBody> RenderBody() => Render<SecuritySettingsBody>();
 
-    [Fact]
-    public void RendersProviderRows_AsAssistRows_WithLinkUnlinkTrailingForms()
+    private static FlowOSUser UserWithPhone(string email = "someone@studio.test", bool confirmed = true)
     {
-        // Google linked, Facebook not — and both providers configured on this installation.
-        WireUp(
-            FlowOSUser.CreatePlatformUser(SeedPhones.For("someone@studio.test"), "someone@studio.test"),
-            [new UserLoginInfo("Google", "g-123", "Google")],
-            "Google", "Facebook");
-
-        var cut = RenderBody();
-
-        cut.WaitForAssertion(() =>
-        {
-            // Two provider rows on the AssistRow row-law — no chevron-nav, no boxed panel card.
-            Assert.Equal(2, cut.FindAll(".sec-list .asr").Count);
-            Assert.Empty(cut.FindAll(".flow-panel"));
-            Assert.Empty(cut.FindAll(".asr-chev"));   // each chevron is replaced by a trailing form
-
-            // Google is linked → its trailing action is the unlink POST in danger tone.
-            var unlink = cut.Find("form[action=\"/account/unlink-google\"] button.sec-edit");
-            Assert.Contains("sec-edit--danger", unlink.GetAttribute("class"));
-
-            // Facebook is not linked → its trailing action is the (neutral) link POST.
-            Assert.Single(cut.FindAll("form[action=\"/account/link-facebook\"] button.sec-edit"));
-        });
+        var user = FlowOSUser.CreatePlatformUser(SeedPhones.For(email), email);
+        user.PhoneNumber = "+380501112233";
+        user.PhoneNumberConfirmed = confirmed;
+        return user;
     }
 
-    [Fact]
-    public void WhileLoading_ShowsLoadingLine_NoRows()
+    private static FlowOSUser UserWithoutPhone(string email = "someone@studio.test")
     {
-        // GetUserAsync returns null → logins stay null → loading state, no rows.
-        WireUp(user: null, logins: null);
-
-        var cut = RenderBody();
-
-        Assert.Single(cut.FindAll(".sec-loading"));
-        Assert.Empty(cut.FindAll(".sec-list .asr"));
+        var user = FlowOSUser.CreatePlatformUser(SeedPhones.For(email), email);
+        user.PhoneNumber = null;
+        return user;
     }
 
-    // #3842 — an unconfigured provider was still rendered as a live "Link Google" button. Clicking it
-    // reached Results.Challenge for a scheme nobody registered, which throws: HTTP 500, empty body, blank
-    // page. Configuration is what decides whether the door exists, so the row must ask.
-    [Fact]
-    public void UnconfiguredProvider_OffersNoLinkButton_AndReadsAsUnavailable()
-    {
-        // Neither scheme registered — exactly staging's state (Auth:Social:* unset).
-        WireUp(FlowOSUser.CreatePlatformUser(SeedPhones.For("someone@studio.test"), "someone@studio.test"), []);
+    private static string[] Titles(IRenderedComponent<SecuritySettingsBody> cut) =>
+        [.. cut.FindAll(".sec-methods .asr .asr-title").Select(t => t.TextContent.Trim())];
 
-        var cut = RenderBody();
+    private static UserPasskeyInfo APasskey() =>
+        new([1, 2, 3], [4], new DateTimeOffset(2026, 10, 2, 0, 0, 0, TimeSpan.Zero), 0, null, false, false, false, [5], [6]);
 
-        cut.WaitForAssertion(() =>
-        {
-            // The rows stay — a vanished row reads as "no such feature" — but no link door is offered.
-            Assert.Equal(2, cut.FindAll(".sec-list .asr").Count);
-            Assert.Empty(cut.FindAll("form[action=\"/account/link-google\"]"));
-            Assert.Empty(cut.FindAll("form[action=\"/account/link-facebook\"]"));
-            Assert.DoesNotContain("Link Google", cut.Markup);
-            Assert.DoesNotContain("Link Facebook", cut.Markup);
-
-            // And it says so rather than sitting silently blank. Read the row's own state badge (#7147 —
-            // it used to be a detail line) — the section header is "Linked accounts", so a substring
-            // search over the whole markup would pass on the header alone and assert nothing.
-            Assert.Equal(
-                ["Unavailable", "Unavailable"],
-                cut.FindAll(".sec-providers .sec-provider-state").Select(e => e.TextContent.Trim()));
-        });
-    }
+    private IReadOnlyList<DockKey> DockKeys() =>
+        Services.GetRequiredService<ShellDockState>().Current!.Keys!;
 
     [Fact]
-    public void OneConfiguredProvider_OffersOnlyThatLinkButton()
+    public void TheMethods_AreOneList_InTheBoardsOrder()
     {
-        WireUp(FlowOSUser.CreatePlatformUser(SeedPhones.For("someone@studio.test"), "someone@studio.test"), [], "Google");
-
-        var cut = RenderBody();
-
-        cut.WaitForAssertion(() =>
-        {
-            Assert.Single(cut.FindAll("form[action=\"/account/link-google\"]"));
-            Assert.Empty(cut.FindAll("form[action=\"/account/link-facebook\"]"));
-
-            // Google connectable, Facebook absent from the deployment — in row order.
-            Assert.Equal(
-                ["Not linked", "Unavailable"],
-                cut.FindAll(".sec-providers .sec-provider-state").Select(e => e.TextContent.Trim()));
-        });
-    }
-
-    // Linked outranks unavailable. Pulling the credentials must not strand a binding the user already made:
-    // unlinking removes a stored row and never talks to the provider, so it cannot fail for a missing scheme.
-    [Fact]
-    public void LinkedProvider_StaysUnlinkable_AfterItsCredentialsAreRemoved()
-    {
-        WireUp(
-            FlowOSUser.CreatePlatformUser(SeedPhones.For("someone@studio.test"), "someone@studio.test"),
-            [new UserLoginInfo("Google", "g-123", "Google")]);
-
-        var cut = RenderBody();
-
-        cut.WaitForAssertion(() =>
-        {
-            Assert.Single(cut.FindAll("form[action=\"/account/unlink-google\"] button.sec-edit"));
-            Assert.Equal(
-                ["Linked", "Unavailable"],
-                cut.FindAll(".sec-providers .sec-provider-state").Select(e => e.TextContent.Trim()));
-        });
-    }
-
-    // #4718 — the canon violation itself: three native `<form method="post">` + submit-button rows on a
-    // surface whose page canon (#2132) ratified "no dock, each row saves itself inline." Two of the three
-    // (Display name, Phone number) are fixed here to instant-apply, matching StudioSettingsBody (#2648);
-    // Password stays native POST for a stated technical reason (SignInManager.RefreshSignInAsync's
-    // auth-cookie write), not because "it was always the pattern" — see the component spec.
-    [Fact]
-    public void RemainingRows_HaveNoNativeFormOrSaveButton_WherePlainDataWrites()
-    {
-        WireUp(FlowOSUser.CreatePlatformUser(SeedPhones.For("someone@studio.test"), "someone@studio.test"), []);
-        // #7147 — the password accordion is collapsed by default; the deep-link opens it so its form renders.
-        Services.GetRequiredService<NavigationManager>().NavigateTo("/me/settings?active=security&ok=password");
-
-        var cut = RenderBody();
-
-        cut.WaitForAssertion(() =>
-        {
-            // #5323 — the display-name door was deleted outright (dead: instant-apply since #4718, no
-            // caller). update-phone-number is untouched but has been unreachable since Phone went
-            // read-only (#5138) — a disabled field fires no change event, so nothing posts to it either.
-            Assert.Empty(cut.FindAll("form[action='/account/update-phone-number']"));
-            // The field still renders — just disabled, with no submit control of its own.
-            Assert.Single(cut.FindAll("input[name='PhoneNumber']"));
-        });
-
-        // The rows that stay native-POST, each for the SAME stated reason rather than by analogy: the write
-        // bumps the Identity SecurityStamp, so RefreshSignInAsync must re-issue the auth cookie, which a
-        // circuit cannot do past the handshake. Password since #4718, Email since #5015.
-        Assert.Single(cut.FindAll("form[action='/account/change-password']"));
-        Assert.Single(cut.FindAll("form[action='/account/change-email']"));
-    }
-
-    // #5015 — the row that did not exist. A host registered with a mistyped address and neither she nor
-    // anyone else could correct it; the letter went, correctly, to an address she does not read.
-    [Fact]
-    public void EmailRow_RendersTheAccountsAddress_AsANativePostRow()
-    {
-        WireUp(FlowOSUser.CreatePlatformUser(SeedPhones.For("someone@studio.test"), "someone@studio.test"), []);
-
-        var cut = RenderBody();
-
-        cut.WaitForAssertion(() =>
-        {
-            var field = cut.Find("form[action='/account/change-email'] input[name='Email']");
-            Assert.Equal("someone@studio.test", field.GetAttribute("value"));
-        });
-
-        // #5378 — the submit step is revealed by the header-row «Змінити» trigger, not rendered up front:
-        // it used to sit directly under the password field, reading as that field's own button rather than
-        // Email's. A row you cannot submit AT ALL is the defect #5015 was filed to fix, one layer up — this
-        // asserts the reveal makes it reachable, not that it renders unconditionally.
-        cut.Find(".sec-email-toggle").Click();
-
-        cut.WaitForAssertion(() =>
-        {
-            // :not([form]) excludes the resend note's button, which also renders as a type='submit'
-            // descendant of this form but owns a DIFFERENT one (form="resend-confirmation") explicitly —
-            // an unqualified selector would count it as this form's own and pass even if the real submit
-            // button were missing.
-            Assert.Single(cut.FindAll("form[action='/account/change-email'] button[type='submit']:not([form])"));
-        });
-    }
-
-    // The visible half of the re-authentication gate found in review. The endpoint refuses without it
-    // regardless, but a form that does not ASK for the password turns that refusal into a dead button —
-    // the person presses «Підтвердити» and is told their password is wrong, having been asked for none.
-    [Fact]
-    public void EmailRow_AsksForTheCurrentPassword_WhenTheAccountHasOne()
-    {
-        WireUp(FlowOSUser.CreatePlatformUser(SeedPhones.For("someone@studio.test"), "someone@studio.test"), [],
-            userStore: new PhoneCapableUserStore());
-
-        var cut = RenderBody();
-
-        // #5378 — the password step is gated behind the same reveal as the submit button above.
-        cut.Find(".sec-email-toggle").Click();
-
-        cut.WaitForAssertion(() =>
-        {
-            Assert.Single(cut.FindAll(
-                "form[action='/account/change-email'] input[name='CurrentPassword']"));
-            // The positive half in the same run: the row it guards is present, so a passing assertion
-            // above cannot be a selector that matched nothing in a form that never rendered.
-            Assert.Single(cut.FindAll("form[action='/account/change-email'] input[name='Email']"));
-        });
-    }
-
-    // #5138, caught in review by Zenbook — asserted by RENDER, not by the handler: ASP.NET Core's Blazor
-    // form-data mapper requires the CurrentPassword key present in the POST body regardless of C#-level
-    // nullability or defaults on ChangePasswordRequest, so the fact that must hold is about the markup
-    // this component emits, not about AccountEndpoints.HandleAddPassword's own binding. Before this, the
-    // branch existed only as an inline comment a future reader could delete as dead-looking markup —
-    // omitting the field entirely (what rendered before #5138) 400'd AddPasswordAsync on every submit for
-    // exactly the account this branch exists for.
-    [Fact]
-    public void PasswordForm_CarriesAHiddenCurrentPasswordField_WhenTheAccountHasNone()
-    {
-        WireUp(FlowOSUser.CreatePlatformUser(SeedPhones.For("social@studio.test"), "social@studio.test"), [],
-            userStore: new NoPasswordUserStore());
-        // #7147 — collapsed by default; the deep-link opens the accordion whose form this test inspects.
-        Services.GetRequiredService<NavigationManager>().NavigateTo("/me/settings?active=security&ok=password");
-
-        var cut = RenderBody();
-
-        cut.WaitForAssertion(() =>
-        {
-            var input = cut.Find("form[action='/account/change-password'] input[name='CurrentPassword']");
-            Assert.Equal("hidden", input.GetAttribute("type"));
-            Assert.Equal("", input.GetAttribute("value"));
-        });
-    }
-
-    // The resend is the only way back through the #4787 booking gate once EmailConfirmed is false, so its
-    // presence is the load-bearing half — a row that reports the state and offers no remedy is what the
-    // verify-email page already had, and what this issue was filed to fix.
-    [Fact]
-    public void UnconfirmedEmail_SaysSo_AndOffersTheResend()
-    {
-        var user = FlowOSUser.CreatePlatformUser(SeedPhones.For("unconfirmed@studio.test"), "unconfirmed@studio.test");
-        user.EmailConfirmed = false;
-        WireUp(user, []);
-
-        var cut = RenderBody();
-
-        cut.WaitForAssertion(() =>
-        {
-            Assert.DoesNotContain("sec-email-confirmed", cut.Markup);
-            // The form is a sibling of the note, not its parent (a <form> inside a <p> is auto-closed by
-            // the parser), so the two halves are asserted separately — and the button's form="…" must name
-            // the form that exists, or the key submits nothing and looks exactly like a working one.
-            var form = cut.Find("form[action='/account/resend-confirmation']");
-            var button = cut.Find(".sec-email-verify button[type='submit']");
-            Assert.Equal(form.GetAttribute("id"), button.GetAttribute("form"));
-        });
-    }
-
-    // #5600 — the confirmed state is a badge in the field's own header row now, not a full-row sentence
-    // under it (the shape UnconfirmedEmail_SaysSo_AndOffersTheResend above still asserts, unchanged).
-    [Fact]
-    public void ConfirmedEmail_ShowsTheBadgeBesideTheLabel_AndNoResend()
-    {
-        var user = FlowOSUser.CreatePlatformUser(SeedPhones.For("confirmed@studio.test"), "confirmed@studio.test");
-        user.EmailConfirmed = true;
-        WireUp(user, []);
-
-        var cut = RenderBody();
-
-        cut.WaitForAssertion(() =>
-        {
-            var badge = cut.Find(".sec-email-head .ctxbadge");
-            Assert.Contains("sec-email-confirmed", badge.GetAttribute("class"));
-            Assert.Empty(cut.FindAll(".sec-email-verify .sec-email-confirmed"));
-            Assert.Empty(cut.FindAll("form[action='/account/resend-confirmation']"));
-        });
-    }
-
-    // #5138 (DEC-116/DEC-117, reversed) — the row used to commit `Change` straight through
-    // UserManager.SetPhoneNumberAsync; this is the control that proves the write path is actually gone,
-    // not merely that a button is missing. A disabled input's own `disabled` attribute stops a real
-    // browser from ever firing this event, but bUnit dispatches it directly against the component, which
-    // is exactly why this is the test that would catch a write path silently left wired underneath.
-    [Fact]
-    public void PhoneNumberField_IsDisabled_AndCannotBeChangedThroughUserManager()
-    {
-        var user = FlowOSUser.CreatePlatformUser(SeedPhones.For("someone@studio.test"), "someone@studio.test");
-        var store = new PhoneCapableUserStore();
-        WireUp(user, [], userStore: store);
-
-        var cut = RenderBody();
-        cut.WaitForAssertion(() => Assert.Single(cut.FindAll("input[name='PhoneNumber']")));
-
-        var input = cut.Find("input[name='PhoneNumber']");
-        Assert.True(input.HasAttribute("disabled"));
-
-        input.Change("+380501234567");
-
-        // Nothing happened: no write reached the store, and the row shows no success/error banner at all
-        // — the control for "no write happened" rather than "a write happened and failed silently."
-        cut.WaitForAssertion(() =>
-        {
-            Assert.Null(store.SavedPhoneNumber);
-            Assert.DoesNotContain("flow-inline-message-success", cut.Markup);
-        });
-    }
-
-    // #5138 — the case the read-only field would otherwise leave silent: no verification bot configured
-    // (the WireUp default — see FlowOSTestContext's NullPlatformTelegramVerificationClient), so neither
-    // the "verify via Telegram" line nor the "verified" line renders, and a disabled field with no stated
-    // reason next to it is a hidden door (#3842), not a closed one.
-    [Fact]
-    public void PhoneNumberField_ShowsReadOnlyReason_WhenNoVerificationBotIsConfigured()
-    {
-        WireUp(FlowOSUser.CreatePlatformUser(SeedPhones.For("someone@studio.test"), "someone@studio.test"), []);
-
-        var cut = RenderBody();
-
-        cut.WaitForAssertion(() => Assert.Single(cut.FindAll(".sec-phone-verify")));
-        Assert.DoesNotContain("sec-edit", cut.Find(".sec-phone-verify").InnerHtml);
-    }
-
-    // The verified state still renders correctly once the field can no longer be edited away from it —
-    // there is no longer a "change drops verification" path to test, only that the state persists.
-    // #5600 — and it now renders as a badge in the field's own header row, not a full-row sentence below
-    // it (see .sec-phone-head in the component and the "Phone verification note" section of its spec).
-    [Fact]
-    public void PhoneNumberField_StaysVerified_WhenAlreadyConfirmed()
-    {
-        var user = FlowOSUser.CreatePlatformUser(SeedPhones.For("someone@studio.test"), "someone@studio.test");
-        user.PhoneNumber = "+380501110000";
-        user.PhoneNumberConfirmed = true;
-        WireUp(user, [], userStore: new PhoneCapableUserStore());
-        Services.AddScoped<FlowOS.Web.Telegram.IPlatformTelegramVerificationClient>(
-            _ => new AvailablePhoneVerificationClient());
-
-        var cut = RenderBody();
-
-        cut.WaitForAssertion(() =>
-        {
-            var badge = cut.Find(".sec-phone-head .ctxbadge");
-            Assert.Contains("sec-phone-verified", badge.GetAttribute("class"));
-            Assert.Empty(cut.FindAll(".sec-phone-verify .sec-phone-verified"));
-        });
-    }
-
-    // #5876 — the self-service escape a person whose Telegram is bound to a DIFFERENT actor never had:
-    // renders independent of PhoneConfirmedWithNumber (this account's phone is confirmed via SMS OTP
-    // here, not Telegram — DEC-126 ruling 2 — yet the platform binding is still active), because the
-    // action frees the Telegram account regardless of which channel confirmed the number on screen.
-    [Fact]
-    public void TelegramDisconnect_Renders_WhenAnActivePlatformBindingExists_EvenIfPhoneConfirmedByOtherMeans()
-    {
-        var user = FlowOSUser.CreatePlatformUser(SeedPhones.For("someone@studio.test"), "someone@studio.test");
-        user.PhoneNumber = "+380501110000";
-        user.PhoneNumberConfirmed = true;
-        WireUp(user, [], userStore: new PhoneCapableUserStore());
+        _fakePasskeys = [APasskey()];
+        WireUp(UserWithPhone(), [], "Google", "Facebook");
         Services.AddScoped<FlowOS.Web.Telegram.IPlatformTelegramVerificationClient>(
             _ => new AvailablePhoneVerificationClient(hasActiveBinding: true));
 
@@ -368,158 +54,424 @@ public sealed class SecuritySettingsBodyTests : FlowOSTestContext
 
         cut.WaitForAssertion(() =>
         {
-            Assert.Contains(
-                "sec-edit--danger",
-                cut.Find(".sec-phone-verify button.sec-edit").GetAttribute("class"));
+            Assert.Equal(["Phone", "Passkey", "Telegram", "Google", "Facebook", "E-mail and password"], Titles(cut).Where(t => t != "Add a passkey").ToArray());
+            Assert.Empty(cut.FindAll(".flow-panel"));
+            Assert.Equal("Ways to sign in", cut.Find(".sec-methods h2.sec-h").TextContent.Trim());
         });
     }
 
     [Fact]
-    public void TelegramDisconnect_IsAbsent_WhenNoActivePlatformBindingExists()
+    public void ThePhoneRule_IsTheLineUnderTheList()
     {
-        var user = FlowOSUser.CreatePlatformUser(SeedPhones.For("someone@studio.test"), "someone@studio.test");
-        user.PhoneNumber = "+380501110000";
-        user.PhoneNumberConfirmed = true;
-        WireUp(user, [], userStore: new PhoneCapableUserStore());
+        WireUp(UserWithPhone(), []);
+
+        var cut = RenderBody();
+
+        cut.WaitForAssertion(() => Assert.Equal(
+            "The phone is the account key: it can be changed, not removed. The other ways can be removed.",
+            cut.Find(".sec-methods .sec-rule").TextContent.Trim()));
+    }
+
+    [Fact]
+    public void WhileLoading_ShowsLoadingLine_NoRows()
+    {
+        WireUp(user: null, logins: null);
+
+        var cut = RenderBody();
+
+        Assert.Single(cut.FindAll(".sec-methods .sec-loading"));
+        Assert.Empty(cut.FindAll(".sec-methods .asr"));
+    }
+
+    [Fact]
+    public void PhoneRow_ReadsBackTheKeyMasked_AndNeverRemoves()
+    {
+        WireUp(UserWithPhone(), []);
+
+        var cut = RenderBody();
+
+        cut.WaitForAssertion(() =>
+        {
+            var row = cut.FindAll(".sec-methods .asr")[0];
+            Assert.Equal("+380 50 ••• 22 33 · key", row.QuerySelector(".asr-detail")!.TextContent.Trim());
+            Assert.Equal("Change", row.QuerySelector(".sec-phone-toggle")!.TextContent.Trim());
+            Assert.Empty(row.QuerySelectorAll("form"));                       // a key is changed, never removed
+            Assert.Empty(row.QuerySelectorAll(".sec-phone-unconfirmed"));
+        });
+    }
+
+    [Fact]
+    public void PhoneRow_WithNoNumber_SaysNotAdded_AndOffersAdd()
+    {
+        WireUp(UserWithoutPhone(), []);
+
+        var cut = RenderBody();
+
+        cut.WaitForAssertion(() =>
+        {
+            var row = cut.FindAll(".sec-methods .asr")[0];
+            Assert.Equal("not added", row.QuerySelector(".asr-detail")!.TextContent.Trim());
+            Assert.Equal("Add", row.QuerySelector(".sec-phone-toggle")!.TextContent.Trim());
+        });
+    }
+
+    [Fact]
+    public void PhoneRow_UnconfirmedNumber_CarriesTheNotConfirmedBadge()
+    {
+        WireUp(UserWithPhone(confirmed: false), []);
+
+        var cut = RenderBody();
+
+        cut.WaitForAssertion(() =>
+            Assert.Equal("not confirmed", cut.Find(".sec-methods .sec-phone-unconfirmed").TextContent.Trim()));
+    }
+
+    [Fact]
+    public void ChangingTheNumber_IsASheet_WhoseDockIsCancelAndSendCode()
+    {
+        WireUp(UserWithPhone(), []);
+
+        var cut = RenderBody();
+        cut.WaitForAssertion(() => Assert.NotEmpty(cut.FindAll(".sec-phone-toggle")));
+        Assert.Empty(cut.FindAll("input[name='NewPhoneNumber']"));            // not drawn until asked for
+
+        cut.Find(".sec-phone-toggle").Click();
+
+        cut.WaitForAssertion(() =>
+        {
+            Assert.Single(cut.FindAll("form[action='/account/change-phone-number'] input[name='NewPhoneNumber']"));
+            Assert.Equal("New number", cut.Find(".spc-title").TextContent.Trim());
+            Assert.Equal(["Cancel", "Send code"], DockKeys().Select(k => k.Label));
+        });
+    }
+
+    [Fact]
+    public void TheNumberSheet_AsksForThePassword_OnlyOfAnAccountThatHasOne()
+    {
+        WireUp(UserWithPhone(), []);
+        var cut = RenderBody();
+        cut.WaitForAssertion(() => Assert.NotEmpty(cut.FindAll(".sec-phone-toggle")));
+        cut.Find(".sec-phone-toggle").Click();
+        cut.WaitForAssertion(() => Assert.Single(cut.FindAll("input[name='CurrentPassword']")));
+    }
+
+    [Fact]
+    public void TheNumberSheet_AsksForNoPassword_WhenTheAccountHasNone()
+    {
+        WireUp(UserWithPhone(), [], userStore: new NoPasswordUserStore());
+        var cut = RenderBody();
+        cut.WaitForAssertion(() => Assert.NotEmpty(cut.FindAll(".sec-phone-toggle")));
+        cut.Find(".sec-phone-toggle").Click();
+        cut.WaitForAssertion(() =>
+        {
+            Assert.Single(cut.FindAll("input[name='NewPhoneNumber']"));
+            Assert.Empty(cut.FindAll("input[name='CurrentPassword']"));
+        });
+    }
+
+    // #5408/DEC-126 — the redirect back from «Надіслати код» carries phase=code: the sheet is on its second step already.
+    [Fact]
+    public void TheNumberSheet_OpensOnTheCodeStep_WhenTheRedirectCarriesPhaseCode()
+    {
+        WireUp(UserWithPhone(), []);
+        Services.GetRequiredService<NavigationManager>().NavigateTo("/settings?active=security&phase=code&phone=%2B380501112233");
+
+        var cut = RenderBody();
+
+        cut.WaitForAssertion(() =>
+        {
+            Assert.Single(cut.FindAll("form[action='/account/change-phone-number/confirm'] input[name='Code']"));
+            Assert.Empty(cut.FindAll("input[name='NewPhoneNumber']"));
+            Assert.Equal(["Cancel", "Confirm"], DockKeys().Select(k => k.Label));
+        });
+    }
+
+    [Fact]
+    public void TheNumberSheet_OpensOnAPhoneError_SoTheMessageShowsNextToTheField()
+    {
+        WireUp(UserWithPhone(), []);
+        Services.GetRequiredService<NavigationManager>().NavigateTo("/settings?active=security&error=phone_number_invalid");
+
+        var cut = RenderBody();
+
+        cut.WaitForAssertion(() => Assert.NotEmpty(cut.FindAll("input[name='NewPhoneNumber']")));
+    }
+
+    [Fact]
+    public void CancelOnTheNumberSheet_ClosesIt()
+    {
+        WireUp(UserWithPhone(), []);
+        var cut = RenderBody();
+        cut.WaitForAssertion(() => Assert.NotEmpty(cut.FindAll(".sec-phone-toggle")));
+        cut.Find(".sec-phone-toggle").Click();
+        cut.WaitForAssertion(() => Assert.NotEmpty(cut.FindAll("input[name='NewPhoneNumber']")));
+
+        cut.InvokeAsync(() => DockKeys()[0].OnClick.InvokeAsync());
+
+        cut.WaitForAssertion(() => Assert.Empty(cut.FindAll("input[name='NewPhoneNumber']")));
+    }
+
+    [Fact]
+    public void TelegramRow_WithABinding_OffersDisconnect_AndClickReleasesIt()
+    {
+        WireUp(UserWithPhone(), [], userStore: new PhoneCapableUserStore());
+        var client = new AvailablePhoneVerificationClient(hasActiveBinding: true);
+        Services.AddScoped<FlowOS.Web.Telegram.IPlatformTelegramVerificationClient>(_ => client);
+
+        var cut = RenderBody();
+        cut.WaitForAssertion(() =>
+        {
+            Assert.Equal("sign-in codes", cut.FindAll(".sec-methods .asr")[1].QuerySelector(".asr-detail")!.TextContent.Trim());
+            Assert.Contains("sec-act--danger", cut.Find(".sec-telegram-disconnect").GetAttribute("class"));
+        });
+
+        cut.Find(".sec-telegram-disconnect").Click();
+
+        cut.WaitForAssertion(() =>
+        {
+            Assert.True(client.DisconnectCalled);
+            Assert.Empty(cut.FindAll(".sec-telegram-disconnect"));
+            Assert.Single(cut.FindAll(".sec-telegram-connect"));               // the row stays, now «not connected»
+        });
+    }
+
+    [Fact]
+    public void TelegramRow_WithoutABinding_OffersConnect()
+    {
+        WireUp(UserWithPhone(), []);
         Services.AddScoped<FlowOS.Web.Telegram.IPlatformTelegramVerificationClient>(
             _ => new AvailablePhoneVerificationClient(hasActiveBinding: false));
 
         var cut = RenderBody();
 
-        cut.WaitForAssertion(() => Assert.NotEmpty(cut.FindAll(".sec-phone-head .ctxbadge")));
-        Assert.Empty(cut.FindAll(".sec-phone-verify"));
-    }
-
-    [Fact]
-    public void TelegramDisconnect_Click_RevokesTheBinding_AndTheActionDisappears()
-    {
-        var user = FlowOSUser.CreatePlatformUser(SeedPhones.For("someone@studio.test"), "someone@studio.test");
-        user.PhoneNumber = "+380501110000";
-        user.PhoneNumberConfirmed = true;
-        WireUp(user, [], userStore: new PhoneCapableUserStore());
-        var client = new AvailablePhoneVerificationClient(hasActiveBinding: true);
-        Services.AddScoped<FlowOS.Web.Telegram.IPlatformTelegramVerificationClient>(_ => client);
-
-        var cut = RenderBody();
-        cut.WaitForAssertion(() => Assert.NotEmpty(cut.FindAll(".sec-phone-verify button.sec-edit")));
-
-        cut.Find(".sec-phone-verify button.sec-edit").Click();
-
         cut.WaitForAssertion(() =>
         {
-            Assert.True(client.DisconnectCalled);
-            Assert.Empty(cut.FindAll(".sec-phone-verify"));
+            Assert.Empty(cut.FindAll(".sec-telegram-disconnect"));
+            Assert.Equal("Connect", cut.Find(".sec-telegram-connect").TextContent.Trim());
         });
     }
 
-    // #7147 — the confirmed badge rides the LABEL line (inside FlowLineField's <label>, via LabelAddon) and the
-    // «Змінити номер» toggle sits on the input row as a direct child of the head, so the two no longer share a
-    // line or a wrapper. Both halves asserted in one render: a badge that is merely present, or a toggle
-    // that is merely present, would pass either alone.
+    // DEC-101/ADR-0005 — a stand with no platform bot shows nothing rather than a dead link.
     [Fact]
-    public void PhoneBadge_RidesTheLabelLine_AndTheToggleSitsOnTheInputRow()
+    public void TelegramRow_IsAbsent_WhenNoBotIsConfiguredAndNothingIsBound()
     {
-        var user = FlowOSUser.CreatePlatformUser(SeedPhones.For("someone@studio.test"), "someone@studio.test");
-        user.PhoneNumber = "+380501110000";
-        user.PhoneNumberConfirmed = true;
-        WireUp(user, [], userStore: new PhoneCapableUserStore());
-        Services.AddScoped<FlowOS.Web.Telegram.IPlatformTelegramVerificationClient>(
-            _ => new AvailablePhoneVerificationClient());
+        WireUp(UserWithPhone(), []);
+
+        var cut = RenderBody();
+
+        cut.WaitForAssertion(() => Assert.NotEmpty(cut.FindAll(".sec-methods .asr")));
+        Assert.DoesNotContain("Telegram", Titles(cut));
+    }
+
+    [Fact]
+    public void Providers_LinkedOneUnlinks_ConfiguredOneLinks_AndNeitherIsAFormInsideAFlowPanel()
+    {
+        WireUp(UserWithPhone(), [new UserLoginInfo("Google", "g-123", "Google")], "Google", "Facebook");
 
         var cut = RenderBody();
 
         cut.WaitForAssertion(() =>
         {
-            var label = cut.Find(".sec-phone-head label.lf-label");
-            Assert.Contains("ctxbadge", label.QuerySelector(".sec-phone-verified")!.GetAttribute("class"));
-            Assert.Empty(label.QuerySelectorAll(".sec-phone-toggle"));
-            Assert.NotNull(cut.Find(".sec-phone-head > .sec-phone-toggle"));
-            Assert.Empty(cut.FindAll(".sec-phone-actions"));
+            var unlink = cut.Find("form[action=\"/account/unlink-google\"] button.sec-act");
+            Assert.Contains("sec-act--danger", unlink.GetAttribute("class"));
+            Assert.Equal("Remove", unlink.TextContent.Trim());
+            Assert.Equal("Add", cut.Find("form[action=\"/account/link-facebook\"] button.sec-act").TextContent.Trim());
+            Assert.Empty(cut.FindAll(".flow-panel"));
         });
     }
 
     [Fact]
-    public void EmailBadge_RidesTheLabelLine_AndTheToggleSitsOnTheInputRow()
+    public void Providers_ReadTheirState_AsADetailLine()
     {
-        var user = FlowOSUser.CreatePlatformUser(SeedPhones.For("someone@studio.test"), "someone@studio.test");
-        user.EmailConfirmed = true;
-        WireUp(user, []);
+        WireUp(UserWithPhone(), [new UserLoginInfo("Google", "g-123", "Google")], "Google", "Facebook");
 
         var cut = RenderBody();
 
         cut.WaitForAssertion(() =>
         {
-            var label = cut.Find(".sec-email-head label.lf-label");
-            Assert.Contains("ctxbadge", label.QuerySelector(".sec-email-confirmed")!.GetAttribute("class"));
-            Assert.Empty(label.QuerySelectorAll(".sec-email-toggle"));
-            Assert.NotNull(cut.Find(".sec-email-head > .sec-email-toggle"));
-            Assert.Empty(cut.FindAll(".sec-email-actions"));
+            Assert.Equal("connected", RowDetail(cut, "Google"));
+            Assert.Equal("not connected", RowDetail(cut, "Facebook"));
         });
     }
 
-    // #7147 — an unconfirmed address carries no badge at all (the resend note says so instead).
     [Fact]
-    public void EmailBadge_IsAbsent_WhenTheAddressIsNotConfirmed()
+    public void AnUnconfiguredProvider_ReadsUnavailable_AndOffersNoAction()
     {
-        var user = FlowOSUser.CreatePlatformUser(SeedPhones.For("someone@studio.test"), "someone@studio.test");
+        WireUp(UserWithPhone(), [], "Google");
+
+        var cut = RenderBody();
+
+        cut.WaitForAssertion(() =>
+        {
+            Assert.Equal("unavailable right now", RowDetail(cut, "Facebook"));
+            Assert.Empty(cut.FindAll("form[action=\"/account/link-facebook\"]"));
+            Assert.Empty(cut.FindAll("form[action=\"/account/unlink-facebook\"]"));
+            Assert.NotEmpty(cut.FindAll("form[action=\"/account/link-google\"]"));
+        });
+    }
+
+    // #3842 — a linked provider stays unlinkable after its scheme is removed from this installation.
+    [Fact]
+    public void ALinkedProvider_StaysUnlinkable_AfterItsSchemeIsRemoved()
+    {
+        WireUp(UserWithPhone(), [new UserLoginInfo("Google", "g-123", "Google")]);
+
+        var cut = RenderBody();
+
+        cut.WaitForAssertion(() =>
+        {
+            Assert.Single(cut.FindAll("form[action=\"/account/unlink-google\"] button.sec-act"));
+            Assert.Equal("connected", RowDetail(cut, "Google"));
+        });
+    }
+
+    [Fact]
+    public void Passkey_RowPerKey_RemovesByNativePost_AndAnotherCanBeAdded()
+    {
+        _fakePasskeys = [APasskey()];
+        WireUp(UserWithPhone(), []);
+
+        var cut = RenderBody();
+
+        cut.WaitForAssertion(() =>
+        {
+            Assert.Equal("Remove", cut.Find("form[action='/account/passkey/remove'] button.sec-act--danger").TextContent.Trim());
+            Assert.Single(cut.FindAll("[data-passkey='register']"));
+        });
+    }
+
+    // #7147 — with no passkey registered the row says so and offers the add control, hidden until the browser has WebAuthn.
+    [Fact]
+    public void Passkey_WithNone_SaysNotAdded_AndOffersAHiddenAdd()
+    {
+        _fakePasskeys = [];
+        WireUp(UserWithPhone(), []);
+
+        var cut = RenderBody();
+
+        cut.WaitForAssertion(() =>
+        {
+            Assert.Equal("not added", RowDetail(cut, "Passkey"));
+            Assert.True(cut.Find("[data-passkey='register']").HasAttribute("hidden"));
+        });
+    }
+
+    [Fact]
+    public void WhenPasskeysAreUnsupported_TheRowIsAbsent_AndTheRestKeepsItsOrder()
+    {
+        _fakePasskeys = null;
+        WireUp(UserWithPhone(), [], "Google");
+
+        var cut = RenderBody();
+
+        cut.WaitForAssertion(() =>
+        {
+            Assert.DoesNotContain("Passkey", Titles(cut));
+            Assert.Empty(cut.FindAll("[data-passkey]"));
+            Assert.Equal(["Phone", "Google", "Facebook", "E-mail and password"], Titles(cut));
+        });
+    }
+
+    [Fact]
+    public void EmailRow_ReadsTheAddress_AndChangeOpensTheSheet()
+    {
+        WireUp(UserWithPhone(), []);
+
+        var cut = RenderBody();
+        cut.WaitForAssertion(() => Assert.Equal("someone@studio.test", RowDetail(cut, "E-mail and password")));
+        Assert.Empty(cut.FindAll("input[name='Email']"));
+
+        cut.Find(".sec-email-toggle").Click();
+
+        cut.WaitForAssertion(() =>
+        {
+            // «New e-mail» starts empty: a field with the current address in it and «Save» posts the address back unchanged.
+            Assert.True(string.IsNullOrEmpty(cut.Find("form[action='/account/change-email'] input[name='Email']").GetAttribute("value")));
+            Assert.Single(cut.FindAll("form[action='/account/change-email'] input[name='CurrentPassword']"));
+            Assert.Equal(["Cancel", "Save"], DockKeys().Select(k => k.Label));
+        });
+    }
+
+    [Fact]
+    public void EmailSheet_UnconfirmedAddress_SaysSo_AndOffersTheResend()
+    {
+        var user = UserWithPhone("unconfirmed@studio.test");
         user.EmailConfirmed = false;
         WireUp(user, []);
 
         var cut = RenderBody();
+        cut.WaitForAssertion(() => Assert.NotEmpty(cut.FindAll(".sec-email-unconfirmed")));
+        cut.Find(".sec-email-toggle").Click();
 
         cut.WaitForAssertion(() =>
         {
-            Assert.NotNull(cut.Find(".sec-email-head > .sec-email-toggle"));
-            Assert.Empty(cut.FindAll(".sec-email-head .ctxbadge"));
+            // The button's form="…" must name the form that exists, or it submits nothing and looks exactly like a working one.
+            var form = cut.Find("form[action='/account/resend-confirmation']");
+            var button = cut.Find(".sec-link[type='submit']");
+            Assert.Equal(form.GetAttribute("id"), button.GetAttribute("form"));
         });
     }
 
-    // #7147 — a provider's state is a badge on the title line; no detail line is left under it, and the
-    // action button is in the same row.
     [Fact]
-    public void ProviderState_IsABadgeOnTheTitleLine_NotADetailLine()
+    public void EmailSheet_ConfirmedAddress_OffersNoResend()
     {
-        WireUp(
-            FlowOSUser.CreatePlatformUser(SeedPhones.For("someone@studio.test"), "someone@studio.test"),
-            [new UserLoginInfo("Google", "g-123", "Google")],
-            "Google", "Facebook");
+        var user = UserWithPhone("confirmed@studio.test");
+        user.EmailConfirmed = true;
+        WireUp(user, []);
+
+        var cut = RenderBody();
+        cut.WaitForAssertion(() => Assert.NotEmpty(cut.FindAll(".sec-email-toggle")));
+        Assert.Empty(cut.FindAll(".sec-email-unconfirmed"));
+        cut.Find(".sec-email-toggle").Click();
+
+        cut.WaitForAssertion(() =>
+        {
+            Assert.NotEmpty(cut.FindAll("input[name='Email']"));
+            Assert.Empty(cut.FindAll("form[action='/account/resend-confirmation']"));
+        });
+    }
+
+    // Owner 2026-10-23: an account with no password cannot change its e-mail until the Telegram-code confirmation exists —
+    // the sheet says so, offers no field it would not accept, and «Save» is off.
+    [Fact]
+    public void EmailSheet_OfAnAccountWithNoPassword_SaysWhy_AndSavesNothing()
+    {
+        WireUp(UserWithPhone(), [], userStore: new NoPasswordUserStore());
+
+        var cut = RenderBody();
+        cut.WaitForAssertion(() => Assert.NotEmpty(cut.FindAll(".sec-email-toggle")));
+        cut.Find(".sec-email-toggle").Click();
+
+        cut.WaitForAssertion(() =>
+        {
+            Assert.Empty(cut.FindAll("form[action='/account/change-email']"));
+            Assert.Equal(
+                "Set a password first or confirm through Telegram — coming soon.",
+                cut.Find(".sec-why").TextContent.Trim());
+            Assert.False(DockKeys()[1].Enabled);
+        });
+    }
+
+    [Fact]
+    public void PasswordForm_CarriesAHiddenCurrentPasswordField_WhenTheAccountHasNone()
+    {
+        WireUp(UserWithPhone(), [], userStore: new NoPasswordUserStore());
+        Services.GetRequiredService<NavigationManager>().NavigateTo("/settings?active=security&ok=password");
 
         var cut = RenderBody();
 
         cut.WaitForAssertion(() =>
         {
-            var google = cut.FindAll(".sec-providers .asr")[0];
-            Assert.Equal("Linked", google.QuerySelector(".asr-titleline .sec-provider-state")!.TextContent.Trim());
-            Assert.Empty(google.QuerySelectorAll(".asr-detail"));
-            Assert.NotNull(google.QuerySelector(".asr-trailing button.sec-edit"));
-            Assert.Contains("sec-badge--muted",
-                cut.FindAll(".sec-providers .asr")[1].QuerySelector(".sec-provider-state")!.GetAttribute("class"));
+            var input = cut.Find("form[action='/account/change-password'] input[name='CurrentPassword']");
+            Assert.Equal("hidden", input.GetAttribute("type"));
         });
     }
 
-    // #7147 — with no passkey registered the section is the hint and the add button, nothing else.
-    [Fact]
-    public void Passkeys_HaveNoEmptyStateText()
-    {
-        _fakePasskeys = [];
-        WireUp(FlowOSUser.CreatePlatformUser(SeedPhones.For("free@studio.test"), "free@studio.test"), []);
-
-        var cut = RenderBody();
-
-        cut.WaitForAssertion(() =>
-        {
-            Assert.NotEmpty(cut.FindAll(".sec-passkeys [data-passkey='register']"));
-            Assert.Empty(cut.FindAll(".sec-passkey-empty"));
-            Assert.DoesNotContain("No passkeys yet", cut.Markup);
-        });
-    }
-
-    // #7147 — the three form submits are the one row-action key, not a standalone primary button.
     [Fact]
     public void PasswordSubmit_IsTheRowActionKey_NotAPrimaryButton()
     {
-        WireUp(FlowOSUser.CreatePlatformUser(SeedPhones.For("free@studio.test"), "free@studio.test"), []);
-        Services.GetRequiredService<NavigationManager>().NavigateTo("/me/settings?active=security&ok=password");
+        WireUp(UserWithPhone(), []);
+        Services.GetRequiredService<NavigationManager>().NavigateTo("/settings?active=security&ok=password");
 
         var cut = RenderBody();
 
@@ -527,74 +479,151 @@ public sealed class SecuritySettingsBodyTests : FlowOSTestContext
         {
             var submit = cut.Find("form.sec-pw button[type='submit']");
             Assert.Contains("sec-edit", submit.GetAttribute("class"));
-            Assert.Contains("sec-submit", submit.GetAttribute("class"));
             Assert.DoesNotContain("flow-button-primary", submit.GetAttribute("class"));
         });
     }
 
-    // DEC-152 — the primary row's own button now opens the #5408/DEC-126 "Change number" form directly
-    // (SMS is primary), replacing the pre-DEC-152 Telegram deep-link mint. Asserted on the label AND
-    // the resulting form, because the label is what a person reads and the form appearing is what
-    // actually happens — the same reasoning SignInDoorChannelsTests applies to the sign-in door's own
-    // FormAction assertion.
+    // #8354 — «Приватність» is a screen of its own now: a row that links to it, and no accordion that holds it.
     [Fact]
-    public void PrimaryVerifyButton_IsLabelledSms_AndOpensTheChangeNumberForm()
+    public void Privacy_IsARowThatLinksToItsOwnScreen_NotAnAccordion()
     {
-        WireUp(FlowOSUser.CreatePlatformUser(SeedPhones.For("someone@studio.test"), "someone@studio.test"), []);
-        Services.AddScoped<FlowOS.Web.Telegram.IPlatformTelegramVerificationClient>(
-            _ => new AvailablePhoneVerificationClient());
-
-        var cut = RenderBody();
-
-        var primary = cut.Find(".sec-phone-verify:not(.flow-muted)");
-        var button = primary.QuerySelector("button.sec-edit")!;
-        Assert.Contains("SMS", button.TextContent);
-
-        button.Click();
-
-        cut.WaitForAssertion(() =>
-            Assert.Single(cut.FindAll("form[action='/account/change-phone-number'] input[name='NewPhoneNumber']")));
-    }
-
-    // #5877/DEC-152 — the refusal a person hits when their Telegram account already vouches for a
-    // DIFFERENT FlowOS account happens inside the bot's webhook and never round-trips to this circuit,
-    // so the pointer to the Telegram escape has to render unconditionally next to the SMS button rather
-    // than react to a failure this component can never observe. DEC-152 swapped which channel this hint
-    // names — it now points AT Telegram, not away from it.
-    [Fact]
-    public void TroubleWithSmsHint_RendersBesideTheVerifyButton_AndIsLabelledTelegram()
-    {
-        WireUp(FlowOSUser.CreatePlatformUser(SeedPhones.For("someone@studio.test"), "someone@studio.test"), []);
-        Services.AddScoped<FlowOS.Web.Telegram.IPlatformTelegramVerificationClient>(
-            _ => new AvailablePhoneVerificationClient());
+        WireUp(UserWithPhone(), []);
 
         var cut = RenderBody();
 
         cut.WaitForAssertion(() =>
         {
-            var hint = cut.Find(".sec-phone-verify.flow-muted");
-            var button = hint.QuerySelector("button.sec-edit");
-            Assert.NotNull(button);
-            Assert.Contains("Telegram", button!.TextContent);
+            var row = cut.Find(".sec-privacy a.asr");
+            Assert.Equal("/settings?active=privacy", row.GetAttribute("href"));
+            Assert.Equal("cookies, a copy of your data, deletion", row.QuerySelector(".asr-detail")!.TextContent.Trim());
+            Assert.Equal(["Password"], cut.FindAll("button.fac-head").Select(b => b.TextContent.Replace("+", "").Replace("−", "").Trim()));
         });
     }
 
-    // The hint must not appear once the read-only-no-bot branch takes over — it is a second line inside
-    // the SAME @if as the SMS button, and the .Single assertion in
-    // PhoneNumberField_ShowsReadOnlyReason_WhenNoVerificationBotIsConfigured above already guards that,
-    // but this asserts the positive shape directly: exactly two lines while the branch is live (the
-    // verify note itself, plus this hint), not one.
     [Fact]
-    public void TroubleWithSmsHint_RendersAlongsideTheVerifyNote_NotInPlaceOfIt()
+    public void WithNoDeepLink_ThePasswordAccordionIsCollapsed_AndAPasswordRedirectOpensIt()
     {
-        WireUp(FlowOSUser.CreatePlatformUser(SeedPhones.For("someone@studio.test"), "someone@studio.test"), []);
-        Services.AddScoped<FlowOS.Web.Telegram.IPlatformTelegramVerificationClient>(
-            _ => new AvailablePhoneVerificationClient());
+        WireUp(UserWithPhone(), []);
+        var closed = RenderBody();
+        closed.WaitForAssertion(() => Assert.False(IsExpanded(closed, "Password")));
+
+        Services.GetRequiredService<NavigationManager>().NavigateTo("/settings?active=security&ok=password");
+        var open = RenderBody();
+
+        open.WaitForAssertion(() => Assert.True(IsExpanded(open, "Password")));
+    }
+
+
+    // The dock key submits the sheet's OWN form: the id it names must be the id of the form that is on screen, or the key
+    // looks pressed and posts nothing.
+    [Fact]
+    public void TheDockConfirmKey_SubmitsTheForm_ThatIsOnScreen()
+    {
+        WireUp(UserWithPhone(), []);
+        var cut = RenderBody();
+        cut.WaitForAssertion(() => Assert.NotEmpty(cut.FindAll(".sec-phone-toggle")));
+        cut.Find(".sec-phone-toggle").Click();
+        cut.WaitForAssertion(() => Assert.NotEmpty(cut.FindAll("form[action='/account/change-phone-number']")));
+        var formId = cut.Find("form[action='/account/change-phone-number']").GetAttribute("id");
+
+        cut.InvokeAsync(() => DockKeys()[1].OnClick.InvokeAsync());
+
+        cut.WaitForAssertion(() =>
+            Assert.Contains(JSInterop.Invocations, i => i.Identifier == "flowosSubmitForm" && formId!.Equals(i.Arguments[0]?.ToString(), StringComparison.Ordinal)));
+    }
+
+    [Fact]
+    public void TheEmailDockSaveKey_SubmitsTheEmailForm()
+    {
+        WireUp(UserWithPhone(), []);
+        var cut = RenderBody();
+        cut.WaitForAssertion(() => Assert.NotEmpty(cut.FindAll(".sec-email-toggle")));
+        cut.Find(".sec-email-toggle").Click();
+        cut.WaitForAssertion(() => Assert.NotEmpty(cut.FindAll("form[action='/account/change-email']")));
+        var formId = cut.Find("form[action='/account/change-email']").GetAttribute("id");
+
+        cut.InvokeAsync(() => DockKeys()[1].OnClick.InvokeAsync());
+
+        cut.WaitForAssertion(() =>
+            Assert.Contains(JSInterop.Invocations, i => i.Identifier == "flowosSubmitForm" && formId!.Equals(i.Arguments[0]?.ToString(), StringComparison.Ordinal)));
+    }
+
+    // A failed e-mail change comes back to the sheet it was made in, with the message drawn IN the sheet (the list is under its scrim).
+    [Theory]
+    [InlineData("password_incorrect")]
+    [InlineData("email_taken")]
+    [InlineData("email_unchanged")]
+    public void AFailedEmailChange_ReopensTheEmailSheet_WithTheMessageInIt(string error)
+    {
+        WireUp(UserWithPhone(), []);
+        Services.GetRequiredService<NavigationManager>().NavigateTo($"/settings?active=security&error={error}");
 
         var cut = RenderBody();
 
-        cut.WaitForAssertion(() => Assert.Equal(2, cut.FindAll(".sec-phone-verify").Count));
+        cut.WaitForAssertion(() =>
+        {
+            Assert.NotEmpty(cut.FindAll("form[action='/account/change-email']"));
+            Assert.Single(cut.FindAll(".flow-inline-message-error"));
+            Assert.NotNull(cut.Find(".sec .flow-inline-message-error"));      // inside the sheet, not on the list behind it
+        });
     }
+
+    [Fact]
+    public void AFailedPhoneChange_DrawsTheMessageInTheSheet_NotBehindIt()
+    {
+        WireUp(UserWithPhone(), []);
+        Services.GetRequiredService<NavigationManager>().NavigateTo("/settings?active=security&error=phone_number_invalid");
+
+        var cut = RenderBody();
+
+        cut.WaitForAssertion(() =>
+        {
+            Assert.NotEmpty(cut.FindAll("input[name='NewPhoneNumber']"));
+            Assert.Single(cut.FindAll(".flow-inline-message-error"));
+            Assert.NotNull(cut.Find(".spc .flow-inline-message-error"));
+        });
+    }
+
+    // The sheet is drawn only once the account's data is in, or it would ask for no password for an account that has one.
+    [Fact]
+    public void TheNumberSheet_ForAnAccountWithAPassword_NeverRendersWithoutThePasswordField()
+    {
+        WireUp(UserWithPhone(), []);
+        Services.GetRequiredService<NavigationManager>().NavigateTo("/settings?active=security&error=phone_password_incorrect");
+
+        var cut = RenderBody();
+
+        cut.WaitForAssertion(() => Assert.Single(cut.FindAll("input[name='CurrentPassword']")));
+    }
+
+    // Cancelling a sheet the redirect opened takes the redirect's state out of the address, or a reload opens it again.
+    [Fact]
+    public void CancellingTheCodeStep_TakesPhaseOutOfTheAddress()
+    {
+        WireUp(UserWithPhone(), []);
+        var nav = Services.GetRequiredService<NavigationManager>();
+        nav.NavigateTo("/settings?active=security&phase=code&phone=%2B380501112233");
+        var cut = RenderBody();
+        cut.WaitForAssertion(() => Assert.NotEmpty(cut.FindAll("input[name='Code']")));
+
+        cut.InvokeAsync(() => DockKeys()[0].OnClick.InvokeAsync());
+
+        cut.WaitForAssertion(() =>
+        {
+            Assert.DoesNotContain("phase=", nav.Uri);
+            Assert.DoesNotContain("phone=", nav.Uri);
+            Assert.Contains("active=security", nav.Uri);
+            Assert.Empty(cut.FindAll("input[name='Code']"));
+        });
+    }
+
+    private static string RowDetail(IRenderedComponent<SecuritySettingsBody> cut, string title) =>
+        cut.FindAll(".sec-methods .asr")
+            .First(r => r.QuerySelector(".asr-title")!.TextContent.Trim() == title)
+            .QuerySelector(".asr-detail")!.TextContent.Trim();
+
+    private static bool IsExpanded(IRenderedComponent<SecuritySettingsBody> cut, string label) =>
+        cut.FindAll("button.fac-head").First(b => b.TextContent.Contains(label)).GetAttribute("aria-expanded") == "true";
 
     private sealed class AvailablePhoneVerificationClient(bool hasActiveBinding = false)
         : FlowOS.Web.Telegram.IPlatformTelegramVerificationClient
@@ -640,14 +669,12 @@ public sealed class SecuritySettingsBodyTests : FlowOSTestContext
         string[] configuredProviders,
         IUserStore<FlowOSUser>? userStore)
     {
-        var principal = new ClaimsPrincipal(new ClaimsIdentity([new Claim(ClaimTypes.Name, "Someone")], "test"));
+        var principal = new ClaimsPrincipal(new ClaimsIdentity([new Claim(ClaimTypes.Name, "Someone"), new Claim(FlowClaimTypes.PhoneConfirmed, "true")], "test"));
         var authState = Task.FromResult(new AuthenticationState(principal));
         Services.AddSingleton<AuthenticationStateProvider>(new FixedAuthStateProvider(authState));
         Services.AddSingleton<UserManager<FlowOSUser>>(new FakeUserManager(user, logins, userStore ?? new NullUserStore(), _fakePasskeys));
         Services.AddSingleton<IAuthenticationSchemeProvider>(
             new FakeAuthenticationSchemeProvider(configuredProviders));
-        // #7054 — a visit with no deep-link expands «Приватність» too, which mounts PrivacySettingsBody.
-        Services.AddSingleton(NSubstitute.Substitute.For<FlowOS.Web.Privacy.IPrivacyRequestClient>());
     }
 
     // #4718 — the phone-number row now calls UserManager.SetPhoneNumberAsync directly (no HTTP redirect to
@@ -751,216 +778,61 @@ public sealed class SecuritySettingsBodyTests : FlowOSTestContext
         public Task<FlowOSUser?> FindByNameAsync(string normalizedUserName, CancellationToken ct) => throw new NotSupportedException();
     }
 
-    // #5153 — the gate owes an explanation, and it shipped without one. The owner's first live look
-    // reported «не совсем понятно что требуется ввести номер телефона для разблокировки»: every
-    // category dimmed, the dock locked, and nothing on screen saying those were one fact.
+    // #5153 — the gate owes an explanation, and it shipped without one: every category dimmed, the dock locked, and nothing on
+    // screen saying those were one fact. #8354 — board SecurityStates: ONE line and its action beside it.
     [Fact]
-    public void WhileTheKeyGateHolds_TheSurfaceExplainsWhy()
+    public void WhileTheKeyGateHolds_TheSurfaceSaysWhat_AndOffersToAddTheNumber()
     {
-        WireUp(FlowOSUser.CreatePlatformUser(SeedPhones.For("held@studio.test"), "held@studio.test"), []);
-        Services.GetRequiredService<FlowOS.Web.Components.ShellGateState>().SetHardGate(true, "security");
+        WireUp(UserWithoutPhone("held@studio.test"), []);
+        Services.GetRequiredService<ShellGateState>().SetHardGate(true, "security");
 
         var cut = RenderBody();
 
-        Assert.NotEmpty(cut.FindAll(".sec-gate"));
-    }
-
-    // #6952/#7116 — the key gate's ONE required action is confirming the phone, so its section must be on
-    // screen without a click: the phone section is flat now, so no «+» can sit between the person and it.
-    [Fact]
-    public void WhileTheKeyGateHolds_ThePhoneSectionIsOnScreen_SoTheNumberIsReachable()
-    {
-        WireUp(FlowOSUser.CreatePlatformUser(SeedPhones.For("held@studio.test"), "held@studio.test"), []);
-        Services.GetRequiredService<FlowOS.Web.Components.ShellGateState>().SetHardGate(true, "security");
-
-        var cut = Render<SecuritySettingsBody>();
-
         cut.WaitForAssertion(() =>
         {
-            Assert.Single(cut.FindAll("input[name='PhoneNumber']"));
-            Assert.DoesNotContain(cut.FindAll("button.fac-head"), b => b.TextContent.Contains("Phone number"));
+            Assert.Equal("Add a phone number — it is the key to your account", cut.Find(".sec-gate .sec-gate-t").TextContent.Trim());
+            Assert.Equal("Add number ›", cut.Find(".sec-gate .sec-gate-act").TextContent.Trim());
         });
+
+        cut.Find(".sec-gate-act").Click();
+
+        cut.WaitForAssertion(() => Assert.NotEmpty(cut.FindAll("input[name='NewPhoneNumber']")));
     }
 
-    // The control, and it is the half that matters more here: a banner that shows ALWAYS would pass the
-    // test above while telling every person who ever opens their own settings that the product is
-    // locked — a worse defect than the silence it replaces, and one no screenshot of the gated state
-    // would reveal.
+    // The board draws only the no-number state; a number that is stored but not confirmed gets the same sentence with «Confirm».
+    [Fact]
+    public void WhileTheKeyGateHolds_AnUnconfirmedNumber_IsToldToConfirm()
+    {
+        WireUp(UserWithPhone(confirmed: false), []);
+        Services.GetRequiredService<ShellGateState>().SetHardGate(true, "security");
+
+        var cut = RenderBody();
+
+        cut.WaitForAssertion(() =>
+            Assert.Equal("Confirm number ›", cut.Find(".sec-gate .sec-gate-act").TextContent.Trim()));
+    }
+
+    // The control, and it is the half that matters more here: a banner that shows ALWAYS would pass the test above while
+    // telling every person who ever opens their own settings that the product is locked.
     [Fact]
     public void WithNoGateHolding_TheSurfaceSaysNothingAboutBeingLocked()
     {
-        WireUp(FlowOSUser.CreatePlatformUser(SeedPhones.For("free@studio.test"), "free@studio.test"), []);
+        WireUp(UserWithPhone(), []);
 
         var cut = RenderBody();
 
         Assert.Empty(cut.FindAll(".sec-gate"));
     }
 
-    // The gate can also be held by the DISCIPLINES gate, which is satisfied elsewhere entirely. Showing
-    // a phone-number instruction to someone held for disciplines would send them to the wrong control.
+    // The gate can also be held by the DISCIPLINES gate, which is satisfied elsewhere entirely.
     [Fact]
     public void WhileANonKeyGateHolds_ThisSurfaceStaysQuiet()
     {
-        WireUp(FlowOSUser.CreatePlatformUser(SeedPhones.For("held@studio.test"), "held@studio.test"), []);
-        Services.GetRequiredService<FlowOS.Web.Components.ShellGateState>().SetHardGate(true, "disciplines");
+        WireUp(UserWithPhone(), []);
+        Services.GetRequiredService<ShellGateState>().SetHardGate(true, "disciplines");
 
         var cut = RenderBody();
 
         Assert.Empty(cut.FindAll(".sec-gate"));
-    }
-
-    private static bool IsExpanded(IRenderedComponent<SecuritySettingsBody> cut, string label) =>
-        cut.FindAll("button.fac-head").First(b => b.TextContent.Contains(label)).GetAttribute("aria-expanded") == "true";
-
-    // #7116 — only «Пароль» and «Приватність» are accordions; phone, email, passkeys and linked accounts are
-    // plain sections with no header button to open.
-    [Fact]
-    public void OnlyPasswordAndPrivacy_AreAccordions()
-    {
-        _fakePasskeys = [];
-        WireUp(FlowOSUser.CreatePlatformUser(SeedPhones.For("free@studio.test"), "free@studio.test"), [], "Google");
-
-        var cut = RenderBody();
-
-        cut.WaitForAssertion(() =>
-        {
-            Assert.Equal(
-                ["Password", "Privacy"],
-                cut.FindAll("button.fac-head").Select(b => b.TextContent.Replace("+", "").Replace("−", "").Trim()));
-            Assert.Equal(2, cut.FindAll("section.sec-section h2.sec-h").Count);   // passkeys + linked accounts
-        });
-    }
-
-    // #7147 — no deep-link: both accordions arrive COLLAPSED (reverses #7054/#7116's default-open).
-    [Fact]
-    public void WithNoDeepLink_BothAccordionsAreCollapsed()
-    {
-        WireUp(FlowOSUser.CreatePlatformUser(SeedPhones.For("free@studio.test"), "free@studio.test"), []);
-
-        var cut = RenderBody();
-
-        cut.WaitForAssertion(() =>
-        {
-            Assert.Equal(2, cut.FindAll("button.fac-head").Count);
-            Assert.False(IsExpanded(cut, "Password"));
-            Assert.False(IsExpanded(cut, "Privacy"));
-        });
-    }
-
-    // #7116 — phone → email → passkeys → linked accounts → password → privacy, in DOM order. Indices into
-    // one render's markup, so a section that is merely present but misplaced fails.
-    [Fact]
-    public void SectionsRenderInTheRatifiedOrder_PasskeysUnderEmail()
-    {
-        _fakePasskeys = [];
-        WireUp(FlowOSUser.CreatePlatformUser(SeedPhones.For("free@studio.test"), "free@studio.test"), [], "Google");
-
-        var cut = RenderBody();
-
-        cut.WaitForAssertion(() =>
-        {
-            var markup = cut.Markup;
-            // #7147 — collapsed: the two accordion headers, not their bodies, mark the order.
-            Assert.Equal(2, cut.FindAll("button.fac-head").Count);
-            var firstHead = markup.IndexOf("fac-head", StringComparison.Ordinal);
-            var secondHead = firstHead < 0 ? -1 : markup.IndexOf("fac-head", firstHead + 1, StringComparison.Ordinal);
-            var order = new[]
-            {
-                markup.IndexOf("name=\"PhoneNumber\"", StringComparison.Ordinal),
-                markup.IndexOf("name=\"Email\"", StringComparison.Ordinal),
-                markup.IndexOf("data-passkey=\"register\"", StringComparison.Ordinal),
-                markup.IndexOf("/account/link-google", StringComparison.Ordinal),
-                firstHead,
-                secondHead,
-            };
-            Assert.All(order, i => Assert.True(i >= 0));
-            Assert.Equal(order.OrderBy(i => i), order);
-        });
-    }
-
-    // #7116 — the control for the order test: with no passkey-capable store the whole section, heading
-    // included, is absent, and the rest keeps its order.
-    [Fact]
-    public void WhenPasskeysAreUnsupported_TheSectionAndItsHeadingAreAbsent()
-    {
-        _fakePasskeys = null;
-        WireUp(FlowOSUser.CreatePlatformUser(SeedPhones.For("free@studio.test"), "free@studio.test"), [], "Google");
-
-        var cut = RenderBody();
-
-        cut.WaitForAssertion(() =>
-        {
-            Assert.Empty(cut.FindAll(".sec-passkeys"));
-            Assert.Empty(cut.FindAll("[data-passkey]"));
-            Assert.Single(cut.FindAll("section.sec-section h2.sec-h"));   // linked accounts only
-            Assert.NotEmpty(cut.FindAll("form[action=\"/account/link-google\"]"));
-        });
-    }
-
-    // #7116 — the passkey hint is one sentence; the reserve-authenticator tail is gone.
-    [Fact]
-    public void PasskeyHint_IsTheShortSentence()
-    {
-        _fakePasskeys = [];
-        WireUp(FlowOSUser.CreatePlatformUser(SeedPhones.For("free@studio.test"), "free@studio.test"), []);
-
-        var cut = RenderBody();
-
-        cut.WaitForAssertion(() =>
-            Assert.Equal(
-                "Sign in with Face ID, Touch ID or your device PIN instead of a code",
-                cut.Find(".sec-passkey-why").TextContent.Trim()));
-    }
-
-    // #7116 — a deep-link to Password opens ONLY that accordion. Positive half (Password open) and negative
-    // half (Privacy closed) in the same render, so "the other is closed" cannot pass on a render that
-    // simply opened nothing.
-    [Fact]
-    public void WithADeepLinkToPassword_OnlyThePasswordAccordionIsExpanded()
-    {
-        WireUp(FlowOSUser.CreatePlatformUser(SeedPhones.For("free@studio.test"), "free@studio.test"), []);
-        Services.GetRequiredService<NavigationManager>().NavigateTo("/me/settings?active=security&ok=password");
-
-        var cut = RenderBody();
-
-        cut.WaitForAssertion(() =>
-        {
-            Assert.True(IsExpanded(cut, "Password"));
-            Assert.False(IsExpanded(cut, "Privacy"));
-        });
-    }
-
-    // #7116 — a deep-link to a flat section (email) collapses both accordions and leaves the flat section
-    // on screen.
-    [Fact]
-    public void WithADeepLinkToEmail_BothAccordionsCollapse_AndTheEmailFieldIsStillThere()
-    {
-        WireUp(FlowOSUser.CreatePlatformUser(SeedPhones.For("free@studio.test"), "free@studio.test"), []);
-        Services.GetRequiredService<NavigationManager>().NavigateTo("/me/settings?active=security&ok=email");
-
-        var cut = RenderBody();
-
-        cut.WaitForAssertion(() =>
-        {
-            Assert.False(IsExpanded(cut, "Password"));
-            Assert.False(IsExpanded(cut, "Privacy"));
-            Assert.Single(cut.FindAll("input[name='Email']"));
-        });
-    }
-
-    // #7054 — the phone-change help sentence is gone; the form's own fields are the explanation.
-    [Fact]
-    public void ChangeNumberForm_CarriesNoHelpSentence()
-    {
-        WireUp(FlowOSUser.CreatePlatformUser(SeedPhones.For("free@studio.test"), "free@studio.test"), []);
-        Services.GetRequiredService<NavigationManager>().NavigateTo("/me/settings?active=security&error=phone_number_invalid");
-
-        var cut = RenderBody();
-
-        cut.WaitForAssertion(() =>
-        {
-            Assert.NotEmpty(cut.FindAll("input[name='NewPhoneNumber']"));
-            Assert.Empty(cut.FindAll(".sec-phone-why"));
-        });
     }
 }

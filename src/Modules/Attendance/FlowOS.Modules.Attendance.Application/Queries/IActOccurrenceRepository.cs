@@ -71,6 +71,12 @@ public interface IActOccurrenceRepository
     Task<IReadOnlyList<SealedOccurrenceRef>> ListAttendedBySubjectAsync(TrustSubjectRef subject, int limit, CancellationToken cancellationToken);
     Task<IReadOnlyList<SealedOccurrenceRef>> ListConductedBySubjectAsync(TrustSubjectRef subject, int limit, CancellationToken cancellationToken);
 
+    // #8286 — every (subject, slot) in which a Student was Present at a SEALED occurrence of this tenant. A flat
+    // read of the studio's whole attended history, NOT a per-subject query: an IN list over Parts.Subject (a
+    // value-converted struct in an owned collection) fails inside Npgsql at query-compile time (see
+    // CountConductedBySubjectsAsync), so the caller filters the rows against its own clients instead.
+    Task<IReadOnlyList<StudentVisitRef>> ListStudentVisitsInTenantAsync(TenantId tenantId, CancellationToken cancellationToken);
+
     // #6092, DEC-137 §4 — every still-open (Open or Closing, never Sealed/Abandoned) occurrence where
     // this subject holds a part, for the account-merge re-point. No TenantId filter, same reasoning as
     // CountConductedBySubjectAsync: a person is not owned by a studio. Returns full mutable aggregates

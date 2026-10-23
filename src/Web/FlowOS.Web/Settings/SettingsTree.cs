@@ -36,6 +36,9 @@ public static class SettingsTree
 {
     public const string Profile = "profile";
     public const string Security = "security";
+    // «Приватність» (board Privacy, #8354) — cookie · copy of the data · deletion. Reached from the «Приватність ›» row of «Безпека»,
+    // which is where it was folded in as an accordion until then; it has no row in the list.
+    public const string Privacy = "privacy";
     public const string Notifications = "notifications";
     public const string Appearance = "appearance";
 
@@ -102,6 +105,7 @@ public static class SettingsTree
     [
         new(Profile, SettingsSection.Account, "Settings.Section.Profile"),
         new(Security, SettingsSection.Account, AdminSecurity),
+        new(Privacy, SettingsSection.Account, "SecuritySettings.SectionPrivacy"),
         new(Notifications, SettingsSection.Account, "Settings.Section.Notifications"),
         new(Appearance, SettingsSection.Account, "Settings.Row.Appearance"),
 

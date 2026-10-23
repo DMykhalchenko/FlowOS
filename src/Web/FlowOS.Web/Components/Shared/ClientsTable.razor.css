@@ -118,6 +118,51 @@
     }
 }
 
+/* «Останнє» (112 px) and «Відв.» (44 px, right-aligned) — the board's tracks, between «Звідки» and the state. Desktop-only like «Звідки»: the phone board (Students) draws the visits another way (step 6). */
+.ct-h--last,
+.ct-last,
+.ct-h--visits,
+.ct-visits {
+    display: none;
+}
+
+@media (min-width: 768px) {
+    .ct--visits .ct-head {
+        grid-template-columns: minmax(0, 1fr) 112px 44px 112px;
+    }
+
+    .ct--visits .ct-row {
+        grid-template-columns: 36px minmax(0, 1fr) 112px 44px 112px;
+    }
+
+    .ct--origin.ct--visits .ct-head {
+        grid-template-columns: minmax(0, 1fr) 92px 112px 44px 112px;
+    }
+
+    .ct--origin.ct--visits .ct-row {
+        grid-template-columns: 36px minmax(0, 1fr) 92px 112px 44px 112px;
+    }
+
+    .ct-h--last,
+    .ct-last,
+    .ct-h--visits,
+    .ct-visits {
+        display: block;
+        min-width: 0;
+    }
+
+    .ct-h--visits,
+    .ct-visits {
+        text-align: right;
+    }
+}
+
+.ct-last {
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+
 .ct-chip {
     display: inline-block;
     max-width: 100%;

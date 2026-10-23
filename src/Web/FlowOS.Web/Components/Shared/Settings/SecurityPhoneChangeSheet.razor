@@ -1,0 +1,99 @@
+@* SPDX-License-Identifier: Apache-2.0 *@
+@using FlowOS.Web.Components
+@implements IDisposable
+@inject ShellDockState Dock
+@inject IJSRuntime Js
+@inject IStringLocalizer<PublicResource> Localizer
+
+@* #8354 — boards PhoneChangeNew → PhoneChangeCode: changing the key phone is a sheet over «Безпека», two steps
+   («Новий номер», then the code), the dock «Скасувати · Надіслати код / Підтвердити». The two native POSTs
+   (/account/change-phone-number and its /confirm) are unchanged — they bump the security stamp, which a circuit cannot
+   write a cookie for (see SecuritySettingsBody) — so the dock key submits the form the only way a detached control
+   can: flowosSubmitForm. The code step is told by `phase=code` on the redirect back, as before.
+   The boards say the code comes in Telegram; the endpoint still sends it by SMS until the channel moves (DEC-116), so
+   the line under the field is NOT drawn rather than drawn untrue. *@
+<FlowSheet OnClose="CloseAsync" Label="@Title">
+    <div class="spc">
+        <h2 class="spc-title">@Title</h2>
+
+        @* The status line of the redirect back (a wrong code, a wrong password) is drawn HERE: the list behind the sheet is under its scrim. *@
+        @if (!string.IsNullOrWhiteSpace(Message))
+        {
+            <p class="flow-inline-message @(IsError ? "flow-inline-message-error" : "flow-inline-message-success")" role="status">@Message</p>
+        }
+
+        @if (CodeStep)
+        {
+            <form id="@FormId" method="post" action="/account/change-phone-number/confirm" class="spc-form">
+                <p class="spc-why">@Localizer["SecuritySettings.ChangePhoneNumberCodeSentTo", PendingPhoneNumber ?? string.Empty]</p>
+                @* The number rides the pending cookie server-side; this is prefill-only and never the number the code was sent to. *@
+                <FlowLineField Label="@Localizer["SecuritySettings.PhoneChangeCode"]"
+                               Name="Code" Type="text" inputmode="numeric" Autocomplete="one-time-code" Required="true" />
+            </form>
+        }
+        else
+        {
+            <form id="@FormId" method="post" action="/account/change-phone-number" class="spc-form">
+                <p class="spc-why">@Localizer["SecuritySettings.PhoneChangeNewWhy"]</p>
+                @* Name="NewPhoneNumber", not "PhoneNumber": the page may carry another field of that name (#5408). *@
+                <FlowLineField Label="@Localizer["SecuritySettings.NewPhoneNumber"]"
+                               Name="NewPhoneNumber" Type="tel" Autocomplete="tel" Required="true" />
+                @if (HasPassword)
+                {
+                    @* DEC-126 ruling 3: re-authentication. A passwordless account is waived, as for the e-mail. *@
+                    <FlowLineField Label="@Localizer["SecuritySettings.ConfirmWithPassword"]"
+                                   Name="CurrentPassword" Type="password" Autocomplete="current-password" Required="true" />
+                }
+            </form>
+        }
+    </div>
+</FlowSheet>
+
+@code {
+    private const string FormId = "sec-phone-change";
+
+    private int _dockToken;
+
+    /// <summary>`code` once a code has been sent; anything else is the new-number step.</summary>
+    [Parameter] public string? Phase { get; set; }
+
+    [Parameter] public string? PendingPhoneNumber { get; set; }
+
+    [Parameter] public bool HasPassword { get; set; }
+
+    [Parameter] public string? Message { get; set; }
+
+    [Parameter] public bool IsError { get; set; }
+
+    [Parameter] public EventCallback OnClose { get; set; }
+
+    private bool CodeStep => Phase == "code";
+
+    private string Title => Localizer[CodeStep ? "SecuritySettings.PhoneChangeCodeTitle" : "SecuritySettings.PhoneChangeNewTitle"].Value;
+
+    // Rebuilt on every parameter change, not once: the label of the confirm key follows the step, and a key built once would keep
+    // naming the step the sheet was opened on.
+    protected override void OnParametersSet()
+    {
+        var keys = new List<DockKey>
+        {
+            new(Localizer["SecuritySettings.CancelPhoneChange"].Value, "close", EventCallback.Factory.Create(this, CloseAsync)),
+            new(Localizer[CodeStep ? "SecuritySettings.ConfirmPhoneChange" : "SecuritySettings.SendPhoneChangeCode"].Value, "check",
+                EventCallback.Factory.Create(this, SubmitAsync), DockKeyKind.Primary),
+        };
+        var context = new DockContext(OnSave: EventCallback.Empty, SaveLabel: string.Empty, OnClose: () => { }, CloseLabel: string.Empty, Keys: keys);
+        if (_dockToken != 0)
+            Dock.Replace(_dockToken, context);
+        else
+            _dockToken = Dock.EnterOver(context);
+    }
+
+    private Task CloseAsync() => OnClose.InvokeAsync();
+
+    private async Task SubmitAsync() => await Js.InvokeVoidAsync("flowosSubmitForm", FormId);
+
+    public void Dispose()
+    {
+        Dock.Exit(_dockToken);
+    }
+}
