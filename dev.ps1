@@ -49,6 +49,19 @@ if (-not (Test-Path -LiteralPath $dotnetCaptureScript)) {
 }
 . $dotnetCaptureScript
 
+$stepTimingScript = Join-Path $repoRoot "scripts/tooling/step-timing.ps1"
+if (-not (Test-Path -LiteralPath $stepTimingScript)) {
+    throw "Step-timing helper not found: $stepTimingScript"
+}
+. $stepTimingScript
+
+# flowos-ops#2537: a stage that fails still says where its time went. `break` re-raises, so the exit
+# code and the error text are exactly what they were without the trap.
+trap {
+    Write-StepTimingSummary -Stage $Stage
+    break
+}
+
 function Invoke-Step {
     param(
         [Parameter(Mandatory = $true)]
@@ -58,7 +71,7 @@ function Invoke-Step {
     )
 
     Write-Host "==> $Name" -ForegroundColor Cyan
-    & $Action
+    Measure-StepTiming -Name $Name -Action $Action
 }
 
 # Repo-local-first resolution for a sudo-free-installed tool, same shape gitleaks already uses below:
@@ -1773,4 +1786,5 @@ switch ($Stage) {
     }
 }
 
+Write-StepTimingSummary -Stage $Stage
 Write-Host "Stage '$Stage' completed successfully." -ForegroundColor Green
