@@ -1,6 +1,6 @@
 /* SPDX-License-Identifier: Apache-2.0 */
 /* #7574 — a catalog card (D36-P2/P3/P4). Board: canvas/PractitionersPhone.html, canvas/Practitioners.html.
-   The cover wash is dark on purpose in both themes: the text on it is paper-on-ink, not a theme token. */
+   The cover wash is dark on purpose in both themes: its colours are the --cover-* tokens, which do not move with the theme. */
 
 .cc {
     border-radius: 20px;
@@ -16,17 +16,17 @@
     justify-content: flex-end;
     min-height: 160px;
     padding: 14px 18px;
-    color: #f6f0e4;
+    color: var(--cover-ink);
     text-decoration: none;
     background:
-        linear-gradient(rgb(20 17 13 / 0%) 25%, rgb(20 17 13 / 74%) 100%),
-        radial-gradient(120% 90% at 60% 35%, #9b8a6c 0%, #6d5f49 38%, #3b342a 72%, #221e18 100%);
+        linear-gradient(var(--cover-clear) 25%, var(--cover-shade) 100%),
+        radial-gradient(120% 90% at 60% 35%, var(--cover-1) 0%, var(--cover-2) 38%, var(--cover-3) 72%, var(--cover-4) 100%);
 }
 
 .cc--space .cc-cover {
     background:
-        linear-gradient(rgb(20 17 13 / 0%) 25%, rgb(20 17 13 / 74%) 100%),
-        radial-gradient(120% 90% at 35% 40%, #9b8a6c 0%, #6d5f49 38%, #3b342a 72%, #221e18 100%);
+        linear-gradient(var(--cover-clear) 25%, var(--cover-shade) 100%),
+        radial-gradient(120% 90% at 35% 40%, var(--cover-1) 0%, var(--cover-2) 38%, var(--cover-3) 72%, var(--cover-4) 100%);
 }
 
 .cc-head {
@@ -45,8 +45,8 @@
     width: 44px;
     height: 44px;
     border-radius: 12px;
-    background: #f4eee4;
-    color: #2a2620;
+    background: var(--cover-sign);
+    color: var(--cover-sign-ink);
     overflow: hidden;
 }
 
@@ -60,7 +60,7 @@
     font: 700 10.5px/1.3 var(--sans);
     letter-spacing: 0.14em;
     text-transform: uppercase;
-    color: rgb(246 240 228 / 82%);
+    color: var(--cover-ink-2);
 }
 
 .cc-name {
@@ -71,7 +71,7 @@
 .cc-line {
     margin-top: 6px;
     font: 13px/1.3 var(--sans);
-    color: rgb(246 240 228 / 90%);
+    color: var(--cover-ink-3);
     white-space: nowrap;
     overflow: hidden;
     text-overflow: ellipsis;
