@@ -78,9 +78,15 @@ public sealed class InkContrastGuardTests
     /// which the local-alias reader does not follow. And <c>--sakura</c> (#7228): a calendar indicator's fill, reached
     /// through <c>--fcal-fill</c>, from which the title's ink is DERIVED (relative colour — dark on a light fill, light
     /// on a dark one); it is never painted as text itself, and the resulting pair is measured on the rendered cell
-    /// by <c>probe-7228-calendar-text.js</c>.
+    /// by <c>probe-7228-calendar-text.js</c>. The four <c>--cover-*ink*</c> tokens (#7574) are the catalog card's
+    /// text on its always-dark cover wash and on the cream sign square: not paper pairs in either theme, so the
+    /// pair is read off the rendered card, not off the paper family.
     /// </summary>
-    private static readonly string[] InkOnFillTokens = ["--ink-on-take", "--take-glass-ink", "--paper", "--sakura"];
+    private static readonly string[] InkOnFillTokens =
+    [
+        "--ink-on-take", "--take-glass-ink", "--paper", "--sakura",
+        "--cover-ink", "--cover-ink-2", "--cover-ink-3", "--cover-sign-ink",
+    ];
 
     /// <summary>
     /// Declared by something other than our palette, so their values are not ours to check: the
