@@ -830,6 +830,19 @@
    other :root-only tokens because motion does not change with the theme, so a themed subtree (.account-shell) has
    nothing to re-declare. No spring and no overshoot: a curve that leaves 0…1 is a defect, not a style. */
 :root {
+    /* The catalog card's cover (#7574, D36-P2): dark in both themes on purpose, so these do not move with the theme. */
+    --cover-ink: #f6f0e4;
+    --cover-ink-2: rgb(246 240 228 / 82%);
+    --cover-ink-3: rgb(246 240 228 / 90%);
+    --cover-shade: rgb(20 17 13 / 74%);
+    --cover-clear: rgb(20 17 13 / 0%);
+    --cover-1: #9b8a6c;
+    --cover-2: #6d5f49;
+    --cover-3: #3b342a;
+    --cover-4: #221e18;
+    --cover-sign: #f4eee4;
+    --cover-sign-ink: #2a2620;
+
     --consent-h: 0px;
     --consent-floor: max(env(safe-area-inset-bottom), 12px);
 

@@ -1,0 +1,200 @@
+/* SPDX-License-Identifier: Apache-2.0 */
+/* #7574 — a catalog card (D36-P2/P3/P4). Board: canvas/PractitionersPhone.html, canvas/Practitioners.html.
+   The cover wash is dark on purpose in both themes: its colours are the --cover-* tokens, which do not move with the theme. */
+
+.cc {
+    border-radius: 20px;
+    background: color-mix(in srgb, var(--paper-1) 80%, transparent);
+    border: 1px solid var(--line);
+    overflow: hidden;
+}
+
+.cc-cover {
+    position: relative;
+    display: flex;
+    flex-direction: column;
+    justify-content: flex-end;
+    min-height: 160px;
+    padding: 14px 18px;
+    color: var(--cover-ink);
+    text-decoration: none;
+    background:
+        linear-gradient(var(--cover-clear) 25%, var(--cover-shade) 100%),
+        radial-gradient(120% 90% at 60% 35%, var(--cover-1) 0%, var(--cover-2) 38%, var(--cover-3) 72%, var(--cover-4) 100%);
+}
+
+.cc--space .cc-cover {
+    background:
+        linear-gradient(var(--cover-clear) 25%, var(--cover-shade) 100%),
+        radial-gradient(120% 90% at 35% 40%, var(--cover-1) 0%, var(--cover-2) 38%, var(--cover-3) 72%, var(--cover-4) 100%);
+}
+
+.cc-head {
+    display: flex;
+    align-items: flex-end;
+    gap: 12px;
+}
+
+.cc-av {
+    flex-shrink: 0;
+    line-height: 0;
+}
+
+/* A space's sign is a cream square (the board's «ПД»): a logo or an initial sits on paper, never on the dark cover. */
+.cc-av--sq {
+    width: 44px;
+    height: 44px;
+    border-radius: 12px;
+    background: var(--cover-sign);
+    color: var(--cover-sign-ink);
+    overflow: hidden;
+}
+
+.cc-id {
+    display: flex;
+    flex-direction: column;
+    min-width: 0;
+}
+
+.cc-eyebrow {
+    font: 700 10.5px/1.3 var(--sans);
+    letter-spacing: 0.14em;
+    text-transform: uppercase;
+    color: var(--cover-ink-2);
+}
+
+.cc-name {
+    font: 600 30px/1.05 var(--display);
+    overflow-wrap: anywhere;
+}
+
+.cc-line {
+    margin-top: 6px;
+    font: 13px/1.3 var(--sans);
+    color: var(--cover-ink-3);
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+}
+
+.cc-rows {
+    list-style: none;
+    margin: 0;
+    padding: 2px 16px 0;
+}
+
+.cc-row {
+    display: grid;
+    grid-template-columns: 64px 1fr auto;
+    gap: 10px;
+    align-items: center;
+    min-height: 48px;
+    border-bottom: 1px solid var(--line);
+}
+
+.cc-when,
+.cc-what {
+    display: flex;
+    flex-direction: column;
+    min-width: 0;
+}
+
+.cc-day {
+    font: 11px/1.2 var(--sans);
+    color: var(--sumi-2);
+}
+
+.cc-time {
+    font: 700 16px/1.1 var(--sans);
+    white-space: nowrap;
+}
+
+.cc-title {
+    font: 600 14px/1.3 var(--sans);
+}
+
+.cc-where {
+    font: 11.5px/1.3 var(--sans);
+    color: var(--sumi-2);
+}
+
+.cc-title,
+.cc-where {
+    overflow: hidden;
+    white-space: nowrap;
+    text-overflow: ellipsis;
+}
+
+.cc-side {
+    font: 600 13px/1.2 var(--sans);
+    white-space: nowrap;
+}
+
+/* The board draws «У чергу» in the fire ink — the one row value that is a «not now». */
+.cc-side--wait {
+    color: var(--fire-ink);
+}
+
+.cc-keys {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    padding: 12px 16px 14px;
+}
+
+.cc-key {
+    flex: 1 1 0;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    min-height: 44px;
+    border-radius: 22px;
+    border: 1px solid color-mix(in srgb, var(--take-ink) 60%, transparent);
+    background: color-mix(in srgb, var(--take) 24%, transparent);
+    color: var(--take-ink);
+    text-decoration: none;
+}
+
+.cc-key-main {
+    font: 700 14px/1.2 var(--sans);
+}
+
+.cc-key-sub {
+    font: 11px/1.2 var(--sans);
+    color: var(--sumi-2);
+}
+
+.cc-page {
+    display: inline-flex;
+    align-items: center;
+    min-height: 44px;
+    padding: 0 4px;
+    font: 700 13px var(--sans);
+    color: var(--take-ink);
+    white-space: nowrap;
+    text-decoration: none;
+}
+
+.cc-key:focus-visible,
+.cc-page:focus-visible {
+    outline: var(--focus-ring);
+    outline-offset: var(--focus-ring-offset);
+}
+
+/* D36-P4: on a phone the card keeps ONE nearest row. */
+@media (width <= 640px) {
+    .cc-row--more {
+        display: none;
+    }
+}
+
+@media (width >= 1024px) {
+    .cc-cover {
+        min-height: 190px;
+    }
+
+    .cc-row {
+        grid-template-columns: 84px 1fr auto;
+    }
+}

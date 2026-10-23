@@ -3572,7 +3572,7 @@
     <value>Створити профіль</value>
   </data>
   <data name="Directory.Feed.Spaces" xml:space="preserve">
-    <value>Де навчають</value>
+    <value>Простори</value>
   </data>
   <data name="Directory.Filters" xml:space="preserve">
     <value>Фільтри</value>
@@ -5639,5 +5639,107 @@
   </data>
   <data name="SecuritySettings.Status.EmailChangeSessionExpired" xml:space="preserve">
     <value>Час на підтвердження вийшов — почніть зміну e-mail спочатку.</value>
+  </data>
+  <data name="Directory.Feed.All" xml:space="preserve">
+    <value>Усі</value>
+  </data>
+  <data name="Directory.Chips.Label" xml:space="preserve">
+    <value>Швидкі фільтри</value>
+  </data>
+  <data name="Directory.Chip.Online" xml:space="preserve">
+    <value>Онлайн</value>
+  </data>
+  <data name="Directory.Chip.Today" xml:space="preserve">
+    <value>Є місця сьогодні</value>
+  </data>
+  <data name="Directory.Chip.Rental" xml:space="preserve">
+    <value>Зали погодинно</value>
+  </data>
+  <data name="Directory.Card.Page" xml:space="preserve">
+    <value>Сторінка →</value>
+  </data>
+  <data name="Directory.Card.Book" xml:space="preserve">
+    <value>Записатися</value>
+  </data>
+  <data name="Directory.Card.FindTime" xml:space="preserve">
+    <value>Знайти вільний час</value>
+  </data>
+  <data name="Directory.Card.FreeToday" xml:space="preserve">
+    <value>сьогодні вільно {0} год</value>
+  </data>
+  <data name="Directory.Card.Nearest" xml:space="preserve">
+    <value>найближче — {0}, {1}</value>
+  </data>
+  <data name="Directory.Card.HallFree" xml:space="preserve">
+    <value>{0} вільний</value>
+  </data>
+  <data name="Directory.Card.TariffDay" xml:space="preserve">
+    <value>денний тариф</value>
+  </data>
+  <data name="Directory.Card.TariffEvening" xml:space="preserve">
+    <value>вечірній тариф</value>
+  </data>
+  <data name="Directory.Card.Online" xml:space="preserve">
+    <value>Онлайн</value>
+  </data>
+  <data name="Directory.Card.Waitlist" xml:space="preserve">
+    <value>У чергу</value>
+  </data>
+  <data name="Directory.Card.Teacher" xml:space="preserve">
+    <value>Викладач</value>
+  </data>
+  <data name="Directory.Card.Studio" xml:space="preserve">
+    <value>Студія</value>
+  </data>
+  <data name="Directory.Card.RentalEyebrow" xml:space="preserve">
+    <value>Зали погодинно</value>
+  </data>
+  <data name="Directory.Card.UpTo" xml:space="preserve">
+    <value>до {0} людей</value>
+  </data>
+  <data name="Directory.Card.FromHour" xml:space="preserve">
+    <value>від {0} / год</value>
+  </data>
+  <data name="Directory.Card.Hours.One" xml:space="preserve">
+    <value>{0} година</value>
+  </data>
+  <data name="Directory.Card.Hours.Few" xml:space="preserve">
+    <value>{0} години</value>
+  </data>
+  <data name="Directory.Card.Hours.Many" xml:space="preserve">
+    <value>{0} годин</value>
+  </data>
+  <data name="Directory.Card.Places.One" xml:space="preserve">
+    <value>{0} місце</value>
+  </data>
+  <data name="Directory.Card.Places.Few" xml:space="preserve">
+    <value>{0} місця</value>
+  </data>
+  <data name="Directory.Card.Places.Many" xml:space="preserve">
+    <value>{0} місць</value>
+  </data>
+  <data name="Directory.Card.Years.One" xml:space="preserve">
+    <value>{0} рік</value>
+  </data>
+  <data name="Directory.Card.Years.Few" xml:space="preserve">
+    <value>{0} роки</value>
+  </data>
+  <data name="Directory.Card.Years.Many" xml:space="preserve">
+    <value>{0} років</value>
+  </data>
+  <data name="Directory.Card.Halls.One" xml:space="preserve">
+    <value>{0} зал</value>
+  </data>
+  <data name="Directory.Card.Halls.Few" xml:space="preserve">
+    <value>{0} зали</value>
+  </data>
+  <data name="Directory.Card.Halls.Many" xml:space="preserve">
+    <value>{0} залів</value>
+  </data>
+  <data name="Directory.Heading" xml:space="preserve">
+    <value>Каталог</value>
+  </data>
+  <data name="Directory.EmptyFiltered.Any" xml:space="preserve">
+    <value>Нічого не знайдено за цими умовами.</value>
   </data>
 </root>

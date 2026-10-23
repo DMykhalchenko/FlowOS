@@ -4,12 +4,11 @@
    the sibling public surface /s/{Slug}/classes. */
 
 .pd-shell {
-    max-width: 640px;
+    max-width: 1200px;
     margin: 0 auto;
     padding: 0 20px 80px;
     color: var(--sumi);
 }
-
 /* #5488 — the shared row for both filters (docs/ui/pages/practitioners/spec.md → Filter bar). Plain
    flex-wrap, no explicit breakpoint: the two share a line whenever their real rendered content fits
    (desktop, today's 4 localities) and fall back to stacked whenever it doesn't (measured: 390px, where
@@ -31,7 +30,6 @@
        second section break; the row's own 14px padding is the rest of the rhythm. */
     margin: 0 0 8px;
 }
-
 /* #6720 — the phone-only filter toggle (spec.md → Filters collapse on a phone). A text key: no fill, no
    border (§3). Hidden above 640px, where the bar is always open; under it the bar shows only when open. */
 .pd-filters-toggle {
@@ -49,11 +47,9 @@
     text-align: left;
     cursor: pointer;
 }
-
 .pd-filters-label {
     flex-shrink: 0;
 }
-
 /* The active filters, as text, while the bar is collapsed. Takes the free width so the chevron sits at
    the row's end; one line, ellipsis when it does not fit. */
 .pd-filters-sum {
@@ -65,7 +61,6 @@
     white-space: nowrap;
     text-overflow: ellipsis;
 }
-
 @media (max-width: 640px) {
     .pd-filters-toggle {
         display: flex;
@@ -75,18 +70,15 @@
         display: none;
     }
 }
-
 .pd-filters-toggle:focus-visible {
     outline: var(--focus-ring);
     outline-offset: var(--focus-ring-offset);
 }
-
 /* #6716 — the city filter is an OptionPicker (component-canon §0a); this only gives it the same full
    line the name search and the discipline select take. */
 .pd-city {
     flex: 1 1 100%;
 }
-
 /* The picker's own label is sentence-case with 18px of top padding (its form-field voice); in this bar it
    must read like «Пошук» and «Дисципліна», so it takes `.pd-field-label`'s treatment. Only the label is
    restyled — the chips stay the component's own. */
@@ -97,7 +89,6 @@
     text-transform: uppercase;
     letter-spacing: .03em;
 }
-
 /* #4118 — the discipline filter is DisciplineMultiSelect (Dropdown mode), superseding #4007's
    bespoke search+chips markup (removed) and reversing #4110's defer-not-migrate ruling now that a
    collapsible dropdown shape is deliberately wanted here. .pd-clear stays: it resets BOTH filter
@@ -131,11 +122,9 @@
     align-items: center;
     gap: 12px;
 }
-
 .pd-filter ::deep .dms {
     flex: 1 1 0;
 }
-
 /* #6675 — field label shared by the name search and the city group; same voice as the discipline
    select's own label so the three controls read as one bar. */
 .pd-field-label {
@@ -146,13 +135,11 @@
     color: var(--sumi-3);
     margin-bottom: 4px;
 }
-
 /* Name search: first in the bar, on its own line — the other two controls wrap beneath it. */
 .pd-search {
     display: block;
     flex: 1 1 100%;
 }
-
 .pd-search-input {
     width: 100%;
     min-height: 44px;
@@ -165,57 +152,19 @@
     color: var(--sumi);
     padding: 6px 2px 8px;
 }
-
 .pd-search-input:focus-visible {
     outline: var(--focus-ring);
     outline-offset: var(--focus-ring-offset);
 }
-
-/* The row's trailing chevron (spec.md → Entry by intent, #6706): decorative, the row stays the one link. */
-.pd-row-go {
-    display: inline-flex;
-    align-items: center;
-    flex-shrink: 0;
-    gap: 2px;
-    color: var(--take-ink);
-    font-size: var(--text-sm);
-    white-space: nowrap;
-}
-
 .pd-clear:focus-visible,
 .pd-key:focus-visible,
-.pd-more:focus-visible,
-.pd-row:focus-visible {
+.pd-more:focus-visible {
     outline: var(--focus-ring);
     outline-offset: var(--focus-ring-offset);
 }
-
-/* Element colour = the INK twin (#3595), on the result-row discipline tags only now — the filter's
-   own element signal moved into DisciplineMultiSelect's dot (#4118). The raw --wood/--fire/--earth/
-   --metal/--water tokens are fill tones and fail AA as label text (--metal is 2.21:1 on --paper). */
-.pd-disc--wood {
-    color: var(--wood-ink);
-}
-
-.pd-disc--fire {
-    color: var(--fire-ink);
-}
-
-.pd-disc--earth {
-    color: var(--earth-ink);
-}
-
-.pd-disc--metal {
-    color: var(--metal-ink);
-}
-
-.pd-disc--water {
-    color: var(--water-ink);
-}
-
 /* FlowOS#4238: flagged against the higher-specificity `.pd-clear:focus-visible` above (L70) — no
    cascade risk, that rule only sets outline/outline-offset, disjoint from the properties below. Same
-   reasoning for `.pd-row`, `.pd-more`, `.pd-key` further down this file. */
+   reasoning for `.pd-more`, `.pd-key` further down this file. */
 /* stylelint-disable-next-line no-descending-specificity */
 .pd-clear {
     min-height: 44px;
@@ -226,80 +175,6 @@
     cursor: pointer;
     padding: 0 4px;
 }
-
-/* The whole row is the link: no hover-only affordance, and the touch target is the row. */
-/* stylelint-disable-next-line no-descending-specificity -- see .pd-clear above (L114) */
-.pd-row {
-    display: block;
-    text-decoration: none;
-    color: inherit;
-    padding: 14px 0;
-    border-bottom: 1px solid var(--line);
-}
-
-@media (hover: hover) {
-    .pd-row:hover {
-        background: var(--paper-1);
-    }
-}
-
-/* #5455 — the practitioner row's own avatar. `.pd-row` stays a plain block for the Studios section
-   (no avatar there); this modifier lays the avatar and the name/discipline block side by side, same
-   shape as the studio front door's own teacher row (StudioPublicHomePage `.sh-teacher`, #5444). */
-/* #5490 — the studio row shares the practitioner row's avatar+body flex layout. */
-.pd-row--person,
-.pd-row--studio {
-    display: flex;
-    align-items: center;
-    gap: 0.65rem;
-}
-
-.pd-row-av {
-    display: flex;
-    flex-shrink: 0;
-    width: 36px;
-    height: 36px;
-}
-
-/* #5490 — studio mark reads as a place, not a person (component-canon §6, same squircle rule
-   ProfileEventRow's Focus=Studio already applies). A visible boundary is required here (unlike the
-   plain `.pd-row-av` above): FlowAvatar paints nothing in the box's corner region, so without this
-   border a squircle clip removes zero visible pixels and reads as no shape at all — the same gap
-   #5487 fixed for ProfileEventRow's own circle/squircle distinction. */
-.pd-row-av--sq {
-    border-radius: 33%;
-    overflow: hidden;
-    border: 1.5px solid var(--sumi-4);
-}
-
-.pd-row-body {
-    flex: 1 1 auto;
-    min-width: 0;
-}
-
-.pd-row-name {
-    font-size: var(--text-base);
-    display: block;
-}
-
-.pd-row-disc {
-    margin-top: 4px;
-    display: flex;
-    flex-wrap: wrap;
-    gap: 10px;
-}
-
-.pd-disc {
-    font-size: var(--text-xs);
-}
-
-/* #5491 — the count-cap overflow affix. Names a count, not a discipline: plain ink, no element
-   colour and no pd-disc--<element> class (see spec.md § Discipline list is capped). */
-.pd-disc-more {
-    font-size: var(--text-xs);
-    color: var(--sumi-2);
-}
-
 /* stylelint-disable no-descending-specificity -- see .pd-clear above (L114) */
 .pd-more,
 .pd-key {
@@ -311,7 +186,6 @@
     cursor: pointer;
     padding: 0;
 }
-
 .pd-more {
     display: block;
     margin: 24px auto 0;
@@ -324,13 +198,11 @@
         background: var(--key-press);
     }
 }
-
 /* Skeletons reserve the shipped row's height, so results land with zero layout shift. */
 .pd-skel {
     height: 62px;
     border-bottom: 1px solid var(--line);
 }
-
 .pd-skel-bar {
     height: 14px;
     width: 44%;
@@ -338,38 +210,21 @@
     border-radius: 4px;
     margin: 16px 0 8px;
 }
-
 .pd-skel-bar--sm {
     width: 28%;
     height: 10px;
     margin: 0;
 }
-
 .pd-note {
     color: var(--sumi-2);
     font-size: var(--text-sm);
 }
-
 /* Studios feed (#3610, a feed of its own since #6706): it replaces the practitioner rows instead of
    sitting under them, so it carries no separating rule, no top gap and no heading — the ring cell
    names it. The class survives because the section still owns its own load state. */
 .pd-section {
     margin-top: 0;
 }
-
-/* #6706 — the ring sits in flow under the header; the gap is what separates "which feed" from "how
-   to narrow it" (spec.md → Two feeds, one ring). */
-.pd-ring {
-    margin: 0 0 20px;
-}
-
-.pd-row-loc {
-    margin-top: 4px;
-    display: block;
-    font-size: var(--text-xs);
-    color: var(--sumi-2);
-}
-
 /* Supply-side entry (#4966) — the page epilogue, not a third section: same hairline rule and rhythm
    as .pd-section so it belongs to the page, but no heading, and secondary weight. A sticky CTA was
    rejected in the spec: it would compete with the page primary on every screen of the scroll, on the
@@ -383,13 +238,11 @@
     /* #6720 — centred: a closing line under a centred ring, not a left-aligned row of the list. */
     text-align: center;
 }
-
 .pd-forprac-text {
     margin: 0 0 4px;
     font-size: var(--text-sm);
     color: var(--sumi-2);
 }
-
 /* `.pd-key` is styled for <button>; as an <a> it needs the box and the underline reset, and the
    44px min-height must come from the layout rather than a button's own line box. */
 .pd-forprac .pd-key {
@@ -398,22 +251,6 @@
     min-height: 44px;
     text-decoration: none;
 }
-
-/* #6824 — fixed-height window for the rows + «Показати ще» (component-canon §6e). A cap, not a height:
-   a short list stays short. overscroll-behavior stays auto so a gesture at the end of the window
-   continues into the page instead of trapping the finger. */
-.pd-window {
-    max-height: min(24rem, 60vh);
-    overflow-y: auto;
-    overflow-x: hidden;
-    overscroll-behavior: auto;
-}
-
-.pd-window:focus-visible {
-    outline: var(--focus-ring);
-    outline-offset: var(--focus-ring-offset);
-}
-
 /* #7666 / D48-A7 — the spaces feed's amenity filter: the catalogue's system entries as toggle pills in their
    five groups. A pill is a button; the selected one takes the tonal ground the page's other chosen chips use. */
 .pd-cond {
@@ -425,25 +262,21 @@
     padding: 0;
     border: 0;
 }
-
 .pd-cond-group {
     display: flex;
     flex-direction: column;
     gap: 0.375rem;
 }
-
 .pd-cond-group-name {
     font-size: 0.8125rem;
     font-weight: 600;
     color: var(--sumi-2);
 }
-
 .pd-cond-pills {
     display: flex;
     flex-wrap: wrap;
     gap: 0.5rem;
 }
-
 .pd-cond-pill {
     /* component-canon §1: the hit area is ≥ 44px; the label stays 0.875rem, the row gap stays. */
     min-height: 44px;
@@ -456,17 +289,14 @@
     font-size: 0.875rem;
     cursor: pointer;
 }
-
 .pd-cond-pill:focus-visible {
     outline: 2px solid var(--focus-ring, currentColor);
     outline-offset: 2px;
 }
-
 .pd-cond-pill--on {
     background: var(--paper-2);
     border-color: var(--sumi);
 }
-
 /* #7746 — «Усі зручності»: a text key under the top-8 (component-canon §3: a take-coloured, normal-weight
    key, no fill, no glow), and the sheet's search line (lines, not boxes). Both keep the 44px hit area (§1). */
 .pd-cond-all {
@@ -482,24 +312,20 @@
     font-size: 0.875rem;
     cursor: pointer;
 }
-
 .pd-cond-all:focus-visible,
 .pd-cond-search:focus-visible {
     outline: 2px solid var(--focus-ring, currentColor);
     outline-offset: 2px;
 }
-
 .pd-cond-sheet {
     padding: var(--space-4, 1rem);
 }
-
 .pd-cond-sheet-title {
     margin: 0 0 var(--space-3, 0.75rem);
     font-family: var(--display);
     font-size: 1.125rem;
     font-weight: 500;
 }
-
 .pd-cond-search {
     -webkit-appearance: none;
     appearance: none;
@@ -513,12 +339,92 @@
     color: var(--sumi);
     font: inherit;
 }
-
 .pd-cond-nomatch {
     margin: var(--space-3, 0.75rem) 0;
     color: var(--sumi-2);
 }
-
 .pd-cond-sheet .pd-cond-group + .pd-cond-group {
     margin-top: var(--space-3, 0.75rem);
+}
+/* #7574 (D36-P1) — the switcher Усі · Викладачі · Простори: the board's pill tablist (PractitionersPhone). */
+.pd-switch {
+    display: inline-flex;
+    margin: 10px 0 14px;
+    padding: 3px;
+    border-radius: 22px;
+    background: color-mix(in srgb, var(--sumi) 6%, transparent);
+}
+.pd-tab {
+    min-height: 44px;
+    padding: 0 16px;
+    border: 0;
+    border-radius: 20px;
+    background: transparent;
+    color: var(--sumi-2);
+    font: 600 14px var(--sans);
+    cursor: pointer;
+}
+.pd-tab--on {
+    background: var(--paper-1);
+    color: var(--sumi);
+    font-weight: 700;
+    box-shadow: 0 1px 3px color-mix(in srgb, var(--sumi) 15%, transparent);
+}
+.pd-tab:focus-visible,
+.pd-chip:focus-visible {
+    outline: var(--focus-ring);
+    outline-offset: var(--focus-ring-offset);
+}
+/* The chips: toggles after the city picker. A filled chip is ratified only for the pickers (component-canon §0a),
+   so these keep the board's outline and wash. */
+.pd-chips {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+    width: 100%;
+}
+.pd-chip {
+    min-height: 44px;
+    padding: 0 14px;
+    border-radius: 22px;
+    border: 1px solid var(--line);
+    background: transparent;
+    color: var(--sumi-2);
+    font: 600 13px var(--sans);
+    white-space: nowrap;
+    cursor: pointer;
+}
+.pd-chip--on {
+    border-color: color-mix(in srgb, var(--take-ink) 60%, transparent);
+    background: color-mix(in srgb, var(--take) 24%, transparent);
+    color: var(--take-ink);
+}
+.pd-cards {
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+    margin-top: 12px;
+}
+/* The board draws «Каталог» as a visible heading again (it overrides the #6706 sr-only title). */
+.pd-title {
+    margin: 12px 4px 0;
+    font: 600 34px/1.1 var(--display);
+}
+/* D36-P1: three cards across from desktop up; the phone and tablet stay one column. */
+@media (width >= 1024px) {
+    .pd-title {
+        font-size: 48px;
+        line-height: 1;
+    }
+
+    .pd-cards {
+        gap: 22px;
+        display: grid;
+        grid-template-columns: repeat(3, minmax(0, 1fr));
+        align-items: start;
+    }
+}
+/* The bar stays a reading-width column on a wide page: the cards below are the wide thing. */
+.pd-filterbar {
+    max-width: 640px;
 }
