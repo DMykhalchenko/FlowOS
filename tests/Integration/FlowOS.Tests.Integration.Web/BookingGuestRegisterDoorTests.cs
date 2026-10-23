@@ -325,5 +325,8 @@ public sealed class BookingGuestRegisterDoorTests : IClassFixture<BookingPhoneOt
         public Task<IReadOnlyList<PublicPractitionerSessionDto>> GetUpcomingClassesByInstructorAsync(
             Guid instructorActorId, CancellationToken cancellationToken)
             => throw new NotSupportedException();
+
+        public Task<CatalogSchedule> GetCatalogScheduleAsync(CatalogScheduleRequest request, CancellationToken cancellationToken)
+            => throw new NotSupportedException();
     }
 }
