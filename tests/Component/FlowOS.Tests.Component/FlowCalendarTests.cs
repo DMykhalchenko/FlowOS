@@ -1353,10 +1353,10 @@ public sealed class FlowCalendarTests : FlowOSTestContext
     {
         var opened = new List<string>();
         var item = InWeek("Opened", 4, 9);
-        var cut = Render<FlowCalendar<TestCalItem>>(p => p
+        var cut = ShowEveryStatus(Render<FlowCalendar<TestCalItem>>(p => p
             .Add(c => c.Mode, CalendarMode.Week)
             .Add(c => c.OnItemSelected, EventCallback.Factory.Create<TestCalItem>(this, i => opened.Add(i.Title)))
-            .Add(c => c.LoadItems, (_, _) => Task.FromResult<IReadOnlyList<TestCalItem>>([item])));
+            .Add(c => c.LoadItems, (_, _) => Task.FromResult<IReadOnlyList<TestCalItem>>([item]))));
         await cut.WaitForStateAsync(() => cut.FindAll(".fcal-wev").Count == 1);
 
         await cut.InvokeAsync(() => cut.Find(".fcal-wev").Click());
