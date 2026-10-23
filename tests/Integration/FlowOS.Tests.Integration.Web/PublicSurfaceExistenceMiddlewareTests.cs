@@ -13,6 +13,7 @@ using FlowOS.Modules.Platform.Infrastructure.Persistence;
 using FlowOS.Modules.Practitioner.Domain.Aggregates;
 using FlowOS.Modules.Practitioner.Domain.ValueObjects;
 using FlowOS.Modules.Practitioner.Infrastructure.Persistence;
+using FlowOS.Modules.Relationships.Infrastructure.Persistence;
 using FlowOS.Modules.Scheduling.Infrastructure.Persistence;
 using FlowOS.Tests.TestKit;
 using Microsoft.AspNetCore.DataProtection;
@@ -93,6 +94,9 @@ public sealed class PublicSurfaceWorld : IAsyncLifetime
         // #6793 — the studio front door now lists the teachers who rent its hall, read through
         // LeasingDbContext (StudioPublicHomeClient → leasing query) on the same request path.
         await MigrateAsync(new LeasingDbContext(Options<LeasingDbContext>(connectionString)));
+        // #7572 — the practitioner profile head now shows the followers count, read through
+        // RelationshipsDbContext (CountActorFollowersAsync) on the same request path.
+        await MigrateAsync(new RelationshipsDbContext(Options<RelationshipsDbContext>(connectionString)));
 
         await SeedAsync(connectionString);
 
@@ -453,6 +457,8 @@ public sealed class PublicSurfaceWebFactory : WebApplicationFactory<Program>
             Repoint<IntegrationsDbContext>(services);
             // #6793 — same reason: the front door reads the hall's renting teachers via LeasingDbContext.
             Repoint<LeasingDbContext>(services);
+            // #7572 — same reason: the profile head reads the followers count via RelationshipsDbContext.
+            Repoint<RelationshipsDbContext>(services);
         });
     }
 

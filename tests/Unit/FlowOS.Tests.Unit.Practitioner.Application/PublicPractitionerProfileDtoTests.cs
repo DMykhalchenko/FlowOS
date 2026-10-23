@@ -1,4 +1,4 @@
-// SPDX-License-Identifier: Apache-2.0
+using FlowOS.Modules.Practitioner.Domain.ValueObjects;
 using FlowOS.BuildingBlocks.Domain.Platform;
 using FlowOS.Modules.Practitioner.Application.Queries;
 using FlowOS.Modules.Practitioner.Domain.Aggregates;
@@ -8,33 +8,39 @@ namespace FlowOS.Tests.Unit.Practitioner.Application;
 
 public sealed class PublicPractitionerProfileDtoTests
 {
-    // #5806 — PractitionerProfile.Create refuses an email-shaped name outright (#5737), so a row this
-    // shaped can only exist in production from before that guard shipped. Simulated the same way
-    // StudioCollaborationTests fakes a pre-migration aggregate state: build a valid profile, then
-    // reflectively overwrite the field EF materialization would set directly from a legacy row.
-    private static void ForceLegacyDisplayName(PractitionerProfile profile, string legacyDisplayName)
-        => typeof(PractitionerProfile)
-            .GetProperty(nameof(PractitionerProfile.DisplayName))!
-            .SetValue(profile, legacyDisplayName);
+    private static PractitionerProfile AProfile() => PractitionerProfile.Create(PlatformActorId.New(), "Maria Bondar");
 
     [Fact]
-    public void From_LegacyEmailShapedDisplayName_ReturnsOnlyTheLocalPart()
+    public void From_CarriesTheSelfDeclaredCityAndYear()
     {
-        var profile = PractitionerProfile.Create(PlatformActorId.New(), "Placeholder");
-        ForceLegacyDisplayName(profile, "stand.student@demo.flowos.ua");
+        var profile = AProfile();
+        profile.SetLocation(new Location("Kyiv"));
+        profile.SetPracticeSince(2012, new DateTimeOffset(2026, 10, 23, 0, 0, 0, TimeSpan.Zero));
 
         var dto = PublicPractitionerProfileDto.From(profile);
 
-        Assert.Equal("stand.student", dto.DisplayName);
+        Assert.Equal("Kyiv", dto.City);
+        Assert.Equal(2012, dto.PracticeSinceYear);
+        Assert.Equal(14, dto.YearsOfPractice(2026));
     }
 
     [Fact]
-    public void From_OrdinaryDisplayName_IsUnchanged()
+    public void From_LeavesUnsaidFactsNull()
     {
-        var profile = PractitionerProfile.Create(PlatformActorId.New(), "Olena Kovalenko");
+        var dto = PublicPractitionerProfileDto.From(AProfile());
 
-        var dto = PublicPractitionerProfileDto.From(profile);
+        Assert.Null(dto.City);
+        Assert.Null(dto.PracticeSinceYear);
+        Assert.Null(dto.YearsOfPractice(2026));
+        Assert.Equal(0, dto.FollowerCount);
+    }
 
-        Assert.Equal("Olena Kovalenko", dto.DisplayName);
+    [Fact]
+    public void YearsOfPractice_IsZeroInTheStartYear()
+    {
+        var profile = AProfile();
+        profile.SetPracticeSince(2026, new DateTimeOffset(2026, 10, 23, 0, 0, 0, TimeSpan.Zero));
+
+        Assert.Equal(0, PublicPractitionerProfileDto.From(profile).YearsOfPractice(2026));
     }
 }

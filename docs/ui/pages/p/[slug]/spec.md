@@ -51,6 +51,13 @@ quick-actions toolbar (Заняття/Студії reserved-disabled, Follow for
 authenticated non-owner viewer, Share as the primary action), and a photo
 gallery grid.
 
+**Head facts (#7572, D36-P2/P4, DEC-311).** The `who` line under the name reads `Викладач · {місто} · {N років}`,
+and on a wide screen (≥ 768 px) ends with `{N підписників}`. City and years are the practitioner's own optional words
+(`PractitionerProfile.Location`, `PracticeSince`); each is simply absent when unsaid, and years of 0 are omitted. The followers
+number is a count of `FollowEdge` without names (INV-PRIV-003), composed in the Web layer. The catalog card
+(`/practitioners`) reads the same fields through `PractitionerSearchResultReadModel` and
+`CountActorFollowersHandler`; it has no catalog-only fields. The phone head carries no numbers (D36-P4).
+
 **#4087 closed the Sessions / "Where I teach" gap** — inline, not as a toolbar
 key: the FlowPlate's reserved-disabled Заняття/Студії buttons are **removed**
 (a key that only re-navigates to content already on this same page adds

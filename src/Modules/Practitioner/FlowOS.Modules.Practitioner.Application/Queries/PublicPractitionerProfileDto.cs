@@ -2,6 +2,7 @@
 using FlowOS.BuildingBlocks.Domain.Contact;
 using FlowOS.BuildingBlocks.Domain.Platform;
 using FlowOS.Modules.Practitioner.Domain.Aggregates;
+using FlowOS.Modules.Practitioner.Domain.ValueObjects;
 
 namespace FlowOS.Modules.Practitioner.Application.Queries;
 
@@ -19,8 +20,21 @@ public sealed record PublicPractitionerProfileDto(
     // holds them sorted), each an absolute URL the page links without parsing. Trailing + defaulted for
     // the same reason PractitionerProfileDto's own late fields are: the positional test fakes stay valid.
     // Null and empty mean the same thing to the page — the region is absent either way.
-    IReadOnlyList<SocialLinkDto>? SocialLinks = null)
+    IReadOnlyList<SocialLinkDto>? SocialLinks = null,
+    // #7572 (DEC-311 item 5, D36-K-P1) — the three facts of the public head, which the catalog card shows
+    // from the same source (the card is the head of /p, not a second set of fields). City and the year the
+    // practitioner began are self-declared and optional; null means "not said", never "unknown".
+    // FollowerCount is a count of FollowEdge without names (INV-PRIV-003) and is composed by the Web layer —
+    // this module does not reference Relationships — so it is 0 until that composition fills it.
+    string? City = null,
+    int? PracticeSinceYear = null,
+    int FollowerCount = 0)
 {
+    // Whole years of practice as of `currentYear` (a same-year start is 0, which the head renders as a
+    // fresh start rather than «0 років»); null when the practitioner never said.
+    public int? YearsOfPractice(int currentYear)
+        => PracticeSinceYear is int since ? new PracticeSince(since).YearsAsOf(currentYear) : null;
+
     // #5806 — DisplayName is guarded against NEW email-shaped writes (#5737), but this DTO is the
     // anonymous-visitor read (/practitioners directory row via SearchPractitionersQuery, /p/{slug}
     // hero here), so a row written before that guard existed still needs sanitizing at this boundary.
@@ -32,5 +46,7 @@ public sealed record PublicPractitionerProfileDto(
         profile.Disciplines.Select(d => new DisciplineDto(d.Name, d.Category, d.Element.ToString())).ToList(),
         profile.Gallery.Select(g => g.Key).ToList(),
         profile.Bio?.Text,
-        profile.SocialLinks.Select(l => new SocialLinkDto(l.Network.ToString(), l.Url)).ToList());
+        profile.SocialLinks.Select(l => new SocialLinkDto(l.Network.ToString(), l.Url)).ToList(),
+        profile.Location?.City,
+        profile.PracticeSince?.Year);
 }

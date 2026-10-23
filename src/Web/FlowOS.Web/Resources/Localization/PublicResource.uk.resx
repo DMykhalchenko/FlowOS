@@ -1107,6 +1107,24 @@
   <data name="PractitionerPublic.RolePractitioner" xml:space="preserve">
     <value>Викладач</value>
   </data>
+  <data name="PractitionerPublic.Years.One" xml:space="preserve">
+    <value>{0} рік</value>
+  </data>
+  <data name="PractitionerPublic.Years.Few" xml:space="preserve">
+    <value>{0} роки</value>
+  </data>
+  <data name="PractitionerPublic.Years.Many" xml:space="preserve">
+    <value>{0} років</value>
+  </data>
+  <data name="PractitionerPublic.Followers.One" xml:space="preserve">
+    <value>{0} підписник</value>
+  </data>
+  <data name="PractitionerPublic.Followers.Few" xml:space="preserve">
+    <value>{0} підписники</value>
+  </data>
+  <data name="PractitionerPublic.Followers.Many" xml:space="preserve">
+    <value>{0} підписників</value>
+  </data>
   <data name="ProfileSocial.PageTitle" xml:space="preserve">
     <value>Профіль</value>
   </data>

@@ -36,6 +36,10 @@ public interface IEdgeRepository
     // «Люди» (#6950, space lens) — how many people follow this studio. A COUNT, not a list: until #7024 decides
     // whether a studio may see who follows it, the space lens shows only this number (DEC-162 ruling 3).
     Task<int> CountStudioFollowersAsync(TenantId studio, CancellationToken cancellationToken);
+    // #7572 — how many people follow each of these actors, in one read. A COUNT per actor, never a list: the
+    // public head of /p and the catalog card show the number, and INV-PRIV-003 keeps the names out. An actor
+    // nobody follows is absent from the result, so a caller reads a missing key as 0.
+    Task<IReadOnlyDictionary<Guid, int>> CountActorFollowersAsync(IReadOnlyCollection<PlatformActorId> actors, CancellationToken cancellationToken);
     Task AddFollowAsync(FollowEdge edge, CancellationToken cancellationToken);
     Task RemoveFollowAsync(FollowEdge edge, CancellationToken cancellationToken);
 
