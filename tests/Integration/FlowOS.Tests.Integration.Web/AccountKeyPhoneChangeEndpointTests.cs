@@ -329,6 +329,33 @@ public sealed class AccountKeyPhoneChangeEndpointTests(AccountKeyPhoneChangeWebF
         Assert.Equal(ownKey.Value, (await userManager.FindByIdAsync(userId.ToString()))!.UserName);
     }
 
+    // DEC-378 — the number is proved by the SMS code and by nothing else: a pending cookie with a wrong
+    // code leaves the key where it was.
+    [Fact]
+    public async Task Confirm_WithAWrongCode_RefusesAndLeavesTheNumberUnchanged()
+    {
+        var (userId, ownKey) = await SeedUserAsync("wrong-code", password: Pw);
+        const string NewNumber = "+380671111107";
+
+        using var client = NewClient();
+        var sendResponse = await PostAsync(client, userId, "/account/change-phone-number",
+            ("NewPhoneNumber", NewNumber), ("CurrentPassword", Pw));
+        var pendingCookie = ExtractCookie(sendResponse, "flowos_pending_phone_change");
+        var realCode = SoleCodeSentTo(AccountPhoneKey.Create(NewNumber));
+        var wrongCode = realCode == "000000" ? "111111" : "000000";
+
+        var confirmResponse = await PostAsync(client, userId, "/account/change-phone-number/confirm",
+            [("Code", wrongCode)], pendingCookie);
+
+        Assert.DoesNotContain("ok=phone_number_changed", confirmResponse.Headers.Location!.OriginalString);
+
+        using var scope = _factory.Services.CreateScope();
+        var userManager = scope.ServiceProvider.GetRequiredService<UserManager<FlowOSUser>>();
+        var user = await userManager.FindByIdAsync(userId.ToString());
+        Assert.Equal(ownKey.Value, user!.UserName);
+        Assert.Null(await userManager.FindByNameAsync(NewNumber));
+    }
+
     // The cookie is sealed per-actor (PendingAccountKeyPhoneChange.ActorId) so a leftover cookie from a
     // DIFFERENT account on a shared browser cannot be replayed by whoever signs in next.
     [Fact]
