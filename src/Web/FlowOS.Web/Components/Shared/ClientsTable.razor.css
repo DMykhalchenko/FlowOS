@@ -95,3 +95,39 @@
     font-weight: 600;
     text-align: right;
 }
+
+/* «Звідки» (board DeskStudents: 92 px, a chip of 12 px with a 9 px radius; the state column is 112 px so the header and the rows line up). The phone board (Students) draws no origin, so the column is desktop-only. */
+.ct-h--origin,
+.ct-origin {
+    display: none;
+}
+
+@media (min-width: 768px) {
+    .ct--origin .ct-head {
+        grid-template-columns: minmax(0, 1fr) 92px 112px;
+    }
+
+    .ct--origin .ct-row {
+        grid-template-columns: 36px minmax(0, 1fr) 92px 112px;
+    }
+
+    .ct-h--origin,
+    .ct-origin {
+        display: block;
+        min-width: 0;
+    }
+}
+
+.ct-chip {
+    display: inline-block;
+    max-width: 100%;
+    padding: 2px 8px;
+    border: 1px solid var(--line-1);
+    border-radius: 9px;
+    color: var(--sumi-2);
+    font-size: 12px;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    vertical-align: middle;
+    white-space: nowrap;
+}

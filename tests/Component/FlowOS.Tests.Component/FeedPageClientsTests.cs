@@ -93,7 +93,7 @@ public sealed class FeedPageClientsTests : FlowOSTestContext
         Assert.Empty(cut.FindAll(".fc-open"));
     }
 
-    // Only the columns that have data (the owner: «пустые колонки не рисуй»): the student and the state. «Звідки», «Останнє» and «Відв.» wait for their readers.
+    // Only the columns that have data (the owner: «пустые колонки не рисуй»): the student and the state (a row with no origin has no «Звідки» column either). «Останнє» and «Відв.» wait for their readers.
     [Fact]
     public void TheTable_DrawsOnlyTheColumnsThatHaveData()
     {
@@ -102,6 +102,65 @@ public sealed class FeedPageClientsTests : FlowOSTestContext
         cut.WaitForAssertion(() => Assert.Single(cut.FindAll(".ct-row")));
         Assert.Equal(["Student", "State"], cut.FindAll(".ct-h").Select(h => h.TextContent.Trim()).ToArray());
         Assert.Empty(cut.FindAll("[role=row], [role=cell], [role=columnheader]"));   // a row is a button with its own text; no table roles on it
+    }
+
+    // «Звідки» (D27-S1, #8286 step 3): the column appears once a row carries an origin; a row whose origin is unknown has an empty cell — no chip, never a guess.
+    [Fact]
+    public void TheOriginColumn_IsDrawn_WhenARowHasAnOrigin_AndAnUnknownOneIsLeftEmpty()
+    {
+        var booked = Client("Анна", "Шевчук") with { Origin = "Booking" };
+        var cut = RenderFeed(booked, Client("Леся", "Коваленко"), Substitute.For<IHostPaymentClient>());
+
+        cut.WaitForAssertion(() => Assert.Equal(2, cut.FindAll(".ct-row").Count));
+        Assert.Equal(["Student", "From", "State"], cut.FindAll(".ct-h").Select(h => h.TextContent.Trim()).ToArray());
+        var rows = cut.FindAll(".ct-row");
+        var anna = rows.Single(r => r.TextContent.Contains("Анна"));
+        var lesia = rows.Single(r => r.TextContent.Contains("Леся"));
+
+        Assert.Equal("booking", anna.QuerySelector(".ct-origin .ct-chip")!.TextContent.Trim());
+        Assert.NotNull(lesia.QuerySelector(".ct-origin"));          // the cell is there, so the columns line up
+        Assert.Empty(lesia.QuerySelectorAll(".ct-chip"));           // and holds nothing
+    }
+
+    // The column follows the whole loaded list, not the rows a search leaves: a search that matches only a client with no origin keeps the column (and its empty cell) rather than reflowing the table.
+    [Fact]
+    public void ASearchThatLeavesOnlyAnOriginlessClient_KeepsTheOriginColumn()
+    {
+        var booked = Client("Анна", "Шевчук") with { Origin = "Booking" };
+        var cut = RenderFeed(booked, Client("Леся", "Коваленко"), Substitute.For<IHostPaymentClient>(), query: "Леся");
+
+        cut.WaitForAssertion(() => Assert.Single(cut.FindAll(".ct-row")));
+        Assert.Contains("Леся", cut.Find(".ct-row").TextContent);
+        Assert.Equal(["Student", "From", "State"], cut.FindAll(".ct-h").Select(h => h.TextContent.Trim()).ToArray());
+        Assert.Empty(cut.FindAll(".ct-chip"));
+    }
+
+    [Theory]
+    [InlineData("Booking", "booking")]
+    [InlineData("ConductorPhone", "host by phone")]
+    [InlineData("Guest", "guest")]
+    [InlineData("Manual", "manual")]
+    [InlineData("Membership", "membership")]
+    public void EveryOrigin_HasItsOwnChip(string origin, string chip)
+    {
+        var cut = RenderFeed(Client("Дарія", "Коваль") with { Origin = origin });
+
+        cut.WaitForAssertion(() => Assert.Single(cut.FindAll(".ct-row")));
+        Assert.Equal(chip, cut.Find(".ct-chip").TextContent.Trim());
+    }
+
+    // The control of the test above: a stored value the enum does not know is not shown as text and does not make the column appear. «99» is the case Enum.TryParse alone lets through — only IsDefined stops it.
+    [Theory]
+    [InlineData("Imported")]
+    [InlineData("99")]
+    public void AnOriginTheEnumDoesNotKnow_DrawsNoColumnAndNoChip(string origin)
+    {
+        var cut = RenderFeed(Client("Дарія", "Коваль") with { Origin = origin });
+
+        cut.WaitForAssertion(() => Assert.Single(cut.FindAll(".ct-row")));
+        Assert.Equal(["Student", "State"], cut.FindAll(".ct-h").Select(h => h.TextContent.Trim()).ToArray());
+        Assert.Empty(cut.FindAll(".ct-chip"));
+        Assert.DoesNotContain("Feed.ClientsOrigin", cut.Markup);
     }
 
     [Fact]
@@ -309,13 +368,16 @@ public sealed class FeedPageClientsTests : FlowOSTestContext
     }
 
     private IRenderedComponent<CascadingValue<Task<AuthenticationState>>> RenderFeed(
-        ClientDto clientA, ClientDto clientB, IHostPaymentClient paymentClient)
+        ClientDto clientA, ClientDto clientB, IHostPaymentClient paymentClient, string? query = null)
     {
         Services.AddScoped<IActiveFeedStore>(_ => new ClientsOnlyFeedStore([Item(clientA), Item(clientB)]));
         Services.AddSingleton<IFeedAssistProvider>(new NullFeedAssistProvider());
         Services.AddSingleton<IStudentClient>(new NullStudentClient());
         Services.AddScoped<ICrmAdminClient>(_ => new FakeCrmAdminClient(clientA, clientB));
         Services.AddScoped<IHostPaymentClient>(_ => paymentClient);
+
+        if (query is not null)
+            Services.GetRequiredService<NavigationManager>().NavigateTo($"/me/feed?q={Uri.EscapeDataString(query)}");
 
         var user = new ClaimsPrincipal(new ClaimsIdentity(
         [
