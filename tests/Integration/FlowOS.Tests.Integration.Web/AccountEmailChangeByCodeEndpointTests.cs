@@ -7,6 +7,8 @@ using FlowOS.Modules.Platform.Domain.Identity;
 using FlowOS.Web.Seeding;
 using Microsoft.AspNetCore.Identity;
 using Microsoft.AspNetCore.Mvc.Testing;
+using Microsoft.AspNetCore.TestHost;
+using Microsoft.Extensions.DependencyInjection.Extensions;
 using Microsoft.Extensions.DependencyInjection;
 using Xunit;
 
@@ -132,10 +134,39 @@ public sealed class AccountEmailChangeByCodeEndpointTests(AccountKeyPhoneChangeW
         Assert.Contains("ok=email", confirm.Headers.Location!.OriginalString);
     }
 
-    private async Task<(Guid UserId, AccountPhoneKey Key)> SeedPasswordlessAsync(
-        string seed, bool phoneConfirmed = true, string email = "social@flowos.local")
+    // A code that could not be sent leaves the person on the address step: no code step, no pending cookie, nothing changed. Control:
+    // the same account and request succeed above with a sender that delivers.
+    [Fact]
+    public async Task Send_WhenTheSmsCannotBeDelivered_StaysOnTheAddressStep_AndSetsNoPendingCookie()
     {
-        using var scope = _factory.Services.CreateScope();
+        using var failing = _factory.WithWebHostBuilder(b => b.ConfigureTestServices(services =>
+        {
+            services.RemoveAll<ISmsSender>();
+            services.AddSingleton<ISmsSender>(new UndeliverableSmsSender());
+        }));
+        var (userId, _) = await SeedPasswordlessAsync("undeliverable", factory: failing);
+        using var client = failing.CreateClient(new WebApplicationFactoryClientOptions { AllowAutoRedirect = false });
+        client.DefaultRequestHeaders.Add("CF-Connecting-IP", _sourceIp);
+
+        var send = await PostAsync(client, userId, "/account/change-email", [("Email", NewEmail)], cookie: null);
+
+        var location = send.Headers.Location!.OriginalString;
+        Assert.Contains("error=email_code_send_failed", location);
+        Assert.DoesNotContain("phase=email-code", location);
+        Assert.Null(ExtractCookie(send, PendingCookie));
+    }
+
+    private sealed class UndeliverableSmsSender : ISmsSender
+    {
+        public bool IsConfigured => true;
+
+        public Task<bool> SendAsync(SmsMessage message, CancellationToken cancellationToken) => Task.FromResult(false);
+    }
+
+    private async Task<(Guid UserId, AccountPhoneKey Key)> SeedPasswordlessAsync(
+        string seed, bool phoneConfirmed = true, string email = "social@flowos.local", WebApplicationFactory<Program>? factory = null)
+    {
+        using var scope = (factory ?? _factory).Services.CreateScope();
         var userManager = scope.ServiceProvider.GetRequiredService<UserManager<FlowOSUser>>();
 
         var key = SeedPhones.For(seed);

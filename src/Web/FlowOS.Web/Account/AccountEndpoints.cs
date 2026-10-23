@@ -1645,7 +1645,10 @@ public static class AccountEndpoints
         }
         catch (InvalidOperationException ex)
         {
-            return Results.Redirect($"{Back}&error={MapOtpErrorCode(ex.Message)}&phase=email-code");
+            // No code went out, so the person stays on the address step (no phase=email-code) with their own error code: the otp_* ones
+            // open the number sheet.
+            var failure = ex.Message == "auth.sms_provider_not_configured" ? "email_code_unavailable" : "email_code_send_failed";
+            return Results.Redirect($"{Back}&error={failure}");
         }
 
         ctx.Response.Cookies.Append(
