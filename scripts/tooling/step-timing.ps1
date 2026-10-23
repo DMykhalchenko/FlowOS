@@ -98,6 +98,23 @@ function Get-FailedFileCount {
     return $failed.Count
 }
 
+# A step the stage chose not to run, so the table says what did NOT happen instead of leaving a reader
+# to infer it from a missing row.
+function Write-SkippedStep {
+    param(
+        [Parameter(Mandatory = $true)]
+        [string]$Name,
+        [Parameter(Mandatory = $true)]
+        [string]$Reason
+    )
+
+    $script:StepTimings.Add([pscustomobject]@{
+            Name    = $Name
+            Seconds = 0
+            Status  = "skipped: $Reason"
+        })
+}
+
 function Measure-StepTiming {
     param(
         [Parameter(Mandatory = $true)]

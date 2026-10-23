@@ -67,6 +67,29 @@ jobs:
           # FlowOS#4183 left internal identifiers in past commits that HEAD no longer carries.
           fetch-depth: 1
 
+      - name: Classify the change
+        # flowos-ops#2537 (A1). Decides how much of `dev.ps1 ci` this change needs. The job must start
+        # and report either way — `ci` is main's required context, so a workflow-level `paths-ignore`
+        # would leave a docs-only PR waiting forever for a status that never comes. The decision itself
+        # lives in scripts/tooling/ci-scope.ps1 (allowlist of light paths, everything else full; push to
+        # main, workflow_dispatch and any failure to read the diff are full) and is not repeated here.
+        id: scope
+        shell: pwsh
+        env:
+          EVENT_NAME: ${{ github.event_name }}
+          BASE_SHA: ${{ github.event.pull_request.base.sha }}
+        run: |
+          . ./scripts/tooling/ci-scope.ps1
+          try {
+            $result = Resolve-CiScope -EventName $env:EVENT_NAME -BaseSha $env:BASE_SHA
+          }
+          catch {
+            $result = [pscustomobject]@{ Scope = "full"; Reason = "the classifier itself failed: $($_.Exception.Message)" }
+          }
+          Write-Host "change scope: $($result.Scope) — $($result.Reason)"
+          "scope=$($result.Scope)" >> $env:GITHUB_OUTPUT
+          "**Change scope: ``$($result.Scope)``** — $($result.Reason)" >> $env:GITHUB_STEP_SUMMARY
+
       - uses: actions/setup-dotnet@67a3573c9a986a3f9c594539f4ab511d57bb3ce9  # v4.3.1
         with:
           # global.json pins 10.0.300 with rollForward: disable, so a mismatched SDK is a hard failure
@@ -147,4 +170,6 @@ jobs:
         # the container-backed suites are INCLUDED. On the node fleet that is not guaranteed and can be
         # misreported (flowos-ops#1573: a node advertised podman=y and silently skipped them), so a
         # green here is a stronger statement than a green there — provided the log line is read.
-        run: ./dev.ps1 ci
+        env:
+          CHANGE_SCOPE: ${{ steps.scope.outputs.scope }}
+        run: ./dev.ps1 ci -ChangeScope $env:CHANGE_SCOPE

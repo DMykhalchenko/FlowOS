@@ -83,6 +83,10 @@ Detection logic is covered by `pwsh tests/Scripts/Test-ContainerRuntimeDetection
 
 Every `dev.ps1` stage ends with a per-step timing table (name, seconds, share of the stage) and prints it on failure too, so a red run still shows where the time went. Lint steps also report how many files they checked and how many failed (`checked 41 · passed 40 · failed 1`; `?` when a tool failed with output that could not be attributed to files — never 0). Under GitHub Actions the same table is appended to the run's step summary. Use it as the baseline before changing what a stage runs (flowos-ops#2537); the helper is `scripts/tooling/step-timing.ps1`, covered by `pwsh tests/Scripts/Test-StepTiming.ps1`.
 
+## CI change scope
+
+`./dev.ps1 ci -ChangeScope light` skips the `FlowOS.Tests.Integration.*` suites and the Release publish check; `.github/workflows/ci.yml` passes it only for a pull request whose changed paths are all documentation/process files (`scripts/tooling/ci-scope.ps1`, tests in `tests/Scripts/Test-CiScope.ps1`). Default is `full`, so a local run is never light. Rules and the reason it is an allowlist: `docs/process/quality-gates.md` → *CI change scope*.
+
 ## Build-stamp cache — avoiding duplicate runs
 
 `dev.ps1` writes a stamp after each successful `fast`/`ci` run:

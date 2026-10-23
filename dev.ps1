@@ -8,7 +8,13 @@ param(
 
     # Used only by the "migration" stage.
     [string]$Module,
-    [string]$Name
+    [string]$Name,
+
+    # Used only by the "ci" stage (flowos-ops#2537, A1). `light` skips the integration test suites and
+    # the Release publish check; scripts/tooling/ci-scope.ps1 decides when a pull request qualifies. The
+    # default is `full`, so every local run, the pre-push gate and the daemon pipeline are unchanged.
+    [ValidateSet("full", "light")]
+    [string]$ChangeScope = "full"
 )
 
 $ErrorActionPreference = "Stop"
@@ -852,7 +858,8 @@ function Get-ContainerRuntime {
 function Invoke-Test {
     param(
         [switch]$NoBuild,
-        [switch]$CollectCoverage
+        [switch]$CollectCoverage,
+        [switch]$SkipContainerSuites
     )
 
     $coverageArgs = @()
@@ -870,8 +877,12 @@ function Invoke-Test {
     $noBuildArg = if ($NoBuild) { @("--no-build") } else { @() }
     $stepName = if ($CollectCoverage) { "Test+Coverage ($Configuration)" } else { "Test ($Configuration)" }
 
-    $runtime = Get-ContainerRuntime
-    $testFilter = if ($runtime.Reachable) {
+    $runtime = if ($SkipContainerSuites) { $null } else { Get-ContainerRuntime }
+    $testFilter = if ($SkipContainerSuites) {
+        Write-Host "  [integration suites SKIPPED by change scope 'light'] only documentation and process files changed (scripts/tooling/ci-scope.ps1); no integration test reads those (LightCiScopeSkippedSuitesDoNotReadDocumentationTests)." -ForegroundColor Yellow
+        Write-SkippedStep -Name "Integration test suites (FlowOS.Tests.Integration.*)" -Reason "change scope light"
+        "Category!=RequiresContainer&Category!=RequiresDocker&Category!=RequiresE2E&FullyQualifiedName!~FlowOS.Tests.Integration."
+    } elseif ($runtime.Reachable) {
         $how = if ($runtime.AutoStarted) { "$($runtime.Source), started for this run" } else { $runtime.Source }
         Write-Host "  [container suites INCLUDED] endpoint $($runtime.Endpoint) ($how)" -ForegroundColor DarkGray
         "Category!=RequiresDocker&Category!=RequiresE2E"
@@ -1731,7 +1742,7 @@ switch ($Stage) {
         # Coverage collection temporarily disabled in `ci` (owner request, 2026-09-02) — re-enable
         # by restoring -CollectCoverage once the cause of red `ci` checks on new PRs is confirmed
         # and coverage is cleared as a contributor. Track: FlowOS#4942.
-        Invoke-Test -NoBuild
+        Invoke-Test -NoBuild -SkipContainerSuites:($ChangeScope -eq "light")
         # FlowOS#5256: whitespace only. The `analyzers` pass (2m11s of the step's 2m12s here) is now
         # the strict build above; `style` gates at a severity no rule in .editorconfig reaches. Both
         # halves of that claim, and what would make them stop holding, are on Invoke-Format.
@@ -1743,8 +1754,16 @@ switch ($Stage) {
         # node pipeline by exactly the check that looks for leaked keys.
         Invoke-SecretScan
         # FlowOS#5215: the gate must build what SHIPS. Last, because it is the most expensive step.
-        Invoke-ReleasePublishCheck
-        Write-BuildStamp -Stage "ci"
+        if ($ChangeScope -eq "light") {
+            Write-Host "==> Release publish SKIPPED by change scope 'light' — no file the container builds from changed." -ForegroundColor Yellow
+            Write-SkippedStep -Name "Release publish (the container's own build of src/Web/FlowOS.Web)" -Reason "change scope light"
+        }
+        else {
+            Invoke-ReleasePublishCheck
+            # A light run did not run every suite, so it must not leave the stamp that tells the pre-push
+            # hook a full `ci` already passed on this tree.
+            Write-BuildStamp -Stage "ci"
+        }
     }
     "ci-fast" {
         # FlowOS#7710: the set a push to a DRAFT pull request runs (docs/agents/coordination.md → Draft →

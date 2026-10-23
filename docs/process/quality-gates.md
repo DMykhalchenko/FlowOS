@@ -456,6 +456,32 @@ as one that is green and wrong.
     per-browser skip (#3390), not a suite failure; installing the missing system library on the host
     that runs the scheduled job is optional, not blocking, for this gate to be useful.
 
+## CI change scope (flowos-ops#2537, A1)
+
+`ci` is main's required check, so it must start and report for every pull request — a workflow-level
+`paths-ignore` would leave a documentation-only PR waiting forever for a status that never comes. What
+varies is how much of `./dev.ps1 ci` a change needs, decided by `scripts/tooling/ci-scope.ps1` and passed
+as `-ChangeScope`:
+
+- **`light`** — every changed path is documentation or process material (`docs/`, `.claude/`, root `*.md`,
+  issue/PR templates, `LICENSE`, `NOTICE`). Skips two things: every `FlowOS.Tests.Integration.*` test and the
+  Release publish check. Restore, all linters, the strict build, the Architecture / Component / Unit suites,
+  the format check and the secret scan still run — the Architecture and Component suites read `docs/`,
+  `.claude/`, `.github/`, `AGENTS.md` and `src/` from the repository, so a documentation change can still
+  redden them.
+- **`full`** — everything else, and every doubt: an unlisted path (the rule is an allowlist), a change that
+  mixes light and heavy paths, an empty or unreadable diff, a push to `main`, a manual dispatch. Local runs,
+  the pre-push gate and the daemon pipeline never pass the flag, so they stay `full`.
+- **`docs/` is not wholly light.** `docs/changelog/*.md` is embedded in `FlowOS.Web` and
+  `docs/ui/icon-registry.solar.reference.json` is COPYed by the Containerfile; the classifier derives such
+  paths from the build files themselves (a csproj attribute value, a Containerfile `COPY`/`ADD`), so a new
+  embed is covered without anyone remembering to list it.
+- **The skipped half is guarded.** `LightCiScopeSkippedSuitesDoNotReadDocumentationTests` (Architecture) fails
+  if an integration test names a documentation path; such a check belongs in a suite that runs at every
+  scope.
+- A light run prints what it skipped as `[skipped: change scope light]` rows in the step table, and writes no
+  build stamp, so the pre-push hook never mistakes it for a full pass.
+
 ## Local vs CI
 
 - Local gate is fast feedback and pre-push safety.
