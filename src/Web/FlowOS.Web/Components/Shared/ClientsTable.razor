@@ -1,14 +1,20 @@
 @* SPDX-License-Identifier: Apache-2.0 *@
+@using FlowOS.Modules.CRM.Domain.ValueObjects
 @using FlowOS.Web.CRM
 @inject IStringLocalizer<PublicResource> Localizer
 
 @* «Учні» as the table of the board DeskStudents (owner 2026-10-22, #8286 step 1): one row per person across the column — the avatar (dashed for a person with no account), the name and, under it, what is known; at the
-   right, the state. ONLY the columns that have data are drawn (the owner: «пустые колонки не рисуй»): the origin («Звідки»), the last visit, the visits and the membership line wait for their readers
-   (steps 2–4 of #8286). The state today is «Запросити» for a person with no account. A row opens the client, as the card always did. *@
-<div class="ct" role="list" aria-label="@Localizer["Feed.GroupClients"]">
+   right, the state. ONLY the columns that have data are drawn (the owner: «пустые колонки не рисуй»): the last visit, the visits and the membership line wait for their readers (steps 3–4 of #8286).
+   «Звідки» (D27-S1) is drawn when the caller says so — FeedPage asks of the whole loaded list, not of the rows a search leaves, so typing in the search box does not make the column come and go. A row
+   whose origin is unknown has an empty cell — no chip, never a guess (the owner, 2026-10-22). The state today is «Запросити» for a person with no account. A row opens the client, as the card always did. *@
+<div class="@("ct" + (ShowOrigin ? " ct--origin" : string.Empty))" role="list" aria-label="@Localizer["Feed.GroupClients"]">
     @* The header names the columns for the eye; the rows are buttons whose own text is their name — no table roles on a button (they would be announced as rows of a table the buttons cannot be cells of). *@
     <div class="ct-head" aria-hidden="true">
         <span class="ct-h ct-h--who">@Localizer["Feed.ClientsColStudent"]</span>
+        @if (ShowOrigin)
+        {
+            <span class="ct-h ct-h--origin">@Localizer["Feed.ClientsColOrigin"]</span>
+        }
         <span class="ct-h ct-h--state">@Localizer["Feed.ClientsColState"]</span>
     </div>
     @foreach (var item in Items)
@@ -24,6 +30,11 @@
                     <span class="ct-sub">@Localizer["Feed.ClientsNoAccount"]</span>
                 }
             </span>
+            @if (ShowOrigin)
+            {
+                var originKey = OriginKey(c);
+                <span class="ct-origin">@if (originKey is not null){<span class="ct-chip" title="@Localizer[originKey]">@Localizer[originKey]</span>}</span>
+            }
             <span class="ct-state">@if (noAccount){@Localizer["Feed.ClientsInvite"]}</span>
         </button>
     }
@@ -33,6 +44,17 @@
     [Parameter, EditorRequired] public IReadOnlyList<ClientFeedItem> Items { get; set; } = [];
 
     [Parameter] public EventCallback<ClientFeedItem> OnOpen { get; set; }
+
+    // Whether the «Звідки» column is drawn: the caller decides from the whole list (see HasOrigin), so the table's shape does not follow a search.
+    [Parameter] public bool ShowOrigin { get; set; }
+
+    public static bool HasOrigin(ClientFeedItem item) => OriginKey(item) is not null;
+
+    // The resource key of the origin chip (D27-S1), or null for an unknown origin: the cell stays empty rather than showing the enum's name.
+    private static string? OriginKey(ClientFeedItem item) =>
+        Enum.TryParse<ClientOrigin>(item.Client.Origin, out var origin) && Enum.IsDefined(origin)
+            ? $"Feed.ClientsOrigin.{origin}"
+            : null;
 
     // The first letters of the first two words, as the space's monogram.
     private static string Initials(string name) => ShellSpaceNameState.Monogram(name);

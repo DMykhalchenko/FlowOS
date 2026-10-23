@@ -5361,6 +5361,24 @@
   <data name="Feed.ClientsColState" xml:space="preserve">
     <value>Стан</value>
   </data>
+  <data name="Feed.ClientsColOrigin" xml:space="preserve">
+    <value>Звідки</value>
+  </data>
+  <data name="Feed.ClientsOrigin.Booking" xml:space="preserve">
+    <value>запис</value>
+  </data>
+  <data name="Feed.ClientsOrigin.ConductorPhone" xml:space="preserve">
+    <value>ведучий за телефоном</value>
+  </data>
+  <data name="Feed.ClientsOrigin.Guest" xml:space="preserve">
+    <value>гість</value>
+  </data>
+  <data name="Feed.ClientsOrigin.Manual" xml:space="preserve">
+    <value>вручну</value>
+  </data>
+  <data name="Feed.ClientsOrigin.Membership" xml:space="preserve">
+    <value>абонемент</value>
+  </data>
   <data name="Feed.ClientsNoAccount" xml:space="preserve">
     <value>без облікового запису</value>
   </data>
