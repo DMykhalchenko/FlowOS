@@ -172,6 +172,8 @@ jobs:
         # green here is a stronger statement than a green there — provided the log line is read.
         env:
           CHANGE_SCOPE: ${{ steps.scope.outputs.scope }}
+          # The head of the pull request: GITHUB_SHA is GitHub's test merge of it, not a commit a check can name.
+          FLOWOS_CI_HEAD_SHA: ${{ github.event.pull_request.head.sha }}
         run: ./dev.ps1 ci -ChangeScope $env:CHANGE_SCOPE
 
       # The facts of this run as one document (flowos-ops#2537): every step, the failing tests with their

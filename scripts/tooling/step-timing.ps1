@@ -481,6 +481,10 @@ function Get-CiSummary {
 
     # Where the run happened. Empty outside GitHub Actions; the fields are what a reader needs to find
     # the run again, not a second copy of GitHub's own record.
+    # `sha` is what the runner checked out: for a pull request that is GitHub's test merge of the head into
+    # the base, a commit that exists nowhere else. A check names the HEAD, so the workflow passes it in;
+    # on a push the checked-out commit is the head already.
+    $headSha = if ($env:FLOWOS_CI_HEAD_SHA) { $env:FLOWOS_CI_HEAD_SHA } elseif ($env:GITHUB_EVENT_NAME -eq "push" -and $env:GITHUB_SHA) { $env:GITHUB_SHA } else { $null }
     $pullRequest = if ($env:GITHUB_REF -match '^refs/pull/(?<n>\d+)/') { [int]$Matches.n } else { $null }
     $runUrl = if ($env:GITHUB_SERVER_URL -and $env:GITHUB_REPOSITORY -and $env:GITHUB_RUN_ID) {
         "$($env:GITHUB_SERVER_URL)/$($env:GITHUB_REPOSITORY)/actions/runs/$($env:GITHUB_RUN_ID)"
@@ -501,6 +505,7 @@ function Get-CiSummary {
             event       = if ($env:GITHUB_EVENT_NAME) { $env:GITHUB_EVENT_NAME } else { $null }
             ref         = if ($env:GITHUB_REF) { $env:GITHUB_REF } else { $null }
             sha         = if ($env:GITHUB_SHA) { $env:GITHUB_SHA } else { $null }
+            headSha     = $headSha
             pullRequest = $pullRequest
             url         = $runUrl
         }

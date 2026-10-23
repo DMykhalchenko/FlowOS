@@ -212,6 +212,20 @@ try {
     Assert-True ($lintStep.checked -eq 10 -and $lintStep.failed -eq 2) "a step's checked and failed counts travel into the document"
     Assert-True ($document.tests.failed -eq 2 -and $document.tests.failures.Count -eq 2 -and $document.tests.slowest.Count -ge 1) "the last test run's failures and slowest tests are in the document"
 
+    # headSha: the pull request's head when the workflow passes it, the checked-out commit on a push, unknown otherwise.
+    try {
+        $env:GITHUB_SHA = "merge111"; $env:GITHUB_EVENT_NAME = "pull_request"; $env:FLOWOS_CI_HEAD_SHA = "head222"
+        $onPullRequest = Get-CiSummary -Stage "ci"
+        Assert-True ($onPullRequest.run.sha -eq "merge111" -and $onPullRequest.run.headSha -eq "head222") "on a pull request the document names both the test merge and the head"
+        Remove-Item Env:FLOWOS_CI_HEAD_SHA; $env:GITHUB_EVENT_NAME = "push"
+        Assert-True ((Get-CiSummary -Stage "ci").run.headSha -eq "merge111") "on a push the checked-out commit is the head"
+        $env:GITHUB_EVENT_NAME = "pull_request"
+        Assert-True ($null -eq (Get-CiSummary -Stage "ci").run.headSha) "a pull request run that was not told its head says it does not know, instead of reporting the merge commit"
+    }
+    finally {
+        Remove-Item Env:GITHUB_SHA, Env:GITHUB_EVENT_NAME, Env:FLOWOS_CI_HEAD_SHA -ErrorAction SilentlyContinue
+    }
+
     $jsonPath = Join-Path $detailDir "out/ci-summary.json"
     Write-CiSummaryFile -Stage "ci" -Path $jsonPath
     $roundTrip = Get-Content -LiteralPath $jsonPath -Raw | ConvertFrom-Json
