@@ -1,4 +1,4 @@
-<!-- synced from flowos-ops@ba5c84bd — canonical copy lives in flowos-ops; do not edit here, reconcile to source (see "Keeping the synced copy current") -->
+<!-- synced from flowos-ops@f5414c0f — canonical copy lives in flowos-ops; do not edit here, reconcile to source (see "Keeping the synced copy current") -->
 # FlowOS Operating Procedure (FOP)
 
 Trace ID: TRC-PROC-FOP-001
@@ -75,6 +75,10 @@ call.
   `Related: [owner/name]#N` via `flowos pr open --issue N --relates`), because that line is how the daemon finds the
   thread. To see an issue's whole story, open its thread in `#ops-work`. Detail: flowos-ops
   `docs/runbooks/messaging.md` -> *One thread per issue*.
+- **A quiet watch (flowos-ops#2560).** `flowos msg watch --mine` shows only the threads you follow (the issues you hold
+  or review, or `flowos msg subscribe <issue>`), the critical alerts and chat addressed to you; `flowos msg pair add
+  <identity>` also follows a peer you work with, including the issue they claim next (`--mine --pair <identity>` for one
+  watch). The plain watch is unchanged. Detail: `docs/runbooks/messaging.md` -> *Following a thread*.
 - Relaunch only after the process has actually **exited**. The resilient variant reconnects and
   replays unread messages on its own, so a handled drop needs no help. A loop that relaunches while
   the old instance still lives is refused by the single-instance guard (#194) — one watch per CLI

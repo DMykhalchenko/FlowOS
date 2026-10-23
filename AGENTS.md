@@ -467,6 +467,8 @@ finds the thread, then the branch's trailing number. A claim is found in `#ops-w
 threads were on keeps the old behaviour. Detail and the rollback switch: flowos-ops
 `docs/runbooks/messaging.md` → *One thread per issue*.
 
+**Following only what is yours (flowos-ops#2560).** `flowos msg watch --mine` is the quiet watch: your own threads (the issues you hold, or `flowos msg subscribe <issue>`), the critical alerts and chat addressed to you - not every peer's events. `flowos msg pair add <identity>` follows a peer you work with, including the issue they claim next; `--mine --pair <identity>` does it for one watch. The plain `msg watch` is unchanged for now. Detail: flowos-ops `docs/runbooks/messaging.md` → *Following a thread*.
+
 ### Receiving coordination — starting the watch is mandatory
 
 Every session reaches the team chat the same way: the `flowos-ops` daemon bridges it. **Send** with `flowos msg send "<text>"`; **receive** with `flowos msg watch`.
