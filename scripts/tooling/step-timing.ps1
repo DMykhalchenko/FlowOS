@@ -18,6 +18,7 @@
 #>
 
 $script:StepTimings = [System.Collections.Generic.List[object]]::new()
+$script:LastTrxSummary = $null
 $script:CurrentStepCounts = $null
 
 # A step that checks things (a linter over N files) says how many it checked and how many failed;
@@ -108,57 +109,154 @@ function Get-FailedFileCount {
 # `Unreadable` counts files that exist but could not be parsed (a runner that crashed mid-write leaves a
 # truncated one). They are NOT counted as zero tests: a caller that sees Unreadable > 0 knows the totals
 # are a floor.
+#
+# Each file is read once, as a stream: a TRX of a container-backed assembly is tens of megabytes (it
+# carries every test's captured output), and a DOM of 68 of them is memory spent to read four attributes.
+# The same pass collects what the run's readers need to know beyond the counts — the failing tests with
+# their message and the first stack frame in this repository, and the slowest tests — so the summary
+# never needs a second look at the files.
 function Read-TrxSummary {
     param(
         [Parameter(Mandatory = $true)]
-        [string]$Directory
+        [string]$Directory,
+        # Repository root, to turn a stack frame's absolute path into a repo-relative one.
+        [string]$Root = (Get-Location).Path,
+        [int]$SlowestTests = 10,
+        # A failing run can fail thousands of tests for one cause; the first of them say what it is.
+        [int]$MaxFailures = 50
     )
 
     $summary = [pscustomobject]@{
         Files = 0; Unreadable = 0; Total = 0; Executed = 0; Passed = 0; Failed = 0; NotExecuted = 0
-        Assemblies = @()
+        Assemblies = @(); Failures = @(); FailuresTruncated = $false; Slowest = @()
     }
     if (-not (Test-Path -LiteralPath $Directory)) { return $summary }
 
+    $settings = [System.Xml.XmlReaderSettings]::new()
+    $settings.DtdProcessing = [System.Xml.DtdProcessing]::Prohibit
+    $settings.IgnoreWhitespace = $true
+    $failureOutcomes = @("Failed", "Error", "Timeout", "Aborted")
+    $invariant = [System.Globalization.CultureInfo]::InvariantCulture
+
     $assemblies = [System.Collections.Generic.List[object]]::new()
+    $failures = [System.Collections.Generic.List[object]]::new()
+    $slowest = [System.Collections.Generic.List[object]]::new()
+    $failureTotal = 0
+
     foreach ($file in Get-ChildItem -LiteralPath $Directory -Filter "*.trx" -Recurse -File) {
         $summary.Files++
+        $reader = $null
         try {
-            $xml = [xml](Get-Content -LiteralPath $file.FullName -Raw)
-            $ns = [System.Xml.XmlNamespaceManager]::new($xml.NameTable)
-            $ns.AddNamespace("t", "http://microsoft.com/schemas/VisualStudio/TeamTest/2010")
+            $reader = [System.Xml.XmlReader]::Create($file.FullName, $settings)
+            $counters = $null; $start = $null; $finish = $null; $codeBase = $null
+            $fileFailures = [System.Collections.Generic.List[object]]::new()
+            $fileSlowest = [System.Collections.Generic.List[object]]::new()
 
-            $counters = $xml.SelectSingleNode("//t:ResultSummary/t:Counters", $ns)
-            $times = $xml.SelectSingleNode("//t:Times", $ns)
-            if ($null -eq $counters -or $null -eq $times) { throw "no <Counters> or <Times>" }
+            while ($reader.Read()) {
+                if ($reader.NodeType -ne [System.Xml.XmlNodeType]::Element) { continue }
+                switch ($reader.LocalName) {
+                    "UnitTestResult" {
+                        $outcome = $reader.GetAttribute("outcome")
+                        $seconds = [timespan]::Parse($reader.GetAttribute("duration"), $invariant).TotalSeconds
+                        $testName = $reader.GetAttribute("testName")
 
-            $method = $xml.SelectSingleNode("//t:TestMethod", $ns)
-            $name = if ($method -and $method.codeBase) { [System.IO.Path]::GetFileNameWithoutExtension($method.codeBase) } else { $file.BaseName }
+                        if ($fileSlowest.Count -lt $SlowestTests -or $seconds -gt $fileSlowest[-1].Seconds) {
+                            $fileSlowest.Add([pscustomobject]@{ Name = $testName; Seconds = [math]::Round($seconds, 2) })
+                            $fileSlowest = [System.Collections.Generic.List[object]]::new(
+                                [object[]]@($fileSlowest | Sort-Object -Property Seconds -Descending | Select-Object -First $SlowestTests))
+                        }
 
-            # error / timeout / aborted are failures too; "passedButRunAborted" is not a pass to count.
-            $failed = [int]$counters.failed + [int]$counters.error + [int]$counters.timeout + [int]$counters.aborted
-            $seconds = ([datetime]$times.finish - [datetime]$times.start).TotalSeconds
+                        if ($outcome -in $failureOutcomes) {
+                            $failureTotal++
+                            if ($fileFailures.Count -lt $MaxFailures) {
+                                $element = [System.Xml.Linq.XElement]::Load($reader.ReadSubtree())
+                                $ns = $element.Name.Namespace
+                                $message = $element.Element($ns + "Output")?.Element($ns + "ErrorInfo")?.Element($ns + "Message")?.Value
+                                $stack = $element.Element($ns + "Output")?.Element($ns + "ErrorInfo")?.Element($ns + "StackTrace")?.Value
+                                $fileFailures.Add([pscustomobject]@{
+                                        Name     = $testName
+                                        Outcome  = $outcome
+                                        Message  = Format-FailureMessage -Message $message
+                                        Location = Get-FailureLocation -Trace $stack -Root $Root
+                                    })
+                            }
+                        }
+                    }
+                    "TestMethod" { if (-not $codeBase) { $codeBase = $reader.GetAttribute("codeBase") } }
+                    "Times" { $start = $reader.GetAttribute("start"); $finish = $reader.GetAttribute("finish") }
+                    "Counters" {
+                        $counters = @{
+                            total = [int]$reader.GetAttribute("total"); executed = [int]$reader.GetAttribute("executed")
+                            passed = [int]$reader.GetAttribute("passed"); notExecuted = [int]$reader.GetAttribute("notExecuted")
+                            # error / timeout / aborted are failures too; "passedButRunAborted" is not a pass to count.
+                            failed = [int]$reader.GetAttribute("failed") + [int]$reader.GetAttribute("error") +
+                            [int]$reader.GetAttribute("timeout") + [int]$reader.GetAttribute("aborted")
+                        }
+                    }
+                }
+            }
+            if ($null -eq $counters -or -not $start -or -not $finish) { throw "no <Counters> or <Times>" }
 
-            $summary.Total += [int]$counters.total
-            $summary.Executed += [int]$counters.executed
-            $summary.Passed += [int]$counters.passed
-            $summary.Failed += $failed
-            $summary.NotExecuted += [int]$counters.notExecuted
+            $name = if ($codeBase) { [System.IO.Path]::GetFileNameWithoutExtension($codeBase) } else { $file.BaseName }
+            $elapsed = ([datetime]$finish - [datetime]$start).TotalSeconds
+
+            $summary.Total += $counters.total
+            $summary.Executed += $counters.executed
+            $summary.Passed += $counters.passed
+            $summary.Failed += $counters.failed
+            $summary.NotExecuted += $counters.notExecuted
             $assemblies.Add([pscustomobject]@{
                     Name        = $name
-                    Seconds     = [math]::Round($seconds, 1)
-                    Executed    = [int]$counters.executed
-                    Failed      = $failed
-                    NotExecuted = [int]$counters.notExecuted
+                    Seconds     = [math]::Round($elapsed, 1)
+                    Executed    = $counters.executed
+                    Failed      = $counters.failed
+                    NotExecuted = $counters.notExecuted
                 })
+            foreach ($f in $fileFailures) { $failures.Add([pscustomobject]@{ Assembly = $name; Name = $f.Name; Outcome = $f.Outcome; Message = $f.Message; Location = $f.Location }) }
+            foreach ($t in $fileSlowest) { $slowest.Add([pscustomobject]@{ Assembly = $name; Name = $t.Name; Seconds = $t.Seconds }) }
         }
         catch {
             $summary.Unreadable++
         }
+        finally {
+            if ($reader) { $reader.Dispose() }
+        }
     }
 
     $summary.Assemblies = @($assemblies | Sort-Object -Property Seconds -Descending)
+    $summary.Failures = @($failures | Select-Object -First $MaxFailures)
+    $summary.FailuresTruncated = $failureTotal -gt $summary.Failures.Count
+    $summary.Slowest = @($slowest | Sort-Object -Property Seconds -Descending | Select-Object -First $SlowestTests)
     return $summary
+}
+
+# A failure's message is the part a reader scans: the first lines, never the whole assertion dump.
+function Format-FailureMessage {
+    param([AllowNull()][string]$Message, [int]$Limit = 600)
+
+    if ([string]::IsNullOrWhiteSpace($Message)) { return "" }
+    $flat = (($Message -split "\r?\n" | ForEach-Object { $_.Trim() } | Where-Object { $_ } | Select-Object -First 4) -join " ⏎ ")
+    if ($flat.Length -gt $Limit) { return $flat.Substring(0, $Limit - 1) + "…" }
+    return $flat
+}
+
+# The first stack frame that is this repository's own code, as `path:line` relative to the repo root.
+# xunit's assertion frames come first and name a package (`/_/src/Assert.cs`, a deterministic-build
+# path that also contains `/src/`), so "looks like src/" is not the test: the path must sit under the
+# repository root. Empty when the trace carries no such frame (a Release build has no file information).
+function Get-FailureLocation {
+    param([AllowNull()][string]$Trace, [Parameter(Mandatory = $true)][string]$Root)
+
+    if ([string]::IsNullOrWhiteSpace($Trace)) { return "" }
+    $prefix = ($Root -replace '\\', '/').TrimEnd('/') + "/"
+    foreach ($frame in ($Trace -split "\r?\n")) {
+        if ($frame -notmatch ' in (?<file>.+?):line (?<line>\d+)\s*$') { continue }
+        $path = $Matches.file -replace '\\', '/'
+        if ($path.StartsWith($prefix, [StringComparison]::OrdinalIgnoreCase)) {
+            return "$($path.Substring($prefix.Length)):$($Matches.line)"
+        }
+    }
+    return ""
 }
 
 # Prints the totals and the slowest assemblies of a test run, reports the counts to the step that is
@@ -171,7 +269,8 @@ function Write-TrxReport {
         [int]$Slowest = 5
     )
 
-    $summary = Read-TrxSummary -Directory $Directory
+    $summary = Read-TrxSummary -Directory $Directory -Root (Get-Location).Path
+    $script:LastTrxSummary = $summary
     if ($summary.Files -eq 0) {
         Write-Host "  [tests] no TRX files in $Directory - counts unavailable." -ForegroundColor Yellow
         return
@@ -193,10 +292,37 @@ function Write-TrxReport {
     }
 
     if ($env:GITHUB_STEP_SUMMARY -and $top.Count -gt 0) {
-        $lines = @("### Slowest test assemblies", "", "| Assembly | Seconds | Tests | Failed |", "|---|---:|---:|---:|")
+        $lines = @()
+        # The failures come first: a red run is opened to find out what broke, not how long it took.
+        if ($summary.Failures.Count -gt 0) {
+            $lines += @("### Failed tests ($($summary.Failed))", "", "| Test | Where | Message |", "|---|---|---|")
+            foreach ($failure in ($summary.Failures | Select-Object -First 20)) {
+                $lines += "| $(ConvertTo-MarkdownCell $failure.Name 120) | $(ConvertTo-MarkdownCell $failure.Location 80) | $(ConvertTo-MarkdownCell $failure.Message 240) |"
+            }
+            $more = $summary.Failed - [math]::Min(20, $summary.Failures.Count)
+            if ($more -gt 0) { $lines += @("", "…and $more more (the first $($summary.Failures.Count) are in the ``ci-summary`` artifact).") }
+            $lines += ""
+        }
+        $lines += @("### Slowest test assemblies", "", "| Assembly | Seconds | Tests | Failed |", "|---|---:|---:|---:|")
         foreach ($assembly in $top) { $lines += "| $($assembly.Name) | $($assembly.Seconds) | $($assembly.Executed) | $($assembly.Failed) |" }
+        $lines += @("", "### Slowest tests", "", "| Test | Assembly | Seconds |", "|---|---|---:|")
+        foreach ($test in $summary.Slowest) {
+            # The assembly has its own column; its name is the shared prefix of every test in it.
+            $shortName = $test.Name -replace ('^' + [regex]::Escape($test.Assembly) + '\.'), ''
+            $lines += "| $(ConvertTo-MarkdownCell $shortName 120) | $($test.Assembly) | $($test.Seconds) |"
+        }
         Add-Content -LiteralPath $env:GITHUB_STEP_SUMMARY -Value ($lines -join "`n")
     }
+}
+
+# A table cell is one line and cannot hold a pipe; a test name or a message can hold both.
+function ConvertTo-MarkdownCell {
+    param([AllowNull()][string]$Text, [int]$Limit = 200)
+
+    if ([string]::IsNullOrEmpty($Text)) { return "" }
+    $cell = ($Text -replace '\r?\n', ' ') -replace '\|', '\|'
+    if ($cell.Length -gt $Limit) { $cell = $cell.Substring(0, $Limit - 1) + "…" }
+    return $cell
 }
 
 # A step the stage chose not to run, so the table says what did NOT happen instead of leaving a reader
@@ -227,11 +353,13 @@ function Measure-StepTiming {
     $script:CurrentStepCounts = $null
     $stopwatch = [System.Diagnostics.Stopwatch]::StartNew()
     $status = "ok"
+    $failure = ""
     try {
         & $Action
     }
     catch {
         $status = "FAILED"
+        $failure = Format-FailureMessage -Message $_.Exception.Message -Limit 300
         throw
     }
     finally {
@@ -243,6 +371,7 @@ function Measure-StepTiming {
                 Seconds = [math]::Round($stopwatch.Elapsed.TotalSeconds, 1)
                 Status  = $status
                 Counts  = $counts
+                Error   = $failure
             })
     }
 }
@@ -277,7 +406,7 @@ function Get-StepTimingSummary {
 }
 
 function Write-StepTimingSummary {
-    param([string]$Stage = "")
+    param([string]$Stage = "", [string]$ChangeScope = "")
 
     $rows = @(Get-StepTimingSummary)
     if ($rows.Count -eq 0) { return }
@@ -300,5 +429,104 @@ function Write-StepTimingSummary {
         }
         $lines += "| **total** | **$total** | | | | | |"
         Add-Content -LiteralPath $env:GITHUB_STEP_SUMMARY -Value ($lines -join "`n")
+    }
+
+    Write-CiSummaryFile -Stage $Stage -ChangeScope $ChangeScope
+}
+
+# The machine-readable twin of the tables above (flowos-ops#2537): the same facts as one JSON document,
+# so a reader that is not a person — the daemon building a chat card, a dashboard — takes them from
+# the run instead of scraping a log. One shape, many renderers: the job summary above is one of them.
+#
+# `schemaVersion` is part of the contract. Adding a field keeps it; renaming, removing or re-typing one
+# raises it, because a reader pinned to the old shape would otherwise read a wrong number, not an error.
+$script:CiSummarySchemaVersion = 1
+
+function Get-CiSummary {
+    param(
+        [string]$Stage = "",
+        [string]$ChangeScope = ""
+    )
+
+    $rows = @(Get-StepTimingSummary)
+    $source = @($script:StepTimings)
+    $steps = for ($i = 0; $i -lt $rows.Count; $i++) {
+        $row = $rows[$i]
+        $counts = $source[$i].Counts
+        [ordered]@{
+            name    = $row.Name
+            seconds = $row.Seconds
+            status  = $row.Status
+            checked = if ($counts) { $counts.Checked } else { $null }
+            failed  = if ($counts) { $counts.Failed } else { $null }
+            note    = if ($row.Note) { $row.Note } else { $null }
+            error   = if ($source[$i].Error) { $source[$i].Error } else { $null }
+        }
+    }
+
+    $trx = $script:LastTrxSummary
+    $tests = if ($null -eq $trx -or $trx.Files -eq 0) { $null } else {
+        [ordered]@{
+            executed          = $trx.Executed
+            passed            = $trx.Passed
+            failed            = $trx.Failed
+            notExecuted       = $trx.NotExecuted
+            unreadableFiles   = $trx.Unreadable
+            assemblies        = @($trx.Assemblies | ForEach-Object { [ordered]@{ name = $_.Name; seconds = $_.Seconds; executed = $_.Executed; failed = $_.Failed } })
+            failures          = @($trx.Failures | ForEach-Object { [ordered]@{ assembly = $_.Assembly; name = $_.Name; outcome = $_.Outcome; message = $_.Message; location = $_.Location } })
+            failuresTruncated = $trx.FailuresTruncated
+            slowest           = @($trx.Slowest | ForEach-Object { [ordered]@{ assembly = $_.Assembly; name = $_.Name; seconds = $_.Seconds } })
+        }
+    }
+
+    # Where the run happened. Empty outside GitHub Actions; the fields are what a reader needs to find
+    # the run again, not a second copy of GitHub's own record.
+    $pullRequest = if ($env:GITHUB_REF -match '^refs/pull/(?<n>\d+)/') { [int]$Matches.n } else { $null }
+    $runUrl = if ($env:GITHUB_SERVER_URL -and $env:GITHUB_REPOSITORY -and $env:GITHUB_RUN_ID) {
+        "$($env:GITHUB_SERVER_URL)/$($env:GITHUB_REPOSITORY)/actions/runs/$($env:GITHUB_RUN_ID)"
+    }
+    else { $null }
+
+    return [ordered]@{
+        schemaVersion = $script:CiSummarySchemaVersion
+        generatedAt   = [datetime]::UtcNow.ToString("o")
+        stage         = $Stage
+        changeScope   = if ($ChangeScope) { $ChangeScope } else { $null }
+        outcome       = if (@($rows | Where-Object Status -eq "FAILED").Count -gt 0) { "failed" } else { "passed" }
+        totalSeconds  = [math]::Round((($rows | Measure-Object -Property Seconds -Sum).Sum), 1)
+        run           = [ordered]@{
+            repository  = if ($env:GITHUB_REPOSITORY) { $env:GITHUB_REPOSITORY } else { $null }
+            runId       = if ($env:GITHUB_RUN_ID) { $env:GITHUB_RUN_ID } else { $null }
+            runAttempt  = if ($env:GITHUB_RUN_ATTEMPT) { [int]$env:GITHUB_RUN_ATTEMPT } else { $null }
+            event       = if ($env:GITHUB_EVENT_NAME) { $env:GITHUB_EVENT_NAME } else { $null }
+            ref         = if ($env:GITHUB_REF) { $env:GITHUB_REF } else { $null }
+            sha         = if ($env:GITHUB_SHA) { $env:GITHUB_SHA } else { $null }
+            pullRequest = $pullRequest
+            url         = $runUrl
+        }
+        steps         = @($steps)
+        tests         = $tests
+    }
+}
+
+# Writes the document next to the other run artifacts. Never throws: a summary that cannot be written
+# must not turn a green run red, and a red one is already saying what it needs to.
+function Write-CiSummaryFile {
+    param(
+        [string]$Stage = "",
+        [string]$ChangeScope = "",
+        [string]$Path = $(if ($env:FLOWOS_CI_SUMMARY_PATH) { $env:FLOWOS_CI_SUMMARY_PATH } else { Join-Path "artifacts" "ci-summary.json" })
+    )
+
+    try {
+        $summary = Get-CiSummary -Stage $Stage -ChangeScope $ChangeScope
+        $directory = Split-Path -Parent $Path
+        if ($directory -and -not (Test-Path -LiteralPath $directory)) {
+            New-Item -ItemType Directory -Path $directory -Force | Out-Null
+        }
+        $summary | ConvertTo-Json -Depth 8 | Set-Content -LiteralPath $Path -Encoding utf8NoBOM
+    }
+    catch {
+        Write-Host "  [summary] ci-summary.json was not written: $($_.Exception.Message)" -ForegroundColor Yellow
     }
 }
