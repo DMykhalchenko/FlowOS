@@ -4,56 +4,14 @@
    label and the trailing link/unlink action button (RenderFragment content lives in this component's
    scope, so it is styled here, not in AssistRow's scoped CSS). */
 
-/* #6952 — section headers are now FlowAccordion's own `.fac-head` (component-canon §4a); the former
-   `.sec-head`/`.lbl`/`.rule` sub-section header is gone, so its rules were removed rather than left dead. */
-
 .sec-loading {
     padding: 14px 16px;
     font-size: 13px;
     color: var(--sumi-3);
 }
 
-/* ── Trailing action — a quiet «Змінити»-tone text button; the row's only interactive part (§6a). ── */
-.sec-edit {
-    min-height: 44px;
-    padding: 8px 14px;
-    border: 1px solid var(--line);
-    border-radius: 10px;
-    background: none;
-    font: inherit;
-    font-size: 13px;
-    color: var(--take-ink);
-    cursor: pointer;
-    transition: border-color .15s ease, background .15s ease;
-}
-
-@media (hover: hover) {
-    .sec-edit:hover {
-        border-color: var(--take);
-        background: var(--take-lo);
-    }
-}
-
-.sec-edit:focus-visible {
-    outline: var(--focus-ring);
-    outline-offset: var(--focus-ring-offset);
-}
-
-.sec-edit--danger {
-    color: var(--rose-ink);
-}
-
-@media (hover: hover) {
-    .sec-edit--danger:hover {
-        border-color: var(--rose);
-        background: var(--rose-lo);
-    }
-}
-
-/* #5153 — the gate's own explanation, and the most prominent thing on this surface while it holds.
-   Deliberately NOT the muted 13px of .sec-phone-verify below: that styling is correct for a footnote
-   about a row, and was wrong the moment it became the only thing standing between a person and the
-   product. */
+/* #5153 — the gate's own explanation, and the most prominent thing on this surface while it holds: it is the only thing
+   standing between a person and the product. */
 .sec-gate {
     margin: 0 0 20px;
     padding: 14px 16px;
@@ -67,6 +25,7 @@
     color: var(--sumi);
     margin-bottom: 4px;
 }
+
 /* #7116 — a section is a plain block; its title carries the §4a field-label treatment — lines, not boxes (§0). */
 .sec-section {
     margin: 0 0 20px;
@@ -79,17 +38,6 @@
     letter-spacing: 0.08em;
     text-transform: uppercase;
     color: var(--sumi-3);
-}
-
-/* #7147 — the password submit is the row-action key, right-aligned under the last field — not the full
-   `flow-button-primary` the form once had. */
-.sec-submit {
-    display: block;
-    margin-left: auto;
-}
-
-.sec-pw-submit {
-    margin-top: 6px;
 }
 
 /* #7147 — a provider's link state as a badge on its title line. Linked is the global take-toned
@@ -106,8 +54,7 @@
 }
 
 /* ── #8354 — board SecurityFull. «Способи входу» is ONE list; a row is a state and one plain-text action in the
-   take colour (the board draws no bordered button on a row), 44px high at least. The password form and the sheets
-   keep their own keys; `.sec-edit` below stays for the password submit. ── */
+   take colour (the board draws no bordered button on a row), 44px high at least. ── */
 .sec-methods .sec-h {
     margin: 0 0 4px;
     padding-bottom: 4px;

@@ -15,15 +15,21 @@ namespace FlowOS.Tests.Component;
 public sealed class PrivacySettingsBodyTests : FlowOSTestContext
 {
     [Fact]
-    public void NoRequests_RendersBothActionButtons()
+    public void NoRequests_RendersTheBoardsThreeRows_AndThePolicyLine()
     {
         var cut = RenderWith(new FakePrivacyRequestClient([]));
 
         cut.WaitForAssertion(() =>
         {
-            Assert.NotEmpty(cut.FindAll("button.prv-row-action"));
-            Assert.Contains(cut.FindAll("button.prv-row-action"), b => b.TextContent.Contains("export", StringComparison.OrdinalIgnoreCase));
-            Assert.Contains(cut.FindAll("button.prv-row-action"), b => b.TextContent.Contains("deletion", StringComparison.OrdinalIgnoreCase));
+            Assert.Equal("Data", cut.Find("h2.prv-h").TextContent.Trim());
+            Assert.Equal(["Cookies", "Download a copy of my data", "Delete my account"], cut.FindAll(".prv-item .k").Select(k => k.TextContent.Trim()));
+            Assert.Single(cut.FindAll("button.prv-item--cookie[data-cc-open]"));
+            Assert.Single(cut.FindAll("button.prv-item--export"));
+            Assert.Single(cut.FindAll("button.prv-item--danger"));
+            Assert.Equal(3, cut.FindAll(".prv-chev").Count);
+            Assert.Equal("/privacy", cut.Find(".prv-policy a").GetAttribute("href"));
+            Assert.Equal("we will send a link to your e-mail", cut.Find(".prv-item--export .v").TextContent.Trim());
+            Assert.Equal("classes, bookings and messages will be deleted", cut.Find(".prv-item--danger .v").TextContent.Trim());
         });
     }
 
@@ -33,9 +39,8 @@ public sealed class PrivacySettingsBodyTests : FlowOSTestContext
         var client = new FakePrivacyRequestClient([]);
         var cut = RenderWith(client);
 
-        cut.WaitForAssertion(() => Assert.NotEmpty(cut.FindAll("button.prv-row-action")));
-        var requestButton = cut.FindAll("button.prv-row-action").First(b => b.TextContent.Contains("Request export", StringComparison.Ordinal));
-        await cut.InvokeAsync(() => requestButton.Click());
+        cut.WaitForAssertion(() => Assert.NotEmpty(cut.FindAll("button.prv-item--export")));
+        await cut.InvokeAsync(() => cut.Find("button.prv-item--export").Click());
 
         cut.WaitForAssertion(() => Assert.NotEmpty(cut.FindAll(".prv-confirm")));
         Assert.False(client.ExportRequested);
@@ -47,8 +52,8 @@ public sealed class PrivacySettingsBodyTests : FlowOSTestContext
         var client = new FakePrivacyRequestClient([]);
         var cut = RenderWith(client);
 
-        cut.WaitForAssertion(() => Assert.NotEmpty(cut.FindAll("button.prv-row-action")));
-        await cut.InvokeAsync(() => cut.FindAll("button.prv-row-action").First(b => b.TextContent.Contains("Request export", StringComparison.Ordinal)).Click());
+        cut.WaitForAssertion(() => Assert.NotEmpty(cut.FindAll("button.prv-item--export")));
+        await cut.InvokeAsync(() => cut.Find("button.prv-item--export").Click());
         cut.WaitForAssertion(() => Assert.NotEmpty(cut.FindAll(".prv-confirm")));
 
         var confirmButton = cut.FindAll(".prv-confirm button.prv-row-action").First(b => b.TextContent.Contains("request export", StringComparison.OrdinalIgnoreCase));
@@ -68,8 +73,8 @@ public sealed class PrivacySettingsBodyTests : FlowOSTestContext
         };
         var cut = RenderWith(client);
 
-        cut.WaitForAssertion(() => Assert.NotEmpty(cut.FindAll("button.prv-row-action.destructive")));
-        await cut.InvokeAsync(() => cut.Find("button.prv-row-action.destructive").Click());
+        cut.WaitForAssertion(() => Assert.NotEmpty(cut.FindAll("button.prv-item--danger")));
+        await cut.InvokeAsync(() => cut.Find("button.prv-item--danger").Click());
         cut.WaitForAssertion(() => Assert.NotEmpty(cut.FindAll(".prv-confirm-danger")));
 
         var confirmButton = cut.FindAll(".prv-confirm-danger button.prv-row-action").First(b => b.TextContent.Contains("delete my account", StringComparison.OrdinalIgnoreCase));
@@ -87,9 +92,11 @@ public sealed class PrivacySettingsBodyTests : FlowOSTestContext
 
         cut.WaitForAssertion(() =>
         {
-            Assert.DoesNotContain(cut.FindAll("button.prv-row-action"), b => b.TextContent.Contains("Request export", StringComparison.Ordinal));
-            // Deletion is untouched — its action button still renders.
-            Assert.Contains(cut.FindAll("button.prv-row-action"), b => b.TextContent.Contains("Request deletion", StringComparison.Ordinal));
+            // An open request is a fact, not an action: the row stays, without a button and without its chevron.
+            Assert.Empty(cut.FindAll("button.prv-item--export"));
+            Assert.Single(cut.FindAll("div.prv-item--static.prv-item--export"));
+            // Deletion is untouched — its row is still a button.
+            Assert.Single(cut.FindAll("button.prv-item--danger"));
         });
     }
 
@@ -107,7 +114,7 @@ public sealed class PrivacySettingsBodyTests : FlowOSTestContext
         {
             Assert.Contains("Carried out", cut.Markup, StringComparison.OrdinalIgnoreCase);
             // The action returns: a completed request does not bar asking again (only an OPEN one does).
-            Assert.Contains(cut.FindAll("button.prv-row-action"), b => b.TextContent.Contains("Request export", StringComparison.Ordinal));
+            Assert.Single(cut.FindAll("button.prv-item--export"));
         });
     }
 

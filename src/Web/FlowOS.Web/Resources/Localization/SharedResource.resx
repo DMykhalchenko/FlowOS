@@ -652,15 +652,6 @@
   <data name="PaymentsSettings.ErrGeneric" xml:space="preserve">
     <value>Something went wrong. Try again.</value>
   </data>
-  <data name="PrivacySettings.DataExport" xml:space="preserve">
-    <value>Request a copy of my data</value>
-  </data>
-  <data name="PrivacySettings.AccountDeletion" xml:space="preserve">
-    <value>Delete my account</value>
-  </data>
-  <data name="PrivacySettings.NoRequest" xml:space="preserve">
-    <value>No request submitted</value>
-  </data>
   <data name="PrivacySettings.Pending" xml:space="preserve">
     <value>Request submitted — pending</value>
   </data>
@@ -669,12 +660,6 @@
   </data>
   <data name="PrivacySettings.Rejected" xml:space="preserve">
     <value>Refused on {0} — we have written to you with the reason</value>
-  </data>
-  <data name="PrivacySettings.RequestExport" xml:space="preserve">
-    <value>Request export</value>
-  </data>
-  <data name="PrivacySettings.RequestDeletion" xml:space="preserve">
-    <value>Request deletion</value>
   </data>
   <data name="PrivacySettings.Requesting" xml:space="preserve">
     <value>Sending…</value>
@@ -1635,14 +1620,8 @@ Submitted: {SubmittedAt}</value>
   <data name="Subscription.Signing.TooLarge" xml:space="preserve">
     <value>That file is too large.</value>
   </data>
-  <data name="PrivacySettings.CookiePreferences" xml:space="preserve">
-    <value>Cookie preferences</value>
-  </data>
   <data name="PrivacySettings.CookiePreferencesHint" xml:space="preserve">
     <value>Choose which cookies we may use.</value>
-  </data>
-  <data name="PrivacySettings.ManageCookies" xml:space="preserve">
-    <value>Manage</value>
   </data>
   <data name="PlaceSuggest.Suggestions" xml:space="preserve">
     <value>Suggestions</value>
@@ -3212,5 +3191,29 @@ Submitted: {SubmittedAt}</value>
   </data>
   <data name="EventEdit.DuplicateHint" xml:space="preserve">
     <value>a new one with the same settings</value>
+  </data>
+  <data name="PrivacySettings.Section" xml:space="preserve">
+    <value>Data</value>
+  </data>
+  <data name="PrivacySettings.Cookie" xml:space="preserve">
+    <value>Cookies</value>
+  </data>
+  <data name="PrivacySettings.ExportTitle" xml:space="preserve">
+    <value>Download a copy of my data</value>
+  </data>
+  <data name="PrivacySettings.ExportHint" xml:space="preserve">
+    <value>we will send a link to your e-mail</value>
+  </data>
+  <data name="PrivacySettings.DeletionTitle" xml:space="preserve">
+    <value>Delete my account</value>
+  </data>
+  <data name="PrivacySettings.DeletionHint" xml:space="preserve">
+    <value>classes, bookings and messages will be deleted</value>
+  </data>
+  <data name="PrivacySettings.PolicyBefore" xml:space="preserve">
+    <value>What we keep and why — in the </value>
+  </data>
+  <data name="PrivacySettings.PolicyLink" xml:space="preserve">
+    <value>Privacy Policy</value>
   </data>
 </root>

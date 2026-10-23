@@ -3211,23 +3211,14 @@
   <data name="SecuritySettings.Status.LocationNoProfile" xml:space="preserve">
     <value>Поки немає профілю для оновлення — спершу завершіть налаштування профілю.</value>
   </data>
-  <data name="SecuritySettings.Password" xml:space="preserve">
-    <value>Пароль</value>
-  </data>
   <data name="SecuritySettings.CurrentPassword" xml:space="preserve">
     <value>Поточний пароль</value>
   </data>
   <data name="SecuritySettings.NewPassword" xml:space="preserve">
     <value>Новий пароль</value>
   </data>
-  <data name="SecuritySettings.ConfirmPassword" xml:space="preserve">
-    <value>Підтвердіть новий пароль</value>
-  </data>
   <data name="SecuritySettings.ChangePassword" xml:space="preserve">
     <value>Змінити пароль</value>
-  </data>
-  <data name="SecuritySettings.SetPassword" xml:space="preserve">
-    <value>Встановити пароль</value>
   </data>
   <data name="SecuritySettings.Status.PasswordChanged" xml:space="preserve">
     <value>Пароль оновлено.</value>
@@ -5553,9 +5544,6 @@
   <data name="SecuritySettings.UnavailableNow" xml:space="preserve">
     <value>недоступно зараз</value>
   </data>
-  <data name="SecuritySettings.TelegramCodes" xml:space="preserve">
-    <value>коди входу</value>
-  </data>
   <data name="SecuritySettings.EmailAndPassword" xml:space="preserve">
     <value>E-mail і пароль</value>
   </data>
@@ -5600,5 +5588,26 @@
   </data>
   <data name="SecuritySettings.KeyGateConfirmAction" xml:space="preserve">
     <value>Підтвердити номер ›</value>
+  </data>
+  <data name="SecuritySettings.PasswordSetTitle" xml:space="preserve">
+    <value>Задати пароль</value>
+  </data>
+  <data name="SecuritySettings.PasswordWhy" xml:space="preserve">
+    <value>Пароль — запасний спосіб входу разом із e-mail.</value>
+  </data>
+  <data name="SecuritySettings.PasswordRepeat" xml:space="preserve">
+    <value>Повторіть</value>
+  </data>
+  <data name="SecuritySettings.PasswordRule" xml:space="preserve">
+    <value>щонайменше 10 символів</value>
+  </data>
+  <data name="SecuritySettings.Confirm" xml:space="preserve">
+    <value>Підтвердити</value>
+  </data>
+  <data name="SecuritySettings.Status.PasswordMismatch" xml:space="preserve">
+    <value>Паролі не збігаються.</value>
+  </data>
+  <data name="SecuritySettings.Status.PasswordNotChanged" xml:space="preserve">
+    <value>Пароль не змінено. Перевірте поточний пароль і що новий — щонайменше 10 символів, з цифрою й великою літерою.</value>
   </data>
 </root>

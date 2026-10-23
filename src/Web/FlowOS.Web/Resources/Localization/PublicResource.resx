@@ -3208,23 +3208,14 @@ If you didn't create this account, you can ignore this message.</value>
   <data name="SecuritySettings.Status.LocationNoProfile" xml:space="preserve">
     <value>No profile to update yet — finish onboarding first.</value>
   </data>
-  <data name="SecuritySettings.Password" xml:space="preserve">
-    <value>Password</value>
-  </data>
   <data name="SecuritySettings.CurrentPassword" xml:space="preserve">
     <value>Current password</value>
   </data>
   <data name="SecuritySettings.NewPassword" xml:space="preserve">
     <value>New password</value>
   </data>
-  <data name="SecuritySettings.ConfirmPassword" xml:space="preserve">
-    <value>Confirm new password</value>
-  </data>
   <data name="SecuritySettings.ChangePassword" xml:space="preserve">
     <value>Change password</value>
-  </data>
-  <data name="SecuritySettings.SetPassword" xml:space="preserve">
-    <value>Set a password</value>
   </data>
   <data name="SecuritySettings.Status.PasswordChanged" xml:space="preserve">
     <value>Password updated.</value>
@@ -5550,9 +5541,6 @@ The links work for 24 hours, each of them once. Nothing happens to your account 
   <data name="SecuritySettings.UnavailableNow" xml:space="preserve">
     <value>unavailable right now</value>
   </data>
-  <data name="SecuritySettings.TelegramCodes" xml:space="preserve">
-    <value>sign-in codes</value>
-  </data>
   <data name="SecuritySettings.EmailAndPassword" xml:space="preserve">
     <value>E-mail and password</value>
   </data>
@@ -5597,5 +5585,26 @@ The links work for 24 hours, each of them once. Nothing happens to your account 
   </data>
   <data name="SecuritySettings.KeyGateConfirmAction" xml:space="preserve">
     <value>Confirm number ›</value>
+  </data>
+  <data name="SecuritySettings.PasswordSetTitle" xml:space="preserve">
+    <value>Set a password</value>
+  </data>
+  <data name="SecuritySettings.PasswordWhy" xml:space="preserve">
+    <value>A password is a reserve way to sign in, together with the e-mail.</value>
+  </data>
+  <data name="SecuritySettings.PasswordRepeat" xml:space="preserve">
+    <value>Repeat</value>
+  </data>
+  <data name="SecuritySettings.PasswordRule" xml:space="preserve">
+    <value>at least 10 characters</value>
+  </data>
+  <data name="SecuritySettings.Confirm" xml:space="preserve">
+    <value>Confirm</value>
+  </data>
+  <data name="SecuritySettings.Status.PasswordMismatch" xml:space="preserve">
+    <value>The passwords do not match.</value>
+  </data>
+  <data name="SecuritySettings.Status.PasswordNotChanged" xml:space="preserve">
+    <value>The password was not changed. Check the current one, and that the new one is at least 10 characters with a digit and a capital letter.</value>
   </data>
 </root>

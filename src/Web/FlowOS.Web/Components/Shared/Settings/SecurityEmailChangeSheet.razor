@@ -52,6 +52,12 @@
         {
             <p class="sec-why" role="status">@Localizer["SecuritySettings.EmailNeedsPasswordFirst"]</p>
         }
+
+        @* Board SecurityFull, row variants: the password is reached HERE — «Задати пароль ›» / «Змінити пароль ›» opens PasswordSet. *@
+        <button type="button" class="sec-linkrow sec-password-entry" @onclick="OnOpenPassword">
+            <span>@Localizer[HasPassword ? "SecuritySettings.ChangePassword" : "SecuritySettings.PasswordSetTitle"]</span>
+            <span class="sec-linkrow-chev" aria-hidden="true">›</span>
+        </button>
     </div>
 </FlowSheet>
 
@@ -71,6 +77,8 @@
     [Parameter] public bool IsError { get; set; }
 
     [Parameter] public EventCallback OnClose { get; set; }
+
+    [Parameter] public EventCallback OnOpenPassword { get; set; }
 
     // Rebuilt on every parameter change: «Зберегти» is on only while the password field is shown, and that arrives with the account's data.
     protected override void OnParametersSet()

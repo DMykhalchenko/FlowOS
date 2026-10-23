@@ -56,7 +56,6 @@ src/Web/FlowOS.Web/Components/Shared/Profile.razor.css	2
 src/Web/FlowOS.Web/Components/Shared/Settings/AppearanceSettingsBody.razor.css	3
 src/Web/FlowOS.Web/Components/Shared/Settings/BookingSettingsBody.razor.css	3
 src/Web/FlowOS.Web/Components/Shared/Settings/PersonalInfoSettingsBody.razor.css	1
-src/Web/FlowOS.Web/Components/Shared/Settings/SecuritySettingsBody.razor.css	2
 src/Web/FlowOS.Web/Components/Shared/Settings/ShopSettingsBody.razor.css	1
 src/Web/FlowOS.Web/Components/Shared/Settings/StudioSettingsBody.razor.css	5
 src/Web/FlowOS.Web/Components/Shared/Settings/SubscriptionSettingsBody.razor.css	1

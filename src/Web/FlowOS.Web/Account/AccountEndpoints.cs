@@ -1486,43 +1486,33 @@ public static class AccountEndpoints
         if (string.Equals(email, user.Email, StringComparison.OrdinalIgnoreCase))
             return Results.Redirect($"{Back}&error=email_unchanged");
 
-        // RE-AUTHENTICATION, and it is conditional on HasPasswordAsync — not on the write rewriting a
-        // login identifier, which since #5135 it no longer does (#5154, ratified 2026-09-06, replacing
-        // the original #5015 justification in full — see SecuritySettingsBody/spec.md for the argument).
-        //
-        // What this check actually protects is the RESERVE authenticator (DEC-120): email+password is
-        // the way back into the account when the phone itself, not just the Telegram binding, is lost. A
-        // session an attacker merely holds could otherwise take over that one fallback — not the account
-        // key — which is worth a password precisely when the account has one to check. An account with NO
-        // password never had that reserve configured, so there is nothing here for a takeover to inherit;
-        // it is the same split HandleChangePassword makes between ChangePasswordAsync and AddPasswordAsync,
-        // and demanding a password from it would lock a social-signup or Telegram-only account out of its
-        // own address permanently — the exact defect #5015 fixed and #5154 was careful not to reintroduce.
+        // RE-AUTHENTICATION: the password, always. An account with NO password cannot change its address here at all
+        // (owner ruling 2026-10-23, #8377 — it REVERSES the #5154 waiver, which let such an account through so that a
+        // social-signup or Telegram-only account was not locked out of its own address). The reason it is reversed: the
+        // address is the reserve authenticator (DEC-120) — the way back in when the phone itself, not just the Telegram
+        // binding, is lost — and a session an attacker merely holds could take it over with nothing to stop them. The rule
+        // is held HERE, not in the sheet: a field the interface hides is not a defence. Such an account changes its address
+        // once it has a password, or by a code from Telegram when that confirmation exists (#8379).
+        if (!await userManager.HasPasswordAsync(user))
+            return Results.Redirect($"{Back}&error=email_password_required");
+
         // Read straight from the form rather than as a record parameter, for the reason #2168 records at
         // HandleRegister above: the form mapper does not honour a C# optional-parameter default, so a
-        // nullable positional on the request record makes the field MANDATORY — and the account that omits
-        // it is precisely the passwordless one this check is meant to wave through. It answered with a bare
-        // 400 error page, not with a message about a password.
+        // nullable positional on the request record makes the field MANDATORY and answers a bare 400 error page,
+        // not a message about a password.
         var currentPassword = ctx.Request.HasFormContentType
             ? ctx.Request.Form["CurrentPassword"].ToString()
             : string.Empty;
 
-        // #5063 — CheckPasswordSignInAsync rather than the plain CheckPasswordAsync this used to call:
-        // the latter never touches Identity's own lockout (PlatformInfrastructureExtensions, 5 attempts /
-        // 15 minutes), which was the "account-email" rate limiter's second, undocumented job. Wiring the
-        // guess through the SAME lockout HandleLogin already relies on means a guessing burst is braked by
-        // the product's one existing policy instead of by how tightly the mail counter happens to be sized
-        // — and does NOT sign the caller in (unlike PasswordSignInAsync); it only records/checks the
-        // attempt. It does not run when the account has no password (HasPasswordAsync guards it, same as
-        // before) — nothing to lock out on an account that never set one.
-        if (await userManager.HasPasswordAsync(user))
-        {
-            var passwordCheck = await signInManager.CheckPasswordSignInAsync(user, currentPassword, lockoutOnFailure: true);
-            if (passwordCheck.IsLockedOut)
-                return Results.Redirect($"{Back}&error=account_locked_out");
-            if (!passwordCheck.Succeeded)
-                return Results.Redirect($"{Back}&error=password_incorrect");
-        }
+        // #5063 — CheckPasswordSignInAsync rather than the plain CheckPasswordAsync: the latter never touches
+        // Identity's own lockout (PlatformInfrastructureExtensions, 5 attempts / 15 minutes). Wiring the guess through
+        // the SAME lockout HandleLogin relies on means a guessing burst is braked by the product's one existing policy;
+        // it does NOT sign the caller in (unlike PasswordSignInAsync), it only records/checks the attempt.
+        var passwordCheck = await signInManager.CheckPasswordSignInAsync(user, currentPassword, lockoutOnFailure: true);
+        if (passwordCheck.IsLockedOut)
+            return Results.Redirect($"{Back}&error=account_locked_out");
+        if (!passwordCheck.Succeeded)
+            return Results.Redirect($"{Back}&error=password_incorrect");
 
         // #5135 — UserName does NOT move with Email. It used to, and had to, while CreatePlatformUser set
         // UserName = email at registration; writing Email alone would then have left the person signing in

@@ -10,3 +10,31 @@
 /* The not-confirmed state keeps the global .ctxbadge shape in a muted tone — written here, not borrowed from the
    body's scoped sheet, because a class scoped to another component renders unstyled (#4663). */
 .sec-badge--muted { margin-left: 0; background: none; border: 1px solid var(--line); color: var(--sumi-2); }
+
+/* Board SecurityFull, row variants: the link row to PasswordSet — a hairline row, title and a chevron. */
+.sec-linkrow {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    width: 100%;
+    min-height: 52px;
+    padding: 0;
+    border: 0;
+    border-top: 1px solid var(--line);
+    background: none;
+    font: inherit;
+    font-size: 15px;
+    color: var(--sumi);
+    text-align: left;
+    cursor: pointer;
+}
+
+.sec-linkrow:focus-visible {
+    outline: var(--focus-ring);
+    outline-offset: var(--focus-ring-offset);
+}
+
+.sec-linkrow-chev {
+    font-size: 18px;
+    color: var(--sumi-2);
+}
