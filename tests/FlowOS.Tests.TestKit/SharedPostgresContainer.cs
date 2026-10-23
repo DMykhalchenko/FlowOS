@@ -151,6 +151,91 @@ public sealed class SharedPostgresContainer : IAsyncLifetime
         _createdDatabases.Add(databaseName);
     }
 
+    // flowos-ops#2537 — migrating a module set into an empty database is the dominant cost of an integration run:
+    // ~230 migrations (~6.5 s on a developer machine, more on a loaded node) for ScenarioWorld, a similar set for
+    // each of the 76 OutboxFixture classes and a Platform-only run for each of the Privacy classes — about 130
+    // identical migrations of the same schema per run. A database that is ALREADY migrated is a byte copy away:
+    // the first caller in this process for a given key migrates a TEMPLATE database, every caller (that one
+    // included) then gets its own database as `CREATE DATABASE … TEMPLATE …`, which carries the schema AND the
+    // migrations-history rows, so a later `MigrateAsync` on the clone has nothing to apply. Tests that exist to
+    // exercise migrations themselves (Integration.Migrations, the *ResolvedByMigration tests) keep
+    // EnsureDatabaseAsync and migrate for real.
+    //
+    // One template per (server, key) PER PROCESS, not shared between test projects: each project is its own
+    // testhost, and sharing would need a cross-process protocol for "who migrated, with which migrations" that
+    // a stale template could silently get wrong. A process-private template is dropped when the process exits,
+    // so it does not accumulate on the reused container (the accumulation DisposeAsync above exists to stop).
+    //
+    // The key names a migration SET. Two callers that pass the same key must run the same migrations — a key
+    // reused for a different set would hand one of them a schema it did not ask for.
+    private static readonly ConcurrentDictionary<string, Lazy<Task<string>>> Templates = new();
+
+    public async Task EnsureDatabaseFromTemplateAsync(string databaseName, string templateKey, Func<string, Task> migrate)
+    {
+        var template = await Templates.GetOrAdd(
+            $"{BaseConnectionString}|{templateKey}",
+            _ => new Lazy<Task<string>>(() => CreateTemplateAsync(templateKey, migrate))).Value.ConfigureAwait(false);
+
+        for (var attempt = 1; ; attempt++)
+        {
+            try
+            {
+                await using var conn = await OpenAdminConnectionAsync().ConfigureAwait(false);
+                await using var create = conn.CreateCommand();
+                create.CommandText = $"CREATE DATABASE \"{databaseName}\" TEMPLATE \"{template}\"";
+                await create.ExecuteNonQueryAsync().ConfigureAwait(false);
+                break;
+            }
+            // 55006 object_in_use: a connection to the template is still open (its pool had not yet let it go).
+            catch (PostgresException ex) when (ex.SqlState == PostgresErrorCodes.ObjectInUse && attempt < 20)
+            {
+                await Task.Delay(250).ConfigureAwait(false);
+            }
+        }
+
+        _createdDatabases.Add(databaseName);
+    }
+
+    private async Task<string> CreateTemplateAsync(string templateKey, Func<string, Task> migrate)
+    {
+        var template = "flowos_tmpl_" + templateKey + "_" + Guid.NewGuid().ToString("N");
+        await using (var conn = await OpenAdminConnectionAsync().ConfigureAwait(false))
+        {
+            await using var create = conn.CreateCommand();
+            create.CommandText = $"CREATE DATABASE \"{template}\"";
+            await create.ExecuteNonQueryAsync().ConfigureAwait(false);
+        }
+
+        // Dropped by the process, not by this instance: other instances in this process clone from it for as
+        // long as the process runs. Not added to _createdDatabases for the same reason.
+        var adminConnectionString = BaseConnectionString;
+        AppDomain.CurrentDomain.ProcessExit += (_, _) => DropTemplate(adminConnectionString, template);
+
+        var templateConnectionString = GetConnectionString(template);
+        await migrate(templateConnectionString).ConfigureAwait(false);
+
+        // CREATE DATABASE … TEMPLATE refuses while ANY session is connected to the template.
+        using var pooled = new NpgsqlConnection(templateConnectionString);
+        NpgsqlConnection.ClearPool(pooled);
+        return template;
+    }
+
+    private static void DropTemplate(string adminConnectionString, string template)
+    {
+        try
+        {
+            using var conn = new NpgsqlConnection(adminConnectionString);
+            conn.Open();
+            using var drop = conn.CreateCommand();
+            drop.CommandText = $"DROP DATABASE IF EXISTS \"{template}\" WITH (FORCE)";
+            drop.ExecuteNonQuery();
+        }
+        catch (NpgsqlException)
+        {
+            // The process is exiting; a template left behind is the same kind of straggler a killed run leaves.
+        }
+    }
+
     // WITH (FORCE) (Postgres 13+, and this fixture is pinned to postgres:16-alpine) disconnects any
     // lingering session on the target database before dropping it, rather than failing outright —
     // appropriate here because these are ephemeral test-only databases and a connection-pool straggler

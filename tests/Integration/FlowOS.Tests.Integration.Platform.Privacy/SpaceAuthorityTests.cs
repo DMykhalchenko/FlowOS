@@ -20,11 +20,8 @@ public sealed class SpaceAuthorityTests(SharedPostgresContainer postgres) : IAsy
     public async Task InitializeAsync()
     {
         var databaseName = $"space_authority_{Guid.NewGuid():N}";
-        await postgres.EnsureDatabaseAsync(databaseName);
+        await postgres.EnsureDatabaseFromTemplateAsync(databaseName, PlatformDatabaseTemplate.Key, PlatformDatabaseTemplate.MigrateAsync);
         _connectionString = postgres.GetConnectionString(databaseName);
-
-        await using var ctx = new PlatformDbContext(Options());
-        await ctx.Database.MigrateAsync();
     }
 
     public Task DisposeAsync() => Task.CompletedTask;

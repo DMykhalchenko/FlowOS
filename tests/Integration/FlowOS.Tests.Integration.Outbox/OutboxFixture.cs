@@ -46,8 +46,12 @@ public sealed class OutboxFixture : IAsyncLifetime
     public async Task InitializeAsync()
     {
         await _postgres.InitializeAsync();
-        await _postgres.EnsureDatabaseAsync(_databaseName);
+        await _postgres.EnsureDatabaseFromTemplateAsync(_databaseName, "outbox", MigrateAllAsync);
+    }
 
+    // Runs once per test process (flowos-ops#2537): the result is the template every fixture's database is cloned from.
+    private static async Task MigrateAllAsync(string connectionString)
+    {
         // The outbox table is created by its owner, exactly as in production (PlatformDbContext holds
         // the migration; every other context maps the same table with ExcludeFromMigrations so that 16
         // contexts do not each try to create it). Standing up the owner rather than hand-writing the
@@ -59,13 +63,13 @@ public sealed class OutboxFixture : IAsyncLifetime
         // never touched.
 
         await using (var crm = new CrmDbContext(new DbContextOptionsBuilder<CrmDbContext>()
-            .UseNpgsql(ConnectionString).Options))
+            .UseNpgsql(connectionString).Options))
         {
             await crm.Database.MigrateAsync();
         }
 
         await using (var relationships = new RelationshipsDbContext(
-            new DbContextOptionsBuilder<RelationshipsDbContext>().UseNpgsql(ConnectionString).Options))
+            new DbContextOptionsBuilder<RelationshipsDbContext>().UseNpgsql(connectionString).Options))
         {
             await relationships.Database.MigrateAsync();
         }
@@ -73,20 +77,20 @@ public sealed class OutboxFixture : IAsyncLifetime
         // Booking and Scheduling: the waitlist-promotion test (#2555) needs a real slot, real bookings
         // and a real queue, because the claim under test is that THE QUEUE MOVES IN THE DATABASE.
         await using (var booking = new BookingDbContext(
-            new DbContextOptionsBuilder<BookingDbContext>().UseNpgsql(ConnectionString).Options))
+            new DbContextOptionsBuilder<BookingDbContext>().UseNpgsql(connectionString).Options))
         {
             await booking.Database.MigrateAsync();
         }
 
         await using (var scheduling = new SchedulingDbContext(
-            new DbContextOptionsBuilder<SchedulingDbContext>().UseNpgsql(ConnectionString).Options))
+            new DbContextOptionsBuilder<SchedulingDbContext>().UseNpgsql(connectionString).Options))
         {
             await scheduling.Database.MigrateAsync();
         }
 
         // Memberships: #8286's origin backfill reads membership_purchases beside bookings, so the table must exist in the same test database.
         await using (var memberships = new FlowOS.Modules.Memberships.Infrastructure.Persistence.MembershipsDbContext(
-            new DbContextOptionsBuilder<FlowOS.Modules.Memberships.Infrastructure.Persistence.MembershipsDbContext>().UseNpgsql(ConnectionString).Options))
+            new DbContextOptionsBuilder<FlowOS.Modules.Memberships.Infrastructure.Persistence.MembershipsDbContext>().UseNpgsql(connectionString).Options))
         {
             await memberships.Database.MigrateAsync();
         }
@@ -94,7 +98,7 @@ public sealed class OutboxFixture : IAsyncLifetime
         // Payments: #3250's trial-policy-change audit travels through the event log, so the audit table
         // (and the trial-policy table that raises the event) must exist in the same test database.
         await using (var payments = new PaymentsDbContext(
-            new DbContextOptionsBuilder<PaymentsDbContext>().UseNpgsql(ConnectionString).Options))
+            new DbContextOptionsBuilder<PaymentsDbContext>().UseNpgsql(connectionString).Options))
         {
             await payments.Database.MigrateAsync();
         }
@@ -115,7 +119,7 @@ public sealed class OutboxFixture : IAsyncLifetime
         // other module sharing this fixture's connection.
         await using (var attendance = new AttendanceDbContext(
             new DbContextOptionsBuilder<AttendanceDbContext>()
-                .UseNpgsql(ConnectionString, npgsql => npgsql.MigrationsHistoryTable("__EFMigrationsHistory", "attendance"))
+                .UseNpgsql(connectionString, npgsql => npgsql.MigrationsHistoryTable("__EFMigrationsHistory", "attendance"))
                 .Options))
         {
             await attendance.Database.MigrateAsync();
@@ -124,7 +128,7 @@ public sealed class OutboxFixture : IAsyncLifetime
         // Leasing: #4647's rent charge travels through the event log from a REAL ScheduleCreated, so the
         // rent_charges table (and the unique index that holds one-charge-per-occurrence) must be here too.
         await using (var leasing = new LeasingDbContext(
-            new DbContextOptionsBuilder<LeasingDbContext>().UseNpgsql(ConnectionString).Options))
+            new DbContextOptionsBuilder<LeasingDbContext>().UseNpgsql(connectionString).Options))
         {
             await leasing.Database.MigrateAsync();
         }
@@ -133,7 +137,7 @@ public sealed class OutboxFixture : IAsyncLifetime
         // against the real tables and the real unique index on the pair. Shares public.__EFMigrationsHistory like
         // Leasing above; its schema is its own.
         await using (var conversations = new ConversationsDbContext(
-            new DbContextOptionsBuilder<ConversationsDbContext>().UseNpgsql(ConnectionString).Options))
+            new DbContextOptionsBuilder<ConversationsDbContext>().UseNpgsql(connectionString).Options))
         {
             await conversations.Database.MigrateAsync();
         }
@@ -144,13 +148,13 @@ public sealed class OutboxFixture : IAsyncLifetime
         // already owns a dedicated schema+table (content_hub.__ef_migrations_history_platform), so it needs
         // no such check.
         await using (var messenger = new MessengerDbContext(
-            new DbContextOptionsBuilder<MessengerDbContext>().UseNpgsql(ConnectionString).Options))
+            new DbContextOptionsBuilder<MessengerDbContext>().UseNpgsql(connectionString).Options))
         {
             await messenger.Database.MigrateAsync();
         }
 
         await using (var contentHub = new ContentHubPlatformDbContext(
-            new DbContextOptionsBuilder<ContentHubPlatformDbContext>().UseNpgsql(ConnectionString).Options))
+            new DbContextOptionsBuilder<ContentHubPlatformDbContext>().UseNpgsql(connectionString).Options))
         {
             await contentHub.Database.MigrateAsync();
         }
@@ -159,7 +163,7 @@ public sealed class OutboxFixture : IAsyncLifetime
         // public.__EFMigrationsHistory table like Booking/Scheduling/Payments/Leasing/Messenger above;
         // its own first migration id does not collide with any of theirs.
         await using (var practitioner = new PractitionerDbContext(
-            new DbContextOptionsBuilder<PractitionerDbContext>().UseNpgsql(ConnectionString).Options))
+            new DbContextOptionsBuilder<PractitionerDbContext>().UseNpgsql(connectionString).Options))
         {
             await practitioner.Database.MigrateAsync();
         }
@@ -171,19 +175,19 @@ public sealed class OutboxFixture : IAsyncLifetime
         // id cannot collide with any sibling sharing the public.__EFMigrationsHistory table above.
         await using (var notifications = new NotificationsDbContext(
             new DbContextOptionsBuilder<NotificationsDbContext>()
-                .UseNpgsql(ConnectionString, npgsql => npgsql.MigrationsHistoryTable("__EFMigrationsHistory", "notifications"))
+                .UseNpgsql(connectionString, npgsql => npgsql.MigrationsHistoryTable("__EFMigrationsHistory", "notifications"))
                 .Options))
         {
             await notifications.Database.MigrateAsync();
         }
 
         // Now, after every migration: no-op if a migration already owns the table, build it otherwise.
-        await OutboxSchema.EnsureCreatedAsync(ConnectionString);
+        await OutboxSchema.EnsureCreatedAsync(connectionString);
 
         // #4149 — the analytics projection worker owns its own migration (its tables exist nowhere
         // else), so it just needs to run after the outbox table it reads is in place.
         await using var analytics = new AnalyticsDbContext(
-            new DbContextOptionsBuilder<AnalyticsDbContext>().UseNpgsql(ConnectionString).Options);
+            new DbContextOptionsBuilder<AnalyticsDbContext>().UseNpgsql(connectionString).Options);
         await analytics.Database.MigrateAsync();
     }
 

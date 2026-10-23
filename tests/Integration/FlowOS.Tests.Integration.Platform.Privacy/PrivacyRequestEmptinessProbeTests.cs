@@ -19,11 +19,8 @@ public sealed class PrivacyRequestEmptinessProbeTests(SharedPostgresContainer po
     public async Task InitializeAsync()
     {
         var databaseName = $"platform_privacy_request_{Guid.NewGuid():N}";
-        await postgres.EnsureDatabaseAsync(databaseName);
+        await postgres.EnsureDatabaseFromTemplateAsync(databaseName, PlatformDatabaseTemplate.Key, PlatformDatabaseTemplate.MigrateAsync);
         _connectionString = postgres.GetConnectionString(databaseName);
-
-        await using var ctx = Db();
-        await ctx.Database.MigrateAsync();
     }
 
     public Task DisposeAsync() => Task.CompletedTask;

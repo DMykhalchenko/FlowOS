@@ -28,11 +28,8 @@ public sealed class SubscriptionDetailRepositoriesTests(SharedPostgresContainer 
     public async Task InitializeAsync()
     {
         var databaseName = $"platform_subscription_detail_{Guid.NewGuid():N}";
-        await postgres.EnsureDatabaseAsync(databaseName);
+        await postgres.EnsureDatabaseFromTemplateAsync(databaseName, PlatformDatabaseTemplate.Key, PlatformDatabaseTemplate.MigrateAsync);
         _connectionString = postgres.GetConnectionString(databaseName);
-
-        await using var ctx = new PlatformDbContext(Options());
-        await ctx.Database.MigrateAsync();
     }
 
     public Task DisposeAsync() => Task.CompletedTask;
