@@ -79,6 +79,10 @@ export TESTCONTAINERS_RYUK_DISABLED=true   # the reaper cannot bind-mount the AP
 
 Detection logic is covered by `pwsh tests/Scripts/Test-ContainerRuntimeDetection.ps1`, which drives the real resolver with injected probes. CLI provisioning is covered the same way by `pwsh tests/Scripts/Test-CliToolProvisioning.ps1` (injected runner — starts no `dotnet` and installs nothing).
 
+## Step timings
+
+Every `dev.ps1` stage ends with a per-step timing table (name, seconds, share of the stage) and prints it on failure too, so a red run still shows where the time went. Under GitHub Actions the same table is appended to the run's step summary. Use it as the baseline before changing what a stage runs (flowos-ops#2537); the helper is `scripts/tooling/step-timing.ps1`, covered by `pwsh tests/Scripts/Test-StepTiming.ps1`.
+
 ## Build-stamp cache — avoiding duplicate runs
 
 `dev.ps1` writes a stamp after each successful `fast`/`ci` run:
