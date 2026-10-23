@@ -1054,7 +1054,7 @@
                    opening a sheet: the card is a whole surface — memberships, bookings, GDPR, the private
                    note — not a next-move. Same choice «Сторінки» made in #2510. *@
                 <div class="fd-ct">
-                    @{ var rows = Visible.OfType<ClientFeedItem>().ToList(); var showOrigin = _items.OfType<ClientFeedItem>().Any(ClientsTable.HasOrigin); }
+                    @{ var rows = Visible.OfType<ClientFeedItem>().ToList(); var showOrigin = _items.OfType<ClientFeedItem>().Any(ClientsTable.HasOrigin); var showVisits = _items.OfType<ClientFeedItem>().Any(ClientsTable.HasVisits); }
                     @if (_items.Count == 0)
                     {
                         <div class="fd-empty">
@@ -1078,7 +1078,7 @@
                     else
                     {
                         @* Owner 2026-10-22 (#8286 step 1, board DeskStudents): the table of «Учні» across the column; only the columns that have data. The row opens the client's card as before. *@
-                        <ClientsTable Items="rows" OnOpen="OpenClient" ShowOrigin="showOrigin" />
+                        <ClientsTable Items="rows" OnOpen="OpenClient" ShowOrigin="showOrigin" ShowVisits="showVisits" />
                     }
                 </div>
             }

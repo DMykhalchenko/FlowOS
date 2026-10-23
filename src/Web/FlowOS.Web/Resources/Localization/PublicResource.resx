@@ -5283,6 +5283,18 @@ The links work for 24 hours, each of them once. Nothing happens to your account 
   <data name="Feed.ClientsColOrigin" xml:space="preserve">
     <value>From</value>
   </data>
+  <data name="Feed.ClientsColLast" xml:space="preserve">
+    <value>Last</value>
+  </data>
+  <data name="Feed.ClientsColVisits" xml:space="preserve">
+    <value>Visits</value>
+  </data>
+  <data name="Feed.ClientsLastToday" xml:space="preserve">
+    <value>today</value>
+  </data>
+  <data name="Feed.ClientsLastYesterday" xml:space="preserve">
+    <value>yesterday</value>
+  </data>
   <data name="Feed.ClientsOrigin.Booking" xml:space="preserve">
     <value>booking</value>
   </data>

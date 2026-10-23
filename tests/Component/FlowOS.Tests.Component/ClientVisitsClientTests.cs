@@ -1,0 +1,210 @@
+// SPDX-License-Identifier: Apache-2.0
+using FlowOS.BuildingBlocks.Domain.Platform;
+using FlowOS.BuildingBlocks.Domain.Tenancy;
+using FlowOS.Modules.Attendance.Application.Queries;
+using FlowOS.Modules.Attendance.Domain.ValueObjects;
+using FlowOS.Modules.CRM.Application.Queries;
+using FlowOS.Modules.Scheduling.Application.Queries;
+using FlowOS.Modules.Scheduling.Domain.Entities;
+using FlowOS.Modules.Scheduling.Domain.ValueObjects;
+using FlowOS.Web.CRM;
+using Microsoft.Extensions.DependencyInjection;
+using NSubstitute;
+using Xunit;
+using AttendanceClientId = FlowOS.Modules.Attendance.Domain.ValueObjects.ClientId;
+
+namespace FlowOS.Tests.Component;
+
+// #8286 step 4 — what the «Учні» table says about each person's attendance. The reader joins Attendance (who
+// was Present as a Student at which slot) with Scheduling (when that slot starts), and decides who a subject IS:
+// the platform account a client is linked to, or DEC-057's tenant-local surrogate keyed by their client id.
+public sealed class ClientVisitsClientTests
+{
+    private static readonly TenantId Tenant = TenantId.New();
+    private static readonly DateTimeOffset Now = new(2026, 10, 23, 12, 0, 0, TimeSpan.Zero);
+
+    [Fact]
+    public async Task APersonWithAnAccount_GetsTheirFirstLastAndCount_FromTheStartsOfTheirSlots()
+    {
+        var actor = PlatformActorId.New();
+        var client = Client(linkedActor: actor);
+        var first = Slot(Now.AddDays(-60));
+        var last = Slot(Now.AddDays(-2));
+        var middle = Slot(Now.AddDays(-20));
+
+        var summaries = await Reader([first, middle, last], [Visit(actor, first), Visit(actor, last), Visit(actor, middle)])
+            .GetSummariesAsync(Tenant, [client], CancellationToken.None);
+
+        var summary = summaries[client.Id];
+        Assert.Equal(first.ScheduledRange.StartUtc, summary.FirstVisitUtc);
+        Assert.Equal(last.ScheduledRange.StartUtc, summary.LastVisitUtc);
+        Assert.Equal(3, summary.Visits);
+    }
+
+    // DEC-057: a person with no account is recorded under a surrogate keyed by their client id (a walk-in, an anonymous visitor).
+    // They have visits like anyone else — the list must not read them as «never came».
+    [Fact]
+    public async Task APersonWithNoAccount_IsFoundBy_TheirSurrogate()
+    {
+        var client = Client(linkedActor: null);
+        var slot = Slot(Now.AddDays(-3));
+
+        var summaries = await Reader([slot], [VisitOfSurrogate(client, slot)])
+            .GetSummariesAsync(Tenant, [client], CancellationToken.None);
+
+        Assert.Equal(1, summaries[client.Id].Visits);
+        Assert.Equal(slot.ScheduledRange.StartUtc, summaries[client.Id].LastVisitUtc);
+    }
+
+    // A walk-in recorded before the person registered, then booked as an account afterwards: both rows are the same person.
+    // The classes are added together, and a class recorded under both subjects is counted once.
+    [Fact]
+    public async Task ASurrogateVisitAndAnAccountVisit_OfTheSamePerson_AreOnePerson_AndAClassCountsOnce()
+    {
+        var actor = PlatformActorId.New();
+        var client = Client(linkedActor: actor);
+        var asWalkIn = Slot(Now.AddDays(-40));
+        var asAccount = Slot(Now.AddDays(-5));
+
+        var summaries = await Reader(
+                [asWalkIn, asAccount],
+                [VisitOfSurrogate(client, asWalkIn), Visit(actor, asAccount), VisitOfSurrogate(client, asAccount)])
+            .GetSummariesAsync(Tenant, [client], CancellationToken.None);
+
+        var summary = summaries[client.Id];
+        Assert.Equal(2, summary.Visits);
+        Assert.Equal(asWalkIn.ScheduledRange.StartUtc, summary.FirstVisitUtc);
+        Assert.Equal(asAccount.ScheduledRange.StartUtc, summary.LastVisitUtc);
+    }
+
+    [Fact]
+    public async Task APersonWhoNeverCame_IsAbsentFromTheResult_NotZero()
+    {
+        var came = Client(linkedActor: PlatformActorId.New());
+        var never = Client(linkedActor: PlatformActorId.New());
+        var slot = Slot(Now.AddDays(-3));
+
+        var summaries = await Reader([slot], [Visit(new PlatformActorId(came.LinkedActorId!.Value), slot)])
+            .GetSummariesAsync(Tenant, [came, never], CancellationToken.None);
+
+        Assert.True(summaries.ContainsKey(came.Id));
+        Assert.False(summaries.ContainsKey(never.Id));
+    }
+
+    [Fact]
+    public async Task ASomeoneElsesVisit_IsNeverAttributedToThisClient()
+    {
+        var client = Client(linkedActor: PlatformActorId.New());
+        var slot = Slot(Now.AddDays(-3));
+
+        var summaries = await Reader([slot], [Visit(PlatformActorId.New(), slot)])
+            .GetSummariesAsync(Tenant, [client], CancellationToken.None);
+
+        Assert.Empty(summaries);
+    }
+
+    // A class that was moved is held at its NEW time: the visit is dated by the slot's current start, not by when the
+    // booking was made, the part was marked or the class was first scheduled.
+    [Fact]
+    public async Task AMovedClass_CountsAtItsNewStart()
+    {
+        var actor = PlatformActorId.New();
+        var client = Client(linkedActor: actor);
+        var originalStart = Now.AddDays(-9);
+        var movedStart = Now.AddDays(-7);
+        var slot = ScheduleSlot.Create(Tenant, "Хатха", new TimeRange(Now.AddDays(5), Now.AddDays(5).AddHours(1)), 10, "Hatha", hallId: null);
+        slot.UpdateTimeRange(new TimeRange(movedStart, movedStart.AddHours(1)), nowUtc: Now.AddDays(-20));
+        Assert.NotEqual(originalStart, slot.ScheduledRange.StartUtc);
+
+        var summaries = await Reader([slot], [Visit(actor, slot)]).GetSummariesAsync(Tenant, [client], CancellationToken.None);
+
+        Assert.Equal(movedStart, summaries[client.Id].LastVisitUtc);
+    }
+
+    // A slot Scheduling cannot resolve (not in this tenant, or a draft with no time) has no start; the visit is not guessed.
+    [Fact]
+    public async Task AVisitWhoseSlotCannotBeResolved_IsNotCounted()
+    {
+        var actor = PlatformActorId.New();
+        var client = Client(linkedActor: actor);
+        var resolvable = Slot(Now.AddDays(-3));
+        var unresolvable = Slot(Now.AddDays(-4));
+
+        var summaries = await Reader([resolvable], [Visit(actor, resolvable), Visit(actor, unresolvable)])
+            .GetSummariesAsync(Tenant, [client], CancellationToken.None);
+
+        Assert.Equal(1, summaries[client.Id].Visits);
+    }
+
+    [Fact]
+    public async Task NoClients_AsksNobodyAnything()
+    {
+        var attendance = Substitute.For<IActOccurrenceRepository>();
+        var summaries = await Reader(attendance, Substitute.For<IScheduleSlotRepository>())
+            .GetSummariesAsync(Tenant, [], CancellationToken.None);
+
+        Assert.Empty(summaries);
+        await attendance.DidNotReceiveWithAnyArgs().ListStudentVisitsInTenantAsync(default, default);
+    }
+
+    // The slot lookup is chunked so a studio with years of classes does not send one enormous IN list.
+    [Fact]
+    public async Task ManySlots_AreLookedUpInChunks()
+    {
+        var actor = PlatformActorId.New();
+        var client = Client(linkedActor: actor);
+        var slots = Enumerable.Range(0, 1_200).Select(i => Slot(Now.AddDays(-1 - i))).ToList();
+        var slotRepository = SlotRepository(slots);
+
+        var summaries = await Reader(AttendanceOf([.. slots.Select(s => Visit(actor, s))]), slotRepository)
+            .GetSummariesAsync(Tenant, [client], CancellationToken.None);
+
+        Assert.Equal(1_200, summaries[client.Id].Visits);
+        await slotRepository.Received(3).GetByIdsAsync(Arg.Any<TenantId>(), Arg.Any<IReadOnlyCollection<ScheduleSlotId>>(), Arg.Any<CancellationToken>());
+    }
+
+    private static ClientDto Client(PlatformActorId? linkedActor) =>
+        new(Guid.NewGuid(), "Анна", "Шевчук", null, null, "Active", GdprConsentGiven: true, IsErased: false,
+            LinkedActorId: linkedActor?.Value, RelationshipStartedAt: Now.AddDays(-90));
+
+    private static ScheduleSlot Slot(DateTimeOffset start) =>
+        ScheduleSlot.CreateHistoricalFixture(Tenant, "Хатха", new TimeRange(start, start.AddHours(1)), 10, "Hatha", hallId: null);
+
+    private static StudentVisitRef Visit(PlatformActorId actor, ScheduleSlot slot) =>
+        new(TrustSubjectRef.From(actor), slot.Id.Value);
+
+    private static StudentVisitRef VisitOfSurrogate(ClientDto client, ScheduleSlot slot) =>
+        new(TrustSubjectRef.From(Tenant, new AttendanceClientId(client.Id)), slot.Id.Value);
+
+    private static IClientVisitsClient Reader(IReadOnlyList<ScheduleSlot> resolvable, IReadOnlyList<StudentVisitRef> visits) =>
+        Reader(AttendanceOf(visits), SlotRepository(resolvable));
+
+    private static IActOccurrenceRepository AttendanceOf(IReadOnlyList<StudentVisitRef> visits)
+    {
+        var attendance = Substitute.For<IActOccurrenceRepository>();
+        attendance.ListStudentVisitsInTenantAsync(Tenant, Arg.Any<CancellationToken>()).Returns(visits);
+        return attendance;
+    }
+
+    private static IScheduleSlotRepository SlotRepository(IReadOnlyList<ScheduleSlot> resolvable)
+    {
+        var slotRepository = Substitute.For<IScheduleSlotRepository>();
+        slotRepository.GetByIdsAsync(Arg.Any<TenantId>(), Arg.Any<IReadOnlyCollection<ScheduleSlotId>>(), Arg.Any<CancellationToken>())
+            .Returns(call =>
+            {
+                var ids = call.Arg<IReadOnlyCollection<ScheduleSlotId>>();
+                return (IReadOnlyList<ScheduleSlot>)[.. resolvable.Where(s => ids.Contains(s.Id))];
+            });
+        return slotRepository;
+    }
+
+    private static IClientVisitsClient Reader(IActOccurrenceRepository attendance, IScheduleSlotRepository slots)
+    {
+        var services = new ServiceCollection();
+        services.AddSingleton(attendance);
+        services.AddSingleton(slots);
+        services.AddScoped<GetStudentVisitsInTenantQueryHandler>();
+        services.AddScoped<GetSlotsByIdsQueryHandler>();
+        return new ClientVisitsClient(services.BuildServiceProvider().GetRequiredService<IServiceScopeFactory>());
+    }
+}

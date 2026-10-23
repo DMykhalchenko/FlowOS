@@ -135,6 +135,112 @@ public sealed class FeedPageClientsTests : FlowOSTestContext
         Assert.Empty(cut.FindAll(".ct-chip"));
     }
 
+    // «Останнє» and «Відв.» (D27-S3, #8286 step 4): drawn once a row carries a visit summary; a person who never came has empty cells — no zero, no dash.
+    [Fact]
+    public void TheVisitColumns_AreDrawn_WhenARowHasVisits_AndAPersonWhoNeverCameIsLeftEmpty()
+    {
+        UseVisitsClock();
+        var anna = Client("Анна", "Шевчук");
+        var lesia = Client("Леся", "Коваленко");
+        var cut = RenderFeed([Item(anna, new ClientVisitSummary(VisitsNow.AddDays(-60), VisitsNow.AddHours(-2), 23)), Item(lesia)]);
+
+        cut.WaitForAssertion(() => Assert.Equal(2, cut.FindAll(".ct-row").Count));
+        Assert.Equal(["Student", "Last", "Visits", "State"], cut.FindAll(".ct-h").Select(h => h.TextContent.Trim()).ToArray());
+        var rows = cut.FindAll(".ct-row");
+        var annaRow = rows.Single(r => r.TextContent.Contains("Анна"));
+        var lesiaRow = rows.Single(r => r.TextContent.Contains("Леся"));
+
+        Assert.Equal("today", annaRow.QuerySelector(".ct-last")!.TextContent.Trim());
+        Assert.Equal("23", annaRow.QuerySelector(".ct-visits")!.TextContent.Trim());
+        Assert.Equal(string.Empty, lesiaRow.QuerySelector(".ct-last")!.TextContent.Trim());     // the cells are there, so the columns line up
+        Assert.Equal(string.Empty, lesiaRow.QuerySelector(".ct-visits")!.TextContent.Trim());   // and hold nothing — not a 0
+    }
+
+    // The board writes «сьогодні», «вчора», then «пт, 9 жовт.»; a day is the STUDIO's calendar day, and another year gets its year.
+    [Fact]
+    public void TheLastVisit_ReadsTodayYesterdayThenTheDate()
+    {
+        UseVisitsClock();
+        var cut = RenderFeed(
+        [
+            Item(Client("Анна", "Шевчук"), new ClientVisitSummary(VisitsNow.AddDays(-1), VisitsNow.AddDays(-1), 1)),
+            Item(Client("Тетяна", "Гнатюк"), new ClientVisitSummary(VisitsNow.AddDays(-14), VisitsNow.AddDays(-14), 6)),
+            Item(Client("Оксана", "Ткач"), new ClientVisitSummary(VisitsNow.AddYears(-1), VisitsNow.AddYears(-1), 2)),
+        ]);
+
+        cut.WaitForAssertion(() => Assert.Equal(3, cut.FindAll(".ct-row").Count));
+        string Last(string name) => cut.FindAll(".ct-row").Single(r => r.TextContent.Contains(name)).QuerySelector(".ct-last")!.TextContent.Trim();
+
+        Assert.Equal("yesterday", Last("Анна"));
+        Assert.Equal(VisitsNow.AddDays(-14).ToString("ddd, d MMM", System.Globalization.CultureInfo.CurrentCulture), Last("Тетяна"));
+        Assert.EndsWith(VisitsNow.AddYears(-1).Year.ToString(System.Globalization.CultureInfo.CurrentCulture), Last("Оксана"));
+    }
+
+    // A sealed class whose slot was moved to a day after today is not «сьогодні» — it is drawn as the date it has.
+    [Fact]
+    public void ALastVisitAfterToday_IsDrawnAsItsDate_NotAsToday()
+    {
+        UseVisitsClock();
+        var cut = RenderFeed([Item(Client("Анна", "Шевчук"), new ClientVisitSummary(VisitsNow.AddDays(3), VisitsNow.AddDays(3), 1))]);
+
+        cut.WaitForAssertion(() => Assert.Single(cut.FindAll(".ct-row")));
+        var cell = cut.Find(".ct-last").TextContent.Trim();
+        Assert.NotEqual("today", cell);
+        Assert.Equal(VisitsNow.AddDays(3).ToString("ddd, d MMM", System.Globalization.CultureInfo.CurrentCulture), cell);
+    }
+
+    // Like «Звідки»: the columns follow the whole loaded list, so a search that leaves only a person who never came does not reflow the table.
+    [Fact]
+    public void ASearchThatLeavesOnlyAPersonWhoNeverCame_KeepsTheVisitColumns()
+    {
+        UseVisitsClock();
+        var cut = RenderFeed(
+            [Item(Client("Анна", "Шевчук"), new ClientVisitSummary(VisitsNow.AddDays(-5), VisitsNow.AddDays(-5), 3)), Item(Client("Леся", "Коваленко"))],
+            query: "Леся");
+
+        cut.WaitForAssertion(() => Assert.Single(cut.FindAll(".ct-row")));
+        Assert.Equal(["Student", "Last", "Visits", "State"], cut.FindAll(".ct-h").Select(h => h.TextContent.Trim()).ToArray());
+    }
+
+    [Fact]
+    public void WithNoVisitAtAll_TheVisitColumnsAreNotDrawn()
+    {
+        var cut = RenderFeed(Client("Дарія", "Коваль"));
+
+        cut.WaitForAssertion(() => Assert.Single(cut.FindAll(".ct-row")));
+        Assert.Empty(cut.FindAll(".ct-last, .ct-visits, .ct-h--last, .ct-h--visits"));
+    }
+
+    // «Today» of the column is the STUDIO's (StudioTime.Today), so the test pins THAT clock, not a TimeProvider of its own.
+    private void UseVisitsClock() =>
+        Services.AddSingleton(new FlowOS.Web.Scheduling.StudioTime(new Microsoft.Extensions.Configuration.ConfigurationBuilder().Build(), new FixedClock(VisitsNow)));
+
+    private static readonly DateTimeOffset VisitsNow = new(2026, 10, 23, 12, 0, 0, TimeSpan.Zero);
+
+    private IRenderedComponent<CascadingValue<Task<AuthenticationState>>> RenderFeed(IReadOnlyList<ClientFeedItem> items, string? query = null)
+    {
+        Services.AddScoped<IActiveFeedStore>(_ => new ClientsOnlyFeedStore(items));
+        Services.AddSingleton<IFeedAssistProvider>(new NullFeedAssistProvider());
+        Services.AddSingleton<IStudentClient>(new NullStudentClient());
+        Services.AddScoped<ICrmAdminClient>(_ => new FakeCrmAdminClient([.. items.Select(i => i.Client)]));
+
+        if (query is not null)
+            Services.GetRequiredService<NavigationManager>().NavigateTo($"/me/feed?q={Uri.EscapeDataString(query)}");
+
+        var user = new ClaimsPrincipal(new ClaimsIdentity(
+        [
+            new Claim(FlowClaimTypes.PlatformActorId, Guid.NewGuid().ToString()),
+            new Claim(FlowClaimTypes.TenantIdSnakeCase, TenantGuid.ToString()),
+        ], "test"));
+
+        return Render<CascadingValue<Task<AuthenticationState>>>(parameters => parameters
+            .Add(p => p.Value, Task.FromResult(new AuthenticationState(user)))
+            .AddChildContent<FeedPage>());
+    }
+
+    private static ClientFeedItem Item(ClientDto client, ClientVisitSummary? visits) =>
+        new(client, $"{client.FirstName} {client.LastName}", "Активний", Visits: visits);
+
     [Theory]
     [InlineData("Booking", "booking")]
     [InlineData("ConductorPhone", "host by phone")]
