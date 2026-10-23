@@ -15,6 +15,6 @@
     protected override void OnInitialized()
     {
         var query = new Uri(Nav.Uri).Query;
-        Nav.NavigateTo("/me/settings?active=security" + (query.Length > 0 ? "&" + query.TrimStart('?') : string.Empty), replace: true);
+        Nav.NavigateTo("/settings?active=security" + (query.Length > 0 ? "&" + query.TrimStart('?') : string.Empty), replace: true);
     }
 }
