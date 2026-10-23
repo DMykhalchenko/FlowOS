@@ -45,11 +45,46 @@ Measure-StepTiming -Name "sleeps" -Action { Start-Sleep -Milliseconds 300 }
 $sleeps = @(Get-StepTimingSummary) | Where-Object Name -eq "sleeps"
 Assert-True ($sleeps.Seconds -ge 0.3) "wall time is measured, not just counted"
 
+# Counts: checked / passed / failed travel with the step that reported them, and only that step.
+Measure-StepTiming -Name "lints" -Action { Write-StepCount -Checked 10 -Failed 2 }
+Measure-StepTiming -Name "reports nothing" -Action { 1 | Out-Null }
+Measure-StepTiming -Name "cannot count" -Action { Write-StepCount -Checked 7 -Failed $null }
+$byName = @{}
+foreach ($row in @(Get-StepTimingSummary)) { $byName[$row.Name] = $row }
+Assert-True ($byName["lints"].Counts -eq "checked 10 · passed 8 · failed 2") "checked/passed/failed are derived from checked and failed"
+Assert-True ($byName["reports nothing"].Counts -eq "") "a step that reported no counts shows none (they do not leak from the previous step)"
+Assert-True ($byName["cannot count"].Passed -eq "?" -and $byName["cannot count"].Failed -eq "?") "an unknown failure count reads ?, never 0"
+
+$threwWithCounts = $false
+try { Measure-StepTiming -Name "fails after counting" -Action { Write-StepCount -Checked 4 -Failed 1; throw "lint" } }
+catch { $threwWithCounts = $true }
+$failedRow = @(Get-StepTimingSummary) | Where-Object Name -eq "fails after counting"
+Assert-True ($threwWithCounts -and $failedRow.Failed -eq "1" -and $failedRow.Status -eq "FAILED") "counts reported before a throw survive the failing step"
+
+# Failing-file counting reads lines that START with a path, never a path mentioned inside a message.
+$files = @("docs/a.md", "scripts/x.sh", ".claude/h.py", "wwwroot/a.css", "docs/b.md")
+$mixed = @(
+    "In /repo/scripts/x.sh line 3:",
+    "Would reformat: .claude/h.py",
+    "docs/a.md:12:3 MD051/link-fragments dead link docs/b.md#x",
+    "  --> wwwroot/a.css:1:2",
+    "a message that mentions docs/b.md in passing"
+)
+Assert-True ((Get-FailedFileCount -Output $mixed -Files $files -Root "/repo") -eq 4) "four failing files counted; a path inside a message is not a failing file"
+Assert-True ((Get-FailedFileCount -Output @("", "/repo/docs/a.md", "", "  1:1  error  x", "") -Files $files -Root "/repo") -eq 1) "blank lines in a tool's output (every real tool prints them) do not break the count"
+Assert-True ($null -eq (Get-FailedFileCount -Output @("nothing recognisable") -Files $files -Root "/repo")) "output naming no known file counts as unknown (null), not zero"
+Assert-True ((Get-FailedFileCount -Output @("/repo/docs/a.md", "  1:1  error  x", "/repo/docs/a.md") -Files $files -Root "/repo") -eq 1) "a file named twice counts once; a bare path line is read (yamllint/eslint shape)"
+
+$run = Invoke-NativeCaptured { & bash -c "echo out; echo err >&2; exit 3" }
+Assert-True ($run.ExitCode -eq 3) "Invoke-NativeCaptured returns the native exit code"
+Assert-True (($run.Output -contains "out") -and ($run.Output -contains "err")) "Invoke-NativeCaptured returns stdout and stderr lines as plain strings"
+
 $summaryFile = Join-Path ([System.IO.Path]::GetTempPath()) "step-timing-test-$PID.md"
 try {
     $env:GITHUB_STEP_SUMMARY = $summaryFile
     Write-StepTimingSummary -Stage "test" | Out-Null
     $written = Get-Content -LiteralPath $summaryFile -Raw
+    Assert-True ($written -match "\| lints \| [\d.]+ \| \d+% \| 10 \| 8 \| 2 \|") "the markdown table carries checked, passed and failed columns"
     Assert-True ($written -match "\| passes \|" -and $written -match "\| breaks \|.*FAILED") "GITHUB_STEP_SUMMARY gets a markdown table with every step"
 }
 finally {

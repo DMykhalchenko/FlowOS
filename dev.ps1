@@ -306,6 +306,7 @@ function Invoke-Lint {
         # -Path takes ValueFromPipeline, so piping the whole file list runs it once per file internally
         # and returns one combined result set.
         $findings = $absolutePaths | Invoke-ScriptAnalyzer -Settings $settingsPath
+        Write-StepCount -Checked $absolutePaths.Count -Failed @($findings | ForEach-Object { $_.ScriptPath } | Sort-Object -Unique).Count
 
         $priorityFindings = @()
         $otherFindings = @()
@@ -376,12 +377,14 @@ function Invoke-ShellLint {
             throw "shfmt not installed — cannot verify formatting of $($absolutePaths.Count) tracked .sh file(s). Run: ./dev.ps1 setup (installs a sudo-free static binary into .flowos-tooling/bin), or: sudo apt-get install -y shfmt (see https://github.com/mvdan/sh#shfmt)"
         }
 
-        & $shellcheck @absolutePaths
-        if ($LASTEXITCODE -ne 0) {
+        $shellcheckRun = Invoke-NativeCaptured { & $shellcheck @absolutePaths }
+        if ($shellcheckRun.ExitCode -ne 0) {
+            Write-StepCount -Checked $absolutePaths.Count -Failed (Get-FailedFileCount -Output $shellcheckRun.Output -Files @($shellFiles) -Root $repoRoot)
             throw "shellcheck found finding(s) in tracked .sh files (see above) — always blocking. Suppress a specific line with a '# shellcheck disable=SCxxxx' comment and a reason, never a blanket disable."
         }
 
         $unformatted = & $shfmt -l @absolutePaths
+        Write-StepCount -Checked $absolutePaths.Count -Failed @($unformatted).Where({ $_ }).Count
         if ($unformatted) {
             $unformatted | ForEach-Object { Write-Host "  $_  not shfmt-formatted" -ForegroundColor Yellow }
             throw "shfmt found $($unformatted.Count) unformatted .sh file(s) (see above) — always blocking. Run: shfmt -w <file>"
@@ -433,13 +436,20 @@ function Invoke-MarkdownLint {
         # repo root, the same goal eslint's --config flag serves below by a different mechanism.
         Push-Location $repoRoot
         try {
-            & node $markdownlintEntry
-            $exit = $LASTEXITCODE
+            $markdownRun = Invoke-NativeCaptured { & node $markdownlintEntry }
+            $exit = $markdownRun.ExitCode
         }
         finally {
             Pop-Location
         }
 
+        # markdownlint-cli2 prints "Linting: N file(s)" itself; its globs live in .markdownlint-cli2.jsonc,
+        # so the count is read from the tool rather than re-derived here (and silently drifting from it).
+        if (($markdownRun.Output -join "`n") -match 'Linting: (?<n>\d+) file') {
+            $markdownChecked = [int]$Matches.n
+            $markdownFailed = if ($exit -eq 0) { 0 } else { Get-FailedFileCount -Output $markdownRun.Output -Files @(& git -C $repoRoot ls-files "*.md") -Root $repoRoot }
+            Write-StepCount -Checked $markdownChecked -Failed $markdownFailed
+        }
         if ($exit -ne 0) {
             throw "markdownlint found finding(s) in docs/ (see above) — always blocking. Rule set and baseline are in .markdownlint-cli2.jsonc."
         }
@@ -511,8 +521,11 @@ function Invoke-YamlLint {
         # path argument — verified with a stub yamllint: 1 path produced 125 single-character args.
         $absolutePaths = @($yamlFiles | ForEach-Object { Join-Path $repoRoot $_ })
 
-        & $yamllint -c $configPath --strict @absolutePaths
-        $exit = $LASTEXITCODE
+        $yamlRun = Invoke-NativeCaptured { & $yamllint -c $configPath --strict @absolutePaths }
+        $exit = $yamlRun.ExitCode
+        if ($exit -ne 255) {
+            Write-StepCount -Checked $yamlFiles.Count -Failed $(if ($exit -eq 0) { 0 } else { Get-FailedFileCount -Output $yamlRun.Output -Files @($yamlFiles) -Root $repoRoot })
+        }
         # yamllint exits 255 when the CONFIG itself is invalid (measured), which is a different fault
         # than a finding in one of the linted files — reporting it as "found finding(s) in tracked
         # .yaml/.yml files" would send the reader to fix the wrong thing (Zenbook, PR review #4246).
@@ -580,16 +593,19 @@ function Invoke-PythonLint {
         # equivalent line documents above (1 path would otherwise iterate character by character).
         $absolutePaths = @($pyFiles | ForEach-Object { Join-Path $repoRoot $_ })
 
-        & $ruff format --config $configPath --check @absolutePaths
-        if ($LASTEXITCODE -ne 0) {
+        $ruffFormatRun = Invoke-NativeCaptured { & $ruff format --config $configPath --check @absolutePaths }
+        if ($ruffFormatRun.ExitCode -ne 0) {
+            Write-StepCount -Checked $pyFiles.Count -Failed (Get-FailedFileCount -Output $ruffFormatRun.Output -Files @($pyFiles) -Root $repoRoot)
             throw "ruff format found unformatted tracked .py file(s) (see above) — always blocking. Run: ruff format --config $configPath <file>"
         }
 
-        & $ruff check --config $configPath @absolutePaths
-        if ($LASTEXITCODE -ne 0) {
+        $ruffCheckRun = Invoke-NativeCaptured { & $ruff check --config $configPath @absolutePaths }
+        if ($ruffCheckRun.ExitCode -ne 0) {
+            Write-StepCount -Checked $pyFiles.Count -Failed (Get-FailedFileCount -Output $ruffCheckRun.Output -Files @($pyFiles) -Root $repoRoot)
             throw "ruff found finding(s) in tracked .py files (see above) — always blocking. Rule set and baseline are in .ruff.toml."
         }
 
+        Write-StepCount -Checked $pyFiles.Count -Failed 0
         Write-Host "  [python lint] No ruff findings ($($pyFiles.Count) file(s))." -ForegroundColor Green
     }
 }
@@ -643,8 +659,9 @@ function Invoke-WebAssetLint {
         }
 
         $cssPaths = @($cssFiles | ForEach-Object { Join-Path $repoRoot $_ })
-        & node $stylelintEntry @cssPaths
-        if ($LASTEXITCODE -ne 0) {
+        $stylelintRun = Invoke-NativeCaptured { & node $stylelintEntry @cssPaths }
+        if ($stylelintRun.ExitCode -ne 0) {
+            Write-StepCount -Checked $cssPaths.Count -Failed (Get-FailedFileCount -Output $stylelintRun.Output -Files @($cssFiles) -Root $repoRoot)
             throw "stylelint found finding(s) in tracked .css files (see above) — always blocking. Suppress a specific line with a '/* stylelint-disable-next-line <rule> */' comment and a reason, never a blanket disable."
         }
 
@@ -655,8 +672,10 @@ function Invoke-WebAssetLint {
         # wrong cause. Every other step in this file is cwd-independent for the same reason.
         # (stylelint needs no equivalent: its config search starts from each linted file.)
         $eslintConfig = Join-Path $repoRoot 'eslint.config.js'
-        & node $eslintEntry --config $eslintConfig @jsPaths
-        if ($LASTEXITCODE -ne 0) {
+        $eslintRun = Invoke-NativeCaptured { & node $eslintEntry --config $eslintConfig @jsPaths }
+        $eslintFailed = if ($eslintRun.ExitCode -eq 0) { 0 } else { Get-FailedFileCount -Output $eslintRun.Output -Files @($jsFiles) -Root $repoRoot }
+        Write-StepCount -Checked ($cssPaths.Count + $jsPaths.Count) -Failed $eslintFailed
+        if ($eslintRun.ExitCode -ne 0) {
             throw "eslint found finding(s) in tracked .js files (see above) — always blocking. Suppress a specific line with an '// eslint-disable-next-line <rule>' comment and a reason, never a blanket disable."
         }
 
