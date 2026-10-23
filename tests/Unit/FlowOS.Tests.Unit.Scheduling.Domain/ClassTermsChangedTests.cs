@@ -13,7 +13,8 @@ public sealed class ClassTermsChangedTests
 {
     private static readonly HallId Hall = HallId.New();
     private static readonly HallId OtherHall = HallId.New();
-    private static readonly DateTimeOffset Now = new(2026, 10, 20, 12, 0, 0, TimeSpan.Zero);
+    // ScheduleSlot.Create compares the start with the real clock, so a near date goes stale and the whole class fails (#8403).
+    private static readonly DateTimeOffset Now = new(2099, 10, 20, 12, 0, 0, TimeSpan.Zero);
     private static readonly TimeRange Range = new(Now.AddDays(3), Now.AddDays(3).AddHours(1));
 
     private static ScheduleSlot Published(long? price = 30000)
