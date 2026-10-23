@@ -24,11 +24,8 @@ public sealed class SubscriptionRepositoryQuerySplittingTests(SharedPostgresCont
     public async Task InitializeAsync()
     {
         var databaseName = $"platform_sub_splitting_{Guid.NewGuid():N}";
-        await postgres.EnsureDatabaseAsync(databaseName);
+        await postgres.EnsureDatabaseFromTemplateAsync(databaseName, PlatformDatabaseTemplate.Key, PlatformDatabaseTemplate.MigrateAsync);
         _connectionString = postgres.GetConnectionString(databaseName);
-
-        await using var ctx = new PlatformDbContext(Options());
-        await ctx.Database.MigrateAsync();
     }
 
     public Task DisposeAsync() => Task.CompletedTask;

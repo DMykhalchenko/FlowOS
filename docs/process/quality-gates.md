@@ -482,6 +482,32 @@ as `-ChangeScope`:
 - A light run prints what it skipped as `[skipped: change scope light]` rows in the step table, and writes no
   build stamp, so the pre-push hook never mistakes it for a full pass.
 
+## Migrated test databases are cloned from a template (flowos-ops#2537)
+
+A container-backed test that needs the real schema must not migrate an empty database itself. Migrating
+is the dominant cost of the integration suites — measured 2026-10-23: `ScenarioWorld` applies ~230
+migrations (~6.5 s on a developer machine), each of the 76 `OutboxFixture` classes about as many, and each
+of the Privacy classes the 78 of `PlatformDbContext` — roughly 130 identical migrations of the same schema
+per run.
+
+`SharedPostgresContainer.EnsureDatabaseFromTemplateAsync(name, key, migrate)` does it once per **test
+process**: the first caller for a `key` migrates a template database, every caller (that one included) gets
+its own database as `CREATE DATABASE … TEMPLATE …`, which carries the schema **and** the migrations-history
+rows, so a later `MigrateAsync` on the clone has nothing to apply. The process drops its templates when it
+exits.
+
+- **The key names a migration set.** Two callers that pass the same key must run the same migrations; a key
+  reused for a different set hands one of them a schema it did not ask for. `ScenarioWorld`, `OutboxFixture`
+  and the Privacy project's `PlatformDatabaseTemplate` each own one.
+- **Tests that exist to exercise migrations keep `EnsureDatabaseAsync` and migrate for real**
+  (`Integration.Migrations`, the `*ResolvedByMigration` tests). A clone is already migrated, so it cannot
+  test a migration.
+- **Not shared between test projects.** Each project is its own testhost; a cross-process template would
+  need a protocol for "who migrated, with which migrations" that a stale template could silently get wrong.
+- Measured locally (n=2 each): Outbox 154/157 s → 62/65 s, Platform.Privacy 69/69 s → 22/21 s,
+  Integration.Web 188/203 s → 179/180 s (its time is dominated by building a host per fixture, not by
+  migrations). Pinned by `TemplateDatabaseTests` (`tests/Integration/FlowOS.Tests.Integration.TestKit/`).
+
 ## Local vs CI
 
 - Local gate is fast feedback and pre-push safety.

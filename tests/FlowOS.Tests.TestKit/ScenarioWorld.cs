@@ -73,6 +73,8 @@ public sealed class ScenarioWorld : IAsyncLifetime, IAsyncDisposable
 
     public static async Task<ScenarioWorld> StartAsync(DateTimeOffset? now = null, CancellationToken cancellationToken = default)
     {
+        cancellationToken.ThrowIfCancellationRequested();
+
         // #4236 — was its own dedicated PostgreSqlContainer ("flowos_scenario"), one of nine sites that
         // each spun up a container. SharedPostgresContainer's .WithReuse(true) collapses this to the SAME
         // physical container every other integration-test project asks for; a fresh GUID-suffixed
@@ -81,9 +83,17 @@ public sealed class ScenarioWorld : IAsyncLifetime, IAsyncDisposable
         await postgres.InitializeAsync().ConfigureAwait(false);
 
         var databaseName = "flowos_scenario_" + Guid.NewGuid().ToString("N");
-        await postgres.EnsureDatabaseAsync(databaseName).ConfigureAwait(false);
+        // flowos-ops#2537 — the module set below is migrated once per test process into a template and each
+        // world is a clone of it (SharedPostgresContainer.EnsureDatabaseFromTemplateAsync). Any change to the
+        // set, the schemas or the order changes the SAME template for every world, so there is one list.
+        await postgres.EnsureDatabaseFromTemplateAsync(databaseName, "scenario", MigrateScenarioModulesAsync).ConfigureAwait(false);
         var connectionString = postgres.GetConnectionString(databaseName);
 
+        return new ScenarioWorld(postgres, connectionString, new ScenarioClock(now ?? DefaultNow));
+    }
+
+    private static async Task MigrateScenarioModulesAsync(string connectionString)
+    {
         await MigrateAsync<PlatformDbContext>(connectionString, o => new PlatformDbContext(o), "public").ConfigureAwait(false);
         await MigrateAsync<PractitionerDbContext>(connectionString, o => new PractitionerDbContext(o), "public").ConfigureAwait(false);
         await MigrateAsync<SchedulingDbContext>(connectionString, o => new SchedulingDbContext(o), "public").ConfigureAwait(false);
@@ -106,9 +116,7 @@ public sealed class ScenarioWorld : IAsyncLifetime, IAsyncDisposable
 
         // After migrations, unconditionally (#2995). Platform's migration has already created the table
         // in this world, so this is a no-op here — but calling it keeps one rule for every world.
-        await OutboxSchema.EnsureCreatedAsync(connectionString, cancellationToken).ConfigureAwait(false);
-
-        return new ScenarioWorld(postgres, connectionString, new ScenarioClock(now ?? DefaultNow));
+        await OutboxSchema.EnsureCreatedAsync(connectionString).ConfigureAwait(false);
     }
 
     // A fixed instant rather than reading DateTimeOffset.UtcNow at every call site: every scenario then

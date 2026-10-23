@@ -22,11 +22,8 @@ public sealed class PlaceAmenitiesPersistenceTests(SharedPostgresContainer postg
     public async Task InitializeAsync()
     {
         var databaseName = $"place_amenities_{Guid.NewGuid():N}";
-        await postgres.EnsureDatabaseAsync(databaseName);
+        await postgres.EnsureDatabaseFromTemplateAsync(databaseName, PlatformDatabaseTemplate.Key, PlatformDatabaseTemplate.MigrateAsync);
         _connectionString = postgres.GetConnectionString(databaseName);
-
-        await using var ctx = Db();
-        await ctx.Database.MigrateAsync();
     }
 
     public Task DisposeAsync() => Task.CompletedTask;
