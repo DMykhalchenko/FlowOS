@@ -1,0 +1,6 @@
+/* SPDX-License-Identifier: Apache-2.0 */
+/* #8354 — boards PhoneChangeNew / PhoneChangeCode: a sheet over «Безпека»; the actions are the dock. Tokens only. */
+.spc { display: flex; flex-direction: column; gap: 12px; padding: 8px 24px 96px; }
+.spc-title { margin: 0; font: 600 26px/1.1 var(--display); color: var(--sumi); }
+.spc-why { margin: 0; font-size: 14px; line-height: 1.45; color: var(--sumi-2); }
+.spc-form { display: flex; flex-direction: column; gap: 12px; }

@@ -76,7 +76,7 @@ public sealed class SettingsDeepLinksTests
     }
 
     [Theory]
-    [InlineData(LegacyRoute.Student, "?active=privacy", "/settings?active=security")]
+    [InlineData(LegacyRoute.Student, "?active=privacy", "/settings?active=privacy")]
     [InlineData(LegacyRoute.Practitioner, "?active=googleCalendar&google=connected", "/settings?active=google-calendar&google=connected")]
     [InlineData(LegacyRoute.Admin, "?messenger=connected", "/settings?messenger=connected")]
     [InlineData(LegacyRoute.Admin, "?active=integrations", "/settings?active=integrations")]

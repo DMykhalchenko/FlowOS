@@ -11,6 +11,7 @@
 @using FlowOS.BuildingBlocks.Domain.Platform
 @using FlowOS.Web.Account
 @using FlowOS.Web.Errors
+@using FlowOS.Web.Settings
 @inject UserManager<FlowOS.Modules.Platform.Domain.Identity.FlowOSUser> UserManager
 @inject AuthenticationStateProvider AuthState
 @inject IAuthenticationSchemeProvider SchemeProvider
@@ -25,336 +26,34 @@
    (#4823); it was never an instruction, and letting it act as one is what left the gate unexplained.
    Own CSS rules rather than the disciplines page's .guide — Blazor scopes CSS per component, so a
    borrowed class is an unstyled one (#4663). *@
+@* #8354 — board SecurityStates: ONE line that says what to do, and the action beside it. The longer «решта FlowOS замкнена»
+   paragraph is not on the board. The unconfirmed-number wording is the same sentence with «Підтвердьте» — the board draws only
+   the no-number state (нет доски). *@
 @if (ShellGate.HardGateActive && ShellGate.HardGateCategory == "security")
 {
     <div class="sec-gate" role="status">
-        <span class="sec-gate-t">@Localizer["SecuritySettings.KeyGateTitle"]</span>
-        <p class="sec-gate-b">@Localizer["SecuritySettings.KeyGateBody"]</p>
+        <span class="sec-gate-t">@Localizer[string.IsNullOrWhiteSpace(_phoneNumber) ? "SecuritySettings.KeyGateAdd" : "SecuritySettings.KeyGateConfirm"]</span>
+        <button type="button" class="sec-act sec-gate-act" @onclick="OpenPhoneSheet">
+            @Localizer[string.IsNullOrWhiteSpace(_phoneNumber) ? "SecuritySettings.KeyGateAddAction" : "SecuritySettings.KeyGateConfirmAction"]
+        </button>
     </div>
 }
 
-@if (!string.IsNullOrWhiteSpace(StatusMessage))
+@* While a sheet is up the line is drawn in it, not behind its scrim. *@
+@if (!string.IsNullOrWhiteSpace(StatusMessage) && !_phoneSheetOpen && !_emailSheetOpen)
 {
     <p class="flow-inline-message @(_isError ? "flow-inline-message-error" : "flow-inline-message-success")" role="status">@StatusMessage</p>
 }
 
-@* #7116 — телефон · email · ключі доступу · привʼязки are plain, always-open sections; only пароль and
-   Приватність stay a FlowAccordion (docs/ui/components/SecuritySettingsBody/spec.md → Section structure).
-   Ключі sit under email. The key-gate banner and the status line above stay OUTSIDE the sections. *@
+@* #8354 — «Безпека» by the boards SecurityFull / SecurityStates: ONE list «Способи входу» — Телефон · Ключ доступу ·
+   Telegram · Google · Facebook · E-mail і пароль — each row a state and one action, the rule under it, and «Приватність ›».
+   A change that needs a field (the number, the e-mail) is a SHEET over this screen (SecurityPhoneChangeSheet,
+   SecurityEmailChangeSheet), never fields in the list. The key-gate banner and the status line above stay OUTSIDE the list.
+   The password is still the accordion below: no board draws where «Змінити пароль» / «Задати пароль» is reached from
+   (нет доски: PasswordSet entry), and it must not disappear. *@
 
-@* ── телефон ──────────────────────────────────────────────────────────────────────────────── *@
-@* #5323 — Phone and Email stay in Безпека as authenticators / credential mechanics, NOT in the SEPARATE
-   PersonalInfoSettingsBody category (display name, social media link) that split out of this body:
-   reusing the old "Особисті дані" / SecuritySettings.PersonalInfo label for them would be exactly the
-   meaning-vs-proximity mistake that split exists to fix. The phone field's own label
-   «Номер телефону» names this section — its own concern — not the old personal-info name. See
-   docs/ui/components/SecuritySettingsBody/spec.md. *@
-<section class="sec-section sec-phone">
-
-@* #5138 (DEC-116/DEC-117, reversed) — READ-ONLY. FlowOSUser.PhoneNumber mirrors the account KEY
-       (UserName) now; a typed value here that differs from UserName would leave the account lying
-       about its own key. Typing into THIS field is still never proof — but #5408/DEC-126 adds a
-       separate, deliberate way to change the key: SMS OTP to a NEW number, below. This field stays
-       disabled and never fires a change event; the two flows are independent buttons, not this row
-       becoming editable. *@
-    @* #7147 — the confirmed badge rides the label line (FlowLineField.LabelAddon) and the «Змінити номер»
-       trigger sits on the input row, bottom-aligned with the value's underline — see the spec's
-       "Confirmed state" passage. aria-label carries the full sentence ("Номер підтверджено.") rather than
-       the bare visible word, so the badge keeps its tie to which field it confirms (#5600). *@
-    <div class="sec-phone-head">
-        <FlowLineField Label="@Localizer["SecuritySettings.PhoneNumber"]"
-                       Name="PhoneNumber" Type="tel" Autocomplete="tel"
-                       Value="@_phoneNumber"
-                       Disabled="true">
-            <LabelAddon>
-                @if (PhoneConfirmedWithNumber)
-                {
-                    <span class="ctxbadge sec-phone-verified" role="status"
-                          aria-label="@Localizer["SecuritySettings.PhoneVerifiedFull"]">@Localizer["SecuritySettings.PhoneVerified"]</span>
-                }
-            </LabelAddon>
-        </FlowLineField>
-        <button type="button" class="sec-edit sec-phone-toggle" @onclick="TogglePhoneChangeEditing">
-            @(_phoneChangeEditing ? Localizer["SecuritySettings.CancelPhoneChange"] : Localizer["SecuritySettings.ChangePhoneNumber"])
-        </button>
-    </div>
-
-    @* #4823 — the phone's VERIFIED state, and the one free way to change it. Sits directly under the
-       number rather than in its own section: it is a fact about that row, and a person who has just
-       typed a number is exactly who needs to be told it is not proof of itself yet.
-       A configured bot is still required — a stand with no platform bot shows nothing rather than a
-       dead link (ADR-0005 / DEC-101).
-
-       #5137 — a STORED NUMBER IS NOT REQUIRED for the FALLBACK below, and that stays true after
-       DEC-152. DEC-116 made the phone the account identifier, confirmed by this channel alone.
-
-       DEC-152 (2026-09-28) makes SMS the primary confirm action here and collapses the "no number" /
-       "unconfirmed" distinction #5137 introduced: that distinction existed only to describe Telegram's
-       own no-typing mechanic (IssueAsync takes only a PlatformActorId; ConfirmAsync REPLACES whatever
-       is stored with the vouched number), which SMS does not share — confirming by SMS always means
-       typing a number into the #5408/DEC-126 form, stored or not. Both cases now read the one
-       channel-neutral line and open the same form. *@
-    @if (!_phoneConfirmed && PhoneVerification.IsAvailable)
-    {
-        @* DEC-152 — the primary action opens the #5408/DEC-126 "Change number" form (OpenPhoneChangeFromHint,
-           name unchanged — the handler moved slots, not identity) rather than minting a Telegram deep
-           link. This button now effectively doubles as a second opener for that form alongside the
-           header's own "Змінити номер" toggle — see OpenPhoneChangeFromHint's own comment for why two
-           independent openers sharing one toggle would let a later click close a form an earlier one
-           just opened. *@
-        <p class="sec-phone-verify" role="status">
-            <span>@Localizer["SecuritySettings.PhoneNotVerified"]</span>
-            <button type="button" class="sec-edit" @onclick="OpenPhoneChangeFromHint">
-                @Localizer["SecuritySettings.VerifyPhoneBySms"]
-            </button>
-        </p>
-        @* #5877/DEC-152 — a permanent pointer, not a reactive one, now pointing at Telegram instead of
-           SMS. A Telegram refusal happens on the platform bot's webhook
-           (PlatformTelegramReplies.TelegramAccountAlreadyBound, when this person's Telegram account
-           already vouches for a DIFFERENT FlowOS account) and never round-trips back to this circuit —
-           StartPhoneVerificationAsync below navigates successfully whenever a deep link exists at all,
-           regardless of what the bot decides afterward — so the pointer stays unconditional rather than
-           reactive, exactly as it did before DEC-152 swapped which channel it names.
-           Muted and unconditional rather than auto-expanding anything: the reasoning that kept the
-           SMS-OTP form closed by default before DEC-152 (progressive disclosure, not "Telegram is
-           primary so don't force SMS on everyone") is unaffected by which channel is primary now — see
-           the spec's own "Does not auto-expand" passage. *@
-        <p class="sec-phone-verify flow-muted">
-            <span>@Localizer["SecuritySettings.PhoneVerifyTroubleHintSms"]</span>
-            <button type="button" class="sec-edit" @onclick="StartPhoneVerificationAsync">
-                @Localizer["SecuritySettings.VerifyPhoneViaTelegram"]
-            </button>
-        </p>
-    }
-    else if (!PhoneConfirmedWithNumber)
-    {
-        @* #5138 — the case the field's own read-only-ness would otherwise leave unexplained: no bot
-           configured, so the verify-via-Telegram line above never renders and there is no other row
-           on this page to say why the number can't be typed. A disabled field with no reason next to
-           it is a hidden door (#3842), not a closed one. *@
-        <p class="sec-phone-verify" role="status">@Localizer["SecuritySettings.PhoneReadOnlyReason"]</p>
-    }
-    @* else: confirmed and numbered — the badge in .sec-phone-head above already said so. *@
-
-    @* #5876 — the self-service escape this binding never had. Independent of PhoneConfirmedWithNumber
-       above: DEC-126 ruling 2 changes the key phone by SMS OTP and deliberately never revokes this
-       binding, so it can stand active while the confirmed number above is no longer the one Telegram
-       vouched for — this renders on its own condition rather than folding into either branch above.
-       Frees this Telegram account so a DIFFERENT FlowOS account's deep-link activation (refused while
-       this binding stands, DEC-132/#5876) can succeed without a support conversation. Single click, no
-       confirm step — matching THIS component's own Unlink/PasskeyRemove convention rather than importing
-       NotificationsSettingsBody's two-step pattern: Revoke is unconditional and idempotent, and losing
-       this binding degrades the sign-in door's Telegram leg to its existing SMS fallback (DEC-122 ruling
-       6) rather than removing a way in. *@
-    @if (_hasActivePlatformTelegramBinding)
-    {
-        <p class="sec-phone-verify" role="status">
-            <span>@Localizer["SecuritySettings.TelegramBindingActive"]</span>
-            <button type="button" class="sec-edit sec-edit--danger" disabled="@_disconnectTelegramBusy"
-                    @onclick="DisconnectPlatformTelegramAsync">
-                @Localizer["SecuritySettings.DisconnectTelegram"]
-            </button>
-        </p>
-    }
-
-    @* #5408/DEC-126 — CHANGING the key phone, a separate affordance from the Telegram note above.
-       Reuses the email row's header-toggle + progressive-disclosure shape (#5378) rather than a third
-       interaction pattern: `_phoneChangeEditing` reveals a collapsed two-step form, native POST for the
-       same reason Password/Email are (SetUserNameAsync bumps the security stamp).
-
-       One line of copy distinguishes the two phone affordances on purpose — two "verify your phone"
-       controls sitting next to each other reads as duplication otherwise, and they are not: Telegram
-       above proves liveness of whatever number is already on the account, this proves a NEW number by
-       SMS OTP and moves the account key to it. *@
-    @if (_phoneChangeEditing)
-    {
-        @if (PhoneChangePhase == "code")
-        {
-            @* Step two — code entry. The number rides the pending cookie server-side; PendingPhoneNumber
-               here is prefill-only, exactly like the sign-in door's own `phone` query param, and is never
-               trusted as the number the code was sent to. *@
-            <form method="post" action="/account/change-phone-number/confirm" class="sec-phone-change">
-                <p class="flow-muted sec-phone-why">
-                    @Localizer["SecuritySettings.ChangePhoneNumberCodeSentTo", PendingPhoneNumber ?? string.Empty]
-                </p>
-                <FlowLineField Label="@Localizer["SecuritySettings.PhoneChangeCode"]"
-                               Name="Code" Type="text" inputmode="numeric" Autocomplete="one-time-code" Required="true" />
-                <button type="submit" class="sec-edit sec-submit sec-phone-submit">
-                    @Localizer["SecuritySettings.ConfirmPhoneChange"]
-                </button>
-            </form>
-        }
-        else
-        {
-            @* Step one — new number + re-authentication (DEC-126 ruling 3). No CurrentPassword field for
-               a passwordless account, the same waiver Password/Email give — see HandleChangePhoneNumberStart. *@
-            @* Name="NewPhoneNumber", not "PhoneNumber" (found in review, #5408) — the disabled current-
-               number field above already uses that name, and Blazor renders both whenever this
-               accordion is open. Two same-named inputs in one DOM is an autofill/selector ambiguity
-               even though the disabled one is never actually submitted. *@
-            <form method="post" action="/account/change-phone-number" class="sec-phone-change">
-                <FlowLineField Label="@Localizer["SecuritySettings.NewPhoneNumber"]"
-                               Name="NewPhoneNumber" Type="tel" Autocomplete="tel" Required="true" />
-                @if (_hasPassword)
-                {
-                    <FlowLineField Label="@Localizer["SecuritySettings.ConfirmWithPassword"]"
-                                   Name="CurrentPassword" Type="password" Autocomplete="current-password" Required="true" />
-                }
-                <button type="submit" class="sec-edit sec-submit sec-phone-submit">
-                    @Localizer["SecuritySettings.SendPhoneChangeCode"]
-                </button>
-            </form>
-        }
-    }
-</section>
-
-@* ── email ────────────────────────────────────────────────────────────────────────────────── *@
-<section class="sec-section sec-email-section">
-    @* #5015 — a live support case: a host registered with a mistyped address and there was no way for her,
-       or for anyone, to correct it — the letter was delivered correctly to an address she does not read.
-
-       Native POST, unlike the two rows above and for exactly Password's reason rather than by analogy:
-       UserManager.SetEmailAsync bumps the SecurityStamp, so RefreshSignInAsync is required to keep THIS
-       session alive, and re-issuing the auth cookie is a Set-Cookie write a circuit cannot reliably do past
-       the handshake. The test for this section is "does the write bump the stamp", not "does it feel
-       important" — see docs/ui/components/SecuritySettingsBody/spec.md.
-
-       #5378 — the change/resend actions used to read EMAIL → why-text → PASSWORD → «Змінити пошту», which
-       put the submit button directly under the PASSWORD field rather than under Email: proximity reads as
-       ownership, and the button visually belonged to the wrong field. The trigger now lives IN the email
-       field's own header row and reveals the password/submit step only on click, so both actions stay
-       anchored to the row they act on instead of trailing after an unrelated field.
-
-       The hidden resend form stays gated by the SAME condition as the note below rather than rendering
-       unconditionally: an already-confirmed account should not carry a live (if inert) resend endpoint in
-       its markup at all — `ShowResendConfirmation` is the one predicate both halves share, so they cannot
-       drift apart. It has to sit here, ahead of `<form class="sec-email">`, rather than nested inside it:
-       a <form> cannot itself nest inside another, and the note's own button reaches it purely via its
-       `form="resend-confirmation"` attribute, not ambient nesting. *@
-    @if (ShowResendConfirmation)
-    {
-        <form id="resend-confirmation" method="post" action="/account/resend-confirmation" hidden></form>
-    }
-    <form method="post" action="/account/change-email" class="sec-email">
-        @* #7147 — same placement as the phone row: the confirmed badge on the label line
-           (FlowLineField.LabelAddon, aria-label carrying the full sentence — #5600), the toggle on the
-           input row, bottom-aligned with the value's underline. *@
-        <div class="sec-email-head">
-            <FlowLineField Label="@Localizer["SecuritySettings.Email"]"
-                           Name="Email" Type="email" Autocomplete="email" Required="true"
-                           Value="@_email">
-                <LabelAddon>
-                    @if (EmailConfirmedWithAddress)
-                    {
-                        <span class="ctxbadge sec-email-confirmed" role="status"
-                              aria-label="@Localizer["SecuritySettings.EmailConfirmedFull"]">@Localizer["SecuritySettings.EmailConfirmed"]</span>
-                    }
-                </LabelAddon>
-            </FlowLineField>
-            <button type="button" class="sec-edit sec-email-toggle" @onclick="ToggleEmailEditing">
-                @(_emailEditing ? Localizer["SecuritySettings.CancelEmailChange"] : Localizer["SecuritySettings.ChangeEmail"])
-            </button>
-        </div>
-
-        @* The email's UNCONFIRMED state and the one way to fix it — a fact about the row directly above, same
-           placement rule as the phone's verification note (#4823). The confirmed state renders as the badge
-           in .sec-email-head above instead. *@
-        @if (ShowResendConfirmation)
-        {
-            <p class="sec-email-verify" role="status">
-                <span>@Localizer["SecuritySettings.EmailNotConfirmed"]</span>
-                <button type="submit" form="resend-confirmation" class="sec-edit">@Localizer["SecuritySettings.ResendConfirmation"]</button>
-            </p>
-        }
-
-        @* Re-authentication, and the reason it is stricter here than it looks: this write moves the LOGIN
-           IDENTIFIER (UserName follows Email), so without a password a merely-borrowed session is a
-           complete, irreversible takeover — the owner is signed out of every other session and can no
-           longer sign in under the address they know. Found in review of #5015, before merge.
-           Asked only of an account that HAS a password: a social-signup user has none, and demanding one
-           would lock them out of their own address permanently — the same shape of defect this issue
-           exists to fix. Same split Password above makes between ChangePassword and AddPassword.
-
-           Its own label and its own reason line, NOT the Password section's «Поточний пароль» borrowed one
-           row up: a 390px shot of the first version showed the two rows reading as one ambiguous pair with
-           nothing on screen saying why an address needs a password. A person not told why a control
-           appeared assumes it is a mistake — and this control is the difference between a correction and a
-           takeover.
-
-           #5378 — gated behind _emailEditing (the header-row toggle above): this step is what «Змінити»
-           reveals, so it stays out of the way until someone has actually asked to change the address. *@
-        @if (_emailEditing)
-        {
-            @if (_hasPassword)
-            {
-                <p class="flow-muted sec-email-why">@Localizer["SecuritySettings.ChangeEmailNeedsPassword"]</p>
-                <FlowLineField Label="@Localizer["SecuritySettings.ConfirmWithPassword"]"
-                               Name="CurrentPassword" Type="password" Autocomplete="current-password" Required="true" />
-            }
-
-            <button type="submit" class="sec-edit sec-submit sec-email-submit">@Localizer["SecuritySettings.ConfirmEmailChange"]</button>
-        }
-    </form>
-</section>
-
-@* ── ключі ────────────────────────────────────────────────────────────────────────────────── *@
-@* #5325 — passkeys (Face ID / Touch ID / Windows Hello). REGISTRATION LIVES HERE AND NOWHERE ELSE, and
-   that is a security boundary rather than a placement preference: registering a passkey says «this
-   authenticator speaks for THIS account», and the sign-in door has no account to point at yet. The door
-   offers passkey only as a way IN — see SignInPage.razor and PasskeyEndpoints.
-
-   Under DEC-116 this is a RESERVE authenticator, exactly like the provider rows above: it signs a person
-   in and it never mints the account key. The number stays the key, and DEC-120 recovery stays the way
-   back when the device is gone — which is also why removing the last passkey is allowed rather than
-   refused. Locking the account to a device that may be at the bottom of a river is the failure this
-   feature owes protection FROM, not one it may cause.
-
-   The «add» control is `hidden` until passkey.js finds WebAuthn: whether an authenticator exists is a
-   fact only the browser holds, and a button that cannot open anything is worse than an absent one — the
-   same argument that gates the provider rows on their scheme being registered (#3842), asked of the one
-   thing the server cannot see. *@
-@if (_passkeysSupported)
-{
-<section class="sec-section sec-passkeys">
-    <h2 class="sec-h">@Localizer["SecuritySettings.Passkeys"]</h2>
-
-    <p class="sec-passkey-why">@Localizer["SecuritySettings.PasskeysWhy"]</p>
-
-    @if (_passkeys is null)
-    {
-        <p class="sec-loading" aria-busy="true">@Shared["Common.Loading"]</p>
-    }
-    else if (_passkeys.Count > 0)
-    {
-        <div class="sec-list">
-            @foreach (var passkey in _passkeys)
-            {
-                <AssistRow Icon="key"
-                           Title="@PasskeyTitle(passkey)"
-                           Detail="@PasskeyDetail(passkey)">
-                    <Trailing>
-                        @* Native POST like every sibling action here: removing a credential is an account
-                           change, and the redirect back is what re-reads the list. *@
-                        <form method="post" action="/account/passkey/remove">
-                            <input type="hidden" name="CredentialId" value="@Base64Url.EncodeToString(passkey.CredentialId)" />
-                            <button type="submit" class="sec-edit sec-edit--danger">@Localizer["SecuritySettings.PasskeyRemove"]</button>
-                        </form>
-                    </Trailing>
-                </AssistRow>
-            }
-        </div>
-    }
-
-    <button type="button" class="flow-button flow-button-primary flow-button-md" hidden
-            data-passkey-optional data-passkey="register" data-passkey-name="@_passkeyDefaultName">
-        @Localizer["SecuritySettings.PasskeyAdd"]
-    </button>
-</section>
-}
-
-@* ── привʼязки ────────────────────────────────────────────────────────────────────────────── *@
-<section class="sec-section sec-providers">
-    <h2 class="sec-h">@Localizer["SecuritySettings.LinkedAccounts"]</h2>
+<section class="sec-section sec-methods">
+    <h2 class="sec-h">@Localizer["SecuritySettings.MethodsTitle"]</h2>
 
     @if (_logins is null)
     {
@@ -366,66 +65,188 @@
         var facebookLinked = _logins.Any(l => l.LoginProvider == SocialAuthSchemes.Facebook);
 
         <div class="sec-list">
-            <AssistRow Icon="link"
-                       Title="Google">
+            @* ── телефон: the account KEY (DEC-116) — changed, never removed ── *@
+            <AssistRow Icon="phone"
+                       Title="@Localizer["SecuritySettings.Phone"]"
+                       Detail="@PhoneDetail">
                 <TitleAddon>
-                    <span class="ctxbadge sec-provider-state @(googleLinked ? "" : "sec-badge--muted")">@ProviderDetail(googleLinked, _googleConfigured)</span>
+                    @if (!string.IsNullOrWhiteSpace(_phoneNumber) && !_phoneConfirmed)
+                    {
+                        <span class="ctxbadge sec-provider-state sec-badge--muted sec-phone-unconfirmed" role="status"
+                              aria-label="@Localizer["SecuritySettings.PhoneNotVerified"]">@Localizer["SecuritySettings.NotConfirmedBadge"]</span>
+                    }
                 </TitleAddon>
+                <Trailing>
+                    <button type="button" class="sec-act sec-phone-toggle" @onclick="OpenPhoneSheet">
+                        @Localizer[string.IsNullOrWhiteSpace(_phoneNumber) ? "SecuritySettings.Add" : "SecuritySettings.Change"]
+                    </button>
+                </Trailing>
+            </AssistRow>
+
+            @* ── ключ доступу: a reserve way IN (DEC-116), removing the last one is allowed. The «add» control is
+               `hidden` until passkey.js finds WebAuthn: whether an authenticator exists is a fact only the browser
+               holds, and a button that cannot open anything is worse than an absent one (#5325). ── *@
+            @if (_passkeysSupported)
+            {
+                @if (_passkeys is null)
+                {
+                    <p class="sec-loading" aria-busy="true">@Shared["Common.Loading"]</p>
+                }
+                else if (_passkeys.Count == 0)
+                {
+                    <AssistRow Icon="key"
+                               Title="@Localizer["SecuritySettings.PasskeyUnnamed"]"
+                               Detail="@Localizer["SecuritySettings.NotAdded"]">
+                        <Trailing>
+                            <button type="button" class="sec-act" hidden
+                                    data-passkey-optional data-passkey="register" data-passkey-name="@_passkeyDefaultName">
+                                @Localizer["SecuritySettings.Add"]
+                            </button>
+                        </Trailing>
+                    </AssistRow>
+                }
+                else
+                {
+                    @foreach (var passkey in _passkeys)
+                    {
+                        <AssistRow Icon="key"
+                                   Title="@Localizer["SecuritySettings.PasskeyUnnamed"]"
+                                   Detail="@PasskeyDetail(passkey)">
+                            <Trailing>
+                                @* A native POST like the provider forms: the redirect back re-reads the list. *@
+                                <form method="post" action="/account/passkey/remove">
+                                    <input type="hidden" name="CredentialId" value="@Base64Url.EncodeToString(passkey.CredentialId)" />
+                                    <button type="submit" class="sec-act sec-act--danger">@Localizer["SecuritySettings.Remove"]</button>
+                                </form>
+                            </Trailing>
+                        </AssistRow>
+                    }
+                    @* A second key: the boards draw one row per key and no way to add another (нет доски) — kept as
+                       a row of its own rather than lost. *@
+                    <AssistRow Icon="plus"
+                               Title="@Localizer["SecuritySettings.PasskeyAdd"]">
+                        <Trailing>
+                            <button type="button" class="sec-act" hidden
+                                    data-passkey-optional data-passkey="register" data-passkey-name="@_passkeyDefaultName">
+                                @Localizer["SecuritySettings.Add"]
+                            </button>
+                        </Trailing>
+                    </AssistRow>
+                }
+            }
+
+            @* ── Telegram: the platform bot's binding (DEC-101). A stand with no bot configured offers nothing
+               rather than a dead link, unless a binding already stands and can be released (#5876). ── *@
+            @if (_hasActivePlatformTelegramBinding)
+            {
+                <AssistRow Icon="telegram"
+                           Title="Telegram"
+                           Detail="@Localizer["SecuritySettings.TelegramCodes"]">
+                    <Trailing>
+                        <button type="button" class="sec-act sec-act--danger sec-telegram-disconnect" disabled="@_disconnectTelegramBusy"
+                                @onclick="DisconnectPlatformTelegramAsync">
+                            @Localizer["SecuritySettings.Disconnect"]
+                        </button>
+                    </Trailing>
+                </AssistRow>
+            }
+            else if (PhoneVerification.IsAvailable)
+            {
+                <AssistRow Icon="telegram"
+                           Title="Telegram"
+                           Detail="@Localizer["SecuritySettings.NotConnected"]">
+                    <Trailing>
+                        <button type="button" class="sec-act sec-telegram-connect" @onclick="StartPhoneVerificationAsync">
+                            @Localizer["SecuritySettings.Connect"]
+                        </button>
+                    </Trailing>
+                </AssistRow>
+            }
+
+            @* ── Google · Facebook: a provider with no scheme registered shows «недоступно зараз» and no action (#3842) ── *@
+            <AssistRow Icon="link" Title="Google" Detail="@ProviderDetail(googleLinked, _googleConfigured)">
                 <Trailing>
                     @if (googleLinked)
                     {
                         <form method="post" action="/account/unlink-google">
-                            <button type="submit" class="sec-edit sec-edit--danger">@Localizer["SecuritySettings.Unlink"]</button>
+                            <button type="submit" class="sec-act sec-act--danger">@Localizer["SecuritySettings.Remove"]</button>
                         </form>
                     }
                     else if (_googleConfigured)
                     {
                         <form method="post" action="/account/link-google">
-                            <button type="submit" class="sec-edit">@Localizer["SecuritySettings.LinkGoogle"]</button>
+                            <button type="submit" class="sec-act">@Localizer["SecuritySettings.Add"]</button>
                         </form>
+                    }
+                    else
+                    {
+                        <span class="sec-act-none" aria-hidden="true">—</span>
                     }
                 </Trailing>
             </AssistRow>
 
-            <AssistRow Icon="link"
-                       Title="Facebook">
-                <TitleAddon>
-                    <span class="ctxbadge sec-provider-state @(facebookLinked ? "" : "sec-badge--muted")">@ProviderDetail(facebookLinked, _facebookConfigured)</span>
-                </TitleAddon>
+            <AssistRow Icon="facebook" Title="Facebook" Detail="@ProviderDetail(facebookLinked, _facebookConfigured)">
                 <Trailing>
                     @if (facebookLinked)
                     {
                         <form method="post" action="/account/unlink-facebook">
-                            <button type="submit" class="sec-edit sec-edit--danger">@Localizer["SecuritySettings.Unlink"]</button>
+                            <button type="submit" class="sec-act sec-act--danger">@Localizer["SecuritySettings.Remove"]</button>
                         </form>
                     }
                     else if (_facebookConfigured)
                     {
                         <form method="post" action="/account/link-facebook">
-                            <button type="submit" class="sec-edit">@Localizer["SecuritySettings.LinkFacebook"]</button>
+                            <button type="submit" class="sec-act">@Localizer["SecuritySettings.Add"]</button>
                         </form>
                     }
+                    else
+                    {
+                        <span class="sec-act-none" aria-hidden="true">—</span>
+                    }
+                </Trailing>
+            </AssistRow>
+
+            @* ── e-mail і пароль: the address, its confirmed state, and the sheet that changes it ── *@
+            <AssistRow Icon="mail"
+                       Title="@Localizer["SecuritySettings.EmailAndPassword"]"
+                       Detail="@(string.IsNullOrWhiteSpace(_email) ? Localizer["SecuritySettings.NotAdded"].Value : _email)">
+                <TitleAddon>
+                    @if (!string.IsNullOrWhiteSpace(_email) && !_emailConfirmed)
+                    {
+                        <span class="ctxbadge sec-provider-state sec-badge--muted sec-email-unconfirmed" role="status"
+                              aria-label="@Localizer["SecuritySettings.EmailNotConfirmed"]">@Localizer["SecuritySettings.NotConfirmedBadge"]</span>
+                    }
+                </TitleAddon>
+                <Trailing>
+                    <button type="button" class="sec-act sec-email-toggle" @onclick="OpenEmailSheet">
+                        @Localizer[string.IsNullOrWhiteSpace(_email) ? "SecuritySettings.Add" : "SecuritySettings.Change"]
+                    </button>
                 </Trailing>
             </AssistRow>
         </div>
     }
+
+    <p class="sec-rule">@Localizer["SecuritySettings.MethodsRule"]</p>
 </section>
 
-@* ── пароль ───────────────────────────────────────────────────────────────────────────────── *@
-@* #2649 — THE ONE THING A SECURITY PAGE EXISTS FOR WAS NOT ON IT.
-   «Безпека» offered exactly two rows, both about linking Google and Facebook. There was no way to change a
-   password anywhere in the product — no UI, and no endpoint behind it either.
+@* Not before the account's data is in: the sheets read HasPassword, and a sheet drawn without it asks for no password. *@
+@if (_loaded && _phoneSheetOpen)
+{
+    <SecurityPhoneChangeSheet Phase="@PhoneChangePhase" PendingPhoneNumber="@PendingPhoneNumber" HasPassword="_hasPassword"
+                              Message="@StatusMessage" IsError="_isError" OnClose="ClosePhoneSheet" />
+}
 
-   CHANGE **OR SET**: a person who signed up with Google has no password at all, so «current password» is a
-   question they cannot answer. Identity's own API draws the same line (AddPasswordAsync vs
-   ChangePasswordAsync), and offering only the second would leave every social-signup user permanently unable
-   to have one — a door that exists and does not open for the people who need it.
+@if (_loaded && _emailSheetOpen)
+{
+    <SecurityEmailChangeSheet Email="@_email" Confirmed="_emailConfirmed" HasPassword="_hasPassword"
+                              Message="@StatusMessage" IsError="_isError" OnClose="CloseEmailSheet" />
+}
 
-   #4718 — kept as native POST, unlike Personal info above: a successful change bumps the Identity
-   SecurityStamp (AccountEndpoints.HandleChangePassword calls SignInManager.RefreshSignInAsync to keep THIS
-   session's cookie valid), and that cookie write is an HTTP-response-level operation a Blazor Server
-   circuit cannot reliably perform once past the initial handshake. This is a stated, reasoned exception to
-   the settings row-law, not an unexamined holdover — see docs/ui/components/SecuritySettingsBody/spec.md. *@
+@* #4718 — kept as native POST, unlike the rows above: a successful change bumps the Identity SecurityStamp
+   (AccountEndpoints.HandleChangePassword calls SignInManager.RefreshSignInAsync to keep THIS session's cookie valid),
+   and that cookie write is an HTTP-response-level operation a Blazor Server circuit cannot reliably perform past the
+   handshake. CHANGE **OR SET**: a person who signed up with Google has no password to type a «current» one into
+   (Identity's own AddPasswordAsync vs ChangePasswordAsync). *@
 <FlowAccordion Label="@Localizer["SecuritySettings.Password"]" @bind-Expanded="_passwordOpen">
     <form method="post" action="/account/change-password" class="sec-pw">
         @if (_hasPassword)
@@ -435,12 +256,8 @@
         }
         else
         {
-            @* #5138 — ChangePasswordRequest is a positional record with no default; ASP.NET Core's
-               Blazor form-data mapper requires the KEY present in the POST body regardless of C#-level
-               nullability or defaults (verified: a default value alone does not satisfy it). Omitting
-               this field entirely — which is what rendered here before — made AddPasswordAsync 400 on
-               every submit for exactly the account this branch exists for: one with no password to type
-               a CurrentPassword into. *@
+            @* The form-data mapper needs the KEY present in the POST body regardless of nullability: omitting this
+               field made AddPasswordAsync 400 on every submit for the account that has no password to type. *@
             <input type="hidden" name="CurrentPassword" value="" />
         }
 
@@ -455,15 +272,13 @@
     </form>
 </FlowAccordion>
 
-@* ── Приватність ──────────────────────────────────────────────────────────────────────────── *@
-@* #6952 — the privacy body folds in here as «Безпека»'s last accordion section (cookie · copy of my
-   data · account deletion), replacing the interim stacked <PrivacySettingsBody /> that SettingsPage
-   rendered after this body. Its cookie button (data-cc-open) binds via consent.js's delegated listener,
-   so it works when this section is expanded lazily; its export/deletion rows load on first expand
-   (FlowAccordion renders no body while collapsed). *@
-<FlowAccordion Label="@Localizer["SecuritySettings.SectionPrivacy"]" @bind-Expanded="_privacyOpen">
-    <PrivacySettingsBody />
-</FlowAccordion>
+@* «Приватність» (board Privacy) is its own screen, /settings?active=privacy — cookie · копія даних · видалення. *@
+<div class="sec-list sec-privacy">
+    <AssistRow Icon="lock"
+               Title="@Localizer["SecuritySettings.SectionPrivacy"]"
+               Detail="@Localizer["SecuritySettings.PrivacyDetail"]"
+               Href="@("/settings?active=" + SettingsTree.Privacy)" />
+</div>
 
 @code {
     private IList<UserLoginInfo>? _logins;
@@ -493,61 +308,71 @@
     private bool _hasActivePlatformTelegramBinding;
     private bool _disconnectTelegramBusy;
 
-    // #5378 — whether the password/submit step is revealed. Starts collapsed so the header-row «Змінити»
-    // trigger is the only thing next to the field until someone actually asks to change it; the resend
-    // note above stays visible regardless, since it is a fact about the row, not part of the edit action.
-    private bool _emailEditing;
-
-    // #6952/#7116 — open-state of the two remaining FlowAccordions, caller-computed in OnInitializedAsync.
-    // Independent (multi-open), matching CreateSlotPage's precedent — opening one never closes the other.
+    // #6952/#7116 — open-state of the password FlowAccordion, caller-computed in OnInitializedAsync.
     private bool _passwordOpen;
-    private bool _privacyOpen;
 
-    private void ToggleEmailEditing() => _emailEditing = !_emailEditing;
+    // #8354 — the two sheets over this screen. The phone sheet is forced open (OnInitializedAsync) when the redirect back
+    // from HandleChangePhoneNumberStart carries phase=code or a phone/otp error, or a person who just sent themselves a code
+    // would land on a list with no visible way to enter it. The e-mail sheet opens only on a tap.
+    private bool _phoneSheetOpen;
+    private bool _emailSheetOpen;
 
-    // #5408/DEC-126 — same shape as _emailEditing above. Also forced open (in OnInitializedAsync) when
-    // the redirect back from HandleChangePhoneNumberStart carries phase=code, or a person who just sent
-    // themselves a code would land back on a collapsed form with no visible way to enter it.
-    private bool _phoneChangeEditing;
+    // Set at the end of OnInitializedAsync: the sheets are not drawn before the account's data is in.
+    private bool _loaded;
 
-    // Also clears PhoneChangePhase (found in review, #5408): without this, a person who sent a code,
-    // then clicked Cancel and Change number again in the SAME page load, saw the code-entry step reopen
-    // instead of the new-number step — the query-string phase never re-supplies itself on a client-side
-    // toggle, so nothing else in this component clears it.
-    private void TogglePhoneChangeEditing()
+    private void OpenPhoneSheet()
     {
-        _phoneChangeEditing = !_phoneChangeEditing;
         PhoneChangePhase = null;
+        _phoneSheetOpen = true;
     }
 
-    // #5877/DEC-152 — the primary SMS confirm button's own opener (moved here from the Telegram-trouble
-    // hint by DEC-152; name unchanged since the handler's identity didn't change, only which button
-    // calls it), deliberately not a second caller of TogglePhoneChangeEditing above: two independent
-    // buttons sharing one toggle would let whichever one is clicked SECOND close a form the first one
-    // just opened (e.g. the header opens it, then this button — still visible below the now-open form —
-    // flips it shut again). This one only ever opens.
-    private void OpenPhoneChangeFromHint()
+    private void OpenEmailSheet() => _emailSheetOpen = true;
+
+    private void ClosePhoneSheet()
     {
-        _phoneChangeEditing = true;
         PhoneChangePhase = null;
+        _phoneSheetOpen = false;
+        ClearRedirectState();
     }
 
-    // #5378 — shared by the hidden resend form and its visible note so the two can never render out of
-    // step with each other (an already-confirmed account should carry neither).
-    private bool ShowResendConfirmation => !string.IsNullOrWhiteSpace(_email) && !_emailConfirmed;
+    private void CloseEmailSheet()
+    {
+        _emailSheetOpen = false;
+        ClearRedirectState();
+    }
 
-    // #5600 — shared by the .sec-phone-head badge and the read-only-reason fallback below it (as its
-    // negation), same reason ShowResendConfirmation above is shared rather than the raw condition
-    // written out twice.
-    private bool PhoneConfirmedWithNumber => !string.IsNullOrWhiteSpace(_phoneNumber) && _phoneConfirmed;
+    // The redirect back from a POST carries its state in the query (phase=code, error=…). Closing a sheet that state opened has to
+    // take it out of the address too, or a reload — or the back button — opens the sheet again: a person who cancelled the code
+    // step would be dragged back into it.
+    private void ClearRedirectState()
+    {
+        if (Nav.Uri.Contains('?', StringComparison.Ordinal))
+        {
+            Nav.NavigateTo(
+                Nav.GetUriWithQueryParameters(new Dictionary<string, object?>
+                {
+                    ["phase"] = null, ["phone"] = null, ["error"] = null, ["info"] = null, ["ok"] = null, ["success"] = null,
+                }),
+                replace: true);
+        }
+    }
 
-    // #5600 — the email row's own version of PhoneConfirmedWithNumber above.
-    private bool EmailConfirmedWithAddress => !string.IsNullOrWhiteSpace(_email) && _emailConfirmed;
+    // «+380 67 ••• 12 45» — the number read back without the whole of it on screen (board SecurityFull).
+    private static string MaskPhone(string? phone)
+    {
+        var digits = new string((phone ?? string.Empty).Where(char.IsDigit).ToArray());
+        if (digits.Length < 9)
+            return phone ?? string.Empty;
 
-    // #3842 — a provider is only offerable when AddSocialProviders actually registered its scheme
-    // (Auth:Social:*:ClientId / :AppId set). Staging had neither, and both rows were rendered as live
-    // buttons whose POST reached a Results.Challenge that throws → an empty 500, which the browser shows
-    // as a blank page. Same question SignInPage has asked since #988; this surface never asked it.
+        return digits.Length == 12 && digits.StartsWith("380", StringComparison.Ordinal)
+            ? $"+380 {digits[3..5]} ••• {digits[8..10]} {digits[10..12]}"
+            : $"+{digits[..^7]} ••• {digits[^4..^2]} {digits[^2..]}";
+    }
+
+    private string PhoneDetail => string.IsNullOrWhiteSpace(_phoneNumber)
+        ? Localizer["SecuritySettings.NotAdded"].Value
+        : Localizer["SecuritySettings.PhoneKeyDetail", MaskPhone(_phoneNumber)].Value;
+
     private bool _googleConfigured;
     private bool _facebookConfigured;
 
@@ -652,31 +477,32 @@
     // Linked outranks unavailable: a binding made while the provider was configured must stay unlinkable
     // after the credentials are pulled, or it is stranded forever. Unlinking never touches the provider.
     private string ProviderDetail(bool linked, bool configured) => linked
-        ? Localizer["SecuritySettings.Linked"].Value
+        ? Localizer["SecuritySettings.Connected"].Value
         : configured
-            ? Localizer["SecuritySettings.NotLinked"].Value
-            : Localizer["SecuritySettings.ProviderUnavailable"].Value;
+            ? Localizer["SecuritySettings.NotConnected"].Value
+            : Localizer["SecuritySettings.UnavailableNow"].Value;
 
     protected override async Task OnInitializedAsync()
     {
         _isError = ErrorCode is not null;
 
         // #5408/DEC-126 — a person who just sent themselves a code is redirected back with phase=code;
-        // land them on step two open, not a collapsed form with no visible way to enter what they were
-        // just sent. Also opens on a phone_change_* error so the message shows next to the field it's
-        // about, matching how the email row's own errors surface (_emailEditing is NOT auto-opened for
-        // its errors today — that gap is pre-existing and out of scope here).
-        _phoneChangeEditing = PhoneChangePhase == "code" ||
+        // land them on step two open, not a list with no visible way to enter what they were just sent.
+        // Also opens on a phone_change_* error so the message shows next to the field it is about.
+        _phoneSheetOpen = PhoneChangePhase == "code" ||
             (ErrorCode?.StartsWith("phone_", StringComparison.Ordinal) ?? false) ||
             ErrorCode is "otp_code_required" or "otp_incorrect" or "otp_expired" or "otp_already_used"
                 or "otp_attempts_exceeded" or "otp_not_found" or "otp_unavailable" or "otp_send_failed";
 
-        // #7147 — both accordions are collapsed by default; a deep-link opens only the one it concerns.
-        // Only «пароль» has targets: the flat sections (phone, email, passkeys, providers) are always
-        // visible, so a redirect to one of them needs no open-state and leaves both accordions shut.
+        // A failed e-mail change comes back to the sheet it was made in, with the message drawn in it.
+        _emailSheetOpen = ErrorCode is "email_required" or "email_invalid" or "email_taken" or "email_unchanged"
+            or "password_incorrect" or "confirmation_send_failed";
+
+        // #7147 — the password accordion is collapsed by default; a deep-link opens it only when it concerns it.
+        // The rows (phone, e-mail, passkeys, providers) are always visible, so a redirect to one of them needs
+        // no open-state.
         var passwordTarget = Ok is "password" || ErrorCode is "account_locked_out";
         _passwordOpen = passwordTarget;
-        _privacyOpen = false;
 
         var schemes = await SchemeProvider.GetAllSchemesAsync();
         _googleConfigured = schemes.Any(s => s.Name == SocialAuthSchemes.Google);
@@ -727,6 +553,8 @@
             _email = user.Email;
             _emailConfirmed = user.EmailConfirmed;
         }
+
+        _loaded = true;
     }
 
     // #4823 — mints a single-use code and sends the person to the bot. A full navigation, not a new tab:
@@ -782,11 +610,6 @@
             _disconnectTelegramBusy = false;
         }
     }
-
-    // The authenticator supplies no device name of its own, so the row is titled with what the person
-    // themselves can act on: whatever name the passkey carries, else the account key it was made for.
-    private string PasskeyTitle(UserPasskeyInfo passkey) =>
-        string.IsNullOrWhiteSpace(passkey.Name) ? Localizer["SecuritySettings.PasskeyUnnamed"].Value : passkey.Name;
 
     // Says the one thing that decides what losing this device costs. A backed-up passkey lives in a
     // synced keychain and survives the phone; one that is not is gone with it, and a person choosing

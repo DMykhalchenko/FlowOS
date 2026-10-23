@@ -48,7 +48,7 @@ public static class SettingsDeepLinks
         ["teacherChannel"] = SettingsTree.StudentPeople,
         ["notifications"] = SettingsTree.Notifications,
         ["appearance"] = SettingsTree.Appearance,
-        ["privacy"] = SettingsTree.Security,
+        ["privacy"] = SettingsTree.Privacy,
     };
 
     private static readonly Dictionary<string, string> Practitioner = new(StringComparer.OrdinalIgnoreCase)
@@ -65,7 +65,7 @@ public static class SettingsDeepLinks
         ["publicFeed"] = SettingsTree.PublicFeed,
         ["notifications"] = SettingsTree.Notifications,
         ["appearance"] = SettingsTree.Appearance,
-        ["privacy"] = SettingsTree.Security,
+        ["privacy"] = SettingsTree.Privacy,
     };
 
     private static readonly Dictionary<string, string> Admin = new(StringComparer.OrdinalIgnoreCase)
@@ -73,7 +73,7 @@ public static class SettingsDeepLinks
         ["security"] = SettingsTree.Security,
         ["personalInfo"] = SettingsTree.Profile,
         ["appearance"] = SettingsTree.Appearance,
-        ["privacy"] = SettingsTree.Security,
+        ["privacy"] = SettingsTree.Privacy,
         ["studio"] = SettingsTree.SpaceProfile,
         ["spaces"] = SettingsTree.Rooms,
         ["instructors"] = SettingsTree.Facilitators,

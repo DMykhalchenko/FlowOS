@@ -1,0 +1,98 @@
+@* SPDX-License-Identifier: Apache-2.0 *@
+@using FlowOS.Web.Components
+@implements IDisposable
+@inject ShellDockState Dock
+@inject IJSRuntime Js
+@inject IStringLocalizer<PublicResource> Localizer
+
+@* #8354 — board EmailChange: the e-mail is changed in a sheet over «Безпека», dock «Скасувати · Зберегти». The native
+   POST (/account/change-email) is unchanged and the dock key submits it with flowosSubmitForm — UserManager.SetEmailAsync
+   bumps the security stamp, so the auth cookie must be re-issued in an HTTP response (see SecuritySettingsBody).
+   An address that is not confirmed yet keeps its «Надіслати лист ще раз»; its own hidden form is referenced by the button's
+   form= attribute, because a form cannot nest in another.
+   An account WITHOUT a password cannot change it from here until the Telegram-code confirmation exists (owner, 2026-10-23):
+   the sheet says so instead of offering a field it would not accept, and «Зберегти» stays off. *@
+<FlowSheet OnClose="CloseAsync" Label="@Localizer["SecuritySettings.EmailSheetTitle"].Value">
+    <div class="sec">
+        <h2 class="sec-title">@Localizer["SecuritySettings.EmailSheetTitle"]</h2>
+
+        @* The status line of the redirect back (wrong password, address taken) is drawn HERE: the list behind the sheet is under its scrim. *@
+        @if (!string.IsNullOrWhiteSpace(Message))
+        {
+            <p class="flow-inline-message @(IsError ? "flow-inline-message-error" : "flow-inline-message-success")" role="status">@Message</p>
+        }
+
+        @if (!string.IsNullOrWhiteSpace(Email))
+        {
+            <p class="sec-now">
+                <span>@Localizer["SecuritySettings.EmailCurrent", Email]</span>
+                @if (!Confirmed)
+                {
+                    <span class="ctxbadge sec-badge--muted">@Localizer["SecuritySettings.NotConfirmedBadge"]</span>
+                    <button type="submit" form="resend-confirmation" class="sec-link">@Localizer["SecuritySettings.ResendConfirmation"]</button>
+                }
+            </p>
+            @if (!Confirmed)
+            {
+                <form id="resend-confirmation" method="post" action="/account/resend-confirmation" hidden></form>
+            }
+        }
+
+        @if (HasPassword)
+        {
+            <form id="@FormId" method="post" action="/account/change-email" class="sec-form">
+                <FlowLineField Label="@Localizer["SecuritySettings.EmailNew"]"
+                               Name="Email" Type="email" Autocomplete="email" Required="true" />
+                <p class="sec-why">@Localizer["SecuritySettings.ChangeEmailNeedsPassword"]</p>
+                <FlowLineField Label="@Localizer["SecuritySettings.ConfirmWithPassword"]"
+                               Name="CurrentPassword" Type="password" Autocomplete="current-password" Required="true" />
+            </form>
+        }
+        else
+        {
+            <p class="sec-why" role="status">@Localizer["SecuritySettings.EmailNeedsPasswordFirst"]</p>
+        }
+    </div>
+</FlowSheet>
+
+@code {
+    private const string FormId = "sec-email-change";
+
+    private int _dockToken;
+
+    [Parameter] public string? Email { get; set; }
+
+    [Parameter] public bool Confirmed { get; set; }
+
+    [Parameter] public bool HasPassword { get; set; }
+
+    [Parameter] public string? Message { get; set; }
+
+    [Parameter] public bool IsError { get; set; }
+
+    [Parameter] public EventCallback OnClose { get; set; }
+
+    // Rebuilt on every parameter change: «Зберегти» is on only while the password field is shown, and that arrives with the account's data.
+    protected override void OnParametersSet()
+    {
+        var keys = new List<DockKey>
+        {
+            new(Localizer["SecuritySettings.CancelEmailChange"].Value, "close", EventCallback.Factory.Create(this, CloseAsync)),
+            new(Localizer["SecuritySettings.Save"].Value, "check", EventCallback.Factory.Create(this, SubmitAsync), DockKeyKind.Primary, Enabled: HasPassword),
+        };
+        var context = new DockContext(OnSave: EventCallback.Empty, SaveLabel: string.Empty, OnClose: () => { }, CloseLabel: string.Empty, Keys: keys);
+        if (_dockToken != 0)
+            Dock.Replace(_dockToken, context);
+        else
+            _dockToken = Dock.EnterOver(context);
+    }
+
+    private Task CloseAsync() => OnClose.InvokeAsync();
+
+    private async Task SubmitAsync() => await Js.InvokeVoidAsync("flowosSubmitForm", FormId);
+
+    public void Dispose()
+    {
+        Dock.Exit(_dockToken);
+    }
+}
