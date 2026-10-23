@@ -144,6 +144,10 @@ public interface IPublicScheduleClient
     // or has not enabled its feed; this method never provisions a token.
     Task<string?> GetStudioFeedSubscribeUrlAsync(
         string tenantSlug, string webhookBaseUrl, CancellationToken cancellationToken);
+
+    // #7573 (DEC-311 item 6, D36-K-P2) — the catalog's WHEN for a whole page of cards in one read: the two nearest bookable classes,
+    // «Онлайн», «Є місця сьогодні» and, for a space let by the hour, today's free windows. Composition lives in Web; see CatalogScheduleReader.
+    Task<CatalogSchedule> GetCatalogScheduleAsync(CatalogScheduleRequest request, CancellationToken cancellationToken);
 }
 
 public sealed class PublicScheduleClient : IPublicScheduleClient
@@ -420,6 +424,12 @@ public sealed class PublicScheduleClient : IPublicScheduleClient
     // #5456 — read-only status lookup, same handler PublicCalendarFeedClient.GetStudioStatusAsync reads
     // for the Settings body; the URL format mirrors PublicCalendarFeedClient.ToStatus exactly (the
     // blueprint's own "URL structure" contract, not a value owned by either class).
+    public async Task<CatalogSchedule> GetCatalogScheduleAsync(CatalogScheduleRequest request, CancellationToken cancellationToken)
+    {
+        await using var scope = _scopeFactory.CreateAsyncScope();
+        return await new CatalogScheduleReader(scope.ServiceProvider).ReadAsync(request, cancellationToken).ConfigureAwait(false);
+    }
+
     public async Task<string?> GetStudioFeedSubscribeUrlAsync(
         string tenantSlug, string webhookBaseUrl, CancellationToken cancellationToken)
     {
