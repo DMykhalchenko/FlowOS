@@ -81,9 +81,18 @@ the prod host. (Resolves `cd-spec.md` OPEN #2 — *pull-based, GHCR*.)
 - GHCR image storage is **currently free** (separate billing from GitHub Packages/NuGet);
   no significant storage limit for private images on GitHub Pro. Risk: GitHub may introduce
   billing with ≥30 days notice — see Consequences and Rollback for the contingency.
-- Image retention: keep the last 10 tags per environment; older tags pruned by
-  `podman image prune` / GHCR UI, or a GitHub Actions retention policy (read-only
-  housekeeping, not a deploy workflow).
+- Image retention: **an intent that was never enforced, and the packages budget was reached on
+  2026-10-23** (flowos-ops#2538). The original line was "keep the last 10 tags per environment; older
+  tags pruned by `podman image prune` / GHCR UI, or a GitHub Actions retention policy". Every
+  `podman image prune` in flowos-ops cleans a *host*, not the registry, and nothing deleted versions of
+  `flowos-web` in GHCR: measured 2026-10-23, 2816 versions since 2026-06-10, about 700 more each month.
+  A count of "the last 10 tags" is also the wrong rule here, because promotion is by digest and the image
+  a stand runs, or a rollback needs, may carry no tag. The rule that is implemented is
+  `flowos release images` (flowos-ops; plan by default, `--apply` deletes with the operator's own token):
+  keep every digest the release catalogue says a stand runs or would roll back to, any version with a
+  named tag, the newest N and anything younger than a minimum age; refuse when the catalogue cannot name
+  what a stand runs. Scheduling it in the daemon and an alert on registry growth are still open
+  (flowos-ops#2538).
 
 Image **versioning** combines a semantic base with the git sha. The **semantic base** is a single
 source of truth — the `/VERSION` file at the repo root (read by `Directory.Build.props` into
