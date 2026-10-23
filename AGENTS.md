@@ -458,6 +458,15 @@ automatically.
 `flowos msg send -t work "<session-name> done: <one-line verdict>"`. `flowos issue start` / `issue
 finish` post the claim and the PR for you.
 
+**One thread per issue (flowos-ops#2545).** The claim card `flowos issue start` posts to `#ops-work` is the
+root of that issue's Slack thread; the issue's finish/block events, its PR's merge/conflict/check/review
+events, its CI card and its staging-deploy reply land under it instead of in the general stream. What
+`flowos msg watch` prints is unchanged. The one thing a session must do: **a PR names its issue** (`Closes
+#N`, or `Related: [owner/name]#N` via `flowos pr open --issue N --relates`) — that line is how the daemon
+finds the thread, then the branch's trailing number. A claim is found in `#ops-work`; an issue claimed before
+threads were on keeps the old behaviour. Detail and the rollback switch: flowos-ops
+`docs/runbooks/messaging.md` → *One thread per issue*.
+
 ### Receiving coordination — starting the watch is mandatory
 
 Every session reaches the team chat the same way: the `flowos-ops` daemon bridges it. **Send** with `flowos msg send "<text>"`; **receive** with `flowos msg watch`.
