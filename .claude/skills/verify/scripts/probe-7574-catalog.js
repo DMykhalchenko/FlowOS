@@ -18,7 +18,7 @@ async function main() {
     await nav(send, base + r);
     await sleep(3000);
     const info = await evaluate(send, `JSON.stringify({ cards: document.querySelectorAll('.cc').length, persons: document.querySelectorAll('.cc--person').length, spaces: document.querySelectorAll('.cc--space').length, rows: document.querySelectorAll('.cc-row').length, tabs: [...document.querySelectorAll('.pd-tab')].map(t => t.textContent.trim() + (t.getAttribute('aria-selected') === 'true' ? '*' : '')), h1: (document.querySelector('h1') || {}).textContent, scrollW: document.documentElement.scrollWidth, innerW: innerWidth })`);
-    const f = `${outDir}/catalog${r.replace(/[\/?=&]/g, '_')}-${theme}-${vp}.png`;
+    const f = `${outDir}/catalog${r.replace(/[/?=&]/g, '_')}-${theme}-${vp}.png`;
     fs.writeFileSync(f, Buffer.from(await captureFullPage(send, W, H), 'base64'));
     console.log(r, info);
   }
