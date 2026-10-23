@@ -156,6 +156,9 @@ public sealed class SignInBookingContextTests : FlowOSTestContext
 
     private sealed class ThrowingScheduleClient : IPublicScheduleClient
     {
+        public Task<FlowOS.Web.Scheduling.CatalogSchedule> GetCatalogScheduleAsync(FlowOS.Web.Scheduling.CatalogScheduleRequest request, CancellationToken cancellationToken)
+            => Task.FromResult(new FlowOS.Web.Scheduling.CatalogSchedule(new Dictionary<Guid, FlowOS.Web.Scheduling.CatalogSubjectSchedule>(), new Dictionary<Guid, FlowOS.Web.Scheduling.CatalogSubjectSchedule>()));
+
         public Task<(string? StudioName, IReadOnlyList<AvailableSlotDto> Slots)> GetPublicClassesAsync(
             string tenantSlug, CancellationToken cancellationToken)
             => Task.FromResult<(string?, IReadOnlyList<AvailableSlotDto>)>((null, []));
@@ -182,6 +185,9 @@ public sealed class SignInBookingContextTests : FlowOSTestContext
 
     private sealed class FixedSlotScheduleClient(PublicSlotLookup lookup) : IPublicScheduleClient
     {
+        public Task<FlowOS.Web.Scheduling.CatalogSchedule> GetCatalogScheduleAsync(FlowOS.Web.Scheduling.CatalogScheduleRequest request, CancellationToken cancellationToken)
+            => Task.FromResult(new FlowOS.Web.Scheduling.CatalogSchedule(new Dictionary<Guid, FlowOS.Web.Scheduling.CatalogSubjectSchedule>(), new Dictionary<Guid, FlowOS.Web.Scheduling.CatalogSubjectSchedule>()));
+
         public Task<(string? StudioName, IReadOnlyList<AvailableSlotDto> Slots)> GetPublicClassesAsync(
             string tenantSlug, CancellationToken cancellationToken)
             => Task.FromResult<(string?, IReadOnlyList<AvailableSlotDto>)>((null, []));

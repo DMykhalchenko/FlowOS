@@ -409,6 +409,9 @@ public sealed class PractitionerPublicProfileAuraTests : FlowOSTestContext
 
     private sealed class FakePublicScheduleClient : IPublicScheduleClient
     {
+        public Task<FlowOS.Web.Scheduling.CatalogSchedule> GetCatalogScheduleAsync(FlowOS.Web.Scheduling.CatalogScheduleRequest request, CancellationToken cancellationToken)
+            => Task.FromResult(new FlowOS.Web.Scheduling.CatalogSchedule(new Dictionary<Guid, FlowOS.Web.Scheduling.CatalogSubjectSchedule>(), new Dictionary<Guid, FlowOS.Web.Scheduling.CatalogSubjectSchedule>()));
+
         public List<PublicPractitionerSessionDto> Sessions { get; } = [];
 
         public Task<(string? StudioName, IReadOnlyList<AvailableSlotDto> Slots)> GetPublicClassesAsync(
