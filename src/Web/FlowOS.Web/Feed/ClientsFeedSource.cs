@@ -6,6 +6,7 @@ using FlowOS.Web.CRM;
 using FlowOS.Web.Localization;
 using FlowOS.Web.Profile;
 using Microsoft.Extensions.Localization;
+using Microsoft.Extensions.Logging;
 
 namespace FlowOS.Web.Feed;
 
@@ -26,12 +27,18 @@ internal sealed class ClientsFeedSource
     private readonly ICrmAdminClient _crm;
     private readonly IStringLocalizer<PublicResource> _localizer;
     private readonly IPersonAvatarClient _personAvatar;
+    private readonly IClientVisitsClient _visits;
+    private readonly ILogger<ClientsFeedSource> _logger;
 
-    public ClientsFeedSource(ICrmAdminClient crm, IStringLocalizer<PublicResource> localizer, IPersonAvatarClient personAvatar)
+    public ClientsFeedSource(
+        ICrmAdminClient crm, IStringLocalizer<PublicResource> localizer, IPersonAvatarClient personAvatar,
+        IClientVisitsClient visits, ILogger<ClientsFeedSource> logger)
     {
         _crm = crm;
         _localizer = localizer;
         _personAvatar = personAvatar;
+        _visits = visits;
+        _logger = logger;
     }
 
     public async Task<IReadOnlyList<IEventFeedItem>> GetAsync(
@@ -55,11 +62,31 @@ internal sealed class ClientsFeedSource
                 cancellationToken)
             .ConfigureAwait(false);
 
+        var visits = await GetVisitsAsync(tenantId, clients, cancellationToken).ConfigureAwait(false);
+
         return clients
             .Select(c => (IEventFeedItem)new ClientFeedItem(
                 c, DisplayName(c), ContextLine(c),
-                c.LinkedActorId is { } actorId && faces.TryGetValue(actorId, out var face) ? face : null))
+                c.LinkedActorId is { } actorId && faces.TryGetValue(actorId, out var face) ? face : null,
+                visits.TryGetValue(c.Id, out var summary) ? summary : null))
             .ToList();
+    }
+
+    // #8286 — the visits are decoration on a roster that is already read. The cell's own safety net turns ANY
+    // exception into an EMPTY cell, which here would read as «no clients» — the same calm wrong answer #2168 found —
+    // so a failed attendance read drops only the visit columns and says why in the log; the people stay.
+    private async Task<IReadOnlyDictionary<Guid, ClientVisitSummary>> GetVisitsAsync(
+        TenantId tenantId, IReadOnlyList<Modules.CRM.Application.Queries.ClientDto> clients, CancellationToken cancellationToken)
+    {
+        try
+        {
+            return await _visits.GetSummariesAsync(tenantId, clients, cancellationToken).ConfigureAwait(false);
+        }
+        catch (Exception ex) when (ex is not OperationCanceledException)
+        {
+            _logger.LogWarning(ex, "The visits of the clients of tenant {TenantId} could not be read; the list is drawn without them", tenantId);
+            return new Dictionary<Guid, ClientVisitSummary>();
+        }
     }
 
     // An erased client (GDPR) keeps its row — the relationship existed, and the fact that it did is not

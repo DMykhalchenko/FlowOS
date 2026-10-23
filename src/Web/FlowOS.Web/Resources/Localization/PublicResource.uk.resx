@@ -5364,6 +5364,18 @@
   <data name="Feed.ClientsColOrigin" xml:space="preserve">
     <value>Звідки</value>
   </data>
+  <data name="Feed.ClientsColLast" xml:space="preserve">
+    <value>Останнє</value>
+  </data>
+  <data name="Feed.ClientsColVisits" xml:space="preserve">
+    <value>Відв.</value>
+  </data>
+  <data name="Feed.ClientsLastToday" xml:space="preserve">
+    <value>сьогодні</value>
+  </data>
+  <data name="Feed.ClientsLastYesterday" xml:space="preserve">
+    <value>вчора</value>
+  </data>
   <data name="Feed.ClientsOrigin.Booking" xml:space="preserve">
     <value>запис</value>
   </data>
