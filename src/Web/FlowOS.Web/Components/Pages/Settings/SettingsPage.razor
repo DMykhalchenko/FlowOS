@@ -66,7 +66,8 @@ else
                 <div class="stg-body" role="region" aria-label="@Localizer["Settings.PageTitle"]">
                     @if (_gateCategory is null)
                     {
-                        <a class="stg-back" href="/settings"><span aria-hidden="true">‹ </span>@Localizer["Detail.Back"]</a>
+                        @* «Приватність» goes back to «Безпека» (board Privacy), not to the list. *@
+                        <a class="stg-back" href="@BackHref"><span aria-hidden="true">‹ </span>@BackLabel</a>
                     }
                     @foreach (var id in _activeIds)
                     {
@@ -79,6 +80,12 @@ else
 }
 
 @code {
+    private bool BackToSecurity => _activeIds.Count == 1 && _activeIds[0] == SettingsTree.Privacy;
+
+    private string BackHref => BackToSecurity ? "/settings?active=" + SettingsTree.Security : "/settings";
+
+    private string BackLabel => BackToSecurity ? Localizer["Disciplines.SectionSecurity"].Value : Localizer["Detail.Back"].Value;
+
     // One category's body. A list row that merges several (board «Інтеграції») renders them stacked, in the row's order.
     private RenderFragment CategoryBody(string id) => @<text>
     @switch (id)
@@ -95,9 +102,11 @@ else
             }
             break;
         case SettingsTree.Security:
-            @* #6952 — «Приватність» is now folded INTO SecuritySettingsBody as its own accordion
-               section; the body renders it itself, so it is no longer stacked here. *@
             <SecuritySettingsBody />
+            break;
+        case SettingsTree.Privacy:
+            @* #8354 — «Приватність» is its own screen (board Privacy), reached from «Безпека»; it used to be an accordion there. *@
+            <PrivacySettingsBody />
             break;
         case SettingsTree.Notifications:
             <NotificationsSettingsBody Scope="NotificationsScope.Account" />

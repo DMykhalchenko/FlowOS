@@ -8,7 +8,41 @@
 
 Settings-drum CONTENT (linked accounts, phone, email, password) — page-canon §5a's settings row-law.
 
-## Section structure (#6952, narrowed by #7116)
+## The list (#8354) — supersedes the layout of «Section structure» below
+
+**Board:** `Security` → `SecurityFull`, `SecurityStates`, `PhoneChangeNew`, `PhoneChangeCode`, `EmailChange` (`docs/ui/redesign/canvas/`, index row `/settings`).
+The behaviour documented in the sections below (native POSTs, the key gate, the statuses, the passkey and provider honesty rules) stands; **where
+they describe the old layout — flat sections, a field per row, the Приватність accordion — this section wins.**
+
+**One list «Способи входу»**, each row an `AssistRow` — icon · title · detail · one plain-text action in the take colour (`.sec-act`, 44px) —
+then the rule `SecuritySettings.MethodsRule` («Телефон — ключ облікового запису: його можна змінити, але не прибрати. Інші способи можна прибрати.», DEC-116),
+then the пароль accordion, then the row «Приватність ›».
+
+| # | Row | Detail | Action |
+|---|---|---|---|
+| 1 | Телефон | masked number · `ключ` · badge `не підтверджено` when stored and unconfirmed · `не додано` | **Змінити** / **Додати** → the number sheet. Never a removal — the number is the key |
+| 2 | Ключ доступу | the passkey's own detail · `не додано` | **Прибрати** (native POST) per key; **Додати** (hidden until `passkey.js` finds WebAuthn). A second key is a row of its own *(нет доски: the boards draw one row per key and no way to add another)*. **Absent** while `_passkeysSupported` is false |
+| 3 | Telegram | `коди входу` · `не підключено` | **Відвʼязати** (the platform bot's binding, DEC-101, #5876) / **Підключити** (`StartPhoneVerificationAsync`). Absent with no bot configured and nothing bound |
+| 4 | Google | `підключено` · `не підключено` · `недоступно зараз` | **Прибрати** / **Додати** (native POSTs) · `—` when the scheme is not registered (#3842) |
+| 5 | Facebook | same | same |
+| 6 | E-mail і пароль | the address · badge `не підтверджено` · `не додано` | **Змінити** / **Додати** → the e-mail sheet |
+
+**Sheets** (`SecurityPhoneChangeSheet`, `SecurityEmailChangeSheet`): a `FlowSheet` over the list; the actions are the **dock** («Скасувати · Надіслати код / Підтвердити / Зберегти»),
+and the dock key submits the sheet's **native POST form** with `flowosSubmitForm` — the endpoints are unchanged and still bump the security stamp, which a circuit cannot
+write a cookie for (see «Email vs Password»). The number sheet opens by itself on the redirect back carrying `phase=code` or a phone/OTP error. The e-mail sheet shows the
+current address, `не підтверджено` and **Надіслати лист ще раз** (its own hidden form, referenced by `form=`), the new address and the password.
+
+**Key-gate banner** (`SecurityStates`): one line — «Додайте номер телефону — це ключ вашого облікового запису» — and **Додати номер ›** beside it, which opens the number sheet. A stored but
+unconfirmed number reads «Підтвердьте номер телефону …» / **Підтвердити номер ›** *(нет доски: the board draws only the no-number state)*.
+
+**Not built here, on purpose:**
+- **«Інші пристрої» / «Вийти на всіх інших пристроях»** (`LogoutOthers`) — no backend exists (session and refresh-token revocation); the row appears with it, never as a dead button. Separate P2 task.
+- **The code of the number change is still sent by SMS.** The boards (`PhoneChangeNew` / `PhoneChangeCode`) say Telegram, per DEC-116; the shipped flow is DEC-152's. The line «Код прийде в Telegram на цей номер» is therefore **not drawn** — it would be untrue — and the sheet title of the second step is «Код підтвердження», not «Код із Telegram». Separate P1 task: the code through Telegram, with the test that a number change without the Telegram confirmation does not go through.
+- **An account with no password cannot change its e-mail** from the sheet (owner, 2026-10-23): it says «Спершу задайте пароль або підтвердіть через Telegram — скоро.» and «Зберегти» is off. The server endpoint still waives the password for such an account until the Telegram-code confirmation exists — a UI statement, not yet a server rule. Separate P2 task.
+- **Пароль stays the accordion.** No board draws where `PasswordSet` («Задати пароль» / «Змінити пароль») is reached from, and the password must not disappear *(нет доски: the entry to `PasswordSet`)*.
+- **«Приватність» is its own screen** (`/settings?active=privacy`, board `Privacy`), back to «Безпека». `PrivacySettingsBody` is mounted as it was; its restyle to the board's three rows with chevrons is a separate slice.
+
+## Section structure (SUPERSEDED by the list above — kept for the reasoning behind each section) (#6952, narrowed by #7116)
 
 **Owner ruling 2026-10-07 (#7116) — supersedes the six-accordion stack of #6952/#7054.** Only the two
 **long, rarely-opened** sections stay a **`FlowAccordion`** (`docs/ui/components/FlowAccordion/spec.md`,

@@ -333,29 +333,8 @@ If you didn't create this account, you can ignore this message.</value>
   <data name="VerifyEmail.Hint" xml:space="preserve">
     <value>Check your inbox for a verification email and click the link inside.</value>
   </data>
-  <data name="SecuritySettings.LinkedAccounts" xml:space="preserve">
-    <value>Linked accounts</value>
-  </data>
   <data name="SecuritySettings.SectionPrivacy" xml:space="preserve">
     <value>Privacy</value>
-  </data>
-  <data name="SecuritySettings.Linked" xml:space="preserve">
-    <value>Linked</value>
-  </data>
-  <data name="SecuritySettings.NotLinked" xml:space="preserve">
-    <value>Not linked</value>
-  </data>
-  <data name="SecuritySettings.ProviderUnavailable" xml:space="preserve">
-    <value>Unavailable</value>
-  </data>
-  <data name="SecuritySettings.Unlink" xml:space="preserve">
-    <value>Unlink</value>
-  </data>
-  <data name="SecuritySettings.LinkGoogle" xml:space="preserve">
-    <value>Link Google</value>
-  </data>
-  <data name="SecuritySettings.LinkFacebook" xml:space="preserve">
-    <value>Link Facebook</value>
   </data>
   <data name="SecuritySettings.Status.Unlinked" xml:space="preserve">
     <value>Google account unlinked successfully.</value>
@@ -3151,32 +3130,17 @@ If you didn't create this account, you can ignore this message.</value>
   <data name="SecuritySettings.SocialMediaLinkHint" xml:space="preserve">
     <value>Any link — Instagram, Telegram, a personal site. A bare handle like @username needs the site's domain too, e.g. instagram.com/username.</value>
   </data>
-  <data name="SecuritySettings.Email" xml:space="preserve">
-    <value>Email address</value>
-  </data>
   <data name="SecuritySettings.ChangeEmailNeedsPassword" xml:space="preserve">
     <value>Your email is how you sign in, so changing it needs your password.</value>
   </data>
   <data name="SecuritySettings.ConfirmWithPassword" xml:space="preserve">
     <value>Password, to confirm</value>
   </data>
-  <data name="SecuritySettings.ChangeEmail" xml:space="preserve">
-    <value>Change</value>
-  </data>
   <data name="SecuritySettings.CancelEmailChange" xml:space="preserve">
     <value>Cancel</value>
   </data>
-  <data name="SecuritySettings.ConfirmEmailChange" xml:space="preserve">
-    <value>Confirm</value>
-  </data>
   <data name="SecuritySettings.EmailNotConfirmed" xml:space="preserve">
     <value>This address is not confirmed yet.</value>
-  </data>
-  <data name="SecuritySettings.EmailConfirmed" xml:space="preserve">
-    <value>Confirmed</value>
-  </data>
-  <data name="SecuritySettings.EmailConfirmedFull" xml:space="preserve">
-    <value>Address confirmed.</value>
   </data>
   <data name="SecuritySettings.ResendConfirmation" xml:space="preserve">
     <value>Send the letter again</value>
@@ -4159,41 +4123,8 @@ If you didn't create this account, you can ignore this message.</value>
   <data name="Detail.PhoneNotConfirmed" xml:space="preserve">
     <value>Verify your phone number before booking — share your contact with the studio's Telegram bot.</value>
   </data>
-  <data name="SecuritySettings.KeyGateTitle" xml:space="preserve">
-    <value>Phone number required</value>
-  </data>
-  <data name="SecuritySettings.KeyGateBody" xml:space="preserve">
-    <value>The rest of FlowOS is locked until your phone number is confirmed — it is what identifies your account. Confirm it by SMS below. Can't confirm by SMS? You can also confirm a number through Telegram below.</value>
-  </data>
   <data name="SecuritySettings.PhoneNotVerified" xml:space="preserve">
     <value>Number not verified yet.</value>
-  </data>
-  <data name="SecuritySettings.VerifyPhoneViaTelegram" xml:space="preserve">
-    <value>Verify via Telegram</value>
-  </data>
-  <data name="SecuritySettings.PhoneVerifyTroubleHintSms" xml:space="preserve">
-    <value>Trouble confirming by SMS?</value>
-  </data>
-  <data name="SecuritySettings.VerifyPhoneBySms" xml:space="preserve">
-    <value>Confirm number by SMS</value>
-  </data>
-  <data name="SecuritySettings.PhoneVerified" xml:space="preserve">
-    <value>Confirmed</value>
-  </data>
-  <data name="SecuritySettings.PhoneVerifiedFull" xml:space="preserve">
-    <value>Number verified.</value>
-  </data>
-  <data name="SecuritySettings.PhoneReadOnlyReason" xml:space="preserve">
-    <value>This field can't be typed into. Use "Change number" below to move your account to a new one.</value>
-  </data>
-  <data name="SecuritySettings.TelegramBindingActive" xml:space="preserve">
-    <value>Telegram is linked to this account.</value>
-  </data>
-  <data name="SecuritySettings.DisconnectTelegram" xml:space="preserve">
-    <value>Disconnect Telegram</value>
-  </data>
-  <data name="SecuritySettings.ChangePhoneNumber" xml:space="preserve">
-    <value>Change number</value>
   </data>
   <data name="SecuritySettings.CancelPhoneChange" xml:space="preserve">
     <value>Cancel</value>
@@ -4291,17 +4222,8 @@ If you didn't create this account, you can ignore this message.</value>
   <data name="SignIn.Error.TelegramNoAccount" xml:space="preserve">
     <value>That Telegram account is not connected to a FlowOS account.</value>
   </data>
-  <data name="SecuritySettings.Passkeys" xml:space="preserve">
-    <value>Passkeys</value>
-  </data>
-  <data name="SecuritySettings.PasskeysWhy" xml:space="preserve">
-    <value>Sign in with Face ID, Touch ID or your device PIN instead of a code</value>
-  </data>
   <data name="SecuritySettings.PasskeyAdd" xml:space="preserve">
     <value>Add a passkey</value>
-  </data>
-  <data name="SecuritySettings.PasskeyRemove" xml:space="preserve">
-    <value>Remove</value>
   </data>
   <data name="SecuritySettings.PasskeyUnnamed" xml:space="preserve">
     <value>Passkey</value>
@@ -5576,5 +5498,92 @@ The links work for 24 hours, each of them once. Nothing happens to your account 
   </data>
   <data name="EventOwner.NotesHintLeaderOnly" xml:space="preserve">
     <value>notes — the leader only</value>
+  </data>
+  <data name="SecuritySettings.MethodsTitle" xml:space="preserve">
+    <value>Ways to sign in</value>
+  </data>
+  <data name="SecuritySettings.MethodsRule" xml:space="preserve">
+    <value>The phone is the account key: it can be changed, not removed. The other ways can be removed.</value>
+  </data>
+  <data name="SecuritySettings.Phone" xml:space="preserve">
+    <value>Phone</value>
+  </data>
+  <data name="SecuritySettings.PhoneKeyDetail" xml:space="preserve">
+    <value>{0} · key</value>
+  </data>
+  <data name="SecuritySettings.NotAdded" xml:space="preserve">
+    <value>not added</value>
+  </data>
+  <data name="SecuritySettings.Add" xml:space="preserve">
+    <value>Add</value>
+  </data>
+  <data name="SecuritySettings.Change" xml:space="preserve">
+    <value>Change</value>
+  </data>
+  <data name="SecuritySettings.Remove" xml:space="preserve">
+    <value>Remove</value>
+  </data>
+  <data name="SecuritySettings.Connect" xml:space="preserve">
+    <value>Connect</value>
+  </data>
+  <data name="SecuritySettings.Disconnect" xml:space="preserve">
+    <value>Disconnect</value>
+  </data>
+  <data name="SecuritySettings.NotConnected" xml:space="preserve">
+    <value>not connected</value>
+  </data>
+  <data name="SecuritySettings.Connected" xml:space="preserve">
+    <value>connected</value>
+  </data>
+  <data name="SecuritySettings.UnavailableNow" xml:space="preserve">
+    <value>unavailable right now</value>
+  </data>
+  <data name="SecuritySettings.TelegramCodes" xml:space="preserve">
+    <value>sign-in codes</value>
+  </data>
+  <data name="SecuritySettings.EmailAndPassword" xml:space="preserve">
+    <value>E-mail and password</value>
+  </data>
+  <data name="SecuritySettings.NotConfirmedBadge" xml:space="preserve">
+    <value>not confirmed</value>
+  </data>
+  <data name="SecuritySettings.PrivacyDetail" xml:space="preserve">
+    <value>cookies, a copy of your data, deletion</value>
+  </data>
+  <data name="SecuritySettings.PhoneChangeNewTitle" xml:space="preserve">
+    <value>New number</value>
+  </data>
+  <data name="SecuritySettings.PhoneChangeCodeTitle" xml:space="preserve">
+    <value>Confirmation code</value>
+  </data>
+  <data name="SecuritySettings.PhoneChangeNewWhy" xml:space="preserve">
+    <value>The number is your account key. The old one stops working once you confirm.</value>
+  </data>
+  <data name="SecuritySettings.EmailSheetTitle" xml:space="preserve">
+    <value>E-mail</value>
+  </data>
+  <data name="SecuritySettings.EmailCurrent" xml:space="preserve">
+    <value>Now: {0}</value>
+  </data>
+  <data name="SecuritySettings.EmailNew" xml:space="preserve">
+    <value>New e-mail</value>
+  </data>
+  <data name="SecuritySettings.EmailNeedsPasswordFirst" xml:space="preserve">
+    <value>Set a password first or confirm through Telegram — coming soon.</value>
+  </data>
+  <data name="SecuritySettings.Save" xml:space="preserve">
+    <value>Save</value>
+  </data>
+  <data name="SecuritySettings.KeyGateAdd" xml:space="preserve">
+    <value>Add a phone number — it is the key to your account</value>
+  </data>
+  <data name="SecuritySettings.KeyGateAddAction" xml:space="preserve">
+    <value>Add number ›</value>
+  </data>
+  <data name="SecuritySettings.KeyGateConfirm" xml:space="preserve">
+    <value>Confirm your phone number — it is the key to your account</value>
+  </data>
+  <data name="SecuritySettings.KeyGateConfirmAction" xml:space="preserve">
+    <value>Confirm number ›</value>
   </data>
 </root>
