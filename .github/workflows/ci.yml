@@ -173,3 +173,28 @@ jobs:
         env:
           CHANGE_SCOPE: ${{ steps.scope.outputs.scope }}
         run: ./dev.ps1 ci -ChangeScope $env:CHANGE_SCOPE
+
+      # The facts of this run as one document (flowos-ops#2537): every step, the failing tests with their
+      # message and location, the slowest tests. `always()` — a red run is when someone reads it — and
+      # `if-no-files-found: ignore`, because a run that died before dev.ps1 started has nothing to report.
+      - name: Upload CI summary
+        if: always()
+        uses: actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a  # v7.0.1
+        with:
+          name: ci-summary
+          path: artifacts/ci-summary.json
+          if-no-files-found: ignore
+          retention-days: 14
+          overwrite: true
+
+      # The raw TRX only for a failed run: those of the container-backed assemblies are tens of megabytes
+      # each, and an artifact quota is shared by every pull request. A green run's facts are in the summary.
+      - name: Upload TRX of a failed run
+        if: failure()
+        uses: actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a  # v7.0.1
+        with:
+          name: test-results-trx
+          path: artifacts/test-results/*.trx
+          if-no-files-found: ignore
+          retention-days: 7
+          overwrite: true

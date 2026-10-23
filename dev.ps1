@@ -64,7 +64,7 @@ if (-not (Test-Path -LiteralPath $stepTimingScript)) {
 # flowos-ops#2537: a stage that fails still says where its time went. `break` re-raises, so the exit
 # code and the error text are exactly what they were without the trap.
 trap {
-    Write-StepTimingSummary -Stage $Stage
+    Write-StepTimingSummary -Stage $Stage -ChangeScope $ChangeScope
     break
 }
 
@@ -1836,5 +1836,5 @@ switch ($Stage) {
     }
 }
 
-Write-StepTimingSummary -Stage $Stage
+Write-StepTimingSummary -Stage $Stage -ChangeScope $ChangeScope
 Write-Host "Stage '$Stage' completed successfully." -ForegroundColor Green
