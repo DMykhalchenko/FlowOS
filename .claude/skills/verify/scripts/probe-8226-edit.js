@@ -26,7 +26,7 @@ async function main() {
     await nav(send, base + r);
     await sleep(3000);
     const info = await evaluate(send, `JSON.stringify({ at: location.pathname + location.search, h: (document.querySelector('h1,h2')||{}).textContent?.trim().slice(0,60), txt: document.body.innerText.trim().slice(0,160).replace(/\\n/g,' / ') })`);
-    fs.writeFileSync(`${outDir}/edit${r.replace(/[\/{}]/g, '_')}-${theme}-${vp}.png`, Buffer.from(await captureFullPage(send, W, H), 'base64'));
+    fs.writeFileSync(`${outDir}/edit${r.replace(/[/{}]/g, '_')}-${theme}-${vp}.png`, Buffer.from(await captureFullPage(send, W, H), 'base64'));
     console.log(r, info);
   }
   ws.close();

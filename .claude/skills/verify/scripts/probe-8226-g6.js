@@ -22,7 +22,7 @@ async function main() {
     await nav(send, base + r);
     await sleep(2500);
     const info = await evaluate(send, `JSON.stringify({ at: location.pathname + location.search, h: (document.querySelector('h1,h2,.pg-title,.sh-title')||{}).textContent?.trim().slice(0,60), font: getComputedStyle(document.querySelector('h1,h2')||document.body).fontFamily.slice(0,30), gate: !!document.querySelector('.disc-gate'), txt: document.body.innerText.trim().slice(0,90).replace(/\\n/g,' / ') })`);
-    const f = `${outDir}/${r.replace(/[\/{}]/g, '_')}-${theme}-${vp}.png`;
+    const f = `${outDir}/${r.replace(/[/{}]/g, '_')}-${theme}-${vp}.png`;
     fs.writeFileSync(f, Buffer.from(await captureFullPage(send, W, H), 'base64'));
     console.log(r, info);
   }
