@@ -87,6 +87,8 @@ path-scoped rule that loads when you open a hook file — it was 69% of this fil
 mechanisms that fire whether or not the model cooperates (FlowOS#4705). The rules those guards
 enforce live in `AGENTS.md` and are unaffected by the move.
 
+`board-gate` (#8412) is the one that bites UI work: an edit under `src/Web/**` is refused until the session has opened the approved board, and a UI PR needs `Board:` and `Table: #8226 · …` lines in its body — open the board named in `docs/ui/redesign/board-index.md` first.
+
 One rule from that set is **not** a hook-editing concern and stays here, because it applies every
 time a message or issue body is composed:
 
