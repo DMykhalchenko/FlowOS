@@ -10,11 +10,13 @@
    bumps the security stamp, so the auth cookie must be re-issued in an HTTP response (see SecuritySettingsBody).
    An address that is not confirmed yet keeps its «Надіслати лист ще раз»; its own hidden form is referenced by the button's
    form= attribute, because a form cannot nest in another.
-   An account WITHOUT a password cannot change it from here until the Telegram-code confirmation exists (owner, 2026-10-23):
-   the sheet says so instead of offering a field it would not accept, and «Зберегти» stays off. *@
-<FlowSheet OnClose="CloseAsync" Label="@Localizer["SecuritySettings.EmailSheetTitle"].Value">
+   An account WITHOUT a password confirms by a code in SMS to its own confirmed number (owner, 2026-10-23, DEC-378, #8379): the
+   same form without the password field, then the code step by the board PhoneChangeCode («Код із SMS», «надіслали на …»,
+   dock «Скасувати · Підтвердити»), told by `phase=email-code` on the redirect back. With no confirmed number it has nothing to
+   confirm with: the sheet says so instead of offering a field it would not accept, and «Зберегти» stays off. *@
+<FlowSheet OnClose="CloseAsync" Label="@Title">
     <div class="sec">
-        <h2 class="sec-title">@Localizer["SecuritySettings.EmailSheetTitle"]</h2>
+        <h2 class="sec-title">@Title</h2>
 
         @* The status line of the redirect back (wrong password, address taken) is drawn HERE: the list behind the sheet is under its scrim. *@
         @if (!string.IsNullOrWhiteSpace(Message))
@@ -22,6 +24,16 @@
             <p class="flow-inline-message @(IsError ? "flow-inline-message-error" : "flow-inline-message-success")" role="status">@Message</p>
         }
 
+        @if (CodeStep)
+        {
+            <form id="@FormId" method="post" action="/account/change-email/confirm" class="sec-form">
+                <p class="sec-why">@Localizer["SecuritySettings.EmailCodeSentTo", MaskedPhone ?? string.Empty]</p>
+                <FlowLineField Label="@Localizer["SecuritySettings.PhoneChangeCode"]"
+                               Name="Code" Type="text" inputmode="numeric" Autocomplete="one-time-code" Required="true" />
+            </form>
+        }
+        else
+        {
         @if (!string.IsNullOrWhiteSpace(Email))
         {
             <p class="sec-now">
@@ -48,16 +60,28 @@
                                Name="CurrentPassword" Type="password" Autocomplete="current-password" Required="true" />
             </form>
         }
+        else if (CanUseCode)
+        {
+            <form id="@FormId" method="post" action="/account/change-email" class="sec-form">
+                <FlowLineField Label="@Localizer["SecuritySettings.EmailNew"]"
+                               Name="Email" Type="email" Autocomplete="email" Required="true" />
+                <p class="sec-why">@Localizer["SecuritySettings.EmailCodeWhy"]</p>
+            </form>
+        }
         else
         {
             <p class="sec-why" role="status">@Localizer["SecuritySettings.EmailNeedsPasswordFirst"]</p>
         }
+        }
 
         @* Board SecurityFull, row variants: the password is reached HERE — «Задати пароль ›» / «Змінити пароль ›» opens PasswordSet. *@
-        <button type="button" class="sec-linkrow sec-password-entry" @onclick="OnOpenPassword">
-            <span>@Localizer[HasPassword ? "SecuritySettings.ChangePassword" : "SecuritySettings.PasswordSetTitle"]</span>
-            <span class="sec-linkrow-chev" aria-hidden="true">›</span>
-        </button>
+        @if (!CodeStep)
+        {
+            <button type="button" class="sec-linkrow sec-password-entry" @onclick="OnOpenPassword">
+                <span>@Localizer[HasPassword ? "SecuritySettings.ChangePassword" : "SecuritySettings.PasswordSetTitle"]</span>
+                <span class="sec-linkrow-chev" aria-hidden="true">›</span>
+            </button>
+        }
     </div>
 </FlowSheet>
 
@@ -72,6 +96,14 @@
 
     [Parameter] public bool HasPassword { get; set; }
 
+    /// <summary>`email-code` once a code has been sent to the account's number; anything else is the address step.</summary>
+    [Parameter] public string? Phase { get; set; }
+
+    /// <summary>The account has a confirmed number to receive the code on.</summary>
+    [Parameter] public bool CanUseCode { get; set; }
+
+    [Parameter] public string? MaskedPhone { get; set; }
+
     [Parameter] public string? Message { get; set; }
 
     [Parameter] public bool IsError { get; set; }
@@ -80,13 +112,19 @@
 
     [Parameter] public EventCallback OnOpenPassword { get; set; }
 
-    // Rebuilt on every parameter change: «Зберегти» is on only while the password field is shown, and that arrives with the account's data.
+    private bool CodeStep => !HasPassword && Phase == "email-code";
+
+    private string Title => Localizer[CodeStep ? "SecuritySettings.EmailCodeTitle" : "SecuritySettings.EmailSheetTitle"].Value;
+
+    // Rebuilt on every parameter change: «Зберегти» is on only while an address field is shown (the password one, or the code-sent one
+    // of a passwordless account with a confirmed number), and that arrives with the account's data.
     protected override void OnParametersSet()
     {
         var keys = new List<DockKey>
         {
             new(Localizer["SecuritySettings.CancelEmailChange"].Value, "close", EventCallback.Factory.Create(this, CloseAsync)),
-            new(Localizer["SecuritySettings.Save"].Value, "check", EventCallback.Factory.Create(this, SubmitAsync), DockKeyKind.Primary, Enabled: HasPassword),
+            new(Localizer[CodeStep ? "SecuritySettings.ConfirmPhoneChange" : "SecuritySettings.Save"].Value, "check",
+                EventCallback.Factory.Create(this, SubmitAsync), DockKeyKind.Primary, Enabled: HasPassword || CanUseCode),
         };
         var context = new DockContext(OnSave: EventCallback.Empty, SaveLabel: string.Empty, OnClose: () => { }, CloseLabel: string.Empty, Keys: keys);
         if (_dockToken != 0)

@@ -5569,7 +5569,7 @@ The links work for 24 hours, each of them once. Nothing happens to your account 
     <value>New e-mail</value>
   </data>
   <data name="SecuritySettings.EmailNeedsPasswordFirst" xml:space="preserve">
-    <value>Set a password first or confirm through Telegram — coming soon.</value>
+    <value>Set a password or confirm your number first — then a code in SMS confirms the change.</value>
   </data>
   <data name="SecuritySettings.Save" xml:space="preserve">
     <value>Save</value>
@@ -5606,5 +5606,17 @@ The links work for 24 hours, each of them once. Nothing happens to your account 
   </data>
   <data name="SecuritySettings.Status.PasswordNotChanged" xml:space="preserve">
     <value>The password was not changed. Check the current one, and that the new one is at least 10 characters with a digit and a capital letter.</value>
+  </data>
+  <data name="SecuritySettings.EmailCodeTitle" xml:space="preserve">
+    <value>Code from SMS</value>
+  </data>
+  <data name="SecuritySettings.EmailCodeSentTo" xml:space="preserve">
+    <value>Sent to {0}.</value>
+  </data>
+  <data name="SecuritySettings.EmailCodeWhy" xml:space="preserve">
+    <value>There is no password — a code in SMS goes to the number of the account.</value>
+  </data>
+  <data name="SecuritySettings.Status.EmailChangeSessionExpired" xml:space="preserve">
+    <value>The time to confirm ran out — start the e-mail change again.</value>
   </data>
 </root>

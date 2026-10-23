@@ -11685,7 +11685,7 @@ broken one (#4788).
 - Decision:
   1. **The primary confirmation of a number is a code in SMS**, sent to the number being confirmed. A change of the number sends it to the **new** number, and without the code the number does not change.
   2. **Telegram is a way to sign in and to receive notifications; it is not a channel that confirms** a number or any other account key.
-  3. **An e-mail change of an account with no password** is confirmed by a code in SMS to the number of the account (#8379), not by Telegram. Until that is built the server refuses such a change (#8377).
+  3. **An e-mail change of an account with no password** is confirmed by a code in SMS to the number of the account (#8379), not by Telegram. The server refuses a change with neither the password nor the code (#8377).
   4. The task «the code of the number change goes through Telegram» (#8378) is cancelled; the number change stays on SMS as built.
 - Impacted Docs: `docs/ui/components/SecuritySettingsBody/spec.md`.
 - Next Action: #8379 (e-mail without a password, code in SMS). Test: `AccountKeyPhoneChangeEndpointTests` — the code goes to the new number, a wrong code and no code leave the number unchanged.

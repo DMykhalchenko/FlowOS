@@ -161,6 +161,12 @@ public static class AccountEndpoints
            .RequireRateLimiting("account-email-change")
            .DisableAntiforgery();
 
+        // #8379/DEC-378 — step two for an account with no password: the code that went by SMS to its own number.
+        app.MapPost("/account/change-email/confirm", HandleChangeEmailConfirm)
+           .RequireAuthorization()
+           .RequireRateLimiting("account-phone-change-confirm")
+           .DisableAntiforgery();
+
         // #5015 — the dedicated resend the verify-email page never had. Rate-limited per ACCOUNT, not per
         // IP: the endpoint is authenticated, so the account is the thing to cap, and a shared IP (a studio,
         // a phone network) must not spend someone else's allowance.
@@ -1468,6 +1474,8 @@ public static class AccountEndpoints
         IEmailConfirmationMailer confirmationMailer,
         IConfiguration configuration,
         ILoggerFactory loggerFactory,
+        SendPhoneVerificationCodeHandler sendHandler,
+        IDataProtectionProvider dataProtection,
         [Microsoft.AspNetCore.Mvc.FromForm] ChangeEmailRequest request,
         CancellationToken ct)
     {
@@ -1486,15 +1494,14 @@ public static class AccountEndpoints
         if (string.Equals(email, user.Email, StringComparison.OrdinalIgnoreCase))
             return Results.Redirect($"{Back}&error=email_unchanged");
 
-        // RE-AUTHENTICATION: the password, always. An account with NO password cannot change its address here at all
-        // (owner ruling 2026-10-23, #8377 — it REVERSES the #5154 waiver, which let such an account through so that a
-        // social-signup or Telegram-only account was not locked out of its own address). The reason it is reversed: the
-        // address is the reserve authenticator (DEC-120) — the way back in when the phone itself, not just the Telegram
-        // binding, is lost — and a session an attacker merely holds could take it over with nothing to stop them. The rule
-        // is held HERE, not in the sheet: a field the interface hides is not a defence. Such an account changes its address
-        // once it has a password, or by a code from Telegram when that confirmation exists (#8379).
+        // RE-AUTHENTICATION: the password, or — for an account with NO password — a code in SMS to the account's own confirmed
+        // number (#8379, DEC-378). An account with neither cannot change its address here at all (owner ruling 2026-10-23, #8377 — it
+        // REVERSES the #5154 waiver, which let such an account through unchallenged so that a social-signup or Telegram-only account
+        // was not locked out of its own address). The reason it is reversed: the address is the reserve authenticator (DEC-120) — the
+        // way back in when the phone itself, not just the Telegram binding, is lost — and a session an attacker merely holds could take
+        // it over with nothing to stop them. The rule is held HERE, not in the sheet: a field the interface hides is not a defence.
         if (!await userManager.HasPasswordAsync(user))
-            return Results.Redirect($"{Back}&error=email_password_required");
+            return await StartEmailChangeByCodeAsync(ctx, userManager, sendHandler, dataProtection, user, email, ct);
 
         // Read straight from the form rather than as a record parameter, for the reason #2168 records at
         // HandleRegister above: the form mapper does not honour a C# optional-parameter default, so a
@@ -1513,6 +1520,23 @@ public static class AccountEndpoints
             return Results.Redirect($"{Back}&error=account_locked_out");
         if (!passwordCheck.Succeeded)
             return Results.Redirect($"{Back}&error=password_incorrect");
+
+        return await ApplyEmailChangeAsync(ctx, userManager, signInManager, confirmationMailer, configuration, loggerFactory, user, email, ct);
+    }
+
+    // The write both doors end in: the password path straight away, the code path once its code is redeemed (#8379).
+    private static async Task<IResult> ApplyEmailChangeAsync(
+        HttpContext ctx,
+        UserManager<FlowOSUser> userManager,
+        SignInManager<FlowOSUser> signInManager,
+        IEmailConfirmationMailer confirmationMailer,
+        IConfiguration configuration,
+        ILoggerFactory loggerFactory,
+        FlowOSUser user,
+        string email,
+        CancellationToken ct)
+    {
+        const string Back = "/me/settings?active=security";
 
         // #5135 — UserName does NOT move with Email. It used to, and had to, while CreatePlatformUser set
         // UserName = email at registration; writing Email alone would then have left the person signing in
@@ -1585,6 +1609,113 @@ public static class AccountEndpoints
         }
 
         return Results.Redirect($"{Back}&ok=email");
+    }
+
+    private const string PendingAccountEmailChangeCookie = "flowos_pending_email_change";
+
+    private static void ClearPendingAccountEmailChange(HttpContext ctx) =>
+        ctx.Response.Cookies.Delete(PendingAccountEmailChangeCookie, new CookieOptions { Path = "/account" });
+
+    // #8379/DEC-378 — step one for an account with no password: a code in SMS to the account's OWN confirmed number, never a typed one.
+    // Refused before any SMS goes out when the address is taken or the account has no confirmed number, so no message is spent on a
+    // change that cannot happen. The code is not the password check's equal in one respect: it proves the holder of the number, so it
+    // asks for the number the account already proved (PhoneNumberConfirmed), not whichever it merely claims.
+    private static async Task<IResult> StartEmailChangeByCodeAsync(
+        HttpContext ctx,
+        UserManager<FlowOSUser> userManager,
+        SendPhoneVerificationCodeHandler sendHandler,
+        IDataProtectionProvider dataProtection,
+        FlowOSUser user,
+        string email,
+        CancellationToken ct)
+    {
+        const string Back = "/me/settings?active=security";
+
+        if (!user.PhoneNumberConfirmed || !AccountPhoneKey.TryCreate(user.PhoneNumber, out var phoneKey))
+            return Results.Redirect($"{Back}&error=email_password_required");
+
+        var existing = await userManager.FindByEmailAsync(email);
+        if (existing is not null && existing.Id != user.Id)
+            return Results.Redirect($"{Back}&error=email_taken");
+
+        try
+        {
+            await sendHandler.HandleAsync(
+                new SendPhoneVerificationCodeCommand(phoneKey.Value, PhoneOtpPurpose.AccountEmailChange), ct);
+        }
+        catch (InvalidOperationException ex)
+        {
+            return Results.Redirect($"{Back}&error={MapOtpErrorCode(ex.Message)}&phase=email-code");
+        }
+
+        ctx.Response.Cookies.Append(
+            PendingAccountEmailChangeCookie,
+            PendingAccountEmailChange.Protect(dataProtection, new PendingAccountEmailChange(user.Id, email)),
+            new CookieOptions
+            {
+                HttpOnly = true,
+                Secure = ctx.Request.IsHttps,
+                SameSite = SameSiteMode.Lax,
+                IsEssential = true,
+                MaxAge = TimeSpan.FromMinutes(15),
+                Path = "/account",
+            });
+
+        return Results.Redirect($"{Back}&phase=email-code");
+    }
+
+    // #8379/DEC-378 — step two: redeem the code, then the same write the password path ends in. The address comes from the sealed
+    // cookie of step one, never from this form; the number the code is redeemed against is the account's own at this moment.
+    private static async Task<IResult> HandleChangeEmailConfirm(
+        HttpContext ctx,
+        UserManager<FlowOSUser> userManager,
+        SignInManager<FlowOSUser> signInManager,
+        IEmailConfirmationMailer confirmationMailer,
+        IConfiguration configuration,
+        ILoggerFactory loggerFactory,
+        RedeemAccountEmailChangeCodeHandler redeemHandler,
+        IDataProtectionProvider dataProtection,
+        [Microsoft.AspNetCore.Mvc.FromForm] ChangePhoneNumberConfirmRequest request,
+        CancellationToken ct)
+    {
+        var user = await userManager.GetUserAsync(ctx.User);
+        if (user is null)
+            return Results.Redirect("/account/sign-in");
+
+        const string Back = "/me/settings?active=security";
+
+        var pending = PendingAccountEmailChange.Unprotect(
+            dataProtection, ctx.Request.Cookies[PendingAccountEmailChangeCookie]);
+
+        if (pending is null || pending.ActorId != user.Id)
+        {
+            ClearPendingAccountEmailChange(ctx);
+            return Results.Redirect($"{Back}&error=email_change_session_expired");
+        }
+
+        if (!user.PhoneNumberConfirmed || string.IsNullOrWhiteSpace(user.PhoneNumber))
+        {
+            ClearPendingAccountEmailChange(ctx);
+            return Results.Redirect($"{Back}&error=email_password_required");
+        }
+
+        if (string.IsNullOrWhiteSpace(request.Code))
+            return Results.Redirect($"{Back}&phase=email-code&error=otp_code_required");
+
+        try
+        {
+            await redeemHandler.HandleAsync(new RedeemAccountEmailChangeCodeCommand(user.PhoneNumber, request.Code), ct);
+        }
+        catch (InvalidOperationException ex)
+        {
+            return Results.Redirect($"{Back}&phase=email-code&error={MapOtpErrorCode(ex.Message)}");
+        }
+
+        // The code is spent — the pending payload has done its job and must not outlive it.
+        ClearPendingAccountEmailChange(ctx);
+
+        return await ApplyEmailChangeAsync(
+            ctx, userManager, signInManager, confirmationMailer, configuration, loggerFactory, user, pending.Email, ct);
     }
 
     // #5015 — the dedicated resend the verify-email page's own spec had flagged as missing since it was

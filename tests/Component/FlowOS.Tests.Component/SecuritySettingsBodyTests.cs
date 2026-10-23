@@ -434,10 +434,10 @@ public sealed class SecuritySettingsBodyTests : FlowOSTestContext
         });
     }
 
-    // Owner 2026-10-23: an account with no password cannot change its e-mail until the Telegram-code confirmation exists —
-    // the sheet says so, offers no field it would not accept, and «Save» is off.
+    // Owner 2026-10-23, DEC-378 (#8379): an account with no password confirms an e-mail change by a code in SMS to its confirmed
+    // number — the same address form without the password field, and «Save» on.
     [Fact]
-    public void EmailSheet_OfAnAccountWithNoPassword_SaysWhy_AndSavesNothing()
+    public void EmailSheet_OfAnAccountWithNoPassword_AndAConfirmedNumber_AsksNoPassword_AndSendsACode()
     {
         WireUp(UserWithPhone(), [], userStore: new NoPasswordUserStore());
 
@@ -447,9 +447,31 @@ public sealed class SecuritySettingsBodyTests : FlowOSTestContext
 
         cut.WaitForAssertion(() =>
         {
+            Assert.NotEmpty(cut.FindAll("form[action='/account/change-email']"));
+            Assert.Empty(cut.FindAll("input[name='CurrentPassword']"));
+            Assert.Equal(
+                "There is no password — a code in SMS goes to the number of the account.",
+                cut.Find(".sec-why").TextContent.Trim());
+            Assert.True(DockKeys()[1].Enabled);
+        });
+    }
+
+    // The control of the test above: with no confirmed number there is nothing to confirm with, so the sheet offers no field it would
+    // not accept and «Save» is off.
+    [Fact]
+    public void EmailSheet_OfAnAccountWithNoPassword_AndNoConfirmedNumber_SaysWhy_AndSavesNothing()
+    {
+        WireUp(UserWithPhone(confirmed: false), [], userStore: new NoPasswordUserStore());
+
+        var cut = RenderBody();
+        cut.WaitForAssertion(() => Assert.NotEmpty(cut.FindAll(".sec-email-toggle")));
+        cut.Find(".sec-email-toggle").Click();
+
+        cut.WaitForAssertion(() =>
+        {
             Assert.Empty(cut.FindAll("form[action='/account/change-email']"));
             Assert.Equal(
-                "Set a password first or confirm through Telegram — coming soon.",
+                "Set a password or confirm your number first — then a code in SMS confirms the change.",
                 cut.Find(".sec-why").TextContent.Trim());
             Assert.False(DockKeys()[1].Enabled);
         });

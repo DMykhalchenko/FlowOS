@@ -466,6 +466,7 @@ public static class PlatformInfrastructureExtensions
         services.AddScoped<FlowOS.Modules.Platform.Application.Identity.SendPhoneVerificationCodeHandler>();
         services.AddScoped<FlowOS.Modules.Platform.Application.Identity.VerifyPhoneVerificationCodeHandler>();
         services.AddScoped<FlowOS.Modules.Platform.Application.Identity.ChangeAccountKeyPhoneConfirmHandler>();
+        services.AddScoped<FlowOS.Modules.Platform.Application.Identity.RedeemAccountEmailChangeCodeHandler>();
 
         return services;
     }
