@@ -12,7 +12,9 @@ using FlowOS.Web.Profile;
 using Microsoft.AspNetCore.Components;
 using Microsoft.AspNetCore.Components.Web;
 using Microsoft.Extensions.DependencyInjection;
+using FlowOS.Web.Scheduling;
 using Microsoft.Extensions.Logging;
+using NSubstitute;
 using Xunit;
 
 namespace FlowOS.Tests.Component;
@@ -38,7 +40,7 @@ public sealed class PractitionerDirectoryPageTests : FlowOSTestContext
     // design), so a plain `.pd-row` count now includes both sections. Every PRE-#3610 assertion means
     // "practitioner rows" specifically; this scopes to that.
     private static IReadOnlyList<AngleSharp.Dom.IElement> PractitionerRows(IRenderedComponent<PractitionerDirectoryPage> cut) =>
-        [.. cut.FindAll(".pd-row").Where(e => e.Closest(".pd-section") is null)];
+        [.. cut.FindAll(".cc--person")];
 
     // #4966 — the supply-side strip is a `.pd-key` that sits OUTSIDE both sections and renders in every
     // state, including both empty ones (spec → Supply-side entry). Every pre-#4966 `.pd-key` assertion
@@ -46,6 +48,24 @@ public sealed class PractitionerDirectoryPageTests : FlowOSTestContext
     // place; four of them broke on the raw count. Same scoping shape as PractitionerRows above.
     private static IReadOnlyList<AngleSharp.Dom.IElement> ResultKeys(IRenderedComponent<PractitionerDirectoryPage> cut) =>
         [.. cut.FindAll(".pd-key").Where(e => e.Closest(".pd-forprac") is null)];
+
+    // #7574 — the page opens on «Усі» now. The suite below was written when the default cell was Викладачі, and nearly all of
+    // it is about that cell, so a test that names no feed is pointed at it here; one that names a feed (or none, on
+    // purpose, through RenderAll) keeps what it asked for.
+    private IRenderedComponent<PractitionerDirectoryPage> RenderPage()
+    {
+        if (!Navigation.Uri.Contains("/practitioners", StringComparison.Ordinal))
+            Navigation.NavigateTo("/practitioners?feed=teachers");
+        else if (!Navigation.Uri.Contains("feed=", StringComparison.Ordinal))
+            Navigation.NavigateTo(Navigation.GetUriWithQueryParameter("feed", "teachers"));
+        return Render<PractitionerDirectoryPage>();
+    }
+
+    private IRenderedComponent<PractitionerDirectoryPage> RenderAll()
+    {
+        Navigation.NavigateTo("/practitioners");
+        return Render<PractitionerDirectoryPage>();
+    }
 
     public PractitionerDirectoryPageTests()
     {
@@ -82,7 +102,7 @@ public sealed class PractitionerDirectoryPageTests : FlowOSTestContext
     {
         Navigation.NavigateTo("/practitioners?feed=studios");
 
-        var cut = Render<PractitionerDirectoryPage>();
+        var cut = RenderPage();
 
         cut.WaitForAssertion(() =>
         {
@@ -100,7 +120,7 @@ public sealed class PractitionerDirectoryPageTests : FlowOSTestContext
     {
         Navigation.NavigateTo("/practitioners?feed=studios&conditions=comfort.lockers");
 
-        var cut = Render<PractitionerDirectoryPage>();
+        var cut = RenderPage();
 
         cut.WaitForAssertion(() =>
         {
@@ -115,7 +135,7 @@ public sealed class PractitionerDirectoryPageTests : FlowOSTestContext
     public void AllAmenities_OpensASheetWithEveryEntryInItsGroup_AndSearchMatchesNameAndSynonyms()
     {
         Navigation.NavigateTo("/practitioners?feed=studios");
-        var cut = Render<PractitionerDirectoryPage>();
+        var cut = RenderPage();
         cut.WaitForAssertion(() => Assert.Single(cut.FindAll(".pd-cond-all")));
 
         cut.Find(".pd-cond-all").Click();
@@ -146,7 +166,7 @@ public sealed class PractitionerDirectoryPageTests : FlowOSTestContext
     public void AllAmenities_TogglingInTheSheet_ChoosesTheKey_AndTheSheetStaysOpen()
     {
         Navigation.NavigateTo("/practitioners?feed=studios");
-        var cut = Render<PractitionerDirectoryPage>();
+        var cut = RenderPage();
         cut.WaitForAssertion(() => Assert.Single(cut.FindAll(".pd-cond-all")));
         cut.Find(".pd-cond-all").Click();
         cut.WaitForAssertion(() => Assert.NotEmpty(cut.FindAll(".pd-cond-sheet")));
@@ -165,7 +185,7 @@ public sealed class PractitionerDirectoryPageTests : FlowOSTestContext
     {
         Navigation.NavigateTo("/practitioners?feed=studios&conditions=power.generator,comfort.shower");
 
-        var cut = Render<PractitionerDirectoryPage>();
+        var cut = RenderPage();
 
         cut.WaitForAssertion(() =>
         {
@@ -179,7 +199,7 @@ public sealed class PractitionerDirectoryPageTests : FlowOSTestContext
     {
         Navigation.NavigateTo("/practitioners?feed=studios&conditions=power.generator,power.nuclear");
 
-        var cut = Render<PractitionerDirectoryPage>();
+        var cut = RenderPage();
 
         cut.WaitForAssertion(() =>
         {
@@ -194,7 +214,7 @@ public sealed class PractitionerDirectoryPageTests : FlowOSTestContext
         _studios.Items = [];
         Navigation.NavigateTo("/practitioners?feed=studios&conditions=power.generator");
 
-        var cut = Render<PractitionerDirectoryPage>();
+        var cut = RenderPage();
 
         cut.WaitForAssertion(() =>
         {
@@ -206,7 +226,7 @@ public sealed class PractitionerDirectoryPageTests : FlowOSTestContext
     [Fact]
     public void TeachersFeed_HasNoAmenityFilter()
     {
-        var cut = Render<PractitionerDirectoryPage>();
+        var cut = RenderPage();
 
         cut.WaitForAssertion(() =>
         {
@@ -225,11 +245,11 @@ public sealed class PractitionerDirectoryPageTests : FlowOSTestContext
             Result("Andriy Bondar", "andriy-bondar", ("Qigong", "Fire")),
         ];
 
-        var cut = Render<PractitionerDirectoryPage>();
+        var cut = RenderPage();
 
         cut.WaitForAssertion(() => Assert.Equal(2, PractitionerRows(cut).Count));
-        Assert.Equal("/p/olena-kravets", PractitionerRows(cut)[0].GetAttribute("href"));
-        Assert.Equal("/p/andriy-bondar", PractitionerRows(cut)[1].GetAttribute("href"));
+        Assert.Equal("/p/olena-kravets", PractitionerRows(cut)[0].QuerySelector("a.cc-cover")!.GetAttribute("href"));
+        Assert.Equal("/p/andriy-bondar", PractitionerRows(cut)[1].QuerySelector("a.cc-cover")!.GetAttribute("href"));
     }
 
     // #5489 — the owner retired the VISIBLE count («6 викладачів» does not earn the top of the page),
@@ -247,7 +267,7 @@ public sealed class PractitionerDirectoryPageTests : FlowOSTestContext
             Result("Andriy Bondar", "andriy-bondar", ("Qigong", "Fire")),
         ];
 
-        var cut = Render<PractitionerDirectoryPage>();
+        var cut = RenderPage();
 
         cut.WaitForAssertion(() => Assert.Equal(2, PractitionerRows(cut).Count));
 
@@ -275,13 +295,11 @@ public sealed class PractitionerDirectoryPageTests : FlowOSTestContext
             Result("Andriy Bondar", "andriy-bondar", withoutAvatar, ("Qigong", "Fire")),
         ];
 
-        var cut = Render<PractitionerDirectoryPage>();
+        var cut = RenderPage();
 
         cut.WaitForAssertion(() =>
         {
-            // #5490 — Studios now renders its own `.pd-row-av` too (same class, its own avatar), so this
-            // scopes to the Practitioners section only, same convention as PractitionerRows above.
-            var slots = cut.FindAll(".pd-row-av").Where(e => e.Closest(".pd-section") is null).ToList();
+            var slots = cut.FindAll(".cc--person .cc-av").ToList();
             Assert.Equal(2, slots.Count);
 
             var photoSlot = slots[0];
@@ -325,50 +343,22 @@ public sealed class PractitionerDirectoryPageTests : FlowOSTestContext
         });
     }
 
-    // The element colour must come from the ink twin (#3595), never the raw fill token: --metal is
-    // 2.21:1 on --paper as label text. The class is the carrier, so the class is what is asserted.
+    // #7574 — the card names a teacher's disciplines on one line under the name, as plain words: no tag per discipline, so no
+    // element colour is drawn there (the filter keeps its own dot). Capped at four so the head stays a head.
     [Fact]
-    public void DisciplineTag_CarriesItsElementModifierClass()
+    public void CardDisciplineLine_NamesAtMostFour_JoinedByMiddleDots()
     {
-        _discover.Results = [Result("Olena Kravets", "olena-kravets", ("Vinyasa", "Wood"))];
+        var six = Enumerable.Range(1, 6).Select(i => ($"Discipline{i}", "Wood")).ToArray();
+        _discover.Results = [Result("Olena Kravets", "olena-kravets", six)];
 
-        var cut = Render<PractitionerDirectoryPage>();
-
-        cut.WaitForAssertion(() => Assert.Single(cut.FindAll(".pd-disc--wood")));
-    }
-
-    // #5491 — a row must remain a row: an uncapped discipline list rendered every chip the practitioner
-    // had (measured on staging: 36 of 37), pushing the name below a wall of text. Fixture deliberately
-    // exceeds the cap (12 > RowDisciplineCap=10), so a test that merely counts SOME chips for a small
-    // fixture cannot pass — the issue's own regression-test requirement.
-    [Fact]
-    public void DisciplineList_CapsAt10_AndStatesTheOverflowCount()
-    {
-        var twelve = Enumerable.Range(1, 12).Select(i => ($"Discipline{i}", "Wood")).ToArray();
-        _discover.Results = [Result("Olena Kravets", "olena-kravets", twelve)];
-
-        var cut = Render<PractitionerDirectoryPage>();
+        var cut = RenderPage();
 
         cut.WaitForAssertion(() =>
         {
-            Assert.Equal(10, cut.FindAll(".pd-row-disc .pd-disc").Count);
-            Assert.Equal("+2", cut.Find(".pd-disc-more").TextContent);
+            var line = cut.Find(".cc--person .cc-line").TextContent;
+            Assert.Equal("Discipline1 · Discipline2 · Discipline3 · Discipline4", line);
+            Assert.Empty(cut.FindAll(".cc--person [class*='disc--']"));
         });
-        // The overflow affix names a count, not a discipline — no element modifier class.
-        Assert.DoesNotContain("pd-disc--", cut.Find(".pd-disc-more").GetAttribute("class"));
-    }
-
-    // A practitioner at exactly the cap must render every chip and no overflow affix at all.
-    [Fact]
-    public void DisciplineList_AtExactlyTheCap_RendersNoOverflowAffix()
-    {
-        var ten = Enumerable.Range(1, 10).Select(i => ($"Discipline{i}", "Wood")).ToArray();
-        _discover.Results = [Result("Olena Kravets", "olena-kravets", ten)];
-
-        var cut = Render<PractitionerDirectoryPage>();
-
-        cut.WaitForAssertion(() => Assert.Equal(10, cut.FindAll(".pd-row-disc .pd-disc").Count));
-        Assert.Empty(cut.FindAll(".pd-disc-more"));
     }
 
     // #4118 — the discipline filter migrated onto DisciplineMultiSelect (native checkbox rows), so the
@@ -382,7 +372,7 @@ public sealed class PractitionerDirectoryPageTests : FlowOSTestContext
         _discover.Results = [];
 
         Navigation.NavigateTo("/practitioners?disciplines=Vinyasa");
-        var cut = Render<PractitionerDirectoryPage>();
+        var cut = RenderPage();
 
         cut.Find(".dms-trigger").Click();
         // Stub taxonomy order: Vinyasa, Flow, Qigong.
@@ -403,7 +393,7 @@ public sealed class PractitionerDirectoryPageTests : FlowOSTestContext
     {
         _discover.Results = [Result("Olena Kravets", "olena-kravets", ("Vinyasa", "Wood"))];
 
-        var cut = Render<PractitionerDirectoryPage>();
+        var cut = RenderPage();
 
         cut.WaitForAssertion(() => Assert.Single(cut.FindAll(".pd-forprac")));
         Assert.Equal(
@@ -420,7 +410,7 @@ public sealed class PractitionerDirectoryPageTests : FlowOSTestContext
     {
         _discover.Results = [];
 
-        var cut = Render<PractitionerDirectoryPage>();
+        var cut = RenderPage();
 
         cut.WaitForAssertion(() => Assert.Single(cut.FindAll(".pd-forprac")));
         Assert.DoesNotContain("/account/register", cut.Find(".pd-forprac a").GetAttribute("href"));
@@ -435,7 +425,7 @@ public sealed class PractitionerDirectoryPageTests : FlowOSTestContext
         _discover.Results = [];
         _studios.Items = [];
 
-        var cut = Render<PractitionerDirectoryPage>();
+        var cut = RenderPage();
 
         cut.WaitForAssertion(() => Assert.Single(cut.FindAll(".pd-forprac")));
         Assert.Empty(ResultKeys(cut));
@@ -450,7 +440,7 @@ public sealed class PractitionerDirectoryPageTests : FlowOSTestContext
     {
         _discover.Results = [Result("Olena Kravets", "olena-kravets", ("Vinyasa", "Wood"))];
 
-        var cut = Render<PractitionerDirectoryPage>();
+        var cut = RenderPage();
 
         cut.WaitForAssertion(() => Assert.Single(cut.FindAll(".pd-forprac")));
         var shell = cut.Find(".pd-shell");
@@ -462,9 +452,9 @@ public sealed class PractitionerDirectoryPageTests : FlowOSTestContext
     {
         Navigation.NavigateTo("/practitioners?feed=studios");
 
-        var cut = Render<PractitionerDirectoryPage>();
+        var cut = RenderPage();
 
-        cut.WaitForAssertion(() => Assert.Single(cut.FindAll(".pd-section .pd-row")));
+        cut.WaitForAssertion(() => Assert.Single(cut.FindAll(".cc--space")));
         var shell = cut.Find(".pd-shell");
         Assert.Equal("pd-forprac", shell.Children[^1].ClassName);
         Assert.Contains("pd-section", shell.Children[^2].ClassName);
@@ -475,7 +465,7 @@ public sealed class PractitionerDirectoryPageTests : FlowOSTestContext
     {
         _discover.Results = [];
 
-        var cut = Render<PractitionerDirectoryPage>();
+        var cut = RenderPage();
 
         cut.WaitForAssertion(() => Assert.Single(cut.FindAll(".pd-note")));
         // Nothing a visitor can do about an empty platform — so nothing is offered.
@@ -487,12 +477,12 @@ public sealed class PractitionerDirectoryPageTests : FlowOSTestContext
     {
         _discover.Results = [];
 
-        var unfiltered = Render<PractitionerDirectoryPage>();
+        var unfiltered = RenderPage();
         unfiltered.WaitForAssertion(() => Assert.Single(unfiltered.FindAll(".pd-note")));
         var unfilteredNote = unfiltered.Find(".pd-note").TextContent;
 
         Navigation.NavigateTo("/practitioners?disciplines=Qigong");
-        var filtered = Render<PractitionerDirectoryPage>();
+        var filtered = RenderPage();
 
         filtered.WaitForAssertion(() => Assert.Single(ResultKeys(filtered)));
         Assert.NotEqual(unfilteredNote, filtered.Find(".pd-note").TextContent);
@@ -505,7 +495,7 @@ public sealed class PractitionerDirectoryPageTests : FlowOSTestContext
         var log = new CapturingLoggerProvider();
         Services.AddSingleton<ILoggerProvider>(log);
 
-        var cut = Render<PractitionerDirectoryPage>();
+        var cut = RenderPage();
 
         cut.WaitForAssertion(() => Assert.Single(cut.FindAll("[role=alert]")));
         Assert.DoesNotContain("practitioner.search_unavailable", cut.Markup);
@@ -525,12 +515,12 @@ public sealed class PractitionerDirectoryPageTests : FlowOSTestContext
     {
         _discover.Results = [.. Enumerable.Range(0, 24).Select(i => Result($"P{i}", $"p{i}", ("Vinyasa", "Wood")))];
 
-        var exactlyFull = Render<PractitionerDirectoryPage>();
+        var exactlyFull = RenderPage();
         exactlyFull.WaitForAssertion(() => Assert.Equal(24, PractitionerRows(exactlyFull).Count));
         Assert.Empty(exactlyFull.FindAll(".pd-more"));
 
         _discover.Results = [.. Enumerable.Range(0, 25).Select(i => Result($"P{i}", $"p{i}", ("Vinyasa", "Wood")))];
-        var overfull = Render<PractitionerDirectoryPage>();
+        var overfull = RenderPage();
 
         overfull.WaitForAssertion(() => Assert.Single(overfull.FindAll(".pd-more")));
         // The 25th row was the probe, not content — it must not be rendered.
@@ -545,15 +535,15 @@ public sealed class PractitionerDirectoryPageTests : FlowOSTestContext
     {
         _discover.Results = [.. Enumerable.Range(0, 25).Select(i => Result($"P{i}", $"p{i}", ("Vinyasa", "Wood")))];
 
-        var cut = Render<PractitionerDirectoryPage>();
+        var cut = RenderPage();
 
-        cut.WaitForAssertion(() => Assert.Single(cut.FindAll(".pd-window")));
-        var window = cut.Find(".pd-window");
+        cut.WaitForAssertion(() => Assert.Single(cut.FindAll(".pd-cards")));
+        var window = cut.Find(".pd-cards");
         Assert.Equal("region", window.GetAttribute("role"));
         Assert.Equal("0", window.GetAttribute("tabindex"));
         Assert.False(string.IsNullOrWhiteSpace(window.GetAttribute("aria-label")));
-        Assert.Equal(24, window.QuerySelectorAll(".pd-row").Length);
-        Assert.NotNull(window.QuerySelector(".pd-more"));
+        Assert.Equal(24, window.QuerySelectorAll(".cc--person").Length);
+        Assert.NotNull(cut.Find(".pd-more"));
     }
 
     [Fact]
@@ -564,14 +554,14 @@ public sealed class PractitionerDirectoryPageTests : FlowOSTestContext
         _studios.HasMore = true;
 
         Navigation.NavigateTo("/practitioners?feed=studios");
-        var cut = Render<PractitionerDirectoryPage>();
+        var cut = RenderPage();
 
-        cut.WaitForAssertion(() => Assert.Single(cut.FindAll(".pd-window")));
-        var window = cut.Find(".pd-window");
+        cut.WaitForAssertion(() => Assert.Single(cut.FindAll(".pd-cards")));
+        var window = cut.Find(".pd-cards");
         Assert.Equal("region", window.GetAttribute("role"));
         Assert.Equal("0", window.GetAttribute("tabindex"));
-        Assert.NotNull(window.QuerySelector(".pd-row--studio"));
-        Assert.NotNull(window.QuerySelector(".pd-more"));
+        Assert.NotNull(window.QuerySelector(".cc--space"));
+        Assert.NotNull(cut.Find(".pd-more"));
     }
 
     // #4965 — window-honest, not a total: the count states what the loaded window can actually prove.
@@ -587,7 +577,7 @@ public sealed class PractitionerDirectoryPageTests : FlowOSTestContext
             Result("Andriy Bondar", "andriy-bondar", ("Qigong", "Fire")),
         ];
 
-        var cut = Render<PractitionerDirectoryPage>();
+        var cut = RenderPage();
 
         cut.WaitForAssertion(() => Assert.Single(cut.FindAll(".pd-count")));
         // Exact — the loaded count IS the true total for this filter, not a guess.
@@ -601,7 +591,7 @@ public sealed class PractitionerDirectoryPageTests : FlowOSTestContext
     {
         _discover.Results = [.. Enumerable.Range(0, 25).Select(i => Result($"P{i}", $"p{i}", ("Vinyasa", "Wood")))];
 
-        var cut = Render<PractitionerDirectoryPage>();
+        var cut = RenderPage();
 
         cut.WaitForAssertion(() => Assert.Single(cut.FindAll(".pd-more")));
         // "24+", never "25" — the 25th row was the probe, not content (see ShowMore_AppearsOnlyWhenTheWindowIsOverfull).
@@ -614,7 +604,7 @@ public sealed class PractitionerDirectoryPageTests : FlowOSTestContext
     {
         _discover.Results = [Result("Olena Kravets", "olena-kravets", ("Vinyasa", "Wood"))];
 
-        var cut = Render<PractitionerDirectoryPage>();
+        var cut = RenderPage();
 
         cut.WaitForAssertion(() => Assert.Single(cut.FindAll(".pd-count")));
         Assert.Equal("1 instructor", cut.Find(".pd-count").TextContent);
@@ -636,7 +626,7 @@ public sealed class PractitionerDirectoryPageTests : FlowOSTestContext
                 Result("Andriy Bondar", "andriy-bondar", ("Qigong", "Fire")),
             ];
 
-            var cut = Render<PractitionerDirectoryPage>();
+            var cut = RenderPage();
 
             cut.WaitForAssertion(() => Assert.Single(cut.FindAll(".pd-count")));
             Assert.Equal("2 викладачі", cut.Find(".pd-count").TextContent);
@@ -652,16 +642,15 @@ public sealed class PractitionerDirectoryPageTests : FlowOSTestContext
     // return zero listable rows while HasMore is still true, so an "N+" line there would assert a lower
     // bound the data does not support.
     [Fact]
-    public void ResultCount_IsNotOfferedOnTheStudiosSection()
+    public void ResultCount_IsAnnouncedOnce_ForTheWholeCell_NotPerList()
     {
         _discover.Results = [Result("Olena Kravets", "olena-kravets", ("Vinyasa", "Wood"))];
         _studios.Items = [new StudioDirectoryListItemDto("Sunrise Yoga Studio", "sunrise-yoga", "Kyiv")];
         _studios.HasMore = true;
 
-        var cut = Render<PractitionerDirectoryPage>();
+        var cut = RenderPage();
 
         cut.WaitForAssertion(() => Assert.Single(cut.FindAll(".pd-count")));
-        Assert.Empty(cut.FindAll(".pd-section .pd-count"));
     }
 
     [Fact]
@@ -669,7 +658,7 @@ public sealed class PractitionerDirectoryPageTests : FlowOSTestContext
     {
         _discover.Results = [.. Enumerable.Range(0, 25).Select(i => Result($"P{i}", $"p{i}", ("Vinyasa", "Wood")))];
 
-        var cut = Render<PractitionerDirectoryPage>();
+        var cut = RenderPage();
         cut.WaitForAssertion(() => Assert.Single(cut.FindAll(".pd-more")));
         Assert.Equal(25, _discover.LastPageSize);
 
@@ -685,7 +674,7 @@ public sealed class PractitionerDirectoryPageTests : FlowOSTestContext
     {
         _discover.Results = [Result("Andriy Bondar", "andriy-bondar", ("Qigong", "Fire"))];
 
-        var cut = Render<PractitionerDirectoryPage>();
+        var cut = RenderPage();
         cut.Find(".dms-trigger").Click();
         // Stub taxonomy: Vinyasa, Flow, Qigong — 3 rows, no element tier.
         cut.WaitForAssertion(() => Assert.Equal(3, cut.FindAll(".dms-row").Count));
@@ -707,7 +696,7 @@ public sealed class PractitionerDirectoryPageTests : FlowOSTestContext
     {
         _discover.Results = [];
 
-        var cut = Render<PractitionerDirectoryPage>();
+        var cut = RenderPage();
         cut.Find(".dms-trigger").Click();
         cut.WaitForAssertion(() => Assert.Equal(3, cut.FindAll(".dms-row").Count));
 
@@ -734,7 +723,7 @@ public sealed class PractitionerDirectoryPageTests : FlowOSTestContext
             CultureInfo.CurrentUICulture = new CultureInfo("uk");
             _discover.Results = [];
 
-            var cut = Render<PractitionerDirectoryPage>();
+            var cut = RenderPage();
             cut.Find(".dms-trigger").Click();
             cut.WaitForAssertion(() => Assert.Equal(3, cut.FindAll(".dms-row").Count));
 
@@ -760,10 +749,10 @@ public sealed class PractitionerDirectoryPageTests : FlowOSTestContext
     {
         _discover.Results = [Result("Olena Kravets", "olena-kravets", ("Vinyasa", "Wood"))];
 
-        var cut = Render<PractitionerDirectoryPage>();
+        var cut = RenderPage();
         cut.Find(".dms-trigger").Click();
 
-        cut.WaitForAssertion(() => Assert.NotEmpty(cut.FindAll(".pd-row")));
+        cut.WaitForAssertion(() => Assert.NotEmpty(cut.FindAll(".cc")));
         cut.WaitForAssertion(() => Assert.NotEmpty(cut.FindAll(".dms-dot")));
         foreach (var name in new[] { "Wood", "Fire", "Earth", "Metal", "Water" })
             Assert.DoesNotContain(name, cut.Markup);
@@ -782,19 +771,20 @@ public sealed class PractitionerDirectoryPageTests : FlowOSTestContext
         ];
 
         Navigation.NavigateTo("/practitioners?feed=studios");
-        var cut = Render<PractitionerDirectoryPage>();
+        var cut = RenderPage();
 
-        cut.WaitForAssertion(() => Assert.Equal(2, cut.FindAll(".pd-section .pd-row").Count));
-        var rows = cut.FindAll(".pd-section .pd-row");
+        cut.WaitForAssertion(() => Assert.Equal(2, cut.FindAll(".cc--space").Count));
+        var rows = cut.FindAll(".cc--space");
         // #3720 — the FRONT DOOR, not the schedule. This assertion read "/s/{slug}/classes" until the
         // row was repointed: the bare route did not exist when this section shipped, #3629 built it,
         // and nothing repointed the row — so every listed studio skipped the page that says what the
         // studio is, and the only route to its published content pages with it.
-        Assert.Equal("/s/sunrise-yoga", rows[0].GetAttribute("href"));
-        Assert.Equal("/s/riverside-pilates", rows[1].GetAttribute("href"));
+        Assert.Equal("/s/sunrise-yoga", rows[0].QuerySelector("a.cc-cover")!.GetAttribute("href"));
+        Assert.Equal("/s/riverside-pilates", rows[1].QuerySelector("a.cc-cover")!.GetAttribute("href"));
         // A studio with no locality set shows only its name — the row must not blow up or show an
         // empty <span>.
-        Assert.Single(cut.FindAll(".pd-row-loc"));
+        Assert.Contains("Kyiv", rows[0].QuerySelector(".cc-eyebrow")!.TextContent);
+        Assert.DoesNotContain("·", rows[1].QuerySelector(".cc-eyebrow")!.TextContent.Replace("Directory.Card.Studio", ""));
     }
 
     // #5490 — a studio row carries its own avatar, squircle-clad (component-canon §6: place, not
@@ -811,21 +801,21 @@ public sealed class PractitionerDirectoryPageTests : FlowOSTestContext
         ];
 
         Navigation.NavigateTo("/practitioners?feed=studios");
-        var cut = Render<PractitionerDirectoryPage>();
+        var cut = RenderPage();
 
         cut.WaitForAssertion(() =>
         {
-            var slots = cut.FindAll(".pd-section .pd-row-av");
+            var slots = cut.FindAll(".cc--space .cc-av");
             Assert.Equal(2, slots.Count);
 
-            Assert.Contains("pd-row-av--sq", slots[0].GetAttribute("class"));
+            Assert.Contains("cc-av--sq", slots[0].GetAttribute("class"));
             var photoSlot = slots[0];
             var img = photoSlot.QuerySelector("image");
             Assert.NotNull(img);
             Assert.Equal("/media/t.logo123", img!.GetAttribute("href"));
             Assert.Null(photoSlot.QuerySelector("text"));
 
-            Assert.Contains("pd-row-av--sq", slots[1].GetAttribute("class"));
+            Assert.Contains("cc-av--sq", slots[1].GetAttribute("class"));
             var initialSlot = slots[1];
             Assert.Null(initialSlot.QuerySelector("image"));
             Assert.Equal("R", initialSlot.QuerySelector("text")!.TextContent);
@@ -839,7 +829,7 @@ public sealed class PractitionerDirectoryPageTests : FlowOSTestContext
         _studios.Items = [];
 
         Navigation.NavigateTo("/practitioners?feed=studios");
-        var cut = Render<PractitionerDirectoryPage>();
+        var cut = RenderPage();
 
         cut.WaitForAssertion(() => Assert.NotEmpty(cut.FindAll(".pd-section .pd-note")));
         Assert.Empty(cut.FindAll(".pd-section .pd-key"));
@@ -854,7 +844,7 @@ public sealed class PractitionerDirectoryPageTests : FlowOSTestContext
         Services.AddSingleton<ILoggerProvider>(log);
 
         Navigation.NavigateTo("/practitioners?feed=studios");
-        var cut = Render<PractitionerDirectoryPage>();
+        var cut = RenderPage();
 
         cut.WaitForAssertion(() => Assert.Single(cut.FindAll(".pd-section [role=alert]")));
         // #6706 — the Studios feed failing says nothing about Practitioners: that feed is simply not open,
@@ -878,7 +868,7 @@ public sealed class PractitionerDirectoryPageTests : FlowOSTestContext
         _studios.HasMore = true;
 
         Navigation.NavigateTo("/practitioners?feed=studios");
-        var cut = Render<PractitionerDirectoryPage>();
+        var cut = RenderPage();
         cut.WaitForAssertion(() => Assert.Single(cut.FindAll(".pd-section .pd-more")));
         Assert.Equal(24, _studios.LastTake);
 
@@ -893,7 +883,7 @@ public sealed class PractitionerDirectoryPageTests : FlowOSTestContext
     {
         _studios.Localities = ["Kyiv", "Lviv"];
 
-        var cut = Render<PractitionerDirectoryPage>();
+        var cut = RenderPage();
 
         // #6716 — an OptionPicker: a leading «All» chip, then one per locality.
         cut.WaitForAssertion(() => Assert.Equal(3, cut.FindAll(".pd-city .opt-chip").Count));
@@ -906,7 +896,7 @@ public sealed class PractitionerDirectoryPageTests : FlowOSTestContext
     {
         _studios.Localities = [];
 
-        var cut = Render<PractitionerDirectoryPage>();
+        var cut = RenderPage();
 
         cut.WaitForAssertion(() => Assert.NotEmpty(cut.FindAll(".pd-filter")));
         Assert.Empty(cut.FindAll(".pd-city"));
@@ -917,7 +907,7 @@ public sealed class PractitionerDirectoryPageTests : FlowOSTestContext
     {
         _studios.Localities = ["Kyiv", "Lviv"];
 
-        var cut = Render<PractitionerDirectoryPage>();
+        var cut = RenderPage();
         cut.WaitForAssertion(() => Assert.Equal(3, cut.FindAll(".pd-city .opt-chip").Count));
 
         cut.FindAll(".pd-city .opt-chip")[1].Click(); // Kyiv
@@ -934,7 +924,7 @@ public sealed class PractitionerDirectoryPageTests : FlowOSTestContext
         _studios.Localities = ["Kyiv", "Lviv"];
 
         Navigation.NavigateTo("/practitioners?feed=studios");
-        var cut = Render<PractitionerDirectoryPage>();
+        var cut = RenderPage();
         cut.WaitForAssertion(() => Assert.Equal(3, cut.FindAll(".pd-city .opt-chip").Count));
 
         cut.FindAll(".pd-city .opt-chip")[1].Click(); // Kyiv
@@ -950,7 +940,7 @@ public sealed class PractitionerDirectoryPageTests : FlowOSTestContext
     [Fact]
     public void NameSearch_IsCarriedInTheUrl_AndReachesThePractitionerQuery()
     {
-        var cut = Render<PractitionerDirectoryPage>();
+        var cut = RenderPage();
         cut.WaitForAssertion(() => Assert.Single(cut.FindAll(".pd-search-input")));
 
         cut.Find(".pd-search-input").Change("  Olena ");
@@ -964,7 +954,7 @@ public sealed class PractitionerDirectoryPageTests : FlowOSTestContext
     {
         Navigation.NavigateTo("/practitioners?q=Olena");
 
-        var cut = Render<PractitionerDirectoryPage>();
+        var cut = RenderPage();
 
         cut.WaitForAssertion(() => Assert.Equal("Olena", _discover.LastNameContains));
         Assert.Equal("Olena", cut.Find(".pd-search-input").GetAttribute("value"));
@@ -974,7 +964,7 @@ public sealed class PractitionerDirectoryPageTests : FlowOSTestContext
     public void NameSearch_Emptied_DropsTheParameter()
     {
         Navigation.NavigateTo("/practitioners?q=Olena");
-        var cut = Render<PractitionerDirectoryPage>();
+        var cut = RenderPage();
         cut.WaitForAssertion(() => Assert.Equal("Olena", _discover.LastNameContains));
 
         cut.Find(".pd-search-input").Change("");
@@ -992,7 +982,7 @@ public sealed class PractitionerDirectoryPageTests : FlowOSTestContext
         _studios.Localities = ["Kyiv", "Lviv", "Odesa"];
         Navigation.NavigateTo("/practitioners?locality=Kyiv");
 
-        var cut = Render<PractitionerDirectoryPage>();
+        var cut = RenderPage();
 
         cut.WaitForAssertion(() => Assert.Equal(4, cut.FindAll(".pd-city .opt-chip").Count));
         var chips = cut.FindAll(".pd-city .opt-chip");
@@ -1010,7 +1000,7 @@ public sealed class PractitionerDirectoryPageTests : FlowOSTestContext
         _studios.Localities = ["Kyiv", "Lviv"];
         Navigation.NavigateTo("/practitioners?locality=Kyiv");
 
-        var cut = Render<PractitionerDirectoryPage>();
+        var cut = RenderPage();
 
         cut.WaitForAssertion(() => Assert.Equal(3, cut.FindAll(".pd-city .opt-seg .opt-chip").Count));
         Assert.Equal("true", cut.FindAll(".pd-city .opt-chip")[1].GetAttribute("aria-checked"));
@@ -1018,37 +1008,34 @@ public sealed class PractitionerDirectoryPageTests : FlowOSTestContext
         Assert.Empty(cut.FindAll(".pd-city .opt-chip svg"));
     }
 
-    // #6675 — every row states what a click does, and the row itself stays the one link.
+    // #7574 — a teacher's card has two ways in: the cover (the head of /p) and the «Сторінка →» key; neither is a bare
+    // wrapper link around the rows, so a nearest-class key can never be nested inside another anchor.
     [Fact]
-    public void Rows_CarryADecorativeChevron_NoTextLabel_InsideTheSingleLink()
+    public void TeacherCard_LinksItsCoverAndItsPageKey_ToThePublicProfile()
     {
         _discover.Results = [Result("Olena Kravets", "olena-kravets", ("Vinyasa", "Wood"))];
 
-        var cut = Render<PractitionerDirectoryPage>();
+        var cut = RenderPage();
 
         cut.WaitForAssertion(() => Assert.Single(PractitionerRows(cut)));
-        var person = PractitionerRows(cut).Single();
-        Assert.Equal("a", person.TagName.ToLowerInvariant());
-        var go = person.QuerySelector(".pd-row-go")!;
-        Assert.Equal("true", go.GetAttribute("aria-hidden"));
-        Assert.NotNull(go.QuerySelector("svg"));
-        Assert.True(string.IsNullOrWhiteSpace(go.TextContent));
-
-        Assert.Empty(person.QuerySelectorAll("a, button"));
+        var card = PractitionerRows(cut).Single();
+        Assert.Equal("article", card.TagName.ToLowerInvariant());
+        Assert.Equal("/p/olena-kravets", card.QuerySelector("a.cc-cover")!.GetAttribute("href"));
+        Assert.Equal("/p/olena-kravets", card.QuerySelector("a.cc-page")!.GetAttribute("href"));
+        Assert.Empty(card.QuerySelectorAll("a a"));
     }
 
     [Fact]
-    public void StudioRow_CarriesADecorativeChevron_NoTextLabel()
+    public void SpaceCard_LinksItsCoverAndItsPageKey_ToTheFrontDoor()
     {
         _studios.Items = [new StudioDirectoryListItemDto("Sunrise Yoga Studio", "sunrise-yoga", "Kyiv")];
 
         Navigation.NavigateTo("/practitioners?feed=studios");
-        var cut = Render<PractitionerDirectoryPage>();
+        var cut = RenderPage();
 
-        cut.WaitForAssertion(() => Assert.Single(cut.FindAll(".pd-section .pd-row")));
-        var go = cut.Find(".pd-section .pd-row .pd-row-go");
-        Assert.Equal("true", go.GetAttribute("aria-hidden"));
-        Assert.True(string.IsNullOrWhiteSpace(go.TextContent));
+        cut.WaitForAssertion(() => Assert.Single(cut.FindAll(".cc--space")));
+        Assert.Equal("/s/sunrise-yoga", cut.Find(".cc--space a.cc-cover").GetAttribute("href"));
+        Assert.Equal("/s/sunrise-yoga", cut.Find(".cc--space a.cc-page").GetAttribute("href"));
     }
 
     // #6675 — the filtered-empty state names the filters that are actually active, and only those.
@@ -1059,7 +1046,7 @@ public sealed class PractitionerDirectoryPageTests : FlowOSTestContext
         _studios.Localities = ["Kyiv"];
         Navigation.NavigateTo("/practitioners?q=Zzz&locality=Kyiv");
 
-        var cut = Render<PractitionerDirectoryPage>();
+        var cut = RenderPage();
 
         cut.WaitForAssertion(() => Assert.NotEmpty(cut.FindAll(".pd-relax")));
         var relax = cut.Find(".pd-relax").TextContent;
@@ -1073,7 +1060,7 @@ public sealed class PractitionerDirectoryPageTests : FlowOSTestContext
     {
         _discover.Results = [];
         Navigation.NavigateTo("/practitioners?q=Zzz");
-        var cut = Render<PractitionerDirectoryPage>();
+        var cut = RenderPage();
         cut.WaitForAssertion(() => Assert.Single(ResultKeys(cut)));
 
         ResultKeys(cut).Single().Click();
@@ -1087,7 +1074,7 @@ public sealed class PractitionerDirectoryPageTests : FlowOSTestContext
         _studios.Localities = ["Kyiv", "Lviv"];
         Navigation.NavigateTo("/practitioners?locality=kyiv");
 
-        var cut = Render<PractitionerDirectoryPage>();
+        var cut = RenderPage();
 
         cut.WaitForAssertion(() => Assert.Equal(3, cut.FindAll(".pd-city .opt-chip").Count));
         Assert.Equal("true", cut.FindAll(".pd-city .opt-chip")[1].GetAttribute("aria-checked"));
@@ -1100,7 +1087,7 @@ public sealed class PractitionerDirectoryPageTests : FlowOSTestContext
         _discover.Results = [Result("Olena Kravets", "olena-kravets", ("Vinyasa", "Wood"))];
         Navigation.NavigateTo("/practitioners?locality=Nowhere");
 
-        var cut = Render<PractitionerDirectoryPage>();
+        var cut = RenderPage();
 
         cut.WaitForAssertion(() => Assert.Single(PractitionerRows(cut)));
         Assert.Null(_discover.LastLocality);
@@ -1112,7 +1099,7 @@ public sealed class PractitionerDirectoryPageTests : FlowOSTestContext
     {
         _studios.Localities = ["Kyiv"];
 
-        var cut = Render<PractitionerDirectoryPage>();
+        var cut = RenderPage();
 
         cut.WaitForAssertion(() => Assert.Equal(2, cut.FindAll(".pd-city .opt-chip").Count));
         Assert.Empty(cut.FindAll(".pd-city .op-static"));
@@ -1124,7 +1111,7 @@ public sealed class PractitionerDirectoryPageTests : FlowOSTestContext
         _studios.Localities = ["Kyiv"];
 
         Navigation.NavigateTo("/practitioners?locality=Kyiv");
-        var cut = Render<PractitionerDirectoryPage>();
+        var cut = RenderPage();
         cut.WaitForAssertion(() => Assert.Equal("true", cut.FindAll(".pd-city .opt-chip")[1].GetAttribute("aria-checked")));
 
         cut.FindAll(".pd-city .opt-chip")[0].Click(); // «All»
@@ -1140,7 +1127,7 @@ public sealed class PractitionerDirectoryPageTests : FlowOSTestContext
         _studios.Items = [new StudioDirectoryListItemDto("Sunrise Yoga Studio", "sunrise-yoga", "Kyiv")];
 
         Navigation.NavigateTo("/practitioners?feed=studios&locality=Kyiv");
-        var cut = Render<PractitionerDirectoryPage>();
+        var cut = RenderPage();
 
         // The FIRST studios read the page ever issues must already carry the locality — not an
         // unfiltered read followed by a second, filtered one.
@@ -1156,7 +1143,7 @@ public sealed class PractitionerDirectoryPageTests : FlowOSTestContext
         _studios.Items = [];
 
         Navigation.NavigateTo("/practitioners?feed=studios&locality=Kyiv");
-        var cut = Render<PractitionerDirectoryPage>();
+        var cut = RenderPage();
 
         cut.WaitForAssertion(() => Assert.Single(cut.FindAll(".pd-section .pd-key")));
         Assert.DoesNotContain("No studios have opened", cut.Find(".pd-section .pd-note").TextContent);
@@ -1165,19 +1152,22 @@ public sealed class PractitionerDirectoryPageTests : FlowOSTestContext
     // ---- #6706 — two feeds, one ring --------------------------------------------------------------
 
     [Fact]
-    public void DefaultFeed_IsTeachers_ReadsNoStudios_AndRingNamesBothFeeds()
+    public void DefaultFeed_IsAll_ReadsBothLists_AndTheSwitcherNamesThreeCells()
     {
         _discover.Results = [Result("Olena Kravets", "olena-kravets", ("Vinyasa", "Wood"))];
 
-        var cut = Render<PractitionerDirectoryPage>();
+        var cut = RenderAll();
 
-        cut.WaitForAssertion(() => Assert.Single(PractitionerRows(cut)));
-        Assert.Empty(_studios.AddressLocalityCallHistory);
-        Assert.Empty(cut.FindAll(".pd-section"));
-        Assert.Contains("Instructors", cut.Find(".fr-active").TextContent);
-        Assert.Contains("Learning spaces", cut.Find(".fr-peek").TextContent);
-        Assert.NotEmpty(cut.FindAll(".pd-search"));
-        Assert.NotEmpty(cut.FindAll(".pd-filter"));
+        cut.WaitForAssertion(() =>
+        {
+            Assert.Single(cut.FindAll(".cc--person"));
+            Assert.Single(cut.FindAll(".cc--space"));
+        });
+        var tabs = cut.FindAll(".pd-switch [role=tab]");
+        Assert.Equal(3, tabs.Count);
+        Assert.Equal(["true", "false", "false"], tabs.Select(t => t.GetAttribute("aria-selected")));
+        Assert.Empty(cut.FindAll(".pd-search"));
+        Assert.Empty(cut.FindAll(".pd-filter"));
     }
 
     [Fact]
@@ -1187,15 +1177,15 @@ public sealed class PractitionerDirectoryPageTests : FlowOSTestContext
         _studios.Items = [new StudioDirectoryListItemDto("Sunrise Yoga Studio", "sunrise-yoga", "Kyiv")];
 
         Navigation.NavigateTo("/practitioners?feed=studios");
-        var cut = Render<PractitionerDirectoryPage>();
+        var cut = RenderPage();
 
-        cut.WaitForAssertion(() => Assert.Single(cut.FindAll(".pd-section .pd-row")));
+        cut.WaitForAssertion(() => Assert.Single(cut.FindAll(".cc--space")));
         Assert.Equal(0, _discover.LastPageSize);
         Assert.Empty(PractitionerRows(cut));
         Assert.Empty(cut.FindAll(".pd-search"));
         Assert.Empty(cut.FindAll(".pd-filter"));
         Assert.Equal(2, cut.FindAll(".pd-city .opt-chip").Count); // «All» + Kyiv
-        Assert.Contains("Learning spaces", cut.Find(".fr-active").TextContent);
+        Assert.Equal("2", cut.FindAll(".pd-switch [role=tab]").Select((t, i) => (t, i)).Single(x => x.t.GetAttribute("aria-selected") == "true").i.ToString());
     }
 
     // ---- #6720 — phone-only filter toggle, per-feed epilogue -------------------------------------
@@ -1207,7 +1197,7 @@ public sealed class PractitionerDirectoryPageTests : FlowOSTestContext
     {
         _discover.Results = [Result("Olena Kravets", "olena-kravets", ("Vinyasa", "Wood"))];
 
-        var cut = Render<PractitionerDirectoryPage>();
+        var cut = RenderPage();
         cut.WaitForAssertion(() => Assert.Single(PractitionerRows(cut)));
 
         var toggle = cut.Find(".pd-filters-toggle");
@@ -1232,7 +1222,7 @@ public sealed class PractitionerDirectoryPageTests : FlowOSTestContext
         _discover.Results = [Result("Olena Kravets", "olena-kravets", ("Vinyasa", "Wood"))];
 
         Navigation.NavigateTo("/practitioners?q=olena&locality=Kyiv&disciplines=Vinyasa,Flow");
-        var cut = Render<PractitionerDirectoryPage>();
+        var cut = RenderPage();
         cut.WaitForAssertion(() => Assert.Single(PractitionerRows(cut)));
 
         var summary = cut.Find(".pd-filters-sum").TextContent;
@@ -1250,7 +1240,7 @@ public sealed class PractitionerDirectoryPageTests : FlowOSTestContext
     {
         _discover.Results = [Result("Olena Kravets", "olena-kravets", ("Vinyasa", "Wood"))];
 
-        var cut = Render<PractitionerDirectoryPage>();
+        var cut = RenderPage();
         cut.WaitForAssertion(() => Assert.Single(PractitionerRows(cut)));
 
         Assert.Equal("", cut.Find(".pd-filters-sum").TextContent);
@@ -1265,8 +1255,8 @@ public sealed class PractitionerDirectoryPageTests : FlowOSTestContext
         _studios.Items = [new StudioDirectoryListItemDto("Sunrise Yoga Studio", "sunrise-yoga", "Kyiv")];
 
         Navigation.NavigateTo("/practitioners?feed=studios&q=olena&locality=Kyiv&disciplines=Vinyasa");
-        var cut = Render<PractitionerDirectoryPage>();
-        cut.WaitForAssertion(() => Assert.Single(cut.FindAll(".pd-section .pd-row")));
+        var cut = RenderPage();
+        cut.WaitForAssertion(() => Assert.Single(cut.FindAll(".cc--space")));
 
         Assert.Equal("Kyiv", cut.Find(".pd-filters-sum").TextContent);
     }
@@ -1279,8 +1269,8 @@ public sealed class PractitionerDirectoryPageTests : FlowOSTestContext
         _studios.Localities = [];
 
         Navigation.NavigateTo("/practitioners?feed=studios");
-        var cut = Render<PractitionerDirectoryPage>();
-        cut.WaitForAssertion(() => Assert.Single(cut.FindAll(".pd-section .pd-row")));
+        var cut = RenderPage();
+        cut.WaitForAssertion(() => Assert.Single(cut.FindAll(".cc--space")));
 
         Assert.NotEmpty(cut.FindAll(".pd-filters-toggle"));
         Assert.NotEmpty(cut.FindAll(".pd-cond"));
@@ -1293,9 +1283,9 @@ public sealed class PractitionerDirectoryPageTests : FlowOSTestContext
     public void SupplyEntry_UnderTheStudiosFeed_CarriesTheHostIntent()
     {
         Navigation.NavigateTo("/practitioners?feed=studios");
-        var cut = Render<PractitionerDirectoryPage>();
+        var cut = RenderPage();
 
-        cut.WaitForAssertion(() => Assert.Single(cut.FindAll(".pd-section .pd-row")));
+        cut.WaitForAssertion(() => Assert.Single(cut.FindAll(".cc--space")));
         Assert.Equal(
             "/account/sign-in?mode=register&intent=host",
             cut.Find(".pd-forprac a").GetAttribute("href"));
@@ -1303,25 +1293,28 @@ public sealed class PractitionerDirectoryPageTests : FlowOSTestContext
     }
 
     [Fact]
-    public void UnknownFeedValue_BehavesAsTheTeachersFeed()
+    public void UnknownFeedValue_BehavesAsAll()
     {
         _discover.Results = [Result("Olena Kravets", "olena-kravets", ("Vinyasa", "Wood"))];
 
         Navigation.NavigateTo("/practitioners?feed=nonsense");
-        var cut = Render<PractitionerDirectoryPage>();
+        var cut = RenderPage();
 
-        cut.WaitForAssertion(() => Assert.Single(PractitionerRows(cut)));
-        Assert.Empty(_studios.AddressLocalityCallHistory);
+        cut.WaitForAssertion(() =>
+        {
+            Assert.Single(PractitionerRows(cut));
+            Assert.Single(cut.FindAll(".cc--space"));
+        });
     }
 
     [Fact]
-    public void RingPeek_SwitchesToStudios_KeepingEveryFilter()
+    public void Switcher_ToSpaces_KeepsEveryFilter()
     {
-        Navigation.NavigateTo("/practitioners?q=Olena&locality=Kyiv&disciplines=Vinyasa");
-        var cut = Render<PractitionerDirectoryPage>();
-        cut.WaitForAssertion(() => Assert.NotEmpty(cut.FindAll(".fr-peek")));
+        Navigation.NavigateTo("/practitioners?feed=teachers&q=Olena&locality=Kyiv&disciplines=Vinyasa");
+        var cut = RenderPage();
+        cut.WaitForAssertion(() => Assert.Equal(3, cut.FindAll(".pd-switch [role=tab]").Count));
 
-        cut.Find(".fr-peek").Click();
+        cut.FindAll(".pd-switch [role=tab]")[2].Click();
 
         cut.WaitForAssertion(() => Assert.Contains("feed=studios", Navigation.Uri));
         Assert.Contains("q=Olena", Navigation.Uri);
@@ -1330,13 +1323,13 @@ public sealed class PractitionerDirectoryPageTests : FlowOSTestContext
     }
 
     [Fact]
-    public void RingPeek_BackToTeachers_DropsOnlyTheFeedParameter()
+    public void Switcher_ToAll_DropsOnlyTheFeedParameter()
     {
         Navigation.NavigateTo("/practitioners?feed=studios&q=Olena&locality=Kyiv");
-        var cut = Render<PractitionerDirectoryPage>();
-        cut.WaitForAssertion(() => Assert.NotEmpty(cut.FindAll(".fr-peek")));
+        var cut = RenderPage();
+        cut.WaitForAssertion(() => Assert.Equal(3, cut.FindAll(".pd-switch [role=tab]").Count));
 
-        cut.Find(".fr-peek").Click();
+        cut.FindAll(".pd-switch [role=tab]")[0].Click();
 
         cut.WaitForAssertion(() => Assert.DoesNotContain("feed=", Navigation.Uri));
         Assert.Contains("q=Olena", Navigation.Uri);
@@ -1350,7 +1343,7 @@ public sealed class PractitionerDirectoryPageTests : FlowOSTestContext
         _studios.Items = [];
 
         Navigation.NavigateTo("/practitioners?feed=studios&q=Olena&locality=Kyiv");
-        var cut = Render<PractitionerDirectoryPage>();
+        var cut = RenderPage();
         cut.WaitForAssertion(() => Assert.Single(cut.FindAll(".pd-section .pd-key")));
 
         cut.Find(".pd-section .pd-key").Click();
@@ -1367,13 +1360,197 @@ public sealed class PractitionerDirectoryPageTests : FlowOSTestContext
         _studios.Localities = ["Kyiv"];
 
         Navigation.NavigateTo("/practitioners?disciplines=Qigong&locality=Kyiv");
-        var cut = Render<PractitionerDirectoryPage>();
+        var cut = RenderPage();
         cut.WaitForAssertion(() => Assert.Single(ResultKeys(cut)));
 
         ResultKeys(cut).Single().Click();
 
         cut.WaitForAssertion(() => Assert.DoesNotContain("locality=", Navigation.Uri));
         Assert.DoesNotContain("disciplines=", Navigation.Uri);
+    }
+
+    // ---- #7574 — catalog cards, the switcher, the chips ----------------------------------------------------------------
+
+    private static CatalogClass Class(string title, DateTimeOffset start, int capacity = 10, int free = 4, bool online = false, bool today = false,
+        string? instructor = "Olena", string? studio = "Sunrise Yoga Studio", long? price = 25000) =>
+        new(Guid.NewGuid(), "sunrise-yoga", studio, title, start, start.AddHours(1), instructor, capacity, free, price, online, today);
+
+    private IPublicScheduleClient WithSchedule(Dictionary<Guid, CatalogSubjectSchedule>? byActor = null, Dictionary<Guid, CatalogSubjectSchedule>? byTenant = null)
+    {
+        var client = Substitute.For<IPublicScheduleClient>();
+        client.GetCatalogScheduleAsync(Arg.Any<CatalogScheduleRequest>(), Arg.Any<CancellationToken>())
+            .Returns(new CatalogSchedule(byActor ?? [], byTenant ?? []));
+        Services.AddSingleton(client);
+        return client;
+    }
+
+    [Fact]
+    public void TeacherCard_ShowsItsNearestClasses_AndABookKeyForTheFirst()
+    {
+        var actor = Guid.NewGuid();
+        var first = Class("Evening vinyasa", DateTimeOffset.UtcNow.AddHours(5), today: true);
+        var second = Class("Morning hatha", DateTimeOffset.UtcNow.AddDays(1), free: 0);
+        _discover.Results = [Result("Olena Kravets", "olena-kravets", actor, ("Vinyasa", "Wood"))];
+        WithSchedule(byActor: new() { [actor] = new CatalogSubjectSchedule([first, second], false, true, null) });
+
+        var cut = RenderPage();
+
+        cut.WaitForAssertion(() => Assert.Equal(2, cut.FindAll(".cc--person .cc-row").Count));
+        var titles = cut.FindAll(".cc--person .cc-title").Select(t => t.TextContent);
+        Assert.Equal(["Evening vinyasa", "Morning hatha"], titles);
+        Assert.Equal(first.BookingHref, cut.Find(".cc--person a.cc-key").GetAttribute("href"));
+        // Full class → the waitlist, not a price (D36-P2).
+        Assert.Matches("(?i)waitlist|У чергу", cut.FindAll(".cc--person .cc-side")[1].TextContent);
+    }
+
+    [Fact]
+    public void TeacherCard_WithNoClass_HasNoRowsAndNoBookKey_OnlyThePageKey()
+    {
+        _discover.Results = [Result("Olena Kravets", "olena-kravets", ("Vinyasa", "Wood"))];
+        WithSchedule();
+
+        var cut = RenderPage();
+
+        cut.WaitForAssertion(() => Assert.Single(PractitionerRows(cut)));
+        Assert.Empty(cut.FindAll(".cc-row"));
+        Assert.Empty(cut.FindAll("a.cc-key"));
+        Assert.Single(cut.FindAll("a.cc-page"));
+    }
+
+    [Fact]
+    public void AllCell_ReadsTheScheduleOnce_ForEveryTeacherAndEverySpaceOnScreen()
+    {
+        var actor = Guid.NewGuid();
+        var tenant = Guid.NewGuid();
+        _discover.Results = [Result("Olena Kravets", "olena-kravets", actor, ("Vinyasa", "Wood"))];
+        _studios.Items = [new StudioDirectoryListItemDto("Sunrise Yoga Studio", "sunrise-yoga", "Kyiv", null, tenant)];
+        var client = WithSchedule();
+
+        var cut = RenderAll();
+
+        cut.WaitForAssertion(() => Assert.Equal(2, cut.FindAll(".cc").Count));
+        client.Received(1).GetCatalogScheduleAsync(
+            Arg.Is<CatalogScheduleRequest>(r => r.ActorIds.Contains(actor) && r.TenantIds.Contains(tenant)), Arg.Any<CancellationToken>());
+    }
+
+    [Fact]
+    public void AllCell_OrdersByTheNearestClass_AndPutsCardsWithoutOneLast()
+    {
+        var soon = Guid.NewGuid();
+        var later = Guid.NewGuid();
+        var spaceTenant = Guid.NewGuid();
+        _discover.Results =
+        [
+            Result("Later Teacher", "later", later, ("Vinyasa", "Wood")),
+            Result("Soon Teacher", "soon", soon, ("Vinyasa", "Wood")),
+            Result("Idle Teacher", "idle", ("Vinyasa", "Wood")),
+        ];
+        _studios.Items = [new StudioDirectoryListItemDto("Middle Space", "middle", null, null, spaceTenant)];
+        var now = DateTimeOffset.UtcNow;
+        WithSchedule(
+            new()
+            {
+                [soon] = new CatalogSubjectSchedule([Class("a", now.AddHours(1))], false, false, null),
+                [later] = new CatalogSubjectSchedule([Class("b", now.AddHours(9))], false, false, null),
+            },
+            new() { [spaceTenant] = new CatalogSubjectSchedule([Class("c", now.AddHours(4))], false, false, null) });
+
+        var cut = RenderAll();
+
+        cut.WaitForAssertion(() => Assert.Equal(4, cut.FindAll(".cc").Count));
+        Assert.Equal(["Soon Teacher", "Middle Space", "Later Teacher", "Idle Teacher"], cut.FindAll(".cc-name").Select(n => n.TextContent));
+    }
+
+    [Fact]
+    public void OnlineChip_KeepsOnlyThoseWithAnOnlineClass_AndSaysItIsPressed()
+    {
+        var online = Guid.NewGuid();
+        var offline = Guid.NewGuid();
+        _discover.Results =
+        [
+            Result("Online Teacher", "on", online, ("Vinyasa", "Wood")),
+            Result("Offline Teacher", "off", offline, ("Vinyasa", "Wood")),
+        ];
+        WithSchedule(new()
+        {
+            [online] = new CatalogSubjectSchedule([Class("z", DateTimeOffset.UtcNow.AddHours(2), online: true)], true, false, null),
+            [offline] = new CatalogSubjectSchedule([Class("y", DateTimeOffset.UtcNow.AddHours(2))], false, false, null),
+        });
+        Navigation.NavigateTo("/practitioners?feed=teachers&online=1");
+
+        var cut = RenderPage();
+
+        cut.WaitForAssertion(() => Assert.Equal(["Online Teacher"], cut.FindAll(".cc-name").Select(n => n.TextContent)));
+        Assert.Equal("true", cut.FindAll(".pd-chip")[0].GetAttribute("aria-pressed"));
+        Assert.Equal("false", cut.FindAll(".pd-chip")[1].GetAttribute("aria-pressed"));
+    }
+
+    [Fact]
+    public void RentalChip_LeavesOnlySpacesThatLetHallsByTheHour_AndTheirCardShowsFreeWindows()
+    {
+        var hourly = Guid.NewGuid();
+        var classOnly = Guid.NewGuid();
+        _discover.Results = [Result("Olena Kravets", "olena-kravets", ("Vinyasa", "Wood"))];
+        _studios.Items =
+        [
+            new StudioDirectoryListItemDto("Hall Line", "line", "Kyiv", null, hourly),
+            new StudioDirectoryListItemDto("Class Studio", "classes", "Kyiv", null, classOnly),
+        ];
+        var start = DateTimeOffset.UtcNow.AddHours(3);
+        var window = new CatalogFreeWindow(Guid.NewGuid(), "Small hall", start, start.AddHours(3), 25000, IsEvening: false);
+        WithSchedule(byTenant: new()
+        {
+            [hourly] = new CatalogSubjectSchedule([], false, false, new CatalogRental(2, 14, 25000, 6, [window])),
+            [classOnly] = new CatalogSubjectSchedule([Class("c", start)], false, false, null),
+        });
+        Navigation.NavigateTo("/practitioners?feed=all&rental=1");
+
+        var cut = RenderPage();
+
+        cut.WaitForAssertion(() => Assert.Equal(["Hall Line"], cut.FindAll(".cc-name").Select(n => n.TextContent)));
+        Assert.Empty(PractitionerRows(cut));
+        Assert.Single(cut.FindAll(".cc--space .cc-row"));
+        Assert.Contains("Small hall", cut.Find(".cc--space .cc-title").TextContent);
+        Assert.Matches("(?i)free time|вільний час", cut.Find(".cc--space a.cc-key").TextContent);
+        Assert.Equal("/s/line", cut.Find(".cc--space a.cc-key").GetAttribute("href"));
+    }
+
+    [Fact]
+    public void ChipClick_WritesItToTheUrl_KeepingTheFeed()
+    {
+        Navigation.NavigateTo("/practitioners?feed=teachers");
+        var cut = RenderPage();
+        cut.WaitForAssertion(() => Assert.NotEmpty(cut.FindAll(".pd-chip")));
+
+        cut.FindAll(".pd-chip")[1].Click();
+
+        cut.WaitForAssertion(() => Assert.Contains("today=1", Navigation.Uri));
+        Assert.Contains("feed=teachers", Navigation.Uri);
+    }
+
+    [Fact]
+    public void TeachersCell_OffersNoRentalChip()
+    {
+        Navigation.NavigateTo("/practitioners?feed=teachers");
+        var cut = RenderPage();
+
+        cut.WaitForAssertion(() => Assert.NotEmpty(cut.FindAll(".pd-chip")));
+        Assert.Equal(2, cut.FindAll(".pd-chip").Count);
+    }
+
+    [Fact]
+    public void ScheduleFailure_StillShowsTheCards_WithoutRows()
+    {
+        _discover.Results = [Result("Olena Kravets", "olena-kravets", ("Vinyasa", "Wood"))];
+        var client = Substitute.For<IPublicScheduleClient>();
+        client.GetCatalogScheduleAsync(Arg.Any<CatalogScheduleRequest>(), Arg.Any<CancellationToken>())
+            .Returns<CatalogSchedule>(_ => throw new InvalidOperationException("schedule.unavailable"));
+        Services.AddSingleton(client);
+
+        var cut = RenderPage();
+
+        cut.WaitForAssertion(() => Assert.Single(PractitionerRows(cut)));
+        Assert.Empty(cut.FindAll(".cc-row"));
     }
 
     private static PractitionerSearchResultReadModel Result(

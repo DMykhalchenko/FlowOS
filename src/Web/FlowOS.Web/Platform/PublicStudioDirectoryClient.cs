@@ -15,7 +15,10 @@ public sealed record StudioDirectoryListItemDto(
     // #5490 — LogoRef is an opaque media key, never a URL (Tenant.LogoRef), same convention as
     // StudioPublicHomeClient/PublicScheduleClient's own projection of it. Resolved straight off the
     // Tenant row already read here, so batching costs nothing beyond adding the column to the select.
-    string? LogoRef = null);
+    string? LogoRef = null,
+    // #7574 — the join key of the catalog's batch schedule read (CatalogScheduleRequest.TenantIds); the catalog card is the head of /s and
+    // its nearest classes belong to this tenant. Trailing and defaulted: the positional test fakes stay valid.
+    Guid TenantId = default);
 
 public interface IPublicStudioDirectoryClient
 {
@@ -122,7 +125,7 @@ public sealed class PublicStudioDirectoryClient : IPublicStudioDirectoryClient
             listable = listable.Take(take).ToList();
         }
 
-        return (listable.Select(t => new StudioDirectoryListItemDto(t.Name, t.Slug, t.AddressLocality, t.LogoRef)).ToList(), hasMore);
+        return (listable.Select(t => new StudioDirectoryListItemDto(t.Name, t.Slug, t.AddressLocality, t.LogoRef, t.Id.Value)).ToList(), hasMore);
     }
 
     // #3888 — unpaged, same shape as GetAllListableStudiosAsync: the option list a filter offers must

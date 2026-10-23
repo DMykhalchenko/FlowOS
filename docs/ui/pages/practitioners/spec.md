@@ -12,7 +12,7 @@
 | **Board** | `canvas/PractitionersPhone.html`, `canvas/Practitioners.html` — via [`board-index.md`](../../redesign/board-index.md); the old `mockup.html` was removed (#8174) |
 | **Эталон** | TRC-UI-PUBLIC-PAGE-001 |
 | **Canon** | page-canon §8 (required states) · §8a *Content Hub hosted page* (the discovery graph this page is the entry to) · component-canon §2 (discipline/element colour) |
-| **Status** | spec-first for #3599 (epic #3598); studios section spec-first for #3610; location filter spec-first for #3888; filter bar layout for #5488 (epic #4977); entry by intent for #6675 (epic #6670); **two feeds switched by a `FlowRing` for #6706** — reverses #6675's rejection of a Studios tab; **collapsible filter bar on phones, per-feed centred epilogue, «Навчальні простори» for #6720** |
+| **Status** | catalog cards + «Усі» switcher for #7574 (D36); spec-first for #3599 (epic #3598); studios section spec-first for #3610; location filter spec-first for #3888; filter bar layout for #5488 (epic #4977); entry by intent for #6675 (epic #6670); **two feeds switched by a `FlowRing` for #6706** — reverses #6675's rejection of a Studios tab; **collapsible filter bar on phones, per-feed centred epilogue, «Навчальні простори» for #6720** |
 
 ## Purpose
 
@@ -239,6 +239,52 @@ feed has; clearing `q`/`disciplines` there would change a feed the visitor is no
 **Not added:** counts on the ring cells, a third cell, sticky ring, swipe-between-feeds beyond what
 `FlowRing` already does, and any new read or richer row (city / next class — still rejected, *Entry by
 intent → Row shape*).
+
+## Catalog cards and the «Усі» switcher (#7574, D36-P1…P4, DEC-311)
+
+**Board:** `canvas/PractitionersPhone.html` (390 px), `canvas/Practitioners.html` (1440 px) — via `board-index.md`. This section
+**supersedes** *Two feeds, one ring* (#6706) and the row shapes of *Entry by intent* and *Studios section*: the page is one catalog
+whose switcher has three cells and whose entry is a card, not a row. Everything those sections say about filters, paging, empty/error
+states, the epilogue and the URL keeps holding unless this section says otherwise.
+
+**Switcher.** `Усі · Викладачі · Простори` (`role="tablist"`, the board's pill). `?feed=` is absent for «Усі» (the default, the canonical
+URL), `teachers` or `studios`; `?feed=studios` keeps meaning what it meant. A cell carries a count on the board (171 / 77). **No count is
+drawn**: neither list has a total read (*Result count*), and a number that means «loaded so far» would be a wrong number. Revisit with a
+total-count read; tracked separately.
+
+**Card = the head of `/p` or `/s`** (D36-P2/P3): a dark cover, a round avatar (teacher) or a square sign (space) over it, the eyebrow
+(`Викладач · місто · N років` / `Студія · район`), the name, the disciplines, then **up to two nearest classes** and the key row
+(«Записатися — найближче …» + «Сторінка →»). A card shows only what the page shows — no catalog-only fields. Data comes from the head
+of the page itself: city and years from the practitioner profile (#7572), the locality from the tenant, the classes from
+`IPublicScheduleClient.GetCatalogScheduleAsync` — **one batch read for the whole window** (#7573), never one per card.
+
+**Not drawn yet (no source, so no pixel — each is its own issue):** the cover photo (the cover is the board's dark wash), the follower and
+class counts in the head (D36-P4 hides them on the phone anyway), the place line («Онлайн і на Подолі»), the space type, and the
+conditions line (D19-S3 — «показывается, когда появится публичный read model»; there is none).
+
+**Nearest classes.** The row is the shape of a row of `/p` / `/s`: day · time · class · who/where · price, or `N місць`, or `У чергу`
+when 0 free (`CatalogClass.FreePlaces`). A card with no class has no class rows and no «Записатися»: only «Сторінка →».
+
+**Hourly rental (D19-S7).** A space with `Rental` shows eyebrow «Зали погодинно · район», the line `N зали · до N людей · від N ₴ / год`
+instead of disciplines, free windows as rows («15:00–18:00 · Малий зал вільний · 3 год · денний тариф»), and the key
+«Знайти вільний час» with `сьогодні вільно N год`.
+
+**Chips** (after the city picker; toggles with `aria-pressed`, query values `online=1`, `today=1`, `rental=1`):
+«Онлайн» (`HasOnline`), «Є місця сьогодні» (`HasPlacesToday`), «Зали погодинно» (`Rental` present — narrows to spaces). They narrow the
+**window already read**, not the whole catalogue: the schedule is read for the page, so a chip never costs a read of everyone. «Показати ще»
+therefore widens the window and the chip applies to it again.
+
+**«Усі».** Teachers and spaces in one list, ordered by the start of the nearest class (earliest first; a card with no class after all
+that have one; ties by name). The order is data, not drawing — the board shows no rule. «Усі» carries the city picker and the chips;
+the name search, the discipline filter and the amenity filter narrow one list each and appear only under their own cell.
+
+**Heading and grid.** The board draws «Каталог» as a visible `h1` again (34 px phone, 48 px desktop) — this overrides #6706's `sr-only`
+title. From 1024 px the cards sit three across (`repeat(3, minmax(0,1fr))`, shell up to 1200 px); under it, one column.
+
+**Not a fixed window.** #6824's fixed-height scroller (component-canon §6e) is gone from this page: the board draws a grid of cards that the
+page itself scrolls, with «Показати ще» under it. `PublicListFixedWindowCssGuardTests` no longer lists the directory.
+
+**Phone (D36-P4).** The same cards in one column with ONE nearest row; the filter bar stays behind its toggle (#6720).
 
 ## Row avatar (#5455)
 
@@ -504,7 +550,7 @@ error states and the meta read **«Навчальні простори»** / *le
 | `Directory.Title` (sr-only `h1`, og/twitter title, and the «←» eyebrow on `/p/{slug}` and `/s/{slug}`) | Викладачі й навчальні простори | Instructors and learning spaces |
 | `Directory.PageTitle` | Викладачі й навчальні простори — FlowOS | Instructors and learning spaces — FlowOS |
 | `Directory.MetaDescription` | Викладачі й навчальні простори на FlowOS: знайдіть учителя за дисципліною або простір у своєму місті. | Instructors and learning spaces on FlowOS: find a teacher by discipline or a space in your city. |
-| `Directory.Feed.Spaces` (ring cell) | Навч. простори | Learning spaces |
+| `Directory.Feed.Spaces` (ring cell) | Простори | Spaces |
 | `Directory.Studios.Empty` | Жоден навчальний простір ще не відкрився для публічного перегляду. | No learning spaces have opened to the public yet. |
 | `Directory.Studios.EmptyFiltered` | Немає навчальних просторів за цим фільтром. | No learning spaces match this filter. |
 | `Directory.Studios.Error` | Не вдалося завантажити навчальні простори. | Could not load learning spaces just now. |

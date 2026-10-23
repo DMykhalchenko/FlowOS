@@ -7,10 +7,10 @@ namespace FlowOS.Tests.Component;
 // (component-canon §6e), so it never lengthens the page. The rule is two CSS declarations and a
 // removed one would pass every markup test while silently restoring the unbounded list; this guard
 // is the regression net, the same shape as StudioPublicHomeColumnBoundCssGuardTests (#5500).
+// The directory left this guard with #7574: its board draws cards that the page scrolls, not a window.
 public sealed class PublicListFixedWindowCssGuardTests
 {
     [Theory]
-    [InlineData("PractitionerDirectoryPage.razor.css", ".pd-window")]
     [InlineData("StudioPublicHomePage.razor.css", ".sh-window")]
     public void Window_IsHeightCapped_AndScrollsWithVisibleChrome(string file, string selector)
     {

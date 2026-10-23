@@ -1,0 +1,164 @@
+@* SPDX-License-Identifier: Apache-2.0 *@
+@using FlowOS.Web.Payments
+@using FlowOS.Web.Profile
+@using FlowOS.Web.Scheduling
+@using Microsoft.Extensions.Localization
+@inject IStringLocalizer<PublicResource> Localizer
+@inject StudioTime Time
+
+@* #7574 (D36-P2/P3/P4, DEC-311) — one catalog card: the head of /p or /s and its nearest rows. A card shows only
+   what the page shows; the board is canvas/PractitionersPhone.html + canvas/Practitioners.html. The cover is the
+   board's dark wash — no photo has a source here yet (spec.md → Catalog cards). *@
+<article class="cc @(IsSpace ? "cc--space" : "cc--person")" aria-labelledby="@NameId">
+    <a class="cc-cover" href="@Href" tabindex="-1" aria-hidden="true">
+        <span class="cc-head">
+            <span class="cc-av @(IsSpace ? "cc-av--sq" : null)">
+                <FlowAvatar FirstLetter="@Initials" ImageSrc="@ImageSrc" Size="44" />
+            </span>
+            <span class="cc-id">
+                <span class="cc-eyebrow">@Eyebrow</span>
+                <span class="cc-name">@Name</span>
+            </span>
+        </span>
+        @if (!string.IsNullOrWhiteSpace(Line))
+        {
+            <span class="cc-line">@Line</span>
+        }
+    </a>
+    <h2 id="@NameId" class="sr-only">@Name</h2>
+
+    @if (Rows.Count > 0)
+    {
+        <ul class="cc-rows">
+            @foreach (var (row, index) in Rows.Select((r, i) => (r, i)))
+            {
+                <li class="cc-row @(index > 0 ? "cc-row--more" : null)">
+                    <span class="cc-when">
+                        <span class="cc-day">@row.Day</span>
+                        <span class="cc-time">@row.Time</span>
+                    </span>
+                    <span class="cc-what">
+                        <span class="cc-title">@row.Title</span>
+                        <span class="cc-where">@row.Where</span>
+                    </span>
+                    <span class="cc-side @(row.Wait ? "cc-side--wait" : null)">@row.Side</span>
+                </li>
+            }
+        </ul>
+    }
+
+    <div class="cc-keys">
+        @if (PrimaryHref is not null)
+        {
+            <a class="cc-key" href="@PrimaryHref">
+                <span class="cc-key-main">@PrimaryLabel</span>
+                <span class="cc-key-sub">@PrimarySub</span>
+            </a>
+        }
+        <a class="cc-page" href="@Href">@Localizer["Directory.Card.Page"]</a>
+    </div>
+</article>
+
+@code {
+    private sealed record CardRow(string Day, string Time, string Title, string Where, string Side, bool Wait);
+
+    [Parameter, EditorRequired] public string Href { get; set; } = string.Empty;
+    [Parameter, EditorRequired] public string Name { get; set; } = string.Empty;
+    [Parameter] public bool IsSpace { get; set; }
+    [Parameter] public string Initials { get; set; } = string.Empty;
+    [Parameter] public string? ImageSrc { get; set; }
+    [Parameter] public string Eyebrow { get; set; } = string.Empty;
+    [Parameter] public string? Line { get; set; }
+    [Parameter] public CatalogSubjectSchedule? Schedule { get; set; }
+
+    private string NameId => "cc-" + Href.Trim('/').Replace('/', '-');
+
+    private IReadOnlyList<CardRow> Rows => _rows ??= BuildRows();
+    private IReadOnlyList<CardRow>? _rows;
+
+    private CatalogClass? NextClass => Schedule?.Nearest.Count > 0 ? Schedule.Nearest[0] : null;
+
+    // «Записатися» books the nearest class; a space that lets halls by the hour has no class to book that way,
+    // so its key goes to the page, where the free time is (spec.md → Hourly rental).
+    private string? PrimaryHref => Schedule?.Rental is not null ? Href : NextClass?.BookingHref;
+
+    private string PrimaryLabel => Schedule?.Rental is not null
+        ? Localizer["Directory.Card.FindTime"].Value
+        : Localizer["Directory.Card.Book"].Value;
+
+    private string PrimarySub => Schedule?.Rental is { } rental
+        ? string.Format(Localizer["Directory.Card.FreeToday"].Value, rental.FreeHoursToday)
+        : NextClass is { } next
+            ? string.Format(Localizer["Directory.Card.Nearest"].Value, DayLabel(next.StartUtc), TimeOf(next.StartUtc))
+            : string.Empty;
+
+    protected override void OnParametersSet() => _rows = null;
+
+    private IReadOnlyList<CardRow> BuildRows()
+    {
+        var rows = new List<CardRow>();
+        if (Schedule?.Rental is { } rental)
+        {
+            foreach (var window in rental.Windows)
+            {
+                rows.Add(new CardRow(
+                    DayLabel(window.StartUtc),
+                    TimeOf(window.StartUtc) + "–" + TimeOf(window.EndUtc),
+                    string.Format(Localizer["Directory.Card.HallFree"].Value, window.HallName),
+                    ProfileMetaFormatter.Plural(Localizer, "Directory.Card.Hours", (int)Math.Round((window.EndUtc - window.StartUtc).TotalHours))
+                        + " · " + Localizer[window.IsEvening ? "Directory.Card.TariffEvening" : "Directory.Card.TariffDay"].Value,
+                    PublicPriceDisplay.Format(window.HourPriceKopecks),
+                    Wait: false));
+            }
+        }
+
+        foreach (var c in Schedule?.Nearest ?? [])
+        {
+            rows.Add(new CardRow(
+                DayLabel(c.StartUtc),
+                TimeOf(c.StartUtc),
+                c.Title,
+                Where(c),
+                Side(c),
+                Wait: c.Capacity > 0 && c.FreePlaces == 0));
+        }
+
+        return rows.Take(CatalogScheduleComposer.NearestLimit).ToList();
+    }
+
+    // A teacher's row names the space and hall (or the platform for an online class); a space's row names who teaches.
+    private string Where(CatalogClass c) => IsSpace
+        ? c.InstructorName ?? string.Empty
+        : c.IsOnline ? Localizer["Directory.Card.Online"].Value : c.StudioName ?? string.Empty;
+
+    // D36-P2/P3: a teacher's row ends in the price or «У чергу»; a space's in the places left, «У чергу» or the price.
+    private string Side(CatalogClass c)
+    {
+        var capped = c.Capacity > 0;
+        if (capped && c.FreePlaces == 0)
+            return Localizer["Directory.Card.Waitlist"].Value;
+        if (IsSpace && capped)
+            return ProfileMetaFormatter.Plural(Localizer, "Directory.Card.Places", c.FreePlaces);
+        return c.PriceKopecks is { } kopecks and > 0
+            ? PublicPriceDisplay.Format(kopecks)
+            : Localizer["StudioClasses.Free"].Value;
+    }
+
+    private string TimeOf(DateTimeOffset utc) => Time.ToDisplay(utc).ToString("HH:mm");
+
+    private string DayLabel(DateTimeOffset utc)
+    {
+        var local = Time.ToDisplay(utc);
+        var days = (local.Date - Time.Today).Days;
+        return days switch
+        {
+            <= 0 => Localizer["StudioClasses.Today"].Value,
+            1 => Localizer["StudioClasses.Tomorrow"].Value,
+            < 7 => Capitalise(local.ToString("dddd", System.Globalization.CultureInfo.CurrentUICulture)),
+            _ => local.ToString("d MMM", System.Globalization.CultureInfo.CurrentUICulture),
+        };
+    }
+
+    private static string Capitalise(string text) =>
+        text.Length == 0 ? text : char.ToUpper(text[0], System.Globalization.CultureInfo.CurrentUICulture) + text[1..];
+}

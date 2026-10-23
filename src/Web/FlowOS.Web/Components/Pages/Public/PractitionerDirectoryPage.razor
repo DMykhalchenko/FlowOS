@@ -9,6 +9,7 @@
 @using FlowOS.Web.Platform
 @using FlowOS.Web.Practitioner
 @using FlowOS.Web.Profile
+@using FlowOS.Web.Scheduling
 @using Microsoft.AspNetCore.Authorization
 @using Microsoft.Extensions.Localization
 @inject IDiscoverClient Discover
@@ -17,6 +18,8 @@
 @inject IStringLocalizer<FlowOS.Web.Localization.StudioConditionsResource> Conditions
 @inject IDisciplineTaxonomyReader Taxonomy
 @inject IPersonAvatarClient PersonAvatar
+@inject FlowOS.Web.Scheduling.IPublicScheduleClient Schedule
+@inject FlowOS.Web.Scheduling.StudioTime Time
 @inject NavigationManager Nav
 @inject IStringLocalizer<PublicResource> Localizer
 @inject ILogger<PractitionerDirectoryPage> Logger
@@ -42,18 +45,17 @@
 <div class="pd-shell">
     @* #6706 — the visible title and subtitle are gone (owner ruling 2026-09-30): the ring is the first
        thing under the site header. The h1 stays for SEO and screen readers, visually hidden. *@
-    <h1 class="sr-only">@Localizer["Directory.Title"]</h1>
+    <h1 class="pd-title">@Localizer["Directory.Heading"]</h1>
 
-    @* #6706 — two feeds, one ring (spec.md → Two feeds, one ring). The ring is the FlowRing the
-       Стрічка uses, unchanged: with two cells it draws the active cell and ONE peek. No Count — no
-       total exists for either feed. Exactly one feed below is rendered. *@
-<div class="pd-ring">
-        <FlowRing Items="_ringItems"
-              ActiveId="@(IsStudiosFeed ? FeedStudios : FeedTeachers)"
-              OnActivate="OnFeedActivated"
-              AriaLabel="@Localizer["Directory.Feed.AriaLabel"]"
-              PrevPeekLabel="@Localizer["Directory.Feed.Switch"]"
-              NextPeekLabel="@Localizer["Directory.Feed.Switch"]" />
+    @* #7574 (D36-P1) — the switcher Усі · Викладачі · Простори replaces the two-cell ring (spec.md → Catalog cards and the
+       «Усі» switcher). A tablist of three links-as-buttons; no counts, because neither list has a total (spec.md → Result count). *@
+    <div class="pd-switch" role="tablist" aria-label="@Localizer["Directory.Feed.AriaLabel"]">
+        @foreach (var (id, label) in _feeds)
+        {
+            var on = FeedId == id;
+            <button type="button" role="tab" class="pd-tab @(on ? "pd-tab--on" : null)"
+                    aria-selected="@(on ? "true" : "false")" @onclick="() => OnFeedActivated(id)">@label</button>
+        }
     </div>
 
     @* #5488 — location and discipline share one row from desktop up (docs/ui/pages/practitioners/spec.md
@@ -80,7 +82,7 @@
         @* #6675 — name search comes first and narrows the Practitioners section only; its label says so
            (spec.md → Entry by intent). Committed on change (Enter / blur), not per keystroke: every
            commit is a URL navigation, and a navigation per letter is a query per letter. *@
-        @if (!IsStudiosFeed)
+        @if (IsTeachersFeed)
         {
         <label class="pd-search">
             <span class="pd-field-label">@Localizer["Directory.SearchByName"]</span>
@@ -107,6 +109,20 @@
                               Mode="@(_localityOptions.Count <= LocalityInlineLimit ? PickerMode.Inline : PickerMode.Auto)" />
             </div>
         }
+
+        @* #7574 (D36-P1) — «Онлайн», «Є місця сьогодні», «Зали погодинно»: toggles over the window already read (spec.md →
+           Catalog cards → Chips). `aria-pressed`, and the state is the query, like every other filter here. *@
+        <div class="pd-chips" role="group" aria-label="@Localizer["Directory.Chips.Label"]">
+            <button type="button" class="pd-chip @(_online ? "pd-chip--on" : null)" aria-pressed="@(_online ? "true" : "false")"
+                    @onclick="() => ToggleChip(online: !_online)">@Localizer["Directory.Chip.Online"]</button>
+            <button type="button" class="pd-chip @(_today ? "pd-chip--on" : null)" aria-pressed="@(_today ? "true" : "false")"
+                    @onclick="() => ToggleChip(today: !_today)">@Localizer["Directory.Chip.Today"]</button>
+            @if (!IsTeachersFeed)
+            {
+                <button type="button" class="pd-chip @(_rental ? "pd-chip--on" : null)" aria-pressed="@(_rental ? "true" : "false")"
+                        @onclick="() => ToggleChip(rental: !_rental)">@Localizer["Directory.Chip.Rental"]</button>
+            }
+        </div>
 
         @if (IsStudiosFeed && _amenityOptions.Count > 0)
         {
@@ -162,7 +178,7 @@
             }
         }
 
-        @if (!IsStudiosFeed)
+        @if (IsTeachersFeed)
         {
         <div class="pd-filter">
             @* #4118 — DisciplineMultiSelect (Dropdown mode), reversing #4110's defer-not-migrate ruling
@@ -184,101 +200,10 @@
         }
     </div>
 
-    @if (!IsStudiosFeed)
-    {
-    @if (_loading)
-    {
-        <div aria-busy="true">
-            @for (var i = 0; i < SkeletonRows; i++)
-            {
-                <div class="pd-skel">
-                    <div class="pd-skel-bar"></div>
-                    <div class="pd-skel-bar pd-skel-bar--sm"></div>
-                </div>
-            }
-        </div>
-    }
-    else if (_error)
-    {
-        <p class="pd-note" role="alert">@Localizer["Directory.Error"]</p>
-        <button type="button" class="pd-key" @onclick="ReloadAsync">@Localizer["Directory.TryAgain"]</button>
-    }
-    else if (_results.Count == 0)
-    {
-        @* Two different facts about the world, and only one of them is the visitor's to fix. *@
-        @if (HasFilter)
-        {
-            @* #6675 — names the levers that are actually pulled, so the visitor knows which to relax. *@
-            <p class="pd-note">@Localizer["Directory.EmptyFiltered"] @Localizer["Directory.EmptyFiltered.Relax"] <span class="pd-relax">@ActiveFilterNames</span>.</p>
-            <button type="button" class="pd-key" @onclick="ClearFilter">@Localizer["Directory.ClearFilter"]</button>
-        }
-        else
-        {
-            <p class="pd-note">@Localizer["Directory.Empty"]</p>
-        }
-    }
-    else
-    {
-        @* #4965 — window-honest, not a total: SearchPractitionersAsync reads pageSize+1 to answer
-           "is there more" and has no total-count read (spec.md → Result count). Exact count when the
-           window holds everything; "N+" when more exist beyond it. *@
-        @* #5489 — the count is no longer SEEN (owner ruling: it does not earn its place at the top of
-           the page), but it is still ANNOUNCED. A sighted visitor watches the rows change under a
-           filter; for a screen-reader user that change is otherwise silent, so deleting the element
-           outright would have been an accessibility regression wearing the costume of a tidy-up.
-           #4965's window-honest wording is unchanged and is exactly what gets announced. *@
-        <p class="pd-count sr-only" aria-live="polite">@ResultCountText</p>
-        @* #6824 — the rows and «Показати ще» share one fixed-height scroller (component-canon §6e). *@
-        <div class="pd-window" role="region" tabindex="0" aria-label="@Localizer["Directory.Feed.Teachers"]">
-        @foreach (var practitioner in _results)
-        {
-            @* #5455 — the row's own 36px FlowAvatar (component-canon §7), same decorative-and-linked
-               shape as the studio front door's teacher row (StudioPublicHomePage, #5444/#5462): the
-               row's own name text right beside it already carries the accessible identity, so the
-               avatar is aria-hidden rather than a second announcement of a single initial. Resolved
-               with FirstLetter as the generated-initial fallback — never an empty box. *@
-            <a class="pd-row pd-row--person" href="@($"/p/{practitioner.ProfileSlug}")">
-                <span class="pd-row-av" aria-hidden="true">
-                    <FlowAvatar FirstLetter="@NameInitials.Of(practitioner.DisplayName)"
-                                ImageSrc="@AvatarSrc(practitioner.ActorId)" Size="36" />
-                </span>
-                <span class="pd-row-body">
-                    <span class="pd-row-name">@practitioner.DisplayName</span>
-                    @if (practitioner.Disciplines.Count > 0)
-                    {
-                        <span class="pd-row-disc">
-                            @foreach (var discipline in practitioner.Disciplines.Take(RowDisciplineCap))
-                            {
-                                <span class="pd-disc pd-disc--@discipline.Element.ToLowerInvariant()">
-                                    @DisciplineDisplayName.Resolve(discipline.Name, _taxonomy)
-                                </span>
-                            }
-                            @if (practitioner.Disciplines.Count > RowDisciplineCap)
-                            {
-                                <span class="pd-disc-more">+@(practitioner.Disciplines.Count - RowDisciplineCap)</span>
-                            }
-                        </span>
-                    }
-                </span>
-                <span class="pd-row-go" aria-hidden="true"><FlowIcon Name="chevron-right" Size="16" /></span>
-            </a>
-        }
-
-        @if (_hasMore)
-        {
-            <button type="button" class="pd-more" @onclick="ShowMoreAsync">@Localizer["Directory.ShowMore"]</button>
-        }
-        </div>
-    }
-    }
-
-    @* #3610 — own loading/ready/empty/error. Since #6706 this is the Студії FEED, rendered instead of
-       the practitioner rows rather than below them; the ring cell names it, so no heading of its own. *@
-    @if (IsStudiosFeed)
-    {
     <div class="pd-section">
-
-        @if (_studiosLoading)
+        @* #7574 — one results block for all three cells (spec.md → Catalog cards): a card per teacher and per space, the schedule
+           read once for the whole window (#7573). «Усі» merges the two lists by the start of the nearest class. *@
+        @if (_loading || _studiosLoading)
         {
             <div aria-busy="true">
                 @for (var i = 0; i < SkeletonRows; i++)
@@ -290,64 +215,55 @@
                 }
             </div>
         }
-        else if (_studiosError)
+        else if (WantsTeachers && _error && (!WantsStudios || _studiosError))
+        {
+            <p class="pd-note" role="alert">@Localizer["Directory.Error"]</p>
+            <button type="button" class="pd-key" @onclick="ReloadAsync">@Localizer["Directory.TryAgain"]</button>
+        }
+        else if (!WantsTeachers && _studiosError)
         {
             <p class="pd-note" role="alert">@Localizer["Directory.Studios.Error"]</p>
             <button type="button" class="pd-key" @onclick="ReloadStudiosAsync">@Localizer["Directory.TryAgain"]</button>
         }
-        else if (_studios.Count == 0)
+        else if (Cards.Count == 0)
         {
-            @* #3888 — a locality-filtered zero-result set is structurally not supposed to happen
-               (GetListableLocalitiesAsync only ever offers a locality that has listable studios), but
-               the copy still owes an honest, actionable message rather than silently reusing the
-               unfiltered "no studios at all" one. *@
-            @if (HasStudiosFilter)
+            @if (HasAnyFilter)
             {
-                <p class="pd-note">@Localizer["Directory.Studios.EmptyFiltered"]</p>
-                <button type="button" class="pd-key" @onclick="ClearLocality">@Localizer["Directory.ClearFilter"]</button>
+                <p class="pd-note">@Localizer[IsTeachersFeed ? "Directory.EmptyFiltered" : "Directory.EmptyFiltered.Any"] @Localizer["Directory.EmptyFiltered.Relax"] <span class="pd-relax">@ActiveFilterNames</span>.</p>
+                <button type="button" class="pd-key" @onclick="ClearFilter">@Localizer["Directory.ClearFilter"]</button>
             }
             else
             {
-                <p class="pd-note">@Localizer["Directory.Studios.Empty"]</p>
+                <p class="pd-note">@Localizer[IsStudiosFeed ? "Directory.Studios.Empty" : "Directory.Empty"]</p>
             }
         }
         else
         {
-            <div class="pd-window" role="region" tabindex="0" aria-label="@Localizer["Directory.Feed.Spaces"]">
-            @foreach (var studio in _studios)
-            {
-                @* The row lands on the studio's FRONT DOOR, not its schedule (#3720). It pointed at
-                   /classes because when this section shipped the bare /s/{slug} route did not exist;
-                   #3629 built it and nothing repointed the row, so all 12 listed studios skipped the
-                   page that says what the studio is. *@
-                @* #5490 — the studio's own logo, squircle-clad (component-canon §6: squircle reads as
-                   place, not person — the same distinction ProfileEventRow's Focus=Studio already draws).
-                   FirstLetter is the generated-initial fallback so a logo-less studio never renders an
-                   empty box, mirroring the practitioner row's own FirstLetter/ImageSrc rule above. *@
-                <a class="pd-row pd-row--studio" href="@($"/s/{studio.Slug}")">
-                    <span class="pd-row-av pd-row-av--sq" aria-hidden="true">
-                        <FlowAvatar FirstLetter="@NameInitials.Of(studio.Name)"
-                                    ImageSrc="@StudioLogoSrc(studio.LogoRef)" Size="36" />
-                    </span>
-                    <span class="pd-row-body">
-                        <span class="pd-row-name">@studio.Name</span>
-                        @if (!string.IsNullOrWhiteSpace(studio.AddressLocality))
-                        {
-                            <span class="pd-row-loc">@studio.AddressLocality</span>
-                        }
-                    </span>
-                    <span class="pd-row-go" aria-hidden="true"><FlowIcon Name="chevron-right" Size="16" /></span>
-                </a>
-            }
-
-            @if (_studiosHasMore)
-            {
-                <button type="button" class="pd-more" @onclick="ShowMoreStudiosAsync">@Localizer["Directory.ShowMore"]</button>
-            }
+            @* #5489 — the count is announced, not seen. *@
+            <p class="pd-count sr-only" aria-live="polite">@ResultCountText</p>
+            <div class="pd-cards" role="region" tabindex="0" aria-label="@Localizer["Directory.Feed.AriaLabel"]">
+                @foreach (var card in Cards)
+                {
+                    @if (card.Teacher is { } teacher)
+                    {
+                        <CatalogCard Href="@($"/p/{teacher.ProfileSlug}")" Name="@teacher.DisplayName"
+                                     Initials="@NameInitials.Of(teacher.DisplayName)" ImageSrc="@AvatarSrc(teacher.ActorId)"
+                                     Eyebrow="@TeacherEyebrow(teacher)" Line="@TeacherLine(teacher)" Schedule="@card.Schedule" />
+                    }
+                    else if (card.Studio is { } studio)
+                    {
+                        <CatalogCard IsSpace="true" Href="@($"/s/{studio.Slug}")" Name="@studio.Name"
+                                     Initials="@NameInitials.Of(studio.Name)" ImageSrc="@StudioLogoSrc(studio.LogoRef)"
+                                     Eyebrow="@StudioEyebrow(studio, card.Schedule)" Line="@StudioLine(card.Schedule)" Schedule="@card.Schedule" />
+                    }
+                }
             </div>
+            @if (HasMore)
+            {
+                <button type="button" class="pd-more" @onclick="ShowMoreAllAsync">@Localizer["Directory.ShowMore"]</button>
+            }
         }
     </div>
-    }
 
     @* Supply-side entry (#4966, spec → Supply-side entry). LAST child, after both sections, at
        secondary weight: this page's primary action is opening a row, and a visitor who came looking
@@ -383,10 +299,6 @@
     private const int PageStep = 24;
     private const int SkeletonRows = 4;
 
-    // #5491 — a row must remain a row: the discipline list is capped, not unbounded (spec.md §
-    // Discipline list is capped). 10 = owner ask; the remainder renders as a plain "+N" affix.
-    private const int RowDisciplineCap = 10;
-
     // #6706 — which feed is on screen. Absent or unknown = Викладачі, the canonical state.
     [SupplyParameterFromQuery(Name = "feed")]
     public string? FeedQuery { get; set; }
@@ -407,14 +319,46 @@
     [SupplyParameterFromQuery(Name = "q")]
     public string? NameQuery { get; set; }
 
+    // #7574 — the chips. `1` = on; anything else is off, like an unknown feed.
+    [SupplyParameterFromQuery(Name = "online")]
+    public string? OnlineQuery { get; set; }
+
+    [SupplyParameterFromQuery(Name = "today")]
+    public string? TodayQuery { get; set; }
+
+    [SupplyParameterFromQuery(Name = "rental")]
+    public string? RentalQuery { get; set; }
+
+    private const string FeedAll = "all";
     private const string FeedTeachers = "teachers";
     private const string FeedStudios = "studios";
 
-    // No Count: neither feed has a total (spec.md → Two feeds, one ring).
-    private IReadOnlyList<FlowRingItem> _ringItems = [];
+    private IReadOnlyList<(string Id, string Label)> _feeds = [];
 
-    private bool IsStudiosFeed =>
-        string.Equals(FeedQuery?.Trim(), FeedStudios, StringComparison.OrdinalIgnoreCase);
+    // Absent or unknown = «Усі», the canonical state (spec.md → Catalog cards).
+    private string FeedId =>
+        string.Equals(FeedQuery?.Trim(), FeedStudios, StringComparison.OrdinalIgnoreCase) ? FeedStudios
+        : string.Equals(FeedQuery?.Trim(), FeedTeachers, StringComparison.OrdinalIgnoreCase) ? FeedTeachers
+        : FeedAll;
+
+    private bool IsStudiosFeed => FeedId == FeedStudios;
+    private bool IsTeachersFeed => FeedId == FeedTeachers;
+    private bool WantsTeachers => FeedId != FeedStudios;
+    private bool WantsStudios => FeedId != FeedTeachers;
+
+    private bool _online;
+    private bool _today;
+    private bool _rental;
+    private bool HasChips => _online || _today || _rental;
+
+    private sealed record CatalogEntry(
+        PractitionerSearchResultReadModel? Teacher, StudioDirectoryListItemDto? Studio, CatalogSubjectSchedule Schedule);
+
+    private IReadOnlyList<CatalogEntry> Cards { get; set; } = [];
+    private CatalogSchedule _schedule = new(new Dictionary<Guid, CatalogSubjectSchedule>(), new Dictionary<Guid, CatalogSubjectSchedule>());
+    private string? _scheduleKey;
+
+    private bool HasMore => (WantsTeachers && _hasMore) || (WantsStudios && _studiosHasMore);
 
     private IReadOnlyList<PractitionerSearchResultReadModel> _results = [];
     // #5455 — one batch call per load, keyed by actor id (IPersonAvatarClient.GetManyAsync), not one
@@ -476,12 +420,17 @@
 
     private bool HasFilter => _disciplines.Length > 0 || _locality is not null || _name is not null;
 
+    // Everything that can narrow the cards on screen: the feed's own filters plus the chips.
+    private bool HasAnyFilter => HasChips || _locality is not null
+        || (IsTeachersFeed && (_disciplines.Length > 0 || _name is not null))
+        || (IsStudiosFeed && _amenityKeys.Length > 0);
+
     // #6720 — phone-only collapse of the filter bar. View state, not selection state, so it is not in the
     // URL: it survives a filter change and a feed switch, and a fresh load starts collapsed.
     private bool _filtersOpen;
 
     // The Studios feed's bar is the city picker alone, so with no listable locality there is no bar to toggle.
-    private bool HasFilterBar => !IsStudiosFeed || _localities.Count > 0 || _amenityOptions.Count > 0;
+    private bool HasFilterBar => true;
 
     // What a collapsed bar still says: the filters that narrow the feed ON SCREEN, in the bar's own order.
     // q/disciplines are inert under the Studios feed, so naming them there would claim they narrow it.
@@ -489,16 +438,22 @@
 
     private IEnumerable<string> ActiveFilterValues()
     {
-        if (!IsStudiosFeed && _name is not null)
+        if (IsTeachersFeed && _name is not null)
             yield return $"«{_name}»";
         if (_locality is not null)
             yield return _locality;
         if (IsStudiosFeed && _amenityKeys.Length > 0)
             yield return string.Format(Conditions["Filter.Count"].Value, _amenityKeys.Length);
-        if (!IsStudiosFeed && _disciplines.Length == 1)
+        if (IsTeachersFeed && _disciplines.Length == 1)
             yield return DisciplineDisplayName.Resolve(_disciplines[0], _taxonomy);
-        else if (!IsStudiosFeed && _disciplines.Length > 1)
+        else if (IsTeachersFeed && _disciplines.Length > 1)
             yield return Localizer["Directory.Filters.Disciplines", _disciplines.Length];
+        if (_online)
+            yield return Localizer["Directory.Chip.Online"].Value;
+        if (_today)
+            yield return Localizer["Directory.Chip.Today"].Value;
+        if (_rental)
+            yield return Localizer["Directory.Chip.Rental"].Value;
     }
 
     private void ToggleFilters() => _filtersOpen = !_filtersOpen;
@@ -509,21 +464,27 @@
 
     private IEnumerable<string> ActiveFilterKeys()
     {
-        if (_name is not null)
+        if (IsTeachersFeed && _name is not null)
             yield return "Directory.Relax.Name";
         if (_locality is not null)
             yield return "Directory.Relax.City";
-        if (_disciplines.Length > 0)
+        if (IsTeachersFeed && _disciplines.Length > 0)
             yield return "Directory.Relax.Discipline";
+        if (_online)
+            yield return "Directory.Chip.Online";
+        if (_today)
+            yield return "Directory.Chip.Today";
+        if (_rental)
+            yield return "Directory.Chip.Rental";
     }
 
     // #4965 — window-honest, not a total (spec.md → Result count): _hasMore means one more row
     // answered "yes" without a total-count read, so a plain "N" would silently mean "how many I have
     // loaded so far" once the window is overfull. Reuses the same Ukrainian three-form plural helper
     // the profile hero already uses, so this page adds no second copy of that rule.
-    private string ResultCountText => _hasMore
-        ? ProfileMetaFormatter.Plural(Localizer, "Directory.CountAtLeast", _results.Count)
-        : ProfileMetaFormatter.Plural(Localizer, "Directory.Count", _results.Count);
+    private string ResultCountText => HasMore
+        ? ProfileMetaFormatter.Plural(Localizer, "Directory.CountAtLeast", Cards.Count)
+        : ProfileMetaFormatter.Plural(Localizer, "Directory.Count", Cards.Count);
 
     private string CanonicalUrl => PublicSite.Origin(Nav.BaseUri) + "/practitioners";
 
@@ -539,16 +500,20 @@
 
     protected override async Task OnParametersSetAsync()
     {
-        _ringItems =
+        _feeds =
         [
-            new FlowRingItem(FeedTeachers, Localizer["Directory.Feed.Teachers"]),
-            new FlowRingItem(FeedStudios, Localizer["Directory.Feed.Spaces"]),
+            (FeedAll, Localizer["Directory.Feed.All"]),
+            (FeedTeachers, Localizer["Directory.Feed.Teachers"]),
+            (FeedStudios, Localizer["Directory.Feed.Spaces"]),
         ];
         _taxonomy = Taxonomy.GetAll();
         _disciplines = ParseDisciplines(DisciplinesQuery);
         _selectedDisciplines = new HashSet<string>(_disciplines, StringComparer.OrdinalIgnoreCase);
         _locality = string.IsNullOrWhiteSpace(LocalityQuery) ? null : LocalityQuery.Trim();
         _name = string.IsNullOrWhiteSpace(NameQuery) ? null : NameQuery.Trim();
+        _online = OnlineQuery == "1";
+        _today = TodayQuery == "1";
+        _rental = RentalQuery == "1";
         _amenityOptions = BuildAmenityOptions();
         var knownAmenities = _amenityOptions.SelectMany(g => g.Entries).Select(e => e.Key)
             .ToHashSet(StringComparer.OrdinalIgnoreCase);
@@ -561,30 +526,121 @@
             : _localities.FirstOrDefault(l => string.Equals(l, _locality, StringComparison.OrdinalIgnoreCase));
         _locality = _localityValue;
 
-        // The window is a property of the filter, not of the address: a new filter starts at one page.
-        // Only the ACTIVE feed reads (#6706): a feed nobody opened is never loaded, and returning to one
-        // whose key is unchanged does not reload it.
+        // The window is a property of the filter, not of the address: a new filter starts at one page. A list is read only
+        // while a cell that shows it is open, and returning to one whose key is unchanged does not reload it. The name
+        // search and the disciplines narrow the teachers alone; the amenities narrow the spaces alone, and only under
+        // their own cell — «Усі» ignores them, so a stale link cannot narrow a list its bar cannot clear.
         var key = string.Join(',', _disciplines) + '|' + _locality + '|' + _name;
-        if (!IsStudiosFeed && key != _loadedKey)
+        if (WantsTeachers && key != _loadedKey)
         {
             _pageSize = PageStep;
             _loadedKey = key;
             await LoadAsync(showSkeleton: _results.Count == 0);
         }
 
-        // Studios reads only while its feed is open, and reacts to `locality` alone — it has no discipline
-        // filter, so a discipline-only change must never re-run it. `_studiosInitialLoadDone` (not a key-equality check) forces the very
-        // first call to load regardless of `_locality`'s value: a direct load of a `?locality=Kyiv` link
-        // must show the FILTERED studio list immediately, never an unfiltered flash first.
-        var studiosKey = _locality + '|' + string.Join(',', _amenityKeys);
-        if (IsStudiosFeed && (!_studiosInitialLoadDone || studiosKey != _studiosLoadedKey))
+        // `_studiosInitialLoadDone` (not a key-equality check) forces the very first call to load regardless of
+        // `_locality`'s value: a direct load of a `?locality=Kyiv` link must show the FILTERED list immediately,
+        // never an unfiltered flash first.
+        var studiosKey = _locality + '|' + string.Join(',', StudioAmenities);
+        if (WantsStudios && (!_studiosInitialLoadDone || studiosKey != _studiosLoadedKey))
         {
             _studiosInitialLoadDone = true;
             _studiosPageSize = PageStep;
             _studiosLoadedKey = studiosKey;
             await LoadStudiosAsync(showSkeleton: _studios.Count == 0);
         }
+
+        await FinishAsync();
     }
+
+    private string[] StudioAmenities => IsStudiosFeed ? _amenityKeys : [];
+
+    // #7573 — ONE batch read of the nearest classes, free places and free windows for every card on screen, then the cards.
+    // A failed read leaves the cards without rows rather than hiding the people and spaces (their heads need no schedule).
+    private async Task FinishAsync()
+    {
+        var actors = WantsTeachers ? _results.Select(r => r.ActorId).Distinct().ToList() : [];
+        var tenants = WantsStudios ? _studios.Where(x => x.TenantId != Guid.Empty).Select(x => x.TenantId).Distinct().ToList() : [];
+        var scheduleKey = string.Join(',', actors) + '|' + string.Join(',', tenants);
+        if (scheduleKey != _scheduleKey && (actors.Count > 0 || tenants.Count > 0))
+        {
+            try
+            {
+                _schedule = await Schedule.GetCatalogScheduleAsync(
+                    new CatalogScheduleRequest(actors, tenants, Time.UtcNow), CancellationToken.None);
+                _scheduleKey = scheduleKey;
+            }
+            catch (InvalidOperationException ex)
+            {
+                LogRefusal(ex.Message, "schedule");
+            }
+        }
+
+        Cards = BuildCards();
+        _loading = false;
+        _studiosLoading = false;
+    }
+
+    private CatalogSubjectSchedule ScheduleOf(Guid id, bool space) =>
+        (space ? _schedule.ByTenant : _schedule.ByActor).GetValueOrDefault(id) ?? CatalogSubjectSchedule.Empty;
+
+    // The chips narrow the window already read. «Зали погодинно» is a space's accent, so it leaves no teacher standing.
+    private IReadOnlyList<CatalogEntry> BuildCards()
+    {
+        bool Passes(CatalogSubjectSchedule s, bool space) =>
+            (!_online || s.HasOnline) && (!_today || s.HasPlacesToday) && (!_rental || (space && s.Rental is not null));
+
+        var cards = new List<CatalogEntry>();
+        if (WantsTeachers)
+            cards.AddRange(_results
+                .Select(r => new CatalogEntry(r, null, ScheduleOf(r.ActorId, space: false)))
+                .Where(c => Passes(c.Schedule, space: false)));
+        if (WantsStudios)
+            cards.AddRange(_studios
+                .Select(x => new CatalogEntry(null, x, ScheduleOf(x.TenantId, space: true)))
+                .Where(c => Passes(c.Schedule, space: true)));
+
+        // «Усі»: nearest class first; a card with nothing to book after every card that has something; then by name.
+        return FeedId != FeedAll
+            ? cards
+            : [.. cards.OrderBy(c => NearestStart(c.Schedule)).ThenBy(c => c.Teacher?.DisplayName ?? c.Studio!.Name, StringComparer.CurrentCultureIgnoreCase)];
+    }
+
+    private static DateTimeOffset NearestStart(CatalogSubjectSchedule s) =>
+        s.Nearest.Select(c => c.StartUtc)
+            .Concat(s.Rental?.Windows.Select(w => w.StartUtc) ?? [])
+            .DefaultIfEmpty(DateTimeOffset.MaxValue)
+            .Min();
+
+    private string TeacherEyebrow(PractitionerSearchResultReadModel t)
+    {
+        var parts = new List<string> { Localizer["Directory.Card.Teacher"].Value };
+        if (!string.IsNullOrWhiteSpace(t.City))
+            parts.Add(t.City);
+        if (t.PracticeSinceYear is { } since && Time.Today.Year - since is var years and > 0)
+            parts.Add(ProfileMetaFormatter.Plural(Localizer, "Directory.Card.Years", years));
+        return string.Join(" · ", parts);
+    }
+
+    private string TeacherLine(PractitionerSearchResultReadModel t) =>
+        string.Join(" · ", t.Disciplines.Take(CardDisciplineCap).Select(d => DisciplineDisplayName.Resolve(d.Name, _taxonomy)));
+
+    private string StudioEyebrow(StudioDirectoryListItemDto studio, CatalogSubjectSchedule schedule)
+    {
+        var head = Localizer[schedule.Rental is null ? "Directory.Card.Studio" : "Directory.Card.RentalEyebrow"].Value;
+        return string.IsNullOrWhiteSpace(studio.AddressLocality) ? head : head + " · " + studio.AddressLocality;
+    }
+
+    // A space that lets halls by the hour says so instead of listing disciplines (D19-S7); otherwise the card has no
+    // discipline line — a tenant carries none (spec.md → Catalog cards).
+    private string? StudioLine(CatalogSubjectSchedule schedule) => schedule.Rental is { } r
+        ? string.Join(" · ",
+            ProfileMetaFormatter.Plural(Localizer, "Directory.Card.Halls", r.HallCount),
+            string.Format(Localizer["Directory.Card.UpTo"].Value, r.MaxPeople),
+            string.Format(Localizer["Directory.Card.FromHour"].Value, FlowOS.Web.Payments.PublicPriceDisplay.Format(r.FromHourPriceKopecks)))
+        : null;
+
+    private const int CardDisciplineCap = 4;
 
     private async Task LoadAsync(bool showSkeleton)
     {
@@ -618,8 +674,6 @@
             _hasMore = false;
             _avatars = new Dictionary<Guid, string>();
         }
-
-        _loading = false;
     }
 
 
@@ -629,12 +683,30 @@
     private static string? StudioLogoSrc(string? logoRef) =>
         string.IsNullOrEmpty(logoRef) ? null : $"/media/{logoRef}";
 
-    private Task ReloadAsync() => LoadAsync(showSkeleton: true);
-
-    private async Task ShowMoreAsync()
+    private async Task ReloadAsync()
     {
-        _pageSize += PageStep;
-        await LoadAsync(showSkeleton: false);
+        await LoadAsync(showSkeleton: true);
+        if (WantsStudios && _studiosError)
+            await LoadStudiosAsync(showSkeleton: true);
+        await FinishAsync();
+    }
+
+    // «Показати ще» widens every list the cell shows, then reads the schedule once for the wider window.
+    private async Task ShowMoreAllAsync()
+    {
+        if (WantsTeachers && _hasMore)
+        {
+            _pageSize += PageStep;
+            await LoadAsync(showSkeleton: false);
+        }
+
+        if (WantsStudios && _studiosHasMore)
+        {
+            _studiosPageSize += PageStep;
+            await LoadStudiosAsync(showSkeleton: false);
+        }
+
+        await FinishAsync();
     }
 
     private async Task LoadStudiosAsync(bool showSkeleton)
@@ -644,7 +716,7 @@
 
         try
         {
-            var (items, hasMore) = await Studios.GetListableStudiosAsync(_studiosPageSize, CancellationToken.None, _locality, _amenityKeys);
+            var (items, hasMore) = await Studios.GetListableStudiosAsync(_studiosPageSize, CancellationToken.None, _locality, StudioAmenities);
             _studios = items;
             _studiosHasMore = hasMore;
         }
@@ -655,8 +727,6 @@
             _studios = [];
             _studiosHasMore = false;
         }
-
-        _studiosLoading = false;
     }
 
     // Same shape as BookingPage.razor's LogRefusal (#5570/#6229): a Warning line for every refusal shown to
@@ -667,12 +737,10 @@
             "Practitioner directory refused: {ErrorCode} ({Operation})",
             code, operation);
 
-    private Task ReloadStudiosAsync() => LoadStudiosAsync(showSkeleton: true);
-
-    private async Task ShowMoreStudiosAsync()
+    private async Task ReloadStudiosAsync()
     {
-        _studiosPageSize += PageStep;
-        await LoadStudiosAsync(showSkeleton: false);
+        await LoadStudiosAsync(showSkeleton: true);
+        await FinishAsync();
     }
 
     private bool IsDisciplineSelected(string discipline) =>
@@ -699,7 +767,14 @@
 
     // Clears ALL filter dimensions (name, city, discipline) — the visitor thinks of "my filter" as one thing, and this is the
     // one action offered from either section's filtered-empty state (spec.md → Location filter).
-    private void ClearFilter() => Navigate([], null, null, []);
+    private void ClearFilter()
+    {
+        // Under «Простори» the name search and disciplines belong to the other list and stay; elsewhere everything goes.
+        if (IsStudiosFeed)
+            Navigate(_disciplines, null, _name, [], online: false, today: false, rental: false);
+        else
+            Navigate([], null, null, [], online: false, today: false, rental: false);
+    }
 
     private void OnNameChanged(ChangeEventArgs args)
     {
@@ -707,29 +782,33 @@
         Navigate(_disciplines, _locality, string.IsNullOrWhiteSpace(typed) ? null : typed.Trim());
     }
 
-    // #6706 — studios' Clear empties the one filter that feed has; q/disciplines belong to the other feed.
-    private void ClearLocality() => Navigate(_disciplines, null, _name, []);
-
     private void OnFeedActivated(string feed) =>
         Nav.NavigateTo(
             Nav.GetUriWithQueryParameters(new Dictionary<string, object?>
             {
-                ["feed"] = string.Equals(feed, FeedStudios, StringComparison.Ordinal) ? FeedStudios : null,
+                ["feed"] = feed == FeedAll ? null : feed,
             }),
             replace: true);
 
+    private void ToggleChip(bool? online = null, bool? today = null, bool? rental = null) =>
+        Navigate(_disciplines, _locality, _name, online: online, today: today, rental: rental);
+
     // `amenities` null = keep what is selected now: every older caller changes one other filter and must not
-    // silently drop the amenity choice.
-    private void Navigate(string[] disciplines, string? locality, string? name, string[]? amenities = null)
+    // silently drop the amenity choice. The chips keep theirs the same way (null = unchanged).
+    private void Navigate(string[] disciplines, string? locality, string? name, string[]? amenities = null,
+        bool? online = null, bool? today = null, bool? rental = null)
     {
         var keep = amenities ?? _amenityKeys;
         var query = new Dictionary<string, object?>
         {
-            ["feed"] = IsStudiosFeed ? FeedStudios : null,
+            ["feed"] = FeedId == FeedAll ? null : FeedId,
             ["disciplines"] = disciplines.Length > 0 ? string.Join(',', disciplines) : null,
             ["locality"] = locality,
             ["q"] = name,
             ["conditions"] = keep.Length > 0 ? string.Join(',', keep) : null,
+            ["online"] = online ?? _online ? "1" : null,
+            ["today"] = today ?? _today ? "1" : null,
+            ["rental"] = rental ?? _rental ? "1" : null,
         };
 
         // replace: true — filtering is not a place a visitor should have to press Back through.
