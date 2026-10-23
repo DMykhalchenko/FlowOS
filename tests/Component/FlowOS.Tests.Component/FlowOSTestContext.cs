@@ -60,18 +60,17 @@ public abstract class FlowOSTestContext : BunitContext
 
     // A class that starts an hour from now, for a test that needs a row the calendar's default «Майбутні» still draws. A fixed hour of today
     // (noon, 10:00Z) is past by the afternoon and the row drops out — the suite went red every day from that hour (#8299, #8322). An hour from now
-    // can already be next Monday, which the current week does not draw, so then it is a minute from now (#2604's week border).
-    protected static DateTimeOffset ComingUpUtc()
-    {
-        var now = DateTimeOffset.UtcNow;
-        var soon = now.AddHours(1);
-        return MondayOf(soon) == MondayOf(now) ? soon : now.AddMinutes(1);
+    // can already be tomorrow (the last hour of the studio day, #8415) or next Monday, which the current week does not draw (#2604's week border);
+    // the component's clock is pinned to the start of the studio day, so any instant of today is still upcoming. The row therefore stays inside
+    // today's studio day: an hour from now, else a minute from now, else now.
+    protected static DateTimeOffset ComingUpUtc() => ComingUpUtc(DateTimeOffset.UtcNow);
 
-        static DateOnly MondayOf(DateTimeOffset instant)
-        {
-            var day = StudioClock.ToDisplay(instant);
-            return DateOnly.FromDateTime(day.DateTime).AddDays(-(((int)day.DayOfWeek + 6) % 7));
-        }
+    protected static DateTimeOffset ComingUpUtc(DateTimeOffset now)
+    {
+        var today = StudioDayOf(now);
+        return new[] { now.AddHours(1), now.AddMinutes(1) }.FirstOrDefault(c => StudioDayOf(c) == today, now);
+
+        static DateOnly StudioDayOf(DateTimeOffset instant) => DateOnly.FromDateTime(StudioClock.ToDisplay(instant).DateTime);
     }
 
     // For a test that is ABOUT the wall clock — a class that ended a minute ago, one that starts in two days: StudioTime on the real clock, replacing the
