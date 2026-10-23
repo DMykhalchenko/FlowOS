@@ -5572,7 +5572,7 @@
     <value>Новий e-mail</value>
   </data>
   <data name="SecuritySettings.EmailNeedsPasswordFirst" xml:space="preserve">
-    <value>Спершу задайте пароль або підтвердіть через Telegram — скоро.</value>
+    <value>Спершу задайте пароль або підтвердьте номер — тоді код із SMS підтвердить зміну.</value>
   </data>
   <data name="SecuritySettings.Save" xml:space="preserve">
     <value>Зберегти</value>
@@ -5609,5 +5609,17 @@
   </data>
   <data name="SecuritySettings.Status.PasswordNotChanged" xml:space="preserve">
     <value>Пароль не змінено. Перевірте поточний пароль і що новий — щонайменше 10 символів, з цифрою й великою літерою.</value>
+  </data>
+  <data name="SecuritySettings.EmailCodeTitle" xml:space="preserve">
+    <value>Код із SMS</value>
+  </data>
+  <data name="SecuritySettings.EmailCodeSentTo" xml:space="preserve">
+    <value>Надіслали на {0}.</value>
+  </data>
+  <data name="SecuritySettings.EmailCodeWhy" xml:space="preserve">
+    <value>Пароля нема — код із SMS надійде на номер облікового запису.</value>
+  </data>
+  <data name="SecuritySettings.Status.EmailChangeSessionExpired" xml:space="preserve">
+    <value>Час на підтвердження вийшов — почніть зміну e-mail спочатку.</value>
   </data>
 </root>

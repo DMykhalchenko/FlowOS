@@ -33,7 +33,8 @@ public sealed class IdentityStampBumpIsFollowedByRefreshSignInTests
     [Theory]
     [InlineData("HandleCompleteProfile")]
     [InlineData("HandleChangePassword")]
-    [InlineData("HandleChangeEmail")]
+    // #8379 — the write moved out of HandleChangeEmail into the helper both of its doors (password, SMS code) end in.
+    [InlineData("ApplyEmailChangeAsync")]
     [InlineData("HandleChangePhoneNumberConfirm")]
     public void HandlerThatBumpsTheSecurityStamp_AlsoRefreshesTheSignIn(string methodName)
     {

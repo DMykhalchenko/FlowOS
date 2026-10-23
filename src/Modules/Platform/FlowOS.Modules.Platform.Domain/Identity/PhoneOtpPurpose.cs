@@ -30,4 +30,9 @@ public enum PhoneOtpPurpose
     // fourth question: the code is typed on SOMEONE ELSE's device, by someone who is signed in as themselves,
     // and it must never be redeemable by any other door for the same number (nor they by this one).
     ConductorAddsParticipant,
+
+    // #8379/DEC-378 — an account with no password proves it is the holder of the account by a code in SMS to ITS OWN
+    // confirmed number before its e-mail changes. The number is the account's, never a typed one, and the code must not be
+    // redeemable by the sign-in/recovery doors for that same number (nor they by this one) — the #5413 hazard.
+    AccountEmailChange,
 }
