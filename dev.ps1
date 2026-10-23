@@ -862,16 +862,17 @@ function Invoke-Test {
         [switch]$SkipContainerSuites
     )
 
-    $coverageArgs = @()
+    # Every run writes TRX (one file per test assembly): the counts in the step table and the slowest
+    # assemblies are read from them (flowos-ops#2537, F1). Coverage runs already did, into their own
+    # directory; the others now write to artifacts/test-results.
+    $trxDirectory = if ($CollectCoverage) { $coverageResultsDir } else { Join-Path "artifacts" "test-results" }
+    if (-not (Test-Path -LiteralPath $trxDirectory)) {
+        New-Item -ItemType Directory -Path $trxDirectory -Force | Out-Null
+    }
+
+    $coverageArgs = @("--logger:trx", "--results-directory", $trxDirectory)
     if ($CollectCoverage) {
-        if (-not (Test-Path -LiteralPath $coverageResultsDir)) {
-            New-Item -ItemType Directory -Path $coverageResultsDir -Force | Out-Null
-        }
-        $coverageArgs = @(
-            "--collect:XPlat Code Coverage",
-            "--logger:trx",
-            "--results-directory", $coverageResultsDir
-        )
+        $coverageArgs = @("--collect:XPlat Code Coverage") + $coverageArgs
     }
 
     $noBuildArg = if ($NoBuild) { @("--no-build") } else { @() }
@@ -896,20 +897,31 @@ function Invoke-Test {
         $dotnetArgs = @("test", $solutionPath, "-c", $Configuration, "--nologo", "-v", "minimal",
                         "--filter", $testFilter) + $noBuildArg + $coverageArgs
 
-        $result = Invoke-DotNetCaptured -Arguments $dotnetArgs
-        if ($result.ExitCode -eq 0) { return }
+        # Only this run's TRX may be counted: stale files from an earlier run would add tests that did
+        # not run now.
+        Get-ChildItem -LiteralPath $trxDirectory -Filter "*.trx" -File -ErrorAction SilentlyContinue | Remove-Item -Force
 
-        # ONE retry, and only for a crash that reached no verdict (flowos-ops#1645). Anything else —
-        # a real failure, a build error, a filter that matched nothing — falls straight through, so
-        # this cannot turn a red suite green by re-rolling it.
-        if (-not (Test-RunnerCrashWithoutVerdict -Output $result.Output)) {
-            throw "dotnet command failed: dotnet $($dotnetArgs -join ' ')"
+        try {
+            $result = Invoke-DotNetCaptured -Arguments $dotnetArgs
+            if ($result.ExitCode -eq 0) { return }
+
+            # ONE retry, and only for a crash that reached no verdict (flowos-ops#1645). Anything else —
+            # a real failure, a build error, a filter that matched nothing — falls straight through, so
+            # this cannot turn a red suite green by re-rolling it.
+            if (-not (Test-RunnerCrashWithoutVerdict -Output $result.Output)) {
+                throw "dotnet command failed: dotnet $($dotnetArgs -join ' ')"
+            }
+
+            Write-Host "  [test] the runner crashed in teardown after the tests finished — no verdict was reached (flowos-ops#862). Retrying once." -ForegroundColor Yellow
+            # The crashed run's files describe the same assemblies the retry is about to run again.
+            Get-ChildItem -LiteralPath $trxDirectory -Filter "*.trx" -File -ErrorAction SilentlyContinue | Remove-Item -Force
+            $retry = Invoke-DotNetCaptured -Arguments $dotnetArgs
+            if ($retry.ExitCode -ne 0) {
+                throw "dotnet command failed after a runner-crash retry: dotnet $($dotnetArgs -join ' ')"
+            }
         }
-
-        Write-Host "  [test] the runner crashed in teardown after the tests finished — no verdict was reached (flowos-ops#862). Retrying once." -ForegroundColor Yellow
-        $retry = Invoke-DotNetCaptured -Arguments $dotnetArgs
-        if ($retry.ExitCode -ne 0) {
-            throw "dotnet command failed after a runner-crash retry: dotnet $($dotnetArgs -join ' ')"
+        finally {
+            Write-TrxReport -Directory $trxDirectory
         }
     }
 }

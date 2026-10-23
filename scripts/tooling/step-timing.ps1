@@ -29,10 +29,12 @@ function Write-StepCount {
     param(
         [Parameter(Mandatory = $true)]
         [int]$Checked,
-        [Nullable[int]]$Failed = $null
+        [Nullable[int]]$Failed = $null,
+        # Something worth saying beside the counts that is not one of them, e.g. "23 skipped".
+        [string]$Note = ""
     )
 
-    $script:CurrentStepCounts = [pscustomobject]@{ Checked = $Checked; Failed = $Failed }
+    $script:CurrentStepCounts = [pscustomobject]@{ Checked = $Checked; Failed = $Failed; Note = $Note }
 }
 
 # Runs a native command with its output still streaming live, and returns the exit code and the lines
@@ -98,6 +100,105 @@ function Get-FailedFileCount {
     return $failed.Count
 }
 
+# What a `dotnet test --logger trx` run recorded, read from the TRX files in `Directory`: one file per
+# test assembly, each with a <Counters> element and the run's start/finish. Counting from the files
+# rather than from the console lines is what makes the numbers whole — the console prints one
+# "Passed!/Failed!" line per assembly and, when assemblies fail, names only some of the failing tests.
+#
+# `Unreadable` counts files that exist but could not be parsed (a runner that crashed mid-write leaves a
+# truncated one). They are NOT counted as zero tests: a caller that sees Unreadable > 0 knows the totals
+# are a floor.
+function Read-TrxSummary {
+    param(
+        [Parameter(Mandatory = $true)]
+        [string]$Directory
+    )
+
+    $summary = [pscustomobject]@{
+        Files = 0; Unreadable = 0; Total = 0; Executed = 0; Passed = 0; Failed = 0; NotExecuted = 0
+        Assemblies = @()
+    }
+    if (-not (Test-Path -LiteralPath $Directory)) { return $summary }
+
+    $assemblies = [System.Collections.Generic.List[object]]::new()
+    foreach ($file in Get-ChildItem -LiteralPath $Directory -Filter "*.trx" -Recurse -File) {
+        $summary.Files++
+        try {
+            $xml = [xml](Get-Content -LiteralPath $file.FullName -Raw)
+            $ns = [System.Xml.XmlNamespaceManager]::new($xml.NameTable)
+            $ns.AddNamespace("t", "http://microsoft.com/schemas/VisualStudio/TeamTest/2010")
+
+            $counters = $xml.SelectSingleNode("//t:ResultSummary/t:Counters", $ns)
+            $times = $xml.SelectSingleNode("//t:Times", $ns)
+            if ($null -eq $counters -or $null -eq $times) { throw "no <Counters> or <Times>" }
+
+            $method = $xml.SelectSingleNode("//t:TestMethod", $ns)
+            $name = if ($method -and $method.codeBase) { [System.IO.Path]::GetFileNameWithoutExtension($method.codeBase) } else { $file.BaseName }
+
+            # error / timeout / aborted are failures too; "passedButRunAborted" is not a pass to count.
+            $failed = [int]$counters.failed + [int]$counters.error + [int]$counters.timeout + [int]$counters.aborted
+            $seconds = ([datetime]$times.finish - [datetime]$times.start).TotalSeconds
+
+            $summary.Total += [int]$counters.total
+            $summary.Executed += [int]$counters.executed
+            $summary.Passed += [int]$counters.passed
+            $summary.Failed += $failed
+            $summary.NotExecuted += [int]$counters.notExecuted
+            $assemblies.Add([pscustomobject]@{
+                    Name        = $name
+                    Seconds     = [math]::Round($seconds, 1)
+                    Executed    = [int]$counters.executed
+                    Failed      = $failed
+                    NotExecuted = [int]$counters.notExecuted
+                })
+        }
+        catch {
+            $summary.Unreadable++
+        }
+    }
+
+    $summary.Assemblies = @($assemblies | Sort-Object -Property Seconds -Descending)
+    return $summary
+}
+
+# Prints the totals and the slowest assemblies of a test run, reports the counts to the step that is
+# running, and adds the slowest assemblies to the GitHub step summary. Call it from INSIDE the test
+# step, after the run and before any throw, so a failing run reports its counts too.
+function Write-TrxReport {
+    param(
+        [Parameter(Mandatory = $true)]
+        [string]$Directory,
+        [int]$Slowest = 5
+    )
+
+    $summary = Read-TrxSummary -Directory $Directory
+    if ($summary.Files -eq 0) {
+        Write-Host "  [tests] no TRX files in $Directory - counts unavailable." -ForegroundColor Yellow
+        return
+    }
+
+    $notes = @()
+    if ($summary.NotExecuted -gt 0) { $notes += "$($summary.NotExecuted) skipped" }
+    if ($summary.Unreadable -gt 0) { $notes += "$($summary.Unreadable) unreadable TRX file(s) - totals are a floor" }
+
+    # Executed tests are what was checked; a floor must not read as exact, so with an unreadable file the
+    # failure count is unknown rather than the partial one.
+    $failed = if ($summary.Unreadable -gt 0 -and $summary.Failed -eq 0) { $null } else { $summary.Failed }
+    Write-StepCount -Checked $summary.Executed -Failed $failed -Note ($notes -join " · ")
+
+    Write-Host ("  [tests] {0} executed · {1} passed · {2} failed · {3} not executed - {4} assemblies" -f $summary.Executed, $summary.Passed, $summary.Failed, $summary.NotExecuted, $summary.Files)
+    $top = @($summary.Assemblies | Select-Object -First $Slowest)
+    foreach ($assembly in $top) {
+        Write-Host ("    {0,7:N1}s  {1}  ({2} tests{3})" -f $assembly.Seconds, $assembly.Name, $assembly.Executed, $(if ($assembly.Failed) { ", $($assembly.Failed) failed" } else { "" }))
+    }
+
+    if ($env:GITHUB_STEP_SUMMARY -and $top.Count -gt 0) {
+        $lines = @("### Slowest test assemblies", "", "| Assembly | Seconds | Tests | Failed |", "|---|---:|---:|---:|")
+        foreach ($assembly in $top) { $lines += "| $($assembly.Name) | $($assembly.Seconds) | $($assembly.Executed) | $($assembly.Failed) |" }
+        Add-Content -LiteralPath $env:GITHUB_STEP_SUMMARY -Value ($lines -join "`n")
+    }
+}
+
 # A step the stage chose not to run, so the table says what did NOT happen instead of leaving a reader
 # to infer it from a missing row.
 function Write-SkippedStep {
@@ -151,8 +252,9 @@ function Format-StepCount {
     param($Counts)
 
     if ($null -eq $Counts) { return "" }
-    if ($null -eq $Counts.Failed) { return "checked $($Counts.Checked) · passed ? · failed ?" }
-    return "checked $($Counts.Checked) · passed $($Counts.Checked - $Counts.Failed) · failed $($Counts.Failed)"
+    $note = if ($Counts.Note) { " · $($Counts.Note)" } else { "" }
+    if ($null -eq $Counts.Failed) { return "checked $($Counts.Checked) · passed ? · failed ?$note" }
+    return "checked $($Counts.Checked) · passed $($Counts.Checked - $Counts.Failed) · failed $($Counts.Failed)$note"
 }
 
 function Get-StepTimingSummary {
@@ -165,6 +267,7 @@ function Get-StepTimingSummary {
             Seconds = $step.Seconds
             Share   = $share
             Status  = $step.Status
+            Note    = if ($step.Counts) { $step.Counts.Note } else { "" }
             Counts  = Format-StepCount -Counts $step.Counts
             Checked = if ($step.Counts) { "$($step.Counts.Checked)" } else { "" }
             Passed  = if ($null -eq $step.Counts) { "" } elseif ($null -eq $step.Counts.Failed) { "?" } else { "$($step.Counts.Checked - $step.Counts.Failed)" }
@@ -193,7 +296,7 @@ function Write-StepTimingSummary {
     if ($env:GITHUB_STEP_SUMMARY) {
         $lines = @("### $title", "", "| Step | Seconds | Share | Checked | Passed | Failed | Status |", "|---|---:|---:|---:|---:|---:|---|")
         foreach ($row in $rows) {
-            $lines += "| $($row.Name -replace '\|', '\|') | $($row.Seconds) | $($row.Share)% | $($row.Checked) | $($row.Passed) | $($row.Failed) | $($row.Status) |"
+            $lines += "| $($row.Name -replace '\|', '\|') | $($row.Seconds) | $($row.Share)% | $($row.Checked) | $($row.Passed) | $($row.Failed) | $($row.Status)$(if ($row.Note) { " · $($row.Note)" }) |"
         }
         $lines += "| **total** | **$total** | | | | | |"
         Add-Content -LiteralPath $env:GITHUB_STEP_SUMMARY -Value ($lines -join "`n")
