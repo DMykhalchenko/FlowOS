@@ -17,19 +17,58 @@
     flex-direction: column;
 }
 
-.prv-row {
+/* ── #8354 — board Privacy: «Дані» (the section rule, as on «Безпека»), three rows — title · one line · › — and the policy line. ── */
+.prv-h {
+    margin: 0 0 4px;
+    padding-bottom: 4px;
+    border-bottom: 1px solid color-mix(in srgb, var(--sumi) 45%, transparent);
+    font-size: 11px;
+    font-weight: 700;
+    letter-spacing: 0.12em;
+    text-transform: uppercase;
+    color: var(--sumi-2);
+}
+
+.prv-item {
     display: flex;
-    align-items: baseline;
-    gap: 14px;
-    padding: 11px 0;
-    min-height: 44px;
+    align-items: center;
+    gap: 12px;
+    width: 100%;
+    min-height: 60px;
+    padding: 0;
+    border: 0;
+    border-bottom: 1px solid var(--line);
+    background: none;
+    font: inherit;
+    text-align: left;
+    color: var(--sumi);
+    cursor: pointer;
 }
 
-.prv-row + .prv-row {
-    border-top: 1px solid var(--line);
+.prv-item--static {
+    cursor: default;
 }
 
-.prv-row-body {
+.prv-item:focus-visible {
+    outline: var(--focus-ring);
+    outline-offset: var(--focus-ring-offset);
+}
+
+.prv-item:disabled {
+    cursor: default;
+}
+
+@media (hover: hover) {
+    .prv-item:not(.prv-item--static):not(:disabled):hover .k {
+        text-decoration: underline;
+    }
+}
+
+.prv-item--danger {
+    color: var(--rose-ink);
+}
+
+.prv-item-body {
     display: flex;
     flex-direction: column;
     gap: 2px;
@@ -37,14 +76,30 @@
     min-width: 0;
 }
 
-.prv-row-body .k {
+.prv-item-body .k {
     font-size: 15px;
-    color: var(--sumi);
 }
 
-.prv-row-body .v {
+.prv-item-body .v {
     font-size: 12px;
-    color: var(--sumi-3);
+    color: var(--sumi-2);
+}
+
+.prv-chev {
+    font-size: 18px;
+    color: var(--sumi-2);
+}
+
+.prv-policy {
+    margin: 12px 0 0;
+    font-size: 13px;
+    line-height: 1.45;
+    color: var(--sumi-2);
+}
+
+.prv-policy a {
+    font-weight: 600;
+    color: var(--take-ink);
 }
 
 .prv-row-action {

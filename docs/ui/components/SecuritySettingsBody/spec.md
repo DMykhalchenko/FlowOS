@@ -20,9 +20,9 @@ then the пароль accordion, then the row «Приватність ›».
 
 | # | Row | Detail | Action |
 |---|---|---|---|
-| 1 | Телефон | masked number · `ключ` · badge `не підтверджено` when stored and unconfirmed · `не додано` | **Змінити** / **Додати** → the number sheet. Never a removal — the number is the key |
+| 1 | Телефон | masked number · `ключ` · badge `не підтверджено` when stored and unconfirmed · `не додано` | **Змінити** / **Додати** / **Підтвердити** (a stored, unconfirmed number — owner 23.10, board row variants) → the number sheet. Never a removal — the number is the key |
 | 2 | Ключ доступу | the passkey's own detail · `не додано` | **Прибрати** (native POST) per key; **Додати** (hidden until `passkey.js` finds WebAuthn). A second key is a row of its own *(нет доски: the boards draw one row per key and no way to add another)*. **Absent** while `_passkeysSupported` is false |
-| 3 | Telegram | `коди входу` · `не підключено` | **Відвʼязати** (the platform bot's binding, DEC-101, #5876) / **Підключити** (`StartPhoneVerificationAsync`). Absent with no bot configured and nothing bound |
+| 3 | Telegram | `підключено` (the platform binding carries no `@handle` here) · `не підключено` | **Відвʼязати** (the platform bot's binding, DEC-101, #5876) / **Підключити** (`StartPhoneVerificationAsync`). Absent with no bot configured and nothing bound |
 | 4 | Google | `підключено` · `не підключено` · `недоступно зараз` | **Прибрати** / **Додати** (native POSTs) · `—` when the scheme is not registered (#3842) |
 | 5 | Facebook | same | same |
 | 6 | E-mail і пароль | the address · badge `не підтверджено` · `не додано` | **Змінити** / **Додати** → the e-mail sheet |
@@ -36,11 +36,11 @@ current address, `не підтверджено` and **Надіслати лис
 unconfirmed number reads «Підтвердьте номер телефону …» / **Підтвердити номер ›** *(нет доски: the board draws only the no-number state)*.
 
 **Not built here, on purpose:**
-- **«Інші пристрої» / «Вийти на всіх інших пристроях»** (`LogoutOthers`) — no backend exists (session and refresh-token revocation); the row appears with it, never as a dead button. Separate P2 task.
-- **The code of the number change is still sent by SMS.** The boards (`PhoneChangeNew` / `PhoneChangeCode`) say Telegram, per DEC-116; the shipped flow is DEC-152's. The line «Код прийде в Telegram на цей номер» is therefore **not drawn** — it would be untrue — and the sheet title of the second step is «Код підтвердження», not «Код із Telegram». Separate P1 task: the code through Telegram, with the test that a number change without the Telegram confirmation does not go through.
-- **An account with no password cannot change its e-mail** from the sheet (owner, 2026-10-23): it says «Спершу задайте пароль або підтвердіть через Telegram — скоро.» and «Зберегти» is off. The server endpoint still waives the password for such an account until the Telegram-code confirmation exists — a UI statement, not yet a server rule. Separate P2 task.
-- **Пароль stays the accordion.** No board draws where `PasswordSet` («Задати пароль» / «Змінити пароль») is reached from, and the password must not disappear *(нет доски: the entry to `PasswordSet`)*.
-- **«Приватність» is its own screen** (`/settings?active=privacy`, board `Privacy`), back to «Безпека». `PrivacySettingsBody` is mounted as it was; its restyle to the board's three rows with chevrons is a separate slice.
+- **«Інші пристрої» / «Вийти на всіх інших пристроях»** (`LogoutOthers`) — no backend exists (session and refresh-token revocation); the row appears with it, never as a dead button. #8380 (P2).
+- **The code of the number change is still sent by SMS.** The boards (`PhoneChangeNew` / `PhoneChangeCode`) say Telegram, per DEC-116; the shipped flow is DEC-152's. The line «Код прийде в Telegram на цей номер» is therefore **not drawn** — it would be untrue — and the sheet title of the second step is «Код підтвердження», not «Код із Telegram». #8378 (P1): the code through Telegram, with the test that a number change without the Telegram confirmation does not go through.
+- **An account with no password cannot change its e-mail** (owner, 2026-10-23, #8377): the **server** refuses (`email_password_required`, see «Email vs Password» below) and the sheet says «Спершу задайте пароль або підтвердіть через Telegram — скоро.» with «Зберегти» off. The Telegram-code confirmation is #8379.
+- **The password** is the sheet `SecurityPasswordSheet` (board `PasswordSet`: «Задати пароль» / «Змінити пароль» with «Поточний пароль», «Новий пароль», «Повторіть», the rule «щонайменше 10 символів»), reached by the link row «Задати пароль ›» / «Змінити пароль ›» at the foot of the e-mail sheet (board `SecurityFull`, row variants). It replaces the accordion; the native POST is unchanged. A failed change comes back to the sheet — «Паролі не збігаються», or Identity's own refusal said in the product's words, never echoed.
+- **«Приватність» is its own screen** (`/settings?active=privacy`, board `Privacy`), back to «Безпека»: «Дані», three rows (title · one line · ›) and the policy line. **Not as the board draws it:** the board sends «Видалити обліковий запис» to the page `DataDeletion`, but `/data-deletion` is today the anonymous status page of Meta's callback and has no signed-in request (D38's «Надіслати запит на видалення» is not built) — so the request, behind its confirm, stays in the row, and so does the export request. The cookie row's second line is the true static one («Оберіть, які файли cookie ми можемо використовувати»), not the board's «лише необхідні», which reads a choice only the browser holds.
 
 ## Section structure (SUPERSEDED by the list above — kept for the reasoning behind each section) (#6952, narrowed by #7116)
 
@@ -475,6 +475,15 @@ manager filling the field, that is the remaining suspect and needs a measurement
   social-signup or Telegram-only account has nothing to prove, and demanding a password would lock them
   out of their own address permanently — the exact shape of defect FlowOS#5015 fixed and FlowOS#5154 was
   careful not to reintroduce.
+
+  > **REVERSED 2026-10-23 (owner, #8377).** An account with **no** password now cannot change its address at all: the
+  > endpoint answers `error=email_password_required` and writes nothing. The reasoning above held that there was no
+  > reserve for a takeover to inherit; the owner's ruling is that a borrowed session must not be able to move the address
+  > — the reserve authenticator (DEC-120) — whatever is configured, and that **the server holds the rule, not the sheet**
+  > (a field hidden by the interface is not a defence). Such an account sets a password first (the link row in the e-mail
+  > sheet, «Задати пароль ›»), or — when it exists, #8379 — confirms by a code from Telegram. The cost is stated: until
+  > then a Google-only or Telegram-only account has no way to change its address. Guarded by
+  > `ChangeEmailEndpointTests.ChangingEmail_OnAnAccountWithNoPassword_IsRefused_AndChangesNothing`.
 
   **Consistent with #5138's own boundary, stated as one rule covering both sides:** a reserve
   authenticator may never touch the key (#5138 — the phone/Telegram binding is untouchable through any

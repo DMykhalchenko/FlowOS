@@ -40,7 +40,7 @@
 }
 
 @* While a sheet is up the line is drawn in it, not behind its scrim. *@
-@if (!string.IsNullOrWhiteSpace(StatusMessage) && !_phoneSheetOpen && !_emailSheetOpen)
+@if (!string.IsNullOrWhiteSpace(StatusMessage) && !_phoneSheetOpen && !_emailSheetOpen && !_passwordSheetOpen)
 {
     <p class="flow-inline-message @(_isError ? "flow-inline-message-error" : "flow-inline-message-success")" role="status">@StatusMessage</p>
 }
@@ -77,8 +77,9 @@
                     }
                 </TitleAddon>
                 <Trailing>
+                    @* Board SecurityFull, row variants: a stored number that is not confirmed offers «Підтвердити» instead of «Змінити». *@
                     <button type="button" class="sec-act sec-phone-toggle" @onclick="OpenPhoneSheet">
-                        @Localizer[string.IsNullOrWhiteSpace(_phoneNumber) ? "SecuritySettings.Add" : "SecuritySettings.Change"]
+                        @Localizer[PhoneActionKey]
                     </button>
                 </Trailing>
             </AssistRow>
@@ -141,7 +142,7 @@
             {
                 <AssistRow Icon="telegram"
                            Title="Telegram"
-                           Detail="@Localizer["SecuritySettings.TelegramCodes"]">
+                           Detail="@Localizer["SecuritySettings.Connected"]">
                     <Trailing>
                         <button type="button" class="sec-act sec-act--danger sec-telegram-disconnect" disabled="@_disconnectTelegramBusy"
                                 @onclick="DisconnectPlatformTelegramAsync">
@@ -239,38 +240,13 @@
 @if (_loaded && _emailSheetOpen)
 {
     <SecurityEmailChangeSheet Email="@_email" Confirmed="_emailConfirmed" HasPassword="_hasPassword"
-                              Message="@StatusMessage" IsError="_isError" OnClose="CloseEmailSheet" />
+                              Message="@StatusMessage" IsError="_isError" OnClose="CloseEmailSheet" OnOpenPassword="OpenPasswordSheet" />
 }
 
-@* #4718 — kept as native POST, unlike the rows above: a successful change bumps the Identity SecurityStamp
-   (AccountEndpoints.HandleChangePassword calls SignInManager.RefreshSignInAsync to keep THIS session's cookie valid),
-   and that cookie write is an HTTP-response-level operation a Blazor Server circuit cannot reliably perform past the
-   handshake. CHANGE **OR SET**: a person who signed up with Google has no password to type a «current» one into
-   (Identity's own AddPasswordAsync vs ChangePasswordAsync). *@
-<FlowAccordion Label="@Localizer["SecuritySettings.Password"]" @bind-Expanded="_passwordOpen">
-    <form method="post" action="/account/change-password" class="sec-pw">
-        @if (_hasPassword)
-        {
-            <FlowLineField Label="@Localizer["SecuritySettings.CurrentPassword"]"
-                           Name="CurrentPassword" Type="password" Autocomplete="current-password" Required="true" />
-        }
-        else
-        {
-            @* The form-data mapper needs the KEY present in the POST body regardless of nullability: omitting this
-               field made AddPasswordAsync 400 on every submit for the account that has no password to type. *@
-            <input type="hidden" name="CurrentPassword" value="" />
-        }
-
-        <FlowLineField Label="@Localizer["SecuritySettings.NewPassword"]"
-                       Name="NewPassword" Type="password" Autocomplete="new-password" Required="true" />
-        <FlowLineField Label="@Localizer["SecuritySettings.ConfirmPassword"]"
-                       Name="ConfirmPassword" Type="password" Autocomplete="new-password" Required="true" />
-
-        <button type="submit" class="sec-edit sec-submit sec-pw-submit">
-            @Localizer[_hasPassword ? "SecuritySettings.ChangePassword" : "SecuritySettings.SetPassword"]
-        </button>
-    </form>
-</FlowAccordion>
+@if (_loaded && _passwordSheetOpen)
+{
+    <SecurityPasswordSheet HasPassword="_hasPassword" Message="@StatusMessage" IsError="_isError" OnClose="ClosePasswordSheet" />
+}
 
 @* «Приватність» (board Privacy) is its own screen, /settings?active=privacy — cookie · копія даних · видалення. *@
 <div class="sec-list sec-privacy">
@@ -308,14 +284,12 @@
     private bool _hasActivePlatformTelegramBinding;
     private bool _disconnectTelegramBusy;
 
-    // #6952/#7116 — open-state of the password FlowAccordion, caller-computed in OnInitializedAsync.
-    private bool _passwordOpen;
-
     // #8354 — the two sheets over this screen. The phone sheet is forced open (OnInitializedAsync) when the redirect back
     // from HandleChangePhoneNumberStart carries phase=code or a phone/otp error, or a person who just sent themselves a code
     // would land on a list with no visible way to enter it. The e-mail sheet opens only on a tap.
     private bool _phoneSheetOpen;
     private bool _emailSheetOpen;
+    private bool _passwordSheetOpen;
 
     // Set at the end of OnInitializedAsync: the sheets are not drawn before the account's data is in.
     private bool _loaded;
@@ -328,6 +302,17 @@
 
     private void OpenEmailSheet() => _emailSheetOpen = true;
 
+    // The password is reached from the e-mail sheet's link row (board SecurityFull): one sheet closes, the other opens.
+    private void OpenPasswordSheet()
+    {
+        _emailSheetOpen = false;
+        _passwordSheetOpen = true;
+    }
+
+    private string PhoneActionKey => string.IsNullOrWhiteSpace(_phoneNumber)
+        ? "SecuritySettings.Add"
+        : _phoneConfirmed ? "SecuritySettings.Change" : "SecuritySettings.Confirm";
+
     private void ClosePhoneSheet()
     {
         PhoneChangePhase = null;
@@ -338,6 +323,12 @@
     private void CloseEmailSheet()
     {
         _emailSheetOpen = false;
+        ClearRedirectState();
+    }
+
+    private void ClosePasswordSheet()
+    {
+        _passwordSheetOpen = false;
         ClearRedirectState();
     }
 
@@ -399,6 +390,8 @@
     [SupplyParameterFromQuery(Name = "phone")]
     public string? PendingPhoneNumber { get; set; }
 
+    private string PasswordNotChanged => Localizer["SecuritySettings.Status.PasswordNotChanged"].Value;
+
     private string? StatusMessage => Ok switch
     {
         "password" => Localizer["SecuritySettings.Status.PasswordChanged"].Value,
@@ -456,11 +449,16 @@
                 "email_taken"               => Localizer["SecuritySettings.Status.EmailTaken"].Value,
                 "email_unchanged"           => Localizer["SecuritySettings.Status.EmailUnchanged"].Value,
                 "password_incorrect"        => Localizer["SecuritySettings.Status.PasswordIncorrect"].Value,
+                "email_password_required"   => Localizer["SecuritySettings.EmailNeedsPasswordFirst"].Value,
+                "password_mismatch"         => Localizer["SecuritySettings.Status.PasswordMismatch"].Value,
                 // #5063 — Identity's own lockout (5 attempts / 15 minutes) now guards this guess, wired
                 // through SignInManager.CheckPasswordSignInAsync; a locked-out account reads distinctly
                 // from a single wrong password rather than the same "try again" copy.
                 "account_locked_out"        => Localizer["SecuritySettings.Status.AccountLockedOut"].Value,
                 "confirmation_send_failed"  => Localizer["SecuritySettings.Status.ConfirmationSendFailed"].Value,
+                // A code no row recognises is Identity's own refusal of a password (error=<its description>), the only free-text
+                // error= this screen is sent: say so in the product's words, never the echo.
+                _ when ErrorCode is not null => PasswordNotChanged,
                 _ => Info switch
                 {
                     "already_confirmed"       => Localizer["SecuritySettings.Status.EmailAlreadyConfirmed"].Value,
@@ -496,13 +494,11 @@
 
         // A failed e-mail change comes back to the sheet it was made in, with the message drawn in it.
         _emailSheetOpen = ErrorCode is "email_required" or "email_invalid" or "email_taken" or "email_unchanged"
-            or "password_incorrect" or "confirmation_send_failed";
+            or "password_incorrect" or "email_password_required" or "confirmation_send_failed" or "account_locked_out";
 
-        // #7147 — the password accordion is collapsed by default; a deep-link opens it only when it concerns it.
-        // The rows (phone, e-mail, passkeys, providers) are always visible, so a redirect to one of them needs
-        // no open-state.
-        var passwordTarget = Ok is "password" || ErrorCode is "account_locked_out";
-        _passwordOpen = passwordTarget;
+        // A failed password change comes back to its sheet: «паролі не збігаються», or Identity's own refusal (a free-text
+        // error= that no row recognises).
+        _passwordSheetOpen = ErrorCode == "password_mismatch" || (ErrorCode is not null && StatusMessage == PasswordNotChanged);
 
         var schemes = await SchemeProvider.GetAllSchemesAsync();
         _googleConfigured = schemes.Any(s => s.Name == SocialAuthSchemes.Google);

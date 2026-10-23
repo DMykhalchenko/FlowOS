@@ -652,15 +652,6 @@
   <data name="PaymentsSettings.ErrGeneric" xml:space="preserve">
     <value>Щось пішло не так. Спробуйте ще раз.</value>
   </data>
-  <data name="PrivacySettings.DataExport" xml:space="preserve">
-    <value>Запросити копію даних</value>
-  </data>
-  <data name="PrivacySettings.AccountDeletion" xml:space="preserve">
-    <value>Видалити акаунт</value>
-  </data>
-  <data name="PrivacySettings.NoRequest" xml:space="preserve">
-    <value>Запит не надсилався</value>
-  </data>
   <data name="PrivacySettings.Pending" xml:space="preserve">
     <value>Запит надіслано — очікує обробки</value>
   </data>
@@ -669,12 +660,6 @@
   </data>
   <data name="PrivacySettings.Rejected" xml:space="preserve">
     <value>Відхилено {0} — ми написали вам із поясненням причини</value>
-  </data>
-  <data name="PrivacySettings.RequestExport" xml:space="preserve">
-    <value>Запросити копію</value>
-  </data>
-  <data name="PrivacySettings.RequestDeletion" xml:space="preserve">
-    <value>Запросити видалення</value>
   </data>
   <data name="PrivacySettings.Requesting" xml:space="preserve">
     <value>Надсилаємо…</value>
@@ -1608,14 +1593,8 @@ Email: {Email}
   <data name="Subscription.Signing.TooLarge" xml:space="preserve">
     <value>Цей файл завеликий.</value>
   </data>
-  <data name="PrivacySettings.CookiePreferences" xml:space="preserve">
-    <value>Файли cookie</value>
-  </data>
   <data name="PrivacySettings.CookiePreferencesHint" xml:space="preserve">
     <value>Оберіть, які файли cookie ми можемо використовувати.</value>
-  </data>
-  <data name="PrivacySettings.ManageCookies" xml:space="preserve">
-    <value>Керувати</value>
   </data>
   <data name="PlaceSuggest.Suggestions" xml:space="preserve">
     <value>Підказки</value>
@@ -3185,5 +3164,29 @@ Email: {Email}
   </data>
   <data name="EventEdit.DuplicateHint" xml:space="preserve">
     <value>нове з тими ж налаштуваннями</value>
+  </data>
+  <data name="PrivacySettings.Section" xml:space="preserve">
+    <value>Дані</value>
+  </data>
+  <data name="PrivacySettings.Cookie" xml:space="preserve">
+    <value>Cookie</value>
+  </data>
+  <data name="PrivacySettings.ExportTitle" xml:space="preserve">
+    <value>Завантажити копію даних</value>
+  </data>
+  <data name="PrivacySettings.ExportHint" xml:space="preserve">
+    <value>пришлемо посилання на e-mail</value>
+  </data>
+  <data name="PrivacySettings.DeletionTitle" xml:space="preserve">
+    <value>Видалити обліковий запис</value>
+  </data>
+  <data name="PrivacySettings.DeletionHint" xml:space="preserve">
+    <value>заняття, записи й повідомлення буде видалено</value>
+  </data>
+  <data name="PrivacySettings.PolicyBefore" xml:space="preserve">
+    <value>Що ми зберігаємо і навіщо — у </value>
+  </data>
+  <data name="PrivacySettings.PolicyLink" xml:space="preserve">
+    <value>Політиці приватності</value>
   </data>
 </root>

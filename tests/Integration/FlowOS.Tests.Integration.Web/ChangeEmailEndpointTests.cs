@@ -210,23 +210,24 @@ public sealed class ChangeEmailEndpointTests(ChangeEmailWebFactory factory) : IC
         Assert.Contains("ok=email", response.Headers.Location?.OriginalString);
     }
 
-    // The control the gate needs, and the reason it is conditional. A social-signup account has NO
-    // password — demanding one would lock every such person out of their own address permanently, which is
-    // the exact defect this issue exists to fix, reintroduced by its own security fix.
+    // #8377 (owner ruling 2026-10-23, reversing the #5154 waiver): an account with NO password has nothing to re-authenticate
+    // with, so the SERVER refuses — the sheet hiding its field is not a defence. The control is the test above: the same
+    // request from an account that has a password succeeds, so this refusal is the missing password and nothing else.
     [Fact]
-    public async Task ChangingEmail_OnAnAccountWithNoPassword_IsNotBlockedByTheGate()
+    public async Task ChangingEmail_OnAnAccountWithNoPassword_IsRefused_AndChangesNothing()
     {
         var userId = await SeedUserAsync("social@flowos.local", confirmed: true, password: null);
 
         var response = await PostAsync(userId, "/account/change-email", ("Email", "social-new@flowos.local"));
 
-        Assert.Contains("ok=email", response.Headers.Location?.OriginalString);
+        Assert.Contains("error=email_password_required", response.Headers.Location?.OriginalString);
 
         using var scope = _factory.Services.CreateScope();
         var userManager = scope.ServiceProvider.GetRequiredService<UserManager<FlowOSUser>>();
         var user = await userManager.FindByIdAsync(userId.ToString());
-        Assert.Equal("social-new@flowos.local", user!.Email);
-        Assert.Equal(SeedPhones.For("social@flowos.local").Value, user.UserName);
+        Assert.Equal("social@flowos.local", user!.Email);
+        Assert.True(user.EmailConfirmed);
+        Assert.Null(_factory.Mailer.LastRecipient);   // no letter went to the new address either
     }
 
     // #5063 — the regression this task exists to close: change-email and resend-confirmation used to

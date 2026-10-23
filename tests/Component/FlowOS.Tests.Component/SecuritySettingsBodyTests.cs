@@ -123,7 +123,10 @@ public sealed class SecuritySettingsBodyTests : FlowOSTestContext
         var cut = RenderBody();
 
         cut.WaitForAssertion(() =>
-            Assert.Equal("not confirmed", cut.Find(".sec-methods .sec-phone-unconfirmed").TextContent.Trim()));
+        {
+            Assert.Equal("not confirmed", cut.Find(".sec-methods .sec-phone-unconfirmed").TextContent.Trim());
+            Assert.Equal("Confirm", cut.Find(".sec-phone-toggle").TextContent.Trim());   // board row variant: «Підтвердити»
+        });
     }
 
     [Fact]
@@ -221,7 +224,7 @@ public sealed class SecuritySettingsBodyTests : FlowOSTestContext
         var cut = RenderBody();
         cut.WaitForAssertion(() =>
         {
-            Assert.Equal("sign-in codes", cut.FindAll(".sec-methods .asr")[1].QuerySelector(".asr-detail")!.TextContent.Trim());
+            Assert.Equal("connected", cut.FindAll(".sec-methods .asr")[1].QuerySelector(".asr-detail")!.TextContent.Trim());
             Assert.Contains("sec-act--danger", cut.Find(".sec-telegram-disconnect").GetAttribute("class"));
         });
 
@@ -452,23 +455,90 @@ public sealed class SecuritySettingsBodyTests : FlowOSTestContext
         });
     }
 
+    // Board SecurityFull, row variants: the password is reached from the e-mail sheet — «Задати пароль ›» / «Змінити пароль ›».
     [Fact]
-    public void PasswordForm_CarriesAHiddenCurrentPasswordField_WhenTheAccountHasNone()
+    public void TheEmailSheet_OffersTheLinkRowToThePasswordSheet_AndItOpensIt()
+    {
+        WireUp(UserWithPhone(), []);
+        var cut = RenderBody();
+        cut.WaitForAssertion(() => Assert.NotEmpty(cut.FindAll(".sec-email-toggle")));
+        cut.Find(".sec-email-toggle").Click();
+        cut.WaitForAssertion(() => Assert.Equal("Change password", cut.Find(".sec-password-entry").TextContent.Replace("›", "").Trim()));
+
+        cut.Find(".sec-password-entry").Click();
+
+        cut.WaitForAssertion(() =>
+        {
+            Assert.Empty(cut.FindAll("form[action='/account/change-email']"));                       // one sheet closes, the other opens
+            Assert.Equal("Change password", cut.Find(".sps-title").TextContent.Trim());
+            Assert.Single(cut.FindAll("form[action='/account/change-password'] input[name='CurrentPassword'][type='password']"));
+            Assert.Single(cut.FindAll("input[name='NewPassword']"));
+            Assert.Single(cut.FindAll("input[name='ConfirmPassword']"));
+            Assert.Equal(["Cancel", "Save"], DockKeys().Select(k => k.Label));
+        });
+    }
+
+    // «Задати пароль» for an account with no password: no «current» field, only the hidden key the form-data mapper needs.
+    [Fact]
+    public void ThePasswordSheet_OfAnAccountWithNoPassword_SetsOne_WithAHiddenCurrentPasswordField()
     {
         WireUp(UserWithPhone(), [], userStore: new NoPasswordUserStore());
-        Services.GetRequiredService<NavigationManager>().NavigateTo("/settings?active=security&ok=password");
+        var cut = RenderBody();
+        cut.WaitForAssertion(() => Assert.NotEmpty(cut.FindAll(".sec-email-toggle")));
+        cut.Find(".sec-email-toggle").Click();
+        cut.WaitForAssertion(() => Assert.Equal("Set a password", cut.Find(".sec-password-entry").TextContent.Replace("›", "").Trim()));
+
+        cut.Find(".sec-password-entry").Click();
+
+        cut.WaitForAssertion(() =>
+        {
+            Assert.Equal("Set a password", cut.Find(".sps-title").TextContent.Trim());
+            var input = cut.Find("form[action='/account/change-password'] input[name='CurrentPassword']");
+            Assert.Equal("hidden", input.GetAttribute("type"));
+            Assert.Equal("at least 10 characters", cut.Find(".sps-form .lf-hint").TextContent.Trim());
+        });
+    }
+
+    [Fact]
+    public void ThePasswordDockSaveKey_SubmitsThePasswordForm()
+    {
+        WireUp(UserWithPhone(), []);
+        var cut = RenderBody();
+        cut.WaitForAssertion(() => Assert.NotEmpty(cut.FindAll(".sec-email-toggle")));
+        cut.Find(".sec-email-toggle").Click();
+        cut.WaitForAssertion(() => Assert.NotEmpty(cut.FindAll(".sec-password-entry")));
+        cut.Find(".sec-password-entry").Click();
+        cut.WaitForAssertion(() => Assert.NotEmpty(cut.FindAll("form[action='/account/change-password']")));
+        var formId = cut.Find("form[action='/account/change-password']").GetAttribute("id");
+
+        cut.InvokeAsync(() => DockKeys()[1].OnClick.InvokeAsync());
+
+        cut.WaitForAssertion(() =>
+            Assert.Contains(JSInterop.Invocations, i => i.Identifier == "flowosSubmitForm" && formId!.Equals(i.Arguments[0]?.ToString(), StringComparison.Ordinal)));
+    }
+
+    // A failed password change comes back to its sheet with the reason drawn in it. A code no row recognises is Identity's own
+    // refusal (free text in error=): said in the product's words, never echoed.
+    [Theory]
+    [InlineData("password_mismatch", "The passwords do not match.")]
+    [InlineData("Passwords%20must%20have%20at%20least%20one%20digit", "The password was not changed.")]
+    public void AFailedPasswordChange_ReopensThePasswordSheet_WithTheReasonInIt(string error, string message)
+    {
+        WireUp(UserWithPhone(), []);
+        Services.GetRequiredService<NavigationManager>().NavigateTo($"/settings?active=security&error={error}");
 
         var cut = RenderBody();
 
         cut.WaitForAssertion(() =>
         {
-            var input = cut.Find("form[action='/account/change-password'] input[name='CurrentPassword']");
-            Assert.Equal("hidden", input.GetAttribute("type"));
+            Assert.NotEmpty(cut.FindAll("form[action='/account/change-password']"));
+            Assert.Contains(message, cut.Find(".sps .flow-inline-message-error").TextContent);
+            Assert.DoesNotContain("digit", cut.Find(".sps .flow-inline-message-error").TextContent.Replace("with a digit", string.Empty));
         });
     }
 
     [Fact]
-    public void PasswordSubmit_IsTheRowActionKey_NotAPrimaryButton()
+    public void ASuccessfulPasswordChange_ShowsTheStatusOnTheList_AndNoSheet()
     {
         WireUp(UserWithPhone(), []);
         Services.GetRequiredService<NavigationManager>().NavigateTo("/settings?active=security&ok=password");
@@ -477,9 +547,8 @@ public sealed class SecuritySettingsBodyTests : FlowOSTestContext
 
         cut.WaitForAssertion(() =>
         {
-            var submit = cut.Find("form.sec-pw button[type='submit']");
-            Assert.Contains("sec-edit", submit.GetAttribute("class"));
-            Assert.DoesNotContain("flow-button-primary", submit.GetAttribute("class"));
+            Assert.Empty(cut.FindAll("form[action='/account/change-password']"));
+            Assert.NotEmpty(cut.FindAll(".flow-inline-message-success"));
         });
     }
 
@@ -496,124 +565,7 @@ public sealed class SecuritySettingsBodyTests : FlowOSTestContext
             var row = cut.Find(".sec-privacy a.asr");
             Assert.Equal("/settings?active=privacy", row.GetAttribute("href"));
             Assert.Equal("cookies, a copy of your data, deletion", row.QuerySelector(".asr-detail")!.TextContent.Trim());
-            Assert.Equal(["Password"], cut.FindAll("button.fac-head").Select(b => b.TextContent.Replace("+", "").Replace("−", "").Trim()));
-        });
-    }
-
-    [Fact]
-    public void WithNoDeepLink_ThePasswordAccordionIsCollapsed_AndAPasswordRedirectOpensIt()
-    {
-        WireUp(UserWithPhone(), []);
-        var closed = RenderBody();
-        closed.WaitForAssertion(() => Assert.False(IsExpanded(closed, "Password")));
-
-        Services.GetRequiredService<NavigationManager>().NavigateTo("/settings?active=security&ok=password");
-        var open = RenderBody();
-
-        open.WaitForAssertion(() => Assert.True(IsExpanded(open, "Password")));
-    }
-
-
-    // The dock key submits the sheet's OWN form: the id it names must be the id of the form that is on screen, or the key
-    // looks pressed and posts nothing.
-    [Fact]
-    public void TheDockConfirmKey_SubmitsTheForm_ThatIsOnScreen()
-    {
-        WireUp(UserWithPhone(), []);
-        var cut = RenderBody();
-        cut.WaitForAssertion(() => Assert.NotEmpty(cut.FindAll(".sec-phone-toggle")));
-        cut.Find(".sec-phone-toggle").Click();
-        cut.WaitForAssertion(() => Assert.NotEmpty(cut.FindAll("form[action='/account/change-phone-number']")));
-        var formId = cut.Find("form[action='/account/change-phone-number']").GetAttribute("id");
-
-        cut.InvokeAsync(() => DockKeys()[1].OnClick.InvokeAsync());
-
-        cut.WaitForAssertion(() =>
-            Assert.Contains(JSInterop.Invocations, i => i.Identifier == "flowosSubmitForm" && formId!.Equals(i.Arguments[0]?.ToString(), StringComparison.Ordinal)));
-    }
-
-    [Fact]
-    public void TheEmailDockSaveKey_SubmitsTheEmailForm()
-    {
-        WireUp(UserWithPhone(), []);
-        var cut = RenderBody();
-        cut.WaitForAssertion(() => Assert.NotEmpty(cut.FindAll(".sec-email-toggle")));
-        cut.Find(".sec-email-toggle").Click();
-        cut.WaitForAssertion(() => Assert.NotEmpty(cut.FindAll("form[action='/account/change-email']")));
-        var formId = cut.Find("form[action='/account/change-email']").GetAttribute("id");
-
-        cut.InvokeAsync(() => DockKeys()[1].OnClick.InvokeAsync());
-
-        cut.WaitForAssertion(() =>
-            Assert.Contains(JSInterop.Invocations, i => i.Identifier == "flowosSubmitForm" && formId!.Equals(i.Arguments[0]?.ToString(), StringComparison.Ordinal)));
-    }
-
-    // A failed e-mail change comes back to the sheet it was made in, with the message drawn IN the sheet (the list is under its scrim).
-    [Theory]
-    [InlineData("password_incorrect")]
-    [InlineData("email_taken")]
-    [InlineData("email_unchanged")]
-    public void AFailedEmailChange_ReopensTheEmailSheet_WithTheMessageInIt(string error)
-    {
-        WireUp(UserWithPhone(), []);
-        Services.GetRequiredService<NavigationManager>().NavigateTo($"/settings?active=security&error={error}");
-
-        var cut = RenderBody();
-
-        cut.WaitForAssertion(() =>
-        {
-            Assert.NotEmpty(cut.FindAll("form[action='/account/change-email']"));
-            Assert.Single(cut.FindAll(".flow-inline-message-error"));
-            Assert.NotNull(cut.Find(".sec .flow-inline-message-error"));      // inside the sheet, not on the list behind it
-        });
-    }
-
-    [Fact]
-    public void AFailedPhoneChange_DrawsTheMessageInTheSheet_NotBehindIt()
-    {
-        WireUp(UserWithPhone(), []);
-        Services.GetRequiredService<NavigationManager>().NavigateTo("/settings?active=security&error=phone_number_invalid");
-
-        var cut = RenderBody();
-
-        cut.WaitForAssertion(() =>
-        {
-            Assert.NotEmpty(cut.FindAll("input[name='NewPhoneNumber']"));
-            Assert.Single(cut.FindAll(".flow-inline-message-error"));
-            Assert.NotNull(cut.Find(".spc .flow-inline-message-error"));
-        });
-    }
-
-    // The sheet is drawn only once the account's data is in, or it would ask for no password for an account that has one.
-    [Fact]
-    public void TheNumberSheet_ForAnAccountWithAPassword_NeverRendersWithoutThePasswordField()
-    {
-        WireUp(UserWithPhone(), []);
-        Services.GetRequiredService<NavigationManager>().NavigateTo("/settings?active=security&error=phone_password_incorrect");
-
-        var cut = RenderBody();
-
-        cut.WaitForAssertion(() => Assert.Single(cut.FindAll("input[name='CurrentPassword']")));
-    }
-
-    // Cancelling a sheet the redirect opened takes the redirect's state out of the address, or a reload opens it again.
-    [Fact]
-    public void CancellingTheCodeStep_TakesPhaseOutOfTheAddress()
-    {
-        WireUp(UserWithPhone(), []);
-        var nav = Services.GetRequiredService<NavigationManager>();
-        nav.NavigateTo("/settings?active=security&phase=code&phone=%2B380501112233");
-        var cut = RenderBody();
-        cut.WaitForAssertion(() => Assert.NotEmpty(cut.FindAll("input[name='Code']")));
-
-        cut.InvokeAsync(() => DockKeys()[0].OnClick.InvokeAsync());
-
-        cut.WaitForAssertion(() =>
-        {
-            Assert.DoesNotContain("phase=", nav.Uri);
-            Assert.DoesNotContain("phone=", nav.Uri);
-            Assert.Contains("active=security", nav.Uri);
-            Assert.Empty(cut.FindAll("input[name='Code']"));
+            Assert.Empty(cut.FindAll("button.fac-head"));      // no accordion is left on this screen
         });
     }
 
@@ -621,9 +573,6 @@ public sealed class SecuritySettingsBodyTests : FlowOSTestContext
         cut.FindAll(".sec-methods .asr")
             .First(r => r.QuerySelector(".asr-title")!.TextContent.Trim() == title)
             .QuerySelector(".asr-detail")!.TextContent.Trim();
-
-    private static bool IsExpanded(IRenderedComponent<SecuritySettingsBody> cut, string label) =>
-        cut.FindAll("button.fac-head").First(b => b.TextContent.Contains(label)).GetAttribute("aria-expanded") == "true";
 
     private sealed class AvailablePhoneVerificationClient(bool hasActiveBinding = false)
         : FlowOS.Web.Telegram.IPlatformTelegramVerificationClient

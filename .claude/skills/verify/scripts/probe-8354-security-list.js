@@ -37,6 +37,10 @@ async function main() {
   await sleep(1500);
   console.log('email sheet', await evaluate(send, `JSON.stringify({ title: (document.querySelector('.sec-title')||{}).textContent, now: (document.querySelector('.sec-now')||{}).textContent, why: (document.querySelector('.sec-why')||{}).textContent })`));
   await shot('email-sheet');
+  await clickSelector(send, '.sec-password-entry');
+  await sleep(1500);
+  console.log('password sheet', await evaluate(send, `JSON.stringify({ title: (document.querySelector('.sps-title')||{}).textContent, fields: [...document.querySelectorAll('.sps-form input')].map(i => i.name + ':' + i.type), emailSheetGone: !document.querySelector('form[action="/account/change-email"]'), dock: [...document.querySelectorAll('button')].filter(b=>/^(Скасувати|Зберегти)$/.test(b.textContent.trim())).map(b=>b.textContent.trim()) })`));
+  await shot('password-sheet');
   await evaluate(send, `[...document.querySelectorAll('button')].find(b=>b.textContent.trim()==='Скасувати')?.click()`);
   await sleep(1200);
   await evaluate(send, `document.querySelector('.sec-privacy a.asr').scrollIntoView({ block: 'center' })`);
@@ -44,6 +48,7 @@ async function main() {
   await clickSelector(send, '.sec-privacy a.asr');
   await sleep(2500);
   console.log('privacy', await evaluate(send, `JSON.stringify({ at: location.pathname + location.search, back: (document.querySelector('.stg-back')||{}).textContent, backHref: (document.querySelector('.stg-back')||{}).getAttribute && document.querySelector('.stg-back').getAttribute('href') })`));
+  console.log('privacy rows', await evaluate(send, `JSON.stringify({ head: (document.querySelector('.prv-h')||{}).textContent, rows: [...document.querySelectorAll('.prv-item')].map(r => r.querySelector('.k').textContent.trim() + ' | ' + r.querySelector('.v').textContent.trim() + (r.querySelector('.prv-chev') ? ' ›' : '')), policy: (document.querySelector('.prv-policy a')||{}).getAttribute && document.querySelector('.prv-policy a').getAttribute('href') })`));
   await shot('privacy');
   ws.close();
   process.exit(0);

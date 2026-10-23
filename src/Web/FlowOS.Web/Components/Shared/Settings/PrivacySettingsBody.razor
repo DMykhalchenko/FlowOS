@@ -20,27 +20,42 @@
 }
 else
 {
+    @* #8354 — board Privacy: «Дані», three rows (title · one line · ›) and the policy line. A row is the whole target. *@
+    <h2 class="prv-h">@Shared["PrivacySettings.Section"]</h2>
+
     <div class="prv-rows">
         @* Cookie-consent re-entry (component-canon §12, #3340) — CSP-safe: consent.js binds
-           [data-cc-open] via a delegated listener, so no @@onclick / IJSRuntime is needed here. *@
-        <div class="prv-row">
-            <div class="prv-row-body">
-                <span class="k">@Shared["PrivacySettings.CookiePreferences"]</span>
+           [data-cc-open] via a delegated listener, so no @@onclick / IJSRuntime is needed here.
+           The board's second line reads the current choice («лише необхідні»); the choice lives in the browser (consent.js),
+           so the line here is the true one that needs no JS: what the row is for. *@
+        <button type="button" class="prv-item prv-item--cookie" data-cc-open>
+            <span class="prv-item-body">
+                <span class="k">@Shared["PrivacySettings.Cookie"]</span>
                 <span class="v">@Shared["PrivacySettings.CookiePreferencesHint"]</span>
-            </div>
-            <button class="prv-row-action" type="button" data-cc-open>@Shared["PrivacySettings.ManageCookies"]</button>
-        </div>
+            </span>
+            <span class="prv-chev" aria-hidden="true">›</span>
+        </button>
 
-        <div class="prv-row">
-            <div class="prv-row-body">
-                <span class="k">@Shared["PrivacySettings.DataExport"]</span>
-                <span class="v">@ExportStatusText()</span>
+        @if (_exportRequest is null)
+        {
+            <button type="button" class="prv-item prv-item--export" disabled="@_exportBusy" @onclick="() => BeginConfirm(RequestKind.Export)">
+                <span class="prv-item-body">
+                    <span class="k">@Shared["PrivacySettings.ExportTitle"]</span>
+                    <span class="v">@ExportStatusText()</span>
+                </span>
+                <span class="prv-chev" aria-hidden="true">›</span>
+            </button>
+        }
+        else
+        {
+            @* An open request is a FACT the person cannot act on again: no chevron, nothing to press. *@
+            <div class="prv-item prv-item--static prv-item--export">
+                <span class="prv-item-body">
+                    <span class="k">@Shared["PrivacySettings.ExportTitle"]</span>
+                    <span class="v">@ExportStatusText()</span>
+                </span>
             </div>
-            @if (_confirmingType != RequestKind.Export && _exportRequest is null)
-            {
-                <button class="prv-row-action" disabled="@_exportBusy" @onclick="() => BeginConfirm(RequestKind.Export)">@Shared["PrivacySettings.RequestExport"]</button>
-            }
-        </div>
+        }
 
         @if (_confirmingType == RequestKind.Export)
         {
@@ -58,16 +73,27 @@ else
             <p class="flow-inline-message flow-inline-message-error" role="alert">@_exportError</p>
         }
 
-        <div class="prv-row">
-            <div class="prv-row-body">
-                <span class="k">@Shared["PrivacySettings.AccountDeletion"]</span>
-                <span class="v">@DeletionStatusText()</span>
+        @* The board sends this row to the page DataDeletion, whose signed-in request («Надіслати запит на видалення», D38) is not built:
+           /data-deletion is today the anonymous status page of Meta's callback. Until it is, the request stays here, behind its confirm. *@
+        @if (_deletionRequest is null)
+        {
+            <button type="button" class="prv-item prv-item--danger" disabled="@_deletionBusy" @onclick="() => BeginConfirm(RequestKind.Deletion)">
+                <span class="prv-item-body">
+                    <span class="k">@Shared["PrivacySettings.DeletionTitle"]</span>
+                    <span class="v">@DeletionStatusText()</span>
+                </span>
+                <span class="prv-chev" aria-hidden="true">›</span>
+            </button>
+        }
+        else
+        {
+            <div class="prv-item prv-item--static prv-item--danger">
+                <span class="prv-item-body">
+                    <span class="k">@Shared["PrivacySettings.DeletionTitle"]</span>
+                    <span class="v">@DeletionStatusText()</span>
+                </span>
             </div>
-            @if (_confirmingType != RequestKind.Deletion && _deletionRequest is null)
-            {
-                <button class="prv-row-action destructive" disabled="@_deletionBusy" @onclick="() => BeginConfirm(RequestKind.Deletion)">@Shared["PrivacySettings.RequestDeletion"]</button>
-            }
-        </div>
+        }
 
         @if (_confirmingType == RequestKind.Deletion)
         {
@@ -85,6 +111,8 @@ else
             <p class="flow-inline-message flow-inline-message-error" role="alert">@_deletionError</p>
         }
     </div>
+
+    <p class="prv-policy">@Shared["PrivacySettings.PolicyBefore"]<a href="/privacy">@Shared["PrivacySettings.PolicyLink"]</a>.</p>
 }
 
 @code {
@@ -203,20 +231,20 @@ else
         }
     }
 
-    private string ExportStatusText() => StatusTextFor(_exportRequest, _exportResolved);
+    private string ExportStatusText() => StatusTextFor(_exportRequest, _exportResolved, "PrivacySettings.ExportHint");
 
-    private string DeletionStatusText() => StatusTextFor(_deletionRequest, _deletionResolved);
+    private string DeletionStatusText() => StatusTextFor(_deletionRequest, _deletionResolved, "PrivacySettings.DeletionHint");
 
     // An open request wins over a resolved one: asking again after a completed request is legitimate
     // (the partial unique index only bars a second OPEN one), and the live one is the answer that
     // matters. The operator's name and note stay out of this — see PrivacyRequestDto.
-    private string StatusTextFor(PrivacyRequestDto? open, PrivacyRequestDto? resolved)
+    private string StatusTextFor(PrivacyRequestDto? open, PrivacyRequestDto? resolved, string hintKey)
     {
         if (open is not null)
             return Shared["PrivacySettings.Pending"];
 
         if (resolved is null)
-            return Shared["PrivacySettings.NoRequest"];
+            return Shared[hintKey];
 
         var when = StudioTime.ToDisplay(resolved.ResolvedAtUtc ?? resolved.RequestedAtUtc)
             .ToString("d MMMM yyyy", CultureInfo.CurrentCulture);
