@@ -11673,3 +11673,19 @@ broken one (#4788).
   10. **The difference between an owner and an administrator in `ISpaceAuthority` is not part of this model** — it is the «Лише власник» settings of 22l, a separate task.
 - Impacted Docs: `docs/ui/pages/calendar/spec.md`, `docs/ui/pages/me/feed/spec.md` (role by the flags, the filter), `docs/architecture/domain-event-outbox.md` (a pointer to the census command instead of a count), `docs/domain/read-models.md`.
 - Next Action: slice 1 (the table, handlers, projector, `WaitlistEntryRemoved`, tests) of #8294. Open: whether `SlotHostingRequestConfirmed` makes the requester the leader of the published slot is **not verified** and is proved by a test in slice 1.
+
+## DEC-378
+- Title: The number is confirmed by a code in SMS; Telegram is a way to sign in, not a channel that confirms (#8354)
+- Status: **Owner ruling of 2026-10-23 (chat 11:06), for ratification**
+- Priority: P1
+- Owner: Danylo
+- Supersedes: DEC-116 **in the part that names the channel of confirmation** («confirmed only by Telegram»). The rest of DEC-116 stands: the phone is the key of the account, it can be changed and cannot be removed.
+- Related: #8354, #8377, #8379, DEC-116, DEC-126, DEC-152, boards `PhoneChangeNew`, `PhoneChangeCode`, `EmailChange`, `SecurityFull`
+- Context: the owner's answer of 08:23 sent the code of a number change through the Telegram binding. The same day, at 11:06, the owner took it back: the primary confirmation is an SMS code, as the code already does (DEC-152), and the boards were corrected to say so.
+- Decision:
+  1. **The primary confirmation of a number is a code in SMS**, sent to the number being confirmed. A change of the number sends it to the **new** number, and without the code the number does not change.
+  2. **Telegram is a way to sign in and to receive notifications; it is not a channel that confirms** a number or any other account key.
+  3. **An e-mail change of an account with no password** is confirmed by a code in SMS to the number of the account (#8379), not by Telegram. Until that is built the server refuses such a change (#8377).
+  4. The task «the code of the number change goes through Telegram» (#8378) is cancelled; the number change stays on SMS as built.
+- Impacted Docs: `docs/ui/components/SecuritySettingsBody/spec.md`.
+- Next Action: #8379 (e-mail without a password, code in SMS). Test: `AccountKeyPhoneChangeEndpointTests` — the code goes to the new number, a wrong code and no code leave the number unchanged.
