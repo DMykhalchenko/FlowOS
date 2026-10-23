@@ -85,7 +85,8 @@ with no generator is a second source of truth that only ever gets less true.
 | `/account/complete-phone-signup-form` | `Account/CompletePhoneSignupPage.razor` | `page` | anon — the phone-registration counterpart of the Facebook completion form below |
 | `/account/telegram-signin/waiting` | `Account/TelegramSignInWaitingPage.razor` | `page` | anon — the landing `TelegramSignInEndpoints` redirects to while the bot handshake completes; no in-app link by design |
 | `/account/sign-out` | `Account/SignOutPage.razor` | `page` | auth |
-| `/account/settings/security` | `Account/SecuritySettingsPage.razor` | `redirect` | auth (default layout) — deep-link fallback (#1890), redirects to `/me/settings?active=security` forwarding its query string (OAuth link/unlink status banner) |
+| `/account/settings` | `Settings/LegacySettingsRoutes.razor` | `redirect` | auth — redirect into the unified `/settings` tree (#8355; it answered 404 before). Reads the student id map; every other query parameter rides along. |
+| `/account/settings/security` | `Account/SecuritySettingsPage.razor` | `redirect` | auth (default layout) — deep-link fallback (#1890), redirects to `/settings?active=security` (#8355; it went through `/me/settings` before) forwarding its query string (OAuth link/unlink status banner) |
 | `/account/tenant-unavailable` | `Account/TenantUnavailablePage.razor` | `page` | anon (middleware redirect) |
 | `/activate` | `Account/ActivateFacetPage.razor` | `page` | auth |
 

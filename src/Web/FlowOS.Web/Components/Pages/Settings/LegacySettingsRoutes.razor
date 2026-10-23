@@ -2,12 +2,13 @@
 @page "/me/settings"
 @page "/practitioner/settings"
 @page "/admin/settings"
+@page "/account/settings"
 @layout MainLayout
 @attribute [Authorize]
 @using FlowOS.Web.Settings
 @inject NavigationManager Nav
 
-@* The three retired per-facet settings rings. They survive as redirects to the unified /settings tree (#6951,
+@* The three retired per-facet settings rings and the retired `/account/settings` (a 404 until #8355; it reads the student map). They survive as redirects to the unified /settings tree (#6951,
    epic #6941; closes #1890's route-unification tracker) so bookmarks, notification links and every emitter of
    `?active=<old-id>` keep working. The ids CHANGED, so each route translates through its own map
    (SettingsDeepLinks) and every other query parameter — `messenger=`, `google=`, `gate=` — rides along. *@
