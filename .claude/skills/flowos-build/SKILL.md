@@ -83,6 +83,10 @@ Detection logic is covered by `pwsh tests/Scripts/Test-ContainerRuntimeDetection
 
 Every `dev.ps1` stage ends with a per-step timing table (name, seconds, share of the stage) and prints it on failure too, so a red run still shows where the time went. Lint steps also report how many files they checked and how many failed (`checked 41 · passed 40 · failed 1`; `?` when a tool failed with output that could not be attributed to files — never 0). Under GitHub Actions the same table is appended to the run's step summary. Use it as the baseline before changing what a stage runs (flowos-ops#2537); the helper is `scripts/tooling/step-timing.ps1`, covered by `pwsh tests/Scripts/Test-StepTiming.ps1`.
 
+## Test counts and the slowest assemblies
+
+`dev.ps1` writes TRX for every test run (`artifacts/test-results`, or the coverage directory) and reads it back: the `Test` row of the step table shows `checked · passed · failed` (executed tests; skipped and unreadable files are noted beside it), and the run prints its five slowest assemblies — also into the GitHub step summary. The numbers come from the TRX `<Counters>`, not from the console, which names only some failing tests. The TRX logger is VSTest's (`--logger trx`); the solution is xunit v2 on VSTest, so the `Microsoft.Testing.Extensions.TrxReport` / `--report-trx` route does not apply (see flowos-ops#2537, F3).
+
 ## CI change scope
 
 `./dev.ps1 ci -ChangeScope light` skips the `FlowOS.Tests.Integration.*` suites and the Release publish check; `.github/workflows/ci.yml` passes it only for a pull request whose changed paths are all documentation/process files (`scripts/tooling/ci-scope.ps1`, tests in `tests/Scripts/Test-CiScope.ps1`). Default is `full`, so a local run is never light. Rules and the reason it is an allowlist: `docs/process/quality-gates.md` → *CI change scope*.

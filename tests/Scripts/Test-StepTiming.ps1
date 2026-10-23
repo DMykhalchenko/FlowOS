@@ -79,6 +79,59 @@ $run = Invoke-NativeCaptured { & bash -c "echo out; echo err >&2; exit 3" }
 Assert-True ($run.ExitCode -eq 3) "Invoke-NativeCaptured returns the native exit code"
 Assert-True (($run.Output -contains "out") -and ($run.Output -contains "err")) "Invoke-NativeCaptured returns stdout and stderr lines as plain strings"
 
+# TRX: counts come from the files, not from the console. The fixture mirrors a real
+# `dotnet test --logger trx` file (checked against FlowOS.Tests.Unit.Messenger.Domain's, 2026-10-23).
+function Initialize-TrxFile {
+    param($Dir, $Assembly, $Executed, $Passed, $Failed, $NotExecuted, $Seconds, $ErrorCount = 0)
+
+    $start = [datetime]"2026-10-23T10:00:00Z"
+    $finish = $start.AddSeconds($Seconds)
+    $total = $Executed + $NotExecuted
+    $xml = @"
+<?xml version="1.0" encoding="utf-8"?>
+<TestRun id="x" name="r" xmlns="http://microsoft.com/schemas/VisualStudio/TeamTest/2010">
+  <Times creation="$($start.ToString('o'))" queuing="$($start.ToString('o'))" start="$($start.ToString('o'))" finish="$($finish.ToString('o'))" />
+  <TestDefinitions>
+    <UnitTest name="a" id="1"><Execution id="2" /><TestMethod codeBase="/repo/tests/$Assembly/bin/Debug/net10.0/$Assembly.dll" className="C" name="a" /></UnitTest>
+  </TestDefinitions>
+  <ResultSummary outcome="Completed">
+    <Counters total="$total" executed="$Executed" passed="$Passed" failed="$Failed" error="$ErrorCount" timeout="0" aborted="0" inconclusive="0" passedButRunAborted="0" notRunnable="0" notExecuted="$NotExecuted" disconnected="0" warning="0" completed="0" inProgress="0" pending="0" />
+  </ResultSummary>
+</TestRun>
+"@
+    Set-Content -LiteralPath (Join-Path $Dir "$Assembly.trx") -Value $xml
+}
+
+$trxDir = Join-Path ([System.IO.Path]::GetTempPath()) "step-timing-trx-$PID"
+New-Item -ItemType Directory -Path $trxDir | Out-Null
+try {
+    Initialize-TrxFile -Dir $trxDir -Assembly "A.Fast" -Executed 100 -Passed 100 -Failed 0 -NotExecuted 0 -Seconds 2
+    Initialize-TrxFile -Dir $trxDir -Assembly "B.Slow" -Executed 50 -Passed 47 -Failed 2 -NotExecuted 1 -Seconds 200 -ErrorCount 1
+    Initialize-TrxFile -Dir $trxDir -Assembly "C.Skips" -Executed 10 -Passed 10 -Failed 0 -NotExecuted 4 -Seconds 30
+    $trx = Read-TrxSummary -Directory $trxDir
+    Assert-True ($trx.Files -eq 3 -and $trx.Unreadable -eq 0) "three TRX files read, none unreadable"
+    Assert-True ($trx.Executed -eq 160 -and $trx.NotExecuted -eq 5 -and $trx.Total -eq 165) "executed and not-executed are summed across assemblies"
+    Assert-True ($trx.Failed -eq 3) "failed includes the error counter (2 failed + 1 error)"
+    Assert-True ($trx.Assemblies[0].Name -eq "B.Slow" -and $trx.Assemblies[0].Seconds -eq 200) "assemblies are named from the test dll and ordered slowest first"
+
+    Set-Content -LiteralPath (Join-Path $trxDir "Truncated.trx") -Value "<TestRun><Times"
+    $withBroken = Read-TrxSummary -Directory $trxDir
+    Assert-True ($withBroken.Unreadable -eq 1 -and $withBroken.Executed -eq 160) "a truncated TRX is counted as unreadable, not as zero tests and not as a crash"
+
+    $empty = Join-Path $trxDir "none"
+    Assert-True ((Read-TrxSummary -Directory $empty).Files -eq 0) "a missing directory reads as no files"
+
+    $null = Measure-StepTiming -Name "tests" -Action {
+        Write-TrxReport -Directory $trxDir | Out-Null
+    }
+    $testsRow = @(Get-StepTimingSummary) | Where-Object Name -eq "tests"
+    # 3 failures among 160 executed; the unreadable file makes the totals a floor, but failures were seen.
+    Assert-True ($testsRow.Counts -match "^checked 160 · passed 157 · failed 3 · 5 skipped · 1 unreadable") "the step table carries executed / passed / failed and the skipped and unreadable notes ($($testsRow.Counts))"
+}
+finally {
+    Remove-Item -LiteralPath $trxDir -Recurse -Force -ErrorAction SilentlyContinue
+}
+
 $summaryFile = Join-Path ([System.IO.Path]::GetTempPath()) "step-timing-test-$PID.md"
 try {
     $env:GITHUB_STEP_SUMMARY = $summaryFile
