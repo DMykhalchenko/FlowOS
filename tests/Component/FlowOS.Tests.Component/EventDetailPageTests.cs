@@ -362,6 +362,29 @@ public sealed class EventDetailPageTests : FlowOSTestContext
         Assert.True(dock.Current!.KeyCount <= 3, "The host's dock has " + dock.Current.KeyCount + " keys: " + string.Join(" · ", dock.Current.Keys!.Select(k => k.Label)));
     }
 
+    // #8371 — a host booked on a class of her own space that someone else leads: Message · Edit · Cancel (the class) · Cancel booking is four keys, and ShellDockState refuses a fourth
+    // (dock.too_many_keys), so the detail did not open at all. The board draws no fourth key; the viewer's own booking is the one she can lose here, so it keeps its place and the class's
+    // «Скасувати» yields (it stays reachable from «Змінити»).
+    [Fact]
+    public void HostBookedOnAClassOfHerOwnSpace_DockHoldsThreeKeysAtMost_AndKeepsCancelBooking()
+    {
+        var id = Guid.NewGuid();
+        var tenantId = Guid.NewGuid();
+        UseClient(new EventDetailViewModel(id, "Ранкова Hatha", Upcoming, Upcoming.AddHours(1), "My Studio", tenantId, "Олена", null, 8, 4, "BookingOpen", null, null), myBooking: Guid.NewGuid());
+
+        ActivateHostFacet();
+        var cut = Render<CascadingValue<Task<AuthenticationState>>>(ps => ps
+            .Add(p => p.Value, Task.FromResult(new AuthenticationState(HostUser(Guid.NewGuid(), tenantId))))
+            .AddChildContent<EventDetailPage>(cps => cps.Add(p => p.SlotId, id)));
+
+        var dock = Services.GetRequiredService<ShellDockState>();
+        cut.WaitForAssertion(() => Assert.NotNull(dock.Current));
+        var labels = dock.Current!.Keys!.Select(k => k.Label).ToList();
+        Assert.True(dock.Current.KeyCount <= 3, "The host's dock has " + dock.Current.KeyCount + " keys: " + string.Join(" · ", labels));
+        Assert.Contains("Cancel booking", labels);
+        Assert.Contains("Edit", labels);
+    }
+
     // ── #8251 (EventOwner / EventTeacher) — the host's «Скасувати»: the dock key only OPENS a step of this sheet (D41-F6a), the reason is its required step, and the destructive key is the step's.
     private IReadOnlyList<DockKey> DockKeys => Services.GetRequiredService<ShellDockState>().Current?.Keys ?? [];
 

@@ -2156,7 +2156,11 @@ else if (payOptions.Length == 1)
             // #8251 — «Скасувати» is the host's last key (EventOwner / EventTeacher), and the dock holds three. Inside the join window (the minutes before the class) «Відкрити» takes a place, so
             // when the dock is full the host's «Скасувати» yields — the class is about to begin and «Змінити» still reaches «Скасувати подію». The board draws no online-entry key: нет доски,
             // reported on #8251 as `EventDetail · онлайн-вхід`.
-            if (CanCancelHostedClass && keys.Count - 1 < DockContext.MaxKeys)
+            // #8371 — a host booked on a class of her own space that someone else leads has a SECOND destructive key, «Скасувати запис», added below: it keeps its place, and the class's «Скасувати»
+            // yields to it (still reachable from «Змінити»). Without this the dock was four keys and ShellDockState refused it, so the detail did not open (the flag-off body; EventOwnerBooked cancels
+            // the own booking from a band instead).
+            var holdsPlaceForOwnBookingCancel = _myBookingId is not null && !(OwnerViewShown && !_ownerYouLead) && CanCancelBooking;
+            if (CanCancelHostedClass && keys.Count - 1 + (holdsPlaceForOwnBookingCancel ? 1 : 0) < DockContext.MaxKeys)
             {
                 keys.Add(new DockKey(Localizer["Detail.Cancel"].Value, "cancel", EventCallback.Factory.Create(this, OpenCancelClass), Enabled: !_busy, Role: DockRoles.ConfirmOpener));
             }
