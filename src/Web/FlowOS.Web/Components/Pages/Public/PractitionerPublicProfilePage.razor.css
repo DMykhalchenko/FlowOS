@@ -132,6 +132,23 @@
     color: var(--sumi-3);
 }
 
+.pub-who-city,
+.pub-who-years,
+.pub-who-followers {
+    color: var(--sumi-3);
+}
+
+/* D36-P4 — the phone head carries no numbers; DeskPublic shows the followers. */
+.pub-who-desk {
+    display: none;
+}
+
+@media (min-width: 768px) {
+    .pub-who-desk {
+        display: inline;
+    }
+}
+
 /* ── FlowPlate actions ─────────────────────────────────────────── */
 
 .pub-plate-wrap {

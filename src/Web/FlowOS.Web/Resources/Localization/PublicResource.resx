@@ -1107,6 +1107,24 @@ If you didn't create this account, you can ignore this message.</value>
   <data name="PractitionerPublic.RolePractitioner" xml:space="preserve">
     <value>Practitioner</value>
   </data>
+  <data name="PractitionerPublic.Years.One" xml:space="preserve">
+    <value>{0} year</value>
+  </data>
+  <data name="PractitionerPublic.Years.Few" xml:space="preserve">
+    <value>{0} years</value>
+  </data>
+  <data name="PractitionerPublic.Years.Many" xml:space="preserve">
+    <value>{0} years</value>
+  </data>
+  <data name="PractitionerPublic.Followers.One" xml:space="preserve">
+    <value>{0} follower</value>
+  </data>
+  <data name="PractitionerPublic.Followers.Few" xml:space="preserve">
+    <value>{0} followers</value>
+  </data>
+  <data name="PractitionerPublic.Followers.Many" xml:space="preserve">
+    <value>{0} followers</value>
+  </data>
   <data name="ProfileSocial.PageTitle" xml:space="preserve">
     <value>Profile</value>
   </data>

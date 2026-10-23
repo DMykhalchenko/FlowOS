@@ -207,6 +207,9 @@ public sealed class AddEventParticipantOnVenuelessBookingConfirmedHandlerTests
         public Task<int> CountStudioFollowersAsync(FlowOS.BuildingBlocks.Domain.Tenancy.TenantId studio, CancellationToken cancellationToken) =>
             Task.FromResult(0);
 
+        public Task<IReadOnlyDictionary<Guid, int>> CountActorFollowersAsync(IReadOnlyCollection<PlatformActorId> actors, CancellationToken cancellationToken) =>
+            Task.FromResult<IReadOnlyDictionary<Guid, int>>(new Dictionary<Guid, int>());
+
         public Task<IReadOnlyList<FlowOS.BuildingBlocks.Domain.Tenancy.TenantId>> GetFollowedStudiosAsync(PlatformActorId followerId, CancellationToken cancellationToken) =>
             Task.FromResult<IReadOnlyList<FlowOS.BuildingBlocks.Domain.Tenancy.TenantId>>([]);
 

@@ -26,7 +26,11 @@ public sealed record PractitionerSearchResultReadModel(
     // #5455 — the person the avatar is resolved against (IPersonAvatarClient, keyed by actor id, same
     // seam PractitionerPublicProfilePage already uses). Not the profile id: a person's face is a
     // platform-level fact, not a practitioner-profile one.
-    Guid ActorId);
+    Guid ActorId,
+    // #7572 — the same two self-declared head facts PublicPractitionerProfileDto carries, so a catalog card
+    // reads what the head of /p reads. Trailing and defaulted: the positional test fakes stay valid.
+    string? City = null,
+    int? PracticeSinceYear = null);
 
 public sealed record DisciplineSearchItemDto(string Name, string Element);
 
@@ -56,7 +60,9 @@ public sealed class SearchPractitionersHandler
                 p.Disciplines
                     .Select(d => new DisciplineSearchItemDto(d.Name, d.Element.ToString()))
                     .ToList(),
-                p.ActorId.Value))
+                p.ActorId.Value,
+                p.Location?.City,
+                p.PracticeSince?.Year))
             .ToList();
     }
 }

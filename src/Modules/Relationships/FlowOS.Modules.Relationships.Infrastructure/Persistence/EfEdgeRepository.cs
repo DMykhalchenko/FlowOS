@@ -139,6 +139,20 @@ public sealed class EfEdgeRepository : IEdgeRepository
             e => e.FollowedKind == FollowedKind.Studio && e.FollowedId == studio.Value,
             cancellationToken);
 
+    public async Task<IReadOnlyDictionary<Guid, int>> CountActorFollowersAsync(IReadOnlyCollection<PlatformActorId> actors, CancellationToken cancellationToken)
+    {
+        if (actors.Count == 0)
+            return new Dictionary<Guid, int>();
+
+        var ids = actors.Select(a => a.Value).Distinct().ToList();
+        return await _db.FollowEdges
+            .Where(e => e.FollowedKind == FollowedKind.Actor && ids.Contains(e.FollowedId))
+            .GroupBy(e => e.FollowedId)
+            .Select(g => new { Id = g.Key, Count = g.Count() })
+            .ToDictionaryAsync(x => x.Id, x => x.Count, cancellationToken)
+            .ConfigureAwait(false);
+    }
+
     public Task<bool> IsFollowingAsync(PlatformActorId follower, FollowedRef followed, CancellationToken cancellationToken)
         => _db.FollowEdges.AnyAsync(
             e => e.FollowerId == follower && e.FollowedKind == followed.Kind && e.FollowedId == followed.Id,

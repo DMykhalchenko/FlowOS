@@ -4,6 +4,7 @@ using FlowOS.BuildingBlocks.Domain.Taxonomy;
 using FlowOS.Media;
 using FlowOS.Modules.Practitioner.Application.Commands;
 using FlowOS.Modules.Practitioner.Application.Queries;
+using FlowOS.Modules.Relationships.Application.Queries;
 using FlowOS.BuildingBlocks.Domain.Contact;
 using FlowOS.Modules.Practitioner.Domain.TrustLedger;
 using FlowOS.Modules.Practitioner.Domain.ValueObjects;
@@ -113,7 +114,16 @@ public sealed class PractitionerClient : IPractitionerClient
     {
         await using var scope = _scopeFactory.CreateAsyncScope();
         var handler = scope.ServiceProvider.GetRequiredService<GetPublicProfileBySlugHandler>();
-        return await handler.HandleAsync(new GetPublicProfileBySlugQuery(slug), cancellationToken).ConfigureAwait(false);
+        var profile = await handler.HandleAsync(new GetPublicProfileBySlugQuery(slug), cancellationToken).ConfigureAwait(false);
+        if (profile is null)
+            return null;
+
+        // #7572 — the followers number of the head of /p. Composed here, in the Web layer, because the
+        // Practitioner module cannot reference Relationships; a count only, no names (INV-PRIV-003).
+        var counts = await scope.ServiceProvider.GetRequiredService<CountActorFollowersHandler>()
+            .HandleAsync(new CountActorFollowersQuery([new PlatformActorId(profile.ActorId)]), cancellationToken)
+            .ConfigureAwait(false);
+        return profile with { FollowerCount = counts.GetValueOrDefault(profile.ActorId) };
     }
 
     public async Task<PractitionerProfileDto> SetLocationAsync(PlatformActorId actorId, string city, CancellationToken cancellationToken)

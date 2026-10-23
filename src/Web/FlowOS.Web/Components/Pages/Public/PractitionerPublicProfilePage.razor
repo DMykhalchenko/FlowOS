@@ -7,6 +7,7 @@
 @using FlowOS.Web.Payments
 @using FlowOS.Web.Localization
 @using FlowOS.Web.Practitioner
+@using FlowOS.Web.Profile
 @using FlowOS.Web.SEO
 @using System.Globalization
 @using Microsoft.AspNetCore.Components.Authorization
@@ -99,10 +100,27 @@ else
             <h1 class="pub-name">@Profile.DisplayName</h1>
             <div class="pub-who">
                 <span class="pub-role-badge">@Localizer["PractitionerPublic.RolePractitioner"]</span>
+                @* #7572 (D36-P2) — city and years are the practitioner's own optional words; the catalog card reads the same two. *@
+                @if (!string.IsNullOrWhiteSpace(Profile.City))
+                {
+                    <span class="pub-who-sep" aria-hidden="true">·</span>
+                    <span class="pub-who-city">@Profile.City</span>
+                }
+                @if (Profile.YearsOfPractice(DateTimeOffset.UtcNow.Year) is int years and >= 1)
+                {
+                    <span class="pub-who-sep" aria-hidden="true">·</span>
+                    <span class="pub-who-years">@ProfileMetaFormatter.Plural(Localizer, "PractitionerPublic.Years", years)</span>
+                }
                 @if (Profile.Disciplines.Count > 0)
                 {
                     <span class="pub-who-sep" aria-hidden="true">·</span>
                     <span class="pub-who-disc">@string.Join(" · ", Profile.Disciplines.Select(d => DisciplineDisplayName.Resolve(d.Name, TaxonomyReader.GetAll())))</span>
+                }
+                @* D36-P4: the phone carries no numbers in the head; the desktop head shows the count (DeskPublic). A count only — no names. *@
+                @if (Profile.FollowerCount > 0)
+                {
+                    <span class="pub-who-sep pub-who-desk" aria-hidden="true">·</span>
+                    <span class="pub-who-followers pub-who-desk">@ProfileMetaFormatter.Plural(Localizer, "PractitionerPublic.Followers", Profile.FollowerCount)</span>
                 }
             </div>
             @* «Про себе» (#2773) — what a prospective student came to read. Absent (no empty box) when unset. *@
