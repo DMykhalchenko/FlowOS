@@ -122,6 +122,21 @@ public sealed class GetPlaceConditionsHandlerTests
         Assert.Equal("підвал", shelter.ShelterWhere);
         Assert.Equal(0, shelter.ShelterMinutes);
         Assert.Equal("PauseAndShelter", shelter.ShelterOutcome);
+        Assert.Equal(45, shelter.ShelterTransferAfterMinutes);
         Assert.Equal(3, result.Badges.Single(b => b.Key == "access.lift").Floor);
+    }
+
+    // #8390 — the «Умови» sheet draws the threshold of «Пауза й укриття» and no other rule's: the control for the test above.
+    [Fact]
+    public async Task TheTransferThreshold_TravelsForPauseAndShelter_AndIsAbsentForTheOtherRules()
+    {
+        var pause = await Read(await Declared(
+            [new PlaceAmenityDto("safety.shelter", null, null, null, "підвал", 2, "PauseAndShelter", null, 60)]));
+        var cancel = await Read(await Declared(
+            [new PlaceAmenityDto("safety.shelter", null, null, null, "підвал", 2, "Cancel", null)]));
+
+        Assert.Equal(60, pause.Badges.Single().ShelterTransferAfterMinutes);
+        Assert.Equal("Cancel", cancel.Badges.Single().ShelterOutcome);
+        Assert.Null(cancel.Badges.Single().ShelterTransferAfterMinutes);
     }
 }

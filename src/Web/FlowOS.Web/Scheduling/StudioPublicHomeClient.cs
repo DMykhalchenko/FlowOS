@@ -91,9 +91,15 @@ public sealed record StudioPublicHome(
     IReadOnlyList<StudioPublicTeacher>? RentingTeachers = null,
     // #7666 / D48-A6 — the studio's amenities as the visitor reads them. Null (the default, so existing
     // construction sites keep compiling) and a studio that declared nothing both draw no region.
-    StudioPublicConditions? Conditions = null)
+    StudioPublicConditions? Conditions = null,
+    // #8390 — «Поруч» of the «Умови» sheet (D19-R5). Null reads as nothing declared, so existing construction sites keep compiling.
+    IReadOnlyList<StudioPublicNearby>? Nearby = null)
 {
     public IReadOnlyList<StudioPublicTeacher> RentingTeachersOrEmpty => RentingTeachers ?? [];
+    public IReadOnlyList<StudioPublicNearby> NearbyOrEmpty => Nearby ?? [];
+
+    // The «Умови» sheet and its tile exist when the studio declared amenities or something near it.
+    public bool HasConditionsSheet => Conditions is { Groups.Count: > 0 } || NearbyOrEmpty.Count > 0;
     public IReadOnlyList<string> GalleryImagesOrEmpty => GalleryImages ?? [];
     public IReadOnlyList<StudioPublicSocialLink> SocialLinksOrEmpty => SocialLinks ?? [];
 }
@@ -112,7 +118,14 @@ public sealed record StudioPublicConditionItem(
     int? Floor = null,
     string? Choice = null,
     string? ShelterWhere = null,
-    int? ShelterMinutes = null);
+    int? ShelterMinutes = null,
+    // D16-S4 (DEC-359) — what the space does with a class when an alarm sounds: the outcome by NAME and, for
+    // «Пауза й укриття» only, the threshold after which the class is moved. The «Умови» sheet draws them.
+    string? ShelterOutcome = null,
+    int? ShelterTransferAfterMinutes = null);
+
+// D16-S3 / DEC-371 — one external place near the studio, by the kind's NAME. Only the metro today; a distance in metres.
+public sealed record StudioPublicNearby(string Kind, int Metres);
 
 public sealed record StudioPublicConditionGroup(
     string Key,
@@ -320,7 +333,21 @@ public sealed class StudioPublicHomeClient : IStudioPublicHomeClient
             tenant.SocialLinks.Select(l => new StudioPublicSocialLink(l.Network.ToString(), l.Url)).ToList(),
             tenant.Id.Value,
             rentingTeachers,
-            await ComposeConditionsAsync(sp, tenant.Id, cancellationToken).ConfigureAwait(false));
+            await ComposeConditionsAsync(sp, tenant.Id, cancellationToken).ConfigureAwait(false),
+            await ComposeNearbyAsync(sp, tenant.Id, cancellationToken).ConfigureAwait(false));
+    }
+
+    // DEC-371 — «Поруч» holds only external places; a row naming a kind that no longer exists was dropped when it was read.
+    private static async Task<IReadOnlyList<StudioPublicNearby>> ComposeNearbyAsync(
+        IServiceProvider sp, TenantId tenantId, CancellationToken cancellationToken)
+    {
+        var nearby = await sp.GetRequiredService<GetPlaceNearbyHandler>()
+            .HandleAsync(new GetPlaceNearbyQuery(tenantId), cancellationToken).ConfigureAwait(false);
+
+        return nearby.Nearby
+            .Where(n => n.Metres is not null)
+            .Select(n => new StudioPublicNearby(n.Kind, n.Metres!.Value))
+            .ToList();
     }
 
     // D48-A6 — grouped as the catalogue declares them. The catalogue names the system entries; an owner's own
@@ -345,7 +372,8 @@ public sealed class StudioPublicHomeClient : IStudioPublicHomeClient
                     g.Key,
                     g.Name,
                     g.Items.Select(i => new StudioPublicConditionItem(
-                        i.Key, i.Name, i.IsOwn, i.Hours, i.Floor, i.Choice, i.ShelterWhere, i.ShelterMinutes)).ToList(),
+                        i.Key, i.Name, i.IsOwn, i.Hours, i.Floor, i.Choice, i.ShelterWhere, i.ShelterMinutes,
+                        i.ShelterOutcome, i.ShelterTransferAfterMinutes)).ToList(),
                     g.Missing))
                 .ToList());
     }
