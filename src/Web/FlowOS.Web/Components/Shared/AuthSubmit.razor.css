@@ -1,6 +1,6 @@
 /* SPDX-License-Identifier: Apache-2.0 */
 /* DEC-158 (#6913) — AuthSubmit: the confirm key is an ordinary button IN the form flow, never under the on-screen keyboard
-   because it scrolls with the field. Drawn as the boards' primary (#8353): 56px, radius 28, the take fill with its ink,
+   because it scrolls with the field. Drawn as the boards' primary (#8353): 56px, radius 28, the board's CTA pair (--cta-fill / --cta-ink),
    docked at the foot of the column (margin-top:auto; the form grows to the page, AccountLayout.razor.css). At 1440 the
    card is DeskSignIn's: 48px, in the flow under the field. */
 .auth-submit {
@@ -16,8 +16,8 @@
     appearance: none;
     border: 0;
     border-radius: 28px;
-    background: var(--take);
-    color: var(--ink-on-take);
+    background: var(--cta-fill);
+    color: var(--cta-ink);
     font-family: var(--sans);
     font-size: 16px;
     font-weight: 700;
@@ -28,7 +28,7 @@
 }
 
 @media (hover: hover) {
-    .auth-submit:hover { background: color-mix(in srgb, var(--take) 88%, white); }
+    .auth-submit:hover { background: color-mix(in srgb, var(--cta-fill) 88%, black); }
 }
 
 .auth-submit:active {
