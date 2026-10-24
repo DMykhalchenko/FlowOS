@@ -495,14 +495,65 @@ If you didn't create this account, you can ignore this message.</value>
   <data name="Home.BringToCity" xml:space="preserve">
     <value>Not in your city yet?</value>
   </data>
-  <data name="Home.HeroTitleLine1" xml:space="preserve">
-    <value>Your curiosity.</value>
+  <data name="Home.HeroTitle" xml:space="preserve">
+    <value>Your knowledge. Your people. Your Trust.</value>
   </data>
-  <data name="Home.HeroTitleLine2" xml:space="preserve">
-    <value>Your knowledge.</value>
+  <data name="Home.HeroLede" xml:space="preserve">
+    <value>Schedule, booking, payment, hall rental and a line to your students — in one place. Yoga or violin, languages or first aid — for teachers, spaces and those looking for a class.</value>
   </data>
-  <data name="Home.HeroTitleLine3" xml:space="preserve">
-    <value>Your space.</value>
+  <data name="Home.HeroLedeStrong" xml:space="preserve">
+    <value>FlowOS takes no cut of your payments.</value>
+  </data>
+  <data name="Home.HeroLedePhone" xml:space="preserve">
+    <value>Schedule, booking, payment, hall rental and a line to your students — for any skill.</value>
+  </data>
+  <data name="Home.HeroLedePhoneStrong" xml:space="preserve">
+    <value>No FlowOS cut of payments.</value>
+  </data>
+  <data name="Home.HeroStart" xml:space="preserve">
+    <value>Start for free</value>
+  </data>
+  <data name="Home.HeroFind" xml:space="preserve">
+    <value>Find a class</value>
+  </data>
+  <data name="Home.HeroRolesAria" xml:space="preserve">
+    <value>Who FlowOS is for</value>
+  </data>
+  <data name="Home.HeroRoleTeacher" xml:space="preserve">
+    <value>Teacher</value>
+  </data>
+  <data name="Home.HeroRoleTeacherSub" xml:space="preserve">
+    <value>lead your students — anywhere</value>
+  </data>
+  <data name="Home.HeroRoleTeacherEssence" xml:space="preserve">
+    <value>knowledge</value>
+  </data>
+  <data name="Home.HeroRoleTeacherGo" xml:space="preserve">
+    <value>For teachers</value>
+  </data>
+  <data name="Home.HeroRoleSpace" xml:space="preserve">
+    <value>Space</value>
+  </data>
+  <data name="Home.HeroRoleSpaceSub" xml:space="preserve">
+    <value>fill your halls and schedule</value>
+  </data>
+  <data name="Home.HeroRoleSpaceEssence" xml:space="preserve">
+    <value>hospitality</value>
+  </data>
+  <data name="Home.HeroRoleSpaceGo" xml:space="preserve">
+    <value>For spaces</value>
+  </data>
+  <data name="Home.HeroRoleStudent" xml:space="preserve">
+    <value>Student</value>
+  </data>
+  <data name="Home.HeroRoleStudentSub" xml:space="preserve">
+    <value>find your class and your people</value>
+  </data>
+  <data name="Home.HeroRoleStudentEssence" xml:space="preserve">
+    <value>curiosity</value>
+  </data>
+  <data name="Home.HeroRoleStudentGo" xml:space="preserve">
+    <value>For students</value>
   </data>
   <data name="Home.CreateYourPractice" xml:space="preserve">
     <value>Create your practice</value>

@@ -33,16 +33,45 @@
    This page starts at the hero. *@
 <section class="lp-hero" aria-labelledby="lp-hero-title">
         <div class="lp-section-inner lp-hero-center">
-            @* #4002 — eyebrow removed entirely (owner decision): "Простір сталої взаємодії" duplicated
-               the word "простір" now in the hero triptych's third line. *@
-            <h1 id="lp-hero-title" class="lp-reveal lp-d1">@Localizer["Home.HeroTitleLine1"]<br />@Localizer["Home.HeroTitleLine2"]<br />@Localizer["Home.HeroTitleLine3"]</h1>
-            @* #6672 — an intent router: ONE filled key for the teacher (component-canon §3a, DEC-094),
-               then the learn and host doors at equal weight to each
-               other. «Увійти» is the header's. Every door carries `intent`, which #6673 reads. *@
+            @* #7688 — the first screen is boards LandingHero (W20-01) / LandingPhoneHero (W20-07), D35 + D51-L1: the
+               wordmark in the centre like og-default, the slogan, a rule, the subtitle (a phone one and a desktop
+               one — D51-L1 words them differently), two doors and the three roles as rows. It replaces the #4002
+               triptych and the #6672 router (one filled key + two glass entries): D35 is the later ruling
+               (2026-10-13), so «Почати безкоштовно» is back on the primary (#6693 dropped it). The closing block
+               keeps the #6672 keys (Home.HeroPrimary + RoleEntries). *@
+            <span class="lp-hero-mark"><FlowWordmark Size="FlowWordmarkSize.Splash" /></span>
+            <h1 id="lp-hero-title" class="lp-reveal lp-d1">@Localizer["Home.HeroTitle"]</h1>
+            <div class="lp-hero-rule" aria-hidden="true"></div>
+            <p class="lp-hero-lede lp-reveal lp-d2">
+                <span class="lp-hero-lede-desk">@Localizer["Home.HeroLede"] <b>@Localizer["Home.HeroLedeStrong"]</b></span>
+                <span class="lp-hero-lede-phone">@Localizer["Home.HeroLedePhone"] <b>@Localizer["Home.HeroLedePhoneStrong"]</b></span>
+            </p>
             <div class="lp-hero-cta lp-reveal lp-d3">
-                <a class="lp-btn lp-btn-fill lp-btn-lg" href="@TeachHref">@Localizer["Home.HeroPrimary"]<FlowIcon Name="chevron-right" Size="16" Decorative="true" /></a>
+                <a class="lp-btn lp-btn-fill lp-btn-lg" href="@TeachHref">@Localizer["Home.HeroStart"]</a>
+                <a class="lp-btn lp-btn-glass lp-btn-lg" href="@LearnHref">@Localizer["Home.HeroFind"]</a>
             </div>
-            <div class="lp-role-entries lp-reveal lp-d4">@RoleEntries</div>
+            @* The board's «свій екран» of each role is not built yet (W20-02…04); until it is, a row leads to the
+               role's card in the capability block below, which carries the matching id. *@
+            <nav class="lp-hero-roles lp-reveal lp-d4" aria-label="@Localizer["Home.HeroRolesAria"]">
+                <a class="lp-hero-role" href="#lp-role-teacher">
+                    <span class="lp-hero-role-name">@Localizer["Home.HeroRoleTeacher"]</span>
+                    <span class="lp-hero-role-essence">@Localizer["Home.HeroRoleTeacherEssence"]</span>
+                    <span class="lp-hero-role-sub">@Localizer["Home.HeroRoleTeacherSub"]</span>
+                    <span class="lp-hero-role-go">@Localizer["Home.HeroRoleTeacherGo"]</span>
+                </a>
+                <a class="lp-hero-role" href="#lp-role-space">
+                    <span class="lp-hero-role-name">@Localizer["Home.HeroRoleSpace"]</span>
+                    <span class="lp-hero-role-essence">@Localizer["Home.HeroRoleSpaceEssence"]</span>
+                    <span class="lp-hero-role-sub">@Localizer["Home.HeroRoleSpaceSub"]</span>
+                    <span class="lp-hero-role-go">@Localizer["Home.HeroRoleSpaceGo"]</span>
+                </a>
+                <a class="lp-hero-role" href="#lp-role-student">
+                    <span class="lp-hero-role-name">@Localizer["Home.HeroRoleStudent"]</span>
+                    <span class="lp-hero-role-essence">@Localizer["Home.HeroRoleStudentEssence"]</span>
+                    <span class="lp-hero-role-sub">@Localizer["Home.HeroRoleStudentSub"]</span>
+                    <span class="lp-hero-role-go">@Localizer["Home.HeroRoleStudentGo"]</span>
+                </a>
+            </nav>
         </div>
     </section>
 
@@ -61,7 +90,7 @@
         <div class="lp-section-inner">
             <h2 id="lp-b3-title" class="lp-scroll">@Localizer["Home.B3Title"]</h2>
             <div class="lp-roles">
-                <div class="lp-rc lp-rc-water lp-scroll">
+                <div id="lp-role-student" class="lp-rc lp-rc-water lp-scroll">
                     <div class="lp-rrole"><FlowIcon Name="role-student" Size="24" Decorative="true" />@Localizer["Home.B3Role1"]</div>
                     <p class="lp-ress">@Localizer["Home.B3Essence1"]</p>
                     <p class="lp-rlead">@Localizer["Home.B3Role1Lead"]</p>
@@ -72,7 +101,7 @@
                         <li class="lp-rl-dot">@Localizer["Home.B3Role1Point4"]</li>
                     </ul>
                 </div>
-                <div class="lp-rc lp-rc-wood lp-scroll">
+                <div id="lp-role-teacher" class="lp-rc lp-rc-wood lp-scroll">
                     <div class="lp-rrole"><FlowIcon Name="role-teacher" Size="24" Decorative="true" />@Localizer["Home.B3Role2"]</div>
                     <p class="lp-ress">@Localizer["Home.B3Essence2"]</p>
                     <p class="lp-rlead">@Localizer["Home.B3Role2Lead"]</p>
@@ -83,7 +112,7 @@
                         <li class="lp-rl-dot">@Localizer["Home.B3Role2Point4"]</li>
                     </ul>
                 </div>
-                <div class="lp-rc lp-rc-fire lp-scroll">
+                <div id="lp-role-space" class="lp-rc lp-rc-fire lp-scroll">
                     <div class="lp-rrole"><FlowIcon Name="role-host" Size="24" Decorative="true" />@Localizer["Home.B3Role3"]</div>
                     <p class="lp-ress">@Localizer["Home.B3Essence3"]</p>
                     <p class="lp-rlead">@Localizer["Home.B3Role3Lead"]</p>
