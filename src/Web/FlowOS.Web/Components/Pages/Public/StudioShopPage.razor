@@ -2,6 +2,7 @@
 @page "/s/{Slug}/shop"
 @layout LandingLayout
 @attribute [AllowAnonymous]
+@using System.Globalization
 @using FlowOS.Modules.Shop.Application.Queries
 @using FlowOS.Web.Localization
 @using FlowOS.Web.Payments
@@ -44,10 +45,9 @@ else
 {
     <div class="shp-shell" data-track-event="@(_interactive ? "view_storefront" : null)">
         <div class="shp-header">
-            <a class="shp-studio-home" href="/s/@Slug">
-                <h1 class="shp-studio-name">@StudioName</h1>
-            </a>
-            <p class="shp-subtitle">@Localizer["StudioShop.Subtitle"]</p>
+            <a class="shp-back" href="/s/@Slug">‹ @StudioName</a>
+            <h1 class="shp-title">@Localizer["StudioShop.Subtitle"]</h1>
+            <p class="shp-lede">@Localizer["StudioShop.Lede"]</p>
         </div>
 
         @if (_products.Count == 0)
@@ -69,18 +69,14 @@ else
                             {
                                 <img src="/media/@imageRef" alt="" />
                             }
+                            else
+                            {
+                                <FlowIcon Name="image" Size="44" Decorative="true" />
+                            }
                         </div>
-                        <div class="shp-main">
-                            <p class="shp-name">@product.Name</p>
-                            <p class="shp-cat">@product.Category</p>
-                            <div class="shp-footer">
-                                <span class="shp-price">@PublicPriceDisplay.Format(product.PriceKopecks)</span>
-                                @if (outOfStock)
-                                {
-                                    <span class="shp-stock">@Localizer["StudioShop.OutOfStock"]</span>
-                                }
-                            </div>
-                        </div>
+                        <p class="shp-name">@product.Name</p>
+                        <p class="shp-price">@PublicPriceDisplay.Format(product.PriceKopecks)</p>
+                        <p class="shp-stock">@StockText(product.StockCount)</p>
                     </div>
                 }
             </div>
@@ -99,6 +95,15 @@ else
     // interactive circuit's own first render has happened, so it is never present in the prerendered
     // HTML at all.
     private bool _interactive;
+
+    private const int LowStockThreshold = 5;
+
+    private string StockText(int stock) => stock switch
+    {
+        <= 0 => Localizer["StudioShop.OutOfStock"],
+        <= LowStockThreshold => string.Format(CultureInfo.CurrentCulture, Localizer["StudioShop.Left"].Value, stock),
+        _ => Localizer["StudioShop.InStock"],
+    };
 
     protected override async Task OnParametersSetAsync()
     {
