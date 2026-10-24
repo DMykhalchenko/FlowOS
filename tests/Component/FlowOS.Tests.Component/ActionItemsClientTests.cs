@@ -165,7 +165,7 @@ public sealed class ActionItemsClientTests
         var slot = Guid.NewGuid();
         var occurrence = Guid.NewGuid();
         var (client, _, _) = Arrange(
-            [ForActor(ActionItemType.MarkAttendance, ActionItemSubjectKind.Occurrence, occurrence)], [],
+            [ForActor(ActionItemType.MarkAttendance, ActionItemSubjectKind.Occurrence, occurrence, new TenantId(Guid.NewGuid()))], [],
             titles: new Dictionary<ScheduleSlotId, string> { [new ScheduleSlotId(slot)] = "Вечірня віньяса" },
             occurrences: new Dictionary<ActOccurrenceId, Guid> { [new ActOccurrenceId(occurrence)] = slot });
 
@@ -187,8 +187,8 @@ public sealed class ActionItemsClientTests
             [
                 ForActor(ActionItemType.TakeSeat, ActionItemSubjectKind.Slot, shared),
                 ForActor(ActionItemType.JoinOnline, ActionItemSubjectKind.Slot, other),
-                ForActor(ActionItemType.MarkAttendance, ActionItemSubjectKind.Occurrence, occurrenceA),
-                ForActor(ActionItemType.MarkAttendance, ActionItemSubjectKind.Occurrence, occurrenceB),
+                ForActor(ActionItemType.MarkAttendance, ActionItemSubjectKind.Occurrence, occurrenceA, new TenantId(Guid.NewGuid())),
+                ForActor(ActionItemType.MarkAttendance, ActionItemSubjectKind.Occurrence, occurrenceB, new TenantId(Guid.NewGuid())),
             ], [],
             titles: new Dictionary<ScheduleSlotId, string> { [new ScheduleSlotId(shared)] = "А", [new ScheduleSlotId(other)] = "Б" },
             occurrences: new Dictionary<ActOccurrenceId, Guid> { [new ActOccurrenceId(occurrenceA)] = shared, [new ActOccurrenceId(occurrenceB)] = shared });
