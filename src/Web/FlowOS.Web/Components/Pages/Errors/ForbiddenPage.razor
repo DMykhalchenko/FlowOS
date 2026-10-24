@@ -1,22 +1,59 @@
 @* SPDX-License-Identifier: Apache-2.0 *@
 @page "/error/403"
-@layout AccountLayout
+@layout ErrorLayout
 @attribute [AllowAnonymous]
+@using System.Security.Claims
+@using FlowOS.Web.Errors
 @using FlowOS.Web.Localization
 @inject IStringLocalizer<PublicResource> Localizer
+@inject IErrorPageIdentityClient Identity
+@inject AuthenticationStateProvider AuthState
 
 <PageTitle>@Localizer["Forbidden.PageTitle"]</PageTitle>
 
-<div class="error-page">
-    <span class="error-code" aria-hidden="true">403</span>
-    <h1 class="error-title">@Localizer["Forbidden.Title"]</h1>
-    <p class="error-body">@Localizer["Forbidden.Body"]</p>
-    <AuthorizeView>
-        <Authorized>
-            <a href="/calendar" class="error-btn">@Localizer["Forbidden.BackToWorkspace"]</a>
-        </Authorized>
-        <NotAuthorized>
-            <a href="/account/sign-in" class="error-btn">@Localizer["Forbidden.SignIn"]</a>
-        </NotAuthorized>
-    </AuthorizeView>
+@* D32-E2 (DEC-292, #7529): for whom the page is, WHO YOU ARE SIGNED IN AS, who gives access, and the way to the other
+   account. An anonymous visitor gets the same title with the one door. *@
+<div class="fb">
+    <h1 class="fb-title">@Localizer["Forbidden.Title"]</h1>
+    <p class="fb-body">@Localizer["Forbidden.Body"]</p>
+
+    @if (_signedIn)
+    {
+        @if (_identity is { } who)
+        {
+            <div class="fb-who">
+                <span class="fb-avatar" aria-hidden="true">@Initial(who.DisplayName)</span>
+                <span class="fb-who-text">
+                    <span class="fb-who-label">@Localizer["Forbidden.SignedInAs"]</span>
+                    <span class="fb-who-name">@who.DisplayName@if (who.PhoneMasked is not null) {<text> · @who.PhoneMasked</text>}</span>
+                </span>
+            </div>
+        }
+        <p class="fb-help">@Localizer["Forbidden.Help"]</p>
+        <div class="fb-actions">
+            <a href="/me/feed" class="fb-primary">@Localizer["Forbidden.ToFeed"]</a>
+            <a href="/account/sign-out" class="fb-secondary">@Localizer["Forbidden.OtherAccount"]</a>
+        </div>
+    }
+    else
+    {
+        <div class="fb-actions">
+            <a href="/account/sign-in" class="fb-primary">@Localizer["Forbidden.SignIn"]</a>
+        </div>
+    }
 </div>
+
+@code {
+    private bool _signedIn;
+    private SignedInIdentity? _identity;
+
+    private static string Initial(string name) => name.Length > 0 ? char.ToUpperInvariant(name[0]).ToString() : "?";
+
+    protected override async Task OnInitializedAsync()
+    {
+        var state = await AuthState.GetAuthenticationStateAsync();
+        _signedIn = state.User.Identity?.IsAuthenticated == true;
+        if (_signedIn && Guid.TryParse(state.User.FindFirstValue(ClaimTypes.NameIdentifier), out var userId))
+            _identity = await Identity.GetAsync(userId, CancellationToken.None);
+    }
+}
