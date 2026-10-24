@@ -3,7 +3,6 @@ src/Web/FlowOS.Web/Components/Layout/MainLayout.razor.css	2
 src/Web/FlowOS.Web/Components/Pages/Account/SignInPage.razor.css	2
 src/Web/FlowOS.Web/Components/Pages/Embed/BookingWidgetPage.razor.css	1
 src/Web/FlowOS.Web/Components/Pages/Errors/ForbiddenPage.razor.css	2
-src/Web/FlowOS.Web/Components/Pages/Errors/NotFoundPage.razor.css	2
 src/Web/FlowOS.Web/Components/Pages/Errors/ServerErrorPage.razor.css	2
 src/Web/FlowOS.Web/Components/Pages/Home.razor.css	6
 src/Web/FlowOS.Web/Components/Pages/Notifications/NotificationsPage.razor.css	1

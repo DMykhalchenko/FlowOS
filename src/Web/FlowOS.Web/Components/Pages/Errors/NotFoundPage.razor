@@ -1,15 +1,25 @@
 @* SPDX-License-Identifier: Apache-2.0 *@
 @page "/error/404"
-@layout AccountLayout
+@layout ErrorLayout
 @attribute [AllowAnonymous]
 @using FlowOS.Web.Localization
 @inject IStringLocalizer<PublicResource> Localizer
 
 <PageTitle>@Localizer["NotFound.PageTitle"]</PageTitle>
 
-<div class="error-page">
-    <span class="error-code" aria-hidden="true">404</span>
-    <h1 class="error-title">@Localizer["NotFound.Title"]</h1>
-    <p class="error-body">@Localizer["NotFound.Body"]</p>
-    <a href="/me/feed" class="error-btn">@Localizer["NotFound.GoToFeed"]</a>
+<div class="nf">
+    <span class="nf-code" aria-hidden="true">404</span>
+    <h1 class="nf-title">@Localizer["NotFound.Title"]</h1>
+    <p class="nf-body">@Localizer["NotFound.Body"]</p>
+
+    <ol class="nf-hints">
+        <li class="nf-hint"><span class="nf-num" aria-hidden="true">1</span><span>@Localizer["NotFound.HintSpace"]<i>@Localizer["NotFound.HintName"]</i></span></li>
+        <li class="nf-hint"><span class="nf-num" aria-hidden="true">2</span><span>@Localizer["NotFound.HintTeacher"]<i>@Localizer["NotFound.HintHandle"]</i></span></li>
+        <li class="nf-hint"><span class="nf-num" aria-hidden="true">3</span><span>@Localizer["NotFound.HintBookings"]</span></li>
+    </ol>
+
+    <div class="nf-actions">
+        <a href="/discover" class="nf-primary">@Localizer["NotFound.Find"]</a>
+        <a href="/" class="nf-secondary">@Localizer["NotFound.Home"]</a>
+    </div>
 </div>

@@ -6,7 +6,7 @@
 |---|---|
 | **Route** | `/error/404` |
 | **Page file** | `src/Web/FlowOS.Web/Components/Pages/Errors/NotFoundPage.razor` |
-| **Layout** | AccountLayout |
+| **Layout** | `ErrorLayout` (#8389) — wordmark left, language pair right, content left-aligned, actions pinned to the foot; no card, no theme toggle |
 | **Auth** | anon |
 | **Archetype** | Public-Marketing (auth surface) — shared shape with sign-in/errors, see [`../../account/sign-in/spec.md`](../../account/sign-in/spec.md) Discrepancies |
 | **Board** | `canvas/Error404.html` — via [`board-index.md`](../../../redesign/board-index.md); the old `mockup.html` was removed (#8174) |
@@ -19,11 +19,11 @@ The dedicated 404 surface. Also reused as the "not found" render target for othe
 
 ## Component inventory
 
-`FlowIcon`-free — just a large error-code numeral, `<h1>`, body copy, and a single action link. No `AuthDock` (single action, doesn't need it). **No theme toggle** (#2683, owner ruling live on staging 2026-07-13) — a dead-end failure surface isn't the place for it. Since **#3850** this is no longer a *suppression*: `AccountLayout` renders no toggle for anyone, the auth funnel's pages compose [`AuthLangTheme`](../../../components/AuthLangTheme/spec.md) themselves, and `/error/*` simply does not.
+The ghost numeral «404» (Cormorant 76, 20% ink), `<h1>` «Такої сторінки немає», one line of body, **three numbered address hints** (D32-E1: `flowos.in.ua/s/назва`, `flowos.in.ua/p/імʼя`, «Свої записи — в «Актуальне» після входу»), a primary pill «Знайти заняття» (→ `/discover`) and a text action «На головну» (→ `/`). **No theme toggle** (#2683) — `ErrorLayout` renders none; the language pair is `FlowLanguageSwitcher Separated`.
 
 ## Behaviour
 
-Static: code · title · body · one action link labelled "go to feed" (uk «До стрічки») → `/me/feed`, the feed-first home (#2888).
+Static. The two actions replace the single «До стрічки» → `/me/feed` of #2888: an anonymous visitor tapping it was only sent to sign-in, and the board (D32-E1, DEC-292) wants a way to find a class and a way home. Primary-pill ink is `--ink-on-take` (the system's token for text on a take fill) — darker than the board's light ink; the board's own value is not a token.
 
 ## Required states (page-canon §8)
 
