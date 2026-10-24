@@ -211,10 +211,9 @@ public sealed class FeedPageTests : FlowOSTestContext
         Assert.Single(cut.FindAll(".fd"));
     }
 
-    // #1986 — Discover is a ring feed-group. Default active stays «Актуальне» (index 0); the ?group=
-    // query pre-activates a specific group so /discover can redirect into the feed with Discover open.
+    // Default active stays «Актуальне» (index 0); the ?group= query pre-activates a specific group.
     [Fact]
-    public void Feed_DefaultsToActual_AndGroupQueryPreactivatesDiscover()
+    public void Feed_DefaultsToActual_AndGroupQueryPreactivatesAGroup()
     {
         Services.AddScoped<IActiveFeedStore>(_ => new TwoGroupFeedStore());
         Services.AddSingleton<IFeedAssistProvider>(new NullFeedAssistProvider());
@@ -224,30 +223,52 @@ public sealed class FeedPageTests : FlowOSTestContext
             [new Claim(FlowClaimTypes.PlatformActorId, Guid.NewGuid().ToString())], "test"));
         var authState = Task.FromResult(new AuthenticationState(user));
 
-        // No ?group= → «Актуальне» is active: its item («Actual Item») shows, Discover's does not.
+        // No ?group= → «Актуальне» is active: its item («Actual Item») shows, Favorites' does not.
         var def = Render<CascadingValue<Task<AuthenticationState>>>(parameters => parameters
             .Add(p => p.Value, authState)
             .AddChildContent<FeedPage>());
         def.WaitForAssertion(() => Assert.Contains("Actual Item", def.Markup));
-        Assert.DoesNotContain("Discover Item", def.Markup);
+        Assert.DoesNotContain("Favorites Item", def.Markup);
         // Read now: since #6172 a MOUNTED feed follows a changed ?group= (the header search navigates to the
         // page it is already on), so after the navigation below `def` shows Discover too — correctly.
         var defaultLabel = def.Find(".me-feed-title").TextContent;
 
-        // ?group=discover → Discover is pre-activated instead. A SupplyParameterFromQuery value is
+        // ?group=favorites → Favorites is pre-activated instead. A SupplyParameterFromQuery value is
         // supplied by navigating the NavigationManager, not via .Add (bUnit contract).
         var nav = Services.GetRequiredService<NavigationManager>();
-        nav.NavigateTo(nav.GetUriWithQueryParameter("group", FeedGroupPolicy.DiscoverId));
+        nav.NavigateTo(nav.GetUriWithQueryParameter("group", FeedGroupPolicy.FavoritesId));
         var disc = Render<CascadingValue<Task<AuthenticationState>>>(parameters => parameters
             .Add(p => p.Value, authState)
             .AddChildContent<FeedPage>());
-        disc.WaitForAssertion(() => Assert.Contains("Discover Item", disc.Markup));
+        disc.WaitForAssertion(() => Assert.Contains("Favorites Item", disc.Markup));
         Assert.DoesNotContain("Actual Item", disc.Markup);
 
         // The ring's active cell must TRACK the active group, not stay pinned to the first tab. This
         // fails if FeedPage binds ActiveId as a literal string (missing @) — the twin of #2001: the two
         // renders would otherwise show the same active label.
         Assert.NotEqual(defaultLabel, disc.Find(".me-feed-title").TextContent);
+    }
+
+    // #8449 — the student's «Discover» group is gone; a bookmark of /me/feed?group=discover must land on the
+    // default group, not on an error.
+    [Fact]
+    public void Feed_AnUnknownGroupInTheQuery_LandsOnTheDefaultGroup()
+    {
+        Services.AddScoped<IActiveFeedStore>(_ => new TwoGroupFeedStore());
+        Services.AddSingleton<IFeedAssistProvider>(new NullFeedAssistProvider());
+        Services.AddSingleton<IStudentClient>(new NullStudentClient());
+
+        var user = new ClaimsPrincipal(new ClaimsIdentity(
+            [new Claim(FlowClaimTypes.PlatformActorId, Guid.NewGuid().ToString())], "test"));
+        var nav = Services.GetRequiredService<NavigationManager>();
+        nav.NavigateTo(nav.GetUriWithQueryParameter("group", "discover"));
+
+        var cut = Render<CascadingValue<Task<AuthenticationState>>>(parameters => parameters
+            .Add(p => p.Value, Task.FromResult(new AuthenticationState(user)))
+            .AddChildContent<FeedPage>());
+
+        cut.WaitForAssertion(() => Assert.Contains("Actual Item", cut.Markup));
+        Assert.DoesNotContain("Favorites Item", cut.Markup);
     }
 
     // #2902 — «Актуальне» is the default active cell resolved BY ID, never by list position. The ring is
@@ -383,46 +404,6 @@ public sealed class FeedPageTests : FlowOSTestContext
             .AddChildContent<FeedPage>());
 
         cut.WaitForAssertion(() => Assert.True(cut.Offers("period")));
-    }
-
-    // #6198 (owner ruling) — Discover now carries the picker too, filtered by each practitioner's own
-    // next class (PractitionerFeedItemDto.FeedTime/HasTime), not by day-grouping: a practitioner whose
-    // next class falls outside the chosen window drops out exactly like any other timeline row — unlike
-    // Favorites (below), which exempts its followed-PEOPLE rows from this same filter.
-    [Fact]
-    public async Task PeriodScope_IsOffered_OnDiscover_AndNarrowsByEachPractitionersNextClass()
-    {
-        Services.AddScoped<IActiveFeedStore>(_ => new DiscoverPeriodFeedStore());
-        Services.AddSingleton<IFeedAssistProvider>(new NullFeedAssistProvider());
-        Services.AddSingleton<IStudentClient>(new NullStudentClient());
-
-        var user = new ClaimsPrincipal(new ClaimsIdentity(
-            [new Claim(FlowClaimTypes.PlatformActorId, Guid.NewGuid().ToString())], "test"));
-
-        var cut = Render<CascadingValue<Task<AuthenticationState>>>(parameters => parameters
-            .Add(p => p.Value, Task.FromResult(new AuthenticationState(user)))
-            .AddChildContent<FeedPage>());
-
-        // #2696 — with an upcoming class the essence line is the CLASS title, not the teacher's name
-        // (the InstructorName sub-line is null for exactly this case), so the row is found by its class.
-        // Wait for the ROWS, not the picker: the toolbar paints before the persisted period read settles
-        // (_periodReady, #6600) and before the feed loads, so a count of three segments is true on a render
-        // that the row-bearing render then replaces — handler ids and all (#7261).
-        cut.WaitForAssertion(() =>
-        {
-            Assert.True(cut.Offers("period"));
-            Assert.Contains("Ранкова", cut.Markup);
-            Assert.Contains("Виїзна", cut.Markup);
-        });
-
-        // #6355 (CI flake) — Find+Click as two separate statements races a re-render landing between
-        // them (bUnit UnknownEventHandlerIdException: the element's handler id goes stale the instant a
-        // render happens after FindAll returns, before Click dispatches). InvokeAsync runs both on the
-        // renderer's own sync context so no render can land in the gap.
-        await cut.PickAsync("period", 1); // «Тиждень»
-
-        cut.WaitForAssertion(() => Assert.DoesNotContain("Виїзна", cut.Markup));
-        Assert.Contains("Ранкова", cut.Markup);
     }
 
     // #6198 (owner ruling) / DEC-108 — «Обране»'s followed PEOPLE never leave, period or not (#2820: a
@@ -1197,41 +1178,6 @@ public sealed class FeedPageTests : FlowOSTestContext
         ];
     }
 
-    // #6198 — Discover's own picker narrows by each practitioner's NEXT CLASS: one inside «Тиждень», one
-    // ten days out (outside it), nothing exempted (unlike Favorites, below).
-    private sealed class DiscoverPeriodFeedStore : IActiveFeedStore
-    {
-        public Func<DateTimeOffset, DateTimeOffset, Task<IReadOnlyList<IEventFeedItem>>> GetLoader(PlatformActorId actorId)
-            => (_, _) => Task.FromResult(Items());
-
-        public Func<DateTimeOffset, DateTimeOffset, Task<IReadOnlyList<IEventFeedItem>>> GetAggregateLoader(
-            PlatformActorId actorId, TenantId? tenantId, IReadOnlyCollection<string> roles)
-            => GetLoader(actorId);
-
-        public Task<IReadOnlyList<FeedGroup>> GetGroupsAsync(
-            PlatformActorId actorId, TenantId? tenantId, IReadOnlyCollection<string> roles)
-            => Task.FromResult<IReadOnlyList<FeedGroup>>([
-                new FeedGroup(FeedGroupPolicy.DiscoverId, "Feed.GroupDiscover", AllowsCreate: false, FeedRole.Discover,
-                    (_, _) => Task.FromResult(Items())),
-            ]);
-
-        private static IReadOnlyList<IEventFeedItem> Items()
-        {
-            var now = DateTimeOffset.UtcNow;
-            return
-            [
-                new PractitionerFeedItemDto(
-                    Guid.NewGuid(), "Soon Teacher", AvatarRef: null, Disciplines: ["Hatha"], Element: null, City: "Київ",
-                    Classes: [new PractitionerClassDto(Guid.NewGuid(), "Ранкова", now.AddHours(3), now.AddHours(4), "Studio A", 10, 2)],
-                    ProfileCreatedUtc: now.AddDays(-30), SubLine: null),
-                new PractitionerFeedItemDto(
-                    Guid.NewGuid(), "Distant Teacher", AvatarRef: null, Disciplines: ["Vinyasa"], Element: null, City: "Львів",
-                    Classes: [new PractitionerClassDto(Guid.NewGuid(), "Виїзна", now.AddDays(10), now.AddDays(10).AddHours(1), "Studio B", 10, 1)],
-                    ProfileCreatedUtc: now.AddDays(-30), SubLine: null),
-            ];
-        }
-    }
-
     // #6198 / DEC-108 — «Обране»'s picker narrows only the followed studio's slot card (ten days out,
     // outside «Тиждень»); the followed PERSON with no class must survive the same narrowing.
     private sealed class FavoritesPeriodFeedStore : IActiveFeedStore
@@ -1348,8 +1294,8 @@ public sealed class FeedPageTests : FlowOSTestContext
             // #2519 — Discover projects PEOPLE, not slots: the cell renders PractitionerFeedItemDto rows,
             // so a slot item here would render nothing at all. The row's essence line is the person's
             // name, which is what the test asserts on.
-            new FeedGroup(FeedGroupPolicy.DiscoverId, "Feed.GroupDiscover", AllowsCreate: false, FeedRole.Discover,
-                (_, _) => Task.FromResult(Practitioners("Discover Item"))),
+            new FeedGroup(FeedGroupPolicy.FavoritesId, "Feed.GroupFavorites", AllowsCreate: false, FeedRole.Favorites,
+                (_, _) => Task.FromResult(Practitioners("Favorites Item"))),
         ]);
 
         private static IReadOnlyList<IEventFeedItem> Practitioners(string name) =>

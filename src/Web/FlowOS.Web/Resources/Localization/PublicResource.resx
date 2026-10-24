@@ -1452,9 +1452,6 @@ If you didn't create this account, you can ignore this message.</value>
   <data name="Feed.GroupActual" xml:space="preserve">
     <value>Latest</value>
   </data>
-  <data name="Feed.GroupDiscover" xml:space="preserve">
-    <value>Discover</value>
-  </data>
   <data name="Feed.GroupFavorites" xml:space="preserve">
     <value>Favorites</value>
   </data>
@@ -2276,6 +2273,9 @@ If you didn't create this account, you can ignore this message.</value>
   </data>
   <data name="Feed.ToCalendar" xml:space="preserve">
     <value>Open calendar</value>
+  </data>
+  <data name="Feed.FindMoreClasses" xml:space="preserve">
+    <value>Find more classes ›</value>
   </data>
   <data name="NotFound.PageTitle" xml:space="preserve">
     <value>Page not found — FlowOS</value>
@@ -5150,6 +5150,9 @@ The links work for 24 hours, each of them once. Nothing happens to your account 
   </data>
   <data name="Filter.SearchAll" xml:space="preserve">
     <value>Search every feed →</value>
+  </data>
+  <data name="Filter.SearchCatalogue" xml:space="preserve">
+    <value>Search the catalogue ›</value>
   </data>
   <data name="Filter.SearchHelp" xml:space="preserve">
     <value>Searching this feed. «Reset» clears the search together with the other narrowings.</value>

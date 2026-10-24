@@ -24,7 +24,6 @@ public static class WorkspaceTileIcons
         // lucide: flame
         [FeedGroupPolicy.ActualId] = "<path d=\"M12 3q1 4 4 6.5t3 5.5a1 1 0 0 1-14 0 5 5 0 0 1 1-3 1 1 0 0 0 5 0c0-2-1.5-3-1.5-5q0-2 2.5-4\"/>",
         [FeedGroupPolicy.FavoritesId] = "<path d=\"M12 4.8c1-2 3.6-2.6 5.2-1.2 1.7 1.5 1.7 4 0 6L12 14.5 6.8 9.6c-1.7-2-1.7-4.5 0-6 1.6-1.4 4.2-.8 5.2 1.2z\"/>",
-        [FeedGroupPolicy.DiscoverId] = "<circle cx=\"11\" cy=\"11\" r=\"7\"/><path d=\"M16 16l5 5\"/>",
         // lucide: calendar-days
         [FeedGroupPolicy.ScheduleId] = "<path d=\"M8 2v3\"/><path d=\"M16 2v3\"/><rect x=\"3\" y=\"3\" width=\"18\" height=\"18\" rx=\"2\"/><path d=\"M3 9h18\"/><path d=\"M8 13h.01\"/><path d=\"M12 13h.01\"/><path d=\"M16 13h.01\"/><path d=\"M8 17h.01\"/><path d=\"M12 17h.01\"/><path d=\"M16 17h.01\"/>",
         // lucide: building-2

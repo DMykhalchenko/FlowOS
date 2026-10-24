@@ -5,17 +5,23 @@ using Xunit;
 
 namespace FlowOS.Tests.Component;
 
-// #1986 — Discover is no longer a standalone calendar page; it is a flow-feed group in the Стрічка ring.
-// The /discover route survives only as a redirect to the feed with Discover pre-activated, so existing
-// inbound links (dashboard, profile, membership, feed-assist) keep working.
+// #8449 (owner 2026-10-24) — Discover is not a page: the catalogue is /practitioners. The /discover route survives
+// only as a redirect, for any session, so inbound links written before that keep working.
 public sealed class DiscoverPageTests : FlowOSTestContext
 {
     [Fact]
-    public void DiscoverPage_RedirectsToFeed_WithDiscoverGroupPreactivated()
+    public void DiscoverPage_RedirectsToTheCatalogue()
     {
         var cut = Render<DiscoverPage>();
 
         var nav = Services.GetRequiredService<NavigationManager>();
-        Assert.EndsWith("/me/feed?group=discover", nav.Uri);
+        Assert.EndsWith("/practitioners", nav.Uri);
+    }
+
+    [Fact]
+    public void DiscoverPage_IsOpenToAnySession()
+    {
+        Assert.Contains(typeof(DiscoverPage).GetCustomAttributes(inherit: true),
+            a => a is Microsoft.AspNetCore.Authorization.AllowAnonymousAttribute);
     }
 }

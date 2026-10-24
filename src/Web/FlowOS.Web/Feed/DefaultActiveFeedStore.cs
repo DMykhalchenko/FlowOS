@@ -426,9 +426,6 @@ internal sealed class DefaultActiveFeedStore : IActiveFeedStore
                     // Window params unused — relationship feed is not time-windowed.
                     groups.Add(Bind(d, (_, _) => _newStudents.GetAsync(actorId, CancellationToken.None)));
                     break;
-                case FeedRole.Discover:
-                    groups.Add(Bind(d, (from, to) => DiscoveryAsync(actorId, from, to)));
-                    break;
                 case FeedRole.Practitioners when tenantId.HasValue:
                     groups.Add(Bind(d, (from, to) => SafeLoadAsync("practitioners", () => PractitionersAsync(tenantId.Value, from, to))));
                     break;
@@ -489,25 +486,6 @@ internal sealed class DefaultActiveFeedStore : IActiveFeedStore
         var welcomed = await _studio.GetDisciplinesWelcomedAsync(tenantId, CancellationToken.None).ConfigureAwait(false);
         return await _practitionerDiscovery
             .GetAsync(welcomed, from, to, CancellationToken.None, studioTenantId: tenantId)
-            .ConfigureAwait(false);
-    }
-
-    // Discover, projected by PERSON (#2519, page-canon §6c A) — not by slot. A practitioner with five
-    // open classes was five rows; one with none did not exist at all, however exactly they matched. The
-    // student's disciplines are the HARD filter (#2500): before that, the onboarding gate forced every
-    // student to choose their practices and discovery then ignored the choice entirely.
-    //
-    // A practitioner facet has no student profile and so no disciplines — and an unfiltered person-feed
-    // would be "every practitioner on the platform", which is not discovery, it is a directory. They get
-    // nothing here rather than everything; the cell belongs to the student facet.
-    private async Task<IReadOnlyList<IEventFeedItem>> DiscoveryAsync(
-        PlatformActorId actorId, DateTimeOffset from, DateTimeOffset to)
-    {
-        var profile = await _students.GetOwnProfileAsync(actorId, CancellationToken.None).ConfigureAwait(false);
-        if (profile is null) return [];
-
-        return await _practitionerDiscovery
-            .GetAsync(profile.DisciplinePreferences, from, to, CancellationToken.None)
             .ConfigureAwait(false);
     }
 

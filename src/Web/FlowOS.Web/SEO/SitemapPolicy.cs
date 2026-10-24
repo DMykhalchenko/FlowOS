@@ -43,10 +43,9 @@ internal static class SitemapPolicy
         new Dictionary<string, string>(StringComparer.Ordinal)
         {
             ["/discover"] =
-                "Answers 302, not 200 — it is a redirect shim into the authenticated feed "
-                + "(DiscoverPage.razor navigates to /me/feed?group=…). Advertising a redirect asks a "
-                + "crawler to index an address that is not where the content lives, and the content it "
-                + "redirects to needs an account.",
+                "Answers 302, not 200 — it is a redirect shim to /practitioners "
+                + "(DiscoverPage.razor). Advertising a redirect asks a crawler to index an address "
+                + "that is not where the content lives; /practitioners is listed in its own right.",
         };
 
     /// <summary>

@@ -25,7 +25,7 @@ internal static class FeedDayMarkerRule
 {
     // Feeds whose order is a relationship or a catalogue, not a clock.
     private static readonly HashSet<FeedRole> Timeless =
-        [FeedRole.NewStudents, FeedRole.Discover, FeedRole.Practitioners, FeedRole.Products, FeedRole.Favorites,
+        [FeedRole.NewStudents, FeedRole.Practitioners, FeedRole.Products, FeedRole.Favorites,
          // #6237 — a student's own requests, every status, ordered by when they were SENT: a mix of past and
          // future windows with no «зараз» to place them against, so no day dividers and no period picker.
          FeedRole.StudentInterest,

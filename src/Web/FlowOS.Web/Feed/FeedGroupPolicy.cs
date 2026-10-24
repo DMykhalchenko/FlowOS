@@ -18,7 +18,6 @@ namespace FlowOS.Web.Feed;
 public static class FeedGroupPolicy
 {
     public const string ActualId = "actual";
-    public const string DiscoverId = "discover";
     public const string ScheduleId = "schedule";
     // Retired as a cell by #6295 — now the «Вільні» sub-view of «Розклад» (Teacher only). Kept only as an
     // alias key.
@@ -198,9 +197,8 @@ public static class FeedGroupPolicy
         {
             groups.Add(new FeedGroupDescriptor(ActualId, "Feed.GroupActual", AllowsCreate: false, FeedRole.Student));
 
-            // #6136 — REVERSES #5246's "always also a student" placement. DiscoverId and EnrollmentsId are
-            // both student-only-in-substance (Discover = the viewer's own practitioner-as-consumer search
-            // by their own discipline interests; Enrollments = the viewer's own in-progress curricula), and
+            // #6136 — REVERSES #5246's "always also a student" placement. EnrollmentsId is
+            // student-only-in-substance (the viewer's own in-progress curricula), and
             // #5246's premise — that Host/Teacher should read them too, since FlowOSRoles.Student is a
             // universal role every practitioner also carries — read to a live tester as student-only
             // content leaking into the Host/Teacher ring, not as a deliberate placement. Owner ruling
@@ -211,13 +209,6 @@ public static class FeedGroupPolicy
             // Teacher wearing their own hat no longer sees either cell.
             var isPureStudentFacet = !roles.Contains(FlowOSRoles.Teacher) && !roles.Contains(FlowOSRoles.Host);
 
-            if (isPureStudentFacet)
-            {
-                // Discover = a ring feed-group of public open slots to explore (#1986), not a standalone
-                // page. After Актуальне so the default active (index 0) stays «Актуальне» per
-                // component-canon §6a.
-                groups.Add(new FeedGroupDescriptor(DiscoverId, "Feed.GroupDiscover", AllowsCreate: false, FeedRole.Discover));
-            }
             // «Обране» — one lens over everything the student follows: the followed teachers' AND followed
             // studios' upcoming public slots, merged and deduped (#2412 — consolidates the former separate
             // «Мої вчителі»/«Мої студії» lenses into a single Favorites feed).
@@ -519,7 +510,7 @@ public static class FeedGroupPolicy
     // side. #5246 adds «Навчання» right after «Актуальне» — the student's own unfinished curriculum work
     // is closer in kind and frequency to their own commitments than to the relationship lenses (Обране/
     // Досліджуй) that follow it.
-    private static readonly string[] StudentRankOrder = [ActualId, EnrollmentsId, FavoritesId, DiscoverId];
+    private static readonly string[] StudentRankOrder = [ActualId, EnrollmentsId, FavoritesId];
 
     // GridRowsFor(ids, roles) — the workspace grid's rows, top-down (#6264, owner sketch 2026-09-25:
     // «без груп и линий»). The grid is not the ring: it has no centre, no swipe and no sections, so it
@@ -610,7 +601,7 @@ public static class FeedGroupPolicy
     // already the one-flat-row shape #6490 generalises to Host/Teacher.
     private static readonly GridOrder StudentGridOrder = new(
         Business: [],
-        Last: [DiscoverId, EnrollmentsId]);
+        Last: [EnrollmentsId]);
 
     // Cells a facet's launcher grid leaves out on purpose — they stay ring cells, one swipe from
     // «Актуальне», and GridRowsFor does not append them back as unnamed. #6368 (owner, 2026-09-27): a
