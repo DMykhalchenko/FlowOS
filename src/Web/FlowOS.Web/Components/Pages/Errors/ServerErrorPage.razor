@@ -28,8 +28,8 @@
     <p class="se-help">@Localizer["ServerError.Help"]</p>
 
     <div class="se-actions">
-        <a href="@Retry" class="se-primary">@Localizer["ServerError.Retry"]</a>
-        <a href="@SupportHref" class="se-secondary">@Localizer["ServerError.Support"]</a>
+        <a href="@(Retry ?? "/")" class="se-primary">@Localizer["ServerError.Retry"]</a>
+        <a href="@(SupportHref ?? "/feedback")" class="se-secondary">@Localizer["ServerError.Support"]</a>
     </div>
 </div>
 
@@ -40,8 +40,8 @@
     // HttpContext — so what the prerender read is persisted across that handover, or the code would show for the
     // length of the prerender and vanish when the circuit connects.
     [PersistentState] public string? Code { get; set; }
-    [PersistentState] public string Retry { get; set; } = "/";
-    [PersistentState] public string SupportHref { get; set; } = "/feedback";
+    [PersistentState] public string? Retry { get; set; }
+    [PersistentState] public string? SupportHref { get; set; }
 
     protected override void OnInitialized()
     {
@@ -56,6 +56,6 @@
             SupportHref = "/feedback?message=" + Uri.EscapeDataString(Localizer["ServerError.SupportMessage", Code].Value);
         }
 
-        Retry = ErrorReference.LocalReturnPath(cookies[ErrorReference.FromCookieName]) ?? "/";
+        Retry = ErrorReference.LocalReturnPath(cookies[ErrorReference.FromCookieName]);
     }
 }

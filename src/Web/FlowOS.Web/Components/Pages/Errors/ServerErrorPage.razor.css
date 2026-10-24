@@ -89,8 +89,8 @@
     box-sizing: border-box;
     min-height: 56px;
     border-radius: 28px;
-    background: var(--take);
-    color: var(--ink-on-take);
+    background: var(--cta-fill);
+    color: var(--cta-ink);
     font-family: var(--sans);
     font-size: 16px;
     font-weight: 700;

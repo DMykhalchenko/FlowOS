@@ -22,7 +22,7 @@ public sealed class NotFoundPageTests : FlowOSTestContext
     {
         var cut = Render<NotFoundPage>();
 
-        Assert.Equal("/discover", cut.Find("a.nf-primary").GetAttribute("href"));
+        Assert.Equal("/practitioners", cut.Find("a.nf-primary").GetAttribute("href"));
         Assert.Equal("/", cut.Find("a.nf-secondary").GetAttribute("href"));
     }
 }

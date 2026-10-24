@@ -98,8 +98,8 @@
 }
 
 .fb-primary {
-    background: var(--take);
-    color: var(--ink-on-take);
+    background: var(--cta-fill);
+    color: var(--cta-ink);
     box-shadow: var(--glass-shadow);
 }
 
