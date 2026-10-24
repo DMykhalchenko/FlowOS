@@ -1,0 +1,59 @@
+@* SPDX-License-Identifier: Apache-2.0 *@
+@using FlowOS.Web.Localization
+@using FlowOS.Web.Scheduling
+@inject IStringLocalizer<PublicResource> Localizer
+@inject IStringLocalizer<StudioConditionsResource> Conditions
+
+@* #8390 — the «Умови» sheet over the phone front door (board SpaceCond, D19-R5), inside the shared StudioSheetFrame: the
+   address first, then the place's conditions as rows «name · detail» under the catalogue's own group titles. The board's
+   groups «Поруч» (distances) and «Під час тривоги» (rule and threshold) have no source yet — the distances wait for the
+   maps card (#7634), the alarm outcome belongs to the alarm banner (DEC-266) — so they are not drawn, and neither is the
+   «Маршрут» action (spec → Умови). *@
+
+<StudioSheetFrame Home="Home" Slug="@Slug" Title="@Conditions["Conditions.Heading"]" Tall="true">
+    @if (!string.IsNullOrWhiteSpace(Home.StreetAddress))
+    {
+        <p class="scs-address">
+            <span class="scs-street">@Home.StreetAddress</span>
+            @if (!string.IsNullOrWhiteSpace(Home.AddressLocality))
+            {
+                <span class="scs-locality">@Home.AddressLocality</span>
+            }
+        </p>
+    }
+    @foreach (var group in Home.Conditions!.Groups)
+    {
+        <h3 class="scs-group">@(group.Key == "own" ? Conditions["Conditions.OwnGroup"].Value : group.Name)</h3>
+        <ul class="scs-list">
+            @foreach (var item in group.Items)
+            {
+                <li class="scs-row" @key="item.Key">
+                    <span class="scs-what">
+                        <span class="scs-name">@item.Name</span>
+                        @if (item.IsOwn && group.Key != "own")
+                        {
+                            <span class="scs-own">@Conditions["Conditions.Own"]</span>
+                        }
+                        @if (StudioConditionDetailText.Where(item) is { } where)
+                        {
+                            <span class="scs-where">@where</span>
+                        }
+                    </span>
+                    @if (StudioConditionDetailText.For(item, Conditions) is { } detail)
+                    {
+                        <span class="scs-detail">@detail</span>
+                    }
+                </li>
+            }
+        </ul>
+        @if (group.Missing.Count > 0)
+        {
+            <p class="scs-missing">@string.Format(Conditions["Conditions.Missing"].Value, string.Join(", ", group.Missing))</p>
+        }
+    }
+</StudioSheetFrame>
+
+@code {
+    [Parameter, EditorRequired] public StudioPublicHome Home { get; set; } = default!;
+    [Parameter, EditorRequired] public string Slug { get; set; } = string.Empty;
+}

@@ -1,0 +1,74 @@
+/* SPDX-License-Identifier: Apache-2.0 */
+/* #8390 — the «Умови» sheet over the phone front door (board SpaceCond). Sizes are the board's own: the address block 56px,
+   a group title 13/700 over a strong rule, a row 44px with the name 15 and its detail 14 in the quiet ink. Colours are the
+   sheet family of the theme, as in the other sheets. The frame is StudioSheetFrame's. */
+
+.scs-address {
+    display: flex;
+    flex-direction: column;
+    justify-content: center;
+    min-height: 56px;
+    margin: 10px 0 0;
+    border-top: 1px solid var(--line-soft);
+    border-bottom: 1px solid var(--line-soft);
+}
+
+.scs-street {
+    font-size: 15px;
+}
+
+.scs-locality {
+    font-size: 13px;
+    color: var(--sumi-2);
+}
+
+.scs-group {
+    margin: 16px 0 0;
+    padding-bottom: 6px;
+    border-bottom: 1px solid var(--line-1);
+    font-size: 13px;
+    font-weight: 700;
+}
+
+.scs-list {
+    margin: 0;
+    padding: 0;
+    list-style: none;
+}
+
+.scs-row {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    min-height: 44px;
+    border-bottom: 1px solid var(--line-soft);
+}
+
+.scs-what {
+    flex: 1 1 0;
+    min-width: 0;
+    font-size: 15px;
+}
+
+.scs-own {
+    margin-left: 6px;
+    font-size: 12px;
+    color: var(--sumi-3);
+}
+
+.scs-where {
+    display: block;
+    font-size: 12px;
+    color: var(--sumi-3);
+}
+
+.scs-detail {
+    font-size: 14px;
+    color: var(--sumi-2);
+}
+
+.scs-missing {
+    margin: 8px 0 0;
+    font-size: 14px;
+    color: var(--sumi-2);
+}

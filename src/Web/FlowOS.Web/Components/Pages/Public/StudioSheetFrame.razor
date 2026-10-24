@@ -8,10 +8,10 @@
    dimmed scrim that is a link back to the bare page, the sheet with its handle, the title, and the space's mark and name.
    What the sheet SHOWS is the caller's — the schedule's days and rows, the plans' rows. A sheet is a place in the URL
    (`?sheet=…`), so it works before the circuit is up and can be shared. `Short` is the board's lower sheet (SpacePlans
-   starts 270px from the top, SpaceSched 200px). *@
+   starts 270px from the top, SpaceSched 200px); `Tall` is the board's higher one (SpaceCond, 40px). *@
 
 <a class="shs-scrim" href="/s/@Slug" aria-label="@Localizer["StudioSheet.Close"]"></a>
-<section class="shs@(Short ? " shs--short" : "")" role="dialog" aria-modal="true" aria-labelledby="shs-title">
+<section class="@SheetClass" role="dialog" aria-modal="true" aria-labelledby="shs-title">
     <div class="shs-handle" aria-hidden="true"></div>
     <h2 id="shs-title" class="shs-title">@Title</h2>
     <p class="shs-space">
@@ -35,5 +35,8 @@
     [Parameter, EditorRequired] public string Slug { get; set; } = string.Empty;
     [Parameter, EditorRequired] public string Title { get; set; } = string.Empty;
     [Parameter] public bool Short { get; set; }
+    [Parameter] public bool Tall { get; set; }
     [Parameter] public RenderFragment? ChildContent { get; set; }
+
+    private string SheetClass => Tall ? "shs shs--tall" : Short ? "shs shs--short" : "shs";
 }
