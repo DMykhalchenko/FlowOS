@@ -5,6 +5,8 @@
 > **D36 (DEC-310, owner 2026-10-13):** on the desktop a two-column frame shared with `/p`; the tabs are only of the built sections (Про простір · Розклад · Абонементи · Викладачі · Сторінки); «Зали» and «Магазин» wait for their read models and #5950; «Умови» is built by #7666.
 > **D19 (DEC-238…DEC-243, owner 2026-10-12):** the page shares the base of `/p`, carries only «Поділитися» in the header, shows tiles by operating mode and the sections as sheets; the term is «В обране»; the schedule hides a renter's class moved online.
 
+> **#8390 (board verification, 2026-10-24):** on the phone the schedule is the **«Розклад» sheet** (`SpaceSched`, D19-R1) over the front door — `StudioScheduleSheet`, opened by `/s/{Slug}?sheet=sched[&day=yyyy-MM-dd]`: a strip of seven days from today (a dot where the day has classes), then that day's classes as «час · назва / хто [· N місць, лише коли ≤ 4]» with the action-price on the right (`300 ₴`, `безкоштовно` for a free slot, «Записатися» for an unpriced one; no link while booking is not open). The sheet is a URL, not component state, so it opens before the circuit is up and closing is a link back to the bare page. The phone hero that opens it is shared with `/p` (`PublicHero`, #8387); the remaining sheets (Абонементи, Умови, Зали, Викладачі) are follow-ups, and its colours are the theme's sheet tokens (`--sheet-grad`, `--sumi*`, `--take*`), so it follows the theme although `SpaceSched` draws only the light one. **Known limits:** the sheet is `role=dialog` without a focus trap and without Esc — closing is the scrim link, a deliberate trade for a sheet that is a URL and works before the circuit.
+
 | field | value |
 |---|---|
 | **Route** | `/s/{Slug}` |

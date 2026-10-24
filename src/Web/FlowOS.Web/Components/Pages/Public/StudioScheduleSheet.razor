@@ -1,0 +1,128 @@
+@* SPDX-License-Identifier: Apache-2.0 *@
+@using System.Globalization
+@using FlowOS.Modules.Scheduling.Application.Queries
+@using FlowOS.Web.Localization
+@using FlowOS.Web.Payments
+@using FlowOS.Web.Presentation
+@using FlowOS.Web.Profile
+@using FlowOS.Web.Scheduling
+@inject IStringLocalizer<PublicResource> Localizer
+@inject StudioTime StudioTime
+
+@* #8390 — the «Розклад» sheet over the phone front door (board SpaceSched, D19-R1): the space's mark and name, a strip of
+   seven days (a dot where the day has classes, the chosen day underlined), then that day's classes as «час · назва / хто»
+   with the action-price on the right. A day is a link (`?sheet=sched&day=…`), closing is a link back to the page: the sheet
+   is a place in the URL, so it works before the circuit is up and can be shared. *@
+
+<a class="shs-scrim" href="/s/@Slug" aria-label="@Localizer["StudioSheet.Close"]"></a>
+<section class="shs" role="dialog" aria-modal="true" aria-labelledby="shs-title">
+    <div class="shs-handle" aria-hidden="true"></div>
+    <h2 id="shs-title" class="shs-title">@Localizer["StudioHome.ScheduleHeading"]</h2>
+    <p class="shs-space">
+        <span class="shs-mark" aria-hidden="true">
+            @if (Home.LogoRef is { } logoRef)
+            {
+                <img class="shs-mark-img" src="/media/@logoRef" alt="" loading="lazy" decoding="async" />
+            }
+            else
+            {
+                @NameInitials.Of(Home.Name, 2)
+            }
+        </span>
+        @Home.Name
+    </p>
+
+    <div class="shs-days" role="tablist" aria-label="@Localizer["StudioSheet.Days"]">
+        @foreach (var day in Days)
+        {
+            var selected = day == SelectedDay;
+            <a role="tab" class="shs-day@(selected ? " shs-day--on" : "")" aria-selected="@(selected ? "true" : "false")" aria-controls="shs-panel"
+               href="/s/@Slug?sheet=sched&day=@day.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture)">
+                <span class="shs-dow@(IsWeekend(day) ? " shs-dow--weekend" : "")">@DayName(day)</span>
+                <span class="shs-num">@day.Day</span>
+                <span class="shs-dot@(HasClasses(day) ? " shs-dot--has" : "")" aria-hidden="true"></span>
+            </a>
+        }
+    </div>
+
+    <div id="shs-panel" class="shs-list" role="tabpanel">
+        @if (_rows.Count == 0)
+        {
+            <p class="shs-empty">@(Home.UpcomingSlots.Count == 0 ? Localizer["StudioHome.ScheduleEmpty"] : Localizer["StudioSheet.EmptyDay"])</p>
+        }
+        @foreach (var slot in _rows)
+        {
+            <div class="shs-row" @key="slot.Id">
+                <span class="shs-time">@StudioTime.ToDisplay(slot.StartUtc).ToString("HH:mm", CultureInfo.CurrentCulture)</span>
+                <span class="shs-what">
+                    <span class="shs-class">@slot.Title</span>
+                    @if (Detail(slot) is { } detail)
+                    {
+                        <span class="shs-who">@detail</span>
+                    }
+                </span>
+                @if (Home.IsBookingOpen)
+                {
+                    <a class="shs-chip" href="/s/@Slug/book/@slot.Id">@ChipText(slot)</a>
+                }
+                else
+                {
+                    <span class="shs-chip shs-chip--inert">@ChipText(slot)</span>
+                }
+            </div>
+        }
+    </div>
+</section>
+
+@code {
+    // The board shows «4 місця» on a class with few places and nothing on one with plenty (a studio-wide threshold is the
+    // host's call, D19 does not state one); the classes list calls "filling up" at 2, this sheet reads a little earlier.
+    private const int FewPlacesAtMost = 4;
+    private const int DaysInStrip = 7;
+
+    private IReadOnlyList<AvailableSlotDto> _rows = [];
+
+    [Parameter, EditorRequired] public StudioPublicHome Home { get; set; } = default!;
+    [Parameter, EditorRequired] public string Slug { get; set; } = string.Empty;
+    [Parameter] public string? Day { get; set; }
+
+    private IReadOnlyList<DateTime> Days => Enumerable.Range(0, DaysInStrip).Select(offset => StudioTime.Today.AddDays(offset)).ToList();
+
+    // The requested day when it is one of the seven; otherwise the first day that has classes; otherwise today.
+    private DateTime SelectedDay =>
+        DateTime.TryParseExact(Day, "yyyy-MM-dd", CultureInfo.InvariantCulture, DateTimeStyles.None, out var requested) && Days.Contains(requested.Date)
+            ? requested.Date
+            : Days.FirstOrDefault(HasClasses, StudioTime.Today);
+
+    protected override void OnParametersSet()
+    {
+        var selected = SelectedDay;
+        _rows = Home.UpcomingSlots
+            .Where(slot => StudioTime.ToDisplay(slot.StartUtc).Date == selected)
+            .OrderBy(slot => slot.StartUtc)
+            .ToList();
+    }
+
+    private bool HasClasses(DateTime day) => Home.UpcomingSlots.Any(slot => StudioTime.ToDisplay(slot.StartUtc).Date == day);
+
+    private static bool IsWeekend(DateTime day) => day.DayOfWeek is DayOfWeek.Saturday or DayOfWeek.Sunday;
+
+    private static string DayName(DateTime day) => CultureInfo.CurrentCulture.DateTimeFormat.GetAbbreviatedDayName(day.DayOfWeek);
+
+    // «Марія Бондар · 4 місця»: the teacher, then the places only when few are left.
+    private string? Detail(AvailableSlotDto slot)
+    {
+        var parts = new List<string>(2);
+        if (!string.IsNullOrWhiteSpace(slot.InstructorName)) parts.Add(slot.InstructorName);
+        if (slot.Available <= FewPlacesAtMost)
+            parts.Add(ProfileMetaFormatter.Plural(Localizer, "ProfileSocial.HallCapacity", slot.Available));
+        return parts.Count == 0 ? null : string.Join(" · ", parts);
+    }
+
+    private string ChipText(AvailableSlotDto slot) => slot.PriceKopecks switch
+    {
+        null => Localizer["StudioSheet.Book"].Value,
+        0 => Localizer["StudioSheet.Free"].Value,
+        { } kopecks => PublicPriceDisplay.Format(kopecks),
+    };
+}

@@ -5739,6 +5739,21 @@ The links work for 24 hours, each of them once. Nothing happens to your account 
   <data name="Directory.EmptyFiltered.Any" xml:space="preserve">
     <value>Nothing matches these conditions.</value>
   </data>
+  <data name="StudioSheet.Close" xml:space="preserve">
+    <value>Close</value>
+  </data>
+  <data name="StudioSheet.Days" xml:space="preserve">
+    <value>Day</value>
+  </data>
+  <data name="StudioSheet.EmptyDay" xml:space="preserve">
+    <value>No classes on this day</value>
+  </data>
+  <data name="StudioSheet.Free" xml:space="preserve">
+    <value>free</value>
+  </data>
+  <data name="StudioSheet.Book" xml:space="preserve">
+    <value>Book</value>
+  </data>
   <data name="PractitionerPublic.HeroBook" xml:space="preserve">
     <value>Book</value>
   </data>

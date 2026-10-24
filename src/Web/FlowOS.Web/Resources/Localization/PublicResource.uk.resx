@@ -5742,6 +5742,21 @@
   <data name="Directory.EmptyFiltered.Any" xml:space="preserve">
     <value>Нічого не знайдено за цими умовами.</value>
   </data>
+  <data name="StudioSheet.Close" xml:space="preserve">
+    <value>Закрити</value>
+  </data>
+  <data name="StudioSheet.Days" xml:space="preserve">
+    <value>День</value>
+  </data>
+  <data name="StudioSheet.EmptyDay" xml:space="preserve">
+    <value>На цей день занять немає</value>
+  </data>
+  <data name="StudioSheet.Free" xml:space="preserve">
+    <value>безкоштовно</value>
+  </data>
+  <data name="StudioSheet.Book" xml:space="preserve">
+    <value>Записатися</value>
+  </data>
   <data name="PractitionerPublic.HeroBook" xml:space="preserve">
     <value>Записатися</value>
   </data>

@@ -57,8 +57,14 @@ def is_ui_file(path):
 
 
 def norm_route(route):
-    """`/me/event/{SlotId:guid}` and `/me/event/{SlotId}` are the same route."""
-    r = re.sub(r"\{([^}:]+)(?::[^}]*)?\}", r"{\1}", route.strip())
+    """`/me/event/{SlotId:guid}` and `/me/event/{SlotId}` are the same route, and so are `/s/{slug}` and
+    `/s/{Slug}`: the #8226 table and the index spell a placeholder one way and the page's `@page` another,
+    and ASP.NET route parameter names are case-insensitive (#8390)."""
+    r = re.sub(
+        r"\{([^}:]+)(?::[^}]*)?\}",
+        lambda m: "{" + m.group(1).lower() + "}",
+        route.strip(),
+    )
     return r if r == "/" else r.rstrip("/")
 
 
