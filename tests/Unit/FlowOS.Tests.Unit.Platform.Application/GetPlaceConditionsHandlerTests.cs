@@ -132,10 +132,13 @@ public sealed class GetPlaceConditionsHandlerTests
     {
         var pause = await Read(await Declared(
             [new PlaceAmenityDto("safety.shelter", null, null, null, "підвал", 2, "PauseAndShelter", null, 60)]));
+        var noted = await Read(await Declared(
+            [new PlaceAmenityDto("safety.shelter", null, null, null, "підвал", 2, "PauseAndShelter", "Йдемо в підвал", 60)]));
         var cancel = await Read(await Declared(
             [new PlaceAmenityDto("safety.shelter", null, null, null, "підвал", 2, "Cancel", null)]));
 
         Assert.Equal(60, pause.Badges.Single().ShelterTransferAfterMinutes);
+        Assert.Equal("Йдемо в підвал", noted.Badges.Single().ShelterNote);
         Assert.Equal("Cancel", cancel.Badges.Single().ShelterOutcome);
         Assert.Null(cancel.Badges.Single().ShelterTransferAfterMinutes);
     }
