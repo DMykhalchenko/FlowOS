@@ -5916,6 +5916,9 @@
   <data name="StudioHome.HeroSectionsAria" xml:space="preserve">
     <value>Розділи простору</value>
   </data>
+  <data name="Account.Panel.Tagline" xml:space="preserve">
+    <value>Заняття, учні й простір — в одному місці.</value>
+  </data>
   <data name="Home.TeacherEyebrow" xml:space="preserve">
     <value>Викладачам · знання</value>
   </data>

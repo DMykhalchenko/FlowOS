@@ -1,107 +1,168 @@
 /* SPDX-License-Identifier: Apache-2.0 */
+/* Boards: Welcome / SignUpName / EmailSignIn / NewPassword / CheckMail / LinkExpired / SpaceOff (phone), DeskSignIn (1440,
+   the shared frame of the whole group — owner 2026-10-22, #8353). */
+
     .account-shell {
         min-height: 100dvh;
         display: grid;
-        /* `safe` centre, not plain centre: once the clearance below grows, the card can be taller than what
-           is left, and a plainly-centred overflow spills off BOTH edges — the top half of it above the
-           scroll origin, where no scroll can reach it. `safe` falls back to start alignment exactly then.
-           Two declarations, not `place-items: safe center`: a UA without the `safe` overflow-position
-           keyword drops the WHOLE declaration, and `place-items` carries the centring itself — the card is
-           `width: 100%; max-width: 400px`, so it would render left-aligned and stretched rather than merely
-           lose the overflow guard. Split, only the second line is ever dropped. */
-        place-items: center;
-        align-items: safe center;
-        background: var(--paper, #e8ddc8);
-        /* This shell owns its own scroll zone, like every other FlowOS scroll surface: `html, body` are
-           `overflow: hidden` globally (app.css — the shell is fixed and the page must never rubber-band),
-           so anything past 100dvh here is not "below the fold", it is UNREACHABLE. Measured while fixing
-           #3930: reserving the notice's band pushed the /account/register variant to 1060px inside a 900px
-           viewport with `document.scrollHeight === 900`, and its auth-dock keys hit-tested to `.cc-key` —
-           the fix for one covered control had covered three others. The clearance below can therefore be
-           honest about what it needs; when the sum genuinely does not fit, this scrolls instead of clipping. */
+        align-items: stretch;
+        justify-items: center;
+        background: var(--bg-grad);
+        /* This shell owns its own scroll zone: `html, body` are `overflow: hidden` globally (app.css), so anything
+           past 100dvh here is not "below the fold", it is UNREACHABLE (#3930). */
         max-height: 100dvh;
         overflow-y: auto;
         overflow-x: hidden;
-        /* Bottom clearance so the centred form never sits under the floating action dock — and, while the
-           consent notice is up, under the notice either (#3930). The card is centred in 100dvh and the page
-           does not scroll, so it cannot move out from under fixed chrome the way a scrolling page does: the
-           clearance IS the whole mechanism. box-sizing is border-box globally, so growing the padding
-           shrinks the content box inside the same 100dvh and lifts the card rather than adding a scrollbar.
-           The notice's band is its height (--consent-h, published live by consent.js) plus where its bottom
-           edge sits (--consent-floor, the same token CookieConsent.razor.css positions itself with — so the
-           two cannot drift, and the floor tracks `body:has(.flow-bottom-bar)` in CSS rather than through a
-           JS listener that an enhanced navigation never fires). Both rest at values that make this the plain
-           dock clearance on a page whose consent is decided.
-           max(), not a sum: the dock clearance already covers the band the notice sits above, so adding
-           them would double-count and push the card off the top. */
-        padding: 24px 16px max(calc(132px + env(safe-area-inset-bottom)), calc(var(--consent-h, 0px) + var(--consent-floor, 12px) + 12px));
+        /* The board's frame: 14px above the header row, 24px at the sides, 30px under the docked primary. While the
+           consent notice is up its band (--consent-h + --consent-floor, published by consent.js and positioned with
+           the same token CookieConsent.razor.css uses) is kept clear too — max(), not a sum (#3930). */
+        padding: 14px 24px max(calc(30px + env(safe-area-inset-bottom)), calc(var(--consent-h, 0px) + var(--consent-floor, 12px) + 12px));
     }
 
-    /* DEC-158 (#6913) — a page whose confirm key is IN the flow (SignInPage marks its root data-inflow-submit) renders no
-       fixed dock, so the 132px dock clearance above would only lift its card for nothing. It keeps what the
-       clearance was also doing: the consent notice's band, when the notice is up. Narrow screens only — the
-       >=768px rule below zeroes the shell's padding for every page. */
-    .account-shell:has([data-inflow-submit]) {
-        padding-bottom: max(calc(24px + env(safe-area-inset-bottom)), calc(var(--consent-h, 0px) + var(--consent-floor, 12px) + 12px));
+    /* A page that still raises the fixed AuthDock (sign-out, phone-claim, telegram-waiting, onboarding) keeps the dock
+       clearance; the pages that moved their confirm key into the flow (AuthSubmit, DEC-158) need none. */
+    .account-shell:has(.auth-dock) {
+        padding-bottom: max(calc(132px + env(safe-area-inset-bottom)), calc(var(--consent-h, 0px) + var(--consent-floor, 12px) + 12px));
+    }
+
+    .account-panel {
+        display: none;
     }
 
     .account-card {
+        position: relative;
         width: 100%;
         max-width: 400px;
         display: flex;
         flex-direction: column;
-        gap: 28px;
+    }
+
+    /* Header row of the board: the wordmark 90px wide at the left, 48px tall. */
+    .account-card-top {
+        display: flex;
+        align-items: center;
+        justify-content: flex-start;
+        height: 48px;
+        flex-shrink: 0;
     }
 
     .account-brand {
         display: flex;
         align-items: center;
-        gap: 12px;
         text-decoration: none;
-        justify-content: center;
     }
 
-    /* Flat — no panel (§0 lines-not-boxes, Smith 2026-07-06): the form sits on the page tone, not a
-       bordered card. The action dock floats at the bottom of the screen (like the nav-dock), so the
-       body no longer wraps the buttons. */
+    .account-brand ::deep .flow-wordmark {
+        height: auto;
+        width: 90px;
+    }
+
     .account-card-body {
-        padding: 8px 0 0;
+        flex: 1;
+        display: flex;
+        flex-direction: column;
     }
 
-    /* Large screens (page-canon): the window floats full-height so the dock drops to the LOWER part of
-       the screen (below the window), not pinned to the very bottom over content (that's the mobile dock). */
+    .account-card-body > ::deep * {
+        min-width: 0;
+    }
+
+    /* The page root fills the body, so the primary can sit at the foot of the screen (margin-top:auto in AuthSubmit). */
+    .account-card-body > ::deep div:first-child {
+        flex: 1;
+        display: flex;
+        flex-direction: column;
+    }
+
+    .account-card-body ::deep form:has(> .auth-submit) {
+        flex: 1;
+        display: flex;
+        flex-direction: column;
+    }
+
+    /* Title: left, Cormorant 32/600 from the display token — the complete-* pages had Golos 28/700 (a literal past
+       the token, F-36). */
+    .account-card-body ::deep h1 {
+        margin: 22px 0 0;
+        font-family: var(--display);
+        font-size: 32px;
+        font-weight: 600;
+        line-height: 1.08;
+        text-align: left;
+        color: var(--sumi);
+    }
+
+    /* The language/theme cluster rides the header row, at the right (the boards draw UA·EN there). It stays a page
+       composition (#3850) — only where it sits is the layout's. */
+    .account-card ::deep .auth-util {
+        position: absolute;
+        top: 0;
+        right: 0;
+        height: 48px;
+        margin: 0;
+        justify-content: flex-end;
+    }
+
     @media (min-width: 768px) {
         .account-shell {
-            align-items: stretch;
+            grid-template-columns: 1fr 520px;
+            justify-items: stretch;
+            align-items: center;
             padding: 0;
         }
 
-        /* NO consent reservation here, deliberately (#3930). Desktop was measured before assuming it needed
-           one and it does not: at 1440×900 every EN|UA key and every dock key hit-tests to itself on all
-           five auth routes in both themes, because --auth-dock-h already keeps the notice clear of this
-           column. Adding a reservation here actively broke that — the .auth-dock is STATIC inside this card
-           at ≥768px, so padding this element moves the dock rather than lifting content off it, and all
-           three register keys then hit-tested to `.cc-key`. The container-level overlap that suggested a
-           desktop defect was `.auth-util`'s empty right half; the keys themselves were never covered.
-           Measure the control, not the row that holds it. */
-        .account-card {
-            min-height: 100dvh;
-            padding: 64px 16px 56px;
-        }
-
-        .account-card-body {
-            flex: 1;
+        .account-panel {
             display: flex;
             flex-direction: column;
-            padding: 0;
+            justify-content: center;
+            padding: 0 90px;
+            color: var(--sumi);
+        }
+
+        .account-panel ::deep .flow-wordmark {
+            height: auto;
+            width: 353px;
+        }
+
+        .account-panel-title {
+            margin: 28px 0 0;
+            font-family: var(--display);
+            font-size: 44px;
+            font-weight: 500;
+            line-height: 1.1;
+        }
+
+        .account-panel-tagline {
+            margin: 14px 0 0;
+            font-size: 18px;
+            color: var(--sumi-2);
+        }
+
+        /* The card: the one door of DeskSignIn, 34px of air, the 28px-radius sheet with its hairline and shadow. */
+        .account-card {
+            max-width: none;
+            width: auto;
+            margin-right: 70px;
+            padding: 34px 34px 26px;
+            box-sizing: border-box;
+            border-radius: 28px;
+            background: var(--sheet-top);
+            border: 1px solid var(--line-1);
+            box-shadow: var(--glass-shadow);
+        }
+
+        .account-card-top {
+            display: none;
+        }
+
+        .account-card-body ::deep h1 {
+            margin: 0;
+            font-size: 34px;
+            line-height: normal;
+        }
+
+        .account-card ::deep .auth-util {
+            top: 14px;
+            right: 20px;
         }
     }
-
-/* Brand row — the wordmark, centred. `position: relative` was here only to anchor the absolutely
-   positioned theme toggle (#2234); #3850 moved the toggle into each page's own .auth-util row, so
-   the row has no positioned child left. */
-.account-card-top {
-    display: flex;
-    align-items: center;
-    justify-content: center;
-}

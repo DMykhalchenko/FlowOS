@@ -1,12 +1,11 @@
 # path<TAB>count — a file may not exceed its count; when a count falls, lower it here in the same change.
-src/Web/FlowOS.Web/Components/Layout/AccountLayout.razor.css	1
-src/Web/FlowOS.Web/Components/Pages/Account/ForgotPasswordPage.razor.css	10
-src/Web/FlowOS.Web/Components/Pages/Account/ResetPasswordPage.razor.css	9
+src/Web/FlowOS.Web/Components/Pages/Account/ForgotPasswordPage.razor.css	8
+src/Web/FlowOS.Web/Components/Pages/Account/ResetPasswordPage.razor.css	8
 src/Web/FlowOS.Web/Components/Pages/Account/SignInPage.razor.css	9
 src/Web/FlowOS.Web/Components/Pages/Account/SignOutPage.razor.css	2
 src/Web/FlowOS.Web/Components/Pages/Account/TelegramSignInWaitingPage.razor.css	5
 src/Web/FlowOS.Web/Components/Pages/Account/TenantUnavailablePage.razor.css	2
-src/Web/FlowOS.Web/Components/Pages/Account/VerifyEmailPage.razor.css	8
+src/Web/FlowOS.Web/Components/Pages/Account/VerifyEmailPage.razor.css	6
 src/Web/FlowOS.Web/Components/Pages/Admin/Content/EditContentPage.razor.css	3
 src/Web/FlowOS.Web/Components/Pages/Embed/BookingWidgetPage.razor.css	3
 src/Web/FlowOS.Web/Components/Pages/Notifications/NotificationsPage.razor.css	16
