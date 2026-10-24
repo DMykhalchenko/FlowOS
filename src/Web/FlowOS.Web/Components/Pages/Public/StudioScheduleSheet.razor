@@ -36,7 +36,7 @@
         @foreach (var day in Days)
         {
             var selected = day == SelectedDay;
-            <a role="tab" class="shs-day@(selected ? " shs-day--on" : "")" aria-selected="@(selected ? "true" : "false")"
+            <a role="tab" class="shs-day@(selected ? " shs-day--on" : "")" aria-selected="@(selected ? "true" : "false")" aria-controls="shs-panel"
                href="/s/@Slug?sheet=sched&day=@day.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture)">
                 <span class="shs-dow@(IsWeekend(day) ? " shs-dow--weekend" : "")">@DayName(day)</span>
                 <span class="shs-num">@day.Day</span>
@@ -45,7 +45,7 @@
         }
     </div>
 
-    <div class="shs-list" role="tabpanel">
+    <div id="shs-panel" class="shs-list" role="tabpanel">
         @if (_rows.Count == 0)
         {
             <p class="shs-empty">@(Home.UpcomingSlots.Count == 0 ? Localizer["StudioHome.ScheduleEmpty"] : Localizer["StudioSheet.EmptyDay"])</p>

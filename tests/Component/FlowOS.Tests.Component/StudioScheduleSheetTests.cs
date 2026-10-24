@@ -135,6 +135,8 @@ public sealed class StudioScheduleSheetTests : FlowOSTestContext
         var cut = Render(Home([SlotOn(Today, 9, "Є")]));
 
         Assert.Equal($"/s/{Slug}", cut.Find("a.shs-scrim").GetAttribute("href"));
+        Assert.All(cut.FindAll("[role=tab]"), tab => Assert.Equal("shs-panel", tab.GetAttribute("aria-controls")));
+        Assert.Equal("shs-panel", cut.Find("[role=tabpanel]").Id);
         Assert.StartsWith($"/s/{Slug}?sheet=sched&day=", cut.FindAll(".shs-day")[1].GetAttribute("href"));
     }
 
