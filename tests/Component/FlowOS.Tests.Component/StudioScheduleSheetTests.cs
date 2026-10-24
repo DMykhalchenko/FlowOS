@@ -62,8 +62,11 @@ public sealed class StudioScheduleSheetTests : FlowOSTestContext
             Home([SlotOn(Today, 9, "Сьогоднішнє"), SlotOn(chosen, 18, "Завтрашнє")]),
             day: chosen.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture));
 
-        Assert.Contains("Завтрашнє", cut.Markup);
-        Assert.DoesNotContain("Сьогоднішнє", cut.Markup);
+        var shown = cut.Find(".shs-list:not([hidden])").TextContent;
+        Assert.Contains("Завтрашнє", shown);
+        Assert.DoesNotContain("Сьогоднішнє", shown);
+        // Control: the other day is not gone, it is in the page behind `hidden` — that is what lets the strip switch without a request.
+        Assert.Contains("Сьогоднішнє", cut.Markup);
     }
 
     [Fact]
@@ -121,12 +124,13 @@ public sealed class StudioScheduleSheetTests : FlowOSTestContext
     [Fact]
     public void NoClassesAtAll_SaysSo_AndAClassFreeDayInAWeekWithClassesSaysThat()
     {
-        Assert.Single(Render(Home([])).FindAll(".shs-empty"));
+        // Every day's list is in the page (the strip switches in place), so a studio with no classes says so in each of the seven.
+        Assert.Equal(7, Render(Home([])).FindAll(".shs-empty").Count);
 
         var cut = Render(
             Home([SlotOn(Today.AddDays(2), 9, "Є")]),
             day: Today.AddDays(4).ToString("yyyy-MM-dd", CultureInfo.InvariantCulture));
-        Assert.Equal("No classes on this day", cut.Find(".shs-empty").TextContent.Trim());
+        Assert.Equal("No classes on this day", cut.Find(".shs-list:not([hidden]) .shs-empty").TextContent.Trim());
     }
 
     [Fact]
@@ -135,8 +139,14 @@ public sealed class StudioScheduleSheetTests : FlowOSTestContext
         var cut = Render(Home([SlotOn(Today, 9, "Є")]));
 
         Assert.Equal($"/s/{Slug}", cut.Find("a.shs-scrim").GetAttribute("href"));
-        Assert.All(cut.FindAll("[role=tab]"), tab => Assert.Equal("shs-panel", tab.GetAttribute("aria-controls")));
-        Assert.Equal("shs-panel", cut.Find("[role=tabpanel]").Id);
+        Assert.All(cut.FindAll("[role=tab]"), tab =>
+        {
+            var iso = tab.GetAttribute("data-sheet-day")!;
+            Assert.Equal($"shs-panel-{iso}", tab.GetAttribute("aria-controls"));
+            Assert.Equal($"shs-panel-{iso}", cut.Find($"[role=tabpanel][id='shs-panel-{iso}']").Id);
+        });
+        Assert.Equal(7, cut.FindAll("[role=tabpanel]").Count);
+        Assert.Single(cut.FindAll("[role=tabpanel]:not([hidden])"));
         Assert.StartsWith($"/s/{Slug}?sheet=sched&day=", cut.FindAll(".shs-day")[1].GetAttribute("href"));
     }
 
