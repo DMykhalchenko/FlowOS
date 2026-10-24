@@ -3,22 +3,15 @@
         display: flex;
         flex-direction: column;
         gap: 20px;
-        text-align: center;
     }
 
-    .verify-title {
-        margin: 0;
-        font-family: var(--display);
-        font-size: 22px;
-        font-weight: 600;
-        color: var(--sumi, #2a2620);
-    }
 
     .verify-hint {
         margin: 0;
         font-family: var(--sans);
-        font-size: 13px;
-        color: var(--sumi-3, #897e6c);
+        font-size: 16px;
+        line-height: 1.45;
+        color: var(--sumi-2);
     }
 
     .verify-ok {
@@ -39,4 +32,10 @@
         color: var(--rose-ink, #b42318);
         font-family: var(--sans);
         font-size: 13px;
+    }
+
+    .auth-back .flow-btn-link {
+        min-height: 44px;
+        font: inherit;
+        color: var(--take-ink);
     }

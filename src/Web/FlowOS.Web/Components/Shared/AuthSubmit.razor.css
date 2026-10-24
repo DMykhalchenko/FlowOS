@@ -1,53 +1,52 @@
 /* SPDX-License-Identifier: Apache-2.0 */
-/* DEC-158 (#6913) — AuthSubmit: the confirm key is an ordinary button IN the form flow, directly under the last field:
-   found where the eye already is, and never under the on-screen keyboard because it scrolls with the field
-   (the fixed AuthDock pill was both unfound and, where interactive-widget is ignored, covered). The column's
-   own width (<=400px), 48px minimum (primary CTA), --take tone, the dock's press-sink. */
+/* DEC-158 (#6913) — AuthSubmit: the confirm key is an ordinary button IN the form flow, never under the on-screen keyboard
+   because it scrolls with the field. Drawn as the boards' primary (#8353): 56px, radius 28, the take fill with its ink,
+   docked at the foot of the column (margin-top:auto; the form grows to the page, AccountLayout.razor.css). At 1440 the
+   card is DeskSignIn's: 48px, in the flow under the field. */
 .auth-submit {
     display: flex;
     text-decoration: none;
     box-sizing: border-box;
     align-items: center;
     justify-content: center;
-    gap: 8px;
     width: 100%;
-    min-height: 48px;
-    margin-top: 6px;
-    padding: 12px 16px;
+    min-height: 56px;
+    margin-top: auto;
+    padding: 0 16px;
     appearance: none;
-    border: 1px solid var(--take);
-    border-radius: 14px;
-    background: var(--take-lo);
-    color: var(--take-ink);
+    border: 0;
+    border-radius: 28px;
+    background: var(--take);
+    color: var(--ink-on-take);
     font-family: var(--sans);
-    font-size: 15px;
-    font-weight: 600;
+    font-size: 16px;
+    font-weight: 700;
+    white-space: nowrap;
+    box-shadow: var(--glass-shadow);
     cursor: pointer;
     transition: background .15s ease, transform .08s ease;
 }
 
-.auth-submit svg {
-    width: 19px;
-    height: 19px;
-    fill: none;
-    stroke: currentColor;
-    stroke-width: 1.7;
-    stroke-linecap: round;
-    stroke-linejoin: round;
-}
-
 @media (hover: hover) {
-    .auth-submit:hover { background: var(--paper-2); }
+    .auth-submit:hover { background: color-mix(in srgb, var(--take) 88%, white); }
 }
 
 .auth-submit:active {
-    background: var(--key-press);
     transform: translateY(1.5px);
 }
 
 .auth-submit:focus-visible {
     outline: var(--focus-ring);
     outline-offset: var(--focus-ring-offset);
+}
+
+@media (min-width: 768px) {
+    .auth-submit {
+        min-height: 48px;
+        margin-top: 20px;
+        border-radius: 24px;
+        font-size: 14px;
+    }
 }
 
 @media (prefers-reduced-motion: reduce) {

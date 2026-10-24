@@ -37,7 +37,12 @@
         <AuthLangTheme />
     </div>
 
-    <AuthDock AriaLabel="@Localizer["VerifyEmail.Title"]">
+    @* The confirm key is the in-flow pill of the boards (AuthSubmit, DEC-158); the resend, when the link failed, is the
+       plain text link under it, as in LinkExpired. *@
+    <AuthSubmit Href="/account/sign-in" Label="@Shared["Common.BackToSignIn"]" />
+
+    @if (Failed)
+    {
         @* #5015 — this key used to point at /account/forgot-password: a password reset, to fix an address.
            The mismatch was flagged in this page's own spec from the day it was written, and it worked only
            by accident (the reset letter goes to the same unverified address).
@@ -48,28 +53,17 @@
            exactly what lets /account/resend-confirmation stay authenticated instead of becoming an
            account-enumeration oracle. Someone arriving anonymously (another device, a cleared session) is
            sent to sign in first, where the same action waits for them in Security settings. *@
-        @if (Failed)
-        {
+        <p class="auth-back">
             <AuthorizeView>
                 <Authorized>
-                    <button type="submit" form="rcf" class="adk">
-                        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M22 2L11 13M22 2l-7 20-4-9-9-4 20-7z"/></svg>
-                        <span>@Localizer["VerifyEmail.ResendLink"]</span>
-                    </button>
+                    <button type="submit" form="rcf" class="flow-btn-link">@Localizer["VerifyEmail.ResendLink"]</button>
                 </Authorized>
                 <NotAuthorized>
-                    <a href="/account/sign-in" class="adk">
-                        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M22 2L11 13M22 2l-7 20-4-9-9-4 20-7z"/></svg>
-                        <span>@Localizer["VerifyEmail.SignInToResend"]</span>
-                    </a>
+                    <a href="/account/sign-in">@Localizer["VerifyEmail.SignInToResend"]</a>
                 </NotAuthorized>
             </AuthorizeView>
-        }
-        <a href="/account/sign-in" class="adk @(Success ? "adk-confirm" : "")">
-            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6"/></svg>
-            <span>@Shared["Common.BackToSignIn"]</span>
-        </a>
-    </AuthDock>
+        </p>
+    }
 </div>
 
 @code {
