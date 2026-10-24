@@ -310,12 +310,16 @@ else
         // client, so nothing else may be in flight while it is (#2453).
         var gate = await ResolveGateAsync(user, facet, tenantId);
 
+        // HoldsAsync, not IsActiveAsync: the sections are the person's, whichever hat is on — nothing switches it (#8458).
+        var holdsTeacher = await FacetRoles.HoldsAsync(user, AppFacet.Teacher);
+        var holdsHost = await FacetRoles.HoldsAsync(user, AppFacet.Host);
+
         var independent = false;
         string? spaceName = null;
-        if (facet == AppFacet.Teacher && ResolveActorId(user) is { } teacherId)
+        if ((holdsTeacher || facet == AppFacet.Teacher) && ResolveActorId(user) is { } teacherId)
             independent = await CollaborationClient.IsIndependentAsync(teacherId, CancellationToken.None);
         // The «Простір: {name}» heading is loaded here, serialized before the shell mounts (#2908).
-        if (facet == AppFacet.Host && tenantId is { } tid)
+        if ((holdsHost || facet == AppFacet.Host) && tenantId is { } tid)
             spaceName = (await StudioSettings.GetAsync(tid, CancellationToken.None))?.Name;
 
         // A newer resolve (the facet resolving while this one was still awaiting) has already committed.
@@ -325,7 +329,7 @@ else
         _facet = facet;
         _tenantId = tenantId;
         _spaceName = spaceName;
-        _context = new SettingsTreeContext(facet, independent, HasSpace: tenantId is not null);
+        _context = new SettingsTreeContext(facet, independent, HasSpace: tenantId is not null, HoldsTeacher: holdsTeacher, HoldsHost: holdsHost);
         (_gateKind, _gateCategory) = gate;
         RaiseShellGate();
         _initialized = true;

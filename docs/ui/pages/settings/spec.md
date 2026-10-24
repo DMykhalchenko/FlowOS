@@ -13,7 +13,7 @@
 | **Route** | `/settings` (new). Deep-link `/settings?active=<id>`. Supersedes the three rings `/me/settings`, `/practitioner/settings`, `/admin/settings`, which become redirects (closes the #1890 route-unification tracker). |
 | **Page file** | `src/Web/FlowOS.Web/Components/Pages/Settings/SettingsPage.razor` (built, #6951); the three retired routes are served by `Settings/LegacySettingsRoutes.razor`. |
 | **Layout** | **MainLayout** — explicit `@layout MainLayout` override, same as the three legacy settings pages (page-canon §8 layout matrix). |
-| **Auth** | auth (base `[Authorize]`, no policy). Per-section visibility is gated on the **active facet** (§ Visibility below), not on held roles. |
+| **Auth** | auth (base `[Authorize]`, no policy). Per-section visibility: a section shows when its facet is active **or** the person holds the role (§ Visibility below) — nothing in the shell switches the facet any more (DEC-203, #8337), so «Викладач» and «Простір» follow held roles (#8458). |
 | **Archetype** | Tenant-Mobile / Tenant-Desktop — the canon **editing surface** (layout discipline = **page-canon §5b**), drawn by the boards `Settings` (phone) and `DeskSettings` (1440): a **list of groups** — Акаунт · Учень · Викладач · Простір · name — each row a link with a chevron; on narrow the list is the screen and a row opens its body in its place with «‹ Назад» to the list; on wide (≥880px) a master-detail (`FlowMasterDetail`, §6b) with the list beside the body. **There is no ring/tab strip** (#8354; it was the ring of component-canon §6a before). No Save/Guide/Close dock — each row saves itself inline (§5b rule 4). |
 | **Board** | `canvas/Settings.html`, `canvas/DeskSettings.html`, `canvas/NavProfile.html` — via [`board-index.md`](../../redesign/board-index.md); the old `mockup.html` was removed (#8174) |
 | **Эталон** | TRC-IA-NAV-001 (onboarding gate, page-canon §5), TRC-SHELL-001. Layout discipline: page-canon **§5b** (five settings-layout rules); structure: §5a. |
@@ -59,7 +59,7 @@ These gaps were not covered by the registry; the epic delegates them to the team
 
 ## The unified tree
 
-`active-Teacher` / `Host` = gated on the **active facet** (page-canon §1 `ActiveFacetRoles`, not `HoldsAsync`); `independent-teacher` = `ICollaborationClient.IsIndependentAsync`; `Pro` = `IProEntitlementQuery`.
+`active-Teacher` / `Host` = the facet is active **or** the person holds the role (`ActiveFacetRoles.HoldsAsync`, #8458 — the role badge and the facet switch are gone, so the active facet alone hid «Простір» from a Teacher who also hosts); «Простір» additionally needs a space (`TenantId`); `independent-teacher` = `ICollaborationClient.IsIndependentAsync`; `Pro` = `IProEntitlementQuery`.
 
 ### Блок «Акаунт» — about the human (platform-scoped, always)
 

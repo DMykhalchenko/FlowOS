@@ -54,7 +54,38 @@ public sealed class SettingsTreeTests
             n => n.Section == SettingsSection.Space);
     }
 
-    // Visibility is the ACTIVE facet, not the held roles: no facet other than the active one contributes a section.
+    // #8458 — nothing switches the facet any more, so a person who holds Teacher and Host sees both sections
+    // whichever hat is on.
+    [Theory]
+    [InlineData(AppFacet.Student)]
+    [InlineData(AppFacet.Teacher)]
+    [InlineData(AppFacet.Host)]
+    public void TeacherWhoAlsoHosts_SeesBothSections_WhicheverFacetIsActive(AppFacet facet)
+    {
+        var visible = SettingsTree.VisibleFor(new SettingsTreeContext(facet, HasSpace: true, HoldsTeacher: true, HoldsHost: true));
+
+        Assert.Contains(visible, n => n.Section == SettingsSection.Teacher);
+        Assert.Contains(visible, n => n.Id == SettingsTree.SpaceProfile);
+    }
+
+    [Fact]
+    public void HeldHostRole_WithoutASpace_StillShowsNoSpaceSection()
+    {
+        var visible = SettingsTree.VisibleFor(new SettingsTreeContext(AppFacet.Teacher, HasSpace: false, HoldsTeacher: true, HoldsHost: true));
+
+        Assert.DoesNotContain(visible, n => n.Section == SettingsSection.Space);
+    }
+
+    // A role the person does not hold contributes nothing, whatever the active facet says about the others.
+    [Fact]
+    public void HostWhoIsNotATeacher_NeverSeesTheTeacherSection()
+    {
+        var visible = SettingsTree.VisibleFor(new SettingsTreeContext(AppFacet.Host, HasSpace: true, HoldsHost: true));
+
+        Assert.DoesNotContain(visible, n => n.Section == SettingsSection.Teacher);
+    }
+
+    // The ACTIVE facet alone (no held role reported) still contributes its own section: no other facet does.
     [Theory]
     [InlineData(AppFacet.Student)]
     [InlineData(AppFacet.Teacher)]

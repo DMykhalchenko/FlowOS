@@ -650,7 +650,7 @@ else
 
 @code {
     // Create always; an edit only once its class is loaded and the wizard can hold it (EventWizardModel.CanEdit) — a series, an off-site class and a clone stay on the flat form.
-    private bool UseWizard => WizardFlagOn && (!IsEdit || _editWizardModel is not null);
+    private bool UseWizard => WizardFlagOn && (IsEdit ? _editWizardModel is not null : CloneSourceId is null);
 
     private bool WizardFlagOn => ReleaseGate.IsEnabled(FlowOS.BuildingBlocks.Application.Releases.ReleaseFlags.SchedulingEventWizard);
 
