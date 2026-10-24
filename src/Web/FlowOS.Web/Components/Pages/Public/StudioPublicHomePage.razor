@@ -451,9 +451,9 @@ else
         {
             <StudioConditionsSheet Home="_home" Slug="@Slug" Open="@(Sheet == CondSheet)" />
         }
-        else if (Sheet == TeachersSheet && HasTeachersSheet)
+        @if (HasTeachersSheet)
         {
-            <StudioTeachersSheet Home="_home" Slug="@Slug" All="@(All == "1")" />
+            <StudioTeachersSheet Home="_home" Slug="@Slug" Open="@(Sheet == TeachersSheet)" All="@(All == "1")" />
         }
     </div>
 }

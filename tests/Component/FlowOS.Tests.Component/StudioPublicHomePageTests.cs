@@ -897,6 +897,7 @@ public sealed class StudioPublicHomePageTests : FlowOSTestContext
         cut.WaitForAssertion(() =>
         {
             Assert.Equal("/p/mariia-bondar", Assert.Single(cut.FindAll("a.stt-row")).GetAttribute("href"));
+            Assert.Equal("true", cut.Find(".shs-layer[data-sheet='teachers']").GetAttribute("data-open"));
             Assert.Equal($"/s/{Slug}?sheet=teachers", cut.Find(".pub-hero-tile[href$='sheet=teachers']").GetAttribute("href"));
         });
     }
@@ -910,7 +911,7 @@ public sealed class StudioPublicHomePageTests : FlowOSTestContext
             slots: [Slot(Guid.NewGuid())]);
 
         cut.WaitForAssertion(() => Assert.NotEmpty(cut.FindAll(".pub-hero-tile")));
-        Assert.Empty(cut.FindAll(".shs"));
+        Assert.Empty(cut.FindAll(".shs-layer[data-sheet='teachers']"));
     }
 
     // The control for the test above: a space with no plans, no teachers and no conditions shows only «Розклад» —
