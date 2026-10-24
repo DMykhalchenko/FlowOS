@@ -19,7 +19,9 @@ public sealed class StudioScheduleSheetTests : FlowOSTestContext
     {
         var studio = Services.GetRequiredService<StudioTime>();
         var local = studioDay.AddHours(hour);
-        var utc = new DateTimeOffset(local, studio.ToDisplay(DateTimeOffset.UtcNow).Offset).ToUniversalTime();
+        var guess = new DateTimeOffset(local, studio.ToDisplay(DateTimeOffset.UtcNow).Offset).ToUniversalTime();
+        // The studio's offset on THAT day, not now's: on the night the clocks change they differ, and the class lands an hour off.
+        var utc = guess + (local - studio.ToDisplay(guess).DateTime);
         return new AvailableSlotDto(Guid.NewGuid(), title, utc, utc.AddHours(1), 12, available, teacher, PriceKopecks: price);
     }
 
