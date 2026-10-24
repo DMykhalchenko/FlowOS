@@ -1,15 +1,61 @@
 @* SPDX-License-Identifier: Apache-2.0 *@
 @page "/error/500"
-@layout AccountLayout
+@layout ErrorLayout
 @attribute [AllowAnonymous]
+@using FlowOS.Web.Errors
 @using FlowOS.Web.Localization
 @inject IStringLocalizer<PublicResource> Localizer
 
 <PageTitle>@Localizer["ServerError.PageTitle"]</PageTitle>
 
-<div class="error-page">
-    <span class="error-code" aria-hidden="true">500</span>
-    <h1 class="error-title">@Localizer["ServerError.Title"]</h1>
-    <p class="error-body">@Localizer["ServerError.Body"]</p>
-    <a href="/me/feed" class="error-btn">@Localizer["ServerError.GoToFeed"]</a>
+@* D32-E4 (DEC-292, #7529): the failure is ours, the data are in place, and there is a CODE to read out — the failed
+   request's correlation id, which ServerErrorReferenceMiddleware leaves in a cookie before StatusCodePages redirects here.
+   Without a cookie (the page opened by hand) there is no code, and the page says nothing about one rather than inventing it. *@
+<div class="se">
+    <h1 class="se-title">@Localizer["ServerError.Title"]</h1>
+    <p class="se-body">@Localizer["ServerError.Body"]</p>
+
+    @if (Code is not null)
+    {
+        <div class="se-code">
+            <span class="se-code-text">
+                <span class="se-code-label">@Localizer["ServerError.CodeLabel"]</span>
+                <span class="se-code-value">@Code</span>
+            </span>
+            <button type="button" class="se-copy" data-copy="@Code" data-copied="@Localizer["ServerError.Copied"]">@Localizer["ServerError.Copy"]</button>
+        </div>
+    }
+    <p class="se-help">@Localizer["ServerError.Help"]</p>
+
+    <div class="se-actions">
+        <a href="@(Retry ?? "/")" class="se-primary">@Localizer["ServerError.Retry"]</a>
+        <a href="@(SupportHref ?? "/feedback")" class="se-secondary">@Localizer["ServerError.Support"]</a>
+    </div>
 </div>
+
+@code {
+    [CascadingParameter] private HttpContext? HttpContext { get; set; }
+
+    // The page is prerendered with the request's cookies and then taken over by the circuit, which has no
+    // HttpContext — so what the prerender read is persisted across that handover, or the code would show for the
+    // length of the prerender and vanish when the circuit connects.
+    [PersistentState] public string? Code { get; set; }
+    [PersistentState] public string? Retry { get; set; }
+    [PersistentState] public string? SupportHref { get; set; }
+
+    protected override void OnInitialized()
+    {
+        if (HttpContext is not { } http)
+            return;
+
+        var cookies = http.Request.Cookies;
+        var id = cookies[ErrorReference.CookieName];
+        if (ErrorReference.IsValid(id))
+        {
+            Code = ErrorReference.Display(id!);
+            SupportHref = "/feedback?message=" + Uri.EscapeDataString(Localizer["ServerError.SupportMessage", Code].Value);
+        }
+
+        Retry = ErrorReference.LocalReturnPath(cookies[ErrorReference.FromCookieName]);
+    }
+}

@@ -1634,6 +1634,8 @@ app.UseStaticFiles(new StaticFileOptions
     },
 });
 app.UseMiddleware<CorrelationIdMiddleware>();
+// #7529 — labels a 500 for /error/500 (the code, the page to retry); see the class.
+app.UseMiddleware<ServerErrorReferenceMiddleware>();
 app.UseMiddleware<DomainProblemDetailsMiddleware>();
 app.UseMiddleware<FlowOS.Web.Account.OperatorLockedSignInMiddleware>();
 app.UseCors();

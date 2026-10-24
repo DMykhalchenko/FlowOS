@@ -19,7 +19,7 @@ The dedicated 404 surface. Also reused as the "not found" render target for othe
 
 ## Component inventory
 
-The ghost numeral «404» (Cormorant 76, 20% ink), `<h1>` «Такої сторінки немає», one line of body, **three numbered address hints** (D32-E1: `flowos.in.ua/s/назва`, `flowos.in.ua/p/імʼя`, «Свої записи — в «Актуальне» після входу»), a primary pill «Знайти заняття» (→ `/discover`) and a text action «На головну» (→ `/`). **No theme toggle** (#2683) — `ErrorLayout` renders none; the language pair is `FlowLanguageSwitcher Separated`.
+The ghost numeral «404» (Cormorant 76, 20% ink), `<h1>` «Такої сторінки немає», one line of body, **three numbered address hints** (D32-E1: `flowos.in.ua/s/назва`, `flowos.in.ua/p/імʼя`, «Свої записи — в «Актуальне» після входу»), a primary pill «Знайти заняття» (→ `/practitioners`, the public catalogue — `/discover` sends an anonymous visitor to sign-in) and a text action «На головну» (→ `/`). **No theme toggle** (#2683) — `ErrorLayout` renders none; the language pair is `FlowLanguageSwitcher Separated`.
 
 ## Behaviour
 
