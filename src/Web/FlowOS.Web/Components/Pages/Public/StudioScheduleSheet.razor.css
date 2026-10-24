@@ -1,76 +1,7 @@
 /* SPDX-License-Identifier: Apache-2.0 */
 /* #8390 — the «Розклад» sheet over the phone front door (board SpaceSched). Sizes are the board's own; every colour is the
    sheet family of the theme (--sheet-grad, --sumi*, --line*, --take*), so it follows the theme the way every other sheet
-   does — the board draws the light one only. */
-
-.shs-scrim {
-    position: fixed;
-    inset: 0;
-    z-index: 30;
-    background: color-mix(in srgb, var(--cover-4) 35%, transparent);
-    backdrop-filter: blur(2px);
-}
-
-.shs {
-    position: fixed;
-    inset: 200px 0 0;
-    z-index: 31;
-    box-sizing: border-box;
-    padding: 10px 20px 24px;
-    overflow-x: hidden;
-    overflow-y: auto;
-    background: var(--sheet-grad);
-    color: var(--sumi);
-    border-radius: 28px 28px 0 0;
-    border-top: 1px solid var(--line);
-}
-
-.shs-handle {
-    width: 40px;
-    height: 4px;
-    margin: 0 auto 14px;
-    border-radius: 2px;
-    background: var(--line-1);
-}
-
-.shs-title {
-    margin: 0;
-    font-family: var(--display);
-    font-weight: 600;
-    font-size: 26px;
-    line-height: 1.1;
-}
-
-.shs-space {
-    display: flex;
-    align-items: center;
-    gap: 8px;
-    margin: 6px 0 0;
-    font-size: 15px;
-    color: var(--sumi-2);
-}
-
-.shs-mark {
-    display: flex;
-    align-items: center;
-    justify-content: center;
-    flex-shrink: 0;
-    width: 26px;
-    height: 26px;
-    border-radius: 7px;
-    overflow: hidden;
-    background: var(--paper);
-    color: var(--sumi);
-    font-family: var(--display);
-    font-size: 13px;
-    font-weight: 600;
-}
-
-.shs-mark-img {
-    width: 100%;
-    height: 100%;
-    object-fit: cover;
-}
+   does — the board draws the light one only. The frame (scrim, handle, title, the space line) is StudioSheetFrame's. */
 
 .shs-days {
     display: grid;
@@ -193,15 +124,7 @@
 }
 
 .shs-chip:focus-visible,
-.shs-day:focus-visible,
-.shs-scrim:focus-visible {
+.shs-day:focus-visible {
     outline: var(--focus-ring);
     outline-offset: var(--focus-ring-offset);
-}
-
-@media (min-width: 48rem) {
-    .shs-scrim,
-    .shs {
-        display: none;
-    }
 }

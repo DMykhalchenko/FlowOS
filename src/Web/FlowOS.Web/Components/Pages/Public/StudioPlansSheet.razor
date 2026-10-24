@@ -1,0 +1,54 @@
+@* SPDX-License-Identifier: Apache-2.0 *@
+@using FlowOS.Modules.Payments.Domain.ValueObjects
+@using FlowOS.Web.Localization
+@using FlowOS.Web.Payments
+@using FlowOS.Web.Scheduling
+@inject IStringLocalizer<PublicResource> Localizer
+
+@* #8390 — the «Абонементи» sheet over the phone front door (board SpacePlans, D19-R1), inside the shared StudioSheetFrame: a
+   row per active plan — its name, its terms in the board's small green line, and the price as the tinted pill that leads to
+   the purchase — then, when the studio offers one, the trial class. The board's own second line («групові · онлайн») has no
+   source: a MembershipPlan carries a name, visits, a validity and a price, so the terms take that line and nothing is
+   invented (spec → Абонементи). While booking is not open the price is a look, not a link (#3745: a validity window would
+   start on the day the plan opened, not the day it was paid). *@
+
+<StudioSheetFrame Home="Home" Slug="@Slug" Title="@Localizer["StudioHome.PlansHeading"]" Short="true">
+    <ul class="spl-list">
+        @foreach (var plan in Home.Plans)
+        {
+            <li class="spl-row" @key="plan.Id">
+                <span class="spl-what">
+                    <span class="spl-name">@plan.Name</span>
+                    <span class="spl-terms">@StudioPlanTerms.For(plan, Localizer)</span>
+                </span>
+                @if (Home.IsBookingOpen)
+                {
+                    <a class="spl-price" href="/s/@Slug/buy/@plan.Id">@PublicPriceDisplay.Format(plan.PriceKopecks)</a>
+                }
+                else
+                {
+                    <span class="spl-price spl-price--inert">@PublicPriceDisplay.Format(plan.PriceKopecks)</span>
+                }
+            </li>
+        }
+    </ul>
+    @if (TrialValue is { } trial)
+    {
+        <p class="spl-trial">
+            <span class="spl-trial-name">@Localizer["StudioSheet.TrialFirst"]</span>
+            <span class="spl-trial-value">@trial</span>
+        </p>
+    }
+</StudioSheetFrame>
+
+@code {
+    [Parameter, EditorRequired] public StudioPublicHome Home { get; set; } = default!;
+    [Parameter, EditorRequired] public string Slug { get; set; } = string.Empty;
+
+    // The page's own rule for the trial line: only with classes to take it on, only when the policy is enabled.
+    private string? TrialValue => Home.UpcomingSlots.Count > 0 && Home.Trial is { Enabled: true } trial
+        ? trial.Mode == TrialPricingMode.Discounted
+            ? PublicPriceDisplay.Format(trial.DiscountedPriceKopecks!.Value)
+            : Localizer["StudioSheet.Free"].Value
+        : null;
+}
