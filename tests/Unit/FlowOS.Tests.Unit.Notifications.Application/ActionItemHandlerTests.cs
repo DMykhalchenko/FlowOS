@@ -16,6 +16,7 @@ public sealed class ActionItemHandlerTests
     private static readonly DateTimeOffset Now = new(2026, 10, 16, 12, 0, 0, TimeSpan.Zero);
     private static readonly PlatformActorId Teacher = PlatformActorId.New();
     private static readonly Guid Occurrence = Guid.NewGuid();
+    private static readonly TenantId Space = TenantId.New();
 
     private readonly FakeActionItems _items = new();
     private readonly FakeSpaces _spaces = new();
@@ -49,6 +50,21 @@ public sealed class ActionItemHandlerTests
     }
 
     [Fact]
+    public async Task AMarkItemOfAClassWithNoStudio_IsNotOpen_AndIsNotCounted()
+    {
+        await CreateAsync(Mark(null, Actor(Teacher), subject: Guid.NewGuid()));
+        await CreateAsync(Mark(Space, Actor(Teacher), subject: Guid.NewGuid()));
+        var reader = ReaderOf(Teacher);
+
+        var list = await OpenAsync(reader);
+        var count = await new GetOpenActionCountQueryHandler(
+            new GetOpenActionsQueryHandler(_items, new ActionItemAudience(_spaces))).HandleAsync(new GetOpenActionCountQuery(reader, Now), default);
+
+        Assert.Equal(Space.Value, Assert.Single(list).TenantId);
+        Assert.Equal(1, count);
+    }
+
+    [Fact]
     public async Task ARedeliveredCreatingEvent_AfterTheResolution_DoesNotReopenTheItem()
     {
         var tenant = TenantId.New();
@@ -66,9 +82,9 @@ public sealed class ActionItemHandlerTests
     public async Task Resolve_ClosesTheItemOfEveryRecipientOfTheSubject_AndNoOtherSubject()
     {
         var other = PlatformActorId.New();
-        await CreateAsync(Mark(null, Actor(Teacher)));
-        await CreateAsync(Mark(null, Actor(other)));
-        await CreateAsync(Mark(null, Actor(Teacher), subject: Guid.NewGuid()));
+        await CreateAsync(Mark(Space, Actor(Teacher)));
+        await CreateAsync(Mark(Space, Actor(other)));
+        await CreateAsync(Mark(Space, Actor(Teacher), subject: Guid.NewGuid()));
 
         var closed = await new ResolveActionItemsHandler(_items).HandleAsync(
             new ResolveActionItemsCommand(ActionItemType.MarkAttendance, ActionItemSubjectKind.Occurrence, Occurrence, Now), default);
@@ -81,8 +97,8 @@ public sealed class ActionItemHandlerTests
     public async Task Resolve_WithARecipient_ClosesOnlyThatPersonsItem()
     {
         var other = PlatformActorId.New();
-        await CreateAsync(Mark(null, Actor(Teacher)));
-        await CreateAsync(Mark(null, Actor(other)));
+        await CreateAsync(Mark(Space, Actor(Teacher)));
+        await CreateAsync(Mark(Space, Actor(other)));
 
         var closed = await new ResolveActionItemsHandler(_items).HandleAsync(
             new ResolveActionItemsCommand(
@@ -97,7 +113,7 @@ public sealed class ActionItemHandlerTests
     [Fact]
     public async Task Resolve_AsExpired_ClosesTheItemAsExpired_NotAsDone()
     {
-        await CreateAsync(Mark(null, Actor(Teacher)));
+        await CreateAsync(Mark(Space, Actor(Teacher)));
 
         await new ResolveActionItemsHandler(_items).HandleAsync(
             new ResolveActionItemsCommand(
@@ -110,7 +126,7 @@ public sealed class ActionItemHandlerTests
     [Fact]
     public async Task Resolve_AsExpired_LeavesAnAlreadyDoneItemDone()
     {
-        await CreateAsync(Mark(null, Actor(Teacher)));
+        await CreateAsync(Mark(Space, Actor(Teacher)));
         var handler = new ResolveActionItemsHandler(_items);
         await handler.HandleAsync(new ResolveActionItemsCommand(ActionItemType.MarkAttendance, ActionItemSubjectKind.Occurrence, Occurrence, Now), default);
 
@@ -124,7 +140,7 @@ public sealed class ActionItemHandlerTests
     [Fact]
     public async Task Resolve_Twice_ClosesNothingTheSecondTime()
     {
-        await CreateAsync(Mark(null, Actor(Teacher)));
+        await CreateAsync(Mark(Space, Actor(Teacher)));
         var command = new ResolveActionItemsCommand(ActionItemType.MarkAttendance, ActionItemSubjectKind.Occurrence, Occurrence, Now);
         var handler = new ResolveActionItemsHandler(_items);
 
@@ -136,9 +152,9 @@ public sealed class ActionItemHandlerTests
     [Fact]
     public async Task Expire_ClosesOnlyTheItemsWhoseDeadlineHasPassed()
     {
-        await CreateAsync(Mark(null, Actor(Teacher), subject: Guid.NewGuid(), deadline: Now.AddHours(1)));
-        await CreateAsync(Mark(null, Actor(Teacher), subject: Guid.NewGuid(), deadline: Now.AddHours(3)));
-        await CreateAsync(Mark(null, Actor(Teacher), subject: Guid.NewGuid()));
+        await CreateAsync(Mark(Space, Actor(Teacher), subject: Guid.NewGuid(), deadline: Now.AddHours(1)));
+        await CreateAsync(Mark(Space, Actor(Teacher), subject: Guid.NewGuid(), deadline: Now.AddHours(3)));
+        await CreateAsync(Mark(Space, Actor(Teacher), subject: Guid.NewGuid()));
 
         var expired = await new ExpireDueActionItemsHandler(_items).HandleAsync(new ExpireDueActionItemsCommand(Now.AddHours(2), 100), default);
 
@@ -150,7 +166,7 @@ public sealed class ActionItemHandlerTests
     public async Task Expire_WorksABatchAtATime()
     {
         for (var i = 0; i < 5; i++)
-            await CreateAsync(Mark(null, Actor(Teacher), subject: Guid.NewGuid(), deadline: Now.AddMinutes(i + 1)));
+            await CreateAsync(Mark(Space, Actor(Teacher), subject: Guid.NewGuid(), deadline: Now.AddMinutes(i + 1)));
 
         var first = await new ExpireDueActionItemsHandler(_items).HandleAsync(new ExpireDueActionItemsCommand(Now.AddHours(1), 2), default);
 
@@ -166,11 +182,11 @@ public sealed class ActionItemHandlerTests
         var sameDeadlineEarlyClass = Guid.NewGuid();
         var sameDeadlineLateClass = Guid.NewGuid();
         var none = Guid.NewGuid();
-        await CreateAsync(Mark(null, Actor(Teacher), subject: none));
-        await CreateAsync(Mark(null, Actor(Teacher), subject: late, deadline: Now.AddDays(3)));
-        await CreateAsync(Mark(null, Actor(Teacher), subject: sameDeadlineLateClass, deadline: Now.AddDays(1), classStart: Now.AddHours(9)));
-        await CreateAsync(Mark(null, Actor(Teacher), subject: soon, deadline: Now.AddHours(2)));
-        await CreateAsync(Mark(null, Actor(Teacher), subject: sameDeadlineEarlyClass, deadline: Now.AddDays(1), classStart: Now.AddHours(8)));
+        await CreateAsync(Mark(Space, Actor(Teacher), subject: none));
+        await CreateAsync(Mark(Space, Actor(Teacher), subject: late, deadline: Now.AddDays(3)));
+        await CreateAsync(Mark(Space, Actor(Teacher), subject: sameDeadlineLateClass, deadline: Now.AddDays(1), classStart: Now.AddHours(9)));
+        await CreateAsync(Mark(Space, Actor(Teacher), subject: soon, deadline: Now.AddHours(2)));
+        await CreateAsync(Mark(Space, Actor(Teacher), subject: sameDeadlineEarlyClass, deadline: Now.AddDays(1), classStart: Now.AddHours(8)));
 
         var open = await OpenAsync(ReaderOf(Teacher));
 
@@ -180,7 +196,7 @@ public sealed class ActionItemHandlerTests
     [Fact]
     public async Task AnItemIsNotShownBeforeItsVisibleFrom_AndIsShownFromThen()
     {
-        await CreateAsync(Mark(null, Actor(Teacher), visibleFrom: Now.AddHours(1)));
+        await CreateAsync(Mark(Space, Actor(Teacher), visibleFrom: Now.AddHours(1)));
 
         Assert.Empty(await OpenAsync(ReaderOf(Teacher)));
         Assert.Single(await OpenAsync(ReaderOf(Teacher), Now.AddHours(1)));
@@ -189,7 +205,7 @@ public sealed class ActionItemHandlerTests
     [Fact]
     public async Task AMarkMadeBeforeTheClassEnds_ClosesTheItemBeforeItEverAppears()
     {
-        await CreateAsync(Mark(null, Actor(Teacher), visibleFrom: Now.AddHours(1)));
+        await CreateAsync(Mark(Space, Actor(Teacher), visibleFrom: Now.AddHours(1)));
         await new ResolveActionItemsHandler(_items).HandleAsync(
             new ResolveActionItemsCommand(ActionItemType.MarkAttendance, ActionItemSubjectKind.Occurrence, Occurrence, Now), default);
 
@@ -254,8 +270,8 @@ public sealed class ActionItemHandlerTests
         var admin = PlatformActorId.New();
         _spaces.Allow(admin, space);
         await CreateAsync(Mark(space, ActionItemRecipient.ForSpace(space), subject: Guid.NewGuid()));
-        await CreateAsync(Mark(null, Actor(admin), subject: Guid.NewGuid()));
-        await CreateAsync(Mark(null, Actor(admin), subject: Guid.NewGuid(), visibleFrom: Now.AddDays(1)));
+        await CreateAsync(Mark(Space, Actor(admin), subject: Guid.NewGuid()));
+        await CreateAsync(Mark(Space, Actor(admin), subject: Guid.NewGuid(), visibleFrom: Now.AddDays(1)));
         var reader = ReaderOf(admin, space);
 
         var list = await OpenAsync(reader);
@@ -271,8 +287,8 @@ public sealed class ActionItemHandlerTests
     {
         var a = Guid.NewGuid();
         var b = Guid.NewGuid();
-        await CreateAsync(Mark(null, Actor(Teacher), subject: a));
-        await CreateAsync(Mark(null, Actor(Teacher), subject: b));
+        await CreateAsync(Mark(Space, Actor(Teacher), subject: a));
+        await CreateAsync(Mark(Space, Actor(Teacher), subject: b));
         var resolve = new ResolveActionItemsHandler(_items);
         await resolve.HandleAsync(new ResolveActionItemsCommand(ActionItemType.MarkAttendance, ActionItemSubjectKind.Occurrence, a, Now), default);
         await resolve.HandleAsync(new ResolveActionItemsCommand(ActionItemType.MarkAttendance, ActionItemSubjectKind.Occurrence, b, Now.AddMinutes(5)), default);
@@ -287,7 +303,7 @@ public sealed class ActionItemHandlerTests
     [Fact]
     public async Task APersonalItem_IsNotSeenByAnotherPerson()
     {
-        await CreateAsync(Mark(null, Actor(Teacher)));
+        await CreateAsync(Mark(Space, Actor(Teacher)));
 
         Assert.Empty(await OpenAsync(ReaderOf(PlatformActorId.New())));
     }
