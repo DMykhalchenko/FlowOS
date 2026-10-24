@@ -44,7 +44,7 @@
 
 @media (hover: hover) {
     .sgl-row:hover {
-        background: var(--key-press);
+        background: var(--state-hover);
     }
 }
 

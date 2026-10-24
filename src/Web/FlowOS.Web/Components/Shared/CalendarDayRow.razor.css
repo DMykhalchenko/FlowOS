@@ -27,7 +27,7 @@
 }
 
 .cdr:active {
-    background: var(--key-press);
+    background: var(--state-press);
 }
 
 /* Composes FlowAvatar (component-canon §6/§7) — the wrapper clips to shape AND carries a visible

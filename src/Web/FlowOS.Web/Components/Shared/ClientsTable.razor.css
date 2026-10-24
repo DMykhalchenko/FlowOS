@@ -45,7 +45,7 @@
 
 @media (hover: hover) {
     .ct-row:hover {
-        background: var(--key-press);
+        background: var(--state-hover);
     }
 }
 

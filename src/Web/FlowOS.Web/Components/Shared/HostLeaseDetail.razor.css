@@ -231,7 +231,7 @@
 }
 
 @media (hover: hover) {
-    .hld-classes-more:hover { background: var(--key-press, rgba(42, 38, 32, .07)); }
+    .hld-classes-more:hover { background: var(--state-hover); }
 }
 
 .hld-classes-more:focus-visible {

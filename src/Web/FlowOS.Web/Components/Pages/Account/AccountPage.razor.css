@@ -65,12 +65,12 @@
 
 @media (hover: hover) {
     .acc-row:hover {
-        background: var(--key-press);
+        background: var(--state-hover);
     }
 }
 
 .acc-row:active {
-    background: var(--key-press);
+    background: var(--state-press);
 }
 
 .acc-signout {

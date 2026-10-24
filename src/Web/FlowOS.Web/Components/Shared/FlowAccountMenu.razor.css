@@ -22,12 +22,12 @@
 
 @media (hover: hover) {
     .fam-trigger:hover {
-        background: var(--key-press);
+        background: var(--state-hover);
     }
 }
 
 .fam-trigger:active {
-    background: var(--key-press);
+    background: var(--state-press);
 }
 
 .fam-trigger-crest {

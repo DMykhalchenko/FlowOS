@@ -348,14 +348,14 @@ p { margin: 0; }
    FAQ row is full-bleed between two hairlines with no gap to draw into; an outward ring would trace
    over the neighbouring row's border and read as though two rows were focused. */
 @media (hover: hover) {
-    .lp-faq-item summary:hover { background: var(--key-press); }
+    .lp-faq-item summary:hover { background: var(--state-hover); }
 }
 .lp-faq-item summary:focus-visible {
     outline: var(--focus-ring);
     outline-offset: var(--focus-ring-inset);
     border-radius: 4px;
 }
-.lp-faq-item summary:active { background: var(--key-press); }
+.lp-faq-item summary:active { background: var(--state-press); }
 .lp-faq-item summary::-webkit-details-marker { display: none; }
 .lp-faq-item summary::after {
     content: '+';

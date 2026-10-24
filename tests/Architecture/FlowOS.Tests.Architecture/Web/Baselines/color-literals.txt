@@ -9,7 +9,7 @@ src/Web/FlowOS.Web/Components/Pages/Admin/Content/EditContentPage.razor.css	3
 src/Web/FlowOS.Web/Components/Pages/Embed/BookingWidgetPage.razor.css	3
 src/Web/FlowOS.Web/Components/Pages/Notifications/NotificationsPage.razor.css	16
 src/Web/FlowOS.Web/Components/Pages/Onboarding/HostOnboardingPage.razor.css	11
-src/Web/FlowOS.Web/Components/Pages/Practitioner/CollaborationsPage.razor.css	34
+src/Web/FlowOS.Web/Components/Pages/Practitioner/CollaborationsPage.razor.css	32
 src/Web/FlowOS.Web/Components/Pages/Practitioner/CreateVenuelessEventPage.razor.css	8
 src/Web/FlowOS.Web/Components/Pages/Practitioner/FindSpacePage.razor.css	17
 src/Web/FlowOS.Web/Components/Pages/Practitioner/ProposeHostLeasePage.razor.css	5
@@ -19,7 +19,7 @@ src/Web/FlowOS.Web/Components/Pages/Practitioner/VenuesPage.razor.css	2
 src/Web/FlowOS.Web/Components/Pages/Public/BookingPage.razor.css	45
 src/Web/FlowOS.Web/Components/Pages/Public/MembershipPurchasePage.razor.css	24
 src/Web/FlowOS.Web/Components/Pages/Public/PlatformContentPublicPage.razor.css	14
-src/Web/FlowOS.Web/Components/Pages/Public/PractitionerPublicProfilePage.razor.css	15
+src/Web/FlowOS.Web/Components/Pages/Public/PractitionerPublicProfilePage.razor.css	12
 src/Web/FlowOS.Web/Components/Pages/Public/PublicContentPage.razor.css	14
 src/Web/FlowOS.Web/Components/Pages/Public/StudioClassesPage.razor.css	53
 src/Web/FlowOS.Web/Components/Pages/Public/StudioPublicHomePage.razor.css	11
@@ -46,12 +46,10 @@ src/Web/FlowOS.Web/Components/Shared/FlowThemeSwitch.razor.css	2
 src/Web/FlowOS.Web/Components/Shared/FlowUpload.razor.css	15
 src/Web/FlowOS.Web/Components/Shared/FlowWordmark.razor.css	1
 src/Web/FlowOS.Web/Components/Shared/Gallery.razor.css	18
-src/Web/FlowOS.Web/Components/Shared/HostLeaseDetail.razor.css	1
 src/Web/FlowOS.Web/Components/Shared/LearningPathEditor.razor.css	4
 src/Web/FlowOS.Web/Components/Shared/OgImagePicker.razor.css	4
 src/Web/FlowOS.Web/Components/Shared/PasskeyPrompt.razor.css	1
 src/Web/FlowOS.Web/Components/Shared/PlaceSuggestField.razor.css	1
-src/Web/FlowOS.Web/Components/Shared/PractitionerDetail.razor.css	2
 src/Web/FlowOS.Web/Components/Shared/Profile.razor.css	8
 src/Web/FlowOS.Web/Components/Shared/PublicClassCapacity.razor.css	5
 src/Web/FlowOS.Web/Components/Shared/PublicClassCard.razor.css	10
@@ -63,7 +61,7 @@ src/Web/FlowOS.Web/Components/Shared/Settings/MembershipPlansSettingsBody.razor.
 src/Web/FlowOS.Web/Components/Shared/Settings/NewAccountGateBody.razor.css	3
 src/Web/FlowOS.Web/Components/Shared/Settings/NotificationsSettingsBody.razor.css	18
 src/Web/FlowOS.Web/Components/Shared/Settings/PaymentsSettingsBody.razor.css	1
-src/Web/FlowOS.Web/Components/Shared/Settings/PeopleSettingsBody.razor.css	33
+src/Web/FlowOS.Web/Components/Shared/Settings/PeopleSettingsBody.razor.css	28
 src/Web/FlowOS.Web/Components/Shared/Settings/PrivacySettingsBody.razor.css	1
 src/Web/FlowOS.Web/Components/Shared/Settings/RoomsSettingsBody.razor.css	1
 src/Web/FlowOS.Web/Components/Shared/Settings/ShopSettingsBody.razor.css	1

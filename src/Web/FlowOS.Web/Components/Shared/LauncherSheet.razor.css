@@ -196,7 +196,7 @@
 
 .ws-tile:active .ws-sq,
 .ws-tile:focus-visible .ws-sq {
-    background: linear-gradient(var(--key-press), var(--key-press)), var(--tile-plane);
+    background: linear-gradient(var(--state-press), var(--state-press)), var(--tile-plane);
 }
 
 .ws-tile:focus-visible {

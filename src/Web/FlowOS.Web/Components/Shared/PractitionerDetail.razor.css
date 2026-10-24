@@ -252,7 +252,7 @@
 }
 
 @media (hover: hover) {
-    .prd-studio:not(.prd-studio--static):hover { background: var(--key-press, rgba(42, 38, 32, .07)); }
+    .prd-studio:not(.prd-studio--static):hover { background: var(--state-hover); }
 }
 
 .prd-studio:focus-visible {
@@ -474,7 +474,7 @@
 }
 
 @media (hover: hover) {
-    .prd-classes-more:hover { background: var(--key-press, rgba(42, 38, 32, .07)); }
+    .prd-classes-more:hover { background: var(--state-hover); }
 }
 
 .prd-classes-more:focus-visible {

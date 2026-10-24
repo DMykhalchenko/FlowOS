@@ -91,7 +91,7 @@
     .frl-key:hover { color: var(--sumi); }
 }
 
-.frl-key:active { background: var(--key-press); }
+.frl-key:active { background: var(--state-press); }
 
 .frl-key:focus-visible {
     outline: var(--focus-ring);

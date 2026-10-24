@@ -23,7 +23,7 @@
 }
 
 .asr:active {
-    background: var(--key-press);
+    background: var(--state-press);
 }
 
 .asr:focus-visible {

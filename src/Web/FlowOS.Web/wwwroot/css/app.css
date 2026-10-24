@@ -133,7 +133,7 @@
 button:not(:disabled):active,
 summary:active,
 [role="button"]:not(.fc-card--clickable):not([aria-disabled="true"]):active {
-    background-color: var(--key-press);
+    background-color: var(--state-press);
     translate: 0 1px;
 }
 
@@ -286,9 +286,9 @@ button.lp-link { background: none; border: 0; cursor: pointer; font-family: inhe
 .lp-btn-ghost   { color: var(--sumi-2); }
 
 @media (hover: hover) {
-    .lp-btn:hover { background: var(--key-press); }
+    .lp-btn:hover { background: var(--state-hover); }
 }
-.lp-btn:active { background: var(--key-press); transform: translateY(1px); }
+.lp-btn:active { background: var(--state-press); transform: translateY(1px); }
 
 /* component-canon.md §3a (owner ruling 2026-09-30, #6670) — the ONE filled key a public surface may
    carry; everything above stays §3. It sits after .lp-btn/.lp-btn-lg so its padding, hover and press
@@ -519,7 +519,7 @@ a {
 @media (hover: hover) {
     .auth-dock .adk:hover { color: var(--sumi-2); }
 }
-.auth-dock .adk:active { background: var(--key-press); }
+.auth-dock .adk:active { background: var(--state-press); }
 .auth-dock .adk:focus-visible { outline: var(--focus-ring); outline-offset: var(--focus-ring-inset); }
 .auth-dock .adk:disabled { opacity: .5; cursor: default; }
 @media (hover: hover) {
@@ -960,7 +960,7 @@ a {
     .opt-seg .opt-chip:hover:not(:disabled) { color: var(--sumi); }
 }
 
-.opt-seg .opt-chip:active:not(:disabled) { background: var(--key-press); }
+.opt-seg .opt-chip:active:not(:disabled) { background: var(--state-press); }
 
 .opt-seg .opt-chip--sel {
     color: var(--take-ink);
