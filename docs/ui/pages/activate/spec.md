@@ -4,7 +4,7 @@
 |---|---|
 | **Route** | `/activate` |
 | **Page file** | `src/Web/FlowOS.Web/Components/Pages/Account/ActivateFacetPage.razor` |
-| **Layout** | AccountLayout |
+| **Layout** | MainLayout (the app frame of FirstRun — header, dock; #8356) |
 | **Auth** | auth |
 | **Archetype** | Public-Marketing (auth surface) — see [`../account/sign-in/spec.md`](../account/sign-in/spec.md) Discrepancies |
 | **Board** | `canvas/FirstRun.html`, `canvas/BecomeTeacher.html` — via [`board-index.md`](../../redesign/board-index.md); the old `mockup.html` was removed (#8174) |
@@ -17,7 +17,7 @@ Entry point for the **soft-gate role activation** flow (page-canon §5 "Role act
 
 ## Component inventory
 
-Two `facet-card` panels (Teacher, Studio/Host) — plain bordered cards, not yet the canon feed-barrel/line-row vocabulary (see Discrepancies). No `AuthDock`; actions are inline per-card buttons/links.
+Title (`--display`, Cormorant 24/600) and subtitle over two `AssistRow` lines (Teacher, Studio/Host) as FirstRun draws them; the Teacher row is a `Submit` row inside its `<form>`. No `AuthDock`; the dock is the app frame's.
 
 **No language switcher and no theme toggle** (#3850). This page carried neither before — except `AccountLayout`'s shared top-right toggle, which #3850 removed from the layout (the wordmark is all the layout renders above the page now). It is not an omission: `/activate` is an **authenticated, focused, mid-flow** surface, the same shape as [`/onboarding/host`](../onboarding/host/spec.md), which has been deliberately toggle-free since owner ruling #2683 — and an authenticated visitor already carries their own stored theme and reaches the app shell's own controls the moment they leave here. The auth funnel's anonymous entry points compose [`AuthLangTheme`](../../components/AuthLangTheme/spec.md); this page does not.
 
@@ -42,6 +42,6 @@ No other required-states rows apply — this page has no forms of its own (Teach
 
 ## Discrepancies / backlog
 
-- `facet-card` markup uses bordered/boxed cards (`.facet-card`) — component-canon §0.3 forbids stacked rounded boxes/cards for grouped content ("lines + tone + perspective … if you reach for a box, stop"). Two role-choice cards is a small, bounded list, so the drift may be low-priority, but it's a direct canon violation as written.
+- The `BecomeTeacher` sheet («Що викладаєте», «Публічна сторінка», «Де») is not built: the Teacher row still posts straight to `/account/activate-teacher`, which takes no disciplines or slug. Needs its own slice (command + page slug check).
 - Teacher activation is instant (single POST, no confirmation/next-step feedback state — page-canon §8 "mutation pending"/"mutation success" rows aren't implemented: no disabled state during the POST, and success is only visible via a full page reload showing the "already active" variant).
 - Host activation is asymmetric with Teacher (a full wizard vs. one click) — intentional per current onboarding design, not a defect, but worth noting for anyone building this page fresh from the spec alone.

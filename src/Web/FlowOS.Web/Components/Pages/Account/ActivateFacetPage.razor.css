@@ -1,0 +1,38 @@
+/* SPDX-License-Identifier: Apache-2.0 */
+/* Board: FirstRun (phone), DeskFirstRun (1440) — title from the display token (F-36), the roles as line rows. */
+
+.activate-facet-page {
+    padding: 14px 16px 110px;
+}
+
+.activate-title {
+    margin: 0;
+    font-family: var(--display);
+    font-size: 24px;
+    font-weight: 600;
+    line-height: 1.1;
+    color: var(--sumi);
+}
+
+.activate-subtitle {
+    margin: 6px 0 0;
+    font-size: 14px;
+    color: var(--sumi-2);
+}
+
+.activate-rows {
+    margin-top: 18px;
+    border-top: 1px solid var(--line-1);
+}
+
+.activate-rows ::deep .asr {
+    padding-left: 0;
+    padding-right: 0;
+    min-height: 60px;
+}
+
+.activate-allset {
+    margin: 14px 0 0;
+    font-size: 12px;
+    color: var(--sumi-2);
+}
