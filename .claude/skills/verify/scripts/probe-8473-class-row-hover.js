@@ -2,7 +2,7 @@
 // #8473 — the class row's hover and press are the --state-* plane. Moves a REAL CDP mouse over the first clickable `.cr`, reads its background before / on hover / pressed, and shoots the row.
 // Usage: node probe-8473-class-row-hover.js <wsPort> <baseUrl> <email> <password> <outDir> <W>x<H> <light|dark> [route]   (needs the hover container, 9224 — references/browser-containers.md)
 const fs = require('fs');
-const { connect, setup, nav, sleep, evaluate, fillAndSubmitLogin, setDeviceMetrics, setTheme, assertPointerMedia } = require('./_cdp');
+const { connect, setup, nav, sleep, evaluate, fillAndSubmitLogin, setDeviceMetrics, setTheme } = require('./_cdp');
 
 const [port, base, email, pass, outDir, vp, theme, route = '/me/feed'] = process.argv.slice(2);
 const [W, H] = vp.split('x').map(Number);
