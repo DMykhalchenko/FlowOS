@@ -9,29 +9,12 @@
 @inject IStringLocalizer<PublicResource> Localizer
 @inject StudioTime StudioTime
 
-@* #8390 — the «Розклад» sheet over the phone front door (board SpaceSched, D19-R1): the space's mark and name, a strip of
-   seven days (a dot where the day has classes, the chosen day underlined), then that day's classes as «час · назва / хто»
+@* #8390 — the «Розклад» sheet over the phone front door (board SpaceSched, D19-R1), inside the shared StudioSheetFrame (scrim,
+   handle, title, the space's mark and name): a strip of seven days (a dot where the day has classes, the chosen day underlined), then that day's classes as «час · назва / хто»
    with the action-price on the right. A day is a link (`?sheet=sched&day=…`), closing is a link back to the page: the sheet
    is a place in the URL, so it works before the circuit is up and can be shared. *@
 
-<a class="shs-scrim" href="/s/@Slug" aria-label="@Localizer["StudioSheet.Close"]"></a>
-<section class="shs" role="dialog" aria-modal="true" aria-labelledby="shs-title">
-    <div class="shs-handle" aria-hidden="true"></div>
-    <h2 id="shs-title" class="shs-title">@Localizer["StudioHome.ScheduleHeading"]</h2>
-    <p class="shs-space">
-        <span class="shs-mark" aria-hidden="true">
-            @if (Home.LogoRef is { } logoRef)
-            {
-                <img class="shs-mark-img" src="/media/@logoRef" alt="" loading="lazy" decoding="async" />
-            }
-            else
-            {
-                @NameInitials.Of(Home.Name, 2)
-            }
-        </span>
-        @Home.Name
-    </p>
-
+<StudioSheetFrame Home="Home" Slug="@Slug" Title="@Localizer["StudioHome.ScheduleHeading"]">
     <div class="shs-days" role="tablist" aria-label="@Localizer["StudioSheet.Days"]">
         @foreach (var day in Days)
         {
@@ -72,7 +55,7 @@
             </div>
         }
     </div>
-</section>
+</StudioSheetFrame>
 
 @code {
     // The board shows «4 місця» on a class with few places and nothing on one with plenty (a studio-wide threshold is the
