@@ -2326,13 +2326,31 @@ If you didn't create this account, you can ignore this message.</value>
     <value>Page not found — FlowOS</value>
   </data>
   <data name="NotFound.Title" xml:space="preserve">
-    <value>Page not found</value>
+    <value>No such page</value>
   </data>
   <data name="NotFound.Body" xml:space="preserve">
-    <value>The page you're looking for doesn't exist or has been moved.</value>
+    <value>The link has a mistake, or the page was removed.</value>
   </data>
-  <data name="NotFound.GoToFeed" xml:space="preserve">
-    <value>Go to feed</value>
+  <data name="NotFound.HintSpace" xml:space="preserve">
+    <value>Space — flowos.in.ua/s/</value>
+  </data>
+  <data name="NotFound.HintTeacher" xml:space="preserve">
+    <value>Teacher — flowos.in.ua/p/</value>
+  </data>
+  <data name="NotFound.HintName" xml:space="preserve">
+    <value>name</value>
+  </data>
+  <data name="NotFound.HintHandle" xml:space="preserve">
+    <value>handle</value>
+  </data>
+  <data name="NotFound.HintBookings" xml:space="preserve">
+    <value>Your bookings — in «Latest» after signing in</value>
+  </data>
+  <data name="NotFound.Find" xml:space="preserve">
+    <value>Find a class</value>
+  </data>
+  <data name="NotFound.Home" xml:space="preserve">
+    <value>To the home page</value>
   </data>
   <data name="PublicNotFound.PageTitle" xml:space="preserve">
     <value>Page not found — FlowOS</value>
