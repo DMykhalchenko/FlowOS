@@ -127,6 +127,13 @@ def run():
             and "Detail.html" in edit("s5", event).stderr,
         )
         check(
+            "a placeholder's case does not split one route in two (#8390)",
+            bg.norm_route("/s/{Slug}") == bg.norm_route("/s/{slug}")
+            and bg.norm_route("/s/{Slug}/book/{SlotId:guid}")
+            == "/s/{slug}/book/{slotid}"
+            and bg.norm_route("/s/{Slug}") != bg.norm_route("/p/{Slug}"),
+        )
+        check(
             "component row resolves by file stem",
             edit("s6", f"{WEB}/FlowChip.razor").returncode == 2,
         )
