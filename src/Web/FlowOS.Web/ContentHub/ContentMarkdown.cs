@@ -1,6 +1,8 @@
 // SPDX-License-Identifier: Apache-2.0
 using Ganss.Xss;
 using Markdig;
+using Markdig.Renderers.Html;
+using Markdig.Syntax;
 
 namespace FlowOS.Web.ContentHub;
 
@@ -15,7 +17,17 @@ public static class ContentMarkdown
         .UseAutoLinks()
         .Build();
 
+    private static readonly MarkdownPipeline OutlinePipeline = new MarkdownPipelineBuilder()
+        .DisableHtml()
+        .UseAutoLinks()
+        .UseAutoIdentifiers()
+        .Build();
+
     private static readonly HtmlSanitizer Sanitizer = new();
+
+    // The default sanitizer drops `id`, and tenant-authored text must keep dropping it (an authored id
+    // could shadow a page element). Only the outline path — platform-owned legal documents — keeps it.
+    private static readonly HtmlSanitizer OutlineSanitizer = CreateOutlineSanitizer();
 
     public static string ToSafeHtml(string? markdown)
     {
@@ -25,4 +37,34 @@ public static class ContentMarkdown
         var html = Markdown.ToHtml(markdown, Pipeline);
         return Sanitizer.Sanitize(html);
     }
+
+    // Same sanitising path as ToSafeHtml, plus an id on every heading and the level-2 outline a
+    // table of contents links to. Kept apart from ToSafeHtml so the other public pages keep their
+    // heading markup unchanged.
+    public static (string Html, IReadOnlyList<OutlineEntry> Outline) ToSafeHtmlWithOutline(string? markdown)
+    {
+        if (string.IsNullOrWhiteSpace(markdown))
+            return (string.Empty, []);
+
+        var document = Markdown.Parse(markdown, OutlinePipeline);
+        var outline = document
+            .Descendants<HeadingBlock>()
+            .Where(heading => heading.Level == 2 && heading.GetAttributes().Id is not null)
+            .Select(heading => new OutlineEntry(heading.GetAttributes().Id!, HeadingText(heading)))
+            .ToArray();
+
+        return (OutlineSanitizer.Sanitize(Markdown.ToHtml(document, OutlinePipeline)), outline);
+    }
+
+    private static HtmlSanitizer CreateOutlineSanitizer()
+    {
+        var sanitizer = new HtmlSanitizer();
+        sanitizer.AllowedAttributes.Add("id");
+        return sanitizer;
+    }
+
+    private static string HeadingText(HeadingBlock heading) =>
+        string.Concat(heading.Inline?.Descendants<Markdig.Syntax.Inlines.LiteralInline>().Select(literal => literal.Content.ToString()) ?? []);
+
+    public sealed record OutlineEntry(string Id, string Text);
 }
