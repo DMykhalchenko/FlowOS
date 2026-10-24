@@ -20,133 +20,27 @@
     flex-direction: column;
 }
 
-/* ── Eyebrow (#5690) ──────────────────────────────────────────── */
+/* ── «Про мене» ────────────────────────────────────────────────── */
 
-.pub-eyebrow {
-    display: inline-flex;
-    align-items: center;
-    align-self: flex-start;
-    min-height: 44px;
-    margin: 8px 20px 0;
-    font: 600 0.8rem/1.2 var(--sans);
-    text-transform: uppercase;
-    letter-spacing: .08em;
-    color: var(--sumi-3);
-    text-decoration: none;
+.pub-about-section {
+    padding: 28px 20px 8px;
 }
 
-@media (hover: hover) {
-    .pub-eyebrow:hover { color: var(--sumi); }
-}
-
-.pub-eyebrow:focus-visible {
-    color: var(--sumi);
-    outline: var(--focus-ring);
-    outline-offset: var(--focus-ring-offset);
-}
-
-/* ── Hero ─────────────────────────────────────────────────────── */
-
-.pub-hero {
-    position: relative;
-    display: flex;
-    flex-direction: column;
-    align-items: center;
-    text-align: center;
-    padding: 40px 20px 24px;
-    overflow: hidden;
-}
-
-/* Nebula — discipline-colour clouds, blurred, behind the avatar */
-.pub-nebula {
-    position: absolute;
-    top: -40px;
-    left: 50%;
-    transform: translateX(-50%);
-    width: 360px;
-    height: 300px;
-    filter: blur(28px);
-    z-index: 0;
-    pointer-events: none;
-}
-
-/* Avatar wrapper — sized to the profile-hero canon (140px, Profile/spec.md §7, #2812/#3947); the photo
-   is composited by FlowAvatar itself (ImageSrc), not a separately-sized overlay. */
-.pub-av-wrap {
-    position: relative;
-    width: 140px;
-    height: 140px;
-    margin-bottom: 16px;
-    z-index: 1;
-    display: grid;
-    place-items: center;
-}
-
-.pub-name {
+.pub-about-heading {
     margin: 0 0 8px;
-    font: 600 24px/1.1 var(--display);
+    font: 600 18px/1.2 var(--display);
     color: var(--sumi);
-    position: relative;
-    z-index: 1;
 }
 
-.pub-who {
-    display: flex;
-    align-items: center;
-    justify-content: center;
-    gap: 7px;
-    flex-wrap: wrap;
-    font-size: 12.5px;
-    color: var(--sumi-2);
-    position: relative;
-    z-index: 1;
-}
-
-/* «Про себе» bio (#2773) — centred descriptive paragraph under the identity cluster; keeps the author's
-   line breaks and stays readable at a comfortable measure. */
+/* «Про себе» bio (#2773) — what a prospective student came to read; keeps the author's line breaks and
+   stays readable at a comfortable measure. */
 .pub-bio {
-    margin: 12px auto 0;
+    margin: 0;
     max-width: 46ch;
     font-size: 14px;
     line-height: 1.5;
     color: var(--sumi-2);
     white-space: pre-wrap;
-    position: relative;
-    z-index: 1;
-}
-
-.pub-role-badge {
-    font-weight: 600;
-    color: var(--ai-ink);
-    background: color-mix(in srgb, var(--ai) 12%, transparent);
-    padding: 2px 8px;
-    border-radius: 4px;
-    font-size: 11.5px;
-}
-
-.pub-who-sep {
-    color: var(--sumi-4);
-}
-
-.pub-who-disc {
-    color: var(--sumi-3);
-}
-
-.pub-who-city,
-.pub-who-years,
-.pub-who-followers {
-    color: var(--sumi-3);
-}
-
-/* D36-P4 — the phone head carries no numbers; DeskPublic shows the followers. */
-.pub-who-desk {
-    display: none;
-}
-
-@media (min-width: 768px) {
-    .pub-who-desk {
-        display: inline;
-    }
 }
 
 /* ── FlowPlate actions ─────────────────────────────────────────── */
@@ -482,81 +376,3 @@
     outline: var(--focus-ring);
     outline-offset: var(--focus-ring-inset);
 }
-
-/* ── Sticky booking CTA (#5452) ───────────────────────────────────
-   component-canon §4/§4a: a lone persistent action cannot render as a
-   full-width bar (§4's Grouped-actions row bans that shape whether it
-   holds one action or several) and cannot render as bold/glow text either
-   (§3). This is the second public instance of §4a's standalone foot-action
-   dock (after ConversionForm, #2635) — generalized from a form's SUBMIT
-   trigger to a page's PERSISTENT one, because a fixed element overlaying
-   scrolling content needs a background plate for legibility that a plain
-   in-flow primary action (§3 alone, no dock — see #5449) does not. Bounded
-   width, --dock-blurred tonal plate, one take-coloured NORMAL-weight key.
-   Present only while the Sessions region has content (#4087). #5495 —
-   what the key TARGETS is no longer the Sessions region: it routes into
-   the soonest session's booking page and names that session in its own
-   label, so the plate must hold a data-derived string of roughly
-   «Записатись: 23 лист., 18:30» rather than a fixed caption. Measured at
-   both widths: 0 overflow, so no ellipsis rule is carried here — a longer
-   label shape would need one. The old caption's reasoning (an anchor, on
-   the same principle as the studio front door's CTA) is reversed and
-   written up in docs/ui/pages/p/[slug]/spec.md. */
-
-.pub-cta-wrap {
-    position: fixed;
-    left: 0;
-    right: 0;
-    bottom: 0;
-    z-index: 30;
-    display: flex;
-    justify-content: center;
-    padding: 0 16px max(16px, env(safe-area-inset-bottom));
-    pointer-events: none;
-}
-
-/* Stretches to fill .pub-cta-wrap's row via flex-grow, the same mechanism ConversionForm's
-   precedent (.cf-dock, #2635) uses to stay bounded+centred without a full CSS-percentage-of-
-   parent width value — the architecture guard's *-cta full-width-button proxy (component-canon
-   §4) does not distinguish this bounded, centred dock plate from an edge-to-edge action bar. */
-.pub-cta {
-    pointer-events: auto;
-    flex: 1 1 auto;
-    max-width: 448px;
-    display: flex;
-    padding: 6px;
-    background: var(--dock);
-    backdrop-filter: blur(12px);
-    -webkit-backdrop-filter: blur(12px);
-    border-radius: 16px;
-}
-
-.pub-cta-key {
-    flex: 1 1 auto;
-    display: flex;
-    align-items: center;
-    justify-content: center;
-    min-height: 44px;
-    padding: 14px;
-    border: none;
-    border-radius: 12px;
-    background: transparent;
-    color: var(--take-ink);
-    font: 15px var(--sans);
-    text-decoration: none;
-    cursor: pointer;
-}
-
-.pub-cta-key:active {
-    background: var(--key-press);
-}
-
-.pub-cta-key:focus-visible {
-    outline: var(--focus-ring);
-    outline-offset: var(--focus-ring-inset);
-}
-
-/* The page END is the layout footer, which sits OUTSIDE .pub-shell — a bottom padding on the shell
-   reserved a dead gap between the class list and the footer and left the footer's last line under
-   the fixed bar (#7292). The reserve lives on the footer now: LandingLayout.razor.css, keyed on
-   `.pub-shell--has-cta` (the marker class carries no rule here — it is only that selector's hook). */
