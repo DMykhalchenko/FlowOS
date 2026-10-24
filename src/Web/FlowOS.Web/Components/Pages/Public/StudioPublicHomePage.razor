@@ -451,6 +451,10 @@ else
         {
             <StudioPlansSheet Home="_home" Slug="@Slug" />
         }
+        else if (Sheet == CondSheet && _home.Conditions is { Groups.Count: > 0 })
+        {
+            <StudioConditionsSheet Home="_home" Slug="@Slug" />
+        }
     </div>
 }
 
@@ -464,6 +468,7 @@ else
     // can be shared; closing one is a link back to the bare page.
     private const string SchedSheet = "sched";
     private const string PlansSheet = "plans";
+    private const string CondSheet = "cond";
     [SupplyParameterFromQuery(Name = "sheet")] public string? Sheet { get; set; }
     [SupplyParameterFromQuery(Name = "day")] public string? Day { get; set; }
 
@@ -527,7 +532,7 @@ else
             if (_home.Plans.Count > 0)
                 sections.Add(new($"/s/{Slug}?sheet={PlansSheet}", Localizer["StudioHome.PlansHeading"], "calendar", _home.Plans.Count));
             if (_home.Conditions is { Groups.Count: > 0 })
-                sections.Add(new(SectionHref("sh-conditions-title"), Conditions["Conditions.Heading"], "calendar", Glyph: "i"));
+                sections.Add(new($"/s/{Slug}?sheet={CondSheet}", Conditions["Conditions.Heading"], "calendar", Glyph: "i"));
             var teachers = _home.Teachers.Count + _home.RentingTeachersOrEmpty.Count;
             if (teachers > 0)
                 sections.Add(new(SectionHref("sh-teachers"), Localizer["StudioHome.TeachersHeading"], "calendar", teachers));
