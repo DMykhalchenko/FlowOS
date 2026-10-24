@@ -68,121 +68,65 @@
 }
 else
 {
-    <div class="pub-shell @(_sessions.Count > 0 ? "pub-shell--has-cta" : null)" data-track-event="@(_interactive ? "view_storefront" : null)">
+    <div class="pub-shell" data-track-event="@(_interactive ? "view_storefront" : null)">
 
-        @* #5690 — a named-destination link back to the directory (page-canon §3): LandingLayout's
-           sticky «Викладачі» nav item is global site navigation, not a contextual toward-parent
-           affordance on this page itself, which is the gap #5596 closed for /practitioner/venues and
-           left open here. Same class-of-thing as PublicContentPage's pub-content-eyebrow /
-           VenuesPage's ven-eyebrow: a standalone leading link, not folded into the pub-plate action
-           toolbar below. *@
-        <a class="pub-eyebrow" href="/practitioners">← @Localizer["Directory.Title"]</a>
+        @* #8387 (D13-P1…P5, board PublicProfile) — the first screen is PublicHero: the practitioner's chosen main
+           photo (DefaultGalleryRef, else the first of the gallery), «Поділитися» in the transparent header (D19-S5:
+           the page is opened by a link, there is no list to return to), section buttons that jump to the regions
+           below, and a pill that books the SOONEST session (#5495, now in the hero instead of a sticky dock).
+           Not on this slice (no board for the state): the photo pager, the guest sign-in sheet, the 1440 px layout,
+           the «Онлайн і на Подолі» line (no data source). *@
+        <PublicHero Title="@Profile.DisplayName"
+                    PhotoSrc="@HeroPhotoSrc"
+                    PhotoPlaceholder="@Localizer["PractitionerPublic.HeroPhotoPlaceholder"]"
+                    ShareLabel="@Localizer["PractitionerPublic.HeroShareAria"]"
+                    ShareIcon="@(_justCopied ? "check" : "share")"
+                    OnShare="ShareAsync"
+                    SectionsLabel="@Localizer["PractitionerPublic.HeroSectionsAria"]"
+                    Sections="HeroSections"
+                    Eyebrow="HeroEyebrow"
+                    Meta="@HeroMeta"
+                    Followers="@HeroFollowers"
+                    BookHref="@NextSession?.BookingHref"
+                    BookTitle="@Localizer["PractitionerPublic.HeroBook"]"
+                    BookWhen="@HeroBookWhen"
+                    ShowFavorite="_canFollow"
+                    FavoriteLabel="@(_isFollowing ? Localizer["PractitionerPublic.HeroFavorited"] : Localizer["PractitionerPublic.HeroFavorite"])"
+                    Favorited="_isFollowing"
+                    FavoriteBusy="_followBusy"
+                    OnFavorite="ToggleFollowAsync"
+                    Notice="@_followError"
+                    BrandPrefix="@Localizer["PractitionerPublic.OnFlowOS"]" />
 
-        @* Hero — nebula aura + nebula avatar, centred *@
-        <div class="pub-hero">
-            <div class="pub-nebula" @attributes="@_nebulaAttrs" aria-hidden="true"></div>
-            @foreach (var entry in AuraEntries())
-            {
-                <div class="pub-aura pub-aura--@entry.element" aria-hidden="true"></div>
-            }
-            @* #3947 — Size=140 matches the profile-hero variant canon (Profile/spec.md §7, #2812): the
-               photo is composited by FlowAvatar itself via ImageSrc, the same call Profile.razor's
-               own-profile hero makes, instead of a hand-rolled <img> overlay sized independently — that
-               duplication is exactly how this hero and the own-profile hero drifted to two different
-               pixel sizes with no shared source of truth. #5481 — CorePortion is left unset: 0.85 is now
-               FlowAvatar's own default at this size, not an override this call site needs to pin. *@
-            <div class="pub-av-wrap">
-                <FlowAvatar FirstLetter="@Initials"
-                            ImageSrc="@(_avatarRef is null ? null : $"/media/{_avatarRef}")"
-                            Disciplines="@DisciplineWeights" Size="140" />
-            </div>
-            <h1 class="pub-name">@Profile.DisplayName</h1>
-            <div class="pub-who">
-                <span class="pub-role-badge">@Localizer["PractitionerPublic.RolePractitioner"]</span>
-                @* #7572 (D36-P2) — city and years are the practitioner's own optional words; the catalog card reads the same two. *@
-                @if (!string.IsNullOrWhiteSpace(Profile.City))
-                {
-                    <span class="pub-who-sep" aria-hidden="true">·</span>
-                    <span class="pub-who-city">@Profile.City</span>
-                }
-                @if (Profile.YearsOfPractice(DateTimeOffset.UtcNow.Year) is int years and >= 1)
-                {
-                    <span class="pub-who-sep" aria-hidden="true">·</span>
-                    <span class="pub-who-years">@ProfileMetaFormatter.Plural(Localizer, "PractitionerPublic.Years", years)</span>
-                }
-                @if (Profile.Disciplines.Count > 0)
-                {
-                    <span class="pub-who-sep" aria-hidden="true">·</span>
-                    <span class="pub-who-disc">@string.Join(" · ", Profile.Disciplines.Select(d => DisciplineDisplayName.Resolve(d.Name, TaxonomyReader.GetAll())))</span>
-                }
-                @* D36-P4: the phone carries no numbers in the head; the desktop head shows the count (DeskPublic). A count only — no names. *@
-                @if (Profile.FollowerCount > 0)
-                {
-                    <span class="pub-who-sep pub-who-desk" aria-hidden="true">·</span>
-                    <span class="pub-who-followers pub-who-desk">@ProfileMetaFormatter.Plural(Localizer, "PractitionerPublic.Followers", Profile.FollowerCount)</span>
-                }
-            </div>
-            @* «Про себе» (#2773) — what a prospective student came to read. Absent (no empty box) when unset. *@
-            @if (!string.IsNullOrWhiteSpace(Profile.Bio))
-            {
+        @* «Про себе» (#2773) — what a prospective student came to read. Absent (no empty box) when unset. *@
+        @if (!string.IsNullOrWhiteSpace(Profile.Bio))
+        {
+            <section id="pub-about" class="pub-about-section" aria-label="@Localizer["PractitionerPublic.SectionAbout"]">
+                <h2 class="pub-about-heading">@Localizer["PractitionerPublic.SectionAbout"]</h2>
                 <p class="pub-bio">@Profile.Bio</p>
-            }
-        </div>
+            </section>
+        }
 
-        @* FlowPlate — quick actions: Слідкувати · Поділитись. Заняття/Студії were reserved-disabled
-           placeholders here (#531/#532) with no data binding at all — #4087 replaces them with the
-           real "Sessions" / "Where I teach" list regions below (this page's own spec, §Page regions,
-           already named these as the target; only the inline-vs-toolbar-key shape was undecided while
-           unbuilt). A key that would just re-navigate to content already on this page is not a second
-           affordance worth keeping. *@
-        <div class="pub-plate-wrap">
-            <FlowPlate Class="pub-plate" Role="toolbar" AriaLabel="@Localizer["PractitionerPublic.ActionsAria"]" id="pub-plate-keys" data-key-row>
-                @if (_canFollow)
-                {
-                    <button class="pub-ak" disabled="@_followBusy" @onclick="ToggleFollowAsync"
-                            data-key data-key-pinned aria-label="@FollowCaption"
-                            aria-pressed="@(_isFollowing ? "true" : "false")">
-                        <FlowIcon Name="bell" Size="18" Decorative="true" />
-                        <span class="fkr-cap">@FollowCaption</span>
-                    </button>
-                }
-                @* Соцмережі (#5514) — the practitioner's own accounts, HERE and not as a region of their
-                   own. Owner ruling, 2026-09-10: «ссылки нужно было добавить на плашку рядом с
-                   поделиться» + «использовать брендовые кнопки, можно монохром». The first version of
-                   this shipped as a labelled list region at the foot of the page, on the argument that
-                   an outbound link should sit after every on-platform path; the owner's ruling puts
-                   them in the toolbar instead, beside Share, which is where a visitor already looks for
-                   "what else is there of this person". Both decisions are recorded in the page spec.
-
-                   Second ruling, same day: «все кнопки должны выглядеть одинаково на плашке и должны
-                   быть разделены линиями». So a social key is structurally the SAME key as Follow and
-                   Share — glyph over label, equal width, hairline between — and the icon-only shape the
-                   first version had is gone, along with its departure from icon-system.md's «icon +
-                   label for any functional action». The plate wraps rather than squeezing: with seven
-                   networks configured there are nine keys, and equal width is the thing being kept.
-                   aria-label still carries the full sentence («<practitioner> — <network>, opens in a
-                   new tab») that the bare network name would not; FlowIcon stays Decorative so a reader
-                   announces the key once. rel="me" carries the identity claim. *@
-                @foreach (var social in Profile.SocialLinks ?? [])
-                {
-                    var networkLabel = Localizer[$"SocialNetwork.{social.Network}"];
-                    <a class="pub-ak pub-ak-social" data-key href="@social.Url" target="_blank" rel="me noopener noreferrer"
-                       aria-label="@Localizer["PractitionerPublic.SocialLinkAria", Profile.DisplayName, networkLabel]">
-                        <FlowIcon Name="@social.Network.ToLowerInvariant()" Size="18" Decorative="true" />
-                        <span class="fkr-cap">@networkLabel</span>
-                    </a>
-                }
-                <FlowKeyRowToggle ControlsId="pub-plate-keys" />
-                <button class="pub-ak pub-ak-prim" @onclick="ShareAsync" data-key data-key-pinned aria-label="@ShareCaption">
-                    <FlowIcon Name="@(_justCopied ? "check" : "share")" Size="18" Decorative="true" />
-                    <span class="fkr-cap">@ShareCaption</span>
-                </button>
-            </FlowPlate>
-            @if (_followError is not null)
-            {
-                <p class="flow-inline-message flow-inline-message-error" role="alert">@_followError</p>
-            }
-        </div>
+        @* Соцмережі (#5514) — the practitioner's own accounts, the region the hero's «Зв'язок» button jumps to.
+           Owner ruling 2026-09-10 («все кнопки должны выглядеть одинаково на плашке и должны быть разделены
+           линиями») still governs the keys: glyph over label, equal width, hairline between; «Поділитися» left
+           the plate for the hero header (#8387). rel="me" carries the identity claim; absent when none. *@
+        @if ((Profile.SocialLinks ?? []).Count > 0)
+        {
+            <section id="pub-contact" class="pub-plate-wrap" aria-label="@Localizer["PractitionerPublic.SectionContact"]">
+                <FlowPlate Class="pub-plate" Role="toolbar" AriaLabel="@Localizer["PractitionerPublic.SectionContact"]" id="pub-plate-keys" data-key-row>
+                    @foreach (var social in Profile.SocialLinks ?? [])
+                    {
+                        var networkLabel = Localizer[$"SocialNetwork.{social.Network}"];
+                        <a class="pub-ak pub-ak-social" data-key href="@social.Url" target="_blank" rel="me noopener noreferrer"
+                           aria-label="@Localizer["PractitionerPublic.SocialLinkAria", Profile.DisplayName, networkLabel]">
+                            <FlowIcon Name="@social.Network.ToLowerInvariant()" Size="18" Decorative="true" />
+                            <span class="fkr-cap">@networkLabel</span>
+                        </a>
+                    }
+                </FlowPlate>
+            </section>
+        }
 
         @* Gallery — the practitioner's own photos, ahead of the bookable-content lists below.
            #4763: this used to sit after Sessions/Where I teach (#4087 inserted those two regions
@@ -195,7 +139,7 @@ else
            default-photo field), so the drum opens on its middle tile. *@
         @if (Profile.GalleryRefs.Count > 0)
         {
-            <section class="pub-gallery-section" aria-label="@Localizer["PractitionerPublic.Gallery"]">
+            <section id="pub-gallery" class="pub-gallery-section" aria-label="@Localizer["PractitionerPublic.Gallery"]">
                 <Gallery Items="GalleryImageSrcs"
                          Label="@Localizer["PractitionerPublic.Gallery"]"
                          Alt="@Localizer["PractitionerPublic.GalleryPhotoAlt", Profile.DisplayName]" />
@@ -329,43 +273,12 @@ else
 
 
     </div>
-
-    @* Sticky booking CTA (#5452) — component-canon §4a: standalone foot-action
-       dock, second public instance after ConversionForm (#2635). Present only
-       while there is a session to book.
-
-       #5495 reversed what it does: it no longer anchors into the Sessions
-       region (an anchor moves the scroll position of a page the visitor is
-       already reading — the owner's ruling called that useless), it routes into
-       the SOONEST session's booking page. The label carries that session's own
-       date-time, in the same format the row's meta line opens with, so the pick
-       is visible rather than silent and the CTA is matchable by eye against the
-       row it books. Choosing another day is still one scroll away, and
-       /s/{slug}/book/{slotId} confirms before it books — the "the visitor
-       chooses" principle the anchor was defending survives one step later
-       rather than being discarded. Reasoning in full: the page spec's
-       "Primary CTA — why it books the soonest session instead of scrolling". *@
-    @if (NextSession is { } next)
-    {
-        <div class="pub-cta-wrap">
-            <div class="pub-cta">
-                <a class="pub-cta-key" href="@next.BookingHref">@Localizer["PractitionerPublic.PrimaryCta", StudioTime.ToDisplay(next.StartUtc).ToString("d MMM, HH:mm")]</a>
-            </div>
-        </div>
-    }
 }
 
 @code {
-    // #6835 — the plate's pinned keys keep their name when the overflow ladder hides their caption, so the
-    // caption string is the aria-label too (components/FlowKeyRow/spec.md, state 2).
-    private string FollowCaption => _isFollowing ? Localizer["PractitionerPublic.ActionFollowing"] : Localizer["PractitionerPublic.ActionFollow"];
-    private string ShareCaption => _justCopied ? Localizer["PractitionerPublic.ActionShareCopied"] : Localizer["PractitionerPublic.ActionShare"];
-
     [Parameter] public string Slug { get; set; } = "";
 
     [CascadingParameter] private Task<AuthenticationState>? AuthState { get; set; }
-
-    private Dictionary<string, object> _nebulaAttrs = [];
 
     private PublicPractitionerProfileDto? Profile { get; set; }
 
@@ -496,10 +409,6 @@ else
         _sessionsExpanded = false;
         _studios = studios;
 
-        var css = NebulaCss;
-        _nebulaAttrs = css.Length > 0
-            ? new Dictionary<string, object> { ["style"] = css }
-            : [];
 
         await ResolveFollowStateAsync();
     }
@@ -585,82 +494,73 @@ else
         await JsInteropTeardown.DisposeQuietlyAsync(() => _shareModule.DisposeAsync());
     }
 
-    private string Initials => NameInitials.Of(Profile?.DisplayName, 2);
-
-    private IReadOnlyDictionary<string, double> DisciplineWeights
+    private string? HeroPhotoSrc
     {
         get
         {
-            if (Profile is null) return new Dictionary<string, double>();
-            var groups = Profile.Disciplines
-                .GroupBy(d => d.Element.ToLower())
-                .ToDictionary(g => g.Key, g => (double)g.Count());
-            var total = groups.Values.Sum();
-            if (total == 0) return groups;
-            return groups.ToDictionary(kv => kv.Key, kv => kv.Value / total);
+            if (Profile is null) return null;
+            var refs = Profile.GalleryRefs;
+            var chosen = Profile.DefaultGalleryRef is { } d && refs.Contains(d) ? d : refs.FirstOrDefault();
+            return chosen is null ? null : $"/media/{chosen}";
         }
     }
 
-    private string NebulaCss
+    // D13-P4: disciplines · count of bookable classes. Absent parts are dropped, never padded.
+    private string HeroMeta
     {
         get
         {
-            var entries = AuraEntries();
-            if (entries.Count == 0) return string.Empty;
-
-            var positions = new Dictionary<string, (string pos, double scale)>
-            {
-                ["wood"]  = ("30% 34%", 0.55),
-                ["fire"]  = ("70% 30%", 0.45),
-                ["water"] = ("52% 70%", 0.45),
-                ["earth"] = ("60% 45%", 0.40),
-                ["metal"] = ("40% 55%", 0.40),
-            };
-
-            var gradients = entries
-                .Where(e => positions.ContainsKey(e.element))
-                .Select(e =>
-                {
-                    var (pos, scale) = positions[e.element];
-                    var alpha = (e.weight * scale).ToString("F2", CultureInfo.InvariantCulture);
-                    var (r, g, b) = ElementRgb(e.element);
-                    return $"radial-gradient(ellipse 60% 45% at {pos}, rgba({r},{g},{b},{alpha}) 0%, transparent 65%)";
-                });
-
-            return $"background: {string.Join(", ", gradients)};";
+            if (Profile is null) return string.Empty;
+            var parts = new List<string>();
+            var taxonomy = TaxonomyReader.GetAll();
+            parts.AddRange(Profile.Disciplines.Select(d => DisciplineDisplayName.Resolve(d.Name, taxonomy)));
+            if (_sessions.Count > 0)
+                parts.Add(ProfileMetaFormatter.Plural(Localizer, "ProfileSocial.Classes", _sessions.Count));
+            return string.Join(" · ", parts);
         }
     }
 
-    private static (int r, int g, int b) ElementRgb(string element) => element switch
+    // #7572 (D36-P2) — city and years are the practitioner's own optional words; the catalog card reads the same two.
+    private IReadOnlyList<string> HeroEyebrow
     {
-        "wood"  => (94, 122, 63),
-        "fire"  => (178, 90, 66),
-        "water" => (74, 96, 117),
-        "earth" => (187, 138, 62),
-        "metal" => (138, 144, 152),
-        _       => (94, 122, 63),
-    };
-
-    private static string AuraOpacityClass(double weight) => weight switch
-    {
-        <= 0.2 => "op-1",
-        <= 0.4 => "op-2",
-        <= 0.6 => "op-3",
-        <= 0.8 => "op-4",
-        _      => "op-5",
-    };
-
-    private IReadOnlyList<(string element, double weight)> AuraEntries()
-    {
-        if (Profile is null) return [];
-        var groups = Profile.Disciplines
-            .GroupBy(d => d.Element.ToLower())
-            .Select(g => (element: g.Key, count: g.Count()))
-            .OrderByDescending(x => x.count)
-            .ToList();
-        var total = groups.Sum(g => g.count);
-        return total == 0
-            ? []
-            : groups.Select(g => (g.element, (double)g.count / total)).ToList();
+        get
+        {
+            if (Profile is null) return [];
+            var words = new List<string> { Localizer["PractitionerPublic.RolePractitioner"] };
+            if (!string.IsNullOrWhiteSpace(Profile.City))
+                words.Add(Profile.City);
+            if (Profile.YearsOfPractice(DateTimeOffset.UtcNow.Year) is int years and >= 1)
+                words.Add(ProfileMetaFormatter.Plural(Localizer, "PractitionerPublic.Years", years));
+            return words;
+        }
     }
+
+    private string? HeroFollowers => Profile is { FollowerCount: > 0 }
+        ? ProfileMetaFormatter.Plural(Localizer, "PractitionerPublic.Followers", Profile.FollowerCount)
+        : null;
+
+    // #5495 — the pill names the SOONEST session's time, in the one d MMM, HH:mm string.
+    private string HeroBookWhen => NextSession is { } next
+        ? Localizer["PractitionerPublic.HeroBookNearest", StudioTime.ToDisplay(next.StartUtc).ToString("d MMM, HH:mm")]
+        : "";
+
+    private IReadOnlyList<PublicHeroSection> HeroSections
+    {
+        get
+        {
+            var sections = new List<PublicHeroSection>(4);
+            if (_sessions.Count > 0)
+                sections.Add(new(SectionHref("pub-sessions"), Localizer["PractitionerPublic.SectionSchedule"], "calendar", _sessions.Count));
+            if (!string.IsNullOrWhiteSpace(Profile?.Bio))
+                sections.Add(new(SectionHref("pub-about"), Localizer["PractitionerPublic.SectionAbout"], "profile"));
+            if (Profile is { GalleryRefs.Count: > 0 })
+                sections.Add(new(SectionHref("pub-gallery"), Localizer["PractitionerPublic.SectionGallery"], "image", Profile.GalleryRefs.Count));
+            if ((Profile?.SocialLinks ?? []).Count > 0)
+                sections.Add(new(SectionHref("pub-contact"), Localizer["PractitionerPublic.SectionContact"], "mail"));
+            return sections;
+        }
+    }
+
+    // `<base href="/">` makes a bare "#id" resolve against the site root (#5468), so a section link names its path.
+    private string SectionHref(string id) => $"/p/{Slug}#{id}";
 }

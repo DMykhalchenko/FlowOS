@@ -147,10 +147,10 @@
    LandingFooterLinksWrapCssGuardTests. */
 .lp-footer { border-top: 1px solid var(--line-1); padding: 28px 0 40px; }
 
-/* #7292 — a public page with a fixed bottom bar (/p/{slug}'s booking plate, `.pub-shell--has-cta`)
-   would cover the footer's last line at the end of the page: the page cannot reserve room below the
-   footer, so the footer does. The bar's footprint is --dock-h's own (plate + safe-area gap). */
-.lp-root:has(.pub-shell--has-cta) .lp-footer { padding-bottom: calc(40px + var(--dock-h)); }
+/* #8387 — /p/{slug} opens on a full-screen photo whose own transparent header carries «Поділитися» (D13-P2,
+   D19-S5); the layout's sticky banner would sit between the photo and the top of the screen, so it steps
+   aside for a page that renders that hero. The page, not the route, decides: the hook is its element. */
+.lp-root:has(.pub-hero-screen) .lp-nav { display: none; }
 .lp-footer-inner {
     max-width: 1080px;
     margin: 0 auto;

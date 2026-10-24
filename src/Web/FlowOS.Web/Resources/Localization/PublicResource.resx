@@ -5754,4 +5754,40 @@ The links work for 24 hours, each of them once. Nothing happens to your account 
   <data name="StudioSheet.Book" xml:space="preserve">
     <value>Book</value>
   </data>
+  <data name="PractitionerPublic.HeroBook" xml:space="preserve">
+    <value>Book</value>
+  </data>
+  <data name="PractitionerPublic.HeroBookNearest" xml:space="preserve">
+    <value>next — {0}</value>
+  </data>
+  <data name="PractitionerPublic.HeroFavorite" xml:space="preserve">
+    <value>Save</value>
+  </data>
+  <data name="PractitionerPublic.HeroFavorited" xml:space="preserve">
+    <value>Saved</value>
+  </data>
+  <data name="PractitionerPublic.HeroShareAria" xml:space="preserve">
+    <value>Share profile</value>
+  </data>
+  <data name="PractitionerPublic.HeroPhotoPlaceholder" xml:space="preserve">
+    <value>Teacher photo · main</value>
+  </data>
+  <data name="PractitionerPublic.HeroSectionsAria" xml:space="preserve">
+    <value>Profile sections</value>
+  </data>
+  <data name="PractitionerPublic.SectionSchedule" xml:space="preserve">
+    <value>Schedule</value>
+  </data>
+  <data name="PractitionerPublic.SectionAbout" xml:space="preserve">
+    <value>About</value>
+  </data>
+  <data name="PractitionerPublic.SectionGallery" xml:space="preserve">
+    <value>Gallery</value>
+  </data>
+  <data name="PractitionerPublic.SectionContact" xml:space="preserve">
+    <value>Contact</value>
+  </data>
+  <data name="PractitionerPublic.OnFlowOS" xml:space="preserve">
+    <value>on</value>
+  </data>
 </root>

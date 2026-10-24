@@ -5757,4 +5757,40 @@
   <data name="StudioSheet.Book" xml:space="preserve">
     <value>Записатися</value>
   </data>
+  <data name="PractitionerPublic.HeroBook" xml:space="preserve">
+    <value>Записатися</value>
+  </data>
+  <data name="PractitionerPublic.HeroBookNearest" xml:space="preserve">
+    <value>найближче — {0}</value>
+  </data>
+  <data name="PractitionerPublic.HeroFavorite" xml:space="preserve">
+    <value>В обране</value>
+  </data>
+  <data name="PractitionerPublic.HeroFavorited" xml:space="preserve">
+    <value>В обраному</value>
+  </data>
+  <data name="PractitionerPublic.HeroShareAria" xml:space="preserve">
+    <value>Поділитися профілем</value>
+  </data>
+  <data name="PractitionerPublic.HeroPhotoPlaceholder" xml:space="preserve">
+    <value>Фото викладача · головне</value>
+  </data>
+  <data name="PractitionerPublic.HeroSectionsAria" xml:space="preserve">
+    <value>Розділи профілю</value>
+  </data>
+  <data name="PractitionerPublic.SectionSchedule" xml:space="preserve">
+    <value>Розклад</value>
+  </data>
+  <data name="PractitionerPublic.SectionAbout" xml:space="preserve">
+    <value>Про мене</value>
+  </data>
+  <data name="PractitionerPublic.SectionGallery" xml:space="preserve">
+    <value>Галерея</value>
+  </data>
+  <data name="PractitionerPublic.SectionContact" xml:space="preserve">
+    <value>Зв'язок</value>
+  </data>
+  <data name="PractitionerPublic.OnFlowOS" xml:space="preserve">
+    <value>на</value>
+  </data>
 </root>

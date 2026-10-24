@@ -28,7 +28,10 @@ public sealed record PublicPractitionerProfileDto(
     // this module does not reference Relationships — so it is 0 until that composition fills it.
     string? City = null,
     int? PracticeSinceYear = null,
-    int FollowerCount = 0)
+    int FollowerCount = 0,
+    // #8387 (D13-P1) — the photo the practitioner chose as the main one; the hero of /p opens on it.
+    // Null falls back to the first gallery photo, then to no photo at all.
+    string? DefaultGalleryRef = null)
 {
     // Whole years of practice as of `currentYear` (a same-year start is 0, which the head renders as a
     // fresh start rather than «0 років»); null when the practitioner never said.
@@ -48,5 +51,6 @@ public sealed record PublicPractitionerProfileDto(
         profile.Bio?.Text,
         profile.SocialLinks.Select(l => new SocialLinkDto(l.Network.ToString(), l.Url)).ToList(),
         profile.Location?.City,
-        profile.PracticeSince?.Year);
+        profile.PracticeSince?.Year,
+        DefaultGalleryRef: profile.DefaultGalleryItem?.Key);
 }

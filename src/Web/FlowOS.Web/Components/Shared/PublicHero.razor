@@ -1,0 +1,147 @@
+@* SPDX-License-Identifier: Apache-2.0 *@
+@* #8387 (D13-P1…P5, board PublicProfile; D19-S5 «страница делит основу с /p») — the first screen of a public
+   page: one photo with the subject written on it. Shared by /p/{slug} and /s/{slug}, which differ in WHAT is
+   written (eyebrow, meta) and WHICH actions sit at the foot, not in the frame. It takes plain values, not
+   fragments: a class the page wrote into a fragment would belong to the page's stylesheet, and the frame is
+   styled here, once, so a change to the board is made once.
+
+   Not here (no board for the state): the photo pager, the guest sign-in sheet, the 1440 px layout. *@
+<section class="pub-hero-screen" aria-label="@Title">
+    @if (PhotoSrc is not null)
+    {
+        <img class="pub-hero-photo" src="@PhotoSrc" alt="" />
+    }
+    else
+    {
+        <div class="pub-hero-photo pub-hero-photo--none" aria-hidden="true">
+            <FlowIcon Name="image" Size="40" Decorative="true" />
+            <span>@PhotoPlaceholder</span>
+        </div>
+    }
+    <div class="pub-hero-scrim pub-hero-scrim--top" aria-hidden="true"></div>
+    <div class="pub-hero-scrim pub-hero-scrim--bottom" aria-hidden="true"></div>
+
+    <header class="pub-hero-bar">
+        <button type="button" class="pub-hero-share" @onclick="OnShare" aria-label="@ShareLabel">
+            <FlowIcon Name="@ShareIcon" Size="21" Decorative="true" />
+        </button>
+    </header>
+
+    <nav class="pub-hero-sections" aria-label="@SectionsLabel">
+        @foreach (var section in Sections)
+        {
+            <a class="pub-hero-section" href="@section.Href">
+                <span class="pub-hero-section-label">@section.Label</span>
+                <span class="pub-hero-section-btn">
+                    <FlowIcon Name="@section.Icon" Size="22" Decorative="true" />
+                    @if (section.Count is { } count)
+                    {
+                        <span class="pub-hero-section-count">@count</span>
+                    }
+                </span>
+            </a>
+        }
+    </nav>
+
+    <div class="pub-hero-id">
+        <div class="pub-hero-eyebrow">
+            @for (var i = 0; i < Eyebrow.Count; i++)
+            {
+                if (i > 0)
+                {
+                    <span aria-hidden="true">·</span>
+                }
+                <span>@Eyebrow[i]</span>
+            }
+        </div>
+        <h1 class="pub-name">@Title</h1>
+        @if (!string.IsNullOrEmpty(Meta))
+        {
+            <p class="pub-hero-meta">@Meta</p>
+        }
+        @* D36-P4: the phone carries no numbers in the head; the desktop head shows the count (DeskPublic). *@
+        @if (!string.IsNullOrEmpty(Followers))
+        {
+            <p class="pub-hero-followers">@Followers</p>
+        }
+    </div>
+
+    @if (BookHref is not null || ShowFavorite)
+    {
+        <div class="pub-hero-actions">
+            @if (BookHref is not null)
+            {
+                @* #5495 — the pill names the session it books, so the pick is visible, not silent. *@
+                <a class="pub-hero-book" href="@BookHref">
+                    <span class="pub-hero-book-title">@BookTitle</span>
+                    <span class="pub-hero-book-when">@BookWhen</span>
+                </a>
+            }
+            @if (ShowFavorite)
+            {
+                <button type="button" class="pub-hero-fav" disabled="@FavoriteBusy" @onclick="OnFavorite"
+                        aria-pressed="@(Favorited ? "true" : "false")">@FavoriteLabel</button>
+            }
+        </div>
+    }
+    @if (!string.IsNullOrEmpty(Notice))
+    {
+        <p class="pub-hero-notice flow-inline-message flow-inline-message-error" role="alert">@Notice</p>
+    }
+    <a class="pub-hero-brand" href="@BrandHref" aria-label="FlowOS">
+        <span>@BrandPrefix</span>
+        <FlowWordmark Size="FlowWordmarkSize.Nav" />
+    </a>
+</section>
+
+@code {
+    [Parameter, EditorRequired] public string Title { get; set; } = "";
+
+    // A media URL ("/media/{key}"); null renders the board's empty-photo state.
+    [Parameter] public string? PhotoSrc { get; set; }
+
+    [Parameter] public string PhotoPlaceholder { get; set; } = "";
+
+    [Parameter] public string ShareLabel { get; set; } = "";
+
+    [Parameter] public string ShareIcon { get; set; } = "share";
+
+    [Parameter] public EventCallback OnShare { get; set; }
+
+    [Parameter] public string SectionsLabel { get; set; } = "";
+
+    [Parameter] public IReadOnlyList<PublicHeroSection> Sections { get; set; } = [];
+
+    // The words above the name, already filtered to what is known; the dot between them is drawn here.
+    [Parameter] public IReadOnlyList<string> Eyebrow { get; set; } = [];
+
+    [Parameter] public string? Meta { get; set; }
+
+    [Parameter] public string? Followers { get; set; }
+
+    // The pill at the foot; absent when there is nothing to book.
+    [Parameter] public string? BookHref { get; set; }
+
+    [Parameter] public string BookTitle { get; set; } = "";
+
+    [Parameter] public string BookWhen { get; set; } = "";
+
+    [Parameter] public bool ShowFavorite { get; set; }
+
+    [Parameter] public string FavoriteLabel { get; set; } = "";
+
+    [Parameter] public bool Favorited { get; set; }
+
+    [Parameter] public bool FavoriteBusy { get; set; }
+
+    [Parameter] public EventCallback OnFavorite { get; set; }
+
+    // An inline message that must sit over the photo (a refused follow).
+    [Parameter] public string? Notice { get; set; }
+
+    // «на FlowOS» — the attribution line under the actions. D19-S5: it leads to the catalog (the way back for a
+    // visitor who arrived by a link and has no list to return to); the route is still the owner's call (D36-K7).
+    [Parameter] public string BrandPrefix { get; set; } = "";
+
+    [Parameter] public string BrandHref { get; set; } = "/practitioners";
+}

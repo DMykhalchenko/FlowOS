@@ -337,8 +337,10 @@ public sealed class StorefrontDiscoveryGraphTests : FlowOSTestContext
                 "measured live on staging: a founder's published bio was reachable only by typing its URL"));
     }
 
-    // #5690/#5695 — the eyebrow back-edge to the directory (see StudioFrontDoor_LinksBackToTheDirectory
-    // above for the same edge on the sibling storefront and why this suite needed it).
+    // #5690/#5695 — the back-edge to the directory (see StudioFrontDoor_LinksBackToTheDirectory above for the
+    // same edge on the sibling storefront and why this suite needed it). #8387 — the eyebrow link is gone with
+    // board PublicProfile; D19-S5 draws the edge as the small «на flowOS» under the main button, which leads to
+    // the catalog.
     [Fact]
     public void PractitionerProfile_LinksBackToTheDirectory()
     {
@@ -351,7 +353,7 @@ public sealed class StorefrontDiscoveryGraphTests : FlowOSTestContext
 
         cut.WaitForAssertion(() =>
             AssertLinks(LinkList(cut), "/practitioners",
-                "the eyebrow above the hero — a visitor arriving at a practitioner's profile must be able to get back to the directory, not just onward into it (page-canon §3)"));
+                "the «на flowOS» line under the hero's main button (D19-S5) — a visitor arriving at a practitioner's profile must be able to get back to the directory, not just onward into it (page-canon §3)"));
     }
 
     // The pages edge did NOT get shipped by overloading «Заняття»/«Студії» — neither means "pages". This
