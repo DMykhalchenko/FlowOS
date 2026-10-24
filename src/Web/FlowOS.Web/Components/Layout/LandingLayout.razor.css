@@ -6,9 +6,6 @@
     color: var(--sumi);
     font-family: var(--sans);
     min-height: 100dvh;
-    /* The sticky banner's height: 64px min-height of .lp-nav-inner + the 1px border-bottom of .lp-nav. A page that
-       fills the screen (PublicHero) subtracts it so its last row is not pushed below the fold (#8390). */
-    --lp-nav-h: 65px;
 }
 
 /* ── The public banner (#3612) ────────────────────────────────────────────────────────────────
