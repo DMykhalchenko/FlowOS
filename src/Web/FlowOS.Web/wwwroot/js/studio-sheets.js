@@ -27,7 +27,7 @@
     // A link this script owns: same page, `?sheet=<a sheet that is in the page>`.
     function sheetOf(anchor) {
         var url;
-        try { url = new URL(anchor.getAttribute('href'), location.href); } catch (e) { return null; }
+        try { url = new URL(anchor.getAttribute('href'), location.href); } catch { return null; }
         if (url.origin !== location.origin || url.pathname !== location.pathname) return null;
         var id = url.searchParams.get('sheet');
         return layerFor(id) ? { id: id, day: url.searchParams.get('day'), url: url } : null;
