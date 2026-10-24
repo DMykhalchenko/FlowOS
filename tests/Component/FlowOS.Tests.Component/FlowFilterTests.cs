@@ -272,7 +272,19 @@ public sealed class FlowFilterTests : FlowOSTestContext
         cut.Find(".ff-fab").Click();
         cut.Find(".ff-cat").Click();
 
-        Assert.Empty(cut.FindAll(".ff-card-link"));
+        Assert.Empty(cut.FindAll("button.ff-card-link"));
+    }
+
+    [Fact]
+    public void TheSearchCard_LeadsToTheCatalogue_WhateverTheSurfaceCanHonour()
+    {
+        var cut = RenderFilter([Search()]);
+        cut.Find(".ff-fab").Click();
+        cut.Find(".ff-cat").Click();
+
+        var link = cut.Find("a.ff-card-link");
+        Assert.Equal("/practitioners", link.GetAttribute("href"));
+        Assert.Equal("Search the catalogue ›", Flat(link.TextContent));
     }
 
     // S2b desktop half (#8171; boards Wide, DeskSpace): from 768 the categories are a row of pills and a card is a popover under its pill. Both parts are in the markup and the

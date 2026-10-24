@@ -41,16 +41,16 @@ public sealed class LauncherSheetTests : FlowOSTestContext
     {
         var cut = Render(Student());
 
-        // StudentRankOrder: Актуальне · Навчання · Обране · Досліджуйте (4, #5246 adds «Навчання»), less
+        // StudentRankOrder: Актуальне · Навчання · Обране (3; «Досліджуйте» left with #8449), less
         // «Обране», which #6368 keeps as a ring cell only, and less «Актуальне», which #6944 made a dock key
-        // = 2. #7202 took the «Викладачі» → /practitioners tile (#6696) out; with «Профіль» and
-        // «Зворотній звʼязок» the sheet is four tiles.
+        // = 1. #7202 took the «Викладачі» → /practitioners tile (#6696) out; with «Профіль» and
+        // «Зворотній звʼязок» the sheet is three tiles.
         var hrefs = TileHrefs(cut);
-        Assert.Equal(2, hrefs.Count);
+        Assert.Single(hrefs);
         Assert.DoesNotContain("/me/feed", hrefs);
         Assert.Contains($"/me/feed?group={FeedGroupPolicy.EnrollmentsId}", hrefs);
         Assert.DoesNotContain($"/me/feed?group={FeedGroupPolicy.FavoritesId}", hrefs);
-        Assert.Contains($"/me/feed?group={FeedGroupPolicy.DiscoverId}", hrefs);
+        Assert.DoesNotContain("/me/feed?group=discover", hrefs); // #8449 — the group is gone
         Assert.DoesNotContain("/practitioners", hrefs);
         Assert.DoesNotContain("/me/settings?active=disciplines", hrefs);
     }
@@ -123,7 +123,7 @@ public sealed class LauncherSheetTests : FlowOSTestContext
         Assert.Contains($"/me/feed?group={FeedGroupPolicy.MembershipsId}", hrefs);
         Assert.DoesNotContain("/practitioners", hrefs);
         Assert.DoesNotContain($"/me/feed?group={FeedGroupPolicy.EnrollmentsId}", hrefs);
-        Assert.DoesNotContain($"/me/feed?group={FeedGroupPolicy.DiscoverId}", hrefs);
+        Assert.DoesNotContain("/me/feed?group=discover", hrefs);
     }
 
     // #6944 — «Актуальне» is a dock key, not a tile: no sheet carries the bare feed route or `?group=actual`
@@ -237,7 +237,7 @@ public sealed class LauncherSheetTests : FlowOSTestContext
         // phone's second line), so the four tiles are one line at every width.
         var row = Assert.Single(rows);
         Assert.Equal(
-            [FeedGroupPolicy.DiscoverId, FeedGroupPolicy.EnrollmentsId],
+            [FeedGroupPolicy.EnrollmentsId],
             row);
     }
 
@@ -305,13 +305,13 @@ public sealed class LauncherSheetTests : FlowOSTestContext
     {
         var cut = Render(Student());
 
-        // «Досліджуйте», not «Обране»: #6368 keeps «Обране» out of the Student sheet.
+        // «Навчання», not «Обране»: #6368 keeps «Обране» out of the Student sheet.
         var discover = cut.FindAll("a.ws-tile")
-            .Single(a => a.GetAttribute("href") == $"/me/feed?group={FeedGroupPolicy.DiscoverId}");
+            .Single(a => a.GetAttribute("href") == $"/me/feed?group={FeedGroupPolicy.EnrollmentsId}");
 
         Assert.Equal("workspace_tile_open", discover.GetAttribute("data-track-click"));
         Assert.Equal("student", discover.GetAttribute("data-track-click-facet"));
-        Assert.Equal(FeedGroupPolicy.DiscoverId, discover.GetAttribute("data-track-click-tile"));
+        Assert.Equal(FeedGroupPolicy.EnrollmentsId, discover.GetAttribute("data-track-click-tile"));
     }
 
     [Fact]
@@ -334,8 +334,8 @@ public sealed class LauncherSheetTests : FlowOSTestContext
     {
         var cut = Render(Student());
 
-        Assert.Equal(2, TileHrefs(cut).Count);
-        Assert.Equal(4, cut.FindAll("a.ws-tile").Count);
+        Assert.Single(TileHrefs(cut));
+        Assert.Equal(3, cut.FindAll("a.ws-tile").Count);
         Assert.Empty(cut.FindAll("section.ws-up"));
         Assert.Empty(cut.FindAll(".fc-card"));
     }
@@ -393,12 +393,12 @@ public sealed class LauncherSheetTests : FlowOSTestContext
     public void OverAFeedCell_ThatCellsTile_IsCurrent_AndNoOther()
     {
         var parameters = Student();
-        Services.GetRequiredService<NavigationManager>().NavigateTo($"me/feed?group={FeedGroupPolicy.DiscoverId}");
+        Services.GetRequiredService<NavigationManager>().NavigateTo($"me/feed?group={FeedGroupPolicy.EnrollmentsId}");
 
         var cut = Render(parameters);
 
         var current = cut.FindAll("a.ws-tile[aria-current=page]");
-        Assert.Equal($"/me/feed?group={FeedGroupPolicy.DiscoverId}", Assert.Single(current).GetAttribute("href"));
+        Assert.Equal($"/me/feed?group={FeedGroupPolicy.EnrollmentsId}", Assert.Single(current).GetAttribute("href"));
         Assert.Contains("is-current", current[0].GetAttribute("class") ?? string.Empty);
     }
 

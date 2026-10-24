@@ -3,20 +3,22 @@
 | field | value |
 |---|---|
 | **Route** | `/discover` — **a redirect, not a page** |
-| **Page file** | `src/Web/FlowOS.Web/Components/Pages/DiscoverPage.razor` (14 lines: `OnInitialized` → `NavigateTo("/me/feed?group=discover", replace: true)`) |
+| **Page file** | `src/Web/FlowOS.Web/Components/Pages/DiscoverPage.razor` (`OnInitialized` → `NavigateTo("/practitioners", replace: true)`) |
 | **Layout** | MainLayout (never rendered — the redirect fires on init) |
-| **Auth** | auth (base `[Authorize]`) |
-| **Archetype** | none — the surface is a **flow-feed group**, not a page |
-| **Canon** | [`../me/feed/spec.md`](../me/feed/spec.md) → Feed model · page-canon §6a (the Стрічка ring) |
+| **Auth** | any session (`[AllowAnonymous]`) — the catalogue it lands on is public |
+| **Archetype** | none — a redirect, not a page |
+| **Canon** | [`../practitioners/spec.md`](../practitioners/spec.md) — the page it redirects to |
 | **Эталон** | TRC-FEED-PROJECTION-001 |
 | **Board** | `canvas/PractitionersPhone.html`, `canvas/Practitioners.html` — via [`board-index.md`](../../redesign/board-index.md); the old `mockup.html` was removed (#8174) |
-| **Status** | **retired as a page (#1986)** — Discover is a cell in the Стрічка ring. Spec rewritten 2026-07-11 (#2449), mockup rewritten 2026-08-05 (#3605). |
+| **Status** | **a redirect to `/practitioners` since #8449 (owner 2026-10-24); the student's «Discover» ring group is gone too.** Retired as a page (#1986) — Discover is a cell in the Стрічка ring. Spec rewritten 2026-07-11 (#2449), mockup rewritten 2026-08-05 (#3605). |
 
 ## What this route is
 
-**Nothing renders here.** `/discover` exists only so that inbound links written before #1986 (dashboard, profile, membership, feed-assist) still land somewhere sensible: the route redirects to `/me/feed?group=discover`, which pre-activates the **Discover cell** of the Стрічка ring.
+**Nothing renders here.** `/discover` redirects, for any session, to [`/practitioners`](../practitioners/spec.md) — the public catalogue (owner ruling 2026-10-24, #8449). It exists only so that inbound links written earlier (dashboard, profile, membership, feed-assist) still land somewhere sensible.
 
-The surface itself — browsing bookable slots across the platform, and what happens when you open one — is specified in [`pages/me/feed/spec.md`](../me/feed/spec.md), where Discover is a `FeedGroupPolicy` group like any other. It obeys the feed's row law (`FlowCard` in the `.fd` drum) and the item-open drill-in (`EventDetail`), not a grid of its own.
+Until #8449 it redirected to `/me/feed?group=discover`, the «Discover» cell of the student's Стрічка ring. **That cell is removed** — the boards no longer draw it, and it mixed old and new rows (#8451). A bookmark of `/me/feed?group=discover` lands on the feed's default group («Актуальне»), not on an error.
+
+**The signed-in person's entrance to the catalogue** is drawn on the boards, not here: «Шукати в каталозі ›» under the search card of `FeedSearch`, and «Знайти ще заняття ›» as the last row of `Actual`, `ActualStudent`, `DeskActual` and `Favorites` — both lead to `/practitioners`.
 
 ## History — why this spec used to say otherwise
 

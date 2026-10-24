@@ -111,6 +111,9 @@ public sealed class SitemapCoverageTests
         // reachable only mid-signup, from a redirect a search engine will never issue.
         ["/account/complete-phone-signup-form"] = "authentication surface, reached only mid-signup",
 
+        // #8449 — DiscoverPage.razor is [AllowAnonymous] only so the redirect reaches /practitioners for any session.
+        ["/discover"] = "redirect shim to /practitioners — answers 302, not 200; the catalogue is advertised under its own address",
+
         // Advertising an error page is the soft-404 problem inverted: it asks a crawler to index, as
         // content, a page whose entire purpose is to report that there is none.
         ["/error/403"] = "error page — never a destination",

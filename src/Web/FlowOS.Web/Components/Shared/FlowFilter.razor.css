@@ -184,7 +184,8 @@
 }
 
 .ff-card-link {
-    display: inline-block;
+    display: inline-flex;
+    align-items: center;
     min-height: 44px;
     margin-top: 14px;
     padding: 0;
@@ -195,6 +196,10 @@
     text-decoration: underline;
     text-underline-offset: 3px;
     cursor: pointer;
+}
+
+.ff-card-link + .ff-card-link {
+    margin-top: 0;
 }
 
 .ff-card-help {

@@ -1,15 +1,13 @@
 @* SPDX-License-Identifier: Apache-2.0 *@
 @page "/discover"
-@attribute [Authorize]
+@attribute [AllowAnonymous]
 @inject NavigationManager Nav
 @using Microsoft.AspNetCore.Authorization
-@using FlowOS.Web.Feed
 
-@* Discover is no longer a standalone page — it is a flow-feed group in the Стрічка ring (#1986).
-   This route is kept only as a redirect so existing inbound links (dashboard, profile, membership,
-   feed-assist) land on the feed with Discover pre-activated. *@
+@* Discover is not a page: the catalogue is /practitioners (owner 2026-10-24, #8449). The route stays only as a
+   redirect so inbound links written before that — dashboard, profile, membership, feed-assist — still land. *@
 
 @code {
     protected override void OnInitialized() =>
-        Nav.NavigateTo($"/me/feed?group={FeedGroupPolicy.DiscoverId}", replace: true);
+        Nav.NavigateTo("/practitioners", replace: true);
 }

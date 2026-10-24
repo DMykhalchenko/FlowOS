@@ -209,7 +209,7 @@ exercised, don't just delete it from this list.
 | Bucket | Routes touched (2026-08-27 round, ~28) |
 |---|---|
 | Public / anon | `/`, `/pricing`, `/error/404` (+ a real unmatched-route trigger) |
-| Top-level authenticated | `/calendar`, `/discover` (→ `/me/feed?group=discover`), `/me/notifications` |
+| Top-level authenticated | `/calendar`, `/discover` (→ `/practitioners`, any session), `/me/notifications` |
 | Student `/me/*` | `/me/feed`, `/me/event/{id}`, `/me/reflection/{id}` (→ `/me/close/{id}`), `/me/settings` |
 | Practitioner | `/practitioner/profile`(+`/edit`), `/practitioner/settings` (Безпека/Дисципліни/Практика/Довіра/Клієнти/Google Календар/Платіжна система/Підписка/Публічний фід tabs), `/practitioner/schedule`, `/practitioner/venues`, `/practitioner/collaborations`, `/practitioner/content`(+`/new`) |
 | Admin | `/admin/settings` (Студія/Приватність/Telegram-бот tabs), `/admin/memberships`(+`/new`), `/admin/notifications`, `/admin/payments`, `/admin/shop/products`(+`/new`), `/admin/gamification` |

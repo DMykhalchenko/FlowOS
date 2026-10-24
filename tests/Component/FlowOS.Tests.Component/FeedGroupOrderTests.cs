@@ -45,11 +45,11 @@ public sealed class FeedGroupOrderTests
     public void Student_Ring_IsFourCells_ActualCentred()
     {
         // ring == dock (#2903), now four (#5246 adds «Навчання» at rank 1, immediately right of Актуальне):
-        // Навчання and Discover fan out RIGHT (ranks 1, 3), Обране fans out LEFT (rank 2) — FanOutFromCentre's
+        // Навчання fans out RIGHT (rank 1), Обране fans out LEFT (rank 2) — FanOutFromCentre's
         // odd-index-right/even-index-left rule applied to StudentRankOrder.
         var ids = FeedGroupPolicy.Resolve(Student).Select(g => g.Id).ToArray();
         Assert.Equal(
-            [FeedGroupPolicy.FavoritesId, FeedGroupPolicy.ActualId, FeedGroupPolicy.EnrollmentsId, FeedGroupPolicy.DiscoverId],
+            [FeedGroupPolicy.FavoritesId, FeedGroupPolicy.ActualId, FeedGroupPolicy.EnrollmentsId],
             ids);
     }
 
@@ -113,7 +113,7 @@ public sealed class FeedGroupOrderTests
         // The layout is a function of the surviving ids, so the anchor stays centred and no gap is left.
         var bound = new[]
         {
-            FeedGroupPolicy.ActualId, FeedGroupPolicy.DiscoverId, FeedGroupPolicy.FavoritesId,
+            FeedGroupPolicy.ActualId, FeedGroupPolicy.EnrollmentsId, FeedGroupPolicy.FavoritesId,
             FeedGroupPolicy.ScheduleId, FeedGroupPolicy.StudioRelationsId, FeedGroupPolicy.NewStudentsId,
         };
 
@@ -172,7 +172,6 @@ public sealed class FeedGroupOrderTests
         Assert.DoesNotContain(FeedGroupPolicy.LearningPathsId, host); // #6954 — settings catalogue now
         Assert.DoesNotContain(FeedGroupPolicy.ContentId, host);       // #6954 — settings catalogue now
         Assert.DoesNotContain(FeedGroupPolicy.EnrollmentsId, host); // #6136 — student-only now
-        Assert.DoesNotContain(FeedGroupPolicy.DiscoverId, host);    // #6136 — student-only now
         Assert.Contains(FeedGroupPolicy.ActualId, host);
         Assert.Contains(FeedGroupPolicy.StudioId, host);
         Assert.Contains(FeedGroupPolicy.NotificationsId, host);

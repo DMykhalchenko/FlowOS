@@ -109,6 +109,7 @@
             {
                 <button type="button" class="ff-card-link" @onclick="@(() => OnSearchAll.InvokeAsync(card.Selected.FirstOrDefault()))">@Localizer["Filter.SearchAll"]</button>
             }
+            <a class="ff-card-link" href="/practitioners">@Localizer["Filter.SearchCatalogue"]</a>
             <p class="ff-card-help">@Localizer["Filter.SearchHelp"]</p>
         }
         else if (card.Kind == FilterCategoryKind.Single && card.DefaultKey is not null && card.Options.Count <= SegmentMaxOptions)

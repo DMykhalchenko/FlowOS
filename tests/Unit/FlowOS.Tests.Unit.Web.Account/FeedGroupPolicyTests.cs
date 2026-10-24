@@ -21,10 +21,10 @@ public sealed class FeedGroupPolicyTests
     {
         var groups = FeedGroupPolicy.Resolve([FlowOSRoles.Student]);
 
-        // Four cells (ring == dock, #2903 + #5246): «Актуальне» centred, «Навчання» one swipe right,
-        // «Обране» one swipe left, «Досліджуй» two swipes right.
+        // Three cells (ring == dock, #2903 + #5246; «Досліджуй» left with #8449): «Актуальне» centred,
+        // «Навчання» one swipe right, «Обране» one swipe left.
         Assert.Equal(
-            [FeedGroupPolicy.FavoritesId, FeedGroupPolicy.ActualId, FeedGroupPolicy.EnrollmentsId, FeedGroupPolicy.DiscoverId],
+            [FeedGroupPolicy.FavoritesId, FeedGroupPolicy.ActualId, FeedGroupPolicy.EnrollmentsId],
             groups.Select(g => g.Id).ToArray());
         Assert.False(groups.Single(g => g.Id == FeedGroupPolicy.FavoritesId).AllowsCreate);
     }
@@ -42,7 +42,7 @@ public sealed class FeedGroupPolicyTests
 
         Assert.Contains(FeedGroupPolicy.FavoritesId, ringIds);
         Assert.Equal(
-            [FeedGroupPolicy.DiscoverId, FeedGroupPolicy.EnrollmentsId],
+            [FeedGroupPolicy.EnrollmentsId],
             Assert.Single(rows));
     }
 
@@ -418,7 +418,7 @@ public sealed class FeedGroupPolicyTests
         Assert.Equal(15, ids.Count);
         Assert.Equal(15, ids.Distinct().Count());
         Assert.DoesNotContain(FeedGroupPolicy.EnrollmentsId, ids);
-        Assert.DoesNotContain(FeedGroupPolicy.DiscoverId, ids);
+        Assert.DoesNotContain("discover", ids);
         Assert.DoesNotContain(FeedGroupPolicy.ProUpgradeId, ids);
 
         // #7184 — one flat ring: the #2902 anchor law governs every feed group directly, so «Актуальне»

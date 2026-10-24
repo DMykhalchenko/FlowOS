@@ -347,7 +347,7 @@
                     </details>
                 }
             }
-            else if (_active?.Role is FeedRole.Discover or FeedRole.Practitioners)
+            else if (_active?.Role is FeedRole.Practitioners)
             {
                 @* Discover (#2519, page-canon §6c A) — rows are PEOPLE, not slots. Same .fd drum and the
                    same FlowCard as every other group (the card is already person-focused, #1987), but no
@@ -381,7 +381,7 @@
                 }
                 else
                 {
-                    <div class="fd" role="list" aria-label="@Localizer[_active.Role == FeedRole.Practitioners ? "Feed.GroupPractitioners" : "Feed.GroupDiscover"]" @ref="_drum">
+                    <div class="fd" role="list" aria-label="@Localizer["Feed.GroupPractitioners"]" @ref="_drum">
                         @for (var i = 0; i < rows.Count; i++)
                         {
                             var item = (PractitionerFeedItemDto)rows[i];
@@ -439,6 +439,7 @@
                                 }
                             </div>
                         }
+                        <FlowFeedCatalogueLink Label="@Localizer["Feed.FindMoreClasses"]" />
                     </div>
                 }
             }
@@ -1387,6 +1388,7 @@
                         <FeedNowMarker Descending="@NowAxisDescending(rows)" />
                     }
                     @PeriodLineAt(rows, end: true)
+                    <FlowFeedCatalogueLink Label="@Localizer["Feed.FindMoreClasses"]" />
                 </div>
 
                 @* «в календар» terminus — the feed's finite tail (#1955): end-of-feed is
@@ -1596,7 +1598,7 @@
     [CascadingParameter]
     private Task<AuthenticationState>? AuthenticationStateTask { get; set; }
 
-    // Pre-activates a feed group by id on load (e.g. the Discover redirect page → /me/feed?group=discover).
+    // Pre-activates a feed group by id on load (e.g. a link to /me/feed?group=favorites).
     [SupplyParameterFromQuery(Name = "group")]
     public string? RequestedGroup { get; set; }
 
@@ -1991,7 +1993,7 @@
     // followed-PEOPLE rows are then exempted from that same filter in Visible, below.
     // «Учні» has no period (board DeskStudents): its segments will be by attendance (D27-K5), not by when the relationship began.
     private bool HasTimelineAxis => _active is { } active && active.Role != FeedRole.Clients &&
-        (FeedDayMarkerRule.HasTimelineAxis(active.Role) || active.Role is FeedRole.Discover or FeedRole.Favorites);
+        (FeedDayMarkerRule.HasTimelineAxis(active.Role) || active.Role is FeedRole.Favorites);
 
     // A text filter (the header search's ?q=) reads the cell's WHOLE window, because that is what the
     // search counted over (CrossFeedSearch knows nothing about a visitor's period): a hit it promised must
@@ -2780,7 +2782,7 @@
                     // must still reach you — they are precisely the one you have not met yet — and they
                     // have no time to be placed at. So: whoever has a class coming soonest first, then the
                     // unscheduled, never omitted. Relevance, not the clock (page-canon §6c A).
-                    : _active.Role is FeedRole.Discover or FeedRole.Practitioners
+                    : _active.Role is FeedRole.Practitioners
                         ? [.. items.OrderByDescending(i => i is PractitionerFeedItemDto { HasUpcoming: true }).ThenBy(i => i.FeedTime)]
                     // Обране (#2820, person-first): the PEOPLE you follow first — a relationship, whoever
                     // teaches soonest leading, the unscheduled never omitted — then the CLASSES of the
@@ -2811,7 +2813,6 @@
                 FeedRole.Trust or FeedRole.TrustHistory => null,
                 // Discover (#2519): a relationship feed of PEOPLE. There is no «зараз» for a person —
                 // the row is not an event in time — so no row is marked, exactly as for «Учні».
-                FeedRole.Discover => null,
                 // Same reason as Discover: «Практики» is a relationship feed of people, and a person has
                 // no «зараз» (#2543).
                 FeedRole.Practitioners => null,

@@ -70,13 +70,6 @@ public sealed class RoleBasedFeedAssistProvider : IFeedAssistProvider
     private static readonly FeedAssistLink ChangeDisciplines = new(
         "FeedAssist.Student.ChangeDisciplines", Routes.StudentDisciplines);
 
-    // #2500 — Discover is now hard-filtered by the student's disciplines (page-canon §6c A), so an empty
-    // Discover has exactly one cause and exactly one move: the chosen practices are too narrow. The card
-    // says both. A hard filter with a silent empty state would be the worst of both worlds — the feed
-    // would look broken rather than filtered, and the student would have no way to tell the difference.
-    private static readonly FeedAssistCard DiscoverWidenDisciplines = new(
-        "search", "", "FeedAssist.Discover.EmptyTitle", Routes.StudentDisciplines);
-
     // #2724 — the studio's «Практики» cell is hard-filtered by the practices the STUDIO welcomes, exactly
     // as Discover is by the student's. Same reasoning, one cell over: a filtered cell with a generic empty
     // state looks broken rather than filtered, and the host cannot tell the difference.
@@ -157,12 +150,6 @@ public sealed class RoleBasedFeedAssistProvider : IFeedAssistProvider
         // so it is the same card, not a third one.
         (FeedRole.LeasedHalls, FeedGroupPolicy.StudioRelationsId) => new FeedAssistSet(
             [PractitionerJoinStudio]),
-
-        // Discover used to fall through to the generic «порожньо» message — acceptable when the cell was
-        // unfiltered (empty genuinely meant "nobody is teaching anything anywhere"). Under the hard
-        // discipline filter it means something entirely different and far more actionable (#2500).
-        (FeedRole.Discover, FeedGroupPolicy.DiscoverId) => new FeedAssistSet(
-            [DiscoverWidenDisciplines]),
 
         // #6502 — this cell IS the Teacher's own student roster; there is no other Teacher-facing
         // destination to offer, so a genuinely-empty NewStudents falls through to the generic

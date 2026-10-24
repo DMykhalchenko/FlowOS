@@ -1452,9 +1452,6 @@
   <data name="Feed.GroupActual" xml:space="preserve">
     <value>Актуальне</value>
   </data>
-  <data name="Feed.GroupDiscover" xml:space="preserve">
-    <value>Досліджуйте</value>
-  </data>
   <data name="Feed.GroupFavorites" xml:space="preserve">
     <value>Обране</value>
   </data>
@@ -2279,6 +2276,9 @@
   </data>
   <data name="Feed.ToCalendar" xml:space="preserve">
     <value>У календар</value>
+  </data>
+  <data name="Feed.FindMoreClasses" xml:space="preserve">
+    <value>Знайти ще заняття ›</value>
   </data>
   <data name="NotFound.PageTitle" xml:space="preserve">
     <value>Сторінку не знайдено — FlowOS</value>
@@ -5153,6 +5153,9 @@
   </data>
   <data name="Filter.SearchAll" xml:space="preserve">
     <value>Шукати в усіх стрічках →</value>
+  </data>
+  <data name="Filter.SearchCatalogue" xml:space="preserve">
+    <value>Шукати в каталозі ›</value>
   </data>
   <data name="Filter.SearchHelp" xml:space="preserve">
     <value>Шукаю в цій стрічці. «Скинути» очищає пошук разом з іншими звуженнями.</value>

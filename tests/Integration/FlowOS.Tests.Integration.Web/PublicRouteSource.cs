@@ -12,11 +12,13 @@ namespace FlowOS.Tests.Integration.Web;
 internal static class PublicRouteSource
 {
     // Public routes that answer an anonymous visitor with a redirect, by design of the page (checked 2026-10-16): the register
-    // door sends on to the sign-in sheet, and the Telegram waiting page without a pending sign-in has nothing to wait for.
+    // door sends on to the sign-in sheet, the Telegram waiting page without a pending sign-in has nothing to wait for, and
+    // /discover is a redirect to the catalogue for any session (#8449).
     public static readonly IReadOnlySet<string> KnownRedirects = new HashSet<string>(StringComparer.Ordinal)
     {
         "/account/register",
         "/account/telegram-signin/waiting",
+        "/discover",
     };
 
     public static string CultureCookie(string culture) => $".AspNetCore.Culture=c%3D{culture}%7Cuic%3D{culture}";

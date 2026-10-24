@@ -40,7 +40,6 @@ public sealed class FeedDayMarkerTests
     [Theory]
     // Relationship feeds have no time axis — "new" is a sort order, not an instant.
     [InlineData(FeedRole.NewStudents)]
-    [InlineData(FeedRole.Discover)]
     // A catalogue has no clock anywhere in it (#2512) — there is nothing to divide.
     [InlineData(FeedRole.Products)]
     public void DayMarkers_AreSilent_InCellsWithNoTimeAxis(FeedRole role)
@@ -74,7 +73,7 @@ public sealed class FeedDayMarkerTests
     {
         FeedRole[] timeless =
         [
-            FeedRole.NewStudents, FeedRole.Discover, FeedRole.Practitioners, FeedRole.Products,
+            FeedRole.NewStudents, FeedRole.Practitioners, FeedRole.Products,
             FeedRole.Favorites, FeedRole.StudentInterest, FeedRole.Trust,
         ];
 
