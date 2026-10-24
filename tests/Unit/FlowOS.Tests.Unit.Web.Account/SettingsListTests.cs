@@ -52,6 +52,15 @@ public sealed class SettingsListTests
     }
 
     [Fact]
+    public void TeacherWhoAlsoHosts_GetsTheTeacherAndSpaceRows_OnTheTeacherFacet()
+    {
+        var rows = SettingsList.VisibleFor(new SettingsTreeContext(AppFacet.Teacher, HasSpace: true, HoldsTeacher: true, HoldsHost: true));
+
+        Assert.Contains(rows, r => r.Section == SettingsSection.Teacher);
+        Assert.Contains(rows, r => r.Section == SettingsSection.Space);
+    }
+
+    [Fact]
     public void StudioEmployedTeacher_HasNoPayoutsOrPlanRow_AndTheIndependentOneHasBoth()
     {
         var employed = SettingsList.VisibleFor(Context(AppFacet.Teacher)).Select(r => r.Id).ToList();

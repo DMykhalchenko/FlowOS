@@ -25,9 +25,20 @@ public sealed record SettingsNode(
     string LabelKey,
     SettingsLabelSource LabelSource = SettingsLabelSource.Public);
 
-// What decides which categories a person sees. Section visibility is gated on the ACTIVE facet (spec → Behaviour),
-// never on held roles: a Host who also holds Teacher sees the teacher section only after switching.
-public sealed record SettingsTreeContext(AppFacet ActiveFacet, bool IsIndependentTeacher = false, bool HasSpace = false);
+// What decides which categories a person sees. A section shows when its facet is active OR the person holds the
+// role: nothing in the shell switches the facet any more (the role badge and «Ролі» group are gone, DEC-203 / #8337),
+// so gating on the active facet alone hid «Простір» from a Teacher who also hosts (#8458).
+public sealed record SettingsTreeContext(
+    AppFacet ActiveFacet,
+    bool IsIndependentTeacher = false,
+    bool HasSpace = false,
+    bool HoldsTeacher = false,
+    bool HoldsHost = false)
+{
+    public bool ShowsTeacher => HoldsTeacher || ActiveFacet == AppFacet.Teacher;
+
+    public bool ShowsSpace => (HoldsHost || ActiveFacet == AppFacet.Host) && HasSpace;
+}
 
 // The tree itself, as data. Every `?active=<id>` is globally unique across all four sections — a deep link
 // resolves to exactly one category whichever facets the person holds (spec → Behaviour), so ids that recur
@@ -169,12 +180,12 @@ public static class SettingsTree
     public static bool IsVisible(SettingsNode node, SettingsTreeContext context) => node.Section switch
     {
         SettingsSection.Account or SettingsSection.Student => true,
-        SettingsSection.Teacher => context.ActiveFacet == AppFacet.Teacher && node.Id switch
+        SettingsSection.Teacher => context.ShowsTeacher && node.Id switch
         {
             PublicFeed or TeacherPayments or TeacherSubscription => context.IsIndependentTeacher,
             _ => true,
         },
-        SettingsSection.Space => context.ActiveFacet == AppFacet.Host && context.HasSpace,
+        SettingsSection.Space => context.ShowsSpace,
         _ => false,
     };
 
