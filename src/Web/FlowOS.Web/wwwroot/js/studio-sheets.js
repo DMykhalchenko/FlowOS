@@ -1,0 +1,153 @@
+// SPDX-License-Identifier: Apache-2.0
+// #8471 — the phone sheets over the public studio page (`/s/{Slug}?sheet=sched|plans|cond[&day=…]`).
+//
+// Every sheet is always in the page (`.shs-layer`, closed ones `inert`), and the URL is its place: it is shareable and
+// opens before any circuit is up. Without this script the sheet controls are plain `<a href>`s — a page load that reloads
+// the document and, in an in-app browser where the Blazor script is not running (Instagram), throws the scroll back to the
+// top. With it, opening, closing, the day strip, the back button, Escape and a swipe down all change state in place: the
+// CSS animates it, nothing is requested, the page behind keeps its scroll.
+//
+// A plain delegated script and not a Blazor module for the reason skip-link.js is one: the public pages are static SSR and the
+// visitor may never get a circuit. It listens in the CAPTURE phase and stops the click, so Blazor's enhanced navigation does
+// not also fetch the link; on back/forward Blazor may still patch the page to the same server state, which is harmless.
+(function () {
+    'use strict';
+
+    var STATE = 'flowosStudioSheet';
+    var CLOSE_SWIPE = 60; // px of downward travel — the same threshold as sheet-swipe.js (component-canon §4d)
+
+    var opener = null;
+
+    function layers() { return document.querySelectorAll('.shs-layer'); }
+
+    function layerFor(id) { return id ? document.querySelector('.shs-layer[data-sheet="' + id + '"]') : null; }
+
+    function openLayer() { return document.querySelector('.shs-layer[data-open="true"]'); }
+
+    // A link this script owns: same page, `?sheet=<a sheet that is in the page>`.
+    function sheetOf(anchor) {
+        var url;
+        try { url = new URL(anchor.getAttribute('href'), location.href); } catch { return null; }
+        if (url.origin !== location.origin || url.pathname !== location.pathname) return null;
+        var id = url.searchParams.get('sheet');
+        return layerFor(id) ? { id: id, day: url.searchParams.get('day'), url: url } : null;
+    }
+
+    function basePath() { return location.pathname; }
+
+    function setOpen(id, returnFocusTo) {
+        var wasOpen = openLayer();
+        layers().forEach(function (layer) {
+            var on = layer.getAttribute('data-sheet') === id;
+            layer.setAttribute('data-open', on ? 'true' : 'false');
+            if (on) layer.removeAttribute('inert'); else layer.setAttribute('inert', '');
+        });
+        var now = layerFor(id);
+        if (now && !wasOpen) {
+            opener = returnFocusTo || document.activeElement;
+            var sheet = now.querySelector('.shs');
+            if (sheet) sheet.focus({ preventScroll: true });
+        } else if (!now && wasOpen) {
+            if (opener && document.contains(opener) && typeof opener.focus === 'function') opener.focus({ preventScroll: true });
+            opener = null;
+        }
+    }
+
+    function selectDay(layer, iso) {
+        if (!layer || !iso) return;
+        var panel = document.getElementById('shs-panel-' + iso);
+        if (!panel || !layer.contains(panel)) return;
+        layer.querySelectorAll('[role="tabpanel"]').forEach(function (p) { p.hidden = p !== panel; });
+        layer.querySelectorAll('a.shs-day').forEach(function (tab) {
+            var on = tab.getAttribute('data-sheet-day') === iso;
+            tab.classList.toggle('shs-day--on', on);
+            tab.setAttribute('aria-selected', on ? 'true' : 'false');
+        });
+    }
+
+    function open(target, from) {
+        selectDay(layerFor(target.id), target.day);
+        history.pushState((function () { var s = {}; s[STATE] = 1; return s; }()), '', target.url.pathname + target.url.search);
+        setOpen(target.id, from);
+    }
+
+    function close() {
+        if (!openLayer()) return;
+        // An entry this script pushed is undone with the browser's own back, so the history does not pile up
+        // «page → sheet → page»; a sheet the server rendered open (a shared link) has no entry of ours to go back to.
+        if (history.state && history.state[STATE]) {
+            history.back();
+        } else {
+            history.replaceState(history.state, '', basePath());
+            setOpen(null);
+        }
+    }
+
+    // Whatever the address bar says is the truth after back/forward.
+    function sync() {
+        var params = new URLSearchParams(location.search);
+        var id = params.get('sheet');
+        var layer = layerFor(id);
+        if (layer) selectDay(layer, params.get('day'));
+        setOpen(layer ? id : null);
+    }
+
+    document.addEventListener('click', function (e) {
+        if (e.defaultPrevented || e.button !== 0 || e.metaKey || e.ctrlKey || e.shiftKey || e.altKey) return;
+        var anchor = e.target instanceof Element ? e.target.closest('a[href]') : null;
+        if (!anchor) return;
+
+        if (anchor.classList.contains('shs-scrim')) {
+            e.preventDefault(); e.stopPropagation();
+            close();
+            return;
+        }
+
+        if (anchor.classList.contains('shs-day')) {
+            var layer = anchor.closest('.shs-layer');
+            var iso = anchor.getAttribute('data-sheet-day');
+            if (!layer || !iso) return;
+            e.preventDefault(); e.stopPropagation();
+            selectDay(layer, iso);
+            history.replaceState(history.state, '', location.pathname + '?sheet=' + layer.getAttribute('data-sheet') + '&day=' + iso);
+            return;
+        }
+
+        var target = sheetOf(anchor);
+        if (!target) return;
+        e.preventDefault(); e.stopPropagation();
+        if (openLayer()) {
+            selectDay(layerFor(target.id), target.day);
+            history.replaceState(history.state, '', target.url.pathname + target.url.search);
+            setOpen(target.id);
+        } else {
+            open(target, anchor);
+        }
+    }, true);
+
+    window.addEventListener('popstate', sync);
+
+    document.addEventListener('keydown', function (e) {
+        if (e.key === 'Escape' && openLayer()) { e.preventDefault(); close(); }
+    });
+
+    // Swipe down closes — the recogniser of sheet-swipe.js (a dominantly-downward drag of CLOSE_SWIPE that STARTED with the
+    // sheet scrolled to the top), on touch events because the sheet scrolls and the browser's scroller cancels pointer events.
+    var armed = false, x0 = 0, y0 = 0, sheetEl = null;
+    document.addEventListener('touchstart', function (e) {
+        var sheet = e.target instanceof Element ? e.target.closest('.shs-layer[data-open="true"] .shs') : null;
+        var t = e.touches[0];
+        armed = !!sheet && !!t && sheet.scrollTop <= 0;
+        sheetEl = sheet;
+        if (armed) { x0 = t.clientX; y0 = t.clientY; }
+    }, { passive: true });
+    document.addEventListener('touchend', function (e) {
+        if (!armed) return;
+        armed = false;
+        var t = e.changedTouches[0];
+        if (!t || !sheetEl) return;
+        var dx = t.clientX - x0, dy = t.clientY - y0;
+        if (dy >= CLOSE_SWIPE && Math.abs(dy) > Math.abs(dx)) close();
+    }, { passive: true });
+    document.addEventListener('touchcancel', function () { armed = false; }, { passive: true });
+}());
