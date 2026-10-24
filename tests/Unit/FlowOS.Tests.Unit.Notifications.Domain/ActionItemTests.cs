@@ -1,5 +1,6 @@
 using FlowOS.BuildingBlocks.Domain.Tenancy;
 using FlowOS.Modules.Notifications.Domain.ActionItems;
+using FlowOS.Modules.Notifications.Domain.Events;
 using FlowOS.Modules.Notifications.Domain.ValueObjects;
 using Xunit;
 
@@ -201,5 +202,58 @@ public sealed class ActionItemTests
         Assert.Equal(0, (int)ActionItemStatus.Open);
         Assert.Equal(1, (int)ActionItemStatus.Done);
         Assert.Equal(2, (int)ActionItemStatus.Expired);
+    }
+
+    // #8467 — every change a screen can see raises ONE event, so the outbox signals it; a no-op raises none.
+    [Fact]
+    public void Create_RaisesOpened_ForItsRecipient()
+    {
+        var item = Item();
+
+        var raised = Assert.IsType<ActionItemChanged>(Assert.Single(item.DomainEvents));
+        Assert.Equal(ActionItemChange.Opened, raised.Change);
+        Assert.Equal(Teacher.ToString(), raised.RecipientRef);
+        Assert.Equal(item.Id, raised.ActionItemId);
+        Assert.Equal(item.TenantId, raised.TenantId);
+    }
+
+    [Fact]
+    public void Resolve_RaisesResolved_OnceNotOnRepeat()
+    {
+        var item = Item();
+        item.ClearDomainEvents();
+
+        item.Resolve(Now);
+        item.Resolve(Now);
+
+        Assert.Equal(ActionItemChange.Resolved, Assert.IsType<ActionItemChanged>(Assert.Single(item.DomainEvents)).Change);
+    }
+
+    [Fact]
+    public void CloseAsExpired_AndExpire_RaiseExpired_OnceNotOnRepeat()
+    {
+        var closed = Item();
+        var swept = Item(deadline: Now.AddHours(1));
+        closed.ClearDomainEvents();
+        swept.ClearDomainEvents();
+
+        closed.CloseAsExpired(Now);
+        closed.CloseAsExpired(Now);
+        swept.Expire(Now.AddHours(2));
+        swept.Expire(Now.AddHours(2));
+
+        Assert.Equal(ActionItemChange.Expired, Assert.IsType<ActionItemChanged>(Assert.Single(closed.DomainEvents)).Change);
+        Assert.Equal(ActionItemChange.Expired, Assert.IsType<ActionItemChanged>(Assert.Single(swept.DomainEvents)).Change);
+    }
+
+    [Fact]
+    public void AnExpireThatIsNotDue_RaisesNothing()
+    {
+        var item = Item(deadline: Now.AddHours(1));
+        item.ClearDomainEvents();
+
+        item.Expire(Now);
+
+        Assert.Empty(item.DomainEvents);
     }
 }

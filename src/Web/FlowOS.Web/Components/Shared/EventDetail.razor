@@ -3423,6 +3423,9 @@ else if (payOptions.Length == 1)
         if (!result.IsSuccess)
             _notice = Localizer["Detail.MarkPresentFailed"];
         await LoadRosterAsync();
+        // #8467 — a mark closes the person's «mark attendance» item; the feed behind the sheet re-reads its open actions.
+        if (result.IsSuccess)
+            await OnBookingChanged.InvokeAsync();
     }
 
     private async Task MarkAbsentAsync(FlowOS.Web.Attendance.RosterRowDto row)
@@ -3452,6 +3455,9 @@ else if (payOptions.Length == 1)
         if (result.Kind == FlowOS.Web.Attendance.SealOccurrenceResultKind.HasPendingParts)
             _notice = Localizer["Detail.PendingParticipants"];
         await LoadRosterAsync();
+        // #8467 — sealing closes the «mark attendance» item of the class; the feed behind the sheet re-reads its open actions.
+        if (result.Kind is FlowOS.Web.Attendance.SealOccurrenceResultKind.Sealed or FlowOS.Web.Attendance.SealOccurrenceResultKind.AlreadySealed)
+            await OnBookingChanged.InvokeAsync();
     }
 
     // ── #3932 (#3241 slice c) — walk-ins ────────────────────────────────────────────────────────────

@@ -5161,6 +5161,88 @@ public sealed class EventDetailPageTests : FlowOSTestContext
         Assert.Equal(1, _attendanceClient.RecordPartNotFulfilledCalls);
     }
 
+    private int _bookingChangedCalls;
+
+    // The same sheet as OpenConductSheet, rendered as the EventDetail the feed hosts — so the callback it reports to is observable.
+    private IRenderedComponent<CascadingValue<Task<AuthenticationState>>> OpenConductSheetInTheFeed(Guid id, Guid tenantId, Guid? viewerActor = null)
+    {
+        ActivateHostFacet();
+        var cut = Render<CascadingValue<Task<AuthenticationState>>>(ps => ps
+            .Add(p => p.Value, Task.FromResult(new AuthenticationState(HostUser(viewerActor ?? Guid.NewGuid(), tenantId))))
+            .AddChildContent<FlowOS.Web.Components.Shared.EventDetail>(cps => cps
+                .Add(p => p.SlotId, id)
+                .Add(p => p.OnBookingChanged, EventCallback.Factory.Create(this, () => _bookingChangedCalls++))));
+
+        var dock = Services.GetRequiredService<ShellDockState>();
+        cut.WaitForAssertion(() => Assert.Contains(dock.AllKeys(), k => k.Label == "Run the class"));
+        cut.InvokeAsync(() => dock.AllKeys().First(k => k.Label == "Run the class").OnClick.InvokeAsync());
+        return cut;
+    }
+
+    // #8467 — a mark and a seal close the «mark attendance» item, and the feed behind the sheet re-reads its open actions: the sheet reports
+    // the change to its host, as every other booking step in it already does. A failed or refused step changes nothing and reports nothing.
+    [Fact]
+    public void ConductSheet_AMarkThatSucceeds_TellsTheHostScreenToReReadTheOpenActions()
+    {
+        var id = Guid.NewGuid();
+        var tenantId = Guid.NewGuid();
+        UseClient(new EventDetailViewModel(id, "Ранкова Hatha", Start, Start.AddHours(1), "My Studio", tenantId, "Олена", null, 8, 4, "BookingOpen", null, null));
+        _attendanceClient.NextRoster = new(FlowOS.Web.Attendance.RosterStateKind.Open, Guid.NewGuid(),
+        [
+            new(FlowOS.Modules.Attendance.Domain.ValueObjects.ActRole.Student, Guid.NewGuid(), "Марта Дорошенко", FlowOS.Modules.Attendance.Domain.ValueObjects.PartFulfilment.Pending),
+        ], []);
+        var cut = OpenConductSheetInTheFeed(id, tenantId);
+        cut.WaitForAssertion(() => Assert.Single(cut.FindAll("button"), b => b.TextContent.Contains("Present")));
+        var before = _bookingChangedCalls;
+
+        cut.FindAll("button").Single(b => b.TextContent.Contains("Present")).Click();
+
+        cut.WaitForAssertion(() => Assert.Equal(before + 1, _bookingChangedCalls));
+    }
+
+    [Fact]
+    public void ConductSheet_AMarkThatFails_DoesNotTellTheHostScreen()
+    {
+        var id = Guid.NewGuid();
+        var tenantId = Guid.NewGuid();
+        UseClient(new EventDetailViewModel(id, "Ранкова Hatha", Start, Start.AddHours(1), "My Studio", tenantId, "Олена", null, 8, 4, "BookingOpen", null, null));
+        _attendanceClient.NextRoster = new(FlowOS.Web.Attendance.RosterStateKind.Open, Guid.NewGuid(),
+        [
+            new(FlowOS.Modules.Attendance.Domain.ValueObjects.ActRole.Student, Guid.NewGuid(), "Марта Дорошенко", FlowOS.Modules.Attendance.Domain.ValueObjects.PartFulfilment.Pending),
+        ], []);
+        _attendanceClient.NextActionResult = FlowOS.Web.Attendance.RosterActionResult.Success();
+        var cut = OpenConductSheetInTheFeed(id, tenantId);
+        cut.WaitForAssertion(() => Assert.Single(cut.FindAll("button"), b => b.TextContent.Contains("Present")));
+        var before = _bookingChangedCalls;
+        _attendanceClient.NextActionResult = FlowOS.Web.Attendance.RosterActionResult.Failed("attendance.refused");
+
+        cut.FindAll("button").Single(b => b.TextContent.Contains("Present")).Click();
+
+        cut.WaitForAssertion(() => Assert.Equal(1, _attendanceClient.RecordStudentPresentCalls));
+        Assert.Equal(before, _bookingChangedCalls);
+    }
+
+    [Fact]
+    public async Task ConductSheet_Seal_Sealed_TellsTheHostScreen_AndPendingPartsDoesNot()
+    {
+        var id = Guid.NewGuid();
+        var tenantId = Guid.NewGuid();
+        UseClient(new EventDetailViewModel(id, "Ранкова Hatha", Start, Start.AddHours(1), "My Studio", tenantId, "Олена", null, 8, 4, "BookingOpen", null, null));
+        _attendanceClient.NextRoster = new(FlowOS.Web.Attendance.RosterStateKind.Open, Guid.NewGuid(), [], []);
+        var cut = OpenConductSheetInTheFeed(id, tenantId);
+        var dock = Services.GetRequiredService<ShellDockState>();
+        cut.WaitForAssertion(() => Assert.Contains(dock.AllKeys(), k => k.Label == "Finish the class"));
+        var before = _bookingChangedCalls;
+
+        _attendanceClient.NextSealResult = FlowOS.Web.Attendance.SealOccurrenceResultKind.HasPendingParts;
+        await cut.InvokeAsync(() => dock.AllKeys().First(k => k.Label == "Finish the class").OnClick.InvokeAsync());
+        Assert.Equal(before, _bookingChangedCalls);
+
+        _attendanceClient.NextSealResult = FlowOS.Web.Attendance.SealOccurrenceResultKind.Sealed;
+        await cut.InvokeAsync(() => dock.AllKeys().First(k => k.Label == "Finish the class").OnClick.InvokeAsync());
+        Assert.Equal(before + 1, _bookingChangedCalls);
+    }
+
     [Fact]
     public async Task ConductSheet_Seal_HasPendingParts_ShowsFriendlyNotice_NotError()
     {

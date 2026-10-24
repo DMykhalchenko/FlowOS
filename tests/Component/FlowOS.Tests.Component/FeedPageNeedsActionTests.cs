@@ -86,6 +86,42 @@ public sealed class FeedPageNeedsActionTests : FlowOSTestContext
         cut.WaitForAssertion(() => Assert.Equal("Ранкова хатха", cut.Find(".na-name").TextContent));
     }
 
+    private ValueTask ActionItemChangedFor(FlowOS.BuildingBlocks.Application.LiveSignals.LiveSignalScope scope) => LiveBroker.PublishAsync(
+        scope,
+        new FlowOS.BuildingBlocks.Application.LiveSignals.LiveSignal(FlowOS.BuildingBlocks.Application.LiveSignals.LiveSignalKind.ActionItemChanged, Guid.NewGuid()),
+        CancellationToken.None);
+
+    // #8467 — an item closed elsewhere (another device, the seal, the expiry sweep) leaves the open feed with no navigation.
+    [Fact]
+    public async Task AnItemClosedElsewhere_LeavesTheOpenFeed_OnItsActionItemChangedSignal()
+    {
+        var actor = Guid.NewGuid();
+        var client = new SequencedActionItems(
+            () => Task.FromResult<IReadOnlyList<ActionItemRow>>([OpenRow("Ранкова хатха")]),
+            () => Task.FromResult<IReadOnlyList<ActionItemRow>>([]));
+        var cut = RenderFeed(FeedGroupPolicy.ActualId, client, actor);
+        cut.WaitForAssertion(() => Assert.Equal("Ранкова хатха", cut.Find(".na-name").TextContent));
+
+        await ActionItemChangedFor(FlowOS.BuildingBlocks.Application.LiveSignals.LiveSignalScope.ForActor(new PlatformActorId(actor)));
+
+        cut.WaitForAssertion(() => Assert.Empty(cut.FindAll(".na-row")));
+    }
+
+    // A space's item is signalled to the studio's tenant, so an administrator's open feed re-reads too.
+    [Fact]
+    public async Task ASpacesItemClosing_ReReadsTheOpenFeedOfThatStudiosPeople()
+    {
+        var client = new SequencedActionItems(
+            () => Task.FromResult<IReadOnlyList<ActionItemRow>>([OpenRow("Ранкова хатха")]),
+            () => Task.FromResult<IReadOnlyList<ActionItemRow>>([]));
+        var cut = RenderFeed(FeedGroupPolicy.ActualId, client);
+        cut.WaitForAssertion(() => Assert.Equal("Ранкова хатха", cut.Find(".na-name").TextContent));
+
+        await ActionItemChangedFor(FlowOS.BuildingBlocks.Application.LiveSignals.LiveSignalScope.ForTenant(new TenantId(TenantGuid)));
+
+        cut.WaitForAssertion(() => Assert.Empty(cut.FindAll(".na-row")));
+    }
+
     // The slower, older read must not overwrite the newer rows.
     [Fact]
     public async Task TheNewestReadWins_WhenAnOlderOneLandsLater()
