@@ -122,7 +122,9 @@ public sealed record StudioPublicConditionItem(
     // D16-S4 (DEC-359) — what the space does with a class when an alarm sounds: the outcome by NAME and, for
     // «Пауза й укриття» only, the threshold after which the class is moved. The «Умови» sheet draws them.
     string? ShelterOutcome = null,
-    int? ShelterTransferAfterMinutes = null);
+    int? ShelterTransferAfterMinutes = null,
+    // The owner's own words for the alarm (up to 300 characters, DEC-359) — drawn under the rule on the «Умови» sheet.
+    string? ShelterNote = null);
 
 // D16-S3 / DEC-371 — one external place near the studio, by the kind's NAME. Only the metro today; a distance in metres.
 public sealed record StudioPublicNearby(string Kind, int Metres);
@@ -373,7 +375,7 @@ public sealed class StudioPublicHomeClient : IStudioPublicHomeClient
                     g.Name,
                     g.Items.Select(i => new StudioPublicConditionItem(
                         i.Key, i.Name, i.IsOwn, i.Hours, i.Floor, i.Choice, i.ShelterWhere, i.ShelterMinutes,
-                        i.ShelterOutcome, i.ShelterTransferAfterMinutes)).ToList(),
+                        i.ShelterOutcome, i.ShelterTransferAfterMinutes, i.ShelterNote)).ToList(),
                     g.Missing))
                 .ToList());
     }

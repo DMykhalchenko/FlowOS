@@ -17,9 +17,9 @@ public sealed class StudioConditionsSheetTests : FlowOSTestContext
         new("Demo Studio", Slug, street, locality, null, null, [], [], [], Conditions: conditions, Nearby: nearby);
 
     private static StudioPublicConditionItem Shelter(
-        int? minutes = 2, string? outcome = "PauseAndShelter", int? transfer = 45, string? where = "підвал") =>
+        int? minutes = 2, string? outcome = "PauseAndShelter", int? transfer = 45, string? where = "підвал", string? note = null) =>
         new("safety.shelter", "Укриття", IsOwn: false, ShelterWhere: where, ShelterMinutes: minutes,
-            ShelterOutcome: outcome, ShelterTransferAfterMinutes: transfer);
+            ShelterOutcome: outcome, ShelterTransferAfterMinutes: transfer, ShelterNote: note);
 
     private static StudioPublicConditions Some(StudioPublicConditionItem? shelter = null) => new(
     [
@@ -105,6 +105,19 @@ public sealed class StudioConditionsSheetTests : FlowOSTestContext
         Assert.Equal("we move it, the payment is kept", rows[1].QuerySelector(".scs-value")!.TextContent);
     }
 
+    // Owner 2026-10-24: the space's own note on the alarm is shown, muted, as a second line under «Правило».
+    [Fact]
+    public void Alarm_TheSpacesNote_IsAMutedLineUnderTheRule_AndAbsentWhenThereIsNone()
+    {
+        var withNote = Render(Home(Some(Shelter(note: "Йдемо в підвал, двері зліва від входу"))));
+        var list = withNote.FindAll(".scs-group").Last().NextElementSibling!;
+        Assert.Equal(["scs-row", "scs-note", "scs-row"], list.Children.Select(c => c.ClassList.First()));
+        Assert.Equal("Йдемо в підвал, двері зліва від входу", list.QuerySelector(".scs-note")!.TextContent);
+
+        Assert.Empty(Render(Home(Some(Shelter(note: null)))).FindAll(".scs-note"));
+        Assert.Empty(Render(Home(Some(Shelter(note: "   ")))).FindAll(".scs-note"));
+    }
+
     // The control for the test above: the threshold belongs to «Пауза й укриття» only.
     [Theory]
     [InlineData("ContinueOnSite", "we continue on site")]
@@ -132,14 +145,13 @@ public sealed class StudioConditionsSheetTests : FlowOSTestContext
     }
 
     [Fact]
-    public void Address_HasTheLocalityAndTheLiftsFloor_AndARouteLinkByAddress()
+    public void Address_HasTheLocality_NotTheLiftsFloor_AndARouteLinkByAddress()
     {
         var cut = Render(Home(Some()));
 
         Assert.Equal("вул. Сагайдачного, 12", cut.Find(".scs-street").TextContent);
-        var second = cut.Find(".scs-locality").TextContent;
-        Assert.Contains("Поділ", second);
-        Assert.Contains("2", second);
+        // The lift of Some() is on floor 2; a floor is a field of the address (#8443), not the lift's.
+        Assert.Equal("Поділ", cut.Find(".scs-locality").TextContent);
         var href = cut.Find("a.scs-route").GetAttribute("href")!;
         Assert.StartsWith("https://www.google.com/maps/dir/?api=1&destination=", href);
         Assert.Contains(Uri.EscapeDataString("вул. Сагайдачного, 12, Поділ"), href);
