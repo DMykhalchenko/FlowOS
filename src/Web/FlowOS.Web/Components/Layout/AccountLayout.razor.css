@@ -92,6 +92,25 @@
         color: var(--sumi);
     }
 
+    /* The subtitle under the title (boards: 16/1.45, sumi-2, 10px under the title). */
+    .account-card-body ::deep h1 + p {
+        margin: 10px 0 0;
+        font-size: 16px;
+        line-height: 1.45;
+        color: var(--sumi-2);
+        text-align: left;
+    }
+
+    /* The logo stands at the right when the page draws «‹ Назад» top-left (.account-back, app.css — EmailSignIn, CheckMail). */
+    .account-card:has(.account-back) .account-card-top {
+        justify-content: flex-end;
+    }
+
+    /* The logo took the right corner, so the language/theme cluster steps left of it (the boards draw no cluster there). */
+    .account-card:has(.account-back) ::deep .auth-util {
+        right: 104px;
+    }
+
     /* The language/theme cluster rides the header row, at the right (the boards draw UA·EN there). It stays a page
        composition (#3850) — only where it sits is the layout's. */
     .account-card ::deep .auth-util {
@@ -161,7 +180,8 @@
             line-height: normal;
         }
 
-        .account-card ::deep .auth-util {
+        .account-card ::deep .auth-util,
+        .account-card:has(.account-back) ::deep .auth-util {
             top: 14px;
             right: 20px;
         }

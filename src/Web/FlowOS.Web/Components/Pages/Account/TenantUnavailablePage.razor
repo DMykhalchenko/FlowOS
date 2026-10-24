@@ -9,17 +9,6 @@
 <PageTitle>@Localizer["TenantUnavailable.PageTitle"] — FlowOS</PageTitle>
 
 <div class="tu-page">
-    <div class="tu-icon-wrap tu-icon-wrap--@_state" aria-hidden="true">
-        @if (_state == "setup-incomplete")
-        {
-            <FlowIcon Name="warning-triangle" Size="32" />
-        }
-        else
-        {
-            <FlowIcon Name="forbidden" Size="32" />
-        }
-    </div>
-
     @if (_state == "setup-incomplete")
     {
         <h1 class="tu-title">@Localizer["TenantUnavailable.SetupIncomplete.Title"]</h1>

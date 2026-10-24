@@ -7,29 +7,6 @@
     padding: var(--space-2) 0 var(--space-3);
 }
 
-.tu-icon-wrap {
-    width: 64px;
-    height: 64px;
-    border-radius: 50%;
-    display: inline-flex;
-    align-items: center;
-    justify-content: center;
-    flex-shrink: 0;
-}
-
-/* #3595 — suspended is an error state, so it takes the error tone (--rose-ink) rather than the
-   --fire element colour; that also keeps it distinct from the warning sibling below. */
-.tu-icon-wrap--suspended {
-    background: color-mix(in srgb, var(--rose) 12%, var(--paper));
-    color: var(--rose-ink);
-}
-
-.tu-icon-wrap--setup-incomplete {
-    background: color-mix(in srgb, var(--ouchre, #c87941) 12%, var(--paper));
-    color: var(--ouchre-ink, #c87941);
-}
-
-
 .tu-body {
     font-family: var(--sans);
     font-size: 16px;

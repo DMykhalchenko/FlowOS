@@ -420,6 +420,35 @@ a {
     border-radius: 4px;
 }
 
+/* «‹ Назад» top-left of the account frame, where the boards (EmailSignIn, CheckMail) draw it; AccountLayout moves the logo right (#8433). */
+.account-back {
+    position: absolute;
+    top: 2px;
+    left: 0;
+    display: flex;
+    align-items: center;
+    gap: 4px;
+    height: 44px;
+    font-size: 15px;
+    font-weight: 600;
+    color: var(--take-ink);
+    text-decoration: none;
+}
+
+/* At 1440 the card has no header row (DeskSignIn): the way back stands in the flow above the title. */
+@media (min-width: 768px) {
+    .account-back {
+        position: static;
+        height: 36px;
+    }
+}
+
+.account-back:focus-visible {
+    outline: var(--focus-ring);
+    outline-offset: var(--focus-ring-offset);
+    border-radius: 4px;
+}
+
 .auth-dock {
     position: fixed;
     left: 50%;
