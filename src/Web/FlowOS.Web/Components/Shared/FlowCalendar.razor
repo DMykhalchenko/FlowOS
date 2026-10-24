@@ -1,6 +1,7 @@
 @* SPDX-License-Identifier: Apache-2.0 *@
 @typeparam TItem where TItem : IEventFeedItem
 @using System.Globalization
+@using System.Text.Json
 @using FlowOS.Web.Feed
 @inject FlowOS.Web.Scheduling.StudioTime StudioTime
 @inject FlowOS.BuildingBlocks.Application.Releases.IReleaseFlagGate ReleaseGate
@@ -1127,6 +1128,7 @@
             await LoadAsync();
         else
             Rebuild();
+        await SaveFilterPrefAsync();
     }
 
     // «Скинути»: the filter's own categories back to their defaults (D13-F5); the old «Завершені / Закриті» tags are not the filter's and are not touched.
@@ -1142,6 +1144,7 @@
             await LoadAsync();
         else
             Rebuild();
+        await SaveFilterPrefAsync();
     }
 
     private static bool IsClosed(TItem item) => item.RunAttendedCount is not null;
@@ -1654,6 +1657,7 @@
         {
             _textRead = true;
             await ReadTextPrefAsync();
+            await ReadFilterPrefAsync();
         }
 
         if (_focusPanelOnRender && _panelDay is not null)
@@ -1694,6 +1698,55 @@
                 _showText = true;
                 StateHasChanged();
             }
+        }
+        catch (JSException) { }
+        catch (JSDisconnectedException) { }
+    }
+
+    // #8459 — the filter row's choices are a device setting: restored once per mount, saved on every change. A failed or blocked read means nothing chosen.
+    private sealed record StoredFilter(string[]? Roles, string[]? Formats, string[]? Statuses, string[]? Disciplines);
+
+    private async Task ReadFilterPrefAsync()
+    {
+        try
+        {
+            var module = await PrefsModuleAsync();
+            var json = await module.InvokeAsync<string?>("getFilter");
+            if (string.IsNullOrEmpty(json))
+                return;
+            var stored = JsonSerializer.Deserialize<StoredFilter>(json, JsonSerializerOptions.Web);
+            if (stored is null || Narrowed)
+                return;
+            foreach (var key in (stored.Roles ?? []).Where(k => LoadFollowed is not null || k != FollowingKey))
+                _roles.Add(key);
+            foreach (var key in stored.Formats ?? [])
+                _formats.Add(key);
+            foreach (var key in stored.Statuses ?? [])
+                _statuses.Add(key);
+            foreach (var key in stored.Disciplines ?? [])
+                _disciplines.Add(key);
+            if (!Narrowed)
+                return;
+            // «Стежу» is read only while it is on: a restored one changes what the window holds, not only what shows.
+            if (FollowingOn)
+                await LoadAsync();
+            else
+                Rebuild();
+            StateHasChanged();
+        }
+        catch (JSException) { }
+        catch (JSDisconnectedException) { }
+        catch (JsonException) { }
+    }
+
+    private async Task SaveFilterPrefAsync()
+    {
+        try
+        {
+            var module = await PrefsModuleAsync();
+            var json = JsonSerializer.Serialize(
+                new StoredFilter([.. _roles], [.. _formats], [.. _statuses], [.. _disciplines]), JsonSerializerOptions.Web);
+            await module.InvokeVoidAsync("setFilter", json);
         }
         catch (JSException) { }
         catch (JSDisconnectedException) { }

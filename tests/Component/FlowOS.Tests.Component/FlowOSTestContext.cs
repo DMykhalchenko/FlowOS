@@ -147,6 +147,9 @@ public abstract class FlowOSTestContext : BunitContext
         // #8201 — the week grid's visible hours are «auto» unless a test plans getHours itself.
         calendarPrefs.Setup<string?>("getHours").SetResult(null);
         calendarPrefs.SetupVoid("setHours", _ => true).SetVoidResult();
+        // #8459 — the calendar filter starts empty and its save is accepted unless a test plans them itself.
+        calendarPrefs.Setup<string?>("getFilter").SetResult(null);
+        calendarPrefs.SetupVoid("setFilter", _ => true).SetVoidResult();
         // SocialLinks (#7051) asks for focus on the field a key click just opened; any body that hosts it (the personal
         // and studio profile) would otherwise fail on an unplanned import the moment a test opens a key.
         JSInterop.SetupModule($"./js/social-links.js?v={FlowOS.Web.AssetVersion.Current}").Mode = JSRuntimeMode.Loose;
