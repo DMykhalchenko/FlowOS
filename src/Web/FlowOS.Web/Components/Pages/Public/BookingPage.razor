@@ -116,145 +116,156 @@ else if (_state == BookState.Loading || Slot is null)
 }
 else if (_state == BookState.SignInRequired)
 {
-    @* #5030 — an anonymous visitor keeps the thread they clicked: the card names the class, when, where
-       and how much before anything asks them to do anything else, instead of the bare sign-in form #5030
-       reported (738 chars, zero occurrences of the class name or its price).
-       #6215 — the wall itself is gone: booking no longer requires an ACCOUNT, only a proven phone
-       (#5317's escape, DEC-116/DEC-117's Telegram-first/SMS-reserve order via #6214's verification
-       commands). This state now renders the guest form + OTP step instead of a sign-in link; an existing
-       account is still one click away via the link at the bottom of the form. *@
-    <div class="bk-shell" data-track-event="@(_interactive ? "begin_booking" : null)">
-        <a class="bk-back-link" href="/s/@Slug/classes">@Localizer["Booking.BackToClasses"]</a>
+    @* #8391 — SpaceBook / SpaceBookCode (D19-R2, DEC-240): a guest books in ONE sheet over the dimmed space —
+       class, teacher, the time range, the payment way, name and phone side by side, the account switch, and a
+       button that names its consequence. It replaces the page of #5030/#6215: the same state, the same
+       phone-then-code flow, drawn as the board draws it. The scrim is the way back to the schedule.
+       #6215 — booking needs no ACCOUNT, only a proven phone (#5317's escape, DEC-116/DEC-117); an existing
+       account is one link under the button. *@
+    <div class="bk-sheet-page" data-track-event="@(_interactive ? "begin_booking" : null)">
+        <a class="bk-sheet-scrim" href="/s/@Slug/classes" aria-label="@Localizer["Booking.BackToClasses"]"
+           style="@(string.IsNullOrWhiteSpace(Slot.ImageUrl) ? null : $"background-image: url('{Slot.ImageUrl}')")">
+            <span class="bk-sheet-studio">@Slot.StudioName</span>
+        </a>
 
-        <div class="bk-slot-card">
-            @SlotCover
-            @SlotPeople
-            <div class="bk-slot-title">@Slot.Title</div>
-            @SlotFacts
-            @SlotAux(false)
-            @DescriptionBlock
-        </div>
+        <section class="bk-sheet" aria-labelledby="bk-sheet-title">
+            <div class="bk-sheet-grip" aria-hidden="true"></div>
+            <h1 class="bk-sheet-title" id="bk-sheet-title">@Slot.Title</h1>
+            @if (Slot.InstructorName is { } sheetTeacher && !string.IsNullOrWhiteSpace(sheetTeacher))
+            {
+                <p class="bk-sheet-sub bk-slot-teacher">@sheetTeacher</p>
+            }
+            <div class="bk-sheet-when">
+                <span class="bk-sheet-time">@StudioTime.ToDisplay(Slot.StartUtc).ToString("HH:mm") – @StudioTime.ToDisplay(Slot.EndUtc).ToString("HH:mm")</span>
+                <span class="bk-sheet-date">@StudioTime.ToDisplay(Slot.StartUtc).ToString("ddd, d MMM", System.Globalization.CultureInfo.CurrentUICulture)</span>
+            </div>
 
-        @if (_guestErrorKey is not null)
-        {
-            <div class="bk-error-box @(_guestErrorKey == "phone_claim_sent" ? "bk-error-box--info" : null)" role="@(_guestErrorKey == "phone_claim_sent" ? "status" : "alert")">
-                <p>
-                    @GuestErrorMessage
-                    @if (GuestRefusalSignInUrl is { } refusalSignIn)
+            @if (_guestErrorKey is not null)
+            {
+                <div class="bk-error-box @(_guestErrorKey == "phone_claim_sent" ? "bk-error-box--info" : null)" role="@(_guestErrorKey == "phone_claim_sent" ? "status" : "alert")">
+                    <p>
+                        @GuestErrorMessage
+                        @if (GuestRefusalSignInUrl is { } refusalSignIn)
+                        {
+                            @(" ")<a href="@refusalSignIn">@Localizer["Booking.SignInCta"]</a>
+                        }
+                    </p>
+                </div>
+            }
+
+            @if (_guestStep == GuestStep.Phone)
+            {
+                @* The payment way, name and phone in one sheet (D19-R2). Which fields a number needs depends on
+                   whether it already has an account, and that is only known on submit: a number with an account
+                   signs in and its name is ignored, a new one needs the name (flowos-ops#2085, #6230). *@
+                <div class="bk-guest-form">
+                    @if (IsPriced && _guestRegister)
                     {
-                        @(" ")<a href="@refusalSignIn">@Localizer["Booking.SignInCta"]</a>
+                        @* #7408 — the payment way (DEC-240). Priced slots only, and only on the account-creating
+                           flow (the account switch on); the CRM-only path keeps its minimal auto-resolve. The
+                           choice is optimistic here and re-checked post-OTP (D19-C5) — a «безкоштовно» that has
+                           lapsed reconciles to the full price before any confirmation, never a silent charge. *@
+                        <div class="bk-sheet-label" id="bk-way-label">@Localizer["Booking.Way.Label"]</div>
+                        <div class="bk-pay-ways" role="radiogroup" aria-labelledby="bk-way-label">
+                            <button type="button" role="radio" aria-checked="@(_payWay == FlowOS.Web.Booking.PaymentChoice.FirstFree ? "true" : "false")"
+                                    class="bk-pay-way @(_payWay == FlowOS.Web.Booking.PaymentChoice.FirstFree ? "is-selected" : "")"
+                                    @onclick="@(() => _payWay = FlowOS.Web.Booking.PaymentChoice.FirstFree)">
+                                <span class="bk-pay-way-dot" aria-hidden="true"></span>
+                                <span class="bk-pay-way-name">@Localizer["Booking.Way.FirstFree"]</span>
+                                <span class="bk-pay-way-amount bk-pay-way-amount--free">@Localizer["Booking.Way.FirstFreeAmount"]</span>
+                            </button>
+                            <button type="button" role="radio" aria-checked="@(_payWay == FlowOS.Web.Booking.PaymentChoice.Single ? "true" : "false")"
+                                    class="bk-pay-way @(_payWay == FlowOS.Web.Booking.PaymentChoice.Single ? "is-selected" : "")"
+                                    @onclick="@(() => _payWay = FlowOS.Web.Booking.PaymentChoice.Single)">
+                                <span class="bk-pay-way-dot" aria-hidden="true"></span>
+                                <span class="bk-pay-way-name">@Localizer["Booking.Way.Single"]</span>
+                                <span class="bk-pay-way-amount">@PriceDisplay</span>
+                            </button>
+                            <button type="button" role="radio" aria-checked="@(_payWay == FlowOS.Web.Booking.PaymentChoice.Membership ? "true" : "false")"
+                                    class="bk-pay-way @(_payWay == FlowOS.Web.Booking.PaymentChoice.Membership ? "is-selected" : "")"
+                                    @onclick="@(() => _payWay = FlowOS.Web.Booking.PaymentChoice.Membership)">
+                                <span class="bk-pay-way-dot" aria-hidden="true"></span>
+                                <span class="bk-pay-way-name">@Localizer["Booking.Way.Membership"]</span>
+                            </button>
+                        </div>
                     }
-                </p>
-            </div>
-        }
 
-        @if (_guestStep == GuestStep.Phone)
-        {
-            @* #6230 — Phase 1, the phone ALONE: which fields follow depends on whether this number already
-               has an account, so nothing else is asked until that is known (flowos-ops#2085). *@
-            <div class="bk-guest-form">
-                <FlowLineField @ref="_guestField" Label="@Localizer["Booking.Guest.Phone"]" Name="phone" Type="tel"
-                               Autocomplete="tel" Required="true" @bind-Value="_guestPhone" />
-
-                <button class="bk-confirm-btn" disabled="@_guestSending" @onclick="SubmitGuestPhoneAsync">
-                    @(_guestSending ? Localizer["Booking.Submitting"] : Localizer["Booking.Guest.Continue"])
-                </button>
-
-                <p class="bk-guest-signin-hint">
-                    @Localizer["Booking.Guest.HaveAccount"] <a href="@SignInUrl">@Localizer["Booking.SignInCta"]</a>
-                </p>
-            </div>
-        }
-        else if (_guestStep == GuestStep.Details)
-        {
-            @* #6230 — Phase 1b, only when NO account holds the number: name (required), email (optional)
-               and the registration checkbox (default ON). The checkbox never renders for an existing
-               account — that visitor is signed in, not registered (spec §2b). *@
-            <div class="bk-guest-form">
-                <p class="bk-pay-prompt">@_guestPhone</p>
-                <FlowLineField @ref="_guestField" Label="@Localizer["Booking.Guest.FullName"]" Name="fullname" Type="text"
-                               Autocomplete="name" Required="true" MaxLength="200" @bind-Value="_guestFullName" />
-                <FlowLineField Label="@Localizer["Booking.Guest.Email"]" Name="email" Type="email"
-                               Autocomplete="email" @bind-Value="_guestEmail" />
-
-                <label class="bk-guest-register">
-                    <input type="checkbox" checked="@_guestRegister" @onchange="@(e => _guestRegister = (bool)(e.Value ?? true))" />
-                    <span>@Localizer["Booking.Guest.RegisterCheckbox"]</span>
-                </label>
-
-                @* #7408 — the payment way (DEC-240). Priced slots only, and only on the account-creating
-                   flow (the registration switch on); the CRM-only path keeps its minimal auto-resolve. The
-                   choice is optimistic here and re-checked post-OTP — a «безкоштовно» that has lapsed
-                   reconciles to the full price before any confirmation (register door), never a silent charge. *@
-                @if (IsPriced && _guestRegister)
-                {
-                    <div class="bk-pay-options bk-pay-ways" role="radiogroup" aria-label="@Localizer["Booking.Way.Label"]">
-                        <button type="button" role="radio" aria-checked="@(_payWay == FlowOS.Web.Booking.PaymentChoice.FirstFree)"
-                                class="bk-pay-opt @(_payWay == FlowOS.Web.Booking.PaymentChoice.FirstFree ? "is-selected" : "")"
-                                @onclick="@(() => _payWay = FlowOS.Web.Booking.PaymentChoice.FirstFree)">@Localizer["Booking.Way.FirstFree"]</button>
-                        <button type="button" role="radio" aria-checked="@(_payWay == FlowOS.Web.Booking.PaymentChoice.Single)"
-                                class="bk-pay-opt @(_payWay == FlowOS.Web.Booking.PaymentChoice.Single ? "is-selected" : "")"
-                                @onclick="@(() => _payWay = FlowOS.Web.Booking.PaymentChoice.Single)">@Localizer["Booking.Way.Single"]</button>
-                        <button type="button" role="radio" aria-checked="@(_payWay == FlowOS.Web.Booking.PaymentChoice.Membership)"
-                                class="bk-pay-opt @(_payWay == FlowOS.Web.Booking.PaymentChoice.Membership ? "is-selected" : "")"
-                                @onclick="@(() => _payWay = FlowOS.Web.Booking.PaymentChoice.Membership)">@Localizer["Booking.Way.Membership"]</button>
+                    <div class="bk-guest-pair">
+                        <FlowLineField @ref="_guestField" Label="@Localizer["Booking.Guest.Name"]" Name="fullname" Type="text"
+                                       Autocomplete="name" MaxLength="200" @bind-Value="_guestFullName" />
+                        <FlowLineField Label="@Localizer["Booking.Guest.Phone"]" Name="phone" Type="tel"
+                                       Autocomplete="tel" Required="true" @bind-Value="_guestPhone" />
                     </div>
-                }
 
-                <button class="bk-confirm-btn" disabled="@_guestSending" @onclick="SendGuestCodeAsync">
-                    @(_guestSending ? Localizer["Booking.Submitting"] : Localizer["Booking.Guest.SendCode"])
-                </button>
-                <button type="button" class="bk-back-link" @onclick="BackToGuestPhone">@Localizer["Booking.Guest.ChangeNumber"]</button>
-            </div>
-        }
-        else if (_guestStanding == FlowOS.Web.Booking.PublicBookingPhoneStanding.SignIn || _guestRegister)
-        {
-            @* Phase 2, a sign-in or checkbox ON — a real, scriptless form POST, the same shape the
-               PayRedirect state's LiqPay form below uses: signing the visitor in needs an HttpContext
-               response to write the cookie to, which an interactive circuit no longer has once it goes
-               interactive (see ReadAttributionAsync's own comment below on the same constraint). *@
-            <form method="post" action="/public/book/register" class="bk-guest-form">
-                <input type="hidden" name="Slug" value="@Slug" />
-                <input type="hidden" name="SlotId" value="@SlotId" />
-                <input type="hidden" name="PhoneNumber" value="@_guestPhone" />
-                @* A sign-in posts NO name — even one left over from a Details step the visitor backed out of:
-                   the door's refusal redirect carries it back, and an empty name is how the restored page
-                   knows it was a sign-in (review of #6230). Still posted (empty): the binder 400s a missing field. *@
-                <input type="hidden" name="FullName" value="@(_guestStanding == FlowOS.Web.Booking.PublicBookingPhoneStanding.SignIn ? string.Empty : _guestFullName)" />
-                <input type="hidden" name="Email" value="@_guestEmail" />
-                @* #7408 — the chosen way for the account-creating NoAccount flow, ALWAYS posted (empty for a
-                   SignIn) exactly like FullName above: the [FromForm] binder 400s a MISSING field, so omitting
-                   it broke every SignIn POST (CI on #8042). It binds as a string (see BookingGuestRegisterRequest),
-                   so an empty value is accepted and read as null → the door's auto-resolve. *@
-                <input type="hidden" name="PaymentWay"
-                       value="@(_guestStanding == FlowOS.Web.Booking.PublicBookingPhoneStanding.SignIn ? string.Empty : _payWay.ToString())" />
+                    <div class="bk-guest-register">
+                        <span class="bk-guest-register-tx">
+                            <span class="bk-guest-register-name">@Localizer["Booking.Guest.Account"]</span>
+                            <span class="bk-guest-register-hint">@Localizer["Booking.Guest.AccountHint"]</span>
+                        </span>
+                        <button type="button" class="bk-switch @(_guestRegister ? "is-on" : "")" role="switch"
+                                aria-checked="@(_guestRegister ? "true" : "false")" aria-label="@Localizer["Booking.Guest.Account"]"
+                                @onclick="@(() => _guestRegister = !_guestRegister)"><span class="bk-switch-knob" aria-hidden="true"></span></button>
+                    </div>
 
-                <p class="bk-pay-prompt">@CodeSentPrompt</p>
-                <FlowLineField @ref="_guestField" Label="@Localizer["Booking.Guest.Code"]" Name="Code" Type="text"
-                               Autocomplete="one-time-code" inputmode="numeric" MaxLength="6" Required="true"
-                               @bind-Value="_guestCode" />
+                    <button class="bk-confirm-btn" disabled="@_guestSending" @onclick="SubmitGuestPhoneAsync">
+                        @(_guestSending ? Localizer["Booking.Submitting"] : SheetActionLabel)
+                    </button>
+                    @GuestConsentLine
 
-                <button type="submit" class="bk-confirm-btn">@Localizer["Booking.Guest.Confirm"]</button>
-                <button type="button" class="bk-back-link" @onclick="BackToGuestPhone">@Localizer["Booking.Guest.ChangeNumber"]</button>
-                @GuestConsentLine
-            </form>
-        }
-        else
-        {
-            @* Phase 2, checkbox OFF — no account, no cookie: stays fully interactive. *@
-            <div class="bk-guest-form">
-                <p class="bk-pay-prompt">@Localizer["Booking.Guest.CodeSentTo", _guestPhone ?? string.Empty]</p>
-                <FlowLineField @ref="_guestField" Label="@Localizer["Booking.Guest.Code"]" Name="code" Type="text"
-                               Autocomplete="one-time-code" inputmode="numeric" MaxLength="6" Required="true"
-                               @bind-Value="_guestCode" />
+                    <p class="bk-guest-signin-hint">
+                        @Localizer["Booking.Guest.HaveAccount"] <a href="@SignInUrl">@Localizer["Booking.SignInCta"]</a>
+                    </p>
+                </div>
+            }
+            else if (_guestStanding == FlowOS.Web.Booking.PublicBookingPhoneStanding.SignIn || _guestRegister)
+            {
+                @* Code step, a sign-in or the account switch ON — a real, scriptless form POST, the same shape the
+                   PayRedirect state's LiqPay form below uses: signing the visitor in needs an HttpContext
+                   response to write the cookie to, which an interactive circuit no longer has once it goes
+                   interactive (see ReadAttributionAsync's own comment below on the same constraint). *@
+                <form method="post" action="/public/book/register" class="bk-guest-form">
+                    <input type="hidden" name="Slug" value="@Slug" />
+                    <input type="hidden" name="SlotId" value="@SlotId" />
+                    <input type="hidden" name="PhoneNumber" value="@_guestPhone" />
+                    @* A sign-in posts NO name — even one typed into the sheet before the number turned out to have
+                       an account: the door's refusal redirect carries it back, and an empty name is how the restored
+                       page knows it was a sign-in (review of #6230). Still posted (empty): the binder 400s a missing field. *@
+                    <input type="hidden" name="FullName" value="@(_guestStanding == FlowOS.Web.Booking.PublicBookingPhoneStanding.SignIn ? string.Empty : _guestFullName)" />
+                    <input type="hidden" name="Email" value="@_guestEmail" />
+                    @* #7408 — the chosen way for the account-creating NoAccount flow, ALWAYS posted (empty for a
+                       SignIn) exactly like FullName above: the [FromForm] binder 400s a MISSING field, so omitting
+                       it broke every SignIn POST (CI on #8042). It binds as a string (see BookingGuestRegisterRequest),
+                       so an empty value is accepted and read as null → the door's auto-resolve. *@
+                    <input type="hidden" name="PaymentWay"
+                           value="@(_guestStanding == FlowOS.Web.Booking.PublicBookingPhoneStanding.SignIn ? string.Empty : _payWay.ToString())" />
 
-                <button class="bk-confirm-btn" disabled="@_guestSending" @onclick="VerifyAndBookGuestAsync">
-                    @(_guestSending ? Localizer["Booking.Submitting"] : Localizer["Booking.Guest.Confirm"])
-                </button>
-                <button type="button" class="bk-back-link" @onclick="BackToGuestPhone">@Localizer["Booking.Guest.ChangeNumber"]</button>
-                @GuestConsentLine
-            </div>
-        }
+                    <p class="bk-pay-prompt">@CodeSentPrompt</p>
+                    <FlowLineField @ref="_guestField" Label="@Localizer["Booking.Guest.Code"]" Name="Code" Type="text"
+                                   Autocomplete="one-time-code" inputmode="numeric" MaxLength="6" Required="true"
+                                   @bind-Value="_guestCode" />
+
+                    <button type="submit" class="bk-confirm-btn">@Localizer["Booking.Guest.Confirm"]</button>
+                    <button type="button" class="bk-back-link" @onclick="BackToGuestPhone">@Localizer["Booking.Guest.ChangeNumber"]</button>
+                    @GuestConsentLine
+                </form>
+            }
+            else
+            {
+                @* Code step, switch OFF — no account, no cookie: stays fully interactive. *@
+                <div class="bk-guest-form">
+                    <p class="bk-pay-prompt">@Localizer["Booking.Guest.CodeSentTo", _guestPhone ?? string.Empty]</p>
+                    <FlowLineField @ref="_guestField" Label="@Localizer["Booking.Guest.Code"]" Name="code" Type="text"
+                                   Autocomplete="one-time-code" inputmode="numeric" MaxLength="6" Required="true"
+                                   @bind-Value="_guestCode" />
+
+                    <button class="bk-confirm-btn" disabled="@_guestSending" @onclick="VerifyAndBookGuestAsync">
+                        @(_guestSending ? Localizer["Booking.Submitting"] : Localizer["Booking.Guest.Confirm"])
+                    </button>
+                    <button type="button" class="bk-back-link" @onclick="BackToGuestPhone">@Localizer["Booking.Guest.ChangeNumber"]</button>
+                    @GuestConsentLine
+                </div>
+            }
+        </section>
     </div>
 }
 else if (_state == BookState.GuestConfirmed)
@@ -727,8 +738,19 @@ else
     // the performance of a contract. The two links (terms, privacy) are composed into the localized string.
     private RenderFragment GuestConsentLine => @<p class="bk-consent-line">@((MarkupString)Localizer["Booking.ConsentLine", "/terms", "/privacy"].Value)</p>;
 
-    // #6230 — Phone → (Details, only when no account holds the number) → Code.
-    private enum GuestStep { Phone, Details, Code }
+    // #8391 — the sheet (D19-R2) asks the payment way, name and phone together, so the former Details step is gone:
+    // Phone (the whole sheet) → Code.
+    private enum GuestStep { Phone, Code }
+
+    // D19-R2 — the button names its consequence.
+    private string SheetActionLabel => (IsPriced && _guestRegister, _payWay) switch
+    {
+        (false, _) when !IsPriced => Localizer["Booking.Sheet.Book"],
+        (false, _) => Localizer["Booking.Sheet.BookPaid", PriceDisplay],
+        (true, FlowOS.Web.Booking.PaymentChoice.FirstFree) => Localizer["Booking.Sheet.BookFree"],
+        (true, FlowOS.Web.Booking.PaymentChoice.Membership) => Localizer["Booking.Sheet.ChooseMembership"],
+        _ => Localizer["Booking.Sheet.BookPaid", PriceDisplay],
+    };
 
     // #6230 — the two standing refusals point at the sign-in page carrying their own error code, which
     // is what makes /account/sign-in open its email sheet (#5523) or state the merge; this booking stays
@@ -1082,9 +1104,8 @@ else
                 }
                 else if (_guestErrorKey is "booking.guest_name_required")
                 {
-                    // Refused before the code was verified, so it is still good — back to the name field.
-                    _guestStep = GuestStep.Details;
-                    _guestStanding = FlowOS.Web.Booking.PublicBookingPhoneStanding.NoAccount;
+                    // #8391 — the name now lives on the same sheet as the phone, so the visitor is asked for it there.
+                    _guestStep = GuestStep.Phone;
                 }
                 else
                 {
@@ -1602,7 +1623,14 @@ else
                 : FlowOS.Web.Booking.PublicBookingPhoneStanding.SignIn;
             if (standing == FlowOS.Web.Booking.PublicBookingPhoneStanding.NoAccount)
             {
-                _guestStep = GuestStep.Details;
+                // #8391 — the name was asked on the same sheet; a new number needs it before a code is spent.
+                if (!FlowOS.Web.Booking.PublicBookingGuestName.TrySplit(_guestFullName, out _, out _))
+                {
+                    _guestErrorKey = "booking.guest_name_required";
+                    return;
+                }
+
+                await SendCodeToGuestPhoneAsync(phoneKey);
                 return;
             }
 
@@ -1614,42 +1642,6 @@ else
         {
             _guestErrorKey = "guest_unexpected_error";
             Logger.LogError(ex, "Guest phone standing lookup failed on slot {SlotId}", SlotId);
-        }
-        finally
-        {
-            _guestSending = false;
-        }
-    }
-
-    // Phase 1b's submit — the no-account branch only.
-    private async Task SendGuestCodeAsync()
-    {
-        if (_guestSending) return;
-        _guestErrorKey = null;
-
-        if (!FlowOS.Web.Booking.PublicBookingGuestName.TrySplit(_guestFullName, out _, out _))
-        {
-            _guestErrorKey = "booking.guest_name_required";
-            return;
-        }
-
-        if (!AccountPhoneKey.TryCreate(_guestPhone ?? string.Empty, out var phoneKey))
-        {
-            _guestErrorKey = "account.phone_key_invalid";
-            return;
-        }
-
-        if (!string.IsNullOrWhiteSpace(_guestEmail)
-            && !FlowOS.BuildingBlocks.Domain.Contact.Email.TryCreate(_guestEmail, out _))
-        {
-            _guestErrorKey = "booking.guest_email_invalid";
-            return;
-        }
-
-        _guestSending = true;
-        try
-        {
-            await SendCodeToGuestPhoneAsync(phoneKey);
         }
         finally
         {

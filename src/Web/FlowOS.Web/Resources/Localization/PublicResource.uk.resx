@@ -949,7 +949,31 @@
     <value>Спосіб оплати</value>
   </data>
   <data name="Booking.Way.FirstFree" xml:space="preserve">
-    <value>Перше заняття · безкоштовно</value>
+    <value>Перше заняття</value>
+  </data>
+  <data name="Booking.Way.FirstFreeAmount" xml:space="preserve">
+    <value>безкоштовно</value>
+  </data>
+  <data name="Booking.Guest.Name" xml:space="preserve">
+    <value>Ім’я</value>
+  </data>
+  <data name="Booking.Guest.Account" xml:space="preserve">
+    <value>Обліковий запис FlowOS</value>
+  </data>
+  <data name="Booking.Guest.AccountHint" xml:space="preserve">
+    <value>бачити свої записи й отримувати повідомлення · код у SMS</value>
+  </data>
+  <data name="Booking.Sheet.Book" xml:space="preserve">
+    <value>Записатися</value>
+  </data>
+  <data name="Booking.Sheet.BookFree" xml:space="preserve">
+    <value>Записатися безкоштовно</value>
+  </data>
+  <data name="Booking.Sheet.BookPaid" xml:space="preserve">
+    <value>Записатися · {0}</value>
+  </data>
+  <data name="Booking.Sheet.ChooseMembership" xml:space="preserve">
+    <value>Обрати абонемент</value>
   </data>
   <data name="Booking.Way.Single" xml:space="preserve">
     <value>Разово</value>
@@ -1059,18 +1083,6 @@
   <data name="Booking.Guest.Phone" xml:space="preserve">
     <value>Номер телефону</value>
   </data>
-  <data name="Booking.Guest.FullName" xml:space="preserve">
-    <value>Повне ім'я</value>
-  </data>
-  <data name="Booking.Guest.Email" xml:space="preserve">
-    <value>Email (необов'язково)</value>
-  </data>
-  <data name="Booking.Guest.RegisterCheckbox" xml:space="preserve">
-    <value>Створити акаунт, щоб керувати цим бронюванням пізніше</value>
-  </data>
-  <data name="Booking.Guest.SendCode" xml:space="preserve">
-    <value>Надіслати код</value>
-  </data>
   <data name="Booking.Guest.HaveAccount" xml:space="preserve">
     <value>Вже є акаунт?</value>
   </data>
@@ -1130,9 +1142,6 @@
   </data>
   <data name="Booking.Guest.SignInCodeSentTo" xml:space="preserve">
     <value>Цей номер уже має акаунт. Ми надіслали код для входу на {0}.</value>
-  </data>
-  <data name="Booking.Guest.Continue" xml:space="preserve">
-    <value>Далі</value>
   </data>
   <data name="Booking.Guest.Error.PhoneSplit" xml:space="preserve">
     <value>Цей номер належить двом акаунтам, тож ми не можемо самі вибрати, до якого з них вас впустити. Увійдіть, щоб дізнатися, як це виправити.</value>

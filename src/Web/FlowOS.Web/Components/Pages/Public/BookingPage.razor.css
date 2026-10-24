@@ -499,3 +499,238 @@
     font-size: 13px;
     color: var(--sumi-2);
 }
+
+/* #8391 — SpaceBook / SpaceBookCode (D19-R2): the guest booking is ONE sheet over the dimmed space, not a page.
+   The scrim carries the space's photo (or the board's warm dark fallback) and is the way back to the schedule. */
+.bk-sheet-page {
+    position: fixed;
+    inset: 0;
+    z-index: 60;
+    display: flex;
+    flex-direction: column;
+    justify-content: flex-end;
+    align-items: center;
+}
+
+.bk-sheet-scrim {
+    position: absolute;
+    inset: 0;
+    background: radial-gradient(120% 70% at 62% 30%, #9b8a6c 0%, #6d5f49 38%, #3b342a 72%, #221e18 100%) center / cover no-repeat;
+    text-decoration: none;
+}
+
+.bk-sheet-scrim::after {
+    content: "";
+    position: absolute;
+    inset: 0;
+    background: rgba(20, 18, 14, 0.5);
+    backdrop-filter: blur(2px);
+}
+
+.bk-sheet-studio {
+    position: absolute;
+    top: 20px;
+    left: 16px;
+    z-index: 1;
+    font-family: var(--sans);
+    font-size: 11px;
+    font-weight: 700;
+    letter-spacing: 0.14em;
+    text-transform: uppercase;
+    color: rgba(246, 240, 228, 0.78);
+}
+
+.bk-sheet {
+    position: relative;
+    z-index: 1;
+    width: 100%;
+    max-width: 480px;
+    max-height: calc(100dvh - 56px);
+    overflow-y: auto;
+    box-sizing: border-box;
+    padding: 10px 20px max(24px, env(safe-area-inset-bottom));
+    border-radius: 28px 28px 0 0;
+    border-top: 1px solid var(--line-1, rgba(42, 38, 32, 0.09));
+    background: var(--paper-2, #f3ecdd);
+    color: var(--sumi, #2a2620);
+}
+
+.bk-sheet-grip {
+    width: 40px;
+    height: 4px;
+    margin: 0 auto 14px;
+    border-radius: 2px;
+    background: var(--line-2, rgba(42, 38, 32, 0.2));
+}
+
+.bk-sheet-title {
+    margin: 0;
+    font-family: var(--display);
+    font-size: 26px;
+    font-weight: 600;
+    line-height: 1.1;
+}
+
+.bk-sheet-sub {
+    margin: 2px 0 0;
+    font-family: var(--sans);
+    font-size: 15px;
+    color: var(--sumi-2, #574f43);
+}
+
+.bk-sheet-when {
+    display: flex;
+    align-items: baseline;
+    justify-content: space-between;
+    gap: 10px;
+    margin-top: 14px;
+    padding: 12px 0;
+    border-top: 1px solid var(--line-1, rgba(42, 38, 32, 0.13));
+    border-bottom: 1px solid var(--line-1, rgba(42, 38, 32, 0.13));
+}
+
+.bk-sheet-time {
+    font-family: var(--display);
+    font-size: 32px;
+    font-weight: 600;
+    line-height: 1;
+    font-variant-numeric: tabular-nums;
+}
+
+.bk-sheet-date {
+    font-family: var(--sans);
+    font-size: 15px;
+    color: var(--sumi-2, #574f43);
+}
+
+.bk-sheet-label {
+    font-family: var(--sans);
+    font-size: 12px;
+    color: var(--sumi-3, #897e6c);
+}
+
+.bk-sheet .bk-guest-form { margin-top: 14px; gap: 12px; }
+
+.bk-pay-ways { display: flex; flex-direction: column; margin-top: -8px; }
+
+.bk-pay-way {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    width: 100%;
+    min-height: 52px;
+    padding: 0;
+    border: 0;
+    border-bottom: 1px solid var(--line-1, rgba(42, 38, 32, 0.13));
+    background: transparent;
+    font-family: var(--sans);
+    font-size: 16px;
+    color: var(--sumi, #2a2620);
+    text-align: left;
+    cursor: pointer;
+}
+
+.bk-pay-way-dot {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    flex-shrink: 0;
+    width: 22px;
+    height: 22px;
+    box-sizing: border-box;
+    border: 1.5px solid var(--sumi-3, #5a5144);
+    border-radius: 50%;
+}
+
+.bk-pay-way.is-selected .bk-pay-way-dot { border-color: var(--take, #58733a); }
+
+.bk-pay-way.is-selected .bk-pay-way-dot::after {
+    content: "";
+    width: 10px;
+    height: 10px;
+    border-radius: 50%;
+    background: var(--take, #58733a);
+}
+
+.bk-pay-way-name { flex: 1; }
+
+.bk-pay-way-amount { font-size: 15px; font-weight: 600; }
+
+.bk-pay-way-amount--free { color: var(--take-ink, #495e30); }
+
+.bk-guest-pair {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1.2fr);
+    column-gap: 16px;
+}
+
+/* The account switch: a row of its own, the text left and the switch right, as on every settings row. */
+.bk-sheet .bk-guest-register {
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    min-height: 58px;
+    border-bottom: 1px solid var(--line-1, rgba(42, 38, 32, 0.13));
+}
+
+.bk-guest-register-tx { display: flex; flex-direction: column; min-width: 0; }
+
+.bk-guest-register-name { font-size: 15px; color: var(--sumi, #2a2620); }
+
+.bk-guest-register-hint { font-size: 12px; color: var(--sumi-3, #5a5144); }
+
+.bk-switch {
+    position: relative;
+    flex-shrink: 0;
+    width: 44px;
+    height: 26px;
+    box-sizing: border-box;
+    padding: 0;
+    border: 1.5px solid var(--sumi-3, #5a5144);
+    border-radius: 13px;
+    background: transparent;
+    cursor: pointer;
+}
+
+.bk-switch-knob {
+    position: absolute;
+    top: 3px;
+    left: 3px;
+    width: 17px;
+    height: 17px;
+    border-radius: 50%;
+    background: var(--sumi-3, #5a5144);
+    transition: left 0.15s ease;
+}
+
+.bk-switch.is-on {
+    border-color: var(--take, #58733a);
+    background: var(--take-lo, rgba(110, 140, 74, 0.24));
+}
+
+.bk-switch.is-on .bk-switch-knob { left: 20px; background: var(--take, #58733a); }
+
+@media (prefers-reduced-motion: reduce) {
+    .bk-switch-knob { transition: none; }
+}
+
+/* The board's main action is a solid, full-width pill (SpaceBook: 56px, --take fill) — not the tinted pill the
+   page-level .bk-confirm-btn is. Scoped to the sheet so the signed-in states keep theirs. */
+.bk-sheet .bk-confirm-btn {
+    width: 100%;
+    height: 56px;
+    border: 0;
+    border-radius: 28px;
+    background: var(--take, #58733a);
+    color: #f9f5ee;
+    font-size: 16px;
+    font-weight: 700;
+    box-shadow: 0 6px 16px rgba(42, 38, 32, 0.12);
+}
+
+@media (hover: hover) {
+    .bk-sheet .bk-confirm-btn:hover:not(:disabled) { background: var(--take-ink, #495e30); }
+}
+
+/* In the dark theme --take is the light green, so the label takes the theme's own ink-on-take. */
+html[data-theme="dark"] .bk-sheet .bk-confirm-btn { color: var(--ink-on-take, #181712); }
