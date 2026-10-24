@@ -632,6 +632,11 @@
     /* Text on bamboo-green buttons */
     --ink-on-take: #181712;
 
+    /* D32 (DEC-292) — the full-width pill on the error boards (Error403/404/500): the board draws #58733a under #f9f5ee, 4.9:1,
+       a pair the --take-dark / --ink-on-take canon does not offer (that one is the lighter green with dark ink). */
+    --cta-fill: #58733a;
+    --cta-ink:  #f9f5ee;
+
     /* Grain texture */
     --grain-opacity: 0.5;
     --grain-blend:   multiply;
@@ -1000,6 +1005,10 @@ body:has(.flow-bottom-bar) {
     --series-5: #d29691;
 
     --ink-on-take: #181712;
+
+    /* The dark theme keeps the canon pair — the boards draw the light theme only. */
+    --cta-fill: var(--take-dark);
+    --cta-ink:  var(--ink-on-take);
 
     /* Dock / plate / key-press interaction tokens (TRC-UI-CONTROLS-001) */
     --key-press:  rgba(0,0,0,.22);

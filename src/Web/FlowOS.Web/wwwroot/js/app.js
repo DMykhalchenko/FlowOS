@@ -30,6 +30,39 @@ document.addEventListener('click', function (e) {
     window.flowosTheme.set(window.flowosTheme.get() === 'dark' ? 'light' : 'dark');
 });
 
+// #7529 — «Скопіювати» on /error/500: the error code goes to the clipboard, and the button says so for two seconds.
+// A static-SSR page has no circuit to do it, and the CSP forbids an inline handler, so it is delegated like the theme toggle.
+document.addEventListener('click', function (e) {
+    var btn = e.target.closest('[data-copy]');
+    if (btn === null)
+        return;
+
+    var text = btn.getAttribute('data-copy');
+    var done = function () {
+        var was = btn.textContent;
+        btn.textContent = btn.getAttribute('data-copied') || was;
+        setTimeout(function () { btn.textContent = was; }, 2000);
+    };
+
+    if (navigator.clipboard && navigator.clipboard.writeText) {
+        navigator.clipboard.writeText(text).then(done);
+        return;
+    }
+
+    // Not a secure context (a LAN dev host over http): the async API is absent, so the old selection copy.
+    var field = document.createElement('textarea');
+    field.value = text;
+    field.setAttribute('readonly', '');
+    field.style.position = 'fixed';
+    field.style.opacity = '0';
+    document.body.appendChild(field);
+    field.select();
+    var copied = document.execCommand('copy');
+    document.body.removeChild(field);
+    if (copied)
+        done();
+});
+
 // #2933 — crop-before-upload for FlowUpload.
 //
 // The ORIGINAL never crosses the wire. This is Blazor Server: reading the picked file into .NET would
