@@ -5793,6 +5793,15 @@ The links work for 24 hours, each of them once. Nothing happens to your account 
   <data name="StudioSheet.Free" xml:space="preserve">
     <value>free</value>
   </data>
+  <data name="StudioSheet.TeacherNext" xml:space="preserve">
+    <value>next: {0} · {1}</value>
+  </data>
+  <data name="StudioSheet.TeacherNoClasses" xml:space="preserve">
+    <value>no classes yet</value>
+  </data>
+  <data name="StudioSheet.TeachersMore" xml:space="preserve">
+    <value>{0} more teachers</value>
+  </data>
   <data name="StudioSheet.TrialFirst" xml:space="preserve">
     <value>First class</value>
   </data>

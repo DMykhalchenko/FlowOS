@@ -1,0 +1,68 @@
+@* SPDX-License-Identifier: Apache-2.0 *@
+@using System.Globalization
+@using FlowOS.Web.Localization
+@using FlowOS.Web.Presentation
+@using FlowOS.Web.Scheduling
+@inject IStringLocalizer<PublicResource> Localizer
+@inject StudioTime StudioTime
+
+@* #8390 — the «Викладачі» sheet over the phone front door (board SpaceTeachers, ratified 2026-10-24), inside the shared
+   StudioSheetFrame: a row per teacher who has a public page — avatar, name, and the nearest class they teach — leading to
+   `/p/{slug}`; a teacher without an account is not listed (the board). The studio's own teachers and those renting a hall
+   are one list, as in the section below. Up to three rows; more, and «Ще N» is a link to the same sheet with `all=1`, so no
+   inner scroll (D13-S1) and still a URL. The board's second line («хатха, мобільність · Київ») has no source — a teacher's
+   disciplines and city are not on the studio read model — so the row carries no such line and nothing is invented. *@
+
+<StudioSheetFrame Home="Home" Slug="@Slug" Title="@Localizer["StudioHome.TeachersHeading"]" Short="true">
+    <ul class="stt-list">
+        @foreach (var teacher in Shown)
+        {
+            <li @key="teacher.Id">
+                <a class="stt-row" href="/p/@teacher.ProfileSlug">
+                    <span class="stt-av" aria-hidden="true">
+                        <FlowAvatar FirstLetter="@NameInitials.Of(teacher.DisplayName)" ImageSrc="@teacher.AvatarUrl" Size="34" CorePortion="1" />
+                    </span>
+                    <span class="stt-what">
+                        <span class="stt-name">@teacher.DisplayName</span>
+                        <span class="stt-next">@NextLine(teacher)</span>
+                    </span>
+                    <span class="stt-chev" aria-hidden="true">›</span>
+                </a>
+            </li>
+        }
+    </ul>
+    @if (Hidden > 0)
+    {
+        <a class="stt-more" href="/s/@Slug?sheet=teachers&all=1">@Localizer["StudioSheet.TeachersMore", Hidden]</a>
+    }
+</StudioSheetFrame>
+
+@code {
+    private const int Collapsed = 3;
+
+    [Parameter, EditorRequired] public StudioPublicHome Home { get; set; } = default!;
+    [Parameter, EditorRequired] public string Slug { get; set; } = string.Empty;
+    [Parameter] public bool All { get; set; }
+
+    private IReadOnlyList<StudioPublicTeacher> Listed => Home.Teachers
+        .Concat(Home.RentingTeachersOrEmpty)
+        .Where(t => t.ProfileSlug is not null)
+        .ToList();
+
+    private IEnumerable<StudioPublicTeacher> Shown => All ? Listed : Listed.Take(Collapsed);
+
+    private int Hidden => All ? 0 : Math.Max(0, Listed.Count - Collapsed);
+
+    private string NextLine(StudioPublicTeacher teacher)
+    {
+        var next = Home.UpcomingSlots.FirstOrDefault(s => s.InstructorId == teacher.Id);
+        if (next is null) return Localizer["StudioSheet.TeacherNoClasses"];
+
+        var local = StudioTime.ToDisplay(next.StartUtc);
+        var day = local.Date == StudioTime.Today ? Localizer["StudioClasses.Today"].Value
+            : local.Date == StudioTime.Today.AddDays(1) ? Localizer["StudioClasses.Tomorrow"].Value
+            : local.ToString("d MMMM", CultureInfo.CurrentCulture);
+        var when = $"{day.ToLower(CultureInfo.CurrentCulture)} {local.ToString("HH:mm", CultureInfo.CurrentCulture)}";
+        return Localizer["StudioSheet.TeacherNext", when, next.Title];
+    }
+}

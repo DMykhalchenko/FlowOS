@@ -1,0 +1,74 @@
+/* SPDX-License-Identifier: Apache-2.0 */
+/* #8390 — the «Викладачі» sheet over the phone front door (board SpaceTeachers). Sizes are the board's own: a row 76px
+   with a 34px avatar, the name 16, the nearest class 13; «Ще N» 13/700 in the take ink. The frame is StudioSheetFrame's. */
+
+.stt-list {
+    margin: 12px 0 0;
+    padding: 0;
+    list-style: none;
+    border-top: 1px solid var(--line-soft);
+}
+
+.stt-row {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    min-height: 76px;
+    padding: 8px 0;
+    box-sizing: border-box;
+    border-bottom: 1px solid var(--line-soft);
+    color: var(--sumi);
+    text-decoration: none;
+}
+
+.stt-av {
+    display: flex;
+    flex-shrink: 0;
+    width: 34px;
+    height: 34px;
+}
+
+.stt-what {
+    flex: 1 1 0;
+    min-width: 0;
+}
+
+.stt-name,
+.stt-next {
+    display: block;
+    overflow: hidden;
+    white-space: nowrap;
+    text-overflow: ellipsis;
+}
+
+.stt-name {
+    font-size: 16px;
+}
+
+.stt-next {
+    margin-top: 2px;
+    font-size: 13px;
+    color: var(--sumi-2);
+}
+
+.stt-chev {
+    font-size: 18px;
+    color: var(--sumi-2);
+}
+
+.stt-row:focus-visible,
+.stt-more:focus-visible {
+    outline: var(--focus-ring);
+    outline-offset: var(--focus-ring-offset);
+}
+
+.stt-more {
+    display: flex;
+    align-items: center;
+    min-height: 44px;
+    margin-top: 4px;
+    font-size: 13px;
+    font-weight: 700;
+    color: var(--take-ink);
+    text-decoration: none;
+}
