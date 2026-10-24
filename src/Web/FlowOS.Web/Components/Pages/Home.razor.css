@@ -179,6 +179,50 @@ p { margin: 0; }
     }
 }
 
+/* #7688 — the product screen in the teacher's role screen (board LandingTeacher, the phone at the right): a 290x440
+   frame, «Мої учні» with four people and the privacy line. It is a picture, not a screen: the markup is
+   aria-hidden and the names are sample ones. The frame is the board's 8px ink border at a 34px radius. */
+.lp-phone {
+    width: 290px;
+    height: 440px;
+    padding: 16px 16px 0;
+    border: 8px solid var(--sumi);
+    border-radius: 34px;
+    background: var(--sheet-grad);
+    box-shadow: 0 20px 50px color-mix(in srgb, var(--sumi) 22%, transparent);
+    box-sizing: border-box;
+    overflow: hidden;
+}
+.lp-phone-bar { display: flex; align-items: center; justify-content: space-between; }
+.lp-phone-bar ::deep .flow-wordmark { height: 20px; }
+.lp-phone-time { font-size: 10px; color: var(--sumi-3); }
+.lp-phone-title { margin-top: 14px; font-family: var(--display); font-size: 22px; font-weight: 600; color: var(--sumi); }
+.lp-phone-sub { font-size: 11px; color: var(--sumi-3); }
+.lp-phone-list { margin: 0; padding: 0; list-style: none; }
+.lp-phone-row {
+    display: grid;
+    grid-template-columns: 42px minmax(0, 1fr) auto;
+    gap: 8px;
+    align-items: center;
+    min-height: 46px;
+    border-bottom: 1px solid var(--line-soft);
+}
+.lp-phone-ini { font-size: 14px; font-weight: 600; }
+.lp-phone-who { display: block; }
+.lp-phone-who b { display: block; font-size: 13px; font-weight: 600; }
+.lp-phone-who span { display: block; font-size: 10px; color: var(--sumi-3); }
+.lp-phone-meta { font-size: 11px; font-weight: 700; color: var(--take-ink); }
+.lp-phone-meta-quiet { color: var(--sumi-2); }
+.lp-phone-note {
+    margin-top: 12px;
+    padding: 10px;
+    border: 1px solid color-mix(in srgb, var(--take-ink) 60%, transparent);
+    border-radius: 12px;
+    background: color-mix(in srgb, var(--take-ink) 24%, transparent);
+    font-size: 11px;
+    line-height: 1.4;
+}
+
 /* ── Barrier — manifesto section (#3976) ── */
 .lp-barrier { padding: 40px 0 48px; }
 .lp-barrier-inner {
