@@ -972,6 +972,35 @@ public sealed class StudioPublicHomePageTests : FlowOSTestContext
         Assert.Empty(cut.FindAll(".shs"));
     }
 
+    // #8390 — the «Умови» sheet (board SpaceCond) opens on `?sheet=cond`, and only for a space that declared conditions; the
+    // «Умови» tile opens it instead of jumping to the section below.
+    [Fact]
+    public void ConditionsSheet_OpensOnTheQueryParameter_AndTheTileLeadsToIt()
+    {
+        var cut = RenderPage(navigateTo: $"/s/{Slug}?sheet=cond", conditions: SomeConditions());
+
+        cut.WaitForAssertion(() => Assert.Single(cut.FindAll(".shs")));
+        Assert.Equal($"/s/{Slug}?sheet=cond", cut.Find(".pub-hero-tile[href$='sheet=cond']").GetAttribute("href"));
+    }
+
+    [Fact]
+    public void ConditionsSheet_IsNotThereWithoutTheParameter()
+    {
+        var cut = RenderPage(conditions: SomeConditions());
+
+        cut.WaitForAssertion(() => Assert.Single(cut.FindAll(".sh-shell")));
+        Assert.Empty(cut.FindAll(".shs"));
+    }
+
+    [Fact]
+    public void ConditionsSheet_IsNotThereForASpaceWithNoConditions()
+    {
+        var cut = RenderPage(navigateTo: $"/s/{Slug}?sheet=cond", slots: [Slot(Guid.NewGuid())]);
+
+        cut.WaitForAssertion(() => Assert.Single(cut.FindAll(".sh-shell")));
+        Assert.Empty(cut.FindAll(".shs"));
+    }
+
     private sealed class FakeStudioPublicHomeClient(
         AvailableSlotDto[] slots, StudioPublicTeacher[] teachers, MembershipPlanDto[] plans, bool isBookingOpen, DateTimeOffset? bookingOpensAtUtc,
         string? logoRef = null, TrialClassPolicyResult? trial = null, string? about = null, string[]? galleryImages = null,

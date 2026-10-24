@@ -36,16 +36,6 @@ public sealed class SystemPageTouchTargetGuardTests
     }
 
     [Theory]
-    [InlineData("Errors/ForbiddenPage.razor.css")]
-    public void ErrorPageAction_MeetsTouchTarget(string css)
-    {
-        var content = Read(css);
-        var rule = ExtractRuleBlock(content, ".error-btn");
-        Assert.Contains("min-height: 44px", rule);
-        Assert.DoesNotContain("min-height: 38px", content);
-    }
-
-    [Theory]
     // D32-E1 (DEC-292) — the 404 board's two actions are «Знайти заняття» (the catalogue) and «На головну»;
     // both must meet the 44px touch target, and neither may point at the retired /admin/schedule.
     [InlineData(".nf-primary")]
@@ -67,6 +57,15 @@ public sealed class SystemPageTouchTargetGuardTests
     {
         Assert.Contains(floor, ExtractRuleBlock(Read("Errors/ServerErrorPage.razor.css"), selector));
         Assert.DoesNotContain("/admin/schedule", Read("Errors/ServerErrorPage.razor"));
+    }
+
+    [Fact]
+    // D32-E2 (DEC-292) — the 403's two actions are full-width pills; both must meet the 44px touch target.
+    public void ForbiddenActions_MeetTouchTarget()
+    {
+        var css = Read("Errors/ForbiddenPage.razor.css");
+        Assert.Contains(".fb-primary,\n.fb-secondary {", css);
+        Assert.Contains("min-height: 56px", css);
     }
 
     [Fact]
