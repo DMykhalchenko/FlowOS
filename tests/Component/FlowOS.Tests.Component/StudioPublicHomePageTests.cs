@@ -30,12 +30,14 @@ public sealed class StudioPublicHomePageTests : FlowOSTestContext
         StudioPublicTeacher[]? teachers = null, MembershipPlanDto[]? plans = null, string? logoRef = null,
         TrialClassPolicyResult? trial = null, string? about = null, string[]? galleryImages = null,
         StudioPublicTeacher[]? rentingTeachers = null, string? telephone = null, string? mapUrl = null,
-        StudioPublicConditions? conditions = null,
+        StudioPublicConditions? conditions = null, string? navigateTo = null,
         params AvailableSlotDto[] slots)
     {
         Services.AddSingleton<IStudioPublicHomeClient>(
             new FakeStudioPublicHomeClient(slots, teachers ?? [], plans ?? [], isBookingOpen, bookingOpensAtUtc, logoRef, trial, about, galleryImages, rentingTeachers, telephone, mapUrl, conditions));
         Services.AddSingleton<IPublicContentClient>(new FakePublicContentClient());
+        if (navigateTo is not null)
+            Services.GetRequiredService<NavigationManager>().NavigateTo(navigateTo);
         return Render<StudioPublicHomePage>(p => p.Add(c => c.Slug, Slug));
     }
 
@@ -858,6 +860,89 @@ public sealed class StudioPublicHomePageTests : FlowOSTestContext
             Assert.Empty(cut.FindAll("#sh-conditions-title"));
             Assert.Empty(cut.FindAll(".sh-cond-pill"));
         });
+    }
+
+    // ── #8390 — the phone's first screen is the shared PublicHero, sections as one row of tiles (D19-S2) ──
+
+    [Fact]
+    public void PhoneHero_DrawsTheSectionsAsOneRowOfTiles_EachOnlyWhenItsSectionExists()
+    {
+        var cut = RenderPage(
+            plans: [Plan(Guid.NewGuid())],
+            teachers: [new StudioPublicTeacher(Guid.NewGuid(), "Марія Бондар", null, null, null)],
+            slots: [Slot(Guid.NewGuid())]);
+
+        cut.WaitForAssertion(() =>
+        {
+            Assert.Contains("pub-hero-screen--tiles", cut.Find(".pub-hero-screen").ClassName);
+            var tiles = cut.FindAll(".pub-hero-tile");
+            Assert.Equal(["Schedule", "Memberships", "Teachers"], tiles.Select(t => t.QuerySelector(".pub-hero-tile-label")!.TextContent.Trim()));
+            Assert.Equal($"/s/{Slug}?sheet=sched", tiles[0].GetAttribute("href"));
+            Assert.Equal($"/s/{Slug}#sh-plans", tiles[1].GetAttribute("href"));
+            Assert.Equal($"/s/{Slug}#sh-teachers", tiles[2].GetAttribute("href"));
+            // The tiles' targets exist on the page, so a tile never jumps nowhere.
+            Assert.Single(cut.FindAll("#sh-plans"));
+            Assert.Single(cut.FindAll("#sh-teachers"));
+        });
+    }
+
+    // The control for the test above: a space with no plans, no teachers and no conditions shows only «Розклад» —
+    // a tile that leads nowhere is worse than none.
+    [Fact]
+    public void PhoneHero_ASpaceWithNothingElse_ShowsOnlyTheScheduleTile()
+    {
+        var cut = RenderPage(slots: [Slot(Guid.NewGuid())]);
+
+        cut.WaitForAssertion(() =>
+        {
+            Assert.Single(cut.FindAll(".pub-hero-tile"));
+            Assert.Equal("1", cut.Find(".pub-hero-tile-count").TextContent.Trim());
+        });
+    }
+
+    [Fact]
+    public void PhoneHero_BookPill_OpensTheScheduleSheet_AndNamesTheNearestClass()
+    {
+        var cut = RenderPage(slots: [Slot(Guid.NewGuid())]);
+
+        cut.WaitForAssertion(() =>
+        {
+            var pill = cut.Find("a.pub-hero-book");
+            Assert.Equal($"/s/{Slug}?sheet=sched", pill.GetAttribute("href"));
+            Assert.Equal("Book", pill.QuerySelector(".pub-hero-book-title")!.TextContent.Trim());
+            Assert.Contains("next", pill.QuerySelector(".pub-hero-book-when")!.TextContent);
+        });
+    }
+
+    [Fact]
+    public void PhoneHero_BeforeBookingOpens_ThePillIsALook_AndPromisesNoClass()
+    {
+        var cut = RenderPage(isBookingOpen: false, bookingOpensAtUtc: DateTimeOffset.UtcNow.AddDays(5), slots: [Slot(Guid.NewGuid())]);
+
+        cut.WaitForAssertion(() =>
+        {
+            var pill = cut.Find("a.pub-hero-book");
+            Assert.Equal("View schedule", pill.QuerySelector(".pub-hero-book-title")!.TextContent.Trim());
+            Assert.Equal("", pill.QuerySelector(".pub-hero-book-when")!.TextContent.Trim());
+        });
+    }
+
+    // The control for the test below: without `?sheet=sched` the page renders and no sheet does.
+    [Fact]
+    public void ScheduleSheet_IsNotThereWithoutTheQueryParameter()
+    {
+        var cut = RenderPage(slots: [Slot(Guid.NewGuid())]);
+
+        cut.WaitForAssertion(() => Assert.Single(cut.FindAll(".sh-shell")));
+        Assert.Empty(cut.FindAll(".shs"));
+    }
+
+    [Fact]
+    public void ScheduleSheet_OpensOnTheQueryParameter()
+    {
+        var cut = RenderPage(navigateTo: $"/s/{Slug}?sheet=sched", slots: [Slot(Guid.NewGuid())]);
+
+        cut.WaitForAssertion(() => Assert.Single(cut.FindAll(".shs")));
     }
 
     private sealed class FakeStudioPublicHomeClient(

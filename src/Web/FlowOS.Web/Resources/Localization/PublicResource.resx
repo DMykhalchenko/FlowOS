@@ -5790,4 +5790,10 @@ The links work for 24 hours, each of them once. Nothing happens to your account 
   <data name="PractitionerPublic.OnFlowOS" xml:space="preserve">
     <value>on</value>
   </data>
+  <data name="StudioHome.HeroPhotoPlaceholder" xml:space="preserve">
+    <value>Space photo · main</value>
+  </data>
+  <data name="StudioHome.HeroSectionsAria" xml:space="preserve">
+    <value>Space sections</value>
+  </data>
 </root>

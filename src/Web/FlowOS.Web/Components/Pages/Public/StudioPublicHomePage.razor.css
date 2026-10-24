@@ -648,3 +648,19 @@ a.sh-teacher:focus-visible {
     font-size: 0.875rem;
     color: var(--sumi-2);
 }
+
+/* #8390 — the phone opens on the shared PublicHero (D19-S1/S2/S5); from 48rem the desktop frame below is the page (#7570),
+   so the hero steps aside and the head, key row and schedule the hero replaces on the phone come back. */
+.sh-desk-only {
+    display: none;
+}
+
+@media (min-width: 48rem) {
+    .sh-phone {
+        display: none;
+    }
+
+    .sh-desk-only {
+        display: revert;
+    }
+}

@@ -6,7 +6,7 @@
    styled here, once, so a change to the board is made once.
 
    Not here (no board for the state): the photo pager, the guest sign-in sheet, the 1440 px layout. *@
-<section class="pub-hero-screen" aria-label="@Title">
+<section class="pub-hero-screen@(SectionsLayout == PublicHeroSectionsLayout.Row ? " pub-hero-screen--tiles" : "")" aria-label="@Title">
     @if (PhotoSrc is not null)
     {
         <img class="pub-hero-photo" src="@PhotoSrc" alt="" />
@@ -30,16 +30,26 @@
     <nav class="pub-hero-sections" aria-label="@SectionsLabel">
         @foreach (var section in Sections)
         {
-            <a class="pub-hero-section" href="@section.Href">
-                <span class="pub-hero-section-label">@section.Label</span>
-                <span class="pub-hero-section-btn">
-                    <FlowIcon Name="@section.Icon" Size="22" Decorative="true" />
-                    @if (section.Count is { } count)
-                    {
-                        <span class="pub-hero-section-count">@count</span>
-                    }
-                </span>
-            </a>
+            @if (SectionsLayout == PublicHeroSectionsLayout.Row)
+            {
+                <a class="pub-hero-tile" href="@section.Href" aria-label="@(section.Count is { } n ? $"{section.Label}, {n}" : section.Label)">
+                    <span class="@(section.Count is null ? "pub-hero-tile-glyph" : "pub-hero-tile-count")">@(section.Count?.ToString(System.Globalization.CultureInfo.CurrentCulture) ?? section.Glyph)</span>
+                    <span class="pub-hero-tile-label">@section.Label</span>
+                </a>
+            }
+            else
+            {
+                <a class="pub-hero-section" href="@section.Href">
+                    <span class="pub-hero-section-label">@section.Label</span>
+                    <span class="pub-hero-section-btn">
+                        <FlowIcon Name="@section.Icon" Size="22" Decorative="true" />
+                        @if (section.Count is { } count)
+                        {
+                            <span class="pub-hero-section-count">@count</span>
+                        }
+                    </span>
+                </a>
+            }
         }
     </nav>
 
@@ -111,6 +121,8 @@
     [Parameter] public string SectionsLabel { get; set; } = "";
 
     [Parameter] public IReadOnlyList<PublicHeroSection> Sections { get; set; } = [];
+
+    [Parameter] public PublicHeroSectionsLayout SectionsLayout { get; set; } = PublicHeroSectionsLayout.Fan;
 
     // The words above the name, already filtered to what is known; the dot between them is drawn here.
     [Parameter] public IReadOnlyList<string> Eyebrow { get; set; } = [];

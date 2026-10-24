@@ -18,6 +18,8 @@
 @using FlowOS.BuildingBlocks.Domain.Tenancy
 @using Microsoft.AspNetCore.Components.Authorization
 @using FlowOS.Web.SEO
+@using FlowOS.Web.Components.Shared
+@using Microsoft.JSInterop
 @inject IStudioPublicHomeClient StudioHome
 @inject IFollowClient FollowClient
 @inject IPublicContentClient PublicContent
@@ -26,6 +28,8 @@
 @inject IStringLocalizer<PublicResource> Localizer
 @inject IStringLocalizer<StudioConditionsResource> Conditions
 @inject FlowOS.Web.Presentation.IPublicOrigin PublicSite
+@inject IJSRuntime JS
+@implements IAsyncDisposable
 
 @* #3629 — the studio's public front door: the link a studio puts in its Instagram bio.
    Read-only over existing projections; no aggregate, no command, no tenant-scoped mutation.
@@ -83,6 +87,34 @@ else if (_home is null)
 }
 else
 {
+    @* #8390 / D19-S1, S2, S5 — below 48rem the page opens on the shared PublicHero (the board's SpacePublic): the space's
+       photo, name, one row of section tiles, the pill that opens the «Розклад» sheet, «В обране». The desktop frame
+       (DeskSpacePublic, #7570) is unchanged, and the old head, key row and schedule stay in the DOM, hidden on the phone.
+       Абонементи / Умови / Викладачі are still the sections below the hero until their sheets are built, so their tiles
+       jump to them. *@
+    <div class="sh-phone">
+        <PublicHero Title="@_home.Name"
+                    SectionsLayout="PublicHeroSectionsLayout.Row"
+                    PhotoSrc="@HeroPhotoSrc"
+                    PhotoPlaceholder="@Localizer["StudioHome.HeroPhotoPlaceholder"]"
+                    ShareLabel="@Localizer["PractitionerPublic.HeroShareAria"]"
+                    ShareIcon="@(_justCopied ? "check" : "share")"
+                    OnShare="ShareAsync"
+                    SectionsLabel="@Localizer["StudioHome.HeroSectionsAria"]"
+                    Sections="HeroSections"
+                    Eyebrow="HeroEyebrow"
+                    BookHref="@SchedSheetHref"
+                    BookTitle="@(_home.IsBookingOpen ? Localizer["PractitionerPublic.HeroBook"] : Localizer["StudioHome.PrimaryCtaPreview"])"
+                    BookWhen="@HeroBookWhen"
+                    ShowFavorite="_canFollow"
+                    FavoriteLabel="@(_isFollowing ? Localizer["PractitionerPublic.HeroFavorited"] : Localizer["PractitionerPublic.HeroFavorite"])"
+                    Favorited="_isFollowing"
+                    FavoriteBusy="_followBusy"
+                    OnFavorite="ToggleFollowAsync"
+                    Notice="@_followError"
+                    BrandPrefix="@Localizer["PractitionerPublic.OnFlowOS"]" />
+    </div>
+
     <div class="sh-shell" data-track-event="@(_interactive ? "view_storefront" : null)">
 
         @* #5690 — a named-destination link back to the directory (page-canon §3), the studio half of
@@ -90,9 +122,9 @@ else
            back-link (added alongside this one) reasons this through in full. The directory lists both
            practitioners and studios (#3610), so it is the correct "up" destination from this front
            door too. *@
-        <a class="sh-eyebrow" href="/practitioners">← @Localizer["Directory.Title"]</a>
+        <a class="sh-eyebrow sh-desk-only" href="/practitioners">← @Localizer["Directory.Title"]</a>
 
-        <header class="sh-hero">
+        <header class="sh-hero sh-desk-only">
             @* #4086 — the studio mark. Required by this page's spec since #3629 and never built until now.
                Two complete states: the studio's own uploaded mark, or the generated initial for a studio
                that has none — the fallback is the permanent rendering for most tenants, not a placeholder.
@@ -164,7 +196,7 @@ else
            none); the CTA key never hides, even with nothing bookable today — a visitor who cannot book now may still want the
            schedule. It leads to the class list, never straight into a booking. #3745 — before the launch gate opens the promise
            changes: the CTA reads as a look, not an ask (syntez-rnd copy). *@
-        <div class="sh-actions" role="group" aria-label="@Localizer["StudioHome.ActionsAria"]">
+        <div class="sh-actions sh-desk-only" role="group" aria-label="@Localizer["StudioHome.ActionsAria"]">
             @if (!string.IsNullOrWhiteSpace(_home.GoogleBusinessProfileUrl))
             {
                 <a class="sh-act-key sh-map" href="@_home.GoogleBusinessProfileUrl" target="_blank" rel="noopener noreferrer"
@@ -223,7 +255,7 @@ else
            Mobile is untouched — single-column stack, no side-by-side asymmetry to bound. *@
         <div class="sh-col-right">
 
-        <section class="sh-section">
+        <section class="sh-section sh-desk-only">
             @* #6926 — the trial-offer badge shares the heading's line, at its right edge; it is still gated on there being a list
                to sit beside (a studio with no upcoming slots shows neither the offer nor the line). *@
             <div class="sh-section-head">
@@ -277,7 +309,7 @@ else
            nothing rather than invent a claim it cannot check (spec → Required states, #3416 trap). *@
         @if (_home.Plans.Count > 0)
         {
-            <section class="sh-section">
+            <section id="sh-plans" class="sh-section">
                 <h2 class="sh-section-title">@Localizer["StudioHome.PlansHeading"]</h2>
                 <ul class="pub-fd-list">
                     @foreach (var plan in _home.Plans)
@@ -314,7 +346,7 @@ else
             </section>
         }
 
-        <section class="sh-section">
+        <section id="sh-teachers" class="sh-section">
             <h2 class="sh-section-title">@Localizer["StudioHome.TeachersHeading"]</h2>
             @if (_home.Teachers.Count == 0 && _home.RentingTeachersOrEmpty.Count == 0)
             {
@@ -448,6 +480,83 @@ else
     private string? _followError;
 
     private string CanonicalUrl => PublicSite.Origin(Nav.BaseUri) + "/s/" + Slug;
+
+    // The first screen (PublicHero). The photo is the studio's first published image — its curated gallery first, then a
+    // hall's — else the nearest class's own image; no photo draws the board's empty state, not a stand-in.
+    private string? HeroPhotoSrc => _home?.GalleryImagesOrEmpty.FirstOrDefault() ?? ImageUrl;
+
+    private string SchedSheetHref => $"/s/{Slug}?sheet={SchedSheet}";
+
+    private IReadOnlyList<string> HeroEyebrow => string.IsNullOrWhiteSpace(_home?.AddressLocality)
+        ? [Localizer["StudioHome.StudioLabel"].Value]
+        : [Localizer["StudioHome.StudioLabel"].Value, _home!.AddressLocality!];
+
+    // «найближче — сьогодні, 19:00»: the soonest class, the day in words when it is today or tomorrow. UpcomingSlots is
+    // StartUtc-ordered. With booking not yet open the pill is a look, not an ask, so it promises no class.
+    private string HeroBookWhen
+    {
+        get
+        {
+            if (_home is not { IsBookingOpen: true, UpcomingSlots: [var next, ..] }) return "";
+
+            var culture = CultureInfo.CurrentCulture;
+            var start = StudioTime.ToDisplay(next.StartUtc);
+            return Localizer["PractitionerPublic.HeroBookNearest", $"{WhenLabel(next.StartUtc).ToLower(culture)}, {start.ToString("HH:mm", culture)}"];
+        }
+    }
+
+    // D19-S2 — Розклад · Абонементи · Умови · Зали · Викладачі, each only when its section exists. «Зали» has no read model
+    // here yet; a tile that leads nowhere is worse than none. Розклад counts the next seven studio days.
+    private IReadOnlyList<PublicHeroSection> HeroSections
+    {
+        get
+        {
+            if (_home is null) return [];
+
+            var weekEnd = StudioTime.Today.AddDays(7);
+            var thisWeek = _home.UpcomingSlots.Count(slot => StudioTime.ToDisplay(slot.StartUtc).Date < weekEnd);
+            var sections = new List<PublicHeroSection>(4)
+            {
+                new(SchedSheetHref, Localizer["StudioHome.ScheduleHeading"], "calendar", thisWeek),
+            };
+            if (_home.Plans.Count > 0)
+                sections.Add(new(SectionHref("sh-plans"), Localizer["StudioHome.PlansHeading"], "calendar", _home.Plans.Count));
+            if (_home.Conditions is { Groups.Count: > 0 })
+                sections.Add(new(SectionHref("sh-conditions-title"), Conditions["Conditions.Heading"], "calendar", Glyph: "i"));
+            var teachers = _home.Teachers.Count + _home.RentingTeachersOrEmpty.Count;
+            if (teachers > 0)
+                sections.Add(new(SectionHref("sh-teachers"), Localizer["StudioHome.TeachersHeading"], "calendar", teachers));
+            return sections;
+        }
+    }
+
+    // `<base href="/">` makes a bare "#id" resolve against the site root (#5468), so a section link names its path.
+    private string SectionHref(string id) => $"/s/{Slug}#{id}";
+
+    private IJSObjectReference? _shareModule;
+    private bool _justCopied;
+
+    private async Task ShareAsync()
+    {
+        if (_home is null) return;
+
+        _shareModule ??= await JS.InvokeAsync<IJSObjectReference>("import", $"./js/share.js?v={FlowOS.Web.AssetVersion.Current}");
+        var result = await _shareModule.InvokeAsync<string>("shareOrCopy", CanonicalUrl, _home.Name);
+
+        if (result != "copied") return;
+
+        _justCopied = true;
+        StateHasChanged();
+        await Task.Delay(2000);
+        _justCopied = false;
+        StateHasChanged();
+    }
+
+    public async ValueTask DisposeAsync()
+    {
+        if (_shareModule is null) return;
+        await JsInteropTeardown.DisposeQuietlyAsync(() => _shareModule.DisposeAsync());
+    }
 
     // #3884 — UpcomingSlots is already StartUtc-ordered (StudioPublicHomeClient), so First() is the
     // soonest class carrying an image, cover or hall photo.

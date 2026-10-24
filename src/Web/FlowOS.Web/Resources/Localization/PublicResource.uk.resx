@@ -5793,4 +5793,10 @@
   <data name="PractitionerPublic.OnFlowOS" xml:space="preserve">
     <value>на</value>
   </data>
+  <data name="StudioHome.HeroPhotoPlaceholder" xml:space="preserve">
+    <value>Фото простору · головне</value>
+  </data>
+  <data name="StudioHome.HeroSectionsAria" xml:space="preserve">
+    <value>Розділи простору</value>
+  </data>
 </root>
