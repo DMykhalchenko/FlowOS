@@ -451,7 +451,7 @@ else
         {
             <StudioPlansSheet Home="_home" Slug="@Slug" />
         }
-        else if (Sheet == CondSheet && _home.Conditions is { Groups.Count: > 0 })
+        else if (Sheet == CondSheet && _home.HasConditionsSheet)
         {
             <StudioConditionsSheet Home="_home" Slug="@Slug" />
         }
@@ -531,7 +531,7 @@ else
             };
             if (_home.Plans.Count > 0)
                 sections.Add(new($"/s/{Slug}?sheet={PlansSheet}", Localizer["StudioHome.PlansHeading"], "calendar", _home.Plans.Count));
-            if (_home.Conditions is { Groups.Count: > 0 })
+            if (_home.HasConditionsSheet)
                 sections.Add(new($"/s/{Slug}?sheet={CondSheet}", Conditions["Conditions.Heading"], "calendar", Glyph: "i"));
             var teachers = _home.Teachers.Count + _home.RentingTeachersOrEmpty.Count;
             if (teachers > 0)

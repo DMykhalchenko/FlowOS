@@ -88,6 +88,42 @@
   <data name="Conditions.Choice.paid" xml:space="preserve">
     <value>платна</value>
   </data>
+  <data name="Conditions.Sheet.InPremises" xml:space="preserve">
+    <value>У приміщенні</value>
+  </data>
+  <data name="Conditions.Sheet.Nearby" xml:space="preserve">
+    <value>Поруч</value>
+  </data>
+  <data name="Conditions.Sheet.Alarm" xml:space="preserve">
+    <value>Під час тривоги</value>
+  </data>
+  <data name="Conditions.Sheet.Metro" xml:space="preserve">
+    <value>Метро</value>
+  </data>
+  <data name="Conditions.Sheet.Metres" xml:space="preserve">
+    <value>{0} м</value>
+  </data>
+  <data name="Conditions.Sheet.Rule" xml:space="preserve">
+    <value>Правило</value>
+  </data>
+  <data name="Conditions.Sheet.Outcome.PauseAndShelter" xml:space="preserve">
+    <value>пауза й укриття</value>
+  </data>
+  <data name="Conditions.Sheet.Outcome.ContinueOnSite" xml:space="preserve">
+    <value>продовжуємо на місці</value>
+  </data>
+  <data name="Conditions.Sheet.Outcome.Cancel" xml:space="preserve">
+    <value>скасовуємо</value>
+  </data>
+  <data name="Conditions.Sheet.Longer" xml:space="preserve">
+    <value>Довше {0} хв</value>
+  </data>
+  <data name="Conditions.Sheet.LongerValue" xml:space="preserve">
+    <value>переносимо, оплата зберігається</value>
+  </data>
+  <data name="Conditions.Sheet.Route" xml:space="preserve">
+    <value>Маршрут</value>
+  </data>
   <data name="Filter.Label" xml:space="preserve">
     <value>Умови</value>
   </data>
