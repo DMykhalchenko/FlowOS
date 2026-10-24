@@ -20,7 +20,7 @@
 }
 
 .per--link:active {
-    background: var(--key-press);
+    background: var(--state-press);
 }
 
 .per--link:focus-visible {

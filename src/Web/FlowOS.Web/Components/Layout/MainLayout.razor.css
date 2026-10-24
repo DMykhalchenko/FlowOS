@@ -106,7 +106,7 @@
 }
 
 .flow-hact:active {
-    background: var(--key-press);
+    background: var(--state-press);
 }
 
 .flow-hact-lb {

@@ -79,7 +79,7 @@ Supersedes the token sections of `design-policy.md` and `docs/product/design-con
 
 ### State tokens — hover, press, disabled, busy, the field line (D41 §1a)
 
-Values read off the boards W25-01/02 and recorded in `decisions-D41-states-focus-a11y.md` §1a (owner, 2026-10-14). Declared in both theme blocks of `radzen-theme.css`. **Consumers so far:** `FlowClassRow` (`--state-hover` / `--state-press`, #8473); every other component adopts them as it is rebuilt on the shared parts (E3), so for the rest a token here is a contract, not yet a style.
+Values read off the boards W25-01/02 and recorded in `decisions-D41-states-focus-a11y.md` §1a (owner, 2026-10-14). Declared in both theme blocks of `radzen-theme.css`. **Consumers so far:** every row, key and chip hover and press that used to read `--key-press` (`--state-hover` / `--state-press`, #8473); every other component adopts them as it is rebuilt on the shared parts (E3), so for the rest a token here is a contract, not yet a style.
 
 | Token | Light | Dark | Where |
 |---|---|---|---|

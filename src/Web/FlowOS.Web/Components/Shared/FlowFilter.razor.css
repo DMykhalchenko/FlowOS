@@ -35,7 +35,7 @@
 @media (hover: hover) {
     .ff-fab:hover,
     .ff-cat:hover {
-        background: color-mix(in srgb, var(--dock) 70%, var(--key-press));
+        background: color-mix(in srgb, var(--dock) 70%, var(--state-hover));
     }
 }
 
@@ -296,7 +296,7 @@ body:has(.hrs) .ff-phone {
 
 @media (hover: hover) {
     .ff-pill:hover {
-        background: var(--key-press);
+        background: var(--state-hover);
     }
 }
 

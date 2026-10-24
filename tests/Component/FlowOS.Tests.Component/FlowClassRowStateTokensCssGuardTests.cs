@@ -23,6 +23,31 @@ public sealed class FlowClassRowStateTokensCssGuardTests
         Assert.Contains("--state-hover: rgba(42,38,32,.06)", theme);
     }
 
+    [Fact]
+    public void NoComponentHoverOrPressRule_UsesKeyPress()
+    {
+        var root = RepoRoot();
+        var offenders = Directory.EnumerateFiles(Path.Combine(root, "src", "Web", "FlowOS.Web", "Components"), "*.razor.css", SearchOption.AllDirectories)
+            .SelectMany(f => Regex.Matches(StripComments(File.ReadAllText(f)), @"([^{}]+)\{([^{}]*)\}").Select(m => (File: Path.GetFileName(f), Sel: m.Groups[1].Value.Trim(), Body: m.Groups[2].Value)))
+            .Where(r => r.File is not ("CollaborationsPage.razor.css" or "PractitionerDirectoryPage.razor.css")) // Left out of #8473 slice 2: their #8226 rows carry a state («—», «сверяется · PR #8413 …») the PR board gate cannot cite; swap them once those rows have one.
+            .Where(r => (r.Sel.Contains(":hover") || r.Sel.Contains(":active")) && r.Body.Contains("var(--key-press"))
+            .Select(r => $"{r.File}: {r.Sel}")
+            .ToList();
+
+        Assert.True(offenders.Count == 0, $"Hover and press use --state-hover / --state-press (D41-S2/S3); --key-press is a black plane on the dark theme. Offenders:{Environment.NewLine}{string.Join(Environment.NewLine, offenders)}");
+    }
+
+    private static string RepoRoot()
+    {
+        var dir = AppContext.BaseDirectory;
+        while (dir is not null && !File.Exists(Path.Combine(dir, "FlowOS.sln")))
+            dir = Directory.GetParent(dir)?.FullName;
+        Assert.NotNull(dir);
+        return dir!;
+    }
+
+    private static string StripComments(string css) => Regex.Replace(css, @"/\*.*?\*/", string.Empty, RegexOptions.Singleline);
+
     private static string ReadCss(params string[] path)
     {
         var dir = AppContext.BaseDirectory;

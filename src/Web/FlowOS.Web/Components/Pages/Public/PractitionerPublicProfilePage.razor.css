@@ -277,7 +277,7 @@
 @media (hover: hover) {
     .pub-session-row:hover,
     .pub-studio-row:hover {
-        background: var(--key-press, rgba(42, 38, 32, .07));
+        background: var(--state-hover);
     }
 }
 
@@ -306,7 +306,7 @@
 
 @media (hover: hover) {
     .pub-sessions-more:hover {
-        background: var(--key-press, rgba(42, 38, 32, .07));
+        background: var(--state-hover);
     }
 }
 
@@ -368,7 +368,7 @@
 
 @media (hover: hover) {
     .pub-page-row:hover {
-        background: var(--key-press, rgba(42, 38, 32, .07));
+        background: var(--state-hover);
     }
 }
 

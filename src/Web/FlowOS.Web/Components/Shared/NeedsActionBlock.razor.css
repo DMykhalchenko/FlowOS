@@ -38,7 +38,7 @@
 
 @media (hover: hover) {
     .na-row:not(.na-row--static):hover {
-        background: var(--key-press);
+        background: var(--state-hover);
     }
 }
 
@@ -47,7 +47,7 @@
 }
 
 .na-row:not(.na-row--static):active {
-    background: var(--key-press);
+    background: var(--state-press);
 }
 
 .na-row:focus-visible {

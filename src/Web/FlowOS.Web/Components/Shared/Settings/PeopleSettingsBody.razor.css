@@ -59,18 +59,18 @@
    control. The press state (:active) is what touch gets. */
 @media (hover: hover) {
     .ppl-more:hover {
-        background: var(--key-press, rgba(42, 38, 32, .06));
+        background: var(--state-hover);
         color: var(--sumi, #2a2620);
     }
 }
 
 .ppl-more:active {
-    background: var(--key-press, rgba(42, 38, 32, .06));
+    background: var(--state-press);
     color: var(--sumi, #2a2620);
 }
 
 .ppl-more:focus-visible {
-    background: var(--key-press, rgba(42, 38, 32, .06));
+    background: var(--state-press);
     color: var(--sumi, #2a2620);
     outline: var(--focus-ring);
     outline-offset: var(--focus-ring-inset);
@@ -134,11 +134,11 @@
 }
 
 @media (hover: hover) {
-    .ppl-filter-key:hover { color: var(--sumi, #2a2620); background: var(--paper-2, var(--key-press, rgba(42, 38, 32, .06))); }
+    .ppl-filter-key:hover { color: var(--sumi, #2a2620); background: var(--state-hover); }
 }
 
 .ppl-filter-key[aria-expanded="true"],
-.ppl-filter-key:active { color: var(--sumi, #2a2620); background: var(--paper-2, var(--key-press, rgba(42, 38, 32, .06))); }
+.ppl-filter-key:active { color: var(--sumi, #2a2620); background: var(--state-press); }
 
 /* Lit while a state narrows the list: take ink AND a dot, so the state is carried by a shape as well as a colour. */
 .ppl-filter-key.is-narrowed,
