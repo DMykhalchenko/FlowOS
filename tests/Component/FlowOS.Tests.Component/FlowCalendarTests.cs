@@ -2249,6 +2249,33 @@ public sealed class FlowCalendarTests : FlowOSTestContext
         Assert.Equal([5, 6], headers.Select((h, i) => (h, i)).Where(x => x.h.ClassList.Contains("fcal-day-hdr--weekend")).Select(x => x.i).ToArray());
     }
 
+    // #8459 — the filter row's choices are a device setting: saved when they change, restored on the next mount.
+    [Fact]
+    public async Task Filter_IsSavedOnChange_AndRestoredOnTheNextMount()
+    {
+        var today = StudioToday;
+        TestCalItem[] items =
+        [
+            Class("Teach", today, "hatha") with { RoleValue = CalendarEventRole.Teaching },
+            Class("Go", today, "hatha") with { RoleValue = CalendarEventRole.Attending },
+        ];
+        var prefs = JSInterop.SetupModule($"./js/calendar-prefs.js?v={FlowOS.Web.AssetVersion.Current}");
+        prefs.Setup<bool>("getText").SetResult(false);
+        prefs.Setup<string?>("getFilter").SetResult("""{"roles":["teaching"]}""");
+        var setFilter = prefs.SetupVoid("setFilter", _ => true);
+        setFilter.SetVoidResult();
+
+        var cut = Render<FlowCalendar<TestCalItem>>(p => p
+            .Add(c => c.Mode, CalendarMode.Month)
+            .Add(c => c.LoadItems, (_, _) => Task.FromResult<IReadOnlyList<TestCalItem>>(items)));
+        await cut.WaitForStateAsync(() => LinesOnToday(cut) == 1);
+
+        await cut.InvokeAsync(() => cut.FindComponent<FlowFilter>().Instance.OnChange.InvokeAsync(new FilterChange("role", ["attending"])));
+
+        Assert.Equal(1, LinesOnToday(cut));
+        Assert.Contains("attending", (string)setFilter.Invocations.Last().Arguments[0]!);
+    }
+
     [Fact]
     public async Task StatusFilter_DefaultsToUpcoming_AndPastShowsOnceChosen_ResetBringsTheDefaultBack()
     {
@@ -2420,6 +2447,7 @@ public sealed class FlowCalendarTests : FlowOSTestContext
     {
         var prefs = JSInterop.SetupModule($"./js/calendar-prefs.js?v={FlowOS.Web.AssetVersion.Current}");
         prefs.Setup<bool>("getText").SetResult(textOn);
+        prefs.Setup<string?>("getFilter").SetResult(null);
         var cut = RenderMonth(items);
         await cut.WaitForStateAsync(() => cut.FindAll(".fcal-cell--today .fcal-line").Count > 0);
         if (textOn)

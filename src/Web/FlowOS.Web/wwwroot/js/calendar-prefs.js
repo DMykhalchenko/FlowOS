@@ -44,3 +44,22 @@ export function setHours(value) {
     } catch { /* storage blocked: the cookie below still carries it */ }
     document.cookie = HOURS_KEY + '=' + encodeURIComponent(value) + '; Path=/; Max-Age=31536000; SameSite=Lax';
 }
+
+// #8459 — the FlowFilter row's choices (role / format / status / discipline; the search text is not kept): one JSON object, a device setting like the three above.
+// Absent / unreadable = nothing chosen, the filter's own defaults.
+const FILTER_KEY = 'flowos-calendar-filter';
+
+export function getFilter() {
+    try {
+        return localStorage.getItem(FILTER_KEY) ?? readCookie(FILTER_KEY);
+    } catch {
+        return null;
+    }
+}
+
+export function setFilter(json) {
+    try {
+        localStorage.setItem(FILTER_KEY, json);
+    } catch { /* storage blocked: the cookie below still carries it */ }
+    document.cookie = FILTER_KEY + '=' + encodeURIComponent(json) + '; Path=/; Max-Age=31536000; SameSite=Lax';
+}
