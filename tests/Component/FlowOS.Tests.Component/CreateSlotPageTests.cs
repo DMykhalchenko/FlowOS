@@ -1795,6 +1795,22 @@ public sealed class CreateSlotPageTests : FlowOSTestContext
         Assert.Empty(cut.FindAll("form"));
     }
 
+    // #8461 — «Дублювати» stays on the flat form (the spec's «a path that works»): the wizard has no clone seed, so with the flag on a clone opened an EMPTY wizard.
+    [Fact]
+    public void EventWizardFlag_On_ACloneKeepsTheFlatForm_FilledFromTheSource()
+    {
+        WizardFlagOn();
+        var id = Guid.NewGuid();
+        var start = new DateTimeOffset(2020, 1, 6, 16, 30, 0, TimeSpan.Zero);
+        _scheduleClient.SlotForEdit = new SlotEditDto(id, "Morning Flow", start, start.AddHours(1), 12, null, "Hatha", 25000, "Draft");
+        Services.GetRequiredService<NavigationManager>().NavigateTo($"/admin/schedule/new?from={id}");
+
+        var cut = RenderPage();
+
+        cut.WaitForAssertion(() => Assert.Equal("Morning Flow", TitleValue(cut)));
+        Assert.Empty(cut.FindAll(".wiz"));
+    }
+
     private void WizardFlagOn() => Services.AddSingleton<FlowOS.BuildingBlocks.Application.Releases.IReleaseFlagGate>(
         new OnlyReleaseFlagGate(FlowOS.BuildingBlocks.Application.Releases.ReleaseFlags.SchedulingEventWizard));
 
