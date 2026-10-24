@@ -1,5 +1,7 @@
 # Public class booking (`/s/{Slug}/book/{SlotId}`) — page spec
 
+> **#8391 — the guest sheet (boards `SpaceBook` / `SpaceBookCode`, D19-R2):** the unauthenticated state (`SignInRequired`) is drawn as ONE sheet over the dimmed space — class title, teacher, the time as a range («18:00 – 19:00», the board's, which supersedes the start-and-duration rule for this state), the payment way (priced slots, account switch on), «Ім’я» and «Телефон» side by side, the account switch, a solid full-width action that names its consequence («Записатися безкоштовно» / «Записатися · 350 ₴» / «Обрати абонемент»), the consent line, and the sign-in link. The former Details step is gone: a number with an account signs in and its name is ignored; a new number needs the name, asked on the same sheet. The optional email field is not on the board and was dropped. The signed-in states keep the card page. Not on the board and so not built: the «Новини простору» switch (DEC-282), the hall name, «від N ₴» for «Абонемент», a 1440 px board (the sheet is capped at 480 px and centred).
+
 > **D28 (DEC-281, DEC-282, owner 2026-10-13):** the form has the switch «Обліковий запис FlowOS» and the separate consent «Новини простору»; the lost last seat offers the queue; the SMS code has 3 attempts, a 60-second resend and a path without a code.
 > **D19 (DEC-240, owner 2026-10-12):** a guest books in one sheet with a payment choice, «Ім’я» and «Телефон»; the consent line under the button is an exception to K4 for public sheets.
 

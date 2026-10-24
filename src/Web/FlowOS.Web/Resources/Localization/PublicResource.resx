@@ -949,7 +949,31 @@ If you didn't create this account, you can ignore this message.</value>
     <value>How you'll pay</value>
   </data>
   <data name="Booking.Way.FirstFree" xml:space="preserve">
-    <value>First class · free</value>
+    <value>First class</value>
+  </data>
+  <data name="Booking.Way.FirstFreeAmount" xml:space="preserve">
+    <value>free</value>
+  </data>
+  <data name="Booking.Guest.Name" xml:space="preserve">
+    <value>Name</value>
+  </data>
+  <data name="Booking.Guest.Account" xml:space="preserve">
+    <value>FlowOS account</value>
+  </data>
+  <data name="Booking.Guest.AccountHint" xml:space="preserve">
+    <value>see your bookings and get notifications · code by SMS</value>
+  </data>
+  <data name="Booking.Sheet.Book" xml:space="preserve">
+    <value>Book</value>
+  </data>
+  <data name="Booking.Sheet.BookFree" xml:space="preserve">
+    <value>Book for free</value>
+  </data>
+  <data name="Booking.Sheet.BookPaid" xml:space="preserve">
+    <value>Book · {0}</value>
+  </data>
+  <data name="Booking.Sheet.ChooseMembership" xml:space="preserve">
+    <value>Choose a membership</value>
   </data>
   <data name="Booking.Way.Single" xml:space="preserve">
     <value>Single visit</value>
@@ -1059,18 +1083,6 @@ If you didn't create this account, you can ignore this message.</value>
   <data name="Booking.Guest.Phone" xml:space="preserve">
     <value>Phone number</value>
   </data>
-  <data name="Booking.Guest.FullName" xml:space="preserve">
-    <value>Full name</value>
-  </data>
-  <data name="Booking.Guest.Email" xml:space="preserve">
-    <value>Email (optional)</value>
-  </data>
-  <data name="Booking.Guest.RegisterCheckbox" xml:space="preserve">
-    <value>Create an account so I can manage this booking later</value>
-  </data>
-  <data name="Booking.Guest.SendCode" xml:space="preserve">
-    <value>Send code</value>
-  </data>
   <data name="Booking.Guest.HaveAccount" xml:space="preserve">
     <value>Already have an account?</value>
   </data>
@@ -1130,9 +1142,6 @@ If you didn't create this account, you can ignore this message.</value>
   </data>
   <data name="Booking.Guest.SignInCodeSentTo" xml:space="preserve">
     <value>This number has an account. We sent a sign-in code to {0}.</value>
-  </data>
-  <data name="Booking.Guest.Continue" xml:space="preserve">
-    <value>Continue</value>
   </data>
   <data name="Booking.Guest.Error.PhoneSplit" xml:space="preserve">
     <value>This number belongs to two accounts, so we can't choose which one to sign you into. Sign in to see how to fix it.</value>

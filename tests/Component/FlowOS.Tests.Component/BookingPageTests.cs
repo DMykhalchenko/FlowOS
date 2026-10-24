@@ -262,10 +262,12 @@ public sealed class BookingPageTests : FlowOSTestContext
     }
 
     // #6215 — a genuinely bookable slot no longer requires sign-in at all: #3794's account requirement is
-    // gone, replaced by the guest form. #6230 — and the form opens on the phone ALONE: name, email and the
+    // gone, replaced by the guest form. #8391 — drawn as the board's one sheet (D19-R2): name and phone together,
+    // the account switch ON by default, and no email field (the board has none). Before it (#6230) the form
+    // opened on the phone ALONE: name, email and the
     // registration checkbox wait until the page knows whether the number already has an account.
     [Fact]
-    public void AnonymousVisitor_BookableSlot_SeesClassContextAndThePhoneStepOnly()
+    public void AnonymousVisitor_BookableSlot_SeesTheClassAndTheWholeBookingSheet()
     {
         var (cut, nav) = RenderGuestForm();
 
@@ -274,9 +276,9 @@ public sealed class BookingPageTests : FlowOSTestContext
         Assert.DoesNotContain("/account/sign-in", nav.Uri);
 
         Assert.Single(cut.FindAll("input[name=phone]"));
-        Assert.Empty(cut.FindAll("input[name=fullname]"));
+        Assert.Single(cut.FindAll("input[name=fullname]"));
         Assert.Empty(cut.FindAll("input[name=email]"));
-        Assert.Empty(cut.FindAll(".bk-guest-register"));
+        Assert.Single(cut.FindAll(".bk-sheet .bk-guest-register button[role=switch][aria-checked=true]"));
 
         // Sign-in survives as an opt-in escape hatch, not the only path.
         var href = cut.Find(".bk-guest-signin-hint a").GetAttribute("href");
@@ -293,26 +295,23 @@ public sealed class BookingPageTests : FlowOSTestContext
 
         cut.WaitForAssertion(() => Assert.Single(JSInterop.Invocations["Blazor._internal.domWrapper.focus"]));
 
-        await SubmitPhoneAsync(cut, "+380671237001");
+        await SubmitPhoneAsync(cut, "+380671237001", "Ada");
 
-        cut.WaitForAssertion(() => Assert.Single(cut.FindAll("input[name=fullname]")));
+        cut.WaitForAssertion(() => Assert.Single(cut.FindAll("form[action='/public/book/register'] input[name=Code]")));
         cut.WaitForAssertion(() => Assert.Equal(2, JSInterop.Invocations["Blazor._internal.domWrapper.focus"].Count));
     }
 
-    // #6230 — no account holds the number: only NOW do name, email and the checkbox (default ON, #6211)
-    // appear, and no code has been sent yet.
+    // #8391 — no account holds the number and the sheet already carries the name: the code goes out at once,
+    // there is no second step to fill in.
     [Fact]
-    public async Task GuestForm_NewNumber_AsksForTheDetails_BeforeAnyCodeIsSent()
+    public async Task GuestForm_NewNumberWithAName_SendsTheCodeStraightAway()
     {
         var (cut, _) = RenderGuestForm();
 
-        await SubmitPhoneAsync(cut, "+380671237001");
+        await SubmitPhoneAsync(cut, "+380671237001", "Ada");
 
-        cut.WaitForAssertion(() => Assert.Single(cut.FindAll("input[name=fullname]")));
-        Assert.Single(cut.FindAll("input[name=email]"));
-        Assert.True(cut.Find(".bk-guest-register input[type=checkbox]").HasAttribute("checked"));
-        Assert.Empty(cut.FindAll("input[name=Code], input[name=code]"));
-        await _sms.DidNotReceiveWithAnyArgs().SendAsync(default!, default);
+        cut.WaitForAssertion(() => Assert.Single(cut.FindAll("form[action='/public/book/register'] input[name=Code]")));
+        await _sms.Received(1).SendAsync(Arg.Is<SmsMessage>(m => m.To == "+380671237001"), Arg.Any<CancellationToken>());
     }
 
     // #7408 — a priced slot's guest form offers the payment WAY (DEC-240): three options, the honest full
@@ -321,9 +320,6 @@ public sealed class BookingPageTests : FlowOSTestContext
     public async Task GuestForm_PricedSlot_OffersTheThreePaymentWays_DefaultingToSingle()
     {
         var (cut, _) = RenderGuestForm();
-        await SubmitPhoneAsync(cut, "+380671237101");
-        cut.WaitForAssertion(() => Assert.Single(cut.FindAll("input[name=fullname]")));
-
         Assert.Equal(3, cut.FindAll(".bk-pay-ways button[role=radio]").Count);
         var selected = cut.Find(".bk-pay-ways button.is-selected");
         Assert.Contains("Single", selected.TextContent, StringComparison.Ordinal);
@@ -335,11 +331,9 @@ public sealed class BookingPageTests : FlowOSTestContext
     public async Task GuestForm_WithoutTheRegistrationSwitch_ShowsNoWayChoice()
     {
         var (cut, _) = RenderGuestForm();
-        await SubmitPhoneAsync(cut, "+380671237102");
-        cut.WaitForAssertion(() => Assert.Single(cut.FindAll("input[name=fullname]")));
         Assert.NotEmpty(cut.FindAll(".bk-pay-ways"));
 
-        cut.Find(".bk-guest-register input[type=checkbox]").Change(false);
+        await cut.Find(".bk-guest-register button[role=switch]").ClickAsync(new());
 
         Assert.Empty(cut.FindAll(".bk-pay-ways"));
     }
@@ -350,12 +344,8 @@ public sealed class BookingPageTests : FlowOSTestContext
     public async Task GuestForm_ChosenWay_RidesToTheDoorAsAHiddenField_WithTheConsentLine()
     {
         var (cut, _) = RenderGuestForm();
-        await SubmitPhoneAsync(cut, "+380671237103");
-        cut.WaitForAssertion(() => Assert.Single(cut.FindAll("input[name=fullname]")));
-        cut.Find("input[name=fullname]").Change("Ada");
-
         await cut.FindAll(".bk-pay-ways button[role=radio]")[0].ClickAsync(new()); // «безкоштовно» = FirstFree, first
-        await cut.Find(".bk-guest-form .bk-confirm-btn").ClickAsync(new());
+        await SubmitPhoneAsync(cut, "+380671237103", "Ada");
 
         cut.WaitForAssertion(() => Assert.Single(cut.FindAll("form[action='/public/book/register'] input[name=Code]")));
         Assert.Equal(nameof(PaymentChoice.FirstFree),
@@ -426,17 +416,16 @@ public sealed class BookingPageTests : FlowOSTestContext
         Assert.Equal(keyed, held);
     }
 
-    // #6230 review — a name typed on a Details step the visitor backed out of must not ride along on a
+    // #6230 review — a name typed for a number that turned out NEW, then backed out of, must not ride along on a
     // sign-in's form: the door's refusal redirect carries it back, and a non-empty name there restores the
     // page as a REGISTRATION, with the wrong copy.
     [Fact]
-    public async Task GuestForm_SignInAfterBackingOutOfDetails_PostsNoName()
+    public async Task GuestForm_SignInAfterBackingOutOfANewNumber_PostsNoName()
     {
         var (cut, _) = RenderGuestForm();
         await SeedAsync(FlowOSUser.CreatePlatformUser(AccountPhoneKey.Create("+380671237006")));
-        await SubmitPhoneAsync(cut, "+380671237007");
-        cut.WaitForAssertion(() => Assert.Single(cut.FindAll("input[name=fullname]")));
-        cut.Find("input[name=fullname]").Change("Ada Lovelace");
+        await SubmitPhoneAsync(cut, "+380671237007", "Ada Lovelace");
+        cut.WaitForAssertion(() => Assert.Single(cut.FindAll("form[action='/public/book/register'] input[name=Code]")));
         await cut.Find(".bk-guest-form button.bk-back-link").ClickAsync(new());
 
         await SubmitPhoneAsync(cut, "+380671237006");
@@ -450,11 +439,7 @@ public sealed class BookingPageTests : FlowOSTestContext
     public async Task GuestForm_SingleWordName_SendsTheCode()
     {
         var (cut, _) = RenderGuestForm();
-        await SubmitPhoneAsync(cut, "+380671237004");
-        cut.WaitForAssertion(() => Assert.Single(cut.FindAll("input[name=fullname]")));
-
-        cut.Find("input[name=fullname]").Change("Ada");
-        await cut.Find(".bk-guest-form .bk-confirm-btn").ClickAsync(new());
+        await SubmitPhoneAsync(cut, "+380671237004", "Ada");
 
         await _sms.Received(1).SendAsync(Arg.Is<SmsMessage>(m => m.To == "+380671237004"), Arg.Any<CancellationToken>());
         Assert.DoesNotContain("Enter your name", cut.Markup, StringComparison.Ordinal);
@@ -466,9 +451,6 @@ public sealed class BookingPageTests : FlowOSTestContext
     {
         var (cut, _) = RenderGuestForm();
         await SubmitPhoneAsync(cut, "+380671237005");
-        cut.WaitForAssertion(() => Assert.Single(cut.FindAll("input[name=fullname]")));
-
-        await cut.Find(".bk-guest-form .bk-confirm-btn").ClickAsync(new());
 
         cut.WaitForAssertion(() => Assert.Contains("Enter your name", cut.Markup, StringComparison.Ordinal));
         Assert.Empty(cut.FindAll("input[name=Code], input[name=code]"));
@@ -484,7 +466,7 @@ public sealed class BookingPageTests : FlowOSTestContext
         await SubmitPhoneAsync(cut, "not-a-phone");
 
         cut.WaitForAssertion(() => Assert.Contains("Enter a valid phone number", cut.Markup, StringComparison.Ordinal));
-        Assert.Empty(cut.FindAll("input[name=fullname], input[name=Code], input[name=code]"));
+        Assert.Empty(cut.FindAll("input[name=Code], input[name=code]"));
     }
 
     // #6230 — the door refused a held number (it re-asks, and spent no code): the fresh circuit its redirect
@@ -563,8 +545,9 @@ public sealed class BookingPageTests : FlowOSTestContext
         return (cut, nav);
     }
 
-    private static async Task SubmitPhoneAsync(IRenderedComponent<BookingPage> cut, string phone)
+    private static async Task SubmitPhoneAsync(IRenderedComponent<BookingPage> cut, string phone, string? name = null)
     {
+        if (name is not null) cut.Find("input[name=fullname]").Change(name);
         cut.Find("input[name=phone]").Change(phone);
         await cut.Find(".bk-guest-form .bk-confirm-btn").ClickAsync(new());
     }
@@ -586,7 +569,7 @@ public sealed class BookingPageTests : FlowOSTestContext
             SlotId, "Hatha Yoga", DateTimeOffset.UtcNow.AddDays(1), DateTimeOffset.UtcNow.AddDays(1).AddHours(1),
             10, 5, "Demo Studio", Tenant, SlotOwner.Studio(Tenant), FullPriceKopecks, Discipline,
             Description: "A gentle morning practice for all levels.");
-        var (cut, _) = RenderWithLookup(new PublicSlotLookup(detail, AlreadyStarted: false), AnonymousUser());
+        var (cut, _) = RenderWithLookup(new PublicSlotLookup(detail, AlreadyStarted: false), StudentUser());
 
         cut.WaitForAssertion(() => Assert.Single(cut.FindAll(".bk-slot-desc")));
         Assert.Equal("A gentle morning practice for all levels.", cut.Find(".bk-slot-desc").TextContent);
@@ -599,7 +582,7 @@ public sealed class BookingPageTests : FlowOSTestContext
         var detail = new PublicSlotDetail(
             SlotId, "Hatha Yoga", DateTimeOffset.UtcNow.AddDays(1), DateTimeOffset.UtcNow.AddDays(1).AddHours(1),
             10, 5, "Demo Studio", Tenant, SlotOwner.Studio(Tenant), FullPriceKopecks, Discipline, Format: "Online");
-        var (cut, _) = RenderWithLookup(new PublicSlotLookup(detail, AlreadyStarted: false), AnonymousUser());
+        var (cut, _) = RenderWithLookup(new PublicSlotLookup(detail, AlreadyStarted: false), StudentUser());
 
         cut.WaitForAssertion(() => Assert.Contains("Online", cut.Find(".fef").TextContent, StringComparison.Ordinal));
     }
@@ -611,7 +594,7 @@ public sealed class BookingPageTests : FlowOSTestContext
         var detail = new PublicSlotDetail(
             SlotId, "Hatha Yoga", DateTimeOffset.UtcNow.AddDays(1), DateTimeOffset.UtcNow.AddDays(1).AddHours(1),
             10, 5, "Demo Studio", Tenant, SlotOwner.Studio(Tenant), FullPriceKopecks, Discipline, Format: "Online");
-        var (cut, _) = RenderWithLookup(new PublicSlotLookup(detail, AlreadyStarted: false), AnonymousUser(), napProfile: Nap);
+        var (cut, _) = RenderWithLookup(new PublicSlotLookup(detail, AlreadyStarted: false), StudentUser(), napProfile: Nap);
 
         cut.WaitForAssertion(() => Assert.Contains("Online", cut.Find(".fef").TextContent, StringComparison.Ordinal));
         Assert.Empty(cut.FindAll(".bk-slot-directions"));
@@ -623,7 +606,7 @@ public sealed class BookingPageTests : FlowOSTestContext
         var detail = new PublicSlotDetail(
             SlotId, "Hatha Yoga", DateTimeOffset.UtcNow.AddDays(1), DateTimeOffset.UtcNow.AddDays(1).AddHours(1),
             10, 5, "Demo Studio", Tenant, SlotOwner.Studio(Tenant), FullPriceKopecks, Discipline);
-        var (cut, _) = RenderWithLookup(new PublicSlotLookup(detail, AlreadyStarted: false), AnonymousUser(), napProfile: Nap);
+        var (cut, _) = RenderWithLookup(new PublicSlotLookup(detail, AlreadyStarted: false), StudentUser(), napProfile: Nap);
 
         cut.WaitForAssertion(() => Assert.Single(cut.FindAll(".bk-slot-directions")));
     }
@@ -634,7 +617,7 @@ public sealed class BookingPageTests : FlowOSTestContext
         var detail = new PublicSlotDetail(
             SlotId, "Hatha Yoga", DateTimeOffset.UtcNow.AddDays(1), DateTimeOffset.UtcNow.AddDays(1).AddHours(1),
             10, 5, "Demo Studio", Tenant, SlotOwner.Studio(Tenant), FullPriceKopecks, Discipline);
-        var (cut, _) = RenderWithLookup(new PublicSlotLookup(detail, AlreadyStarted: false), AnonymousUser());
+        var (cut, _) = RenderWithLookup(new PublicSlotLookup(detail, AlreadyStarted: false), StudentUser());
 
         cut.WaitForAssertion(() => Assert.Contains("Hatha Yoga", cut.Markup, StringComparison.Ordinal));
         Assert.DoesNotContain("Online", cut.Find(".fef").TextContent, StringComparison.Ordinal);
@@ -646,7 +629,7 @@ public sealed class BookingPageTests : FlowOSTestContext
         var detail = new PublicSlotDetail(
             SlotId, "Hatha Yoga", DateTimeOffset.UtcNow.AddDays(1), DateTimeOffset.UtcNow.AddDays(1).AddHours(1),
             10, 5, "Demo Studio", Tenant, SlotOwner.Studio(Tenant), FullPriceKopecks, Discipline);
-        var (cut, _) = RenderWithLookup(new PublicSlotLookup(detail, AlreadyStarted: false), AnonymousUser());
+        var (cut, _) = RenderWithLookup(new PublicSlotLookup(detail, AlreadyStarted: false), StudentUser());
 
         cut.WaitForAssertion(() => Assert.Contains("Hatha Yoga", cut.Markup, StringComparison.Ordinal));
         Assert.Empty(cut.FindAll(".bk-slot-desc"));
@@ -665,7 +648,7 @@ public sealed class BookingPageTests : FlowOSTestContext
             10, 5, "Demo Studio", Tenant, SlotOwner.Studio(Tenant), FullPriceKopecks, Discipline);
         var (cut, _) = RenderWithLookup(new PublicSlotLookup(detail, AlreadyStarted: false), AnonymousUser());
 
-        cut.WaitForAssertion(() => Assert.Equal("begin_booking", cut.Find(".bk-shell").GetAttribute("data-track-event")));
+        cut.WaitForAssertion(() => Assert.Equal("begin_booking", cut.Find(".bk-sheet-page").GetAttribute("data-track-event")));
     }
 
     // #5450 — who teaches. The name is a LINK exactly when the teacher has an Active public profile
@@ -678,7 +661,7 @@ public sealed class BookingPageTests : FlowOSTestContext
             SlotId, "Hatha Yoga", DateTimeOffset.UtcNow.AddDays(1), DateTimeOffset.UtcNow.AddDays(1).AddHours(1),
             10, 5, "Demo Studio", Tenant, SlotOwner.Studio(Tenant), FullPriceKopecks, Discipline,
             InstructorName: "Ada Lovelace", InstructorProfileSlug: "ada-lovelace");
-        var (cut, _) = RenderWithLookup(new PublicSlotLookup(detail, AlreadyStarted: false), AnonymousUser());
+        var (cut, _) = RenderWithLookup(new PublicSlotLookup(detail, AlreadyStarted: false), StudentUser());
 
         cut.WaitForAssertion(() => Assert.Single(cut.FindAll(".bk-slot-teacher")));
         var link = cut.Find(".bk-slot-teacher a");
@@ -696,7 +679,7 @@ public sealed class BookingPageTests : FlowOSTestContext
             SlotId, "Hatha Yoga", DateTimeOffset.UtcNow.AddDays(1), DateTimeOffset.UtcNow.AddDays(1).AddHours(1),
             10, 5, "Demo Studio", Tenant, SlotOwner.Studio(Tenant), FullPriceKopecks, Discipline,
             InstructorName: "Ada Lovelace");
-        var (cut, _) = RenderWithLookup(new PublicSlotLookup(detail, AlreadyStarted: false), AnonymousUser());
+        var (cut, _) = RenderWithLookup(new PublicSlotLookup(detail, AlreadyStarted: false), StudentUser());
 
         cut.WaitForAssertion(() => Assert.Single(cut.FindAll(".bk-slot-teacher")));
         Assert.Equal("Ada Lovelace", cut.Find(".bk-slot-teacher").TextContent.Trim());
@@ -711,7 +694,7 @@ public sealed class BookingPageTests : FlowOSTestContext
         var detail = new PublicSlotDetail(
             SlotId, "Hatha Yoga", DateTimeOffset.UtcNow.AddDays(1), DateTimeOffset.UtcNow.AddDays(1).AddHours(1),
             10, 5, "Demo Studio", Tenant, SlotOwner.Studio(Tenant), FullPriceKopecks, Discipline);
-        var (cut, _) = RenderWithLookup(new PublicSlotLookup(detail, AlreadyStarted: false), AnonymousUser());
+        var (cut, _) = RenderWithLookup(new PublicSlotLookup(detail, AlreadyStarted: false), StudentUser());
 
         cut.WaitForAssertion(() => Assert.Contains("Hatha Yoga", cut.Markup, StringComparison.Ordinal));
         Assert.Empty(cut.FindAll(".bk-slot-teacher"));
@@ -726,7 +709,7 @@ public sealed class BookingPageTests : FlowOSTestContext
             SlotId, "Hatha Yoga", DateTimeOffset.UtcNow.AddDays(1), DateTimeOffset.UtcNow.AddDays(1).AddHours(1),
             10, 5, "Demo Studio", Tenant, SlotOwner.Studio(Tenant), FullPriceKopecks, Discipline,
             InstructorName: "Ada Lovelace", InstructorAvatarUrl: "/media/ada-face", StudioLogoUrl: "/media/studio-mark");
-        var (cut, _) = RenderWithLookup(new PublicSlotLookup(detail, AlreadyStarted: false), AnonymousUser());
+        var (cut, _) = RenderWithLookup(new PublicSlotLookup(detail, AlreadyStarted: false), StudentUser());
 
         cut.WaitForAssertion(() => Assert.Equal(2, cut.FindAll(".bk-person").Count));
         Assert.Contains("/media/ada-face", cut.Find(".bk-person:not(.bk-person--sub)").InnerHtml, StringComparison.Ordinal);
@@ -743,7 +726,7 @@ public sealed class BookingPageTests : FlowOSTestContext
             SlotId, "Hatha Yoga", DateTimeOffset.UtcNow.AddDays(1), DateTimeOffset.UtcNow.AddDays(1).AddHours(1),
             10, 5, "Demo Studio", Tenant, SlotOwner.Studio(Tenant), FullPriceKopecks, Discipline,
             InstructorName: "Ada Lovelace");
-        var (cut, _) = RenderWithLookup(new PublicSlotLookup(detail, AlreadyStarted: false), AnonymousUser());
+        var (cut, _) = RenderWithLookup(new PublicSlotLookup(detail, AlreadyStarted: false), StudentUser());
 
         cut.WaitForAssertion(() => Assert.Equal(2, cut.FindAll(".bk-person").Count));
         Assert.Equal("D", cut.Find(".bk-person--sub .bk-face-initial").TextContent.Trim());
@@ -759,7 +742,7 @@ public sealed class BookingPageTests : FlowOSTestContext
         var detail = new PublicSlotDetail(
             SlotId, "Hatha Yoga", DateTimeOffset.UtcNow.AddDays(1), DateTimeOffset.UtcNow.AddDays(1).AddHours(1),
             12, 11, "Demo Studio", Tenant, SlotOwner.Studio(Tenant), FullPriceKopecks, Discipline);
-        var (cut, _) = RenderWithLookup(new PublicSlotLookup(detail, AlreadyStarted: false), AnonymousUser());
+        var (cut, _) = RenderWithLookup(new PublicSlotLookup(detail, AlreadyStarted: false), StudentUser());
 
         cut.WaitForAssertion(() => Assert.Equal(6, cut.FindAll(".ffd-dot").Count));
         Assert.Single(cut.FindAll(".ffd-dot--on"));
@@ -777,7 +760,7 @@ public sealed class BookingPageTests : FlowOSTestContext
         var detail = new PublicSlotDetail(
             SlotId, "Hatha Yoga", DateTimeOffset.UtcNow.AddDays(1), DateTimeOffset.UtcNow.AddDays(1).AddHours(1),
             12, 0, "Demo Studio", Tenant, SlotOwner.Studio(Tenant), FullPriceKopecks, Discipline);
-        var (cut, _) = RenderWithLookup(new PublicSlotLookup(detail, AlreadyStarted: false), AnonymousUser());
+        var (cut, _) = RenderWithLookup(new PublicSlotLookup(detail, AlreadyStarted: false), StudentUser());
 
         cut.WaitForAssertion(() => Assert.Single(cut.FindAll(".ffd-full")));
         Assert.Empty(cut.FindAll(".ffd-dot"));
@@ -791,7 +774,7 @@ public sealed class BookingPageTests : FlowOSTestContext
         var detail = new PublicSlotDetail(
             SlotId, "Hatha Yoga", DateTimeOffset.UtcNow.AddDays(1), DateTimeOffset.UtcNow.AddDays(1).AddHours(1),
             12, 6, "Demo Studio", Tenant, SlotOwner.Studio(Tenant), FullPriceKopecks, Discipline);
-        var (cut, _) = RenderWithLookup(new PublicSlotLookup(detail, AlreadyStarted: false), AnonymousUser());
+        var (cut, _) = RenderWithLookup(new PublicSlotLookup(detail, AlreadyStarted: false), StudentUser());
 
         cut.WaitForAssertion(() => Assert.Single(cut.FindAll(".fef-price")));
         Assert.Empty(cut.FindAll(".fef-row--fill .fef-price"));
@@ -810,7 +793,7 @@ public sealed class BookingPageTests : FlowOSTestContext
         var detail = new PublicSlotDetail(
             SlotId, "Hatha Yoga", start, start.AddMinutes(90),
             12, 6, "Demo Studio", Tenant, SlotOwner.Studio(Tenant), FullPriceKopecks, Discipline);
-        var (cut, _) = RenderWithLookup(new PublicSlotLookup(detail, AlreadyStarted: false), AnonymousUser());
+        var (cut, _) = RenderWithLookup(new PublicSlotLookup(detail, AlreadyStarted: false), StudentUser());
 
         cut.WaitForAssertion(() => Assert.Equal(4, cut.FindAll(".fef-row").Count));   // start, duration, fill, price
         Assert.Single(cut.FindAll(".fef-when-time"));
@@ -827,7 +810,7 @@ public sealed class BookingPageTests : FlowOSTestContext
             SlotId, "Hatha Yoga", DateTimeOffset.UtcNow.AddDays(1), DateTimeOffset.UtcNow.AddDays(1).AddHours(1),
             12, 11, "Demo Studio", Tenant, SlotOwner.Studio(Tenant), FullPriceKopecks, Discipline,
             Description: "A slow flow.");
-        var (cut, _) = RenderWithLookup(new PublicSlotLookup(detail, AlreadyStarted: false), AnonymousUser(), napProfile: Nap);
+        var (cut, _) = RenderWithLookup(new PublicSlotLookup(detail, AlreadyStarted: false), StudentUser(), napProfile: Nap);
 
         cut.WaitForAssertion(() => Assert.Equal(4, cut.FindAll(".fef > .fef-row").Count));
         var fill = cut.Find(".fef-row--fill");
@@ -854,7 +837,7 @@ public sealed class BookingPageTests : FlowOSTestContext
             SlotId, "Hatha Yoga", DateTimeOffset.UtcNow.AddDays(1), DateTimeOffset.UtcNow.AddDays(1).AddHours(1),
             12, 6, "Demo Studio", Tenant, SlotOwner.Studio(Tenant), FullPriceKopecks, Discipline);
 
-        var (withAddress, _) = RenderWithLookup(new PublicSlotLookup(detail, AlreadyStarted: false), AnonymousUser(), napProfile: Nap);
+        var (withAddress, _) = RenderWithLookup(new PublicSlotLookup(detail, AlreadyStarted: false), StudentUser(), napProfile: Nap);
         withAddress.WaitForAssertion(() => Assert.Single(withAddress.FindAll(".bk-slot-directions")));
         var children = withAddress.Find(".bk-slot-card").Children.Select(e => e.ClassName!.Split(' ')[0]).ToList();
         Assert.True(children.IndexOf("fef") < children.IndexOf("bk-slot-aux"));
@@ -868,7 +851,7 @@ public sealed class BookingPageTests : FlowOSTestContext
             SlotId, "Hatha Yoga", DateTimeOffset.UtcNow.AddDays(1), DateTimeOffset.UtcNow.AddDays(1).AddHours(1),
             12, 6, "Demo Studio", Tenant, SlotOwner.Studio(Tenant), FullPriceKopecks, Discipline);
 
-        var (cut, _) = RenderWithLookup(new PublicSlotLookup(detail, AlreadyStarted: false), AnonymousUser(), napProfile: new StudioNapProfile("Demo Studio", null, null, null, null));
+        var (cut, _) = RenderWithLookup(new PublicSlotLookup(detail, AlreadyStarted: false), StudentUser(), napProfile: new StudioNapProfile("Demo Studio", null, null, null, null));
         cut.WaitForAssertion(() => Assert.NotEmpty(cut.FindAll(".fef")));
         Assert.Empty(cut.FindAll(".bk-slot-directions"));
     }
@@ -882,7 +865,7 @@ public sealed class BookingPageTests : FlowOSTestContext
         var detail = new PublicSlotDetail(
             SlotId, "Hatha Yoga", DateTimeOffset.UtcNow.AddDays(1), DateTimeOffset.UtcNow.AddDays(1).AddHours(1),
             10, 5, "Demo Studio", Tenant, SlotOwner.Studio(Tenant), FullPriceKopecks, Discipline, "/media/cover-1");
-        var (cut, _) = RenderWithLookup(new PublicSlotLookup(detail, AlreadyStarted: false), AnonymousUser());
+        var (cut, _) = RenderWithLookup(new PublicSlotLookup(detail, AlreadyStarted: false), StudentUser());
 
         cut.WaitForAssertion(() => Assert.Single(cut.FindAll(".bk-slot-cover")));
         var img = cut.Find(".bk-slot-cover img");
@@ -900,7 +883,7 @@ public sealed class BookingPageTests : FlowOSTestContext
         var detail = new PublicSlotDetail(
             SlotId, "Hatha Yoga", DateTimeOffset.UtcNow.AddDays(1), DateTimeOffset.UtcNow.AddDays(1).AddHours(1),
             10, 5, "Demo Studio", Tenant, SlotOwner.Studio(Tenant), FullPriceKopecks, Discipline);
-        var (cut, _) = RenderWithLookup(new PublicSlotLookup(detail, AlreadyStarted: false), AnonymousUser());
+        var (cut, _) = RenderWithLookup(new PublicSlotLookup(detail, AlreadyStarted: false), StudentUser());
 
         cut.WaitForAssertion(() => Assert.Single(cut.FindAll(".bk-slot-card")));
         Assert.Empty(cut.FindAll(".bk-slot-cover"));
