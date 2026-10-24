@@ -1,0 +1,205 @@
+/* SPDX-License-Identifier: Apache-2.0 */
+/* #8390 — the «Розклад» sheet over the phone front door (board SpaceSched). Values are the board's own; the sheet is the
+   light washi surface in both themes because the board draws no dark one (the host photo behind it is dark either way). */
+
+.shs-scrim {
+    position: fixed;
+    inset: 0;
+    z-index: 30;
+    background: rgba(20, 18, 14, 0.35);
+    backdrop-filter: blur(2px);
+}
+
+.shs {
+    position: fixed;
+    inset: 200px 0 0;
+    z-index: 31;
+    box-sizing: border-box;
+    padding: 10px 20px 24px;
+    overflow-y: auto;
+    background: linear-gradient(rgb(244, 238, 228) 0%, rgb(236, 227, 210) 100%);
+    color: rgb(42, 38, 32);
+    border-radius: 28px 28px 0 0;
+    border-top: 1px solid rgba(42, 38, 32, 0.09);
+}
+
+.shs-handle {
+    width: 40px;
+    height: 4px;
+    margin: 0 auto 14px;
+    border-radius: 2px;
+    background: rgba(42, 38, 32, 0.2);
+}
+
+.shs-title {
+    margin: 0;
+    font-family: var(--display);
+    font-weight: 600;
+    font-size: 26px;
+    line-height: 1.1;
+}
+
+.shs-space {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    margin: 6px 0 0;
+    font-size: 15px;
+    color: rgb(84, 75, 63);
+}
+
+.shs-mark {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    flex-shrink: 0;
+    width: 26px;
+    height: 26px;
+    border-radius: 7px;
+    overflow: hidden;
+    background: rgb(232, 220, 198);
+    color: rgb(42, 38, 32);
+    font-family: var(--display);
+    font-size: 13px;
+    font-weight: 600;
+}
+
+.shs-mark-img {
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+}
+
+.shs-days {
+    display: grid;
+    grid-template-columns: repeat(7, minmax(0, 1fr));
+    margin-top: 12px;
+    border-bottom: 1px solid rgba(42, 38, 32, 0.13);
+}
+
+.shs-day {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 2px;
+    min-height: 54px;
+    border-bottom: 1px solid transparent;
+    color: rgb(42, 38, 32);
+    text-decoration: none;
+}
+
+.shs-day--on {
+    border-bottom: 2px solid rgb(88, 115, 58);
+    color: rgb(73, 94, 48);
+}
+
+.shs-dow {
+    font-size: 11px;
+    font-weight: 600;
+    color: rgb(90, 81, 68);
+}
+
+.shs-dow--weekend {
+    color: rgb(156, 70, 48);
+}
+
+.shs-num {
+    font-size: 16px;
+    font-weight: 600;
+}
+
+.shs-dot {
+    width: 4px;
+    height: 4px;
+    border-radius: 2px;
+    background: transparent;
+}
+
+.shs-dot--has {
+    background: rgb(90, 81, 68);
+}
+
+.shs-day--on .shs-dot--has {
+    background: rgb(88, 115, 58);
+}
+
+.shs-row {
+    display: grid;
+    grid-template-columns: 52px minmax(0, 1fr) auto;
+    column-gap: 12px;
+    align-items: center;
+    min-height: 56px;
+    border-bottom: 1px solid rgba(42, 38, 32, 0.13);
+}
+
+.shs-time {
+    font-size: 16px;
+    font-weight: 600;
+    font-variant-numeric: tabular-nums;
+}
+
+.shs-what {
+    min-width: 0;
+}
+
+.shs-class,
+.shs-who {
+    display: block;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+}
+
+.shs-class {
+    font-size: 15px;
+    font-weight: 600;
+}
+
+.shs-who {
+    font-size: 13px;
+    color: rgb(90, 81, 68);
+}
+
+/* D19-B1 — an action in a sheet reads as a button: the tinted pill. */
+.shs-chip {
+    display: flex;
+    align-items: center;
+    height: 36px;
+    padding: 0 14px;
+    box-sizing: border-box;
+    border-radius: 18px;
+    background: rgba(110, 140, 74, 0.24);
+    border: 1px solid rgba(88, 115, 58, 0.6);
+    color: rgb(73, 94, 48);
+    font-size: 13px;
+    font-weight: 700;
+    text-decoration: none;
+    white-space: nowrap;
+}
+
+.shs-chip--inert {
+    background: transparent;
+    border-color: rgba(42, 38, 32, 0.2);
+    color: rgb(90, 81, 68);
+}
+
+.shs-empty {
+    margin: 24px 0;
+    font-size: 15px;
+    color: rgb(90, 81, 68);
+}
+
+.shs-chip:focus-visible,
+.shs-day:focus-visible,
+.shs-scrim:focus-visible {
+    outline: var(--focus-ring);
+    outline-offset: var(--focus-ring-offset);
+}
+
+@media (min-width: 48rem) {
+    .shs-scrim,
+    .shs {
+        display: none;
+    }
+}
