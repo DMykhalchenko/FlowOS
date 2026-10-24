@@ -90,8 +90,7 @@ else
     @* #8390 / D19-S1, S2, S5 — below 48rem the page opens on the shared PublicHero (the board's SpacePublic): the space's
        photo, name, one row of section tiles, the pill that opens the «Розклад» sheet, «В обране». The desktop frame
        (DeskSpacePublic, #7570) is unchanged, and the old head, key row and schedule stay in the DOM, hidden on the phone.
-       Абонементи / Умови / Викладачі are still the sections below the hero until their sheets are built, so their tiles
-       jump to them. *@
+       Абонементи / Умови / Викладачі open their sheets; Викладачі keeps jumping to its section when no teacher has a page. *@
     <div class="sh-phone">
         <PublicHero Title="@_home.Name"
                     SectionsLayout="PublicHeroSectionsLayout.Row"
@@ -455,6 +454,10 @@ else
         {
             <StudioConditionsSheet Home="_home" Slug="@Slug" />
         }
+        else if (Sheet == TeachersSheet && HasTeachersSheet)
+        {
+            <StudioTeachersSheet Home="_home" Slug="@Slug" All="@(All == "1")" />
+        }
     </div>
 }
 
@@ -469,8 +472,10 @@ else
     private const string SchedSheet = "sched";
     private const string PlansSheet = "plans";
     private const string CondSheet = "cond";
+    private const string TeachersSheet = "teachers";
     [SupplyParameterFromQuery(Name = "sheet")] public string? Sheet { get; set; }
     [SupplyParameterFromQuery(Name = "day")] public string? Day { get; set; }
+    [SupplyParameterFromQuery(Name = "all")] public string? All { get; set; }
 
     private StudioPublicHome? _home;
     private IReadOnlyList<StudioContentPageLink> _pages = [];
@@ -534,11 +539,19 @@ else
             if (_home.HasConditionsSheet)
                 sections.Add(new($"/s/{Slug}?sheet={CondSheet}", Conditions["Conditions.Heading"], "calendar", Glyph: "i"));
             var teachers = _home.Teachers.Count + _home.RentingTeachersOrEmpty.Count;
-            if (teachers > 0)
+            if (HasTeachersSheet)
+                sections.Add(new($"/s/{Slug}?sheet={TeachersSheet}", Localizer["StudioHome.TeachersHeading"], "calendar", ListedTeachers));
+            else if (teachers > 0)
                 sections.Add(new(SectionHref("sh-teachers"), Localizer["StudioHome.TeachersHeading"], "calendar", teachers));
             return sections;
         }
     }
+
+    // The «Викладачі» sheet lists the teachers who have a public page; with none, the tile keeps jumping to the section.
+    private int ListedTeachers => _home is null ? 0
+        : _home.Teachers.Concat(_home.RentingTeachersOrEmpty).Count(t => t.ProfileSlug is not null);
+
+    private bool HasTeachersSheet => ListedTeachers > 0;
 
     // `<base href="/">` makes a bare "#id" resolve against the site root (#5468), so a section link names its path.
     private string SectionHref(string id) => $"/s/{Slug}#{id}";

@@ -885,6 +885,33 @@ public sealed class StudioPublicHomePageTests : FlowOSTestContext
         });
     }
 
+    // #8390 — the «Викладачі» sheet (board SpaceTeachers) opens on `?sheet=teachers` and lists the teachers who have a public
+    // page; the control is the test above, where a teacher without one leaves the tile on the section.
+    [Fact]
+    public void TeachersSheet_OpensOnItsQuery_AndItsTileLeadsThere()
+    {
+        var teacher = new StudioPublicTeacher(Guid.NewGuid(), "Марія Бондар", null, null, "mariia-bondar");
+        var cut = RenderPage(navigateTo: $"/s/{Slug}?sheet=teachers", teachers: [teacher], slots: [Slot(Guid.NewGuid())]);
+
+        cut.WaitForAssertion(() =>
+        {
+            Assert.Equal("/p/mariia-bondar", Assert.Single(cut.FindAll("a.stt-row")).GetAttribute("href"));
+            Assert.Equal($"/s/{Slug}?sheet=teachers", cut.Find(".pub-hero-tile[href$='sheet=teachers']").GetAttribute("href"));
+        });
+    }
+
+    [Fact]
+    public void TeachersSheet_WithNoTeacherThatHasAPage_DoesNotOpen()
+    {
+        var cut = RenderPage(
+            navigateTo: $"/s/{Slug}?sheet=teachers",
+            teachers: [new StudioPublicTeacher(Guid.NewGuid(), "Без сторінки", null, null, null)],
+            slots: [Slot(Guid.NewGuid())]);
+
+        cut.WaitForAssertion(() => Assert.NotEmpty(cut.FindAll(".pub-hero-tile")));
+        Assert.Empty(cut.FindAll(".shs"));
+    }
+
     // The control for the test above: a space with no plans, no teachers and no conditions shows only «Розклад» —
     // a tile that leads nowhere is worse than none.
     [Fact]
