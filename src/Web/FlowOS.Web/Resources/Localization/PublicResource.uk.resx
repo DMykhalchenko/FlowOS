@@ -523,10 +523,7 @@
     <value>Викладач</value>
   </data>
   <data name="Home.HeroRoleTeacherSub" xml:space="preserve">
-    <value>вести своїх учнів — де завгодно</value>
-  </data>
-  <data name="Home.HeroRoleTeacherEssence" xml:space="preserve">
-    <value>знання</value>
+    <value>Ведіть своїх учнів де завгодно</value>
   </data>
   <data name="Home.HeroRoleTeacherGo" xml:space="preserve">
     <value>Для викладача</value>
@@ -535,10 +532,7 @@
     <value>Простір</value>
   </data>
   <data name="Home.HeroRoleSpaceSub" xml:space="preserve">
-    <value>наповнити зали й розклад</value>
-  </data>
-  <data name="Home.HeroRoleSpaceEssence" xml:space="preserve">
-    <value>гостинність</value>
+    <value>Наповнюйте зали й розклад</value>
   </data>
   <data name="Home.HeroRoleSpaceGo" xml:space="preserve">
     <value>Для простору</value>
@@ -547,10 +541,7 @@
     <value>Учень</value>
   </data>
   <data name="Home.HeroRoleStudentSub" xml:space="preserve">
-    <value>знайти своє заняття й людей</value>
-  </data>
-  <data name="Home.HeroRoleStudentEssence" xml:space="preserve">
-    <value>допитливість</value>
+    <value>Знайдіть своє заняття й своїх людей</value>
   </data>
   <data name="Home.HeroRoleStudentGo" xml:space="preserve">
     <value>Для учня</value>
@@ -689,60 +680,6 @@
   </data>
   <data name="Home.Faq" xml:space="preserve">
     <value>Питання</value>
-  </data>
-  <data name="Home.B3Title" xml:space="preserve">
-    <value>FlowOS пропонує</value>
-  </data>
-  <data name="Home.B3Role1" xml:space="preserve">
-    <value>Учень</value>
-  </data>
-  <data name="Home.B3Essence1" xml:space="preserve">
-    <value>Цікавість</value>
-  </data>
-  <data name="Home.B3Role1Point1" xml:space="preserve">
-    <value>Викладачі й простори вашого міста — в одному розкладі</value>
-  </data>
-  <data name="Home.B3Role1Point2" xml:space="preserve">
-    <value>Онлайн-запис у два дотики</value>
-  </data>
-  <data name="Home.B3Role1Point3" xml:space="preserve">
-    <value>Автоматичний запис у чергу на заповненні заняття.</value>
-  </data>
-  <data name="Home.B3Role1Point4" xml:space="preserve">
-    <value>Створюйте пропозиції проведення занять, викладачі зможуть адаптувати графік.</value>
-  </data>
-  <data name="Home.B3Role2" xml:space="preserve">
-    <value>Викладач</value>
-  </data>
-  <data name="Home.B3Essence2" xml:space="preserve">
-    <value>Знання</value>
-  </data>
-  <data name="Home.B3Role2Point1" xml:space="preserve">
-    <value>Ведення розкладу самостійно, або співпрацюючи з навчальними просторами.</value>
-  </data>
-  <data name="Home.B3Role2Point2" xml:space="preserve">
-    <value>Запрошуєте учнів посиланням або QR-кодом</value>
-  </data>
-  <data name="Home.B3Role2Point3" xml:space="preserve">
-    <value>Формуйте навчальні плани для учнів.</value>
-  </data>
-  <data name="Home.B3Role2Point4" xml:space="preserve">
-    <value>Оплата на місці — готівкою, терміналом ПриватБанку чи monobank Tap-to-Phone, без комісії платформи</value>
-  </data>
-  <data name="Home.B3Role3" xml:space="preserve">
-    <value>Власник простору</value>
-  </data>
-  <data name="Home.B3Essence3" xml:space="preserve">
-    <value>Простір</value>
-  </data>
-  <data name="Home.B3Role3Point1" xml:space="preserve">
-    <value>Один розклад по всіх кімнатах, дисциплінах і викладачах — своїх і запрошених</value>
-  </data>
-  <data name="Home.B3Role3Point2" xml:space="preserve">
-    <value>Абонементи, за якими відвідування списуються самі, щойно заняття закрито</value>
-  </data>
-  <data name="Home.B3Role3Point3" xml:space="preserve">
-    <value>Клієнтська база із запрошеннями й нотатками</value>
   </data>
   <data name="StudioClasses.NotFoundPageTitle" xml:space="preserve">
     <value>Не знайдено — FlowOS</value>
@@ -4360,18 +4297,6 @@
   <data name="SecuritySettings.PasskeyThisDevice" xml:space="preserve">
     <value>Лише цей пристрій · додано {0}</value>
   </data>
-  <data name="Home.B3Role1Lead" xml:space="preserve">
-    <value>Знаходите, у кого вчитися, і плануєте навчання разом.</value>
-  </data>
-  <data name="Home.B3Role2Lead" xml:space="preserve">
-    <value>Ведете заняття, знаходите кімнату і будуєте своє ім’я.</value>
-  </data>
-  <data name="Home.B3Role3Lead" xml:space="preserve">
-    <value>Заповнюєте розклад, свою публічну сторінку і не платите за просування.</value>
-  </data>
-  <data name="Home.B3Role3Point4" xml:space="preserve">
-    <value>Жодного платного просування й накручених рейтингів</value>
-  </data>
   <data name="Notify.Lock.Subject" xml:space="preserve">
     <value>Ваш акаунт FlowOS заблоковано</value>
   </data>
@@ -5920,94 +5845,19 @@
     <value>Заняття, учні й простір — в одному місці.</value>
   </data>
   <data name="Home.TeacherEyebrow" xml:space="preserve">
-    <value>Викладачам · знання</value>
+    <value>Викладачам</value>
   </data>
   <data name="Home.TeacherTitle" xml:space="preserve">
-    <value>Учні йдуть за вами, а не за стінами студії</value>
+    <value>З кожним заняттям ваше коло учнів росте</value>
   </data>
   <data name="Home.TeacherLede" xml:space="preserve">
-    <value>Ви ведете в кількох просторах, онлайн і в парку. FlowOS тримає ваших людей, розклад і гроші разом — хоч де ви сьогодні проводите заняття.</value>
-  </data>
-  <data name="Home.RoleNowHeading" xml:space="preserve">
-    <value>Як зараз</value>
-  </data>
-  <data name="Home.RoleAnswersHeading" xml:space="preserve">
-    <value>Як з FlowOS</value>
+    <value>Ви можете викладати йогу, скрипку, англійську чи домедичну допомогу. Ведіть заняття в залах, на вулиці чи онлайн, а розклад, учні й оплати будуть в одному місці навіть під час тривоги чи без світла.</value>
   </data>
   <data name="Home.RoleSoon" xml:space="preserve">
     <value>незабаром</value>
   </data>
   <data name="Home.TeacherCta" xml:space="preserve">
     <value>Почати як викладач</value>
-  </data>
-  <data name="Home.TeacherNow1" xml:space="preserve">
-    <value>Учні розкидані між студіями, Instagram і Telegram — бази немає</value>
-  </data>
-  <data name="Home.TeacherNow1Phone" xml:space="preserve">
-    <value>Учні розкидані між студіями й месенджерами</value>
-  </data>
-  <data name="Home.TeacherNow2" xml:space="preserve">
-    <value>Пішли зі студії — учні лишились у її списках</value>
-  </data>
-  <data name="Home.TeacherNow2Phone" xml:space="preserve">
-    <value>Пішли зі студії — учні лишились там</value>
-  </data>
-  <data name="Home.TeacherNow3" xml:space="preserve">
-    <value>Щоб вести, треба своя студія або довгі домовленості про зал</value>
-  </data>
-  <data name="Home.TeacherNow3Phone" xml:space="preserve">
-    <value>Щоб вести, потрібна своя студія</value>
-  </data>
-  <data name="Home.TeacherNow4" xml:space="preserve">
-    <value>Оплати в нотатках, нагадування вручну, хто прийде — невідомо</value>
-  </data>
-  <data name="Home.TeacherNow5" xml:space="preserve">
-    <value>Захворіли — шукаєте заміну по чатах</value>
-  </data>
-  <data name="Home.TeacherAnswer1Title" xml:space="preserve">
-    <value>Мої учні — ваші</value>
-  </data>
-  <data name="Home.TeacherAnswer1Text" xml:space="preserve">
-    <value>звʼязок «викладач — учень» живе у вас, не в студії; учні з усіх просторів і онлайн — в одному списку</value>
-  </data>
-  <data name="Home.TeacherAnswer1TextPhone" xml:space="preserve">
-    <value>усі простори й онлайн — один список</value>
-  </data>
-  <data name="Home.TeacherAnswer2Title" xml:space="preserve">
-    <value>Зал на годину</value>
-  </data>
-  <data name="Home.TeacherAnswer2Text" xml:space="preserve">
-    <value>вільні години в просторах за їхніми правилами оренди; запит в один дотик</value>
-  </data>
-  <data name="Home.TeacherAnswer2TextPhone" xml:space="preserve">
-    <value>вільні години в просторах</value>
-  </data>
-  <data name="Home.TeacherAnswer3Title" xml:space="preserve">
-    <value>Онлайн і на вулиці</value>
-  </data>
-  <data name="Home.TeacherAnswer3Text" xml:space="preserve">
-    <value>онлайн з будь-яким посиланням; виїзні події з адресою</value>
-  </data>
-  <data name="Home.TeacherAnswer3TextPhone" xml:space="preserve">
-    <value>будь-яке посилання, виїзні події з адресою</value>
-  </data>
-  <data name="Home.TeacherAnswer4Title" xml:space="preserve">
-    <value>Запис, оплата, нагадування</value>
-  </data>
-  <data name="Home.TeacherAnswer4TitlePhone" xml:space="preserve">
-    <value>Запис і оплата</value>
-  </data>
-  <data name="Home.TeacherAnswer4Text" xml:space="preserve">
-    <value>учні записуються й платять самі; черга, коли місць немає</value>
-  </data>
-  <data name="Home.TeacherAnswer4TextPhone" xml:space="preserve">
-    <value>учні записуються й платять самі</value>
-  </data>
-  <data name="Home.TeacherAnswer5Title" xml:space="preserve">
-    <value>Заміна ведучого</value>
-  </data>
-  <data name="Home.TeacherAnswer5Text" xml:space="preserve">
-    <value>попросіть колегу — учні дізнаються одразу</value>
   </data>
   <data name="Home.TeacherMockTitle" xml:space="preserve">
     <value>Мої учні</value>
@@ -6040,7 +5890,7 @@
     <value>запросити</value>
   </data>
   <data name="Home.TeacherMockNote" xml:space="preserve">
-    <value>Телефон учня ви бачите, лише якщо він сам відкрив.</value>
+    <value>Телефон учня видно лише тоді, коли він сам його відкрив.</value>
   </data>
   <data name="Home.TeacherMockIni1" xml:space="preserve">
     <value>ІМ</value>
@@ -6065,5 +5915,254 @@
   </data>
   <data name="Home.TeacherMockName4" xml:space="preserve">
     <value>Леся Коваленко</value>
+  </data>
+  <data name="Home.TeacherBlock1Title" xml:space="preserve">
+    <value>Ваші учні</value>
+  </data>
+  <data name="Home.TeacherBlock1Text" xml:space="preserve">
+    <value>Кожен, хто прийшов на ваше заняття, з'являється у вашому списку. Ви бачите історію занять, абонементи й плани навчання кожного учня, де б він не займався з вами.</value>
+  </data>
+  <data name="Home.TeacherBlock2Title" xml:space="preserve">
+    <value>Гнучкий розклад</value>
+  </data>
+  <data name="Home.TeacherBlock2Text" xml:space="preserve">
+    <value>Створюйте разові заняття, серії та курси в одному календарі. Якщо потрібно змінити час, місце чи перейти в онлайн, записані учні отримають сповіщення.</value>
+  </data>
+  <data name="Home.TeacherBlock3Title" xml:space="preserve">
+    <value>Зал на годину</value>
+  </data>
+  <data name="Home.TeacherBlock3Text" xml:space="preserve">
+    <value>Знаходьте вільні години в просторах поруч і бронюйте їх за правилами власника. Ціну, укриття й наявність світла видно ще до запиту.</value>
+  </data>
+  <data name="Home.TeacherBlock4Title" xml:space="preserve">
+    <value>Онлайн і на вулиці</value>
+  </data>
+  <data name="Home.TeacherBlock4Text" xml:space="preserve">
+    <value>Онлайн-заняття працюють з будь-яким посиланням на відео. Для занять просто неба вкажіть адресу або точку на мапі.</value>
+  </data>
+  <data name="Home.TeacherBlock5Title" xml:space="preserve">
+    <value>Запис і оплата</value>
+  </data>
+  <data name="Home.TeacherBlock5Text" xml:space="preserve">
+    <value>Учні записуються й оплачують самі. Коли місць немає, вони стають у чергу, і звільнене місце отримує наступний. На місці оплату можна прийняти через QR monobank чи готівкою.</value>
+  </data>
+  <data name="Home.TeacherBlock6Title" xml:space="preserve">
+    <value>Власні заняття</value>
+  </data>
+  <data name="Home.TeacherBlock6Text" xml:space="preserve">
+    <value>Оголошуйте заняття від себе або пропонуйте їх просторам. Скоро колега зможе підмінити вас, якщо захворієте.</value>
+  </data>
+  <data name="Home.SpaceEyebrow" xml:space="preserve">
+    <value>Просторам</value>
+  </data>
+  <data name="Home.SpaceTitle" xml:space="preserve">
+    <value>Розклад, каса й оренда в одному місці</value>
+  </data>
+  <data name="Home.SpaceLede" xml:space="preserve">
+    <value>Підійде студії, залу, громадському центру, коворкінгу чи офісу з вільною кімнатою. FlowOS збирає розклад, ведучих, абонементи й оплати та допомагає здавати вільні години в оренду.</value>
+  </data>
+  <data name="Home.SpaceCta" xml:space="preserve">
+    <value>Додати свій простір</value>
+  </data>
+  <data name="Home.SpaceBlock1Title" xml:space="preserve">
+    <value>Розклад</value>
+  </data>
+  <data name="Home.SpaceBlock1Text" xml:space="preserve">
+    <value>Усі заняття, ведучі й абонементи в одному календарі. Учні записуються прямо на сторінці простору.</value>
+  </data>
+  <data name="Home.SpaceBlock2Title" xml:space="preserve">
+    <value>Оренда вільних годин</value>
+  </data>
+  <data name="Home.SpaceBlock2Text" xml:space="preserve">
+    <value>Позначте години, коли зал вільний, і встановіть ціну та правила оренди, зокрема вечірній тариф. Викладачі надсилають запит, а ви підтверджуєте.</value>
+  </data>
+  <data name="Home.SpaceBlock3Title" xml:space="preserve">
+    <value>Умови й тривога</value>
+  </data>
+  <data name="Home.SpaceBlock3Text" xml:space="preserve">
+    <value>Опишіть, що є в приміщенні й поруч, де найближче укриття і як ви дієте під час тривоги. Учні бачать це ще до запису.</value>
+  </data>
+  <data name="Home.SpaceBlock4Title" xml:space="preserve">
+    <value>Оплата без відсотка</value>
+  </data>
+  <data name="Home.SpaceBlock4Text" xml:space="preserve">
+    <value>Приймайте оплату на місці через QR monobank, термінал чи готівкою. Онлайн-оплата через monobank і LiqPay доступна з Pro. FlowOS бере фіксовану підписку, а не відсоток з оплат.</value>
+  </data>
+  <data name="Home.SpaceBlock5Title" xml:space="preserve">
+    <value>Ведучі й інструктори</value>
+  </data>
+  <data name="Home.SpaceBlock5Text" xml:space="preserve">
+    <value>У розкладі можуть бути викладачі з акаунтом та інструктори без нього. Скоро з'явиться заміна ведучого, і учні дізнаватимуться про неї одразу.</value>
+  </data>
+  <data name="Home.SpaceBlock6Title" xml:space="preserve">
+    <value>Сторінка й віджет</value>
+  </data>
+  <data name="Home.SpaceBlock6Text" xml:space="preserve">
+    <value>Простір отримує власну сторінку, а запис можна вбудувати у ваш сайт.</value>
+  </data>
+  <data name="Home.SpaceMockTitle" xml:space="preserve">
+    <value>Зал «Світло»</value>
+  </data>
+  <data name="Home.SpaceMockSub" xml:space="preserve">
+    <value>сьогодні · 3 вільні години</value>
+  </data>
+  <data name="Home.SpaceMockTime1" xml:space="preserve">
+    <value>09:00</value>
+  </data>
+  <data name="Home.SpaceMockName1" xml:space="preserve">
+    <value>Хатха</value>
+  </data>
+  <data name="Home.SpaceMockRow1" xml:space="preserve">
+    <value>свій розклад</value>
+  </data>
+  <data name="Home.SpaceMockMeta1" xml:space="preserve">
+    <value>зайнято</value>
+  </data>
+  <data name="Home.SpaceMockTime2" xml:space="preserve">
+    <value>11:00</value>
+  </data>
+  <data name="Home.SpaceMockName2" xml:space="preserve">
+    <value>Вільно · 3 год</value>
+  </data>
+  <data name="Home.SpaceMockRow2" xml:space="preserve">
+    <value>оренда 300 ₴/год</value>
+  </data>
+  <data name="Home.SpaceMockMeta2" xml:space="preserve">
+    <value>здати</value>
+  </data>
+  <data name="Home.SpaceMockTime3" xml:space="preserve">
+    <value>14:00</value>
+  </data>
+  <data name="Home.SpaceMockName3" xml:space="preserve">
+    <value>Домедична допомога</value>
+  </data>
+  <data name="Home.SpaceMockRow3" xml:space="preserve">
+    <value>Ігор Л. · 8 з 10</value>
+  </data>
+  <data name="Home.SpaceMockMeta3" xml:space="preserve">
+    <value>записи</value>
+  </data>
+  <data name="Home.SpaceMockTime4" xml:space="preserve">
+    <value>19:00</value>
+  </data>
+  <data name="Home.SpaceMockName4" xml:space="preserve">
+    <value>Вечірня віньяса</value>
+  </data>
+  <data name="Home.SpaceMockRow4" xml:space="preserve">
+    <value>11 з 12 · черга 2</value>
+  </data>
+  <data name="Home.SpaceMockMeta4" xml:space="preserve">
+    <value>повно</value>
+  </data>
+  <data name="Home.SpaceMockNote" xml:space="preserve">
+    <value>Місце звільнилось — першому в черзі пропонуємо автоматично.</value>
+  </data>
+  <data name="Home.StudentEyebrow" xml:space="preserve">
+    <value>Учням</value>
+  </data>
+  <data name="Home.StudentTitle" xml:space="preserve">
+    <value>Знайдіть своє заняття за хвилину</value>
+  </data>
+  <data name="Home.StudentLede" xml:space="preserve">
+    <value>Записуйтеся на заняття своїх викладачів і просторів чи онлайн без директу й дзвінків. Для учнів FlowOS завжди безкоштовний.</value>
+  </data>
+  <data name="Home.StudentCta" xml:space="preserve">
+    <value>Знайти заняття</value>
+  </data>
+  <data name="Home.StudentBlock1Title" xml:space="preserve">
+    <value>Пошук і запис</value>
+  </data>
+  <data name="Home.StudentBlock1Text" xml:space="preserve">
+    <value>Шукайте за напрямом, від йоги до мов, музики й домедичної допомоги. Запис і оплата займають хвилину, а якщо місць немає, можна стати в чергу.</value>
+  </data>
+  <data name="Home.StudentBlock2Title" xml:space="preserve">
+    <value>Умови простору</value>
+  </data>
+  <data name="Home.StudentBlock2Text" xml:space="preserve">
+    <value>Ще до запису видно, чи є світло, укриття й душ, що є поруч і як простір діє під час тривоги.</value>
+  </data>
+  <data name="Home.StudentBlock3Title" xml:space="preserve">
+    <value>Абонемент</value>
+  </data>
+  <data name="Home.StudentBlock3Text" xml:space="preserve">
+    <value>Ви завжди знаєте, скільки занять лишилось і до якого дня діє абонемент. Перед заняттям приходить нагадування.</value>
+  </data>
+  <data name="Home.StudentBlock4Title" xml:space="preserve">
+    <value>Ваші викладачі</value>
+  </data>
+  <data name="Home.StudentBlock4Text" xml:space="preserve">
+    <value>Стежте за викладачами, і їхні заняття в усіх просторах та онлайн з'являться у вашому календарі. Після заняття можна відповісти на «Як пройшло?», а викладач може дати план навчання.</value>
+  </data>
+  <data name="Home.StudentBlock5Title" xml:space="preserve">
+    <value>Приватність</value>
+  </data>
+  <data name="Home.StudentBlock5Text" xml:space="preserve">
+    <value>Інші учні не бачать ваших даних. Телефон отримує лише той викладач, якому ви його відкрили, а розсилки приходять тільки за згодою.</value>
+  </data>
+  <data name="Home.StudentBlock6Title" xml:space="preserve">
+    <value>Можна й вести самому</value>
+  </data>
+  <data name="Home.StudentBlock6Text" xml:space="preserve">
+    <value>Якщо вмієте щось і хочете навчати, запропонуйте своє заняття. Окремої реєстрації чи режиму для цього не потрібно.</value>
+  </data>
+  <data name="Home.StudentMockTitle" xml:space="preserve">
+    <value>Сьогодні</value>
+  </data>
+  <data name="Home.StudentMockSub" xml:space="preserve">
+    <value>ваші простори й онлайн · 6 занять</value>
+  </data>
+  <data name="Home.StudentMockTime1" xml:space="preserve">
+    <value>18:00</value>
+  </data>
+  <data name="Home.StudentMockName1" xml:space="preserve">
+    <value>Мобільність</value>
+  </data>
+  <data name="Home.StudentMockRow1" xml:space="preserve">
+    <value>Олена К. · Простір дихання</value>
+  </data>
+  <data name="Home.StudentMockMeta1" xml:space="preserve">
+    <value>записатися</value>
+  </data>
+  <data name="Home.StudentMockTime2" xml:space="preserve">
+    <value>19:00</value>
+  </data>
+  <data name="Home.StudentMockName2" xml:space="preserve">
+    <value>Домедична допомога</value>
+  </data>
+  <data name="Home.StudentMockRow2" xml:space="preserve">
+    <value>Ігор Л. · 2 місця</value>
+  </data>
+  <data name="Home.StudentMockMeta2" xml:space="preserve">
+    <value>записатися</value>
+  </data>
+  <data name="Home.StudentMockTime3" xml:space="preserve">
+    <value>20:30</value>
+  </data>
+  <data name="Home.StudentMockName3" xml:space="preserve">
+    <value>Англійська B1</value>
+  </data>
+  <data name="Home.StudentMockRow3" xml:space="preserve">
+    <value>Оксана Т. · онлайн</value>
+  </data>
+  <data name="Home.StudentMockMeta3" xml:space="preserve">
+    <value>записатися</value>
+  </data>
+  <data name="Home.StudentMockTime4" xml:space="preserve">
+    <value>21:00</value>
+  </data>
+  <data name="Home.StudentMockName4" xml:space="preserve">
+    <value>Інь-йога</value>
+  </data>
+  <data name="Home.StudentMockRow4" xml:space="preserve">
+    <value>Марія Б. · повно</value>
+  </data>
+  <data name="Home.StudentMockMeta4" xml:space="preserve">
+    <value>у чергу</value>
+  </data>
+  <data name="Home.StudentMockNote" xml:space="preserve">
+    <value>Абонемент: лишилось 5 з 8 · до 2 листопада.</value>
+  </data>
+  <data name="Home.RoleOpensHeading" xml:space="preserve">
+    <value>Що відкривається</value>
   </data>
 </root>

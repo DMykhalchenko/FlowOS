@@ -409,48 +409,49 @@ block keeps the #6672 router (`Home.HeroPrimary` + `Home.RoleEntry*`).
 | Subtitle: two versions, one shown per width | `.lp-hero-lede-phone` / `.lp-hero-lede-desk` | `Home.HeroLedePhone(+Strong)` / `Home.HeroLede(+Strong)` — D51-L1 |
 | Primary, §3a fill → teacher registration | `.lp-btn-fill` | `Home.HeroStart` «Почати безкоштовно» (the #6693 note on the suffix is superseded by D35) |
 | Second key, §3a glass → learn door | `.lp-btn-glass` | `Home.HeroFind` «Знайти заняття» → `/practitioners?intent=learn` |
-| Three roles: rows on the phone, cards from 880px | `.lp-hero-roles` / `.lp-hero-role` | `Home.HeroRole{Teacher,Space,Student}{,Sub,Essence,Go}` |
+| Three roles: rows on the phone, cards from 880px — a name, a line, «→» (phone) / «Для … →» (desktop); **no role caption** («знання / гостинність / допитливість» are off the boards, owner 2026-10-24) | `.lp-hero-roles` / `.lp-hero-role` | `Home.HeroRole{Teacher,Space,Student}{,Sub,Go}` — the lines are the boards': «Ведіть своїх учнів де завгодно» · «Наповнюйте зали й розклад» · «Знайдіть своє заняття й своїх людей» |
 
-- The role rows lead to the matching card of the capability block (`#lp-role-teacher|space|student`, set on `.lp-rc`) because
-  the boards' own role screens (W20-02…04) are not built yet; the ids move to those screens when they land.
+- The role rows lead to the role's own screen below (`#lp-role-teacher|space|student`, set on `.lrs`).
 - The keys are the canon glass keys, not the board's flat drawing of them (§3a is the key material).
 - **Not in this slice:** the landing menu of the board (Викладачам · Просторам · Учням · Напрями · Можливості · Ціни) and
   the absence of the small wordmark above the first screen — both belong to the shared `LandingLayout` (#8389).
 
-## The teacher's screen by the boards (#7688, D35 W20-02 / W20-08)
+## The three role screens by the boards (#7688, D35 W20-02…04, owner 2026-10-24)
 
-The second screen of the page is `LandingTeacher` (1440) / `LandingPhoneTeacher` (390), built as the reusable
-`LandingRoleScreen` (`Components/Shared`) so the space and the student screens (W20-03/04) are the same component with
-their own lines. It sits directly under the first screen and takes `#lp-role-teacher`, the id the hero's first role
-row points at; the capability card of the teacher in the block below it drops its id and stays until the other two
-screens replace the whole block.
+Under the first screen, three screens in the hero's order — `LandingTeacher` / `LandingSpace` / `LandingStudent` (1440) and
+their `LandingPhone*` twins (390) — all the one component `LandingRoleScreen` (`Components/Shared`), each with the id its
+hero row points at. **The owner removed the comparison «Як зараз → Як з FlowOS» on 2026-10-24**; in its place is «Що
+відкривається» — six blocks of the role, in plain sentences. The words are the boards', verbatim, in `PublicResource` (uk;
+en is a faithful rendering). The old role cards of the capability block (`lp-b3`) are gone: these screens say the same
+things in the boards' words.
 
 | Element | Class | Source |
 |---|---|---|
-| Eyebrow «Викладачам · знання», 12px, 0.14em, `--take-ink` | `.lrs-eyebrow` | `Home.TeacherEyebrow` |
-| Promise heading, 32px phone / 54px from 880px, 600, display face | `.lrs-title` | `Home.TeacherTitle` «Учні йдуть за вами, а не за стінами студії» |
-| Paragraph, 18px, **from 880px only** | `.lrs-lede` | `Home.TeacherLede` — D51-L9: «в кількох **просторах**» |
-| «Як зараз»: five struck lines (three on the phone, worded shorter) | `.lrs-now-row` | `Home.TeacherNow1…5`, `Home.TeacherNow1…3Phone` |
-| «Як з FlowOS»: five answers with a glyph (four on the phone, shorter text, «Запис і оплата») | `.lrs-answer` | `Home.TeacherAnswer1…5{Title,Text}`, `…Phone` |
-| One action, §3a fill, **from 880px only** → teacher registration | `.lrs-cta` | `Home.TeacherCta` «Почати як викладач» |
-| Product screen «Мої учні» in a 290×440 phone, **from 1100px**, `aria-hidden` | `.lp-phone` | `Home.TeacherMock*` — sample names, a picture not a screen |
+| Eyebrow — the role only («Викладачам» / «Просторам» / «Учням»), 12px, 0.14em, `--take-ink` | `.lrs-eyebrow` | `Home.{Teacher,Space,Student}Eyebrow` |
+| Promise heading, 32px phone / 54px from 880px, 600, display face | `.lrs-title` | `Home.…Title` |
+| Paragraph, 14px phone / 18px from 880px | `.lrs-lede` | `Home.…Lede` |
+| «Що відкривається», 12px / 13px, 2px rule | `.lrs-head` | `Home.RoleOpensHeading` |
+| Six blocks: a glyph, a 15/17px title, a 13/14px text; one column on the phone, two from 880px | `.lrs-block` | `Home.…Block{1…6}{Title,Text}`, the glyph = the nearest of the product's own icons |
+| «· незабаром» after the title — **teacher block 3 «Зал на годину» and space block 2 «Оренда вільних годин» only, at every width** | `.lrs-soon-mark` | `Home.RoleSoon` |
+| One key, 48px, `--cta-fill` / `--cta-ink`, **from 880px** → the role's door (teacher / host registration, the catalogue) | `.lrs-action` | `Home.{Teacher,Space,Student}Cta` |
+| Product screen in a 290×440 phone, **from 1100px**, `aria-hidden` — «Мої учні» / «Зал «Світло»» / «Сьогодні», sample names | `.lp-phone` | `Home.…Mock*` |
 
-Grid: one column below 880px; 300px · 1fr from 880px; **380px · 1fr · 300px, gap 44 from 1100px**, where the inner
-box is as wide as the board (1440px, 64px sides) instead of the page's 1080.
+Numbers are the boards' own, measured on them (light theme, 390 and 1440): the blocks are two columns with a 32px gap from
+880px, a block is a 26px glyph and 12px gap with 13px padding (22px glyph and 10px padding on the phone), the text sits 3px
+(2px) under the title; from 1100px the screen is the board's 1312px (64px sides) with the blocks and a 300px column, gap 44.
+`app.css` gives every `p`, `span` and heading a 1.35 line height and −0.01em tracking directly, which the boards do not
+have, so each element of the screen sets its own. The space phone marks «повно» in the danger ink (`lp-phone-meta-full`).
 
-**Where the code deliberately differs from the phone board** (the phone board predates D35's answers C2 and C6, the
-desktop board and D35 carry them):
+**Where the code is not the board's:**
 
-- «Зал на годину» carries **«незабаром»** at every width (D35-C6; the hazard list: hall rental is priced per class, not
-  per hour). The phone board draws it without the mark. The phone line reads «вільні години в просторах» — the board's
-  «…поруч» is not said (D35-C2: «Поруч» is removed).
-- «Онлайн і на вулиці» on the phone reads «будь-яке посилання, виїзні події з адресою» — the board's «точка на мапі» is
-  not said (D35-C2: the student is not promised a map; events have an address; the hazard list forbids a map).
-- The phone board has no paragraph and no action; the code follows it (the hero above carries «Почати безкоштовно»).
-
-**Open for the owner:** «учні записуються й платять самі» (both widths) is the board's wording; the hazard list forbids
-online card payment without the paid tariff named (D35-C4). Cash and the terminal are paying too, so the line is kept
-as drawn — it is not an online-payment claim.
+- The glyphs are the registry's nearest (`trust` for the shield, `schedule`, `membership`, `guide`, `website`, `collaboration`):
+  the board draws a few of its own (a browser-code, a dollar circle, a swap pair).
+- The landing's keys (`.lp-btn-fill`, `.lp-btn-glass` — the hero) are the §3a glass keys, not the boards' solid 14/700 pill;
+  only the role screens' key is the board's. The landing's own key style is a separate finding.
+- Hourly hall rental is the owner's decision (2026-10-24; D35-C6 does not say «per class»); the lease code still prices a
+  flat rate per class (`HostLease`), which is a rental-model question, not a copy one. The hazard list below that says
+  «погодинно» was false is therefore out of date for the words «Зал на годину» / «Оренда вільних годин», which stay marked
+  «незабаром» until the product ships them.
 
 ## Content diet (#6674) — four lines per role, manifesto below the steps
 
@@ -467,7 +468,7 @@ change:
 
 ### Section order
 
-hero → **what it does** (`lp-b3`) → breadth (`lp-scope`) → steps → **why it exists** (`lp-barrier`)
+hero → **the three role screens** (`lrs`, replacing `lp-b3`) → breadth (`lp-scope`) → steps → **why it exists** (`lp-barrier`)
 → FAQ → final CTA.
 
 Copy pass 4 (#5709) left the manifesto's position open as an owner question. #6674's task text asks
@@ -1398,7 +1399,7 @@ line) — so «raised» was already false and nothing moved vertically.
 | Screen | Content |
 |---|---|
 | W20-01 First screen | A large `FlowWordmark` in the centre, the slogan «Твої знання. Твої люди. Твоя Довіра.» as the heading, a line, the subtitle with «FlowOS не бере відсотка з ваших оплат», two actions «Почати безкоштовно» / «Знайти заняття», three role cards (знання · гостинність · допитливість). No wordmark in the first screen's menu; no triskelion. |
-| W20-02…04 Roles | A promise heading, a paragraph, «Як зараз» → «Як з FlowOS» (5 answers with an icon), one action, a product screen in a phone. |
+| W20-02…04 Roles | A promise heading, a paragraph, «Що відкривається» (six blocks with an icon), one action, a product screen in a phone — the «Як зараз → Як з FlowOS» comparison is off the boards (owner 2026-10-24). |
 | W20-05 Можливості | 18 tools from **one source with a readiness mark**; unshipped ones dashed with «незабаром». |
 | W20-06 Україна і Довіра | «Заняття відбуваються — навіть коли все навколо ні»; «Інструмент із совістю»; the footer with the wordmark, the slogan and the documents. |
 | W20-07…09 | The phone: first screen, «Викладачам», «Можливості» as one column. |

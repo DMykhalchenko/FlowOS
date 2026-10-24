@@ -129,16 +129,15 @@ p { margin: 0; }
 }
 .lp-hero-role-name { grid-column: 1; font-family: var(--display); font-size: 22px; font-weight: 600; line-height: 1.2; }
 .lp-hero-role-sub { grid-column: 1; grid-row: 2; font-size: var(--text-sm); color: var(--sumi-2); }
-.lp-hero-role-essence {
+/* The role captions are off the boards (owner 2026-10-24): the phone row ends in the board's «→», the desktop row in «Для … →». */
+.lp-hero-role::after {
+    content: "→";
     grid-column: 2;
     grid-row: 1 / span 2;
-    font-size: 11px;
+    font-size: 15px;
     font-weight: 700;
-    letter-spacing: 0.08em;
-    text-transform: uppercase;
     color: var(--take-ink);
 }
-.lp-hero-role-essence::after { content: " →"; }
 .lp-hero-role-go { display: none; }
 .lp-hero-role:focus-visible { outline: 2px solid var(--take-ink); outline-offset: 2px; }
 #lp-role-teacher, #lp-role-space, #lp-role-student { scroll-margin-top: 100px; }
@@ -213,6 +212,7 @@ p { margin: 0; }
 .lp-phone-who span { display: block; font-size: 10px; color: var(--sumi-3); }
 .lp-phone-meta { font-size: 11px; font-weight: 700; color: var(--take-ink); }
 .lp-phone-meta-quiet { color: var(--sumi-2); }
+.lp-phone-meta-full { color: var(--fire-ink); }
 .lp-phone-note {
     margin-top: 12px;
     padding: 10px;
@@ -555,8 +555,7 @@ p { margin: 0; }
         background: color-mix(in srgb, var(--paper-1) 70%, transparent);
     }
     .lp-hero-role-name { font-size: var(--text-2xl); }
-    .lp-hero-role-essence { grid-row: 1; font-size: 12px; letter-spacing: 0.10em; }
-    .lp-hero-role-essence::after { content: none; }
+    .lp-hero-role::after { content: none; }
     .lp-hero-role-sub { grid-column: 1 / -1; grid-row: 2; margin-top: 4px; font-size: var(--text-md); }
     .lp-hero-role-go {
         display: block;
