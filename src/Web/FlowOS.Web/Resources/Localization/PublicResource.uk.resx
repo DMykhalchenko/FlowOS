@@ -5796,6 +5796,15 @@
   <data name="StudioSheet.Free" xml:space="preserve">
     <value>безкоштовно</value>
   </data>
+  <data name="StudioSheet.TeacherNext" xml:space="preserve">
+    <value>наступне: {0} · {1}</value>
+  </data>
+  <data name="StudioSheet.TeacherNoClasses" xml:space="preserve">
+    <value>занять поки немає</value>
+  </data>
+  <data name="StudioSheet.TeachersMore" xml:space="preserve">
+    <value>Ще викладачів: {0}</value>
+  </data>
   <data name="StudioSheet.TrialFirst" xml:space="preserve">
     <value>Перше заняття</value>
   </data>
@@ -6167,5 +6176,8 @@
   </data>
   <data name="Home.RoleOpensHeading" xml:space="preserve">
     <value>Що відкривається</value>
+  </data>
+  <data name="Document.Back" xml:space="preserve">
+    <value>‹ Назад</value>
   </data>
 </root>

@@ -12,6 +12,9 @@
     {
         await ReloadOnAsync(LiveSignalKind.ConversationMessage, () => OnSignal.InvokeAsync());
         await ReloadOnAsync(LiveSignalKind.InboxChanged, () => OnSignal.InvokeAsync());
+        // #8467 — an action item opened, closed or expired: a person's own, and a space's (the studio's administrators' screens).
+        await ReloadOnAsync(LiveSignalKind.ActionItemChanged, () => OnSignal.InvokeAsync());
+        await ReloadOnTenantSignalAsync(LiveSignalKind.ActionItemChanged, () => OnSignal.InvokeAsync());
     }
 
     protected override bool ShouldRender() => false;

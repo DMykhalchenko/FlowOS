@@ -215,7 +215,8 @@ public sealed class StudioPublicHomePageTests : FlowOSTestContext
         {
             var cta = cut.Find("a.sh-cta");
             Assert.Equal("Book a class", cta.TextContent.Trim());
-            Assert.Single(cut.FindAll($"a[href='/s/{Slug}/book/{slotId}']"));
+            // The schedule sheet (in the page, closed) carries its own chip to the same booking, so the page's row is the one that is not a chip.
+            Assert.Single(cut.FindAll($"a[href='/s/{Slug}/book/{slotId}']:not(.shs-chip)"));
             Assert.Empty(cut.FindAll(".sh-booking-opens-at"));
         });
     }
@@ -885,6 +886,33 @@ public sealed class StudioPublicHomePageTests : FlowOSTestContext
         });
     }
 
+    // #8390 — the «Викладачі» sheet (board SpaceTeachers) opens on `?sheet=teachers` and lists the teachers who have a public
+    // page; the control is the test above, where a teacher without one leaves the tile on the section.
+    [Fact]
+    public void TeachersSheet_OpensOnItsQuery_AndItsTileLeadsThere()
+    {
+        var teacher = new StudioPublicTeacher(Guid.NewGuid(), "Марія Бондар", null, null, "mariia-bondar");
+        var cut = RenderPage(navigateTo: $"/s/{Slug}?sheet=teachers", teachers: [teacher], slots: [Slot(Guid.NewGuid())]);
+
+        cut.WaitForAssertion(() =>
+        {
+            Assert.Equal("/p/mariia-bondar", Assert.Single(cut.FindAll("a.stt-row")).GetAttribute("href"));
+            Assert.Equal($"/s/{Slug}?sheet=teachers", cut.Find(".pub-hero-tile[href$='sheet=teachers']").GetAttribute("href"));
+        });
+    }
+
+    [Fact]
+    public void TeachersSheet_WithNoTeacherThatHasAPage_DoesNotOpen()
+    {
+        var cut = RenderPage(
+            navigateTo: $"/s/{Slug}?sheet=teachers",
+            teachers: [new StudioPublicTeacher(Guid.NewGuid(), "Без сторінки", null, null, null)],
+            slots: [Slot(Guid.NewGuid())]);
+
+        cut.WaitForAssertion(() => Assert.NotEmpty(cut.FindAll(".pub-hero-tile")));
+        Assert.Empty(cut.FindAll(".shs"));
+    }
+
     // The control for the test above: a space with no plans, no teachers and no conditions shows only «Розклад» —
     // a tile that leads nowhere is worse than none.
     [Fact]
@@ -933,7 +961,9 @@ public sealed class StudioPublicHomePageTests : FlowOSTestContext
         var cut = RenderPage(slots: [Slot(Guid.NewGuid())]);
 
         cut.WaitForAssertion(() => Assert.Single(cut.FindAll(".sh-shell")));
-        Assert.Empty(cut.FindAll(".shs"));
+        // #8471 — the sheet is in the page, closed and inert, so the script can open it in place.
+        Assert.Single(cut.FindAll(".shs-layer[data-sheet='sched'][data-open='false'][inert]"));
+        Assert.Empty(cut.FindAll(".shs-layer[data-open='true']"));
     }
 
     [Fact]
@@ -941,7 +971,8 @@ public sealed class StudioPublicHomePageTests : FlowOSTestContext
     {
         var cut = RenderPage(navigateTo: $"/s/{Slug}?sheet=sched", slots: [Slot(Guid.NewGuid())]);
 
-        cut.WaitForAssertion(() => Assert.Single(cut.FindAll(".shs")));
+        cut.WaitForAssertion(() => Assert.Single(cut.FindAll(".shs-layer[data-sheet='sched'][data-open='true']")));
+        Assert.Empty(cut.FindAll(".shs-layer[data-sheet='sched'][inert]"));
     }
 
     // #8390 — the «Абонементи» sheet (board SpacePlans) opens on `?sheet=plans`, and only for a space that has plans. The control
@@ -952,7 +983,8 @@ public sealed class StudioPublicHomePageTests : FlowOSTestContext
         var cut = RenderPage(plans: [Plan(Guid.NewGuid())]);
 
         cut.WaitForAssertion(() => Assert.Single(cut.FindAll(".sh-shell")));
-        Assert.Empty(cut.FindAll(".shs"));
+        Assert.Single(cut.FindAll(".shs-layer[data-sheet='plans'][data-open='false'][inert]"));
+        Assert.Empty(cut.FindAll(".shs-layer[data-open='true']"));
     }
 
     [Fact]
@@ -960,7 +992,7 @@ public sealed class StudioPublicHomePageTests : FlowOSTestContext
     {
         var cut = RenderPage(navigateTo: $"/s/{Slug}?sheet=plans", plans: [Plan(Guid.NewGuid())]);
 
-        cut.WaitForAssertion(() => Assert.Single(cut.FindAll(".shs")));
+        cut.WaitForAssertion(() => Assert.Single(cut.FindAll(".shs-layer[data-sheet='plans'][data-open='true']")));
     }
 
     [Fact]
@@ -969,7 +1001,9 @@ public sealed class StudioPublicHomePageTests : FlowOSTestContext
         var cut = RenderPage(navigateTo: $"/s/{Slug}?sheet=plans", slots: [Slot(Guid.NewGuid())]);
 
         cut.WaitForAssertion(() => Assert.Single(cut.FindAll(".sh-shell")));
-        Assert.Empty(cut.FindAll(".shs"));
+        // Control: the schedule sheet of the same page IS there, so "no plans sheet" is not a page that rendered no sheets.
+        Assert.Single(cut.FindAll(".shs-layer[data-sheet='sched']"));
+        Assert.Empty(cut.FindAll(".shs-layer[data-sheet='plans']"));
     }
 
     // #8390 — the «Умови» sheet (board SpaceCond) opens on `?sheet=cond`, and only for a space that declared conditions; the
@@ -979,7 +1013,7 @@ public sealed class StudioPublicHomePageTests : FlowOSTestContext
     {
         var cut = RenderPage(navigateTo: $"/s/{Slug}?sheet=cond", conditions: SomeConditions());
 
-        cut.WaitForAssertion(() => Assert.Single(cut.FindAll(".shs")));
+        cut.WaitForAssertion(() => Assert.Single(cut.FindAll(".shs-layer[data-sheet='cond'][data-open='true']")));
         Assert.Equal($"/s/{Slug}?sheet=cond", cut.Find(".pub-hero-tile[href$='sheet=cond']").GetAttribute("href"));
     }
 
@@ -989,7 +1023,8 @@ public sealed class StudioPublicHomePageTests : FlowOSTestContext
         var cut = RenderPage(conditions: SomeConditions());
 
         cut.WaitForAssertion(() => Assert.Single(cut.FindAll(".sh-shell")));
-        Assert.Empty(cut.FindAll(".shs"));
+        Assert.Single(cut.FindAll(".shs-layer[data-sheet='cond'][data-open='false'][inert]"));
+        Assert.Empty(cut.FindAll(".shs-layer[data-open='true']"));
     }
 
     [Fact]
@@ -998,7 +1033,8 @@ public sealed class StudioPublicHomePageTests : FlowOSTestContext
         var cut = RenderPage(navigateTo: $"/s/{Slug}?sheet=cond", slots: [Slot(Guid.NewGuid())]);
 
         cut.WaitForAssertion(() => Assert.Single(cut.FindAll(".sh-shell")));
-        Assert.Empty(cut.FindAll(".shs"));
+        Assert.Single(cut.FindAll(".shs-layer[data-sheet='sched']"));
+        Assert.Empty(cut.FindAll(".shs-layer[data-sheet='cond']"));
     }
 
     private sealed class FakeStudioPublicHomeClient(

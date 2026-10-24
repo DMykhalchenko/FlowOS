@@ -181,7 +181,8 @@ public sealed class FeedPageBookingsCreateKeyTests : FlowOSTestContext
 
         private static readonly IEventFeedItem Row = new BookingFeedItem(
             new TenantBookingView(BookingId, null, Guid.NewGuid(), "Марко Бондар", "Йога у парку",
-                DateTimeOffset.UtcNow.AddDays(1), "Confirmed", DateTimeOffset.UtcNow.AddDays(-1)),
+                // 36h, not 24: "now + 1 day" is still the studio's today on the night the clocks change.
+                DateTimeOffset.UtcNow.AddHours(36), "Confirmed", DateTimeOffset.UtcNow.AddDays(-1)),
             "Марко Бондар · Confirmed", "Йога у парку");
 
         public Func<DateTimeOffset, DateTimeOffset, Task<IReadOnlyList<IEventFeedItem>>> GetLoader(PlatformActorId actorId)
