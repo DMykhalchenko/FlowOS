@@ -495,14 +495,65 @@
   <data name="Home.BringToCity" xml:space="preserve">
     <value>Нас немає у вашому місті?</value>
   </data>
-  <data name="Home.HeroTitleLine1" xml:space="preserve">
-    <value>Ваша цікавість.</value>
+  <data name="Home.HeroTitle" xml:space="preserve">
+    <value>Твої знання. Твої люди. Твоя Довіра.</value>
   </data>
-  <data name="Home.HeroTitleLine2" xml:space="preserve">
-    <value>Ваші знання.</value>
+  <data name="Home.HeroLede" xml:space="preserve">
+    <value>Розклад, запис, оплата, оренда залів і звʼязок з учнями — в одному місці. Йога чи скрипка, мови чи домедична допомога — для викладачів, просторів і тих, хто шукає своє заняття.</value>
   </data>
-  <data name="Home.HeroTitleLine3" xml:space="preserve">
-    <value>Ваша практика.</value>
+  <data name="Home.HeroLedeStrong" xml:space="preserve">
+    <value>FlowOS не бере відсотка з ваших оплат.</value>
+  </data>
+  <data name="Home.HeroLedePhone" xml:space="preserve">
+    <value>Розклад, запис, оплата, оренда залів і звʼязок з учнями — для будь-якого вміння.</value>
+  </data>
+  <data name="Home.HeroLedePhoneStrong" xml:space="preserve">
+    <value>Без відсотка FlowOS з оплат.</value>
+  </data>
+  <data name="Home.HeroStart" xml:space="preserve">
+    <value>Почати безкоштовно</value>
+  </data>
+  <data name="Home.HeroFind" xml:space="preserve">
+    <value>Знайти заняття</value>
+  </data>
+  <data name="Home.HeroRolesAria" xml:space="preserve">
+    <value>Для кого FlowOS</value>
+  </data>
+  <data name="Home.HeroRoleTeacher" xml:space="preserve">
+    <value>Викладач</value>
+  </data>
+  <data name="Home.HeroRoleTeacherSub" xml:space="preserve">
+    <value>вести своїх учнів — де завгодно</value>
+  </data>
+  <data name="Home.HeroRoleTeacherEssence" xml:space="preserve">
+    <value>знання</value>
+  </data>
+  <data name="Home.HeroRoleTeacherGo" xml:space="preserve">
+    <value>Для викладача</value>
+  </data>
+  <data name="Home.HeroRoleSpace" xml:space="preserve">
+    <value>Простір</value>
+  </data>
+  <data name="Home.HeroRoleSpaceSub" xml:space="preserve">
+    <value>наповнити зали й розклад</value>
+  </data>
+  <data name="Home.HeroRoleSpaceEssence" xml:space="preserve">
+    <value>гостинність</value>
+  </data>
+  <data name="Home.HeroRoleSpaceGo" xml:space="preserve">
+    <value>Для простору</value>
+  </data>
+  <data name="Home.HeroRoleStudent" xml:space="preserve">
+    <value>Учень</value>
+  </data>
+  <data name="Home.HeroRoleStudentSub" xml:space="preserve">
+    <value>знайти своє заняття й людей</value>
+  </data>
+  <data name="Home.HeroRoleStudentEssence" xml:space="preserve">
+    <value>допитливість</value>
+  </data>
+  <data name="Home.HeroRoleStudentGo" xml:space="preserve">
+    <value>Для учня</value>
   </data>
   <data name="Home.CreateYourPractice" xml:space="preserve">
     <value>Створити свою практику</value>

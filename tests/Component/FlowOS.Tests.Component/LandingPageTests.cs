@@ -6,13 +6,13 @@ namespace FlowOS.Tests.Component;
 public sealed class LandingPageTests : FlowOSTestContext
 {
     [Fact]
-    public void Renders_Single_H1_With_Hero_Triptych()
+    public void Renders_Single_H1_With_The_Slogan()
     {
         var cut = Render<Home>();
 
         var h1 = cut.FindAll("h1");
         Assert.Single(h1);
-        Assert.Contains("Your space.", h1[0].TextContent, StringComparison.Ordinal);
+        Assert.Equal("Your knowledge. Your people. Your Trust.", h1[0].TextContent.Trim());
     }
 
     [Fact]

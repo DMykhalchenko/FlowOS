@@ -395,6 +395,28 @@ Keys removed with this change: `Home.LookingForTeacher`, `Home.BrowsePractitione
 caller was the #3599 line). `Home.CreateYourPractice` and `Home.SignIn` stay, because the footer
 still uses them.
 
+## First screen by the boards (#7688, D35 W20-01 / W20-07, D51-L1)
+
+The first screen is `LandingHero` (1440) / `LandingPhoneHero` (390). It **supersedes the #4002 triptych and the #6672 hero
+router for the first screen only** — D35 (2026-10-13) is the later ruling than #6670/#6693 (2026-09-30). The closing
+block keeps the #6672 router (`Home.HeroPrimary` + `Home.RoleEntry*`).
+
+| Element | Class | Source |
+|---|---|---|
+| Wordmark, centred, 84px phone / 150px from 880px | `.lp-hero-mark` (`FlowWordmark` Splash, height reached with `::deep`) | `FlowWordmark`, no triskelion |
+| Slogan `h1`, 34px / 64px, 500 | `.lp-hero h1` | `Home.HeroTitle` «Твої знання. Твої люди. Твоя Довіра.» |
+| Rule | `.lp-hero-rule` | 80px / 120px |
+| Subtitle: two versions, one shown per width | `.lp-hero-lede-phone` / `.lp-hero-lede-desk` | `Home.HeroLedePhone(+Strong)` / `Home.HeroLede(+Strong)` — D51-L1 |
+| Primary, §3a fill → teacher registration | `.lp-btn-fill` | `Home.HeroStart` «Почати безкоштовно» (the #6693 note on the suffix is superseded by D35) |
+| Second key, §3a glass → learn door | `.lp-btn-glass` | `Home.HeroFind` «Знайти заняття» → `/practitioners?intent=learn` |
+| Three roles: rows on the phone, cards from 880px | `.lp-hero-roles` / `.lp-hero-role` | `Home.HeroRole{Teacher,Space,Student}{,Sub,Essence,Go}` |
+
+- The role rows lead to the matching card of the capability block (`#lp-role-teacher|space|student`, set on `.lp-rc`) because
+  the boards' own role screens (W20-02…04) are not built yet; the ids move to those screens when they land.
+- The keys are the canon glass keys, not the board's flat drawing of them (§3a is the key material).
+- **Not in this slice:** the landing menu of the board (Викладачам · Просторам · Учням · Напрями · Можливості · Ціни) and
+  the absence of the small wordmark above the first screen — both belong to the shared `LandingLayout` (#8389).
+
 ## Content diet (#6674) — four lines per role, manifesto below the steps
 
 The external designer's verdict (#6670) was «забагато всього». Measured before anything was cut: the
@@ -1340,7 +1362,7 @@ line) — so «raised» was already false and nothing moved vertically.
 
 | Screen | Content |
 |---|---|
-| W20-01 First screen | A large `FlowWordmark` in the centre, the slogan «Твої знання. Твої люди. Твоя Довіра.» as the heading, a line, the subtitle with «FlowOS не бере відсотка з ваших оплат», two actions «Почати безкоштовно» / «Знайти заняття», three role cards (знання · гостинність · допитливість). No wordmark in the first screen's menu; no trisceleon. |
+| W20-01 First screen | A large `FlowWordmark` in the centre, the slogan «Твої знання. Твої люди. Твоя Довіра.» as the heading, a line, the subtitle with «FlowOS не бере відсотка з ваших оплат», two actions «Почати безкоштовно» / «Знайти заняття», three role cards (знання · гостинність · допитливість). No wordmark in the first screen's menu; no triskelion. |
 | W20-02…04 Roles | A promise heading, a paragraph, «Як зараз» → «Як з FlowOS» (5 answers with an icon), one action, a product screen in a phone. |
 | W20-05 Можливості | 18 tools from **one source with a readiness mark**; unshipped ones dashed with «незабаром». |
 | W20-06 Україна і Довіра | «Заняття відбуваються — навіть коли все навколо ні»; «Інструмент із совістю»; the footer with the wordmark, the slogan and the documents. |
