@@ -441,9 +441,10 @@ box is as wide as the board (1440px, 64px sides) instead of the page's 1080.
 **Where the code deliberately differs from the phone board** (the phone board predates D35's answers C2 and C6, the
 desktop board and D35 carry them):
 
-- «Зал на годину» carries **«незабаром»** at every width (D35-C6; the hazard list: hall rental is priced per class, not
-  per hour). The phone board draws it without the mark. The phone line reads «вільні години в просторах» — the board's
-  «…поруч» is not said (D35-C2: «Поруч» is removed).
+- «Зал на годину» carries **«незабаром»** on the desktop only (D35-C6; the hazard list: hall rental is priced per class,
+  not per hour). The phone board draws it without the mark, and the owner called the mark on the phone a defect
+  (2026-10-24), so it is a desktop-only span (`lrs-t-desk`). The phone line reads «вільні години в просторах» — the
+  board's «…поруч» is not said (D35-C2: «Поруч» is removed); whether the phone line may now follow the board is put to the owner.
 - «Онлайн і на вулиці» on the phone reads «будь-яке посилання, виїзні події з адресою» — the board's «точка на мапі» is
   not said (D35-C2: the student is not promised a map; events have an address; the hazard list forbids a map).
 - The phone board has no paragraph and no action; the code follows it (the hero above carries «Почати безкоштовно»).

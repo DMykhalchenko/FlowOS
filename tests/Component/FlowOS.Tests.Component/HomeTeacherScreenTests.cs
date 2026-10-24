@@ -48,6 +48,21 @@ public sealed class HomeTeacherScreenTests : FlowOSTestContext
         Assert.All(answers.Where(a => a.ClassList.Contains("lrs-soon")), a => Assert.NotNull(a.QuerySelector(".lrs-soon-mark")));
     }
 
+    // Owner 2026-10-24: «незабаром» is on the desktop board (LandingTeacher) and NOT on the phone board (LandingPhoneTeacher), so
+    // the mark is a desktop-only span, like the longer wording. The phone wording stays D35-C2's until the owner answers.
+    [Fact]
+    public void TeacherScreen_TheSoonMark_IsDesktopOnly()
+    {
+        var cut = Render<Home>();
+
+        var marks = cut.FindAll("#lp-role-teacher .lrs-soon-mark");
+        Assert.Equal(2, marks.Count);
+        Assert.All(marks, m => Assert.Contains("lrs-t-desk", m.ClassList));
+
+        // The control: the mark is still in the markup for the desktop, on exactly the two rows the desktop board marks.
+        Assert.Equal([1, 4], cut.FindAll("#lp-role-teacher .lrs-answer").Select((a, i) => (a, i)).Where(x => x.a.QuerySelector(".lrs-soon-mark") is not null).Select(x => x.i));
+    }
+
     [Fact]
     public void TeacherScreen_EveryAnswerCarriesAGlyph_AndNoResourceKeyShowsThrough()
     {
