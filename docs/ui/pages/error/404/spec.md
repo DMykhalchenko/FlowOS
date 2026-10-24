@@ -19,11 +19,11 @@ The dedicated 404 surface. Also reused as the "not found" render target for othe
 
 ## Component inventory
 
-The ghost numeral «404» (Cormorant 76, 20% ink), `<h1>` «Такої сторінки немає», one line of body, **three numbered address hints** (D32-E1: `flowos.in.ua/s/назва`, `flowos.in.ua/p/імʼя`, «Свої записи — в «Актуальне» після входу»), a primary pill «Знайти заняття» (→ `/practitioners`, the public catalogue — `/discover` sends an anonymous visitor to sign-in) and a text action «На головну» (→ `/`). **No theme toggle** (#2683) — `ErrorLayout` renders none; the language pair is `FlowLanguageSwitcher Separated`.
+The ghost numeral «404» (Cormorant 76, 20% ink), `<h1>` «Такої сторінки немає», one line of body, **three numbered address hints** (D32-E1: `flowos.in.ua/s/назва`, `flowos.in.ua/p/імʼя`, «Свої записи — в «Актуальне» після входу»), a primary pill «Знайти заняття» (anonymous → `/practitioners`, the public catalogue, because `/discover` sends an anonymous visitor to sign-in; signed in → `/discover`, owner 2026-10-24) and a text action «На головну» (→ `/`). **No theme toggle** (#2683) — `ErrorLayout` renders none; the language pair is `FlowLanguageSwitcher Separated`.
 
 ## Behaviour
 
-Static. The two actions replace the single «До стрічки» → `/me/feed` of #2888: an anonymous visitor tapping it was only sent to sign-in, and the board (D32-E1, DEC-292) wants a way to find a class and a way home. Primary-pill ink is `--ink-on-take` (the system's token for text on a take fill) — darker than the board's light ink; the board's own value is not a token.
+Static. The two actions replace the single «До стрічки» → `/me/feed` of #2888: an anonymous visitor tapping it was only sent to sign-in, and the board (D32-E1, DEC-292) wants a way to find a class and a way home. Primary pill is `--cta-fill` / `--cta-ink` — the board's pair in the light theme, the canon pair in dark (component-canon §3c).
 
 ## Required states (page-canon §8)
 

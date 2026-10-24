@@ -243,6 +243,15 @@ not cover. This section was written before that code, spec-first. #6688 moves th
 adds `--key-glass`/`--key-glass-hover`, and adds `.lp-btn-glass` for the role entries in place of
 `.lp-btn-ghost`.
 
+## 3c. Error-screen pill — the board's pair (owner ruling 2026-10-24, #8431)
+
+The full-width pill on `/error/403`, `/error/404` and `/error/500` is drawn on the boards as
+`#58733a` behind `#f9f5ee` (4.9:1). **The board wins over the `--take-dark` / `--ink-on-take` pair
+here** (decision of 2026-10-21: the board is the only visual source), so in the light theme the pill
+uses `--cta-fill` / `--cta-ink`, defined in `radzen-theme.css`. The boards draw no dark theme, so
+there the pair falls back to `--take-dark` / `--ink-on-take`. The tokens are scoped to these screens;
+every other filled take surface keeps the pair above.
+
 ## 3b. Key-row overflow (#6835, owner request + ruling 2026-10-02)
 
 A **key row** — equal keys, glyph over caption, hairline between — never wraps to a second line of its own accord. When its keys do not fit one line it steps down a fixed ladder, by the row's own width:
