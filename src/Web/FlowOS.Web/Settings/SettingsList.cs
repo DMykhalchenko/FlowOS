@@ -56,7 +56,7 @@ public static class SettingsList
             .Select(node => node.Id),
     ];
 
-    // A row shows when its section is visible for the active facet and (for a category row) at least one of its
+    // A row shows when its section is visible for the person and (for a category row) at least one of its
     // categories is. The route row has no category and follows its section.
     public static IReadOnlyList<SettingsListRow> VisibleFor(SettingsTreeContext context) =>
     [
@@ -70,8 +70,8 @@ public static class SettingsList
 
     private static bool IsSectionVisible(SettingsSection section, SettingsTreeContext context) => section switch
     {
-        SettingsSection.Teacher => context.ActiveFacet == FlowOS.Web.Components.AppFacet.Teacher,
-        SettingsSection.Space => context.ActiveFacet == FlowOS.Web.Components.AppFacet.Host && context.HasSpace,
+        SettingsSection.Teacher => context.ShowsTeacher,
+        SettingsSection.Space => context.ShowsSpace,
         _ => true,
     };
 }
