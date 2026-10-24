@@ -1636,6 +1636,9 @@ app.UseStaticFiles(new StaticFileOptions
 app.UseMiddleware<CorrelationIdMiddleware>();
 // #7529 — labels a 500 for /error/500 (the code, the page to retry); see the class.
 app.UseMiddleware<ServerErrorReferenceMiddleware>();
+// #8432 — an exception nobody handled becomes a logged 500 here, so the redirect to /error/500 follows. Inside the
+// labelling above (it sees the 500), outside DomainProblemDetails (domain errors keep their own answer).
+app.UseMiddleware<UnhandledExceptionMiddleware>();
 app.UseMiddleware<DomainProblemDetailsMiddleware>();
 app.UseMiddleware<FlowOS.Web.Account.OperatorLockedSignInMiddleware>();
 app.UseCors();

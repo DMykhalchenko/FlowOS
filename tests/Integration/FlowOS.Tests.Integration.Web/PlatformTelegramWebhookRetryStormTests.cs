@@ -56,10 +56,9 @@ public sealed class PlatformTelegramWebhookRetryStormTests : IClassFixture<Throw
     {
         _factory.Processor.Throw = () => new TimeoutException("the database did not answer");
 
-        // Expressed as "still throws" rather than "answers non-2xx": TestServer rethrows an unhandled
-        // exception into the test instead of turning it into the 500 the real pipeline produces. Either
-        // way it is NOT swallowed, which is the claim — and asserting the throw is the honest shape here.
-        await Assert.ThrowsAsync<TimeoutException>(() => PostAsync("{\"update_id\":2}"));
+        // #8432 — UnhandledExceptionMiddleware turns an unhandled exception into a 500 (which StatusCodePages
+        // then redirects), so the claim is what Telegram reads: not 2xx, hence redelivered.
+        AssertRedelivered(await PostAsync("{\"update_id\":2}"));
     }
 
     /// The strictness of `IsDomainErrorCode` is load-bearing and surprising, so it is pinned here:
@@ -72,7 +71,13 @@ public sealed class PlatformTelegramWebhookRetryStormTests : IClassFixture<Throw
     {
         _factory.Processor.Throw = () => new InvalidOperationException("telegram.binding_code_too_long: 19 > 16");
 
-        await Assert.ThrowsAsync<InvalidOperationException>(() => PostAsync("{\"update_id\":3}"));
+        AssertRedelivered(await PostAsync("{\"update_id\":3}"));
+    }
+
+    private static void AssertRedelivered(HttpResponseMessage response)
+    {
+        Assert.False(response.IsSuccessStatusCode);
+        Assert.NotEqual(HttpStatusCode.UnprocessableEntity, response.StatusCode);
     }
 
     private async Task<HttpResponseMessage> PostAsync(string payload)
