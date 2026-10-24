@@ -149,8 +149,12 @@
 
 /* #8387 — /p/{slug} opens on a full-screen photo whose own transparent header carries «Поділитися» (D13-P2,
    D19-S5); the layout's sticky banner would sit between the photo and the top of the screen, so it steps
-   aside for a page that renders that hero. The page, not the route, decides: the hook is its element. */
-.lp-root:has(.pub-hero-screen) .lp-nav { display: none; }
+   aside for a page that renders that hero. The page, not the route, decides: the hook is its element.
+   #8390 — on the phone only: `/s/{slug}` keeps its desktop frame from 48rem (the hero is hidden there), and a frame
+   with no site banner has no way to sign in or switch language. */
+@media (max-width: 47.99rem) {
+    .lp-root:has(.pub-hero-screen) .lp-nav { display: none; }
+}
 .lp-footer-inner {
     max-width: 1080px;
     margin: 0 auto;

@@ -287,3 +287,63 @@
     outline: 2px solid var(--cover-ink);
     outline-offset: 3px;
 }
+
+/* D19-S2 — the space's sections are ONE ROW of tiles above the primary key (count over label, tinted glass), and the
+   identity block rises to clear them. The board's own numbers: tile 60px / radius 16, row 100px from the foot, the
+   identity 176px. */
+.pub-hero-screen--tiles .pub-hero-sections {
+    left: 16px;
+    right: 16px;
+    bottom: 100px;
+    display: grid;
+    grid-auto-flow: column;
+    grid-auto-columns: minmax(0, 1fr);
+    gap: 6px;
+}
+
+.pub-hero-screen--tiles .pub-hero-id {
+    bottom: 176px;
+}
+
+.pub-hero-tile {
+    height: 60px;
+    box-sizing: border-box;
+    border-radius: 16px;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 2px;
+    background: color-mix(in srgb, var(--cover-glass-base) 34%, transparent);
+    border: 1px solid color-mix(in srgb, var(--cover-ink) 28%, transparent);
+    backdrop-filter: blur(10px);
+    -webkit-backdrop-filter: blur(10px);
+    color: var(--cover-ink);
+    text-decoration: none;
+}
+
+.pub-hero-tile-count,
+.pub-hero-tile-glyph {
+    font: 700 17px/1 var(--sans);
+}
+
+.pub-hero-tile-glyph {
+    font-family: var(--display);
+    font-style: italic;
+}
+
+.pub-hero-tile-label {
+    font: 600 10px/1.2 var(--sans);
+    white-space: nowrap;
+}
+
+.pub-hero-tile:focus-visible {
+    outline: 2px solid var(--cover-ink);
+    outline-offset: 3px;
+}
+
+/* From 48rem the layout's sticky banner is back above the hero (LandingLayout hides it on the phone only), so the
+   screen is what is left under it — otherwise the last row falls off the bottom of a 1024x768 window (#8390). */
+@media (min-width: 48rem) {
+    .pub-hero-screen { height: calc(100svh - var(--lp-nav-h, 0px)); }
+}
