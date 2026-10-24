@@ -75,6 +75,41 @@
         </div>
     </section>
 
+    @* #7688 — the teacher's screen, boards LandingTeacher (W20-02) / LandingPhoneTeacher (W20-08), D35 §2: the pain
+       beside the answers, one action and, from 1100px, the «Мої учні» screen of the product in a phone. It takes
+       the id the hero's first role row points at (`#lp-role-teacher`); the capability card below drops its own
+       until the space and student screens (W20-03/04) replace the whole block. *@
+    <LandingRoleScreen Id="lp-role-teacher"
+                       Eyebrow="@Localizer["Home.TeacherEyebrow"]"
+                       Title="@Localizer["Home.TeacherTitle"]"
+                       Lede="@Localizer["Home.TeacherLede"]"
+                       NowHeading="@Localizer["Home.RoleNowHeading"]"
+                       AnswersHeading="@Localizer["Home.RoleAnswersHeading"]"
+                       SoonLabel="@Localizer["Home.RoleSoon"]"
+                       Now="TeacherNow"
+                       Answers="TeacherAnswers">
+        <Action>
+            <a class="lp-btn lp-btn-fill lp-btn-lg" href="@TeachHref">@Localizer["Home.TeacherCta"]</a>
+        </Action>
+        <Screen>
+            <div class="lp-phone">
+                <div class="lp-phone-bar">
+                    <FlowWordmark Size="FlowWordmarkSize.Nav" />
+                    <span class="lp-phone-time">9:41</span>
+                </div>
+                <p class="lp-phone-title">@Localizer["Home.TeacherMockTitle"]</p>
+                <p class="lp-phone-sub">@Localizer["Home.TeacherMockSub"]</p>
+                <ul class="lp-phone-list" role="list">
+                    <li class="lp-phone-row"><span class="lp-phone-ini">@Localizer["Home.TeacherMockIni1"]</span><span class="lp-phone-who"><b>@Localizer["Home.TeacherMockName1"]</b><span>@Localizer["Home.TeacherMockRow1"]</span></span><span class="lp-phone-meta">@Localizer["Home.TeacherMockMeta1"]</span></li>
+                    <li class="lp-phone-row"><span class="lp-phone-ini">@Localizer["Home.TeacherMockIni2"]</span><span class="lp-phone-who"><b>@Localizer["Home.TeacherMockName2"]</b><span>@Localizer["Home.TeacherMockRow2"]</span></span><span class="lp-phone-meta">@Localizer["Home.TeacherMockMeta2"]</span></li>
+                    <li class="lp-phone-row"><span class="lp-phone-ini">@Localizer["Home.TeacherMockIni3"]</span><span class="lp-phone-who"><b>@Localizer["Home.TeacherMockName3"]</b><span>@Localizer["Home.TeacherMockRow3"]</span></span><span class="lp-phone-meta">@Localizer["Home.TeacherMockMeta3"]</span></li>
+                    <li class="lp-phone-row"><span class="lp-phone-ini">@Localizer["Home.TeacherMockIni4"]</span><span class="lp-phone-who"><b>@Localizer["Home.TeacherMockName4"]</b><span>@Localizer["Home.TeacherMockRow4"]</span></span><span class="lp-phone-meta lp-phone-meta-quiet">@Localizer["Home.TeacherMockMeta4"]</span></li>
+                </ul>
+                <p class="lp-phone-note">@Localizer["Home.TeacherMockNote"]</p>
+            </div>
+        </Screen>
+    </LandingRoleScreen>
+
     @* #5616 — the capability layer. It carries what the product DOES, and it sits directly under
        the hero because four prior rewrites (#3976, #4400, #4738, #5096) each improved the prose
        while leaving the page answering "навіщо" before "що" — see docs/ui/pages/index/spec.md,
@@ -101,7 +136,7 @@
                         <li class="lp-rl-dot">@Localizer["Home.B3Role1Point4"]</li>
                     </ul>
                 </div>
-                <div id="lp-role-teacher" class="lp-rc lp-rc-wood lp-scroll">
+                <div class="lp-rc lp-rc-wood lp-scroll">
                     <div class="lp-rrole"><FlowIcon Name="role-teacher" Size="24" Decorative="true" />@Localizer["Home.B3Role2"]</div>
                     <p class="lp-ress">@Localizer["Home.B3Essence2"]</p>
                     <p class="lp-rlead">@Localizer["Home.B3Role2Lead"]</p>
@@ -284,6 +319,28 @@
         <a class="lp-btn lp-btn-glass lp-btn-lg" href="@LearnHref">@Localizer["Home.RoleEntryLearn"]</a>
         <a class="lp-btn lp-btn-glass lp-btn-lg" href="@HostHref">@Localizer["Home.RoleEntryHost"]</a>
     </text>;
+
+    // #7688 — the teacher's lines follow D35 §2 and the boards. Where the phone board words a line differently it is a
+    // `Phone*` key beside the desktop one. «Зал на годину» and «Заміна ведучого» carry «незабаром» (D35-C6, the hazard
+    // list: hall rental is priced per class, not per hour), and the phone board's «поруч» and «точка на мапі» are
+    // not said anywhere (D35-C2: no «поруч» and no map for the student; the events have an address).
+    private IReadOnlyList<LandingRoleRow> TeacherNow =>
+    [
+        new(Localizer["Home.TeacherNow1"], Localizer["Home.TeacherNow1Phone"]),
+        new(Localizer["Home.TeacherNow2"], Localizer["Home.TeacherNow2Phone"]),
+        new(Localizer["Home.TeacherNow3"], Localizer["Home.TeacherNow3Phone"]),
+        new(Localizer["Home.TeacherNow4"], PhoneHidden: true),
+        new(Localizer["Home.TeacherNow5"], PhoneHidden: true),
+    ];
+
+    private IReadOnlyList<LandingRoleRow> TeacherAnswers =>
+    [
+        new(Localizer["Home.TeacherAnswer1Text"], Localizer["Home.TeacherAnswer1TextPhone"], Title: Localizer["Home.TeacherAnswer1Title"], Icon: "clients"),
+        new(Localizer["Home.TeacherAnswer2Text"], Localizer["Home.TeacherAnswer2TextPhone"], Title: Localizer["Home.TeacherAnswer2Title"], Icon: "home", Soon: true),
+        new(Localizer["Home.TeacherAnswer3Text"], Localizer["Home.TeacherAnswer3TextPhone"], Title: Localizer["Home.TeacherAnswer3Title"], Icon: "online"),
+        new(Localizer["Home.TeacherAnswer4Text"], Localizer["Home.TeacherAnswer4TextPhone"], Title: Localizer["Home.TeacherAnswer4Title"], PhoneTitle: Localizer["Home.TeacherAnswer4TitlePhone"], Icon: "payment"),
+        new(Localizer["Home.TeacherAnswer5Text"], PhoneHidden: true, Title: Localizer["Home.TeacherAnswer5Title"], Icon: "collaboration", Soon: true),
+    ];
 
     // #5096 — one resx key holds the whole list, '|'-separated, rather than one key per item. The
     // block this replaced carried 36 `Home.Feed*` keys because every fake row owned five of them,

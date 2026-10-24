@@ -5886,4 +5886,151 @@ The links work for 24 hours, each of them once. Nothing happens to your account 
   <data name="StudioHome.HeroSectionsAria" xml:space="preserve">
     <value>Space sections</value>
   </data>
+  <data name="Home.TeacherEyebrow" xml:space="preserve">
+    <value>For teachers · knowledge</value>
+  </data>
+  <data name="Home.TeacherTitle" xml:space="preserve">
+    <value>Your students follow you, not the walls of a studio</value>
+  </data>
+  <data name="Home.TeacherLede" xml:space="preserve">
+    <value>You teach in several spaces, online and in the park. FlowOS keeps your people, your schedule and your money together — wherever you run a class today.</value>
+  </data>
+  <data name="Home.RoleNowHeading" xml:space="preserve">
+    <value>How it is now</value>
+  </data>
+  <data name="Home.RoleAnswersHeading" xml:space="preserve">
+    <value>With FlowOS</value>
+  </data>
+  <data name="Home.RoleSoon" xml:space="preserve">
+    <value>coming soon</value>
+  </data>
+  <data name="Home.TeacherCta" xml:space="preserve">
+    <value>Start as a teacher</value>
+  </data>
+  <data name="Home.TeacherNow1" xml:space="preserve">
+    <value>Students are scattered across studios, Instagram and Telegram — there is no base</value>
+  </data>
+  <data name="Home.TeacherNow1Phone" xml:space="preserve">
+    <value>Students are scattered across studios and messengers</value>
+  </data>
+  <data name="Home.TeacherNow2" xml:space="preserve">
+    <value>You leave a studio — the students stay on its lists</value>
+  </data>
+  <data name="Home.TeacherNow2Phone" xml:space="preserve">
+    <value>You leave a studio — the students stay there</value>
+  </data>
+  <data name="Home.TeacherNow3" xml:space="preserve">
+    <value>To teach you need your own studio or long agreements about a hall</value>
+  </data>
+  <data name="Home.TeacherNow3Phone" xml:space="preserve">
+    <value>To teach you need your own studio</value>
+  </data>
+  <data name="Home.TeacherNow4" xml:space="preserve">
+    <value>Payments in notes, reminders by hand, no idea who will come</value>
+  </data>
+  <data name="Home.TeacherNow5" xml:space="preserve">
+    <value>You fall ill — you look for a replacement across chats</value>
+  </data>
+  <data name="Home.TeacherAnswer1Title" xml:space="preserve">
+    <value>My students are yours</value>
+  </data>
+  <data name="Home.TeacherAnswer1Text" xml:space="preserve">
+    <value>the «teacher — student» link lives with you, not with a studio; students from every space and online — in one list</value>
+  </data>
+  <data name="Home.TeacherAnswer1TextPhone" xml:space="preserve">
+    <value>every space and online — one list</value>
+  </data>
+  <data name="Home.TeacherAnswer2Title" xml:space="preserve">
+    <value>A hall by the hour</value>
+  </data>
+  <data name="Home.TeacherAnswer2Text" xml:space="preserve">
+    <value>free hours in spaces under their rental rules; a request in one tap</value>
+  </data>
+  <data name="Home.TeacherAnswer2TextPhone" xml:space="preserve">
+    <value>free hours in spaces</value>
+  </data>
+  <data name="Home.TeacherAnswer3Title" xml:space="preserve">
+    <value>Online and outdoors</value>
+  </data>
+  <data name="Home.TeacherAnswer3Text" xml:space="preserve">
+    <value>online with any link; outdoor events with an address</value>
+  </data>
+  <data name="Home.TeacherAnswer3TextPhone" xml:space="preserve">
+    <value>any link, outdoor events with an address</value>
+  </data>
+  <data name="Home.TeacherAnswer4Title" xml:space="preserve">
+    <value>Booking, payment, reminders</value>
+  </data>
+  <data name="Home.TeacherAnswer4TitlePhone" xml:space="preserve">
+    <value>Booking and payment</value>
+  </data>
+  <data name="Home.TeacherAnswer4Text" xml:space="preserve">
+    <value>students book and pay themselves; a queue when the places run out</value>
+  </data>
+  <data name="Home.TeacherAnswer4TextPhone" xml:space="preserve">
+    <value>students book and pay themselves</value>
+  </data>
+  <data name="Home.TeacherAnswer5Title" xml:space="preserve">
+    <value>A stand-in teacher</value>
+  </data>
+  <data name="Home.TeacherAnswer5Text" xml:space="preserve">
+    <value>ask a colleague — the students find out at once</value>
+  </data>
+  <data name="Home.TeacherMockTitle" xml:space="preserve">
+    <value>My students</value>
+  </data>
+  <data name="Home.TeacherMockSub" xml:space="preserve">
+    <value>every space and online · 48</value>
+  </data>
+  <data name="Home.TeacherMockRow1" xml:space="preserve">
+    <value>Breathing Space · membership</value>
+  </data>
+  <data name="Home.TeacherMockMeta1" xml:space="preserve">
+    <value>41 times</value>
+  </data>
+  <data name="Home.TeacherMockRow2" xml:space="preserve">
+    <value>online · single</value>
+  </data>
+  <data name="Home.TeacherMockMeta2" xml:space="preserve">
+    <value>new</value>
+  </data>
+  <data name="Home.TeacherMockRow3" xml:space="preserve">
+    <value>Hall «Light» · rental</value>
+  </data>
+  <data name="Home.TeacherMockMeta3" xml:space="preserve">
+    <value>23 times</value>
+  </data>
+  <data name="Home.TeacherMockRow4" xml:space="preserve">
+    <value>Yoga in the park</value>
+  </data>
+  <data name="Home.TeacherMockMeta4" xml:space="preserve">
+    <value>invite</value>
+  </data>
+  <data name="Home.TeacherMockNote" xml:space="preserve">
+    <value>You see a student’s phone number only if they opened it themselves.</value>
+  </data>
+  <data name="Home.TeacherMockIni1" xml:space="preserve">
+    <value>IM</value>
+  </data>
+  <data name="Home.TeacherMockName1" xml:space="preserve">
+    <value>Iryna Moroz</value>
+  </data>
+  <data name="Home.TeacherMockIni2" xml:space="preserve">
+    <value>OT</value>
+  </data>
+  <data name="Home.TeacherMockName2" xml:space="preserve">
+    <value>Oksana Tkach</value>
+  </data>
+  <data name="Home.TeacherMockIni3" xml:space="preserve">
+    <value>AS</value>
+  </data>
+  <data name="Home.TeacherMockName3" xml:space="preserve">
+    <value>Anna Shevchuk</value>
+  </data>
+  <data name="Home.TeacherMockIni4" xml:space="preserve">
+    <value>LK</value>
+  </data>
+  <data name="Home.TeacherMockName4" xml:space="preserve">
+    <value>Lesia Kovalenko</value>
+  </data>
 </root>

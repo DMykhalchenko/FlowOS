@@ -417,6 +417,41 @@ block keeps the #6672 router (`Home.HeroPrimary` + `Home.RoleEntry*`).
 - **Not in this slice:** the landing menu of the board (Викладачам · Просторам · Учням · Напрями · Можливості · Ціни) and
   the absence of the small wordmark above the first screen — both belong to the shared `LandingLayout` (#8389).
 
+## The teacher's screen by the boards (#7688, D35 W20-02 / W20-08)
+
+The second screen of the page is `LandingTeacher` (1440) / `LandingPhoneTeacher` (390), built as the reusable
+`LandingRoleScreen` (`Components/Shared`) so the space and the student screens (W20-03/04) are the same component with
+their own lines. It sits directly under the first screen and takes `#lp-role-teacher`, the id the hero's first role
+row points at; the capability card of the teacher in the block below it drops its id and stays until the other two
+screens replace the whole block.
+
+| Element | Class | Source |
+|---|---|---|
+| Eyebrow «Викладачам · знання», 12px, 0.14em, `--take-ink` | `.lrs-eyebrow` | `Home.TeacherEyebrow` |
+| Promise heading, 32px phone / 54px from 880px, 600, display face | `.lrs-title` | `Home.TeacherTitle` «Учні йдуть за вами, а не за стінами студії» |
+| Paragraph, 18px, **from 880px only** | `.lrs-lede` | `Home.TeacherLede` — D51-L9: «в кількох **просторах**» |
+| «Як зараз»: five struck lines (three on the phone, worded shorter) | `.lrs-now-row` | `Home.TeacherNow1…5`, `Home.TeacherNow1…3Phone` |
+| «Як з FlowOS»: five answers with a glyph (four on the phone, shorter text, «Запис і оплата») | `.lrs-answer` | `Home.TeacherAnswer1…5{Title,Text}`, `…Phone` |
+| One action, §3a fill, **from 880px only** → teacher registration | `.lrs-cta` | `Home.TeacherCta` «Почати як викладач» |
+| Product screen «Мої учні» in a 290×440 phone, **from 1100px**, `aria-hidden` | `.lp-phone` | `Home.TeacherMock*` — sample names, a picture not a screen |
+
+Grid: one column below 880px; 300px · 1fr from 880px; **380px · 1fr · 300px, gap 44 from 1100px**, where the inner
+box is as wide as the board (1440px, 64px sides) instead of the page's 1080.
+
+**Where the code deliberately differs from the phone board** (the phone board predates D35's answers C2 and C6, the
+desktop board and D35 carry them):
+
+- «Зал на годину» carries **«незабаром»** at every width (D35-C6; the hazard list: hall rental is priced per class, not
+  per hour). The phone board draws it without the mark. The phone line reads «вільні години в просторах» — the board's
+  «…поруч» is not said (D35-C2: «Поруч» is removed).
+- «Онлайн і на вулиці» on the phone reads «будь-яке посилання, виїзні події з адресою» — the board's «точка на мапі» is
+  not said (D35-C2: the student is not promised a map; events have an address; the hazard list forbids a map).
+- The phone board has no paragraph and no action; the code follows it (the hero above carries «Почати безкоштовно»).
+
+**Open for the owner:** «учні записуються й платять самі» (both widths) is the board's wording; the hazard list forbids
+online card payment without the paid tariff named (D35-C4). Cash and the terminal are paying too, so the line is kept
+as drawn — it is not an online-payment claim.
+
 ## Content diet (#6674) — four lines per role, manifesto below the steps
 
 The external designer's verdict (#6670) was «забагато всього». Measured before anything was cut: the
