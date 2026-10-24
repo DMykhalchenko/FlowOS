@@ -37,27 +37,12 @@ public sealed class SystemPageTouchTargetGuardTests
 
     [Theory]
     [InlineData("Errors/ForbiddenPage.razor.css")]
-    [InlineData("Errors/ServerErrorPage.razor.css")]
     public void ErrorPageAction_MeetsTouchTarget(string css)
     {
         var content = Read(css);
         var rule = ExtractRuleBlock(content, ".error-btn");
         Assert.Contains("min-height: 44px", rule);
         Assert.DoesNotContain("min-height: 38px", content);
-    }
-
-    [Theory]
-    // #2888 — feed-first IA has no dashboard: the 404/500 action must land on the feed home, never
-    // the retired /admin/schedule route (redirects/gates for non-hosts and anon), and must not carry
-    // the retired "dashboard" vocabulary (GoToDashboard → GoToFeed).
-    [InlineData("Errors/ServerErrorPage.razor", "ServerError.GoToFeed")]
-    public void ErrorPageAction_LandsOnFeed_NotRetiredDashboard(string razor, string localizationKey)
-    {
-        var content = Read(razor);
-        Assert.Contains("href=\"/me/feed\"", content);
-        Assert.DoesNotContain("/admin/schedule", content);
-        Assert.Contains(localizationKey, content);
-        Assert.DoesNotContain("GoToDashboard", content);
     }
 
     [Theory]
@@ -70,6 +55,18 @@ public sealed class SystemPageTouchTargetGuardTests
         var rule = ExtractRuleBlock(Read("Errors/NotFoundPage.razor.css"), selector);
         Assert.True(rule.Contains("min-height: 44px") || rule.Contains("min-height: 56px"), selector);
         Assert.DoesNotContain("/admin/schedule", Read("Errors/NotFoundPage.razor"));
+    }
+
+    [Theory]
+    // D32-E4 (DEC-292) — the 500's actions and the copy button each meet their touch target; the page never
+    // points at the retired /admin/schedule.
+    [InlineData(".se-primary", "min-height: 56px")]
+    [InlineData(".se-secondary", "min-height: 44px")]
+    [InlineData(".se-copy", "min-height: 44px")]
+    public void ServerErrorAction_MeetsTouchTarget(string selector, string floor)
+    {
+        Assert.Contains(floor, ExtractRuleBlock(Read("Errors/ServerErrorPage.razor.css"), selector));
+        Assert.DoesNotContain("/admin/schedule", Read("Errors/ServerErrorPage.razor"));
     }
 
     [Fact]

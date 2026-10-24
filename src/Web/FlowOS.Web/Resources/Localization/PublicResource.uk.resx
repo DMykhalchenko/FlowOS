@@ -2404,10 +2404,28 @@
     <value>Щось пішло не так</value>
   </data>
   <data name="ServerError.Body" xml:space="preserve">
-    <value>Сталася неочікувана помилка. Спробуйте оновити сторінку або повернутися за мить.</value>
+    <value>Помилка на нашому боці, не у вас. Ваші записи й оплати на місці.</value>
   </data>
-  <data name="ServerError.GoToFeed" xml:space="preserve">
-    <value>До стрічки</value>
+  <data name="ServerError.CodeLabel" xml:space="preserve">
+    <value>Код помилки — для підтримки</value>
+  </data>
+  <data name="ServerError.Copy" xml:space="preserve">
+    <value>Скопіювати</value>
+  </data>
+  <data name="ServerError.Copied" xml:space="preserve">
+    <value>Скопійовано</value>
+  </data>
+  <data name="ServerError.Help" xml:space="preserve">
+    <value>Ми вже отримали звіт. Якщо повторюється — напишіть, код підставимо самі.</value>
+  </data>
+  <data name="ServerError.Retry" xml:space="preserve">
+    <value>Спробувати ще раз</value>
+  </data>
+  <data name="ServerError.Support" xml:space="preserve">
+    <value>Написати в підтримку</value>
+  </data>
+  <data name="ServerError.SupportMessage" xml:space="preserve">
+    <value>Код помилки: {0}</value>
   </data>
   <data name="Onboarding.Loading" xml:space="preserve">
     <value>Завантаження…</value>
