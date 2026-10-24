@@ -123,8 +123,11 @@ else if (_state == BookState.SignInRequired)
        #6215 — booking needs no ACCOUNT, only a proven phone (#5317's escape, DEC-116/DEC-117); an existing
        account is one link under the button. *@
     <div class="bk-sheet-page" data-track-event="@(_interactive ? "begin_booking" : null)">
-        <a class="bk-sheet-scrim" href="/s/@Slug/classes" aria-label="@Localizer["Booking.BackToClasses"]"
-           style="@(string.IsNullOrWhiteSpace(Slot.ImageUrl) ? null : $"background-image: url('{Slot.ImageUrl}')")">
+        <a class="bk-sheet-scrim" href="/s/@Slug/classes" aria-label="@Localizer["Booking.BackToClasses"]">
+            @if (!string.IsNullOrWhiteSpace(Slot.ImageUrl))
+            {
+                <img class="bk-sheet-photo" src="@Slot.ImageUrl" alt="" decoding="async" />
+            }
             <span class="bk-sheet-studio">@Slot.StudioName</span>
         </a>
 
