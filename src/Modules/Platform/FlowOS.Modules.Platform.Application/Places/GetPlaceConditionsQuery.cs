@@ -23,7 +23,8 @@ public sealed record PlaceConditionItemDto(
     int? ShelterMinutes = null,
     string? ShelterOutcome = null,
     int? Pinned = null,
-    int? ShelterTransferAfterMinutes = null);
+    int? ShelterTransferAfterMinutes = null,
+    string? ShelterNote = null);
 
 public sealed record PlaceConditionGroupDto(
     string Key,
@@ -91,7 +92,7 @@ public sealed class GetPlaceConditionsHandler
                 var item = new PlaceConditionItemDto(
                     entry.Key, Name(entry.NameUk, entry.NameEn), IsOwn: false,
                     a.Hours, a.Floor, a.Choice, a.ShelterWhere, a.ShelterMinutes, a.ShelterOutcome, entry.Pinned,
-                    a.ShelterTransferAfterMinutes);
+                    a.ShelterTransferAfterMinutes, a.ShelterNote);
                 items.Add(item);
                 badges.Add((item, order++));
             }
