@@ -6,7 +6,7 @@
 |---|---|
 | **Route** | `/data-deletion` (optional `?code=<confirmation code>`) |
 | **Page file** | `src/Web/FlowOS.Web/Components/Pages/Public/DataDeletionPage.razor` |
-| **Layout** | LandingLayout |
+| **Layout** | `DocumentLayout` (#8389) — «‹ Назад» + wordmark, no site strip (board `DataDeletion`) |
 | **Auth** | anon (`[AllowAnonymous]`) — **structurally required, not a convenience** |
 | **Archetype** | Public-Marketing (document render + one status lookup) |
 | **Board** | `canvas/DataDeletion.html`, `canvas/DataDeletionStatus.html` — via [`board-index.md`](../../redesign/board-index.md); the old `mockup.html` was removed (#8174) |
