@@ -20,7 +20,31 @@ public sealed class StudioSheetScrollContainmentCssGuardTests
     public void DocumentScroll_IsLockedOnPhone_WhileASheetIsUp()
     {
         var css = Read("wwwroot", "css", "app.css");
-        Assert.Matches(new Regex(@"@media\s*\(max-width:\s*47\.99rem\)\s*\{\s*html:has\(body \.shs-scrim\),\s*body:has\(\.shs-scrim\)\s*\{[^}]*overflow:\s*hidden"), css);
+        Assert.Matches(new Regex(@"@media\s*\(max-width:\s*47\.99rem\)\s*\{\s*html:has\(body \.shs-layer\[data-open=""true""\]\),\s*body:has\(\.shs-layer\[data-open=""true""\]\)\s*\{[^}]*overflow:\s*hidden"), css);
+        // #8471 — the sheets are always in the page, so the lock must follow the OPEN one, not the presence of a scrim.
+        Assert.DoesNotMatch(new Regex(@"has\((body )?\.shs-scrim\)"), css);
+    }
+
+    // #8471 — a sheet slides in and out (--dur-sheet and --ease-out, as every other sheet), the closed layer is hidden only after the slide,
+    // and reduced motion turns the slide off.
+    [Fact]
+    public void Sheet_SlidesInAndOut_AndReducedMotionTurnsItOff()
+    {
+        var css = Read("Components", "Pages", "Public", "StudioSheetFrame.razor.css");
+        Assert.Matches(new Regex(@"\.shs\s*\{[^}]*transform:\s*translateY\(100%\)[^}]*transition:\s*transform\s+var\(--dur-sheet\)"), css);
+        Assert.Matches(new Regex(@"\.shs-layer\[data-open=""true""\]\s+\.shs\s*\{[^}]*transform:\s*none"), css);
+        Assert.Matches(new Regex(@"\.shs-layer\s*\{[^}]*visibility:\s*hidden[^}]*transition:\s*visibility\s+var\(--dur-sheet\)"), css);
+        Assert.Matches(new Regex(@"prefers-reduced-motion:\s*reduce\)\s*\{[^}]*\.shs\b[^}]*transition:\s*none"), css);
+    }
+
+    [Fact]
+    public void StudioSheetsScript_IsLoadedGlobally_AndOwnsTheSheetControls()
+    {
+        Assert.Contains("js/studio-sheets.js", Read("Components", "App.razor"));
+        var js = Read("wwwroot", "js", "studio-sheets.js");
+        Assert.Contains("popstate", js);
+        Assert.Contains("touchend", js);
+        Assert.Contains("Escape", js);
     }
 
     private static string Read(params string[] parts)

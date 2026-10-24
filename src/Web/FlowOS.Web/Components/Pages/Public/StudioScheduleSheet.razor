@@ -12,15 +12,16 @@
 @* #8390 — the «Розклад» sheet over the phone front door (board SpaceSched, D19-R1), inside the shared StudioSheetFrame (scrim,
    handle, title, the space's mark and name): a strip of seven days (a dot where the day has classes, the chosen day underlined), then that day's classes as «час · назва / хто»
    with the action-price on the right. A day is a link (`?sheet=sched&day=…`), closing is a link back to the page: the sheet
-   is a place in the URL, so it works before the circuit is up and can be shared. *@
+   is a place in the URL, so it works before the circuit is up and can be shared. All seven days' lists are in the page and
+   only the chosen one is not `hidden`, so js/studio-sheets.js switches a day without a request (#8471). *@
 
-<StudioSheetFrame Home="Home" Slug="@Slug" Title="@Localizer["StudioHome.ScheduleHeading"]">
+<StudioSheetFrame Id="sched" Open="Open" Home="Home" Slug="@Slug" Title="@Localizer["StudioHome.ScheduleHeading"]">
     <div class="shs-days" role="tablist" aria-label="@Localizer["StudioSheet.Days"]">
         @foreach (var day in Days)
         {
             var selected = day == SelectedDay;
-            <a role="tab" class="shs-day@(selected ? " shs-day--on" : "")" aria-selected="@(selected ? "true" : "false")" aria-controls="shs-panel"
-               href="/s/@Slug?sheet=sched&day=@day.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture)">
+            <a role="tab" class="shs-day@(selected ? " shs-day--on" : "")" aria-selected="@(selected ? "true" : "false")" aria-controls="@PanelId(day)"
+               data-sheet-day="@IsoDay(day)" href="/s/@Slug?sheet=sched&day=@IsoDay(day)">
                 <span class="shs-dow@(IsWeekend(day) ? " shs-dow--weekend" : "")">@DayName(day)</span>
                 <span class="shs-num">@day.Day</span>
                 <span class="shs-dot@(HasClasses(day) ? " shs-dot--has" : "")" aria-hidden="true"></span>
@@ -28,33 +29,37 @@
         }
     </div>
 
-    <div id="shs-panel" class="shs-list" role="tabpanel">
-        @if (_rows.Count == 0)
-        {
-            <p class="shs-empty">@(Home.UpcomingSlots.Count == 0 ? Localizer["StudioHome.ScheduleEmpty"] : Localizer["StudioSheet.EmptyDay"])</p>
-        }
-        @foreach (var slot in _rows)
-        {
-            <div class="shs-row" @key="slot.Id">
-                <span class="shs-time">@StudioTime.ToDisplay(slot.StartUtc).ToString("HH:mm", CultureInfo.CurrentCulture)</span>
-                <span class="shs-what">
-                    <span class="shs-class">@slot.Title</span>
-                    @if (Detail(slot) is { } detail)
+    @foreach (var day in Days)
+    {
+        var rows = RowsOn(day);
+        <div id="@PanelId(day)" class="shs-list" role="tabpanel" hidden="@(day != SelectedDay)">
+            @if (rows.Count == 0)
+            {
+                <p class="shs-empty">@(Home.UpcomingSlots.Count == 0 ? Localizer["StudioHome.ScheduleEmpty"] : Localizer["StudioSheet.EmptyDay"])</p>
+            }
+            @foreach (var slot in rows)
+            {
+                <div class="shs-row" @key="slot.Id">
+                    <span class="shs-time">@StudioTime.ToDisplay(slot.StartUtc).ToString("HH:mm", CultureInfo.CurrentCulture)</span>
+                    <span class="shs-what">
+                        <span class="shs-class">@slot.Title</span>
+                        @if (Detail(slot) is { } detail)
+                        {
+                            <span class="shs-who">@detail</span>
+                        }
+                    </span>
+                    @if (Home.IsBookingOpen)
                     {
-                        <span class="shs-who">@detail</span>
+                        <a class="shs-chip" href="/s/@Slug/book/@slot.Id">@ChipText(slot)</a>
                     }
-                </span>
-                @if (Home.IsBookingOpen)
-                {
-                    <a class="shs-chip" href="/s/@Slug/book/@slot.Id">@ChipText(slot)</a>
-                }
-                else
-                {
-                    <span class="shs-chip shs-chip--inert">@ChipText(slot)</span>
-                }
-            </div>
-        }
-    </div>
+                    else
+                    {
+                        <span class="shs-chip shs-chip--inert">@ChipText(slot)</span>
+                    }
+                </div>
+            }
+        </div>
+    }
 </StudioSheetFrame>
 
 @code {
@@ -63,11 +68,10 @@
     private const int FewPlacesAtMost = 4;
     private const int DaysInStrip = 7;
 
-    private IReadOnlyList<AvailableSlotDto> _rows = [];
-
     [Parameter, EditorRequired] public StudioPublicHome Home { get; set; } = default!;
     [Parameter, EditorRequired] public string Slug { get; set; } = string.Empty;
     [Parameter] public string? Day { get; set; }
+    [Parameter] public bool Open { get; set; }
 
     private IReadOnlyList<DateTime> Days => Enumerable.Range(0, DaysInStrip).Select(offset => StudioTime.Today.AddDays(offset)).ToList();
 
@@ -77,14 +81,14 @@
             ? requested.Date
             : Days.FirstOrDefault(HasClasses, StudioTime.Today);
 
-    protected override void OnParametersSet()
-    {
-        var selected = SelectedDay;
-        _rows = Home.UpcomingSlots
-            .Where(slot => StudioTime.ToDisplay(slot.StartUtc).Date == selected)
-            .OrderBy(slot => slot.StartUtc)
-            .ToList();
-    }
+    private IReadOnlyList<AvailableSlotDto> RowsOn(DateTime day) => Home.UpcomingSlots
+        .Where(slot => StudioTime.ToDisplay(slot.StartUtc).Date == day)
+        .OrderBy(slot => slot.StartUtc)
+        .ToList();
+
+    private static string IsoDay(DateTime day) => day.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture);
+
+    private static string PanelId(DateTime day) => $"shs-panel-{IsoDay(day)}";
 
     private bool HasClasses(DateTime day) => Home.UpcomingSlots.Any(slot => StudioTime.ToDisplay(slot.StartUtc).Date == day);
 

@@ -10,7 +10,7 @@
    only the display is the board's (owner 2026-10-24). A group with nothing declared is not drawn, and nothing is put in its
    place. The «немає: …» line of «Доступність» stays under «У приміщенні» (spec region 9). *@
 
-<StudioSheetFrame Home="Home" Slug="@Slug" Title="@Conditions["Conditions.Heading"]" Tall="true">
+<StudioSheetFrame Id="cond" Open="Open" Home="Home" Slug="@Slug" Title="@Conditions["Conditions.Heading"]" Tall="true">
     @if (!string.IsNullOrWhiteSpace(Home.StreetAddress))
     {
         <div class="scs-address">
@@ -115,6 +115,7 @@
 
     [Parameter, EditorRequired] public StudioPublicHome Home { get; set; } = default!;
     [Parameter, EditorRequired] public string Slug { get; set; } = string.Empty;
+    [Parameter] public bool Open { get; set; }
 
     private IEnumerable<StudioPublicConditionItem> Items => Home.Conditions?.Groups.SelectMany(g => g.Items) ?? [];
 
