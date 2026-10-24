@@ -587,6 +587,18 @@ public sealed class PractitionerPublicProfileAuraTests : FlowOSTestContext
         });
     }
 
+    // D19-S5 — «на flowOS» under the main button is the visitor's way back to the catalog (there is no list to
+    // return to, the page is opened by a link); the hero carries it, not the page.
+    [Fact]
+    public void HeroBrandLine_LeadsToTheCatalog()
+    {
+        _client.Profile = MakeProfile("slug", "Vinyasa", "wood");
+
+        var cut = Render<PractitionerPublicProfilePage>(p => p.Add(c => c.Slug, "slug"));
+
+        cut.WaitForAssertion(() => Assert.Equal("/practitioners", cut.Find(".pub-hero-brand").GetAttribute("href")));
+    }
+
     private static PublicPractitionerProfileDto MakeProfile(string slug, string disciplineName, string element) =>
         new(Guid.NewGuid(), Guid.NewGuid(), "Teacher Daria", slug,
             [new DisciplineDto(disciplineName, "Yoga", char.ToUpper(element[0]) + element[1..])], [], null);

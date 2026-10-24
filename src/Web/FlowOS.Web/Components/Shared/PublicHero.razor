@@ -88,7 +88,7 @@
     {
         <p class="pub-hero-notice flow-inline-message flow-inline-message-error" role="alert">@Notice</p>
     }
-    <a class="pub-hero-brand" href="/" aria-label="FlowOS">
+    <a class="pub-hero-brand" href="@BrandHref" aria-label="FlowOS">
         <span>@BrandPrefix</span>
         <FlowWordmark Size="FlowWordmarkSize.Nav" />
     </a>
@@ -139,6 +139,9 @@
     // An inline message that must sit over the photo (a refused follow).
     [Parameter] public string? Notice { get; set; }
 
-    // «на FlowOS» — the attribution line under the actions.
+    // «на FlowOS» — the attribution line under the actions. D19-S5: it leads to the catalog (the way back for a
+    // visitor who arrived by a link and has no list to return to); the route is still the owner's call (D36-K7).
     [Parameter] public string BrandPrefix { get; set; } = "";
+
+    [Parameter] public string BrandHref { get; set; } = "/practitioners";
 }
