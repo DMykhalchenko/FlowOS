@@ -13,7 +13,7 @@
    inner scroll (D13-S1) and still a URL. The board's second line («хатха, мобільність · Київ») has no source — a teacher's
    disciplines and city are not on the studio read model — so the row carries no such line and nothing is invented. *@
 
-<StudioSheetFrame Home="Home" Slug="@Slug" Title="@Localizer["StudioHome.TeachersHeading"]" Short="true">
+<StudioSheetFrame Id="teachers" Open="Open" Home="Home" Slug="@Slug" Title="@Localizer["StudioHome.TeachersHeading"]" Short="true">
     <ul class="stt-list">
         @foreach (var teacher in Shown)
         {
@@ -42,6 +42,7 @@
 
     [Parameter, EditorRequired] public StudioPublicHome Home { get; set; } = default!;
     [Parameter, EditorRequired] public string Slug { get; set; } = string.Empty;
+    [Parameter] public bool Open { get; set; }
     [Parameter] public bool All { get; set; }
 
     private IReadOnlyList<StudioPublicTeacher> Listed => Home.Teachers
