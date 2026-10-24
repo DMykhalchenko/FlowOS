@@ -1,5 +1,7 @@
 // SPDX-License-Identifier: Apache-2.0
+using FlowOS.BuildingBlocks.Domain.Events;
 using FlowOS.BuildingBlocks.Domain.Tenancy;
+using FlowOS.Modules.Notifications.Domain.Events;
 
 namespace FlowOS.Modules.Notifications.Domain.ActionItems;
 
@@ -11,8 +13,10 @@ namespace FlowOS.Modules.Notifications.Domain.ActionItems;
 //
 // A closed item never reopens: Done and Expired are terminal, and closing one that is already closed is a
 // no-op (a resolution event is redelivered like any other).
-public sealed class ActionItem : INullableTenantOwned
+public sealed class ActionItem : INullableTenantOwned, IHasDomainEvents
 {
+    private readonly List<object> _domainEvents = [];
+
     public ActionItemId Id { get; private set; }
     public TenantId? TenantId { get; private set; }
     public string RecipientRef { get; private set; } = string.Empty;
@@ -30,6 +34,10 @@ public sealed class ActionItem : INullableTenantOwned
     public ActionItemStatus Status { get; private set; }
     public DateTimeOffset CreatedAtUtc { get; private set; }
     public DateTimeOffset? ClosedAtUtc { get; private set; }
+
+    public IReadOnlyCollection<object> DomainEvents => _domainEvents.AsReadOnly();
+
+    public void ClearDomainEvents() => _domainEvents.Clear();
 
     // Required by EF Core.
     private ActionItem() { }
@@ -69,8 +77,10 @@ public sealed class ActionItem : INullableTenantOwned
         if (deadlineUtc < visibleFromUtc)
             throw new InvalidOperationException("action_item.deadline_before_visible");
 
-        return new ActionItem(
+        var item = new ActionItem(
             tenantId, recipient.Value, type, subjectKind, subjectId, deadlineUtc, visibleFromUtc, classStartsAtUtc, now);
+        item.Raise(ActionItemChange.Opened, now);
+        return item;
     }
 
     public bool IsOpen => Status == ActionItemStatus.Open;
@@ -85,6 +95,7 @@ public sealed class ActionItem : INullableTenantOwned
 
         Status = ActionItemStatus.Done;
         ClosedAtUtc = now;
+        Raise(ActionItemChange.Resolved, now);
         return true;
     }
 
@@ -97,6 +108,7 @@ public sealed class ActionItem : INullableTenantOwned
 
         Status = ActionItemStatus.Expired;
         ClosedAtUtc = now;
+        Raise(ActionItemChange.Expired, now);
         return true;
     }
 
@@ -109,6 +121,10 @@ public sealed class ActionItem : INullableTenantOwned
 
         Status = ActionItemStatus.Expired;
         ClosedAtUtc = now;
+        Raise(ActionItemChange.Expired, now);
         return true;
     }
+
+    private void Raise(ActionItemChange change, DateTimeOffset now) =>
+        _domainEvents.Add(new ActionItemChanged(TenantId, Id, RecipientRef, change, now));
 }

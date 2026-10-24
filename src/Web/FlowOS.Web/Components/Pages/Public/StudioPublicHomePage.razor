@@ -442,17 +442,14 @@ else
 
         </div>
 
-        @if (Sheet == SchedSheet)
+        <StudioScheduleSheet Home="_home" Slug="@Slug" Day="@Day" Open="@(Sheet == SchedSheet)" />
+        @if (_home.Plans.Count > 0)
         {
-            <StudioScheduleSheet Home="_home" Slug="@Slug" Day="@Day" />
+            <StudioPlansSheet Home="_home" Slug="@Slug" Open="@(Sheet == PlansSheet)" />
         }
-        else if (Sheet == PlansSheet && _home.Plans.Count > 0)
+        @if (_home.HasConditionsSheet)
         {
-            <StudioPlansSheet Home="_home" Slug="@Slug" />
-        }
-        else if (Sheet == CondSheet && _home.HasConditionsSheet)
-        {
-            <StudioConditionsSheet Home="_home" Slug="@Slug" />
+            <StudioConditionsSheet Home="_home" Slug="@Slug" Open="@(Sheet == CondSheet)" />
         }
         else if (Sheet == TeachersSheet && HasTeachersSheet)
         {
@@ -468,7 +465,8 @@ else
     [Parameter] public string Slug { get; set; } = string.Empty;
 
     // #8390 — the phone sheets are places in the URL (`?sheet=sched&day=2026-10-12`), so they open without the circuit and
-    // can be shared; closing one is a link back to the bare page.
+    // can be shared; closing one is a link back to the bare page. All of them are in the page, closed ones inert — js/studio-sheets.js
+    // opens, closes and switches a day in place (#8471).
     private const string SchedSheet = "sched";
     private const string PlansSheet = "plans";
     private const string CondSheet = "cond";

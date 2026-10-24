@@ -430,7 +430,7 @@ Scope is pragmatic DDD for a modular monolith with tenant-aware behavior.
   - a closed item never reopens: `Done` and `Expired` are terminal, closing twice changes nothing
 - Behaviors:
   - create; resolve (the resolution event arrived); expire (the deadline passed); is visible at a moment (`VisibleFrom` reached and still open)
-- Events: none yet — the live signal for a change (`ActionItemChanged`) is published by the Web layer (ADR-0026).
+- Events: `ActionItemChanged` (#8467) — raised on open, resolve and expire (`Change` = `Opened`/`Resolved`/`Expired`), carrying the recipient ref and no data a screen could render. A Web outbox handler publishes the live signal of the same name (ADR-0026): to the person for an `actor:`/`client:` item, to the studio's tenant scope for a `space:` item.
 
 ---
 

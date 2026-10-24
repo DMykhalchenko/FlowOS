@@ -347,7 +347,7 @@ A3's tests need this table; it follows D22-L2 («by `ActorId`, and by `TenantId`
 
 | Kind | Published to | Resolved from |
 |---|---|---|
-| `ActionItemChanged` | `Actor` of the recipient | the item's `RecipientRef`; a **client** ref is resolved to an account with `IPersonalDataSubjectResolver` `(tenant, clientId)` → actor — no account, no live signal (the row appears on reload) |
+| `ActionItemChanged` | `Actor` of the recipient | the item's `RecipientRef`; a **client** ref is resolved to an account with `IPersonalDataSubjectResolver` `(tenant, clientId)` → actor — no account, no live signal (the row appears on reload); a **space** ref goes to the `Tenant` scope of that studio (#8467) |
 | `InboxChanged` | `Actor` of every recipient of the new event | same |
 | `ConversationMessage` | `Actor` of the recipient when it is a `Person`; `Tenant` of the space when it is a `Space` (every administrator's screen) — **and the sender's side**: the author's `Actor` (their other tab or device) and, for a message written for a space, that space's `Tenant` (the other administrators see who wrote it arrive). The signal carries the **conversation id**, nothing else (#7459) | the message's recipient party, `OnBehalfOf` and `Author` |
 | `SlotChanged` | `Tenant` of the slot (host screens) and `Actor` of each person holding a booking or an offered seat | the event's `TenantId` and the booking subjects |

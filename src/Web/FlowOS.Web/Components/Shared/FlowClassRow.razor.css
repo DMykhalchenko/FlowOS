@@ -17,6 +17,7 @@
     min-height: 56px;
     padding: 8px 16px;
     box-sizing: border-box;
+    border-radius: 12px;
     border-bottom: 1px solid var(--line-1);
     color: var(--sumi);
 }
@@ -26,14 +27,19 @@
 }
 
 .cr--clickable:focus-visible {
-    outline: 2px solid var(--take);
-    outline-offset: -2px;
+    outline: var(--focus-ring);
+    outline-offset: var(--focus-ring-inset);
 }
 
+/* D41-S2/S3 (DeskActual, W25-01/02): the row's hover and press are the --state-* plane, which LIGHTENS on the dark theme — --key-press is a black plane there and read as a dark slab. */
 @media (hover: hover) {
     .cr--clickable:hover {
-        background: var(--key-press);
+        background: var(--state-hover);
     }
+}
+
+.cr--clickable:active {
+    background: var(--state-press);
 }
 
 .cr-t {

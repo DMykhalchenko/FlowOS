@@ -1,0 +1,21 @@
+@* SPDX-License-Identifier: Apache-2.0 *@
+@inherits LayoutComponentBase
+@using FlowOS.Web.Localization
+@inject IStringLocalizer<PublicResource> Localizer
+
+@* #8389 — the Contacts, DataDeletion and LegalDoc boards are one reading screen with no site strip and no
+   theme or sign-in keys: «‹ Назад» on the left, the wordmark on the right, then the document. Public
+   pages that are not documents keep LandingLayout. Back is a link to «/», not history.back(): the
+   page is reached from a footer, an e-mail or a consent sentence, where there is no meaningful history
+   to return to, and an inline handler is blocked by the CSP. *@
+<div class="doc-shell">
+    <header class="doc-top">
+        <a class="doc-back" href="/">@Localizer["Document.Back"]</a>
+        <a class="doc-brand" href="/" aria-label="FlowOS">
+            <FlowWordmark Size="FlowWordmarkSize.Nav" />
+        </a>
+    </header>
+    <main class="doc-body">
+        @Body
+    </main>
+</div>

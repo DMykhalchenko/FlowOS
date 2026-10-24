@@ -7,13 +7,17 @@
 @* #8390 — the frame of every phone sheet over the `/s/{Slug}` front door (boards SpaceSched, SpacePlans, …, D19-R1): the
    dimmed scrim that is a link back to the bare page, the sheet with its handle, the title, and the space's mark and name.
    What the sheet SHOWS is the caller's — the schedule's days and rows, the plans' rows. A sheet is a place in the URL
-   (`?sheet=…`), so it works before the circuit is up and can be shared. `Short` is the board's lower sheet (SpacePlans
+   (`?sheet=…`), so it works before the circuit is up and can be shared. Every phone sheet is always in the page, closed ones
+   `inert`: opening, closing and the day strip are then a state change that js/studio-sheets.js makes in place (animated by
+   the CSS, no request, no reload, the scroll behind kept — #8471); with no script the same `<a href>`s are a page load.
+   `Short` is the board's lower sheet (SpacePlans
    starts 270px from the top, SpaceSched 200px); `Tall` is the board's higher one (SpaceCond, 40px). *@
 
+<div class="shs-layer" data-sheet="@Id" data-open="@(Open ? "true" : "false")" inert="@(!Open)">
 <a class="shs-scrim" href="/s/@Slug" aria-label="@Localizer["StudioSheet.Close"]"></a>
-<section class="@SheetClass" role="dialog" aria-modal="true" aria-labelledby="shs-title">
+<section class="@SheetClass" role="dialog" aria-modal="true" aria-labelledby="shs-title-@Id" tabindex="-1">
     <div class="shs-handle" aria-hidden="true"></div>
-    <h2 id="shs-title" class="shs-title">@Title</h2>
+    <h2 id="shs-title-@Id" class="shs-title">@Title</h2>
     <p class="shs-space">
         <span class="shs-mark" aria-hidden="true">
             @if (Home.LogoRef is { } logoRef)
@@ -29,11 +33,14 @@
     </p>
     @ChildContent
 </section>
+</div>
 
 @code {
     [Parameter, EditorRequired] public StudioPublicHome Home { get; set; } = default!;
     [Parameter, EditorRequired] public string Slug { get; set; } = string.Empty;
     [Parameter, EditorRequired] public string Title { get; set; } = string.Empty;
+    [Parameter, EditorRequired] public string Id { get; set; } = string.Empty;
+    [Parameter] public bool Open { get; set; }
     [Parameter] public bool Short { get; set; }
     [Parameter] public bool Tall { get; set; }
     [Parameter] public RenderFragment? ChildContent { get; set; }

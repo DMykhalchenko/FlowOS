@@ -6174,4 +6174,7 @@ The links work for 24 hours, each of them once. Nothing happens to your account 
   <data name="Home.RoleOpensHeading" xml:space="preserve">
     <value>What opens up</value>
   </data>
+  <data name="Document.Back" xml:space="preserve">
+    <value>‹ Back</value>
+  </data>
 </root>

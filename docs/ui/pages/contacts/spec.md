@@ -6,7 +6,7 @@
 |---|---|
 | **Route** | `/contacts` |
 | **Page file** | `src/Web/FlowOS.Web/Components/Pages/Public/ContactsPage.razor` |
-| **Layout** | `LandingLayout` (banner: wordmark, nav, auth keys, `FlowLanguageSwitcher` — #3612) |
+| **Layout** | `DocumentLayout` (#8389) — «‹ Назад» + wordmark, no site strip (board `Contacts`); was `LandingLayout` (#3612) |
 | **Auth** | anon (`@attribute [AllowAnonymous]` — `Components/Pages/_Imports.razor` authorizes by default) |
 | **Archetype** | Public-Marketing ([`../ARCHETYPES.md`](../ARCHETYPES.md)) |
 | **Board** | `canvas/Contacts.html` — via [`board-index.md`](../../redesign/board-index.md); the old `mockup.html` was removed (#8174) |
