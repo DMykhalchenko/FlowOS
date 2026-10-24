@@ -341,3 +341,9 @@
     outline: 2px solid var(--cover-ink);
     outline-offset: 3px;
 }
+
+/* From 48rem the layout's sticky banner is back above the hero (LandingLayout hides it on the phone only), so the
+   screen is what is left under it — otherwise the last row falls off the bottom of a 1024x768 window (#8390). */
+@media (min-width: 48rem) {
+    .pub-hero-screen { height: calc(100svh - var(--lp-nav-h, 0px)); }
+}
