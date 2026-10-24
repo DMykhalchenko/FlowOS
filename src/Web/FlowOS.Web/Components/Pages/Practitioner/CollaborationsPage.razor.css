@@ -203,13 +203,13 @@
 
     .cl-btn:disabled { opacity: .4; cursor: default; }
     @media (hover: hover) {
-        .cl-btn:hover:not(:disabled) { background: var(--state-hover); }
+        .cl-btn:hover:not(:disabled) { background: var(--key-press, rgba(42,38,32,.05)); }
     }
     /* FlowOS#4238: `.cl-btn:focus-visible` is flagged against `.cl-btn:active:not(:disabled)` — the
        FIRST selector in this SAME list (the `:not()` gives it higher specificity), so both always
        apply the identical declaration together. No cascade risk. */
     /* stylelint-disable-next-line no-descending-specificity */
-    .cl-btn:active:not(:disabled), .cl-btn:focus-visible { background: var(--state-press); }
+    .cl-btn:active:not(:disabled), .cl-btn:focus-visible { background: var(--key-press, rgba(42,38,32,.07)); }
     .cl-btn:focus-visible { outline: var(--focus-ring); outline-offset: var(--focus-ring-offset); }
 
     .cl-btn--primary { color: var(--take-ink, #4b6132); }
