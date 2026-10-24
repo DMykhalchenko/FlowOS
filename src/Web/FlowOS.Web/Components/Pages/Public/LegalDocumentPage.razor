@@ -74,8 +74,22 @@ else
 
         @* Sanitised by ContentMarkdown.ToSafeHtml — Markdig with raw HTML disabled, then HtmlSanitizer.
            Never render the stored markdown as a MarkupString directly. *@
+        @if (_outline.Count > 0)
+        {
+            <nav class="legal-toc" aria-label="@Localizer["Legal.Contents"]">
+                @for (var i = 0; i < _outline.Count; i++)
+                {
+                    <a class="legal-toc-row" href="#@_outline[i].Id">
+                        <span class="legal-toc-num">@(i + 1)</span>
+                        <span class="legal-toc-text">@_outline[i].Text</span>
+                        <span class="legal-toc-chev" aria-hidden="true"><FlowIcon Name="chevron-right" Size="16" /></span>
+                    </a>
+                }
+            </nav>
+        }
+
         <div class="legal-body">
-            @((MarkupString)ContentMarkdown.ToSafeHtml(Document.BodyMarkdown))
+            @((MarkupString)_bodyHtml)
         </div>
 
         <footer class="legal-switch">
@@ -88,6 +102,8 @@ else
     private PublicLegalDocumentDto? Document { get; set; }
     private bool _loading = true;
     private bool _error;
+    private string _bodyHtml = string.Empty;
+    private IReadOnlyList<ContentMarkdown.OutlineEntry> _outline = [];
 
     // Resolved once per navigation rather than recomputed during render, so the title, the sibling
     // link and the document actually fetched cannot disagree with each other.
@@ -125,6 +141,8 @@ else
         _loading = true;
         _error = false;
         Document = null;
+        _bodyHtml = string.Empty;
+        _outline = [];
 
         // Exact segment match, not StartsWith: a prefix test would silently resolve a future
         // /terms-of-sale route to the Terms of Service.
@@ -141,6 +159,7 @@ else
         {
             Document = await LegalClient.GetPublishedAsync(
                 _kind, CultureInfo.CurrentUICulture.TwoLetterISOLanguageName, CancellationToken.None);
+            (_bodyHtml, _outline) = ContentMarkdown.ToSafeHtmlWithOutline(Document?.BodyMarkdown);
         }
         catch (Exception ex)
         {

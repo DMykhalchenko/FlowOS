@@ -43,8 +43,42 @@ public sealed class LegalDocumentPageTests : FlowOSTestContext
             Assert.Equal(LegalDocumentKind.PrivacyPolicy, _client.RequestedKind);
             Assert.Contains("Privacy Policy", cut.Find(".legal-title").TextContent);
             // Markdown is rendered, not shown raw.
-            Assert.Contains("<h2>What we collect</h2>", cut.Markup);
+            Assert.Contains(">What we collect</h2>", cut.Markup);
             Assert.DoesNotContain("## What we collect", cut.Markup);
+        });
+    }
+
+    [Fact]
+    public void Lists_Each_Section_In_A_Numbered_Contents_That_Links_To_Its_Heading()
+    {
+        _client.Document = Doc(LegalDocumentKind.TermsOfService, "Terms", "## First part\n\ntext\n\n## Second part\n\ntext");
+        NavigateTo("/terms");
+
+        var cut = Render<LegalDocumentPage>();
+
+        cut.WaitForAssertion(() =>
+        {
+            var rows = cut.FindAll(".legal-toc-row");
+            Assert.Equal(2, rows.Count);
+            Assert.Equal("1", rows[0].QuerySelector(".legal-toc-num")!.TextContent);
+            Assert.Equal("Second part", rows[1].QuerySelector(".legal-toc-text")!.TextContent);
+            Assert.Equal("#second-part", rows[1].GetAttribute("href"));
+            Assert.NotNull(cut.Find("h2#second-part"));
+        });
+    }
+
+    [Fact]
+    public void Shows_No_Contents_When_The_Document_Has_No_Sections()
+    {
+        _client.Document = Doc(LegalDocumentKind.TermsOfService, "Terms", "Just a paragraph.");
+        NavigateTo("/terms");
+
+        var cut = Render<LegalDocumentPage>();
+
+        cut.WaitForAssertion(() =>
+        {
+            Assert.Contains("Just a paragraph.", cut.Markup);
+            Assert.Empty(cut.FindAll(".legal-toc"));
         });
     }
 

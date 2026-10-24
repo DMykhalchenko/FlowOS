@@ -3520,6 +3520,9 @@ If you didn't create this account, you can ignore this message.</value>
   <data name="Legal.Error.Body" xml:space="preserve">
     <value>The document could not be loaded. Please try again.</value>
   </data>
+  <data name="Legal.Contents" xml:space="preserve">
+    <value>Contents</value>
+  </data>
   <data name="Legal.Home" xml:space="preserve">
     <value>Back to home</value>
   </data>
