@@ -35,8 +35,9 @@ One card per product, price via `PublicPriceDisplay.Format(kopecks)` (the same p
 
 | State | Condition | Copy (key) | Tone |
 |---|---|---|---|
-| In stock | `StockCount > 0` | (no badge — the card's default state) | — |
-| Out of stock | `StockCount == 0` | «Немає в наявності» (`StudioShop.OutOfStock`) | muted `--sumi-2`, image slightly dimmed — informational, not inert (the product still exists, it just cannot be added right now — no checkout exists yet regardless) |
+| In stock | `StockCount > 5` | «в наявності» (`StudioShop.InStock`) | `--sumi-2`, 12px — the line under the price on the board |
+| Low stock | `1 ≤ StockCount ≤ 5` | «N шт.» (`StudioShop.Left`) | same line; the board shows «2 шт.» — the threshold 5 is an agent choice, open question to the owner (#8386) |
+| Out of stock | `StockCount == 0` | «Немає в наявності» (`StudioShop.OutOfStock`) | same line, image slightly dimmed. The board's third copy «під замовлення» has no domain behind it (no pre-order) and is NOT implemented |
 
 A product with `IsAvailable == false` (discontinued/hidden) never reaches this page — filtered server-side (see *Domain grounding*), not hidden client-side, so it cannot leak through a slow client or a stale cache.
 
@@ -53,7 +54,7 @@ No mutation states in this slice — the page is read-only (see *Scope*).
 ## Behaviour
 
 1. Resolve studio by `Slug` via `IPublicShopClient.GetPublicProductsAsync`; `null` name → not-found branch.
-2. Render the published product grid: image (or a placeholder tile when `ImageRef` is null — never a broken `<img>`), name, category, price, in-stock/out-of-stock state.
+2. Render the published product grid as the board `SpaceShop` draws it (390 px): «‹ {Studio}» back link to `/s/{Slug}`, title «Магазин», lede «Замовте тут — заберете на рецепції.», a two-column grid of tiles — image (or a gradient tile with an image glyph when `ImageRef` is null — never a broken `<img>`), name, price, stock line. The category is not drawn. No desktop board: from 48rem the grid becomes `auto-fill` columns (rule 1 of the board index).
 3. No primary page-level action — this is a browse surface with no next step to fast-path (per *Scope*, there is nothing to buy yet); a card is not a link (no per-product detail page exists in this slice either — the list *is* the page).
 
 ## Test plan (Component; no `RequiresContainer`)

@@ -12,72 +12,70 @@
 }
 
 .shp-shell {
-    max-width: 480px;
+    max-width: 960px;
     margin: 0 auto;
-    padding: 24px 16px max(24px, env(safe-area-inset-bottom));
+    padding: 0 20px max(24px, env(safe-area-inset-bottom));
     display: flex;
     flex-direction: column;
-    gap: 24px;
+    gap: 16px;
 }
 
 .shp-header {
     display: flex;
     flex-direction: column;
-    gap: 4px;
 }
 
-.shp-studio-home {
+.shp-back {
     display: inline-flex;
     align-items: center;
-    min-height: 44px;
-    margin: -11px 0;
-    padding: 11px 0;
-    color: inherit;
+    align-self: flex-start;
+    min-height: 58px;
+    font-family: var(--sans);
+    font-size: 15px;
+    font-weight: 600;
+    color: var(--take-ink, #495e30);
     text-decoration: none;
-    width: fit-content;
 }
 
 @media (hover: hover) {
-    .shp-studio-home:hover {
+    .shp-back:hover {
         text-decoration: underline;
         text-underline-offset: 3px;
     }
 }
 
-.shp-studio-home:focus-visible {
+.shp-back:focus-visible {
     outline: var(--focus-ring);
     outline-offset: var(--focus-ring-offset);
 }
 
-.shp-studio-name {
+.shp-title {
     margin: 0;
     font-family: var(--display);
-    font-size: 20px;
+    font-size: 34px;
     font-weight: 600;
     color: var(--sumi, #2a2620);
     line-height: 1.2;
 }
 
-.shp-subtitle {
-    margin: 0;
+.shp-lede {
+    margin: 4px 0 0;
     font-family: var(--sans);
-    font-size: 13px;
+    font-size: 14px;
     color: var(--sumi-2, #574f43);
 }
 
 .shp-cards {
-    display: flex;
-    flex-direction: column;
-    gap: 8px;
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 14px 12px;
 }
 
-.shp-card {
-    display: flex;
-    gap: 12px;
-    padding: 12px;
-    border-radius: 12px;
-    background: var(--paper-2, #f3ecdd);
-    border: 1px solid var(--line-1, rgba(42,38,32,.1));
+@media (min-width: 48rem) {
+    .shp-cards {
+        grid-template-columns: repeat(auto-fill, minmax(200px, 1fr));
+        gap: 20px 16px;
+    }
 }
 
 .shp-card--out .shp-img {
@@ -85,11 +83,13 @@
 }
 
 .shp-img {
-    flex-shrink: 0;
-    width: 64px;
-    height: 64px;
-    border-radius: 8px;
-    background: var(--paper-1, #ece2ca);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    height: 130px;
+    border-radius: 16px;
+    background: linear-gradient(160deg, var(--paper-1, #cbbd9f), var(--sumi-3, #a8977a));
+    color: var(--paper, #fff);
     overflow: hidden;
 }
 
@@ -100,45 +100,24 @@
     display: block;
 }
 
-.shp-main {
-    display: flex;
-    flex-direction: column;
-    gap: 2px;
-    min-width: 0;
-}
-
 .shp-name {
-    margin: 0;
-    font-family: var(--display);
-    font-size: 15px;
-    font-weight: 600;
-    color: var(--sumi, #2a2620);
-    line-height: 1.3;
-}
-
-.shp-cat {
-    margin: 0;
+    margin: 8px 0 0;
     font-family: var(--sans);
-    font-size: 12px;
-    color: var(--sumi-3, #897e6c);
-}
-
-.shp-footer {
-    display: flex;
-    align-items: center;
-    gap: 10px;
-    margin-top: 4px;
+    font-size: 15px;
+    font-weight: 700;
+    color: var(--sumi, #2a2620);
 }
 
 .shp-price {
+    margin: 0;
     font-family: var(--sans);
-    font-size: 13px;
-    font-weight: 600;
+    font-size: 14px;
     color: var(--sumi, #2a2620);
 }
 
 /* --sumi-2, not --sumi-3 (#3438 pattern) — same AA floor the classes page's meta lines use. */
 .shp-stock {
+    margin: 0;
     font-family: var(--sans);
     font-size: 12px;
     color: var(--sumi-2, #574f43);
@@ -180,14 +159,13 @@
 }
 
 .shp-skel--hdr {
-    height: 28px;
+    height: 88px;
     width: 55%;
-    margin-bottom: 4px;
 }
 
 .shp-skel--card {
-    height: 88px;
-    border-radius: 12px;
+    height: 200px;
+    border-radius: 16px;
 }
 
 @keyframes shp-pulse {
@@ -197,10 +175,4 @@
 
 @media (prefers-reduced-motion: reduce) {
     .shp-skel { animation: none; }
-}
-
-@media (max-width: 480px) {
-    .shp-shell {
-        padding: 20px 16px max(20px, env(safe-area-inset-bottom));
-    }
 }

@@ -879,6 +879,15 @@ If you didn't create this account, you can ignore this message.</value>
   <data name="StudioShop.OutOfStock" xml:space="preserve">
     <value>Out of stock</value>
   </data>
+  <data name="StudioShop.Lede" xml:space="preserve">
+    <value>Order here — pick up at reception.</value>
+  </data>
+  <data name="StudioShop.InStock" xml:space="preserve">
+    <value>In stock</value>
+  </data>
+  <data name="StudioShop.Left" xml:space="preserve">
+    <value>{0} left</value>
+  </data>
   <data name="Booking.PageTitleDefault" xml:space="preserve">
     <value>Book a class — FlowOS</value>
   </data>

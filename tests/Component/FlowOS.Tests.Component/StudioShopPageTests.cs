@@ -22,13 +22,22 @@ public sealed class StudioShopPageTests : FlowOSTestContext
         new(Guid.NewGuid(), name, "Equipment", priceKopecks, stock, IsAvailable: true, ImageRef: null);
 
     [Fact]
-    public void InStock_RendersCard_NoOutOfStockBadge()
+    public void InStock_RendersCard_WithInStockLine()
     {
-        var cut = RenderPage(true, Product("Yoga Mat", stock: 5));
+        var cut = RenderPage(true, Product("Yoga Mat", stock: 20));
 
         cut.WaitForAssertion(() => Assert.Single(cut.FindAll(".shp-card")));
         Assert.Contains("Yoga Mat", cut.Markup);
-        Assert.Empty(cut.FindAll(".shp-stock"));
+        Assert.Empty(cut.FindAll(".shp-card--out"));
+        Assert.Equal("In stock", cut.Find(".shp-stock").TextContent);
+    }
+
+    [Fact]
+    public void LowStock_RendersRemainingCount()
+    {
+        var cut = RenderPage(true, Product("Strap", stock: 2));
+
+        cut.WaitForAssertion(() => Assert.Equal("2 left", cut.Find(".shp-stock").TextContent));
     }
 
     [Fact]
