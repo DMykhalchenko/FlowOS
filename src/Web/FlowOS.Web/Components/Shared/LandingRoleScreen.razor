@@ -1,38 +1,26 @@
 @* SPDX-License-Identifier: Apache-2.0 *@
 @namespace FlowOS.Web.Components.Shared
-@* One role screen of the landing — boards LandingTeacher / LandingPhoneTeacher (D35 W20-02…04): the eyebrow with
-   the role and its stance, a promise heading, a paragraph, «Як зараз» (the pain) next to «Як з FlowOS» (the
-   answers, each with a glyph), one action and, from 1000px, a product screen in a phone. The phone drops the
-   paragraph, the action and the phone frame, and words some lines shorter — each row carries both versions and
-   the sheet shows one (no JS, no second render). The screen of the product is the caller's, as a fragment. *@
+@* One role screen of the landing — boards LandingTeacher / LandingSpace / LandingStudent and their LandingPhone* twins
+   (D35 W20-02…04, owner 2026-10-24): the eyebrow with the role, a promise heading, a paragraph, «Що відкривається» as six
+   blocks (a glyph, a title, a plain text; «· незабаром» where the product has not shipped it), and from 1100px one action
+   and a product screen in a phone. The comparison «Як зараз → Як з FlowOS» the first boards drew is gone. The words are
+   the boards', verbatim, in the caller's resources; the screen of the product is the caller's, as a fragment. *@
 <section id="@Id" class="lrs" aria-labelledby="@(Id)-title">
     <div class="lrs-inner">
         <p class="lrs-eyebrow">@Eyebrow</p>
         <h2 id="@(Id)-title" class="lrs-title">@Title</h2>
         <p class="lrs-lede">@Lede</p>
         <div class="lrs-grid">
-            <div class="lrs-now">
-                <h3 class="lrs-head lrs-head-now">@NowHeading</h3>
+            <div class="lrs-opens">
+                <h3 class="lrs-head">@Heading</h3>
                 <ul class="lrs-list" role="list">
-                    @foreach (var row in Now)
+                    @foreach (var block in Blocks)
                     {
-                        <li class="lrs-now-row @Hidden(row)">
-                            <span class="lrs-x"><FlowIcon Name="close" Size="14" Decorative="true" /></span>
-                            @Both(row.Text, row.PhoneText)
-                        </li>
-                    }
-                </ul>
-            </div>
-            <div class="lrs-answers">
-                <h3 class="lrs-head lrs-head-answers">@AnswersHeading</h3>
-                <ul class="lrs-list" role="list">
-                    @foreach (var row in Answers)
-                    {
-                        <li class="lrs-answer @Hidden(row) @(row.Soon ? "lrs-soon" : null)">
-                            <span class="lrs-glyph"><FlowIcon Name="@row.Icon" Size="24" Decorative="true" /></span>
-                            <span class="lrs-answer-title">@Both(row.Title!, row.PhoneTitle)</span>
-                            <span class="lrs-answer-text">@Both(row.Text, row.PhoneText)@if (row.Soon)
+                        <li class="lrs-block">
+                            <span class="lrs-glyph"><FlowIcon Name="@block.Icon" Size="24" Decorative="true" /></span>
+                            <span class="lrs-block-title">@block.Title@if (block.Soon)
                                 {<span class="lrs-soon-mark"> · @SoonLabel</span>}</span>
+                            <span class="lrs-block-text">@block.Text</span>
                         </li>
                     }
                 </ul>
@@ -51,21 +39,11 @@
     [Parameter, EditorRequired] public string Eyebrow { get; set; } = string.Empty;
     [Parameter, EditorRequired] public string Title { get; set; } = string.Empty;
     [Parameter, EditorRequired] public string Lede { get; set; } = string.Empty;
-    [Parameter, EditorRequired] public string NowHeading { get; set; } = string.Empty;
-    [Parameter, EditorRequired] public string AnswersHeading { get; set; } = string.Empty;
+    [Parameter, EditorRequired] public string Heading { get; set; } = string.Empty;
     [Parameter, EditorRequired] public string SoonLabel { get; set; } = string.Empty;
-    [Parameter, EditorRequired] public IReadOnlyList<LandingRoleRow> Now { get; set; } = [];
-    [Parameter, EditorRequired] public IReadOnlyList<LandingRoleRow> Answers { get; set; } = [];
+    [Parameter, EditorRequired] public IReadOnlyList<LandingRoleBlock> Blocks { get; set; } = [];
     // The action is the caller's markup: the key's own look is the page's (`.lp-btn`, styled where the page is), and a
     // scoped sheet cannot reach an element another component authored without `::deep`.
     [Parameter] public RenderFragment? Action { get; set; }
     [Parameter] public RenderFragment? Screen { get; set; }
-
-    private static string? Hidden(LandingRoleRow row) => row.PhoneHidden ? "lrs-row-desk" : null;
-
-    // Both versions are in the markup and the stylesheet shows one; a line with no phone wording says the same
-    // thing at every width and is rendered once.
-    private static RenderFragment Both(string text, string? phone) => phone is null
-        ? @<text>@text</text>
-        : @<text><span class="lrs-t-desk">@text</span><span class="lrs-t-phone">@phone</span></text>;
 }

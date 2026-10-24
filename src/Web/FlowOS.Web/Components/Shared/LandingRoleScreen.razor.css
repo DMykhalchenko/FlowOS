@@ -1,15 +1,17 @@
 /* SPDX-License-Identifier: Apache-2.0 */
-/* One landing role screen — boards LandingPhoneTeacher (390) / LandingTeacher (1440), D35 W20-02…04. The numbers
-   are the boards': phone heading 32/1.05, desktop 54/1.02; desktop grid 380px · 1fr · 300px, gap 44.
-   Phone first: eyebrow, heading, «Як зараз» as struck rows, «Як з FlowOS» as glyph rows. The phone has no paragraph,
-   no action and no product screen (the board has none), and some lines are worded shorter — `.lrs-t-desk` is shown
-   from 880px, `.lrs-t-phone` below it, and a `.lrs-row-desk` row is not on the phone at all. From 880px: the
-   paragraph, all the lines and the action; from 1100px the third column holds the product screen and the screen is
-   as wide as the board (1312px of content), not the page's 1080. No colour literal: the tokens are the page's. */
+/* One landing role screen — boards LandingPhone{Teacher,Space,Student} (390) / Landing{Teacher,Space,Student} (1440), D35
+   W20-02…04, owner 2026-10-24. The numbers are the boards' own, measured on them: phone heading 32/1.05, lede 14/1.45,
+   a block = gap 12, a 22px glyph, a 15/700 title, a 13/1.4 text 2px under it; desktop heading 54/1.02, lede 18/1.5, the six
+   blocks in two columns (gap 32) from 880px, a block = a 26px glyph, a 17/700 title, a 14/1.45 text 3px under it, padding 13;
+   from 1100px the screen is as wide as the board (1312px of content, 64px sides) and holds the blocks and a 300px phone,
+   gap 44; the key is 48px, padding 0 32, the board's own pair `--cta-fill` / `--cta-ink`. The phone has no key and no
+   product screen (the board has none). No colour literal: the tokens are the page's. */
 .lrs { padding: 12px 0 28px; scroll-margin-top: 100px; }
+/* The boards set no letter-spacing and no line-height but where they say so; app.css gives every p, span and heading
+   1.35 and -0.01em directly, which wraps a line earlier and makes a row taller — so each element here says its own. */
+.lrs-title, .lrs-lede, .lrs-block-title, .lrs-block-text, .lrs-soon-mark { letter-spacing: normal; }
+.lrs-eyebrow, .lrs-head, .lrs-block-title, .lrs-soon-mark { line-height: normal; }
 .lrs-inner { max-width: 1080px; margin: 0 auto; padding: 0 20px; }
-.lrs-t-desk { display: none; }
-.lrs-t-phone { display: inline; }
 
 .lrs-eyebrow {
     margin: 0;
@@ -29,75 +31,74 @@
     line-height: 1.05;
 }
 .lrs-lede {
-    display: none;
     max-width: 900px;
-    margin-top: 12px;
-    font-size: 18px;
-    line-height: 1.5;
+    margin: 10px 0 0;
+    font-size: 14px;
+    line-height: 1.45;
     color: var(--sumi-2);
 }
 
-.lrs-grid { display: grid; grid-template-columns: minmax(0, 1fr); margin-top: 12px; }
+.lrs-grid { display: grid; grid-template-columns: minmax(0, 1fr); margin-top: 14px; }
 .lrs-list { margin: 0; padding: 0; list-style: none; }
 .lrs-head {
     margin: 0;
+    padding-bottom: 4px;
+    border-bottom: 2px solid var(--take-ink);
     font-family: var(--num);
     font-size: 12px;
     font-weight: 700;
     letter-spacing: 0.1em;
     text-transform: uppercase;
+    color: var(--take-ink);
 }
-.lrs-head-now { color: var(--sumi-2); }
-.lrs-head-answers { margin-top: 8px; padding-bottom: 4px; color: var(--take-ink); border-bottom: 2px solid var(--take-ink); }
 
-.lrs-now-row {
-    display: flex;
-    gap: 10px;
-    padding: 8px 0;
-    font-size: 14px;
-    line-height: 1.4;
-    color: var(--sumi-2);
-}
-.lrs-x { display: inline-flex; flex: none; padding-top: 2px; color: var(--fire-ink); }
-
-.lrs-answer {
+.lrs-block {
     display: grid;
     grid-template-columns: 22px minmax(0, 1fr);
     column-gap: 12px;
+    align-items: start;
+    align-content: start;
     padding: 10px 0;
     border-bottom: 1px solid var(--line-soft);
 }
 .lrs-glyph { grid-row: 1 / span 2; color: var(--take-ink); }
-.lrs-answer-title { font-size: 15px; font-weight: 700; }
-.lrs-answer-text { font-size: 13px; line-height: 1.4; color: var(--sumi-2); }
-.lrs-soon-mark { color: var(--sumi-3); }
+.lrs-glyph ::deep svg { width: 22px; height: 22px; }
+.lrs-block-title { font-size: 15px; font-weight: 700; }
+.lrs-block-text { margin-top: 2px; font-size: 13px; line-height: 1.4; color: var(--sumi-2); }
+.lrs-soon-mark { font-weight: 400; color: var(--sumi-3); }
 .lrs-action { display: none; }
-.lrs-row-desk { display: none; }
 .lrs-screen { display: none; }
 
 @media (min-width: 880px) {
     .lrs { padding: 46px 0 40px; }
-    .lrs-t-desk { display: inline; }
-    .lrs-t-phone { display: none; }
-    .lrs-lede { display: block; }
     .lrs-title { margin-top: 10px; font-size: 54px; line-height: 1.02; }
-    .lrs-grid { grid-template-columns: 300px minmax(0, 1fr); gap: 44px; margin-top: 28px; }
-    .lrs-head { font-size: 13px; }
-    .lrs-head-now { padding-bottom: 6px; color: var(--sumi-3); border-bottom: 2px solid var(--sumi); }
-    .lrs-head-answers { margin-top: 0; padding-bottom: 6px; }
-    .lrs-now-row { gap: 12px; padding: 13px 0; border-bottom: 1px solid var(--line-soft); font-size: 16px; line-height: 1.45; }
-    .lrs-x { padding-top: 1px; }
-    .lrs-answer { grid-template-columns: 26px minmax(0, 1fr); column-gap: 14px; padding: 13px 0; }
-    .lrs-answer-title { font-size: 17px; }
-    .lrs-answer-text { margin-top: 2px; font-size: 15px; line-height: 1.45; }
-    .lrs-action { display: block; margin-top: 18px; }
-    .lrs-action ::deep .lp-btn { display: flex; justify-content: center; }
-    .lrs-now-row.lrs-row-desk { display: flex; }
-    .lrs-answer.lrs-row-desk { display: grid; }
+    .lrs-lede { margin-top: 12px; font-size: 18px; line-height: 1.5; }
+    .lrs-grid { margin-top: 28px; }
+    .lrs-head { padding-bottom: 6px; font-size: 13px; }
+    .lrs-list { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); column-gap: 32px; }
+    .lrs-block { grid-template-columns: 26px minmax(0, 1fr); column-gap: 12px; padding: 13px 0; }
+    .lrs-glyph ::deep svg { width: 26px; height: 26px; }
+    .lrs-block-title { font-size: 17px; }
+    .lrs-block-text { margin-top: 3px; font-size: 14px; line-height: 1.45; }
+    .lrs-action { display: flex; margin-top: 22px; }
+    .lrs-action ::deep .lp-btn {
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        height: 48px;
+        padding: 0 32px;
+        border: 0;
+        border-radius: 24px;
+        background: var(--cta-fill);
+        color: var(--cta-ink);
+        font-size: 14px;
+        font-weight: 700;
+        white-space: nowrap;
+    }
 }
 
 @media (min-width: 1100px) {
     .lrs-inner { max-width: 1440px; padding: 0 64px; }
-    .lrs-grid { grid-template-columns: 380px minmax(0, 1fr) 300px; }
-    .lrs-screen { display: block; }
+    .lrs-grid { grid-template-columns: minmax(0, 1fr) 300px; column-gap: 44px; }
+    .lrs-screen { display: block; padding-top: 0; }
 }

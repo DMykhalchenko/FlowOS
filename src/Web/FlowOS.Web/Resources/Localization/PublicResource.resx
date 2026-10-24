@@ -523,10 +523,7 @@ If you didn't create this account, you can ignore this message.</value>
     <value>Teacher</value>
   </data>
   <data name="Home.HeroRoleTeacherSub" xml:space="preserve">
-    <value>lead your students — anywhere</value>
-  </data>
-  <data name="Home.HeroRoleTeacherEssence" xml:space="preserve">
-    <value>knowledge</value>
+    <value>Lead your students wherever you like</value>
   </data>
   <data name="Home.HeroRoleTeacherGo" xml:space="preserve">
     <value>For teachers</value>
@@ -535,10 +532,7 @@ If you didn't create this account, you can ignore this message.</value>
     <value>Space</value>
   </data>
   <data name="Home.HeroRoleSpaceSub" xml:space="preserve">
-    <value>fill your halls and schedule</value>
-  </data>
-  <data name="Home.HeroRoleSpaceEssence" xml:space="preserve">
-    <value>hospitality</value>
+    <value>Fill your halls and schedule</value>
   </data>
   <data name="Home.HeroRoleSpaceGo" xml:space="preserve">
     <value>For spaces</value>
@@ -547,10 +541,7 @@ If you didn't create this account, you can ignore this message.</value>
     <value>Student</value>
   </data>
   <data name="Home.HeroRoleStudentSub" xml:space="preserve">
-    <value>find your class and your people</value>
-  </data>
-  <data name="Home.HeroRoleStudentEssence" xml:space="preserve">
-    <value>curiosity</value>
+    <value>Find your class and your people</value>
   </data>
   <data name="Home.HeroRoleStudentGo" xml:space="preserve">
     <value>For students</value>
@@ -689,60 +680,6 @@ If you didn't create this account, you can ignore this message.</value>
   </data>
   <data name="Home.Faq" xml:space="preserve">
     <value>FAQ</value>
-  </data>
-  <data name="Home.B3Title" xml:space="preserve">
-    <value>FlowOS offers you</value>
-  </data>
-  <data name="Home.B3Role1" xml:space="preserve">
-    <value>Student</value>
-  </data>
-  <data name="Home.B3Essence1" xml:space="preserve">
-    <value>Curiosity</value>
-  </data>
-  <data name="Home.B3Role1Point1" xml:space="preserve">
-    <value>Teachers and spaces in your city, in one timetable</value>
-  </data>
-  <data name="Home.B3Role1Point2" xml:space="preserve">
-    <value>Online booking in two taps: price and detail are visible before you sign in</value>
-  </data>
-  <data name="Home.B3Role1Point3" xml:space="preserve">
-    <value>A class is full — you join the waitlist and get the place as soon as one frees up</value>
-  </data>
-  <data name="Home.B3Role1Point4" xml:space="preserve">
-    <value>You propose a class to a teacher on a day that suits you; they confirm or decline</value>
-  </data>
-  <data name="Home.B3Role2" xml:space="preserve">
-    <value>Practitioner</value>
-  </data>
-  <data name="Home.B3Essence2" xml:space="preserve">
-    <value>Knowledge</value>
-  </data>
-  <data name="Home.B3Role2Point1" xml:space="preserve">
-    <value>A timetable with recurring classes — in a hall, a space, online or at an address on the map</value>
-  </data>
-  <data name="Home.B3Role2Point2" xml:space="preserve">
-    <value>You invite students with a link or a QR code, and your student base goes with you</value>
-  </data>
-  <data name="Home.B3Role2Point3" xml:space="preserve">
-    <value>Learning plans with steps, so a student sees their own progress</value>
-  </data>
-  <data name="Home.B3Role2Point4" xml:space="preserve">
-    <value>You get paid in person — cash, a PrivatBank terminal or monobank Tap-to-Phone, with no platform commission</value>
-  </data>
-  <data name="Home.B3Role3" xml:space="preserve">
-    <value>Host</value>
-  </data>
-  <data name="Home.B3Essence3" xml:space="preserve">
-    <value>Space</value>
-  </data>
-  <data name="Home.B3Role3Point1" xml:space="preserve">
-    <value>One timetable across every hall, discipline and teacher — your own and the ones you invite</value>
-  </data>
-  <data name="Home.B3Role3Point2" xml:space="preserve">
-    <value>Memberships that deduct visits by themselves once a class is closed</value>
-  </data>
-  <data name="Home.B3Role3Point3" xml:space="preserve">
-    <value>A client base with invitations and notes</value>
   </data>
   <data name="StudioClasses.NotFoundPageTitle" xml:space="preserve">
     <value>Not found — FlowOS</value>
@@ -4357,18 +4294,6 @@ If you didn't create this account, you can ignore this message.</value>
   <data name="SecuritySettings.PasskeyThisDevice" xml:space="preserve">
     <value>This device only · added {0}</value>
   </data>
-  <data name="Home.B3Role1Lead" xml:space="preserve">
-    <value>You find someone worth learning from, and you don't lose it in a chat thread.</value>
-  </data>
-  <data name="Home.B3Role2Lead" xml:space="preserve">
-    <value>You run your classes, find a room, and build your own name.</value>
-  </data>
-  <data name="Home.B3Role3Lead" xml:space="preserve">
-    <value>You fill the timetable without paying for it in honesty.</value>
-  </data>
-  <data name="Home.B3Role3Point4" xml:space="preserve">
-    <value>No paid placement and no inflated ratings</value>
-  </data>
   <data name="Notify.Lock.Subject" xml:space="preserve">
     <value>Your FlowOS account has been locked</value>
   </data>
@@ -5917,94 +5842,19 @@ The links work for 24 hours, each of them once. Nothing happens to your account 
     <value>Classes, students and space — in one place.</value>
   </data>
   <data name="Home.TeacherEyebrow" xml:space="preserve">
-    <value>For teachers · knowledge</value>
+    <value>For teachers</value>
   </data>
   <data name="Home.TeacherTitle" xml:space="preserve">
-    <value>Your students follow you, not the walls of a studio</value>
+    <value>With every class your circle of students grows</value>
   </data>
   <data name="Home.TeacherLede" xml:space="preserve">
-    <value>You teach in several spaces, online and in the park. FlowOS keeps your people, your schedule and your money together — wherever you run a class today.</value>
-  </data>
-  <data name="Home.RoleNowHeading" xml:space="preserve">
-    <value>How it is now</value>
-  </data>
-  <data name="Home.RoleAnswersHeading" xml:space="preserve">
-    <value>With FlowOS</value>
+    <value>You can teach yoga, violin, English or first aid. Run classes in halls, outdoors or online, and keep your schedule, students and payments in one place — even during an alarm or without power.</value>
   </data>
   <data name="Home.RoleSoon" xml:space="preserve">
     <value>coming soon</value>
   </data>
   <data name="Home.TeacherCta" xml:space="preserve">
     <value>Start as a teacher</value>
-  </data>
-  <data name="Home.TeacherNow1" xml:space="preserve">
-    <value>Students are scattered across studios, Instagram and Telegram — there is no base</value>
-  </data>
-  <data name="Home.TeacherNow1Phone" xml:space="preserve">
-    <value>Students are scattered across studios and messengers</value>
-  </data>
-  <data name="Home.TeacherNow2" xml:space="preserve">
-    <value>You leave a studio — the students stay on its lists</value>
-  </data>
-  <data name="Home.TeacherNow2Phone" xml:space="preserve">
-    <value>You leave a studio — the students stay there</value>
-  </data>
-  <data name="Home.TeacherNow3" xml:space="preserve">
-    <value>To teach you need your own studio or long agreements about a hall</value>
-  </data>
-  <data name="Home.TeacherNow3Phone" xml:space="preserve">
-    <value>To teach you need your own studio</value>
-  </data>
-  <data name="Home.TeacherNow4" xml:space="preserve">
-    <value>Payments in notes, reminders by hand, no idea who will come</value>
-  </data>
-  <data name="Home.TeacherNow5" xml:space="preserve">
-    <value>You fall ill — you look for a replacement across chats</value>
-  </data>
-  <data name="Home.TeacherAnswer1Title" xml:space="preserve">
-    <value>My students are yours</value>
-  </data>
-  <data name="Home.TeacherAnswer1Text" xml:space="preserve">
-    <value>the «teacher — student» link lives with you, not with a studio; students from every space and online — in one list</value>
-  </data>
-  <data name="Home.TeacherAnswer1TextPhone" xml:space="preserve">
-    <value>every space and online — one list</value>
-  </data>
-  <data name="Home.TeacherAnswer2Title" xml:space="preserve">
-    <value>A hall by the hour</value>
-  </data>
-  <data name="Home.TeacherAnswer2Text" xml:space="preserve">
-    <value>free hours in spaces under their rental rules; a request in one tap</value>
-  </data>
-  <data name="Home.TeacherAnswer2TextPhone" xml:space="preserve">
-    <value>free hours in spaces</value>
-  </data>
-  <data name="Home.TeacherAnswer3Title" xml:space="preserve">
-    <value>Online and outdoors</value>
-  </data>
-  <data name="Home.TeacherAnswer3Text" xml:space="preserve">
-    <value>online with any link; outdoor events with an address</value>
-  </data>
-  <data name="Home.TeacherAnswer3TextPhone" xml:space="preserve">
-    <value>any link, outdoor events with an address</value>
-  </data>
-  <data name="Home.TeacherAnswer4Title" xml:space="preserve">
-    <value>Booking, payment, reminders</value>
-  </data>
-  <data name="Home.TeacherAnswer4TitlePhone" xml:space="preserve">
-    <value>Booking and payment</value>
-  </data>
-  <data name="Home.TeacherAnswer4Text" xml:space="preserve">
-    <value>students book and pay themselves; a queue when the places run out</value>
-  </data>
-  <data name="Home.TeacherAnswer4TextPhone" xml:space="preserve">
-    <value>students book and pay themselves</value>
-  </data>
-  <data name="Home.TeacherAnswer5Title" xml:space="preserve">
-    <value>A stand-in teacher</value>
-  </data>
-  <data name="Home.TeacherAnswer5Text" xml:space="preserve">
-    <value>ask a colleague — the students find out at once</value>
   </data>
   <data name="Home.TeacherMockTitle" xml:space="preserve">
     <value>My students</value>
@@ -6037,7 +5887,7 @@ The links work for 24 hours, each of them once. Nothing happens to your account 
     <value>invite</value>
   </data>
   <data name="Home.TeacherMockNote" xml:space="preserve">
-    <value>You see a student’s phone number only if they opened it themselves.</value>
+    <value>A student's phone is visible only when they opened it themselves.</value>
   </data>
   <data name="Home.TeacherMockIni1" xml:space="preserve">
     <value>IM</value>
@@ -6062,5 +5912,254 @@ The links work for 24 hours, each of them once. Nothing happens to your account 
   </data>
   <data name="Home.TeacherMockName4" xml:space="preserve">
     <value>Lesia Kovalenko</value>
+  </data>
+  <data name="Home.TeacherBlock1Title" xml:space="preserve">
+    <value>Your students</value>
+  </data>
+  <data name="Home.TeacherBlock1Text" xml:space="preserve">
+    <value>Everyone who comes to your class appears in your list. You see the history of classes, memberships and learning plans of each student, wherever they study with you.</value>
+  </data>
+  <data name="Home.TeacherBlock2Title" xml:space="preserve">
+    <value>Flexible schedule</value>
+  </data>
+  <data name="Home.TeacherBlock2Text" xml:space="preserve">
+    <value>Create one-off classes, series and courses in one calendar. If the time or place changes, or you move online, booked students are notified.</value>
+  </data>
+  <data name="Home.TeacherBlock3Title" xml:space="preserve">
+    <value>A hall by the hour</value>
+  </data>
+  <data name="Home.TeacherBlock3Text" xml:space="preserve">
+    <value>Find free hours in spaces nearby and book them by the owner's rules. The price, the shelter and whether there is power are visible before you ask.</value>
+  </data>
+  <data name="Home.TeacherBlock4Title" xml:space="preserve">
+    <value>Online and outdoors</value>
+  </data>
+  <data name="Home.TeacherBlock4Text" xml:space="preserve">
+    <value>Online classes work with any video link. For open-air classes give an address or a point on the map.</value>
+  </data>
+  <data name="Home.TeacherBlock5Title" xml:space="preserve">
+    <value>Booking and payment</value>
+  </data>
+  <data name="Home.TeacherBlock5Text" xml:space="preserve">
+    <value>Students book and pay themselves. When there are no places they join the queue, and a freed place goes to the next one. On the spot you can take payment by monobank QR or cash.</value>
+  </data>
+  <data name="Home.TeacherBlock6Title" xml:space="preserve">
+    <value>Your own classes</value>
+  </data>
+  <data name="Home.TeacherBlock6Text" xml:space="preserve">
+    <value>Announce classes of your own or offer them to spaces. Soon a colleague will be able to cover for you if you fall ill.</value>
+  </data>
+  <data name="Home.SpaceEyebrow" xml:space="preserve">
+    <value>For spaces</value>
+  </data>
+  <data name="Home.SpaceTitle" xml:space="preserve">
+    <value>Schedule, till and rental in one place</value>
+  </data>
+  <data name="Home.SpaceLede" xml:space="preserve">
+    <value>Suits a studio, a hall, a community centre, a coworking or an office with a spare room. FlowOS gathers the schedule, teachers, memberships and payments, and helps you rent out free hours.</value>
+  </data>
+  <data name="Home.SpaceCta" xml:space="preserve">
+    <value>Add your space</value>
+  </data>
+  <data name="Home.SpaceBlock1Title" xml:space="preserve">
+    <value>Schedule</value>
+  </data>
+  <data name="Home.SpaceBlock1Text" xml:space="preserve">
+    <value>All classes, teachers and memberships in one calendar. Students book right on the space's page.</value>
+  </data>
+  <data name="Home.SpaceBlock2Title" xml:space="preserve">
+    <value>Rental of free hours</value>
+  </data>
+  <data name="Home.SpaceBlock2Text" xml:space="preserve">
+    <value>Mark the hours when the hall is free and set the price and rental rules, including an evening rate. Teachers send a request and you confirm.</value>
+  </data>
+  <data name="Home.SpaceBlock3Title" xml:space="preserve">
+    <value>Conditions and alarm</value>
+  </data>
+  <data name="Home.SpaceBlock3Text" xml:space="preserve">
+    <value>Describe what the premises have and what is nearby, where the nearest shelter is and what you do during an alarm. Students see it before they book.</value>
+  </data>
+  <data name="Home.SpaceBlock4Title" xml:space="preserve">
+    <value>Payment without a cut</value>
+  </data>
+  <data name="Home.SpaceBlock4Text" xml:space="preserve">
+    <value>Take payment on the spot by monobank QR, terminal or cash. Online payment through monobank and LiqPay is available with Pro. FlowOS charges a fixed subscription, not a percentage of payments.</value>
+  </data>
+  <data name="Home.SpaceBlock5Title" xml:space="preserve">
+    <value>Teachers and instructors</value>
+  </data>
+  <data name="Home.SpaceBlock5Text" xml:space="preserve">
+    <value>The schedule can include teachers with an account and instructors without one. Soon a substitute teacher will appear, and students will learn about it at once.</value>
+  </data>
+  <data name="Home.SpaceBlock6Title" xml:space="preserve">
+    <value>Page and widget</value>
+  </data>
+  <data name="Home.SpaceBlock6Text" xml:space="preserve">
+    <value>The space gets its own page, and booking can be embedded into your site.</value>
+  </data>
+  <data name="Home.SpaceMockTitle" xml:space="preserve">
+    <value>Hall «Svitlo»</value>
+  </data>
+  <data name="Home.SpaceMockSub" xml:space="preserve">
+    <value>today · 3 free hours</value>
+  </data>
+  <data name="Home.SpaceMockTime1" xml:space="preserve">
+    <value>09:00</value>
+  </data>
+  <data name="Home.SpaceMockName1" xml:space="preserve">
+    <value>Hatha</value>
+  </data>
+  <data name="Home.SpaceMockRow1" xml:space="preserve">
+    <value>own schedule</value>
+  </data>
+  <data name="Home.SpaceMockMeta1" xml:space="preserve">
+    <value>taken</value>
+  </data>
+  <data name="Home.SpaceMockTime2" xml:space="preserve">
+    <value>11:00</value>
+  </data>
+  <data name="Home.SpaceMockName2" xml:space="preserve">
+    <value>Free · 3 h</value>
+  </data>
+  <data name="Home.SpaceMockRow2" xml:space="preserve">
+    <value>rental 300 ₴/h</value>
+  </data>
+  <data name="Home.SpaceMockMeta2" xml:space="preserve">
+    <value>rent out</value>
+  </data>
+  <data name="Home.SpaceMockTime3" xml:space="preserve">
+    <value>14:00</value>
+  </data>
+  <data name="Home.SpaceMockName3" xml:space="preserve">
+    <value>First aid</value>
+  </data>
+  <data name="Home.SpaceMockRow3" xml:space="preserve">
+    <value>Ihor L. · 8 of 10</value>
+  </data>
+  <data name="Home.SpaceMockMeta3" xml:space="preserve">
+    <value>bookings</value>
+  </data>
+  <data name="Home.SpaceMockTime4" xml:space="preserve">
+    <value>19:00</value>
+  </data>
+  <data name="Home.SpaceMockName4" xml:space="preserve">
+    <value>Evening vinyasa</value>
+  </data>
+  <data name="Home.SpaceMockRow4" xml:space="preserve">
+    <value>11 of 12 · queue 2</value>
+  </data>
+  <data name="Home.SpaceMockMeta4" xml:space="preserve">
+    <value>full</value>
+  </data>
+  <data name="Home.SpaceMockNote" xml:space="preserve">
+    <value>A place freed up — we offer it to the first in the queue automatically.</value>
+  </data>
+  <data name="Home.StudentEyebrow" xml:space="preserve">
+    <value>For students</value>
+  </data>
+  <data name="Home.StudentTitle" xml:space="preserve">
+    <value>Find your class in a minute</value>
+  </data>
+  <data name="Home.StudentLede" xml:space="preserve">
+    <value>Book classes of your teachers and spaces or online, without direct messages and calls. FlowOS is always free for students.</value>
+  </data>
+  <data name="Home.StudentCta" xml:space="preserve">
+    <value>Find a class</value>
+  </data>
+  <data name="Home.StudentBlock1Title" xml:space="preserve">
+    <value>Search and booking</value>
+  </data>
+  <data name="Home.StudentBlock1Text" xml:space="preserve">
+    <value>Search by direction, from yoga to languages, music and first aid. Booking and payment take a minute, and if there are no places you can join the queue.</value>
+  </data>
+  <data name="Home.StudentBlock2Title" xml:space="preserve">
+    <value>Space conditions</value>
+  </data>
+  <data name="Home.StudentBlock2Text" xml:space="preserve">
+    <value>Before booking you can see whether there is power, a shelter and a shower, what is nearby and how the space acts during an alarm.</value>
+  </data>
+  <data name="Home.StudentBlock3Title" xml:space="preserve">
+    <value>Membership</value>
+  </data>
+  <data name="Home.StudentBlock3Text" xml:space="preserve">
+    <value>You always know how many classes are left and until which day the membership is valid. A reminder comes before the class.</value>
+  </data>
+  <data name="Home.StudentBlock4Title" xml:space="preserve">
+    <value>Your teachers</value>
+  </data>
+  <data name="Home.StudentBlock4Text" xml:space="preserve">
+    <value>Follow teachers, and their classes in all spaces and online appear in your calendar. After a class you can answer «How did it go?», and the teacher can give a learning plan.</value>
+  </data>
+  <data name="Home.StudentBlock5Title" xml:space="preserve">
+    <value>Privacy</value>
+  </data>
+  <data name="Home.StudentBlock5Text" xml:space="preserve">
+    <value>Other students do not see your data. The phone goes only to the teacher you opened it to, and mailings come only with consent.</value>
+  </data>
+  <data name="Home.StudentBlock6Title" xml:space="preserve">
+    <value>You can teach too</value>
+  </data>
+  <data name="Home.StudentBlock6Text" xml:space="preserve">
+    <value>If you can do something and want to teach, offer your own class. No separate registration or mode is needed.</value>
+  </data>
+  <data name="Home.StudentMockTitle" xml:space="preserve">
+    <value>Today</value>
+  </data>
+  <data name="Home.StudentMockSub" xml:space="preserve">
+    <value>your spaces and online · 6 classes</value>
+  </data>
+  <data name="Home.StudentMockTime1" xml:space="preserve">
+    <value>18:00</value>
+  </data>
+  <data name="Home.StudentMockName1" xml:space="preserve">
+    <value>Mobility</value>
+  </data>
+  <data name="Home.StudentMockRow1" xml:space="preserve">
+    <value>Olena K. · Prostir Dykhannia</value>
+  </data>
+  <data name="Home.StudentMockMeta1" xml:space="preserve">
+    <value>book</value>
+  </data>
+  <data name="Home.StudentMockTime2" xml:space="preserve">
+    <value>19:00</value>
+  </data>
+  <data name="Home.StudentMockName2" xml:space="preserve">
+    <value>First aid</value>
+  </data>
+  <data name="Home.StudentMockRow2" xml:space="preserve">
+    <value>Ihor L. · 2 places</value>
+  </data>
+  <data name="Home.StudentMockMeta2" xml:space="preserve">
+    <value>book</value>
+  </data>
+  <data name="Home.StudentMockTime3" xml:space="preserve">
+    <value>20:30</value>
+  </data>
+  <data name="Home.StudentMockName3" xml:space="preserve">
+    <value>English B1</value>
+  </data>
+  <data name="Home.StudentMockRow3" xml:space="preserve">
+    <value>Oksana T. · online</value>
+  </data>
+  <data name="Home.StudentMockMeta3" xml:space="preserve">
+    <value>book</value>
+  </data>
+  <data name="Home.StudentMockTime4" xml:space="preserve">
+    <value>21:00</value>
+  </data>
+  <data name="Home.StudentMockName4" xml:space="preserve">
+    <value>Yin yoga</value>
+  </data>
+  <data name="Home.StudentMockRow4" xml:space="preserve">
+    <value>Maria B. · full</value>
+  </data>
+  <data name="Home.StudentMockMeta4" xml:space="preserve">
+    <value>queue</value>
+  </data>
+  <data name="Home.StudentMockNote" xml:space="preserve">
+    <value>Membership: 5 of 8 left · until 2 November.</value>
+  </data>
+  <data name="Home.RoleOpensHeading" xml:space="preserve">
+    <value>What opens up</value>
   </data>
 </root>

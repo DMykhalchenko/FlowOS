@@ -50,24 +50,21 @@
                 <a class="lp-btn lp-btn-fill lp-btn-lg" href="@TeachHref">@Localizer["Home.HeroStart"]</a>
                 <a class="lp-btn lp-btn-glass lp-btn-lg" href="@LearnHref">@Localizer["Home.HeroFind"]</a>
             </div>
-            @* The board's «свій екран» of each role is not built yet (W20-02…04); until it is, a row leads to the
-               role's card in the capability block below, which carries the matching id. *@
+            @* A row leads to the role's own screen below (W20-02…04), which carries the matching id. The role captions
+               «знання / гостинність / допитливість» are off the boards since the owner's ruling of 2026-10-24. *@
             <nav class="lp-hero-roles lp-reveal lp-d4" aria-label="@Localizer["Home.HeroRolesAria"]">
                 <a class="lp-hero-role" href="#lp-role-teacher">
                     <span class="lp-hero-role-name">@Localizer["Home.HeroRoleTeacher"]</span>
-                    <span class="lp-hero-role-essence">@Localizer["Home.HeroRoleTeacherEssence"]</span>
                     <span class="lp-hero-role-sub">@Localizer["Home.HeroRoleTeacherSub"]</span>
                     <span class="lp-hero-role-go">@Localizer["Home.HeroRoleTeacherGo"]</span>
                 </a>
                 <a class="lp-hero-role" href="#lp-role-space">
                     <span class="lp-hero-role-name">@Localizer["Home.HeroRoleSpace"]</span>
-                    <span class="lp-hero-role-essence">@Localizer["Home.HeroRoleSpaceEssence"]</span>
                     <span class="lp-hero-role-sub">@Localizer["Home.HeroRoleSpaceSub"]</span>
                     <span class="lp-hero-role-go">@Localizer["Home.HeroRoleSpaceGo"]</span>
                 </a>
                 <a class="lp-hero-role" href="#lp-role-student">
                     <span class="lp-hero-role-name">@Localizer["Home.HeroRoleStudent"]</span>
-                    <span class="lp-hero-role-essence">@Localizer["Home.HeroRoleStudentEssence"]</span>
                     <span class="lp-hero-role-sub">@Localizer["Home.HeroRoleStudentSub"]</span>
                     <span class="lp-hero-role-go">@Localizer["Home.HeroRoleStudentGo"]</span>
                 </a>
@@ -75,19 +72,17 @@
         </div>
     </section>
 
-    @* #7688 — the teacher's screen, boards LandingTeacher (W20-02) / LandingPhoneTeacher (W20-08), D35 §2: the pain
-       beside the answers, one action and, from 1100px, the «Мої учні» screen of the product in a phone. It takes
-       the id the hero's first role row points at (`#lp-role-teacher`); the capability card below drops its own
-       until the space and student screens (W20-03/04) replace the whole block. *@
+    @* #7688 — the three role screens, boards Landing{Teacher,Space,Student} (W20-02…04) / LandingPhone* (390), owner 2026-10-24:
+       the promise, a paragraph, «Що відкривається» as six blocks, one action and, from 1100px, the product in a phone. The
+       comparison «Як зараз → Як з FlowOS» is off the boards. The words are the boards', verbatim; each screen takes the id
+       the hero's role row points at. «· незабаром» stays on «Зал на годину» and «Оренда вільних годин» at every width. *@
     <LandingRoleScreen Id="lp-role-teacher"
                        Eyebrow="@Localizer["Home.TeacherEyebrow"]"
                        Title="@Localizer["Home.TeacherTitle"]"
                        Lede="@Localizer["Home.TeacherLede"]"
-                       NowHeading="@Localizer["Home.RoleNowHeading"]"
-                       AnswersHeading="@Localizer["Home.RoleAnswersHeading"]"
+                       Heading="@Localizer["Home.RoleOpensHeading"]"
                        SoonLabel="@Localizer["Home.RoleSoon"]"
-                       Now="TeacherNow"
-                       Answers="TeacherAnswers">
+                       Blocks="TeacherBlocks">
         <Action>
             <a class="lp-btn lp-btn-fill lp-btn-lg" href="@TeachHref">@Localizer["Home.TeacherCta"]</a>
         </Action>
@@ -110,57 +105,63 @@
         </Screen>
     </LandingRoleScreen>
 
-    @* #5616 — the capability layer. It carries what the product DOES, and it sits directly under
-       the hero because four prior rewrites (#3976, #4400, #4738, #5096) each improved the prose
-       while leaving the page answering "навіщо" before "що" — see docs/ui/pages/index/spec.md,
-       "Copy v3 (#5616)". Every line here is a claim about shipped code; the spec's hazard list is
-       what the copy may NOT say, and is part of the spec rather than a note on the issue.
-       Column order follows the hero triptych (цікавість → знання → простір); the essence and the
-       elemental colour travel with the role, not with the position.
-       #5709 — each role label carries the owner's own role glyph (FlowIcon role-*, #4798) in the
-       role's elemental colour. The label text beside it names the role, so the glyph is decorative.
-       #6674 — four lines per role, not eight: the category words first (онлайн-запис, розклад,
-       абонементи, клієнтська база). The lines that left are pooled in the spec, not deleted from it. *@
-    <section class="lp-b3" aria-labelledby="lp-b3-title">
-        <div class="lp-section-inner">
-            <h2 id="lp-b3-title" class="lp-scroll">@Localizer["Home.B3Title"]</h2>
-            <div class="lp-roles">
-                <div id="lp-role-student" class="lp-rc lp-rc-water lp-scroll">
-                    <div class="lp-rrole"><FlowIcon Name="role-student" Size="24" Decorative="true" />@Localizer["Home.B3Role1"]</div>
-                    <p class="lp-ress">@Localizer["Home.B3Essence1"]</p>
-                    <p class="lp-rlead">@Localizer["Home.B3Role1Lead"]</p>
-                    <ul class="lp-rl" role="list">
-                        <li class="lp-rl-dot">@Localizer["Home.B3Role1Point1"]</li>
-                        <li class="lp-rl-dot">@Localizer["Home.B3Role1Point2"]</li>
-                        <li class="lp-rl-dot">@Localizer["Home.B3Role1Point3"]</li>
-                        <li class="lp-rl-dot">@Localizer["Home.B3Role1Point4"]</li>
-                    </ul>
+    <LandingRoleScreen Id="lp-role-space"
+                       Eyebrow="@Localizer["Home.SpaceEyebrow"]"
+                       Title="@Localizer["Home.SpaceTitle"]"
+                       Lede="@Localizer["Home.SpaceLede"]"
+                       Heading="@Localizer["Home.RoleOpensHeading"]"
+                       SoonLabel="@Localizer["Home.RoleSoon"]"
+                       Blocks="SpaceBlocks">
+        <Action>
+            <a class="lp-btn lp-btn-fill lp-btn-lg" href="@HostHref">@Localizer["Home.SpaceCta"]</a>
+        </Action>
+        <Screen>
+            <div class="lp-phone">
+                <div class="lp-phone-bar">
+                    <FlowWordmark Size="FlowWordmarkSize.Nav" />
+                    <span class="lp-phone-time">9:41</span>
                 </div>
-                <div class="lp-rc lp-rc-wood lp-scroll">
-                    <div class="lp-rrole"><FlowIcon Name="role-teacher" Size="24" Decorative="true" />@Localizer["Home.B3Role2"]</div>
-                    <p class="lp-ress">@Localizer["Home.B3Essence2"]</p>
-                    <p class="lp-rlead">@Localizer["Home.B3Role2Lead"]</p>
-                    <ul class="lp-rl" role="list">
-                        <li class="lp-rl-dot">@Localizer["Home.B3Role2Point1"]</li>
-                        <li class="lp-rl-dot">@Localizer["Home.B3Role2Point2"]</li>
-                        <li class="lp-rl-dot">@Localizer["Home.B3Role2Point3"]</li>
-                        <li class="lp-rl-dot">@Localizer["Home.B3Role2Point4"]</li>
-                    </ul>
-                </div>
-                <div id="lp-role-space" class="lp-rc lp-rc-fire lp-scroll">
-                    <div class="lp-rrole"><FlowIcon Name="role-host" Size="24" Decorative="true" />@Localizer["Home.B3Role3"]</div>
-                    <p class="lp-ress">@Localizer["Home.B3Essence3"]</p>
-                    <p class="lp-rlead">@Localizer["Home.B3Role3Lead"]</p>
-                    <ul class="lp-rl" role="list">
-                        <li class="lp-rl-dot">@Localizer["Home.B3Role3Point1"]</li>
-                        <li class="lp-rl-dot">@Localizer["Home.B3Role3Point2"]</li>
-                        <li class="lp-rl-dot">@Localizer["Home.B3Role3Point3"]</li>
-                        <li class="lp-rl-dot">@Localizer["Home.B3Role3Point4"]</li>
-                    </ul>
-                </div>
+                <p class="lp-phone-title">@Localizer["Home.SpaceMockTitle"]</p>
+                <p class="lp-phone-sub">@Localizer["Home.SpaceMockSub"]</p>
+                <ul class="lp-phone-list" role="list">
+                    <li class="lp-phone-row"><span class="lp-phone-ini">@Localizer["Home.SpaceMockTime1"]</span><span class="lp-phone-who"><b>@Localizer["Home.SpaceMockName1"]</b><span>@Localizer["Home.SpaceMockRow1"]</span></span><span class="lp-phone-meta lp-phone-meta-quiet">@Localizer["Home.SpaceMockMeta1"]</span></li>
+                    <li class="lp-phone-row"><span class="lp-phone-ini">@Localizer["Home.SpaceMockTime2"]</span><span class="lp-phone-who"><b>@Localizer["Home.SpaceMockName2"]</b><span>@Localizer["Home.SpaceMockRow2"]</span></span><span class="lp-phone-meta">@Localizer["Home.SpaceMockMeta2"]</span></li>
+                    <li class="lp-phone-row"><span class="lp-phone-ini">@Localizer["Home.SpaceMockTime3"]</span><span class="lp-phone-who"><b>@Localizer["Home.SpaceMockName3"]</b><span>@Localizer["Home.SpaceMockRow3"]</span></span><span class="lp-phone-meta">@Localizer["Home.SpaceMockMeta3"]</span></li>
+                    <li class="lp-phone-row"><span class="lp-phone-ini">@Localizer["Home.SpaceMockTime4"]</span><span class="lp-phone-who"><b>@Localizer["Home.SpaceMockName4"]</b><span>@Localizer["Home.SpaceMockRow4"]</span></span><span class="lp-phone-meta lp-phone-meta-full">@Localizer["Home.SpaceMockMeta4"]</span></li>
+                </ul>
+                <p class="lp-phone-note">@Localizer["Home.SpaceMockNote"]</p>
             </div>
-        </div>
-    </section>
+        </Screen>
+    </LandingRoleScreen>
+
+    <LandingRoleScreen Id="lp-role-student"
+                       Eyebrow="@Localizer["Home.StudentEyebrow"]"
+                       Title="@Localizer["Home.StudentTitle"]"
+                       Lede="@Localizer["Home.StudentLede"]"
+                       Heading="@Localizer["Home.RoleOpensHeading"]"
+                       SoonLabel="@Localizer["Home.RoleSoon"]"
+                       Blocks="StudentBlocks">
+        <Action>
+            <a class="lp-btn lp-btn-fill lp-btn-lg" href="@LearnHref">@Localizer["Home.StudentCta"]</a>
+        </Action>
+        <Screen>
+            <div class="lp-phone">
+                <div class="lp-phone-bar">
+                    <FlowWordmark Size="FlowWordmarkSize.Nav" />
+                    <span class="lp-phone-time">9:41</span>
+                </div>
+                <p class="lp-phone-title">@Localizer["Home.StudentMockTitle"]</p>
+                <p class="lp-phone-sub">@Localizer["Home.StudentMockSub"]</p>
+                <ul class="lp-phone-list" role="list">
+                    <li class="lp-phone-row"><span class="lp-phone-ini">@Localizer["Home.StudentMockTime1"]</span><span class="lp-phone-who"><b>@Localizer["Home.StudentMockName1"]</b><span>@Localizer["Home.StudentMockRow1"]</span></span><span class="lp-phone-meta">@Localizer["Home.StudentMockMeta1"]</span></li>
+                    <li class="lp-phone-row"><span class="lp-phone-ini">@Localizer["Home.StudentMockTime2"]</span><span class="lp-phone-who"><b>@Localizer["Home.StudentMockName2"]</b><span>@Localizer["Home.StudentMockRow2"]</span></span><span class="lp-phone-meta">@Localizer["Home.StudentMockMeta2"]</span></li>
+                    <li class="lp-phone-row"><span class="lp-phone-ini">@Localizer["Home.StudentMockTime3"]</span><span class="lp-phone-who"><b>@Localizer["Home.StudentMockName3"]</b><span>@Localizer["Home.StudentMockRow3"]</span></span><span class="lp-phone-meta">@Localizer["Home.StudentMockMeta3"]</span></li>
+                    <li class="lp-phone-row"><span class="lp-phone-ini">@Localizer["Home.StudentMockTime4"]</span><span class="lp-phone-who"><b>@Localizer["Home.StudentMockName4"]</b><span>@Localizer["Home.StudentMockRow4"]</span></span><span class="lp-phone-meta lp-phone-meta-quiet">@Localizer["Home.StudentMockMeta4"]</span></li>
+                </ul>
+                <p class="lp-phone-note">@Localizer["Home.StudentMockNote"]</p>
+            </div>
+        </Screen>
+    </LandingRoleScreen>
 
     @* #5096 — replaces the `lp-feed` imitation panel. The section's claim is BREADTH, and it is
        now carried by running text at the section's own measure instead of by a copy of product UI.
@@ -320,27 +321,17 @@
         <a class="lp-btn lp-btn-glass lp-btn-lg" href="@HostHref">@Localizer["Home.RoleEntryHost"]</a>
     </text>;
 
-    // #7688 — the teacher's lines follow D35 §2 and the boards. Where the phone board words a line differently it is a
-    // `Phone*` key beside the desktop one. «Зал на годину» and «Заміна ведучого» carry «незабаром» (D35-C6, the hazard
-    // list: hall rental is priced per class, not per hour), and the phone board's «поруч» and «точка на мапі» are
-    // not said anywhere (D35-C2: no «поруч» and no map for the student; the events have an address).
-    private IReadOnlyList<LandingRoleRow> TeacherNow =>
-    [
-        new(Localizer["Home.TeacherNow1"], Localizer["Home.TeacherNow1Phone"]),
-        new(Localizer["Home.TeacherNow2"], Localizer["Home.TeacherNow2Phone"]),
-        new(Localizer["Home.TeacherNow3"], Localizer["Home.TeacherNow3Phone"]),
-        new(Localizer["Home.TeacherNow4"], PhoneHidden: true),
-        new(Localizer["Home.TeacherNow5"], PhoneHidden: true),
-    ];
+    // #7688 — the blocks of «Що відкривається» (owner 2026-10-24): the words are the boards', in the resources; the glyph is the
+    // nearest of the product's own icons to the board's. «· незабаром» only on the two rows of hourly hall rental.
+    private IReadOnlyList<LandingRoleBlock> TeacherBlocks => Blocks("Teacher", ["clients", "schedule", "home", "online", "payment", "collaboration"], soon: 3);
 
-    private IReadOnlyList<LandingRoleRow> TeacherAnswers =>
-    [
-        new(Localizer["Home.TeacherAnswer1Text"], Localizer["Home.TeacherAnswer1TextPhone"], Title: Localizer["Home.TeacherAnswer1Title"], Icon: "clients"),
-        new(Localizer["Home.TeacherAnswer2Text"], Localizer["Home.TeacherAnswer2TextPhone"], Title: Localizer["Home.TeacherAnswer2Title"], Icon: "home", Soon: true),
-        new(Localizer["Home.TeacherAnswer3Text"], Localizer["Home.TeacherAnswer3TextPhone"], Title: Localizer["Home.TeacherAnswer3Title"], Icon: "online"),
-        new(Localizer["Home.TeacherAnswer4Text"], Localizer["Home.TeacherAnswer4TextPhone"], Title: Localizer["Home.TeacherAnswer4Title"], PhoneTitle: Localizer["Home.TeacherAnswer4TitlePhone"], Icon: "payment"),
-        new(Localizer["Home.TeacherAnswer5Text"], PhoneHidden: true, Title: Localizer["Home.TeacherAnswer5Title"], Icon: "collaboration", Soon: true),
-    ];
+    private IReadOnlyList<LandingRoleBlock> SpaceBlocks => Blocks("Space", ["schedule", "home", "trust", "payment", "clients", "website"], soon: 2);
+
+    private IReadOnlyList<LandingRoleBlock> StudentBlocks => Blocks("Student", ["schedule", "home", "membership", "guide", "lock", "clients"], soon: null);
+
+    private IReadOnlyList<LandingRoleBlock> Blocks(string role, string[] icons, int? soon) =>
+        [.. icons.Select((icon, i) => new LandingRoleBlock(
+            Localizer[$"Home.{role}Block{i + 1}Title"], Localizer[$"Home.{role}Block{i + 1}Text"], icon, soon == i + 1))];
 
     // #5096 — one resx key holds the whole list, '|'-separated, rather than one key per item. The
     // block this replaced carried 36 `Home.Feed*` keys because every fake row owned five of them,
