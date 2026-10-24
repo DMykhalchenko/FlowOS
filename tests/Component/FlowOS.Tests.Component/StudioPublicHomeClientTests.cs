@@ -519,6 +519,45 @@ public sealed class StudioPublicHomeClientTests
         Assert.Equal(2, access.Missing.Count);
     }
 
+    // #8390 — the «Умови» sheet's «Поруч» and «Під час тривоги»: the metro in metres and the shelter's rule with its threshold travel
+    // to the page; a studio that declared none of it reads as an empty list, not as a null that a caller must guess about.
+    [Fact]
+    public async Task Nearby_AndTheShelterRule_TravelToThePage()
+    {
+        var tenant = ActiveTenant();
+        using var harness = Build(tenant);
+        var place = Declared(
+            tenant.Id,
+            [FlowOS.Modules.Platform.Domain.Places.PlaceAmenity.Shelter(
+                "safety.shelter", "підвал", 2, FlowOS.Modules.Platform.Domain.Places.ShelterAlarmOutcome.PauseAndShelter, null, 60)]);
+        place.SetNearby(
+            [FlowOS.Modules.Platform.Domain.Places.PlaceNearby.AtDistance(FlowOS.Modules.Platform.Domain.Places.PlaceNearbyKind.Metro, 400)],
+            "owner", DateTimeOffset.UtcNow);
+        harness.Place = place;
+
+        var page = await harness.Client.GetAsync(Slug, CancellationToken.None);
+
+        var metro = Assert.Single(page!.NearbyOrEmpty);
+        Assert.Equal(("Metro", 400), (metro.Kind, metro.Metres));
+        var shelter = page.Conditions!.Groups.SelectMany(g => g.Items).Single(i => i.Key == "safety.shelter");
+        Assert.Equal("PauseAndShelter", shelter.ShelterOutcome);
+        Assert.Equal(60, shelter.ShelterTransferAfterMinutes);
+        Assert.True(page.HasConditionsSheet);
+    }
+
+    [Fact]
+    public async Task Nearby_ForAPlaceThatDeclaredNone_IsEmpty_AndTheSheetFollowsTheAmenities()
+    {
+        var tenant = ActiveTenant();
+        using var harness = Build(tenant);
+        harness.Place = Declared(tenant.Id, [FlowOS.Modules.Platform.Domain.Places.PlaceAmenity.WithHours("power.generator", 6)]);
+
+        var page = await harness.Client.GetAsync(Slug, CancellationToken.None);
+
+        Assert.Empty(page!.NearbyOrEmpty);
+        Assert.True(page.HasConditionsSheet);
+    }
+
     [Fact]
     public async Task Conditions_AnOwnAmenityWhoseGroupLeftTheCatalogue_IsDrawnInOwn_NotLost()
     {
@@ -764,6 +803,7 @@ public sealed class StudioPublicHomeClientTests
                 { "key": "access", "kind": "Amenity", "nameUk": "Доступність", "nameEn": "Accessibility" } ],
               "entries": [
                 { "key": "power.generator", "kind": "Amenity", "group": "safety", "nameUk": "Генератор", "nameEn": "Generator", "detail": "Hours" },
+                { "key": "safety.shelter", "kind": "Amenity", "group": "safety", "nameUk": "Укриття", "nameEn": "Shelter", "detail": "Shelter" },
                 { "key": "access.step_free", "kind": "Amenity", "group": "access", "nameUk": "Без сходинок", "nameEn": "Step-free" },
                 { "key": "access.lift", "kind": "Amenity", "group": "access", "nameUk": "Ліфт", "nameEn": "Lift", "detail": "Floor" } ] }
             """;
@@ -864,6 +904,7 @@ public sealed class StudioPublicHomeClientTests
             services.AddScoped(_ => places);
             services.AddScoped<FlowOS.Modules.Platform.Application.Places.GetPlaceAmenitiesHandler>();
             services.AddScoped<FlowOS.Modules.Platform.Application.Places.GetPlaceConditionsHandler>();
+            services.AddScoped<FlowOS.Modules.Platform.Application.Places.GetPlaceNearbyHandler>();
             services.AddSingleton<FlowOS.BuildingBlocks.Domain.Catalogue.ICatalogueReader>(
                 _ => FlowOS.Modules.Platform.Infrastructure.Catalogue.JsonCatalogueReader.FromJson(AmenityCatalogue));
             services.AddScoped(_ => Tenants);

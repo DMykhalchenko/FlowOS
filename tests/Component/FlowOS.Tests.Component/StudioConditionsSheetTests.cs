@@ -4,94 +4,165 @@ using Xunit;
 
 namespace FlowOS.Tests.Component;
 
-// #8390 — the «Умови» sheet over the phone front door (board SpaceCond). Each negative carries its control in the same
-// test: an "absent" claim must fail for a sheet that simply rendered nothing.
+// #8390 — the «Умови» sheet over the phone front door (board SpaceCond, D19-R5): three groups, a group with nothing declared
+// is not drawn. Each negative carries its control in the same test: an "absent" claim must fail for a sheet that simply
+// rendered nothing.
 public sealed class StudioConditionsSheetTests : FlowOSTestContext
 {
     private const string Slug = "demo-studio";
 
-    private static StudioPublicHome Home(StudioPublicConditions conditions, string? street = "вул. Сагайдачного, 12", string? locality = "Поділ") =>
-        new("Demo Studio", Slug, street, locality, null, null, [], [], [], Conditions: conditions);
+    private static StudioPublicHome Home(
+        StudioPublicConditions? conditions, StudioPublicNearby[]? nearby = null,
+        string? street = "вул. Сагайдачного, 12", string? locality = "Поділ") =>
+        new("Demo Studio", Slug, street, locality, null, null, [], [], [], Conditions: conditions, Nearby: nearby);
 
-    private static StudioPublicConditions Some() => new(
+    private static StudioPublicConditionItem Shelter(
+        int? minutes = 2, string? outcome = "PauseAndShelter", int? transfer = 45, string? where = "підвал") =>
+        new("safety.shelter", "Укриття", IsOwn: false, ShelterWhere: where, ShelterMinutes: minutes,
+            ShelterOutcome: outcome, ShelterTransferAfterMinutes: transfer);
+
+    private static StudioPublicConditions Some(StudioPublicConditionItem? shelter = null) => new(
     [
         new StudioPublicConditionGroup("safety", "Світло й безпека",
         [
-            new StudioPublicConditionItem("power.generator", "Генератор", IsOwn: false, Hours: 6),
-            new StudioPublicConditionItem("safety.shelter", "Укриття", IsOwn: false, ShelterWhere: "підвал", ShelterMinutes: 2),
+            new StudioPublicConditionItem("power.generator", "Генератор", IsOwn: false, Hours: 8),
+            shelter ?? Shelter(),
         ], []),
         new StudioPublicConditionGroup("access", "Доступність",
-            [new StudioPublicConditionItem("access.step_free", "Без сходинок", IsOwn: false)],
-            ["Ліфт", "Доступний туалет"]),
+            [new StudioPublicConditionItem("access.lift", "Ліфт", IsOwn: false, Floor: 2)],
+            ["Доступний туалет", "Тихий простір"]),
         new StudioPublicConditionGroup("own", "",
             [new StudioPublicConditionItem("Кіт Барсик", "Кіт Барсик", IsOwn: true)], []),
     ]);
+
+    private static readonly StudioPublicNearby[] Metro400 = [new("Metro", 400)];
 
     private IRenderedComponent<StudioConditionsSheet> Render(StudioPublicHome home) =>
         Render<StudioConditionsSheet>(p => p.Add(c => c.Home, home).Add(c => c.Slug, Slug));
 
     [Fact]
-    public void Groups_AreTheCataloguesOwn_EachWithItsRows_AndTheDetailOnTheRight()
+    public void Groups_AreTheBoards_InItsOrder()
     {
-        var cut = Render(Home(Some()));
+        var cut = Render(Home(Some(), Metro400));
 
-        Assert.Equal(["Світло й безпека", "Доступність"], cut.FindAll(".scs-group").Take(2).Select(g => g.TextContent));
-        var generator = cut.FindAll(".scs-row")[0];
-        Assert.Equal("Генератор", generator.QuerySelector(".scs-name")!.TextContent);
-        Assert.Contains("6", generator.QuerySelector(".scs-detail")!.TextContent);
-        var shelter = cut.FindAll(".scs-row")[1];
-        Assert.Contains("2", shelter.QuerySelector(".scs-detail")!.TextContent);
-        Assert.Equal("підвал", shelter.QuerySelector(".scs-where")!.TextContent.Trim());
+        Assert.Equal(["In the premises", "Nearby", "During an alarm"], cut.FindAll(".scs-group").Select(g => g.TextContent));
     }
 
     [Fact]
-    public void ARowWithNoDetail_DrawsNoDetailCell()
+    public void InThePremises_AreTheCataloguesItems_InOrder_WithoutTheShelter()
     {
         var cut = Render(Home(Some()));
 
-        var stepFree = cut.FindAll(".scs-row").Single(r => r.QuerySelector(".scs-name")!.TextContent == "Без сходинок");
-        Assert.Null(stepFree.QuerySelector(".scs-detail"));
-        Assert.NotNull(cut.FindAll(".scs-row")[0].QuerySelector(".scs-detail"));
+        var rows = cut.FindAll(".scs-group").First().NextElementSibling!.QuerySelectorAll(".scs-row");
+        Assert.Equal(["Генератор", "Ліфт", "Кіт Барсик"], rows.Select(r => r.QuerySelector(".scs-name")!.TextContent));
+        Assert.Contains("8", rows[0].QuerySelector(".scs-detail")!.TextContent);
+        Assert.NotNull(rows[2].QuerySelector(".scs-own"));
+        Assert.Null(rows[0].QuerySelector(".scs-own"));
     }
 
     [Fact]
-    public void Accessibility_NamesWhatIsMissing_AndOnlyThere()
+    public void Accessibility_NamesWhatIsMissing_UnderThePremises()
     {
         var cut = Render(Home(Some()));
 
         var missing = Assert.Single(cut.FindAll(".scs-missing"));
-        Assert.Contains("Ліфт", missing.TextContent);
         Assert.Contains("Доступний туалет", missing.TextContent);
+        Assert.Contains("Тихий простір", missing.TextContent);
     }
 
     [Fact]
-    public void AnOwnAmenity_IsMarkedOwn_AndASystemOneIsNot()
+    public void Nearby_HoldsTheShelterInMinutes_WithItsPlace_AndTheMetroInMetres()
     {
-        var withOwnInGroup = new StudioPublicConditions(
-        [
-            new StudioPublicConditionGroup("props", "Реквізит",
-            [
-                new StudioPublicConditionItem("props.mats", "Килимки", IsOwn: false),
-                new StudioPublicConditionItem("Пледи", "Пледи", IsOwn: true),
-            ], []),
-        ]);
+        var cut = Render(Home(Some(), Metro400));
 
-        var cut = Render(Home(withOwnInGroup));
-
-        var rows = cut.FindAll(".scs-row");
-        Assert.Null(rows[0].QuerySelector(".scs-own"));
-        Assert.NotNull(rows[1].QuerySelector(".scs-own"));
+        var nearby = cut.FindAll(".scs-group")[1].NextElementSibling!.QuerySelectorAll(".scs-row");
+        Assert.Equal(2, nearby.Length);
+        Assert.Equal("Укриття", nearby[0].QuerySelector(".scs-name")!.TextContent);
+        Assert.Contains("2", nearby[0].QuerySelector(".scs-value")!.TextContent);
+        Assert.Equal("підвал", nearby[0].QuerySelector(".scs-where")!.TextContent.Trim());
+        Assert.Equal("400 m", nearby[1].QuerySelector(".scs-value")!.TextContent);
     }
 
     [Fact]
-    public void Address_IsTheFirstBlock_WithItsLocality_AndOnlyWhenTheStudioHasOne()
+    public void ShelterInsideTheBuilding_ZeroMinutes_IsNotRenderedAsZero()
     {
-        var with = Render(Home(Some()));
-        Assert.Equal("вул. Сагайдачного, 12", with.Find(".scs-street").TextContent);
-        Assert.Equal("Поділ", with.Find(".scs-locality").TextContent);
+        var cut = Render(Home(Some(Shelter(minutes: 0))));
 
-        var without = Render(Home(Some(), street: null));
-        Assert.Empty(without.FindAll(".scs-address"));
+        var value = cut.FindAll(".scs-group")[1].NextElementSibling!.QuerySelector(".scs-value")!.TextContent;
+        Assert.DoesNotMatch(@"\b0\b", value);
+        Assert.False(string.IsNullOrWhiteSpace(value));
+    }
+
+    [Fact]
+    public void Alarm_RuleAndItsThreshold_ForPauseAndShelter()
+    {
+        var cut = Render(Home(Some()));
+
+        var rows = cut.FindAll(".scs-group").Last().NextElementSibling!.QuerySelectorAll(".scs-row");
+        Assert.Equal(2, rows.Length);
+        Assert.Equal("pause and shelter", rows[0].QuerySelector(".scs-value")!.TextContent);
+        Assert.Contains("45", rows[1].QuerySelector(".scs-name")!.TextContent);
+        Assert.Equal("we move it, the payment is kept", rows[1].QuerySelector(".scs-value")!.TextContent);
+    }
+
+    // The control for the test above: the threshold belongs to «Пауза й укриття» only.
+    [Theory]
+    [InlineData("ContinueOnSite", "we continue on site")]
+    [InlineData("Cancel", "we cancel")]
+    public void Alarm_OtherOutcomes_HaveTheRuleAndNoThreshold(string outcome, string words)
+    {
+        var cut = Render(Home(Some(Shelter(outcome: outcome, transfer: null))));
+
+        var rows = cut.FindAll(".scs-group").Last().NextElementSibling!.QuerySelectorAll(".scs-row");
+        var rule = Assert.Single(rows);
+        Assert.Equal(words, rule.QuerySelector(".scs-value")!.TextContent);
+    }
+
+    [Fact]
+    public void AGroupWithNothingDeclared_IsNotDrawn()
+    {
+        // A shelter with no outcome and no metro: no «Під час тривоги» and no metro row.
+        var noRule = Render(Home(Some(Shelter(outcome: null, transfer: null))));
+        Assert.DoesNotContain("During an alarm", noRule.FindAll(".scs-group").Select(g => g.TextContent));
+        Assert.Contains("Nearby", noRule.FindAll(".scs-group").Select(g => g.TextContent));
+
+        // Only a metro, no amenities: «Поруч» alone.
+        var metroOnly = Render(Home(null, Metro400));
+        Assert.Equal(["Nearby"], metroOnly.FindAll(".scs-group").Select(g => g.TextContent));
+    }
+
+    [Fact]
+    public void Address_HasTheLocalityAndTheLiftsFloor_AndARouteLinkByAddress()
+    {
+        var cut = Render(Home(Some()));
+
+        Assert.Equal("вул. Сагайдачного, 12", cut.Find(".scs-street").TextContent);
+        var second = cut.Find(".scs-locality").TextContent;
+        Assert.Contains("Поділ", second);
+        Assert.Contains("2", second);
+        var href = cut.Find("a.scs-route").GetAttribute("href")!;
+        Assert.StartsWith("https://www.google.com/maps/dir/?api=1&destination=", href);
+        Assert.Contains(Uri.EscapeDataString("вул. Сагайдачного, 12, Поділ"), href);
+    }
+
+    [Fact]
+    public void WithoutAStreet_ThereIsNoAddressBlock_AndNoRoute()
+    {
+        Assert.NotNull(Render(Home(Some())).FindAll(".scs-address").SingleOrDefault());
+
+        var cut = Render(Home(Some(), street: null));
+        Assert.Empty(cut.FindAll(".scs-address"));
+        Assert.Empty(cut.FindAll("a.scs-route"));
+    }
+
+    // The tile and the sheet exist for amenities OR something near the studio — the metro alone is a declaration.
+    [Fact]
+    public void TheSheetExists_ForAmenitiesOrForSomethingNear_AndNotForNeither()
+    {
+        Assert.True(Home(Some()).HasConditionsSheet);
+        Assert.True(Home(null, Metro400).HasConditionsSheet);
+        Assert.False(Home(null).HasConditionsSheet);
+        Assert.False(Home(new StudioPublicConditions([]), []).HasConditionsSheet);
     }
 
     [Fact]

@@ -1,16 +1,27 @@
 /* SPDX-License-Identifier: Apache-2.0 */
-/* #8390 — the «Умови» sheet over the phone front door (board SpaceCond). Sizes are the board's own: the address block 56px,
-   a group title 13/700 over a strong rule, a row 44px with the name 15 and its detail 14 in the quiet ink. Colours are the
-   sheet family of the theme, as in the other sheets. The frame is StudioSheetFrame's. */
+/* #8390 — the «Умови» sheet over the phone front door (board SpaceCond, SpaceCondDark). Sizes are the board's own: the address
+   block 56px with the 36px «Маршрут» pill, a group title 13/700 over a strong rule, a row 44px with the name 15; a value in
+   «У приміщенні» is quiet 14/400, in «Поруч» and «Під час тривоги» it is ink 14/600. Colours are the sheet family of the theme,
+   as in the other sheets. The frame is StudioSheetFrame's. */
 
 .scs-address {
     display: flex;
-    flex-direction: column;
-    justify-content: center;
+    align-items: center;
+    gap: 12px;
     min-height: 56px;
     margin: 10px 0 0;
     border-top: 1px solid var(--line-soft);
     border-bottom: 1px solid var(--line-soft);
+}
+
+.scs-address-text {
+    flex: 1 1 0;
+    min-width: 0;
+}
+
+.scs-street,
+.scs-locality {
+    display: block;
 }
 
 .scs-street {
@@ -20,6 +31,28 @@
 .scs-locality {
     font-size: 13px;
     color: var(--sumi-2);
+}
+
+/* D19-B1 — an action in a sheet reads as a button: the tinted pill (the plans sheet's price pill). */
+.scs-route {
+    display: flex;
+    align-items: center;
+    height: 36px;
+    padding: 0 14px;
+    box-sizing: border-box;
+    border-radius: 18px;
+    background: color-mix(in srgb, var(--take-hi) 24%, transparent);
+    border: 1px solid color-mix(in srgb, var(--take) 60%, transparent);
+    color: var(--take-ink);
+    font-size: 13px;
+    font-weight: 700;
+    text-decoration: none;
+    white-space: nowrap;
+}
+
+.scs-route:focus-visible {
+    outline: var(--focus-ring);
+    outline-offset: var(--focus-ring-offset);
 }
 
 .scs-group {
@@ -50,6 +83,10 @@
     font-size: 15px;
 }
 
+.scs-name {
+    overflow-wrap: anywhere;
+}
+
 .scs-own {
     margin-left: 6px;
     font-size: 12px;
@@ -65,6 +102,12 @@
 .scs-detail {
     font-size: 14px;
     color: var(--sumi-2);
+}
+
+.scs-value {
+    font-size: 14px;
+    font-weight: 600;
+    text-align: right;
 }
 
 .scs-missing {

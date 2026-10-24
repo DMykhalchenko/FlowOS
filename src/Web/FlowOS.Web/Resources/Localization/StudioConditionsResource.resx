@@ -88,6 +88,42 @@
   <data name="Conditions.Choice.paid" xml:space="preserve">
     <value>paid</value>
   </data>
+  <data name="Conditions.Sheet.InPremises" xml:space="preserve">
+    <value>In the premises</value>
+  </data>
+  <data name="Conditions.Sheet.Nearby" xml:space="preserve">
+    <value>Nearby</value>
+  </data>
+  <data name="Conditions.Sheet.Alarm" xml:space="preserve">
+    <value>During an alarm</value>
+  </data>
+  <data name="Conditions.Sheet.Metro" xml:space="preserve">
+    <value>Metro</value>
+  </data>
+  <data name="Conditions.Sheet.Metres" xml:space="preserve">
+    <value>{0} m</value>
+  </data>
+  <data name="Conditions.Sheet.Rule" xml:space="preserve">
+    <value>Rule</value>
+  </data>
+  <data name="Conditions.Sheet.Outcome.PauseAndShelter" xml:space="preserve">
+    <value>pause and shelter</value>
+  </data>
+  <data name="Conditions.Sheet.Outcome.ContinueOnSite" xml:space="preserve">
+    <value>we continue on site</value>
+  </data>
+  <data name="Conditions.Sheet.Outcome.Cancel" xml:space="preserve">
+    <value>we cancel</value>
+  </data>
+  <data name="Conditions.Sheet.Longer" xml:space="preserve">
+    <value>Longer than {0} min</value>
+  </data>
+  <data name="Conditions.Sheet.LongerValue" xml:space="preserve">
+    <value>we move it, the payment is kept</value>
+  </data>
+  <data name="Conditions.Sheet.Route" xml:space="preserve">
+    <value>Directions</value>
+  </data>
   <data name="Filter.Label" xml:space="preserve">
     <value>Amenities</value>
   </data>

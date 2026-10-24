@@ -1,42 +1,45 @@
 @* SPDX-License-Identifier: Apache-2.0 *@
 @using FlowOS.Web.Localization
 @using FlowOS.Web.Scheduling
-@inject IStringLocalizer<PublicResource> Localizer
 @inject IStringLocalizer<StudioConditionsResource> Conditions
 
-@* #8390 — the «Умови» sheet over the phone front door (board SpaceCond, D19-R5), inside the shared StudioSheetFrame: the
-   address first, then the place's conditions as rows «name · detail» under the catalogue's own group titles. The board's
-   groups «Поруч» (distances) and «Під час тривоги» (rule and threshold) have no source yet — the distances wait for the
-   maps card (#7634), the alarm outcome belongs to the alarm banner (DEC-266) — so they are not drawn, and neither is the
-   «Маршрут» action (spec → Умови). *@
+@* #8390 — the «Умови» sheet over the phone front door (board SpaceCond / SpaceCondDark, D19-R5), inside the shared
+   StudioSheetFrame: the address with «Маршрут», then THREE groups as the board draws them — «У приміщенні» (what the place
+   has: the catalogue's categories laid out in their order), «Поруч» (the shelter in minutes on foot and the metro in metres,
+   DEC-359 / DEC-371) and «Під час тривоги» (the rule and its threshold, DEC-359). Storage stays the catalogue's (DEC-352);
+   only the display is the board's (owner 2026-10-24). A group with nothing declared is not drawn, and nothing is put in its
+   place. The «немає: …» line of «Доступність» stays under «У приміщенні» (spec region 9). *@
 
 <StudioSheetFrame Home="Home" Slug="@Slug" Title="@Conditions["Conditions.Heading"]" Tall="true">
     @if (!string.IsNullOrWhiteSpace(Home.StreetAddress))
     {
-        <p class="scs-address">
-            <span class="scs-street">@Home.StreetAddress</span>
-            @if (!string.IsNullOrWhiteSpace(Home.AddressLocality))
+        <div class="scs-address">
+            <span class="scs-address-text">
+                <span class="scs-street">@Home.StreetAddress</span>
+                @if (AddressSecondLine is { } second)
+                {
+                    <span class="scs-locality">@second</span>
+                }
+            </span>
+            @if (RouteUrl is { } route)
             {
-                <span class="scs-locality">@Home.AddressLocality</span>
+                <a class="scs-route" href="@route" target="_blank" rel="noopener noreferrer">@Conditions["Conditions.Sheet.Route"]</a>
             }
-        </p>
+        </div>
     }
-    @foreach (var group in Home.Conditions!.Groups)
+
+    @if (InPremises.Count > 0 || Missing.Count > 0)
     {
-        <h3 class="scs-group">@(group.Key == "own" ? Conditions["Conditions.OwnGroup"].Value : group.Name)</h3>
+        <h3 class="scs-group">@Conditions["Conditions.Sheet.InPremises"]</h3>
         <ul class="scs-list">
-            @foreach (var item in group.Items)
+            @foreach (var item in InPremises)
             {
                 <li class="scs-row" @key="item.Key">
                     <span class="scs-what">
                         <span class="scs-name">@item.Name</span>
-                        @if (item.IsOwn && group.Key != "own")
+                        @if (item.IsOwn)
                         {
                             <span class="scs-own">@Conditions["Conditions.Own"]</span>
-                        }
-                        @if (StudioConditionDetailText.Where(item) is { } where)
-                        {
-                            <span class="scs-where">@where</span>
                         }
                     </span>
                     @if (StudioConditionDetailText.For(item, Conditions) is { } detail)
@@ -46,14 +49,104 @@
                 </li>
             }
         </ul>
-        @if (group.Missing.Count > 0)
+        @foreach (var missing in Missing)
         {
-            <p class="scs-missing">@string.Format(Conditions["Conditions.Missing"].Value, string.Join(", ", group.Missing))</p>
+            <p class="scs-missing">@string.Format(Conditions["Conditions.Missing"].Value, string.Join(", ", missing))</p>
         }
+    }
+
+    @if (Shelter is not null || Metro is not null)
+    {
+        <h3 class="scs-group">@Conditions["Conditions.Sheet.Nearby"]</h3>
+        <ul class="scs-list">
+            @if (Shelter is { } shelter)
+            {
+                <li class="scs-row" @key="shelter.Key">
+                    <span class="scs-what">
+                        <span class="scs-name">@shelter.Name</span>
+                        @if (StudioConditionDetailText.Where(shelter) is { } where)
+                        {
+                            <span class="scs-where">@where</span>
+                        }
+                    </span>
+                    @if (StudioConditionDetailText.For(shelter, Conditions) is { } distance)
+                    {
+                        <span class="scs-value">@distance</span>
+                    }
+                </li>
+            }
+            @if (Metro is { } metro)
+            {
+                <li class="scs-row" @key="metro.Kind">
+                    <span class="scs-what"><span class="scs-name">@Conditions["Conditions.Sheet.Metro"]</span></span>
+                    <span class="scs-value">@string.Format(Conditions["Conditions.Sheet.Metres"].Value, metro.Metres)</span>
+                </li>
+            }
+        </ul>
+    }
+
+    @if (AlarmRule is { } rule)
+    {
+        <h3 class="scs-group">@Conditions["Conditions.Sheet.Alarm"]</h3>
+        <ul class="scs-list">
+            <li class="scs-row">
+                <span class="scs-what"><span class="scs-name">@Conditions["Conditions.Sheet.Rule"]</span></span>
+                <span class="scs-value">@rule</span>
+            </li>
+            @if (AlarmThreshold is { } threshold)
+            {
+                <li class="scs-row">
+                    <span class="scs-what"><span class="scs-name">@string.Format(Conditions["Conditions.Sheet.Longer"].Value, threshold)</span></span>
+                    <span class="scs-value">@Conditions["Conditions.Sheet.LongerValue"]</span>
+                </li>
+            }
+        </ul>
     }
 </StudioSheetFrame>
 
 @code {
+    private const string ShelterKey = "safety.shelter";
+    private const string LiftKey = "access.lift";
+    private const string PauseAndShelter = "PauseAndShelter";
+    private const string MetroKind = "Metro";
+
     [Parameter, EditorRequired] public StudioPublicHome Home { get; set; } = default!;
     [Parameter, EditorRequired] public string Slug { get; set; } = string.Empty;
+
+    private IEnumerable<StudioPublicConditionItem> Items => Home.Conditions?.Groups.SelectMany(g => g.Items) ?? [];
+
+    // Everything the place has, in the catalogue's order, but the shelter: that one is a place on the way (Поруч) and a rule (Під час тривоги).
+    private IReadOnlyList<StudioPublicConditionItem> InPremises => Items.Where(i => i.Key != ShelterKey).ToList();
+
+    private IReadOnlyList<IReadOnlyList<string>> Missing => Home.Conditions?.Groups
+        .Where(g => g.Missing.Count > 0).Select(g => g.Missing).ToList() ?? [];
+
+    private StudioPublicConditionItem? Shelter => Items.FirstOrDefault(i => i.Key == ShelterKey);
+
+    private StudioPublicNearby? Metro => Home.NearbyOrEmpty.FirstOrDefault(n => n.Kind == MetroKind);
+
+    private string? AlarmRule => Shelter?.ShelterOutcome is { } outcome
+        && !Conditions["Conditions.Sheet.Outcome." + outcome].ResourceNotFound
+            ? Conditions["Conditions.Sheet.Outcome." + outcome].Value
+            : null;
+
+    // The threshold is a rule of «Пауза й укриття» only; the other two outcomes have none to state.
+    private int? AlarmThreshold => Shelter is { ShelterOutcome: PauseAndShelter, ShelterTransferAfterMinutes: { } minutes } ? minutes : null;
+
+    // «Київ · 2 поверх» — the locality and, when the owner gave the lift a floor, the floor the place is on.
+    private string? AddressSecondLine
+    {
+        get
+        {
+            var parts = new List<string>(2);
+            if (!string.IsNullOrWhiteSpace(Home.AddressLocality))
+                parts.Add(Home.AddressLocality!);
+            if (Items.FirstOrDefault(i => i.Key == LiftKey)?.Floor is { } floor)
+                parts.Add(string.Format(Conditions["Conditions.Floor"].Value, floor));
+            return parts.Count > 0 ? string.Join(" · ", parts) : null;
+        }
+    }
+
+    private string? RouteUrl => StudioDirections.BuildAddressUrl(
+        string.IsNullOrWhiteSpace(Home.AddressLocality) ? Home.StreetAddress : $"{Home.StreetAddress}, {Home.AddressLocality}");
 }
