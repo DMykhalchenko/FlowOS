@@ -6,7 +6,7 @@
 |---|---|
 | **Route** | `/error/403` |
 | **Page file** | `src/Web/FlowOS.Web/Components/Pages/Errors/ForbiddenPage.razor` |
-| **Layout** | AccountLayout |
+| **Layout** | `ErrorLayout` (#8389) — wordmark left, language pair right, content left-aligned, actions pinned to the foot; no card, no theme toggle |
 | **Auth** | anon |
 | **Archetype** | Public-Marketing (auth surface) — see [`../../account/sign-in/spec.md`](../../account/sign-in/spec.md) Discrepancies |
 | **Board** | `canvas/Error403.html` — via [`board-index.md`](../../../redesign/board-index.md); the old `mockup.html` was removed (#8174) |
@@ -19,15 +19,11 @@ The shared 403 surface for both an authenticated user hitting a policy they don'
 
 ## Component inventory
 
-Same shell as `/error/404` — code numeral, `<h1>`, body, single action — but the action is **role-aware** via `<AuthorizeView>` (see Behaviour), unlike the sibling error pages. **No theme toggle** (#2683, owner ruling live on staging 2026-07-13) — a dead-end failure surface isn't the place for it. Since **#3850** this is no longer a *suppression*: `AccountLayout` renders no toggle for anyone, the auth funnel's pages compose [`AuthLangTheme`](../../../components/AuthLangTheme/spec.md) themselves, and `/error/*` simply does not.
+`<h1>` «Немає доступу», one line of body («Ця сторінка — для власника й адміністраторів простору»), and — signed in — the **identity row**: an initial in a circle, «Ви ввійшли як», the name and the masked phone (`PhoneMask.Phone`, never the whole number), the line on who gives access («Налаштування → Ведучі»), then two full-width pills: «До «Актуальне»» (→ `/me/feed`) and «Увійти іншим обліковим записом» (→ `/account/sign-out`). Anonymous: the same title and body and the one pill «Увійти». **No theme toggle** (#2683). The name comes from the StudentProfile (`FlowOSUser` has none), through `IErrorPageIdentityClient` (a fresh DI scope, ADR-0014).
 
 ## Behaviour
 
-- `<AuthorizeView>` branches the single action link:
-  - **Authorized** → "Back to workspace" → `/calendar`.
-  - **Not authorized** (anon) → "Sign in" → `/account/sign-in`.
-
-This is the one error page that gets the "route back somewhere sensible for who you are" question right (contrast with `/error/404` and `/error/500`, which hardcode `/admin/schedule` regardless of role — see [`../404/spec.md`](../404/spec.md) Discrepancies).
+Signed in vs anonymous is read from the authentication state. The board names the space («Простір дихання»); the page does not know which space refused the request, so the body says «простору» — an owner question if the redirect should carry it.
 
 ## Required states (page-canon §8)
 

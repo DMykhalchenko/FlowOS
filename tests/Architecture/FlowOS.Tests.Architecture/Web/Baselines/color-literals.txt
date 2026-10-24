@@ -8,7 +8,6 @@ src/Web/FlowOS.Web/Components/Pages/Account/TenantUnavailablePage.razor.css	2
 src/Web/FlowOS.Web/Components/Pages/Account/VerifyEmailPage.razor.css	6
 src/Web/FlowOS.Web/Components/Pages/Admin/Content/EditContentPage.razor.css	3
 src/Web/FlowOS.Web/Components/Pages/Embed/BookingWidgetPage.razor.css	3
-src/Web/FlowOS.Web/Components/Pages/Errors/ForbiddenPage.razor.css	6
 src/Web/FlowOS.Web/Components/Pages/Errors/ServerErrorPage.razor.css	6
 src/Web/FlowOS.Web/Components/Pages/Notifications/NotificationsPage.razor.css	16
 src/Web/FlowOS.Web/Components/Pages/Onboarding/HostOnboardingPage.razor.css	11

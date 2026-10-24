@@ -36,7 +36,6 @@ public sealed class SystemPageTouchTargetGuardTests
     }
 
     [Theory]
-    [InlineData("Errors/ForbiddenPage.razor.css")]
     [InlineData("Errors/ServerErrorPage.razor.css")]
     public void ErrorPageAction_MeetsTouchTarget(string css)
     {
@@ -70,6 +69,15 @@ public sealed class SystemPageTouchTargetGuardTests
         var rule = ExtractRuleBlock(Read("Errors/NotFoundPage.razor.css"), selector);
         Assert.True(rule.Contains("min-height: 44px") || rule.Contains("min-height: 56px"), selector);
         Assert.DoesNotContain("/admin/schedule", Read("Errors/NotFoundPage.razor"));
+    }
+
+    [Fact]
+    // D32-E2 (DEC-292) — the 403's two actions are full-width pills; both must meet the 44px touch target.
+    public void ForbiddenActions_MeetTouchTarget()
+    {
+        var css = Read("Errors/ForbiddenPage.razor.css");
+        Assert.Contains(".fb-primary,\n.fb-secondary {", css);
+        Assert.Contains("min-height: 56px", css);
     }
 
     [Fact]
