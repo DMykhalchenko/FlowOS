@@ -6168,4 +6168,7 @@
   <data name="Home.RoleOpensHeading" xml:space="preserve">
     <value>Що відкривається</value>
   </data>
+  <data name="Document.Back" xml:space="preserve">
+    <value>‹ Назад</value>
+  </data>
 </root>

@@ -1,0 +1,45 @@
+/* SPDX-License-Identifier: Apache-2.0 */
+.doc-shell {
+    min-height: 100dvh;
+    max-width: 480px;
+    margin: 0 auto;
+    box-sizing: border-box;
+    display: flex;
+    flex-direction: column;
+    padding: 14px 24px max(30px, env(safe-area-inset-bottom));
+}
+
+.doc-top {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    height: 48px;
+    flex-shrink: 0;
+}
+
+.doc-back {
+    display: inline-flex;
+    align-items: center;
+    min-height: 44px;
+    font-weight: 700;
+    color: var(--take-ink);
+    text-decoration: none;
+}
+
+.doc-brand {
+    display: inline-flex;
+    align-items: center;
+    min-height: 44px;
+    color: var(--sumi);
+}
+
+.doc-back:focus-visible,
+.doc-brand:focus-visible {
+    outline: var(--focus-ring);
+    outline-offset: var(--focus-ring-offset);
+}
+
+.doc-body {
+    flex: 1;
+    min-width: 0;
+}

@@ -35,6 +35,7 @@ public sealed class NotificationsDbContext : DbContext
         {
             b.ToTable("action_items", "notifications");
             b.HasKey(a => a.Id);
+            b.Ignore(a => a.DomainEvents);
             b.Property(a => a.Id)
              .HasConversion(id => id.Value, raw => new ActionItemId(raw))
              .HasColumnName("id");

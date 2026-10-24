@@ -142,6 +142,10 @@
         @* #5468 — moves focus into the landmark when the public skip link is activated. Delegated and
            inert on any page without an `a.lp-skip`; no ordering dependency. *@
         <script src="js/skip-link.js?v=@FlowOS.Web.AssetVersion.Current"></script>
+        @* #8471 — the phone sheets over /s/{Slug}: open, close, swipe-down, Escape, the day strip and the back button, in place.
+           Delegated and inert on any page without a `.shs-layer`; plain script, not a Blazor module, so it works where the
+           circuit never comes up (Instagram's in-app browser) — there the same links are a full page load. *@
+        <script src="js/studio-sheets.js?v=@FlowOS.Web.AssetVersion.Current"></script>
         <script src="js/app.js?v=@FlowOS.Web.AssetVersion.Current"></script>
         @* #3839 — app-shell service worker registration; must load after the scripts it shell-caches. *@
         <script src="js/sw-register.js?v=@FlowOS.Web.AssetVersion.Current"></script>
