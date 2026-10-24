@@ -22,7 +22,7 @@
     align-items: center;
     min-height: 44px;
     font-weight: 700;
-    color: var(--take-ink, #4b6132);
+    color: var(--take-ink);
     text-decoration: none;
 }
 
