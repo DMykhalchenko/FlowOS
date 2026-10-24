@@ -5886,4 +5886,7 @@ The links work for 24 hours, each of them once. Nothing happens to your account 
   <data name="StudioHome.HeroSectionsAria" xml:space="preserve">
     <value>Space sections</value>
   </data>
+  <data name="Account.Panel.Tagline" xml:space="preserve">
+    <value>Classes, students and space — in one place.</value>
+  </data>
 </root>
