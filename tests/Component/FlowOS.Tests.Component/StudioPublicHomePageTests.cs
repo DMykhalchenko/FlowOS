@@ -878,10 +878,9 @@ public sealed class StudioPublicHomePageTests : FlowOSTestContext
             var tiles = cut.FindAll(".pub-hero-tile");
             Assert.Equal(["Schedule", "Memberships", "Teachers"], tiles.Select(t => t.QuerySelector(".pub-hero-tile-label")!.TextContent.Trim()));
             Assert.Equal($"/s/{Slug}?sheet=sched", tiles[0].GetAttribute("href"));
-            Assert.Equal($"/s/{Slug}#sh-plans", tiles[1].GetAttribute("href"));
+            Assert.Equal($"/s/{Slug}?sheet=plans", tiles[1].GetAttribute("href"));
             Assert.Equal($"/s/{Slug}#sh-teachers", tiles[2].GetAttribute("href"));
-            // The tiles' targets exist on the page, so a tile never jumps nowhere.
-            Assert.Single(cut.FindAll("#sh-plans"));
+            // A tile never jumps nowhere: «Абонементи» opens its sheet (tested below), «Викладачі» jumps to its section.
             Assert.Single(cut.FindAll("#sh-teachers"));
         });
     }
@@ -943,6 +942,34 @@ public sealed class StudioPublicHomePageTests : FlowOSTestContext
         var cut = RenderPage(navigateTo: $"/s/{Slug}?sheet=sched", slots: [Slot(Guid.NewGuid())]);
 
         cut.WaitForAssertion(() => Assert.Single(cut.FindAll(".shs")));
+    }
+
+    // #8390 — the «Абонементи» sheet (board SpacePlans) opens on `?sheet=plans`, and only for a space that has plans. The control
+    // for the test below: without the parameter the page renders and no sheet does.
+    [Fact]
+    public void PlansSheet_IsNotThereWithoutTheQueryParameter()
+    {
+        var cut = RenderPage(plans: [Plan(Guid.NewGuid())]);
+
+        cut.WaitForAssertion(() => Assert.Single(cut.FindAll(".sh-shell")));
+        Assert.Empty(cut.FindAll(".shs"));
+    }
+
+    [Fact]
+    public void PlansSheet_OpensOnTheQueryParameter()
+    {
+        var cut = RenderPage(navigateTo: $"/s/{Slug}?sheet=plans", plans: [Plan(Guid.NewGuid())]);
+
+        cut.WaitForAssertion(() => Assert.Single(cut.FindAll(".shs")));
+    }
+
+    [Fact]
+    public void PlansSheet_IsNotThereForASpaceWithNoPlans()
+    {
+        var cut = RenderPage(navigateTo: $"/s/{Slug}?sheet=plans", slots: [Slot(Guid.NewGuid())]);
+
+        cut.WaitForAssertion(() => Assert.Single(cut.FindAll(".sh-shell")));
+        Assert.Empty(cut.FindAll(".shs"));
     }
 
     private sealed class FakeStudioPublicHomeClient(

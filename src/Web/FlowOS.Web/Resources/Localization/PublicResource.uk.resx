@@ -5814,6 +5814,9 @@
   <data name="StudioSheet.Free" xml:space="preserve">
     <value>безкоштовно</value>
   </data>
+  <data name="StudioSheet.TrialFirst" xml:space="preserve">
+    <value>Перше заняття</value>
+  </data>
   <data name="StudioSheet.Book" xml:space="preserve">
     <value>Записатися</value>
   </data>

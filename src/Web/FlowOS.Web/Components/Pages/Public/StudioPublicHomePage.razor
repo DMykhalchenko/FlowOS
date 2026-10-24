@@ -447,6 +447,10 @@ else
         {
             <StudioScheduleSheet Home="_home" Slug="@Slug" Day="@Day" />
         }
+        else if (Sheet == PlansSheet && _home.Plans.Count > 0)
+        {
+            <StudioPlansSheet Home="_home" Slug="@Slug" />
+        }
     </div>
 }
 
@@ -459,6 +463,7 @@ else
     // #8390 — the phone sheets are places in the URL (`?sheet=sched&day=2026-10-12`), so they open without the circuit and
     // can be shared; closing one is a link back to the bare page.
     private const string SchedSheet = "sched";
+    private const string PlansSheet = "plans";
     [SupplyParameterFromQuery(Name = "sheet")] public string? Sheet { get; set; }
     [SupplyParameterFromQuery(Name = "day")] public string? Day { get; set; }
 
@@ -520,7 +525,7 @@ else
                 new(SchedSheetHref, Localizer["StudioHome.ScheduleHeading"], "calendar", thisWeek),
             };
             if (_home.Plans.Count > 0)
-                sections.Add(new(SectionHref("sh-plans"), Localizer["StudioHome.PlansHeading"], "calendar", _home.Plans.Count));
+                sections.Add(new($"/s/{Slug}?sheet={PlansSheet}", Localizer["StudioHome.PlansHeading"], "calendar", _home.Plans.Count));
             if (_home.Conditions is { Groups.Count: > 0 })
                 sections.Add(new(SectionHref("sh-conditions-title"), Conditions["Conditions.Heading"], "calendar", Glyph: "i"));
             var teachers = _home.Teachers.Count + _home.RentingTeachersOrEmpty.Count;
@@ -712,16 +717,10 @@ else
         return local.ToString("d MMMM", CultureInfo.CurrentCulture);
     }
 
-    // «N занять» / «Безліміт» · «діє N днів» — exactly what MembershipPlan carries, nothing invented
-    // (spec → Абонементи, "the one thing they must not invent": no description, no per-visit price).
-    private string PlanTerms(MembershipPlanDto plan)
-    {
-        var visits = plan.IsUnlimited
-            ? Localizer["StudioHome.PlanUnlimited"].Value
-            : string.Format(CultureInfo.CurrentCulture, Localizer["StudioHome.PlanVisits"], plan.VisitCount);
-        var validity = string.Format(CultureInfo.CurrentCulture, Localizer["StudioHome.PlanValidity"], plan.ValidityDays);
-        return $"{visits} · {validity}";
-    }
+    // «N занять» / «Безліміт» · «строк дії: N дн.» — exactly what MembershipPlan carries, nothing invented
+    // (spec → Абонементи, "the one thing they must not invent": no description, no per-visit price). One formatter
+    // for this section and the «Абонементи» sheet.
+    private string PlanTerms(MembershipPlanDto plan) => StudioPlanTerms.For(plan, Localizer);
 
     // #5594 — Discounted always carries a positive DiscountedPriceKopecks (TenantTrialPolicy's own
     // Validate refuses Discounted with no price), so the amount is always available to format; Free

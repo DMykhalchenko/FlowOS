@@ -1,0 +1,89 @@
+/* SPDX-License-Identifier: Apache-2.0 */
+/* #8390 — the «Абонементи» sheet over the phone front door (board SpacePlans). Sizes are the board's own: a row 60px, name
+   15/600, the terms 10/700 uppercase in the take ink, the price a 36px tinted pill, the trial row 52px. Colours are the
+   sheet family of the theme, as in the schedule sheet. The frame is StudioSheetFrame's. */
+
+.spl-list {
+    margin: 12px 0 0;
+    padding: 0;
+    list-style: none;
+    border-top: 1px solid var(--line-soft);
+}
+
+.spl-row {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    min-height: 60px;
+    border-bottom: 1px solid var(--line-soft);
+}
+
+.spl-what {
+    flex: 1 1 0;
+    min-width: 0;
+}
+
+.spl-name,
+.spl-terms {
+    display: block;
+}
+
+.spl-name {
+    font-size: 15px;
+    font-weight: 600;
+}
+
+.spl-terms {
+    margin-top: 3px;
+    font-size: 10px;
+    font-weight: 700;
+    letter-spacing: 0.1em;
+    text-transform: uppercase;
+    color: var(--take-ink);
+}
+
+/* D19-B1 — an action in a sheet reads as a button: the tinted pill (the schedule sheet's `.shs-chip`). */
+.spl-price {
+    display: flex;
+    align-items: center;
+    height: 36px;
+    padding: 0 14px;
+    box-sizing: border-box;
+    border-radius: 18px;
+    background: color-mix(in srgb, var(--take-hi) 24%, transparent);
+    border: 1px solid color-mix(in srgb, var(--take) 60%, transparent);
+    color: var(--take-ink);
+    font-size: 13px;
+    font-weight: 700;
+    text-decoration: none;
+    white-space: nowrap;
+}
+
+.spl-price--inert {
+    background: transparent;
+    border-color: var(--line-1);
+    color: var(--sumi-2);
+}
+
+.spl-price:focus-visible {
+    outline: var(--focus-ring);
+    outline-offset: var(--focus-ring-offset);
+}
+
+.spl-trial {
+    display: flex;
+    align-items: center;
+    min-height: 52px;
+    margin: 0;
+    border-bottom: 1px solid var(--line-soft);
+    font-size: 15px;
+}
+
+.spl-trial-name {
+    flex: 1 1 0;
+}
+
+.spl-trial-value {
+    font-weight: 700;
+    color: var(--take-ink);
+}
