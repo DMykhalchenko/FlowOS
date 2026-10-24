@@ -17,7 +17,7 @@ public sealed class ServerErrorPageTests : FlowOSTestContext
         if (from is not null) cookies.Add($"flowos-error-from={Uri.EscapeDataString(from)}");
         if (cookies.Count > 0) http.Request.Headers.Cookie = string.Join("; ", cookies);
 
-        return Render<ServerErrorPage>(p => p.AddCascadingValue<HttpContext?>(http));
+        return Render<ServerErrorPage>(p => p.AddCascadingValue<HttpContext>(http));
     }
 
     [Fact]
