@@ -5850,4 +5850,151 @@
   <data name="StudioHome.HeroSectionsAria" xml:space="preserve">
     <value>Розділи простору</value>
   </data>
+  <data name="Home.TeacherEyebrow" xml:space="preserve">
+    <value>Викладачам · знання</value>
+  </data>
+  <data name="Home.TeacherTitle" xml:space="preserve">
+    <value>Учні йдуть за вами, а не за стінами студії</value>
+  </data>
+  <data name="Home.TeacherLede" xml:space="preserve">
+    <value>Ви ведете в кількох просторах, онлайн і в парку. FlowOS тримає ваших людей, розклад і гроші разом — хоч де ви сьогодні проводите заняття.</value>
+  </data>
+  <data name="Home.RoleNowHeading" xml:space="preserve">
+    <value>Як зараз</value>
+  </data>
+  <data name="Home.RoleAnswersHeading" xml:space="preserve">
+    <value>Як з FlowOS</value>
+  </data>
+  <data name="Home.RoleSoon" xml:space="preserve">
+    <value>незабаром</value>
+  </data>
+  <data name="Home.TeacherCta" xml:space="preserve">
+    <value>Почати як викладач</value>
+  </data>
+  <data name="Home.TeacherNow1" xml:space="preserve">
+    <value>Учні розкидані між студіями, Instagram і Telegram — бази немає</value>
+  </data>
+  <data name="Home.TeacherNow1Phone" xml:space="preserve">
+    <value>Учні розкидані між студіями й месенджерами</value>
+  </data>
+  <data name="Home.TeacherNow2" xml:space="preserve">
+    <value>Пішли зі студії — учні лишились у її списках</value>
+  </data>
+  <data name="Home.TeacherNow2Phone" xml:space="preserve">
+    <value>Пішли зі студії — учні лишились там</value>
+  </data>
+  <data name="Home.TeacherNow3" xml:space="preserve">
+    <value>Щоб вести, треба своя студія або довгі домовленості про зал</value>
+  </data>
+  <data name="Home.TeacherNow3Phone" xml:space="preserve">
+    <value>Щоб вести, потрібна своя студія</value>
+  </data>
+  <data name="Home.TeacherNow4" xml:space="preserve">
+    <value>Оплати в нотатках, нагадування вручну, хто прийде — невідомо</value>
+  </data>
+  <data name="Home.TeacherNow5" xml:space="preserve">
+    <value>Захворіли — шукаєте заміну по чатах</value>
+  </data>
+  <data name="Home.TeacherAnswer1Title" xml:space="preserve">
+    <value>Мої учні — ваші</value>
+  </data>
+  <data name="Home.TeacherAnswer1Text" xml:space="preserve">
+    <value>звʼязок «викладач — учень» живе у вас, не в студії; учні з усіх просторів і онлайн — в одному списку</value>
+  </data>
+  <data name="Home.TeacherAnswer1TextPhone" xml:space="preserve">
+    <value>усі простори й онлайн — один список</value>
+  </data>
+  <data name="Home.TeacherAnswer2Title" xml:space="preserve">
+    <value>Зал на годину</value>
+  </data>
+  <data name="Home.TeacherAnswer2Text" xml:space="preserve">
+    <value>вільні години в просторах за їхніми правилами оренди; запит в один дотик</value>
+  </data>
+  <data name="Home.TeacherAnswer2TextPhone" xml:space="preserve">
+    <value>вільні години в просторах</value>
+  </data>
+  <data name="Home.TeacherAnswer3Title" xml:space="preserve">
+    <value>Онлайн і на вулиці</value>
+  </data>
+  <data name="Home.TeacherAnswer3Text" xml:space="preserve">
+    <value>онлайн з будь-яким посиланням; виїзні події з адресою</value>
+  </data>
+  <data name="Home.TeacherAnswer3TextPhone" xml:space="preserve">
+    <value>будь-яке посилання, виїзні події з адресою</value>
+  </data>
+  <data name="Home.TeacherAnswer4Title" xml:space="preserve">
+    <value>Запис, оплата, нагадування</value>
+  </data>
+  <data name="Home.TeacherAnswer4TitlePhone" xml:space="preserve">
+    <value>Запис і оплата</value>
+  </data>
+  <data name="Home.TeacherAnswer4Text" xml:space="preserve">
+    <value>учні записуються й платять самі; черга, коли місць немає</value>
+  </data>
+  <data name="Home.TeacherAnswer4TextPhone" xml:space="preserve">
+    <value>учні записуються й платять самі</value>
+  </data>
+  <data name="Home.TeacherAnswer5Title" xml:space="preserve">
+    <value>Заміна ведучого</value>
+  </data>
+  <data name="Home.TeacherAnswer5Text" xml:space="preserve">
+    <value>попросіть колегу — учні дізнаються одразу</value>
+  </data>
+  <data name="Home.TeacherMockTitle" xml:space="preserve">
+    <value>Мої учні</value>
+  </data>
+  <data name="Home.TeacherMockSub" xml:space="preserve">
+    <value>усі простори й онлайн · 48</value>
+  </data>
+  <data name="Home.TeacherMockRow1" xml:space="preserve">
+    <value>Простір дихання · абонемент</value>
+  </data>
+  <data name="Home.TeacherMockMeta1" xml:space="preserve">
+    <value>41 раз</value>
+  </data>
+  <data name="Home.TeacherMockRow2" xml:space="preserve">
+    <value>онлайн · разово</value>
+  </data>
+  <data name="Home.TeacherMockMeta2" xml:space="preserve">
+    <value>нова</value>
+  </data>
+  <data name="Home.TeacherMockRow3" xml:space="preserve">
+    <value>Зал «Світло» · оренда</value>
+  </data>
+  <data name="Home.TeacherMockMeta3" xml:space="preserve">
+    <value>23 рази</value>
+  </data>
+  <data name="Home.TeacherMockRow4" xml:space="preserve">
+    <value>Йога в парку</value>
+  </data>
+  <data name="Home.TeacherMockMeta4" xml:space="preserve">
+    <value>запросити</value>
+  </data>
+  <data name="Home.TeacherMockNote" xml:space="preserve">
+    <value>Телефон учня ви бачите, лише якщо він сам відкрив.</value>
+  </data>
+  <data name="Home.TeacherMockIni1" xml:space="preserve">
+    <value>ІМ</value>
+  </data>
+  <data name="Home.TeacherMockName1" xml:space="preserve">
+    <value>Ірина Мороз</value>
+  </data>
+  <data name="Home.TeacherMockIni2" xml:space="preserve">
+    <value>ОТ</value>
+  </data>
+  <data name="Home.TeacherMockName2" xml:space="preserve">
+    <value>Оксана Ткач</value>
+  </data>
+  <data name="Home.TeacherMockIni3" xml:space="preserve">
+    <value>АШ</value>
+  </data>
+  <data name="Home.TeacherMockName3" xml:space="preserve">
+    <value>Анна Шевчук</value>
+  </data>
+  <data name="Home.TeacherMockIni4" xml:space="preserve">
+    <value>ЛК</value>
+  </data>
+  <data name="Home.TeacherMockName4" xml:space="preserve">
+    <value>Леся Коваленко</value>
+  </data>
 </root>
