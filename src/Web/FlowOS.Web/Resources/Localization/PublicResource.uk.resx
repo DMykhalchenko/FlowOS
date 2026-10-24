@@ -879,6 +879,15 @@
   <data name="StudioShop.OutOfStock" xml:space="preserve">
     <value>Немає в наявності</value>
   </data>
+  <data name="StudioShop.Lede" xml:space="preserve">
+    <value>Замовте тут — заберете на рецепції.</value>
+  </data>
+  <data name="StudioShop.InStock" xml:space="preserve">
+    <value>в наявності</value>
+  </data>
+  <data name="StudioShop.Left" xml:space="preserve">
+    <value>{0} шт.</value>
+  </data>
   <data name="Booking.PageTitleDefault" xml:space="preserve">
     <value>Запис на заняття — FlowOS</value>
   </data>
