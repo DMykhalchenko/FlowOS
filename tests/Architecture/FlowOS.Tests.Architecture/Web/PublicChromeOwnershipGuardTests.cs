@@ -71,7 +71,7 @@ public sealed class PublicChromeOwnershipGuardTests
 
         Assert.Contains("Home.razor", pages);
         Assert.Contains("PractitionerDirectoryPage.razor", pages);
-        Assert.Contains("LegalDocumentPage.razor", pages);
+        Assert.Contains("PricingPage.razor", pages);
 
         var layout = File.ReadAllText(Path.Combine(
             FindRepoRoot(), "src", "Web", "FlowOS.Web", "Components", "Layout", "LandingLayout.razor"));

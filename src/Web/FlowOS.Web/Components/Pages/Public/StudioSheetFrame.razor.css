@@ -3,6 +3,17 @@
    colour is the sheet family of the theme (--sheet-grad, --sumi*, --line*, --take*), so it follows the theme the way every
    other sheet does — the boards draw the light one only. */
 
+/* #8471 — every phone sheet is always in the page. Closed, the layer is hidden only once the sheet has slid out (`visibility` interpolates as
+   visible for the whole transition), open it shows at once; the slide is the one every sheet in the app uses (FlowSheetPanel: --dur-sheet, --ease-out). */
+.shs-layer {
+    visibility: hidden;
+    transition: visibility var(--dur-sheet);
+}
+
+.shs-layer[data-open="true"] {
+    visibility: visible;
+}
+
 .shs-scrim {
     position: fixed;
     inset: 0;
@@ -11,6 +22,12 @@
     backdrop-filter: blur(2px);
     /* #8457 — a drag on the scrim must not scroll the page behind the sheet. */
     touch-action: none;
+    opacity: 0;
+    transition: opacity var(--dur-sheet) var(--ease-out);
+}
+
+.shs-layer[data-open="true"] .shs-scrim {
+    opacity: 1;
 }
 
 .shs {
@@ -27,6 +44,20 @@
     color: var(--sumi);
     border-radius: 28px 28px 0 0;
     border-top: 1px solid var(--line);
+    transform: translateY(100%);
+    transition: transform var(--dur-sheet) var(--ease-out);
+}
+
+.shs-layer[data-open="true"] .shs {
+    transform: none;
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .shs-layer,
+    .shs-scrim,
+    .shs {
+        transition: none;
+    }
 }
 
 .shs--short {
