@@ -110,6 +110,16 @@
     text-align: right;
 }
 
+/* The space's own note on the alarm: a muted line under the rule, in the second-line size of a row (12px, the ink of «підвал»). */
+.scs-note {
+    padding: 6px 0 10px;
+    border-bottom: 1px solid var(--line-soft);
+    font-size: 12px;
+    line-height: 1.4;
+    color: var(--sumi-3);
+    overflow-wrap: anywhere;
+}
+
 .scs-missing {
     margin: 8px 0 0;
     font-size: 14px;

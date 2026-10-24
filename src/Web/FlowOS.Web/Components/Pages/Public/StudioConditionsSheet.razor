@@ -93,6 +93,10 @@
                 <span class="scs-what"><span class="scs-name">@Conditions["Conditions.Sheet.Rule"]</span></span>
                 <span class="scs-value">@rule</span>
             </li>
+            @if (AlarmNote is { } note)
+            {
+                <li class="scs-note">@note</li>
+            }
             @if (AlarmThreshold is { } threshold)
             {
                 <li class="scs-row">
@@ -106,7 +110,6 @@
 
 @code {
     private const string ShelterKey = "safety.shelter";
-    private const string LiftKey = "access.lift";
     private const string PauseAndShelter = "PauseAndShelter";
     private const string MetroKind = "Metro";
 
@@ -133,19 +136,11 @@
     // The threshold is a rule of «Пауза й укриття» only; the other two outcomes have none to state.
     private int? AlarmThreshold => Shelter is { ShelterOutcome: PauseAndShelter, ShelterTransferAfterMinutes: { } minutes } ? minutes : null;
 
-    // «Київ · 2 поверх» — the locality and, when the owner gave the lift a floor, the floor the place is on.
-    private string? AddressSecondLine
-    {
-        get
-        {
-            var parts = new List<string>(2);
-            if (!string.IsNullOrWhiteSpace(Home.AddressLocality))
-                parts.Add(Home.AddressLocality!);
-            if (Items.FirstOrDefault(i => i.Key == LiftKey)?.Floor is { } floor)
-                parts.Add(string.Format(Conditions["Conditions.Floor"].Value, floor));
-            return parts.Count > 0 ? string.Join(" · ", parts) : null;
-        }
-    }
+    // The owner's own words for the alarm — the space's declaration, drawn muted under the rule (owner 2026-10-24).
+    private string? AlarmNote => Shelter?.ShelterNote is { } note && !string.IsNullOrWhiteSpace(note) ? note.Trim() : null;
+
+    // The locality only: the board's «· 2 поверх» needs a floor field of the address itself, not the lift's (#8443).
+    private string? AddressSecondLine => string.IsNullOrWhiteSpace(Home.AddressLocality) ? null : Home.AddressLocality;
 
     private string? RouteUrl => StudioDirections.BuildAddressUrl(
         string.IsNullOrWhiteSpace(Home.AddressLocality) ? Home.StreetAddress : $"{Home.StreetAddress}, {Home.AddressLocality}");
