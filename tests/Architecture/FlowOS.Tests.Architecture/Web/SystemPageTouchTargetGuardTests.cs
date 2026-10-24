@@ -37,7 +37,6 @@ public sealed class SystemPageTouchTargetGuardTests
 
     [Theory]
     [InlineData("Errors/ForbiddenPage.razor.css")]
-    [InlineData("Errors/NotFoundPage.razor.css")]
     [InlineData("Errors/ServerErrorPage.razor.css")]
     public void ErrorPageAction_MeetsTouchTarget(string css)
     {
@@ -51,7 +50,6 @@ public sealed class SystemPageTouchTargetGuardTests
     // #2888 — feed-first IA has no dashboard: the 404/500 action must land on the feed home, never
     // the retired /admin/schedule route (redirects/gates for non-hosts and anon), and must not carry
     // the retired "dashboard" vocabulary (GoToDashboard → GoToFeed).
-    [InlineData("Errors/NotFoundPage.razor", "NotFound.GoToFeed")]
     [InlineData("Errors/ServerErrorPage.razor", "ServerError.GoToFeed")]
     public void ErrorPageAction_LandsOnFeed_NotRetiredDashboard(string razor, string localizationKey)
     {
@@ -60,6 +58,18 @@ public sealed class SystemPageTouchTargetGuardTests
         Assert.DoesNotContain("/admin/schedule", content);
         Assert.Contains(localizationKey, content);
         Assert.DoesNotContain("GoToDashboard", content);
+    }
+
+    [Theory]
+    // D32-E1 (DEC-292) — the 404 board's two actions are «Знайти заняття» (the catalogue) and «На головну»;
+    // both must meet the 44px touch target, and neither may point at the retired /admin/schedule.
+    [InlineData(".nf-primary")]
+    [InlineData(".nf-secondary")]
+    public void NotFoundAction_MeetsTouchTarget(string selector)
+    {
+        var rule = ExtractRuleBlock(Read("Errors/NotFoundPage.razor.css"), selector);
+        Assert.True(rule.Contains("min-height: 44px") || rule.Contains("min-height: 56px"), selector);
+        Assert.DoesNotContain("/admin/schedule", Read("Errors/NotFoundPage.razor"));
     }
 
     [Fact]

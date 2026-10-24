@@ -2347,13 +2347,31 @@
     <value>Сторінку не знайдено — FlowOS</value>
   </data>
   <data name="NotFound.Title" xml:space="preserve">
-    <value>Сторінку не знайдено</value>
+    <value>Такої сторінки немає</value>
   </data>
   <data name="NotFound.Body" xml:space="preserve">
-    <value>Сторінка, яку ви шукаєте, не існує або була переміщена.</value>
+    <value>Посилання з помилкою, або сторінку прибрали.</value>
   </data>
-  <data name="NotFound.GoToFeed" xml:space="preserve">
-    <value>До стрічки</value>
+  <data name="NotFound.HintSpace" xml:space="preserve">
+    <value>Простір — flowos.in.ua/s/</value>
+  </data>
+  <data name="NotFound.HintTeacher" xml:space="preserve">
+    <value>Викладач — flowos.in.ua/p/</value>
+  </data>
+  <data name="NotFound.HintName" xml:space="preserve">
+    <value>назва</value>
+  </data>
+  <data name="NotFound.HintHandle" xml:space="preserve">
+    <value>імʼя</value>
+  </data>
+  <data name="NotFound.HintBookings" xml:space="preserve">
+    <value>Свої записи — в «Актуальне» після входу</value>
+  </data>
+  <data name="NotFound.Find" xml:space="preserve">
+    <value>Знайти заняття</value>
+  </data>
+  <data name="NotFound.Home" xml:space="preserve">
+    <value>На головну</value>
   </data>
   <data name="PublicNotFound.PageTitle" xml:space="preserve">
     <value>Сторінку не знайдено — FlowOS</value>

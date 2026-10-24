@@ -1,0 +1,18 @@
+@* SPDX-License-Identifier: Apache-2.0 *@
+@inherits LayoutComponentBase
+
+@* D32-E — the 404/403/500 boards are one full-height screen, not AccountLayout's centred card:
+   the wordmark and the language pair share the top row, the content is left-aligned and its actions
+   sit at the foot. No theme toggle, on purpose: a dead-end failure surface is not the place for it
+   (#2683, #3850). *@
+<div class="err-shell">
+    <header class="err-top">
+        <a class="err-brand" href="/" aria-label="FlowOS">
+            <FlowWordmark Size="FlowWordmarkSize.Nav" />
+        </a>
+        <FlowLanguageSwitcher Separated="true" />
+    </header>
+    <main class="err-body">
+        @Body
+    </main>
+</div>
