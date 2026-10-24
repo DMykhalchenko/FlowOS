@@ -194,7 +194,7 @@ html:has(body .lp-root), body:has(.lp-root) {
    from 48rem the sheet is not drawn (display:none), so the lock is phone-only too. Here for the reason above —
    scoped CSS cannot reach html/body. */
 @media (max-width: 47.99rem) {
-    html:has(body .shs-scrim), body:has(.shs-scrim) {
+    html:has(body .shs-layer[data-open="true"]), body:has(.shs-layer[data-open="true"]) {
         overflow: hidden;
         overscroll-behavior: none;
     }

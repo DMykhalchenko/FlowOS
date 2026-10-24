@@ -12,7 +12,7 @@
    invented (spec → Абонементи). While booking is not open the price is a look, not a link (#3745: a validity window would
    start on the day the plan opened, not the day it was paid). *@
 
-<StudioSheetFrame Home="Home" Slug="@Slug" Title="@Localizer["StudioHome.PlansHeading"]" Short="true">
+<StudioSheetFrame Id="plans" Open="Open" Home="Home" Slug="@Slug" Title="@Localizer["StudioHome.PlansHeading"]" Short="true">
     <ul class="spl-list">
         @foreach (var plan in Home.Plans)
         {
@@ -44,6 +44,7 @@
 @code {
     [Parameter, EditorRequired] public StudioPublicHome Home { get; set; } = default!;
     [Parameter, EditorRequired] public string Slug { get; set; } = string.Empty;
+    [Parameter] public bool Open { get; set; }
 
     // The page's own rule for the trial line: only with classes to take it on, only when the policy is enabled.
     private string? TrialValue => Home.UpcomingSlots.Count > 0 && Home.Trial is { Enabled: true } trial
