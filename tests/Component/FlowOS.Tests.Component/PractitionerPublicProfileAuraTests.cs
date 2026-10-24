@@ -43,34 +43,27 @@ public sealed class PractitionerPublicProfileAuraTests : FlowOSTestContext
         public Task<bool> FollowsAnyoneAsync(PlatformActorId follower, CancellationToken cancellationToken) => Task.FromResult(false);
     }
 
+    // #8387 (D13-P4) — the hero's meta line names what the practitioner teaches; the nebula that used to
+    // paint the discipline's element behind an avatar is gone with the avatar (board PublicProfile).
     [Theory]
     [InlineData("wood")]
     [InlineData("fire")]
     [InlineData("earth")]
     [InlineData("metal")]
     [InlineData("water")]
-    public void AuraRenders_WithExpectedElementClass(string element)
+    public void HeroMeta_NamesTheDiscipline(string element)
     {
-        _client.Profile = MakeProfile("slug", element.Substring(0, 1).ToUpper() + element.Substring(1), element);
+        var discipline = element.Substring(0, 1).ToUpper() + element.Substring(1);
+        _client.Profile = MakeProfile("slug", discipline, element);
 
         var cut = Render<PractitionerPublicProfilePage>(p => p.Add(c => c.Slug, "slug"));
 
-        cut.WaitForAssertion(() =>
-            Assert.NotEmpty(cut.FindAll($".pub-aura--{element}")));
+        cut.WaitForAssertion(() => Assert.Contains(discipline, cut.Find(".pub-hero-meta").TextContent));
     }
 
-    [Fact]
-    public void AuraAbsent_WhenNoDisciplines()
-    {
-        _client.Profile = new PublicPractitionerProfileDto(
-            Guid.NewGuid(), Guid.NewGuid(), "Teacher", "slug", [], [], null);
 
-        var cut = Render<PractitionerPublicProfilePage>(p => p.Add(c => c.Slug, "slug"));
-
-        cut.WaitForAssertion(() => Assert.Empty(cut.FindAll(".pub-aura")));
-    }
-
-    // #2189: the Follow toggle is auth-gated — an anonymous viewer (no AuthState) never sees it.
+    // #2189: the Follow toggle is auth-gated — an anonymous viewer (no AuthState) never sees it. The hero
+    // itself renders (the positive half), or an empty result would pass for a page that failed to render.
     [Fact]
     public void FollowButton_Absent_WhenAnonymous()
     {
@@ -80,15 +73,15 @@ public sealed class PractitionerPublicProfileAuraTests : FlowOSTestContext
 
         cut.WaitForAssertion(() =>
         {
-            Assert.NotEmpty(cut.FindAll(".pub-plate"));      // toolbar renders
-            Assert.Empty(cut.FindAll(".pub-ak[aria-pressed]")); // but the Follow toggle does not
+            Assert.NotEmpty(cut.FindAll(".pub-hero-screen"));
+            Assert.Empty(cut.FindAll(".pub-hero-fav"));
         });
     }
 
     // #2450 — the Share key must actually do something (native share / clipboard copy), not silently
-    // no-op despite carrying the emphasized primary treatment.
+    // no-op. #8387 — it lives in the hero's transparent header now, as a glyph with an accessible name.
     [Fact]
-    public void ShareButton_InvokesTheShareModule_AndShowsCopiedFeedback()
+    public void ShareButton_InvokesTheShareModule()
     {
         _client.Profile = MakeProfile("slug", "Vinyasa", "wood");
         var shareModule = JSInterop.SetupModule($"./js/share.js?v={FlowOS.Web.AssetVersion.Current}");
@@ -96,17 +89,48 @@ public sealed class PractitionerPublicProfileAuraTests : FlowOSTestContext
 
         var cut = Render<PractitionerPublicProfilePage>(p => p.Add(c => c.Slug, "slug"));
 
-        cut.WaitForAssertion(() => Assert.NotEmpty(cut.FindAll(".pub-ak-prim")));
-        cut.Find(".pub-ak-prim").Click();
+        cut.WaitForAssertion(() => Assert.NotEmpty(cut.FindAll(".pub-hero-share")));
+        Assert.False(string.IsNullOrWhiteSpace(cut.Find(".pub-hero-share").GetAttribute("aria-label")));
+        cut.Find(".pub-hero-share").Click();
 
-        cut.WaitForAssertion(() => Assert.Contains("Copied", cut.Find(".pub-ak-prim").TextContent));
+        cut.WaitForAssertion(() => shareModule.VerifyInvoke("shareOrCopy"));
     }
 
-    // #2681 — the face on a practitioner's public page is the PERSON'S. The profile DTO no longer carries
-    // an avatar, so this asserts what actually has to be true now: the page resolves the person behind the
-    // profile (by its ActorId) and renders THAT photo.
+    // #8387 (D13-P1) — the hero opens on the photo the practitioner chose as the main one.
     [Fact]
-    public void ShowsAvatarImage_WhenThePersonBehindTheProfileHasAFace()
+    public void HeroPhoto_IsTheChosenDefault_WhenItIsInTheGallery()
+    {
+        _client.Profile = MakeProfile("slug", "Vinyasa", "wood") with
+        {
+            GalleryRefs = ["g.first", "g.chosen"],
+            DefaultGalleryRef = "g.chosen",
+        };
+
+        var cut = Render<PractitionerPublicProfilePage>(p => p.Add(c => c.Slug, "slug"));
+
+        cut.WaitForAssertion(() => Assert.Equal("/media/g.chosen", cut.Find(".pub-hero-photo").GetAttribute("src")));
+    }
+
+    // A default that is no longer in the gallery (deleted elsewhere) must not become a broken image: the
+    // hero falls back to the first photo.
+    [Fact]
+    public void HeroPhoto_FallsBackToTheFirstPhoto_WhenTheDefaultIsGone()
+    {
+        _client.Profile = MakeProfile("slug", "Vinyasa", "wood") with
+        {
+            GalleryRefs = ["g.first", "g.second"],
+            DefaultGalleryRef = "g.deleted",
+        };
+
+        var cut = Render<PractitionerPublicProfilePage>(p => p.Add(c => c.Slug, "slug"));
+
+        cut.WaitForAssertion(() => Assert.Equal("/media/g.first", cut.Find(".pub-hero-photo").GetAttribute("src")));
+    }
+
+    // The board's empty-photo state: a placeholder, never an <img> with nothing behind it. The person's own
+    // avatar is no longer drawn on the page (the board has none) but still feeds the share card (og:image).
+    [Fact]
+    public void HeroPhoto_ShowsThePlaceholder_WhenThereIsNoPhoto()
     {
         var actorId = Guid.NewGuid();
         _client.Profile = new PublicPractitionerProfileDto(
@@ -118,24 +142,9 @@ public sealed class PractitionerPublicProfileAuraTests : FlowOSTestContext
 
         cut.WaitForAssertion(() =>
         {
-            // #3947 — FlowAvatar clips the photo into the ring via an SVG <image href="/media/…">
-            // (Size=140/CorePortion=0.85, matching the profile-hero canon), not a separate <img> overlay.
-            var img = cut.Find("image");
-            Assert.Equal("/media/p.abc.def", img.GetAttribute("href"));
+            Assert.NotEmpty(cut.FindAll(".pub-hero-photo--none"));
+            Assert.Empty(cut.FindAll("img.pub-hero-photo"));
         });
-    }
-
-    // The other half of the same rule: a person with no face falls back to the letter avatar, never a
-    // broken <image>.
-    [Fact]
-    public void ShowsNoAvatarImage_WhenThePersonHasNoFace()
-    {
-        _client.Profile = MakeProfile("slug", "Vinyasa", "wood");
-
-        var cut = Render<PractitionerPublicProfilePage>(p => p.Add(c => c.Slug, "slug"));
-
-        cut.WaitForAssertion(() => Assert.NotEmpty(cut.FindAll(".pub-av-wrap")));
-        Assert.Empty(cut.FindAll("image"));
     }
 
     // #5452 — component-canon §4a's standalone foot-action dock: present only while there is a
@@ -166,8 +175,8 @@ public sealed class PractitionerPublicProfileAuraTests : FlowOSTestContext
 
         cut.WaitForAssertion(() =>
         {
-            Assert.NotEmpty(cut.FindAll(".pub-cta"));
-            Assert.Equal($"/s/synteza/book/{soonest}", cut.Find(".pub-cta-key").GetAttribute("href"));
+            Assert.NotEmpty(cut.FindAll(".pub-hero-book"));
+            Assert.Equal($"/s/synteza/book/{soonest}", cut.Find(".pub-hero-book").GetAttribute("href"));
         });
     }
 
@@ -186,12 +195,12 @@ public sealed class PractitionerPublicProfileAuraTests : FlowOSTestContext
 
         var cut = Render<PractitionerPublicProfilePage>(p => p.Add(c => c.Slug, "slug"));
 
-        cut.WaitForAssertion(() => Assert.NotEmpty(cut.FindAll(".pub-cta")));
+        cut.WaitForAssertion(() => Assert.NotEmpty(cut.FindAll(".pub-hero-book")));
 
         // #6745 — ".pub-session-when" is the row's lead fact, the same d MMM, HH:mm string the CTA names.
         var when = cut.Find(".pub-session-when").TextContent.Trim();
         Assert.NotEmpty(when);
-        Assert.Contains(when, cut.Find(".pub-cta-key").TextContent);
+        Assert.Contains(when, cut.Find(".pub-hero-book").TextContent);
     }
 
     private static readonly TrialClassPolicyResult FreeTrial = new(Enabled: true, TrialPricingMode.Free, DiscountedPriceKopecks: null);
@@ -332,7 +341,7 @@ public sealed class PractitionerPublicProfileAuraTests : FlowOSTestContext
         var cut = Render<PractitionerPublicProfilePage>(p => p.Add(c => c.Slug, "slug"));
 
         cut.WaitForAssertion(() => Assert.NotEmpty(cut.FindAll(".pub-shell")));
-        Assert.Empty(cut.FindAll(".pub-cta"));
+        Assert.Empty(cut.FindAll(".pub-hero-book"));
     }
 
     // #5496 — a busy practitioner's Sessions region stops at 5 rows on first render (measured on
@@ -404,7 +413,7 @@ public sealed class PractitionerPublicProfileAuraTests : FlowOSTestContext
         var cut = Render<PractitionerPublicProfilePage>(p => p.Add(c => c.Slug, "slug"));
 
         cut.WaitForAssertion(() =>
-            Assert.Equal($"/s/synteza/book/{soonest}", cut.Find(".pub-cta-key").GetAttribute("href")));
+            Assert.Equal($"/s/synteza/book/{soonest}", cut.Find(".pub-hero-book").GetAttribute("href")));
     }
 
     private sealed class FakePublicScheduleClient : IPublicScheduleClient
@@ -469,11 +478,10 @@ public sealed class PractitionerPublicProfileAuraTests : FlowOSTestContext
         });
     }
 
-    // #6835, canon §3b — the markup contract the overflow script measures. Follow and Share are PINNED
-    // (never fold) and keep their name when the script hides their caption; social keys are the
-    // hideable run; the toggle is in the DOM but `hidden` until the script finds keys that do not fit.
+    // #8387 — «Зв'язок» is a hero button that jumps to this region, and the region holds ONLY the social
+    // keys (Share moved to the hero header). The hero button is absent when there is nothing to jump to.
     [Fact]
-    public void ThePlate_IsAKeyRow_PinnedActionsKeepTheirName_AndTheToggleStartsHidden()
+    public void ContactSection_HoldsTheSocialKeys_AndTheHeroButtonJumpsToIt()
     {
         _client.Profile = MakeProfile("slug", "Hatha", "earth") with
         {
@@ -488,35 +496,16 @@ public sealed class PractitionerPublicProfileAuraTests : FlowOSTestContext
 
         cut.WaitForAssertion(() =>
         {
-            var plate = cut.Find(".pub-plate");
-            Assert.True(plate.HasAttribute("data-key-row"));
-
-            var share = plate.QuerySelector(".pub-ak-prim")!;
-            Assert.True(share.HasAttribute("data-key-pinned"));
-            Assert.False(string.IsNullOrWhiteSpace(share.GetAttribute("aria-label")));
-            Assert.Equal(share.GetAttribute("aria-label"), share.QuerySelector(".fkr-cap")!.TextContent.Trim());
-
-            var socials = plate.QuerySelectorAll(".pub-ak-social");
-            Assert.Equal(2, socials.Length);
-            Assert.All(socials, k =>
-            {
-                Assert.True(k.HasAttribute("data-key"));
-                Assert.False(k.HasAttribute("data-key-pinned"));
-                Assert.NotNull(k.QuerySelector(".fkr-cap"));
-            });
-
-            var toggle = plate.QuerySelector("[data-key-toggle]")!;
-            Assert.True(toggle.HasAttribute("hidden"));
-            Assert.Equal("false", toggle.GetAttribute("aria-expanded"));
-            Assert.Equal("pub-plate-keys", toggle.GetAttribute("aria-controls"));
-            Assert.Equal("pub-plate-keys", plate.Id);
-            Assert.Contains("{0}", toggle.GetAttribute("data-label-more"));
+            var section = cut.Find("#pub-contact");
+            Assert.Equal(2, section.QuerySelectorAll(".pub-ak-social").Length);
+            Assert.Empty(section.QuerySelectorAll(".pub-ak-prim"));
+            Assert.Contains(cut.FindAll(".pub-hero-section"), a => a.GetAttribute("href") == "/p/slug#pub-contact");
         });
     }
 
     // The control for the assertion above: the same page, the same render path, nothing configured — so
     // "renders two keys" cannot be an artefact of the keys rendering unconditionally. The positive half
-    // is in the same read: Share must still be there, or an empty result would pass for a plate that
+    // is in the same read: the hero must still be there, or an empty result would pass for a page that
     // failed to render at all.
     [Fact]
     public void SocialKeys_AbsentEntirely_WhenNoNetworkIsSet()
@@ -527,8 +516,10 @@ public sealed class PractitionerPublicProfileAuraTests : FlowOSTestContext
 
         cut.WaitForAssertion(() =>
         {
-            Assert.NotEmpty(cut.FindAll(".pub-plate .pub-ak-prim"));
+            Assert.NotEmpty(cut.FindAll(".pub-hero-share"));
             Assert.Empty(cut.FindAll(".pub-ak-social"));
+            Assert.Empty(cut.FindAll("#pub-contact"));
+            Assert.DoesNotContain(cut.FindAll(".pub-hero-section"), a => a.GetAttribute("href")!.EndsWith("#pub-contact"));
         });
     }
 
@@ -593,28 +584,6 @@ public sealed class PractitionerPublicProfileAuraTests : FlowOSTestContext
             Assert.False(string.IsNullOrWhiteSpace(key.GetAttribute("aria-label")));
             Assert.Contains("Instagram", key.GetAttribute("aria-label"));
             Assert.Equal("true", key.QuerySelector("svg")!.GetAttribute("aria-hidden"));
-        });
-    }
-
-    // The keys sit beside Share, and Share stays the emphasized one — the ruling put them next to it,
-    // not in place of it.
-    [Fact]
-    public void SocialKeys_SitBesideShare_WhichStaysEmphasized()
-    {
-        _client.Profile = MakeProfile("slug", "Hatha", "earth") with
-        {
-            SocialLinks = [new SocialLinkDto("Instagram", "https://instagram.com/daria")]
-        };
-
-        var cut = Render<PractitionerPublicProfilePage>(p => p.Add(c => c.Slug, "slug"));
-
-        cut.WaitForAssertion(() =>
-        {
-            var keys = cut.FindAll(".pub-plate > *").Select(e => e.ClassName ?? string.Empty).ToList();
-            var social = keys.FindIndex(c => c.Contains("pub-ak-social"));
-            var prim = keys.FindIndex(c => c.Contains("pub-ak-prim"));
-            Assert.True(social >= 0 && prim >= 0);
-            Assert.True(social < prim, "the social keys precede the emphasized Share key");
         });
     }
 

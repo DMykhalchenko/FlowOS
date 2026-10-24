@@ -1,0 +1,289 @@
+/* SPDX-License-Identifier: Apache-2.0 */
+/* PublicHero (#8387, board PublicProfile / D13-P1…P5) — one screen of photo with the subject written on it.
+   Dark in BOTH themes on purpose: the board fixes its colours to the photograph, not to the page theme, so
+   every colour is the --cover-* family (radzen-theme.css), which does not move with the theme.
+   100svh, not 100vh: the phone's address bar must not push the booking pill below the fold. */
+
+.pub-hero-screen {
+    position: relative;
+    height: 100svh;
+    min-height: 560px;
+    overflow: hidden;
+    color: var(--cover-ink);
+    background: radial-gradient(120% 70% at 62% 30%, var(--cover-1) 0%, var(--cover-2) 38%, var(--cover-3) 72%, var(--cover-4) 100%);
+}
+
+.pub-hero-photo {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+}
+
+.pub-hero-photo--none {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: flex-start;
+    gap: 8px;
+    padding-top: 230px;
+    color: color-mix(in srgb, var(--cover-ink) 55%, transparent);
+    font: 600 12px/1 var(--sans);
+    letter-spacing: .12em;
+    text-transform: uppercase;
+}
+
+.pub-hero-scrim {
+    position: absolute;
+    left: 0;
+    right: 0;
+    pointer-events: none;
+}
+
+.pub-hero-scrim--top {
+    top: 0;
+    height: 140px;
+    background: linear-gradient(color-mix(in srgb, var(--cover-dark) 45%, transparent), transparent);
+}
+
+.pub-hero-scrim--bottom {
+    bottom: 0;
+    height: min(430px, 56%);
+    background: linear-gradient(0deg, color-mix(in srgb, var(--cover-dark) 92%, transparent) 0%, color-mix(in srgb, var(--cover-dark) 60%, transparent) 45%, transparent 100%);
+}
+
+.pub-hero-bar {
+    position: absolute;
+    top: 0;
+    left: 0;
+    right: 0;
+    height: 56px;
+    display: flex;
+    justify-content: flex-end;
+    align-items: center;
+    padding: 0 6px 0 16px;
+    z-index: 2;
+}
+
+.pub-hero-share {
+    width: 44px;
+    height: 44px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    border: 0;
+    background: transparent;
+    color: var(--cover-ink);
+    cursor: pointer;
+}
+
+.pub-hero-sections {
+    position: absolute;
+    right: 16px;
+    bottom: 304px;
+    z-index: 2;
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+}
+
+.pub-hero-section {
+    display: flex;
+    align-items: center;
+    justify-content: flex-end;
+    gap: 8px;
+    color: var(--cover-ink);
+    text-decoration: none;
+}
+
+.pub-hero-section-label,
+.pub-hero-section-btn,
+.pub-hero-fav {
+    background: color-mix(in srgb, var(--cover-glass-base) 34%, transparent);
+    border: 1px solid color-mix(in srgb, var(--cover-ink) 28%, transparent);
+    backdrop-filter: blur(10px);
+    -webkit-backdrop-filter: blur(10px);
+}
+
+.pub-hero-section-label {
+    padding: 5px 10px;
+    border-radius: 10px;
+    font: 600 12px/1.2 var(--sans);
+    white-space: nowrap;
+}
+
+.pub-hero-section-btn {
+    position: relative;
+    width: 48px;
+    height: 48px;
+    box-sizing: border-box;
+    border-radius: 24px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+}
+
+.pub-hero-section-count {
+    position: absolute;
+    top: -4px;
+    right: -4px;
+    min-width: 18px;
+    height: 18px;
+    padding: 0 4px;
+    box-sizing: border-box;
+    border-radius: 9px;
+    background: var(--cover-ink);
+    color: var(--cover-sign-ink);
+    font: 700 11px/1 var(--sans);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+}
+
+.pub-hero-id {
+    position: absolute;
+    left: 16px;
+    right: 16px;
+    bottom: 112px;
+}
+
+.pub-hero-eyebrow {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0 .5em;
+    font: 700 11px/1.4 var(--sans);
+    letter-spacing: .14em;
+    text-transform: uppercase;
+    color: color-mix(in srgb, var(--cover-ink) 78%, transparent);
+}
+
+.pub-name {
+    margin: 4px 0 0;
+    font: 600 40px/1 var(--display);
+    color: var(--cover-ink);
+    overflow-wrap: anywhere;
+}
+
+.pub-hero-meta {
+    margin: 8px 0 0;
+    font-size: 14px;
+    color: color-mix(in srgb, var(--cover-ink) 86%, transparent);
+}
+
+/* D36-P4 — the phone head carries no numbers; DeskPublic shows the followers. */
+.pub-hero-followers {
+    display: none;
+    margin: 4px 0 0;
+    font-size: 13px;
+    color: color-mix(in srgb, var(--cover-ink) 70%, transparent);
+}
+
+@media (min-width: 768px) {
+    .pub-hero-followers {
+        display: block;
+    }
+}
+
+.pub-hero-actions {
+    position: absolute;
+    left: 16px;
+    right: 16px;
+    bottom: 22px;
+    z-index: 2;
+    display: flex;
+    align-items: center;
+    gap: 12px;
+}
+
+/* D13-L6 — the main action over a photo is tinted glass (the --take-glass family: green ≈40% + 14px blur +
+   a light 1px edge); a solid fill is used nowhere. */
+.pub-hero-book {
+    flex: 1 1 0;
+    min-width: 0;
+    height: 60px;
+    box-sizing: border-box;
+    border-radius: 30px;
+    background: var(--take-glass);
+    border: 1px solid var(--take-glass-border);
+    backdrop-filter: var(--take-glass-blur) saturate(1.2);
+    -webkit-backdrop-filter: var(--take-glass-blur) saturate(1.2);
+    box-shadow: 0 8px 22px color-mix(in srgb, var(--cover-dark) 35%, transparent);
+    color: var(--cover-ink);
+    text-decoration: none;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 1px;
+}
+
+.pub-hero-book-title {
+    font: 700 16px/1.2 var(--sans);
+}
+
+.pub-hero-book-when {
+    font: 500 12px/1.2 var(--sans);
+    opacity: .86;
+}
+
+.pub-hero-fav {
+    flex-shrink: 0;
+    min-width: 108px;
+    height: 60px;
+    padding: 0 18px;
+    box-sizing: border-box;
+    border-radius: 30px;
+    border-width: 1.5px;
+    border-color: color-mix(in srgb, var(--cover-ink) 60%, transparent);
+    color: var(--cover-ink);
+    font: 700 15px/1 var(--sans);
+    cursor: pointer;
+}
+
+.pub-hero-fav[aria-pressed="true"] {
+    background: color-mix(in srgb, var(--cover-ink) 22%, transparent);
+}
+
+.pub-hero-fav:disabled {
+    opacity: .6;
+    cursor: default;
+}
+
+.pub-hero-notice {
+    position: absolute;
+    left: 16px;
+    right: 16px;
+    bottom: 88px;
+    z-index: 2;
+}
+
+.pub-hero-brand {
+    position: absolute;
+    left: 0;
+    right: 0;
+    bottom: 4px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 4px;
+    z-index: 2;
+    font: 400 10px/1 var(--sans);
+    color: color-mix(in srgb, var(--cover-ink) 55%, transparent);
+    text-decoration: none;
+}
+
+/* The wordmark is a child component's <svg>, so it carries that component's scope, not this one's. */
+.pub-hero-brand ::deep svg {
+    height: 16px;
+    width: auto;
+}
+
+.pub-hero-section:focus-visible,
+.pub-hero-share:focus-visible,
+.pub-hero-book:focus-visible,
+.pub-hero-fav:focus-visible,
+.pub-hero-brand:focus-visible {
+    outline: 2px solid var(--cover-ink);
+    outline-offset: 3px;
+}

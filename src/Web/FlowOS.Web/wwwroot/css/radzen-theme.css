@@ -842,6 +842,10 @@
     --cover-4: #221e18;
     --cover-sign: #f4eee4;
     --cover-sign-ink: #2a2620;
+    /* #8387 — the same dark-in-both-themes family under a full-screen hero photo (PublicHero): the bases the
+       scrims and the glass are mixed from, so no component carries its own literal. */
+    --cover-dark: #14120e;
+    --cover-glass-base: #1e1b16;
 
     --consent-h: 0px;
     --consent-floor: max(env(safe-area-inset-bottom), 12px);

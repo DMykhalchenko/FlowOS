@@ -1,3 +1,4 @@
+using FlowOS.BuildingBlocks.Domain.Media;
 using FlowOS.Modules.Practitioner.Domain.ValueObjects;
 using FlowOS.BuildingBlocks.Domain.Platform;
 using FlowOS.Modules.Practitioner.Application.Queries;
@@ -42,5 +43,30 @@ public sealed class PublicPractitionerProfileDtoTests
         profile.SetPracticeSince(2026, new DateTimeOffset(2026, 10, 23, 0, 0, 0, TimeSpan.Zero));
 
         Assert.Equal(0, PublicPractitionerProfileDto.From(profile).YearsOfPractice(2026));
+    }
+
+    [Fact]
+    public void From_CarriesTheChosenDefaultGalleryPhoto()
+    {
+        var profile = AProfile();
+        var first = MediaRef.From("p.first");
+        var chosen = MediaRef.From("p.chosen");
+        profile.AddGalleryItem(first);
+        profile.AddGalleryItem(chosen);
+        profile.SetDefaultGalleryItem(chosen);
+
+        var dto = PublicPractitionerProfileDto.From(profile);
+
+        Assert.Equal("p.chosen", dto.DefaultGalleryRef);
+        Assert.Equal(["p.first", "p.chosen"], dto.GalleryRefs);
+    }
+
+    [Fact]
+    public void From_LeavesTheDefaultGalleryPhotoNull_WhenNoneIsChosen()
+    {
+        var profile = AProfile();
+        profile.AddGalleryItem(MediaRef.From("p.first"));
+
+        Assert.Null(PublicPractitionerProfileDto.From(profile).DefaultGalleryRef);
     }
 }
