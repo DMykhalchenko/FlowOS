@@ -1,1 +1,80 @@
 /* SPDX-License-Identifier: Apache-2.0 */
+/* Phone: boards Payments / PaymentsDark — a centred row, 28px between the labels, 40px high, a hairline under it.
+   The active tab is 16px/700 in ink, the others 13px/600 in the quiet ink. Each tab carries 8px of padding for its
+   hover underlay, so the gap between tabs is 12px and the labels still stand 28px apart. */
+.fgb {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 12px;
+    height: 40px;
+    box-sizing: border-box;
+    border-bottom: 1px solid var(--line-1);
+}
+
+.fgb-tab {
+    appearance: none;
+    background: none;
+    border: 0;
+    border-radius: 8px;
+    padding: 4px 8px;
+    position: relative;
+    display: inline-flex;
+    align-items: baseline;
+    gap: 4px;
+    font: 600 13px/1.2 var(--sans);
+    color: var(--sumi-2);
+    cursor: pointer;
+    white-space: nowrap;
+    transition: background-color var(--dur-hover) var(--ease-std), color var(--dur-hover) var(--ease-std), transform var(--dur-press) var(--ease-std);
+}
+
+/* A phone target is at least 44px (DEC-334): the bar is 40 tall, so the hit area reaches past it, drawing nothing. */
+.fgb-tab::after {
+    content: "";
+    position: absolute;
+    inset: -8px -2px;
+}
+
+.fgb-tab--active {
+    font-size: 16px;
+    font-weight: 700;
+    color: var(--sumi);
+}
+
+/* States (D41-S2 / V2): the quiet underlay on hover, press scale .98, the shared focus ring. */
+.fgb-tab:active { transform: scale(.98); }
+
+.fgb-tab:focus-visible {
+    outline: var(--focus-ring);
+    outline-offset: var(--focus-ring-offset);
+}
+
+@media (hover: hover) {
+    .fgb-tab:hover { background: var(--state-hover); }
+}
+
+.fgb-count {
+    font: 700 11px/1 var(--num);
+    color: var(--rose-ink);
+}
+
+/* Desktop: board DeskSpace — left-aligned under the space plate, no hairline, the active tab in the display serif. */
+@media (min-width: 1024px) {
+    .fgb {
+        justify-content: flex-start;
+        align-items: flex-end;
+        height: auto;
+        margin: 10px 0 0 -8px;
+        border-bottom: 0;
+    }
+
+    .fgb-tab { font-size: 15px; }
+
+    .fgb-tab--active {
+        font-family: var(--display);
+        font-size: 28px;
+        font-weight: 600;
+        line-height: 1;
+    }
+}

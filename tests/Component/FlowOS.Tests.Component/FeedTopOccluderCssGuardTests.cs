@@ -55,7 +55,7 @@ public sealed class FeedTopOccluderCssGuardTests
     }
 
     // The hairline belongs to FlowRing and fades at its ends. It used to be an identical `border-bottom`
-    // in BOTH consumers, which is why it could not fade — a border has no ends to taper (#2975).
+    // in both consumers (the feed has since dropped the ring for a text strip), which is why it could not fade — a border has no ends to taper (#2975).
     [Fact]
     public void RingHairline_LivesOnTheRing_AndFadesAtItsEnds()
     {
@@ -65,8 +65,7 @@ public sealed class FeedTopOccluderCssGuardTests
         Assert.Contains("linear-gradient", hairline);
         Assert.Contains("transparent", hairline);
 
-        foreach (var consumer in new[] { "FeedPage.razor.css", "SettingsShell.razor.css" })
-            Assert.DoesNotContain("border-bottom", RuleForRingIn(consumer));
+        Assert.DoesNotContain("border-bottom", RuleForRingIn("SettingsShell.razor.css"));
     }
 
     private static string RuleForRingIn(string consumerFile)

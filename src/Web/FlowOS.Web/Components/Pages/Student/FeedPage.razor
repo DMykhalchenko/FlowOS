@@ -79,7 +79,20 @@
     {
         @if (SpaceTabs.Count > 1 && SpaceTabs.Any(t => t.Id == _activeId))
         {
-            <FlowFeedGroupBar Tabs="SpaceTabs" ActiveId="@_activeId" OnActivate="ActivateAsync" />
+            @* The head of the space (boards Payments, DeskSpace): the plate of the space, the three tabs under it and, from 1024 px, «Створити заняття» at the right of the «Розклад» cell. *@
+            <header class="me-space-head">
+                <div class="me-space-head-main">
+                    @if (_tenantId is { } spaceTenant)
+                    {
+                        <SpacePlate Tenant="spaceTenant" />
+                    }
+                    <FlowFeedGroupBar Tabs="SpaceTabs" ActiveId="@_activeId" OnActivate="ActivateAsync" />
+                </div>
+                @if (_active?.AllowsCreate == true)
+                {
+                    <a class="me-feed-add me-space-add" href="@EventCreateRoute.Href(_tenantId is not null)">@Localizer["FeedAssist.Create.Title"]</a>
+                }
+            </header>
         }
         else
         {

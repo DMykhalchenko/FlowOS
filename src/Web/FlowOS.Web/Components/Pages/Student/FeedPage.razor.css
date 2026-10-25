@@ -44,7 +44,7 @@
    The general rule: a sticky stack whose offsets are hardcoded to a neighbour's height requires that
    neighbour's height to be FIXED. Otherwise one shrinking box silently dislocates every plate below it,
    and the symptom appears three surfaces away from its cause. */
-.me-shell ::deep .fr,
+.me-shell ::deep .me-space-head,
 .me-shell ::deep .ftb {
     flex: 0 0 auto;
 }
@@ -75,24 +75,58 @@
 /* The feed group-bar drum is a full-bleed top band — flush under the app header and to the
    shell edges, breaking out of the shell's top/side padding (child component → ::deep).
    Sticky keeps it pinned while feed content scrolls beneath it. */
-.me-shell ::deep .fr {
-    /* Flush under the header (see .me-shell): the shell has no top padding, so the ring already starts at
-       the content top regardless of how deeply FlowMasterDetail nests it — no cancel offset needed. */
+/* The head of the space (boards Payments / DeskSpace): the plate, the three tabs, and from 1024 px «Створити заняття». On a phone it is pinned
+   (74 px: the plate row 28 + the strip 40 + 6 above), opaque, and the search pins right under it; from 1024 px it scrolls away with the page —
+   the board draws it as part of the page, not as a band — and the search pins at the top. */
+.me-space-head {
     position: sticky;
     top: 0;
     z-index: 2;
-    /* Opaque plate (#2940): the drum is pulled up behind the ring, so a transparent band let the
-       scrolling rows — avatars and the :hover highlight — bleed THROUGH the ring. The search plate
-       below (.ftb) was already --paper-1 + z-index for exactly this reason; the ring band had neither.
-       z-index:2 keeps it above both the drum and the dots band (z-index:1) it sits flush against.
-       #2975 — the band's own background now carries the edge treatment (an opaque tone gradient, see
-       FlowRing.razor.css), so this no longer re-declares a flat --paper-1 over it. */
-    /* Thin band, SYMMETRIC padding so the tabs sit balanced (Smith 2026-07-07) — this ring-flush is
-       independent of the drum-vs-flat feed body, and the settings ring mirrors it (#2271/#2263). The
-       hairline separating it from what it pins over moved onto FlowRing itself (#2975) — it was the
-       same declaration in both consumers, and a border cannot be faded at its ends. */
-    padding-top: 5px;
-    padding-bottom: 5px;
+    box-sizing: border-box;
+    height: 74px;
+    padding-top: 6px;
+    background: var(--paper);
+}
+
+.me-space-head-main {
+    min-width: 0;
+}
+
+.me-space-head ::deep .sp-plate {
+    height: 28px;
+    margin: 0;
+    justify-content: center;
+}
+
+.me-space-add {
+    display: none;
+}
+
+@media (min-width: 1024px) {
+    .me-space-head {
+        position: static;
+        height: auto;
+        display: flex;
+        align-items: flex-end;
+        justify-content: space-between;
+        gap: 16px;
+        padding: 22px 22px 0;
+        background: none;
+    }
+
+    .me-space-head-main {
+        flex: 1 1 auto;
+    }
+
+    .me-space-head ::deep .sp-plate {
+        height: auto;
+        justify-content: flex-start;
+    }
+
+    .me-space-add {
+        display: inline-flex;
+        margin-top: 0;
+    }
 }
 
 /* The toolbar is an opaque --paper-1 plate; lift it above the drum (which is pulled up behind it via
@@ -103,16 +137,20 @@
        only the ring stayed (#1984). top = the ring's rendered height (.fr: 10px symmetric padding + a
        ~37px active cell ≈ 39px, per the ring-flush); a hair under so the two --paper-1 plates meet flush. */
     position: sticky;
-    /* Pins below BOTH the ring (top:0, ~38px) and the now-pinned indicator-dots band (~13px since #7218), so the
-       three plates stack flush with no gap (#2936). Was 39px — the ring height only — which left the
-       dots row (#2904) shoved between the ring and the search. */
-    top: 51px;
+    /* Pins flush under the space's head (74px on a phone); from 1024 px the head scrolls away and the search pins at the top. */
+    top: 74px;
     z-index: 1;
     /* Opaque plate so rows scrolling up vanish cleanly UNDER the search (the feed's top boundary);
        no drop-shadow — the drum no longer tucks under it, and shadow-for-depth is off-canon (§0.2).
        #2975 — opaque, and dissolving at its edges: the plate occludes at every pixel (what #2959's
        flat fill bought) while its tone reaches the page's before it ends (what #2959 gave up). */
     background: linear-gradient(90deg, var(--paper), var(--paper-1) 7%, var(--paper-1) 93%, var(--paper));
+}
+
+@media (min-width: 1024px) {
+    .me-shell ::deep .ftb {
+        top: 0;
+    }
 }
 
 /* Skeleton loading */
@@ -698,4 +736,25 @@ details.fd-ns-welcomed > .fd-ns { margin-top: 4px; }
 .me-feed-add:focus-visible {
     outline: var(--focus-ring);
     outline-offset: var(--focus-ring-offset);
+}
+
+/* Desktop, a detail open (boards DeskSpace, Actual): the head and the search stay in the list column; the panel is fixed beside them and runs the full height.
+   .fmd gives up its box so its master joins the shell's grid under the head. The children are other components' roots, so they are named under ::deep. */
+@media (min-width: 880px) {
+    .me-shell:has(.fmd-detail-open) {
+        display: grid;
+        grid-template-columns: minmax(0, 1fr) min(520px, calc(100% - 356px));
+        align-content: start;
+    }
+
+    .me-shell:has(.fmd-detail-open) .me-space-head,
+    .me-shell:has(.fmd-detail-open) ::deep .ftb,
+    .me-shell:has(.fmd-detail-open) ::deep .ff,
+    .me-shell:has(.fmd-detail-open) ::deep .fmd-master {
+        grid-column: 1;
+    }
+
+    .me-shell:has(.fmd-detail-open) ::deep .fmd {
+        display: contents;
+    }
 }

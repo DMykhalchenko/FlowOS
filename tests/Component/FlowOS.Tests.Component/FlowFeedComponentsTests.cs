@@ -15,57 +15,55 @@ public sealed class FlowFeedComponentsTests : FlowOSTestContext
     ];
 
     [Fact]
-    public void Ring_CentresActive_AndPeeksNeighbours()
+    public void Strip_RendersEveryTabAsPlainText_WithTheActiveOneMarked()
     {
         var cut = Render<FlowFeedGroupBar>(ps => ps
             .Add(p => p.Tabs, ThreeTabs)
             .Add(p => p.ActiveId, "schedule"));
 
-        Assert.Contains("fr-active", cut.Markup);
-        Assert.Contains("Розклад", cut.Markup);          // active centred
-        Assert.Contains("Актуальне", cut.Markup);        // prev peek (wraps)
-        Assert.Contains("Студія", cut.Markup);           // next peek
-        Assert.Contains("fr-prev", cut.Markup);
-        Assert.Contains("fr-next", cut.Markup);
+        var tabs = cut.FindAll(".fgb-tab");
+        Assert.Equal(["Актуальне", "Розклад", "Студія"], tabs.Select(t => t.QuerySelector(".fgb-label")!.TextContent));
+        var active = cut.FindAll(".fgb-tab--active");
+        Assert.Single(active);
+        Assert.Equal("Розклад", active[0].QuerySelector(".fgb-label")!.TextContent);
+        Assert.Equal("page", active[0].GetAttribute("aria-current"));
     }
 
+    // Owner 2026-10-22 (P0 «Оболочка», boards Payments / DeskSpace): the strip is three text tabs, not the ring carousel.
     [Fact]
-    public void Ring_SingleTab_HasNoPeeks()
-    {
-        var cut = Render<FlowFeedGroupBar>(ps => ps
-            .Add(p => p.Tabs, new[] { new FlowFeedTab("actual", "Актуальне", 1) })
-            .Add(p => p.ActiveId, "actual"));
-
-        Assert.Contains("fr-active", cut.Markup);
-        Assert.DoesNotContain("fr-peek", cut.Markup);
-    }
-
-    // #1984-adjacent regression: FlowFeedGroupBar forwarded ActiveId to FlowRing as `ActiveId="ActiveId"`
-    // (no @), which Razor compiles as the literal string "ActiveId" rather than the parameter's value.
-    // FlowRing's IndexOf never matched, so it silently fell back to index 0 — the ring always centred
-    // the *first* tab regardless of ActiveId, decoupled from whatever feed group was actually active.
-    // `Assert.Contains(label, cut.Markup)` in the test above doesn't catch this: all three labels are
-    // present in the markup (active + both peeks) regardless of which one is centred.
-    [Fact]
-    public void ActiveTab_IsTheOneCentredInTheRing_NotJustTheFirst()
+    public void Strip_IsNotTheRingCarousel()
     {
         var cut = Render<FlowFeedGroupBar>(ps => ps
             .Add(p => p.Tabs, ThreeTabs)
             .Add(p => p.ActiveId, "schedule"));
 
-        Assert.Equal("Розклад", cut.Find(".fr-active-label").TextContent);
-    }
-
-    // Owner 2026-10-22 (P0 «Оболочка»): the ring has no position-indicator dots — the strip is the space's three text tabs.
-    [Fact]
-    public void TheRing_DrawsNoPositionDots()
-    {
-        var cut = Render<FlowFeedGroupBar>(ps => ps
-            .Add(p => p.Tabs, ThreeTabs)
-            .Add(p => p.ActiveId, "schedule"));
-
-        Assert.NotEmpty(cut.FindAll(".fr-active-label"));     // the positive half: the ring IS on screen
+        Assert.NotEmpty(cut.FindAll(".fgb-tab"));     // the positive half: the strip IS on screen
+        Assert.Empty(cut.FindAll(".fr"));
         Assert.Empty(cut.FindAll(".fgb-dots"));
+    }
+
+    [Fact]
+    public void Strip_ShowsAnUnreadCount_OnlyWhenThereIsOne()
+    {
+        var cut = Render<FlowFeedGroupBar>(ps => ps
+            .Add(p => p.Tabs, ThreeTabs)
+            .Add(p => p.ActiveId, "schedule"));
+
+        Assert.Equal(["4", "2"], cut.FindAll(".fgb-count").Select(c => c.TextContent));
+    }
+
+    [Fact]
+    public void Strip_ActivatingATab_RaisesItsId()
+    {
+        string? raised = null;
+        var cut = Render<FlowFeedGroupBar>(ps => ps
+            .Add(p => p.Tabs, ThreeTabs)
+            .Add(p => p.ActiveId, "schedule")
+            .Add(p => p.OnActivate, id => raised = id));
+
+        cut.FindAll(".fgb-tab")[2].Click();
+
+        Assert.Equal("studio", raised);
     }
 
     // #2497 — the toolbar is SEARCH ONLY now. «Створити» used to live here and open its own scrim +
