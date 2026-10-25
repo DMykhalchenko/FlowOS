@@ -61,6 +61,8 @@
 .mn-list {
     display: flex;
     flex-direction: column;
+    /* #8468 — a notification that arrives on InboxChanged is inserted above; the browser holds the reading position. */
+    overflow-anchor: auto;
 }
 
 /* #2864 — a row now: the open action fills the width, the per-item mark-read control sits at the end. */
