@@ -109,6 +109,28 @@ public sealed class FlowMasterDetailTests : FlowOSTestContext
         Assert.Contains("min-height: 0", wide);
     }
 
+    // #8475 — with the rail on, an open detail is a side panel 16 px from the top, right and bottom of the
+    // window (DeskActual, DeskBooked, DeskStudents, DeskCalMonthDetail), and the list keeps the rest of the row.
+    [Fact]
+    public void RailOn_DetailIsAFixedPanelSixteenPixelsFromTheWindowEdges()
+    {
+        var path = Path.Combine(FindRepoRoot(),
+            "src", "Web", "FlowOS.Web", "Components", "Layout", "MainLayout.razor.css");
+        var css = File.ReadAllText(path);
+
+        var panel = Regex.Match(css,
+            @"\.flow-shell--rail ::deep \.fmd\.fmd-detail-open\.fmd-detail-open > \.fmd-detail\s*\{(?<body>[^}]*)\}");
+        Assert.True(panel.Success, "rail-on fixed side-panel rule not found in MainLayout.razor.css");
+        var body = panel.Groups["body"].Value;
+        Assert.Contains("position: fixed", body);
+        Assert.Contains("top: 16px", body);
+        Assert.Contains("right: 16px", body);
+        Assert.Contains("bottom: 16px", body);
+        Assert.Contains("width: 520px", body);
+
+        Assert.Matches(@"\.flow-shell--rail ::deep \.fmd\.fmd-detail-open\s*\{[^}]*padding-right: 536px", css);
+    }
+
     // ── Helpers ───────────────────────────────────────────────────────────────
 
     private static string ReadCss()
