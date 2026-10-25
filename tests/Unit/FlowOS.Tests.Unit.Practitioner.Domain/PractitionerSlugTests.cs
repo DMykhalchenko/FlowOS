@@ -175,6 +175,32 @@ public sealed class PractitionerSlugTests
         Assert.False(PractitionerSlug.LooksLikePhone(raw));
     }
 
+    [Theory]
+    [InlineData("admin")]
+    [InlineData("api")]
+    [InlineData("account")]
+    [InlineData("settings")]
+    public void From_RefusesAReservedAddress(string raw)
+    {
+        var ex = Assert.Throws<InvalidOperationException>(() => PractitionerSlug.From(raw));
+        Assert.Equal("practitioner.slug_reserved", ex.Message);
+    }
+
+    [Fact]
+    public void FromStored_ReadsAnExistingReservedSlugWithoutThrowing()
+    {
+        Assert.Equal("admin", PractitionerSlug.FromStored("admin").Value);
+    }
+
+    [Fact]
+    public void Create_WithAReservedDisplayName_GetsOpaqueSlug()
+    {
+        var profile = FlowOS.Modules.Practitioner.Domain.Aggregates.PractitionerProfile.Create(
+            new FlowOS.BuildingBlocks.Domain.Platform.PlatformActorId(Guid.NewGuid()), "Admin");
+
+        Assert.StartsWith("profile-", profile.Slug.Value);
+    }
+
     [Fact]
     public void Create_WithPhoneNumberAsDisplayName_GetsOpaqueSlug()
     {
