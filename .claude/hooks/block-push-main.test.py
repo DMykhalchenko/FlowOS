@@ -10,8 +10,12 @@ that the next author would reasonably type it.
 """
 
 import importlib.util
+import json
+import os
 import pathlib
+import subprocess
 import sys
+import tempfile
 
 _spec = importlib.util.spec_from_file_location(
     "block_push_main", pathlib.Path(__file__).with_name("block-push-main.py")
@@ -116,6 +120,117 @@ guard.decide("git push -u origin HEAD", "/repos/flowos-ops", recording_lookup)
 check(
     "branch is resolved from the command's cwd", seen.get("cwd") == "/repos/flowos-ops"
 )
+
+print("\nthe branch's PR (FlowOS#8511): a push after the merge is stranded")
+MERGED = [{"number": 8511, "state": "MERGED", "autoMergeRequest": None}]
+ARMED = [
+    {
+        "number": 7,
+        "state": "OPEN",
+        "autoMergeRequest": {"enabledAt": "x"},
+        "reviewDecision": "APPROVED",
+    }
+]
+ARMED_UNREVIEWED = [
+    {
+        "number": 7,
+        "state": "OPEN",
+        "autoMergeRequest": {"enabledAt": "x"},
+        "reviewDecision": "REVIEW_REQUIRED",
+    }
+]
+ARMED_CHANGES = [
+    {
+        "number": 7,
+        "state": "OPEN",
+        "autoMergeRequest": {"enabledAt": "x"},
+        "reviewDecision": "CHANGES_REQUESTED",
+    }
+]
+OPEN = [{"number": 7, "state": "OPEN", "autoMergeRequest": None}]
+looked_up = []
+
+
+def prs(result):
+    def lookup(branch, _cwd):
+        looked_up.append(branch)
+        return result
+
+    return lookup
+
+
+def verdict(command, result, branch_lookup=on_feature):
+    return guard.decide_pr_state(command, "/tmp", branch_lookup, prs(result))[0]
+
+
+check("push to a merged PR's branch is denied", verdict("git push", MERGED) == "deny")
+check("push to an armed, approved PR asks", verdict("git push", ARMED) == "ask")
+check("armed but awaiting review passes", verdict("git push", ARMED_UNREVIEWED) == "")
+check("armed with changes requested passes", verdict("git push", ARMED_CHANGES) == "")
+check("push to an open, unarmed PR passes", verdict("git push", OPEN) == "")
+check(
+    "push to a branch with no PR yet passes",
+    verdict("git push -u origin HEAD", []) == "",
+)
+check("an unreadable PR state fails open", verdict("git push", None) == "")
+check(
+    "a new PR on a reused branch name wins over the merged one",
+    verdict("git push", OPEN + MERGED) == "",
+)
+check("a non-push is never looked up", verdict("git status", MERGED) == "")
+
+looked_up.clear()
+verdict("git push origin fix/other-9", MERGED, on_main)
+check("an explicit branch is the one looked up", looked_up == ["fix/other-9"])
+looked_up.clear()
+verdict("git push origin HEAD:fix/remote-name-3", MERGED)
+check(
+    "a HEAD:name refspec looks up the remote name", looked_up == ["fix/remote-name-3"]
+)
+looked_up.clear()
+verdict("git push -u origin HEAD", MERGED, on_main)
+check("the PR of main is never consulted (decide() owns main)", looked_up == [])
+
+
+def run_hook(command, gh_output):
+    """Subprocess layer: the real main(), with a fake `gh` first on PATH."""
+    with tempfile.TemporaryDirectory() as bin_dir:
+        gh = os.path.join(bin_dir, "gh")
+        with open(gh, "w") as f:
+            # Fails unless the fields the decision reads are requested: a fake that prints any JSON
+            # whatever it was asked for let a missing reviewDecision pass review (#8545).
+            f.write(
+                '#!/bin/sh\ncase "$*" in\n*autoMergeRequest*reviewDecision*) ;;\n*) exit 1 ;;\nesac\n'
+                "cat <<'EOF'\n" + json.dumps(gh_output) + "\nEOF\n"
+            )
+        os.chmod(gh, 0o755)
+        env = dict(os.environ, PATH=bin_dir + os.pathsep + os.environ["PATH"])
+        return subprocess.run(
+            [
+                sys.executable,
+                str(pathlib.Path(__file__).with_name("block-push-main.py")),
+            ],
+            input=json.dumps({"tool_input": {"command": command}, "cwd": "/tmp"}),
+            capture_output=True,
+            text=True,
+            env=env,
+            timeout=20,
+        )
+
+
+done = run_hook("git push origin fix/thing-1", MERGED)
+check(
+    "main(): merged PR exits 2 with the reason on stderr",
+    done.returncode == 2 and "already merged" in done.stderr,
+)
+done = run_hook("git push origin fix/thing-1", ARMED)
+check(
+    "main(): armed, approved PR exits 0 and asks through the hook JSON",
+    done.returncode == 0
+    and json.loads(done.stdout)["hookSpecificOutput"]["permissionDecision"] == "ask",
+)
+done = run_hook("git push origin fix/thing-1", OPEN)
+check("main(): open unarmed PR is silent", done.returncode == 0 and done.stdout == "")
 
 print("\nfail-open on a malformed payload")
 check("empty command decides nothing", not blocked(""))

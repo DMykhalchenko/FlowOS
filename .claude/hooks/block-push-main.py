@@ -91,6 +91,92 @@ def current_branch(cwd):
         return ""
 
 
+def pushed_branch(segment, cwd, branch_lookup):
+    """The remote branch this push writes: `origin feat`, `origin HEAD:feat`, or the current branch."""
+    targets = push_targets(segment)
+    if len(targets) >= 2:
+        refspec = targets[-1].lstrip("+")
+        source, _, destination = refspec.partition(":")
+        if destination:
+            return destination
+        if source.upper() != "HEAD":
+            return source
+    return branch_lookup(cwd)
+
+
+def pull_requests(branch, cwd):
+    """The PRs whose head is `branch`, as gh reports them; None when that could not be read."""
+    try:
+        out = subprocess.run(
+            [
+                "gh",
+                "pr",
+                "list",
+                "--head",
+                branch,
+                "--state",
+                "all",
+                "--limit",
+                "5",
+                "--json",
+                "number,state,autoMergeRequest,reviewDecision",
+            ],
+            cwd=cwd or ".",
+            capture_output=True,
+            text=True,
+            timeout=8,
+        )
+        return json.loads(out.stdout) if out.returncode == 0 else None
+    except Exception:
+        return None
+
+
+def decide_pr_state(
+    command, cwd, branch_lookup=current_branch, pr_lookup=pull_requests
+):
+    """('deny' | 'ask' | '', message) for a push to a branch whose PR has already moved on.
+
+    A PR is armed for auto-merge when it opens and can land minutes after CI goes green, so a
+    commit pushed afterwards can be stranded (FlowOS#8511: the half of the definition of done
+    pushed after the merge never reached main). A prompt on every push did not look at the PR;
+    this does, and asks only where the PR says there is something to lose.
+    """
+    for segment in split_segments(command):
+        if not _PUSH_START.match(segment):
+            continue
+        branch = pushed_branch(segment, cwd, branch_lookup)
+        if not branch or branch in PROTECTED:
+            continue
+        prs = pr_lookup(branch, cwd)
+        if not prs:
+            continue  # unreadable or no PR yet: a guard that cannot see must not answer "stop"
+
+        opened = [pr for pr in prs if pr.get("state") == "OPEN"]
+        if opened:
+            # Armed alone is not a risk: every PR is armed at open, and one still waiting for review
+            # (or with changes requested) cannot merge before this push re-runs CI. Armed AND approved
+            # merges the moment CI is green, so a commit pushed now can land after the merge.
+            if (
+                opened[0].get("autoMergeRequest")
+                and opened[0].get("reviewDecision") == "APPROVED"
+            ):
+                return "ask", (
+                    f"PR #{opened[0]['number']} for '{branch}' is approved and armed for auto-merge: it merges as"
+                    " soon as CI is green, and this commit can land after it (FlowOS#8511). `flowos pr checks`"
+                    " shows where it stands; `gh pr merge <N> --disable-auto` holds it."
+                )
+            continue
+
+        merged = [pr for pr in prs if pr.get("state") == "MERGED"]
+        if merged:
+            return "deny", (
+                f"BLOCKED: PR #{merged[0]['number']} for '{branch}' is already merged, so this push would not"
+                " reach main (FlowOS#8511). Start the next layer from a fresh main:"
+                " `git switch main && git pull --ff-only`, then a new branch and `flowos pr open`."
+            )
+    return "", ""
+
+
 def decide(command, cwd, branch_lookup=current_branch):
     """(blocked, message). `branch_lookup` is injectable so tests need no real repo."""
     for segment in split_segments(command):
@@ -131,6 +217,23 @@ def main():
     if blocked:
         print(message, file=sys.stderr)
         return 2
+
+    verdict, message = decide_pr_state(command, cwd)
+    if verdict == "deny":
+        print(message, file=sys.stderr)
+        return 2
+    if verdict == "ask":
+        print(
+            json.dumps(
+                {
+                    "hookSpecificOutput": {
+                        "hookEventName": "PreToolUse",
+                        "permissionDecision": "ask",
+                        "permissionDecisionReason": message,
+                    }
+                }
+            )
+        )
     return 0
 
 
