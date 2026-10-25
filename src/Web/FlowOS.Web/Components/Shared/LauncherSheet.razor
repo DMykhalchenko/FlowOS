@@ -405,14 +405,18 @@ else
                 counts = await FeedStore.GetRingCountsAsync(actorId, tenant, [.. held]);
             }
             var name = await SpaceName.GetAsync(tenant, async t => (await StudioSettings.GetAsync(t, CancellationToken.None))?.Name);
-            (string Id, string Label)[] cells =
+            // The six chips of board Menu, in its order. A chip is a cell of the Host ring where one exists; two are not: the Host's «Розклад» is the studio cell in its «Усі» view (what the old
+            // /admin/schedule redirected to; `schedule` itself is a Teacher cell), and «Магазин» is the Shop category of settings (the catalogue left the feed, #6956). The id stays the chip's
+            // class (`mn-chip--schedule`, `--products`), which the stylesheet uses to show it on the desktop.
+            var studioHeld = held.Contains(FeedGroupPolicy.StudioId);
+            (string Id, string Label, string Href, bool Shown)[] cells =
             [
-                (FeedGroupPolicy.StudioId, Shared["Rail.Overview"].Value),
-                (FeedGroupPolicy.PaymentsId, Shared["Menu.Payments"].Value),
-                (FeedGroupPolicy.ScheduleId, Shared["Menu.Schedule"].Value),
-                (FeedGroupPolicy.MembershipsId, Shared["Menu.Memberships"].Value),
-                (FeedGroupPolicy.ClientsId, Shared["Rail.Students"].Value),
-                (FeedGroupPolicy.ProductsId, Shared["Rail.Shop"].Value),
+                (FeedGroupPolicy.StudioId, Shared["Rail.Overview"].Value, Group(FeedGroupPolicy.StudioId), studioHeld),
+                (FeedGroupPolicy.PaymentsId, Shared["Menu.Payments"].Value, Group(FeedGroupPolicy.PaymentsId), held.Contains(FeedGroupPolicy.PaymentsId)),
+                (FeedGroupPolicy.ScheduleId, Shared["Menu.Schedule"].Value, $"{Group(FeedGroupPolicy.StudioId)}&view={FeedGroupPolicy.ViewAll}", studioHeld),
+                (FeedGroupPolicy.MembershipsId, Shared["Menu.Memberships"].Value, Group(FeedGroupPolicy.MembershipsId), held.Contains(FeedGroupPolicy.MembershipsId)),
+                (FeedGroupPolicy.ClientsId, Shared["Rail.Students"].Value, Group(FeedGroupPolicy.ClientsId), held.Contains(FeedGroupPolicy.ClientsId)),
+                (FeedGroupPolicy.ProductsId, Shared["Rail.Shop"].Value, $"{FacetRoutes.Settings}?active={FlowOS.Web.Settings.SettingsTree.Shop}", true),
             ];
             // «власник · 2 зали» — the role from the claims and the halls from their own count. The board's third part («3 викладачі») has no reader yet: it is left out, not invented.
             List<string> sub = [];
@@ -424,7 +428,7 @@ else
             space = new(
                 name ?? Shared["Menu.Spaces"].Value,
                 ShellSpaceNameState.Monogram(name ?? Shared["Menu.Spaces"].Value),
-                [.. cells.Where(c => held.Contains(c.Id)).Select(c => new MenuChip(c.Id, c.Label, Group(c.Id), counts.GetValueOrDefault(c.Id), Attention: c.Id == FeedGroupPolicy.PaymentsId))],
+                [.. cells.Where(c => c.Shown).Select(c => new MenuChip(c.Id, c.Label, c.Href, c.Id is FeedGroupPolicy.ScheduleId or FeedGroupPolicy.ProductsId ? null : counts.GetValueOrDefault(c.Id), Attention: c.Id == FeedGroupPolicy.PaymentsId))],
                 sub.Count > 0 ? string.Join(" · ", sub) : null,
                 ownerWord);
         }

@@ -608,6 +608,22 @@ public sealed class LauncherSheetTests : FlowOSTestContext
         Assert.Contains("/me/feed?group=payments", cut.FindAll("a.mn-chip").Select(a => a.GetAttribute("href")));
     }
 
+    // #8526 — board Menu draws six chips; «Розклад» is the Host's studio cell in its «Усі» view and «Магазин» is the Shop category of settings, neither a ring cell of its own.
+    [Fact]
+    public void MenuBoard_AHostOwner_SeesAllSixChips_ScheduleAndShopLeadingWhereTheBoardSays()
+    {
+        MenuBoardOn();
+        GivenSpaceNamed("Простір Дихання");
+        var parameters = TeacherOrHost(FlowOS.Modules.Platform.Domain.Identity.FlowOSRoles.Host);
+        Services.GetRequiredService<ActiveFacetState>().SetFacet(AppFacet.Host);
+        var cut = Render(parameters);
+
+        cut.WaitForAssertion(() => Assert.Equal(6, cut.FindAll("a.mn-chip").Count));
+        var hrefs = cut.FindAll("a.mn-chip").Select(a => a.GetAttribute("href")).ToArray();
+        Assert.Contains("/me/feed?group=studio&view=all", hrefs);
+        Assert.Contains("/settings?active=shop", hrefs);
+    }
+
     // #8521 — the space is the person's, not the hat's: an owner wearing the Teacher hat still has the card and the studio's chips.
     [Theory]
     [InlineData(AppFacet.Teacher)]
