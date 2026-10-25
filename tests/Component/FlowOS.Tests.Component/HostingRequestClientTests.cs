@@ -3,7 +3,9 @@ using FlowOS.BuildingBlocks.Domain.Platform;
 using FlowOS.BuildingBlocks.Domain.Tenancy;
 using FlowOS.Modules.Practitioner.Application.Queries;
 using FlowOS.Modules.Scheduling.Application.Queries;
+using FlowOS.Modules.Scheduling.Application.Commands;
 using FlowOS.Modules.Scheduling.Domain.Entities;
+using FlowOS.Modules.Scheduling.Domain.ValueObjects;
 using FlowOS.Web.Practitioner;
 using FlowOS.Web.Scheduling;
 using Microsoft.Extensions.DependencyInjection;
@@ -135,5 +137,78 @@ public sealed class HostingRequestClientTests
         Assert.Equal("slot_hosting.not_found", confirm.Message);
         Assert.Equal("slot_hosting.not_found", decline.Message);
     }
-}
 
+    // #8266 c — «Надіслати студії» on a draft she reopened. The studio is the one the STORED draft names, so the askable check cannot be steered by the caller, and a refused send
+    // leaves her draft where it was.
+    private static readonly DateTimeOffset Start = DateTimeOffset.UtcNow.AddDays(2);
+
+    private static ScheduleSlot StoredDraft(PlatformActorId owner, TenantId studio) =>
+        ScheduleSlot.CreateHostingRequestDraft(owner, studio, "Гостьове заняття", new TimeRange(Start, Start.AddHours(1)), 10, "Hatha");
+
+    private static HostingRequestDraft Edited() =>
+        new("Гостьове заняття", Start, Start.AddHours(1), 10, "Hatha", null, null, FlowOS.BuildingBlocks.Domain.Online.ClassFormat.InPerson, null, null);
+
+    private static (HostingRequestClient Client, IScheduleSlotRepository Slots, ISlotHostingRequestRepository Requests) ClientWithDraft(ScheduleSlot draft, TenantId askableStudio)
+    {
+        var collabClient = Substitute.For<ICollaborationClient>();
+        collabClient.GetActiveCollaborationsAsync(Teacher, Arg.Any<CancellationToken>()).Returns([Collaboration(askableStudio.Value, "Студія")]);
+        var instructors = Substitute.For<IStudioInstructorRepository>();
+        instructors.GetByLinkedActorIdsAsync(Arg.Any<IReadOnlyList<PlatformActorId>>(), Arg.Any<CancellationToken>()).Returns([LinkedRosterEntry(askableStudio)]);
+        var slots = Substitute.For<IScheduleSlotRepository>();
+        slots.FindByIdAsync(draft.Id, Arg.Any<CancellationToken>()).Returns(draft);
+        var requests = Substitute.For<ISlotHostingRequestRepository>();
+
+        var services = new ServiceCollection();
+        services.AddSingleton(collabClient);
+        services.AddSingleton(instructors);
+        services.AddSingleton(slots);
+        services.AddSingleton(requests);
+        services.AddSingleton(TimeProvider.System);
+        services.AddScoped<GetOwnHostingRequestDraftHandler>();
+        services.AddScoped<ReviseHostingRequestDraftHandler>();
+        services.AddScoped<SendSlotHostingRequestFromDraftHandler>();
+        var client = new HostingRequestClient(services.BuildServiceProvider().GetRequiredService<IServiceScopeFactory>(), Microsoft.Extensions.Logging.Abstractions.NullLogger<HostingRequestClient>.Instance);
+        return (client, slots, requests);
+    }
+
+    [Fact]
+    public async Task SendingAReopenedDraft_ToAStudioNoLongerAskable_IsRefused_AndTheDraftIsLeftAlone()
+    {
+        var draft = StoredDraft(Teacher, TenantId.New());
+        var (client, slots, requests) = ClientWithDraft(draft, askableStudio: TenantId.New());
+
+        var ex = await Assert.ThrowsAsync<InvalidOperationException>(() =>
+            client.SendExistingRequestDraftAsync(Teacher, draft.Id.Value, Edited(), CancellationToken.None));
+
+        Assert.Equal(FlowOS.BuildingBlocks.Application.Errors.DomainErrorCodes.SlotHosting.StudioNotAskable, ex.Message);
+        await slots.DidNotReceive().RemoveAsync(Arg.Any<ScheduleSlot>(), Arg.Any<CancellationToken>());
+        await slots.DidNotReceive().SaveChangesAsync(Arg.Any<CancellationToken>());
+        await requests.DidNotReceive().AddAsync(Arg.Any<SlotHostingRequest>(), Arg.Any<CancellationToken>());
+    }
+
+    [Fact]
+    public async Task SendingSomeoneElsesDraft_ReadsAsNotFound()
+    {
+        var studio = TenantId.New();
+        var draft = StoredDraft(PlatformActorId.New(), studio);
+        var (client, slots, requests) = ClientWithDraft(draft, askableStudio: studio);
+
+        var ex = await Assert.ThrowsAsync<InvalidOperationException>(() =>
+            client.SendExistingRequestDraftAsync(Teacher, draft.Id.Value, Edited(), CancellationToken.None));
+
+        Assert.Equal("schedule.slot_not_found", ex.Message);
+        await requests.DidNotReceive().AddAsync(Arg.Any<SlotHostingRequest>(), Arg.Any<CancellationToken>());
+    }
+
+    [Fact]
+    public async Task SendingAReopenedDraft_ToTheStudioItNames_FilesTheRequest()
+    {
+        var studio = TenantId.New();
+        var draft = StoredDraft(Teacher, studio);
+        var (client, _, requests) = ClientWithDraft(draft, askableStudio: studio);
+
+        await client.SendExistingRequestDraftAsync(Teacher, draft.Id.Value, Edited(), CancellationToken.None);
+
+        await requests.Received(1).AddAsync(Arg.Is<SlotHostingRequest>(r => r.TenantId == studio), Arg.Any<CancellationToken>());
+    }
+}

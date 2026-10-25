@@ -564,6 +564,62 @@ public sealed class ScheduleSlot : IHasDomainEvents, INullableTenantOwned
         return slot;
     }
 
+    // #8266 c — the teacher reopens her «Чернетка» of a request and saves it again: the content is replaced in place, so the draft keeps its id, its owner and the studio asked. The
+    // same field rules CreateDraft applies, because a draft must never hold a value the door that made it would have refused. Raises nothing (DEC-373 item 2) and never opens for booking
+    // (item 3): the owner, the organiser and the status are not parameters. Changing the studio is a new draft, not a revision.
+    public void ReviseHostingRequestDraft(
+        string title,
+        TimeRange? timeRange,
+        int? capacity,
+        string? discipline,
+        long? priceKopecks,
+        string? description,
+        ClassFormat format,
+        string? meetingLink,
+        PaymentTerms? paymentTerms)
+    {
+        if (!IsHostingRequestDraft || Status != ScheduleSlotStatus.Draft || !CreationPending)
+            throw new InvalidOperationException("schedule.slot_not_a_hosting_request_draft");
+
+        EnsureFormatUnchanged(format);
+
+        if (string.IsNullOrWhiteSpace(title))
+            throw new InvalidOperationException("schedule.slot_title_required");
+
+        if (title.Length > 120)
+            throw new InvalidOperationException("schedule.slot_title_too_long");
+
+        if (!format.HasOnlinePart() && !string.IsNullOrWhiteSpace(meetingLink))
+            throw new InvalidOperationException("schedule.meeting_link_requires_online");
+
+        if (timeRange is { } given && !given.IsValid())
+            throw new InvalidOperationException("schedule.slot_invalid_time_range");
+
+        if (capacity is <= 0)
+            throw new InvalidOperationException("schedule.capacity_invalid");
+
+        if (priceKopecks < 0)
+            throw new InvalidOperationException("schedule.price_negative");
+
+        // Terms are never absent on a slot, so null here means «not given», not «reset»: the ones the draft already holds stay.
+        var resolvedTerms = paymentTerms ?? PaymentTerms;
+        resolvedTerms.EnsureValid();
+
+        var normalizedDescription = string.IsNullOrWhiteSpace(description) ? null : description.Trim();
+        if (normalizedDescription is { Length: > 2000 })
+            throw new InvalidOperationException("schedule.slot_description_too_long");
+
+        Title = title.Trim();
+        TimeRange = timeRange;
+        Capacity = capacity;
+        Discipline = string.IsNullOrWhiteSpace(discipline) ? null : discipline.Trim();
+        PriceKopecks = priceKopecks;
+        Description = normalizedDescription;
+        MeetingLink = string.IsNullOrWhiteSpace(meetingLink) ? null : FlowOS.BuildingBlocks.Domain.Online.MeetingLink.Create(meetingLink);
+        PaymentTerms = resolvedTerms;
+        Touch();
+    }
+
     // DEC-094 rule 1 / DEC-109 / DEC-249 item 6 — the ownership rules, shared by every door that mints a slot
     // (Create, the historical fixture, CreateDraft), now resolving BOTH the owner and the organiser so a
     // draft cannot be born with a pairing Create would have refused.
