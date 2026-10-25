@@ -218,9 +218,7 @@ genuinely distinct `/platform/*` carve-out (see below).
 | `/admin/schedule/new` | `Admin/Schedule/CreateSlotPage.razor` | `drill-in` | gate / auth |
 | `/admin/schedule/{SlotId:guid}/edit` | `Admin/Schedule/CreateSlotPage.razor` | `drill-in` | gate / auth |
 | `/admin/schedule/import` | `Scheduling/ImportSchedulePage.razor` | `drill-in` | gate / auth — a §4a **form** (batch create), not a list: see `pages/admin/schedule/import/spec.md`. Entry point is an assist row in the «Чернетки»/«Усі» sub-views of the «Розклад» feed cell (#6269; the «Заняття» cell until then). |
-| `/admin/bookings` | `Admin/Bookings/BookingListPage.razor` | redirect | → `/me/feed?group=bookings` — **folded into the «Бронювання» cell (#2536, epic #2473)** |
 | `/admin/bookings/new` | `Admin/Bookings/CreateBookingPage.razor` | `drill-in` | gate / auth |
-| `/admin/bookings/waitlist` | `Admin/Bookings/WaitlistPage.razor` | redirect | → `/me/feed?group=bookings&view=queue` — the «Черга» sub-view of «Бронювання» (#6268; was the standalone «Черга» cell, #2517, epic #2473). `?group=waitlist` still resolves through the permanent alias. |
 | `/admin/attendance` | `Admin/Attendance/AttendancePage.razor` | redirect | → `/calendar` — **retired, and NOT folded into a cell (#2527)**: it wrote the superseded `AttendanceRecord` model; attendance is marked on the class roster (ADR-0012's successor model). See `pages/admin/attendance/spec.md`. |
 | `/admin/crm` | `Admin/Crm/ClientListPage.razor` | redirect | → `/me/feed?group=clients` — **folded into the «Клієнти» cell (#2540 shipped the cell, #2613 finished the fold — epic #2473)** |
 | `/admin/crm/new` | `Admin/Crm/CreateClientPage.razor` | `drill-in` | gate / auth |
