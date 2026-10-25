@@ -5,7 +5,7 @@
 > | Section | Rows | Where / source |
 > |---|---|---|
 > | «Моє» | «Навчання», «Обране» | `?group=enrollments`, `?group=favorites` — those the person's roles open. «Мої викладачі» has a board (`MyTeachers`) and no page yet: **no row until the page exists** |
-> | «Мої простори» | the space card — monogram (first letters of the first two words of the name), the name, chips «Огляд · Оплати · Розклад · Абонементи · Учні · Магазин» with the count of the cell (`GetRingCountsAsync`; «Оплати» in the attention ink) | the name is read ONCE per circuit (`ShellSpaceNameState`, through `IStudioSettingsClient`'s own child scope — ADR-0014; `Invalidate()` for a rename, which has no UI path today) |
+> | «Мої простори» | the space card — monogram (first letters of the first two words of the name), the name, chips «Огляд · Оплати · Розклад · Абонементи · Учні · Магазин» with the count of the cell (`GetRingCountsAsync`; «Оплати» in the attention ink) | the name is read ONCE per circuit (`ShellSpaceNameState`, through `IStudioSettingsClient`'s own child scope — ADR-0014; `Invalidate()` for a rename, which has no UI path today) **The card follows the person's membership of the Host facet (`HoldsAsync`), not the active hat (#8521):** an owner wearing Teacher or Student still sees it, its chips read as the Host ring. |
 > | «+ Створити простір» | `/onboarding/host` | **only a person WITHOUT a space** (owner 2026-10-20, one space first — newer than the board, which draws it for an owner) |
 > | «Викладання» | «Учні» (a teacher without a space), «Публічна сторінка» `/p/{slug}`, «Виплати» `/practitioner/payments` | a practitioner profile; a teacher's «Огляд» has no destination today, so no row |
 > | «Інше» | «Налаштування» `/settings` | everyone |
