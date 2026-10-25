@@ -31,5 +31,5 @@
     color: var(--sumi-2);
     cursor: pointer;
 }
-.wtb-tpl:disabled { opacity: .4; cursor: default; }
+.wtb-tpl:disabled { cursor: default; color: var(--sumi-3); }
 .wtb-tpl:focus-visible { outline: 2px solid var(--take); outline-offset: 2px; }

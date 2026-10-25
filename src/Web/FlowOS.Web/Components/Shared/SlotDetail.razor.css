@@ -175,7 +175,7 @@
     cursor: pointer;
 }
 .sld-chip[aria-checked="true"] { border: 1.5px solid var(--take); color: var(--take-ink); }
-.sld-chip:disabled { opacity: .5; cursor: default; }
+.sld-chip:disabled { cursor: default; color: var(--sumi-3); }
 .sld-chip:focus-visible { outline: 2px solid var(--take); outline-offset: 2px; }
 
 .sld-pause-row {

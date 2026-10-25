@@ -246,8 +246,8 @@
 }
 
 .pub-hero-fav:disabled {
-    opacity: .6;
     cursor: default;
+    color: var(--sumi-3);
 }
 
 .pub-hero-notice {

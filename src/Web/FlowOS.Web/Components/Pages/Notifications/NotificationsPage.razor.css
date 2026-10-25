@@ -39,7 +39,7 @@
 @media (hover: hover) {
     .mn-mark-all:hover:not(:disabled) { background: var(--take-lo, rgba(94,122,63,.08)); }
 }
-.mn-mark-all:disabled { opacity: .4; cursor: default; }
+.mn-mark-all:disabled { cursor: default; color: var(--sumi-3); }
 
 .mn-day-heading {
     margin: 8px 0 0;

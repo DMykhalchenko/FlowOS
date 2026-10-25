@@ -521,7 +521,7 @@ a {
 }
 .auth-dock .adk:active { background: var(--state-press); }
 .auth-dock .adk:focus-visible { outline: var(--focus-ring); outline-offset: var(--focus-ring-inset); }
-.auth-dock .adk:disabled { opacity: .5; cursor: default; }
+.auth-dock .adk:disabled { color: var(--sumi-3); cursor: default; }
 @media (hover: hover) {
     .auth-dock .adk:disabled:hover { color: var(--sumi-3); background: transparent; }
 }

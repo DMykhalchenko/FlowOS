@@ -306,7 +306,7 @@
 .prd-key ~ .prd-key:has(~ .prd-key) { border-radius: 0; }
 
 .prd-follow[aria-pressed="true"] { color: var(--sumi-2); }
-.prd-key:disabled { opacity: .4; cursor: default; }
+.prd-key:disabled { cursor: default; color: var(--sumi-3); }
 
 @media (hover: hover) {
     .prd-key:hover:not(:disabled) { background: var(--take-lo); }

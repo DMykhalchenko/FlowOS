@@ -77,8 +77,8 @@
 }
 
 .ppl-more:disabled {
-    opacity: .45;
     cursor: default;
+    color: var(--sumi-3);
 }
 
 .ppl-show-more {
@@ -95,8 +95,8 @@
 }
 
 .ppl-show-more:disabled {
-    opacity: .45;
     cursor: default;
+    color: var(--sumi-3);
 }
 
 /* Assist rows sit between the filter and the list (#7154). */

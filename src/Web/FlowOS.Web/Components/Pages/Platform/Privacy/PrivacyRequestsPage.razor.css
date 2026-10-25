@@ -191,8 +191,9 @@
 }
 
 .pq-act:disabled {
-    opacity: .5;
     cursor: default;
+    color: var(--sumi-3);
+    background: transparent; border: var(--disabled-border);
 }
 
 /* ── inline resolve form (component-canon §4a) ──────────────────────────── */
@@ -266,8 +267,9 @@
 }
 
 .pq-key:disabled {
-    opacity: .5;
     cursor: default;
+    color: var(--sumi-3);
+    background: transparent; border: var(--disabled-border);
 }
 
 /* --take-dark, not --take: --ink-on-take on plain --take measures 3.7:1 (#3393). */

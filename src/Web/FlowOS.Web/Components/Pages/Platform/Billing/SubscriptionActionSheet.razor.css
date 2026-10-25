@@ -28,4 +28,4 @@
 .sas-key:active:not(:disabled) { color: var(--sumi); }
 .sas-primary { color: var(--ouchre-ink); }
 .sas-primary.sas-take { color: var(--take-ink); }
-.sas-key:disabled { opacity: .4; cursor: default; }
+.sas-key:disabled { cursor: default; color: var(--sumi-3); }

@@ -115,7 +115,7 @@
 }
 .end-box--pending:active { border-color: var(--take-ink, #4b6132); }
 .end-box--pending:focus-visible { outline: var(--focus-ring); outline-offset: var(--focus-ring-offset); }
-.end-box--pending:disabled { opacity: .4; cursor: default; }
+.end-box--pending:disabled { cursor: default; color: var(--sumi-3); }
 
 .end-row-title { color: var(--sumi); flex: 1; }
 .end-row-opt { color: var(--sumi-3); font-size: 12px; }

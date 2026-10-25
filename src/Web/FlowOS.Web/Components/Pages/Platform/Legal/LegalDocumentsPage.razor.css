@@ -186,8 +186,8 @@
 }
 
 .lg-add:disabled {
-    opacity: .5;
     cursor: default;
+    color: var(--sumi-3);
 }
 
 .lg-add:focus-visible {

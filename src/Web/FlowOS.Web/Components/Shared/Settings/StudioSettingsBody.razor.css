@@ -432,8 +432,8 @@
 }
 
 .ssb-logo-remove:disabled {
-    opacity: .5;
     cursor: progress;
+    color: var(--sumi-3);
 }
 
 @media (prefers-reduced-motion: reduce) {

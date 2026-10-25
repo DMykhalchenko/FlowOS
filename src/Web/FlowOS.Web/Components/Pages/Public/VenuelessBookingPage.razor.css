@@ -120,9 +120,9 @@
     }
 
     .vlb-btn:disabled {
-        opacity: .5;
         cursor: default;
-    }
+        color: var(--sumi-3);
+}
 
     .vlb-panel {
         text-align: center;
