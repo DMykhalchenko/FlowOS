@@ -1305,7 +1305,7 @@ else
             // «Особисто» (#7431, D21-O2): a draft of the teacher's own class has no tenant — the owner is the teacher, whom the draft command names.
             await ScheduleClient.CreateSlotDraftAsync(
                 wizard.IsSelf ? null : _tenantId.Value, wizard.Title.Trim(), actor, startUtc, endUtc, wizard.Seats,
-                discipline: null, wizard.IsSelf ? null : hallId, wizard.InstructorId, priceKopecks, description, format, meetingLink,
+                discipline: string.IsNullOrWhiteSpace(wizard.Discipline) ? null : wizard.Discipline.Trim(), wizard.IsSelf ? null : hallId, wizard.InstructorId, priceKopecks, description, format, meetingLink,
                 CancellationToken.None, paymentTerms: wizard.TermsForSave());
 
             Navigation.NavigateTo(wizard.IsSelf ? "/calendar" : "/admin/schedule");

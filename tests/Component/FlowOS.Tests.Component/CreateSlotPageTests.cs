@@ -2133,6 +2133,24 @@ public sealed class CreateSlotPageTests : FlowOSTestContext
         Assert.False(_scheduleClient.CreateCalled);
     }
 
+    // #8529 — the draft used to be saved with discipline: null, so a class whose discipline was chosen in the wizard was opened later
+    // from its sheet and refused with schedule.discipline_required. A draft keeps what was chosen; an empty field stays null (a draft may lack it).
+    [Theory]
+    [InlineData("Hatha", "Hatha")]
+    [InlineData("  Hatha ", "Hatha")]
+    [InlineData("", null)]
+    public async Task EventWizard_Draft_KeepsTheChosenDiscipline(string chosen, string? saved)
+    {
+        var (cut, host, _) = RenderWizardAs();
+        var model = SelfModel();
+        model.Discipline = chosen;
+
+        await cut.InvokeAsync(() => host.OnSaveDraft.InvokeAsync(model));
+
+        Assert.True(_scheduleClient.DraftCalled);
+        Assert.Equal(saved, _scheduleClient.LastDraftDiscipline);
+    }
+
     [Fact]
     public async Task EventWizardSelf_Publish_GoesThroughTheVenuelessCreate_WithTheAddress_AndNotTheStudios()
     {
@@ -3281,6 +3299,7 @@ public sealed class CreateSlotPageTests : FlowOSTestContext
         public FlowOS.Modules.Scheduling.Domain.ValueObjects.PaymentTerms? LastVenuelessTerms { get; private set; }
         public FlowOS.Modules.Scheduling.Domain.ValueObjects.PaymentTerms? LastVenuelessSeriesTerms { get; private set; }
         public PlatformActorId? LastDraftActor { get; private set; }
+        public string? LastDraftDiscipline { get; private set; }
 
         public Task<Guid> CreateSlotDraftAsync(TenantId? tenantId, string title, PlatformActorId? createdByActorId, DateTimeOffset? startUtc, DateTimeOffset? endUtc, int? capacity, string? discipline, Guid? hallId, Guid? instructorId, long? priceKopecks, string? description, ClassFormat format, string? meetingLink, CancellationToken cancellationToken, FlowOS.Modules.Scheduling.Domain.ValueObjects.PaymentTerms? paymentTerms = null)
         {
@@ -3290,6 +3309,7 @@ public sealed class CreateSlotPageTests : FlowOSTestContext
             LastDraftTerms = paymentTerms;
             LastDraftActor = createdByActorId;
             LastDraftTitle = title;
+            LastDraftDiscipline = discipline;
             LastDraftHallId = hallId;
             LastDraftFormat = format;
             LastDraftMeetingLink = meetingLink;
