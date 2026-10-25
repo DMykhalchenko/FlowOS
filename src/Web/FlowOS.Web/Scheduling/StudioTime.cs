@@ -155,9 +155,12 @@ public sealed class StudioTime : IScheduleTimeZone
     /// INSTANT, then shown in the studio's clock: <c>start.AddHours(1)</c> on wall times gave 03:00 and 04:00, which are the same instant that night.
     /// Reads the clock seam, so a test that pins the clock pins this too.
     /// </summary>
-    public (DateTime Start, DateTime End) NextFullHour()
+    public (DateTime Start, DateTime End) NextFullHour() => NextFullHour(UtcNow);
+
+    /// <summary>The same, from an instant the caller already holds: a page that validates against the real clock proposes from that same instant.</summary>
+    public (DateTime Start, DateTime End) NextFullHour(DateTimeOffset nowUtc)
     {
-        var local = ToDisplay(UtcNow).DateTime;
+        var local = ToDisplay(nowUtc).DateTime;
         var start = local.Date.AddHours(local.Hour + 1);
         if (_zone.IsInvalidTime(start)) start = start.AddHours(1);
 

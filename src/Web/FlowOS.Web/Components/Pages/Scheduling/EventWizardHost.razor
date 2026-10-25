@@ -122,7 +122,10 @@
 
     private WizardMode ShellMode => !_isEdit ? WizardMode.Create : _step >= StepCount ? WizardMode.EditOverview : WizardMode.EditStep;
 
-    private DateTime StudioNow => StudioClock.ToDisplay(DateTimeOffset.UtcNow).DateTime;
+    // One source for "now": the default start, the past-start check and Today all read it, so the three cannot disagree (a clock pinned for one of them was #8546).
+    private static DateTimeOffset NowUtc => DateTimeOffset.UtcNow;
+
+    private DateTime StudioNow => StudioClock.ToDisplay(NowUtc).DateTime;
 
     private DateOnly Today => DateOnly.FromDateTime(StudioNow);
 
@@ -130,7 +133,7 @@
     protected override void OnInitialized()
     {
         _isEdit = Existing is not null;
-        _model = Existing ?? Resume ?? EventWizardModel.CreateDefault(StudioClock);
+        _model = Existing ?? Resume ?? EventWizardModel.CreateDefault(StudioClock, NowUtc);
         _step = _isEdit ? StepCount : Resume is not null ? Math.Clamp(ResumeStep, 1, StepCount) : 1;
         _titles =
         [
