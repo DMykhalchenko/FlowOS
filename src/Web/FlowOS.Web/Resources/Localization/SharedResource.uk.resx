@@ -169,9 +169,6 @@
   <data name="Nav.Schedule" xml:space="preserve">
     <value>Розклад</value>
   </data>
-  <data name="Nav.Bookings" xml:space="preserve">
-    <value>Бронювання</value>
-  </data>
   <data name="Nav.Notifications" xml:space="preserve">
     <value>Сповіщення</value>
   </data>

@@ -39,7 +39,7 @@ public sealed class FeedSubViewTests
     [Fact]
     public void FoldSubViews_BothViewsBound_BecomeOneCellNamedAfterTheParent()
     {
-        var resolved = FeedGroupPolicy.Resolve([FlowOSRoles.Student, FlowOSRoles.Host]);
+        var resolved = FeedGroupPolicy.Resolve([FlowOSRoles.Student, FlowOSRoles.Teacher]);
         List<FeedGroup> bound =
         [
             Group(FeedGroupPolicy.PaymentsId, "Feed.GroupPayments", FeedRole.Payments),
@@ -62,7 +62,7 @@ public sealed class FeedSubViewTests
     [Fact]
     public void FoldSubViews_OnlyOneViewBound_LeavesACellWithNoAxis()
     {
-        var resolved = FeedGroupPolicy.Resolve([FlowOSRoles.Student, FlowOSRoles.Host]);
+        var resolved = FeedGroupPolicy.Resolve([FlowOSRoles.Student, FlowOSRoles.Teacher]);
         List<FeedGroup> bound =
         [
             Group(FeedGroupPolicy.BookingsId, "Feed.ViewBookingsAll", FeedRole.Bookings, FeedGroupPolicy.ViewAll),

@@ -297,17 +297,18 @@ public sealed class FeedGroupPolicyTests
         // #6956 −1 «Товари» (retired as a feed cell — shop catalogue moved to the `shop` settings category), 12 → 11.
         // #6954 −2 «Сторінки»/«Шляхи» (moved to the settings tree), 11 → 9.
         // #8500 −1 «Повідомлення» (retired as a feed cell, owner ruling 25.10), 9 → 8.
-        Assert.Equal(8, groups.Count);
+        // #8329 −1 «Бронювання» (with «Черга»; Teacher-only now, 21c §2.2), 8 → 7.
+        Assert.Equal(7, groups.Count);
+        Assert.DoesNotContain(FeedGroupPolicy.BookingsId, ids);
         Assert.Equal(
             [
                 // #7184 — one flat fan about «Оплати» (rank 0 here, as this host-only call carries no Student
-                // role and so no «Актуальне»): clients, bookings, memberships, host-leases to the left,
-                // studio, orders, practitioners to the right.
-                FeedGroupPolicy.PractitionersId, FeedGroupPolicy.OrdersId,
+                // role and so no «Актуальне»): host-leases, memberships, studio to the left,
+                // clients, orders, practitioners to the right.
+                FeedGroupPolicy.HostLeasesId, FeedGroupPolicy.MembershipsId,
                 FeedGroupPolicy.StudioId,
                 FeedGroupPolicy.PaymentsId,
-                FeedGroupPolicy.ClientsId, FeedGroupPolicy.BookingsId, FeedGroupPolicy.MembershipsId,
-                FeedGroupPolicy.HostLeasesId,
+                FeedGroupPolicy.ClientsId, FeedGroupPolicy.OrdersId, FeedGroupPolicy.PractitionersId,
             ],
             ids);
 
@@ -481,15 +482,12 @@ public sealed class FeedGroupPolicyTests
         Assert.DoesNotContain(groups, g => g.Id == FeedGroupPolicy.SpacesId);
     }
 
-    // #6268 — «Черга» folds into «Бронювання» as a sub-view (#6263 Principle B): one parent for both
-    // facets, unlike «Заняття»'s two — a queued client is the same demand-for-a-class fact whoever is
-    // reading it, so there is no Host/Teacher split to carry.
-    [Theory]
-    [InlineData(FlowOSRoles.Host)]
-    [InlineData(FlowOSRoles.Teacher)]
-    public void Resolve_Bookings_CarriesTheQueueSubView(string role)
+    // #6268 — «Черга» folds into «Бронювання» as a sub-view (#6263 Principle B). #8329 (21c §2.2) took the cell
+    // off the Host's ring: the studio's bookings and queue are seen in the class's detail.
+    [Fact]
+    public void Resolve_Bookings_CarriesTheQueueSubView()
     {
-        var cell = Assert.Single(FeedGroupPolicy.Resolve([FlowOSRoles.Student, role]), g => g.Id == FeedGroupPolicy.BookingsId);
+        var cell = Assert.Single(FeedGroupPolicy.Resolve([FlowOSRoles.Student, FlowOSRoles.Teacher]), g => g.Id == FeedGroupPolicy.BookingsId);
 
         Assert.NotNull(cell.SubViews);
         Assert.Equal(FeedGroupPolicy.ViewAll, cell.SubViews![0].ViewId);
@@ -518,12 +516,11 @@ public sealed class FeedGroupPolicyTests
     }
 
     [Fact]
-    public void Resolve_Bookings_HostDoesNotGetTheInterestSubView()
+    public void Resolve_Bookings_HostGetsNoBookingsCell()
     {
-        var cell = Assert.Single(FeedGroupPolicy.Resolve([FlowOSRoles.Student, FlowOSRoles.Host]), g => g.Id == FeedGroupPolicy.BookingsId);
-
-        Assert.Equal(2, cell.SubViews!.Count);
-        Assert.DoesNotContain(cell.SubViews!, v => v.Role == FeedRole.SessionInterest);
+        Assert.DoesNotContain(
+            FeedGroupPolicy.Resolve([FlowOSRoles.Student, FlowOSRoles.Host]),
+            g => g.Id == FeedGroupPolicy.BookingsId);
     }
 
     // #6237 (owner ruling 2026-09-30) — «Інтерес» folds into «Обране» as its SECOND sub-view, so the student's ring
@@ -561,14 +558,31 @@ public sealed class FeedGroupPolicyTests
         Assert.Equal((FeedGroupPolicy.StudioId, FeedGroupPolicy.ViewAll), FeedGroupPolicy.ResolveAlias(FeedGroupPolicy.SlotsId, null));
     }
 
-    // #6268 — one parent, so ResolveAlias is a single-candidate case, unlike Slots' two above.
+    // #6268, #8329 — the Teacher's queue first, the Host's «Розклад» second: the Host ring has no queue cell
+    // any more (21c §2.2), and the old link must land on the schedule rather than fall back to «Актуальне».
     [Fact]
-    public void ResolveAlias_Waitlist_NamesBookingsQueue()
+    public void ResolveAlias_Waitlist_NamesTheTeacherQueue_ThenTheHostSchedule()
     {
         Assert.Equal(
-            [(FeedGroupPolicy.BookingsId, FeedGroupPolicy.ViewQueue)],
+            [(FeedGroupPolicy.BookingsId, (string?)FeedGroupPolicy.ViewQueue), (FeedGroupPolicy.StudioId, (string?)FeedGroupPolicy.ViewAll)],
             FeedGroupPolicy.ResolveAliasCandidates(FeedGroupPolicy.WaitlistId, null));
         Assert.Equal((FeedGroupPolicy.BookingsId, FeedGroupPolicy.ViewQueue), FeedGroupPolicy.ResolveAlias(FeedGroupPolicy.WaitlistId, null));
+    }
+
+    [Fact]
+    public void ResolveAlias_Bookings_KeepsTheRequestedView_ThenFallsToTheHostSchedule()
+    {
+        Assert.Equal(
+            [(FeedGroupPolicy.BookingsId, (string?)FeedGroupPolicy.ViewInterest), (FeedGroupPolicy.StudioId, (string?)FeedGroupPolicy.ViewAll)],
+            FeedGroupPolicy.ResolveAliasCandidates(FeedGroupPolicy.BookingsId, FeedGroupPolicy.ViewInterest));
+    }
+
+    [Fact]
+    public void IsRetiredNotificationsGroup_IsTrueOnlyForTheRetiredId()
+    {
+        Assert.True(FeedGroupPolicy.IsRetiredNotificationsGroup("notifications"));
+        Assert.False(FeedGroupPolicy.IsRetiredNotificationsGroup(FeedGroupPolicy.BookingsId));
+        Assert.False(FeedGroupPolicy.IsRetiredNotificationsGroup(null));
     }
 
     // #6295 — one parent, same shape as Waitlist above: Spaces was Teacher-only, never a Host cell.
