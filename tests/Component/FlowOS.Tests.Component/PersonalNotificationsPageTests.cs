@@ -565,6 +565,63 @@ public sealed class PersonalNotificationsPageTests : FlowOSTestContext
         });
     }
 
+    // #8468 — a notification that arrives while the list is open shows up without leaving the page.
+    [Fact]
+    public async Task ANotificationArrivingWhileTheListIsOpen_AppearsOnItsInboxChangedSignal()
+    {
+        var actorId = Guid.NewGuid();
+        _notificationsClient.NotificationsByActor[actorId] =
+        [
+            new NotificationDto(
+                Guid.NewGuid(), NotificationChannel.Email.ToString(), "booking.confirmed",
+                $"actor:{actorId}", "booking:1", "Requested", DateTimeOffset.UtcNow, IsRead: false)
+        ];
+
+        var cut = RenderStudentPage(actorId);
+        cut.WaitForAssertion(() => Assert.Single(cut.FindAll("div.mn-card")));
+
+        _notificationsClient.NotificationsByActor[actorId] =
+        [
+            .. _notificationsClient.NotificationsByActor[actorId],
+            new NotificationDto(
+                Guid.NewGuid(), NotificationChannel.Email.ToString(), "booking.host_notified",
+                $"actor:{actorId}", "booking:2", "Requested", DateTimeOffset.UtcNow, IsRead: false)
+        ];
+
+        await LiveBroker.PublishAsync(
+            FlowOS.BuildingBlocks.Application.LiveSignals.LiveSignalScope.ForActor(new FlowOS.BuildingBlocks.Domain.Platform.PlatformActorId(actorId)),
+            new FlowOS.BuildingBlocks.Application.LiveSignals.LiveSignal(FlowOS.BuildingBlocks.Application.LiveSignals.LiveSignalKind.InboxChanged, Guid.NewGuid()),
+            CancellationToken.None);
+
+        cut.WaitForAssertion(() => Assert.Equal(2, cut.FindAll("div.mn-card").Count));
+    }
+
+    // A signal whose re-read fails must not turn a list the person is reading into the error screen.
+    [Fact]
+    public async Task AFailedReReadOnASignal_KeepsTheListThatWasShown()
+    {
+        var actorId = Guid.NewGuid();
+        _notificationsClient.NotificationsByActor[actorId] =
+        [
+            new NotificationDto(
+                Guid.NewGuid(), NotificationChannel.Email.ToString(), "booking.confirmed",
+                $"actor:{actorId}", "booking:1", "Requested", DateTimeOffset.UtcNow, IsRead: false)
+        ];
+
+        var cut = RenderStudentPage(actorId);
+        cut.WaitForAssertion(() => Assert.Single(cut.FindAll("div.mn-card")));
+
+        _notificationsClient.FailReads = true;
+        await LiveBroker.PublishAsync(
+            FlowOS.BuildingBlocks.Application.LiveSignals.LiveSignalScope.ForActor(new FlowOS.BuildingBlocks.Domain.Platform.PlatformActorId(actorId)),
+            new FlowOS.BuildingBlocks.Application.LiveSignals.LiveSignal(FlowOS.BuildingBlocks.Application.LiveSignals.LiveSignalKind.InboxChanged, Guid.NewGuid()),
+            CancellationToken.None);
+
+        cut.WaitForAssertion(() => Assert.True(_notificationsClient.ReadsAfterFailureWasSet > 0));
+        Assert.Single(cut.FindAll("div.mn-card"));
+        Assert.DoesNotContain("Something went wrong", cut.Markup);
+    }
+
     // A signed-in person with an actor and NO tenant — i.e. every student in the product. There is
     // deliberately no overload that adds a tenant claim: the page must not be able to depend on one again.
     private IRenderedComponent<CascadingValue<Task<AuthenticationState>>> RenderStudentPage(Guid actorId)
@@ -575,6 +632,11 @@ public sealed class PersonalNotificationsPageTests : FlowOSTestContext
             new Claim("platform_actor_id", actorId.ToString())
         ], "test"));
         var authState = Task.FromResult(new AuthenticationState(user));
+
+        // The page listens for THIS person's signals, so the circuit must know who is signed in.
+        Services.AddSingleton(new FlowOS.Web.LiveSignals.CircuitLiveSignals(
+            LiveBroker, new FixedAuthStateProvider(authState),
+            Microsoft.Extensions.Logging.Abstractions.NullLogger<FlowOS.Web.LiveSignals.CircuitLiveSignals>.Instance));
 
         // This suite is about «Події», the notification list; «Вхідні» opens on «Повідомлення» (#7459), so it asks for the tab the
         // way a link does.
@@ -591,11 +653,19 @@ public sealed class PersonalNotificationsPageTests : FlowOSTestContext
         public bool MarkReadCalled { get; private set; }
         public Guid? LastActorId { get; private set; }
         public List<Guid> MarkedOneIds { get; } = [];
+        public bool FailReads { get; set; }
+        public int ReadsAfterFailureWasSet { get; private set; }
 
         public Task<NotificationsAdminResult<IReadOnlyList<NotificationDto>>> GetMyNotificationsAsync(
             Guid actorId, CancellationToken cancellationToken)
         {
             LastActorId = actorId;
+            if (FailReads)
+            {
+                ReadsAfterFailureWasSet++;
+                throw new InvalidOperationException("read failed");
+            }
+
             NotificationsByActor.TryGetValue(actorId, out var notifications);
 
             return Task.FromResult(

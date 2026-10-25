@@ -48,6 +48,6 @@
     }
 
     .tcc-take:disabled {
-        opacity: .45;
         cursor: default;
-    }
+        color: var(--sumi-3);
+}

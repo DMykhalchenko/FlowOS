@@ -91,7 +91,7 @@
 }
 .pp-key:active { transform: translateY(1px); }
 .pp-key:focus-visible { outline: var(--focus-ring); outline-offset: var(--focus-ring-offset); }
-.pp-key:disabled { opacity: .6; cursor: default; }
+.pp-key:disabled { cursor: default; color: var(--sumi-3); background: transparent; border: var(--disabled-border); }
 
 /* Primary = add a passkey. The one lit key. */
 .pp-key-primary {

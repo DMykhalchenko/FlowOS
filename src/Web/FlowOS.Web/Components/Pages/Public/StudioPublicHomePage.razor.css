@@ -125,7 +125,7 @@
 }
 
 .sh-follow:focus-visible { outline: var(--focus-ring); outline-offset: var(--focus-ring-offset); border-radius: 6px; }
-.sh-follow:disabled { opacity: .4; cursor: default; }
+.sh-follow:disabled { cursor: default; color: var(--sumi-3); }
 .sh-follow[aria-pressed="true"] { color: var(--take-ink); }
 
 .sh-name {

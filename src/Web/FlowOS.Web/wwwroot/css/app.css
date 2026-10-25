@@ -521,7 +521,7 @@ a {
 }
 .auth-dock .adk:active { background: var(--state-press); }
 .auth-dock .adk:focus-visible { outline: var(--focus-ring); outline-offset: var(--focus-ring-inset); }
-.auth-dock .adk:disabled { opacity: .5; cursor: default; }
+.auth-dock .adk:disabled { color: var(--sumi-3); cursor: default; }
 @media (hover: hover) {
     .auth-dock .adk:disabled:hover { color: var(--sumi-3); background: transparent; }
 }
@@ -968,7 +968,7 @@ a {
     text-shadow: 0 0 8px var(--take-glow);
 }
 
-.opt-seg .opt-chip:disabled { opacity: .55; cursor: default; }
+.opt-seg .opt-chip:disabled { color: var(--sumi-3); cursor: default; }
 
 /* Hidden until something is selected: a Required picker with no value has no active segment. */
 .opt-seg-line {
@@ -1038,7 +1038,7 @@ a {
 }
 
 .flow-checkbox-disabled {
-    opacity: 0.55;
+    color: var(--sumi-3);
     cursor: default;
 }
 
@@ -1226,7 +1226,9 @@ a {
 }
 
 .flow-button:disabled {
-    opacity: 0.5;
+    background: transparent;
+    border: var(--disabled-border);
+    color: var(--sumi-3);
     box-shadow: none;
     cursor: default;
 }
@@ -1342,7 +1344,7 @@ a {
 }
 
 .flow-input:disabled {
-    opacity: 0.55;
+    color: var(--sumi-3);
     cursor: default;
 }
 

@@ -28,4 +28,4 @@
 .ss-key:active:not(:disabled) { color: var(--sumi); }
 .ss-primary { color: var(--ouchre-ink); }
 .ss-primary.ss-take { color: var(--take-ink); }
-.ss-key:disabled { opacity: .4; cursor: default; }
+.ss-key:disabled { cursor: default; color: var(--sumi-3); }

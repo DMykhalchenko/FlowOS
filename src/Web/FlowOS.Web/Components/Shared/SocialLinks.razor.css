@@ -123,8 +123,8 @@
 }
 
 .sl-act:disabled {
-    opacity: .5;
     cursor: default;
+    color: var(--sumi-3);
 }
 
 .sl-err {

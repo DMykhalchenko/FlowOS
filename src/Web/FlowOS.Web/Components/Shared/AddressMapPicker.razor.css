@@ -99,8 +99,8 @@
 }
 
 .amp-confirm:disabled {
-    opacity: .6;
     cursor: default;
+    color: var(--sumi-3);
 }
 
 .amp-confirm:focus-visible {

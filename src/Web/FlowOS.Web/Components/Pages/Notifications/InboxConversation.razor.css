@@ -57,7 +57,7 @@
     color: var(--sumi-2);
     cursor: pointer;
 }
-.ic-older:disabled { opacity: .4; cursor: default; }
+.ic-older:disabled { cursor: default; color: var(--sumi-3); }
 .ic-day { align-self: center; margin: 6px 0 2px; font: 600 12px var(--sans); color: var(--sumi-3); }
 
 .ic-msg { display: flex; flex-direction: column; max-width: 78%; }
@@ -109,7 +109,7 @@
     font: 600 18px var(--sans);
     cursor: pointer;
 }
-.ic-send:disabled { opacity: .4; cursor: default; }
+.ic-send:disabled { cursor: default; color: var(--sumi-3); background: transparent; border: var(--disabled-border); }
 .ic-send:focus-visible { outline: 2px solid var(--sumi); outline-offset: 2px; }
 
 .ic-refusal { margin: 0 14px 6px; font: 400 13px/1.4 var(--sans); color: var(--sumi); }

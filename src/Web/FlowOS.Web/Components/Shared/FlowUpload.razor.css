@@ -48,10 +48,10 @@
    renders unconditionally there, whatever the expression says. The label is the interactive surface, so this
    is where "you cannot press it" has to be true. */
 .fu-trigger--disabled {
-    opacity: .6;
     cursor: default;
     pointer-events: none;
     text-shadow: none;
+    color: var(--sumi-3);
 }
 
 /* #2933 — a custom trigger (`TriggerContent`, spec law 1a) carries none of the text trigger's chrome: the
@@ -252,6 +252,6 @@
 }
 
 .fu-crop-acts .fu-trigger:disabled {
-    opacity: .6;
     cursor: default;
+    color: var(--sumi-3);
 }
