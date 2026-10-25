@@ -1010,6 +1010,8 @@
     .fcal-shell--phone .fcal-dot--ownspace { background: var(--sumi-2); }
     .fcal-shell--phone .fcal-dot--attending { border: 1px solid var(--sumi-2); background: transparent; }
     .fcal-shell--phone .fcal-dot--following { border: 1.3px dashed var(--sumi-2); background: transparent; }
+    /* Board MyRequestsCalendar (#8266): the day of a request or an unsent draft of the author — a ring, 1.2px. */
+    .fcal-shell--phone .fcal-dot--request { border: 1.2px solid var(--sumi-2); background: transparent; }
 
     /* 22m (board CalendarMonthFollow): the key of the dots under the grid while «Стежу» is on — 12px, muted, wrapping; its dots are the board's 6px. */
     .fcal-shell--phone .fcal-plegend {
@@ -1071,6 +1073,56 @@
         font-size: 13px;
         font-weight: 700;
         color: var(--sumi);
+    }
+
+    /* Board MyRequestsCalendar (#8266): a pending request or a draft of the author — the class row's grid (time · title and line · state) with a DASHED chip for the state, so it never
+       reads as a class that is booked. It opens nothing yet (the next slice), so it is a plain row, not a link. */
+    .fcal-shell--phone .fcal-req {
+        display: grid;
+        grid-template-columns: 52px minmax(0, 1fr) auto;
+        column-gap: 12px;
+        align-items: center;
+        min-height: 52px;
+        padding: 6px 0;
+        box-sizing: border-box;
+        border-bottom: 1px solid color-mix(in srgb, var(--sumi) 13%, transparent);
+        color: var(--sumi);
+    }
+
+    .fcal-shell--phone .fcal-req-t { font-size: 17px; font-weight: 600; font-variant-numeric: tabular-nums; }
+    .fcal-shell--phone .fcal-req-t--none { color: var(--sumi-2); }
+    .fcal-shell--phone .fcal-req-b { min-width: 0; }
+
+    .fcal-shell--phone .fcal-req-n,
+    .fcal-shell--phone .fcal-req-s {
+        display: block;
+        white-space: nowrap;
+        overflow: hidden;
+        text-overflow: ellipsis;
+    }
+
+    .fcal-shell--phone .fcal-req-n { font-size: 15px; font-weight: 600; }
+    .fcal-shell--phone .fcal-req-s { font-size: 12px; color: var(--sumi-2); }
+
+    .fcal-shell--phone .fcal-req-chip {
+        display: inline-flex;
+        align-items: center;
+        height: 22px;
+        padding: 0 8px;
+        border-radius: 11px;
+        border: 1px dashed color-mix(in srgb, var(--sumi) 40%, transparent);
+        font-size: 11px;
+        font-weight: 700;
+        color: var(--sumi-2);
+        white-space: nowrap;
+    }
+
+    .fcal-shell--phone .fcal-req-note {
+        margin: 0;
+        padding: 12px 0 0;
+        font-size: 13px;
+        line-height: 1.45;
+        color: var(--sumi-2);
     }
 }
 

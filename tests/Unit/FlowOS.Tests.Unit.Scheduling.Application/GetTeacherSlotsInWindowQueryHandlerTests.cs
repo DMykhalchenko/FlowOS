@@ -56,6 +56,28 @@ public sealed class GetTeacherSlotsInWindowQueryHandlerTests
         Assert.Equal(Studio.Value, result.Single(r => r.Title == "Rented Hall").TenantId);
     }
 
+    // #8266 — her unsent draft of a request to a studio has its own place in «Календар» (GetMyHostingRequestsHandler); here it would be a second row for the same thing.
+    [Fact]
+    public async Task Handle_LeavesOutTheDraftOfARequestToAStudio_ButKeepsHerOrdinaryDraft()
+    {
+        var teacher = new PlatformActorId(Guid.NewGuid());
+        var slots = new FakeScheduleSlotRepository();
+        var create = new FlowOS.Modules.Scheduling.Application.Commands.CreateScheduleSlotDraftHandler(slots, new FakeHallRepository());
+        await create.HandleAsync(
+            new FlowOS.Modules.Scheduling.Application.Commands.CreateScheduleSlotDraftCommand(
+                null, "Request draft", teacher, Now.AddDays(1), Now.AddDays(1).AddHours(1), 10, "Hatha", null, Organizer: SlotOrganizer.HostStudio(Studio)),
+            CancellationToken.None);
+        await create.HandleAsync(
+            new FlowOS.Modules.Scheduling.Application.Commands.CreateScheduleSlotDraftCommand(
+                null, "Own draft", teacher, Now.AddDays(2), Now.AddDays(2).AddHours(1), 10, "Hatha", null),
+            CancellationToken.None);
+
+        var result = await new GetTeacherSlotsInWindowQueryHandler(slots, new FakeStudioInstructorRepository())
+            .HandleAsync(new GetTeacherSlotsInWindowQuery(teacher, From, To), CancellationToken.None);
+
+        Assert.Equal(["Own draft"], result.Select(r => r.Title).ToList());
+    }
+
     [Fact]
     public async Task Handle_TeacherWithNoRosterEntry_StillSeesOwnedSlots()
     {

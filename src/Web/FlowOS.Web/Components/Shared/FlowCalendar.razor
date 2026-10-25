@@ -3,6 +3,7 @@
 @using System.Globalization
 @using System.Text.Json
 @using FlowOS.Web.Feed
+@using FlowOS.Web.Scheduling
 @inject FlowOS.Web.Scheduling.StudioTime StudioTime
 @inject FlowOS.BuildingBlocks.Application.Releases.IReleaseFlagGate ReleaseGate
 @inject IStringLocalizer<PublicResource> Localizer
@@ -284,6 +285,11 @@
                             {
                                 <i class="fcal-dot fcal-dot--@role.ToString().ToLowerInvariant()"></i>
                             }
+                            @if (c.IsCurrentMonth && HasRequestOn(c.Date))
+                            {
+                                @* Board MyRequestsCalendar: a hollow dot on the day of a request or an unsent draft of the author (#8266). *@
+                                <i class="fcal-dot fcal-dot--request"></i>
+                            }
                         </span>
                     }
 
@@ -401,18 +407,32 @@
                make one, not for the list of the days after it. A day without classes says so and offers «+ Заняття на {date}» to whoever may create. The day sheet is not drawn there (CSS). *@
             var pickedMixes = FeedEyebrowPolicy.MixesStudios(pickedDay.Items.Cast<IEventFeedItem>());
             var (pickedWord, pickedDate) = ByDayParts(pickedDay.Date);
+            var pickedRequests = RequestsOn(pickedDay.Date);
+            var undated = UndatedRequests();
             <div class="fcal-bydays">
                 <section class="fcal-byday" aria-label="@ByDayLabel(pickedDay.Date)">
                     @* Board CalendarMonthEmpty (owner 2026-10-22, 11:25): over a day with no classes there is no header — the message IS the header. *@
-                    @if (pickedDay.Items.Count > 0)
+                    @if (pickedDay.Items.Count > 0 || pickedRequests.Count > 0)
                     {
                         <h3 class="fcal-byday-hdr"><span class="fcal-byday-word">@pickedWord</span><span class="fcal-byday-date">@pickedDate</span></h3>
                     }
+                    @{
+                        // The author's pending requests and dated drafts sit among the day's classes by their start (board MyRequestsCalendar).
+                        var nextRequest = 0;
+                    }
                     @foreach (var item in pickedDay.Items)
                     {
+                        @while (nextRequest < pickedRequests.Count && pickedRequests[nextRequest].StartUtc <= item.FeedTime)
+                        {
+                            @RequestRowOf(pickedRequests[nextRequest++], false)
+                        }
                         @DayRowOf(item, false, pickedMixes)
                     }
-                    @if (pickedDay.Items.Count == 0)
+                    @while (nextRequest < pickedRequests.Count)
+                    {
+                        @RequestRowOf(pickedRequests[nextRequest++], false)
+                    }
+                    @if (pickedDay.Items.Count == 0 && pickedRequests.Count == 0)
                     {
                         var dayName = pickedDay.Date.ToString("d MMMM", CultureInfo.CurrentUICulture);
                         var canCreateOnDay = CanCreateFromHeader && pickedDay.Date >= DateOnly.FromDateTime(StudioTime.Today);
@@ -428,6 +448,20 @@
                         </div>
                     }
                 </section>
+                @if (undated.Count > 0)
+                {
+                    <section class="fcal-byday" aria-label="@Localizer["Calendar.MyRequests.Undated"]">
+                        <h3 class="fcal-byday-hdr"><span class="fcal-byday-word">@Localizer["Calendar.MyRequests.Undated"]</span><span class="fcal-byday-date">@SavedOn(undated[0])</span></h3>
+                        @foreach (var draft in undated)
+                        {
+                            @RequestRowOf(draft, SavedDay(draft) != SavedDay(undated[0]))
+                        }
+                    </section>
+                }
+                @if (undated.Count > 0 || pickedRequests.Count > 0)
+                {
+                    <p class="fcal-req-note">@Localizer["Calendar.MyRequests.Note"]</p>
+                }
             </div>
         }
 
@@ -636,6 +670,11 @@
     // does not draw the value.
     [Parameter]
     public Func<DateTimeOffset, DateTimeOffset, Task<IReadOnlyList<TItem>>>? LoadFollowed { get; set; }
+
+    // #8266 — the author's own pending requests and unsent drafts (board MyRequestsCalendar), read with the month and drawn only on the phone behind Release.Calendar.MyRequests. Null = the host
+    // has none to offer. A failed read fails the calendar's load, so a person with a request never sees the calendar claim she has none.
+    [Parameter]
+    public Func<Task<IReadOnlyList<MyRequestRow>>>? LoadMyRequests { get; set; }
 
     [Parameter]
     public string EmptyMessage { get; set; } = string.Empty;
@@ -1191,6 +1230,46 @@
 
     private sealed record DayCell(DateOnly Date, bool IsCurrentMonth, bool IsToday, List<TItem> Items);
 
+    // ── #8266 — the author's requests and drafts (board MyRequestsCalendar) ───────────────────────────────
+    private IReadOnlyList<MyRequestRow> _myRequests = [];
+
+    private bool MyRequestsOn => PhoneBoards && LoadMyRequests is not null && ReleaseGate.IsEnabled(FlowOS.BuildingBlocks.Application.Releases.ReleaseFlags.CalendarMyRequests);
+
+    private DateOnly StudioDay(DateTimeOffset utc) => DateOnly.FromDateTime(StudioTime.ToDisplay(utc).Date);
+
+    private bool HasRequestOn(DateOnly day) => MyRequestsOn && _myRequests.Any(r => r.StartUtc is { } start && StudioDay(start) == day);
+
+    private IReadOnlyList<MyRequestRow> RequestsOn(DateOnly day) =>
+        MyRequestsOn ? [.. _myRequests.Where(r => r.StartUtc is { } start && StudioDay(start) == day).OrderBy(r => r.StartUtc)] : [];
+
+    // The drafts without a time, the one most recently saved first (owner 2026-10-22).
+    private IReadOnlyList<MyRequestRow> UndatedRequests() =>
+        MyRequestsOn ? [.. _myRequests.Where(r => r.StartUtc is null).OrderByDescending(r => r.UpdatedAt)] : [];
+
+    private DateOnly SavedDay(MyRequestRow row) => StudioDay(row.UpdatedAt);
+
+    private string SavedOn(MyRequestRow row) =>
+        string.Format(CultureInfo.CurrentUICulture, Localizer["Calendar.MyRequests.Saved"].Value, SavedDay(row).ToString("d MMMM", CultureInfo.CurrentUICulture));
+
+    // The row is not a link yet: the wizard on «Перевірка» and the request's own detail come in the next slice (#8266 c), and a row that opens nothing must not look like it does.
+    private RenderFragment RequestRowOf(MyRequestRow row, bool showSaved) => __builder =>
+    {
+        var pending = row.Kind == MyRequestKind.Pending;
+        var chip = Localizer[pending ? "Calendar.MyRequests.Pending" : "Calendar.MyRequests.Draft"].Value;
+        var sub = string.Format(CultureInfo.CurrentUICulture, Localizer[pending ? "Calendar.MyRequests.PendingSub" : "Calendar.MyRequests.DraftSub"].Value, row.StudioName);
+        if (showSaved)
+            sub = $"{sub} · {SavedOn(row)}";
+        var time = row.StartUtc is { } start ? StudioTime.ToDisplay(start).ToString("HH:mm", CultureInfo.InvariantCulture) : "—";
+        <div class="fcal-req" role="article" aria-label="@($"{row.Title}, {sub}, {chip}")">
+            <span class="fcal-req-t @(row.StartUtc is null ? "fcal-req-t--none" : null)" aria-hidden="true">@time</span>
+            <span class="fcal-req-b">
+                <span class="fcal-req-n">@row.Title</span>
+                <span class="fcal-req-s">@sub</span>
+            </span>
+            <span class="fcal-req-chip">@chip</span>
+        </div>
+    };
+
     private RenderFragment DayRowOf(TItem it, bool hideEyebrow, bool mixedStudios) => __builder =>
     {
         <CalendarDayRow Item="@it"
@@ -1561,7 +1640,10 @@
         _state = CalState.Loading;
         // C6d: the phone shows the month being loaded (its dates, no dots) while it loads and when the load fails, so the grid is the target month's, not the last one's.
         if (_mode == CalendarMode.Month && !RangeMode)
+        {
             _cells = BuildCells([]);
+            _myRequests = [];
+        }
         StateHasChanged();
         await _loadGate.WaitAsync();
         try
@@ -1591,6 +1673,10 @@
                     var items = await WithFollowedAsync(await LoadItems(from, to), from, to);
                     if (generation != _loadGeneration)
                         return;
+                    var requests = MyRequestsOn ? await LoadMyRequests!() : [];
+                    if (generation != _loadGeneration)
+                        return;
+                    _myRequests = requests;
                     _loaded = items;
                     _cells = BuildCells(Visible(_loaded));
                     await SelectTodayByDefaultAsync();

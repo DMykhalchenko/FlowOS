@@ -163,8 +163,6 @@ public sealed class OrphanedHandlerGuardTests
         // (registered together, same commit), so the reconciliation sweep is its real caller today, independent
         // of any UI. Only the START half has none yet.
         ["StartMonobankTerminalRefundHandler"] = "#6530 — T2P refund desk entry point (canon spec + mockup first), not yet built",
-        // #8265 — the author's reader for the board MyRequestsCalendar landed ahead of its view: the calendar draws it in #8266, which waits for the boards PR.
-        ["GetMyHostingRequestsHandler"] = "#8266 — the calendar view of request drafts and pending requests (board MyRequestsCalendar), after the boards PR",
 
         // TRC-ICAL-FEED-001 (#4398) — the public iCal feed epic is four vertical Tasks: Scheduling flag +
         // query (#4403), token issuance (#4404), the Web .ics endpoint (#4405, shipped —
