@@ -540,6 +540,15 @@
 
     .mn-chips {
         flex-wrap: nowrap;
+        gap: 6px;
+    }
+
+    /* DeskMenu draws the chip at 30 px / 12 px type, a pointer's size; at the phone's 44 px the three do not fit the 400 px sheet. */
+    .mn-chip {
+        min-height: 30px;
+        padding: 0 10px;
+        border-radius: 15px;
+        font-size: 12px;
     }
 
     .mn-chip--studio,
