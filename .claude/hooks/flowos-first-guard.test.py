@@ -14,8 +14,8 @@ must stay green.
 
 import importlib.util
 import json
-import pathlib
 import os
+import pathlib
 import subprocess
 import sys
 import tempfile
@@ -261,7 +261,12 @@ def _git_repo(tmp_path, ahead_on_main=0):
         # real repository instead of the throwaway one (flowos-ops#1679).
         env = {k: v for k, v in os.environ.items() if not k.startswith("GIT_")}
         return subprocess.run(
-            ["git", *a], cwd=tmp_path, check=True, capture_output=True, text=True, env=env
+            ["git", *a],
+            cwd=tmp_path,
+            check=True,
+            capture_output=True,
+            text=True,
+            env=env,
         )
 
     run("init", "-q", "-b", "main")
