@@ -27,6 +27,14 @@ public sealed class ContentMarkdownTests
     }
 
     [Fact]
+    public void ToSafeHtmlWithOutline_KeepsInlineCodeAndEmphasisInTheEntryText()
+    {
+        var (_, outline) = ContentMarkdown.ToSafeHtmlWithOutline("## The `data-cc-open` **button**");
+
+        Assert.Equal("The data-cc-open button", Assert.Single(outline).Text);
+    }
+
+    [Fact]
     public void ToSafeHtml_RendersList()
     {
         var html = ContentMarkdown.ToSafeHtml("- one\n- two");
