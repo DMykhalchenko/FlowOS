@@ -1632,12 +1632,6 @@
   <data name="MembershipPlan.Withdrawn" xml:space="preserve">
     <value>Знято з продажу</value>
   </data>
-  <data name="Feed.GroupNotifications" xml:space="preserve">
-    <value>Повідомлення</value>
-  </data>
-  <data name="Feed.NotificationsEmpty" xml:space="preserve">
-    <value>За цей період повідомлень немає.</value>
-  </data>
   <data name="NotificationStatus.Requested" xml:space="preserve">
     <value>У черзі</value>
   </data>

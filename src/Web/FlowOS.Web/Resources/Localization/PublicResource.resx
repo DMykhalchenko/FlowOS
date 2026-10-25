@@ -1629,12 +1629,6 @@ If you didn't create this account, you can ignore this message.</value>
   <data name="MembershipPlan.Withdrawn" xml:space="preserve">
     <value>Withdrawn</value>
   </data>
-  <data name="Feed.GroupNotifications" xml:space="preserve">
-    <value>Messages</value>
-  </data>
-  <data name="Feed.NotificationsEmpty" xml:space="preserve">
-    <value>No messages in this period.</value>
-  </data>
   <data name="NotificationStatus.Requested" xml:space="preserve">
     <value>Queued</value>
   </data>

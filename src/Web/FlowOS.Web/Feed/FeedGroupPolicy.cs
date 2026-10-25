@@ -37,7 +37,6 @@ public static class FeedGroupPolicy
     // SETTINGS). The «Товари» catalogue moved to the `shop` settings category; the id stays only as the redirect
     // alias key below (RetiredCatalogSettingsRedirects → TryResolveCatalogSettingsRedirect).
     public const string ProductsId = "products";
-    public const string NotificationsId = "notifications";
     // Retired as a cell by #6268 — now the «Черга» sub-view of «Бронювання». Kept only as an alias key.
     public const string WaitlistId = "waitlist";
     public const string OrdersId = "orders";
@@ -334,13 +333,8 @@ public static class FeedGroupPolicy
         // (TryResolveCatalogSettingsRedirect, honoured by FeedPage before the ring resolves). «Замовлення» below
         // STAYS a feed cell — an order is an occurrence, not a catalogue.
 
-        // «Повідомлення» — the studio's notification requests (#2514; renamed from «Сповіщення» #6266, so
-        // it stops sharing a word and a bell glyph with the header bell while naming the opposite
-        // direction — this cell is OUTBOUND, the bell is INCOMING). HOST ONLY, unlike «Сторінки» and
-        // «Шляхи» above: the retired /admin/notifications page gated on FlowOSRoles.Host, and the fold must not
-        // quietly widen who can see (or send) a studio's client notifications.
-        if (roles.Contains(FlowOSRoles.Host))
-            groups.Add(new FeedGroupDescriptor(NotificationsId, "Feed.GroupNotifications", AllowsCreate: false, FeedRole.Notifications));
+        // «Повідомлення» — the studio's notification requests — RETIRED as a feed cell (#8500, owner ruling 25.10): what
+        // arrives is in the bell, what was sent to whom for a class is in the class detail.
 
         // «Замовлення» — the studio's shop orders (#2520), replacing the retired /admin/shop/orders screen.
         // HOST ONLY since #6299.
@@ -470,7 +464,6 @@ public static class FeedGroupPolicy
         // #5246 ranked «Навчання» here; #6136 reverses #5246 and Resolve no longer emits EnrollmentsId (or
         // DiscoverId, below) for a Host facet at all, so both ids are removed from this rank list rather
         // than left as dead entries — see FeedGroupPolicy.Resolve's #6136 comment for the rationale.
-        NotificationsId,
         PractitionersId, FavoritesId,
         // #4646 — at the back edge: a lease is proposed occasionally, one of the lowest-frequency cells.
         // «pro-upgrade» used to close the list past this one (#3183); #6490 retired it as a ring cell
@@ -576,7 +569,7 @@ public static class FeedGroupPolicy
         Business:
         [
             StudioId, PractitionersId, ClientsId, BookingsId,
-            PaymentsId, MembershipsId, HostLeasesId, OrdersId, NotificationsId,
+            PaymentsId, MembershipsId, HostLeasesId, OrdersId,
         ],
         // «Сторінки»/«Шляхи» left the grid with their feed cells (#6954 — now settings catalogues).
         Last: []);

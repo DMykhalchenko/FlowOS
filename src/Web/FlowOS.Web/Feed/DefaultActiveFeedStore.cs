@@ -29,7 +29,6 @@ internal sealed class DefaultActiveFeedStore : IActiveFeedStore
     private readonly PaymentsFeedSource _payments;
     private readonly TeacherPaymentsFeedSource _teacherPayments;
     private readonly EnrollmentsFeedSource _enrollments;
-    private readonly NotificationsFeedSource _notifications;
     private readonly WaitlistFeedSource _waitlist;
     private readonly OrdersFeedSource _orders;
     private readonly MembershipsFeedSource _memberships;
@@ -75,7 +74,6 @@ internal sealed class DefaultActiveFeedStore : IActiveFeedStore
         PaymentsFeedSource payments,
         TeacherPaymentsFeedSource teacherPayments,
         EnrollmentsFeedSource enrollments,
-        NotificationsFeedSource notifications,
         WaitlistFeedSource waitlist,
         OrdersFeedSource orders,
         MembershipsFeedSource memberships,
@@ -114,7 +112,6 @@ internal sealed class DefaultActiveFeedStore : IActiveFeedStore
         _payments = payments;
         _teacherPayments = teacherPayments;
         _enrollments = enrollments;
-        _notifications = notifications;
         _waitlist = waitlist;
         _orders = orders;
         _memberships = memberships;
@@ -337,11 +334,6 @@ internal sealed class DefaultActiveFeedStore : IActiveFeedStore
                 // «Товари» (FeedRole.Products) RETIRED as a feed cell by #6956 — no descriptor is emitted and the
                 // catalogue lives in the `shop` settings category now (FeedGroupPolicy.TryResolveCatalogSettingsRedirect).
                 // «Замовлення» below STAYS a Pro-gated feed cell.
-                // A real window here (#2514): a notification IS an event — it was requested at an instant —
-                // so unlike products this cell has a clock to bound it by.
-                case FeedRole.Notifications when tenantId.HasValue:
-                    groups.Add(Bind(d, (from, to) => SafeLoadAsync("notifications", () => _notifications.GetAsync(tenantId.Value, from, to, CancellationToken.None))));
-                    break;
                 // #6294 — «Черга» and «Бронювання» below answer WHOSE bookings by the worn facet, the «Сторінки»
                 // split (#5013): Host reads the studio's, Teacher the classes the teacher owns or leads — with
                 // no tenant guard, because a teacher running venue-less classes has no tenant and is exactly

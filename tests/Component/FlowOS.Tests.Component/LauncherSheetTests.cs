@@ -115,7 +115,8 @@ public sealed class LauncherSheetTests : FlowOSTestContext
         // «Обране» left the Host grid (owner, 2026-09-30): 15 → 14.
         // #6956 retired «Товари» (shop catalogue → the `shop` settings category): 12 → 11 rendered tiles.
         // #6954 moved «Сторінки» and «Навчальні плани» into settings: 11 → 9.
-        Assert.Equal(9, hrefs.Count);
+        // #8500 retired «Повідомлення» as a feed cell (owner ruling 25.10): 9 → 8.
+        Assert.Equal(8, hrefs.Count);
         Assert.DoesNotContain($"/me/feed?group={FeedGroupPolicy.ContentId}", hrefs);
         Assert.DoesNotContain($"/me/feed?group={FeedGroupPolicy.LearningPathsId}", hrefs);
         Assert.DoesNotContain($"/me/feed?group={FeedGroupPolicy.MembershipPlansId}", hrefs);
@@ -171,7 +172,7 @@ public sealed class LauncherSheetTests : FlowOSTestContext
             [FeedGroupPolicy.StudioId, FeedGroupPolicy.PractitionersId, FeedGroupPolicy.ClientsId,
              FeedGroupPolicy.BookingsId,
              FeedGroupPolicy.PaymentsId, FeedGroupPolicy.MembershipsId, FeedGroupPolicy.HostLeasesId,
-             FeedGroupPolicy.OrdersId, FeedGroupPolicy.NotificationsId],
+             FeedGroupPolicy.OrdersId],
             row);
         // #6954 moved «Сторінки» and «Навчальні плани» into settings: they close the flow no longer.
         Assert.DoesNotContain(FeedGroupPolicy.ContentId, row);
@@ -194,7 +195,8 @@ public sealed class LauncherSheetTests : FlowOSTestContext
         // Then «Обране» left the Host launcher grid (owner, 2026-09-30): 15 → 14.
         // #6956 retired «Товари» (shop catalogue → the `shop` settings category): 12 → 11.
         // #6954 moved «Сторінки» and «Навчальні плани» into settings: 11 → 9.
-        Assert.Equal(9, rows.Sum(r => r.Length));
+        // #8500 retired «Повідомлення» as a feed cell (owner ruling 25.10): 9 → 8.
+        Assert.Equal(8, rows.Sum(r => r.Length));
         Assert.DoesNotContain(rows, r => r.Contains(FeedGroupPolicy.MembershipPlansId));
         var row = Assert.Single(rows);
         Assert.DoesNotContain(FeedGroupPolicy.ContentId, row);

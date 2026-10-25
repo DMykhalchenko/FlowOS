@@ -175,7 +175,7 @@
         {
             <FlowErrorState Title="@Localizer["Feed.Error"]" OnRetry="LoadActiveAsync" RetryText="@Localizer["Feed.Retry"]" />
         }
-        else if (_items.Count == 0 && _active?.Role is not (FeedRole.Payments or FeedRole.Achievements or FeedRole.Notifications or FeedRole.Waitlist or FeedRole.Orders or FeedRole.Memberships or FeedRole.Slots or FeedRole.Bookings or FeedRole.Clients or FeedRole.HostLeases or FeedRole.SessionInterest or FeedRole.StudentInterest or FeedRole.Enrollments or FeedRole.Trust or FeedRole.TrustHistory))
+        else if (_items.Count == 0 && _active?.Role is not (FeedRole.Payments or FeedRole.Achievements or FeedRole.Waitlist or FeedRole.Orders or FeedRole.Memberships or FeedRole.Slots or FeedRole.Bookings or FeedRole.Clients or FeedRole.HostLeases or FeedRole.SessionInterest or FeedRole.StudentInterest or FeedRole.Enrollments or FeedRole.Trust or FeedRole.TrustHistory))
         {
             @* Truly empty feed → a role-contextual assist barrel, no toolbar (component-canon §6a).
                A search that merely filters everything out is NOT empty — that case keeps the toolbar
@@ -731,52 +731,6 @@
                         }
                     </div>
                 }
-            }
-            else if (_active?.Role == FeedRole.Notifications)
-            {
-                @* «Сповіщення» (#2514, epic #2473) — the folded /admin/notifications screen. A WINDOW over
-                   every status, not a pending-only list: a REQUESTED notification is one the studio still
-                   owes its client, so it sits above «зараз»; sent and failed are history below.
-                   Rows are READ-ONLY (no OnOpen → no chevron): a requested notification is delivered by the
-                   background sweep, not by the operator — there is nothing here to accept or cancel.
-                   The manual send of a template through a channel is gone (#7450, D24-C3): a message is written
-                   from the client's card, in a conversation. *@
-                <div class="fd-ct">
-                    @{ var rows = Visible.OfType<NotificationFeedItem>().Cast<IEventFeedItem>().ToList(); }
-                    @if (rows.Count == 0 && PeriodNarrowed)
-                    {
-                        @* #6239 — RequestedAtUtc is a past creation timestamp, not a future occurrence; a
-                           narrower period can empty this cell exactly like any other backward-looking one. *@
-                        <div class="fd-empty">
-                            <p class="fd-empty-msg">@Localizer["Feed.PeriodFilteredEmpty"]</p>
-                            <button type="button" class="fd-empty-action" @onclick="@(() => OnPeriodChanged(FeedPeriod.All))">
-                                @Localizer["Feed.PeriodAll"]
-                            </button>
-                        </div>
-                    }
-                    else if (_items.Count == 0)
-                    {
-                        <div class="fd-empty">
-                            <p class="fd-empty-msg">@Localizer["Feed.NotificationsEmpty"]</p>
-                        </div>
-                    }
-                    else
-                    {
-                        <div class="fd" role="list" aria-label="@Localizer["Feed.GroupNotifications"]" @ref="_drum">
-                            @for (var i = 0; i < rows.Count; i++)
-                            {
-                                var item = (NotificationFeedItem)rows[i];
-                                @if (DayLabel(rows, i) is { } day)
-                                {
-                                    <div class="fd-day" role="separator" aria-label="@day">@day</div>
-                                }
-                                <div class="fd-item" role="listitem" data-fd-now="@(item.Notification.Id == _nowItemId ? "true" : null)">
-                                    <FlowCard Item="@item" BeltManaged="true" HideEyebrow="@HideEyebrow" HideStudio="@ClassRowHideStudio" />
-                                </div>
-                            }
-                        </div>
-                    }
-                </div>
             }
             else if (_active?.Role == FeedRole.Waitlist)
             {
@@ -2764,10 +2718,6 @@
                         ? [.. items]
                     : _active.Role == FeedRole.TrustHistory
                         ? [.. items.OrderByDescending(i => i.FeedTime)]
-                    // Notifications (#2514): the «Оплати» axis again — a REQUESTED notification is what the
-                    // studio still owes its client (above «зараз»); sent and failed are history below.
-                    : _active.Role == FeedRole.Notifications
-                        ? [.. items.OrderByDescending(i => i is NotificationFeedItem { IsRequested: true }).ThenByDescending(i => i.FeedTime)]
                     // Waitlist (#2517): queued above «зараз» — someone is still waiting, and that is the
                     // operator's open matter — ordered by POSITION, because a queue IS an order and must read
                     // as one. Promoted/removed below, newest first.
@@ -2859,8 +2809,6 @@
                 // «зараз» axis, so there is nothing to centre on — and the initial-scroll call that a non-null id
                 // schedules needs a drum element this cell does not always render (its empty state has none).
                 FeedRole.StudentInterest => null,
-                // The boundary row: the first notification already dealt with (sent or failed).
-                FeedRole.Notifications => _items.FirstOrDefault(i => i is not NotificationFeedItem { IsRequested: true })?.Id,
                 // The boundary row: the first entry no longer waiting (promoted or removed).
                 FeedRole.Waitlist => _items.FirstOrDefault(i => i is not WaitlistFeedItem { IsQueued: true })?.Id,
                 // The boundary row: the first order already settled (confirmed or cancelled).
