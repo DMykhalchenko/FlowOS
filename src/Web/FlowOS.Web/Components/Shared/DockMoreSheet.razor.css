@@ -7,4 +7,4 @@
 }
 .dms-key:disabled { color: var(--sumi-3); cursor: default; }
 .dms-key--danger { color: var(--rose-ink); }
-.dms-key:focus-visible { outline: 2px solid var(--take); outline-offset: 2px; }
+.dms-key:focus-visible { outline: var(--focus-ring); outline-offset: 2px; }

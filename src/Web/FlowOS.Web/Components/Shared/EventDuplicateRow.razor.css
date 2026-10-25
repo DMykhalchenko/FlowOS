@@ -9,7 +9,7 @@
 .edr-title { font-size: 15px; font-weight: 600; color: var(--take-ink); }
 .edr-hint { font-size: 12.5px; color: var(--sumi-3); }
 .edr:active .edr-title { text-decoration: underline; }
-.edr:focus-visible { outline: 2px solid var(--take); outline-offset: 2px; }
+.edr:focus-visible { outline: var(--focus-ring); outline-offset: 2px; }
 @media (hover: hover) {
     .edr:hover .edr-title { text-decoration: underline; }
 }

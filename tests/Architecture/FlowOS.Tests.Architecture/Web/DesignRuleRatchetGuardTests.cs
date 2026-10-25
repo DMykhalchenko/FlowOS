@@ -1,7 +1,7 @@
 namespace FlowOS.Tests.Architecture.Web;
 
 /// <summary>
-/// Ratchet guards for six design rules (D44-A3, DEC-345 item 3). Each rule has a per-file
+/// Ratchet guards for eight design rules (D44-A3, DEC-345 item 3). Each rule has a per-file
 /// baseline of the violations that exist today. A file may not exceed its baseline and a file
 /// absent from the baseline may have none; when a count FALLS the baseline must be lowered in the
 /// same change, so the number can only ever go down.
@@ -13,7 +13,9 @@ namespace FlowOS.Tests.Architecture.Web;
 ///  - easing is a <c>--ease-*</c> token, not a literal <c>cubic-bezier()</c>;
 ///  - colour is a token, not a hex / rgb / hsl literal;
 ///  - a curve is a <c>--ease-*</c> token, not the keyword <c>ease</c> / <c>ease-in</c> / <c>ease-out</c> / <c>ease-in-out</c> (DEC-335, #7618);
-///  - a time in <c>transition</c> / <c>animation</c> is a <c>--dur-*</c> token, not a literal <c>.2s</c> / <c>150ms</c> (a delay counts too).
+///  - a time in <c>transition</c> / <c>animation</c> is a <c>--dur-*</c> token, not a literal <c>.2s</c> / <c>150ms</c> (a delay counts too);
+///  - a focus ring is <c>outline: var(--focus-ring)</c>, not a hand-written <c>outline: 2px solid var(--take)</c> (D41-F1, DEC-333, #8474);
+///  - every <c>outline: none / 0</c> — on <c>:focus-visible</c> or not — is a rule that must carry its own visible replacement, so the total only falls (D41-F1/F1a, #8474).
 /// </summary>
 public sealed class DesignRuleRatchetGuardTests
 {
@@ -33,6 +35,10 @@ public sealed class DesignRuleRatchetGuardTests
     private static readonly IReadOnlyDictionary<string, int> EaseKeywordBaseline = LoadBaseline("ease-keywords.txt");
 
     private static readonly IReadOnlyDictionary<string, int> TimeLiteralBaseline = LoadBaseline("motion-time-literals.txt");
+
+    private static readonly IReadOnlyDictionary<string, int> OwnRingBaseline = LoadBaseline("own-take-ring.txt");
+
+    private static readonly IReadOnlyDictionary<string, int> OutlineNoneTotalBaseline = LoadBaseline("outline-none-total.txt");
 
     // One file per rule (#7706), sorted by path, so a page rewrite edits only the lines of the files it
     // touched and two parallel PRs do not collide on one source file.
@@ -77,6 +83,14 @@ public sealed class DesignRuleRatchetGuardTests
         AssertRatchet("time literal in transition/animation instead of --dur-*", "D41-V1 / DEC-335", TimeLiteralBaseline, c => c.MotionTimeLiterals);
 
     [Fact]
+    public void OwnTakeRing_InsteadOfFocusRingToken_NeverRisesAboveBaseline() =>
+        AssertRatchet("outline: 2px solid var(--take) instead of var(--focus-ring)", "D41-F1 / DEC-333", OwnRingBaseline, c => c.OwnTakeRings);
+
+    [Fact]
+    public void OutlineNone_AnyKind_NeverRisesAboveBaseline() =>
+        AssertRatchet("outline: none / 0, each needs a visible replacement", "D41-F1a / DEC-333", OutlineNoneTotalBaseline, c => c.OutlineNoneTotal);
+
+    [Fact]
     public void AProseMentionOfARule_IsNotABreach()
     {
         var css = "/* never cursor: not-allowed, outline: none or #fff */ .a { color: var(--c); }";
@@ -94,7 +108,19 @@ public sealed class DesignRuleRatchetGuardTests
             :root { --ease-out: cubic-bezier(0,0,.2,1); --brand: #123456; }
             """;
 
-        Assert.Equal(new DesignRuleScanner.Counts(1, 1, 1, 2, 0, 1), DesignRuleScanner.Scan(css));
+        Assert.Equal(new DesignRuleScanner.Counts(1, 1, 1, 2, 0, 1, 2, 0), DesignRuleScanner.Scan(css));
+    }
+
+    [Fact]
+    public void OnlyAHandWrittenTakeRing_IsCountedAsOwn()
+    {
+        var css = """
+            .a:focus-visible { outline: 2px solid var(--take); outline-offset: 2px; }
+            .b:focus-visible { outline: 2px solid var(--take-ink); }
+            .c:focus-visible { outline: var(--focus-ring); outline-offset: 2px; }
+            """;
+
+        Assert.Equal(2, DesignRuleScanner.Scan(css).OwnTakeRings);
     }
 
     [Fact]
