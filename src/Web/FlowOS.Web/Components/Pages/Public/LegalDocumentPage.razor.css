@@ -32,6 +32,45 @@
     color: var(--sumi-3);
 }
 
+/* Board LegalDoc: numbered rows under the title, a hairline between them, a chevron at the end. */
+.legal-toc {
+    margin-bottom: 1.5rem;
+    border-top: 1px solid var(--line-1);
+}
+
+.legal-toc-row {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    min-height: 44px;
+    border-bottom: 1px solid var(--line-1);
+    color: var(--sumi);
+    text-decoration: none;
+}
+
+.legal-toc-row:focus-visible {
+    outline: var(--focus-ring);
+    outline-offset: var(--focus-ring-offset);
+}
+
+.legal-toc-num {
+    width: 18px;
+    font-size: 13px;
+    font-variant-numeric: tabular-nums;
+    color: var(--sumi-3);
+}
+
+.legal-toc-text {
+    flex: 1;
+    font-size: 15px;
+}
+
+.legal-toc-chev {
+    display: inline-flex;
+    flex-shrink: 0;
+    color: var(--sumi-3);
+}
+
 .legal-body {
     line-height: 1.75;
     color: var(--sumi-2);
