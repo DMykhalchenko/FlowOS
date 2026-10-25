@@ -123,7 +123,30 @@ check(
 
 print("\nthe branch's PR (FlowOS#8511): a push after the merge is stranded")
 MERGED = [{"number": 8511, "state": "MERGED", "autoMergeRequest": None}]
-ARMED = [{"number": 7, "state": "OPEN", "autoMergeRequest": {"enabledAt": "x"}}]
+ARMED = [
+    {
+        "number": 7,
+        "state": "OPEN",
+        "autoMergeRequest": {"enabledAt": "x"},
+        "reviewDecision": "APPROVED",
+    }
+]
+ARMED_UNREVIEWED = [
+    {
+        "number": 7,
+        "state": "OPEN",
+        "autoMergeRequest": {"enabledAt": "x"},
+        "reviewDecision": "REVIEW_REQUIRED",
+    }
+]
+ARMED_CHANGES = [
+    {
+        "number": 7,
+        "state": "OPEN",
+        "autoMergeRequest": {"enabledAt": "x"},
+        "reviewDecision": "CHANGES_REQUESTED",
+    }
+]
 OPEN = [{"number": 7, "state": "OPEN", "autoMergeRequest": None}]
 looked_up = []
 
@@ -141,7 +164,9 @@ def verdict(command, result, branch_lookup=on_feature):
 
 
 check("push to a merged PR's branch is denied", verdict("git push", MERGED) == "deny")
-check("push to an armed PR asks", verdict("git push", ARMED) == "ask")
+check("push to an armed, approved PR asks", verdict("git push", ARMED) == "ask")
+check("armed but awaiting review passes", verdict("git push", ARMED_UNREVIEWED) == "")
+check("armed with changes requested passes", verdict("git push", ARMED_CHANGES) == "")
 check("push to an open, unarmed PR passes", verdict("git push", OPEN) == "")
 check(
     "push to a branch with no PR yet passes",
@@ -195,7 +220,7 @@ check(
 )
 done = run_hook("git push origin fix/thing-1", ARMED)
 check(
-    "main(): armed PR exits 0 and asks through the hook JSON",
+    "main(): armed, approved PR exits 0 and asks through the hook JSON",
     done.returncode == 0
     and json.loads(done.stdout)["hookSpecificOutput"]["permissionDecision"] == "ask",
 )

@@ -153,12 +153,17 @@ def decide_pr_state(
 
         opened = [pr for pr in prs if pr.get("state") == "OPEN"]
         if opened:
-            if opened[0].get("autoMergeRequest"):
+            # Armed alone is not a risk: every PR is armed at open, and one still waiting for review
+            # (or with changes requested) cannot merge before this push re-runs CI. Armed AND approved
+            # merges the moment CI is green, so a commit pushed now can land after the merge.
+            if (
+                opened[0].get("autoMergeRequest")
+                and opened[0].get("reviewDecision") == "APPROVED"
+            ):
                 return "ask", (
-                    f"PR #{opened[0]['number']} for '{branch}' is armed for auto-merge: a push dismisses its"
-                    " approval and re-runs CI, but if it is already approved and green it can merge before"
-                    " this commit is reviewed. `flowos pr checks` shows which; `gh pr merge <N> --disable-auto`"
-                    " holds it."
+                    f"PR #{opened[0]['number']} for '{branch}' is approved and armed for auto-merge: it merges as"
+                    " soon as CI is green, and this commit can land after it (FlowOS#8511). `flowos pr checks`"
+                    " shows where it stands; `gh pr merge <N> --disable-auto` holds it."
                 )
             continue
 
