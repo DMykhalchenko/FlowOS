@@ -22,7 +22,6 @@ public static class FoldedRoutes
     public static readonly IReadOnlyList<Folded> All =
     [
         new("/admin/crm", "/me/feed?group=clients", "#2540/#2613"),
-        new("/admin/bookings", "/me/feed?group=bookings", "#2536"),
         new("/admin/schedule", "/me/feed?group=studio&view=all", "#2473/#6269"),
         new("/admin/memberships", "/me/feed?group=memberships", "#2473"),
         // #6954 — the page catalogues moved from the feed into the settings tree (epic #6941); both
