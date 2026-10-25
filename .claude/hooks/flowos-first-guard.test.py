@@ -15,6 +15,7 @@ must stay green.
 import importlib.util
 import json
 import pathlib
+import os
 import subprocess
 import sys
 import tempfile
@@ -256,8 +257,16 @@ def _git_repo(tmp_path, ahead_on_main=0):
     tmp_path.mkdir(parents=True, exist_ok=True)
 
     def run(*a):
+        # GIT_DIR/GIT_INDEX_FILE leak in when this runs under a git hook and would point `git` at the
+        # real repository instead of the throwaway one (flowos-ops#1679).
+        env = {k: v for k, v in os.environ.items() if not k.startswith("GIT_")}
         return subprocess.run(
-            ["git", *a], cwd=tmp_path, check=True, capture_output=True, text=True
+            ["git", *a],
+            cwd=tmp_path,
+            check=True,
+            capture_output=True,
+            text=True,
+            env=env,
         )
 
     run("init", "-q", "-b", "main")

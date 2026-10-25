@@ -82,7 +82,7 @@
     font-weight: 600;
     cursor: pointer;
 }
-.sh-req-confirm:disabled { opacity: .5; cursor: default; }
+.sh-req-confirm:disabled { cursor: default; color: var(--sumi-3); }
 .sh-req-confirm:focus-visible { outline: var(--focus-ring); outline-offset: 2px; }
 .sh-req-error { margin: 0; padding: 6px 0 10px; font-size: 13px; color: var(--sumi-2); border-bottom: 1px solid var(--line); }
 

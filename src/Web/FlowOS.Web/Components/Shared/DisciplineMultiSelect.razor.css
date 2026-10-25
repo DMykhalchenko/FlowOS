@@ -334,8 +334,8 @@
 .dms-tag--on.dms-tag--water { color: var(--water-ink); background: color-mix(in srgb, var(--water) 14%, transparent); }
 
 .dms-tag:disabled {
-    opacity: .45;
     cursor: default;
+    color: var(--sumi-3);
 }
 
 .dms-tag ::deep .dms-check {

@@ -173,15 +173,15 @@
 .dk-act:active .dk-inner { transform: translateY(1.5px); }
 .dk-act.is-on { color: var(--take-ink); }
 .dk-act.is-dis,
-.dk-act:disabled { opacity: .4; pointer-events: none; }
+.dk-act:disabled { pointer-events: none; color: var(--sumi-3); }
 
 .dk-act--save { color: var(--take-ink); }
-.dk-act--save:disabled { color: var(--sumi-3); opacity: .5; }
+.dk-act--save:disabled { color: var(--sumi-3); }
 
 /* Morphed contextual key (#2004): danger action (e.g. Скасувати подію) reads --ouchre — the danger
    tone standardised on --ouchre in the ratified §4a create/edit form canon (2026-07-07). */
 .dk-act--danger { color: var(--ouchre-ink); }
-.dk-act--danger:disabled { color: var(--sumi-3); opacity: .5; }
+.dk-act--danger:disabled { color: var(--sumi-3); }
 
 /* FlowOS#4238: flagged against the higher-specificity `.dk-key.is-on ::deep svg` above (L121) — no
    cascade risk, that rule only sets stroke/color, disjoint from width/height here. */
@@ -212,7 +212,7 @@
    disabled state (.dk-act:disabled), so a key that does nothing does not read as live. */
 .dk-key--menu:disabled {
     cursor: default;
-    opacity: .4;
+    color: var(--sumi-3);
 }
 
 /* One focus ring for all three nav keys, the auth-dock's (app.css .auth-dock .adk): the two links used

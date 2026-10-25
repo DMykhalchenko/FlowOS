@@ -75,6 +75,6 @@
     color: var(--sumi-2);
     cursor: pointer;
 }
-.tp-act:disabled { opacity: .4; cursor: default; }
+.tp-act:disabled { cursor: default; color: var(--sumi-3); }
 .tp-act--primary { background: var(--take); border-color: var(--take); color: var(--paper); }
 .tp-act--danger { margin-left: auto; color: var(--sumi); }

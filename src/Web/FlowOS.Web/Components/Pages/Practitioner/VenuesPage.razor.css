@@ -334,7 +334,7 @@
 @media (hover: hover) {
     .ven-tag-add:hover:not(:disabled) { background: var(--take-lo); border-color: var(--take); color: var(--take-ink); }
 }
-.ven-tag-add:disabled { opacity: .35; cursor: default; }
+.ven-tag-add:disabled { cursor: default; color: var(--sumi-3); }
 
 /* ── Notice ──────────────────────────────────────────────────── */
 
@@ -404,7 +404,7 @@
     }
 }
 
-.ven-dk-btn--danger:disabled { opacity: .55; cursor: default; }
+.ven-dk-btn--danger:disabled { cursor: default; color: var(--sumi-3); background: transparent; border: var(--disabled-border); }
 
 .ven-dk-btn--save:focus-visible,
 .ven-dk-btn--danger:focus-visible { outline: var(--focus-ring); outline-offset: var(--focus-ring-offset); }

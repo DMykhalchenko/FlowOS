@@ -36,3 +36,102 @@
     font-size: 12px;
     color: var(--sumi-2);
 }
+
+.activate-roles {
+    display: none;
+}
+
+/* DeskFirstRun (1440): the rows keep the board's 404px column, the three role cards take the rest with a 32px gap. */
+@media (min-width: 1024px) {
+    .activate-facet-page {
+        display: grid;
+        grid-template-columns: 404px 1fr;
+        column-gap: 32px;
+        align-items: start;
+        padding: 24px 28px 110px;
+    }
+
+    .activate-facet-page > :not(.activate-roles) {
+        grid-column: 1;
+    }
+
+    .activate-title {
+        font-size: 30px;
+        line-height: 1;
+    }
+
+    .activate-subtitle {
+        margin-top: 8px;
+        font-size: 15px;
+    }
+
+    .activate-roles {
+        display: block;
+        grid-column: 2;
+        grid-row: 1 / span 4;
+    }
+
+    .activate-role-cards {
+        display: flex;
+        gap: 16px;
+    }
+
+    .activate-role {
+        flex: 1 1 0;
+        min-width: 0;
+        padding: 18px 20px;
+        box-sizing: border-box;
+        border-radius: 18px;
+        background: var(--sheet-top);
+        border: 1px solid var(--line-1);
+    }
+
+    .activate-role-title {
+        margin: 0;
+        font-family: var(--display);
+        font-size: 28px;
+        font-weight: 600;
+        line-height: 1.1;
+        color: var(--sumi);
+    }
+
+    .activate-role-tagline {
+        margin: 4px 0 0;
+        font-size: 15px;
+        color: var(--sumi-2);
+    }
+
+    .activate-role-list {
+        list-style: none;
+        margin: 10px 0 0;
+        padding: 0;
+        border-top: 1px solid var(--line-1);
+    }
+
+    .activate-role-list li {
+        display: flex;
+        gap: 10px;
+        align-items: flex-start;
+        padding: 11px 0;
+        border-bottom: 1px solid var(--line-1);
+        font-size: 14px;
+        line-height: 1.4;
+        color: var(--sumi);
+    }
+
+    .activate-role-list li ::deep svg {
+        flex-shrink: 0;
+        color: var(--take-ink);
+    }
+
+    .activate-role-soon {
+        margin-left: .3em;
+        color: var(--sumi-2);
+    }
+
+    .activate-pricing {
+        margin: 14px 0 0;
+        font-size: 13px;
+        color: var(--sumi-2);
+    }
+}

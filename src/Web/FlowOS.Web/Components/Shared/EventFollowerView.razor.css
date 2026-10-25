@@ -123,5 +123,5 @@
     .efv-unfollow:hover:not(:disabled) { text-decoration: underline; }
 }
 
-.efv-unfollow:disabled { cursor: default; opacity: 0.5; }
+.efv-unfollow:disabled { cursor: default; color: var(--sumi-3); }
 .efv-unfollow:focus-visible { outline: var(--focus-ring); outline-offset: var(--focus-ring-inset); }

@@ -51,8 +51,8 @@
 }
 
 .sb-head-act:disabled {
-    opacity: .5;
     cursor: default;
+    color: var(--sumi-3);
 }
 
 .sb-title {
@@ -287,8 +287,9 @@
 }
 
 .sb-act:disabled {
-    opacity: .5;
     cursor: default;
+    color: var(--sumi-3);
+    background: transparent; border: var(--disabled-border);
 }
 
 /* «Деталі» (#5983) — a plain-text ghost link, never gated on a guard, so it never carries :disabled. */
@@ -411,8 +412,9 @@ select.sb-fld-in {
 }
 
 .sb-key:disabled {
-    opacity: .5;
     cursor: default;
+    color: var(--sumi-3);
+    background: transparent; border: var(--disabled-border);
 }
 
 /* --take-dark, not --take: --ink-on-take on plain --take measures 3.7:1 (#3393). */

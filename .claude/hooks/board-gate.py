@@ -14,7 +14,9 @@ board comparison is the step most often left to the end or left out. Three modes
                   route or component it belongs to, or sent the `нет доски:` line for it.
   --pr-gate       PreToolUse(Bash). `flowos issue finish` / `flowos pr open` for a branch that
                   touches such a file is refused unless the body carries a `Board:` line and a
-                  `Table:` line per touched route that matches the live #8226 row.
+                  `Table:` line per touched route that matches the live #8226 row. A token-wide change names its
+                  board once, `Board: <boards> · global`, with no `Table:` (flowos-ops#2585); the
+                  board must be one board-index.md lists.
 
 Resolution is the index's, not `flowos canon`'s (that still points at the old mockups): this file
 parses `docs/ui/redesign/board-index.md`, whose route and component tables have a stable shape.
@@ -352,6 +354,28 @@ def fetch_table(cwd):
     return rows
 
 
+def global_boards(value):
+    """Board names of a `Board: <names> · global` line, or None when the line is not that form."""
+    m = re.match(r"^(?:(.*?)\s*·\s*)?global\s*$", value, re.I)
+    if not m:
+        return None
+    return [n for n in re.split(r"[,\s]+", m.group(1) or "") if n]
+
+
+def global_verdict(root, names):
+    if not names:
+        return "board-gate: `Board: … · global` must name the board it was verified against (`Board: StatesLight, StatesDark · global`) (#2585)."
+    try:
+        with open(os.path.join(root, INDEX), encoding="utf-8") as fh:
+            known = set(re.findall(r"canvas/([A-Za-z0-9_]+)\.html", fh.read()))
+    except OSError:
+        return f"board-gate: could not read {INDEX} to check the board named with `global`. Unknown is not a pass (#2585)."
+    unknown = [n for n in names if re.sub(r"\.html$", "", n) not in known]
+    if unknown:
+        return f"board-gate: `global` names a board that {INDEX} does not list: {', '.join(unknown)} (#2585)."
+    return None
+
+
 def pr_verdict(root, cwd, command, tokens):
     files = changed_ui_files(cwd)
     if files is None or not files:
@@ -375,6 +399,9 @@ def pr_verdict(root, cwd, command, tokens):
         return "board-gate: `Board: N/A` needs a reason after the dash — silence is not an exemption (#8412)."
     if re.match(r"^N/?A\b", value, re.I):
         return None
+    names = global_boards(value)
+    if names is not None:
+        return global_verdict(root, names)
     table = re.findall(
         rf"^\s*Table:\s*#{TABLE_ISSUE}\s*·\s*(\S+)\s*·\s*(.+?)\s*$", body, re.M
     )

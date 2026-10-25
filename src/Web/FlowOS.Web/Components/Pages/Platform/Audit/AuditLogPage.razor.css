@@ -23,7 +23,7 @@
     .au-key:hover:not(:disabled) { border-color: var(--sumi-3); }
 }
 .au-key:focus-visible { outline: var(--focus-ring); outline-offset: var(--focus-ring-offset); }
-.au-key:disabled { opacity: .6; cursor: default; }
+.au-key:disabled { cursor: default; color: var(--sumi-3); background: transparent; border: var(--disabled-border); }
 
 .au-note { font-size: 12px; line-height: 1.5; color: var(--sumi-2); margin: 12px 20px 0; }
 .au-msg { margin: 12px 20px 0; }

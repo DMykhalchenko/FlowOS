@@ -13,7 +13,7 @@
     font: 13px var(--sans); color: var(--sumi-3); cursor: pointer; text-align: center;
 }
 .wzw-day--other { flex: 0 0 auto; padding: 8px 12px; }
-.wzw-day:disabled { opacity: .4; cursor: default; }
+.wzw-day:disabled { cursor: default; color: var(--sumi-3); }
 .wzw-day--on { color: var(--take-ink); border-bottom-color: var(--take); font-weight: 600; }
 .wzw-day:focus-visible { outline: var(--focus-ring); outline-offset: 2px; }
 

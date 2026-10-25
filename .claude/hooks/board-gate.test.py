@@ -269,6 +269,30 @@ def run():
             "PR gate: Board: нет доски with its Table state passes",
             verdict("Board: нет доски\nTable: #8226 · /settings · совпадает\n") is None,
         )
+        gidx = os.path.join(tmp, "docs/ui/redesign")
+        os.makedirs(gidx)
+        with open(os.path.join(gidx, "board-index.md"), "w", encoding="utf-8") as fh:
+            fh.write(INDEX)
+
+        def gverdict(body):
+            f = os.path.join(tmp, "gbody.md")
+            with open(f, "w", encoding="utf-8") as fh:
+                fh.write(body)
+            c = cmd.format(f=f)
+            return bg.pr_verdict(tmp, tmp, c, bg.pr_command(c))
+
+        check(
+            "PR gate: Board · global with a listed board, no Table → passes",
+            gverdict("Board: Settings, DeskSettings · global\n") is None,
+        )
+        check(
+            "PR gate: global without a board name → refused",
+            "must name" in (gverdict("Board: global\n") or ""),
+        )
+        check(
+            "PR gate: global with an unknown board → refused",
+            "does not list" in (gverdict("Board: Nowhere · global\n") or ""),
+        )
         check(
             "PR gate: no UI file touched → no check",
             verdict("anything", files=[]) is None,

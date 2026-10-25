@@ -136,7 +136,7 @@
 
 .le-fld-in:disabled,
 .le-fld-area:disabled {
-    opacity: .6;
+    color: var(--sumi-3);
 }
 
 /* A published version reads as text, not as an inert input — the text stays fully legible. */
@@ -183,8 +183,9 @@
 }
 
 .le-key:disabled {
-    opacity: .5;
     cursor: default;
+    color: var(--sumi-3);
+    background: transparent; border: var(--disabled-border);
 }
 
 .le-key:focus-visible {

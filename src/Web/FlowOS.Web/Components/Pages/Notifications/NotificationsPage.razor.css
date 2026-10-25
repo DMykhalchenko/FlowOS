@@ -39,7 +39,7 @@
 @media (hover: hover) {
     .mn-mark-all:hover:not(:disabled) { background: var(--take-lo, rgba(94,122,63,.08)); }
 }
-.mn-mark-all:disabled { opacity: .4; cursor: default; }
+.mn-mark-all:disabled { cursor: default; color: var(--sumi-3); }
 
 .mn-day-heading {
     margin: 8px 0 0;
@@ -61,6 +61,8 @@
 .mn-list {
     display: flex;
     flex-direction: column;
+    /* #8468 — a notification that arrives on InboxChanged is inserted above; the browser holds the reading position. */
+    overflow-anchor: auto;
 }
 
 /* #2864 — a row now: the open action fills the width, the per-item mark-read control sits at the end. */

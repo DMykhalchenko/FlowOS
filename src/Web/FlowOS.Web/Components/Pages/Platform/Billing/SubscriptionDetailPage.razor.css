@@ -84,9 +84,9 @@ select.sd-fld-in {
 .sd-dock { display: flex; justify-content: flex-end; align-items: center; gap: 10px; margin-top: 16px; }
 .sd-dock .sd-key { margin: 0; }
 
-.sd-key:disabled { opacity: .5; cursor: default; }
+.sd-key:disabled { cursor: default; color: var(--sumi-3); background: transparent; border: var(--disabled-border); }
 
 /* --take-dark, not --take: --ink-on-take on plain --take measures 3.7:1 (#3393, same note as the ledger). */
 .sd-key-primary { background: var(--take-glass); color: var(--take-glass-ink); border-color: var(--take-glass-border); -webkit-backdrop-filter: var(--take-glass-blur); backdrop-filter: var(--take-glass-blur); min-height: 48px; }
 
-.sd-act:disabled { opacity: .5; cursor: default; }
+.sd-act:disabled { cursor: default; color: var(--sumi-3); background: transparent; border: var(--disabled-border); }
