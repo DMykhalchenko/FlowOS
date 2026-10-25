@@ -3,6 +3,7 @@ using Ganss.Xss;
 using Markdig;
 using Markdig.Renderers.Html;
 using Markdig.Syntax;
+using Markdig.Syntax.Inlines;
 
 namespace FlowOS.Web.ContentHub;
 
@@ -64,7 +65,13 @@ public static class ContentMarkdown
     }
 
     private static string HeadingText(HeadingBlock heading) =>
-        string.Concat(heading.Inline?.Descendants<Markdig.Syntax.Inlines.LiteralInline>().Select(literal => literal.Content.ToString()) ?? []);
+        string.Concat(
+            heading.Inline?.Descendants().Select(inline => inline switch
+            {
+                LiteralInline literal => literal.Content.ToString(),
+                CodeInline code => code.Content,
+                _ => string.Empty,
+            }) ?? []);
 
     public sealed record OutlineEntry(string Id, string Text);
 }
