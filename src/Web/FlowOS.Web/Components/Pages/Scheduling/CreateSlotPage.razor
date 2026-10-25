@@ -1302,6 +1302,25 @@ else
                 return;
             }
 
+            // #8531 — a draft of a repeating class keeps the repeat: one draft per occurrence, the pattern read as the publish path reads it.
+            if (wizard.IsSeries)
+            {
+                var frequency = wizard.Repeat == EventRepeat.Weekly ? RecurrenceFrequency.Weekly : wizard.Frequency;
+                int? occurrenceCount = null;
+                DateTimeOffset? untilUtc = null;
+                if (wizard.Repeat == EventRepeat.Weekly || wizard.SeriesEnd == EventSeriesEnd.Count)
+                    occurrenceCount = wizard.SeriesCount ?? EventWizardModel.DefaultSeriesCount;
+                else if (wizard.SeriesUntil is { } untilDate)
+                    untilUtc = StudioTime.EndOfDayExclusive(untilDate.ToDateTime(TimeOnly.MinValue));
+
+                await ScheduleClient.CreateSlotSeriesDraftAsync(
+                    wizard.IsSelf ? null : _tenantId.Value, wizard.Title.Trim(), actor, startUtc, endUtc, frequency, untilUtc, occurrenceCount, wizard.Seats,
+                    string.IsNullOrWhiteSpace(wizard.Discipline) ? null : wizard.Discipline.Trim(), wizard.IsSelf ? null : hallId, wizard.InstructorId, priceKopecks, description, format, meetingLink,
+                    CancellationToken.None, paymentTerms: wizard.TermsForSave());
+                Navigation.NavigateTo(wizard.IsSelf ? "/calendar" : "/admin/schedule");
+                return;
+            }
+
             // «Особисто» (#7431, D21-O2): a draft of the teacher's own class has no tenant — the owner is the teacher, whom the draft command names.
             await ScheduleClient.CreateSlotDraftAsync(
                 wizard.IsSelf ? null : _tenantId.Value, wizard.Title.Trim(), actor, startUtc, endUtc, wizard.Seats,
