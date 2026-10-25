@@ -334,7 +334,9 @@ else
                 tiles[i] = tiles[i] with { Count = count };
         }
 
-        var menu = menuBoard ? await BuildMenuAsync(groups.Select(g => g.Id).ToHashSet(), counts, actorId, tenantId, roles, profile?.Slug, profile?.Disciplines.Count ?? 0) : MenuModel.Empty;
+        // The space card is the person's own space (#8521): it reaches them whichever hat they wear, so it asks membership (HoldsAsync), not the active facet.
+        var ownsSpace = menuBoard && tenantId is not null && await FacetRoles.HoldsAsync(user, AppFacet.Host);
+        var menu = menuBoard ? await BuildMenuAsync(groups.Select(g => g.Id).ToHashSet(), counts, actorId, tenantId, roles, ownsSpace, profile?.Slug, profile?.Disciplines.Count ?? 0) : MenuModel.Empty;
 
         // A newer LoadAsync (Facets.Changed firing while this run was still awaiting the store) has
         // already committed its own result — this run's verdict is stale, so it must not overwrite it.
@@ -379,7 +381,7 @@ else
 
     // The board's sections from what the person HAS (answers 1, 2, 5, 6): no empty section, no row whose page does not exist («Мої викладачі» waits for its page; «Огляд» of a teacher has no group), the chips'
     // numbers from the same map the ring read, the space's name once per circuit.
-    private async Task<MenuModel> BuildMenuAsync(HashSet<string> held, IReadOnlyDictionary<string, int?> counts, PlatformActorId actorId, TenantId? tenantId, IReadOnlyCollection<string> roles, string? practitionerSlug, int disciplineCount)
+    private async Task<MenuModel> BuildMenuAsync(HashSet<string> held, IReadOnlyDictionary<string, int?> counts, PlatformActorId actorId, TenantId? tenantId, IReadOnlyCollection<string> roles, bool ownsSpace, string? practitionerSlug, int disciplineCount)
     {
         static string Group(string id) => $"/me/feed?group={id}";
 
@@ -393,10 +395,15 @@ else
         if (held.Contains(FeedGroupPolicy.FavoritesId))
             mine.Add(new(Localizer["Feed.GroupFavorites"].Value, Group(FeedGroupPolicy.FavoritesId)));
 
-        // A space: a person with a tenant whose roles open the studio's own cells.
+        // A space: a person who owns one. The chips are the studio's own cells, which a Teacher-active owner's ring does not hold, so they are read as the Host ring.
         MenuSpace? space = null;
-        if (tenantId is { } tenant && held.Contains(FeedGroupPolicy.StudioId))
+        if (tenantId is { } tenant && ownsSpace)
         {
+            if (!held.Contains(FeedGroupPolicy.StudioId))
+            {
+                held = (await FeedStore.GetGroupsAsync(actorId, tenant, [FlowOS.Modules.Platform.Domain.Identity.FlowOSRoles.Student, FlowOS.Modules.Platform.Domain.Identity.FlowOSRoles.Host])).Select(g => g.Id).ToHashSet();
+                counts = await FeedStore.GetRingCountsAsync(actorId, tenant, [.. held]);
+            }
             var name = await SpaceName.GetAsync(tenant, async t => (await StudioSettings.GetAsync(t, CancellationToken.None))?.Name);
             (string Id, string Label)[] cells =
             [
@@ -409,9 +416,8 @@ else
             ];
             // «власник · 2 зали» — the role from the claims and the halls from their own count. The board's third part («3 викладачі») has no reader yet: it is left out, not invented.
             List<string> sub = [];
-            var ownerWord = roles.Contains(FlowOS.Modules.Platform.Domain.Identity.FlowOSRoles.Host) ? Shared["Menu.Owner"].Value : null;
-            if (ownerWord is not null)
-                sub.Add(ownerWord);
+            var ownerWord = Shared["Menu.Owner"].Value;
+            sub.Add(ownerWord);
             var hallCount = await SpaceHalls.CountHallsAsync(tenant, CancellationToken.None);
             if (hallCount > 0)
                 sub.Add(FlowOS.Web.Profile.ProfileMetaFormatter.Plural(Shared, "Menu.Halls", hallCount));

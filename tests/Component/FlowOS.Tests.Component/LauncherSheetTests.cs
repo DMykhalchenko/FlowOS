@@ -608,6 +608,24 @@ public sealed class LauncherSheetTests : FlowOSTestContext
         Assert.Contains("/me/feed?group=payments", cut.FindAll("a.mn-chip").Select(a => a.GetAttribute("href")));
     }
 
+    // #8521 — the space is the person's, not the hat's: an owner wearing the Teacher hat still has the card and the studio's chips.
+    [Theory]
+    [InlineData(AppFacet.Teacher)]
+    [InlineData(AppFacet.Student)]
+    public void MenuBoard_ASpaceOwnerWearingAnotherHat_StillSeesTheSpaceCardWithItsChips(AppFacet facet)
+    {
+        MenuBoardOn();
+        GivenSpaceNamed("Простір Дихання");
+        var parameters = TeacherOrHost(FlowOS.Modules.Platform.Domain.Identity.FlowOSRoles.Host);
+        Services.GetRequiredService<ActiveFacetState>().SetFacet(facet);
+        var cut = Render(parameters);
+
+        cut.WaitForAssertion(() => Assert.Equal("Простір Дихання", cut.Find(".mn-space-name").ChildNodes[0].TextContent.Trim()));
+        Assert.Equal("owner", cut.Find(".mn-space-role").TextContent.Trim());
+        Assert.Contains("/me/feed?group=payments", cut.FindAll("a.mn-chip").Select(a => a.GetAttribute("href")));
+        Assert.Empty(cut.FindAll("a.mn-start"));
+    }
+
     [Fact]
     public void MenuBoard_AChipCarriesItsCount_ThePaymentsOneAsAttention()
     {
