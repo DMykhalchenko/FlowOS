@@ -43,9 +43,44 @@
     {
         <p class="activate-allset">@Localizer["Activate.AllSet"]</p>
     }
+
+    @* DeskFirstRun: at 1440 the roles stand beside the rows, each with what it opens. The phone draws none. *@
+    <div class="activate-roles">
+        <div class="activate-role-cards">
+            @foreach (var role in Roles)
+            {
+                <section class="activate-role">
+                    <h2 class="activate-role-title">@Localizer[$"Activate.Roles.{role.Key}.Title"]</h2>
+                    <p class="activate-role-tagline">@Localizer[$"Activate.Roles.{role.Key}.Tagline"]</p>
+                    <ul class="activate-role-list">
+                        @for (var i = 1; i <= 4; i++)
+                        {
+                            <li>
+                                <FlowIcon Name="check" Size="16" />
+                                <span>@Localizer[$"Activate.Roles.{role.Key}.B{i}"]@if (role.SoonBullet == i)
+                                {
+                                    <span class="activate-role-soon">@Localizer["Activate.Roles.Soon"]</span>
+                                }</span>
+                            </li>
+                        }
+                    </ul>
+                </section>
+            }
+        </div>
+        <p class="activate-pricing">@Localizer["Activate.Roles.Pricing"]</p>
+    </div>
 </div>
 
 @code {
+    private sealed record RoleCard(string Key, int SoonBullet);
+
+    private static readonly RoleCard[] Roles =
+    [
+        new("Student", 0),
+        new("Teacher", 3),
+        new("Space", 2),
+    ];
+
     [CascadingParameter]
     private Task<AuthenticationState>? AuthState { get; set; }
 

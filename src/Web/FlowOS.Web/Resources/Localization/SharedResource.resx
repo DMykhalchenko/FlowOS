@@ -364,6 +364,66 @@
   <data name="Activate.AllSet" xml:space="preserve">
     <value>You have activated all available roles.</value>
   </data>
+  <data name="Activate.Roles.Student.Title" xml:space="preserve">
+    <value>Student</value>
+  </data>
+  <data name="Activate.Roles.Student.Tagline" xml:space="preserve">
+    <value>Find your class and your people</value>
+  </data>
+  <data name="Activate.Roles.Student.B1" xml:space="preserve">
+    <value>Booking and payment in a minute</value>
+  </data>
+  <data name="Activate.Roles.Student.B2" xml:space="preserve">
+    <value>The space's terms and the alarm rule before you book</value>
+  </data>
+  <data name="Activate.Roles.Student.B3" xml:space="preserve">
+    <value>Your pass is always at hand</value>
+  </data>
+  <data name="Activate.Roles.Student.B4" xml:space="preserve">
+    <value>You can propose a class of your own</value>
+  </data>
+  <data name="Activate.Roles.Teacher.Title" xml:space="preserve">
+    <value>Teacher</value>
+  </data>
+  <data name="Activate.Roles.Teacher.Tagline" xml:space="preserve">
+    <value>Lead your students anywhere</value>
+  </data>
+  <data name="Activate.Roles.Teacher.B1" xml:space="preserve">
+    <value>The students of every class, in your list</value>
+  </data>
+  <data name="Activate.Roles.Teacher.B2" xml:space="preserve">
+    <value>A flexible schedule in a hall, outdoors and online</value>
+  </data>
+  <data name="Activate.Roles.Teacher.B3" xml:space="preserve">
+    <value>A hall by the hour</value>
+  </data>
+  <data name="Activate.Roles.Teacher.B4" xml:space="preserve">
+    <value>Students book and pay themselves</value>
+  </data>
+  <data name="Activate.Roles.Space.Title" xml:space="preserve">
+    <value>Space</value>
+  </data>
+  <data name="Activate.Roles.Space.Tagline" xml:space="preserve">
+    <value>Fill your halls and your schedule</value>
+  </data>
+  <data name="Activate.Roles.Space.B1" xml:space="preserve">
+    <value>One schedule for classes, teachers and passes</value>
+  </data>
+  <data name="Activate.Roles.Space.B2" xml:space="preserve">
+    <value>Renting out free hours</value>
+  </data>
+  <data name="Activate.Roles.Space.B3" xml:space="preserve">
+    <value>Terms and the alarm rule on the space's page</value>
+  </data>
+  <data name="Activate.Roles.Space.B4" xml:space="preserve">
+    <value>Payments with no percentage</value>
+  </data>
+  <data name="Activate.Roles.Soon" xml:space="preserve">
+    <value>· soon</value>
+  </data>
+  <data name="Activate.Roles.Pricing" xml:space="preserve">
+    <value>FlowOS is always free for students. Teachers and spaces use it free within limits, and Pro lifts the limits and opens online payment.</value>
+  </data>
   <data name="Facet.Student" xml:space="preserve">
     <value>Student</value>
   </data>
