@@ -56,7 +56,19 @@ public readonly record struct PractitionerSlug
     // account registered through the phone door can have its number as display name at Create time.
     private const int PhoneShapedMinDigits = 9;
 
+    // #8497 — /p/{slug} shares the root with the app's own routes, so a handle that spells one of them
+    // would shadow or be shadowed by it. Refuses NEW slugs only (From), like the phone rule: a stored row
+    // that predates it still loads (FromStored).
+    private static readonly HashSet<string> Reserved = new(StringComparer.Ordinal)
+    {
+        "admin", "api", "account", "activate", "settings", "practitioner", "practitioners",
+        "onboarding", "sign-in", "sign-out", "login", "register", "me", "spaces", "discover",
+        "pricing", "privacy", "terms", "legal", "contact", "support", "help", "flowos", "www",
+    };
+
     public string Value { get; }
+
+    public static bool IsReserved(string value) => Reserved.Contains(value);
 
     public static bool LooksLikePhone(string value)
     {
@@ -81,6 +93,9 @@ public readonly record struct PractitionerSlug
 
         if (LooksLikePhone(slug.Value))
             throw new InvalidOperationException("practitioner.slug_looks_like_phone");
+
+        if (IsReserved(slug.Value))
+            throw new InvalidOperationException("practitioner.slug_reserved");
 
         return slug;
     }

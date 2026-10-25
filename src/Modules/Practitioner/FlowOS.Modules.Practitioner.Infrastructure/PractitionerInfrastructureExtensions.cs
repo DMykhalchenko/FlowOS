@@ -79,6 +79,7 @@ public static class PractitionerInfrastructureExtensions
         services.AddScoped<ICredentialEncryptionService, DataProtectionCredentialEncryptionService>();
 
         services.AddScoped<CreatePractitionerProfileHandler>();
+        services.AddScoped<ActivateTeacherHandler>();
         services.AddScoped<ActivatePractitionerProfileHandler>();
         services.AddScoped<SuspendPractitionerProfileHandler>();
         services.AddScoped<AddDisciplineHandler>();
