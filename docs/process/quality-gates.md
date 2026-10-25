@@ -371,6 +371,11 @@ Repository baseline defaults:
   - architecture dependency tests execute via solution test runs;
   - current baseline: `ProjectDependencyRulesTests`;
   - `./dev.ps1 test` and `./dev.ps1 ci` are required evidence commands for module-boundary-sensitive changes.
+- Wall-clock ratchet (`#8541`, epic `#8540`): `WallClockReadGuardTests` counts direct `DateTime`/`DateTimeOffset` `.UtcNow`/`.Now`/`.Today` reads per file in `src/**` and `tests/**` against `tests/Architecture/FlowOS.Tests.Architecture/WallClockReadBaseline.txt`.
+  - A test or component that reads the real clock passes today and fails when the clock moves (measured under libfaketime: green at today's hours, red at later dates and at a DST edge). Inject `TimeProvider` (`FakeTimeProvider` in a test) or `StudioTime`.
+  - `[TIME-003]`: a file gained a read, or a new file has one. Fix the read; a deliberate one is a hand edit of the baseline that the review sees.
+  - `[TIME-004]`: a file lost reads, so the baseline is higher than the code. Lower it with `FLOWOS_UPDATE_CLOCK_BASELINE=1 dotnet test tests/Architecture/FlowOS.Tests.Architecture --filter WallClockRead`; that run refuses to raise a count.
+  - The baseline only shrinks. Concurrent cleanups touching the same file will conflict on its line; take the lower number.
 
 ## Coverage Governance
 
