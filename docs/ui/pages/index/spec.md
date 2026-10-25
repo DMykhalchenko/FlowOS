@@ -448,10 +448,11 @@ have, so each element of the screen sets its own. The space phone marks «пов
   the board draws a few of its own (a browser-code, a dollar circle, a swap pair).
 - The landing's keys (`.lp-btn-fill`, `.lp-btn-glass` — the hero) are the §3a glass keys, not the boards' solid 14/700 pill;
   only the role screens' key is the board's. The landing's own key style is a separate finding.
-- Hourly hall rental is the owner's decision (2026-10-24; D35-C6 does not say «per class»); the lease code still prices a
-  flat rate per class (`HostLease`), which is a rental-model question, not a copy one. The hazard list below that says
-  «погодинно» was false is therefore out of date for the words «Зал на годину» / «Оренда вільних годин», which stay marked
-  «незабаром» until the product ships them.
+- Hall rental has **two live modes** (owner, 2026-10-25): a one-off booking of free hours is hourly (`RentalTerms`, DEC-228:
+  a 30-minute step, the evening window), and a long arrangement («ведіть у нас по вівторках») is a `HostLease` (DEC-098):
+  a temporary host role for a term, a fixed price per class. Nothing is derived from one to the other and nothing is
+  migrated. The words «Зал на годину» / «Оренда вільних годин» describe the hourly mode and stay, marked «незабаром»
+  until the product ships them; the hazard list below that says «погодинно» was false is out of date.
 
 ## Content diet (#6674) — four lines per role, manifesto below the steps
 
@@ -461,8 +462,9 @@ and the first «навіщо». The inventory was re-run against `main` first, a
 #6674 before a word was written. It found **two false claims live on the page**. Both leave with this
 change:
 
-- «Зал здається **погодинно**»: the host lease rate is a flat price per class, copied into each rent
-  charge (`HostLease`). Nothing is hourly.
+- «Зал здається **погодинно**»: said of the lease alone it was false (a `HostLease` rate is a flat price per class,
+  copied into each rent charge), but hourly rental is live as its own mode (`RentalTerms`, DEC-228), so since
+  2026-10-25 the claim is true for a one-off booking and is worded as that.
 - «…**відповідями** з Facebook і Instagram»: Messenger and Instagram are connected for *outbound
   notifications* only (`MessengerSettingsBody`). There is no inbox and no reply UI.
 
@@ -512,7 +514,7 @@ fuller `/pricing` wants them, start from this list. **The corrected wording is t
 
 - Учень: disciplines of your interest (the scope section says it); online membership purchase (**Pro**: it is an online card payment, so name the tariff); notifications in Telegram / email / in-app with quiet hours; post-class private trust reflection (instrument card 2 says it); ~~sign-in through Telegram, Google or Facebook~~ (**stale**: the phone number is primary since #6510, and the rest are reserve channels).
 - Викладач: a class, series or masterclass in a few steps; finding a hall and agreeing the rent inside the platform; schedule import (paste/CSV); two-way Google Calendar and a public schedule link to share; Telegram group announcements; own page and blog.
-- Хост: hall rental with terms, **a price per class** and rent tracking (~~погодинно~~ was false); online card payments on the paid tariff, in-person free; studio page with a blog, indexed; ~~Facebook/Instagram replies~~ (**false**: outbound notifications only).
+- Хост: hall rental with terms and rent tracking — by the hour for a one-off booking (`RentalTerms`), **a price per class** for a long arrangement (`HostLease`); online card payments on the paid tariff, in-person free; studio page with a blog, indexed; ~~Facebook/Instagram replies~~ (**false**: outbound notifications only).
 
 **Open, not decided here:** where these lines live now. `/pricing` is a tariff comparison with its own
 spec, not a feature list, and no per-role pages exist. One `/pricing` drift was found on the way and is
@@ -528,7 +530,7 @@ This list supersedes the #5616 list above. The copy may **not** say:
 - one-tap subscription to a studio calendar, or a personal calendar feed per student (the ICS feed is a public-schedule link the owner shares)
 - that following a studio or teacher subscribes you to anything. Follow **is** shipped (#6668), but it feeds «Мої студії» and nothing else
 - online card payments, or an online membership purchase, without naming the paid tariff
-- **hourly** hall rental (a price per class)
+- **one** rental model: hourly (`RentalTerms`) and a per-class lease (`HostLease`) are both live, so say neither is the only one
 - Facebook or Instagram **replies** or an inbox (outbound notifications only)
 - that a confirmed session proposal becomes a class or a booking **by itself** — confirming leads the practitioner into the create form, prefilled from the request (#6769), and nothing is scheduled until they save it. What may be said: a proposal the practitioner has answered shows the session it became on the student's «Інтерес» row, and the student is notified (#6796)
 - that a student enrols in a learning plan by themselves (the teacher or studio enrols them)
