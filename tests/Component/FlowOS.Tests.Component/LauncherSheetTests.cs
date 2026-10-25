@@ -116,7 +116,8 @@ public sealed class LauncherSheetTests : FlowOSTestContext
         // #6956 retired «Товари» (shop catalogue → the `shop` settings category): 12 → 11 rendered tiles.
         // #6954 moved «Сторінки» and «Навчальні плани» into settings: 11 → 9.
         // #8500 retired «Повідомлення» as a feed cell (owner ruling 25.10): 9 → 8.
-        Assert.Equal(8, hrefs.Count);
+        // #8329 retired «Бронювання»/«Черга» from the Host's ring (21c §2.2): 8 → 7.
+        Assert.Equal(7, hrefs.Count);
         Assert.DoesNotContain($"/me/feed?group={FeedGroupPolicy.ContentId}", hrefs);
         Assert.DoesNotContain($"/me/feed?group={FeedGroupPolicy.LearningPathsId}", hrefs);
         Assert.DoesNotContain($"/me/feed?group={FeedGroupPolicy.MembershipPlansId}", hrefs);
@@ -170,7 +171,6 @@ public sealed class LauncherSheetTests : FlowOSTestContext
         // #6956 retired «Товари» (shop catalogue → the `shop` settings category): 10 named -> 9.
         Assert.Equal(
             [FeedGroupPolicy.StudioId, FeedGroupPolicy.PractitionersId, FeedGroupPolicy.ClientsId,
-             FeedGroupPolicy.BookingsId,
              FeedGroupPolicy.PaymentsId, FeedGroupPolicy.MembershipsId, FeedGroupPolicy.HostLeasesId,
              FeedGroupPolicy.OrdersId],
             row);
@@ -196,7 +196,8 @@ public sealed class LauncherSheetTests : FlowOSTestContext
         // #6956 retired «Товари» (shop catalogue → the `shop` settings category): 12 → 11.
         // #6954 moved «Сторінки» and «Навчальні плани» into settings: 11 → 9.
         // #8500 retired «Повідомлення» as a feed cell (owner ruling 25.10): 9 → 8.
-        Assert.Equal(8, rows.Sum(r => r.Length));
+        // #8329 retired «Бронювання»/«Черга» from the Host's ring (21c §2.2): 8 → 7.
+        Assert.Equal(7, rows.Sum(r => r.Length));
         Assert.DoesNotContain(rows, r => r.Contains(FeedGroupPolicy.MembershipPlansId));
         var row = Assert.Single(rows);
         Assert.DoesNotContain(FeedGroupPolicy.ContentId, row);

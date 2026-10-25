@@ -7,6 +7,7 @@
 @using FlowOS.Web.Admin
 @using FlowOS.Web.Booking
 @using FlowOS.Web.CRM
+@using FlowOS.Web.Feed
 @inject IBookingAdminClient BookingClient
 @inject ICrmAdminClient CrmClient
 @inject NavigationManager Navigation
@@ -22,8 +23,8 @@
    it. The row keeps only its title, «Записати клієнта». *@
 <FlowCreatePanel Title="@Localizer["CreateBooking.Title"]"
                  Subtitle="@Localizer["CreateBooking.Subtitle"]"
-                 ParentLabel="@Shared["Nav.Bookings"]"
-                 ParentHref="/admin/bookings"
+                 ParentLabel="@Shared["Nav.Schedule"]"
+                 ParentHref="@ScheduleHref"
                  OnSave="CreateAsync"
                  SaveLabel="@Localizer["CreateBooking.CreateBooking"]"
                  CanSave="@(CanCreate && !_isLoading)">
@@ -110,6 +111,8 @@
 </FlowCreatePanel>
 
 @code {
+    private static readonly string ScheduleHref = $"/me/feed?group={FeedGroupPolicy.StudioId}&view={FeedGroupPolicy.ViewAll}";
+
     [CascadingParameter]
     private Task<AuthenticationState>? AuthenticationStateTask { get; set; }
 
@@ -175,7 +178,7 @@
             var booking = await BookingClient.CreateBookingAsync(
                 _tenantId.Value, client.Id, _selectedSlot.Id, _selectedSlot.Capacity, CancellationToken.None);
 
-            Navigation.NavigateTo("/admin/bookings");
+            Navigation.NavigateTo(ScheduleHref);
         }
         catch (InvalidOperationException ex)
         {

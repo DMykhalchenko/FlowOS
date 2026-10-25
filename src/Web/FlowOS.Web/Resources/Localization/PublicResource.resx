@@ -1869,9 +1869,6 @@ If you didn't create this account, you can ignore this message.</value>
   <data name="Feed.BookingsEmpty" xml:space="preserve">
     <value>No bookings in this period.</value>
   </data>
-  <data name="Feed.BookingsNew" xml:space="preserve">
-    <value>New booking</value>
-  </data>
   <data name="Booking.Cancel" xml:space="preserve">
     <value>Cancel booking</value>
   </data>

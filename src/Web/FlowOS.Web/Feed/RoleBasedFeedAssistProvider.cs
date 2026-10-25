@@ -122,7 +122,7 @@ public sealed class RoleBasedFeedAssistProvider : IFeedAssistProvider
         // #6647 — a Teacher's «Бронювання» is empty when none of their classes has been booked, and the two
         // create rows on that cell are Host-only (#6294: /admin/bookings/new books into the viewer's
         // studio). The move from here is the same as «Розклад»'s — make a class people can book — so it is
-        // the same cards. FeedPage renders this set for the Teacher facet only; a Host keeps «Нове бронювання».
+        // the same cards. The cell is the Teacher's alone since #8329.
         (FeedRole.Bookings, FeedGroupPolicy.BookingsId) => new FeedAssistSet(
             [CreateClass, CreateVenuelessClass]),
 

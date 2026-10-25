@@ -132,16 +132,16 @@ public sealed class FeedGroupOrderTests
         var ids = FeedGroupPolicy.Resolve(Host).Select(g => g.Id).ToArray();
         Assert.Equal(
             [
-                // #7184 — one flat ring (#8500: ten, nine without Pro, «Замовлення» being Pro-gated): «Актуальне»
+                // #7184 — one flat ring (#8329: nine, eight without Pro, «Замовлення» being Pro-gated): «Актуальне»
                 // centred (index 4), the rest fanned out by HostRankOrder, alternating sides. Odd ranks go
-                // right (payments, studio, orders, practitioners), even ranks left and reversed so the left arm
-                // also reads centre-outward (clients, bookings, memberships, favorites). «Оренда» is the
-                // lowest-frequency cell and sits at the far right of the seam.
-                FeedGroupPolicy.FavoritesId, FeedGroupPolicy.MembershipsId,
-                FeedGroupPolicy.BookingsId, FeedGroupPolicy.ClientsId,
+                // right (payments, studio, memberships, favorites), even ranks left and reversed so the left arm
+                // also reads centre-outward (clients, orders, practitioners, host-leases). «Оренда» is the
+                // lowest-frequency cell and sits at the far left of the seam.
+                FeedGroupPolicy.HostLeasesId, FeedGroupPolicy.PractitionersId,
+                FeedGroupPolicy.OrdersId, FeedGroupPolicy.ClientsId,
                 FeedGroupPolicy.ActualId,
-                FeedGroupPolicy.PaymentsId, FeedGroupPolicy.StudioId, FeedGroupPolicy.OrdersId,
-                FeedGroupPolicy.PractitionersId, FeedGroupPolicy.HostLeasesId,
+                FeedGroupPolicy.PaymentsId, FeedGroupPolicy.StudioId, FeedGroupPolicy.MembershipsId,
+                FeedGroupPolicy.FavoritesId,
             ],
             ids);
     }
@@ -167,7 +167,9 @@ public sealed class FeedGroupOrderTests
         // #6956 retired «Товари» as a feed cell (shop catalogue → the `shop` settings category), 14 → 13.
         // #6954 moved «Сторінки»/«Шляхи» to settings, 13 → 11.
         // #8500 retired «Повідомлення» as a feed cell (owner ruling 25.10), 11 → 10.
-        Assert.Equal(10, host.Count);
+        // #8329 retired «Бронювання» (with «Черга») from the Host's ring (21c §2.2), 10 → 9.
+        Assert.Equal(9, host.Count);
+        Assert.DoesNotContain(FeedGroupPolicy.BookingsId, host);
         Assert.DoesNotContain(FeedGroupPolicy.ProUpgradeId, host);
         Assert.Contains(FeedGroupPolicy.HostLeasesId, host);
         Assert.DoesNotContain(FeedGroupPolicy.LearningPathsId, host); // #6954 — settings catalogue now

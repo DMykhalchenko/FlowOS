@@ -945,14 +945,6 @@
                    and nothing else: the retired form also made the operator type the class start and the
                    cancellation window — the two values the domain checks its deadline against. *@
                 <div class="fd-ct">
-                    @* #6294 — Host only, for the reason «Черга»'s join key is: /admin/bookings/new books into the
-                       viewer's studio, not into the classes the Teacher cell lists. *@
-                    @if (_actualFacet == FeedRole.Host)
-                    {
-                        <AssistRow Icon="plus"
-                                   Title="@Localizer["Feed.BookingsNew"]"
-                                   Href="/admin/bookings/new" />
-                    }
                     @{ var rows = Visible.OfType<BookingFeedItem>().Cast<IEventFeedItem>().ToList(); }
                     @if (rows.Count == 0 && _items.Count > 0 && PeriodNarrowed)
                     {
@@ -2227,6 +2219,13 @@
         if (FeedGroupPolicy.TryResolveCatalogSettingsRedirect(RequestedGroup, out var settingsActive))
         {
             Nav.NavigateTo($"{SettingsDeepLinks.Route}?active={settingsActive}", replace: true);
+            return;
+        }
+
+        // «Повідомлення» is no longer a cell (#8500); its old `?group=notifications` link lands in «Вхідні» (#8329).
+        if (FeedGroupPolicy.IsRetiredNotificationsGroup(RequestedGroup))
+        {
+            Nav.NavigateTo(FeedGroupPolicy.InboxRoute, replace: true);
             return;
         }
 

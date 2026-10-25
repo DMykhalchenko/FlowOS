@@ -233,10 +233,15 @@ public sealed class NotificationTargetTests
     // #4139 — the same question for the Host branch's cell. A route naming a group its own recipient is
     // not granted is a dead link that looks exactly like a working one.
     [Fact]
-    public void TheBookingsCell_IsGrantedToItsRecipientsFacet()
-        => Assert.Contains(
+    public void TheBookingsCell_IsGrantedToTheTeacherFacet_AndNotTheHosts()
+    {
+        Assert.Contains(
+            FeedGroupPolicy.BookingsId,
+            FeedGroupPolicy.Resolve([FlowOSRoles.Student, FlowOSRoles.Teacher]).Select(g => g.Id));
+        Assert.DoesNotContain(
             FeedGroupPolicy.BookingsId,
             FeedGroupPolicy.Resolve([FlowOSRoles.Student, FlowOSRoles.Host]).Select(g => g.Id));
+    }
 
     [Theory]
     [InlineData("")]
