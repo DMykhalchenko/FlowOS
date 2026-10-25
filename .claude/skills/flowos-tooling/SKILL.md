@@ -196,6 +196,10 @@ Issue state is persisted under the composite key `(RepoOwner, RepoName, Number)`
 
 ---
 
+## Layers, stacks and leftovers
+
+What counts as finished, when a task is split into layers, and why commits pushed after `flowos pr open` can be stranded by the PR's auto-merge are **rules, not commands** — they live in `AGENTS.md` → *A task is finished by its PR, or by layers decided up front*. Native GitHub stacked-PR support in `flowos` (async merge, `Closes` on a non-last layer, arming, `issue start --stack`) is flowos-ops#2518 and is **not built yet**; until it is, a layer is an ordinary PR (`flowos pr open --base <previous layer's branch>` for a dependent one).
+
 ## Where the detail lives
 
 | Read this | When |
