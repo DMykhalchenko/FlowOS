@@ -297,6 +297,7 @@ Trace ID: TRC-UI-BOARD-INDEX-001 · Задача #8174 (под #7960) · Осн�
 | `FlowButton` | **нет доски** | — | [`StatesLight`](canvas/StatesLight.html), [`StatesDark`](canvas/StatesDark.html) | — | [spec](../components/FlowButton/spec.md) | нет доски: только состояния |
 | `FlowKeyRow` | [`DockFour`](canvas/DockFour.html), [`EventReview`](canvas/EventReview.html) | — | [`FocusFlow`](canvas/FocusFlow.html) | — | [spec](../components/FlowKeyRow/spec.md) | — |
 | `FlowDock` | [`DockFour`](canvas/DockFour.html), [`NavPhoneHost`](canvas/NavPhoneHost.html) | — | [`NavRules`](canvas/NavRules.html) | — | [spec](../components/FlowDock/spec.md) | — |
+| `FlowRail` | — | [`NavDesk`](canvas/NavDesk.html), [`NavDeskItems`](canvas/NavDeskItems.html), [`DeskActual`](canvas/DeskActual.html), [`DeskCalMonth`](canvas/DeskCalMonth.html), [`DeskCalWeek`](canvas/DeskCalWeek.html) | [`NavRules`](canvas/NavRules.html) | — | [spec](../components/FlowRail/spec.md) | левая рейка только от 1024 px (D46-N5 / DEC-349), ниже — шапка и док; на телефоне не рисуется |
 | `FlowCreatePanel` | [`EventForm`](canvas/EventForm.html) | [`DeskWizard`](canvas/DeskWizard.html) | — | — | [spec](../components/FlowCreatePanel/spec.md) | — |
 | `CreateMenu` | [`Menu`](canvas/Menu.html) | — | [`DeskMenu`](canvas/DeskMenu.html) | — | [spec](../components/CreateMenu/spec.md) | — |
 | `EventCreateModeSwitch` | [`EventForm`](canvas/EventForm.html) | — | [`EventWhere`](canvas/EventWhere.html) | — | [spec](../components/EventCreateModeSwitch/spec.md) | — |
