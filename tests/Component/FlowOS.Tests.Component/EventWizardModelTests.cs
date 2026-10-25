@@ -22,19 +22,12 @@ public sealed class EventWizardModelTests
     [InlineData("2026-07-15T09:20:00Z", 13)]
     public void TheDefaultFromTheStudioClock_NeverBeginsAtAWallTimeTheZoneSkips_AndLastsARealHour(string now, int startHour)
     {
-        var kyiv = new StudioTime(
-            new Microsoft.Extensions.Configuration.ConfigurationBuilder().Build(),
-            new FixedClock(DateTimeOffset.Parse(now)));
+        var kyiv = new StudioTime(new Microsoft.Extensions.Configuration.ConfigurationBuilder().Build());
 
-        var model = EventWizardModel.CreateDefault(kyiv);
+        var model = EventWizardModel.CreateDefault(kyiv, DateTimeOffset.Parse(now));
 
         Assert.Equal(new TimeOnly(startHour, 0), model.Start);
         Assert.Equal(TimeSpan.FromHours(1), kyiv.FromWallClock(model.EndLocal) - kyiv.FromWallClock(model.StartLocal));
-    }
-
-    private sealed class FixedClock(DateTimeOffset now) : TimeProvider
-    {
-        public override DateTimeOffset GetUtcNow() => now;
     }
 
     [Fact]

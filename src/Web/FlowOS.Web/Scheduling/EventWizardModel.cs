@@ -283,9 +283,9 @@ public sealed class EventWizardModel
 
     // #8543. The same suggestion read off the studio clock, which skips a wall time the zone does not have: 02:30 on the spring-forward night proposes 04:00, not the
     // 03:00 that never happens (a class from there ended at the very instant it began).
-    public static EventWizardModel CreateDefault(StudioTime studio)
+    public static EventWizardModel CreateDefault(StudioTime studio, DateTimeOffset nowUtc)
     {
-        var start = studio.NextFullHour().Start;
+        var start = studio.NextFullHour(nowUtc).Start;
         return new EventWizardModel { Date = DateOnly.FromDateTime(start), Start = TimeOnly.FromDateTime(start) };
     }
 
