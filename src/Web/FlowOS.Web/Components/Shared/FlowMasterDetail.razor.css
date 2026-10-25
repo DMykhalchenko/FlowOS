@@ -113,8 +113,9 @@
         align-items: stretch;
     }
 
+    /* The list takes what the panel leaves (DeskActual, DeskStudents, DeskCalMonthDetail: the list narrows to the space left of the panel). */
     .fmd-master {
-        flex: 0 0 340px;
+        flex: 1 1 auto;
     }
 
     /* nothing open → the master fills the whole width (no dangling empty detail slot) */
@@ -132,7 +133,8 @@
        hairline was the forbidden "divider line"; the tone difference alone carries the boundary, the
        same way the narrow sheet already reads on --paper-2 against the master band. */
     .fmd-detail {
-        flex: 1;
+        /* 520 px at every wide width — DeskActual, DeskBooked, DeskStudents, DeskCalMonthDetail (#8475); it was flex:1 and took two thirds of a 1920 px window. In the old 720 px column (rail flag off) the list keeps its former 340 px and the panel takes what is left. */
+        flex: 0 0 min(520px, calc(100% - 340px));
         position: relative;
         padding-left: 24px;
         /* The pane holds resting content and owns its own scroll, so it reserves the dock AND the fade
