@@ -26,7 +26,7 @@
     color: var(--sumi-2);
     cursor: pointer;
     white-space: nowrap;
-    transition: background-color 120ms var(--ease-std), color 120ms var(--ease-std), transform 80ms var(--ease-std);
+    transition: background-color var(--dur-hover) var(--ease-std), color var(--dur-hover) var(--ease-std), transform var(--dur-press) var(--ease-std);
 }
 
 /* A phone target is at least 44px (DEC-334): the bar is 40 tall, so the hit area reaches past it, drawing nothing. */
