@@ -941,7 +941,7 @@
     // row says (one function, ClassRowStateText), «відмітьте» for a class the viewer ran and has not closed, «перенос» for a class that moved (a news until it begins).
     private IReadOnlyList<WeekBlock> WeekBlocks(WeekDay day)
     {
-        var now = DateTimeOffset.UtcNow;
+        var now = StudioTime.UtcNow;
         var origin = WeekStartHour;
         var gridEnd = WeekEndHour - origin;               // the grid's last line, in hours from its first
         var ordered = day.Items.OrderBy(i => i.StartUtc).ThenBy(i => i.EndUtc).ToList();
