@@ -486,11 +486,11 @@ public sealed class CreateSlotPageTests : FlowOSTestContext
     // selected instructor's own profile). Mirrors the existing claim helpers.
     // #5357 — actorId/type are optional so the ownership-threading tests below can pin a known actor and
     // reach the series path, without disturbing the two existing callers that only need "some actor".
-    private IRenderedComponent<CascadingValue<Task<AuthenticationState>>> RenderPageWithActor(Guid? actorId = null, string? type = null)
+    private IRenderedComponent<CascadingValue<Task<AuthenticationState>>> RenderPageWithActor(Guid? actorId = null, string? type = null, string? url = null)
     {
         UseRealAuthorization();
         var nav = Services.GetRequiredService<NavigationManager>();
-        nav.NavigateTo(type is null ? "/admin/schedule/new" : $"/admin/schedule/new?type={type}");
+        nav.NavigateTo(url ?? (type is null ? "/admin/schedule/new" : $"/admin/schedule/new?type={type}"));
         Services.GetRequiredService<FlowOS.Web.Components.ActiveFacetState>().SetFacet(AppFacet.Host);
         var user = new ClaimsPrincipal(new ClaimsIdentity(
         [
@@ -2392,6 +2392,134 @@ public sealed class CreateSlotPageTests : FlowOSTestContext
             new PlatformActorId(actor), studio, Arg.Is<FlowOS.Web.Scheduling.HostingRequestDraft>(d => d.Title == "Особисте заняття" && d.Seats == 6 && d.PriceKopecks == 35000),
             Arg.Any<CancellationToken>());
         await requests.DidNotReceiveWithAnyArgs().SendRequestAsync(default, default, default!, default);
+    }
+
+    // #8266 c — the teacher reopens her draft from «Календар» (?draft=<id>): the wizard opens in CREATE on «Перевірка», filled from the stored draft. «Надіслати студії» sends THAT draft,
+    // «Чернетка» saves into it, and a save that is no longer the same request (another studio, another format) is a new object that replaces it.
+    private static readonly Guid ReopenedStudio = Guid.NewGuid();
+
+    private static FlowOS.Web.Scheduling.HostingRequestDraftDetail ReopenedDraft(Guid id, Guid? studio = null, DateTimeOffset? start = null, int? seats = 10, string? discipline = "Hatha")
+    {
+        var at = start ?? DateTimeOffset.UtcNow.AddDays(10);
+        return new FlowOS.Web.Scheduling.HostingRequestDraftDetail(
+            id, studio ?? ReopenedStudio, "Йога-лофт «Тиша»", "Вечірня віньяса", start is null && discipline is null ? null : at, start is null && discipline is null ? null : at.AddHours(1), seats,
+            discipline, 35000, null, ClassFormat.InPerson, null, FlowOS.Modules.Scheduling.Domain.ValueObjects.PaymentTerms.Default);
+    }
+
+    private (IRenderedComponent<CascadingValue<Task<AuthenticationState>>> Cut, EventWizardHost Host, Guid Actor, Guid DraftId, FlowOS.Web.Scheduling.IHostingRequestClient Requests) RenderReopened(
+        FlowOS.Web.Scheduling.HostingRequestDraftDetail? stored = null, bool found = true)
+    {
+        WizardFlagOn();
+        var actor = Guid.NewGuid();
+        var draftId = stored?.DraftId ?? Guid.NewGuid();
+        var requests = Substitute.For<FlowOS.Web.Scheduling.IHostingRequestClient>();
+        Services.AddSingleton(requests);
+        requests.GetRequestDraftAsync(new PlatformActorId(actor), draftId, Arg.Any<CancellationToken>())
+            .Returns(found ? stored ?? ReopenedDraft(draftId) : null);
+        var cut = RenderPageWithActor(actor, url: $"/admin/schedule/new?draft={draftId}");
+        return (cut, cut.FindComponent<EventWizardHost>().Instance, actor, draftId, requests);
+    }
+
+    [Fact]
+    public void EventWizardReopenedDraft_OpensInCreate_OnTheReview_FilledFromTheDraft()
+    {
+        var (cut, host, _, _, _) = RenderReopened();
+
+        var model = host.Resume!;
+        Assert.True(model.IsRequest);
+        Assert.Equal(ReopenedStudio, model.RequestedStudioId);
+        Assert.Equal("Вечірня віньяса", model.Title);
+        Assert.Equal(10, model.Seats);
+        Assert.Equal(350m, model.Price);
+        Assert.Equal(EventWizardModel.ReviewStep, host.ResumeStep);
+        Assert.Contains("Йога-лофт «Тиша»", cut.Markup);
+        Assert.Contains("Вечірня віньяса", cut.Markup);
+    }
+
+    [Fact]
+    public void EventWizardReopenedDraft_WithoutATime_OpensOnTheWhenStep_NotOnADefaultNobodyChose()
+    {
+        var id = Guid.NewGuid();
+        var (_, host, _, _, _) = RenderReopened(ReopenedDraft(id, start: null, seats: null, discipline: "Hatha") with { StartUtc = null, EndUtc = null });
+
+        Assert.Equal(2, host.ResumeStep);
+    }
+
+    [Fact]
+    public async Task EventWizardReopenedDraft_Finish_SendsTheSameDraft_NotANewOne()
+    {
+        var (cut, host, actor, draftId, requests) = RenderReopened();
+
+        await cut.InvokeAsync(() => host.OnPublish.InvokeAsync(host.Resume!));
+
+        await requests.Received(1).SendExistingRequestDraftAsync(
+            new PlatformActorId(actor), draftId, Arg.Is<FlowOS.Web.Scheduling.HostingRequestDraft>(d => d.Title == "Вечірня віньяса" && d.Seats == 10), Arg.Any<CancellationToken>());
+        await requests.DidNotReceiveWithAnyArgs().SendRequestAsync(default, default, default!, default);
+        Assert.Empty(_scheduleClient.Discarded);
+    }
+
+    [Fact]
+    public async Task EventWizardReopenedDraft_Draft_SavesIntoTheSameDraft_AndMakesNoSecond()
+    {
+        var (cut, host, actor, draftId, requests) = RenderReopened();
+        host.Resume!.Title = "Нова назва";
+
+        await cut.InvokeAsync(() => host.OnSaveDraft.InvokeAsync(host.Resume!));
+
+        await requests.Received(1).ReviseRequestDraftAsync(
+            new PlatformActorId(actor), draftId, Arg.Is<FlowOS.Web.Scheduling.HostingRequestDraft>(d => d.Title == "Нова назва"), Arg.Any<CancellationToken>());
+        await requests.DidNotReceiveWithAnyArgs().SaveRequestDraftAsync(default, default, default!, default);
+        Assert.Empty(_scheduleClient.Discarded);
+    }
+
+    [Fact]
+    public async Task EventWizardReopenedDraft_AnotherStudio_IsANewDraft_AndTheOldOneIsRemoved()
+    {
+        var (cut, host, actor, draftId, requests) = RenderReopened();
+        var other = Guid.NewGuid();
+        host.Resume!.SetRequestedStudio(other, "Студія «Рух»");
+
+        await cut.InvokeAsync(() => host.OnSaveDraft.InvokeAsync(host.Resume!));
+
+        await requests.Received(1).SaveRequestDraftAsync(new PlatformActorId(actor), other, Arg.Any<FlowOS.Web.Scheduling.HostingRequestDraft>(), Arg.Any<CancellationToken>());
+        await requests.DidNotReceiveWithAnyArgs().ReviseRequestDraftAsync(default, default, default!, default);
+        Assert.Equal([draftId], _scheduleClient.Discarded);
+    }
+
+    [Fact]
+    public async Task EventWizardReopenedDraft_ASaveThatFails_DoesNotRemoveTheDraft()
+    {
+        var (cut, host, _, _, requests) = RenderReopened();
+        var other = Guid.NewGuid();
+        host.Resume!.SetRequestedStudio(other, "Студія «Рух»");
+        requests.SaveRequestDraftAsync(default, default, default!, default).ReturnsForAnyArgs<Task<Guid>>(_ => throw new InvalidOperationException("schedule.slot_title_required"));
+
+        await cut.InvokeAsync(() => host.OnSaveDraft.InvokeAsync(host.Resume!));
+
+        Assert.Empty(_scheduleClient.Discarded);
+    }
+
+    [Fact]
+    public void EventWizardReopenedDraft_NotFound_ShowsTheMessage_AndOpensTheBlankWizard()
+    {
+        var (cut, host, _, _, _) = RenderReopened(found: false);
+
+        Assert.Null(host.Resume);
+        Assert.Contains("This request draft was not found.", cut.Markup);
+    }
+
+    [Fact]
+    public async Task EventWizardReopenedDraft_WithTheFlagOff_ReadsNoDraft()
+    {
+        var actor = Guid.NewGuid();
+        var draftId = Guid.NewGuid();
+        var requests = Substitute.For<FlowOS.Web.Scheduling.IHostingRequestClient>();
+        Services.AddSingleton(requests);
+
+        var cut = RenderPageWithActor(actor, url: $"/admin/schedule/new?draft={draftId}");
+
+        await requests.DidNotReceiveWithAnyArgs().GetRequestDraftAsync(default, default, default);
+        Assert.Empty(cut.FindAll(".wiz"));
     }
 
     [Fact]

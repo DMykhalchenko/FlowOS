@@ -305,6 +305,15 @@ both read whatever `HostLeaseOwnership` resolved, same as before this note exist
   - The draft key carries its own `display:inline-block; padding:12px 0` in this page's scoped sheet, so it measures **324×36** at 390px rather than the shared `.flow-btn-link` idiom's 324×12 (`display:inline; padding:0`). That idiom is right for a link inside a sentence — «додати викладача» above — and too thin for a save. `inline-block` is the load-bearing half: under `display:inline` the padding paints while the layout box, and so the hit target, stays at the line box. Live-verified 2026-08-07 in both themes at 390px and 1440px, topmost at its own centre.
 - On success, navigates back to `/admin/schedule` (no inline confirmation — the list is the confirmation).
 
+## Reopening a draft of a request — `/admin/schedule/new?draft=<SlotId>` (#8266 c)
+
+Boards: `canvas/MyRequestsCalendar.html` (the tap), `canvas/EventOrgReq.html` (the review it lands on). Behind `Release.Scheduling.EventWizard`; the row in «Календар» is a link only while it is on.
+
+- **What opens.** The teacher's own draft of a request (DEC-373), read through `IHostingRequestClient.GetRequestDraftAsync` — owner-checked, so an unknown, foreign or already-sent draft reads as missing and the page shows «Цю чернетку запиту не знайдено.» over the ordinary blank wizard. The wizard opens in **create** (keys «Назад · Чернетка · Надіслати студії»), never in edit, on «Перевірка» when the draft is complete. An incomplete draft opens on the first step that lacks what a request cannot be sent without — the discipline (1), the time (2), the seats (4) — so a default nobody chose is never sent as if she had.
+- **«Чернетка»** saves INTO the draft (`ReviseRequestDraftAsync`); a second save is not a second draft. **«Надіслати студії»** sends THAT draft (`SendExistingRequestDraftAsync`): the studio is the one the stored draft names, the current screen is saved into it first, and a refused send leaves the draft with that content instead of removing it.
+- **When it is no longer the same request** — another studio picked in «Організатор», or the format changed (a draft can change neither, DEC-373 / INV-SCH-011) — the save makes a new object and the draft it replaces is removed once that succeeded; a save that failed removes nothing.
+- **Not drawn:** a way to delete the draft. `EventOrgReq` has no such key (the calendar's board note mentions it; see pages/calendar/spec.md). Needs a board.
+
 ## Clone — `/admin/schedule/new?from=<SlotId>` (#6608)
 
 A **create** page that opens prefilled from an existing slot of the same tenant. The entry point is «Дублювати» on

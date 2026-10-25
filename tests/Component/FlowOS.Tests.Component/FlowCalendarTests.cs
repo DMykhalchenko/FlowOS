@@ -926,6 +926,44 @@ public sealed class FlowCalendarTests : FlowOSTestContext
         Assert.Equal(0, reads);
     }
 
+    private void MyRequestsAndWizardOn() =>
+        Services.AddSingleton<FlowOS.BuildingBlocks.Application.Releases.IReleaseFlagGate>(
+            new OnlyReleaseFlagGate(ReleaseFlags.CalendarPhoneBoards, ReleaseFlags.CalendarMyRequests, ReleaseFlags.SchedulingEventWizard));
+
+    // #8266 c — a draft opens the wizard on «Перевірка»; a pending request opens nothing (the board draws no card for it) and so stays a plain row.
+    [Fact]
+    public async Task PhoneMonth_ADraftRow_IsALinkToTheWizard_APendingRowIsNot_AndTheNoteSaysWhatATapDoes()
+    {
+        MyRequestsAndWizardOn();
+        var start = new DateTimeOffset(StudioToday.Year, StudioToday.Month, StudioToday.Day, 10, 0, 0, TimeSpan.Zero);
+        var draft = RequestRow(FlowOS.Web.Scheduling.MyRequestKind.Draft, "Back yoga", start, start);
+        var pending = RequestRow(FlowOS.Web.Scheduling.MyRequestKind.Pending, "Evening vinyasa", start.AddHours(8), start);
+        var cut = RenderPhoneWithRequests([], () => Task.FromResult<IReadOnlyList<FlowOS.Web.Scheduling.MyRequestRow>>([draft, pending]));
+
+        await cut.WaitForStateAsync(() => cut.FindAll(".fcal-req").Count == 2);
+
+        var link = Assert.Single(cut.FindAll("a.fcal-req"));
+        Assert.Equal($"/admin/schedule/new?draft={draft.Id}", link.GetAttribute("href"));
+        Assert.Contains("Back yoga", link.TextContent);
+        var plain = Assert.Single(cut.FindAll("div.fcal-req"));
+        Assert.Contains("Evening vinyasa", plain.TextContent);
+        Assert.Equal(Localize("Calendar.MyRequests.NoteTap"), cut.Find(".fcal-req-note").TextContent.Trim());
+    }
+
+    [Fact]
+    public async Task PhoneMonth_WithTheWizardOff_ADraftRowIsAPlainRow_AndTheNoteIsTheFirstSentenceOnly()
+    {
+        MyRequestsOn();
+        var start = new DateTimeOffset(StudioToday.Year, StudioToday.Month, StudioToday.Day, 10, 0, 0, TimeSpan.Zero);
+        var cut = RenderPhoneWithRequests(
+            [], () => Task.FromResult<IReadOnlyList<FlowOS.Web.Scheduling.MyRequestRow>>([RequestRow(FlowOS.Web.Scheduling.MyRequestKind.Draft, "Back yoga", start, start)]));
+
+        await cut.WaitForStateAsync(() => cut.FindAll(".fcal-req").Count > 0);
+
+        Assert.Empty(cut.FindAll("a.fcal-req"));
+        Assert.Equal(Localize("Calendar.MyRequests.Note"), cut.Find(".fcal-req-note").TextContent.Trim());
+    }
+
     [Fact]
     public async Task PhoneMonth_WhenTheRequestsCannotBeRead_TheMonthSaysSo_NotThatThereAreNone()
     {

@@ -634,6 +634,9 @@
   <data name="EditSlot.NotFound" xml:space="preserve">
     <value>Це заняття не знайдено.</value>
   </data>
+  <data name="CreateSlot.RequestDraftNotFound" xml:space="preserve">
+    <value>Цю чернетку запиту не знайдено.</value>
+  </data>
   <data name="ContentBlock.Heading" xml:space="preserve">
     <value>Заголовок</value>
   </data>

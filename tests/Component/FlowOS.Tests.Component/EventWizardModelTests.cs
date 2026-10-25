@@ -787,5 +787,83 @@ public sealed class EventWizardModelTests
         Assert.Null(model.RequestedStudioId);
         Assert.Equal(string.Empty, model.RequestedStudioName);
     }
-}
 
+    // #8266 c — a draft of a request, reopened: the wizard's state for it and the step it opens on.
+    private static HostingRequestDraftDetail StoredDraft(
+        DateTimeOffset? start = null, int? seats = 10, string? discipline = "Hatha", PaymentTerms? terms = null, ClassFormat format = ClassFormat.InPerson, long? price = 35000)
+    {
+        var at = start ?? new DateTimeOffset(2026, 11, 4, 17, 0, 0, TimeSpan.Zero);
+        return new HostingRequestDraftDetail(
+            Guid.NewGuid(), Guid.NewGuid(), "Йога-лофт «Тиша»", "Вечірня віньяса", at, at.AddMinutes(75), seats, discipline, price, "Опис", format,
+            format == ClassFormat.Online ? "https://meet.example.com/room" : null, terms ?? PaymentTerms.Default);
+    }
+
+    private static (EventWizardModel Model, int Step) Reopen(HostingRequestDraftDetail draft, bool timed = true) =>
+        EventWizardModel.FromRequestDraft(
+            draft, new DateTime(2026, 10, 25, 12, 0, 0),
+            timed ? new DateTime(2026, 11, 4, 19, 0, 0) : null, timed ? new DateTime(2026, 11, 4, 20, 15, 0) : null);
+
+    [Fact]
+    public void ReopenedRequestDraft_IsARequestToTheStudioItNames_FilledFromTheDraft()
+    {
+        var draft = StoredDraft();
+
+        var (model, step) = Reopen(draft);
+
+        Assert.True(model.IsRequest);
+        Assert.Equal(draft.StudioTenantId, model.RequestedStudioId);
+        Assert.Equal("Йога-лофт «Тиша»", model.RequestedStudioName);
+        Assert.Equal(("Вечірня віньяса", "Hatha", 10, 350m, "Опис"), (model.Title, model.Discipline, model.Seats, model.Price, model.Description));
+        Assert.Equal((new DateOnly(2026, 11, 4), new TimeOnly(19, 0), 75), (model.Date, model.Start, model.DurationMinutes));
+        Assert.False(model.IsEditing);
+        Assert.Equal(EventWizardModel.ReviewStep, step);
+    }
+
+    [Theory]
+    [InlineData(null, 10, "Hatha", true, 1)]
+    [InlineData("Hatha", 10, "Hatha", false, 2)]
+    [InlineData("Hatha", null, "Hatha", true, 4)]
+    public void ReopenedRequestDraft_OpensOnTheFirstStepThatLacksSomething(string? discipline, int? seats, string? _, bool timed, int expected)
+    {
+        var draft = StoredDraft(seats: seats, discipline: discipline);
+
+        var (_, step) = Reopen(draft, timed);
+
+        Assert.Equal(expected, step);
+    }
+
+    [Fact]
+    public void ReopenedRequestDraft_WithoutATime_DoesNotInventOne_ItKeepsTheDefaultAndOpensOnTheWhenStep()
+    {
+        var (model, step) = Reopen(StoredDraft(), timed: false);
+
+        Assert.Equal(2, step);
+        Assert.Equal(new DateOnly(2026, 10, 25), model.Date);
+        Assert.Equal(EventWizardModel.DefaultDurationMinutes, model.DurationMinutes);
+    }
+
+    [Theory]
+    [InlineData(TrialOfferKind.None, 0, EventTrial.Full, null)]
+    [InlineData(TrialOfferKind.Free, 0, EventTrial.Free, null)]
+    [InlineData(TrialOfferKind.Percent, 50, EventTrial.Half, null)]
+    [InlineData(TrialOfferKind.Percent, 30, EventTrial.Custom, 30)]
+    public void ReopenedRequestDraft_ReadsTheTermsBackIntoTheStep4Controls(TrialOfferKind kind, int percent, EventTrial trial, int? custom)
+    {
+        var terms = new PaymentTerms(PaymentTiming.Prepay, kind, (byte)percent);
+
+        var (model, _) = Reopen(StoredDraft(terms: terms));
+
+        Assert.Equal((PaymentTiming.Prepay, trial, custom), (model.PayTiming, model.Trial, model.CustomTrialPercent));
+        // and the round trip is the terms it came from (a free class would carry no offer, hence the price above)
+        Assert.Equal(terms, model.TermsForSave());
+    }
+
+    [Fact]
+    public void ReopenedRequestDraft_AnOnlineDraft_KeepsItsFormatAndLink()
+    {
+        var (model, _) = Reopen(StoredDraft(format: ClassFormat.Online));
+
+        Assert.Equal(EventFormat.Online, model.Format);
+        Assert.Equal("https://meet.example.com/room", model.MeetingLink);
+    }
+}

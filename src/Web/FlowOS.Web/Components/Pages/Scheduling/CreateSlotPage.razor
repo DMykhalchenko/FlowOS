@@ -57,6 +57,10 @@
 {
     @* An edit with the flag on does not yet know which form it opens (the class is still loading), so it draws neither — the flat form would flash. *@
 }
+else if (ResumeDecisionPending)
+{
+    @* #8266 c — a reopened draft of a request has not been read yet; neither a blank wizard nor the flat form may flash first. *@
+}
 else if (UseWizard && !_requiresSpaceOnboarding)
 {
     @* A draft-save failure (rare — the host guards the title, the hall is the tenant's own) has no home in the flat
@@ -65,7 +69,7 @@ else if (UseWizard && !_requiresSpaceOnboarding)
     {
         <p class="@MessageClass" role="alert">@_message</p>
     }
-    <EventWizardHost Halls="_halls" Rentals="_rentals" Instructors="_instructors" Disciplines="_wizardDisciplines" Existing="_editWizardModel" StudioTrialPolicy="@(_payContextLoaded && !_payContextFailed && _trialPolicyEnabled)" PrepayAvailable="@(_payContextLoaded && !_payContextFailed && _personalPayProviderConnected)" OwnName="@_ownName" OnAddInstructor="@(_isHost && _tenantId is not null ? EventCallback.Factory.Create(this, () => _addInstructorOpen = true) : default)" InstructorToSelect="_wizardInstructorToSelect" OnSaveDraft="SaveWizardDraftAsync" OnPublish="SaveWizardPublishAsync" OnSave="RequestWizardSaveAsync" OnDuplicate="@(IsEdit ? EventCallback.Factory.Create(this, DuplicateClass) : default)" />
+    <EventWizardHost Halls="_halls" Rentals="_rentals" Instructors="_instructors" Disciplines="_wizardDisciplines" Existing="_editWizardModel" Resume="_resumeModel" ResumeStep="_resumeStep" StudioTrialPolicy="@(_payContextLoaded && !_payContextFailed && _trialPolicyEnabled)" PrepayAvailable="@(_payContextLoaded && !_payContextFailed && _personalPayProviderConnected)" OwnName="@_ownName" OnAddInstructor="@(_isHost && _tenantId is not null ? EventCallback.Factory.Create(this, () => _addInstructorOpen = true) : default)" InstructorToSelect="_wizardInstructorToSelect" OnSaveDraft="SaveWizardDraftAsync" OnPublish="SaveWizardPublishAsync" OnSave="RequestWizardSaveAsync" OnDuplicate="@(IsEdit ? EventCallback.Factory.Create(this, DuplicateClass) : default)" />
     @if (_addInstructorOpen && _tenantId is { } wizardAddInstructorTenant)
     {
         <QuickAddInstructorSheet TenantId="wizardAddInstructorTenant" OnCreated="OnInstructorAdded" OnClose="@(() => { _addInstructorOpen = false; })" />
@@ -661,6 +665,32 @@ else
 
     private EventWizardModel? _editWizardModel;
 
+    // #8266 c — /admin/schedule/new?draft=<SlotId>: the teacher's own draft of a request, reopened from «Календар». Read from the URL like ?from=; the read answers only its author (an
+    // unknown, foreign or already-sent draft reads as missing), so a link can never surface somebody else's. The wizard opens on «Перевірка» when the draft is complete.
+    private Guid? ResumeDraftId =>
+        QueryHelpers.ParseQuery(new Uri(Navigation.Uri).Query).TryGetValue("draft", out var raw)
+        && Guid.TryParse(raw.ToString(), out var draftId)
+            ? draftId
+            : null;
+
+    private bool ResumeDecisionPending => !IsEdit && WizardFlagOn && _tenantId is not null && ResumeDraftId is not null && !_resumeDecided;
+
+    private bool _resumeDecided;
+    private HostingRequestDraftDetail? _resumedDraft;
+    private EventWizardModel? _resumeModel;
+    private int _resumeStep = 1;
+
+    // Where a successful save goes; the save methods only record it so the replaced draft (below) is gone BEFORE the person leaves.
+    private string? _afterSave;
+
+    // The reopened draft is saved in place only while it is still the same request: the same studio and the same format (a draft cannot change either, DEC-373 / INV-SCH-011). Any other
+    // save makes a new object, and the draft it replaces is removed once that succeeds.
+    private bool RevisesResumed(EventWizardModel wizard) =>
+        _resumedDraft is { } draft
+        && wizard.IsRequest
+        && wizard.RequestedStudioId == draft.StudioTenantId
+        && (wizard.IsOnline ? ClassFormat.Online : ClassFormat.InPerson) == draft.Format;
+
     private string? _pendingTime;   // a time picked before any date survives the date pick (#7170)
     [CascadingParameter]
     private Task<AuthenticationState>? AuthenticationStateTask { get; set; }
@@ -1254,6 +1284,42 @@ else
             await CreateSlotAsync(openForBooking: false);
     }
 
+    // #8266 c — «Чернетка» / «Створити заняття» / «Надіслати студії» of the wizard. The core methods do the saving and only RECORD where to go; when the person reopened a draft that this
+    // save does not revise in place, that draft is removed here, after the new object exists and before she leaves.
+    private async Task SaveWizardDraftAsync(EventWizardModel wizard)
+    {
+        _afterSave = null;
+        await SaveWizardDraftCoreAsync(wizard);
+        await LeaveAfterSaveAsync(wizard);
+    }
+
+    private async Task SaveWizardPublishAsync(EventWizardModel wizard)
+    {
+        _afterSave = null;
+        await SaveWizardPublishCoreAsync(wizard);
+        await LeaveAfterSaveAsync(wizard);
+    }
+
+    private async Task LeaveAfterSaveAsync(EventWizardModel wizard)
+    {
+        if (_afterSave is not { } destination)
+            return;
+
+        if (_resumedDraft is { } replaced && !RevisesResumed(wizard) && await GetActorIdAsync() is { } actor)
+        {
+            try
+            {
+                await ScheduleClient.DiscardOwnDraftAsync(actor, replaced.DraftId, CancellationToken.None);
+            }
+            catch (Exception ex) when (ex is not OperationCanceledException)
+            {
+                Logger.LogWarning(ex, "Removing the request draft {DraftId} replaced by this save failed", replaced.DraftId);
+            }
+        }
+
+        Navigation.NavigateTo(destination);
+    }
+
     // #7317 S5 — the event wizard's «Чернетка». The host raises it with the model; this resolves the tenant and the actor
     // (as every save on this page does) and writes a Draft through the LENIENT draft command (CreateSlotDraftAsync →
     // CreateScheduleSlotDraftHandler), not the strict CreateSlotAsync(openForBooking:false) the flat form uses — a wizard
@@ -1268,7 +1334,7 @@ else
     private static HostingRequestDraft RequestDraftOf(EventWizardModel wizard, DateTimeOffset startUtc, DateTimeOffset endUtc, ClassFormat format, string? meetingLink, long? priceKopecks, string? description) =>
         new(wizard.Title.Trim(), startUtc, endUtc, wizard.Seats, string.IsNullOrWhiteSpace(wizard.Discipline) ? null : wizard.Discipline.Trim(), priceKopecks, description, format, meetingLink, wizard.TermsForSave());
 
-    private async Task SaveWizardDraftAsync(EventWizardModel wizard)
+    private async Task SaveWizardDraftCoreAsync(EventWizardModel wizard)
     {
         if (_tenantId is null)
             return;
@@ -1297,8 +1363,12 @@ else
                     return;
                 }
 
-                await HostingRequests.SaveRequestDraftAsync(requester, askedStudio, RequestDraftOf(wizard, startUtc, endUtc, format, meetingLink, priceKopecks, description), CancellationToken.None);
-                Navigation.NavigateTo("/calendar");
+                var requestDraft = RequestDraftOf(wizard, startUtc, endUtc, format, meetingLink, priceKopecks, description);
+                if (RevisesResumed(wizard))
+                    await HostingRequests.ReviseRequestDraftAsync(requester, _resumedDraft!.DraftId, requestDraft, CancellationToken.None);
+                else
+                    await HostingRequests.SaveRequestDraftAsync(requester, askedStudio, requestDraft, CancellationToken.None);
+                _afterSave = "/calendar";
                 return;
             }
 
@@ -1317,7 +1387,7 @@ else
                     wizard.IsSelf ? null : _tenantId.Value, wizard.Title.Trim(), actor, startUtc, endUtc, frequency, untilUtc, occurrenceCount, wizard.Seats,
                     string.IsNullOrWhiteSpace(wizard.Discipline) ? null : wizard.Discipline.Trim(), wizard.IsSelf ? null : hallId, wizard.InstructorId, priceKopecks, description, format, meetingLink,
                     CancellationToken.None, paymentTerms: wizard.TermsForSave());
-                Navigation.NavigateTo(wizard.IsSelf ? "/calendar" : "/admin/schedule");
+                _afterSave = wizard.IsSelf ? "/calendar" : "/admin/schedule";
                 return;
             }
 
@@ -1327,7 +1397,7 @@ else
                 discipline: string.IsNullOrWhiteSpace(wizard.Discipline) ? null : wizard.Discipline.Trim(), wizard.IsSelf ? null : hallId, wizard.InstructorId, priceKopecks, description, format, meetingLink,
                 CancellationToken.None, paymentTerms: wizard.TermsForSave());
 
-            Navigation.NavigateTo(wizard.IsSelf ? "/calendar" : "/admin/schedule");
+            _afterSave = wizard.IsSelf ? "/calendar" : "/admin/schedule";
         }
         catch (InvalidOperationException ex)
         {
@@ -1443,7 +1513,7 @@ else
     // type is forced to Series); a single class carries its EventType. byInvitation is false — the wizard pre-adds no
     // participant, so the one-participant invitation path the flat form has (INV-SCH-007) does not apply. The error, if the
     // domain refuses (e.g. a start that fell into the past), shows in the wizard's own `_message` banner.
-    private async Task SaveWizardPublishAsync(EventWizardModel wizard)
+    private async Task SaveWizardPublishCoreAsync(EventWizardModel wizard)
     {
         if (_tenantId is null)
             return;
@@ -1473,8 +1543,12 @@ else
                     return;
                 }
 
-                await HostingRequests.SendRequestAsync(requester, askedStudio, RequestDraftOf(wizard, startUtc, endUtc, format, meetingLink, priceKopecks, description), CancellationToken.None);
-                Navigation.NavigateTo("/calendar");
+                var requestToSend = RequestDraftOf(wizard, startUtc, endUtc, format, meetingLink, priceKopecks, description);
+                if (RevisesResumed(wizard))
+                    await HostingRequests.SendExistingRequestDraftAsync(requester, _resumedDraft!.DraftId, requestToSend, CancellationToken.None);
+                else
+                    await HostingRequests.SendRequestAsync(requester, askedStudio, requestToSend, CancellationToken.None);
+                _afterSave = "/calendar";
                 return;
             }
 
@@ -1576,7 +1650,7 @@ else
                 }
             }
 
-            Navigation.NavigateTo(wizard.IsSelf ? "/calendar" : "/admin/schedule");
+            _afterSave = wizard.IsSelf ? "/calendar" : "/admin/schedule";
         }
         catch (InvalidOperationException ex)
         {
@@ -1759,6 +1833,9 @@ else
         if (_tenantId is not null && !IsEdit && !_cloneLoaded && CloneSourceId is { } cloneSourceId)
             await LoadForCloneAsync(_tenantId.Value, cloneSourceId);
 
+        if (_tenantId is not null && !IsEdit && !_resumeLoaded && ResumeDraftId is { } resumeDraftId)
+            await LoadRequestDraftAsync(resumeDraftId);
+
         if (_tenantId is not null && !IsEdit && !_studentPrefillLoaded)
             await LoadStudentPrefillAsync(_tenantId.Value);
 
@@ -1771,6 +1848,47 @@ else
         {
             _disciplinesLoaded = true;
             await LoadDisciplinesAsync();
+        }
+    }
+
+    private bool _resumeLoaded;
+
+    // #8266 c — the reopened draft of a request. A flag that is off, a draft that is missing or not hers, or one whose studio cannot be named leaves the ordinary blank wizard with the
+    // message above it; the person is never carried into somebody else's data.
+    private async Task LoadRequestDraftAsync(Guid draftId)
+    {
+        _resumeLoaded = true;
+        if (!WizardFlagOn)
+        {
+            _resumeDecided = true;
+            return;
+        }
+
+        try
+        {
+            var actor = await GetActorIdAsync();
+            var draft = actor is { } author ? await HostingRequests.GetRequestDraftAsync(author, draftId, CancellationToken.None) : null;
+            if (draft is null)
+            {
+                _isSuccess = false;
+                _message = Localizer["CreateSlot.RequestDraftNotFound"];
+                return;
+            }
+
+            DateTime? startLocal = draft.StartUtc is { } startUtc ? StudioTime.ToDisplay(startUtc).DateTime : null;
+            DateTime? endLocal = draft.EndUtc is { } endUtc ? StudioTime.ToDisplay(endUtc).DateTime : null;
+            (_resumeModel, _resumeStep) = EventWizardModel.FromRequestDraft(draft, StudioTime.ToDisplay(DateTimeOffset.UtcNow).DateTime, startLocal, endLocal);
+            _resumedDraft = draft;
+        }
+        catch (Exception ex) when (ex is not OperationCanceledException)
+        {
+            Logger.LogError(ex, "Reading the request draft {DraftId} to reopen it failed", draftId);
+            _isSuccess = false;
+            _message = Shared["Common.UnexpectedError"];
+        }
+        finally
+        {
+            _resumeDecided = true;
         }
     }
 

@@ -211,4 +211,27 @@ public sealed class HostingRequestClientTests
 
         await requests.Received(1).AddAsync(Arg.Is<SlotHostingRequest>(r => r.TenantId == studio), Arg.Any<CancellationToken>());
     }
+
+    [Fact]
+    public async Task ReadingAReopenedDraft_NamesTheStudio_AndAMissingStudioReadsAsNoDraft()
+    {
+        var studio = TenantId.New();
+        var draft = StoredDraft(Teacher, studio);
+        var (_, slots, _) = ClientWithDraft(draft, askableStudio: studio);
+        var tenants = Substitute.For<FlowOS.Modules.Platform.Application.Tenants.ITenantRepository>();
+        var services = new ServiceCollection();
+        services.AddSingleton(slots);
+        services.AddSingleton(tenants);
+        services.AddScoped<GetOwnHostingRequestDraftHandler>();
+        var client = new HostingRequestClient(services.BuildServiceProvider().GetRequiredService<IServiceScopeFactory>(), Microsoft.Extensions.Logging.Abstractions.NullLogger<HostingRequestClient>.Instance);
+
+        Assert.Null(await client.GetRequestDraftAsync(Teacher, draft.Id.Value, CancellationToken.None));
+
+        tenants.FindAsync(studio, Arg.Any<CancellationToken>()).Returns(FlowOS.Modules.Platform.Domain.Tenants.Tenant.Create(studio, "Йога-лофт «Тиша»", "loft"));
+        var read = await client.GetRequestDraftAsync(Teacher, draft.Id.Value, CancellationToken.None);
+
+        Assert.NotNull(read);
+        Assert.Equal((studio.Value, "Йога-лофт «Тиша»"), (read.StudioTenantId, read.StudioName));
+        Assert.Null(await client.GetRequestDraftAsync(PlatformActorId.New(), draft.Id.Value, CancellationToken.None));
+    }
 }

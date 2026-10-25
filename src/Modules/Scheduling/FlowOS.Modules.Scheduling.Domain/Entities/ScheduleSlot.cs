@@ -578,7 +578,9 @@ public sealed class ScheduleSlot : IHasDomainEvents, INullableTenantOwned
         string? meetingLink,
         PaymentTerms? paymentTerms)
     {
-        if (!IsHostingRequestDraft || Status != ScheduleSlotStatus.Draft || !CreationPending)
+        // The same test the author's list applies (GetMyHostingRequests): a row the calendar shows as her draft must be one she can reopen. CreationPending is not asked — a request draft never
+        // opens (OpenBooking refuses it), so it is always pending, except in rows a seed wrote.
+        if (!IsHostingRequestDraft || Status != ScheduleSlotStatus.Draft)
             throw new InvalidOperationException("schedule.slot_not_a_hosting_request_draft");
 
         EnsureFormatUnchanged(format);

@@ -40,8 +40,7 @@ public sealed class GetOwnHostingRequestDraftHandler
         if (slot is null
             || !slot.IsHostingRequestDraft
             || slot.Owner.Id != query.ActorId.Value
-            || slot.Status != ScheduleSlotStatus.Draft
-            || !slot.CreationPending)
+            || slot.Status != ScheduleSlotStatus.Draft)
             return null;
 
         return new HostingRequestDraftDetailDto(

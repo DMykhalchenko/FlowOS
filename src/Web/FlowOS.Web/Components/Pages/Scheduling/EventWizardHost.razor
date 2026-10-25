@@ -104,6 +104,12 @@
     // #8251 — «Дублювати заняття» on the edit overview (board EditOverviewClone); the page decides where it goes.
     [Parameter] public EventCallback OnDuplicate { get; set; }
 
+    // #8266 c — a DRAFT reopened. Unlike Existing it is a CREATE: the keys stay «Чернетка» and the finish key, and nothing about the model marks it edited. The page hands over the
+    // state it built from the stored draft and the step to land on («Перевірка» for a complete one); read once, when the host is first drawn.
+    [Parameter] public EventWizardModel? Resume { get; set; }
+
+    [Parameter] public int ResumeStep { get; set; } = 1;
+
     private bool _isEdit;
     private int _step = 1;
     private bool _hallDefaulted;
@@ -124,8 +130,8 @@
     protected override void OnInitialized()
     {
         _isEdit = Existing is not null;
-        _model = Existing ?? EventWizardModel.CreateDefault(StudioNow);
-        _step = _isEdit ? StepCount : 1;
+        _model = Existing ?? Resume ?? EventWizardModel.CreateDefault(StudioNow);
+        _step = _isEdit ? StepCount : Resume is not null ? Math.Clamp(ResumeStep, 1, StepCount) : 1;
         _titles =
         [
             Shared["Wizard.Event.Step1"].Value,

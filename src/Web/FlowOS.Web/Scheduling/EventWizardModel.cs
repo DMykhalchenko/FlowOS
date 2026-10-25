@@ -106,6 +106,9 @@ public sealed class EventWizardModel
     public static readonly IReadOnlyList<int> DurationChoices = [45, 60, 75, 90];
 
     public const int DefaultDurationMinutes = 60;
+
+    // The wizard's last step, «Перевірка» (the host's StepCount).
+    public const int ReviewStep = 5;
     public const int DefaultSeriesCount = 8;
     public const int MaxSeriesCount = CreateSlotSeriesHandler.MaxOccurrences;
 
@@ -312,6 +315,46 @@ public sealed class EventWizardModel
         };
         model._type = Enum.TryParse<EventType>(slot.EventType, ignoreCase: true, out var type) ? type : EventType.Class;
         return model;
+    }
+
+    // #8266 c — the teacher's draft of a request, reopened from «Календар». The wizard's state for it, and the step it opens on: «Перевірка» when the draft is complete, otherwise the first step
+    // that lacks something a request cannot be sent without (the discipline, the time, the seats), so a default the person never chose is not sent as if she had. `startLocal`/`endLocal` are the
+    // draft's times in the STUDIO's wall clock (the caller converts, as for FromSlot); null for a draft saved before it was given a time. Hybrid was saved as Online (the draft door has no Hybrid).
+    public static (EventWizardModel Model, int Step) FromRequestDraft(HostingRequestDraftDetail draft, DateTime studioNow, DateTime? startLocal, DateTime? endLocal)
+    {
+        var fallback = CreateDefault(studioNow);
+        var model = new EventWizardModel
+        {
+            Title = draft.Title,
+            Description = draft.Description ?? string.Empty,
+            Discipline = draft.Discipline ?? string.Empty,
+            Format = draft.Format == ClassFormat.Online ? EventFormat.Online : EventFormat.Offline,
+            Place = EventPlace.InStudio,
+            MeetingLink = draft.MeetingLink ?? string.Empty,
+            Seats = draft.Seats ?? 1,
+            Price = draft.PriceKopecks is { } kopecks ? Money.FromKopecks(kopecks).Uah : 0m,
+            Date = startLocal is { } start ? DateOnly.FromDateTime(start) : fallback.Date,
+            Start = startLocal is { } startTime ? TimeOnly.FromDateTime(startTime) : fallback.Start,
+            DurationMinutes = startLocal is { } from && endLocal is { } to ? (int)Math.Round((to - from).TotalMinutes) : DefaultDurationMinutes,
+            PayTiming = draft.Terms.Timing,
+        };
+        model.SetRequestedStudio(draft.StudioTenantId, draft.StudioName);
+        switch (draft.Terms.TrialKind)
+        {
+            case TrialOfferKind.Free:
+                model.Trial = EventTrial.Free;
+                break;
+            case TrialOfferKind.Percent when draft.Terms.TrialPercent == 50:
+                model.Trial = EventTrial.Half;
+                break;
+            case TrialOfferKind.Percent:
+                model.Trial = EventTrial.Custom;
+                model.CustomTrialPercent = draft.Terms.TrialPercent;
+                break;
+        }
+
+        var step = string.IsNullOrWhiteSpace(draft.Discipline) ? 1 : startLocal is null ? 2 : draft.Seats is null ? 4 : ReviewStep;
+        return (model, step);
     }
 
     // Monday to Sunday of the week the day belongs to — the strip of step 2.
