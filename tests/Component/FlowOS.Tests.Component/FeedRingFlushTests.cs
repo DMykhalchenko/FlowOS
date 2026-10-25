@@ -20,7 +20,7 @@ public sealed class FeedRingFlushTests
     [Fact]
     public void FeedRing_HasNoNegativeTopMargin()
     {
-        var body = Rule(@"\.me-shell ::deep \.fgb");
+        var body = Rule(@"\.me-space-head");
         Assert.DoesNotContain("margin", body);   // no cancel-margin at all — flush comes from zero shell padding
     }
 

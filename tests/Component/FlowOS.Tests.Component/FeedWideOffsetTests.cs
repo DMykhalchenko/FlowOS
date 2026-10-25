@@ -41,7 +41,7 @@ public sealed class FeedWideOffsetTests
         int clamp = css.IndexOf(".me-shell:has(.fmd-detail-open)", StringComparison.Ordinal);
         Assert.True(clamp > 0, "the detail-open height clamp is gone — this guard's premise no longer holds (#3332)");
 
-        foreach (var selector in new[] { ".fgb", ".ftb" })
+        foreach (var selector in new[] { ".me-space-head", ".ftb" })
         {
             var rule = RuleFor(css, selector);
             Assert.True(
