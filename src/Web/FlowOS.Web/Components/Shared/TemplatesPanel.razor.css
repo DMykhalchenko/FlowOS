@@ -32,7 +32,7 @@
     text-align: left;
     cursor: pointer;
 }
-.tp-pick:focus-visible, .tp-edit:focus-visible, .tp-chip:focus-visible, .tp-act:focus-visible { outline: 2px solid var(--take); outline-offset: -2px; }
+.tp-pick:focus-visible, .tp-edit:focus-visible, .tp-chip:focus-visible, .tp-act:focus-visible { outline: var(--focus-ring); outline-offset: -2px; }
 @media (hover: hover) { .tp-pick:hover { background: var(--paper-1); } }
 .tp-row-title { font: 600 15px var(--sans); color: var(--sumi); }
 .tp-row-body { max-width: 100%; font: 400 13px/1.35 var(--sans); color: var(--sumi-3); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }

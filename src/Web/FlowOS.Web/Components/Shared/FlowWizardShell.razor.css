@@ -8,7 +8,7 @@
 .wiz-seg { flex: 1 1 0; width: 100%; min-height: 44px; padding: 0; border: 0; background: transparent; display: flex; align-items: center; cursor: pointer; }
 .wiz-seg i { display: block; width: 100%; height: 3px; border-radius: 2px; background: var(--line-1); }
 .wiz-seg--done i, .wiz-seg--on i { background: var(--take); }
-.wiz-seg:focus-visible { outline: 2px solid var(--take); outline-offset: 2px; border-radius: 4px; }
+.wiz-seg:focus-visible { outline: var(--focus-ring); outline-offset: 2px; border-radius: 4px; }
 
 /* The step title wraps, it never truncates. It takes the focus on a step change (programmatically); the browser's own :focus-visible ring decides whether to show it. */
 .wiz-title { margin: 0 0 20px; font-family: var(--display); font-size: 24px; font-weight: 500; line-height: 1.2; overflow-wrap: anywhere; }

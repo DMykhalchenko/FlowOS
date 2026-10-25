@@ -231,7 +231,7 @@
     height: 2px;
     background: var(--take);
 }
-.mn-tab:focus-visible { outline: 2px solid var(--take); outline-offset: 2px; }
+.mn-tab:focus-visible { outline: var(--focus-ring); outline-offset: 2px; }
 .mn-tab-count { color: var(--take-ink); }
 
 /* A6 — the conversation beside the list (wide) or instead of it (a phone). */

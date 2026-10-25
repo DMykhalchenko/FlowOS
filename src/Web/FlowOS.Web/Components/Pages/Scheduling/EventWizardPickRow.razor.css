@@ -6,7 +6,7 @@
     display: flex; align-items: center; gap: 12px; width: 100%; min-height: 48px; padding: 6px 0; border: 0; border-bottom: 1px solid var(--line-1);
     background: none; font: inherit; font-size: 17px; text-align: left; color: var(--sumi); cursor: pointer;
 }
-.wzr-row:focus-visible { outline: 2px solid var(--take); outline-offset: 2px; }
+.wzr-row:focus-visible { outline: var(--focus-ring); outline-offset: 2px; }
 .wzr-name { flex: 1 1 auto; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .wzr-role { flex: 0 0 auto; font-size: 14px; color: var(--sumi-2); }
 .wzr-placeholder { flex: 1 1 auto; color: var(--sumi-2); }

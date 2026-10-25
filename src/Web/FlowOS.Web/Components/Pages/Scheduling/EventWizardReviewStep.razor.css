@@ -22,7 +22,7 @@
 /* Hover is a thicker underline, not a colour change — the ink stays var(--take-ink) (InkContrastGuard: no
    var(--take) as text), and the hover rule sits behind @media (hover: hover) (component-canon §1a, HoverGuard). */
 .wzr-change:active { text-decoration-thickness: 2px; }
-.wzr-change:focus-visible { outline: 2px solid var(--take); outline-offset: 2px; }
+.wzr-change:focus-visible { outline: var(--focus-ring); outline-offset: 2px; }
 @media (hover: hover) {
     .wzr-change:hover { text-decoration-thickness: 2px; }
 }
