@@ -67,6 +67,9 @@ public sealed class WallClockReadGuardTests
     [Fact]
     public void TheBaselineIsLoweredWhenAFileLosesReads()
     {
+        // The update run rewrites the baseline in the sibling test; reporting the old one as stale in the same run would make the documented command exit red.
+        if (Environment.GetEnvironmentVariable(UpdateVariable) == "1") return;
+
         var baseline = ReadBaseline();
         var current = Measure(RepoRoot);
 

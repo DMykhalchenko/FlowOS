@@ -149,6 +149,21 @@ public sealed class StudioTime : IScheduleTimeZone
         return new DateTimeOffset(wall, _zone.GetUtcOffset(wall)).ToUniversalTime();
     }
 
+    /// <summary>
+    /// The next full hour in the studio's wall clock and the end of a one-hour session from it, for a form that prefills its pickers (#8543).
+    /// The start skips a wall time the zone does not have (03:00 on the spring-forward night), and the end is one real hour later as an
+    /// INSTANT, then shown in the studio's clock: <c>start.AddHours(1)</c> on wall times gave 03:00 and 04:00, which are the same instant that night.
+    /// Reads the clock seam, so a test that pins the clock pins this too.
+    /// </summary>
+    public (DateTime Start, DateTime End) NextFullHour()
+    {
+        var local = ToDisplay(UtcNow).DateTime;
+        var start = local.Date.AddHours(local.Hour + 1);
+        if (_zone.IsInvalidTime(start)) start = start.AddHours(1);
+
+        return (start, ToDisplay(FromWallClock(start).AddHours(1)).DateTime);
+    }
+
     /// <summary>The instant after the last moment of a studio day — an exclusive upper bound.</summary>
     public DateTimeOffset EndOfDayExclusive(DateTime studioDate) => StartOfDay(studioDate.Date.AddDays(1));
 

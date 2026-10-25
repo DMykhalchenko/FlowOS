@@ -281,6 +281,14 @@ public sealed class EventWizardModel
         return new EventWizardModel { Date = DateOnly.FromDateTime(start), Start = TimeOnly.FromDateTime(start) };
     }
 
+    // #8543. The same suggestion read off the studio clock, which skips a wall time the zone does not have: 02:30 on the spring-forward night proposes 04:00, not the
+    // 03:00 that never happens (a class from there ended at the very instant it began).
+    public static EventWizardModel CreateDefault(StudioTime studio)
+    {
+        var start = studio.NextFullHour().Start;
+        return new EventWizardModel { Date = DateOnly.FromDateTime(start), Start = TimeOnly.FromDateTime(start) };
+    }
+
     // #7317 E1 — EDIT. The wizard opens a class that already exists: a studio class that is either online or held in one of the studio's halls. Anything else (an
     // off-site address — which the update command cannot write —, a class with neither) stays on the flat form, so the flag never takes away a path that works.
     // E3: a class of a SERIES opens too; «Зберегти» then asks whether the edit is for this class only or for it and the following ones.

@@ -130,7 +130,7 @@
     protected override void OnInitialized()
     {
         _isEdit = Existing is not null;
-        _model = Existing ?? Resume ?? EventWizardModel.CreateDefault(StudioNow);
+        _model = Existing ?? Resume ?? EventWizardModel.CreateDefault(StudioClock);
         _step = _isEdit ? StepCount : Resume is not null ? Math.Clamp(ResumeStep, 1, StepCount) : 1;
         _titles =
         [

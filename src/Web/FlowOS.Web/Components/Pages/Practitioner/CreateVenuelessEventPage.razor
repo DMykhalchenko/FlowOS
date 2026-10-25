@@ -570,10 +570,9 @@
         // #3750's own lesson, restated: "the next hour" must be the next hour in the wall clock the
         // field renders in (StudioTime — a global config default, not per-tenant, see this page's own
         // spec), never DateTimeOffset.UtcNow directly.
-        var now = StudioTime.ToDisplay(DateTimeOffset.UtcNow);
-        var start = now.Date.AddHours(now.Hour + 1);
+        var (start, end) = StudioTime.NextFullHour();
         _model.Start = start.ToString("yyyy-MM-ddTHH:mm", CultureInfo.InvariantCulture);
-        _model.End = start.AddHours(1).ToString("yyyy-MM-ddTHH:mm", CultureInfo.InvariantCulture);
+        _model.End = end.ToString("yyyy-MM-ddTHH:mm", CultureInfo.InvariantCulture);
     }
 
     // Calendar entry (?date=YYYY-MM-DD, #6551): keep the default time of day, move to the picked day —

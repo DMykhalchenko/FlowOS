@@ -130,6 +130,33 @@ public sealed class CreateSlotPageTests : FlowOSTestContext
         Assert.Contains("unexpected error", cut.Markup, StringComparison.OrdinalIgnoreCase);
     }
 
+    // #8543. The prefilled session is built from the studio clock: on the spring-forward night (2027-03-28 in Kyiv, 03:00 -> 04:00) the next full hour of
+    // 02:30 is a wall time that does not exist, and Start 03:00 / End 04:00 were the same instant, so the save was refused. The instants either side of
+    // the jump, and the autumn change day as the control.
+    [Theory]
+    [InlineData("2027-03-27T23:30:00Z")]
+    [InlineData("2027-03-28T00:00:30Z")]
+    [InlineData("2027-03-28T00:30:00Z")]
+    [InlineData("2027-03-28T00:59:00Z")]
+    [InlineData("2027-03-28T01:05:00Z")]
+    [InlineData("2027-10-31T00:30:00Z")]
+    public void TheProposedSession_IsAnHourLongAndInTheFuture_AroundADaylightSavingChange(string now)
+    {
+        var pinned = DateTimeOffset.Parse(now);
+        Services.AddSingleton(new FlowOS.Web.Scheduling.StudioTime(
+            new Microsoft.Extensions.Configuration.ConfigurationBuilder().Build(), new FixedClock(pinned)));
+        var cut = RenderPage();
+
+        SelectDiscipline(cut);
+        SelectSpace(cut);
+        SelectInstructor(cut);
+        cut.Find("form").Submit();
+
+        Assert.True(_scheduleClient.CreateCalled, "the proposed session was refused");
+        Assert.Equal(TimeSpan.FromHours(1), _scheduleClient.LastCreateEndUtc - _scheduleClient.LastCreateStartUtc);
+        Assert.True(_scheduleClient.LastCreateStartUtc > pinned);
+    }
+
     [Fact]
     public void Should_Navigate_To_List_After_Successful_Create()
     {
@@ -3408,6 +3435,8 @@ public sealed class CreateSlotPageTests : FlowOSTestContext
         public Guid? LastSlotId { get; private set; }
         // #3330 — the type the create/edit page carried into the save call.
         public ScheduleEventType? LastCreateEventType { get; private set; }
+        public DateTimeOffset? LastCreateStartUtc { get; private set; }
+        public DateTimeOffset? LastCreateEndUtc { get; private set; }
         public ScheduleEventType? LastUpdateEventType { get; private set; }
 
         // #2095 — the URL UploadSlotCoverImageAsync returns for any upload in this fake.
@@ -3510,6 +3539,8 @@ public sealed class CreateSlotPageTests : FlowOSTestContext
             LastCoverImageUrl = coverImageUrl;
             LastSlotId = Guid.NewGuid();
             LastCreateEventType = eventType;
+            LastCreateStartUtc = startUtc;
+            LastCreateEndUtc = endUtc;
             LastOpenForBooking = openForBooking;
             LastCreatedByActorId = createdByActorId;
             LastByInvitation = byInvitation;

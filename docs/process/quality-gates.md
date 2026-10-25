@@ -376,6 +376,7 @@ Repository baseline defaults:
   - `[TIME-003]`: a file gained a read, or a new file has one. Fix the read; a deliberate one is a hand edit of the baseline that the review sees.
   - `[TIME-004]`: a file lost reads, so the baseline is higher than the code. Lower it with `FLOWOS_UPDATE_CLOCK_BASELINE=1 dotnet test tests/Architecture/FlowOS.Tests.Architecture --filter WallClockRead`; that run refuses to raise a count.
   - The baseline only shrinks. Concurrent cleanups touching the same file will conflict on its line; take the lower number.
+  - What the guard does not see: counts are per file, so removing one read and adding another in the same file passes; a read inside a `/* */` block comment is counted (only `//` lines are skipped); a read through an alias or `using static` is missed. Shifted-clock runs (epic `#8540`) are the net for those.
 
 ## Coverage Governance
 

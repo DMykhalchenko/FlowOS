@@ -181,4 +181,39 @@ public sealed class StudioTimeTests
     {
         public override DateTimeOffset GetUtcNow() => now;
     }
+
+    private static StudioTime KyivAt(string utc) =>
+        new(new ConfigurationBuilder().AddInMemoryCollection(
+            new Dictionary<string, string?> { ["Scheduling:TimeZoneId"] = "Europe/Kyiv" }).Build(),
+            new PinnedClock(DateTimeOffset.Parse(utc)));
+
+    // #8543. The next full hour in the studio and the end of a one-hour session from it.
+    [Theory]
+    [InlineData("2026-07-15T09:20:00Z", "2026-07-15T13:00", "2026-07-15T14:00")] // an ordinary summer afternoon, +3
+    [InlineData("2026-01-15T09:20:00Z", "2026-01-15T12:00", "2026-01-15T13:00")] // winter, +2
+    [InlineData("2026-07-15T20:30:00Z", "2026-07-16T00:00", "2026-07-16T01:00")] // across midnight
+    [InlineData("2027-03-27T23:30:00Z", "2027-03-28T02:00", "2027-03-28T04:00")] // 02:00 + one real hour is 04:00 — the jump is inside it
+    [InlineData("2027-03-28T00:30:00Z", "2027-03-28T04:00", "2027-03-28T05:00")] // 03:00 does not exist: start skips to 04:00
+    [InlineData("2026-10-25T00:30:00Z", "2026-10-25T04:00", "2026-10-25T05:00")] // autumn, inside the repeated hour
+    public void NextFullHour_IsARealHourLong_AndNeverAWallTimeTheZoneSkips(string now, string start, string end)
+    {
+        var (s, e) = KyivAt(now).NextFullHour();
+
+        Assert.Equal(DateTime.Parse(start, System.Globalization.CultureInfo.InvariantCulture), s);
+        Assert.Equal(DateTime.Parse(end, System.Globalization.CultureInfo.InvariantCulture), e);
+    }
+
+    [Theory]
+    [InlineData("2027-03-27T23:30:00Z")]
+    [InlineData("2027-03-28T00:30:00Z")]
+    [InlineData("2027-03-28T01:05:00Z")]
+    [InlineData("2026-10-25T00:30:00Z")]
+    [InlineData("2026-10-25T01:30:00Z")]
+    public void NextFullHour_StartToEnd_IsOneHourOfRealTime(string now)
+    {
+        var kyiv = KyivAt(now);
+        var (s, e) = kyiv.NextFullHour();
+
+        Assert.Equal(TimeSpan.FromHours(1), kyiv.FromWallClock(e) - kyiv.FromWallClock(s));
+    }
 }
