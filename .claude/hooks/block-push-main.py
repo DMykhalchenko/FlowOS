@@ -119,7 +119,7 @@ def pull_requests(branch, cwd):
                 "--limit",
                 "5",
                 "--json",
-                "number,state,autoMergeRequest",
+                "number,state,autoMergeRequest,reviewDecision",
             ],
             cwd=cwd or ".",
             capture_output=True,

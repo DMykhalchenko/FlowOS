@@ -197,7 +197,12 @@ def run_hook(command, gh_output):
     with tempfile.TemporaryDirectory() as bin_dir:
         gh = os.path.join(bin_dir, "gh")
         with open(gh, "w") as f:
-            f.write("#!/bin/sh\ncat <<'EOF'\n" + json.dumps(gh_output) + "\nEOF\n")
+            # Fails unless the fields the decision reads are requested: a fake that prints any JSON
+            # whatever it was asked for let a missing reviewDecision pass review (#8545).
+            f.write(
+                '#!/bin/sh\ncase "$*" in\n*autoMergeRequest*reviewDecision*) ;;\n*) exit 1 ;;\nesac\n'
+                "cat <<'EOF'\n" + json.dumps(gh_output) + "\nEOF\n"
+            )
         os.chmod(gh, 0o755)
         env = dict(os.environ, PATH=bin_dir + os.pathsep + os.environ["PATH"])
         return subprocess.run(
