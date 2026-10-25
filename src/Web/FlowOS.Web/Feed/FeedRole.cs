@@ -13,7 +13,6 @@ public enum FeedRole
     Payments,
     Achievements,
     Products,
-    Notifications,
     Waitlist,
     Orders,
     Memberships,

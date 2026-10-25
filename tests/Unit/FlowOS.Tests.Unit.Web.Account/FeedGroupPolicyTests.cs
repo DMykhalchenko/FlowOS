@@ -239,8 +239,7 @@ public sealed class FeedGroupPolicyTests
         // Create affordances: «Розклад» allows create (the CreateMenu's event types).
         Assert.True(groups.Single(g => g.Id == FeedGroupPolicy.ScheduleId).AllowsCreate);
 
-        // «Повідомлення»/«Практики» stay HOST-only — a teacher never sees them (#2514/#2543).
-        Assert.DoesNotContain(groups, g => g.Id == FeedGroupPolicy.NotificationsId);
+        // «Практики» stays HOST-only — a teacher never sees it (#2543). «Повідомлення» is retired as a cell (#8500).
         Assert.DoesNotContain(groups, g => g.Id == FeedGroupPolicy.PractitionersId);
         Assert.DoesNotContain(groups, g => g.Id == FeedGroupPolicy.StudioId);
         // «Оренда» is host-only for the same reason (#4646): leasing out the venue's space is the
@@ -297,17 +296,18 @@ public sealed class FeedGroupPolicyTests
         // #6945 −1 «Досягнення» (hidden until #6274), 13 → 12.
         // #6956 −1 «Товари» (retired as a feed cell — shop catalogue moved to the `shop` settings category), 12 → 11.
         // #6954 −2 «Сторінки»/«Шляхи» (moved to the settings tree), 11 → 9.
-        Assert.Equal(9, groups.Count);
+        // #8500 −1 «Повідомлення» (retired as a feed cell, owner ruling 25.10), 9 → 8.
+        Assert.Equal(8, groups.Count);
         Assert.Equal(
             [
                 // #7184 — one flat fan about «Оплати» (rank 0 here, as this host-only call carries no Student
-                // role and so no «Актуальне»): clients, bookings, memberships, practitioners to the right,
-                // studio, orders, notifications, host-leases (reversed) to the left.
-                FeedGroupPolicy.HostLeasesId, FeedGroupPolicy.NotificationsId, FeedGroupPolicy.OrdersId,
+                // role and so no «Актуальне»): clients, bookings, memberships, host-leases to the left,
+                // studio, orders, practitioners to the right.
+                FeedGroupPolicy.PractitionersId, FeedGroupPolicy.OrdersId,
                 FeedGroupPolicy.StudioId,
                 FeedGroupPolicy.PaymentsId,
                 FeedGroupPolicy.ClientsId, FeedGroupPolicy.BookingsId, FeedGroupPolicy.MembershipsId,
-                FeedGroupPolicy.PractitionersId,
+                FeedGroupPolicy.HostLeasesId,
             ],
             ids);
 
@@ -325,7 +325,6 @@ public sealed class FeedGroupPolicyTests
             [(FeedGroupPolicy.ViewActive, FeedRole.Clients), (FeedGroupPolicy.ViewAll, FeedRole.Clients)],
             clients.SubViews!.Select(v => (v.ViewId, v.Role)));
         Assert.False(groups.Single(g => g.Id == FeedGroupPolicy.PaymentsId).AllowsCreate);
-        Assert.False(groups.Single(g => g.Id == FeedGroupPolicy.NotificationsId).AllowsCreate);
         // #6955 — the plan catalogue is no longer a cell, nor the «Види» sub-view of «Абонементи»: what the studio
         // OFFERS lives in settings («Простір → Абонементи»), what it ISSUED stays here as one view with no axis.
         Assert.DoesNotContain(groups, g => g.Id == FeedGroupPolicy.MembershipPlansId);
@@ -337,8 +336,7 @@ public sealed class FeedGroupPolicyTests
         // four arguments, which the event-creation sheet cannot express.
         Assert.False(groups.Single(g => g.Id == FeedGroupPolicy.HostLeasesId).AllowsCreate);
 
-        // «Повідомлення»/«Практики» are HOST-only — present here, absent for the teacher (#2514/#2543).
-        Assert.Contains(groups, g => g.Id == FeedGroupPolicy.NotificationsId);
+        // «Практики» is HOST-only — present here, absent for the teacher (#2543).
         Assert.Contains(groups, g => g.Id == FeedGroupPolicy.PractitionersId);
         Assert.Contains(groups, g => g.Id == FeedGroupPolicy.HostLeasesId);
     }
@@ -415,8 +413,9 @@ public sealed class FeedGroupPolicyTests
         // #6948 +1 «Довіра» (Teacher only), 17 → 18.
         // #6956 −1 «Товари» (retired as a feed cell — shop catalogue → the `shop` settings category), 18 → 17.
         // #6954 −2 «Сторінки»/«Шляхи» (both moved to the settings tree), 17 → 15.
-        Assert.Equal(15, ids.Count);
-        Assert.Equal(15, ids.Distinct().Count());
+        // #8500 −1 «Повідомлення» (retired as a feed cell, owner ruling 25.10), 15 → 14.
+        Assert.Equal(14, ids.Count);
+        Assert.Equal(14, ids.Distinct().Count());
         Assert.DoesNotContain(FeedGroupPolicy.EnrollmentsId, ids);
         Assert.DoesNotContain("discover", ids);
         Assert.DoesNotContain(FeedGroupPolicy.ProUpgradeId, ids);

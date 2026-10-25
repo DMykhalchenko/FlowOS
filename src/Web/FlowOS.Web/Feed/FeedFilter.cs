@@ -30,7 +30,7 @@ public static class FeedFilter
     private static readonly HashSet<FeedRole> BackwardRoles =
     [
         FeedRole.Payments, FeedRole.Clients, FeedRole.Orders, FeedRole.Enrollments,
-        FeedRole.Achievements, FeedRole.Notifications, FeedRole.HostLeases,
+        FeedRole.Achievements, FeedRole.HostLeases,
     ];
 
     public static bool LooksForward(FeedRole role) => !BackwardRoles.Contains(role);

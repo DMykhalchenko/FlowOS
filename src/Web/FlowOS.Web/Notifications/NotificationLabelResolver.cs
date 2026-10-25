@@ -6,10 +6,8 @@ using Microsoft.Extensions.Localization;
 namespace FlowOS.Web.Notifications;
 
 /// Resolves a notification's template key to its HUMAN label, so a raw dotted key never reaches the UI
-/// (page-canon §8). Single source of truth shared by the «Сповіщення» feed cell (NotificationsFeedSource,
-/// #2835) and the personal inbox (NotificationsPage, #2907) — before this, the cell resolved a human label
-/// while the inbox title-cased the raw key («booking.confirmed» → «Booking · Confirmed»), naming one
-/// notification two different ways and leaking a dotted key to the user.
+/// (page-canon §8). Single source of truth for the personal inbox (NotificationsPage, #2907) — before this, the inbox
+/// title-cased the raw key («booking.confirmed» → «Booking · Confirmed»), leaking a dotted key to the user.
 ///
 /// Three tiers, matching #2835: the types the product actually dispatches map to the shared
 /// `Notifications.Type.*` vocabulary (the SAME names the preferences surface shows); the admin send-form

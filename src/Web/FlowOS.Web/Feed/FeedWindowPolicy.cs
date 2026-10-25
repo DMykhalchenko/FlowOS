@@ -64,9 +64,8 @@ public static class FeedWindowPolicy
             FeedRole.Bookings or FeedRole.Slots or FeedRole.Memberships or FeedRole.Waitlist
                 => (now.AddDays(-WaitlistWindowDays), now.AddDays(WaitlistWindowDays)),
             // «Досягнення» (#2506) holds nothing but the past — an unlock has already happened, so a
-            // forward window would query a range in which no achievement can ever exist. Notifications
-            // and orders read the same way.
-            FeedRole.Achievements or FeedRole.Notifications or FeedRole.Orders
+            // forward window would query a range in which no achievement can ever exist. Orders read the same way.
+            FeedRole.Achievements or FeedRole.Orders
                 => (now.AddDays(-AchievementsWindowDays), now),
             _ => (now, now.AddDays(90)),
         };

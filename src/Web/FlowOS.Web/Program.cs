@@ -1194,7 +1194,6 @@ builder.Services.AddScoped<FlowOS.Web.Feed.AchievementsFeedSource>();
 // «Сторінки»/«Шляхи» feed sources removed with their cells (#6954): the catalogues read their clients
 // directly from ContentPagesSettingsBody / LearningPathsSettingsBody in the settings tree now.
 builder.Services.AddScoped<FlowOS.Web.Feed.EnrollmentsFeedSource>();
-builder.Services.AddScoped<FlowOS.Web.Feed.NotificationsFeedSource>();
 builder.Services.AddScoped<FlowOS.Web.Feed.WaitlistFeedSource>();
 builder.Services.AddScoped<FlowOS.Web.Feed.OrdersFeedSource>();
 builder.Services.AddScoped<FlowOS.Web.Feed.MembershipsFeedSource>();
