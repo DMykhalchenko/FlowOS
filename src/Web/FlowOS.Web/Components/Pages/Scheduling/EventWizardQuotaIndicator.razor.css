@@ -5,7 +5,7 @@
     display: inline-flex; align-items: center; gap: 6px; min-height: 44px; min-width: 44px; padding: 0 4px; background: transparent; border: 0; cursor: pointer;
     font: 10px var(--sans); text-transform: uppercase; letter-spacing: .06em; color: var(--sumi-3);
 }
-.wzq-btn:focus-visible { outline: 2px solid var(--take); outline-offset: 2px; }
+.wzq-btn:focus-visible { outline: var(--focus-ring); outline-offset: 2px; }
 .wzq-dot { width: 8px; height: 8px; border-radius: 50%; background: var(--take); }
 .wzq--taken .wzq-dot { background: var(--ouchre); }
 .wzq--taken .wzq-btn { color: var(--ouchre-ink); }

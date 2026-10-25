@@ -9,7 +9,7 @@
     border: 0; border-bottom: 1px solid var(--line-1); background: none; font: inherit; text-align: left; color: var(--sumi); cursor: pointer;
 }
 .wzc-item--on .wzc-name { font-weight: 700; }
-.wzc-item:focus-visible, .wzc-add:focus-visible { outline: 2px solid var(--take); outline-offset: 2px; }
+.wzc-item:focus-visible, .wzc-add:focus-visible { outline: var(--focus-ring); outline-offset: 2px; }
 .wzc-name { flex: 1 1 auto; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .wzc-role { flex: 0 0 auto; font-size: 14px; color: var(--sumi-2); }
 .wzc-tick { flex: 0 0 18px; text-align: right; color: var(--sumi); }

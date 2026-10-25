@@ -30,7 +30,7 @@
 }
 
 .sh-day[aria-pressed="true"] { border-bottom-color: var(--take); }
-.sh-day:focus-visible { outline: 2px solid var(--take); outline-offset: -2px; }
+.sh-day:focus-visible { outline: var(--focus-ring); outline-offset: -2px; }
 
 .sh-dow { font-size: 11px; font-weight: 600; color: var(--sumi-3); text-transform: lowercase; }
 .sh-date { font-size: 15px; font-weight: 600; }
@@ -83,7 +83,7 @@
     cursor: pointer;
 }
 .sh-req-confirm:disabled { cursor: default; color: var(--sumi-3); }
-.sh-req-confirm:focus-visible { outline: 2px solid var(--take); outline-offset: 2px; }
+.sh-req-confirm:focus-visible { outline: var(--focus-ring); outline-offset: 2px; }
 .sh-req-error { margin: 0; padding: 6px 0 10px; font-size: 13px; color: var(--sumi-2); border-bottom: 1px solid var(--line); }
 
 .sh-legend { display: flex; flex-wrap: wrap; gap: 4px 16px; padding-top: 12px; font-size: 12px; color: var(--sumi-3); }

@@ -45,7 +45,7 @@
 .wzd-rent-row--on .wzd-rent-name { font-weight: 700; }
 .wzd-rent-meta { font-size: 12px; line-height: 15px; color: var(--sumi-2); }
 
-.wzd-rent-row:focus-visible, .wzd-rent-link:focus-visible, .wzd-rent-find:focus-visible { outline: 2px solid var(--take); outline-offset: 2px; }
+.wzd-rent-row:focus-visible, .wzd-rent-link:focus-visible, .wzd-rent-find:focus-visible { outline: var(--focus-ring); outline-offset: 2px; }
 
 .wzd-rent-link {
     display: flex;

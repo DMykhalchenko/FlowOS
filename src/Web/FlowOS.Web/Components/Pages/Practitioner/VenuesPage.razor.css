@@ -240,6 +240,12 @@
     background: var(--take);
 }
 
+.ven-slider:focus-visible::-webkit-slider-thumb,
+.ven-slider:focus-visible::-moz-range-thumb {
+    outline: var(--focus-ring);
+    outline-offset: var(--focus-ring-offset);
+}
+
 .ven-slider::-webkit-slider-thumb {
     -webkit-appearance: none;
     width: 20px;

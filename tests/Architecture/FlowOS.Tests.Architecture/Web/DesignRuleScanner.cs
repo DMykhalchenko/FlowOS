@@ -3,7 +3,7 @@ using System.Text.RegularExpressions;
 namespace FlowOS.Tests.Architecture.Web;
 
 /// <summary>
-/// Counts violations of six design rules in one stylesheet. Comments are stripped first —
+/// Counts violations of eight design rules in one stylesheet. Comments are stripped first —
 /// prose about a rule is not a breach of it (same narrowing as <c>TokenAllowlistGuardTests</c>).
 /// Custom-property DEFINITIONS (<c>--x: …</c>) are the tokens themselves and are never counted
 /// as a use of a literal.
@@ -18,6 +18,10 @@ internal static class DesignRuleScanner
 
     private static readonly Regex Outline =
         new(@"^outline\s*:\s*(none|0)\b", RegexOptions.Compiled | RegexOptions.IgnoreCase);
+
+    // A ring written by hand instead of `outline: var(--focus-ring)` (D41-F1, DEC-333).
+    private static readonly Regex OwnTakeRing =
+        new(@"^outline\s*:\s*\d+px\s+solid\s+var\(--take(-ink)?\)", RegexOptions.Compiled | RegexOptions.IgnoreCase);
 
     private static readonly Regex NotAllowed =
         new(@"^cursor\s*:\s*not-allowed\b", RegexOptions.Compiled | RegexOptions.IgnoreCase);
@@ -45,12 +49,14 @@ internal static class DesignRuleScanner
         int BezierOutsideEase,
         int ColorLiterals,
         int EaseKeywords = 0,
-        int MotionTimeLiterals = 0);
+        int MotionTimeLiterals = 0,
+        int OutlineNoneTotal = 0,
+        int OwnTakeRings = 0);
 
     internal static Counts Scan(string css)
     {
         var text = Comments.Replace(css, string.Empty);
-        int notAllowed = 0, outline = 0, bezier = 0, color = 0, easeKeyword = 0, timeLiteral = 0;
+        int notAllowed = 0, outline = 0, bezier = 0, color = 0, easeKeyword = 0, timeLiteral = 0, outlineTotal = 0, ownRing = 0;
 
         foreach (Match rule in Rule.Matches(text))
         {
@@ -63,6 +69,12 @@ internal static class DesignRuleScanner
 
                 if (NotAllowed.IsMatch(decl))
                     notAllowed++;
+
+                if (Outline.IsMatch(decl))
+                    outlineTotal++;
+
+                if (OwnTakeRing.IsMatch(decl))
+                    ownRing++;
 
                 if (Outline.IsMatch(decl) && !selector.Contains(":focus-visible", StringComparison.Ordinal))
                     outline++;
@@ -84,6 +96,6 @@ internal static class DesignRuleScanner
             }
         }
 
-        return new Counts(notAllowed, outline, bezier, color, easeKeyword, timeLiteral);
+        return new Counts(notAllowed, outline, bezier, color, easeKeyword, timeLiteral, outlineTotal, ownRing);
     }
 }

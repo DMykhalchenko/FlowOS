@@ -240,5 +240,5 @@ a.ns-menu-item { text-decoration: none; color: var(--take-ink); }
     cursor: pointer;
 }
 
-.ns-ios-hint-how:focus-visible { outline: 2px solid var(--take); outline-offset: 2px; }
+.ns-ios-hint-how:focus-visible { outline: var(--focus-ring); outline-offset: 2px; }
 .ns-ios-hint-steps { flex-basis: 100%; margin: 4px 0 0; font-size: 13px; color: var(--sumi-3); }

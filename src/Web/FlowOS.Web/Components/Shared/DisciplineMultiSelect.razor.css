@@ -132,6 +132,11 @@
     min-height: 32px;
 }
 
+.dms-search input:focus {
+    border-bottom: 2px solid var(--take);
+    padding-bottom: 5px;
+}
+
 .dms-search input::placeholder {
     color: var(--sumi-3);
 }
