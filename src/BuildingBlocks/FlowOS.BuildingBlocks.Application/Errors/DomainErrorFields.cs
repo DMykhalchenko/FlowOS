@@ -342,6 +342,7 @@ public static class DomainErrorFields
         [DomainErrorCodes.Practitioner.SlugLengthInvalid] = Names.Slug,
         [DomainErrorCodes.Practitioner.SlugFormatInvalid] = Names.Slug,
         [DomainErrorCodes.Practitioner.SlugLooksLikePhone] = Names.Slug,
+        [DomainErrorCodes.Practitioner.SlugReserved] = Names.Slug,
         [DomainErrorCodes.Practitioner.SlugAlreadyTaken] = Names.Slug,
         [DomainErrorCodes.Practitioner.SocialLinkInvalid] = Names.Link,
         [DomainErrorCodes.Practitioner.PracticeSinceInFuture] = Names.PracticeSince,

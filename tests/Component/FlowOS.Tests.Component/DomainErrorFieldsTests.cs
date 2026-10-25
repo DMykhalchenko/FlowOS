@@ -32,6 +32,7 @@ public sealed class DomainErrorFieldsTests
     [InlineData("membership.plan_name_invalid", "name")]
     [InlineData("crm.client_email_invalid", "email")]
     [InlineData("practitioner.slug_looks_like_phone", "slug")]
+    [InlineData("practitioner.slug_reserved", "slug")]
     [InlineData("practitioner.display_name_looks_like_email", "name")]
     [InlineData("place.amenity_floor_invalid", "amenities")]
     public void AKeyOfAField_NamesThatField(string code, string field)
