@@ -968,7 +968,7 @@ a {
     text-shadow: 0 0 8px var(--take-glow);
 }
 
-.opt-seg .opt-chip:disabled { color: var(--disabled-ink); cursor: default; }
+.opt-seg .opt-chip:disabled { color: var(--sumi-3); cursor: default; }
 
 /* Hidden until something is selected: a Required picker with no value has no active segment. */
 .opt-seg-line {
@@ -1038,7 +1038,7 @@ a {
 }
 
 .flow-checkbox-disabled {
-    color: var(--disabled-ink);
+    color: var(--sumi-3);
     cursor: default;
 }
 
@@ -1228,7 +1228,7 @@ a {
 .flow-button:disabled {
     background: transparent;
     border: var(--disabled-border);
-    color: var(--disabled-ink);
+    color: var(--sumi-3);
     box-shadow: none;
     cursor: default;
 }
@@ -1344,7 +1344,7 @@ a {
 }
 
 .flow-input:disabled {
-    color: var(--disabled-ink);
+    color: var(--sumi-3);
     cursor: default;
 }
 
