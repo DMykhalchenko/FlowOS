@@ -62,6 +62,8 @@ honestly read.
 - **Unverified, left as is:** whether `if` sees through `env`/`timeout` on 2.1.308 (the docs are silent; `hooks.md` carries the 2.1.282 measurement); which hook events were added since 2.1.282 (the docs list 33 — the eleven this repo wires or has decided on are unchanged).
 - **Filed, not fixed here:** `.claude/skills/verify/SKILL.md` is 22,714 bytes (~5.7k tokens at the bytes/4 estimate `compact-skill-guard` uses), over the ~5k-token re-attach budget — it was 47,760 bytes at #4713. Splitting it into reference files is its own change.
 
+**flowos-ops#2645 (2026-10-26) — permission lists.** Measured on one host: 91% of 18 418 Bash calls are compound, and a compound line prompts if *any* subcommand is unlisted. `ask` beats `allow`, so `git push` in the shared `ask` made a local `allow` for it do nothing. Decided with Tesseract and QA: `git push` leaves `ask` only together with the `block-push-main` PR-state check (above); `--force`/`-f` stay in `ask`; the deny rules for main/master are the floor; `git switch|pull|merge|stash|show`, `gh pr list|diff`, `gh run list|view`, `podman ps|inspect|images` are allowed. Not settled: `python3`, `node`, `curl -s` (run arbitrary code). All three hosts run `defaultMode: auto` with an `autoMode` classifier, so allow-list counts say little about where prompts actually come from — a transcript records the call, not whether it stopped. A local `settings.local.json` entry is a prefix rule for one host, never a pasted command line with a scratchpad path, pid or address.
+
 **Checked and found current (no drift):**
 - `.claude/agents/*.md` ↔ CLAUDE.md's Subagents table: 9/9 match, no orphans either side.
 - `.claude/skills/*/SKILL.md`: all 5 (`critic-lenses`, `flowos-build`, `flowos-tooling`,
