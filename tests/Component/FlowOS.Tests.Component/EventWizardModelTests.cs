@@ -14,6 +14,29 @@ public sealed class EventWizardModelTests
 
     private static EventWizardModel Valid() => EventWizardModel.CreateDefault(Now);
 
+    // #8543. 02:30 in Kyiv on the spring-forward night (2027-03-28): the next full hour, 03:00, does not exist. The suggestion skips to 04:00, and an hour-long
+    // class from there ends at 05:00 — it used to begin and end at the same instant.
+    [Theory]
+    [InlineData("2027-03-28T00:30:00Z", 4)]
+    [InlineData("2027-03-27T23:30:00Z", 2)]
+    [InlineData("2026-07-15T09:20:00Z", 13)]
+    public void TheDefaultFromTheStudioClock_NeverBeginsAtAWallTimeTheZoneSkips_AndLastsARealHour(string now, int startHour)
+    {
+        var kyiv = new StudioTime(
+            new Microsoft.Extensions.Configuration.ConfigurationBuilder().Build(),
+            new FixedClock(DateTimeOffset.Parse(now)));
+
+        var model = EventWizardModel.CreateDefault(kyiv);
+
+        Assert.Equal(new TimeOnly(startHour, 0), model.Start);
+        Assert.Equal(TimeSpan.FromHours(1), kyiv.FromWallClock(model.EndLocal) - kyiv.FromWallClock(model.StartLocal));
+    }
+
+    private sealed class FixedClock(DateTimeOffset now) : TimeProvider
+    {
+        public override DateTimeOffset GetUtcNow() => now;
+    }
+
     [Fact]
     public void TheDefaultIsTheNextFullHour_OnTheStudiosToday_AndIsNotRefused()
     {
