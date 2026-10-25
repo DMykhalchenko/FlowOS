@@ -3523,6 +3523,9 @@
   <data name="Legal.Error.Body" xml:space="preserve">
     <value>Не вдалося завантажити документ. Спробуйте ще раз.</value>
   </data>
+  <data name="Legal.Contents" xml:space="preserve">
+    <value>Зміст</value>
+  </data>
   <data name="Legal.Home" xml:space="preserve">
     <value>На головну</value>
   </data>

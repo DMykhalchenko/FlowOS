@@ -17,6 +17,24 @@ public sealed class ContentMarkdownTests
     }
 
     [Fact]
+    public void ToSafeHtmlWithOutline_GivesHeadingsAnIdAndListsOnlyLevelTwo()
+    {
+        var (html, outline) = ContentMarkdown.ToSafeHtmlWithOutline("# Top\n\n## Who we are\n\n### Detail\n\n## Your data");
+
+        Assert.Equal(["Who we are", "Your data"], outline.Select(entry => entry.Text));
+        Assert.Equal(["who-we-are", "your-data"], outline.Select(entry => entry.Id));
+        Assert.Contains("id=\"who-we-are\"", html);
+    }
+
+    [Fact]
+    public void ToSafeHtmlWithOutline_KeepsInlineCodeAndEmphasisInTheEntryText()
+    {
+        var (_, outline) = ContentMarkdown.ToSafeHtmlWithOutline("## The `data-cc-open` **button**");
+
+        Assert.Equal("The data-cc-open button", Assert.Single(outline).Text);
+    }
+
+    [Fact]
     public void ToSafeHtml_RendersList()
     {
         var html = ContentMarkdown.ToSafeHtml("- one\n- two");
