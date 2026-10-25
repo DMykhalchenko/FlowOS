@@ -146,10 +146,12 @@
       "Bash(git push -f*)",
       "Bash(git push * --force*)",
       "Bash(git push * -f*)",
+      "Bash(git push *+*)",
       "PowerShell(git push --force*)",
       "PowerShell(git push -f*)",
       "PowerShell(git push * --force*)",
       "PowerShell(git push * -f*)",
+      "PowerShell(git push *+*)",
       "Bash(git reset --hard *)",
       "PowerShell(git reset --hard *)",
       "Bash(flowos admin:*)",
@@ -165,6 +167,11 @@
           {
             "type": "command",
             "if": "Bash(git push *)",
+            "command": "$CLAUDE_PROJECT_DIR/.claude/hooks/block-push-main.sh"
+          },
+          {
+            "type": "command",
+            "if": "Bash(git push)",
             "command": "$CLAUDE_PROJECT_DIR/.claude/hooks/block-push-main.sh"
           },
           {
