@@ -260,7 +260,7 @@ public sealed class CreateSlotSeriesHandler
     // Anchor-relative: occurrence i is computed from the ORIGINAL anchor, never from occurrence i-1.
     // On the STUDIO'S wall clock when it is known (#7317): «every Saturday at 18:00» is 18:00 on the studio's clock all year, so the step is taken on the local time and
     // converted back — counted in UTC a series created across a clock change drifted an hour from then on. With no studio clock (a bare construction site) the step is UTC.
-    private static DateTimeOffset Advance(DateTimeOffset anchor, RecurrenceFrequency frequency, int occurrenceIndex, TimeZoneInfo? zone)
+    internal static DateTimeOffset Advance(DateTimeOffset anchor, RecurrenceFrequency frequency, int occurrenceIndex, TimeZoneInfo? zone)
     {
         if (frequency is not (RecurrenceFrequency.Weekly or RecurrenceFrequency.Monthly))
             throw new InvalidOperationException(DomainErrorCodes.Schedule.RecurrenceFrequencyInvalid);

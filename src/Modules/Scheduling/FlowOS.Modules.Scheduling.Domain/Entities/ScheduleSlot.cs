@@ -477,7 +477,9 @@ public sealed class ScheduleSlot : IHasDomainEvents, INullableTenantOwned
         SlotOrganizer? organisedBy = null,
         // DEC-250 (#7423) — the terms are chosen at wizard step 4, so a draft may carry them; null resolves to
         // PaymentTerms.Default. Both are last in the list so the positional callers of CreateDraft are unaffected.
-        PaymentTerms? paymentTerms = null)
+        PaymentTerms? paymentTerms = null,
+        // #8531 — an occurrence of a drafted series: the group every occurrence shares, which makes the draft a Series (the aggregate's own guard refuses either without the other).
+        Guid? recurrenceGroupId = null)
     {
         if (string.IsNullOrWhiteSpace(title))
             throw new InvalidOperationException("schedule.slot_title_required");
@@ -517,8 +519,8 @@ public sealed class ScheduleSlot : IHasDomainEvents, INullableTenantOwned
 
         var slot = new ScheduleSlot(
             ScheduleSlotId.New(), tenantId, resolvedOwner, resolvedOrganizer, title.Trim(), timeRange, capacity, instructorId,
-            recurrenceGroupId: null, hallId, string.IsNullOrWhiteSpace(discipline) ? null : discipline.Trim(),
-            priceKopecks, normalizedDescription, coverImageUrl: null, ScheduleEventType.Class, geoLocation: null,
+            recurrenceGroupId, hallId, string.IsNullOrWhiteSpace(discipline) ? null : discipline.Trim(),
+            priceKopecks, normalizedDescription, coverImageUrl: null, recurrenceGroupId is null ? ScheduleEventType.Class : ScheduleEventType.Series, geoLocation: null,
             location: null, byInvitation: false, format,
             string.IsNullOrWhiteSpace(meetingLink) ? null : FlowOS.BuildingBlocks.Domain.Online.MeetingLink.Create(meetingLink),
             resolvedTerms)

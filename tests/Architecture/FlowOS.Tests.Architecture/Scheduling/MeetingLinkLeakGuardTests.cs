@@ -41,6 +41,8 @@ public sealed class MeetingLinkLeakGuardTests
         typeof(UpdateScheduleSlotCommand).FullName!,
         // #6978 slice 5 — the series create is an INPUT that carries the link in, exactly like the single-class create.
         typeof(CreateSlotSeriesCommand).FullName!,
+        // #8531 — the wizard's draft of a repeating class is an INPUT that carries the link in, like the single draft above.
+        typeof(CreateSlotSeriesDraftCommand).FullName!,
         typeof(SetSlotMeetingLinkCommand).FullName!,
         // #7384 — moving a class online carries the link IN, like the repair above; nothing reads it back out.
         typeof(MoveSlotOnlineCommand).FullName!,

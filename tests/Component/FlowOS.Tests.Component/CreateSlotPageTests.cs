@@ -2133,6 +2133,33 @@ public sealed class CreateSlotPageTests : FlowOSTestContext
         Assert.False(_scheduleClient.CreateCalled);
     }
 
+    // #8531 — a draft of a repeating class used to save ONE class and drop the repeat without a word. It goes through the series-draft client now, with the pattern the publish path reads.
+    [Fact]
+    public async Task EventWizardSelf_DraftOfASeries_KeepsTheRepeat_NotASingleDraft()
+    {
+        var (cut, host, actor) = RenderWizardAs();
+
+        await cut.InvokeAsync(() => host.OnSaveDraft.InvokeAsync(SelfModel(repeat: EventRepeat.Weekly)));
+
+        Assert.True(_scheduleClient.SeriesDraftCalled);
+        Assert.False(_scheduleClient.DraftCalled);
+        Assert.False(_scheduleClient.CreateCalled);
+        Assert.Null(_scheduleClient.LastSeriesDraftTenant);
+        Assert.Equal(new PlatformActorId(actor), _scheduleClient.LastSeriesDraftActor);
+        Assert.Equal(EventWizardModel.DefaultSeriesCount, _scheduleClient.LastSeriesDraftCount);
+    }
+
+    [Fact]
+    public async Task EventWizardSelf_DraftOfASingleClass_StaysASingleDraft()
+    {
+        var (cut, host, _) = RenderWizardAs();
+
+        await cut.InvokeAsync(() => host.OnSaveDraft.InvokeAsync(SelfModel()));
+
+        Assert.True(_scheduleClient.DraftCalled);
+        Assert.False(_scheduleClient.SeriesDraftCalled);
+    }
+
     // #8529 — the draft used to be saved with discipline: null, so a class whose discipline was chosen in the wizard was opened later
     // from its sheet and refused with schedule.discipline_required. A draft keeps what was chosen; an empty field stays null (a draft may lack it).
     [Theory]
@@ -3300,6 +3327,20 @@ public sealed class CreateSlotPageTests : FlowOSTestContext
         public FlowOS.Modules.Scheduling.Domain.ValueObjects.PaymentTerms? LastVenuelessSeriesTerms { get; private set; }
         public PlatformActorId? LastDraftActor { get; private set; }
         public string? LastDraftDiscipline { get; private set; }
+
+        public bool SeriesDraftCalled { get; private set; }
+        public int? LastSeriesDraftCount { get; private set; }
+        public TenantId? LastSeriesDraftTenant { get; private set; }
+        public PlatformActorId? LastSeriesDraftActor { get; private set; }
+
+        public Task<IReadOnlyList<Guid>> CreateSlotSeriesDraftAsync(TenantId? tenantId, string title, PlatformActorId? createdByActorId, DateTimeOffset startUtc, DateTimeOffset endUtc, FlowOS.Modules.Scheduling.Domain.ValueObjects.RecurrenceFrequency frequency, DateTimeOffset? untilUtc, int? occurrenceCount, int? capacity, string? discipline, Guid? hallId, Guid? instructorId, long? priceKopecks, string? description, ClassFormat format, string? meetingLink, CancellationToken cancellationToken, FlowOS.Modules.Scheduling.Domain.ValueObjects.PaymentTerms? paymentTerms = null)
+        {
+            SeriesDraftCalled = true;
+            LastSeriesDraftCount = occurrenceCount;
+            LastSeriesDraftTenant = tenantId;
+            LastSeriesDraftActor = createdByActorId;
+            return Task.FromResult<IReadOnlyList<Guid>>([Guid.NewGuid()]);
+        }
 
         public Task<Guid> CreateSlotDraftAsync(TenantId? tenantId, string title, PlatformActorId? createdByActorId, DateTimeOffset? startUtc, DateTimeOffset? endUtc, int? capacity, string? discipline, Guid? hallId, Guid? instructorId, long? priceKopecks, string? description, ClassFormat format, string? meetingLink, CancellationToken cancellationToken, FlowOS.Modules.Scheduling.Domain.ValueObjects.PaymentTerms? paymentTerms = null)
         {
