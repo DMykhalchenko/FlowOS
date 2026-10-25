@@ -195,4 +195,21 @@
         max-width: none;
         margin-inline: 0;
     }
+
+    /* #8475 — with the rail on, an open detail is a side panel 16 px from the top, right and bottom of the WINDOW (DeskActual, DeskBooked, DeskStudents, DeskCalMonthDetail), not a block in the page flow:
+       the list keeps what is left of the row (padding-right = panel + its 16 px edge − the page's 24 px gutter + a 24 px gap). Below 1024 and with the rail flag off the in-flow pane of
+       FlowMasterDetail.razor.css stays. The doubled class outranks a page's own margin on the pane (CalendarPage). */
+    .flow-shell--rail ::deep .fmd.fmd-detail-open {
+        padding-right: 536px;
+    }
+
+    .flow-shell--rail ::deep .fmd.fmd-detail-open.fmd-detail-open > .fmd-detail {
+        position: fixed;
+        top: 16px;
+        right: 16px;
+        bottom: 16px;
+        width: 520px;
+        margin: 0;
+        z-index: 1;
+    }
 }
