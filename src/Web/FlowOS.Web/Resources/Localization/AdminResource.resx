@@ -634,6 +634,9 @@
   <data name="EditSlot.NotFound" xml:space="preserve">
     <value>This class could not be found.</value>
   </data>
+  <data name="CreateSlot.RequestDraftNotFound" xml:space="preserve">
+    <value>This request draft was not found.</value>
+  </data>
   <data name="ContentBlock.Heading" xml:space="preserve">
     <value>Heading</value>
   </data>

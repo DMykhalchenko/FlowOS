@@ -29,7 +29,7 @@ public sealed record HostingRequestForStudio(
 
 // A «Чернетка» of a request as its author reopens it (#8266 c). Start, end and seats are null for a draft saved before they were given; the studio is the one the draft names.
 public sealed record HostingRequestDraftDetail(
-    Guid DraftId, Guid StudioTenantId, string Title, DateTimeOffset? StartUtc, DateTimeOffset? EndUtc, int? Seats, string? Discipline, long? PriceKopecks, string? Description,
+    Guid DraftId, Guid StudioTenantId, string StudioName, string Title, DateTimeOffset? StartUtc, DateTimeOffset? EndUtc, int? Seats, string? Discipline, long? PriceKopecks, string? Description,
     ClassFormat Format, string? MeetingLink, PaymentTerms Terms);
 
 public interface IHostingRequestClient
@@ -238,11 +238,21 @@ public sealed class HostingRequestClient : IHostingRequestClient
         var dto = await scope.ServiceProvider.GetRequiredService<GetOwnHostingRequestDraftHandler>()
             .HandleAsync(new GetOwnHostingRequestDraftQuery(new ScheduleSlotId(draftId), actorId), cancellationToken).ConfigureAwait(false);
 
-        return dto is null
-            ? null
-            : new HostingRequestDraftDetail(
-                dto.Id.Value, dto.StudioTenantId.Value, dto.Title, dto.StartUtc, dto.EndUtc, dto.Capacity, dto.Discipline, dto.PriceKopecks, dto.Description, dto.Format, dto.MeetingLink,
-                dto.PaymentTerms);
+        if (dto is null)
+            return null;
+
+        // The name of the studio the draft asks, for the review's «Організатор» row. A studio that cannot be found cannot be shown or asked: the draft reads as missing, as a row of
+        // «Календар» does (GetMyRequestsAsync).
+        var studio = await scope.ServiceProvider.GetRequiredService<ITenantRepository>().FindAsync(dto.StudioTenantId, cancellationToken).ConfigureAwait(false);
+        if (studio is null)
+        {
+            _logger.LogWarning("Studio {TenantId} named by hosting request draft {DraftId} of {ActorId} was not found.", dto.StudioTenantId.Value, draftId, actorId);
+            return null;
+        }
+
+        return new HostingRequestDraftDetail(
+            dto.Id.Value, dto.StudioTenantId.Value, studio.Name, dto.Title, dto.StartUtc, dto.EndUtc, dto.Capacity, dto.Discipline, dto.PriceKopecks, dto.Description, dto.Format,
+            dto.MeetingLink, dto.PaymentTerms);
     }
 
     public async Task ReviseRequestDraftAsync(PlatformActorId actorId, Guid draftId, HostingRequestDraft draft, CancellationToken cancellationToken)

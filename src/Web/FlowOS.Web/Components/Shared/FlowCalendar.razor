@@ -460,7 +460,7 @@
                 }
                 @if (undated.Count > 0 || pickedRequests.Count > 0)
                 {
-                    <p class="fcal-req-note">@Localizer["Calendar.MyRequests.Note"]</p>
+                    <p class="fcal-req-note">@Localizer[pickedRequests.Concat(undated).Any(DraftOpensWizard) ? "Calendar.MyRequests.NoteTap" : "Calendar.MyRequests.Note"]</p>
                 }
             </div>
         }
@@ -1251,7 +1251,12 @@
     private string SavedOn(MyRequestRow row) =>
         string.Format(CultureInfo.CurrentUICulture, Localizer["Calendar.MyRequests.Saved"].Value, SavedDay(row).ToString("d MMMM", CultureInfo.CurrentUICulture));
 
-    // The row is not a link yet: the wizard on «Перевірка» and the request's own detail come in the next slice (#8266 c), and a row that opens nothing must not look like it does.
+    // #8266 c — the author's DRAFT opens the wizard on «Перевірка» (board MyRequestsCalendar), as a link so it is reachable by keyboard and long-press like any row. Only while the wizard
+    // is on: with the flag off the page behind the link would be the flat form, which cannot hold a request. A pending request opens nothing yet — the board draws no card for it — so it
+    // stays a plain row, and a row that opens nothing must not look like it does.
+    private bool DraftOpensWizard(MyRequestRow row) =>
+        row.Kind == MyRequestKind.Draft && ReleaseGate.IsEnabled(FlowOS.BuildingBlocks.Application.Releases.ReleaseFlags.SchedulingEventWizard);
+
     private RenderFragment RequestRowOf(MyRequestRow row, bool showSaved) => __builder =>
     {
         var pending = row.Kind == MyRequestKind.Pending;
@@ -1260,14 +1265,25 @@
         if (showSaved)
             sub = $"{sub} · {SavedOn(row)}";
         var time = row.StartUtc is { } start ? StudioTime.ToDisplay(start).ToString("HH:mm", CultureInfo.InvariantCulture) : "—";
-        <div class="fcal-req" role="article" aria-label="@($"{row.Title}, {sub}, {chip}")">
-            <span class="fcal-req-t @(row.StartUtc is null ? "fcal-req-t--none" : null)" aria-hidden="true">@time</span>
-            <span class="fcal-req-b">
-                <span class="fcal-req-n">@row.Title</span>
-                <span class="fcal-req-s">@sub</span>
-            </span>
-            <span class="fcal-req-chip">@chip</span>
-        </div>
+        var label = $"{row.Title}, {sub}, {chip}";
+        if (DraftOpensWizard(row))
+        {
+            <a class="fcal-req fcal-req--link" href="@($"/admin/schedule/new?draft={row.Id}")" aria-label="@label">@RequestRowBody(row, sub, chip, time)</a>
+        }
+        else
+        {
+            <div class="fcal-req" role="article" aria-label="@label">@RequestRowBody(row, sub, chip, time)</div>
+        }
+    };
+
+    private static RenderFragment RequestRowBody(MyRequestRow row, string sub, string chip, string time) => __builder =>
+    {
+        <span class="fcal-req-t @(row.StartUtc is null ? "fcal-req-t--none" : null)" aria-hidden="true">@time</span>
+        <span class="fcal-req-b">
+            <span class="fcal-req-n">@row.Title</span>
+            <span class="fcal-req-s">@sub</span>
+        </span>
+        <span class="fcal-req-chip">@chip</span>
     };
 
     private RenderFragment DayRowOf(TItem it, bool hideEyebrow, bool mixedStudios) => __builder =>

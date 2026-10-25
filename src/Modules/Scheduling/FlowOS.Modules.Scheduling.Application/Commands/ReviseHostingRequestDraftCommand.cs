@@ -37,8 +37,7 @@ public sealed class ReviseHostingRequestDraftHandler
         if (slot is null
             || !slot.IsHostingRequestDraft
             || slot.Owner.Id != command.ActorId.Value
-            || slot.Status != ScheduleSlotStatus.Draft
-            || !slot.CreationPending)
+            || slot.Status != ScheduleSlotStatus.Draft)
             throw new InvalidOperationException("schedule.slot_not_found");
 
         if (command.StartUtc.HasValue != command.EndUtc.HasValue)
