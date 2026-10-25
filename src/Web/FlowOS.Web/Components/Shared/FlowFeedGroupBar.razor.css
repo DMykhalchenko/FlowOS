@@ -1,1 +1,76 @@
 /* SPDX-License-Identifier: Apache-2.0 */
+/* Phone: boards Payments / PaymentsDark — a centred row, 28px between tabs, 40px high, a hairline under it.
+   The active tab is 16px/700 in ink, the others 13px/600 in the quiet ink. */
+.fgb {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 28px;
+    height: 40px;
+    box-sizing: border-box;
+    border-bottom: 1px solid var(--line-1);
+    background: var(--paper);
+}
+
+.fgb-tab {
+    appearance: none;
+    background: none;
+    border: 0;
+    padding: 0;
+    position: relative;
+    display: inline-flex;
+    align-items: baseline;
+    gap: 4px;
+    font: 600 13px/1.2 var(--sans);
+    color: var(--sumi-2);
+    cursor: pointer;
+    white-space: nowrap;
+}
+
+/* A phone target is at least 44px (DEC-334): the bar is 40 tall, so the hit area reaches past it, drawing nothing. */
+.fgb-tab::after {
+    content: "";
+    position: absolute;
+    inset: -12px -10px;
+}
+
+.fgb-tab--active {
+    font-size: 16px;
+    font-weight: 700;
+    color: var(--sumi);
+}
+
+.fgb-tab:focus-visible {
+    outline: 2px solid var(--take);
+    outline-offset: 4px;
+    border-radius: 4px;
+}
+
+@media (hover: hover) {
+    .fgb-tab:not(.fgb-tab--active):hover { color: var(--sumi); }
+}
+
+.fgb-count {
+    font: 700 11px/1 var(--num);
+    color: var(--rose-ink);
+}
+
+/* Desktop: board DeskSpace — left-aligned under the space plate, the active tab in the display serif. */
+@media (min-width: 1024px) {
+    .fgb {
+        justify-content: flex-start;
+        align-items: flex-end;
+        height: 48px;
+        padding: 0 16px 8px;
+        border-bottom: 0;
+    }
+
+    .fgb-tab { font-size: 15px; }
+
+    .fgb-tab--active {
+        font-family: var(--display);
+        font-size: 28px;
+        font-weight: 600;
+        line-height: 1;
+    }
+}

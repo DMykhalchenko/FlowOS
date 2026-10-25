@@ -4,8 +4,7 @@ using Xunit;
 namespace FlowOS.Tests.Component;
 
 // #2263 — the settings switcher (FlowRing Variant=Settings, rendered by SettingsShell) must match the
-// Стрічка feed ring (FeedPage.razor.css .me-shell ::deep .fr) in size and positioning: same cell width
-// (no .fr--settings override) and the same flush-under-header/sticky/symmetric-padding treatment.
+// ring: the same cell width (no .fr--settings override) and the flush-under-header/sticky treatment.
 // Mirrors FeedRingFlushTests' CSS-source-guard pattern (cdpshot is unavailable on this host — see
 // FeedRingFlushTests for the same rationale).
 public sealed class SettingsRingFlushTests
@@ -26,16 +25,6 @@ public sealed class SettingsRingFlushTests
         var body = Rule(ReadSettingsShellCss(), @"\.ss ::deep \.fr");
         Assert.Contains("position: sticky", body);
         Assert.Contains("top: 0", body);
-    }
-
-    [Fact]
-    public void SettingsRing_UsesSameSymmetricPaddingAsFeedRing()
-    {
-        var settingsBody = Rule(ReadSettingsShellCss(), @"\.ss ::deep \.fr");
-        var feedBody = Rule(ReadFeedPageCss(), @"\.me-shell ::deep \.fr");
-
-        Assert.Equal(Declaration(feedBody, "padding-top"), Declaration(settingsBody, "padding-top"));
-        Assert.Equal(Declaration(feedBody, "padding-bottom"), Declaration(settingsBody, "padding-bottom"));
     }
 
     // #2975 — the hairline is still there, it just stopped being written twice. It was the identical
@@ -76,13 +65,6 @@ public sealed class SettingsRingFlushTests
         return File.ReadAllText(Path.Combine(dir!, "src", "Web", "FlowOS.Web", "wwwroot", "css", "app.css"));
     }
 
-    private static string Declaration(string ruleBody, string property)
-    {
-        var m = Regex.Match(ruleBody, property + @"\s*:\s*(?<v>[^;]+);");
-        Assert.True(m.Success, $"'{property}' not found in rule");
-        return m.Groups["v"].Value.Trim();
-    }
-
     private static string Rule(string css, string selectorPattern)
     {
         var m = Regex.Match(css, selectorPattern + @"\s*\{(?<body>[^}]*)\}");
@@ -92,7 +74,6 @@ public sealed class SettingsRingFlushTests
 
     private static string ReadSettingsShellCss() => ReadCss("SettingsShell.razor.css", "Shared");
     private static string ReadFlowRingCss() => ReadCss("FlowRing.razor.css", "Shared");
-    private static string ReadFeedPageCss() => ReadCss("FeedPage.razor.css", "Pages", "Student");
 
     private static string ReadCss(string fileName, params string[] subPath)
     {
