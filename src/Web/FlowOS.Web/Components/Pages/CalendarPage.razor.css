@@ -51,9 +51,6 @@
         min-width: 0;
     }
 
-    .cal-shell ::deep .fmd.fmd-detail-open > .fmd-detail {
-        flex: 0 0 360px;
-    }
 }
 
 /* #8201 C2e — from 1024 the calendar has the whole width and an open class takes half of it at the right edge (EventDesk): the calendar narrows to what is left, it is not overlapped.
@@ -62,7 +59,7 @@
     .cal-shell { max-width: none; }
 
     .cal-shell ::deep .fmd.fmd-detail-open > .fmd-detail {
-        flex: 0 0 min(50%, 720px);
+        flex: 0 0 520px;
         /* D13-L5 (#7310): a sheet's surface is the gradient of the page's own bottom tone — the tokens carry both themes; the panel has no colour of its own. A soft corner, a light shadow and an
            indent from the screen's edge (board EventDesk) instead of a slab laid over the page. */
         background: var(--sheet-grad);

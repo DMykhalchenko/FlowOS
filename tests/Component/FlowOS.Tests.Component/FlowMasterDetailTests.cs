@@ -99,11 +99,11 @@ public sealed class FlowMasterDetailTests : FlowOSTestContext
     {
         var css = ReadCss();
 
-        // The wide master-detail pane is the `.fmd-detail` rule carrying `flex: 1` — distinct from the
+        // The wide master-detail pane is the `.fmd-detail` rule carrying `flex: 0 0 520px` (the boards' width, #8475) — distinct from the
         // base rule (min-width only) and the fixed narrow sheet (`> .fmd-detail`, position:fixed).
         var wide = Regex.Matches(css, @"\.fmd-detail\s*\{(?<body>[^}]*)\}")
             .Select(m => m.Groups["body"].Value)
-            .Single(b => b.Contains("flex: 1"));
+            .Single(b => b.Contains("flex: 0 0 520px"));
 
         Assert.Contains("overflow-y: auto", wide);
         Assert.Contains("min-height: 0", wide);
