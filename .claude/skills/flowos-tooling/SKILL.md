@@ -198,7 +198,7 @@ Issue state is persisted under the composite key `(RepoOwner, RepoName, Number)`
 
 ## Layers, stacks and leftovers
 
-What counts as finished, when a task is split into layers, and why commits pushed after `flowos pr open` can be stranded by the PR's auto-merge are **rules, not commands** — they live in `AGENTS.md` → *A task is finished by its PR, or by layers decided up front*. Native GitHub stacked-PR support in `flowos` (async merge, `Closes` on a non-last layer, arming, `issue start --stack`) is flowos-ops#2518 and is **not built yet**; until it is, a layer is an ordinary PR (`flowos pr open --base <previous layer's branch>` for a dependent one).
+What counts as finished, when a task is split into layers, and why commits pushed after `flowos pr open` can be stranded by the PR's auto-merge are **rules, not commands** — they live in `AGENTS.md` → *A task is finished by its PR, or by layers decided up front*. Native GitHub stacked-PR support in `flowos` is built (flowos-ops#2518): `issue start --stack` / `issue next-layer`, `pr open --stack k/n`, `pr stack create|view|dissolve`, the layer's place in `pr checks`, a per-layer CI judgement and the asynchronous merge in `pr merge`, and the `pr validate` rules (`CLOSES_ON_NON_LAST_LAYER`, `TAIL_IN_PROSE`, `DOD_UNMAPPED`, `MERGED_TIP_AHEAD`). The detail and what was measured is flowos-ops `docs/runbooks/stacked-prs.md`; a plain dependent PR is still `flowos pr open --base <previous layer's branch>`.
 
 ## Where the detail lives
 
