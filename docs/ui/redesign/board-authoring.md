@@ -2,7 +2,7 @@
 
 Trace ID: TRC-UI-BOARD-AUTHORING-001 · Owner decision 2026-10-26: «агентам — возможность вносить правки в доски до внесения изменений в код».
 
-Supersedes: `board-index.md` → *Правило* items 2–3 («агент не рисует», «нет доски → стоп») and `canvas/README.md` → «файлы не правим руками». Change those lines in the same PR that adds this file. Rules marked **(owner chat, D52)** come from the owner's design chat of 21–26.10 and have no D-file yet; D52 must record them.
+Supersedes: `board-index.md` → *Правило* items 2–3 («агент не рисует», «нет доски → стоп») and `canvas/README.md` → «файлы не правим руками». Change those lines in the same PR that adds this file. Rules marked **(D52-…)** come from the owner's design chat of 17–26.10 and are recorded in [`decisions-D52-owner-chat.md`](decisions-D52-owner-chat.md); copy feedback with bad → good examples is in [`copy-rules.md`](copy-rules.md).
 
 ## 1. Authority
 
@@ -75,21 +75,21 @@ Run with `NODE_PATH=$(npm root -g) node shot.js Board.html Board.png 390 844`.
 ## 5. Layout and component rules
 
 **Shell and navigation**
-- **Dock:** exactly three keys, Актуальне · Меню · Календар (R30, DEC-189; `NavDockThreeKeysGuardTests`). A screen dock has at most three keys too **(owner chat, D52)**.
-- **No «Назад» in a sheet dock.** A sheet closes by swipe, scrim, Esc or system back **(owner 26.10, D52; settles canon-changes R22)**. A ratified board that still shows one is a board defect: fix the board in a docs PR, do not copy it into code.
-- **Desktop actions live inside the panel**, not in a floating dock **(owner chat, D52)**.
-- **Glass desktop panel** (owner chat «D13-L5d», D52):
+- **Dock:** exactly three keys, Актуальне · Меню · Календар (R30, DEC-189; `NavDockThreeKeysGuardTests`). A screen dock has at most three keys too **(D52)**.
+- **No «Назад» in a sheet dock.** A sheet closes by swipe, scrim, Esc or system back **(D52-E2; settles canon-changes R22)**. A ratified board that still shows one is a board defect: fix the board in a docs PR, do not copy it into code.
+- **Desktop actions live inside the panel**, not in a floating dock **(D52)**.
+- **Glass desktop panel** (D52-L2):
   - background `--panel-glass`: light `rgba(255,255,255,.22)`, dark `rgba(255,255,255,.035)`;
   - border `--panel-glass-border`: `rgba(42,38,32,.08)` / `rgba(255,255,255,.07)`;
   - `--panel-glass-blur: blur(12px)`, radius 28.
 
   The tokens are in `radzen-theme.css`.
-- **Desktop body** spans from the rail to the right edge: no 720 px content cap at ≥1024 **(owner chat «D46-N6», D52 — not the D46-N6 in the repo, which is Tab order)**.
-- **No active role.** One person, no mode switch. Sections and menu rows appear by what the person has (teaches, owns a space, attends). In the calendar the role is only a filter: «Усі · Викладаю · Мій простір · Відвідую · Стежу» **(owner chat 22.10, D52; `Release.Shell.NoActiveRole`)**.
+- **Desktop body** spans from the rail to the right edge: no 720 px content cap at ≥1024 **(D52-L5)**.
+- **No active role.** One person, no mode switch. Sections and menu rows appear by what the person has (teaches, owns a space, attends). In the calendar the role is only a filter: «Усі · Викладаю · Мій простір · Відвідую · Стежу» **(D52-N1; `Release.Shell.NoActiveRole`)**.
 
 **Scroll and size**
-- **One scroll per surface.** The dock reserve `var(--dock-h) + 8px` applies only where the dock is visible. No lists with their own `max-height` scroll inside sheets: show N rows and then «Ще N» **(owner chat «D13-S1», D52)**. The focus is never covered by the dock: `scroll-padding-bottom: var(--dock-h)` (D41-F2, component-canon).
-- **No sizes derived from the 844 / 900 board height.** Use flex layout. The tab indicator is the active tab's own border, not a separately positioned bar **(owner chat «D13-S2», D52)**.
+- **One scroll per surface.** The dock reserve `var(--dock-h) + 8px` applies only where the dock is visible. No lists with their own `max-height` scroll inside sheets: show N rows and then «Ще N» **(D52-L0)**. The focus is never covered by the dock: `scroll-padding-bottom: var(--dock-h)` (D41-F2, component-canon).
+- **No sizes derived from the 844 / 900 board height.** Use flex layout. The tab indicator is the active tab's own border, not a separately positioned bar **(D52-L1)**.
 - **Empty states** are centred in the free area, one line plus at most one action (`CalendarMonthEmpty`, `ActualEmpty`).
 
 **Sheets and public pages**
@@ -99,21 +99,21 @@ Run with `NODE_PATH=$(npm root -g) node shot.js Board.html Board.png 390 844`.
 
 **States** (`StatesLight` / `StatesDark`, D41)
 - **Focus on controls** (buttons, rows, chips, links): a 2 px ring in the text colour (`#2a2620` / `#ece4d4`) with a 2 px offset, `:focus-visible` only; in rows it sits inside (D41-F1).
-- **Focus on fields:** no ring. A line field's bottom line grows to 2 px take (`#58733a` light, `#9fbb7c` dark), per D41-F1a. A framed field gets a 2 px take frame **(owner 25.10, D52)**.
-- **Slider focus:** the ring goes around the thumb only, never the track **(owner 25.10, D52)**.
+- **Focus on fields:** no ring. A line field's bottom line grows to 2 px take (`#58733a` light, `#9fbb7c` dark), per D41-F1a. A framed field gets a 2 px take frame **(D52-F1)**.
+- **Slider focus:** the ring goes around the thumb only, never the track **(D52-F1)**.
 - **Disabled:** `--disabled-border: 1px dashed var(--line-bd)`, transparent background, text `--ink3`, **never `opacity`**, and the reason in words next to it. For a dock key the reason sits one line above the dock (D41 tokens; #8472).
 
 ## 6. Copy rules
 
 - **Language.** The UI is in Ukrainian, code in English. Texts on a ratified board are canon for resx.
-- **Plain sentences.** Avoid the two-half template «X — Y» / «X: Y» line after line **(owner 24.10, D52)**. Not «Онлайн — повноцінно», but «Онлайн-заняття працюють з будь-яким посиланням на відео.»
-- **No role labels** «знання / гостинність / допитливість» on any surface; the slogan «Твої знання. Твої люди. Твоя Довіра.» stays **(owner 24.10, D52)**.
+- **Plain sentences.** Avoid the two-half template «X — Y» / «X: Y» line after line **(D52-T1, D52-W1, copy-rules.md)**. Not «Онлайн — повноцінно», but «Онлайн-заняття працюють з будь-яким посиланням на відео.»
+- **No role labels** «знання / гостинність / допитливість» on any surface; the slogan «Твої знання. Твої люди. Твоя Довіра.» stays **(D52-T1, D52-W1, copy-rules.md)**.
 - **Not only yoga.** Examples span disciplines: гітара, англійська, скрипка, домедична допомога, мови. The product is any practical skill (D49 taxonomy).
-- **«· незабаром»** marks only an unshipped feature, in muted style. Remove it in the same change that ships the feature, on the landing and in the app together. Today it applies to «Зал на годину», «Оренда вільних годин» and «Заміна ведучого» **(owner 24.10, D52)**.
+- **«· незабаром»** marks only an unshipped feature, in muted style. Remove it in the same change that ships the feature, on the landing and in the app together. Today it applies to «Зал на годину», «Оренда вільних годин» and «Заміна ведучого» **(D52-T1, D52-W1, copy-rules.md)**.
 - **No invented features, numbers or facts.**
-- **No words that freeze a moment** («Зараз», «наразі» as a claim about the product) **(owner 24.10, D52)**.
+- **No words that freeze a moment** («Зараз», «наразі» as a claim about the product) **(D52-T1, D52-W1, copy-rules.md)**.
 - **Counts only when the system can know them.** «Вийшли на інших пристроях», not «на 3 пристроях»: there is no session registry (DEC-295).
-- **No teacher-versus-studio framing.** The relationship forms with every class («З кожним заняттям ваше коло учнів росте») **(owner 24.10, D52)**.
+- **No teacher-versus-studio framing.** The relationship forms with every class («З кожним заняттям ваше коло учнів росте») **(D52-T1, D52-W1, copy-rules.md)**.
 - **Links from emails** that expired or were used go to the shared `LinkExpired`. Its reason is «минув строк або ним уже скористалися» (DEC-292/294).
 
 ## 7. Data honesty
