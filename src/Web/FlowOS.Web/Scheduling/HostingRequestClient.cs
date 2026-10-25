@@ -4,6 +4,7 @@ using FlowOS.BuildingBlocks.Application.Platform;
 using FlowOS.BuildingBlocks.Domain.Online;
 using FlowOS.BuildingBlocks.Domain.Platform;
 using FlowOS.BuildingBlocks.Domain.Tenancy;
+using FlowOS.Modules.Platform.Application.Tenants;
 using FlowOS.Modules.Scheduling.Application.Commands;
 using FlowOS.Modules.Scheduling.Application.Queries;
 using FlowOS.Modules.Scheduling.Domain.ValueObjects;
@@ -45,6 +46,9 @@ public interface IHostingRequestClient
     // #7431 S6a — the studios this person may ask: an ACTIVE collaboration AND a roster entry linked to her in that studio (DEC-254). Eligibility is the CALLER's duty — the send command
     // does not check it — so the wizard asks here before it offers a studio. A caller that is the studio's own host must not offer its own studio as a request; this read does not know the caller's tenant and does not filter it.
     Task<IReadOnlyList<RequestableStudio>> GetRequestableStudiosAsync(PlatformActorId actorId, CancellationToken cancellationToken);
+
+    // #8266 — what «Календар» draws for the author (board MyRequestsCalendar): her pending requests and her drafts, each with the studio's name. Only her own: the reader keys on the actor alone.
+    Task<IReadOnlyList<MyRequestRow>> GetMyRequestsAsync(PlatformActorId actorId, CancellationToken cancellationToken);
 }
 
 // Resolves its collaborators from a fresh DI child scope per call, so overlapping reads of a page and its children never share the circuit's DbContext (ADR-0014, #2453).
@@ -90,6 +94,36 @@ public sealed class HostingRequestClient : IHostingRequestClient
             .Where(c => !string.IsNullOrWhiteSpace(c.TenantName))
             .Select(c => new RequestableStudio(c.TenantId, c.TenantName!, c.TenantLogoRef))
             .OrderBy(s => s.Name, StringComparer.CurrentCultureIgnoreCase)];
+    }
+
+    public async Task<IReadOnlyList<MyRequestRow>> GetMyRequestsAsync(PlatformActorId actorId, CancellationToken cancellationToken)
+    {
+        await using var scope = _scopeFactory.CreateAsyncScope();
+        var mine = await scope.ServiceProvider.GetRequiredService<GetMyHostingRequestsHandler>()
+            .HandleAsync(new GetMyHostingRequestsQuery(actorId), cancellationToken).ConfigureAwait(false);
+
+        var tenants = scope.ServiceProvider.GetRequiredService<ITenantRepository>();
+        var names = new Dictionary<TenantId, string>();
+        foreach (var studio in mine.Pending.Select(r => r.StudioTenantId).Concat(mine.DatedDrafts.Select(d => d.StudioTenantId)).Concat(mine.UndatedDrafts.Select(d => d.StudioTenantId)).Distinct())
+        {
+            var tenant = await tenants.FindAsync(studio, cancellationToken).ConfigureAwait(false);
+            if (tenant is null)
+            {
+                _logger.LogWarning("Studio {TenantId} named by a hosting request of {ActorId} was not found; the row is not drawn.", studio.Value, actorId.Value);
+                continue;
+            }
+
+            names[studio] = tenant.Name;
+        }
+
+        // The reader's order is kept: pending by start, dated drafts by start, undated by when they were saved, newest first.
+        return
+        [
+            .. mine.Pending.Where(r => names.ContainsKey(r.StudioTenantId))
+                .Select(r => new MyRequestRow(r.Id.Value, MyRequestKind.Pending, r.Title, names[r.StudioTenantId], r.StartUtc, r.RequestedAt)),
+            .. mine.DatedDrafts.Concat(mine.UndatedDrafts).Where(d => names.ContainsKey(d.StudioTenantId))
+                .Select(d => new MyRequestRow(d.Id.Value, MyRequestKind.Draft, d.Title, names[d.StudioTenantId], d.StartUtc, d.UpdatedAt)),
+        ];
     }
 
     public async Task<HostingRequestForStudio?> GetForStudioAsync(PlatformActorId actorId, Guid studioTenantId, Guid requestId, CancellationToken cancellationToken)

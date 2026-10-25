@@ -2380,6 +2380,27 @@
   <data name="Calendar.MoreRows" xml:space="preserve">
     <value>+{0} ще</value>
   </data>
+  <data name="Calendar.MyRequests.Pending" xml:space="preserve">
+    <value>чекає підтвердження</value>
+  </data>
+  <data name="Calendar.MyRequests.Draft" xml:space="preserve">
+    <value>чернетка</value>
+  </data>
+  <data name="Calendar.MyRequests.PendingSub" xml:space="preserve">
+    <value>{0} · запит студії</value>
+  </data>
+  <data name="Calendar.MyRequests.DraftSub" xml:space="preserve">
+    <value>{0} · не надіслано</value>
+  </data>
+  <data name="Calendar.MyRequests.Saved" xml:space="preserve">
+    <value>збережено {0}</value>
+  </data>
+  <data name="Calendar.MyRequests.Undated" xml:space="preserve">
+    <value>Без дати</value>
+  </data>
+  <data name="Calendar.MyRequests.Note" xml:space="preserve">
+    <value>Запит і чернетку видно лише вам.</value>
+  </data>
   <data name="Calendar.RolesLegend" xml:space="preserve">
     <value>Ролі</value>
   </data>

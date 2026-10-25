@@ -27,9 +27,12 @@ public sealed class GetTeacherSlotsInWindowQueryHandler
             .GetByLinkedActorIdsAsync([query.TeacherActorId], cancellationToken)
             .ConfigureAwait(false);
 
-        var slots = await _slots
+        // A draft of a request to a foreign studio (DEC-373) is not a class of hers yet: «Календар» draws it from GetMyHostingRequestsHandler (#8266), and a second row here would show it twice.
+        var slots = (await _slots
             .GetOwnedOrLedInWindowAsync(query.TeacherActorId, [.. roster.Select(i => i.Id)], query.From, query.To, cancellationToken)
-            .ConfigureAwait(false);
+            .ConfigureAwait(false))
+            .Where(s => !s.IsHostingRequestDraft)
+            .ToList();
 
         // #6314 — a led slot's instructor IS one of the teacher's own roster entries, already in hand, so the
         // name costs no extra read; an owned (venue-less) slot has no roster instructor and stays unnamed.

@@ -825,6 +825,120 @@ public sealed class FlowCalendarTests : FlowOSTestContext
         Assert.Empty(cut.FindAll(".fcal-pstate-skel"));
     }
 
+    // ── #8266 — the author's requests and drafts (board MyRequestsCalendar) ──
+
+    private void MyRequestsOn() =>
+        Services.AddSingleton<FlowOS.BuildingBlocks.Application.Releases.IReleaseFlagGate>(
+            new OnlyReleaseFlagGate(ReleaseFlags.CalendarPhoneBoards, ReleaseFlags.CalendarMyRequests));
+
+    private static FlowOS.Web.Scheduling.MyRequestRow RequestRow(
+        FlowOS.Web.Scheduling.MyRequestKind kind, string title, DateTimeOffset? start, DateTimeOffset updated, string studio = "Studio Rukh") =>
+        new(Guid.NewGuid(), kind, title, studio, start, updated);
+
+    private IRenderedComponent<FlowCalendar<TestCalItem>> RenderPhoneWithRequests(
+        TestCalItem[] items, Func<Task<IReadOnlyList<FlowOS.Web.Scheduling.MyRequestRow>>>? load) =>
+        Render<FlowCalendar<TestCalItem>>(p => p
+            .Add(c => c.Mode, CalendarMode.Month)
+            .Add(c => c.LoadItems, (_, _) => Task.FromResult<IReadOnlyList<TestCalItem>>(items))
+            .Add(c => c.LoadMyRequests, load));
+
+    [Fact]
+    public async Task PhoneMonth_APendingRequest_DrawsARingOnItsDay_AndADashedChipRowAmongTheClasses()
+    {
+        MyRequestsOn();
+        var morning = MakeItem("Morning hatha", StudioToday);
+        var request = RequestRow(FlowOS.Web.Scheduling.MyRequestKind.Pending, "Evening vinyasa", morning.StartUtc.AddHours(3), morning.StartUtc);
+        var cut = RenderPhoneWithRequests([morning], () => Task.FromResult<IReadOnlyList<FlowOS.Web.Scheduling.MyRequestRow>>([request]));
+
+        await cut.WaitForStateAsync(() => cut.FindAll(".fcal-req").Count > 0);
+
+        Assert.Single(cut.FindAll(".fcal-cell--pick .fcal-dot--request"));
+        var row = Assert.Single(cut.FindAll(".fcal-req"));
+        Assert.Equal(Localize("Calendar.MyRequests.Pending"), row.QuerySelector(".fcal-req-chip")!.TextContent.Trim());
+        Assert.Contains("Evening vinyasa", row.TextContent);
+        Assert.Contains("Studio Rukh", row.QuerySelector(".fcal-req-s")!.TextContent);
+        // The class comes first, the request after it: they are ordered by their start.
+        var order = cut.FindAll(".fcal-byday > *").Select(e => e.TextContent).ToList();
+        Assert.True(order.FindIndex(t => t.Contains("Morning hatha")) < order.FindIndex(t => t.Contains("Evening vinyasa")));
+    }
+
+    [Fact]
+    public async Task PhoneMonth_ADayWithOnlyARequest_IsNotAnEmptyDay()
+    {
+        MyRequestsOn();
+        var start = new DateTimeOffset(StudioToday.Year, StudioToday.Month, StudioToday.Day, 10, 0, 0, TimeSpan.Zero);
+        var cut = RenderPhoneWithRequests(
+            [], () => Task.FromResult<IReadOnlyList<FlowOS.Web.Scheduling.MyRequestRow>>([RequestRow(FlowOS.Web.Scheduling.MyRequestKind.Draft, "Back yoga", start, start)]));
+
+        await cut.WaitForStateAsync(() => cut.FindAll(".fcal-req").Count > 0);
+
+        Assert.Empty(cut.FindAll(".fcal-pstate--day"));
+        Assert.Equal(Localize("Calendar.MyRequests.Draft"), cut.Find(".fcal-req-chip").TextContent.Trim());
+    }
+
+    [Fact]
+    public async Task PhoneMonth_UndatedDrafts_SitInTheGroupNoDate_NewestSavedFirst_WithTheNote()
+    {
+        MyRequestsOn();
+        var older = new DateTimeOffset(2026, 10, 10, 9, 0, 0, TimeSpan.Zero);
+        var newer = new DateTimeOffset(2026, 10, 12, 9, 0, 0, TimeSpan.Zero);
+        var cut = RenderPhoneWithRequests(
+            [MakeItem("Class", StudioToday)],
+            () => Task.FromResult<IReadOnlyList<FlowOS.Web.Scheduling.MyRequestRow>>(
+            [
+                RequestRow(FlowOS.Web.Scheduling.MyRequestKind.Draft, "Older draft", null, older),
+                RequestRow(FlowOS.Web.Scheduling.MyRequestKind.Draft, "Newer draft", null, newer),
+            ]));
+
+        await cut.WaitForStateAsync(() => cut.FindAll(".fcal-req").Count == 2);
+
+        var group = cut.FindAll(".fcal-byday").Last();
+        Assert.Equal(Localize("Calendar.MyRequests.Undated"), group.QuerySelector(".fcal-byday-word")!.TextContent.Trim());
+        var titles = group.QuerySelectorAll(".fcal-req-n").Select(e => e.TextContent.Trim()).ToList();
+        Assert.Equal(["Newer draft", "Older draft"], titles);
+        Assert.All(group.QuerySelectorAll(".fcal-req-t"), t => Assert.Equal("—", t.TextContent.Trim()));
+        // The header names the newest save; the draft saved on another day names its own.
+        Assert.Contains("12", group.QuerySelector(".fcal-byday-date")!.TextContent);
+        Assert.Contains("10", group.QuerySelectorAll(".fcal-req-s")[1].TextContent);
+        Assert.DoesNotContain("10", group.QuerySelectorAll(".fcal-req-s")[0].TextContent.Replace("Studio Rukh", string.Empty));
+        Assert.Single(cut.FindAll(".fcal-req-note"));
+        Assert.Empty(cut.FindAll(".fcal-dot--request"));
+    }
+
+    // The control: PhoneBoards on, the request flag off — nothing of it is drawn and the reader is not even asked.
+    [Fact]
+    public async Task PhoneMonth_WithTheRequestFlagOff_DrawsNothing_AndDoesNotRead()
+    {
+        PhoneBoardsOn();
+        var reads = 0;
+        var start = new DateTimeOffset(StudioToday.Year, StudioToday.Month, StudioToday.Day, 10, 0, 0, TimeSpan.Zero);
+        var cut = RenderPhoneWithRequests(
+            [MakeItem("Class", StudioToday)],
+            () =>
+            {
+                reads++;
+                return Task.FromResult<IReadOnlyList<FlowOS.Web.Scheduling.MyRequestRow>>([RequestRow(FlowOS.Web.Scheduling.MyRequestKind.Pending, "Hidden", start, start)]);
+            });
+        await cut.WaitForStateAsync(() => cut.FindAll(".fcal-byday").Count > 0);
+
+        Assert.Empty(cut.FindAll(".fcal-req"));
+        Assert.Empty(cut.FindAll(".fcal-dot--request"));
+        Assert.Equal(0, reads);
+    }
+
+    [Fact]
+    public async Task PhoneMonth_WhenTheRequestsCannotBeRead_TheMonthSaysSo_NotThatThereAreNone()
+    {
+        MyRequestsOn();
+        var cut = RenderPhoneWithRequests(
+            [MakeItem("Class", StudioToday)],
+            () => Task.FromException<IReadOnlyList<FlowOS.Web.Scheduling.MyRequestRow>>(new InvalidOperationException("down")));
+
+        await cut.WaitForStateAsync(() => cut.FindAll(".fcal-pstate[role='alert']").Count > 0);
+
+        Assert.Empty(cut.FindAll(".fcal-req"));
+    }
+
     // ── #8201 C6e — the phone week (board Calendar): the strip of seven days over the classes by day ──
 
     private async Task<IRenderedComponent<FlowCalendar<TestCalItem>>> RenderPhoneWeek(params TestCalItem[] items)

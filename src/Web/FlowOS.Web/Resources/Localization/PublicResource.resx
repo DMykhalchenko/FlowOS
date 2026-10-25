@@ -2377,6 +2377,27 @@ If you didn't create this account, you can ignore this message.</value>
   <data name="Calendar.MoreRows" xml:space="preserve">
     <value>+{0} more</value>
   </data>
+  <data name="Calendar.MyRequests.Pending" xml:space="preserve">
+    <value>awaiting confirmation</value>
+  </data>
+  <data name="Calendar.MyRequests.Draft" xml:space="preserve">
+    <value>draft</value>
+  </data>
+  <data name="Calendar.MyRequests.PendingSub" xml:space="preserve">
+    <value>{0} · studio request</value>
+  </data>
+  <data name="Calendar.MyRequests.DraftSub" xml:space="preserve">
+    <value>{0} · not sent</value>
+  </data>
+  <data name="Calendar.MyRequests.Saved" xml:space="preserve">
+    <value>saved {0}</value>
+  </data>
+  <data name="Calendar.MyRequests.Undated" xml:space="preserve">
+    <value>No date</value>
+  </data>
+  <data name="Calendar.MyRequests.Note" xml:space="preserve">
+    <value>A request and a draft are visible only to you.</value>
+  </data>
   <data name="Calendar.RolesLegend" xml:space="preserve">
     <value>Roles</value>
   </data>

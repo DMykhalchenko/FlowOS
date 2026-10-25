@@ -154,5 +154,15 @@ public static class ReleaseFlags
         purpose: "The «Меню» by the board Menu (sections, the space card with chips, no tiles) in place of the launcher's grid of tiles. Dark in production until the row captions have their "
             + "readers and the owner says so; then the grid goes with the flag.");
 
-    public static readonly IReadOnlyList<ReleaseFlag> All = [ReleaseNotifications, BookingEmbedWidget, SchedulingEventWizard, SchedulingEventWizardSelf, AttendanceStudioLessOccurrence, SpacesPremisesWizard, LeasingFindHall, FeedClassRow, NotificationsClassTermsChanged, CalendarPhoneBoards, CalendarFollowerDetail, ShellDesktopRail, ShellMenuBoard];
+    /// <summary>The author's own requests and drafts in the phone «Календар» (board MyRequestsCalendar, #8266 slices b / c, DEC-373): a hollow dot on the day of a request, the rows with the dashed chips
+    /// «чекає підтвердження» / «чернетка» and the group «Без дати». It lives inside the phone calendar, so it also needs <c>Release.Calendar.PhoneBoards</c>. It merges dark: a row that opens nothing yet
+    /// (the wizard on «Перевірка» is the next slice) must not reach a person. Flipped on by the owner once the tap leads somewhere and staging shows the real request.</summary>
+    public static readonly ReleaseFlag CalendarMyRequests = new(
+        name: "Release.Calendar.MyRequests",
+        owner: "DMykhalchenko",
+        removalDeadline: new DateOnly(2027, 1, 31),
+        purpose: "Requests and drafts of the author in the phone «Календар» by the board MyRequestsCalendar (#8266). Dark until the tap opens the wizard on «Перевірка» and staging shows "
+            + "a real request; then the flag goes.");
+
+    public static readonly IReadOnlyList<ReleaseFlag> All = [ReleaseNotifications, BookingEmbedWidget, SchedulingEventWizard, SchedulingEventWizardSelf, AttendanceStudioLessOccurrence, SpacesPremisesWizard, LeasingFindHall, FeedClassRow, NotificationsClassTermsChanged, CalendarPhoneBoards, CalendarFollowerDetail, ShellDesktopRail, ShellMenuBoard, CalendarMyRequests];
 }
