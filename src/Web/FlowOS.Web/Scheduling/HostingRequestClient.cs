@@ -27,6 +27,11 @@ public sealed record HostingRequestForStudio(
     Guid RequestId, SlotHostingStatus Status, string Title, DateTimeOffset StartUtc, DateTimeOffset EndUtc, int Seats, string Discipline, long? PriceKopecks, ClassFormat Format,
     string? RequesterName, IReadOnlyList<HostingRequestHallOption> Halls);
 
+// A «Чернетка» of a request as its author reopens it (#8266 c). Start, end and seats are null for a draft saved before they were given; the studio is the one the draft names.
+public sealed record HostingRequestDraftDetail(
+    Guid DraftId, Guid StudioTenantId, string Title, DateTimeOffset? StartUtc, DateTimeOffset? EndUtc, int? Seats, string? Discipline, long? PriceKopecks, string? Description,
+    ClassFormat Format, string? MeetingLink, PaymentTerms Terms);
+
 public interface IHostingRequestClient
 {
     // #7431 S6d — the studio's side. Every call asks first whether the person owns or administers THAT studio (the account's own answer, never a claim): anyone else reads «not found».
@@ -46,6 +51,17 @@ public interface IHostingRequestClient
     // #7431 S6a — the studios this person may ask: an ACTIVE collaboration AND a roster entry linked to her in that studio (DEC-254). Eligibility is the CALLER's duty — the send command
     // does not check it — so the wizard asks here before it offers a studio. A caller that is the studio's own host must not offer its own studio as a request; this read does not know the caller's tenant and does not filter it.
     Task<IReadOnlyList<RequestableStudio>> GetRequestableStudiosAsync(PlatformActorId actorId, CancellationToken cancellationToken);
+
+    // #8266 c — the teacher's own draft, to reopen it in the wizard. Null for a draft that is missing, not hers, or already sent: one answer for every case.
+    Task<HostingRequestDraftDetail?> GetRequestDraftAsync(PlatformActorId actorId, Guid draftId, CancellationToken cancellationToken);
+
+    // #8266 c — «Чернетка» on a draft she already has: the content is replaced in place, so a second save is not a second draft. The studio is the draft's own and cannot be changed here.
+    Task ReviseRequestDraftAsync(PlatformActorId actorId, Guid draftId, HostingRequestDraft draft, CancellationToken cancellationToken);
+
+    // #8266 c — «Надіслати студії» on a draft she already has: the current content is saved into it, then it is sent. Unlike SendRequestAsync a refused send does NOT remove the draft — it is
+    // hers, not one this call made, and a studio that ended the collaboration must not cost her what she wrote. The revision is saved before the send, so when the send is refused (an
+    // incomplete draft, the studio no longer askable after the check) the draft keeps what is on her screen, not what she opened it with.
+    Task SendExistingRequestDraftAsync(PlatformActorId actorId, Guid draftId, HostingRequestDraft draft, CancellationToken cancellationToken);
 
     // #8266 — what «Календар» draws for the author (board MyRequestsCalendar): her pending requests and her drafts, each with the studio's name. Only her own: the reader keys on the actor alone.
     Task<IReadOnlyList<MyRequestRow>> GetMyRequestsAsync(PlatformActorId actorId, CancellationToken cancellationToken);
@@ -215,6 +231,50 @@ public sealed class HostingRequestClient : IHostingRequestClient
             throw;
         }
     }
+
+    public async Task<HostingRequestDraftDetail?> GetRequestDraftAsync(PlatformActorId actorId, Guid draftId, CancellationToken cancellationToken)
+    {
+        await using var scope = _scopeFactory.CreateAsyncScope();
+        var dto = await scope.ServiceProvider.GetRequiredService<GetOwnHostingRequestDraftHandler>()
+            .HandleAsync(new GetOwnHostingRequestDraftQuery(new ScheduleSlotId(draftId), actorId), cancellationToken).ConfigureAwait(false);
+
+        return dto is null
+            ? null
+            : new HostingRequestDraftDetail(
+                dto.Id.Value, dto.StudioTenantId.Value, dto.Title, dto.StartUtc, dto.EndUtc, dto.Capacity, dto.Discipline, dto.PriceKopecks, dto.Description, dto.Format, dto.MeetingLink,
+                dto.PaymentTerms);
+    }
+
+    public async Task ReviseRequestDraftAsync(PlatformActorId actorId, Guid draftId, HostingRequestDraft draft, CancellationToken cancellationToken)
+    {
+        await using var scope = _scopeFactory.CreateAsyncScope();
+        await ReviseAsync(scope, actorId, draftId, draft, cancellationToken).ConfigureAwait(false);
+    }
+
+    public async Task SendExistingRequestDraftAsync(PlatformActorId actorId, Guid draftId, HostingRequestDraft draft, CancellationToken cancellationToken)
+    {
+        await using var scope = _scopeFactory.CreateAsyncScope();
+
+        // The studio is the one the stored draft names, never one the caller passes: a send cannot be pointed at another studio.
+        var stored = await scope.ServiceProvider.GetRequiredService<GetOwnHostingRequestDraftHandler>()
+            .HandleAsync(new GetOwnHostingRequestDraftQuery(new ScheduleSlotId(draftId), actorId), cancellationToken).ConfigureAwait(false)
+            ?? throw new InvalidOperationException("schedule.slot_not_found");
+
+        var askable = await ReadRequestableAsync(scope, actorId, cancellationToken).ConfigureAwait(false);
+        if (askable.All(s => s.TenantId != stored.StudioTenantId.Value))
+            throw new InvalidOperationException(DomainErrorCodes.SlotHosting.StudioNotAskable);
+
+        await ReviseAsync(scope, actorId, draftId, draft, cancellationToken).ConfigureAwait(false);
+        await scope.ServiceProvider.GetRequiredService<SendSlotHostingRequestFromDraftHandler>()
+            .HandleAsync(new SendSlotHostingRequestFromDraftCommand(new ScheduleSlotId(draftId), actorId), cancellationToken).ConfigureAwait(false);
+    }
+
+    private static Task ReviseAsync(AsyncServiceScope scope, PlatformActorId actorId, Guid draftId, HostingRequestDraft draft, CancellationToken cancellationToken) =>
+        scope.ServiceProvider.GetRequiredService<ReviseHostingRequestDraftHandler>().HandleAsync(
+            new ReviseHostingRequestDraftCommand(
+                new ScheduleSlotId(draftId), actorId, draft.Title, draft.StartUtc, draft.EndUtc, draft.Seats, draft.Discipline, draft.PriceKopecks, draft.Description, draft.Format,
+                draft.MeetingLink, draft.Terms),
+            cancellationToken);
 
     private static async Task<Guid> CreateDraftAsync(AsyncServiceScope scope, PlatformActorId actorId, Guid studioTenantId, HostingRequestDraft draft, CancellationToken cancellationToken)
     {

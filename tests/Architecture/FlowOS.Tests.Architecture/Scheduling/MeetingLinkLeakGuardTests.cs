@@ -38,6 +38,11 @@ public sealed class MeetingLinkLeakGuardTests
         typeof(CreateScheduleSlotDraftCommand).FullName!,
         // #7431 S6b — the teacher's request to a studio is an INPUT that carries her own online link IN (draft, then send); nothing reads it back out through this type.
         typeof(FlowOS.Web.Scheduling.HostingRequestDraft).FullName!,
+        // #8266 c — the teacher REOPENS her own draft of a request: the revision carries the link IN, and the two reads carry it OUT to her alone (the query is owner-checked and answers null for
+        // anyone else and for a draft already sent; the draft is tenant-less, so no studio read can reach it). On no feed, calendar, public page or event.
+        typeof(ReviseHostingRequestDraftCommand).FullName!,
+        typeof(HostingRequestDraftDetailDto).FullName!,
+        typeof(FlowOS.Web.Scheduling.HostingRequestDraftDetail).FullName!,
         typeof(UpdateScheduleSlotCommand).FullName!,
         // #6978 slice 5 — the series create is an INPUT that carries the link in, exactly like the single-class create.
         typeof(CreateSlotSeriesCommand).FullName!,

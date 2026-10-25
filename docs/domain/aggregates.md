@@ -211,7 +211,9 @@ Scope is pragmatic DDD for a modular monolith with tenant-aware behavior.
     the create/draft doors in #7421 (`schedule.hosting_request_required`); the `SlotHostingRequest`
     confirmation lifecycle (DEC-249 D21-K1) will be the only producer of a `HostStudio`-organised slot — with
     one exception that is not a class: the teacher's DRAFT of a request (DEC-373), her own tenant-less slot draft
-    whose organiser names the studio asked, never openable for booking and consumed when the request is sent. A
+    whose organiser names the studio asked, never openable for booking and consumed when the request is sent. She may
+    reopen and save it again (#8266 c, `ReviseHostingRequestDraft`): the content is replaced in place, the id, owner and studio
+    asked stay, the format stays locked (INV-SCH-011), and it raises nothing; asking another studio is a new draft. A
     slot that predates #7421 derives its organiser from the owner (`Studio → OwnSpace`,
     `Practitioner → Self`), which the migration backfills. Never carried in a domain event (keeps the outbox
     ordinal-serialisation trap dormant).
