@@ -3,9 +3,11 @@
 @page "/me/notifications/c/{ConversationId:guid}"
 @page "/me/notifications/c/new"
 @attribute [Authorize]
+@inherits FlowOS.Web.LiveSignals.LiveComponentBase
 @using System.Globalization
 @using System.Security.Claims
 @using FlowOS.BuildingBlocks.Application.Errors
+@using FlowOS.BuildingBlocks.Application.LiveSignals
 @using FlowOS.Modules.Notifications.Application.Queries
 @using FlowOS.Web.Components
 @using FlowOS.Web.Notifications
@@ -194,6 +196,7 @@
     private IReadOnlyList<DayGroup> _grouped = [];
     private Guid? _actorId;
     private bool _isMarkingRead;
+    private int _markVersion;
     private PageState State { get; set; } = PageState.Loading;
 
     // #2673 — THE TENANT CLAIM IS NOT ASKED FOR ANY MORE, and that is the whole bug.
@@ -255,6 +258,34 @@
 
         _actorId = actorId;
         await LoadAsync();
+
+        // #8468 — a notification that arrives while the list is open. The signal carries no data, so it re-reads through the same query.
+        await ReloadOnAsync(LiveSignalKind.InboxChanged, RefreshAsync);
+    }
+
+    // The quiet re-read of a signal. Unlike LoadAsync it never turns a list the person is looking at into the error state — a failed
+    // read keeps what is shown until the next signal or the next visit — and it drops a read that a mark-read overtook: that read may
+    // have been issued before the mark reached the server and would put the dot back on a card the person just cleared.
+    private async Task RefreshAsync()
+    {
+        if (_actorId is not { } actor)
+            return;
+
+        var markedBefore = _markVersion;
+        try
+        {
+            var result = await NotificationsClient.GetMyNotificationsAsync(actor, CancellationToken.None);
+            if (result.Kind != NotificationsAdminResultKind.Success || markedBefore != _markVersion)
+                return;
+
+            _notifications = result.Value ?? [];
+            _grouped = GroupByDay(_notifications);
+            State = PageState.Ready;
+        }
+        catch (Exception)
+        {
+            // Best-effort: the list keeps what it had.
+        }
     }
 
     private async Task LoadAsync()
@@ -283,6 +314,7 @@
         if (_actorId is null) return;
 
         _isMarkingRead = true;
+        _markVersion++;
         try
         {
             await NotificationsClient.MarkMyNotificationsReadAsync(_actorId.Value, CancellationToken.None);
@@ -313,6 +345,7 @@
     {
         if (_actorId is null || n.IsRead) return;
 
+        _markVersion++;
         await NotificationsClient.MarkOneReadAsync(_actorId.Value, n.Id, CancellationToken.None);
 
         // Reflect the read state locally without a refetch — the bell's unread count reconciles from the
