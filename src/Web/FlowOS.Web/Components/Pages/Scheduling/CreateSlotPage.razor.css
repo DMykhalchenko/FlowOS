@@ -203,8 +203,8 @@
 }
 
 .cs-stepper-btn:disabled {
-    opacity: .4;
     cursor: default;
+    color: var(--sumi-3);
 }
 
 .cs-stepper-btn:not(:disabled):focus-visible {

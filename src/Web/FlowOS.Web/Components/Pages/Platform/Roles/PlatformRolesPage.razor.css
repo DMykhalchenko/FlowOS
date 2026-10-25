@@ -50,7 +50,7 @@
     .rl-key:hover:not(:disabled) { border-color: var(--sumi-3); }
 }
 .rl-key:focus-visible { outline: var(--focus-ring); outline-offset: var(--focus-ring-offset); }
-.rl-key:disabled { opacity: .6; cursor: default; }
+.rl-key:disabled { cursor: default; color: var(--sumi-3); background: transparent; border: var(--disabled-border); }
 
 .rl-msg { margin: 12px 20px 0; }
 

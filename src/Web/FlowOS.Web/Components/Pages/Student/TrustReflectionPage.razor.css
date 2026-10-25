@@ -114,7 +114,7 @@
 }
 
 /* presence gate (#3144): both keys disable while the self-attest is in flight */
-.tr-ya:disabled, .tr-na:disabled { opacity: .5; cursor: default; }
+.tr-ya:disabled, .tr-na:disabled { cursor: default; color: var(--sumi-3); background: transparent; border: var(--disabled-border); }
 @media (hover: hover) {
     .tr-ya:disabled:hover,
     .tr-na:disabled:hover { text-shadow: none; color: var(--sumi-3); }

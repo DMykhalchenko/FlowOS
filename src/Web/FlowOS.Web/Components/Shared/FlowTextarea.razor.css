@@ -101,8 +101,8 @@
 }
 
 .lfa-input:disabled {
-    opacity: .6;
     cursor: default;
+    color: var(--sumi-3);
 }
 
 @media (prefers-reduced-motion: reduce) {

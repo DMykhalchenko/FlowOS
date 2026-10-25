@@ -561,7 +561,7 @@ a.ev-hero-studio:focus-visible,
     color: var(--take-ink);
 }
 .ev-signup-add:focus-visible { outline: var(--focus-ring); outline-offset: var(--focus-ring-inset); }
-.ev-signup-add:disabled { opacity: .5; cursor: default; }
+.ev-signup-add:disabled { cursor: default; color: var(--sumi-3); }
 @media (hover: hover) {
     .ev-signup-add:hover:not(:disabled) { text-decoration: underline; }
 }
@@ -633,7 +633,7 @@ a.ev-hero-studio:focus-visible,
     width: auto; min-height: 44px; display: inline-flex; align-items: center; gap: 8px; padding: 0 12px;
     background: none; border: 0; font: inherit; font-size: 14px; cursor: pointer;
 }
-.ev-signup-actions .ev-reach:disabled { opacity: .5; cursor: default; }
+.ev-signup-actions .ev-reach:disabled { cursor: default; color: var(--sumi-3); }
 
 /* #6223 — the per-participant transfer result list. Same hairline-row shape as .ev-signup-row above (one
    list, one grammar); the status pill reuses .ev-roster-badge's own shape (filled pill, take for the
@@ -726,7 +726,7 @@ a.ev-hero-studio:focus-visible,
     .ev-roster-btn--pay:hover { box-shadow: inset 0 0 0 1px var(--sumi-3); }
 }
 .ev-roster-btn--pay:active { background: var(--paper-2); }
-.ev-roster-btn:disabled { opacity: .5; cursor: default; }
+.ev-roster-btn:disabled { cursor: default; color: var(--sumi-3); }
 .ev-roster-btn:focus-visible { outline: var(--focus-ring); outline-offset: var(--focus-ring-offset); }
 
 /* ── #3932 — the add-walk-in disclosure. Inline in the step body, below the list. ───────────────── */
@@ -739,7 +739,7 @@ a.ev-hero-studio:focus-visible,
     .ev-walkin-toggle:hover { color: var(--sumi); box-shadow: inset 0 0 0 1px var(--sumi-3); }
 }
 .ev-walkin-toggle:active { background: var(--paper-2); }
-.ev-walkin-toggle:disabled { opacity: .5; cursor: default; }
+.ev-walkin-toggle:disabled { cursor: default; color: var(--sumi-3); }
 .ev-walkin-toggle:focus-visible { outline: var(--focus-ring); outline-offset: var(--focus-ring-offset); }
 
 .ev-walkin { margin: 0 0 12px; }
@@ -767,7 +767,7 @@ a.ev-hero-studio:focus-visible,
     .ev-walkin-row:hover { background: var(--paper-2); }
 }
 .ev-walkin-row:active { background: var(--paper-deep); }
-.ev-walkin-row:disabled { opacity: .5; cursor: default; }
+.ev-walkin-row:disabled { cursor: default; color: var(--sumi-3); }
 .ev-walkin-row:focus-visible { outline: var(--focus-ring); outline-offset: var(--focus-ring-inset); }
 
 .ev-walkin-hint { font-size: 13px; color: var(--sumi-3); margin: 0 0 8px; }
@@ -814,7 +814,7 @@ a.ev-hero-studio:focus-visible,
     .ev-phone-line:hover { color: var(--sumi); }
 }
 .ev-phone-line:active { background: var(--paper-2); border-radius: 8px; }
-.ev-phone-line:disabled { opacity: .5; cursor: default; }
+.ev-phone-line:disabled { cursor: default; color: var(--sumi-3); }
 .ev-phone-line:focus-visible { outline: var(--focus-ring); outline-offset: var(--focus-ring-offset); }
 
 .ev-step-title { font-size: 15px; font-weight: 600; color: var(--sumi); margin: 0 0 4px; }

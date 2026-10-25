@@ -36,7 +36,7 @@
     .sd-key:hover:not(:disabled) { border-color: var(--sumi-3); }
 }
 .sd-key:focus-visible { outline: var(--focus-ring); outline-offset: var(--focus-ring-offset); }
-.sd-key:disabled { opacity: .6; cursor: default; }
+.sd-key:disabled { cursor: default; color: var(--sumi-3); background: transparent; border: var(--disabled-border); }
 .sd-more { margin: 10px 20px 0; }
 
 .sd-rows { list-style: none; margin: 0; padding: 0; }

@@ -258,7 +258,7 @@
 
 .sub-cancel-confirm-key--danger { color: var(--ouchre-ink); }
 
-.sub-cancel-confirm-key:disabled { opacity: 0.6; cursor: default; }
+.sub-cancel-confirm-key:disabled { cursor: default; color: var(--sumi-3); background: transparent; border: var(--disabled-border); }
 
 @media (hover: hover) {
     /* --ouchre-ink, not --ouchre: the base tone fails WCAG AA as text (AGENTS.md — the -ink twins exist

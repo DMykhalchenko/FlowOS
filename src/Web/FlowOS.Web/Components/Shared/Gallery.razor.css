@@ -133,7 +133,7 @@
 @media (hover: hover) {
     .gallery-remove-btn:hover:not(:disabled) { background: rgba(168, 71, 47, 1); }
 }
-.gallery-remove-btn:disabled { opacity: .6; cursor: default; }
+.gallery-remove-btn:disabled { cursor: default; color: var(--sumi-3); background: transparent; border: var(--disabled-border); }
 
 /* #3310 — the designate control. A compact chip, NOT a full-width bar: component-canon §4 forbids a
    stack of full-width keys, and a second one in the overlay beside .gallery-remove-btn would have been
@@ -204,7 +204,7 @@
    together. A disabled element cannot receive focus, so `:focus-within` can never be true on a cell
    whose chip is `:disabled` — no live conflict. */
 /* stylelint-disable-next-line no-descending-specificity */
-.gallery-default-chip:disabled { opacity: .6; cursor: default; }
+.gallery-default-chip:disabled { cursor: default; color: var(--sumi-3); background: transparent; border: var(--disabled-border); }
 
 /* FlowOS#4238: flagged against the higher-specificity `.gallery-cell:focus-within .gallery-default-chip`
    above (opacity:1) — no cascade risk, that rule only sets opacity, disjoint from outline here. */

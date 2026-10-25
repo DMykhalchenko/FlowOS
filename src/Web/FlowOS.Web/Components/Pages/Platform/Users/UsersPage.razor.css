@@ -39,7 +39,7 @@
     .us-key:hover:not(:disabled) { border-color: var(--sumi-3); }
 }
 .us-key:focus-visible { outline: var(--focus-ring); outline-offset: var(--focus-ring-offset); }
-.us-key:disabled { opacity: .6; cursor: default; }
+.us-key:disabled { cursor: default; color: var(--sumi-3); background: transparent; border: var(--disabled-border); }
 
 .us-rows { list-style: none; margin: 0; padding: 0; }
 .us-ac { padding: 14px 20px; border-top: 1px solid var(--line); }

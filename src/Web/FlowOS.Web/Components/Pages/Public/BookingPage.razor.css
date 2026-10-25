@@ -289,7 +289,7 @@
             box-shadow: 0 0 12px var(--take-glow, rgba(94,122,63,.22));
         }
     }
-    .bk-confirm-btn:disabled { opacity: 0.5; cursor: default; }
+    .bk-confirm-btn:disabled { cursor: default; color: var(--sumi-3); }
 
     .bk-error-box {
         padding: 14px 16px;

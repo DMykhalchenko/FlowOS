@@ -172,7 +172,7 @@
     outline-offset: var(--focus-ring-inset);
 }
 
-.ns-more:disabled { opacity: .5; cursor: default; }
+.ns-more:disabled { cursor: default; color: var(--sumi-3); }
 
 /* The inline per-channel menu — the quiet-hours `.ns-qh-window` shape: under its row, the row's inset, no box. */
 .ns-menu {
@@ -199,7 +199,7 @@
 
 .ns-menu-item small { color: var(--sumi-3, #897e6c); font-size: var(--text-xs, 11px); }
 .ns-menu-item[aria-checked="true"] small { color: var(--take-ink); }
-.ns-menu-item:disabled { color: var(--sumi-3); opacity: .6; cursor: default; }
+.ns-menu-item:disabled { color: var(--sumi-3); cursor: default; }
 
 /* #7117 — the channel block's menu: a muted honest-state line above its items, an anchor item styled like the
    buttons, and the destructive confirm in the row-action rose. */

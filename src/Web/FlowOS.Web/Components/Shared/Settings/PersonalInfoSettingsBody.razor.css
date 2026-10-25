@@ -155,8 +155,8 @@
 }
 
 .pinf-avatar-remove:disabled {
-    opacity: .5;
     cursor: progress;
+    color: var(--sumi-3);
 }
 
 /* #7059 — the committed public address in full, read-only, with a trailing 44px copy key. It sits under

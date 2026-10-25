@@ -80,7 +80,7 @@
 }
 
 .cd-row-danger:disabled,
-.cd-row-restore:disabled { cursor: default; opacity: 0.5; }
+.cd-row-restore:disabled { cursor: default; color: var(--sumi-3); }
 
 .cd-row-danger:focus-visible,
 .cd-row-restore:focus-visible { outline: var(--focus-ring); outline-offset: var(--focus-ring-inset); }
