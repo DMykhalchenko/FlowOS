@@ -14,8 +14,8 @@ must stay green.
 
 import importlib.util
 import json
-import pathlib
 import os
+import pathlib
 import subprocess
 import sys
 import tempfile
