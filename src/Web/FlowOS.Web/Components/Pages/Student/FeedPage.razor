@@ -741,8 +741,6 @@
                    background sweep, not by the operator — there is nothing here to accept or cancel.
                    The manual send of a template through a channel is gone (#7450, D24-C3): a message is written
                    from the client's card, in a conversation. *@
-                @* #8468 — a notification requested while this cell is open: the signal carries no data, so the cell re-reads through its loader. *@
-                <FlowOS.Web.Components.Layout.InboxLiveRefresh OnSignal="ReloadNotificationsCellAsync" />
                 <div class="fd-ct">
                     @{ var rows = Visible.OfType<NotificationFeedItem>().Cast<IEventFeedItem>().ToList(); }
                     @if (rows.Count == 0 && PeriodNarrowed)
@@ -2637,8 +2635,6 @@
 
         await InvokeAsync(StateHasChanged);
     }
-
-    private Task ReloadNotificationsCellAsync() => _active?.Role == FeedRole.Notifications ? LoadActiveAsync() : Task.CompletedTask;
 
     // D14-G3: the details are in the class's own sheet (a panel from 768 — the FlowMasterDetail already does that). A row whose subject has
     // no class to open (a payment, a hall request) opens nothing yet — #7311 slice 2.
