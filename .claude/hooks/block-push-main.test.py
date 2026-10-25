@@ -10,8 +10,12 @@ that the next author would reasonably type it.
 """
 
 import importlib.util
+import json
+import os
 import pathlib
+import subprocess
 import sys
+import tempfile
 
 _spec = importlib.util.spec_from_file_location(
     "block_push_main", pathlib.Path(__file__).with_name("block-push-main.py")
@@ -118,11 +122,6 @@ check(
 )
 
 print("\nthe branch's PR (FlowOS#8511): a push after the merge is stranded")
-import json
-import os
-import subprocess
-import tempfile
-
 MERGED = [{"number": 8511, "state": "MERGED", "autoMergeRequest": None}]
 ARMED = [{"number": 7, "state": "OPEN", "autoMergeRequest": {"enabledAt": "x"}}]
 OPEN = [{"number": 7, "state": "OPEN", "autoMergeRequest": None}]
