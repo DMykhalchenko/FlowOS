@@ -1,0 +1,103 @@
+// SPDX-License-Identifier: Apache-2.0
+using FlowOS.BuildingBlocks.Application.Errors;
+using FlowOS.BuildingBlocks.Domain.Online;
+using FlowOS.BuildingBlocks.Domain.Platform;
+using FlowOS.BuildingBlocks.Domain.Tenancy;
+using FlowOS.Modules.Scheduling.Application.Queries;
+using FlowOS.Modules.Scheduling.Domain.Entities;
+using FlowOS.Modules.Scheduling.Domain.ValueObjects;
+
+namespace FlowOS.Modules.Scheduling.Application.Commands;
+
+// #8531 — the event wizard's «Чернетка» of a repeating class. The lenient counterpart of CreateSlotSeriesCommand: the same occurrences
+// (one RecurrenceGroupId, the same pattern), but each is a draft, so the discipline, the price and the hall may still be missing. The
+// time is required — a series is nothing without its first start — and so is the end of the pattern.
+public sealed record CreateSlotSeriesDraftCommand(
+    TenantId? TenantId,
+    string Title,
+    PlatformActorId? CreatedByActorId,
+    DateTimeOffset StartUtc,
+    DateTimeOffset EndUtc,
+    RecurrenceFrequency Frequency,
+    DateTimeOffset? UntilUtc = null,
+    int? OccurrenceCount = null,
+    int? Capacity = null,
+    string? Discipline = null,
+    HallId? HallId = null,
+    StudioInstructorId? InstructorId = null,
+    long? PriceKopecks = null,
+    string? Description = null,
+    ClassFormat Format = ClassFormat.InPerson,
+    string? MeetingLink = null,
+    PaymentTerms? PaymentTerms = null);
+
+public sealed class CreateSlotSeriesDraftHandler
+{
+    private readonly IScheduleSlotRepository _repository;
+    private readonly IHallRepository _halls;
+    private readonly IScheduleTimeZone? _zone;
+
+    public CreateSlotSeriesDraftHandler(IScheduleSlotRepository repository, IHallRepository halls, IScheduleTimeZone? zone = null)
+    {
+        _repository = repository;
+        _halls = halls;
+        _zone = zone;
+    }
+
+    // Only what a draft can already be wrong about is checked, as in CreateScheduleSlotDraftHandler; the checks of the create path
+    // (taxonomy, availability, the online quota) run when an occurrence is opened. The occurrences are written in ONE save.
+    public async Task<IReadOnlyList<ScheduleSlotId>> HandleAsync(CreateSlotSeriesDraftCommand command, CancellationToken cancellationToken)
+    {
+        if (!Enum.IsDefined(command.Frequency))
+            throw new InvalidOperationException(DomainErrorCodes.Schedule.RecurrenceFrequencyInvalid);
+
+        if (command.OccurrenceCount is null && command.UntilUtc is null)
+            throw new InvalidOperationException(DomainErrorCodes.Schedule.RecurrenceEndRequired);
+
+        if (command.OccurrenceCount is int count)
+        {
+            if (count < 1)
+                throw new InvalidOperationException(DomainErrorCodes.Schedule.RecurrenceCountInvalid);
+            if (count > CreateSlotSeriesHandler.MaxOccurrences)
+                throw new InvalidOperationException(DomainErrorCodes.Schedule.RecurrenceCountExceedsMax);
+        }
+
+        if (command.OccurrenceCount is null && command.UntilUtc is DateTimeOffset until && until < command.StartUtc)
+            throw new InvalidOperationException(DomainErrorCodes.Schedule.RecurrenceUntilBeforeStart);
+
+        if (command.TenantId is null && command.CreatedByActorId is null)
+            throw new InvalidOperationException("schedule.slot_owner_required");
+
+        if (command.HallId is { } hallId && command.TenantId is { } tenantId)
+        {
+            _ = await _halls.FindAsync(hallId, tenantId, cancellationToken).ConfigureAwait(false)
+                ?? throw new InvalidOperationException("schedule.hall_not_found");
+        }
+
+        var owner = command.TenantId is null ? SlotOwner.Practitioner(command.CreatedByActorId!.Value) : (SlotOwner?)null;
+        var groupId = Guid.NewGuid();
+        var duration = command.EndUtc - command.StartUtc;
+        var slots = new List<ScheduleSlot>();
+
+        for (var i = 0; i < CreateSlotSeriesHandler.MaxOccurrences; i++)
+        {
+            if (command.OccurrenceCount is int c && i >= c)
+                break;
+
+            var start = CreateSlotSeriesHandler.Advance(command.StartUtc, command.Frequency, i, _zone?.Zone);
+            if (command.UntilUtc is DateTimeOffset u && start > u)
+                break;
+
+            slots.Add(ScheduleSlot.CreateDraft(
+                command.TenantId, command.Title, owner, new TimeRange(start, start + duration), command.Capacity, command.Discipline,
+                command.HallId, command.InstructorId, command.PriceKopecks, command.Description, command.Format, command.MeetingLink,
+                paymentTerms: command.PaymentTerms, recurrenceGroupId: groupId));
+        }
+
+        foreach (var slot in slots)
+            await _repository.AddAsync(slot, cancellationToken).ConfigureAwait(false);
+        await _repository.SaveChangesAsync(cancellationToken).ConfigureAwait(false);
+
+        return [.. slots.Select(s => s.Id)];
+    }
+}

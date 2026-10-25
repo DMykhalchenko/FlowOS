@@ -40,6 +40,7 @@ public static class SchedulingInfrastructureExtensions
         services.AddScoped<OccurrenceRelationHandler>();
         services.AddScoped<CreateScheduleSlotHandler>();
         services.AddScoped<CreateScheduleSlotDraftHandler>();
+        services.AddScoped<CreateSlotSeriesDraftHandler>();
         services.AddScoped<SendSlotHostingRequestHandler>();
         services.AddScoped<SendSlotHostingRequestFromDraftHandler>();
         services.AddScoped<ConfirmSlotHostingRequestHandler>();
