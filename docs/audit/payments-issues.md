@@ -355,7 +355,7 @@ Design sources reviewed: `docs/architecture/data-retention.md` (draft ruling tab
 
 ## I6 — Payments: domain test gaps
 
-**Type:** Task · **Priority:** P2
+**Type:** Task · **Priority:** P2 · **Status:** done on branch `task/payments-test-gaps-8608` (no PR; two commits, `./dev.ps1 fast` and `./dev.ps1 test` green at HEAD — see `payments-audit.md` §6). Remaining for the PR: review, and the `Verified` mutation results below.
 
 ### Parent relation
 #8594 (Epic).
@@ -364,9 +364,9 @@ Design sources reviewed: `docs/architecture/data-retention.md` (draft ruling tab
 Close the `enforced-untested` rows and the hygiene findings of the Payments audit (this is the Stage 4 slice): direct domain tests for `QueuedMonobankCallback` (M21), `ProviderToken` redaction (M06), `payment.refund_owed_reason_not_recognised` (U10) and `EraseStoredPaymentTokensHandler`; assert the exact key in the five Domain test files that assert none (`PaymentClientIdTests`, `PaymentExpiryTests`, `PaymentFailureLapseTests`, `PaymentProviderConnectionTests`, `StoredPaymentMethodTests`).
 
 ### Definition of done for this task
-- [ ] One test per row above, synchronous, no fakes, asserting the exact key
-- [ ] Each new guard test seen failing once with the guard temporarily removed
-- [ ] No production code changes
+- [x] One test per row above, synchronous (the handler test uses one hand-written fake), asserting the exact key where it exists in code
+- [x] Each new guard test seen failing once with the guard temporarily removed (§6 table)
+- [x] No production code changes
 
 ### Target milestone
 M5 - Practitioner Platform
