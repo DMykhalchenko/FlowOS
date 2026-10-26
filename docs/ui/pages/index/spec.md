@@ -1409,3 +1409,15 @@ line) — so «raised» was already false and nothing moved vertically.
 | W20-10 | `/pricing` — see DEC-309 and the pricing spec. |
 
 **Hazard list additions (DEC-308).** In addition to the list above, the copy may **not** say: that the alarm rule, a shelter, a generator, Starlink or a shower are shown before a booking (not built — «незабаром»); «поруч» or a map for a student; that the shop sells (until #5950); online card payment without «з Pro»; a weekly limit as a fact of the product (not enforced yet); «дані не продаємо» until the privacy policy says so; an open code or a public repository; a replacement of a leader, conversations, an overview with demand, access roles and an import of students as shipped.
+
+## «Зроблено для України» + «Довіра» (LandingTrust, #7688 layer 2/4)
+
+Board `LandingTrust` (1440): eyebrow + title, four plates (Під час тривоги · Без світла — both «Незабаром.» —
+Українські оплати · Українською), the second eyebrow «Довіра» + «Інструмент із совістю», three plates (Підписка,
+не відсоток · Люди — не товар · Дані можна забрати), and the closing pair — the free line, «Ціни» (`/pricing`),
+«Почати безкоштовно». `Components/Shared/LandingTrust.razor`, sitting after «Можливості» (`LandingTools`) and before
+the final block. The readiness marks are the board's and live in the component's data, so a plate that ships changes
+one flag. **There is no phone board for this section** (`нет доски: / · Україна + Довіра · телефон`, posted in the
+team chat), so under 1024px the component draws nothing rather than invent a layout; the glyphs are the registry's
+nearest names to the board's drawn ones. The «30 днів» of «Дані можна забрати» is D35's wording of the erasure/export
+window the privacy-request queue works to.

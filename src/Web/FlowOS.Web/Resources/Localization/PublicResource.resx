@@ -5928,6 +5928,72 @@ The links work for 24 hours, each of them once. Nothing happens to your account 
   <data name="Home.RoleSoon" xml:space="preserve">
     <value>coming soon</value>
   </data>
+  <data name="Home.TrustUkraineEyebrow" xml:space="preserve">
+    <value>Made for Ukraine</value>
+  </data>
+  <data name="Home.TrustUkraineTitle" xml:space="preserve">
+    <value>Classes go on — even when everything around does not</value>
+  </data>
+  <data name="Home.TrustEyebrow" xml:space="preserve">
+    <value>Trust</value>
+  </data>
+  <data name="Home.TrustTitle" xml:space="preserve">
+    <value>A tool with a conscience</value>
+  </data>
+  <data name="Home.TrustSoon" xml:space="preserve">
+    <value>Coming soon.</value>
+  </data>
+  <data name="Home.Trust1Name" xml:space="preserve">
+    <value>During an air alert</value>
+  </data>
+  <data name="Home.Trust1Text" xml:space="preserve">
+    <value>Class status, shelter and route; the space’s rules are visible before you book — no needless notifications</value>
+  </data>
+  <data name="Home.Trust2Name" xml:space="preserve">
+    <value>Without power</value>
+  </data>
+  <data name="Home.Trust2Text" xml:space="preserve">
+    <value>Generator, Starlink, shelter — among the space’s conditions; the student sees them in the schedule</value>
+  </data>
+  <data name="Home.Trust3Name" xml:space="preserve">
+    <value>Ukrainian payments</value>
+  </data>
+  <data name="Home.Trust3Text" xml:space="preserve">
+    <value>on site — cash and terminal; online — monobank and LiqPay with Pro</value>
+  </data>
+  <data name="Home.Trust4Name" xml:space="preserve">
+    <value>In Ukrainian</value>
+  </data>
+  <data name="Home.Trust4Text" xml:space="preserve">
+    <value>interface and documents; English — for the city’s guests</value>
+  </data>
+  <data name="Home.Trust5Name" xml:space="preserve">
+    <value>A subscription, not a percentage</value>
+  </data>
+  <data name="Home.Trust5Text" xml:space="preserve">
+    <value>FlowOS is a tool you subscribe to. We take no percentage of student payments; the bank’s fee is by your provider’s tariff.</value>
+  </data>
+  <data name="Home.Trust6Name" xml:space="preserve">
+    <value>People are not a product</value>
+  </data>
+  <data name="Home.Trust6Text" xml:space="preserve">
+    <value>students do not see each other; a person opens contact themselves; we do not sell data</value>
+  </data>
+  <data name="Home.Trust7Name" xml:space="preserve">
+    <value>Your data can be taken</value>
+  </data>
+  <data name="Home.Trust7Text" xml:space="preserve">
+    <value>export and deletion of your data — on request, within 30 days</value>
+  </data>
+  <data name="Home.TrustCloseText" xml:space="preserve">
+    <value>Free for students. For teachers and spaces — with limits, Pro lifts them.</value>
+  </data>
+  <data name="Home.TrustClosePrices" xml:space="preserve">
+    <value>Prices</value>
+  </data>
+  <data name="Home.TrustCloseStart" xml:space="preserve">
+    <value>Start for free</value>
+  </data>
   <data name="Home.TeacherCta" xml:space="preserve">
     <value>Start as a teacher</value>
   </data>
