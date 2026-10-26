@@ -58,4 +58,23 @@ public sealed class NewSpacePageTests : FlowOSTestContext
         Assert.Equal(5, cut.FindAll(".wiz-seg").Count);
         Assert.DoesNotContain("/error/404", Services.GetRequiredService<NavigationManager>().Uri);
     }
+
+    // #8552 layer 3/3, found live: Components/Pages/Practitioner/_Imports.razor puts [Authorize(Policy = PractitionerOrHost)] on every page of that folder, and «Новий простір» is for a person
+    // with no studio, who is neither a host nor a teacher yet — under the folder the entry answered them with /error/403. bUnit does not enforce policies, so the contract is read from the
+    // component's own attributes: it asks for a signed-in person and for nothing more.
+    [Fact]
+    public void TheEntry_AsksForASignedInPerson_AndForNoRolePolicy()
+    {
+        var authorize = typeof(FlowOS.Web.Components.Pages.Practitioner.NewSpacePage)
+            .GetCustomAttributes(typeof(Microsoft.AspNetCore.Authorization.AuthorizeAttribute), inherit: true)
+            .Cast<Microsoft.AspNetCore.Authorization.AuthorizeAttribute>()
+            .ToList();
+
+        Assert.NotEmpty(authorize);
+        Assert.All(authorize, a =>
+        {
+            Assert.Null(a.Policy);
+            Assert.Null(a.Roles);
+        });
+    }
 }

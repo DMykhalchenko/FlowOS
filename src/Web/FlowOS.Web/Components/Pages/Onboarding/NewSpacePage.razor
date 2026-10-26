@@ -1,5 +1,7 @@
 @* SPDX-License-Identifier: Apache-2.0 *@
 @page "/practitioner/spaces/new"
+@namespace FlowOS.Web.Components.Pages.Practitioner
+@using FlowOS.Web.Components.Pages.Practitioner
 @attribute [Authorize]
 @inject NavigationManager Nav
 @inject FlowOS.BuildingBlocks.Application.Releases.IReleaseFlagGate ReleaseGate
@@ -8,7 +10,11 @@
 
 @* #7359 — the entry «Новий простір» of the premises wizard (owner 2026-10-18): the five steps that create a space. Dark behind `Release.Spaces.PremisesWizard`: while
    the flag is off the page answers as an unknown address. «Додати зал» stays on `/practitioner/venues/new` with its flat form until the hall path of the wizard
-   exists; replacing `/onboarding/host` is the last slice. See docs/ui/pages/practitioner/venues/spec.md → Premises wizard. *@
+   exists; replacing `/onboarding/host` is the last slice.
+
+   This file lives OUTSIDE Components/Pages/Practitioner on purpose: that folder's `_Imports.razor` puts `[Authorize(Policy = PractitionerOrHost)]` on every page in it, and «Новий простір» is
+   for a person who is neither yet — no studio, so no Host role, and no Teacher role either. Under the folder the entry answered a person with no studio with /error/403 (found live, #8552 3/3).
+   The route does not depend on the folder; the namespace is kept so the component stays `Practitioner.NewSpacePage`. See docs/ui/pages/practitioner/venues/spec.md → Premises wizard. *@
 @if (_enabled)
 {
     <PremisesWizardHost />
