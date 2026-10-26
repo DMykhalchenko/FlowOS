@@ -239,6 +239,22 @@ public sealed class PricingPageTests : FlowOSTestContext
         Assert.Empty(cut.FindAll(".pr-tier .pr-scope"));
     }
 
+    // Owner 2026-10-26 — the page is anonymous, so «Активувати Pro» leads to the sign-in door, not to /bring-flowos (that is the
+    // request «bring FlowOS to my space», DEC-312, and says nothing about Pro). Pro's is the one solid key; the other two are outlined.
+    [Fact]
+    public void TheProKey_LeadsToSignIn_NotToBringFlowOS_AndIsTheOnlySolidKey()
+    {
+        WireUp(new PricingCatalogueOptions());
+
+        var cut = Render<PricingPage>();
+
+        var pro = cut.Find(".pr-tier-pro .pr-cta a");
+        Assert.Equal("/account/sign-in", pro.GetAttribute("href"));
+        Assert.Contains("lp-btn-fill", pro.ClassList);
+        Assert.DoesNotContain(cut.FindAll(".pr-cta a"), a => a.GetAttribute("href")!.Contains("bring-flowos", StringComparison.Ordinal));
+        Assert.Equal(2, cut.FindAll(".pr-cta a.lp-btn-glass").Count);
+    }
+
     // DEC-309 C5 — the weekly limits are ratified but not built, and the page may not state a limit the product does not
     // enforce: it says «with a limit» and sends the reader to the catalogue, and no capability row carries a number.
     [Fact]

@@ -4,9 +4,9 @@
 
 @* Board LandingTrust (1440): «Зроблено для України» — four plates, two of them marked «незабаром» — then «Довіра» — three
    plates — and the closing pair (the free line, «Ціни», «Почати безкоштовно»). Every plate is a claim the product answers
-   for, so the readiness mark is part of the data below and not of the markup. The board is drawn at 1440 only: there is no
-   phone board for this section (нет доски, #7688 layer 2/4), so under 1024px the section is not drawn at all rather than
-   invented. *@
+   for, so the readiness mark is part of the data below and not of the markup. The desktop is the board LandingTrust (1440), the phone is LandingPhoneTrust (390, ratified via #8566): one column of plates, and the
+   closing card with its two keys stacked — «Почати безкоштовно» first, then «Ціни» (the DOM keeps the desktop order, «Ціни» left of
+   the main key, and the phone reverses it). *@
 <section class="ltr" id="lp-trust" aria-labelledby="ltr-ukraine-title">
     <div class="ltr-inner">
         <p class="ltr-eyebrow">@Localizer["Home.TrustUkraineEyebrow"]</p>
@@ -29,8 +29,10 @@
 
         <div class="ltr-close">
             <p class="ltr-close-text">@Localizer["Home.TrustCloseText"]</p>
-            <a class="lp-btn lp-btn-ghost ltr-key" href="/pricing">@Localizer["Home.TrustClosePrices"]</a>
-            <a class="lp-btn lp-btn-fill ltr-key" href="@StartHref">@Localizer["Home.TrustCloseStart"]</a>
+            <div class="ltr-keys">
+                <a class="lp-btn lp-btn-ghost ltr-key" href="/pricing">@Localizer["Home.TrustClosePrices"]</a>
+                <a class="lp-btn lp-btn-fill ltr-key" href="@StartHref">@Localizer["Home.TrustCloseStart"]</a>
+            </div>
         </div>
     </div>
 </section>
