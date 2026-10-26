@@ -13,6 +13,14 @@
 | **Эталон** | none dedicated |
 | **Status** | scaffolded — spec pending → this pass |
 
+## The page by the boards — layers of #8392 (2026-10-26)
+
+Boards `Halls` (390) and `DeskHalls` (1440). The page is brought to them in three layers; each is its own PR and the last one closes the issue.
+
+- **1/3 — the edges.** The content sits 16 px from the screen edge, as drawn. `main.flow-content` already insets every page by 16 px, so the page's own shell carries **no side padding** (it had 16 px more, 32 px in all, measured on staging 2026-10-26).
+- **2/3 — the day strip and the time bars.** A strip of days with the hours booked on each, then each hall as a title with its capacity and a bar of 07–22 (free / rent / busy) from the hall occupancy query, in place of the photo cards.
+- **3/3 — «Запити на оренду» and «Правила оренди»,** and on 1440 the two columns of `DeskHalls` (the halls' bars and the requests, a 40 px gap, the block 1180 px wide).
+
 ## Purpose
 
 **The places a human is responsible for** (page-canon §6c B, RES-005 — *"the person is responsible; the contribution is the space"*). A space carries a responsible human, a location, a capacity, and a **declared set of welcomed disciplines** — the host's statement of which practices belong there.
