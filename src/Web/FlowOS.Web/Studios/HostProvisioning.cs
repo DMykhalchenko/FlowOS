@@ -10,6 +10,7 @@ using FlowOS.Modules.Scheduling.Domain.ValueObjects;
 using FlowOS.Web.Account;
 using Microsoft.AspNetCore.Identity;
 using Microsoft.EntityFrameworkCore;
+using Npgsql;
 
 namespace FlowOS.Web.Studios;
 
@@ -179,6 +180,15 @@ internal sealed class HostProvisioning
             if (transaction is not null)
                 await transaction.CommitAsync(cancellationToken).ConfigureAwait(false);
         }
+        catch (DbUpdateException ex) when (IsSlugCollision(ex))
+        {
+            // The address was free when `FindBySlug` asked and taken by the time the tenant was written: `ix_tenants_slug` decides (it is the write that decides, the question is advisory).
+            // The transaction is rolled back, so this is the same answer as a taken address asked up front.
+            if (transaction is not null)
+                await transaction.RollbackAsync(CancellationToken.None).ConfigureAwait(false);
+
+            return new HostProvisioningResult(HostProvisioningOutcome.SlugTaken, "tenant.slug_taken");
+        }
         catch
         {
             if (transaction is not null)
@@ -189,6 +199,9 @@ internal sealed class HostProvisioning
 
         return new HostProvisioningResult(HostProvisioningOutcome.Provisioned, null, tenantId, firstHall);
     }
+
+    private static bool IsSlugCollision(DbUpdateException ex) =>
+        ex.InnerException is PostgresException { SqlState: PostgresErrorCodes.UniqueViolation, ConstraintName: "ix_tenants_slug" };
 
     private static HostProvisioningResult Invalid(string code) => new(HostProvisioningOutcome.Invalid, code);
 }

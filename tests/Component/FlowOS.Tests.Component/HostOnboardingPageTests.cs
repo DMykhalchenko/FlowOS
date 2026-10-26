@@ -262,6 +262,32 @@ public sealed class HostOnboardingPageTests : FlowOSTestContext
         Assert.Contains("What's your studio called?", cut.Markup);
     }
 
+    // #8552 layer 3/3 — with the premises wizard's flag on, this page hands the person to «Новий простір»; with it off (the default) it is the wizard it always was.
+    [Fact]
+    public void WithThePremisesWizardOn_APersonWithoutAStudio_IsSentToTheWizard()
+    {
+        Services.AddSingleton<FlowOS.BuildingBlocks.Application.Releases.IReleaseFlagGate>(
+            new OnlyReleaseFlagGate(FlowOS.BuildingBlocks.Application.Releases.ReleaseFlags.SpacesPremisesWizard));
+        var nav = Services.GetRequiredService<NavigationManager>();
+
+        var cut = Render<HostOnboardingPage>(p => p.AddCascadingValue(BuildAuthState()));
+
+        cut.WaitForAssertion(() => Assert.EndsWith("/practitioner/spaces/new", nav.Uri));
+        Assert.Empty(cut.FindAll("input[type=text]"));
+    }
+
+    [Fact]
+    public void WithThePremisesWizardOn_AHostStillGoesHome_NotToTheWizard()
+    {
+        Services.AddSingleton<FlowOS.BuildingBlocks.Application.Releases.IReleaseFlagGate>(
+            new OnlyReleaseFlagGate(FlowOS.BuildingBlocks.Application.Releases.ReleaseFlags.SpacesPremisesWizard));
+        var nav = Services.GetRequiredService<NavigationManager>();
+
+        Render<HostOnboardingPage>(p => p.AddCascadingValue(BuildAuthState(FlowOSRoles.Host, tenantId: Guid.NewGuid().ToString())));
+
+        Assert.DoesNotContain("/practitioner/spaces/new", nav.Uri);
+    }
+
     [Fact]
     public void Host_RedirectsHome_WizardAlreadyComplete()
     {
