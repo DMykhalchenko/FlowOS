@@ -43,7 +43,11 @@ public sealed class RentalTermsRepository : IRentalTermsRepository
         var hall = rows.FirstOrDefault(t => t.HallId is not null);
         var studio = rows.FirstOrDefault(t => t.HallId is null);
 
-        return hall is not null && studio is not null ? RentalTerms.Compose(studio, hall) : hall ?? studio;
+        if (hall is not null)
+            return studio is not null ? RentalTerms.Compose(studio, hall) : hall;
+
+        // No row of its own: the studio's rules and prices, and not for rent (a studio's row never makes a hall rentable). Asked for no hall at all, the studio's row itself.
+        return studio is not null && hallId is not null ? RentalTerms.ForAHallWithoutARow(studio) : studio;
     }
 
     public async Task<IReadOnlyList<RentalTerms>> ListForTenantAsync(TenantId landlordTenantId, CancellationToken cancellationToken)

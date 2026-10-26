@@ -48,6 +48,10 @@ public sealed class SetRentalTermsHandler
         // moment take turns and the second sees the first.
         await _terms.LockStudioAsync(command.LandlordTenantId, cancellationToken);
 
+        // DEC-381 — the studio's row carries the rules and never makes a hall rentable: whatever the form says, it is saved not for rent.
+        if (command.HallId is null)
+            command = command with { IsRentable = false };
+
         var now = _clock.GetUtcNow();
         var existing = await _terms.FindExactAsync(command.LandlordTenantId, command.HallId, cancellationToken);
 

@@ -176,6 +176,16 @@ public sealed class RentalTerms : ITenantOwned, IHasDomainEvents
         _freeFor = [.. studio._freeFor],
     };
 
+    // DEC-381 — a hall with no row of its own follows the studio's row for the rules and the prices, and is NOT for rent: a studio's row never makes a hall rentable.
+    // It keeps the studio row's identity (no hall): the answer says which row ANSWERED, and that was not a row of the hall's own.
+    public static RentalTerms ForAHallWithoutARow(RentalTerms studio)
+    {
+        var terms = Compose(studio, studio);
+        terms.IsRentable = false;
+        terms.RentableSince = null;
+        return terms;
+    }
+
     public bool IsFreeFor(Guid teacherActorId) => _freeFor.Contains(teacherActorId);
 
     // Cancelling AT the boundary is still free: "earlier than 24 h before the start" would otherwise leave
