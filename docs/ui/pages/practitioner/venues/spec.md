@@ -131,6 +131,8 @@ Creating a premises is a five-step wizard on the shell of `FlowWizardShell` (#73
 
 **A second hall of the same studio (owner, #7359 Q1; DEC-229 item 9; owner 2026-10-18 11:05).** One address per space: a further hall takes the address, shelter and conditions of its space, so «Додати зал» shows **the hall step (name, capacity, photo; kind and mode read-only) and step 5**; steps 2–4 are not shown, and are edited in settings. A different address is a different space. A draft or a stale tab of the second hall therefore cannot rewrite the first hall's studio-wide data.
 
+**Step 5 of «Додати зал» keeps only the hall's prices (#8392 layer 8/8, board `NewSpaceQuota`, DEC-381).** The rules — «Години для оренди», «Безкоштовно для», «Підтвердження», «Скасування без оплати» — are the studio row's, written once, so a hall's step 5 shows the model line, the quota row, the hour and evening price (the evening window is the studio's own, «Вечір · 19–23», and the default 18–22 only while the studio has no row), the row **«Правила оренди ›»** (`вручну · від 1 год`) and the caption without its «Змінити — Простір → Правила оренди» tail. The row leaves for `/practitioner/venues?rules=1` and keeps what was typed in the circuit exactly as «Активувати Pro» does; it is absent while the studio has no row of rules. A space's own step 5 (the «Новий простір» path, where the studio row is being made) keeps all four rules.
+
 **«Години для оренди» (owner, B-2; the place is step 5 and «Правила оренди»).** The control is **presets**, not a free grid:
 
 | Preset | Hours |

@@ -6,6 +6,7 @@
 @using FlowOS.Web.Components.Shared
 @using FlowOS.Web.Localization
 @inject IStringLocalizer<SharedResource> Shared
+@inject IStringLocalizer<AdminResource> Admin
 
 @* #7359 (#8140, slice 5b-2; board W3-03e / NewSpace5, NewSpaceQuota) — step 5 «Умови оренди»: the model as a LINE (no choice, D16-S5), in the hall mode the quota row,
    the hour price and the evening price (whole hryvnias; the window shown is the default 18–22, its editor is «Правила оренди», DEC-284), and the caption. The rows after
@@ -37,7 +38,10 @@
             : Shared["Wizard.Premises.QuotaOverNote", limit].Value)</p>
     }
 
-    <PremisesHoursPicker Choice="Hours" ChoiceChanged="HoursChanged" />
+    @if (!HallMode)
+    {
+        <PremisesHoursPicker Choice="Hours" ChoiceChanged="HoursChanged" />
+    }
 
     <FlowLineField Label="@Shared["Wizard.Premises.HourPrice"].Value"
                    Name="premises-hour-price"
@@ -68,38 +72,51 @@
         <p class="premises-step-hint" role="status">@Shared["Wizard.Premises.NoEvening"].Value</p>
     }
 
-    @* «Безкоштовно для» is OptionPicker's multiple choice (boards SelectPhoneMulti / SelectDesk, D47): chips with × in the field, ticks in the list, «Готово» on a
-       phone. Nobody to pick (the «Новий простір» path has no tenant yet, or the read failed) — the field is inert and says «за погодженням», never an invented list. *@
-    <OptionPicker TValue="Guid"
-                  Label="@Shared["Wizard.Premises.FreeFor"].Value"
-                  Placeholder="@Shared["Wizard.Premises.FreeForNone"].Value"
-                  Multiple="true"
-                  Options="_candidateOptions"
-                  Values="_freeForList"
-                  ValuesChanged="FreeForPickedAsync"
-                  MaxValues="RentalTerms.MaxFreeForTeachers"
-                  Disabled="@(Candidates.Count == 0)" />
-
-    <div class="premises-confirm">
-        <FlowSegmented Label="@Shared["Wizard.Premises.Confirmation"].Value"
-                       Items="_confirmations"
-                       ActiveIndex="@(Confirmation == ConfirmationMode.Auto ? 0 : 1)"
-                       ActiveIndexChanged="index => ConfirmationChanged.InvokeAsync(index == 0 ? ConfirmationMode.Auto : ConfirmationMode.Manual)" />
-    </div>
-
-    <FlowLineField Label="@Shared["Wizard.Premises.FreeCancel"].Value"
-                   Name="premises-free-cancel"
-                   Type="number"
-                   Value="@FreeCancel"
-                   OnLiveInput="value => FreeCancelChanged.InvokeAsync(value ?? string.Empty)"
-                   Required="true" />
-    @if (!string.IsNullOrEmpty(FreeCancel) && !IsValidFreeCancel(FreeCancel))
+    @if (!HallMode)
     {
-        <p class="premises-rent-err" role="alert">@Shared["Wizard.Premises.FreeCancelInvalid"].Value</p>
+        @* «Безкоштовно для» is OptionPicker's multiple choice (boards SelectPhoneMulti / SelectDesk, D47): chips with × in the field, ticks in the list, «Готово» on a
+           phone. Nobody to pick (the «Новий простір» path has no tenant yet, or the read failed) — the field is inert and says «за погодженням», never an invented list. *@
+        <OptionPicker TValue="Guid"
+                      Label="@Shared["Wizard.Premises.FreeFor"].Value"
+                      Placeholder="@Shared["Wizard.Premises.FreeForNone"].Value"
+                      Multiple="true"
+                      Options="_candidateOptions"
+                      Values="_freeForList"
+                      ValuesChanged="FreeForPickedAsync"
+                      MaxValues="RentalTerms.MaxFreeForTeachers"
+                      Disabled="@(Candidates.Count == 0)" />
+
+        <div class="premises-confirm">
+            <FlowSegmented Label="@Shared["Wizard.Premises.Confirmation"].Value"
+                           Items="_confirmations"
+                           ActiveIndex="@(Confirmation == ConfirmationMode.Auto ? 0 : 1)"
+                           ActiveIndexChanged="index => ConfirmationChanged.InvokeAsync(index == 0 ? ConfirmationMode.Auto : ConfirmationMode.Manual)" />
+        </div>
+
+        <FlowLineField Label="@Shared["Wizard.Premises.FreeCancel"].Value"
+                       Name="premises-free-cancel"
+                       Type="number"
+                       Value="@FreeCancel"
+                       OnLiveInput="value => FreeCancelChanged.InvokeAsync(value ?? string.Empty)"
+                       Required="true" />
+        @if (!string.IsNullOrEmpty(FreeCancel) && !IsValidFreeCancel(FreeCancel))
+        {
+            <p class="premises-rent-err" role="alert">@Shared["Wizard.Premises.FreeCancelInvalid"].Value</p>
+        }
+    }
+    else if (StudioRules is { } rules)
+    {
+        @* #8392 (8/8, board NewSpaceQuota) — the rules «Безкоштовно для», «Підтвердження» and «Скасування» are the studio row's (DEC-381), so a hall's step carries only a way to them. *@
+        <button type="button" class="premises-rent-rules" name="premises-rules" @onclick="OnOpenRules">
+            <span class="premises-rent-rules-txt">
+                <span class="premises-rent-rules-lbl">@Admin["Venues.Rules.Row"].Value</span>
+                <span class="premises-rent-rules-val">@HallRulesFormat.Summary(Admin, rules.Confirmation, rules.MinimumMinutes)</span>
+            </span>
+            <FlowIcon Name="chevron-right" Size="16" />
+        </button>
     }
 
-
-    <p class="premises-step-hint">@Shared["Wizard.Premises.RentCaption"].Value</p>
+    <p class="premises-step-hint">@Shared[HallMode ? "Wizard.Premises.RentCaptionHall" : "Wizard.Premises.RentCaption"].Value</p>
 </div>
 
 @code {
@@ -142,13 +159,21 @@
     // While the hours are still INCOMPLETE (no open day, a span that ends before it starts) nothing is known about the evening: the default is shown and what was typed stays,
     // rather than claiming «no evening» — which is a statement about hours that are valid.
     private string? EveningLabel =>
-        !Hours.IsValid
+        HallMode && StudioRules is { } studio
+            ? HallRulesFormat.Window(studio.EveningFrom, studio.EveningToMinutes)
+            : !Hours.IsValid
             ? $"{RentalTerms.DefaultEveningFrom.Hour}–{RentalTerms.DefaultEveningToMinutes / 60}"
             : RentalTerms.EveningWindowWithin(RentalHours.Of(Hours.ToSpans().Select(d => (d.Day, d.FromMinutes, d.ToMinutes)))) is { } window
                 ? $"{window.From.Hour}{(window.From.Minute == 0 ? string.Empty : $":{window.From.Minute:00}")}–{Clock(window.ToMinutes)}"
                 : null;
 
     private static string Clock(int minutes) => minutes % 60 == 0 ? (minutes / 60).ToString(CultureInfo.InvariantCulture) : $"{minutes / 60}:{minutes % 60:00}";
+
+    // The hall mode (board NewSpaceQuota): the rules are the studio row's, so the step keeps the hall's prices and a row that leads to them. `StudioRules` is that row, null when the
+    // studio has none yet (then there is nothing to lead to and the evening is the default window).
+    [Parameter] public bool HallMode { get; set; }
+    [Parameter] public RentalTermsDto? StudioRules { get; set; }
+    [Parameter] public EventCallback OnOpenRules { get; set; }
 
     [Parameter] public string HourPrice { get; set; } = string.Empty;
     [Parameter] public EventCallback<string> HourPriceChanged { get; set; }

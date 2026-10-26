@@ -37,3 +37,25 @@
 .premises-rent-over { color: var(--ouchre-ink); }
 
 .premises-rent-err { margin: -0.5rem 0 0; font-size: 0.8125rem; color: var(--ouchre-ink); }
+
+/* Board NewSpaceQuota: the row «Правила оренди ›» under the prices — the label over its summary, a chevron at the end. */
+.premises-rent-rules {
+    width: 100%;
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    min-height: 56px;
+    padding: 0;
+    border: 0;
+    border-bottom: 1px solid var(--line-1);
+    background: transparent;
+    font: inherit;
+    color: var(--sumi);
+    text-align: left;
+    cursor: pointer;
+}
+
+.premises-rent-rules-txt { flex: 1 1 0; min-width: 0; }
+.premises-rent-rules-lbl { display: block; font-size: 12px; color: var(--sumi-2); }
+.premises-rent-rules-val { display: block; margin-top: 2px; font-size: 16px; }
+.premises-rent-rules:focus-visible { outline: var(--focus-ring); outline-offset: var(--focus-ring-offset); }

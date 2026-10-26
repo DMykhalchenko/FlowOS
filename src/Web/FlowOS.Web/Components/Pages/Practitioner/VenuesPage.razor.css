@@ -146,6 +146,9 @@
     .ven-card-photo--placeholder { border: 0; }
     .ven-card-body { padding: 10px 0 10px 14px; min-height: 62px; box-sizing: content-box; }
     .ven-card-acts { padding-right: 6px; }
+
+    /* The row sits under the list, so it keeps the list's width. */
+    .ven-rules { max-width: 1180px; }
 }
 
 /* ── Empty / skeleton — VenuesEmpty: the line and the one key in the middle of what is left under the title ── */

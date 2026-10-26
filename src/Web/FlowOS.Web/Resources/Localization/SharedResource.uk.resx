@@ -2805,6 +2805,9 @@ Email: {Email}
   <data name="Wizard.Premises.RentCaption" xml:space="preserve">
     <value>Викладач платить вам напряму. FlowOS не бере відсоток — лише тариф. Змінити — Простір → Правила оренди.</value>
   </data>
+  <data name="Wizard.Premises.RentCaptionHall" xml:space="preserve">
+    <value>Викладач платить вам напряму. FlowOS не бере відсоток — лише тариф.</value>
+  </data>
   <data name="Wizard.Premises.PriceInvalid" xml:space="preserve">
     <value>Ціна — ціле число гривень, від 1 до 1 000 000.</value>
   </data>

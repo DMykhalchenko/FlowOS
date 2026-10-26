@@ -2832,6 +2832,9 @@ Submitted: {SubmittedAt}</value>
   <data name="Wizard.Premises.RentCaption" xml:space="preserve">
     <value>The teacher pays you directly. FlowOS takes no percentage — only the plan fee. To change — Space → Rental rules.</value>
   </data>
+  <data name="Wizard.Premises.RentCaptionHall" xml:space="preserve">
+    <value>The teacher pays you directly. FlowOS takes no percentage — only the plan fee.</value>
+  </data>
   <data name="Wizard.Premises.PriceInvalid" xml:space="preserve">
     <value>The price is a whole number of hryvnias, from 1 to 1,000,000.</value>
   </data>

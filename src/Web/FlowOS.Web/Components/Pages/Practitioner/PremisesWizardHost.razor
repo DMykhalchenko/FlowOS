@@ -16,7 +16,6 @@
 @inject IStringLocalizer<AdminResource> Localizer
 @inject IPremisesClient Premises
 @inject FlowOS.Web.Leasing.IRentalTermsClient Rentals
-@inject FlowOS.Web.Leasing.IHostLeaseClient Leases
 @inject FlowOS.Web.Practitioner.IHostCalendarClient Halls
 @inject FlowOS.Web.Practitioner.IPremisesHallCreator HallCreator
 @inject FlowOS.Web.Practitioner.PremisesWizardSession Session
@@ -64,7 +63,7 @@ else
             }
             else
             {
-                <PremisesStepFive @bind-HourPrice="_hourPrice" @bind-EveningPrice="_eveningPrice" @bind-Hours="_hours" Quota="_quota" RentedHallName="@_rentedHallName" NewHallName="@_hallName" Candidates="_candidates" @bind-FreeFor="_freeFor" @bind-Confirmation="_confirmation" @bind-FreeCancel="_freeCancel" />
+                <PremisesStepFive HallMode="true" StudioRules="_studioRules" OnOpenRules="OpenRulesAsync" @bind-HourPrice="_hourPrice" @bind-EveningPrice="_eveningPrice" @bind-Hours="_hours" Quota="_quota" RentedHallName="@_rentedHallName" NewHallName="@_hallName" @bind-FreeFor="_freeFor" @bind-Confirmation="_confirmation" @bind-FreeCancel="_freeCancel" />
                 @if (_createFailed)
                 {
                     <div class="premises-create-error" role="alert">
@@ -126,7 +125,7 @@ else
     private RentableHallQuotaDto? _quota;
     private string? _rentedHallName;
     private PremisesHoursChoice _hours = PremisesHoursChoice.Daily;
-    private IReadOnlyList<FlowOS.Web.Leasing.LeaseCandidate> _candidates = [];
+    private RentalTermsDto? _studioRules;
     private IReadOnlySet<Guid> _freeFor = new HashSet<Guid>();
     private FlowOS.Modules.Leasing.Domain.Rentals.ConfirmationMode _confirmation = FlowOS.Modules.Leasing.Domain.Rentals.ConfirmationMode.Manual;
     private string _freeCancel = PremisesStepFive.DefaultFreeCancel;
@@ -239,17 +238,34 @@ else
             }
 
             await ReadQuotaAsync(tenant);
-
-            // The teachers «Безкоштовно для» can name: the studio's own collaborators. A failed read is no list, never an invented one.
-            try
-            {
-                _candidates = await Leases.GetLeaseCandidatesAsync(tenant, CancellationToken.None);
-            }
-            catch (Exception ex) when (ex is not OperationCanceledException)
-            {
-                _candidates = [];
-            }
+            await ReadStudioRulesAsync(tenant);
         }
+    }
+
+    // The studio's row of rules, for the row «Правила оренди ›» on step 5 and the evening it names. A failed read is no row, never an invented one.
+    private async Task ReadStudioRulesAsync(TenantId tenant)
+    {
+        try
+        {
+            _studioRules = await Rentals.GetAsync(tenant, null, CancellationToken.None);
+        }
+        catch (Exception ex) when (ex is not OperationCanceledException)
+        {
+            _studioRules = null;
+        }
+    }
+
+    // «Правила оренди ›» leaves for the sheet that edits them (/practitioner/venues?rules). What was typed stays in the circuit exactly as for «Активувати Pro»,
+    // and is put back, on step 5, when the wizard opens again.
+    private Task OpenRulesAsync()
+    {
+        if (_tenantId is { } tenantForDraft)
+        {
+            Session.HallDraft = new PremisesHallDraft(tenantForDraft, _hallName, _hallCapacity, _hallPhoto, _hourPrice, _eveningPrice, _hours, _freeFor, _confirmation, _freeCancel);
+            Navigation.NavigateTo("/practitioner/venues?rules=1");
+        }
+
+        return Task.CompletedTask;
     }
 
     // The quota row is the studio's own count: a read that fails shows no row, never a made-up count.
