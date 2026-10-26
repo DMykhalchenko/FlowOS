@@ -99,7 +99,7 @@ public sealed class ReassignAttendanceParticipantSubjectsOnMergePersistenceTests
         await using (var ctx = new AttendanceDbContext(Options()))
         {
             var occurrence = ActOccurrence.OpenOnSchedule(
-                tenantId, SlotId.New(), host, DateTimeOffset.UtcNow.AddHours(1), conductor: retired);
+                tenantId, SlotId.New(), host, new DateTimeOffset(2026, 10, 26, 18, 0, 0, TimeSpan.Zero), conductor: retired);
             ctx.ActOccurrences.Add(occurrence);
             await ctx.SaveChangesAsync();
             occurrenceId = occurrence.Id.Value;
@@ -141,7 +141,7 @@ public sealed class ReassignAttendanceParticipantSubjectsOnMergePersistenceTests
         await using (var ctx = new AttendanceDbContext(Options()))
         {
             var occurrence = ActOccurrence.OpenOnSchedule(
-                tenantId, SlotId.New(), host, DateTimeOffset.UtcNow.AddHours(1), conductor: retired);
+                tenantId, SlotId.New(), host, new DateTimeOffset(2026, 10, 26, 18, 0, 0, TimeSpan.Zero), conductor: retired);
             occurrence.RecordStudentPresent(survivor, recordedBy: retired, CommitKind.Booked);
             ctx.ActOccurrences.Add(occurrence);
             await ctx.SaveChangesAsync();
