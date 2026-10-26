@@ -177,8 +177,8 @@ public sealed class EventWizardReviewStepTests : FlowOSTestContext
         Assert.Empty(RenderReview(Model()).FindAll("button[role='switch']"));
 
         var existing = EventWizardModel.FromSlot(
-            new SlotEditDto(Guid.NewGuid(), "Вечірня віньяса", DateTimeOffset.UtcNow.AddDays(2), DateTimeOffset.UtcNow.AddDays(2).AddHours(1), 14, HallId, "vinyasa",
-                null, "BookingOpen", null, null, TeacherId, IncludeInPublicFeed: true), DateTime.Now.AddDays(2), hallCapacity: 14);
+            new SlotEditDto(Guid.NewGuid(), "Вечірня віньяса", new DateTimeOffset(2031, 3, 12, 17, 0, 0, TimeSpan.Zero), new DateTimeOffset(2031, 3, 12, 18, 0, 0, TimeSpan.Zero), 14, HallId, "vinyasa",
+                null, "BookingOpen", null, null, TeacherId, IncludeInPublicFeed: true), new DateTime(2031, 3, 10), hallCapacity: 14);
         var cut = RenderReview(existing);
 
         var sw = cut.Find("button[role='switch']");

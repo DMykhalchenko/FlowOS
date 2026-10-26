@@ -3784,7 +3784,7 @@ public sealed class CreateSlotPageTests : FlowOSTestContext
         public Task<ScheduleSlotDto> SetSlotIncludeInPublicFeedAsync(TenantId tenantId, Guid slotId, bool includeInPublicFeed, CancellationToken ct)
         {
             FeedCalls.Add((slotId, includeInPublicFeed));
-            return Task.FromResult(new ScheduleSlotDto(slotId, "x", DateTimeOffset.UtcNow, DateTimeOffset.UtcNow.AddHours(1), 1, "BookingOpen", "Class", IncludeInPublicFeed: includeInPublicFeed));
+            return Task.FromResult(new ScheduleSlotDto(slotId, "x", new DateTimeOffset(2031, 3, 12, 17, 0, 0, TimeSpan.Zero), new DateTimeOffset(2031, 3, 12, 18, 0, 0, TimeSpan.Zero), 1, "BookingOpen", "Class", IncludeInPublicFeed: includeInPublicFeed));
         }
 
         public Task<ScheduleSlotDto> CancelSlotAsync(
