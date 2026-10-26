@@ -91,5 +91,6 @@ Use `.github/pull_request_template.md` and include:
 - `docs/architecture/testing-strategy.md`
 - `docs/process/quality-gates.md`
 - `docs/process/local-tooling-environment.md`
+- `docs/process/cloud-agents.md` — running Claude Code in a cloud VM: what works, what is forbidden
 - `docs/process/definition-of-done.md`
 - `docs/process/project-management/pm-operating-instructions.md`
