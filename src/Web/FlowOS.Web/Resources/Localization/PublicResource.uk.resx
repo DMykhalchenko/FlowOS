@@ -3962,37 +3962,28 @@
     <value>Тарифи платформи FlowOS: безкоштовний тариф назавжди для роботи вручну і Pro — за автоматизацію, яку він уже дає. Умови оплати, повернення коштів і реквізити продавця.</value>
   </data>
   <data name="Pricing.Title" xml:space="preserve">
-    <value>Тарифи FlowOS</value>
+    <value>Ціни</value>
   </data>
   <data name="Pricing.Lead" xml:space="preserve">
-    <value>FlowOS — платформа для практиків і просторів. Ви платите за інструмент, яким ведете свою практику: профіль, базу учнів, розклад, записи.</value>
+    <value>Учням — завжди безкоштовно. Викладачам і просторам — безкоштовно з лімітами; Pro знімає ліміти й відкриває онлайн-оплату.</value>
   </data>
   <data name="Pricing.Scope" xml:space="preserve">
     <value>Це підписка на FlowOS. Оплати ваших учнів на вашу користь — окремі гроші й окремий договір: платформа не є їх продавцем і не отримує цих коштів.</value>
   </data>
   <data name="Pricing.Free.Name" xml:space="preserve">
-    <value>Безкоштовно</value>
-  </data>
-  <data name="Pricing.Free.Note" xml:space="preserve">
-    <value>Назавжди — не пробний період</value>
+    <value>Без Pro</value>
   </data>
   <data name="Pricing.Free.Cap1" xml:space="preserve">
-    <value>Профіль практика — ваша сторінка, ваш бренд</value>
+    <value>Розклад, учні, абонементи, оплата на місці</value>
   </data>
   <data name="Pricing.Free.Cap2" xml:space="preserve">
-    <value>Зв’язок з учнями — залишається з вами, навіть якщо ви підете</value>
+    <value>Черга, нагадування, «Як пройшло?»</value>
   </data>
   <data name="Pricing.Free.Cap3" xml:space="preserve">
-    <value>Базовий розклад і записи</value>
+    <value>Онлайн-заняття й зали в оренду — з лімітом</value>
   </data>
   <data name="Pricing.Free.Cap4" xml:space="preserve">
-    <value>Довіра — відгуки після занять, без плати</value>
-  </data>
-  <data name="Pricing.Free.Cap5" xml:space="preserve">
-    <value>Базові сповіщення про записи</value>
-  </data>
-  <data name="Pricing.Free.Cap6" xml:space="preserve">
-    <value>Оплата в просторі — готівка або термінал ПриватБанку, без підписки</value>
+    <value>Ліміти — з каталогу тарифу</value>
   </data>
   <data name="Pricing.Free.CapsAria" xml:space="preserve">
     <value>Що входить у безкоштовний тариф</value>
@@ -4000,29 +3991,59 @@
   <data name="Pricing.Pro.Name" xml:space="preserve">
     <value>Pro</value>
   </data>
-  <data name="Pricing.Pro.Note" xml:space="preserve">
-    <value>Коли організовувати стає роботою</value>
-  </data>
-  <data name="Pricing.Pro.Cap2" xml:space="preserve">
-    <value>Онлайн-заняття — заняття з посиланням на кімнату (Zoom, Meet, Jitsi…) замість адреси; посилання бачать лише записані клієнти</value>
-  </data>
-  <data name="Pricing.Pro.Cap3" xml:space="preserve">
-    <value>Онлайн-оплати — підключіть LiqPay або Monobank і приймайте картки онлайн</value>
-  </data>
   <data name="Pricing.Pro.CapsAria" xml:space="preserve">
     <value>Що додає Pro</value>
   </data>
-  <data name="Pricing.Free.PeriodsAria" xml:space="preserve">
-    <value>Ціни безкоштовного тарифу за періодами оплати</value>
+  <data name="Pricing.Price.Free" xml:space="preserve">
+    <value>безкоштовно</value>
   </data>
-  <data name="Pricing.Pro.Inherits" xml:space="preserve">
-    <value>Усе з безкоштовного, плюс:</value>
+  <data name="Pricing.Student.Eyebrow" xml:space="preserve">
+    <value>для всіх</value>
   </data>
-  <data name="Pricing.Cta.Free" xml:space="preserve">
-    <value>Почати безкоштовно</value>
+  <data name="Pricing.Provider.Eyebrow" xml:space="preserve">
+    <value>викладач · простір</value>
   </data>
-  <data name="Pricing.Cta.Pro" xml:space="preserve">
-    <value>Написати нам</value>
+  <data name="Pricing.Student.Name" xml:space="preserve">
+    <value>Учень</value>
+  </data>
+  <data name="Pricing.Student.CapsAria" xml:space="preserve">
+    <value>Що входить для учня</value>
+  </data>
+  <data name="Pricing.Student.Cap1" xml:space="preserve">
+    <value>Пошук і запис на заняття</value>
+  </data>
+  <data name="Pricing.Student.Cap2" xml:space="preserve">
+    <value>Оплата карткою чи на місці</value>
+  </data>
+  <data name="Pricing.Student.Cap3" xml:space="preserve">
+    <value>Нагадування й календар</value>
+  </data>
+  <data name="Pricing.Student.Cap4" xml:space="preserve">
+    <value>Мої викладачі, навчання</value>
+  </data>
+  <data name="Pricing.Pro.CapAll" xml:space="preserve">
+    <value>Усе з «Без Pro»</value>
+  </data>
+  <data name="Pricing.Pro.CapPayments" xml:space="preserve">
+    <value>Онлайн-оплата: monobank, LiqPay</value>
+  </data>
+  <data name="Pricing.Pro.CapUnlimited" xml:space="preserve">
+    <value>Зали в оренду й онлайн — без ліміту</value>
+  </data>
+  <data name="Pricing.Student.Cta" xml:space="preserve">
+    <value>Знайти заняття</value>
+  </data>
+  <data name="Pricing.Free.Cta" xml:space="preserve">
+    <value>Почати</value>
+  </data>
+  <data name="Pricing.Pro.Cta" xml:space="preserve">
+    <value>Активувати Pro</value>
+  </data>
+  <data name="Pricing.Pro.Footnote" xml:space="preserve">
+    <value>Ліміти й ціна — з каталогу тарифу. Перевищення видно одразу, без блокування вже записаних.</value>
+  </data>
+  <data name="Pricing.Pro.Growing" xml:space="preserve">
+    <value>Pro росте разом із продуктом: ви платите за те, що він уміє сьогодні, і саме тут ми скажемо про зміни раніше, ніж будь-де. Деякі розширені можливості вийдуть окремими модулями — поза ціною Pro.</value>
   </data>
   <data name="Pricing.NoPrice" xml:space="preserve">
     <value>Ціни на Pro ще не оголошені. Безкоштовний тариф уже працює й залишиться безкоштовним. Коли Pro можна буде оплатити, ціна з’явиться тут — і саме її ви сплатите.</value>
@@ -4092,9 +4113,6 @@
   </data>
   <data name="Pricing.Legal.Aria" xml:space="preserve">
     <value>Юридичні документи</value>
-  </data>
-  <data name="Pricing.Pro.Growing" xml:space="preserve">
-    <value>Pro росте разом із продуктом: ви платите за те, що він уміє сьогодні, і саме тут ми скажемо про зміни раніше, ніж будь-де. Деякі розширені можливості вийдуть окремими модулями — поза ціною Pro.</value>
   </data>
   <data name="Contacts.PageTitle" xml:space="preserve">
     <value>Контакти</value>

@@ -3959,37 +3959,28 @@ If you didn't create this account, you can ignore this message.</value>
     <value>FlowOS platform pricing: a free-forever tier for running your practice by hand, and Pro for the automation it delivers today. Payment terms, refunds and seller details.</value>
   </data>
   <data name="Pricing.Title" xml:space="preserve">
-    <value>FlowOS pricing</value>
+    <value>Pricing</value>
   </data>
   <data name="Pricing.Lead" xml:space="preserve">
-    <value>FlowOS is a platform for practitioners and studios. You pay for the tool you run your practice with: your profile, your client base, your schedule, your bookings.</value>
+    <value>Students — always free. Teachers and spaces — free with limits; Pro lifts the limits and opens online payment.</value>
   </data>
   <data name="Pricing.Scope" xml:space="preserve">
     <value>This is a subscription to FlowOS. Payments your own clients make to you are separate money under a separate agreement — the platform neither sells them nor receives them.</value>
   </data>
   <data name="Pricing.Free.Name" xml:space="preserve">
-    <value>Free</value>
-  </data>
-  <data name="Pricing.Free.Note" xml:space="preserve">
-    <value>Forever — not a trial</value>
+    <value>Without Pro</value>
   </data>
   <data name="Pricing.Free.Cap1" xml:space="preserve">
-    <value>Practitioner profile — your page, your brand</value>
+    <value>Schedule, students, memberships, payment on the spot</value>
   </data>
   <data name="Pricing.Free.Cap2" xml:space="preserve">
-    <value>Your connection with students — stays with you, even if you leave the studio</value>
+    <value>Waitlist, reminders, «How did it go?»</value>
   </data>
   <data name="Pricing.Free.Cap3" xml:space="preserve">
-    <value>Basic scheduling and bookings</value>
+    <value>Online classes and hall rental — with a limit</value>
   </data>
   <data name="Pricing.Free.Cap4" xml:space="preserve">
-    <value>Trust ledger — acts recorded, never charged for</value>
-  </data>
-  <data name="Pricing.Free.Cap5" xml:space="preserve">
-    <value>Basic booking notifications</value>
-  </data>
-  <data name="Pricing.Free.Cap6" xml:space="preserve">
-    <value>Payment at the studio — cash or a PrivatBank terminal, no subscription</value>
+    <value>Limits — from the tariff catalogue</value>
   </data>
   <data name="Pricing.Free.CapsAria" xml:space="preserve">
     <value>What the free tier includes</value>
@@ -3997,29 +3988,59 @@ If you didn't create this account, you can ignore this message.</value>
   <data name="Pricing.Pro.Name" xml:space="preserve">
     <value>Pro</value>
   </data>
-  <data name="Pricing.Pro.Note" xml:space="preserve">
-    <value>When organising becomes a job of its own</value>
-  </data>
-  <data name="Pricing.Pro.Cap2" xml:space="preserve">
-    <value>Online classes — a class with a room link (Zoom, Meet, Jitsi…) instead of an address; only booked clients see the link</value>
-  </data>
-  <data name="Pricing.Pro.Cap3" xml:space="preserve">
-    <value>Online payments — connect LiqPay or Monobank and take cards online</value>
-  </data>
   <data name="Pricing.Pro.CapsAria" xml:space="preserve">
     <value>What Pro adds</value>
   </data>
-  <data name="Pricing.Free.PeriodsAria" xml:space="preserve">
-    <value>Free tier pricing by billing period</value>
+  <data name="Pricing.Price.Free" xml:space="preserve">
+    <value>free</value>
   </data>
-  <data name="Pricing.Pro.Inherits" xml:space="preserve">
-    <value>Everything in Free, plus:</value>
+  <data name="Pricing.Student.Eyebrow" xml:space="preserve">
+    <value>for everyone</value>
   </data>
-  <data name="Pricing.Cta.Free" xml:space="preserve">
-    <value>Start free</value>
+  <data name="Pricing.Provider.Eyebrow" xml:space="preserve">
+    <value>teacher · space</value>
   </data>
-  <data name="Pricing.Cta.Pro" xml:space="preserve">
-    <value>Talk to us</value>
+  <data name="Pricing.Student.Name" xml:space="preserve">
+    <value>Student</value>
+  </data>
+  <data name="Pricing.Student.CapsAria" xml:space="preserve">
+    <value>What the student gets</value>
+  </data>
+  <data name="Pricing.Student.Cap1" xml:space="preserve">
+    <value>Find and book classes</value>
+  </data>
+  <data name="Pricing.Student.Cap2" xml:space="preserve">
+    <value>Pay by card or on the spot</value>
+  </data>
+  <data name="Pricing.Student.Cap3" xml:space="preserve">
+    <value>Reminders and a calendar</value>
+  </data>
+  <data name="Pricing.Student.Cap4" xml:space="preserve">
+    <value>My teachers, my learning</value>
+  </data>
+  <data name="Pricing.Pro.CapAll" xml:space="preserve">
+    <value>Everything in «Without Pro»</value>
+  </data>
+  <data name="Pricing.Pro.CapPayments" xml:space="preserve">
+    <value>Online payment: monobank, LiqPay</value>
+  </data>
+  <data name="Pricing.Pro.CapUnlimited" xml:space="preserve">
+    <value>Hall rental and online — no limit</value>
+  </data>
+  <data name="Pricing.Student.Cta" xml:space="preserve">
+    <value>Find a class</value>
+  </data>
+  <data name="Pricing.Free.Cta" xml:space="preserve">
+    <value>Get started</value>
+  </data>
+  <data name="Pricing.Pro.Cta" xml:space="preserve">
+    <value>Activate Pro</value>
+  </data>
+  <data name="Pricing.Pro.Footnote" xml:space="preserve">
+    <value>Limits and price — from the tariff catalogue. An overrun is visible at once and never blocks anyone already booked.</value>
+  </data>
+  <data name="Pricing.Pro.Growing" xml:space="preserve">
+    <value>Pro grows with the product: you pay for what it can do today, and this is where we say so before we say it anywhere else. Some advanced capability will ship as separate modules — outside the Pro price.</value>
   </data>
   <data name="Pricing.NoPrice" xml:space="preserve">
     <value>Pro pricing has not been announced yet. The free tier already works and stays free. When Pro can be paid for, the price appears here — and it is the price you will be charged.</value>
@@ -4089,9 +4110,6 @@ If you didn't create this account, you can ignore this message.</value>
   </data>
   <data name="Pricing.Legal.Aria" xml:space="preserve">
     <value>Legal documents</value>
-  </data>
-  <data name="Pricing.Pro.Growing" xml:space="preserve">
-    <value>Pro grows with the product: you pay for what it can do today, and this is where we say so before we say it anywhere else. Some advanced capability will ship as separate modules — outside the Pro price.</value>
   </data>
   <data name="Contacts.PageTitle" xml:space="preserve">
     <value>Contacts</value>
