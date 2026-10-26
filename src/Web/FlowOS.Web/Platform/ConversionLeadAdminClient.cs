@@ -18,6 +18,19 @@ public interface IConversionLeadAdminClient
 
     Task<ConversionLeadResult> ResolveAsync(
         Guid leadId, bool answered, OperatorContext @operator, CancellationToken cancellationToken);
+
+    // #7588 — the board's chips are sets of statuses («У роботі» is Answered and BookingShown).
+    Task<IReadOnlyList<ConversionLeadQueueRow>> GetByStatesAsync(
+        IReadOnlyCollection<ConversionLeadStatus> statuses, CancellationToken cancellationToken);
+
+    Task<ConversionLeadResult> AdvanceAsync(
+        Guid leadId, ConversionLeadStep step, OperatorContext @operator, CancellationToken cancellationToken);
+
+    // The key «Показати контакт»: audited, and refused for a closed lead (DEC-323).
+    Task<ConversionLeadRevealResult> RevealContactAsync(
+        Guid leadId, OperatorContext @operator, CancellationToken cancellationToken);
+
+    Task<IReadOnlyList<ConversionLeadCityCount>> GetCitiesAsync(CancellationToken cancellationToken);
 }
 
 /// <summary>
@@ -33,7 +46,18 @@ public sealed record ConversionLeadQueueRow(
     string? Discipline,
     DateTimeOffset SubmittedAtUtc,
     string? ResolvedByDisplay,
-    DateTimeOffset? ResolvedAtUtc);
+    DateTimeOffset? ResolvedAtUtc,
+    ConversionLeadRole? Role = null,
+    ConversionLeadStatus Status = ConversionLeadStatus.Unanswered,
+    string? MaskedContact = null,
+    DateTimeOffset? ScheduleMovedAtUtc = null);
+
+/// <summary>The contact the key «Показати контакт» returns — the full value, shown once, with its kind.</summary>
+public sealed record ConversionLeadRevealResult(bool Success, string? ErrorCode, LeadContactKind? Kind, string? Value)
+{
+    public static ConversionLeadRevealResult Ok(LeadContactKind kind, string value) => new(true, null, kind, value);
+    public static ConversionLeadRevealResult Fail(string errorCode) => new(false, errorCode, null, null);
+}
 
 public sealed record ConversionLeadResult(bool Success, string? ErrorCode)
 {
@@ -47,11 +71,13 @@ public sealed class ConversionLeadAdminClient : IConversionLeadAdminClient
 {
     private readonly IServiceScopeFactory _scopeFactory;
     private readonly ILogger<ConversionLeadAdminClient> _logger;
+    private readonly TimeProvider _clock;
 
-    public ConversionLeadAdminClient(IServiceScopeFactory scopeFactory, ILogger<ConversionLeadAdminClient> logger)
+    public ConversionLeadAdminClient(IServiceScopeFactory scopeFactory, ILogger<ConversionLeadAdminClient> logger, TimeProvider clock)
     {
         _scopeFactory = scopeFactory;
         _logger = logger;
+        _clock = clock;
     }
 
     public async Task<IReadOnlyList<ConversionLeadQueueRow>> GetByStatusAsync(
@@ -66,6 +92,75 @@ public sealed class ConversionLeadAdminClient : IConversionLeadAdminClient
                 .ConfigureAwait(false);
         }
 
+        return await ToRowsAsync(items, cancellationToken);
+    }
+
+    public async Task<IReadOnlyList<ConversionLeadQueueRow>> GetByStatesAsync(
+        IReadOnlyCollection<ConversionLeadStatus> statuses, CancellationToken cancellationToken)
+    {
+        IReadOnlyList<ConversionLeadQueueItem> items;
+        await using (var scope = _scopeFactory.CreateAsyncScope())
+        {
+            var handler = scope.ServiceProvider.GetRequiredService<GetConversionLeadsInStatesQueryHandler>();
+            items = await handler
+                .HandleAsync(new GetConversionLeadsInStatesQuery(statuses), cancellationToken)
+                .ConfigureAwait(false);
+        }
+
+        return await ToRowsAsync(items, cancellationToken);
+    }
+
+    public async Task<ConversionLeadResult> AdvanceAsync(
+        Guid leadId, ConversionLeadStep step, OperatorContext @operator, CancellationToken cancellationToken)
+    {
+        await using var scope = _scopeFactory.CreateAsyncScope();
+        var handler = scope.ServiceProvider.GetRequiredService<AdvanceConversionLeadHandler>();
+        try
+        {
+            await handler
+                .HandleAsync(
+                    new AdvanceConversionLeadCommand(new ConversionLeadId(leadId), step, @operator),
+                    _clock.GetUtcNow(),
+                    cancellationToken)
+                .ConfigureAwait(false);
+            return ConversionLeadResult.Ok();
+        }
+        catch (InvalidOperationException ex)
+        {
+            return ConversionLeadResult.Fail(ex.Message);
+        }
+    }
+
+    public async Task<ConversionLeadRevealResult> RevealContactAsync(
+        Guid leadId, OperatorContext @operator, CancellationToken cancellationToken)
+    {
+        await using var scope = _scopeFactory.CreateAsyncScope();
+        var handler = scope.ServiceProvider.GetRequiredService<RevealConversionLeadContactHandler>();
+        try
+        {
+            var revealed = await handler
+                .HandleAsync(new RevealConversionLeadContactCommand(new ConversionLeadId(leadId), @operator), cancellationToken)
+                .ConfigureAwait(false);
+            return ConversionLeadRevealResult.Ok(revealed.Kind, revealed.Value);
+        }
+        catch (InvalidOperationException ex)
+        {
+            return ConversionLeadRevealResult.Fail(ex.Message);
+        }
+    }
+
+    public async Task<IReadOnlyList<ConversionLeadCityCount>> GetCitiesAsync(CancellationToken cancellationToken)
+    {
+        await using var scope = _scopeFactory.CreateAsyncScope();
+        var handler = scope.ServiceProvider.GetRequiredService<GetConversionLeadCitiesQueryHandler>();
+        return await handler
+            .HandleAsync(new GetConversionLeadCitiesQuery(_clock.GetUtcNow()), cancellationToken)
+            .ConfigureAwait(false);
+    }
+
+    private async Task<IReadOnlyList<ConversionLeadQueueRow>> ToRowsAsync(
+        IReadOnlyList<ConversionLeadQueueItem> items, CancellationToken cancellationToken)
+    {
         // Names are a decoration, never a dependency: the rows above are the evidence (same rule as
         // OperatorAuditAdminClient), so a failed look-up degrades to the id rather than failing the page.
         var operators = await TryResolveOperatorsAsync(items, cancellationToken);
@@ -74,7 +169,7 @@ public sealed class ConversionLeadAdminClient : IConversionLeadAdminClient
             i.ResolvedByActorId is { } actor
                 ? operators.TryGetValue(actor, out var display) ? display : Short(actor)
                 : null,
-            i.ResolvedAtUtc))];
+            i.ResolvedAtUtc, i.Role, i.Status, i.MaskedContact, i.ScheduleMovedAtUtc))];
     }
 
     public async Task<ConversionLeadResult> ResolveAsync(

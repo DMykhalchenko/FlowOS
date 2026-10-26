@@ -645,6 +645,9 @@ public sealed class PlatformDbContext : IdentityDbContext<
              .HasConversion(id => id == null ? (Guid?)null : id.Value.Value, raw => raw == null ? (PlatformActorId?)null : new PlatformActorId(raw.Value))
              .HasColumnName("resolved_by");
             b.Property(l => l.ResolvedAtUtc).HasColumnName("resolved_at_utc");
+            // #7588 — the step «Перенесли розклад», a mark and not a state.
+            b.Property(l => l.ScheduleMovedAtUtc).HasColumnName("schedule_moved_at_utc");
+            b.Ignore(l => l.IsOpen);
             b.Ignore(l => l.DomainEvents);
 
             // (Email, City) dedupe backstop is a FUNCTIONAL unique index on (email, lower(city)) — created

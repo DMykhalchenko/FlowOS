@@ -4927,6 +4927,18 @@
   <data name="Audit.Action.platform.conversion_leads.dismiss" xml:space="preserve">
     <value>Dismissed a conversion lead</value>
   </data>
+  <data name="Audit.Action.platform.conversion_leads.schedule_moved" xml:space="preserve">
+    <value>Marked a lead's schedule as moved</value>
+  </data>
+  <data name="Audit.Action.platform.conversion_leads.booking_shown" xml:space="preserve">
+    <value>Showed a lead the booking and payment</value>
+  </data>
+  <data name="Audit.Action.platform.conversion_leads.space_created" xml:space="preserve">
+    <value>Closed a lead — the space was created</value>
+  </data>
+  <data name="Audit.Action.platform.conversion_leads.reveal_contact" xml:space="preserve">
+    <value>Revealed a lead's contact</value>
+  </data>
   <data name="Audit.Action.platform.feedback.start" xml:space="preserve">
     <value>Took a feedback message into work</value>
   </data>

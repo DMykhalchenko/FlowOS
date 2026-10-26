@@ -36,6 +36,10 @@ public static class OperatorAuditActions
 
     public const string ConversionLeadsAnswer = "platform.conversion_leads.answer";
     public const string ConversionLeadsDismiss = "platform.conversion_leads.dismiss";
+    public const string ConversionLeadsScheduleMoved = "platform.conversion_leads.schedule_moved";
+    public const string ConversionLeadsBookingShown = "platform.conversion_leads.booking_shown";
+    public const string ConversionLeadsSpaceCreated = "platform.conversion_leads.space_created";
+    public const string ConversionLeadsRevealContact = "platform.conversion_leads.reveal_contact";
 
     public const string FeedbackStart = "platform.feedback.start";
     public const string FeedbackResolve = "platform.feedback.resolve";

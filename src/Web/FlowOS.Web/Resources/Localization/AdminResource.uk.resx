@@ -4927,6 +4927,18 @@
   <data name="Audit.Action.platform.conversion_leads.dismiss" xml:space="preserve">
     <value>Відхилено заявку</value>
   </data>
+  <data name="Audit.Action.platform.conversion_leads.schedule_moved" xml:space="preserve">
+    <value>Перенесли розклад заявки</value>
+  </data>
+  <data name="Audit.Action.platform.conversion_leads.booking_shown" xml:space="preserve">
+    <value>Показали заявці запис і оплату</value>
+  </data>
+  <data name="Audit.Action.platform.conversion_leads.space_created" xml:space="preserve">
+    <value>Закрито заявку — простір створено</value>
+  </data>
+  <data name="Audit.Action.platform.conversion_leads.reveal_contact" xml:space="preserve">
+    <value>Показано контакт заявки</value>
+  </data>
   <data name="Audit.Action.platform.feedback.start" xml:space="preserve">
     <value>Взяв відгук у роботу</value>
   </data>
