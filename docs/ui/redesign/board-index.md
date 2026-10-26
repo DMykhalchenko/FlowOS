@@ -162,7 +162,7 @@ Trace ID: TRC-UI-BOARD-INDEX-001 · Задача #8174 (под #7960) · Осн�
 |---|---|---|---|---|---|---|
 | `/` | [`LandingPhoneHero`](canvas/LandingPhoneHero.html), [`LandingPhoneTeacher`](canvas/LandingPhoneTeacher.html), [`LandingPhoneSpace`](canvas/LandingPhoneSpace.html), [`LandingPhoneStudent`](canvas/LandingPhoneStudent.html), [`LandingPhoneFeatures`](canvas/LandingPhoneFeatures.html), [`LandingPhoneFeaturesOpen`](canvas/LandingPhoneFeaturesOpen.html), [`LandingPhoneTrust`](canvas/LandingPhoneTrust.html), [`LandingPhoneDirections`](canvas/LandingPhoneDirections.html) | [`LandingHero`](canvas/LandingHero.html), [`LandingTeacher`](canvas/LandingTeacher.html), [`LandingSpace`](canvas/LandingSpace.html), [`LandingStudent`](canvas/LandingStudent.html), [`LandingDirections`](canvas/LandingDirections.html), [`LandingFeatures`](canvas/LandingFeatures.html), [`LandingTrust`](canvas/LandingTrust.html) | [`CookieBanner`](canvas/CookieBanner.html) | — | [spec](../pages/index/spec.md) | — |
 | `/pricing` | [`PricingPhone`](canvas/PricingPhone.html) | [`Pricing`](canvas/Pricing.html) | — | D51 | [spec](../pages/pricing/spec.md) | — |
-| `/bring-flowos` | [`BringFlowOS`](canvas/BringFlowOS.html) | [`BringFlowOS`](canvas/BringFlowOS.html) | — | — | [spec](../pages/bring-flowos/spec.md) | — |
+| `/bring-flowos` | [`BringFlowOS`](canvas/BringFlowOS.html) | [`BringFlowOS`](canvas/BringFlowOS.html) | [`BringFlowOSError`](canvas/BringFlowOSError.html), [`BringFlowOSDone`](canvas/BringFlowOSDone.html) | — | [spec](../pages/bring-flowos/spec.md) | — |
 | `/discover` | переадресация на `/practitioners` (решение владельца 24.10), своих досок нет — `PractitionersPhone`, `Practitioners` в строке `/practitioners` | — | — | — | [spec](../pages/discover/spec.md) | страницы нет; `/discover` вёл в `/me/feed?group=discover`, а такой ячейки в «Актуальне» больше нет; вход в каталог для вошедшего — «Шукати в каталозі ›» в `FeedSearch` и «Знайти ще заняття ›» последней строкой `Actual`, `ActualStudent`, `DeskActual`, `Favorites` |
 | `/practitioners` | [`PractitionersPhone`](canvas/PractitionersPhone.html) | [`Practitioners`](canvas/Practitioners.html) | — | — | [spec](../pages/practitioners/spec.md) | — |
 | `/contacts` | [`Contacts`](canvas/Contacts.html) | — | — | — | [spec](../pages/contacts/spec.md) | — |
@@ -345,7 +345,7 @@ Trace ID: TRC-UI-BOARD-INDEX-001 · Задача #8174 (под #7960) · Осн�
 | `SocialLinksSettings` | [`Settings`](canvas/Settings.html) | — | — | — | [spec](../components/SocialLinksSettings/spec.md) | — |
 | `Profile` | [`Profile`](canvas/Profile.html), [`PublicProfile`](canvas/PublicProfile.html) | [`DeskPublic`](canvas/DeskPublic.html) | — | D36 | [spec](../components/Profile/spec.md) | — |
 | `EmailLetter` | [`MailReceipt`](canvas/MailReceipt.html), [`MailRequired`](canvas/MailRequired.html) | [`MailReceiptDark`](canvas/MailReceiptDark.html) | — | — | [spec](../components/EmailLetter/spec.md) | — |
-| `ConversionForm` | [`BringFlowOS`](canvas/BringFlowOS.html) | [`BringFlowOS`](canvas/BringFlowOS.html) | — | — | [spec](../components/ConversionForm/spec.md) | — |
+| `ConversionForm` | [`BringFlowOS`](canvas/BringFlowOS.html) | [`BringFlowOS`](canvas/BringFlowOS.html) | [`BringFlowOSError`](canvas/BringFlowOSError.html), [`BringFlowOSDone`](canvas/BringFlowOSDone.html) | — | [spec](../components/ConversionForm/spec.md) | — |
 
 ### Настройки (тела)
 
