@@ -72,6 +72,7 @@ public sealed class CreateSlotSeriesHandler
     private readonly ILeasedHostGrantRepository _grants;
     private readonly IPlanQuotaQuery? _quota;
     private readonly IScheduleTimeZone? _zone;
+    private readonly IHallRentalClosure? _closure;
 
     // `quota` and `zone` are optional only so the existing construction sites keep compiling; DI always supplies them.
     // An online series with no quota query FAILS CLOSED (platform.pro_required) rather than skipping the gate.
@@ -81,8 +82,10 @@ public sealed class CreateSlotSeriesHandler
         IDisciplineTaxonomyReader taxonomy,
         ILeasedHostGrantRepository grants,
         IPlanQuotaQuery? quota = null,
-        IScheduleTimeZone? zone = null)
+        IScheduleTimeZone? zone = null,
+        IHallRentalClosure? closure = null)
     {
+        _closure = closure;
         _repository = repository;
         _halls = halls;
         _taxonomy = taxonomy;
@@ -200,6 +203,9 @@ public sealed class CreateSlotSeriesHandler
                 await SlotAvailabilityGuard.EnsureAvailableAsync(
                     _repository, command.TenantId, start, start + duration, hall?.Id, command.InstructorId,
                     excludeSlotId: null, cancellationToken).ConfigureAwait(false);
+
+            // D16-R6 — every occurrence, like the availability above: a rental confirmed for week six closes week six.
+            await HallRentalClosureGuard.EnsureOpenAsync(_closure, owner, command.TenantId, hall?.Id, start, start + duration, cancellationToken).ConfigureAwait(false);
 
             var slot = ScheduleSlot.Create(
                 command.TenantId,

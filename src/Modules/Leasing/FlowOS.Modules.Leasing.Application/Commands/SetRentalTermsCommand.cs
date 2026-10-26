@@ -19,7 +19,8 @@ public sealed record SetRentalTermsCommand(
     IReadOnlyCollection<Guid> FreeForActorIds,
     RentalHours Hours,
     bool IsRentable,
-    int MinimumMinutes = RentalTerms.StepMinutes);
+    int MinimumMinutes = RentalTerms.StepMinutes,
+    bool OwnScheduleWins = true);
 
 public sealed class SetRentalTermsHandler
 {
@@ -69,7 +70,7 @@ public sealed class SetRentalTermsHandler
         {
             existing.Update(
                 command.HourPriceKopecks, command.EveningPriceKopecks, command.EveningFrom, command.EveningToMinutes,
-                command.WeekendAllDayEvening, command.Confirmation, command.FreeCancelHours, command.FreeForActorIds, command.Hours, command.IsRentable, now, command.MinimumMinutes);
+                command.WeekendAllDayEvening, command.Confirmation, command.FreeCancelHours, command.FreeForActorIds, command.Hours, command.IsRentable, now, command.MinimumMinutes, command.OwnScheduleWins);
             await _terms.SaveChangesAsync(cancellationToken);
             return existing;
         }
@@ -77,7 +78,7 @@ public sealed class SetRentalTermsHandler
         var created = RentalTerms.Create(
             command.LandlordTenantId, command.HallId, command.HourPriceKopecks, command.EveningPriceKopecks,
             command.EveningFrom, command.EveningToMinutes, command.WeekendAllDayEvening, command.Confirmation, command.FreeCancelHours,
-            command.FreeForActorIds, command.Hours, command.IsRentable, now, command.MinimumMinutes);
+            command.FreeForActorIds, command.Hours, command.IsRentable, now, command.MinimumMinutes, command.OwnScheduleWins);
 
         await _terms.AddAsync(created, cancellationToken);
         await _terms.SaveChangesAsync(cancellationToken);

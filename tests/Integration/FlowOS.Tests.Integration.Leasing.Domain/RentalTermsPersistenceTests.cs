@@ -111,6 +111,20 @@ public sealed class RentalTermsPersistenceTests(SharedPostgresContainer postgres
     }
 
     [Fact]
+    public async Task TheOwnScheduleSetting_RoundTrips_BothWays()
+    {
+        await SetAsync(Command(hallId: null) with { OwnScheduleWins = false });
+
+        await using (var ctx = new LeasingDbContext(Options()))
+            Assert.False((await new RentalTermsRepository(ctx).FindExactAsync(Landlord, null, CancellationToken.None))!.OwnScheduleWins);
+
+        await SetAsync(Command(hallId: null) with { OwnScheduleWins = true });
+
+        await using var again = new LeasingDbContext(Options());
+        Assert.True((await new RentalTermsRepository(again).FindExactAsync(Landlord, null, CancellationToken.None))!.OwnScheduleWins);
+    }
+
+    [Fact]
     public async Task AHallsOwnRowWinsOverTheStudiosDefault_AndAnotherHallFallsBackToIt()
     {
         var hall = Guid.NewGuid();

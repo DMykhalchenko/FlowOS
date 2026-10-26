@@ -22,6 +22,7 @@ public sealed class OpenSlotForBookingHandler
     private readonly IDisciplineTaxonomyReader? _taxonomy;
     private readonly IPlanQuotaQuery? _quota;
     private readonly IScheduleTimeZone? _zone;
+    private readonly IHallRentalClosure? _closure;
 
     // `halls`, `taxonomy`, `quota` and `zone` are optional so a caller that only ever opens slots created whole (the seed
     // scenarios, which never pass through a draft) needs nothing more; the container supplies them. For a slot
@@ -32,8 +33,10 @@ public sealed class OpenSlotForBookingHandler
         IHallRepository? halls = null,
         IDisciplineTaxonomyReader? taxonomy = null,
         IPlanQuotaQuery? quota = null,
-        IScheduleTimeZone? zone = null)
+        IScheduleTimeZone? zone = null,
+        IHallRentalClosure? closure = null)
     {
+        _closure = closure;
         _repository = repository;
         _halls = halls;
         _taxonomy = taxonomy;
@@ -145,5 +148,9 @@ public sealed class OpenSlotForBookingHandler
             _repository, tenantId, range.StartUtc, range.EndUtc,
             slot.Format == ClassFormat.Online ? null : slot.HallId, slot.InstructorId,
             excludeSlotId: slot.Id, cancellationToken).ConfigureAwait(false);
+
+        // D16-R6 — opening a studio draft is the moment it takes the hall: a rental confirmed since the draft was written closes the window.
+        if (slot.Format != ClassFormat.Online)
+            await HallRentalClosureGuard.EnsureOpenAsync(_closure, slot.Owner, tenantId, slot.HallId, range.StartUtc, range.EndUtc, cancellationToken).ConfigureAwait(false);
     }
 }

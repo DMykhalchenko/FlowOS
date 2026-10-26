@@ -9285,6 +9285,7 @@ broken one (#4788).
 - Title: Hoteling surfaces — «Зали» inside «Розклад», «Запити на оренду», «Знайти зал», the rental sheet (D16 group R)
 - Status: **RATIFIED BY THE OWNER 2026-10-12** — `decisions-D16-premises-hoteling.md` D16-R1…R6 (v2.1).
 - Refined: **Refined by DEC-235 (D18-H1):** item 3 — the `ActionItem` «Підтвердити оренду» is closed by `HallRentalConfirmed`, `HallRentalDeclined` or `HallRentalCancelled`.
+- Refined: **Refined by DEC-380:** item 6 (R6) — what the switch «Свій розклад має пріоритет» does when it is off.
 - Refined: **Refined by DEC-230 (D17-K5):** item 5 — the rental sheet follows the short-sheet rule; the hour price already visible in the list is not repeated.
 - Owner: Danylo
 - Related: #7286, #7325, #7312, #7209, DEC-203, DEC-208, DEC-215, DEC-221, DEC-228
@@ -11694,7 +11695,7 @@ broken one (#4788).
 
 ## DEC-379
 - Title: The shortest rental is the host's setting, «Мінімум» on HallRules (#8392, refines DEC-284 D28-E2)
-- Status: **Owner ruling of 2026-10-26 (team chat, after the 3/3 measurement), for ratification**
+- Status: **Owner ruling of 2026-10-26 (team chat), for ratification**
 - Priority: P2
 - Owner: Danylo
 - Refines: DEC-284 D28-E2 — «the minimum is one step». The step of 30 minutes (`RentalTerms.StepMinutes`) stays as it is.
@@ -11706,4 +11707,21 @@ broken one (#4788).
   3. **1 hour is the pre-fill** for a hall that has no terms yet (`RentalTerms.DefaultMinimumMinutes`, the board's value). **A row that existed before the setting keeps one step** (30 minutes) — the migration backfills it, so nothing that was accepted yesterday is refused today.
   4. **The domain carries no other default:** `Create` / `Update` take the minimum explicitly; a caller that does not say one gets the step, which is the old rule.
 - Impacted Docs: `docs/domain/bounded-contexts.md` (Leasing, `RentalTerms`), `docs/architecture/domain/leasing-and-rental-blueprint.md` (the step row).
-- Next Action: «Свій розклад має пріоритет» (D16-R6) waits for the owner's answer on what the OFF state does; then the sheet `HallRules` of #8392.
+- Next Action: «Свій розклад має пріоритет» (D16-R6) — DEC-380; then the sheet `HallRules` of #8392.
+
+## DEC-380
+- Title: «Свій розклад має пріоритет» — OFF means a confirmed rental closes its window to the studio's own classes (#8392, refines DEC-225 D16-R6)
+- Status: **Owner ruling of 2026-10-26 (team chat, 15:01), for ratification**
+- Priority: P2
+- Owner: Danylo
+- Refines: DEC-225 item 6 (D16-R6), which named the switch and left the OFF state undefined.
+- Related: #8392, DEC-225, DEC-228, DEC-284, DEC-379, board `HallRules`
+- Context: the code already said the studio's own class always wins over a rented window in the same hour (`GetHallOccupancy`; a request is refused when an own class fills the window). R6 asks for the opposite to be a choice of the host.
+- Decision:
+  1. **ON — the default, and what every row did before the setting:** unchanged. The own class may be put into a window that has been rented; a new rental request is refused while an own class fills the window (`EnsureFreeAsync`).
+  2. **OFF:** a **CONFIRMED** rental closes its window to the studio's own classes. Putting one there (create, a series occurrence, a move, opening a draft) is refused with the typed key `schedule.window_rented`, and the sheet names the reason: the window is rented out. A Pending request closes nothing; only a confirmed one has given the window away.
+  3. **A teacher's own class inside the window they rented is never refused** — it is owned by the teacher (a hall-scoped lease), whatever the switch says. A title edit of an own class that already sits in the window still saves; only a move into it is refused.
+  4. **The setting lives on `RentalTerms`** (the hall's own row, or the studio's default for a hall without one): `OwnScheduleWins`, true for every row that existed before it (the migration backfills it).
+  5. **Scheduling and Leasing meet through one contract:** Scheduling declares the port `IHallRentalClosure`, Web answers it from Leasing's terms and confirmed requests, the mirror of Leasing's `IHallWindowAvailability`. Neither module references the other.
+- Impacted Docs: `docs/domain/commands-and-queries.md` (`GetHallOccupancy`), `docs/domain/bounded-contexts.md` (Leasing).
+- Next Action: the sheet `HallRules` (#8392, 5/5) offers the switch; an own class refused for this reason is the only place the key is seen.

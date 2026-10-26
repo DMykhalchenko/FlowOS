@@ -85,6 +85,7 @@ public sealed class CreateScheduleSlotHandler
     private readonly ILeasedHostGrantRepository _grants;
     private readonly IPlanQuotaQuery? _quota;
     private readonly IScheduleTimeZone? _zone;
+    private readonly IHallRentalClosure? _closure;
 
     // `pro` is optional only so the ~35 existing construction sites keep compiling; DI always supplies it.
     // An online create with no query FAILS CLOSED (platform.pro_required) rather than skipping the gate.
@@ -94,8 +95,10 @@ public sealed class CreateScheduleSlotHandler
         IDisciplineTaxonomyReader taxonomy,
         ILeasedHostGrantRepository grants,
         IPlanQuotaQuery? quota = null,
-        IScheduleTimeZone? zone = null)
+        IScheduleTimeZone? zone = null,
+        IHallRentalClosure? closure = null)
     {
+        _closure = closure;
         _repository = repository;
         _halls = halls;
         _taxonomy = taxonomy;
@@ -184,6 +187,9 @@ public sealed class CreateScheduleSlotHandler
                 excludeSlotId: null, cancellationToken).ConfigureAwait(false);
 
             owner ??= await ResolveOwnerAsync(command, tenantId, hall.Id, cancellationToken).ConfigureAwait(false);
+
+            // D16-R6 — with the own schedule not winning, a confirmed rental closes its window to the studio's OWN class (not to the teacher's inside it).
+            await HallRentalClosureGuard.EnsureOpenAsync(_closure, owner, tenantId, hall.Id, command.StartUtc, command.EndUtc, cancellationToken).ConfigureAwait(false);
         }
         else
         {
