@@ -260,9 +260,13 @@ public static class DomainErrorCodes
     }
 
     // #8653 — a Web Push endpoint is a URL the server later calls; one that is not https or names a non-public host is refused.
+    // #8687 — the aggregate's invariants thrown as literals (the Domain layer cannot reference this assembly): the literals and
+    // these values must stay equal; NotificationsThrownKeysAreRegisteredGuardTests holds them to it.
     public static class PushSubscription
     {
         public const string EndpointInvalid = "push_subscription.endpoint_invalid";
+        public const string ActorRequired = "push_subscription.actor_required";
+        public const string FieldTooLong = "push_subscription.field_too_long";
     }
 
     // #3710 — why the Messenger channel does not collapse into Notification.DeliveryFailed the way
@@ -285,13 +289,6 @@ public static class DomainErrorCodes
         public const string SubjectRequired = "action_item.subject_required";
         public const string DeadlineBeforeVisible = "action_item.deadline_before_visible";
         public const string SpaceRecipientTenantMismatch = "action_item.space_recipient_tenant_mismatch";
-    }
-
-    // #8687 — PushSubscription's own invariants, thrown as literals by the aggregate.
-    public static class PushSubscription
-    {
-        public const string ActorRequired = "push_subscription.actor_required";
-        public const string FieldTooLong = "push_subscription.field_too_long";
     }
 
     public static class Shop
