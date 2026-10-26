@@ -58,7 +58,7 @@ public sealed class ActOccurrenceReassignParticipantSubjectTests
     {
         var host = ASubject();
         var secondHost = ASubject();
-        var occ = ActOccurrence.OpenOnSchedule(ATenant(), ASlot(), host, DateTimeOffset.UtcNow);
+        var occ = ActOccurrence.OpenOnSchedule(ATenant(), ASlot(), host, new DateTimeOffset(2026, 10, 26, 18, 0, 0, TimeSpan.Zero));
         var student = ASubject();
         occ.RecordStudentPresent(student, recordedBy: secondHost, CommitKind.WalkIn);
         var survivor = ASubject();
