@@ -1,0 +1,31 @@
+@* SPDX-License-Identifier: Apache-2.0 *@
+@* #8554. One head block for a public page that has no image or copy of its own: description, canonical
+   and the share card. The canonical is the page's own path without query or fragment, made absolute
+   against the public origin, so an ad landing with utm_* parameters is one URL to a crawler. *@
+@using FlowOS.Web.SEO
+@inject NavigationManager Navigation
+@inject FlowOS.Web.Presentation.IPublicOrigin PublicSite
+
+<HeadContent>
+    <meta name="description" content="@Description" />
+    <meta property="og:title" content="@Title" />
+    <meta property="og:description" content="@Description" />
+    <meta property="og:url" content="@CanonicalUrl" />
+    <meta property="og:type" content="website" />
+    <meta property="og:image" content="@SocialImage.Default(Origin)" />
+    <meta name="twitter:card" content="summary_large_image" />
+    <meta name="twitter:title" content="@Title" />
+    <meta name="twitter:description" content="@Description" />
+    <meta name="twitter:image" content="@SocialImage.Default(Origin)" />
+    <link rel="canonical" href="@CanonicalUrl" />
+</HeadContent>
+
+@code {
+    [Parameter, EditorRequired] public string Title { get; set; } = "";
+
+    [Parameter, EditorRequired] public string Description { get; set; } = "";
+
+    private string Origin => PublicSite.BaseUri(Navigation.BaseUri);
+
+    private string CanonicalUrl => SocialImage.Absolute(Origin, "/" + Navigation.ToBaseRelativePath(Navigation.Uri).Split('?', '#')[0]);
+}
