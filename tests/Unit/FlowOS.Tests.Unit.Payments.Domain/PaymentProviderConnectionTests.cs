@@ -37,6 +37,49 @@ public sealed class PaymentProviderConnectionTests
             () => PaymentProviderConnection.Connect(ConnectionOwner.Studio(Tenant), PaymentProvider.Monobank, Credential(),
                 new PayoutDestination("", null), UserId, Now));
 
+    [Theory]
+    [InlineData("IBAN •• 4821")]
+    [InlineData("IBAN •• 4821 · ФОП Іванов І.І.")]
+    [InlineData("Картка •••• 1902")]
+    [InlineData("** 4821")]
+    public void Connect_PayoutDisplayInThePositiveFormat_IsAccepted(string display)
+    {
+        var c = PaymentProviderConnection.Connect(ConnectionOwner.Studio(Tenant), PaymentProvider.Monobank, Credential(),
+            new PayoutDestination(display, null), UserId, Now);
+
+        Assert.Equal(display, c.PayoutDestination!.Value.MaskedAccountDisplay);
+    }
+
+    [Theory]
+    [InlineData("UA213223130000026007233566001")]
+    [InlineData("UA21 3223 3130 0002 6007 2335 66")]
+    [InlineData("UA21 3223 •• 4821")]
+    [InlineData("IBAN •• 26007233566001")]
+    [InlineData("IBAN •• 482")]
+    [InlineData("IBAN •• 4821 · UA213223130000026007233566001")]
+    [InlineData("4111 1111 1111 1111")]
+    [InlineData("IBAN 4821")]
+    [InlineData("")]
+    public void Connect_PayoutDisplayOutsideThePositiveFormat_IsRefused(string display)
+    {
+        var ex = Assert.Throws<InvalidOperationException>(
+            () => PaymentProviderConnection.Connect(ConnectionOwner.Studio(Tenant), PaymentProvider.Monobank, Credential(),
+                new PayoutDestination(display, null), UserId, Now));
+
+        Assert.Equal("payment.payout_destination_invalid", ex.Message);
+    }
+
+    [Fact]
+    public void SetPayoutDestination_WithAFullIban_IsRefused()
+    {
+        var c = Connected();
+
+        var ex = Assert.Throws<InvalidOperationException>(
+            () => c.SetPayoutDestination(new PayoutDestination("UA213223130000026007233566001", null), Now));
+
+        Assert.Equal("payment.payout_destination_invalid", ex.Message);
+    }
+
     [Fact]
     public void RotateCredential_WhenConnected_IncrementsVersionAndEmitsEvent()
     {

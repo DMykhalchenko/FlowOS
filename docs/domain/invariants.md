@@ -806,6 +806,7 @@ This is a source of truth for:
 - Context: Payments
 - Aggregate: PaymentProviderConnection (domain implemented — #2344)
 - Rule: `PayoutDestination` stores only a masked, human-recognizable display descriptor (e.g. "IBAN •• 4821 · ФОП Іванов І.І.") — never a full IBAN, card/account number, or PAN. FlowOS neither executes nor reconciles payout; the real account is configured at the bank's own merchant cabinet.
+- Enforcement (#8693): a positive format, not a digit-run heuristic — `^(?:\p{L}{2,16} )?[•*]{2,8} ?[0-9]{4}(?: · [\p{L} .'\-]{1,64})?$` (`PayoutDestination.IsValidDisplay`, checked by `Connect` and `SetPayoutDestination`). The whole string has exactly one digit run, of four ASCII digits, always after mask characters, so a spaced or unspaced IBAN, a PAN, digits before the mask and digits in the note are all refused. Not covered: `RecipientDisplayName` is free text and business names legitimately carry digits.
 - Severity: High
 - Error Code: `payment.payout_destination_invalid`
 
