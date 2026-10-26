@@ -6720,4 +6720,10 @@
   <data name="Detail.OpenBooking" xml:space="preserve">
     <value>Відкрити запис</value>
   </data>
+  <data name="PractitionerPublic.SocialOpen" xml:space="preserve">
+    <value>Відкрити</value>
+  </data>
+  <data name="PractitionerPublic.SocialWrite" xml:space="preserve">
+    <value>Написати</value>
+  </data>
 </root>

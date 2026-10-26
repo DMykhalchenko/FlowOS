@@ -55,17 +55,20 @@
             <p class="pub-desk-sub">@Subtitle</p>
         }
 
-        <nav class="pub-desk-tabs" aria-label="@TabsLabel">
-            @foreach (var tab in Tabs)
-            {
-                <a class="pub-desk-tab@(tab.Selected ? " pub-desk-tab--on" : "")" href="@tab.Href" aria-current="@(tab.Selected ? "page" : null)">
-                    @tab.Label@if (tab.Count is { } count)
-                    {
-                        <span class="pub-desk-tab-count"> @count.ToString(System.Globalization.CultureInfo.CurrentCulture)</span>
-                    }
-                </a>
-            }
-        </nav>
+        @if (Tabs.Count > 0)
+        {
+            <nav class="pub-desk-tabs" aria-label="@TabsLabel">
+                @foreach (var tab in Tabs)
+                {
+                    <a class="pub-desk-tab@(tab.Selected ? " pub-desk-tab--on" : "")" href="@tab.Href" aria-current="@(tab.Selected ? "page" : null)">
+                        @tab.Label@if (tab.Count is { } count)
+                        {
+                            <span class="pub-desk-tab-count"> @count.ToString(System.Globalization.CultureInfo.CurrentCulture)</span>
+                        }
+                    </a>
+                }
+            </nav>
+        }
 
         <div class="pub-desk-panel">@ChildContent</div>
 
