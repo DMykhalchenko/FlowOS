@@ -166,7 +166,7 @@ public sealed class OccurrenceRelationBookingHandlersTests
     {
         var entry = WaitlistEntry.Join(
             _studio, new BookingClientId(_client.Id.Value), new BookingSlotId(_slot.Value), bookerIsSlotInstructor: false, slotAtCapacity: true,
-            duplicateWaitlistEntry: false, slotStatusIsBookingOpen: true, nextPosition: 1, slotStartUtc: Start, nowUtc: Now);
+            duplicateWaitlistEntry: false, slotStatusIsBookingOpen: true, nextPosition: 1, slotStartUtc: Start, nowUtc: Now, bookerHasActiveBooking: false);
         _waitlist.FindAsync(entry.Id, _studio, Arg.Any<CancellationToken>()).Returns(entry);
         return entry;
     }
@@ -222,7 +222,7 @@ public sealed class OccurrenceRelationBookingHandlersTests
         _rows.SlotStarts[queuedSlot] = Start.AddDays(1);
         var entry = WaitlistEntry.Join(
             _studio, new BookingClientId(_client.Id.Value), new BookingSlotId(queuedSlot.Value), bookerIsSlotInstructor: false, slotAtCapacity: true,
-            duplicateWaitlistEntry: false, slotStatusIsBookingOpen: true, nextPosition: 1, slotStartUtc: Start.AddDays(1), nowUtc: Now);
+            duplicateWaitlistEntry: false, slotStatusIsBookingOpen: true, nextPosition: 1, slotStartUtc: Start.AddDays(1), nowUtc: Now, bookerHasActiveBooking: false);
         _waitlist.GetQueuedByClientsAcrossTenantsAsync(Arg.Any<IReadOnlyCollection<BookingClientId>>(), Arg.Any<CancellationToken>()).Returns([entry]);
         var accepted = new ClientInvitationAccepted(_studio, _client.Id, ClientInvitationId.New(), _person, Now);
 
