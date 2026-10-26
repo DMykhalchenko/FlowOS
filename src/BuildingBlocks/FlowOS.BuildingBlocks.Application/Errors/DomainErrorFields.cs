@@ -252,6 +252,23 @@ public static class DomainErrorFields
         [DomainErrorCodes.Messenger.TemplateNotApproved] = Names.General,
         [DomainErrorCodes.Messenger.RecipientUnreachable] = Names.General,
 
+        // #8687 (AUD-NOTI-008) — Notifications keys thrown as literals. General on purpose: none of them is a form line (no
+        // Notifications form draws field errors), and a wrong logical name would put the text under the wrong input.
+        [DomainErrorCodes.Notification.PreferenceUpdateDenied] = Names.General,
+        [DomainErrorCodes.Notification.QuietHoursEmptyWindow] = Names.General,
+        [DomainErrorCodes.Notification.QuietHoursInvalidTimeZone] = Names.General,
+        [DomainErrorCodes.Notification.TenantIdNotApplicableForStudioLessRequest] = Names.General,
+        [DomainErrorCodes.Notification.EmailMailboxRejected] = Names.General,
+        [DomainErrorCodes.Notification.EmailAddressInvalid] = Names.General,
+        [DomainErrorCodes.Notification.EmailPlaintextRequired] = Names.General,
+        [DomainErrorCodes.Notification.EmailReplyToInvalid] = Names.General,
+        [DomainErrorCodes.ActionItem.RecipientRequired] = Names.General,
+        [DomainErrorCodes.ActionItem.SubjectRequired] = Names.General,
+        [DomainErrorCodes.ActionItem.DeadlineBeforeVisible] = Names.General,
+        [DomainErrorCodes.ActionItem.SpaceRecipientTenantMismatch] = Names.General,
+        [DomainErrorCodes.PushSubscription.ActorRequired] = Names.General,
+        [DomainErrorCodes.PushSubscription.FieldTooLong] = Names.General,
+
         // Shop
         [DomainErrorCodes.Shop.ProductPriceInvalid] = Names.Price,
         [DomainErrorCodes.Shop.ProductStockInvalid] = Names.Stock,
