@@ -389,6 +389,7 @@ public sealed class Client : ITenantOwned, IHasDomainEvents
         Email = $"erased+{Id.Value:N}@flowos.invalid";
         Phone = null;
         LinkedActorId = null;
+        PrivateNote = null;
         IsErased = true;
         _events.Add(new ClientDataErased(TenantId, Id, now));
     }
