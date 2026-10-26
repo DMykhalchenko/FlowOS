@@ -81,9 +81,6 @@ public sealed class WebClientScopeIsolationGuardTests : IDisposable
         // PublicScheduleClient migrated (#3152): it constructor-injected ITenantRepository + two calendar
         // handlers + IBookingRepository + IScheduleSlotRepository and backs the public /s/{slug} schedule/
         // calendar/slot-detail surfaces — every method now opens its own IServiceScopeFactory child scope.
-        // StudentMembershipClient migrated (#3149): it constructor-injected GetClientMembershipsAcrossTenants-
-        // QueryHandler + ITenantRepository and ran them on the /me/profile circuit's DbContext — the method
-        // now opens its own IServiceScopeFactory child scope.
         // PaymentAdminClient migrated (#3467): it constructor-injected two Payments handlers and backs
         // CheckoutPage — every method now opens its own IServiceScopeFactory child scope.
         // StudentPaymentMethodsClient migrated (#2583): it raced the circuit's CrmDbContext and crashed
