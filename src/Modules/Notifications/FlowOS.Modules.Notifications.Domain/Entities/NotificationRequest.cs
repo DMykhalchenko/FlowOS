@@ -198,7 +198,9 @@ public sealed class NotificationRequest : INullableTenantOwned, IHasDomainEvents
         ArgumentException.ThrowIfNullOrWhiteSpace(failureCode);
 
         if (!_processedAttemptKeys.Add(attemptKey)) return false;
-        if (Status == NotificationDeliveryStatus.Sent) return false;
+        // Undeliverable is terminal (#8683): there was never an address to retry against, and a Failed
+        // row with WillRetry would be picked up by GetDueForDeliveryAsync again.
+        if (Status is NotificationDeliveryStatus.Sent or NotificationDeliveryStatus.Undeliverable) return false;
 
         Status = NotificationDeliveryStatus.Failed;
         FailedAtUtc = failedAtUtc;

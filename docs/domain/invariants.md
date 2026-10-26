@@ -949,12 +949,12 @@ This is a source of truth for:
 - Severity: High
 - Error Code: `notification.channel_not_configured`
 
-### INV-NTF-004
+### INV-NTF-003
 - Context: Notifications
-- Aggregate: NotificationPreference, PlatformNotificationPreference
-- Rule: A Transactional notification type (`NotificationTaxonomy.Classify(type).IsOptOutable == false`) is always-on and cannot be opted out of. The handlers derive "mandatory" from the taxonomy, so a caller's `IsMandatory: false` cannot lift it; the caller flag can only add a restriction. Nothing is stored on refusal. Opting back in (enabled) stays allowed.
+- Aggregate: NotificationRequest
+- Rule: `Undeliverable` is terminal. A request marked undeliverable (no address on the channel) is never moved back to `Failed`: `MarkFailed` on it is refused (returns `false`, no state change, no `NotificationFailed` event), so `WillRetry` stays `false` and the row is never re-polled for delivery. (#8683)
 - Severity: Medium
-- Error Code: `notification.preference_update_denied`
+- Error Code: none (refusal returns `false`)
 
 ---
 
