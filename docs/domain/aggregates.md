@@ -336,6 +336,22 @@ Scope is pragmatic DDD for a modular monolith with tenant-aware behavior.
   - VisitConsumed
   - MembershipExpired
   - MembershipCancelled
+- Status transitions (#8676; the code raises `MembershipSuspended` / `MembershipResumed` / `MembershipExpired`):
+
+  | From → operation | Result | Event / error key |
+  |---|---|---|
+  | Active → `Suspend(reason)` | Suspended | `MembershipSuspended` |
+  | Suspended → `Suspend` | no-op (idempotent) | — |
+  | Expired → `Suspend` | refused | `membership.already_expired` |
+  | Suspended → `Resume(now)` | Active | `MembershipResumed` |
+  | Active → `Resume` | no-op (idempotent) | — |
+  | Expired → `Resume` | refused (Expired is terminal) | `membership.already_expired` |
+  | Suspended → `MarkExpired(now)` | Expired | `MembershipExpired` |
+  | Suspended → `TryConsumeVisit` | refused | `membership.inactive` |
+  | Suspended → `UpdateDetails` | allowed, stays Suspended | — |
+  | Suspended → `IsValidOn` | false; selectable again after `Resume` | — |
+
+  Expiry keeps running while suspended: suspension does not move `ValidUntil` and `Resume` does not extend it, so a membership resumed after its last valid day is Active by status and unusable by `IsValidOn`. Neither transition touches `RemainingVisits` or the consumed visits.
 
 ### Aggregate: MembershipPlan
 - Purpose: the reusable, priced, sellable catalog entry a `Membership` is issued from — a template, not a live parent (implemented #3729; supersedes the never-implemented `MembershipType` sketch this entry described).

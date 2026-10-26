@@ -6,6 +6,7 @@ using FlowOS.Modules.Booking.Domain.Entities;
 using FlowOS.Modules.Memberships.Application.Commands;
 using FlowOS.Modules.Memberships.Application.Queries;
 using FlowOS.Modules.Memberships.Domain.Aggregates;
+using FlowOS.Modules.Memberships.Domain.Events;
 using FlowOS.Modules.Memberships.Domain.ValueObjects;
 using Xunit;
 using BkgBookingId = FlowOS.Modules.Booking.Domain.ValueObjects.BookingId;
@@ -120,6 +121,11 @@ file sealed class FakeMembershipValidationPort : IMembershipValidationPort
         => Task.FromResult(!ShouldThrow);
 }
 
+file sealed class FixedClock(DateTimeOffset now) : TimeProvider
+{
+    public override DateTimeOffset GetUtcNow() => now;
+}
+
 public sealed class MembershipApplicationTests
 {
     private static readonly TenantId Tenant = TenantId.New();
@@ -186,6 +192,66 @@ public sealed class MembershipApplicationTests
         await Assert.ThrowsAsync<InvalidOperationException>(() =>
             new SuspendMembershipHandler(repo).HandleAsync(
                 new SuspendMembershipCommand(Tenant, MembershipId.New(), "reason"), CancellationToken.None));
+    }
+
+    // ── ResumeMembershipHandler (#8676) ─────────────────────────────────
+
+    private static readonly DateTimeOffset ResumeClock = new(2026, 3, 10, 12, 0, 0, TimeSpan.Zero);
+
+    [Fact]
+    public async Task ResumeMembership_Suspended_ReturnsActiveDto_AndStampsTheEventWithTheClock()
+    {
+        var repo = new FakeMembershipRepository();
+        var m = await ActiveMembershipAsync(repo);
+        m.Suspend("non_payment");
+
+        var dto = await new ResumeMembershipHandler(repo, new FixedClock(ResumeClock)).HandleAsync(
+            new ResumeMembershipCommand(Tenant, m.Id), CancellationToken.None);
+
+        Assert.Equal("Active", dto.Status);
+        Assert.Equal(ResumeClock, Assert.Single(m.DomainEvents.OfType<MembershipResumed>()).OccurredAt);
+    }
+
+    [Fact]
+    public async Task ResumeMembership_NotFound_Throws()
+    {
+        var repo = new FakeMembershipRepository();
+
+        var ex = await Assert.ThrowsAsync<InvalidOperationException>(() =>
+            new ResumeMembershipHandler(repo, new FixedClock(ResumeClock)).HandleAsync(
+                new ResumeMembershipCommand(Tenant, MembershipId.New()), CancellationToken.None));
+
+        Assert.Equal("membership.not_found", ex.Message);
+    }
+
+    [Fact]
+    public async Task ResumeMembership_WrongTenant_NotFound_AndTheMembershipStaysSuspended()
+    {
+        var repo = new FakeMembershipRepository();
+        var m = await ActiveMembershipAsync(repo);
+        m.Suspend("non_payment");
+
+        var ex = await Assert.ThrowsAsync<InvalidOperationException>(() =>
+            new ResumeMembershipHandler(repo, new FixedClock(ResumeClock)).HandleAsync(
+                new ResumeMembershipCommand(TenantId.New(), m.Id), CancellationToken.None));
+
+        Assert.Equal("membership.not_found", ex.Message);
+        Assert.Equal(MembershipStatus.Suspended, m.Status);
+        Assert.Empty(m.DomainEvents.OfType<MembershipResumed>());
+    }
+
+    [Fact]
+    public async Task ResumeMembership_Expired_IsRefusedWithAlreadyExpired()
+    {
+        var repo = new FakeMembershipRepository();
+        var m = await ActiveMembershipAsync(repo);
+        m.MarkExpired(ResumeClock);
+
+        var ex = await Assert.ThrowsAsync<InvalidOperationException>(() =>
+            new ResumeMembershipHandler(repo, new FixedClock(ResumeClock)).HandleAsync(
+                new ResumeMembershipCommand(Tenant, m.Id), CancellationToken.None));
+
+        Assert.Equal("membership.already_expired", ex.Message);
     }
 
     // ── UpdateMembershipHandler (#1414) ─────────────────────────────────
