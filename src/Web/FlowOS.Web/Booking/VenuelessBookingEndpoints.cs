@@ -45,7 +45,9 @@ internal static class VenuelessBookingEndpoints
             // confirmation gates) that CreateForVenuelessEvent knows nothing about — routing one through
             // here would silently skip every one of them. PublicBookingEndpoints/EventDetailClient own
             // that path, unchanged.
-            if (slot.TenantId is not null)
+            // #7480 layer 2: asked through the selector; a practitioner's leased-hall slot is still refused
+            // until the call points are switched (layer 4).
+            if (BookingRouteSelector.For(slot) is not { Kind: BookingRouteKind.Actor, TenantOfPlace: null })
                 return Results.UnprocessableEntity(new { error = "booking.not_a_venueless_slot" });
 
             if (!slot.IsBookableAt(DateTimeOffset.UtcNow))
