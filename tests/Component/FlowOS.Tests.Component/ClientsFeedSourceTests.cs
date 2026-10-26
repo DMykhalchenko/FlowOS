@@ -216,7 +216,7 @@ public sealed class ClientsFeedSourceTests
     private static IClientAwaitingPaymentClient Awaiting(IReadOnlyDictionary<Guid, ClientAwaitingPayment> owed)
     {
         var awaiting = Substitute.For<IClientAwaitingPaymentClient>();
-        awaiting.GetAsync(Arg.Any<TenantId>(), Arg.Any<CancellationToken>()).Returns(owed);
+        awaiting.GetAsync(Arg.Any<TenantId>(), Arg.Any<IReadOnlyCollection<ClientDto>>(), Arg.Any<CancellationToken>()).Returns(owed);
         return awaiting;
     }
 
@@ -239,7 +239,7 @@ public sealed class ClientsFeedSourceTests
     public async Task GetAsync_AFailedPaymentsRead_KeepsThePeople_AndDropsOnlyTheSum()
     {
         var awaiting = Substitute.For<IClientAwaitingPaymentClient>();
-        awaiting.GetAsync(Arg.Any<TenantId>(), Arg.Any<CancellationToken>())
+        awaiting.GetAsync(Arg.Any<TenantId>(), Arg.Any<IReadOnlyCollection<ClientDto>>(), Arg.Any<CancellationToken>())
             .Returns<Task<IReadOnlyDictionary<Guid, ClientAwaitingPayment>>>(_ => throw new InvalidOperationException("payments are down"));
 
         var item = Assert.Single(await Source(Visits(new Dictionary<Guid, ClientVisitSummary>()), null, awaiting, null, Client("Daria", "Koval", joined: Now.AddDays(-3)))

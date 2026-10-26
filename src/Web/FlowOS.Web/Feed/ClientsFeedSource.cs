@@ -68,7 +68,7 @@ internal sealed class ClientsFeedSource
 
         var visits = await GetVisitsAsync(tenantId, clients, cancellationToken).ConfigureAwait(false);
         var memberships = await GetMembershipsAsync(tenantId, clients, cancellationToken).ConfigureAwait(false);
-        var awaiting = await GetAwaitingAsync(tenantId, cancellationToken).ConfigureAwait(false);
+        var awaiting = await GetAwaitingAsync(tenantId, clients, cancellationToken).ConfigureAwait(false);
 
         return clients
             .Select(c => (IEventFeedItem)new ClientFeedItem(
@@ -117,11 +117,12 @@ internal sealed class ClientsFeedSource
     }
 
     // The same safety net: a failed payments read drops «чекає N ₴», never the people — and never invents a sum.
-    private async Task<IReadOnlyDictionary<Guid, ClientAwaitingPayment>> GetAwaitingAsync(TenantId tenantId, CancellationToken cancellationToken)
+    private async Task<IReadOnlyDictionary<Guid, ClientAwaitingPayment>> GetAwaitingAsync(
+        TenantId tenantId, IReadOnlyList<Modules.CRM.Application.Queries.ClientDto> clients, CancellationToken cancellationToken)
     {
         try
         {
-            return await _awaiting.GetAsync(tenantId, cancellationToken).ConfigureAwait(false);
+            return await _awaiting.GetAsync(tenantId, clients, cancellationToken).ConfigureAwait(false);
         }
         catch (Exception ex) when (ex is not OperationCanceledException)
         {
