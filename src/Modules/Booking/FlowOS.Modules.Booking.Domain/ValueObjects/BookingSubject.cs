@@ -1,5 +1,7 @@
 // SPDX-License-Identifier: Apache-2.0
 using FlowOS.BuildingBlocks.Domain.Platform;
+using FlowOS.BuildingBlocks.Domain.Privacy;
+using FlowOS.BuildingBlocks.Domain.Tenancy;
 
 namespace FlowOS.Modules.Booking.Domain.ValueObjects;
 
@@ -31,4 +33,11 @@ public readonly record struct BookingSubject(BookingSubjectKind Kind, Guid Id)
     public PlatformActorId AsPlatformActorId() => Kind == BookingSubjectKind.PlatformActor
         ? PlatformActorId.From(Id)
         : throw new InvalidOperationException("booking.platform_actor_id_not_applicable_for_client_subject");
+
+    // Whose personal data a booking's events describe is decided by the SUBJECT, never by whether a tenant is present:
+    // a practitioner's class in a rented hall (#7480) carries the hall's tenant AND the student's PlatformActor, and
+    // keying it by tenant would file the person as a studio Client of a hall that holds no CRM record for them.
+    public PersonalDataSubject ToPersonalDataSubject(TenantId? tenantOfPlace) => Kind == BookingSubjectKind.Client
+        ? PersonalDataSubject.Client(tenantOfPlace ?? throw new InvalidOperationException("booking.client_subject_requires_tenant"), Id)
+        : PersonalDataSubject.Actor(AsPlatformActorId());
 }

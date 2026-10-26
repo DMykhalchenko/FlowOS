@@ -174,6 +174,39 @@ public sealed class PersonalDataProjectionBackfillJobTests : IClassFixture<Outbo
         Assert.Equal(["Cancelled", "Confirmed"], statuses);
     }
 
+    // #7480 — a practitioner's class in a rented hall carries the hall's tenant AND the student's actor. Booking.ClientId
+    // throws for it, and keyed by tenant it would be filed as a studio Client of a hall with no CRM record for them.
+    // It backfills as the ACTOR, once, and a second run writes nothing.
+    [Fact]
+    public async Task RentedHallBooking_IsBackfilledAsTheActor_NotAsAStudioClient()
+    {
+        var hall = new TenantId(Guid.NewGuid());
+        var student = PlatformActorId.New();
+        var now = new DateTimeOffset(2030, 1, 5, 9, 0, 0, TimeSpan.Zero);
+
+        var rented = Booking.CreateForActorOnTenantSlot(
+            student, hall, SlotId.New(), slotOwnerIsPractitioner: true, bookerIsSlotInstructor: false,
+            slotStatusIsBookingOpen: true, slotStartUtc: now.AddDays(1), nowUtc: now);
+        rented.Confirm(remainingCapacity: 5, duplicateActiveBooking: false);
+
+        await using (var db = BookingDb())
+        {
+            db.Bookings.Add(rented);
+            await db.SaveChangesAsync();
+        }
+
+        await RunJobAsync();
+        await RunJobAsync();
+
+        Assert.Empty(await RecordsForAsync(hall, "booking.booking"));
+        await using var outbox = Outbox();
+        var records = await outbox.PersonalDataRecords
+            .Where(r => r.SubjectKind == PersonalDataSubjectKind.Actor && r.SubjectId == student.Value && r.Section == "booking.booking")
+            .ToListAsync();
+        var record = Assert.Single(records);
+        Assert.Equal(rented.Id.Value.ToString(), JsonSerializer.Deserialize<Dictionary<string, string?>>(record.Fields)!["booking_id"]);
+    }
+
     // #6546 — a venue-less booking (platform-actor subject, DEC-119/#5158) has no tenant, and
     // Booking.TenantId/ClientId both throw for one by construction. Mixed in alongside a real
     // tenant-scoped booking, it used to crash the WHOLE job (an unhandled InvalidOperationException on

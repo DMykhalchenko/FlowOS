@@ -7,6 +7,6 @@ namespace FlowOS.Modules.Attendance.Domain.ValueObjects;
 // (INV-TRUST-008), so this records intent without moving any balance.
 public enum TrustSentiment
 {
-    Strengthened,
-    Weakened,
+    Strengthened = 0,
+    Weakened = 1,
 }

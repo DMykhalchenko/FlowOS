@@ -54,7 +54,6 @@ public static class MembershipsInfrastructureExtensions
         services.AddScoped<GetTenantMembershipsInWindowQueryHandler>();
         services.AddScoped<GetMembershipForEditHandler>();
         services.AddScoped<GetActiveMembershipQueryHandler>();
-        services.AddScoped<GetClientMembershipsAcrossTenantsQueryHandler>();
         // #3741 — the storefront purchase page is the FIRST caller of all three, so all three are registered
         // here, in the commit that consumes them (#3096 rule). The first two shipped unregistered with
         // #3734/#3733: nothing had asked for them, and nothing said so, because the component tests inject
