@@ -339,6 +339,7 @@ builder.Services.AddRazorComponents()
     .AddHubOptions(options => options.MaximumReceiveMessageSize = 8 * 1024 * 1024);
 builder.Services.AddCascadingAuthenticationState();
 builder.Services.AddAuthorization(FlowOSAuthorizationPolicies.Configure);
+builder.Services.AddScoped<ISuspendedSpaceClient, SuspendedSpaceClient>();
 builder.Services.AddScoped<IClientPermissionCheck, ClientPermissionCheck>();
 builder.Services.AddScoped<IPlatformAdminGate, PlatformAdminGate>();
 builder.Services.AddScoped<IPlatformRoleGate, PlatformRoleGate>();

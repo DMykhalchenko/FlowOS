@@ -247,6 +247,10 @@ public abstract class FlowOSTestContext : BunitContext
         feedPrefs.Setup<Dictionary<string, string>>("getPeriods").SetResult([]);
         feedPrefs.SetupVoid("setPeriod", _ => true).SetVoidResult();
 
+        // #7540 — TenantUnavailablePage resolves the suspended space's name and display reason; a page that renders
+        // for no suspended space says nothing of one, which is what the default answers.
+        Services.AddSingleton(NSubstitute.Substitute.For<FlowOS.Web.Account.ISuspendedSpaceClient>());
+
         Services.AddAuthorization(options =>
         {
             options.AddPolicy(AuthorizationPolicies.StudioStaff, p => p.RequireAuthenticatedUser());
