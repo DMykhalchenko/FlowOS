@@ -5,6 +5,7 @@ using FlowOS.Modules.Platform.Application.Places;
 using FlowOS.Modules.Platform.Application.Tenants;
 using FlowOS.Modules.Platform.Domain.Tenants;
 using FlowOS.Modules.Scheduling.Application.Commands;
+using FlowOS.Modules.Scheduling.Domain.ValueObjects;
 using Microsoft.Extensions.DependencyInjection;
 
 namespace FlowOS.Web.Studios;
@@ -43,7 +44,7 @@ internal static class StudioProvisioning
     // host visiting settings first. A sensible default, not an invariant: an email Identity accepted but
     // Email.TryCreate rejects (rare shape mismatch) just leaves the field null, same as any studio that
     // never sets one (Tenant.cs's own comment on the field — absent is a legitimate, common state).
-    internal static async Task CreateStudioAsync(
+    internal static async Task<HallId> CreateStudioAsync(
         ITenantRepository tenants,
         CreateHallHandler halls,
         TenantId tenantId,
@@ -61,7 +62,7 @@ internal static class StudioProvisioning
         await tenants.AddAsync(tenant, cancellationToken).ConfigureAwait(false);
         await tenants.SaveChangesAsync(cancellationToken).ConfigureAwait(false);
 
-        await halls.HandleAsync(
+        return await halls.HandleAsync(
             new CreateHallCommand(
                 tenantId,
                 string.IsNullOrWhiteSpace(spaceName) ? DefaultSpaceName : spaceName.Trim(),

@@ -17,6 +17,7 @@ using FlowOS.Modules.Practitioner.Application.Queries;
 using FlowOS.Modules.Relationships.Application.Commands;
 using FlowOS.Modules.Relationships.Application.Queries;
 using FlowOS.Modules.Scheduling.Application.Commands;
+using FlowOS.Modules.Scheduling.Domain.ValueObjects;
 using FlowOS.Modules.Telegram.Application.Ports;
 using FlowOS.Web.Components;
 using FlowOS.Web.Localization;
@@ -908,7 +909,7 @@ public static class AccountEndpoints
     // has no studio-name input at all (it derives `displayName` from the person's own email), still
     // needs BuildStudioName's synthesized default. Collapsing both into one unconditional
     // BuildStudioName(displayName) call here is what silently mangled every wizard-typed studio name.
-    internal static async Task ProvisionStudioForUserAsync(
+    internal static async Task<HallId> ProvisionStudioForUserAsync(
         FlowOSUser user,
         string displayName,
         string studioName,
@@ -934,7 +935,7 @@ public static class AccountEndpoints
         // not hold a single class. Both doors now go through StudioProvisioning. spaceName/spaceCapacity
         // (#2564) let the host onboarding wizard's own first-space step pass real values through this
         // same shared path instead of duplicating provisioning logic.
-        await StudioProvisioning.CreateStudioAsync(
+        var firstHall = await StudioProvisioning.CreateStudioAsync(
             tenantRepository, halls, tenantId, studioName, slug, cancellationToken, spaceName, spaceCapacity, email);
 
         if (!await roleManager.RoleExistsAsync(FlowOSRoles.Host))
@@ -948,6 +949,7 @@ public static class AccountEndpoints
         // so this is the one line that has to exist, and it has to exist HERE rather than at either caller.
         user.SetActiveFacet(FlowOSRoles.Host);
         await userManager.UpdateAsync(user);
+        return firstHall;
     }
 
     // Every account starts as a Student (human-first facet model, TRC-HUMAN-FIRST-SPEC-001); Host/Teacher
