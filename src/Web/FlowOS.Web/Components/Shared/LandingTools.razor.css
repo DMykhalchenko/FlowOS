@@ -1,0 +1,103 @@
+/* SPDX-License-Identifier: Apache-2.0 */
+/* #7688 layer 1/4 — «Можливості», measured against LandingPhoneFeatures (390) and LandingFeatures (1440).
+   Phone: a list of 44px rows, the name 15/600 and «незабаром» 11px on the right, hairlines between. Desktop: six
+   columns, 12px apart, a plate per tool (padding 16 16 14, radius 16), the glyph above the name 16/700 and the
+   line 13/1.4; an unbuilt tool is a dashed plate with the mark 11/700 beside its glyph. */
+.lt { padding: 12px 20px 0; }
+.lt-inner { max-width: 1440px; margin: 0 auto; }
+
+.lt-eyebrow {
+    margin: 0;
+    font-size: 12px;
+    font-weight: 700;
+    letter-spacing: 0.14em;
+    text-transform: uppercase;
+    color: var(--take-ink);
+}
+
+.lt-head { display: block; }
+
+.lt-title {
+    margin: 8px 0 0;
+    font-family: var(--display);
+    font-size: 32px;
+    font-weight: 600;
+    line-height: 1.05;
+    letter-spacing: normal;
+    color: var(--sumi);
+}
+
+.lt-legend { display: none; font-size: 14px; color: var(--sumi-2); }
+
+.lt-grid {
+    list-style: none;
+    margin: 10px 0 0;
+    padding: 0;
+    border-top: 1px solid color-mix(in srgb, var(--sumi) 45%, transparent);
+}
+
+.lt-tool {
+    display: grid;
+    grid-template-columns: 22px minmax(0, 1fr) auto;
+    align-items: center;
+    column-gap: 10px;
+    min-height: 44px;
+    border-bottom: 1px solid color-mix(in srgb, var(--sumi) 12%, transparent);
+    color: var(--take-ink);
+}
+
+.lt-glyph { display: inline-flex; width: 22px; height: 22px; }
+.lt-glyph ::deep svg { width: 22px; height: 22px; }
+
+.lt-name { font-size: 15px; font-weight: 600; color: var(--sumi); }
+.lt-text { display: none; }
+.lt-soon { font-size: 11px; color: var(--sumi-2); }
+.lt-tool--soon { color: var(--sumi-2); }
+.lt-tool--soon .lt-name { color: var(--sumi-2); }
+.lt-tool--wide-only { display: none; }
+
+@media (min-width: 900px) {
+    .lt { padding: 44px 64px 0; }
+    .lt-head { display: flex; align-items: flex-end; justify-content: space-between; gap: 24px; }
+    .lt-title { margin-top: 10px; font-size: 54px; line-height: 1; }
+    .lt-legend { display: inline; }
+
+    .lt-grid {
+        display: grid;
+        grid-template-columns: repeat(6, minmax(0, 1fr));
+        gap: 12px;
+        margin-top: 26px;
+        border-top: 0;
+    }
+
+    .lt-tool,
+    .lt-tool--wide-only {
+        display: block;
+        position: relative;
+        min-height: 0;
+        padding: 16px 16px 14px;
+        border: 1px solid color-mix(in srgb, var(--sumi) 12%, transparent);
+        border-radius: 16px;
+        background: color-mix(in srgb, var(--paper-1) 75%, transparent);
+    }
+
+    .lt-tool--soon {
+        border: 1px dashed color-mix(in srgb, var(--sumi) 25%, transparent);
+        background: transparent;
+    }
+
+    .lt-glyph, .lt-glyph ::deep svg { width: 28px; height: 28px; }
+
+    .lt-name { display: block; margin-top: 10px; font-size: 16px; font-weight: 700; }
+    .lt-text { display: block; margin-top: 3px; font-size: 13px; line-height: 1.4; color: var(--sumi-2); }
+    .lt-tool--soon .lt-name { color: var(--sumi); }
+
+    .lt-soon {
+        position: absolute;
+        top: 16px;
+        right: 16px;
+        font-size: 11px;
+        font-weight: 700;
+        letter-spacing: 0.06em;
+    }
+}

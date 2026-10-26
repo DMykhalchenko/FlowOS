@@ -6306,4 +6306,121 @@ The links work for 24 hours, each of them once. Nothing happens to your account 
   <data name="Document.Back" xml:space="preserve">
     <value>‹ Back</value>
   </data>
+  <data name="Home.ToolsEyebrow" xml:space="preserve">
+    <value>Features</value>
+  </data>
+  <data name="Home.ToolsTitle" xml:space="preserve">
+    <value>Tools, not yet another app</value>
+  </data>
+  <data name="Home.ToolsLegend" xml:space="preserve">
+    <value>dashed — in development</value>
+  </data>
+  <data name="Home.Tool1Name" xml:space="preserve">
+    <value>Schedule and booking</value>
+  </data>
+  <data name="Home.Tool1Text" xml:space="preserve">
+    <value>classes, series, a place limit, booking on the page</value>
+  </data>
+  <data name="Home.Tool2Name" xml:space="preserve">
+    <value>Payments and memberships</value>
+  </data>
+  <data name="Home.Tool2Text" xml:space="preserve">
+    <value>on the spot and online (with Pro); memberships with a scope</value>
+  </data>
+  <data name="Home.Tool3Name" xml:space="preserve">
+    <value>Students and contacts</value>
+  </data>
+  <data name="Home.Tool3Text" xml:space="preserve">
+    <value>a student card, source, attendance; private by default</value>
+  </data>
+  <data name="Home.Tool4Name" xml:space="preserve">
+    <value>Hall rental</value>
+  </data>
+  <data name="Home.Tool4Text" xml:space="preserve">
+    <value>halls for rent and their rules; requests — soon</value>
+  </data>
+  <data name="Home.Tool5Name" xml:space="preserve">
+    <value>Online</value>
+  </data>
+  <data name="Home.Tool5Text" xml:space="preserve">
+    <value>any link, hybrid, «Join» 15 minutes before</value>
+  </data>
+  <data name="Home.Tool6Name" xml:space="preserve">
+    <value>Outdoor events</value>
+  </data>
+  <data name="Home.Tool6Text" xml:space="preserve">
+    <value>no space — with an address</value>
+  </data>
+  <data name="Home.Tool7Name" xml:space="preserve">
+    <value>Queue and places</value>
+  </data>
+  <data name="Home.Tool7Text" xml:space="preserve">
+    <value>full — a queue; a place frees up — we offer it to the first</value>
+  </data>
+  <data name="Home.Tool8Name" xml:space="preserve">
+    <value>Reminders</value>
+  </data>
+  <data name="Home.Tool8Text" xml:space="preserve">
+    <value>push, Telegram, e-mail; quiet hours — you decide</value>
+  </data>
+  <data name="Home.Tool9Name" xml:space="preserve">
+    <value>Alarm and conditions</value>
+  </data>
+  <data name="Home.Tool9Text" xml:space="preserve">
+    <value>the alarm rule, shelter, power, connection</value>
+  </data>
+  <data name="Home.Tool10Name" xml:space="preserve">
+    <value>Page and widget</value>
+  </data>
+  <data name="Home.Tool10Text" xml:space="preserve">
+    <value>the space's /s, the teacher's /p, booking on your own site</value>
+  </data>
+  <data name="Home.Tool11Name" xml:space="preserve">
+    <value>Learning plans</value>
+  </data>
+  <data name="Home.Tool11Text" xml:space="preserve">
+    <value>steps for a student, «How did it go?» after a class</value>
+  </data>
+  <data name="Home.Tool12Name" xml:space="preserve">
+    <value>Schedule import</value>
+  </data>
+  <data name="Home.Tool12Text" xml:space="preserve">
+    <value>from a table — every row checked</value>
+  </data>
+  <data name="Home.Tool13Name" xml:space="preserve">
+    <value>Shop</value>
+  </data>
+  <data name="Home.Tool13Text" xml:space="preserve">
+    <value>props, materials, books: orders, payment on pickup</value>
+  </data>
+  <data name="Home.Tool14Name" xml:space="preserve">
+    <value>Substitute teacher</value>
+  </data>
+  <data name="Home.Tool14Text" xml:space="preserve">
+    <value>a request to a colleague, students learn at once</value>
+  </data>
+  <data name="Home.Tool15Name" xml:space="preserve">
+    <value>Conversations</value>
+  </data>
+  <data name="Home.Tool15Text" xml:space="preserve">
+    <value>messages inside FlowOS instead of templates in messengers</value>
+  </data>
+  <data name="Home.Tool16Name" xml:space="preserve">
+    <value>Overview and demand</value>
+  </data>
+  <data name="Home.Tool16Text" xml:space="preserve">
+    <value>attendance, fill rate, students' requests</value>
+  </data>
+  <data name="Home.Tool17Name" xml:space="preserve">
+    <value>Access</value>
+  </data>
+  <data name="Home.Tool17Text" xml:space="preserve">
+    <value>administrators with separate rights</value>
+  </data>
+  <data name="Home.Tool18Name" xml:space="preserve">
+    <value>Student import</value>
+  </data>
+  <data name="Home.Tool18Text" xml:space="preserve">
+    <value>from a table, matched by phone</value>
+  </data>
 </root>
