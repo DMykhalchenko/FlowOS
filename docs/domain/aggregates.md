@@ -312,7 +312,7 @@ Scope is pragmatic DDD for a modular monolith with tenant-aware behavior.
 
 ### Aggregate: ActOccurrence — self-attestation from an online join (DEC-233, #7369)
 - **DEC-163 item 9 is narrowed:** opening a link outside FlowOS still creates no presence evidence, but entering an online class THROUGH FlowOS is the participant's own word. Booking's `OnlineJoined` (#7368) is consumed by a Web `IOutboxEventHandler` that calls `ActOccurrence.TrySelfAttestFromOnlineJoin`: `SelfAttestedAt` is set and `PresenceEvidence` reads `SelfAttested`. There is no new `CommitKind` (it says where a part came from, not who says it was present).
-- It is a consumer's entry point, so every refusal is `false`, never a throw: a sealed or abandoned occurrence, a subject with no expected part, a part that already has `SelfAttestedAt` (redelivery is idempotent), and a part the host recorded as absent (the host's word is not overridden by opening a link). The host's switch overrides it afterwards and `PresenceDisputed` is raised as for any self-attestation.
+- It is a consumer's entry point, so every refusal is `false`, never a throw: a sealed or abandoned occurrence, a subject with no expected part, a part that already has `SelfAttestedAt` (redelivery is idempotent), and a part the host recorded as absent (the host's word is not overridden by opening a link; `ConfirmOwnPresence` refuses the same part with `act.non_fulfilment_not_self_correctable`, INV-ACT-009). The host's switch overrides it afterwards and `PresenceDisputed` is raised as for any self-attestation.
 
 ---
 

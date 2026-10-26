@@ -640,6 +640,13 @@ This is a source of truth for:
 - Severity: High
 - Error Code: —
 
+### INV-ACT-009
+- Context: Attendance — host as arbiter (#3088, owner ruling 2026-07-21 and 2026-10-26, #8660)
+- Aggregate: ActOccurrence
+- Rule: A non-fulfilment the HOST recorded (`NonFulfilmentSource.Host` — a roster no-show or a `HostResolvePresence(…, NotFulfilled, …)` ruling) is the host's word, and no self-attestation of the participant overturns it, before the seal or after: `ConfirmOwnPresence` and `SelfAttestAfterSeal` refuse it, and `TrySelfAttestFromOnlineJoin` writes nothing (it answers `false`, being a consumer's entry point). The host may change their own ruling with `HostResolvePresence`. The asymmetry is deliberate: the host overriding a participant's own word is allowed and raises `PresenceDisputed`, while the participant overriding the host's ruling of absence is not, and raises no dispute — there is no participant→host dispute state. A non-fulfilment of any other provenance (`Timeout`, `SelfDeclared`) is not the host's word: the participant may still correct a `Timeout` one after the seal (`SelfAttestAfterSeal`), and confirm a `SelfDeclared` one before it. `DeclineOwnPresence` after a host ruling of presence is not covered by this rule.
+- Severity: High
+- Error Code: `act.non_fulfilment_not_self_correctable`
+
 ---
 
 ## Memberships
