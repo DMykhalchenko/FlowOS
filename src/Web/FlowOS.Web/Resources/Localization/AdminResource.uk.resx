@@ -2632,6 +2632,105 @@
   <data name="Venues.Save" xml:space="preserve">
     <value>Зберегти</value>
   </data>
+  <data name="Venues.Rules.Title" xml:space="preserve">
+    <value>Правила оренди</value>
+  </data>
+  <data name="Venues.Rules.Row" xml:space="preserve">
+    <value>Правила оренди</value>
+  </data>
+  <data name="Venues.Rules.Subtitle" xml:space="preserve">
+    <value>Для всіх залів простору. Зал може мати свою ціну.</value>
+  </data>
+  <data name="Venues.Rules.ForAll" xml:space="preserve">
+    <value>Для всіх залів простору</value>
+  </data>
+  <data name="Venues.Rules.Hour" xml:space="preserve">
+    <value>Година</value>
+  </data>
+  <data name="Venues.Rules.EveningTile" xml:space="preserve">
+    <value>Вечір · {0}</value>
+  </data>
+  <data name="Venues.Rules.EveningTitle" xml:space="preserve">
+    <value>Вечірній тариф</value>
+  </data>
+  <data name="Venues.Rules.Confirmation" xml:space="preserve">
+    <value>Підтвердження</value>
+  </data>
+  <data name="Venues.Rules.Auto" xml:space="preserve">
+    <value>Автоматично</value>
+  </data>
+  <data name="Venues.Rules.Manual" xml:space="preserve">
+    <value>Вручну</value>
+  </data>
+  <data name="Venues.Rules.AutoLower" xml:space="preserve">
+    <value>автоматично</value>
+  </data>
+  <data name="Venues.Rules.ManualLower" xml:space="preserve">
+    <value>вручну</value>
+  </data>
+  <data name="Venues.Rules.Minimum" xml:space="preserve">
+    <value>Мінімум</value>
+  </data>
+  <data name="Venues.Rules.Step" xml:space="preserve">
+    <value>Крок</value>
+  </data>
+  <data name="Venues.Rules.Hours" xml:space="preserve">
+    <value>{0} год</value>
+  </data>
+  <data name="Venues.Rules.MinutesUnit" xml:space="preserve">
+    <value>{0} хв</value>
+  </data>
+  <data name="Venues.Rules.Cancel" xml:space="preserve">
+    <value>Скасування без оплати</value>
+  </data>
+  <data name="Venues.Rules.CancelValue" xml:space="preserve">
+    <value>за {0} год</value>
+  </data>
+  <data name="Venues.Rules.CancelNone" xml:space="preserve">
+    <value>немає</value>
+  </data>
+  <data name="Venues.Rules.OwnSchedule" xml:space="preserve">
+    <value>Свій розклад має пріоритет</value>
+  </data>
+  <data name="Venues.Rules.Back" xml:space="preserve">
+    <value>Назад</value>
+  </data>
+  <data name="Venues.Rules.Done" xml:space="preserve">
+    <value>Готово</value>
+  </data>
+  <data name="Venues.Rules.PriceLabel" xml:space="preserve">
+    <value>Ціна за годину</value>
+  </data>
+  <data name="Venues.Rules.PriceInvalid" xml:space="preserve">
+    <value>Ціле число гривень від 1 до 1 000 000.</value>
+  </data>
+  <data name="Venues.Rules.HourHint" xml:space="preserve">
+    <value>Зал може мати свою ціну — її задають у картці залу.</value>
+  </data>
+  <data name="Venues.Rules.From" xml:space="preserve">
+    <value>Від</value>
+  </data>
+  <data name="Venues.Rules.To" xml:space="preserve">
+    <value>До</value>
+  </data>
+  <data name="Venues.Rules.EveningPriceValue" xml:space="preserve">
+    <value>{0} · вдень {1}</value>
+  </data>
+  <data name="Venues.Rules.Weekend" xml:space="preserve">
+    <value>Вихідні — увесь день за вечірнім</value>
+  </data>
+  <data name="Venues.Rules.EveningNote" xml:space="preserve">
+    <value>Крок оренди — {0} хв, кожен крок — за тарифом своєї години. Поза «від–до» — денний тариф.</value>
+  </data>
+  <data name="Venues.Rules.EveningInvalid" xml:space="preserve">
+    <value>Вечір має закінчуватись після початку.</value>
+  </data>
+  <data name="Venues.Rules.SaveError" xml:space="preserve">
+    <value>Не вдалося зберегти правила. Перевірте значення й спробуйте ще раз.</value>
+  </data>
+  <data name="Venues.Rules.Summary" xml:space="preserve">
+    <value>{0} · від {1}</value>
+  </data>
   <data name="Venues.DeleteHall" xml:space="preserve">
     <value>Видалити приміщення</value>
   </data>
