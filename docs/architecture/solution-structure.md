@@ -19,13 +19,16 @@ src/
       FlowOS.Modules.Platform.Infrastructure/
     Attendance/
     Booking/
+    Compliance/
     ContentHub/
     Conversations/
     CRM/
     Gamification/
     Integrations/
+    Leasing/
     LearningPaths/
     Memberships/
+    Messenger/
     Notifications/
     Payments/
     Practitioner/
@@ -51,7 +54,6 @@ docs/
 - `BuildingBlocks`: shared primitives only (tenant abstractions, result/error, ids, contracts).
 - `Modules/*`: module-owned domain/application/infrastructure, with internal ownership per module.
 - `FlowOS.Web`: composition root + web host. No business rules in controllers/pages/components.
-- Non-Platform modules may remain placeholder folders in M0 until their owning slices are scheduled.
 
 ## Allowed Dependencies
 

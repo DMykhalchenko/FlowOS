@@ -70,6 +70,7 @@ Purpose: define inter-context relationships, contracts, and boundary-safe data e
 - Direction: CRM (upstream trigger source) -> Notifications (downstream)
 - Contract type: Published Language
 - Events exchanged: LeadCreated, LeadConvertedToClient, ClientUpdated
+- Status: `Lead*` events and `ClientUpdated` are planned, not implemented (AUD-CRM-007); CRM today publishes only `Client*` events.
 - Data allowed across boundary: contact preferences, template variables, tenant-safe recipient identifiers
 - Data forbidden across boundary: full CRM notes/history beyond notification need
 

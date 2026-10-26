@@ -1,6 +1,5 @@
-# CRM Module Placeholder
+# CRM Module
 
-This folder is reserved for the $m module implementation.
+Bounded context for a space's clients and their invitations: `Client` and `ClientInvitation` aggregates (Domain, Application, Infrastructure projects next to this file).
 
-M0 scope for issue #19 keeps non-Platform modules as placeholders only.
-Add concrete projects in later issues when the owning slice is scheduled.
+Invariants: `docs/domain/invariants.md` (INV-CRM-001..009). `Lead` is planned and not implemented.

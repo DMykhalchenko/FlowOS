@@ -39,6 +39,8 @@ Primary chain:
 - Notes: blocks all tenant-owned module rollout
 
 ### TRC-002
+> **Status: planned — not implemented.** CRM has no `Lead` aggregate, command or event in `src/Modules/CRM` (audit AUD-CRM-007, `docs/audit/crm-audit.md`). Described here as design intent only.
+
 - Workflow: Lead Lifecycle
 - Invariants: INV-CRM-001, INV-CRM-002, INV-X-001
 - Commands / Queries: CreateLead, QualifyLead, ConvertLeadToClient, SearchLeads, SearchClients

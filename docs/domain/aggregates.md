@@ -139,6 +139,8 @@ Scope is pragmatic DDD for a modular monolith with tenant-aware behavior.
 ## CRM
 
 ### Aggregate: Lead
+> **Status: planned — not implemented.** CRM has no `Lead` aggregate, command or event in `src/Modules/CRM` (audit AUD-CRM-007, `docs/audit/crm-audit.md`). Described here as design intent only.
+
 - Purpose: manage lead progression until conversion/archive.
 - Invariants:
   - lead can be converted once

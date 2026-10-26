@@ -36,9 +36,9 @@ Trace ID: TRC-MODULE-BOUNDARIES-001
 > **Identity & access is not a business module.** Authentication and authorization are provided by ASP.NET Core Identity + OpenIddict in `src/Web` (`Web/Security` authorization policies and the `AppFacet` role/facet model). There is no `Identity` module under `src/Modules`.
 
 ## CRM
-- Owns: Leads, clients, relationship metadata.
-- Publishes: LeadCreated, LeadConverted, ClientCreated.
-- Consumes: integration lead ingestion events.
+- Owns: clients, client invitations, relationship metadata. Leads are planned, not implemented (`docs/audit/crm-audit.md` AUD-CRM-007).
+- Publishes: ClientCreated and the other `Client*` events; LeadCreated and LeadConverted are planned.
+- Consumes: integration lead ingestion events (planned).
 - Must not own: tenant admin/auth credentials.
 
 ## Practitioner

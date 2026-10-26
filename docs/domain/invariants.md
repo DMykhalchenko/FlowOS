@@ -122,6 +122,8 @@ This is a source of truth for:
 ## CRM
 
 ### INV-CRM-001
+> **Status: planned — not implemented.** CRM has no `Lead` aggregate, command or event in `src/Modules/CRM` (audit AUD-CRM-007, `docs/audit/crm-audit.md`). Described here as design intent only.
+
 - Context: CRM
 - Aggregate: Lead
 - Rule: Lead conversion can occur once per lead lifecycle.
@@ -131,7 +133,7 @@ This is a source of truth for:
 ### INV-CRM-002
 - Context: CRM
 - Aggregate: Client
-- Rule: Client profile identity keys must be unique per tenant policy.
+- Rule: Within one tenant a client's canonical (lower-case) email is unique, and one platform actor links to at most one client. Enforced today by the database only: `uq_clients_tenant_email` on `(tenant_id, email)` and the partial `uq_clients_tenant_linked_actor` on `(tenant_id, linked_actor_id)`. `crm.client_duplicate` is the documented error for the email key but is not thrown yet — a duplicate surfaces as a raw `DbUpdateException` (tracked in #8597); erasure also collides with the email key (tracked in #8595).
 - Severity: High
 - Error Code: `crm.client_duplicate`
 
@@ -141,6 +143,42 @@ This is a source of truth for:
 - Rule: A client must carry a name; email and phone are both optional contact on `Create()` — a host may register a named, fully contact-less person (DEC-137, #6123). `UpdateProfile`/`CreateLinked` enforce the stricter email-or-phone-at-least-one rule instead (DEC-133): those paths edit or link a person already presumed reachable, so they must not leave them unreachable. A non-blank email or phone must still parse regardless of path. **Declared exception:** `CreateAnonymousVisitor` (DEC-057, #6365) carries no real name at all — `FirstName` holds an optional, non-identifying roster tag (defaulting to "Гість") and `LastName` is always blank — because the visitor gave literally no personal data, unlike `Create()`'s contact-less-but-still-named record above. It exists solely to mint a `ClientId` for DEC-057's tenant-local surrogate `TrustSubjectRef`.
 - Severity: Medium
 - Error Code: `crm.client_name_required`, `crm.client_email_invalid`, `crm.client_phone_invalid`, `crm.client_email_required` (UpdateProfile/CreateLinked only)
+
+### INV-CRM-005
+- Context: CRM
+- Aggregate: Client
+- Rule: A client is created with the person's GDPR consent.
+- Severity: High
+- Error Code: `crm.gdpr_consent_required`
+
+### INV-CRM-006
+- Context: CRM
+- Aggregate: Client
+- Rule: An erased client is frozen: its profile, note and link cannot change. `Erase` anonymises the personal data in place and is idempotent.
+- Severity: High
+- Error Code: `crm.client_erased`
+
+### INV-CRM-007
+- Context: CRM
+- Aggregate: Client
+- Rule: A blocked client cannot be inactivated or reactivated; it leaves the blocked state only through `Unblock`.
+- Severity: Medium
+- Error Code: `crm.client_blocked`
+
+### INV-CRM-008
+- Context: CRM
+- Aggregate: Client
+- Rule: A client links to one platform actor, by that actor's own action (DEC-032, anti-capture). An already linked client cannot be linked to a different actor; a merge does not re-point a client onto an actor that already holds a client in the same tenant — that tenant is skipped and reported.
+- Severity: High
+- Error Code: `crm.client_already_linked_to_different_actor`, `crm.client_link_conflict_on_merge`
+
+### INV-CRM-009
+- Context: CRM
+- Aggregate: ClientInvitation
+- Rule: An invitation is accepted at most once and only before it expires; accepting again as the same actor is idempotent. A client can be invited as a student only when it is not erased, not blocked and not already linked (checked in the Application handler today; moving it into `Client` is tracked in #8596).
+- Severity: Medium
+- Error Code: `crm.invitation_not_found`, `crm.invitation_already_accepted`, `crm.invitation_expired`, `crm.client_already_linked`, `crm.client_not_found`
+
 
 ---
 
