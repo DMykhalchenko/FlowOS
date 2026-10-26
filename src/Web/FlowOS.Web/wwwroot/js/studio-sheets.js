@@ -35,6 +35,18 @@
 
     function basePath() { return location.pathname; }
 
+    // The layer turns `visibility: visible` a frame after `data-open` flips (it is hidden while closed, and an element that is
+    // not yet visible cannot take focus), so the first focus() is a no-op. Ask again each frame until the sheet has it.
+    function focusSheet(sheet, tries) {
+        if (!sheet) return;
+        sheet.focus({ preventScroll: true });
+        if (document.activeElement !== sheet && tries > 0) {
+            requestAnimationFrame(function () {
+                if (openLayer() && openLayer().contains(sheet)) focusSheet(sheet, tries - 1);
+            });
+        }
+    }
+
     function setOpen(id, returnFocusTo) {
         var wasOpen = openLayer();
         layers().forEach(function (layer) {
@@ -45,8 +57,7 @@
         var now = layerFor(id);
         if (now && !wasOpen) {
             opener = returnFocusTo || document.activeElement;
-            var sheet = now.querySelector('.shs');
-            if (sheet) sheet.focus({ preventScroll: true });
+            focusSheet(now.querySelector('.shs'), 12);
         } else if (!now && wasOpen) {
             if (opener && document.contains(opener) && typeof opener.focus === 'function') opener.focus({ preventScroll: true });
             opener = null;
@@ -127,8 +138,38 @@
 
     window.addEventListener('popstate', sync);
 
+    // The elements Tab can land on inside the open sheet, in document order — links and controls that are not disabled,
+    // not taken out of the tab order and actually drawn (a closed day panel is `hidden`).
+    function tabStops(sheet) {
+        return Array.prototype.filter.call(
+            sheet.querySelectorAll('a[href], button, input, select, textarea, summary, [tabindex]'),
+            function (el) {
+                return !el.disabled && el.getAttribute('tabindex') !== '-1' && !el.closest('[hidden], [inert]')
+                    && (el.offsetWidth > 0 || el.offsetHeight > 0 || el.getClientRects().length > 0);
+            });
+    }
+
+    // Focus stays inside the open sheet (aria-modal says so, and the page behind is not `inert`): Tab from the last stop
+    // goes to the first, Shift+Tab from the first (or from the sheet itself) to the last, and a Tab that starts outside —
+    // on the scrim link or the page behind — comes back in. Same plain delegated script as the rest, so it works before any circuit.
     document.addEventListener('keydown', function (e) {
-        if (e.key === 'Escape' && openLayer()) { e.preventDefault(); close(); }
+        var layer = openLayer();
+        if (!layer) return;
+        if (e.key === 'Escape') { e.preventDefault(); close(); return; }
+        if (e.key !== 'Tab') return;
+        var sheet = layer.querySelector('.shs');
+        if (!sheet) return;
+        var stops = tabStops(sheet);
+        if (stops.length === 0) { e.preventDefault(); sheet.focus({ preventScroll: true }); return; }
+        var first = stops[0], last = stops[stops.length - 1], active = document.activeElement;
+        if (!sheet.contains(active) || active === sheet) {
+            e.preventDefault();
+            (e.shiftKey ? last : first).focus({ preventScroll: true });
+        } else if (e.shiftKey && active === first) {
+            e.preventDefault(); last.focus({ preventScroll: true });
+        } else if (!e.shiftKey && active === last) {
+            e.preventDefault(); first.focus({ preventScroll: true });
+        }
     });
 
     // Swipe down closes — the recogniser of sheet-swipe.js (a dominantly-downward drag of CLOSE_SWIPE that STARTED with the
