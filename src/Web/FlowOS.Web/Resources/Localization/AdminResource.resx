@@ -2875,6 +2875,12 @@
   <data name="Legal.KindTermsOfService" xml:space="preserve">
     <value>Terms of Service</value>
   </data>
+  <data name="Legal.KindPublicOffer" xml:space="preserve">
+    <value>Public Offer</value>
+  </data>
+  <data name="Legal.KindRefundPolicy" xml:space="preserve">
+    <value>Refund Policy</value>
+  </data>
   <data name="Legal.StatusDraft" xml:space="preserve">
     <value>Draft</value>
   </data>
