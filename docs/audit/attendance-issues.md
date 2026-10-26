@@ -1,24 +1,24 @@
 # Attendance audit — final issue bodies (not created)
 
-Source: `docs/audit/attendance-audit.md` (HEAD `eb74c5d`), issue #8611 under #8594. Issues are created locally by the owner (GraphQL is blocked in the cloud session; this session opened none). Field names follow `.github/ISSUE_TEMPLATE/{bug,task}.yml`. **Priorities and severities are proposals — Danylo decides.**
+Source: `docs/audit/attendance-audit.md` (HEAD `eb74c5d`), issue #8611 under #8594. Issues are created locally by the owner (GraphQL is blocked in the cloud session; this session opened none). Field names follow `.github/ISSUE_TEMPLATE/{bug,task}.yml`. **Priorities and severities are proposals; the decisions taken at STOP 1 are applied below (I1 first in line; 002 raised to S1; 004 refuse; 009 a defect).**
 
 Defaults used where the audit cannot know: **Milestone** `M5 - Practitioner Platform` (the milestone of #8611); **Project** `FlowOS Roadmap`; **Parent relation** for Tasks `#8594` (a Bug needs none, `bug.yml`). Reproduction tests live on `fix/attendance-repro-tests-8611` (`ActOccurrenceAuditReproTests` in the Domain unit project and in the Postgres integration project, `Trait("Repro", "AUD-ATT-…")`); they are expected to fail until the matching fix lands and move into the fix PRs. The test-gap tests (I9) are written on `task/attendance-test-gaps-8611` only after the decisions at STOP 1.
 
 | Draft | Type | Pri | Covers | Status |
 |---|---|---|---|---|
 | I1 | Bug S1 | P1 | AUD-ATT-001 | draft below |
-| I2 | Bug S2 | P2 | AUD-ATT-002 | draft below |
-| I3 | Bug S2 | P2 | AUD-ATT-003 | draft below (may be bundled with I2 — owner choice) |
+| I2 | Bug **S1** | P1 | AUD-ATT-002 | draft below (raised from S2: the ledger does not dedup) |
+| I3 | Bug S2 | P2 | AUD-ATT-003 | draft below — **kept separate from I2** (reason in the draft) |
 | I4 | Bug S2 | P2 | AUD-ATT-005, 007 | draft below |
-| I5 | Bug S2 | P2 | AUD-ATT-004 | draft below — **needs the owner's reading first** |
+| I5 | Bug S2 | P2 | AUD-ATT-004 | draft below — refuse (decided); the dispute variant is recorded as the alternative |
 | I6 | Bug S2 | P3 | AUD-ATT-006 | draft below |
-| I7 | Task | P2 | AUD-ATT-008 | draft below — check the tracker first |
-| I8 | Task | P3 | AUD-ATT-009 | draft below — decision, not a fix |
+| I7 | — | — | AUD-ATT-008 | **dropped: already tracked in #7428 (open)** |
+| I8 | Bug S2 | P2 | AUD-ATT-009 | draft below — a defect (no documented rationale found) |
 | I9 | Task | P2 | matrix M03, M20, M23, M24, M26; AUD-ATT-015 | draft below; tests only, after STOP 1 |
-| I10 | Task | P3 | AUD-ATT-010, 011 | draft below — **needs the owner's reading of #3089** |
+| I10 | Task | P3 | AUD-ATT-010, 011 | draft below — three copies listed with path:line and the #3089 text |
 | I11 | Task | P3 | AUD-ATT-013 | draft below (doc-fix) |
 | I12 | Task | P3 | AUD-ATT-014 | draft below (trivial) |
-| — | — | — | AUD-ATT-012 | **already tracked in part: #8469** — comment, no new issue (below) |
+| — | — | — | AUD-ATT-012 | **already tracked in part: #8469** — approved comment, drafted at the end of this file for you to post |
 | — | — | — | AUD-ATT-016 | **not proposed**; evidence in the audit |
 
 ---
@@ -38,6 +38,34 @@ Defaults used where the audit cannot know: **Milestone** `M5 - Practitioner Plat
 **Expected behavior:** no `TrustEdgeEligibilityRaised` has a non-platform-rooted `From` or `To` (INV-ACT-002: «never emitted … at seal or on any later reconciliation»).
 **Actual behavior:** `RaiseEligibilitiesAfterPostSealPresence`, `wasAssembled` branch (`ActOccurrence.cs:620-649`), builds the list of present students without the `IsPlatformRooted` test `ComputeEligibleEdges` applies (`:953`) and emits `TrustEdgeEligibilityRaised(From = surrogate, To = teacher)`. The Web composer reads it as `PlatformActorId.From(from.Opaque)` with no kind check (`TrustEligibilityLedgerComposer.cs:61-62`), so a CRM client id is written into the teacher's ledger entry as if it were a platform actor, and `MarkLedgerEdgesComposed` persists the edge through a converter that relabels any `From` as `PlatformActor` (`AttendanceDbContext.cs:129-134`). The same branch handles the host and student self-attest cases.
 
+**Data check (read-only; you run it on staging and prod, `SELECT` only inside a `READ ONLY` transaction).** Tested here against hand-made tables built from the EF mappings (`AttendanceDbContext.cs`, `TrustLedgerConfiguration.cs`) — it returned only the surrogate rows and none of the platform ones — but **not** against the real schemas. The post-seal path stores the client id as the entry's `signaller_subject_ref` and in `subject_refs`, and as `from_subject` of a composed edge.
+
+```sql
+BEGIN READ ONLY;
+
+-- Q1 ledger side (the harm): ledger entries signed by a CRM client id that is a surrogate part somewhere.
+SELECT l.actor_id AS credited_actor, e.id AS entry_id, e.occurred_at,
+       e.signaller_subject_ref AS surrogate_client_id,
+       o.id AS occurrence_id, o.tenant_id, o.slot_id
+FROM attendance.occurrence_parts p
+JOIN attendance.act_occurrences o ON o.id = p.occurrence_id
+JOIN practitioner.trust_ledger_entries e ON e.signaller_subject_ref = substring(p.subject FROM 17)::uuid
+JOIN practitioner.trust_ledgers l ON l.id = e.trust_ledger_id
+WHERE p.subject LIKE 'TenantSurrogate:%'
+ORDER BY e.occurred_at;
+
+-- Q2 attendance side: composed edges that name a surrogate (From or To).
+SELECT c.occurrence_id, c.from_subject, c.to_subject, c.edge_kind
+FROM attendance.occurrence_composed_ledger_edges c
+JOIN attendance.occurrence_parts p
+  ON p.occurrence_id = c.occurrence_id
+ AND p.subject IN ('TenantSurrogate:' || c.from_subject::text, 'TenantSurrogate:' || c.to_subject::text);
+
+ROLLBACK;
+```
+
+Reading the result: any Q1 row is an affected ledger entry (the `credited_actor` got trust from a person with no platform account); Q2 rows without a Q1 row mean the edge was marked composed but the append was refused or failed. Zero rows in both means the defect has not fired yet. `subject` is stored as `Kind:guid` (`AttendanceDbContext.cs:211`), hence `substring(… FROM 17)` (the length of `TenantSurrogate:` is 16).
+
 **Fix direction (proposal):** one `IsPlatformRooted` filter applied to the parts the post-seal branch reads (the same predicate as `ComputeEligibleEdges`, ideally the same method), no composer guard is needed once the aggregate never emits one. Check whether any `ComposedLedgerEdges` or ledger entries already carry a surrogate `From` in staging/prod (read-only query) before closing.
 
 **Target milestone:** M5 - Practitioner Platform  **Project:** FlowOS Roadmap
@@ -49,24 +77,24 @@ Defaults used where the audit cannot know: **Milestone** `M5 - Practitioner Plat
 
 ---
 
-## I2 — [Bug] A sealed occurrence can be sealed twice by concurrent writers (no row version on `ActOccurrence`)
+## I2 — [Bug] A sealed occurrence can be sealed twice by concurrent writers, and the ledger appends every edge twice (no row version on `ActOccurrence`; no dedup in `TrustLedger`)
 
-**Priority:** P2 - High  **Severity:** S2  **Environment:** all (reproduced against Postgres 16)
-**Module/feature:** Attendance / `ActOccurrence` persistence — host «Завершити» vs `OccurrenceTimeoutService`
+**Priority:** P1 - Critical (proposed)  **Severity:** S1 (raised from S2 at STOP 1)  **Environment:** all (seal reproduced against Postgres 16; ledger duplication read from code)
+**Module/feature:** Attendance / `ActOccurrence` persistence — host «Завершити» vs `OccurrenceTimeoutService`; Practitioner / `TrustLedger.AppendActEntry`
 **Affected issue / relation:** none found. The repository documents the gap: `ActOccurrenceRepository.cs:21-25`.
 **Tenant context:** any.
 
-**Steps to reproduce:** two contexts load the same Open occurrence; each calls `Seal`; both call `SaveChanges`.
-**Expected behavior:** the second save is refused (and surfaces as `act.occurrence_already_sealed` or a retry), as the sequential case is (`act.occurrence_already_sealed`).
-**Actual behavior:** both succeed; the second `UPDATE` overwrites the first. Two batches of `OccurrenceSealed`, `AttendanceMarked` and `TrustEdgeEligibilityRaised` reach the outbox. Visit consumption is idempotent by unique index (#3099); whether the ledger append is not checked (S1 if it duplicates).
+**Steps to reproduce:** two contexts load the same Open occurrence; each calls `Seal`; both call `SaveChanges`. In the app: a double submit of «Завершити» or two tabs.
+**Expected behavior:** the second save is refused (and surfaces as `act.occurrence_already_sealed` or a retry), as the sequential case is.
+**Actual behavior:** both succeed; the second `UPDATE` overwrites the first; two batches of `OccurrenceSealed`, `AttendanceMarked` and `TrustEdgeEligibilityRaised` reach the outbox. **The ledger does not dedup:** `TrustLedger.AppendActEntry` (`TrustLedger.cs:65-119`) validates signaller, subject count, multiplier and the erasure sentinel, then appends a new entry with a fresh id; `AppendActEntryHandler` has no idempotency key (`AppendActEntryCommand.cs:48-77`); the only unique index is one ledger per actor (`TrustLedgerConfiguration.cs:108-110`). Each host-side seal returns its own `RaisedEligibilities` and the Web layer appends them (`AttendanceAdminClient.cs:236`), so every edge is credited twice. Visit consumption is idempotent by unique index (#3099), the ledger is not.
 
-**Fix direction (proposal):** a row version (`xmin`) on the root; translate the conflict in the seal handlers; decide the same for the other multi-writer paths (self-attest vs host rule). Bundle with I3 if one concurrency PR is preferred.
+**Fix direction (proposal):** a row version (`xmin`) on the root and the conflict translated in the seal handlers; separately worth a ledger-side idempotency key (occurrence + edge), but that is a Practitioner decision. **Not bundled with I3** — see I3.
 
 **Target milestone:** M5 - Practitioner Platform  **Project:** FlowOS Roadmap
-**Trace IDs:** AUD-ATT-002; DEC-059 (timeout seal); INV-ACT precondition «a sealed act is final» (`act.occurrence_already_sealed`)
+**Trace IDs:** AUD-ATT-002; DEC-059 (timeout seal); `act.occurrence_already_sealed`; TrustLedger §1 (balance changes only by acts)
 **Broken Invariant:** none documented as a numbered invariant — add one with the fix
-**Regression Test Needed:** **Yes** — integration, Postgres: `TwoWritersSealingTheSameOpenOccurrence_TheSecondSaveIsRefused` (on the fix branch, fails today; control passes).
-**Design sources reviewed:** `ActOccurrence.cs`, `ActOccurrenceRepository.cs`, `AttendanceDbContext.cs`, the migration snapshot (no `xmin`/`RowVersion`), `OccurrenceTimeoutService.cs`.
+**Regression Test Needed:** **Yes** — integration, Postgres: `TwoWritersSealingTheSameOpenOccurrence_TheSecondSaveIsRefused` (on the fix branch, fails today; control passes); plus a test that two concurrent host seals append each edge once.
+**Design sources reviewed:** `ActOccurrence.cs`, `ActOccurrenceRepository.cs`, `AttendanceDbContext.cs`, the migration snapshot (no `xmin`/`RowVersion`), `OccurrenceTimeoutService.cs`, `TrustLedger.cs`, `AppendActEntryCommand.cs`, `TrustLedgerConfiguration.cs`.
 **Attachments:** `docs/audit/attendance-audit.md` (AUD-ATT-002)
 
 ---
@@ -83,6 +111,8 @@ Defaults used where the audit cannot know: **Milestone** `M5 - Practitioner Plat
 **Actual behavior:** the loser gets `DbUpdateException … 23505 uq_act_occurrences_tenant_slot`; for the host that is an unhandled exception in the circuit.
 
 **Fix direction (proposal):** catch the unique violation on that index in both handlers and re-read; no schema change.
+
+**Why not bundled with I2 (decision 7):** the fixes differ. I2 needs a row version on an *existing* row and a conflict translation in the seal/self-attest handlers; here there is no row yet to version — the conflict is an INSERT hitting a unique index, fixed by catching that violation in two open handlers. A row version does nothing for I3, and the I3 catch does nothing for I2. Same theme, two fixes, so two issues.
 
 **Target milestone:** M5 - Practitioner Platform  **Project:** FlowOS Roadmap
 **Trace IDs:** AUD-ATT-003; `act.occurrence_already_open`; DEC-364 (null-tenant key)
@@ -126,13 +156,17 @@ Defaults used where the audit cannot know: **Milestone** `M5 - Practitioner Plat
 **Tenant context:** any.
 
 **Steps to reproduce:** an expected student; `HostResolvePresence(student, NotFulfilled, host)`; then `ConfirmOwnPresence(student)`.
-**Expected behavior (owner decision needed):** the host's ruling is not silently replaced — refuse with `act.non_fulfilment_not_self_correctable` as after the seal, or keep it and raise `PresenceDisputed`.
+**Expected behavior (decided at STOP 1):** the participant's confirmation is **refused** after a host ruling of absence, with `act.non_fulfilment_not_self_correctable` (the key the post-seal path already uses). The host's ruling stands; no new state and no `PresenceDisputed` is involved.
 **Actual behavior:** the part becomes `Present` with evidence `Corroborated` (the strongest state, so its trust edges are not dormant), no event is raised, and the host's ruling is gone unless the host rules again.
+
+**Fix direction:** in `ConfirmOwnPresence`, after `OwnPartOf`, refuse when `Fulfilment == NotFulfilled && NonFulfilmentSource == Host` — the same predicate as `TrySelfAttestFromOnlineJoin`. Scope note: `DeclineOwnPresence` after a host ruling of *presence* is the mirror case and is not part of this decision; say if it should follow.
+
+**Alternative, for your decision (not taken):** keep the participant's last word but raise `PresenceDisputed` and keep the host's value, as `HostResolvePresence` does when the host contradicts the participant (`ActOccurrence.cs:674-675`). It would add a dispute state in the opposite direction.
 
 **Target milestone:** M5 - Practitioner Platform  **Project:** FlowOS Roadmap
 **Trace IDs:** AUD-ATT-004; #3088; `ParticipantPart.cs:204-211`
-**Broken Invariant:** none documented — the host-as-arbiter rule lives in comments only; write it down with the fix
-**Regression Test Needed:** **Yes** — domain: `ConfirmOwnPresence_AfterTheHostRuledAbsent_DoesNotOverwriteTheHostsWord` (fails today; control `Control_OnlineJoin_DoesNotOverrideTheHostsRulingOfAbsence` passes). Adjust it if the owner chooses the dispute variant.
+**Broken Invariant:** none documented — the host-as-arbiter rule lives in comments only; write it into `invariants.md` with the fix
+**Regression Test Needed:** **Yes** — domain: `ConfirmOwnPresence_AfterTheHostRuledAbsent_DoesNotOverwriteTheHostsWord` (fails today; control `Control_OnlineJoin_DoesNotOverrideTheHostsRulingOfAbsence` passes). With the decision taken, tighten it to assert the exact key.
 **Design sources reviewed:** `ActOccurrence.cs:182-231,454-497,659-676`, `ParticipantPart.cs`, `ActOccurrenceOnlineJoinTests.cs`.
 **Attachments:** `docs/audit/attendance-audit.md` (AUD-ATT-004)
 
@@ -163,31 +197,31 @@ Defaults used where the audit cannot know: **Milestone** `M5 - Practitioner Plat
 
 ---
 
-## I7 — [Task] Attendance: the host-only command that moves the Teacher part after the occurrence is open (DEC-255 D21-K9) does not exist
+## I7 — dropped: already tracked in #7428
 
-**Parent relation:** #8594  **Priority:** P2 - High
-**Task objective:** DEC-255 D21-K9 (ratified 2026-10-13) says that once the occurrence is open (the conductor fixed at the start, DEC-147) a separate command moves the Teacher part in Attendance, only the host. `ActOccurrence` has no such method and nothing changes `Conductor` except the account merge. With a named conductor who does not come, the host is refused every conduct write (INV-ACT-004) and the class falls to the timeout seal. **First check the tracker** — the audit's duplicate scan did not search for this term, and the redesign epics #7286/#7402 may carry it.
-**Definition of done for this task**
-- [ ] The tracker is searched; if it is tracked, this draft is dropped and the audit row M32 links to it.
-- [ ] Otherwise: the owner confirms the command's shape (new conductor + Teacher part moved, who may call it, what happens to a Present teacher), and the aggregate method, handler and tests exist; or DEC-255 K9 is amended.
-**Target milestone:** M5 - Practitioner Platform  **Project:** FlowOS Roadmap
-**Trace IDs:** AUD-ATT-008; DEC-255 D21-K9; DEC-147; INV-ACT-004
-**Design sources reviewed:** `ActOccurrence.cs` (all 35 public methods), `decision-log.md` DEC-147/DEC-255.
-**Command/Query Scope:** ActOccurrence (new host-only replace-teacher command)
+Re-search at STOP 1 (full dump of 8,595 issues and PRs, local grep on title and body): `DEC-255` 15 hits, `D21-K9` 2 hits, `Teacher part` 5 hits, `ExpectPart teacher` 0 hits. **Found:** #7428 «[Task] Attendance: move the Teacher part to the actual leader after the occurrence is open (host only)» — open — and its Scheduling sibling #7427 (open). AUD-ATT-008 is exactly that issue; no new one. Matrix row M32 now cites #7428.
 
 ---
 
-## I8 — [Task] Attendance: decide whether a lost ledger append after a committed seal is acceptable
+## I8 — [Bug] A committed seal can lose its ledger edges: edges are marked composed before the ledger append, and refusals are swallowed
 
-**Parent relation:** #8594  **Priority:** P3 - Medium
-**Task objective:** The seal and self-attest handlers commit the seal and mark the edges composed in one transaction (`SealActOccurrenceCommand.cs:64-66`), then the Web layer appends to the ledger (`TrustEligibilityLedgerComposer.cs`), swallowing domain refusals. `PendingLedgerEdges` never offers a composed edge again, so a failure between the commit and the append loses the edge. Visit consumption has the same shape and declares it «best-effort-once» (`ISealedVisitConsumptionPort.cs:54-66`). Not reproduced; an owner decision, not a defect claim.
-**Definition of done for this task**
-- [ ] The owner rules: accepted (record it next to INV-ACT-008) or fix (mark composed after the append / retry from `PendingLedgerEdges`).
-- [ ] If fix: the change and a test of the failure window exist.
+**Priority:** P2 - High  **Severity:** S2  **Environment:** all (read from code; not reproduced — needs the Web composition)
+**Module/feature:** Attendance / seal and self-attest handlers; Web / `TrustEligibilityLedgerComposer`
+**Affected issue / relation:** #4385, #4378. **Rationale search (decision 4):** none found. `grep` for `never retried|sanction-withheld|MarkLedgerEdgesComposed|at-most-once` over `docs/` returns no text about ledger edges; the code comments justify marking in the same `SaveChanges` only «to stop a later sealed-roster reopen from re-offering the same edges» (`SealActOccurrenceCommand.cs:61-63`, `ActOccurrence.cs:1026-1030`) and the swallowed refusals only because the seal «is the source of truth» (`TrustEligibilityLedgerComposer.cs:98-102`). The explicit best-effort-once statement exists for visit consumption alone (`ISealedVisitConsumptionPort.cs:54-66`). Treated as a defect.
+**Tenant context:** any.
+
+**Steps to reproduce:** seal a class as host; make the ledger append throw after the seal committed (any infrastructure exception, or a process stop between the two steps).
+**Expected behavior:** the edges are still offered later (`PendingLedgerEdges`), as the timeout path's are.
+**Actual behavior:** `MarkLedgerEdgesComposed` was persisted with the seal (`SealActOccurrenceCommand.cs:64-66`; same in the three self-attest handlers), `PendingLedgerEdges` excludes composed edges (`ActOccurrence.cs:987-995`), so the edges are never offered again; domain refusals of the append are swallowed (`TrustEligibilityLedgerComposer.cs:94-102`).
+
+**Fix direction (proposal):** mark an edge composed only after its append succeeded (a second `SaveChanges` from the composing layer), keeping the re-offer protection; mind I2 (a ledger idempotency key would make a retry safe).
+
 **Target milestone:** M5 - Practitioner Platform  **Project:** FlowOS Roadmap
-**Trace IDs:** AUD-ATT-009; INV-ACT-008; #4385, #4378
-**Design sources reviewed:** `SealActOccurrenceCommand.cs`, `PostSealSelfAttestCommands.cs`, `TrustEligibilityLedgerComposer.cs`, `ISealedVisitConsumptionPort.cs`.
-**Command/Query Scope:** SealActOccurrence, SelfAttestAfterSeal, JoinBySelfAttest, CorroborateWalkInAfterSeal, SettleTrustLedgerEdges
+**Trace IDs:** AUD-ATT-009; INV-ACT-008; #4385
+**Broken Invariant:** INV-ACT-008 states «each edge is composed at most once» and not «at least once»; add the missing half with the fix
+**Regression Test Needed:** **Yes** — a Web-level test with a failing ledger port (the failure window), written with the fix.
+**Design sources reviewed:** `SealActOccurrenceCommand.cs`, `PostSealSelfAttestCommands.cs`, `TrustEligibilityLedgerComposer.cs`, `ISealedVisitConsumptionPort.cs`, `docs/` greps above.
+**Attachments:** `docs/audit/attendance-audit.md` (AUD-ATT-009)
 
 ---
 
@@ -213,14 +247,22 @@ Defaults used where the audit cannot know: **Milestone** `M5 - Practitioner Plat
 ## I10 — [Task] Attendance: one definition of the reflection rule and of the no-show window
 
 **Parent relation:** #8594  **Priority:** P3 - Medium
-**Task objective:** The reflection rule exists in three shapes (`IsReflectionWindowOpen` and `PendingReflectionEdgesFor` do not need `Sealed`; `IssueTrustSignal` does, throwing `act.presence_key_not_assembled`, a key that names a rule it does not check; the repository filters on `Sealed` and `SealedAt` instead of `ExpectedEndAt`). The no-show window is checked in the Application handler only, while `HostResolvePresence` can rule a Pending part absent without it. **Needs the owner's reading of #3089** («trust does not wait for the settled class») before any code.
+**Task objective:** The reflection rule exists in three copies that disagree. No decision is asked of me here; the owner's text (#3089) and the copies are listed so the fix can follow it.
+
+*The #3089 text (issue body, quoted):* «an edge (S -> T) is signallable once BOTH endpoints are Present, nature-matched, never student-to-student (DEC-042), within the window, not already issued». Its definition of done: «Edge eligibility is computed from both endpoints being Present, not from OccurrenceStatus == Sealed» and «TrustEdgeEligibilityRaised moves from Seal() to the moment the second endpoint reaches Present». Its design note adds that `IsPlatformRooted` suppression «must be handled here rather than rediscovered» (see I1).
+
+*The three copies:*
+1. **Aggregate window and inbox** — `ActOccurrence.cs:1094-1095` `IsReflectionWindowOpen` (not `Abandoned`, `now <= ExpectedEndAt + 48 h`; no `Sealed`), used by `PendingReflectionEdgesFor` (`:869-892`, no `Sealed`), `IsSelfAttestableBy` (`:911-918`) and, with `Sealed` added, `IsWalkInCorroborableBy` (`:927-934`).
+2. **Signal issuance** — `ActOccurrence.cs:829-830` requires `Status == Sealed` and throws `act.presence_key_not_assembled`, a key that names the DEC-043 presence-key rule, which is not checked there (no `TryAssemble`); `:832-833` then applies the same window as copy 1.
+3. **Repository pre-filter** — `ActOccurrenceRepository.cs:85-92` (`FindSealedWithinReflectionWindowAsync`) and `:100-111` (`...ForSubjectAsync`): `Status == Sealed` and `SealedAt >= now − 48 h`, anchored on the seal, not on `ExpectedEndAt`.
+
+*Where they disagree with #3089's text:* copy 2 still needs `Sealed` (the DoD says it must not), and copy 3 drops an unsealed class from the inbox and shortens an early-sealed class's window by up to the class length. The no-show window (AUD-ATT-011) is a fourth place of the same kind: `RecordPartNotFulfilledCommand.cs:26-27` only; `HostResolvePresence` (`ActOccurrence.cs:659-676`) has no window.
 **Definition of done for this task**
-- [ ] The owner states what a reflection needs (sealed? assembled key? window anchor).
-- [ ] The aggregate holds the answer once; the repository filter and the error key follow it; `act.presence_key_not_assembled` is renamed or the check added.
-- [ ] The no-show window moves into the aggregate or is documented as an Application rule.
+- [ ] The aggregate holds the reflection rule once; copy 2 and copy 3 follow it; `act.presence_key_not_assembled` is renamed to what it checks (or the check added).
+- [ ] The no-show window moves into the aggregate or is recorded as an Application rule in `invariants.md`.
 **Target milestone:** M5 - Practitioner Platform  **Project:** FlowOS Roadmap
 **Trace IDs:** AUD-ATT-010, AUD-ATT-011; #3089; DEC-043; DEC-027
-**Design sources reviewed:** `ActOccurrence.cs:827-892,1094-1095`, `ActOccurrenceRepository.cs:85-115`, `RecordPartNotFulfilledCommand.cs`, `TrustEligibilityDecouplingTests.cs`.
+**Design sources reviewed:** `ActOccurrence.cs:827-934,1094-1095`, `ActOccurrenceRepository.cs:85-115`, `RecordPartNotFulfilledCommand.cs`, `TrustEligibilityDecouplingTests.cs`, issue #3089.
 **Command/Query Scope:** IssueTrustSignal, PendingReflectionEdgesFor, RecordPartNotFulfilled
 
 ---
@@ -254,6 +296,8 @@ Defaults used where the audit cannot know: **Milestone** `M5 - Practitioner Plat
 
 ---
 
-## AUD-ATT-012 — already tracked in part: #8469
+## AUD-ATT-012 — comment on #8469 (approved at STOP 1; drafted here, **you post it**)
 
-Open **#8469** («Platform + Scheduling: decide whether SlotChanged is needed … ») already asks, in its definition of done, «who should call `Abandon` when a class is cancelled after its occurrence opened, or why nobody needs to». No new issue. Suggested comment on #8469 (not posted): the audit confirms by grep over `src` and `pro` that `ActOccurrence.Abandon` **and** `AdvanceToClosing` have no production caller, so `OccurrenceStatus.Closing`/`Abandoned` are never written, `OccurrenceClosing` is never consumed, and `OccurrenceAbandonedActionItemHandler` (`Program.cs:690`) listens for an event that cannot be raised; the question is therefore wider than `Abandon` — wire both, or delete the closing/abandon states with their tests, handler and enum values (the values stay in the enum, the numbering is persisted). Evidence: `docs/audit/attendance-audit.md` AUD-ATT-012.
+Open **#8469** («Platform + Scheduling: decide whether SlotChanged is needed …») already asks, in its definition of done, «who should call `Abandon` when a class is cancelled after its occurrence opened, or why nobody needs to». No new issue. Comment text:
+
+> Audit of the Attendance module (#8611, `docs/audit/attendance-audit.md`, AUD-ATT-012) confirms the premise and widens it. By grep over `src` and `pro`, `ActOccurrence.Abandon` **and** `ActOccurrence.AdvanceToClosing` have no production caller (only tests): `OccurrenceStatus.Closing` and `Abandoned` are never written, `OccurrenceClosing` is never consumed, and `OccurrenceAbandonedActionItemHandler` (`Program.cs:690`) listens for an event that cannot be raised. So the question here is wider than `Abandon`: wire both (who calls them, on what trigger — a cancelled class with an open occurrence is today timeout-sealed 25 h after its end and its participants get the «class closed» prompt), or delete the two states with their handler, tests and migration comments (the enum values must stay, the numbering is persisted).
