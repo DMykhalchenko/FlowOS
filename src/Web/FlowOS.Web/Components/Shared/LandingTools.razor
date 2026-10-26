@@ -1,0 +1,31 @@
+@* SPDX-License-Identifier: Apache-2.0 *@
+@using FlowOS.Web.Localization
+@inject IStringLocalizer<PublicResource> Localizer
+
+@* W20-05 «Можливості» (boards LandingFeatures at 1440, LandingPhoneFeatures at 390): 18 tools from ONE list with a
+   readiness mark (LandingToolCatalogue). A tool that is not built is a dashed plate marked «незабаром», never a plain one.
+   The desktop is a grid of plates with a line each; the phone is a list of rows with the name only, and its first
+   LandingToolCatalogue.PhoneVisible rows — the board's «Усі 18 →» state is not drawn, so the rest stay off the phone. *@
+<section class="lt" id="lp-tools" aria-labelledby="lt-title">
+    <div class="lt-inner">
+        <p class="lt-eyebrow">@Localizer["Home.ToolsEyebrow"]</p>
+        <div class="lt-head">
+            <h2 id="lt-title" class="lt-title">@Localizer["Home.ToolsTitle"]</h2>
+            <span class="lt-legend">@Localizer["Home.ToolsLegend"]</span>
+        </div>
+        <ul class="lt-grid" role="list">
+            @foreach (var tool in LandingToolCatalogue.All)
+            {
+                <li class="lt-tool @(tool.Soon ? "lt-tool--soon" : null) @(tool.Number > LandingToolCatalogue.PhoneVisible ? "lt-tool--wide-only" : null)">
+                    <span class="lt-glyph"><FlowIcon Name="@tool.Icon" Size="28" Decorative="true" /></span>
+                    <span class="lt-name">@Localizer[$"Home.Tool{tool.Number}Name"]</span>
+                    <span class="lt-text">@Localizer[$"Home.Tool{tool.Number}Text"]</span>
+                    @if (tool.Soon)
+                    {
+                        <span class="lt-soon">@Localizer["Home.RoleSoon"]</span>
+                    }
+                </li>
+            }
+        </ul>
+    </div>
+</section>
