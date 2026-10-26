@@ -276,6 +276,19 @@ public sealed class HostOnboardingPageTests : FlowOSTestContext
         Assert.Empty(cut.FindAll("input[type=text]"));
     }
 
+    // The default, and prod today: the flag is off, so this page is the wizard it always was — no hand-over, and its own step 1 is drawn.
+    [Fact]
+    public async Task WithThePremisesWizardOff_APersonWithoutAStudio_StaysOnTheOldWizard()
+    {
+        var nav = Services.GetRequiredService<NavigationManager>();
+
+        var cut = Render<HostOnboardingPage>(p => p.AddCascadingValue(BuildAuthState()));
+
+        await cut.WaitForStateAsync(() => cut.FindAll("input[type=text]").Count == 1);
+        Assert.DoesNotContain("/practitioner/spaces/new", nav.Uri);
+        Assert.Contains("What's your studio called?", cut.Markup);
+    }
+
     [Fact]
     public void WithThePremisesWizardOn_AHostStillGoesHome_NotToTheWizard()
     {
