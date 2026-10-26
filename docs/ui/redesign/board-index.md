@@ -305,7 +305,7 @@ Trace ID: TRC-UI-BOARD-INDEX-001 · Задача #8174 (под #7960) · Осн�
 | `ContentBlockEditor` | **нет доски** | — | — | — | [spec](../components/ContentBlockEditor/spec.md) | — |
 | `FlowCard` | **нет доски** | — | [`StatesLight`](canvas/StatesLight.html), [`StatesDark`](canvas/StatesDark.html) | — | [spec](../components/FlowCard/spec.md) | — |
 | `FlowDataGrid` | **нет доски** | — | — | — | [spec](../components/FlowDataGrid/spec.md) | — |
-| `FlowUpload` | [`UploadCropAvatar`](canvas/UploadCropAvatar.html) | — | — | — | [spec](../components/FlowUpload/spec.md) | кадрование аватара (`CropShape.Square`, шторка с одним ключом «Готово» и повзунком масштаба); `Wide` и `Free`, состояния загрузки и ошибки, десктоп — следующие доски |
+| `FlowUpload` | [`UploadCropAvatar`](canvas/UploadCropAvatar.html), [`UploadCropWide`](canvas/UploadCropWide.html), [`UploadCropFree`](canvas/UploadCropFree.html) | — | — | — | [spec](../components/FlowUpload/spec.md) | кадрование: `Square` (аватар), `Wide` 16:9 (обкладинка, фото залу), `Free` (галерея) — шторка с одним ключом «Готово» и повзунком масштаба; состояния загрузки и ошибки — следующая доска |
 | `OgImagePicker` | [`SpacePage`](canvas/SpacePage.html) | — | — | — | [spec](../components/OgImagePicker/spec.md) | D23 |
 | `SeoPreviewCard` | [`SpacePage`](canvas/SpacePage.html) | — | — | — | [spec](../components/SeoPreviewCard/spec.md) | — |
 
