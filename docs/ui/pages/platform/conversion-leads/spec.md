@@ -49,7 +49,8 @@ panel, D52-L2) with its steps and two keys. No card-fills, no table, no filter p
 - **Chips, single-select: Нові · У роботі · Створено · Не зараз** (`PlatformLeads`). A chip is a set of states, not a state
   (below). Нові, У роботі and Створено carry the count of their set; Не зараз, the archive of closed leads, carries none, as
   the board draws it. **Every chip is loaded together** (four `GetByStatesAsync` reads and the cities), so the counts are real
-  and a switch is not a re-query; the search pill narrows the active chip's loaded list.
+  and a switch is not a re-query; the search pill narrows the active chip's loaded list. A chip whose set reached the bound of 200 reads «200+», not a count it
+  cannot vouch for; a reload that fails part-way leaves every set as it was.
 - **Flat divided rows**, hairline `--line` divider, no card border. A row is a button: it selects the lead the panel shows.
 - **The panel** — at ≥1100 px beside the list, always on, showing the picked lead or else the first row (as the board draws it).
   Below 1100 px the board draws nothing, so the panel is **master–detail**: picking a row replaces the list with the panel
