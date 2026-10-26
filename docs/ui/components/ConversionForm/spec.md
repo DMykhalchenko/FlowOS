@@ -31,6 +31,16 @@ Public page (`[AllowAnonymous]`, mobile-first) · header (eyebrow · serif title
 - **Submitted confirmation** is **locale-density-specific**, not a generic «thanks»: it tells the practitioner they are *first in their locale* and FlowOS reaches out when density is near — because that is the true next step, and a generic thanks would misrepresent the offer.
 - **Idempotency / abuse:** a public unauthenticated POST, guarded on two axes. **Dedupe** by `(email, lower(city))` (below). **Rate-limit (#2886):** the endpoint carries a dedicated per-IP throttle — the `"conversion"` rate-limiter policy (`SecurityExtensions`), default **5 requests / 10-minute window per IP**, far below the 60/min anonymous browsing limit — so a genuine practitioner leaving one contact is never blocked, while a source flooding UNIQUE `(email, city)` rows past the dedupe index is rejected (429, surfaced as a redirect to `/error/429`) before the handler runs, persisting nothing. Config-driven and toggleable via `RateLimiting:Conversion:{Enabled,PermitLimit,WindowMinutes}`.
 
+## The owner's request form — layer 2/3 of #7575 (DEC-312), behind `Release.Conversion.OwnerRequest`
+
+Boards: `canvas/BringFlowOS.html` (the form, phone = desk), `BringFlowOSError.html` (the summary and the field errors), `BringFlowOSDone.html` (the confirmation). With the flag on, the page draws these in place of the form described below; with it off, the earlier form stays untouched until the flag goes.
+
+- **Fields, in the board's order:** the role as a radio group — «Я власник» (chosen), «Я викладач», «Я учень» — then «Назва простору», «Місто», «Як з вами звʼязатися» (one field: a phone or a Telegram handle with `@`), then «Що далі» with its three steps, the consent line and the key «Надіслати». No name of a person, no e-mail, no discipline.
+- **Consent** is the act of pressing «Надіслати»; the line above the key says the contact is used only to answer the application, kept while it is open and anonymised when it is closed (DEC-323). The line is drawn on `BringFlowOS` (owner, PR #8574); the term is DEC-323's own, not a figure from #1411.
+- **Errors:** the server returns `?error=role,space,city,contact`; the page shows the summary «Перевірте N поля:» (one · few · many forms) whose names link to their fields, and under each failed field the line with the «!» mark. The role, the space and the city are put back; **the contact never is** — a phone in a query string lands in logs and history — so a retry asks for it again.
+- **Confirmation:** «Заявку надіслано» and «На головну» as the foot key; carries the `generate_lead` marker the earlier confirmation carried.
+- **The key** waits for the space, the city and the contact (`conversion-form.js`); the form is still a native `POST` and works without it.
+
 ## Required states (frontend-ux Step 3 — full set)
 
 | State | Handling |

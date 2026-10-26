@@ -4,6 +4,7 @@
 @attribute [AllowAnonymous]
 @using FlowOS.Web.Localization
 @inject IStringLocalizer<PublicResource> L
+@inject FlowOS.BuildingBlocks.Application.Releases.IReleaseFlagGate ReleaseGate
 
 @* Public locale-density conversion form (#2635) — docs/ui/components/ConversionForm/{spec.md,mockup.html}.
    Static SSR: a plain HTML form POSTs to /public/conversion (ConversionEndpoints), which redirects back
@@ -17,7 +18,101 @@
 <div class="cf-shell">
     @* #3612 — the wordmark and the way home are LandingLayout's banner now. This page kept its
        own copy from when no public page had chrome, which put TWO wordmarks on the route. *@
-    @if (Done)
+    @if (OwnerRequest)
+    {
+        @* #7575 layer 2/3 (DEC-312) — the boards BringFlowOS / BringFlowOSError / BringFlowOSDone, behind Release.Conversion.OwnerRequest. *@
+        @if (Done)
+        {
+            <div class="rq-done" role="status" data-track-event="generate_lead" data-track-source="conversion_form">
+                <span class="rq-done-mark" aria-hidden="true"><FlowIcon Name="check" Size="28" /></span>
+                <h1 class="rq-done-title">@L["Conversion.Req.DoneTitle"]</h1>
+                <p class="rq-done-body">@L["Conversion.Req.DoneBody"]</p>
+            </div>
+            <div class="rq-dock">
+                <a class="rq-key" href="/">@L["Conversion.Req.DoneBack"]</a>
+            </div>
+        }
+        else
+        {
+            <div class="rq-head">
+                <p class="rq-eyebrow">@L["Conversion.Req.Eyebrow"]</p>
+                <h1 class="rq-title">@L["Conversion.Req.Title"]</h1>
+                <p class="rq-sub">@L["Conversion.Req.Subtitle"]</p>
+            </div>
+
+            @if (FailedFields.Count > 0)
+            {
+                <div class="rq-summary" role="alert">
+                    <b>@SummaryLead</b>@(" ")
+                    @for (var i = 0; i < FailedFields.Count; i++)
+                    {
+                        <a href="#@FailedFields[i].Anchor">@FailedFields[i].Label</a>@(i < FailedFields.Count - 1 ? ", " : ".")
+                    }
+                </div>
+            }
+
+            <form id="cf-form" method="post" action="/public/conversion" class="rq-form" data-conversion-form data-request-form>
+                <div id="cf-role" class="rq-roles" role="radiogroup" aria-label="@L["Conversion.Req.RoleLabel"]">
+                    @foreach (var (value, label) in RoleOptions)
+                    {
+                        <label class="rq-role">
+                            <input type="radio" name="Role" value="@value" checked="@(string.Equals(SelectedRole, value, StringComparison.Ordinal))" />
+                            <span>@label</span>
+                        </label>
+                    }
+                </div>
+
+                <div class="rq-field @(Failed("space") ? "err" : null)">
+                    <label for="cf-space">@L["Conversion.Req.SpaceLabel"]</label>
+                    <input id="cf-space" name="SpaceName" value="@Space" required maxlength="@FlowOS.Modules.Platform.Domain.Conversion.ConversionLead.MaxSpaceNameLength"
+                           autocomplete="organization" aria-invalid="@(Failed("space") ? "true" : null)"
+                           aria-describedby="@(Failed("space") ? "cf-space-err" : null)" />
+                    @if (Failed("space"))
+                    {
+                        <p id="cf-space-err" class="rq-err"><span class="rq-err-mark" aria-hidden="true">!</span>@L["Conversion.Req.ErrorSpace"]</p>
+                    }
+                </div>
+
+                <div class="rq-field @(Failed("city") ? "err" : null)">
+                    <label for="cf-city">@L["Conversion.Req.CityLabel"]</label>
+                    <input id="cf-city" name="City" value="@City" required maxlength="@FlowOS.Modules.Platform.Domain.Conversion.ConversionLead.MaxCityLength"
+                           autocomplete="address-level2" aria-invalid="@(Failed("city") ? "true" : null)"
+                           aria-describedby="@(Failed("city") ? "cf-city-err" : null)" />
+                    @if (Failed("city"))
+                    {
+                        <p id="cf-city-err" class="rq-err"><span class="rq-err-mark" aria-hidden="true">!</span>@L["Conversion.Req.ErrorCity"]</p>
+                    }
+                </div>
+
+                <div class="rq-field @(Failed("contact") ? "err" : null)">
+                    <label for="cf-contact">@L["Conversion.Req.ContactLabel"]</label>
+                    <input id="cf-contact" name="Contact" required maxlength="64" autocomplete="off"
+                           placeholder="@L["Conversion.Req.ContactPlaceholder"]" aria-invalid="@(Failed("contact") ? "true" : null)"
+                           aria-describedby="@(Failed("contact") ? "cf-contact-err" : null)" />
+                    @if (Failed("contact"))
+                    {
+                        <p id="cf-contact-err" class="rq-err"><span class="rq-err-mark" aria-hidden="true">!</span>@L["Conversion.Req.ErrorContact"]</p>
+                    }
+                </div>
+
+                <h2 class="rq-next-title">@L["Conversion.Req.NextTitle"]</h2>
+                <ol class="rq-next">
+                    <li>@L["Conversion.Req.Next1"]</li>
+                    <li>@L["Conversion.Req.Next2"]</li>
+                    <li>@L["Conversion.Req.Next3"]</li>
+                </ol>
+
+                <p class="rq-consent">@L["Conversion.Req.Consent"]</p>
+
+                <div class="rq-dock">
+                    <button id="cf-submit" class="rq-key" type="submit" data-submit-label="@L["Conversion.Req.Submit"]" data-loading-label="@L["Conversion.Submitting"]">
+                        <span class="cf-key-text">@L["Conversion.Req.Submit"]</span>
+                    </button>
+                </div>
+            </form>
+        }
+    }
+    else if (Done)
     {
         <div class="cf-done" role="status" data-track-event="generate_lead" data-track-source="conversion_form">
             <div class="cf-done-mark" aria-hidden="true">
@@ -108,7 +203,55 @@
     [SupplyParameterFromQuery(Name = "city")] private string? City { get; set; }
     [SupplyParameterFromQuery(Name = "discipline")] private string? Discipline { get; set; }
 
+    [SupplyParameterFromQuery(Name = "role")] private string? RoleParam { get; set; }
+    [SupplyParameterFromQuery(Name = "space")] private string? Space { get; set; }
+
     private bool Done => DoneFlag == "1";
+
+    private bool OwnerRequest => ReleaseGate.IsEnabled(FlowOS.BuildingBlocks.Application.Releases.ReleaseFlags.ConversionOwnerRequest);
+
+    // The board draws «Я власник» chosen; a retry keeps the role the visitor had picked.
+    private string SelectedRole =>
+        RoleParam is "teacher" or "student" ? RoleParam : "owner";
+
+    private (string Value, string Label)[] RoleOptions =>
+    [
+        ("owner", L["Conversion.Req.RoleOwner"]),
+        ("teacher", L["Conversion.Req.RoleTeacher"]),
+        ("student", L["Conversion.Req.RoleStudent"]),
+    ];
+
+    // The fields the board's summary names, in the order the form draws them.
+    private List<(string Anchor, string Label)> FailedFields
+    {
+        get
+        {
+            var all = new (string Key, string Anchor, string Label)[]
+            {
+                ("role", "cf-role", L["Conversion.Req.FieldRole"]),
+                ("space", "cf-space", L["Conversion.Req.FieldSpace"]),
+                ("city", "cf-city", L["Conversion.Req.FieldCity"]),
+                ("contact", "cf-contact", L["Conversion.Req.FieldContact"]),
+            };
+            return all.Where(f => Failed(f.Key)).Select(f => (f.Anchor, f.Label)).ToList();
+        }
+    }
+
+    // «Перевірте 1 поле / 2 поля / 5 полів» — the Ukrainian plural forms; English uses the one and the many.
+    private string SummaryLead
+    {
+        get
+        {
+            var n = FailedFields.Count;
+            var key = (n % 10, n % 100) switch
+            {
+                (1, not 11) => "Conversion.Req.SummaryOne",
+                (>= 2 and <= 4, not (>= 12 and <= 14)) => "Conversion.Req.SummaryFew",
+                _ => "Conversion.Req.SummaryMany",
+            };
+            return string.Format(L[key].Value, n);
+        }
+    }
 
     // The disciplines a public visitor picks from — a small curated set plus «Інше», not the full studio
     // taxonomy (this is a low-friction public lead, not a profile). Localized labels, stored verbatim.
