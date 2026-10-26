@@ -59,6 +59,8 @@ public sealed class PaymentProviderConnectionTests
     [InlineData("IBAN •• 4821 · UA213223130000026007233566001")]
     [InlineData("4111 1111 1111 1111")]
     [InlineData("IBAN 4821")]
+    [InlineData("IBAN •• 4821\n")]
+    [InlineData("IBAN •• ٤٨٢١")]
     [InlineData("")]
     public void Connect_PayoutDisplayOutsideThePositiveFormat_IsRefused(string display)
     {
@@ -70,14 +72,16 @@ public sealed class PaymentProviderConnectionTests
     }
 
     [Fact]
-    public void SetPayoutDestination_WithAFullIban_IsRefused()
+    public void SetPayoutDestination_WithAFullIban_IsRefused_AndKeepsTheStoredDestination()
     {
         var c = Connected();
+        c.SetPayoutDestination(new PayoutDestination("IBAN •• 4821", null), Now);
 
         var ex = Assert.Throws<InvalidOperationException>(
             () => c.SetPayoutDestination(new PayoutDestination("UA213223130000026007233566001", null), Now));
 
         Assert.Equal("payment.payout_destination_invalid", ex.Message);
+        Assert.Equal("IBAN •• 4821", c.PayoutDestination!.Value.MaskedAccountDisplay);
     }
 
     [Fact]
