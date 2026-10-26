@@ -16,11 +16,13 @@ public sealed class TenantSuspensionMiddlewareTests
     private static readonly TenantId Tenant = TenantId.New();
 
     private static (DefaultHttpContext Context, ITenantStatusQuery Query) Request(
-        string method, string path, TenantStatus status, string accept = "text/html")
+        string method, string path, TenantStatus status, string accept = "text/html", string? queryString = null)
     {
         var context = new DefaultHttpContext();
         context.Request.Method = method;
         context.Request.Path = path;
+        if (queryString is not null)
+            context.Request.QueryString = new QueryString(queryString);
         context.Request.Headers.Accept = accept;
         context.Response.Body = new MemoryStream();
         context.User = new ClaimsPrincipal(new ClaimsIdentity(
@@ -54,6 +56,41 @@ public sealed class TenantSuspensionMiddlewareTests
         Assert.True(await PassesThrough(context, query));
     }
 
+    // The list routes are redirects into /me/feed (#2473); the cells they land on are the read.
+    [Theory]
+    [InlineData("")]
+    [InlineData("?group=studio&view=all")]
+    [InlineData("?group=clients")]
+    [InlineData("?group=clients&client=c1")]
+    [InlineData("?group=payments")]
+    public async Task Suspended_GetOfTheReadOnlyFeedCells_PassesThrough(string query)
+    {
+        var (context, queryService) = Request("GET", "/me/feed", TenantStatus.Suspended, queryString: query);
+
+        Assert.True(await PassesThrough(context, queryService));
+    }
+
+    [Theory]
+    [InlineData("?group=products")]
+    [InlineData("?group=memberships")]
+    [InlineData("?group=orders")]
+    public async Task Suspended_GetOfAnyOtherFeedGroup_IsStillRedirected(string query)
+    {
+        var (context, queryService) = Request("GET", "/me/feed", TenantStatus.Suspended, queryString: query);
+
+        Assert.False(await PassesThrough(context, queryService));
+        Assert.Equal("/account/tenant-unavailable?state=suspended", context.Response.Headers.Location.ToString());
+    }
+
+    [Fact]
+    public async Task Suspended_PostToTheFeed_IsRefused()
+    {
+        var (context, query) = Request("POST", "/me/feed", TenantStatus.Suspended, accept: "application/json", queryString: "?group=studio");
+
+        Assert.False(await PassesThrough(context, query));
+        Assert.Equal(StatusCodes.Status403Forbidden, context.Response.StatusCode);
+    }
+
     [Fact]
     public async Task Suspended_HeadOfTheFixedSet_PassesThrough()
     {
@@ -82,7 +119,7 @@ public sealed class TenantSuspensionMiddlewareTests
     [InlineData("/admin/payments/checkout")]
     [InlineData("/admin/crm/new")]
     [InlineData("/admin/settings")]
-    [InlineData("/me/feed")]
+    [InlineData("/me/notifications")]
     [InlineData("/_blazor")]
     public async Task Suspended_GetOutsideTheFixedSet_IsStillRedirected(string path)
     {

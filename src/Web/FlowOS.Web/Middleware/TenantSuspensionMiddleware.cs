@@ -3,6 +3,7 @@ using System.Security.Claims;
 using FlowOS.BuildingBlocks.Domain.Tenancy;
 using FlowOS.Modules.Platform.Application.Tenants;
 using FlowOS.Modules.Platform.Domain.Tenants;
+using FlowOS.Web.Feed;
 
 namespace FlowOS.Web.Middleware;
 
@@ -70,11 +71,17 @@ internal sealed class TenantSuspensionMiddleware
         await _next(context);
     }
 
-    // The schedule, the students, the payments and the history — the list pages and the one student card; the
-    // forms under them (`/new`, `/edit`, `/import`, `/checkout`) are writes wearing a GET and stay cut.
-    private static readonly string[] ReadOnlyPages = ["/admin/schedule", "/admin/crm", "/admin/payments", "/me/history"];
+    // The schedule, the students, the payments and the history. Each is a FEED CELL since #2473: the old list routes
+    // survive as redirects into /me/feed, so the redirect sources AND the cells they land on have to pass, or the
+    // redirect arrives at a page that is cut. The forms under the old routes (`/new`, `/edit`, `/import`,
+    // `/checkout`) are writes wearing a GET and stay cut.
+    private static readonly string[] RedirectSources = ["/admin/schedule", "/admin/crm", "/admin/payments", "/me/history"];
+
+    private static readonly string[] ReadOnlyFeedGroups = [FeedGroupPolicy.StudioId, FeedGroupPolicy.ClientsId, FeedGroupPolicy.PaymentsId];
 
     private const string StudentCardPrefix = "/admin/crm/";
+
+    private const string FeedPath = "/me/feed";
 
     internal static bool IsReadOnlyView(HttpRequest request)
     {
@@ -82,8 +89,14 @@ internal sealed class TenantSuspensionMiddleware
             return false;
 
         var path = request.Path.Value?.TrimEnd('/') ?? string.Empty;
-        if (ReadOnlyPages.Contains(path, StringComparer.OrdinalIgnoreCase))
+        if (RedirectSources.Contains(path, StringComparer.OrdinalIgnoreCase))
             return true;
+
+        if (string.Equals(path, FeedPath, StringComparison.OrdinalIgnoreCase))
+        {
+            var group = request.Query["group"].ToString();
+            return group.Length == 0 || ReadOnlyFeedGroups.Contains(group, StringComparer.OrdinalIgnoreCase);
+        }
 
         return path.StartsWith(StudentCardPrefix, StringComparison.OrdinalIgnoreCase)
             && Guid.TryParse(path.AsSpan(StudentCardPrefix.Length), out _);
