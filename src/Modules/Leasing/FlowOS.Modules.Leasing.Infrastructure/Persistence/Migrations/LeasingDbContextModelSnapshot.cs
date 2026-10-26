@@ -477,6 +477,10 @@ namespace FlowOS.Modules.Leasing.Infrastructure.Persistence.Migrations
                         .HasColumnType("integer")
                         .HasColumnName("minimum_minutes");
 
+                    b.Property<bool>("OwnScheduleWins")
+                        .HasColumnType("boolean")
+                        .HasColumnName("own_schedule_wins");
+
                     b.Property<DateTimeOffset?>("RentableSince")
                         .HasColumnType("timestamp with time zone")
                         .HasColumnName("rentable_since");

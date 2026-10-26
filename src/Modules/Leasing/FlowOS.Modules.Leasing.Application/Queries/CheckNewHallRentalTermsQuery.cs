@@ -38,7 +38,7 @@ public sealed class CheckNewHallRentalTermsHandler
         var now = _clock.GetUtcNow();
         _ = RentalTerms.Create(
             command.LandlordTenantId, newHall, command.HourPriceKopecks, command.EveningPriceKopecks, command.EveningFrom, command.EveningToMinutes,
-            command.WeekendAllDayEvening, command.Confirmation, command.FreeCancelHours, command.FreeForActorIds, command.Hours, command.IsRentable, now, command.MinimumMinutes);
+            command.WeekendAllDayEvening, command.Confirmation, command.FreeCancelHours, command.FreeForActorIds, command.Hours, command.IsRentable, now, command.MinimumMinutes, command.OwnScheduleWins);
 
         if (!command.IsRentable)
             return;

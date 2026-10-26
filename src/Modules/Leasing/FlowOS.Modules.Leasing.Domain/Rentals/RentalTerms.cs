@@ -69,6 +69,11 @@ public sealed class RentalTerms : ITenantOwned, IHasDomainEvents
     // the time and the sum the teacher agreed to. Like the price and the free-cancel window it is read when a request is made.
     public int MinimumMinutes { get; private set; }
 
+    // «Свій розклад має пріоритет» (D16-R6, DEC-380). On (the default, and what every row did before the setting): the studio's own class may be put
+    // into a window that has been rented out — the rental is the one that gives way. Off: a CONFIRMED rental closes its window to the studio's own
+    // classes, which are refused with `schedule.window_rented`. A teacher's own class inside the window they rented is never affected.
+    public bool OwnScheduleWins { get; private set; } = true;
+
     // PlatformActorIds of the teachers who rent for nothing («Безкоштовно для»).
     public IReadOnlyList<Guid> FreeForActorIds => _freeFor;
 
@@ -106,7 +111,8 @@ public sealed class RentalTerms : ITenantOwned, IHasDomainEvents
         RentalHours hours,
         bool isRentable,
         DateTimeOffset now,
-        int minimumMinutes = StepMinutes)
+        int minimumMinutes = StepMinutes,
+        bool ownScheduleWins = true)
     {
         if (hallId == Guid.Empty)
             throw new InvalidOperationException("rental_terms.hall_id_invalid");
@@ -120,7 +126,7 @@ public sealed class RentalTerms : ITenantOwned, IHasDomainEvents
 
         terms.Apply(
             hourPriceKopecks, eveningPriceKopecks, eveningFrom, eveningToMinutes, weekendAllDayEvening, confirmation, freeCancelHours,
-            freeForActorIds, hours, isRentable, now, minimumMinutes);
+            freeForActorIds, hours, isRentable, now, minimumMinutes, ownScheduleWins);
 
         return terms;
     }
@@ -138,10 +144,11 @@ public sealed class RentalTerms : ITenantOwned, IHasDomainEvents
         RentalHours hours,
         bool isRentable,
         DateTimeOffset now,
-        int minimumMinutes = StepMinutes)
+        int minimumMinutes = StepMinutes,
+        bool ownScheduleWins = true)
         => Apply(
             hourPriceKopecks, eveningPriceKopecks, eveningFrom, eveningToMinutes, weekendAllDayEvening, confirmation, freeCancelHours,
-            freeForActorIds, hours, isRentable, now, minimumMinutes);
+            freeForActorIds, hours, isRentable, now, minimumMinutes, ownScheduleWins);
 
     public bool IsFreeFor(Guid teacherActorId) => _freeFor.Contains(teacherActorId);
 
@@ -266,7 +273,8 @@ public sealed class RentalTerms : ITenantOwned, IHasDomainEvents
         RentalHours hours,
         bool isRentable,
         DateTimeOffset now,
-        int minimumMinutes)
+        int minimumMinutes,
+        bool ownScheduleWins)
     {
         if (hourPriceKopecks < 0 || eveningPriceKopecks < 0)
             throw new InvalidOperationException("rental_terms.price_negative");
@@ -307,6 +315,7 @@ public sealed class RentalTerms : ITenantOwned, IHasDomainEvents
         Confirmation = confirmation;
         FreeCancelHours = freeCancelHours;
         MinimumMinutes = minimumMinutes;
+        OwnScheduleWins = ownScheduleWins;
         _freeFor = freeFor;
         Hours = hours;
         RentableSince = isRentable ? RentableSince ?? now : null;

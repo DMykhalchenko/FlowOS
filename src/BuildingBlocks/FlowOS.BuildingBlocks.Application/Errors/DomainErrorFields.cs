@@ -156,6 +156,7 @@ public static class DomainErrorFields
         [DomainErrorCodes.Schedule.RecurrenceCountExceedsMax] = Names.Recurrence,
         [DomainErrorCodes.Schedule.RecurrenceUntilBeforeStart] = Names.Recurrence,
         [DomainErrorCodes.Schedule.HallUnavailable] = Names.Hall,
+        [DomainErrorCodes.Schedule.WindowRented] = Names.Hall,
         [DomainErrorCodes.Schedule.InstructorUnavailable] = Names.Instructor,
         [DomainErrorCodes.Schedule.PractitionerCalendarUnavailable] = Names.General,
         [DomainErrorCodes.Schedule.ImportRowTooFewColumns] = Names.General,

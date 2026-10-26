@@ -106,6 +106,7 @@ public static class DomainErrorCodes
         public const string RecurrenceCountExceedsMax = "schedule.recurrence_count_exceeds_max";
         public const string RecurrenceUntilBeforeStart = "schedule.recurrence_until_before_start";
         public const string HallUnavailable = "schedule.hall_unavailable";
+        public const string WindowRented = "schedule.window_rented";
         public const string InstructorUnavailable = "schedule.instructor_unavailable";
         // #4480 — distinct from InstructorUnavailable above (double-booking against another ScheduleSlot):
         // this fires when the practitioner's own Unavailable calendar range (#4479's PractitionerAvailability)

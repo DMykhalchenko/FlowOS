@@ -22,7 +22,8 @@ public sealed record RentalTermsDto(
     IReadOnlyList<Guid> FreeForActorIds,
     IReadOnlyList<RentalDaySpanDto> Hours,
     bool IsRentable,
-    int MinimumMinutes = RentalTerms.StepMinutes)
+    int MinimumMinutes = RentalTerms.StepMinutes,
+    bool OwnScheduleWins = true)
 {
     public static RentalTermsDto From(RentalTerms terms, Guid? askedHallId)
     {
@@ -36,6 +37,6 @@ public sealed record RentalTermsDto(
         return new RentalTermsDto(
             terms.HallId, terms.HallId == askedHallId, terms.HourPriceKopecks, terms.EveningPriceKopecks, terms.EveningFrom,
             terms.EveningToMinutes, terms.WeekendAllDayEvening, terms.Confirmation.ToString(), terms.FreeCancelHours,
-            terms.FreeForActorIds, spans, terms.IsRentable, terms.MinimumMinutes);
+            terms.FreeForActorIds, spans, terms.IsRentable, terms.MinimumMinutes, terms.OwnScheduleWins);
     }
 }
