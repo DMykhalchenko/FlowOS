@@ -318,8 +318,17 @@ If you didn't create this account, you can ignore this message.</value>
   <data name="VerifyEmail.Title" xml:space="preserve">
     <value>Verify email</value>
   </data>
-  <data name="VerifyEmail.Success" xml:space="preserve">
-    <value>Email verified.</value>
+  <data name="VerifyEmail.SuccessTitle" xml:space="preserve">
+    <value>Email confirmed</value>
+  </data>
+  <data name="VerifyEmail.SuccessBound" xml:space="preserve">
+    <value>{0} is now linked to your account.</value>
+  </data>
+  <data name="VerifyEmail.SuccessBoundNoAddress" xml:space="preserve">
+    <value>Your address is confirmed — it is now linked to your account.</value>
+  </data>
+  <data name="VerifyEmail.Continue" xml:space="preserve">
+    <value>Continue</value>
   </data>
   <data name="VerifyEmail.Failed" xml:space="preserve">
     <value>Verification failed. The link may have expired.</value>

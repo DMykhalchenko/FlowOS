@@ -9,7 +9,7 @@
 | **Layout** | AccountLayout |
 | **Auth** | anon |
 | **Archetype** | Public-Marketing (auth surface) — see [`../sign-in/spec.md`](../sign-in/spec.md) Discrepancies |
-| **Board** | `canvas/CheckMail.html`, `canvas/LinkExpired.html` — via [`board-index.md`](../../../redesign/board-index.md); the old `mockup.html` was removed (#8174) |
+| **Board** | `canvas/VerifyEmail.html` (phone) / `canvas/DeskVerifyEmail.html` (1440) for the confirmed state; `VerifyEmailSent`, `LinkExpired` for the other two — via [`board-index.md`](../../../redesign/board-index.md); the old `mockup.html` was removed (#8174) |
 | **Эталон** | TRC-UI-AUTH-001 |
 | **Status** | scaffolded — spec pending → this pass |
 
@@ -27,9 +27,18 @@ Three mutually exclusive states, driven entirely by query flags — no fetch, no
 
 | Query | Rendered |
 |---|---|
-| `?Success=true` | Success message + inline link to sign-in. |
+| `?Success=true` | **Boards VerifyEmail / DeskVerifyEmail (owner 2026-10-24, #8450):** title «Пошту підтверджено», the sentence «`<address>` тепер привʼязана до вашого акаунта.» (16/1.45 on the phone, 14/1.45 from 768px) and the primary key «Продовжити» — to `/` when signed in, to `/account/sign-in` otherwise. |
 | `?Failed=true` | Failure message + a recovery action that **depends on whether the visitor is signed in** (FlowOS#5015, see below) + a "back to sign-in" footer link. |
 | *(neither)* | Hint copy only ("check your email") — this is the state shown immediately after registration, before the user has clicked the link. |
+
+## The address in the confirmed sentence (#8450)
+
+The page is anonymous and the sentence says «this is now bound to your account», so the address is never a
+query value the visitor could have typed. `/account/confirm-email` (`HandleVerifyEmail`) has just proven which
+account the link belongs to; on success it seals that account's address with `VerifiedEmailAddress.Seal`
+(data protection, time-limited to 15 minutes) and redirects with `&address=<sealed>`. The page opens it with
+`VerifiedEmailAddress.Open`; an absent, edited or expired value renders the same claim without the address
+(`VerifyEmail.SuccessBoundNoAddress`) — never the raw string.
 
 ## The Failed state's recovery action (FlowOS#5015)
 

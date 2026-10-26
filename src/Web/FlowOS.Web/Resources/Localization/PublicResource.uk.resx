@@ -318,8 +318,17 @@
   <data name="VerifyEmail.Title" xml:space="preserve">
     <value>Підтвердження email</value>
   </data>
-  <data name="VerifyEmail.Success" xml:space="preserve">
-    <value>Email підтверджено.</value>
+  <data name="VerifyEmail.SuccessTitle" xml:space="preserve">
+    <value>Пошту підтверджено</value>
+  </data>
+  <data name="VerifyEmail.SuccessBound" xml:space="preserve">
+    <value>{0} тепер привʼязана до вашого акаунта.</value>
+  </data>
+  <data name="VerifyEmail.SuccessBoundNoAddress" xml:space="preserve">
+    <value>Адресу підтверджено — тепер вона привʼязана до вашого акаунта.</value>
+  </data>
+  <data name="VerifyEmail.Continue" xml:space="preserve">
+    <value>Продовжити</value>
   </data>
   <data name="VerifyEmail.Failed" xml:space="preserve">
     <value>Не вдалося підтвердити. Можливо, посилання прострочене.</value>
