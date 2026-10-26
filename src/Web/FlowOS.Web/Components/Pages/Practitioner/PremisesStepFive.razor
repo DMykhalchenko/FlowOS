@@ -180,7 +180,7 @@
     [Parameter] public string EveningPrice { get; set; } = string.Empty;
     [Parameter] public EventCallback<string> EveningPriceChanged { get; set; }
 
-    // Hall mode only: the limit (null for Pro) and the studio's rentable halls today. Null = not read, or the «Новий простір» path — no row.
+    // The limit (null for Pro) and the rentable halls today; on the «Новий простір» path the free plan's limit and no halls (#8649). Null = not read — no row.
     [Parameter] public RentableHallQuotaDto? Quota { get; set; }
 
     // The names the over-limit note speaks with: the hall that is for rent now, and the one being created.

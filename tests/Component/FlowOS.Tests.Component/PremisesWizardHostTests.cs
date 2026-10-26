@@ -896,18 +896,38 @@ public sealed class PremisesWizardHostTests : FlowOSTestContext
         Assert.NotEmpty(cut.FindAll("input[name=premises-hour-price]"));
     }
 
-    [Fact]
-    public async Task StepFive_InSpaceMode_ShowsThePricesAndNoQuotaRow_ItsTenantDoesNotExistYet()
+    private async Task GoToSpaceStepFiveAsync(IRenderedComponent<CascadingValue<Task<AuthenticationState>>> cut)
     {
-        _rentals.Quota = new(1, 1);
-        var cut = RenderHost();
         await cut.InvokeAsync(() => cut.FindAll(".wiz-seg")[4].Click());
         await cut.InvokeAsync(() => cut.FindAll(".wiz-seg")[3].Click());
         await PressAsync(cut, 1);
+    }
 
+    [Fact]
+    public async Task StepFive_InSpaceMode_ShowsTheQuotaRowOfAStudioThatDoesNotExistYet_FromThePlansOwnLimit()
+    {
+        _rentals.Quota = new(1, 1);
+        _rentals.NewSpaceQuota = new(1, 0);
+        var cut = RenderHost();
+        await GoToSpaceStepFiveAsync(cut);
+
+        var row = QuotaRow(cut);
+        Assert.Contains("Halls for rent", row);
+        Assert.Contains("1 of 1", row);
+        Assert.Contains("Pro — no limit", row);
         Assert.NotEmpty(cut.FindAll("input[name=premises-hour-price]"));
+        Assert.Empty(_rentals.QuotaAskedBy);   // the signed-in studio's count would be the wrong one
+    }
+
+    [Fact]
+    public async Task StepFive_InSpaceMode_AFailedQuotaRead_ShowsNoRow_NotAMadeUpCount()
+    {
+        _rentals.NewSpaceQuotaFails = true;
+        var cut = RenderHost();
+        await GoToSpaceStepFiveAsync(cut);
+
         Assert.Empty(cut.FindAll(".premises-rent-quota"));
-        Assert.Empty(_rentals.QuotaAskedBy);
+        Assert.NotEmpty(cut.FindAll("input[name=premises-hour-price]"));
     }
 
     [Fact]
@@ -1541,6 +1561,8 @@ public sealed class PremisesWizardHostTests : FlowOSTestContext
         public bool QuotaFails { get; set; }
         public Exception? QuotaFailsWith { get; set; }
         public List<TenantId> QuotaAskedBy { get; } = [];
+        public FlowOS.Modules.Leasing.Application.Queries.RentableHallQuotaDto NewSpaceQuota { get; set; } = new(1, 0);
+        public bool NewSpaceQuotaFails { get; set; }
 
         public FlowOS.Modules.Leasing.Application.Queries.RentalTermsDto? StudioRow { get; set; }
 
@@ -1555,6 +1577,9 @@ public sealed class PremisesWizardHostTests : FlowOSTestContext
 
             return QuotaFails ? throw new InvalidOperationException("quota.unreadable") : Task.FromResult(Quota);
         }
+
+        public Task<FlowOS.Modules.Leasing.Application.Queries.RentableHallQuotaDto> GetNewSpaceQuotaAsync(CancellationToken cancellationToken) =>
+            NewSpaceQuotaFails ? throw new InvalidOperationException("quota.unreadable") : Task.FromResult(NewSpaceQuota);
 
         public Task<FlowOS.Modules.Leasing.Application.Queries.RentalTermsDto> SaveAsync(TenantId landlordTenantId, FlowOS.Modules.Leasing.Application.Commands.RentalTermsForm input, CancellationToken cancellationToken) =>
             throw new NotSupportedException("«Створити» is slice 5b-5");
