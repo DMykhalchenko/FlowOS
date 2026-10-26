@@ -16,7 +16,9 @@ public sealed record OfferedHall(
     TimeOnly EveningFrom,
     ConfirmationMode Confirmation,
     RentalHours Hours,
-    bool FreeForSearcher);
+    bool FreeForSearcher,
+    // #8485 — the free-cancellation window the studio states, in hours; the public «Зали в оренду» sheet draws it.
+    int FreeCancelHours = 0);
 
 public sealed record ListOfferedHallsQuery(TenantId LandlordTenantId, PlatformActorId Searcher);
 
@@ -59,7 +61,7 @@ public sealed class ListOfferedHallsHandler
                 .Where(x => x.Terms is not null)
                 .Select(x => new OfferedHall(
                     x.Hall, x.Terms!.HourPriceKopecks, x.Terms.EveningPriceKopecks, x.Terms.EveningFrom,
-                    x.Terms.Confirmation, x.Terms.Hours, x.Terms.IsFreeFor(query.Searcher.Value))),
+                    x.Terms.Confirmation, x.Terms.Hours, x.Terms.IsFreeFor(query.Searcher.Value), x.Terms.FreeCancelHours)),
         ];
     }
 }
