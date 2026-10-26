@@ -271,7 +271,6 @@ public sealed class OrphanedHandlerGuardTests
         ["DeclineWaitlistPromotionHandler"] = "#7353 — the «Взяти місце» sheet that refuses the held seat is not yet built (this task, #7322, is its blocker)",
         ["MarkAllPresentHandler"] = "#7327 — the «Усі прийшли» key in the dock of «Хто прийшов» is not yet built (D14-T5); this task adds the command it will call",
         ["RemindToPayHandler"] = "#7329 — slice 2 (Web): the host «Нагадати» button on the «Оплати» item and the client that calls this are not yet built",
-        ["SetPremisesProfileHandler"] = "#7359 — step 1 of the premises wizard is the caller and is not yet built; #7343 added the command it will send",
         // #7422 — the SlotHostingRequest command layer, landed ahead of the «Організатор»-row surfaces that call it
         // (DEC-249 D21-K1). The teacher's «Надіслати студії» send and the studio's «Потребує дії» confirm/decline/
         // cancel actions are #7431, whose canon spec+mockup is the hard gate before the Web client (ADR-0014) is
