@@ -37,19 +37,17 @@ public sealed class TimeoutSealActOccurrenceHandler
 
     public async Task HandleAsync(TimeoutSealActOccurrenceCommand command, CancellationToken cancellationToken)
     {
-        // #8652 — the host's «Завершити» can commit between our load and our save; the loser's save throws ActOccurrenceConflict,
-        // and the run-again path reloads the winner's sealed occurrence, where SealOnTimeout refuses with act.occurrence_already_sealed.
+        // #8652 — the host's «Завершити» can commit between our load and our save; the loser's save throws ActOccurrenceConflict
+        // and the run-again path reloads the winner's sealed occurrence. A class the host sealed first is exactly what this
+        // sweep wanted, so that outcome ends quietly instead of reading as a failed timeout seal.
         ActOccurrence occurrence;
-        for (var attempt = 1; ; attempt++)
+        try
         {
-            try
-            {
-                occurrence = await SealAsync(command, cancellationToken).ConfigureAwait(false);
-                break;
-            }
-            catch (InvalidOperationException ex) when (ex.Message == ActOccurrenceConflict.Code && attempt < ActOccurrenceConflict.MaxAttempts)
-            {
-            }
+            occurrence = await ActOccurrenceConflict.RunAsync(() => SealAsync(command, cancellationToken)).ConfigureAwait(false);
+        }
+        catch (InvalidOperationException ex) when (ex.Message == "act.occurrence_already_sealed")
+        {
+            return;
         }
 
         // Only parts a host actually marked Present survive the resolve above, so this charges for

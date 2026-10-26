@@ -47,16 +47,7 @@ public sealed class SealActOccurrenceHandler
     public async Task<SealActOccurrenceResult> HandleAsync(SealActOccurrenceCommand command, CancellationToken cancellationToken)
     {
         // #8652 — a concurrent writer that committed first makes our save throw ActOccurrenceConflict; run again from a fresh load.
-        for (var attempt = 1; ; attempt++)
-        {
-            try
-            {
-                return await SealAsync(command, cancellationToken).ConfigureAwait(false);
-            }
-            catch (InvalidOperationException ex) when (ex.Message == ActOccurrenceConflict.Code && attempt < ActOccurrenceConflict.MaxAttempts)
-            {
-            }
-        }
+        return await ActOccurrenceConflict.RunAsync(() => SealAsync(command, cancellationToken)).ConfigureAwait(false);
     }
 
     private async Task<SealActOccurrenceResult> SealAsync(SealActOccurrenceCommand command, CancellationToken cancellationToken)

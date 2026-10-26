@@ -279,7 +279,9 @@ public sealed class ActOccurrenceRepository : IActOccurrenceRepository
         => await _db.ActOccurrences.AddAsync(occurrence, cancellationToken).ConfigureAwait(false);
 
     // #8652 — the row version turns a lost race into an exception. The loser's pending changes, including its
-    // outbox rows, are dropped with the tracker so nothing it staged survives on this scope, and the conflict
+    // outbox rows, are dropped with the tracker so nothing it staged survives on this scope (and the retry's reload
+    // cannot be answered from a stale tracked copy). The tracker is the operation's own: Web clients resolve this
+    // context per operation from a fresh scope (ADR-0014), never from the circuit's. The conflict
     // is named in the domain's own vocabulary: a caller that can retry reloads the aggregate and lets the
     // aggregate's guards answer against the winner's state.
     public async Task SaveChangesAsync(CancellationToken cancellationToken)

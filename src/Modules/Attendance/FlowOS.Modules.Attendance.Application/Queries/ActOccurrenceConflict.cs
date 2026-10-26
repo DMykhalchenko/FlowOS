@@ -10,5 +10,22 @@ public static class ActOccurrenceConflict
     public const string Code = "act.occurrence_conflict";
 
     // One retry is enough to see the winner's committed state; a second conflict in a row is a genuinely busy row and is reported.
-    public const int MaxAttempts = 2;
+    private const int MaxAttempts = 2;
+
+    // Runs a load-mutate-save attempt, once more from a fresh load when it lost the race. The attempt must keep every
+    // side effect that is not rolled back by the refused save (notifications, visit consumption) outside the delegate.
+    public static async Task<T> RunAsync<T>(Func<Task<T>> attempt)
+    {
+        for (var n = 1; ; n++)
+        {
+            try
+            {
+                return await attempt().ConfigureAwait(false);
+            }
+            catch (InvalidOperationException ex) when (ex.Message == Code && n < MaxAttempts)
+            {
+                continue;
+            }
+        }
+    }
 }
