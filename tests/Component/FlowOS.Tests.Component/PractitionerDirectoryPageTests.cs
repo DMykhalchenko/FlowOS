@@ -1190,6 +1190,20 @@ public sealed class PractitionerDirectoryPageTests : FlowOSTestContext
 
     // ---- #6720 — phone-only filter toggle, per-feed epilogue -------------------------------------
 
+    // PractitionersPhone: the chips are the row under the switcher and the toggle sits below it, so a collapsed
+    // bar still has its chips on screen (CSS hides only the other controls).
+    [Fact]
+    public void FilterToggle_SitsBelowTheBar_SoTheChipRowComesFirst()
+    {
+        _discover.Results = [Result("Olena Kravets", "olena-kravets", ("Vinyasa", "Wood"))];
+
+        var cut = RenderPage();
+        cut.WaitForAssertion(() => Assert.Single(PractitionerRows(cut)));
+
+        Assert.NotEmpty(cut.FindAll(".pd-filterbar .pd-chips .pd-chip"));
+        Assert.Contains("pd-filters-toggle", cut.Find(".pd-filterbar").NextElementSibling!.ClassName);
+    }
+
     // Collapsed is the default on EVERY load (spec → Filters collapse on a phone); whether that hides
     // anything is CSS's call (max-width: 640px), so what is asserted here is the state the CSS reads.
     [Fact]

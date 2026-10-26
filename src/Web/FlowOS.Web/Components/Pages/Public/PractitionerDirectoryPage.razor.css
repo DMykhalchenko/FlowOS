@@ -66,8 +66,31 @@
         display: flex;
     }
 
+    /* PractitionersPhone: the city and the chips are one row under the switcher, always on screen; the rest of
+       the bar (name search, discipline, amenities) is what the toggle below the row opens. */
     .pd-filterbar:not(.pd-filterbar--open) {
+        flex-wrap: nowrap;
+        align-items: center;
+        column-gap: 8px;
+        overflow-x: auto;
+        scrollbar-width: none;
+    }
+
+    .pd-filterbar:not(.pd-filterbar--open) > :not(.pd-city, .pd-chips) {
         display: none;
+    }
+
+    .pd-filterbar:not(.pd-filterbar--open) .pd-city {
+        flex: 0 0 auto;
+    }
+
+    .pd-filterbar:not(.pd-filterbar--open) .pd-city ::deep .op-label {
+        display: none;
+    }
+
+    .pd-filterbar:not(.pd-filterbar--open) .pd-chips {
+        flex-wrap: nowrap;
+        width: auto;
     }
 }
 .pd-filters-toggle:focus-visible {
