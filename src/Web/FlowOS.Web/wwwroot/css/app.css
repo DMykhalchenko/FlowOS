@@ -294,26 +294,28 @@ button.lp-link { background: none; border: 0; cursor: pointer; font-family: inhe
    carry; everything above stays §3. It sits after .lp-btn/.lp-btn-lg so its padding, hover and press
    win on order. The fill is --take-hi, not --take (3.70:1 under the label in light), and hover and
    press LIGHTEN toward --paper-1, because §1's darkening --key-press would move it back toward --take. */
-/* #6688 — both kinds are frosted glass with the nav dock's blur: the primary tinted green, the role entries
-   clear (--key-glass). Same geometry, so they differ in colour only. Hover and press make the glass denser. */
+/* #8453 — the landing's two keys are the boards' (LandingHero, LandingPhoneHero, LandingTrust), measured computed:
+   48px high, padding 0 16, radius 24, 14/700. The primary is the solid --cta-fill / --cta-ink pair, the secondary
+   a transparent plate with a 1px ink hairline at 25 %. The §3a glass keys (#6670, #6688) are retired here. Hover
+   and press mix toward black / ink the way AuthSubmit does, never a shadow. */
 .lp-btn-fill,
 .lp-btn-glass {
     min-height: 48px;
-    padding: 12px 20px;
+    padding: 0 16px;
     gap: 6px;
-    border-radius: var(--r-sm);
-    font-weight: 500;
-    -webkit-backdrop-filter: blur(10px);
-    backdrop-filter: blur(10px);
+    border-radius: 24px;
+    font-size: 14px;
+    font-weight: 700;
+    white-space: nowrap;
 }
-.lp-btn-fill  { background: var(--take-glass);  color: var(--take-glass-ink); border: 1px solid var(--take-glass-border); -webkit-backdrop-filter: var(--take-glass-blur); backdrop-filter: var(--take-glass-blur); }
-.lp-btn-glass { background: var(--key-glass); color: var(--sumi); }
+.lp-btn-fill  { background: var(--cta-fill); color: var(--cta-ink); border: 0; }
+.lp-btn-glass { background: transparent; color: var(--sumi); border: 1px solid color-mix(in srgb, var(--sumi) 25%, transparent); }
 @media (hover: hover) {
-    .lp-btn-fill:hover  { background: var(--take-glass-hover); }
-    .lp-btn-glass:hover { background: var(--key-glass-hover); }
+    .lp-btn-fill:hover  { background: color-mix(in srgb, var(--cta-fill) 88%, black); }
+    .lp-btn-glass:hover { background: color-mix(in srgb, var(--sumi) 6%, transparent); }
 }
-.lp-btn-fill:active  { background: var(--take-glass-hover); }
-.lp-btn-glass:active { background: var(--key-glass-hover); }
+.lp-btn-fill:active  { background: color-mix(in srgb, var(--cta-fill) 80%, black); }
+.lp-btn-glass:active { background: color-mix(in srgb, var(--sumi) 10%, transparent); }
 
 .lp-root :where(a, .lp-btn):focus-visible {
     outline: var(--focus-ring);

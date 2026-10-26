@@ -367,7 +367,7 @@ public sealed class StudioPublicHomePageTests : FlowOSTestContext
         {
             var row = cut.Find($"a[href='/s/{Slug}/buy/{planId}']");
             Assert.Contains("8-visit pass", row.TextContent);
-            Assert.Contains("5600", row.TextContent);
+            Assert.Contains("5\u00A0600", row.TextContent);
         });
     }
 
@@ -492,7 +492,7 @@ public sealed class StudioPublicHomePageTests : FlowOSTestContext
 
         cut.WaitForAssertion(() => Assert.Single(cut.FindAll(".sh-trial-line")));
         // #5594 — the amount, previously never shown anywhere on this mark.
-        Assert.Contains("First class — 200 ₴", cut.Markup);
+        Assert.Contains("First class — 200\u00A0₴", cut.Markup);
     }
 
     [Fact]
@@ -515,7 +515,7 @@ public sealed class StudioPublicHomePageTests : FlowOSTestContext
             slots: [Slot(Guid.NewGuid())]);
 
         cut.WaitForAssertion(() => Assert.Single(cut.FindAll(".cls-card")));
-        Assert.Contains("First class — 200 ₴", cut.Markup);
+        Assert.Contains("First class — 200\u00A0₴", cut.Markup);
     }
 
     // No schedule to attach the line to — the same absence rule ScheduleEmpty already follows for

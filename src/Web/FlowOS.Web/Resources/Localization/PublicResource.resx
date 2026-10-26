@@ -318,8 +318,17 @@ If you didn't create this account, you can ignore this message.</value>
   <data name="VerifyEmail.Title" xml:space="preserve">
     <value>Verify email</value>
   </data>
-  <data name="VerifyEmail.Success" xml:space="preserve">
-    <value>Email verified.</value>
+  <data name="VerifyEmail.SuccessTitle" xml:space="preserve">
+    <value>Email confirmed</value>
+  </data>
+  <data name="VerifyEmail.SuccessBound" xml:space="preserve">
+    <value>{0} is now linked to your account.</value>
+  </data>
+  <data name="VerifyEmail.SuccessBoundNoAddress" xml:space="preserve">
+    <value>Your address is confirmed — it is now linked to your account.</value>
+  </data>
+  <data name="VerifyEmail.Continue" xml:space="preserve">
+    <value>Continue</value>
   </data>
   <data name="VerifyEmail.Failed" xml:space="preserve">
     <value>Verification failed. The link may have expired.</value>
@@ -3560,7 +3569,7 @@ If you didn't create this account, you can ignore this message.</value>
     <value>Read the Refund Policy</value>
   </data>
   <data name="Legal.MetaDescription" xml:space="preserve">
-    <value>{0} — FlowOS</value>
+    <value>{0} — the current version of the FlowOS platform document: terms, rights and obligations of the parties.</value>
   </data>
   <data name="Auth.Footer.TermsLink" xml:space="preserve">
     <value>Terms</value>
@@ -3811,6 +3820,9 @@ If you didn't create this account, you can ignore this message.</value>
   <data name="DataDeletion.Title" xml:space="preserve">
     <value>Deleting your data</value>
   </data>
+  <data name="DataDeletion.MetaDescription" xml:space="preserve">
+    <value>How to delete your data from FlowOS: an account and data deletion request, including for people who only ever signed in through Facebook.</value>
+  </data>
   <data name="DataDeletion.Status.Heading" xml:space="preserve">
     <value>Your request</value>
   </data>
@@ -3941,37 +3953,28 @@ If you didn't create this account, you can ignore this message.</value>
     <value>FlowOS platform pricing: a free-forever tier for running your practice by hand, and Pro for the automation it delivers today. Payment terms, refunds and seller details.</value>
   </data>
   <data name="Pricing.Title" xml:space="preserve">
-    <value>FlowOS pricing</value>
+    <value>Pricing</value>
   </data>
   <data name="Pricing.Lead" xml:space="preserve">
-    <value>FlowOS is a platform for practitioners and studios. You pay for the tool you run your practice with: your profile, your client base, your schedule, your bookings.</value>
+    <value>Students — always free. Teachers and spaces — free with limits; Pro lifts the limits and opens online payment.</value>
   </data>
   <data name="Pricing.Scope" xml:space="preserve">
     <value>This is a subscription to FlowOS. Payments your own clients make to you are separate money under a separate agreement — the platform neither sells them nor receives them.</value>
   </data>
   <data name="Pricing.Free.Name" xml:space="preserve">
-    <value>Free</value>
-  </data>
-  <data name="Pricing.Free.Note" xml:space="preserve">
-    <value>Forever — not a trial</value>
+    <value>Without Pro</value>
   </data>
   <data name="Pricing.Free.Cap1" xml:space="preserve">
-    <value>Practitioner profile — your page, your brand</value>
+    <value>Schedule, students, memberships, payment on the spot</value>
   </data>
   <data name="Pricing.Free.Cap2" xml:space="preserve">
-    <value>Your connection with students — stays with you, even if you leave the studio</value>
+    <value>Waitlist, reminders, «How did it go?»</value>
   </data>
   <data name="Pricing.Free.Cap3" xml:space="preserve">
-    <value>Basic scheduling and bookings</value>
+    <value>Online classes and hall rental — with a limit</value>
   </data>
   <data name="Pricing.Free.Cap4" xml:space="preserve">
-    <value>Trust ledger — acts recorded, never charged for</value>
-  </data>
-  <data name="Pricing.Free.Cap5" xml:space="preserve">
-    <value>Basic booking notifications</value>
-  </data>
-  <data name="Pricing.Free.Cap6" xml:space="preserve">
-    <value>Payment at the studio — cash or a PrivatBank terminal, no subscription</value>
+    <value>Limits — from the tariff catalogue</value>
   </data>
   <data name="Pricing.Free.CapsAria" xml:space="preserve">
     <value>What the free tier includes</value>
@@ -3979,29 +3982,59 @@ If you didn't create this account, you can ignore this message.</value>
   <data name="Pricing.Pro.Name" xml:space="preserve">
     <value>Pro</value>
   </data>
-  <data name="Pricing.Pro.Note" xml:space="preserve">
-    <value>When organising becomes a job of its own</value>
-  </data>
-  <data name="Pricing.Pro.Cap2" xml:space="preserve">
-    <value>Online classes — a class with a room link (Zoom, Meet, Jitsi…) instead of an address; only booked clients see the link</value>
-  </data>
-  <data name="Pricing.Pro.Cap3" xml:space="preserve">
-    <value>Online payments — connect LiqPay or Monobank and take cards online</value>
-  </data>
   <data name="Pricing.Pro.CapsAria" xml:space="preserve">
     <value>What Pro adds</value>
   </data>
-  <data name="Pricing.Free.PeriodsAria" xml:space="preserve">
-    <value>Free tier pricing by billing period</value>
+  <data name="Pricing.Price.Free" xml:space="preserve">
+    <value>free</value>
   </data>
-  <data name="Pricing.Pro.Inherits" xml:space="preserve">
-    <value>Everything in Free, plus:</value>
+  <data name="Pricing.Student.Eyebrow" xml:space="preserve">
+    <value>for everyone</value>
   </data>
-  <data name="Pricing.Cta.Free" xml:space="preserve">
-    <value>Start free</value>
+  <data name="Pricing.Provider.Eyebrow" xml:space="preserve">
+    <value>teacher · space</value>
   </data>
-  <data name="Pricing.Cta.Pro" xml:space="preserve">
-    <value>Talk to us</value>
+  <data name="Pricing.Student.Name" xml:space="preserve">
+    <value>Student</value>
+  </data>
+  <data name="Pricing.Student.CapsAria" xml:space="preserve">
+    <value>What the student gets</value>
+  </data>
+  <data name="Pricing.Student.Cap1" xml:space="preserve">
+    <value>Find and book classes</value>
+  </data>
+  <data name="Pricing.Student.Cap2" xml:space="preserve">
+    <value>Pay by card or on the spot</value>
+  </data>
+  <data name="Pricing.Student.Cap3" xml:space="preserve">
+    <value>Reminders and a calendar</value>
+  </data>
+  <data name="Pricing.Student.Cap4" xml:space="preserve">
+    <value>My teachers, my learning</value>
+  </data>
+  <data name="Pricing.Pro.CapAll" xml:space="preserve">
+    <value>Everything in «Without Pro»</value>
+  </data>
+  <data name="Pricing.Pro.CapPayments" xml:space="preserve">
+    <value>Online payment: monobank, LiqPay</value>
+  </data>
+  <data name="Pricing.Pro.CapUnlimited" xml:space="preserve">
+    <value>Hall rental and online — no limit</value>
+  </data>
+  <data name="Pricing.Student.Cta" xml:space="preserve">
+    <value>Find a class</value>
+  </data>
+  <data name="Pricing.Free.Cta" xml:space="preserve">
+    <value>Get started</value>
+  </data>
+  <data name="Pricing.Pro.Cta" xml:space="preserve">
+    <value>Activate Pro</value>
+  </data>
+  <data name="Pricing.Pro.Footnote" xml:space="preserve">
+    <value>Limits and price — from the tariff catalogue. An overrun is visible at once and never blocks anyone already booked.</value>
+  </data>
+  <data name="Pricing.Pro.Growing" xml:space="preserve">
+    <value>Pro grows with the product: you pay for what it can do today, and this is where we say so before we say it anywhere else. Some advanced capability will ship as separate modules — outside the Pro price.</value>
   </data>
   <data name="Pricing.NoPrice" xml:space="preserve">
     <value>Pro pricing has not been announced yet. The free tier already works and stays free. When Pro can be paid for, the price appears here — and it is the price you will be charged.</value>
@@ -4072,9 +4105,6 @@ If you didn't create this account, you can ignore this message.</value>
   <data name="Pricing.Legal.Aria" xml:space="preserve">
     <value>Legal documents</value>
   </data>
-  <data name="Pricing.Pro.Growing" xml:space="preserve">
-    <value>Pro grows with the product: you pay for what it can do today, and this is where we say so before we say it anywhere else. Some advanced capability will ship as separate modules — outside the Pro price.</value>
-  </data>
   <data name="Contacts.PageTitle" xml:space="preserve">
     <value>Contacts</value>
   </data>
@@ -4085,7 +4115,7 @@ If you didn't create this account, you can ignore this message.</value>
     <value>Contacts</value>
   </data>
   <data name="Contacts.Lead" xml:space="preserve">
-    <value>The legal entity, requisites and ways to reach us.</value>
+    <value>A question about a booking or a class payment is settled fastest by the space itself — its contacts are on the space page.</value>
   </data>
   <data name="Contacts.SellerKey" xml:space="preserve">
     <value>Legal entity</value>
@@ -4094,7 +4124,7 @@ If you didn't create this account, you can ignore this message.</value>
     <value>Registration number</value>
   </data>
   <data name="Contacts.AddressKey" xml:space="preserve">
-    <value>Address</value>
+    <value>Mailing address</value>
   </data>
   <data name="Contacts.EmailKey" xml:space="preserve">
     <value>Email</value>
@@ -4104,6 +4134,39 @@ If you didn't create this account, you can ignore this message.</value>
   </data>
   <data name="Contacts.HoursKey" xml:space="preserve">
     <value>Support hours</value>
+  </data>
+  <data name="Contacts.SupportKey" xml:space="preserve">
+    <value>Support</value>
+  </data>
+  <data name="Contacts.BotName" xml:space="preserve">
+    <value>FlowOS Telegram bot</value>
+  </data>
+  <data name="Contacts.BotNote" xml:space="preserve">
+    <value>we answer on working days</value>
+  </data>
+  <data name="Contacts.MailKey" xml:space="preserve">
+    <value>Email</value>
+  </data>
+  <data name="Contacts.MailNote" xml:space="preserve">
+    <value>for documents and data requests</value>
+  </data>
+  <data name="Contacts.FeedbackKey" xml:space="preserve">
+    <value>Feedback about FlowOS</value>
+  </data>
+  <data name="Contacts.FeedbackValue" xml:space="preserve">
+    <value>A bug, a complaint or an idea</value>
+  </data>
+  <data name="Contacts.OperatorKey" xml:space="preserve">
+    <value>Platform operator</value>
+  </data>
+  <data name="Contacts.RegistrationPrefix" xml:space="preserve">
+    <value>Reg. no.</value>
+  </data>
+  <data name="Contacts.Write" xml:space="preserve">
+    <value>Write</value>
+  </data>
+  <data name="Contacts.Send" xml:space="preserve">
+    <value>Send</value>
   </data>
   <data name="Contacts.NoData" xml:space="preserve">
     <value>Contact details have not been published yet. Requisites will appear here once the owner adds them to configuration.</value>
@@ -5877,6 +5940,72 @@ The links work for 24 hours, each of them once. Nothing happens to your account 
   <data name="Home.RoleSoon" xml:space="preserve">
     <value>coming soon</value>
   </data>
+  <data name="Home.TrustUkraineEyebrow" xml:space="preserve">
+    <value>Made for Ukraine</value>
+  </data>
+  <data name="Home.TrustUkraineTitle" xml:space="preserve">
+    <value>Classes go on — even when everything around does not</value>
+  </data>
+  <data name="Home.TrustEyebrow" xml:space="preserve">
+    <value>Trust</value>
+  </data>
+  <data name="Home.TrustTitle" xml:space="preserve">
+    <value>A tool with a conscience</value>
+  </data>
+  <data name="Home.TrustSoon" xml:space="preserve">
+    <value>Coming soon.</value>
+  </data>
+  <data name="Home.Trust1Name" xml:space="preserve">
+    <value>During an air alert</value>
+  </data>
+  <data name="Home.Trust1Text" xml:space="preserve">
+    <value>Class status, shelter and route; the space’s rules are visible before you book — no needless notifications</value>
+  </data>
+  <data name="Home.Trust2Name" xml:space="preserve">
+    <value>Without power</value>
+  </data>
+  <data name="Home.Trust2Text" xml:space="preserve">
+    <value>Generator, Starlink, shelter — among the space’s conditions; the student sees them in the schedule</value>
+  </data>
+  <data name="Home.Trust3Name" xml:space="preserve">
+    <value>Ukrainian payments</value>
+  </data>
+  <data name="Home.Trust3Text" xml:space="preserve">
+    <value>on site — cash and terminal; online — monobank and LiqPay with Pro</value>
+  </data>
+  <data name="Home.Trust4Name" xml:space="preserve">
+    <value>In Ukrainian</value>
+  </data>
+  <data name="Home.Trust4Text" xml:space="preserve">
+    <value>interface and documents; English — for the city’s guests</value>
+  </data>
+  <data name="Home.Trust5Name" xml:space="preserve">
+    <value>A subscription, not a percentage</value>
+  </data>
+  <data name="Home.Trust5Text" xml:space="preserve">
+    <value>FlowOS is a tool you subscribe to. We take no percentage of student payments; the bank’s fee is by your provider’s tariff.</value>
+  </data>
+  <data name="Home.Trust6Name" xml:space="preserve">
+    <value>People are not a product</value>
+  </data>
+  <data name="Home.Trust6Text" xml:space="preserve">
+    <value>students do not see each other; a person opens contact themselves; we do not sell data</value>
+  </data>
+  <data name="Home.Trust7Name" xml:space="preserve">
+    <value>Your data can be taken</value>
+  </data>
+  <data name="Home.Trust7Text" xml:space="preserve">
+    <value>export and deletion of your data — on request, within 30 days</value>
+  </data>
+  <data name="Home.TrustCloseText" xml:space="preserve">
+    <value>Free for students. For teachers and spaces — with limits, Pro lifts them.</value>
+  </data>
+  <data name="Home.TrustClosePrices" xml:space="preserve">
+    <value>Prices</value>
+  </data>
+  <data name="Home.TrustCloseStart" xml:space="preserve">
+    <value>Start for free</value>
+  </data>
   <data name="Home.TeacherCta" xml:space="preserve">
     <value>Start as a teacher</value>
   </data>
@@ -6188,5 +6317,122 @@ The links work for 24 hours, each of them once. Nothing happens to your account 
   </data>
   <data name="Document.Back" xml:space="preserve">
     <value>‹ Back</value>
+  </data>
+  <data name="Home.ToolsEyebrow" xml:space="preserve">
+    <value>Features</value>
+  </data>
+  <data name="Home.ToolsTitle" xml:space="preserve">
+    <value>Tools, not yet another app</value>
+  </data>
+  <data name="Home.ToolsLegend" xml:space="preserve">
+    <value>dashed — in development</value>
+  </data>
+  <data name="Home.Tool1Name" xml:space="preserve">
+    <value>Schedule and booking</value>
+  </data>
+  <data name="Home.Tool1Text" xml:space="preserve">
+    <value>classes, series, a place limit, booking on the page</value>
+  </data>
+  <data name="Home.Tool2Name" xml:space="preserve">
+    <value>Payments and memberships</value>
+  </data>
+  <data name="Home.Tool2Text" xml:space="preserve">
+    <value>on the spot and online (with Pro); memberships with a scope</value>
+  </data>
+  <data name="Home.Tool3Name" xml:space="preserve">
+    <value>Students and contacts</value>
+  </data>
+  <data name="Home.Tool3Text" xml:space="preserve">
+    <value>a student card, source, attendance; private by default</value>
+  </data>
+  <data name="Home.Tool4Name" xml:space="preserve">
+    <value>Hall rental</value>
+  </data>
+  <data name="Home.Tool4Text" xml:space="preserve">
+    <value>halls for rent and their rules; requests — soon</value>
+  </data>
+  <data name="Home.Tool5Name" xml:space="preserve">
+    <value>Online</value>
+  </data>
+  <data name="Home.Tool5Text" xml:space="preserve">
+    <value>any link, hybrid, «Join» 15 minutes before</value>
+  </data>
+  <data name="Home.Tool6Name" xml:space="preserve">
+    <value>Outdoor events</value>
+  </data>
+  <data name="Home.Tool6Text" xml:space="preserve">
+    <value>no space — with an address</value>
+  </data>
+  <data name="Home.Tool7Name" xml:space="preserve">
+    <value>Queue and places</value>
+  </data>
+  <data name="Home.Tool7Text" xml:space="preserve">
+    <value>full — a queue; a place frees up — we offer it to the first</value>
+  </data>
+  <data name="Home.Tool8Name" xml:space="preserve">
+    <value>Reminders</value>
+  </data>
+  <data name="Home.Tool8Text" xml:space="preserve">
+    <value>push, Telegram, e-mail; quiet hours — you decide</value>
+  </data>
+  <data name="Home.Tool9Name" xml:space="preserve">
+    <value>Alarm and conditions</value>
+  </data>
+  <data name="Home.Tool9Text" xml:space="preserve">
+    <value>the alarm rule, shelter, power, connection</value>
+  </data>
+  <data name="Home.Tool10Name" xml:space="preserve">
+    <value>Page and widget</value>
+  </data>
+  <data name="Home.Tool10Text" xml:space="preserve">
+    <value>the space's /s, the teacher's /p, booking on your own site</value>
+  </data>
+  <data name="Home.Tool11Name" xml:space="preserve">
+    <value>Learning plans</value>
+  </data>
+  <data name="Home.Tool11Text" xml:space="preserve">
+    <value>steps for a student, «How did it go?» after a class</value>
+  </data>
+  <data name="Home.Tool12Name" xml:space="preserve">
+    <value>Schedule import</value>
+  </data>
+  <data name="Home.Tool12Text" xml:space="preserve">
+    <value>from a table — every row checked</value>
+  </data>
+  <data name="Home.Tool13Name" xml:space="preserve">
+    <value>Shop</value>
+  </data>
+  <data name="Home.Tool13Text" xml:space="preserve">
+    <value>props, materials, books: orders, payment on pickup</value>
+  </data>
+  <data name="Home.Tool14Name" xml:space="preserve">
+    <value>Substitute teacher</value>
+  </data>
+  <data name="Home.Tool14Text" xml:space="preserve">
+    <value>a request to a colleague, students learn at once</value>
+  </data>
+  <data name="Home.Tool15Name" xml:space="preserve">
+    <value>Conversations</value>
+  </data>
+  <data name="Home.Tool15Text" xml:space="preserve">
+    <value>messages inside FlowOS instead of templates in messengers</value>
+  </data>
+  <data name="Home.Tool16Name" xml:space="preserve">
+    <value>Overview and demand</value>
+  </data>
+  <data name="Home.Tool16Text" xml:space="preserve">
+    <value>attendance, fill rate, students' requests</value>
+  </data>
+  <data name="Home.Tool17Name" xml:space="preserve">
+    <value>Access</value>
+  </data>
+  <data name="Home.Tool17Text" xml:space="preserve">
+    <value>administrators with separate rights</value>
+  </data>
+  <data name="Home.Tool18Name" xml:space="preserve">
+    <value>Student import</value>
+  </data>
+  <data name="Home.Tool18Text" xml:space="preserve">
+    <value>from a table, matched by phone</value>
   </data>
 </root>

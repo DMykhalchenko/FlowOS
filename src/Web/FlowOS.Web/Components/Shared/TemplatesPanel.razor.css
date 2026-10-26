@@ -49,7 +49,8 @@
     font: 400 16px/1.35 var(--sans);
     color: var(--sumi);
 }
-.tp-input:focus-visible { outline: 2px solid var(--take); outline-offset: 1px; }
+/* D41-F1a, board States (framed field in focus): a 2px take frame, no outer ring; the transparent outline stays for forced-colors. */
+.tp-input:focus-visible { border-color: var(--take); box-shadow: inset 0 0 0 1px var(--take); outline: 2px solid transparent; }
 .tp-body { resize: vertical; min-height: 96px; }
 .tp-chips { display: flex; flex-wrap: wrap; gap: 6px; }
 .tp-chip {

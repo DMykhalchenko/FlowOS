@@ -318,8 +318,17 @@
   <data name="VerifyEmail.Title" xml:space="preserve">
     <value>Підтвердження email</value>
   </data>
-  <data name="VerifyEmail.Success" xml:space="preserve">
-    <value>Email підтверджено.</value>
+  <data name="VerifyEmail.SuccessTitle" xml:space="preserve">
+    <value>Пошту підтверджено</value>
+  </data>
+  <data name="VerifyEmail.SuccessBound" xml:space="preserve">
+    <value>{0} тепер привʼязана до вашого акаунта.</value>
+  </data>
+  <data name="VerifyEmail.SuccessBoundNoAddress" xml:space="preserve">
+    <value>Адресу підтверджено — тепер вона привʼязана до вашого акаунта.</value>
+  </data>
+  <data name="VerifyEmail.Continue" xml:space="preserve">
+    <value>Продовжити</value>
   </data>
   <data name="VerifyEmail.Failed" xml:space="preserve">
     <value>Не вдалося підтвердити. Можливо, посилання прострочене.</value>
@@ -3563,7 +3572,7 @@
     <value>Читати Політику повернення коштів</value>
   </data>
   <data name="Legal.MetaDescription" xml:space="preserve">
-    <value>{0} — FlowOS</value>
+    <value>{0} — чинна редакція документа платформи FlowOS: умови, права й обов’язки сторін.</value>
   </data>
   <data name="Auth.Footer.TermsLink" xml:space="preserve">
     <value>Умови</value>
@@ -3814,6 +3823,9 @@
   <data name="DataDeletion.Title" xml:space="preserve">
     <value>Видалення ваших даних</value>
   </data>
+  <data name="DataDeletion.MetaDescription" xml:space="preserve">
+    <value>Як видалити свої дані з FlowOS: запит на видалення облікового запису та даних, зокрема для тих, хто входив лише через Facebook.</value>
+  </data>
   <data name="DataDeletion.Status.Heading" xml:space="preserve">
     <value>Ваш запит</value>
   </data>
@@ -3944,37 +3956,28 @@
     <value>Тарифи платформи FlowOS: безкоштовний тариф назавжди для роботи вручну і Pro — за автоматизацію, яку він уже дає. Умови оплати, повернення коштів і реквізити продавця.</value>
   </data>
   <data name="Pricing.Title" xml:space="preserve">
-    <value>Тарифи FlowOS</value>
+    <value>Ціни</value>
   </data>
   <data name="Pricing.Lead" xml:space="preserve">
-    <value>FlowOS — платформа для практиків і просторів. Ви платите за інструмент, яким ведете свою практику: профіль, базу учнів, розклад, записи.</value>
+    <value>Учням — завжди безкоштовно. Викладачам і просторам — безкоштовно з лімітами; Pro знімає ліміти й відкриває онлайн-оплату.</value>
   </data>
   <data name="Pricing.Scope" xml:space="preserve">
     <value>Це підписка на FlowOS. Оплати ваших учнів на вашу користь — окремі гроші й окремий договір: платформа не є їх продавцем і не отримує цих коштів.</value>
   </data>
   <data name="Pricing.Free.Name" xml:space="preserve">
-    <value>Безкоштовно</value>
-  </data>
-  <data name="Pricing.Free.Note" xml:space="preserve">
-    <value>Назавжди — не пробний період</value>
+    <value>Без Pro</value>
   </data>
   <data name="Pricing.Free.Cap1" xml:space="preserve">
-    <value>Профіль практика — ваша сторінка, ваш бренд</value>
+    <value>Розклад, учні, абонементи, оплата на місці</value>
   </data>
   <data name="Pricing.Free.Cap2" xml:space="preserve">
-    <value>Зв’язок з учнями — залишається з вами, навіть якщо ви підете</value>
+    <value>Черга, нагадування, «Як пройшло?»</value>
   </data>
   <data name="Pricing.Free.Cap3" xml:space="preserve">
-    <value>Базовий розклад і записи</value>
+    <value>Онлайн-заняття й зали в оренду — з лімітом</value>
   </data>
   <data name="Pricing.Free.Cap4" xml:space="preserve">
-    <value>Довіра — відгуки після занять, без плати</value>
-  </data>
-  <data name="Pricing.Free.Cap5" xml:space="preserve">
-    <value>Базові сповіщення про записи</value>
-  </data>
-  <data name="Pricing.Free.Cap6" xml:space="preserve">
-    <value>Оплата в просторі — готівка або термінал ПриватБанку, без підписки</value>
+    <value>Ліміти — з каталогу тарифу</value>
   </data>
   <data name="Pricing.Free.CapsAria" xml:space="preserve">
     <value>Що входить у безкоштовний тариф</value>
@@ -3982,29 +3985,59 @@
   <data name="Pricing.Pro.Name" xml:space="preserve">
     <value>Pro</value>
   </data>
-  <data name="Pricing.Pro.Note" xml:space="preserve">
-    <value>Коли організовувати стає роботою</value>
-  </data>
-  <data name="Pricing.Pro.Cap2" xml:space="preserve">
-    <value>Онлайн-заняття — заняття з посиланням на кімнату (Zoom, Meet, Jitsi…) замість адреси; посилання бачать лише записані клієнти</value>
-  </data>
-  <data name="Pricing.Pro.Cap3" xml:space="preserve">
-    <value>Онлайн-оплати — підключіть LiqPay або Monobank і приймайте картки онлайн</value>
-  </data>
   <data name="Pricing.Pro.CapsAria" xml:space="preserve">
     <value>Що додає Pro</value>
   </data>
-  <data name="Pricing.Free.PeriodsAria" xml:space="preserve">
-    <value>Ціни безкоштовного тарифу за періодами оплати</value>
+  <data name="Pricing.Price.Free" xml:space="preserve">
+    <value>безкоштовно</value>
   </data>
-  <data name="Pricing.Pro.Inherits" xml:space="preserve">
-    <value>Усе з безкоштовного, плюс:</value>
+  <data name="Pricing.Student.Eyebrow" xml:space="preserve">
+    <value>для всіх</value>
   </data>
-  <data name="Pricing.Cta.Free" xml:space="preserve">
-    <value>Почати безкоштовно</value>
+  <data name="Pricing.Provider.Eyebrow" xml:space="preserve">
+    <value>викладач · простір</value>
   </data>
-  <data name="Pricing.Cta.Pro" xml:space="preserve">
-    <value>Написати нам</value>
+  <data name="Pricing.Student.Name" xml:space="preserve">
+    <value>Учень</value>
+  </data>
+  <data name="Pricing.Student.CapsAria" xml:space="preserve">
+    <value>Що входить для учня</value>
+  </data>
+  <data name="Pricing.Student.Cap1" xml:space="preserve">
+    <value>Пошук і запис на заняття</value>
+  </data>
+  <data name="Pricing.Student.Cap2" xml:space="preserve">
+    <value>Оплата карткою чи на місці</value>
+  </data>
+  <data name="Pricing.Student.Cap3" xml:space="preserve">
+    <value>Нагадування й календар</value>
+  </data>
+  <data name="Pricing.Student.Cap4" xml:space="preserve">
+    <value>Мої викладачі, навчання</value>
+  </data>
+  <data name="Pricing.Pro.CapAll" xml:space="preserve">
+    <value>Усе з «Без Pro»</value>
+  </data>
+  <data name="Pricing.Pro.CapPayments" xml:space="preserve">
+    <value>Онлайн-оплата: monobank, LiqPay</value>
+  </data>
+  <data name="Pricing.Pro.CapUnlimited" xml:space="preserve">
+    <value>Зали в оренду й онлайн — без ліміту</value>
+  </data>
+  <data name="Pricing.Student.Cta" xml:space="preserve">
+    <value>Знайти заняття</value>
+  </data>
+  <data name="Pricing.Free.Cta" xml:space="preserve">
+    <value>Почати</value>
+  </data>
+  <data name="Pricing.Pro.Cta" xml:space="preserve">
+    <value>Активувати Pro</value>
+  </data>
+  <data name="Pricing.Pro.Footnote" xml:space="preserve">
+    <value>Ліміти й ціна — з каталогу тарифу. Перевищення видно одразу, без блокування вже записаних.</value>
+  </data>
+  <data name="Pricing.Pro.Growing" xml:space="preserve">
+    <value>Pro росте разом із продуктом: ви платите за те, що він уміє сьогодні, і саме тут ми скажемо про зміни раніше, ніж будь-де. Деякі розширені можливості вийдуть окремими модулями — поза ціною Pro.</value>
   </data>
   <data name="Pricing.NoPrice" xml:space="preserve">
     <value>Ціни на Pro ще не оголошені. Безкоштовний тариф уже працює й залишиться безкоштовним. Коли Pro можна буде оплатити, ціна з’явиться тут — і саме її ви сплатите.</value>
@@ -4075,9 +4108,6 @@
   <data name="Pricing.Legal.Aria" xml:space="preserve">
     <value>Юридичні документи</value>
   </data>
-  <data name="Pricing.Pro.Growing" xml:space="preserve">
-    <value>Pro росте разом із продуктом: ви платите за те, що він уміє сьогодні, і саме тут ми скажемо про зміни раніше, ніж будь-де. Деякі розширені можливості вийдуть окремими модулями — поза ціною Pro.</value>
-  </data>
   <data name="Contacts.PageTitle" xml:space="preserve">
     <value>Контакти</value>
   </data>
@@ -4088,7 +4118,7 @@
     <value>Контакти</value>
   </data>
   <data name="Contacts.Lead" xml:space="preserve">
-    <value>Юридична особа, реквізити та способи зв’язатися з нами.</value>
+    <value>Питання про запис чи оплату заняття найшвидше вирішить сам простір — його контакти на сторінці простору.</value>
   </data>
   <data name="Contacts.SellerKey" xml:space="preserve">
     <value>Юридична особа</value>
@@ -4097,7 +4127,7 @@
     <value>Реєстраційний номер</value>
   </data>
   <data name="Contacts.AddressKey" xml:space="preserve">
-    <value>Адреса</value>
+    <value>Адреса для листів</value>
   </data>
   <data name="Contacts.EmailKey" xml:space="preserve">
     <value>Електронна пошта</value>
@@ -4107,6 +4137,39 @@
   </data>
   <data name="Contacts.HoursKey" xml:space="preserve">
     <value>Години підтримки</value>
+  </data>
+  <data name="Contacts.SupportKey" xml:space="preserve">
+    <value>Підтримка</value>
+  </data>
+  <data name="Contacts.BotName" xml:space="preserve">
+    <value>Telegram-бот FlowOS</value>
+  </data>
+  <data name="Contacts.BotNote" xml:space="preserve">
+    <value>відповідаємо в робочі дні</value>
+  </data>
+  <data name="Contacts.MailKey" xml:space="preserve">
+    <value>Пошта</value>
+  </data>
+  <data name="Contacts.MailNote" xml:space="preserve">
+    <value>для документів і запитів про дані</value>
+  </data>
+  <data name="Contacts.FeedbackKey" xml:space="preserve">
+    <value>Відгук про FlowOS</value>
+  </data>
+  <data name="Contacts.FeedbackValue" xml:space="preserve">
+    <value>Помилка, скарга чи ідея</value>
+  </data>
+  <data name="Contacts.OperatorKey" xml:space="preserve">
+    <value>Оператор платформи</value>
+  </data>
+  <data name="Contacts.RegistrationPrefix" xml:space="preserve">
+    <value>ЄДРПОУ</value>
+  </data>
+  <data name="Contacts.Write" xml:space="preserve">
+    <value>Написати</value>
+  </data>
+  <data name="Contacts.Send" xml:space="preserve">
+    <value>Надіслати</value>
   </data>
   <data name="Contacts.NoData" xml:space="preserve">
     <value>Контактні дані ще не опубліковані. Реквізити з’являться тут, щойно ми їх додамо.</value>
@@ -5880,6 +5943,72 @@
   <data name="Home.RoleSoon" xml:space="preserve">
     <value>незабаром</value>
   </data>
+  <data name="Home.TrustUkraineEyebrow" xml:space="preserve">
+    <value>Зроблено для України</value>
+  </data>
+  <data name="Home.TrustUkraineTitle" xml:space="preserve">
+    <value>Заняття відбуваються — навіть коли все навколо ні</value>
+  </data>
+  <data name="Home.TrustEyebrow" xml:space="preserve">
+    <value>Довіра</value>
+  </data>
+  <data name="Home.TrustTitle" xml:space="preserve">
+    <value>Інструмент із совістю</value>
+  </data>
+  <data name="Home.TrustSoon" xml:space="preserve">
+    <value>Незабаром.</value>
+  </data>
+  <data name="Home.Trust1Name" xml:space="preserve">
+    <value>Під час тривоги</value>
+  </data>
+  <data name="Home.Trust1Text" xml:space="preserve">
+    <value>Стан заняття, укриття й маршрут; правила простору видно до запису — без зайвих сповіщень</value>
+  </data>
+  <data name="Home.Trust2Name" xml:space="preserve">
+    <value>Без світла</value>
+  </data>
+  <data name="Home.Trust2Text" xml:space="preserve">
+    <value>Генератор, Starlink, укриття — серед умов простору; учень бачить їх у розкладі</value>
+  </data>
+  <data name="Home.Trust3Name" xml:space="preserve">
+    <value>Українські оплати</value>
+  </data>
+  <data name="Home.Trust3Text" xml:space="preserve">
+    <value>на місці — готівка й термінал; онлайн — monobank і LiqPay з Pro</value>
+  </data>
+  <data name="Home.Trust4Name" xml:space="preserve">
+    <value>Українською</value>
+  </data>
+  <data name="Home.Trust4Text" xml:space="preserve">
+    <value>інтерфейс і документи; English — для гостей міста</value>
+  </data>
+  <data name="Home.Trust5Name" xml:space="preserve">
+    <value>Підписка, не відсоток</value>
+  </data>
+  <data name="Home.Trust5Text" xml:space="preserve">
+    <value>FlowOS — інструмент за підписку. Відсотка з оплат учнів ми не беремо; комісія банку — за тарифом вашого провайдера.</value>
+  </data>
+  <data name="Home.Trust6Name" xml:space="preserve">
+    <value>Люди — не товар</value>
+  </data>
+  <data name="Home.Trust6Text" xml:space="preserve">
+    <value>учні не бачать один одного; контакт відкриває сама людина; дані не продаємо</value>
+  </data>
+  <data name="Home.Trust7Name" xml:space="preserve">
+    <value>Дані можна забрати</value>
+  </data>
+  <data name="Home.Trust7Text" xml:space="preserve">
+    <value>експорт і видалення ваших даних — за запитом, не довше 30 днів</value>
+  </data>
+  <data name="Home.TrustCloseText" xml:space="preserve">
+    <value>Учням — безкоштовно. Викладачам і просторам — з лімітами, Pro їх знімає.</value>
+  </data>
+  <data name="Home.TrustClosePrices" xml:space="preserve">
+    <value>Ціни</value>
+  </data>
+  <data name="Home.TrustCloseStart" xml:space="preserve">
+    <value>Почати безкоштовно</value>
+  </data>
   <data name="Home.TeacherCta" xml:space="preserve">
     <value>Почати як викладач</value>
   </data>
@@ -6191,5 +6320,122 @@
   </data>
   <data name="Document.Back" xml:space="preserve">
     <value>‹ Назад</value>
+  </data>
+  <data name="Home.ToolsEyebrow" xml:space="preserve">
+    <value>Можливості</value>
+  </data>
+  <data name="Home.ToolsTitle" xml:space="preserve">
+    <value>Інструменти, а не ще один застосунок</value>
+  </data>
+  <data name="Home.ToolsLegend" xml:space="preserve">
+    <value>пунктир — у розробці</value>
+  </data>
+  <data name="Home.Tool1Name" xml:space="preserve">
+    <value>Розклад і запис</value>
+  </data>
+  <data name="Home.Tool1Text" xml:space="preserve">
+    <value>заняття, серії, ліміт місць, запис на сторінці</value>
+  </data>
+  <data name="Home.Tool2Name" xml:space="preserve">
+    <value>Оплати й абонементи</value>
+  </data>
+  <data name="Home.Tool2Text" xml:space="preserve">
+    <value>на місці й онлайн (з Pro); абонементи з областю дії</value>
+  </data>
+  <data name="Home.Tool3Name" xml:space="preserve">
+    <value>Учні й звʼязки</value>
+  </data>
+  <data name="Home.Tool3Text" xml:space="preserve">
+    <value>картка учня, джерело, відвідування; приватність за замовчуванням</value>
+  </data>
+  <data name="Home.Tool4Name" xml:space="preserve">
+    <value>Оренда залів</value>
+  </data>
+  <data name="Home.Tool4Text" xml:space="preserve">
+    <value>зали в оренду й правила; запити — незабаром</value>
+  </data>
+  <data name="Home.Tool5Name" xml:space="preserve">
+    <value>Онлайн</value>
+  </data>
+  <data name="Home.Tool5Text" xml:space="preserve">
+    <value>будь-яке посилання, гібрид, «Приєднатися» за 15 хв</value>
+  </data>
+  <data name="Home.Tool6Name" xml:space="preserve">
+    <value>Виїзні події</value>
+  </data>
+  <data name="Home.Tool6Text" xml:space="preserve">
+    <value>без простору — з адресою</value>
+  </data>
+  <data name="Home.Tool7Name" xml:space="preserve">
+    <value>Черга й місця</value>
+  </data>
+  <data name="Home.Tool7Text" xml:space="preserve">
+    <value>повно — черга; місце звільнилось — пропонуємо першому</value>
+  </data>
+  <data name="Home.Tool8Name" xml:space="preserve">
+    <value>Нагадування</value>
+  </data>
+  <data name="Home.Tool8Text" xml:space="preserve">
+    <value>push, Telegram, e-mail; тихі години — ви вирішуєте</value>
+  </data>
+  <data name="Home.Tool9Name" xml:space="preserve">
+    <value>Тривога й умови</value>
+  </data>
+  <data name="Home.Tool9Text" xml:space="preserve">
+    <value>правило тривоги, укриття, світло, звʼязок</value>
+  </data>
+  <data name="Home.Tool10Name" xml:space="preserve">
+    <value>Сторінка й віджет</value>
+  </data>
+  <data name="Home.Tool10Text" xml:space="preserve">
+    <value>/s простору, /p викладача, запис на вашому сайті</value>
+  </data>
+  <data name="Home.Tool11Name" xml:space="preserve">
+    <value>Плани навчання</value>
+  </data>
+  <data name="Home.Tool11Text" xml:space="preserve">
+    <value>кроки для учня, «Як пройшло?» після заняття</value>
+  </data>
+  <data name="Home.Tool12Name" xml:space="preserve">
+    <value>Імпорт розкладу</value>
+  </data>
+  <data name="Home.Tool12Text" xml:space="preserve">
+    <value>з таблиці — з перевіркою кожного рядка</value>
+  </data>
+  <data name="Home.Tool13Name" xml:space="preserve">
+    <value>Магазин</value>
+  </data>
+  <data name="Home.Tool13Text" xml:space="preserve">
+    <value>реквізит, матеріали, книги: замовлення, оплата при видачі</value>
+  </data>
+  <data name="Home.Tool14Name" xml:space="preserve">
+    <value>Заміна ведучого</value>
+  </data>
+  <data name="Home.Tool14Text" xml:space="preserve">
+    <value>запит колезі, учні дізнаються одразу</value>
+  </data>
+  <data name="Home.Tool15Name" xml:space="preserve">
+    <value>Розмови</value>
+  </data>
+  <data name="Home.Tool15Text" xml:space="preserve">
+    <value>повідомлення всередині FlowOS замість шаблонів у месенджерах</value>
+  </data>
+  <data name="Home.Tool16Name" xml:space="preserve">
+    <value>Огляд і попит</value>
+  </data>
+  <data name="Home.Tool16Text" xml:space="preserve">
+    <value>відвідування, заповненість, запити учнів</value>
+  </data>
+  <data name="Home.Tool17Name" xml:space="preserve">
+    <value>Доступи</value>
+  </data>
+  <data name="Home.Tool17Text" xml:space="preserve">
+    <value>адміністратори з окремими правами</value>
+  </data>
+  <data name="Home.Tool18Name" xml:space="preserve">
+    <value>Імпорт учнів</value>
+  </data>
+  <data name="Home.Tool18Text" xml:space="preserve">
+    <value>з таблиці, зі збігом за телефоном</value>
   </data>
 </root>

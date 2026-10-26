@@ -87,3 +87,5 @@ oracle** keyed by Facebook user id. The page therefore says the same thing for "
   authentication.
 - `docs/security/social-auth.md` → *Meta (Facebook)* — the standing requirement this implements.
 - [`../privacy/spec.md`](../privacy/spec.md) — the in-app deletion path, for users who can sign in.
+
+- **SEO:** `<PageTitle>` + `<PublicPageMeta>` (description, canonical without query, `og:*` and the default share card; #8554); copy from `PublicResource`.

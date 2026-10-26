@@ -108,6 +108,26 @@
 }
 
 .lp-nav-key:active { background: var(--take-lo); }
+/* #8453 — the anonymous key is the boards' «Увійти»: an outlined text pill, 14/700, 42px high at 1440 (LandingHero) and
+   36px at 13/700 on a phone (LandingPhoneHero). The signed-in «У застосунок» stays the icon key above. */
+.lp-nav-signin {
+    width: auto;
+    height: 42px;
+    padding: 0 20px;
+    border: 1px solid color-mix(in srgb, var(--sumi) 30%, transparent);
+    border-radius: 21px;
+    color: var(--sumi);
+    font-size: 14px;
+    font-weight: 700;
+    white-space: nowrap;
+}
+@media (max-width: 599px) {
+    .lp-nav-signin { height: 36px; padding: 0 14px; border-radius: 18px; font-size: 13px; }
+}
+@media (max-width: 380px) {
+    .lp-nav-signin { padding: 0 10px; }
+}
+
 .lp-nav-key:focus-visible { outline: var(--focus-ring); outline-offset: var(--focus-ring-offset); }
 
 /* #6836 — compact rules, re-measured for icon keys (the text keys were the reason the bar needed them, #6704/#6718/#6730).

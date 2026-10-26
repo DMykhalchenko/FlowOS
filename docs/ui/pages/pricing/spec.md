@@ -7,7 +7,7 @@
 | **Layout** | `LandingLayout` (banner: wordmark, nav, auth keys, `FlowLanguageSwitcher` — #3612) |
 | **Auth** | anon (`@attribute [AllowAnonymous]` — `Components/Pages/_Imports.razor` authorizes by default) |
 | **Archetype** | Public-Marketing ([`../ARCHETYPES.md`](../ARCHETYPES.md)) |
-| **Board** | `canvas/Pricing.html` — via [`board-index.md`](../../redesign/board-index.md); the old `mockup.html` was removed (#8174) |
+| **Board** | `canvas/Pricing.html` (1440) and `canvas/PricingPhone.html` (390) — via [`board-index.md`](../../redesign/board-index.md); the old `mockup.html` was removed (#8174) |
 | **Эталон** | TRC-PACKAGING-001 → [`../../blueprints/packaging-pricing-entitlement-ux.md`](../../blueprints/packaging-pricing-entitlement-ux.md) · TRC-OPEN-CORE-BOUNDARY-001 → [`../../../architecture/domain/open-core-boundary-blueprint.md`](../../../architecture/domain/open-core-boundary-blueprint.md) §2 |
 | **Status** | **shipped (#4151, multi-period #4166, online-payments capability + DEC-088 correction #4402, catalogue-vs-charge agreement #4556, pricing by payer #4572)** — catalogue-driven; renders prices when the catalogue is configured, the honest no-price state when it is not, and refuses to boot on a catalogue that contradicts the charged price |
 
@@ -41,7 +41,7 @@ how money comes back, and who to contact.* The page therefore carries — below 
 | Disclosure | Source | Why |
 |---|---|---|
 | Seller identity + requisites | `Pricing:Merchant` config | The reviewer must find the legal entity, not a brand |
-| Price + currency (₴, UAH) + billing period | `Pricing:Plans` config | A price with no currency or period is not a price |
+| Price + currency (₴, UAH) + billing period | `Pricing:Plans` config | A price with no currency or period is not a price. A UAH amount is written by `PublicPriceDisplay.Format` — «5 000 ₴», thousands and the sign joined by non-breaking spaces (#8437); another currency keeps its ISO code |
 | Tax treatment (ПДВ / без ПДВ) | `Pricing:Merchant.TaxNote` | Stated, not inferred |
 | Moment of delivery | copy (`Pricing.Delivery.*`) | A digital service: access opens immediately on payment |
 | Refund terms | copy + link to the refund page | Card refunds go back to the same card |
@@ -55,7 +55,7 @@ configuration (below); the free-tier capability list is the *ratified* functiona
 
 ## The tiers — ONE paid subscription, three billing periods (#4402)
 
-There are two tiers: **Безкоштовно** and **Pro**. Pro's 500 ₴ / 2700 ₴ / 5000 ₴ are the **month, six-month
+There are two *price points* — free and **Pro** — drawn since #7567 as three columns (**Учень · Без Pro · Pro**, DEC-309: the student is always free, so it gets its own column, and the free teacher/space column is **Без Pro**). Pro's 500 ₴ / 2700 ₴ / 5000 ₴ are the **month, six-month
 and year prices of the same subscription** (the #4166 stacked period list), and it unlocks online
 payments and online classes (and Shop, once it is sellable) **together**.
 
@@ -262,13 +262,11 @@ the moment of charge», which puts a mis-quote of that size inside the agreement
 Public-Marketing archetype — custom public sections, no admin chrome, no nav-dock (the shell's dock
 is for authenticated surfaces only, `page-canon.md` §1). Composes:
 
-- **Header** — h1 + lead (what is sold, and to whom).
-- **Tier cards** — one card per tier (two: Безкоштовно · Pro); the free tier is marked as
-  *permanent*, not as a trial (Constitution II.5 — the kernel is open forever). Narrow: stacked, free
-  first. Wide: side-by-side from 768px, within `.pr`'s 900px cap.
-- **Inheritance line** (`.pr-inherits`) — one line above Pro's capability list naming what it builds
-  on. Text, not an icon row: it is a statement about the ladder, not another capability.
-- **Capability list** per card — icon + text, `FlowIcon` at the Small optical tier.
+- **Header** — h1 «Ціни» + the board's lead: «Учням — завжди безкоштовно. Викладачам і просторам — безкоштовно з лімітами; Pro знімає ліміти й відкриває онлайн-оплату.» (boards Pricing / PricingPhone, #7567).
+- **Tier cards** — three, in the board's order (`.pr-tier`): **Учень** («для всіх»), **Без Pro** and **Pro** («викладач · простір»); the two free columns say «безкоштовно» in words (the catalogue's configured 0 ₴ is not drawn as a price — the free tier is *permanent*, not a trial, Constitution II.5), Pro carries the catalogue amounts and a `--cta-fill` frame. Narrow: stacked in that order, gap 14. Wide: three columns from 900px, gap 22, inside the board's 1440 frame (`.pr` to 1440 with 56px side padding).
+- **Capability list** per card — icon + text, hairline rows (`.pr-cap`, 15px, padding 9px 0), `FlowIcon` at the Small optical tier. Pro's first row is «Усе з «Без Pro»»: what it builds on, as a row of the board, replacing the old inheritance line (`.pr-inherits`, removed).
+- **Key** per card (`.pr-cta`) — 48px, radius 24, 14/700, as wide as the card, built as the board builds it (`flex: 1 1 0%`). component-canon §4 forbids a full-width single-action key; the board wins over the canon for what is drawn (D52-R3), and the owner is asked to confirm (see *Discrepancies*).
+- **Pro footnote** (`.pr-tier-footnote`) — «Ліміти й ціна — з каталогу тарифу. Перевищення видно одразу, без блокування вже записаних.»
 - **Disclosure block** — definition rows (seller, requisites, currency, delivery, refunds, cards).
 - **FAQ-style notes** — reuses the landing's `.lp-*` primitives (`wwwroot/css/app.css`), no new
   button or link pattern.
@@ -288,22 +286,16 @@ Nothing bespoke: no new component enters the closed vocabulary for this page.
 
 ## Behaviour
 
-- **Primary action:** «Почати безкоштовно» → `/account/sign-in?mode=register&intent=teach` (#6673: the
-  free card is where an independent practitioner starts, so the door promises a practice and routes the new
-  account to the teacher facet; a studio has its own `intent=host` entry on the landing hero; see [`../account/sign-in/spec.md`](../account/sign-in/spec.md) → *Registration intent*). Exactly one primary
-  key on the page — the free card's. Both paid cards carry the same secondary contact key
-  («Написати нам» → `/bring-flowos`), unchanged by #4402 for a reason that is no longer the original
-  one: a checkout now exists (#4477), but it is **in-app and entitlement-aware**, and this page is
-  anonymous, so it has nobody to charge. An anonymous visitor's real next step is still to register.
-  Linking a paid card straight at `/admin/settings/billing/plans` would send them to a sign-in
-  redirect wearing a checkout's clothes.
+- **Keys (#7567, the boards' labels):** «Знайти заняття» (Учень, outlined) → `/practitioners?intent=learn`; «Почати» (Без Pro, outlined) → `/account/sign-in?mode=register&intent=teach` (#6673: this card is where an independent practitioner starts, so the door promises a practice and routes the new
+  account to the teacher facet; a studio has its own `intent=host` entry on the landing hero; see [`../account/sign-in/spec.md`](../account/sign-in/spec.md) → *Registration intent*); «Активувати Pro» (Pro, solid `--cta-fill` — the one primary key of the page) → `/bring-flowos`, the href the paid card's contact key had before the boards (#4402): a checkout now exists (#4477), but it is **in-app and entitlement-aware**, and this page is
+  anonymous, so it has nobody to charge. Linking the Pro key straight at `/admin/settings/billing/plans` would send an anonymous visitor to a sign-in redirect wearing a checkout's clothes. Whether «Активувати Pro» should keep that href is an open question to the owner.
 - **Locale:** `FlowLanguageSwitcher` comes from `LandingLayout`'s banner — the page adds nothing and
   must not add a second switcher (AC #4 of #4151 is satisfied by the layout, verified by test).
 - **Responsive:** mobile-first. 390px = one column, free tier first, CTA in the thumb third;
-  ≥768px = the two tiers side by side. Touch targets ≥44px; body ≥16px.
+  ≥900px = the three columns side by side. Touch targets ≥44px; body ≥16px.
 - **Theme:** inherits `<html data-theme>` (`theme.js`) like every public page; the page defines no
   theme carrier of its own (`LandingLayout.razor` lines 6-13).
-- **SEO:** registered in `SEO/SitemapEndpoints.cs`; `<PageTitle>` + meta description via
+- **SEO:** registered in `SEO/SitemapEndpoints.cs`; `<PageTitle>` + `<PublicPageMeta>` (description, canonical without query, `og:*` and the default share card; #8554) copy from
   `PublicResource`.
 - **Footer:** the landing footer is authored by `Home.razor`, not the layout — this page carries its
   own minimal legal-link row rather than duplicating the whole footer. That row also links `/contacts`
@@ -372,3 +364,12 @@ Nothing bespoke: no new component enters the closed vocabulary for this page.
 ## D35 / D34-W3 delta (DEC-309, owner 2026-10-13)
 
 Three columns on the canvas board W20-10: Учень · Без Pro · Pro. The amount of Pro stays in `PricingCatalogueOptions`. **The weekly limits are not written on the page** («з лімітами; ліміти й ціна — з каталогу тарифу») until the product enforces them (DEC-231); online card payment is named «з Pro»; `Pricing.Free.Cap6` gains monobank Tap to Phone.
+
+### Built in #7567
+
+The three columns, the board's texts, the amounts from the catalogue and no limit written by number are on the page (`PricingPageTests`: *NoLimitIsWrittenByNumber…* fails if a capability row carries a digit). Two lines that are **not on the boards** stay below the cards, as before, because the acquirer reads this page: «Це підписка на FlowOS…» (`Pricing.Scope` — platform billing is separate money) and «Pro росте разом із продуктом… деякі можливості вийдуть окремими модулями — поза ціною Pro» (`Pricing.Pro.Growing`, #5032). Open to the owner:
+
+- **Tap to Phone (DEC-309 C4).** The board's free-column row reads «оплата на місці» and names no rail; the old `Pricing.Free.Cap6` («готівка або термінал ПриватБанку») is gone with it. DEC-309 asks that the in-person line gain monobank Tap to Phone; the board, drawn later, summarises it. Which wording wins is the owner's.
+- **The two kept lines** above — keep, move, or drop.
+- **Full-width key** against component-canon §4 and **«Активувати Pro» → `/bring-flowos`** (see *Behaviour*).
+

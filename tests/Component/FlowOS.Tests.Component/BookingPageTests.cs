@@ -1299,8 +1299,8 @@ public sealed class BookingPageTests : FlowOSTestContext
 
         var cut = RenderReady(policy);
 
-        Assert.Contains("100 ₴", cut.Markup);
-        Assert.DoesNotContain("350 ₴", cut.Markup);
+        Assert.Contains("100\u00A0₴", cut.Markup);
+        Assert.DoesNotContain("350\u00A0₴", cut.Markup);
     }
 
     [Fact]
@@ -1334,7 +1334,7 @@ public sealed class BookingPageTests : FlowOSTestContext
     {
         var cut = RenderReady(trialPolicy: null);
 
-        Assert.Contains("350 ₴", cut.Markup);
+        Assert.Contains("350\u00A0₴", cut.Markup);
         Assert.Empty(cut.FindAll(".bk-trial-badge"));
     }
 
@@ -1443,7 +1443,7 @@ public sealed class BookingPageTests : FlowOSTestContext
         var cut = RenderReady(trialPolicy: null, providerConnected: false);
 
         Assert.NotEmpty(cut.FindAll(".fef-price"));
-        Assert.Contains("350 ₴", cut.Markup);
+        Assert.Contains("350\u00A0₴", cut.Markup);
         Assert.Empty(cut.FindAll(".bk-pay-options"));
         Assert.Contains("pay in person", cut.Find(".bk-pay-required").TextContent, StringComparison.OrdinalIgnoreCase);
     }

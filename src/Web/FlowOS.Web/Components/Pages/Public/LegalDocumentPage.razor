@@ -20,12 +20,10 @@
 @inject ILogger<LegalDocumentPage> Logger
 
 <PageTitle>@(Document?.Title ?? FallbackTitle)</PageTitle>
-<HeadContent>
-    @if (Document is not null)
-    {
-        <meta name="description" content="@Localizer["Legal.MetaDescription", Document.Title]" />
-    }
-</HeadContent>
+@if (Document is not null)
+{
+    <PublicPageMeta Title="@Document.Title" Description="@Localizer["Legal.MetaDescription", Document.Title]" />
+}
 
 @if (_loading)
 {

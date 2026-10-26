@@ -2,18 +2,24 @@
 @page "/account/verify-email"
 @layout AccountLayout
 @attribute [AllowAnonymous]
+@using FlowOS.Web.Account
 @using FlowOS.Web.Localization
+@using Microsoft.AspNetCore.DataProtection
+@inject IDataProtectionProvider DataProtection
 @inject IStringLocalizer<SharedResource> Shared
 @inject IStringLocalizer<PublicResource> Localizer
 
 <PageTitle>@Localizer["VerifyEmail.PageTitle"] — FlowOS</PageTitle>
 
-<div class="verify-form">
-    <h1 class="verify-title">@Localizer["VerifyEmail.Title"]</h1>
+<div class="verify-form @(Success ? "verify-form--confirmed" : null)">
+    <h1 class="verify-title">@Localizer[Success ? "VerifyEmail.SuccessTitle" : "VerifyEmail.Title"]</h1>
 
     @if (Success)
     {
-        <div class="verify-ok" role="status">@Localizer["VerifyEmail.Success"]</div>
+        @* Boards VerifyEmail / DeskVerifyEmail (#8450): the sentence names the address the confirm endpoint
+           sealed. Without a readable one — a link opened after its quarter of an hour, an edited query — the
+           sentence is the same claim without the address, never a raw query value. *@
+        <p class="verify-lead" role="status">@(ConfirmedAddress is { } address ? Localizer["VerifyEmail.SuccessBound", address] : Localizer["VerifyEmail.SuccessBoundNoAddress"])</p>
     }
     else if (Failed)
     {
@@ -39,7 +45,14 @@
 
     @* The confirm key is the in-flow pill of the boards (AuthSubmit, DEC-158); the resend, when the link failed, is the
        plain text link under it, as in LinkExpired. *@
-    <AuthSubmit Href="/account/sign-in" Label="@Shared["Common.BackToSignIn"]" />
+    @if (Success)
+    {
+        <AuthSubmit Href="@(_signedIn ? "/" : "/account/sign-in")" Label="@Localizer["VerifyEmail.Continue"]" />
+    }
+    else
+    {
+        <AuthSubmit Href="/account/sign-in" Label="@Shared["Common.BackToSignIn"]" />
+    }
 
     @if (Failed)
     {
@@ -72,4 +85,17 @@
 
     [SupplyParameterFromQuery]
     public bool Failed { get; set; }
+
+    [SupplyParameterFromQuery(Name = VerifiedEmailAddress.QueryKey)]
+    public string? SealedAddress { get; set; }
+
+    [CascadingParameter]
+    private Task<AuthenticationState>? AuthState { get; set; }
+
+    private bool _signedIn;
+
+    private string? ConfirmedAddress => VerifiedEmailAddress.Open(DataProtection, SealedAddress);
+
+    protected override async Task OnInitializedAsync() =>
+        _signedIn = AuthState is not null && (await AuthState).User.Identity?.IsAuthenticated == true;
 }

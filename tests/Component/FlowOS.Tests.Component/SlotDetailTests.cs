@@ -206,7 +206,7 @@ public sealed class SlotDetailTests : FlowOSTestContext
             Assert.Contains("Olena", cut.Markup);
             Assert.Contains("Зал «Сакура»", cut.Markup);
             // #5803 — PublicPriceDisplay ("250 ₴"), same formatter EventDetail's price row uses.
-            Assert.Contains("250 ₴", cut.Markup);
+            Assert.Contains("250\u00A0₴", cut.Markup);
             Assert.DoesNotContain("UAH", cut.Markup);
         });
         Assert.Contains("sld-where-img", cut.Markup);
@@ -241,7 +241,7 @@ public sealed class SlotDetailTests : FlowOSTestContext
             cut.Find(".sld-where-when").Children.Select(e => e.ClassName!).ToArray());
         Assert.Equal(new[] { "sld-where-row", "sld-where-row", "sld-where-row", "sld-where-row" },
             cut.Find(".sld-where-tx").Children.Skip(1).Select(e => e.ClassName!).ToArray());
-        Assert.Contains("250 ₴", cut.Find(".sld-price-value").TextContent);
+        Assert.Contains("250\u00A0₴", cut.Find(".sld-price-value").TextContent);
         Assert.Empty(cut.FindAll(".sld-hero-sub"));
     }
 

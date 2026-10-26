@@ -1,0 +1,65 @@
+@* SPDX-License-Identifier: Apache-2.0 *@
+@using FlowOS.Web.Localization
+@inject IStringLocalizer<PublicResource> Localizer
+
+@* Board LandingTrust (1440): «Зроблено для України» — four plates, two of them marked «незабаром» — then «Довіра» — three
+   plates — and the closing pair (the free line, «Ціни», «Почати безкоштовно»). Every plate is a claim the product answers
+   for, so the readiness mark is part of the data below and not of the markup. The board is drawn at 1440 only: there is no
+   phone board for this section (нет доски, #7688 layer 2/4), so under 1024px the section is not drawn at all rather than
+   invented. *@
+<section class="ltr" id="lp-trust" aria-labelledby="ltr-ukraine-title">
+    <div class="ltr-inner">
+        <p class="ltr-eyebrow">@Localizer["Home.TrustUkraineEyebrow"]</p>
+        <h2 id="ltr-ukraine-title" class="ltr-title">@Localizer["Home.TrustUkraineTitle"]</h2>
+        <ul class="ltr-grid ltr-grid--4" role="list">
+            @foreach (var plate in Ukraine)
+            {
+                @Plate(plate)
+            }
+        </ul>
+
+        <p class="ltr-eyebrow ltr-eyebrow--second">@Localizer["Home.TrustEyebrow"]</p>
+        <h2 class="ltr-title">@Localizer["Home.TrustTitle"]</h2>
+        <ul class="ltr-grid ltr-grid--3" role="list">
+            @foreach (var plate in Conscience)
+            {
+                @Plate(plate)
+            }
+        </ul>
+
+        <div class="ltr-close">
+            <p class="ltr-close-text">@Localizer["Home.TrustCloseText"]</p>
+            <a class="lp-btn lp-btn-ghost ltr-key" href="/pricing">@Localizer["Home.TrustClosePrices"]</a>
+            <a class="lp-btn lp-btn-fill ltr-key" href="@StartHref">@Localizer["Home.TrustCloseStart"]</a>
+        </div>
+    </div>
+</section>
+
+@code {
+    private sealed record TrustPlate(int Number, string Icon, bool Soon);
+
+    // The marks are the board's: only the two alarm / no-power plates are not built yet. The glyphs are the
+    // registry's nearest names to the board's drawn ones.
+    private static readonly TrustPlate[] Ukraine =
+    [
+        new(1, "warning-triangle", true),
+        new(2, "clock", true),
+        new(3, "payment", false),
+        new(4, "online", false),
+    ];
+
+    private static readonly TrustPlate[] Conscience =
+    [
+        new(5, "receipt", false),
+        new(6, "lock", false),
+        new(7, "import", false),
+    ];
+
+    private const string StartHref = "/account/sign-in?mode=register&intent=teach";
+
+    private RenderFragment Plate(TrustPlate plate) => @<li class="ltr-plate">
+        <span class="ltr-glyph"><FlowIcon Name="@plate.Icon" Size="28" Decorative="true" /></span>
+        <span class="ltr-name">@Localizer[$"Home.Trust{plate.Number}Name"]</span>
+        <p class="ltr-text">@if (plate.Soon){<b class="ltr-soon">@Localizer["Home.TrustSoon"]</b>@(" ")}@Localizer[$"Home.Trust{plate.Number}Text"]</p>
+    </li>;
+}

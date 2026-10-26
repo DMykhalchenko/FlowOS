@@ -21,13 +21,14 @@ public sealed class PricingPageTests : FlowOSTestContext
 
         var cut = Render<PricingPage>();
 
-        Assert.Equal(2, cut.FindAll(".pr-tier").Count);
+        Assert.Equal(3, cut.FindAll(".pr-tier").Count);
         Assert.Empty(cut.FindAll(".pr-amount"));
         Assert.Single(cut.FindAll(".pr-soon"));
 
-        // The free tier's capability list is canon copy, not configuration — it renders whether or not
-        // anyone has decided what a paid tier costs.
-        Assert.Equal(6, cut.FindAll(".pr-tier:first-child .pr-cap").Count);
+        // The two free columns' capability lists are canon copy (the boards'), not configuration — they render
+        // whether or not anyone has decided what a paid tier costs.
+        Assert.Equal(4, cut.FindAll(".pr-tier:nth-child(1) .pr-cap").Count);
+        Assert.Equal(4, cut.FindAll(".pr-tier:nth-child(2) .pr-cap").Count);
     }
 
     [Fact]
@@ -44,9 +45,12 @@ public sealed class PricingPageTests : FlowOSTestContext
 
         var cut = Render<PricingPage>();
 
-        Assert.Equal(2, cut.FindAll(".pr-amount").Count);
-        Assert.Contains("490", cut.Markup);
-        Assert.Contains("₴", cut.Markup);
+        // Only the Pro column carries an amount; the two free columns say «безкоштовно» in words, so the
+        // catalogue's configured 0 ₴ for the free tier is not drawn as a price.
+        var amount = Assert.Single(cut.FindAll(".pr-amount"));
+        Assert.Contains("490", amount.TextContent);
+        Assert.Contains("₴", amount.TextContent);
+        Assert.Equal(2, cut.FindAll(".pr-tier-free").Count);
         Assert.Empty(cut.FindAll(".pr-soon"));
     }
 
@@ -65,22 +69,24 @@ public sealed class PricingPageTests : FlowOSTestContext
 
         Assert.Single(cut.FindAll(".pr-soon"));
 
-        // The positive half: the free amount DID render, so the notice above is about the paid tiers
-        // and not about the catalogue having failed to bind at all.
-        Assert.Single(cut.FindAll(".pr-amount"));
+        // The positive half: the free columns DID render («безкоштовно» in words, no configured 0 ₴), so the notice
+        // above is about the paid tier and not about the catalogue having failed to bind at all.
+        Assert.Equal(2, cut.FindAll(".pr-tier-free").Count);
+        Assert.Empty(cut.FindAll(".pr-amount"));
     }
 
-    // Pro names what it builds on instead of re-listing the free rows. Free inherits from nothing and
-    // must carry no such line.
+    // Pro names what it builds on as its first row («Усе з «Без Pro»»), instead of re-listing the free rows.
+    // «Без Pro» builds on nothing and carries no such row.
     [Fact]
-    public void TheProTier_NamesWhatItBuildsOn_AndFreeDoesNot()
+    public void TheProTier_NamesWhatItBuildsOn_AsItsFirstRow_AndFreeDoesNot()
     {
         WireUp(new PricingCatalogueOptions());
 
         var cut = Render<PricingPage>();
 
-        Assert.Single(cut.FindAll(".pr-inherits"));
-        Assert.Empty(cut.FindAll(".pr-tier:first-child .pr-inherits"));
+        var freeName = cut.Find(".pr-tier:nth-child(2) .pr-tier-name").TextContent;
+        Assert.Contains(freeName, cut.FindAll(".pr-tier-pro .pr-cap")[0].TextContent, StringComparison.Ordinal);
+        Assert.DoesNotContain(cut.FindAll(".pr-tier:nth-child(2) .pr-cap"), row => row.TextContent.Contains(freeName, StringComparison.Ordinal));
     }
 
     // #4166 — the shape this issue adds: more than one priced period for the same "pro" key renders as
@@ -101,8 +107,8 @@ public sealed class PricingPageTests : FlowOSTestContext
 
         var cut = Render<PricingPage>();
 
-        // Free tier keeps its single .pr-price line; Pro's three periods render as one stacked list.
-        Assert.Single(cut.FindAll(".pr-tier:first-child .pr-price"));
+        // The free columns carry no price line (words, not an amount); Pro's three periods render as one stacked list.
+        Assert.Empty(cut.FindAll(".pr-tier:not(.pr-tier-pro) .pr-price"));
         Assert.Empty(cut.FindAll(".pr-tier-pro .pr-price"));
         Assert.Single(cut.FindAll(".pr-price-list"));
         Assert.Equal(3, cut.FindAll(".pr-price-option").Count);
@@ -113,7 +119,7 @@ public sealed class PricingPageTests : FlowOSTestContext
 
         // The capability list is not duplicated per period — still exactly the gated-and-usable
         // capabilities (#4894: Shop is gated but not listed, pending #4765 + fiscalization).
-        Assert.Equal(2, cut.FindAll(".pr-tier-pro .pr-cap").Count);
+        Assert.Equal(3, cut.FindAll(".pr-tier-pro .pr-cap").Count);
     }
 
     // A configured merchant is the half an acquirer actually reads. Each row is rendered only when it
@@ -185,9 +191,11 @@ public sealed class PricingPageTests : FlowOSTestContext
 
         var cut = Render<PricingPage>();
 
-        Assert.Equal(2, cut.FindAll(".pr-tier-pro .pr-cap").Count);
-        Assert.Contains("Online payments", cut.Markup, StringComparison.Ordinal);
-        Assert.Contains("Online classes", cut.Markup, StringComparison.Ordinal);
+        Assert.Equal(3, cut.FindAll(".pr-tier-pro .pr-cap").Count);
+        var pro = cut.Find(".pr-tier-pro").TextContent;
+        Assert.Contains("Online payment", pro, StringComparison.Ordinal);
+        Assert.Contains("monobank", pro, StringComparison.Ordinal);
+        Assert.Contains("LiqPay", pro, StringComparison.Ordinal);
 
         // #6960 — Achievements left the Pro promise, and the page must not promise what #6978/DEC-171
         // excludes: recordings, 1:1 booking by availability (#5443), hybrid, automatic rooms.
@@ -196,11 +204,12 @@ public sealed class PricingPageTests : FlowOSTestContext
         Assert.DoesNotContain("hybrid", cut.Find(".pr-tier-pro").TextContent, StringComparison.OrdinalIgnoreCase);
 
         // Pro sells the ONLINE rail only. PaymentProviderRail.IsOnline is false for PrivatBankTerminal
-        // — paying at the studio stays free (owner ruling on the #4337 PR) — so the terminal must be
-        // named on the FREE card and nowhere else. Naming it beside a price would sell a capability
-        // that is not gated, which is the same defect as selling one that is not built.
-        Assert.DoesNotContain("PrivatBank", cut.Find(".pr-tier-pro").TextContent, StringComparison.OrdinalIgnoreCase);
-        Assert.Contains("PrivatBank", cut.Find(".pr-tier:first-child").TextContent, StringComparison.OrdinalIgnoreCase);
+        // — paying at the studio stays free (owner ruling on the #4337 PR) — so the terminal must never be
+        // named beside Pro's price: that would sell a capability that is not gated, which is the same
+        // defect as selling one that is not built. The boards' free column says «payment on the spot»
+        // without naming a terminal (Cap6's wording is not on them; DEC-309 C4 is raised with the owner).
+        Assert.DoesNotContain("PrivatBank", pro, StringComparison.OrdinalIgnoreCase);
+        Assert.Contains("on the spot", cut.Find(".pr-tier:nth-child(2)").TextContent, StringComparison.OrdinalIgnoreCase);
 
         // Shop gates correctly (ShopAdminClient, #3181) but is deliberately absent here (#4894): no
         // tenant can act on the entitlement today — no public storefront (#4765) and a card checkout is
@@ -212,6 +221,38 @@ public sealed class PricingPageTests : FlowOSTestContext
         // these are absent from them rather than the tiers having failed to render.
         Assert.DoesNotContain("White-label", cut.Markup, StringComparison.OrdinalIgnoreCase);
         Assert.DoesNotContain("bookkeeping", cut.Markup, StringComparison.OrdinalIgnoreCase);
+    }
+
+    // #7567 — two lines that are not on the boards stay below the cards because the acquirer reads this page: the platform-billing
+    // scope, and the bounded promise that some capability ships as a separate module outside Pro's price (#5032). They are
+    // not inside any card, so the cards' rows still carry only what the boards draw.
+    [Fact]
+    public void TheAcquirersTwoLines_StayBelowTheCards_AndOutsideThem()
+    {
+        WireUp(new PricingCatalogueOptions());
+
+        var cut = Render<PricingPage>();
+
+        var lines = cut.FindAll(".pr-scope").Select(l => l.TextContent).ToList();
+        Assert.Equal(2, lines.Count);
+        Assert.Contains(lines, l => l.Contains("separate modules", StringComparison.Ordinal));
+        Assert.Empty(cut.FindAll(".pr-tier .pr-scope"));
+    }
+
+    // DEC-309 C5 — the weekly limits are ratified but not built, and the page may not state a limit the product does not
+    // enforce: it says «with a limit» and sends the reader to the catalogue, and no capability row carries a number.
+    [Fact]
+    public void NoLimitIsWrittenByNumber_AndTheCatalogueIsNamedAsTheirSource()
+    {
+        WireUp(new PricingCatalogueOptions());
+
+        var cut = Render<PricingPage>();
+
+        var rows = cut.FindAll(".pr-cap").Select(r => r.TextContent).ToList();
+        Assert.NotEmpty(rows);
+        Assert.DoesNotContain(rows, row => row.Any(char.IsDigit));
+        Assert.Contains(rows, row => row.Contains("with a limit", StringComparison.OrdinalIgnoreCase));
+        Assert.Contains("tariff catalogue", cut.Find(".pr-tier-pro .pr-tier-footnote").TextContent, StringComparison.OrdinalIgnoreCase);
     }
 
     // #4402 — DEC-088's Старт/Бізнес are not tiers of this product: 500/2500/5000 are ONE tier's
@@ -427,13 +468,13 @@ public sealed class PricingPageTests : FlowOSTestContext
 
         var cut = Render<PricingPage>();
 
-        Assert.Equal(2, cut.FindAll(".pr-tier").Count);
+        Assert.Equal(3, cut.FindAll(".pr-tier").Count);
         Assert.Equal(2, cut.FindAll(".pr-price-group").Count);
         Assert.Equal(2, cut.FindAll(".pr-price-for").Count);
         Assert.Equal(6, cut.FindAll(".pr-amount").Count);
 
         // The capabilities are not duplicated per payer — the whole reason this is one card.
-        Assert.Equal(2, cut.FindAll(".pr-tier-pro .pr-cap").Count);
+        Assert.Equal(3, cut.FindAll(".pr-tier-pro .pr-cap").Count);
     }
 
     // With one payer the label would contrast with nothing, and this card carried no such line before the

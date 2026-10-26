@@ -77,7 +77,7 @@ public sealed class MembershipPlansSettingsBodyTests : FlowOSTestContext
 
         cut.WaitForAssertion(() => Assert.Contains("8 visits a month", cut.Markup));
         var row = cut.Find("[role=listitem]").TextContent;
-        Assert.Contains("1200 ₴", row, StringComparison.Ordinal);
+        Assert.Contains("1\u00A0200\u00A0₴", row, StringComparison.Ordinal);
         Assert.DoesNotContain("UAH", row, StringComparison.Ordinal);
     }
 

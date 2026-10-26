@@ -2097,7 +2097,7 @@ public sealed class EventDetailPageTests : FlowOSTestContext
         Assert.Contains("ev-row--price", cut.Markup);
         // #5803 — PublicPriceDisplay ("250 ₴"), not Money.ToDisplay's internal "250.00 UAH": this price
         // is the same one the public class card and booking page show for the same slot.
-        Assert.Contains("250 ₴", cut.Markup);
+        Assert.Contains("250\u00A0₴", cut.Markup);
         Assert.DoesNotContain("UAH", cut.Markup);
         Assert.DoesNotContain("Free", cut.Markup);
     }
@@ -5524,7 +5524,7 @@ public sealed class EventDetailPageTests : FlowOSTestContext
         cut.WaitForAssertion(() => Assert.Contains("ev-payment-label--membership", cut.Markup));
         // #5803 — PublicPriceDisplay's shape ("250 ₴"), not the internal "250.00 UAH" this row
         // regressed to: found live next to this exact «Абонемент» mark.
-        Assert.Contains("250 ₴", cut.Markup);
+        Assert.Contains("250\u00A0₴", cut.Markup);
         Assert.DoesNotContain("UAH", cut.Markup);
     }
 

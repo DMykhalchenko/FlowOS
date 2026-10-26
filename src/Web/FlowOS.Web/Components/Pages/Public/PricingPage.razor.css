@@ -1,90 +1,102 @@
 /* SPDX-License-Identifier: Apache-2.0 */
-/* Canon: docs/ui/pages/pricing/spec.md · mockup: docs/ui/pages/pricing/mockup.html
-   Scoped CSS (CSP #602 — no inline style attributes). Tokens only; no literal colours.
-   Mobile-first: one column, free tier first; side-by-side from 768px. */
+/* Canon: docs/ui/pages/pricing/spec.md · boards: Pricing (1440), PricingPhone (390) — the board is the only visual source (#7567).
+   Scoped CSS (CSP #602 — no inline style attributes). Tokens only; no literal colours: the board's plate, hairline and
+   Pro surface are the tokens below, mixed (--cta-ink 55 %, --sumi 12 %, --sheet-top) — the values read off the board's
+   computed style. Mobile-first: one column in the board's order (Учень, Без Pro, Pro); three columns from 900px. */
 
 .pr {
-    max-width: 900px;
+    max-width: 1440px;
     margin: 0 auto;
-    padding: 32px 20px 80px;
+    padding: 18px 20px 80px;
 }
 
 .pr-head {
-    margin-bottom: 32px;
+    margin-bottom: 22px;
 }
 
 .pr-title {
     font-family: var(--display);
-    font-size: var(--text-2xl);
-    margin: 0 0 10px;
+    font-size: 40px;
+    font-weight: 600;
+    line-height: 1;
+    margin: 0;
 }
 
 .pr-lead {
     color: var(--sumi-2);
-    line-height: 1.65;
-    margin: 0 0 6px;
+    font-size: var(--text-md);
+    line-height: 1.5;
+    margin: 10px 0 0;
     max-width: 62ch;
 }
 
+/* Not on the board (its frame stops at the cards) — kept for the acquirer: platform billing is separate money from a
+   student's payment to the practitioner. Below the cards, where the board has nothing. */
 .pr-scope {
     color: var(--sumi-3);
     font-size: var(--text-sm);
     line-height: 1.6;
-    margin: 0;
+    margin: 0 0 32px;
     max-width: 62ch;
 }
 
 .pr-tiers {
     display: grid;
     grid-template-columns: 1fr;
-    gap: 16px;
+    gap: 14px;
     margin: 0 0 40px;
     padding: 0;
     list-style: none;
 }
 
-@media (min-width: 768px) {
-    .pr-tiers {
-        grid-template-columns: 1fr 1fr;
-    }
-}
-
 .pr-tier {
-    border: 1px solid var(--line-1);
-    border-radius: var(--r-lg);
-    background: var(--paper-1);
-    padding: 24px 20px;
     display: flex;
     flex-direction: column;
+    box-sizing: border-box;
+    padding: 20px;
+    border: 1px solid color-mix(in srgb, var(--sumi) 12%, transparent);
+    border-radius: 22px;
+    background: color-mix(in srgb, var(--cta-ink) 55%, transparent);
 }
 
 .pr-tier-pro {
-    border-color: var(--take);
+    border: 1.5px solid var(--cta-fill);
+    background: var(--sheet-top);
+}
+
+.pr-tier-eyebrow {
+    margin: 0;
+    color: var(--sumi-2);
+    font-size: 12px;
+    font-weight: 700;
+    letter-spacing: 0.12em;
+    text-transform: uppercase;
 }
 
 .pr-tier-name {
     font-family: var(--display);
-    font-size: var(--text-lg);
-    margin: 0 0 4px;
+    font-size: 30px;
+    font-weight: 600;
+    margin: 4px 0 0;
 }
 
-.pr-tier-note {
-    color: var(--sumi-3);
-    font-size: var(--text-sm);
-    margin: 0 0 16px;
+/* «безкоштовно» is the whole price of the two free columns: words, not a configured 0 ₴. */
+.pr-tier-free {
+    margin: 6px 0 0;
+    font-size: var(--text-xl);
+    font-weight: 700;
 }
 
 .pr-price {
     display: flex;
     align-items: baseline;
     gap: 6px;
-    margin: 0 0 20px;
+    margin: 6px 0 0;
 }
 
 .pr-amount {
-    font-size: 32px;
-    font-weight: 600;
-    letter-spacing: -0.01em;
+    font-size: var(--text-xl);
+    font-weight: 700;
 }
 
 .pr-period {
@@ -95,7 +107,7 @@
 /* Pricing by payer (#4572) — practitioner and studio stacks inside ONE card. The label is rendered only
    when a second payer is priced, so a single-payer card keeps the spacing it had before this existed. */
 .pr-price-group {
-    margin: 0 0 16px;
+    margin: 6px 0 0;
 }
 
 .pr-price-for {
@@ -116,7 +128,7 @@
     display: flex;
     flex-direction: column;
     gap: 6px;
-    margin: 0 0 20px;
+    margin: 0;
     padding: 0;
     list-style: none;
 }
@@ -127,36 +139,22 @@
     gap: 6px;
 }
 
-.pr-price-option .pr-amount {
-    font-size: var(--text-xl);
-    font-weight: 600;
-    letter-spacing: -0.01em;
-}
-
-/* The cumulative-ladder line ("Усе зі Старту, плюс:"). Text, not a capability row: it states what the
-   card inherits, so giving it a ✓ glyph would read as one more thing this tier adds. */
-.pr-inherits {
-    margin: 0 0 10px;
-    color: var(--sumi-3);
-    font-size: var(--text-sm);
-}
-
 .pr-caps {
     list-style: none;
-    margin: 0 0 24px;
+    margin: 12px 0 0;
     padding: 0;
-    display: flex;
-    flex-direction: column;
-    gap: 10px;
+    border-top: 1px solid color-mix(in srgb, var(--sumi) 45%, transparent);
 }
 
 .pr-cap {
     display: flex;
     gap: 10px;
     align-items: flex-start;
-    font-size: var(--text-sm);
-    color: var(--sumi-2);
-    line-height: 1.5;
+    padding: 9px 0;
+    border-bottom: 1px solid color-mix(in srgb, var(--sumi) 12%, transparent);
+    font-size: var(--text-md);
+    color: var(--sumi);
+    line-height: 1.4;
 }
 
 /* The check glyph is the affirmative marker, so it carries the accent — but the meaning is in the
@@ -170,17 +168,67 @@
     margin-top: 1px;
 }
 
-/* Sits between the capability list and the key: what Pro does today is above it, and this says the
-   list is expected to grow — without naming an unbuilt capability next to a price. */
-.pr-growing {
-    margin: 0 0 20px;
-    color: var(--sumi-3);
-    font-size: var(--text-sm);
-    line-height: 1.55;
+/* The key follows the list by 18px, as on the boards (a Pro card taller than the others, with its amounts, leaves the free cards'
+   space below their key rather than moving it). The boards draw it as wide as the card,
+   built as `flex: 1 1 0%` inside a flex wrapper (Pricing, PricingPhone — ratified 2026-10-23), so it is built the same way
+   here. component-canon §4 forbids a full-width single-action key; the board wins over the canon for what is drawn
+   (D52-R3), and FullWidthButtonGuardTests is the canon's proxy (`width: 100%`), which this construction does not
+   trip — raised with the owner in #7567 rather than left to the proxy. */
+.pr-cta {
+    display: flex;
+    padding-top: 18px;
 }
 
-.pr-cta {
-    margin-top: auto;
+.pr-cta .lp-btn {
+    flex: 1 1 0%;
+}
+
+.pr-tier-footnote {
+    margin: 10px 0 0;
+    color: var(--sumi-2);
+    font-size: 12px;
+    line-height: 1.45;
+}
+
+@media (min-width: 900px) {
+    .pr {
+        padding: 40px 56px 80px;
+    }
+
+    .pr-head {
+        margin-bottom: 30px;
+    }
+
+    .pr-title {
+        font-size: 60px;
+    }
+
+    .pr-lead {
+        font-size: 18px;
+        margin-top: 12px;
+    }
+
+    .pr-tiers {
+        grid-template-columns: repeat(3, 1fr);
+        gap: 22px;
+    }
+
+    .pr-tier {
+        padding: 24px 26px;
+        border-radius: 24px;
+    }
+
+    .pr-tier-name {
+        font-size: 34px;
+    }
+}
+
+/* The acquirer-facing blocks below the cards keep the reading width they always had; only the cards take the board's frame. */
+.pr-soon,
+.pr-scope,
+.pr-disclose,
+.pr-legal {
+    max-width: 900px;
 }
 
 .pr-soon {

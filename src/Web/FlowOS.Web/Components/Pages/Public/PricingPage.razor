@@ -40,30 +40,32 @@
 @using System.Globalization
 @using FlowOS.Web.Components.Shared
 @using FlowOS.Web.Localization
+@using FlowOS.Web.Payments
 @using FlowOS.Web.Pricing
 @using Microsoft.Extensions.Options
 @inject IStringLocalizer<PublicResource> Localizer
 @inject IOptions<PricingCatalogueOptions> CatalogueOptions
 
 <PageTitle>@Localizer["Pricing.PageTitle"] — FlowOS</PageTitle>
-<HeadContent>
-    <meta name="description" content="@Localizer["Pricing.MetaDescription"]" />
-</HeadContent>
+<PublicPageMeta Title="@($"{Localizer["Pricing.PageTitle"]} — FlowOS")" Description="@Localizer["Pricing.MetaDescription"]" />
 
 <section class="pr" aria-labelledby="pr-title">
     <header class="pr-head">
         <h1 id="pr-title" class="pr-title">@Localizer["Pricing.Title"]</h1>
         <p class="pr-lead">@Localizer["Pricing.Lead"]</p>
-        <p class="pr-scope">@Localizer["Pricing.Scope"]</p>
     </header>
 
     <ul class="pr-tiers">
         @foreach (var tier in Tiers)
         {
-            var priced = Catalogue.FindPayerGroups(tier.Key);
+            var priced = tier.IsPaid ? Catalogue.FindPayerGroups(tier.Key) : [];
             <li class="pr-tier @(tier.IsAccent ? "pr-tier-pro" : null)">
+                <p class="pr-tier-eyebrow">@Localizer[tier.EyebrowKey]</p>
                 <h2 class="pr-tier-name">@Localizer[tier.NameKey]</h2>
-                <p class="pr-tier-note">@Localizer[tier.NoteKey]</p>
+                @if (!tier.IsPaid)
+                {
+                    <p class="pr-tier-free">@Localizer["Pricing.Price.Free"]</p>
+                }
                 @foreach (var group in priced)
                 {
                     <div class="pr-price-group">
@@ -98,12 +100,6 @@
                         }
                     </div>
                 }
-                @if (tier.InheritsKey is not null)
-                {
-                    @* The ladder is cumulative (DEC-088): one line naming the tier below, rather than
-                       re-listing its rows — five inherited rows read as five MORE things. *@
-                    <p class="pr-inherits">@Localizer[tier.InheritsKey]</p>
-                }
                 <ul class="pr-caps" aria-label="@Localizer[tier.CapsAriaKey]">
                     @foreach (var cap in tier.Capabilities)
                     {
@@ -113,13 +109,13 @@
                         </li>
                     }
                 </ul>
-                @if (tier.GrowingKey is not null)
-                {
-                    <p class="pr-growing">@Localizer[tier.GrowingKey]</p>
-                }
                 <div class="pr-cta">
-                    <a class="lp-btn @(tier.IsPrimaryCta ? "lp-btn-primary" : "lp-btn-ghost")" href="@tier.CtaHref">@Localizer[tier.CtaKey]</a>
+                    <a class="lp-btn @(tier.IsAccent ? "lp-btn-fill" : "lp-btn-glass")" href="@tier.CtaHref">@Localizer[tier.CtaKey]</a>
                 </div>
+                @if (tier.FootnoteKey is not null)
+                {
+                    <p class="pr-tier-footnote">@Localizer[tier.FootnoteKey]</p>
+                }
             </li>
         }
     </ul>
@@ -132,6 +128,13 @@
             <p class="pr-soon-text">@Localizer["Pricing.NoPrice"]</p>
         </div>
     }
+
+    @* Not on the board (its frame stops at the cards), kept because the acquirer reads them: platform billing is one thing,
+       a student's payment to the practitioner another (#4402); and Pro's growth is bounded — some advanced capability ships
+       as a separate module outside Pro's price (#5032). The first sat under the lead and the second inside the Pro card
+       before #7567; whether either stays is the owner's call. *@
+    <p class="pr-scope">@Localizer["Pricing.Scope"]</p>
+    <p class="pr-scope">@Localizer["Pricing.Pro.Growing"]</p>
 
     @* The acquirer-facing half (spec §Acquirer-review contract). Every row whose value is not
        configured is OMITTED rather than rendered empty: an empty requisite reads to a reviewer as a
@@ -177,71 +180,63 @@
 </section>
 
 @code {
-    // The capability copy is canon (open-core-boundary-blueprint.md §2), so it lives as resx keys
-    // here rather than as configuration — a studio must not be able to reword what "free" means.
+    // Copy of the three columns is the board's (Pricing / PricingPhone, DEC-309): the capability copy is canon, so it
+    // lives as resx keys here rather than as configuration — a studio must not be able to reword what "free" means.
+    //
+    // WHAT IS ACTUALLY GATED IN SHIPPED CODE: the ONLINE payment rails (Monobank, LiqPay; PaymentProviderRail.IsOnline)
+    // and online classes with a room link are behind Pro; taking money at the studio — cash or a terminal — is free.
+    // No limit is written by NUMBER: the weekly limits are ratified (DEC-231) but not built (QuotaKind is still
+    // OnlineClassesPerMonth), and a capability or limit named beside an amount is a claim the product has to answer for
+    // (DEC-309 C5) — the page says «з лімітом» and sends the reader to the catalogue.
+    //
+    // Shop is deliberately absent (#4894): ShopAdminClient gates correctly, but no tenant can act on the entitlement —
+    // Shop has no public-facing surface (#4765) and a card checkout is refused without a wired fiscalization path
+    // (docs/domain/shop.md:89). Listing a gated-but-unusable capability beside a price is the same defect as listing an
+    // unbuilt one; restore it once both land.
+    private static readonly string[] StudentCapabilities =
+        ["Pricing.Student.Cap1", "Pricing.Student.Cap2", "Pricing.Student.Cap3", "Pricing.Student.Cap4"];
+
     private static readonly string[] FreeCapabilities =
-    [
-        "Pricing.Free.Cap1", "Pricing.Free.Cap2", "Pricing.Free.Cap3", "Pricing.Free.Cap4", "Pricing.Free.Cap5",
-        // Cap6 states the OTHER side of Старт's boundary, and it is the half a reader would otherwise
-        // guess wrong: taking money at the studio — cash, or a PrivatBank terminal — is free. Only the
-        // ONLINE rail is gated (PaymentProviderRail.IsOnline: Monobank/LiqPay true, PrivatBankTerminal
-        // false), by the owner's ruling on the #4337 PR. Without this line «онлайн-оплати» beside 500 ₴
-        // reads as "you must pay to accept card payments at all", which is false.
-        "Pricing.Free.Cap6"
-    ];
+        ["Pricing.Free.Cap1", "Pricing.Free.Cap2", "Pricing.Free.Cap3", "Pricing.Free.Cap4"];
 
-    // WHAT IS ACTUALLY GATED IN SHIPPED CODE — not the open-core blueprint's long-term automation axis
-    // (cross-room scheduling, bookkeeping, analytics, white-label, integrations at scale), which
-    // describes where the kernel/Pro line is DRAWN, not what is behind it yet. The first cut of this
-    // page listed that axis and so advertised five unbuilt capabilities beside a price. A capability
-    // named next to an amount is a claim the product has to answer for, and this page is read by an
-    // acquirer whose job is to ask.
-    //
-    // Cap3 is #4402's real addition: the ONLINE payment-provider connect has been Pro-gated since
-    // #4337 and was never listed, so the page under-sold the tier it was pricing. Online means the
-    // rail, not payment acceptance — PaymentProviderRail.IsOnline is true for Monobank and LiqPay and
-    // FALSE for PrivatBank's «Термінал», because paying at the studio stays free (owner ruling on the
-    // #4337 PR). That is why the free card names the terminal and this one does not.
-    //
-    // Shop is deliberately absent (#4894): ShopAdminClient gates correctly, but no tenant can act on
-    // the entitlement — Shop has no public-facing surface (#4765) and a card checkout is refused
-    // without a wired fiscalization path (docs/domain/shop.md:89). Listing a gated-but-unusable
-    // capability beside a price is the same defect as listing an unbuilt one; restore it once both land.
-    private static readonly string[] ProCapabilities = ["Pricing.Pro.Cap3", "Pricing.Pro.Cap2"];
+    private static readonly string[] ProCapabilities = ["Pricing.Pro.CapAll", "Pricing.Pro.CapPayments", "Pricing.Pro.CapUnlimited"];
 
-    // The canon tiers. Two, because there is one paid subscription (#4402) — its three amounts are
-    // periods, rendered inside this one card by the #4166 stacked list.
+    // Three columns — Учень · Без Pro · Pro — of which only Pro is priced (one paid subscription, #4402): its amounts are
+    // PERIODS inside this one card, from `PricingCatalogueOptions`, never fixed in the markup (D23-R1). The two free columns
+    // say «безкоштовно» in words; the catalogue's configured 0 ₴ for the free tier is a fact about the kernel, not a price.
     //
-    // Only the free card carries the primary key: this page is ANONYMOUS, so it has nobody to charge.
-    // A checkout exists (#4477) but is in-app and entitlement-aware; pointing the paid card at it would
-    // send a visitor to a sign-in redirect wearing a checkout's clothes. Their next step is to register.
+    // Only the Pro key is solid: «Активувати Pro» is the one primary action on the page. This page is ANONYMOUS, so it has
+    // nobody to charge: a checkout exists (#4477) but is in-app and entitlement-aware, and the key leads to /bring-flowos,
+    // as the paid card's did before the boards.
     private static readonly TierView[] Tiers =
     [
-        new("free", "Pricing.Free.Name", "Pricing.Free.Note", "Pricing.Free.CapsAria", "Pricing.Free.PeriodsAria",
-            InheritsKey: null, FreeCapabilities, IsPaid: false, IsAccent: false, IsPrimaryCta: true,
-            "Pricing.Cta.Free", "/account/sign-in?mode=register&intent=teach", GrowingKey: null),
+        new("student", "Pricing.Student.Eyebrow", "Pricing.Student.Name", "Pricing.Student.CapsAria", "",
+            StudentCapabilities, IsPaid: false, IsAccent: false,
+            "Pricing.Student.Cta", "/practitioners?intent=learn", FootnoteKey: null),
 
-        new("pro", "Pricing.Pro.Name", "Pricing.Pro.Note", "Pricing.Pro.CapsAria", "Pricing.Pro.PeriodsAria",
-            "Pricing.Pro.Inherits", ProCapabilities, IsPaid: true, IsAccent: true, IsPrimaryCta: false,
-            "Pricing.Cta.Pro", "/bring-flowos", "Pricing.Pro.Growing"),
+        new("free", "Pricing.Provider.Eyebrow", "Pricing.Free.Name", "Pricing.Free.CapsAria", "",
+            FreeCapabilities, IsPaid: false, IsAccent: false,
+            "Pricing.Free.Cta", "/account/sign-in?mode=register&intent=teach", FootnoteKey: null),
+
+        new("pro", "Pricing.Provider.Eyebrow", "Pricing.Pro.Name", "Pricing.Pro.CapsAria", "Pricing.Pro.PeriodsAria",
+            ProCapabilities, IsPaid: true, IsAccent: true,
+            "Pricing.Pro.Cta", "/bring-flowos", "Pricing.Pro.Footnote"),
     ];
 
     private sealed record TierView(
         string Key,
+        string EyebrowKey,
         string NameKey,
-        string NoteKey,
         string CapsAriaKey,
+        // Empty for a column with no catalogue price: it never renders a period list.
         string PeriodsAriaKey,
-        string? InheritsKey,
         IReadOnlyList<string> Capabilities,
-        // Paid rather than "not free": the free tier's configured 0 ₴ is a fact about the kernel, not
-        // a price announcement, so it must not satisfy the «ціни оголосимо» notice on its own.
+        // Paid rather than "not free": only a paid column reads the catalogue for amounts.
         bool IsPaid,
         bool IsAccent,
-        bool IsPrimaryCta,
         string CtaKey,
         string CtaHref,
-        string? GrowingKey);
+        string? FootnoteKey);
 
     private PricingCatalogueOptions Catalogue => CatalogueOptions.Value;
 
@@ -309,13 +304,14 @@
     // currency we do not have a symbol for.
     private static string FormatAmount(PricingPlanOption plan)
     {
+        if (string.Equals(plan.Currency, "UAH", StringComparison.OrdinalIgnoreCase))
+            return PublicPriceDisplay.Format((long)decimal.Round(plan.Amount!.Value * 100m));
+
         var amount = plan.Amount!.Value.ToString(
             plan.Amount.Value == decimal.Truncate(plan.Amount.Value) ? "N0" : "N2",
             CultureInfo.CurrentCulture);
 
-        return string.Equals(plan.Currency, "UAH", StringComparison.OrdinalIgnoreCase)
-            ? $"{amount} ₴"
-            : $"{amount} {plan.Currency}";
+        return $"{amount} {plan.Currency}";
     }
 
     // An unrecognised period renders nothing rather than echoing raw config at a user.

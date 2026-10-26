@@ -1,0 +1,45 @@
+using Bunit;
+using FlowOS.Web.Components.Shared;
+using FlowOS.Web.SEO;
+using Microsoft.AspNetCore.Components;
+using Microsoft.AspNetCore.Components.Web;
+using Microsoft.Extensions.DependencyInjection;
+using Xunit;
+
+namespace FlowOS.Tests.Component;
+
+// #8554 — a public page with no image of its own must still ship a canonical and a share card. The
+// canonical drops the query so an ad landing with utm_* parameters is one URL to a crawler.
+public sealed class PublicPageMetaTests : FlowOSTestContext
+{
+    [Fact]
+    public void EmitsCanonicalWithoutQuery_AndTheDefaultShareCard()
+    {
+        JSInterop.Mode = JSRuntimeMode.Loose;
+        Services.GetRequiredService<NavigationManager>().NavigateTo("/pricing?utm_source=ads#plans");
+
+        var cut = RenderMeta("Тарифи — FlowOS", "Опис тарифів");
+
+        cut.WaitForAssertion(() =>
+        {
+            var canonical = cut.Find("link[rel='canonical']").GetAttribute("href");
+            Assert.EndsWith("/pricing", canonical);
+            Assert.StartsWith("http", canonical);
+            Assert.Equal(canonical, cut.Find("meta[property='og:url']").GetAttribute("content"));
+            Assert.EndsWith(SocialImage.DefaultPath, cut.Find("meta[property='og:image']").GetAttribute("content"));
+            Assert.Equal("summary_large_image", cut.Find("meta[name='twitter:card']").GetAttribute("content"));
+            Assert.Equal("Опис тарифів", cut.Find("meta[name='description']").GetAttribute("content"));
+        });
+    }
+
+    private IRenderedComponent<IComponent> RenderMeta(string title, string description) =>
+        Render(builder =>
+        {
+            builder.OpenComponent<HeadOutlet>(0);
+            builder.CloseComponent();
+            builder.OpenComponent<PublicPageMeta>(1);
+            builder.AddComponentParameter(2, nameof(PublicPageMeta.Title), title);
+            builder.AddComponentParameter(3, nameof(PublicPageMeta.Description), description);
+            builder.CloseComponent();
+        });
+}

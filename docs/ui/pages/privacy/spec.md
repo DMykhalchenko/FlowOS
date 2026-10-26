@@ -142,3 +142,5 @@ case the sentence requires, separate from the document titles.
   The legal links therefore land on the auth screen and the landing footer, not in a shared footer.
   When a universal public footer lands, the legal links belong there too — the same note the cookie
   spec already makes about its own re-entry point.
+
+- **SEO:** `<PageTitle>` + `<PublicPageMeta>` (description, canonical without query, `og:*` and the default share card; #8554); copy from `PublicResource`.

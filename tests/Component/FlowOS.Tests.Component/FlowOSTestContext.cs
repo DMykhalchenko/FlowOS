@@ -274,6 +274,8 @@ public abstract class FlowOSTestContext : BunitContext
         Services.AddSingleton<IConfiguration>(new ConfigurationBuilder().Build());
         // #7293 — pages build their absolute public links from this; the real one is registered in Program.cs.
         Services.AddSingleton<FlowOS.Web.Presentation.IPublicOrigin, FlowOS.Web.Presentation.PublicOriginProvider>();
+        // #8450 — VerifyEmailPage opens the address the confirm endpoint sealed; the real provider is registered by Identity.
+        Services.AddSingleton<Microsoft.AspNetCore.DataProtection.IDataProtectionProvider>(new Microsoft.AspNetCore.DataProtection.EphemeralDataProtectionProvider());
 
         // #5976 — SignInPage words an operator's lock with the support contact /contacts publishes, through
         // this resolver. Default: no merchant data and no origin configured, i.e. the «Contacts page» fallback

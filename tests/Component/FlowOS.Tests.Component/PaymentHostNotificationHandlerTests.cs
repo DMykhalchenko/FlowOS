@@ -314,7 +314,7 @@ public sealed class PaymentHostNotificationHandlerTests
 
         Assert.NotEmpty(built.Attempted);
         Assert.All(built.Attempted, a => Assert.Equal("Олена Коваль", a.Parameters["Name"]));
-        Assert.All(built.Attempted, a => Assert.Equal("500 ₴", a.Parameters["Price"]));
+        Assert.All(built.Attempted, a => Assert.Equal("500\u00A0₴", a.Parameters["Price"]));
     }
 
     // A payment the repository cannot find must not throw either — the row may have been purged, and an

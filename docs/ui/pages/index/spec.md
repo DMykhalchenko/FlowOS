@@ -342,7 +342,9 @@ same weight. The owner ruled that the teacher is the primary audience (`docs/pro
 DEC-094) and that the student and the host get visible secondary entries, not three equal CTAs. This
 section is the hero that ruling produces. `component-canon.md` §3a governs the fill.
 
-> **#6688 (owner ruling 2026-09-30, on staging):** the three keys are frosted glass. The primary is
+> **Superseded by #8453 (the boards win, owner 2026-10-21):** the landing's keys are the boards' pair — `.lp-btn-fill` is the solid `--cta-fill` / `--cta-ink` pill (48px, padding 0 16, radius 24, 14/700), `.lp-btn-glass` the transparent plate with a 1px hairline of `--sumi` at 25 % (same box, same type); hover and press mix toward black / ink, no shadow. Measured computed against `LandingHero`, `LandingPhoneHero`, `LandingTrust` at 390 and 1440, both themes. The anonymous header key is the boards' «Увійти» text pill (`.lp-nav-signin`: 42px / 14/700 at ≥600px, 36px / 13/700 on a phone, hairline at 30 %); the signed-in key stays the home icon.
+>
+> **#6688 (owner ruling 2026-09-30, on staging, retired by #8453):** the three keys are frosted glass. The primary is
 > green-tinted glass, and the two role entries are clear glass (`.lp-btn-glass`, §3a's `--key-glass`)
 > rather than ghost text keys, so all three read as keys and differ in colour only. The owner chose the
 > material from a three-way mock (nav-dock `--dock`, a denser frost, and this lighter frost).
@@ -407,12 +409,12 @@ block keeps the #6672 router (`Home.HeroPrimary` + `Home.RoleEntry*`).
 | Slogan `h1`, 34px / 64px, 500 | `.lp-hero h1` | `Home.HeroTitle` «Твої знання. Твої люди. Твоя Довіра.» |
 | Rule | `.lp-hero-rule` | 80px / 120px |
 | Subtitle: two versions, one shown per width | `.lp-hero-lede-phone` / `.lp-hero-lede-desk` | `Home.HeroLedePhone(+Strong)` / `Home.HeroLede(+Strong)` — D51-L1 |
-| Primary, §3a fill → teacher registration | `.lp-btn-fill` | `Home.HeroStart` «Почати безкоштовно» (the #6693 note on the suffix is superseded by D35) |
-| Second key, §3a glass → learn door | `.lp-btn-glass` | `Home.HeroFind` «Знайти заняття» → `/practitioners?intent=learn` |
+| Primary, the board's solid pill (#8453) → teacher registration | `.lp-btn-fill` | `Home.HeroStart` «Почати безкоштовно» (the #6693 note on the suffix is superseded by D35) |
+| Second key, the board's outlined pill (#8453) → learn door | `.lp-btn-glass` | `Home.HeroFind` «Знайти заняття» → `/practitioners?intent=learn` |
 | Three roles: rows on the phone, cards from 880px — a name, a line, «→» (phone) / «Для … →» (desktop); **no role caption** («знання / гостинність / допитливість» are off the boards, owner 2026-10-24) | `.lp-hero-roles` / `.lp-hero-role` | `Home.HeroRole{Teacher,Space,Student}{,Sub,Go}` — the lines are the boards': «Ведіть своїх учнів де завгодно» · «Наповнюйте зали й розклад» · «Знайдіть своє заняття й своїх людей» |
 
 - The role rows lead to the role's own screen below (`#lp-role-teacher|space|student`, set on `.lrs`).
-- The keys are the canon glass keys, not the board's flat drawing of them (§3a is the key material).
+- The keys are the boards' pair (#8453); the §3a glass material is retired on the landing.
 - **Not in this slice:** the landing menu of the board (Викладачам · Просторам · Учням · Напрями · Можливості · Ціни) and
   the absence of the small wordmark above the first screen — both belong to the shared `LandingLayout` (#8389).
 
@@ -446,8 +448,7 @@ have, so each element of the screen sets its own. The space phone marks «пов
 
 - The glyphs are the registry's nearest (`trust` for the shield, `schedule`, `membership`, `guide`, `website`, `collaboration`):
   the board draws a few of its own (a browser-code, a dollar circle, a swap pair).
-- The landing's keys (`.lp-btn-fill`, `.lp-btn-glass` — the hero) are the §3a glass keys, not the boards' solid 14/700 pill;
-  only the role screens' key is the board's. The landing's own key style is a separate finding.
+- The landing's keys (`.lp-btn-fill`, `.lp-btn-glass`) are the boards' 14/700 pill since #8453, as the role screens' key is.
 - Hall rental has **two live modes** (owner, 2026-10-25): a one-off booking of free hours is hourly (`RentalTerms`, DEC-228:
   a 30-minute step, the evening window), and a long arrangement («ведіть у нас по вівторках») is a `HostLease` (DEC-098):
   a temporary host role for a term, a fixed price per class. Nothing is derived from one to the other and nothing is
@@ -1402,9 +1403,21 @@ line) — so «raised» was already false and nothing moved vertically.
 |---|---|
 | W20-01 First screen | A large `FlowWordmark` in the centre, the slogan «Твої знання. Твої люди. Твоя Довіра.» as the heading, a line, the subtitle with «FlowOS не бере відсотка з ваших оплат», two actions «Почати безкоштовно» / «Знайти заняття», three role cards (знання · гостинність · допитливість). No wordmark in the first screen's menu; no triskelion. |
 | W20-02…04 Roles | A promise heading, a paragraph, «Що відкривається» (six blocks with an icon), one action, a product screen in a phone — the «Як зараз → Як з FlowOS» comparison is off the boards (owner 2026-10-24). |
-| W20-05 Можливості | 18 tools from **one source with a readiness mark**; unshipped ones dashed with «незабаром». |
+| W20-05 Можливості | 18 tools from **one source with a readiness mark**; unshipped ones dashed with «незабаром». Built by #7688 layer 1/4: `LandingTools` over `LandingToolCatalogue` (one list: number, glyph, `Soon`); texts `Home.Tool{N}Name/Text` (uk, en). Desktop (≥900px): six columns of plates, the unbuilt ones dashed with the mark beside the glyph; phone: a list of 44px rows with the name only, the first 14 (board LandingPhoneFeatures) — its «Усі 18 →» is a state the board does not draw (no destination, no opened list), so it is not built. The seven marks (Тривога й умови, Магазин, Заміна ведучого, Розмови, Огляд і попит, Доступи, Імпорт учнів) are bound by DOM on both boards, which agree. |
 | W20-06 Україна і Довіра | «Заняття відбуваються — навіть коли все навколо ні»; «Інструмент із совістю»; the footer with the wordmark, the slogan and the documents. |
 | W20-07…09 | The phone: first screen, «Викладачам», «Можливості» as one column. |
 | W20-10 | `/pricing` — see DEC-309 and the pricing spec. |
 
 **Hazard list additions (DEC-308).** In addition to the list above, the copy may **not** say: that the alarm rule, a shelter, a generator, Starlink or a shower are shown before a booking (not built — «незабаром»); «поруч» or a map for a student; that the shop sells (until #5950); online card payment without «з Pro»; a weekly limit as a fact of the product (not enforced yet); «дані не продаємо» until the privacy policy says so; an open code or a public repository; a replacement of a leader, conversations, an overview with demand, access roles and an import of students as shipped.
+
+## «Зроблено для України» + «Довіра» (LandingTrust, #7688 layer 2/4)
+
+Board `LandingTrust` (1440): eyebrow + title, four plates (Під час тривоги · Без світла — both «Незабаром.» —
+Українські оплати · Українською), the second eyebrow «Довіра» + «Інструмент із совістю», three plates (Підписка,
+не відсоток · Люди — не товар · Дані можна забрати), and the closing pair — the free line, «Ціни» (`/pricing`),
+«Почати безкоштовно». `Components/Shared/LandingTrust.razor`, sitting after «Можливості» (`LandingTools`) and before
+the final block. The readiness marks are the board's and live in the component's data, so a plate that ships changes
+one flag. **There is no phone board for this section** (`нет доски: / · Україна + Довіра · телефон`, posted in the
+team chat), so under 1024px the component draws nothing rather than invent a layout; the glyphs are the registry's
+nearest names to the board's drawn ones. The «30 днів» of «Дані можна забрати» is D35's wording of the erasure/export
+window the privacy-request queue works to.

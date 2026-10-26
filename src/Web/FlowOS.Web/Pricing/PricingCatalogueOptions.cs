@@ -225,6 +225,14 @@ public sealed class PricingMerchantOptions
     // Tax treatment stated rather than inferred, e.g. "Без ПДВ (єдиний податок, 3 група)".
     public string? TaxNote { get; set; }
 
+    // #7595 / DEC-327 — the platform's Telegram support bot: a username («flowos_support_bot», with or
+    // without «@») or a full t.me link. Empty = the row is omitted, like every other row here.
+    public string? SupportBot { get; set; }
+
+    // Where «Відгук про FlowOS» leads. A path of this site by default; kept here so /contacts has one
+    // source for every way to reach the operator instead of a second place to edit.
+    public string FeedbackUrl { get; set; } = "/feedback";
+
 }
 
 // Surfaces WHICH rule failed. A gate that only says "invalid configuration" sends the next person
