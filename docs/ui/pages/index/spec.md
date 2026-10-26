@@ -1417,7 +1417,5 @@ Board `LandingTrust` (1440): eyebrow + title, four plates (Під час три�
 не відсоток · Люди — не товар · Дані можна забрати), and the closing pair — the free line, «Ціни» (`/pricing`),
 «Почати безкоштовно». `Components/Shared/LandingTrust.razor`, sitting after «Можливості» (`LandingTools`) and before
 the final block. The readiness marks are the board's and live in the component's data, so a plate that ships changes
-one flag. **There is no phone board for this section** (`нет доски: / · Україна + Довіра · телефон`, posted in the
-team chat), so under 1024px the component draws nothing rather than invent a layout; the glyphs are the registry's
-nearest names to the board's drawn ones. The «30 днів» of «Дані можна забрати» is D35's wording of the erasure/export
+one flag. **Phone: board `LandingPhoneTrust`** (390, ratified via #8566, based on `LandingTrust`, `LandingPhoneFeatures`, `LandingPhoneHero`): the same seven plates in one column (plate names 24px, glyphs 28px, title 32px), and the closing card with its two keys stacked, «Почати безкоштовно» first, then «Ціни». The component is phone-first CSS with a `min-width: 1024px` block for the desktop board; the DOM keeps the desktop order («Ціни», then the main key) and the phone reverses it with `column-reverse`. The glyphs are the registry's nearest names to the board's drawn ones. The «30 днів» of «Дані можна забрати» is D35's wording of the erasure/export
 window the privacy-request queue works to.
