@@ -80,6 +80,92 @@ public sealed class ReassignAttendanceParticipantSubjectsOnMergePersistenceTests
         }
     }
 
+    // #8661 — a clock-opened class names the teacher as conductor and lays no teacher part, so the retired
+    // account is found on the occurrence through Conductor alone.
+    [Fact]
+    public async Task Merge_RepointsTheRetiredAccountWhoIsOnlyTheConductor()
+    {
+        await using (var ctx = new AttendanceDbContext(Options()))
+            await ctx.Database.MigrateAsync();
+
+        var survivorAccountId = Guid.NewGuid();
+        var retiredAccountId = Guid.NewGuid();
+        var retired = TrustSubjectRef.From(PlatformActorId.From(retiredAccountId));
+        var survivor = TrustSubjectRef.From(PlatformActorId.From(survivorAccountId));
+        var host = TrustSubjectRef.From(PlatformActorId.New());
+        var tenantId = TenantId.New();
+        Guid occurrenceId;
+
+        await using (var ctx = new AttendanceDbContext(Options()))
+        {
+            var occurrence = ActOccurrence.OpenOnSchedule(
+                tenantId, SlotId.New(), host, DateTimeOffset.UtcNow.AddHours(1), conductor: retired);
+            ctx.ActOccurrences.Add(occurrence);
+            await ctx.SaveChangesAsync();
+            occurrenceId = occurrence.Id.Value;
+        }
+
+        await using (var ctx = new AttendanceDbContext(Options()))
+        {
+            await new ReassignAttendanceParticipantSubjectsOnMergeHandler(new ActOccurrenceRepository(ctx))
+                .HandleAsync(
+                    new ReassignAttendanceParticipantSubjectsOnMergeCommand(survivorAccountId, retiredAccountId),
+                    CancellationToken.None);
+        }
+
+        await using (var ctx = new AttendanceDbContext(Options()))
+        {
+            var reloaded = await new ActOccurrenceRepository(ctx)
+                .FindAsync(new ActOccurrenceId(occurrenceId), tenantId, CancellationToken.None);
+            Assert.NotNull(reloaded);
+            Assert.Equal(survivor, reloaded!.Conductor);
+        }
+    }
+
+    // The per-row conflict is two PARTS of one person in one roster; a retired conductor with no part has
+    // nothing to collide with, so the occurrence is not skipped even when the survivor holds a part there.
+    [Fact]
+    public async Task Merge_RepointsTheRetiredConductor_WhenTheSurvivorHoldsAPartInTheSameOccurrence()
+    {
+        await using (var ctx = new AttendanceDbContext(Options()))
+            await ctx.Database.MigrateAsync();
+
+        var survivorAccountId = Guid.NewGuid();
+        var retiredAccountId = Guid.NewGuid();
+        var retired = TrustSubjectRef.From(PlatformActorId.From(retiredAccountId));
+        var survivor = TrustSubjectRef.From(PlatformActorId.From(survivorAccountId));
+        var host = TrustSubjectRef.From(PlatformActorId.New());
+        var tenantId = TenantId.New();
+        Guid occurrenceId;
+
+        await using (var ctx = new AttendanceDbContext(Options()))
+        {
+            var occurrence = ActOccurrence.OpenOnSchedule(
+                tenantId, SlotId.New(), host, DateTimeOffset.UtcNow.AddHours(1), conductor: retired);
+            occurrence.RecordStudentPresent(survivor, recordedBy: retired, CommitKind.Booked);
+            ctx.ActOccurrences.Add(occurrence);
+            await ctx.SaveChangesAsync();
+            occurrenceId = occurrence.Id.Value;
+        }
+
+        await using (var ctx = new AttendanceDbContext(Options()))
+        {
+            await new ReassignAttendanceParticipantSubjectsOnMergeHandler(new ActOccurrenceRepository(ctx))
+                .HandleAsync(
+                    new ReassignAttendanceParticipantSubjectsOnMergeCommand(survivorAccountId, retiredAccountId),
+                    CancellationToken.None);
+        }
+
+        await using (var ctx = new AttendanceDbContext(Options()))
+        {
+            var reloaded = await new ActOccurrenceRepository(ctx)
+                .FindAsync(new ActOccurrenceId(occurrenceId), tenantId, CancellationToken.None);
+            Assert.NotNull(reloaded);
+            Assert.Equal(survivor, reloaded!.Conductor);
+            Assert.Equal(survivor, Assert.Single(reloaded.Parts, p => p.Role == ActRole.Student).RecordedBy);
+        }
+    }
+
     [Fact]
     public async Task Merge_RunTwiceAcrossFreshContexts_IsIdempotent()
     {

@@ -266,13 +266,15 @@ public sealed class ActOccurrenceRepository : IActOccurrenceRepository
         return rows.Select(r => new OpenOccurrenceRef(r.Id.Value, r.TenantIdOrNull?.Value)).ToList();
     }
 
-    // #6092, DEC-137 §4 — same no-TenantId reasoning as CountConductedBySubjectAsync above. Sealed and
+    // #6092, DEC-137 §4 — same no-TenantId reasoning as CountConductedBySubjectAsync above. The subject is
+    // found as a part's subject, as the one who laid a part (RecordedBy) or as the conductor (#8661). Sealed and
     // Abandoned occurrences are excluded by construction: a Sealed act is a published record (out of
     // scope for this step) and an Abandoned one asserts nothing about who was present.
     public async Task<IReadOnlyList<ActOccurrence>> FindOpenOrClosingByParticipantSubjectAsync(TrustSubjectRef subject, CancellationToken cancellationToken)
         => await Aggregates
             .Where(o => (o.Status == OccurrenceStatus.Open || o.Status == OccurrenceStatus.Closing)
-                && o.Parts.Any(p => p.Subject == subject))
+                && (o.Conductor == subject
+                    || o.Parts.Any(p => p.Subject == subject || p.RecordedBy == subject)))
             .ToListAsync(cancellationToken)
             .ConfigureAwait(false);
 
