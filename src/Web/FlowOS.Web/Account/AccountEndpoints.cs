@@ -2014,6 +2014,7 @@ public static class AccountEndpoints
 
     private static async Task<IResult> HandleVerifyEmail(
         UserManager<FlowOSUser> userManager,
+        IDataProtectionProvider dataProtection,
         string? userId,
         string? token)
     {
@@ -2025,9 +2026,13 @@ public static class AccountEndpoints
             return Results.Redirect("/account/verify-email?failed=true");
 
         var result = await userManager.ConfirmEmailAsync(user, token);
-        return result.Succeeded
-            ? Results.Redirect("/account/verify-email?success=true")
-            : Results.Redirect("/account/verify-email?failed=true");
+        if (!result.Succeeded)
+            return Results.Redirect("/account/verify-email?failed=true");
+
+        return user.Email is { Length: > 0 } address
+            ? Results.Redirect(
+                $"/account/verify-email?success=true&{VerifiedEmailAddress.QueryKey}={Uri.EscapeDataString(VerifiedEmailAddress.Seal(dataProtection, address))}")
+            : Results.Redirect("/account/verify-email?success=true");
     }
 
     private static Task<IResult> HandleGoogleChallenge(

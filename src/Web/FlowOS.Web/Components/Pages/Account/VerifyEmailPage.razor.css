@@ -14,14 +14,20 @@
         color: var(--sumi-2);
     }
 
-    .verify-ok {
-        padding: 12px 14px;
-        border-radius: 6px;
-        background: var(--take-lo, rgba(94,122,63,.08));
-        border: 1px solid var(--take-line, rgba(94,122,63,.25));
-        color: var(--take-ink, #4b6132);
-        font-family: var(--sans);
-        font-size: 13px;
+    /* The confirmed sentence: 16/1.45 on the phone board, 14/1.45 on DeskVerifyEmail (≥ 768px, the layout's split). */
+    @media (min-width: 768px) {
+        .verify-form .verify-lead {
+            font-size: 14px;
+        }
+
+        /* DeskVerifyEmail: the sentence sits 10px under the title and the key 22px under the sentence — no row gap. */
+        .verify-form--confirmed {
+            gap: 0;
+        }
+
+        .verify-form--confirmed ::deep .auth-submit {
+            margin-top: 22px;
+        }
     }
 
     .verify-error {
