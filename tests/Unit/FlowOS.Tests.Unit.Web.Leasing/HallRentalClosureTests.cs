@@ -4,6 +4,8 @@ using FlowOS.BuildingBlocks.Domain.Tenancy;
 using FlowOS.Modules.Leasing.Application.Queries;
 using FlowOS.Modules.Leasing.Domain.HostLeases;
 using FlowOS.Modules.Leasing.Domain.Rentals;
+using FlowOS.Modules.Scheduling.Application.Queries;
+using FlowOS.Modules.Scheduling.Domain.Entities;
 using FlowOS.Modules.Scheduling.Domain.ValueObjects;
 using FlowOS.Web.Leasing;
 using NSubstitute;
@@ -21,10 +23,15 @@ public sealed class HallRentalClosureTests
 
     private readonly IRentalTermsRepository _terms = Substitute.For<IRentalTermsRepository>();
     private readonly IHallRentalRequestRepository _requests = Substitute.For<IHallRentalRequestRepository>();
+    private readonly ILeasedHostGrantRepository _grants = Substitute.For<ILeasedHostGrantRepository>();
     private readonly TenantId _studio = TenantId.New();
     private readonly HallId _hall = HallId.New();
 
-    private HallRentalClosure Closure() => new(_terms, _requests);
+    private HallRentalClosure Closure() => new(_terms, _requests, _grants);
+
+    private void GivenLiveGrant(bool any) =>
+        _grants.ListForHallAsync(_studio, _hall, Start, End, Arg.Any<CancellationToken>()).Returns(Task.FromResult<IReadOnlyList<LeasedHostGrant>>(
+            any ? [LeasedHostGrant.Project(Guid.NewGuid(), _studio, PlatformActorId.New(), _hall, 0, Start.AddDays(-1), End.AddDays(1), Now)] : []));
 
     private void GivenTerms(bool ownScheduleWins) =>
         _terms.ResolveAsync(_studio, _hall.Value, Arg.Any<CancellationToken>()).Returns(
@@ -47,6 +54,7 @@ public sealed class HallRentalClosureTests
     [Fact]
     public async Task OwnScheduleNotWinning_AndAConfirmedRental_ClosesTheWindow()
     {
+        GivenLiveGrant(any: true);
         GivenTerms(ownScheduleWins: false);
         GivenConfirmedRental(any: true);
 
@@ -57,6 +65,7 @@ public sealed class HallRentalClosureTests
     [Fact]
     public async Task OwnScheduleNotWinning_ButNoConfirmedRental_LeavesTheWindowOpen()
     {
+        GivenLiveGrant(any: true);
         GivenTerms(ownScheduleWins: false);
         GivenConfirmedRental(any: false);
 
@@ -66,6 +75,7 @@ public sealed class HallRentalClosureTests
     [Fact]
     public async Task OwnScheduleWinning_NeverClosesTheWindow_AndDoesNotEvenLookForRentals()
     {
+        GivenLiveGrant(any: true);
         GivenTerms(ownScheduleWins: true);
         GivenConfirmedRental(any: true);
 
@@ -76,8 +86,22 @@ public sealed class HallRentalClosureTests
     [Fact]
     public async Task AHallWithNoTerms_IsNeverClosed()
     {
+        GivenLiveGrant(any: true);
         _terms.ResolveAsync(_studio, _hall.Value, Arg.Any<CancellationToken>()).Returns((RentalTerms?)null);
 
         Assert.False(await Closure().IsClosedByRentalAsync(_studio, _hall, Start, End, CancellationToken.None));
+    }
+
+    // DEC-098 — the common case: no grant of the hall meets the window, so nothing can be rented there and Leasing is not read at all (the terms schema need not even exist).
+    [Fact]
+    public async Task AWindowNoGrantMeets_IsOpen_WithoutAskingLeasing()
+    {
+        GivenLiveGrant(any: false);
+        GivenTerms(ownScheduleWins: false);
+        GivenConfirmedRental(any: true);
+
+        Assert.False(await Closure().IsClosedByRentalAsync(_studio, _hall, Start, End, CancellationToken.None));
+        await _terms.DidNotReceiveWithAnyArgs().ResolveAsync(default, default, default);
+        await _requests.DidNotReceiveWithAnyArgs().ListConfirmedOverlappingAsync(default, default, default, default, default, default);
     }
 }
