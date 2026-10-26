@@ -3568,12 +3568,6 @@ If you didn't create this account, you can ignore this message.</value>
   <data name="Legal.SeeAlso.RefundPolicy" xml:space="preserve">
     <value>Read the Refund Policy</value>
   </data>
-  <data name="Legal.KindPublicOffer" xml:space="preserve">
-    <value>Public Offer</value>
-  </data>
-  <data name="Legal.KindRefundPolicy" xml:space="preserve">
-    <value>Refund Policy</value>
-  </data>
   <data name="Legal.MetaDescription" xml:space="preserve">
     <value>{0} — the current version of the FlowOS platform document: terms, rights and obligations of the parties.</value>
   </data>

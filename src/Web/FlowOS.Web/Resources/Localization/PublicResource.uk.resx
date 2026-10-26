@@ -3571,12 +3571,6 @@
   <data name="Legal.SeeAlso.RefundPolicy" xml:space="preserve">
     <value>Читати Політику повернення коштів</value>
   </data>
-  <data name="Legal.KindPublicOffer" xml:space="preserve">
-    <value>Публічна оферта</value>
-  </data>
-  <data name="Legal.KindRefundPolicy" xml:space="preserve">
-    <value>Політика повернення коштів</value>
-  </data>
   <data name="Legal.MetaDescription" xml:space="preserve">
     <value>{0} — чинна редакція документа платформи FlowOS: умови, права й обов’язки сторін.</value>
   </data>
