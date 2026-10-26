@@ -206,8 +206,9 @@
     // say «безкоштовно» in words; the catalogue's configured 0 ₴ for the free tier is a fact about the kernel, not a price.
     //
     // Only the Pro key is solid: «Активувати Pro» is the one primary action on the page. This page is ANONYMOUS, so it has
-    // nobody to charge: a checkout exists (#4477) but is in-app and entitlement-aware, and the key leads to /bring-flowos,
-    // as the paid card's did before the boards.
+    // nobody to charge: a checkout exists (#4477) but is in-app and entitlement-aware, so the key leads to the sign-in door and the
+    // person finds «Налаштування → Підписка» in the app (owner 2026-10-26). /bring-flowos is the request «bring FlowOS to my space»
+    // (DEC-312), not an activation of Pro, so it is not this key's target.
     private static readonly TierView[] Tiers =
     [
         new("student", "Pricing.Student.Eyebrow", "Pricing.Student.Name", "Pricing.Student.CapsAria", "",
@@ -220,7 +221,7 @@
 
         new("pro", "Pricing.Provider.Eyebrow", "Pricing.Pro.Name", "Pricing.Pro.CapsAria", "Pricing.Pro.PeriodsAria",
             ProCapabilities, IsPaid: true, IsAccent: true,
-            "Pricing.Pro.Cta", "/bring-flowos", "Pricing.Pro.Footnote"),
+            "Pricing.Pro.Cta", "/account/sign-in", "Pricing.Pro.Footnote"),
     ];
 
     private sealed record TierView(
