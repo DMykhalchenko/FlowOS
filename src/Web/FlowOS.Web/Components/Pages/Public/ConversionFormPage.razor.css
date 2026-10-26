@@ -369,12 +369,12 @@
 }
 
 .rq-field input:focus {
-    outline: none;
     border-bottom-color: var(--take);
 }
 
 .rq-field input:focus-visible {
-    outline: none;
+    outline: var(--focus-ring);
+    outline-offset: 2px;
 }
 
 .rq-field.err input {
