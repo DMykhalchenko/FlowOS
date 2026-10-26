@@ -1,6 +1,8 @@
 // SPDX-License-Identifier: Apache-2.0
 using FlowOS.BuildingBlocks.Application.Errors;
 using FlowOS.BuildingBlocks.Domain.Platform;
+using FlowOS.BuildingBlocks.Domain.Tenancy;
+using FlowOS.Modules.Attendance.Application.Commands;
 using FlowOS.Modules.Attendance.Domain.Events;
 using FlowOS.Modules.Practitioner.Application.Commands;
 using FlowOS.Modules.Practitioner.Application.Queries;
@@ -36,22 +38,33 @@ internal static class TrustEligibilityLedgerComposer
     // config (DEC-027 forward-only weighting).
     private const string WeightVersion = "neutral-v1";
 
-    public static async Task AppendAsync(
+    // #8662 — an edge is marked composed on its occurrence only once its append has TAKEN it: appended, or withheld
+    // by the sanctioned weight rule. An infrastructure exception or any other domain refusal leaves the edge
+    // unmarked, so ActOccurrence.PendingLedgerEdges offers it again on the host's next sealed-roster reopen
+    // (SettleTrustLedgerEdgesHandler). Marked in the seal's own save, such an edge was lost for good. The residual
+    // window is the reverse one: an append that landed and a mark that then failed re-offers the edge, and the ledger
+    // has no idempotency key for it yet (occurrence + edge — a Practitioner decision, #8662).
+    public static async Task ComposeAsync(
         IServiceProvider sp,
+        TenantId tenant,
         IReadOnlyList<TrustEdgeEligibilityRaised> raised,
         CancellationToken cancellationToken)
     {
         foreach (var eligibility in raised)
         {
-            await AppendOneAsync(sp, eligibility.From, eligibility.To, eligibility.EdgeKind, cancellationToken)
-                .ConfigureAwait(false);
+            if (!await AppendOneAsync(sp, eligibility.From, eligibility.To, eligibility.EdgeKind, cancellationToken).ConfigureAwait(false))
+                continue;
+
+            await sp.GetRequiredService<MarkLedgerEdgesComposedHandler>().HandleAsync(
+                new MarkLedgerEdgesComposedCommand(tenant, eligibility.OccurrenceId, [eligibility]), cancellationToken).ConfigureAwait(false);
         }
     }
 
     // The ledger written is always the higher-order subject's (To — Teacher or Host, per the event's
     // own doc comment); From is carried on the entry only as provenance (Subjects), matching
     // AppendActEntryCommand's Actor/Signaller convention in GrantPorukaHandler.
-    private static async Task AppendOneAsync(
+    // True when the ledger took the edge (appended or sanction-withheld), false when it refused it for any other reason.
+    private static async Task<bool> AppendOneAsync(
         IServiceProvider sp,
         AttendanceTrustSubjectRef from,
         AttendanceTrustSubjectRef to,
@@ -90,15 +103,19 @@ internal static class TrustEligibilityLedgerComposer
                     Role: practitionerRole,
                     EdgeKind: practitionerEdgeKind),
                 cancellationToken).ConfigureAwait(false);
+            return true;
         }
         catch (InvalidOperationException ex) when (ex.Message == "trust.weight_not_configured_for_act")
         {
-            // Sanctioned withhold — see TrustReflectionClient.AppendToTrustLedgerAsync's own comment.
+            // Sanctioned withhold — see TrustReflectionClient.AppendToTrustLedgerAsync's own comment. Never retried.
+            return true;
         }
         catch (InvalidOperationException ex) when (DomainErrorLocalizer.IsDomainErrorCode(ex.Message))
         {
             // Any other domain refusal on this mirrored append must not crash the circuit — the seal
-            // or self-attest that raised the eligibility already succeeded and is the source of truth.
+            // or self-attest that raised the eligibility already succeeded and is the source of truth. The edge
+            // stays unmarked and is offered again on the next settlement.
+            return false;
         }
     }
 }
