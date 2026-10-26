@@ -21,7 +21,7 @@ public sealed class ProviderTokenExposureTests
     [Fact]
     public void TheAggregateAsAWhole_PrintedOrEventedNeverCarriesTheToken()
     {
-        var now = DateTimeOffset.UtcNow;
+        var now = new DateTimeOffset(2026, 10, 26, 9, 0, 0, TimeSpan.Zero);
         var method = StoredPaymentMethod.Save(
             TenantId.New(), PaymentClientId.ForCrmClient(Guid.NewGuid()), PaymentProvider.Monobank,
             new ProviderToken(Secret), "hash-1", new MaskedCardDisplay("Visa", "1902", null, null), now);

@@ -43,7 +43,7 @@ file sealed class CountingStoredPaymentMethodRepository(IEnumerable<StoredPaymen
 // #2369 — erasing a client erases their stored card tokens and nothing else; the rows survive as an audit record.
 public sealed class EraseStoredPaymentTokensHandlerTests
 {
-    private static readonly DateTimeOffset Now = DateTimeOffset.UtcNow;
+    private static readonly DateTimeOffset Now = new DateTimeOffset(2026, 10, 26, 9, 0, 0, TimeSpan.Zero);
     private static readonly TenantId Tenant = TenantId.New();
 
     private static StoredPaymentMethod Method(TenantId tenant, PaymentClientId client, string hash) =>

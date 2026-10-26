@@ -9,7 +9,7 @@ namespace FlowOS.Tests.Unit.Payments.Domain;
 // call site passes through.
 public sealed class PaymentRefundOwedReasonTests
 {
-    private static readonly DateTimeOffset Now = DateTimeOffset.UtcNow;
+    private static readonly DateTimeOffset Now = new DateTimeOffset(2026, 10, 26, 9, 0, 0, TimeSpan.Zero);
 
     private static Payment Completed()
     {

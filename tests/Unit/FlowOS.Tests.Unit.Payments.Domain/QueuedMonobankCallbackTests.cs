@@ -8,7 +8,7 @@ namespace FlowOS.Tests.Unit.Payments.Domain;
 // INV-PAY-021 — a held callback leaves Pending exactly once; Replayed, Expired and VerificationFailed are final.
 public sealed class QueuedMonobankCallbackTests
 {
-    private static readonly DateTimeOffset Now = DateTimeOffset.UtcNow;
+    private static readonly DateTimeOffset Now = new DateTimeOffset(2026, 10, 26, 9, 0, 0, TimeSpan.Zero);
 
     private static QueuedMonobankCallback Pending() =>
         QueuedMonobankCallback.Received(
