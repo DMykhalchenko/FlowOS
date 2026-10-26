@@ -488,6 +488,7 @@ public abstract class FlowOSTestContext : BunitContext
         Services.AddScoped<FlowOS.Web.CRM.ICrmAdminClient, NullCrmAdminClient>();
         // #8286 — the client card reads the person's attendance beside the card; a context that does not care gets none, which is a card without that row.
         Services.AddScoped<FlowOS.Web.CRM.IClientVisitsClient, NullClientVisitsClient>();
+        Services.AddScoped<FlowOS.Web.CRM.IClientCardFactsClient, NullClientCardFactsClient>();
 
         // #2981 — CreateSlotPage injects IPaymentProviderConnectionsClient to decide whether a free class
         // should carry the "online prepay will not be offered" note. Registered HERE rather than in that
@@ -831,6 +832,13 @@ public abstract class FlowOSTestContext : BunitContext
         public Task<IReadOnlyList<FlowOS.Modules.Booking.Application.Queries.BookingDto>> GetSlotBookingsAsync(
             TenantId tenantId, Guid slotId, CancellationToken cancellationToken)
             => Task.FromResult<IReadOnlyList<FlowOS.Modules.Booking.Application.Queries.BookingDto>>([]);
+    }
+
+    private sealed class NullClientCardFactsClient : FlowOS.Web.CRM.IClientCardFactsClient
+    {
+        public Task<FlowOS.Web.CRM.ClientCardFacts> GetAsync(
+            FlowOS.BuildingBlocks.Domain.Tenancy.TenantId tenantId, FlowOS.Modules.CRM.Application.Queries.ClientDto client, CancellationToken cancellationToken)
+            => Task.FromResult(FlowOS.Web.CRM.ClientCardFacts.None);
     }
 
     private sealed class NullClientVisitsClient : FlowOS.Web.CRM.IClientVisitsClient

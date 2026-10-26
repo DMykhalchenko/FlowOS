@@ -87,6 +87,28 @@ public sealed class CrmClientDetailTests : FlowOSTestContext
         Assert.Empty(without.FindAll("[data-row=visits]"));
     }
 
+    // D25-S3: the rows after «Відвідування» — each only when the person has it; a null part is no row, never a placeholder.
+    [Fact]
+    public void TheNextPaymentsAndLearningRows_AreDrawnFromTheFacts_AndAbsentWithout()
+    {
+        var facts = new ClientCardFacts(
+            new ClientNextClass(Visit.AddDays(3), "Mat Pilates", "Камерний зал"),
+            new ClientLastPayment(120_000, Visit.AddDays(-4)),
+            new ClientLearning("Основи віньяси", 4, 6, IsCompleted: false));
+        var with = Render<CrmClientDetail>(p => p.Add(c => c.Card, MakeCard("Active", false)).Add(c => c.Facts, facts));
+        var without = Render<CrmClientDetail>(p => p.Add(c => c.Card, MakeCard("Active", false)).Add(c => c.Facts, ClientCardFacts.None));
+
+        Assert.Equal("Mat Pilates · Камерний зал", with.Find("[data-row=next] .cc-row-sub").TextContent.Trim());
+        Assert.Contains("12:00", with.Find("[data-row=next] .cc-row-main").TextContent);
+        Assert.Contains("1", with.Find("[data-row=payments] .cc-row-main").TextContent);
+        Assert.Contains("₴", with.Find("[data-row=payments] .cc-row-main").TextContent);
+        Assert.Equal("Основи віньяси", with.Find("[data-row=learning] .cc-row-main").TextContent.Trim());
+        Assert.Equal("step 4 of 6", with.Find("[data-row=learning] .cc-row-sub").TextContent.Trim());
+        Assert.Empty(without.FindAll("[data-row=next]"));
+        Assert.Empty(without.FindAll("[data-row=payments]"));
+        Assert.Empty(without.FindAll("[data-row=learning]"));
+    }
+
     // «Учень · ходить з березня»: the first attended class names the month; no visit, no «з».
     [Fact]
     public void TheEyebrow_NamesTheMonthOfTheFirstVisit_AndIsPlainForSomeoneWhoNeverCame()

@@ -7078,4 +7078,22 @@
   <data name="ConversionLeadQueue.ErrStepOutOfOrder" xml:space="preserve">
     <value>Цей крок зараз неможливий — оновіть список.</value>
   </data>
+  <data name="ClientCard.RowNext" xml:space="preserve">
+    <value>Наступне</value>
+  </data>
+  <data name="ClientCard.RowPayments" xml:space="preserve">
+    <value>Оплати</value>
+  </data>
+  <data name="ClientCard.RowLearning" xml:space="preserve">
+    <value>Навчання</value>
+  </data>
+  <data name="ClientCard.PaymentLast" xml:space="preserve">
+    <value>останнє {0}</value>
+  </data>
+  <data name="ClientCard.LearningStep" xml:space="preserve">
+    <value>крок {0} з {1}</value>
+  </data>
+  <data name="ClientCard.LearningDone" xml:space="preserve">
+    <value>пройдено</value>
+  </data>
 </root>

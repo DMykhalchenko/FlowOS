@@ -3,8 +3,8 @@
    The head: «Учень · ходить з <місяць>», the avatar and the name, the primary action («Написати», or «Запросити в FlowOS» for a person with no account).
    Then the rows of what is known — «Абонемент», «Відвідування» — the block «Звідки в списку» (D27-S6) and the note that the owner and the administrators
    see. On a wide screen the foot carries «Ще · Записати на заняття» (no dock there); on a phone the dock keeps «Назад · Записати».
-   NOT here yet, by the rule «no reader → the part stays out»: «Наступне», «Оплати», «Навчання» (no per-client readers), «Подзвонити» and «телефон розкрито»
-   (the contact-disclosure model, DEC-153) — and the Контакт section stays as it was, so that no way to reach a person is dropped in silence.
+   «Наступне», «Оплати», «Навчання» are the card's other rows (layer 7b, IClientCardFactsClient) — each only when the person has it.
+   NOT here yet, by the rule «no reader → the part stays out»: «Подзвонити» and «телефон розкрито» (the contact-disclosure model, DEC-153) — and the Контакт section stays as it was, so that no way to reach a person is dropped in silence.
    Trust is NEVER shown (invariant: довіра never exposed on client card). *@
 @using FlowOS.Web.CRM
 @using System.Globalization
@@ -88,6 +88,39 @@
                 <span class="cc-row-body">
                     <span class="cc-row-main">@visits.Visits.ToString(CultureInfo.CurrentCulture)</span>
                     <span class="cc-row-sub">@Localizer["ClientCard.VisitsLast", DayText(visits.LastVisitUtc)]</span>
+                </span>
+            </div>
+        }
+        @* «Наступне» (D25-S3): the soonest class ahead and where it is. No class ahead → no row. *@
+        @if (Facts?.Next is { } next)
+        {
+            <div class="cc-row" data-row="next">
+                <span class="cc-row-key">@Localizer["ClientCard.RowNext"]</span>
+                <span class="cc-row-body">
+                    <span class="cc-row-main">@NextWhen(next.StartUtc)</span>
+                    <span class="cc-row-sub">@(next.HallName is { } hall ? $"{next.Title} · {hall}" : next.Title)</span>
+                </span>
+            </div>
+        }
+        @* «Оплати»: the last sum received and its day — never «борг» (D25-W1). *@
+        @if (Facts?.LastPayment is { } payment)
+        {
+            <div class="cc-row" data-row="payments">
+                <span class="cc-row-key">@Localizer["ClientCard.RowPayments"]</span>
+                <span class="cc-row-body">
+                    <span class="cc-row-main">@Localizer["ClientCard.PaymentLast", Money(payment.Kopecks)]</span>
+                    <span class="cc-row-sub">@DayLabel(DateOnly.FromDateTime(StudioTime.ToDisplay(payment.AtUtc).DateTime))</span>
+                </span>
+            </div>
+        }
+        @* «Навчання»: the plan and the step; the host reads it only for a person with an account (D25-K6). *@
+        @if (Facts?.Learning is { } learning)
+        {
+            <div class="cc-row" data-row="learning">
+                <span class="cc-row-key">@Localizer["ClientCard.RowLearning"]</span>
+                <span class="cc-row-body">
+                    <span class="cc-row-main">@learning.PlanTitle</span>
+                    <span class="cc-row-sub">@(learning.IsCompleted ? Localizer["ClientCard.LearningDone"] : Localizer["ClientCard.LearningStep", learning.Step, learning.Total])</span>
                 </span>
             </div>
         }
@@ -238,6 +271,8 @@
     [Parameter] public Func<string?, Task<string?>>? SaveNote { get; set; }
     // #8286 — the attendance of this person (the same read as the «Учні» table), or null when they never came or the read failed: the row is then absent, never a zero.
     [Parameter] public ClientVisitSummary? Visits { get; set; }
+    // #8286 layer 7b — «Наступне», «Оплати», «Навчання»; null (or a null part) = that row is absent.
+    [Parameter] public ClientCardFacts? Facts { get; set; }
     // #8286 — the origin and the day the relationship began, for «Звідки в списку». Null origin = unknown = no block.
     [Parameter] public string? Origin { get; set; }
     [Parameter] public DateTimeOffset? RelationshipStartedAt { get; set; }
@@ -299,6 +334,14 @@
         var day = StudioTime.ToDisplay(moment);
         return day.ToString(day.Year == StudioTime.Today.Year ? "ddd, d MMM" : "ddd, d MMM yyyy", CultureInfo.CurrentCulture);
     }
+
+    // «вт, 13 жовт. · 10:00»: the day as the visits row writes it, then the studio's clock.
+    private string NextWhen(DateTimeOffset start) => $"{DayText(start)} · {StudioTime.ToDisplay(start).ToString("HH:mm", CultureInfo.CurrentCulture)}";
+
+    // «1 200 ₴»: whole hryvnias without the kopecks, as the board writes it; a part of a hryvnia keeps its two digits.
+    private static string Money(long kopecks) => kopecks % 100 == 0
+        ? (kopecks / 100).ToString("N0", CultureInfo.GetCultureInfo("uk-UA")) + " ₴"
+        : FlowOS.Web.Payments.AdminMoneyDisplay.Format(kopecks);
 
     private string DayLabel(DateOnly date)
     {
