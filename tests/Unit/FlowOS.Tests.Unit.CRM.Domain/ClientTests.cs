@@ -310,9 +310,21 @@ public sealed class ClientTests
         Assert.True(client.IsErased);
         Assert.Equal("[erased]", client.FirstName);
         Assert.Equal("[erased]", client.LastName);
-        Assert.Equal("erased@flowos.invalid", client.Email);
+        Assert.Equal($"erased+{client.Id.Value:N}@flowos.invalid", client.Email);
         Assert.Null(client.Phone);
         Assert.Single(client.DomainEvents.OfType<ClientDataErased>());
+    }
+
+    [Fact]
+    public void Erase_GivesTwoClientsOfOneTenantDistinctEmails()
+    {
+        var first = Client.Create(Tenant, "Ana", "Doe", "ana@example.com", gdprConsentGiven: true);
+        var second = Client.Create(Tenant, "Bob", "Roe", "bob@example.com", gdprConsentGiven: true);
+
+        first.Erase(new DateTimeOffset(2026, 10, 26, 12, 0, 0, TimeSpan.Zero));
+        second.Erase(new DateTimeOffset(2026, 10, 26, 12, 0, 0, TimeSpan.Zero));
+
+        Assert.NotEqual(first.Email, second.Email);
     }
 
     [Fact]

@@ -385,7 +385,8 @@ public sealed class Client : ITenantOwned, IHasDomainEvents
 
         FirstName = "[erased]";
         LastName = "[erased]";
-        Email = "erased@flowos.invalid";
+        // Per-client: uq_clients_tenant_email is unique on (tenant_id, email), so a shared literal fails the second erase.
+        Email = $"erased+{Id.Value:N}@flowos.invalid";
         Phone = null;
         LinkedActorId = null;
         IsErased = true;
