@@ -543,9 +543,9 @@ This is a source of truth for:
 ### INV-BKG-004
 - Context: Booking
 - Aggregate: Booking
-- Rule: Cancellation must respect cancellation window policy.
+- Rule: Cancellation must respect cancellation window policy. DEC-274 item 2 (#7474): that refusal now binds the system and host callers only. The participant's own cancellation (`allowAfterWindowWithoutRefund`) is accepted after the window while the class has not begun — the payment is kept (`BookingCancelled.WithoutRefund`), the seat goes to the queue, nothing is refunded; once the class has begun it is refused with `booking.class_already_started`. A membership visit is not touched either way: it is consumed at the seal of the occurrence (`SealedVisitConsumptionAdapter`), never at booking or cancellation, so a cancellation has nothing to return.
 - Severity: High
-- Error Code: `booking.cancellation_window_expired`
+- Error Code: `booking.cancellation_window_expired`, `booking.class_already_started`
 
 ### INV-BKG-005
 - Context: Booking
@@ -565,6 +565,19 @@ This is a source of truth for:
   door — and never taken from a request body.
 - Severity: Medium
 - Error Code: `booking.waitlist_not_offered_for_individual`
+
+### INV-BKG-007
+- Context: Booking
+- Aggregate: WaitlistEntry
+- Rule: AUD-BOOK-002 / #8667 — a client who holds an active booking (any status but `Cancelled`) for the slot
+  does not join that slot's waitlist: the client already has a seat, and a queue place could only end in
+  `booking.duplicate_active_booking` on the accept path after another client was passed over.
+  `WaitlistEntry.Join` refuses it (`bookerHasActiveBooking`); `JoinWaitlistHandler` resolves the fact with
+  `IBookingRepository.HasActiveBookingForSlotAsync`, so the student, staff and API doors all get it. Ruled
+  2026-10-26 (STOP 1). Promotion skipping an already-booked queued client, and removing a `Queued` entry when its
+  client books, are NOT part of this rule.
+- Severity: High
+- Error Code: `booking.duplicate_active_booking`
 
 ---
 
@@ -636,7 +649,7 @@ This is a source of truth for:
 ### INV-ACT-008
 - Context: Attendance — walk-in ledger credit (DEC-149)
 - Aggregate: ActOccurrence
-- Rule: A dormant walk-in (INV-ACT-007) raises no `TrustEdgeEligibilityRaised` at the seal or on a post-seal presence change, so neither the host's nor the teacher's ledger is credited for it. When it wakes, its edges become eligible again: at the seal if it woke before, via `CorroborateWalkInAfterSeal` if the walk-in confirms after, and through deferred settlement (`PendingLedgerEdges` / `ReconcileLedgerEligibilities`) if its own payment settles after the seal. Each edge is composed at most once.
+- Rule: A dormant walk-in (INV-ACT-007) raises no `TrustEdgeEligibilityRaised` at the seal or on a post-seal presence change, so neither the host's nor the teacher's ledger is credited for it. When it wakes, its edges become eligible again: at the seal if it woke before, via `CorroborateWalkInAfterSeal` if the walk-in confirms after, and through deferred settlement (`PendingLedgerEdges` / `ReconcileLedgerEligibilities`) if its own payment settles after the seal. Each edge is composed at most once, and an edge stays pending until the ledger has taken it (#8662): the seal and the self-attest handlers do not record it as composed; the composing layer does (`MarkLedgerEdgesComposed`), edge by edge, after `TrustLedger.AppendActEntry` appended it or the weight rule withheld it. An append that failed — an exception, a domain refusal — leaves the edge pending for the host's next sealed-roster reopen (`ReconcileLedgerEligibilities`). Not covered: a mark that fails after its append landed re-offers that edge, and the ledger has no idempotency key (occurrence + edge) to absorb it — a Practitioner decision.
 - Severity: High
 - Error Code: —
 
@@ -646,6 +659,13 @@ This is a source of truth for:
 - Rule: A non-fulfilment the HOST recorded (`NonFulfilmentSource.Host` — a roster no-show or a `HostResolvePresence(…, NotFulfilled, …)` ruling) is the host's word, and no self-attestation of the participant overturns it, before the seal or after: `ConfirmOwnPresence` and `SelfAttestAfterSeal` refuse it, and `TrySelfAttestFromOnlineJoin` writes nothing (it answers `false`, being a consumer's entry point). The host may change their own ruling with `HostResolvePresence`. The asymmetry is deliberate: the host overriding a participant's own word is allowed and raises `PresenceDisputed`, while the participant overriding the host's ruling of absence is not, and raises no dispute — there is no participant→host dispute state. A non-fulfilment of any other provenance (`Timeout`, `SelfDeclared`) is not the host's word: the participant may still correct a `Timeout` one after the seal (`SelfAttestAfterSeal`), and confirm a `SelfDeclared` one before it. `DeclineOwnPresence` after a host ruling of presence is not covered by this rule.
 - Severity: High
 - Error Code: `act.non_fulfilment_not_self_correctable`
+
+### INV-ACT-010
+- Context: Attendance — concurrent writers (#8652, AUD-ATT-002)
+- Aggregate: ActOccurrence
+- Rule: Two writers that both change the occurrence row cannot both commit (a writer that only inserts child rows — a part, a signal — leaves the row, and so its version, untouched and is not covered): the row carries a Postgres `xmin` row version, so the second `SaveChanges` is refused instead of overwriting the first, and the events it staged (`OccurrenceSealed`, `AttendanceMarked`, `TrustEdgeEligibilityRaised`) never reach the outbox. `IActOccurrenceRepository.SaveChangesAsync` names the refusal `act.occurrence_conflict`; the two seal handlers (`SealActOccurrenceHandler`, `TimeoutSealActOccurrenceHandler`) run once more from a fresh load, where the aggregate's own guard answers against the winner's state (`act.occurrence_already_sealed`). So a double «Завершити» in two tabs, or the host against `OccurrenceTimeoutService`, seals once and the host-side ledger append runs once. Not covered: an idempotency key on `TrustLedger.AppendActEntry` (occurrence + edge) — a Practitioner decision, separate from this rule.
+- Severity: High
+- Error Code: `act.occurrence_conflict`
 
 ---
 
@@ -741,7 +761,7 @@ This is a source of truth for:
 
 ### INV-PAY-005
 - Context: Payments
-- Aggregate: StoredPaymentMethod (target — DEC-067, not yet implemented, #2296)
+- Aggregate: StoredPaymentMethod (DEC-067, #2296; display shape enforced by `StoredPaymentMethod.Save`, #8694, INV-PAY-027)
 - Rule: Raw PAN, CVV, and full card expiry must never be accepted as domain input or persisted — only a provider-opaque token and a masked display (brand/last4/expiry) may be stored.
 - Severity: Critical
 - Error Code: `payment_method.raw_card_data_forbidden`
@@ -878,6 +898,7 @@ This is a source of truth for:
 - Note: `RawBodyCipherText` is encrypted via `ICredentialEncryptionService` keyed to the same `ConnectionOwner` the credential itself resolves against — a wallet-creation callback's body carries the same card token `INV-PAY-010` already protects one call away, and a queue table is not a lower bar for the identical secret.
 - Note: Bounded by the replay sweep's own `MaxAge`, independent of `PaymentExpiryWorker`'s TTL — a payee that never reconnects accumulates no more than one queued row per callback kind, aged out as `Expired` rather than retried forever (mirrors INV-PAY-016's `ReconcileMonobankInvoicesCommand` bounding, #5073). The clock is set once, at first capture, and is never reset by a redelivery.
 - Note (#5887 review): a queued row is marked `Replayed` only once its payment write actually commits — a lost concurrency race on both the first attempt and its one bounded retry leaves the row `Pending` for the next sweep tick rather than recording a false success, because unlike the live handler's equivalent branch (where monobank's own redelivery or the independent status sweep is still coming) this callback is the only place the fact is held.
+- Note (#8695): a terminal row holds no body. `MarkReplayed`, `MarkExpired` and `MarkVerificationFailed` clear `RawBodyCipherText` and `XSignBase64` (to empty strings, no schema change) in the same transition — once nothing can replay a row, the ciphertext of a body that can carry the wallet card token (`INV-PAY-010`) has no purpose, and `MaxAge` bounds retries, not retention. Rows that went terminal before this change keep their ciphertext until separately cleared. Covered by `QueuedMonobankCallbackTests`.
 
 ### INV-PAY-022
 - Context: Payments (enforced in the Web composition layer — `SelfServiceBookingCheckout`, `EventDetailClient`, `BookingPage.razor`; door register in `src/Web/FlowOS.Web/Payments/BookingPaymentFlow.cs`, #6336)
@@ -916,6 +937,13 @@ This is a source of truth for:
 - Error Code: `payment.order_already_settled`, `payment.order_voided`, `payment.order_lapsed`, `payment.order_refunded`, `payment.order_attempt_expired`, `payment.reminder_too_soon`, `payment.reminder_requester_required`
 - Note: The 24 h interval and the "every attempt expired" refusal are the author's choices, not owner rulings - to be confirmed. The automatic sweep (`PaymentReminderSweeper`) has its own schedule and does not count against this limit. The limit is a read followed by a write, so `RemindToPayHandler` takes a per-order advisory lock (`IOrderRepository.LockSubjectAsync`) before it reads; two requests at the same moment take turns, and exactly one asks (tested against PostgreSQL, 8 concurrent requests x 3 rounds). The order is read in the host's own tenant (the tenant comes from the session), so another studio's host reaches nothing.
 
+### INV-PAY-027
+- Context: Payments (enforced — `StoredPaymentMethod.Save`, #8694; AUD-PAYM-004; the shape rule of INV-PAY-005)
+- Rule: The masked display a stored payment method is saved with is a mask, never card data: `Brand` is not blank, `Last4` is **2 to 4 characters**, and an expiry, when present, has a month 1-12 and a year 2000-2100. Anything else is refused at `Save`, before the row exists.
+- Severity: Critical
+- Error Code: `payment_method.raw_card_data_forbidden`
+- Note: Two characters is allowed on purpose: LiqPay's `sender_card_mask2` yields a two-character suffix, Monobank's `maskedPan` a four-character one, and both callers fall back to the `"0000"` placeholder when the mask is missing. The author's choice, not an owner ruling: the rule bounds length, it does not require digits, so a provider mask that ends in a non-digit still saves. Before this, only `display_last4 varchar(4)` stopped a full number, as an unhandled `DbUpdateException` after the aggregate had accepted it.
+
 ### INV-PAY-028
 - Context: Payments (enforced — `Payment.RequireChargeKind`, `Payment.CreateRefundAttempt`, `Payment.CreateRecordedRefund`, `ConfirmTerminalChargeHandler`, #8692; AUD-PAYM-001/002)
 - Aggregate: Payment
@@ -941,6 +969,20 @@ This is a source of truth for:
 - Rule: Notification must use valid configured channel and template.
 - Severity: High
 - Error Code: `notification.channel_not_configured`
+
+### INV-NTF-003
+- Context: Notifications
+- Aggregate: NotificationRequest
+- Rule: `Undeliverable` is terminal. A request marked undeliverable (no address on the channel) is never moved back to `Failed`: `MarkFailed` on it is refused (returns `false`, no state change, no `NotificationFailed` event), so `WillRetry` stays `false` and the row is never re-polled for delivery. (#8683)
+- Severity: Medium
+- Error Code: none (refusal returns `false`)
+
+### INV-NTF-004
+- Context: Notifications
+- Aggregate: NotificationPreference, PlatformNotificationPreference
+- Rule: A Transactional notification type (`NotificationTaxonomy.Classify(type).IsOptOutable == false`) is always-on and cannot be opted out of. The handlers derive "mandatory" from the taxonomy, so a caller's `IsMandatory: false` cannot lift it; the caller flag can only add a restriction. Nothing is stored on refusal. Opting back in (enabled) stays allowed.
+- Severity: Medium
+- Error Code: `notification.preference_update_denied`
 
 ---
 

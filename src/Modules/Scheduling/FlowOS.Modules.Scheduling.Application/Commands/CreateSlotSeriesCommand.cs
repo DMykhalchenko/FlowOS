@@ -180,11 +180,8 @@ public sealed class CreateSlotSeriesHandler
         var duration = command.EndUtc - command.StartUtc;
         var slots = new List<ScheduleSlot>();
 
-        for (var i = 0; i < MaxOccurrences; i++)
+        foreach (var start in StartsOf(command.StartUtc, command.Frequency, command.OccurrenceCount, command.UntilUtc, _zone?.Zone))
         {
-            if (command.OccurrenceCount is int c && i >= c)
-                break;
-
             // Anchor-relative, not chained: each occurrence is computed from the ORIGINAL start, not
             // from the previous occurrence. A monthly series anchored on the 31st chained through
             // AddMonths(1) repeatedly clamps into September (30 days) and NEVER recovers — every later
@@ -192,9 +189,6 @@ public sealed class CreateSlotSeriesHandler
             // original day each time only clamps where the calendar actually forces it (Sep 31 → 30)
             // and recovers on the next long month (Oct 30 → 31), matching what a host who picked "the
             // 31st" actually meant. Found live: deterministic, not flaky — reproduces every August.
-            var start = Advance(command.StartUtc, command.Frequency, i, _zone?.Zone);
-            if (command.UntilUtc is DateTimeOffset u && start > u)
-                break;
 
             // #3352 — each generated occurrence is checked individually: a series can span months, and an
             // occurrence three weeks in may collide with something booked after the series was started.
@@ -261,6 +255,27 @@ public sealed class CreateSlotSeriesHandler
         await _repository.SaveChangesAsync(cancellationToken).ConfigureAwait(false);
 
         return [.. slots.Select(ScheduleSlotDto.From)];
+    }
+
+    // The starts a series will have: anchor-relative, ended by the count, else by the until-date, at most MaxOccurrences. The one rule — the save walks it and so does the
+    // indicator «Ліміт» in the wizard, so what the indicator calls a taken week is the week the save refuses.
+    public static IReadOnlyList<DateTimeOffset> StartsOf(
+        DateTimeOffset anchor, RecurrenceFrequency frequency, int? occurrenceCount, DateTimeOffset? untilUtc, TimeZoneInfo? zone)
+    {
+        var starts = new List<DateTimeOffset>();
+        for (var i = 0; i < MaxOccurrences; i++)
+        {
+            if (occurrenceCount is int c && i >= c)
+                break;
+
+            var start = Advance(anchor, frequency, i, zone);
+            if (untilUtc is DateTimeOffset until && start > until)
+                break;
+
+            starts.Add(start);
+        }
+
+        return starts;
     }
 
     // Anchor-relative: occurrence i is computed from the ORIGINAL anchor, never from occurrence i-1.

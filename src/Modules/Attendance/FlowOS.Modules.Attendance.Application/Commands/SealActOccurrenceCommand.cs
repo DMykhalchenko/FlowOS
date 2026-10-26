@@ -2,6 +2,7 @@
 using FlowOS.BuildingBlocks.Domain.Tenancy;
 using FlowOS.Modules.Attendance.Application.Queries;
 using FlowOS.Modules.Attendance.Domain;
+using FlowOS.Modules.Attendance.Domain.Entities;
 using FlowOS.Modules.Attendance.Domain.Events;
 using FlowOS.Modules.Attendance.Domain.ValueObjects;
 
@@ -46,24 +47,9 @@ public sealed class SealActOccurrenceHandler
 
     public async Task<SealActOccurrenceResult> HandleAsync(SealActOccurrenceCommand command, CancellationToken cancellationToken)
     {
-        var occurrence = await _repository.FindAsync(command.OccurrenceId, command.TenantId, cancellationToken).ConfigureAwait(false)
-            ?? throw new InvalidOperationException("act.occurrence_not_found");
-
-        occurrence.Seal(command.SealedBy, _presenceProof);
-
-        // Captured before SaveChangesAsync, which clears the aggregate's DomainEvents as it drains them
-        // to the outbox (#4378 — see SealActOccurrenceResult).
-        var raisedEligibilities = occurrence.DomainEvents.OfType<TrustEdgeEligibilityRaised>().ToList();
-
-        // #4385 — this is the host's own seal ("Завершити"), so its Web-layer caller
-        // (AttendanceAdminClient.SealOccurrenceForSlotAsync) always composes raisedEligibilities into
-        // the ledger synchronously right after this handler returns. Marking composed here, in the same
-        // SaveChangesAsync, is what stops a later sealed-roster reopen from re-offering the same edges —
-        // see ActOccurrence.MarkLedgerEdgesComposed for why TimeoutSealActOccurrenceHandler must NOT do
-        // the same.
-        occurrence.MarkLedgerEdgesComposed(raisedEligibilities);
-
-        await _repository.SaveChangesAsync(cancellationToken).ConfigureAwait(false);
+        // #8652 — a concurrent writer that committed first makes our save throw ActOccurrenceConflict; run again from a fresh load.
+        // Only the load-seal-save is inside the retry: the consumption and the notification below must run once, after it.
+        var (occurrence, raisedEligibilities) = await ActOccurrenceConflict.RunAsync(() => SealAsync(command, cancellationToken)).ConfigureAwait(false);
 
         await _visitConsumption
             .ConsumeAsync(command.TenantId, occurrence.SlotId.Value, SealedPresences.Of(occurrence), cancellationToken)
@@ -76,5 +62,23 @@ public sealed class SealActOccurrenceHandler
             .ConfigureAwait(false);
 
         return new SealActOccurrenceResult(raisedEligibilities);
+    }
+
+    private async Task<(ActOccurrence Occurrence, List<TrustEdgeEligibilityRaised> Raised)> SealAsync(SealActOccurrenceCommand command, CancellationToken cancellationToken)
+    {
+        var occurrence = await _repository.FindAsync(command.OccurrenceId, command.TenantId, cancellationToken).ConfigureAwait(false)
+            ?? throw new InvalidOperationException("act.occurrence_not_found");
+
+        occurrence.Seal(command.SealedBy, _presenceProof);
+
+        // Captured before SaveChangesAsync, which clears the aggregate's DomainEvents as it drains them
+        // to the outbox (#4378 — see SealActOccurrenceResult).
+        var raisedEligibilities = occurrence.DomainEvents.OfType<TrustEdgeEligibilityRaised>().ToList();
+
+        // #8662 — the edges are NOT marked composed here: the Web-layer caller (AttendanceAdminClient.SealOccurrenceForSlotAsync)
+        // composes raisedEligibilities into the ledger right after this handler returns and marks each one only once its
+        // append has taken it (MarkLedgerEdgesComposedHandler). Marked in this save they would be lost when the append failed.
+        await _repository.SaveChangesAsync(cancellationToken).ConfigureAwait(false);
+        return (occurrence, raisedEligibilities);
     }
 }

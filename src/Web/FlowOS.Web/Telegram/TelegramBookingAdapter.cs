@@ -164,18 +164,18 @@ internal sealed class TelegramBookingAdapter : ITelegramBookingPort
 
         try
         {
-            await _cancelBooking.HandleAsync(
-                new CancelBookingCommand(tenantId, new BookingId(bookingId), classStartUtc, TimeSpan.FromHours(cancellationWindowHours), "client_request"),
+            var cancelled = await _cancelBooking.HandleAsync(
+                new CancelBookingCommand(tenantId, new BookingId(bookingId), classStartUtc, TimeSpan.FromHours(cancellationWindowHours), "client_request", AllowAfterWindowWithoutRefund: true),
                 cancellationToken);
-            return new TelegramBookingResult(TelegramBookingOutcome.Cancelled);
+            return new TelegramBookingResult(
+                cancelled.CancelledWithoutRefund
+                    ? TelegramBookingOutcome.CancelledWithoutRefund
+                    : TelegramBookingOutcome.Cancelled);
         }
-        // #3086 — match the code Booking.Cancel actually throws. The filter tested a literal
-        // ("booking.cancellation_window_closed") that NOTHING throws, so this branch was dead and the
-        // #2708 catch below answered every window-closed cancel with the generic Refused. Bound to the
-        // constant now, so a rename of the code updates the throw site and this filter together.
-        catch (InvalidOperationException ex) when (ex.Message == DomainErrorCodes.Booking.CancellationWindowExpired)
+        // DEC-274 item 2 (#7474): the window no longer refuses; what is left on time is a class that has begun.
+        catch (InvalidOperationException ex) when (ex.Message == "booking.class_already_started")
         {
-            return new TelegramBookingResult(TelegramBookingOutcome.CancellationWindowClosed);
+            return new TelegramBookingResult(TelegramBookingOutcome.ClassStarted);
         }
         // #2708 — any other refusal Booking can raise. Retrying a rejection does not turn it into a yes,
         // and an escape here lands in a webhook Telegram redelivers indefinitely.
