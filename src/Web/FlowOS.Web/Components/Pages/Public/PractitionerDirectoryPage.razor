@@ -67,17 +67,6 @@
        on a phone). The phone/desktop split is CSS (max-width: 640px): the server does not know the
        viewport, so above it the toggle is display:none and the open class is simply ignored. While
        collapsed the toggle names the active filters, so collapsing never hides that a filter is on. *@
-    @if (HasFilterBar)
-    {
-        <button type="button" class="pd-filters-toggle"
-                aria-expanded="@(_filtersOpen ? "true" : "false")" aria-controls="pd-filters"
-                @onclick="ToggleFilters">
-            <FlowIcon Name="filter" Size="16" />
-            <span class="pd-filters-label">@Localizer["Directory.Filters"]</span>
-            <span class="pd-filters-sum">@(_filtersOpen ? "" : FilterSummary)</span>
-            <FlowIcon Name="@(_filtersOpen ? "chevron-up" : "chevron-down")" Size="16" />
-        </button>
-    }
     <div id="pd-filters" class="pd-filterbar @(_filtersOpen ? "pd-filterbar--open" : null)">
         @* #6675 — name search comes first and narrows the Practitioners section only; its label says so
            (spec.md → Entry by intent). Committed on change (Enter / blur), not per keystroke: every
@@ -200,6 +189,17 @@
         }
     </div>
 
+    @if (HasFilterBar)
+    {
+        <button type="button" class="pd-filters-toggle"
+                aria-expanded="@(_filtersOpen ? "true" : "false")" aria-controls="pd-filters"
+                @onclick="ToggleFilters">
+            <FlowIcon Name="filter" Size="16" />
+            <span class="pd-filters-label">@Localizer["Directory.Filters"]</span>
+            <span class="pd-filters-sum">@(_filtersOpen ? "" : FilterSummary)</span>
+            <FlowIcon Name="@(_filtersOpen ? "chevron-up" : "chevron-down")" Size="16" />
+        </button>
+    }
     <div class="pd-section">
         @* #7574 — one results block for all three cells (spec.md → Catalog cards): a card per teacher and per space, the schedule
            read once for the whole window (#7573). «Усі» merges the two lists by the start of the nearest class. *@
