@@ -235,3 +235,164 @@
         max-width: 720px;
     }
 }
+
+/* #7575 layer 3/3 — the list by the board PlatformLeads (DEC-323): the eyebrow, the search pill, four columns
+   «Хто · де / Контакт / Коли / Стан» and the footnote. The chips, the steps and the key «Показати контакт» are #7588 layer 2/2. */
+.cl-eyebrow {
+    margin: 10px 0 0;
+    font-size: 11px;
+    font-weight: 700;
+    letter-spacing: .12em;
+    text-transform: uppercase;
+    color: var(--sumi-2);
+}
+
+.cl-head .cl-title {
+    font-size: 32px;
+    line-height: 1;
+    margin-top: 4px;
+}
+
+.cl-search {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    margin: 0 20px 6px;
+    min-height: 44px;
+    padding: 0 14px;
+    border: 1px solid var(--line-1);
+    border-radius: 22px;
+    color: var(--sumi-2);
+}
+
+.cl-search-input {
+    flex: 1;
+    min-width: 0;
+    border: 0;
+    background: transparent;
+    font: 16px var(--sans); /* ≥16px so iOS does not zoom on focus */
+    color: var(--sumi);
+    outline: var(--focus-ring) transparent;
+}
+
+.cl-search-input::placeholder {
+    color: var(--sumi-2);
+}
+
+.cl-search:has(.cl-search-input:focus-visible) {
+    outline: var(--focus-ring);
+    outline-offset: 2px;
+}
+
+.cl-cols {
+    display: none;
+}
+
+/* Narrow: two lines — who · state, then contact · when — and the actions under them. */
+.cl-row {
+    display: grid;
+    grid-template-columns: 1fr auto;
+    grid-template-areas:
+        "who state"
+        "contact when"
+        "acts acts";
+    gap: 6px 12px;
+    align-items: center;
+}
+
+.cl-cell {
+    min-width: 0;
+}
+
+.cl-cell-who { grid-area: who; }
+.cl-cell-contact { grid-area: contact; }
+.cl-cell-when { grid-area: when; text-align: right; }
+.cl-cell-state { grid-area: state; }
+
+.cl-name {
+    display: block;
+    font-weight: 600;
+    font-size: 14px;
+    color: var(--sumi);
+    overflow-wrap: anywhere;
+}
+
+.cl-sub-line {
+    display: block;
+    font-size: 12px;
+    color: var(--sumi-2);
+    overflow-wrap: anywhere;
+}
+
+.cl-contact-val {
+    font-family: var(--num);
+}
+
+.cl-cell-when {
+    font-size: 14px;
+    color: var(--sumi-2);
+}
+
+.cl-state-chip {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    font-size: 13px;
+    font-weight: 600;
+    color: var(--sumi-2);
+}
+
+.cl-state-chip i {
+    width: 7px;
+    height: 7px;
+    border-radius: 4px;
+    background: currentColor;
+}
+
+.cl-st-new { color: var(--ouchre-ink); }
+.cl-st-work { color: var(--sumi-2); }
+.cl-st-work i { background: var(--ouchre); }
+.cl-st-done { color: var(--take-ink); }
+.cl-st-done i { background: var(--take); }
+.cl-st-off i { background: color-mix(in srgb, var(--sumi) 30%, transparent); }
+
+.cl-acts {
+    grid-area: acts;
+}
+
+.cl-foot {
+    margin: 14px 20px 0;
+    font-size: 12px;
+    line-height: 1.4;
+    color: var(--sumi-2);
+}
+
+@media (min-width: 640px) {
+    .cl-cols,
+    .cl-row {
+        grid-template-columns: 1.4fr .9fr .6fr 1fr;
+    }
+
+    .cl-row {
+        grid-template-areas:
+            "who contact when state"
+            "acts acts acts acts";
+    }
+
+    .cl-cell-when {
+        text-align: left;
+    }
+
+    .cl-cols {
+        display: grid;
+        gap: 12px;
+        margin: 14px 20px 0;
+        padding: 0 10px 6px;
+        border-bottom: 1px solid var(--line-1);
+        font-size: 10px;
+        font-weight: 700;
+        letter-spacing: .12em;
+        text-transform: uppercase;
+        color: var(--sumi-2);
+    }
+}

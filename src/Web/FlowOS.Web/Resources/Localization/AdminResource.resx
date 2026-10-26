@@ -3043,9 +3043,6 @@
   <data name="ConversionLeadQueue.CountDismissed" xml:space="preserve">
     <value>{0} dismissed</value>
   </data>
-  <data name="ConversionLeadQueue.Days" xml:space="preserve">
-    <value>{0} d</value>
-  </data>
   <data name="ConversionLeadQueue.Answered" xml:space="preserve">
     <value>Answered</value>
   </data>
@@ -6822,5 +6819,65 @@
   </data>
   <data name="ClientDetail.InactivateDone" xml:space="preserve">
     <value>The card is deactivated</value>
+  </data>
+  <data name="ConversionLeadQueue.Eyebrow" xml:space="preserve">
+    <value>Contact</value>
+  </data>
+  <data name="ConversionLeadQueue.SearchPlaceholder" xml:space="preserve">
+    <value>Name, city</value>
+  </data>
+  <data name="ConversionLeadQueue.ColWho" xml:space="preserve">
+    <value>Who · where</value>
+  </data>
+  <data name="ConversionLeadQueue.ColContact" xml:space="preserve">
+    <value>Contact</value>
+  </data>
+  <data name="ConversionLeadQueue.ColWhen" xml:space="preserve">
+    <value>When</value>
+  </data>
+  <data name="ConversionLeadQueue.ColState" xml:space="preserve">
+    <value>State</value>
+  </data>
+  <data name="ConversionLeadQueue.RoleOwner" xml:space="preserve">
+    <value>owner</value>
+  </data>
+  <data name="ConversionLeadQueue.RoleTeacher" xml:space="preserve">
+    <value>teacher</value>
+  </data>
+  <data name="ConversionLeadQueue.RoleStudent" xml:space="preserve">
+    <value>student wants a space</value>
+  </data>
+  <data name="ConversionLeadQueue.KindPhone" xml:space="preserve">
+    <value>phone</value>
+  </data>
+  <data name="ConversionLeadQueue.KindTelegram" xml:space="preserve">
+    <value>Telegram</value>
+  </data>
+  <data name="ConversionLeadQueue.KindEmail" xml:space="preserve">
+    <value>e-mail</value>
+  </data>
+  <data name="ConversionLeadQueue.WhenToday" xml:space="preserve">
+    <value>today</value>
+  </data>
+  <data name="ConversionLeadQueue.WhenYesterday" xml:space="preserve">
+    <value>yesterday</value>
+  </data>
+  <data name="ConversionLeadQueue.StateNew" xml:space="preserve">
+    <value>new</value>
+  </data>
+  <data name="ConversionLeadQueue.StateAnswered" xml:space="preserve">
+    <value>in touch</value>
+  </data>
+  <data name="ConversionLeadQueue.StateBookingShown" xml:space="preserve">
+    <value>booking shown</value>
+  </data>
+  <data name="ConversionLeadQueue.StateSpaceCreated" xml:space="preserve">
+    <value>space created</value>
+  </data>
+  <data name="ConversionLeadQueue.StateDismissed" xml:space="preserve">
+    <value>not now</value>
+  </data>
+  <data name="ConversionLeadQueue.Footnote" xml:space="preserve">
+    <value>Applications from «Your space in FlowOS» (D36-B1). The contact is kept only for open applications; closed ones are anonymised (term — #1411).</value>
   </data>
 </root>

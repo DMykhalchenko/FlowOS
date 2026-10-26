@@ -3043,9 +3043,6 @@
   <data name="ConversionLeadQueue.CountDismissed" xml:space="preserve">
     <value>Пропущено: {0}</value>
   </data>
-  <data name="ConversionLeadQueue.Days" xml:space="preserve">
-    <value>{0} дн.</value>
-  </data>
   <data name="ConversionLeadQueue.Answered" xml:space="preserve">
     <value>Відповіли</value>
   </data>
@@ -6822,5 +6819,65 @@
   </data>
   <data name="ClientDetail.InactivateDone" xml:space="preserve">
     <value>Картку деактивовано</value>
+  </data>
+  <data name="ConversionLeadQueue.Eyebrow" xml:space="preserve">
+    <value>Звʼязок</value>
+  </data>
+  <data name="ConversionLeadQueue.SearchPlaceholder" xml:space="preserve">
+    <value>Назва, місто</value>
+  </data>
+  <data name="ConversionLeadQueue.ColWho" xml:space="preserve">
+    <value>Хто · де</value>
+  </data>
+  <data name="ConversionLeadQueue.ColContact" xml:space="preserve">
+    <value>Контакт</value>
+  </data>
+  <data name="ConversionLeadQueue.ColWhen" xml:space="preserve">
+    <value>Коли</value>
+  </data>
+  <data name="ConversionLeadQueue.ColState" xml:space="preserve">
+    <value>Стан</value>
+  </data>
+  <data name="ConversionLeadQueue.RoleOwner" xml:space="preserve">
+    <value>власник</value>
+  </data>
+  <data name="ConversionLeadQueue.RoleTeacher" xml:space="preserve">
+    <value>викладач</value>
+  </data>
+  <data name="ConversionLeadQueue.RoleStudent" xml:space="preserve">
+    <value>учень хоче простір</value>
+  </data>
+  <data name="ConversionLeadQueue.KindPhone" xml:space="preserve">
+    <value>телефон</value>
+  </data>
+  <data name="ConversionLeadQueue.KindTelegram" xml:space="preserve">
+    <value>Telegram</value>
+  </data>
+  <data name="ConversionLeadQueue.KindEmail" xml:space="preserve">
+    <value>e-mail</value>
+  </data>
+  <data name="ConversionLeadQueue.WhenToday" xml:space="preserve">
+    <value>сьогодні</value>
+  </data>
+  <data name="ConversionLeadQueue.WhenYesterday" xml:space="preserve">
+    <value>вчора</value>
+  </data>
+  <data name="ConversionLeadQueue.StateNew" xml:space="preserve">
+    <value>нова</value>
+  </data>
+  <data name="ConversionLeadQueue.StateAnswered" xml:space="preserve">
+    <value>звʼязалися</value>
+  </data>
+  <data name="ConversionLeadQueue.StateBookingShown" xml:space="preserve">
+    <value>показали запис</value>
+  </data>
+  <data name="ConversionLeadQueue.StateSpaceCreated" xml:space="preserve">
+    <value>простір створено</value>
+  </data>
+  <data name="ConversionLeadQueue.StateDismissed" xml:space="preserve">
+    <value>не зараз</value>
+  </data>
+  <data name="ConversionLeadQueue.Footnote" xml:space="preserve">
+    <value>Заявки з «Ваш простір у FlowOS» (D36-B1). Контакт зберігається лише у відкритих заявок; закриті — знеособлюються (строк — #1411).</value>
   </data>
 </root>
