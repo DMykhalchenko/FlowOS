@@ -7078,4 +7078,22 @@
   <data name="ConversionLeadQueue.ErrStepOutOfOrder" xml:space="preserve">
     <value>This step is not possible now — refresh the list.</value>
   </data>
+  <data name="ClientCard.RowNext" xml:space="preserve">
+    <value>Next</value>
+  </data>
+  <data name="ClientCard.RowPayments" xml:space="preserve">
+    <value>Payments</value>
+  </data>
+  <data name="ClientCard.RowLearning" xml:space="preserve">
+    <value>Learning</value>
+  </data>
+  <data name="ClientCard.PaymentLast" xml:space="preserve">
+    <value>last {0}</value>
+  </data>
+  <data name="ClientCard.LearningStep" xml:space="preserve">
+    <value>step {0} of {1}</value>
+  </data>
+  <data name="ClientCard.LearningDone" xml:space="preserve">
+    <value>completed</value>
+  </data>
 </root>
