@@ -1218,6 +1218,39 @@ public sealed class PostSealSelfAttestHandlerTests
         Assert.Equal(ActRole.Host, eligibility.EdgeKind);
     }
 
+    [Fact]
+    public async Task SealActOccurrence_DoesNotMarkItsEdgesComposed_UntilTheCallerHasAppendedThem()
+    {
+        var repo = new FakeActOccurrenceRepository();
+        var host = ASubject();
+        var teacher = ASubject();
+        var occ = ActOccurrence.Open(Tenant, SlotId.New(), host, new DateTimeOffset(2026, 10, 26, 9, 0, 0, TimeSpan.Zero));
+        occ.RecordTeacherPresent(teacher, host);
+        await repo.AddAsync(occ, CancellationToken.None);
+
+        var result = await new SealActOccurrenceHandler(repo, Assembled, new RecordingConsumptionPort(), new RecordingClosedNotificationPort())
+            .HandleAsync(new SealActOccurrenceCommand(Tenant, occ.Id, host), CancellationToken.None);
+
+        Assert.NotEmpty(result.RaisedEligibilities);
+        Assert.Empty(occ.ComposedLedgerEdges);
+        Assert.NotEmpty(occ.PendingLedgerEdges(Assembled));
+
+        await new MarkLedgerEdgesComposedHandler(repo)
+            .HandleAsync(new MarkLedgerEdgesComposedCommand(Tenant, occ.Id, result.RaisedEligibilities), CancellationToken.None);
+
+        Assert.Equal(result.RaisedEligibilities.Count, occ.ComposedLedgerEdges.Count);
+        Assert.Empty(occ.PendingLedgerEdges(Assembled));
+    }
+
+    [Fact]
+    public async Task MarkLedgerEdgesComposed_OnAnUnknownOccurrence_IsRefused()
+    {
+        var ex = await Assert.ThrowsAsync<InvalidOperationException>(() => new MarkLedgerEdgesComposedHandler(new FakeActOccurrenceRepository())
+            .HandleAsync(new MarkLedgerEdgesComposedCommand(Tenant, ActOccurrenceId.New(), []), CancellationToken.None));
+
+        Assert.Equal("act.occurrence_not_found", ex.Message);
+    }
+
     private sealed class AssembledStub : IPresenceProof
     {
         public PresenceProofResult TryAssemble(ActOccurrence _) => new PresenceProofResult.Assembled();
@@ -1255,10 +1288,14 @@ public sealed class CorroborateWalkInAfterSealHandlerTests
         Assert.Equal(PresenceEvidence.Corroborated, part.Evidence);
         Assert.NotEmpty(occ.PendingReflectionEdgesFor(walkIn, occ.SealedAt!.Value));
 
-        // #6366 — the withheld host edge is returned for the caller to compose, and recorded as composed so the
-        // host's deferred settlement does not offer it a second time.
+        // #6366 — the withheld host edge is returned for the caller to compose. #8662 — it is NOT recorded as composed
+        // by this handler: the caller marks it once the ledger append has taken it, so a failed append leaves it pending.
         var raised = Assert.Single(result.RaisedEligibilities);
         Assert.Equal((walkIn, host), (raised.From, raised.To));
+        Assert.Contains(occ.PendingLedgerEdges(Assembled), e => e.From == walkIn && e.To == host);
+
+        await new MarkLedgerEdgesComposedHandler(repo)
+            .HandleAsync(new MarkLedgerEdgesComposedCommand(Tenant, occ.Id, result.RaisedEligibilities), CancellationToken.None);
         Assert.Empty(occ.PendingLedgerEdges(Assembled));
     }
 

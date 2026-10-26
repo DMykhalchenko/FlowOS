@@ -21,6 +21,10 @@ namespace FlowOS.Modules.Booking.Domain.Events;
 // Booking.cs's own facade. Both throw only for a venue-less booking's event, a state no consumer
 // before #5158 could receive.
 //
+// #8669 — `ReasonCode` is a system code only. What a person typed as the reason is `ReasonText`: [JsonIgnore], so
+// the outbox payload (never edited, never purged) does not hold it, while the personal-data projection is written
+// from the live event and so still exports it and loses it with the erased client — the BookingStudentNoteSet design.
+//
 // This event is never dispatched in-memory (AGENTS.md: outbox consumption only) — every real consumer
 // deserializes it back from JSON into its OWN local payload record rather than this type.
 // [JsonPropertyName] below keeps "TenantId"/"ClientId" as the serialized keys with their original
@@ -32,7 +36,11 @@ public sealed record BookingCancelled(
     BookingSubject Subject,
     SlotId SlotId,
     DateTimeOffset OccurredAtUtc,
-    string ReasonCode) : ICarriesPersonalData
+    string ReasonCode,
+    // DEC-274 item 2 (#7474) — true when the participant cancelled AFTER the window: the payment is kept, so
+    // the refund consumer records no obligation. Additive: an event written before it deserializes as false.
+    bool WithoutRefund = false,
+    [property: JsonIgnore] string? ReasonText = null) : ICarriesPersonalData
 {
     [JsonIgnore]
     public TenantId TenantId => TenantIdOrNull
@@ -57,5 +65,6 @@ public sealed record BookingCancelled(
               .Field("slot_id", SlotId.Value.ToString())
               .Field("status", "Cancelled")
               .Field("reason_code", ReasonCode)
+              .Field("reason", ReasonText ?? ReasonCode)
               .Field("occurred_at", OccurredAtUtc);
 }

@@ -170,6 +170,28 @@ public sealed class EventWizardReviewStepTests : FlowOSTestContext
         Assert.DoesNotContain("Draft", edited);
     }
 
+    // #8251 (board EditOverviewFeed) — «Показувати в стрічці простору» is a switch of an EXISTING class's overview, before the note; a new class has none (it is created open and shown).
+    [Fact]
+    public void TheFeedSwitch_IsOnTheOverviewOfAnExistingClassOnly_AndWritesTheModel()
+    {
+        Assert.Empty(RenderReview(Model()).FindAll("button[role='switch']"));
+
+        var existing = EventWizardModel.FromSlot(
+            new SlotEditDto(Guid.NewGuid(), "Вечірня віньяса", new DateTimeOffset(2031, 3, 12, 17, 0, 0, TimeSpan.Zero), new DateTimeOffset(2031, 3, 12, 18, 0, 0, TimeSpan.Zero), 14, HallId, "vinyasa",
+                null, "BookingOpen", null, null, TeacherId, IncludeInPublicFeed: true), new DateTime(2031, 3, 10), hallCapacity: 14);
+        var cut = RenderReview(existing);
+
+        var sw = cut.Find("button[role='switch']");
+        Assert.Equal("true", sw.GetAttribute("aria-checked"));
+        Assert.Contains("Show in the space's feed", cut.Markup);
+
+        sw.Click();
+
+        Assert.False(existing.IncludeInPublicFeed);
+        Assert.True(existing.OriginalIncludeInPublicFeed);
+        Assert.Equal("false", cut.Find("button[role='switch']").GetAttribute("aria-checked"));
+    }
+
     [Theory]
     [InlineData(true, 350, true)]
     [InlineData(true, 0, false)]

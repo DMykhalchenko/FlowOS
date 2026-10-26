@@ -22,7 +22,7 @@ src/Web/FlowOS.Web/Components/Pages/Public/PlatformContentPublicPage.razor.css	1
 src/Web/FlowOS.Web/Components/Pages/Public/PractitionerPublicProfilePage.razor.css	12
 src/Web/FlowOS.Web/Components/Pages/Public/PublicContentPage.razor.css	14
 src/Web/FlowOS.Web/Components/Pages/Public/StudioClassesPage.razor.css	53
-src/Web/FlowOS.Web/Components/Pages/Public/StudioPublicHomePage.razor.css	11
+src/Web/FlowOS.Web/Components/Pages/Public/StudioPublicHomePage.razor.css	7
 src/Web/FlowOS.Web/Components/Pages/Public/StudioShopPage.razor.css	13
 src/Web/FlowOS.Web/Components/Pages/Public/VenuelessBookingPage.razor.css	18
 src/Web/FlowOS.Web/Components/Pages/Student/FeedPage.razor.css	4

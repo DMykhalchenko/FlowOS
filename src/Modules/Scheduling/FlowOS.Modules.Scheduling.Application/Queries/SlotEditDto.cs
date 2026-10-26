@@ -36,7 +36,9 @@ public sealed record SlotEditDto(
     // #7317 E3 — the class belongs to a series (a RecurrenceGroupId), and how many LATER classes of it an edit «for this and the following» would reach. The count is
     // read by GetSlotForEditHandler (a DTO built from one slot cannot know it); From() leaves it 0, which reads as «nothing follows».
     bool InSeries = false,
-    int FollowingCount = 0)
+    int FollowingCount = 0,
+    // #8251 (EditOverviewFeed) — whether the class is shown in the space's feed and on its page, so «Змінити» can show the switch it is set by.
+    bool IncludeInPublicFeed = true)
 {
     public static SlotEditDto From(ScheduleSlot slot) => new(
         slot.Id.Value,
@@ -55,5 +57,6 @@ public sealed record SlotEditDto(
         slot.Location,
         slot.GeoLocation,
         slot.Format,
-        slot.RecurrenceGroupId is not null);
+        slot.RecurrenceGroupId is not null,
+        IncludeInPublicFeed: slot.IncludeInPublicFeed);
 }

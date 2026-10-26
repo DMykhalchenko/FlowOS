@@ -91,6 +91,6 @@ public sealed class BookingStudentNoteClient : IBookingStudentNoteClient
             .HandleAsync(new GetSlotStudentNotesQuery(new TenantId(tenantId), new BookingSlotId(slotId)), cancellationToken)
             .ConfigureAwait(false);
 
-        return notes.Select(n => new StudentNoteView(n.BookingId.Value, n.ClientId.Value, n.Note)).ToList();
+        return notes.Select(n => new StudentNoteView(n.BookingId.Value, n.Subject.Id, n.Note)).ToList();
     }
 }

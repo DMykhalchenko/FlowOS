@@ -12,7 +12,9 @@ namespace FlowOS.Modules.Booking.Application.Queries;
 /// </summary>
 public sealed record GetSlotStudentNotesQuery(TenantId TenantId, SlotId SlotId);
 
-public sealed record SlotStudentNoteDto(BookingId BookingId, ClientId ClientId, string Note);
+// #7480 — the subject, not a ClientId: a booking of a practitioner's slot in a rented hall carries the student's
+// PlatformActor with the tenant of the place, and ClientId throws for it.
+public sealed record SlotStudentNoteDto(BookingId BookingId, BookingSubject Subject, string Note);
 
 public sealed class GetSlotStudentNotesHandler
 {
@@ -31,7 +33,7 @@ public sealed class GetSlotStudentNotesHandler
             .Where(b => b.TenantIdOrNull == query.TenantId
                         && b.Status != BookingStatus.Cancelled
                         && !string.IsNullOrWhiteSpace(b.StudentNote))
-            .Select(b => new SlotStudentNoteDto(b.Id, b.ClientId, b.StudentNote!))
+            .Select(b => new SlotStudentNoteDto(b.Id, b.Subject, b.StudentNote!))
             .ToList();
     }
 }

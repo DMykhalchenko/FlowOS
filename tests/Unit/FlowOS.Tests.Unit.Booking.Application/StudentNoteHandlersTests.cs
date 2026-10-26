@@ -104,6 +104,26 @@ public sealed class StudentNoteHandlersTests
         Assert.Equal("коліно", someoneElse.StudentNote);
     }
 
+    // #8669 — the typed cancellation reason is personal text and goes with the person; a system code stays.
+    [Fact]
+    public async Task ErasingAClient_ClearsATypedCancellationReason_AndKeepsASystemCode()
+    {
+        var repo = new FakeBookingRepository();
+        var erased = ClientId.New();
+        var classStart = new DateTimeOffset(2026, 11, 4, 9, 0, 0, TimeSpan.Zero);
+        var typed = await Booked(repo, erased, slot: SlotId.New());
+        var system = await Booked(repo, erased, slot: SlotId.New());
+        typed.Cancel(classStart.AddDays(-2), classStart, TimeSpan.FromHours(1), "my knee is injured");
+        system.Cancel(classStart.AddDays(-2), classStart, TimeSpan.FromHours(1), "client_request");
+
+        var cleared = await new EraseStudentNotesHandler(repo).HandleAsync(
+            new EraseClientStudentNotesCommand(Tenant, erased), CancellationToken.None);
+
+        Assert.Equal(1, cleared);
+        Assert.Null(typed.CancellationReasonCode);
+        Assert.Equal("client_request", system.CancellationReasonCode);
+    }
+
     [Fact]
     public async Task ErasingAnActor_ClearsTheNotesOfTheirVenuelessBookings()
     {

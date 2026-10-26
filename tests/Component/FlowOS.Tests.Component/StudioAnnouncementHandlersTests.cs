@@ -480,7 +480,7 @@ public sealed class StudioAnnouncementHandlersTests
         var promoted = WaitlistEntry.Join(
             tenantId, ClientId.New(), new SlotId(slot.Id.Value),
             bookerIsSlotInstructor: false, slotAtCapacity: true, duplicateWaitlistEntry: false, slotStatusIsBookingOpen: true,
-            nextPosition: 1, slotStartUtc: slot.ScheduledRange.StartUtc, nowUtc: Now);
+            nextPosition: 1, slotStartUtc: slot.ScheduledRange.StartUtc, nowUtc: Now, bookerHasActiveBooking: false);
         promoted.TryPromote(membershipValid: true, promotedForBookingId: cancelledBooking, DateTimeOffset.UtcNow.AddDays(1));
 
         var handler = FreedSeatHandler(
