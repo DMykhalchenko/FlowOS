@@ -167,7 +167,7 @@
     background: var(--sheet-grad);
     border-top: 1px solid var(--glass-border);
     box-shadow: var(--glass-shadow);
-    border-radius: var(--r-xl) var(--r-xl) 0 0;
+    border-radius: 28px 28px 0 0;
 }
 
 .activate-sheet-grab {
