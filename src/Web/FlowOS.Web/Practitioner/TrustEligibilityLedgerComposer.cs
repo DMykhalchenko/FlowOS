@@ -50,13 +50,24 @@ internal static class TrustEligibilityLedgerComposer
         IReadOnlyList<TrustEdgeEligibilityRaised> raised,
         CancellationToken cancellationToken)
     {
-        foreach (var eligibility in raised)
+        // Every edge the ledger took is marked, also when a later edge's append throws: the finally records what already
+        // landed, so a failure further along never turns an appended edge into one that is offered (and appended) again.
+        var taken = new List<TrustEdgeEligibilityRaised>(raised.Count);
+        try
         {
-            if (!await AppendOneAsync(sp, eligibility.From, eligibility.To, eligibility.EdgeKind, cancellationToken).ConfigureAwait(false))
-                continue;
-
-            await sp.GetRequiredService<MarkLedgerEdgesComposedHandler>().HandleAsync(
-                new MarkLedgerEdgesComposedCommand(tenant, eligibility.OccurrenceId, [eligibility]), cancellationToken).ConfigureAwait(false);
+            foreach (var eligibility in raised)
+            {
+                if (await AppendOneAsync(sp, eligibility.From, eligibility.To, eligibility.EdgeKind, cancellationToken).ConfigureAwait(false))
+                    taken.Add(eligibility);
+            }
+        }
+        finally
+        {
+            if (taken.Count > 0)
+            {
+                await sp.GetRequiredService<MarkLedgerEdgesComposedHandler>().HandleAsync(
+                    new MarkLedgerEdgesComposedCommand(tenant, taken[0].OccurrenceId, taken), cancellationToken).ConfigureAwait(false);
+            }
         }
     }
 
