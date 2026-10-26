@@ -174,6 +174,53 @@ public sealed class ClientsFeedSourceTests
         Assert.Null(((ClientFeedItem)item).Visits);
     }
 
+    // #8286 step 6a — the membership line and the state words ride on the row; a failed read drops them, not the people.
+    [Fact]
+    public async Task GetAsync_CarriesTheMembershipOfEachClientOntoItsRow()
+    {
+        var has = Client("Daria", "Koval", joined: Now.AddDays(-90));
+        var none = Client("Olena", "Bondar", joined: Now.AddDays(-90));
+        var summary = new ClientMembershipSummary("8 занять", DateOnly.FromDateTime(Now.AddDays(5).UtcDateTime), EndsSoon: true);
+
+        var items = (await Source(Visits(new Dictionary<Guid, ClientVisitSummary>()), Memberships(new Dictionary<Guid, ClientMembershipSummary> { [has.Id] = summary }), null, has, none)
+            .GetAsync(TenantId, Now.AddDays(-365), Now, CancellationToken.None)).Cast<ClientFeedItem>().ToDictionary(i => i.Client.Id);
+
+        Assert.Equal(summary, items[has.Id].Membership);
+        Assert.Null(items[none.Id].Membership);
+    }
+
+    [Fact]
+    public async Task GetAsync_ARelationshipWithinThirtyDaysIsNew_AnOlderOneIsNot()
+    {
+        var items = (await Source(Client("N", "New", joined: Now.AddDays(-29)), Client("O", "Old", joined: Now.AddDays(-31)))
+            .GetAsync(TenantId, Now.AddDays(-365), Now, CancellationToken.None)).Cast<ClientFeedItem>().ToDictionary(i => i.DisplayName);
+
+        Assert.True(items["N New"].IsNewRelationship);
+        Assert.False(items["O Old"].IsNewRelationship);
+    }
+
+    [Fact]
+    public async Task GetAsync_AFailedMembershipsRead_KeepsThePeople_AndDropsOnlyTheirMemberships()
+    {
+        var memberships = Substitute.For<IClientMembershipsClient>();
+        memberships.GetSummariesAsync(Arg.Any<TenantId>(), Arg.Any<IReadOnlyCollection<ClientDto>>(), Arg.Any<CancellationToken>())
+            .Returns<Task<IReadOnlyDictionary<Guid, ClientMembershipSummary>>>(_ => throw new InvalidOperationException("memberships are down"));
+
+        var item = Assert.Single(await Source(Visits(new Dictionary<Guid, ClientVisitSummary>()), memberships, null, Client("Daria", "Koval", joined: Now.AddDays(-3)))
+            .GetAsync(TenantId, Now.AddDays(-365), Now, CancellationToken.None));
+
+        Assert.Equal("Daria Koval", ((ClientFeedItem)item).DisplayName);
+        Assert.Null(((ClientFeedItem)item).Membership);
+    }
+
+    private static IClientMembershipsClient Memberships(IReadOnlyDictionary<Guid, ClientMembershipSummary> summaries)
+    {
+        var memberships = Substitute.For<IClientMembershipsClient>();
+        memberships.GetSummariesAsync(Arg.Any<TenantId>(), Arg.Any<IReadOnlyCollection<ClientDto>>(), Arg.Any<CancellationToken>())
+            .Returns(summaries);
+        return memberships;
+    }
+
     private static IClientVisitsClient Visits(IReadOnlyDictionary<Guid, ClientVisitSummary> summaries)
     {
         var visits = Substitute.For<IClientVisitsClient>();
@@ -196,7 +243,10 @@ public sealed class ClientsFeedSourceTests
     private static ClientsFeedSource Source(IClientVisitsClient visits, params ClientDto[] clients) => Source(visits, faces: null, clients);
 
     private static ClientsFeedSource Source(IClientVisitsClient visits, IReadOnlyDictionary<Guid, string>? faces, params ClientDto[] clients) =>
-        new(new FakeCrmAdminClient(clients), Localizer(), new FakePersonAvatarClient(faces), visits, TimeProvider.System, NullLogger<ClientsFeedSource>.Instance);
+        Source(visits, null, faces, clients);
+
+    private static ClientsFeedSource Source(IClientVisitsClient visits, IClientMembershipsClient? memberships, IReadOnlyDictionary<Guid, string>? faces, params ClientDto[] clients) =>
+        new(new FakeCrmAdminClient(clients), Localizer(), new FakePersonAvatarClient(faces), visits, memberships ?? Memberships(new Dictionary<Guid, ClientMembershipSummary>()), TimeProvider.System, NullLogger<ClientsFeedSource>.Instance);
 
     private static IStringLocalizer<PublicResource> Localizer()
     {

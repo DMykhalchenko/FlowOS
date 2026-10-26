@@ -383,6 +383,7 @@ builder.Services.AddScoped<FlowOS.Web.Booking.IClassRosterClient, FlowOS.Web.Boo
 builder.Services.AddScoped<IRescheduleClient, RescheduleClient>();
 builder.Services.AddScoped<ICrmAdminClient, CrmAdminClient>();
 builder.Services.AddScoped<IClientVisitsClient, ClientVisitsClient>();
+builder.Services.AddScoped<IClientMembershipsClient, ClientMembershipsClient>();
 builder.Services.AddScoped<IScheduleAdminClient, ScheduleAdminClient>();
 builder.Services.AddScoped<IStudioInstructorClient, StudioInstructorClient>();
 builder.Services.AddScoped<IPublicScheduleClient, PublicScheduleClient>();
