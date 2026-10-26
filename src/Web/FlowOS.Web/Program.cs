@@ -420,6 +420,7 @@ builder.Services.AddScoped<FlowOS.Web.Student.IStudentClient, FlowOS.Web.Student
 builder.Services.AddScoped<FlowOS.Web.Student.IAccountContactClient, FlowOS.Web.Student.AccountContactClient>();
 builder.Services.AddScoped<FlowOS.Web.Student.ITrustReflectionClient, FlowOS.Web.Student.TrustReflectionClient>();
 builder.Services.AddScoped<IPractitionerClient, PractitionerClient>();
+builder.Services.AddScoped<ITeacherActivationClient, TeacherActivationClient>();
 builder.Services.AddScoped<IPractitionerBookingPolicyClient, PractitionerBookingPolicyClient>();
 builder.Services.AddScoped<FlowOS.Web.Scheduling.IClassDefaultsClient, FlowOS.Web.Scheduling.ClassDefaultsClient>();
 builder.Services.AddScoped<FlowOS.Web.Scheduling.IOnlineWeekQuotaClient, FlowOS.Web.Scheduling.OnlineWeekQuotaClient>();
