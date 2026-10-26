@@ -599,6 +599,142 @@ public sealed class PractitionerPublicProfileAuraTests : FlowOSTestContext
         cut.WaitForAssertion(() => Assert.Equal("/practitioners", cut.Find(".pub-hero-brand").GetAttribute("href")));
     }
 
+    // ── #7570 / D36-S1 — the desktop frame of /p (boards DeskPublic*): the head, the tabs of the BUILT sections, the open tab's panel, the foot ──
+
+    private static PublicPractitionerSessionDto SessionOn(string title, DateTimeOffset startUtc, long? price = null, string? studio = "Простір Йоги") =>
+        new(Guid.NewGuid(), studio is null ? null : "prostir", studio, title, startUtc, startUtc.AddHours(1), PriceKopecks: price);
+
+    private PublicPractitionerProfileDto RichProfile() => MakeProfile("slug", "Vinyasa", "wood") with
+    {
+        Bio = "Веду віньясу з 2012.",
+        GalleryRefs = ["g.one", "g.two"],
+        SocialLinks = [new SocialLinkDto("Instagram", "https://www.instagram.com/maria"), new SocialLinkDto("Telegram", "https://t.me/maria")],
+        City = "Київ",
+    };
+
+    [Fact]
+    public void DeskFrame_TabsAreOnlyOfBuiltSections_InTheBoardsOrder_AndTheScheduleIsOpenFirst()
+    {
+        _client.Profile = RichProfile();
+        _schedule.Sessions.Add(SessionOn("Вечірня віньяса", new DateTimeOffset(2031, 3, 12, 17, 0, 0, TimeSpan.Zero)));
+
+        var cut = Render<PractitionerPublicProfilePage>(p => p.Add(c => c.Slug, "slug"));
+
+        cut.WaitForAssertion(() =>
+        {
+            var tabs = cut.FindAll(".pub-desk-tab");
+            Assert.Equal(["sched", "about", "gallery", "contact"], tabs.Select(t => t.GetAttribute("href")!.Split("tab=")[1]));
+            Assert.Equal("page", cut.Find(".pub-desk-tab[href$='tab=sched']").GetAttribute("aria-current"));
+            Assert.Equal("Teacher Daria", cut.Find(".pub-desk-name").TextContent.Trim());
+        });
+    }
+
+    // The control of the test above: a profile with nothing but a name has no tabs at all, and the page still renders its frame.
+    [Fact]
+    public void DeskFrame_AProfileWithNothingElse_HasNoTabs()
+    {
+        _client.Profile = MakeProfile("slug", "Vinyasa", "wood");
+
+        var cut = Render<PractitionerPublicProfilePage>(p => p.Add(c => c.Slug, "slug"));
+
+        cut.WaitForAssertion(() => Assert.NotEmpty(cut.FindAll(".pub-desk-name")));
+        Assert.Empty(cut.FindAll(".pub-desk-tab"));
+    }
+
+    [Fact]
+    public void DeskFrame_TheScheduleRow_SaysDayTimeTitleStudioAndPrice_AndLeadsToTheBooking()
+    {
+        _client.Profile = RichProfile();
+        var paid = SessionOn("Yin вечірня", new DateTimeOffset(2031, 3, 12, 17, 0, 0, TimeSpan.Zero), price: 25_000);
+        var free = SessionOn("Ранкова практика", new DateTimeOffset(2031, 3, 13, 5, 0, 0, TimeSpan.Zero), studio: null);
+        _schedule.Sessions.Add(paid);
+        _schedule.Sessions.Add(free);
+
+        var cut = Render<PractitionerPublicProfilePage>(p => p.Add(c => c.Slug, "slug"));
+
+        cut.WaitForAssertion(() =>
+        {
+            var rows = cut.FindAll(".pds-row");
+            Assert.Equal(2, rows.Count);
+            Assert.Equal($"/s/prostir/book/{paid.SlotId}", rows[0].GetAttribute("href"));
+            Assert.Equal("Yin вечірня", rows[0].QuerySelector(".pds-title")!.TextContent.Trim());
+            Assert.Equal("Простір Йоги", rows[0].QuerySelector(".pds-where")!.TextContent.Trim());
+            Assert.Equal("250\u00A0₴", rows[0].QuerySelector(".pds-price")!.TextContent.Trim());
+            Assert.Contains("pds-price--free", rows[1].QuerySelector(".pds-price")!.ClassList);
+        });
+    }
+
+    [Fact]
+    public void DeskFrame_TheRequestedTabOpens_AndAnUnknownOneFallsBackToTheFirstBuiltOne()
+    {
+        _client.Profile = RichProfile();
+        _schedule.Sessions.Add(SessionOn("Вечірня віньяса", new DateTimeOffset(2031, 3, 12, 17, 0, 0, TimeSpan.Zero)));
+        Services.GetRequiredService<Microsoft.AspNetCore.Components.NavigationManager>().NavigateTo("/p/slug?tab=about");
+
+        var cut = Render<PractitionerPublicProfilePage>(p => p.Add(c => c.Slug, "slug"));
+
+        cut.WaitForAssertion(() =>
+        {
+            Assert.Equal("page", cut.Find(".pub-desk-tab[href$='tab=about']").GetAttribute("aria-current"));
+            Assert.Equal("Веду віньясу з 2012.", cut.Find(".pub-desk-panel .pub-bio").TextContent.Trim());
+            Assert.Empty(cut.FindAll(".pds-row"));
+        });
+    }
+
+    [Fact]
+    public void DeskFrame_AnUnknownTab_OpensTheFirstBuiltOne()
+    {
+        _client.Profile = RichProfile();
+        _schedule.Sessions.Add(SessionOn("Вечірня віньяса", new DateTimeOffset(2031, 3, 12, 17, 0, 0, TimeSpan.Zero)));
+        Services.GetRequiredService<Microsoft.AspNetCore.Components.NavigationManager>().NavigateTo("/p/slug?tab=nonsense");
+
+        var cut = Render<PractitionerPublicProfilePage>(p => p.Add(c => c.Slug, "slug"));
+
+        cut.WaitForAssertion(() => Assert.NotEmpty(cut.FindAll(".pds-row")));
+    }
+
+    // «Зв'язок» (board DeskPublicContact): Telegram says «Написати», every other network «Відкрити»; the address is shown without its scheme and www.
+    [Fact]
+    public void DeskFrame_TheContactTab_ListsTheAccounts_WithWhatTheTapDoes()
+    {
+        _client.Profile = RichProfile();
+        Services.GetRequiredService<Microsoft.AspNetCore.Components.NavigationManager>().NavigateTo("/p/slug?tab=contact");
+
+        var cut = Render<PractitionerPublicProfilePage>(p => p.Add(c => c.Slug, "slug"));
+
+        cut.WaitForAssertion(() =>
+        {
+            var rows = cut.FindAll(".pub-desk-contact");
+            Assert.Equal(2, rows.Count);
+            Assert.Equal("instagram.com/maria", rows[0].QuerySelector(".pub-desk-contact-url")!.TextContent.Trim());
+            Assert.Equal("Open", rows[0].QuerySelector(".pub-desk-contact-act")!.TextContent.Trim());
+            Assert.Equal("Message", rows[1].QuerySelector(".pub-desk-contact-act")!.TextContent.Trim());
+        });
+    }
+
+    [Fact]
+    public void DeskFrame_TheFootPill_BooksTheFirstSession_AndIsAbsentWithoutOne()
+    {
+        _client.Profile = RichProfile();
+        var first = SessionOn("Вечірня віньяса", new DateTimeOffset(2031, 3, 12, 17, 0, 0, TimeSpan.Zero));
+        _schedule.Sessions.Add(first);
+
+        var cut = Render<PractitionerPublicProfilePage>(p => p.Add(c => c.Slug, "slug"));
+
+        cut.WaitForAssertion(() => Assert.Equal($"/s/prostir/book/{first.SlotId}", cut.Find("a.pub-desk-book").GetAttribute("href")));
+    }
+
+    [Fact]
+    public void DeskFrame_WithNoSessions_HasNoFootPill()
+    {
+        _client.Profile = RichProfile();
+
+        var cut = Render<PractitionerPublicProfilePage>(p => p.Add(c => c.Slug, "slug"));
+
+        cut.WaitForAssertion(() => Assert.NotEmpty(cut.FindAll(".pub-desk-tab")));
+        Assert.Empty(cut.FindAll(".pub-desk-book"));
+    }
+
     private static PublicPractitionerProfileDto MakeProfile(string slug, string disciplineName, string element) =>
         new(Guid.NewGuid(), Guid.NewGuid(), "Teacher Daria", slug,
             [new DisciplineDto(disciplineName, "Yoga", char.ToUpper(element[0]) + element[1..])], [], null);
