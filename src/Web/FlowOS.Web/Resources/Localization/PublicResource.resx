@@ -6262,7 +6262,7 @@ The links work for 24 hours, each of them once. Nothing happens to your account 
     <value>Reminders</value>
   </data>
   <data name="Home.Tool8Text" xml:space="preserve">
-    <value>push, Telegram, SMS; quiet hours — you decide</value>
+    <value>push, Telegram, e-mail; quiet hours — you decide</value>
   </data>
   <data name="Home.Tool9Name" xml:space="preserve">
     <value>Alarm and conditions</value>
