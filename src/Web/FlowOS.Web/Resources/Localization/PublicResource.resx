@@ -6621,4 +6621,7 @@ The links work for 24 hours, each of them once. Nothing happens to your account 
   <data name="StudioHalls.NoCommission" xml:space="preserve">
     <value>no platform commission</value>
   </data>
+  <data name="Feed.ClientsSegments" xml:space="preserve">
+    <value>Roster segments</value>
+  </data>
 </root>
