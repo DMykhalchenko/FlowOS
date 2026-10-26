@@ -244,13 +244,15 @@ public sealed class ConversionLead : IHasDomainEvents, IPlatformGlobal
     }
 
     // The contact is kept only for an open lead (DEC-323): closing it is what anonymises it, in the same change, so no
-    // path leaves a closed lead holding one.
+    // path leaves a closed lead holding one. A lead from the earlier form was captured with an e-mail address instead of a
+    // contact, and the owner ruled the same for it (2026-10-26, #7588 3/3): the address goes with the contact.
     private void Close(ConversionLeadStatus closed, PlatformActorId by, DateTimeOffset now)
     {
         Status = closed;
         ResolvedBy = by;
         ResolvedAtUtc = now;
         Contact = null;
+        Email = null;
     }
 
     public void ClearDomainEvents() => _domainEvents.Clear();

@@ -272,6 +272,41 @@ public class ConversionLeadTests
     }
 
     [Fact]
+    public void DismissingALeadFromTheEarlierForm_AnonymisesItsEmail_AnOpenOneKeepsIt()
+    {
+        var closed = ConversionLead.Capture("Margaret", "you@example.com", "Lviv", null, null, Now);
+        var open = ConversionLead.Capture("Oksana", "oksana@example.com", "Kyiv", null, null, Now);
+
+        closed.Dismiss(Operator, Now.AddHours(1));
+
+        Assert.Null(closed.Email);
+        Assert.Equal("oksana@example.com", open.Email?.Value);
+    }
+
+    [Fact]
+    public void ClosingALeadFromTheEarlierFormWithASpace_AnonymisesItsEmail()
+    {
+        var lead = ConversionLead.Capture("Margaret", "you@example.com", "Lviv", null, null, Now);
+        lead.Answer(Operator, Now);
+        lead.ShowBooking(Operator, Now);
+
+        lead.CloseWithSpace(Operator, Now);
+
+        Assert.Null(lead.Email);
+    }
+
+    [Fact]
+    public void ALeadFromTheEarlierForm_KeepsItsEmail_WhileItIsAnsweredAndNotYetClosed()
+    {
+        var lead = ConversionLead.Capture("Margaret", "you@example.com", "Lviv", null, null, Now);
+
+        lead.Answer(Operator, Now);
+        lead.ShowBooking(Operator, Now);
+
+        Assert.Equal("you@example.com", lead.Email?.Value);
+    }
+
+    [Fact]
     public void AClosedLead_RefusesEveryStep()
     {
         var lead = Request();

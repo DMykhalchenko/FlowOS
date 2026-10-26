@@ -127,7 +127,7 @@ and when is no longer in the list** — the board draws none; it stays in the au
   one arrives, is a new decision.
 - **«Заявки за містами · 90 днів»** is `GetConversionLeadCitiesQuery`: every application of the last 90 days, whatever its state,
   grouped on `lower(city)` (so «Київ» and «київ» are one), most first, at most 20.
-- The e-mail of a lead from the earlier form is **not** touched by the anonymising — DEC-323 names the contact.
+- **The e-mail of a lead from the earlier form is anonymised with the contact** (owner 2026-10-26, #7588 3/3; DEC-323 item 3): closing the lead clears `Email` in the same change, and the migration `ConversionLeadEmailAnonymised` blanks it for leads closed before. An open lead keeps it, and its row shows the address as before. The **name** of a lead from the earlier form (a person's own name, kept in `SpaceName`) is not part of that ruling.
 
 ## Discrepancies / backlog
 
