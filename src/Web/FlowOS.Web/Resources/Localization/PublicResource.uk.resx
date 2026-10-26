@@ -6624,4 +6624,7 @@
   <data name="StudioHalls.NoCommission" xml:space="preserve">
     <value>без комісії платформи</value>
   </data>
+  <data name="Feed.ClientsSegments" xml:space="preserve">
+    <value>Сегменти учнів</value>
+  </data>
 </root>
