@@ -144,6 +144,13 @@ This is a source of truth for:
 - Severity: Medium
 - Error Code: `crm.client_name_required`, `crm.client_email_invalid`, `crm.client_phone_invalid`, `crm.client_email_required` (UpdateProfile/CreateLinked only)
 
+### INV-CRM-004
+- Context: CRM
+- Aggregate: Client
+- Rule: A blocked client cannot gain a NEW link to a platform actor (`Link` with no `LinkedActorId` yet), however the link is reached — accepting an invitation, binding a pre-existing record at booking time, or any other caller. A re-link to the SAME actor stays allowed, so the phone backfill on an existing link keeps working. A block does not revoke an invitation already issued (no revoke-on-block); the invitation simply cannot be used while the client is blocked, and works again after `Unblock`. Decided by the owner (#8596, DEC-032).
+- Severity: Medium
+- Error Code: `crm.client_blocked`
+
 ### INV-CRM-005
 - Context: CRM
 - Aggregate: Client
@@ -175,7 +182,7 @@ This is a source of truth for:
 ### INV-CRM-009
 - Context: CRM
 - Aggregate: ClientInvitation
-- Rule: An invitation is accepted at most once and only before it expires; accepting again as the same actor is idempotent. A client can be invited as a student only when it is not erased, not blocked and not already linked (checked in the Application handler today; moving it into `Client` is tracked in #8596).
+- Rule: An invitation is accepted at most once and only before it expires; accepting again as the same actor is idempotent. A client can be invited as a student only when it is not erased, not blocked and not already linked (`Client.EnsureCanBeInvitedAsStudent`, used by the invite handler; #8596). Accepting is additionally governed by INV-CRM-004.
 - Severity: Medium
 - Error Code: `crm.invitation_not_found`, `crm.invitation_already_accepted`, `crm.invitation_expired`, `crm.client_already_linked`, `crm.client_not_found`
 
