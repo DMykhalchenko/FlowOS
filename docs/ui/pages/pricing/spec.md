@@ -287,8 +287,7 @@ Nothing bespoke: no new component enters the closed vocabulary for this page.
 ## Behaviour
 
 - **Keys (#7567, the boards' labels):** «Знайти заняття» (Учень, outlined) → `/practitioners?intent=learn`; «Почати» (Без Pro, outlined) → `/account/sign-in?mode=register&intent=teach` (#6673: this card is where an independent practitioner starts, so the door promises a practice and routes the new
-  account to the teacher facet; a studio has its own `intent=host` entry on the landing hero; see [`../account/sign-in/spec.md`](../account/sign-in/spec.md) → *Registration intent*); «Активувати Pro» (Pro, solid `--cta-fill` — the one primary key of the page) → `/bring-flowos`, the href the paid card's contact key had before the boards (#4402): a checkout now exists (#4477), but it is **in-app and entitlement-aware**, and this page is
-  anonymous, so it has nobody to charge. Linking the Pro key straight at `/admin/settings/billing/plans` would send an anonymous visitor to a sign-in redirect wearing a checkout's clothes. Whether «Активувати Pro» should keep that href is an open question to the owner.
+  account to the teacher facet; a studio has its own `intent=host` entry on the landing hero; see [`../account/sign-in/spec.md`](../account/sign-in/spec.md) → *Registration intent*); «Активувати Pro» (Pro, solid `--cta-fill` — the one primary key of the page) → `/account/sign-in` (owner 2026-10-26): a checkout exists (#4477), but it is **in-app and entitlement-aware**, and this page is anonymous, so it has nobody to charge — an anonymous visitor signs in, then finds «Налаштування → Підписка» in the app. There is no `returnUrl` to the subscription tab: its place in the settings tree depends on the role (`teacher-subscription` or `space-subscription`) and a new visitor has none yet. `/bring-flowos` is the request «bring FlowOS to my space» (DEC-312), not an activation of Pro; it was the key's href until #7567 and no longer is.
 - **Locale:** `FlowLanguageSwitcher` comes from `LandingLayout`'s banner — the page adds nothing and
   must not add a second switcher (AC #4 of #4151 is satisfied by the layout, verified by test).
 - **Responsive:** mobile-first. 390px = one column, free tier first, CTA in the thumb third;
@@ -369,7 +368,10 @@ Three columns on the canvas board W20-10: Учень · Без Pro · Pro. The a
 
 The three columns, the board's texts, the amounts from the catalogue and no limit written by number are on the page (`PricingPageTests`: *NoLimitIsWrittenByNumber…* fails if a capability row carries a digit). Two lines that are **not on the boards** stay below the cards, as before, because the acquirer reads this page: «Це підписка на FlowOS…» (`Pricing.Scope` — platform billing is separate money) and «Pro росте разом із продуктом… деякі можливості вийдуть окремими модулями — поза ціною Pro» (`Pricing.Pro.Growing`, #5032). Open to the owner:
 
-- **Tap to Phone (DEC-309 C4).** The board's free-column row reads «оплата на місці» and names no rail; the old `Pricing.Free.Cap6` («готівка або термінал ПриватБанку») is gone with it. DEC-309 asks that the in-person line gain monobank Tap to Phone; the board, drawn later, summarises it. Which wording wins is the owner's.
-- **The two kept lines** above — keep, move, or drop.
-- **Full-width key** against component-canon §4 and **«Активувати Pro» → `/bring-flowos`** (see *Behaviour*).
+Decided by the owner on 2026-10-26:
+- **Tap to Phone (DEC-309 C4):** as on the board — the free-column row reads «оплата на місці»; the old `Pricing.Free.Cap6` is gone with it.
+- **Full-width key:** as on the board; the board wins over component-canon §4 for what is drawn (D52-R3).
+- **«Активувати Pro»:** → `/account/sign-in` (see *Behaviour*).
+
+Still open: **the two lines that are not on the boards** (above). The owner's rule is that nothing stays under the cards without a board — either they go onto `Pricing` / `PricingPhone` by a docs PR the owner approves, or they are removed.
 
