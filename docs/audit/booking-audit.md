@@ -2,7 +2,7 @@
 
 Issue: #8609 (parent #8594). Repo HEAD audited: `eb74c5d` (`main`, includes PR #8606). The audit changed no production code; its findings are proposed as the issues in `docs/audit/booking-issues.md` (not yet created).
 Test projects: `tests/Unit/FlowOS.Tests.Unit.Booking.{Domain,Application}/` and `tests/Integration/FlowOS.Tests.Integration.Booking.Domain/` (Testcontainers). Booking is also exercised from `tests/Integration/FlowOS.Tests.Integration.{Outbox,Web}`, `tests/Component`, `tests/Architecture/.../Booking`.
-Reproductions: branch `fix/booking-repro-tests-8609` (8 tests, expected to fail). Test gaps (Stage 4): not started — waiting for the maintainer's decisions at STOP 1.
+Reproductions: branch `fix/booking-repro-tests-8609` (8 tests, expected to fail). Test gaps (Stage 4): branch `task/booking-test-gaps-8609`, domain level only, after the STOP 1 decisions in section 7.
 
 ## 1. Summary
 
@@ -12,8 +12,8 @@ Reproductions: branch `fix/booking-repro-tests-8609` (8 tests, expected to fail)
 |---|---|
 | covered | 6 |
 | enforced-untested | 4 |
-| not-enforced | 4 |
-| ambiguous | 2 |
+| not-enforced | 5 |
+| ambiguous | 1 |
 | undocumented-enforced | 17 |
 | **rows** | **33** |
 
@@ -58,7 +58,7 @@ Doc refs: `invariants.md` = `docs/domain/invariants.md`, `aggregates.md` = `docs
 | M16 | floating promotion window (2 h, never past start − 30 min; 30 min in the last 2 h) | `WaitlistEntry.cs:53-66` | — | `WaitlistPromotionExpiryTests::TheWindow_*`, `APromotion_*` | undocumented-enforced |
 | M17a | aggregates.md:276 one active waitlist entry per client-slot — sequential | `WaitlistEntry.cs:152-153` fed by `JoinWaitlistCommand.cs:53-56` | `booking.duplicate_waitlist_entry` | `WaitlistEntryTests::Join_WhenDuplicateEntry_ThrowsDuplicateWaitlistEntry` | covered |
 | M17b | same — under concurrency | no lock, no unique index (`BookingDbContext.cs:172-185` has only the promoted-for-booking one); position is `MAX+1` (`WaitlistRepository.cs:98-105`) | — | none; **reproduced** by `WaitlistJoinReproTests` | not-enforced |
-| M18 | a client who already holds the seat is not queued, nor offered it (implied: accepting ends in `booking.duplicate_active_booking`) | nowhere — `JoinWaitlistCommand.cs:48-69` and `PromoteFromWaitlistCommand.cs:61-84` never consult the client's bookings; nothing removes a `Queued` entry when its client books | — | none; **reproduced** by `WaitlistBookingReconciliationReproTests` | ambiguous |
+| M18 | a client with an active booking on the class may not join its waitlist (**ruled at STOP 1**); a queued client who has since booked is not offered the seat (not ruled) | nowhere — `JoinWaitlistCommand.cs:48-69` and `PromoteFromWaitlistCommand.cs:61-84` never consult the client's bookings; nothing removes a `Queued` entry when its client books | — | none; **reproduced** by `WaitlistBookingReconciliationReproTests` | not-enforced |
 | M19 | a cancelled class closes its queue | nowhere — `CancelBookingsOnClassCancelledHandler` (Web) cancels bookings only; `Remove` is called only by `LeaveWaitlistCommand.cs:23`; the expiry sweep re-offers (`WaitlistPromotionExpiryWorker.cs:63-87`, availability handler ignores slot status — `Scheduling/.../GetClassAvailabilityQuery.cs:18-20`) | — | none (not reproducible inside the Booking test projects) | not-enforced |
 | M20 | student note: ≤ 500, not on a cancelled booking, erased with the person, never in the outbox payload (#7675) | `Booking.cs:383-408`; `BookingStudentNoteSet.cs:19-25` (`Note` is `[JsonIgnore]`); `EraseStudentNotesCommand.cs:38-49` | `booking.student_note_too_long`, `booking.student_note_not_allowed` | `BookingStudentNoteTests` (8), `StudentNoteHandlersTests`, `BookingStudentNoteErasureHandlerTests` (Component) | undocumented-enforced |
 | M21 | personal text stays out of the never-edited outbox log (the rule #7675 applied to the student note, `BookingStudentNoteSet.cs:12-17`) — here the cancellation reason | nowhere — a person-typed reason (student sheet `Components/Shared/EventDetail.razor:448,3654-3658`, staff/teacher card `BookingDetail.razor:162,368`, admin API `Web/Booking/BookingEndpoints.cs:115,200`) becomes `ReasonCode`; `Booking.cs:412` only rejects blank (with `ArgumentException`); it is stored in `cancellation_reason_code` (`BookingDbContext.cs:80`, no max length), serialised into the outbox payload and copied into the personal-data projection (`BookingCancelled.cs:50-60`). Erasure clears `StudentNote` only (`EraseStudentNotesCommand.cs:38-49`) | — | none; **reproduced** by `BookingCancellationReasonReproTests` | not-enforced |
@@ -101,17 +101,17 @@ Local drafts in `docs/audit/booking-issues.md`; none created. Parent: #8594, mil
 
 | Draft | Title | Type / Pri | Covers |
 |---|---|---|---|
-| I1 | Waitlist join: duplicate queue entries and shared positions under concurrent joins | Bug · S2 · P2 | AUD-BOOK-001 |
+| I1 | Waitlist join: duplicate queue entries and shared positions under concurrent joins | Bug · S2 · **P1** (set at STOP 1) | AUD-BOOK-001 |
 | I2 | The waitlist ignores the client's own booking (join accepted, seat offered to a booked client) | Bug · S2 · P2 | AUD-BOOK-002 |
 | I3 | A cancelled class keeps its waitlist alive and the expiry sweep re-offers its seats | Bug · S2 · P2 | AUD-BOOK-003 |
 | I4 | Cancellation reason is unvalidated free text in the outbox; a blank one throws `ArgumentException` | Bug · S2 · P2 | AUD-BOOK-004 |
-| I5 | Decide: does a cancelled trial booking use up the one-trial-per-discipline right? | Task · S2 · P2 | AUD-BOOK-005 |
+| I5 | Decide: does a cancelled trial booking use up the one-trial-per-discipline right? | Task · S2 · P2 · **decision needed — the owner reads the 2026-07-22 ruling; no answer assumed** | AUD-BOOK-005 |
 | I6 | Booking domain and repository test gaps | Task · P2 | AUD-BOOK-012 (+ M03b, M13, M22, M28, M29) |
 | I7 | Booking docs drift | Task · P3 | AUD-BOOK-008 |
 | I8 | Booking aggregate hardening: `Confirm` only from `Requested`, time passed in | Task · P3 | AUD-BOOK-006, -007 |
 | I9 | Booking persistence/merge edges: DEC-119 `CHECK`, DEC-137 skipped duplicate | Task · P3 | AUD-BOOK-010, -011 |
 
-AUD-BOOK-009 → add to #8602. AUD-BOOK-013 → comment on #7353.
+AUD-BOOK-009 → evidence list for #8602 and AUD-BOOK-013 → comment draft for #7353, both in `booking-issues.md`; the maintainer posts them.
 
 Reproduction tests for I1, I2 and I4 live on `fix/booking-repro-tests-8609` (expected to fail until each fix lands); they move into the fix PRs. I6 is the Stage 4 test-gap PR.
 
@@ -134,8 +134,19 @@ Not proposed as tests: `Confirm` on a `Confirmed` booking (behaviour undecided, 
 ## 6. Calibration notes
 
 - **Read:** all 82 non-migration `.cs` under `src/Modules/Booking` (the migration files only by name and by grep for `CHECK`), `CLAUDE.md`, `AGENTS.md`, `docs/process/cloud-agents.md`, the audit template, the `invariants.md` Booking section, `aggregates.md` Booking/Waitlist, `context-map.md` Booking parts, DEC-137, the CRM audit (format), `OrphanedHandlerGuardTests` entries, both Booking unit test projects (names of every test, bodies for the cancel/erase/waitlist/merge ones), `ConcurrentBookingCapacityTests`, and in Web: `WaitlistPromotionOnCancellationHandler`, `WaitlistPromotionExpiryWorker`, `CancelBookingsOnClassCancelledHandler`, `BookingEndpoints` (cancel, waitlist), `WaitlistClient`, `BookingAdminClient` (cancel), the waitlist section of `EventDetailClient`, `TrialEligibilityLookup`, the two backfill jobs. About 90 tool calls.
+- **Tools present at session start:** `dotnet` 10.0.300 (matches `global.json`), `docker`/`dockerd` installed but the daemon not running, `gh`, `git`, `node`, `python3`, `jq`, `rg`. **Missing: `pwsh`, `flowos`.** `pwsh` was installed with `dotnet tool install --global PowerShell` (7.6.9) as `cloud-agents.md` describes; `flowos` cannot be installed (private source), so no `flowos issue/pr/diagram` command was used and the module class diagram was not generated.
 - **Environment:** `pwsh` missing in the image (installed per `cloud-agents.md`); `dotnet` 10.0.300 matched `global.json`; `./dev.ps1 fast` 5 m 36 s cold. Docker started by `scripts/cloud/start-docker.sh`; Testcontainers ran. `dev.ps1 test` (the whole solution) is for the end of Stage 4 and has not been run; only the three Booking projects were run so far.
 - **Reproduction method — what went wrong first.** The first version of the concurrent-join tests raced plain tasks and reproduced in **2 of 7** runs (a run that passed was the failure of the test, not a sign the code is safe): the window between the last read and the write is a few milliseconds, the race was staggered by JIT on a cold run and by thread-pool injection on a warm one, and a «warm-up» I added made it worse. They were rewritten to hold every racer between its reads and its write with a `Barrier` (with a timeout, so a correct fix that serialises joins passes through instead of hanging): **6 of 6** runs reproduce, with 8 queued entries for one client and positions `1,1,1,1,1,1,1,1`. The barrier forces an interleaving two real requests can produce; it does not show how often production hits it.
-- **False-positive risks:** AUD-BOOK-001 could be rated S1 (a documented invariant is breakable); I chose S2 because `aggregates.md:276` words it «according to policy» and the cost is a duplicate queue place, not an overbook or a leak. AUD-BOOK-002(a): the student door may never offer «join the queue» to a booked student (not checked in the Razor), but the staff and API doors take any `ClientId`, and (b) does not depend on any door. AUD-BOOK-003 is from reading and was not run. AUD-BOOK-004: the privacy half rests on the reason being personal data when a student types it (my reading; the field is called a «code» and some callers pass codes), the `ArgumentException` half is plain; I first wrote the second reproduction as «prose is refused», which contradicts how the product uses the field (both UIs and the API pass typed text) — replaced by the module's own #7675 rule, «typed text stays out of the payload». AUD-BOOK-005 turns on the wording of an owner ruling I can read only second-hand (`Booking.cs:164-167`). The «hard rule №6» cited by the template is not defined anywhere in the repo; I read it as `AGENTS.md` → Development Rules, bullet 6 (platform billing separate from studio payments) — Booking touches no platform billing, so nothing was filed under it.
+- **False-positive risks:** AUD-BOOK-001 could be rated S1 (a documented invariant is breakable); I chose S2 because `aggregates.md:276` words it «according to policy» and the cost is a duplicate queue place, not an overbook or a leak. AUD-BOOK-002(a): the student door may never offer «join the queue» to a booked student (not checked in the Razor), but the staff and API doors take any `ClientId`, and (b) does not depend on any door. AUD-BOOK-003 is from reading and was not run. AUD-BOOK-004: the privacy half rests on the reason being personal data when a student types it (my reading; the field is called a «code» and some callers pass codes), the `ArgumentException` half is plain; I first wrote the second reproduction as «prose is refused», which contradicts how the product uses the field (both UIs and the API pass typed text) — replaced by the module's own #7675 rule, «typed text stays out of the payload». AUD-BOOK-005 turns on the wording of an owner ruling I can read only second-hand (`Booking.cs:164-167`). The template cites «hard rule №6», a number that is not defined anywhere in the repo. At STOP 1 the maintainer fixed its meaning for this project: «no features, abstractions or error handling beyond what the task requires». That reading is used from here on (it bounds Stage 4 and the fix shapes proposed in the issue drafts); my earlier guess (platform billing separation) was wrong and nothing was filed under it.
 - **Category 6 (money-adjacent).** Booking holds no amounts and no currency: prices, kopecks, settlement and refunds live in Payments, which consumes `BookingConfirmed`/`BookingCancelled` (checked only for redelivery safety: `OrderOnBookingConfirmedHandler.cs:162` is idempotent). What does apply: status transitions (M13, AUD-BOOK-006), idempotency (`Cancel*`, `MarkOnlineJoined`, the merge step are idempotent; `Confirm` is not), and the free-trial rule (AUD-BOOK-005). «refund ≤ paid» is Payments' invariant and was not audited here.
 - **Not filed:** `GetBySlotIdsAsync`/`MarkBookingOnlineJoinedHandler`/`CancelVenuelessBookingHandler` take no tenant (the slot id is the scope, stated in their comments; the authority check is in Web); `TryPromote` mints the offer from `nowUtc ?? UtcNow` (covered by AUD-BOOK-007); `WaitlistEntry.Join` has no `tenant.suspended` check (the `tenant.booking_not_open` gate is the one passed; whether a suspended tenant is «not open» is Platform's `IsBookingOpen`, not read here).
+
+## 7. STOP 1 decisions (maintainer, recorded 2026-10-26)
+
+1. **Issues to create:** I1 (raised to **P1**), I2 P2, I3 P2, I4 P2, I6 P2, I7 P3, I8 P3, I9 P3. **I5 stays «decision needed»**: the owner reads the 2026-07-22 ruling; no answer is assumed anywhere in this audit.
+2. **Rulings.** (b) For the cancellation reason, only a system code goes to the outbox; typed free text stays out of the payload (#7675) → I4. (c) A client with an active booking on the class may not join its waitlist → I2 (the promotion-skip half is not covered by this ruling and is marked so in I2). (d) The merge's skipped duplicate is **not decided**: I9 lists the options with DEC-137 wording and path:line.
+3. **Stage 4:** domain level only, branch `task/booking-test-gaps-8609`, excluding what I1–I4 will change. The two integration tests stay sketches in I6.
+4. **«Hard rule №6»** means «no features, abstractions or error handling beyond what the task requires» (section 6).
+5. **AUD-BOOK-009** → evidence list for #8602; **AUD-BOOK-013** → comment draft for #7353; both in `booking-issues.md`, posted by the maintainer.
+
+Effect on this report: M18 moved from ambiguous to not-enforced (the join half is now a ruled rule; counts above updated). Nothing else changed status.
