@@ -62,14 +62,14 @@ public sealed class LandingToolsTests : FlowOSTestContext
     }
 
     [Fact]
-    public void TheHome_CarriesTheSection_BeforeTheClosingBlock()
+    public void TheHome_CarriesTheSection_BeforeTheTrustBlock()
     {
         var cut = Render<Home>();
 
         var html = cut.Markup;
 
         Assert.Single(cut.FindAll("#lp-tools"));
-        Assert.True(html.IndexOf("id=\"lp-tools\"", StringComparison.Ordinal) < html.IndexOf("lp-final", StringComparison.Ordinal));
+        Assert.True(html.IndexOf("id=\"lp-tools\"", StringComparison.Ordinal) < html.IndexOf("id=\"lp-trust\"", StringComparison.Ordinal));
     }
 
     private string Localizer(string key) => Services.GetRequiredService<IStringLocalizer<PublicResource>>()[key].Value;
