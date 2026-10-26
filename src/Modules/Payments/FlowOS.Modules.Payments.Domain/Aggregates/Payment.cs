@@ -127,9 +127,9 @@ public sealed class Payment : ITenantOwned, IHasDomainEvents
     // DEC-069-A (#3419) — a provider refund attempt, modelled as its own SettlementKind.Refund row against
     // the SAME order (ADR-0017/DEC-072 ledger shape), never as a mutation of the charge row it reverses.
     // `originalPayment` supplies the Provider to dispatch to and the RefundOfPaymentId back-reference;
-    // whether `amountKopecks` fits within the order's remaining outstanding is the caller's job (the
-    // handler, which has loaded the full ledger) — this factory only knows its own row, the same
-    // separation Order.OutstandingKopecks already keeps.
+    // whether `amountKopecks` fits within what the ledger has not yet returned is the caller's job (the
+    // handler, which has loaded the full ledger) — this factory knows its own row and the charge it reverses,
+    // so it refuses a charge that never settled and an amount above that charge's own (#8692).
     public static Payment CreateRefundAttempt(TenantId tenantId, OrderId orderId, Payment originalPayment,
         long amountKopecks, string providerOrderRef, string reason, DateTimeOffset now)
     {
@@ -140,8 +140,15 @@ public sealed class Payment : ITenantOwned, IHasDomainEvents
         if (amountKopecks <= 0)
             throw new InvalidOperationException("payment.amount_invalid");
 
+        if (originalPayment.Kind is not (SettlementKind.Charge or SettlementKind.Cash)
+            || originalPayment.Status is not (PaymentStatus.Completed or PaymentStatus.Accepted or PaymentStatus.RefundOwed))
+            throw new InvalidOperationException("payment.refund_requires_completed");
+
         if (originalPayment.Provider is null)
             throw new InvalidOperationException("payment.refund_provider_unknown");
+
+        if (amountKopecks > originalPayment.AmountKopecks)
+            throw new InvalidOperationException("payment.refund_amount_invalid");
 
         var payment = new Payment(PaymentId.New(), tenantId, orderId, providerOrderRef, SettlementKind.Refund,
             originalPayment.ClientId, amountKopecks, reason, originalPayment.ClientDisplayName,
@@ -157,8 +164,8 @@ public sealed class Payment : ITenantOwned, IHasDomainEvents
     // no provider was called and none will answer, so it is born Completed: there is no in-flight state
     // for a reconciliation worker to resolve. RefundActorId/RefundSourceKind mark it as attested by a
     // human, the same way MarkRefundedManually does, so a report never reads it as provider-confirmed.
-    // Whether `amountKopecks` fits the order's over-settled amount is the handler's job; this factory only
-    // knows its own row and the charge it reverses.
+    // Whether `amountKopecks` fits the order's over-settled amount is the handler's job; this factory knows
+    // its own row and the charge it reverses, and refuses an amount above that charge's own (#8692).
     [ExemptFromMoneyTransitionCoverage(
         "a refund row born Completed: money leaving, recorded after the fact (Kind is Refund by construction); " +
         "excluded from money-IN and from abandonment by definition")]
@@ -176,6 +183,9 @@ public sealed class Payment : ITenantOwned, IHasDomainEvents
         if (originalPayment.Kind is not (SettlementKind.Charge or SettlementKind.Cash)
             || originalPayment.Status is not (PaymentStatus.Completed or PaymentStatus.Accepted))
             throw new InvalidOperationException("payment.refund_requires_completed");
+
+        if (amountKopecks > originalPayment.AmountKopecks)
+            throw new InvalidOperationException("payment.refund_amount_invalid");
 
         var payment = new Payment(PaymentId.New(), tenantId, orderId, providerOrderRef, SettlementKind.Refund,
             originalPayment.ClientId, amountKopecks, reason, originalPayment.ClientDisplayName,
@@ -302,10 +312,24 @@ public sealed class Payment : ITenantOwned, IHasDomainEvents
         _events.Add(new PaymentAccepted(TenantId, Id, ProviderOrderRef, method, now, Provider));
     }
 
+    // #8692 (AUD-PAYM-001) — Accept refuses a Refund-kind row (#5084); every other transition that records
+    // money IN or the refusal of a charge is refused the same way. A Refund row sends money OUT and has its
+    // own lifecycle (MarkRefundConfirmed / MarkRefundRejected / InitiatePosRefund). Without this, a refund
+    // attempt's id fed to a charge callback settled the refund as a charge: PaymentCompleted (money received)
+    // instead of PaymentRefundConfirmed, with the original charge left RefundOwed. Before the idempotent
+    // early-returns, so a replayed charge answer cannot be swallowed as "already handled" either.
+    private void RequireChargeKind()
+    {
+        if (Kind is SettlementKind.Refund)
+            throw new InvalidOperationException("payment.invalid_transition");
+    }
+
     [SettlesMoneyIn(typeof(PaymentCompleted))]
     public void MarkCompleted(string callbackData, DateTimeOffset now)
     {
         ArgumentException.ThrowIfNullOrWhiteSpace(callbackData);
+
+        RequireChargeKind();
 
         if (!IsSettleable)
             throw new InvalidOperationException("payment.invalid_transition");
@@ -320,6 +344,8 @@ public sealed class Payment : ITenantOwned, IHasDomainEvents
     public void MarkFailed(string failureCode, string callbackData, DateTimeOffset now)
     {
         ArgumentException.ThrowIfNullOrWhiteSpace(failureCode);
+
+        RequireChargeKind();
 
         if (!IsSettleable)
             throw new InvalidOperationException("payment.invalid_transition");
@@ -347,6 +373,8 @@ public sealed class Payment : ITenantOwned, IHasDomainEvents
     {
         ArgumentException.ThrowIfNullOrWhiteSpace(callbackData);
 
+        RequireChargeKind();
+
         if (!IsSettleable)
             return; // idempotent — same invoiceId, already processed
 
@@ -363,6 +391,8 @@ public sealed class Payment : ITenantOwned, IHasDomainEvents
     public void MarkFailedByMonobank(string failureCode, string callbackData, DateTimeOffset now)
     {
         ArgumentException.ThrowIfNullOrWhiteSpace(failureCode);
+
+        RequireChargeKind();
 
         if (!IsSettleable)
             return; // idempotent
@@ -450,6 +480,8 @@ public sealed class Payment : ITenantOwned, IHasDomainEvents
     [ExemptFromMoneyTransitionCoverage("opens the POS handoff; no settlement or abandonment status change")]
     public void InitiatePosCharge(PosOperationToken token, DateTimeOffset now)
     {
+        RequireChargeKind();
+
         if (Status != PaymentStatus.Pending)
             throw new InvalidOperationException("payment.invalid_transition");
 
@@ -464,6 +496,8 @@ public sealed class Payment : ITenantOwned, IHasDomainEvents
     public void MarkPosChargeCompleted(string bankReference, DateTimeOffset now)
     {
         ArgumentException.ThrowIfNullOrWhiteSpace(bankReference);
+
+        RequireChargeKind();
 
         // Idempotent: check.php can be polled more than once, and a terminal state is sticky — a late
         // result never flips an already-settled charge. Expired is not settled, only presumed (#3417).
@@ -483,6 +517,8 @@ public sealed class Payment : ITenantOwned, IHasDomainEvents
     public void MarkPosChargeFailed(string failureCode, DateTimeOffset now)
     {
         ArgumentException.ThrowIfNullOrWhiteSpace(failureCode);
+
+        RequireChargeKind();
 
         if (!IsSettleable)
             return; // idempotent, same as completion

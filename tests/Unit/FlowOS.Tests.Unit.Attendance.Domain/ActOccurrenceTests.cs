@@ -1460,10 +1460,19 @@ public sealed class ActOccurrenceTests
         var settled = occ.ReconcileLedgerEligibilities(Mutual);
 
         Assert.Single(settled, e => e.From == teacher && e.To == host && e.EdgeKind == ActRole.Host);
+
+        // #8662 — raising an edge does not compose it: until the composing layer has appended it and marked it, a second
+        // reopen offers it again (an append that failed must not lose the edge).
+        Assert.Single(occ.PendingLedgerEdges(Mutual), e => e.From == teacher && e.To == host && e.EdgeKind == ActRole.Host);
+        Assert.Single(occ.ReconcileLedgerEligibilities(Mutual), e => e.From == teacher && e.To == host && e.EdgeKind == ActRole.Host);
+
+        occ.MarkLedgerEdgesComposed(settled);
         Assert.Empty(occ.PendingLedgerEdges(Mutual)); // no longer stuck
 
-        // Idempotent: a second reopen composes nothing new.
+        // Idempotent: a reopen after the mark composes nothing new, and marking twice records the edge once.
         Assert.Empty(occ.ReconcileLedgerEligibilities(Mutual));
+        occ.MarkLedgerEdgesComposed(settled);
+        Assert.Single(occ.ComposedLedgerEdges);
     }
 
     [Fact]

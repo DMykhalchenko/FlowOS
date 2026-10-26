@@ -75,14 +75,9 @@ public sealed class SealActOccurrenceHandler
         // to the outbox (#4378 — see SealActOccurrenceResult).
         var raisedEligibilities = occurrence.DomainEvents.OfType<TrustEdgeEligibilityRaised>().ToList();
 
-        // #4385 — this is the host's own seal ("Завершити"), so its Web-layer caller
-        // (AttendanceAdminClient.SealOccurrenceForSlotAsync) always composes raisedEligibilities into
-        // the ledger synchronously right after this handler returns. Marking composed here, in the same
-        // SaveChangesAsync, is what stops a later sealed-roster reopen from re-offering the same edges —
-        // see ActOccurrence.MarkLedgerEdgesComposed for why TimeoutSealActOccurrenceHandler must NOT do
-        // the same.
-        occurrence.MarkLedgerEdgesComposed(raisedEligibilities);
-
+        // #8662 — the edges are NOT marked composed here: the Web-layer caller (AttendanceAdminClient.SealOccurrenceForSlotAsync)
+        // composes raisedEligibilities into the ledger right after this handler returns and marks each one only once its
+        // append has taken it (MarkLedgerEdgesComposedHandler). Marked in this save they would be lost when the append failed.
         await _repository.SaveChangesAsync(cancellationToken).ConfigureAwait(false);
         return (occurrence, raisedEligibilities);
     }

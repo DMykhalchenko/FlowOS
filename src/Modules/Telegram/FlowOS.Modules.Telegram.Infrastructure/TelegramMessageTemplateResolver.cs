@@ -224,9 +224,15 @@ internal sealed class TelegramMessageTemplateResolver : ITelegramMessageTemplate
         },
         [TelegramTemplateKeys.BookingCancellationClosed] = new()
         {
-            ["en"] = "The cancellation window for this session has closed.",
-            ["uk"] = "Вікно скасування для цього заняття закрито.",
-            ["uk-UA"] = "Вікно скасування для цього заняття закрито.",
+            ["en"] = "This session has already started, so it can no longer be cancelled.",
+            ["uk"] = "Заняття вже почалося, тому скасувати запис більше не можна.",
+            ["uk-UA"] = "Заняття вже почалося, тому скасувати запис більше не можна.",
+        },
+        [TelegramTemplateKeys.BookingCancelledWithoutRefund] = new()
+        {
+            ["en"] = "Your booking has been cancelled. The cancellation window had passed, so the payment is not returned.",
+            ["uk"] = "Ваш запис скасовано. Вікно скасування минуло, тому оплата не повертається.",
+            ["uk-UA"] = "Ваш запис скасовано. Вікно скасування минуло, тому оплата не повертається.",
         },
         [TelegramTemplateKeys.BookingUpcomingList] = new()
         {
