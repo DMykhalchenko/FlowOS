@@ -11721,7 +11721,25 @@ broken one (#4788).
   1. **ON — the default, and what every row did before the setting:** unchanged. The own class may be put into a window that has been rented; a new rental request is refused while an own class fills the window (`EnsureFreeAsync`).
   2. **OFF:** a **CONFIRMED** rental closes its window to the studio's own classes. Putting one there (create, a series occurrence, a move, opening a draft) is refused with the typed key `schedule.window_rented`, and the sheet names the reason: the window is rented out. A Pending request closes nothing; only a confirmed one has given the window away.
   3. **A teacher's own class inside the window they rented is never refused** — it is owned by the teacher (a hall-scoped lease), whatever the switch says. A title edit of an own class that already sits in the window still saves; only a move into it is refused.
-  4. **The setting lives on `RentalTerms`** (the hall's own row, or the studio's default for a hall without one): `OwnScheduleWins`, true for every row that existed before it (the migration backfills it).
+  4. **The setting lives on `RentalTerms`**: `OwnScheduleWins`, true for every row that existed before it (the migration backfills it). **Refined by DEC-381:** it is a rule, so it lives only on the studio's row.
   5. **Scheduling and Leasing meet through one contract:** Scheduling declares the port `IHallRentalClosure`, Web answers it from Leasing's terms and confirmed requests, the mirror of Leasing's `IHallWindowAvailability`. Neither module references the other.
 - Impacted Docs: `docs/domain/commands-and-queries.md` (`GetHallOccupancy`), `docs/domain/bounded-contexts.md` (Leasing).
 - Next Action: the sheet `HallRules` (#8392, 5/5) offers the switch; an own class refused for this reason is the only place the key is seen.
+
+## DEC-381
+- Title: The rules of renting live once, on the studio's row; a hall's row carries only its price and whether it is for rent (#8392, refines DEC-284 and D16)
+- Status: **Owner ruling of 2026-10-26 (team chat, 15:45), for ratification**
+- Priority: P2
+- Owner: Danylo
+- Refines: DEC-284 (the terms of a rental), DEC-225 D16-R2/R6, DEC-379 and DEC-380 — which say the minimum and the own-schedule priority live «on RentalTerms», a row per hall or the studio's.
+- Related: #8392, #8624, DEC-224, DEC-228, DEC-284, DEC-307, DEC-379, DEC-380, board `HallRules`
+- Context: the board says «Для всіх залів простору. Зал може мати свою ціну.» The code kept a whole set of terms per row, and the premises wizard wrote only hall rows, so a studio had no row for the rules «for all halls» to live on — and a sheet editing one would have changed nothing for any hall.
+- Decision:
+  1. **The rules live once, on the studio's row** (`HallId = null`): the confirmation, the minimum, the free cancellation, the own schedule's priority, the evening window, the weekend option, the hours and «Безкоштовно для».
+  2. **A hall's row carries its two prices (hour, evening) and whether the hall is for rent** (`IsRentable`, `RentableSince`): the plan's quota counts halls, and «Без оренди» is a choice about one of them. A hall with no row follows the studio's row whole; a hall's own price is the only thing it may differ in. What applies to a hall is the two put together (`RentalTerms.Compose`, a detached value for reading).
+  3. **A hall row's other columns are not read.** They are NOT NULL, so a hall row is written with the studio's rules as they stand and is never read for them; a later cleanup may drop them.
+  4. **The migration (`MoveRulesToTheStudioRow`):** a studio that has hall rows and no row of its own gets one, made from the hall **offered first** (earliest `rentable_since`, then `updated_at`, then id) — its rules and its prices — and **not for rent**, because a studio row that were would turn on every hall that has no row of its own. A studio that already has its row is left alone. Nothing is deleted; where the hall rows of one studio disagree on a rule, the first hall's rule becomes the studio's and the others stay in their old columns, unread.
+  5. **The studios where the rules disagree are counted before a release.** On staging there are no terms rows at all (0 of 0, measured 2026-10-26); the query for production is in the PR of the layer, for the owner to run.
+- Impacted Docs: `docs/domain/bounded-contexts.md` (Leasing, `RentalTerms`), `docs/architecture/domain/leasing-and-rental-blueprint.md`.
+- Next Action: the premises wizard writes the studio's row and a hall row only for a different price (6/7); the sheet `HallRules` edits the studio's row, a hall's price is edited from the hall's card (7/7, closes #8392). The public page of the space reads the same model: one row of the space and the hall's price (#8624).
+

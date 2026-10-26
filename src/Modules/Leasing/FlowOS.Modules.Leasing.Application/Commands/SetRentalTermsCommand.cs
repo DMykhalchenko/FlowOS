@@ -66,6 +66,24 @@ public sealed class SetRentalTermsHandler
             RentableHallQuota.EnsureChangeFits(limit, halls, before, after);
         }
 
+        // DEC-381 — the rules live on the studio's row. A hall's row carries its two prices and whether it is for rent; its other columns are NOT NULL and are written from the studio's
+        // row as it stands now, so they never contradict it — and they are never read (RentalTerms.Compose). With no studio row yet (a studio from before the rules moved) the form is kept whole.
+        if (command.HallId is not null && await _terms.FindExactAsync(command.LandlordTenantId, null, cancellationToken) is { } studio)
+        {
+            command = command with
+            {
+                EveningFrom = studio.EveningFrom,
+                EveningToMinutes = studio.EveningToMinutes,
+                WeekendAllDayEvening = studio.WeekendAllDayEvening,
+                Confirmation = studio.Confirmation,
+                FreeCancelHours = studio.FreeCancelHours,
+                FreeForActorIds = [.. studio.FreeForActorIds],
+                Hours = studio.Hours,
+                MinimumMinutes = studio.MinimumMinutes,
+                OwnScheduleWins = studio.OwnScheduleWins,
+            };
+        }
+
         if (existing is not null)
         {
             existing.Update(
