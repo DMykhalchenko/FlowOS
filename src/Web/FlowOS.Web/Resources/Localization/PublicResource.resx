@@ -4121,7 +4121,7 @@ If you didn't create this account, you can ignore this message.</value>
     <value>Contacts</value>
   </data>
   <data name="Contacts.Lead" xml:space="preserve">
-    <value>The legal entity, requisites and ways to reach us.</value>
+    <value>A question about a booking or a class payment is settled fastest by the space itself — its contacts are on the space page.</value>
   </data>
   <data name="Contacts.SellerKey" xml:space="preserve">
     <value>Legal entity</value>
@@ -4130,7 +4130,7 @@ If you didn't create this account, you can ignore this message.</value>
     <value>Registration number</value>
   </data>
   <data name="Contacts.AddressKey" xml:space="preserve">
-    <value>Address</value>
+    <value>Mailing address</value>
   </data>
   <data name="Contacts.EmailKey" xml:space="preserve">
     <value>Email</value>
@@ -4140,6 +4140,39 @@ If you didn't create this account, you can ignore this message.</value>
   </data>
   <data name="Contacts.HoursKey" xml:space="preserve">
     <value>Support hours</value>
+  </data>
+  <data name="Contacts.SupportKey" xml:space="preserve">
+    <value>Support</value>
+  </data>
+  <data name="Contacts.BotName" xml:space="preserve">
+    <value>FlowOS Telegram bot</value>
+  </data>
+  <data name="Contacts.BotNote" xml:space="preserve">
+    <value>we answer on working days</value>
+  </data>
+  <data name="Contacts.MailKey" xml:space="preserve">
+    <value>Email</value>
+  </data>
+  <data name="Contacts.MailNote" xml:space="preserve">
+    <value>for documents and data requests</value>
+  </data>
+  <data name="Contacts.FeedbackKey" xml:space="preserve">
+    <value>Feedback about FlowOS</value>
+  </data>
+  <data name="Contacts.FeedbackValue" xml:space="preserve">
+    <value>A bug, a complaint or an idea</value>
+  </data>
+  <data name="Contacts.OperatorKey" xml:space="preserve">
+    <value>Platform operator</value>
+  </data>
+  <data name="Contacts.RegistrationPrefix" xml:space="preserve">
+    <value>Reg. no.</value>
+  </data>
+  <data name="Contacts.Write" xml:space="preserve">
+    <value>Write</value>
+  </data>
+  <data name="Contacts.Send" xml:space="preserve">
+    <value>Send</value>
   </data>
   <data name="Contacts.NoData" xml:space="preserve">
     <value>Contact details have not been published yet. Requisites will appear here once the owner adds them to configuration.</value>

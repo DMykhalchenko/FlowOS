@@ -4124,7 +4124,7 @@
     <value>Контакти</value>
   </data>
   <data name="Contacts.Lead" xml:space="preserve">
-    <value>Юридична особа, реквізити та способи зв’язатися з нами.</value>
+    <value>Питання про запис чи оплату заняття найшвидше вирішить сам простір — його контакти на сторінці простору.</value>
   </data>
   <data name="Contacts.SellerKey" xml:space="preserve">
     <value>Юридична особа</value>
@@ -4133,7 +4133,7 @@
     <value>Реєстраційний номер</value>
   </data>
   <data name="Contacts.AddressKey" xml:space="preserve">
-    <value>Адреса</value>
+    <value>Адреса для листів</value>
   </data>
   <data name="Contacts.EmailKey" xml:space="preserve">
     <value>Електронна пошта</value>
@@ -4143,6 +4143,39 @@
   </data>
   <data name="Contacts.HoursKey" xml:space="preserve">
     <value>Години підтримки</value>
+  </data>
+  <data name="Contacts.SupportKey" xml:space="preserve">
+    <value>Підтримка</value>
+  </data>
+  <data name="Contacts.BotName" xml:space="preserve">
+    <value>Telegram-бот FlowOS</value>
+  </data>
+  <data name="Contacts.BotNote" xml:space="preserve">
+    <value>відповідаємо в робочі дні</value>
+  </data>
+  <data name="Contacts.MailKey" xml:space="preserve">
+    <value>Пошта</value>
+  </data>
+  <data name="Contacts.MailNote" xml:space="preserve">
+    <value>для документів і запитів про дані</value>
+  </data>
+  <data name="Contacts.FeedbackKey" xml:space="preserve">
+    <value>Відгук про FlowOS</value>
+  </data>
+  <data name="Contacts.FeedbackValue" xml:space="preserve">
+    <value>Помилка, скарга чи ідея</value>
+  </data>
+  <data name="Contacts.OperatorKey" xml:space="preserve">
+    <value>Оператор платформи</value>
+  </data>
+  <data name="Contacts.RegistrationPrefix" xml:space="preserve">
+    <value>ЄДРПОУ</value>
+  </data>
+  <data name="Contacts.Write" xml:space="preserve">
+    <value>Написати</value>
+  </data>
+  <data name="Contacts.Send" xml:space="preserve">
+    <value>Надіслати</value>
   </data>
   <data name="Contacts.NoData" xml:space="preserve">
     <value>Контактні дані ще не опубліковані. Реквізити з’являться тут, щойно ми їх додамо.</value>
