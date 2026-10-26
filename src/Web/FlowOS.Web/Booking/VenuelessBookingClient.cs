@@ -43,7 +43,10 @@ public sealed class VenuelessBookingClient : IVenuelessBookingClient
         // Same law VenuelessBookingEndpoints.cs states: a tenant-scoped slot carries tenant concepts
         // (suspension, the booking-acceptance gate, trial eligibility, memberships, confirmation gates)
         // this door knows nothing about — routing one through here would silently skip every one of them.
-        if (slot.TenantId is not null)
+        // #7480 layer 2: the question is asked through the selector now; a leased-hall slot of a practitioner
+        // (Actor route WITH a tenant) is still refused until the call points are switched (layer 4).
+        var route = BookingRouteSelector.For(slot);
+        if (route is not { Kind: BookingRouteKind.Actor, TenantOfPlace: null })
             throw new InvalidOperationException("booking.not_a_venueless_slot");
 
         if (!slot.IsBookableAt(DateTimeOffset.UtcNow))
