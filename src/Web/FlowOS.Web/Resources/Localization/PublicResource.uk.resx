@@ -5931,6 +5931,72 @@
   <data name="Home.RoleSoon" xml:space="preserve">
     <value>незабаром</value>
   </data>
+  <data name="Home.TrustUkraineEyebrow" xml:space="preserve">
+    <value>Зроблено для України</value>
+  </data>
+  <data name="Home.TrustUkraineTitle" xml:space="preserve">
+    <value>Заняття відбуваються — навіть коли все навколо ні</value>
+  </data>
+  <data name="Home.TrustEyebrow" xml:space="preserve">
+    <value>Довіра</value>
+  </data>
+  <data name="Home.TrustTitle" xml:space="preserve">
+    <value>Інструмент із совістю</value>
+  </data>
+  <data name="Home.TrustSoon" xml:space="preserve">
+    <value>Незабаром.</value>
+  </data>
+  <data name="Home.Trust1Name" xml:space="preserve">
+    <value>Під час тривоги</value>
+  </data>
+  <data name="Home.Trust1Text" xml:space="preserve">
+    <value>Стан заняття, укриття й маршрут; правила простору видно до запису — без зайвих сповіщень</value>
+  </data>
+  <data name="Home.Trust2Name" xml:space="preserve">
+    <value>Без світла</value>
+  </data>
+  <data name="Home.Trust2Text" xml:space="preserve">
+    <value>Генератор, Starlink, укриття — серед умов простору; учень бачить їх у розкладі</value>
+  </data>
+  <data name="Home.Trust3Name" xml:space="preserve">
+    <value>Українські оплати</value>
+  </data>
+  <data name="Home.Trust3Text" xml:space="preserve">
+    <value>на місці — готівка й термінал; онлайн — monobank і LiqPay з Pro</value>
+  </data>
+  <data name="Home.Trust4Name" xml:space="preserve">
+    <value>Українською</value>
+  </data>
+  <data name="Home.Trust4Text" xml:space="preserve">
+    <value>інтерфейс і документи; English — для гостей міста</value>
+  </data>
+  <data name="Home.Trust5Name" xml:space="preserve">
+    <value>Підписка, не відсоток</value>
+  </data>
+  <data name="Home.Trust5Text" xml:space="preserve">
+    <value>FlowOS — інструмент за підписку. Відсотка з оплат учнів ми не беремо; комісія банку — за тарифом вашого провайдера.</value>
+  </data>
+  <data name="Home.Trust6Name" xml:space="preserve">
+    <value>Люди — не товар</value>
+  </data>
+  <data name="Home.Trust6Text" xml:space="preserve">
+    <value>учні не бачать один одного; контакт відкриває сама людина; дані не продаємо</value>
+  </data>
+  <data name="Home.Trust7Name" xml:space="preserve">
+    <value>Дані можна забрати</value>
+  </data>
+  <data name="Home.Trust7Text" xml:space="preserve">
+    <value>експорт і видалення ваших даних — за запитом, не довше 30 днів</value>
+  </data>
+  <data name="Home.TrustCloseText" xml:space="preserve">
+    <value>Учням — безкоштовно. Викладачам і просторам — з лімітами, Pro їх знімає.</value>
+  </data>
+  <data name="Home.TrustClosePrices" xml:space="preserve">
+    <value>Ціни</value>
+  </data>
+  <data name="Home.TrustCloseStart" xml:space="preserve">
+    <value>Почати безкоштовно</value>
+  </data>
   <data name="Home.TeacherCta" xml:space="preserve">
     <value>Почати як викладач</value>
   </data>

@@ -1,0 +1,118 @@
+/* SPDX-License-Identifier: Apache-2.0 */
+/* Board LandingTrust, 1440. Tokens only. Not drawn under 1024px — there is no phone board (#7688 layer 2/4). */
+.ltr {
+    display: none;
+}
+
+@media (min-width: 1024px) {
+    .ltr {
+        display: block;
+        padding: 40px 0 0;
+    }
+
+    .ltr-inner {
+        max-width: 1440px;
+        margin: 0 auto;
+        padding: 0 64px;
+    }
+
+    .ltr-eyebrow {
+        margin: 0;
+        font-size: 12px;
+        font-weight: 700;
+        letter-spacing: 0.14em;
+        text-transform: uppercase;
+        color: var(--take-ink);
+    }
+
+    .ltr-eyebrow--second {
+        margin-top: 40px;
+    }
+
+    .ltr-title {
+        margin: 8px 0 0;
+        font-family: var(--display);
+        font-size: 44px;
+        font-weight: 600;
+        line-height: 1;
+    }
+
+    .ltr-grid {
+        display: grid;
+        gap: 30px;
+        margin: 22px 0 0;
+        padding: 0;
+        list-style: none;
+    }
+
+    .ltr-grid--4 {
+        grid-template-columns: repeat(4, minmax(0, 1fr));
+    }
+
+    .ltr-grid--3 {
+        grid-template-columns: repeat(3, minmax(0, 1fr));
+    }
+
+    .ltr-plate {
+        padding-top: 14px;
+        border-top: 2px solid var(--sumi);
+    }
+
+    .ltr-glyph {
+        display: block;
+        color: var(--take-ink);
+    }
+
+    .ltr-name {
+        display: block;
+        margin-top: 8px;
+        font-family: var(--display);
+        font-size: 26px;
+        font-weight: 600;
+        line-height: 1.1;
+    }
+
+    .ltr-text {
+        margin: 6px 0 0;
+        font-size: 15px;
+        line-height: 1.5;
+        color: var(--sumi-2);
+    }
+
+    .ltr-soon {
+        color: var(--sumi-2);
+    }
+
+    .ltr-close {
+        display: flex;
+        align-items: center;
+        gap: 18px;
+        margin-top: 34px;
+        padding: 20px 24px;
+        border-radius: 20px;
+        background: var(--paper-2);
+        border: 1px solid var(--line-1);
+    }
+
+    .ltr-close-text {
+        flex: 0 1 auto;
+        margin: 0 auto 0 0;
+        font-family: var(--display);
+        font-size: 24px;
+        font-weight: 600;
+    }
+
+    .ltr-close ::deep .lp-btn-ghost.ltr-key {
+        border: 1px solid color-mix(in srgb, var(--sumi) 25%, transparent);
+        color: var(--sumi);
+    }
+
+    .ltr-close ::deep .ltr-key {
+        height: 48px;
+        padding: 0 16px;
+        border-radius: 24px;
+        font-size: 14px;
+        font-weight: 700;
+        white-space: nowrap;
+    }
+}
