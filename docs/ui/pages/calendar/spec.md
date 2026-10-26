@@ -40,11 +40,11 @@ One component, `Components/Shared/FlowFilter.razor`; ≥768 it draws the row of 
 2. **C2 — the filter row**: `FlowFilter` in the calendar with the categories that have data; «Фільтр подій» and «Завершені / Закриті» leave. **«Статус» built (#8201 C2f, board `DeskCalStatus`, owner 2026-10-21):** «Майбутні · Завершені · Скасовані», several at once, default «Майбутні» (nothing picked) — so by default a class that has ended or been cancelled is not drawn until «Завершені» / «Скасовані» is picked; adding one keeps «Майбутні», and returning to «Майбутні» alone is no narrowing. Always offered (it is a property of every event); not applied in range-pick. The board draws «Скасовані» where the older spec line said «Закриті»; the board wins.
 
    Пока `Release.Calendar.PhoneBoards` выключен, старый телефонный экран (< 768) не применяет «Статус»: фильтра на нём нет. Десктоп применяет всегда. Исключение и чтение ширины удаляются вместе с флагом (the one predicate is `FlowCalendar.OldPhoneScreen`; the width is told by `flow-calendar.js` on attach and on every crossing of 768 px).
-3. **C3 — the month cell** (≥768): «● 18:30 Title» lines, max 3, «+N ще», today / past; the plates, the type-spines and the day panel leave.
-4. **C4 — the week grid** (≥768): the time grid with the state words.
-5. **C5 — «Список»** (≥768): the list view the segment names (rows of the D13 class row, by day).
-6. **C6 — the phone**: dots under the date, the by-day list of `FlowClassRow`, the header and the segment.
-7. **C7 — data** for the missing categories (#8163).
+3. **C3 — the month cell** (≥768): «● 18:30 Title» lines, max 3, «+N ще», today / past; the plates, the type-spines and the day panel leave. **Built (#8225).**
+4. **C4 — the week grid** (≥768): the time grid with the state words. **Built (#8230, board `DeskCalWeek`).**
+5. **C5 — «Список»** (≥768): the list view the segment names (rows of the D13 class row, by day). **Built (#8247, board `DeskCalList`).**
+6. **C6 — the phone**: dots under the date, the by-day list of `FlowClassRow`, the header and the segment. **Built:** the dots per role (#8224), the by-day list (#8227), the filter FAB (#8228), the month's Loading / Error / Empty states (#8246), the week strip (#8256).
+7. **C7 — data** for the missing categories (#8163). **Built (#8221, the viewer's role on an event; #8231, «Роль» in the filter).**
 
 ### Requests and drafts of the author (board `MyRequestsCalendar`, data #8265, view #8266)
 
@@ -55,9 +55,9 @@ One component, `Components/Shared/FlowFilter.razor`; ≥768 it draws the row of 
 ### `нет доски` — said once, here and in the chat
 
 1. **Creating a class from the calendar on a desktop** — `DeskCalMonth` draws no create button (the old day panel carried «Додати подію»). Until a board says where it lives, the calendar has none on ≥768; the create entry stays where the boards put it (the rail's «Меню» / «Актуальне»).
-2. **The «Список» view** on ≥768 — the segment names it, no board draws it. Built last, behind the others, or after a board.
+2. ~~**The «Список» view** on ≥768~~ — drawn since: board `DeskCalList`; built in C5 (#8247).
 3. **The week grid's empty hours and the event overflow in a narrow column** — `DeskCalWeek` draws a full week only.
-4. **The phone's loading / error states of the MONTH** — the empty day and the week's three states are drawn (`CalendarMonthEmpty`, `CalendarWeek*`).
+4. ~~**The phone's loading / error states of the MONTH**~~ — drawn since: `CalendarMonthLoading`, `CalendarMonthError`, `CalendarMonthEmpty`; built in C6d (#8246).
 5. **The marks of a source** (a followed teacher / studio — the chips «Викладач» / «Студія» of §Event sources) — the boards draw the role legend, not the source; the chip is `FlowClassRow`'s (S1c) and is kept on the phone list only.
 
 
@@ -70,7 +70,7 @@ One component, `Components/Shared/FlowFilter.razor`; ≥768 it draws the row of 
 | **Archetype** | Tenant-Mobile / Tenant-Desktop — **SHELL-tier**: `FacetRoutes.Home` maps the Host facet here (`Host → /calendar`), and page-canon §4/§6 name Календар as "the desktop" — one of the three dock destinations on a phone (**Актуальне · Календар · Меню**, D46 — the profile and «Вхідні» live in the header; on a desktop the rail replaces the dock, #7657). Heavier canon obligations than an ordinary page: the month-grid rules of component-canon §5, the layout law of page-canon §2, and the dock destination binding of §1 all apply here. |
 | **Board** | `canvas/Calendar.html`, `canvas/CalendarMonth.html`, `canvas/RoleFilter.html`, `canvas/DeskCalWeek.html`, `canvas/DeskCalMonth.html`, `canvas/FeedFan.html`, `canvas/SwipeDays.html`, `canvas/SwipeMap.html`, `canvas/SwipeTeachers.html` — via [`board-index.md`](../../redesign/board-index.md); the old `mockup.html` was removed (#8174) |
 | **Эталон** | TRC-SHELL-001 · TRC-CALENDAR-001 |
-| **Status** | scaffolded — spec pending → this pass |
+| **Status** | spec-done — governed by the boards (#8201); slices C1–C7 built, the phone ones behind `Release.Calendar.PhoneBoards` |
 
 ## Purpose
 
