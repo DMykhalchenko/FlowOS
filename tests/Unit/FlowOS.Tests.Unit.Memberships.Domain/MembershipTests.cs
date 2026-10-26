@@ -122,6 +122,31 @@ public sealed class MembershipTests
     }
 
     [Fact]
+    public void TryConsumeVisit_BeforeValidFrom_IsRefused()
+    {
+        var from = new DateTimeOffset(2030, 6, 10, 0, 0, 0, TimeSpan.Zero);
+        var m = Membership.Create(Tenant, Client, "Plan", 5, from, from.AddMonths(1));
+        var dayBefore = DateOnly.FromDateTime(from.UtcDateTime).AddDays(-1);
+
+        Assert.False(m.IsValidOn(dayBefore));
+        var ex = Assert.Throws<InvalidOperationException>(() =>
+            m.TryConsumeVisit(Guid.NewGuid(), Guid.NewGuid(), dayBefore, from));
+        Assert.Equal("membership.not_yet_valid", ex.Message);
+        Assert.Equal(5, m.RemainingVisits);
+        Assert.Empty(m.DomainEvents.OfType<VisitConsumed>());
+    }
+
+    [Fact]
+    public void TryConsumeVisit_OnValidFromDay_IsAccepted()
+    {
+        var from = new DateTimeOffset(2030, 6, 10, 0, 0, 0, TimeSpan.Zero);
+        var m = Membership.Create(Tenant, Client, "Plan", 5, from, from.AddMonths(1));
+
+        Assert.True(m.TryConsumeVisit(Guid.NewGuid(), Guid.NewGuid(), DateOnly.FromDateTime(from.UtcDateTime), from));
+        Assert.Equal(4, m.RemainingVisits);
+    }
+
+    [Fact]
     public void TryConsumeVisit_Expired_Throws()
     {
         var m = Membership.Create(Tenant, Client, "Old", 5, Now.AddDays(-10), Now.AddDays(-1));

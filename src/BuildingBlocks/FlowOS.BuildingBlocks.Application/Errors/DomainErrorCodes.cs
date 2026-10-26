@@ -393,6 +393,7 @@ public static class DomainErrorCodes
         public const string InvalidValidityPeriod = "membership.invalid_validity_period";
         public const string VisitsExhausted = "membership.visits_exhausted";
         public const string Expired = "membership.expired";
+        public const string NotYetValid = "membership.not_yet_valid";
         public const string Inactive = "membership.inactive";
         public const string AlreadyExpired = "membership.already_expired";
         public const string NotFound = "membership.not_found";
