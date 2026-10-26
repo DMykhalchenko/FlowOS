@@ -1,14 +1,12 @@
 /* SPDX-License-Identifier: Apache-2.0 */
-/* Conversion lead queue (spec: docs/ui/pages/platform/conversion-leads).
-   Lines, not boxes (component-canon §1/§3): hairline-divided rows, no card frame, no panel.
-   Sibling: ../Privacy/PrivacyRequestsPage.razor.css — same vocabulary, but one section PER FILTER
-   (#5982's segmented Неопрацьовані/Відповіли/Пропущено) rather than two always-visible sections — a
-   lead still has no legal deadline, so resolved history stays a deliberate switch, not standing
-   scroll weight (spec → *Purpose*, *Component inventory*). */
+/* Conversion lead queue (spec: docs/ui/pages/platform/conversion-leads), board PlatformLeads (DEC-323).
+   Lines, not boxes (component-canon §1/§3): hairline-divided rows, no card frame. The lead panel is the board's glass
+   desktop panel (D52-L2) at ≥1100px; below that the panel takes the screen once a row is picked (the board draws the
+   desktop only), with a back control top-left. Sibling: ../Privacy/PrivacyRequestsPage.razor.css. */
 
 .cl {
     display: block;
-    /* The shell's .flow-content carries the dock reserve (#3315); this is the list's own gutter. */
+    /* The shell's .flow-content carries the dock reserve (#3315); this is the page's own gutter. */
     padding-bottom: 24px;
 }
 
@@ -16,22 +14,122 @@
     padding: 2px 20px 12px;
 }
 
+.cl-eyebrow {
+    margin: 10px 0 0;
+    font-size: 11px;
+    font-weight: 700;
+    letter-spacing: .12em;
+    text-transform: uppercase;
+    color: var(--sumi-2);
+}
+
 .cl-title {
     font-family: var(--display);
     font-weight: 600;
-    font-size: 17px;
+    font-size: 32px;
+    line-height: 1;
     color: var(--sumi);
-    margin: 0;
+    margin: 4px 0 0;
 }
 
-.cl-sub {
-    font-size: 11px;
+/* ── the search pill and the chips ──────────────────────────────────────── */
+.cl-head-row {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: flex-end;
+    justify-content: space-between;
+    gap: 12px;
+}
+
+.cl-search {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    flex: 1 1 100%;
+    min-height: 44px;
+    padding: 0 14px;
+    border: 1px solid var(--line-1);
+    border-radius: 22px;
     color: var(--sumi-2);
-    font-family: var(--num);
-    margin-top: 4px;
 }
 
-/* ── flat divided rows ──────────────────────────────────────────────────── */
+.cl-search-input {
+    appearance: none;
+    -webkit-appearance: none;
+    flex: 1;
+    min-width: 0;
+    border: 0;
+    background: transparent;
+    font: 16px var(--sans); /* ≥16px so iOS does not zoom on focus */
+    color: var(--sumi);
+    outline: var(--focus-ring) transparent;
+}
+
+.cl-search-input::-webkit-search-cancel-button {
+    -webkit-appearance: none;
+    appearance: none;
+}
+
+.cl-search-input::placeholder {
+    color: var(--sumi-2);
+}
+
+.cl-search:has(.cl-search-input:focus-visible) {
+    outline: var(--focus-ring);
+    outline-offset: 2px;
+}
+
+.cl-chips {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+    padding: 0 20px 6px;
+}
+
+.cl-chip {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    min-height: 44px;
+    padding: 0 16px;
+    font: 600 13px var(--sans);
+    color: var(--sumi);
+    background: transparent;
+    border: 1px solid var(--line-1);
+    border-radius: 22px;
+    cursor: pointer;
+}
+
+.cl-chip-n {
+    font-weight: 700;
+    font-family: var(--num);
+}
+
+/* --take-glass-ink, not --take: the ink on plain --take measures 3.7:1 (#3393). */
+.cl-chip-on {
+    background: var(--take-glass);
+    color: var(--take-glass-ink);
+    border-color: var(--take-glass-border);
+    -webkit-backdrop-filter: var(--take-glass-blur);
+    backdrop-filter: var(--take-glass-blur);
+}
+
+@media (hover: hover) {
+    .cl-chip:not(.cl-chip-on):hover {
+        background: var(--paper-3);
+    }
+}
+
+.cl-chip:focus-visible,
+.cl-row:focus-visible,
+.cl-step-btn:focus-visible,
+.cl-key:focus-visible,
+.cl-panel-back:focus-visible {
+    outline: var(--focus-ring);
+    outline-offset: var(--focus-ring-offset);
+}
+
+/* ── the list: four columns from 640px, two stacked lines below ─────────── */
 .cl-rows {
     list-style: none;
     margin: 0;
@@ -42,13 +140,30 @@
     margin: 0;
 }
 
+.cl-cols {
+    display: none;
+}
+
 .cl-row {
-    display: flex;
-    align-items: flex-start;
-    gap: 12px;
-    padding: 13px 20px;
+    appearance: none;
+    -webkit-appearance: none;
+    display: grid;
+    grid-template-columns: 1fr auto;
+    grid-template-areas:
+        "who state"
+        "contact when";
+    gap: 6px 12px;
+    align-items: center;
+    width: 100%;
     min-height: 44px;
+    padding: 13px 20px;
     position: relative;
+    text-align: left;
+    font: inherit;
+    color: inherit;
+    background: transparent;
+    border: 0;
+    cursor: pointer;
 }
 
 .cl-row::after {
@@ -65,95 +180,98 @@
     display: none;
 }
 
-.cl-main {
-    flex: 1;
+.cl-cell {
     min-width: 0;
 }
 
-.cl-kind {
-    display: block;
-    font-family: var(--sans);
-    font-weight: 600;
-    font-size: 13.5px;
-    color: var(--sumi);
-    margin-bottom: 3px;
-}
+.cl-cell-who { grid-area: who; }
+.cl-cell-contact { grid-area: contact; }
+.cl-cell-when { grid-area: when; text-align: right; }
+.cl-cell-state { grid-area: state; }
 
-/* The email is the one field that says who to write back to — --sumi-2 (AA), never the decorative
-   --sumi-3. It wraps rather than truncating: a half-shown address identifies nobody. */
-.cl-who {
+.cl-name {
     display: block;
-    font-size: 11px;
-    color: var(--sumi-2);
-    font-family: var(--num);
-    margin-top: 3px;
+    font-weight: 600;
+    font-size: 14px;
+    color: var(--sumi);
     overflow-wrap: anywhere;
 }
 
-.cl-age {
-    font-size: 11px;
+.cl-sub-line {
+    display: block;
+    font-size: 12px;
+    color: var(--sumi-2);
+    overflow-wrap: anywhere;
+}
+
+.cl-contact-val {
+    font-family: var(--num);
+}
+
+.cl-cell-when {
+    font-size: 14px;
+    color: var(--sumi-2);
+}
+
+.cl-state-chip {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    font-size: 13px;
+    font-weight: 600;
+    color: var(--sumi-2);
+}
+
+.cl-state-chip i {
+    width: 7px;
+    height: 7px;
+    border-radius: 4px;
+    background: currentColor;
+}
+
+.cl-st-new { color: var(--ouchre-ink); }
+.cl-st-work { color: var(--sumi-2); }
+.cl-st-work i { background: var(--ouchre); }
+.cl-st-done { color: var(--take-ink); }
+.cl-st-done i { background: var(--take); }
+.cl-st-off i { background: color-mix(in srgb, var(--sumi) 30%, transparent); }
+
+/* ── the cities of 90 days and the footnote ─────────────────────────────── */
+.cl-cities {
+    margin: 18px 20px 0;
+}
+
+.cl-cities-title {
+    display: block;
+    font-size: 13px;
+    font-weight: 700;
+    color: var(--sumi);
+}
+
+.cl-cities-list {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 4px 16px;
+    margin: 6px 0 0;
+}
+
+.cl-city {
+    font-size: 14px;
     color: var(--sumi-2);
     font-family: var(--num);
 }
 
-/* Resolved history's row anatomy: replaces .cl-age (spec → Row anatomy). */
-.cl-resolved {
-    display: block;
-    font-size: 11px;
-    color: var(--sumi-2);
-    margin-top: 3px;
-}
-
-/* Segmented status filter, directly under the header — FlowSegmented supplies its own visuals. */
-.cl-filter {
-    padding: 0 20px 14px;
-}
-
-/* ── row actions — two plain keys, no inline form (spec → row anatomy) ──── */
-.cl-acts {
-    flex: none;
-    display: flex;
-    gap: 8px;
-}
-
-.cl-act {
-    flex: none;
-    font-family: inherit;
-    font-weight: 600;
-    font-size: 13px;
+.cl-city b {
+    font-family: var(--sans);
+    font-size: 15px;
     color: var(--sumi);
-    background: var(--paper-2);
-    border: 1px solid var(--line-1);
-    border-radius: var(--r-sm);
-    padding: 0 14px;
-    min-height: 44px;
-    cursor: pointer;
 }
 
-@media (hover: hover) {
-    .cl-act:hover {
-        background: var(--paper-3);
-    }
-}
-
-.cl-act:focus-visible {
-    outline: var(--focus-ring);
-    outline-offset: var(--focus-ring-offset);
-}
-
-.cl-act:disabled {
-    cursor: default;
-    color: var(--sumi-3);
-    background: transparent; border: var(--disabled-border);
-}
-
-/* --take-dark, not --take: --ink-on-take on plain --take measures 3.7:1 (#3393). */
-.cl-act-primary {
-    background: var(--take-glass);
-    color: var(--take-glass-ink);
-    border: 1px solid var(--take-glass-border);
-    -webkit-backdrop-filter: var(--take-glass-blur);
-    backdrop-filter: var(--take-glass-blur);
+.cl-foot {
+    margin: 14px 20px 0;
+    font-size: 12px;
+    line-height: 1.4;
+    color: var(--sumi-2);
 }
 
 /* ── empty / permission-denied — quiet in-page copy, no boxed panel ─────── */
@@ -229,161 +347,215 @@
     opacity: .5;
 }
 
-/* wide: a comfortable master column, not full-bleed */
-@media (min-width: 880px) {
-    .cl {
-        max-width: 720px;
-    }
+/* ── the lead panel ─────────────────────────────────────────────────────── */
+.cl-panel {
+    display: none;
+    flex-direction: column;
+    padding: 0 20px;
 }
 
-/* #7575 layer 3/3 — the list by the board PlatformLeads (DEC-323): the eyebrow, the search pill, four columns
-   «Хто · де / Контакт / Коли / Стан» and the footnote. The chips, the steps and the key «Показати контакт» are #7588 layer 2/2. */
-.cl-eyebrow {
-    margin: 10px 0 0;
+.cl-picked .cl-panel {
+    display: flex;
+}
+
+.cl-picked .cl-list {
+    display: none;
+}
+
+/* A lead is open on a phone: the search narrows the list, which is not on screen. */
+.cl-has-pick .cl-search {
+    display: none;
+}
+
+.cl-panel-back {
+    align-self: flex-start;
+    display: inline-flex;
+    align-items: center;
+    gap: 4px;
+    min-height: 44px;
+    margin-left: -8px;
+    padding: 0 8px;
+    font: 600 13px var(--sans);
+    color: var(--take-ink);
+    background: transparent;
+    border: 0;
+    cursor: pointer;
+}
+
+.cl-panel-eyebrow {
+    margin: 4px 0 0;
     font-size: 11px;
     font-weight: 700;
-    letter-spacing: .12em;
+    letter-spacing: .08em;
     text-transform: uppercase;
     color: var(--sumi-2);
 }
 
-.cl-head .cl-title {
-    font-size: 32px;
-    line-height: 1;
-    margin-top: 4px;
+.cl-panel-title {
+    margin: 4px 0 8px;
+    font-family: var(--display);
+    font-weight: 600;
+    font-size: 28px;
+    line-height: 1.1;
+    color: var(--sumi);
+    overflow-wrap: anywhere;
 }
 
-.cl-search {
+.cl-steps {
+    list-style: none;
+    margin: 0;
+    padding: 0;
+}
+
+.cl-step {
     display: flex;
-    align-items: center;
-    gap: 8px;
-    margin: 0 20px 6px;
-    min-height: 44px;
-    padding: 0 14px;
-    border: 1px solid var(--line-1);
-    border-radius: 22px;
-    color: var(--sumi-2);
+    gap: 12px;
+    align-items: flex-start;
+    border-top: 1px solid var(--line);
 }
 
-.cl-search-input {
+.cl-step-static {
+    padding: 11px 0;
+}
+
+.cl-step-btn {
     appearance: none;
     -webkit-appearance: none;
+    display: flex;
+    gap: 12px;
+    align-items: flex-start;
     flex: 1;
     min-width: 0;
-    border: 0;
+    min-height: 44px;
+    padding: 11px 0;
+    text-align: left;
+    font: inherit;
+    color: inherit;
     background: transparent;
-    font: 16px var(--sans); /* ≥16px so iOS does not zoom on focus */
-    color: var(--sumi);
-    outline: var(--focus-ring) transparent;
+    border: 0;
+    cursor: pointer;
 }
 
-.cl-search-input::-webkit-search-cancel-button {
-    -webkit-appearance: none;
-    appearance: none;
+.cl-step-btn:disabled {
+    cursor: default;
 }
 
-.cl-search-input::placeholder {
-    color: var(--sumi-2);
+@media (hover: hover) {
+    .cl-step-btn:not(:disabled):hover .cl-step-name {
+        text-decoration: underline;
+    }
 }
 
-.cl-search:has(.cl-search-input:focus-visible) {
-    outline: var(--focus-ring);
-    outline-offset: 2px;
-}
-
-.cl-cols {
-    display: none;
-}
-
-/* Narrow: two lines — who · state, then contact · when — and the actions under them. */
-.cl-row {
-    display: grid;
-    grid-template-columns: 1fr auto;
-    grid-template-areas:
-        "who state"
-        "contact when"
-        "acts acts";
-    gap: 6px 12px;
+.cl-step-mark {
+    flex: none;
+    box-sizing: border-box;
+    width: 18px;
+    height: 18px;
+    margin-top: 1px;
+    display: inline-flex;
     align-items: center;
+    justify-content: center;
+    border: 1.5px solid var(--sumi-2);
+    border-radius: 9px;
+    color: var(--sumi);
 }
 
-.cl-cell {
+/* A done step is the tick alone, as the board draws it. */
+.cl-step-done .cl-step-mark {
+    border-color: transparent;
+}
+
+.cl-step-text {
     min-width: 0;
 }
 
-.cl-cell-who { grid-area: who; }
-.cl-cell-contact { grid-area: contact; }
-.cl-cell-when { grid-area: when; text-align: right; }
-.cl-cell-state { grid-area: state; }
-
-.cl-name {
+.cl-step-name {
     display: block;
+    font-size: 15px;
     font-weight: 600;
-    font-size: 14px;
+    line-height: 1.3;
     color: var(--sumi);
-    overflow-wrap: anywhere;
 }
 
-.cl-sub-line {
+.cl-step-sub {
     display: block;
+    margin-top: 1px;
     font-size: 12px;
+    line-height: 1.35;
     color: var(--sumi-2);
     overflow-wrap: anywhere;
 }
 
-.cl-contact-val {
-    font-family: var(--num);
-}
-
-.cl-cell-when {
-    font-size: 14px;
-    color: var(--sumi-2);
-}
-
-.cl-state-chip {
-    display: inline-flex;
-    align-items: center;
-    gap: 6px;
-    font-size: 13px;
-    font-weight: 600;
-    color: var(--sumi-2);
-}
-
-.cl-state-chip i {
-    width: 7px;
-    height: 7px;
-    border-radius: 4px;
-    background: currentColor;
-}
-
-.cl-st-new { color: var(--ouchre-ink); }
-.cl-st-work { color: var(--sumi-2); }
-.cl-st-work i { background: var(--ouchre); }
-.cl-st-done { color: var(--take-ink); }
-.cl-st-done i { background: var(--take); }
-.cl-st-off i { background: color-mix(in srgb, var(--sumi) 30%, transparent); }
-
-.cl-acts {
-    grid-area: acts;
-}
-
-.cl-foot {
-    margin: 14px 20px 0;
+.cl-panel-note {
+    margin: 12px 0 0;
+    padding-top: 12px;
+    border-top: 1px solid var(--line);
     font-size: 12px;
     line-height: 1.4;
     color: var(--sumi-2);
 }
 
+.cl-panel-hint {
+    margin: 8px 0 0;
+    font-size: 12px;
+    color: var(--sumi-2);
+}
+
+.cl-panel-keys {
+    display: flex;
+    gap: 10px;
+    margin-top: auto;
+    padding-top: 20px;
+}
+
+.cl-key {
+    flex: 1;
+    min-height: 48px;
+    font: 700 14px var(--sans);
+    color: var(--sumi);
+    background: transparent;
+    border: 1px solid var(--line-1);
+    border-radius: 24px;
+    cursor: pointer;
+}
+
+@media (hover: hover) {
+    .cl-key:not(:disabled):hover {
+        background: var(--paper-3);
+    }
+}
+
+.cl-key-primary {
+    background: var(--take-glass);
+    color: var(--take-glass-ink);
+    border-color: var(--take-glass-border);
+    -webkit-backdrop-filter: var(--take-glass-blur);
+    backdrop-filter: var(--take-glass-blur);
+}
+
+/* Disabled is never opacity (D41): a dashed line and the reason in words beside it (.cl-panel-hint). */
+.cl-key:disabled {
+    cursor: default;
+    color: var(--sumi-3);
+    background: transparent;
+    border: var(--disabled-border);
+    -webkit-backdrop-filter: none;
+    backdrop-filter: none;
+}
+
+/* ── wide: the list and the glass panel side by side, no 720px cap (D52-L5) ── */
 @media (min-width: 640px) {
+    .cl-search {
+        flex: 0 1 240px;
+    }
+
     .cl-cols,
     .cl-row {
         grid-template-columns: 1.4fr .9fr .6fr 1fr;
     }
 
     .cl-row {
-        grid-template-areas:
-            "who contact when state"
-            "acts acts acts acts";
+        grid-template-areas: "who contact when state";
     }
 
     .cl-cell-when {
@@ -401,5 +573,51 @@
         letter-spacing: .12em;
         text-transform: uppercase;
         color: var(--sumi-2);
+    }
+}
+
+@media (min-width: 1100px) {
+    .cl-body {
+        display: grid;
+        grid-template-columns: minmax(0, 1fr) minmax(340px, 420px);
+        gap: 24px;
+        align-items: start;
+        padding-right: 20px;
+    }
+
+    /* Both are always shown; picking a row only moves the highlight. */
+    .cl-picked .cl-list {
+        display: block;
+    }
+
+    .cl-panel,
+    .cl-picked .cl-panel {
+        position: sticky;
+        top: 16px;
+        display: flex;
+        /* The keys sit at the panel's foot: the height keeps them above the fold and the dock at 900px. */
+    min-height: min(620px, calc(100vh - 230px));
+        padding: 20px 22px 22px;
+        background: var(--panel-glass);
+        border: 1px solid var(--panel-glass-border);
+        -webkit-backdrop-filter: var(--panel-glass-blur);
+        backdrop-filter: var(--panel-glass-blur);
+        border-radius: 28px;
+    }
+
+    .cl-panel-back {
+        display: none;
+    }
+
+    .cl-has-pick .cl-search {
+        display: flex;
+    }
+
+    .cl-row {
+        border-radius: 12px;
+    }
+
+    .cl-row-on {
+        background: color-mix(in srgb, var(--sumi) 8%, transparent);
     }
 }
