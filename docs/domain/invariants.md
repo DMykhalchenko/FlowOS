@@ -934,7 +934,7 @@ This is a source of truth for:
 - Severity: High
 - Error Code: `notification.channel_not_configured`
 
-### INV-NTF-003
+### INV-NTF-004
 - Context: Notifications
 - Aggregate: NotificationPreference, PlatformNotificationPreference
 - Rule: A Transactional notification type (`NotificationTaxonomy.Classify(type).IsOptOutable == false`) is always-on and cannot be opted out of. The handlers derive "mandatory" from the taxonomy, so a caller's `IsMandatory: false` cannot lift it; the caller flag can only add a restriction. Nothing is stored on refusal. Opting back in (enabled) stays allowed.
