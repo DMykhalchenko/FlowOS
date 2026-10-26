@@ -566,6 +566,19 @@ This is a source of truth for:
 - Severity: Medium
 - Error Code: `booking.waitlist_not_offered_for_individual`
 
+### INV-BKG-007
+- Context: Booking
+- Aggregate: Booking
+- Rule: #8669 (AUD-BOOK-004) — a cancellation needs a reason, and a reason a person typed never enters the outbox.
+  `Booking.Cancel` refuses a blank reason (the API answers 400). Only a system code (`BookingCancellationReasons`:
+  `client_request`, `reschedule`, `host_transfer`, `host_added_in_error`, `payment_*`, `class_cancelled`, …) is
+  written to `BookingCancelled.ReasonCode`; any other text is kept on the booking (`CancellationReasonCode`), is
+  `[JsonIgnore]` on the event (`ReasonText`, so the outbox log never holds it) and is described into the
+  personal-data export; the payload says `other`. `EraseStudentNotesHandler` clears a typed reason with the note;
+  a system code stays. Same design as the student note (#7675, `BookingStudentNoteSet`).
+- Severity: High
+- Error Code: `booking.cancellation_reason_required`
+
 ---
 
 ## Attendance

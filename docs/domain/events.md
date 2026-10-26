@@ -446,6 +446,7 @@ the latter.
   event that says a place opened up, which is why OpenPlaceAvailable hangs here and not on any
   Scheduling event; announced only when the class was full and the seat was not offered to the queue)
 - Required Data: TenantId, BookingId, CancelledAtUtc, ReasonCode
+- `ReasonCode` is a system code only (INV-BKG-007, #8669): text a person typed travels as `ReasonText` — in memory, `[JsonIgnore]`, so it is in the personal-data export and not in the outbox payload, which carries `other`.
 - Reason `walk_in_admission_failed` (#7328): the compensation for a walk-in admission whose presence mark was refused after its booking was made. It tells no one — the participant and host notifications, the waitlist offer and the studio's «a place is open» announcement all skip it; the refund handler needs no skip (no payment exists yet, so the order is simply voided). Like `class_cancelled` it is window-free; unlike it, it answers only for a fresh `Source = WalkIn` booking.
 - Reason codes with a consumer-visible meaning: `class_cancelled` (the host cancelled the class and each booking followed it, #6591) and `moved_online` (the student left a class that was moved online after they booked it, outside the participant window, #7385 / DEC-236 item 5 — the money is owed back in full like for any cancellation)
 - Tenant Requirements: TenantId required
