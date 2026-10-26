@@ -95,6 +95,28 @@ Category numbers follow `docs/process/cloud-audit-template.md` (1 erase vs uniqu
 | AUD-BOOK-012 | 5 | S3 | Test gaps and weak assertions (rows M03b, M13, M22, M28, M29): no test of the tenant-scoped duplicate-booking index or its translation; no `Confirm` on a cancelled/confirmed booking; no `Cancel` on a cancelled booking; the DEC-119 keys are asserted by type or not at all (`BookingTests.cs:596-597`); `CancelBecauseClassCancelled` has no Domain-project test; no repository-level tenant-isolation test (`BookingTenantIsolationIntegrationTests` tests `TenantScopeGuard` in memory); the exact-deadline instant of `Cancel` is untested; `MoveBookingSubjectsOnMergeHandlerTests::Handle_WhenRetiredAccountHasNoVenuelessBooking_IsANoOp` (`:34`) has no assertion in its body. | n/a | test Task (Stage 4 candidates in section 5) |
 | AUD-BOOK-013 | 3 | S3 (informational) | `AcceptWaitlistPromotionHandler`/`DeclineWaitlistPromotionHandler` and `CancelBookingMovedOnlineHandler` have no production caller; all three are on the tracked allow-list `OrphanedHandlerGuardTests.cs:190,270-271` (#7353, #7385), so this is not dead code. One design note for #7353: `AcceptPromotion` ends the entry as `Accepted` (terminal) without making the booking; the seat is not held, so if the booking that must follow fails (`booking.class_is_full`) the client has left the queue and has no seat. The future caller has to compose the two. | n/a | comment on #7353; no issue |
 
+### 3a. Finding status
+
+**Verified** = observed by a test run or a measurement (grep/count) in this audit. **Unverified** = from reading only. **Refuted** = a hypothesis the checks disproved.
+
+| ID | Status | Basis |
+|---|---|---|
+| AUD-BOOK-001 | Verified | `WaitlistJoinReproTests`: 6 of 6 runs, 8 queued entries / positions all 1; two schema tests deterministic |
+| AUD-BOOK-002 | Verified | `WaitlistBookingReconciliationReproTests` (join accepted; booked client promoted). The student-door part of (a) was not run |
+| AUD-BOOK-003 | Unverified | reading only; crosses Scheduling and Web, outside the Booking test projects |
+| AUD-BOOK-004 | Verified | `BookingCancellationReasonReproTests` (blank → `ArgumentException`; typed text present in the serialised event); UI/API entry points read in the source |
+| AUD-BOOK-005 | Unverified | reading only; also waits on the owner's reading of the 2026-07-22 ruling (I5) |
+| AUD-BOOK-006 | Verified | throwaway test, not kept: a second `Confirm` was accepted, 2 `BookingConfirmed` events, `ConfirmedAtUtc` moved |
+| AUD-BOOK-007 | Verified | grep of `UtcNow` in `src/Modules/Booking` with the cited lines |
+| AUD-BOOK-008 | Verified | grep: `BookingCompleted` = 0 in `src`; `booking.waitlist_promotion_invalid` thrown nowhere; 5 of 33 keys in `invariants.md` |
+| AUD-BOOK-009 | Verified | grep counts and file lines (70 / 87 / 3) |
+| AUD-BOOK-010 | Verified | grep: no `HasCheckConstraint` / `CHECK` in the module or its migrations |
+| AUD-BOOK-011 | Verified in part | the skip is pinned by `MoveBookingSubjectsOnMergeHandlerTests.cs:61`; that the skipped booking keeps a seat is from reading |
+| AUD-BOOK-012 | Verified | greps for each gap; the no-op test body read (`MoveBookingSubjectsOnMergeHandlerTests.cs:34-42`) |
+| AUD-BOOK-013 | Unverified | reading only; the handler has no caller to run |
+
+**Refuted:** none of the 13 findings. One hypothesis of mine was refuted and replaced: that a typed cancellation reason should be *refused* (my first AUD-BOOK-004 test) — both UIs and the API pass typed text on purpose, so the test now asserts the module's own #7675 rule instead.
+
 ## 4. Proposed issues
 
 Local drafts in `docs/audit/booking-issues.md`; none created. Parent: #8594, milestone M5. Priorities are proposals; Danylo decides.
@@ -155,3 +177,13 @@ Effect on this report: M18 moved from ambiguous to not-enforced (the join half i
 
 Six new Domain tests in `BookingTransitionAndSubjectKeyTests.cs`: M13 (`Confirm` on a cancelled booking → `booking.invalid_transition`), M28 (`CancelBecauseClassCancelled`: stored reason + one event; idempotent), M22 (the three DEC-119 accessor keys). Each guard was removed or altered locally and exactly its test failed; production code restored (`git status` clean). Excluded by decision: anything calling `Booking.Cancel` (I4) and the waitlist join/position tests (I1, I2); the Application assertion and the two integration tests stay in I6.
 `./dev.ps1 fast`: 0 warnings, 0 errors (2 m 31 s warm). `./dev.ps1 test` on that branch: exit 0, 67 projects, 17,610 tests passed, 0 failed, container suites included (Booking Domain 197, Application 60, Integration 12). That run does not contain the reproductions, which live on `fix/booking-repro-tests-8609` and fail by design.
+
+## 9. Environment and method notes (maintainer's notes applied)
+
+- **Tools present at session start:** `dotnet` 10.0.300, `docker`/`dockerd` (daemon not running), `gh`, `git`, `node`, `python3`, `jq`, `rg`. Missing: `pwsh`, `flowos`.
+- **`pwsh`:** `dotnet tool install --global PowerShell` (7.6.9). `~/.dotnet/tools` is not on `PATH` in a new shell; every command that needed it set `PATH` itself.
+- **Docker Hub 429:** not encountered. Testcontainers used the local image `postgres:16-alpine` (image id `0cefaabd882e`, digest `sha256:0cefaabd882e42bcb2a2f3dc56d3ce4770560ba62fd7f197f1a2e008fd5731ab`). I did not pull from a mirror and did not compare this digest with the official manifest.
+- **Exit codes:** read from the command's own log/`$?`, never from a background wrapper's summary. One run was therefore discarded: the first `./dev.ps1 test` (called without `pwsh`) logged `exit=126`, which is **not run**, not green; a second was killed by a 10-minute limit I had set (partial output only, none failed). The result quoted in section 8 is the third run: `exit=0` written to its own log by `$?`, plus 67 `Passed!` lines, 0 `Failed!`, and the log line `[container suites INCLUDED]`.
+- **Integration projects:** all that ran are stated as run (Booking Integration 12 pass; on the reproduction branch 12 pass + 4 expected failures). No integration project was left unrun, so none is reported green without a run.
+- **Wall clock in new tests:** `WallClockReadGuardTests` (TIME-003) is a ratchet over `tests/`: a new file may not read `DateTime(Offset).UtcNow`. The Stage 4 tests use fixed instants. The first version of the three reproduction files read the wall clock and would have turned that guard red on their branch; they were fixed (commit "reproductions read no wall clock") and the guard run on that branch: 10 passed. Far-future fixed starts are used where a handler compares the start with the real clock itself.
+- **Reproduction rate:** the first concurrent-join tests raced plain tasks and reproduced in 2 of 7 runs; see section 6.
