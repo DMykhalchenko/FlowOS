@@ -798,8 +798,9 @@ details.fd-ns-welcomed > .fd-ns { margin-top: 4px; }
         font-variant-numeric: tabular-nums;
         color: var(--sumi-2);
     }
+}
 
-    .me-feed--clients ::deep .ff-slot:has([data-category="view"]) {
-        display: none;
-    }
+/* The segments are the strip from 1024 px and the three numerals below it, so the filter's «Вид» is a third face of the same axis at every width: it is not drawn on this cell (#8286 layer 8). */
+.me-feed--clients ::deep .ff-slot:has([data-category="view"]) {
+    display: none;
 }

@@ -6624,4 +6624,34 @@ The links work for 24 hours, each of them once. Nothing happens to your account 
   <data name="Feed.ClientsSegments" xml:space="preserve">
     <value>Roster segments</value>
   </data>
+  <data name="Feed.ClientsLongAbsent" xml:space="preserve">
+    <value>Not seen for a while</value>
+  </data>
+  <data name="Feed.ClientsAllByLast" xml:space="preserve">
+    <value>Everyone · by last visit</value>
+  </data>
+  <data name="Feed.ClientsWrite" xml:space="preserve">
+    <value>Message</value>
+  </data>
+  <data name="Feed.ClientsDaysOne" xml:space="preserve">
+    <value>{0} days</value>
+  </data>
+  <data name="Feed.ClientsDaysFew" xml:space="preserve">
+    <value>{0} days</value>
+  </data>
+  <data name="Feed.ClientsDaysMany" xml:space="preserve">
+    <value>{0} days</value>
+  </data>
+  <data name="Feed.ClientsMarkMembership" xml:space="preserve">
+    <value>membership</value>
+  </data>
+  <data name="Feed.ClientsMarkMembershipEnding" xml:space="preserve">
+    <value>membership ends soon</value>
+  </data>
+  <data name="Feed.ClientsMarkAwaiting" xml:space="preserve">
+    <value>awaiting payment</value>
+  </data>
+  <data name="Feed.ClientsMarkMembershipGlyph" xml:space="preserve">
+    <value>M</value>
+  </data>
 </root>
