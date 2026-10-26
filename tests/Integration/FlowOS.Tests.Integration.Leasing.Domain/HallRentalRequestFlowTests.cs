@@ -697,6 +697,8 @@ public sealed class HallRentalRequestFlowTests(SharedPostgresContainer postgres)
     // The plan: no limit unless a test sets one. A subject entitled to Pro has none (null).
     private sealed class Plan : FlowOS.BuildingBlocks.Application.Entitlements.IPlanQuotaQuery
     {
+        public int? NewStudioLimit(FlowOS.BuildingBlocks.Application.Entitlements.QuotaKind kind) => Limit;
+
         public int? Limit { get; set; }
 
         public Task<int?> LimitAsync(TenantId tenant, FlowOS.BuildingBlocks.Application.Entitlements.QuotaKind kind, CancellationToken cancellationToken)
