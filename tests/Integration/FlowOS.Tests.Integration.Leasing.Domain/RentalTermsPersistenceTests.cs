@@ -97,6 +97,20 @@ public sealed class RentalTermsPersistenceTests(SharedPostgresContainer postgres
     }
 
     [Fact]
+    public async Task TheHostsMinimumRoundTrips_AndAnUpdateReplacesIt()
+    {
+        await SetAsync(Command(hallId: null) with { MinimumMinutes = 90 });
+
+        await using (var ctx = new LeasingDbContext(Options()))
+            Assert.Equal(90, (await new RentalTermsRepository(ctx).FindExactAsync(Landlord, null, CancellationToken.None))!.MinimumMinutes);
+
+        await SetAsync(Command(hallId: null) with { MinimumMinutes = 30 });
+
+        await using var again = new LeasingDbContext(Options());
+        Assert.Equal(30, (await new RentalTermsRepository(again).FindExactAsync(Landlord, null, CancellationToken.None))!.MinimumMinutes);
+    }
+
+    [Fact]
     public async Task AHallsOwnRowWinsOverTheStudiosDefault_AndAnotherHallFallsBackToIt()
     {
         var hall = Guid.NewGuid();
