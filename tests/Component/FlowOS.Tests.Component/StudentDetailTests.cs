@@ -29,37 +29,39 @@ public sealed class StudentDetailTests : FlowOSTestContext
         Assert.Equal("Yoga", cut.Find(".sd-hero-ctx").TextContent.Trim());
     }
 
+    // #8251 (board StudentCard) — the dock is «Назад · Записати» and nothing behind «Ще»; «Привітати» and «Прибрати» are rows of the card.
     [Fact]
-    public void NotWelcomed_DockOffersGreet_AsAPrimaryKey()
+    public void NotWelcomed_OffersGreetAsARow_AndTheDockHoldsNoGreetKey()
     {
-        // IconName ("check"/"back-arrow") is asserted rather than Label — the label text is localized
-        // (resolves per-culture; "Привітати" only holds under uk-UA), the icon name is not.
-        Render<StudentDetail>(p => p
+        // IconName is asserted rather than Label — the label text is localized, the icon name is not.
+        var cut = Render<StudentDetail>(p => p
             .Add(c => c.Student, MakeStudent())
             .Add(c => c.IsWelcomed, false));
 
         var dock = Services.GetRequiredService<ShellDockState>();
         Assert.NotNull(dock.Current);
         var keys = dock.AllKeys();
-        Assert.Contains(keys, k => k.IconName == "check" && k.Kind == DockKeyKind.Primary);
+        Assert.DoesNotContain(keys, k => k.IconName == "check");
         Assert.Contains(keys, k => k.IconName == "back-arrow");
+        Assert.True(keys.Count <= 2, "the board's dock is «Назад · Записати»");
+        Assert.Single(cut.FindAll(".sd-act:not(.sd-act--danger)"));
     }
 
     [Fact]
-    public void AlreadyWelcomed_DockIsCloseOnly()
+    public void AlreadyWelcomed_HasNoGreetRow_AndTheDockIsBackOnlyOnARevokedChannel()
     {
-        Render<StudentDetail>(p => p
+        var cut = Render<StudentDetail>(p => p
             .Add(c => c.Student, MakeStudent())
             .Add(c => c.IsWelcomed, true));
 
-        var dock = Services.GetRequiredService<ShellDockState>();
-        var keys = dock.AllKeys();
-        Assert.DoesNotContain(keys, k => k.IconName == "check");
-        Assert.Contains(keys, k => k.IconName == "back-arrow");
+        Assert.Empty(cut.FindAll(".sd-act:not(.sd-act--danger)"));
+        // Control: the row list is there — it is the greet row that is absent, not the whole block.
+        Assert.Single(cut.FindAll(".sd-act--danger"));
+        Assert.Contains(Services.GetRequiredService<ShellDockState>().AllKeys(), k => k.IconName == "back-arrow");
     }
 
     [Fact]
-    public async Task GreetKey_InvokesOnGreet_ThenOnClose()
+    public async Task GreetRow_InvokesOnGreet_ThenOnClose()
     {
         var greeted = false;
         var closed = false;
@@ -69,12 +71,13 @@ public sealed class StudentDetailTests : FlowOSTestContext
             .Add(c => c.OnGreet, () => greeted = true)
             .Add(c => c.OnClose, () => closed = true));
 
-        var dock = Services.GetRequiredService<ShellDockState>();
-        var greetKey = Assert.Single(dock.AllKeys(), k => k.IconName == "check");
-        await cut.InvokeAsync(greetKey.OnClick.InvokeAsync);
+        await cut.InvokeAsync(() => cut.Find(".sd-act:not(.sd-act--danger)").Click());
 
-        Assert.True(greeted);
-        Assert.True(closed);
+        cut.WaitForAssertion(() =>
+        {
+            Assert.True(greeted);
+            Assert.True(closed);
+        });
     }
 
     [Fact]
@@ -98,28 +101,26 @@ public sealed class StudentDetailTests : FlowOSTestContext
 
     private async Task OpenTheSeverStepAsync(IRenderedComponent<StudentDetail> cut)
     {
-        cut.WaitForAssertion(() => Assert.Contains(Keys, k => k.Role == DockRoles.ConfirmOpener));
-        await cut.InvokeAsync(Keys.Single(k => k.Role == DockRoles.ConfirmOpener).OnClick.InvokeAsync);
+        await cut.InvokeAsync(() => cut.WaitForElement(".sd-act--danger").Click());
         cut.WaitForAssertion(() => Assert.Contains(Keys, k => k.Role == DockRoles.Confirm));
     }
 
     [Theory]
     [InlineData(false)]
     [InlineData(true)]
-    public void Sever_IsAlwaysOffered_AsAnOrdinaryOpenerKey_NeverAsDanger(bool isWelcomed)
+    public void Sever_IsAlwaysOffered_AsTheLastRow_NeverAsAKey(bool isWelcomed)
     {
-        Render<StudentDetail>(p => p
+        var cut = Render<StudentDetail>(p => p
             .Add(c => c.Student, MakeStudent())
             .Add(c => c.IsWelcomed, isWelcomed));
 
-        var opener = Assert.Single(Keys, k => k.Role == DockRoles.ConfirmOpener);
-        Assert.Equal("remove", opener.IconName);
-        Assert.Equal(DockKeyKind.Default, opener.Kind);
-        Assert.DoesNotContain(Keys, k => k.Kind == DockKeyKind.Danger);
+        var rows = cut.FindAll(".sd-acts > .sd-act");
+        Assert.Contains("sd-act--danger", rows[^1].ClassList);
+        Assert.DoesNotContain(Keys, k => k.Role == DockRoles.ConfirmOpener || k.Kind == DockKeyKind.Danger || k.IconName == "remove");
     }
 
     [Fact]
-    public async Task SeverKey_OnlyOpensTheStep_AndCallsNothing()
+    public async Task SeverRow_OnlyOpensTheStep_AndCallsNothing()
     {
         var calls = 0;
         Services.AddScoped<ITeacherStudentEdgeClient>(_ => new FakeTeacherStudentEdgeClient(onSever: (_, _) => calls++));
@@ -200,7 +201,7 @@ public sealed class StudentDetailTests : FlowOSTestContext
         await cut.InvokeAsync(Keys.Single(k => k.Role == DockRoles.Back).OnClick.InvokeAsync);
 
         cut.WaitForAssertion(() => Assert.NotEmpty(cut.FindAll(".sd-rows")));
-        Assert.Contains(Keys, k => k.Role == DockRoles.ConfirmOpener);
+        Assert.NotEmpty(cut.FindAll(".sd-act--danger"));
         Assert.DoesNotContain(Keys, k => k.Role == DockRoles.Confirm);
         Assert.Equal(0, calls);
         Assert.Null(Notices.Announcement);

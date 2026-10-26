@@ -76,5 +76,5 @@ public sealed class GetSlotWaitlistIntegrationTests : IClassFixture<OutboxFixtur
         => WaitlistEntry.Join(
             _tenant, ClientId.New(), slot,
             bookerIsSlotInstructor: false, slotAtCapacity: true, duplicateWaitlistEntry: false, slotStatusIsBookingOpen: true, nextPosition: position,
-            slotStartUtc: DateTimeOffset.UtcNow.AddHours(1), nowUtc: DateTimeOffset.UtcNow);
+            slotStartUtc: DateTimeOffset.UtcNow.AddHours(1), nowUtc: DateTimeOffset.UtcNow, bookerHasActiveBooking: false);
 }

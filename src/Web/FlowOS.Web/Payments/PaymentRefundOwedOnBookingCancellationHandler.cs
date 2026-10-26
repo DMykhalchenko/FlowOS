@@ -88,6 +88,11 @@ public sealed class PaymentRefundOwedOnBookingCancellationHandler : IOutboxEvent
             return;
         }
 
+        // DEC-274 item 2 (#7474) — the participant cancelled after the window: the payment is KEPT, so no
+        // obligation is recorded. An order nothing ever settled was voided above, which is no refund either.
+        if (payload.WithoutRefund)
+            return;
+
         // Only a Charge/Cash row moved actual money. A Comp or WriteOff row settles the order with no money
         // changing hands (ADR-0017); flagging it RefundOwed would tell the host to hand back money that
         // was never collected in the first place, assuming the full order price instead of what was
@@ -125,7 +130,8 @@ public sealed class PaymentRefundOwedOnBookingCancellationHandler : IOutboxEvent
         GuidValue ClientId,
         GuidValue SlotId,
         DateTimeOffset OccurredAtUtc,
-        string ReasonCode);
+        string ReasonCode,
+        bool WithoutRefund = false);
 
     private sealed record GuidValue(Guid Value);
 }

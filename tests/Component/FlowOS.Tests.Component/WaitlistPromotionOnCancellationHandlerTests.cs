@@ -29,7 +29,7 @@ public sealed class WaitlistPromotionOnCancellationHandlerTests
     [Fact]
     public async Task CancellingABooking_PromotesTheFirstPersonWaiting()
     {
-        var waiting = WaitlistEntry.Join(_tenant, ClientId.New(), _slot, bookerIsSlotInstructor: false, slotAtCapacity: true, duplicateWaitlistEntry: false, slotStatusIsBookingOpen: true, nextPosition: 1, slotStartUtc: DateTimeOffset.UtcNow.AddHours(1), nowUtc: DateTimeOffset.UtcNow);
+        var waiting = WaitlistEntry.Join(_tenant, ClientId.New(), _slot, bookerIsSlotInstructor: false, slotAtCapacity: true, duplicateWaitlistEntry: false, slotStatusIsBookingOpen: true, nextPosition: 1, slotStartUtc: DateTimeOffset.UtcNow.AddHours(1), nowUtc: DateTimeOffset.UtcNow, bookerHasActiveBooking: false);
         var handler = Build(capacity: 10, confirmed: 9, queue: [waiting], out var waitlist);
 
         await handler.HandleAsync(CancellationMessage(), CancellationToken.None);
@@ -46,7 +46,7 @@ public sealed class WaitlistPromotionOnCancellationHandlerTests
     [Fact]
     public async Task WhenTheSeatIsAlreadyTakenAgain_PromotesNobody()
     {
-        var waiting = WaitlistEntry.Join(_tenant, ClientId.New(), _slot, bookerIsSlotInstructor: false, slotAtCapacity: true, duplicateWaitlistEntry: false, slotStatusIsBookingOpen: true, nextPosition: 1, slotStartUtc: DateTimeOffset.UtcNow.AddHours(1), nowUtc: DateTimeOffset.UtcNow);
+        var waiting = WaitlistEntry.Join(_tenant, ClientId.New(), _slot, bookerIsSlotInstructor: false, slotAtCapacity: true, duplicateWaitlistEntry: false, slotStatusIsBookingOpen: true, nextPosition: 1, slotStartUtc: DateTimeOffset.UtcNow.AddHours(1), nowUtc: DateTimeOffset.UtcNow, bookerHasActiveBooking: false);
         var handler = Build(capacity: 10, confirmed: 10, queue: [waiting], out var waitlist);
 
         await handler.HandleAsync(CancellationMessage(), CancellationToken.None);
@@ -71,8 +71,8 @@ public sealed class WaitlistPromotionOnCancellationHandlerTests
     [Fact]
     public async Task ReplayingTheSameCancellation_PromotesNobodyElse()
     {
-        var first = WaitlistEntry.Join(_tenant, ClientId.New(), _slot, bookerIsSlotInstructor: false, slotAtCapacity: true, duplicateWaitlistEntry: false, slotStatusIsBookingOpen: true, nextPosition: 1, slotStartUtc: DateTimeOffset.UtcNow.AddHours(1), nowUtc: DateTimeOffset.UtcNow);
-        var second = WaitlistEntry.Join(_tenant, ClientId.New(), _slot, bookerIsSlotInstructor: false, slotAtCapacity: true, duplicateWaitlistEntry: false, slotStatusIsBookingOpen: true, nextPosition: 2, slotStartUtc: DateTimeOffset.UtcNow.AddHours(1), nowUtc: DateTimeOffset.UtcNow);
+        var first = WaitlistEntry.Join(_tenant, ClientId.New(), _slot, bookerIsSlotInstructor: false, slotAtCapacity: true, duplicateWaitlistEntry: false, slotStatusIsBookingOpen: true, nextPosition: 1, slotStartUtc: DateTimeOffset.UtcNow.AddHours(1), nowUtc: DateTimeOffset.UtcNow, bookerHasActiveBooking: false);
+        var second = WaitlistEntry.Join(_tenant, ClientId.New(), _slot, bookerIsSlotInstructor: false, slotAtCapacity: true, duplicateWaitlistEntry: false, slotStatusIsBookingOpen: true, nextPosition: 2, slotStartUtc: DateTimeOffset.UtcNow.AddHours(1), nowUtc: DateTimeOffset.UtcNow, bookerHasActiveBooking: false);
 
         first.TryPromote(membershipValid: true, CancelledBooking, DateTimeOffset.UtcNow.AddDays(1));
 
@@ -87,7 +87,7 @@ public sealed class WaitlistPromotionOnCancellationHandlerTests
     [Fact]
     public async Task WhenTheSlotIsGone_NothingHappens()
     {
-        var waiting = WaitlistEntry.Join(_tenant, ClientId.New(), _slot, bookerIsSlotInstructor: false, slotAtCapacity: true, duplicateWaitlistEntry: false, slotStatusIsBookingOpen: true, nextPosition: 1, slotStartUtc: DateTimeOffset.UtcNow.AddHours(1), nowUtc: DateTimeOffset.UtcNow);
+        var waiting = WaitlistEntry.Join(_tenant, ClientId.New(), _slot, bookerIsSlotInstructor: false, slotAtCapacity: true, duplicateWaitlistEntry: false, slotStatusIsBookingOpen: true, nextPosition: 1, slotStartUtc: DateTimeOffset.UtcNow.AddHours(1), nowUtc: DateTimeOffset.UtcNow, bookerHasActiveBooking: false);
 
         var slots = Substitute.For<IScheduleSlotRepository>();
         slots.FindAsync(Arg.Any<ScheduleSlotId>(), Arg.Any<TenantId>(), Arg.Any<CancellationToken>())
@@ -166,7 +166,7 @@ public sealed class WaitlistPromotionOnCancellationHandlerTests
     [Fact]
     public async Task VenuelessCancellation_PromotesNobody_AndDoesNotThrow()
     {
-        var waiting = WaitlistEntry.Join(_tenant, ClientId.New(), _slot, bookerIsSlotInstructor: false, slotAtCapacity: true, duplicateWaitlistEntry: false, slotStatusIsBookingOpen: true, nextPosition: 1, slotStartUtc: DateTimeOffset.UtcNow.AddHours(1), nowUtc: DateTimeOffset.UtcNow);
+        var waiting = WaitlistEntry.Join(_tenant, ClientId.New(), _slot, bookerIsSlotInstructor: false, slotAtCapacity: true, duplicateWaitlistEntry: false, slotStatusIsBookingOpen: true, nextPosition: 1, slotStartUtc: DateTimeOffset.UtcNow.AddHours(1), nowUtc: DateTimeOffset.UtcNow, bookerHasActiveBooking: false);
         var handler = Build(capacity: 10, confirmed: 9, queue: [waiting], out var waitlist);
         var venueless = OutboxMessage.For(
             null,

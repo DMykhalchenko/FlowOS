@@ -25,6 +25,11 @@
     }
     @* A new class says what «Чернетка» and «Створити заняття» do; an existing class has neither, and its overview says what a change does to those already booked
        (board W1-M5-06 EditOverview: «Зміна часу, місця чи ціни сповістить записаних. «Скасувати» — без змін.»). *@
+    @* #8251 (board EditOverviewFeed) — after «Місця й ціна», before the note: the feed switch of an existing class. *@
+    @if (Model.IsEditing)
+    {
+        <EventFeedRow @bind-Value="Model.IncludeInPublicFeed" />
+    }
     <p class="wzr-note">@(Model.IsEditing ? Shared["Wizard.Review.EditNote"] : Model.IsRequest ? Shared["Wizard.Review.RequestNote"] : Shared["Wizard.Review.Note"])</p>
     @if (Model.IsEditing && OnDuplicate.HasDelegate)
     {

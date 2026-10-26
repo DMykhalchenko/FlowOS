@@ -1,0 +1,60 @@
+@* SPDX-License-Identifier: Apache-2.0 *@
+@using System.Globalization
+@using FlowOS.Web.Localization
+@using FlowOS.Web.Payments
+@using FlowOS.Web.Scheduling
+@inject IStringLocalizer<PublicResource> Localizer
+@inject StudioTime StudioTime
+
+@* D36-S1 (board DeskPublic) — the «Розклад» tab of the practitioner's 1440 px page: one row per upcoming class, «день · час · назва / де · ціна».
+   A row leads to the booking of that class. The studio-less class says «Без студії» as the phone list does; a free class says «Безкоштовно»,
+   never a blank price (#5030). The trial note, when there is one, stands above the rows as it does on the phone list (#6745). *@
+<div class="pds">
+    @if (!string.IsNullOrEmpty(Note))
+    {
+        <p class="pds-note">@Note</p>
+    }
+    <div class="pds-list">
+        @foreach (var session in Sessions)
+        {
+            <a class="pds-row" href="@session.BookingHref">
+                <span class="pds-day">@DayLabel(session.StartUtc)</span>
+                <span class="pds-time">@StudioTime.ToDisplay(session.StartUtc).ToString("HH:mm", CultureInfo.CurrentCulture)</span>
+                <span class="pds-what">
+                    <span class="pds-title">@session.Title</span>
+                    <span class="pds-where">@(session.StudioName ?? Localizer["Practitioner.NoStudio"])</span>
+                </span>
+                @if (session.PriceKopecks is { } kopecks && kopecks > 0)
+                {
+                    <span class="pds-price">@PublicPriceDisplay.Format(kopecks)</span>
+                }
+                else
+                {
+                    <span class="pds-price pds-price--free">@Localizer["StudioClasses.Free"]</span>
+                }
+            </a>
+        }
+    </div>
+</div>
+
+@code {
+    [Parameter, EditorRequired] public IReadOnlyList<PublicPractitionerSessionDto> Sessions { get; set; } = [];
+
+    [Parameter] public string? Note { get; set; }
+
+    // «Сьогодні», «Завтра», then the weekday for the rest of the week and the date after that — the board's own words.
+    private string DayLabel(DateTimeOffset startUtc)
+    {
+        var day = StudioTime.ToDisplay(startUtc).Date;
+        var today = StudioTime.Today;
+        if (day == today) return Localizer["StudioClasses.Today"];
+        if (day == today.AddDays(1)) return Localizer["StudioClasses.Tomorrow"];
+        if (day < today.AddDays(7))
+        {
+            var name = CultureInfo.CurrentCulture.DateTimeFormat.GetDayName(day.DayOfWeek);
+            return char.ToUpper(name[0], CultureInfo.CurrentCulture) + name[1..];
+        }
+
+        return day.ToString("d MMMM", CultureInfo.CurrentCulture);
+    }
+}

@@ -46,30 +46,17 @@ public sealed class DockKeyLimitGuardTests
         Assert.DoesNotMatch(@"overflow-x\s*:\s*(auto|scroll)", pill.Value);
     }
 
-    // «Ще» is a temporary stopgap (owner 2026-10-21, 22:48): it is on NO board. These are the screens that still have it, each with the task that removes it (#8251, deadline 24.10); the list can only
-    // SHRINK — a new screen with «Ще» is red, because that is the exemption that was removed coming back under another name.
-    private static readonly string[] ScreensWithMore =
-    [
-        "EventDetail.razor",
-        "StudentDetail.razor",
-    ];
-
-    private static IEnumerable<string> FilesCallingCap() =>
-        Directory.EnumerateFiles(Path.Combine(RepoRoot, "src", "Web", "FlowOS.Web", "Components"), "*.razor", SearchOption.AllDirectories)
-            .Where(f => !f.Contains($"{Path.DirectorySeparatorChar}obj{Path.DirectorySeparatorChar}") && File.ReadAllText(f).Contains("DockKeyLimit.Cap("))
-            .Select(Path.GetFileName)!;
-
+    // «Ще» was a temporary stopgap (owner 2026-10-21, 22:48): it is on NO board, and #8251 took it off every screen. Nothing may bring it back under another name — a key that hides other keys, or a sheet that lists them.
     [Fact]
-    public void TheListOfScreensWithMore_OnlyShrinks()
+    public void NothingHidesDockKeysBehindAMoreKey()
     {
-        var calling = FilesCallingCap().Distinct().OrderBy(f => f).ToList();
+        var offenders = Directory.EnumerateFiles(Path.Combine(RepoRoot, "src"), "*.*", SearchOption.AllDirectories)
+            .Where(f => (f.EndsWith(".razor") || f.EndsWith(".cs")) && !f.Contains($"{Path.DirectorySeparatorChar}obj{Path.DirectorySeparatorChar}"))
+            .Where(f => Regex.IsMatch(File.ReadAllText(f), @"DockKeyLimit|DockMoreSheet"))
+            .Select(f => Path.GetRelativePath(RepoRoot, f))
+            .ToList();
 
-        var added = calling.Except(ScreensWithMore).ToList();
-        Assert.True(added.Count == 0, "A new screen puts its dock keys behind «Ще», which is on no board and is being removed (#8251): " + string.Join(", ", added)
-            + " — draw the three keys the board gives it instead (owner, 2026-10-21).");
-
-        var gone = ScreensWithMore.Except(calling).ToList();
-        Assert.True(gone.Count == 0, "These screens no longer use «Ще» — remove them from ScreensWithMore so the list keeps saying what is true: " + string.Join(", ", gone));
+        Assert.True(offenders.Count == 0, "A dock key is hidden behind «Ще» again (#8251) — draw the keys the board gives the screen instead (owner, 2026-10-21): " + string.Join(", ", offenders));
     }
 
     private static string FindRepoRoot()

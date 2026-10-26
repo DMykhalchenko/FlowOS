@@ -256,6 +256,11 @@ public sealed class EventWizardModel
     // so there is nothing to ask). Null = not a series class. A series class cannot be retyped, so the «Тип» control is locked for it.
     public int? FollowingInSeries { get; private init; }
 
+    // #8251 (EditOverviewFeed) — «Показувати в стрічці простору»: what the switch on the edit overview says, and what the class had when it was opened, so the save sends the change only when there is one.
+    public bool IncludeInPublicFeed { get; set; } = true;
+
+    public bool OriginalIncludeInPublicFeed { get; private init; } = true;
+
     public bool InSeries => FollowingInSeries is not null;
 
     // The cover the class already has, carried to the update unchanged: the wizard has no cover field yet, and an update that sent none would clear it.
@@ -320,6 +325,8 @@ public sealed class EventWizardModel
             OriginalStartLocal = startLocal,
             OriginalPriceKopecks = slot.PriceKopecks,
             FollowingInSeries = slot.InSeries ? slot.FollowingCount : null,
+            IncludeInPublicFeed = slot.IncludeInPublicFeed,
+            OriginalIncludeInPublicFeed = slot.IncludeInPublicFeed,
         };
         model._type = Enum.TryParse<EventType>(slot.EventType, ignoreCase: true, out var type) ? type : EventType.Class;
         return model;

@@ -160,7 +160,7 @@ public sealed class WaitlistPromotionExpiryHandlerTests
 
     private static WaitlistEntry Entry(int position) => WaitlistEntry.Join(
         Tenant, new ClientId(Guid.NewGuid()), Slot,
-        bookerIsSlotInstructor: false, slotAtCapacity: true, duplicateWaitlistEntry: false, slotStatusIsBookingOpen: true, nextPosition: position, slotStartUtc: DateTimeOffset.UtcNow.AddHours(1), nowUtc: DateTimeOffset.UtcNow);
+        bookerIsSlotInstructor: false, slotAtCapacity: true, duplicateWaitlistEntry: false, slotStatusIsBookingOpen: true, nextPosition: position, slotStartUtc: DateTimeOffset.UtcNow.AddHours(1), nowUtc: DateTimeOffset.UtcNow, bookerHasActiveBooking: false);
 
     private sealed class FakeWaitlist : IWaitlistRepository
     {

@@ -37,6 +37,9 @@ public sealed record BookingCancelled(
     SlotId SlotId,
     DateTimeOffset OccurredAtUtc,
     string ReasonCode,
+    // DEC-274 item 2 (#7474) — true when the participant cancelled AFTER the window: the payment is kept, so
+    // the refund consumer records no obligation. Additive: an event written before it deserializes as false.
+    bool WithoutRefund = false,
     [property: JsonIgnore] string? ReasonText = null) : ICarriesPersonalData
 {
     [JsonIgnore]

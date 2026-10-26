@@ -76,7 +76,7 @@ public sealed class ClassClosedNotificationAdapterTests
     }
 
     private static BookingDto ABooking(Guid clientId, string status) => new(
-        Guid.NewGuid(), clientId, Guid.NewGuid(), status,
+        Guid.NewGuid(), FlowOS.Modules.Booking.Domain.ValueObjects.BookingSubjectKind.Client, clientId, Guid.NewGuid(), status,
         DateTimeOffset.UtcNow, DateTimeOffset.UtcNow, null, null, null);
 
     private static ClientDto AClient(Guid id, Guid? linkedActor, bool erased = false) =>
