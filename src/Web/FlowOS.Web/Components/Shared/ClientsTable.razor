@@ -61,6 +61,58 @@
     }
 </div>
 
+@* The phone's face (board Students, #8286 layer 8), drawn below 768 px in place of the table: «Давно не були» (days in terracotta, «Написати» beside each) when the whole roster is open and nobody is searching,
+   then the rest «за останнім візитом» — the avatar, the name with «нова» / «Запросити», the marks (А: a membership, terracotta when it ends soon; ₴: a payment is awaited) and the last visit at the right. A person is in ONE block only,
+   so the count under a title is the rows below it. «Написати» exists only for a person with an account (D24-K3) — the others have nobody to message, and no key stands in its place. *@
+<div class="cp">
+    @if (_gone.Count > 0)
+    {
+        <section class="cp-block" aria-label="@Localizer["Feed.ClientsLongAbsent"]">
+            <h3 class="cp-title"><span>@Localizer["Feed.ClientsLongAbsent"]</span><span class="cp-count">@_gone.Count.ToString(CultureInfo.CurrentCulture)</span></h3>
+            @foreach (var item in _gone)
+            {
+                var c = item;
+                <div class="cp-row cp-row--gone">
+                    <button type="button" class="cp-open" @onclick="@(() => OnOpen.InvokeAsync(c))">
+                        <span class="@("cp-av" + (c.Client.LinkedActorId is null ? " cp-av--none" : string.Empty))" aria-hidden="true">@Initials(c.DisplayName)</span>
+                        <span class="cp-who"><span class="cp-name">@c.DisplayName</span><span class="cp-days">@DaysText(c.Visits!.LastVisitUtc)</span></span>
+                    </button>
+                    @if (OnMessage.HasDelegate && c.Client.LinkedActorId is not null)
+                    {
+                        <button type="button" class="cp-write" @onclick="@(() => OnMessage.InvokeAsync(c))">@Localizer["Feed.ClientsWrite"]</button>
+                    }
+                </div>
+            }
+        </section>
+    }
+    @if (_rest.Count > 0)
+    {
+        var title = SegmentLabel is { } segment ? segment : Localizer["Feed.ClientsAllByLast"].Value;
+        <section class="cp-block" aria-label="@title">
+            <h3 class="cp-title"><span>@title</span><span class="cp-count">@_rest.Count.ToString(CultureInfo.CurrentCulture)</span></h3>
+            @foreach (var item in _rest)
+            {
+                var c = item;
+                var noAccount = c.Client.LinkedActorId is null;
+                <button type="button" class="cp-row cp-open" @onclick="@(() => OnOpen.InvokeAsync(c))">
+                    <span class="@("cp-av" + (noAccount ? " cp-av--none" : string.Empty))" aria-hidden="true">@Initials(c.DisplayName)</span>
+                    <span class="cp-who"><span class="cp-name">@c.DisplayName</span>@if (noAccount){<span class="cp-tag">@Localizer["Feed.ClientsInvite"]</span>}else if (c.IsNewRelationship){<span class="cp-tag">@Localizer["Feed.ClientsNewState"]</span>}</span>
+                    @if (c.Membership is { } membership)
+                    {
+                        var ending = membership.EndsSoon;
+                        <span class="@("cp-mark" + (ending ? " cp-mark--warn" : string.Empty))" role="img" aria-label="@Localizer[ending ? "Feed.ClientsMarkMembershipEnding" : "Feed.ClientsMarkMembership"]">@Localizer["Feed.ClientsMarkMembershipGlyph"]</span>
+                    }
+                    @if (c.Awaiting is not null)
+                    {
+                        <span class="cp-mark cp-mark--warn" role="img" aria-label="@Localizer["Feed.ClientsMarkAwaiting"]">₴</span>
+                    }
+                    <span class="cp-last">@(c.Visits is { } visits ? AgoText(visits.LastVisitUtc) : string.Empty)</span>
+                </button>
+            }
+        </section>
+    }
+</div>
+
 @code {
     [Parameter, EditorRequired] public IReadOnlyList<ClientFeedItem> Items { get; set; } = [];
 
@@ -74,6 +126,30 @@
 
     // Whether a person with no usable membership is called «Разові» (#8286): only when the membership read returned something for someone, so a failed read does not label everyone.
     [Parameter] public bool ShowMembership { get; set; }
+
+    // «Написати» on the phone's «Давно не були» rows — the caller opens the conversation; a row without an account draws no key (#8286 layer 8).
+    [Parameter] public EventCallback<ClientFeedItem> OnMessage { get; set; }
+
+    // True on the whole roster with no search or narrowing: only then is «Давно не були» a block of its own (the phone's list otherwise is ONE list).
+    [Parameter] public bool ShowLongAbsent { get; set; }
+
+    // The open segment's name («Ходять»), or null on «Усі» — the title of the phone's single list when a segment is open.
+    [Parameter] public string? SegmentLabel { get; set; }
+
+    private List<ClientFeedItem> _gone = [];
+    private List<ClientFeedItem> _rest = [];
+
+    // The phone's order is «за останнім візитом»: the latest first, a person who never came after everyone who did (the relationship's start orders them).
+    protected override void OnParametersSet()
+    {
+        _gone = ShowLongAbsent
+            ? [.. Items.Where(c => c.Segment == ClientSegment.Gone && c.Visits is not null).OrderByDescending(c => c.Visits!.LastVisitUtc)]
+            : [];
+        _rest = [.. Items.Except(_gone)
+            .OrderByDescending(c => c.Visits is not null)
+            .ThenByDescending(c => c.Visits?.LastVisitUtc)
+            .ThenByDescending(c => c.Client.RelationshipStartedAt)];
+    }
 
     // «чекає 250 ₴»: whole hryvnias without the kopecks, as the board writes it; a part of a hryvnia keeps its two digits.
     private static string UahText(long kopecks) =>
@@ -103,6 +179,23 @@
             1 => Localizer["Feed.ClientsLastYesterday"].Value,
             _ => visit.ToString(visit.Year == today.Year ? "ddd, d MMM" : "ddd, d MMM yyyy", CultureInfo.CurrentCulture),
         };
+    }
+
+    // «34 дні», «41 день»: whole studio days since the visit, with the Ukrainian plural forms.
+    private string DaysText(DateTimeOffset visitUtc)
+    {
+        var days = Math.Max(0, (StudioTime.Today - StudioTime.ToDisplay(visitUtc).Date).Days);
+        var key = days % 10 == 1 && days % 100 != 11 ? "Feed.ClientsDaysOne"
+            : days % 10 is >= 2 and <= 4 && days % 100 is not (>= 12 and <= 14) ? "Feed.ClientsDaysFew"
+            : "Feed.ClientsDaysMany";
+        return Localizer[key, days].Value;
+    }
+
+    // The phone's «last visit»: «сьогодні», «вчора», «3 дні» while it is inside the segments' 30 days, then the date as the table writes it.
+    private string AgoText(DateTimeOffset visitUtc)
+    {
+        var days = (StudioTime.Today - StudioTime.ToDisplay(visitUtc).Date).Days;
+        return days is > 1 and <= 30 ? DaysText(visitUtc) : LastVisit(visitUtc);
     }
 
     // The resource key of the origin chip (D27-S1), or null for an unknown origin: the cell stays empty rather than showing the enum's name.

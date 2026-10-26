@@ -358,3 +358,37 @@
     .cc-foot-key:hover,
     .cc-more-key:hover { background: color-mix(in srgb, var(--take) 14%, transparent); }
 }
+
+/* The phone's card (board StudentCard · StudentCardNoContact, #8286 layer 8), below 1024 px where the panel's own measures do not apply: the name 26, the key of a row 92 and its value one 15 px line
+   («8 занять · залишилось 2 · до 30 жовт.» — the small line follows the value after a dot), «Написати» as wide as the column. */
+@media (max-width: 1023px) {
+    .cc-name {
+        font-size: 26px;
+        line-height: 1.1;
+    }
+
+    .cc-actions .cc-pill {
+        flex: 1 1 0;
+    }
+
+    .cc-row-key {
+        flex-basis: 92px;
+        font-size: 12px;
+    }
+
+    .cc-row-body {
+        display: block;
+    }
+
+    .cc-row-main,
+    .cc-row-sub {
+        display: inline;
+        margin: 0;
+        font: 400 var(--text-md)/1.3 var(--sans);
+        color: var(--sumi);
+    }
+
+    .cc-row-sub::before {
+        content: " · ";
+    }
+}
