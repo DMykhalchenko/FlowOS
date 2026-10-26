@@ -114,8 +114,15 @@
                                 }
                             </span>
                             <span class="cl-cell cl-cell-contact">
-                                <span class="cl-name">@ContactKindText(row)</span>
-                                <span class="cl-sub-line cl-contact-val">@ContactValue(row)</span>
+                                @if (HasContact(row))
+                                {
+                                    <span class="cl-name">@ContactKindText(row)</span>
+                                    <span class="cl-sub-line cl-contact-val">@ContactValue(row)</span>
+                                }
+                                else
+                                {
+                                    <span class="cl-sub-line">—</span>
+                                }
                             </span>
                             <span class="cl-cell cl-cell-when">@WhenText(row)</span>
                             <span class="cl-cell cl-cell-state">
@@ -295,6 +302,11 @@
     };
 
     private static string ContactValue(ConversionLeadQueueRow row) => row.MaskedContact ?? row.Email;
+
+    // A closed lead holds no contact (DEC-323): from the board's form it has neither a mask nor an e-mail, and the cell says so
+    // with a dash instead of a kind over an empty line.
+    private static bool HasContact(ConversionLeadQueueRow row) =>
+        !string.IsNullOrEmpty(row.MaskedContact) || !string.IsNullOrWhiteSpace(row.Email);
 
     private string WhenText(ConversionLeadQueueRow row)
     {

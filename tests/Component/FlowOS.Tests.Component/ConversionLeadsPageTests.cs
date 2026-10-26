@@ -146,6 +146,26 @@ public sealed class ConversionLeadsPageTests : FlowOSTestContext
     }
 
     [Fact]
+    public void AClosedLeadFromTheBoardsForm_HoldsNoContact_AndTheCellSaysSoWithADash()
+    {
+        _client.ByStatus[ConversionLeadStatus.Answered] =
+        [
+            new(Guid.NewGuid(), "Простір «Ліс»", string.Empty, "Одеса", null, Now.AddDays(-20), "danylo@example.com", Now.AddDays(-2),
+                ConversionLeadRole.Student, ConversionLeadStatus.SpaceCreated, MaskedContact: null),
+        ];
+        var cut = RenderPage();
+        cut.WaitForAssertion(() => Assert.Empty(cut.FindAll(".cl-sk")));
+
+        cut.FindAll(".seg-item")[1].Click();
+
+        cut.WaitForAssertion(() => Assert.Single(cut.FindAll(".cl-row-item")));
+        var cell = cut.Find(".cl-cell-contact");
+        Assert.Equal("—", cell.TextContent.Trim());
+        Assert.DoesNotContain("e-mail", cell.TextContent);
+        Assert.Empty(cell.QuerySelectorAll(".cl-name"));
+    }
+
+    [Fact]
     public void ALeadFromTheEarlierForm_KeepsItsEmailAndHasNoRole()
     {
         _client.ByStatus[ConversionLeadStatus.Unanswered] = [Item("Оксана")];
