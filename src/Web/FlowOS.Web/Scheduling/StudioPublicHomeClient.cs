@@ -144,7 +144,8 @@ public sealed record StudioPublicHall(
     long HourPriceKopecks,
     long EveningPriceKopecks,
     ConfirmationMode Confirmation,
-    int FreeCancelHours)
+    int FreeCancelHours,
+    string? PhotoUrl = null)
 {
     // Halls that are offered, in the studio's own hall order, each with its name and seats; an offered id the studio no longer lists is dropped.
     public static IReadOnlyList<StudioPublicHall> Compose(IReadOnlyList<HallDto> halls, IReadOnlyList<OfferedHall> offered)
@@ -157,7 +158,7 @@ public sealed record StudioPublicHall(
                 .Select(h => (Hall: h, Terms: byId[h.Id]))
                 .Select(x => new StudioPublicHall(
                     x.Hall.Id, x.Hall.Name, x.Hall.Capacity, x.Terms.HourPriceKopecks, x.Terms.EveningPriceKopecks,
-                    x.Terms.Confirmation, x.Terms.FreeCancelHours)),
+                    x.Terms.Confirmation, x.Terms.FreeCancelHours, x.Hall.PhotoUrl)),
         ];
     }
 }
