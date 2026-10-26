@@ -1,8 +1,11 @@
 // SPDX-License-Identifier: Apache-2.0
+using FlowOS.BuildingBlocks.Domain.Tenancy;
 using FlowOS.Modules.Platform.Application.Places;
+using FlowOS.Modules.Platform.Application.Tenants;
 using FlowOS.Modules.Platform.Domain.Identity;
 using FlowOS.Modules.Platform.Domain.Tenants;
 using FlowOS.Modules.Platform.Infrastructure.Persistence;
+using FlowOS.Modules.Platform.Infrastructure.Tenants;
 using FlowOS.Modules.Scheduling.Infrastructure.Persistence;
 using FlowOS.Tests.TestKit;
 using FlowOS.Web.Seeding;
@@ -89,6 +92,35 @@ public sealed class HostProvisioningAtomicityTests : IAsyncLifetime
         Assert.True(await users.IsInRoleAsync(user, FlowOSRoles.Host));
     }
 
+    // The race: the address is free when asked (the lookup is blind here, as it is for two people finishing at once) and taken when written. The unique index decides, and the
+    // answer is the one a taken address gets up front — with nothing kept for the second person.
+    [Fact]
+    public async Task AnAddressTakenBetweenTheQuestionAndTheWrite_IsAnsweredAsTaken_AndKeepsNothing()
+    {
+        var first = await SeedStudentAsync("race-first");
+        var second = await SeedStudentAsync("race-second");
+        Assert.Equal(HostProvisioningOutcome.Provisioned, (await ProvisionAsync(first, "Перший", "gonka", [])).Outcome);
+
+        _factory.BlindSlugLookup = true;
+        HostProvisioningResult result;
+        try
+        {
+            result = await ProvisionAsync(second, "Другий", "gonka", []);
+        }
+        finally
+        {
+            _factory.BlindSlugLookup = false;
+        }
+
+        Assert.Equal(HostProvisioningOutcome.SlugTaken, result.Outcome);
+        using var scope = _factory.Services.CreateScope();
+        Assert.Equal(1, await scope.ServiceProvider.GetRequiredService<PlatformDbContext>().Tenants.CountAsync());
+        var users = scope.ServiceProvider.GetRequiredService<UserManager<FlowOSUser>>();
+        var user = (await users.FindByIdAsync(second.ToString()))!;
+        Assert.Null(user.TenantId);
+        Assert.False(await users.IsInRoleAsync(user, FlowOSRoles.Host));
+    }
+
     private async Task<HostProvisioningResult> ProvisionAsync(Guid userId, string name, string slug, IReadOnlyList<PlaceAmenityDto> amenities)
     {
         using var scope = _factory.Services.CreateScope();
@@ -128,6 +160,9 @@ public sealed class HostProvisioningAtomicityTests : IAsyncLifetime
 // Platform and Scheduling on the real store; every other module gets a parseable connection string and is never touched by the command.
 internal sealed class HostProvisioningPostgresFactory(string connectionString) : WebApplicationFactory<Program>
 {
+    // While set, the slug lookup answers «free» whatever is stored — two people finishing at once, each asking before either writes.
+    public bool BlindSlugLookup { get; set; }
+
     private const string FakeConn = "Host=localhost;Database=test;Username=flowos;Password=flowos_dev";
 
     private readonly string _keyRoot =
@@ -162,6 +197,9 @@ internal sealed class HostProvisioningPostgresFactory(string connectionString) :
 
             Repoint<PlatformDbContext>(services);
             Repoint<SchedulingDbContext>(services);
+
+            services.AddScoped<ITenantRepository>(sp => new BlindableTenantRepository(
+                ActivatorUtilities.CreateInstance<TenantRepository>(sp), () => BlindSlugLookup));
         });
     }
 
@@ -177,4 +215,23 @@ internal sealed class HostProvisioningPostgresFactory(string connectionString) :
         if (disposing && Directory.Exists(_keyRoot))
             Directory.Delete(_keyRoot, recursive: true);
     }
+}
+
+internal sealed class BlindableTenantRepository(ITenantRepository inner, Func<bool> blind) : ITenantRepository
+{
+    public Task<Tenant?> FindAsync(TenantId id, CancellationToken cancellationToken) => inner.FindAsync(id, cancellationToken);
+
+    public Task<Tenant?> FindBySlugAsync(string slug, CancellationToken cancellationToken) =>
+        blind() ? Task.FromResult<Tenant?>(null) : inner.FindBySlugAsync(slug, cancellationToken);
+
+    public Task<(IReadOnlyList<Tenant> Items, int TotalCount)> ListActiveAsync(
+        int skip, int take, CancellationToken cancellationToken, string? addressLocality = null) =>
+        inner.ListActiveAsync(skip, take, cancellationToken, addressLocality);
+
+    public Task<IReadOnlyList<Tenant>> ListActiveWithCoordinatesAsync(CancellationToken cancellationToken) =>
+        inner.ListActiveWithCoordinatesAsync(cancellationToken);
+
+    public Task AddAsync(Tenant tenant, CancellationToken cancellationToken) => inner.AddAsync(tenant, cancellationToken);
+
+    public Task SaveChangesAsync(CancellationToken cancellationToken) => inner.SaveChangesAsync(cancellationToken);
 }

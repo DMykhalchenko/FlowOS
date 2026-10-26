@@ -11,12 +11,17 @@
 @inject IDisciplineTaxonomyReader TaxonomyReader
 @inject NavigationManager Navigation
 @inject IClientPermissionCheck Permissions
+@inject FlowOS.BuildingBlocks.Application.Releases.IReleaseFlagGate ReleaseGate
 @inject IStringLocalizer<PublicResource> Localizer
 @inject IStringLocalizer<SharedResource> Shared
 
 <PageTitle>@Localizer["HostOnboarding.PageTitle"] — FlowOS</PageTitle>
 
-@if (_step == 1)
+@* While the person is being handed to the premises wizard this page draws nothing: its own first step would flash for the length of the hop. *@
+@if (_redirecting)
+{
+}
+else if (_step == 1)
 {
     <div class="ob-shell">
         <h1 class="ob-title">@Localizer["HostOnboarding.Step1.Title"]</h1>
@@ -190,6 +195,7 @@ else
     [CascadingParameter]
     private Task<AuthenticationState>? AuthenticationStateTask { get; set; }
 
+    private bool _redirecting;
     private int _step = 1;
     private string? _placeName;
     private string? _streetAddress;
@@ -223,6 +229,15 @@ else
         if (await Permissions.IsAuthorizedAsync(user, AuthorizationPolicies.StudioStaff))
         {
             Navigation.NavigateTo(FacetRoutes.Feed);
+            return;
+        }
+
+        // #8552 (owner 2026-10-26) — with `Release.Spaces.PremisesWizard` on, the five-step premises wizard «Новий простір» replaces this page: the same act (a tenant, the Host
+        // role, the claim) with the board's steps. The guard above runs first, so a host still goes home. While the flag is off this page is the only way in, as before.
+        if (ReleaseGate.IsEnabled(FlowOS.BuildingBlocks.Application.Releases.ReleaseFlags.SpacesPremisesWizard))
+        {
+            _redirecting = true;
+            Navigation.NavigateTo("/practitioner/spaces/new", replace: true);
             return;
         }
 

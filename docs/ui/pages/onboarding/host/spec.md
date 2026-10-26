@@ -11,6 +11,12 @@
 | **Эталон** | TRC-ONBOARDING-001 (page-canon §5) |
 | **Status** | scaffolded — spec pending → this pass |
 
+## With `Release.Spaces.PremisesWizard` on — the page hands over to the premises wizard (#8552 layer 3/3, owner 2026-10-26)
+
+The five-step premises wizard «Новий простір» (`/practitioner/spaces/new`, boards `NewSpace` … `NewSpace5`, `DeskWizard`) is the same act this page performs — a tenant, the Host role, the claim — with the boards' steps, and it replaces this page behind the flag: the page answers an already-provisioned person as before (home, «Актуальне») and sends everyone else to the wizard, drawing nothing of its own meanwhile. Every door that led here (the settings card, the launcher, the sign-up intent, the unavailable-studio screen) is unchanged: they still point at `/onboarding/host`. **While the flag is off, this page is the only way in and is the wizard described below.** The flag and this page go together once the wizard is checked on staging (`docs/process/feature-flags.md`).
+
+The wizard's entry page lives outside `Components/Pages/Practitioner/`: that folder's `_Imports.razor` puts `[Authorize(Policy = PractitionerOrHost)]` on every page in it, and the person this flow is for is neither a host nor a teacher yet — found live, where the hand-over ended in `/error/403`.
+
 ## Purpose
 
 Note this page name is slightly misleading relative to page-canon §5: it is **not** the first-run hard-gate wizard (that lives on the settings surface, discipline-first). This is the multi-step flow that provisions a **new tenant** (studio/place) for a user activating the Host facet — reached from the settings ring's «Роль і студії» Studio card, and (since #6673) as the first screen of an account registered through a `?intent=host` door (see [`../../account/sign-in/spec.md`](../../account/sign-in/spec.md) → *Registration intent*). The intent only brings the person here. The tenant still exists only after this wizard's final POST. It is a genuine step-wizard, distinct from the drum/category-based onboarding gate the rest of page-canon §5 describes; treat it as an intentional exception, not evidence the gate pattern was abandoned.

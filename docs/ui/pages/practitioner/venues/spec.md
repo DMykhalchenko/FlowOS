@@ -13,6 +13,14 @@
 | **Эталон** | none dedicated |
 | **Status** | scaffolded — spec pending → this pass |
 
+## The page by the boards — layers of #8392 (2026-10-26)
+
+Boards `Halls` (390) and `DeskHalls` (1440). The page is brought to them in three layers; each is its own PR and the last one closes the issue.
+
+- **1/3 — the edges.** The content sits 16 px from the screen edge, as drawn. `main.flow-content` already insets every page by 16 px, so the page's own shell carries **no side padding** (it had 16 px more, 32 px in all, measured on staging 2026-10-26).
+- **2/3 — the day strip and the time bars.** A strip of days with the hours booked on each, then each hall as a title with its capacity and a bar of 07–22 (free / rent / busy) from the hall occupancy query, in place of the photo cards.
+- **3/3 — «Запити на оренду» and «Правила оренди»,** and on 1440 the two columns of `DeskHalls` (the halls' bars and the requests, a 40 px gap, the block 1180 px wide).
+
 ## Purpose
 
 **The places a human is responsible for** (page-canon §6c B, RES-005 — *"the person is responsible; the contribution is the space"*). A space carries a responsible human, a location, a capacity, and a **declared set of welcomed disciplines** — the host's statement of which practices belong there.
@@ -196,7 +204,7 @@ The Tenant is **new** in «Новий простір»: its name and page addres
 4. **The logo** commits on upload (`SetTenantLogoCommand`); held in the model until «Створити» (owner), a lost circuit means uploading again, with no orphan left in storage.
 5. **What is built is the «Новий простір» path.** Steps 1–4 (#8004, #8011, #8016, #8018) and their components are that path, but the host is mounted on `/practitioner/venues/new`, which is «Додати зал». The host takes a mode (space or hall); `/practitioner/venues/new` shows the hall path, and the five-step path waits for its own entry.
 
-   **Built as layer 2/3 of #8552 (owner 2026-10-26):** the five-step path has its entry (`/practitioner/spaces/new`, behind the flag), it opens for a person with no studio, and its «Створити» is `IPremisesSpaceCreator`: `HostProvisioning` lays the tenant (the address the person saw, kind and mode, city, Host role, claim) and the first hall; then the conditions with the shelter (`SetPlaceAmenitiesCommand`, the shelter as the one amenity `safety.shelter`), «Поруч» and the hall's `RentalTerms`. A taken address returns the person to step 2, where the check at the field says so; any other refusal is the board `NewSpaceError`, nothing saved; a failure after the first write leaves the space without that part (a hall without terms goes to the venues list, board `NewSpaceNoRent`). The circuit cannot reissue the auth cookie, so a created space leaves through `/account/refresh-claims`. A person who already has a studio is refused (`tenant.already_exists`): the claim names one tenant. The first hall takes the space's name and the default capacity (the board asks for neither).
+   **Built as layer 2/3 of #8552 (owner 2026-10-26):** the five-step path has its entry (`/practitioner/spaces/new`, behind the flag), it opens for a person with no studio, and its «Створити» is `IPremisesSpaceCreator`: `HostProvisioning` lays the tenant (the address the person saw, kind and mode, city, Host role, claim) and the first hall; then the conditions with the shelter (`SetPlaceAmenitiesCommand`, the shelter as the one amenity `safety.shelter`), «Поруч» and the hall's `RentalTerms`. A taken address returns the person to step 2, where the check at the field says so; any other refusal is the board `NewSpaceError`, nothing saved; a failure after the first write leaves the space without that part (a hall without terms goes to the venues list, board `NewSpaceNoRent`). The circuit cannot reissue the auth cookie, so a created space leaves through `/account/refresh-claims`. A person who already has a studio is refused (`tenant.already_exists`): the claim names one tenant. The entry page `NewSpacePage` sits in `Components/Pages/Onboarding/` (namespace unchanged), not in `Practitioner/`: that folder gates every page on `PractitionerOrHost`, which a person with no studio does not satisfy (live: `/error/403`). **Atomicity (owner 2026-10-26, 1б):** the tenant, the person's tenant id, the Host role and claim, kind and mode, the address, the conditions with the shelter and «Поруч» are one Platform transaction (`HostProvisioning`); a taken address — asked up front or lost to `ix_tenants_slug` in a race — is `SlugTaken`; the first hall (Scheduling) and the terms (Leasing) are separate stores. The first hall takes the space's name and the default capacity (the board asks for neither).
 
 ## Discrepancies / backlog
 
