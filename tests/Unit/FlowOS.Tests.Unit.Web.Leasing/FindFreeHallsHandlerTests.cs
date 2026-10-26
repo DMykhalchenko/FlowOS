@@ -61,7 +61,7 @@ public sealed class FindFreeHallsHandlerTests
     private static FindFreeHallsQuery Search(double lat = 50.45, double lon = 30.52, double radiusKm = 20, int hours = 2, PlatformActorId? by = null)
         => new(by ?? Teacher, GeoCoordinates.Create(lat, lon), radiusKm, Day, hours, null, Now);
 
-    // A studio near the origin with one hall, and — when rentable is not null — a default terms row for it.
+    // A studio near the origin with one hall, and — when rentable is not null — the hall's own terms row (DEC-381: a hall is for rent by ITS row; the studio's row never makes one rentable).
     private (Tenant Studio, Hall Hall) AddStudio(string name, double lat, double lon, bool? rentable, long hourPrice = 30_000)
     {
         var studio = Tenant.Create(TenantId.New(), name, name.ToLowerInvariant());
@@ -74,7 +74,7 @@ public sealed class FindFreeHallsHandlerTests
         _directory.ListHallIdsAsync(studio.Id, Arg.Any<CancellationToken>()).Returns([hall.Id.Value]);
 
         IReadOnlyList<RentalTerms> rows = rentable is { } on
-            ? [RentalTerms.Create(studio.Id, null, hourPrice, hourPrice, RentalTerms.DefaultEveningFrom, RentalHours.MinutesInDay, false, ConfirmationMode.Auto, 24, [], RentalHours.AllDay, on, Now)]
+            ? [RentalTerms.Create(studio.Id, hall.Id.Value, hourPrice, hourPrice, RentalTerms.DefaultEveningFrom, RentalHours.MinutesInDay, false, ConfirmationMode.Auto, 24, [], RentalHours.AllDay, on, Now)]
             : [];
         _terms.ListForTenantAsync(studio.Id, Arg.Any<CancellationToken>()).Returns(rows);
 

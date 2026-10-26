@@ -61,6 +61,21 @@ public sealed class RentalTermsComposeTests
         Assert.Equal(Now.AddDays(5), RentalTerms.Compose(studio, HallRow()).UpdatedAt);
     }
 
+    // DEC-381 (owner, 2026-10-26 16:19) — a hall without a row of its own follows the studio's rules and prices and is NOT for rent: the studio's row never makes a hall rentable.
+    [Fact]
+    public void AHallWithoutARow_FollowsTheStudiosRulesAndPrices_ButIsNotForRent()
+    {
+        var studio = RentalTerms.Create(Studio, null, 30_000, 40_000, new TimeOnly(18, 0), 22 * 60, true, ConfirmationMode.Manual, 48, [Teacher], RentalHours.AllDay, true, Now, 120, false);
+
+        var applies = RentalTerms.ForAHallWithoutARow(studio);
+
+        Assert.False(applies.IsRentable);
+        Assert.Null(applies.RentableSince);
+        Assert.Equal(30_000, applies.HourPriceKopecks);
+        Assert.Equal((48, 120, false), (applies.FreeCancelHours, applies.MinimumMinutes, applies.OwnScheduleWins));
+        Assert.Null(applies.HallId);
+    }
+
     // Nothing is shared with the rows it was made from: changing one must not reach the other, and it is not a thing to save.
     [Fact]
     public void TheResultIsADetachedCopy()
