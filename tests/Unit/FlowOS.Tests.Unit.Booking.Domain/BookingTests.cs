@@ -228,6 +228,51 @@ public sealed class BookingTests
         Assert.Equal("booking.cancellation_window_expired", ex.Message);
     }
 
+    private static readonly DateTimeOffset LateCancelBookedAt = new(2026, 10, 19, 9, 0, 0, TimeSpan.Zero);
+    private static readonly DateTimeOffset LateCancelClassStart = LateCancelBookedAt.AddHours(3);
+
+    // DEC-274 item 2 (#7474) — after the window the participant's own cancellation goes through while the class
+    // has not begun, and the event says the payment is kept.
+    [Fact]
+    public void Cancel_AfterTheWindow_WhenAllowed_Succeeds_AndTheEventSaysWithoutRefund()
+    {
+        var booking = BookingAggregate.Create(TenantId.New(), ClientId.New(), SlotId.New(), tenantSuspended: false, bookerIsSlotInstructor: false, slotStatusIsBookingOpen: true, slotStartUtc: LateCancelClassStart, nowUtc: LateCancelBookedAt);
+        booking.Confirm(remainingCapacity: 1, duplicateActiveBooking: false);
+
+        var now = LateCancelClassStart.AddMinutes(-10);
+
+        booking.Cancel(now, LateCancelClassStart, TimeSpan.FromMinutes(30), "client_request", allowAfterWindowWithoutRefund: true);
+
+        Assert.Equal(BookingStatus.Cancelled, booking.Status);
+        var cancelled = booking.DomainEvents.OfType<BookingCancelled>().Single();
+        Assert.True(cancelled.WithoutRefund);
+        Assert.Equal("client_request", cancelled.ReasonCode);
+    }
+
+    [Fact]
+    public void Cancel_InsideTheWindow_IsAPlainCancellation_EvenWhenAfterTheWindowIsAllowed()
+    {
+        var booking = BookingAggregate.Create(TenantId.New(), ClientId.New(), SlotId.New(), tenantSuspended: false, bookerIsSlotInstructor: false, slotStatusIsBookingOpen: true, slotStartUtc: LateCancelClassStart, nowUtc: LateCancelBookedAt);
+        booking.Confirm(remainingCapacity: 1, duplicateActiveBooking: false);
+
+        booking.Cancel(LateCancelBookedAt, LateCancelClassStart, TimeSpan.FromMinutes(30), "client_request", allowAfterWindowWithoutRefund: true);
+
+        Assert.False(booking.DomainEvents.OfType<BookingCancelled>().Single().WithoutRefund);
+    }
+
+    [Fact]
+    public void Cancel_AfterTheWindow_WhenAllowed_IsStillRefusedOnceTheClassHasBegun()
+    {
+        var booking = BookingAggregate.Create(TenantId.New(), ClientId.New(), SlotId.New(), tenantSuspended: false, bookerIsSlotInstructor: false, slotStatusIsBookingOpen: true, slotStartUtc: LateCancelClassStart, nowUtc: LateCancelBookedAt);
+        booking.Confirm(remainingCapacity: 1, duplicateActiveBooking: false);
+
+        var ex = Assert.Throws<InvalidOperationException>(() =>
+            booking.Cancel(LateCancelClassStart.AddMinutes(1), LateCancelClassStart, TimeSpan.FromMinutes(30), "client_request", allowAfterWindowWithoutRefund: true));
+
+        Assert.Equal("booking.class_already_started", ex.Message);
+        Assert.NotEqual(BookingStatus.Cancelled, booking.Status);
+    }
+
     // #3485 — BookingConfirmed carries ClientId, SlotId and MembershipId so a consumer never has to load
     // the aggregate back to understand its own event. Asserted HERE, in Booking's own suite, because that
     // is where the fields' agreement with the aggregate belongs: a component test can only see them

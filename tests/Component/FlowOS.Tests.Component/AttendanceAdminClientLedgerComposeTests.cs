@@ -80,6 +80,29 @@ public sealed class AttendanceAdminClientLedgerComposeTests
         Assert.Equal(0, h.AppendedEntries);
     }
 
+    [Fact]
+    public async Task AMarkThatFailsWhileALaterAppendHasFailed_DoesNotReplaceTheAppendFailure()
+    {
+        var h = new Harness(appendFailsWith: new IOException("connection reset"), withStudent: true, failAppendFromCall: 2, markFails: true);
+
+        var failure = await Assert.ThrowsAsync<IOException>(() => h.SealAsync());
+
+        Assert.Equal("connection reset", failure.Message);
+        Assert.Equal(1, h.AppendedEntries);
+    }
+
+    [Fact]
+    public async Task AnAppendThatLandedBeforeALaterAppendFailed_IsStillMarkedComposed()
+    {
+        var h = new Harness(appendFailsWith: new IOException("connection reset"), withStudent: true, failAppendFromCall: 2);
+
+        await Assert.ThrowsAsync<IOException>(() => h.SealAsync());
+
+        Assert.Equal(1, h.AppendedEntries);
+        Assert.Single(h.Occurrence.ComposedLedgerEdges);
+        Assert.NotEmpty(h.Occurrence.PendingLedgerEdges(Harness.Assembled));
+    }
+
     private sealed class Harness
     {
         public static readonly IPresenceProof Assembled = new AssembledStub();
@@ -87,18 +110,22 @@ public sealed class AttendanceAdminClientLedgerComposeTests
         private readonly AttendanceAdminClient _client;
         private readonly PlatformActorId _host = PlatformActorId.New();
 
-        public Harness(Exception? appendFailsWith, bool weightConfigured = true)
+        public Harness(Exception? appendFailsWith, bool weightConfigured = true, bool withStudent = false, int failAppendFromCall = 1, bool markFails = false)
         {
             var host = FlowOS.Modules.Attendance.Domain.ValueObjects.TrustSubjectRef.From(_host);
             Occurrence = ActOccurrence.Open(Tenant, AttSlotId.New(), host, ExpectedEnd);
             Occurrence.RecordTeacherPresent(FlowOS.Modules.Attendance.Domain.ValueObjects.TrustSubjectRef.From(PlatformActorId.New()), host);
+            if (withStudent)
+                Occurrence.RecordStudentPresent(FlowOS.Modules.Attendance.Domain.ValueObjects.TrustSubjectRef.From(PlatformActorId.New()), host, CommitKind.Booked);
 
             var occurrences = Substitute.For<IActOccurrenceRepository>();
             occurrences.FindAsync(Arg.Any<ActOccurrenceId>(), Arg.Any<TenantId>(), Arg.Any<CancellationToken>())
                 .Returns(ci => ci.Arg<ActOccurrenceId>() == Occurrence.Id ? Occurrence : null);
             occurrences.FindBySlotAsync(Arg.Any<AttSlotId>(), Arg.Any<TenantId>(), Arg.Any<CancellationToken>())
                 .Returns(ci => ci.Arg<AttSlotId>() == Occurrence.SlotId ? Occurrence : null);
-            occurrences.SaveChangesAsync(Arg.Any<CancellationToken>()).Returns(Task.CompletedTask);
+            var occurrenceSaves = 0;
+            occurrences.SaveChangesAsync(Arg.Any<CancellationToken>()).Returns(_ =>
+                ++occurrenceSaves > 1 && markFails ? Task.FromException(new InvalidOperationException("mark-failed")) : Task.CompletedTask);
 
             var hostResolver = Substitute.For<ITenantHostResolver>();
             hostResolver.IsHostOfTenantAsync(Tenant, _host, Arg.Any<CancellationToken>()).Returns(true);
@@ -106,9 +133,10 @@ public sealed class AttendanceAdminClientLedgerComposeTests
             var ledgers = Substitute.For<ITrustLedgerRepository>();
             ledgers.FindByActorAsync(Arg.Any<PlatformActorId>(), Arg.Any<CancellationToken>())
                 .Returns(ci => TrustLedger.Open(ci.Arg<PlatformActorId>()));
+            var ledgerSaves = 0;
             ledgers.SaveChangesAsync(Arg.Any<CancellationToken>()).Returns(_ =>
             {
-                if (appendFailsWith is not null)
+                if (appendFailsWith is not null && ++ledgerSaves >= failAppendFromCall)
                     return Task.FromException(appendFailsWith);
                 AppendedEntries++;
                 return Task.CompletedTask;
