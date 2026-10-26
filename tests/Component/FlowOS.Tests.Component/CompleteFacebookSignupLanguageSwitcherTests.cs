@@ -30,7 +30,7 @@ public sealed class CompleteFacebookSignupLanguageSwitcherTests : FlowOSTestCont
         var cultures = cut.FindAll(".auth-util button.flow-lang-opt")
             .Select(b => b.GetAttribute("value") ?? string.Empty)
             .ToArray();
-        Assert.Equal(["en", "uk"], cultures);
+        Assert.Equal(["uk", "en"], cultures);
     }
 
     // The switcher's own form must survive the parse, which it only does outside the signup form. Under
