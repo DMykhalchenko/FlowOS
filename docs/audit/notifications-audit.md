@@ -41,7 +41,7 @@ See *Baseline and reproduction results* at the end of this file (filled in after
 | 012 / 013 / 020 concurrency, idempotency | S3 | unverified (needs PostgreSQL) — 020 is a latent coupling, read in code | I8 | reproduce on PostgreSQL first |
 | 014 boundary report | S3 | report only | — | — |
 | 016 unconsumed handlers | S3 | planned consumer | — | — |
-| 017 enforced-untested rows | S3 | **being closed** on `task/notifications-test-gaps-8612` (Stage 4) | — | see STOP 2 |
+| 017 enforced-untested rows | S3 | **closed** on `task/notifications-test-gaps-8612` (`b51ccb7`): 37 tests, 21/21 mutations caught | — | exclusions listed in *Stage 4 results* |
 | 018 aggregate/handler validation split | S3 | report only | — | — |
 | 019 unmapped sender exceptions | S3 | read in code, not reproduced | I10 | — |
 
@@ -248,3 +248,27 @@ Measured in this session (cloud VM, `CLAUDE_CODE_REMOTE=true`):
 3. I5 is the maintainer's decision, not assumed: *are `NotificationRequest`, `PushSubscription` and `ActionItem` intentionally outside the DEC-137 merge?*
 4. I4 stays blocked on the owner ruling, shared with Payments.
 5. Read-only completion of the partly read files, statuses updated, pushed, no PR (this revision).
+
+## Stage 4 results (branch `task/notifications-test-gaps-8612`, commit `b51ccb7`)
+
+Scope per the maintainer: the `enforced-untested` rows (AUD-NOTI-017), excluding anything I1–I3 will change; the `PlatformNotificationPreference` test is aggregate-only. 37 new tests, synchronous, no mocking framework, no production code changed.
+
+| Row | Tests (new file) | Guard removed locally → result |
+|---|---|---|
+| 1b duplicate at aggregate | `NotificationRequestGuardTests` | `if (duplicateRequest) throw` removed → 1 test fails |
+| 5 `TenantId` view, studio-less | same | getter made non-throwing → fails |
+| 6 `Sent` never regresses | same (`MarkFailed`/`MarkSent` on a Sent row) | each Sent-guard removed → its test fails |
+| 7 attempt-key set | same (`MarkSent` same key; key spent by a failed attempt) | key guard removed → the shared-key test fails. The plain same-key-twice test stays green by design: the status guard masks it, so the key guard is observable only through the shared-key case (which also pins the AUD-NOTI-020 coupling) |
+| 19 push keys | `PushSubscriptionErrorKeyTests` (actor, 4 fields × over/at limit, Refresh) | actor guard, whole length guard, endpoint off-by-one, device clause removed → each caught |
+| 11b platform mandatory guard (aggregate only) | `PlatformNotificationPreferenceTests` | Create guard, Set guard, event removed → each caught |
+| 13 `PlatformQuietHours` | `PlatformQuietHoursTests` | validate-after-mutate reorder, two events, `ActiveWindow` always-on → each caught |
+| `PlatformDigestPreference` | `PlatformDigestPreferenceTests` | both events removed → each caught |
+| `notification.not_found` ×3 + tenant isolation | Application `MarkNotificationNotFoundTests` (+ owning-tenant control) | key changed in each handler → 2 tests fail per handler; handler passing a null tenant → caught only by the control (the fake enforces the tenant filter; the real repository filter is covered by an integration test not run here) |
+
+**21 mutations, 21 caught, production tree restored (`git status` clean for `src`).**
+
+**Deliberately excluded** (the fixes for I1–I3 change them): `MarkFailed`/`MarkSent` on an `Undeliverable` row; handler-level mandatory preferences; push endpoint validation.
+
+**Counts:** Domain 135 → 165, Application 134 → 141 (Infrastructure unchanged at 61 on this branch). `dotnet format whitespace --verify-no-changes` exit 0; `./dev.ps1 fast` exit 0 (0 warnings, 0 errors, 2 m 45 s).
+
+**Full `./dev.ps1 test` on this branch (exit 1, 13 m 34 s wall):** 61 projects green — 17 440 passed, 0 failed, 1 skipped (not in a Notifications project; not mine) — and 6 projects red: `Integration.Booking.Domain`, `Attendance.Domain`, `Notifications.Domain` (28 of 60), `Integrations.Domain`, `Migrations` (80 of 80), `Integration.TestKit` — **157 failures, all one error**: `DockerApiException … failed to resolve reference "docker.io/library/postgres:16-alpine"` (Testcontainers cannot pull the image through the cloud network). 157 pull errors = 157 failures, so no assertion failed in them; they did not run. The step printed `[container suites INCLUDED] … docker-socket`. Not caused by this work (unit-test-only changes), but equally **not proven green here**: those suites need an environment that can pull `postgres:16-alpine` (local or GitHub CI).
