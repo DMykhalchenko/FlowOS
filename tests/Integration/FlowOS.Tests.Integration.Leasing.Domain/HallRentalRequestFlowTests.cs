@@ -46,7 +46,7 @@ public sealed class HallRentalRequestFlowTests(SharedPostgresContainer postgres)
     private static DateTimeOffset Start(int hours = 0) => DateTimeOffset.UtcNow.AddDays(3).Date.AddHours(10 + hours) is var d
         ? new DateTimeOffset(d, TimeSpan.Zero) : default;
 
-    private async Task SetTermsAsync(ConfirmationMode mode, bool rentable = true, long hour = 35_000, Guid? hallId = null, RentalHours? hours = null)
+    private async Task SetTermsAsync(ConfirmationMode mode, bool rentable = true, long hour = 35_000, Guid? hallId = null, RentalHours? hours = null, int minimumMinutes = RentalTerms.StepMinutes)
     {
         // The evening must lie inside the hours offered (DEC-284 D28-E1); these tests are about the hours, not the evening, so it takes the
         // whole span of a day and the two rates are equal anyway.
@@ -57,7 +57,7 @@ public sealed class HallRentalRequestFlowTests(SharedPostgresContainer postgres)
         await using var ctx = new LeasingDbContext(Options());
         await new SetRentalTermsHandler(new RentalTermsRepository(ctx), _plan, new TheHall(_hallOrder), TimeProvider.System).HandleAsync(
             new SetRentalTermsCommand(
-                Landlord, hallId, hour, hour, eveningFrom, eveningTo, false, mode, 24, [], hours ?? RentalHours.AllDay, IsRentable: rentable),
+                Landlord, hallId, hour, hour, eveningFrom, eveningTo, false, mode, 24, [], hours ?? RentalHours.AllDay, IsRentable: rentable, MinimumMinutes: minimumMinutes),
             CancellationToken.None);
     }
 
@@ -89,6 +89,21 @@ public sealed class HallRentalRequestFlowTests(SharedPostgresContainer postgres)
     {
         await using var ctx = new LeasingDbContext(Options());
         return await ctx.HallRentalRequests.AsNoTracking().CountAsync();
+    }
+
+    // DEC-379 — the host's minimum is read when the request is made: shorter is refused at the door and leaves no row; the minimum itself is taken.
+    [Fact]
+    public async Task ARequestShorterThanTheHostsMinimum_IsRefused_AndLeavesNoRow()
+    {
+        await SetTermsAsync(ConfirmationMode.Manual, minimumMinutes: 60);
+
+        var ex = await Assert.ThrowsAsync<InvalidOperationException>(() => RequestAsync(Start(), minutes: 30));
+
+        Assert.Equal("hall_rental.window_below_minimum", ex.Message);
+        Assert.Equal(0, await StoredCountAsync());
+
+        var taken = await RequestAsync(Start(), minutes: 60);
+        Assert.Equal(HallRentalStatus.Pending, taken.Status);
     }
 
     // #8008 — one live request per (hall, window, requester): asking again answers with the one already there.

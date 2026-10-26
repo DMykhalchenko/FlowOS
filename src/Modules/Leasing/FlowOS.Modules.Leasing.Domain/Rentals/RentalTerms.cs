@@ -29,6 +29,12 @@ public sealed class RentalTerms : ITenantOwned, IHasDomainEvents
     // change the time and the sum the tenant agreed to.
     public const int StepMinutes = 30;
 
+    // The shortest rental a host can ask for, in whole steps (DEC-284 D28-E2 said «one step»; DEC-379 makes the minimum the host's own setting).
+    // 60 is the pre-fill a form offers for a hall that has no terms yet («Мінімум 1 год» on HallRules); a row that existed before the setting was
+    // saved with the step, so it keeps refusing exactly what it refused. A day is the ceiling: a longer minimum would make the hall unrentable for a class.
+    public const int DefaultMinimumMinutes = 60;
+    public const int MaxMinimumMinutes = 24 * 60;
+
     // A month. A longer free window would make "late" unreachable for any class booked a normal way ahead.
     public const int MaxFreeCancelHours = 24 * 30;
 
@@ -59,6 +65,10 @@ public sealed class RentalTerms : ITenantOwned, IHasDomainEvents
     public ConfirmationMode Confirmation { get; private set; }
     public int FreeCancelHours { get; private set; }
 
+    // The shortest window a request may ask for (a whole number of steps, DEC-379). A request shorter than this is REFUSED, never rounded up: the window is
+    // the time and the sum the teacher agreed to. Like the price and the free-cancel window it is read when a request is made.
+    public int MinimumMinutes { get; private set; }
+
     // PlatformActorIds of the teachers who rent for nothing («Безкоштовно для»).
     public IReadOnlyList<Guid> FreeForActorIds => _freeFor;
 
@@ -80,6 +90,8 @@ public sealed class RentalTerms : ITenantOwned, IHasDomainEvents
     // Required by EF Core for materialization.
     private RentalTerms() { }
 
+    // `minimumMinutes` left out is one step — the rule every row had before DEC-379, so a caller that says nothing changes nothing. The 60 a form offers is
+    // `DefaultMinimumMinutes`, passed on purpose for a hall that has no terms yet; the two constants answer different questions.
     public static RentalTerms Create(
         TenantId landlordTenantId,
         Guid? hallId,
@@ -93,7 +105,8 @@ public sealed class RentalTerms : ITenantOwned, IHasDomainEvents
         IEnumerable<Guid> freeForActorIds,
         RentalHours hours,
         bool isRentable,
-        DateTimeOffset now)
+        DateTimeOffset now,
+        int minimumMinutes = StepMinutes)
     {
         if (hallId == Guid.Empty)
             throw new InvalidOperationException("rental_terms.hall_id_invalid");
@@ -107,7 +120,7 @@ public sealed class RentalTerms : ITenantOwned, IHasDomainEvents
 
         terms.Apply(
             hourPriceKopecks, eveningPriceKopecks, eveningFrom, eveningToMinutes, weekendAllDayEvening, confirmation, freeCancelHours,
-            freeForActorIds, hours, isRentable, now);
+            freeForActorIds, hours, isRentable, now, minimumMinutes);
 
         return terms;
     }
@@ -124,10 +137,11 @@ public sealed class RentalTerms : ITenantOwned, IHasDomainEvents
         IEnumerable<Guid> freeForActorIds,
         RentalHours hours,
         bool isRentable,
-        DateTimeOffset now)
+        DateTimeOffset now,
+        int minimumMinutes = StepMinutes)
         => Apply(
             hourPriceKopecks, eveningPriceKopecks, eveningFrom, eveningToMinutes, weekendAllDayEvening, confirmation, freeCancelHours,
-            freeForActorIds, hours, isRentable, now);
+            freeForActorIds, hours, isRentable, now, minimumMinutes);
 
     public bool IsFreeFor(Guid teacherActorId) => _freeFor.Contains(teacherActorId);
 
@@ -251,7 +265,8 @@ public sealed class RentalTerms : ITenantOwned, IHasDomainEvents
         IEnumerable<Guid> freeForActorIds,
         RentalHours hours,
         bool isRentable,
-        DateTimeOffset now)
+        DateTimeOffset now,
+        int minimumMinutes)
     {
         if (hourPriceKopecks < 0 || eveningPriceKopecks < 0)
             throw new InvalidOperationException("rental_terms.price_negative");
@@ -275,6 +290,9 @@ public sealed class RentalTerms : ITenantOwned, IHasDomainEvents
         if (freeCancelHours is < 0 or > MaxFreeCancelHours)
             throw new InvalidOperationException("rental_terms.free_cancel_hours_out_of_range");
 
+        if (minimumMinutes is < StepMinutes or > MaxMinimumMinutes || minimumMinutes % StepMinutes != 0)
+            throw new InvalidOperationException("rental_terms.minimum_invalid");
+
         var freeFor = freeForActorIds.Distinct().ToList();
         if (freeFor.Contains(Guid.Empty))
             throw new InvalidOperationException("rental_terms.free_for_actor_invalid");
@@ -288,6 +306,7 @@ public sealed class RentalTerms : ITenantOwned, IHasDomainEvents
         WeekendAllDayEvening = weekendAllDayEvening;
         Confirmation = confirmation;
         FreeCancelHours = freeCancelHours;
+        MinimumMinutes = minimumMinutes;
         _freeFor = freeFor;
         Hours = hours;
         RentableSince = isRentable ? RentableSince ?? now : null;

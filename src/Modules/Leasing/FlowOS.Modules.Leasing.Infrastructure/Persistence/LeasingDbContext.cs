@@ -77,6 +77,7 @@ public sealed class LeasingDbContext : DbContext
             // Ordinal (RentalTerms' enum is append-only), like RentCharge.Status.
             b.Property(t => t.Confirmation).HasColumnName("confirmation");
             b.Property(t => t.FreeCancelHours).HasColumnName("free_cancel_hours");
+            b.Property(t => t.MinimumMinutes).HasColumnName("minimum_minutes");
             // uuid[] through the private backing list; the public view of it is a read-only projection.
             b.Property<List<Guid>>("_freeFor").HasColumnName("free_for_actor_ids");
             b.Ignore(t => t.FreeForActorIds);

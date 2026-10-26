@@ -39,6 +39,37 @@ public sealed class HallRentalRequestTests
         Assert.Equal(12, request.DomainEvents.OfType<HallRentalCancelled>().Single().FreeCancelHours);
     }
 
+    // DEC-379 — the host's minimum: shorter is refused with its own key, never rounded up; a window of exactly the minimum or longer is taken.
+    [Theory]
+    [InlineData(30, 60)]
+    [InlineData(30, 90)]
+    public void Request_RefusesAWindowShorterThanTheHostsMinimum(int windowMinutes, int minimumMinutes)
+    {
+        var ex = Assert.Throws<InvalidOperationException>(() =>
+            HallRentalRequest.Request(Landlord, Teacher, Hall, Start, Start.AddMinutes(windowMinutes), 24, Now, null, minimumMinutes));
+
+        Assert.Equal("hall_rental.window_below_minimum", ex.Message);
+    }
+
+    [Theory]
+    [InlineData(60, 60)]
+    [InlineData(90, 60)]
+    [InlineData(30, 30)]
+    public void Request_TakesAWindowOfAtLeastTheMinimum(int windowMinutes, int minimumMinutes)
+    {
+        var request = HallRentalRequest.Request(Landlord, Teacher, Hall, Start, Start.AddMinutes(windowMinutes), 24, Now, null, minimumMinutes);
+
+        Assert.Equal(HallRentalStatus.Pending, request.Status);
+    }
+
+    [Fact]
+    public void Request_WithoutAMinimum_StillTakesOneStep()
+    {
+        var request = HallRentalRequest.Request(Landlord, Teacher, Hall, Start, Start.AddMinutes(30), 24, Now);
+
+        Assert.Equal(HallRentalStatus.Pending, request.Status);
+    }
+
     [Theory]
     [InlineData(-1)]
     [InlineData(RentalTerms.MaxFreeCancelHours + 1)]
