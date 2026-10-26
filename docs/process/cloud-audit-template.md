@@ -4,11 +4,12 @@ Environment facts and prohibitions: see docs/process/cloud-agents.md. In short: 
 `activate.ps1`, `flowos`, `gh issue`, `gh pr`; do NOT attach other repositories; REST via `gh api` is fine.
 Build with `pwsh -c "./dev.ps1 fast"`, test with `./dev.ps1 test`. Do not run `./dev.ps1 ci` in cloud
 (9 lint steps need blocked hosts); `ci` runs locally and in GitHub CI.
-Verify every path before citing it; docs may be stale.
+Verify every path before citing it; docs may be stale. State in the report which tools were present at
+session start (`scripts/cloud/setup.sh` prints them). Check the final exit code in the log, not the wrapper.
 
 ## Rules
 Read-only through the report; evidence (path:line) for every finding; no production code changes;
-hard rule №6; domain unit tests synchronous with no mocking frameworks; no commented-out code;
+no features, abstractions or error handling beyond what the task requires; domain unit tests synchronous with no mocking frameworks; no commented-out code;
 every domain error is InvalidOperationException with a dot-namespaced key; ITenantOwned everywhere.
 Test layout: tests/Unit/FlowOS.Tests.Unit.<Module>.{Domain,Application}/.
 
@@ -30,6 +31,9 @@ Verify ITenantOwned on every aggregate/entity.
 5. Dead code (prove zero references), test hygiene (async/mocks in domain tests, tests that assert
    nothing), docs drift (including stale names).
 6. Money modules only: amounts in kopecks, currency, refund ≤ paid, idempotency, status transitions.
+7. States declared but not reachable: for every status/enum value and every "until X"/"while X"
+   invariant, name the production transition and its caller (path:line), or report the gap
+   (e.g. an expiry method called only from tests, a Suspend with no Resume).
 Severity: S1 breaks an invariant/tenancy/boundary · S2 real debt with concrete cost · S3 cosmetic/doc.
 
 ## Verify before reporting
