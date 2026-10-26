@@ -224,7 +224,7 @@ The milestone being evaluated must not have open issues if it transitions to clo
 
 ### Drift Gate (optional, blocking if provided)
 
-When `--drift <path>` is passed, drift errors (`FlowOSDriftSeverity.Error`) from `flowos-github drift detect` are surfaced as warnings. Drift errors do not block release on their own but are included in the report.
+When `--drift <path>` is passed, drift errors (`FlowOSDriftSeverity.Error`) from `flowos drift` are surfaced as warnings. Drift errors do not block release on their own but are included in the report.
 
 ### Release Readiness Verdict
 

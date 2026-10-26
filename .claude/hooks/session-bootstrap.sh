@@ -15,6 +15,15 @@ emit() { printf '%s\n' "$1"; }
 
 emit "📋 FlowOS session bootstrap (AGENTS.md → How to Start Any Task):"
 
+# Cloud sessions (Anthropic-managed VM) have no flowos CLI, daemon or private tooling source: the steps
+# below would only mislead. The rules live in docs/process/cloud-agents.md.
+if [ "${CLAUDE_CODE_REMOTE:-}" = "true" ]; then
+  emit "  ☁ cloud session — do NOT run activate.ps1, flowos, gh issue or gh pr; do NOT attach other repositories; REST via 'gh api' is fine."
+  emit "  • build: pwsh -c \"./dev.ps1 fast\"; test: ./dev.ps1 test; never ./dev.ps1 ci (9 lint steps need blocked hosts)."
+  emit "  • rules and limits: docs/process/cloud-agents.md"
+  exit 0
+fi
+
 # 0. Distinguish a missing CLI from a dead daemon — otherwise everything below misreports.
 if ! command -v flowos >/dev/null 2>&1; then
   emit "  ⚠ flowos CLI not installed — run ./dev.ps1 tools, then '. ./scripts/tooling/activate.ps1'."

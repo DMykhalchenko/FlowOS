@@ -216,7 +216,7 @@ Carried per the hardening roadmap's "DELIBERATELY DEFERRED" table — each unblo
 ## What this document is for
 
 A reviewable sequencing proposal. On approval, the next step is to create the M6–M9 GitHub milestones
-and one Epic per milestone via `flowos-github` (creates only through the tool), then decompose leaf
+and one Epic per milestone via `flowos` (creates only through the tool), then decompose leaf
 Features/Tasks per milestone — starting with M6 — via the issue planner. Until then, nothing is
 created in GitHub; this is the plan of record under review.
 
