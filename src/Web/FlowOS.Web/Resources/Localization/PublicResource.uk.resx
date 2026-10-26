@@ -6654,6 +6654,15 @@
   <data name="Feed.ClientsMarkMembershipGlyph" xml:space="preserve">
     <value>А</value>
   </data>
+  <data name="Detail.CancelledNoRefund" xml:space="preserve">
+    <value>Запис скасовано. Вікно скасування минуло — оплата не повертається.</value>
+  </data>
+  <data name="Detail.CancelBookingNoRefund" xml:space="preserve">
+    <value>Скасувати без повернення</value>
+  </data>
+  <data name="Detail.CancelNoRefundSince" xml:space="preserve">
+    <value>Скасувати · без повернення оплати · вікно минуло о {0}</value>
+  </data>
   <data name="Detail.RescheduleRow" xml:space="preserve">
     <value>Перенести на інше заняття</value>
   </data>
