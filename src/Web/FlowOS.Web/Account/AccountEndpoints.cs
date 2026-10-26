@@ -908,7 +908,7 @@ public static class AccountEndpoints
     // has no studio-name input at all (it derives `displayName` from the person's own email), still
     // needs BuildStudioName's synthesized default. Collapsing both into one unconditional
     // BuildStudioName(displayName) call here is what silently mangled every wizard-typed studio name.
-    private static async Task ProvisionStudioForUserAsync(
+    internal static async Task ProvisionStudioForUserAsync(
         FlowOSUser user,
         string displayName,
         string studioName,
@@ -919,13 +919,14 @@ public static class AccountEndpoints
         CreateHallHandler halls,
         CancellationToken cancellationToken,
         string? spaceName = null,
-        int? spaceCapacity = null)
+        int? spaceCapacity = null,
+        string? explicitSlug = null)
     {
         var tenantId = TenantId.New();
         user.AssignTenant(tenantId);
         await userManager.UpdateAsync(user);
 
-        var slug = await ReserveStudioSlugAsync(tenantRepository, displayName, email, cancellationToken);
+        var slug = explicitSlug ?? await ReserveStudioSlugAsync(tenantRepository, displayName, email, cancellationToken);
 
         // The tenant AND its default space, together (#2534, #2603). This used to be two steps written
         // out here, which made the "a studio always has a space" rule true only of studios that came
@@ -2932,12 +2933,8 @@ public static class AccountEndpoints
     private static async Task<IResult> HandleCompleteHostOnboarding(
         HttpContext ctx,
         UserManager<FlowOSUser> userManager,
-        RoleManager<FlowOSRole> roleManager,
         SignInManager<FlowOSUser> signInManager,
-        ITenantRepository tenantRepository,
-        CreateHallHandler halls,
-        SetDisciplinesWelcomedHandler setDisciplinesHandler,
-        UpdateStudioSettingsHandler updateSettingsHandler,
+        HostProvisioning provisioning,
         IStringLocalizer<PublicResource> localizer,
         [Microsoft.AspNetCore.Mvc.FromForm] CompleteHostOnboardingRequest request,
         CancellationToken cancellationToken)
@@ -2968,38 +2965,20 @@ public static class AccountEndpoints
             ? parsedCapacity
             : null;
 
-        await ProvisionStudioForUserAsync(
-            user, displayName, studioName, email, userManager, roleManager, tenantRepository, halls, cancellationToken,
-            request.SpaceName, spaceCapacity);
+        await provisioning.ProvisionAsync(
+            user,
+            new HostProvisioningRequest(
+                studioName,
+                displayName,
+                email,
+                StreetAddress: request.StreetAddress,
+                City: request.AddressLocality,
+                Disciplines: request.Disciplines,
+                SpaceName: request.SpaceName,
+                SpaceCapacity: spaceCapacity),
+            cancellationToken);
 
-        var tenantId = user.TenantId!.Value;
-
-        if (!string.IsNullOrWhiteSpace(request.StreetAddress) || !string.IsNullOrWhiteSpace(request.AddressLocality))
-        {
-            await updateSettingsHandler.HandleAsync(
-                new UpdateStudioSettingsCommand(
-                    tenantId,
-                    displayName,
-                    request.StreetAddress,
-                    request.AddressLocality,
-                    Telephone: null,
-                    GoogleBusinessProfileUrl: null,
-                    // #5507 — the platform default, not a literal: this call already ran the tenant
-                    // through `Tenant.Create`, so it must not overwrite whatever that default now is.
-                    TimeZoneId: Tenant.DefaultTimeZoneId,
-                    // Onboarding takes the address as free text; coordinates are captured only where a
-                    // Places suggestion is offered (Studio Settings, #3519).
-                    Coordinates: null),
-                cancellationToken);
-        }
-
-        if (request.Disciplines is { Count: > 0 })
-        {
-            await setDisciplinesHandler.HandleAsync(
-                new SetDisciplinesWelcomedCommand(tenantId, request.Disciplines, displayName),
-                cancellationToken);
-        }
-
+        // Reissue the auth cookie so the new tenant and role claims take effect immediately.
         await signInManager.RefreshSignInAsync(user);
         return Results.Redirect(AuthenticatedHome);
     }

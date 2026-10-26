@@ -72,8 +72,8 @@
     margin-top: 32px;
     padding: 20px;
     border-radius: 22px;
-    background: var(--paper-2);
-    border: 1px solid var(--line-1);
+    background: var(--lp-close-card);
+    border: 1px solid var(--lp-close-line);
 }
 
 .ltr-close-text {
@@ -84,12 +84,17 @@
     line-height: 1.15;
 }
 
-/* The phone stacks the keys with the main one first; the DOM order is the desktop's («Ціни», then the main key). */
+/* Two sets of the keys, each in the order its board draws (LandingPhoneTrust: main key over «Ціни»; LandingTrust: «Ціни» left of the
+   main key); the one not drawn is display: none, so Tab and the accessibility tree see exactly the drawn order. */
 .ltr-keys {
     display: flex;
-    flex-direction: column-reverse;
+    flex-direction: column;
     gap: 10px;
     margin-top: 16px;
+}
+
+.ltr-keys--desktop {
+    display: none;
 }
 
 .ltr-keys ::deep .ltr-key {
@@ -160,7 +165,12 @@
         line-height: normal;
     }
 
-    .ltr-keys {
+    .ltr-keys--phone {
+        display: none;
+    }
+
+    .ltr-keys--desktop {
+        display: flex;
         flex-direction: row;
         margin-top: 0;
     }

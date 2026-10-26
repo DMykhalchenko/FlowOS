@@ -692,6 +692,10 @@
     --bg-grad:          linear-gradient(to bottom, var(--bg-top) 0%, var(--bg-mid) 36%, var(--bg-bottom) 100%);
     --sheet-top:        #f4eee4;
     --sheet-bottom:     #ece3d2;
+    /* #7688 / #8569 — the closing card of the landing's trust block (boards LandingTrust, LandingPhoneTrust): the board's own values, not
+       the nearest tokens. The dark theme has no value of its own on any board — it is derived (D52): the sheet fill and the quiet line. */
+    --lp-close-card:    #f4eee4;
+    --lp-close-line:    rgba(42,38,32,.12);
     --sheet-grad:       linear-gradient(to bottom, var(--sheet-top), var(--sheet-bottom));
     /* D13-L5d (owner 2026-10-22) — the SIDE panel on the desktop has no fill of its own: the page shows through it. The phone's sheets stay on --sheet-grad (D13-L5). */
     --panel-glass:        rgba(255,255,255,.22);
@@ -1023,6 +1027,8 @@ body:has(.flow-bottom-bar) {
     --bg-grad:          linear-gradient(to bottom, var(--bg-top) 0%, var(--bg-mid) 50%, var(--bg-bottom) 100%);
     --sheet-top:        #2c2b24;
     --sheet-bottom:     #211f1a;
+    --lp-close-card:    var(--sheet-top);
+    --lp-close-line:    var(--line-1);
     --sheet-grad:       linear-gradient(to bottom, var(--sheet-top), var(--sheet-bottom));
     --panel-glass:        rgba(255,255,255,.035);
     --panel-glass-border: rgba(255,255,255,.07);
