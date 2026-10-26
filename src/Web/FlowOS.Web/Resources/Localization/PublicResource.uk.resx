@@ -6549,4 +6549,34 @@
   <data name="Conversion.Req.DoneBack" xml:space="preserve">
     <value>На головну</value>
   </data>
+  <data name="StudioHome.HallsHeading" xml:space="preserve">
+    <value>Зали</value>
+  </data>
+  <data name="StudioHalls.Title" xml:space="preserve">
+    <value>Зали в оренду</value>
+  </data>
+  <data name="StudioHalls.PerHour" xml:space="preserve">
+    <value>{0} ₴/год</value>
+  </data>
+  <data name="StudioHalls.Seats" xml:space="preserve">
+    <value>{0} місць</value>
+  </data>
+  <data name="StudioHalls.Evening" xml:space="preserve">
+    <value>вечір {0}</value>
+  </data>
+  <data name="StudioHalls.Confirmation" xml:space="preserve">
+    <value>Підтвердження</value>
+  </data>
+  <data name="StudioHalls.ConfirmAuto" xml:space="preserve">
+    <value>автоматично</value>
+  </data>
+  <data name="StudioHalls.ConfirmManual" xml:space="preserve">
+    <value>вручну</value>
+  </data>
+  <data name="StudioHalls.FreeCancel" xml:space="preserve">
+    <value>Безкоштовне скасування</value>
+  </data>
+  <data name="StudioHalls.FreeCancelHours" xml:space="preserve">
+    <value>за {0} год</value>
+  </data>
 </root>

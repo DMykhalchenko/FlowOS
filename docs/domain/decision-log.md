@@ -10226,6 +10226,7 @@ broken one (#4788).
 ## DEC-284
 - Title: The hall quota on step 5 and «Без оренди»; the evening tariff «Від – До», charged by the rental step (D28 Q1–Q2, E1–E3, K15–K17)
 - Status: **RATIFIED BY THE OWNER 2026-10-13** — `decisions-D28-consents-limits.md` D28-Q1, Q2, E1…E3 and §9a (K15, K16, K17 and the report's proposal K14).
+- Refined: **Refined by DEC-379:** item 5 — the shortest rental is no longer «one step», it is the host's own setting (a whole number of steps, 60 minutes pre-filled).
 - Owner: Danylo
 - Related: #7286, #7402, #7491, #7340, #7342, #7337, #7338, DEC-221, DEC-224, DEC-228, DEC-231, DEC-237
 - Decision:
@@ -10793,7 +10794,7 @@ broken one (#4788).
 - Decision:
   1. **D37-L1.** The applications from `/bring-flowos` (DEC-312): the name, the role, the city, the masked contact, when, the state (нова / звʼязалися / показали запис / простір створено / не зараз); under the list **the applications by city for 90 days** (the density aim of the spec stays as an aggregate); the steps in the panel: the application → contacted → the schedule moved from the table → the booking and payment shown → the space created (the owner passes the wizard themselves). Today `ConversionLead` has `Unanswered`, `Answered`, `Dismissed`.
   2. **D37-L2 + K-L2.** The contact of a lead is only for this application and is not passed to spaces or students; «Показати контакт» is audited; **the contact is kept only for open leads**, a closed one is anonymised; the term is by #1411 when it exists.
-  3. **Supplemented by the owner, 2026-10-26 (#7588):** a lead is anonymised **the moment it closes** — there is no term, and #1411 (the open legal consult) is not a gate on it. **The e-mail address of a lead from the earlier form goes with the contact**: it is that lead's contact. The list never carries a contact in full; the key «Показати контакт» returns it and writes the audit entry in the same save.
+  3. **Supplemented by the owner, 2026-10-26 (#7588):** a lead is anonymised **the moment it closes** — there is no term, and #1411 (the open legal consult) is not a gate on it. **The e-mail address of a lead from the earlier form goes with the contact**: it is that lead's contact. **So does the person's name it holds** (`SpaceName` of a lead with no `Role`); a lead from the board's form keeps the name of its space. The copies of the address in the outbox payload and the administrators' notification are not erased (the outbox is an immutable log); the earlier form goes with the flag `Release.Conversion.OwnerRequest`. A repeated application after a lead closed is a new lead. The list never carries a contact in full; the key «Показати контакт» returns it and writes the audit entry in the same save.
 - Impacted Docs: `docs/ui/pages/platform/conversion-leads/spec.md`.
 - Next Action: Task «Platform + Web: the states and steps of a lead, the cities of 90 days, the audited contact, the anonymising of closed leads» (P3), after #7575.
 
@@ -11690,3 +11691,19 @@ broken one (#4788).
   4. The task «the code of the number change goes through Telegram» (#8378) is cancelled; the number change stays on SMS as built.
 - Impacted Docs: `docs/ui/components/SecuritySettingsBody/spec.md`.
 - Next Action: #8379 (e-mail without a password, code in SMS). Test: `AccountKeyPhoneChangeEndpointTests` — the code goes to the new number, a wrong code and no code leave the number unchanged.
+
+## DEC-379
+- Title: The shortest rental is the host's setting, «Мінімум» on HallRules (#8392, refines DEC-284 D28-E2)
+- Status: **Owner ruling of 2026-10-26 (team chat, after the 3/3 measurement), for ratification**
+- Priority: P2
+- Owner: Danylo
+- Refines: DEC-284 D28-E2 — «the minimum is one step». The step of 30 minutes (`RentalTerms.StepMinutes`) stays as it is.
+- Related: #8392, DEC-284, DEC-228, D16-R6, boards `HallRules`, `Venues`
+- Context: the board `HallRules` draws «Мінімум · 1 год» as a tile of the host's rules. The domain held only the step as a constant, and a window of one step was always accepted.
+- Decision:
+  1. **The host sets a minimum rental** for the studio's default terms and for a hall that has its own row. It is a **whole number of steps** (30-minute multiples), from one step to a day; anything else is `rental_terms.minimum_invalid`.
+  2. **A request shorter than the minimum is refused** with the typed key `hall_rental.window_below_minimum`. Nothing is rounded up: the window is the time and the sum the teacher agreed to. It is read when the request is made, like the free-cancel window, and binds new requests only.
+  3. **1 hour is the pre-fill** for a hall that has no terms yet (`RentalTerms.DefaultMinimumMinutes`, the board's value). **A row that existed before the setting keeps one step** (30 minutes) — the migration backfills it, so nothing that was accepted yesterday is refused today.
+  4. **The domain carries no other default:** `Create` / `Update` take the minimum explicitly; a caller that does not say one gets the step, which is the old rule.
+- Impacted Docs: `docs/domain/bounded-contexts.md` (Leasing, `RentalTerms`), `docs/architecture/domain/leasing-and-rental-blueprint.md` (the step row).
+- Next Action: «Свій розклад має пріоритет» (D16-R6) waits for the owner's answer on what the OFF state does; then the sheet `HallRules` of #8392.

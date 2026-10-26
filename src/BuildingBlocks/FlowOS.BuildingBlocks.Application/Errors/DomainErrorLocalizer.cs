@@ -64,7 +64,9 @@ public static class DomainErrorLocalizer
         [DomainErrorCodes.HallRental.WindowInPast] = "Забронювати можна лише час, що ще не почався.",
         [DomainErrorCodes.HallRental.InvalidWindow] = "Кінець бронювання має бути пізніше за початок.",
         [DomainErrorCodes.HallRental.WindowNotOnStep] = "Бронювання починається й закінчується о :00 або :30 і триває щонайменше пів години.",
+        [DomainErrorCodes.HallRental.WindowBelowMinimum] = "Власник встановив мінімальну тривалість оренди — оберіть довший час.",
         [DomainErrorCodes.RentalTerms.EveningWindowInvalid] = "Вечір має закінчуватися пізніше, ніж починається, і не пізніше за 24:00. Через північ вечір не переходить.",
+        [DomainErrorCodes.RentalTerms.MinimumInvalid] = "Мінімальна оренда — ціле число кроків по пів години, від пів години до доби.",
         [DomainErrorCodes.RentalTerms.EveningOutsideRentalHours] = "Вечір має вміщатися в години для оренди кожного дня, коли зал здається. Змініть вечір або години.",
         [DomainErrorCodes.RentalTerms.ConfirmationInvalid] = "Невідомий спосіб підтвердження запитів.",
         [DomainErrorCodes.HallRental.WindowOutsideRentableHours] = "Цей зал здається в оренду в інші години. Оберіть час у межах годин для оренди.",
@@ -170,6 +172,7 @@ public static class DomainErrorLocalizer
         [DomainErrorCodes.Crm.ClientPhoneInvalid] = "Номер телефону клієнта недійсний.",
         [DomainErrorCodes.Crm.ClientBlocked] = "Клієнта заблоковано, тому його не можна деактивувати.",
         [DomainErrorCodes.Crm.ClientNotFound] = "Клієнта не знайдено.",
+        [DomainErrorCodes.Crm.ClientDuplicate] = "Клієнт із такою електронною адресою вже є.",
 
         [DomainErrorCodes.Attendance.InvalidStateTransition] = "Цю дію з відвідуваністю зараз не можна виконати.",
 
@@ -436,7 +439,9 @@ public static class DomainErrorLocalizer
         [DomainErrorCodes.HallRental.WindowInPast] = "Only a time that has not started can be booked.",
         [DomainErrorCodes.HallRental.InvalidWindow] = "The booking must end after it starts.",
         [DomainErrorCodes.HallRental.WindowNotOnStep] = "A booking starts and ends on :00 or :30 and lasts at least half an hour.",
+        [DomainErrorCodes.HallRental.WindowBelowMinimum] = "The host set a minimum rental length — choose a longer time.",
         [DomainErrorCodes.RentalTerms.EveningWindowInvalid] = "The evening must end after it starts, no later than 24:00. It does not cross midnight.",
+        [DomainErrorCodes.RentalTerms.MinimumInvalid] = "The minimum rental is a whole number of half-hour steps, from half an hour to a day.",
         [DomainErrorCodes.RentalTerms.EveningOutsideRentalHours] = "The evening must fit inside the rental hours of every day the hall is let. Change the evening or the hours.",
         [DomainErrorCodes.RentalTerms.ConfirmationInvalid] = "Unknown way of confirming requests.",
         [DomainErrorCodes.HallRental.WindowOutsideRentableHours] = "This hall is let at other hours. Choose a time within its rental hours.",
@@ -541,6 +546,7 @@ public static class DomainErrorLocalizer
         [DomainErrorCodes.Crm.ClientPhoneInvalid] = "Client phone number is not valid.",
         [DomainErrorCodes.Crm.ClientBlocked] = "Client is blocked and cannot be inactivated.",
         [DomainErrorCodes.Crm.ClientNotFound] = "Client not found.",
+        [DomainErrorCodes.Crm.ClientDuplicate] = "A client with this email address already exists.",
 
         [DomainErrorCodes.Attendance.InvalidStateTransition] = "Invalid attendance state transition.",
 
@@ -807,6 +813,7 @@ public static class DomainErrorLocalizer
         DomainErrorCodes.Tenant.BookingNotOpen => 403,
         DomainErrorCodes.Booking.NotFound => 404,
         DomainErrorCodes.Crm.ClientNotFound => 404,
+        DomainErrorCodes.Crm.ClientDuplicate => 409,
         DomainErrorCodes.Schedule.SlotNotFound => 404,
         DomainErrorCodes.Membership.NotFound => 404,
         DomainErrorCodes.Membership.PlanNotFound => 404,

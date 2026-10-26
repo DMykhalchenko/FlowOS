@@ -149,6 +149,7 @@ public static class DomainErrorCodes
         public const string WindowInPast = "hall_rental.window_in_past";
         public const string InvalidWindow = "hall_rental.invalid_window";
         public const string WindowNotOnStep = "hall_rental.window_not_on_step";
+        public const string WindowBelowMinimum = "hall_rental.window_below_minimum";
         public const string NotFound = "hall_rental.not_found";
         public const string NotPending = "hall_rental.not_pending";
         public const string AlreadyTerminal = "hall_rental.already_terminal";
@@ -174,6 +175,7 @@ public static class DomainErrorCodes
     public static class RentalTerms
     {
         public const string EveningWindowInvalid = "rental_terms.evening_window_invalid";
+        public const string MinimumInvalid = "rental_terms.minimum_invalid";
         public const string EveningOutsideRentalHours = "rental_terms.evening_outside_rental_hours";
         public const string ConfirmationInvalid = "rental_terms.confirmation_invalid";
     }
@@ -220,6 +222,7 @@ public static class DomainErrorCodes
         public const string ClientPhoneInvalid = "crm.client_phone_invalid";
         public const string ClientBlocked = "crm.client_blocked";
         public const string ClientNotFound = "crm.client_not_found";
+        public const string ClientDuplicate = "crm.client_duplicate";
     }
 
     public static class Attendance

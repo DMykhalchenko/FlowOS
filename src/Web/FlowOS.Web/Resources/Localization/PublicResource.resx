@@ -6546,4 +6546,34 @@ The links work for 24 hours, each of them once. Nothing happens to your account 
   <data name="Conversion.Req.DoneBack" xml:space="preserve">
     <value>Back to home</value>
   </data>
+  <data name="StudioHome.HallsHeading" xml:space="preserve">
+    <value>Halls</value>
+  </data>
+  <data name="StudioHalls.Title" xml:space="preserve">
+    <value>Halls for rent</value>
+  </data>
+  <data name="StudioHalls.PerHour" xml:space="preserve">
+    <value>{0} ₴/h</value>
+  </data>
+  <data name="StudioHalls.Seats" xml:space="preserve">
+    <value>{0} seats</value>
+  </data>
+  <data name="StudioHalls.Evening" xml:space="preserve">
+    <value>evening {0}</value>
+  </data>
+  <data name="StudioHalls.Confirmation" xml:space="preserve">
+    <value>Confirmation</value>
+  </data>
+  <data name="StudioHalls.ConfirmAuto" xml:space="preserve">
+    <value>automatic</value>
+  </data>
+  <data name="StudioHalls.ConfirmManual" xml:space="preserve">
+    <value>by the host</value>
+  </data>
+  <data name="StudioHalls.FreeCancel" xml:space="preserve">
+    <value>Free cancellation</value>
+  </data>
+  <data name="StudioHalls.FreeCancelHours" xml:space="preserve">
+    <value>{0} h ahead</value>
+  </data>
 </root>

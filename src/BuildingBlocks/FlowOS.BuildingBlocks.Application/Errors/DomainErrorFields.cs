@@ -177,8 +177,10 @@ public static class DomainErrorFields
         [DomainErrorCodes.HallRental.WindowInPast] = Names.Time,
         [DomainErrorCodes.HallRental.InvalidWindow] = Names.Time,
         [DomainErrorCodes.HallRental.WindowNotOnStep] = Names.Time,
+        [DomainErrorCodes.HallRental.WindowBelowMinimum] = Names.Time,
         // #7981 — the evening window is a row of «Правила оренди».
         [DomainErrorCodes.RentalTerms.EveningWindowInvalid] = Names.Time,
+        [DomainErrorCodes.RentalTerms.MinimumInvalid] = Names.General,
         [DomainErrorCodes.RentalTerms.EveningOutsideRentalHours] = Names.Time,
         [DomainErrorCodes.RentalTerms.ConfirmationInvalid] = Names.Time,
         [DomainErrorCodes.HallRental.WindowOutsideRentableHours] = Names.Time,
@@ -228,6 +230,7 @@ public static class DomainErrorFields
         [DomainErrorCodes.Crm.ClientPhoneInvalid] = Names.Phone,
         [DomainErrorCodes.Crm.ClientBlocked] = Names.General,
         [DomainErrorCodes.Crm.ClientNotFound] = Names.General,
+        [DomainErrorCodes.Crm.ClientDuplicate] = Names.Email,
 
         // Attendance
         [DomainErrorCodes.Attendance.InvalidStateTransition] = Names.General,
