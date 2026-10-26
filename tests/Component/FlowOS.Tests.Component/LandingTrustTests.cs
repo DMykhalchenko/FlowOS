@@ -14,8 +14,8 @@ public sealed class LandingTrustTests : FlowOSTestContext
 
         Assert.Equal(4, cut.FindAll(".ltr-grid--4 .ltr-plate").Count);
         Assert.Equal(3, cut.FindAll(".ltr-grid--3 .ltr-plate").Count);
-        Assert.Equal("/pricing", cut.Find(".ltr-close a.lp-btn-ghost").GetAttribute("href"));
-        Assert.Contains("intent=teach", cut.Find(".ltr-close a.lp-btn-fill").GetAttribute("href"));
+        Assert.Equal("/pricing", cut.Find(".ltr-keys a.lp-btn-ghost").GetAttribute("href"));
+        Assert.Contains("intent=teach", cut.Find(".ltr-keys a.lp-btn-fill").GetAttribute("href"));
     }
 
     [Fact]
