@@ -33,6 +33,17 @@ public sealed class WaitlistEntryTests
         Assert.Equal("booking.duplicate_waitlist_entry", ex.Message);
     }
 
+    [Fact]
+    public void Join_WhenBookerHoldsAnActiveBookingForTheSlot_ThrowsDuplicateActiveBooking()
+    {
+        var (tenantId, clientId, slotId) = Ids();
+
+        var ex = Assert.Throws<InvalidOperationException>(() =>
+            WaitlistEntry.Join(tenantId, clientId, slotId, bookerIsSlotInstructor: false, slotAtCapacity: true, duplicateWaitlistEntry: false, slotStatusIsBookingOpen: true, nextPosition: 1, slotStartUtc: new DateTimeOffset(2099, 1, 2, 9, 0, 0, TimeSpan.Zero), nowUtc: new DateTimeOffset(2099, 1, 1, 9, 0, 0, TimeSpan.Zero), bookerHasActiveBooking: true));
+
+        Assert.Equal("booking.duplicate_active_booking", ex.Message);
+    }
+
     // #6767 — an individual session has one seat and the practitioner chooses who takes it: no queue.
     [Fact]
     public void Join_OnAnIndividualSlot_IsRefused_EvenWhenTheSeatIsTaken()

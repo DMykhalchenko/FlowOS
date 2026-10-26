@@ -119,7 +119,7 @@ public sealed class WaitlistEntry : ITenantOwned, IHasDomainEvents
         bool slotAtCapacity, bool duplicateWaitlistEntry, bool slotStatusIsBookingOpen, int nextPosition,
         DateTimeOffset slotStartUtc, DateTimeOffset nowUtc, bool tenantBookingClosed = false,
         bool bookerEmailNotConfirmed = false, bool bookerPhoneNotConfirmed = false,
-        bool bookerHasVerifiedPhone = false, bool slotIsIndividual = false)
+        bool bookerHasVerifiedPhone = false, bool slotIsIndividual = false, bool bookerHasActiveBooking = false)
     {
         if (tenantBookingClosed)
             throw new InvalidOperationException("tenant.booking_not_open");
@@ -145,6 +145,14 @@ public sealed class WaitlistEntry : ITenantOwned, IHasDomainEvents
         // always "at capacity" and would otherwise be the one place the queue was accepted.
         if (slotIsIndividual)
             throw new InvalidOperationException("booking.waitlist_not_offered_for_individual");
+
+        // AUD-BOOK-002 / #8667 — INV-BKG-007. A client who already holds an active booking for the slot has
+        // a seat; a queue place for the same slot can only end in the accept path's refusal with this key,
+        // after another client was passed over. Same key as Booking.Confirm's duplicate check. Trails and
+        // defaults false like the other facts the host resolves; JoinWaitlistHandler is the only production
+        // caller and always passes the real answer.
+        if (bookerHasActiveBooking)
+            throw new InvalidOperationException("booking.duplicate_active_booking");
 
         if (!slotAtCapacity)
             throw new InvalidOperationException("booking.slot_not_at_capacity");
