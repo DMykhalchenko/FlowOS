@@ -9,7 +9,7 @@
 @* «Учні» as the table of the board DeskStudents (owner 2026-10-22, #8286 step 1): one row per person across the column — the avatar (dashed for a person with no account), the name and, under it, what is known; at the
    right, the state. ONLY the columns that have data are drawn (the owner: «пустые колонки не рисуй»): the membership line waits for its reader (#8286). «Останнє» and «Відв.» (step 4) come from the attendance read and are drawn, like «Звідки», when the caller says so — a person who has never visited has empty cells, never a zero.
    «Звідки» (D27-S1) is drawn when the caller says so — FeedPage asks of the whole loaded list, not of the rows a search leaves, so typing in the search box does not make the column come and go. A row
-   whose origin is unknown has an empty cell — no chip, never a guess (the owner, 2026-10-22). The state word is «Запросити» for a person with no account, else «закінчується» (a membership within 14 days of its end, DEC-277 D27-S7), else «нова» (a relationship that began within the segments' 30 days). A row opens the client, as the card always did. *@
+   whose origin is unknown has an empty cell — no chip, never a guess (the owner, 2026-10-22). The state word is «чекає N ₴» for a person with an unpaid booking, else «Запросити» for a person with no account, else «закінчується» (a membership within 14 days of its end, DEC-277 D27-S7), else «нова» (a relationship that began within the segments' 30 days). A row opens the client, as the card always did. *@
 <div class="@("ct" + (ShowOrigin ? " ct--origin" : string.Empty) + (ShowVisits ? " ct--visits" : string.Empty))" role="list" aria-label="@Localizer["Feed.GroupClients"]">
     @* The header names the columns for the eye; the rows are buttons whose own text is their name — no table roles on a button (they would be announced as rows of a table the buttons cannot be cells of). *@
     <div class="ct-head" aria-hidden="true">
@@ -56,7 +56,7 @@
                 <span class="ct-last">@(c.Visits is { } last ? LastVisit(last.LastVisitUtc) : string.Empty)</span>
                 <span class="ct-visits">@(c.Visits?.Visits.ToString(CultureInfo.CurrentCulture) ?? string.Empty)</span>
             }
-            <span class="ct-state">@if (noAccount){@Localizer["Feed.ClientsInvite"]}else if (c.Membership is { EndsSoon: true }){@Localizer["Feed.ClientsEnding"]}else if (c.IsNewRelationship){@Localizer["Feed.ClientsNewState"]}</span>
+            <span class="ct-state">@if (c.Awaiting is { } owes){@Localizer["Feed.ClientsAwaiting", UahText(owes.Kopecks)]}else if (noAccount){@Localizer["Feed.ClientsInvite"]}else if (c.Membership is { EndsSoon: true }){@Localizer["Feed.ClientsEnding"]}else if (c.IsNewRelationship){@Localizer["Feed.ClientsNewState"]}</span>
         </button>
     }
 </div>
@@ -74,6 +74,12 @@
 
     // Whether a person with no usable membership is called «Разові» (#8286): only when the membership read returned something for someone, so a failed read does not label everyone.
     [Parameter] public bool ShowMembership { get; set; }
+
+    // «чекає 250 ₴»: whole hryvnias without the kopecks, as the board writes it; a part of a hryvnia keeps its two digits.
+    private static string UahText(long kopecks) =>
+        kopecks % 100 == 0
+            ? (kopecks / 100).ToString("N0", CultureInfo.GetCultureInfo("uk-UA")) + " ₴"
+            : FlowOS.Web.Payments.AdminMoneyDisplay.Format(kopecks);
 
     public static bool HasMembership(ClientFeedItem item) => item.Membership is not null;
 

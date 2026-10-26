@@ -305,6 +305,35 @@ public sealed class FeedPageClientsTests : FlowOSTestContext
         Assert.Contains("Леся", cut.Find(".ct-row").TextContent);
     }
 
+    // #8286 step 6b — «чекає 250 ₴» outranks the other words: money owed is what the host acts on. Whole hryvnias lose their kopecks, a part keeps them.
+    [Fact]
+    public void ThePaymentWord_ComesFirst_AndFiltersAndCountsThoseWhoOwe()
+    {
+        var owes = Client("Анна", "Шевчук");
+        var halfOwes = Client("Леся", "Коваленко") with { LinkedActorId = Guid.NewGuid() };
+        var clear = Client("Олег", "Бондар") with { LinkedActorId = Guid.NewGuid() };
+        var cut = RenderFeed(
+        [
+            Item(owes) with { Awaiting = new ClientAwaitingPayment(1, 25_000) },
+            Item(halfOwes) with { Awaiting = new ClientAwaitingPayment(2, 35_050) },
+            Item(clear),
+        ]);
+        cut.WaitForAssertion(() => Assert.Equal(3, cut.FindAll(".ct-row").Count));
+
+        string State(string name) => cut.FindAll(".ct-row").Single(r => r.TextContent.Contains(name)).QuerySelector(".ct-state")!.TextContent.Trim();
+        Assert.Equal("awaiting 250 ₴", State("Анна").Replace("\u00A0", " "));          // a person with no account owes: the sum, not «Invite»
+        Assert.StartsWith("awaiting 350", State("Леся"));
+        Assert.Contains(",50", State("Леся"));
+
+        cut.Find(".ff-row .ff-pill[data-category=clientflags]").Click();
+        var option = cut.FindAll(".ff-pop .ff-option, .ff-pop .ff-chip").Single(o => o.TextContent.Contains("Awaiting payment"));
+        Assert.Contains("· 2", option.TextContent);
+        option.Click();
+
+        cut.WaitForAssertion(() => Assert.Equal(2, cut.FindAll(".ct-row").Count));
+        Assert.DoesNotContain(cut.FindAll(".ct-row"), r => r.TextContent.Contains("Олег"));
+    }
+
     private static ClientFeedItem Item(ClientDto client, ClientMembershipSummary? membership, bool isNew) =>
         new(client, $"{client.FirstName} {client.LastName}", "Активний", Membership: membership, IsNewRelationship: isNew);
 
