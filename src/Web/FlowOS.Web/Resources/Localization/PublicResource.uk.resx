@@ -3569,7 +3569,7 @@
     <value>Політика повернення коштів</value>
   </data>
   <data name="Legal.MetaDescription" xml:space="preserve">
-    <value>{0} — FlowOS</value>
+    <value>{0} — чинна редакція документа платформи FlowOS: умови, права й обов’язки сторін.</value>
   </data>
   <data name="Auth.Footer.TermsLink" xml:space="preserve">
     <value>Умови</value>
@@ -3819,6 +3819,9 @@
   </data>
   <data name="DataDeletion.Title" xml:space="preserve">
     <value>Видалення ваших даних</value>
+  </data>
+  <data name="DataDeletion.MetaDescription" xml:space="preserve">
+    <value>Як видалити свої дані з FlowOS: запит на видалення облікового запису та даних, зокрема для тих, хто входив лише через Facebook.</value>
   </data>
   <data name="DataDeletion.Status.Heading" xml:space="preserve">
     <value>Ваш запит</value>

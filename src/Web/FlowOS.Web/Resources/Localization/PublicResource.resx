@@ -3566,7 +3566,7 @@ If you didn't create this account, you can ignore this message.</value>
     <value>Refund Policy</value>
   </data>
   <data name="Legal.MetaDescription" xml:space="preserve">
-    <value>{0} — FlowOS</value>
+    <value>{0} — the current version of the FlowOS platform document: terms, rights and obligations of the parties.</value>
   </data>
   <data name="Auth.Footer.TermsLink" xml:space="preserve">
     <value>Terms</value>
@@ -3816,6 +3816,9 @@ If you didn't create this account, you can ignore this message.</value>
   </data>
   <data name="DataDeletion.Title" xml:space="preserve">
     <value>Deleting your data</value>
+  </data>
+  <data name="DataDeletion.MetaDescription" xml:space="preserve">
+    <value>How to delete your data from FlowOS: an account and data deletion request, including for people who only ever signed in through Facebook.</value>
   </data>
   <data name="DataDeletion.Status.Heading" xml:space="preserve">
     <value>Your request</value>
