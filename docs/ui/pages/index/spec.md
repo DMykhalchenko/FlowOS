@@ -313,6 +313,7 @@ would only push the second key further down and out of easy thumb reach. The fin
 same class and moves with it.
 
 **The header pair is deliberately NOT changed, and this is measured rather than assumed.**
+*(Superseded by *The public bar by the boards (#7688)* below: the bar no longer has «Викладачі», «Почати» or a theme switch.)*
 `.lp-nav-actions` is a four-item nav row — Викладачі · Увійти · Почати · UA — on a uniform 14px
 rhythm, and «Увійти» is `display: none` below 480px, so at phone width the pair does not exist there
 at all. It is not the hero's primary/ghost pair repeated; it is two of four siblings in a row with
@@ -415,8 +416,8 @@ block keeps the #6672 router (`Home.HeroPrimary` + `Home.RoleEntry*`).
 
 - The role rows lead to the role's own screen below (`#lp-role-teacher|space|student`, set on `.lrs`).
 - The keys are the boards' pair (#8453); the §3a glass material is retired on the landing.
-- **Not in this slice:** the landing menu of the board (Викладачам · Просторам · Учням · Напрями · Можливості · Ціни) and
-  the absence of the small wordmark above the first screen — both belong to the shared `LandingLayout` (#8389).
+- **Built in #7688 layer 3/4:** the landing menu of the board (Викладачам · Просторам · Учням · Напрями · Можливості · Ціни) and
+  the absence of the small wordmark above the first screen — both live in the shared `LandingLayout`; see *The public bar by the boards* below.
 
 ## The three role screens by the boards (#7688, D35 W20-02…04, owner 2026-10-24)
 
@@ -1328,6 +1329,8 @@ the final block, so both rows change together.
 
 ## Header: icon keys (#6836) — «Викладачі» after the wordmark, sign-in and home as icons
 
+> **Superseded by *The public bar by the boards (#7688)* (owner 2026-10-26):** «Викладачі» and the theme switch left the bar; «Увійти» is the boards' outlined text pill. The signed-in key stays the home icon.
+
 Owner request and rulings, 2026-10-02. **This supersedes #6730's placement** (the two navigation keys together at the
 right edge) and the header order and text keys of #6704; the header is `LandingLayout`'s, one layout for `/`, `/p/*`,
 `/practitioners`, `/pricing` and the booking pages.
@@ -1365,6 +1368,8 @@ anonymous (uk and en, both themes, all five widths + 1440) and signed in (`/prac
 taps: the log-in key reached `/account/sign-in`, the home key reached `/me/feed`.
 
 ### Header: one grid for the right group (#6883)
+
+> **Superseded by *The public bar by the boards (#7688)*** for the bar's content; the 44px hit-area rule still holds for the icon key and the ☰ button.
 
 Owner request, 2026-10-02: the controls on the right of the bar looked unequal in size, height and spacing. Measured before (dev server, `getBoundingClientRect`, 390px and 1440px, both themes): language pair 19px tall, 13px text; theme toggle a 32×32 round button, 20px glyph, `--sumi`; entry key 44×44, 8px radius, 22px glyph, `--take-ink`; the gap between the theme toggle and the key was 14px at 1440px against 10px between language and theme.
 
@@ -1419,3 +1424,17 @@ Board `LandingTrust` (1440): eyebrow + title, four plates (Під час три�
 the final block. The readiness marks are the board's and live in the component's data, so a plate that ships changes
 one flag. **Phone: board `LandingPhoneTrust`** (390, ratified via #8566, based on `LandingTrust`, `LandingPhoneFeatures`, `LandingPhoneHero`): the same seven plates in one column (plate names 24px, glyphs 28px, title 32px), and the closing card with its two keys stacked, «Почати безкоштовно» first, then «Ціни». The component is phone-first CSS with a `min-width: 1024px` block for the desktop board; the DOM keeps the desktop order («Ціни», then the main key) and the phone reverses it with `column-reverse`. The glyphs are the registry's nearest names to the board's drawn ones. The «30 днів» of «Дані можна забрати» is D35's wording of the erasure/export
 window the privacy-request queue works to.
+
+## The public bar by the boards (#7688 layer 3/4, owner answers 2026-10-26)
+
+Boards: `LandingHero` (1440), `LandingPhoneHero` (390), `LandingPhoneMenu` (390, ratified 26.10). `LandingLayout` renders the sticky bar on every public page; what the owner decided:
+
+- **Six section links, shown only when the section exists.** Викладачам · Просторам · Учням · Напрями · Можливості · Ціни. Each is an absolute `/#…` (a bare `#…` resolves against `<base href="/">` and leaves the page, #5468), so it works from `/pricing`, `/p`, `/practitioners` alike; «Ціни» is `/pricing`. «Напрями» is not listed until its section is built (#7687), and no item points at an id that is not on the landing (`LandingLayoutTests.EveryLandingAnchorInTheNav_IsAnIdOnTheLanding` reads the rendered landing). «Можливості» → `/#lp-tools`.
+- **Desktop (≥900px):** [wordmark] · six links (15/500, 30px apart) · language · «Увійти» (outlined pill, 42px, 14/700); the bar is 76px with 56px side padding. **Phone:** [wordmark] · «Увійти» (36px, 13/700) · ☰, the bar 58px.
+- **The wordmark is absent only on `/`** (its hero carries the logo); on every other public page it stays on the left as the name and the way home.
+- **«Викладачі» is gone from the bar** (the catalogue is reached by «Знайти заняття» and the footer) **and so is the theme switch** — the theme follows the system, as on the sign-in pages.
+- **The language switch stays (#4151):** on a phone inside the menu sheet (D52-N4); on a desktop it keeps its place before «Увійти» until the board draws it (docs PR #8572), after which the code follows the board.
+- **The phone menu** (`#lp-menu`): a sheet from below — the shared sheet gradient, a 28px top radius, a handle, the shared scrim (~50 %, 2px blur) — with the six items in the serif (24/600, 56px rows, «›»), «Увійти» as an outlined 48px pill (a signed-in visitor gets «У застосунок» there) and the language switch. It is always in the page, closed `inert`; `js/landing-menu.js` opens and closes it in place, so it works before any circuit (the same shape as the `/s` sheets). ☰ becomes ✕ while it is open. It closes by ✕, the scrim, Escape, a swipe down (≥60px from the sheet's top) or a tap on an item; Tab cycles through ☰/✕ and the sheet; the page behind does not scroll (`html.lp-menu-open`). It exists below 900px only.
+- **Signed in:** the key is the home icon (`/me/feed`), as before (#6696).
+- **Known gaps:** the language switcher keeps its component's «EN | UA» order where the boards write «UA · EN»; the sheet has five items until «Напрями» exists.
+

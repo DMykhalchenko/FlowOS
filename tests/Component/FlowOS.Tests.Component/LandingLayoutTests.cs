@@ -36,11 +36,16 @@ public sealed class LandingLayoutTests : FlowOSTestContext
         // each page's: a page-level render (`Render<Home>()`) no longer includes it.
         var cut = RenderLayout(authenticated: false);
 
-        // #6693 — both languages are visible (EN | UA), not one cycle badge that reads as a label,
-        // and the theme toggle sits beside it in the same bar.
+        // #6693 — both languages are visible (EN | UA), not one cycle badge that reads as a label.
         Assert.Single(cut.FindAll("header.lp-nav form.flow-lang-switch"));
         Assert.Equal(2, cut.FindAll("header.lp-nav button.flow-lang-opt").Count);
-        Assert.Single(cut.FindAll("header.lp-nav button[data-theme-toggle]"));
+
+        // Owner 2026-10-26 — the theme follows the system on the public surface: no switch in the bar or in the sheet. The positive halves
+        // above are what make this absence mean something.
+        Assert.Empty(cut.FindAll("button[data-theme-toggle]"));
+
+        // D52-N4 — on a phone the language switch is in the menu sheet.
+        Assert.Single(cut.FindAll(".lp-menu form.flow-lang-switch"));
     }
 
     // #3612 — the banner is the layout's, so every public page inherits identity and a way home.
@@ -49,12 +54,17 @@ public sealed class LandingLayoutTests : FlowOSTestContext
     [Fact]
     public void Renders_The_Public_Banner_With_A_Way_Home()
     {
+        Services.GetRequiredService<NavigationManager>().NavigateTo("http://localhost/pricing");
+
         var cut = RenderLayout(authenticated: false);
 
         var brand = cut.Find("header.lp-nav a.lp-brand");
         Assert.Equal("/", brand.GetAttribute("href"));
         Assert.False(string.IsNullOrWhiteSpace(brand.GetAttribute("aria-label")));
-        Assert.Single(cut.FindAll("header.lp-nav a[href='/practitioners']"));
+
+        // Owner 2026-10-26 — «Викладачі» is not on the boards and leaves the bar; the catalogue is reached by «Знайти заняття» and the footer.
+        Assert.Empty(cut.FindAll("header.lp-nav a[href='/practitioners']"));
+        Assert.Single(cut.FindAll("footer a[href='/practitioners']"));
     }
 
     [Fact]
@@ -150,21 +160,91 @@ public sealed class LandingLayoutTests : FlowOSTestContext
     [Theory]
     [InlineData(false, "/account/sign-in")]
     [InlineData(true, "/me/feed")]
-    public void Header_IsWordmarkThenTeachersThenSwitchersThenTheIconKeyLast(bool authenticated, string keyHref)
+    public void Header_IsWordmarkThenTheSectionLinksThenLanguageThenTheKeyThenTheBurger(bool authenticated, string keyHref)
     {
+        Services.GetRequiredService<NavigationManager>().NavigateTo("http://localhost/pricing");
+
         var cut = RenderLayout(authenticated);
 
         var inner = cut.Find("header.lp-nav .lp-nav-inner");
         var groups = inner.Children.ToArray();
-        Assert.Equal(2, groups.Length);
+        Assert.Equal(3, groups.Length);
 
-        var start = groups[0].Children.Select(e => e.ClassList.Contains("lp-brand") ? "brand" : e.GetAttribute("href") ?? "?").ToArray();
-        Assert.Equal(["brand", "/practitioners"], start);
+        Assert.Contains("lp-brand", groups[0].ClassList);
+        Assert.Equal("nav", groups[1].TagName.ToLowerInvariant());
+        Assert.Equal(["/#lp-role-teacher", "/#lp-role-space", "/#lp-role-student", "/#lp-tools", "/pricing"],
+            groups[1].Children.Select(e => e.GetAttribute("href")!).ToArray());
 
-        var end = groups[1].Children
-            .Select(e => e.GetAttribute("href") ?? (e.ClassList.Contains("auth-lang-theme") ? "switchers" : "?"))
+        var end = groups[2].Children
+            .Select(e => e.GetAttribute("href") ?? (e.ClassList.Contains("lp-nav-lang") ? "language" : e.HasAttribute("data-lp-menu-toggle") ? "burger" : "?"))
             .ToArray();
-        Assert.Equal(["switchers", keyHref], end);
+        Assert.Equal(["language", keyHref, "burger"], end);
+    }
+
+    // Owner 2026-10-26 — the wordmark is absent only on `/`, whose hero carries the logo; every other public page keeps the name and the way home.
+    [Theory]
+    [InlineData("http://localhost/", false)]
+    [InlineData("http://localhost/?utm_source=ad#lp-tools", false)]
+    [InlineData("http://localhost/pricing", true)]
+    [InlineData("http://localhost/p/mira", true)]
+    [InlineData("http://localhost/practitioners", true)]
+    public void TheWordmark_IsAbsentOnTheLandingOnly(string url, bool hasBrand)
+    {
+        Services.GetRequiredService<NavigationManager>().NavigateTo(url);
+
+        var cut = RenderLayout(authenticated: false);
+
+        Assert.Equal(hasBrand ? 1 : 0, cut.FindAll("header.lp-nav a.lp-brand").Count);
+        // The bar itself is drawn either way: the links and the key are the positive half of «no wordmark».
+        Assert.Equal(5, cut.FindAll("header.lp-nav .lp-nav-links a").Count);
+        Assert.Single(cut.FindAll("header.lp-nav a.lp-nav-signin"));
+    }
+
+    // D52-N4 — the phone menu: the same items as the bar, closed and inert in the page, opened by a button that names what it controls.
+    [Theory]
+    [InlineData(false, "/account/sign-in")]
+    [InlineData(true, "/me/feed")]
+    public void TheMenuSheet_HoldsTheSameItems_IsClosedAndInert_AndTheBurgerNamesIt(bool authenticated, string keyHref)
+    {
+        var cut = RenderLayout(authenticated);
+
+        var menu = cut.Find("#lp-menu");
+        Assert.True(menu.HasAttribute("inert"));
+        Assert.Equal("false", menu.GetAttribute("data-open"));
+
+        var barLinks = cut.FindAll("header.lp-nav .lp-nav-links a").Select(a => a.GetAttribute("href")).ToArray();
+        var sheetLinks = cut.FindAll("#lp-menu .lp-menu-item").Select(a => a.GetAttribute("href")).ToArray();
+        Assert.Equal(barLinks, sheetLinks);
+        Assert.Equal(keyHref, cut.Find("#lp-menu a.lp-menu-key").GetAttribute("href"));
+
+        var burger = cut.Find("header.lp-nav button[data-lp-menu-toggle]");
+        Assert.Equal("lp-menu", burger.GetAttribute("aria-controls"));
+        Assert.Equal("false", burger.GetAttribute("aria-expanded"));
+        Assert.False(string.IsNullOrWhiteSpace(burger.GetAttribute("aria-label")));
+        Assert.NotEqual(burger.GetAttribute("data-label-open"), burger.GetAttribute("data-label-close"));
+
+        var dialog = cut.Find("#lp-menu section[role='dialog']");
+        Assert.Equal("true", dialog.GetAttribute("aria-modal"));
+    }
+
+    // No dead anchors (owner 2026-10-26): every `/#…` the bar and the sheet link to is an id on the landing, and «Напрями» is not listed
+    // until its section is built (#7687). Read off the rendered landing, so a section that is renamed or removed fails here.
+    [Fact]
+    public void EveryLandingAnchorInTheNav_IsAnIdOnTheLanding()
+    {
+        var nav = RenderLayout(authenticated: false);
+        var fragments = nav.FindAll("header.lp-nav .lp-nav-links a")
+            .Select(a => a.GetAttribute("href")!)
+            .Where(h => h.StartsWith("/#", StringComparison.Ordinal))
+            .Select(h => h[2..])
+            .ToArray();
+        Assert.NotEmpty(fragments);
+
+        var landing = Render<FlowOS.Web.Components.Pages.Home>();
+        var ids = landing.FindAll("[id]").Select(e => e.Id).ToHashSet(StringComparer.Ordinal);
+
+        Assert.All(fragments, f => Assert.Contains(f, ids));
+        Assert.DoesNotContain(landing.FindAll("a[href='/#lp-directions']"), _ => true);
     }
 
     // #6836 — the signed-in key is an icon, so the accessible name is the only label a screen reader has: it must be
@@ -202,10 +282,10 @@ public sealed class LandingLayoutTests : FlowOSTestContext
         var cut = RenderLayout(authenticated: true);
 
         Assert.Empty(cut.FindAll("header.lp-nav a[href^='/account/sign-in']"));
-        Assert.Single(cut.FindAll("header.lp-nav a.lp-brand"));
-        Assert.Single(cut.FindAll("header.lp-nav a[href='/practitioners']"));
+        Assert.Equal(5, cut.FindAll("header.lp-nav .lp-nav-links a").Count);
         Assert.Single(cut.FindAll("header.lp-nav form.flow-lang-switch"));
-        Assert.Single(cut.FindAll("header.lp-nav button[data-theme-toggle]"));
+        Assert.Single(cut.FindAll("header.lp-nav button[data-lp-menu-toggle]"));
+        Assert.Empty(cut.FindAll("button[data-theme-toggle]"));
     }
 
     // #6696 — the wordmark goes to `/`, the marketing landing, so a signed-in visitor on /p/{slug} had no way

@@ -29,27 +29,30 @@
        /p/{slug} the browser read this link as /#lp-main and navigated to the marketing homepage:
        a skip-to-content control that left the page it was meant to skip into. *@
     <a class="lp-skip" href="@SkipHref">@Localizer["PublicHeader.SkipToContent"]</a>
+    @* #7688 layer 3/4 — the header as the boards draw it (LandingHero, LandingPhoneHero, LandingPhoneMenu; owner answers 2026-10-26): the section
+       links (six on the boards, five until «Напрями» exists) on a desktop, «Увійти» and a ☰ that opens the menu sheet on a phone. «Викладачі» and the theme switch are not on the
+       boards and are gone from the bar (the theme follows the system); the language switch stays — on a phone inside the sheet (D52-N4),
+       on a desktop where it was until the board draws it (#8572). The wordmark is absent only on `/`, whose hero carries the logo; on every
+       other public page it stays on the left as the name and the way home. *@
     <header class="lp-nav washi-surface">
         <div class="lp-nav-inner">
-            @* #6836 (owner, 2026-10-02) — «Викладачі» stands directly after the wordmark, on the left; it supersedes #6730,
-               which had moved it to the right edge beside the entry key. The right group is language · theme · ONE icon
-               key, always the rightmost thing in the bar. *@
-            <div class="lp-nav-start">
-                <a class="lp-brand" href="/" aria-label="@Localizer["PublicHeader.HomeAriaLabel"]">
-                    @* Nav tier, not Header: at 56px the wordmark is 157px wide and the bar's own row
-                       (wordmark · Практики · Почати · UA) ran past 390px — the switcher's centre landed
-                       OUTSIDE the viewport, which the document's own overflow reads as 0 because the
-                       excess is clipped, not scrolled (#3589's lesson). Measured, then chosen: the Nav
-                       tier is the one named for a nav bar, so this is the tier system doing its job
-                       rather than a fourth size invented for one breakpoint. The landing's bar was
-                       Header-sized while it was that page's marketing header; it is chrome now. *@
+            @if (!IsHome)
+            {
+                <a class="lp-brand lp-nav-brand" href="/" aria-label="@Localizer["PublicHeader.HomeAriaLabel"]">
+                    @* Nav tier, not Header: at 56px the wordmark is 157px wide and the bar's own row ran past 390px — the switcher's
+                       centre landed OUTSIDE the viewport, which the document's own overflow reads as 0 because the excess is clipped,
+                       not scrolled (#3589's lesson). *@
                     <FlowWordmark Size="FlowWordmarkSize.Nav" />
                 </a>
-                <a class="lp-link lp-nav-browse" href="/practitioners">@Localizer["PublicHeader.Practitioners"]</a>
-            </div>
-            <nav class="lp-nav-actions" aria-label="@Localizer["PublicHeader.NavPrimary"]">
-                <AuthLangTheme Inline="true" />
-                @* The key is an icon: the accessible name is the existing SignIn / OpenApp string, never the glyph's own name. *@
+            }
+            <nav class="lp-nav-links" aria-label="@Localizer["PublicHeader.NavPrimary"]">
+                @foreach (var item in NavItems)
+                {
+                    <a class="lp-nav-link" href="@item.Href">@Localizer[item.Key]</a>
+                }
+            </nav>
+            <div class="lp-nav-actions">
+                <div class="lp-nav-lang"><FlowLanguageSwitcher Separated="true" /></div>
                 @if (!_authenticated)
                 {
                     <a class="lp-nav-key lp-nav-signin" href="/account/sign-in">@Localizer["PublicHeader.SignIn"]</a>
@@ -62,9 +65,39 @@
                         <FlowIcon Name="home" Size="22" Decorative="true" />
                     </a>
                 }
-            </nav>
+                <button type="button" class="lp-nav-burger" data-lp-menu-toggle aria-expanded="false" aria-controls="lp-menu"
+                        aria-label="@Localizer["PublicHeader.MenuOpen"]" data-label-open="@Localizer["PublicHeader.MenuOpen"]"
+                        data-label-close="@Localizer["PublicHeader.MenuClose"]">
+                    <span class="lp-burger-open"><FlowIcon Name="menu" Size="24" Decorative="true" /></span>
+                    <span class="lp-burger-close"><FlowIcon Name="close" Size="24" Decorative="true" /></span>
+                </button>
+            </div>
         </div>
     </header>
+    @* The phone menu (LandingPhoneMenu, D52-N4): a sheet from below with a handle, the section items in the serif, «Увійти» as an outlined pill
+       and the language switch. Always in the page, closed `inert`; js/landing-menu.js opens and closes it in place, so it works before any
+       circuit — the same shape as the `/s` sheets. A phone only: from 900px the same items are the bar. *@
+    <div class="lp-menu" id="lp-menu" data-lp-menu data-open="false" inert>
+        <button type="button" class="lp-menu-scrim" data-lp-menu-close tabindex="-1" aria-label="@Localizer["PublicHeader.MenuClose"]"></button>
+        <section class="lp-menu-sheet" role="dialog" aria-modal="true" aria-label="@Localizer["PublicHeader.MenuOpen"]" tabindex="-1">
+            <div class="lp-menu-handle" aria-hidden="true"></div>
+            <nav class="lp-menu-items" aria-label="@Localizer["PublicHeader.NavPrimary"]">
+                @foreach (var item in NavItems)
+                {
+                    <a class="lp-menu-item" href="@item.Href"><span>@Localizer[item.Key]</span><span class="lp-menu-chev" aria-hidden="true">›</span></a>
+                }
+            </nav>
+            @if (!_authenticated)
+            {
+                <a class="lp-btn lp-btn-glass lp-menu-key" href="/account/sign-in">@Localizer["PublicHeader.SignIn"]</a>
+            }
+            else
+            {
+                <a class="lp-btn lp-btn-glass lp-menu-key" href="/me/feed">@Localizer["PublicHeader.OpenApp"]</a>
+            }
+            <div class="lp-menu-lang"><FlowLanguageSwitcher Separated="true" /></div>
+        </section>
+    </div>
     @* tabindex="-1" makes the landmark programmatically focusable without putting it in the tab
        order — skip-link.js focuses it on activation, because Blazor's same-page hash handling
        preventDefault()s the browser's own fragment behaviour and only scrolls (#5468). *@
@@ -169,6 +202,23 @@
     // #6975 — the footer's "create your practice" link targets the same route Home's hero uses.
     private const string TeachHref = "/account/sign-in?mode=register&intent=teach";
     private static int CurrentYear => DateTime.UtcNow.Year;
+
+    // The sections of the landing the boards list (six; five today), in the boards' order. Every item points at the landing by an absolute `/#…`, so it works from any public
+    // page (a bare `#…` resolves against <base href="/"> and leaves the page, #5468). An item whose section is not on the page is not listed
+    // — «Напрями» joins when its section is built (#7687), never as a dead anchor (owner 2026-10-26).
+    private sealed record NavItem(string Key, string Href);
+
+    private static readonly NavItem[] NavItems =
+    [
+        new("PublicHeader.NavTeachers", "/#lp-role-teacher"),
+        new("PublicHeader.NavSpaces", "/#lp-role-space"),
+        new("PublicHeader.NavStudents", "/#lp-role-student"),
+        new("PublicHeader.NavFeatures", "/#lp-tools"),
+        new("PublicHeader.NavPricing", "/pricing"),
+    ];
+
+    // Computed per render, never cached: the layout instance is REUSED across a client-side navigation (see SkipHref).
+    private bool IsHome => string.IsNullOrEmpty(Navigation.ToBaseRelativePath(Navigation.Uri).Split('?', '#')[0].Trim('/'));
 
     [CascadingParameter] private Task<AuthenticationState>? AuthenticationStateTask { get; set; }
 
