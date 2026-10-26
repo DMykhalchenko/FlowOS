@@ -36,6 +36,26 @@ internal sealed class FakeConversionLeadRepository : IConversionLeadRepository
         return Task.FromResult<IReadOnlyList<ConversionLead>>([.. ordered.Take(limit)]);
     }
 
+    public Task<IReadOnlyList<ConversionLead>> GetByStatusesAsync(
+        IReadOnlyCollection<ConversionLeadStatus> statuses, int limit, CancellationToken cancellationToken)
+    {
+        var matching = _stored.Where(l => statuses.Contains(l.Status));
+        var ordered = statuses.All(s => s is ConversionLeadStatus.Unanswered or ConversionLeadStatus.Answered or ConversionLeadStatus.BookingShown)
+            ? matching.OrderBy(l => l.SubmittedAtUtc)
+            : matching.OrderByDescending(l => l.ResolvedAtUtc);
+
+        return Task.FromResult<IReadOnlyList<ConversionLead>>([.. ordered.Take(limit)]);
+    }
+
+    public Task<IReadOnlyList<ConversionLeadCityCount>> CountByCitySinceAsync(
+        DateTimeOffset sinceUtc, int limit, CancellationToken cancellationToken)
+        => Task.FromResult<IReadOnlyList<ConversionLeadCityCount>>([.. _stored
+            .Where(l => l.SubmittedAtUtc >= sinceUtc)
+            .GroupBy(l => l.City, StringComparer.OrdinalIgnoreCase)
+            .Select(g => new ConversionLeadCityCount(g.Max(l => l.City)!, g.Count()))
+            .OrderByDescending(c => c.Applications).ThenBy(c => c.City, StringComparer.Ordinal)
+            .Take(limit)]);
+
     public Task AddAsync(ConversionLead lead, CancellationToken cancellationToken)
     {
         _stored.Add(lead);

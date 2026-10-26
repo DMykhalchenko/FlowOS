@@ -56,9 +56,18 @@ public sealed class ConversionLead : IHasDomainEvents, IPlatformGlobal
     // #6022 — ResolvedBy holds the operator's PlatformActorId, never a display name (it used to mirror
     // PrivacyRequest's free-text ResolvedBy; DEC-137 §7 forbids a raw phone/email/Telegram id here, and
     // Identity.Name IS a phone number for a phone-keyed account).
+    //
+    // #7588 — ResolvedBy / ResolvedAtUtc are the operator and the moment of the LAST step taken on the lead, not only of
+    // its closing: the row still answers «who moved it last, and when» while it is open.
     public ConversionLeadStatus Status { get; private set; }
     public PlatformActorId? ResolvedBy { get; private set; }
     public DateTimeOffset? ResolvedAtUtc { get; private set; }
+
+    // The board's step «Перенесли розклад» (imported from the applicant's table): a mark, not a state — DEC-323 names five
+    // states and this step sits between two of them.
+    public DateTimeOffset? ScheduleMovedAtUtc { get; private set; }
+
+    public bool IsOpen => Status is ConversionLeadStatus.Unanswered or ConversionLeadStatus.Answered or ConversionLeadStatus.BookingShown;
 
     public IReadOnlyCollection<object> DomainEvents => _domainEvents.AsReadOnly();
 
@@ -167,26 +176,81 @@ public sealed class ConversionLead : IHasDomainEvents, IPlatformGlobal
     }
 
     /// <summary>
-    /// An operator got in touch with this lead — recorded so the lead stops reading as waiting.
+    /// An operator got in touch with this lead — recorded so the lead stops reading as waiting («звʼязалися»).
     /// </summary>
-    public void Answer(PlatformActorId resolvedBy, DateTimeOffset now) => Resolve(ConversionLeadStatus.Answered, resolvedBy, now);
+    public void Answer(PlatformActorId resolvedBy, DateTimeOffset now) => Advance(ConversionLeadStatus.Unanswered, ConversionLeadStatus.Answered, resolvedBy, now);
+
+    /// <summary>The applicant's schedule was moved over from their table — the step between «звʼязалися» and «показали запис».</summary>
+    public void MarkScheduleMoved(PlatformActorId by, DateTimeOffset now)
+    {
+        EnsureOpen();
+        if (Status is not ConversionLeadStatus.Answered)
+            throw new InvalidOperationException("conversion.lead_step_out_of_order");
+        if (ScheduleMovedAtUtc is not null)
+            throw new InvalidOperationException("conversion.schedule_already_moved");
+
+        ScheduleMovedAtUtc = now;
+        ResolvedBy = by;
+        ResolvedAtUtc = now;
+    }
+
+    /// <summary>The booking and the payment were shown to the applicant («показали запис»).</summary>
+    public void ShowBooking(PlatformActorId by, DateTimeOffset now) => Advance(ConversionLeadStatus.Answered, ConversionLeadStatus.BookingShown, by, now);
+
+    /// <summary>The applicant passed the wizard and the space exists («простір створено») — the lead closes.</summary>
+    public void CloseWithSpace(PlatformActorId by, DateTimeOffset now) => Advance(ConversionLeadStatus.BookingShown, ConversionLeadStatus.SpaceCreated, by, now);
 
     /// <summary>
-    /// An operator decided this lead needs no reply — recorded, not deleted, so the row stays the audit
-    /// trail of what happened to it.
+    /// An operator decided this lead needs no reply or is not for now («не зараз») — recorded, not deleted, so the row
+    /// stays the audit trail of what happened to it. Allowed from any open state.
     /// </summary>
-    public void Dismiss(PlatformActorId resolvedBy, DateTimeOffset now) => Resolve(ConversionLeadStatus.Dismissed, resolvedBy, now);
-
-    private void Resolve(ConversionLeadStatus terminal, PlatformActorId resolvedBy, DateTimeOffset now)
+    public void Dismiss(PlatformActorId resolvedBy, DateTimeOffset now)
     {
-        // Terminal means terminal, same rule as PrivacyRequest.Resolve: re-resolving would rewrite
-        // ResolvedBy/ResolvedAtUtc, destroying the record of who acted on the lead and when.
-        if (Status is not ConversionLeadStatus.Unanswered)
-            throw new InvalidOperationException("conversion.lead_already_resolved");
+        EnsureOpen();
+        Close(ConversionLeadStatus.Dismissed, resolvedBy, now);
+    }
 
-        Status = terminal;
-        ResolvedBy = resolvedBy;
+    /// <summary>
+    /// The contact in full, for the audited key on the lead list (DEC-323). Only an open lead keeps one: a closed lead was
+    /// anonymised, and a lead from the earlier form never had it.
+    /// </summary>
+    public LeadContact RevealContact() => Contact ?? throw new InvalidOperationException("conversion.contact_not_kept");
+
+    // One step forward, from exactly the state before it: a step cannot be skipped, because the row is the record of what
+    // was done for this applicant, in the order it was done.
+    private void Advance(ConversionLeadStatus from, ConversionLeadStatus to, PlatformActorId by, DateTimeOffset now)
+    {
+        EnsureOpen();
+        if (Status != from)
+            throw new InvalidOperationException("conversion.lead_step_out_of_order");
+
+        if (to is ConversionLeadStatus.SpaceCreated)
+        {
+            Close(to, by, now);
+            return;
+        }
+
+        Status = to;
+        ResolvedBy = by;
         ResolvedAtUtc = now;
+    }
+
+    // Closed means closed, same rule as PrivacyRequest.Resolve: moving it again would rewrite ResolvedBy/ResolvedAtUtc,
+    // destroying the record of who closed the lead and when.
+    private void EnsureOpen()
+    {
+        if (!IsOpen)
+            throw new InvalidOperationException("conversion.lead_already_resolved");
+    }
+
+    // The contact is kept only for an open lead (DEC-323): closing it is what anonymises it, in the same change, so no
+    // path leaves a closed lead holding one.
+    private void Close(ConversionLeadStatus closed, PlatformActorId by, DateTimeOffset now)
+    {
+        Status = closed;
+        ResolvedBy = by;
+        ResolvedAtUtc = now;
+        Contact = null;
     }
 
     public void ClearDomainEvents() => _domainEvents.Clear();

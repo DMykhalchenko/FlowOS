@@ -355,6 +355,10 @@ namespace FlowOS.Modules.Platform.Infrastructure.Persistence.Migrations
                         .HasColumnType("character varying(16)")
                         .HasColumnName("role");
 
+                    b.Property<DateTimeOffset?>("ScheduleMovedAtUtc")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("schedule_moved_at_utc");
+
                     b.Property<string>("SpaceName")
                         .IsRequired()
                         .HasMaxLength(200)

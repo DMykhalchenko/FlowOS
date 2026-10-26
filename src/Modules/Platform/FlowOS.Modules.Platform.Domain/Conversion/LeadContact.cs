@@ -65,6 +65,22 @@ public readonly record struct LeadContact
         return true;
     }
 
+    /// <summary>
+    /// The contact as the lead list shows it (board <c>PlatformLeads</c>, DEC-323): a phone by its last four digits
+    /// («••• 54 10»), a handle by its first and last letter («@k•••a»). Never enough to reach the person.
+    /// </summary>
+    public string Mask() => Kind switch
+    {
+        LeadContactKind.Telegram => $"@{Value[1]}•••{Value[^1]}",
+        _ => MaskPhone(Value),
+    };
+
+    private static string MaskPhone(string value)
+    {
+        var digits = new string([.. value.Where(char.IsAsciiDigit)]);
+        return digits.Length < 4 ? "•••" : $"••• {digits[^4..^2]} {digits[^2..]}";
+    }
+
     /// <summary>Rebuilds a stored contact; the stored value was normalised by <see cref="TryParse"/>.</summary>
     public static LeadContact Restore(LeadContactKind kind, string value) => new(kind, value);
 }

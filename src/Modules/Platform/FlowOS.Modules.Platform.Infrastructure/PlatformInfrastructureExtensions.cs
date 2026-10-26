@@ -289,6 +289,10 @@ public static class PlatformInfrastructureExtensions
         // #4076/#5982 — the operator queue, its resolved history, and the terminal state both record.
         services.AddScoped<GetConversionLeadsByStatusQueryHandler>();
         services.AddScoped<ResolveConversionLeadHandler>();
+        services.AddScoped<AdvanceConversionLeadHandler>();
+        services.AddScoped<RevealConversionLeadContactHandler>();
+        services.AddScoped<GetConversionLeadsInStatesQueryHandler>();
+        services.AddScoped<GetConversionLeadCitiesQueryHandler>();
 
         // #4153 — the public /feedback form's write path.
         services.AddScoped<FlowOS.Modules.Platform.Application.Feedback.IFeedbackSubmissionRepository,
