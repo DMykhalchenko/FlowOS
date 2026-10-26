@@ -2587,6 +2587,15 @@
   <data name="Venues.PeopleUnit" xml:space="preserve">
     <value>ppl</value>
   </data>
+  <data name="Venues.Seats.One" xml:space="preserve">
+    <value>{0} seat</value>
+  </data>
+  <data name="Venues.Seats.Few" xml:space="preserve">
+    <value>{0} seats</value>
+  </data>
+  <data name="Venues.Seats.Many" xml:space="preserve">
+    <value>{0} seats</value>
+  </data>
   <data name="Venues.EditAria" xml:space="preserve">
     <value>Edit {0}</value>
   </data>

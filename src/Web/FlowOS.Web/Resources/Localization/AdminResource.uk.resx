@@ -2587,6 +2587,15 @@
   <data name="Venues.PeopleUnit" xml:space="preserve">
     <value>ос.</value>
   </data>
+  <data name="Venues.Seats.One" xml:space="preserve">
+    <value>{0} місце</value>
+  </data>
+  <data name="Venues.Seats.Few" xml:space="preserve">
+    <value>{0} місця</value>
+  </data>
+  <data name="Venues.Seats.Many" xml:space="preserve">
+    <value>{0} місць</value>
+  </data>
   <data name="Venues.EditAria" xml:space="preserve">
     <value>Редагувати {0}</value>
   </data>

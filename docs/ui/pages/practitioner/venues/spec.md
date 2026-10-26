@@ -9,17 +9,17 @@
 | **Layout** | `PractitionerGateLayout` (folder default) |
 | **Auth** | auth (gate) — `AuthorizationPolicies.Practitioner` |
 | **Archetype** | Tenant-Mobile / Tenant-Desktop — card list + bottom-sheet form; at desktop width the list reflows into a responsive grid (page-canon §8 "Tenant-Desktop for a self-contained list/record surface", #4970) — no master-detail, no invented detail pane |
-| **Board** | `canvas/Halls.html`, `canvas/HallRules.html`, `canvas/HallEvening.html`, `canvas/HallDay.html`, `canvas/AmenEdit.html`, `canvas/AmenDetail.html`, `canvas/AmenCustom.html`, `canvas/AmenTaxonomy.html` — via [`board-index.md`](../../../redesign/board-index.md); the old `mockup.html` was removed (#8174) |
+| **Board** | `canvas/Venues.html`, `canvas/VenuesEmpty.html`, `canvas/DeskVenues.html`, `canvas/HallRules.html`, `canvas/HallEvening.html`, `canvas/HallDay.html`, `canvas/AmenEdit.html`, `canvas/AmenDetail.html`, `canvas/AmenCustom.html`, `canvas/AmenTaxonomy.html` — via [`board-index.md`](../../../redesign/board-index.md); the old `mockup.html` was removed (#8174) |
 | **Эталон** | none dedicated |
 | **Status** | scaffolded — spec pending → this pass |
 
 ## The page by the boards — layers of #8392 (2026-10-26)
 
-Boards `Halls` (390) and `DeskHalls` (1440). The page is brought to them in three layers; each is its own PR and the last one closes the issue.
+Boards `Venues` (390), `VenuesEmpty` and `DeskVenues` (1440), ratified in #8591. `Halls` / `DeskHalls` are the schedule's «Зали» of a space (D16-R1), not this route (owner 2026-10-26); the first plan of this issue (a day strip and time bars) was drawn from them and is cancelled. Three layers, each its own PR; the last one closes the issue.
 
-- **1/3 — the edges.** The content sits 16 px from the screen edge, as drawn. `main.flow-content` already insets every page by 16 px, so the page's own shell carries **no side padding** (it had 16 px more, 32 px in all, measured on staging 2026-10-26).
-- **2/3 — the day strip and the time bars.** A strip of days with the hours booked on each, then each hall as a title with its capacity and a bar of 07–22 (free / rent / busy) from the hall occupancy query, in place of the photo cards.
-- **3/3 — «Запити на оренду» and «Правила оренди»,** and on 1440 the two columns of `DeskHalls` (the halls' bars and the requests, a 40 px gap, the block 1180 px wide).
+- **1/3 — the edges (#8589, merged).** The content sits 16 px from the screen edge, as drawn: `main.flow-content` already insets every page by 16 px, so the page's own shell carries **no side padding**.
+- **2/3 — the list, the title block, the empty state.** At 390 a flat divided row per hall (a 64 px thumb with a 12 px radius, name 15/600, «N місць» 13, the equipment line 12, the two 44 px keys); at 1024+ a three-column grid of cards (16 px gap, a 120 px photo on top, the block 1180 px at most). The title is 32 px Cormorant, the subtitle 13, «Додати» a 36 px pill; the eyebrow 11 px / 700 / 0.12em. With no halls the title block stands alone and «Додати приміщення» sits in the middle (`VenuesEmpty`). The seats read as «1 місце / 3 місця / 14 місць» (`Venues.Seats.*`).
+- **3/3 — «Правила оренди».** The row under the list (`вручну · від 1 год`, the terms the studio sets for all halls) and its sheet `HallRules`; the edit and delete sheets have no boards and wait for the owner.
 
 ## Purpose
 

@@ -200,6 +200,46 @@ public sealed class VenuesPageTests : FlowOSTestContext
         _client.DidNotReceiveWithAnyArgs().GetHallsAsync(default, default);
     }
 
+    // Boards Venues / VenuesEmpty (#8392 2/3): the title block carries «Додати» while there are halls; with none, the one key sits in the middle and the title block stands alone.
+    [Fact]
+    public void WithHalls_TheTitleBlockCarriesTheAddKey_AndEveryRowItsTwoKeys()
+    {
+        _client.GetHallsAsync(_tenant, Arg.Any<CancellationToken>())
+            .Returns(Task.FromResult<IReadOnlyList<HallView>>([Hall("Light"), Hall("Court")]));
+
+        var cut = RenderPage();
+
+        cut.WaitForAssertion(() => Assert.Equal(2, cut.FindAll(".ven-card").Count));
+        Assert.Single(cut.FindAll(".ven-hero .ven-add"));
+        Assert.Empty(cut.FindAll(".ven-empty"));
+        Assert.All(cut.FindAll(".ven-card"), card => Assert.Equal(2, card.QuerySelectorAll(".ven-card-btn").Length));
+    }
+
+    [Fact]
+    public void WithNoHalls_TheAddKeyIsInTheMiddle_AndNotBesideTheTitle()
+    {
+        _client.GetHallsAsync(_tenant, Arg.Any<CancellationToken>()).Returns(Task.FromResult<IReadOnlyList<HallView>>([]));
+
+        var cut = RenderPage();
+
+        cut.WaitForAssertion(() => Assert.NotEmpty(cut.FindAll(".ven-empty")));
+        Assert.Empty(cut.FindAll(".ven-hero .ven-add"));
+        Assert.Single(cut.FindAll(".ven-empty .ven-add"));
+    }
+
+    [Theory]
+    [InlineData(1, "1 seat")]
+    [InlineData(14, "14 seats")]
+    public void ARow_SaysTheSeats_NotThePeopleUnit(int capacity, string expected)
+    {
+        _client.GetHallsAsync(_tenant, Arg.Any<CancellationToken>())
+            .Returns(Task.FromResult<IReadOnlyList<HallView>>([new HallView(Guid.NewGuid(), "Light", capacity, null, null)]));
+
+        var cut = RenderPage();
+
+        cut.WaitForAssertion(() => Assert.Equal(expected, cut.Find(".ven-card-cap").TextContent));
+    }
+
     private sealed class RecordingLoggerProvider : ILoggerProvider
     {
         public List<(LogLevel Level, string Message, Exception? Exception)> Records { get; } = [];
