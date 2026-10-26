@@ -35,8 +35,7 @@ rejected `ClientRelationshipEdge`, a platform-scoped `Client`, and extending
 The only join between the platform and tenant sides is `Client.LinkedActorId` ↔
 `PlatformActorId`. The composite lives in a Web client that resolves its dependencies per
 operation from an `IServiceScopeFactory` child scope (ADR-0014) and joins the
-`WebClientScopeIsolationGuardTests` discipline. Precedent: `StudentMembershipClient`,
-`FollowClient`.
+`WebClientScopeIsolationGuardTests` discipline. Precedent: `FollowClient`.
 
 ## Lenses (scopes)
 
