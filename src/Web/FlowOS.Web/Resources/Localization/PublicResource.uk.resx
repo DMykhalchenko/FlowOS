@@ -5469,6 +5469,33 @@
   <data name="Feed.ClientsOrigin.Membership" xml:space="preserve">
     <value>абонемент</value>
   </data>
+  <data name="Feed.ClientsMembershipUntil" xml:space="preserve">
+    <value>{0} · до {1}</value>
+  </data>
+  <data name="Feed.ClientsPayAsYouGo" xml:space="preserve">
+    <value>Разові</value>
+  </data>
+  <data name="Feed.ClientsEnding" xml:space="preserve">
+    <value>закінчується</value>
+  </data>
+  <data name="Feed.ClientsNewState" xml:space="preserve">
+    <value>нова</value>
+  </data>
+  <data name="Feed.ClientsFilterNoAccount" xml:space="preserve">
+    <value>Без облікового запису</value>
+  </data>
+  <data name="Feed.ClientsFilterEnding" xml:space="preserve">
+    <value>Абонемент закінчується</value>
+  </data>
+  <data name="Filter.Category.ClientFlags" xml:space="preserve">
+    <value>Показати</value>
+  </data>
+  <data name="Filter.Category.Origin" xml:space="preserve">
+    <value>Звідки</value>
+  </data>
+  <data name="Feed.ClientsOriginAll" xml:space="preserve">
+    <value>усі</value>
+  </data>
   <data name="Feed.ClientsNoAccount" xml:space="preserve">
     <value>без облікового запису</value>
   </data>

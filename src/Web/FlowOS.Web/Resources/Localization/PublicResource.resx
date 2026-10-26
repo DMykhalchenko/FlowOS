@@ -5466,6 +5466,33 @@ The links work for 24 hours, each of them once. Nothing happens to your account 
   <data name="Feed.ClientsOrigin.Membership" xml:space="preserve">
     <value>membership</value>
   </data>
+  <data name="Feed.ClientsMembershipUntil" xml:space="preserve">
+    <value>{0} · until {1}</value>
+  </data>
+  <data name="Feed.ClientsPayAsYouGo" xml:space="preserve">
+    <value>Pay as you go</value>
+  </data>
+  <data name="Feed.ClientsEnding" xml:space="preserve">
+    <value>ending</value>
+  </data>
+  <data name="Feed.ClientsNewState" xml:space="preserve">
+    <value>new</value>
+  </data>
+  <data name="Feed.ClientsFilterNoAccount" xml:space="preserve">
+    <value>No account</value>
+  </data>
+  <data name="Feed.ClientsFilterEnding" xml:space="preserve">
+    <value>Membership ending</value>
+  </data>
+  <data name="Filter.Category.ClientFlags" xml:space="preserve">
+    <value>Show</value>
+  </data>
+  <data name="Filter.Category.Origin" xml:space="preserve">
+    <value>Source</value>
+  </data>
+  <data name="Feed.ClientsOriginAll" xml:space="preserve">
+    <value>all</value>
+  </data>
   <data name="Feed.ClientsNoAccount" xml:space="preserve">
     <value>no account</value>
   </data>
