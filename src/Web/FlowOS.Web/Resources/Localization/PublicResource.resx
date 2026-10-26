@@ -6576,4 +6576,7 @@ The links work for 24 hours, each of them once. Nothing happens to your account 
   <data name="StudioHalls.FreeCancelHours" xml:space="preserve">
     <value>{0} h ahead</value>
   </data>
+  <data name="StudioHalls.NoCommission" xml:space="preserve">
+    <value>no platform commission</value>
+  </data>
 </root>

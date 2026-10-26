@@ -1062,6 +1062,19 @@ public sealed class StudioPublicHomePageTests : FlowOSTestContext
     }
 
     [Fact]
+    public void HallsSheet_SaysBesideTheSpaceNameThatThePlatformTakesNoCommission_AndTheOtherSheetsDoNot()
+    {
+        var cut = RenderPage(navigateTo: $"/s/{Slug}?sheet=halls", halls: [Hall("Світлий зал")], plans: [Plan(Guid.NewGuid())]);
+
+        cut.WaitForAssertion(() =>
+        {
+            Assert.Contains("no platform commission", cut.Find(".shs-layer[data-sheet='halls'] .shs-space").TextContent);
+            // Control: the plans sheet of the same page shows the space name without it.
+            Assert.DoesNotContain("commission", cut.Find(".shs-layer[data-sheet='plans'] .shs-space").TextContent);
+        });
+    }
+
+    [Fact]
     public void HallsSheet_TermsAreStatedOnceWhenEveryHallSaysTheSame()
     {
         var cut = RenderPage(navigateTo: $"/s/{Slug}?sheet=halls", halls: [Hall("Світлий зал"), Hall("Камерний зал")]);

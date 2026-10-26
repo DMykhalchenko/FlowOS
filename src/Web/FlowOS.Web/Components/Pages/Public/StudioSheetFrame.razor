@@ -29,7 +29,10 @@
                 @NameInitials.Of(Home.Name, 2)
             }
         </span>
-        @Home.Name
+        @Home.Name@if (SpaceNote is not null)
+        {
+            <text> · @SpaceNote</text>
+        }
     </p>
     @ChildContent
 </section>
@@ -43,6 +46,7 @@
     [Parameter] public bool Open { get; set; }
     [Parameter] public bool Short { get; set; }
     [Parameter] public bool Low { get; set; }
+    [Parameter] public string? SpaceNote { get; set; }
     [Parameter] public bool Tall { get; set; }
     [Parameter] public RenderFragment? ChildContent { get; set; }
 
