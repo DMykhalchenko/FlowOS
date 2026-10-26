@@ -59,7 +59,7 @@ public sealed class ActOccurrenceRepositoryQuerySplittingTests(SharedPostgresCon
             occurrence.RecordStudentPresent(student, host, CommitKind.Booked);
             occurrence.SealOnTimeout(new AlwaysAssembled());
             occurrence.IssueTrustSignal(student, teacher, ActRole.Teacher, TrustSentiment.Strengthened, occurrence.SealedAt!.Value);
-            occurrence.ReconcileLedgerEligibilities(new AlwaysAssembled());
+            occurrence.MarkLedgerEdgesComposed(occurrence.ReconcileLedgerEligibilities(new AlwaysAssembled()));
             Assert.NotEmpty(occurrence.ComposedLedgerEdges);
 
             ctx.ActOccurrences.Add(occurrence);

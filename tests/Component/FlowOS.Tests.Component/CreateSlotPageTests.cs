@@ -3900,7 +3900,7 @@ public sealed class CreateSlotPageTests : FlowOSTestContext
             var bookingId = Guid.NewGuid();
             BookingIdsByClient[clientId] = bookingId;
             return Task.FromResult(new BookingDto(
-                bookingId, clientId, slotId, "Confirmed", DateTimeOffset.UtcNow, DateTimeOffset.UtcNow, null, null));
+                bookingId, FlowOS.Modules.Booking.Domain.ValueObjects.BookingSubjectKind.Client, clientId, slotId, "Confirmed", DateTimeOffset.UtcNow, DateTimeOffset.UtcNow, null, null));
         }
 
         public Task<IReadOnlyList<BookingDto>> GetSlotBookingsAsync(TenantId tenantId, Guid slotId, CancellationToken cancellationToken)

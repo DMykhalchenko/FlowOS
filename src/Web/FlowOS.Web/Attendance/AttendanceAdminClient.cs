@@ -233,7 +233,7 @@ public sealed class AttendanceAdminClient : IAttendanceAdminClient
 
             // #4378 — the host's own "Завершити" click is the participant-initiated request this
             // ledger append requires (inv 3); same scope as the seal it follows.
-            await TrustEligibilityLedgerComposer.AppendAsync(scope.ServiceProvider, result.RaisedEligibilities, cancellationToken)
+            await TrustEligibilityLedgerComposer.ComposeAsync(scope.ServiceProvider, new TenantId(tenantId), result.RaisedEligibilities, cancellationToken)
                 .ConfigureAwait(false);
 
             return SealOccurrenceResult.Sealed();
@@ -328,7 +328,7 @@ public sealed class AttendanceAdminClient : IAttendanceAdminClient
                 new SettleTrustLedgerEdgesCommand(tenant, new ActOccurrenceId(occurrenceId.Value)), cancellationToken).ConfigureAwait(false);
             if (settled.RaisedEligibilities.Count > 0)
             {
-                await TrustEligibilityLedgerComposer.AppendAsync(scope.ServiceProvider, settled.RaisedEligibilities, cancellationToken)
+                await TrustEligibilityLedgerComposer.ComposeAsync(scope.ServiceProvider, tenant, settled.RaisedEligibilities, cancellationToken)
                     .ConfigureAwait(false);
             }
         }

@@ -35,6 +35,7 @@ public sealed class InstructorSelfParticipationGuardTests
         {
             "FlowOS.Modules.Booking.Domain.Entities.Booking.Create",
             "FlowOS.Modules.Booking.Domain.Entities.Booking.CreateForVenuelessEvent",
+            "FlowOS.Modules.Booking.Domain.Entities.Booking.CreateForActorOnTenantSlot",
             "FlowOS.Modules.Booking.Domain.Entities.WaitlistEntry.Join",
         };
         var found = candidates.Select(m => $"{m.DeclaringType!.FullName}.{m.Name}").ToHashSet();

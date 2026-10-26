@@ -11,6 +11,9 @@ namespace FlowOS.Tests.Unit.Booking.Domain;
 
 public sealed class BookingTests
 {
+    private static readonly DateTimeOffset FixedNow = new(2026, 10, 19, 9, 0, 0, TimeSpan.Zero);
+    private static readonly DateTimeOffset FixedSlotStart = FixedNow.AddHours(1);
+
     [Fact]
     public void Create_WhenTenantSuspended_ThrowsTenantSuspended()
     {
@@ -645,6 +648,94 @@ public sealed class BookingTests
         var cancelled = booking.DomainEvents.OfType<BookingCancelled>().Single();
         Assert.Null(cancelled.TenantIdOrNull);
         Assert.Equal(BookingSubjectKind.PlatformActor, cancelled.Subject.Kind);
+    }
+
+    // #7480 / DEC-276 items 2–4 — a booking of a practitioner's slot that sits in a studio's LEASED hall:
+    // the subject is the student's PlatformActor (no studio CRM Client), yet the booking keeps the tenant
+    // of the PLACE. The third combination DEC-276 opens over DEC-119's single axis.
+    [Fact]
+    public void CreateForActorOnTenantSlot_KeepsTheTenantOfPlace_WithAnActorSubject_AndClientIdThrows()
+    {
+        var actorId = PlatformActorId.New();
+        var tenantOfPlace = TenantId.New();
+
+        var booking = BookingAggregate.CreateForActorOnTenantSlot(actorId, tenantOfPlace, SlotId.New(),
+            slotOwnerIsPractitioner: true, bookerIsSlotInstructor: false, slotStatusIsBookingOpen: true,
+            slotStartUtc: FixedSlotStart, nowUtc: FixedNow);
+
+        Assert.Equal(tenantOfPlace, booking.TenantIdOrNull);
+        Assert.Equal(tenantOfPlace, booking.TenantId);
+        Assert.Equal(BookingSubjectKind.PlatformActor, booking.Subject.Kind);
+        Assert.Equal(actorId, booking.Subject.AsPlatformActorId());
+        Assert.Throws<InvalidOperationException>(() => booking.ClientId);
+    }
+
+    // The tenant of the place rides onto the creation event (so the studio's own tenant-scoped machinery
+    // — the hall's day, the outbox tenant stamp — sees it) while the subject stays the actor.
+    [Fact]
+    public void CreateForActorOnTenantSlot_RaisesBookingCreated_WithTheTenantOfPlaceAndTheActorSubject()
+    {
+        var actorId = PlatformActorId.New();
+        var tenantOfPlace = TenantId.New();
+
+        var booking = BookingAggregate.CreateForActorOnTenantSlot(actorId, tenantOfPlace, SlotId.New(),
+            slotOwnerIsPractitioner: true, bookerIsSlotInstructor: false, slotStatusIsBookingOpen: true,
+            slotStartUtc: FixedSlotStart, nowUtc: FixedNow);
+
+        var created = booking.DomainEvents.OfType<BookingCreated>().Single();
+        Assert.Equal(tenantOfPlace, created.TenantIdOrNull);
+        Assert.Equal(BookingSubjectKind.PlatformActor, created.Subject.Kind);
+        Assert.Equal(actorId, created.Subject.AsPlatformActorId());
+    }
+
+    // The owner-kind guard DEC-276 rests on: an actor subject is legitimate here ONLY because a
+    // practitioner owns the slot. A studio-owned slot must mint a Client through Create(); routing its
+    // booking to an actor subject would be the CRM-capture DEC-276 forbids, inverted.
+    [Fact]
+    public void CreateForActorOnTenantSlot_WhenSlotOwnerIsNotPractitioner_ThrowsActorSubjectRequiresPractitionerSlot()
+    {
+        var ex = Assert.Throws<InvalidOperationException>(() =>
+            BookingAggregate.CreateForActorOnTenantSlot(PlatformActorId.New(), TenantId.New(), SlotId.New(),
+                slotOwnerIsPractitioner: false, bookerIsSlotInstructor: false, slotStatusIsBookingOpen: true,
+                slotStartUtc: FixedSlotStart, nowUtc: FixedNow));
+
+        Assert.Equal("booking.actor_subject_requires_practitioner_slot", ex.Message);
+    }
+
+    // The universal slot guards (shared with the venue-less factory) still hold for the leased-hall case.
+    [Fact]
+    public void CreateForActorOnTenantSlot_WhenBookerIsSlotInstructor_ThrowsInstructorCannotBookOwnClass()
+    {
+        var ex = Assert.Throws<InvalidOperationException>(() =>
+            BookingAggregate.CreateForActorOnTenantSlot(PlatformActorId.New(), TenantId.New(), SlotId.New(),
+                slotOwnerIsPractitioner: true, bookerIsSlotInstructor: true, slotStatusIsBookingOpen: true,
+                slotStartUtc: FixedSlotStart, nowUtc: FixedNow));
+
+        Assert.Equal("booking.instructor_cannot_book_own_class", ex.Message);
+    }
+
+    [Fact]
+    public void CreateForActorOnTenantSlot_WhenClassAlreadyStarted_ThrowsClassAlreadyStarted()
+    {
+        var now = FixedNow;
+
+        var ex = Assert.Throws<InvalidOperationException>(() =>
+            BookingAggregate.CreateForActorOnTenantSlot(PlatformActorId.New(), TenantId.New(), SlotId.New(),
+                slotOwnerIsPractitioner: true, bookerIsSlotInstructor: false, slotStatusIsBookingOpen: true,
+                slotStartUtc: now, nowUtc: now));
+
+        Assert.Equal("booking.class_already_started", ex.Message);
+    }
+
+    [Fact]
+    public void CreateForActorOnTenantSlot_WhenSlotStatusIsNotBookingOpen_ThrowsSlotNotOpenForBooking()
+    {
+        var ex = Assert.Throws<InvalidOperationException>(() =>
+            BookingAggregate.CreateForActorOnTenantSlot(PlatformActorId.New(), TenantId.New(), SlotId.New(),
+                slotOwnerIsPractitioner: true, bookerIsSlotInstructor: false, slotStatusIsBookingOpen: false,
+                slotStartUtc: FixedSlotStart, nowUtc: FixedNow));
+
+        Assert.Equal("booking.slot_not_open_for_booking", ex.Message);
     }
 
     // #6092, DEC-137 §4 — the account-merge re-point step.

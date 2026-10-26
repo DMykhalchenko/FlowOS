@@ -1658,7 +1658,7 @@ public sealed class EventDetailPageTests : FlowOSTestContext
             FlowOS.BuildingBlocks.Domain.Tenancy.TenantId tenantId, Guid bookingId, string reasonCode, CancellationToken cancellationToken)
         {
             Cancelled.Add((bookingId, reasonCode));
-            return Task.FromResult(new FlowOS.Modules.Booking.Application.Queries.BookingDto(bookingId, Guid.NewGuid(), Guid.NewGuid(), "Cancelled", DateTimeOffset.UtcNow, null, DateTimeOffset.UtcNow, reasonCode));
+            return Task.FromResult(new FlowOS.Modules.Booking.Application.Queries.BookingDto(bookingId, FlowOS.Modules.Booking.Domain.ValueObjects.BookingSubjectKind.Client, Guid.NewGuid(), Guid.NewGuid(), "Cancelled", DateTimeOffset.UtcNow, null, DateTimeOffset.UtcNow, reasonCode));
         }
 
         public Task<TimeSpan> GetCancellationWindowAsync(FlowOS.BuildingBlocks.Domain.Tenancy.TenantId tenantId, CancellationToken cancellationToken)
@@ -1672,7 +1672,7 @@ public sealed class EventDetailPageTests : FlowOSTestContext
             FlowOS.BuildingBlocks.Domain.Tenancy.TenantId tenantId, Guid clientId, Guid slotId, int slotCapacity, CancellationToken cancellationToken)
         {
             CreateCount++;
-            return Task.FromResult(new FlowOS.Modules.Booking.Application.Queries.BookingDto(Guid.NewGuid(), clientId, slotId, "Confirmed", DateTimeOffset.UtcNow, DateTimeOffset.UtcNow, null, null));
+            return Task.FromResult(new FlowOS.Modules.Booking.Application.Queries.BookingDto(Guid.NewGuid(), FlowOS.Modules.Booking.Domain.ValueObjects.BookingSubjectKind.Client, clientId, slotId, "Confirmed", DateTimeOffset.UtcNow, DateTimeOffset.UtcNow, null, null));
         }
 
         public Task<FlowOS.Modules.Scheduling.Application.Queries.ClassAvailabilityDto?> GetSlotAvailabilityAsync(
