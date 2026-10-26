@@ -6,11 +6,15 @@
 @using Microsoft.AspNetCore.Components.Authorization
 @using FlowOS.Web.Security
 @inject IStringLocalizer<SharedResource> Localizer
+@using FlowOS.BuildingBlocks.Domain.Platform
+@using Microsoft.AspNetCore.WebUtilities
 @inject IClientPermissionCheck Permissions
+@inject NavigationManager Nav
+@inject FlowOS.Web.Student.IStudentClient StudentProfiles
 
 <PageTitle>@Localizer["Activate.PageTitle"] — FlowOS</PageTitle>
 
-<div class="activate-facet-page">
+<div class="activate-facet-page @(_sheetOpen && !_hasTeacher ? "activate-facet-page--teaching" : "")">
     @if (!_hasTeacher || !_hasHost)
     {
         <h1 class="activate-title">@Localizer["Activate.Title"]</h1>
@@ -20,9 +24,7 @@
     <div class="activate-rows">
         @if (!_hasTeacher)
         {
-            <form method="post" action="/account/activate-teacher">
-                <AssistRow Icon="role-teacher" Title="@Localizer["Facet.Activate.Teacher"]" Submit="true" />
-            </form>
+            <AssistRow Icon="role-teacher" Title="@Localizer["Facet.Activate.Teacher"]" OnClick="OpenSheet" Menu="true" />
         }
         else
         {
@@ -39,9 +41,52 @@
         }
     </div>
 
+    @if (!_hasTeacher && _sheetReady)
+    {
+        @* #8497 — a bottom sheet on a phone, the right-hand panel at 1440 (CSS decides; one DOM). *@
+        @if (_sheetOpen)
+        {
+            <div class="activate-scrim" aria-hidden="true" @onclick="CloseSheet"></div>
+        }
+        <section class="activate-sheet @(_sheetOpen ? "is-open" : "")" aria-labelledby="bt-title">
+            <span class="activate-sheet-grab" aria-hidden="true"></span>
+            <BecomeTeacherSheet DisplayName="@_displayName" Active="_sheetOpen"
+                                ReturnedSlug="@_returnedSlug" ReturnedCity="@_returnedCity"
+                                ReturnedDisciplines="_returnedDisciplines" ReturnedSlugTaken="_returnedTaken" ReturnedFailed="_returnedFailed" />
+        </section>
+    }
+
     @if (_hasTeacher && _hasHost)
     {
         <p class="activate-allset">@Localizer["Activate.AllSet"]</p>
+    }
+
+    @if (!_hasTeacher && _sheetReady)
+    {
+        @* DeskBecomeTeacher: with the sheet open, the teacher's pitch stands where the role cards stood. The phone draws none. *@
+        <div class="activate-pitch">
+            <p class="activate-pitch-eyebrow">@Localizer["Activate.Pitch.Eyebrow"]</p>
+            <h2 class="activate-pitch-title">@Localizer["Activate.Pitch.Title"]</h2>
+            <p class="activate-pitch-lead">@Localizer["Activate.Pitch.Lead"]</p>
+            <p class="activate-pitch-eyebrow activate-pitch-opens">@Localizer["Activate.Pitch.Opens"]</p>
+            <div class="activate-pitch-grid">
+                @foreach (var (key, icon) in PitchItems)
+                {
+                    <section class="activate-pitch-item">
+                        <FlowIcon Name="@icon" Size="24" />
+                        <div>
+                            <h3>@Localizer[$"Activate.Pitch.{key}.Title"]@if (key == "Hall")
+                            {
+                                <span class="activate-role-soon">@Localizer["Activate.Roles.Soon"]</span>
+                            }</h3>
+                            <p>@Localizer[$"Activate.Pitch.{key}.Body"]</p>
+                        </div>
+                    </section>
+                }
+            </div>
+            <p class="activate-pitch-foot"><strong>@Localizer["Activate.Pitch.NoCut"]</strong> @Localizer["Activate.Pitch.Pricing"]</p>
+            <p class="activate-pitch-foot">@Localizer["Activate.Pitch.Phone"]</p>
+        </div>
     }
 
     @* DeskFirstRun: at 1440 the roles stand beside the rows, each with what it opens. The phone draws none. *@
@@ -74,6 +119,11 @@
 @code {
     private sealed record RoleCard(string Key, int SoonBullet);
 
+    private static readonly (string Key, string Icon)[] PitchItems =
+    [
+        ("Students", "clients"), ("Schedule", "schedule"), ("Hall", "room"), ("Online", "online"), ("Pay", "payment"), ("Own", "recurring"),
+    ];
+
     private static readonly RoleCard[] Roles =
     [
         new("Student", 0),
@@ -86,6 +136,18 @@
 
     private bool _hasTeacher;
     private bool _hasHost;
+    private bool _sheetOpen;
+    private bool _sheetReady;
+    private string _displayName = string.Empty;
+    private string? _returnedSlug;
+    private string? _returnedCity;
+    private IReadOnlyList<string> _returnedDisciplines = [];
+    private bool _returnedTaken;
+    private bool _returnedFailed;
+
+    private void OpenSheet() => _sheetOpen = true;
+
+    private void CloseSheet() => _sheetOpen = false;
 
     protected override async Task OnParametersSetAsync()
     {
@@ -94,6 +156,31 @@
             var auth = await AuthState;
             _hasTeacher = await Permissions.IsAuthorizedAsync(auth.User, AuthorizationPolicies.Practitioner);
             _hasHost = await Permissions.IsAuthorizedAsync(auth.User, AuthorizationPolicies.StudioStaff);
+            await PrepareSheetAsync(auth.User);
         }
+    }
+
+    // A POST the server refused (#8497: the address was taken while the form was open) comes back here with the
+    // values in the query; the sheet opens again on the address row with everything else kept.
+    private async Task PrepareSheetAsync(System.Security.Claims.ClaimsPrincipal user)
+    {
+        if (_hasTeacher || _sheetReady)
+            return;
+
+        if (Guid.TryParse(user.FindFirst(System.Security.Claims.ClaimTypes.NameIdentifier)?.Value, out var id))
+            _displayName = (await StudentProfiles.GetOwnProfileAsync(PlatformActorId.From(id), CancellationToken.None))?.DisplayName ?? string.Empty;
+
+        var query = QueryHelpers.ParseQuery(new Uri(Nav.Uri).Query);
+        if (query.TryGetValue("teacher", out var outcome) && outcome.ToString() is "slug_taken" or "failed")
+        {
+            _returnedTaken = outcome.ToString() == "slug_taken";
+            _returnedFailed = outcome.ToString() == "failed";
+            _sheetOpen = true;
+            _returnedSlug = query.TryGetValue("slug", out var slug) ? slug.ToString() : null;
+            _returnedCity = query.TryGetValue("city", out var city) ? city.ToString() : null;
+            _returnedDisciplines = query.TryGetValue("discipline", out var d) ? d.Where(x => x is not null).Select(x => x!).ToList() : [];
+        }
+
+        _sheetReady = true;
     }
 }

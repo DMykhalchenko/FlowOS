@@ -1,0 +1,146 @@
+// SPDX-License-Identifier: Apache-2.0
+using System.Security.Claims;
+using Bunit;
+using FlowOS.BuildingBlocks.Domain.Platform;
+using FlowOS.BuildingBlocks.Domain.Taxonomy;
+using FlowOS.Modules.Practitioner.Application.Queries;
+using FlowOS.Web.Components;
+using FlowOS.Web.Components.Shared;
+using FlowOS.Web.Practitioner;
+using Microsoft.AspNetCore.Components.Authorization;
+using Microsoft.Extensions.DependencyInjection;
+using NSubstitute;
+using Xunit;
+
+namespace FlowOS.Tests.Component;
+
+// #8497 — the BecomeTeacher sheet (boards BecomeTeacher*, DeskBecomeTeacher*). A teacher is a platform actor, so the
+// only identity the sheet reads is the actor id: there is no tenant anywhere in it.
+public sealed class BecomeTeacherSheetTests : FlowOSTestContext
+{
+    private readonly Guid _actor = Guid.NewGuid();
+    private readonly ITeacherActivationClient _client = Substitute.For<ITeacherActivationClient>();
+
+    public BecomeTeacherSheetTests()
+    {
+        _client.CheckSlugAsync(Arg.Any<PlatformActorId>(), Arg.Any<string>(), Arg.Any<string>(), Arg.Any<CancellationToken>())
+            .Returns(new TeacherSlugCheck(TeacherSlugVerdict.Free, null, null));
+        Services.AddSingleton(_client);
+
+        var practitioners = Substitute.For<IPractitionerClient>();
+        practitioners.GetDisciplineTaxonomy().Returns([new DisciplineTaxonomyEntry("Vinyasa", "Wood"), new DisciplineTaxonomyEntry("Guitar", "Fire")]);
+        Services.AddSingleton(practitioners);
+    }
+
+    private IRenderedComponent<BecomeTeacherSheet> RenderSheet(Action<ComponentParameterCollectionBuilder<BecomeTeacherSheet>>? configure = null)
+    {
+        var user = new ClaimsPrincipal(new ClaimsIdentity([new Claim(ClaimTypes.NameIdentifier, _actor.ToString())], "test"));
+        return Render<BecomeTeacherSheet>(p =>
+        {
+            p.AddCascadingValue(Task.FromResult(new AuthenticationState(user)));
+            p.Add(c => c.DisplayName, "Olena Koval");
+            configure?.Invoke(p);
+        });
+    }
+
+    private static string Hidden(IRenderedComponent<BecomeTeacherSheet> cut, string name) =>
+        cut.Find($"input[type=hidden][name={name}]").GetAttribute("value")!;
+
+    [Fact]
+    public void TheAddressIsDerivedFromTheNameAndCheckedForTheActor()
+    {
+        var cut = RenderSheet();
+
+        Assert.Equal("olena-koval", Hidden(cut, "slug"));
+        _client.Received().CheckSlugAsync(new PlatformActorId(_actor), "olena-koval", Arg.Any<string>(), Arg.Any<CancellationToken>());
+    }
+
+    [Fact]
+    public void ThreeLineRows_AreShownInTheBoardsOrder()
+    {
+        var cut = RenderSheet();
+
+        var labels = cut.FindAll(".bt-row .bt-label").Select(l => l.TextContent).ToArray();
+        Assert.Equal(["What you teach", "Public page", "Where"], labels);
+        Assert.Contains("free ✓", cut.Find(".bt-state").TextContent);
+    }
+
+    [Fact]
+    public void OpeningTheAddressRow_ShowsThePrefixTheFreeLineAndTheWarning()
+    {
+        var cut = RenderSheet();
+
+        cut.FindAll(".bt-row").Single(r => r.TextContent.Contains("Public page")).Click();
+
+        Assert.Equal("flowos.in.ua/p/", cut.Find(".bt-prefix").TextContent);
+        Assert.Contains("Address is free ✓", cut.Find(".bt-msg--ok").TextContent);
+        Assert.Contains("old links will stop working", cut.Find(".bt-note").TextContent);
+    }
+
+    [Fact]
+    public void ATakenAddress_OffersAVariantThatCanBeTakenWithOneTap()
+    {
+        _client.CheckSlugAsync(Arg.Any<PlatformActorId>(), "olena-koval", Arg.Any<string>(), Arg.Any<CancellationToken>())
+            .Returns(new TeacherSlugCheck(TeacherSlugVerdict.Taken, null, "olena-koval-kyiv"));
+        var cut = RenderSheet();
+        cut.FindAll(".bt-row").Single(r => r.TextContent.Contains("Public page")).Click();
+
+        cut.WaitForAssertion(() => Assert.Contains("This address is already taken.", cut.Find(".bt-msg--err").TextContent));
+        cut.InvokeAsync(() => cut.Find(".bt-suggest").Click());
+
+        Assert.Equal("olena-koval-kyiv", Hidden(cut, "slug"));
+    }
+
+    [Fact]
+    public void ABadShape_SaysTheFormatRuleInOneLine()
+    {
+        _client.CheckSlugAsync(Arg.Any<PlatformActorId>(), "ok", Arg.Any<string>(), Arg.Any<CancellationToken>())
+            .Returns(new TeacherSlugCheck(TeacherSlugVerdict.Invalid, "practitioner.slug_length_invalid", null));
+        var cut = RenderSheet();
+        cut.FindAll(".bt-row").Single(r => r.TextContent.Contains("Public page")).Click();
+
+        cut.Find("#bt-slug").Input("ok");
+
+        Assert.Equal("Latin letters, digits and hyphens only, from 3 characters", cut.Find(".bt-msg--err").TextContent.Trim());
+    }
+
+    [Fact]
+    public void ARefusedPost_ReopensTheAddressRowAndKeepsTheRest()
+    {
+        var cut = RenderSheet(p =>
+        {
+            p.Add(c => c.ReturnedSlugTaken, true);
+            p.Add(c => c.ReturnedSlug, "olena-koval");
+            p.Add(c => c.ReturnedCity, "Київ");
+            p.Add(c => c.ReturnedDisciplines, ["Vinyasa"]);
+        });
+
+        Assert.Contains("While you were filling this in, the address was taken.", cut.Find(".bt-msg--err").TextContent);
+        Assert.Equal("Київ", Hidden(cut, "city"));
+        Assert.Equal("Vinyasa", Hidden(cut, "discipline"));
+    }
+
+    [Fact]
+    public void TheCityIsFreeText_SuggestionsAreOnlyAHint()
+    {
+        var cut = RenderSheet();
+        cut.FindAll(".bt-row").Single(r => r.TextContent.StartsWith("Where")).Click();
+
+        cut.Find("#bt-city").Input("Ky");
+        Assert.Equal("iv", cut.Find(".bt-city .bt-city-rest").TextContent);
+
+        cut.Find("#bt-city").Input("Малий Тростянець");
+        Assert.Empty(cut.FindAll(".bt-city"));
+        Assert.Equal("Малий Тростянець", Hidden(cut, "city"));
+    }
+
+    [Fact]
+    public void TheSheetPostsToTheEndpointThatRefreshesTheCookie()
+    {
+        var cut = RenderSheet();
+
+        var form = cut.Find("form#bt-form");
+        Assert.Equal("post", form.GetAttribute("method"));
+        Assert.Equal("/account/activate-teacher", form.GetAttribute("action"));
+    }
+}
