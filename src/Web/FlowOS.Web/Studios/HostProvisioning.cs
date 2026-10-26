@@ -1,9 +1,11 @@
 // SPDX-License-Identifier: Apache-2.0
+using FlowOS.BuildingBlocks.Domain.Tenancy;
 using FlowOS.Modules.Platform.Application.Places;
 using FlowOS.Modules.Platform.Application.Tenants;
 using FlowOS.Modules.Platform.Domain.Identity;
 using FlowOS.Modules.Platform.Domain.Tenants;
 using FlowOS.Modules.Scheduling.Application.Commands;
+using FlowOS.Modules.Scheduling.Domain.ValueObjects;
 using FlowOS.Web.Account;
 using Microsoft.AspNetCore.Identity;
 
@@ -33,7 +35,9 @@ internal enum HostProvisioningOutcome
     Invalid,
 }
 
-internal sealed record HostProvisioningResult(HostProvisioningOutcome Outcome, string? Code = null);
+// TenantId and FirstHallId are set when the outcome is Provisioned: the caller that saves more (the premises wizard's terms) needs both.
+internal sealed record HostProvisioningResult(
+    HostProvisioningOutcome Outcome, string? Code = null, TenantId? TenantId = null, HallId? FirstHallId = null);
 
 // THE ONE DOOR A PERSON WITHOUT A STUDIO BECOMES ITS HOST THROUGH (#8552, owner 2026-10-26).
 //
@@ -102,7 +106,7 @@ internal sealed class HostProvisioning
                 return new HostProvisioningResult(HostProvisioningOutcome.SlugTaken, "tenant.slug_taken");
         }
 
-        await AccountEndpoints.ProvisionStudioForUserAsync(
+        var firstHall = await AccountEndpoints.ProvisionStudioForUserAsync(
             user, request.DisplayName, request.StudioName, request.Email, _users, _roles, _tenants, _halls,
             cancellationToken, request.SpaceName, request.SpaceCapacity, slug).ConfigureAwait(false);
 
@@ -136,7 +140,7 @@ internal sealed class HostProvisioning
                 cancellationToken).ConfigureAwait(false);
         }
 
-        return new HostProvisioningResult(HostProvisioningOutcome.Provisioned);
+        return new HostProvisioningResult(HostProvisioningOutcome.Provisioned, null, tenantId, firstHall);
     }
 
     private static HostProvisioningResult Invalid(string code) => new(HostProvisioningOutcome.Invalid, code);

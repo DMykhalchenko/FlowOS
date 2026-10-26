@@ -2,6 +2,7 @@
 @using FlowOS.BuildingBlocks.Domain.Tenancy
 @using FlowOS.Modules.Leasing.Application.Queries
 @using FlowOS.Modules.Platform.Application.Tenants
+@using FlowOS.Modules.Platform.Application.Places
 @using FlowOS.Modules.Platform.Domain.Places
 @using FlowOS.Modules.Platform.Domain.Tenants
 @using FlowOS.Web.Admin
@@ -19,16 +20,17 @@
 @inject FlowOS.Web.Practitioner.IHostCalendarClient Halls
 @inject FlowOS.Web.Practitioner.IPremisesHallCreator HallCreator
 @inject FlowOS.Web.Practitioner.PremisesWizardSession Session
+@inject FlowOS.Web.Practitioner.IPremisesSpaceCreator SpaceCreator
 @inject ILogger<PremisesWizardHost> Logger
 
 @* #7359 (D16-S1…S6 = DEC-224) — the host of the five-step premises wizard «Нове приміщення», behind `Release.Spaces.PremisesWizard` (default-off;
    CreateHallPage mounts it only when the flag is on). Its mockups are the board canvases NewSpace … NewSpace5 and NewSpaceQuota (screen map W3-03…W3-03e,
    W14-05); the shell is FlowWizardShell, unchanged. It owns what the shell does not: which step the person is on and where «Скасувати» goes. The ROWS of
-   each step arrive in the slices of #7359, one step at a time, the price step last (step 1 is built: kind and mode, held here until «Створити»); a step that is
-   not built yet has an empty body on purpose and the flag stays dark — a half-built wizard must never replace a working form. «Чернетка» and «Створити» are in the dock (the shell draws them on every step,
-   D13-W3) but are not wired yet: saving belongs to the slice that has the rows to save. *@
+   each step arrive in the slices of #7359; all five are built, and so is «Створити» of both entries (the hall mode, 5b-5; «Новий простір», #8552 layer 2/3). The flag stays dark until
+   `/onboarding/host` routes here (#8552 layer 3/3): a half-built wizard must never replace a working form. «Чернетка» is drawn by the shell on every step (D13-W3) and is not wired. *@
 
-@if (_tenantId is null)
+@* «Новий простір» is the way in for a person who has no space yet, so for it a missing tenant is the ordinary case; only «Додати зал» needs one. *@
+@if (_tenantId is null && Mode == PremisesWizardMode.Hall)
 {
     <section class="flow-panel flow-state-panel" role="alert">
         <h2>@Shared["Common.AccessUnavailable"]</h2>
@@ -80,7 +82,7 @@ else
             }
             else if (_step == 2)
             {
-                <PremisesStepTwo TenantId="_tenantId.Value" @bind-Name="_name" @bind-Slug="_slug" @bind-City="_city" />
+                <PremisesStepTwo TenantId="@(_tenantId ?? default)" @bind-Name="_name" @bind-Slug="_slug" @bind-City="_city" />
             }
             else if (_step == 4)
             {
@@ -89,6 +91,13 @@ else
             else if (_step == 5)
             {
                 <PremisesStepFive @bind-HourPrice="_hourPrice" @bind-EveningPrice="_eveningPrice" @bind-Hours="_hours" @bind-FreeFor="_freeFor" @bind-Confirmation="_confirmation" @bind-FreeCancel="_freeCancel" />
+                @if (_createFailed)
+                {
+                    <div class="premises-create-error" role="alert">
+                        <FlowIcon Name="warning-triangle" Size="18" Decorative="true" />
+                        <span>@Shared["Wizard.Premises.CreateFailed"].Value</span>
+                    </div>
+                }
             }
             else if (_step == 3)
             {
@@ -103,6 +112,7 @@ else
 @code {
     private int StepCount => Mode == PremisesWizardMode.Hall ? 2 : 5;
     private const string VenuesHref = "/practitioner/venues";
+    private const string ShelterAmenityKey = "safety.shelter";
 
     // `Space` creates a new space (five steps); `Hall` adds a hall to the space the person has (the hall step, then step 5) — #8136.
     [Parameter] public PremisesWizardMode Mode { get; set; } = PremisesWizardMode.Space;
@@ -137,6 +147,8 @@ else
     private TenantId? _tenantId;
     private PremisesHallResult? _hallResult;
     private bool _createFailed;
+    private bool _spaceCreated;
+    private Guid? _userId;
 
     [CascadingParameter] private Task<AuthenticationState>? AuthenticationStateTask { get; set; }
 
@@ -163,8 +175,9 @@ else
 
     // A hall that was made is made: a second press must not make another, whatever came back for its terms. «Створити» is offered only for a form the domain would not send
     // back for what can be seen here (the prices, the hours, the free-cancel window); «Активувати Pro» is always offered over the limit.
-    private bool CanFinish => Mode != PremisesWizardMode.Hall
-        || (_hallResult is null && (OverTheLimit || TryTerms(rentable: true, out _)));
+    private bool CanFinish => Mode == PremisesWizardMode.Hall
+        ? _hallResult is null && (OverTheLimit || TryTerms(rentable: true, out _))
+        : !_spaceCreated && TryTerms(rentable: true, out _);
 
     private bool TryTerms(bool rentable, out FlowOS.Modules.Leasing.Application.Commands.RentalTermsForm form) =>
         PremisesRentalTermsForm.TryBuild(_hourPrice, _eveningPrice, _hours, _freeFor, _confirmation, _freeCancel, rentable, out form);
@@ -194,6 +207,9 @@ else
             var state = await AuthenticationStateTask;
             if (TenantIntegrationAdminEndpoints.TryGetTenantId(state.User, out var id))
                 _tenantId = id;
+
+            if (Guid.TryParse(state.User.FindFirst(System.Security.Claims.ClaimTypes.NameIdentifier)?.Value, out var userId))
+                _userId = userId;
         }
 
         _titles = Mode == PremisesWizardMode.Hall
@@ -342,7 +358,7 @@ else
     private Task FinishAsync()
     {
         if (Mode != PremisesWizardMode.Hall)
-            return Task.CompletedTask;
+            return CreateSpaceAsync();
 
         // «Активувати Pro» is the tariff, which lives in the settings (board Tariff). What was typed stays in the circuit and is put back when the wizard opens again, on step 5,
         // where the quota is read afresh — after the activation «Створити» is offered again without «понад ліміт» (owner 2026-10-22).
@@ -399,6 +415,76 @@ else
             Session.HallWithoutRent = new PremisesHallWithoutRent(hallId, result.Code);
 
         Navigation.NavigateTo(VenuesHref);
+    }
+
+    // «Створити» of «Новий простір» (DEC-376): everything the five steps hold is checked, then one creator lays the space. A taken address returns to step 2, where the check at the field
+    // says so; any other refusal is the board NewSpaceError and the wizard stays on step 5 with nothing saved. A space made without some part leaves for the app (a hall without its
+    // terms, for the venues list that says so once); the auth cookie is reissued by `/account/refresh-claims`, which holds the HTTP response this circuit does not.
+    private async Task CreateSpaceAsync()
+    {
+        if (_spaceCreated || _userId is not { } userId || !CanNext || !TryTerms(rentable: true, out var terms))
+            return;
+
+        _createFailed = false;
+        var request = new PremisesSpaceRequest(
+            _name.Trim(),
+            _slug.Trim(),
+            string.IsNullOrWhiteSpace(_city) ? null : _city.Trim(),
+            _kind,
+            _mode,
+            SpaceAmenities(),
+            [.. _own.Select(o => new OwnAmenityDto(o.Text, o.Group))],
+            [.. _nearby.Select(n => new PlaceNearbyItemDto(n.Key.ToString(), n.Value.Metres, null))],
+            terms);
+
+        PremisesSpaceResult result;
+        try
+        {
+            result = await SpaceCreator.CreateAsync(userId, request, CancellationToken.None);
+        }
+        catch (Exception ex) when (ex is not OperationCanceledException)
+        {
+            Logger.LogError(ex, "Creating a space failed for user {UserId}", userId);
+            _createFailed = true;
+            return;
+        }
+
+        if (result.Outcome == PremisesSpaceOutcome.Refused)
+        {
+            if (result.Code == "tenant.slug_taken")
+                _step = 2;
+            else
+                _createFailed = true;
+
+            return;
+        }
+
+        _spaceCreated = true;
+        var landing = VenuesHref;
+        if (result.TermsNotSaved && result.FirstHallId is { } hallId)
+            Session.HallWithoutRent = new PremisesHallWithoutRent(hallId, result.Code);
+        else
+            landing = FacetRoutes.Feed;
+
+        Navigation.NavigateTo($"/account/refresh-claims?returnUrl={Uri.EscapeDataString(landing)}", forceLoad: true);
+    }
+
+    // The conditions picked on step 3 plus the shelter of step 4 — the shelter is one amenity of the catalogue («safety.shelter»), entered once (DEC-371).
+    private IReadOnlyList<PlaceAmenityDto> SpaceAmenities()
+    {
+        var amenities = _amenities
+            .Where(a => a.Key != ShelterAmenityKey)
+            .Select(a => new PlaceAmenityDto(a.Key, a.Value, null, null, null, null, null, null))
+            .ToList();
+
+        if (!string.IsNullOrWhiteSpace(_shelterWhere) && ShelterIsComplete)
+        {
+            amenities.Add(new PlaceAmenityDto(
+                ShelterAmenityKey, null, null, null, _shelterWhere.Trim(), int.Parse(_shelterMinutes), _shelterRule.ToString(), null,
+                _shelterRule == ShelterAlarmOutcome.PauseAndShelter ? int.Parse(_shelterTransfer) : null));
+        }
+
+        return amenities;
     }
 
     private static Task NotYetAsync() => Task.CompletedTask;

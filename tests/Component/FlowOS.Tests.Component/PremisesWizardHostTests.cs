@@ -23,12 +23,14 @@ public sealed class PremisesWizardHostTests : FlowOSTestContext
     private readonly FakeRentalTermsClient _rentals = new();
     private readonly FlowOS.Web.Practitioner.IHostCalendarClient _halls = NSubstitute.Substitute.For<FlowOS.Web.Practitioner.IHostCalendarClient>();
     private readonly FlowOS.Web.Practitioner.IPremisesHallCreator _hallCreator = NSubstitute.Substitute.For<FlowOS.Web.Practitioner.IPremisesHallCreator>();
+    private readonly FlowOS.Web.Practitioner.IPremisesSpaceCreator _spaceCreator = NSubstitute.Substitute.For<FlowOS.Web.Practitioner.IPremisesSpaceCreator>();
     private readonly TenantId _tenant = TenantId.New();
 
     public PremisesWizardHostTests()
     {
         Services.AddSingleton<IPremisesClient>(_premises);
         Services.AddSingleton<FlowOS.Web.Practitioner.IPremisesHallCreator>(_hallCreator);
+        Services.AddSingleton<FlowOS.Web.Practitioner.IPremisesSpaceCreator>(_spaceCreator);
         Services.AddScoped<FlowOS.Web.Practitioner.PremisesWizardSession>();
         Services.AddSingleton(_halls);
         Services.AddSingleton<FlowOS.Web.Leasing.IRentalTermsClient>(_rentals);
@@ -258,15 +260,117 @@ public sealed class PremisesWizardHostTests : FlowOSTestContext
         Assert.Equal("prostir", cut.FindAll("input.lf-input")[1].GetAttribute("value"));
     }
 
-    // A person with no studio has nowhere to put a premises: a notice, not a wizard that cannot get past step 2 (review of #8004).
+    // «Додати зал» needs a space to add the hall to: a notice, not a wizard that cannot get past step 2 (review of #8004).
     [Fact]
-    public void WithoutAStudio_ShowsTheForbiddenNotice_NotTheWizard()
+    public void TheHallMode_WithoutAStudio_ShowsTheForbiddenNotice_NotTheWizard()
     {
-        var cut = Render<PremisesWizardHost>();
+        var cut = Render<PremisesWizardHost>(p => p.Add(h => h.Mode, PremisesWizardMode.Hall));
 
         Assert.NotNull(cut.Find("[role=alert]"));
         Assert.Empty(cut.FindAll(".wiz-seg"));
         Assert.Null(Dock.Current);
+    }
+
+    // «Новий простір» is the way in for a person with no space yet (#8552), so a missing studio is its ordinary case.
+    [Fact]
+    public void TheSpaceMode_WithoutAStudio_OpensTheWizard()
+    {
+        var cut = RenderNewSpaceHost();
+
+        Assert.Empty(cut.FindAll("[role=alert]"));
+        Assert.Equal(5, cut.FindAll(".wiz-seg").Count);
+        Assert.Equal("Your premises", cut.Find("h1").TextContent);
+    }
+
+    private readonly Guid _userId = Guid.NewGuid();
+
+    // A person who has an account and no studio: the id of the account, and no tenant claim.
+    private IRenderedComponent<CascadingValue<Task<AuthenticationState>>> RenderNewSpaceHost()
+    {
+        var user = new ClaimsPrincipal(new ClaimsIdentity(
+        [
+            new Claim(ClaimTypes.Name, "Olena"),
+            new Claim(ClaimTypes.NameIdentifier, _userId.ToString()),
+        ], "test"));
+
+        return Render<CascadingValue<Task<AuthenticationState>>>(parameters => parameters
+            .Add(p => p.Value, Task.FromResult(new AuthenticationState(user)))
+            .AddChildContent<PremisesWizardHost>());
+    }
+
+    private async Task<IRenderedComponent<CascadingValue<Task<AuthenticationState>>>> NewSpaceStepFiveAsync()
+    {
+        var cut = RenderNewSpaceHost();
+        await PressAsync(cut, 1);
+        await FillStepTwoAsync(cut);
+        for (var i = 0; i < 3; i++)
+            await PressAsync(cut, 1);
+        await cut.InvokeAsync(() => cut.Find("input[name=premises-hour-price]").Input("300"));
+        return cut;
+    }
+
+    [Fact]
+    public async Task NewSpace_Create_SendsWhatTheStepsHold_ForTheSignedInAccount_AndReissuesTheCookie()
+    {
+        _spaceCreator.CreateAsync(default, default!, default).ReturnsForAnyArgs(
+            new FlowOS.Web.Practitioner.PremisesSpaceResult(FlowOS.Web.Practitioner.PremisesSpaceOutcome.Created, null, Guid.NewGuid()));
+        var cut = await NewSpaceStepFiveAsync();
+
+        await PressAsync(cut, 1);
+
+        var call = Assert.Single(_spaceCreator.ReceivedCalls());
+        var args = call.GetArguments();
+        Assert.Equal(_userId, args[0]);
+        var request = Assert.IsType<FlowOS.Web.Practitioner.PremisesSpaceRequest>(args[1]);
+        Assert.Equal("Prostir", request.Name);
+        Assert.Equal("prostir", request.Slug);
+        Assert.Null(request.City);
+        Assert.Equal(30000, request.Terms.HourPriceKopecks);
+        Assert.Null(request.Terms.HallId);
+        Assert.EndsWith("/account/refresh-claims?returnUrl=%2Fme%2Ffeed", Services.GetRequiredService<NavigationManager>().Uri);
+    }
+
+    [Fact]
+    public async Task NewSpace_ATakenAddress_ReturnsToStepTwo_AndSavesNothingMore()
+    {
+        _spaceCreator.CreateAsync(default, default!, default).ReturnsForAnyArgs(
+            new FlowOS.Web.Practitioner.PremisesSpaceResult(FlowOS.Web.Practitioner.PremisesSpaceOutcome.Refused, "tenant.slug_taken"));
+        var cut = await NewSpaceStepFiveAsync();
+
+        await PressAsync(cut, 1);
+
+        Assert.Equal("How to find you", cut.Find("h1").TextContent);
+        Assert.DoesNotContain("refresh-claims", Services.GetRequiredService<NavigationManager>().Uri);
+    }
+
+    // Board NewSpaceError: a refusal leaves the wizard on step 5, the finish key reads «Try again», and nothing was saved.
+    [Fact]
+    public async Task NewSpace_AnyOtherRefusal_ShowsTheErrorLine_AndStaysOnStepFive()
+    {
+        _spaceCreator.CreateAsync(default, default!, default).ReturnsForAnyArgs(
+            new FlowOS.Web.Practitioner.PremisesSpaceResult(FlowOS.Web.Practitioner.PremisesSpaceOutcome.Refused, "tenant.invalid"));
+        var cut = await NewSpaceStepFiveAsync();
+
+        await PressAsync(cut, 1);
+
+        Assert.NotNull(cut.Find(".premises-create-error"));
+        Assert.Equal("Rental terms", cut.Find("h1").TextContent);
+        Assert.DoesNotContain("refresh-claims", Services.GetRequiredService<NavigationManager>().Uri);
+    }
+
+    // Board NewSpaceNoRent: the space exists, its terms were not saved — the venues list says so once.
+    [Fact]
+    public async Task NewSpace_TermsNotSaved_LeavesTheNoticeForTheVenuesList()
+    {
+        var hall = Guid.NewGuid();
+        _spaceCreator.CreateAsync(default, default!, default).ReturnsForAnyArgs(
+            new FlowOS.Web.Practitioner.PremisesSpaceResult(FlowOS.Web.Practitioner.PremisesSpaceOutcome.CreatedPartially, "space.part_not_saved", hall, TermsNotSaved: true));
+        var cut = await NewSpaceStepFiveAsync();
+
+        await PressAsync(cut, 1);
+
+        Assert.Equal(new FlowOS.Web.Practitioner.PremisesHallWithoutRent(hall, "space.part_not_saved"), Session.HallWithoutRent);
+        Assert.EndsWith("/account/refresh-claims?returnUrl=%2Fpractitioner%2Fvenues", Services.GetRequiredService<NavigationManager>().Uri);
     }
 
     [Fact]

@@ -5,6 +5,7 @@ using FlowOS.Modules.Platform.Application.Tenants;
 using FlowOS.Modules.Platform.Infrastructure.Persistence;
 using FlowOS.Modules.Platform.Infrastructure.Tenants;
 using FlowOS.Modules.Scheduling.Infrastructure.Persistence;
+using FlowOS.Web.Leasing;
 using FlowOS.Web.Seeding;
 using Microsoft.AspNetCore.Authentication;
 using Microsoft.AspNetCore.DataProtection;
@@ -213,6 +214,9 @@ public sealed class ActivateHostWebFactory : WebApplicationFactory<Program>
     // The address HostProvisioningTests treats as already taken; null leaves every address free.
     public string? TakenSlug { get; set; }
 
+    // The terms of a hall are a Leasing write and the Leasing store is not reachable here; a test that needs the call answers it.
+    public IRentalTermsClient? TermsClient { get; set; }
+
     private readonly string _schedulingDbName = "scheduling-" + Guid.NewGuid().ToString("N");
 
     private static readonly Dictionary<string, string?> FakeConnectionStrings = new()
@@ -279,6 +283,8 @@ public sealed class ActivateHostWebFactory : WebApplicationFactory<Program>
             // so the slug lookup is answered here; every other repository call is the real one.
             services.AddScoped<ITenantRepository>(sp => new SlugLookupTenantRepository(
                 ActivatorUtilities.CreateInstance<TenantRepository>(sp), sp.GetRequiredService<PlatformDbContext>(), () => TakenSlug));
+
+            services.AddScoped<IRentalTermsClient>(sp => TermsClient ?? ActivatorUtilities.CreateInstance<RentalTermsClient>(sp));
 
             services.AddAuthentication(SeededUserAuthHandler.SchemeName)
                 .AddScheme<AuthenticationSchemeOptions, SeededUserAuthHandler>(SeededUserAuthHandler.SchemeName, _ => { });
