@@ -6,7 +6,10 @@
 .ven-shell {
     max-width: 900px;
     margin: 0 auto;
-    padding: var(--space-5) var(--space-4) var(--space-6);
+    /* No side padding: main.flow-content already insets every page by 16 px, and the boards Halls / DeskHalls draw the
+       content at exactly that inset. Adding var(--space-4) here made it 32 px («сжата по краям», #8392; measured on
+       staging at 390: .ven-shell and its parent both 16 px). */
+    padding: var(--space-5) 0 var(--space-6);
     display: flex;
     flex-direction: column;
     gap: var(--space-3);

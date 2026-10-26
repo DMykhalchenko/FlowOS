@@ -30,6 +30,7 @@
 <section class="cl" aria-labelledby="cl-region-title">
     <header class="cl-head">
         <PlatformBackLink />
+        <p class="cl-eyebrow">@Localizer["ConversionLeadQueue.Eyebrow"]</p>
         <h1 id="cl-region-title" class="cl-title">@Localizer["ConversionLeadQueue.Heading"]</h1>
         @if (_state == ListState.Ready)
         {
@@ -42,6 +43,12 @@
         <div class="cl-filter">
             <FlowSegmented Items="_filterLabels" ActiveIndex="(int)_filter" ActiveIndexChanged="OnFilterChangedAsync" />
         </div>
+        <label class="cl-search">
+            <FlowIcon Name="search" Size="14" />
+            <input type="search" class="cl-search-input" @bind="_search" @bind:event="oninput"
+                   placeholder="@Localizer["ConversionLeadQueue.SearchPlaceholder"]"
+                   aria-label="@Localizer["ConversionLeadQueue.SearchPlaceholder"]" autocomplete="off" />
+        </label>
     }
 
     @if (_state == ListState.Denied)
@@ -86,23 +93,40 @@
         }
         else
         {
+            <div class="cl-cols" aria-hidden="true">
+                <span>@Localizer["ConversionLeadQueue.ColWho"]</span>
+                <span>@Localizer["ConversionLeadQueue.ColContact"]</span>
+                <span>@Localizer["ConversionLeadQueue.ColWhen"]</span>
+                <span>@Localizer["ConversionLeadQueue.ColState"]</span>
+            </div>
             <ul class="cl-rows" role="list">
-                @foreach (var item in _leads)
+                @foreach (var item in VisibleLeads)
                 {
                     var row = item;
                     <li class="cl-row-item">
                         <div class="cl-row">
-                            <span class="cl-main">
-                                <span class="cl-kind">@KindLine(row)</span>
-                                @if (_filter == ConversionLeadStatus.Unanswered)
-                                {
-                                    <span class="cl-age">@AgeText(row)</span>
-                                }
-                                <span class="cl-who">@row.Email</span>
+                            <span class="cl-cell cl-cell-who">
+                                <span class="cl-name">@row.Name</span>
+                                <span class="cl-sub-line">@WhereLine(row)</span>
                                 @if (_filter != ConversionLeadStatus.Unanswered)
                                 {
                                     <span class="cl-resolved">@ResolvedLine(row)</span>
                                 }
+                            </span>
+                            <span class="cl-cell cl-cell-contact">
+                                @if (HasContact(row))
+                                {
+                                    <span class="cl-name">@ContactKindText(row)</span>
+                                    <span class="cl-sub-line cl-contact-val">@ContactValue(row)</span>
+                                }
+                                else
+                                {
+                                    <span class="cl-sub-line">—</span>
+                                }
+                            </span>
+                            <span class="cl-cell cl-cell-when">@WhenText(row)</span>
+                            <span class="cl-cell cl-cell-state">
+                                <span class="cl-state-chip cl-st-@StateClass(row.Status)"><i aria-hidden="true"></i>@StateText(row.Status)</span>
                             </span>
                             @if (_filter == ConversionLeadStatus.Unanswered)
                             {
@@ -121,6 +145,7 @@
                     </li>
                 }
             </ul>
+            <p class="cl-foot">@Localizer["ConversionLeadQueue.Footnote"]</p>
         }
     }
 </section>
@@ -243,17 +268,77 @@
         _ => Shared["Common.UnexpectedError"],
     };
 
-    private static string KindLine(ConversionLeadQueueRow row) => string.IsNullOrWhiteSpace(row.Discipline)
-        ? $"{row.Name} · {row.City}"
-        : $"{row.Name} · {row.City} · {row.Discipline}";
+    private string _search = string.Empty;
+
+    // The board's «Назва, місто» pill narrows the list already loaded — a name or a city, not a re-query.
+    private IEnumerable<ConversionLeadQueueRow> VisibleLeads =>
+        string.IsNullOrWhiteSpace(_search)
+            ? _leads
+            : _leads.Where(l =>
+                l.Name.Contains(_search.Trim(), StringComparison.CurrentCultureIgnoreCase)
+                || l.City.Contains(_search.Trim(), StringComparison.CurrentCultureIgnoreCase));
+
+    // «власник · Ужгород». A lead from the earlier form has no role: its city, and the practice it named, stand alone.
+    private string WhereLine(ConversionLeadQueueRow row) => row.Role switch
+    {
+        { } role => $"{RoleText(role)} · {row.City}",
+        _ when !string.IsNullOrWhiteSpace(row.Discipline) => $"{row.City} · {row.Discipline}",
+        _ => row.City,
+    };
+
+    private string RoleText(ConversionLeadRole role) => role switch
+    {
+        ConversionLeadRole.Owner => Localizer["ConversionLeadQueue.RoleOwner"],
+        ConversionLeadRole.Teacher => Localizer["ConversionLeadQueue.RoleTeacher"],
+        _ => Localizer["ConversionLeadQueue.RoleStudent"],
+    };
+
+    // The list never carries the contact in full (DEC-323): the mask, and the e-mail only of a lead from the earlier form.
+    private string ContactKindText(ConversionLeadQueueRow row) => row.MaskedContact switch
+    {
+        null => Localizer["ConversionLeadQueue.KindEmail"],
+        { } masked when masked.StartsWith('@') => Localizer["ConversionLeadQueue.KindTelegram"],
+        _ => Localizer["ConversionLeadQueue.KindPhone"],
+    };
+
+    private static string ContactValue(ConversionLeadQueueRow row) => row.MaskedContact ?? row.Email;
+
+    // A closed lead holds no contact (DEC-323): from the board's form it has neither a mask nor an e-mail, and the cell says so
+    // with a dash instead of a kind over an empty line.
+    private static bool HasContact(ConversionLeadQueueRow row) =>
+        !string.IsNullOrEmpty(row.MaskedContact) || !string.IsNullOrWhiteSpace(row.Email);
+
+    private string WhenText(ConversionLeadQueueRow row)
+    {
+        var days = AgeInDays(row);
+        return days switch
+        {
+            <= 0 => Localizer["ConversionLeadQueue.WhenToday"],
+            1 => Localizer["ConversionLeadQueue.WhenYesterday"],
+            < 90 => row.SubmittedAtUtc.ToString("d MMM", CultureInfo.CurrentCulture),
+            _ => row.SubmittedAtUtc.ToString("MMMM", CultureInfo.CurrentCulture),
+        };
+    }
+
+    private string StateText(ConversionLeadStatus status) => status switch
+    {
+        ConversionLeadStatus.Answered => Localizer["ConversionLeadQueue.StateAnswered"],
+        ConversionLeadStatus.BookingShown => Localizer["ConversionLeadQueue.StateBookingShown"],
+        ConversionLeadStatus.SpaceCreated => Localizer["ConversionLeadQueue.StateSpaceCreated"],
+        ConversionLeadStatus.Dismissed => Localizer["ConversionLeadQueue.StateDismissed"],
+        _ => Localizer["ConversionLeadQueue.StateNew"],
+    };
+
+    private static string StateClass(ConversionLeadStatus status) => status switch
+    {
+        ConversionLeadStatus.Answered or ConversionLeadStatus.BookingShown => "work",
+        ConversionLeadStatus.SpaceCreated => "done",
+        ConversionLeadStatus.Dismissed => "off",
+        _ => "new",
+    };
 
     private static int AgeInDays(ConversionLeadQueueRow row) =>
         (int)(DateTimeOffset.UtcNow - row.SubmittedAtUtc).TotalDays;
-
-    // An abbreviated unit rather than a plural form: Ukrainian needs three of them, matching
-    // PrivacyRequestsPage.AgeText.
-    private string AgeText(ConversionLeadQueueRow row) =>
-        string.Format(CultureInfo.CurrentCulture, Localizer["ConversionLeadQueue.Days"], AgeInDays(row));
 
     private string CountLine() => string.Format(CultureInfo.CurrentCulture, _filter switch
     {

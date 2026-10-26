@@ -66,6 +66,17 @@ is a different control), no Inspector, no table.
   resolution line instead (below) — age-since-submission stops being the operative fact once a lead is
   closed.
 
+### The list by the board — layer 3/3 of #7575 (DEC-312, DEC-323)
+
+Board `canvas/PlatformLeads.html`. The rows below were written before the board; where they differ, the board wins and this section says how.
+
+- **Header:** the eyebrow «Звʼязок» above the title «Ліди» (32 px), the count line, the segmented filter, then the search pill «Назва, місто» — it narrows the list already loaded by a name or a city and does not re-query.
+- **Four columns** from 640 px (`1.4fr .9fr .6fr 1fr`, a column header row): **Хто · де** — the space's name, and under it «власник / викладач / учень хоче простір · Місто» (`ConversionLead.SpaceName` and `Role`); **Контакт** — «телефон» or «Telegram» and the **mask** under it (`••• 54 10`, `@k•••a`); **Коли** — «сьогодні», «вчора», «8 жовт.», or the month's name from 90 days; **Стан** — a dot and «нова / звʼязалися / показали запис / простір створено / не зараз».
+- **Narrow (< 640 px):** two lines — who · state, contact · when — the same four facts; the board draws the desktop only, so the phone layout is this stacking of the same cells, nothing new.
+- **The full contact is never in the list** (the key «Показати контакт» and its audit entry are #7588). A lead from the earlier form has no role and no mask: its row shows its city and practice, «e-mail» and the address, as before.
+- **The footnote** under the list is the board's: the contact is kept only for open applications and closed ones are anonymised.
+- **Until #7588's second layer** the unanswered filter keeps the two plain keys under each row; the chips «Нові / У роботі / Створено / Не зараз», the lead panel with its steps, the key and «Заявки за містами · 90 днів» replace the segmented filter and the keys there.
+
 ### Row anatomy
 
 **Unanswered (default filter) — unchanged from #4076:**
