@@ -35,7 +35,7 @@ public sealed class ResetPasswordLanguageSwitcherTests : FlowOSTestContext
         var cultures = cut.FindAll(".auth-util button.flow-lang-opt")
             .Select(b => b.GetAttribute("value") ?? string.Empty)
             .ToArray();
-        Assert.Equal(["en", "uk"], cultures);
+        Assert.Equal(["uk", "en"], cultures);
     }
 
     // The control: the states above must genuinely differ, or all six InlineData rows are one test
