@@ -49,7 +49,8 @@ panel, D52-L2) with its steps and two keys. No card-fills, no table, no filter p
 - **Chips, single-select: Нові · У роботі · Створено · Не зараз** (`PlatformLeads`). A chip is a set of states, not a state
   (below). Нові, У роботі and Створено carry the count of their set; Не зараз, the archive of closed leads, carries none, as
   the board draws it. **Every chip is loaded together** (four `GetByStatesAsync` reads and the cities), so the counts are real
-  and a switch is not a re-query; the search pill narrows the active chip's loaded list.
+  and a switch is not a re-query; the search pill narrows the active chip's loaded list. A chip whose set reached the bound of 200 reads «200+», not a count it
+  cannot vouch for; a reload that fails part-way leaves every set as it was.
 - **Flat divided rows**, hairline `--line` divider, no card border. A row is a button: it selects the lead the panel shows.
 - **The panel** — at ≥1100 px beside the list, always on, showing the picked lead or else the first row (as the board draws it).
   Below 1100 px the board draws nothing, so the panel is **master–detail**: picking a row replaces the list with the panel
@@ -127,7 +128,7 @@ and when is no longer in the list** — the board draws none; it stays in the au
   one arrives, is a new decision.
 - **«Заявки за містами · 90 днів»** is `GetConversionLeadCitiesQuery`: every application of the last 90 days, whatever its state,
   grouped on `lower(city)` (so «Київ» and «київ» are one), most first, at most 20.
-- The e-mail of a lead from the earlier form is **not** touched by the anonymising — DEC-323 names the contact.
+- **The e-mail of a lead from the earlier form is anonymised with the contact** (owner 2026-10-26, #7588 3/3; DEC-323 item 3): closing the lead clears `Email` in the same change, and the migration `ConversionLeadEmailAnonymised` blanks it for leads closed before. An open lead keeps it, and its row shows the address as before. The **name** of a lead from the earlier form (a person's own name, kept in `SpaceName`) is not part of that ruling.
 
 ## Discrepancies / backlog
 
