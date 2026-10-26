@@ -150,3 +150,8 @@ Not proposed as tests: `Confirm` on a `Confirmed` booking (behaviour undecided, 
 5. **AUD-BOOK-009** → evidence list for #8602; **AUD-BOOK-013** → comment draft for #7353; both in `booking-issues.md`, posted by the maintainer.
 
 Effect on this report: M18 moved from ambiguous to not-enforced (the join half is now a ruled rule; counts above updated). Nothing else changed status.
+
+## 8. Stage 4 result (branch `task/booking-test-gaps-8609`, commit `13316d9`)
+
+Six new Domain tests in `BookingTransitionAndSubjectKeyTests.cs`: M13 (`Confirm` on a cancelled booking → `booking.invalid_transition`), M28 (`CancelBecauseClassCancelled`: stored reason + one event; idempotent), M22 (the three DEC-119 accessor keys). Each guard was removed or altered locally and exactly its test failed; production code restored (`git status` clean). Excluded by decision: anything calling `Booking.Cancel` (I4) and the waitlist join/position tests (I1, I2); the Application assertion and the two integration tests stay in I6.
+`./dev.ps1 fast`: 0 warnings, 0 errors (2 m 31 s warm). `./dev.ps1 test` on that branch: exit 0, 67 projects, 17,610 tests passed, 0 failed, container suites included (Booking Domain 197, Application 60, Integration 12). That run does not contain the reproductions, which live on `fix/booking-repro-tests-8609` and fail by design.
