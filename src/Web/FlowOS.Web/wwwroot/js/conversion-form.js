@@ -9,10 +9,13 @@
         if (!form) return;
 
         var submit = form.querySelector('#cf-submit');
-        var name = form.querySelector('#cf-name');
+        // The board's request form (#7575) asks for the space, the city and one contact; the earlier one for a name,
+        // an e-mail and the city. Either way the key waits for what the form requires.
+        var request = form.hasAttribute('data-request-form');
         var email = form.querySelector('#cf-email');
-        var city = form.querySelector('#cf-city');
-        if (!submit || !name || !email || !city) return;
+        var fields = (request ? ['#cf-space', '#cf-city', '#cf-contact'] : ['#cf-name', '#cf-email', '#cf-city'])
+            .map(function (selector) { return form.querySelector(selector); });
+        if (!submit || fields.some(function (field) { return !field; })) return;
 
         var label = submit.querySelector('.cf-key-text');
         var loadingText = submit.getAttribute('data-loading-label');
@@ -23,13 +26,14 @@
         }
 
         function refresh() {
-            var ok = name.value.trim().length > 0
-                && city.value.trim().length > 0
-                && emailLooksValid(email.value.trim());
+            var ok = fields.every(function (field) {
+                var value = field.value.trim();
+                return field === email ? emailLooksValid(value) : value.length > 0;
+            });
             submit.disabled = !ok;
         }
 
-        [name, email, city].forEach(function (field) {
+        fields.forEach(function (field) {
             field.addEventListener('input', refresh);
             field.addEventListener('blur', refresh);
         });

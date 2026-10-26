@@ -43,7 +43,7 @@ No `loading` (nothing is fetched), no `empty` (nothing is listed), no `permissio
 - **The action dock is the page's own** (`.cf-dock`, fixed, bottom-centred) rather than the canon nav-dock: this is a Public-Marketing form, outside the authenticated shell, so there is no nav-dock to contend with. It sits at the bottom, in thumb reach, as `component-canon.md` §4a requires of a form's confirm key.
 - **Responsive:** one column at every width (`.cf-shell` is `max-width: 560px`, centred) — a form, per the ergonomics rule that forms stay ≤640px and never stretch.
 
-## The application (DEC-312) — data and endpoint, layer 1/3 of #7575
+## The application (DEC-312) — data and endpoint, layer 1/3 of #7575; the form, layer 2/3
 
 Owner's answers 2026-10-26 (chat): the form asks for **no person's name** — `ConversionLead.Name` becomes **`SpaceName`**, the board's
 «Назва простору» (column `name` → `space_name`; a row captured before holds a person's name there, with no role and no contact);
@@ -60,7 +60,8 @@ Owner's answers 2026-10-26 (chat): the form asks for **no person's name** — `C
   the contact** (a phone in a query string lands in logs and history). Without a `Role` the earlier fields (`Name`, `Email`, `City`, `Discipline`) apply.
 - The contact is **not** copied into `ConversionLeadCaptured` or the administrators' alert (the outbox and the notification row cannot be anonymised);
   the event carries the role. The alert's «Email» line reads «—» for a lead without one.
-- Not here: the form (layer 2/3), the list in `/platform/conversion-leads` with role, space and the masked contact (layer 3/3), the audited
+- **The form (layer 2/3, #7575)** is drawn by the boards `BringFlowOS` · `BringFlowOSError` · `BringFlowOSDone` behind the default-off release flag `Release.Conversion.OwnerRequest` (on at staging; the owner turns it on in production once layer 3/3 lets the list show the new fields). With the flag off the page is the earlier form. The state table above holds for both: `ready`, `error` (`?error=role,space,city,contact` with `role` · `space` · `city` put back) and `done`. The fields, the consent line and the term are in [`../../components/ConversionForm/spec.md`](../../components/ConversionForm/spec.md).
+- Not here: the list in `/platform/conversion-leads` with role, space and the masked contact (layer 3/3), the audited
   «Показати контакт» and the anonymising of closed leads (#7588).
 
 ## Discrepancies / backlog

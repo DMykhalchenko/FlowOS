@@ -164,5 +164,16 @@ public static class ReleaseFlags
         purpose: "Requests and drafts of the author in the phone «Календар» by the board MyRequestsCalendar (#8266). Dark until the tap opens the wizard on «Перевірка» and staging shows "
             + "a real request; then the flag goes.");
 
-    public static readonly IReadOnlyList<ReleaseFlag> All = [ReleaseNotifications, BookingEmbedWidget, SchedulingEventWizard, SchedulingEventWizardSelf, AttendanceStudioLessOccurrence, SpacesPremisesWizard, LeasingFindHall, FeedClassRow, NotificationsClassTermsChanged, CalendarPhoneBoards, CalendarFollowerDetail, ShellDesktopRail, ShellMenuBoard, CalendarMyRequests];
+    /// <summary>The form of <c>/bring-flowos</c> by the boards BringFlowOS, BringFlowOSError and BringFlowOSDone (DEC-312, #7575 layer 2/3): the role, the space's name, the city and one contact (a phone or a
+    /// Telegram handle) in place of the name, e-mail and discipline of the locale-density form, with the consent line under «Надіслати». The endpoint already takes both shapes (layer 1/3); this flag
+    /// holds back only the form. It merges dark because the form changes what a stranger is asked on the one public surface they meet us on, and the list in <c>/platform/conversion-leads</c> does
+    /// not show the new fields yet (layer 3/3). Flipped on by the owner once the list shows them; the old form goes with this flag.</summary>
+    public static readonly ReleaseFlag ConversionOwnerRequest = new(
+        name: "Release.Conversion.OwnerRequest",
+        owner: "DMykhalchenko",
+        removalDeadline: new DateOnly(2027, 1, 31),
+        purpose: "The owner's request form of /bring-flowos by the boards (#7575, DEC-312) in place of the locale-density form. Dark in production until "
+            + "/platform/conversion-leads shows the role, the space and the contact (layer 3/3) and the owner says so; then the old form goes with the flag.");
+
+    public static readonly IReadOnlyList<ReleaseFlag> All = [ReleaseNotifications, BookingEmbedWidget, SchedulingEventWizard, SchedulingEventWizardSelf, AttendanceStudioLessOccurrence, SpacesPremisesWizard, LeasingFindHall, FeedClassRow, NotificationsClassTermsChanged, CalendarPhoneBoards, CalendarFollowerDetail, ShellDesktopRail, ShellMenuBoard, CalendarMyRequests, ConversionOwnerRequest];
 }
