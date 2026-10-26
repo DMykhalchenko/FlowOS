@@ -6261,4 +6261,121 @@
   <data name="Document.Back" xml:space="preserve">
     <value>‹ Назад</value>
   </data>
+  <data name="Home.ToolsEyebrow" xml:space="preserve">
+    <value>Можливості</value>
+  </data>
+  <data name="Home.ToolsTitle" xml:space="preserve">
+    <value>Інструменти, а не ще один застосунок</value>
+  </data>
+  <data name="Home.ToolsLegend" xml:space="preserve">
+    <value>пунктир — у розробці</value>
+  </data>
+  <data name="Home.Tool1Name" xml:space="preserve">
+    <value>Розклад і запис</value>
+  </data>
+  <data name="Home.Tool1Text" xml:space="preserve">
+    <value>заняття, серії, ліміт місць, запис на сторінці</value>
+  </data>
+  <data name="Home.Tool2Name" xml:space="preserve">
+    <value>Оплати й абонементи</value>
+  </data>
+  <data name="Home.Tool2Text" xml:space="preserve">
+    <value>на місці й онлайн (з Pro); абонементи з областю дії</value>
+  </data>
+  <data name="Home.Tool3Name" xml:space="preserve">
+    <value>Учні й звʼязки</value>
+  </data>
+  <data name="Home.Tool3Text" xml:space="preserve">
+    <value>картка учня, джерело, відвідування; приватність за замовчуванням</value>
+  </data>
+  <data name="Home.Tool4Name" xml:space="preserve">
+    <value>Оренда залів</value>
+  </data>
+  <data name="Home.Tool4Text" xml:space="preserve">
+    <value>зали в оренду й правила; запити — незабаром</value>
+  </data>
+  <data name="Home.Tool5Name" xml:space="preserve">
+    <value>Онлайн</value>
+  </data>
+  <data name="Home.Tool5Text" xml:space="preserve">
+    <value>будь-яке посилання, гібрид, «Приєднатися» за 15 хв</value>
+  </data>
+  <data name="Home.Tool6Name" xml:space="preserve">
+    <value>Виїзні події</value>
+  </data>
+  <data name="Home.Tool6Text" xml:space="preserve">
+    <value>без простору — з адресою</value>
+  </data>
+  <data name="Home.Tool7Name" xml:space="preserve">
+    <value>Черга й місця</value>
+  </data>
+  <data name="Home.Tool7Text" xml:space="preserve">
+    <value>повно — черга; місце звільнилось — пропонуємо першому</value>
+  </data>
+  <data name="Home.Tool8Name" xml:space="preserve">
+    <value>Нагадування</value>
+  </data>
+  <data name="Home.Tool8Text" xml:space="preserve">
+    <value>push, Telegram, e-mail; тихі години — ви вирішуєте</value>
+  </data>
+  <data name="Home.Tool9Name" xml:space="preserve">
+    <value>Тривога й умови</value>
+  </data>
+  <data name="Home.Tool9Text" xml:space="preserve">
+    <value>правило тривоги, укриття, світло, звʼязок</value>
+  </data>
+  <data name="Home.Tool10Name" xml:space="preserve">
+    <value>Сторінка й віджет</value>
+  </data>
+  <data name="Home.Tool10Text" xml:space="preserve">
+    <value>/s простору, /p викладача, запис на вашому сайті</value>
+  </data>
+  <data name="Home.Tool11Name" xml:space="preserve">
+    <value>Плани навчання</value>
+  </data>
+  <data name="Home.Tool11Text" xml:space="preserve">
+    <value>кроки для учня, «Як пройшло?» після заняття</value>
+  </data>
+  <data name="Home.Tool12Name" xml:space="preserve">
+    <value>Імпорт розкладу</value>
+  </data>
+  <data name="Home.Tool12Text" xml:space="preserve">
+    <value>з таблиці — з перевіркою кожного рядка</value>
+  </data>
+  <data name="Home.Tool13Name" xml:space="preserve">
+    <value>Магазин</value>
+  </data>
+  <data name="Home.Tool13Text" xml:space="preserve">
+    <value>реквізит, матеріали, книги: замовлення, оплата при видачі</value>
+  </data>
+  <data name="Home.Tool14Name" xml:space="preserve">
+    <value>Заміна ведучого</value>
+  </data>
+  <data name="Home.Tool14Text" xml:space="preserve">
+    <value>запит колезі, учні дізнаються одразу</value>
+  </data>
+  <data name="Home.Tool15Name" xml:space="preserve">
+    <value>Розмови</value>
+  </data>
+  <data name="Home.Tool15Text" xml:space="preserve">
+    <value>повідомлення всередині FlowOS замість шаблонів у месенджерах</value>
+  </data>
+  <data name="Home.Tool16Name" xml:space="preserve">
+    <value>Огляд і попит</value>
+  </data>
+  <data name="Home.Tool16Text" xml:space="preserve">
+    <value>відвідування, заповненість, запити учнів</value>
+  </data>
+  <data name="Home.Tool17Name" xml:space="preserve">
+    <value>Доступи</value>
+  </data>
+  <data name="Home.Tool17Text" xml:space="preserve">
+    <value>адміністратори з окремими правами</value>
+  </data>
+  <data name="Home.Tool18Name" xml:space="preserve">
+    <value>Імпорт учнів</value>
+  </data>
+  <data name="Home.Tool18Text" xml:space="preserve">
+    <value>з таблиці, зі збігом за телефоном</value>
+  </data>
 </root>
