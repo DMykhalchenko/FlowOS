@@ -1,0 +1,138 @@
+/* SPDX-License-Identifier: Apache-2.0 */
+/* The «Розклад» tab of the 1440 px front door (board DeskSpacePublic). Sizes are the board's: a day 48 wide, the date 17, a row 62 high
+   on a 72 / 1fr / 120 / 130 grid, the time 19, the class 16, the price pill 38 high. Colours are the page's tokens. */
+
+.shd-note {
+    margin: 12px 0 0;
+    font-size: 13px;
+    color: var(--sumi-2);
+}
+
+.shd-days {
+    display: flex;
+    gap: 4px;
+    margin-top: 10px;
+}
+
+.shd-day {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 2px;
+    width: 48px;
+    padding: 6px 0;
+    border-bottom: 2px solid transparent;
+    color: var(--sumi);
+    text-decoration: none;
+}
+
+.shd-day--on {
+    border-bottom-color: var(--sumi);
+}
+
+.shd-day:focus-visible,
+.shd-chip:focus-visible,
+.shd-more:focus-visible {
+    outline: var(--focus-ring);
+    outline-offset: var(--focus-ring-offset);
+}
+
+.shd-dow {
+    font-size: 11px;
+    color: var(--sumi-3);
+}
+
+.shd-dow--weekend {
+    color: var(--fire-ink);
+}
+
+.shd-num {
+    font-size: 17px;
+    font-weight: 500;
+}
+
+.shd-day--on .shd-num {
+    font-weight: 700;
+}
+
+.shd-list {
+    margin-top: 6px;
+    border-top: 1px solid var(--line-1);
+}
+
+.shd-row {
+    display: grid;
+    grid-template-columns: 72px minmax(0, 1fr) 120px 130px;
+    gap: 12px;
+    align-items: center;
+    min-height: 62px;
+    border-bottom: 1px solid var(--line-soft);
+}
+
+.shd-time {
+    font-size: 19px;
+    font-weight: 600;
+}
+
+.shd-what {
+    min-width: 0;
+}
+
+.shd-class {
+    display: block;
+    font-size: 16px;
+    font-weight: 600;
+}
+
+.shd-who {
+    display: block;
+    font-size: 13px;
+    color: var(--sumi-3);
+}
+
+.shd-seats {
+    font-size: 13px;
+    color: var(--sumi-2);
+}
+
+.shd-chip {
+    justify-self: end;
+    height: 38px;
+    padding: 0 16px;
+    box-sizing: border-box;
+    border-radius: 19px;
+    display: flex;
+    align-items: center;
+    background: var(--take-glow);
+    border: 1px solid color-mix(in srgb, var(--take) 60%, transparent);
+    font-size: 14px;
+    font-weight: 700;
+    color: var(--take-ink);
+    text-decoration: none;
+    white-space: nowrap;
+}
+
+.shd-empty {
+    margin: 0;
+    padding: 18px 0;
+    font-size: 14px;
+    color: var(--sumi-2);
+}
+
+.shd-more {
+    display: inline-block;
+    margin-top: 14px;
+    font-size: 14px;
+    font-weight: 600;
+    color: var(--sumi-2);
+}
+
+@media (max-width: 64rem) {
+    .shd-row {
+        grid-template-columns: 60px minmax(0, 1fr) auto;
+    }
+
+    .shd-seats {
+        display: none;
+    }
+}
