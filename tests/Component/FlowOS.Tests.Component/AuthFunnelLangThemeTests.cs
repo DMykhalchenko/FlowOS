@@ -66,6 +66,8 @@ public sealed class AuthFunnelLangThemeTests : FlowOSTestContext
 
     private void AssertStackedUnit<TPage>(string url) where TPage : IComponent
     {
+        // TenantUnavailablePage reads the signed-in user's tenant; the others never ask.
+        Services.AddSingleton<Microsoft.AspNetCore.Components.Authorization.AuthenticationStateProvider>(new SignedInOwner());
         Services.GetRequiredService<NavigationManager>().NavigateTo($"http://localhost{url}");
 
         var cut = Render<TPage>();

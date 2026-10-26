@@ -2450,13 +2450,28 @@
     <value>Сторінка недоступна</value>
   </data>
   <data name="TenantUnavailable.Suspended.Title" xml:space="preserve">
-    <value>Роботу призупинено</value>
-  </data>
-  <data name="TenantUnavailable.Suspended.Body" xml:space="preserve">
-    <value>Роботу тут призупинено. Зверніться до підтримки, якщо вважаєте це помилкою.</value>
+    <value>Простір призупинено</value>
   </data>
   <data name="TenantUnavailable.Suspended.Action" xml:space="preserve">
-    <value>Зв’язатись із підтримкою</value>
+    <value>Оплатити тариф</value>
+  </data>
+  <data name="TenantUnavailable.Suspended.ChangePlan" xml:space="preserve">
+    <value>Змінити тариф</value>
+  </data>
+  <data name="TenantUnavailable.Suspended.ReasonTariffUnpaid" xml:space="preserve">
+    <value>Не пройшла оплата тарифу. Усе збережено — бракує лише оплати.</value>
+  </data>
+  <data name="TenantUnavailable.Suspended.FactStudents" xml:space="preserve">
+    <value>Учні бачать «зараз не приймає записи» і ваші контакти</value>
+  </data>
+  <data name="TenantUnavailable.Suspended.FactOpen" xml:space="preserve">
+    <value>Розклад, учні, оплати й історія — відкриті для перегляду</value>
+  </data>
+  <data name="TenantUnavailable.Suspended.FactClosed" xml:space="preserve">
+    <value>Нові записи, оплати й розсилки — після відновлення</value>
+  </data>
+  <data name="TenantUnavailable.Suspended.Note" xml:space="preserve">
+    <value>Записані заняття не скасовуємо самі. Проводити чи скасувати — вирішуєте ви; учням про скасування напишемо від вашого імені.</value>
   </data>
   <data name="TenantUnavailable.SetupIncomplete.Title" xml:space="preserve">
     <value>Налаштування не завершено</value>

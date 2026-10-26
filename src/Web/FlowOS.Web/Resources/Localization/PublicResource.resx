@@ -2447,13 +2447,28 @@ If you didn't create this account, you can ignore this message.</value>
     <value>Studio Unavailable</value>
   </data>
   <data name="TenantUnavailable.Suspended.Title" xml:space="preserve">
-    <value>Studio Suspended</value>
-  </data>
-  <data name="TenantUnavailable.Suspended.Body" xml:space="preserve">
-    <value>This studio has been suspended. Please contact support if you believe this is a mistake.</value>
+    <value>Space suspended</value>
   </data>
   <data name="TenantUnavailable.Suspended.Action" xml:space="preserve">
-    <value>Contact Support</value>
+    <value>Pay for the plan</value>
+  </data>
+  <data name="TenantUnavailable.Suspended.ChangePlan" xml:space="preserve">
+    <value>Change plan</value>
+  </data>
+  <data name="TenantUnavailable.Suspended.ReasonTariffUnpaid" xml:space="preserve">
+    <value>The plan payment did not go through. Everything is kept — only the payment is missing.</value>
+  </data>
+  <data name="TenantUnavailable.Suspended.FactStudents" xml:space="preserve">
+    <value>Students see “not taking bookings right now” and your contacts</value>
+  </data>
+  <data name="TenantUnavailable.Suspended.FactOpen" xml:space="preserve">
+    <value>Schedule, students, payments and history — open to view</value>
+  </data>
+  <data name="TenantUnavailable.Suspended.FactClosed" xml:space="preserve">
+    <value>New bookings, payments and mailings — after it is restored</value>
+  </data>
+  <data name="TenantUnavailable.Suspended.Note" xml:space="preserve">
+    <value>We never cancel booked classes ourselves. Whether to hold or cancel is up to you; we will write to the students about a cancellation on your behalf.</value>
   </data>
   <data name="TenantUnavailable.SetupIncomplete.Title" xml:space="preserve">
     <value>Studio Setup Incomplete</value>
