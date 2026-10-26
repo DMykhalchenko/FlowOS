@@ -246,6 +246,7 @@ public static class DomainErrorFields
         [DomainErrorCodes.Notification.InvalidRecipientRef] = Names.General,
         [DomainErrorCodes.Notification.StudioLessRequiresActorRecipient] = Names.General,
         [DomainErrorCodes.Notification.RecipientHasNoAddress] = Names.General,
+        [DomainErrorCodes.PushSubscription.EndpointInvalid] = Names.General,
 
         // Messenger
         [DomainErrorCodes.Messenger.PageNotConnected] = Names.General,
