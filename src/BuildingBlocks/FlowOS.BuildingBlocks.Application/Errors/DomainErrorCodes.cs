@@ -248,6 +248,12 @@ public static class DomainErrorCodes
         public const string RecipientHasNoAddress = "notification.recipient_has_no_address";
     }
 
+    // #8653 — a Web Push endpoint is a URL the server later calls; one that is not https or names a non-public host is refused.
+    public static class PushSubscription
+    {
+        public const string EndpointInvalid = "push_subscription.endpoint_invalid";
+    }
+
     // #3710 — why the Messenger channel does not collapse into Notification.DeliveryFailed the way
     // Telegram's does: each of these tells the studio a DIFFERENT thing it must go and do. "Connect a
     // Page", "the person has to write to you first", and "this template has no valid message tag" are
