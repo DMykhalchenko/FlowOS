@@ -54,7 +54,10 @@
         {
             var on = FeedId == id;
             <button type="button" role="tab" class="pd-tab @(on ? "pd-tab--on" : null)"
-                    aria-selected="@(on ? "true" : "false")" @onclick="() => OnFeedActivated(id)">@label</button>
+                    aria-selected="@(on ? "true" : "false")" @onclick="() => OnFeedActivated(id)">@label@if (TabCount(id) is { } n)
+                {
+                    <span class="pd-tab-count">@n</span>
+                }</button>
         }
     </div>
 
@@ -346,6 +349,10 @@
     private bool WantsTeachers => FeedId != FeedStudios;
     private bool WantsStudios => FeedId != FeedTeachers;
 
+    private string? _totalsKey = string.Empty;
+    private int? _teacherTotal;
+    private int? _studioTotal;
+
     private bool _online;
     private bool _today;
     private bool _rental;
@@ -550,8 +557,43 @@
             await LoadStudiosAsync(showSkeleton: _studios.Count == 0);
         }
 
+        if (_totalsKey != _locality)
+        {
+            _totalsKey = _locality;
+            await LoadTotalsAsync();
+        }
+
         await FinishAsync();
     }
+
+    // #8389 — the totals the switcher shows (board: 171 / 77). They answer for the city alone: the name search, the
+    // disciplines and the amenities narrow one list each, and the chips narrow the window already read, so a number under
+    // any of those would not be the number of the list. A failed read draws no number (D52-S5: no data → hide).
+    private async Task LoadTotalsAsync()
+    {
+        try
+        {
+            _teacherTotal = await Discover.CountPractitionersAsync(_locality, CancellationToken.None);
+            _studioTotal = await Studios.CountListableStudiosAsync(_locality, CancellationToken.None);
+        }
+        catch (InvalidOperationException ex)
+        {
+            // Debug, not a second warning: the same dependency failing already refuses the list read on this page.
+            Logger.LogDebug("Practitioner directory totals unavailable: {ErrorCode}", ex.Message);
+            _teacherTotal = null;
+            _studioTotal = null;
+        }
+    }
+
+    private int? TabCount(string feedId) =>
+        HasChips || !string.IsNullOrEmpty(_name) || _disciplines.Length > 0 || _amenityKeys.Length > 0
+            ? null
+            : feedId switch
+            {
+                FeedTeachers => _teacherTotal,
+                FeedStudios => _studioTotal,
+                _ => null,
+            };
 
     private string[] StudioAmenities => IsStudiosFeed ? _amenityKeys : [];
 
