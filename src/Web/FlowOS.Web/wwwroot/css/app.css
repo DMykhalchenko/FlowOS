@@ -2182,3 +2182,6 @@ input[type="number"] {
     display: grid;
     grid-template-columns: repeat(var(--fkr-cols), 1fr);
 }
+
+/* #7688 — the public bar's phone menu is open: the page behind it does not scroll (js/landing-menu.js sets the class on <html>). */
+html.lp-menu-open { overflow: hidden; }

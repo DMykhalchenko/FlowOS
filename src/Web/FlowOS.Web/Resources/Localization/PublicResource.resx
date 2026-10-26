@@ -3703,6 +3703,27 @@ If you didn't create this account, you can ignore this message.</value>
   <data name="PublicHeader.SignIn" xml:space="preserve">
     <value>Sign in</value>
   </data>
+  <data name="PublicHeader.NavTeachers" xml:space="preserve">
+    <value>For teachers</value>
+  </data>
+  <data name="PublicHeader.NavSpaces" xml:space="preserve">
+    <value>For spaces</value>
+  </data>
+  <data name="PublicHeader.NavStudents" xml:space="preserve">
+    <value>For students</value>
+  </data>
+  <data name="PublicHeader.NavFeatures" xml:space="preserve">
+    <value>Features</value>
+  </data>
+  <data name="PublicHeader.NavPricing" xml:space="preserve">
+    <value>Pricing</value>
+  </data>
+  <data name="PublicHeader.MenuOpen" xml:space="preserve">
+    <value>Menu</value>
+  </data>
+  <data name="PublicHeader.MenuClose" xml:space="preserve">
+    <value>Close menu</value>
+  </data>
   <data name="StudioHome.PageTitleSuffix" xml:space="preserve">
     <value> — studio</value>
   </data>

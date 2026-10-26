@@ -29,68 +29,81 @@
 }
 
 .lp-nav-inner {
-    max-width: 1080px;
+    max-width: 1440px;
     margin: 0 auto;
     padding: 0 20px;
     display: flex;
     align-items: center;
-    justify-content: space-between;
     gap: 12px;
-    min-height: 64px;
+    min-height: 58px;
 }
 
-/* The bar is the only row on the public surface that can run out of width: at 390px it carries
-   wordmark · Практики · Увійти · Почати · UA. The links wrap out first (the wordmark is the
-   identity and the locale control is the whole point of #3600), rather than the row overflowing
-   — a public page that scrolls sideways is the #3589 defect one layer up. */
-.lp-nav-actions {
-    display: flex;
+/* #7688 layer 3/4 — the bar as the boards draw it. Phone (LandingPhoneHero): [wordmark] · «Увійти» · ☰, the bar 58px. Desktop from 900px
+   (LandingHero): [wordmark] · six links · language · «Увійти», 76px, 30px between. The wordmark is not rendered on `/` (the hero carries the logo). */
+.lp-nav-brand { flex-shrink: 0; }
+
+/* The six section links are the bar from 900px; on a phone they live in the menu sheet. */
+.lp-nav-links {
+    display: none;
     align-items: center;
-    gap: 4px;
-    min-width: 0;
+    gap: 30px;
+    margin-left: auto;
 }
 
-/* #6836 — the bar's left group: wordmark, then «Викладачі» directly after it (owner, 2026-10-02; supersedes #6730,
-   which had moved the key to the right edge). min-width: 0 lets the pair shrink instead of pushing the right group
-   out of the viewport. */
-.lp-nav-start {
-    display: flex;
-    align-items: center;
-    gap: 12px;
-    min-width: 0;
-}
-
-/* #6704 — «Викладачі» is the one coloured TEXT key in the bar: take-ink on a --take-lo wash, the same
-   pairing --take-ink is measured against (radzen-theme.css, #3590). A navigation key, not a §3a
-   fill — the landing's one filled primary stays the hero's.
-   #6730 — an even 8px on all four sides. It was `0 14px` under a 44px min-height, so the wash stood
-   far taller than its text. The 44px hit area (§1) rides an invisible ::after instead of the wash. */
-.lp-nav-start .lp-nav-browse {
-    position: relative;
+.lp-nav-link {
     display: inline-flex;
     align-items: center;
-    padding: 8px;
-    border-radius: 8px;
-    background: var(--take-lo);
-    color: var(--take-ink);
+    min-height: 44px;
+    color: var(--sumi-2);
+    font-size: 15px;
     font-weight: 500;
-    line-height: 1.2;
+    text-decoration: none;
     white-space: nowrap;
 }
 
-.lp-nav-start .lp-nav-browse::after {
-    content: '';
-    position: absolute;
-    left: 0;
-    right: 0;
-    top: 50%;
-    height: 44px;
-    transform: translateY(-50%);
+@media (hover: hover) {
+    .lp-nav-link:hover { color: var(--sumi); }
 }
 
-/* #6836 — «Увійти» / «У застосунок» are icon keys in the take colour, ALWAYS the rightmost thing in the bar
-   (owner ruling). The 44px square IS the hit area (§1) — an icon has no wash for an ::after to stand in for. The
-   name is the anchor's aria-label; the glyph is decorative. */
+.lp-nav-link:focus-visible,
+.lp-nav-burger:focus-visible,
+.lp-menu-item:focus-visible { outline: var(--focus-ring); outline-offset: var(--focus-ring-offset); }
+
+.lp-nav-actions {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    min-width: 0;
+    margin-left: auto;
+}
+
+/* A phone has the language switch inside the sheet (D52-N4); a desktop keeps it in the bar until the board draws its place (#8572). */
+.lp-nav-lang { display: none; }
+
+/* ☰ → ✕ while the sheet is open (D52-N4). The 44px square is the hit area. */
+.lp-nav-burger {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 44px;
+    height: 44px;
+    margin-right: -10px;
+    padding: 0;
+    border: 0;
+    border-radius: 8px;
+    background: none;
+    color: var(--sumi);
+    cursor: pointer;
+}
+
+.lp-burger-open,
+.lp-burger-close { display: inline-flex; }
+.lp-burger-close { display: none; }
+.lp-nav-burger[aria-expanded="true"] .lp-burger-open { display: none; }
+.lp-nav-burger[aria-expanded="true"] .lp-burger-close { display: inline-flex; }
+
+/* #6836 — «Увійти» / «У застосунок» are ALWAYS the rightmost thing in the bar (owner ruling) on a desktop; on a phone ☰ follows. The 44px
+   square IS the hit area (§1) — an icon has no wash for an ::after to stand in for. The name is the anchor's aria-label. */
 .lp-nav-key {
     display: inline-flex;
     align-items: center;
@@ -130,33 +143,107 @@
 
 .lp-nav-key:focus-visible { outline: var(--focus-ring); outline-offset: var(--focus-ring-offset); }
 
-/* #6836 — compact rules, re-measured for icon keys (the text keys were the reason the bar needed them, #6704/#6718/#6730).
-   The right group is now language · theme · 44px key, the same width signed in and out, so the signed-in-only compact
-   row and the «below 360px Викладачі yields when signed in» rule are retired: they existed because «У застосунок»
-   was a third longer than «Увійти». Measured figures: docs/ui/pages/index/spec.md → *Header: icon keys (#6836)*. */
 @media (max-width: 480px) {
-    /* #6961 — 8px put the rightmost icon key's box flush at 8px from the screen edge, which read as
-       crowding on a phone. 12px gives it ~12px box / ~23px glyph of breathing room, symmetric so the
-       wordmark matches; #6836's fit headroom absorbs it down to 360px. Narrower than that, the two
-       groups run together (the ≤359px rule below restores #6836's 8px for fit). */
     .lp-nav-inner { padding: 0 12px; gap: 6px; }
-    .lp-nav-start { gap: 6px; }
-    .lp-nav-start .lp-nav-browse { font-size: var(--text-sm); padding: 6px; }
 }
 
-@media (max-width: 359px) {
-    /* #6961 — below 360px, 12px leaves «Викладачі» ~3px from the language switcher (measured at 340px).
-       Restore #6836's 8px there: fit wins over the extra breathing room on the narrowest phones. */
-    .lp-nav-inner { padding: 0 8px; }
+@media (min-width: 900px) {
+    .lp-nav-inner { min-height: 76px; padding: 0 56px; gap: 30px; }
+    .lp-nav-links { display: flex; }
+    .lp-nav-actions { margin-left: 0; gap: 30px; }
+    .lp-nav-lang { display: block; }
+    .lp-nav-burger,
+    .lp-menu { display: none; }
 }
 
-@media (max-width: 339px) {
-    .lp-nav-inner { padding: 0 6px; gap: 4px; }
-    .lp-nav-start { gap: 4px; }
-    .lp-nav-actions { gap: 2px; }
-    .lp-nav-actions ::deep .auth-lang-theme--inline { gap: 2px; }
-    .lp-nav-actions ::deep .auth-lang-theme--inline .flow-lang-opt { padding: 0 4px; }
+/* ── The phone menu sheet (LandingPhoneMenu, D52-N4) ──
+   A layer that starts under the bar (so ☰ → ✕ stays reachable and the bar is never blurred), closed `inert` and hidden; js/landing-menu.js
+   flips data-open. The sheet is the shared sheet gradient with a 28px top radius and a handle; the scrim is the shared scrim (~50 %, 2px blur). */
+.lp-menu {
+    position: fixed;
+    inset: 59px 0 0;
+    z-index: 21;
+    visibility: hidden;
+    pointer-events: none;
+    transition: visibility var(--dur-sheet);
 }
+
+.lp-menu[data-open="true"] {
+    visibility: visible;
+    pointer-events: auto;
+}
+
+.lp-menu-scrim {
+    position: absolute;
+    inset: 0;
+    padding: 0;
+    border: 0;
+    background: var(--scrim);
+    -webkit-backdrop-filter: var(--scrim-blur);
+    backdrop-filter: var(--scrim-blur);
+    touch-action: none;
+    opacity: 0;
+    transition: opacity var(--dur-sheet) var(--ease-out);
+}
+
+.lp-menu[data-open="true"] .lp-menu-scrim { opacity: 1; }
+
+.lp-menu-sheet {
+    position: absolute;
+    inset: auto 0 0;
+    box-sizing: border-box;
+    max-height: 100%;
+    overflow-x: hidden;
+    overflow-y: auto;
+    overscroll-behavior: contain;
+    padding: 10px 20px calc(24px + env(safe-area-inset-bottom, 0px));
+    border-top: 1px solid color-mix(in srgb, var(--sumi) 9%, transparent);
+    border-radius: 28px 28px 0 0;
+    background: var(--sheet-grad);
+    transform: translateY(100%);
+    transition: transform var(--dur-sheet) var(--ease-out);
+}
+
+.lp-menu[data-open="true"] .lp-menu-sheet { transform: none; }
+
+@media (prefers-reduced-motion: reduce) {
+    .lp-menu,
+    .lp-menu-scrim,
+    .lp-menu-sheet { transition: none; }
+}
+
+.lp-menu-handle {
+    width: 40px;
+    height: 4px;
+    margin: 0 auto 8px;
+    border-radius: 2px;
+    background: color-mix(in srgb, var(--sumi) 25%, transparent);
+}
+
+.lp-menu-items { display: flex; flex-direction: column; }
+
+.lp-menu-item {
+    display: flex;
+    align-items: center;
+    min-height: 56px;
+    border-bottom: 1px solid color-mix(in srgb, var(--sumi) 12%, transparent);
+    color: var(--sumi);
+    font-family: var(--display);
+    font-size: 24px;
+    font-weight: 600;
+    text-decoration: none;
+}
+
+.lp-menu-item > span:first-child { flex: 1 1 0%; }
+.lp-menu-chev { color: var(--take-ink); font-family: var(--sans); font-size: 20px; }
+
+.lp-menu-key {
+    display: flex;
+    width: 100%;
+    margin-top: 18px;
+}
+
+.lp-menu-lang { display: flex; justify-content: center; margin-top: 14px; }
 
 /* ── Footer (#6975) ──
    Moved verbatim from Home.razor.css: the public footer is layout chrome now (page-canon §8), so its
