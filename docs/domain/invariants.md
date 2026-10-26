@@ -688,8 +688,8 @@ This is a source of truth for:
 
 ### INV-MEM-007
 - Context: Memberships
-- Aggregate: MembershipPlan
-- Rule: A plan name fits its column (128 chars, measured after trimming). This is the free-typed authoring surface, so without the invariant an over-long name passes every domain check and fails as Npgsql `22001` at save — an infrastructure error the admin form cannot attribute to a field.
+- Aggregate: MembershipPlan, Membership
+- Rule: A plan name is not blank and fits its column (128 chars, measured after trimming). This is the free-typed authoring surface, so without the invariant an over-long name passes every domain check and fails as Npgsql `22001` at save, and a blank one as an `ArgumentException` — errors the admin form cannot attribute to a field. `Membership.Create` and `Membership.UpdateDetails` enforce it (AUD-MEMB-004, #8677) and store the trimmed name; `Membership.PlanNameMaxLength` is the one constant the guard and the `plan_name` column mapping share.
 - Severity: Medium
 - Error Code: `membership.plan_name_invalid`
 

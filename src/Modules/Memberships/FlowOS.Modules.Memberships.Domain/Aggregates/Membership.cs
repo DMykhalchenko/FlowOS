@@ -8,6 +8,9 @@ namespace FlowOS.Modules.Memberships.Domain.Aggregates;
 
 public sealed class Membership : ITenantOwned, IHasDomainEvents
 {
+    /// <summary>The <c>plan_name</c> column's <c>varchar(128)</c>; the persistence mapping and <see cref="EnsurePlanName"/> both read it so they cannot drift.</summary>
+    public const int PlanNameMaxLength = 128;
+
     private readonly List<object> _events = [];
     // #3093 — a LIST of a mapped value type, not a HashSet<Guid>. EF maps this to its own table with a
     // composite key (membership, attendance), so the uniqueness lives in the DATABASE. The HashSet it
@@ -146,6 +149,18 @@ public sealed class Membership : ITenantOwned, IHasDomainEvents
         CoversIndividualSessions = coversIndividualSessions;
     }
 
+    // The name is free-typed through POST /memberships. A blank one used to surface as ArgumentException and an
+    // over-long one as Npgsql 22001 at SaveChanges; neither is a domain error the middleware can map to a field.
+    // Checked and returned TRIMMED, because the trimmed value is what is stored.
+    private static string EnsurePlanName(string planName)
+    {
+        var trimmed = planName?.Trim() ?? string.Empty;
+        if (trimmed.Length == 0 || trimmed.Length > PlanNameMaxLength)
+            throw new InvalidOperationException("membership.plan_name_invalid");
+
+        return trimmed;
+    }
+
     public static Membership Create(
         TenantId tenantId,
         MembershipClientId clientId,
@@ -157,7 +172,7 @@ public sealed class Membership : ITenantOwned, IHasDomainEvents
         DateTimeOffset? purchasedAt = null,
         bool coversIndividualSessions = false)
     {
-        ArgumentException.ThrowIfNullOrWhiteSpace(planName);
+        planName = EnsurePlanName(planName);
 
         // Unlimited memberships ignore the visit count; count-based ones must have at least one visit.
         if (!isUnlimited && visits <= 0)
@@ -200,7 +215,7 @@ public sealed class Membership : ITenantOwned, IHasDomainEvents
         DateTimeOffset validFrom,
         DateTimeOffset validUntil)
     {
-        ArgumentException.ThrowIfNullOrWhiteSpace(planName);
+        planName = EnsurePlanName(planName);
 
         if (Status == MembershipStatus.Expired)
             throw new InvalidOperationException("membership.already_expired");
@@ -216,7 +231,7 @@ public sealed class Membership : ITenantOwned, IHasDomainEvents
         if (validUntil < validFrom)
             throw new InvalidOperationException("membership.invalid_validity_period");
 
-        PlanName = planName.Trim();
+        PlanName = planName;
         IsUnlimited = isUnlimited;
         RemainingVisits = isUnlimited ? 0 : visits;
         ValidFrom = validFrom;

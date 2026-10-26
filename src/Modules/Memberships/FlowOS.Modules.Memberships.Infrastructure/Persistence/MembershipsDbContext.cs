@@ -34,7 +34,7 @@ public sealed class MembershipsDbContext : DbContext
             b.Property(m => m.ClientId)
              .HasConversion(id => id.Value, raw => new MembershipClientId(raw))
              .HasColumnName("client_id");
-            b.Property(m => m.PlanName).HasColumnName("plan_name").HasMaxLength(128);
+            b.Property(m => m.PlanName).HasColumnName("plan_name").HasMaxLength(Membership.PlanNameMaxLength);
             b.Property(m => m.RemainingVisits).HasColumnName("remaining_visits");
             b.Property(m => m.IsUnlimited).HasColumnName("is_unlimited").HasDefaultValue(false);
             b.Property(m => m.CoversIndividualSessions).HasColumnName("covers_individual_sessions").HasDefaultValue(false);

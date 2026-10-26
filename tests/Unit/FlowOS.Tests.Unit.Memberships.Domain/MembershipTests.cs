@@ -13,6 +13,9 @@ public sealed class MembershipTests
     private static readonly DateTimeOffset Now = DateTimeOffset.UtcNow;
     private static readonly DateTimeOffset Future = Now.AddMonths(1);
     private static readonly DateOnly Today = DateOnly.FromDateTime(Now.UtcDateTime);
+    private static readonly DateTimeOffset FixedFrom = new(2026, 1, 1, 0, 0, 0, TimeSpan.Zero);
+    private static readonly DateTimeOffset FixedUntil = new(2026, 2, 1, 0, 0, 0, TimeSpan.Zero);
+    private const string PlanNameInvalid = "membership.plan_name_invalid";
 
     private static Membership Active(int visits = 5) =>
         Membership.Create(Tenant, Client, "Monthly", visits, Now.AddDays(-1), Future);
@@ -26,6 +29,35 @@ public sealed class MembershipTests
         var evt = Assert.Single(m.DomainEvents.OfType<MembershipActivated>());
         Assert.Equal(5, evt.InitialVisits);
         Assert.Equal("Monthly", evt.PlanName);
+    }
+
+    [Fact]
+    public void AUD_MEMB_004_Create_PlanNameLongerThanTheColumn_IsADomainError()
+    {
+        var tooLong = new string('x', Membership.PlanNameMaxLength + 1);
+
+        var ex = Assert.Throws<InvalidOperationException>(() =>
+            Membership.Create(Tenant, Client, tooLong, 5, FixedFrom, FixedUntil));
+        Assert.Equal(PlanNameInvalid, ex.Message);
+    }
+
+    [Fact]
+    public void AUD_MEMB_004_Create_BlankPlanName_IsADomainErrorWithAKey()
+    {
+        var ex = Assert.Throws<InvalidOperationException>(() =>
+            Membership.Create(Tenant, Client, "   ", 5, FixedFrom, FixedUntil));
+        Assert.Equal(PlanNameInvalid, ex.Message);
+    }
+
+    [Fact]
+    public void Create_PlanNameOfExactlyTheColumnLength_AfterTrim_IsAcceptedAndStoredTrimmed()
+    {
+        var name = new string('x', Membership.PlanNameMaxLength);
+
+        var m = Membership.Create(Tenant, Client, $"  {name}  ", 5, FixedFrom, FixedUntil);
+
+        Assert.Equal(name, m.PlanName);
+        Assert.Equal(name, Assert.Single(m.DomainEvents.OfType<MembershipActivated>()).PlanName);
     }
 
     [Fact]
@@ -269,10 +301,33 @@ public sealed class MembershipTests
     }
 
     [Fact]
-    public void UpdateDetails_EmptyPlanName_Throws()
+    public void UpdateDetails_BlankPlanName_IsADomainErrorWithAKey()
     {
         var m = Active();
-        Assert.Throws<ArgumentException>(() => m.UpdateDetails("  ", 5, false, Now, Future));
+        var ex = Assert.Throws<InvalidOperationException>(() => m.UpdateDetails("  ", 5, false, Now, Future));
+        Assert.Equal(PlanNameInvalid, ex.Message);
+    }
+
+    [Fact]
+    public void AUD_MEMB_004_UpdateDetails_PlanNameLongerThanTheColumn_IsADomainError()
+    {
+        var m = Active();
+        var tooLong = new string('x', Membership.PlanNameMaxLength + 1);
+
+        var ex = Assert.Throws<InvalidOperationException>(() =>
+            m.UpdateDetails(tooLong, 5, false, FixedFrom, FixedUntil));
+        Assert.Equal(PlanNameInvalid, ex.Message);
+    }
+
+    [Fact]
+    public void UpdateDetails_PlanNameOfExactlyTheColumnLength_AfterTrim_IsAccepted()
+    {
+        var m = Active();
+        var name = new string('x', Membership.PlanNameMaxLength);
+
+        m.UpdateDetails($"  {name}  ", 5, false, FixedFrom, FixedUntil);
+
+        Assert.Equal(name, m.PlanName);
     }
 
     [Fact]
