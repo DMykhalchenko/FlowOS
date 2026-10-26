@@ -1,19 +1,19 @@
 # Booking audit — issue drafts (not created)
 
-Source: `docs/audit/booking-audit.md` (issue #8609, parent #8594). Create each locally with `flowos issue create` (cloud sessions cannot). **Priorities are proposals; Danylo decides.** Duplicate check against open issues was not possible from the cloud VM (`gh issue` is blocked): search the board for each title before creating.
+Source: `docs/audit/booking-audit.md` (issue #8609, parent #8594). Create each locally with `flowos issue create` (cloud sessions cannot). **Priorities and rulings below are the STOP 1 decisions of 2026-10-26** (I1 P1, I2 P2, I3 P2, I4 P2, I6 P2, I7 P3, I8 P3, I9 P3; **I5 is «decision needed» — the owner reads the 2026-07-22 ruling and no answer is assumed**). Duplicate check against open issues was not possible from the cloud VM (`gh issue` is blocked): search the board for each title before creating.
 
 Common fields for every draft: Milestone `M5 - Practitioner Platform` · Project `FlowOS Roadmap` · labels `domain:booking` + the `type:*`/`priority:P*`/`severity:S*` shown. Tasks carry `Parent relation: #8594`; Bugs need none (link it under *Affected issue / relation*).
 
-Not drafted, by decision of the audit: **AUD-BOOK-009** (Web reaches `BookingDbContext` in two backfill jobs) → add `Web/CRM/ClientOriginBackfillJob.cs` and `Web/Privacy/PersonalDataProjectionBackfillJob.cs` to #8602. **AUD-BOOK-013** (`AcceptWaitlistPromotionHandler` ends the entry as `Accepted` without making the booking; the seat is not held) → a comment on #7353, whose sheet is the first caller.
+Not issues: **AUD-BOOK-009** → the evidence list for #8602 at the end of this file; **AUD-BOOK-013** → the comment draft for #7353 at the end. The maintainer posts both.
 
 ---
 
 ## I1 — Waitlist join: duplicate queue entries and shared positions under concurrent joins
 
-**Type:** Bug · **Labels:** `type:bug` `domain:booking` `priority:P2` `severity:S2` · **Covers:** AUD-BOOK-001
+**Type:** Bug · **Labels:** `type:bug` `domain:booking` `priority:P1` `severity:S2` · **Covers:** AUD-BOOK-001
 
 ### Priority
-P2
+P1
 
 ### Severity
 S2
@@ -88,7 +88,7 @@ Parent audit #8594 · #8609. Related: #7322 / #7353 (accepting a promotion).
 3. (a) A client with a confirmed booking for a full slot joins that slot's queue. (b) A queue holds client A (who has a confirmed booking for the slot) ahead of client B; a seat frees.
 
 ### Expected behavior
-(a) Joining is refused for a client who already holds an active booking for the slot. (b) Promotion skips such a client and offers the seat to B; a `Queued` entry does not outlive its client's booking.
+(a) **Ruled at STOP 1 (2026-10-26):** a client with an active booking on the class may not join its waitlist; the door answers with a dotted key (the fix PR picks it; `booking.duplicate_active_booking` is the nearest existing one). (b) **Not ruled — confirm before building:** promotion skips a queued client who has since booked and offers the seat to B, and a `Queued` entry does not outlive its client's booking. Per the project's «nothing beyond what the task requires», (a) is the task; (b) is a separate decision.
 
 ### Actual behavior
 (a) The entry is queued (`JoinWaitlistCommand.cs:53-69` asks only for a duplicate queue entry; `WaitlistEntry.Join` has no such parameter; the student, staff and API doors pass nothing). (b) A is promoted: `PromoteFromWaitlistCommand.cs:61-84` checks only membership, and nothing removes a `Queued` entry when its client books. A promotion holds no seat (owner ruling 2026-07-12), so a queued client can book directly and still be offered the next seat; accepting ends in `booking.duplicate_active_booking` after B was passed over for up to two hours.
@@ -106,10 +106,10 @@ Tenant-scoped.
 AUD-BOOK-002
 
 ### Broken Invariant
-None documented — implied by `INV-BKG-003` (one active booking per client-slot) and by the accept path ending in `booking.duplicate_active_booking`. **Confirm the intent before fixing.**
+None documented before the ruling; the ruling above is the rule. Related: `INV-BKG-003` (one active booking per client-slot), and the accept path ending in `booking.duplicate_active_booking`. Add the rule to `invariants.md` in the fix PR.
 
 ### Regression Test Needed
-Yes — `WaitlistBookingReconciliationReproTests` (2 tests) move into the fix PR.
+Yes — `Join_WhenTheClientAlreadyHoldsAnActiveBookingForTheSlot_IsRefused` moves into the fix PR. `Promote_SkipsAQueuedClientWhoAlreadyHoldsABookingForTheSlot` stays on the repro branch until (b) is ruled.
 
 ### Design sources reviewed
 Design sources reviewed: `JoinWaitlistCommand.cs`, `PromoteFromWaitlistCommand.cs`, `WaitlistEntry.cs`, the three join doors (`EventDetailClient.cs`, `WaitlistClient.cs`, `BookingEndpoints.cs`), `aggregates.md` WaitlistEntry; `docs/audit/booking-audit.md` M18.
@@ -195,7 +195,7 @@ Parent audit #8594 · #8609. Related: #7675 (the student's note kept out of the 
 3. Or by hand: as a student, cancel a booking and type a reason (the required field on the cancel sheet, `EventDetail.razor:448`); read the `BookingCancelled` row in the outbox.
 
 ### Expected behavior
-What a person typed is kept on the booking, described into the export, left out of the outbox payload and cleared on erasure — the rule #7675 applied to the note (`BookingStudentNoteSet.cs:12-17`). System codes that consumers read (`class_cancelled`, `walk_in_admission_failed`, `moved_online`, `client_request`, …) stay in the payload. A blank reason is a domain error with a dotted key, answered with 400 by the API.
+**Ruled at STOP 1 (2026-10-26):** only a system code goes to the outbox; typed free text stays out of the payload (#7675, `BookingStudentNoteSet.cs:12-17`). The typed text is kept on the booking, described into the export and cleared on erasure; the system codes consumers read (`class_cancelled`, `walk_in_admission_failed`, `moved_online`, `client_request`, …) stay in the payload. A blank reason is a domain error with a dotted key, answered with 400 by the API.
 
 ### Actual behavior
 The typed text is `ReasonCode`: stored in `cancellation_reason_code` (no max length), serialised into `BookingCancelled`, copied into the projection, and not cleared by `EraseStudentNotesHandler` (nothing in `src` clears it). A blank reason escapes `Booking.Cancel` as `ArgumentException` (the two UIs refuse a blank themselves; `DELETE /bookings/{id}` does not).
@@ -219,13 +219,13 @@ AUD-BOOK-004
 Yes — `BookingCancellationReasonReproTests` (2 tests) move into the fix PR.
 
 ### Design sources reviewed
-Design sources reviewed: `Booking.cs`, `BookingCancelled.cs`, `BookingStudentNoteSet.cs`, `EraseStudentNotesCommand.cs`, `EventDetail.razor`, `BookingDetail.razor`, `BookingEndpoints.cs`; `docs/audit/booking-audit.md` M21. **Decision needed from the maintainer:** how the typed text and the system code are separated (two fields, or a closed code set plus an optional note).
+Design sources reviewed: `Booking.cs`, `BookingCancelled.cs`, `BookingStudentNoteSet.cs`, `EraseStudentNotesCommand.cs`, `EventDetail.razor`, `BookingDetail.razor`, `BookingEndpoints.cs`; `docs/audit/booking-audit.md` M21. The ruling fixes the outcome, not the shape; pick the smallest that satisfies it.
 
 ---
 
 ## I5 — Decide: does a cancelled trial booking use up the one-trial-per-discipline right?
 
-**Type:** Task · **Labels:** `type:task` `domain:booking` `priority:P2` · **Covers:** AUD-BOOK-005 · **Parent relation:** #8594
+**Status: decision needed.** The owner reads the 2026-07-22 ruling; this draft assumes no answer and proposes no fix. **Type:** Task · **Labels:** `type:task` `domain:booking` `priority:P2` · **Covers:** AUD-BOOK-005 · **Parent relation:** #8594
 
 ### Task objective
 Settle, as an owner ruling, what the 2026-07-22 rule «any prior CONFIRMED booking in the discipline disqualifies a trial» means for a booking that was confirmed and then cancelled — by the student, or by the class being cancelled — and make the code say it. Today `TrialEligibilityLookup.cs:55-76` counts only bookings that are `Confirmed` **now** (`BookingRepository.GetConfirmedSlotIdsByClientAsync`, `:65-72`), so a student can claim a free or discounted trial, cancel inside the window, and claim another in the same discipline. Separately, two simultaneous trial claims in one discipline for **different** slots are not serialised (the advisory lock is per slot), so both can pass the check.
@@ -349,11 +349,15 @@ Design sources reviewed: `Booking.cs`, `WaitlistEntry.cs`, the handlers listed; 
 **Type:** Task · **Labels:** `type:task` `domain:booking` `priority:P3` · **Covers:** AUD-BOOK-010, AUD-BOOK-011 · **Parent relation:** #8594
 
 ### Task objective
-(a) DEC-119's «Subject.Kind == PlatformActor iff no tenant» holds only by the two factories; `booking.bookings` has no `CHECK` and the `20260905150533` migration adds none. Add `CHECK ((subject_kind = 'PlatformActor') = (tenant_id IS NULL))` after checking existing rows. (b) `MoveBookingSubjectsOnMergeHandler` skips a retired account's booking when the survivor already holds an active one for the slot (`MoveBookingSubjectsOnMergeCommand.cs:36-42`); the skipped booking stays `Confirmed` on the retired actor, keeps counting toward capacity, and no step releases it. DEC-137's table says «move», not what a collision does. Decide: cancel the duplicate (with a reason code) or leave it, and record it in DEC-137.
+(a) DEC-119's «Subject.Kind == PlatformActor iff no tenant» holds only by the two factories; `booking.bookings` has no `CHECK` and the `20260905150533` migration adds none. Add `CHECK ((subject_kind = 'PlatformActor') = (tenant_id IS NULL))` after checking existing rows. (b) **Not decided — options only.** `MoveBookingSubjectsOnMergeHandler` skips a retired account's booking when the survivor already holds an active one for the slot (`MoveBookingSubjectsOnMergeCommand.cs:30-40`, comment cites «DEC-137 §6 — re-runnable»; pinned by `MoveBookingSubjectsOnMergeHandlerTests.cs:61`). The skipped booking stays `Confirmed` on the retired actor, keeps counting toward capacity (`CountConfirmedForSlotAsync`), and no step releases it. What DEC-137 says (all marked *(proposal)*): §4 row, `decision-log.md:6938` — «client links …, bookings, attendance, … **move** by re-pointing the person reference; never copy»; §5, `:6944-6946` — «Conflicts refuse, they are not auto-resolved»: both accounts holding a practitioner profile, a tenant-owner membership, or any role conflict → the merge is refused with a typed reason (a booking collision is not in that list); §6, `:6947-6950` — «orchestrated, idempotent and re-runnable … can only be completed, never abandoned». The text does not say what a booking collision does. Options:
+- **O1 — leave as is.** Today's behaviour; one person can hold two seats of a venue-less class after a merge. No code change.
+- **O2 — cancel the duplicate** with a system reason code. Releases the seat and raises `BookingCancelled` for consumers (refund, notices); new behaviour and a new code.
+- **O3 — refuse the merge** on the collision with a typed reason, as §5 does for its conflicts. Needs a pre-check across modules before any step runs, against §6's «each module's step is its own».
+Whichever is chosen is recorded in DEC-137 and the handler and its test updated to match.
 
 ### Definition of done for this task
 - [ ] Rows violating the `CHECK` counted on staging before the migration is written; the migration and its model snapshot added.
-- [ ] Decision on the skipped duplicate recorded in `decision-log.md`; handler and its test updated to match.
+- [ ] Option for the skipped duplicate chosen by the maintainer (O1–O3), recorded in `decision-log.md`; handler and its test updated to match (O1: only the record).
 
 ### Target milestone
 M5 - Practitioner Platform
@@ -369,3 +373,20 @@ Design sources reviewed: `Booking.cs:17-58,268,335`, `BookingDbContext.cs`, migr
 
 ### Command/Query Scope
 `MoveBookingSubjectsOnMergeCommand`; one migration. Tenancy: the `CHECK` is on the nullable-tenant axis (`INullableTenantOwned`).
+
+---
+
+## Evidence for #8602 (AUD-BOOK-009) — to add to its list
+
+Web reaching a module's `DbContext` outside the composition root, Booking side (measured on `main@eb74c5d`):
+
+| File | Lines | What it does with `BookingDbContext` |
+|---|---|---|
+| `src/Web/FlowOS.Web/CRM/ClientOriginBackfillJob.cs` | `:5` (using `Modules.Booking.Infrastructure.Persistence`), `:35` (ctor), `:57-58` | reads `booking.Bookings` (tenant-scoped, `SubjectKind == Client`) to derive a client's origin |
+| `src/Web/FlowOS.Web/Privacy/PersonalDataProjectionBackfillJob.cs` | `:54` (ctor), `:163-179`, `:274` (and `WaitlistStatus` mapping `:386`) | reads `Bookings` and waitlist entries to rebuild the personal-data projection |
+
+Context: `src/Web/FlowOS.Web/Program.cs` is the composition root (fine). `FlowOS.Web.csproj:63-64` references Booking.Application and Booking.Infrastructure. Web files importing `Modules.Booking.Application`: 70; `Modules.Booking.Domain`: 87; `Modules.Booking.Infrastructure`: 3 (the two jobs and `Program.cs`). No other module under `src/Modules` references Booking. Same pattern and same decision as AUD-CRM-012.
+
+## Comment draft for #7353 (AUD-BOOK-013)
+
+> Audit note (Booking, #8609), for whoever builds the «Взяти місце» sheet. `AcceptWaitlistPromotionHandler` ends the entry as `Accepted` (terminal) and keeps `PromotedForBookingId`, but it does not make the booking: "the seat becomes the client's booking through the ordinary booking path" (`aggregates.md`, #7322). The seat is not held (owner ruling 2026-07-12), so between Accept and `CreateBookingHandler` someone else can take it; the booking then fails with `booking.class_is_full` and the client has already left the queue with no seat (`WaitlistEntry.AcceptPromotion`, `WaitlistEntry.cs:235-248`; no caller yet — allow-listed at `OrphanedHandlerGuardTests.cs:270`). The caller needs to compose the two so a failed booking does not strand the client — e.g. book first, mark `Accepted` after, or reverse the accept — which is a choice for this issue, not something the audit decides. Also see the new rule from #8609 I2: a client with an active booking on the class may not join its waitlist.
