@@ -3,6 +3,7 @@
 @implements IDisposable
 @using FlowOS.Web.Components
 @using FlowOS.Web.Practitioner
+@using FlowOS.Web.Profile
 @using Microsoft.AspNetCore.Authorization
 @using Microsoft.AspNetCore.Components.Authorization
 @using Microsoft.AspNetCore.Components.Forms
@@ -32,11 +33,12 @@
             <h1 class="ven-title">@Localizer["Venues.Title"]</h1>
             <p class="ven-sub">@Localizer["Venues.Subtitle"]</p>
         </div>
-        <div class="ven-hero-acts">
+        @if (ShowHeroAdd)
+        {
             <button type="button" class="ven-add" @onclick="GoCreateHall">
                 <FlowIcon Name="add" Size="16" />@Localizer["Venues.Add"]
             </button>
-        </div>
+        }
     </header>
 
     @if (_noRent is { } noRent)
@@ -66,7 +68,9 @@
     {
         <div class="ven-empty">
             <p>@Localizer["Venues.Empty"]</p>
-            <button type="button" class="ven-add-cta" @onclick="GoCreateHall">@Localizer["Venues.AddHall"]</button>
+            <button type="button" class="ven-add" @onclick="GoCreateHall">
+                <FlowIcon Name="add" Size="16" />@Localizer["Venues.AddHall"]
+            </button>
         </div>
     }
     else
@@ -88,7 +92,7 @@
                     }
                     <div class="ven-card-body">
                         <span class="ven-card-name">@hall.Name</span>
-                        <span class="ven-card-cap">@hall.Capacity @Localizer["Venues.PeopleUnit"]</span>
+                        <span class="ven-card-cap">@ProfileMetaFormatter.Plural(Localizer, "Venues.Seats", hall.Capacity)</span>
                         @if (!string.IsNullOrWhiteSpace(hall.Equipment))
                         {
                             <span class="ven-card-eq">@hall.Equipment</span>
@@ -97,12 +101,12 @@
                     <div class="ven-card-acts">
                         <button type="button" class="ven-card-btn" @onclick="@(() => OpenEdit(hall))"
                                 aria-label="@Localizer["Venues.EditAria", hall.Name]">
-                            <FlowIcon Name="settings" Size="16" />
+                            <FlowIcon Name="settings" Size="18" />
                         </button>
                         <button type="button" class="ven-card-btn ven-card-btn--del"
                                 @onclick="@(() => OpenDelete(hall))"
                                 aria-label="@Localizer["Venues.DeleteAria", hall.Name]">
-                            <FlowIcon Name="remove" Size="16" />
+                            <FlowIcon Name="remove" Size="18" />
                         </button>
                     </div>
                 </div>
@@ -254,6 +258,9 @@
     private string? _fPhotoPreview;
     private byte[]? _fPendingPhotoBytes;
     private string? _fPendingPhotoContentType;
+
+    // The board VenuesEmpty draws the title block alone and the one «Додати приміщення» key in the middle — no «Додати» beside the title.
+    private bool ShowHeroAdd => _loading || _failed || _halls.Count > 0 || _formOpen;
 
     private bool CanSubmit => !_busy && !string.IsNullOrWhiteSpace(_fName) && _fCapacity >= 1;
 
