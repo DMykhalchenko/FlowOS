@@ -29,8 +29,8 @@
        /p/{slug} the browser read this link as /#lp-main and navigated to the marketing homepage:
        a skip-to-content control that left the page it was meant to skip into. *@
     <a class="lp-skip" href="@SkipHref">@Localizer["PublicHeader.SkipToContent"]</a>
-    @* #7688 layer 3/4 — the header as the boards draw it (LandingHero, LandingPhoneHero, LandingPhoneMenu; owner answers 2026-10-26): six
-       section links on a desktop, «Увійти» and a ☰ that opens the menu sheet on a phone. «Викладачі» and the theme switch are not on the
+    @* #7688 layer 3/4 — the header as the boards draw it (LandingHero, LandingPhoneHero, LandingPhoneMenu; owner answers 2026-10-26): the section
+       links (six on the boards, five until «Напрями» exists) on a desktop, «Увійти» and a ☰ that opens the menu sheet on a phone. «Викладачі» and the theme switch are not on the
        boards and are gone from the bar (the theme follows the system); the language switch stays — on a phone inside the sheet (D52-N4),
        on a desktop where it was until the board draws it (#8572). The wordmark is absent only on `/`, whose hero carries the logo; on every
        other public page it stays on the left as the name and the way home. *@
@@ -74,9 +74,9 @@
             </div>
         </div>
     </header>
-    @* The phone menu (LandingPhoneMenu, D52-N4): a sheet from below with a handle, the six items in the serif, «Увійти» as an outlined pill
+    @* The phone menu (LandingPhoneMenu, D52-N4): a sheet from below with a handle, the section items in the serif, «Увійти» as an outlined pill
        and the language switch. Always in the page, closed `inert`; js/landing-menu.js opens and closes it in place, so it works before any
-       circuit — the same shape as the `/s` sheets. A phone only: from 900px the same six items are the bar. *@
+       circuit — the same shape as the `/s` sheets. A phone only: from 900px the same items are the bar. *@
     <div class="lp-menu" id="lp-menu" data-lp-menu data-open="false" inert>
         <button type="button" class="lp-menu-scrim" data-lp-menu-close tabindex="-1" aria-label="@Localizer["PublicHeader.MenuClose"]"></button>
         <section class="lp-menu-sheet" role="dialog" aria-modal="true" aria-label="@Localizer["PublicHeader.MenuOpen"]" tabindex="-1">
@@ -203,7 +203,7 @@
     private const string TeachHref = "/account/sign-in?mode=register&intent=teach";
     private static int CurrentYear => DateTime.UtcNow.Year;
 
-    // The six sections of the landing, in the boards' order. Every item points at the landing by an absolute `/#…`, so it works from any public
+    // The sections of the landing the boards list (six; five today), in the boards' order. Every item points at the landing by an absolute `/#…`, so it works from any public
     // page (a bare `#…` resolves against <base href="/"> and leaves the page, #5468). An item whose section is not on the page is not listed
     // — «Напрями» joins when its section is built (#7687), never as a dead anchor (owner 2026-10-26).
     private sealed record NavItem(string Key, string Href);

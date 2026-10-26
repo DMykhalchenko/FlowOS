@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: Apache-2.0
-// #7688 layer 3/4 — the phone menu of the public bar (LandingPhoneMenu, D52-N4): ☰ opens a sheet from below with the six section links,
+// #7688 layer 3/4 — the phone menu of the public bar (LandingPhoneMenu, D52-N4): ☰ opens a sheet from below with the section links (six on the boards, five until «Напрями» exists),
 // «Увійти» and the language switch; ✕ (the same button), the scrim, Escape, a swipe down and a tap on a link close it.
 //
 // A plain delegated script and not a Blazor module for the reason studio-sheets.js is one: the public pages are static SSR and the

@@ -39,10 +39,10 @@
 }
 
 /* #7688 layer 3/4 — the bar as the boards draw it. Phone (LandingPhoneHero): [wordmark] · «Увійти» · ☰, the bar 58px. Desktop from 900px
-   (LandingHero): [wordmark] · six links · language · «Увійти», 76px, 30px between. The wordmark is not rendered on `/` (the hero carries the logo). */
+   (LandingHero): [wordmark] · the section links · language · «Увійти», 76px, 30px between. The wordmark is not rendered on `/` (the hero carries the logo). */
 .lp-nav-brand { flex-shrink: 0; }
 
-/* The six section links are the bar from 900px; on a phone they live in the menu sheet. */
+/* The section links are the bar from 900px; on a phone they live in the menu sheet. */
 .lp-nav-links {
     display: none;
     align-items: center;
