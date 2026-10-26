@@ -55,33 +55,44 @@ public sealed class ClientsFeedSourceTests
         Assert.Contains(items, i => i.StudioName.Contains("Inactive", StringComparison.OrdinalIgnoreCase));
     }
 
-    // #6596 — «Активні» hides a client the host deactivated in CRM, and a blocked one with it; «Усі» is the
-    // unfiltered roster above. The window's own membership is untouched by the switch.
+    // #8286 — the sub-tabs count the WHOLE roster, so the cell ignores the window it is asked for: a client who joined
+    // years ago, or who was deactivated or blocked in CRM, is a row like any other (it is found under «Усі»).
     [Fact]
-    public async Task GetAsync_ActiveOnly_HidesInactiveAndBlockedClients()
+    public async Task GetAsync_ReadsTheWholeRoster_WhateverTheWindowAndStatus()
     {
         var source = Source(
             Client("A", "Active", joined: Now.AddDays(-2), status: "Active"),
-            Client("B", "Gone", joined: Now.AddDays(-9), status: "Inactive"),
+            Client("B", "Gone", joined: Now.AddDays(-900), status: "Inactive"),
             Client("C", "Barred", joined: Now.AddDays(-12), status: "Blocked"));
 
-        var items = await source.GetAsync(TenantId, Now.AddDays(-365), Now, CancellationToken.None, activeOnly: true);
-
-        var only = Assert.Single(items);
-        Assert.Equal("A Active", only.Title);
-    }
-
-    [Fact]
-    public async Task GetAsync_NotActiveOnly_StillCarriesEveryStatus()
-    {
-        var source = Source(
-            Client("A", "Active", joined: Now.AddDays(-2), status: "Active"),
-            Client("B", "Gone", joined: Now.AddDays(-9), status: "Inactive"),
-            Client("C", "Barred", joined: Now.AddDays(-12), status: "Blocked"));
-
-        var items = await source.GetAsync(TenantId, Now.AddDays(-365), Now, CancellationToken.None, activeOnly: false);
+        var items = await source.GetAsync(TenantId, Now.AddDays(-7), Now, CancellationToken.None);
 
         Assert.Equal(3, items.Count);
+    }
+
+    // DEC-277 D27-S3: Нові — the first visit within 30 days; Ходять — a visit within 30 days and not new; Зникли — the last
+    // visit older; a person who never came is in none of them.
+    [Fact]
+    public async Task GetAsync_PutsEachClientInTheSegmentOfTheirAttendance()
+    {
+        var fresh = Client("N", "New", joined: Now.AddDays(-20));
+        var walking = Client("W", "Walking", joined: Now.AddDays(-300));
+        var gone = Client("G", "Gone", joined: Now.AddDays(-300));
+        var never = Client("X", "Never", joined: Now.AddDays(-5));
+        var summaries = new Dictionary<Guid, ClientVisitSummary>
+        {
+            [fresh.Id] = new(Now.AddDays(-10), Now.AddDays(-3), 2),
+            [walking.Id] = new(Now.AddDays(-200), Now.AddDays(-4), 30),
+            [gone.Id] = new(Now.AddDays(-200), Now.AddDays(-45), 12),
+        };
+
+        var items = (await Source(Visits(summaries), fresh, walking, gone, never)
+            .GetAsync(TenantId, Now.AddDays(-365), Now, CancellationToken.None)).Cast<ClientFeedItem>().ToDictionary(i => i.Client.Id);
+
+        Assert.Equal(ClientSegment.New, items[fresh.Id].Segment);
+        Assert.Equal(ClientSegment.Walking, items[walking.Id].Segment);
+        Assert.Equal(ClientSegment.Gone, items[gone.Id].Segment);
+        Assert.Null(items[never.Id].Segment);
     }
 
     // An erased client keeps its row — the relationship existed — but the row does not put the aggregate's
@@ -185,7 +196,7 @@ public sealed class ClientsFeedSourceTests
     private static ClientsFeedSource Source(IClientVisitsClient visits, params ClientDto[] clients) => Source(visits, faces: null, clients);
 
     private static ClientsFeedSource Source(IClientVisitsClient visits, IReadOnlyDictionary<Guid, string>? faces, params ClientDto[] clients) =>
-        new(new FakeCrmAdminClient(clients), Localizer(), new FakePersonAvatarClient(faces), visits, NullLogger<ClientsFeedSource>.Instance);
+        new(new FakeCrmAdminClient(clients), Localizer(), new FakePersonAvatarClient(faces), visits, TimeProvider.System, NullLogger<ClientsFeedSource>.Instance);
 
     private static IStringLocalizer<PublicResource> Localizer()
     {
