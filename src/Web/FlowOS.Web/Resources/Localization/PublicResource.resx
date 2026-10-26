@@ -6662,5 +6662,61 @@ The links work for 24 hours, each of them once. Nothing happens to your account 
   </data>
   <data name="Detail.CancelNoRefundSince" xml:space="preserve">
     <value>Cancel · no refund · the window closed at {0}</value>
+  <data name="Detail.RescheduleRow" xml:space="preserve">
+    <value>Move to another class</value>
+  </data>
+  <data name="Detail.RescheduleRowHint" xml:space="preserve">
+    <value>the payment moves with the booking</value>
+  </data>
+  <data name="Detail.PayUnpaid" xml:space="preserve">
+    <value>not paid · {0}</value>
+  </data>
+  <data name="Detail.PayAccept" xml:space="preserve">
+    <value>Take payment</value>
+  </data>
+  <data name="Detail.PayAcceptMethods" xml:space="preserve">
+    <value>QR monobank · cash</value>
+  </data>
+  <data name="Detail.PayMethod.How" xml:space="preserve">
+    <value>How</value>
+  </data>
+  <data name="Detail.PayMethod.Qr" xml:space="preserve">
+    <value>QR monobank</value>
+  </data>
+  <data name="Detail.PayMethod.QrHint" xml:space="preserve">
+    <value>the student scans it with the phone camera</value>
+  </data>
+  <data name="Detail.PayMethod.Terminal" xml:space="preserve">
+    <value>Terminal on the phone</value>
+  </data>
+  <data name="Detail.PayMethod.TerminalHint" xml:space="preserve">
+    <value>Terminal by mono on this phone</value>
+  </data>
+  <data name="Detail.PayMethod.TerminalSoon" xml:space="preserve">
+    <value>soon · Tap to Phone</value>
+  </data>
+  <data name="Detail.PayMethod.Cash" xml:space="preserve">
+    <value>Cash</value>
+  </data>
+  <data name="Detail.PayMethod.CashHint" xml:space="preserve">
+    <value>mark as received</value>
+  </data>
+  <data name="Detail.PayCancel" xml:space="preserve">
+    <value>Cancel</value>
+  </data>
+  <data name="Detail.PayNext" xml:space="preserve">
+    <value>Next</value>
+  </data>
+  <data name="Detail.WalkInPay.Share" xml:space="preserve">
+    <value>Share the link</value>
+  </data>
+  <data name="Detail.DraftEyebrow" xml:space="preserve">
+    <value>Draft · only you see it</value>
+  </data>
+  <data name="Detail.DraftPlate" xml:space="preserve">
+    <value>Booking is closed — the class is not published. Students cannot see it.</value>
+  </data>
+  <data name="Detail.OpenBooking" xml:space="preserve">
+    <value>Open booking</value>
   </data>
 </root>

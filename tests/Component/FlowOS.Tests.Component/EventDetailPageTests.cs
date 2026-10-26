@@ -526,6 +526,69 @@ public sealed class EventDetailPageTests : FlowOSTestContext
         Assert.Equal(["Message those booked", "Run the class", "Duplicate"], DockKeys.Select(k => k.Label));
     }
 
+    // ── #8251 (EventOwnerDraft) — a draft: «Чернетка · бачите лише ви», the dashed plate, and the dock «Змінити · Відкрити запис»; nothing to write to, no booking list, no «Скасувати».
+    private IRenderedComponent<CascadingValue<Task<AuthenticationState>>> RenderHostOfADraft(Guid id, Guid tenantId)
+    {
+        UseClient(new EventDetailViewModel(id, "Ранкова Hatha", Upcoming, Upcoming.AddHours(1), "My Studio", tenantId, "Олена", null, 8, 0, "Draft", null, null));
+        ActivateHostFacet();
+        return Render<CascadingValue<Task<AuthenticationState>>>(ps => ps
+            .Add(p => p.Value, Task.FromResult(new AuthenticationState(HostUser(Guid.NewGuid(), tenantId))))
+            .AddChildContent<EventDetailPage>(cps => cps.Add(p => p.SlotId, id)));
+    }
+
+    [Fact]
+    public void HostOfADraft_SeesTheDraftEyebrowAndPlate_AndTheDockIsEditAndOpenBooking()
+    {
+        var cut = RenderHostOfADraft(Guid.NewGuid(), Guid.NewGuid());
+
+        cut.WaitForAssertion(() => Assert.Contains(DockKeys, k => k.Label == "Open booking"));
+        Assert.Equal(["Edit", "Open booking"], DockKeys.Select(k => k.Label));
+        Assert.Equal(DockKeyKind.Primary, DockKeys.Last().Kind);
+        Assert.Contains("only you see it", cut.Find(".ev-draft-eyebrow").TextContent);
+        Assert.Contains("not published", cut.Find(".ev-draft-plate").TextContent);
+        // Nobody can book a draft: no booking list, no «+ Додати», nothing to write to.
+        Assert.Empty(cut.FindAll("button.ev-signup-add"));
+        Assert.Empty(cut.FindAll(".ev-signup-heading"));
+    }
+
+    [Fact]
+    public async Task OpenBooking_OpensTheDraftUnderTheTenant_AndTheDockBecomesTheOpenClassDock()
+    {
+        var id = Guid.NewGuid();
+        var tenantId = Guid.NewGuid();
+        var cut = RenderHostOfADraft(id, tenantId);
+        cut.WaitForAssertion(() => Assert.Contains(DockKeys, k => k.Label == "Open booking"));
+
+        await cut.InvokeAsync(DockKeys.Single(k => k.Label == "Open booking").OnClick.InvokeAsync);
+
+        var opened = Assert.Single(_fake!.OpenedClasses);
+        Assert.Equal((new FlowOS.BuildingBlocks.Domain.Tenancy.TenantId(tenantId), id), opened);
+        cut.WaitForAssertion(() => Assert.Contains(DockKeys, k => k.Label == "Cancel"));
+        Assert.Equal(["Message those booked", "Edit", "Cancel"], DockKeys.Select(k => k.Label));
+        Assert.Empty(cut.FindAll(".ev-draft-plate"));
+        Assert.Empty(cut.FindAll(".ev-draft-eyebrow"));
+    }
+
+    [Fact]
+    public void OwningPractitioner_OfAVenuelessDraft_SeesEditAndOpenBooking()
+    {
+        var id = Guid.NewGuid();
+        var ownerActorId = Guid.NewGuid();
+        UseClient(new EventDetailViewModel(
+            SlotId: id, Title: "Особисте заняття", StartUtc: Upcoming, EndUtc: Upcoming.AddHours(1),
+            StudioName: string.Empty, TenantId: null, InstructorDisplayName: string.Empty, InstructorActorId: null,
+            Capacity: 8, Booked: 0, Status: "Draft", HallName: null, PriceKopecks: null,
+            OwnerActorId: ownerActorId));
+
+        var cut = Render<CascadingValue<Task<AuthenticationState>>>(ps => ps
+            .Add(p => p.Value, Task.FromResult(new AuthenticationState(StudentUser(ownerActorId))))
+            .AddChildContent<EventDetailPage>(cps => cps.Add(p => p.SlotId, id)));
+
+        cut.WaitForAssertion(() => Assert.Contains(DockKeys, k => k.Label == "Open booking"));
+        Assert.Equal(["Edit", "Open booking"], DockKeys.Select(k => k.Label));
+        Assert.NotEmpty(cut.FindAll(".ev-draft-plate"));
+    }
+
     [Fact]
     public void NonOwnerSignedIn_NeverSeesCloneKey()
     {
@@ -1134,6 +1197,34 @@ public sealed class EventDetailPageTests : FlowOSTestContext
         await cut.InvokeAsync(() => add.Click());
     }
 
+    // #8251 (AddByPhoneDone / PayOnSite) — the ways to be paid are rows of «Прийняти оплату», not keys on the dock: the «додана» sheet offers the row, the step offers the three ways and «Скасувати · Далі».
+    private async Task OpenPayMethodAsync<T>(IRenderedComponent<T> cut) where T : Microsoft.AspNetCore.Components.IComponent
+    {
+        cut.WaitForAssertion(() => Assert.Contains(cut.FindAll("button.ev-row-link"), b => b.TextContent.Contains("Take payment")));
+        var row = cut.FindAll("button.ev-row-link").First(b => b.TextContent.Contains("Take payment"));
+        await cut.InvokeAsync(() => row.Click());
+        cut.WaitForAssertion(() => Assert.NotEmpty(cut.FindAll("button.ev-paymethod")));
+    }
+
+    private static IReadOnlyList<AngleSharp.Dom.IElement> PayMethodRows<T>(IRenderedComponent<T> cut) where T : Microsoft.AspNetCore.Components.IComponent
+        => [.. cut.FindAll("button.ev-paymethod")];
+
+    private static AngleSharp.Dom.IElement PayMethodRow<T>(IRenderedComponent<T> cut, string title) where T : Microsoft.AspNetCore.Components.IComponent
+        => cut.FindAll("button.ev-paymethod").Single(b => b.TextContent.Contains(title));
+
+    private async Task ChoosePayMethodAsync<T>(IRenderedComponent<T> cut, string title) where T : Microsoft.AspNetCore.Components.IComponent
+    {
+        var row = PayMethodRow(cut, title);
+        await cut.InvokeAsync(() => row.Click());
+    }
+
+    private async Task PressPayNextAsync<T>(IRenderedComponent<T> cut) where T : Microsoft.AspNetCore.Components.IComponent
+    {
+        var dock = Services.GetRequiredService<ShellDockState>();
+        cut.WaitForAssertion(() => Assert.Contains(dock.AllKeys(), k => k.Label == "Next" && k.Enabled));
+        await cut.InvokeAsync(() => dock.AllKeys().Single(k => k.Label == "Next").OnClick.InvokeAsync());
+    }
+
     private async Task PressDockKeyAsync(IRenderedComponent<CascadingValue<Task<AuthenticationState>>> cut, string label)
     {
         var dock = Services.GetRequiredService<ShellDockState>();
@@ -1220,11 +1311,18 @@ public sealed class EventDetailPageTests : FlowOSTestContext
 
         await ConfirmPhoneAddAsync(cut);
 
-        cut.WaitForAssertion(() => Assert.Equal("250,00 ₴", cut.Find("input[name='wi-amount']").GetAttribute("value")));
+        // #8251 — «додана · не оплачено» with «Прийняти оплату ›» and «Готово» alone on the dock; the sum and the ways are the next step.
+        cut.WaitForAssertion(() => Assert.Contains("not paid · 250,00 ₴", cut.Markup));
         Assert.Equal(FlowOS.Web.Attendance.ClassPaymentSubject.Booking(booking), pay.RequestedSubject);
         var dock = Services.GetRequiredService<ShellDockState>();
-        Assert.Contains(dock.AllKeys(), k => k.Label == "Payment QR" && k.Enabled);
-        Assert.Contains(dock.AllKeys(), k => k.Label == "Cash" && k.Enabled);
+        Assert.Equal(["Done"], dock.AllKeys().Select(k => k.Label));
+
+        await OpenPayMethodAsync(cut);
+
+        Assert.Equal("250,00 ₴", cut.Find("input[name='wi-amount']").GetAttribute("value"));
+        Assert.False(PayMethodRow(cut, "QR monobank").HasAttribute("disabled"));
+        Assert.False(PayMethodRow(cut, "Cash").HasAttribute("disabled"));
+        Assert.Equal(["Cancel", "Next"], dock.AllKeys().Select(k => k.Label));
     }
 
     // A free class stops at «Added»: the booking is asked about, nothing is owed, and no amount or payment key appears.
@@ -1245,7 +1343,8 @@ public sealed class EventDetailPageTests : FlowOSTestContext
         Assert.Empty(cut.FindAll("input[name='wi-amount']"));
         var dock = Services.GetRequiredService<ShellDockState>();
         Assert.DoesNotContain(dock.AllKeys(), k => k.Label is "Payment QR" or "Cash");
-        Assert.Contains(dock.AllKeys(), k => k.Label == "Done");
+        Assert.Equal(["Done"], dock.AllKeys().Select(k => k.Label));
+        Assert.Empty(cut.FindAll("button.ev-row-link"));
     }
 
     // A number that already has an account asks no name — the account carries one — and the step does not
@@ -1341,9 +1440,11 @@ public sealed class EventDetailPageTests : FlowOSTestContext
         cut.Find("input[name='va-label']").Change("Гість 2");
         await PressDockKeyAsync(cut, "Add");
 
-        cut.WaitForAssertion(() => Assert.Equal("250,00 ₴", cut.Find("input[name='wi-amount']").GetAttribute("value")));
+        cut.WaitForAssertion(() => Assert.Contains("not paid · 250,00 ₴", cut.Markup));
         Assert.Equal(FlowOS.Web.Attendance.ClassPaymentSubjectKind.Booking, pay.RequestedSubject!.Value.Kind);
         Assert.Contains("Гість 2", cut.Find(".ev-phone-done").TextContent);
+        await OpenPayMethodAsync(cut);
+        Assert.Equal("250,00 ₴", cut.Find("input[name='wi-amount']").GetAttribute("value"));
     }
 
     // Left blank, the label defaults to the domain's own «Гість» (Client.CreateAnonymousVisitor) — never
@@ -1359,8 +1460,8 @@ public sealed class EventDetailPageTests : FlowOSTestContext
         cut.WaitForAssertion(() => Assert.Contains("Гість", cut.Find(".ev-phone-done").TextContent));
         Assert.Empty(cut.FindAll("input[name='wi-amount']"));
         var dock = Services.GetRequiredService<ShellDockState>();
-        Assert.Contains(dock.AllKeys(), k => k.Label == "Done");
-        Assert.DoesNotContain(dock.AllKeys(), k => k.Label is "Payment QR" or "Cash");
+        Assert.Equal(["Done"], dock.AllKeys().Select(k => k.Label));
+        Assert.Empty(cut.FindAll("button.ev-row-link"));
     }
 
     private sealed class FakePhoneAddClient : FlowOS.Web.Attendance.IConductorPhoneAddClient
@@ -1557,7 +1658,7 @@ public sealed class EventDetailPageTests : FlowOSTestContext
             FlowOS.BuildingBlocks.Domain.Tenancy.TenantId tenantId, Guid bookingId, string reasonCode, CancellationToken cancellationToken)
         {
             Cancelled.Add((bookingId, reasonCode));
-            return Task.FromResult(new FlowOS.Modules.Booking.Application.Queries.BookingDto(bookingId, Guid.NewGuid(), Guid.NewGuid(), "Cancelled", DateTimeOffset.UtcNow, null, DateTimeOffset.UtcNow, reasonCode));
+            return Task.FromResult(new FlowOS.Modules.Booking.Application.Queries.BookingDto(bookingId, FlowOS.Modules.Booking.Domain.ValueObjects.BookingSubjectKind.Client, Guid.NewGuid(), Guid.NewGuid(), "Cancelled", DateTimeOffset.UtcNow, null, DateTimeOffset.UtcNow, reasonCode));
         }
 
         public Task<TimeSpan> GetCancellationWindowAsync(FlowOS.BuildingBlocks.Domain.Tenancy.TenantId tenantId, CancellationToken cancellationToken)
@@ -1571,7 +1672,7 @@ public sealed class EventDetailPageTests : FlowOSTestContext
             FlowOS.BuildingBlocks.Domain.Tenancy.TenantId tenantId, Guid clientId, Guid slotId, int slotCapacity, CancellationToken cancellationToken)
         {
             CreateCount++;
-            return Task.FromResult(new FlowOS.Modules.Booking.Application.Queries.BookingDto(Guid.NewGuid(), clientId, slotId, "Confirmed", DateTimeOffset.UtcNow, DateTimeOffset.UtcNow, null, null));
+            return Task.FromResult(new FlowOS.Modules.Booking.Application.Queries.BookingDto(Guid.NewGuid(), FlowOS.Modules.Booking.Domain.ValueObjects.BookingSubjectKind.Client, clientId, slotId, "Confirmed", DateTimeOffset.UtcNow, DateTimeOffset.UtcNow, null, null));
         }
 
         public Task<FlowOS.Modules.Scheduling.Application.Queries.ClassAvailabilityDto?> GetSlotAvailabilityAsync(
@@ -3843,6 +3944,14 @@ public sealed class EventDetailPageTests : FlowOSTestContext
         // #8251 — the host's «Скасувати» step: what it sent, and the refusal the domain may answer instead.
         public List<(FlowOS.BuildingBlocks.Domain.Tenancy.TenantId? Tenant, Guid SlotId, string Reason)> CancelledClasses { get; } = [];
         public string? CancelClassRefusal { get; set; }
+        // #8251 (EventOwnerDraft) — «Відкрити запис»: the draft becomes an open class, as the handler would make it.
+        public List<(FlowOS.BuildingBlocks.Domain.Tenancy.TenantId? Tenant, Guid SlotId)> OpenedClasses { get; } = [];
+        public Task OpenClassAsync(FlowOS.BuildingBlocks.Domain.Tenancy.TenantId? tenantId, PlatformActorId actorId, Guid slotId, CancellationToken ct)
+        {
+            OpenedClasses.Add((tenantId, slotId));
+            _model = _model! with { Status = "BookingOpen" };
+            return Task.CompletedTask;
+        }
         public Task CancelClassAsync(FlowOS.BuildingBlocks.Domain.Tenancy.TenantId? tenantId, PlatformActorId actorId, Guid slotId, string reasonCode, CancellationToken ct)
         {
             if (CancelClassRefusal is { } refusal)
@@ -4187,7 +4296,7 @@ public sealed class EventDetailPageTests : FlowOSTestContext
     // заняття» for a class the host already finished. Before this fix the key never asked whether the
     // occurrence was sealed at all, so it stayed offered and enabled forever.
     [Fact]
-    public void Host_SealedClass_SeesConductedKey_Inactive()
+    public void Host_SealedClass_HasNoConductKey_AndTheDockIsWriteAndDuplicate()
     {
         var id = Guid.NewGuid();
         var tenantId = Guid.NewGuid();
@@ -4200,10 +4309,9 @@ public sealed class EventDetailPageTests : FlowOSTestContext
             .Add(p => p.SlotId, id));
 
         var dock = Services.GetRequiredService<ShellDockState>();
-        cut.WaitForAssertion(() => Assert.Contains(dock.AllKeys(), k => k.Label == "Conducted"));
-        var key = dock.AllKeys().First(k => k.Label == "Conducted");
-        Assert.False(key.Enabled);
-        Assert.DoesNotContain(dock.AllKeys(), k => k.Label == "Run the class");
+        // #8251 (EventOwnerPast) — the board's dock of a finished class is «Написати всім · Дублювати»: no permanently disabled «Проведено», and no key that would reopen a sealed roster.
+        cut.WaitForAssertion(() => Assert.Contains(dock.AllKeys(), k => k.Label == "Duplicate"));
+        Assert.Equal(["Message those booked", "Duplicate"], dock.AllKeys().Select(k => k.Label));
     }
 
     // The Closing window is roster reconciliation, not a finished class — GetRosterForSlotAsync's own
@@ -4539,7 +4647,9 @@ public sealed class EventDetailPageTests : FlowOSTestContext
 
         cut.WaitForAssertion(() => Assert.Single(_attendanceClient.AddedAnonymousVisitors));
         Assert.Equal(FlowOS.Web.Attendance.ClassPaymentSubject.WalkIn(partId), pay.RequestedSubject);
-        cut.WaitForAssertion(() => Assert.Equal("250,00 ₴", cut.Find("input[name='wi-amount']").GetAttribute("value")));
+        cut.WaitForAssertion(() => Assert.Contains("not paid · 250,00 ₴", cut.Markup));
+        await OpenPayMethodAsync(cut);
+        Assert.Equal("250,00 ₴", cut.Find("input[name='wi-amount']").GetAttribute("value"));
     }
 
     // A walk-in who has since vouched for their own presence is NOT removable — corroboration is what
@@ -4704,10 +4814,11 @@ public sealed class EventDetailPageTests : FlowOSTestContext
 
         cut.WaitForAssertion(() => Assert.Equal("250,00 ₴", cut.Find("input[name='wi-amount']").GetAttribute("value")));
         Assert.Equal(FlowOS.Web.Attendance.ClassPaymentSubject.WalkIn(part), pay.RequestedSubject);
-        var dock = Services.GetRequiredService<ShellDockState>();
-        Assert.Contains(dock.AllKeys(), k => k.Label == "Cash" && k.Enabled);
+        // #8251 (PayOnSite) — the roster's «Оплата» goes straight to «Прийняти оплату»: the ways are rows, QR is pre-chosen when the studio has a rail, and «Далі» runs it.
+        Assert.False(PayMethodRow(cut, "Cash").HasAttribute("disabled"));
+        Assert.Equal("true", PayMethodRow(cut, "QR monobank").GetAttribute("aria-checked"));
 
-        await cut.InvokeAsync(() => dock.AllKeys().Single(k => k.Label == "Payment QR").OnClick.InvokeAsync());
+        await PressPayNextAsync(cut);
 
         cut.WaitForAssertion(() => Assert.NotEmpty(cut.FindAll("svg.flow-qr-code")));
         Assert.Equal("https://pay.mbnk.biz/abc", cut.Find(".ev-qr-link").GetAttribute("href"));
@@ -4726,9 +4837,13 @@ public sealed class EventDetailPageTests : FlowOSTestContext
 
         await OpenPaymentForAsync(cut, "Богдан Лисак");
 
+        cut.WaitForAssertion(() => Assert.NotEmpty(cut.FindAll("button.ev-paymethod")));
+        Assert.False(PayMethodRow(cut, "Cash").HasAttribute("disabled"));
+        Assert.True(PayMethodRow(cut, "QR monobank").HasAttribute("disabled"));
+        // Nothing is pre-chosen when the studio has no rail (cash is never the default), so «Далі» waits for a choice.
+        Assert.DoesNotContain(PayMethodRows(cut), b => b.GetAttribute("aria-checked") == "true");
         var dock = Services.GetRequiredService<ShellDockState>();
-        cut.WaitForAssertion(() => Assert.Contains(dock.AllKeys(), k => k.Label == "Cash"));
-        Assert.DoesNotContain(dock.AllKeys(), k => k.Label == "Payment QR");
+        Assert.False(dock.AllKeys().Single(k => k.Label == "Next").Enabled);
     }
 
     // An open attempt is resumed, not re-minted: no amount field (it could only disagree with the attempt), and no
@@ -4745,8 +4860,9 @@ public sealed class EventDetailPageTests : FlowOSTestContext
         await OpenPaymentForAsync(cut, "Богдан Лисак");
 
         var dock = Services.GetRequiredService<ShellDockState>();
-        cut.WaitForAssertion(() => Assert.Contains(dock.AllKeys(), k => k.Label == "Payment QR" && k.Enabled));
-        Assert.DoesNotContain(dock.AllKeys(), k => k.Label == "Cash");
+        cut.WaitForAssertion(() => Assert.Contains(dock.AllKeys(), k => k.Label == "Next" && k.Enabled));
+        Assert.True(PayMethodRow(cut, "Cash").HasAttribute("disabled"));
+        Assert.False(PayMethodRow(cut, "QR monobank").HasAttribute("disabled"));
         Assert.Empty(cut.FindAll("input[name='wi-amount']"));
     }
 
@@ -4767,9 +4883,9 @@ public sealed class EventDetailPageTests : FlowOSTestContext
 
         await OpenPaymentForAsync(cut, "Богдан Лисак");
 
-        var dock = Services.GetRequiredService<ShellDockState>();
-        cut.WaitForAssertion(() => Assert.Contains(dock.AllKeys(), k => k.Label == "Payment QR"));
-        Assert.Equal(!checkoutOpen, dock.AllKeys().Any(k => k.Label == "Cash"));
+        cut.WaitForAssertion(() => Assert.NotEmpty(cut.FindAll("button.ev-paymethod")));
+        Assert.False(PayMethodRow(cut, "QR monobank").HasAttribute("disabled"));
+        Assert.Equal(!checkoutOpen, !PayMethodRow(cut, "Cash").HasAttribute("disabled"));
         Assert.DoesNotContain("The rest can be paid by QR.", cut.Markup);
     }
 
@@ -4804,8 +4920,7 @@ public sealed class EventDetailPageTests : FlowOSTestContext
         cut.WaitForAssertion(() => Assert.NotEmpty(cut.FindAll("input[name='wi-amount']")));
 
         cut.Find("input[name='wi-amount']").Change("300");
-        var dock = Services.GetRequiredService<ShellDockState>();
-        await cut.InvokeAsync(() => dock.AllKeys().Single(k => k.Label == "Payment QR").OnClick.InvokeAsync());
+        await PressPayNextAsync(cut);
 
         cut.WaitForAssertion(() => Assert.Contains("more than is still owed", cut.Find(".ev-phone-error").TextContent));
         Assert.Equal(30000, pay.CheckoutAmount);
@@ -4826,9 +4941,11 @@ public sealed class EventDetailPageTests : FlowOSTestContext
 
         await OpenPaymentForAsync(cut, "Богдан Лисак");
         var dock = Services.GetRequiredService<ShellDockState>();
-        cut.WaitForAssertion(() => Assert.Contains(dock.AllKeys(), k => k.Label == "Terminal" && k.Enabled));
+        cut.WaitForAssertion(() => Assert.NotEmpty(cut.FindAll("button.ev-paymethod")));
+        Assert.False(PayMethodRow(cut, "Terminal").HasAttribute("disabled"));
 
-        await cut.InvokeAsync(() => dock.AllKeys().Single(k => k.Label == "Terminal").OnClick.InvokeAsync());
+        await ChoosePayMethodAsync(cut, "Terminal");
+        await PressPayNextAsync(cut);
 
         cut.WaitForAssertion(() => Assert.Equal("intent://terminal.mono.bank/payment/start?id=abc", cut.Find(".ev-qr-link").GetAttribute("href")));
         Assert.Equal(25000, pay.TerminalChargeAmount);
@@ -4847,9 +4964,11 @@ public sealed class EventDetailPageTests : FlowOSTestContext
 
         await OpenPaymentForAsync(cut, "Богдан Лисак");
 
-        var dock = Services.GetRequiredService<ShellDockState>();
-        cut.WaitForAssertion(() => Assert.Contains(dock.AllKeys(), k => k.Label == "Cash"));
-        Assert.DoesNotContain(dock.AllKeys(), k => k.Label == "Terminal");
+        cut.WaitForAssertion(() => Assert.NotEmpty(cut.FindAll("button.ev-paymethod")));
+        Assert.False(PayMethodRow(cut, "Cash").HasAttribute("disabled"));
+        // #8251 (PayOnSite) — the board draws the terminal row inactive, «скоро · Tap to Phone», when the studio has no terminal rail.
+        Assert.True(PayMethodRow(cut, "Terminal").HasAttribute("disabled"));
+        Assert.Contains("soon", PayMethodRow(cut, "Terminal").TextContent);
     }
 
     // Same guard «Готівкою» already has: a checkout open against the order can still settle, so a second
@@ -4866,9 +4985,8 @@ public sealed class EventDetailPageTests : FlowOSTestContext
 
         await OpenPaymentForAsync(cut, "Богдан Лисак");
 
-        var dock = Services.GetRequiredService<ShellDockState>();
-        cut.WaitForAssertion(() => Assert.NotEmpty(dock.AllKeys()));
-        Assert.DoesNotContain(dock.AllKeys(), k => k.Label == "Terminal");
+        cut.WaitForAssertion(() => Assert.NotEmpty(cut.FindAll("button.ev-paymethod")));
+        Assert.True(PayMethodRow(cut, "Terminal").HasAttribute("disabled"));
     }
 
     // #6424 — the in-flight state's own bounded poll. CheckTerminalChargeStatusAsync is the internal,
@@ -4884,8 +5002,9 @@ public sealed class EventDetailPageTests : FlowOSTestContext
         var paymentId = Guid.NewGuid();
         pay.NextTerminalCharge = new FlowOS.Web.Attendance.WalkInTerminalCharge(paymentId, "intent://terminal.mono.bank/payment/start?id=abc");
         await OpenPaymentForAsync(cut, "Богдан Лисак");
-        var dock = Services.GetRequiredService<ShellDockState>();
-        await cut.InvokeAsync(() => dock.AllKeys().Single(k => k.Label == "Terminal").OnClick.InvokeAsync());
+        cut.WaitForAssertion(() => Assert.NotEmpty(cut.FindAll("button.ev-paymethod")));
+        await ChoosePayMethodAsync(cut, "Terminal");
+        await PressPayNextAsync(cut);
         cut.WaitForAssertion(() => Assert.NotEmpty(cut.FindAll(".ev-qr-link")));
         pay.TerminalStatusSequence.Enqueue("Completed");
         var detail = cut.FindComponent<FlowOS.Web.Components.Shared.EventDetail>();
@@ -4910,8 +5029,9 @@ public sealed class EventDetailPageTests : FlowOSTestContext
         var paymentId = Guid.NewGuid();
         pay.NextTerminalCharge = new FlowOS.Web.Attendance.WalkInTerminalCharge(paymentId, "intent://terminal.mono.bank/payment/start?id=abc");
         await OpenPaymentForAsync(cut, "Богдан Лисак");
-        var dock = Services.GetRequiredService<ShellDockState>();
-        await cut.InvokeAsync(() => dock.AllKeys().Single(k => k.Label == "Terminal").OnClick.InvokeAsync());
+        cut.WaitForAssertion(() => Assert.NotEmpty(cut.FindAll("button.ev-paymethod")));
+        await ChoosePayMethodAsync(cut, "Terminal");
+        await PressPayNextAsync(cut);
         cut.WaitForAssertion(() => Assert.NotEmpty(cut.FindAll(".ev-qr-link")));
         pay.TerminalStatusSequence.Enqueue("Failed");
         var detail = cut.FindComponent<FlowOS.Web.Components.Shared.EventDetail>();
@@ -4920,8 +5040,115 @@ public sealed class EventDetailPageTests : FlowOSTestContext
 
         Assert.True(stop);
         cut.WaitForAssertion(() => Assert.Empty(cut.FindAll(".ev-qr-link")));
-        cut.WaitForAssertion(() => Assert.Contains(dock.AllKeys(), k => k.Label == "Terminal"));
+        cut.WaitForAssertion(() => Assert.False(PayMethodRow(cut, "Terminal").HasAttribute("disabled")));
         Assert.Contains("bank declined", cut.Find(".ev-phone-error").TextContent);
+    }
+
+    // ── #8251 (EventStudentUnpaid) — a booked student who owes: the dock is «Сплатити · Скасувати запис», and «Перенести на інше заняття» is a ROW of the body that opens the step.
+    [Fact]
+    public async Task BookedStudentWhoOwes_HasPayAndCancelBookingOnTheDock_AndTheMoveIsARowThatOpensTheStep()
+    {
+        var id = Guid.NewGuid();
+        UseClient(new EventDetailViewModel(id, "Ранкова Hatha", Upcoming, Upcoming.AddHours(1), "My Studio", Guid.Empty, "Олена", null, 8, 4, "BookingOpen", null, 25000),
+            myBooking: Guid.NewGuid(),
+            paymentState: new BookingPaymentState(BookingPayFlow.Choice, 25000, CanPay: true, HasOutstandingDebt: true));
+        UseTransfer([]);
+
+        var cut = RenderAsStudent(id);
+
+        var dock = Services.GetRequiredService<ShellDockState>();
+        cut.WaitForAssertion(() => Assert.Contains(dock.AllKeys(), k => k.Label == PayKeyLabel));
+        Assert.Equal([PayKeyLabel, "Cancel booking"], dock.AllKeys().Select(k => k.Label));
+        Assert.Equal(DockKeyKind.Danger, dock.AllKeys().Last().Kind);
+
+        var row = cut.FindAll("button.ev-row-link").Single(b => b.TextContent.Contains("Move to another class"));
+        Assert.Contains("the payment moves with the booking", row.TextContent);
+        await cut.InvokeAsync(() => row.Click());
+
+        cut.WaitForAssertion(() => Assert.Contains(dock.AllKeys(), k => k.Label == "Back"));
+        Assert.Empty(cut.FindAll("button.ev-row-link"));
+    }
+
+    [Fact]
+    public void BookedStudent_OfAClassThatHasHappened_HasNoMoveRow()
+    {
+        var id = Guid.NewGuid();
+        UseClient(new EventDetailViewModel(id, "Ранкова Hatha", Start, Start.AddHours(1), "My Studio", Guid.Empty, "Олена", null, 8, 4, "BookingOpen", null, null),
+            myBooking: Guid.NewGuid());
+
+        var cut = RenderAsStudent(id);
+
+        // The dock rendered (the positive half), so the absence below is not an unloaded sheet.
+        var dock = Services.GetRequiredService<ShellDockState>();
+        cut.WaitForAssertion(() => Assert.NotEmpty(dock.AllKeys()));
+        Assert.Empty(cut.FindAll("button.ev-row-link"));
+    }
+
+    // ── #8251 (AddByPhoneDone / PayQr / PayQrPaid) — the QR step is «Скасувати · Поділитися посиланням»; «Скасувати» returns to the «додана» sheet, which still offers «Прийняти оплату ›».
+    private (IRenderedComponent<EventDetailPage> Cut, FakeWalkInPaymentClient Pay) ConductWithAPayableWalkIn()
+    {
+        var part = Guid.NewGuid();
+        var (cut, pay) = ConductWithWalkIns(
+            new FlowOS.Web.Attendance.WalkInRosterPayments(true, new Dictionary<Guid, long>()),
+            WalkInRow("Богдан Лисак", part));
+        pay.NextRequest = new FlowOS.Web.Attendance.WalkInPaymentState(FlowOS.Web.Attendance.WalkInPaymentKind.Payable, 25000, HasOnlineRail: true);
+        pay.NextCheckout = new FlowOS.Web.Attendance.WalkInCheckout(
+            new FlowOS.Modules.Payments.Application.Commands.OnlineCheckoutResult(
+                FlowOS.Modules.Payments.Domain.ValueObjects.PaymentProvider.Monobank, Guid.NewGuid(), null, null, "https://pay.mbnk.biz/abc"),
+            FlowOS.Web.Presentation.QrCodeSvg.Encode("https://pay.mbnk.biz/abc"));
+        return (cut, pay);
+    }
+
+    [Fact]
+    public async Task QrStep_DockIsCancelAndShare_AndCancelReturnsToTheAddedSheetThatOffersTheRowAgain()
+    {
+        var (cut, _) = ConductWithAPayableWalkIn();
+        await OpenPaymentForAsync(cut, "Богдан Лисак");
+        await PressPayNextAsync(cut);
+        cut.WaitForAssertion(() => Assert.NotEmpty(cut.FindAll("svg.flow-qr-code")));
+        var dock = Services.GetRequiredService<ShellDockState>();
+        Assert.Equal(["Cancel", "Share the link"], dock.AllKeys().Select(k => k.Label));
+
+        await cut.InvokeAsync(() => dock.AllKeys().Single(k => k.Label == "Cancel").OnClick.InvokeAsync());
+
+        cut.WaitForAssertion(() => Assert.Empty(cut.FindAll("svg.flow-qr-code")));
+        Assert.Equal(["Done"], dock.AllKeys().Select(k => k.Label));
+        Assert.Contains(cut.FindAll("button.ev-row-link"), b => b.TextContent.Contains("Take payment"));
+    }
+
+    [Fact]
+    public async Task CashIsChosenThenNext_AndTheSheetReturnsToAddedWithNothingLeftToTake()
+    {
+        var (cut, _) = ConductWithAPayableWalkIn();
+        await OpenPaymentForAsync(cut, "Богдан Лисак");
+        cut.WaitForAssertion(() => Assert.NotEmpty(cut.FindAll("button.ev-paymethod")));
+
+        await ChoosePayMethodAsync(cut, "Cash");
+        await PressPayNextAsync(cut);
+
+        cut.WaitForAssertion(() => Assert.Empty(cut.FindAll("button.ev-paymethod")));
+        Assert.NotEmpty(cut.FindAll(".ev-phone-done"));
+        Assert.Empty(cut.FindAll("button.ev-row-link"));
+        var dock = Services.GetRequiredService<ShellDockState>();
+        Assert.Equal(["Done"], dock.AllKeys().Select(k => k.Label));
+    }
+
+    [Fact]
+    public async Task PayMethod_NextWaitsForTheAmount_AndCancelFromTheRostersDoorLeavesTheStep()
+    {
+        var (cut, _) = ConductWithAPayableWalkIn();
+        await OpenPaymentForAsync(cut, "Богдан Лисак");
+        cut.WaitForAssertion(() => Assert.NotEmpty(cut.FindAll("button.ev-paymethod")));
+        var dock = Services.GetRequiredService<ShellDockState>();
+        Assert.True(dock.AllKeys().Single(k => k.Label == "Next").Enabled);
+
+        cut.Find("input[name='wi-amount']").Change("");
+        cut.WaitForAssertion(() => Assert.False(dock.AllKeys().Single(k => k.Label == "Next").Enabled));
+
+        await cut.InvokeAsync(() => dock.AllKeys().Single(k => k.Label == "Cancel").OnClick.InvokeAsync());
+
+        cut.WaitForAssertion(() => Assert.Empty(cut.FindAll("button.ev-paymethod")));
+        Assert.Empty(cut.FindAll("input[name='wi-amount']"));
     }
 
     private sealed class FakeWalkInPaymentClient : FlowOS.Web.Attendance.IWalkInPaymentClient
@@ -5388,7 +5615,8 @@ public sealed class EventDetailPageTests : FlowOSTestContext
             expectKey, dock.AllKeys().Any(k => k.Label == expectedKeyLabel)));
 
         // #8251 — the board draws a booked student's dock without «Назад»; it stays only where nothing else is offered (a class that has happened), so the dock is never empty.
-        Assert.Equal(hoursFromNow < 0, dock.AllKeys().Any(k => k.Label == "Back"));
+        // #8251 — «Перенести» is a row of the body now, so a class ahead with the window closed has nothing on the dock but «Назад».
+        Assert.Equal(!expectKey, dock.AllKeys().Any(k => k.Label == "Back"));
 
         // The window is stated ONCE, by the terms line — «free until …» while open, «no longer available» once it has
         // closed — from the same value that gates the key. A class that has begun states neither (the time-state

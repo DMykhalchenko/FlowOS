@@ -636,7 +636,7 @@ This is a source of truth for:
 ### INV-ACT-008
 - Context: Attendance — walk-in ledger credit (DEC-149)
 - Aggregate: ActOccurrence
-- Rule: A dormant walk-in (INV-ACT-007) raises no `TrustEdgeEligibilityRaised` at the seal or on a post-seal presence change, so neither the host's nor the teacher's ledger is credited for it. When it wakes, its edges become eligible again: at the seal if it woke before, via `CorroborateWalkInAfterSeal` if the walk-in confirms after, and through deferred settlement (`PendingLedgerEdges` / `ReconcileLedgerEligibilities`) if its own payment settles after the seal. Each edge is composed at most once.
+- Rule: A dormant walk-in (INV-ACT-007) raises no `TrustEdgeEligibilityRaised` at the seal or on a post-seal presence change, so neither the host's nor the teacher's ledger is credited for it. When it wakes, its edges become eligible again: at the seal if it woke before, via `CorroborateWalkInAfterSeal` if the walk-in confirms after, and through deferred settlement (`PendingLedgerEdges` / `ReconcileLedgerEligibilities`) if its own payment settles after the seal. Each edge is composed at most once, and an edge stays pending until the ledger has taken it (#8662): the seal and the self-attest handlers do not record it as composed; the composing layer does (`MarkLedgerEdgesComposed`), edge by edge, after `TrustLedger.AppendActEntry` appended it or the weight rule withheld it. An append that failed — an exception, a domain refusal — leaves the edge pending for the host's next sealed-roster reopen (`ReconcileLedgerEligibilities`). Not covered: a mark that fails after its append landed re-offers that edge, and the ledger has no idempotency key (occurrence + edge) to absorb it — a Practitioner decision.
 - Severity: High
 - Error Code: —
 
@@ -748,7 +748,7 @@ This is a source of truth for:
 
 ### INV-PAY-005
 - Context: Payments
-- Aggregate: StoredPaymentMethod (target — DEC-067, not yet implemented, #2296)
+- Aggregate: StoredPaymentMethod (DEC-067, #2296; display shape enforced by `StoredPaymentMethod.Save`, #8694, INV-PAY-027)
 - Rule: Raw PAN, CVV, and full card expiry must never be accepted as domain input or persisted — only a provider-opaque token and a masked display (brand/last4/expiry) may be stored.
 - Severity: Critical
 - Error Code: `payment_method.raw_card_data_forbidden`
@@ -885,6 +885,7 @@ This is a source of truth for:
 - Note: `RawBodyCipherText` is encrypted via `ICredentialEncryptionService` keyed to the same `ConnectionOwner` the credential itself resolves against — a wallet-creation callback's body carries the same card token `INV-PAY-010` already protects one call away, and a queue table is not a lower bar for the identical secret.
 - Note: Bounded by the replay sweep's own `MaxAge`, independent of `PaymentExpiryWorker`'s TTL — a payee that never reconnects accumulates no more than one queued row per callback kind, aged out as `Expired` rather than retried forever (mirrors INV-PAY-016's `ReconcileMonobankInvoicesCommand` bounding, #5073). The clock is set once, at first capture, and is never reset by a redelivery.
 - Note (#5887 review): a queued row is marked `Replayed` only once its payment write actually commits — a lost concurrency race on both the first attempt and its one bounded retry leaves the row `Pending` for the next sweep tick rather than recording a false success, because unlike the live handler's equivalent branch (where monobank's own redelivery or the independent status sweep is still coming) this callback is the only place the fact is held.
+- Note (#8695): a terminal row holds no body. `MarkReplayed`, `MarkExpired` and `MarkVerificationFailed` clear `RawBodyCipherText` and `XSignBase64` (to empty strings, no schema change) in the same transition — once nothing can replay a row, the ciphertext of a body that can carry the wallet card token (`INV-PAY-010`) has no purpose, and `MaxAge` bounds retries, not retention. Rows that went terminal before this change keep their ciphertext until separately cleared. Covered by `QueuedMonobankCallbackTests`.
 
 ### INV-PAY-022
 - Context: Payments (enforced in the Web composition layer — `SelfServiceBookingCheckout`, `EventDetailClient`, `BookingPage.razor`; door register in `src/Web/FlowOS.Web/Payments/BookingPaymentFlow.cs`, #6336)
@@ -922,6 +923,13 @@ This is a source of truth for:
 - Severity: Medium
 - Error Code: `payment.order_already_settled`, `payment.order_voided`, `payment.order_lapsed`, `payment.order_refunded`, `payment.order_attempt_expired`, `payment.reminder_too_soon`, `payment.reminder_requester_required`
 - Note: The 24 h interval and the "every attempt expired" refusal are the author's choices, not owner rulings - to be confirmed. The automatic sweep (`PaymentReminderSweeper`) has its own schedule and does not count against this limit. The limit is a read followed by a write, so `RemindToPayHandler` takes a per-order advisory lock (`IOrderRepository.LockSubjectAsync`) before it reads; two requests at the same moment take turns, and exactly one asks (tested against PostgreSQL, 8 concurrent requests x 3 rounds). The order is read in the host's own tenant (the tenant comes from the session), so another studio's host reaches nothing.
+
+### INV-PAY-027
+- Context: Payments (enforced — `StoredPaymentMethod.Save`, #8694; AUD-PAYM-004; the shape rule of INV-PAY-005)
+- Rule: The masked display a stored payment method is saved with is a mask, never card data: `Brand` is not blank, `Last4` is **2 to 4 characters**, and an expiry, when present, has a month 1-12 and a year 2000-2100. Anything else is refused at `Save`, before the row exists.
+- Severity: Critical
+- Error Code: `payment_method.raw_card_data_forbidden`
+- Note: Two characters is allowed on purpose: LiqPay's `sender_card_mask2` yields a two-character suffix, Monobank's `maskedPan` a four-character one, and both callers fall back to the `"0000"` placeholder when the mask is missing. The author's choice, not an owner ruling: the rule bounds length, it does not require digits, so a provider mask that ends in a non-digit still saves. Before this, only `display_last4 varchar(4)` stopped a full number, as an unhandled `DbUpdateException` after the aggregate had accepted it.
 
 ---
 

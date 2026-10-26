@@ -50,7 +50,6 @@ public sealed class DockKeyLimitGuardTests
     // SHRINK — a new screen with «Ще» is red, because that is the exemption that was removed coming back under another name.
     private static readonly string[] ScreensWithMore =
     [
-        "EventDetail.razor",
         "StudentDetail.razor",
     ];
 

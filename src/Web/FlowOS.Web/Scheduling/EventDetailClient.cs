@@ -292,6 +292,11 @@ public interface IEventDetailClient
     // class is cancelled under its tenant; a venue-less one (tenantId null) under the practitioner who owns it, the handler re-checking that. A default so a test double that does not care stays valid.
     Task CancelClassAsync(TenantId? tenantId, PlatformActorId actorId, Guid slotId, string reasonCode, CancellationToken cancellationToken)
         => throw new NotSupportedException();
+
+    // #8251 (EventOwnerDraft) — the host's «Відкрити запис» on a draft: the same OpenSlotForBookingCommand the schedule list's sheet sends, under the tenant for a studio draft and under the owning
+    // practitioner for a venue-less one (the handler re-checks the owner). A default so a test double that does not care stays valid.
+    Task OpenClassAsync(TenantId? tenantId, PlatformActorId actorId, Guid slotId, CancellationToken cancellationToken)
+        => throw new NotSupportedException();
 }
 
 public sealed class EventDetailClient : IEventDetailClient
@@ -1181,6 +1186,15 @@ public sealed class EventDetailClient : IEventDetailClient
         var handler = scope.ServiceProvider.GetRequiredService<FlowOS.Modules.Scheduling.Application.Commands.CancelSlotHandler>();
         await handler.HandleAsync(
             new FlowOS.Modules.Scheduling.Application.Commands.CancelSlotCommand(tenantId, new ScheduleSlotId(slotId), reasonCode, RequestingActorId: tenantId is null ? actorId : null),
+            cancellationToken).ConfigureAwait(false);
+    }
+
+    public async Task OpenClassAsync(TenantId? tenantId, PlatformActorId actorId, Guid slotId, CancellationToken cancellationToken)
+    {
+        await using var scope = _scopeFactory.CreateAsyncScope();
+        var handler = scope.ServiceProvider.GetRequiredService<FlowOS.Modules.Scheduling.Application.Commands.OpenSlotForBookingHandler>();
+        await handler.HandleAsync(
+            new FlowOS.Modules.Scheduling.Application.Commands.OpenSlotForBookingCommand(tenantId, new ScheduleSlotId(slotId), tenantId is null ? actorId : null),
             cancellationToken).ConfigureAwait(false);
     }
 }
