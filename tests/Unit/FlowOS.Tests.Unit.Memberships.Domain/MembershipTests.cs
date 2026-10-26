@@ -63,15 +63,17 @@ public sealed class MembershipTests
     [Fact]
     public void Create_ZeroVisits_Throws()
     {
-        Assert.Throws<InvalidOperationException>(() =>
+        var ex = Assert.Throws<InvalidOperationException>(() =>
             Membership.Create(Tenant, Client, "Plan", 0, Now, Future));
+        Assert.Equal("membership.visits_invalid", ex.Message);
     }
 
     [Fact]
     public void Create_InvalidPeriod_Throws()
     {
-        Assert.Throws<InvalidOperationException>(() =>
+        var ex = Assert.Throws<InvalidOperationException>(() =>
             Membership.Create(Tenant, Client, "Plan", 5, Future, Now));
+        Assert.Equal("membership.invalid_validity_period", ex.Message);
     }
 
     // ── PurchasedAt (#3744) ──────────────────────────────────────────────
@@ -149,8 +151,9 @@ public sealed class MembershipTests
         var m = Active(visits: 1);
         m.TryConsumeVisit(Guid.NewGuid(), Guid.NewGuid(), Today, Now);
 
-        Assert.Throws<InvalidOperationException>(() =>
+        var ex = Assert.Throws<InvalidOperationException>(() =>
             m.TryConsumeVisit(Guid.NewGuid(), Guid.NewGuid(), Today, Now));
+        Assert.Equal("membership.visits_exhausted", ex.Message);
     }
 
     [Fact]
@@ -183,8 +186,9 @@ public sealed class MembershipTests
     {
         var m = Membership.Create(Tenant, Client, "Old", 5, Now.AddDays(-10), Now.AddDays(-1));
 
-        Assert.Throws<InvalidOperationException>(() =>
+        var ex = Assert.Throws<InvalidOperationException>(() =>
             m.TryConsumeVisit(Guid.NewGuid(), Guid.NewGuid(), Today, Now));
+        Assert.Equal("membership.expired", ex.Message);
     }
 
     [Fact]
@@ -193,8 +197,24 @@ public sealed class MembershipTests
         var m = Active();
         m.Suspend("admin_action");
 
-        Assert.Throws<InvalidOperationException>(() =>
+        var ex = Assert.Throws<InvalidOperationException>(() =>
             m.TryConsumeVisit(Guid.NewGuid(), Guid.NewGuid(), Today, Now));
+        Assert.Equal("membership.inactive", ex.Message);
+    }
+
+    // The status arm of `Status == Expired || studioDate > ValidUntilDate`: the window is still open, so only
+    // the status can refuse. Without it the date arm alone would pass every other test in this file.
+    [Fact]
+    public void TryConsumeVisit_StatusExpiredWhileTheWindowIsStillOpen_Throws()
+    {
+        var m = Active();
+        m.MarkExpired(Now);
+
+        var ex = Assert.Throws<InvalidOperationException>(() =>
+            m.TryConsumeVisit(Guid.NewGuid(), Guid.NewGuid(), Today, Now));
+        Assert.Equal("membership.expired", ex.Message);
+        Assert.Equal(5, m.RemainingVisits);
+        Assert.Empty(m.ConsumedVisits);
     }
 
     // ── Unlimited ────────────────────────────────────────────────────────
@@ -231,8 +251,9 @@ public sealed class MembershipTests
     {
         var m = Membership.Create(Tenant, Client, "Unlimited", 0, Now.AddDays(-10), Now.AddDays(-1), isUnlimited: true);
 
-        Assert.Throws<InvalidOperationException>(() =>
+        var ex = Assert.Throws<InvalidOperationException>(() =>
             m.TryConsumeVisit(Guid.NewGuid(), Guid.NewGuid(), Today, Now));
+        Assert.Equal("membership.expired", ex.Message);
     }
 
     [Fact]
@@ -241,8 +262,9 @@ public sealed class MembershipTests
         var m = Unlimited();
         m.Suspend("admin_action");
 
-        Assert.Throws<InvalidOperationException>(() =>
+        var ex = Assert.Throws<InvalidOperationException>(() =>
             m.TryConsumeVisit(Guid.NewGuid(), Guid.NewGuid(), Today, Now));
+        Assert.Equal("membership.inactive", ex.Message);
     }
 
     [Fact]
@@ -274,13 +296,29 @@ public sealed class MembershipTests
         Assert.Single(m.DomainEvents.OfType<MembershipSuspended>());
     }
 
+    // ArgumentException today, like every other blank-string guard in this aggregate; whether these sites become
+    // domain errors is AUD-MEMB-004's decision, and its fix changes this assertion with the rest.
+    [Theory]
+    [InlineData("")]
+    [InlineData("   ")]
+    public void Suspend_BlankReason_Throws_AndLeavesTheMembershipActive(string reason)
+    {
+        var m = Active();
+
+        Assert.Throws<ArgumentException>(() => m.Suspend(reason));
+
+        Assert.Equal(MembershipStatus.Active, m.Status);
+        Assert.Empty(m.DomainEvents.OfType<MembershipSuspended>());
+    }
+
     [Fact]
     public void Suspend_ExpiredMembership_Throws()
     {
         var m = Active();
         m.MarkExpired(Now);
 
-        Assert.Throws<InvalidOperationException>(() => m.Suspend("reason"));
+        var ex = Assert.Throws<InvalidOperationException>(() => m.Suspend("reason"));
+        Assert.Equal("membership.already_expired", ex.Message);
     }
 
     // ── UpdateDetails (#1414) ────────────────────────────────────────────
@@ -489,8 +527,9 @@ public sealed class MembershipTests
     {
         var m = SoldUntil20August();
 
-        Assert.Throws<InvalidOperationException>(() =>
+        var ex = Assert.Throws<InvalidOperationException>(() =>
             m.TryConsumeVisit(Guid.NewGuid(), Guid.NewGuid(), LastDay.AddDays(1), Now));
+        Assert.Equal("membership.expired", ex.Message);
     }
 
     // A one-day pass. The instant comparison rejected this outright (both ends land on the same midnight,
@@ -575,10 +614,11 @@ public sealed class MembershipTests
     [Fact]
     public void Create_EndDateBeforeStartDate_Throws()
     {
-        Assert.Throws<InvalidOperationException>(() => Membership.Create(
+        var ex = Assert.Throws<InvalidOperationException>(() => Membership.Create(
             Tenant, Client, "Backwards", 5,
             new DateTimeOffset(2026, 8, 20, 0, 0, 0, TimeSpan.Zero),
             new DateTimeOffset(2026, 8, 19, 0, 0, 0, TimeSpan.Zero)));
+        Assert.Equal("membership.invalid_validity_period", ex.Message);
     }
 
     // ── #6770 ────────────────────────────────────────────────────────────

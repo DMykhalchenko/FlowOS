@@ -1,3 +1,4 @@
+using FlowOS.BuildingBlocks.Application.Pagination;
 using FlowOS.BuildingBlocks.Domain.Platform;
 using FlowOS.BuildingBlocks.Domain.Tenancy;
 using FlowOS.Modules.Booking.Application.Commands;
@@ -561,5 +562,213 @@ public sealed class MembershipApplicationTests
         Assert.Equal("Active", expiredDto.Status);
         Assert.False(expiredDto.IsCurrentlyValid);
         Assert.True(validDto.IsCurrentlyValid);
+    }
+
+    // ── Tenant isolation and plan handlers (AUD-MEMB matrix M26) ────────
+
+    private static readonly DateOnly Today = DateOnly.FromDateTime(Now.UtcDateTime);
+
+    [Fact]
+    public async Task SuspendMembership_WrongTenant_NotFound_AndTheMembershipStaysActive()
+    {
+        var repo = new FakeMembershipRepository();
+        var m = await ActiveMembershipAsync(repo);
+
+        var ex = await Assert.ThrowsAsync<InvalidOperationException>(() =>
+            new SuspendMembershipHandler(repo).HandleAsync(
+                new SuspendMembershipCommand(TenantId.New(), m.Id, "reason"), CancellationToken.None));
+
+        Assert.Equal("membership.not_found", ex.Message);
+        Assert.Equal(MembershipStatus.Active, m.Status);
+    }
+
+    [Fact]
+    public async Task ConsumeVisit_WrongTenant_NotFound_AndTheBalanceIsUntouched()
+    {
+        var repo = new FakeMembershipRepository();
+        var m = await ActiveMembershipAsync(repo, visits: 3);
+
+        var ex = await Assert.ThrowsAsync<InvalidOperationException>(() =>
+            new ConsumeVisitHandler(repo).HandleAsync(
+                new ConsumeVisitCommand(TenantId.New(), m.Id, Guid.NewGuid(), Guid.NewGuid(), Today),
+                CancellationToken.None));
+
+        Assert.Equal("membership.not_found", ex.Message);
+        Assert.Equal(3, m.RemainingVisits);
+        Assert.Empty(m.ConsumedVisits);
+    }
+
+    [Fact]
+    public async Task ConsumeVisit_UnknownMembership_NotFound()
+    {
+        var ex = await Assert.ThrowsAsync<InvalidOperationException>(() =>
+            new ConsumeVisitHandler(new FakeMembershipRepository()).HandleAsync(
+                new ConsumeVisitCommand(Tenant, MembershipId.New(), Guid.NewGuid(), Guid.NewGuid(), Today),
+                CancellationToken.None));
+
+        Assert.Equal("membership.not_found", ex.Message);
+    }
+
+    [Fact]
+    public async Task GetClientMemberships_NeverReturnsAnotherTenantsMembership()
+    {
+        var repo = new FakeMembershipRepository();
+        var mine = await ActiveMembershipAsync(repo);
+        var other = TenantId.New();
+        await repo.AddAsync(Membership.Create(other, Client, "Elsewhere", 5, Now.AddDays(-1), Now.AddMonths(1)), CancellationToken.None);
+
+        var result = await new GetClientMembershipsQueryHandler(repo).HandleAsync(
+            new GetClientMembershipsQuery(Tenant, Client, PageRequest.Of(1, 10)), CancellationToken.None);
+
+        Assert.Equal(mine.Id.Value, Assert.Single(result.Items).Id);
+        Assert.Equal(1, result.TotalCount);
+    }
+
+    [Fact]
+    public async Task GetTenantMembershipsInWindow_NeverReturnsAnotherTenantsMembership()
+    {
+        var repo = new FakeMembershipRepository();
+        var mine = await ActiveMembershipAsync(repo);
+        await repo.AddAsync(
+            Membership.Create(TenantId.New(), Client, "Elsewhere", 5, Now.AddDays(-1), Now.AddMonths(1)), CancellationToken.None);
+
+        var result = await new GetTenantMembershipsInWindowQueryHandler(repo).HandleAsync(
+            new GetTenantMembershipsInWindowQuery(Tenant, Now, Now.AddMonths(2)), CancellationToken.None);
+
+        Assert.Equal(mine.Id.Value, Assert.Single(result).Id);
+    }
+
+    private static async Task<MembershipPlan> StoredPlanAsync(IMembershipPlanRepository plans, TenantId tenant, string name = "8 занять")
+    {
+        var plan = MembershipPlan.Create(tenant, name, 8, false, 30, 120_000);
+        await plans.AddAsync(plan, CancellationToken.None);
+        return plan;
+    }
+
+    [Fact]
+    public async Task CreateMembershipPlan_ValidInput_ReturnsAnActivePlan()
+    {
+        var plans = new FakeMembershipPlanRepository();
+
+        var dto = await new CreateMembershipPlanHandler(plans).HandleAsync(
+            new CreateMembershipPlanCommand(Tenant, "8 занять", 8, false, 30, 120_000), CancellationToken.None);
+
+        Assert.True(dto.IsActive);
+        Assert.Equal(120_000, dto.PriceKopecks);
+        Assert.Equal(30, dto.ValidityDays);
+        Assert.False(dto.CoversIndividualSessions);
+        Assert.Equal(dto.Id, Assert.Single(await plans.GetAllAsync(Tenant, CancellationToken.None)).Id.Value);
+    }
+
+    [Fact]
+    public async Task CreateMembershipPlan_NonPositivePrice_ThrowsAndStoresNothing()
+    {
+        var plans = new FakeMembershipPlanRepository();
+
+        var ex = await Assert.ThrowsAsync<InvalidOperationException>(() =>
+            new CreateMembershipPlanHandler(plans).HandleAsync(
+                new CreateMembershipPlanCommand(Tenant, "Free", 8, false, 30, 0), CancellationToken.None));
+
+        Assert.Equal("membership.plan_price_invalid", ex.Message);
+        Assert.Empty(await plans.GetAllAsync(Tenant, CancellationToken.None));
+    }
+
+    [Fact]
+    public async Task UpdateMembershipPlan_ExistingPlan_AppliesTheNewTerms()
+    {
+        var plans = new FakeMembershipPlanRepository();
+        var plan = await StoredPlanAsync(plans, Tenant);
+
+        var dto = await new UpdateMembershipPlanHandler(plans).HandleAsync(
+            new UpdateMembershipPlanCommand(Tenant, plan.Id, "12 занять", 12, false, 60, 150_000, true), CancellationToken.None);
+
+        Assert.Equal("12 занять", dto.Name);
+        Assert.Equal(12, dto.VisitCount);
+        Assert.Equal(150_000, dto.PriceKopecks);
+        Assert.True(dto.CoversIndividualSessions);
+    }
+
+    [Fact]
+    public async Task UpdateMembershipPlan_UnknownPlan_NotFound()
+    {
+        var ex = await Assert.ThrowsAsync<InvalidOperationException>(() =>
+            new UpdateMembershipPlanHandler(new FakeMembershipPlanRepository()).HandleAsync(
+                new UpdateMembershipPlanCommand(Tenant, MembershipPlanId.New(), "Plan", 8, false, 30, 100, false),
+                CancellationToken.None));
+
+        Assert.Equal("membership.plan_not_found", ex.Message);
+    }
+
+    [Fact]
+    public async Task UpdateMembershipPlan_WrongTenant_NotFound_AndThePlanIsUntouched()
+    {
+        var plans = new FakeMembershipPlanRepository();
+        var plan = await StoredPlanAsync(plans, Tenant);
+
+        var ex = await Assert.ThrowsAsync<InvalidOperationException>(() =>
+            new UpdateMembershipPlanHandler(plans).HandleAsync(
+                new UpdateMembershipPlanCommand(TenantId.New(), plan.Id, "Hijacked", 99, false, 30, 1, false),
+                CancellationToken.None));
+
+        Assert.Equal("membership.plan_not_found", ex.Message);
+        Assert.Equal("8 занять", plan.Name);
+        Assert.Equal(120_000, plan.PriceKopecks);
+    }
+
+    [Fact]
+    public async Task SetMembershipPlanActive_TogglesTheFlagBothWays()
+    {
+        var plans = new FakeMembershipPlanRepository();
+        var plan = await StoredPlanAsync(plans, Tenant);
+        var handler = new SetMembershipPlanActiveHandler(plans);
+
+        var withdrawn = await handler.HandleAsync(new SetMembershipPlanActiveCommand(Tenant, plan.Id, false), CancellationToken.None);
+        var restored = await handler.HandleAsync(new SetMembershipPlanActiveCommand(Tenant, plan.Id, true), CancellationToken.None);
+
+        Assert.False(withdrawn.IsActive);
+        Assert.True(restored.IsActive);
+    }
+
+    [Fact]
+    public async Task SetMembershipPlanActive_UnknownPlan_NotFound()
+    {
+        var ex = await Assert.ThrowsAsync<InvalidOperationException>(() =>
+            new SetMembershipPlanActiveHandler(new FakeMembershipPlanRepository()).HandleAsync(
+                new SetMembershipPlanActiveCommand(Tenant, MembershipPlanId.New(), false), CancellationToken.None));
+
+        Assert.Equal("membership.plan_not_found", ex.Message);
+    }
+
+    [Fact]
+    public async Task SetMembershipPlanActive_WrongTenant_NotFound_AndThePlanStaysOnSale()
+    {
+        var plans = new FakeMembershipPlanRepository();
+        var plan = await StoredPlanAsync(plans, Tenant);
+
+        var ex = await Assert.ThrowsAsync<InvalidOperationException>(() =>
+            new SetMembershipPlanActiveHandler(plans).HandleAsync(
+                new SetMembershipPlanActiveCommand(TenantId.New(), plan.Id, false), CancellationToken.None));
+
+        Assert.Equal("membership.plan_not_found", ex.Message);
+        Assert.True(plan.IsActive);
+    }
+
+    [Fact]
+    public async Task GetMembershipPlans_ReturnsOnlyTheCallersTenant_ActiveOnlyOrAll()
+    {
+        var plans = new FakeMembershipPlanRepository();
+        var onSale = await StoredPlanAsync(plans, Tenant, "On sale");
+        var withdrawn = await StoredPlanAsync(plans, Tenant, "Withdrawn");
+        withdrawn.Deactivate();
+        await StoredPlanAsync(plans, TenantId.New(), "Elsewhere");
+        var handler = new GetMembershipPlansHandler(plans);
+
+        var storefront = await handler.HandleAsync(new GetMembershipPlansQuery(Tenant), CancellationToken.None);
+        var admin = await handler.HandleAsync(new GetMembershipPlansQuery(Tenant, ActiveOnly: false), CancellationToken.None);
+
+        Assert.Equal(onSale.Id.Value, Assert.Single(storefront).Id);
+        Assert.Equal(
+            new[] { onSale.Id.Value, withdrawn.Id.Value }.Order(),
+            admin.Select(p => p.Id).Order());
     }
 }
