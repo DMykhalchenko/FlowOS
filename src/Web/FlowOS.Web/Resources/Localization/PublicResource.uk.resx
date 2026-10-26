@@ -6657,4 +6657,61 @@
   <data name="Feed.ClientsMarkMembershipGlyph" xml:space="preserve">
     <value>А</value>
   </data>
+  <data name="Detail.RescheduleRow" xml:space="preserve">
+    <value>Перенести на інше заняття</value>
+  </data>
+  <data name="Detail.RescheduleRowHint" xml:space="preserve">
+    <value>оплата перейде разом із записом</value>
+  </data>
+  <data name="Detail.PayUnpaid" xml:space="preserve">
+    <value>не оплачено · {0}</value>
+  </data>
+  <data name="Detail.PayAccept" xml:space="preserve">
+    <value>Прийняти оплату</value>
+  </data>
+  <data name="Detail.PayAcceptMethods" xml:space="preserve">
+    <value>QR monobank · готівка</value>
+  </data>
+  <data name="Detail.PayMethod.How" xml:space="preserve">
+    <value>Як</value>
+  </data>
+  <data name="Detail.PayMethod.Qr" xml:space="preserve">
+    <value>QR monobank</value>
+  </data>
+  <data name="Detail.PayMethod.QrHint" xml:space="preserve">
+    <value>учень сканує камерою телефона</value>
+  </data>
+  <data name="Detail.PayMethod.Terminal" xml:space="preserve">
+    <value>Термінал на телефоні</value>
+  </data>
+  <data name="Detail.PayMethod.TerminalHint" xml:space="preserve">
+    <value>Terminal by mono на цьому телефоні</value>
+  </data>
+  <data name="Detail.PayMethod.TerminalSoon" xml:space="preserve">
+    <value>скоро · Tap to Phone</value>
+  </data>
+  <data name="Detail.PayMethod.Cash" xml:space="preserve">
+    <value>Готівка</value>
+  </data>
+  <data name="Detail.PayMethod.CashHint" xml:space="preserve">
+    <value>відмітити отримано</value>
+  </data>
+  <data name="Detail.PayCancel" xml:space="preserve">
+    <value>Скасувати</value>
+  </data>
+  <data name="Detail.PayNext" xml:space="preserve">
+    <value>Далі</value>
+  </data>
+  <data name="Detail.WalkInPay.Share" xml:space="preserve">
+    <value>Поділитися посиланням</value>
+  </data>
+  <data name="Detail.DraftEyebrow" xml:space="preserve">
+    <value>Чернетка · бачите лише ви</value>
+  </data>
+  <data name="Detail.DraftPlate" xml:space="preserve">
+    <value>Запис закрито — заняття не опубліковане. Учні його не бачать.</value>
+  </data>
+  <data name="Detail.OpenBooking" xml:space="preserve">
+    <value>Відкрити запис</value>
+  </data>
 </root>
