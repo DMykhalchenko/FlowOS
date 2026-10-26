@@ -40,6 +40,7 @@
 @using System.Globalization
 @using FlowOS.Web.Components.Shared
 @using FlowOS.Web.Localization
+@using FlowOS.Web.Payments
 @using FlowOS.Web.Pricing
 @using Microsoft.Extensions.Options
 @inject IStringLocalizer<PublicResource> Localizer
@@ -307,13 +308,14 @@
     // currency we do not have a symbol for.
     private static string FormatAmount(PricingPlanOption plan)
     {
+        if (string.Equals(plan.Currency, "UAH", StringComparison.OrdinalIgnoreCase))
+            return PublicPriceDisplay.Format((long)decimal.Round(plan.Amount!.Value * 100m));
+
         var amount = plan.Amount!.Value.ToString(
             plan.Amount.Value == decimal.Truncate(plan.Amount.Value) ? "N0" : "N2",
             CultureInfo.CurrentCulture);
 
-        return string.Equals(plan.Currency, "UAH", StringComparison.OrdinalIgnoreCase)
-            ? $"{amount} ₴"
-            : $"{amount} {plan.Currency}";
+        return $"{amount} {plan.Currency}";
     }
 
     // An unrecognised period renders nothing rather than echoing raw config at a user.

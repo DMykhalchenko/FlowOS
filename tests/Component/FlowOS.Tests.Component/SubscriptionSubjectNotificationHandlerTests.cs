@@ -110,7 +110,7 @@ public sealed class SubscriptionSubjectNotificationHandlerTests
         Assert.Contains(attempted, a => a.Channel == NotificationChannel.Telegram);
         Assert.Contains(attempted, a => a.Channel == NotificationChannel.InApp);
         Assert.All(attempted, a => Assert.Equal("2", a.Parameters["DunningAttempt"]));
-        Assert.All(attempted, a => Assert.Equal("1500 ₴", a.Parameters["Price"]));
+        Assert.All(attempted, a => Assert.Equal("1\u00A0500\u00A0₴", a.Parameters["Price"]));
         Assert.All(attempted, a => Assert.Equal("/admin/settings?active=subscription", a.Parameters[NotificationParameterKeys.TargetRoute]));
     }
 

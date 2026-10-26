@@ -321,7 +321,7 @@ public sealed class StudioClassesPageTests : FlowOSTestContext
         var cut = RenderPage(Slot(OpenId, capacity: 10, booked: 3, PublicClassStatus.Open, priceKopecks: 88_800));
 
         cut.WaitForAssertion(() => Assert.Single(cut.FindAll(".cls-card .fef-price")));
-        Assert.Contains("888 ₴", cut.Markup);
+        Assert.Contains("888\u00A0₴", cut.Markup);
         Assert.Empty(cut.FindAll(".fef-price--free"));
     }
 
@@ -511,7 +511,7 @@ public sealed class StudioClassesPageTests : FlowOSTestContext
 
         cut.WaitForAssertion(() => Assert.Single(cut.FindAll(".cls-trial-line")));
         // #5594 — the amount, previously never shown anywhere on this mark.
-        Assert.Contains("First class — 200 ₴", cut.Markup);
+        Assert.Contains("First class — 200\u00A0₴", cut.Markup);
     }
 
     // #5594 — proves the mark is list-level, not per-card: three priced slots still produce exactly
@@ -596,7 +596,7 @@ public sealed class StudioClassesPageTests : FlowOSTestContext
         var cut = RenderPageWithHead(Slot(OpenId, capacity: 10, booked: 3, PublicClassStatus.Open, priceKopecks: 88_800));
 
         cut.WaitForAssertion(() => Assert.NotNull(ServiceList(cut)));
-        Assert.Contains("888 ₴", cut.Markup);
+        Assert.Contains("888\u00A0₴", cut.Markup);
 
         var offers = ServiceList(cut)!.Value
             .GetProperty("itemListElement").EnumerateArray().Single()
@@ -835,7 +835,7 @@ public sealed class StudioClassesPageTests : FlowOSTestContext
         SwitchTo(cut, 0); // Week
 
         cut.WaitForAssertion(() => Assert.Single(cut.FindAll(".cls-week-row .cls-price")));
-        Assert.Contains("888 ₴", cut.Markup);
+        Assert.Contains("888\u00A0₴", cut.Markup);
     }
 
     [Fact]
