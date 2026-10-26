@@ -2583,6 +2583,9 @@ Submitted: {SubmittedAt}</value>
   <data name="Wizard.Quota.Pro" xml:space="preserve">
     <value>Pro — no limit. Offline — always no limit.</value>
   </data>
+  <data name="Wizard.Quota.Activate" xml:space="preserve">
+    <value>Activate Pro</value>
+  </data>
   <data name="Wizard.Premises.Eyebrow" xml:space="preserve">
     <value>New premises</value>
   </data>

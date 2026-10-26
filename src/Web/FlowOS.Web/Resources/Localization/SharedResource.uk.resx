@@ -2556,6 +2556,9 @@ Email: {Email}
   <data name="Wizard.Quota.Pro" xml:space="preserve">
     <value>Pro — без ліміту. Офлайн — завжди без ліміту.</value>
   </data>
+  <data name="Wizard.Quota.Activate" xml:space="preserve">
+    <value>Активувати Pro</value>
+  </data>
   <data name="Wizard.Premises.Eyebrow" xml:space="preserve">
     <value>Нове приміщення</value>
   </data>
