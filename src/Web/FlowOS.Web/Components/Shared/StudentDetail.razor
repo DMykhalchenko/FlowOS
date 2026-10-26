@@ -148,6 +148,19 @@
                 </div>
             }
         </div>
+        @* #8251 — what used to be dock keys: the card's own rows under the history, the rare destructive one LAST below a hairline
+           (the StudentCardEdit grammar). Neither fires on the first press that matters: «Прибрати» only opens its confirmation step. *@
+        <div class="sd-acts">
+            @if (!IsWelcomed)
+            {
+                <button type="button" class="sd-act" disabled="@_busy" @onclick="GreetAsync">
+                    <span class="sd-act-label">@Localizer["NewStudents.Greet"].Value</span>
+                </button>
+            }
+            <button type="button" class="sd-act sd-act--danger" disabled="@_busy" @onclick="OpenSeverConfirmation">
+                <span class="sd-act-label">@Localizer["NewStudents.Sever"].Value</span>
+            </button>
+        </div>
     }
     @if (_notice is not null && _step != Step.ConfirmSever)
     {
@@ -155,26 +168,7 @@
     }
 </div>
 
-@* «Ще» — the actions that do not fit the three-key dock (DockKeyLimit.Cap); a sheet lists them. *@
-@if (_moreKeys is not null)
-{
-    <DockMoreSheet Keys="_moreKeys" OnClose="CloseMoreKeys" />
-}
-
 @code {
-    private IReadOnlyList<DockKey>? _moreKeys;
-
-    private void OpenMoreKeys(IReadOnlyList<DockKey> more)
-    {
-        _moreKeys = more;
-        StateHasChanged();
-    }
-
-    private void CloseMoreKeys()
-    {
-        _moreKeys = null;
-    }
-
     private int _dockToken;
     [Parameter, EditorRequired] public NewStudentFeedItem Student { get; set; } = default!;
     [Parameter] public bool IsWelcomed { get; set; }
@@ -264,15 +258,12 @@
     private string FormatHistoryDetail(EnrichedBookingDto booking) =>
         StudioTime.ToDisplay(booking.StartUtc).ToString("d MMM · HH:mm");
 
-    // «Привітати» lives on the dock only while the student hasn't been greeted yet — an
-    // already-welcomed row (tapped from the welcomed history bucket) is close-only, matching
-    // EventDetail's precedent (a key never acts on state that no longer applies).
+    // «Привітати» is a row only while the student hasn't been greeted yet — an already-welcomed row (tapped from the
+    // welcomed history bucket) has none (an action never offers itself on state that no longer applies).
     //
     // «Прибрати» is offered in BOTH states — unlike Greet, severing isn't gated on welcome status
     // (TeacherStudentEdge.Sever() itself carries no refusal guard once the edge exists, and it always
-    // does here: the row is loaded from a real edge). It never shares "check"/"back-arrow" with the
-    // keys beside it — a destructive key takes its own glyph (component-canon §6b, EventDetail's own
-    // «Скасувати» precedent).
+    // does here: the row is loaded from a real edge).
     private void RefreshDock()
     {
         // While the confirmation step is up it owns the dock (FlowConfirmStep); entering ours would take it away.
@@ -294,21 +285,18 @@
             return;
         }
 
+        // THE DOCK IS THE BOARD'S (StudentCard, #8251): «Назад · Записати», and nothing behind «Ще». «Привітати» and «Прибрати» are
+        // rows of the card (the board draws neither — `нет доски: StudentCard · дії · StudentDetail.razor`); «Прибрати» is the last row
+        // and only opens its confirmation step. «Записати на план» is absent, not disabled, while the student has revoked the
+        // channel — the open-TeacherStudentEdge rule is the aggregate's refusal (IEnrollmentClient composes it) and a key never
+        // offers what the domain would refuse (#6592).
         var keys = new List<DockKey> { DockKey.Exit(Localizer, EventCallback.Factory.Create(this, CloseAsync)) };
-        if (!IsWelcomed)
-            keys.Add(new DockKey(Localizer["NewStudents.Greet"].Value, "check", EventCallback.Factory.Create(this, GreetAsync), DockKeyKind.Primary, Enabled: !_busy));
-        // #6592 — the open-TeacherStudentEdge rule is the aggregate's refusal (IEnrollmentClient composes it),
-        // so the key is ABSENT, not disabled, while the student has revoked the channel — a key never offers
-        // what the domain would refuse.
         if (Student.ChannelOpen)
             keys.Add(new DockKey(Localizer["NewStudents.EnrolPlan"].Value, "content", EventCallback.Factory.Create(this, OpenEnrolStepAsync), Enabled: !_busy));
-        // D41-F6a: this key only OPENS the step, so it is an ordinary key; the destructive one lives in FlowConfirmStep.
-        keys.Add(new DockKey(Localizer["NewStudents.Sever"].Value, "remove", EventCallback.Factory.Create(this, OpenSeverConfirmation),
-                             Enabled: !_busy, Role: DockRoles.ConfirmOpener));
 
         _dockToken = Dock.Enter(new DockContext(
             OnSave: EventCallback.Empty, SaveLabel: string.Empty,
-            OnClose: () => { }, CloseLabel: string.Empty, Keys: DockKeyLimit.Cap(keys, Localizer["Dock.More"].Value, OpenMoreKeys)));
+            OnClose: () => { }, CloseLabel: string.Empty, Keys: keys));
     }
 
     private async Task OpenEnrolStepAsync()

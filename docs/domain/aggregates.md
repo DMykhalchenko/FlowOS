@@ -275,6 +275,7 @@ Scope is pragmatic DDD for a modular monolith with tenant-aware behavior.
 - Invariants:
   - one active waitlist entry per client-slot policy
   - promotion order follows configured rule
+  - a client with an active booking for the slot does not join its queue (`booking.duplicate_active_booking`, INV-BKG-007, #8667)
 - Behaviors:
   - add to waitlist
   - promote from waitlist

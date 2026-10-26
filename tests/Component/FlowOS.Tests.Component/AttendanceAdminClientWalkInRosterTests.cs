@@ -101,6 +101,25 @@ public sealed class AttendanceAdminClientWalkInRosterTests
         Assert.True(row.IsRemovableWalkIn);
     }
 
+    // #7480 — a practitioner's class in a rented hall is booked by the student's own actor under the hall's tenant. The roster
+    // lists that student as a booked part by the actor, and the studio is given no name: it holds no CRM record of them.
+    [Fact]
+    public async Task ARentedHallBooking_IsABookedPartByTheActor_WithNoNameAndNoCrmLookup()
+    {
+        var h = new Harness();
+        var student = PlatformActorId.New();
+        h.AddRentedBooking(student);
+
+        var roster = await h.Client.GetRosterForSlotAsync(Tenant.Value, h.SlotId, CancellationToken.None);
+
+        var row = Assert.Single(roster.Rows, r => r.Role == ActRole.Student);
+        Assert.Equal(student.Value, row.ActorId);
+        Assert.Equal(string.Empty, row.DisplayName);
+        Assert.Equal(h.BookingId, row.BookingId);
+        Assert.Empty(roster.UnlinkedStudents);
+        await h.Crm.DidNotReceiveWithAnyArgs().GetClientAsync(default, default, default);
+    }
+
     private sealed class Harness
     {
         private readonly ActOccurrence _occurrence;
@@ -108,6 +127,7 @@ public sealed class AttendanceAdminClientWalkInRosterTests
         private readonly ICrmAdminClient _crm = Substitute.For<ICrmAdminClient>();
         private readonly TrustSubjectRef _host = TrustSubjectRef.From(PlatformActorId.New());
 
+        public ICrmAdminClient Crm => _crm;
         public Guid SlotId { get; }
         public Guid BookingId { get; private set; }
         public AttendanceAdminClient Client { get; }
@@ -163,6 +183,17 @@ public sealed class AttendanceAdminClientWalkInRosterTests
             var booking = Booking.CreateForWalkIn(
                 Tenant, new BookingClientId(clientId), new BookingSlotId(SlotId), tenantSuspended: false, bookerIsSlotInstructor: false,
                 slotStatusIsBookingOpen: true, DateTimeOffset.UtcNow);
+            booking.Confirm(remainingCapacity: 5, duplicateActiveBooking: false);
+            BookingId = booking.Id.Value;
+            _bookings.Add(BookingDto.From(booking));
+        }
+
+        public void AddRentedBooking(PlatformActorId student)
+        {
+            var booking = Booking.CreateForActorOnTenantSlot(
+                student, Tenant, new BookingSlotId(SlotId), slotOwnerIsPractitioner: true, bookerIsSlotInstructor: false,
+                slotStatusIsBookingOpen: true, slotStartUtc: new DateTimeOffset(2030, 1, 7, 10, 0, 0, TimeSpan.Zero),
+                nowUtc: new DateTimeOffset(2030, 1, 5, 10, 0, 0, TimeSpan.Zero));
             booking.Confirm(remainingCapacity: 5, duplicateActiveBooking: false);
             BookingId = booking.Id.Value;
             _bookings.Add(BookingDto.From(booking));

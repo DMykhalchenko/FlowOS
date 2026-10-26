@@ -70,7 +70,9 @@ public sealed class ConfirmTerminalChargeHandler
     public async Task<TerminalChargeOutcome> HandleAsync(ConfirmTerminalChargeCommand command, CancellationToken cancellationToken)
     {
         var payment = await _payments.FindAsync(command.PaymentId, command.TenantId, cancellationToken).ConfigureAwait(false);
-        if (payment is not { Provider: PaymentProvider.MonobankTerminal, PosOperationToken: { } handle })
+        // A Tap-to-Phone refund attempt carries the same provider and a handle too (#6425), but it is not a charge:
+        // settling it here would record money received on a row that sends money out (#8692).
+        if (payment is not { Provider: PaymentProvider.MonobankTerminal, Kind: not SettlementKind.Refund, PosOperationToken: { } handle })
             return TerminalChargeOutcome.NotApplicable;
 
         // Expired stays askable: an expiry is a presumption, and a late success must still land (INV-PAY-016).

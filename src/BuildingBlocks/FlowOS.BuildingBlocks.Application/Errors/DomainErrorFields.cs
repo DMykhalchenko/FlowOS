@@ -215,6 +215,7 @@ public static class DomainErrorFields
         [DomainErrorCodes.Booking.NotFound] = Names.General,
         [DomainErrorCodes.Booking.StudentNoteTooLong] = Names.Note,
         [DomainErrorCodes.Booking.StudentNoteNotAllowed] = Names.General,
+        [DomainErrorCodes.Booking.CancellationReasonRequired] = Names.Reason,
         [DomainErrorCodes.Booking.NotVenueless] = Names.General,
         [DomainErrorCodes.Booking.SlotNotFound] = Names.General,
         [DomainErrorCodes.Booking.CancelNotSlotOwner] = Names.General,
@@ -245,6 +246,7 @@ public static class DomainErrorFields
         [DomainErrorCodes.Notification.InvalidRecipientRef] = Names.General,
         [DomainErrorCodes.Notification.StudioLessRequiresActorRecipient] = Names.General,
         [DomainErrorCodes.Notification.RecipientHasNoAddress] = Names.General,
+        [DomainErrorCodes.PushSubscription.EndpointInvalid] = Names.General,
 
         // Messenger
         [DomainErrorCodes.Messenger.PageNotConnected] = Names.General,

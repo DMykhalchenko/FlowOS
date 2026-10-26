@@ -292,6 +292,28 @@ public sealed class ParticipantReminderSweeperTests
         Assert.DoesNotMatch("online|онлайн", only.Parameters["When"].ToLowerInvariant());
     }
 
+    // #7480 — a practitioner's class in a rented hall is booked by the student's own actor under the hall's tenant.
+    // There is no studio Client to resolve, and the reminder still reaches the person.
+    [Fact]
+    public async Task ConfirmedRentedHallBooking_RemindsTheActorDirectly_WithoutAStudioClient()
+    {
+        var tenantId = TenantId.New();
+        var student = PlatformActorId.New();
+        var slotStart = Now + ParticipantReminderSweeper.Stage24hOffset + TimeSpan.FromMinutes(5);
+        var slot = ScheduleSlot.Create(tenantId, "Yoga", new TimeRange(slotStart, slotStart.AddHours(1)), 10, "yoga", HallId.New());
+        var rented = BookingAggregate.CreateForActorOnTenantSlot(
+            student, tenantId, new BookingSlotId(slot.Id.Value), slotOwnerIsPractitioner: true, bookerIsSlotInstructor: false,
+            slotStatusIsBookingOpen: true, slotStartUtc: slotStart, nowUtc: Now);
+        rented.Confirm(remainingCapacity: 5, duplicateActiveBooking: false);
+
+        var h = new Harness([slot], [rented], []);
+
+        var sent = await h.Sweeper.SweepAsync(Now, CancellationToken.None);
+
+        Assert.Equal(1, sent);
+        Assert.Equal($"actor:{student.Value}", Assert.Single(h.Attempted).RecipientRef);
+    }
+
     private static string ExtractStage(string correlationKey) => correlationKey.Split(':')[^1];
 
     private static BookingAggregate ConfirmedBooking(
