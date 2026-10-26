@@ -14,13 +14,16 @@ namespace FlowOS.Tests.Unit.Booking.Application;
 // subject kinds, and the backward-compatible ClientId property throws only for the actor subject.
 public sealed class BookingDtoTests
 {
+    private static readonly DateTimeOffset FixedNow = new(2026, 10, 19, 9, 0, 0, TimeSpan.Zero);
+    private static readonly DateTimeOffset FixedSlotStart = FixedNow.AddHours(1);
+
     [Fact]
     public void From_AClientSubjectBooking_ExposesClientId()
     {
         var clientId = ClientId.New();
         var booking = BookingAggregate.Create(
             TenantId.New(), clientId, SlotId.New(), tenantSuspended: false, bookerIsSlotInstructor: false,
-            slotStatusIsBookingOpen: true, slotStartUtc: DateTimeOffset.UtcNow.AddHours(1), nowUtc: DateTimeOffset.UtcNow);
+            slotStatusIsBookingOpen: true, slotStartUtc: FixedSlotStart, nowUtc: FixedNow);
 
         var dto = BookingDto.From(booking);
 
@@ -35,7 +38,7 @@ public sealed class BookingDtoTests
         var actorId = PlatformActorId.New();
         var booking = BookingAggregate.CreateForActorOnTenantSlot(
             actorId, TenantId.New(), SlotId.New(), slotOwnerIsPractitioner: true, bookerIsSlotInstructor: false,
-            slotStatusIsBookingOpen: true, slotStartUtc: DateTimeOffset.UtcNow.AddHours(1), nowUtc: DateTimeOffset.UtcNow);
+            slotStatusIsBookingOpen: true, slotStartUtc: FixedSlotStart, nowUtc: FixedNow);
 
         var dto = BookingDto.From(booking);
 
@@ -49,7 +52,7 @@ public sealed class BookingDtoTests
     {
         var booking = BookingAggregate.CreateForVenuelessEvent(
             PlatformActorId.New(), SlotId.New(), bookerIsSlotInstructor: false, slotStatusIsBookingOpen: true,
-            slotStartUtc: DateTimeOffset.UtcNow.AddHours(1), nowUtc: DateTimeOffset.UtcNow);
+            slotStartUtc: FixedSlotStart, nowUtc: FixedNow);
 
         var dto = BookingDto.From(booking);
 

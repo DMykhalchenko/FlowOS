@@ -11,6 +11,9 @@ namespace FlowOS.Tests.Unit.Booking.Domain;
 
 public sealed class BookingTests
 {
+    private static readonly DateTimeOffset FixedNow = new(2026, 10, 19, 9, 0, 0, TimeSpan.Zero);
+    private static readonly DateTimeOffset FixedSlotStart = FixedNow.AddHours(1);
+
     [Fact]
     public void Create_WhenTenantSuspended_ThrowsTenantSuspended()
     {
@@ -658,7 +661,7 @@ public sealed class BookingTests
 
         var booking = BookingAggregate.CreateForActorOnTenantSlot(actorId, tenantOfPlace, SlotId.New(),
             slotOwnerIsPractitioner: true, bookerIsSlotInstructor: false, slotStatusIsBookingOpen: true,
-            slotStartUtc: DateTimeOffset.UtcNow.AddHours(1), nowUtc: DateTimeOffset.UtcNow);
+            slotStartUtc: FixedSlotStart, nowUtc: FixedNow);
 
         Assert.Equal(tenantOfPlace, booking.TenantIdOrNull);
         Assert.Equal(tenantOfPlace, booking.TenantId);
@@ -677,7 +680,7 @@ public sealed class BookingTests
 
         var booking = BookingAggregate.CreateForActorOnTenantSlot(actorId, tenantOfPlace, SlotId.New(),
             slotOwnerIsPractitioner: true, bookerIsSlotInstructor: false, slotStatusIsBookingOpen: true,
-            slotStartUtc: DateTimeOffset.UtcNow.AddHours(1), nowUtc: DateTimeOffset.UtcNow);
+            slotStartUtc: FixedSlotStart, nowUtc: FixedNow);
 
         var created = booking.DomainEvents.OfType<BookingCreated>().Single();
         Assert.Equal(tenantOfPlace, created.TenantIdOrNull);
@@ -694,7 +697,7 @@ public sealed class BookingTests
         var ex = Assert.Throws<InvalidOperationException>(() =>
             BookingAggregate.CreateForActorOnTenantSlot(PlatformActorId.New(), TenantId.New(), SlotId.New(),
                 slotOwnerIsPractitioner: false, bookerIsSlotInstructor: false, slotStatusIsBookingOpen: true,
-                slotStartUtc: DateTimeOffset.UtcNow.AddHours(1), nowUtc: DateTimeOffset.UtcNow));
+                slotStartUtc: FixedSlotStart, nowUtc: FixedNow));
 
         Assert.Equal("booking.actor_subject_requires_practitioner_slot", ex.Message);
     }
@@ -706,7 +709,7 @@ public sealed class BookingTests
         var ex = Assert.Throws<InvalidOperationException>(() =>
             BookingAggregate.CreateForActorOnTenantSlot(PlatformActorId.New(), TenantId.New(), SlotId.New(),
                 slotOwnerIsPractitioner: true, bookerIsSlotInstructor: true, slotStatusIsBookingOpen: true,
-                slotStartUtc: DateTimeOffset.UtcNow.AddHours(1), nowUtc: DateTimeOffset.UtcNow));
+                slotStartUtc: FixedSlotStart, nowUtc: FixedNow));
 
         Assert.Equal("booking.instructor_cannot_book_own_class", ex.Message);
     }
@@ -714,7 +717,7 @@ public sealed class BookingTests
     [Fact]
     public void CreateForActorOnTenantSlot_WhenClassAlreadyStarted_ThrowsClassAlreadyStarted()
     {
-        var now = DateTimeOffset.UtcNow;
+        var now = FixedNow;
 
         var ex = Assert.Throws<InvalidOperationException>(() =>
             BookingAggregate.CreateForActorOnTenantSlot(PlatformActorId.New(), TenantId.New(), SlotId.New(),
@@ -730,7 +733,7 @@ public sealed class BookingTests
         var ex = Assert.Throws<InvalidOperationException>(() =>
             BookingAggregate.CreateForActorOnTenantSlot(PlatformActorId.New(), TenantId.New(), SlotId.New(),
                 slotOwnerIsPractitioner: true, bookerIsSlotInstructor: false, slotStatusIsBookingOpen: false,
-                slotStartUtc: DateTimeOffset.UtcNow.AddHours(1), nowUtc: DateTimeOffset.UtcNow));
+                slotStartUtc: FixedSlotStart, nowUtc: FixedNow));
 
         Assert.Equal("booking.slot_not_open_for_booking", ex.Message);
     }

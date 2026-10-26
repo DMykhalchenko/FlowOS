@@ -337,7 +337,11 @@ public sealed class Booking : INullableTenantOwned, IHasDomainEvents
     // this aggregate's: Booking must not reference Platform/Auth, so the caller resolves the acting
     // person's identity, exactly as Create()'s own callers resolve ClientId today.
     public static Booking CreateForVenuelessEvent(PlatformActorId participantActorId, SlotId slotId, bool bookerIsSlotInstructor, bool slotStatusIsBookingOpen, DateTimeOffset slotStartUtc, DateTimeOffset nowUtc, AttributionInfo? attribution = null)
-        => CreateActorBooking(participantActorId, tenantOfPlace: null, slotId, bookerIsSlotInstructor, slotStatusIsBookingOpen, slotStartUtc, nowUtc, attribution);
+    {
+        SlotParticipationGuard.EnsureBookerIsNotSlotInstructor(bookerIsSlotInstructor);
+
+        return CreateActorBooking(participantActorId, tenantOfPlace: null, slotId, slotStatusIsBookingOpen, slotStartUtc, nowUtc, attribution);
+    }
 
     // #7480 / DEC-276 items 2–4 — a booking of a slot a PRACTITIONER owns that sits in a studio's LEASED
     // hall (DEC-109: ScheduleSlot's Owner and TenantId are already independent). The subject is the
@@ -352,22 +356,22 @@ public sealed class Booking : INullableTenantOwned, IHasDomainEvents
     // resolves the owner kind exactly as it resolves bookerIsSlotInstructor, and a test pins the refusal.
     public static Booking CreateForActorOnTenantSlot(PlatformActorId participantActorId, TenantId tenantOfPlace, SlotId slotId, bool slotOwnerIsPractitioner, bool bookerIsSlotInstructor, bool slotStatusIsBookingOpen, DateTimeOffset slotStartUtc, DateTimeOffset nowUtc, AttributionInfo? attribution = null)
     {
+        SlotParticipationGuard.EnsureBookerIsNotSlotInstructor(bookerIsSlotInstructor);
+
         if (!slotOwnerIsPractitioner)
         {
             throw new InvalidOperationException("booking.actor_subject_requires_practitioner_slot");
         }
 
-        return CreateActorBooking(participantActorId, tenantOfPlace, slotId, bookerIsSlotInstructor, slotStatusIsBookingOpen, slotStartUtc, nowUtc, attribution);
+        return CreateActorBooking(participantActorId, tenantOfPlace, slotId, slotStatusIsBookingOpen, slotStartUtc, nowUtc, attribution);
     }
 
     // The shared construction of an actor-subject booking — venue-less (tenantOfPlace is null) or on a
     // practitioner's leased-hall slot (tenantOfPlace is the studio's). The universal guards are properties
     // of the SLOT, not of tenancy, so both actor factories hold them; the tenant-of-place and the
     // owner-kind are the only things that differ, and each public factory supplies or guards its own.
-    private static Booking CreateActorBooking(PlatformActorId participantActorId, TenantId? tenantOfPlace, SlotId slotId, bool bookerIsSlotInstructor, bool slotStatusIsBookingOpen, DateTimeOffset slotStartUtc, DateTimeOffset nowUtc, AttributionInfo? attribution)
+    private static Booking CreateActorBooking(PlatformActorId participantActorId, TenantId? tenantOfPlace, SlotId slotId, bool slotStatusIsBookingOpen, DateTimeOffset slotStartUtc, DateTimeOffset nowUtc, AttributionInfo? attribution)
     {
-        SlotParticipationGuard.EnsureBookerIsNotSlotInstructor(bookerIsSlotInstructor);
-
         if (!slotStatusIsBookingOpen)
         {
             throw new InvalidOperationException("booking.slot_not_open_for_booking");
