@@ -336,7 +336,14 @@ builder.Services.AddRazorComponents()
     // a live server: every test passed and every screenshot showed a correct editor.
     // Sized for the control's own 5 MB MaxBytes — base64 costs 4/3 — and guarded by
     // CropInteropMessageSizeTests so the two limits cannot drift apart again.
-    .AddHubOptions(options => options.MaximumReceiveMessageSize = 8 * 1024 * 1024);
+    .AddHubOptions(options =>
+    {
+        options.MaximumReceiveMessageSize = 8 * 1024 * 1024;
+        // #7540 / DEC-296 — a suspended space's user may look, not act: see SuspendedCircuitHubFilter.
+        Microsoft.AspNetCore.SignalR.HubOptionsExtensions.AddFilter<FlowOS.Web.Circuits.SuspendedCircuitHubFilter>(options);
+    });
+builder.Services.AddMemoryCache();
+builder.Services.AddSingleton<FlowOS.Web.Circuits.SuspendedCircuitHubFilter>();
 builder.Services.AddCascadingAuthenticationState();
 builder.Services.AddAuthorization(FlowOSAuthorizationPolicies.Configure);
 builder.Services.AddScoped<ISuspendedSpaceClient, SuspendedSpaceClient>();
