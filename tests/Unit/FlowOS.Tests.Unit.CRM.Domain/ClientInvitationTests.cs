@@ -141,7 +141,8 @@ public sealed class ClientInvitationTests
     {
         var invitation = Issued();
 
-        Assert.Equal(Tenant, invitation.TenantId);
+        var owned = Assert.IsAssignableFrom<ITenantOwned>(invitation);
+        Assert.Equal(Tenant, owned.TenantId);
         Assert.Equal(Client, invitation.ClientId);
     }
 }
