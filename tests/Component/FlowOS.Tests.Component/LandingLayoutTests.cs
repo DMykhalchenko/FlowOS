@@ -167,21 +167,30 @@ public sealed class LandingLayoutTests : FlowOSTestContext
         Assert.Equal(["switchers", keyHref], end);
     }
 
-    // #6836 — the keys are icons, so the accessible name is the only label a screen reader has: it must be
+    // #6836 — the signed-in key is an icon, so the accessible name is the only label a screen reader has: it must be
     // the existing PublicHeader string (never empty), and the glyph inside must not announce a second name.
-    [Theory]
-    [InlineData(false, "a.lp-nav-key[href='/account/sign-in']")]
-    [InlineData(true, "a.lp-nav-key.lp-nav-app[href='/me/feed']")]
-    public void IconKey_HasAnAccessibleNameAndADecorativeGlyph(bool authenticated, string selector)
+    [Fact]
+    public void AppKey_HasAnAccessibleNameAndADecorativeGlyph()
     {
-        var cut = RenderLayout(authenticated);
+        var cut = RenderLayout(authenticated: true);
 
-        var key = Assert.Single(cut.FindAll("header.lp-nav " + selector));
+        var key = Assert.Single(cut.FindAll("header.lp-nav a.lp-nav-key.lp-nav-app[href='/me/feed']"));
         Assert.False(string.IsNullOrWhiteSpace(key.GetAttribute("aria-label")));
         Assert.True(string.IsNullOrWhiteSpace(key.TextContent));
         var glyph = Assert.Single(key.QuerySelectorAll("svg"));
         Assert.Equal("true", glyph.GetAttribute("aria-hidden"));
         Assert.False(glyph.HasAttribute("aria-label"));
+    }
+
+    // #8453 — the anonymous key is the boards' text pill «Увійти»: its own text is the name, and it carries no glyph.
+    [Fact]
+    public void SignInKey_IsATextPill_WithItsOwnVisibleName()
+    {
+        var cut = RenderLayout(authenticated: false);
+
+        var key = Assert.Single(cut.FindAll("header.lp-nav a.lp-nav-key.lp-nav-signin[href='/account/sign-in']"));
+        Assert.False(string.IsNullOrWhiteSpace(key.TextContent));
+        Assert.Empty(key.QuerySelectorAll("svg"));
     }
 
     [Fact]

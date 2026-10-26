@@ -172,8 +172,7 @@ p { margin: 0; }
         min-width: 0;
         justify-content: center;
         text-align: center;
-        padding: 10px 12px;
-        font-size: var(--text-md);
+        padding: 0 12px;
         line-height: 1.25;
     }
 }

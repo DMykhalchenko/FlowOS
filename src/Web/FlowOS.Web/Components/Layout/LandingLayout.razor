@@ -52,9 +52,7 @@
                 @* The key is an icon: the accessible name is the existing SignIn / OpenApp string, never the glyph's own name. *@
                 @if (!_authenticated)
                 {
-                    <a class="lp-nav-key" href="/account/sign-in" aria-label="@Localizer["PublicHeader.SignIn"]" title="@Localizer["PublicHeader.SignIn"]">
-                        <FlowIcon Name="log-in" Size="22" Decorative="true" />
-                    </a>
+                    <a class="lp-nav-key lp-nav-signin" href="/account/sign-in">@Localizer["PublicHeader.SignIn"]</a>
                 }
                 else
                 {

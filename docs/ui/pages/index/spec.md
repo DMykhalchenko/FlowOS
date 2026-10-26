@@ -342,7 +342,9 @@ same weight. The owner ruled that the teacher is the primary audience (`docs/pro
 DEC-094) and that the student and the host get visible secondary entries, not three equal CTAs. This
 section is the hero that ruling produces. `component-canon.md` §3a governs the fill.
 
-> **#6688 (owner ruling 2026-09-30, on staging):** the three keys are frosted glass. The primary is
+> **Superseded by #8453 (the boards win, owner 2026-10-21):** the landing's keys are the boards' pair — `.lp-btn-fill` is the solid `--cta-fill` / `--cta-ink` pill (48px, padding 0 16, radius 24, 14/700), `.lp-btn-glass` the transparent plate with a 1px hairline of `--sumi` at 25 % (same box, same type); hover and press mix toward black / ink, no shadow. Measured computed against `LandingHero`, `LandingPhoneHero`, `LandingTrust` at 390 and 1440, both themes. The anonymous header key is the boards' «Увійти» text pill (`.lp-nav-signin`: 42px / 14/700 at ≥600px, 36px / 13/700 on a phone, hairline at 30 %); the signed-in key stays the home icon.
+>
+> **#6688 (owner ruling 2026-09-30, on staging, retired by #8453):** the three keys are frosted glass. The primary is
 > green-tinted glass, and the two role entries are clear glass (`.lp-btn-glass`, §3a's `--key-glass`)
 > rather than ghost text keys, so all three read as keys and differ in colour only. The owner chose the
 > material from a three-way mock (nav-dock `--dock`, a denser frost, and this lighter frost).
@@ -407,12 +409,12 @@ block keeps the #6672 router (`Home.HeroPrimary` + `Home.RoleEntry*`).
 | Slogan `h1`, 34px / 64px, 500 | `.lp-hero h1` | `Home.HeroTitle` «Твої знання. Твої люди. Твоя Довіра.» |
 | Rule | `.lp-hero-rule` | 80px / 120px |
 | Subtitle: two versions, one shown per width | `.lp-hero-lede-phone` / `.lp-hero-lede-desk` | `Home.HeroLedePhone(+Strong)` / `Home.HeroLede(+Strong)` — D51-L1 |
-| Primary, §3a fill → teacher registration | `.lp-btn-fill` | `Home.HeroStart` «Почати безкоштовно» (the #6693 note on the suffix is superseded by D35) |
-| Second key, §3a glass → learn door | `.lp-btn-glass` | `Home.HeroFind` «Знайти заняття» → `/practitioners?intent=learn` |
+| Primary, the board's solid pill (#8453) → teacher registration | `.lp-btn-fill` | `Home.HeroStart` «Почати безкоштовно» (the #6693 note on the suffix is superseded by D35) |
+| Second key, the board's outlined pill (#8453) → learn door | `.lp-btn-glass` | `Home.HeroFind` «Знайти заняття» → `/practitioners?intent=learn` |
 | Three roles: rows on the phone, cards from 880px — a name, a line, «→» (phone) / «Для … →» (desktop); **no role caption** («знання / гостинність / допитливість» are off the boards, owner 2026-10-24) | `.lp-hero-roles` / `.lp-hero-role` | `Home.HeroRole{Teacher,Space,Student}{,Sub,Go}` — the lines are the boards': «Ведіть своїх учнів де завгодно» · «Наповнюйте зали й розклад» · «Знайдіть своє заняття й своїх людей» |
 
 - The role rows lead to the role's own screen below (`#lp-role-teacher|space|student`, set on `.lrs`).
-- The keys are the canon glass keys, not the board's flat drawing of them (§3a is the key material).
+- The keys are the boards' pair (#8453); the §3a glass material is retired on the landing.
 - **Not in this slice:** the landing menu of the board (Викладачам · Просторам · Учням · Напрями · Можливості · Ціни) and
   the absence of the small wordmark above the first screen — both belong to the shared `LandingLayout` (#8389).
 
@@ -446,8 +448,7 @@ have, so each element of the screen sets its own. The space phone marks «пов
 
 - The glyphs are the registry's nearest (`trust` for the shield, `schedule`, `membership`, `guide`, `website`, `collaboration`):
   the board draws a few of its own (a browser-code, a dollar circle, a swap pair).
-- The landing's keys (`.lp-btn-fill`, `.lp-btn-glass` — the hero) are the §3a glass keys, not the boards' solid 14/700 pill;
-  only the role screens' key is the board's. The landing's own key style is a separate finding.
+- The landing's keys (`.lp-btn-fill`, `.lp-btn-glass`) are the boards' 14/700 pill since #8453, as the role screens' key is.
 - Hall rental has **two live modes** (owner, 2026-10-25): a one-off booking of free hours is hourly (`RentalTerms`, DEC-228:
   a 30-minute step, the evening window), and a long arrangement («ведіть у нас по вівторках») is a `HostLease` (DEC-098):
   a temporary host role for a term, a fixed price per class. Nothing is derived from one to the other and nothing is
