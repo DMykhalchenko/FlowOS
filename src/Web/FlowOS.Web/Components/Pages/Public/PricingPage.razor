@@ -47,9 +47,7 @@
 @inject IOptions<PricingCatalogueOptions> CatalogueOptions
 
 <PageTitle>@Localizer["Pricing.PageTitle"] — FlowOS</PageTitle>
-<HeadContent>
-    <meta name="description" content="@Localizer["Pricing.MetaDescription"]" />
-</HeadContent>
+<PublicPageMeta Title="@($"{Localizer["Pricing.PageTitle"]} — FlowOS")" Description="@Localizer["Pricing.MetaDescription"]" />
 
 <section class="pr" aria-labelledby="pr-title">
     <header class="pr-head">
