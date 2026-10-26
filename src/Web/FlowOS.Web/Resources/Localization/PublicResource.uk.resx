@@ -6656,6 +6656,7 @@
   </data>
   <data name="Feed.ClientsMarkMembershipGlyph" xml:space="preserve">
     <value>А</value>
+  </data>
   <data name="Detail.RescheduleRow" xml:space="preserve">
     <value>Перенести на інше заняття</value>
   </data>

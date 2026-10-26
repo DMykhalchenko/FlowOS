@@ -3395,6 +3395,7 @@ Submitted: {SubmittedAt}</value>
   </data>
   <data name="Activate.Sheet.CityHints" xml:space="preserve">
     <value>Kyiv|Kharkiv|Odesa|Dnipro|Lviv|Zaporizhzhia|Kryvyi Rih|Mykolaiv|Vinnytsia|Poltava|Chernihiv|Cherkasy|Sumy|Zhytomyr|Rivne|Ivano-Frankivsk|Ternopil|Lutsk|Uzhhorod|Chernivtsi|Kamianske|Kropyvnytskyi|Khmelnytskyi|Bila Tserkva|Brovary|Irpin</value>
+  </data>
   <data name="EventEdit.Feed" xml:space="preserve">
     <value>Show in the space's feed</value>
   </data>
