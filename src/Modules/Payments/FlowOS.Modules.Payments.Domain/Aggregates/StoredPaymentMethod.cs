@@ -51,11 +51,21 @@ public sealed class StoredPaymentMethod : ITenantOwned, IHasDomainEvents
             throw new InvalidOperationException("payment.stored_method_token_required");
         if (string.IsNullOrWhiteSpace(tokenHash))
             throw new InvalidOperationException("payment.stored_method_token_hash_required");
+        if (!IsMaskedDisplay(display))
+            throw new InvalidOperationException("payment_method.raw_card_data_forbidden");
 
         var method = new StoredPaymentMethod(StoredPaymentMethodId.New(), tenantId, clientId, provider, token, tokenHash, display, now);
         method._events.Add(new StoredPaymentMethodSaved(tenantId, method.Id, clientId, provider, now));
         return method;
     }
+
+    // INV-PAY-005/027: a display is a mask, never card data. Last4 is 2..4 characters (LiqPay's callback
+    // yields a two-character suffix, Monobank's a four-character one); anything longer could be a PAN.
+    private static bool IsMaskedDisplay(MaskedCardDisplay display) =>
+        !string.IsNullOrWhiteSpace(display.Brand)
+        && display.Last4 is { Length: >= 2 and <= 4 }
+        && display.ExpiryMonth is null or >= 1 and <= 12
+        && display.ExpiryYear is null or >= 2000 and <= 2100;
 
     // Idempotent — a repeat Revoke on an already-Revoked method is a safe no-op (mirrors
     // PaymentProviderConnection.Disconnect's documented idempotency rule). Never a hard delete — the

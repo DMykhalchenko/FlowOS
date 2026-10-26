@@ -20,7 +20,7 @@ public sealed class WaitlistPromotionExpiryTests
 
     private static WaitlistEntry Promoted()
     {
-        var entry = WaitlistEntry.Join(Tenant, Client, Slot, bookerIsSlotInstructor: false, slotAtCapacity: true, duplicateWaitlistEntry: false, slotStatusIsBookingOpen: true, nextPosition: 1, slotStartUtc: DateTimeOffset.UtcNow.AddHours(1), nowUtc: DateTimeOffset.UtcNow);
+        var entry = WaitlistEntry.Join(Tenant, Client, Slot, bookerIsSlotInstructor: false, slotAtCapacity: true, duplicateWaitlistEntry: false, slotStatusIsBookingOpen: true, nextPosition: 1, slotStartUtc: DateTimeOffset.UtcNow.AddHours(1), nowUtc: DateTimeOffset.UtcNow, bookerHasActiveBooking: false);
         entry.TryPromote(membershipValid: true, FreedSeat, DateTimeOffset.UtcNow.AddDays(1));
         return entry;
     }
@@ -54,7 +54,7 @@ public sealed class WaitlistPromotionExpiryTests
     {
         Assert.Equal(TimeSpan.Zero, WaitlistEntry.WindowFor(Now, Now.AddMinutes(-1)));
 
-        var entry = WaitlistEntry.Join(Tenant, Client, Slot, bookerIsSlotInstructor: false, slotAtCapacity: true, duplicateWaitlistEntry: false, slotStatusIsBookingOpen: true, nextPosition: 1, nowUtc: Now.AddDays(-1), slotStartUtc: Now.AddMinutes(-1).AddDays(1));
+        var entry = WaitlistEntry.Join(Tenant, Client, Slot, bookerIsSlotInstructor: false, slotAtCapacity: true, duplicateWaitlistEntry: false, slotStatusIsBookingOpen: true, nextPosition: 1, nowUtc: Now.AddDays(-1), bookerHasActiveBooking: false, slotStartUtc: Now.AddMinutes(-1).AddDays(1));
         var ex = Assert.Throws<InvalidOperationException>(() =>
             entry.TryPromote(membershipValid: true, FreedSeat, slotStartUtc: Now.AddMinutes(-1), nowUtc: Now));
 
@@ -64,7 +64,7 @@ public sealed class WaitlistPromotionExpiryTests
     [Fact]
     public void APromotion_ForAClassInForty_Minutes_ExpiresThirtyMinutesOut_AndTheEventCarriesIt()
     {
-        var entry = WaitlistEntry.Join(Tenant, Client, Slot, bookerIsSlotInstructor: false, slotAtCapacity: true, duplicateWaitlistEntry: false, slotStatusIsBookingOpen: true, nextPosition: 1, nowUtc: Now.AddDays(-1), slotStartUtc: Now.AddMinutes(40));
+        var entry = WaitlistEntry.Join(Tenant, Client, Slot, bookerIsSlotInstructor: false, slotAtCapacity: true, duplicateWaitlistEntry: false, slotStatusIsBookingOpen: true, nextPosition: 1, nowUtc: Now.AddDays(-1), bookerHasActiveBooking: false, slotStartUtc: Now.AddMinutes(40));
 
         entry.TryPromote(membershipValid: true, FreedSeat, slotStartUtc: Now.AddMinutes(40), nowUtc: Now);
 
@@ -158,7 +158,7 @@ public sealed class WaitlistPromotionExpiryTests
     [Fact]
     public void ExpiringSomethingThatWasNeverPromoted_IsRefused()
     {
-        var queued = WaitlistEntry.Join(Tenant, Client, Slot, bookerIsSlotInstructor: false, slotAtCapacity: true, duplicateWaitlistEntry: false, slotStatusIsBookingOpen: true, nextPosition: 1, slotStartUtc: DateTimeOffset.UtcNow.AddHours(1), nowUtc: DateTimeOffset.UtcNow);
+        var queued = WaitlistEntry.Join(Tenant, Client, Slot, bookerIsSlotInstructor: false, slotAtCapacity: true, duplicateWaitlistEntry: false, slotStatusIsBookingOpen: true, nextPosition: 1, slotStartUtc: DateTimeOffset.UtcNow.AddHours(1), nowUtc: DateTimeOffset.UtcNow, bookerHasActiveBooking: false);
 
         var ex = Assert.Throws<InvalidOperationException>(() => queued.ExpirePromotion(DateTimeOffset.UtcNow));
 

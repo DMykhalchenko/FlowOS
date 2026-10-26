@@ -144,6 +144,13 @@ This is a source of truth for:
 - Severity: Medium
 - Error Code: `crm.client_name_required`, `crm.client_email_invalid`, `crm.client_phone_invalid`, `crm.client_email_required` (UpdateProfile/CreateLinked only)
 
+### INV-CRM-004
+- Context: CRM
+- Aggregate: Client
+- Rule: A blocked client cannot gain a NEW link to a platform actor (`Link` with no `LinkedActorId` yet), however the link is reached — accepting an invitation, binding a pre-existing record at booking time, or any other caller. A re-link to the SAME actor stays allowed, so the phone backfill on an existing link keeps working. A block does not revoke an invitation already issued (no revoke-on-block); the invitation simply cannot be used while the client is blocked, and works again after `Unblock`. Decided by the owner (#8596, DEC-032).
+- Severity: Medium
+- Error Code: `crm.client_blocked`
+
 ### INV-CRM-005
 - Context: CRM
 - Aggregate: Client
@@ -175,7 +182,7 @@ This is a source of truth for:
 ### INV-CRM-009
 - Context: CRM
 - Aggregate: ClientInvitation
-- Rule: An invitation is accepted at most once and only before it expires; accepting again as the same actor is idempotent. A client can be invited as a student only when it is not erased, not blocked and not already linked (checked in the Application handler today; moving it into `Client` is tracked in #8596).
+- Rule: An invitation is accepted at most once and only before it expires; accepting again as the same actor is idempotent. A client can be invited as a student only when it is not erased, not blocked and not already linked (`Client.EnsureCanBeInvitedAsStudent`, used by the invite handler; #8596). Accepting is additionally governed by INV-CRM-004.
 - Severity: Medium
 - Error Code: `crm.invitation_not_found`, `crm.invitation_already_accepted`, `crm.invitation_expired`, `crm.client_already_linked`, `crm.client_not_found`
 
@@ -543,9 +550,9 @@ This is a source of truth for:
 ### INV-BKG-004
 - Context: Booking
 - Aggregate: Booking
-- Rule: Cancellation must respect cancellation window policy.
+- Rule: Cancellation must respect cancellation window policy. DEC-274 item 2 (#7474): that refusal now binds the system and host callers only. The participant's own cancellation (`allowAfterWindowWithoutRefund`) is accepted after the window while the class has not begun — the payment is kept (`BookingCancelled.WithoutRefund`), the seat goes to the queue, nothing is refunded; once the class has begun it is refused with `booking.class_already_started`. A membership visit is not touched either way: it is consumed at the seal of the occurrence (`SealedVisitConsumptionAdapter`), never at booking or cancellation, so a cancellation has nothing to return.
 - Severity: High
-- Error Code: `booking.cancellation_window_expired`
+- Error Code: `booking.cancellation_window_expired`, `booking.class_already_started`
 
 ### INV-BKG-005
 - Context: Booking
@@ -565,6 +572,32 @@ This is a source of truth for:
   door — and never taken from a request body.
 - Severity: Medium
 - Error Code: `booking.waitlist_not_offered_for_individual`
+
+### INV-BKG-007
+- Context: Booking
+- Aggregate: WaitlistEntry
+- Rule: AUD-BOOK-002 / #8667 — a client who holds an active booking (any status but `Cancelled`) for the slot
+  does not join that slot's waitlist: the client already has a seat, and a queue place could only end in
+  `booking.duplicate_active_booking` on the accept path after another client was passed over.
+  `WaitlistEntry.Join` refuses it (`bookerHasActiveBooking`); `JoinWaitlistHandler` resolves the fact with
+  `IBookingRepository.HasActiveBookingForSlotAsync`, so the student, staff and API doors all get it. Ruled
+  2026-10-26 (STOP 1). Promotion skipping an already-booked queued client, and removing a `Queued` entry when its
+  client books, are NOT part of this rule.
+- Severity: High
+- Error Code: `booking.duplicate_active_booking`
+
+### INV-BKG-008
+- Context: Booking
+- Aggregate: Booking
+- Rule: #8669 (AUD-BOOK-004) — a cancellation needs a reason, and a reason a person typed never enters the outbox.
+  `Booking.Cancel` refuses a blank reason (the API answers 400). Only a system code (`BookingCancellationReasons`:
+  `client_request`, `reschedule`, `host_transfer`, `host_added_in_error`, `payment_*`, `class_cancelled`, …) is
+  written to `BookingCancelled.ReasonCode`; any other text is kept on the booking (`CancellationReasonCode`), is
+  `[JsonIgnore]` on the event (`ReasonText`, so the outbox log never holds it) and is described into the
+  personal-data export; the payload says `other`. `EraseStudentNotesHandler` clears a typed reason with the note;
+  a system code stays. Same design as the student note (#7675, `BookingStudentNoteSet`).
+- Severity: High
+- Error Code: `booking.cancellation_reason_required`
 
 ---
 
@@ -636,7 +669,7 @@ This is a source of truth for:
 ### INV-ACT-008
 - Context: Attendance — walk-in ledger credit (DEC-149)
 - Aggregate: ActOccurrence
-- Rule: A dormant walk-in (INV-ACT-007) raises no `TrustEdgeEligibilityRaised` at the seal or on a post-seal presence change, so neither the host's nor the teacher's ledger is credited for it. When it wakes, its edges become eligible again: at the seal if it woke before, via `CorroborateWalkInAfterSeal` if the walk-in confirms after, and through deferred settlement (`PendingLedgerEdges` / `ReconcileLedgerEligibilities`) if its own payment settles after the seal. Each edge is composed at most once.
+- Rule: A dormant walk-in (INV-ACT-007) raises no `TrustEdgeEligibilityRaised` at the seal or on a post-seal presence change, so neither the host's nor the teacher's ledger is credited for it. When it wakes, its edges become eligible again: at the seal if it woke before, via `CorroborateWalkInAfterSeal` if the walk-in confirms after, and through deferred settlement (`PendingLedgerEdges` / `ReconcileLedgerEligibilities`) if its own payment settles after the seal. Each edge is composed at most once, and an edge stays pending until the ledger has taken it (#8662): the seal and the self-attest handlers do not record it as composed; the composing layer does (`MarkLedgerEdgesComposed`), edge by edge, after `TrustLedger.AppendActEntry` appended it or the weight rule withheld it. An append that failed — an exception, a domain refusal — leaves the edge pending for the host's next sealed-roster reopen (`ReconcileLedgerEligibilities`). Not covered: a mark that fails after its append landed re-offers that edge, and the ledger has no idempotency key (occurrence + edge) to absorb it — a Practitioner decision.
 - Severity: High
 - Error Code: —
 
@@ -748,7 +781,7 @@ This is a source of truth for:
 
 ### INV-PAY-005
 - Context: Payments
-- Aggregate: StoredPaymentMethod (target — DEC-067, not yet implemented, #2296)
+- Aggregate: StoredPaymentMethod (DEC-067, #2296; display shape enforced by `StoredPaymentMethod.Save`, #8694, INV-PAY-027)
 - Rule: Raw PAN, CVV, and full card expiry must never be accepted as domain input or persisted — only a provider-opaque token and a masked display (brand/last4/expiry) may be stored.
 - Severity: Critical
 - Error Code: `payment_method.raw_card_data_forbidden`
@@ -885,6 +918,7 @@ This is a source of truth for:
 - Note: `RawBodyCipherText` is encrypted via `ICredentialEncryptionService` keyed to the same `ConnectionOwner` the credential itself resolves against — a wallet-creation callback's body carries the same card token `INV-PAY-010` already protects one call away, and a queue table is not a lower bar for the identical secret.
 - Note: Bounded by the replay sweep's own `MaxAge`, independent of `PaymentExpiryWorker`'s TTL — a payee that never reconnects accumulates no more than one queued row per callback kind, aged out as `Expired` rather than retried forever (mirrors INV-PAY-016's `ReconcileMonobankInvoicesCommand` bounding, #5073). The clock is set once, at first capture, and is never reset by a redelivery.
 - Note (#5887 review): a queued row is marked `Replayed` only once its payment write actually commits — a lost concurrency race on both the first attempt and its one bounded retry leaves the row `Pending` for the next sweep tick rather than recording a false success, because unlike the live handler's equivalent branch (where monobank's own redelivery or the independent status sweep is still coming) this callback is the only place the fact is held.
+- Note (#8695): a terminal row holds no body. `MarkReplayed`, `MarkExpired` and `MarkVerificationFailed` clear `RawBodyCipherText` and `XSignBase64` (to empty strings, no schema change) in the same transition — once nothing can replay a row, the ciphertext of a body that can carry the wallet card token (`INV-PAY-010`) has no purpose, and `MaxAge` bounds retries, not retention. Rows that went terminal before this change keep their ciphertext until separately cleared. Covered by `QueuedMonobankCallbackTests`.
 
 ### INV-PAY-022
 - Context: Payments (enforced in the Web composition layer — `SelfServiceBookingCheckout`, `EventDetailClient`, `BookingPage.razor`; door register in `src/Web/FlowOS.Web/Payments/BookingPaymentFlow.cs`, #6336)
@@ -923,6 +957,21 @@ This is a source of truth for:
 - Error Code: `payment.order_already_settled`, `payment.order_voided`, `payment.order_lapsed`, `payment.order_refunded`, `payment.order_attempt_expired`, `payment.reminder_too_soon`, `payment.reminder_requester_required`
 - Note: The 24 h interval and the "every attempt expired" refusal are the author's choices, not owner rulings - to be confirmed. The automatic sweep (`PaymentReminderSweeper`) has its own schedule and does not count against this limit. The limit is a read followed by a write, so `RemindToPayHandler` takes a per-order advisory lock (`IOrderRepository.LockSubjectAsync`) before it reads; two requests at the same moment take turns, and exactly one asks (tested against PostgreSQL, 8 concurrent requests x 3 rounds). The order is read in the host's own tenant (the tenant comes from the session), so another studio's host reaches nothing.
 
+### INV-PAY-027
+- Context: Payments (enforced — `StoredPaymentMethod.Save`, #8694; AUD-PAYM-004; the shape rule of INV-PAY-005)
+- Rule: The masked display a stored payment method is saved with is a mask, never card data: `Brand` is not blank, `Last4` is **2 to 4 characters**, and an expiry, when present, has a month 1-12 and a year 2000-2100. Anything else is refused at `Save`, before the row exists.
+- Severity: Critical
+- Error Code: `payment_method.raw_card_data_forbidden`
+- Note: Two characters is allowed on purpose: LiqPay's `sender_card_mask2` yields a two-character suffix, Monobank's `maskedPan` a four-character one, and both callers fall back to the `"0000"` placeholder when the mask is missing. The author's choice, not an owner ruling: the rule bounds length, it does not require digits, so a provider mask that ends in a non-digit still saves. Before this, only `display_last4 varchar(4)` stopped a full number, as an unhandled `DbUpdateException` after the aggregate had accepted it.
+
+### INV-PAY-028
+- Context: Payments (enforced — `Payment.RequireChargeKind`, `Payment.CreateRefundAttempt`, `Payment.CreateRecordedRefund`, `ConfirmTerminalChargeHandler`, #8692; AUD-PAYM-001/002)
+- Aggregate: Payment
+- Rule: A `Refund`-kind row sends money OUT and accepts only the refund lifecycle (`MarkRefundConfirmed`, `MarkRefundRejected`, `InitiatePosRefund`; `Expire` stays, since the sweep reaps a stuck attempt). Every transition that records money IN or the refusal of a charge (`Accept`, `MarkCompleted`, `MarkFailed`, `MarkCompletedByMonobank`, `MarkFailedByMonobank`, `InitiatePosCharge`, `MarkPosChargeCompleted`, `MarkPosChargeFailed`) is refused on one, before any idempotent early-return. A refund row is minted only against a `Charge`/`Cash` row that settled, and for no more than that row's own amount (INV-PAY-017's "refund ≤ paid", per charge).
+- Severity: Critical
+- Error Code: `payment.invalid_transition` (charge transition on a Refund row), `payment.refund_requires_completed` (the charge never settled, or is not a `Charge`/`Cash`), `payment.refund_amount_invalid` (amount above the charge's own)
+- Note: Without it a refund attempt's id fed to a charge callback (`POST /payments/mono-terminal/callback/{tenantId}/{paymentId}` selects by provider and token only) settled the refund as a charge: `PaymentCompleted` (money received) instead of `PaymentRefundConfirmed`, with the original charge left `RefundOwed`. `ConfirmTerminalChargeHandler` answers `NotApplicable` for a Refund row before it asks the bank. The aggregate cannot see the ledger, so what the charge has ALREADY returned (the sum over earlier refund rows) is still the handlers' bound (`SettleRefundHandler`, `StartMonobankTerminalRefundHandler`, `RecordRefundHandler`, via `RefundLedger`).
+
 ---
 
 ## Notifications
@@ -940,6 +989,20 @@ This is a source of truth for:
 - Rule: Notification must use valid configured channel and template.
 - Severity: High
 - Error Code: `notification.channel_not_configured`
+
+### INV-NTF-003
+- Context: Notifications
+- Aggregate: NotificationRequest
+- Rule: `Undeliverable` is terminal. A request marked undeliverable (no address on the channel) is never moved back to `Failed`: `MarkFailed` on it is refused (returns `false`, no state change, no `NotificationFailed` event), so `WillRetry` stays `false` and the row is never re-polled for delivery. (#8683)
+- Severity: Medium
+- Error Code: none (refusal returns `false`)
+
+### INV-NTF-004
+- Context: Notifications
+- Aggregate: NotificationPreference, PlatformNotificationPreference
+- Rule: A Transactional notification type (`NotificationTaxonomy.Classify(type).IsOptOutable == false`) is always-on and cannot be opted out of. The handlers derive "mandatory" from the taxonomy, so a caller's `IsMandatory: false` cannot lift it; the caller flag can only add a restriction. Nothing is stored on refusal. Opting back in (enabled) stays allowed.
+- Severity: Medium
+- Error Code: `notification.preference_update_denied`
 
 ---
 

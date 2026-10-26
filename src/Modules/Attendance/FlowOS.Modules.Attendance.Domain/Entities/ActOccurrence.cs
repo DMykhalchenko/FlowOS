@@ -1007,13 +1007,10 @@ public sealed class ActOccurrence : INullableTenantOwned, IHasDomainEvents
     // effect of resolving one participant's own part; a timeout-sealed class with a settled roster but no
     // visiting student has no such touch to ride on, which is exactly the gap this closes. Sealed-only —
     // an Open/Closing occurrence has nothing "deferred" yet, and Seal() itself is the first settlement.
-    // Idempotent by construction: a second call with nothing newly eligible returns [].
     //
-    // Marks every edge it raises composed IMMEDIATELY, unlike Seal()/SelfAttestAfterSeal() (see
-    // MarkLedgerEdgesComposed's own comment for why those two do NOT) — because this method's only
-    // caller (SettleTrustLedgerEdgesHandler, called from the host's own sealed-roster reopen) always
-    // composes the result into the ledger synchronously in the same request. There is no background
-    // caller of this method to create the same gap Seal() has.
+    // #8662 — raising an edge does NOT record it as composed: the caller marks it (MarkLedgerEdgesComposed)
+    // only once TrustLedger.AppendActEntry has taken it, so an append that failed leaves the edge pending for
+    // the next call. Calling this twice before anything is marked therefore raises the same edges twice.
     public IReadOnlyList<TrustEdgeEligibilityRaised> ReconcileLedgerEligibilities(IPresenceProof proof)
     {
         if (Status != OccurrenceStatus.Sealed)
@@ -1023,27 +1020,29 @@ public sealed class ActOccurrence : INullableTenantOwned, IHasDomainEvents
             .Select(edge => new TrustEdgeEligibilityRaised(Id, edge.From, edge.To, edge.EdgeKind))
             .ToList();
 
-        MarkLedgerEdgesComposed(raised);
         foreach (var edge in raised)
             _domainEvents.Add(edge);
 
         return raised;
     }
 
-    // #4385 — records that an edge has been offered to TrustLedger.AppendActEntry (appended, or
-    // sanction-withheld — either way, never retried: see PendingLedgerEdges). Seal()/EmitEdgeEligibilities
-    // and SelfAttestAfterSeal/JoinBySelfAttest's RaiseEligibilitiesAfterPostSealPresence deliberately do
-    // NOT call this themselves, because they run identically whether the caller is a participant-initiated
-    // Application handler (SealActOccurrenceHandler, SelfAttestAfterSealHandler, JoinBySelfAttestHandler —
-    // each of which DOES call this, right after capturing the events it just raised, because its own
-    // Web-layer caller composes them into the ledger synchronously afterward) or the background
-    // TimeoutSealActOccurrenceHandler, which has NO sanctioned path to compose anything (inv 3) and must
-    // NOT call this — an edge it raises stays uncomposed until a later ReconcileLedgerEligibilities settles
-    // it. Marking composed inside Seal() itself would have made that impossible to tell apart.
+    // #4385 — records that an edge has been offered to TrustLedger.AppendActEntry and taken (appended, or
+    // sanction-withheld — either way, never retried: see PendingLedgerEdges). #8662 — called by the composing
+    // layer AFTER the append, never in the same save as the seal or self-attest that raised the edge: an edge
+    // marked before its append is lost for good when the append then fails (a process stop between the two
+    // steps, an infrastructure exception, a domain refusal), because PendingLedgerEdges never offers a
+    // composed edge again. Idempotent per edge (from, to, kind). The background TimeoutSealActOccurrenceHandler
+    // never calls it — it has no sanctioned path to the ledger (inv 3) — so an edge it raised stays pending
+    // until a later ReconcileLedgerEligibilities settles it.
     public void MarkLedgerEdgesComposed(IEnumerable<TrustEdgeEligibilityRaised> edges)
     {
         foreach (var edge in edges)
+        {
+            if (_composedLedgerEdges.Any(c => c.From == edge.From && c.To == edge.To && c.EdgeKind == edge.EdgeKind))
+                continue;
+
             _composedLedgerEdges.Add(new ComposedTrustLedgerEdge(edge.From, edge.To, edge.EdgeKind));
+        }
     }
 
     // #3089, owner ruling 2026-07-20 — an edge SLEEPS while both its ends rest on nothing but the word of

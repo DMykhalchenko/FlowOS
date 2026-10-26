@@ -11,11 +11,13 @@ namespace FlowOS.Modules.Booking.Domain.ValueObjects;
 // PersonalDataSubject, deliberately — the same subject-can-be-tenant-or-platform-actor shape shows up
 // wherever a tenant-scoped aggregate needs a venue-less/hoteling counterpart.
 //
-// Unlike SlotOwner and TenantId on ScheduleSlot (two INDEPENDENT axes — a practitioner can already own
-// a slot inside a studio's hall), a Booking's Subject and its TenantId are the SAME axis: this
-// feature's scope has no tenant-scoped PlatformActor booking and no venue-less Client booking, so
-// Subject.Kind == PlatformActor if and only if the booking has no tenant. Booking.cs enforces that
-// coherence at construction; this type stays a pure carrier.
+// DEC-119 first made a Booking's Subject and its TenantId the SAME axis (Subject.Kind == PlatformActor
+// iff no tenant); DEC-276 items 2–4 (#7480) relax that to two implications, aligning Booking with the
+// INDEPENDENT axes SlotOwner and TenantId already have on ScheduleSlot (a practitioner can own a slot
+// inside a studio's leased hall): a Client subject always has a tenant, but a PlatformActor subject may
+// now carry the tenant of the PLACE when the slot is a practitioner's. Booking.cs enforces that coherence
+// at construction (the Client-has-a-tenant half in its constructor, the practitioner-owned half in
+// CreateForActorOnTenantSlot); this type stays a pure carrier.
 public readonly record struct BookingSubject(BookingSubjectKind Kind, Guid Id)
 {
     public static BookingSubject OfClient(ClientId clientId) => new(BookingSubjectKind.Client, clientId.Value);
