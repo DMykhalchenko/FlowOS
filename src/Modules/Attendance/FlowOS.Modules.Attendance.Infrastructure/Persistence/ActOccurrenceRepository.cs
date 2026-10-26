@@ -19,8 +19,9 @@ public sealed class ActOccurrenceRepository : IActOccurrenceRepository
     // number of participant pairs, so a sealed, reflected-on class multiplies fast. Split loading issues
     // one query per collection instead. The cost is snapshot consistency: under READ COMMITTED a write
     // committed between those statements can pair the parent row with newer children. Accepted here
-    // because nothing on this aggregate relies on a row version today, so a save is already
-    // last-writer-wins, and the one dedup that matters (a signal per signaller/subject/edge) is backed by
+    // because the row version (xmin, #8652) refuses a save that updates the occurrence row after it moved on, so
+    // a stale pairing is caught at the write whenever the save also updates that row (a save that only inserts
+    // child rows leaves xmin alone), and the one dedup that matters (a signal per signaller/subject/edge) is backed by
     // a unique index. Each follow-up query re-applies the row limit, so EF warns about an unordered one
     // (RowLimitingOperationWithoutOrderByWarning) even when, as in the two finds below, the filter is
     // already unique — hence their OrderBy(Id).
@@ -278,6 +279,22 @@ public sealed class ActOccurrenceRepository : IActOccurrenceRepository
     public async Task AddAsync(ActOccurrence occurrence, CancellationToken cancellationToken)
         => await _db.ActOccurrences.AddAsync(occurrence, cancellationToken).ConfigureAwait(false);
 
-    public Task SaveChangesAsync(CancellationToken cancellationToken)
-        => _db.SaveChangesAsync(cancellationToken);
+    // #8652 — the row version turns a lost race into an exception. The loser's pending changes, including its
+    // outbox rows, are dropped with the tracker so nothing it staged survives on this scope (and the retry's reload
+    // cannot be answered from a stale tracked copy). The tracker is the operation's own: Web clients resolve this
+    // context per operation from a fresh scope (ADR-0014), never from the circuit's. The conflict
+    // is named in the domain's own vocabulary: a caller that can retry reloads the aggregate and lets the
+    // aggregate's guards answer against the winner's state.
+    public async Task SaveChangesAsync(CancellationToken cancellationToken)
+    {
+        try
+        {
+            await _db.SaveChangesAsync(cancellationToken).ConfigureAwait(false);
+        }
+        catch (DbUpdateConcurrencyException)
+        {
+            _db.ChangeTracker.Clear();
+            throw new InvalidOperationException(ActOccurrenceConflict.Code);
+        }
+    }
 }
