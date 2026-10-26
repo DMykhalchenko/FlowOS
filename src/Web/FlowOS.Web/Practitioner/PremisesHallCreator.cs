@@ -68,7 +68,7 @@ public sealed class PremisesHallCreator : IPremisesHallCreator
 
         try
         {
-            await _terms.SaveAsync(tenantId, terms with { HallId = hallId }, cancellationToken).ConfigureAwait(false);
+            await StudioRentalTerms.SaveForHallAsync(_terms, tenantId, hallId, terms, cancellationToken).ConfigureAwait(false);
             return new PremisesHallResult(PremisesHallOutcome.Created, hallId, null);
         }
         catch (Exception ex) when (ex is not OperationCanceledException)
