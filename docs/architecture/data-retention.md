@@ -231,7 +231,7 @@ per-tenant tombstone actor) minted once in `BuildingBlocks`.
 | Platform (identity) | `FlowOSUser` | **Anonymise, last** | Root identity — every other module's actor/client FK keys off its `Id`. Clear `Email`/`UserName`/`PhoneNumber`/`PasswordHash`/security stamps/`AvatarRef`/`Attribution`; **keep `Id`** as the stable placeholder every other module's anonymised row continues to reference. Must run *after* every other module has anonymised, or those modules still hold a live, resolvable identity. |
 | Relationships | `StudentProfile` | Anonymise | `DisplayName`/`Location` directly identify; clear both, keep `ActorId` (→ the same sentinel), `Status`, `CreatedAtUtc`. |
 | Relationships | `TeacherStudentEdge` (and likely `FollowEdge`/`FollowBlock` — not yet read, flag for verification) | Retain (anonymised by inheritance) | Carries no PII of its own — only two `PlatformActorId` refs. Deleting the edge on one party's request destroys the *other* party's relationship record, which they have an independent interest in keeping. Privacy is fully inherited from the `FlowOSUser` rows it points to. |
-| CRM | `Client` | Anonymise | Existing `Erase()` precedent: clears name/email/phone/`LinkedActorId`, sets `IsErased`, blocks further edits. **Gap found: `PrivateNote` is not cleared today** — needs closing before this can be relied on. |
+| CRM | `Client` | Anonymise | Existing `Erase()` precedent: clears name/email/phone/`LinkedActorId`, clears `PrivateNote`, sets `IsErased`, blocks further edits. |
 | CRM | `ClientInvitation` | Erase (or null the FK/token) | No third-party meaning; token has no residual value once expired/accepted. |
 | Relationships | `TeacherStudentInvitation` | Scrub on Accept/Revoke; scrub a lapsed Pending one 7 days after expiry (#6664) | `InviteeName`/`Contact` are only the teacher's recognition label and dedupe key. `TeacherInvitationRetentionWorker` (hourly) nulls both on a Pending row expired past `ExpiredRetention`; the row stays (Status `Pending`, unreachable) as the teacher's link record. |
 | Booking | `Booking` | Anonymise | Also the studio's capacity/operating record — cancellation frees a seat for someone else. Replace `ClientId` with the sentinel; keep `SlotId`/`Status`/timestamps/`CancellationReasonCode`. Clear the nullable `MembershipId` link too. |
@@ -251,6 +251,6 @@ per-tenant tombstone actor) minted once in `BuildingBlocks`.
 1. Approve (or amend) the sentinel-identity design above — it's the one piece every module's anonymise treatment depends on.
 2. Gamification: anonymise or straight-erase (see row above) — no technical forcing reason either way, it's a product/analytics call.
 3. `FollowEdge`/`FollowBlock` (Relationships) were not individually verified — confirm they follow `TeacherStudentEdge`'s shape before relying on this table for them.
-4. Close the `Client.Erase()` gap (`PrivateNote` not cleared) as part of implementation, not this ruling.
+4. ~~Close the `Client.Erase()` gap (`PrivateNote` not cleared)~~ — closed in #7465 (layer 1/3).
 
 **Once approved:** file the follow-up implementation issue (per this issue's DoD — only after the ruling exists), scoped to building the shared sentinel identity first, then per-module anonymise/erase methods following the `Client.Erase()` / `StoredPaymentMethod.EraseToken()` shape.

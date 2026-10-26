@@ -684,6 +684,17 @@ public sealed class ClientTests
         Assert.Null(client.LinkedActorId);
     }
 
+    [Fact]
+    public void Erase_ClearsPrivateNote()
+    {
+        var client = Client.Create(Tenant, "Ana", "Doe", "ana@example.com", gdprConsentGiven: true);
+        client.SetNote("Prefers morning classes.");
+
+        client.Erase(new DateTimeOffset(2026, 10, 26, 12, 0, 0, TimeSpan.Zero));
+
+        Assert.Null(client.PrivateNote);
+    }
+
     // --- SetNote ---
 
     [Fact]

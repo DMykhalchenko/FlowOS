@@ -640,6 +640,13 @@ This is a source of truth for:
 - Severity: High
 - Error Code: —
 
+### INV-ACT-009
+- Context: Attendance — host as arbiter (#3088, owner ruling 2026-07-21 and 2026-10-26, #8660)
+- Aggregate: ActOccurrence
+- Rule: A non-fulfilment the HOST recorded (`NonFulfilmentSource.Host` — a roster no-show or a `HostResolvePresence(…, NotFulfilled, …)` ruling) is the host's word, and no self-attestation of the participant overturns it, before the seal or after: `ConfirmOwnPresence` and `SelfAttestAfterSeal` refuse it, and `TrySelfAttestFromOnlineJoin` writes nothing (it answers `false`, being a consumer's entry point). The host may change their own ruling with `HostResolvePresence`. The asymmetry is deliberate: the host overriding a participant's own word is allowed and raises `PresenceDisputed`, while the participant overriding the host's ruling of absence is not, and raises no dispute — there is no participant→host dispute state. A non-fulfilment of any other provenance (`Timeout`, `SelfDeclared`) is not the host's word: the participant may still correct a `Timeout` one after the seal (`SelfAttestAfterSeal`), and confirm a `SelfDeclared` one before it. `DeclineOwnPresence` after a host ruling of presence is not covered by this rule.
+- Severity: High
+- Error Code: `act.non_fulfilment_not_self_correctable`
+
 ---
 
 ## Memberships
@@ -692,6 +699,13 @@ This is a source of truth for:
 - Rule: A plan name is not blank and fits its column (128 chars, measured after trimming). This is the free-typed authoring surface, so without the invariant an over-long name passes every domain check and fails as Npgsql `22001` at save, and a blank one as an `ArgumentException` — errors the admin form cannot attribute to a field. `Membership.Create` and `Membership.UpdateDetails` enforce it (AUD-MEMB-004, #8677) and store the trimmed name; `Membership.PlanNameMaxLength` is the one constant the guard and the `plan_name` column mapping share.
 - Severity: Medium
 - Error Code: `membership.plan_name_invalid`
+
+### INV-MEM-008
+- Context: Memberships
+- Aggregate: Membership
+- Rule: A visit cannot be drawn on a studio day before the membership's `ValidFrom` day, the same window `IsValidOn` reports; the aggregate refuses it itself, so a caller that skips the booking-path check (`ConsumeVisitHandler`, the walk-in draw) cannot spend a membership that has not started.
+- Severity: High
+- Error Code: `membership.not_yet_valid`
 
 ---
 
