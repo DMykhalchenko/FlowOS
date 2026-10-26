@@ -934,7 +934,7 @@ This is a source of truth for:
 - Severity: High
 - Error Code: `notification.channel_not_configured`
 
-### INV-NTF-003
+### INV-NTF-005
 - Context: Notifications
 - Aggregate: PushSubscription
 - Rule: A Web Push endpoint is an https URL of a public host, checked when it is registered or refreshed and again at connection time. It is refused if it is not https, carries credentials, names `localhost` or an internal-style name, or is or resolves to a loopback, link-local, private, shared (100.64/10), reserved, multicast or documentation address (IPv4, IPv6 and IPv4-mapped IPv6).
