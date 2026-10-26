@@ -6,6 +6,7 @@ using FlowOS.Modules.Attendance.Application.Commands;
 using FlowOS.Modules.Attendance.Domain.Events;
 using FlowOS.Modules.Practitioner.Application.Commands;
 using FlowOS.Modules.Practitioner.Application.Queries;
+using System.Runtime.ExceptionServices;
 using Microsoft.Extensions.DependencyInjection;
 using AttendanceActRole = FlowOS.Modules.Attendance.Domain.ValueObjects.ActRole;
 using AttendanceTrustSubjectRef = FlowOS.Modules.Attendance.Domain.ValueObjects.TrustSubjectRef;
@@ -50,9 +51,11 @@ internal static class TrustEligibilityLedgerComposer
         IReadOnlyList<TrustEdgeEligibilityRaised> raised,
         CancellationToken cancellationToken)
     {
-        // Every edge the ledger took is marked, also when a later edge's append throws: the finally records what already
-        // landed, so a failure further along never turns an appended edge into one that is offered (and appended) again.
+        // Every edge the ledger took is marked, also when a later edge's append throws: what already landed is recorded
+        // before the failure is rethrown, so it never becomes an edge that is offered (and appended) again. A mark that
+        // fails while an append failure is already in flight does not replace it: the append failure is the one reported.
         var taken = new List<TrustEdgeEligibilityRaised>(raised.Count);
+        ExceptionDispatchInfo? appendFailure = null;
         try
         {
             foreach (var eligibility in raised)
@@ -61,14 +64,24 @@ internal static class TrustEligibilityLedgerComposer
                     taken.Add(eligibility);
             }
         }
-        finally
+        catch (Exception ex)
         {
-            if (taken.Count > 0)
+            appendFailure = ExceptionDispatchInfo.Capture(ex);
+        }
+
+        if (taken.Count > 0)
+        {
+            try
             {
                 await sp.GetRequiredService<MarkLedgerEdgesComposedHandler>().HandleAsync(
                     new MarkLedgerEdgesComposedCommand(tenant, taken[0].OccurrenceId, taken), cancellationToken).ConfigureAwait(false);
             }
+            catch (Exception) when (appendFailure is not null)
+            {
+            }
         }
+
+        appendFailure?.Throw();
     }
 
     // The ledger written is always the higher-order subject's (To — Teacher or Host, per the event's
