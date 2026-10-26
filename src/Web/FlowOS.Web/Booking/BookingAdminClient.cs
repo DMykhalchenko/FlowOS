@@ -191,7 +191,9 @@ public sealed class BookingAdminClient : IBookingAdminClient
             .HandleAsync(new GetTenantSlotsInWindowQuery(tenantId, from, to), cancellationToken)
             .ConfigureAwait(false);
 
-        return await ComposeAsync(sp, slots, cancellationToken).ConfigureAwait(false);
+        // #7480 — the studio sees a number for a practitioner's class in its rented hall, never the people: the bookings
+        // held by a PlatformActor are the practitioner's to read (GetForTeacherInWindowAsync), not this tenant window's.
+        return await ComposeAsync(sp, slots, includeActorBookings: false, cancellationToken).ConfigureAwait(false);
     }
 
     public async Task<IReadOnlyList<TenantBookingView>> GetForTeacherInWindowAsync(
@@ -204,7 +206,7 @@ public sealed class BookingAdminClient : IBookingAdminClient
             .HandleAsync(new GetTeacherSlotsInWindowQuery(teacherActorId, from, to), cancellationToken)
             .ConfigureAwait(false);
 
-        return await ComposeAsync(sp, slots, cancellationToken).ConfigureAwait(false);
+        return await ComposeAsync(sp, slots, includeActorBookings: true, cancellationToken).ConfigureAwait(false);
     }
 
     // The slots are already the viewer's scope (the studio's, or the teacher's own), so the bookings are
@@ -212,13 +214,15 @@ public sealed class BookingAdminClient : IBookingAdminClient
     // a Client-subject booking is a CRM client of its OWN studio (one CRM read per studio, never per row),
     // a venue-less booking's subject is a platform actor named by their profile (#5017's rule).
     private static async Task<IReadOnlyList<TenantBookingView>> ComposeAsync(
-        IServiceProvider sp, IReadOnlyList<ScheduleSlotDto> slots, CancellationToken cancellationToken)
+        IServiceProvider sp, IReadOnlyList<ScheduleSlotDto> slots, bool includeActorBookings, CancellationToken cancellationToken)
     {
         if (slots.Count == 0) return [];
 
         var bookings = await sp.GetRequiredService<GetBookingsForSlotsQueryHandler>()
             .HandleAsync(new GetBookingsForSlotsQuery([.. slots.Select(s => s.Id)]), cancellationToken)
             .ConfigureAwait(false);
+        if (!includeActorBookings)
+            bookings = [.. bookings.Where(b => b.SubjectKind == BookingSubjectKind.Client)];
 
         if (bookings.Count == 0) return [];
 
@@ -319,7 +323,7 @@ public sealed class BookingAdminClient : IBookingAdminClient
         // cancelled against on a guessed one (the studio path's rule, CancelBookingWithReasonAsync).
         var slot = await sp.GetRequiredService<IScheduleSlotRepository>()
             .FindByIdAsync(new ScheduleSlotId(slotId), cancellationToken).ConfigureAwait(false);
-        if (slot is null || slot.TenantId is not null)
+        if (slot is null)
             throw new InvalidOperationException("booking.slot_not_found");
 
         var owner = slot.Owner.Kind == SlotOwnerKind.Practitioner ? PlatformActorId.From(slot.Owner.Id) : (PlatformActorId?)null;
@@ -339,7 +343,7 @@ public sealed class BookingAdminClient : IBookingAdminClient
     {
         var slot = await sp.GetRequiredService<IScheduleSlotRepository>()
             .FindByIdAsync(new ScheduleSlotId(slotId), cancellationToken).ConfigureAwait(false);
-        return slot is { TenantId: null } && slot.Owner.Kind == SlotOwnerKind.Practitioner
+        return slot is not null && slot.Owner.Kind == SlotOwnerKind.Practitioner
             ? PlatformActorId.From(slot.Owner.Id)
             : null;
     }
