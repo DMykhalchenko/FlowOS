@@ -75,7 +75,7 @@ async region |
 - **Responsive:** mobile-first, single column at 390px; the row grid widens to a label+value pair from
   600px, identical breakpoint to `/pricing`'s disclosure block.
 - **Theme:** inherits `<html data-theme>` like every public page; defines no theme carrier of its own.
-- **SEO:** registered in `SEO/SitemapEndpoints.cs`; `<PageTitle>` + meta description via
+- **SEO:** registered in `SEO/SitemapEndpoints.cs`; `<PageTitle>` + `<PublicPageMeta>` (description, canonical without query, `og:*` and the default share card; #8554) copy from
   `PublicResource`.
 - **Footer:** linked from the landing footer (`Home.razor`) and from `/pricing`'s legal-link row.
 

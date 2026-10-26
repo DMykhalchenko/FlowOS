@@ -46,3 +46,5 @@ No `loading` (nothing is fetched), no `empty` (nothing is listed), no `permissio
 ## Discrepancies / backlog
 
 - **`/terms` has the same lookup gap and a different cause** — its canon exists and *declares* the route ([`../privacy/spec.md`](../privacy/spec.md) covers `/privacy · /terms`, one component, two `@page` directives), but `flowos canon` resolves by **folder name**, so a spec that legitimately serves two routes is unreachable by its second one. That is a resolver gap, not missing canon, and adding a `pages/terms/` folder would create the duplicate canon #3602 was told to avoid. Filed as **flowos-ops#1033**, with the parser to copy (`PageSpecRouteGuardTests` already reads that metadata cell positionally).
+
+- **SEO:** `<PageTitle>` + `<PublicPageMeta>` (description, canonical without query, `og:*` and the default share card; #8554); copy from `PublicResource`.
