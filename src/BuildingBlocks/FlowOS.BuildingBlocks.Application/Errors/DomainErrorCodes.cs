@@ -220,6 +220,7 @@ public static class DomainErrorCodes
         public const string ClientPhoneInvalid = "crm.client_phone_invalid";
         public const string ClientBlocked = "crm.client_blocked";
         public const string ClientNotFound = "crm.client_not_found";
+        public const string ClientDuplicate = "crm.client_duplicate";
     }
 
     public static class Attendance
