@@ -63,7 +63,7 @@
 
 <PageTitle>@Localizer["Feed.PageTitle"]</PageTitle>
 
-<div class="me-shell me-feed">
+<div class="@(_active?.Role == FeedRole.Clients ? "me-shell me-feed me-feed--clients" : "me-shell me-feed")">
     @* #5619 — every sign-in door lands on this page, so it is the one place "first screen after
        sign-in" (owner ruling, component-canon §15) actually IS. PasskeyPrompt renders nothing when
        its own server-side gate fails — no [hidden] reveal step, unlike InstallPrompt. *@
@@ -109,6 +109,13 @@
                 <a class="me-feed-add" href="/admin/crm/new">@Localizer["Feed.ClientsAddStudent"]</a>
             }
         </header>
+        @* Board DeskStudents (#8286 7c): the roster's segments are a strip of text tabs under the title — «Ходять 64 · Нові 9 · Зникли 5 · Усі 142» — from 1024 px;
+           below it the same axis stays the filter's «Вид». The strip is the sub-view axis itself, not a second control: one state, two faces. *@
+        @if (_active?.Role == FeedRole.Clients && _cell is { HasSubViews: true } segmentsCell)
+        {
+            <FlowFeedGroupBar Class="me-clients-segments" ShowZeroCounts="true" Tabs="ClientSegmentTabs(segmentsCell)" ActiveId="@_active.ViewId"
+                              OnActivate="SelectViewAsync" AriaLabel="@Localizer["Feed.ClientsSegments"]" />
+        }
         }
     }
     @* #7360 — «Заняття · Зали» (D16-R1, owner Q1/Q2): a separate two-option switch above the cell body, only in the space's «Розклад» and only for a space with at
@@ -2551,26 +2558,33 @@
         _centrePending = true;
     }
 
+    private IReadOnlyList<FlowFeedTab> ClientSegmentTabs(FeedGroup cell) =>
+        [.. cell.SubViews!.Select(v => new FlowFeedTab(v.ViewId!, Localizer[v.LabelKey].Value, _feedState == FeedState.Loaded ? ClientsViewCount(v) : null))];
+
     private IReadOnlyList<FeedSubViewTab> SubViewTabs =>
         _cell is { HasSubViews: true } cell
             ? [.. cell.SubViews!.Select(v => new FeedSubViewTab(v.ViewId!, Localizer[v.LabelKey].Value + ClientsTabCount(v)))]
             : [];
 
     // #8286 — «Ходять 64 · Нові 9 · Зникли 5 · Усі 142»: the counts of the whole loaded roster, not of the rows a search leaves.
-    private string ClientsTabCount(FeedGroup view)
+    private string ClientsTabCount(FeedGroup view) =>
+        view.Role == FeedRole.Clients && _feedState == FeedState.Loaded && ClientsViewCount(view) is { } count
+            ? $" {count.ToString(System.Globalization.CultureInfo.CurrentCulture)}"
+            : string.Empty;
+
+    private int? ClientsViewCount(FeedGroup view)
     {
-        if (view.Role != FeedRole.Clients || _feedState != FeedState.Loaded)
-            return string.Empty;
+        if (view.Role != FeedRole.Clients)
+            return null;
 
         var clients = _items.OfType<ClientFeedItem>();
-        var count = view.ViewId switch
+        return view.ViewId switch
         {
             FeedGroupPolicy.ViewWalking => clients.Count(c => c.Segment == ClientSegment.Walking),
             FeedGroupPolicy.ViewNew => clients.Count(c => c.Segment == ClientSegment.New),
             FeedGroupPolicy.ViewGone => clients.Count(c => c.Segment == ClientSegment.Gone),
             _ => clients.Count(),
         };
-        return $" {count.ToString(System.Globalization.CultureInfo.CurrentCulture)}";
     }
 
     // The attendance segment the open sub-tab of «Учні» shows, or null on «Усі» and on every other cell.

@@ -53,6 +53,13 @@
                 <div>@Localizer["Venues.NoRent.Quota"]</div>
                 <div class="ven-norent-acts">
                     <button type="button" class="ven-norent-pro" @onclick="@(() => Nav.NavigateTo(PremisesWizardSession.TariffHref))">@Localizer["Venues.NoRent.ActivatePro"]</button>
+                    @* The second action of the board (NewSpaceNoRent). With no row of rules there is nothing behind it, so it is not drawn — no link to nowhere (#8287). *@
+                    @if (_rules is not null)
+                    {
+                        <button type="button" class="ven-norent-rules" name="norent-open-rules" @onclick="OpenRules">
+                            @Localizer["Venues.Rules.Row"]<FlowIcon Name="chevron-right" Size="14" Decorative="true" />
+                        </button>
+                    }
                 </div>
             }
         </div>

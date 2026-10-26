@@ -758,3 +758,48 @@ details.fd-ns-welcomed > .fd-ns { margin-top: 4px; }
         display: contents;
     }
 }
+
+/* «Учні», board DeskStudents (#8286 7c): the segments are text tabs under the title from 1024 px — the active one in ink with a 2px olive line, the others quiet,
+   the count a muted tabular number after the label. Below 1024 px the strip is not drawn and the same axis is the filter's «Вид»; from 1024 px the filter's «Вид» is not drawn. */
+.me-shell ::deep .me-clients-segments {
+    display: none;
+}
+
+@media (min-width: 1024px) {
+    .me-shell ::deep .me-clients-segments {
+        display: flex;
+        justify-content: flex-start;
+        gap: 14px;
+        height: auto;
+        margin: 18px 0 0;
+        padding: 0 22px;
+        border-bottom: 1px solid var(--line-1);
+    }
+
+    .me-shell ::deep .me-clients-segments .fgb-tab {
+        padding: 0 0 10px;
+        margin-bottom: -1px;
+        border-radius: 0;
+        border-bottom: 2px solid transparent;
+        font-size: 15px;
+        font-weight: 600;
+    }
+
+    .me-shell ::deep .me-clients-segments .fgb-tab--active {
+        border-bottom-color: var(--cta-fill);
+        font-family: var(--sans);
+        font-size: 15px;
+        font-weight: 700;
+        line-height: 1.2;
+    }
+
+    .me-shell ::deep .me-clients-segments .fgb-count {
+        font: 500 15px/1.2 var(--num);
+        font-variant-numeric: tabular-nums;
+        color: var(--sumi-2);
+    }
+
+    .me-feed--clients ::deep .ff-slot:has([data-category="view"]) {
+        display: none;
+    }
+}
