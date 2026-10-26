@@ -266,6 +266,8 @@
 }
 
 .cl-search-input {
+    appearance: none;
+    -webkit-appearance: none;
     flex: 1;
     min-width: 0;
     border: 0;
@@ -273,6 +275,11 @@
     font: 16px var(--sans); /* ≥16px so iOS does not zoom on focus */
     color: var(--sumi);
     outline: var(--focus-ring) transparent;
+}
+
+.cl-search-input::-webkit-search-cancel-button {
+    -webkit-appearance: none;
+    appearance: none;
 }
 
 .cl-search-input::placeholder {
