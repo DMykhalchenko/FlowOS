@@ -206,7 +206,6 @@ public class ConversionLeadTests
 
     [Theory]
     [InlineData("@Maria_Yoga", LeadContactKind.Telegram, "@maria_yoga")]
-    [InlineData("maria_yoga", LeadContactKind.Telegram, "@maria_yoga")]
     [InlineData("+380671234567", LeadContactKind.Phone, null)]
     public void LeadContact_Parses_APhoneOrATelegramHandle(string raw, LeadContactKind kind, string? expectedValue)
     {
@@ -222,6 +221,8 @@ public class ConversionLeadTests
     [InlineData("")]
     [InlineData("   ")]
     [InlineData("@ab")]
+    [InlineData("maria_yoga")]
+    [InlineData("Olena")]
     [InlineData("maria yoga")]
     [InlineData("not a contact at all")]
     [InlineData("12")]

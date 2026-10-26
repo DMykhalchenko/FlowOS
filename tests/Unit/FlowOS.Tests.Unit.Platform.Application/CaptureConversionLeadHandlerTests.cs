@@ -104,7 +104,7 @@ public class CaptureConversionLeadHandlerTests
     }
 
     [Fact]
-    public async Task HandleRequest_IsIdempotent_OnSameContactAndCity_WhateverTheCaseOrThePrefix()
+    public async Task HandleRequest_IsIdempotent_OnSameContactAndCity_WhateverTheCase()
     {
         var repository = new FakeConversionLeadRepository();
         var handler = new CaptureConversionLeadHandler(repository);
@@ -112,7 +112,7 @@ public class CaptureConversionLeadHandlerTests
         await handler.HandleAsync(
             new CaptureConversionRequestCommand(ConversionLeadRole.Owner, "Простір", "@Maria_Yoga", "Львів", null), CancellationToken.None);
         await handler.HandleAsync(
-            new CaptureConversionRequestCommand(ConversionLeadRole.Teacher, "Інший", "maria_yoga", "львів", null), CancellationToken.None);
+            new CaptureConversionRequestCommand(ConversionLeadRole.Teacher, "Інший", "@MARIA_yoga", "львів", null), CancellationToken.None);
 
         Assert.Single(repository.Stored);
         Assert.Equal(1, repository.SaveCount);

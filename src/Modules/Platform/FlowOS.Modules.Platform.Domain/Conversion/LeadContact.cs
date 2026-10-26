@@ -40,15 +40,17 @@ public readonly record struct LeadContact
         if (trimmed.Length == 0 || trimmed.Length > MaxLength)
             return false;
 
-        var handle = trimmed.StartsWith('@') ? trimmed[1..] : trimmed;
-        if (TelegramHandle.IsMatch(handle))
+        // A handle is written with its «@» (the board: «телефон або Telegram»; owner 2026-10-26: «телефон или @handle»).
+        // Without it a bare word — a first name typed into the field — would be stored as somebody's handle.
+        if (trimmed.StartsWith('@'))
         {
+            var handle = trimmed[1..];
+            if (!TelegramHandle.IsMatch(handle))
+                return false;
+
             contact = new LeadContact(LeadContactKind.Telegram, "@" + handle.ToLowerInvariant());
             return true;
         }
-
-        if (trimmed.StartsWith('@'))
-            return false;
 
         // PhoneNumber.TryCreate drops what it does not understand instead of refusing it, so «+380 99 000 11 22 not-a-number»
         // would come back as a phone. A contact the applicant typed must be a phone and nothing else: only the
