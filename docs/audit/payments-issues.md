@@ -1,20 +1,21 @@
 # Payments audit — issue bodies (issue #8608)
 
-Final bodies for the issues the audit in `docs/audit/payments-audit.md` proposes, ready to create locally (`flowos issue create` — cloud sessions cannot run it). Common fields: parent relation `#8594`; milestone `M5 - Practitioner Platform`; project `FlowOS Roadmap`; `Design sources reviewed:` names what the audit read. **Priorities are proposals; Danylo decides.** Ten issues below cover all 15 findings; I5 (AUD-PAYM-006) is a Task that must not be started before the owner's erasure ruling.
+Final bodies for the issues the audit in `docs/audit/payments-audit.md` proposes, ready to create locally (`flowos issue create` — cloud sessions cannot run it). Common fields: parent relation `#8594`; milestone `M5 - Practitioner Platform`; project `FlowOS Roadmap`; `Design sources reviewed:` names what the audit read. **Priorities are proposals; Danylo decides.** Status words (Verified / Refuted / Unverified) are defined in `payments-audit.md` §3b. Priority changes after STOP 1: I2 split, payout half raised to P1 because the value reaches the DTO and UI untruncated (`payments-audit.md` §3a); card half stays P2 because every caller truncates first. Eleven issues below cover all 16 findings; I5 (AUD-PAYM-006) is a Task that must not be started before the owner's erasure ruling.
 
 | # | Title | Type · Sev · Pri | Covers |
 |---|---|---|---|
 | I1 | Payments: a Refund-kind settlement row must refuse money-in transitions and oversized amounts | Bug · S2 · P2 | AUD-PAYM-001, 002 |
-| I2 | Payments: `PayoutDestination` and `MaskedCardDisplay` accept a full IBAN / full card number | Bug · S2 · P2 | AUD-PAYM-003, 004 |
+| I2a | Payments: the payout destination accepts a full IBAN (shown untruncated in the settings UI) | Bug · S2 · **P1** | AUD-PAYM-003 |
+| I2b | Payments: `MaskedCardDisplay` accepts a full card number as `Last4` | Bug · S2 · P2 | AUD-PAYM-004 |
 | I3 | Payments: a terminal `QueuedMonobankCallback` keeps the encrypted callback body (card token) | Bug · S2 · P2 | AUD-PAYM-005 |
 | I4 | Payments: losing a unique-index race surfaces as a raw `DbUpdateException` | Bug · S2 · P2 | AUD-PAYM-007, 008 |
-| I5 | Payments: erasure of `Payment` / `Order` personal data (blocked on the owner's ruling) | Task · P1 | AUD-PAYM-006 |
+| I5 | Payments: erasure of `Payment` / `Order` personal data — **blocked: owner ruling** | Task · P1 | AUD-PAYM-006 |
 | I6 | Payments: domain test gaps | Task · P2 | M06, M21, U10, AUD-PAYM-014 |
 | I7 | Payments: docs drift in `invariants.md` | Task · P3 | AUD-PAYM-009 |
-| I8 | Payments: conventions — domain argument errors as keys, explicit enum values | Task · P3 | AUD-PAYM-010, 011 |
+| I8 | Payments: conventions — domain argument errors as keys, explicit enum values, LiqPay `Last4` naming | Task · P3 | AUD-PAYM-010, 011, 016 |
 | I9 | Payments: record the provider-reported amount; decide currency and LiqPay `sandbox` | Task · P3 | AUD-PAYM-012, 013 |
 
-AUD-PAYM-015 (the finished `ClientKindClassificationBackfillJob`) is **I10**, the last entry.
+AUD-PAYM-015 (the finished `ClientKindClassificationBackfillJob`) is **I10**, the last entry. Its "finished" half is Unverified: it needs a database read (`audit.md` AUD-PAYM-015).
 
 ---
 
@@ -74,36 +75,64 @@ Design sources reviewed: `docs/domain/invariants.md` (INV-PAY-001/017), ADR-0017
 
 ---
 
-## I2 — Payments: `PayoutDestination` and `MaskedCardDisplay` accept a full IBAN / full card number
+## I2a — Payments: the payout destination accepts a full IBAN (shown untruncated in the settings UI)
 
-**Type:** Bug · **Priority:** P2 · **Severity:** S2
+**Type:** Bug · **Priority:** P1 (raised at STOP 1: the value reaches DTO and UI untruncated) · **Severity:** S2 · **Status:** Verified (reproduced, exposure traced)
 
 ### Priority
-P2
+P1
 
 ### Severity
-S2 — two documented invariants (High, Critical) rest on naming only; a column width masks the card half.
+S2 — INV-PAY-015 (High) rests on naming only.
 
 ### Environment
-Domain layer.
+Domain layer plus the settings page (`PaymentsSettingsBody.razor`).
 
 ### Module/feature
-Payments — `PaymentProviderConnection`, `StoredPaymentMethod`.
+Payments — `PaymentProviderConnection.PayoutDestination`.
 
 ### Affected issue / relation (optional)
-Parent #8594. Related: #2296 (DEC-067), #2344.
+Parent #8594. Related: #2344.
 
 ### Steps to reproduce
-1. `PaymentProviderConnection.Connect(owner, provider, credential, new PayoutDestination("UA213223130000026007233566001", "ФОП Іванов І.І."), …)`.
-2. `StoredPaymentMethod.Save(…, new MaskedCardDisplay("visa", "4111111111111111", 12, 2030), …)`.
-
-Reproductions: `Connect_WithAFullIbanAsThePayoutDisplay_IsRefused`, `Save_WithAFullCardNumberAsLast4_IsRefused` (branch `fix/payments-repro-tests-8608`).
+`PaymentProviderConnection.Connect(owner, provider, credential, new PayoutDestination("UA213223130000026007233566001", "ФОП Іванов І.І."), …)` — or type the same into the payout field on the payments settings page. Reproduction: `Connect_WithAFullIbanAsThePayoutDisplay_IsRefused` (branch `fix/payments-repro-tests-8608`).
 
 ### Expected behavior
-INV-PAY-015: only a masked descriptor is stored, `payment.payout_destination_invalid` otherwise. INV-PAY-005: raw PAN is never accepted as domain input, `payment_method.raw_card_data_forbidden` (or the key chosen when the docs are fixed, see I7).
+Only a value in the positive format below is stored; anything else throws `payment.payout_destination_invalid` (key exists: `PaymentProviderConnection.cs:163-167`).
+
+**Proposed format** (rejects by construction, no "digit run" heuristics):
+
+```
+display  := [label SP] mask [SP] last4 [SP "·" SP note]
+label    := 2–16 letters                      (IBAN, Картка, Card)
+mask     := 2–8 of "•" or "*"
+last4    := exactly 4 ASCII digits (use [0-9], not \d: .NET \d matches other scripts)
+note     := 1–64 of letters, space, ".", "'", "-"   (no digits)
+regex    := ^(?:\p{L}{2,16} )?[•*]{2,8} ?[0-9]{4}(?: · [\p{L} .'\-]{1,64})?$
+```
+
+Net effect: the whole string contains exactly one digit run, of exactly four digits, always preceded by mask characters. Length limit stays 128.
+
+| Input | Result | Why |
+|---|---|---|
+| `IBAN •• 4821` | accept | label, mask, last4 |
+| `IBAN •• 4821 · ФОП Іванов І.І.` | accept | the INV-PAY-015 example |
+| `Картка •••• 1902` | accept | |
+| `** 4821` | accept | label is optional |
+| `UA213223130000026007233566001` | reject | no mask, 27 digits |
+| `UA21 3223 3130 0002 6007 2335 66` | reject | spaced IBAN: no mask, digit groups |
+| `UA21 3223 •• 4821` | reject | digits before the mask |
+| `IBAN •• 26007233566001` | reject | more than four digits after the mask |
+| `IBAN •• 482` | reject | fewer than four digits |
+| `IBAN •• 4821 · UA213223130000026007233566001` | reject | digits in the note |
+| `4111 1111 1111 1111` | reject | no mask |
+| `IBAN 4821` | reject | no mask characters |
+| *(empty)* | reject | existing rule |
+
+Consequences to settle in the PR: the demo seeds `IBAN •• 0000 · Demo S10` (`Seeding/DemoTrialClassScenario.cs:194`) and `IBAN •• 0000 · Демо-стенд` (`DemoBookableStandScenario.cs:273`) — the first has digits in the note and must be changed (e.g. `Demo S`); existing stored rows that do not match need a read-only count on staging first and, if any exist, a one-off scrub. **Open:** `RecipientDisplayName` (free text, 256) can also carry an IBAN; business names legitimately contain digits, so no format is proposed — the maintainer decides whether to cap it or leave it.
 
 ### Actual behavior
-Both succeed. `RequirePayoutDestination` (`PaymentProviderConnection.cs:163-167`) checks "not blank"; `MaskedCardDisplay` is an unvalidated record and `Save` (`StoredPaymentMethod.cs:47-58`) checks token and hash only. The only barrier for the card is `display_last4 varchar(4)` (`PaymentsDbContext.cs:270`), which would surface as an unhandled `DbUpdateException` in the webhook rather than a domain error.
+Accepted. The path to the screen, all untruncated: UI input (`PaymentsSettingsBody.razor:122-123,249-250`) → `PaymentProviderConnectionsClient.cs:275` → column `payout_masked_account_display` (`PaymentsDbContext.cs:54`) → `PaymentProviderConnectionDto.cs:23` → rendered at `PaymentsSettingsBody.razor:112,239,647`. Not in events (`PayoutDestinationUpdated` has no display field) and not in logs.
 
 ### Target milestone
 M5 - Practitioner Platform
@@ -112,19 +141,70 @@ M5 - Practitioner Platform
 FlowOS Roadmap
 
 ### Tenant context (if applicable)
-n/a
+Connection owner may be a practitioner (no tenant).
 
 ### Trace IDs
-AUD-PAYM-003, AUD-PAYM-004; INV-PAY-005, INV-PAY-015
+AUD-PAYM-003; INV-PAY-015
 
 ### Broken Invariant
-INV-PAY-005, INV-PAY-015
+INV-PAY-015
 
 ### Regression Test Needed
-Yes — the two reproductions, plus the accepted shapes (masked IBAN `UA•• 4821`, real provider masks `444403******1902` as `Last4`).
+Yes — the reproduction plus one test per row of the table above.
 
 ### Design sources reviewed
-Design sources reviewed: `docs/domain/invariants.md` INV-PAY-005/015; `PaymentProviderConnection.cs`, `StoredPaymentMethod.cs`, `MaskedCardDisplay.cs`, `PaymentsDbContext.cs` (read for this audit). Open point for the maintainer: the exact masking rule for a payout display.
+Design sources reviewed: `docs/domain/invariants.md` INV-PAY-015; `PaymentProviderConnection.cs`, `PaymentProviderConnectionsClient.cs`, `PaymentsSettingsBody.razor`, `PaymentProviderConnectionDto.cs`, events (read for this audit). UI copy for the field is a `src/Web/**` change only if a hint is added — then the board gate applies.
+
+---
+
+## I2b — Payments: `MaskedCardDisplay` accepts a full card number as `Last4`
+
+**Type:** Bug · **Priority:** P2 · **Severity:** S2 · **Status:** Verified (reproduced); active exposure Refuted
+
+### Priority
+P2 — stays P2: every caller truncates before the aggregate (`MonobankCallbackApplier.cs:58`, `ProcessLiqPayCallbackCommand.cs:269`), the event carries no display, nothing logs it (`payments-audit.md` §3a).
+
+### Severity
+S2
+
+### Environment
+Domain layer.
+
+### Module/feature
+Payments — `StoredPaymentMethod`, INV-PAY-005 (Critical).
+
+### Affected issue / relation (optional)
+Parent #8594. Related: #2296, DEC-067.
+
+### Steps to reproduce
+`StoredPaymentMethod.Save(…, new MaskedCardDisplay("visa", "4111111111111111", 12, 2030), …)`. Reproduction: `Save_WithAFullCardNumberAsLast4_IsRefused`.
+
+### Expected behavior
+`Last4` is exactly four characters and `Brand`/expiry are in range, else the documented key (`payment_method.raw_card_data_forbidden`, or the key chosen in I7). Note the callers' own output must pass: LiqPay's two-character suffix and the `"0000"` placeholder (see I8) — decide the rule together.
+
+### Actual behavior
+Accepted. Only `display_last4 varchar(4)` (`PaymentsDbContext.cs:270`) stops it, as an unhandled `DbUpdateException`.
+
+### Target milestone
+M5 - Practitioner Platform
+
+### Project
+FlowOS Roadmap
+
+### Tenant context (if applicable)
+Tenant-scoped.
+
+### Trace IDs
+AUD-PAYM-004; INV-PAY-005
+
+### Broken Invariant
+INV-PAY-005
+
+### Regression Test Needed
+Yes
+
+### Design sources reviewed
+Design sources reviewed: `invariants.md` INV-PAY-005; `StoredPaymentMethod.cs`, `MaskedCardDisplay.cs`, both callback parsers (read for this audit).
 
 ---
 
@@ -230,22 +310,31 @@ Design sources reviewed: `invariants.md` INV-PAY-009; the migrations that create
 
 ---
 
-## I5 — Payments: erasure of `Payment` / `Order` personal data (blocked on the owner's ruling)
+## I5 — Payments: erasure of `Payment` / `Order` personal data — blocked: owner ruling
 
-**Type:** Task · **Priority:** P1
+**Type:** Task · **Priority:** P1 · **Status:** BLOCKED — owner ruling (Danylo's to give; not yet available) · Finding status: Unverified (see audit §3b)
 
 ### Parent relation
-#8594 (Epic). Blocked by the owner's approval of the draft ruling in `docs/architecture/data-retention.md` ("The open ruling — erase vs anonymise, per module", #3878). **Do not start before the ruling exists.**
+#8594 (Epic). Blocked by the owner's ruling in `docs/architecture/data-retention.md` ("The open ruling — erase vs anonymise, per module", draft #3878). **Do not start, and do not write erasure code, before the ruling is merged.**
 
 ### Task objective
-Implement the Payments half of the approved ruling: anonymise `Order` and `Payment` in place and keep the ledger — replace `ClientId` with the shared sentinel, scrub `Order.Description` / `Order.ClientDisplayName`, clear `Payment.ClientDisplayName`, redact `Payment.CallbackData`; extend the erasure pass to `QueuedMonobankCallback` (I3) and decide `StoredPaymentMethod.TokenHash` and `Display`, which `EraseToken` keeps today.
+Implement the Payments half of the ruling once it exists. The decision it must make, entity by entity — answer each with **erase**, **anonymise (keep the row)** or **keep unchanged**, and name what must survive for accounting:
+
+1. **`Order`** — `ClientId` (→ sentinel, or erase?), `ClientDisplayName`, `Description` (class title; free text). Candidate survivors: `AmountDueKopecks`, `CreatedAt`, `PayByUtc`, `Payee`, `SubjectRefs` (opaque booking keys), `VoidedAt`/`VoidReason`.
+2. **`Payment`** — `ClientId`, `ClientDisplayName`, `Description`, `CallbackData` (a raw provider payload; may carry card mask and payer metadata: redact fields, or delete the payload?), `RefundReason` (free text typed by a host), `RefundActorId` (the host's id, not the client's), `FailureCode`. Candidate survivors: `AmountKopecks`, `Kind`, `Status`, `Provider`, `ProviderOrderRef`, `RefundProviderTransactionReference`, all timestamps, `AcceptedMethod`.
+3. **`StoredPaymentMethod`** — after `EraseToken` today `TokenHash` (deterministic SHA-256 of the card token) and `Display` (last4, expiry) remain. Keep as audit trail, or clear?
+4. **`QueuedMonobankCallback`** — hard-delete the client's rows (no accounting value is claimed)? (needs I3 first)
+5. **Outbox events** already written (`PaymentCreated` carries `ClientId` and `Description`) — leave the immutable log as is, or rewrite/purge payloads for an erased client?
+6. **Retention floor** — the legal minimum period the ledger rows must be kept (owner/legal to state; the audit does not assert a figure) and whether anonymise-now, delete-after-period is wanted.
+7. **Sentinel** — one reserved global id or a per-tenant tombstone (already an open question in the same document).
+
+Verified, so the ruling need not worry about it: replacing `ClientId` with a shared sentinel collides with no unique key (the only client-bearing unique index, `uq_stored_payment_methods_active_token`, is filtered to Active and `EraseToken` revokes first).
 
 ### Definition of done for this task
-- [ ] The owner's ruling (sentinel identity; Payments treatment) is merged in `data-retention.md`
-- [ ] `Order.Erase…` / `Payment.Erase…` aggregate methods, idempotent, with events that carry no personal data
-- [ ] A handler wired into the erasure pass next to `EraseStoredPaymentTokensHandler`, with its own test (that handler has none today)
-- [ ] Test that erasing two clients of one tenant collides with no unique key (the audit read this as safe: the only client-bearing unique index, `uq_stored_payment_methods_active_token`, is filtered to Active and `EraseToken` revokes first)
-- [ ] Outbox events already written for the client are addressed (decision recorded)
+- [ ] The ruling, answering 1–7, is merged in `data-retention.md`
+- [ ] `Order`/`Payment` erase methods (idempotent; events without personal data) and a handler wired into the erasure pass beside `EraseStoredPaymentTokensHandler`
+- [ ] Tests: idempotency, ledger arithmetic unchanged after erasure (`OutstandingKopecks` before = after), two erased clients of one tenant collide with nothing
+- [ ] Decision on historic outbox events recorded and applied
 
 ### Target milestone
 M5 - Practitioner Platform
@@ -335,7 +424,7 @@ docs only
 #8594 (Epic).
 
 ### Task objective
-(a) Replace `ArgumentException.ThrowIfNullOrWhiteSpace` / `ThrowIfNull` in the Payments Domain (28 + 2 sites, plus the handler guards at `StartMonobankTerminalRefundCommand.cs:59-60`) with `InvalidOperationException` and a dot-namespaced key, as AGENTS.md requires — or record the exception for pure programmer-error guards. (b) Write `StoredPaymentMethodStatus` values out (`Active = 0`, `Revoked = 1`) and make the two migration filters (`status = 0`) read as that.
+(a) Replace `ArgumentException.ThrowIfNullOrWhiteSpace` / `ThrowIfNull` in the Payments Domain (28 + 2 sites, plus the handler guards at `StartMonobankTerminalRefundCommand.cs:59-60`) with `InvalidOperationException` and a dot-namespaced key, as AGENTS.md requires — or record the exception for pure programmer-error guards. (b) AUD-PAYM-016: LiqPay's parser stores a two-character suffix in `Last4` and both parsers store the placeholder `"0000"` for a missing mask, which renders as a real-looking `•••• 0000` (`ProcessLiqPayCallbackCommand.cs:262-269`, `MonobankCallbackApplier.cs:56`) — rename the field or store what the provider gave, and show nothing for unknown. (c) Write `StoredPaymentMethodStatus` values out (`Active = 0`, `Revoked = 1`) and make the two migration filters (`status = 0`) read as that.
 
 ### Definition of done for this task
 - [ ] Decision on (a) recorded; if changed, every key is localised or deliberately not user-facing
@@ -348,7 +437,7 @@ M5 - Practitioner Platform
 FlowOS Roadmap
 
 ### Trace IDs
-AUD-PAYM-010, AUD-PAYM-011
+AUD-PAYM-010, AUD-PAYM-011, AUD-PAYM-016
 
 ### Design sources reviewed
 Design sources reviewed: `AGENTS.md` (Development Rules, Code Conventions); `StoredPaymentMethodStatus.cs`, migration `20260827214725_PaymentClientIdKind.cs`.

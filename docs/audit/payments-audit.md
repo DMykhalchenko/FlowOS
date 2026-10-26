@@ -14,7 +14,7 @@ Test projects: `tests/Unit/FlowOS.Tests.Unit.Payments.{Domain,Application}/` and
 | enforced-untested | 2 |
 | not-enforced | 2 |
 | ambiguous | 1 |
-| not audited (Web layer, INV-PAY-022) | 1 |
+| unverified — Web layer, INV-PAY-022 (located, tests listed) | 1 |
 | undocumented-enforced | 11 |
 | **rows** | **37** |
 
@@ -22,10 +22,10 @@ Test projects: `tests/Unit/FlowOS.Tests.Unit.Payments.{Domain,Application}/` and
 |---|---|
 | S1 | 0 |
 | S2 | 8 |
-| S3 | 7 |
-| **findings** | **15** |
+| S3 | 8 |
+| **findings** | **16** |
 
-Reproduction results: 7 of the 8 S2 findings are reproduced by 13 expected-failing tests (11 domain, 2 Testcontainers); all 13 fail for the stated reason. AUD-PAYM-006 is not reproducible (the behaviour it asks for is the open owner ruling). The 7 S3 findings are not reproduced; 013 is unverified by nature.
+Reproduction results: 7 of the 8 S2 findings are reproduced by 13 expected-failing tests (11 domain, 2 Testcontainers); all 13 fail for the stated reason. AUD-PAYM-006 is not reproducible (the behaviour it asks for is the open owner ruling). The 8 S3 findings are not reproduced; 013 is unverified by nature.
 
 Tenancy and error-type checks:
 
@@ -63,7 +63,7 @@ Status: covered · enforced-untested · not-enforced · undocumented-enforced ·
 | M19 | INV-PAY-019 repoint restates amount, cheaper-class credit | `Order.cs:143-169`, `Application/Commands/RepointOrderSubjectCommand.cs` | `payment.amount_invalid` | `RepointOrderSubjectHandlerTests.cs`, `OrderTests.cs` | covered |
 | M20 | INV-PAY-020 only a terminal provider status settles | `Application/Commands/MonobankInvoiceStatus.cs:148` (`created`/`processing`/`hold` → `NonTerminal`) | n/a | `PaymentApplicationTests.cs:3095-3155`, `:3891` | covered |
 | M21 | INV-PAY-021 queued callback never applied on trust, terminal is final | `Domain/Aggregates/QueuedMonobankCallback.cs:81-110`; replay re-verifies the signature (`ReconcileMonobankInvoicesCommand.cs:365-`) | `payment.queued_callback_invalid_transition` | replay is exercised (`PaymentApplicationTests.cs:2834-2935`); the aggregate's transitions and its key have no test (the key appears only in `DomainErrorLocalizerTests.cs`) | enforced-untested |
-| M22 | INV-PAY-022 self-service doors honour the timing policy | Web composition layer (`BookingPaymentFlow.cs`) | n/a | not audited — outside the module | not audited (Web) |
+| M22 | INV-PAY-022 self-service doors honour the timing policy | Web composition layer, not Payments: the door register is a comment block at `src/Web/FlowOS.Web/Payments/BookingPaymentFlow.cs:70-107`; the decision is `BookingPaymentFlowResolver`, called by the in-app doors (`EventDetailClient.cs`, `SelfServiceBookingCheckout`, `BookingPage.razor`) and, for the widget, at `Embed/WidgetBookingClient.cs:361-365`; the bot and JSON-API doors are `Telegram/TelegramBookingAdapter.cs` and `Booking/PublicBookingEndpoints.cs` | n/a | resolver: `tests/Component/FlowOS.Tests.Component/BookingPaymentFlowResolverTests.cs`; per door: `EventDetailClientTests.cs`, `BookingPageTests.cs`, `SelfServiceBookingCheckoutTests.cs`, `TelegramBookingAdapterTests.cs` (same project); scenario: `tests/Integration/FlowOS.Tests.Integration.Web/HostPricesClassStudentIsOfferedPaymentScenario.cs`. No test or architecture guard enumerates the doors, so a new door that skips the policy is caught only by the comment | Unverified — location and tests read; I did not read each door to confirm it consults the policy |
 | M23 | INV-PAY-023 T2P charge settles only on the bank's status answer | `ConfirmTerminalChargeCommand.cs:73-129` | none (unchanged row) | `PaymentApplicationTests.cs:844-1135` | covered — but the handler does not check `Kind` (001) |
 | M24 | INV-PAY-024 T2P refund settles only on the bank's answer | `ConfirmMonobankTerminalRefundCommand.cs`; `StartMonobankTerminalRefundCommand.cs:104-110` | `payment.terminal_refund_rrn_unavailable` | `PaymentApplicationTests.cs` | covered |
 | M25 | INV-PAY-025 pay-by deadline | `Domain/ValueObjects/OrderPayBy.cs` | n/a | `OrderPayByTests.cs` | covered |
@@ -98,7 +98,51 @@ Status: covered · enforced-untested · not-enforced · undocumented-enforced ·
 | AUD-PAYM-012 | 6 money | S3 | Amounts are `long` kopecks everywhere (good), but neither `Order` nor `Payment` carries a currency: UAH is implied at three edges — `Monobank/MonobankApiClient.cs:30` (`ccy = 980`), `Security/LiqPayCheckoutPayload.cs:41` (`"UAH"`), and `ConfirmTerminalChargeCommand.cs:136` (non-UAH reported as unknown). A second currency would need a schema change and a re-read of every `AmountKopecks`. Probably intentional for a UAH-only market. | Decision for the owner; file only if multi-currency is on the roadmap. |
 | AUD-PAYM-013 | 6 money | S3 | Unverified. (a) `ProviderReportedAmount.Flag` (`ProviderReportedAmount.cs:20-32`) records a mismatch only as `RefundOwed(amount_mismatch)` on the *minted* amount; the reported amount is logged, not stored, and a later full refund (`SettleRefundCommand.cs:50-54` uses `original.AmountKopecks`) would return the minted amount even if the provider reported less. (b) `ProcessLiqPayCallbackCommand.cs:143,203,214` settles on LiqPay `sandbox` as well as `success`; a studio that connects test keys gets real orders marked paid. Both depend on provider behaviour that cannot be measured here. | Task: store the provider-reported amount; decide whether `sandbox` may settle outside demo tenants. |
 | AUD-PAYM-014 | 5 tests | S3 | Hygiene. (a) 25 of 53 `Assert.Throws<InvalidOperationException>` in the Domain tests do not assert the key; five files assert none (`PaymentClientIdTests`, `PaymentExpiryTests`, `PaymentFailureLapseTests`, `PaymentProviderConnectionTests`, `StoredPaymentMethodTests`), so e.g. `Connect_PayoutDestinationWithEmptyDisplay_Throws` passes on any `InvalidOperationException`. (b) No direct domain test of `QueuedMonobankCallback` (M21), of `ProviderToken` redaction (M06), of `payment.refund_owed_reason_not_recognised` (U10) or of `EraseStoredPaymentTokensHandler`. (c) `PaymentApplicationTests.cs` is one 4357-line file. No async or mocking framework in the Domain tests; `NSubstitute` is used in four Application test files for provider doubles, as AGENTS.md allows. No test without an assertion. | Task: close the gaps in (a)/(b) (Stage 4 target). |
-| AUD-PAYM-015 | 4 boundary | S3 | `Web/FlowOS.Web/Payments/ClientKindClassificationBackfillJob.cs` injects `PaymentsDbContext` (`:3,:30`) and runs raw SQL against `crm.clients` (`:60-65`, `:83`), invoked from `Program.cs:1492` on every boot. Its own header says "Remove once every resolvable row has been reclassified — tracked in #4644", and #4644 is closed. It is also one more instance of the codebase-wide pattern the CRM audit filed as AUD-CRM-012 (#8602). | Task: decide whether the backfill is finished and delete it; otherwise leave it with #8602. |
+| AUD-PAYM-015 | 4 boundary | S3 | `Web/FlowOS.Web/Payments/ClientKindClassificationBackfillJob.cs` injects `PaymentsDbContext` (`:3,:30`) and runs raw SQL against `crm.clients` (`:60-65`, `:83`), invoked from `Program.cs:1492` on every boot. Its own header says "Remove once every resolvable row has been reclassified — tracked in #4644", and #4644 is closed. Its only caller is `Program.cs:1492-1494` (the startup block that also runs `ClientOriginBackfillJob`, `ProCutoverGrandfatherBackfill` and `PersonalDataProjectionBackfillJob`); its test is `tests/Integration/FlowOS.Tests.Integration.Outbox/ClientKindClassificationBackfillJobTests.cs`; `MigrationSqlDoesNotCrossModuleSchemaGuardTests.cs:80` names this very pattern ("move the cross-module read into a one-time Web task") as the sanctioned one. Whether it still has work to do needs a read of the data (`SELECT count(*) … WHERE client_kind = 'PlatformActor' AND EXISTS (… crm.clients …)`), which cannot be done from this session. It is also one more instance of the codebase-wide pattern the CRM audit filed as AUD-CRM-012 (#8602). | Task: decide whether the backfill is finished and delete it; otherwise leave it with #8602. |
+
+
+### 3a. Exposure trace for AUD-PAYM-003 / 004 (maintainer's question: does the value reach logs, outbox events, DTOs or UI before truncation?)
+
+Read-only; every consumer of the two fields in `src`.
+
+**Payout display (003) — yes: it reaches the DTO and the UI, untruncated. Not logs, not events.**
+- Entry: free text typed in the settings page (`Web/Components/Shared/Settings/PaymentsSettingsBody.razor:122-123,249-250`, submitted at `:566-574`) → `PaymentProviderConnectionsClient.UpdatePayoutAsync` (`:275`) → `new PayoutDestination(maskedAccountDisplay, recipient)` → `RequirePayoutDestination` (blank check only).
+- Stored: `payout_masked_account_display varchar(128)` (`PaymentsDbContext.cs:54`).
+- Read back untruncated: `PaymentProviderConnectionDto.cs:23` → rendered as is at `PaymentsSettingsBody.razor:112,239` and re-filled into the input at `:647`.
+- Not in events: `PayoutDestinationUpdated`, `PaymentProviderConnected` carry owner, id, provider and time only. Not in logs: the three handlers (`ConnectPaymentProviderCommand`, `UpdatePayoutDestinationCommand`) log nothing.
+- Conclusion: the condition is met through the DTO and the UI, so the payout half is raised to **P1**.
+
+**Card `Last4` (004) — no, not today.**
+- Only three callers build a `MaskedCardDisplay` for `Save`, and all go through the two parsers, which truncate before the aggregate sees the value: `MonobankCallbackApplier.cs:58` (`maskedPan[^4..]`; callers `ProcessMonobankCallbackCommand.cs:133`, `ReconcileMonobankInvoicesCommand.cs:463-466`) and `ProcessLiqPayCallbackCommand.cs:269` (`cardMask[^2..]`).
+- Events: `StoredPaymentMethodSaved` has no display field. Logs: none. DTO/UI: `StoredPaymentMethodDto.cs:12,23` and `StoredPaymentMethodsBody.razor:145` show it, but the value is already truncated at the parsers.
+- Conclusion: a 16-digit value could only arrive through a new caller that bypasses the parsers; the condition is not met, so the card half stays **P2**.
+- Side observation (AUD-PAYM-016): LiqPay's `sender_card_mask2` is `473118*50`, and the LiqPay path stores its last **two** characters in a field named `Last4` (`ProcessLiqPayCallbackCommand.cs:269`), so the UI shows `Visa •••• 50`. Not an invariant break (still a mask suffix); a naming/UX discrepancy.
+
+### 3b. Status of each finding
+
+Verified = read in code and, where marked, reproduced by a test that fails for the stated reason. Refuted = checked and found not to hold. Unverified = could not be measured from this session (stated).
+
+| ID | Status | Basis / what stays unverified |
+|---|---|---|
+| 001 | Verified (aggregate, 3 tests); reachability Unverified | The latent path needs #6530 to ship; the endpoint and handler were read, not executed |
+| 002 | Verified (3 tests) | Whether "settled original" belongs in the factory is a design call (comments say "the caller's job") |
+| 003 | Verified (1 test); exposure Verified (3a) | The accepted/rejected format is the maintainer's to agree (see I2a) |
+| 004 | Verified (1 test); active exposure **Refuted** (3a) | A PAN cannot arrive through today's callers; column width also stops it |
+| 005 | Verified (3 tests) | Content of a real queued row Unverified (not inspected) |
+| 006 | Unverified | Blocked on the owner ruling; the absence of any erase method on `Payment`/`Order` is Verified by reading |
+| 007 | Verified (Testcontainers) | — |
+| 008 | Verified (Testcontainers); concurrency-token half Unverified | Lost `CredentialVersion` increment not reproduced |
+| 009 | Verified | grep of every documented key against `src` and `tests` |
+| 010 | Verified | counts by grep (28 + 2 sites) |
+| 011 | Verified | enum and two migrations read |
+| 012 | Verified (facts); the decision is the owner's | — |
+| 013 | Unverified | depends on provider behaviour |
+| 014 | Verified | counts by grep; no coverage tooling |
+| 015 | Verified (still runs, who calls it); "finished" Unverified | needs a database read |
+| 016 | Verified | LiqPay mask parser read; no test run |
+| M22 | Unverified | Web layer located, tests listed, doors not individually read |
+
+**AUD-PAYM-016 (S3, cat 3 naming):** the LiqPay card parser stores two mask characters in `MaskedCardDisplay.Last4` (`ProcessLiqPayCallbackCommand.cs:262-269`) and `"0000"` as the placeholder when the mask is missing (`:267`, and `MonobankCallbackApplier.cs:56`), which renders as a real-looking `•••• 0000`. Proposed: fold into I8.
 
 ## 4. Reproduction results
 
