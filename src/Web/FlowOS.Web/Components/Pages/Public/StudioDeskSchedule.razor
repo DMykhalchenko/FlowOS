@@ -1,0 +1,94 @@
+@* SPDX-License-Identifier: Apache-2.0 *@
+@using System.Globalization
+@using FlowOS.Modules.Scheduling.Application.Queries
+@using FlowOS.Web.Localization
+@using FlowOS.Web.Payments
+@using FlowOS.Web.Profile
+@using FlowOS.Web.Scheduling
+@inject IStringLocalizer<PublicResource> Localizer
+@inject StudioTime StudioTime
+
+@* D36-S1 (board DeskSpacePublic) — the «Розклад» tab of the 1440 px front door: a strip of seven days from today, the chosen day
+   underlined, and that day's classes as «час · назва / хто · місця · ціна». A day is a link (`?day=…`), so the tab is a place in
+   the URL like the phone's sheet; the rows of one day are the only ones in the page. What the read does not carry is not drawn:
+   no hall on the second line and no «У чергу» (a full class is not in the list, GetAvailableSlotsHandler). *@
+<div class="shd">
+    @if (!Home.IsBookingOpen && Home.BookingOpensAtUtc is { } opensAtUtc)
+    {
+        <p class="shd-note">@Localizer["Schedule.SpaceAndBookingOpenAt", StudioTime.ToDisplay(opensAtUtc).ToString("d MMMM", CultureInfo.CurrentCulture)]</p>
+    }
+    @if (Home.UpcomingSlots.Count > 0 && Home.Trial is { Enabled: true } trial)
+    {
+        <p class="shd-note">@TrialSummary(trial)</p>
+    }
+
+    <div class="shd-days" role="group" aria-label="@Localizer["StudioSheet.Days"]">
+        @foreach (var day in Days)
+        {
+            var selected = day == SelectedDay;
+            <a class="shd-day@(selected ? " shd-day--on" : "")" href="/s/@Slug?day=@StudioScheduleDays.Iso(day)"
+               aria-current="@(selected ? "date" : null)">
+                <span class="shd-dow@(StudioScheduleDays.IsWeekend(day) ? " shd-dow--weekend" : "")">@StudioScheduleDays.DayName(day)</span>
+                <span class="shd-num">@day.Day</span>
+            </a>
+        }
+    </div>
+
+    <div class="shd-list">
+        @if (Rows.Count == 0)
+        {
+            <p class="shd-empty">@(Home.UpcomingSlots.Count == 0 ? Localizer["StudioHome.ScheduleEmpty"] : Localizer["StudioSheet.EmptyDay"])</p>
+        }
+        @foreach (var slot in Rows)
+        {
+            <div class="shd-row" @key="slot.Id">
+                <span class="shd-time">@StudioTime.ToDisplay(slot.StartUtc).ToString("HH:mm", CultureInfo.CurrentCulture)</span>
+                <span class="shd-what">
+                    <span class="shd-class">@slot.Title</span>
+                    @if (!string.IsNullOrWhiteSpace(slot.InstructorName))
+                    {
+                        <span class="shd-who">@slot.InstructorName</span>
+                    }
+                </span>
+                <span class="shd-seats">@ProfileMetaFormatter.Plural(Localizer, "ProfileSocial.HallCapacity", slot.Available)</span>
+                @if (Home.IsBookingOpen)
+                {
+                    <a class="shd-chip" href="/s/@Slug/book/@slot.Id">@ChipText(slot)</a>
+                }
+                else
+                {
+                    <span class="shd-chip shd-chip--inert">@ChipText(slot)</span>
+                }
+            </div>
+        }
+    </div>
+    @if (Home.UpcomingSlots.Count > 0)
+    {
+        <a class="shd-more" href="/s/@Slug/classes">@Localizer["StudioHome.ScheduleAll"]</a>
+    }
+</div>
+
+@code {
+    [Parameter, EditorRequired] public StudioPublicHome Home { get; set; } = default!;
+    [Parameter, EditorRequired] public string Slug { get; set; } = string.Empty;
+    [Parameter] public string? Day { get; set; }
+
+    private IReadOnlyList<DateTime> Days => StudioScheduleDays.Strip(StudioTime);
+
+    private DateTime SelectedDay => StudioScheduleDays.Selected(Home, StudioTime, Day);
+
+    private IReadOnlyList<AvailableSlotDto> Rows => StudioScheduleDays.RowsOn(Home, StudioTime, SelectedDay);
+
+    // The same words the phone's sheet puts on the right of a row: the price, «безкоштовно» for a free class, «Записатися» for an unpriced one.
+    private string ChipText(AvailableSlotDto slot) => slot.PriceKopecks switch
+    {
+        null => Localizer["StudioSheet.Book"].Value,
+        0 => Localizer["StudioSheet.Free"].Value,
+        { } kopecks => PublicPriceDisplay.Format(kopecks),
+    };
+
+    private string TrialSummary(FlowOS.Modules.Payments.Application.Queries.TrialClassPolicyResult trial) =>
+        trial.Mode == FlowOS.Modules.Payments.Domain.ValueObjects.TrialPricingMode.Discounted
+            ? Localizer["StudioClasses.TrialOfferDiscountedPrice", PublicPriceDisplay.Format(trial.DiscountedPriceKopecks!.Value)].Value
+            : Localizer["StudioClasses.TrialOfferFree"].Value;
+}
