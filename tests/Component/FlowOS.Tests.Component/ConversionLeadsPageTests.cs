@@ -119,6 +119,81 @@ public sealed class ConversionLeadsPageTests : FlowOSTestContext
         Assert.DoesNotContain("conversion.lead_already_resolved", cut.Markup);
     }
 
+    [Fact]
+    public void ARequestLead_ShowsRoleCityAndTheMaskedContact_NeverTheFullOne()
+    {
+        _client.ByStatus[ConversionLeadStatus.Unanswered] =
+        [
+            new(Guid.NewGuid(), "Студія «Кора»", string.Empty, "Ужгород", null, Now, null, null,
+                ConversionLeadRole.Owner, ConversionLeadStatus.Unanswered, "@k•••a"),
+            new(Guid.NewGuid(), "Йога-клуб Поділ", string.Empty, "Київ", null, Now.AddDays(-1), null, null,
+                ConversionLeadRole.Teacher, ConversionLeadStatus.Unanswered, "••• 54 10"),
+        ];
+
+        var cut = RenderPage();
+
+        cut.WaitForAssertion(() => Assert.Equal(2, cut.FindAll(".cl-row-item").Count));
+        var first = cut.FindAll(".cl-row-item")[0];
+        Assert.Contains("owner · Ужгород", first.QuerySelector(".cl-cell-who")!.TextContent);
+        Assert.Contains("Telegram", first.QuerySelector(".cl-cell-contact")!.TextContent);
+        Assert.Contains("@k•••a", first.QuerySelector(".cl-contact-val")!.TextContent);
+        var second = cut.FindAll(".cl-row-item")[1];
+        Assert.Contains("teacher · Київ", second.QuerySelector(".cl-cell-who")!.TextContent);
+        Assert.Contains("phone", second.QuerySelector(".cl-cell-contact")!.TextContent);
+        Assert.Contains("••• 54 10", second.QuerySelector(".cl-contact-val")!.TextContent);
+        Assert.Contains("yesterday", second.QuerySelector(".cl-cell-when")!.TextContent);
+        Assert.Contains("new", first.QuerySelector(".cl-state-chip")!.TextContent);
+    }
+
+    [Fact]
+    public void AClosedLeadFromTheBoardsForm_HoldsNoContact_AndTheCellSaysSoWithADash()
+    {
+        _client.ByStatus[ConversionLeadStatus.Answered] =
+        [
+            new(Guid.NewGuid(), "Простір «Ліс»", string.Empty, "Одеса", null, Now.AddDays(-20), "danylo@example.com", Now.AddDays(-2),
+                ConversionLeadRole.Student, ConversionLeadStatus.SpaceCreated, MaskedContact: null),
+        ];
+        var cut = RenderPage();
+        cut.WaitForAssertion(() => Assert.Empty(cut.FindAll(".cl-sk")));
+
+        cut.FindAll(".seg-item")[1].Click();
+
+        cut.WaitForAssertion(() => Assert.Single(cut.FindAll(".cl-row-item")));
+        var cell = cut.Find(".cl-cell-contact");
+        Assert.Equal("—", cell.TextContent.Trim());
+        Assert.DoesNotContain("e-mail", cell.TextContent);
+        Assert.Empty(cell.QuerySelectorAll(".cl-name"));
+    }
+
+    [Fact]
+    public void ALeadFromTheEarlierForm_KeepsItsEmailAndHasNoRole()
+    {
+        _client.ByStatus[ConversionLeadStatus.Unanswered] = [Item("Оксана")];
+
+        var cut = RenderPage();
+
+        cut.WaitForAssertion(() => Assert.Single(cut.FindAll(".cl-row-item")));
+        var row = cut.Find(".cl-row-item");
+        Assert.Equal("Kyiv", row.QuerySelector(".cl-cell-who .cl-sub-line")!.TextContent);
+        Assert.Contains("e-mail", row.QuerySelector(".cl-cell-contact")!.TextContent);
+        Assert.Contains("you@example.com", row.QuerySelector(".cl-contact-val")!.TextContent);
+    }
+
+    [Fact]
+    public void TheSearchPill_NarrowsTheLoadedListByNameOrCity_WithoutReQuerying()
+    {
+        _client.ByStatus[ConversionLeadStatus.Unanswered] = [Item("Кора"), Item("Рух")];
+        var cut = RenderPage();
+        cut.WaitForAssertion(() => Assert.Equal(2, cut.FindAll(".cl-row-item").Count));
+        var calls = _client.GetCalls;
+
+        cut.Find(".cl-search-input").Input("рух");
+
+        cut.WaitForAssertion(() => Assert.Single(cut.FindAll(".cl-row-item")));
+        Assert.Contains("Рух", cut.Find(".cl-name").TextContent);
+        Assert.Equal(calls, _client.GetCalls);
+    }
+
     private static ConversionLeadQueueRow Item(
         string name, string? resolvedBy = null, DateTimeOffset? resolvedAt = null) =>
         new(Guid.NewGuid(), name, "you@example.com", "Kyiv", null, Now.AddDays(-3), resolvedBy, resolvedAt);
