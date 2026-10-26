@@ -267,7 +267,7 @@ public sealed class TrustReflectionClient : ITrustReflectionClient
                     new CorroborateWalkInAfterSealCommand(tenant, occurrenceIdValue, self), cancellationToken).ConfigureAwait(false);
 
                 // #6366 — the ledger edges the seal withheld from this sleeping walk-in, released by their own «Так».
-                await TrustEligibilityLedgerComposer.AppendAsync(sp, result.RaisedEligibilities, cancellationToken)
+                await TrustEligibilityLedgerComposer.ComposeAsync(sp, tenant, result.RaisedEligibilities, cancellationToken)
                     .ConfigureAwait(false);
             }
             else if (hasPart)
@@ -277,7 +277,7 @@ public sealed class TrustReflectionClient : ITrustReflectionClient
 
                 // #4378 — the participant's own «Так» is the participant-initiated request this ledger
                 // append requires (inv 3); same scope as the self-attest it follows.
-                await TrustEligibilityLedgerComposer.AppendAsync(sp, result.RaisedEligibilities, cancellationToken)
+                await TrustEligibilityLedgerComposer.ComposeAsync(sp, tenant, result.RaisedEligibilities, cancellationToken)
                     .ConfigureAwait(false);
             }
             else
@@ -290,7 +290,7 @@ public sealed class TrustReflectionClient : ITrustReflectionClient
                     new JoinBySelfAttestCommand(tenant, occurrenceIdValue, self), cancellationToken).ConfigureAwait(false);
 
                 // #4378 — same rationale as the self-attest branch above.
-                await TrustEligibilityLedgerComposer.AppendAsync(sp, result.RaisedEligibilities, cancellationToken)
+                await TrustEligibilityLedgerComposer.ComposeAsync(sp, tenant, result.RaisedEligibilities, cancellationToken)
                     .ConfigureAwait(false);
             }
 
