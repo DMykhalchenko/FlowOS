@@ -153,25 +153,7 @@ read "the last two" from #3629 until #3730; the mockup has stacked three there s
 > add filler — without resolving which one, on purpose: "the right answer depends on how much this
 > matters visually across many studios' real data." This section records the implementation's pick of
 > option 2, not a ruling anyone with product authority made; **flag for the owner if a different option
-> is wanted**, since the issue explicitly left that call open. The right column (the wrapper around
-> Розклад/Абонементи/Викладачі/Сторінки, `.sh-col-right`) carries `max-height: 70vh` and `overflow-y:
-> auto` on the two-column (≥48rem) breakpoint only — mobile keeps the natural single-column stack,
-> where there is no side-by-side asymmetry to bound. `70vh` is a **band, not a match**: it does not
-> compute or track the left column's actual rendered height (CSS Grid has no clean way to cap one
-> track by a sibling's content height without JS measurement, and matching pixel-for-pixel would
-> re-open on every content change anyway) — it keeps the column from growing past a fixed, reasonable
-> share of the viewport regardless of how many rows a studio accumulates. The global thin brand-tinted
-> scrollbar rule (`component-canon.md` §*Scrollbar*) applies here **by existing** — this is deliberately
-> not a `.scroll-chrome-none` surface, because the visible scrollbar is the affordance that tells a
-> visitor there is more below the fold, same posture as any other scrolling public surface. Filler
-> content (option considered and rejected here) was set aside because it invents decoration with
-> nothing to represent — the same objection §*Абонементи* raises against a computed "вигідніше" claim:
-> a plane that stands for no domain fact reads as decoration first and confuses second.
->
-> **Known caveat, not addressed here:** `max-height` + `overflow-y: auto` typically clips a printed
-> page to the visible scroll window rather than printing the overflow — untested in this change. A
-> studio's schedule is plausibly something a host prints; if that turns out to matter, it is a
-> follow-up (e.g. a print media query lifting the cap), not a reason to hold this PR.
+> is wanted**, since the issue explicitly left that call open. **Superseded at ≥48rem by #7570:** the two-column grid and its `max-height: 70vh` cap are gone with the old desktop head — the desktop is the frame described under «The desktop frame» (the photo stays while the right column scrolls with the page), and the column-bound guard test was retired with the rule. The note below is kept for the phone page, where the sections stack as before.
 
 0. **Eyebrow (#5690)** — «← Викладачі», a named-destination link to `/practitioners` above the hero.
    Same rule and placement as `p/[slug]/spec.md`'s own eyebrow (#5690, added alongside this one) — the
