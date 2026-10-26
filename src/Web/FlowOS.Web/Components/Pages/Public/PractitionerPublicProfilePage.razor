@@ -68,6 +68,73 @@
 }
 else
 {
+@* #7570 / D36-S1 (board DeskPublic, DeskPublicAbout, DeskPublicGallery, DeskPublicContact) — from 48rem the page is the shared two-column frame
+       (PublicDeskFrame, built for /s in #8718): the photo, the head, the tabs of the BUILT sections, the open tab's panel and «Записатися» /
+       «В обране» at the foot. A tab is a place in the URL (`?tab=sched|about|gallery|contact`). The phone page below is hidden from 48rem, as this
+       frame is below it. *@
+    <PublicDeskFrame Title="@Profile.DisplayName"
+                     PhotoSrc="@HeroPhotoSrc"
+                     PhotoPlaceholder="@Localizer["PractitionerPublic.HeroPhotoPlaceholder"]"
+                     MarkSrc="@(_avatarRef is null ? null : $"/media/{_avatarRef}")"
+                     MarkInitials="@NameInitials.Of(Profile.DisplayName, 1)"
+                     Eyebrow="HeroEyebrow"
+                     Subtitle="@DeskSubtitle"
+                     ShareLabel="@Localizer["PractitionerPublic.HeroShareAria"]"
+                     ShareIcon="@(_justCopied ? "check" : "share")"
+                     OnShare="ShareAsync"
+                     TabsLabel="@Localizer["PractitionerPublic.HeroSectionsAria"]"
+                     Tabs="DeskTabs"
+                     BookTitle="@(NextSession is null ? null : Localizer["PractitionerPublic.HeroBook"].Value)"
+                     BookHref="@NextSession?.BookingHref"
+                     BookWhen="@HeroBookWhen"
+                     ShowFavorite="_canFollow"
+                     FavoriteLabel="@(_isFollowing ? Localizer["PractitionerPublic.HeroFavorited"] : Localizer["PractitionerPublic.HeroFavorite"])"
+                     Favorited="_isFollowing"
+                     FavoriteBusy="_followBusy"
+                     OnFavorite="ToggleFollowAsync"
+                     Notice="@_followError">
+        @switch (SelectedTab)
+        {
+            case AboutTab:
+                <div class="pub-desk-stack">
+                    @if (!string.IsNullOrWhiteSpace(Profile.Bio))
+                    {
+                        <p class="pub-bio">@Profile.Bio</p>
+                    }
+                    @StudiosSection
+                    @PagesSection
+                </div>
+                break;
+            case GalleryTab:
+                <div class="pub-desk-stack">
+                    <Gallery Items="GalleryImageSrcs"
+                             Label="@Localizer["PractitionerPublic.Gallery"]"
+                             Alt="@Localizer["PractitionerPublic.GalleryPhotoAlt", Profile.DisplayName]" />
+                </div>
+                break;
+            case ContactTab:
+                <ul class="pub-desk-contacts">
+                    @foreach (var social in Profile.SocialLinks ?? [])
+                    {
+                        var networkLabel = Localizer[$"SocialNetwork.{social.Network}"];
+                        <li>
+                            <a class="pub-desk-contact" href="@social.Url" target="_blank" rel="me noopener noreferrer"
+                               aria-label="@Localizer["PractitionerPublic.SocialLinkAria", Profile.DisplayName, networkLabel]">
+                                <FlowIcon Name="@social.Network.ToLowerInvariant()" Size="18" Decorative="true" />
+                                <span class="pub-desk-contact-net">@networkLabel</span>
+                                <span class="pub-desk-contact-url">@ContactDisplay(social.Url)</span>
+                                <span class="pub-desk-contact-act">@Localizer[social.Network.Equals("Telegram", StringComparison.OrdinalIgnoreCase) ? "PractitionerPublic.SocialWrite" : "PractitionerPublic.SocialOpen"]</span>
+                            </a>
+                        </li>
+                    }
+                </ul>
+                break;
+            default:
+                <PractitionerDeskSchedule Sessions="_sessions" Note="@DeskTrialNote" />
+                break;
+        }
+    </PublicDeskFrame>
+    
     <div class="pub-shell" data-track-event="@(_interactive ? "view_storefront" : null)">
 
         @* #8387 (D13-P1…P5, board PublicProfile) — the first screen is PublicHero: the practitioner's chosen main
@@ -219,31 +286,7 @@ else
         @* Where I teach (#4087) — the studios this practitioner actively collaborates with. Label +
            real navigation target (`/s/{slug}`), not tenant chrome on this page — a studio name carries
            no reliability signal about the practitioner. *@
-        @if (_studios.Count > 0)
-        {
-            <section class="pub-studios-section" aria-label="@Localizer["PractitionerPublic.ActionStudios"]">
-                <h2 class="pub-studios-heading">@Localizer["PractitionerPublic.ActionStudios"]</h2>
-                <ul class="pub-studios">
-                    @foreach (var studio in _studios)
-                    {
-                        <li>
-                            <a class="pub-studio-row" href="@($"/s/{studio.TenantSlug}")">
-                                @* #6756 — the studio's own logo, squircle-clad (component-canon §6: a place, not a
-                                   person), generated initial when it has none — the /practitioners studio row's
-                                   idiom (#5490). *@
-                                <span class="pub-studio-av" aria-hidden="true">
-                                    <FlowAvatar FirstLetter="@NameInitials.Of(studio.TenantName)"
-                                                ImageSrc="@(string.IsNullOrEmpty(studio.TenantLogoRef) ? null : $"/media/{studio.TenantLogoRef}")"
-                                                Size="36" />
-                                </span>
-                                <span class="pub-studio-title">@studio.TenantName</span>
-                                <span class="pub-studio-chevron" aria-hidden="true">›</span>
-                            </a>
-                        </li>
-                    }
-                </ul>
-            </section>
-        }
+        @StudiosSection
 
         @* Сторінки (#3720). Deliberately NOT one of the toolbar's reserved-disabled keys: those are
            «Заняття» and «Студії», and neither means "pages" — lighting one up would ship this link at
@@ -251,26 +294,7 @@ else
 
            Absent entirely when nothing is published — same reasoning as the studio front door's
            region: an empty "Сторінки" heading announces a hole rather than filling one. *@
-        @if (_pages.Count > 0)
-        {
-            <section class="pub-pages-section" aria-label="@Localizer["PractitionerPublic.PagesHeading"]">
-                <h2 class="pub-pages-heading">@Localizer["PractitionerPublic.PagesHeading"]</h2>
-                <ul class="pub-pages">
-                    @* The loop variable is NOT called `page`: inside an interpolated href the Razor
-                       parser reads `{page.Slug}` as the `@page` directive and fails the build. *@
-                    @foreach (var link in _pages)
-                    {
-                        <li>
-                            <a class="pub-page-row" href="@($"/p/{Slug}/pages/{link.Slug}")">
-                                <span class="pub-page-title">@link.Title</span>
-                                <span class="pub-page-chevron" aria-hidden="true">›</span>
-                            </a>
-                        </li>
-                    }
-                </ul>
-            </section>
-        }
-
+        @PagesSection
 
     </div>
 }
@@ -563,4 +587,101 @@ else
 
     // `<base href="/">` makes a bare "#id" resolve against the site root (#5468), so a section link names its path.
     private string SectionHref(string id) => $"/p/{Slug}#{id}";
+
+    // #7570 / D36-S1 — the desktop frame's tabs, only of the built sections, in the board's order: Розклад · Про мене · Галерея · Зв'язок.
+    private const string SchedTab = "sched";
+    private const string AboutTab = "about";
+    private const string GalleryTab = "gallery";
+    private const string ContactTab = "contact";
+    [SupplyParameterFromQuery(Name = "tab")] public string? Tab { get; set; }
+
+    // «Про мене» holds the practitioner's own words and where they teach; the pages they publish stand beside them.
+    private bool HasAboutTab => Profile is not null && (!string.IsNullOrWhiteSpace(Profile.Bio) || _studios.Count > 0 || _pages.Count > 0);
+
+    private IReadOnlyList<string> DeskTabIds
+    {
+        get
+        {
+            var ids = new List<string>(4);
+            if (_sessions.Count > 0) ids.Add(SchedTab);
+            if (HasAboutTab) ids.Add(AboutTab);
+            if (Profile is { GalleryRefs.Count: > 0 }) ids.Add(GalleryTab);
+            if ((Profile?.SocialLinks ?? []).Count > 0) ids.Add(ContactTab);
+            return ids;
+        }
+    }
+
+    // The requested tab when the page has it; the first built one otherwise — a link to a section this page does not have lands on the front door.
+    private string SelectedTab => Tab is not null && DeskTabIds.Contains(Tab) ? Tab : DeskTabIds.FirstOrDefault() ?? SchedTab;
+
+    private IReadOnlyList<PublicDeskTab> DeskTabs => DeskTabIds.Select(id => id switch
+    {
+        SchedTab => DeskTab(id, Localizer["PractitionerPublic.SectionSchedule"], _sessions.Count),
+        AboutTab => DeskTab(id, Localizer["PractitionerPublic.SectionAbout"], null),
+        GalleryTab => DeskTab(id, Localizer["PractitionerPublic.SectionGallery"], Profile!.GalleryRefs.Count),
+        _ => DeskTab(id, Localizer["PractitionerPublic.SectionContact"], null),
+    }).ToList();
+
+    private PublicDeskTab DeskTab(string id, string label, int? count) => new($"/p/{Slug}?tab={id}", label, count, id == SelectedTab);
+
+    // «Віньяса · Скрипка · 9 занять · 128 підписників» — the disciplines and the class count of the phone's meta line, then the followers.
+    private string? DeskSubtitle => string.Join(" · ", new[] { HeroMeta, HeroFollowers }.Where(part => !string.IsNullOrEmpty(part))) is { Length: > 0 } line ? line : null;
+
+    // The same trial note the phone list says on its heading line, when it is true of every studio-backed class (#6745).
+    private string? DeskTrialNote => CurrentTrialPlan.HeadingOffer is { } offer ? TrialLabel(offer) : null;
+
+    // A link shown without its scheme and www — what a visitor would type; the full address is the link's own target.
+    private static string ContactDisplay(string url) =>
+        Uri.TryCreate(url, UriKind.Absolute, out var uri) ? (uri.Host.StartsWith("www.", StringComparison.Ordinal) ? uri.Host[4..] : uri.Host) + uri.AbsolutePath.TrimEnd('/') : url;
+
+    // The two sections the phone page and the desktop frame's «Про мене» tab draw from one markup each. Absent when there is nothing to show.
+    private RenderFragment StudiosSection => @<text>
+@if (_studios.Count > 0)
+{
+        <section class="pub-studios-section" aria-label="@Localizer["PractitionerPublic.ActionStudios"]">
+            <h2 class="pub-studios-heading">@Localizer["PractitionerPublic.ActionStudios"]</h2>
+            <ul class="pub-studios">
+                @foreach (var studio in _studios)
+                {
+                    <li>
+                        <a class="pub-studio-row" href="@($"/s/{studio.TenantSlug}")">
+                            @* #6756 — the studio's own logo, squircle-clad (component-canon §6: a place, not a
+                               person), generated initial when it has none — the /practitioners studio row's
+                               idiom (#5490). *@
+                            <span class="pub-studio-av" aria-hidden="true">
+                                <FlowAvatar FirstLetter="@NameInitials.Of(studio.TenantName)"
+                                            ImageSrc="@(string.IsNullOrEmpty(studio.TenantLogoRef) ? null : $"/media/{studio.TenantLogoRef}")"
+                                            Size="36" />
+                            </span>
+                            <span class="pub-studio-title">@studio.TenantName</span>
+                            <span class="pub-studio-chevron" aria-hidden="true">›</span>
+                        </a>
+                    </li>
+                }
+            </ul>
+        </section>
+}
+    </text>;
+
+    private RenderFragment PagesSection => @<text>
+@if (_pages.Count > 0)
+{
+        <section class="pub-pages-section" aria-label="@Localizer["PractitionerPublic.PagesHeading"]">
+            <h2 class="pub-pages-heading">@Localizer["PractitionerPublic.PagesHeading"]</h2>
+            <ul class="pub-pages">
+                @* The loop variable is NOT called `page`: inside an interpolated href the Razor
+                   parser reads `{page.Slug}` as the `@page` directive and fails the build. *@
+                @foreach (var link in _pages)
+                {
+                    <li>
+                        <a class="pub-page-row" href="@($"/p/{Slug}/pages/{link.Slug}")">
+                            <span class="pub-page-title">@link.Title</span>
+                            <span class="pub-page-chevron" aria-hidden="true">›</span>
+                        </a>
+                    </li>
+                }
+            </ul>
+        </section>
+}
+    </text>;
 }

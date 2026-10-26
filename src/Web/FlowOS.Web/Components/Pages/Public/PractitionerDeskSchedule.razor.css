@@ -1,0 +1,84 @@
+/* SPDX-License-Identifier: Apache-2.0 */
+/* The «Розклад» tab of the practitioner's 1440 px page (board DeskPublic). Sizes are the board's: a row 62 high on a day / time / title / price grid,
+   the time 19, the title 16, the price pill 38 high. Colours are the page's tokens. */
+
+.pds-note {
+    margin: 12px 0 0;
+    font-size: 13px;
+    color: var(--sumi-2);
+}
+
+.pds-list {
+    margin-top: 10px;
+    border-top: 1px solid var(--line-1);
+}
+
+.pds-row {
+    display: grid;
+    grid-template-columns: 96px 64px minmax(0, 1fr) auto;
+    gap: 12px;
+    align-items: center;
+    min-height: 62px;
+    border-bottom: 1px solid var(--line-soft);
+    color: var(--sumi);
+    text-decoration: none;
+}
+
+.pds-row:focus-visible {
+    outline: var(--focus-ring);
+    outline-offset: var(--focus-ring-inset);
+}
+
+.pds-day {
+    font-size: 13px;
+    color: var(--sumi-2);
+}
+
+.pds-time {
+    font-size: 19px;
+    font-weight: 600;
+}
+
+.pds-what {
+    min-width: 0;
+}
+
+.pds-title {
+    display: block;
+    font-size: 16px;
+    font-weight: 600;
+}
+
+.pds-where {
+    display: block;
+    font-size: 13px;
+    color: var(--sumi-3);
+}
+
+.pds-price {
+    justify-self: end;
+    padding: 0 16px;
+    min-height: 38px;
+    box-sizing: border-box;
+    border-radius: 19px;
+    display: flex;
+    align-items: center;
+    border: 1px solid var(--line-1);
+    font-size: 14px;
+    font-weight: 700;
+    color: var(--sumi-2);
+    white-space: nowrap;
+}
+
+.pds-price--free {
+    background: var(--take-glow);
+    border-color: color-mix(in srgb, var(--take) 60%, transparent);
+    color: var(--take-ink);
+}
+
+@media (max-width: 64rem) {
+    .pds-row {
+        grid-template-columns: 76px 52px minmax(0, 1fr) auto;
+        gap: 8px;
+    }
+}

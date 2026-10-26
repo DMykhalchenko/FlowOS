@@ -157,6 +157,7 @@ public static class DomainErrorLocalizer
         [DomainErrorCodes.Booking.BookedAfterClassMovedOnline] = "Ви записалися, коли заняття вже було онлайн.",
         [DomainErrorCodes.Booking.StudentNoteTooLong] = "Нотатка задовга — до 500 символів.",
         [DomainErrorCodes.Booking.StudentNoteNotAllowed] = "До скасованого запису нотатку додати не можна.",
+        [DomainErrorCodes.Booking.CancellationReasonRequired] = "Вкажіть причину скасування.",
         [DomainErrorCodes.Booking.NotVenueless] = "Це бронювання належить студії — його скасовує студія.",
         [DomainErrorCodes.Booking.SlotNotFound] = "Заняття для цього бронювання не знайдено.",
         [DomainErrorCodes.Booking.CancelNotSlotOwner] = "Скасувати бронювання може лише той, хто веде це заняття.",
@@ -185,6 +186,7 @@ public static class DomainErrorLocalizer
         [DomainErrorCodes.Notification.InvalidRecipientRef] = "Некоректний отримувач для цього способу сповіщення.",
         [DomainErrorCodes.Notification.StudioLessRequiresActorRecipient] = "Сповіщення без студії можна надіслати лише людині, а не клієнту студії.",
         [DomainErrorCodes.Notification.RecipientHasNoAddress] = "У отримувача немає адреси для цього способу сповіщення.",
+        [DomainErrorCodes.PushSubscription.EndpointInvalid] = "Адреса для push-сповіщень недійсна. Дозволені лише https-адреси публічних push-сервісів.",
 
         [DomainErrorCodes.Messenger.PageNotConnected] = "Сторінку Facebook або Instagram не підключено.",
         [DomainErrorCodes.Messenger.OutsideMessagingWindow] = "Минуло понад 24 години з останнього повідомлення — Messenger не дозволяє надіслати це сповіщення.",
@@ -533,6 +535,7 @@ public static class DomainErrorLocalizer
         [DomainErrorCodes.Booking.BookedAfterClassMovedOnline] = "You booked after the class was already online.",
         [DomainErrorCodes.Booking.StudentNoteTooLong] = "The note is too long — up to 500 characters.",
         [DomainErrorCodes.Booking.StudentNoteNotAllowed] = "A note cannot be added to a cancelled booking.",
+        [DomainErrorCodes.Booking.CancellationReasonRequired] = "A cancellation reason is required.",
         [DomainErrorCodes.Booking.NotVenueless] = "This booking belongs to a studio — the studio cancels it.",
         [DomainErrorCodes.Booking.SlotNotFound] = "The class for this booking could not be found.",
         [DomainErrorCodes.Booking.CancelNotSlotOwner] = "Only the person who runs this class can cancel its booking.",
@@ -561,6 +564,7 @@ public static class DomainErrorLocalizer
         [DomainErrorCodes.Notification.InvalidRecipientRef] = "Invalid recipient for this notification channel.",
         [DomainErrorCodes.Notification.StudioLessRequiresActorRecipient] = "A notification without a studio can only be sent to a person, not to a studio's client.",
         [DomainErrorCodes.Notification.RecipientHasNoAddress] = "The recipient has no address on this notification channel.",
+        [DomainErrorCodes.PushSubscription.EndpointInvalid] = "The push notification address is not valid. Only https addresses of public push services are accepted.",
 
         [DomainErrorCodes.Messenger.PageNotConnected] = "No Facebook or Instagram Page is connected.",
         [DomainErrorCodes.Messenger.OutsideMessagingWindow] = "More than 24 hours have passed since the last message — Messenger will not deliver this notification.",

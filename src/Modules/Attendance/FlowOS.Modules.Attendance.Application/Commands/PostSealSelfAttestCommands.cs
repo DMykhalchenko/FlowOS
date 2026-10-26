@@ -34,10 +34,6 @@ public sealed class SelfAttestAfterSealHandler
 
         occurrence.SelfAttestAfterSeal(command.Subject, _presenceProof, DateTimeOffset.UtcNow);
         var raisedEligibilities = occurrence.DomainEvents.OfType<TrustEdgeEligibilityRaised>().ToList();
-        // #4385 — this is the participant's own self-attest; its Web-layer caller composes
-        // raisedEligibilities into the ledger synchronously right after (see SealActOccurrenceHandler's
-        // matching comment).
-        occurrence.MarkLedgerEdgesComposed(raisedEligibilities);
         await _repository.SaveChangesAsync(cancellationToken).ConfigureAwait(false);
 
         return new SelfAttestAfterSealResult(raisedEligibilities);
@@ -69,9 +65,6 @@ public sealed class JoinBySelfAttestHandler
 
         occurrence.JoinBySelfAttest(command.Subject, _presenceProof, DateTimeOffset.UtcNow);
         var raisedEligibilities = occurrence.DomainEvents.OfType<TrustEdgeEligibilityRaised>().ToList();
-        // #4385 — same reasoning as SelfAttestAfterSealHandler above: this is a participant-initiated
-        // join, always composed into the ledger synchronously by its Web-layer caller.
-        occurrence.MarkLedgerEdgesComposed(raisedEligibilities);
         await _repository.SaveChangesAsync(cancellationToken).ConfigureAwait(false);
 
         return new JoinBySelfAttestResult(raisedEligibilities);
@@ -104,8 +97,6 @@ public sealed class CorroborateWalkInAfterSealHandler
 
         occurrence.CorroborateWalkInAfterSeal(command.Subject, _presenceProof, DateTimeOffset.UtcNow);
         var raisedEligibilities = occurrence.DomainEvents.OfType<TrustEdgeEligibilityRaised>().ToList();
-        // #4385 — participant-initiated, composed into the ledger synchronously by its Web-layer caller.
-        occurrence.MarkLedgerEdgesComposed(raisedEligibilities);
         await _repository.SaveChangesAsync(cancellationToken).ConfigureAwait(false);
 
         return new CorroborateWalkInAfterSealResult(raisedEligibilities);
