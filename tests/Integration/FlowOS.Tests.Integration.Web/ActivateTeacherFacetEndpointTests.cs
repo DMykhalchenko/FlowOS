@@ -45,6 +45,17 @@ public sealed class ActivateTeacherFacetEndpointTests(ActivateTeacherWebFactory 
     private readonly ActivateTeacherWebFactory _factory = factory.ResetPlatformStore();
 
 
+    // One address per test: the practitioner store outlives a single test, and a taken address is refused (that is the point of the sheet).
+    private readonly string _slug = $"olena-{Guid.NewGuid():N}";
+
+    // #8497 — what the BecomeTeacher sheet posts: the disciplines, the public address and the city.
+    private FormUrlEncodedContent SheetForm() => new(
+    [
+        new KeyValuePair<string, string>("discipline", "Vinyasa"),
+        new KeyValuePair<string, string>("slug", _slug),
+        new KeyValuePair<string, string>("city", "Київ"),
+    ]);
+
     [Fact]
     public async Task ActivateTeacher_MakesTheTeacherFacetActive_NotMerelyHeld()
     {
@@ -55,13 +66,13 @@ public sealed class ActivateTeacherFacetEndpointTests(ActivateTeacherWebFactory 
 
         var request = new HttpRequestMessage(HttpMethod.Post, "/account/activate-teacher")
         {
-            Content = new FormUrlEncodedContent([]),
+            Content = SheetForm(),
         };
         request.Headers.Add(SeededUserAuthHandler.UserIdHeader, userId.ToString());
         var response = await client.SendAsync(request);
 
         Assert.Equal(HttpStatusCode.Redirect, response.StatusCode);
-        Assert.Equal("/practitioner/settings/disciplines", response.Headers.Location?.OriginalString);
+        Assert.Equal($"/me/feed?teacher_welcome={_slug}", response.Headers.Location?.OriginalString);
 
         using var scope = _factory.Services.CreateScope();
         var users = scope.ServiceProvider.GetRequiredService<UserManager<FlowOSUser>>();
@@ -92,12 +103,12 @@ public sealed class ActivateTeacherFacetEndpointTests(ActivateTeacherWebFactory 
 
         var request = new HttpRequestMessage(HttpMethod.Post, "/account/activate-teacher")
         {
-            Content = new FormUrlEncodedContent([]),
+            Content = SheetForm(),
         };
         request.Headers.Add(SeededUserAuthHandler.UserIdHeader, userId.ToString());
         var response = await client.SendAsync(request);
 
-        Assert.Equal("/practitioner/settings/disciplines", response.Headers.Location?.OriginalString);
+        Assert.Equal($"/me/feed?teacher_welcome={_slug}", response.Headers.Location?.OriginalString);
 
         using var scope = _factory.Services.CreateScope();
         var users = scope.ServiceProvider.GetRequiredService<UserManager<FlowOSUser>>();
@@ -123,7 +134,7 @@ public sealed class ActivateTeacherFacetEndpointTests(ActivateTeacherWebFactory 
 
         var request = new HttpRequestMessage(HttpMethod.Post, "/account/activate-teacher")
         {
-            Content = new FormUrlEncodedContent([]),
+            Content = SheetForm(),
         };
         request.Headers.Add(SeededUserAuthHandler.UserIdHeader, userId.ToString());
         var response = await client.SendAsync(request);
@@ -155,7 +166,7 @@ public sealed class ActivateTeacherFacetEndpointTests(ActivateTeacherWebFactory 
 
         var request = new HttpRequestMessage(HttpMethod.Post, "/account/activate-teacher")
         {
-            Content = new FormUrlEncodedContent([]),
+            Content = SheetForm(),
         };
         request.Headers.Add(SeededUserAuthHandler.UserIdHeader, userId.ToString());
         var response = await client.SendAsync(request);

@@ -101,7 +101,8 @@ public sealed class BecomeTeacherSheetTests : FlowOSTestContext
 
         cut.Find("#bt-slug").Input("ok");
 
-        Assert.Equal("Latin letters, digits and hyphens only, from 3 characters", cut.Find(".bt-msg--err").TextContent.Trim());
+        cut.WaitForAssertion(() =>
+            Assert.Equal("Latin letters, digits and hyphens only, from 3 characters", cut.Find(".bt-msg--err").TextContent.Trim()));
     }
 
     [Fact]
@@ -127,7 +128,7 @@ public sealed class BecomeTeacherSheetTests : FlowOSTestContext
         cut.FindAll(".bt-row").Single(r => r.TextContent.StartsWith("Where")).Click();
 
         cut.Find("#bt-city").Input("Ky");
-        Assert.Equal("iv", cut.Find(".bt-city .bt-city-rest").TextContent);
+        cut.WaitForAssertion(() => Assert.Equal("iv", cut.Find(".bt-city .bt-city-rest").TextContent));
 
         cut.Find("#bt-city").Input("Малий Тростянець");
         Assert.Empty(cut.FindAll(".bt-city"));
