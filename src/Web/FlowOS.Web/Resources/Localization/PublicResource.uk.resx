@@ -6579,4 +6579,7 @@
   <data name="StudioHalls.FreeCancelHours" xml:space="preserve">
     <value>за {0} год</value>
   </data>
+  <data name="StudioHalls.NoCommission" xml:space="preserve">
+    <value>без комісії платформи</value>
+  </data>
 </root>

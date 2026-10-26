@@ -10,10 +10,10 @@
    hall offered for rent — a photo, its name, «N місць · вечір 400 ₴» and the hour price as the tinted pill that leads to renting
    it (an anonymous visitor is asked to sign in first) — then the terms the board states once for the sheet, «Підтвердження» and
    «Безкоштовне скасування». A hall carries its own terms; the board draws one line each, so the line appears only when every
-   hall says the same thing and is left out when they differ (no board draws a per-hall line). The board's «без комісії» next to
-   the space name has no source and is not drawn. *@
+   hall says the same thing and is left out when they differ (no board draws a per-hall line). The line beside the space name is the board's «без комісії платформи»: the platform takes no percent (DEC-224, DEC-307 Q2),
+   the bank's commission stays the provider's. *@
 
-<StudioSheetFrame Id="halls" Open="Open" Home="Home" Slug="@Slug" Title="@Localizer["StudioHalls.Title"]" Low="true">
+<StudioSheetFrame Id="halls" Open="Open" Home="Home" Slug="@Slug" Title="@Localizer["StudioHalls.Title"]" Low="true" SpaceNote="@Localizer["StudioHalls.NoCommission"]">
     <ul class="shh-list">
         @foreach (var hall in Home.HallsOrEmpty)
         {
