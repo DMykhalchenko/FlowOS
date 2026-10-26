@@ -120,7 +120,6 @@ public sealed class TenantSuspensionMiddlewareTests
     [InlineData("/admin/crm/new")]
     [InlineData("/admin/settings")]
     [InlineData("/me/notifications")]
-    [InlineData("/_blazor")]
     public async Task Suspended_GetOutsideTheFixedSet_IsStillRedirected(string path)
     {
         var (context, query) = Request("GET", path, TenantStatus.Suspended);
@@ -129,13 +128,32 @@ public sealed class TenantSuspensionMiddlewareTests
         Assert.Equal("/account/tenant-unavailable?state=suspended", context.Response.Headers.Location.ToString());
     }
 
-    [Fact]
-    public async Task Suspended_PostToTheBlazorCircuit_IsRefused()
+    // The circuit loads a feed cell's rows; what a click may do inside it is the hub filter's refusal.
+    [Theory]
+    [InlineData("POST", "/_blazor/negotiate")]
+    [InlineData("GET", "/_blazor")]
+    public async Task Suspended_TheBlazorCircuit_PassesThrough(string method, string path)
     {
-        var (context, query) = Request("POST", "/_blazor/negotiate", TenantStatus.Suspended, accept: "*/*");
+        var (context, query) = Request(method, path, TenantStatus.Suspended, accept: "*/*");
+
+        Assert.True(await PassesThrough(context, query));
+    }
+
+    [Fact]
+    public async Task Deactivated_TheBlazorCircuit_IsStillRefused()
+    {
+        var (context, query) = Request("POST", "/_blazor/negotiate", TenantStatus.Deactivated, accept: "*/*");
 
         Assert.False(await PassesThrough(context, query));
         Assert.Equal(StatusCodes.Status403Forbidden, context.Response.StatusCode);
+    }
+
+    [Fact]
+    public async Task Suspended_TheTariffPage_PassesThrough()
+    {
+        var (context, query) = Request("GET", "/admin/settings/billing/plans", TenantStatus.Suspended);
+
+        Assert.True(await PassesThrough(context, query));
     }
 
     [Theory]

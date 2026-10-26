@@ -36,8 +36,8 @@ internal sealed class TenantSuspensionMiddleware
                     .ConfigureAwait(false);
 
                 // DEC-296 item 4 — a suspended space's owner may LOOK: a GET of the fixed set passes, every other
-                // request is cut as before. Nothing else is let through on purpose — not the Blazor circuit
-                // (`/_blazor`, a POST), so the page is the server-rendered read and no handler in it can write.
+                // request is cut as before. The Blazor circuit passes so the pages have their rows; the refusal of
+                // a click lives in SuspendedCircuitHubFilter, below the connection.
                 if (status is TenantStatus.Suspended && IsReadOnlyView(context.Request))
                 {
                     await _next(context);
@@ -75,7 +75,8 @@ internal sealed class TenantSuspensionMiddleware
     // survive as redirects into /me/feed, so the redirect sources AND the cells they land on have to pass, or the
     // redirect arrives at a page that is cut. The forms under the old routes (`/new`, `/edit`, `/import`,
     // `/checkout`) are writes wearing a GET and stay cut.
-    private static readonly string[] RedirectSources = ["/admin/schedule", "/admin/crm", "/admin/payments", "/me/history"];
+    private static readonly string[] RedirectSources =
+        ["/admin/schedule", "/admin/crm", "/admin/payments", "/me/history", "/admin/settings/billing/plans"];
 
     private static readonly string[] ReadOnlyFeedGroups = [FeedGroupPolicy.StudioId, FeedGroupPolicy.ClientsId, FeedGroupPolicy.PaymentsId];
 
@@ -83,8 +84,15 @@ internal sealed class TenantSuspensionMiddleware
 
     private const string FeedPath = "/me/feed";
 
+    // The circuit is what loads a feed cell's rows, so a suspended owner's pages are empty frames without it. What the
+    // user may DO inside it is SuspendedCircuitHubFilter's to refuse — the middleware sees `/_blazor` once, at connect.
+    private const string CircuitPath = "/_blazor";
+
     internal static bool IsReadOnlyView(HttpRequest request)
     {
+        if (request.Path.StartsWithSegments(CircuitPath))
+            return true;
+
         if (!HttpMethods.IsGet(request.Method) && !HttpMethods.IsHead(request.Method))
             return false;
 
