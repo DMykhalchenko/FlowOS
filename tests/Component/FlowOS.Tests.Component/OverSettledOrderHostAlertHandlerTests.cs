@@ -203,7 +203,7 @@ public sealed class OverSettledOrderHostAlertHandlerTests
             ASettlementMessage(Route.Card, tenantId, second.Id.Value), CancellationToken.None);
 
         Assert.NotEmpty(built.Attempted);
-        Assert.All(built.Attempted, a => Assert.Equal("500 ₴", a.Parameters["Price"]));
+        Assert.All(built.Attempted, a => Assert.Equal("500\u00A0₴", a.Parameters["Price"]));
     }
 
     // Order.OutstandingKopecks: a wholly unsettled or exactly-settled order is not a credit — the control

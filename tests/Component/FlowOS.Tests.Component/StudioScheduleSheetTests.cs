@@ -105,7 +105,7 @@ public sealed class StudioScheduleSheetTests : FlowOSTestContext
         var chips = Render(Home([paid, free, unpriced])).FindAll(".shs-chip");
 
         Assert.Equal(3, chips.Count);
-        Assert.Equal("300 ₴", chips[0].TextContent.Trim());
+        Assert.Equal("300\u00A0₴", chips[0].TextContent.Trim());
         Assert.Equal($"/s/{Slug}/book/{paid.Id}", chips[0].GetAttribute("href"));
         Assert.Equal("free", chips[1].TextContent.Trim());
         Assert.Equal("Book", chips[2].TextContent.Trim());

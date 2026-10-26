@@ -5,8 +5,9 @@ using FlowOS.BuildingBlocks.Domain.Monetary;
 namespace FlowOS.Web.Payments;
 
 /// <summary>
-/// How a price is written on a PUBLIC surface: «888 ₴», «450.5 ₴» — trailing zeros dropped, hryvnia sign,
-/// no digit grouping. Deliberately not <see cref="Money.ToDisplay"/> ("888.00 UAH"), which is the
+/// How a price is written on a PUBLIC surface: «888 ₴», «1 200 ₴», «450.5 ₴» — trailing zeros dropped, thousands
+/// grouped and the hryvnia sign attached by non-breaking spaces, as the boards draw it (#8437), so a price never
+/// breaks across a line. Deliberately not <see cref="Money.ToDisplay"/> ("888.00 UAH"), which is the
 /// internal/admin form; the discovery and booking pages a visitor sees have always used this shape. It lived
 /// twice inside BookingPage (#2982) and was needed a third time by the public class cards (#3391) — one
 /// formatter, so the price cannot read differently on the card than on the page it links to.
@@ -23,6 +24,15 @@ namespace FlowOS.Web.Payments;
 /// </summary>
 public static class PublicPriceDisplay
 {
+    private const string NonBreakingSpace = "\u00A0";
+
+    private static readonly NumberFormatInfo Grouped = new()
+    {
+        NumberGroupSeparator = NonBreakingSpace,
+        NumberDecimalSeparator = ".",
+        NumberGroupSizes = [3],
+    };
+
     public static string Format(long kopecks) =>
-        Money.FromKopecks(kopecks).Uah.ToString("0.##", CultureInfo.InvariantCulture) + " ₴";
+        Money.FromKopecks(kopecks).Uah.ToString("#,0.##", Grouped) + NonBreakingSpace + "₴";
 }
