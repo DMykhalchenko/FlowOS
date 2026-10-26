@@ -38,7 +38,12 @@ public sealed class RentalTermsRepository : IRentalTermsRepository
             .Where(t => t.TenantId == landlordTenantId && (t.HallId == null || t.HallId == hallId))
             .ToListAsync(cancellationToken);
 
-        return rows.FirstOrDefault(t => t.HallId is not null) ?? rows.FirstOrDefault();
+        // DEC-381 — the hall's prices over the studio's rules; a hall with no row follows the studio's row whole, and a studio with no row of its own yet (data from before the
+        // rules moved) is read from the hall row as it stands.
+        var hall = rows.FirstOrDefault(t => t.HallId is not null);
+        var studio = rows.FirstOrDefault(t => t.HallId is null);
+
+        return hall is not null && studio is not null ? RentalTerms.Compose(studio, hall) : hall ?? studio;
     }
 
     public async Task<IReadOnlyList<RentalTerms>> ListForTenantAsync(TenantId landlordTenantId, CancellationToken cancellationToken)

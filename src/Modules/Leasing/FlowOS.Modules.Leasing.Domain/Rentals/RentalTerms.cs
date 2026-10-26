@@ -150,6 +150,32 @@ public sealed class RentalTerms : ITenantOwned, IHasDomainEvents
             hourPriceKopecks, eveningPriceKopecks, eveningFrom, eveningToMinutes, weekendAllDayEvening, confirmation, freeCancelHours,
             freeForActorIds, hours, isRentable, now, minimumMinutes, ownScheduleWins);
 
+    // DEC-381 — «Для всіх залів простору. Зал може мати свою ціну.» The RULES (confirmation, minimum, free cancellation, the own schedule's priority, the evening window, the
+    // weekend option, the hours, «Безкоштовно для») live ONCE, on the studio's row; a hall's own row carries what is the hall's — its two prices and whether it is for rent
+    // (the quota counts halls). What applies to a hall is the two put together: the hall's prices and rentability over the studio's rules. The result is a DETACHED value for
+    // reading — it is never added to a context, so nothing of it can be saved; the columns a hall row still holds for the rules are not read.
+    public static RentalTerms Compose(RentalTerms studio, RentalTerms hall) => new()
+    {
+        Id = hall.Id,
+        TenantId = hall.TenantId,
+        HallId = hall.HallId,
+        HourPriceKopecks = hall.HourPriceKopecks,
+        EveningPriceKopecks = hall.EveningPriceKopecks,
+        IsRentable = hall.IsRentable,
+        RentableSince = hall.RentableSince,
+        // The later of the two: a change of a rule on the studio's row is a change of what applies to the hall.
+        UpdatedAt = hall.UpdatedAt > studio.UpdatedAt ? hall.UpdatedAt : studio.UpdatedAt,
+        EveningFrom = studio.EveningFrom,
+        EveningToMinutes = studio.EveningToMinutes,
+        WeekendAllDayEvening = studio.WeekendAllDayEvening,
+        Confirmation = studio.Confirmation,
+        FreeCancelHours = studio.FreeCancelHours,
+        MinimumMinutes = studio.MinimumMinutes,
+        OwnScheduleWins = studio.OwnScheduleWins,
+        Hours = studio.Hours,
+        _freeFor = [.. studio._freeFor],
+    };
+
     public bool IsFreeFor(Guid teacherActorId) => _freeFor.Contains(teacherActorId);
 
     // Cancelling AT the boundary is still free: "earlier than 24 h before the start" would otherwise leave

@@ -139,6 +139,31 @@ public sealed class RentalTermsPersistenceTests(SharedPostgresContainer postgres
         Assert.Equal(10_000, (await repo.ResolveAsync(Landlord, Guid.NewGuid(), CancellationToken.None))?.HourPriceKopecks);
     }
 
+    // DEC-381 — the rules are the studio's: a hall row written from a form that carries OTHER rules is stored with the studio's, and what applies to the hall is its own price over them.
+    [Fact]
+    public async Task AHallRow_CarriesOnlyItsPrice_TheRulesAreTheStudios()
+    {
+        var hall = Guid.NewGuid();
+        _halls.Add(hall);
+        await SetAsync(Command(hallId: null, hour: 10_000) with { FreeCancelHours = 72, MinimumMinutes = 90, OwnScheduleWins = false });
+        await SetAsync(Command(hallId: hall, hour: 99_000) with { FreeCancelHours = 6, MinimumMinutes = 30, OwnScheduleWins = true });
+
+        await using var ctx = new LeasingDbContext(Options());
+        var repo = new RentalTermsRepository(ctx);
+
+        var storedHallRow = await repo.FindExactAsync(Landlord, hall, CancellationToken.None);
+        Assert.Equal((72, 90, false), (storedHallRow!.FreeCancelHours, storedHallRow.MinimumMinutes, storedHallRow.OwnScheduleWins));
+
+        var applies = await repo.ResolveAsync(Landlord, hall, CancellationToken.None);
+        Assert.Equal(99_000, applies!.HourPriceKopecks);
+        Assert.Equal((72, 90, false), (applies.FreeCancelHours, applies.MinimumMinutes, applies.OwnScheduleWins));
+
+        // Changing a rule on the studio's row reaches the hall at once — there is one copy of it that is read.
+        await SetAsync(Command(hallId: null, hour: 10_000) with { FreeCancelHours = 12 });
+        await using var again = new LeasingDbContext(Options());
+        Assert.Equal(12, (await new RentalTermsRepository(again).ResolveAsync(Landlord, hall, CancellationToken.None))!.FreeCancelHours);
+    }
+
     [Fact]
     public async Task AnotherStudiosTermsAreNeverResolved()
     {
