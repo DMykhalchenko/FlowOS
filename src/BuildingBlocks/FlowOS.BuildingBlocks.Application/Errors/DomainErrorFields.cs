@@ -317,6 +317,7 @@ public static class DomainErrorFields
         [DomainErrorCodes.Membership.InvalidValidityPeriod] = Names.Validity,
         [DomainErrorCodes.Membership.VisitsExhausted] = Names.General,
         [DomainErrorCodes.Membership.Expired] = Names.General,
+        [DomainErrorCodes.Membership.NotYetValid] = Names.General,
         [DomainErrorCodes.Membership.Inactive] = Names.General,
         [DomainErrorCodes.Membership.AlreadyExpired] = Names.General,
         [DomainErrorCodes.Membership.NotFound] = Names.General,

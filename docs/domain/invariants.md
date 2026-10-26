@@ -700,6 +700,13 @@ This is a source of truth for:
 - Severity: Medium
 - Error Code: `membership.plan_name_invalid`
 
+### INV-MEM-008
+- Context: Memberships
+- Aggregate: Membership
+- Rule: A visit cannot be drawn on a studio day before the membership's `ValidFrom` day, the same window `IsValidOn` reports; the aggregate refuses it itself, so a caller that skips the booking-path check (`ConsumeVisitHandler`, the walk-in draw) cannot spend a membership that has not started.
+- Severity: High
+- Error Code: `membership.not_yet_valid`
+
 ---
 
 ## Payments

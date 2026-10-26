@@ -265,14 +265,16 @@ public sealed class Membership : ITenantOwned, IHasDomainEvents
         if (Status == MembershipStatus.Suspended)
             throw new InvalidOperationException("membership.inactive");
 
+        if (!IsUnlimited && RemainingVisits <= 0)
+            throw new InvalidOperationException("membership.visits_exhausted");
+
+        // Status, upper bound and balance are settled above, so only a day before ValidFrom can fail here.
+        if (!IsValidOn(studioDate))
+            throw new InvalidOperationException("membership.not_yet_valid");
+
         // Unlimited: bounded only by validity/status above — never decrement, still record the visit.
         if (!IsUnlimited)
-        {
-            if (RemainingVisits <= 0)
-                throw new InvalidOperationException("membership.visits_exhausted");
-
             RemainingVisits -= 1;
-        }
 
         _consumedVisits.Add(new ConsumedVisit(attendanceId));
         _events.Add(new VisitConsumed(TenantId, Id, attendanceId, bookingId, RemainingVisits, now));
