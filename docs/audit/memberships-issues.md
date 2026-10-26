@@ -1,7 +1,7 @@
 # Memberships audit — issue drafts
 
 Source: `docs/audit/memberships-audit.md` (issue #8610, parent epic #8594). Not yet created: a cloud session cannot run `flowos` or `gh issue`; create them locally, in this order, and replace the `I<n>` cross-references with the real numbers.
-Common fields for every issue unless stated: milestone **M5 - Practitioner Platform**, project **FlowOS Roadmap**, parent relation **#8594**, labels `status:open` and `domain:memberships` (verify the label exists; `domain:crm` does). **Priorities are proposals; Danylo decides.**
+Common fields for every issue unless stated: milestone **M5 - Practitioner Platform**, project **FlowOS Roadmap**, parent relation **#8594**, labels `status:open` and `domain:memberships` (verify the label exists; `domain:crm` does). **Priorities are Danylo's rulings of 2026-10-26 (STOP 1) where marked; the rest are proposals.** Finding 013 is **not** a separate issue — see the #8602 comment at the end.
 Where a body says «reproduction», the test is on `fix/memberships-repro-tests-8610` in `tests/Unit/FlowOS.Tests.Unit.Memberships.Domain/MembershipAuditReproductionTests.cs` and is expected to fail until the fix lands.
 
 ---
@@ -54,7 +54,7 @@ Design sources reviewed: docs/audit/memberships-audit.md; Membership.cs, Consume
 
 ## I2 — `[Bug] Memberships: Expired status is never set; promotion eligibility and feeds read the stale status`
 
-Labels: `type:bug`, `priority:P2`, `severity:S2`
+Labels: `type:bug`, `priority:P1` (owner, after the search below), `severity:S2`
 
 ### Severity
 S2
@@ -73,7 +73,7 @@ Memberships / lifecycle; Booking waitlist promotion; «Абонементи» fe
 The client is skipped: the adapter's own comment (`MembershipValidationAdapter.cs:92-94`) says a membership that lapsed while they waited must send the seat to the next person.
 
 ### Actual behavior
-`Membership.MarkExpired` has no production caller (grep over `src/` and `tests/`, 2026-10-26: only `MembershipTests` and `WaitlistPromotionEligibilityTests.cs:64,76`), so `Status` stays `Active` forever and `MembershipExpired` is never raised (no consumer either). `IsEligibleForPromotionAsync` returns `result.Items.Any(m => m.Status == "Active")` (`:95`) → `true`. `MembershipFeedItem.IsActive` (`:13`) and `MembershipsFeedSource.cs:54` show a date-lapsed membership as «N visits left». The newer reads use `IsValidOn` (#3090; `MembershipApplicationTests.cs:543` pins «status still reads Active»). Decide: (a) an expiry sweep that calls `MarkExpired` (then `membership.already_expired` guards become reachable and `MembershipExpired` gets a consumer or is deleted), or (b) every reader asks `IsValidOn` and `MarkExpired`/`Expired`/`MembershipExpired` are removed. Test sketch (in `tests/Component`, outside the audit's paths): `WaitlistPromotionEligibilityTests` — a membership with `ValidUntil` yesterday and no `MarkExpired` call → `IsEligibleForPromotionAsync` must be `false`.
+`Membership.MarkExpired` has no production caller (grep over `src/` and `tests/`, 2026-10-26: only `MembershipTests` and `WaitlistPromotionEligibilityTests.cs:64,76`), so `Status` stays `Active` forever and `MembershipExpired` is never raised (no consumer either). **Searched 2026-10-26, nothing found:** the 38 `PeriodicWorker` subclasses and the hosted services (none reads Memberships), the Memberships outbox handlers (only `MembershipPurchaseRequested` has one), every writer of `Status` (`MarkExpired` only in tests), raw SQL (one-off `UPDATE … purchased_at` in `20260810042548_AddMembershipPurchasedAt.cs:35`). Limit: nothing outside `src/` was searched. `IsEligibleForPromotionAsync` returns `result.Items.Any(m => m.Status == "Active")` (`:95`) → `true`. `MembershipFeedItem.IsActive` (`:13`) and `MembershipsFeedSource.cs:54` show a date-lapsed membership as «N visits left». The newer reads use `IsValidOn` (#3090; `MembershipApplicationTests.cs:543` pins «status still reads Active»). Decide: (a) an expiry sweep that calls `MarkExpired` (then `membership.already_expired` guards become reachable and `MembershipExpired` gets a consumer or is deleted), or (b) every reader asks `IsValidOn` and `MarkExpired`/`Expired`/`MembershipExpired` are removed. Test sketch (in `tests/Component`, outside the audit's paths): `WaitlistPromotionEligibilityTests` — a membership with `ValidUntil` yesterday and no `MarkExpired` call → `IsEligibleForPromotionAsync` must be `false`.
 
 ### Target milestone
 M5 - Practitioner Platform
@@ -98,7 +98,7 @@ Design sources reviewed: docs/audit/memberships-audit.md; Membership.cs, Members
 
 ---
 
-## I3 — `[Task] Memberships: a suspended membership cannot be restored — decide unfreeze vs terminal Suspend`
+## I3 — `[Task] Memberships: add Membership.Resume — INV-MEM-002 describes an unfreeze the code lacks`
 
 Labels: `type:task`, `priority:P3`
 
@@ -106,12 +106,37 @@ Labels: `type:task`, `priority:P3`
 https://github.com/DMykhalchenko/FlowOS/issues/8594
 
 ### Task objective
-Resolve the gap between INV-MEM-002 («frozen membership cannot consume visits **until unfrozen**», key `membership.frozen`), aggregates.md:329 / events.md (freeze/unfreeze, `MembershipFrozen`, `MembershipCancelled`) and the code: `Suspend` only (`Membership.cs:226-238`), no way back to `Active`, key `membership.inactive`. Owner decision first: (a) add `Resume` (event, handler, UI), or (b) declare `Suspend` terminal and amend the docs. Today a mistaken suspend can only be replaced by creating a new membership; `UpdateDetails` leaves a suspended membership suspended.
+Owner ruling 2026-10-26: INV-MEM-002 says a frozen membership cannot consume «until unfrozen», so **the code catches up with the invariant; the docs are not amended.** Today `Suspend` (`Membership.cs:226-238`) has no way back to `Active`: a mistaken suspend can only be replaced, and `UpdateDetails` leaves a suspended membership suspended. Add `Resume` with the following behaviour (the transition table is the specification; every row gets a domain test asserting the exact key).
+
+| From → operation | Result | Event / key |
+|---|---|---|
+| Active → `Suspend(reason)` | Suspended | `MembershipSuspended` (exists) |
+| Suspended → `Suspend` | no-op (idempotent, exists) | — |
+| Expired → `Suspend` | refused (exists) | `membership.already_expired` |
+| Suspended → `Resume()` | Active | **new** `MembershipResumed(TenantId, MembershipId, at)` |
+| Active → `Resume()` | no-op (idempotent, like `Suspend`/`Deactivate`) | — |
+| Expired → `Resume()` | refused: Expired is terminal | `membership.already_expired` |
+| Suspended → `MarkExpired(now)` | Expired (already allowed: `MarkExpired` has no status guard) | `MembershipExpired` |
+| Suspended → `TryConsumeVisit` | refused | the INV-MEM-002 key (see O1) |
+| Suspended → `UpdateDetails` | allowed, stays Suspended (exists, `UpdateDetails_SuspendedMembership_IsAllowed`) | — |
+| Suspended → `IsValidOn` | false (needs `Status == Active`, `Membership.cs:289`), so `GetUsable*` skips it; after `Resume` it is selectable again | — |
+
+Rules while suspended and on resume:
+- **Expiry keeps running.** Suspension does not move `ValidUntil` and does not pause the clock; `Resume` does not extend the window. A membership resumed after its last valid day is `Active` by status and unusable by `IsValidOn` (and is picked up by whatever expiry mechanism I2 delivers — that mechanism must sweep **Suspended** memberships too, otherwise they never reach Expired). If the studio wants «frozen days are added back» (events.md:659 names a `FreezeUntilUtc`), that is a separate commercial rule, not part of this task — **O2**.
+- **Consumption while suspended** is refused by the existing guard (`Membership.cs:265-266`) and `Resume` restores it; consumed visits and the balance are untouched by either transition.
+- A resume does not revive visits or time: `RemainingVisits`, `ConsumedVisits` and the window are exactly what they were at the suspend.
+
+Open questions for the PR (answer in the PR description, not in the docs): **O1** key — INV-MEM-002 names `membership.frozen`, the code and localizer use `membership.inactive`; with «docs are not amended» the proposal is that the code adopts `membership.frozen` (constant in `DomainErrorCodes.Membership`, both localizer tables, `DomainErrorFields`, `HttpStatusFor` if mapped) and `inactive` is removed once no caller depends on it (only `TryConsumeVisit` throws it). **O2** the freeze-until extension above.
+
+Application and Web (the same PR or a stacked one per AGENTS.md → *finished by its PR, or by layers*): `ResumeMembershipCommand`/`ResumeMembershipHandler` (tenant-scoped `FindAsync`, `membership.not_found`; registered in `MembershipsInfrastructureExtensions` together with its first caller, #3096), `POST /memberships/{id}/resume` next to `suspend` (policy per I7), and a «Resume» action in `MembershipDetail.razor` beside the suspend form. Anything under `src/Web/**` is gated by the board index (`docs/ui/redesign/board-index.md`): find the board for the membership detail first; if it does not show a resume state, draw it first (`board-authoring.md`).
+
+Docs: add `MembershipResumed` to events.md as a new event (an addition; no existing text amended) and the transition table to aggregates.md's Membership entry.
 
 ### Definition of done for this task
-- [ ] Owner decision recorded in docs/domain/decision-log.md
-- [ ] (a) `Membership.Resume` + `MembershipResumed` event + command/handler + unit tests with keys asserted; or (b) INV-MEM-002, aggregates.md, events.md amended and `membership.frozen` replaced by `membership.inactive`
-- [ ] No doc names a state transition the code lacks
+- [ ] `Membership.Resume` and `MembershipResumed`, every row of the table covered by a synchronous domain test with the key asserted
+- [ ] O1 and O2 answered in the PR; the key aligned with INV-MEM-002 without editing invariants.md
+- [ ] `ResumeMembershipHandler` with tenant-isolation test; endpoint and UI action (board first)
+- [ ] I2's expiry mechanism, when it lands, covers Suspended memberships (cross-reference)
 
 ### Target milestone
 M5 - Practitioner Platform
@@ -120,13 +145,13 @@ M5 - Practitioner Platform
 FlowOS Roadmap
 
 ### Trace IDs
-AUD-MEMB-003, AUD-MEMB-010
+AUD-MEMB-003
 
 ### Design sources reviewed
-Design sources reviewed: docs/audit/memberships-audit.md; invariants.md:654-659, aggregates.md:319-338, events.md:634-679; Membership.cs
+Design sources reviewed: docs/audit/memberships-audit.md; invariants.md:654-659, aggregates.md:319-338, events.md:654-662; Membership.cs, SuspendMembershipCommand.cs, MembershipDetail.razor
 
 ### Command/Query Scope
-Possibly `ResumeMembershipCommand`; otherwise docs only
+`ResumeMembershipCommand` (new); `SuspendMembershipCommand` unchanged
 
 ---
 
@@ -178,7 +203,7 @@ Design sources reviewed: docs/audit/memberships-audit.md; Membership.cs, Members
 
 ## I5 — `[Bug] Memberships: a class sealed after the last valid day is never charged; failed draws are only logged`
 
-Labels: `type:bug`, `priority:P1`, `severity:S2`
+Labels: `type:bug`, `priority:P1` (owner), `severity:S2`
 
 ### Severity
 S2
@@ -191,14 +216,14 @@ Attendance → Memberships visit consumption (`MembershipConsumeAdapter`, `Seale
 
 ### Steps to reproduce
 1. A client books a class on the last valid day of a membership; the host never confirms the occurrence.
-2. `OccurrenceTimeoutService` seals it after the 24h grace window (`TimeoutSealActOccurrenceCommand.cs:10`).
+2. `OccurrenceTimeoutService` (registered `AttendanceInfrastructureExtensions.cs:82-83`, hourly, `OccurrenceTimeoutService.cs:30`) seals it once `ExpectedEndAt` is 25 h old — 24 h grace + 1 h hand-off buffer (`OccurrenceTimeoutPolicy.cs:25-30`, `OccurrenceTimeoutService.cs:58`) — so always on a later calendar day.
 3. `SealedVisitConsumptionAdapter` draws the visit with `StudioToday` = the day of the seal (`MembershipConsumeAdapter.cs:29`).
 
 ### Expected behavior
 The visit is drawn against the **class's** date, so a class held inside the validity window is charged. A failure to draw is visible to a person, not one log line.
 
 ### Actual behavior
-`TryConsumeVisit` throws `membership.expired` (`Membership.cs:262`, `studioDate > ValidUntilDate`); `DrawAsync` (`SealedVisitConsumptionAdapter.cs:168-186`) catches everything, logs «FAILED to draw … Manual repair required», and nothing retries (`:157-167`). The class was attended and is never charged. The same path loses a draw when the membership was suspended or exhausted between booking and seal. Also: when the failure is the unique-index duplicate (AUD-MEMB-008) the log claims a failed draw for a visit that was already drawn. **To verify first:** the sweep period and a timeout-sealed occurrence on a last-valid-day class (component test over `MembershipConsumeAdapter` with a class date earlier than `StudioToday`). Fix: carry the occurrence date through `IMembershipConsumePort` into `ConsumeVisitCommand.StudioToday`; give failed draws a durable record (event or table) the studio can see.
+`TryConsumeVisit` throws `membership.expired` (`Membership.cs:262`, `studioDate > ValidUntilDate`); `DrawAsync` (`SealedVisitConsumptionAdapter.cs:168-186`) catches everything, logs «FAILED to draw … Manual repair required», and nothing retries (`:157-167`). The class was attended and is never charged. The same path loses a draw when the membership was suspended or exhausted between booking and seal. Also: when the failure is the unique-index duplicate (AUD-MEMB-008) the log claims a failed draw for a visit that was already drawn. **Verified by code reading 2026-10-26** (period, cutoff and the consume call at `TimeoutSealActOccurrenceCommand.cs:63-64`); not run. Narrow: only a class ending on the last valid day whose host never confirmed. **To prove at runtime:** a component test over `MembershipConsumeAdapter` with a class date earlier than `StudioToday`. Fix: carry the occurrence date through `IMembershipConsumePort` into `ConsumeVisitCommand.StudioToday`; give failed draws a durable record (event or table) the studio can see.
 
 ### Target milestone
 M5 - Practitioner Platform
@@ -225,7 +250,7 @@ Design sources reviewed: docs/audit/memberships-audit.md; Membership.cs, Members
 
 ## I6 — `[Task] Memberships: money that lands on a cancelled membership purchase records no refund`
 
-Labels: `type:task`, `priority:P2`
+Labels: `type:task`, `priority:P1` (owner)
 
 ### Parent relation
 https://github.com/DMykhalchenko/FlowOS/issues/8594
@@ -255,28 +280,19 @@ Web outbox handler; possibly a Payments command
 
 ---
 
-## I7 — `[Bug] Memberships: /memberships endpoints require only authentication`
+## I7 — `[Task] Memberships: authorize /memberships by the StudioStaff policy, not by the tenant_id claim (hardening)`
 
-Labels: `type:bug`, `priority:P2`, `severity:S2`
+Labels: `type:task`, `priority:P3` (was proposed `type:bug` S2 P2; **refuted as a production privilege escalation** on 2026-10-26)
 
-### Severity
-S2
+### Parent relation
+https://github.com/DMykhalchenko/FlowOS/issues/8594
 
-### Environment
-dev (authorization outcome unverified)
+### Task objective
+`MembershipEndpoints.cs:16` is `MapGroup("/memberships").RequireAuthorization()`; the tenant comes from the `tenant_id` claim (`TenantIntegrationAdminEndpoints.cs:48-54`). What was checked (static reading): in production code `FlowOSUser.TenantId` — hence the cookie `tenant_id` claim (`FlowOsUserClaimsPrincipalFactory.cs:36-37`) — is set only by `AccountEndpoints.ProvisionStudioForUserAsync` (`:927`, role `Host` added at `:944`) and `SyntezProductionProvisioner.cs:186`; `CreateTenantUser` has no caller outside `Seeding/`; students are `CreatePlatformUser` and carry no tenant. The Telegram Mini App JWT carries `tenant_id` for any Telegram user of a studio (`TelegramJwtService.cs:56`) but is an additional scheme (`SecurityExtensions.cs:52-57`), accepted only where an endpoint names it (`TelegramMiniAppReadEndpoints.cs:26`); `/memberships` names none. No `tenantId` claim issuer exists in `src/`. So today only a studio's Host reaches `/memberships` with a tenant, and `StudioStaff` (role `Host`, `FlowOSAuthorizationPolicies.cs:20-24`) would admit the same people. What is left is defence in depth: authorization by claim instead of by the policy every admin surface uses. Put `StudioStaff` on the group (or delete the endpoints — the Blazor admin does not call them, it uses `MembershipAdminClient` in-process), and bound `Visits` (AUD-MEMB-014).
 
-### Module/feature
-Memberships / `MembershipEndpoints` (`POST /memberships`, `POST /memberships/{id}/suspend`, `GET /memberships`)
-
-### Steps to reproduce
-1. Sign in as a user that carries a `tenant_id` claim but is not studio staff (which roles can — to be checked: Teacher, Student with a tenant).
-2. `POST /memberships` with `visits: 2147483647` for any client id of that tenant; `POST /memberships/{id}/suspend`.
-
-### Expected behavior
-403 for non-staff: the admin surfaces use `AuthorizationPolicies.StudioStaff` (`FlowOSAuthorizationPolicies.cs:20-24`) or `TenantIntegrationAdminEndpoints.PolicyName` (`GdprEndpoints.cs:16`).
-
-### Actual behavior
-`MembershipEndpoints.cs:16`: `MapGroup("/memberships").RequireAuthorization()` — any authenticated user with a tenant claim (`FlowOsUserClaimsPrincipalFactory.cs:36-37`). `/clients`, `/payments`, `/bookings` use the same plain form, so this may be the accepted pattern; check it with an endpoint test per role before deciding. The Blazor admin does not call these endpoints (it uses `MembershipAdminClient` in-process), so deleting them is also an option. `Visits` has no upper bound (AUD-MEMB-014).
+### Definition of done for this task
+- [ ] `RequireAuthorization(AuthorizationPolicies.StudioStaff)` on the group, or the endpoints removed with their tests
+- [ ] An endpoint test per role (Host allowed; a tenant-bound Teacher and a Telegram-JWT principal refused)
 
 ### Target milestone
 M5 - Practitioner Platform
@@ -284,20 +300,14 @@ M5 - Practitioner Platform
 ### Project
 FlowOS Roadmap
 
-### Tenant context (if applicable)
-Any tenant
-
 ### Trace IDs
 AUD-MEMB-007
 
-### Broken Invariant
-None documented
-
-### Regression Test Needed
-yes
-
 ### Design sources reviewed
-Design sources reviewed: docs/audit/memberships-audit.md; MembershipEndpoints.cs, FlowOSAuthorizationPolicies.cs, FlowOsUserClaimsPrincipalFactory.cs, FlowOSRoles.cs
+Design sources reviewed: docs/audit/memberships-audit.md; MembershipEndpoints.cs, FlowOSAuthorizationPolicies.cs, FlowOsUserClaimsPrincipalFactory.cs, AccountEndpoints.cs, TelegramJwtService.cs, SecurityExtensions.cs
+
+### Command/Query Scope
+`/memberships` endpoint group
 
 ---
 
@@ -424,3 +434,19 @@ Design sources reviewed: docs/audit/memberships-audit.md; StudentMembershipClien
 
 ### Command/Query Scope
 `GetClientMembershipsAcrossTenantsQuery` (delete or keep)
+
+---
+
+## #8602 — evidence to add (a comment on the existing issue; not a new issue — owner ruling 2026-10-26)
+
+Memberships' share of «Web classes reach module internals outside the composition root». Measured 2026-10-26 on `eb74c5d`; the Memberships module itself is clean (no sibling `ProjectReference`; `Domain → BuildingBlocks.Domain`, `Application → Domain, BuildingBlocks.Application`, `Infrastructure → Application, Domain, BuildingBlocks.Infrastructure`).
+
+| Layer reached from Web | File | What | Note |
+|---|---|---|---|
+| Infrastructure (`MembershipsDbContext`) | `src/Web/FlowOS.Web/CRM/ClientOriginBackfillJob.cs:36` | job reads `memberships.membership_purchases` through the context | justified in the file header (no migration may read another module's schema); a Web job, not the composition root |
+| Infrastructure (`MembershipsDbContext`) | `src/Web/FlowOS.Web/Program.cs:1333,1384,1438` | health check, `MigrateAsync`, a resolve at `:1438` | composition root — by design |
+| Domain (`Membership`, `MembershipPurchase`, status enums) | `Payments/MembershipGrantOnSettlementHandler.cs:6,147,162`, `Payments/MembershipPurchaseCancellationHandler.cs:6,162` | `Membership.Create`, `purchase.Complete/Cancel` called from Web | business orchestration in Web; the grant rule has no home in `tests/Unit/Memberships.Application` |
+| Domain (value objects) | `Payments/PaymentSubjectLinkResolver.cs:5`, `Adapters/MembershipConsumeAdapter.cs:5`, `Adapters/MembershipValidationAdapter.cs:7`, `Booking/UsableMembershipLookup.cs:4`, `Memberships/MembershipPurchaseClient.cs:8`, `Memberships/StudentMembershipClient.cs:6`, `Memberships/MembershipEndpoints.cs:6`, `Memberships/MembershipAdminClient.cs:6`, `People/PeopleClient.cs:10`, `CRM/CrmAdminClient.cs:10` | `MembershipId`/`MembershipClientId`/… ids in signatures | ids only; the lightest form of the same reach |
+| Domain (aggregates/events/enums in UI) | `Components/Pages/Public/MembershipPurchasePage.razor:8`, `Components/Shared/MembershipDetail.razor:11`, `Memberships/MembershipFeedItem.cs:13`, `Feed/MembershipsFeedSource.cs:54`, `Payments/OrderOnMembershipPurchaseRequestedHandler.cs:54` | `MembershipStatus` / `MembershipPurchaseRequested` named in UI and handlers | `MembershipStatus` compared by `nameof` against a DTO string in two places (see AUD-MEMB-002) |
+
+Web → Application (`IMembershipRepository`, `IMembershipPurchaseRepository`, handlers) is by design and not listed. `FlowOS.Web.csproj:73-74` references `Memberships.Application` and `Memberships.Infrastructure`; the Domain reach is transitive.
