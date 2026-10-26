@@ -454,6 +454,13 @@
     font: 700 13px/1 var(--sans); cursor: pointer;
 }
 
+.ven-norent-rules {
+    display: inline-flex; align-items: center; gap: 4px; height: 36px; padding: 0 6px;
+    background: transparent; color: var(--sumi); border: 0;
+    font: 700 13px/1 var(--sans); cursor: pointer;
+}
+.ven-norent-rules:focus-visible { outline: var(--focus-ring); outline-offset: var(--focus-ring-offset); }
+
 /* Board HallRules: the row under the list — «Правила оренди» over its summary, a chevron at the end. */
 .ven-rules {
     width: 100%;
