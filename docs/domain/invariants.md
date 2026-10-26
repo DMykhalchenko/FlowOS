@@ -133,7 +133,7 @@ This is a source of truth for:
 ### INV-CRM-002
 - Context: CRM
 - Aggregate: Client
-- Rule: Within one tenant a client's canonical (lower-case) email is unique, and one platform actor links to at most one client. Enforced today by the database only: `uq_clients_tenant_email` on `(tenant_id, email)` and the partial `uq_clients_tenant_linked_actor` on `(tenant_id, linked_actor_id)`. `crm.client_duplicate` is the documented error for the email key but is not thrown yet — a duplicate surfaces as a raw `DbUpdateException` (tracked in #8597); erasure also collides with the email key (tracked in #8595).
+- Rule: Within one tenant a client's canonical (lower-case) email is unique, and one platform actor links to at most one client. Enforced today by the database only: `uq_clients_tenant_email` on `(tenant_id, email)` and the partial `uq_clients_tenant_linked_actor` on `(tenant_id, linked_actor_id)`. A duplicate email is refused with `crm.client_duplicate` (HTTP 409, field `email`): `ClientRepository.SaveChangesAsync` translates a Postgres `23505` on `uq_clients_tenant_email` and nothing else — a violation of `uq_clients_tenant_linked_actor` stays a raw `DbUpdateException` until it has a key of its own (#8597). Erasure also collides with the email key (tracked in #8595).
 - Severity: High
 - Error Code: `crm.client_duplicate`
 

@@ -228,6 +228,7 @@ public static class DomainErrorFields
         [DomainErrorCodes.Crm.ClientPhoneInvalid] = Names.Phone,
         [DomainErrorCodes.Crm.ClientBlocked] = Names.General,
         [DomainErrorCodes.Crm.ClientNotFound] = Names.General,
+        [DomainErrorCodes.Crm.ClientDuplicate] = Names.Email,
 
         // Attendance
         [DomainErrorCodes.Attendance.InvalidStateTransition] = Names.General,
