@@ -566,6 +566,19 @@ This is a source of truth for:
 - Severity: Medium
 - Error Code: `booking.waitlist_not_offered_for_individual`
 
+### INV-BKG-007
+- Context: Booking
+- Aggregate: WaitlistEntry
+- Rule: AUD-BOOK-002 / #8667 — a client who holds an active booking (any status but `Cancelled`) for the slot
+  does not join that slot's waitlist: the client already has a seat, and a queue place could only end in
+  `booking.duplicate_active_booking` on the accept path after another client was passed over.
+  `WaitlistEntry.Join` refuses it (`bookerHasActiveBooking`); `JoinWaitlistHandler` resolves the fact with
+  `IBookingRepository.HasActiveBookingForSlotAsync`, so the student, staff and API doors all get it. Ruled
+  2026-10-26 (STOP 1). Promotion skipping an already-booked queued client, and removing a `Queued` entry when its
+  client books, are NOT part of this rule.
+- Severity: High
+- Error Code: `booking.duplicate_active_booking`
+
 ---
 
 ## Attendance
