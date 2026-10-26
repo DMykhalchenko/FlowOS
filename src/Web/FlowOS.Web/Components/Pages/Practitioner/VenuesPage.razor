@@ -1,6 +1,8 @@
 @* SPDX-License-Identifier: Apache-2.0 *@
 @page "/practitioner/venues"
 @implements IDisposable
+@using FlowOS.BuildingBlocks.Domain.Tenancy
+@using FlowOS.Modules.Leasing.Application.Queries
 @using FlowOS.Web.Components
 @using FlowOS.Web.Practitioner
 @using FlowOS.Web.Profile
@@ -8,6 +10,7 @@
 @using Microsoft.AspNetCore.Components.Authorization
 @using Microsoft.AspNetCore.Components.Forms
 @inject IHostCalendarClient Client
+@inject FlowOS.Web.Leasing.IRentalTermsClient RentalTerms
 @inject ActiveFacetRoles FacetRoles
 @inject NavigationManager Nav
 @inject IStringLocalizer<AdminResource> Localizer
@@ -112,9 +115,26 @@
                 </div>
             }
         </div>
+
+        @* #8392 layer 7/8 (board HallRules): the rules the studio sets once for every hall. No row of its own yet (nothing for rent was ever set up) means nothing to edit here. *@
+        @if (_rules is { } rules)
+        {
+            <button type="button" class="ven-rules" name="open-rules" @onclick="OpenRules">
+                <span class="ven-rules-txt">
+                    <span class="ven-rules-lbl">@Localizer["Venues.Rules.Row"]</span>
+                    <span class="ven-rules-val">@HallRulesFormat.Summary(Localizer, rules.Confirmation, rules.MinimumMinutes)</span>
+                </span>
+                <FlowIcon Name="chevron-right" Size="16" />
+            </button>
+        }
     }
 
 </div>
+
+@if (_rulesOpen && _rules is { } openRules && _tenantId is { } rulesTenant)
+{
+    <HallRulesSheet TenantGuid="rulesTenant" Row="openRules" OnSaved="OnRulesSaved" OnClose="CloseRulesAsync" />
+}
 
 @* Create / Edit sheet *@
 @if (_formOpen)
@@ -269,6 +289,14 @@
 
     private PremisesHallWithoutRent? _noRent;
 
+    // The studio's row of rental rules (null: never set), and whether its sheet is open — ?rules opens it the way ?edit= opens a hall's.
+    private RentalTermsDto? _rules;
+    private bool _rulesOpen;
+    private bool _appliedRules;
+
+    [SupplyParameterFromQuery(Name = "rules")]
+    public string? RulesQuery { get; set; }
+
     protected override void OnInitialized()
     {
         FacetRoles.Changed += OnFacetChanged;
@@ -289,7 +317,20 @@
     // #7074 — ?edit= is read on every parameter set, not once at mount: the page stays mounted when the query
     // changes (an in-app link from the Rooms card, a back/forward step), and a read in OnInitializedAsync alone
     // left the sheet deaf to it. Runs after OnInitializedAsync has finished loading, so the first pass sees the halls.
-    protected override void OnParametersSet() => ApplyEditParameter();
+    protected override void OnParametersSet()
+    {
+        ApplyEditParameter();
+        ApplyRulesParameter();
+    }
+
+    // Like ?edit=: read on every parameter set, deferred while loading, and a link that matches nothing (no row of rules) opens nothing.
+    private void ApplyRulesParameter()
+    {
+        var wanted = RulesQuery is not null;
+        if (_loading || wanted == _appliedRules) return;
+        _appliedRules = wanted;
+        _rulesOpen = wanted && _rules is not null;
+    }
 
     // Deferred while a load is in flight and re-run when it ends, so an ?edit= that arrives mid-load (the reload after
     // a save, a Retry) is applied rather than lost.
@@ -364,6 +405,7 @@
             var list = await Client.GetHallsAsync(_tenantId.Value, CancellationToken.None);
             if (seq != _loadSeq) return;
             _halls.AddRange(list);
+            await LoadRulesAsync(seq);
         }
         catch (Exception ex)
         {
@@ -377,8 +419,41 @@
             {
                 _loading = false;
                 ApplyEditParameter();
+                ApplyRulesParameter();
             }
         }
+    }
+
+    // A read that fails leaves the row off the page rather than failing the list of halls: the rules are a row under it, not what the page is for.
+    private async Task LoadRulesAsync(int seq)
+    {
+        try
+        {
+            var row = await RentalTerms.GetAsync(new TenantId(_tenantId!.Value), null, CancellationToken.None);
+            if (seq == _loadSeq) _rules = row;
+        }
+        catch (Exception ex)
+        {
+            Logger.LogWarning(ex, "Loading the studio's rental rules failed.");
+            if (seq == _loadSeq) _rules = null;
+        }
+    }
+
+    private void OpenRules()
+    {
+        _rulesOpen = true;
+        _appliedRules = true;
+        Nav.NavigateTo(Nav.GetUriWithQueryParameter("rules", "1"), replace: true);
+    }
+
+    private void OnRulesSaved(RentalTermsDto saved) => _rules = saved;
+
+    private Task CloseRulesAsync()
+    {
+        _rulesOpen = false;
+        _appliedRules = false;
+        Nav.NavigateTo(Nav.GetUriWithQueryParameter("rules", (string?)null), replace: true);
+        return Task.CompletedTask;
     }
 
     private async Task ReloadAsync()

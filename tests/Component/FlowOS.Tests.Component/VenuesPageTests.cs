@@ -26,6 +26,7 @@ public sealed class VenuesPageTests : FlowOSTestContext
         Services.AddSingleton(_client);
         Services.AddSingleton<ILoggerProvider>(_log);
         Services.AddScoped<FlowOS.Web.Practitioner.PremisesWizardSession>();
+        Services.AddSingleton<FlowOS.Web.Leasing.IRentalTermsClient>(new PremisesWizardHostTests.FakeRentalTermsClient());
     }
 
     private static HallView Hall(string name) => new(Guid.NewGuid(), name, 20, null, null);

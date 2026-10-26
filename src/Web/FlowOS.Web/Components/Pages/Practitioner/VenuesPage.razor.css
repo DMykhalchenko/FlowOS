@@ -450,3 +450,26 @@
     background: var(--take-lo); color: var(--take-ink); border: 1px solid var(--take); border-radius: 18px;
     font: 700 13px/1 var(--sans); cursor: pointer;
 }
+
+/* Board HallRules: the row under the list — «Правила оренди» over its summary, a chevron at the end. */
+.ven-rules {
+    width: 100%;
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    min-height: 56px;
+    margin-top: 6px;
+    padding: 0;
+    border: 0;
+    border-bottom: 1px solid var(--line-1);
+    background: transparent;
+    font: inherit;
+    color: var(--sumi);
+    text-align: left;
+    cursor: pointer;
+}
+
+.ven-rules-txt { flex: 1 1 0; min-width: 0; }
+.ven-rules-lbl { display: block; font-size: 15px; font-weight: 600; }
+.ven-rules-val { display: block; margin-top: 2px; font-size: 13px; color: var(--sumi-3); }
+.ven-rules:focus-visible { outline: var(--focus-ring); outline-offset: var(--focus-ring-offset); }
