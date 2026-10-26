@@ -144,6 +144,13 @@ This is a source of truth for:
 - Severity: Medium
 - Error Code: `crm.client_name_required`, `crm.client_email_invalid`, `crm.client_phone_invalid`, `crm.client_email_required` (UpdateProfile/CreateLinked only)
 
+### INV-CRM-004
+- Context: CRM
+- Aggregate: Client
+- Rule: A blocked client cannot gain a NEW link to a platform actor (`Link` with no `LinkedActorId` yet), however the link is reached — accepting an invitation, binding a pre-existing record at booking time, or any other caller. A re-link to the SAME actor stays allowed, so the phone backfill on an existing link keeps working. A block does not revoke an invitation already issued (no revoke-on-block); the invitation simply cannot be used while the client is blocked, and works again after `Unblock`. Decided by the owner (#8596, DEC-032).
+- Severity: Medium
+- Error Code: `crm.client_blocked`
+
 ### INV-CRM-005
 - Context: CRM
 - Aggregate: Client
@@ -175,7 +182,7 @@ This is a source of truth for:
 ### INV-CRM-009
 - Context: CRM
 - Aggregate: ClientInvitation
-- Rule: An invitation is accepted at most once and only before it expires; accepting again as the same actor is idempotent. A client can be invited as a student only when it is not erased, not blocked and not already linked (checked in the Application handler today; moving it into `Client` is tracked in #8596).
+- Rule: An invitation is accepted at most once and only before it expires; accepting again as the same actor is idempotent. A client can be invited as a student only when it is not erased, not blocked and not already linked (`Client.EnsureCanBeInvitedAsStudent`, used by the invite handler; #8596). Accepting is additionally governed by INV-CRM-004.
 - Severity: Medium
 - Error Code: `crm.invitation_not_found`, `crm.invitation_already_accepted`, `crm.invitation_expired`, `crm.client_already_linked`, `crm.client_not_found`
 
@@ -996,6 +1003,14 @@ This is a source of truth for:
 - Rule: A Transactional notification type (`NotificationTaxonomy.Classify(type).IsOptOutable == false`) is always-on and cannot be opted out of. The handlers derive "mandatory" from the taxonomy, so a caller's `IsMandatory: false` cannot lift it; the caller flag can only add a restriction. Nothing is stored on refusal. Opting back in (enabled) stays allowed.
 - Severity: Medium
 - Error Code: `notification.preference_update_denied`
+
+### INV-NTF-005
+- Context: Notifications
+- Aggregate: PushSubscription
+- Rule: A Web Push endpoint is an https URL of a public host, checked when it is registered or refreshed and again at connection time. It is refused if it is not https, carries credentials, names `localhost` or an internal-style name, or is or resolves to a loopback, link-local, private, shared (100.64/10), reserved, multicast or documentation address (IPv4, IPv6 and IPv4-mapped IPv6).
+- Severity: Critical
+- Error Code: `push_subscription.endpoint_invalid`
+- Note: The endpoint is a URL the server later POSTs to, so an unchecked one is an SSRF probe of the internal network (#8653, AUD-NOTI-003). One definition of "public" (`PushEndpointPolicy`) serves both checks. The connection-time check (`PushConnectionGuard`, the `SocketsHttpHandler.ConnectCallback` of the push client) resolves the host itself, refuses if any answer is non-public and connects to the address it validated, so DNS rebinding cannot pass; redirects and proxies are off. The sender maps a refused endpoint or connection to `WebPushOutcome.Gone`, so a stored bad row is deleted rather than retried. No allow-list of known push-service hosts (the issue's optional layer 4).
 
 ---
 
