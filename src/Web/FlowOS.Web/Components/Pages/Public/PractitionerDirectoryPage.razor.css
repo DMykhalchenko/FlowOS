@@ -73,6 +73,12 @@
         align-items: center;
         column-gap: 8px;
         overflow-x: auto;
+
+        /* The other axis is decided too (ScrollAxisSilenceGuardTests): hidden, with the room a chip's focus ring needs
+           inside the box, or the ring would be clipped. */
+        overflow-y: hidden;
+        padding-block: 4px;
+        margin-block: -4px 4px;
         scrollbar-width: none;
     }
 
