@@ -19,8 +19,9 @@ public sealed class ActOccurrenceRepository : IActOccurrenceRepository
     // number of participant pairs, so a sealed, reflected-on class multiplies fast. Split loading issues
     // one query per collection instead. The cost is snapshot consistency: under READ COMMITTED a write
     // committed between those statements can pair the parent row with newer children. Accepted here
-    // because the row version (xmin, #8652) refuses a save whose parent row moved on, so a stale pairing is
-    // caught at the write, and the one dedup that matters (a signal per signaller/subject/edge) is backed by
+    // because the row version (xmin, #8652) refuses a save that updates the occurrence row after it moved on, so
+    // a stale pairing is caught at the write whenever the save also updates that row (a save that only inserts
+    // child rows leaves xmin alone), and the one dedup that matters (a signal per signaller/subject/edge) is backed by
     // a unique index. Each follow-up query re-applies the row limit, so EF warns about an unordered one
     // (RowLimitingOperationWithoutOrderByWarning) even when, as in the two finds below, the filter is
     // already unique — hence their OrderBy(Id).
