@@ -82,6 +82,14 @@ public sealed class AttendanceDbContext : DbContext
              .HasMaxLength(64);
             b.Ignore(o => o.DomainEvents);
 
+            // #8652 — xmin-backed optimistic concurrency (same contract as SessionInterestRequest, #6234). Two writers
+            // (the host's «Завершити» in two tabs, or the host and OccurrenceTimeoutService) load the same Open row and
+            // each runs Seal against its own stale instance; without a row version both UPDATEs land and both batches
+            // of events reach the outbox. The shadow property redirects EF's row-version check to Postgres's own `xmin`
+            // (no real column), so the second SaveChanges throws instead — and because the outbox interceptor drains
+            // inside that transaction, the loser's events never reach the outbox.
+            b.Property<uint>("Version").HasColumnName("xmin").IsRowVersion();
+
             b.HasMany<ParticipantPart>(o => o.Parts)
              .WithOne()
              .HasForeignKey("OccurrenceId")
