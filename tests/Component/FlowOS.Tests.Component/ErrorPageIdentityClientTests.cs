@@ -65,7 +65,7 @@ public sealed class ErrorPageIdentityClientTests
 
         var students = Substitute.For<IStudentClient>();
         students.GetOwnProfileAsync(new PlatformActorId(user.Id), Arg.Any<CancellationToken>())
-            .Returns(new StudentProfileDto(Guid.NewGuid(), user.Id, profileName, "Active", [], false, null, DateTimeOffset.UtcNow));
+            .Returns(new StudentProfileDto(Guid.NewGuid(), user.Id, profileName, "Active", [], false, null, new DateTimeOffset(2026, 10, 26, 12, 0, 0, TimeSpan.Zero)));
 
         var factory = new ServiceCollection()
             .AddScoped(_ => users)
