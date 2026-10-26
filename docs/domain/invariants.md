@@ -586,6 +586,19 @@ This is a source of truth for:
 - Severity: High
 - Error Code: `booking.duplicate_active_booking`
 
+### INV-BKG-008
+- Context: Booking
+- Aggregate: Booking
+- Rule: #8669 (AUD-BOOK-004) — a cancellation needs a reason, and a reason a person typed never enters the outbox.
+  `Booking.Cancel` refuses a blank reason (the API answers 400). Only a system code (`BookingCancellationReasons`:
+  `client_request`, `reschedule`, `host_transfer`, `host_added_in_error`, `payment_*`, `class_cancelled`, …) is
+  written to `BookingCancelled.ReasonCode`; any other text is kept on the booking (`CancellationReasonCode`), is
+  `[JsonIgnore]` on the event (`ReasonText`, so the outbox log never holds it) and is described into the
+  personal-data export; the payload says `other`. `EraseStudentNotesHandler` clears a typed reason with the note;
+  a system code stays. Same design as the student note (#7675, `BookingStudentNoteSet`).
+- Severity: High
+- Error Code: `booking.cancellation_reason_required`
+
 ---
 
 ## Attendance
@@ -950,6 +963,14 @@ This is a source of truth for:
 - Severity: Critical
 - Error Code: `payment_method.raw_card_data_forbidden`
 - Note: Two characters is allowed on purpose: LiqPay's `sender_card_mask2` yields a two-character suffix, Monobank's `maskedPan` a four-character one, and both callers fall back to the `"0000"` placeholder when the mask is missing. The author's choice, not an owner ruling: the rule bounds length, it does not require digits, so a provider mask that ends in a non-digit still saves. Before this, only `display_last4 varchar(4)` stopped a full number, as an unhandled `DbUpdateException` after the aggregate had accepted it.
+
+### INV-PAY-028
+- Context: Payments (enforced — `Payment.RequireChargeKind`, `Payment.CreateRefundAttempt`, `Payment.CreateRecordedRefund`, `ConfirmTerminalChargeHandler`, #8692; AUD-PAYM-001/002)
+- Aggregate: Payment
+- Rule: A `Refund`-kind row sends money OUT and accepts only the refund lifecycle (`MarkRefundConfirmed`, `MarkRefundRejected`, `InitiatePosRefund`; `Expire` stays, since the sweep reaps a stuck attempt). Every transition that records money IN or the refusal of a charge (`Accept`, `MarkCompleted`, `MarkFailed`, `MarkCompletedByMonobank`, `MarkFailedByMonobank`, `InitiatePosCharge`, `MarkPosChargeCompleted`, `MarkPosChargeFailed`) is refused on one, before any idempotent early-return. A refund row is minted only against a `Charge`/`Cash` row that settled, and for no more than that row's own amount (INV-PAY-017's "refund ≤ paid", per charge).
+- Severity: Critical
+- Error Code: `payment.invalid_transition` (charge transition on a Refund row), `payment.refund_requires_completed` (the charge never settled, or is not a `Charge`/`Cash`), `payment.refund_amount_invalid` (amount above the charge's own)
+- Note: Without it a refund attempt's id fed to a charge callback (`POST /payments/mono-terminal/callback/{tenantId}/{paymentId}` selects by provider and token only) settled the refund as a charge: `PaymentCompleted` (money received) instead of `PaymentRefundConfirmed`, with the original charge left `RefundOwed`. `ConfirmTerminalChargeHandler` answers `NotApplicable` for a Refund row before it asks the bank. The aggregate cannot see the ledger, so what the charge has ALREADY returned (the sum over earlier refund rows) is still the handlers' bound (`SettleRefundHandler`, `StartMonobankTerminalRefundHandler`, `RecordRefundHandler`, via `RefundLedger`).
 
 ---
 

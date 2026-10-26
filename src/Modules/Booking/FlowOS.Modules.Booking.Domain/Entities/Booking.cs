@@ -455,7 +455,18 @@ public sealed class Booking : INullableTenantOwned, IHasDomainEvents
     // Erasure (#7675): the person's account or client was erased, and the note goes with it. No event — the
     // personal-data projection is cleared by the erasure instruction itself (IErasesPersonalData), and
     // describing «the note is now gone» would be recording data about the thing being destroyed.
-    public void ErasePersonalNote() => StudentNote = null;
+    // #8669: the typed cancellation reason is personal text too, and goes the same way; a system code is kept.
+    public bool HoldsPersonalText =>
+        StudentNote is not null || (CancellationReasonCode is not null && !BookingCancellationReasons.IsSystemCode(CancellationReasonCode));
+
+    public void ErasePersonalNote()
+    {
+        StudentNote = null;
+        if (CancellationReasonCode is not null && !BookingCancellationReasons.IsSystemCode(CancellationReasonCode))
+        {
+            CancellationReasonCode = null;
+        }
+    }
 
     // True when this instance was cancelled, in this unit of work, after the window (DEC-274 item 2). Read from
     // the event the cancellation raised, so there is no column and no clock to consult; a booking loaded
@@ -469,7 +480,10 @@ public sealed class Booking : INullableTenantOwned, IHasDomainEvents
     // other. There is no paid late cancellation and no new money mechanic — the payment is simply kept.
     public void Cancel(DateTimeOffset nowUtc, DateTimeOffset classStartUtc, TimeSpan cancellationWindow, string reasonCode, bool allowAfterWindowWithoutRefund = false)
     {
-        ArgumentException.ThrowIfNullOrWhiteSpace(reasonCode);
+        if (string.IsNullOrWhiteSpace(reasonCode))
+        {
+            throw new InvalidOperationException("booking.cancellation_reason_required");
+        }
 
         if (Status == BookingStatus.Cancelled)
         {
@@ -495,8 +509,11 @@ public sealed class Booking : INullableTenantOwned, IHasDomainEvents
 
         Status = BookingStatus.Cancelled;
         CancelledAtUtc = nowUtc;
-        CancellationReasonCode = reasonCode;
-        AddEvent(new BookingCancelled(TenantIdOrNull, Id, Subject, SlotId, nowUtc, reasonCode, withoutRefund));
+        var reason = reasonCode.Trim();
+        CancellationReasonCode = reason;
+        var typed = !BookingCancellationReasons.IsSystemCode(reason);
+        AddEvent(new BookingCancelled(
+            TenantIdOrNull, Id, Subject, SlotId, nowUtc, typed ? BookingCancellationReasons.Other : reason, withoutRefund, typed ? reason : null));
     }
 
     // #6591 — the class itself was cancelled by whoever runs it, so the participant's own cancellation
