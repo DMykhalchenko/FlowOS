@@ -42,9 +42,9 @@ public sealed class FeedPageClientsTests : FlowOSTestContext
     }
 
     private IRenderedComponent<CascadingValue<Task<AuthenticationState>>> RenderFeed(
-        ClientDto client, bool deepLinked = false, string? query = null)
+        ClientDto client, bool deepLinked = false, string? query = null, bool segments = false)
     {
-        Services.AddScoped<IActiveFeedStore>(_ => new ClientsOnlyFeedStore([Item(client)]));
+        Services.AddScoped<IActiveFeedStore>(_ => new ClientsOnlyFeedStore([Item(client)], segments));
         Services.AddSingleton<IFeedAssistProvider>(new NullFeedAssistProvider());
         Services.AddSingleton<IStudentClient>(new NullStudentClient());
         Services.AddScoped<ICrmAdminClient>(_ => new FakeCrmAdminClient(client));
@@ -65,6 +65,23 @@ public sealed class FeedPageClientsTests : FlowOSTestContext
         return Render<CascadingValue<Task<AuthenticationState>>>(parameters => parameters
             .Add(p => p.Value, Task.FromResult(new AuthenticationState(user)))
             .AddChildContent<FeedPage>());
+    }
+
+    // Board DeskStudents (#8286 7c): the roster's segments are a strip of text tabs — the sub-view axis itself, every tab with its count (a zero is an answer), one of them active.
+    [Fact]
+    public void TheSegments_AreAStripOfTabsWithCounts_AndTappingOneMakesItActive()
+    {
+        var cut = RenderFeed(Client("Дарія", "Коваль"), query: null, segments: true);
+
+        cut.WaitForAssertion(() => Assert.Equal(4, cut.FindAll(".me-clients-segments .fgb-count").Count));   // loaded: the positive half
+        Assert.Equal(4, cut.FindAll(".me-clients-segments .fgb-tab").Count);
+        Assert.Single(cut.FindAll(".me-clients-segments .fgb-tab--active"));
+
+        cut.FindAll(".me-clients-segments .fgb-tab")[3].Click();
+
+        cut.WaitForAssertion(() => Assert.Equal(
+            cut.FindAll(".me-clients-segments .fgb-tab")[3].TextContent, cut.Find(".me-clients-segments .fgb-tab--active").TextContent));
+        Assert.Equal("1", cut.FindAll(".me-clients-segments .fgb-tab")[3].QuerySelector(".fgb-count")!.TextContent.Trim());
     }
 
     [Fact]
@@ -602,7 +619,7 @@ public sealed class FeedPageClientsTests : FlowOSTestContext
         Guid.NewGuid(), firstName, lastName, $"{firstName}@example.com", null, "Active",
         GdprConsentGiven: true, IsErased: false, RelationshipStartedAt: DateTimeOffset.UtcNow.AddDays(-3));
 
-    private sealed class ClientsOnlyFeedStore(IReadOnlyList<ClientFeedItem> items) : IActiveFeedStore
+    private sealed class ClientsOnlyFeedStore(IReadOnlyList<ClientFeedItem> items, bool segments = false) : IActiveFeedStore
     {
         public Func<DateTimeOffset, DateTimeOffset, Task<IReadOnlyList<IEventFeedItem>>> GetLoader(PlatformActorId actorId)
             => (_, _) => Task.FromResult<IReadOnlyList<IEventFeedItem>>([.. items]);
@@ -614,7 +631,12 @@ public sealed class FeedPageClientsTests : FlowOSTestContext
         public Task<IReadOnlyList<FeedGroup>> GetGroupsAsync(PlatformActorId actorId, TenantId? tenantId, IReadOnlyCollection<string> roles)
             => Task.FromResult<IReadOnlyList<FeedGroup>>([
             new FeedGroup(FeedGroupPolicy.ClientsId, "Feed.GroupClients", AllowsCreate: true, FeedRole.Clients,
-                (_, _) => Task.FromResult<IReadOnlyList<IEventFeedItem>>([.. items])),
+                (_, _) => Task.FromResult<IReadOnlyList<IEventFeedItem>>([.. items]),
+                SubViews: segments
+                    ? [.. new[] { FeedGroupPolicy.ViewWalking, FeedGroupPolicy.ViewNew, FeedGroupPolicy.ViewGone, FeedGroupPolicy.ViewAll }.Select(view => new FeedGroup(
+                        FeedGroupPolicy.ClientsId, "Feed.GroupClients", AllowsCreate: false, FeedRole.Clients,
+                        (_, _) => Task.FromResult<IReadOnlyList<IEventFeedItem>>([.. items]), ViewId: view))]
+                    : null),
             // A second cell exists only so a test can switch away and back — the reload that used to
             // resurrect the deep-linked card (#2973).
             new FeedGroup(FeedGroupPolicy.SlotsId, "Feed.GroupSlots", AllowsCreate: false, FeedRole.Slots,
