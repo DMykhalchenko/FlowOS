@@ -104,6 +104,26 @@ public sealed class StudentNoteHandlersTests
         Assert.Equal("коліно", someoneElse.StudentNote);
     }
 
+    // #8669 — the typed cancellation reason is personal text and goes with the person; a system code stays.
+    [Fact]
+    public async Task ErasingAClient_ClearsATypedCancellationReason_AndKeepsASystemCode()
+    {
+        var repo = new FakeBookingRepository();
+        var erased = ClientId.New();
+        var classStart = new DateTimeOffset(2026, 11, 4, 9, 0, 0, TimeSpan.Zero);
+        var typed = await Booked(repo, erased, slot: SlotId.New());
+        var system = await Booked(repo, erased, slot: SlotId.New());
+        typed.Cancel(classStart.AddDays(-2), classStart, TimeSpan.FromHours(1), "my knee is injured");
+        system.Cancel(classStart.AddDays(-2), classStart, TimeSpan.FromHours(1), "client_request");
+
+        var cleared = await new EraseStudentNotesHandler(repo).HandleAsync(
+            new EraseClientStudentNotesCommand(Tenant, erased), CancellationToken.None);
+
+        Assert.Equal(1, cleared);
+        Assert.Null(typed.CancellationReasonCode);
+        Assert.Equal("client_request", system.CancellationReasonCode);
+    }
+
     [Fact]
     public async Task ErasingAnActor_ClearsTheNotesOfTheirVenuelessBookings()
     {
@@ -115,6 +135,28 @@ public sealed class StudentNoteHandlersTests
         await repo.AddAsync(booking, CancellationToken.None);
         booking.Confirm(remainingCapacity: 1, duplicateActiveBooking: false);
         booking.SetStudentNote("алергія на мʼяту", DateTimeOffset.UtcNow);
+
+        var cleared = await new EraseStudentNotesHandler(repo).HandleAsync(
+            new EraseActorStudentNotesCommand(actor), CancellationToken.None);
+
+        Assert.Equal(1, cleared);
+        Assert.Null(booking.StudentNote);
+    }
+
+    // #7480 — the student of a practitioner's class in a rented hall is an actor under the hall's tenant. The account
+    // erasure reaches that booking too, because it finds bookings by subject, not by whether a tenant is present.
+    [Fact]
+    public async Task ErasingAnActor_ClearsTheNotesOfTheirRentedHallBookings()
+    {
+        var repo = new FakeBookingRepository();
+        var actor = PlatformActorId.New();
+        var booking = BookingAggregate.CreateForActorOnTenantSlot(
+            actor, Tenant, SlotId.New(), slotOwnerIsPractitioner: true, bookerIsSlotInstructor: false,
+            slotStatusIsBookingOpen: true, slotStartUtc: new DateTimeOffset(2030, 1, 8, 10, 0, 0, TimeSpan.Zero),
+            nowUtc: new DateTimeOffset(2030, 1, 5, 10, 0, 0, TimeSpan.Zero));
+        await repo.AddAsync(booking, CancellationToken.None);
+        booking.Confirm(remainingCapacity: 1, duplicateActiveBooking: false);
+        booking.SetStudentNote("алергія на мʼяту", new DateTimeOffset(2030, 1, 5, 10, 0, 0, TimeSpan.Zero));
 
         var cleared = await new EraseStudentNotesHandler(repo).HandleAsync(
             new EraseActorStudentNotesCommand(actor), CancellationToken.None);

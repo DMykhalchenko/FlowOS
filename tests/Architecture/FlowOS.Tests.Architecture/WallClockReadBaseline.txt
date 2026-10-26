@@ -556,7 +556,7 @@ tests/Component/FlowOS.Tests.Component/StudioAnnouncementHandlersTests.cs	3
 tests/Component/FlowOS.Tests.Component/StudioClassesPageTests.cs	9
 tests/Component/FlowOS.Tests.Component/StudioPlansSheetTests.cs	2
 tests/Component/FlowOS.Tests.Component/StudioPublicHomeClientTests.cs	15
-tests/Component/FlowOS.Tests.Component/StudioPublicHomePageTests.cs	12
+tests/Component/FlowOS.Tests.Component/StudioPublicHomePageTests.cs	10
 tests/Component/FlowOS.Tests.Component/StudioScheduleSheetTests.cs	1
 tests/Component/FlowOS.Tests.Component/StudioTeachersSheetTests.cs	2
 tests/Component/FlowOS.Tests.Component/StudiosPagesTests.cs	1

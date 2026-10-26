@@ -314,6 +314,10 @@ Boards: `canvas/MyRequestsCalendar.html` (the tap), `canvas/EventOrgReq.html` (t
 - **When it is no longer the same request** — another studio picked in «Організатор», or the format changed (a draft can change neither, DEC-373 / INV-SCH-011) — the save makes a new object and the draft it replaces is removed once that succeeded; a save that failed removes nothing.
 - **Not drawn:** a way to delete the draft. `EventOrgReq` has no such key (the calendar's board note mentions it; see pages/calendar/spec.md). Needs a board.
 
+## The feed switch inside «Змінити» (#8251, board `EditOverviewFeed`)
+
+Editing an existing class shows «Показувати в стрічці простору / учні побачать заняття у стрічці й на сторінці простору» and its switch (`EventFeedRow`) after «Місця й ціна» and before «Дублювати заняття»: on the wizard's overview (`EventWizardReviewStep`, bound to `EventWizardModel.IncludeInPublicFeed`) and on the studio form. It replaces the «Додати до стрічки / Прибрати зі стрічки» key of the class's dock. The switch changes nothing by itself: «Зберегти» sends `SetSlotIncludeInPublicFeedAsync` for THIS class when the value differs from what the class had (`SlotEditDto.IncludeInPublicFeed`) — a series' edit «for this and the following» does not carry it. Switched off, the class leaves the space's feed and its page and stays for those already booked. The practitioner's form for a class without a venue has no switch: the command is tenant-scoped.
+
 ## Clone — `/admin/schedule/new?from=<SlotId>` (#6608)
 
 A **create** page that opens prefilled from an existing slot of the same tenant. The entry point is «Дублювати» on
