@@ -59,4 +59,17 @@ public sealed class BookingDtoTests
         var ex = Assert.Throws<InvalidOperationException>(() => dto.ClientId);
         Assert.Equal("booking.client_id_not_applicable_for_platform_subject", ex.Message);
     }
+
+    [Fact]
+    public void ToString_OnAnActorSubjectDto_DoesNotThrow()
+    {
+        var actorId = PlatformActorId.New();
+        var booking = BookingAggregate.CreateForActorOnTenantSlot(
+            actorId, TenantId.New(), SlotId.New(), slotOwnerIsPractitioner: true, bookerIsSlotInstructor: false,
+            slotStatusIsBookingOpen: true, slotStartUtc: FixedSlotStart, nowUtc: FixedNow);
+
+        var text = BookingDto.From(booking).ToString();
+
+        Assert.Contains(actorId.Value.ToString(), text);
+    }
 }

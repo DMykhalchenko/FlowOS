@@ -1,4 +1,5 @@
 // SPDX-License-Identifier: Apache-2.0
+using System.Text;
 using FlowOS.BuildingBlocks.Domain.Attribution;
 using FlowOS.Modules.Booking.Domain.ValueObjects;
 using BookingAggregate = FlowOS.Modules.Booking.Domain.Entities.Booking;
@@ -46,6 +47,19 @@ public sealed record BookingDto(
     public Guid ClientId => SubjectKind == BookingSubjectKind.Client
         ? SubjectId
         : throw new InvalidOperationException("booking.client_id_not_applicable_for_platform_subject");
+
+    // A record's synthesized ToString reads EVERY public property, ClientId included, so for an actor subject a
+    // log line or a failed assertion would throw from inside the formatter. Printing the positional members
+    // by hand keeps ToString total; the backward-compatible ClientId stays out of it.
+    private bool PrintMembers(StringBuilder builder)
+    {
+        builder.Append(nameof(Id)).Append(" = ").Append(Id)
+            .Append(", ").Append(nameof(SubjectKind)).Append(" = ").Append(SubjectKind)
+            .Append(", ").Append(nameof(SubjectId)).Append(" = ").Append(SubjectId)
+            .Append(", ").Append(nameof(SlotId)).Append(" = ").Append(SlotId)
+            .Append(", ").Append(nameof(Status)).Append(" = ").Append(Status);
+        return true;
+    }
 
     public static BookingDto From(BookingAggregate b) => new(
         b.Id.Value,
