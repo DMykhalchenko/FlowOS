@@ -3,6 +3,7 @@
 @using FlowOS.Web.CRM
 @using FlowOS.Web.Localization
 @inject ICrmAdminClient Crm
+@inject IClientVisitsClient ClientVisits
 @inject ShellDockState Dock
 @inject NavigationManager Nav
 @inject IStringLocalizer<PublicResource> Localizer
@@ -50,6 +51,7 @@
         }
 
         <CrmClientDetail Card="@_card"
+                         Visits="@_visits" Origin="@_origin" RelationshipStartedAt="@_startedAt"
                          OnMessageClick="@OnMessageClick"
                          OnEditClick="@(_card.IsErased || _editing || _askingInactivate ? default : EventCallback.Factory.Create(this, ToggleEdit))"
                          OnInviteClick="@(CanInvite ? EventCallback.Factory.Create(this, InviteAsync) : default)"
@@ -129,6 +131,10 @@
     [Parameter] public EventCallback OnCheckoutClick { get; set; }
 
     private ClientCardModel? _card;
+    // #8286 — the rest of what the card says: the attendance, and how and when the person came onto the list. A read that fails leaves them empty (no row, no block), never the card.
+    private ClientVisitSummary? _visits;
+    private string? _origin;
+    private DateTimeOffset? _startedAt;
     private bool _loading = true;
     private bool _busy;
     private bool _editing;
@@ -173,6 +179,7 @@
         try
         {
             _card = await Crm.GetClientCardAsync(new TenantId(TenantId), ClientId, CancellationToken.None);
+            await LoadExtrasAsync();
         }
         catch
         {
@@ -181,6 +188,32 @@
         }
         _loading = false;
         RefreshDock();
+    }
+
+    private async Task LoadExtrasAsync()
+    {
+        _visits = null;
+        _origin = null;
+        _startedAt = null;
+        if (_card is null)
+            return;
+
+        try
+        {
+            var client = await Crm.GetClientAsync(new TenantId(TenantId), ClientId, CancellationToken.None);
+            if (client is null)
+                return;
+
+            _origin = client.Origin;
+            _startedAt = client.RelationshipStartedAt;
+            var summaries = await ClientVisits.GetSummariesAsync(new TenantId(TenantId), [client], CancellationToken.None);
+            _visits = summaries.TryGetValue(client.Id, out var summary) ? summary : null;
+        }
+        catch (Exception ex) when (ex is not OperationCanceledException)
+        {
+            // The card is its own read and stands without them: no «Відвідування» row and no «Звідки» block is a smaller card, not a wrong one.
+            _visits = null;
+        }
     }
 
     // THE KEYS ARE THE AGGREGATE'S RULES, NOT THE OLD SCREEN'S. Read from `Client`'s own guards rather
@@ -221,7 +254,9 @@
 
         _dockToken = Dock.Enter(new DockContext(
             OnSave: EventCallback.Empty, SaveLabel: string.Empty,
-            OnClose: () => { }, CloseLabel: string.Empty, Keys: keys));
+            OnClose: () => { }, CloseLabel: string.Empty, Keys: keys,
+            // The panel of a wide screen carries «Ще · Записати на заняття» at its foot (board DeskStudents: no dock); the edit step keeps the dock — its keys are the step's.
+            HiddenOnDesktop: !_editing));
     }
 
     private async Task InviteAsync()

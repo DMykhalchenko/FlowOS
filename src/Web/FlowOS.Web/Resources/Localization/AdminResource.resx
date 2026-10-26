@@ -229,6 +229,60 @@
   <data name="ClientCard.StatsAria" xml:space="preserve">
     <value>Client statistics</value>
   </data>
+  <data name="ClientCard.Eyebrow" xml:space="preserve">
+    <value>Student</value>
+  </data>
+  <data name="ClientCard.EyebrowSince" xml:space="preserve">
+    <value>Student · since {0}</value>
+  </data>
+  <data name="ClientCard.RowMembership" xml:space="preserve">
+    <value>Membership</value>
+  </data>
+  <data name="ClientCard.RowVisits" xml:space="preserve">
+    <value>Visits</value>
+  </data>
+  <data name="ClientCard.VisitsLast" xml:space="preserve">
+    <value>last {0}</value>
+  </data>
+  <data name="ClientCard.MembershipLeft" xml:space="preserve">
+    <value>{0} · {1} left</value>
+  </data>
+  <data name="ClientCard.MembershipUntil" xml:space="preserve">
+    <value>until {0}</value>
+  </data>
+  <data name="ClientCard.PayAsYouGo" xml:space="preserve">
+    <value>Pay as you go</value>
+  </data>
+  <data name="ClientCard.SourceTitle" xml:space="preserve">
+    <value>Where from</value>
+  </data>
+  <data name="ClientCard.Source.Booking" xml:space="preserve">
+    <value>Booked a class</value>
+  </data>
+  <data name="ClientCard.Source.ConductorPhone" xml:space="preserve">
+    <value>Added by the host by phone</value>
+  </data>
+  <data name="ClientCard.Source.Guest" xml:space="preserve">
+    <value>Guest, no account</value>
+  </data>
+  <data name="ClientCard.Source.Manual" xml:space="preserve">
+    <value>Added by hand</value>
+  </data>
+  <data name="ClientCard.Source.Membership" xml:space="preserve">
+    <value>Bought a membership</value>
+  </data>
+  <data name="ClientCard.SourceAccount" xml:space="preserve">
+    <value>FlowOS account · the space's data, not the teachers'</value>
+  </data>
+  <data name="ClientCard.NoteLabel" xml:space="preserve">
+    <value>Note · seen by the owner and administrators</value>
+  </data>
+  <data name="ClientCard.More" xml:space="preserve">
+    <value>More</value>
+  </data>
+  <data name="ClientCard.ActionBookClass" xml:space="preserve">
+    <value>Book into a class</value>
+  </data>
   <data name="ClientCard.PlateAria" xml:space="preserve">
     <value>Quick actions</value>
   </data>

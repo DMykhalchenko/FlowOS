@@ -479,8 +479,8 @@ public sealed class FeedPageClientsTests : FlowOSTestContext
         cut.Find(".ct-row").Click();
         cut.WaitForAssertion(() => Assert.Single(cut.FindComponents<ClientDetail>()));
 
-        cut.WaitForAssertion(() => Assert.Single(cut.FindAll(".cc-ak-prim")));
-        cut.Find(".cc-ak-prim").Click();
+        cut.WaitForAssertion(() => Assert.Single(cut.FindAll(".cc-pill--primary")));
+        cut.Find(".cc-pill--primary").Click();
 
         Assert.EndsWith($"/me/notifications/c/new?with={person}&as={TenantGuid}", Services.GetRequiredService<NavigationManager>().Uri, StringComparison.Ordinal);
     }
@@ -495,8 +495,8 @@ public sealed class FeedPageClientsTests : FlowOSTestContext
         cut.Find(".ct-row").Click();
         cut.WaitForAssertion(() => Assert.Single(cut.FindComponents<ClientDetail>()));
 
-        cut.WaitForAssertion(() => Assert.NotEmpty(cut.FindAll(".cc-plate .cc-ak")));
-        Assert.Contains("FlowOS", Assert.Single(cut.FindAll(".cc-ak-prim")).TextContent);
+        cut.WaitForAssertion(() => Assert.NotEmpty(cut.FindAll(".cc-actions .cc-pill")));
+        Assert.Contains("FlowOS", Assert.Single(cut.FindAll(".cc-pill--primary")).TextContent);
     }
 
     // #5245 — the same class of bug #5239 already fixed once for «Написати»: OnEnrolClick was declared as
@@ -758,9 +758,10 @@ public sealed class FeedPageClientsTests : FlowOSTestContext
 
     private static void TapPlateAction(IRenderedComponent<CascadingValue<Task<AuthenticationState>>> cut, string group, string action)
     {
-        cut.WaitForAssertion(() => Assert.NotEmpty(cut.FindAll("button.cc-ak-group")));
-        cut.FindAll("button.cc-ak-group").Single(b => b.TextContent.Contains(group, StringComparison.Ordinal)).Click();
-        cut.WaitForAssertion(() => Assert.NotEmpty(cut.FindAll(".cc-sub button.cc-ak")));
-        cut.FindAll(".cc-sub button.cc-ak").Single(b => b.TextContent.Contains(action, StringComparison.Ordinal)).Click();
+        // #8286 — the plate's groups are gone: «Ще» at the foot of the card holds the other keys, and `group` names nothing any more.
+        cut.WaitForAssertion(() => Assert.NotEmpty(cut.FindAll(".cc-foot button.cc-foot-key")));
+        cut.FindAll(".cc-foot button.cc-foot-key").First(b => !b.ClassList.Contains("cc-foot-key--primary")).Click();
+        cut.WaitForAssertion(() => Assert.NotEmpty(cut.FindAll(".cc-more button.cc-more-key")));
+        cut.FindAll(".cc-more button.cc-more-key").Single(b => b.TextContent.Contains(action, StringComparison.Ordinal)).Click();
     }
 }

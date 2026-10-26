@@ -229,6 +229,60 @@
   <data name="ClientCard.StatsAria" xml:space="preserve">
     <value>Статистика клієнта</value>
   </data>
+  <data name="ClientCard.Eyebrow" xml:space="preserve">
+    <value>Учень</value>
+  </data>
+  <data name="ClientCard.EyebrowSince" xml:space="preserve">
+    <value>Учень · ходить з {0}</value>
+  </data>
+  <data name="ClientCard.RowMembership" xml:space="preserve">
+    <value>Абонемент</value>
+  </data>
+  <data name="ClientCard.RowVisits" xml:space="preserve">
+    <value>Відвідування</value>
+  </data>
+  <data name="ClientCard.VisitsLast" xml:space="preserve">
+    <value>останнє {0}</value>
+  </data>
+  <data name="ClientCard.MembershipLeft" xml:space="preserve">
+    <value>{0} · лишилось {1}</value>
+  </data>
+  <data name="ClientCard.MembershipUntil" xml:space="preserve">
+    <value>до {0}</value>
+  </data>
+  <data name="ClientCard.PayAsYouGo" xml:space="preserve">
+    <value>Разові</value>
+  </data>
+  <data name="ClientCard.SourceTitle" xml:space="preserve">
+    <value>Звідки в списку</value>
+  </data>
+  <data name="ClientCard.Source.Booking" xml:space="preserve">
+    <value>Запис на заняття</value>
+  </data>
+  <data name="ClientCard.Source.ConductorPhone" xml:space="preserve">
+    <value>Додано ведучим за телефоном</value>
+  </data>
+  <data name="ClientCard.Source.Guest" xml:space="preserve">
+    <value>Гість без облікового запису</value>
+  </data>
+  <data name="ClientCard.Source.Manual" xml:space="preserve">
+    <value>Додано вручну</value>
+  </data>
+  <data name="ClientCard.Source.Membership" xml:space="preserve">
+    <value>Купівля абонемента</value>
+  </data>
+  <data name="ClientCard.SourceAccount" xml:space="preserve">
+    <value>обліковий запис FlowOS · дані простору, не викладачів</value>
+  </data>
+  <data name="ClientCard.NoteLabel" xml:space="preserve">
+    <value>Нотатка · бачать власник і адміністратори</value>
+  </data>
+  <data name="ClientCard.More" xml:space="preserve">
+    <value>Ще</value>
+  </data>
+  <data name="ClientCard.ActionBookClass" xml:space="preserve">
+    <value>Записати на заняття</value>
+  </data>
   <data name="ClientCard.PlateAria" xml:space="preserve">
     <value>Швидкі дії</value>
   </data>

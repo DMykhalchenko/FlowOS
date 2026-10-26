@@ -18,7 +18,6 @@ src/Web/FlowOS.Web/Components/Pages/Student/TrustReflectionPage.razor.css	1
 src/Web/FlowOS.Web/Components/Shared/AuthSubmit.razor.css	2
 src/Web/FlowOS.Web/Components/Shared/ClientDetail.razor.css	1
 src/Web/FlowOS.Web/Components/Shared/CookieConsent.razor.css	1
-src/Web/FlowOS.Web/Components/Shared/CrmClientDetail.razor.css	3
 src/Web/FlowOS.Web/Components/Shared/EnrolSheet.razor.css	1
 src/Web/FlowOS.Web/Components/Shared/EventDetail.razor.css	1
 src/Web/FlowOS.Web/Components/Shared/FlowCalendar.razor.css	8
