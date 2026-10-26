@@ -545,6 +545,7 @@ builder.Services.AddScoped<IPractitionerGoogleCalendarClient, PractitionerGoogle
 builder.Services.AddScoped<IStudioSettingsClient, StudioSettingsClient>();
 builder.Services.AddScoped<IHostingRequestClient, HostingRequestClient>();
 builder.Services.AddScoped<IPremisesClient, PremisesClient>();
+builder.Services.AddScoped<FlowOS.Web.Studios.HostProvisioning>();
 // #5242 — LearningPaths clients, scope-isolated (ADR-0014); their surface callers land in #4900's C3/C5/C6.
 builder.Services.AddScoped<ILearningPathClient, LearningPathClient>();
 // #6305 — the owner-scoped lesson source for the editor's picker and AddStepAsync's DEC-146 rule-3 guard.

@@ -1,7 +1,10 @@
 using FlowOS.BuildingBlocks.Domain.Tenancy;
 using FlowOS.Modules.Platform.Domain.Identity;
 using FlowOS.Modules.Platform.Domain.Tenants;
+using FlowOS.Modules.Platform.Application.Tenants;
 using FlowOS.Modules.Platform.Infrastructure.Persistence;
+using FlowOS.Modules.Platform.Infrastructure.Tenants;
+using FlowOS.Modules.Scheduling.Infrastructure.Persistence;
 using FlowOS.Web.Seeding;
 using Microsoft.AspNetCore.Authentication;
 using Microsoft.AspNetCore.DataProtection;
@@ -207,6 +210,10 @@ public sealed class ActivateHostWebFactory : WebApplicationFactory<Program>
         Path.Combine(Path.GetTempPath(), "flowos-activate-host-tests", Guid.NewGuid().ToString("N"));
 
     private readonly string _platformDbName = "platform-" + Guid.NewGuid().ToString("N");
+    // The address HostProvisioningTests treats as already taken; null leaves every address free.
+    public string? TakenSlug { get; set; }
+
+    private readonly string _schedulingDbName = "scheduling-" + Guid.NewGuid().ToString("N");
 
     private static readonly Dictionary<string, string?> FakeConnectionStrings = new()
     {
@@ -253,6 +260,26 @@ public sealed class ActivateHostWebFactory : WebApplicationFactory<Program>
                 .UseInMemoryDatabase(_platformDbName)
                 .UseInternalServiceProvider(inMemoryProvider));
 
+            // The host wizard lays a studio's first space with its tenant (StudioProvisioning), which is a
+            // Scheduling write — so the provisioning tests need that store reachable too, in memory like Platform.
+            var schedulingDescriptors = services
+                .Where(d => d.ServiceType == typeof(SchedulingDbContext)
+                            || (d.ServiceType.IsGenericType
+                                && d.ServiceType.GetGenericArguments() is [var schedulingArg]
+                                && schedulingArg == typeof(SchedulingDbContext)))
+                .ToList();
+            foreach (var descriptor in schedulingDescriptors)
+                services.Remove(descriptor);
+
+            services.AddDbContext<SchedulingDbContext>(options => options
+                .UseInMemoryDatabase(_schedulingDbName)
+                .UseInternalServiceProvider(inMemoryProvider));
+
+            // The in-memory provider cannot compile `Tenants.FirstOrDefault(slug)` (the tenant's owned Coordinates),
+            // so the slug lookup is answered here; every other repository call is the real one.
+            services.AddScoped<ITenantRepository>(sp => new SlugLookupTenantRepository(
+                ActivatorUtilities.CreateInstance<TenantRepository>(sp), sp.GetRequiredService<PlatformDbContext>(), () => TakenSlug));
+
             services.AddAuthentication(SeededUserAuthHandler.SchemeName)
                 .AddScheme<AuthenticationSchemeOptions, SeededUserAuthHandler>(SeededUserAuthHandler.SchemeName, _ => { });
             services.PostConfigure<AuthenticationOptions>(options =>
@@ -294,4 +321,30 @@ internal sealed class SeededUserAuthHandler : AuthenticationHandler<Authenticati
         var principal = new ClaimsPrincipal(new ClaimsIdentity(claims, SchemeName));
         return Task.FromResult(AuthenticateResult.Success(new AuthenticationTicket(principal, SchemeName)));
     }
+}
+
+internal sealed class SlugLookupTenantRepository(ITenantRepository inner, PlatformDbContext db, Func<string?> takenSlug) : ITenantRepository
+{
+    // A tenant provisioned in this very scope is already tracked, and that is the only one a provisioning step
+    // reads back by id; the query that would load it from the store is the one the provider cannot compile.
+    public Task<Tenant?> FindAsync(TenantId id, CancellationToken cancellationToken) =>
+        Task.FromResult(db.Tenants.Local.FirstOrDefault(t => t.Id == id)) is { Result: not null } tracked
+            ? tracked
+            : inner.FindAsync(id, cancellationToken);
+
+    public Task<Tenant?> FindBySlugAsync(string slug, CancellationToken cancellationToken) =>
+        Task.FromResult(string.Equals(slug, takenSlug(), StringComparison.Ordinal)
+            ? Tenant.Create(TenantId.New(), "Taken", slug)
+            : null);
+
+    public Task<(IReadOnlyList<Tenant> Items, int TotalCount)> ListActiveAsync(
+        int skip, int take, CancellationToken cancellationToken, string? addressLocality = null) =>
+        inner.ListActiveAsync(skip, take, cancellationToken, addressLocality);
+
+    public Task<IReadOnlyList<Tenant>> ListActiveWithCoordinatesAsync(CancellationToken cancellationToken) =>
+        inner.ListActiveWithCoordinatesAsync(cancellationToken);
+
+    public Task AddAsync(Tenant tenant, CancellationToken cancellationToken) => inner.AddAsync(tenant, cancellationToken);
+
+    public Task SaveChangesAsync(CancellationToken cancellationToken) => inner.SaveChangesAsync(cancellationToken);
 }
