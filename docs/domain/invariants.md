@@ -969,6 +969,13 @@ This is a source of truth for:
 - Severity: Medium
 - Error Code: none (refusal returns `false`)
 
+### INV-NTF-004
+- Context: Notifications
+- Aggregate: NotificationPreference, PlatformNotificationPreference
+- Rule: A Transactional notification type (`NotificationTaxonomy.Classify(type).IsOptOutable == false`) is always-on and cannot be opted out of. The handlers derive "mandatory" from the taxonomy, so a caller's `IsMandatory: false` cannot lift it; the caller flag can only add a restriction. Nothing is stored on refusal. Opting back in (enabled) stays allowed.
+- Severity: Medium
+- Error Code: `notification.preference_update_denied`
+
 ---
 
 ## Integrations
