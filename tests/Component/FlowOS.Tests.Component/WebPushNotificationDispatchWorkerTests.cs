@@ -81,7 +81,7 @@ public sealed class WebPushNotificationDispatchWorkerTests
     public async Task AGoneDevice_IsRemoved()
     {
         var push = new FakePushRepo();
-        var device = Device("https://push/ep-gone");
+        var device = Device("https://push.example/ep-gone");
         push.Store.Add(device);
         var (services, _, n) = Harness(push);
 
@@ -96,7 +96,7 @@ public sealed class WebPushNotificationDispatchWorkerTests
     public async Task ASentDevice_IsKept_AndTheNotificationIsDelivered()
     {
         var push = new FakePushRepo();
-        push.Store.Add(Device("https://push/ep-live"));
+        push.Store.Add(Device("https://push.example/ep-live"));
         var (services, _, n) = Harness(push);
 
         var delivered = await Run(services, n, new ScriptedSender(WebPushOutcome.Sent));
@@ -110,8 +110,8 @@ public sealed class WebPushNotificationDispatchWorkerTests
     public async Task TwoDevices_OneLiveOneGone_SendsAndRemovesOnlyTheGone()
     {
         var push = new FakePushRepo();
-        push.Store.Add(Device("https://push/ep-live"));
-        var gone = Device("https://push/ep-gone");
+        push.Store.Add(Device("https://push.example/ep-live"));
+        var gone = Device("https://push.example/ep-gone");
         push.Store.Add(gone);
         var (services, _, n) = Harness(push);
 

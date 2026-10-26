@@ -934,6 +934,14 @@ This is a source of truth for:
 - Severity: High
 - Error Code: `notification.channel_not_configured`
 
+### INV-NTF-003
+- Context: Notifications
+- Aggregate: PushSubscription
+- Rule: A Web Push endpoint is an https URL of a public host, checked when it is registered or refreshed and again at connection time. It is refused if it is not https, carries credentials, names `localhost` or an internal-style name, or is or resolves to a loopback, link-local, private, shared (100.64/10), reserved, multicast or documentation address (IPv4, IPv6 and IPv4-mapped IPv6).
+- Severity: Critical
+- Error Code: `push_subscription.endpoint_invalid`
+- Note: The endpoint is a URL the server later POSTs to, so an unchecked one is an SSRF probe of the internal network (#8653, AUD-NOTI-003). One definition of "public" (`PushEndpointPolicy`) serves both checks. The connection-time check (`PushConnectionGuard`, the `SocketsHttpHandler.ConnectCallback` of the push client) resolves the host itself, refuses if any answer is non-public and connects to the address it validated, so DNS rebinding cannot pass; redirects and proxies are off. The sender maps a refused endpoint or connection to `WebPushOutcome.Gone`, so a stored bad row is deleted rather than retried. No allow-list of known push-service hosts (the issue's optional layer 4).
+
 ---
 
 ## Integrations
