@@ -4,6 +4,7 @@ using FlowOS.BuildingBlocks.Domain.Platform;
 using FlowOS.BuildingBlocks.Domain.Tenancy;
 using FlowOS.Modules.Scheduling.Application.Commands;
 using FlowOS.Modules.Scheduling.Application.Queries;
+using FlowOS.Modules.Scheduling.Domain.ValueObjects;
 using Xunit;
 
 namespace FlowOS.Tests.Unit.Scheduling.Application;
@@ -102,6 +103,33 @@ public sealed class GetOnlineWeekQuotaHandlerTests
     }
 
     [Fact]
+    public async Task ASeriesByItsShape_IsExpandedByTheSameRuleAsTheSave_AndReportsTheFirstTakenWeek()
+    {
+        var repo = new FakeScheduleSlotRepository();
+        var quota = new FakeProEntitlementQuery(freeOnlineClassesPerWeek: 1);
+        await HoldOnline(repo, quota, Monday.AddDays(14), Studio);
+
+        var answer = await Handler(repo, quota).HandleAsync(
+            new GetOnlineWeekQuotaQuery(Studio, null, [Monday], Series: new OnlineWeekSeries(RecurrenceFrequency.Weekly, 4, null)), CancellationToken.None);
+
+        Assert.False(answer.IsFree);
+        Assert.True(answer.WeekFromUtc <= Monday.AddDays(14) && Monday.AddDays(14) < answer.WeekToUtc);
+    }
+
+    [Fact]
+    public async Task ASeriesThatEndsBeforeTheTakenWeek_IsFree()
+    {
+        var repo = new FakeScheduleSlotRepository();
+        var quota = new FakeProEntitlementQuery(freeOnlineClassesPerWeek: 1);
+        await HoldOnline(repo, quota, Monday.AddDays(14), Studio);
+
+        var answer = await Handler(repo, quota).HandleAsync(
+            new GetOnlineWeekQuotaQuery(Studio, null, [Monday], Series: new OnlineWeekSeries(RecurrenceFrequency.Weekly, null, Monday.AddDays(8))), CancellationToken.None);
+
+        Assert.True(answer.IsFree);
+    }
+
+    [Fact]
     public async Task AStudiosWeek_IsNotAPractitionersWeek()
     {
         var repo = new FakeScheduleSlotRepository();
@@ -112,6 +140,19 @@ public sealed class GetOnlineWeekQuotaHandlerTests
         var answer = await Handler(repo, quota).HandleAsync(new GetOnlineWeekQuotaQuery(null, actor, [Monday]), CancellationToken.None);
 
         Assert.True(answer.IsFree);
+    }
+
+    [Fact]
+    public async Task ASeriesThatExpandsToNothing_IsRefusedLikeNoStart()
+    {
+        var repo = new FakeScheduleSlotRepository();
+        var quota = new FakeProEntitlementQuery(freeOnlineClassesPerWeek: 1);
+
+        var ex = await Assert.ThrowsAsync<InvalidOperationException>(() =>
+            Handler(repo, quota).HandleAsync(
+                new GetOnlineWeekQuotaQuery(Studio, null, [Monday], Series: new OnlineWeekSeries(RecurrenceFrequency.Weekly, 0, null)), CancellationToken.None));
+
+        Assert.Equal("schedule.slot_time_required", ex.Message);
     }
 
     [Fact]
