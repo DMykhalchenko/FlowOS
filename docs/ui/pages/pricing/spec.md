@@ -41,7 +41,7 @@ how money comes back, and who to contact.* The page therefore carries — below 
 | Disclosure | Source | Why |
 |---|---|---|
 | Seller identity + requisites | `Pricing:Merchant` config | The reviewer must find the legal entity, not a brand |
-| Price + currency (₴, UAH) + billing period | `Pricing:Plans` config | A price with no currency or period is not a price |
+| Price + currency (₴, UAH) + billing period | `Pricing:Plans` config | A price with no currency or period is not a price. A UAH amount is written by `PublicPriceDisplay.Format` — «5 000 ₴», thousands and the sign joined by non-breaking spaces (#8437); another currency keeps its ISO code |
 | Tax treatment (ПДВ / без ПДВ) | `Pricing:Merchant.TaxNote` | Stated, not inferred |
 | Moment of delivery | copy (`Pricing.Delivery.*`) | A digital service: access opens immediately on payment |
 | Refund terms | copy + link to the refund page | Card refunds go back to the same card |
