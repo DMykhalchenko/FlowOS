@@ -934,6 +934,13 @@ This is a source of truth for:
 - Severity: High
 - Error Code: `notification.channel_not_configured`
 
+### INV-NTF-003
+- Context: Notifications
+- Aggregate: NotificationRequest
+- Rule: `Undeliverable` is terminal. A request marked undeliverable (no address on the channel) is never moved back to `Failed`: `MarkFailed` on it is refused (returns `false`, no state change, no `NotificationFailed` event), so `WillRetry` stays `false` and the row is never re-polled for delivery. (#8683)
+- Severity: Medium
+- Error Code: none (refusal returns `false`)
+
 ---
 
 ## Integrations
