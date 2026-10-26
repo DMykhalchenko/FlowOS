@@ -118,7 +118,6 @@ src/Modules/Platform/FlowOS.Modules.Platform.Application/Billing/GrantSubscripti
 src/Modules/Platform/FlowOS.Modules.Platform.Application/Billing/InitiateSubscriptionChargeCommand.cs	2
 src/Modules/Platform/FlowOS.Modules.Platform.Application/Billing/ReconcileBillingWebhookCommand.cs	1
 src/Modules/Platform/FlowOS.Modules.Platform.Application/Billing/RemoveSubscriptionDiscountCommand.cs	1
-src/Modules/Platform/FlowOS.Modules.Platform.Application/Conversion/CaptureConversionLeadCommand.cs	1
 src/Modules/Platform/FlowOS.Modules.Platform.Application/Conversion/ResolveConversionLeadCommand.cs	2
 src/Modules/Platform/FlowOS.Modules.Platform.Application/Feedback/ResolveFeedbackSubmissionCommand.cs	1
 src/Modules/Platform/FlowOS.Modules.Platform.Application/Feedback/SubmitFeedbackCommand.cs	1

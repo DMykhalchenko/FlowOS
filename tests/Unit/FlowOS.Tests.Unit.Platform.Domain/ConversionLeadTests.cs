@@ -17,9 +17,9 @@ public class ConversionLeadTests
 
         var lead = ConversionLead.Capture("Margaret", "Practitioner@Example.com", "Lviv", "Yoga", attribution, Now);
 
-        Assert.Equal("Margaret", lead.Name);
+        Assert.Equal("Margaret", lead.SpaceName);
         // Email is normalized (trimmed + lower-cased) by the Email VO.
-        Assert.Equal("practitioner@example.com", lead.Email.Value);
+        Assert.Equal("practitioner@example.com", lead.Email!.Value.Value);
         Assert.Equal("Lviv", lead.City);
         Assert.Equal("Yoga", lead.Discipline);
         Assert.Equal(attribution, lead.Attribution);
@@ -28,7 +28,7 @@ public class ConversionLeadTests
         var evt = Assert.IsType<ConversionLeadCaptured>(Assert.Single(lead.DomainEvents));
         Assert.Equal(lead.Id, evt.LeadId);
         Assert.Equal("Margaret", evt.Name);
-        Assert.Equal("practitioner@example.com", evt.Email.Value);
+        Assert.Equal("practitioner@example.com", evt.Email!.Value.Value);
         Assert.Equal("Lviv", evt.City);
         Assert.Equal("Yoga", evt.Discipline);
         Assert.Equal(Now, evt.SubmittedAtUtc);
@@ -39,7 +39,7 @@ public class ConversionLeadTests
     {
         var lead = ConversionLead.Capture("  Margaret  ", "you@example.com", "  Lviv  ", "   ", attribution: null, Now);
 
-        Assert.Equal("Margaret", lead.Name);
+        Assert.Equal("Margaret", lead.SpaceName);
         Assert.Equal("Lviv", lead.City);
         Assert.Null(lead.Discipline);
         Assert.Null(lead.Attribution);
@@ -123,7 +123,7 @@ public class ConversionLeadTests
 
         var lead = ConversionLead.Capture(name, "you@example.com", city, null, null, Now);
 
-        Assert.Equal(name, lead.Name);
+        Assert.Equal(name, lead.SpaceName);
         Assert.Equal(city, lead.City);
     }
 
@@ -175,5 +175,90 @@ public class ConversionLeadTests
         Assert.Equal("conversion.lead_already_resolved", ex.Message);
         Assert.Equal(ConversionLeadStatus.Answered, lead.Status);
         Assert.Equal(Operator, lead.ResolvedBy);
+    }
+
+    // #7575 — an application from the board's form (DEC-312).
+    [Fact]
+    public void CaptureRequest_SetsRoleSpaceContactAndCity_WithNoEmailAndNoDiscipline()
+    {
+        var lead = ConversionLead.CaptureRequest(ConversionLeadRole.Owner, "  Простір дихання ", "+380 67 123 45 67", " Київ ", null, Now);
+
+        Assert.Equal(ConversionLeadRole.Owner, lead.Role);
+        Assert.Equal("Простір дихання", lead.SpaceName);
+        Assert.Equal("Київ", lead.City);
+        Assert.Null(lead.Email);
+        Assert.Null(lead.Discipline);
+        Assert.Equal(LeadContactKind.Phone, lead.Contact!.Value.Kind);
+        Assert.Equal(ConversionLeadStatus.Unanswered, lead.Status);
+    }
+
+    [Fact]
+    public void CaptureRequest_RaisesTheEvent_WithTheRole_ButNeverTheContact()
+    {
+        var lead = ConversionLead.CaptureRequest(ConversionLeadRole.Teacher, "Йога в парку", "@maria_yoga", "Львів", null, Now);
+
+        var evt = Assert.IsType<ConversionLeadCaptured>(Assert.Single(lead.DomainEvents));
+        Assert.Equal(ConversionLeadRole.Teacher, evt.Role);
+        Assert.Equal("Йога в парку", evt.Name);
+        Assert.Null(evt.Email);
+        Assert.DoesNotContain(typeof(ConversionLeadCaptured).GetProperties(), p => p.PropertyType == typeof(LeadContact) || p.PropertyType == typeof(LeadContact?));
+    }
+
+    [Theory]
+    [InlineData("@Maria_Yoga", LeadContactKind.Telegram, "@maria_yoga")]
+    [InlineData("+380671234567", LeadContactKind.Phone, null)]
+    public void LeadContact_Parses_APhoneOrATelegramHandle(string raw, LeadContactKind kind, string? expectedValue)
+    {
+        Assert.True(LeadContact.TryParse(raw, out var contact));
+
+        Assert.Equal(kind, contact.Kind);
+        if (expectedValue is not null)
+            Assert.Equal(expectedValue, contact.Value);
+    }
+
+    [Theory]
+    [InlineData(null)]
+    [InlineData("")]
+    [InlineData("   ")]
+    [InlineData("@ab")]
+    [InlineData("maria_yoga")]
+    [InlineData("Olena")]
+    [InlineData("maria yoga")]
+    [InlineData("not a contact at all")]
+    [InlineData("12")]
+    [InlineData("+380 99 000 11 22 not-a-number")]
+    [InlineData("+38067abc1234567")]
+    public void LeadContact_Rejects_ANonContact(string? raw)
+    {
+        Assert.False(LeadContact.TryParse(raw, out _));
+    }
+
+    [Theory]
+    [InlineData(null, "conversion.name_required")]
+    [InlineData("   ", "conversion.name_required")]
+    public void CaptureRequest_Throws_WhenTheSpaceNameIsMissing(string? spaceName, string key)
+    {
+        var ex = Assert.Throws<InvalidOperationException>(
+            () => ConversionLead.CaptureRequest(ConversionLeadRole.Owner, spaceName, "+380671234567", "Київ", null, Now));
+
+        Assert.Equal(key, ex.Message);
+    }
+
+    [Fact]
+    public void CaptureRequest_Throws_WhenTheContactIsInvalid()
+    {
+        var ex = Assert.Throws<InvalidOperationException>(
+            () => ConversionLead.CaptureRequest(ConversionLeadRole.Owner, "Простір", "nope", "Київ", null, Now));
+
+        Assert.Equal("conversion.contact_invalid", ex.Message);
+    }
+
+    [Fact]
+    public void CaptureRequest_Throws_WhenTheRoleIsNotOneOfTheThree()
+    {
+        var ex = Assert.Throws<InvalidOperationException>(
+            () => ConversionLead.CaptureRequest((ConversionLeadRole)99, "Простір", "+380671234567", "Київ", null, Now));
+
+        Assert.Equal("conversion.role_invalid", ex.Message);
     }
 }

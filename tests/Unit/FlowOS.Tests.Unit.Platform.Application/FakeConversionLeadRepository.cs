@@ -16,6 +16,11 @@ internal sealed class FakeConversionLeadRepository : IConversionLeadRepository
         => Task.FromResult(_stored.FirstOrDefault(
             l => l.Email == email && string.Equals(l.City, city, StringComparison.OrdinalIgnoreCase)));
 
+    // Mirrors ConversionLeadRepository: the contact is normalised by LeadContact, city compared case-insensitively.
+    public Task<ConversionLead?> FindByContactAndCityAsync(LeadContact contact, string city, CancellationToken cancellationToken)
+        => Task.FromResult(_stored.FirstOrDefault(
+            l => l.Contact == contact && string.Equals(l.City, city, StringComparison.OrdinalIgnoreCase)));
+
     public Task<ConversionLead?> FindByIdAsync(ConversionLeadId id, CancellationToken cancellationToken)
         => Task.FromResult(_stored.FirstOrDefault(l => l.Id == id));
 
