@@ -450,11 +450,17 @@ public sealed class ActOccurrence : INullableTenantOwned, IHasDomainEvents
     // written for. That already happened once: the reflection surface demanded a tenant claim and "had
     // never been opened" by anyone. Having an expected part in this occurrence IS the authorization.
 
-    /// <summary>«I was there.» Resolves only the caller's own part.</summary>
+    /// <summary>
+    /// «I was there.» Resolves only the caller's own part. Refused with <c>act.non_fulfilment_not_self_correctable</c>
+    /// once the host has ruled the part absent: that ruling is the host's word (INV-ACT-009).
+    /// </summary>
     public void ConfirmOwnPresence(TrustSubjectRef self, DateTimeOffset now)
     {
         EnsureOpen();
         var part = OwnPartOf(self);
+        if (part is { Fulfilment: PartFulfilment.NotFulfilled, NonFulfilmentSource: NonFulfilmentSource.Host })
+            throw new InvalidOperationException("act.non_fulfilment_not_self_correctable");
+
         part.SelfAttestPresent(now);
         _domainEvents.Add(new ParticipantMarkedPresent(Id, part.Role, self, part.CommitKind, now));
     }
