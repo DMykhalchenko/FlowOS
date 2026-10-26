@@ -45,6 +45,8 @@ public sealed class CancelHallRentalOperationTests : IClassFixture<OutboxFixture
 
     private sealed class Plan(int? limit) : IPlanQuotaQuery
     {
+        public int? NewStudioLimit(QuotaKind kind) => limit;
+
         public Task<int?> LimitAsync(TenantId tenant, QuotaKind kind, CancellationToken cancellationToken) => Task.FromResult(limit);
         public Task<int?> LimitAsync(PlatformActorId actor, QuotaKind kind, CancellationToken cancellationToken) => Task.FromResult(limit);
     }

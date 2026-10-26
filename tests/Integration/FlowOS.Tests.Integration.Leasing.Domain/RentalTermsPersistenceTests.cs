@@ -178,6 +178,8 @@ public sealed class RentalTermsPersistenceTests(SharedPostgresContainer postgres
     // These tests are about persistence, not the plan: no limit, and any hall id is the studio's.
     private sealed class NoLimit : FlowOS.BuildingBlocks.Application.Entitlements.IPlanQuotaQuery
     {
+        public int? NewStudioLimit(FlowOS.BuildingBlocks.Application.Entitlements.QuotaKind kind) => null;
+
         public Task<int?> LimitAsync(TenantId tenant, FlowOS.BuildingBlocks.Application.Entitlements.QuotaKind kind, CancellationToken cancellationToken)
             => Task.FromResult<int?>(null);
 

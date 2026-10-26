@@ -303,6 +303,8 @@ public sealed class RentalTermsQuotaTests(SharedPostgresContainer postgres) : IA
 
     private sealed class Plan : IPlanQuotaQuery
     {
+        public int? NewStudioLimit(QuotaKind kind) => Limit;
+
         public int? Limit { get; set; } = 1;
 
         public Task<int?> LimitAsync(TenantId tenant, QuotaKind kind, CancellationToken cancellationToken) => Task.FromResult(Limit);
