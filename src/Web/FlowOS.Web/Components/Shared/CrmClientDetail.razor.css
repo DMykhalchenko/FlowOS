@@ -1,38 +1,34 @@
 /* SPDX-License-Identifier: Apache-2.0 */
-/* CrmClientDetail — M2 CRM client card inspector panel (#1620) */
+/* CrmClientDetail — the student card by the board (StudentCard · DeskStudents, #8286 layer 7a). Sizes are the board's: the eyebrow 11/700, the avatar 56,
+   the name 32/1 in the display face, the pill 40, a row 52 with a 116px key, the dashed block r14, the foot bar 60. Colours are the tokens, so both themes follow. */
 
-/* Hero */
+.cc-eyebrow {
+    padding: var(--space-5) var(--space-5) 0;
+    font: 700 var(--text-xs)/1.2 var(--sans);
+    letter-spacing: .12em;
+    text-transform: uppercase;
+    color: var(--sumi-3);
+}
+
 .cc-hero {
     display: flex;
     align-items: center;
-    gap: var(--space-4);
-    padding: var(--space-4) var(--space-5);
-    border-bottom: 1px solid var(--line);
+    gap: 14px;
+    padding: 12px var(--space-5) 0;
 }
 
 .cc-avatar {
     flex-shrink: 0;
-    width: 52px;
-    height: 52px;
+    width: 56px;
+    height: 56px;
     border-radius: 50%;
-    background: color-mix(in srgb, var(--ai) 18%, var(--paper-1));
-    border: 1.5px solid var(--ai);
-    color: var(--ai-ink);
+    background: var(--paper-1);
+    border: 1px solid var(--line-1);
+    color: var(--sumi);
     display: flex;
     align-items: center;
     justify-content: center;
-    font: 700 20px/1 var(--display);
-}
-
-/* #6743 — status + membership badges, top-right of the head: one right-aligned column, never filled. */
-.cc-hero-side {
-    flex: none;
-    align-self: flex-start;
-    display: flex;
-    flex-direction: column;
-    align-items: flex-end;
-    gap: 4px;
-    max-width: 45%;
+    font: 600 17px/1 var(--sans);
 }
 
 .cc-hero-info {
@@ -44,14 +40,18 @@
 }
 
 .cc-name {
-    font: 600 var(--text-lg)/1.2 var(--display);
+    margin: 0;
+    font: 600 var(--text-3xl)/1 var(--display);
     color: var(--sumi);
-    overflow: hidden;
-    text-overflow: ellipsis;
-    white-space: nowrap;
+    overflow-wrap: anywhere;
 }
 
-/* #8251 — «Змінити», the link by the name (StudentCard). A text link in the same ink as the card's other links, hit area 44px tall without growing the row. */
+.cc-status {
+    font: 600 var(--text-sm)/1.2 var(--sans);
+    color: var(--sumi-3);
+}
+
+/* #8251 — «Змінити», the link by the name (StudentCard). A text link, hit area 44px tall without growing the row. */
 .cc-edit-link {
     align-self: flex-start;
     min-height: 44px;
@@ -72,157 +72,120 @@
 .cc-edit-link:active { text-decoration: underline; }
 .cc-edit-link:focus-visible { text-decoration: underline; }
 
-/* Stats */
-.cc-stats {
+.cc-actions {
     display: flex;
-    padding: var(--space-3) 0 var(--space-2);
-    border-bottom: 1px solid var(--line);
+    gap: 8px;
+    padding: 18px var(--space-5) 0;
 }
 
-.cc-stat {
-    flex: 1;
-    text-align: center;
-    position: relative;
-    padding: 4px var(--space-2);
-}
-
-.cc-stat + .cc-stat::before {
-    content: '';
-    position: absolute;
-    left: 0;
-    top: 14%;
-    bottom: 14%;
-    width: 1px;
-    background: var(--line-1);
-}
-
-.cc-stat-val {
-    display: block;
-    font: 700 18px/1 var(--num);
+.cc-pill {
+    min-height: 44px;
+    padding: 0 18px;
+    border-radius: 22px;
+    border: 1px solid var(--line-1);
+    background: transparent;
+    font: 600 var(--text-base)/1 var(--sans);
     color: var(--sumi);
-}
-
-.cc-stat-val--ok { color: var(--take-ink); }
-
-.cc-stat-lbl {
-    display: block;
-    font: var(--text-xs)/1 var(--sans);
-    color: var(--sumi-3);
-    text-transform: uppercase;
-    letter-spacing: .04em;
-    margin-top: 2px;
-}
-
-/* FlowPlate action bar */
-.cc-plate-wrap {
-    display: flex;
-    flex-direction: column;
-    align-items: center;
-    padding: var(--space-4) var(--space-4) var(--space-3);
-    border-bottom: 1px solid var(--line);
-}
-
-/* #3002 — `::deep` IS REQUIRED. `.cc-plate` is handed to a CHILD component (FlowPlate), so the element
-   carries the CHILD's scope, not this one's: a plain `.cc-plate` compiles to `.cc-plate[b-thisComponent]`
-   and matches NOTHING. Reached from `.cc-plate-wrap`, which this component does own. Found by the render
-   guard (#3002) — no static check can see this, and the rule looked correct for months. */
-.cc-plate-wrap ::deep .cc-plate {
-    width: 100%;
-    max-width: 340px;
-}
-
-.cc-ak {
-    flex: 1;
-    display: flex;
-    flex-direction: column;
-    align-items: center;
-    gap: 5px;
-    padding: 11px 8px;
-    background: none;
-    border: none;
     cursor: pointer;
-    color: var(--sumi-2);
-    font: 600 10.5px/1 var(--sans);
-    border-radius: 12px;
-    transition: background .1s ease;
+}
+
+.cc-pill--primary {
+    background: color-mix(in srgb, var(--take) 16%, transparent);
+    border-color: color-mix(in srgb, var(--take-ink) 35%, transparent);
+    color: var(--take-ink);
+    font-weight: 700;
 }
 
 @media (hover: hover) {
-    .cc-ak:hover { background: var(--take-lo); }
-}
-.cc-ak:focus-visible { outline: var(--focus-ring); outline-offset: var(--focus-ring-inset); }
-
-.cc-ak-prim {
-    color: var(--take-ink);
+    .cc-pill:hover { background: color-mix(in srgb, var(--take) 24%, transparent); }
 }
 
-/* #6433 — labels never wrap: three keys at the 340px cap leave ~113px each. */
-.cc-ak span { white-space: nowrap; }
-.cc-ak-lbl { display: inline-flex; align-items: center; gap: 2px; }
-.cc-chev { display: inline-flex; color: var(--sumi-3); }
+.cc-pill:focus-visible { outline: var(--focus-ring); outline-offset: 2px; }
 
-/* The open group's key reads pressed. */
-.cc-ak-open,
-.cc-ak-open .cc-chev { background: var(--take-lo); color: var(--take-ink); }
+/* The rows of what is known: a 116px key, the value over its small line. No arrow — none of them has a place to go yet. */
+.cc-rows {
+    margin: 16px var(--space-5) 0;
+    border-top: 1px solid var(--line-1);
+}
 
-/* The disclosed sub-row: same key geometry, one step sunken, directly under the plate — inline in the
-   sheet body, never a sheet over it (component-canon §6b). */
-.cc-sub {
+.cc-row {
     display: flex;
-    width: 100%;
-    max-width: 340px;
-    margin-top: 6px;
-    background: var(--paper);
-    border: 1px solid var(--line);
-    border-radius: 12px;
-    overflow: hidden;
-}
-.cc-sub .cc-ak { position: relative; font-weight: 500; padding: 10px 8px; border-radius: 0; }
-/* A static hairline slit between sub-row keys (FlowPlate's separator language), not a per-key border. */
-.cc-sub .cc-ak + .cc-ak::before {
-    content: '';
-    position: absolute;
-    left: 0;
-    top: 22%;
-    bottom: 22%;
-    width: 1px;
-    background: var(--line-1);
-}
-
-/* Sections */
-.cc-section {
-    padding: var(--space-3) var(--space-5) var(--space-4);
+    align-items: center;
+    gap: 12px;
+    min-height: 52px;
     border-bottom: 1px solid var(--line);
 }
 
-/* #6890 — the accordion's own hairline + 16px offset (FlowAccordion .fac) drew a second rule 28px under the
-   plate's divider, floating with empty space above it. The block above already ends in a divider, so here
-   the accordion keeps no top rule and no offset and sits flush against it. `::deep` — .fac belongs to the
-   child component's scope. */
-.cc-section--fold {
-    padding-top: 0;
+.cc-row-key {
+    flex: 0 0 116px;
+    font: var(--text-sm)/1.3 var(--sans);
+    color: var(--sumi-3);
 }
 
-.cc-section--fold ::deep .fac {
-    border-top: none;
-    margin-top: 0;
-    padding-top: 0;
+.cc-row-body {
+    flex: 1;
+    min-width: 0;
+    display: flex;
+    flex-direction: column;
+    padding-block: 6px;
 }
 
-.cc-section:last-child {
-    border-bottom: none;
+.cc-row-main {
+    font: 600 var(--text-md)/1.3 var(--sans);
+    color: var(--sumi);
+    overflow-wrap: anywhere;
+}
+
+.cc-row-sub {
+    margin-top: 1px;
+    font: var(--text-xs)/1.3 var(--sans);
+    color: var(--sumi-3);
+}
+
+/* «Звідки в списку» (D27-S6): a dashed block, not a row — it says how the person came, not what they have. */
+.cc-source {
+    margin: 16px var(--space-5) 0;
+    padding: 12px 14px;
+    border-radius: 14px;
+    border: 1px dashed var(--line-1);
+}
+
+.cc-source-title {
+    font: 700 var(--text-xs)/1.2 var(--sans);
+    letter-spacing: .08em;
+    text-transform: uppercase;
+    color: var(--sumi-3);
+}
+
+.cc-source-main {
+    margin-top: 4px;
+    font: 600 var(--text-base)/1.3 var(--sans);
+    color: var(--sumi);
+}
+
+.cc-source-sub {
+    margin-top: 2px;
+    font: var(--text-xs)/1.3 var(--sans);
+    color: var(--sumi-3);
+}
+
+/* The contact section as it was (see the markup): a labelled list of lines. */
+.cc-section {
+    margin: 16px var(--space-5) 0;
+    padding-top: var(--space-3);
+    border-top: 1px solid var(--line);
 }
 
 .cc-section-label {
     display: block;
-    font: 600 var(--text-xs)/1 var(--sans);
-    color: var(--sumi-3);
+    margin-bottom: var(--space-2);
+    font: 700 var(--text-xs)/1.2 var(--sans);
+    letter-spacing: .08em;
     text-transform: uppercase;
-    letter-spacing: .06em;
-    margin-bottom: var(--space-3);
+    color: var(--sumi-3);
 }
 
-.cc-row {
+.cc-line {
     display: flex;
     align-items: center;
     gap: var(--space-3);
@@ -230,53 +193,51 @@
     border-bottom: 1px solid var(--line);
 }
 
-.cc-row:last-child { border-bottom: none; }
+.cc-line:last-child { border-bottom: none; }
 
-.cc-row-key {
-    flex: 1;
-    font: var(--text-sm)/1.3 var(--sans);
-    color: var(--sumi);
-}
-
-.cc-row-val {
+.cc-line-val {
     font: var(--text-sm)/1.3 var(--sans);
     color: var(--sumi-2);
-    text-align: right;
 }
 
 /* #4789 — a verified/connected contact channel: the value itself becomes the action, no separate icon. */
-.cc-row-link {
+.cc-line-link {
     color: var(--take-ink);
     text-decoration: none;
 }
 
 @media (hover: hover) {
-    .cc-row-link:hover { text-decoration: underline; }
+    .cc-line-link:hover { text-decoration: underline; }
 }
 
-.cc-row-link:active { text-decoration: underline; }
-.cc-row-link:focus-visible { text-decoration: underline; }
+.cc-line-link:active { text-decoration: underline; }
+.cc-line-link:focus-visible { text-decoration: underline; }
 
-.cc-row-link-button {
-    background: none;
-    border: none;
-    padding: 0;
-    font: inherit;
-    cursor: pointer;
+/* The note: the owner and the administrators see it. */
+.cc-note {
+    margin: 14px var(--space-5) 0;
 }
 
-/* Private note */
+.cc-note-label {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    font: var(--text-xs)/1.3 var(--sans);
+    color: var(--sumi-3);
+}
+
 .cc-note-display {
     display: flex;
     align-items: flex-start;
     justify-content: space-between;
     gap: var(--space-3);
-    padding: var(--space-2) var(--space-3);
-    border-radius: 8px;
+    margin-top: 6px;
+    padding: 10px 12px;
+    border-radius: 12px;
     background: var(--paper-1);
     border: 1px solid var(--line-1);
     cursor: pointer;
-    transition: background .1s ease;
+    transition: background var(--dur-hover) var(--ease-std);
     min-height: 48px;
 }
 
@@ -287,8 +248,8 @@
 
 .cc-note-text {
     flex: 1;
-    font: var(--text-sm)/1.5 var(--sans);
-    color: var(--sumi-2);
+    font: var(--text-base)/1.5 var(--sans);
+    color: var(--sumi);
     white-space: pre-wrap;
     word-break: break-word;
 }
@@ -301,15 +262,17 @@
 
 .cc-note-input {
     width: 100%;
+    box-sizing: border-box;
+    margin-top: 6px;
     resize: vertical;
     background: var(--paper-1);
     border: 1px solid var(--line-1);
-    border-radius: 8px;
+    border-radius: 12px;
     color: var(--sumi);
-    font: var(--text-sm)/1.5 var(--sans);
-    padding: var(--space-3);
+    font: var(--text-base)/1.5 var(--sans);
+    padding: 10px 12px;
     outline: none;
-    transition: border-color .1s ease;
+    transition: border-color var(--dur-hover) var(--ease-std);
 }
 
 .cc-note-input:focus { border-color: var(--take); }
@@ -326,40 +289,72 @@
     margin-top: var(--space-2);
 }
 
-.cc-activity-list {
-    list-style: none;
-    padding: 0;
-    margin: var(--space-2) 0 0;
-    display: flex;
-    flex-direction: column;
-    gap: var(--space-1);
+/* The foot of the panel on a wide screen: «Ще · Записати на заняття», the last block of the card in the flow — so the panel keeps ONE scroll and the bar never
+   covers a row. Below 1024px it is not drawn: the dock carries «Назад · Записати» there (DockContext.HiddenOnDesktop is its other half). */
+.cc-more,
+.cc-foot {
+    display: none;
 }
 
-.cc-activity-item {
-    display: flex;
-    align-items: center;
-    gap: var(--space-2);
-    font: var(--text-sm)/1.4 var(--sans);
-    color: var(--sumi-2);
+@media (min-width: 1024px) {
+    .cc-more {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 8px;
+        margin: 16px 20px 0;
+        padding: 8px;
+        border-radius: 16px;
+        background: var(--panel-glass);
+        border: 1px solid var(--panel-glass-border);
+        backdrop-filter: var(--panel-glass-blur);
+    }
+
+    .cc-more-key {
+        display: inline-flex;
+        align-items: center;
+        gap: 8px;
+        min-height: 44px;
+        padding: 0 14px;
+        border-radius: 12px;
+        border: 1px solid var(--line-1);
+        background: transparent;
+        font: 600 var(--text-sm)/1 var(--sans);
+        color: var(--sumi);
+        cursor: pointer;
+    }
+
+    .cc-foot {
+        display: flex;
+        align-items: center;
+        gap: 4px;
+        height: 60px;
+        margin: 20px 20px 12px;
+        padding: 0 6px;
+        border-radius: 20px;
+        background: var(--panel-glass);
+        border: 1px solid var(--panel-glass-border);
+        backdrop-filter: var(--panel-glass-blur);
+    }
+
+    .cc-foot-key {
+        flex: 1;
+        min-height: 48px;
+        border: 0;
+        background: transparent;
+        font: 600 var(--text-base)/1 var(--sans);
+        color: var(--sumi-2);
+        white-space: nowrap;
+        cursor: pointer;
+        border-radius: 14px;
+    }
+
+    .cc-foot-key--primary { color: var(--take-ink); font-weight: 700; }
+
+    .cc-foot-key:focus-visible,
+    .cc-more-key:focus-visible { outline: var(--focus-ring); outline-offset: 2px; }
 }
 
-.cc-activity-date {
-    flex: 0 0 auto;
-    min-width: 44px;
+@media (min-width: 1024px) and (hover: hover) {
+    .cc-foot-key:hover,
+    .cc-more-key:hover { background: color-mix(in srgb, var(--take) 14%, transparent); }
 }
-
-.cc-activity-status {
-    flex: 1;
-    text-transform: capitalize;
-}
-
-.cc-activity-item--confirmed { color: var(--take-ink); }
-.cc-activity-item--cancelled { color: var(--sumi-3); text-decoration: line-through; }
-
-/* ONE right-aligned wrapping badge row (sheet grammar, DetailSheet/spec.md rule 5): 11px/600 pills, an inset outline in the
-   badge's own colour, never filled. Copied per member (owner, 2026-10-01; #5176). */
-.cc-badge { display: inline-flex; font-size: 11px; font-weight: 600; line-height: 1; padding: 3px 9px; border-radius: 999px; white-space: nowrap; background: transparent; }
-.cc-badge--ok { color: var(--take-ink); box-shadow: inset 0 0 0 1px var(--take-ink); }
-.cc-badge--term { color: var(--sumi); box-shadow: inset 0 0 0 1px var(--sumi); }
-.cc-badge--plan { color: var(--sumi); box-shadow: inset 0 0 0 1px var(--sumi); max-width: 100%; overflow: hidden; text-overflow: ellipsis; }
-.cc-badge--none { color: var(--sumi-3); box-shadow: inset 0 0 0 1px var(--sumi-3); }

@@ -11,6 +11,15 @@ CRM projection expanded (detail = same item expanded, §6).
 
 This component is **not a separate blueprint** — its behaviour is documented under **[FlowFeedItem](../FlowFeedItem/spec.md)**. Retire/migrate per the consolidation (component-canon; #1881 summary).
 
+## The card by the board (#8286, layer 7a) — supersedes the plate, the stats strip and the «Активність» fold below
+
+The card is the board's (`StudentCard`, `DeskStudents`; D25-S1, D27-S6): **«Учень · ходить з <місяць>»** (the month of the first attended class; no visit, no «з») → the avatar and the name in the display face (32/1) with «Змінити» under it → the **primary pill** («Написати», or «Запросити в FlowOS» for a person with no account; only where wired) → the **rows** «Абонемент» (one per usable membership, the first is the one a booking draws from: «<план> · лишилось N» and «до <дата>»; «Разові» when there is none; an unlimited plan names the plan only, never «лишилось 0») and «Відвідування» («N» and «останнє <день>», from the attendance — absent for a person who never came, never a zero) → the dashed block **«Звідки в списку»** (the origin and the day the relationship began, and «обліковий запис FlowOS · дані простору, не викладачів» for a linked person; absent when the origin is unknown) → the **note**, labelled «бачать власник і адміністратори» → the foot **«Ще · Записати на заняття»**.
+
+- **The foot is drawn from 1024px up**, and there the contextual dock is not (`DockContext.HiddenOnDesktop`, opt-in; the edit step keeps the dock — its keys are the step's). Below 1024px the dock carries «Назад · Записати» and the foot is not drawn. «Ще» discloses INLINE the other keys of the old plate, each only when wired: **Навчання** (`EnrolSheet`), **Внести** (`RecordPaymentSheet`), **Абонемент** (`/admin/memberships/new`), **Чек** (an online rail).
+- **A status that is not «Активний»** is a quiet line beside the name (the board draws active people only); an active person has none.
+- **Kept on purpose:** the **«Контакт»** section (e-mail, phone, Telegram) — DEC-271 narrows «Подзвонити» to a *disclosed* phone, but the disclosure model (DEC-153) is not built for a client of a space, and removing the section would take away the only way to reach a walk-in.
+- **Not built (no reader / no model — each an item of #8286):** «Наступне», «Оплати», «Навчання» (no per-client readers), «Подзвонити» and «телефон розкрито» (DEC-153 for a space client), the arrows on the rows (none has a place to go yet).
+
 ## Content rule — FlowPlate grouped by intent (#6433, owner ruling 2026-09-27)
 
 **Supersedes the flat five-key row described in the #4805/#5245 section below.** Five equal keys

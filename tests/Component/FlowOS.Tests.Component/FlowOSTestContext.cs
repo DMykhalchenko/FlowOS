@@ -486,6 +486,8 @@ public abstract class FlowOSTestContext : BunitContext
 
         // EventDetail injects ICrmAdminClient for the «Додати гостя без даних» visitor door (#6365).
         Services.AddScoped<FlowOS.Web.CRM.ICrmAdminClient, NullCrmAdminClient>();
+        // #8286 — the client card reads the person's attendance beside the card; a context that does not care gets none, which is a card without that row.
+        Services.AddScoped<FlowOS.Web.CRM.IClientVisitsClient, NullClientVisitsClient>();
 
         // #2981 — CreateSlotPage injects IPaymentProviderConnectionsClient to decide whether a free class
         // should carry the "online prepay will not be offered" note. Registered HERE rather than in that
@@ -829,6 +831,13 @@ public abstract class FlowOSTestContext : BunitContext
         public Task<IReadOnlyList<FlowOS.Modules.Booking.Application.Queries.BookingDto>> GetSlotBookingsAsync(
             TenantId tenantId, Guid slotId, CancellationToken cancellationToken)
             => Task.FromResult<IReadOnlyList<FlowOS.Modules.Booking.Application.Queries.BookingDto>>([]);
+    }
+
+    private sealed class NullClientVisitsClient : FlowOS.Web.CRM.IClientVisitsClient
+    {
+        public Task<IReadOnlyDictionary<Guid, FlowOS.Web.CRM.ClientVisitSummary>> GetSummariesAsync(
+            FlowOS.BuildingBlocks.Domain.Tenancy.TenantId tenantId, IReadOnlyCollection<FlowOS.Modules.CRM.Application.Queries.ClientDto> clients, CancellationToken cancellationToken)
+            => Task.FromResult<IReadOnlyDictionary<Guid, FlowOS.Web.CRM.ClientVisitSummary>>(new Dictionary<Guid, FlowOS.Web.CRM.ClientVisitSummary>());
     }
 
     private sealed class NullCrmAdminClient : FlowOS.Web.CRM.ICrmAdminClient

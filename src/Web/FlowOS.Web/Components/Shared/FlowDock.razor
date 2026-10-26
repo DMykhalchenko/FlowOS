@@ -28,7 +28,7 @@
 @if (!Sheets.DockHidden)
 {
 <div class="dock-fade @(MenuOpen ? "is-hidden" : "")" aria-hidden="true"></div>
-<nav class="dock-wrap flow-bottom-bar @(IsLocked ? "is-locked" : "") @(Dock.ContextActive ? "has-context" : "")" aria-label="@Localizer["Nav.Primary"]" aria-disabled="@(IsLocked ? "true" : null)">
+<nav class="dock-wrap flow-bottom-bar @(IsLocked ? "is-locked" : "") @(Dock.ContextActive ? "has-context" : "") @(Dock.ContextActive && Dock.Current!.HiddenOnDesktop ? "dock-wrap--panel-acts" : "")" aria-label="@Localizer["Nav.Primary"]" aria-disabled="@(IsLocked ? "true" : null)">
     @if (IsLocked)
     {
         @* #6289 — the hint is an accessible name, not a title=: a title on an aria-hidden node reached
