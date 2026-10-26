@@ -215,6 +215,7 @@ public static class DomainErrorFields
         [DomainErrorCodes.Booking.NotFound] = Names.General,
         [DomainErrorCodes.Booking.StudentNoteTooLong] = Names.Note,
         [DomainErrorCodes.Booking.StudentNoteNotAllowed] = Names.General,
+        [DomainErrorCodes.Booking.CancellationReasonRequired] = Names.Reason,
         [DomainErrorCodes.Booking.NotVenueless] = Names.General,
         [DomainErrorCodes.Booking.SlotNotFound] = Names.General,
         [DomainErrorCodes.Booking.CancelNotSlotOwner] = Names.General,

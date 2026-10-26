@@ -13,130 +13,11 @@
     gap: 1.75rem;
 }
 
-/* ── Eyebrow (#5690) ──────────────────────────────────────────── */
-
-.sh-eyebrow {
-    display: inline-flex;
-    align-items: center;
-    align-self: flex-start;
-    /* #5742 — at >=48rem .sh-shell becomes a 2-column grid (below); justify-items defaults to
-       stretch there, which was blowing this grid item out to the full column width (412px at
-       1440x900) even though inline-flex already shrink-wraps its content. justify-self is a
-       no-op outside a grid context, so this is safe at every width. */
-    justify-self: start;
-    min-height: 44px;
-    margin-bottom: -1rem;
-    font: 600 0.8rem/1.2 var(--sans);
-    text-transform: uppercase;
-    letter-spacing: .08em;
-    color: var(--sumi-3);
-    text-decoration: none;
-}
-
-@media (hover: hover) {
-    .sh-eyebrow:hover { color: var(--sumi); }
-}
-
-.sh-eyebrow:focus-visible {
-    color: var(--sumi);
-    outline: var(--focus-ring);
-    outline-offset: var(--focus-ring-offset);
-}
-
 .sh-loading,
 .sh-not-found {
     max-width: 32rem;
     margin: 4rem auto;
     text-align: center;
-}
-
-.sh-hero {
-    display: flex;
-    flex-direction: column;
-    gap: 0.35rem;
-    text-align: center;
-}
-
-/* #4086 — the studio mark. 96px squircle, the geometry this page's own mockup has always drawn
-   (`.disc.studio`, border-radius 26%) — deliberately NOT the 56px circle /s/{Slug}/classes uses in its
-   compact header row. `.sh-hero` centres its text but does not centre its children, so the slot centres
-   itself rather than stretching to the hero's width. */
-.sh-mark {
-    align-self: center;
-    width: 96px;
-    height: 96px;
-    border-radius: 26%;
-    overflow: hidden;
-    display: grid;
-    place-items: center;
-    /* The page's own paper/ink pair, so the contrast is the body text's and needs no separate AA
-       measurement — unlike a mid-tone fill, which is what #3493 had to correct on the classes page. */
-    background: var(--paper-2);
-    color: var(--sumi);
-    margin-bottom: 0.5rem;
-}
-
-.sh-mark-img {
-    width: 100%;
-    height: 100%;
-    /* `cover`, never `contain` (owner ruling 2026-09-09, #5498 — reverses #4086's "never cover"
-       stance and its 14% padding). The pad-and-contain treatment was written for the mockup's SVG
-       placeholder glyph, which genuinely needs breathing room inside its disc; it carried over
-       unchanged onto the REAL uploaded mark, so every studio's own photo rendered with a baked-in
-       margin no upload-time crop could remove (the crop tool already guarantees the confirmed bytes
-       cover the frame, `CropGeometryTests` — the gap was here, not at upload). The mark now fills
-       its slot exactly like any other photographic asset on this page. */
-    object-fit: cover;
-}
-
-.sh-mark-initial {
-    font-family: var(--display);
-    font-size: 2.125rem;
-    font-weight: 600;
-    user-select: none;
-}
-
-.sh-kind {
-    margin: 0;
-    font-size: 0.8125rem;
-    letter-spacing: 0.08em;
-    text-transform: uppercase;
-    opacity: 0.65;
-}
-
-/* #6668 — the studio-follow: a quiet text action under the name, ≥44px tall (component-canon §1). */
-.sh-follow-row { margin: 0; }
-
-.sh-follow {
-    display: inline-flex;
-    align-items: center;
-    gap: 6px;
-    min-height: 44px;
-    padding: 0 8px;
-    background: none;
-    border: 0;
-    cursor: pointer;
-    font: 600 0.8125rem/1 var(--sans);
-    color: var(--sumi-2);
-}
-
-@media (hover: hover) {
-    .sh-follow:hover:not(:disabled) { color: var(--sumi); }
-}
-
-.sh-follow:focus-visible { outline: var(--focus-ring); outline-offset: var(--focus-ring-offset); border-radius: 6px; }
-.sh-follow:disabled { cursor: default; color: var(--sumi-3); }
-.sh-follow[aria-pressed="true"] { color: var(--take-ink); }
-
-.sh-name {
-    margin: 0;
-    font-size: clamp(1.75rem, 5vw, 2.5rem);
-    line-height: 1.15;
-}
-
-.sh-where {
-    margin: 0;
-    opacity: 0.8;
 }
 
 /* #5499 — Соцмережі. Same visual law `/p/{slug}`'s pub-plate social keys ratified (#5514, owner ruling
@@ -148,7 +29,7 @@
     display: flex;
     flex-wrap: wrap;
     justify-content: center;
-    /* #6926 — `.sh-hero` centres its text, not its children: without this a row narrower than the hero sat flush left,
+    /* #6926 — the row is centred by its own alignment, not by a text-align of a parent: without this a row narrower than the page sat flush left,
        which is exactly what a studio with ONE network showed. */
     align-self: center;
     width: 100%;
@@ -229,10 +110,6 @@
     font-size: 11px;
 }
 
-.sh-act-key.sh-cta {
-    color: var(--take-ink, #4b6132);
-}
-
 .sh-section {
     display: flex;
     flex-direction: column;
@@ -242,16 +119,6 @@
 .sh-section-title {
     margin: 0;
     font-size: 1.125rem;
-}
-
-/* #6926 — the heading line: the title at the start and, when the studio runs a trial offer, its badge at the end. Wraps
-   under the title on a narrow card rather than squeezing either. */
-.sh-section-head {
-    display: flex;
-    flex-wrap: wrap;
-    align-items: center;
-    justify-content: space-between;
-    gap: 0.5rem 0.75rem;
 }
 
 /* #5447 — Про студію. Body text and not a row: it is a paragraph a person wrote, so it gets reading
@@ -344,12 +211,6 @@ a.pub-fd-row:focus-visible {
     color: inherit;
 }
 
-.sh-booking-opens-at {
-    margin: 0;
-    font-size: 0.875rem;
-    opacity: 0.75;
-}
-
 .pub-fd-title {
     flex: 1 1 auto;
     font-weight: 600;
@@ -376,21 +237,6 @@ a.pub-fd-row:focus-visible {
 
 /* #5030 — the price, same weight/place as StudioClassesPage's .cls-price: it is what decides whether the
    visitor reads on, and a free class says so quietly rather than showing nothing (page canon § Price). */
-
-/* #5594 — the trial-offer mark, relocated from a per-row pill to one line above the schedule list
-   (canon § Розклад addendum, owner ruling 2026-09-14). Outlined pill (never filled), same visual
-   language as BookingPage's .bk-trial-badge. */
-.sh-trial-line {
-    display: inline-block;
-    width: fit-content;
-    margin: 0;
-    font-size: 0.75rem;
-    font-weight: 600;
-    padding: 4px 12px;
-    border-radius: 999px;
-    color: var(--take-ink, #b5502e);
-    box-shadow: inset 0 0 0 1px var(--take, #b5502e);
-}
 
 /* Абонементи (#3740) — the price/buy trailing column reuses .pub-fd-seats's slot (same right-aligned
    role Розклад's seat count fills), with the buy affordance underneath in the accent ink, per the
@@ -493,97 +339,12 @@ a.sh-teacher:focus-visible {
     outline-offset: var(--focus-ring-offset);
 }
 
-.sh-more {
-    align-self: flex-start;
-    font-size: 0.9375rem;
-}
-
-/* #5802 — `.sh-col-right` only got its flex/gap treatment inside the >=48rem media query below,
-   so below that width it stacked as a bare block and its Розклад/Абонементи/Викладачі/Сторінки
-   sections had no gap between them at all (0px measured at 390, vs 32px at 1440 from the
-   desktop-only rule). Base rhythm matches `.sh-shell`'s own mobile gap; the media query still
-   overrides it to 2rem to match the desktop grid's row-gap. */
+/* The row regions of the phone page stack with the shell's own rhythm. */
 .sh-col-right {
     display: flex;
     flex-direction: column;
     gap: 1.75rem;
 }
-
-@media (min-width: 48rem) {
-    .sh-shell {
-        display: grid;
-        /* `minmax(0, 1fr)`, not `1fr`: a bare 1fr is minmax(auto, 1fr), and the gallery drum's min-content
-           width (a row of photos) made the first track as wide as the whole row — measured at 1440 on the
-           mockups seed: left 1028px, right 0px, so every row region (Розклад, Викладачі, Умови) sat at
-           x=1351 with no width and was not drawn at all. */
-        grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
-        gap: 2rem 2.5rem;
-        align-items: start;
-    }
-
-    .sh-hero,
-    .sh-actions {
-        grid-column: 1 / -1;
-    }
-
-    /* Grid items stretch by default — keep the action group its bounded width, centred, never a full-width bar (#5449). */
-    .sh-actions {
-        justify-self: center;
-    }
-
-    /* #5453 — spec (Page regions): "the web variant keeps hero · CTA · Про студію · gallery in the
-       left column and moves every row region ... into the second one." With two consecutive
-       left-column items (Про студію, Gallery) now possible, plain auto-placement can no longer be
-       trusted to keep the row regions in column 2 — grid's sparse packing fills whichever column
-       has room next, not "the column this section belongs to" (verified against the CSS Grid
-       auto-placement algorithm: a second col-1-pinned item shifts the cursor so a later
-       fully-auto item can land back in col 1). `.sh-col-right` (the wrap around every row region)
-       carries the explicit placement now — see #5500 below — and `.sh-col-left` (Про студію, the
-       Gallery wrap) is its mirror on column 1.
-       #5500 — spec (Page regions, height-bound note): the right column otherwise grows unbounded
-       with the row count. `max-height` is a fixed viewport band, not a computed match against the
-       left column's actual height — CSS Grid has no clean way to cap one track by a sibling's
-       content height without JS measurement, and this page does not need one. The scrollbar is
-       deliberately visible (no `.scroll-chrome-none`): the global thin brand-tinted rule
-       (component-canon.md § Scrollbar) applies here by existing, and is itself the affordance that
-       tells a visitor there is more below the fold. */
-    .sh-col-right {
-        grid-column: 2;
-        display: flex;
-        flex-direction: column;
-        /* Matches .sh-shell's own row-gap (2rem) below — the wrap must not silently change the
-           vertical rhythm between Розклад/Абонементи/Викладачі/Сторінки that the grid's row-gap used
-           to provide when these were direct grid children (caught in review, #5500). */
-        gap: 2rem;
-        max-height: 70vh;
-        overflow-y: auto;
-        overflow-x: hidden;
-    }
-
-    .sh-col-left {
-        grid-column: 1;
-    }
-}
-
-/* #6825 — the schedule's cards: PublicClassCard's own column, with the studio day above each group (the card
-   carries the time, not the date). */
-.sh-cards {
-    display: flex;
-    flex-direction: column;
-    gap: 8px;
-}
-
-.sh-day-label {
-    margin: 16px 0 8px;
-    font-family: var(--sans);
-    font-size: 12px;
-    font-weight: 600;
-    letter-spacing: .06em;
-    text-transform: uppercase;
-    color: var(--sumi-2, #574f43);
-}
-
-.sh-day-label:first-of-type { margin-top: 0; }
 
 /* #7666 / D48-A6 — Умови: read-only pills with no frame, a tonal ground instead of a border. An own amenity
    keeps the pill but gets the dashed edge and the small «своє» label, so a visitor can tell what the platform
@@ -649,18 +410,25 @@ a.sh-teacher:focus-visible {
     color: var(--sumi-2);
 }
 
-/* #8390 — the phone opens on the shared PublicHero (D19-S1/S2/S5); from 48rem the desktop frame below is the page (#7570),
-   so the hero steps aside and the head, key row and schedule the hero replaces on the phone come back. */
-.sh-desk-only {
-    display: none;
-}
-
+/* #7570 — the phone opens on the shared PublicHero (D19-S1/S2/S5) and the page below it is the phone's reading order; from 48rem
+   the shared desktop frame (PublicDeskFrame, D36-S1) is the page and both step aside. */
 @media (min-width: 48rem) {
-    .sh-phone {
+    .sh-phone,
+    .sh-shell {
         display: none;
     }
+}
 
-    .sh-desk-only {
-        display: revert;
-    }
+/* #7570 — the open tab's panel in the desktop frame: its blocks one under another, the key rows left-aligned like the text above them. */
+.sh-desk-stack {
+    display: flex;
+    flex-direction: column;
+    gap: 1.25rem;
+    margin-top: 1.25rem;
+}
+
+.sh-desk-stack .sh-actions,
+.sh-desk-stack .sh-social {
+    justify-content: flex-start;
+    align-self: flex-start;
 }

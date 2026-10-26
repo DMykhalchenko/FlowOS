@@ -134,7 +134,9 @@ public enum BookingPayTiming { FromMembership, PayNow, PayAfter }
 // read: both answers to the body's pay question did exactly the same thing.
 public enum RegisterOutcome { Booked, Waitlisted, NotFound, Failed, BookingNotOpen, EmailNotConfirmed, PhoneNotConfirmed, BookedPaymentDue }
 
-public enum CancelOutcome { Cancelled, WindowClosed, Failed }
+// DEC-274 item 2 (#7474): after the window a cancellation succeeds WITHOUT a refund; ClassStarted is the one
+// refusal left on time (a started class has no seat to release).
+public enum CancelOutcome { Cancelled, CancelledWithoutRefund, ClassStarted, Failed }
 
 // #3402 — whether an existing booking still needs an online payment.
 //
@@ -289,6 +291,11 @@ public interface IEventDetailClient
     // #8251 — the host's «Скасувати» on the dock (EventOwner / EventTeacher): the same CancelSlotCommand SlotDetail and the edit form send, from the sheet that has the class open. A tenant
     // class is cancelled under its tenant; a venue-less one (tenantId null) under the practitioner who owns it, the handler re-checking that. A default so a test double that does not care stays valid.
     Task CancelClassAsync(TenantId? tenantId, PlatformActorId actorId, Guid slotId, string reasonCode, CancellationToken cancellationToken)
+        => throw new NotSupportedException();
+
+    // #8251 (EventOwnerDraft) — the host's «Відкрити запис» on a draft: the same OpenSlotForBookingCommand the schedule list's sheet sends, under the tenant for a studio draft and under the owning
+    // practitioner for a venue-less one (the handler re-checks the owner). A default so a test double that does not care stays valid.
+    Task OpenClassAsync(TenantId? tenantId, PlatformActorId actorId, Guid slotId, CancellationToken cancellationToken)
         => throw new NotSupportedException();
 }
 
@@ -945,19 +952,22 @@ public sealed class EventDetailClient : IEventDetailClient
 
         try
         {
-            await sp.GetRequiredService<CancelBookingHandler>().HandleAsync(
+            var cancelled = await sp.GetRequiredService<CancelBookingHandler>().HandleAsync(
                 new CancelBookingCommand(
                     tenantId,
                     new BookingId(bookingId),
                     detail.StartUtc,
                     TimeSpan.FromHours(cancellationWindowHours),
-                    reasonCode),
+                    reasonCode,
+                    AllowAfterWindowWithoutRefund: true),
                 cancellationToken).ConfigureAwait(false);
-            return CancelOutcome.Cancelled;
+            return cancelled.CancelledWithoutRefund
+                ? CancelOutcome.CancelledWithoutRefund
+                : CancelOutcome.Cancelled;
         }
-        catch (InvalidOperationException ex) when (ex.Message.Contains("window", StringComparison.OrdinalIgnoreCase))
+        catch (InvalidOperationException ex) when (ex.Message == "booking.class_already_started")
         {
-            return CancelOutcome.WindowClosed;
+            return CancelOutcome.ClassStarted;
         }
         catch (InvalidOperationException)
         {
@@ -1176,6 +1186,15 @@ public sealed class EventDetailClient : IEventDetailClient
         var handler = scope.ServiceProvider.GetRequiredService<FlowOS.Modules.Scheduling.Application.Commands.CancelSlotHandler>();
         await handler.HandleAsync(
             new FlowOS.Modules.Scheduling.Application.Commands.CancelSlotCommand(tenantId, new ScheduleSlotId(slotId), reasonCode, RequestingActorId: tenantId is null ? actorId : null),
+            cancellationToken).ConfigureAwait(false);
+    }
+
+    public async Task OpenClassAsync(TenantId? tenantId, PlatformActorId actorId, Guid slotId, CancellationToken cancellationToken)
+    {
+        await using var scope = _scopeFactory.CreateAsyncScope();
+        var handler = scope.ServiceProvider.GetRequiredService<FlowOS.Modules.Scheduling.Application.Commands.OpenSlotForBookingHandler>();
+        await handler.HandleAsync(
+            new FlowOS.Modules.Scheduling.Application.Commands.OpenSlotForBookingCommand(tenantId, new ScheduleSlotId(slotId), tenantId is null ? actorId : null),
             cancellationToken).ConfigureAwait(false);
     }
 }
