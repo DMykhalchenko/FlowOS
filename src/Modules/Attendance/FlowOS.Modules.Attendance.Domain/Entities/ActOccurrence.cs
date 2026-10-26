@@ -617,10 +617,13 @@ public sealed class ActOccurrence : INullableTenantOwned, IHasDomainEvents
             return;
         }
 
-        var host = _parts.FirstOrDefault(p => p.Role == ActRole.Host && p.Fulfilment == PartFulfilment.Present && p.Subject.HasValue);
-        var teacher = _parts.FirstOrDefault(p => p.Role == ActRole.Teacher && p.Fulfilment == PartFulfilment.Present && p.Subject.HasValue);
+        if (!IsEligibleForTrustEdge(node))
+            return;
+
+        var host = _parts.FirstOrDefault(p => p.Role == ActRole.Host && IsEligibleForTrustEdge(p));
+        var teacher = _parts.FirstOrDefault(p => p.Role == ActRole.Teacher && IsEligibleForTrustEdge(p));
         var presentStudents = _parts
-            .Where(p => p.Role == ActRole.Student && p.Fulfilment == PartFulfilment.Present && p.Subject.HasValue)
+            .Where(p => p.Role == ActRole.Student && IsEligibleForTrustEdge(p))
             .Where(p => !IsUncorroboratedHostMarkedWalkIn(p))
             .ToList();
 
@@ -948,16 +951,17 @@ public sealed class ActOccurrence : INullableTenantOwned, IHasDomainEvents
     // e.g. an unlinked walk-in) is excluded here, not upstream: presence assembly and the roster still
     // see it (Seal() proceeds, AttendanceMarked still republishes), but it raises and receives no
     // trust-edge eligibility, because there is no platform account behind it to move trust for.
+    private static bool IsEligibleForTrustEdge(ParticipantPart p)
+        => p.Fulfilment == PartFulfilment.Present && p.Subject is { IsPlatformRooted: true };
+
     private List<PendingLedgerEdge> ComputeEligibleEdges()
     {
-        bool IsEligible(ParticipantPart p) => p.Fulfilment == PartFulfilment.Present && p.Subject is { IsPlatformRooted: true };
-
         // #6366 — a walk-in only the host attested is asleep for the LEDGER as well as for reflections: the
         // host who marked them is the one the Host edge credits. Deferred, not dropped — once the walk-in
         // wakes, the edge surfaces here again and PendingLedgerEdges/ReconcileLedgerEligibilities settle it.
-        var presentStudents = _parts.Where(p => p.Role == ActRole.Student && IsEligible(p) && !IsUncorroboratedHostMarkedWalkIn(p)).ToList();
-        var teacher = _parts.FirstOrDefault(p => p.Role == ActRole.Teacher && IsEligible(p));
-        var host = _parts.FirstOrDefault(p => p.Role == ActRole.Host && IsEligible(p));
+        var presentStudents = _parts.Where(p => p.Role == ActRole.Student && IsEligibleForTrustEdge(p) && !IsUncorroboratedHostMarkedWalkIn(p)).ToList();
+        var teacher = _parts.FirstOrDefault(p => p.Role == ActRole.Teacher && IsEligibleForTrustEdge(p));
+        var host = _parts.FirstOrDefault(p => p.Role == ActRole.Host && IsEligibleForTrustEdge(p));
 
         var edges = new List<PendingLedgerEdge>();
         if (host is null)
