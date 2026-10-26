@@ -922,6 +922,11 @@ public sealed class StudioPublicHomeClientTests
             services.AddScoped<GetMembershipPlansHandler>();
             services.AddScoped<GetTrialClassPolicyQueryHandler>();
             services.AddScoped<GetHallsHandler>();
+            // #8485 — the client composes the halls the studio offers for rent; none of these tests is about them, so the offer is empty.
+            services.AddScoped(_ => NSubstitute.Substitute.For<FlowOS.Modules.Leasing.Application.Queries.IRentalTermsRepository>());
+            services.AddScoped(_ => NSubstitute.Substitute.For<FlowOS.Modules.Leasing.Application.Queries.IStudioHallDirectory>());
+            services.AddScoped(_ => NSubstitute.Substitute.For<FlowOS.BuildingBlocks.Application.Entitlements.IPlanQuotaQuery>());
+            services.AddScoped<FlowOS.Modules.Leasing.Application.Queries.ListOfferedHallsHandler>();
 
             _provider = services.BuildServiceProvider();
             Client = new StudioPublicHomeClient(_provider.GetRequiredService<IServiceScopeFactory>());

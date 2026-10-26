@@ -7,6 +7,7 @@ using FlowOS.Modules.Platform.Application.Places;
 using FlowOS.Modules.Booking.Application.Queries;
 using FlowOS.Modules.Booking.Domain.ValueObjects;
 using FlowOS.Modules.Leasing.Application.Queries;
+using FlowOS.Modules.Leasing.Domain.Rentals;
 using FlowOS.Modules.Memberships.Application.Queries;
 using FlowOS.Modules.Payments.Application.Queries;
 using FlowOS.Modules.Platform.Application.Tenants;
@@ -93,8 +94,16 @@ public sealed record StudioPublicHome(
     // construction sites keep compiling) and a studio that declared nothing both draw no region.
     StudioPublicConditions? Conditions = null,
     // #8390 — «Поруч» of the «Умови» sheet (D19-R5). Null reads as nothing declared, so existing construction sites keep compiling.
-    IReadOnlyList<StudioPublicNearby>? Nearby = null)
+    IReadOnlyList<StudioPublicNearby>? Nearby = null,
+    // #8485 — the halls the studio offers for rent, as the visitor reads them (board SpaceHalls). Null reads as none, so existing
+    // construction sites keep compiling.
+    IReadOnlyList<StudioPublicHall>? Halls = null)
 {
+    public IReadOnlyList<StudioPublicHall> HallsOrEmpty => Halls ?? [];
+
+    // The «Зали в оренду» sheet and its tile exist when at least one hall is offered for rent.
+    public bool HasHallsSheet => HallsOrEmpty.Count > 0;
+
     public IReadOnlyList<StudioPublicTeacher> RentingTeachersOrEmpty => RentingTeachers ?? [];
     public IReadOnlyList<StudioPublicNearby> NearbyOrEmpty => Nearby ?? [];
 
@@ -125,6 +134,33 @@ public sealed record StudioPublicConditionItem(
     int? ShelterTransferAfterMinutes = null,
     // The owner's own words for the alarm (up to 300 characters, DEC-359) — drawn under the rule on the «Умови» sheet.
     string? ShelterNote = null);
+
+// #8485 — one hall a studio offers for rent: what its public sheet draws (SpaceHalls). The terms are the ones a rental request is held to
+// (ListOfferedHallsHandler decides which halls are offered); nothing here says who rents it or why an hour is busy.
+public sealed record StudioPublicHall(
+    Guid HallId,
+    string Name,
+    int Seats,
+    long HourPriceKopecks,
+    long EveningPriceKopecks,
+    ConfirmationMode Confirmation,
+    int FreeCancelHours)
+{
+    // Halls that are offered, in the studio's own hall order, each with its name and seats; an offered id the studio no longer lists is dropped.
+    public static IReadOnlyList<StudioPublicHall> Compose(IReadOnlyList<HallDto> halls, IReadOnlyList<OfferedHall> offered)
+    {
+        var byId = offered.ToDictionary(o => o.HallId);
+        return
+        [
+            .. halls
+                .Where(h => byId.ContainsKey(h.Id))
+                .Select(h => (Hall: h, Terms: byId[h.Id]))
+                .Select(x => new StudioPublicHall(
+                    x.Hall.Id, x.Hall.Name, x.Hall.Capacity, x.Terms.HourPriceKopecks, x.Terms.EveningPriceKopecks,
+                    x.Terms.Confirmation, x.Terms.FreeCancelHours)),
+        ];
+    }
+}
 
 // D16-S3 / DEC-371 — one external place near the studio, by the kind's NAME. Only the metro today; a distance in metres.
 public sealed record StudioPublicNearby(string Kind, int Metres);
@@ -336,7 +372,17 @@ public sealed class StudioPublicHomeClient : IStudioPublicHomeClient
             tenant.Id.Value,
             rentingTeachers,
             await ComposeConditionsAsync(sp, tenant.Id, cancellationToken).ConfigureAwait(false),
-            await ComposeNearbyAsync(sp, tenant.Id, cancellationToken).ConfigureAwait(false));
+            await ComposeNearbyAsync(sp, tenant.Id, cancellationToken).ConfigureAwait(false),
+            await ComposeHallsAsync(sp, tenant.Id, halls, cancellationToken).ConfigureAwait(false));
+    }
+
+    // #8485 — the halls for rent. The searcher is nobody (an anonymous visitor): «безкоштовно для мене» is not drawn on the public page.
+    private static async Task<IReadOnlyList<StudioPublicHall>> ComposeHallsAsync(
+        IServiceProvider sp, TenantId tenantId, IReadOnlyList<HallDto> halls, CancellationToken cancellationToken)
+    {
+        var offered = await sp.GetRequiredService<ListOfferedHallsHandler>()
+            .HandleAsync(new ListOfferedHallsQuery(tenantId, PlatformActorId.From(Guid.Empty)), cancellationToken).ConfigureAwait(false);
+        return StudioPublicHall.Compose(halls, offered);
     }
 
     // DEC-371 — «Поруч» holds only external places; a row naming a kind that no longer exists was dropped when it was read.
