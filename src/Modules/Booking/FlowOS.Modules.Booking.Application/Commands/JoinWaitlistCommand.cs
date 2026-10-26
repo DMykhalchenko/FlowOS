@@ -65,8 +65,8 @@ public sealed class JoinWaitlistHandler
         var entry = WaitlistEntry.Join(
             command.TenantId, command.ClientId, command.SlotId, command.BookerIsSlotInstructor,
             slotAtCapacity, duplicate is not null, command.SlotStatusIsBookingOpen, nextPosition,
-            command.SlotStartUtc, _clock.GetUtcNow(), command.TenantBookingClosed, command.BookerEmailNotConfirmed, command.BookerPhoneNotConfirmed,
-            command.BookerHasVerifiedPhone, command.SlotIsIndividual, hasActiveBooking);
+            command.SlotStartUtc, _clock.GetUtcNow(), hasActiveBooking, command.TenantBookingClosed, command.BookerEmailNotConfirmed, command.BookerPhoneNotConfirmed,
+            command.BookerHasVerifiedPhone, command.SlotIsIndividual);
 
         await _waitlist.AddAsync(entry, cancellationToken).ConfigureAwait(false);
         await _waitlist.SaveChangesAsync(cancellationToken).ConfigureAwait(false);
