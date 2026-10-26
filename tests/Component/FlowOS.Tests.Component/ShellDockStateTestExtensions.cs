@@ -5,8 +5,7 @@ namespace FlowOS.Tests.Component;
 
 internal static class ShellDockStateTestExtensions
 {
-    // The whole offer of a surface: the dock's keys with «Ще» replaced by the keys that sit behind it (DockKeyLimit.Cap). A test that asks «does the surface offer X» asks this; a test that asks
-    // «what is on the dock» reads Current.Keys.
+    // The surface's dock keys, in order. A test that asks «does the surface offer X» asks this: nothing hides behind «Ще» any more (#8251), so what is on the dock is the whole offer.
     public static IReadOnlyList<DockKey> AllKeys(this ShellDockState dock) =>
-        [.. (dock.Current?.Keys ?? []).SelectMany(k => k.Overflow ?? [k])];
+        [.. dock.Current?.Keys ?? []];
 }

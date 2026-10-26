@@ -190,7 +190,7 @@ public sealed class WaitlistPromotionThroughTheOutboxTests : IClassFixture<Outbo
             {
                 db.WaitlistEntries.Add(WaitlistEntry.Join(
                     _tenant, client, slotId,
-                    bookerIsSlotInstructor: false, slotAtCapacity: true, duplicateWaitlistEntry: false, slotStatusIsBookingOpen: true, nextPosition: position++, slotStartUtc: DateTimeOffset.UtcNow.AddHours(1), nowUtc: DateTimeOffset.UtcNow));
+                    bookerIsSlotInstructor: false, slotAtCapacity: true, duplicateWaitlistEntry: false, slotStatusIsBookingOpen: true, nextPosition: position++, slotStartUtc: DateTimeOffset.UtcNow.AddHours(1), nowUtc: DateTimeOffset.UtcNow, bookerHasActiveBooking: false));
             }
 
             await db.SaveChangesAsync();
