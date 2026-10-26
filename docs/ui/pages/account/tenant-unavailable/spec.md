@@ -34,6 +34,10 @@ Two states, selected by the `?state=` query parameter (anything other than liter
 
 Both states also show a secondary "Sign out" link → `/account/sign-out`.
 
+### Viewing in a suspended space (DEC-296 item 4, #7540)
+
+`TenantSuspensionMiddleware` lets a **suspended** space's signed-in user `GET`/`HEAD` a fixed set — `/admin/schedule`, `/admin/crm` (and one student card, `/admin/crm/{guid}`), `/admin/payments`, `/me/history` — and cuts every other request as before (HTML → this page, anything else → 403 `tenant.suspended`). The forms under those pages (`/new`, `/edit`, `/import`, `/checkout`) stay cut. The Blazor circuit (`/_blazor`) is **not** in the set, so those pages are the server-rendered read: nothing in them can write. A **deactivated** space stays cut whole.
+
 ## Required states (page-canon §8)
 
 | State | Handling |

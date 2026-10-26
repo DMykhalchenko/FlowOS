@@ -42,6 +42,10 @@ public sealed class Tenant : IHasDomainEvents
     public string Name { get; private set; } = string.Empty;
     public string Slug { get; private set; } = string.Empty;
     public TenantStatus Status { get; private set; } = TenantStatus.Active;
+
+    // DEC-296 K-T2 — what the owner sees as the cause while Suspended; NotSpecified otherwise and whenever
+    // the cause is not known. Never derived from the operator's free-text reason.
+    public SuspensionDisplayReason SuspensionDisplayReason { get; private set; } = SuspensionDisplayReason.NotSpecified;
     public string TimeZoneId { get; private set; } = DefaultTimeZoneId;
     public string? StreetAddress { get; private set; }
     public string? AddressLocality { get; private set; }
@@ -186,7 +190,7 @@ public sealed class Tenant : IHasDomainEvents
         Name = trimmed;
     }
 
-    public void Suspend(string actor, string reason, DateTimeOffset now)
+    public void Suspend(string actor, string reason, DateTimeOffset now, SuspensionDisplayReason displayReason = SuspensionDisplayReason.NotSpecified)
     {
         if (Status == TenantStatus.Suspended)
             return;
@@ -194,7 +198,11 @@ public sealed class Tenant : IHasDomainEvents
             throw new InvalidOperationException("tenant.already_deactivated");
 
         RequireReason(reason);
+        if (!Enum.IsDefined(displayReason))
+            throw new InvalidOperationException("tenant.display_reason_invalid");
+
         Status = TenantStatus.Suspended;
+        SuspensionDisplayReason = displayReason;
         _events.Add(new TenantSuspended(Id, actor, reason, now));
     }
 
@@ -206,6 +214,7 @@ public sealed class Tenant : IHasDomainEvents
             throw new InvalidOperationException("tenant.already_deactivated");
 
         Status = TenantStatus.Active;
+        SuspensionDisplayReason = SuspensionDisplayReason.NotSpecified;
         _events.Add(new TenantActivated(Id, actor, now));
     }
 
@@ -216,6 +225,7 @@ public sealed class Tenant : IHasDomainEvents
 
         RequireReason(reason);
         Status = TenantStatus.Deactivated;
+        SuspensionDisplayReason = SuspensionDisplayReason.NotSpecified;
         _events.Add(new TenantDeactivated(Id, actor, reason, now));
     }
 

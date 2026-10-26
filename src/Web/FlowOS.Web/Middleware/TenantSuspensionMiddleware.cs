@@ -34,6 +34,15 @@ internal sealed class TenantSuspensionMiddleware
                 var status = await tenantStatusQuery.GetStatusAsync(tenantId, context.RequestAborted)
                     .ConfigureAwait(false);
 
+                // DEC-296 item 4 — a suspended space's owner may LOOK: a GET of the fixed set passes, every other
+                // request is cut as before. Nothing else is let through on purpose — not the Blazor circuit
+                // (`/_blazor`, a POST), so the page is the server-rendered read and no handler in it can write.
+                if (status is TenantStatus.Suspended && IsReadOnlyView(context.Request))
+                {
+                    await _next(context);
+                    return;
+                }
+
                 if (status is TenantStatus.Suspended or TenantStatus.Deactivated)
                 {
                     var accept = context.Request.Headers.Accept.ToString();
@@ -59,5 +68,24 @@ internal sealed class TenantSuspensionMiddleware
         }
 
         await _next(context);
+    }
+
+    // The schedule, the students, the payments and the history — the list pages and the one student card; the
+    // forms under them (`/new`, `/edit`, `/import`, `/checkout`) are writes wearing a GET and stay cut.
+    private static readonly string[] ReadOnlyPages = ["/admin/schedule", "/admin/crm", "/admin/payments", "/me/history"];
+
+    private const string StudentCardPrefix = "/admin/crm/";
+
+    internal static bool IsReadOnlyView(HttpRequest request)
+    {
+        if (!HttpMethods.IsGet(request.Method) && !HttpMethods.IsHead(request.Method))
+            return false;
+
+        var path = request.Path.Value?.TrimEnd('/') ?? string.Empty;
+        if (ReadOnlyPages.Contains(path, StringComparer.OrdinalIgnoreCase))
+            return true;
+
+        return path.StartsWith(StudentCardPrefix, StringComparison.OrdinalIgnoreCase)
+            && Guid.TryParse(path.AsSpan(StudentCardPrefix.Length), out _);
     }
 }
