@@ -834,7 +834,8 @@ public sealed class BookingTests
         Assert.Equal(BookingStatus.Cancelled, booking.Status);
         var cancelled = Assert.Single(booking.DomainEvents.OfType<BookingCancelled>());
         Assert.Null(cancelled.TenantIdOrNull);
-        Assert.Equal("slot_owner_cancelled", cancelled.ReasonCode);
+        Assert.Equal("slot_owner_cancelled", booking.CancellationReasonCode);
+        Assert.Equal("other", cancelled.ReasonCode);
     }
 
     [Fact]

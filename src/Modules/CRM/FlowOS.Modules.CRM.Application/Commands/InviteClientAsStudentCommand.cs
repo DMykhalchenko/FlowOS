@@ -30,12 +30,7 @@ public sealed class InviteClientAsStudentHandler
         var client = await _clients.FindAsync(command.ClientId, command.TenantId, cancellationToken).ConfigureAwait(false)
             ?? throw new InvalidOperationException("crm.client_not_found");
 
-        if (client.IsErased)
-            throw new InvalidOperationException("crm.client_erased");
-        if (client.Status == ClientStatus.Blocked)
-            throw new InvalidOperationException("crm.client_blocked");
-        if (client.LinkedActorId is not null)
-            throw new InvalidOperationException("crm.client_already_linked");
+        client.EnsureCanBeInvitedAsStudent();
 
         var now = DateTimeOffset.UtcNow;
 

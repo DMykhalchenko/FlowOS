@@ -39,7 +39,7 @@ public sealed class EraseStudentNotesHandler
     private async Task<int> ClearAsync(
         IReadOnlyList<FlowOS.Modules.Booking.Domain.Entities.Booking> rows, CancellationToken cancellationToken)
     {
-        var withNote = rows.Where(r => r.StudentNote is not null).ToList();
+        var withNote = rows.Where(r => r.HoldsPersonalText).ToList();
         foreach (var row in withNote)
             row.ErasePersonalNote();
 
