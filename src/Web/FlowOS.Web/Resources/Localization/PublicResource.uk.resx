@@ -558,15 +558,6 @@
   <data name="Home.CreateYourPractice" xml:space="preserve">
     <value>Створити свою практику</value>
   </data>
-  <data name="Home.HeroPrimary" xml:space="preserve">
-    <value>Почати викладати</value>
-  </data>
-  <data name="Home.RoleEntryLearn" xml:space="preserve">
-    <value>Шукаю, у кого вчитися</value>
-  </data>
-  <data name="Home.RoleEntryHost" xml:space="preserve">
-    <value>Приймаю учнів у себе</value>
-  </data>
   <data name="Home.StepsTitle" xml:space="preserve">
     <value>Почніть за один день</value>
   </data>
@@ -587,12 +578,6 @@
   </data>
   <data name="Home.Step3Body" xml:space="preserve">
     <value>Нагадування, списання абонементів і облік відвідуваності далі працюють самі.</value>
-  </data>
-  <data name="Home.FinalTitle" xml:space="preserve">
-    <value>Ваші знання. Ваші люди. Ваша Довіра.</value>
-  </data>
-  <data name="Home.FinalSub" xml:space="preserve">
-    <value>Почніть безкоштовно сьогодні. Усе, що ви напрацюєте, завжди з вами.</value>
   </data>
   <data name="Home.Copyright" xml:space="preserve">
     <value>© {0} FlowOS</value>

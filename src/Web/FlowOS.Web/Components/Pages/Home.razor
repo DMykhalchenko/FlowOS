@@ -37,8 +37,9 @@
                wordmark in the centre like og-default, the slogan, a rule, the subtitle (a phone one and a desktop
                one — D51-L1 words them differently), two doors and the three roles as rows. It replaces the #4002
                triptych and the #6672 router (one filled key + two glass entries): D35 is the later ruling
-               (2026-10-13), so «Почати безкоштовно» is back on the primary (#6693 dropped it). The closing block
-               keeps the #6672 keys (Home.HeroPrimary + RoleEntries). *@
+               (2026-10-13), so «Почати безкоштовно» is back on the primary (#6693 dropped it). The page ends with the
+               trust block (LandingTrust, #7688 2/4) — its closing card is the last call to action; the #6672 closing
+               router (`lp-final`) is gone (owner 2026-10-26). *@
             <span class="lp-hero-mark"><FlowWordmark Size="FlowWordmarkSize.Splash" /></span>
             <h1 id="lp-hero-title" class="lp-reveal lp-d1">@Localizer["Home.HeroTitle"]</h1>
             <div class="lp-hero-rule" aria-hidden="true"></div>
@@ -294,17 +295,6 @@
 
     <LandingTrust />
 
-    <section class="lp-final lp-zone-deep" aria-labelledby="lp-final-title">
-        <div class="lp-section-inner lp-scroll">
-            <h2 id="lp-final-title">@Localizer["Home.FinalTitle"]</h2>
-            <p class="lp-final-sub">@Localizer["Home.FinalSub"]</p>
-            <div class="lp-hero-cta">
-                <a class="lp-btn lp-btn-fill lp-btn-lg" href="@TeachHref">@Localizer["Home.HeroPrimary"]<FlowIcon Name="chevron-right" Size="16" Decorative="true" /></a>
-            </div>
-            <div class="lp-role-entries">@RoleEntries</div>
-        </div>
-    </section>
-
 @* #6975 — the public footer moved to LandingLayout (page-canon §8), so it is present on every public
    page, not only `/`. Home authors content only. *@
 <script src="/js/landing-reveal.js"></script>
@@ -319,11 +309,6 @@
     private const string TeachHref = "/account/sign-in?mode=register&intent=teach";
     private const string LearnHref = "/practitioners?intent=learn";
     private const string HostHref = "/account/sign-in?mode=register&intent=host";
-
-    private RenderFragment RoleEntries => @<text>
-        <a class="lp-btn lp-btn-glass lp-btn-lg" href="@LearnHref">@Localizer["Home.RoleEntryLearn"]</a>
-        <a class="lp-btn lp-btn-glass lp-btn-lg" href="@HostHref">@Localizer["Home.RoleEntryHost"]</a>
-    </text>;
 
     // #7688 — the blocks of «Що відкривається» (owner 2026-10-24): the words are the boards', in the resources; the glyph is the
     // nearest of the product's own icons to the board's. «· незабаром» only on the two rows of hourly hall rental.

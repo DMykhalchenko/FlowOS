@@ -157,26 +157,6 @@ p { margin: 0; }
    `gap` declaration invalid, so the first draft of this line would have dropped the gap entirely
    rather than failing loudly. */
 .lp-hero-cta { display: flex; flex-wrap: wrap; justify-content: center; gap: 12px var(--space-8); margin-top: 26px; }
-/* #6672 — the learn and host doors: equal weight to each other, below the primary and its note, and
-   the same 32px/stacked rhythm the #5859 pair had. The row gap is small because on a phone the two
-   stack and each key's own 49px already separates them. */
-/* #6688 — the entries are glass plates now, so the gap separates two plates rather than two words. */
-.lp-role-entries { display: flex; flex-wrap: wrap; justify-content: center; gap: 10px 16px; margin-top: 16px; }
-.lp-final .lp-role-entries { margin-top: 12px; }
-/* #6718 — on a phone the two entries are ONE row: stacked they pushed the hero down and read as two separate
-   offers rather than a pair. Half the width each, label wraps to two lines; the 48px key height stays. */
-@media (max-width: 599px) {
-    .lp-role-entries { flex-wrap: nowrap; gap: 8px; }
-    .lp-role-entries .lp-btn {
-        flex: 1 1 0;
-        min-width: 0;
-        justify-content: center;
-        text-align: center;
-        padding: 0 12px;
-        line-height: 1.25;
-    }
-}
-
 /* #7688 — the product screen in the teacher's role screen (board LandingTeacher, the phone at the right): a 290x440
    frame, «Мої учні» with four people and the privacy line. It is a picture, not a screen: the markup is
    aria-hidden and the names are sample ones. The frame is the board's 8px ink border at a 34px radius. */
@@ -524,10 +504,6 @@ p { margin: 0; }
 .lp-step p  { color: var(--sumi-2); line-height: 1.55; grid-column: 2; }
 
 /* ── Final CTA band ── */
-.lp-final { padding: 40px 0 56px; text-align: center; }
-.lp-final h2 { font-size: clamp(26px, 4vw, 36px); font-weight: 700; }
-.lp-final-sub { margin-top: 12px; color: var(--sumi-2); font-size: var(--text-lg); }
-.lp-final .lp-hero-cta { margin-top: 24px; }
 
 /* The public footer and its styles moved to LandingLayout (#6975, page-canon §8). */
 

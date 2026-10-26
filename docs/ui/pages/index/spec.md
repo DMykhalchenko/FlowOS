@@ -378,8 +378,7 @@ section is the hero that ruling produces. `component-canon.md` §3a governs the 
   header, where it stays (`LandingLayout`, hidden below 480px as before), and in the footer's
   Продукт cluster. The old note sent them there by name («Оберіть „Увійти“»). That sentence is
   gone because the button it pointed at is gone.
-- **The closing block (`lp-final`) repeats the primary and the two role entries**, without the note.
-  It is the same action repeated at the end of the page, not a second primary (§3a's table).
+- ~~**The closing block (`lp-final`) repeats the primary and the two role entries**~~ — **removed (owner 2026-10-26, #8569):** the landing ends with the trust block, whose closing card («Почати безкоштовно», «Ціни») is the last call to action; two endings do not exist. Its keys `Home.FinalTitle`, `Home.FinalSub`, `Home.HeroPrimary`, `Home.RoleEntryLearn` and `Home.RoleEntryHost` went with it.
 - **Header «Почати»** (REMOVED by #6704 — see *Landing and header pass*): it keeps §3's text key: take ink, no fill. The header nav row is outside §3a.
   Its weight goes 400 → 500 to match its siblings «Викладачі» and «Увійти» (`.lp-link`, 500).
   Before this it was the lightest item in a row where it is the call to action. Its destination is
@@ -836,8 +835,7 @@ product. Naming practices is naming user content; naming tabs was naming product
    will be Apache-2.0 licensed (the root LICENSE, per DEC-083) once the open-core release (#1080)
    ships — the repo is private today, so the answer states the licence in future tense rather than
    claiming self-hosting is available now.
-7. **Final CTA** (`lp-final`, unchanged) — repeats the hero's CTA pair. *Since #6672:* the filled
-   primary and the two role entries; no «Увійти».
+7. ~~**Final CTA** (`lp-final`)~~ — **removed (owner 2026-10-26, #8569)**; the trust block's closing card ends the page (see *LandingTrust*).
 8. **Footer** (`lp-footer`, links extended #3976) — existing links (Create your practice, Sign in,
    Practitioners, Bring to city, Privacy, Terms, cookie manager) plus four added #3976: Pricing, FAQ
    (`#faq` in-page anchor — real, not a placeholder), "Our thesis" and Open source. **Pricing is a
@@ -909,8 +907,8 @@ pair as two unexplained, equal-weight options ("не зрозуміла різн
    `font-weight:400`). Colour-only measured as too weak on a real device. §3 leaves one lever
    untouched: shape/size via an icon. The mockup already draws a leading icon on the primary key
    (`.cta .pk`); the shipped `Home.razor` never implemented one. Fixed by adding a **trailing**
-   `chevron-right` `FlowIcon` (16px, decorative) to `.lp-btn-primary` only, in both the hero and the
-   `lp-final` repeat — the ghost key stays icon-less. `chevron-right` is chosen over the mockup's
+   `chevron-right` `FlowIcon` (16px, decorative) to `.lp-btn-primary` only, in the hero (and, until
+   #8569, the `lp-final` repeat) — the ghost key stays icon-less. `chevron-right` is chosen over the mockup's
    decorative play-triangle because it is already in the shared `FlowIcon` vocabulary (the same
    "leads somewhere" glyph `AssistRow`'s trailing chevron uses) and the play glyph has no
    equivalent there. This does not reopen §3 — no weight, fill, glow or colour change — it adds a
@@ -1422,7 +1420,7 @@ Board `LandingTrust` (1440): eyebrow + title, four plates (Під час три�
 не відсоток · Люди — не товар · Дані можна забрати), and the closing pair — the free line, «Ціни» (`/pricing`),
 «Почати безкоштовно». `Components/Shared/LandingTrust.razor`, sitting after «Можливості» (`LandingTools`) and before
 the final block. The readiness marks are the board's and live in the component's data, so a plate that ships changes
-one flag. **Phone: board `LandingPhoneTrust`** (390, ratified via #8566, based on `LandingTrust`, `LandingPhoneFeatures`, `LandingPhoneHero`): the same seven plates in one column (plate names 24px, glyphs 28px, title 32px), and the closing card with its two keys stacked, «Почати безкоштовно» first, then «Ціни». The component is phone-first CSS with a `min-width: 1024px` block for the desktop board; the DOM keeps the desktop order («Ціни», then the main key) and the phone reverses it with `column-reverse`. The glyphs are the registry's nearest names to the board's drawn ones. The «30 днів» of «Дані можна забрати» is D35's wording of the erasure/export
+one flag. **Phone: board `LandingPhoneTrust`** (390, ratified via #8566, based on `LandingTrust`, `LandingPhoneFeatures`, `LandingPhoneHero`): the same seven plates in one column (plate names 24px, glyphs 28px, title 32px), and the closing card with its two keys stacked, «Почати безкоштовно» first, then «Ціни». The component is phone-first CSS with a `min-width: 1024px` block for the desktop board; the two boards draw the keys in opposite orders, so there are **two sets of keys**, each in its own board's order — `.ltr-keys--phone` (main key, «Ціни») and `.ltr-keys--desktop` («Ціни», main key) — and the CSS draws one per width and `display: none`s the other, which keeps it out of the tab order and the accessibility tree: Tab follows what is drawn, with no `column-reverse` (owner 2026-10-26, #8569). The card's fill and line are the boards' own values, the tokens `--lp-close-card` (`#f4eee4`) and `--lp-close-line` (`rgba(42,38,32,.12)`); the dark theme has no value of its own on any board and derives them from `--sheet-top` and `--line-1` (D52). The glyphs are the registry's nearest names to the board's drawn ones. The «30 днів» of «Дані можна забрати» is D35's wording of the erasure/export
 window the privacy-request queue works to.
 
 ## The public bar by the boards (#7688 layer 3/4, owner answers 2026-10-26)

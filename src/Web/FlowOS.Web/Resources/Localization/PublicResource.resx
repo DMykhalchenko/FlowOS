@@ -558,15 +558,6 @@ If you didn't create this account, you can ignore this message.</value>
   <data name="Home.CreateYourPractice" xml:space="preserve">
     <value>Create your practice</value>
   </data>
-  <data name="Home.HeroPrimary" xml:space="preserve">
-    <value>Start teaching</value>
-  </data>
-  <data name="Home.RoleEntryLearn" xml:space="preserve">
-    <value>I'm looking for a teacher</value>
-  </data>
-  <data name="Home.RoleEntryHost" xml:space="preserve">
-    <value>I have a hall or a space</value>
-  </data>
   <data name="Home.StepsTitle" xml:space="preserve">
     <value>Start in a day</value>
   </data>
@@ -587,12 +578,6 @@ If you didn't create this account, you can ignore this message.</value>
   </data>
   <data name="Home.Step3Body" xml:space="preserve">
     <value>Reminders, membership deductions and attendance tracking keep working on their own while Trust grows.</value>
-  </data>
-  <data name="Home.FinalTitle" xml:space="preserve">
-    <value>Your knowledge. Your people. Your Trust.</value>
-  </data>
-  <data name="Home.FinalSub" xml:space="preserve">
-    <value>Start free today. Everything you build stays yours.</value>
   </data>
   <data name="Home.Copyright" xml:space="preserve">
     <value>© {0} FlowOS · Practitioner-first by design</value>
