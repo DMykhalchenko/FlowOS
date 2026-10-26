@@ -30,6 +30,8 @@ public sealed class PlanQuotaQuery : IPlanQuotaQuery
     public async Task<int?> LimitAsync(PlatformActorId actor, QuotaKind kind, CancellationToken cancellationToken)
         => await _pro.IsProAsync(actor, cancellationToken).ConfigureAwait(false) ? null : BaseLimit(kind);
 
+    public int? NewStudioLimit(QuotaKind kind) => BaseLimit(kind);
+
     // A negative number in configuration is a typo, not a request for "unlimited" (that is null, and only Pro gets
     // it) — it reads as 0, the strictest limit, so a mistyped value fails closed instead of opening the gate.
     private int BaseLimit(QuotaKind kind) => Math.Max(0, kind switch

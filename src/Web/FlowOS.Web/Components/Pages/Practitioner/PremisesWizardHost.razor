@@ -89,7 +89,7 @@ else
             }
             else if (_step == 5)
             {
-                <PremisesStepFive @bind-HourPrice="_hourPrice" @bind-EveningPrice="_eveningPrice" @bind-Hours="_hours" @bind-FreeFor="_freeFor" @bind-Confirmation="_confirmation" @bind-FreeCancel="_freeCancel" />
+                <PremisesStepFive Quota="_quota" @bind-HourPrice="_hourPrice" @bind-EveningPrice="_eveningPrice" @bind-Hours="_hours" @bind-FreeFor="_freeFor" @bind-Confirmation="_confirmation" @bind-FreeCancel="_freeCancel" />
                 @if (_createFailed)
                 {
                     <div class="premises-create-error" role="alert">
@@ -239,6 +239,23 @@ else
 
             await ReadQuotaAsync(tenant);
             await ReadStudioRulesAsync(tenant);
+        }
+        else if (Mode == PremisesWizardMode.Space)
+        {
+            await ReadNewSpaceQuotaAsync();
+        }
+    }
+
+    // The «Новий простір» path has no tenant to count: the row is the free plan's limit and the one hall being created (board NewSpace5). A failed read is no row.
+    private async Task ReadNewSpaceQuotaAsync()
+    {
+        try
+        {
+            _quota = await Rentals.GetNewSpaceQuotaAsync(CancellationToken.None);
+        }
+        catch (Exception ex) when (ex is not OperationCanceledException)
+        {
+            _quota = null;
         }
     }
 
