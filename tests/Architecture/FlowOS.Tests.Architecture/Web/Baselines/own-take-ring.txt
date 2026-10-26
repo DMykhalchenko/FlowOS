@@ -1,4 +1,1 @@
 # path<TAB>count — a file may not exceed its count; when a count falls, lower it here in the same change.
-src/Web/FlowOS.Web/Components/Pages/Scheduling/EventWizardWhoStep.razor.css	1
-src/Web/FlowOS.Web/Components/Shared/TemplatesPanel.razor.css	1
-src/Web/FlowOS.Web/Components/Shared/WriteToBookedStep.razor.css	1
