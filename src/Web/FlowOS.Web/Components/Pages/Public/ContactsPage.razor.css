@@ -11,52 +11,93 @@
 }
 
 .ct-head {
-    margin-bottom: 28px;
+    margin-bottom: 14px;
+}
+
+/* Board Contacts: «FlowOS» eyebrow 11/700 caps, title 34, lead 15/1.5, then one ruled list of rows. */
+.ct-eyebrow {
+    margin: 6px 0 0;
+    font-size: 11px;
+    font-weight: 700;
+    letter-spacing: 0.12em;
+    text-transform: uppercase;
+    color: var(--sumi-2);
 }
 
 .ct-title {
     font-family: var(--display);
-    font-size: var(--text-2xl);
-    margin: 0 0 10px;
+    font-size: 34px;
+    font-weight: 600;
+    line-height: 1.05;
+    margin: 6px 0 0;
 }
 
 .ct-lead {
     color: var(--sumi-2);
-    line-height: 1.65;
-    margin: 0;
+    font-size: 15px;
+    line-height: 1.5;
+    margin: 8px 0 0;
     max-width: 60ch;
 }
 
 .ct-rows {
+    list-style: none;
     margin: 0 0 28px;
+    padding: 0;
+    border-top: 1px solid color-mix(in srgb, var(--sumi) 45%, transparent);
 }
 
 .ct-row {
-    display: grid;
-    grid-template-columns: 1fr;
-    gap: 2px;
-    padding: 12px 0;
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    min-height: 58px;
+    padding: 0;
     border-bottom: 1px solid var(--line-1);
 }
 
-@media (min-width: 600px) {
-    .ct-row {
-        grid-template-columns: 220px 1fr;
-        gap: 16px;
-        align-items: baseline;
-    }
+.ct-text {
+    flex: 1 1 0;
+    min-width: 0;
+}
+
+.ct-key,
+.ct-val,
+.ct-note {
+    display: block;
 }
 
 .ct-key {
-    color: var(--sumi-3);
-    font-size: var(--text-sm);
+    color: var(--sumi-2);
+    font-size: 12px;
 }
 
 .ct-val {
+    color: var(--sumi);
+    font-size: 16px;
+    font-weight: 600;
+    overflow-wrap: anywhere;
+}
+
+.ct-note {
     color: var(--sumi-2);
-    font-size: var(--text-sm);
-    line-height: 1.55;
-    margin: 0;
+    font-size: 12.5px;
+}
+
+.ct-action {
+    display: inline-flex;
+    align-items: center;
+    min-height: 44px;
+    color: var(--take-ink);
+    font-size: 14px;
+    font-weight: 700;
+    text-decoration: none;
+}
+
+@media (hover: hover) {
+    .ct-action:hover {
+        text-decoration: underline;
+    }
 }
 
 .ct-empty {

@@ -30,7 +30,7 @@ mechanism.
 
 ## Where the data comes from
 
-**Reuses `PricingCatalogueOptions.Merchant`** (`src/Web/FlowOS.Web/Pricing/PricingCatalogueOptions.cs`,
+**Reuses `PricingCatalogueOptions.Merchant`** (extended in #7595 with `SupportBot` and `FeedbackUrl`) (`src/Web/FlowOS.Web/Pricing/PricingCatalogueOptions.cs`,
 already registered in `Program.cs` with `ValidateOnStart`) rather than introducing a second
 configuration shape for the same six facts. This page does not read `Plans` — it has no prices to
 show — only `Merchant`. Two pages binding one options type is deliberate: the requisites are one
@@ -41,10 +41,15 @@ fact, not two, and a second binding would let them drift.
 Public-Marketing archetype — no admin chrome, no nav-dock (`page-canon.md` §1). Composes:
 
 - **Header** — h1 + one-line lead (a reachable human, not a form).
-- **Requisite rows** — the same definition-list shape as `/pricing`'s disclosure block: legal entity,
-  registration number, address, email, phone, support hours. Each row with no configured value is
-  **omitted**, never rendered empty (same rule as `/pricing` — an empty row reads to a reviewer as a
-  missing legal entity).
+- **Rows (board `Contacts`, #7595)** — one ruled list, in this order, each a label, a value, an optional note and,
+  when the row leads somewhere, its action on the right: **Підтримка** (the Telegram bot — `Merchant.SupportBot`,
+  action «Написати» → `https://t.me/<bot>`), **Пошта** (`Merchant.Email`, «Написати» → `mailto:`), **Відгук про FlowOS**
+  («Надіслати» → `Merchant.FeedbackUrl`, default `/feedback`; the one row that needs no configuration),
+  **Оператор платформи** (`LegalName · ЄДРПОУ RegistrationId`), **Адреса для листів** (`Address`). `Phone` and
+  `SupportHours` are not on the board; they stay as plain value rows after the address because the acquirer review
+  reads them here. Each row with no configured value is **omitted**, never rendered empty (same rule as `/pricing` —
+  an empty row reads to a reviewer as a missing legal entity). The header carries the «FlowOS» eyebrow, the title and
+  the lead that sends booking and payment questions to the space first.
 - **Legal links** — `/terms`, `/privacy` (mirrors `/pricing`'s legal nav; no new link pattern).
 
 Nothing bespoke: reuses the `.pr-row`/`.pr-key`/`.pr-val` definition-row primitives from
@@ -57,7 +62,7 @@ class names rather than sharing the file, since scoped CSS cannot cross componen
 |---|---|
 | `ready` (fully configured) | All six rows render |
 | `ready` (partial merchant data) | Rows with no value are **omitted**, never rendered empty |
-| `ready` (no merchant data at all) | The page still renders — header + an honest one-line note that
+| `ready` (no merchant data at all) | The page still renders — header + the feedback row + an honest one-line note that
 contact details are not yet published, same shape as `/pricing`'s no-catalogue state; never a page
 that looks broken or empty by accident |
 | `loading` / `error` | Not applicable — `IOptions<PricingCatalogueOptions>` is resolved synchronously

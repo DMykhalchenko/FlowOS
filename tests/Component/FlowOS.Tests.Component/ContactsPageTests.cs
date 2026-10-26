@@ -20,12 +20,14 @@ public sealed class ContactsPageTests : FlowOSTestContext
 
         var cut = Render<ContactsPage>();
 
-        Assert.Empty(cut.FindAll(".ct-row"));
+        // The feedback row leads inside the site, so it is the one row that needs no configuration.
+        Assert.Single(cut.FindAll(".ct-row"));
+        Assert.Equal("/feedback", cut.Find(".ct-row .ct-action").GetAttribute("href"));
         Assert.Single(cut.FindAll(".ct-empty"));
     }
 
     [Fact]
-    public void WithFullMerchantData_RendersAllSixRows()
+    public void WithFullMerchantData_RendersEveryRow_InTheBoardsOrder()
     {
         WireUp(new PricingCatalogueOptions
         {
@@ -37,15 +39,21 @@ public sealed class ContactsPageTests : FlowOSTestContext
                 Email = "hello@flowos.in.ua",
                 Phone = "+380000000000",
                 SupportHours = "Пн–Пт, 10:00–18:00",
+                SupportBot = "@flowos_support_bot",
             },
         });
 
         var cut = Render<ContactsPage>();
 
-        Assert.Equal(6, cut.FindAll(".ct-row").Count);
+        // Board Contacts: support bot, mail, feedback, operator, address — then the two plain rows.
+        Assert.Equal(7, cut.FindAll(".ct-row").Count);
         Assert.Empty(cut.FindAll(".ct-empty"));
-        Assert.Contains("ФОП Тестовий Т. Т.", cut.Markup);
-        Assert.Contains("hello@flowos.in.ua", cut.Markup);
+        Assert.Equal(
+            ["Support", "Email", "Feedback about FlowOS", "Platform operator", "Mailing address", "Phone", "Support hours"],
+            cut.FindAll(".ct-key").Select(k => k.TextContent));
+        Assert.Equal("ФОП Тестовий Т. Т. · Reg. no. 1234567890", cut.FindAll(".ct-val")[3].TextContent);
+        Assert.Equal("https://t.me/flowos_support_bot", cut.FindAll(".ct-action")[0].GetAttribute("href"));
+        Assert.Equal("mailto:hello@flowos.in.ua", cut.FindAll(".ct-action")[1].GetAttribute("href"));
     }
 
     // The row count must track the value count, not the field count: a page that always rendered six
@@ -64,8 +72,27 @@ public sealed class ContactsPageTests : FlowOSTestContext
 
         var cut = Render<ContactsPage>();
 
-        Assert.Equal(2, cut.FindAll(".ct-row").Count);
+        Assert.Equal(3, cut.FindAll(".ct-row").Count);
         Assert.DoesNotContain(cut.FindAll(".ct-val"), v => string.IsNullOrWhiteSpace(v.TextContent));
+    }
+
+    // #7595 DoD — «/pricing and /contacts read the same object»: one value in the options reaches both
+    // pages, so a requisite edited in configuration cannot differ between them.
+    [Fact]
+    public void PricingAndContacts_ShowTheSameMerchantValues()
+    {
+        WireUp(new PricingCatalogueOptions
+        {
+            Merchant = new PricingMerchantOptions { LegalName = "ФОП Єдине Джерело", Email = "one@flowos.in.ua" },
+        });
+
+        var contacts = Render<ContactsPage>().Markup;
+        var pricing = Render<PricingPage>().Markup;
+
+        Assert.Contains("ФОП Єдине Джерело", contacts);
+        Assert.Contains("ФОП Єдине Джерело", pricing);
+        Assert.Contains("one@flowos.in.ua", contacts);
+        Assert.Contains("one@flowos.in.ua", pricing);
     }
 
     [Fact]
