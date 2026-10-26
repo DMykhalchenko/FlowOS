@@ -80,6 +80,19 @@ public sealed class WalkInPaymentClientWalkInWithBookingTests
         await h.Orders.DidNotReceive().FindBySubjectRefAsync(h.Tenant, WalkInPaymentOrderId.For(h.PartId), Arg.Any<CancellationToken>());
     }
 
+    // #7480 — a practitioner's class in a rented hall is booked by the person's own actor: the match must find that booking, or the
+    // person would owe a second order beside the booking's.
+    [Fact]
+    public async Task TheRostersOwedRead_ForAWalkInWhoHoldsARentedHallBooking_AsksTheBookingsOrder()
+    {
+        var h = new Harness(withBooking: true, rentedActor: true);
+
+        await h.Client.GetRosterAsync(h.SlotId, [h.PartId], h.Conductor, CancellationToken.None);
+
+        await h.Orders.Received().FindBySubjectRefAsync(h.Tenant, BookingPaymentOrderId.For(h.BookingId), Arg.Any<CancellationToken>());
+        await h.Orders.DidNotReceive().FindBySubjectRefAsync(h.Tenant, WalkInPaymentOrderId.For(h.PartId), Arg.Any<CancellationToken>());
+    }
+
     [Fact]
     public async Task TheRostersOwedRead_ForAWalkInWithNoBooking_AsksThePartsOrder()
     {
@@ -100,7 +113,7 @@ public sealed class WalkInPaymentClientWalkInWithBookingTests
         public IOrderRepository Orders { get; } = Substitute.For<IOrderRepository>();
         public WalkInPaymentClient Client { get; }
 
-        public Harness(bool withBooking, bool bookingCancelled = false)
+        public Harness(bool withBooking, bool bookingCancelled = false, bool rentedActor = false)
         {
             var start = DateTimeOffset.UtcNow.AddMinutes(-10);
             var slot = ScheduleSlot.CreateHistoricalFixture(
@@ -111,13 +124,27 @@ public sealed class WalkInPaymentClientWalkInWithBookingTests
             var clientId = Guid.NewGuid();
             var host = TrustSubjectRef.From(Conductor);
             var occurrence = ActOccurrence.OpenOnSchedule(Tenant, new AttendanceSlotId(SlotId), host, start.AddHours(1));
-            var surrogate = TrustSubjectRef.From(Tenant, new AttendanceClientId(clientId));
+            var surrogate = rentedActor
+                ? TrustSubjectRef.From(PlatformActorId.New())
+                : TrustSubjectRef.From(Tenant, new AttendanceClientId(clientId));
             occurrence.RecordStudentPresent(surrogate, host, CommitKind.WalkIn);
             PartId = occurrence.Parts.Single(p => p.Subject == surrogate).Id.Value;
 
             var bookings = Substitute.For<IBookingRepository>();
             var held = new List<Booking>();
-            if (withBooking)
+            if (withBooking && rentedActor)
+            {
+                var rented = Booking.CreateForActorOnTenantSlot(
+                    PlatformActorId.From(surrogate.Opaque), Tenant, new BookingSlotId(SlotId), slotOwnerIsPractitioner: true,
+                    bookerIsSlotInstructor: false, slotStatusIsBookingOpen: true,
+                    slotStartUtc: new DateTimeOffset(2030, 1, 7, 10, 0, 0, TimeSpan.Zero),
+                    nowUtc: new DateTimeOffset(2030, 1, 5, 10, 0, 0, TimeSpan.Zero));
+                rented.Confirm(remainingCapacity: 5, duplicateActiveBooking: false);
+                BookingId = rented.Id.Value;
+                bookings.FindAsync(rented.Id, Tenant, Arg.Any<CancellationToken>()).Returns(rented);
+                held.Add(rented);
+            }
+            else if (withBooking)
             {
                 var booking = Booking.CreateForWalkIn(
                     Tenant, new BookingClientId(clientId), new BookingSlotId(SlotId), tenantSuspended: false, bookerIsSlotInstructor: false,
@@ -152,6 +179,7 @@ public sealed class WalkInPaymentClientWalkInWithBookingTests
                 .AddSingleton(Substitute.For<IHallRepository>())
                 .AddScoped<GetEventDetailHandler>()
                 .AddSingleton(hosts)
+                .AddSingleton(Substitute.For<FlowOS.Web.CRM.ICrmAdminClient>())
                 .AddSingleton(bookings)
                 .AddSingleton(occurrences)
                 .AddSingleton(Orders)

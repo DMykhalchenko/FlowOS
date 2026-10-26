@@ -27,12 +27,22 @@ public sealed class WalkInBookingMatchTests
     [Fact]
     public void AClientThatCannotBeResolved_MatchesNothing_NotTheFirstBooking()
     {
-        Assert.Null(WalkInBookingMatch.BookingIdFor([new ConfirmedSlotBooking(Guid.NewGuid(), Guid.NewGuid())], clientId: null));
+        Assert.Null(WalkInBookingMatch.BookingIdFor([new ConfirmedSlotBooking(Guid.NewGuid(), Guid.NewGuid())], personId: null));
     }
 
     [Fact]
     public void NoBookings_MatchNothing()
     {
         Assert.Null(WalkInBookingMatch.BookingIdFor([], Guid.NewGuid()));
+    }
+
+    // #7480 — the key is the id the booking is held by: for a practitioner's class in a rented hall that is the actor.
+    [Fact]
+    public void TheRentedHallBookingOfTheSameActor_IsFound()
+    {
+        var actor = Guid.NewGuid();
+        var booking = Guid.NewGuid();
+
+        Assert.Equal(booking, WalkInBookingMatch.BookingIdFor([new ConfirmedSlotBooking(booking, actor)], actor));
     }
 }
