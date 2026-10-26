@@ -35,9 +35,7 @@ public sealed record BookingStudentNoteSet(
     // The export reads the text (right of access); a clearing says «cleared».
     public void Describe(IPersonalDataWriter writer) =>
         writer.About(
-                  TenantIdOrNull.HasValue
-                      ? PersonalDataSubject.Client(TenantIdOrNull.Value, Subject.Id)
-                      : PersonalDataSubject.Actor(Subject.AsPlatformActorId()),
+                  Subject.ToPersonalDataSubject(TenantIdOrNull),
                   "booking.student_note")
               .Field("booking_id", BookingId.Value.ToString())
               .Field("slot_id", SlotId.Value.ToString())

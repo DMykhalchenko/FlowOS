@@ -6,6 +6,7 @@ using FlowOS.Modules.Attendance.Application.Commands;
 using FlowOS.Modules.Attendance.Application.Queries;
 using FlowOS.Modules.Attendance.Domain.ValueObjects;
 using FlowOS.Modules.Booking.Application.Queries;
+using BookingSubjectKind = FlowOS.Modules.Booking.Domain.ValueObjects.BookingSubjectKind;
 using FlowOS.Modules.Scheduling.Application.Queries;
 using FlowOS.Modules.Scheduling.Domain.ValueObjects;
 using FlowOS.Web.Booking;
@@ -771,6 +772,15 @@ public sealed class AttendanceAdminClient : IAttendanceAdminClient
 
         foreach (var booking in bookings.Where(b => b.Status == "Confirmed"))
         {
+            // #7480 — a practitioner's class in a rented hall is booked by the student's own actor under this tenant: the
+            // actor IS the trust subject, there is no studio Client to resolve (booking.ClientId throws), and the studio
+            // gets no name for a person it holds no CRM record of — the leader reads the people on their own surfaces.
+            if (booking.SubjectKind == BookingSubjectKind.PlatformActor)
+            {
+                linked.Add((Guid.Empty, booking.SubjectId, string.Empty, booking.Id, booking.OnlineJoinedAtUtc));
+                continue;
+            }
+
             var client = await _crmClient.GetClientAsync(tenantId, booking.ClientId, cancellationToken).ConfigureAwait(false);
             if (client is null)
             {
