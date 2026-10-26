@@ -350,6 +350,8 @@ section is the hero that ruling produces. `component-canon.md` §3a governs the 
 > rather than ghost text keys, so all three read as keys and differ in colour only. The owner chose the
 > material from a three-way mock (nav-dock `--dock`, a denser frost, and this lighter frost).
 
+**Retired (#8569, owner 2026-10-26):** the three keys below no longer exist in code — the `lp-final` block that carried them was removed, and the first screen has its own keys (next section). Kept as the record of the #6672 ruling.
+
 | Element | Class | Label (uk / neutral) | Destination |
 |---|---|---|---|
 | Primary, filled (§3a) | `.lp-btn .lp-btn-fill .lp-btn-lg` + trailing chevron | «Почати викладати» / "Start teaching" (`Home.HeroPrimary`) | `/account/sign-in?mode=register&intent=teach` |
@@ -401,7 +403,7 @@ still uses them.
 
 The first screen is `LandingHero` (1440) / `LandingPhoneHero` (390). It **supersedes the #4002 triptych and the #6672 hero
 router for the first screen only** — D35 (2026-10-13) is the later ruling than #6670/#6693 (2026-09-30). The closing
-block keeps the #6672 router (`Home.HeroPrimary` + `Home.RoleEntry*`).
+block that kept the #6672 router was removed in #8569; the landing ends with the trust block's closing card.
 
 | Element | Class | Source |
 |---|---|---|
