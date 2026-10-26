@@ -129,6 +129,7 @@ public sealed class DomainErrorLocalizerTests
     [InlineData(DomainErrorCodes.Booking.WaitlistNotOfferedForIndividual, 422)]
     [InlineData(DomainErrorCodes.Booking.InvalidWaitlistTransition, 422)]
     [InlineData(DomainErrorCodes.Crm.ClientNotFound, 404)]
+    [InlineData(DomainErrorCodes.Crm.ClientDuplicate, 409)]
     [InlineData(DomainErrorCodes.Schedule.SlotNotFound, 404)]
     [InlineData(DomainErrorCodes.Booking.ClassIsFull, 422)]
     [InlineData(DomainErrorCodes.Booking.CancellationWindowExpired, 422)]

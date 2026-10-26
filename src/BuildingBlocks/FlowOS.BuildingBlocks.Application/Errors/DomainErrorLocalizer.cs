@@ -172,6 +172,7 @@ public static class DomainErrorLocalizer
         [DomainErrorCodes.Crm.ClientPhoneInvalid] = "Номер телефону клієнта недійсний.",
         [DomainErrorCodes.Crm.ClientBlocked] = "Клієнта заблоковано, тому його не можна деактивувати.",
         [DomainErrorCodes.Crm.ClientNotFound] = "Клієнта не знайдено.",
+        [DomainErrorCodes.Crm.ClientDuplicate] = "Клієнт із такою електронною адресою вже є.",
 
         [DomainErrorCodes.Attendance.InvalidStateTransition] = "Цю дію з відвідуваністю зараз не можна виконати.",
 
@@ -545,6 +546,7 @@ public static class DomainErrorLocalizer
         [DomainErrorCodes.Crm.ClientPhoneInvalid] = "Client phone number is not valid.",
         [DomainErrorCodes.Crm.ClientBlocked] = "Client is blocked and cannot be inactivated.",
         [DomainErrorCodes.Crm.ClientNotFound] = "Client not found.",
+        [DomainErrorCodes.Crm.ClientDuplicate] = "A client with this email address already exists.",
 
         [DomainErrorCodes.Attendance.InvalidStateTransition] = "Invalid attendance state transition.",
 
@@ -811,6 +813,7 @@ public static class DomainErrorLocalizer
         DomainErrorCodes.Tenant.BookingNotOpen => 403,
         DomainErrorCodes.Booking.NotFound => 404,
         DomainErrorCodes.Crm.ClientNotFound => 404,
+        DomainErrorCodes.Crm.ClientDuplicate => 409,
         DomainErrorCodes.Schedule.SlotNotFound => 404,
         DomainErrorCodes.Membership.NotFound => 404,
         DomainErrorCodes.Membership.PlanNotFound => 404,
