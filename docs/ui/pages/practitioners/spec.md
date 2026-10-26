@@ -248,9 +248,7 @@ whose switcher has three cells and whose entry is a card, not a row. Everything 
 states, the epilogue and the URL keeps holding unless this section says otherwise.
 
 **Switcher.** `Усі · Викладачі · Простори` (`role="tablist"`, the board's pill). `?feed=` is absent for «Усі» (the default, the canonical
-URL), `teachers` or `studios`; `?feed=studios` keeps meaning what it meant. A cell carries a count on the board (171 / 77). **No count is
-drawn**: neither list has a total read (*Result count*), and a number that means «loaded so far» would be a wrong number. Revisit with a
-total-count read; tracked separately.
+URL), `teachers` or `studios`; `?feed=studios` keeps meaning what it meant. A cell carries a count on the board (171 / 77), and since #8389 the page draws it: «Викладачі» and «Простори» show the total of their list for the **city alone**, read by `IDiscoverClient.CountPractitionersAsync` and `IPublicStudioDirectoryClient.CountListableStudiosAsync` — the same reads the lists use, unwindowed, so the number and the list cannot differ. **No number is drawn** when a chip is on (it narrows the window already read), when the name search, a discipline or an amenity narrows a list, or when the read fails (D52-S5: no data → hide); «Усі» carries none, as on the board. A number that means «loaded so far» is never drawn.
 
 **Card = the head of `/p` or `/s`** (D36-P2/P3): a dark cover, a round avatar (teacher) or a square sign (space) over it, the eyebrow
 (`Викладач · місто · N років` / `Студія · район`), the name, the disciplines, then **up to two nearest classes** and the key row
