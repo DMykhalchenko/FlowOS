@@ -451,3 +451,10 @@
 .pd-filterbar {
     max-width: 640px;
 }
+
+/* The count beside a switcher cell (board: «Викладачі 171»): the label's weight steps down, not the size. */
+.pd-tab-count {
+    margin-left: 6px;
+    color: var(--sumi-2);
+    font-weight: 500;
+}
