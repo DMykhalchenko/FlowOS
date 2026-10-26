@@ -41,77 +41,35 @@ is authorization, not a facet, so there is no shell in the Стрічка ring t
 
 ## Component inventory
 
-Canon vocabulary ([`../../../component-canon.md`](../../../component-canon.md)): **Header** · a
-**segmented status control** — `FlowSegmented` (`Components/Shared/FlowSegmented.razor`,
-TRC-UI-CONTROLS-001; the state-as-moving-line default treatment, not `Filled`, which is the §4a
-form-field variant), reused here as read-only navigation rather than a form field — · flat divided rows ·
-two plain action
-keys per row on the unanswered filter only (no **Form** — unlike the privacy queue's resolve step, neither
-action here takes free text). No **Plate**, no card-fills, no filter *pills* (a pill-per-value toggle set
-is a different control), no Inspector, no table.
+Canon vocabulary ([`../../../component-canon.md`](../../../component-canon.md)): **Header** · a **search pill** · four
+**chips** (a set of states each) · flat divided rows that select a lead · the **lead panel** (the board's glass desktop
+panel, D52-L2) with its steps and two keys. No card-fills, no table, no filter pills that combine, no Inspector.
 
-- **Header** — «Ліди» + a muted count line scoped to the active filter: «N неопрацьованих» ·
-  «N відповіли» · «N пропущено».
-- **Status filter — segmented, three options, single-select: Неопрацьовані (default) · Відповіли ·
-  Пропущено.** Not a multi-toggle filter-pill row (there is nothing to combine — a lead is in exactly one
-  of the three states) and not two always-visible sections like the privacy queue's «Відкриті»/«Закриті»:
-  a resolved lead is history an operator occasionally checks, not standing work competing for the same
-  screen space as the open queue, so it stays a deliberate switch rather than permanent scroll weight.
-  Switching filter re-queries; it does not client-side filter an already-loaded list (see *Behaviour*).
-- **One section per filter.** Unanswered has no legal deadline to audit against (see *Purpose*), so there
-  is still no overdue treatment and no compliance reasoning tying the three views together — they are
-  three independent bounded lists, not open/closed halves of one obligation.
-- **Flat divided rows**, hairline `--line` divider, no card border, no `flow-panel`.
-- **Age line** — «3 дні» since submission on the unanswered filter. The two resolved filters show a
-  resolution line instead (below) — age-since-submission stops being the operative fact once a lead is
-  closed.
+- **Header** — the eyebrow «Звʼязок» and the title «Ліди» (32 px). There is no count line: the counts live on the chips.
+- **Chips, single-select: Нові · У роботі · Створено · Не зараз** (`PlatformLeads`). A chip is a set of states, not a state
+  (below). Нові, У роботі and Створено carry the count of their set; Не зараз, the archive of closed leads, carries none, as
+  the board draws it. **Every chip is loaded together** (four `GetByStatesAsync` reads and the cities), so the counts are real
+  and a switch is not a re-query; the search pill narrows the active chip's loaded list.
+- **Flat divided rows**, hairline `--line` divider, no card border. A row is a button: it selects the lead the panel shows.
+- **The panel** — at ≥1100 px beside the list, always on, showing the picked lead or else the first row (as the board draws it).
+  Below 1100 px the board draws nothing, so the panel is **master–detail**: picking a row replaces the list with the panel
+  and a «До лідів» back control top-left; nothing opens by itself on a phone.
 
 ### The list by the board — layer 3/3 of #7575 (DEC-312, DEC-323)
 
 Board `canvas/PlatformLeads.html`. The rows below were written before the board; where they differ, the board wins and this section says how.
 
-- **Header:** the eyebrow «Звʼязок» above the title «Ліди» (32 px), the count line, the segmented filter, then the search pill «Назва, місто» — it narrows the list already loaded by a name or a city and does not re-query.
+- **Header:** the eyebrow «Звʼязок» above the title «Ліди» (32 px), then the search pill «Назва, місто» — it narrows the list already loaded by a name or a city and does not re-query — and the chips.
 - **Four columns** from 640 px (`1.4fr .9fr .6fr 1fr`, a column header row): **Хто · де** — the space's name, and under it «власник / викладач / учень хоче простір · Місто» (`ConversionLead.SpaceName` and `Role`); **Контакт** — «телефон» or «Telegram» and the **mask** under it (`••• 54 10`, `@k•••a`); **Коли** — «сьогодні», «вчора», «8 жовт.», or the month's name from 90 days; **Стан** — a dot and «нова / звʼязалися / показали запис / простір створено / не зараз».
 - **Narrow (< 640 px):** two lines — who · state, contact · when — the same four facts; the board draws the desktop only, so the phone layout is this stacking of the same cells, nothing new.
-- **The full contact is never in the list** (the key «Показати контакт» and its audit entry are #7588). A lead from the earlier form has no role and no mask: its row shows its city and practice, «e-mail» and the address, as before.
+- **The full contact is never in the list** (the key «Показати контакт» and its audit entry are in the panel). A lead from the earlier form has no role and no mask: its row shows its city and practice, «e-mail» and the address, as before.
 - **The footnote** under the list is the board's: the contact is kept only for open applications and closed ones are anonymised.
-- **Until #7588's second layer** the unanswered filter keeps the two plain keys under each row; the chips «Нові / У роботі / Створено / Не зараз», the lead panel with its steps, the key and «Заявки за містами · 90 днів» replace the segmented filter and the keys there.
 
-### Row anatomy
+### Row anatomy — retired (#7588 layer 2/2)
 
-**Unanswered (default filter) — unchanged from #4076:**
-
-```
-[ Оксана Ковальчук · Львів · йога        3 дні   oksana@example.com   Відповіли  Пропустити ]
-[ Ігор Бондар · Одеса                    9 днів  (без дисципліни)     igor@example.com  …    ]
-```
-
-**Відповіли / Пропущено (#5982) — no actions, a resolution line replaces the age line:**
-
-```
-[ Оксана Ковальчук · Львів · йога                oksana@example.com                          ]
-[ Відповіли: Даніло · 3 вересня                                                               ]
-```
-
-- **Name + city (+ discipline if given)** on the first line — what an operator needs to judge the lead
-  before opening their inbox. Discipline is omitted when the lead didn't give one, not shown as an empty
-  field.
-- **Email is load-bearing**, same rule as the privacy queue's subject line — it is the one thing that
-  says who to write back to. Never truncated; wraps under 640px.
-- **Two row-level actions, not a form, on the unanswered filter.** «Відповіли» (primary) and
-  «Пропустити» (secondary) act immediately — there is no note field, unlike the privacy queue's
-  rejection reason, because neither action here owes the lead an explanation the way refusing a GDPR
-  request does. A confirmation the operator can undo by mistake is the wrong trade for a two-key row;
-  there is nothing to type.
-- **A resolved row offers no action.** `ConversionLead.Resolve` refuses a second resolution
-  (`conversion.lead_already_resolved`) exactly like `PrivacyRequest`, so offering one here would be an
-  action that always fails — same reasoning as the privacy queue's terminal-row rule.
-- **Resolution line — who and when, not a free-text note.** «Відповіли: Даніло · 3 вересня» /
-  «Пропустили: Даніло · 3 вересня», sourced from `ResolvedBy`/`ResolvedAtUtc`. The plural past tense
-  matches the row actions above it (`ConversionLeadQueue.Answered`/`Dismiss`) precisely because Ukrainian
-  plural past does not inflect for the operator's gender — the same reason those two buttons already use
-  it. There is still no note on dismiss (see *Discrepancies*) — this line states the fact of resolution,
-  not a reason for it.
+The #4076 / #5982 rows (the age line, the resolution line «Відповіли: …», the two keys «Відповіли» and «Пропустити» under each
+row, the segmented Неопрацьовані / Відповіли / Пропущено) are replaced by the list and the panel above. **Who closed a lead
+and when is no longer in the list** — the board draws none; it stays in the audit log (`platform.conversion_leads.*`).
 
 ## Required states
 
@@ -130,27 +88,24 @@ Board `canvas/PlatformLeads.html`. The rows below were written before the board;
 
 ## Behaviour
 
-- **Data** — `GetConversionLeadsByStatusQuery(status)`, one query parameterized by the active filter's
-  `ConversionLeadStatus`, replacing the #4076 unanswered-only `GetUnansweredConversionLeadsQuery` (that
-  query is retired, not kept alongside — one query, one filter, is the whole read surface). One page, no
-  pagination, bounded at 200 per status — a public form is rare enough that this is the whole surface at
-  any given filter (mirrors the privacy queue's bound).
-- **Ordering** — unanswered stays oldest-first (a visitor waiting longest is worked first, unchanged from
-  #4076). Відповіли/Пропущено sort **newest-resolved-first** — history is read backwards from "what did
-  we just do," the opposite question from the open queue's "what's waited longest."
-- **Responsive** — one column at every width; the email drops to its own line under 640px. Actions are
-  ≥44px hit areas.
-- **Switching filter** re-fetches (a fresh `GetConversionLeadsByStatusQuery` call), it does not filter an
-  already-loaded unanswered list client-side — the three lists are bounded independently and none of them
-  is a superset of another.
-- **After acting on the unanswered filter**, the row leaves *that* list — it does not animate into the
-  Відповіли/Пропущено view; an operator who wants to see it moves the filter there themselves. No toast:
-  the row disappearing *is* the feedback, and it is where the operator is already looking (unchanged from
-  #4076).
+- **Data** — `GetConversionLeadsInStatesQuery` per chip (the four sets above) and `GetConversionLeadCitiesQuery`; each set is
+  bounded at 200. The cities are a decoration: a failed read leaves the list and drops the line.
+- **Ordering** — open sets oldest-submitted first (a visitor waiting longest is worked first); closed ones newest-resolved first.
+- **Acting on a lead** — a step is a row of the panel and is **offered only where the domain would accept it**, so it never leads to
+  `conversion.lead_step_out_of_order`: «Звʼязалися» on a new lead; «Перенесли розклад» and «Показали запис і оплату» on an
+  answered one (the schedule mark once, optional); «Простір створено» on a lead with the booking shown. «Не зараз» is allowed
+  from any open state. A closed lead offers nothing and the panel says why. **After a step the lead goes where its new state is
+  and the panel stays on it**, so the operator walks the steps without hunting for the row. There is no toast and no confirmation:
+  the row moving is the feedback (the board draws neither).
+- **«Показати контакт»** is enabled for an open lead that kept a contact; it asks `RevealConversionLeadContactHandler` (the audit
+  entry is written in the same save) and shows the full value **in the panel only, for that lead only**, in the place of the
+  mask; picking another row, switching a chip or any reload hides it. A lead from the earlier form shows its address already and
+  has no key.
+- **The clock in the panel's eyebrow** («сьогодні 11:20») is in the platform's zone, `Tenant.DefaultTimeZoneId`.
 
 ## States, steps, the contact key (#7588, DEC-323)
 
-**Domain and application — built (layer 1/2).** The page layer (layer 2/2) wires the board `PlatformLeads` onto it.
+**Domain and application — built (layer 1/2); the page is layer 2/2.**
 
 - **Five states**, `ConversionLeadStatus`: `Unanswered` «нова», `Answered` «звʼязалися», `BookingShown` «показали запис»,
   `SpaceCreated` «простір створено», `Dismissed` «не зараз». The first three are **open**, the last two **closed**. The board's
