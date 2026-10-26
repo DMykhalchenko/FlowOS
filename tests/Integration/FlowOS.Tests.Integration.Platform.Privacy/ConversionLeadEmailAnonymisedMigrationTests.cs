@@ -8,7 +8,7 @@ using Xunit;
 
 namespace FlowOS.Tests.Integration.Platform.Privacy;
 
-// #7588 3/3 (DEC-323) — the address of a lead from the earlier form goes when the lead closes. The migration blanks it for a
+// #7588 3/3 (DEC-323) — the address and the person's name of a lead from the earlier form go when the lead closes. The migration blanks it for a
 // lead that was already closed. Only PROVEN against rows that predate the migration, which a test on an empty database
 // cannot exercise — same shape as ConversionLeadStepsMigrationTests.
 [Trait("Category", "RequiresContainer")]
@@ -38,18 +38,20 @@ public sealed class ConversionLeadEmailAnonymisedMigrationTests(SharedPostgresCo
         var spaceCreated = Guid.NewGuid();
         var answered = Guid.NewGuid();
         var unanswered = Guid.NewGuid();
+        var boardForm = Guid.NewGuid();
 
         await using (var ctx = Db())
             await ctx.GetService<IMigrator>().MigrateAsync(Before);
 
         await ExecuteAsync($"""
             INSERT INTO platform.conversion_leads
-                (id, space_name, email, city, submitted_at_utc, status)
+                (id, space_name, email, role, city, submitted_at_utc, status)
             VALUES
-                ('{dismissed}', 'Оксана', 'closed1@example.com', 'Київ', now(), 'Dismissed'),
-                ('{spaceCreated}', 'Марія', 'closed2@example.com', 'Львів', now(), 'SpaceCreated'),
-                ('{answered}', 'Ірина', 'working@example.com', 'Одеса', now(), 'Answered'),
-                ('{unanswered}', 'Олена', 'new@example.com', 'Харків', now(), 'Unanswered');
+                ('{dismissed}', 'Оксана', 'closed1@example.com', NULL, 'Київ', now(), 'Dismissed'),
+                ('{spaceCreated}', 'Марія', 'closed2@example.com', NULL, 'Львів', now(), 'SpaceCreated'),
+                ('{answered}', 'Ірина', 'working@example.com', NULL, 'Одеса', now(), 'Answered'),
+                ('{unanswered}', 'Олена', 'new@example.com', NULL, 'Харків', now(), 'Unanswered'),
+                ('{boardForm}', 'Студія «Кора»', NULL, 'Owner', 'Ужгород', now(), 'Dismissed');
             """);
 
         await using (var ctx = Db())
@@ -59,6 +61,11 @@ public sealed class ConversionLeadEmailAnonymisedMigrationTests(SharedPostgresCo
         Assert.Null(await ReadEmailAsync(spaceCreated));
         Assert.Equal("working@example.com", await ReadEmailAsync(answered));
         Assert.Equal("new@example.com", await ReadEmailAsync(unanswered));
+
+        Assert.Equal("", await ReadNameAsync(dismissed));
+        Assert.Equal("", await ReadNameAsync(spaceCreated));
+        Assert.Equal("Ірина", await ReadNameAsync(answered));
+        Assert.Equal("Студія «Кора»", await ReadNameAsync(boardForm));
     }
 
     private async Task ExecuteAsync(string sql)
@@ -67,6 +74,15 @@ public sealed class ConversionLeadEmailAnonymisedMigrationTests(SharedPostgresCo
         await connection.OpenAsync();
         await using var command = new NpgsqlCommand(sql, connection);
         await command.ExecuteNonQueryAsync();
+    }
+
+    private async Task<string?> ReadNameAsync(Guid id)
+    {
+        await using var connection = new NpgsqlConnection(_connectionString);
+        await connection.OpenAsync();
+        await using var command = new NpgsqlCommand("SELECT space_name FROM platform.conversion_leads WHERE id = @id", connection);
+        command.Parameters.AddWithValue("id", id);
+        return (string?)await command.ExecuteScalarAsync();
     }
 
     private async Task<string?> ReadEmailAsync(Guid id)

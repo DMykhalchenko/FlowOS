@@ -128,7 +128,9 @@ and when is no longer in the list** — the board draws none; it stays in the au
   one arrives, is a new decision.
 - **«Заявки за містами · 90 днів»** is `GetConversionLeadCitiesQuery`: every application of the last 90 days, whatever its state,
   grouped on `lower(city)` (so «Київ» and «київ» are one), most first, at most 20.
-- **The e-mail of a lead from the earlier form is anonymised with the contact** (owner 2026-10-26, #7588 3/3; DEC-323 item 3): closing the lead clears `Email` in the same change, and the migration `ConversionLeadEmailAnonymised` blanks it for leads closed before. An open lead keeps it, and its row shows the address as before. The **name** of a lead from the earlier form (a person's own name, kept in `SpaceName`) is not part of that ruling.
+- **The e-mail and the name of a lead from the earlier form are anonymised with the contact** (owner 2026-10-26, #7588 3/3; DEC-323 item 3): closing the lead clears `Email` and — for a lead with no `Role`, where `SpaceName` holds a person's own name — blanks `SpaceName` in the same change; the migrations `ConversionLeadEmailAnonymised` and `ConversionLeadNameAnonymised` do the same for leads closed before. A lead from the board's form keeps its `SpaceName` (a space's name). An open lead keeps both, and its row shows them as before; a closed one shows an empty name — nothing is drawn for it on the board.
+- **The limit of that anonymising, stated (owner 2026-10-26):** the address of a lead from the earlier form is also in the outbox payload of `ConversionLeadCaptured` and in the parameters of the administrators' notification row, and closing the lead does not erase either. The outbox is not rewritten (an immutable log). The earlier form is removed with the release flag `Release.Conversion.OwnerRequest` (`docs/process/feature-flags.md`), after which no new copy appears.
+- **Dedupe after closing:** a closed lead no longer holds an address or a contact, so the `(email, city)` and `(contact, city)` lookups do not see it; a repeated application becomes a new lead. That is intended: a closed lead is closed.
 
 ## Discrepancies / backlog
 
