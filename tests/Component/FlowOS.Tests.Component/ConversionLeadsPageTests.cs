@@ -161,6 +161,21 @@ public sealed class ConversionLeadsPageTests : FlowOSTestContext
             return Task.FromResult<IReadOnlyList<ConversionLeadQueueRow>>([.. ByStatus[status]]);
         }
 
+        public Task<IReadOnlyList<ConversionLeadQueueRow>> GetByStatesAsync(
+            IReadOnlyCollection<ConversionLeadStatus> statuses, CancellationToken cancellationToken)
+            => Task.FromResult<IReadOnlyList<ConversionLeadQueueRow>>([.. statuses.SelectMany(s => ByStatus.GetValueOrDefault(s) ?? [])]);
+
+        public Task<ConversionLeadResult> AdvanceAsync(
+            Guid leadId, ConversionLeadStep step, OperatorContext @operator, CancellationToken cancellationToken)
+            => Task.FromResult(ConversionLeadResult.Ok());
+
+        public Task<ConversionLeadRevealResult> RevealContactAsync(
+            Guid leadId, OperatorContext @operator, CancellationToken cancellationToken)
+            => Task.FromResult(ConversionLeadRevealResult.Fail("conversion.contact_not_kept"));
+
+        public Task<IReadOnlyList<ConversionLeadCityCount>> GetCitiesAsync(CancellationToken cancellationToken)
+            => Task.FromResult<IReadOnlyList<ConversionLeadCityCount>>([]);
+
         public Task<ConversionLeadResult> ResolveAsync(
             Guid leadId, bool answered, OperatorContext @operator, CancellationToken cancellationToken)
         {

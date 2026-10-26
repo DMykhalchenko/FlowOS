@@ -137,6 +137,32 @@ is a different control), no Inspector, no table.
   the row disappearing *is* the feedback, and it is where the operator is already looking (unchanged from
   #4076).
 
+## States, steps, the contact key (#7588, DEC-323)
+
+**Domain and application — built (layer 1/2).** The page layer (layer 2/2) wires the board `PlatformLeads` onto it.
+
+- **Five states**, `ConversionLeadStatus`: `Unanswered` «нова», `Answered` «звʼязалися», `BookingShown` «показали запис»,
+  `SpaceCreated` «простір створено», `Dismissed` «не зараз». The first three are **open**, the last two **closed**. The board's
+  chips are sets: **Нові** = Unanswered · **У роботі** = Answered + BookingShown · **Створено** = SpaceCreated · **Не зараз** =
+  Dismissed (`GetConversionLeadsInStatesQuery`; open sets oldest-submitted first, closed ones newest-resolved first).
+  `Answered` used to be terminal («Відповіли»): an old row in it now reads as «звʼязалися», answered and not closed.
+- **Steps in the panel**, in order, none skipped: Заявка → Звʼязалися (`Answer`) → Перенесли розклад (`MarkScheduleMoved`, a mark
+  on `Answered`, recorded once, optional — a booking may follow without it) → Показали запис і оплату (`ShowBooking`) → Простір
+  створено (`CloseWithSpace`). «Не зараз» (`Dismiss`) is allowed from any open state. A closed lead refuses every step
+  (`conversion.lead_already_resolved`); a step out of order is `conversion.lead_step_out_of_order`. Every step writes one operator
+  audit entry (`platform.conversion_leads.*`).
+- **The contact is not in the list.** `ConversionLeadQueueItem.MaskedContact` is `••• 54 10` for a phone, `@k•••a` for a handle;
+  null for a closed lead and for a lead from the earlier form. **«Показати контакт»** is `RevealConversionLeadContactHandler`: it
+  returns the full value **and** writes `platform.conversion_leads.reveal_contact` in the same save, so it is never shown without
+  the record of who looked; it refuses a closed lead (`conversion.contact_not_kept`).
+- **A closed lead holds no contact.** Closing — `SpaceCreated` or `Dismissed` — clears `Contact` in the same change; the migration
+  `ConversionLeadSteps` blanks it on leads already `Dismissed` before this change. There is **no term**: the owner chose
+  «обезличивать сразу при закрытии» on 2026-10-26 (DEC-323 left the term to #1411, an open legal consult with none); a term, if
+  one arrives, is a new decision.
+- **«Заявки за містами · 90 днів»** is `GetConversionLeadCitiesQuery`: every application of the last 90 days, whatever its state,
+  grouped on `lower(city)` (so «Київ» and «київ» are one), most first, at most 20.
+- The e-mail of a lead from the earlier form is **not** touched by the anonymising — DEC-323 names the contact.
+
 ## Discrepancies / backlog
 
 - **No re-alert sweep** (see *Purpose*) — the DoD-required ruling, not a gap awaiting a fix.

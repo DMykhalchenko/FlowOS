@@ -164,17 +164,160 @@ public class ConversionLeadTests
     }
 
     [Fact]
-    public void Answer_RefusesASecondResolution()
+    public void Dismiss_RefusesASecondClosing()
     {
         var lead = ConversionLead.Capture("Margaret", "you@example.com", "Lviv", null, null, Now);
-        lead.Answer(Operator, Now.AddDays(1));
+        lead.Dismiss(Operator, Now.AddDays(1));
 
         var ex = Assert.Throws<InvalidOperationException>(
             () => lead.Dismiss(PlatformActorId.New(), Now.AddDays(2)));
 
         Assert.Equal("conversion.lead_already_resolved", ex.Message);
-        Assert.Equal(ConversionLeadStatus.Answered, lead.Status);
+        Assert.Equal(ConversionLeadStatus.Dismissed, lead.Status);
         Assert.Equal(Operator, lead.ResolvedBy);
+    }
+
+    // #7588 (DEC-323) — the steps of an application from the board's form.
+    private static ConversionLead Request(string contact = "+380 67 123 45 67")
+        => ConversionLead.CaptureRequest(ConversionLeadRole.Owner, "Студія «Кора»", contact, "Ужгород", null, Now);
+
+    [Fact]
+    public void Steps_RunInOrder_AndTheLastOneClosesTheLead()
+    {
+        var lead = Request();
+        lead.Answer(Operator, Now.AddHours(1));
+        lead.MarkScheduleMoved(Operator, Now.AddHours(2));
+        lead.ShowBooking(Operator, Now.AddHours(3));
+
+        Assert.True(lead.IsOpen);
+        Assert.NotNull(lead.Contact);
+        Assert.Equal(Now.AddHours(2), lead.ScheduleMovedAtUtc);
+
+        lead.CloseWithSpace(Operator, Now.AddHours(4));
+
+        Assert.False(lead.IsOpen);
+        Assert.Equal(ConversionLeadStatus.SpaceCreated, lead.Status);
+        Assert.Equal(Now.AddHours(4), lead.ResolvedAtUtc);
+    }
+
+    [Fact]
+    public void ScheduleMoved_IsAMark_NotAStep_SoABookingMayFollowWithoutIt()
+    {
+        var lead = Request();
+        lead.Answer(Operator, Now.AddHours(1));
+
+        lead.ShowBooking(Operator, Now.AddHours(2));
+
+        Assert.Equal(ConversionLeadStatus.BookingShown, lead.Status);
+        Assert.Null(lead.ScheduleMovedAtUtc);
+    }
+
+    [Theory]
+    [InlineData(0)] // BookingShown before contact
+    [InlineData(1)] // SpaceCreated before the booking
+    [InlineData(2)] // ScheduleMoved before contact
+    public void AStep_CannotBeSkipped(int which)
+    {
+        var lead = Request();
+
+        var ex = Assert.Throws<InvalidOperationException>(() =>
+        {
+            switch (which)
+            {
+                case 0: lead.ShowBooking(Operator, Now); break;
+                case 1: lead.CloseWithSpace(Operator, Now); break;
+                default: lead.MarkScheduleMoved(Operator, Now); break;
+            }
+        });
+
+        Assert.Equal("conversion.lead_step_out_of_order", ex.Message);
+        Assert.Equal(ConversionLeadStatus.Unanswered, lead.Status);
+    }
+
+    [Fact]
+    public void ScheduleMoved_IsRecordedOnce()
+    {
+        var lead = Request();
+        lead.Answer(Operator, Now);
+        lead.MarkScheduleMoved(Operator, Now.AddHours(1));
+
+        var ex = Assert.Throws<InvalidOperationException>(() => lead.MarkScheduleMoved(PlatformActorId.New(), Now.AddHours(2)));
+
+        Assert.Equal("conversion.schedule_already_moved", ex.Message);
+        Assert.Equal(Now.AddHours(1), lead.ScheduleMovedAtUtc);
+    }
+
+    [Fact]
+    public void ClosingWithASpace_AnonymisesTheContact()
+    {
+        var lead = Request();
+        lead.Answer(Operator, Now);
+        lead.ShowBooking(Operator, Now);
+
+        lead.CloseWithSpace(Operator, Now);
+
+        Assert.Null(lead.Contact);
+    }
+
+    [Fact]
+    public void Dismissing_AnonymisesTheContact_FromAnyOpenState()
+    {
+        var lead = Request();
+        lead.Answer(Operator, Now);
+
+        lead.Dismiss(Operator, Now.AddHours(1));
+
+        Assert.Null(lead.Contact);
+        Assert.Equal(ConversionLeadStatus.Dismissed, lead.Status);
+    }
+
+    [Fact]
+    public void AClosedLead_RefusesEveryStep()
+    {
+        var lead = Request();
+        lead.Dismiss(Operator, Now);
+
+        Assert.All(
+            new Action[]
+            {
+                () => lead.Answer(Operator, Now),
+                () => lead.MarkScheduleMoved(Operator, Now),
+                () => lead.ShowBooking(Operator, Now),
+                () => lead.CloseWithSpace(Operator, Now),
+            },
+            step => Assert.Equal("conversion.lead_already_resolved", Assert.Throws<InvalidOperationException>(step).Message));
+    }
+
+    [Fact]
+    public void RevealContact_GivesTheContactOfAnOpenLead()
+    {
+        var lead = Request("@maria_yoga");
+
+        var contact = lead.RevealContact();
+
+        Assert.Equal(LeadContactKind.Telegram, contact.Kind);
+        Assert.Equal("@maria_yoga", contact.Value);
+    }
+
+    [Fact]
+    public void RevealContact_RefusesAClosedLead_AndALeadFromTheEarlierForm()
+    {
+        var closed = Request();
+        closed.Dismiss(Operator, Now);
+        var earlier = ConversionLead.Capture("Margaret", "you@example.com", "Lviv", null, null, Now);
+
+        Assert.Equal("conversion.contact_not_kept", Assert.Throws<InvalidOperationException>(() => closed.RevealContact()).Message);
+        Assert.Equal("conversion.contact_not_kept", Assert.Throws<InvalidOperationException>(() => earlier.RevealContact()).Message);
+    }
+
+    [Theory]
+    [InlineData("+380 67 123 45 67", "••• 45 67")]
+    [InlineData("@maria_yoga", "@m•••a")]
+    public void Mask_ShowsAPhoneByItsLastFourDigits_AndAHandleByItsEnds(string raw, string expected)
+    {
+        Assert.True(LeadContact.TryParse(raw, out var contact));
+
+        Assert.Equal(expected, contact.Mask());
     }
 
     // #7575 — an application from the board's form (DEC-312).

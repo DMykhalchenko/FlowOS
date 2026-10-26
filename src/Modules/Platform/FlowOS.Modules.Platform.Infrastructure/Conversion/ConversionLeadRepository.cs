@@ -49,6 +49,35 @@ public sealed class ConversionLeadRepository : IConversionLeadRepository
         return await query.Take(limit).ToListAsync(cancellationToken).ConfigureAwait(false);
     }
 
+    // #7588 — a chip is a set of statuses. All open → oldest-submitted first; anything closed → newest-resolved first.
+    public async Task<IReadOnlyList<ConversionLead>> GetByStatusesAsync(
+        IReadOnlyCollection<ConversionLeadStatus> statuses, int limit, CancellationToken cancellationToken)
+    {
+        var query = _db.ConversionLeads.Where(l => statuses.Contains(l.Status));
+        var allOpen = statuses.All(s => s is ConversionLeadStatus.Unanswered or ConversionLeadStatus.Answered or ConversionLeadStatus.BookingShown);
+        query = allOpen
+            ? query.OrderBy(l => l.SubmittedAtUtc)
+            : query.OrderByDescending(l => l.ResolvedAtUtc);
+
+        return await query.Take(limit).ToListAsync(cancellationToken).ConfigureAwait(false);
+    }
+
+    // Grouped on lower(city) like the dedupe rule, so «Kyiv» and «kyiv» are one city; the spelling shown is the lexically
+    // greatest one, which is stable between calls.
+    public async Task<IReadOnlyList<ConversionLeadCityCount>> CountByCitySinceAsync(
+        DateTimeOffset sinceUtc, int limit, CancellationToken cancellationToken)
+    {
+        var rows = await _db.ConversionLeads
+            .Where(l => l.SubmittedAtUtc >= sinceUtc)
+            .GroupBy(l => l.City.ToLower())
+            .Select(g => new { City = g.Max(l => l.City), Applications = g.Count() })
+            .OrderByDescending(r => r.Applications).ThenBy(r => r.City)
+            .Take(limit)
+            .ToListAsync(cancellationToken).ConfigureAwait(false);
+
+        return [.. rows.Select(r => new ConversionLeadCityCount(r.City!, r.Applications))];
+    }
+
     public Task AddAsync(ConversionLead lead, CancellationToken cancellationToken)
     {
         _db.ConversionLeads.Add(lead);

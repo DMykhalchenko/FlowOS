@@ -10,6 +10,9 @@ namespace FlowOS.Modules.Platform.Application.Conversion;
 /// </summary>
 public sealed record GetConversionLeadsByStatusQuery(ConversionLeadStatus Status);
 
+/// <param name="MaskedContact">The contact as the list may show it («••• 54 10», «@k•••a»); null once the lead closed or when
+/// it came from the earlier form. The full value is only ever returned by <see cref="RevealConversionLeadContactHandler"/>,
+/// which audits it (DEC-323).</param>
 /// <param name="ResolvedByActorId">The resolving operator's <c>PlatformActorId</c> (#6022) — a raw id, not a
 /// display name; the Web client resolves it to something an operator can read.</param>
 public sealed record ConversionLeadQueueItem(
@@ -21,7 +24,10 @@ public sealed record ConversionLeadQueueItem(
     string? Discipline,
     DateTimeOffset SubmittedAtUtc,
     Guid? ResolvedByActorId,
-    DateTimeOffset? ResolvedAtUtc);
+    DateTimeOffset? ResolvedAtUtc,
+    ConversionLeadStatus Status,
+    string? MaskedContact,
+    DateTimeOffset? ScheduleMovedAtUtc);
 
 public sealed class GetConversionLeadsByStatusQueryHandler
 {
@@ -38,7 +44,10 @@ public sealed class GetConversionLeadsByStatusQueryHandler
     {
         var leads = await _repository.GetByStatusAsync(query.Status, Limit, cancellationToken).ConfigureAwait(false);
 
-        return [.. leads.Select(l => new ConversionLeadQueueItem(
-            l.Id.Value, l.SpaceName, l.Email?.Value, l.Role, l.City, l.Discipline, l.SubmittedAtUtc, l.ResolvedBy?.Value, l.ResolvedAtUtc))];
+        return [.. leads.Select(ToItem)];
     }
+
+    internal static ConversionLeadQueueItem ToItem(ConversionLead l) => new(
+        l.Id.Value, l.SpaceName, l.Email?.Value, l.Role, l.City, l.Discipline, l.SubmittedAtUtc, l.ResolvedBy?.Value, l.ResolvedAtUtc,
+        l.Status, l.Contact?.Mask(), l.ScheduleMovedAtUtc);
 }

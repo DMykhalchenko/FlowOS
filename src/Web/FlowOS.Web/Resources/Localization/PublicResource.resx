@@ -6456,4 +6456,94 @@ The links work for 24 hours, each of them once. Nothing happens to your account 
   <data name="Home.Tool18Text" xml:space="preserve">
     <value>from a table, matched by phone</value>
   </data>
+  <data name="Conversion.Req.Eyebrow" xml:space="preserve">
+    <value>Bring FlowOS</value>
+  </data>
+  <data name="Conversion.Req.Title" xml:space="preserve">
+    <value>Your space in FlowOS</value>
+  </data>
+  <data name="Conversion.Req.Subtitle" xml:space="preserve">
+    <value>Tell us about your space — we'll help move the schedule and start bookings.</value>
+  </data>
+  <data name="Conversion.Req.RoleLabel" xml:space="preserve">
+    <value>Who you are</value>
+  </data>
+  <data name="Conversion.Req.RoleOwner" xml:space="preserve">
+    <value>I own a space</value>
+  </data>
+  <data name="Conversion.Req.RoleTeacher" xml:space="preserve">
+    <value>I teach</value>
+  </data>
+  <data name="Conversion.Req.RoleStudent" xml:space="preserve">
+    <value>I'm a student</value>
+  </data>
+  <data name="Conversion.Req.SpaceLabel" xml:space="preserve">
+    <value>Name of the space</value>
+  </data>
+  <data name="Conversion.Req.CityLabel" xml:space="preserve">
+    <value>City</value>
+  </data>
+  <data name="Conversion.Req.ContactLabel" xml:space="preserve">
+    <value>How to reach you</value>
+  </data>
+  <data name="Conversion.Req.ContactPlaceholder" xml:space="preserve">
+    <value>phone or Telegram</value>
+  </data>
+  <data name="Conversion.Req.NextTitle" xml:space="preserve">
+    <value>What's next</value>
+  </data>
+  <data name="Conversion.Req.Next1" xml:space="preserve">
+    <value>We'll get in touch and agree on a good time</value>
+  </data>
+  <data name="Conversion.Req.Next2" xml:space="preserve">
+    <value>We'll move your schedule from your spreadsheet</value>
+  </data>
+  <data name="Conversion.Req.Next3" xml:space="preserve">
+    <value>We'll show how students book and pay</value>
+  </data>
+  <data name="Conversion.Req.Consent" xml:space="preserve">
+    <value>By pressing «Send» you agree that we use your contact only to answer this application. We keep it while the application is open and anonymise it once it is closed.</value>
+  </data>
+  <data name="Conversion.Req.Submit" xml:space="preserve">
+    <value>Send</value>
+  </data>
+  <data name="Conversion.Req.ErrorSpace" xml:space="preserve">
+    <value>Enter the name of the space.</value>
+  </data>
+  <data name="Conversion.Req.ErrorCity" xml:space="preserve">
+    <value>Enter the city.</value>
+  </data>
+  <data name="Conversion.Req.ErrorContact" xml:space="preserve">
+    <value>Enter a phone or a Telegram handle with @.</value>
+  </data>
+  <data name="Conversion.Req.SummaryOne" xml:space="preserve">
+    <value>Check {0} field:</value>
+  </data>
+  <data name="Conversion.Req.SummaryFew" xml:space="preserve">
+    <value>Check {0} fields:</value>
+  </data>
+  <data name="Conversion.Req.SummaryMany" xml:space="preserve">
+    <value>Check {0} fields:</value>
+  </data>
+  <data name="Conversion.Req.FieldRole" xml:space="preserve">
+    <value>who you are</value>
+  </data>
+  <data name="Conversion.Req.FieldSpace" xml:space="preserve">
+    <value>name of the space</value>
+  </data>
+  <data name="Conversion.Req.FieldCity" xml:space="preserve">
+    <value>city</value>
+  </data>
+  <data name="Conversion.Req.FieldContact" xml:space="preserve">
+    <value>contact</value>
+  </data>
+  <data name="Conversion.Req.DoneTitle" xml:space="preserve">
+    <value>Application sent</value>
+  </data>
+  <data name="Conversion.Req.DoneBody" xml:space="preserve">
+    <value>We'll get in touch through the contact you gave and agree on a good time.</value>
+  </data>
+  <data name="Conversion.Req.DoneBack" xml:space="preserve">
+    <value>Back to home</value>
+  </data>
 </root>

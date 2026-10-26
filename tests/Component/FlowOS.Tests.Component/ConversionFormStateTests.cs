@@ -1,3 +1,4 @@
+using FlowOS.BuildingBlocks.Application.Releases;
 using FlowOS.Web.Components.Pages.Public;
 using Microsoft.AspNetCore.Components;
 using Microsoft.Extensions.DependencyInjection;
@@ -68,6 +69,85 @@ public sealed class ConversionFormStateTests : FlowOSTestContext
         Assert.Equal("Lviv", cut.Find("input[name=City]").GetAttribute("value"));
         Assert.Equal("you@example.com", cut.Find("input[name=Email]").GetAttribute("value"));
     }
+
+    [Fact]
+    public void RequestFormOff_KeepsTheEarlierForm()
+    {
+        Navigate("/bring-flowos");
+        var cut = Render<ConversionFormPage>();
+
+        Assert.Empty(cut.FindAll("input[name=Role]"));
+        Assert.NotNull(cut.Find("input[name=Email]"));
+    }
+
+    [Fact]
+    public void RequestForm_DrawsTheBoardsFields_WithTheOwnerChosen_AndTheConsentLine()
+    {
+        RequestFormOn();
+        Navigate("/bring-flowos");
+        var cut = Render<ConversionFormPage>();
+
+        var roles = cut.FindAll("input[name=Role]").Select(i => i.GetAttribute("value")!).ToArray();
+        Assert.Equal(["owner", "teacher", "student"], roles);
+        Assert.Equal(["owner"], cut.FindAll("input[name=Role][checked]").Select(i => i.GetAttribute("value")!).ToArray());
+        Assert.NotNull(cut.Find("input[name=SpaceName]"));
+        Assert.NotNull(cut.Find("input[name=City]"));
+        Assert.NotNull(cut.Find("input[name=Contact]"));
+        Assert.Empty(cut.FindAll("input[name=Email]"));
+        Assert.Empty(cut.FindAll("input[name=Name]"));
+        Assert.Empty(cut.FindAll("input[name=Discipline]"));
+        Assert.Equal(3, cut.FindAll(".rq-next li").Count);
+        Assert.NotNull(cut.Find(".rq-consent"));
+        Assert.Empty(cut.FindAll(".rq-summary"));
+    }
+
+    [Fact]
+    public void RequestFormError_NamesTheFailedFields_KeepsRoleSpaceAndCity_AndNeverTheContact()
+    {
+        RequestFormOn();
+        Navigate("/bring-flowos?error=space,contact&role=teacher&space=Breath&city=Kyiv");
+        var cut = Render<ConversionFormPage>();
+
+        Assert.Equal(2, cut.FindAll(".rq-field.err").Count);
+        Assert.NotNull(cut.Find("#cf-space-err"));
+        Assert.NotNull(cut.Find("#cf-contact-err"));
+        Assert.Empty(cut.FindAll("#cf-city-err"));
+        Assert.Equal(["teacher"], cut.FindAll("input[name=Role][checked]").Select(i => i.GetAttribute("value")!).ToArray());
+        Assert.Equal("Breath", cut.Find("input[name=SpaceName]").GetAttribute("value"));
+        Assert.Equal("Kyiv", cut.Find("input[name=City]").GetAttribute("value"));
+        Assert.Null(cut.Find("input[name=Contact]").GetAttribute("value"));
+        Assert.Equal(2, cut.FindAll(".rq-summary a").Count);
+    }
+
+    [Theory]
+    [InlineData("space", 1, "Conversion.Req.SummaryOne")]
+    [InlineData("space,city", 2, "Conversion.Req.SummaryFew")]
+    [InlineData("role,space,city,contact", 4, "Conversion.Req.SummaryFew")]
+    public void RequestFormError_SummaryCountsTheFields(string error, int count, string key)
+    {
+        RequestFormOn();
+        Navigate($"/bring-flowos?error={error}");
+        var cut = Render<ConversionFormPage>();
+
+        Assert.Equal(count, cut.FindAll(".rq-summary a").Count);
+        var lead = Services.GetRequiredService<Microsoft.Extensions.Localization.IStringLocalizer<FlowOS.Web.Localization.PublicResource>>()[key].Value;
+        Assert.StartsWith(string.Format(lead, count), cut.Find(".rq-summary b").TextContent);
+    }
+
+    [Fact]
+    public void RequestFormDone_ShowsTheConfirmation_AndAWayHome()
+    {
+        RequestFormOn();
+        Navigate("/bring-flowos?done=1");
+        var cut = Render<ConversionFormPage>();
+
+        Assert.NotNull(cut.Find(".rq-done"));
+        Assert.Empty(cut.FindAll("form"));
+        Assert.Equal("/", cut.Find("a.rq-key").GetAttribute("href"));
+    }
+
+    private void RequestFormOn()
+        => Services.AddSingleton<IReleaseFlagGate>(new OnlyReleaseFlagGate(ReleaseFlags.ConversionOwnerRequest));
 
     private void Navigate(string relativeUrl)
         => Services.GetRequiredService<NavigationManager>()

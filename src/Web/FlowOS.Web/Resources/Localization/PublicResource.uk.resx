@@ -6459,4 +6459,94 @@
   <data name="Home.Tool18Text" xml:space="preserve">
     <value>з таблиці, зі збігом за телефоном</value>
   </data>
+  <data name="Conversion.Req.Eyebrow" xml:space="preserve">
+    <value>Привести FlowOS</value>
+  </data>
+  <data name="Conversion.Req.Title" xml:space="preserve">
+    <value>Ваш простір у FlowOS</value>
+  </data>
+  <data name="Conversion.Req.Subtitle" xml:space="preserve">
+    <value>Розкажіть про простір — допоможемо перенести розклад і запустити запис.</value>
+  </data>
+  <data name="Conversion.Req.RoleLabel" xml:space="preserve">
+    <value>Хто ви</value>
+  </data>
+  <data name="Conversion.Req.RoleOwner" xml:space="preserve">
+    <value>Я власник</value>
+  </data>
+  <data name="Conversion.Req.RoleTeacher" xml:space="preserve">
+    <value>Я викладач</value>
+  </data>
+  <data name="Conversion.Req.RoleStudent" xml:space="preserve">
+    <value>Я учень</value>
+  </data>
+  <data name="Conversion.Req.SpaceLabel" xml:space="preserve">
+    <value>Назва простору</value>
+  </data>
+  <data name="Conversion.Req.CityLabel" xml:space="preserve">
+    <value>Місто</value>
+  </data>
+  <data name="Conversion.Req.ContactLabel" xml:space="preserve">
+    <value>Як з вами звʼязатися</value>
+  </data>
+  <data name="Conversion.Req.ContactPlaceholder" xml:space="preserve">
+    <value>телефон або Telegram</value>
+  </data>
+  <data name="Conversion.Req.NextTitle" xml:space="preserve">
+    <value>Що далі</value>
+  </data>
+  <data name="Conversion.Req.Next1" xml:space="preserve">
+    <value>Звʼяжемося й домовимося про зручний час</value>
+  </data>
+  <data name="Conversion.Req.Next2" xml:space="preserve">
+    <value>Перенесемо розклад з вашої таблиці</value>
+  </data>
+  <data name="Conversion.Req.Next3" xml:space="preserve">
+    <value>Покажемо, як учні записуються й платять</value>
+  </data>
+  <data name="Conversion.Req.Consent" xml:space="preserve">
+    <value>Натискаючи «Надіслати», ви погоджуєтеся, що ми використаємо ваш контакт лише для відповіді на цю заявку. Ми зберігаємо його, поки заявка відкрита, а після закриття знеособлюємо.</value>
+  </data>
+  <data name="Conversion.Req.Submit" xml:space="preserve">
+    <value>Надіслати</value>
+  </data>
+  <data name="Conversion.Req.ErrorSpace" xml:space="preserve">
+    <value>Вкажіть назву простору.</value>
+  </data>
+  <data name="Conversion.Req.ErrorCity" xml:space="preserve">
+    <value>Вкажіть місто.</value>
+  </data>
+  <data name="Conversion.Req.ErrorContact" xml:space="preserve">
+    <value>Вкажіть телефон або Telegram-нік із @.</value>
+  </data>
+  <data name="Conversion.Req.SummaryOne" xml:space="preserve">
+    <value>Перевірте {0} поле:</value>
+  </data>
+  <data name="Conversion.Req.SummaryFew" xml:space="preserve">
+    <value>Перевірте {0} поля:</value>
+  </data>
+  <data name="Conversion.Req.SummaryMany" xml:space="preserve">
+    <value>Перевірте {0} полів:</value>
+  </data>
+  <data name="Conversion.Req.FieldRole" xml:space="preserve">
+    <value>хто ви</value>
+  </data>
+  <data name="Conversion.Req.FieldSpace" xml:space="preserve">
+    <value>назва простору</value>
+  </data>
+  <data name="Conversion.Req.FieldCity" xml:space="preserve">
+    <value>місто</value>
+  </data>
+  <data name="Conversion.Req.FieldContact" xml:space="preserve">
+    <value>контакт</value>
+  </data>
+  <data name="Conversion.Req.DoneTitle" xml:space="preserve">
+    <value>Заявку надіслано</value>
+  </data>
+  <data name="Conversion.Req.DoneBody" xml:space="preserve">
+    <value>Ми звʼяжемося з вами за вказаним контактом і домовимося про зручний час.</value>
+  </data>
+  <data name="Conversion.Req.DoneBack" xml:space="preserve">
+    <value>На головну</value>
+  </data>
 </root>
