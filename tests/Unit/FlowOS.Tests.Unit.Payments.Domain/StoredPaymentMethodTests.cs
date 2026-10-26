@@ -30,15 +30,15 @@ public sealed class StoredPaymentMethodTests
 
     [Fact]
     public void Save_EmptyToken_Throws()
-        => Assert.Throws<InvalidOperationException>(() =>
+        => Assert.Equal("payment.stored_method_token_required", Assert.Throws<InvalidOperationException>(() =>
             StoredPaymentMethod.Save(Tenant, Client, PaymentProvider.Monobank,
-                new ProviderToken(""), "hash-1", new MaskedCardDisplay("Visa", "1902", null, null), Now));
+                new ProviderToken(""), "hash-1", new MaskedCardDisplay("Visa", "1902", null, null), Now)).Message);
 
     [Fact]
     public void Save_EmptyTokenHash_Throws()
-        => Assert.Throws<InvalidOperationException>(() =>
+        => Assert.Equal("payment.stored_method_token_hash_required", Assert.Throws<InvalidOperationException>(() =>
             StoredPaymentMethod.Save(Tenant, Client, PaymentProvider.Monobank,
-                new ProviderToken("token-1"), "", new MaskedCardDisplay("Visa", "1902", null, null), Now));
+                new ProviderToken("token-1"), "", new MaskedCardDisplay("Visa", "1902", null, null), Now)).Message);
 
     [Fact]
     public void Display_ExpiryFields_AreNullable_NeitherProviderSuppliesExpiry()
