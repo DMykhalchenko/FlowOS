@@ -596,7 +596,7 @@ Each aggregate maps to a module-owned persistence unit (DbContext per module, sc
 | Aggregate | Persistence notes |
 |---|---|
 | `Tenant` | Platform schema. `TenantId` is the root primary key. `Status`, `Settings` as owned type or JSONB. |
-| `Client` | CRM schema. Composite unique index on `(TenantId, IdentityKey)` to enforce INV-CRM-002. |
+| `Client` | CRM schema. Unique index `uq_clients_tenant_email` on `(tenant_id, email)` and partial unique index `uq_clients_tenant_linked_actor` on `(tenant_id, linked_actor_id)` enforce INV-CRM-002. |
 | `ClassSchedule` / `ScheduleSlot` | Scheduling schema. Slot capacity as typed value, not raw int. `TenantId` on both rows. |
 | `Booking` / `Waitlist` | Booking schema. Optimistic concurrency on capacity check rows to prevent oversell. Unique constraint on `(TenantId, ClientId, SlotId, ActiveStatus)` to enforce INV-BKG-003. |
 | `AttendanceRecord` | Attendance schema. Unique constraint on `(TenantId, BookingId)` to enforce INV-ATT-001. |

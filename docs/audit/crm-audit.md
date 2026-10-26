@@ -1,6 +1,6 @@
 # CRM audit — pilot (Stages 0–2, read-only)
 
-Repo HEAD audited: `960ad13` (main). Nothing in the repo was changed; this file is excluded via `.git/info/exclude`.
+Repo HEAD audited: `960ad13` (main). The audit itself was read-only; its findings are tracked as the issues in section 4.
 Test projects actually live at `tests/Unit/FlowOS.Tests.Unit.CRM.{Domain,Application}/` (the brief's `tests/Unit/CRM/` does not exist). There is no `tests/Integration/CRM`; CRM integration tests sit in `tests/Integration/FlowOS.Tests.Integration.Outbox/` and `...Integration.Web/`.
 
 ## 1. Summary
@@ -73,20 +73,23 @@ Tenancy/error-type checks: both aggregates implement `ITenantOwned` (`Client.cs:
 | AUD-CRM-012 | 1 boundary | S3 | Web reaches into CRM internals: `CrmDbContext` used directly by `CRM/CrmClientPhoneNormalization.cs`, `CRM/ClientOriginBackfillJob.cs`, `Privacy/PersonalDataProjectionBackfillJob.cs`, `MigrationHistoryBackfill.cs`; `CRM.Domain.Aggregates.Client` in 5 `Notifications/*` files; `FlowOS.Web.csproj:67-68` references CRM.Application+Infrastructure. solution-structure.md: «Web -> module contracts … (not module internals)». No architecture test enforces it and the pattern is widespread (≈60 Web files import `Modules.CRM`), so treat as doc/practice mismatch. | wontfix-reason or doc-fix (rule wording) — owner call |
 | AUD-CRM-013 | 3 convention | S3 | `ClientStatus` (`Active, Inactive, Blocked`) is persisted as int (snapshot:265 `Property<int>("Status")`, `CrmDbContext.cs:42` no conversion) with no explicit values, contrary to AGENTS.md «enums persisted by ORDINAL … values written out explicitly». `ClientInvitationStatus` does it right. | issue (trivial Task) |
 
-## 4. Proposed issues (drafts — NOT created)
+## 4. Issues
 
-| # | Title | Type / Pri | Covers |
+Epic: #8594 (Module invariant audits and cloud-agent support). Milestone M5.
+
+| Issue | Title | Type / Pri | Covers |
 |---|---|---|---|
-| I1 | `Client.Erase` fails for the second erased client in a tenant (shared `erased@flowos.invalid` vs unique email index) | Bug · S1 · P1 | 001 |
-| I2 | `Client.Erase` leaves `PrivateNote` — erased client still shows the studio's note | Bug · S1 · P1 (check existing tracker first) | 002 |
-| I3 | Blocked client's pending invitation can still be accepted; move invite eligibility into `Client` | Bug · S2 · P2 | 003, 004 |
-| I4 | Duplicate client email surfaces as raw `DbUpdateException`; `crm.client_duplicate` unreachable | Bug · S2 · P2 | 005 |
-| I5 | CRM invariant test gaps: UpdateProfile guards, phone entry points, `MoveLinkedActorOnMerge`, invite handler guards, tighten weak tests | Task · P2 · `Command/Query Scope:` Client.UpdateProfile/Link/CreateLinked/MoveLinkedActorOnMerge, InviteClientAsStudent | M05, M07, M09, M18, M19, 011 |
-| I6 | CRM docs drift: remove `Lead`, fix index/keys, README, solution-structure, document 11 undocumented `crm.*` keys | Task · P3 | 007-010 |
-| I7 | Decide `ClientInvitation.Revoke`: wire a command or delete; give `ClientStatus` explicit ordinals | Task · P3 | 006, 013 |
-| — | 012: no issue proposed unless the owner wants the Web→CRM rule tightened or reworded | — | 012 |
+| #8595 | `Client.Erase` fails for the second erased client in a tenant | Bug · S1 · P1 | 001 |
+| #7465 | PrivateNote in the export and erasure (existing; raised to P1) | Task · P1 | 002 |
+| #8596 | Blocked client's pending invitation can still be accepted; invite eligibility into `Client` | Bug · S2 · P2 | 003, 004 |
+| #8597 | Duplicate client email surfaces as raw `DbUpdateException` | Bug · S2 · P2 | 005 |
+| #8598 | CRM domain test gaps | Task · P2 | M05, M07, M09, M18, 011 |
+| #8599 | CRM docs drift | Task · P3 | 007-010 |
+| #8600 | `ClientStatus` explicit numeric values | Task · P2 | 013 |
+| #8601 | Delete `ClientInvitation.Revoke` | Task · P3 | 006 |
+| #8602 | Web classes inject module DbContexts outside the composition root (codebase-wide) | Task · P3 | 012 |
 
-Stage 4 impact: tests for 001/002 would fail against current code, so they stay out of the test-gap PR and become Bug issues (I1/I2). I5 covers only `enforced-untested` rows.
+Reproduction tests for #8595, #7465 and #8597 live on `fix/crm-repro-tests` (expected to fail until each fix lands); they move into the fix PRs. #8598 is the test-gap PR.
 
 ## 5. Calibration notes
 
