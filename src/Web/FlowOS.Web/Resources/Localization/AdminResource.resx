@@ -3043,36 +3043,6 @@
   <data name="ConversionLeadQueue.Heading" xml:space="preserve">
     <value>Leads</value>
   </data>
-  <data name="ConversionLeadQueue.CountUnanswered" xml:space="preserve">
-    <value>{0} unanswered</value>
-  </data>
-  <data name="ConversionLeadQueue.CountAnswered" xml:space="preserve">
-    <value>{0} answered</value>
-  </data>
-  <data name="ConversionLeadQueue.CountDismissed" xml:space="preserve">
-    <value>{0} dismissed</value>
-  </data>
-  <data name="ConversionLeadQueue.Answered" xml:space="preserve">
-    <value>Answered</value>
-  </data>
-  <data name="ConversionLeadQueue.Dismiss" xml:space="preserve">
-    <value>Dismiss</value>
-  </data>
-  <data name="ConversionLeadQueue.FilterUnanswered" xml:space="preserve">
-    <value>Unanswered</value>
-  </data>
-  <data name="ConversionLeadQueue.FilterAnswered" xml:space="preserve">
-    <value>Answered</value>
-  </data>
-  <data name="ConversionLeadQueue.FilterDismissed" xml:space="preserve">
-    <value>Dismissed</value>
-  </data>
-  <data name="ConversionLeadQueue.ResolvedLineAnswered" xml:space="preserve">
-    <value>Answered: {0} · {1}</value>
-  </data>
-  <data name="ConversionLeadQueue.ResolvedLineDismissed" xml:space="preserve">
-    <value>Dismissed: {0} · {1}</value>
-  </data>
   <data name="ConversionLeadQueue.EmptyHeading" xml:space="preserve">
     <value>No unanswered leads</value>
   </data>
@@ -6888,5 +6858,71 @@
   </data>
   <data name="ConversionLeadQueue.Footnote" xml:space="preserve">
     <value>Applications from «Your space in FlowOS» (D36-B1). The contact is kept only for open applications; closed ones are anonymised (term — #1411).</value>
+  </data>
+  <data name="ConversionLeadQueue.ChipNew" xml:space="preserve">
+    <value>New</value>
+  </data>
+  <data name="ConversionLeadQueue.ChipInWork" xml:space="preserve">
+    <value>In progress</value>
+  </data>
+  <data name="ConversionLeadQueue.ChipCreated" xml:space="preserve">
+    <value>Created</value>
+  </data>
+  <data name="ConversionLeadQueue.ChipNotNow" xml:space="preserve">
+    <value>Not now</value>
+  </data>
+  <data name="ConversionLeadQueue.ChipsLabel" xml:space="preserve">
+    <value>Lead state</value>
+  </data>
+  <data name="ConversionLeadQueue.PanelEyebrow" xml:space="preserve">
+    <value>Lead · {0}</value>
+  </data>
+  <data name="ConversionLeadQueue.PanelBack" xml:space="preserve">
+    <value>Back to leads</value>
+  </data>
+  <data name="ConversionLeadQueue.StepRequest" xml:space="preserve">
+    <value>Application</value>
+  </data>
+  <data name="ConversionLeadQueue.StepContacted" xml:space="preserve">
+    <value>Contacted</value>
+  </data>
+  <data name="ConversionLeadQueue.StepContactedSub" xml:space="preserve">
+    <value>{0} {1} · «Show contact» is written to the Audit</value>
+  </data>
+  <data name="ConversionLeadQueue.StepSchedule" xml:space="preserve">
+    <value>Moved the schedule from the spreadsheet</value>
+  </data>
+  <data name="ConversionLeadQueue.StepScheduleSub" xml:space="preserve">
+    <value>schedule import</value>
+  </data>
+  <data name="ConversionLeadQueue.StepBooking" xml:space="preserve">
+    <value>Showed booking and payment</value>
+  </data>
+  <data name="ConversionLeadQueue.StepSpace" xml:space="preserve">
+    <value>Space created</value>
+  </data>
+  <data name="ConversionLeadQueue.StepSpaceSub" xml:space="preserve">
+    <value>the owner goes through the wizard alone</value>
+  </data>
+  <data name="ConversionLeadQueue.PanelNote" xml:space="preserve">
+    <value>The contact is for this application only. It is not passed to students or spaces.</value>
+  </data>
+  <data name="ConversionLeadQueue.RevealContact" xml:space="preserve">
+    <value>Show contact</value>
+  </data>
+  <data name="ConversionLeadQueue.NotNow" xml:space="preserve">
+    <value>Not now</value>
+  </data>
+  <data name="ConversionLeadQueue.ContactNotKept" xml:space="preserve">
+    <value>The contact is not kept — the application is closed.</value>
+  </data>
+  <data name="ConversionLeadQueue.CitiesTitle" xml:space="preserve">
+    <value>Applications by city · 90 days</value>
+  </data>
+  <data name="ConversionLeadQueue.ErrContactNotKept" xml:space="preserve">
+    <value>The contact is not kept: the application is already closed.</value>
+  </data>
+  <data name="ConversionLeadQueue.ErrStepOutOfOrder" xml:space="preserve">
+    <value>This step is not possible now — refresh the list.</value>
   </data>
 </root>

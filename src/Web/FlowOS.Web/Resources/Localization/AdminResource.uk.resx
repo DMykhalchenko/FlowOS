@@ -3043,36 +3043,6 @@
   <data name="ConversionLeadQueue.Heading" xml:space="preserve">
     <value>Ліди</value>
   </data>
-  <data name="ConversionLeadQueue.CountUnanswered" xml:space="preserve">
-    <value>Без відповіді: {0}</value>
-  </data>
-  <data name="ConversionLeadQueue.CountAnswered" xml:space="preserve">
-    <value>Відповіли: {0}</value>
-  </data>
-  <data name="ConversionLeadQueue.CountDismissed" xml:space="preserve">
-    <value>Пропущено: {0}</value>
-  </data>
-  <data name="ConversionLeadQueue.Answered" xml:space="preserve">
-    <value>Відповіли</value>
-  </data>
-  <data name="ConversionLeadQueue.Dismiss" xml:space="preserve">
-    <value>Пропустити</value>
-  </data>
-  <data name="ConversionLeadQueue.FilterUnanswered" xml:space="preserve">
-    <value>Неопрацьовані</value>
-  </data>
-  <data name="ConversionLeadQueue.FilterAnswered" xml:space="preserve">
-    <value>Відповіли</value>
-  </data>
-  <data name="ConversionLeadQueue.FilterDismissed" xml:space="preserve">
-    <value>Пропущено</value>
-  </data>
-  <data name="ConversionLeadQueue.ResolvedLineAnswered" xml:space="preserve">
-    <value>Відповіли: {0} · {1}</value>
-  </data>
-  <data name="ConversionLeadQueue.ResolvedLineDismissed" xml:space="preserve">
-    <value>Пропустили: {0} · {1}</value>
-  </data>
   <data name="ConversionLeadQueue.EmptyHeading" xml:space="preserve">
     <value>Немає неопрацьованих лідів</value>
   </data>
@@ -6888,5 +6858,71 @@
   </data>
   <data name="ConversionLeadQueue.Footnote" xml:space="preserve">
     <value>Заявки з «Ваш простір у FlowOS» (D36-B1). Контакт зберігається лише у відкритих заявок; закриті — знеособлюються (строк — #1411).</value>
+  </data>
+  <data name="ConversionLeadQueue.ChipNew" xml:space="preserve">
+    <value>Нові</value>
+  </data>
+  <data name="ConversionLeadQueue.ChipInWork" xml:space="preserve">
+    <value>У роботі</value>
+  </data>
+  <data name="ConversionLeadQueue.ChipCreated" xml:space="preserve">
+    <value>Створено</value>
+  </data>
+  <data name="ConversionLeadQueue.ChipNotNow" xml:space="preserve">
+    <value>Не зараз</value>
+  </data>
+  <data name="ConversionLeadQueue.ChipsLabel" xml:space="preserve">
+    <value>Стан заявок</value>
+  </data>
+  <data name="ConversionLeadQueue.PanelEyebrow" xml:space="preserve">
+    <value>Лід · {0}</value>
+  </data>
+  <data name="ConversionLeadQueue.PanelBack" xml:space="preserve">
+    <value>До лідів</value>
+  </data>
+  <data name="ConversionLeadQueue.StepRequest" xml:space="preserve">
+    <value>Заявка</value>
+  </data>
+  <data name="ConversionLeadQueue.StepContacted" xml:space="preserve">
+    <value>Звʼязалися</value>
+  </data>
+  <data name="ConversionLeadQueue.StepContactedSub" xml:space="preserve">
+    <value>{0} {1} · «Показати контакт» пишеться в Аудит</value>
+  </data>
+  <data name="ConversionLeadQueue.StepSchedule" xml:space="preserve">
+    <value>Перенесли розклад з таблиці</value>
+  </data>
+  <data name="ConversionLeadQueue.StepScheduleSub" xml:space="preserve">
+    <value>імпорт розкладу</value>
+  </data>
+  <data name="ConversionLeadQueue.StepBooking" xml:space="preserve">
+    <value>Показали запис і оплату</value>
+  </data>
+  <data name="ConversionLeadQueue.StepSpace" xml:space="preserve">
+    <value>Простір створено</value>
+  </data>
+  <data name="ConversionLeadQueue.StepSpaceSub" xml:space="preserve">
+    <value>власник проходить візард сам</value>
+  </data>
+  <data name="ConversionLeadQueue.PanelNote" xml:space="preserve">
+    <value>Контакт — лише для цієї заявки. Учням і просторам не передається.</value>
+  </data>
+  <data name="ConversionLeadQueue.RevealContact" xml:space="preserve">
+    <value>Показати контакт</value>
+  </data>
+  <data name="ConversionLeadQueue.NotNow" xml:space="preserve">
+    <value>Не зараз</value>
+  </data>
+  <data name="ConversionLeadQueue.ContactNotKept" xml:space="preserve">
+    <value>Контакт не зберігається — заявку закрито.</value>
+  </data>
+  <data name="ConversionLeadQueue.CitiesTitle" xml:space="preserve">
+    <value>Заявки за містами · 90 днів</value>
+  </data>
+  <data name="ConversionLeadQueue.ErrContactNotKept" xml:space="preserve">
+    <value>Контакт не зберігається: заявку вже закрито.</value>
+  </data>
+  <data name="ConversionLeadQueue.ErrStepOutOfOrder" xml:space="preserve">
+    <value>Цей крок зараз неможливий — оновіть список.</value>
   </data>
 </root>

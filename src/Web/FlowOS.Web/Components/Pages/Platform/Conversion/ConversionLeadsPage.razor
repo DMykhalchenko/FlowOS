@@ -6,6 +6,7 @@
 @using System.Globalization
 @using FlowOS.Modules.Platform.Application.Conversion
 @using FlowOS.Modules.Platform.Domain.Conversion
+@using FlowOS.Modules.Platform.Domain.Tenants
 @using FlowOS.Web.Platform
 @using FlowOS.Web.Security
 @using FlowOS.BuildingBlocks.Application.Platform
@@ -27,29 +28,25 @@
 
 <PageTitle>@Localizer["ConversionLeadQueue.Heading"] — FlowOS</PageTitle>
 
-<section class="cl" aria-labelledby="cl-region-title">
+<section class="cl @(_picked ? "cl-has-pick" : null)" aria-labelledby="cl-region-title">
     <header class="cl-head">
         <PlatformBackLink />
-        <p class="cl-eyebrow">@Localizer["ConversionLeadQueue.Eyebrow"]</p>
-        <h1 id="cl-region-title" class="cl-title">@Localizer["ConversionLeadQueue.Heading"]</h1>
-        @if (_state == ListState.Ready)
-        {
-            <p class="cl-sub">@CountLine()</p>
-        }
-    </header>
-
-    @if (_state != ListState.Denied)
-    {
-        <div class="cl-filter">
-            <FlowSegmented Items="_filterLabels" ActiveIndex="(int)_filter" ActiveIndexChanged="OnFilterChangedAsync" />
+        <div class="cl-head-row">
+            <div class="cl-head-text">
+                <p class="cl-eyebrow">@Localizer["ConversionLeadQueue.Eyebrow"]</p>
+                <h1 id="cl-region-title" class="cl-title">@Localizer["ConversionLeadQueue.Heading"]</h1>
+            </div>
+            @if (_state != ListState.Denied)
+            {
+                <label class="cl-search">
+                    <FlowIcon Name="search" Size="14" />
+                    <input type="search" class="cl-search-input" @bind="_search" @bind:event="oninput"
+                           placeholder="@Localizer["ConversionLeadQueue.SearchPlaceholder"]"
+                           aria-label="@Localizer["ConversionLeadQueue.SearchPlaceholder"]" autocomplete="off" />
+                </label>
+            }
         </div>
-        <label class="cl-search">
-            <FlowIcon Name="search" Size="14" />
-            <input type="search" class="cl-search-input" @bind="_search" @bind:event="oninput"
-                   placeholder="@Localizer["ConversionLeadQueue.SearchPlaceholder"]"
-                   aria-label="@Localizer["ConversionLeadQueue.SearchPlaceholder"]" autocomplete="off" />
-        </label>
-    }
+    </header>
 
     @if (_state == ListState.Denied)
     {
@@ -59,94 +56,184 @@
             <a class="cl-back" href="/me/feed">@Localizer["ConversionLeadQueue.DeniedBack"]</a>
         </div>
     }
-    else if (_state == ListState.Loading)
-    {
-        <div class="cl-rows" aria-busy="true">
-            @for (var i = 0; i < 3; i++)
-            {
-                <div class="cl-sk"><i class="cl-sk-a"></i><i class="cl-sk-b"></i></div>
-            }
-        </div>
-    }
     else
     {
-        @if (!string.IsNullOrWhiteSpace(_message))
-        {
-            <p class="flow-inline-message flow-inline-message-error" role="alert">@_message</p>
-        }
+        <div class="cl-body @(_picked ? "cl-picked" : null)">
+            <div class="cl-list">
+                <div class="cl-chips" role="group" aria-label="@Localizer["ConversionLeadQueue.ChipsLabel"]">
+                    @foreach (var chip in Chips)
+                    {
+                        var c = chip;
+                        <button type="button" class="cl-chip @(c == _chip ? "cl-chip-on" : null)" aria-pressed="@(c == _chip)"
+                                @onclick="@(() => OnChipChanged(c))">
+                            @ChipText(c)@(" ")@if (ChipCount(c) is { } count)
+                            {
+                                <span class="cl-chip-n">@count</span>
+                            }
+                        </button>
+                    }
+                </div>
 
-        @if (_leads.Count == 0)
-        {
-            @* Unanswered-empty is the GOOD state, no call to action. Answered/Dismissed-empty is a
-               neutral fact, not good or bad (spec → Required states) — different heading, no body. *@
-            <div class="cl-state" role="status">
-                @if (_filter == ConversionLeadStatus.Unanswered)
+                @if (!string.IsNullOrWhiteSpace(_message))
                 {
-                    <b>@Localizer["ConversionLeadQueue.EmptyHeading"]</b>
-                    <p>@Localizer["ConversionLeadQueue.EmptyBody"]</p>
+                    <p class="flow-inline-message flow-inline-message-error" role="alert">@_message</p>
+                }
+
+                @if (_state == ListState.Loading)
+                {
+                    <div class="cl-rows" aria-busy="true">
+                        @for (var i = 0; i < 3; i++)
+                        {
+                            <div class="cl-sk"><i class="cl-sk-a"></i><i class="cl-sk-b"></i></div>
+                        }
+                    </div>
+                }
+                else if (_leads.Count == 0)
+                {
+                    @* «Нові» empty is the GOOD state, no call to action. The other chips are a neutral fact
+                       (spec → Required states) — different heading, no body. *@
+                    <div class="cl-state" role="status">
+                        @if (_chip == LeadChip.New)
+                        {
+                            <b>@Localizer["ConversionLeadQueue.EmptyHeading"]</b>
+                            <p>@Localizer["ConversionLeadQueue.EmptyBody"]</p>
+                        }
+                        else
+                        {
+                            <b>@Localizer["ConversionLeadQueue.EmptyHistoryHeading"]</b>
+                        }
+                    </div>
                 }
                 else
                 {
-                    <b>@Localizer["ConversionLeadQueue.EmptyHistoryHeading"]</b>
+                    <div class="cl-cols" aria-hidden="true">
+                        <span>@Localizer["ConversionLeadQueue.ColWho"]</span>
+                        <span>@Localizer["ConversionLeadQueue.ColContact"]</span>
+                        <span>@Localizer["ConversionLeadQueue.ColWhen"]</span>
+                        <span>@Localizer["ConversionLeadQueue.ColState"]</span>
+                    </div>
+                    <ul class="cl-rows" role="list">
+                        @foreach (var item in VisibleLeads)
+                        {
+                            var row = item;
+                            <li class="cl-row-item">
+                                <button type="button" class="cl-row @(row.Id == PanelLead?.Id ? "cl-row-on" : null)"
+                                        aria-current="@(row.Id == PanelLead?.Id ? "true" : null)"
+                                        @onclick="@(() => Pick(row.Id))">
+                                    <span class="cl-cell cl-cell-who">
+                                        <span class="cl-name">@row.Name</span>
+                                        <span class="cl-sub-line">@WhereLine(row)</span>
+                                    </span>
+                                    <span class="cl-cell cl-cell-contact">
+                                        @if (HasContact(row))
+                                        {
+                                            <span class="cl-name">@ContactKindText(row)</span>
+                                            <span class="cl-sub-line cl-contact-val">@ContactValue(row)</span>
+                                        }
+                                        else
+                                        {
+                                            <span class="cl-sub-line">—</span>
+                                        }
+                                    </span>
+                                    <span class="cl-cell cl-cell-when">@WhenText(row)</span>
+                                    <span class="cl-cell cl-cell-state">
+                                        <span class="cl-state-chip cl-st-@StateClass(row.Status)"><i aria-hidden="true"></i>@StateText(row.Status)</span>
+                                    </span>
+                                </button>
+                            </li>
+                        }
+                    </ul>
                 }
-            </div>
-        }
-        else
-        {
-            <div class="cl-cols" aria-hidden="true">
-                <span>@Localizer["ConversionLeadQueue.ColWho"]</span>
-                <span>@Localizer["ConversionLeadQueue.ColContact"]</span>
-                <span>@Localizer["ConversionLeadQueue.ColWhen"]</span>
-                <span>@Localizer["ConversionLeadQueue.ColState"]</span>
-            </div>
-            <ul class="cl-rows" role="list">
-                @foreach (var item in VisibleLeads)
+
+                @if (_cities.Count > 0)
                 {
-                    var row = item;
-                    <li class="cl-row-item">
-                        <div class="cl-row">
-                            <span class="cl-cell cl-cell-who">
-                                <span class="cl-name">@row.Name</span>
-                                <span class="cl-sub-line">@WhereLine(row)</span>
-                                @if (_filter != ConversionLeadStatus.Unanswered)
-                                {
-                                    <span class="cl-resolved">@ResolvedLine(row)</span>
-                                }
+                    <div class="cl-cities">
+                        <b class="cl-cities-title">@Localizer["ConversionLeadQueue.CitiesTitle"]</b>
+                        <p class="cl-cities-list">
+                            @foreach (var city in _cities)
+                            {
+                                <span class="cl-city"><b>@city.City</b> @city.Applications</span>
+                            }
+                        </p>
+                    </div>
+                }
+
+                <p class="cl-foot">@Localizer["ConversionLeadQueue.Footnote"]</p>
+            </div>
+
+            @if (PanelLead is { } lead)
+            {
+                var open = IsOpen(lead.Status);
+                <aside class="cl-panel" aria-label="@lead.Name">
+                    <button type="button" class="cl-panel-back" @onclick="Unpick">
+                        <FlowIcon Name="chevron-left" Size="16" />@Localizer["ConversionLeadQueue.PanelBack"]
+                    </button>
+                    <p class="cl-panel-eyebrow">@string.Format(CultureInfo.CurrentCulture, Localizer["ConversionLeadQueue.PanelEyebrow"], SubmittedLine(lead))</p>
+                    <h2 class="cl-panel-title">@lead.Name</h2>
+
+                    <ol class="cl-steps">
+                        <li class="cl-step cl-step-done cl-step-static">
+                            <span class="cl-step-mark" aria-hidden="true"><FlowIcon Name="check" Size="14" /></span>
+                            <span class="cl-step-text">
+                                <span class="cl-step-name">@Localizer["ConversionLeadQueue.StepRequest"]</span>
+                                <span class="cl-step-sub">@WhereLine(lead)</span>
                             </span>
-                            <span class="cl-cell cl-cell-contact">
-                                @if (HasContact(row))
+                        </li>
+                        @foreach (var step in Steps(lead))
+                        {
+                            var st = step;
+                            <li class="cl-step @(st.Done ? "cl-step-done" : null) @(st.Act is null ? "cl-step-static" : null)">
+                                @if (st.Act is not null)
                                 {
-                                    <span class="cl-name">@ContactKindText(row)</span>
-                                    <span class="cl-sub-line cl-contact-val">@ContactValue(row)</span>
+                                    <button type="button" class="cl-step-btn" disabled="@_busy" @onclick="@(() => RunAsync(lead.Id, st.Act!))">
+                                        <span class="cl-step-mark" aria-hidden="true"></span>
+                                        <span class="cl-step-text">
+                                            <span class="cl-step-name">@st.Name</span>
+                                            @if (st.Sub is not null)
+                                            {
+                                                <span class="cl-step-sub">@st.Sub</span>
+                                            }
+                                        </span>
+                                    </button>
                                 }
                                 else
                                 {
-                                    <span class="cl-sub-line">—</span>
+                                    <span class="cl-step-mark" aria-hidden="true">
+                                        @if (st.Done)
+                                        {
+                                            <FlowIcon Name="check" Size="14" />
+                                        }
+                                    </span>
+                                    <span class="cl-step-text">
+                                        <span class="cl-step-name">@st.Name</span>
+                                        @if (st.Sub is not null)
+                                        {
+                                            <span class="cl-step-sub">@st.Sub</span>
+                                        }
+                                    </span>
                                 }
-                            </span>
-                            <span class="cl-cell cl-cell-when">@WhenText(row)</span>
-                            <span class="cl-cell cl-cell-state">
-                                <span class="cl-state-chip cl-st-@StateClass(row.Status)"><i aria-hidden="true"></i>@StateText(row.Status)</span>
-                            </span>
-                            @if (_filter == ConversionLeadStatus.Unanswered)
-                            {
-                                <span class="cl-acts">
-                                    <button type="button" class="cl-act cl-act-primary" disabled="@IsMutating(row.Id)"
-                                            @onclick="@(() => ResolveAsync(row.Id, answered: true))">
-                                        @Localizer["ConversionLeadQueue.Answered"]
-                                    </button>
-                                    <button type="button" class="cl-act" disabled="@IsMutating(row.Id)"
-                                            @onclick="@(() => ResolveAsync(row.Id, answered: false))">
-                                        @Localizer["ConversionLeadQueue.Dismiss"]
-                                    </button>
-                                </span>
-                            }
-                        </div>
-                    </li>
-                }
-            </ul>
-            <p class="cl-foot">@Localizer["ConversionLeadQueue.Footnote"]</p>
-        }
+                            </li>
+                        }
+                    </ol>
+
+                    <p class="cl-panel-note">@Localizer["ConversionLeadQueue.PanelNote"]</p>
+
+                    @if (!open)
+                    {
+                        <p class="cl-panel-hint">@Localizer["ConversionLeadQueue.ContactNotKept"]</p>
+                    }
+
+                    <div class="cl-panel-keys">
+                        <button type="button" class="cl-key cl-key-primary" disabled="@(!CanReveal(lead) || _busy)" @onclick="@(() => RevealAsync(lead.Id))">
+                            @Localizer["ConversionLeadQueue.RevealContact"]
+                        </button>
+                        <button type="button" class="cl-key" disabled="@(!open || _busy)" @onclick="@(() => RunAsync(lead.Id, DismissAction))">
+                            @Localizer["ConversionLeadQueue.NotNow"]
+                        </button>
+                    </div>
+                </aside>
+            }
+        </div>
     }
 </section>
 
@@ -154,22 +241,48 @@
     [CascadingParameter]
     private Task<AuthenticationState>? AuthenticationStateTask { get; set; }
 
-    private readonly List<ConversionLeadQueueRow> _leads = [];
+    // The board's chips are SETS of statuses (spec → States, steps): «У роботі» is Answered and BookingShown.
+    private enum LeadChip { New, InWork, Created, NotNow }
+
+    private static readonly LeadChip[] Chips = [LeadChip.New, LeadChip.InWork, LeadChip.Created, LeadChip.NotNow];
+
+    private static readonly IReadOnlyDictionary<LeadChip, ConversionLeadStatus[]> ChipStatuses =
+        new Dictionary<LeadChip, ConversionLeadStatus[]>
+        {
+            [LeadChip.New] = [ConversionLeadStatus.Unanswered],
+            [LeadChip.InWork] = [ConversionLeadStatus.Answered, ConversionLeadStatus.BookingShown],
+            [LeadChip.Created] = [ConversionLeadStatus.SpaceCreated],
+            [LeadChip.NotNow] = [ConversionLeadStatus.Dismissed],
+        };
+
+    // Every chip is loaded together, so the counts on the chips are real and switching is not a re-query.
+    private readonly Dictionary<LeadChip, List<ConversionLeadQueueRow>> _sets = Chips.ToDictionary(c => c, _ => new List<ConversionLeadQueueRow>());
+    private IReadOnlyList<ConversionLeadCityCount> _cities = [];
+    private LeadChip _chip = LeadChip.New;
     private ListState _state = ListState.Loading;
     private string? _message;
-    private Guid? _mutatingId;
+    private bool _busy;
+    private Guid? _selectedId;
+    private bool _picked;
+    private string _search = string.Empty;
+    private Guid? _revealedId;
+    private string? _revealedValue;
     private OperatorContext _operatorContext = null!;
 
-    // ConversionLeadStatus doubles as the filter state — its three members are declared in exactly the
-    // segmented control's display order (spec → Component inventory), so (int)_filter is the
-    // FlowSegmented ActiveIndex with no separate UI-only enum to keep in sync.
-    private ConversionLeadStatus _filter = ConversionLeadStatus.Unanswered;
+    private List<ConversionLeadQueueRow> _leads => _sets[_chip];
 
-    private string[] _filterLabels => [
-        Localizer["ConversionLeadQueue.FilterUnanswered"],
-        Localizer["ConversionLeadQueue.FilterAnswered"],
-        Localizer["ConversionLeadQueue.FilterDismissed"],
-    ];
+    // The lead the panel shows: the one the operator picked, else the first row of the list — as the board draws it.
+    // Narrow screens show the panel only once a row is picked (_picked), so nothing opens by itself on a phone.
+    private ConversionLeadQueueRow? PanelLead =>
+        VisibleLeads.FirstOrDefault(l => l.Id == _selectedId) ?? VisibleLeads.FirstOrDefault();
+
+    // The board's «Назва, місто» pill narrows the list already loaded — a name or a city, not a re-query.
+    private IEnumerable<ConversionLeadQueueRow> VisibleLeads =>
+        string.IsNullOrWhiteSpace(_search)
+            ? _leads
+            : _leads.Where(l =>
+                l.Name.Contains(_search.Trim(), StringComparison.CurrentCultureIgnoreCase)
+                || l.City.Contains(_search.Trim(), StringComparison.CurrentCultureIgnoreCase));
 
     protected override async Task OnInitializedAsync()
     {
@@ -198,50 +311,84 @@
     private async Task LoadAsync()
     {
         _message = null;
-        _leads.Clear();
+        _revealedId = null;
+        _revealedValue = null;
 
         try
         {
-            var queue = await LeadAdmin.GetByStatusAsync(_filter, CancellationToken.None);
-            _leads.AddRange(queue);
+            foreach (var chip in Chips)
+            {
+                var rows = await LeadAdmin.GetByStatesAsync(ChipStatuses[chip], CancellationToken.None);
+                _sets[chip].Clear();
+                _sets[chip].AddRange(rows);
+            }
         }
         catch (Exception ex)
         {
-            Logger.LogError(ex, "Loading the conversion lead queue for status {Status} failed", _filter);
+            Logger.LogError(ex, "Loading the conversion lead queue failed");
             _message = Shared["Common.UnexpectedError"];
         }
-        finally
+
+        // The cities are a decoration of the page, never a dependency of the list.
+        try
         {
-            _state = ListState.Ready;
+            _cities = await LeadAdmin.GetCitiesAsync(CancellationToken.None);
+        }
+        catch (Exception ex)
+        {
+            Logger.LogWarning(ex, "Loading the conversion lead cities failed");
+            _cities = [];
+        }
+
+        _state = ListState.Ready;
+    }
+
+    private void OnChipChanged(LeadChip chip)
+    {
+        _chip = chip;
+        _selectedId = null;
+        _picked = false;
+        _revealedId = null;
+        _revealedValue = null;
+    }
+
+    private void Pick(Guid id)
+    {
+        _selectedId = id;
+        _picked = true;
+        if (_revealedId != id)
+        {
+            _revealedId = null;
+            _revealedValue = null;
         }
     }
 
-    // Switching filter re-queries (spec → Behaviour) rather than filtering an already-loaded list — the
-    // three status lists are bounded independently and none is a superset of another.
-    private async Task OnFilterChangedAsync(int index)
-    {
-        var next = (ConversionLeadStatus)index;
-        if (next == _filter) return;
+    private void Unpick() => _picked = false;
 
-        _filter = next;
-        _state = ListState.Loading;
-        await LoadAsync();
-    }
+    // «Звʼязалися» and «не зараз» are the resolve command; the three later steps are the advance command.
+    private Func<Guid, Task<ConversionLeadResult>> AnsweredAction =>
+        id => LeadAdmin.ResolveAsync(id, answered: true, _operatorContext, CancellationToken.None);
 
-    private async Task ResolveAsync(Guid id, bool answered)
+    private Func<Guid, Task<ConversionLeadResult>> DismissAction =>
+        id => LeadAdmin.ResolveAsync(id, answered: false, _operatorContext, CancellationToken.None);
+
+    private Func<Guid, Task<ConversionLeadResult>> AdvanceAction(ConversionLeadStep step) =>
+        id => LeadAdmin.AdvanceAsync(id, step, _operatorContext, CancellationToken.None);
+
+    private async Task RunAsync(Guid id, Func<Guid, Task<ConversionLeadResult>> action)
     {
-        if (_mutatingId is not null) return;
-        _mutatingId = id;
+        if (_busy) return;
+        _busy = true;
         _message = null;
 
         try
         {
-            var result = await LeadAdmin.ResolveAsync(id, answered, _operatorContext, CancellationToken.None);
+            var result = await action(id);
             if (result.Success)
             {
-                // The row leaving the list IS the feedback, and it is where the operator is already
-                // looking — so no toast (same rule as the privacy queue).
                 await LoadAsync();
+                // The lead goes where its new state is, and the panel stays on it: the operator is mid-way through its steps.
+                FollowToItsChip(id);
             }
             else
             {
@@ -250,33 +397,77 @@
         }
         catch (Exception ex)
         {
-            Logger.LogError(ex, "Resolving conversion lead {LeadId} failed", id);
+            Logger.LogError(ex, "Acting on conversion lead {LeadId} failed", id);
             _message = Shared["Common.UnexpectedError"];
         }
         finally
         {
-            _mutatingId = null;
+            _busy = false;
         }
     }
 
-    private bool IsMutating(Guid id) => _mutatingId == id;
+    private void FollowToItsChip(Guid id)
+    {
+        foreach (var chip in Chips)
+        {
+            if (_sets[chip].Exists(l => l.Id == id))
+            {
+                _chip = chip;
+                _selectedId = id;
+                return;
+            }
+        }
+    }
+
+    private async Task RevealAsync(Guid id)
+    {
+        if (_busy) return;
+        _busy = true;
+        _message = null;
+
+        try
+        {
+            var result = await LeadAdmin.RevealContactAsync(id, _operatorContext, CancellationToken.None);
+            if (result.Success)
+            {
+                _revealedId = id;
+                _revealedValue = result.Value;
+            }
+            else
+            {
+                _message = MapError(result.ErrorCode);
+            }
+        }
+        catch (Exception ex)
+        {
+            Logger.LogError(ex, "Revealing the contact of conversion lead {LeadId} failed", id);
+            _message = Shared["Common.UnexpectedError"];
+        }
+        finally
+        {
+            _busy = false;
+        }
+    }
 
     private string MapError(string? errorCode) => errorCode switch
     {
         "conversion.lead_already_resolved" => Localizer["ConversionLeadQueue.ErrAlreadyResolved"],
         "conversion.lead_not_found" => Localizer["ConversionLeadQueue.ErrNotFound"],
+        "conversion.contact_not_kept" => Localizer["ConversionLeadQueue.ErrContactNotKept"],
+        "conversion.lead_step_out_of_order" => Localizer["ConversionLeadQueue.ErrStepOutOfOrder"],
         _ => Shared["Common.UnexpectedError"],
     };
 
-    private string _search = string.Empty;
+    private string ChipText(LeadChip chip) => chip switch
+    {
+        LeadChip.InWork => Localizer["ConversionLeadQueue.ChipInWork"],
+        LeadChip.Created => Localizer["ConversionLeadQueue.ChipCreated"],
+        LeadChip.NotNow => Localizer["ConversionLeadQueue.ChipNotNow"],
+        _ => Localizer["ConversionLeadQueue.ChipNew"],
+    };
 
-    // The board's «Назва, місто» pill narrows the list already loaded — a name or a city, not a re-query.
-    private IEnumerable<ConversionLeadQueueRow> VisibleLeads =>
-        string.IsNullOrWhiteSpace(_search)
-            ? _leads
-            : _leads.Where(l =>
-                l.Name.Contains(_search.Trim(), StringComparison.CurrentCultureIgnoreCase)
-                || l.City.Contains(_search.Trim(), StringComparison.CurrentCultureIgnoreCase));
+    // The board draws a count on three chips; «Не зараз» is the archive of closed leads and carries none.
+    private int? ChipCount(LeadChip chip) => chip == LeadChip.NotNow ? null : _sets[chip].Count;
 
     // «власник · Ужгород». A lead from the earlier form has no role: its city, and the practice it named, stand alone.
     private string WhereLine(ConversionLeadQueueRow row) => row.Role switch
@@ -294,6 +485,7 @@
     };
 
     // The list never carries the contact in full (DEC-323): the mask, and the e-mail only of a lead from the earlier form.
+    // The kind is read from the mask's own shape — LeadContact.Mask writes a handle as «@k•••a» and a phone as «••• 54 10».
     private string ContactKindText(ConversionLeadQueueRow row) => row.MaskedContact switch
     {
         null => Localizer["ConversionLeadQueue.KindEmail"],
@@ -320,6 +512,13 @@
         };
     }
 
+    // «сьогодні 11:20» — the day word of the list, and the clock in the platform's own zone (Tenant.DefaultTimeZoneId).
+    private string SubmittedLine(ConversionLeadQueueRow row)
+    {
+        var local = TimeZoneInfo.ConvertTimeBySystemTimeZoneId(row.SubmittedAtUtc, Tenant.DefaultTimeZoneId);
+        return $"{WhenText(row)} {local.ToString("HH:mm", CultureInfo.InvariantCulture)}";
+    }
+
     private string StateText(ConversionLeadStatus status) => status switch
     {
         ConversionLeadStatus.Answered => Localizer["ConversionLeadQueue.StateAnswered"],
@@ -340,26 +539,48 @@
     private static int AgeInDays(ConversionLeadQueueRow row) =>
         (int)(DateTimeOffset.UtcNow - row.SubmittedAtUtc).TotalDays;
 
-    private string CountLine() => string.Format(CultureInfo.CurrentCulture, _filter switch
-    {
-        ConversionLeadStatus.Answered => Localizer["ConversionLeadQueue.CountAnswered"],
-        ConversionLeadStatus.Dismissed => Localizer["ConversionLeadQueue.CountDismissed"],
-        _ => Localizer["ConversionLeadQueue.CountUnanswered"],
-    }, _leads.Count);
+    private static bool IsOpen(ConversionLeadStatus status) =>
+        status is ConversionLeadStatus.Unanswered or ConversionLeadStatus.Answered or ConversionLeadStatus.BookingShown;
 
-    // Resolved history's row anatomy replaces the age line with who resolved it and when. Plural past
-    // tense («Відповіли»/«Пропустили») matches the row actions above — Ukrainian plural past does not
-    // inflect for the operator's gender, same reason those two buttons already use it (spec → Row anatomy).
-    private string ResolvedLine(ConversionLeadQueueRow row)
+    // «Показати контакт» is for an open lead that kept a contact; a lead from the earlier form already shows its address.
+    private static bool CanReveal(ConversionLeadQueueRow row) => IsOpen(row.Status) && row.MaskedContact is not null;
+
+    // The five steps of the board, in order, none skipped (DEC-323): a step is offered only where the domain would accept it,
+    // so the key never leads to conversion.lead_step_out_of_order. «Перенесли розклад» is optional and recorded once.
+    private IEnumerable<StepView> Steps(ConversionLeadQueueRow lead)
     {
-        // Every row in _leads shares the active filter's status — that's what the filtered query returned
-        // — so the filter itself, not a per-row status field, says which wording applies.
-        var key = _filter == ConversionLeadStatus.Dismissed
-            ? "ConversionLeadQueue.ResolvedLineDismissed"
-            : "ConversionLeadQueue.ResolvedLineAnswered";
-        var when = row.ResolvedAtUtc?.ToString("d MMMM", CultureInfo.CurrentCulture) ?? string.Empty;
-        return string.Format(CultureInfo.CurrentCulture, Localizer[key], row.ResolvedByDisplay, when);
+        var status = lead.Status;
+        var contacted = status is ConversionLeadStatus.Answered or ConversionLeadStatus.BookingShown or ConversionLeadStatus.SpaceCreated;
+        var booked = status is ConversionLeadStatus.BookingShown or ConversionLeadStatus.SpaceCreated;
+
+        yield return new StepView(
+            Localizer["ConversionLeadQueue.StepContacted"], ContactedSub(lead), contacted,
+            status == ConversionLeadStatus.Unanswered ? AnsweredAction : null);
+        yield return new StepView(
+            Localizer["ConversionLeadQueue.StepSchedule"], Localizer["ConversionLeadQueue.StepScheduleSub"], lead.ScheduleMovedAtUtc is not null,
+            status == ConversionLeadStatus.Answered && lead.ScheduleMovedAtUtc is null ? AdvanceAction(ConversionLeadStep.ScheduleMoved) : null);
+        yield return new StepView(
+            Localizer["ConversionLeadQueue.StepBooking"], null, booked,
+            status == ConversionLeadStatus.Answered ? AdvanceAction(ConversionLeadStep.BookingShown) : null);
+        yield return new StepView(
+            Localizer["ConversionLeadQueue.StepSpace"], Localizer["ConversionLeadQueue.StepSpaceSub"], status == ConversionLeadStatus.SpaceCreated,
+            status == ConversionLeadStatus.BookingShown ? AdvanceAction(ConversionLeadStep.SpaceCreated) : null);
     }
+
+    // «Telegram @k•••a · «Показати контакт» пишеться в Аудит». After the key the mask gives way to the full value, for this lead only.
+    private string? ContactedSub(ConversionLeadQueueRow lead)
+    {
+        if (!HasContact(lead))
+            return null;
+
+        if (lead.MaskedContact is null)
+            return $"{ContactKindText(lead)} {lead.Email}";
+
+        var value = _revealedId == lead.Id && _revealedValue is not null ? _revealedValue : lead.MaskedContact;
+        return string.Format(CultureInfo.CurrentCulture, Localizer["ConversionLeadQueue.StepContactedSub"], ContactKindText(lead), value);
+    }
+
+    private sealed record StepView(string Name, string? Sub, bool Done, Func<Guid, Task<ConversionLeadResult>>? Act);
 
     private enum ListState { Loading, Ready, Denied }
 }
