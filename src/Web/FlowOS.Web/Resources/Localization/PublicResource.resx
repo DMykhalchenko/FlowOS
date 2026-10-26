@@ -6662,6 +6662,7 @@ The links work for 24 hours, each of them once. Nothing happens to your account 
   </data>
   <data name="Detail.CancelNoRefundSince" xml:space="preserve">
     <value>Cancel · no refund · the window closed at {0}</value>
+  </data>
   <data name="Detail.RescheduleRow" xml:space="preserve">
     <value>Move to another class</value>
   </data>
