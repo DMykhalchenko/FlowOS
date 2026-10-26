@@ -17,7 +17,8 @@ public sealed record CancelVenuelessBookingCommand(
     PlatformActorId? SlotOwnerActorId,
     DateTimeOffset ClassStartUtc,
     TimeSpan CancellationWindow,
-    string ReasonCode);
+    string ReasonCode,
+    bool AllowAfterWindowWithoutRefund = false);
 
 public sealed class CancelVenuelessBookingHandler
 {
@@ -46,7 +47,8 @@ public sealed class CancelVenuelessBookingHandler
             DateTimeOffset.UtcNow,
             command.ClassStartUtc,
             command.CancellationWindow,
-            command.ReasonCode);
+            command.ReasonCode,
+            command.AllowAfterWindowWithoutRefund);
 
         await _repository.SaveChangesAsync(cancellationToken).ConfigureAwait(false);
     }

@@ -78,7 +78,7 @@ public sealed class SealedVisitConsumptionAdapterTests
     }
 
     private static BookingDto AConfirmedBooking(Guid clientId, Guid? membershipId) => new(
-        Guid.NewGuid(), clientId, Guid.NewGuid(), "Confirmed",
+        Guid.NewGuid(), FlowOS.Modules.Booking.Domain.ValueObjects.BookingSubjectKind.Client, clientId, Guid.NewGuid(), "Confirmed",
         DateTimeOffset.UtcNow, DateTimeOffset.UtcNow, null, null, membershipId);
 
     private static ClientDto AClient(Guid id, Guid? actorId, bool erased = false) =>
@@ -123,9 +123,9 @@ public sealed class SealedVisitConsumptionAdapterTests
         var cancelledMembership = Guid.NewGuid();
         var confirmedMembership = Guid.NewGuid();
         var cancelled = new BookingDto(
-            Guid.NewGuid(), cancelledClient, slotId, "Cancelled", DateTimeOffset.UtcNow, DateTimeOffset.UtcNow, null, null, cancelledMembership);
+            Guid.NewGuid(), FlowOS.Modules.Booking.Domain.ValueObjects.BookingSubjectKind.Client, cancelledClient, slotId, "Cancelled", DateTimeOffset.UtcNow, DateTimeOffset.UtcNow, null, null, cancelledMembership);
         var confirmed = new BookingDto(
-            Guid.NewGuid(), confirmedClient, slotId, "Confirmed", DateTimeOffset.UtcNow, DateTimeOffset.UtcNow, null, null, confirmedMembership);
+            Guid.NewGuid(), FlowOS.Modules.Booking.Domain.ValueObjects.BookingSubjectKind.Client, confirmedClient, slotId, "Confirmed", DateTimeOffset.UtcNow, DateTimeOffset.UtcNow, null, null, confirmedMembership);
 
         var (port, consumed) = BuildWith(
             [cancelled, confirmed],

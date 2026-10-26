@@ -25,7 +25,7 @@ public sealed class GetClientWaitlistPlacesIntegrationTests : IClassFixture<Outb
         => WaitlistEntry.Join(
             tenant, client, slot,
             bookerIsSlotInstructor: false, slotAtCapacity: true, duplicateWaitlistEntry: false, slotStatusIsBookingOpen: true, nextPosition: position,
-            slotStartUtc: DateTimeOffset.UtcNow.AddHours(1), nowUtc: DateTimeOffset.UtcNow);
+            slotStartUtc: DateTimeOffset.UtcNow.AddHours(1), nowUtc: DateTimeOffset.UtcNow, bookerHasActiveBooking: false);
 
     private async Task SaveAsync(params WaitlistEntry[] entries)
     {
