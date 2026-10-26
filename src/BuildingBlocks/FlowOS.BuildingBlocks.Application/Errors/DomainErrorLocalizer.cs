@@ -186,6 +186,7 @@ public static class DomainErrorLocalizer
         [DomainErrorCodes.Notification.InvalidRecipientRef] = "Некоректний отримувач для цього способу сповіщення.",
         [DomainErrorCodes.Notification.StudioLessRequiresActorRecipient] = "Сповіщення без студії можна надіслати лише людині, а не клієнту студії.",
         [DomainErrorCodes.Notification.RecipientHasNoAddress] = "У отримувача немає адреси для цього способу сповіщення.",
+        [DomainErrorCodes.PushSubscription.EndpointInvalid] = "Адреса для push-сповіщень недійсна. Дозволені лише https-адреси публічних push-сервісів.",
 
         [DomainErrorCodes.Messenger.PageNotConnected] = "Сторінку Facebook або Instagram не підключено.",
         [DomainErrorCodes.Messenger.OutsideMessagingWindow] = "Минуло понад 24 години з останнього повідомлення — Messenger не дозволяє надіслати це сповіщення.",
@@ -563,6 +564,7 @@ public static class DomainErrorLocalizer
         [DomainErrorCodes.Notification.InvalidRecipientRef] = "Invalid recipient for this notification channel.",
         [DomainErrorCodes.Notification.StudioLessRequiresActorRecipient] = "A notification without a studio can only be sent to a person, not to a studio's client.",
         [DomainErrorCodes.Notification.RecipientHasNoAddress] = "The recipient has no address on this notification channel.",
+        [DomainErrorCodes.PushSubscription.EndpointInvalid] = "The push notification address is not valid. Only https addresses of public push services are accepted.",
 
         [DomainErrorCodes.Messenger.PageNotConnected] = "No Facebook or Instagram Page is connected.",
         [DomainErrorCodes.Messenger.OutsideMessagingWindow] = "More than 24 hours have passed since the last message — Messenger will not deliver this notification.",

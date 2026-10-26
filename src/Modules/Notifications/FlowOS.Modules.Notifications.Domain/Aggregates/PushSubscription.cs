@@ -13,7 +13,9 @@ namespace FlowOS.Modules.Notifications.Domain.Aggregates;
 // (one device = one endpoint, so it is unique) and the two keys <see cref="P256dh"/> / <see cref="Auth"/> that encrypt the payload to it.
 //
 // The push service is the authority on whether the endpoint still exists: a 404 or 410 from it means the subscription is gone for good, and
-// the row is DELETED (the dispatcher removes it). There is no revoked state kept here — a dead endpoint is not a record worth keeping.
+// the row is DELETED (the dispatcher removes it).
+//
+// The endpoint is a URL the server later POSTs to, so it must be an https URL of a public host (PushEndpointPolicy, #8653). There is no revoked state kept here — a dead endpoint is not a record worth keeping.
 public sealed class PushSubscription : IPlatformOwned, IHasDomainEvents
 {
     // The in-memory test provider ignores HasMaxLength, so the width lives here too (the PlatformTelegramBinding pattern). A push endpoint
@@ -72,6 +74,9 @@ public sealed class PushSubscription : IPlatformOwned, IHasDomainEvents
 
         if (endpoint.Length > EndpointMaxLength || p256dh.Length > KeyMaxLength || auth.Length > KeyMaxLength || device?.Length > DeviceMaxLength)
             throw new InvalidOperationException("push_subscription.field_too_long");
+
+        if (!PushEndpointPolicy.IsAcceptableEndpoint(endpoint))
+            throw new InvalidOperationException("push_subscription.endpoint_invalid");
 
         Endpoint = endpoint;
         P256dh = p256dh;
