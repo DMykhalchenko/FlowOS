@@ -30,7 +30,11 @@ public sealed class CancelBookingHandler
 
         booking.Cancel(DateTimeOffset.UtcNow, command.ClassStartUtc, command.CancellationWindow, command.ReasonCode, command.AllowAfterWindowWithoutRefund);
 
+        // Asked BEFORE the save: the outbox interceptor drains the aggregate's events inside SaveChanges, and the
+        // flag is read off the event the cancellation raised.
+        var withoutRefund = booking.CancelledWithoutRefund;
+
         await _repository.SaveChangesAsync(cancellationToken).ConfigureAwait(false);
-        return BookingDto.From(booking);
+        return BookingDto.From(booking) with { CancelledWithoutRefund = withoutRefund };
     }
 }
