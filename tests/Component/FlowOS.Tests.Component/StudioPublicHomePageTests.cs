@@ -1,6 +1,7 @@
 using System.Globalization;
 using System.Text.Json;
 using FlowOS.Modules.ContentHub.Application.Queries;
+using FlowOS.Modules.Leasing.Domain.Rentals;
 using FlowOS.Modules.Memberships.Application.Queries;
 using FlowOS.Modules.Payments.Application.Queries;
 using FlowOS.Modules.Payments.Domain.ValueObjects;
@@ -30,11 +31,11 @@ public sealed class StudioPublicHomePageTests : FlowOSTestContext
         StudioPublicTeacher[]? teachers = null, MembershipPlanDto[]? plans = null, string? logoRef = null,
         TrialClassPolicyResult? trial = null, string? about = null, string[]? galleryImages = null,
         StudioPublicTeacher[]? rentingTeachers = null, string? telephone = null, string? mapUrl = null,
-        StudioPublicConditions? conditions = null, string? navigateTo = null,
+        StudioPublicConditions? conditions = null, string? navigateTo = null, StudioPublicHall[]? halls = null,
         params AvailableSlotDto[] slots)
     {
         Services.AddSingleton<IStudioPublicHomeClient>(
-            new FakeStudioPublicHomeClient(slots, teachers ?? [], plans ?? [], isBookingOpen, bookingOpensAtUtc, logoRef, trial, about, galleryImages, rentingTeachers, telephone, mapUrl, conditions));
+            new FakeStudioPublicHomeClient(slots, teachers ?? [], plans ?? [], isBookingOpen, bookingOpensAtUtc, logoRef, trial, about, galleryImages, rentingTeachers, telephone, mapUrl, conditions, halls));
         Services.AddSingleton<IPublicContentClient>(new FakePublicContentClient());
         if (navigateTo is not null)
             Services.GetRequiredService<NavigationManager>().NavigateTo(navigateTo);
@@ -1007,6 +1008,90 @@ public sealed class StudioPublicHomePageTests : FlowOSTestContext
         Assert.Empty(cut.FindAll(".shs-layer[data-sheet='plans']"));
     }
 
+    // #8485 — the «Зали в оренду» sheet (board SpaceHalls) opens on `?sheet=halls`, only for a space that offers a hall, and its tile
+    // leads to it. The controls: without a hall there is neither a tile nor a sheet while the schedule sheet of the same page is there.
+    private static StudioPublicHall Hall(string name, ConfirmationMode mode = ConfirmationMode.Manual, int freeCancelHours = 24, string? photo = null) =>
+        new(Guid.NewGuid(), name, 14, 30_000, 40_000, mode, freeCancelHours, photo);
+
+    [Fact]
+    public void HallsSheet_IsNotThereForASpaceThatOffersNoHall()
+    {
+        var cut = RenderPage(navigateTo: $"/s/{Slug}?sheet=halls", slots: [Slot(Guid.NewGuid())]);
+
+        cut.WaitForAssertion(() => Assert.Single(cut.FindAll(".sh-shell")));
+        Assert.Single(cut.FindAll(".shs-layer[data-sheet='sched']"));
+        Assert.Empty(cut.FindAll(".shs-layer[data-sheet='halls']"));
+        Assert.DoesNotContain(cut.FindAll(".pub-hero-tile"), t => t.GetAttribute("href")!.EndsWith("sheet=halls", StringComparison.Ordinal));
+    }
+
+    [Fact]
+    public void HallsSheet_OpensOnTheQueryParameter_AndTheTileLeadsToIt()
+    {
+        var cut = RenderPage(navigateTo: $"/s/{Slug}?sheet=halls", halls: [Hall("Світлий зал")], slots: [Slot(Guid.NewGuid())]);
+
+        cut.WaitForAssertion(() => Assert.Single(cut.FindAll(".shs-layer[data-sheet='halls'][data-open='true']")));
+        Assert.Contains(cut.FindAll(".pub-hero-tile"), t => t.GetAttribute("href") == $"/s/{Slug}?sheet=halls");
+    }
+
+    [Fact]
+    public void HallsSheet_RowSaysNameSeatsEveningAndHourPrice_AndTheHourPriceLeadsToRenting()
+    {
+        var cut = RenderPage(navigateTo: $"/s/{Slug}?sheet=halls", halls: [Hall("Світлий зал")]);
+
+        cut.WaitForAssertion(() =>
+        {
+            var row = Assert.Single(cut.FindAll(".shh-row"));
+            Assert.Equal("Світлий зал", row.QuerySelector(".shh-name")!.TextContent.Trim());
+            Assert.Equal("14 seats · evening 400 ₴", row.QuerySelector(".shh-sub")!.TextContent.Trim());
+            var price = row.QuerySelector(".shh-price")!;
+            Assert.Equal("300 ₴/h", price.TextContent.Trim());
+            Assert.Equal("/practitioner/find-hall", price.GetAttribute("href"));
+        });
+    }
+
+    [Fact]
+    public void HallsSheet_PhotoIsTheHallsOwn_AndAHallWithoutOneDrawsTheEmptySwatch()
+    {
+        var cut = RenderPage(navigateTo: $"/s/{Slug}?sheet=halls", halls: [Hall("Світлий зал", photo: "/media/a.jpg"), Hall("Камерний зал")]);
+
+        cut.WaitForAssertion(() =>
+        {
+            Assert.Equal("/media/a.jpg", Assert.Single(cut.FindAll("img.shh-photo")).GetAttribute("src"));
+            Assert.Single(cut.FindAll("span.shh-photo--none"));
+        });
+    }
+
+    [Fact]
+    public void HallsSheet_TermsAreStatedOnceWhenEveryHallSaysTheSame()
+    {
+        var cut = RenderPage(navigateTo: $"/s/{Slug}?sheet=halls", halls: [Hall("Світлий зал"), Hall("Камерний зал")]);
+
+        cut.WaitForAssertion(() =>
+        {
+            Assert.Equal(["by the host", "24 h ahead"], cut.FindAll(".shh-term-value").Select(v => v.TextContent.Trim()));
+            Assert.Equal(["Confirmation", "Free cancellation"], cut.FindAll(".shh-term-name").Select(v => v.TextContent.Trim()));
+        });
+    }
+
+    [Fact]
+    public void HallsSheet_ATermTheHallsDisagreeOnIsNotStated()
+    {
+        var differing = RenderPage(navigateTo: $"/s/{Slug}?sheet=halls", halls: [Hall("Світлий зал"), Hall("Камерний зал", ConfirmationMode.Auto, freeCancelHours: 24)]);
+
+        differing.WaitForAssertion(() =>
+        {
+            Assert.Equal(2, differing.FindAll(".shh-row").Count);
+            Assert.Equal(["24 h ahead"], differing.FindAll(".shh-term-value").Select(v => v.TextContent.Trim()));
+        });
+    }
+
+    [Fact]
+    public void HallsSheet_AnAutoModeSaysAutomatic_AndNoCancellationWindowStatesNoLine()
+    {
+        var auto = RenderPage(navigateTo: $"/s/{Slug}?sheet=halls", halls: [Hall("Світлий зал", ConfirmationMode.Auto, freeCancelHours: 0)]);
+        auto.WaitForAssertion(() => Assert.Equal(["automatic"], auto.FindAll(".shh-term-value").Select(v => v.TextContent.Trim())));
+    }
+
     // #8390 — the «Умови» sheet (board SpaceCond) opens on `?sheet=cond`, and only for a space that declared conditions; the
     // «Умови» tile opens it instead of jumping to the section below.
     [Fact]
@@ -1042,13 +1127,13 @@ public sealed class StudioPublicHomePageTests : FlowOSTestContext
         AvailableSlotDto[] slots, StudioPublicTeacher[] teachers, MembershipPlanDto[] plans, bool isBookingOpen, DateTimeOffset? bookingOpensAtUtc,
         string? logoRef = null, TrialClassPolicyResult? trial = null, string? about = null, string[]? galleryImages = null,
         StudioPublicTeacher[]? rentingTeachers = null, string? telephone = null, string? mapUrl = null,
-        StudioPublicConditions? conditions = null) : IStudioPublicHomeClient
+        StudioPublicConditions? conditions = null, StudioPublicHall[]? halls = null) : IStudioPublicHomeClient
     {
         public Task<StudioPublicHome?> GetAsync(string tenantSlug, CancellationToken cancellationToken)
             => Task.FromResult<StudioPublicHome?>(new StudioPublicHome(
                 "Demo Studio", tenantSlug, "вул. Прикладна, 1", "Київ", telephone, mapUrl,
                 slots, teachers, plans, isBookingOpen, bookingOpensAtUtc, logoRef, trial, about, galleryImages,
-                RentingTeachers: rentingTeachers, Conditions: conditions));
+                RentingTeachers: rentingTeachers, Conditions: conditions, Halls: halls));
     }
 
     private sealed class FakePublicContentClient : IPublicContentClient

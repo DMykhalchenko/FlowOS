@@ -451,6 +451,10 @@ else
         {
             <StudioConditionsSheet Home="_home" Slug="@Slug" Open="@(Sheet == CondSheet)" />
         }
+        @if (_home.HasHallsSheet)
+        {
+            <StudioHallsSheet Home="_home" Slug="@Slug" Open="@(Sheet == HallsSheet)" />
+        }
         @if (HasTeachersSheet)
         {
             <StudioTeachersSheet Home="_home" Slug="@Slug" Open="@(Sheet == TeachersSheet)" All="@(All == "1")" />
@@ -470,6 +474,7 @@ else
     private const string SchedSheet = "sched";
     private const string PlansSheet = "plans";
     private const string CondSheet = "cond";
+    private const string HallsSheet = "halls";
     private const string TeachersSheet = "teachers";
     [SupplyParameterFromQuery(Name = "sheet")] public string? Sheet { get; set; }
     [SupplyParameterFromQuery(Name = "day")] public string? Day { get; set; }
@@ -518,8 +523,7 @@ else
         }
     }
 
-    // D19-S2 — Розклад · Абонементи · Умови · Зали · Викладачі, each only when its section exists. «Зали» has no read model
-    // here yet; a tile that leads nowhere is worse than none. Розклад counts the next seven studio days.
+    // D19-S2 — Розклад · Абонементи · Умови · Зали · Викладачі, each only when its section exists. Розклад counts the next seven studio days.
     private IReadOnlyList<PublicHeroSection> HeroSections
     {
         get
@@ -536,6 +540,8 @@ else
                 sections.Add(new($"/s/{Slug}?sheet={PlansSheet}", Localizer["StudioHome.PlansHeading"], "calendar", _home.Plans.Count));
             if (_home.HasConditionsSheet)
                 sections.Add(new($"/s/{Slug}?sheet={CondSheet}", Conditions["Conditions.Heading"], "calendar", Glyph: "i"));
+            if (_home.HasHallsSheet)
+                sections.Add(new($"/s/{Slug}?sheet={HallsSheet}", Localizer["StudioHome.HallsHeading"], "calendar", _home.HallsOrEmpty.Count));
             var teachers = _home.Teachers.Count + _home.RentingTeachersOrEmpty.Count;
             if (HasTeachersSheet)
                 sections.Add(new($"/s/{Slug}?sheet={TeachersSheet}", Localizer["StudioHome.TeachersHeading"], "calendar", ListedTeachers));
