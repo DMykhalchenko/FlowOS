@@ -4723,8 +4723,17 @@
   <data name="NewStudents.EnrolAlready" xml:space="preserve">
     <value>Учень уже записаний на цей план</value>
   </data>
-  <data name="Feed.ViewClientsActive" xml:space="preserve">
-    <value>Активні</value>
+  <data name="Feed.ViewClientsWalking" xml:space="preserve">
+    <value>Ходять</value>
+  </data>
+  <data name="Feed.ViewClientsNew" xml:space="preserve">
+    <value>Нові</value>
+  </data>
+  <data name="Feed.ViewClientsGone" xml:space="preserve">
+    <value>Зникли</value>
+  </data>
+  <data name="Feed.ClientsSegmentEmpty" xml:space="preserve">
+    <value>У цій вкладці нікого немає</value>
   </data>
   <data name="Feed.ViewClientsAll" xml:space="preserve">
     <value>Усі</value>

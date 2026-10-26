@@ -1019,13 +1019,16 @@
                     {
                         <div class="fd-empty">
                             <p class="fd-empty-msg">@Localizer["Feed.ClientsEmpty"]</p>
-                            @if (_active?.ViewId == FeedGroupPolicy.ViewActive)
-                            {
-                                @* #6596 — «Активні» can be empty only because every client in the window is deactivated. *@
-                                <button type="button" class="fd-empty-action" @onclick="@(() => SelectViewAsync(FeedGroupPolicy.ViewAll))">
-                                    @Localizer["Feed.ViewClientsAll"]
-                                </button>
-                            }
+                        </div>
+                    }
+                    else if (rows.Count == 0 && string.IsNullOrWhiteSpace(_query) && SegmentOfActiveView is not null)
+                    {
+                        @* #8286 — a sub-tab nobody belongs to (a studio whose first class has not been sealed has no «Ходять»): the roster is one tap away under «Усі». *@
+                        <div class="fd-empty">
+                            <p class="fd-empty-msg">@Localizer["Feed.ClientsSegmentEmpty"]</p>
+                            <button type="button" class="fd-empty-action" @onclick="@(() => SelectViewAsync(FeedGroupPolicy.ViewAll))">
+                                @Localizer["Feed.ViewClientsAll"]
+                            </button>
                         </div>
                     }
                     else if (rows.Count == 0)
@@ -2187,10 +2190,13 @@
     {
         get
         {
-            if (string.IsNullOrWhiteSpace(_query) && !PeriodNarrowed && !DisciplineNarrowed)
+            if (string.IsNullOrWhiteSpace(_query) && !PeriodNarrowed && !DisciplineNarrowed && SegmentOfActiveView is null)
                 return _items;
 
             IEnumerable<IEventFeedItem> rows = _items;
+
+            if (SegmentOfActiveView is { } segment)
+                rows = rows.Where(i => i is ClientFeedItem c && c.Segment == segment);
 
             if (!string.IsNullOrWhiteSpace(_query))
                 rows = rows.Where(i => FeedFilter.MatchesText(i, _query));
@@ -2493,8 +2499,36 @@
 
     private IReadOnlyList<FeedSubViewTab> SubViewTabs =>
         _cell is { HasSubViews: true } cell
-            ? [.. cell.SubViews!.Select(v => new FeedSubViewTab(v.ViewId!, Localizer[v.LabelKey].Value))]
+            ? [.. cell.SubViews!.Select(v => new FeedSubViewTab(v.ViewId!, Localizer[v.LabelKey].Value + ClientsTabCount(v)))]
             : [];
+
+    // #8286 — «Ходять 64 · Нові 9 · Зникли 5 · Усі 142»: the counts of the whole loaded roster, not of the rows a search leaves.
+    private string ClientsTabCount(FeedGroup view)
+    {
+        if (view.Role != FeedRole.Clients || _feedState != FeedState.Loaded)
+            return string.Empty;
+
+        var clients = _items.OfType<ClientFeedItem>();
+        var count = view.ViewId switch
+        {
+            FeedGroupPolicy.ViewWalking => clients.Count(c => c.Segment == ClientSegment.Walking),
+            FeedGroupPolicy.ViewNew => clients.Count(c => c.Segment == ClientSegment.New),
+            FeedGroupPolicy.ViewGone => clients.Count(c => c.Segment == ClientSegment.Gone),
+            _ => clients.Count(),
+        };
+        return $" {count.ToString(System.Globalization.CultureInfo.CurrentCulture)}";
+    }
+
+    // The attendance segment the open sub-tab of «Учні» shows, or null on «Усі» and on every other cell.
+    private ClientSegment? SegmentOfActiveView => _active is { Role: FeedRole.Clients } active
+        ? active.ViewId switch
+        {
+            FeedGroupPolicy.ViewWalking => ClientSegment.Walking,
+            FeedGroupPolicy.ViewNew => ClientSegment.New,
+            FeedGroupPolicy.ViewGone => ClientSegment.Gone,
+            _ => null,
+        }
+        : null;
 
     // #6782 — a load that finishes after a newer one began is stale: it carries the previous cell/sub-view's
     // rows and must not write them under whatever _active is now. Two loads overlap when a facet switch
@@ -2660,10 +2694,7 @@
             // Other event feeds are forward-only lenses: nearest upcoming first (ascending).
             // Achievements: purely historical, newest first — the same descending lay-out, for the simpler
             // reason that everything in it is already behind «зараз».
-            // #6596 — a link naming a client «Активні» hides switches the cell to «Усі» after this load settles;
-            // the reload that follows opens the card.
-            if (OpenRequestedClientIfAny(items))
-                _ = InvokeAsync(() => SelectViewAsync(FeedGroupPolicy.ViewAll));
+            OpenRequestedClientIfAny(items);
             await OpenRequestedItemIfAnyAsync(items);
             if (generation != _loadGeneration)
                 return;
@@ -3285,26 +3316,16 @@
     // outside the window is spent too — it is one honouring of the link either way.
     private bool _requestedClientHonoured;
 
-    // Returns true when the link names a client the «Активні» sub-view hides (#6596): the link is then left
-    // UNSPENT so the load that follows the switch to «Усі» honours it. Under «Усі» there is no further place
-    // to look, so a miss there spends the link exactly as before.
-    private bool OpenRequestedClientIfAny(IReadOnlyList<IEventFeedItem> items)
+    // The cell loads the whole roster whatever sub-tab is open (#8286), so a link either finds its client or names one the
+    // space does not have; either way the link is spent.
+    private void OpenRequestedClientIfAny(IReadOnlyList<IEventFeedItem> items)
     {
         if (RequestedClient is not { } id || _requestedClientHonoured || _active?.Role != FeedRole.Clients)
-            return false;
-
-        if (items.OfType<ClientFeedItem>().FirstOrDefault(c => c.Client.Id == id) is { } item)
-        {
-            _requestedClientHonoured = true;
-            _selectedClient = item;
-            return false;
-        }
-
-        if (_active.ViewId == FeedGroupPolicy.ViewActive)
-            return true;
+            return;
 
         _requestedClientHonoured = true;
-        return false;
+        if (items.OfType<ClientFeedItem>().FirstOrDefault(c => c.Client.Id == id) is { } item)
+            _selectedClient = item;
     }
 
     // #6322 — `?item=`, honoured once per link exactly like `?client=` (#2973: closing the sheet must not

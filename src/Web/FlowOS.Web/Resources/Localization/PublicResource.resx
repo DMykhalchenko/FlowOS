@@ -4720,8 +4720,17 @@ If you didn't create this account, you can ignore this message.</value>
   <data name="NewStudents.EnrolAlready" xml:space="preserve">
     <value>The student is already enrolled in this plan</value>
   </data>
-  <data name="Feed.ViewClientsActive" xml:space="preserve">
-    <value>Active</value>
+  <data name="Feed.ViewClientsWalking" xml:space="preserve">
+    <value>Walking</value>
+  </data>
+  <data name="Feed.ViewClientsNew" xml:space="preserve">
+    <value>New</value>
+  </data>
+  <data name="Feed.ViewClientsGone" xml:space="preserve">
+    <value>Gone</value>
+  </data>
+  <data name="Feed.ClientsSegmentEmpty" xml:space="preserve">
+    <value>No students in this tab</value>
   </data>
   <data name="Feed.ViewClientsAll" xml:space="preserve">
     <value>All</value>

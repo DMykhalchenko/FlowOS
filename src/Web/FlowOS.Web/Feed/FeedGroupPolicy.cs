@@ -85,6 +85,9 @@ public static class FeedGroupPolicy
     public const string ViewDrafts = "drafts";
     public const string ViewAll = "all";
     public const string ViewActive = "active";
+    public const string ViewWalking = "walking";
+    public const string ViewNew = "new";
+    public const string ViewGone = "gone";
     public const string ViewQueue = "queue";
     public const string ViewSpaces = "spaces";
     public const string ViewLeases = "leases";
@@ -409,8 +412,11 @@ public static class FeedGroupPolicy
             groups.Add(new FeedGroupDescriptor(ClientsId, "Feed.GroupClients", AllowsCreate: false, FeedRole.Clients,
                 SubViews:
                 [
-                    // #6596 — «Активні | Усі»: Inactive (deactivated in CRM) and Blocked hide behind «Усі».
-                    new(ClientsId, "Feed.ViewClientsActive", AllowsCreate: false, FeedRole.Clients, ViewId: ViewActive),
+                    // #8286 — «Ходять | Нові | Зникли | Усі» by attendance over 30 days (DEC-277 D27-S3, board DeskStudents);
+                    // it replaced #6596's «Активні | Усі». A client with no visit, a deactivated or a blocked one is found under «Усі».
+                    new(ClientsId, "Feed.ViewClientsWalking", AllowsCreate: false, FeedRole.Clients, ViewId: ViewWalking),
+                    new(ClientsId, "Feed.ViewClientsNew", AllowsCreate: false, FeedRole.Clients, ViewId: ViewNew),
+                    new(ClientsId, "Feed.ViewClientsGone", AllowsCreate: false, FeedRole.Clients, ViewId: ViewGone),
                     new(ClientsId, "Feed.ViewClientsAll", AllowsCreate: false, FeedRole.Clients, ViewId: ViewAll),
                 ]));
 
