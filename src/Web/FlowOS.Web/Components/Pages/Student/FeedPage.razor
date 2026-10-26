@@ -115,6 +115,9 @@
         {
             <FlowFeedGroupBar Class="me-clients-segments" ShowZeroCounts="true" Tabs="ClientSegmentTabs(segmentsCell)" ActiveId="@_active.ViewId"
                               OnActivate="SelectViewAsync" AriaLabel="@Localizer["Feed.ClientsSegments"]" />
+            @* The phone's face of the same axis (board Students, #8286 layer 8): three numerals, drawn below 1024 px. *@
+            <ClientsStats Tabs="[.. ClientSegmentTabs(segmentsCell).Where(tab => tab.Id != FeedGroupPolicy.ViewAll)]" ActiveId="@_active.ViewId" ResetId="@FeedGroupPolicy.ViewAll"
+                          OnActivate="SelectViewAsync" AriaLabel="@Localizer["Feed.ClientsSegments"]" />
         }
         }
     }
@@ -1048,7 +1051,9 @@
                     else
                     {
                         @* Owner 2026-10-22 (#8286 step 1, board DeskStudents): the table of «Учні» across the column; only the columns that have data. The row opens the client's card as before. *@
-                        <ClientsTable Items="rows" OnOpen="OpenClient" ShowOrigin="showOrigin" ShowVisits="showVisits" ShowMembership="showMembership" />
+                        <ClientsTable Items="rows" OnOpen="OpenClient" ShowOrigin="showOrigin" ShowVisits="showVisits" ShowMembership="showMembership"
+                                      OnMessage="MessageFromRow" ShowLongAbsent="@(SegmentOfActiveView is null && string.IsNullOrWhiteSpace(_query) && !ClientsNarrowed)"
+                                      SegmentLabel="@(_cell is { HasSubViews: true } labelled && SegmentOfActiveView is not null ? ClientSegmentTabs(labelled).FirstOrDefault(tab => tab.Id == _active?.ViewId)?.Label : null)" />
                     }
                 </div>
             }
@@ -3580,6 +3585,15 @@
         client.LinkedActorId is { } person && _tenantId is { } tenant
             ? EventCallback.Factory.Create(this, () => Nav.NavigateTo($"/me/notifications/c/new?with={person}&as={tenant.Value}"))
             : default;
+
+    // «Написати» on a phone row of «Давно не були»: the same conversation the card's key opens; only a person with an account has one.
+    private Task MessageFromRow(ClientFeedItem item)
+    {
+        if (item.Client.LinkedActorId is { } person && _tenantId is { } tenant)
+            Nav.NavigateTo($"/me/notifications/c/new?with={person}&as={tenant.Value}");
+
+        return Task.CompletedTask;
+    }
 
     private void ClearSelection()
     {

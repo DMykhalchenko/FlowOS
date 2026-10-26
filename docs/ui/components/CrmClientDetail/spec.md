@@ -218,3 +218,7 @@ The head shows the client's **face** when they have a linked platform account an
 ## «Написати» since #7450 slice 3 (owner, 2026-10-17)
 
 `OnMessageClick` no longer opens a send form: it takes the host to a new conversation with the client — `/me/notifications/c/new?with={LinkedActorId}&as={tenant}` — or to the existing thread of the pair. It is wired **only for a client with an account** (`LinkedActorId`, D24-K3), so for the rest the FlowPlate «Написати» key does not render: there is no fallback channel. The Telegram row no longer shares the callback (#7961, owner 2026-10-17 23:30): it only shows that the client has Telegram connected; the message reaches the person through the channels they have. The send sheet (`SendNotificationSheet`) and the manual send through a channel are removed.
+
+## The phone's measures (#8286 layer 8, board `StudentCard` · `StudentCardNoContact`)
+
+Below 1024 px the card keeps its sheet (§6b) and takes the phone board's measures: the name 26 px, the key of a row 92 px, a row's value and its small line one 15 px line joined by « · » («8 занять · залишилось 2 · до 30 жовт.»), «Написати» as wide as the column. «Подзвонити» and «телефон розкрито» / «контакт не розкрито» are not drawn: they need the disclosure of a space's client (DEC-153), which is the acceptance of #7470 — a phone not disclosed shows no call button.
