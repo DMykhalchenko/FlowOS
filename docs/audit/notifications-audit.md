@@ -8,11 +8,13 @@ Cloud audit per `docs/process/cloud-audit-template.md`, MODULE=Notifications, IS
 
 | | Count |
 |---|---|
-| S1 — breaks an invariant / tenancy / boundary | **0** |
-| S2 — real debt with a concrete cost | **7** (AUD-NOTI-001 … 007) |
-| S3 — cosmetic / documentation / defence in depth | **11** (AUD-NOTI-008 … 018) |
+| S1 — breaks an invariant / tenancy / boundary | **1** (AUD-NOTI-003, reclassified by the maintainer at STOP 1) |
+| S2 — real debt with a concrete cost | **6** (001, 002, 004, 005, 006, 007) |
+| S3 — cosmetic / documentation / defence in depth | **13** (008 … 020) |
 | Reproduced by an expected-failing test | **3** (001, 002, 003) — branch `fix/notifications-repro-tests-8612` |
 | Unverified (no reproducible unit-level path; reason given per finding) | 4 S2 + most S3 |
+
+Revision history: first pass 0 S1 / 7 S2 / 11 S3 (commit `4dcf3f0`). After STOP 1 (2026-10-26): AUD-NOTI-003 → S1/P1; the workers and policies read in full for the template categories added AUD-NOTI-019 and 020; statuses added (below).
 
 Money-module category (6) does not apply: Notifications holds no amounts.
 
@@ -21,6 +23,27 @@ Headline: the aggregates are tenant-marked and the module boundary is clean. The
 ## Baseline
 
 See *Baseline and reproduction results* at the end of this file (filled in after the cloud build).
+
+## Finding status board (after STOP 1)
+
+| Finding | Sev | Status | Issue | Next |
+|---|---|---|---|---|
+| 001 `Undeliverable` resurrected | S2 | **reproduced** (1 failing) | I1 | fix, then drop `KnownDefect` trait |
+| 002 mandatory guard unreachable | S2 | **reproduced** (2 failing) | I2 | fix in handlers; aggregate guard gets its own Stage 4 test |
+| 003 push endpoint SSRF | **S1** | **reproduced** — registration (8 rows) and sender path (5 rows); egress filtering **unconfirmed** | I3 | fix per issue; `/security-review` |
+| 004 no erasure path | S2 | unverified | I4 | **blocked** on the owner ruling (shared with Payments) |
+| 005 sentinel vs unique indexes | S2 | unverified (reasoning from index definitions) | I4 | **blocked** (same ruling) |
+| 006 merge leaves person-keyed rows | S2 | **decision needed** — not assumed either way | I5 | maintainer: are `NotificationRequest`, `PushSubscription`, `ActionItem` intentionally outside DEC-137 merge? |
+| 007 third-party data in `Parameters`, no retention | S2 | unverified | I4 | **blocked** (same ruling) |
+| 008 14 unregistered keys | S3 | confirmed by search | I6 | — |
+| 009 / 010 / 015 docs vs enforced | S3 | confirmed | I7 | — |
+| 011 ActionItem parity | S3 | ambiguous | I9 | decision first |
+| 012 / 013 / 020 concurrency, idempotency | S3 | unverified (needs PostgreSQL) — 020 is a latent coupling, read in code | I8 | reproduce on PostgreSQL first |
+| 014 boundary report | S3 | report only | — | — |
+| 016 unconsumed handlers | S3 | planned consumer | — | — |
+| 017 enforced-untested rows | S3 | **being closed** on `task/notifications-test-gaps-8612` (Stage 4) | — | see STOP 2 |
+| 018 aggregate/handler validation split | S3 | report only | — | — |
+| 019 unmapped sender exceptions | S3 | read in code, not reproduced | I10 | — |
 
 ## Stage 0–1 — Traceability matrix
 
@@ -83,12 +106,13 @@ Each finding: severity · category (template §Stage 2) · evidence · consequen
 - Action: derive `isMandatory` inside the handlers from `NotificationTaxonomy.Classify(type).IsOptOutable`; drop the caller flag (or keep it only as an additional restriction).
 - Reproduction: **yes** — `NotificationPreferenceMandatoryAuditReproTests` (tenant and platform variants).
 
-**AUD-NOTI-003 · S2 (security — maintainer may rate S1) · cat. 3/4 — Web Push endpoint is a user-supplied URL the server later calls (SSRF).**
-- Evidence: `PushEndpoints.cs:30-48` accepts any non-blank `Endpoint`; `PushSubscription.cs:67-84` validates length only; `SubscribePushCommand.cs:41` stores it; `VapidWebPushSender.cs:26-33` builds `new global::WebPush.PushSubscription(target.Endpoint, …)` and sends; `WebPushChannelServiceCollectionExtensions.cs:16` registers a plain singleton `WebPushClient`. No scheme, host or address check exists in the module or the endpoint (searched for `https`, `Uri`, `Scheme`, `host` under `Infrastructure/WebPush`).
-- Consequence: any signed-in person can register `http://169.254.169.254/…` or an internal host, then cause one of their own notifications to dispatch. The server POSTs an encrypted body with a signed VAPID `Authorization` header to that URL. The response is not returned, but the outcome is observable: 404/410 deletes the row (`VapidWebPushSender.cs:41-45`), anything else retries — a blind probe of the internal network.
-- Not verified: whether production egress filtering exists outside the repo, and what `web-push-csharp` does internally with the URL (library source not read).
-- Action: reject non-`https`, IP-literal / loopback / private hosts in the aggregate (`push_subscription.endpoint_invalid`); in infrastructure, restrict egress for the push client or allow-list the known push-service hosts. Run `/security-review` on the fix.
-- Reproduction: **yes** (domain-checkable part) — `PushSubscriptionEndpointAuditReproTests`; includes a control that a plausible `https://fcm.googleapis.com/…` endpoint is accepted, so the test can answer "yes" as well as "no".
+**AUD-NOTI-003 · S1 (maintainer ruling at STOP 1; audited as S2) · P1 · cat. 3/4 — Web Push endpoint is a user-supplied URL the server later calls (SSRF).**
+- Evidence: `PushEndpoints.cs:30-48` accepts any non-blank `Endpoint`; `PushSubscription.cs:67-84` validates length only; `SubscribePushCommand.cs:41` stores it; `VapidWebPushSender.cs:26-33` builds `new global::WebPush.PushSubscription(target.Endpoint, …)` and sends; `WebPushChannelServiceCollectionExtensions.cs:16` registers a plain singleton `WebPushClient`. No scheme, host or address check exists in the module or the endpoint (searched `https`, `Uri`, `Scheme`, `host` under `Infrastructure/WebPush`).
+- **Library behaviour now measured, not assumed:** with a recording `HttpClient`, `web-push-csharp` 1.0.13 passes `https://169.254.169.254/…`, `https://127.0.0.1:8080/…`, `https://[::1]/…`, `https://10.0.0.5/…` and a cleartext `http://…` URL straight to the HTTP layer (5 of 5 issued a request; see *Baseline and reproduction results*).
+- Consequence: any signed-in person can register such a URL, then cause one of their own notifications to dispatch. The server POSTs an encrypted body with a signed VAPID `Authorization` header to it. The response is not returned, but the outcome is observable: 404/410 deletes the row (`VapidWebPushSender.cs:41-45`), anything else retries — a blind probe of the internal network. A public host name that later resolves to a private address (DNS rebinding) passes any check done only at registration.
+- **Unconfirmed: whether production egress filtering exists** (outside the repository). The finding stands without it — the application must not depend on the network to refuse what it should refuse — but the realised impact depends on it.
+- Action (maintainer's specification): (1) https only; (2) reject loopback, link-local, private and reserved ranges, for IP literals and `localhost`-style names, in `PushSubscription.Register`/`Refresh` (`push_subscription.endpoint_invalid`, key to be registered — I6); (3) **re-validate the resolved IP at send time**, not only at registration — in infrastructure, with a `SocketsHttpHandler.ConnectCallback` that resolves the host, rejects non-public addresses and connects to the validated IP; (4) keep an allow-list of known push-service hosts as defence in depth if the maintainer wants it. Run `/security-review`.
+- Reproduction: **yes, two levels.** Registration: `PushSubscriptionEndpointAuditReproTests` (8 rows + 3 controls). Sender path: `VapidWebPushSenderEndpointAuditReproTests` (5 rows + 2 controls; commit `973e807`). **Not reproducible at unit level:** the DNS-rebinding case (a public name resolving to a private address) needs a resolver seam the sender lacks; sketched in issue I3.
 
 **AUD-NOTI-004 · S2 · cat. 1 — Notifications data has no erasure path (policy written, nothing built).**
 - Evidence: `data-retention.md:245-246` prescribes anonymise (`NotificationRequest`) and erase (four preference shapes). The ruling itself says it "does not authorise any erasure code until the owner approves it" (`:215`). Siblings already consume `PrivacyRequestCompleted` for `AccountDeletion` (`Web/Conversations/ConversationsAccountErasureHandler.cs:21`, `Booking/BookingStudentNoteErasureHandlers.cs`, `Relationships/CollaborationRecommendationErasureHandler.cs`, registered `Program.cs:976-1013`); nothing in `Modules/Notifications` or `Web/Notifications` does. `PushSubscription` and `ActionItem` are not in the retention table at all (`:229-248`).
@@ -154,12 +178,19 @@ Matrix rows 1b, 5, 6 (`MarkSent`/`MarkFailed` on a `Sent` row; `MarkSent` same-k
 **AUD-NOTI-018 · S3 · cat. 3 — the aggregate does not validate what only the handler validates.**
 `NotificationRequest.Create` checks `recipientRef` shape only on the studio-less path (`:131`); `RequestNotificationHandler` is its only production caller (`:76-77`), so nothing is exposed today, but the domain tests create requests for `client:42` (`NotificationRequestTests.cs:16-23`). Preconditions use `ArgumentException.ThrowIfNullOrWhiteSpace` (`:122-128`) rather than dot-keyed errors — consistent with the repository, noted only against the template's wording.
 
+**AUD-NOTI-019 · S3 · cat. 2/3 — an exception no worker maps never reaches `MarkFailed`; the failure code can be free text.**
+`EmailNotificationDispatchWorker.ProcessOneAsync` maps `ok == false` and `InvalidOperationException` to marks (`EmailNotificationDispatchWorker.cs:144-173`); `WebPushNotificationDispatchWorker.ProcessOneAsync` maps only the sender's three outcomes, and `VapidWebPushSender` catches only `WebPushException` (`VapidWebPushSender.cs:41, 46`), so an `HttpRequestException`/timeout from an unreachable endpoint (exactly what an internal-address probe produces) escapes. Any other exception falls to the tick-level `catch (Exception)` that logs and continues (`EmailNotificationDispatchWorker.cs:85`, `WebPushNotificationDispatchWorker.cs:62`, `TelegramNotificationDispatchWorker.cs:74`). Since only `MarkFailed` advances `RetryCount`, such a row stays `Requested` and is re-attempted every 30 s with no ceiling — the failure #4133 already found and fixed for the digest path (`DigestDispatchWorker.cs:133-148`) for one exception type only. Also: the `InvalidOperationException` branch records `ex.Message` as `FailureCode` unvalidated (`EmailNotificationDispatchWorker.cs:164-172`; `DigestDispatchWorker.cs:147-148`), while the column holds 128 characters (`NotificationsDbContext.cs:96`, `failure_code` `HasMaxLength(128)`). Reachability depends on which exceptions the senders can throw; not reproduced. Action: a catch-all in the senders' callers that records `MarkFailed(willRetry: bounded)` with a fixed code; validate `FailureCode` against `IsDomainErrorCode`.
+
+**AUD-NOTI-020 · S3 · cat. 3 — the digest worker's attempt key does not change between attempts; it works only because the idempotency set is not persisted.**
+Per-item workers use `{Id}:{RetryCount + 1}` (e.g. `TelegramNotificationDispatchWorker.cs:103`); `DigestDispatchWorker` uses the constant `{Id}:digest` for `MarkSent`, `MarkFailed` and `MarkUndeliverable` alike (`DigestDispatchWorker.cs:157, 169, 215, 225`). Today each load starts with an empty `_processedAttemptKeys` (AUD-NOTI-013), so every digest retry is accepted. **If AUD-NOTI-013 is fixed by persisting processed keys, the second digest attempt's `MarkFailed`/`MarkSent` returns `false` (`NotificationRequest.cs:200`) and is dropped: `RetryCount` never advances and a `Failed` + `WillRetry` row is re-sent on every tick.** A precondition for I8, recorded there.
+
 ## Calibration notes
 
 - **Files read** (whole unless noted): Domain — `NotificationRequest`, `ActionItem`, `ActionItemRecipient`, `RecipientRef`, `NotificationDeliveryStatus`, `NotificationChannel`, the six aggregates, `PushSubscription`, `QuietHoursWindow` (head), `NotificationTaxonomy` (head and `Classify`), `NotificationParameterKeys`. Application — `RequestNotification`, the three `Mark*`, `SubscribePush`, `CreateActionItem`, `ResolveActionItems`, `ExpireDueActionItems`, both `Set*Preference`, `DropNotificationPreferencesOnMerge`, `GetOpenActions`, `GetClosedActions`, `ActionItemReader`, both preference repository interfaces. Infrastructure — `NotificationsDbContext`, `NotificationRepository`, `ActionItemRepository`, `PushSubscriptionRepository`, `DigestDeliveryQuery`, `VapidWebPushSender`, `WebPushChannelServiceCollectionExtensions`. Web — `PushEndpoints`, excerpts of `NotificationEndpoints`, `NotificationsAdminClient`, `ParticipantReminderSweeper`, `BookingHostNotifiedNotificationHandler`, `ActionItemsClient`, `PlatformAccountsMergedNotificationPreferenceHandler`, `ConversationsAccountErasureHandler`; `Program.cs` by search.
-- **Not read**: Telegram/Messenger/Email dispatch workers beyond attempt-key lines; `SmtpEmailSender` and the recipient-policy sender; `NotificationsSettingsBody.razor` (one line); the other `Set*`/`Get*` handlers and DTOs; `QuietHoursPolicy`/`DigestPolicy` bodies; migrations; integration-test bodies (names and key lookups only); the Architecture tests that enforce tenant markers (relied on, not re-run).
-- **Effort**: one session, no sub-agents, about 70 tool calls; baseline `fast` build ~ see the results section.
-- **False-positive risks**: (1) AUD-NOTI-003 depends on egress and on library behaviour I did not read; (2) AUD-NOTI-001 needs a race the single-container deployment makes unlikely — the defect is in the aggregate's state machine, the cost is hypothetical today; (3) 004–007 read policy documents that are explicitly proposals awaiting owner sign-off (`data-retention.md:215`); the findings are "built vs written", not "violated ruling"; (4) AUD-NOTI-006 may be intentional — DEC-137 predates the two record types; (5) 14-key count is a grep for the literal string under `src/BuildingBlocks` — a key registered under a different spelling would be missed; (6) the dead-code scan counts name references across `src`/`tests` with a control; a type resolved purely by reflection would show as unreferenced.
+- **Read after STOP 1** (for the template categories): `TelegramNotificationDispatchWorker` (lines 40-184), `EmailNotificationDispatchWorker` (30-257), `WebPushNotificationDispatchWorker` (30-151), `DigestDispatchWorker` (40-263), `MessengerNotificationDispatchWorker` (100-260), `QuietHoursPolicy`, `DigestPolicy`, `RecipientPolicyEmailSender`, `SmtpEmailSender` (40-156). Result per category — (1) anonymise/erase: nothing new beyond 004-007; (2) constraints→errors: 019; (3) guards: 019, 020; (4) boundaries: workers resolve handlers through `IServiceScopeFactory` and reach repositories only via Application interfaces — no `DbContext` use, consistent with ADR-0014; (5) hygiene: no commented-out code; policies are pure and covered by `QuietHoursTests`/`DigestPolicyTests`.
+- **Still not read**: `MessengerNotificationDispatchWorker` lines 1-100 and 260-396 (platform-Page send, failure mapping), `TelegramNotificationDispatchWorker` lines 1-40, `SmtpEmailSink`, `EmailRecipientPolicyOptions`, `EmailChannelServiceCollectionExtensions`; `NotificationsSettingsBody.razor` (one line); the other `Set*`/`Get*` handlers and DTOs; migrations; integration-test bodies (names and key lookups only); the Architecture tests that enforce tenant markers (relied on, not re-run).
+- **Effort**: one session, no sub-agents, about 70 tool calls for the first pass and about 15 more after STOP 1; baseline `fast` build in the results section.
+- **False-positive risks**: (1) AUD-NOTI-003's realised impact depends on production egress filtering, which is unconfirmed (the library behaviour is now measured); (2) AUD-NOTI-001 needs a race the single-container deployment makes unlikely — the defect is in the aggregate's state machine, the cost is hypothetical today; (3) 004–007 read policy documents that are explicitly proposals awaiting owner sign-off (`data-retention.md:215`); the findings are "built vs written", not "violated ruling"; (4) AUD-NOTI-006 may be intentional — DEC-137 predates the two record types; (5) 14-key count is a grep for the literal string under `src/BuildingBlocks` — a key registered under a different spelling would be missed; (6) the dead-code scan counts name references across `src`/`tests` with a control; a type resolved purely by reflection would show as unreferenced.
 - **Retractions during the audit**: an `// Arrange` finding (matched `// Actor …`); a "dead code" claim for the closed-actions handler (planned consumer in the UI spec); a "class unreferenced" hit for `NotificationsInfrastructureExtensions` (consumed through its method).
 - **Not run in cloud**: `./dev.ps1 ci`; Testcontainers integration suites (not needed for the unit-level reproductions; the integration-only findings are marked unverified).
 
@@ -188,6 +219,32 @@ Matrix rows 1b, 5, 6 (`MarkSent`/`MarkFailed` on a `Sent` row; `MarkSent` same-k
 
 Totals with the reproductions: Domain 149 tests (9 failed = 1 + 8, all `KnownDefect`), Application 139 (2 failed, both `KnownDefect`). No other test changed state. The failing tests are tagged `[Trait("KnownDefect", "AUD-NOTI-NNN")]` and are neither skipped nor commented out.
 
-**Not reproduced (reported as unverified above):** 004, 005, 006, 007 (no code exists to fail, or PostgreSQL needed), 012, 013 (two-context concurrency on PostgreSQL), and all S3 documentation findings.
+**Sender-path reproduction (added after STOP 1)** — commit `973e807`, `tests/Unit/FlowOS.Tests.Unit.Notifications.Infrastructure/VapidWebPushSenderEndpointAuditReproTests.cs`. A recording `HttpClient` fake is injected into `WebPushClient`; nothing touches the network. `SendAsync_DoesNotIssueARequestToAnEndpointThatIsNotAPublicHttpsPushService` × 5 (`http://push.example/…`, `https://169.254.169.254/…`, `https://127.0.0.1:8080/…`, `https://10.0.0.5/…`, `https://[::1]/…`): **5 fail** (`Assert.Empty() Failure: Collection was not empty` — a request to each was issued). Controls × 2 (`fcm.googleapis.com`, `updates.push.services.mozilla.com`): **pass**, one request each, outcome `Sent`. Infrastructure project 61 → 68 tests, 5 failing, 63 passing. This also measures that `web-push-csharp` 1.0.13 applies no filtering of its own. `dotnet format whitespace --verify-no-changes` exits 0.
+
+**Not reproduced (reported as unverified above):** 004, 005, 006, 007 (no code exists to fail, or PostgreSQL needed), 012, 013, 020, 019 (read in code only), and the DNS-rebinding half of 003 (no resolver seam) (two-context concurrency on PostgreSQL), and all S3 documentation findings.
 
 **Not run in this audit:** `./dev.ps1 ci` (blocked hosts), the full `./dev.ps1 test` (run at the end of Stage 4), the Testcontainers integration projects, Architecture tests.
+
+## Session environment — what was present, what ran
+
+Measured in this session (cloud VM, `CLAUDE_CODE_REMOTE=true`):
+
+| Tool | State | Note |
+|---|---|---|
+| .NET SDK | present, `10.0.300` = `global.json` pin | NuGet cache was **empty** at the start (0 packages) → cold restore, 4 m 53 s build |
+| `pwsh` | **missing** — `command -v pwsh` empty and `~/.dotnet/tools` empty before I installed it | No `scripts/cloud/*.sh` installs it (search: no `pwsh`/`powershell` hit). Installed with `dotnet tool install --global PowerShell` (7.6.9, ~7 s). It lands in `~/.dotnet/tools`, which is **not on `PATH`** in a new shell — every command that needs it must prepend it. Missing again, exactly as `docs/process/cloud-agents.md` records for the smoke run |
+| `flowos` | missing (expected: private flowos-ops source) | not needed; not run |
+| `gh` | present; `gh api` REST used for the issue read, PR-existence check | `gh issue`/`gh pr` not used (blocked) |
+| `docker`/`dockerd` | binaries present; the daemon was **already up** when first checked (pid 715, log `/tmp/dockerd.log`, i.e. started by the `SessionStart` hook via `scripts/cloud/start-docker.sh`) | I did not start it and did not check it at session start |
+| `git`, `python3`, `node` | present | python used only for text edits and a reference scan |
+
+**Ran:** `./dev.ps1 fast` (baseline, `main` tree); `dotnet test … --no-build` on the three Notifications unit projects (baseline); `dotnet test` on the same projects with the reproductions; `dotnet format whitespace --verify-no-changes` on every new file (with a negative control); `gh api` read-only calls.
+**Did not run:** `./dev.ps1 ci` (blocked hosts); the Testcontainers integration projects; `tests/Architecture`; `flowos` anything; `gh issue`/`gh pr`. Stage 4 results are in the STOP 2 report.
+
+## Maintainer decisions at STOP 1 (2026-10-26)
+
+1. I3 → **S1, P1**; note "egress filtering unconfirmed"; fix: https only, reject loopback/link-local/private/reserved, re-validate the resolved IP at send time (DNS rebinding); sender-path reproduction added.
+2. Stage 4 approved on `task/notifications-test-gaps-8612`, excluding anything I1–I3 will change; the `PlatformNotificationPreference` mandatory test is aggregate-only ("guard fires when told the type is mandatory") — the caller defect stays in I2.
+3. I5 is the maintainer's decision, not assumed: *are `NotificationRequest`, `PushSubscription` and `ActionItem` intentionally outside the DEC-137 merge?*
+4. I4 stays blocked on the owner ruling, shared with Payments.
+5. Read-only completion of the partly read files, statuses updated, pushed, no PR (this revision).

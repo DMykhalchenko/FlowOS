@@ -10,17 +10,18 @@ Grouping rule: one issue, one reason (`AGENTS.md` → *A task is finished by its
 |---|---|---|---|---|
 | I1 | Bug | An `Undeliverable` notification can be moved back to `Failed` and re-polled | 001 | P2 |
 | I2 | Bug | Opting out of a mandatory (Transactional) notification is stored and answered 200 | 002 | P2 |
-| I3 | Bug (security) | Web Push endpoint is an unvalidated URL the server later calls | 003 | P1 (maintainer: possibly S1) |
-| I4 | Task | Notifications personal-data lifecycle: erasure, retention, and a collision-free anonymise | 004, 005, 007 | P2 — blocked on the owner's sign-off (`data-retention.md:215`) |
-| I5 | Task | Account merge: decide and handle `NotificationRequest`, `PushSubscription`, `ActionItem` | 006 | P2 |
+| I3 | Bug (security) | Web Push endpoint is an unvalidated URL the server later calls | 003 | **P1, S1** (maintainer ruling, STOP 1) |
+| I4 | Task | Notifications personal-data lifecycle: erasure, retention, and a collision-free anonymise | 004, 005, 007 | P2 — **blocked** on the owner ruling, shared with Payments (`data-retention.md:215`) |
+| I5 | Task | Decision needed: are `NotificationRequest`, `PushSubscription` and `ActionItem` intentionally outside the DEC-137 merge? | 006 | P2 — decision first, no answer assumed |
 | I6 | Task | Register the 14 unregistered Notifications error keys and guard the registry | 008 | P3 |
 | I7 | Task | Reconcile Notifications invariants and docs with what is enforced | 009, 010, 015 | P3 |
-| I8 | Task | Notifications concurrency hardening: push registration race, attempt-key idempotency | 012, 013 | P3 |
+| I8 | Task | Notifications concurrency hardening: push registration race, attempt-key idempotency | 012, 013, 020 | P3 |
 | I9 | Task | ActionItem: mirror the studio-less `client:` refusal, scope resolution by tenant (decision first) | 011 | P3 |
+| I10 | Task | Dispatch workers: unmapped sender exceptions never reach `MarkFailed`; `FailureCode` can be free text | 019 | P3 |
 
 Common fields, unless stated: **Project** FlowOS Roadmap · **Target milestone** M5 - Practitioner Platform (same as #8612) · **Parent relation** https://github.com/DMykhalchenko/FlowOS/issues/8594 (proposal — re-parent if the audit epic is not the right home) · labels `domain:notifications` plus the type/priority/severity shown.
 
-Reproduction tests already exist for I1–I3 on `fix/notifications-repro-tests-8612` (commit `66656dd`). The implementing PR takes them from there and **removes the `KnownDefect` trait when the test turns green**.
+Reproduction tests already exist for I1–I3 on `fix/notifications-repro-tests-8612` (commits `66656dd`, `973e807`). The implementing PR takes them from there and **removes the `KnownDefect` trait when the test turns green**.
 
 ---
 
@@ -143,17 +144,17 @@ Proposed fix: derive "mandatory" inside the handlers from `NotificationTaxonomy.
 
 ## I3
 
-**Title:** `[Bug] Web Push endpoint is an unvalidated URL the server later calls`
-**Labels:** `type:bug`, `priority:P1`, `severity:S2`, `domain:notifications`, security review
+**Title:** `[Bug] Web Push endpoint is an unvalidated URL the server later calls (SSRF)`
+**Labels:** `type:bug`, `priority:P1`, `severity:S1`, `domain:notifications`, security review
 
 ### Priority
-P1 (proposal — security)
+P1 (maintainer ruling, STOP 1, 2026-10-26)
 
 ### Severity
-S2 as audited; **the maintainer may rate S1** (server-side request to a user-chosen address). Not verified: production egress filtering outside this repository, and how `web-push-csharp` treats the URL.
+S1 (maintainer ruling; audited as S2). **Egress filtering unconfirmed** — whether production blocks outbound traffic to internal and metadata addresses is not visible from the repository. The defect stands without it: the application must not rely on the network to refuse what it should refuse.
 
 ### Environment
-`main` @ `eb74c5d`; domain-level reproduction needs no environment.
+`main` @ `eb74c5d`; both reproductions are unit-level and need no environment.
 
 ### Module/feature
 Notifications — Web Push (`PushSubscription`, `POST /api/push/subscribe`, `VapidWebPushSender`).
@@ -162,16 +163,22 @@ Notifications — Web Push (`PushSubscription`, `POST /api/push/subscribe`, `Vap
 #7454/#7455 (Web Push). Found by #8612 (AUD-NOTI-003).
 
 ### Steps to reproduce
-1. As any signed-in person, `POST /api/push/subscribe` with `endpoint = "http://169.254.169.254/latest/meta-data/"` (or `https://10.0.0.5/internal`, `https://localhost/hook`), any `p256dh`/`auth`. `PushEndpoints.cs:30-48` checks only non-blank; `PushSubscription.cs:67-84` only length.
+1. As any signed-in person, `POST /api/push/subscribe` with `endpoint = "https://169.254.169.254/latest/meta-data/"` (or `https://10.0.0.5/internal`, `https://127.0.0.1:8080/hook`, `https://[::1]/hook`, `http://…`), any `p256dh`/`auth`. `PushEndpoints.cs:30-48` checks only non-blank; `PushSubscription.cs:67-84` only length.
 2. Cause a notification for yourself on the `WebPush` channel; `VapidWebPushSender.cs:26-33` builds the subscription from the stored URL and sends.
 
-Test: `PushSubscriptionEndpointAuditReproTests.Register_RefusesAnEndpointThatIsNotAnHttpsPushServiceUrl` (8 rows).
+Tests (branch `fix/notifications-repro-tests-8612`):
+- registration: `PushSubscriptionEndpointAuditReproTests.Register_RefusesAnEndpointThatIsNotAnHttpsPushServiceUrl` — 8 rows (commit `66656dd`);
+- sender path: `VapidWebPushSenderEndpointAuditReproTests.SendAsync_DoesNotIssueARequestToAnEndpointThatIsNotAPublicHttpsPushService` — 5 rows, recording `HttpClient` (commit `973e807`).
 
 ### Expected behavior
-Refused at registration (`push_subscription.endpoint_invalid`, proposed key): https only, no IP-literal / loopback / link-local / private host; and the infrastructure side restricts what the push client may reach (allow-list of push-service hosts, or an SSRF-safe handler).
+Layered, per the maintainer's specification:
+1. **https only.**
+2. **Reject loopback, link-local, private and reserved ranges** (IPv4 and IPv6: `127.0.0.0/8`, `::1`, `169.254.0.0/16`, `fe80::/10`, `10/8`, `172.16/12`, `192.168/16`, `fc00::/7`, `100.64/10`, `0.0.0.0/8`, multicast/reserved, IPv4-mapped IPv6 forms) and `localhost`-style names — in `PushSubscription.Register` and `Refresh` (`push_subscription.endpoint_invalid`, registered per I6).
+3. **Re-validate the resolved IP at send time**, not only at registration, so a public host name that later resolves (or re-resolves) to a private address is refused — DNS rebinding.
+4. Optional defence in depth: allow-list of known push-service hosts.
 
 ### Actual behavior
-Accepted and stored. The server POSTs an encrypted body with a signed VAPID `Authorization` header to the stored URL. The response body is not returned, but the outcome is observable: 404/410 deletes the row (`VapidWebPushSender.cs:41-45`), anything else retries — a blind probe of the internal network.
+Accepted and stored; the sender issues the request. Measured: `web-push-csharp` 1.0.13 passes all 5 non-public endpoints to the HTTP layer unchanged (5 of 5 requests issued). The server POSTs an encrypted body with a signed VAPID `Authorization` header. The response body is not returned, but the outcome is observable: 404/410 deletes the row (`VapidWebPushSender.cs:41-45`), anything else retries — a blind probe of the internal network. An unreachable internal address additionally produces an exception the sender does not map (see I10).
 
 ### Target milestone
 M5 - Practitioner Platform (proposal)
@@ -186,23 +193,26 @@ Platform-scoped (`IPlatformOwned`); the caller is any authenticated person, in a
 AUD-NOTI-003
 
 ### Broken Invariant
-Not covered by a documented invariant — add "a push endpoint is a legitimate push-service URL" (matrix row 20).
+Not covered by a documented invariant — add "a push endpoint is an https URL of a public push service, checked at registration and again at connection" (matrix row 20).
 
 ### Regression Test Needed
-Yes — the 8-row theory; the 3-row control (`fcm.googleapis.com`, `updates.push.services.mozilla.com`, `push.example`) must stay green. Run `/security-review` on the fix. Register the new error key (see I6).
+Yes — both failing suites; the controls (3 registration rows, 2 sender rows) must stay green. Add a connection-time test with a fake resolver. Run `/security-review` on the fix.
+
+**Sketch for step 3 (not reproduced at unit level — no resolver seam today):** register the push `HttpClient` with a `SocketsHttpHandler` whose `ConnectCallback` resolves `context.DnsEndPoint.Host` itself, rejects any resolved address in the ranges above, and connects a `Socket` to the **validated address** (so the address checked is the address used — no second lookup between check and connect). Disable redirects (`AllowAutoRedirect = false`: a 3xx from a public host must not lead to a private one). Inject the resolver (`Func<string, CancellationToken, Task<IPAddress[]>>`) so a test can return `10.0.0.5` for `push.example` and assert no connection is attempted. The same guard class can serve step 2's range check, so registration and connection cannot disagree.
 
 ### Design sources reviewed
-`docs/audit/notifications-audit.md`; `PushEndpoints.cs`, `PushSubscription.cs`, `SubscribePushCommand.cs`, `VapidWebPushSender.cs`, `WebPushChannelServiceCollectionExtensions.cs`.
+`docs/audit/notifications-audit.md`; `PushEndpoints.cs`, `PushSubscription.cs`, `SubscribePushCommand.cs`, `VapidWebPushSender.cs`, `WebPushChannelServiceCollectionExtensions.cs`, `WebPushNotificationDispatchWorker.cs`.
 
 ### Attachments
-Reproduction output: 8 failed (`Assert.Throws() Failure: No exception was thrown`), 3 controls pass.
+Reproduction output: registration 8 failed (`No exception was thrown`); sender path 5 failed (`Assert.Empty() Failure: Collection was not empty`); 5 controls pass.
 
 ---
 
 ## I4
 
 **Title:** `[Task] Notifications personal-data lifecycle: erasure, retention, and a collision-free anonymise`
-**Labels:** `type:task`, `priority:P2`, `domain:notifications`, `status:blocked` (on the owner's ruling)
+**Labels:** `type:task`, `priority:P2`, `domain:notifications`, `status:blocked`
+**Blocked on:** the owner ruling on the sentinel design and retention (`data-retention.md:215-227`) — **shared with Payments**, which holds the same table's `Order`/`Payment`/`StoredPaymentMethod` rows. Do not start before the ruling; the first definition-of-done item is the ruling itself.
 
 ### Parent relation
 https://github.com/DMykhalchenko/FlowOS/issues/8594 (proposal)
@@ -239,19 +249,22 @@ New outbox consumer and retention worker; `NotificationRequest`/`ActionItem`/`Pu
 
 ## I5
 
-**Title:** `[Task] Account merge: decide and handle NotificationRequest, PushSubscription, ActionItem`
-**Labels:** `type:task`, `priority:P2`, `domain:notifications`
+**Title:** `[Task] Decision needed: are NotificationRequest, PushSubscription and ActionItem intentionally outside the DEC-137 merge?`
+**Labels:** `type:task`, `priority:P2`, `domain:notifications`, `decision-needed`
 
 ### Parent relation
 https://github.com/DMykhalchenko/FlowOS/issues/8594 (proposal)
 
 ### Task objective
-DEC-137's merge table (`docs/domain/decision-log.md`, §4) names only "notification preferences — the retired account's are dropped", and `DropNotificationPreferencesOnMergeHandler` does exactly that. Three later or unlisted person-keyed record types are left: `NotificationRequest` (`actor:<retired>` — the survivor loses that inbox history), `PushSubscription` (`ActorId` — the kept, disabled retired account keeps live device endpoints; DEC-264, #7454), `ActionItem` (`actor:<retired>` — open items are never shown to the survivor; DEC-361). AUD-NOTI-006; may be intentional — DEC-137 predates the last two.
+**Answer one question, then build only what the answer requires. The audit does not assume the answer.**
+
+*Are `NotificationRequest`, `PushSubscription` and `ActionItem` intentionally outside the DEC-137 account-merge scope?*
+
+Facts (AUD-NOTI-006): DEC-137's table (`docs/domain/decision-log.md`, §4) lists only "notification preferences — survivor's win; the retired account's are dropped", and `DropNotificationPreferencesOnMergeHandler` does exactly that. Three person-keyed record types are not mentioned: `NotificationRequest` (`RecipientRef = actor:<retired>`), `PushSubscription` (`ActorId`; DEC-264, #7454) and `ActionItem` (`RecipientRef = actor:<retired>`; DEC-361). What follows if they are left: the survivor does not see the retired account's inbox history or open action items (readers use the survivor's refs, `ActionItemReader`); the retired account — kept, disabled — keeps live device endpoints. What is *not* known: whether that is the intent. DEC-137 predates `PushSubscription` and `ActionItem`.
 
 ### Definition of done for this task
-- [ ] A DEC entry (amending DEC-137 §4) states move / drop / leave for each of the three record types.
-- [ ] The Notifications merge step handles them accordingly, idempotently on redelivery, with unit tests per record type.
-- [ ] `docs/domain/decision-log.md` and the module docs updated.
+- [ ] The maintainer answers the question above in a DEC entry that amends DEC-137 §4 — for each of the three record types: **move**, **drop**, or **leave on purpose** (with the reason).
+- [ ] If any answer is *move* or *drop*: the Notifications merge step handles it, idempotently on redelivery, with unit tests per record type. If all three are *leave*: no code, the DEC entry and `aggregates.md` say so.
 
 ### Target milestone
 M5 - Practitioner Platform (proposal)
@@ -266,7 +279,7 @@ AUD-NOTI-006
 `docs/audit/notifications-audit.md`; DEC-137; `DropNotificationPreferencesOnMergeHandler.cs`; `Web/Notifications/PlatformAccountsMergedNotificationPreferenceHandler.cs`.
 
 ### Command/Query Scope
-Extend the Notifications merge handler (or add a sibling consumer). Unverified (a handler contract would have to be invented to write a failing test).
+None until the decision. Unverified (a handler contract would have to be invented to write a failing test).
 
 ---
 
@@ -356,6 +369,7 @@ Two places assume a single actor. (a) AUD-NOTI-012: `SubscribePushHandler` is ch
 - [ ] Both behaviours are reproduced against PostgreSQL (Testcontainers) first — two contexts, same endpoint; two loads of one row with one attempt key — so the severity is measured, not assumed.
 - [ ] Push registration treats the unique violation as "found the winner" and refreshes it.
 - [ ] Either a concurrency token on `NotificationRequest` or a documented, tested statement that one dispatcher serialises attempts; the README claim is corrected either way.
+- [ ] **Precondition if attempt keys are ever persisted (AUD-NOTI-020):** `DigestDispatchWorker` uses the constant key `{Id}:digest` for every attempt (`DigestDispatchWorker.cs:157, 169, 215, 225`). Once processed keys are remembered, the second digest attempt's `MarkFailed`/`MarkSent` is dropped, `RetryCount` never advances and a `Failed` + `WillRetry` row is re-sent every tick. Change the digest key to `{Id}:{RetryCount + 1}` in the same change, with a test that two consecutive digest failures advance `RetryCount` to 2.
 
 ### Target milestone
 M5 - Practitioner Platform (proposal)
@@ -364,7 +378,7 @@ M5 - Practitioner Platform (proposal)
 FlowOS Roadmap
 
 ### Trace IDs
-AUD-NOTI-012, AUD-NOTI-013
+AUD-NOTI-012, AUD-NOTI-013, AUD-NOTI-020
 
 ### Design sources reviewed
 `docs/audit/notifications-audit.md`; `SubscribePushCommand.cs`, `PushSubscriptionRepository.cs`, `NotificationRequest.cs`, `NotificationsDbContext.cs`.
@@ -403,3 +417,36 @@ AUD-NOTI-011
 
 ### Command/Query Scope
 `ActionItem.Create`, `ResolveActionItemsCommand` (+ `IActionItemRepository`).
+
+---
+
+## I10
+
+**Title:** `[Task] Dispatch workers: unmapped sender exceptions never reach MarkFailed; FailureCode can be free text`
+**Labels:** `type:task`, `priority:P3`, `domain:notifications`
+
+### Parent relation
+https://github.com/DMykhalchenko/FlowOS/issues/8594 (proposal)
+
+### Task objective
+AUD-NOTI-019. Only `MarkFailed` advances `RetryCount`. The Email worker maps `ok == false` and `InvalidOperationException` (`EmailNotificationDispatchWorker.cs:144-173`); the Web Push worker maps the sender's three outcomes and `VapidWebPushSender` catches only `WebPushException` (`:41, 46`). Any other exception (an `HttpRequestException` or timeout from an unreachable endpoint, for instance) falls to the tick-level `catch (Exception)` that logs and continues (`EmailNotificationDispatchWorker.cs:85`, `WebPushNotificationDispatchWorker.cs:62`, `TelegramNotificationDispatchWorker.cs:74`, `DigestDispatchWorker.cs:69`), so the row stays `Requested` and is retried every 30 s with no ceiling — the failure #4133 fixed for one exception type on the digest path. Separately, `ex.Message` of an `InvalidOperationException` is stored as `FailureCode` unvalidated (`EmailNotificationDispatchWorker.cs:164-172`; `DigestDispatchWorker.cs:147-148`) into a 128-character column (`NotificationsDbContext.cs:96`). Reachability depends on what the senders can throw; not reproduced.
+
+### Definition of done for this task
+- [ ] Per channel, a test that a sender throwing an unmapped exception results in `MarkFailed` with a fixed code and a bounded `willRetry`, and that `RetryCount` reaches the ceiling.
+- [ ] `FailureCode` is recorded only when `DomainErrorLocalizer.IsDomainErrorCode(ex.Message)`; otherwise a fixed code.
+- [ ] Coordinate with I3: the connection-time guard raises a typed refusal that maps to `MarkUndeliverable`/`MarkFailed(willRetry: false)`, not an unmapped exception.
+
+### Target milestone
+M5 - Practitioner Platform (proposal)
+
+### Project
+FlowOS Roadmap
+
+### Trace IDs
+AUD-NOTI-019
+
+### Design sources reviewed
+`docs/audit/notifications-audit.md`; the four dispatch workers, `VapidWebPushSender.cs`, `SmtpEmailSender.cs`.
+
+### Command/Query Scope
+Web workers (composition layer) only.
