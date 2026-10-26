@@ -238,6 +238,76 @@ public sealed class FeedPageClientsTests : FlowOSTestContext
             .AddChildContent<FeedPage>());
     }
 
+    // #8286 step 6a — the line under the name: the membership the person would draw on, or «Разові» when the read worked and found none.
+    [Fact]
+    public void TheMembershipLine_NamesThePlanAndTheDay_AndAnAccountHolderWithNoneIsPayAsYouGo()
+    {
+        var anna = Client("Анна", "Шевчук") with { LinkedActorId = Guid.NewGuid() };
+        var lesia = Client("Леся", "Коваленко") with { LinkedActorId = Guid.NewGuid() };
+        var until = new DateOnly(2026, 12, 1);
+        var cut = RenderFeed([Item(anna, new ClientMembershipSummary("8 classes", until, EndsSoon: false), isNew: false), Item(lesia)]);
+
+        cut.WaitForAssertion(() => Assert.Equal(2, cut.FindAll(".ct-row").Count));
+        var rows = cut.FindAll(".ct-row");
+        Assert.Contains("8 classes · until", rows.Single(r => r.TextContent.Contains("Анна")).QuerySelector(".ct-sub")!.TextContent);
+        Assert.Equal("Pay as you go", rows.Single(r => r.TextContent.Contains("Леся")).QuerySelector(".ct-sub")!.TextContent.Trim());
+    }
+
+    // The state word, one per row: «Запросити» for no account, else «ending» (a membership within the window), else «new».
+    [Fact]
+    public void TheStateWord_IsInviteThenEndingThenNew()
+    {
+        var noAccount = Client("Ірина", "Мельник");
+        var ending = Client("Анна", "Шевчук") with { LinkedActorId = Guid.NewGuid() };
+        var fresh = Client("Леся", "Коваленко") with { LinkedActorId = Guid.NewGuid() };
+        var plain = Client("Олег", "Бондар") with { LinkedActorId = Guid.NewGuid() };
+        var soon = new ClientMembershipSummary("8 classes", new DateOnly(2026, 10, 26), EndsSoon: true);
+        var cut = RenderFeed([Item(noAccount, null, isNew: true), Item(ending, soon, isNew: true), Item(fresh, null, isNew: true), Item(plain, null, isNew: false)]);
+
+        cut.WaitForAssertion(() => Assert.Equal(4, cut.FindAll(".ct-row").Count));
+        string State(string name) => cut.FindAll(".ct-row").Single(r => r.TextContent.Contains(name)).QuerySelector(".ct-state")!.TextContent.Trim();
+        Assert.Equal("Invite", State("Ірина"));
+        Assert.Equal("ending", State("Анна"));
+        Assert.Equal("new", State("Леся"));
+        Assert.Equal(string.Empty, State("Олег"));
+    }
+
+    // #8286 step 6a — the narrowing of the table (D27-S7): each option names how many of the WHOLE roster it holds, and the rows follow the pick.
+    [Fact]
+    public void TheNoAccountFilter_CountsTheRoster_AndNarrowsTheRowsToThosePeople()
+    {
+        var guest = Client("Ірина", "Мельник");
+        var member = Client("Анна", "Шевчук") with { LinkedActorId = Guid.NewGuid() };
+        var cut = RenderFeed([Item(guest), Item(member)]);
+        cut.WaitForAssertion(() => Assert.Equal(2, cut.FindAll(".ct-row").Count));
+
+        cut.Find(".ff-row .ff-pill[data-category=clientflags]").Click();
+        var option = cut.FindAll(".ff-pop .ff-option, .ff-pop .ff-chip").Single(o => o.TextContent.Contains("No account"));
+        Assert.Contains("· 1", option.TextContent);
+        option.Click();
+
+        cut.WaitForAssertion(() => Assert.Single(cut.FindAll(".ct-row")));
+        Assert.Contains("Ірина", cut.Find(".ct-row").TextContent);
+    }
+
+    [Fact]
+    public void TheOriginFilter_NarrowsToThePeopleOfThatOrigin()
+    {
+        var booked = Client("Анна", "Шевчук") with { Origin = "Booking" };
+        var typed = Client("Леся", "Коваленко") with { Origin = "Manual" };
+        var cut = RenderFeed([Item(booked), Item(typed)]);
+        cut.WaitForAssertion(() => Assert.Equal(2, cut.FindAll(".ct-row").Count));
+
+        cut.Find(".ff-row .ff-pill[data-category=origin]").Click();
+        cut.FindAll(".ff-pop .ff-option, .ff-pop .ff-chip").Single(o => o.TextContent.Contains("manual")).Click();
+
+        cut.WaitForAssertion(() => Assert.Single(cut.FindAll(".ct-row")));
+        Assert.Contains("Леся", cut.Find(".ct-row").TextContent);
+    }
+
+    private static ClientFeedItem Item(ClientDto client, ClientMembershipSummary? membership, bool isNew) =>
+        new(client, $"{client.FirstName} {client.LastName}", "Активний", Membership: membership, IsNewRelationship: isNew);
+
     private static ClientFeedItem Item(ClientDto client, ClientVisitSummary? visits) =>
         new(client, $"{client.FirstName} {client.LastName}", "Активний", Visits: visits);
 
