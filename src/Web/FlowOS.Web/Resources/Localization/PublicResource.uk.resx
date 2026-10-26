@@ -5496,6 +5496,12 @@
   <data name="Feed.ClientsOriginAll" xml:space="preserve">
     <value>усі</value>
   </data>
+  <data name="Feed.ClientsAwaiting" xml:space="preserve">
+    <value>чекає {0}</value>
+  </data>
+  <data name="Feed.ClientsFilterAwaiting" xml:space="preserve">
+    <value>Чекає оплату</value>
+  </data>
   <data name="Feed.ClientsNoAccount" xml:space="preserve">
     <value>без облікового запису</value>
   </data>

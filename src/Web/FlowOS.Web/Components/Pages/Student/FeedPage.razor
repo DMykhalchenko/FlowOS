@@ -2032,6 +2032,7 @@
     // origin of the person. Per cell, like the disciplines: leaving the cell clears them (ClearClientFilters, at the same places).
     private const string FlagNoAccount = "noaccount";
     private const string FlagEnding = "ending";
+    private const string FlagAwaiting = "awaiting";
     private readonly HashSet<string> _clientFlags = [];
     private string? _clientOrigin;
 
@@ -2143,6 +2144,7 @@
                 categories.Add(new("clientflags", Localizer["Filter.Category.ClientFlags"].Value, "filter", FilterCategoryKind.Multi,
                     [
                         new(FlagNoAccount, $"{Localizer["Feed.ClientsFilterNoAccount"].Value} · {clients.Count(c => c.Client.LinkedActorId is null)}"),
+                        new(FlagAwaiting, $"{Localizer["Feed.ClientsFilterAwaiting"].Value} · {clients.Count(c => c.Awaiting is not null)}"),
                         new(FlagEnding, $"{Localizer["Feed.ClientsFilterEnding"].Value} · {clients.Count(c => c.Membership is { EndsSoon: true })}"),
                     ],
                     [.. _clientFlags]));
@@ -2243,6 +2245,7 @@
             if (ClientsNarrowed)
                 rows = rows.Where(i => i is ClientFeedItem c
                     && (!_clientFlags.Contains(FlagNoAccount) || c.Client.LinkedActorId is null)
+                    && (!_clientFlags.Contains(FlagAwaiting) || c.Awaiting is not null)
                     && (!_clientFlags.Contains(FlagEnding) || c.Membership is { EndsSoon: true })
                     && (_clientOrigin is null || c.Client.Origin == _clientOrigin));
 

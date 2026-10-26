@@ -11,7 +11,7 @@ namespace FlowOS.Web.CRM;
 // roster could not be a feed before. The essence line is the PERSON; the context line is where the
 // relationship stands (active / inactive) — status marks the row, it does not decide which rows exist.
 public sealed record ClientFeedItem(ClientDto Client, string DisplayName, string ContextLine, string? FaceRef = null, ClientVisitSummary? Visits = null, ClientSegment? Segment = null,
-    ClientMembershipSummary? Membership = null, bool IsNewRelationship = false) : IEventFeedItem
+    ClientMembershipSummary? Membership = null, bool IsNewRelationship = false, ClientAwaitingPayment? Awaiting = null) : IEventFeedItem
 {
     Guid IFeedItem.Id => Client.Id;
     string IFeedItem.Title => DisplayName;

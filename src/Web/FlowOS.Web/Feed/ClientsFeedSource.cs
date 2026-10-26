@@ -29,18 +29,20 @@ internal sealed class ClientsFeedSource
     private readonly IPersonAvatarClient _personAvatar;
     private readonly IClientVisitsClient _visits;
     private readonly IClientMembershipsClient _memberships;
+    private readonly IClientAwaitingPaymentClient _awaiting;
     private readonly TimeProvider _time;
     private readonly ILogger<ClientsFeedSource> _logger;
 
     public ClientsFeedSource(
         ICrmAdminClient crm, IStringLocalizer<PublicResource> localizer, IPersonAvatarClient personAvatar,
-        IClientVisitsClient visits, IClientMembershipsClient memberships, TimeProvider time, ILogger<ClientsFeedSource> logger)
+        IClientVisitsClient visits, IClientMembershipsClient memberships, IClientAwaitingPaymentClient awaiting, TimeProvider time, ILogger<ClientsFeedSource> logger)
     {
         _crm = crm;
         _localizer = localizer;
         _personAvatar = personAvatar;
         _visits = visits;
         _memberships = memberships;
+        _awaiting = awaiting;
         _time = time;
         _logger = logger;
     }
@@ -66,6 +68,7 @@ internal sealed class ClientsFeedSource
 
         var visits = await GetVisitsAsync(tenantId, clients, cancellationToken).ConfigureAwait(false);
         var memberships = await GetMembershipsAsync(tenantId, clients, cancellationToken).ConfigureAwait(false);
+        var awaiting = await GetAwaitingAsync(tenantId, cancellationToken).ConfigureAwait(false);
 
         return clients
             .Select(c => (IEventFeedItem)new ClientFeedItem(
@@ -73,7 +76,8 @@ internal sealed class ClientsFeedSource
                 c.LinkedActorId is { } actorId && faces.TryGetValue(actorId, out var face) ? face : null,
                 SummaryOf(visits, c.Id), ClientSegments.Of(SummaryOf(visits, c.Id), now),
                 memberships.TryGetValue(c.Id, out var membership) ? membership : null,
-                c.RelationshipStartedAt >= now - ClientSegments.Threshold))
+                c.RelationshipStartedAt >= now - ClientSegments.Threshold,
+                awaiting.TryGetValue(c.Id, out var owes) ? owes : null))
             .ToList();
     }
 
@@ -109,6 +113,20 @@ internal sealed class ClientsFeedSource
         {
             _logger.LogWarning(ex, "The memberships of the clients of tenant {TenantId} could not be read; the list is drawn without them", tenantId);
             return new Dictionary<Guid, ClientMembershipSummary>();
+        }
+    }
+
+    // The same safety net: a failed payments read drops «чекає N ₴», never the people — and never invents a sum.
+    private async Task<IReadOnlyDictionary<Guid, ClientAwaitingPayment>> GetAwaitingAsync(TenantId tenantId, CancellationToken cancellationToken)
+    {
+        try
+        {
+            return await _awaiting.GetAsync(tenantId, cancellationToken).ConfigureAwait(false);
+        }
+        catch (Exception ex) when (ex is not OperationCanceledException)
+        {
+            _logger.LogWarning(ex, "What the clients of tenant {TenantId} still owe could not be read; the list is drawn without it", tenantId);
+            return new Dictionary<Guid, ClientAwaitingPayment>();
         }
     }
 

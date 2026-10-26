@@ -213,6 +213,42 @@ public sealed class ClientsFeedSourceTests
         Assert.Null(((ClientFeedItem)item).Membership);
     }
 
+    private static IClientAwaitingPaymentClient Awaiting(IReadOnlyDictionary<Guid, ClientAwaitingPayment> owed)
+    {
+        var awaiting = Substitute.For<IClientAwaitingPaymentClient>();
+        awaiting.GetAsync(Arg.Any<TenantId>(), Arg.Any<CancellationToken>()).Returns(owed);
+        return awaiting;
+    }
+
+    // #8286 step 6b — what a person owes rides on the row; a failed read drops the sum, never the people and never a guess.
+    [Fact]
+    public async Task GetAsync_CarriesWhatEachClientOwes_OntoItsRow()
+    {
+        var owes = Client("Daria", "Koval", joined: Now.AddDays(-90));
+        var clear = Client("Olena", "Bondar", joined: Now.AddDays(-90));
+        var sum = new ClientAwaitingPayment(2, 35_000);
+
+        var items = (await Source(Visits(new Dictionary<Guid, ClientVisitSummary>()), null, Awaiting(new Dictionary<Guid, ClientAwaitingPayment> { [owes.Id] = sum }), null, owes, clear)
+            .GetAsync(TenantId, Now.AddDays(-365), Now, CancellationToken.None)).Cast<ClientFeedItem>().ToDictionary(i => i.Client.Id);
+
+        Assert.Equal(sum, items[owes.Id].Awaiting);
+        Assert.Null(items[clear.Id].Awaiting);
+    }
+
+    [Fact]
+    public async Task GetAsync_AFailedPaymentsRead_KeepsThePeople_AndDropsOnlyTheSum()
+    {
+        var awaiting = Substitute.For<IClientAwaitingPaymentClient>();
+        awaiting.GetAsync(Arg.Any<TenantId>(), Arg.Any<CancellationToken>())
+            .Returns<Task<IReadOnlyDictionary<Guid, ClientAwaitingPayment>>>(_ => throw new InvalidOperationException("payments are down"));
+
+        var item = Assert.Single(await Source(Visits(new Dictionary<Guid, ClientVisitSummary>()), null, awaiting, null, Client("Daria", "Koval", joined: Now.AddDays(-3)))
+            .GetAsync(TenantId, Now.AddDays(-365), Now, CancellationToken.None));
+
+        Assert.Equal("Daria Koval", ((ClientFeedItem)item).DisplayName);
+        Assert.Null(((ClientFeedItem)item).Awaiting);
+    }
+
     private static IClientMembershipsClient Memberships(IReadOnlyDictionary<Guid, ClientMembershipSummary> summaries)
     {
         var memberships = Substitute.For<IClientMembershipsClient>();
@@ -246,7 +282,10 @@ public sealed class ClientsFeedSourceTests
         Source(visits, null, faces, clients);
 
     private static ClientsFeedSource Source(IClientVisitsClient visits, IClientMembershipsClient? memberships, IReadOnlyDictionary<Guid, string>? faces, params ClientDto[] clients) =>
-        new(new FakeCrmAdminClient(clients), Localizer(), new FakePersonAvatarClient(faces), visits, memberships ?? Memberships(new Dictionary<Guid, ClientMembershipSummary>()), TimeProvider.System, NullLogger<ClientsFeedSource>.Instance);
+        Source(visits, memberships, null, faces, clients);
+
+    private static ClientsFeedSource Source(IClientVisitsClient visits, IClientMembershipsClient? memberships, IClientAwaitingPaymentClient? awaiting, IReadOnlyDictionary<Guid, string>? faces, params ClientDto[] clients) =>
+        new(new FakeCrmAdminClient(clients), Localizer(), new FakePersonAvatarClient(faces), visits, memberships ?? Memberships(new Dictionary<Guid, ClientMembershipSummary>()), awaiting ?? Awaiting(new Dictionary<Guid, ClientAwaitingPayment>()), TimeProvider.System, NullLogger<ClientsFeedSource>.Instance);
 
     private static IStringLocalizer<PublicResource> Localizer()
     {

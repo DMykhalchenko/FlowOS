@@ -5493,6 +5493,12 @@ The links work for 24 hours, each of them once. Nothing happens to your account 
   <data name="Feed.ClientsOriginAll" xml:space="preserve">
     <value>all</value>
   </data>
+  <data name="Feed.ClientsAwaiting" xml:space="preserve">
+    <value>awaiting {0}</value>
+  </data>
+  <data name="Feed.ClientsFilterAwaiting" xml:space="preserve">
+    <value>Awaiting payment</value>
+  </data>
   <data name="Feed.ClientsNoAccount" xml:space="preserve">
     <value>no account</value>
   </data>
