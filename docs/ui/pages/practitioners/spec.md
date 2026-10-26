@@ -284,7 +284,7 @@ title. From 1024 px the cards sit three across (`repeat(3, minmax(0,1fr))`, shel
 **Not a fixed window.** #6824's fixed-height scroller (component-canon §6e) is gone from this page: the board draws a grid of cards that the
 page itself scrolls, with «Показати ще» under it. `PublicListFixedWindowCssGuardTests` no longer lists the directory.
 
-**Phone (D36-P4).** The same cards in one column with ONE nearest row; the filter bar stays behind its toggle (#6720).
+**Phone (D36-P4).** The same cards in one column with ONE nearest row; the city and the chips are ONE row under the switcher, always on screen (board `PractitionersPhone`, owner 2026-10-26 — it supersedes #6720's «collapsed by default» for them); the rest of the bar (name search, discipline, amenities) stays behind the toggle, which now sits below that row.
 
 ## Row avatar (#5455)
 
@@ -514,7 +514,7 @@ On a phone the bar therefore sits behind **one toggle**.
 | Question | Decision |
 |---|---|
 | **Where it applies** | `max-width: 640px` only — the shell's own column width, below which the page is a phone. Above it the bar is always open and the toggle is not rendered to the eye or to assistive tech (`display: none`). Decided in CSS, not by the server: a server-rendered page does not know the viewport, and a JS probe would flash the bar open first. |
-| **Default** | **Collapsed**, on every load — including a load that arrives with filters already in the URL. The complaint is the space the bar takes, and an active filter is not hidden by collapsing it (next row). |
+| **Default** | **Collapsed** (since #8389 the city and the chips are outside the collapse — see *Catalog cards*, Phone), on every load — including a load that arrives with filters already in the URL. The complaint is the space the bar takes, and an active filter is not hidden by collapsing it (next row). |
 | **State** | Component state (`_filtersOpen`), **not** the URL: it is how the page is being looked at, not what it lists — the same line the spec draws for the discipline picker's own search text (*Filter state lives in the URL*). It survives a filter change and a feed switch (same component instance), and resets on a fresh load. |
 | **The toggle** | One full-width text key above the bar (`.pd-filters-toggle`, §3 — no fill, no border), 44px tall: the `filter` icon, «Фільтри» / *Filters* (`Directory.Filters`), and a trailing chevron (down = collapsed, up = open). `aria-expanded` + `aria-controls` name the bar; the chevron and icon are decorative. |
 | **What a collapsed bar still shows** | The **active filters, as text, on the toggle itself** (`.pd-filters-sum`): in the bar's own order — the name search in «…», the city, then the discipline (its name when one is selected, «дисциплін: N» / *disciplines: N* — `Directory.Filters.Disciplines` — when several). Joined by « · », one line, ellipsis when it does not fit. Nothing when no filter is active. Under «Навч. простори» only the city is listed — `q`/`disciplines` are inert there (*Two feeds, one ring*) and a summary that named them would claim they narrow that feed. When the bar is open the summary is not shown: the controls say it themselves. |
