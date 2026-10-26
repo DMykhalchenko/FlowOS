@@ -27,7 +27,9 @@ public sealed record BookingDto(
     // #8065 — when the person went into the online room through FlowOS (Booking.OnlineJoinedAtUtc), so an occurrence
     // opened AFTER the join can still record the self-attestation the consumed OnlineJoined event had nowhere to land.
     // The same confinement as above applies.
-    DateTimeOffset? OnlineJoinedAtUtc = null)
+    DateTimeOffset? OnlineJoinedAtUtc = null,
+    // DEC-274 item 2 (#7474) — true only on the DTO a cancellation returns when it came after the window.
+    bool CancelledWithoutRefund = false)
 {
     public static BookingDto From(BookingAggregate b) => new(
         b.Id.Value,
@@ -40,5 +42,6 @@ public sealed record BookingDto(
         b.CancellationReasonCode,
         b.MembershipId,
         b.Attribution,
-        b.OnlineJoinedAtUtc);
+        b.OnlineJoinedAtUtc,
+        b.CancelledWithoutRefund);
 }

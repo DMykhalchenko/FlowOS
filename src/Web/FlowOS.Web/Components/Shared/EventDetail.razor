@@ -1383,10 +1383,17 @@ else if (payOptions.Length == 1)
     // #4344 — the one place the cancellation deadline is expressed on this surface, so the dock gate and
     // the body's explanation can never disagree about which class is still cancellable. The window comes
     // from the client (the value CancelAsync passes to CancelBookingCommand), never from a literal here.
-    // Strictly greater: at the deadline instant itself Booking.Cancel already refuses, and an inclusive
-    // bound would leave exactly the tick where the key is offered and the command declines.
+    // DEC-274 item 2 (#7474) — the window no longer closes the key: after it the cancellation is still allowed,
+    // without a refund (D26-K4), so the key is offered until the class begins and Booking.Cancel refuses only
+    // from the start onward.
+    private static DateTimeOffset CancelClockUtc => DateTimeOffset.UtcNow;
+
     private bool CanCancelBooking =>
-        _model is not null && DateTimeOffset.UtcNow < _model.StartUtc - _model.CancellationWindow;
+        _model is not null && CancelClockUtc < _model.StartUtc;
+
+    // The window has passed but the class has not begun: the same key, worded «без повернення» (D26-K4).
+    private bool CancelIsWithoutRefund =>
+        CanCancelBooking && CancelClockUtc >= _model!.StartUtc - _model.CancellationWindow;
 
     // #4344 — the cancellation terms, stated once: for a viewer who CAN book or already HOLDS a booking, on a
     // class that has not begun. «Безкоштовне скасування до {дата, HH:mm}» while CanCancelBooking's own window is
@@ -1399,7 +1406,9 @@ else if (payOptions.Length == 1)
 
     private string CancelTermsText => _model is null || !CanCancelBooking
         ? Localizer["Detail.CancelUnavailable"].Value
-        : Localizer["Detail.CancelFreeUntil", StudioTime.ToDisplay(_model.StartUtc - _model.CancellationWindow).ToString("d MMM, HH:mm")].Value;
+        : CancelIsWithoutRefund
+            ? Localizer["Detail.CancelNoRefundSince", StudioTime.ToDisplay(_model.StartUtc - _model.CancellationWindow).ToString("HH:mm")].Value
+            : Localizer["Detail.CancelFreeUntil", StudioTime.ToDisplay(_model.StartUtc - _model.CancellationWindow).ToString("d MMM, HH:mm")].Value;
 
     // #2494 — the detail has STEPS in its own body, not nested sheets. The dock morphs to the step (the
     // same mechanism it already uses for item-open), so nothing is ever rendered over the detail.
@@ -2190,7 +2199,7 @@ else if (payOptions.Length == 1)
                 //
                 // #8251 (EventStudent) — the board draws «У календар · Скасувати запис»: the destructive key LAST, so it is added at the end of this block.
                 var cancelBookingKey = CanCancelBooking
-                    ? new DockKey(Localizer["Detail.CancelBooking"].Value, "cancel", EventCallback.Factory.Create(this, OpenCancelFromDock), DockKeyKind.Danger, Enabled: !_busy)
+                    ? new DockKey(Localizer[CancelIsWithoutRefund ? "Detail.CancelBookingNoRefund" : "Detail.CancelBooking"].Value, "cancel", EventCallback.Factory.Create(this, OpenCancelFromDock), DockKeyKind.Danger, Enabled: !_busy)
                     : null;
                 // #2847 — «Перенести» is a move, not a destructive key: Primary, shown only for a FUTURE
                 // booking. Cancel refuses a class that has already begun, so offering a move on a started
@@ -3660,7 +3669,8 @@ else if (payOptions.Length == 1)
         _notice = outcome switch
         {
             CancelOutcome.Cancelled => Localizer["Detail.Cancelled"].Value,
-            CancelOutcome.WindowClosed => Localizer["Detail.CancelWindowClosed"].Value,
+            CancelOutcome.CancelledWithoutRefund => Localizer["Detail.CancelledNoRefund"].Value,
+            CancelOutcome.ClassStarted => Localizer["Detail.CancelWindowClosed"].Value,
             _ => Localizer["Detail.CancelFailed"].Value,
         };
         await LoadAsync();

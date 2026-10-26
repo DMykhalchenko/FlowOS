@@ -407,7 +407,17 @@ public sealed class Booking : INullableTenantOwned, IHasDomainEvents
     // describing «the note is now gone» would be recording data about the thing being destroyed.
     public void ErasePersonalNote() => StudentNote = null;
 
-    public void Cancel(DateTimeOffset nowUtc, DateTimeOffset classStartUtc, TimeSpan cancellationWindow, string reasonCode)
+    // True when this instance was cancelled, in this unit of work, after the window (DEC-274 item 2). Read from
+    // the event the cancellation raised, so there is no column and no clock to consult; a booking loaded
+    // already cancelled raises nothing and answers false.
+    public bool CancelledWithoutRefund => DomainEvents.OfType<BookingCancelled>().Any(e => e.WithoutRefund);
+
+    // DEC-274 item 2 (#7474) — inside the window a cancellation is a plain one. AFTER the window it is refused
+    // (the default, which every system and host caller keeps) unless the caller states, with
+    // allowAfterWindowWithoutRefund, that this is the participant's own cancellation: then it is allowed while
+    // the class has not begun, the event says the payment is NOT returned, and the seat is released like any
+    // other. There is no paid late cancellation and no new money mechanic — the payment is simply kept.
+    public void Cancel(DateTimeOffset nowUtc, DateTimeOffset classStartUtc, TimeSpan cancellationWindow, string reasonCode, bool allowAfterWindowWithoutRefund = false)
     {
         ArgumentException.ThrowIfNullOrWhiteSpace(reasonCode);
 
@@ -416,16 +426,27 @@ public sealed class Booking : INullableTenantOwned, IHasDomainEvents
             return;
         }
 
+        var withoutRefund = false;
         var cancellationDeadline = classStartUtc - cancellationWindow;
         if (nowUtc > cancellationDeadline)
         {
-            throw new InvalidOperationException("booking.cancellation_window_expired");
+            if (!allowAfterWindowWithoutRefund)
+            {
+                throw new InvalidOperationException("booking.cancellation_window_expired");
+            }
+
+            if (nowUtc >= classStartUtc)
+            {
+                throw new InvalidOperationException("booking.class_already_started");
+            }
+
+            withoutRefund = true;
         }
 
         Status = BookingStatus.Cancelled;
         CancelledAtUtc = nowUtc;
         CancellationReasonCode = reasonCode;
-        AddEvent(new BookingCancelled(TenantIdOrNull, Id, Subject, SlotId, nowUtc, reasonCode));
+        AddEvent(new BookingCancelled(TenantIdOrNull, Id, Subject, SlotId, nowUtc, reasonCode, withoutRefund));
     }
 
     // #6591 — the class itself was cancelled by whoever runs it, so the participant's own cancellation
@@ -522,7 +543,8 @@ public sealed class Booking : INullableTenantOwned, IHasDomainEvents
         DateTimeOffset nowUtc,
         DateTimeOffset classStartUtc,
         TimeSpan cancellationWindow,
-        string reasonCode)
+        string reasonCode,
+        bool allowAfterWindowWithoutRefund = false)
     {
         if (SubjectKind != BookingSubjectKind.PlatformActor)
         {
@@ -534,7 +556,7 @@ public sealed class Booking : INullableTenantOwned, IHasDomainEvents
             throw new InvalidOperationException("booking.cancel_not_slot_owner");
         }
 
-        Cancel(nowUtc, classStartUtc, cancellationWindow, reasonCode);
+        Cancel(nowUtc, classStartUtc, cancellationWindow, reasonCode, allowAfterWindowWithoutRefund);
     }
 
     // #7368 (DEC-232 item 3) — the person went into the online class through FlowOS. The window check

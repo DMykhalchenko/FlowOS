@@ -5359,9 +5359,9 @@ public sealed class EventDetailPageTests : FlowOSTestContext
     [Theory]
     // control — comfortably outside the 24h window: the key MUST be there
     [InlineData(72, true, "Free cancellation until")]
-    // inside the window but not yet started — the case with no banner of its own before this fix, and the
-    // one a student actually meets (trying to drop tomorrow's class 20 hours out)
-    [InlineData(20, false, "Cancellation is no longer available")]
+    // inside the window but not yet started — DEC-274 item 2 (#7474): the key stays, worded «без повернення»,
+    // and the terms line says when the window closed
+    [InlineData(20, true, "no refund")]
     // already happened — the shape reported from staging
     [InlineData(-48, false, null)]
     public void CancelKey_FollowsTheCancellationWindow_AndTheTermsLineStatesIt(
@@ -5383,8 +5383,9 @@ public sealed class EventDetailPageTests : FlowOSTestContext
 
         var dock = Services.GetRequiredService<ShellDockState>();
         cut.WaitForAssertion(() => Assert.NotNull(dock.Current?.Keys));
+        var expectedKeyLabel = hoursFromNow is > 0 and < 24 ? "Cancel without a refund" : "Cancel booking";
         cut.WaitForAssertion(() => Assert.Equal(
-            expectKey, dock.AllKeys().Any(k => k.Label == "Cancel booking")));
+            expectKey, dock.AllKeys().Any(k => k.Label == expectedKeyLabel)));
 
         // #8251 — the board draws a booked student's dock without «Назад»; it stays only where nothing else is offered (a class that has happened), so the dock is never empty.
         Assert.Equal(hoursFromNow < 0, dock.AllKeys().Any(k => k.Label == "Back"));

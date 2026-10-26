@@ -134,7 +134,9 @@ public enum BookingPayTiming { FromMembership, PayNow, PayAfter }
 // read: both answers to the body's pay question did exactly the same thing.
 public enum RegisterOutcome { Booked, Waitlisted, NotFound, Failed, BookingNotOpen, EmailNotConfirmed, PhoneNotConfirmed, BookedPaymentDue }
 
-public enum CancelOutcome { Cancelled, WindowClosed, Failed }
+// DEC-274 item 2 (#7474): after the window a cancellation succeeds WITHOUT a refund; ClassStarted is the one
+// refusal left on time (a started class has no seat to release).
+public enum CancelOutcome { Cancelled, CancelledWithoutRefund, ClassStarted, Failed }
 
 // #3402 — whether an existing booking still needs an online payment.
 //
@@ -945,19 +947,22 @@ public sealed class EventDetailClient : IEventDetailClient
 
         try
         {
-            await sp.GetRequiredService<CancelBookingHandler>().HandleAsync(
+            var cancelled = await sp.GetRequiredService<CancelBookingHandler>().HandleAsync(
                 new CancelBookingCommand(
                     tenantId,
                     new BookingId(bookingId),
                     detail.StartUtc,
                     TimeSpan.FromHours(cancellationWindowHours),
-                    reasonCode),
+                    reasonCode,
+                    AllowAfterWindowWithoutRefund: true),
                 cancellationToken).ConfigureAwait(false);
-            return CancelOutcome.Cancelled;
+            return cancelled.CancelledWithoutRefund
+                ? CancelOutcome.CancelledWithoutRefund
+                : CancelOutcome.Cancelled;
         }
-        catch (InvalidOperationException ex) when (ex.Message.Contains("window", StringComparison.OrdinalIgnoreCase))
+        catch (InvalidOperationException ex) when (ex.Message == "booking.class_already_started")
         {
-            return CancelOutcome.WindowClosed;
+            return CancelOutcome.ClassStarted;
         }
         catch (InvalidOperationException)
         {

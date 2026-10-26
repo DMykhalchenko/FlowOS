@@ -10,7 +10,8 @@ public sealed record CancelBookingCommand(
     BookingId BookingId,
     DateTimeOffset ClassStartUtc,
     TimeSpan CancellationWindow,
-    string ReasonCode);
+    string ReasonCode,
+    bool AllowAfterWindowWithoutRefund = false);
 
 public sealed class CancelBookingHandler
 {
@@ -27,7 +28,7 @@ public sealed class CancelBookingHandler
             .ConfigureAwait(false)
             ?? throw new InvalidOperationException("booking.not_found");
 
-        booking.Cancel(DateTimeOffset.UtcNow, command.ClassStartUtc, command.CancellationWindow, command.ReasonCode);
+        booking.Cancel(DateTimeOffset.UtcNow, command.ClassStartUtc, command.CancellationWindow, command.ReasonCode, command.AllowAfterWindowWithoutRefund);
 
         await _repository.SaveChangesAsync(cancellationToken).ConfigureAwait(false);
         return BookingDto.From(booking);

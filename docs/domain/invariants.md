@@ -543,9 +543,9 @@ This is a source of truth for:
 ### INV-BKG-004
 - Context: Booking
 - Aggregate: Booking
-- Rule: Cancellation must respect cancellation window policy.
+- Rule: Cancellation must respect cancellation window policy. DEC-274 item 2 (#7474): that refusal now binds the system and host callers only. The participant's own cancellation (`allowAfterWindowWithoutRefund`) is accepted after the window while the class has not begun — the payment is kept (`BookingCancelled.WithoutRefund`), the seat goes to the queue, nothing is refunded; once the class has begun it is refused with `booking.class_already_started`. A membership visit is not touched either way: it is consumed at the seal of the occurrence (`SealedVisitConsumptionAdapter`), never at booking or cancellation, so a cancellation has nothing to return.
 - Severity: High
-- Error Code: `booking.cancellation_window_expired`
+- Error Code: `booking.cancellation_window_expired`, `booking.class_already_started`
 
 ### INV-BKG-005
 - Context: Booking

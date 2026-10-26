@@ -6654,4 +6654,13 @@ The links work for 24 hours, each of them once. Nothing happens to your account 
   <data name="Feed.ClientsMarkMembershipGlyph" xml:space="preserve">
     <value>M</value>
   </data>
+  <data name="Detail.CancelledNoRefund" xml:space="preserve">
+    <value>Booking cancelled. The cancellation window had passed, so the payment is not returned.</value>
+  </data>
+  <data name="Detail.CancelBookingNoRefund" xml:space="preserve">
+    <value>Cancel without a refund</value>
+  </data>
+  <data name="Detail.CancelNoRefundSince" xml:space="preserve">
+    <value>Cancel · no refund · the window closed at {0}</value>
+  </data>
 </root>
