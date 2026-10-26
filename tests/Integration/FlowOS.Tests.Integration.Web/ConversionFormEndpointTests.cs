@@ -40,6 +40,49 @@ public sealed class ConversionFormEndpointTests(ConversionWebFactory factory) : 
     }
 
 
+    // #7575 — the board's form posts a Role, a space name and ONE contact; the legacy form keeps working beside it.
+    [Fact]
+    public async Task Post_FromTheBoardForm_CapturesTheApplication_AndNeverEchoesTheContact()
+    {
+        using var client = NewClient();
+
+        var ok = await client.PostAsync("/public/conversion", new FormUrlEncodedContent(
+        [
+            new("Role", "Owner"),
+            new("SpaceName", "Простір дихання"),
+            new("Contact", "+380 67 123 45 67"),
+            new("City", "Lviv"),
+        ]));
+
+        Assert.Equal(HttpStatusCode.Redirect, ok.StatusCode);
+        Assert.Equal("/bring-flowos?done=1", ok.Headers.Location?.OriginalString);
+
+        using (var scope = _factory.Services.CreateScope())
+        {
+            var db = scope.ServiceProvider.GetRequiredService<PlatformDbContext>();
+            var lead = Assert.Single(await db.ConversionLeads.ToListAsync());
+            Assert.Equal("Простір дихання", lead.SpaceName);
+            Assert.Equal(Modules.Platform.Domain.Conversion.ConversionLeadRole.Owner, lead.Role);
+            Assert.Null(lead.Email);
+            Assert.Equal(Modules.Platform.Domain.Conversion.LeadContactKind.Phone, lead.Contact!.Value.Kind);
+        }
+
+        var bad = await client.PostAsync("/public/conversion", new FormUrlEncodedContent(
+        [
+            new("Role", "Owner"),
+            new("SpaceName", "Простір"),
+            new("Contact", "+380 99 000 11 22 not-a-number"),
+            new("City", "Lviv"),
+        ]));
+
+        var location = bad.Headers.Location?.OriginalString ?? string.Empty;
+        Assert.Equal(HttpStatusCode.Redirect, bad.StatusCode);
+        Assert.StartsWith("/bring-flowos?error=contact", location);
+        Assert.DoesNotContain("380", location);
+        using var again = _factory.Services.CreateScope();
+        Assert.Single(await again.ServiceProvider.GetRequiredService<PlatformDbContext>().ConversionLeads.ToListAsync());
+    }
+
     [Fact]
     public async Task Post_CapturesLead_AndRedirectsToDoneState()
     {
@@ -59,8 +102,8 @@ public sealed class ConversionFormEndpointTests(ConversionWebFactory factory) : 
         using var scope = _factory.Services.CreateScope();
         var db = scope.ServiceProvider.GetRequiredService<PlatformDbContext>();
         var lead = Assert.Single(await db.ConversionLeads.ToListAsync());
-        Assert.Equal("Margaret", lead.Name);
-        Assert.Equal("practitioner@example.com", lead.Email.Value);
+        Assert.Equal("Margaret", lead.SpaceName);
+        Assert.Equal("practitioner@example.com", lead.Email!.Value.Value);
         Assert.Equal("Lviv", lead.City);
         Assert.Equal("Yoga", lead.Discipline);
     }

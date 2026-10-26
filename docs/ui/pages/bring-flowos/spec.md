@@ -43,6 +43,26 @@ No `loading` (nothing is fetched), no `empty` (nothing is listed), no `permissio
 - **The action dock is the page's own** (`.cf-dock`, fixed, bottom-centred) rather than the canon nav-dock: this is a Public-Marketing form, outside the authenticated shell, so there is no nav-dock to contend with. It sits at the bottom, in thumb reach, as `component-canon.md` §4a requires of a form's confirm key.
 - **Responsive:** one column at every width (`.cf-shell` is `max-width: 560px`, centred) — a form, per the ergonomics rule that forms stay ≤640px and never stretch.
 
+## The application (DEC-312) — data and endpoint, layer 1/3 of #7575
+
+Owner's answers 2026-10-26 (chat): the form asks for **no person's name** — `ConversionLead.Name` becomes **`SpaceName`**, the board's
+«Назва простору» (column `name` → `space_name`; a row captured before holds a person's name there, with no role and no contact);
+**one contact field** — a phone or a Telegram handle; the **e-mail is optional** (old rows keep it); the **discipline is not asked**
+(the column stays for old rows); the **consent is the act of pressing «Надіслати»**, its line and the term to be drawn on the board
+(DEC-323: kept while the application is open, anonymised when it is closed).
+
+- `ConversionLead.CaptureRequest(role, spaceName, contact, city, attribution, now)` — `ConversionLeadRole` Owner · Teacher · Student (stored as its
+  name), `LeadContact` (a phone normalised by `PhoneNumber`, or a handle with its `@`, lower-cased; **only the characters a phone is written with**
+  — `PhoneNumber.TryCreate` alone would accept «+380 99 000 11 22 not-a-number»). Dedupe `(Contact, City)`: the handler's lookup plus the partial unique index
+  `uq_conversion_leads_contact_city` on `(contact, lower(city))`.
+- `POST /public/conversion` serves both shapes until the page moves to the board (layer 2/3): a form that posts a **`Role`** is the board's —
+  `Role`, `SpaceName`, `Contact`, `City`; a bad field comes back as `?error=role,space,contact,city` with the role, the space and the city preserved and **never
+  the contact** (a phone in a query string lands in logs and history). Without a `Role` the earlier fields (`Name`, `Email`, `City`, `Discipline`) apply.
+- The contact is **not** copied into `ConversionLeadCaptured` or the administrators' alert (the outbox and the notification row cannot be anonymised);
+  the event carries the role. The alert's «Email» line reads «—» for a lead without one.
+- Not here: the form (layer 2/3), the list in `/platform/conversion-leads` with role, space and the masked contact (layer 3/3), the audited
+  «Показати контакт» and the anonymising of closed leads (#7588).
+
 ## Discrepancies / backlog
 
 - **`/terms` has the same lookup gap and a different cause** — its canon exists and *declares* the route ([`../privacy/spec.md`](../privacy/spec.md) covers `/privacy · /terms`, one component, two `@page` directives), but `flowos canon` resolves by **folder name**, so a spec that legitimately serves two routes is unreachable by its second one. That is a resolver gap, not missing canon, and adding a `pages/terms/` folder would create the duplicate canon #3602 was told to avoid. Filed as **flowos-ops#1033**, with the parser to copy (`PageSpecRouteGuardTests` already reads that metadata cell positionally).

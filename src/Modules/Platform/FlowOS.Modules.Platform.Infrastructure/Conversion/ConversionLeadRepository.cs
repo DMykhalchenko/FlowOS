@@ -22,6 +22,16 @@ public sealed class ConversionLeadRepository : IConversionLeadRepository
             l => l.Email == email && l.City.ToLower() == cityLower, cancellationToken);
     }
 
+    public Task<ConversionLead?> FindByContactAndCityAsync(LeadContact contact, string city, CancellationToken cancellationToken)
+    {
+        // The contact is normalised by LeadContact.TryParse (a phone in one form, a handle lower-cased with its @),
+        // so the comparison is plain; the city is compared case-insensitively like the e-mail rule above, backed by
+        // the functional unique index uq_conversion_leads_contact_city on (contact, lower(city)).
+        var cityLower = city.ToLowerInvariant();
+        return _db.ConversionLeads.FirstOrDefaultAsync(
+            l => l.Contact == contact && l.City.ToLower() == cityLower, cancellationToken);
+    }
+
     public Task<ConversionLead?> FindByIdAsync(ConversionLeadId id, CancellationToken cancellationToken)
         => _db.ConversionLeads.FirstOrDefaultAsync(l => l.Id == id, cancellationToken);
 

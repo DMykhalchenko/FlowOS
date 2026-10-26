@@ -49,7 +49,7 @@ internal sealed class ConversionLeadNotificationHandler(
         var parameters = new Dictionary<string, string>
         {
             ["Name"] = payload.Name,
-            ["Email"] = payload.Email.Value,
+            ["Email"] = payload.Email?.Value ?? "—",
             ["City"] = payload.City,
             ["Discipline"] = payload.Discipline ?? "—",
             // Formatted at request time and culture-invariant on purpose: the template is localized at
@@ -78,7 +78,7 @@ internal sealed class ConversionLeadNotificationHandler(
     }
 
     private sealed record ConversionLeadCapturedPayload(
-        GuidValue LeadId, string Name, EmailValue Email, string City, string? Discipline, DateTimeOffset SubmittedAtUtc);
+        GuidValue LeadId, string Name, EmailValue? Email, string City, string? Discipline, DateTimeOffset SubmittedAtUtc);
 
     // Email.cs (the shared value object) serialises as { "Value": "…" }, same as GuidValue mirrors every
     // other outbox payload record's Guid-wrapping value objects.

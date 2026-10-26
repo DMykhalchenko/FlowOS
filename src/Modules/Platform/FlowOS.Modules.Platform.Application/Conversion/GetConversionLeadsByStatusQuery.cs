@@ -15,7 +15,8 @@ public sealed record GetConversionLeadsByStatusQuery(ConversionLeadStatus Status
 public sealed record ConversionLeadQueueItem(
     Guid Id,
     string Name,
-    string Email,
+    string? Email,
+    ConversionLeadRole? Role,
     string City,
     string? Discipline,
     DateTimeOffset SubmittedAtUtc,
@@ -38,6 +39,6 @@ public sealed class GetConversionLeadsByStatusQueryHandler
         var leads = await _repository.GetByStatusAsync(query.Status, Limit, cancellationToken).ConfigureAwait(false);
 
         return [.. leads.Select(l => new ConversionLeadQueueItem(
-            l.Id.Value, l.Name, l.Email.Value, l.City, l.Discipline, l.SubmittedAtUtc, l.ResolvedBy?.Value, l.ResolvedAtUtc))];
+            l.Id.Value, l.SpaceName, l.Email?.Value, l.Role, l.City, l.Discipline, l.SubmittedAtUtc, l.ResolvedBy?.Value, l.ResolvedAtUtc))];
     }
 }

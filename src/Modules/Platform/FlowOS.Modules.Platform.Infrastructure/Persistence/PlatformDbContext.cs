@@ -607,13 +607,25 @@ public sealed class PlatformDbContext : IdentityDbContext<
             b.Property(l => l.Id)
              .HasConversion(id => id.Value, raw => new ConversionLeadId(raw))
              .HasColumnName("id");
-            b.Property(l => l.Name).HasColumnName("name").HasMaxLength(ConversionLead.MaxNameLength);
+            // #7575 — the space's name since the board's form (the column was `name`, a person's name, before it).
+            b.Property(l => l.SpaceName).HasColumnName("space_name").HasMaxLength(ConversionLead.MaxSpaceNameLength);
             // Email is a validated, normalized (lower-cased) VO — stored values are always parseable, so the
-            // reverse conversion's Email.Create cannot throw on read.
+            // reverse conversion's Email.Create cannot throw on read. Null for a lead from the board's form (#7575).
             b.Property(l => l.Email)
-             .HasConversion(email => email.Value, raw => Email.Create(raw))
+             .HasConversion(email => email == null ? null : email.Value.Value, raw => raw == null ? (Email?)null : Email.Create(raw))
              .HasColumnName("email")
              .HasMaxLength(ConversionLead.MaxEmailLength);
+            b.Property(l => l.Role).HasColumnName("role").HasConversion<string>().HasMaxLength(16);
+            // One column: a normalised phone and a Telegram handle never collide (a handle starts with '@'), so the
+            // kind is read back from the value and the dedupe key is a plain (contact, lower(city)).
+            b.Property(l => l.Contact)
+             .HasConversion(
+                 c => c == null ? null : c.Value.Value,
+                 raw => raw == null
+                     ? (LeadContact?)null
+                     : LeadContact.Restore(raw.StartsWith('@') ? LeadContactKind.Telegram : LeadContactKind.Phone, raw))
+             .HasColumnName("contact")
+             .HasMaxLength(LeadContact.MaxLength);
             b.Property(l => l.City).HasColumnName("city").HasMaxLength(ConversionLead.MaxCityLength);
             b.Property(l => l.Discipline).HasColumnName("discipline").HasMaxLength(ConversionLead.MaxDisciplineLength);
             b.Property(l => l.Attribution)

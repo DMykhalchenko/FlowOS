@@ -70,7 +70,7 @@ public sealed class ConversionLeadAdminClient : IConversionLeadAdminClient
         // OperatorAuditAdminClient), so a failed look-up degrades to the id rather than failing the page.
         var operators = await TryResolveOperatorsAsync(items, cancellationToken);
         return [.. items.Select(i => new ConversionLeadQueueRow(
-            i.Id, i.Name, i.Email, i.City, i.Discipline, i.SubmittedAtUtc,
+            i.Id, i.Name, i.Email ?? string.Empty, i.City, i.Discipline, i.SubmittedAtUtc,
             i.ResolvedByActorId is { } actor
                 ? operators.TryGetValue(actor, out var display) ? display : Short(actor)
                 : null,
