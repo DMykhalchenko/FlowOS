@@ -566,7 +566,7 @@ This is a source of truth for:
 - Severity: Medium
 - Error Code: `booking.waitlist_not_offered_for_individual`
 
-### INV-BKG-007
+### INV-BKG-008
 - Context: Booking
 - Aggregate: Booking
 - Rule: #8669 (AUD-BOOK-004) — a cancellation needs a reason, and a reason a person typed never enters the outbox.
