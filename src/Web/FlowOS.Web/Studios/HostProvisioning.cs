@@ -4,10 +4,12 @@ using FlowOS.Modules.Platform.Application.Places;
 using FlowOS.Modules.Platform.Application.Tenants;
 using FlowOS.Modules.Platform.Domain.Identity;
 using FlowOS.Modules.Platform.Domain.Tenants;
+using FlowOS.Modules.Platform.Infrastructure.Persistence;
 using FlowOS.Modules.Scheduling.Application.Commands;
 using FlowOS.Modules.Scheduling.Domain.ValueObjects;
 using FlowOS.Web.Account;
 using Microsoft.AspNetCore.Identity;
+using Microsoft.EntityFrameworkCore;
 
 namespace FlowOS.Web.Studios;
 
@@ -25,7 +27,10 @@ internal sealed record HostProvisioningRequest(
     PremisesChoice? Premises = null,
     IReadOnlyList<string>? Disciplines = null,
     string? SpaceName = null,
-    int? SpaceCapacity = null);
+    int? SpaceCapacity = null,
+    IReadOnlyList<PlaceAmenityDto>? Amenities = null,
+    IReadOnlyList<OwnAmenityDto>? OwnAmenities = null,
+    IReadOnlyList<PlaceNearbyItemDto>? Nearby = null);
 
 internal enum HostProvisioningOutcome
 {
@@ -47,9 +52,12 @@ internal sealed record HostProvisioningResult(
 // asks the person for nothing and derives everything. Reissuing the auth cookie so the new claims take effect needs the HTTP response, so it stays
 // with the caller that has one.
 //
-// Everything the domain can refuse is asked BEFORE the first write (DEC-376): a refusal leaves no tenant, no role,
-// no claim. After the first write a failure of a later optional part (the address, the disciplines, the profile)
-// leaves what was made without that part — a legal state, never an undo.
+// Atomic (owner 2026-10-26, 1б): the tenant, the Host role and claim, kind and mode, the address, the disciplines and the
+// conditions with the shelter are written in ONE transaction of the Platform store (the identity tables, the tenant and the place
+// share it), so a failure of any of them leaves nothing — in particular never a person who holds a tenant id with no tenant and no Host
+// role, which `AlreadyHasTenant` would then answer forever. The first hall is the Scheduling store's: it is laid inside the same
+// call and, were the Platform commit to fail after it, would stay as a hall of a tenant that does not exist (harmless, unreferenced).
+// What the caller can know before any write — a blank name, an undefined kind or mode, a taken address — is refused first.
 internal sealed class HostProvisioning
 {
     private readonly UserManager<FlowOSUser> _users;
@@ -59,6 +67,9 @@ internal sealed class HostProvisioning
     private readonly SetDisciplinesWelcomedHandler _disciplines;
     private readonly UpdateStudioSettingsHandler _settings;
     private readonly SetPremisesProfileHandler _premises;
+    private readonly SetPlaceAmenitiesHandler _amenities;
+    private readonly SetPlaceNearbyHandler _nearby;
+    private readonly PlatformDbContext _db;
 
     public HostProvisioning(
         UserManager<FlowOSUser> users,
@@ -67,7 +78,10 @@ internal sealed class HostProvisioning
         CreateHallHandler halls,
         SetDisciplinesWelcomedHandler disciplines,
         UpdateStudioSettingsHandler settings,
-        SetPremisesProfileHandler premises)
+        SetPremisesProfileHandler premises,
+        SetPlaceAmenitiesHandler amenities,
+        SetPlaceNearbyHandler nearby,
+        PlatformDbContext db)
     {
         _users = users;
         _roles = roles;
@@ -76,6 +90,9 @@ internal sealed class HostProvisioning
         _disciplines = disciplines;
         _settings = settings;
         _premises = premises;
+        _amenities = amenities;
+        _nearby = nearby;
+        _db = db;
     }
 
     public async Task<HostProvisioningResult> ProvisionAsync(
@@ -106,38 +123,68 @@ internal sealed class HostProvisioning
                 return new HostProvisioningResult(HostProvisioningOutcome.SlugTaken, "tenant.slug_taken");
         }
 
-        var firstHall = await AccountEndpoints.ProvisionStudioForUserAsync(
-            user, request.DisplayName, request.StudioName, request.Email, _users, _roles, _tenants, _halls,
-            cancellationToken, request.SpaceName, request.SpaceCapacity, slug).ConfigureAwait(false);
+        // The in-memory provider the unit tests use has no transactions; a relational store always does.
+        await using var transaction = _db.Database.IsRelational()
+            ? await _db.Database.BeginTransactionAsync(cancellationToken).ConfigureAwait(false)
+            : null;
 
-        var tenantId = user.TenantId!.Value;
-
-        if (request.Premises is { } choice)
-            await _premises.HandleAsync(new SetPremisesProfileCommand(tenantId, choice.Kind, choice.Mode), cancellationToken).ConfigureAwait(false);
-
-        if (!string.IsNullOrWhiteSpace(request.StreetAddress) || !string.IsNullOrWhiteSpace(request.City))
+        TenantId tenantId;
+        HallId firstHall;
+        try
         {
-            await _settings.HandleAsync(
-                new UpdateStudioSettingsCommand(
-                    tenantId,
-                    request.DisplayName,
-                    request.StreetAddress,
-                    request.City,
-                    Telephone: null,
-                    GoogleBusinessProfileUrl: null,
-                    // #5507 — the platform default, not a literal: the tenant has just been through `Tenant.Create`,
-                    // so this call must not overwrite whatever that default now is.
-                    TimeZoneId: Tenant.DefaultTimeZoneId,
-                    // Free text only; coordinates are captured where a Places suggestion is offered (Studio Settings, #3519).
-                    Coordinates: null),
-                cancellationToken).ConfigureAwait(false);
+            firstHall = await AccountEndpoints.ProvisionStudioForUserAsync(
+                user, request.DisplayName, request.StudioName, request.Email, _users, _roles, _tenants, _halls,
+                cancellationToken, request.SpaceName, request.SpaceCapacity, slug).ConfigureAwait(false);
+
+            tenantId = user.TenantId!.Value;
+
+            if (request.Premises is { } choice)
+                await _premises.HandleAsync(new SetPremisesProfileCommand(tenantId, choice.Kind, choice.Mode), cancellationToken).ConfigureAwait(false);
+
+            if (!string.IsNullOrWhiteSpace(request.StreetAddress) || !string.IsNullOrWhiteSpace(request.City))
+            {
+                await _settings.HandleAsync(
+                    new UpdateStudioSettingsCommand(
+                        tenantId,
+                        request.DisplayName,
+                        request.StreetAddress,
+                        request.City,
+                        Telephone: null,
+                        GoogleBusinessProfileUrl: null,
+                        // #5507 — the platform default, not a literal: the tenant has just been through `Tenant.Create`,
+                        // so this call must not overwrite whatever that default now is.
+                        TimeZoneId: Tenant.DefaultTimeZoneId,
+                        // Free text only; coordinates are captured where a Places suggestion is offered (Studio Settings, #3519).
+                        Coordinates: null),
+                    cancellationToken).ConfigureAwait(false);
+            }
+
+            if (request.Disciplines is { Count: > 0 })
+            {
+                await _disciplines.HandleAsync(
+                    new SetDisciplinesWelcomedCommand(tenantId, request.Disciplines, request.DisplayName),
+                    cancellationToken).ConfigureAwait(false);
+            }
+
+            if (request.Amenities is { Count: > 0 } || request.OwnAmenities is { Count: > 0 })
+            {
+                await _amenities.HandleAsync(
+                    new SetPlaceAmenitiesCommand(tenantId, request.Amenities ?? [], request.OwnAmenities ?? [], request.Email),
+                    cancellationToken).ConfigureAwait(false);
+            }
+
+            if (request.Nearby is { Count: > 0 })
+                await _nearby.HandleAsync(new SetPlaceNearbyCommand(tenantId, request.Nearby, request.Email), cancellationToken).ConfigureAwait(false);
+
+            if (transaction is not null)
+                await transaction.CommitAsync(cancellationToken).ConfigureAwait(false);
         }
-
-        if (request.Disciplines is { Count: > 0 })
+        catch
         {
-            await _disciplines.HandleAsync(
-                new SetDisciplinesWelcomedCommand(tenantId, request.Disciplines, request.DisplayName),
-                cancellationToken).ConfigureAwait(false);
+            if (transaction is not null)
+                await transaction.RollbackAsync(CancellationToken.None).ConfigureAwait(false);
+
+            throw;
         }
 
         return new HostProvisioningResult(HostProvisioningOutcome.Provisioned, null, tenantId, firstHall);

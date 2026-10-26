@@ -45,10 +45,9 @@ public interface IPremisesSpaceCreator
     Task<PremisesSpaceResult> CreateAsync(Guid userId, PremisesSpaceRequest request, CancellationToken cancellationToken);
 }
 
-// DEC-376, owner 2026-10-26 — «Створити» of «Новий простір». The person has no studio yet, so the one door that makes one (`HostProvisioning`) lays the tenant, kind and mode,
-// the city, the Host role and the first hall; then the conditions and the shelter, «Поруч» and the hall's terms are saved against the tenant it returned. What the domain can
-// refuse is asked before the first write (the address, the name, the kind and the mode — inside `HostProvisioning`); after it a failure of a later part leaves what was made
-// without that part. The auth cookie is reissued by the caller that holds the HTTP response.
+// DEC-376, owner 2026-10-26 — «Створити» of «Новий простір». The person has no studio yet, so the one door that makes one (`HostProvisioning`) lays — in ONE Platform transaction —
+// the tenant, kind and mode, the city, the conditions with the shelter and «Поруч», and the Host role; a refusal or a failure there leaves nothing. Then the hall's terms, a Leasing
+// write, are saved: if they fail the space stays without rent (a hall without terms is a legal state). The auth cookie is reissued by the caller that holds the HTTP response.
 public sealed class PremisesSpaceCreator : IPremisesSpaceCreator
 {
     private readonly IServiceScopeFactory _scopeFactory;
@@ -72,17 +71,32 @@ public sealed class PremisesSpaceCreator : IPremisesSpaceCreator
             return new PremisesSpaceResult(PremisesSpaceOutcome.Refused, "account.not_found");
 
         var email = user.Email ?? user.UserName ?? string.Empty;
-        var provisioned = await services.GetRequiredService<HostProvisioning>().ProvisionAsync(
-            user,
-            new HostProvisioningRequest(
-                request.Name.Trim(),
-                request.Name.Trim(),
-                email,
-                request.Slug,
-                City: request.City,
-                Premises: new PremisesChoice(request.Kind, request.Mode),
-                SpaceName: request.Name.Trim()),
-            cancellationToken).ConfigureAwait(false);
+        HostProvisioningResult provisioned;
+        try
+        {
+            provisioned = await services.GetRequiredService<HostProvisioning>().ProvisionAsync(
+                user,
+                new HostProvisioningRequest(
+                    request.Name.Trim(),
+                    request.Name.Trim(),
+                    email,
+                    request.Slug,
+                    City: request.City,
+                    Premises: new PremisesChoice(request.Kind, request.Mode),
+                    SpaceName: request.Name.Trim(),
+                    Amenities: request.Amenities,
+                    OwnAmenities: request.OwnAmenities,
+                    Nearby: request.Nearby),
+                cancellationToken).ConfigureAwait(false);
+        }
+        catch (Exception ex) when (ex is not OperationCanceledException)
+        {
+            // Atomic (HostProvisioning): nothing of the Platform side was kept, so this is a refusal, not a half-made space.
+            _logger.LogWarning(ex, "Creating the space of account {UserId} failed; the Platform writes were rolled back", userId);
+            return new PremisesSpaceResult(
+                PremisesSpaceOutcome.Refused,
+                ex is InvalidOperationException && DomainErrorLocalizer.IsDomainErrorCode(ex.Message) ? ex.Message : "space.not_created");
+        }
 
         if (provisioned.Outcome != HostProvisioningOutcome.Provisioned || provisioned.TenantId is not { } tenantId || provisioned.FirstHallId is not { } hallId)
             return new PremisesSpaceResult(PremisesSpaceOutcome.Refused, provisioned.Code ?? provisioned.Outcome switch
@@ -91,17 +105,7 @@ public sealed class PremisesSpaceCreator : IPremisesSpaceCreator
                 _ => "tenant.invalid",
             });
 
-        var actor = email;
         string? firstFailure = null;
-
-        _ = await Part(() => services.GetRequiredService<SetPlaceAmenitiesHandler>().HandleAsync(
-            new SetPlaceAmenitiesCommand(tenantId, request.Amenities, request.OwnAmenities, actor), cancellationToken), tenantId);
-
-        if (request.Nearby.Count > 0)
-        {
-            _ = await Part(() => services.GetRequiredService<SetPlaceNearbyHandler>().HandleAsync(
-                new SetPlaceNearbyCommand(tenantId, request.Nearby, actor), cancellationToken), tenantId);
-        }
 
         var termsSaved = await Part(() => _terms.SaveAsync(tenantId, request.Terms with { HallId = hallId.Value }, cancellationToken), tenantId);
 
