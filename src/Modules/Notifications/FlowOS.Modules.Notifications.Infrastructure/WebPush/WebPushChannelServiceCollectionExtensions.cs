@@ -13,8 +13,18 @@ public static class WebPushChannelServiceCollectionExtensions
     public static IServiceCollection AddWebPushChannel(this IServiceCollection services)
     {
         services.AddOptions<WebPushOptions>().BindConfiguration(WebPushOptions.SectionName);
-        services.AddSingleton<WebPushClient>();
+        services.AddSingleton<PushConnectionGuard>();
+        services.AddSingleton(sp => new WebPushClient(new HttpClient(CreateHandler(sp.GetRequiredService<PushConnectionGuard>()))));
         services.AddSingleton<IWebPushSender, VapidWebPushSender>();
         return services;
     }
+
+    // The push client's own HttpClient (#8653): every connection goes through PushConnectionGuard, redirects are off (a 3xx from a public
+    // host must not lead to a private one) and no proxy is used (a proxy would resolve the target itself, past the guard).
+    public static SocketsHttpHandler CreateHandler(PushConnectionGuard guard) => new()
+    {
+        ConnectCallback = guard.ConnectAsync,
+        AllowAutoRedirect = false,
+        UseProxy = false,
+    };
 }
