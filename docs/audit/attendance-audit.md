@@ -17,8 +17,8 @@ Test layout actually found: `tests/Unit/FlowOS.Tests.Unit.Attendance.{Domain,App
 
 | Invariant-matrix status | Count |
 |---|---|
-| covered | 17 |
-| enforced-untested | 5 |
+| covered | 20 |
+| enforced-untested | 2 |
 | not-enforced | 8 |
 | undocumented-enforced | 2 |
 | ambiguous | 2 |
@@ -63,10 +63,10 @@ Status: covered · enforced-untested · not-enforced · undocumented-enforced ·
 | M20 | One occurrence per (tenant, slot), also with no tenant (DEC-364) | handler pre-check `OpenActOccurrenceCommand.cs:45-47`; unique index `NULLS NOT DISTINCT` `AttendanceDbContext.cs:142-145` | `act.occurrence_already_open` (Application only) | `OpenOnSchedule_SecondCallForSameSlot_IsNoOp_NotAnError`, `ActOccurrenceStudioLessTests`; **no test asserts the key** | enforced-untested |
 | M21 | same, when two writers race | the index fires; nothing converts it | raw `DbUpdateException` | repros `TwoSweepsOpeningTheSameSlotAtOnce_*`, `TwoHostsOpeningTheSameSlotAtOnce_*` (fail) | **not-enforced** (AUD-ATT-003) |
 | M22 | The participant speaks for themself before the seal; the host arbitrates; the host's word is final (#3088, comments `AO:182-231`, `ParticipantPart.cs:204-211`) | post-seal: `AO:524-525`; online join: `AO:478`; pre-seal `ConfirmOwnPresence` `AO:454-460` has **no** such check | `act.non_fulfilment_not_self_correctable` (post-seal only) | `SelfAttestAfterSeal_RefusesAHostRosterNoShow`, `Join_AfterTheHostRecordedThemAbsent_DoesNotOverrideTheHost`; none for `ConfirmOwnPresence` | **not-enforced** pre-seal (AUD-ATT-004) |
-| M23 | `ConfirmOwnPresence` / `DeclineOwnPresence` are pre-seal only | `EnsureOpen` `AO:456,493` | `act.occurrence_already_sealed`, `act.occurrence_abandoned` | no test calls either after a seal or an abandon (grep of all call sites) | enforced-untested |
-| M24 | `HostResolvePresence` never resolves to Pending | `AO:662-663` | `act.cannot_resolve_to_pending` | none (`grep cannot_resolve_to_pending tests` = 0) | enforced-untested |
+| M23 | `ConfirmOwnPresence` / `DeclineOwnPresence` are pre-seal only | `EnsureOpen` `AO:456,493` | `act.occurrence_already_sealed`, `act.occurrence_abandoned` | no test calls either after a seal or an abandon (grep of all call sites) | covered (Stage 4: `ActOccurrenceGuardGapTests`) |
+| M24 | `HostResolvePresence` never resolves to Pending | `AO:662-663` | `act.cannot_resolve_to_pending` | none (`grep cannot_resolve_to_pending tests` = 0) | covered (Stage 4: `ActOccurrenceGuardGapTests`) |
 | M25 | Post-seal self-attest: only a Timeout non-fulfilment, only inside the window | `AO:514-531`, `:576-598` | `act.non_fulfilment_not_self_correctable`, `act.reflection_window_closed`, `act.already_present`, `act.not_uncorroborated_host_marked_walkin` | `SelfAttestAfterSeal_*` (6), `CorroborateWalkInAfterSeal_*` (7) | covered |
-| M26 | `JoinBySelfAttest` needs a sealed act and an open window | `AO:542-545` | `act.occurrence_not_sealed`, `act.reflection_window_closed` | only `JoinBySelfAttest_CreatesA…`, `..._RefusesSomeoneWhoAlreadyHasAPart` | enforced-untested |
+| M26 | `JoinBySelfAttest` needs a sealed act and an open window | `AO:542-545` | `act.occurrence_not_sealed`, `act.reflection_window_closed` | only `JoinBySelfAttest_CreatesA…`, `..._RefusesSomeoneWhoAlreadyHasAPart` | covered (Stage 4: `ActOccurrenceGuardGapTests`) |
 | M27 | Reflection window is 48 h from `ExpectedEndAt`, one definition (`AO:1082-1095`) | `AO:1094-1095`; repository filters use `SealedAt >= now - 48h` (`ActOccurrenceRepository.cs:91,110`) | `act.reflection_window_closed` | `TheWindowIsMeasuredFromTheEndOfTheClass_NotFromWhenItWasSettled`, `IssueTrustSignal_AfterReflectionWindow_Throws` | ambiguous (three copies, AUD-ATT-010) |
 | M28 | Trust signal rules: no student↔student (DEC-042), nature match, one per edge, both Present | `AO:827-864` | `act.student_student_edge_forbidden`, `act.edge_nature_mismatch`, `act.trust_signal_already_issued`, `act.signaller_not_participant`, `act.subject_not_participant` | `IssueTrustSignal_*` (9) | covered |
 | M29 | A signal needs an assembled presence key (DEC-043) | `AO:829-830` checks `Sealed` only; no `TryAssemble` | `act.presence_key_not_assembled` (thrown for an unsealed act) | `IssueTrustSignal_WhenNotSealed_Throws` | undocumented-enforced (key name and rule disagree, AUD-ATT-010) |
@@ -76,7 +76,7 @@ Status: covered · enforced-untested · not-enforced · undocumented-enforced ·
 | M33 | A no-show may be recorded only after the window (DEC-027, #1315) | **Application**: `RecordPartNotFulfilledCommand.cs:26-27`, `AttendanceWindowPolicy.cs` | `attendance.window_not_expired` (documented nowhere) | `RecordPartNotFulfilled_BeforeWindow_Throws`, `AttendanceWindowPolicyTests` (7) | undocumented-enforced (AUD-ATT-011) |
 | M34 | Tenancy: aggregates carry a tenant; repository reads are tenant-scoped; the cross-tenant reads are deliberate | `AO:17,35-44`; `AttendanceRecord.cs:9`; `ActOccurrenceRepository.cs` — tenant-filtered: `FindAsync/FindBySlotAsync/FindByPartAsync/FindStatusesBySlotIdsAsync/FindSealedWithinReflectionWindowAsync/ListStudentVisitsInTenantAsync`; cross-tenant by documented design (#1753, #2601, DEC-137, sweeps): `Count*/List*BySubject`, `FindSealedWithinReflectionWindowForSubjectAsync`, `FindOpenPastGraceAsync`, `FindOpenOrClosingByParticipantSubjectAsync`, `FindAllSealedWithDisciplineAsync`, `FindTenantOfAsync` | `attendance.tenant_id_not_applicable_for_studioless_occurrence` | `ActOccurrenceStudioLessTests.cs:77-78` (wrong tenant → null), `ActOccurrenceTenantShapeTests`, `ActOccurrenceStudentVisitsInTenantTests`, `TenantOwnershipCoverageTests` (reflection guard) | covered |
 
-Counts (section 1) were taken from this table by script: covered 17, enforced-untested 5 (M03, M20, M23, M24, M26), not-enforced 8 (M06, M14, M15, M19, M21, M22, M31, M32), undocumented-enforced 2 (M29, M33), ambiguous 2 (M01, M27). M05/M06, M18/M19, M20/M21 and M30/M31 are the same invariant split into the part that holds and the part that does not.
+Counts (section 1) were taken from this table by script: covered 20, enforced-untested 2 (M03, M20) after Stage 4 (was 5; M23, M24, M26 are now covered), not-enforced 8 (M06, M14, M15, M19, M21, M22, M31, M32), undocumented-enforced 2 (M29, M33), ambiguous 2 (M01, M27). M05/M06, M18/M19, M20/M21 and M30/M31 are the same invariant split into the part that holds and the part that does not.
 
 ## 3. Findings
 
@@ -115,6 +115,12 @@ Every failing test fails for the reason its finding names (messages recorded in 
 **Image digest (STOP 1 item 10).** Pulled image: `sha256:0cefaabd882e42bcb2a2f3dc56d3ce4770560ba62fd7f197f1a2e008fd5731ab` (`docker images --digests`; image id `0cefaabd882e`); the mirror's manifest `HEAD` returns the same digest. **Comparison with the official `postgres:16-alpine` manifest was not possible**: the Docker Hub token endpoint answers 200, but the manifest request is still `429` (`ratelimit-remaining: 0;w=3600`, source address `160.79.106.18`, limit 100 per hour). So I cannot say whether it differs; it is a mirror of the same tag, not a verified copy. The image only ran throw-away test databases.
 
 **Tools present at session start.** First turn: `dotnet` 10.0.300, `docker` 29.9.2 (daemon not running until `scripts/cloud/start-docker.sh`), `gh`, `git`, `jq`, `python3`, `node`; **no `pwsh`** (installed with `dotnet tool install --global PowerShell`, 7.6.9) and no `flowos`. This turn: the same set; `pwsh` is **again not found by `which`** because `~/.dotnet/tools` is not on `PATH` — the tool is still installed there (`dotnet tool install` answers «already installed»), so the missing piece is the `PATH` entry, not the tool. The `SessionStart` hook did not put it on `PATH`; `docs/process/cloud-agents.md:23` says neither script installs it.
+
+## 4b. Stage 4 — test gaps closed (branch `task/attendance-test-gaps-8611`)
+
+Rows M23, M24, M26 (domain level, synchronous, no fakes, exact keys): nine tests in `ActOccurrenceGuardGapTests`. **Each guard was removed locally and the matching tests failed, then restored** (`git status` clean afterwards): `EnsureOpen` in `ConfirmOwnPresence` → 2 fail (sealed, abandoned); in `DeclineOwnPresence` → 2 fail; the `Pending` refusal in `HostResolvePresence` → 2 fail; the `Sealed` check in `JoinBySelfAttest` → 1 fails; its window check → 1 fails. The ninth test (exactly 48 h is still inside the window) is a boundary control and passes in every variant. **Not written, and why:** M20 (`act.occurrence_already_open`) is an Application handler that I3 will change, and not domain level; M03 (the legacy `uq_attendance_records_tenant_booking` index) cannot be tested at domain level and cannot be verified by guard removal without editing a migration — the frozen aggregate (DEC-145) is better retired than tested; `ReassignParticipantSubject` on an Abandoned occurrence is the code I6 changes. No production code was touched.
+
+Gate results on that branch: `pwsh -c "./dev.ps1 fast"` Build succeeded, 0 warnings (2 min 10 s); `./dev.ps1 test`: **17,613 executed, 17,613 passed, 0 failed, 68 assemblies** (Test stage 441 s, 563 s in total), including the Postgres suites.
 
 ## 5. Calibration notes
 

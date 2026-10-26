@@ -225,22 +225,20 @@ Re-search at STOP 1 (full dump of 8,595 issues and PRs, local grep on title and 
 
 ---
 
-## I9 — [Task] Attendance: close the `enforced-untested` invariant gaps
+## I9 — [Task] Attendance: close the `enforced-untested` invariant gaps — **done on `task/attendance-test-gaps-8611`, remainder here**
 
 **Parent relation:** #8594  **Priority:** P2 - High
-**Task objective:** Tests for guards the code enforces and no test names (matrix `enforced-untested` rows). Domain-level, synchronous, no fakes, exact error keys; each guard test verified by removing the guard locally.
-**Definition of done for this task**
-- [ ] M24 `HostResolvePresence(…, Pending, …)` → `act.cannot_resolve_to_pending`.
-- [ ] M23 `ConfirmOwnPresence` / `DeclineOwnPresence` on a Sealed → `act.occurrence_already_sealed` and on an Abandoned → `act.occurrence_abandoned` occurrence.
-- [ ] M26 `JoinBySelfAttest` on an unsealed act → `act.occurrence_not_sealed` and outside the window → `act.reflection_window_closed`.
-- [ ] `ReassignParticipantSubject` on an Abandoned occurrence → `act.occurrence_abandoned` (not covered by the Sealed/Closing tests).
-- [ ] M20 the key `act.occurrence_already_open` asserted (Application) — with I3 if it lands first.
-- [ ] M03 the `uq_attendance_records_tenant_booking` index asserted, or the legacy aggregate and its index retired with the DEC-145 follow-up (owner's choice).
-- [ ] Tidy-ups from AUD-ATT-015: replace `ConductedAttendedCountFilterTests` (a copy of the predicate) with nothing or a real assertion; move or rename `AttendanceTenantIsolationIntegrationTests`; one shared `AlwaysAssembled` for the Domain tests.
+**Task objective:** Tests for guards the code enforces and no test names.
+**Done (branch `task/attendance-test-gaps-8611`, nine tests, each guard verified by temporary removal):** M24 `act.cannot_resolve_to_pending`; M23 `ConfirmOwnPresence`/`DeclineOwnPresence` on a sealed and an abandoned occurrence; M26 `JoinBySelfAttest` before the seal and outside the window, plus the 48 h boundary. This branch is the PR for those rows.
+**Definition of done for what remains**
+- [ ] M20 the key `act.occurrence_already_open` asserted at the handler — written with the I3 fix (it changes that handler).
+- [ ] M03 `uq_attendance_records_tenant_booking` — retire the frozen `AttendanceRecord` with its index (DEC-145 follow-up) or accept it untested; a domain test is not possible.
+- [ ] `ReassignParticipantSubject` on an Abandoned occurrence → `act.occurrence_abandoned` — with the I6 fix.
+- [ ] Tidy-ups from AUD-ATT-015: drop `ConductedAttendedCountFilterTests` (a copy of the predicate), move or rename `AttendanceTenantIsolationIntegrationTests`, one shared `AlwaysAssembled` for the Domain tests.
 **Target milestone:** M5 - Practitioner Platform  **Project:** FlowOS Roadmap
 **Trace IDs:** AUD-ATT-015; matrix rows M03, M20, M23, M24, M26
 **Design sources reviewed:** the Attendance test projects (all 298 unit test names), `ActOccurrence.cs`.
-**Command/Query Scope:** HostResolvePresence, ConfirmOwnPresence, DeclineOwnPresence, JoinBySelfAttest, ReassignParticipantSubject (tests only)
+**Command/Query Scope:** HostResolvePresence, ConfirmOwnPresence, DeclineOwnPresence, JoinBySelfAttest (tests only)
 
 ---
 
