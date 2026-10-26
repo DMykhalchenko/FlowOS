@@ -24,23 +24,35 @@
 
 <section class="ct" aria-labelledby="ct-title">
     <header class="ct-head">
+        <p class="ct-eyebrow">FlowOS</p>
         <h1 id="ct-title" class="ct-title">@Localizer["Contacts.Title"]</h1>
         <p class="ct-lead">@Localizer["Contacts.Lead"]</p>
     </header>
 
-    @if (Rows.Any())
-    {
-        <dl class="ct-rows">
-            @foreach (var row in Rows)
-            {
-                <div class="ct-row">
-                    <dt class="ct-key">@row.Key</dt>
-                    <dd class="ct-val">@row.Value</dd>
-                </div>
-            }
-        </dl>
-    }
-    else
+    @* Board Contacts (#7595): one list, each row a label, the value, an optional note and — when the row
+       leads somewhere — its action on the right. Every row comes from the one options object /pricing also
+       reads; a row with no value is omitted, never rendered empty. *@
+    <ul class="ct-rows">
+        @foreach (var row in Rows)
+        {
+            <li class="ct-row">
+                <span class="ct-text">
+                    <span class="ct-key">@row.Label</span>
+                    <span class="ct-val">@row.Value</span>
+                    @if (row.Note is not null)
+                    {
+                        <span class="ct-note">@row.Note</span>
+                    }
+                </span>
+                @if (row.Href is not null)
+                {
+                    <a class="ct-action" href="@row.Href">@row.Action</a>
+                }
+            </li>
+        }
+    </ul>
+
+    @if (!HasMerchantData)
     {
         @* Icon + text, never colour alone — same convention as /pricing's honest no-price state. *@
         <div class="ct-empty" role="status">
@@ -57,18 +69,49 @@
 </section>
 
 @code {
+    private sealed record ContactRow(string Label, string Value, string? Note = null, string? Action = null, string? Href = null);
+
     private PricingMerchantOptions Merchant => CatalogueOptions.Value.Merchant;
 
-    private IReadOnlyList<KeyValuePair<string, string>> Rows => new[]
+    private bool HasMerchantData => Rows.Count > 1;
+
+    private IReadOnlyList<ContactRow> Rows
+    {
+        get
         {
-            new KeyValuePair<string, string?>(Localizer["Contacts.SellerKey"], Merchant.LegalName),
-            new KeyValuePair<string, string?>(Localizer["Contacts.RegistrationKey"], Merchant.RegistrationId),
-            new KeyValuePair<string, string?>(Localizer["Contacts.AddressKey"], Merchant.Address),
-            new KeyValuePair<string, string?>(Localizer["Contacts.EmailKey"], Merchant.Email),
-            new KeyValuePair<string, string?>(Localizer["Contacts.PhoneKey"], Merchant.Phone),
-            new KeyValuePair<string, string?>(Localizer["Contacts.HoursKey"], Merchant.SupportHours),
+            var rows = new List<ContactRow>();
+
+            if (!string.IsNullOrWhiteSpace(Merchant.SupportBot))
+                rows.Add(new ContactRow(Localizer["Contacts.SupportKey"], Localizer["Contacts.BotName"], Localizer["Contacts.BotNote"], Localizer["Contacts.Write"], BotUrl(Merchant.SupportBot)));
+
+            if (!string.IsNullOrWhiteSpace(Merchant.Email))
+                rows.Add(new ContactRow(Localizer["Contacts.MailKey"], Merchant.Email, Localizer["Contacts.MailNote"], Localizer["Contacts.Write"], $"mailto:{Merchant.Email}"));
+
+            rows.Add(new ContactRow(Localizer["Contacts.FeedbackKey"], Localizer["Contacts.FeedbackValue"], Action: Localizer["Contacts.Send"], Href: Merchant.FeedbackUrl));
+
+            var operatorLine = string.Join(" · ", new[]
+            {
+                Merchant.LegalName,
+                string.IsNullOrWhiteSpace(Merchant.RegistrationId) ? null : $"{Localizer["Contacts.RegistrationPrefix"]} {Merchant.RegistrationId}",
+            }.Where(part => !string.IsNullOrWhiteSpace(part)));
+            if (operatorLine.Length > 0)
+                rows.Add(new ContactRow(Localizer["Contacts.OperatorKey"], operatorLine));
+
+            if (!string.IsNullOrWhiteSpace(Merchant.Address))
+                rows.Add(new ContactRow(Localizer["Contacts.AddressKey"], Merchant.Address));
+
+            // Phone and hours are not on the board; they stay as plain rows of the same shape because the
+            // acquirer review reads them from this page (spec → Purpose).
+            if (!string.IsNullOrWhiteSpace(Merchant.Phone))
+                rows.Add(new ContactRow(Localizer["Contacts.PhoneKey"], Merchant.Phone));
+
+            if (!string.IsNullOrWhiteSpace(Merchant.SupportHours))
+                rows.Add(new ContactRow(Localizer["Contacts.HoursKey"], Merchant.SupportHours));
+
+            return rows;
         }
-        .Where(row => !string.IsNullOrWhiteSpace(row.Value))
-        .Select(row => new KeyValuePair<string, string>(row.Key, row.Value!))
-        .ToList();
+    }
+
+    private static string BotUrl(string bot) =>
+        bot.StartsWith("http", StringComparison.OrdinalIgnoreCase) ? bot : $"https://t.me/{bot.TrimStart('@')}";
 }
