@@ -358,8 +358,9 @@ public sealed class ClientTests
         var client = Client.Create(Tenant, "Ana", "Doe", "ana@example.com", gdprConsentGiven: true);
         client.Erase(DateTimeOffset.UtcNow);
 
-        Assert.Throws<InvalidOperationException>(() =>
+        var ex = Assert.Throws<InvalidOperationException>(() =>
             client.UpdateProfile("Olena", "Koval", "olena@example.com", null));
+        Assert.Equal("crm.client_erased", ex.Message);
     }
 
     // --- CanonicalizePhone (#5795) ---
@@ -718,16 +719,14 @@ public sealed class ClientTests
     }
 
     [Fact]
-    public void SetNote_NoteIsOnlyOnTenantOwnedAggregate()
+    public void Client_IsTenantOwned()
     {
-        // Notes are stored on the tenant-owned Client aggregate. The aggregate itself has no
-        // outbound reference to student-facing projections — tenant isolation is structural.
         var client = Client.Create(Tenant, "Ana", "Doe", "ana@example.com", gdprConsentGiven: true);
-        client.SetNote("studio-private note");
 
-        // Note is accessible only through the domain aggregate (studio context).
-        Assert.Equal("studio-private note", client.PrivateNote);
+        var owned = Assert.IsAssignableFrom<ITenantOwned>(client);
+        Assert.Equal(Tenant, owned.TenantId);
     }
+
     // #2542 — A CLIENT NOW HAS A BEGINNING.
     //
     // FlowOS is a platform about earned relationships and could not say when a single one started. Every
