@@ -321,8 +321,8 @@ public sealed class ClientTests
         var first = Client.Create(Tenant, "Ana", "Doe", "ana@example.com", gdprConsentGiven: true);
         var second = Client.Create(Tenant, "Bob", "Roe", "bob@example.com", gdprConsentGiven: true);
 
-        first.Erase(DateTimeOffset.UtcNow);
-        second.Erase(DateTimeOffset.UtcNow);
+        first.Erase(new DateTimeOffset(2026, 10, 26, 12, 0, 0, TimeSpan.Zero));
+        second.Erase(new DateTimeOffset(2026, 10, 26, 12, 0, 0, TimeSpan.Zero));
 
         Assert.NotEqual(first.Email, second.Email);
     }
