@@ -196,6 +196,8 @@ Event rules:
 
 ## CRM
 
+> **Status: planned — not implemented.** CRM has no `Lead` aggregate, command or event in `src/Modules/CRM` (audit AUD-CRM-007, `docs/audit/crm-audit.md`). Described here as design intent only.
+
 ### LeadCreated
 - Classification: Domain Event
 - Description: New lead entered CRM.

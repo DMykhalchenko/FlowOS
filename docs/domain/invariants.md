@@ -122,6 +122,8 @@ This is a source of truth for:
 ## CRM
 
 ### INV-CRM-001
+> **Status: planned — not implemented.** CRM has no `Lead` aggregate, command or event in `src/Modules/CRM` (audit AUD-CRM-007, `docs/audit/crm-audit.md`). Described here as design intent only.
+
 - Context: CRM
 - Aggregate: Lead
 - Rule: Lead conversion can occur once per lead lifecycle.

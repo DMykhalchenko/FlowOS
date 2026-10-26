@@ -58,6 +58,8 @@ Enable a new studio to become an active tenant with minimum operational setup.
 
 ## 2. Lead Lifecycle
 
+> **Status: planned — not implemented.** CRM has no `Lead` aggregate, command or event in `src/Modules/CRM` (audit AUD-CRM-007, `docs/audit/crm-audit.md`). Described here as design intent only.
+
 ### Purpose
 Move potential customers through qualification to client conversion.
 
