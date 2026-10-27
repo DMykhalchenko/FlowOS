@@ -10,8 +10,8 @@
    avatar leads to. It holds what the avatar's popover used to hold — Налаштування, «Розблокувати Pro», the platform
    door, Вийти — plus theme and language. Nothing here loads data: the name, the photo and the two gated rows are
    what MainLayout already resolved and cascades as AccountSurface. A row that does not apply is absent, and a
-   right-hand value is drawn only when the data backs it (#8764): today that is «ключ доступу» on Безпека, the one
-   read the page makes itself. *@
+   right-hand value is drawn only when the data backs it (#8764): «ключ доступу» on Безпека and the reachable channels on
+   Сповіщення — the reads the page makes itself. *@
 
 <PageTitle>@Localizer["Header.Account"] — FlowOS</PageTitle>
 
@@ -42,6 +42,10 @@
     <nav class="acc-group" aria-label="@Localizer["Header.Account"]">
         <a class="acc-row" href="@NotificationsHref">
             <span class="acc-k">@Localizer["Account.Notifications"]</span>
+            @if (_channels.Length > 0)
+            {
+                <span class="acc-v">@_channels</span>
+            }
             <FlowIcon Name="chevron-right" Size="16" Decorative="true" />
         </a>
         <a class="acc-row" href="/account/settings/security">
@@ -89,8 +93,9 @@
     [CascadingParameter] private Task<AuthenticationState>? AuthState { get; set; }
 
     private bool _hasPasskey;
+    private string _channels = string.Empty;
 
-    // The one read this page makes. It takes its own scope: the circuit's DbContext is shared by every component on screen (AGENTS.md → Architecture Rules).
+    // The reads this page makes. They take their own scope: the circuit's DbContext is shared by every component on screen (AGENTS.md → Architecture Rules).
     // `GetPasskeysAsync` throws NotSupportedException on a store that cannot hold one, which only means there is no value to draw.
     protected override async Task OnInitializedAsync()
     {
@@ -106,7 +111,42 @@
 
         try { _hasPasskey = (await users.GetPasskeysAsync(user)).Count > 0; }
         catch (NotSupportedException) { }
+
+        await LoadChannelsAsync(scope.ServiceProvider, user);
     }
+
+    // A right-hand value is decoration: a failed read (the bot absent on a stand, a transient error) leaves the row without one, it must not take the page down.
+    private async Task LoadChannelsAsync(IServiceProvider services, FlowOS.Modules.Platform.Domain.Identity.FlowOSUser user)
+    {
+        try
+        {
+            var actorId = FlowOS.BuildingBlocks.Domain.Platform.PlatformActorId.From(user.Id);
+            var overrides = services.GetService<FlowOS.Web.Notifications.INotificationsAdminClient>() is { } notifications
+                && await notifications.GetPlatformPreferencesAsync(user.Id, CancellationToken.None) is { Kind: FlowOS.Web.Notifications.NotificationsAdminResultKind.Success } result
+                    ? result.Value!
+                    : [];
+            var telegramBound = services.GetService<FlowOS.Web.Telegram.IPlatformTelegramVerificationClient>() is { } telegram
+                && await telegram.HasActiveBindingAsync(actorId, CancellationToken.None);
+            var hasPushDevice = services.GetService<FlowOS.Modules.Notifications.Application.Queries.IPushSubscriptionRepository>() is { } push
+                && (await push.GetByActorAsync(actorId, CancellationToken.None)).Count > 0;
+            var emailConfirmed = user.EmailConfirmed && !string.IsNullOrEmpty(user.Email);
+
+            var reachable = AccountChannels.Reachable(telegramBound, emailConfirmed, hasPushDevice, overrides.ToArray());
+            _channels = AccountChannels.Summary(reachable, ChannelName);
+        }
+        catch (Exception ex) when (ex is not OperationCanceledException)
+        {
+            _channels = string.Empty;
+        }
+    }
+
+    private string ChannelName(FlowOS.Modules.Notifications.Domain.ValueObjects.NotificationChannel channel) => channel switch
+    {
+        FlowOS.Modules.Notifications.Domain.ValueObjects.NotificationChannel.InApp => Localizer["Account.Channel.InApp"].Value,
+        FlowOS.Modules.Notifications.Domain.ValueObjects.NotificationChannel.Telegram => Localizer["Notifications.Channel.Telegram"].Value,
+        FlowOS.Modules.Notifications.Domain.ValueObjects.NotificationChannel.Email => Localizer["Notifications.Channel.Email"].Value,
+        _ => Localizer["Account.Channel.Push"].Value,
+    };
 
     private static string NotificationsHref => $"{FacetRoutes.Settings}?active=notifications";
 }

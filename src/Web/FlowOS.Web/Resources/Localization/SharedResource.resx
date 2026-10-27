@@ -2112,6 +2112,12 @@ Submitted: {SubmittedAt}</value>
   <data name="Account.WhatsNew" xml:space="preserve">
     <value>What's new</value>
   </data>
+  <data name="Account.Channel.InApp" xml:space="preserve">
+    <value>in FlowOS</value>
+  </data>
+  <data name="Account.Channel.Push" xml:space="preserve">
+    <value>Push</value>
+  </data>
   <data name="Account.PasskeySet" xml:space="preserve">
     <value>passkey</value>
   </data>

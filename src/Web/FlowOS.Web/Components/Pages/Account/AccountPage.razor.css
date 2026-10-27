@@ -77,6 +77,9 @@
     font-size: 13px;
     color: var(--sumi-2);
     text-align: right;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
 }
 
 .acc-row ::deep svg {
