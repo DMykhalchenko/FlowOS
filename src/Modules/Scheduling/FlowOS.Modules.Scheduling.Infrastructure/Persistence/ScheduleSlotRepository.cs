@@ -304,16 +304,34 @@ public sealed class ScheduleSlotRepository : IScheduleSlotRepository
         return Task.CompletedTask;
     }
 
+    // ADR-0029 / #8795 — SlotAvailabilityGuard reads the overlaps and then writes, so two writers can both pass it; the
+    // exclusion constraints refuse the second at the database. Translated by constraint NAME (23P01 covers every exclusion on the
+    // table) into the SAME domain error the guard raises, so both paths answer identically. The EF/Npgsql types stay here.
     public async Task SaveChangesAsync(CancellationToken cancellationToken)
     {
-        await _db.SaveChangesAsync(cancellationToken).ConfigureAwait(false);
-
-        // The transaction LockHallWindowAsync opened (if it did) ends here, and the hall lock with it.
-        if (_ownedTransaction is not null)
+        try
         {
-            await _ownedTransaction.CommitAsync(cancellationToken).ConfigureAwait(false);
-            await _ownedTransaction.DisposeAsync().ConfigureAwait(false);
-            _ownedTransaction = null;
+            await _db.SaveChangesAsync(cancellationToken).ConfigureAwait(false);
+
+            // The transaction LockHallWindowAsync opened (if it did) ends here, and the hall lock with it.
+            if (_ownedTransaction is not null)
+            {
+                await _ownedTransaction.CommitAsync(cancellationToken).ConfigureAwait(false);
+                await _ownedTransaction.DisposeAsync().ConfigureAwait(false);
+                _ownedTransaction = null;
+            }
+        }
+        catch (DbUpdateException ex) when (ex.InnerException is PostgresException { SqlState: PostgresErrorCodes.ExclusionViolation } pg)
+        {
+            throw pg.ConstraintName switch
+            {
+                HallNoOverlapConstraint => new InvalidOperationException(DomainErrorCodes.Schedule.HallUnavailable, ex),
+                InstructorNoOverlapConstraint => new InvalidOperationException(DomainErrorCodes.Schedule.InstructorUnavailable, ex),
+                _ => ex,
+            };
         }
     }
+
+    public const string HallNoOverlapConstraint = "ex_schedule_slots_hall_no_overlap";
+    public const string InstructorNoOverlapConstraint = "ex_schedule_slots_instructor_no_overlap";
 }
