@@ -718,23 +718,17 @@ public sealed class ActOccurrence : INullableTenantOwned, IHasDomainEvents
     // HostResolvePresence for why rewriting presence under a sealed act is refused, and
     // ParticipantSubjectReassignedOnMerge's doc-comment for why the merge does not attempt it either.
     //
-    // No-op (not a refusal) when the retired subject holds no part here — most occurrences a merged
-    // person has never touched. Refuses if the survivor already holds a part in this SAME occurrence
-    // (both identities independently checked into the same still-open roster): a per-row conflict, left
-    // for the caller to skip rather than block the whole merge step (DEC-137 §6).
+    // The retired subject may also be only the conductor or only a recorder here (#8661): both move, with no
+    // event and no refusal — the event names a re-pointed part. Refuses if the retired subject holds a part
+    // and the survivor already holds one in this SAME occurrence (both identities independently checked into
+    // the same still-open roster): a per-row conflict, left for the caller to skip rather than block the
+    // whole merge step (DEC-137 §6). Most occurrences a merged person has never touched.
     public void ReassignParticipantSubject(TrustSubjectRef retiredSubject, TrustSubjectRef survivorSubject)
     {
         EnsureOpen();
 
         var owned = _parts.Where(p => p.Subject == retiredSubject).ToList();
-        if (owned.Count == 0)
-        {
-            if (Conductor == retiredSubject)
-                Conductor = survivorSubject;
-            return;
-        }
-
-        if (_parts.Any(p => p.Subject == survivorSubject))
+        if (owned.Count > 0 && _parts.Any(p => p.Subject == survivorSubject))
             throw new InvalidOperationException("act.participant_conflict_on_merge");
 
         foreach (var part in owned)
@@ -742,7 +736,7 @@ public sealed class ActOccurrence : INullableTenantOwned, IHasDomainEvents
 
         // RecordedBy is an independent axis (who LAID the part, not who it is about) and may separately
         // equal the retired identity — e.g. a self-recorded part, or the retired account having recorded
-        // someone else's presence as host/arbiter.
+        // someone else's presence as host/arbiter, without holding any part here itself (#8661).
         foreach (var part in _parts.Where(p => p.RecordedBy == retiredSubject))
             part.ReassignRecordedByOnMerge(survivorSubject);
 
@@ -750,6 +744,9 @@ public sealed class ActOccurrence : INullableTenantOwned, IHasDomainEvents
         // nobody could conduct this class any more.
         if (Conductor == retiredSubject)
             Conductor = survivorSubject;
+
+        if (owned.Count == 0)
+            return;
 
         _domainEvents.Add(new ParticipantSubjectReassignedOnMerge(
             Id, TenantIdOrNull, PlatformActorId.From(survivorSubject.Opaque), PlatformActorId.From(retiredSubject.Opaque), DateTimeOffset.UtcNow));
