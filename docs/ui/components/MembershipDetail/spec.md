@@ -5,7 +5,7 @@
 | **Type** | `MembershipDetail` |
 | **Source** | `src/Web/FlowOS.Web/Components/Shared/MembershipDetail.razor` |
 | **Canon** | **[The detail-sheet family](../DetailSheet/spec.md)** — the law it obeys, and the table naming its dock keys and the aggregate guards behind them · component-canon §6b |
-| **Board** | `canvas/Memberships.html` — via [`board-index.md`](../../redesign/board-index.md); the old `mockup.html` was removed (#8174) |
+| **Board** | `canvas/Memberships.html`, `canvas/MembershipSheet.html`, `canvas/MembershipSheetSuspended.html`, `canvas/DeskMembershipSheet.html` — via [`board-index.md`](../../redesign/board-index.md); the old `mockup.html` was removed (#8174) |
 | **Status** | spec-done (#2621) |
 
 ## What it is
