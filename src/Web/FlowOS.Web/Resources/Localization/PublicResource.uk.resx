@@ -2450,13 +2450,28 @@
     <value>Сторінка недоступна</value>
   </data>
   <data name="TenantUnavailable.Suspended.Title" xml:space="preserve">
-    <value>Роботу призупинено</value>
-  </data>
-  <data name="TenantUnavailable.Suspended.Body" xml:space="preserve">
-    <value>Роботу тут призупинено. Зверніться до підтримки, якщо вважаєте це помилкою.</value>
+    <value>Простір призупинено</value>
   </data>
   <data name="TenantUnavailable.Suspended.Action" xml:space="preserve">
-    <value>Зв’язатись із підтримкою</value>
+    <value>Оплатити тариф</value>
+  </data>
+  <data name="TenantUnavailable.Suspended.ChangePlan" xml:space="preserve">
+    <value>Змінити тариф</value>
+  </data>
+  <data name="TenantUnavailable.Suspended.ReasonTariffUnpaid" xml:space="preserve">
+    <value>Не пройшла оплата тарифу. Усе збережено — бракує лише оплати.</value>
+  </data>
+  <data name="TenantUnavailable.Suspended.FactStudents" xml:space="preserve">
+    <value>Учні бачать «зараз не приймає записи» і ваші контакти</value>
+  </data>
+  <data name="TenantUnavailable.Suspended.FactOpen" xml:space="preserve">
+    <value>Розклад, учні, оплати й історія — відкриті для перегляду</value>
+  </data>
+  <data name="TenantUnavailable.Suspended.FactClosed" xml:space="preserve">
+    <value>Нові записи, оплати й розсилки — після відновлення</value>
+  </data>
+  <data name="TenantUnavailable.Suspended.Note" xml:space="preserve">
+    <value>Записані заняття не скасовуємо самі. Проводити чи скасувати — вирішуєте ви; учням про скасування напишемо від вашого імені.</value>
   </data>
   <data name="TenantUnavailable.SetupIncomplete.Title" xml:space="preserve">
     <value>Налаштування не завершено</value>
@@ -4708,8 +4723,17 @@
   <data name="NewStudents.EnrolAlready" xml:space="preserve">
     <value>Учень уже записаний на цей план</value>
   </data>
-  <data name="Feed.ViewClientsActive" xml:space="preserve">
-    <value>Активні</value>
+  <data name="Feed.ViewClientsWalking" xml:space="preserve">
+    <value>Ходять</value>
+  </data>
+  <data name="Feed.ViewClientsNew" xml:space="preserve">
+    <value>Нові</value>
+  </data>
+  <data name="Feed.ViewClientsGone" xml:space="preserve">
+    <value>Зникли</value>
+  </data>
+  <data name="Feed.ClientsSegmentEmpty" xml:space="preserve">
+    <value>У цій вкладці нікого немає</value>
   </data>
   <data name="Feed.ViewClientsAll" xml:space="preserve">
     <value>Усі</value>
@@ -5331,9 +5355,6 @@
   <data name="Calendar.GhostNew" xml:space="preserve">
     <value>нове заняття</value>
   </data>
-  <data name="Dock.More" xml:space="preserve">
-    <value>Ще</value>
-  </data>
   <data name="Calendar.PhoneDayEmpty.Title" xml:space="preserve">
     <value>{0} занять немає</value>
   </data>
@@ -5444,6 +5465,39 @@
   </data>
   <data name="Feed.ClientsOrigin.Membership" xml:space="preserve">
     <value>абонемент</value>
+  </data>
+  <data name="Feed.ClientsMembershipUntil" xml:space="preserve">
+    <value>{0} · до {1}</value>
+  </data>
+  <data name="Feed.ClientsPayAsYouGo" xml:space="preserve">
+    <value>Разові</value>
+  </data>
+  <data name="Feed.ClientsEnding" xml:space="preserve">
+    <value>закінчується</value>
+  </data>
+  <data name="Feed.ClientsNewState" xml:space="preserve">
+    <value>нова</value>
+  </data>
+  <data name="Feed.ClientsFilterNoAccount" xml:space="preserve">
+    <value>Без облікового запису</value>
+  </data>
+  <data name="Feed.ClientsFilterEnding" xml:space="preserve">
+    <value>Абонемент закінчується</value>
+  </data>
+  <data name="Filter.Category.ClientFlags" xml:space="preserve">
+    <value>Показати</value>
+  </data>
+  <data name="Filter.Category.Origin" xml:space="preserve">
+    <value>Звідки</value>
+  </data>
+  <data name="Feed.ClientsOriginAll" xml:space="preserve">
+    <value>усі</value>
+  </data>
+  <data name="Feed.ClientsAwaiting" xml:space="preserve">
+    <value>чекає {0}</value>
+  </data>
+  <data name="Feed.ClientsFilterAwaiting" xml:space="preserve">
+    <value>Чекає оплату</value>
   </data>
   <data name="Feed.ClientsNoAccount" xml:space="preserve">
     <value>без облікового запису</value>
@@ -6533,5 +6587,143 @@
   </data>
   <data name="Conversion.Req.DoneBack" xml:space="preserve">
     <value>На головну</value>
+  </data>
+  <data name="StudioHome.HallsHeading" xml:space="preserve">
+    <value>Зали</value>
+  </data>
+  <data name="StudioHalls.Title" xml:space="preserve">
+    <value>Зали в оренду</value>
+  </data>
+  <data name="StudioHalls.PerHour" xml:space="preserve">
+    <value>{0} ₴/год</value>
+  </data>
+  <data name="StudioHalls.Seats" xml:space="preserve">
+    <value>{0} місць</value>
+  </data>
+  <data name="StudioHalls.Evening" xml:space="preserve">
+    <value>вечір {0}</value>
+  </data>
+  <data name="StudioHalls.Confirmation" xml:space="preserve">
+    <value>Підтвердження</value>
+  </data>
+  <data name="StudioHalls.ConfirmAuto" xml:space="preserve">
+    <value>автоматично</value>
+  </data>
+  <data name="StudioHalls.ConfirmManual" xml:space="preserve">
+    <value>вручну</value>
+  </data>
+  <data name="StudioHalls.FreeCancel" xml:space="preserve">
+    <value>Безкоштовне скасування</value>
+  </data>
+  <data name="StudioHalls.FreeCancelHours" xml:space="preserve">
+    <value>за {0} год</value>
+  </data>
+  <data name="StudioHalls.NoCommission" xml:space="preserve">
+    <value>без комісії платформи</value>
+  </data>
+  <data name="Feed.ClientsSegments" xml:space="preserve">
+    <value>Сегменти учнів</value>
+  </data>
+  <data name="Feed.ClientsLongAbsent" xml:space="preserve">
+    <value>Давно не були</value>
+  </data>
+  <data name="Feed.ClientsAllByLast" xml:space="preserve">
+    <value>Усі · за останнім візитом</value>
+  </data>
+  <data name="Feed.ClientsWrite" xml:space="preserve">
+    <value>Написати</value>
+  </data>
+  <data name="Feed.ClientsDaysOne" xml:space="preserve">
+    <value>{0} день</value>
+  </data>
+  <data name="Feed.ClientsDaysFew" xml:space="preserve">
+    <value>{0} дні</value>
+  </data>
+  <data name="Feed.ClientsDaysMany" xml:space="preserve">
+    <value>{0} днів</value>
+  </data>
+  <data name="Feed.ClientsMarkMembership" xml:space="preserve">
+    <value>абонемент</value>
+  </data>
+  <data name="Feed.ClientsMarkMembershipEnding" xml:space="preserve">
+    <value>абонемент закінчується</value>
+  </data>
+  <data name="Feed.ClientsMarkAwaiting" xml:space="preserve">
+    <value>чекає оплату</value>
+  </data>
+  <data name="Feed.ClientsMarkMembershipGlyph" xml:space="preserve">
+    <value>А</value>
+  </data>
+  <data name="Detail.CancelledNoRefund" xml:space="preserve">
+    <value>Запис скасовано. Вікно скасування минуло — оплата не повертається.</value>
+  </data>
+  <data name="Detail.CancelBookingNoRefund" xml:space="preserve">
+    <value>Скасувати без повернення</value>
+  </data>
+  <data name="Detail.CancelNoRefundSince" xml:space="preserve">
+    <value>Скасувати · без повернення оплати · вікно минуло о {0}</value>
+  </data>
+  <data name="Detail.RescheduleRow" xml:space="preserve">
+    <value>Перенести на інше заняття</value>
+  </data>
+  <data name="Detail.RescheduleRowHint" xml:space="preserve">
+    <value>оплата перейде разом із записом</value>
+  </data>
+  <data name="Detail.PayUnpaid" xml:space="preserve">
+    <value>не оплачено · {0}</value>
+  </data>
+  <data name="Detail.PayAccept" xml:space="preserve">
+    <value>Прийняти оплату</value>
+  </data>
+  <data name="Detail.PayAcceptMethods" xml:space="preserve">
+    <value>QR monobank · готівка</value>
+  </data>
+  <data name="Detail.PayMethod.How" xml:space="preserve">
+    <value>Як</value>
+  </data>
+  <data name="Detail.PayMethod.Qr" xml:space="preserve">
+    <value>QR monobank</value>
+  </data>
+  <data name="Detail.PayMethod.QrHint" xml:space="preserve">
+    <value>учень сканує камерою телефона</value>
+  </data>
+  <data name="Detail.PayMethod.Terminal" xml:space="preserve">
+    <value>Термінал на телефоні</value>
+  </data>
+  <data name="Detail.PayMethod.TerminalHint" xml:space="preserve">
+    <value>Terminal by mono на цьому телефоні</value>
+  </data>
+  <data name="Detail.PayMethod.TerminalSoon" xml:space="preserve">
+    <value>скоро · Tap to Phone</value>
+  </data>
+  <data name="Detail.PayMethod.Cash" xml:space="preserve">
+    <value>Готівка</value>
+  </data>
+  <data name="Detail.PayMethod.CashHint" xml:space="preserve">
+    <value>відмітити отримано</value>
+  </data>
+  <data name="Detail.PayCancel" xml:space="preserve">
+    <value>Скасувати</value>
+  </data>
+  <data name="Detail.PayNext" xml:space="preserve">
+    <value>Далі</value>
+  </data>
+  <data name="Detail.WalkInPay.Share" xml:space="preserve">
+    <value>Поділитися посиланням</value>
+  </data>
+  <data name="Detail.DraftEyebrow" xml:space="preserve">
+    <value>Чернетка · бачите лише ви</value>
+  </data>
+  <data name="Detail.DraftPlate" xml:space="preserve">
+    <value>Запис закрито — заняття не опубліковане. Учні його не бачать.</value>
+  </data>
+  <data name="Detail.OpenBooking" xml:space="preserve">
+    <value>Відкрити запис</value>
+  </data>
+  <data name="PractitionerPublic.SocialOpen" xml:space="preserve">
+    <value>Відкрити</value>
+  </data>
+  <data name="PractitionerPublic.SocialWrite" xml:space="preserve">
+    <value>Написати</value>
   </data>
 </root>

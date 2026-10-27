@@ -167,6 +167,55 @@ public sealed class TelegramNotificationDispatchWorkerTests
         Assert.Equal(DomainErrorCodes.Notification.DeliveryFailed, notification.FailureCode);
     }
 
+    // AUD-NOTI-019 (#8691) — a sender that throws used to escape to the tick-level catch: the row stayed Requested and RetryCount never moved.
+    // Control: ProcessOneAsync_ResolvedRecipient_SendSucceeds_MarksSent delivers through the same wiring.
+    private sealed class FixedClock(DateTimeOffset now) : TimeProvider
+    {
+        public override DateTimeOffset GetUtcNow() => now;
+    }
+
+    private sealed class ThrowingSender(Exception exception) : INotificationSender
+    {
+        public Task<TelegramSendResult> SendAsync(
+            TenantId tenantId, long chatId, string templateKey, string? userLocale, CancellationToken ct,
+            IReadOnlyDictionary<string, string>? parameters = null) => throw exception;
+    }
+
+    [Fact]
+    public async Task ProcessOneAsync_UnmappedSenderException_MarksFailedWithAFixedCode_AndRetryCountReachesTheCeiling()
+    {
+        var client = MakeClient();
+        var notification = MakeRequest($"client:{client.Id.Value}");
+        var notifications = new FakeNotificationRepository();
+        await notifications.TryAddAsync(notification, CancellationToken.None);
+        var binding = TelegramIdentityBinding.CreatePending(Tenant, telegramUserId: 111, telegramChatId: 999, displayName: null, languageCode: "uk");
+        binding.Activate(client.LinkedActorId!.Value);
+        var instant = new DateTimeOffset(2026, 10, 27, 9, 30, 0, TimeSpan.Zero);
+        const int ceiling = 3;
+
+        for (var attempt = 1; attempt <= ceiling; attempt++)
+        {
+            var result = await TelegramNotificationDispatchWorker.ProcessOneAsync(
+                notification,
+                new FakeBindingRepository(binding),
+                new FakeClientRepository(client),
+                new ThrowingSender(new HttpRequestException("api.telegram.org unreachable")),
+                new MarkNotificationSentHandler(notifications),
+                new MarkNotificationFailedHandler(notifications),
+                new MarkNotificationUndeliverableHandler(notifications),
+                NullLogger.Instance,
+                CancellationToken.None,
+                new FixedClock(instant));
+
+            Assert.False(result);
+            Assert.Equal(NotificationDeliveryStatus.Failed, notification.Status);
+            Assert.Equal(attempt, notification.RetryCount);
+            Assert.Equal(DomainErrorCodes.Notification.DeliveryFailed, notification.FailureCode);
+            Assert.Equal(attempt < ceiling, notification.WillRetry);
+            Assert.Equal(instant, notification.FailedAtUtc);
+        }
+    }
+
     private sealed class FakeNotificationRepository : INotificationRepository
     {
         private readonly List<NotificationRequest> _store = [];

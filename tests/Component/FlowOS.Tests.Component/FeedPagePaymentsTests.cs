@@ -228,7 +228,7 @@ public sealed class FeedPagePaymentsTests : FlowOSTestContext
         var cut = RenderFeed(store, new FakePaymentClient());
 
         cut.WaitForAssertion(() => Assert.Single(cut.FindAll(".fd .fd-item")));
-        cut.Find(".fc-open").Click();
+        cut.Find(".fc-card--clickable").Click();
 
         cut.WaitForAssertion(() => Assert.Single(cut.FindComponents<CreditDetail>()));
 
@@ -247,7 +247,7 @@ public sealed class FeedPagePaymentsTests : FlowOSTestContext
         var cut = RenderFeed(new PaymentsOnlyFeedStore([payment]), new FakePaymentClient());
 
         cut.WaitForAssertion(() => Assert.Single(cut.FindAll(".fd .fd-item")));
-        cut.Find(".fc-open").Click();
+        cut.Find(".fc-card--clickable").Click();
 
         cut.WaitForAssertion(() => Assert.Equal([payment.Payment.Id], readState.RowsMarked));
     }
@@ -262,7 +262,7 @@ public sealed class FeedPagePaymentsTests : FlowOSTestContext
         var cut = RenderFeed(new PaymentsOnlyFeedStore([credit]), new FakePaymentClient());
 
         cut.WaitForAssertion(() => Assert.Single(cut.FindAll(".fd .fd-item")));
-        cut.Find(".fc-open").Click();
+        cut.Find(".fc-card--clickable").Click();
 
         cut.WaitForAssertion(() => Assert.Equal([credit.Credit.OrderId], readState.RowsMarked));
     }
@@ -276,7 +276,7 @@ public sealed class FeedPagePaymentsTests : FlowOSTestContext
         var cut = RenderFeed(store, new FakePaymentClient());
 
         cut.WaitForAssertion(() => Assert.Single(cut.FindAll(".fd .fd-item")));
-        cut.Find(".fc-open").Click();
+        cut.Find(".fc-card--clickable").Click();
         cut.WaitForAssertion(() => Assert.Single(cut.FindComponents<CreditDetail>()));
 
         var dock = Services.GetRequiredService<ShellDockState>();
@@ -499,7 +499,7 @@ public sealed class FeedPagePaymentsTests : FlowOSTestContext
 
         // The standard row law (#2434): rows in the .fd drum, tap → PaymentDetail, accept on the dock.
         cut.WaitForAssertion(() => Assert.Single(cut.FindAll(".fd .fd-item")));
-        cut.Find(".fc-open").Click();
+        cut.Find(".fc-card--clickable").Click();
         cut.WaitForAssertion(() => Assert.Single(cut.FindComponents<PaymentDetail>()));
 
         var dock = Services.GetRequiredService<ShellDockState>();
@@ -535,7 +535,7 @@ public sealed class FeedPagePaymentsTests : FlowOSTestContext
 
         cut.WaitForAssertion(() => Assert.Single(cut.FindAll(".ftb-read-all")));
 
-        cut.Find(".fc-open").Click();
+        cut.Find(".fc-card--clickable").Click();
         cut.WaitForAssertion(() => Assert.Single(cut.FindComponents<PaymentDetail>()));
         cut.Find(".pd-opt").Click();
 
@@ -873,8 +873,8 @@ public sealed class FeedPagePaymentsTests : FlowOSTestContext
 
         var cut = RenderFeed(store, paymentClient);
 
-        cut.WaitForAssertion(() => Assert.Single(cut.FindAll(".fc-open")));
-        cut.Find(".fc-open").Click();
+        cut.WaitForAssertion(() => Assert.Single(cut.FindAll(".fc-card--clickable")));
+        cut.Find(".fc-card--clickable").Click();
         cut.WaitForAssertion(() => Assert.Single(cut.FindComponents<PaymentDetail>()));
         cut.Find(".pd-opt").Click();
 
@@ -909,9 +909,9 @@ public sealed class FeedPagePaymentsTests : FlowOSTestContext
 
         var cut = RenderFeed(store, paymentClient);
 
-        cut.WaitForAssertion(() => Assert.Single(cut.FindAll(".fc-open")));
+        cut.WaitForAssertion(() => Assert.Single(cut.FindAll(".fc-card--clickable")));
         Assert.Equal("Очікує", cut.Find(".fc-status-label").TextContent.Trim());
-        cut.Find(".fc-open").Click();
+        cut.Find(".fc-card--clickable").Click();
         cut.WaitForAssertion(() => Assert.Single(cut.FindComponents<PaymentDetail>()));
         Assert.NotNull(cut.Find(".pd-wait")); // waiting for the provider — no accept key above the fold
 

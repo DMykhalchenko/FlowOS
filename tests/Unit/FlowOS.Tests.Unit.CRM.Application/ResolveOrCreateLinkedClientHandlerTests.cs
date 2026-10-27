@@ -2,6 +2,7 @@
 using FlowOS.BuildingBlocks.Domain.Platform;
 using FlowOS.BuildingBlocks.Domain.Tenancy;
 using FlowOS.Modules.CRM.Application.Commands;
+using FlowOS.Modules.CRM.Domain.Aggregates;
 using Xunit;
 
 namespace FlowOS.Tests.Unit.CRM.Application;
@@ -57,5 +58,23 @@ public sealed class ResolveOrCreateLinkedClientHandlerTests
         var again = await handler.HandleAsync(command, CancellationToken.None);
 
         Assert.Equal(first, again);
+    }
+
+    // #8596, INV-CRM-004 — step 2 binds a pre-existing record found by email; a blocked one is no longer bound.
+    [Fact]
+    public async Task ExistingBlockedClientWithSameEmail_IsNotBound()
+    {
+        var clients = new FakeClientRepository();
+        var blocked = Client.Create(Tenant, "Ana", "Doe", "ana@example.com", gdprConsentGiven: true);
+        blocked.Block();
+        await clients.AddAsync(blocked, CancellationToken.None);
+
+        var ex = await Assert.ThrowsAsync<InvalidOperationException>(() =>
+            new ResolveOrCreateLinkedClientHandler(clients).HandleAsync(
+                new ResolveOrCreateLinkedClientCommand(Tenant, PlatformActorId.New(), "ana@example.com", "Ana Doe"),
+                CancellationToken.None));
+
+        Assert.Equal("crm.client_blocked", ex.Message);
+        Assert.Null(blocked.LinkedActorId);
     }
 }

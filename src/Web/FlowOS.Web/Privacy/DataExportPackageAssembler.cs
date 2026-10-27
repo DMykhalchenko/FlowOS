@@ -9,6 +9,7 @@ using FlowOS.BuildingBlocks.Domain.Platform;
 using FlowOS.BuildingBlocks.Infrastructure.Outbox;
 using FlowOS.BuildingBlocks.Infrastructure.Privacy;
 using FlowOS.Modules.Conversations.Application.Queries;
+using FlowOS.Modules.CRM.Application.Queries;
 using FlowOS.Modules.Practitioner.Application.Queries;
 using Microsoft.EntityFrameworkCore;
 
@@ -50,6 +51,9 @@ public sealed class DataExportPackageAssembler
     // #7845 (D24-Q7, D38-D1) — the person's conversations and THEIR OWN messages. Read directly, like the trust history: the
     // event that describes a message to the projection carries no text (it never does), so nothing there could hold it.
     private const string ConversationsEntry = "conversations.messages.json";
+    // #7465 (DEC-271 item 4) — the private note each space keeps about the person. Read directly: the projection's crm.client
+    // record is written when the client is created and the note changes afterwards, so it could never be current.
+    private const string ClientNotesEntry = "crm.client_notes.json";
     private const int SchemaVersion = 1;
 
     // Indented and NOT \u-escaped. The default encoder escapes every non-ASCII character, so a Ukrainian
@@ -66,6 +70,7 @@ public sealed class DataExportPackageAssembler
     private readonly OutboxDbContext _projection;
     private readonly ExportTrustHistoryHandler _trustHistory;
     private readonly ExportConversationsHandler _conversations;
+    private readonly ExportClientNotesHandler _clientNotes;
     private readonly IAccountProfileSource _account;
     private readonly TimeProvider _clock;
 
@@ -73,12 +78,14 @@ public sealed class DataExportPackageAssembler
         OutboxDbContext projection,
         ExportTrustHistoryHandler trustHistory,
         ExportConversationsHandler conversations,
+        ExportClientNotesHandler clientNotes,
         IAccountProfileSource account,
         TimeProvider clock)
     {
         _projection = projection;
         _trustHistory = trustHistory;
         _conversations = conversations;
+        _clientNotes = clientNotes;
         _account = account;
         _clock = clock;
     }
@@ -103,6 +110,10 @@ public sealed class DataExportPackageAssembler
         // #7845 — a person's own messages are theirs to take; the counterpart's are not, and are not read.
         var conversations = await _conversations
             .HandleAsync(new ExportConversationsQuery(actorId), cancellationToken)
+            .ConfigureAwait(false);
+
+        var clientNotes = await _clientNotes
+            .HandleAsync(new ExportClientNotesQuery(actorId), cancellationToken)
             .ConfigureAwait(false);
 
         // #4698 — read directly, like the trust history above and for the same reason: Identity raises no
@@ -132,6 +143,13 @@ public sealed class DataExportPackageAssembler
             {
                 Write(archive, ConversationsEntry, JsonSerializer.Serialize(RenderConversations(conversations), Json));
                 sections.Add(new SectionManifest("conversations.messages", conversations.Conversations.Count + conversations.Messages.Count + conversations.Templates.Count));
+            }
+
+            if (clientNotes.Count > 0)
+            {
+                Write(archive, ClientNotesEntry, JsonSerializer.Serialize(
+                    clientNotes.Select(n => new { space_id = n.TenantId.Value, client_id = n.ClientId.Value, note = n.Note }), Json));
+                sections.Add(new SectionManifest("crm.client_notes", clientNotes.Count));
             }
 
             if (trustHistory is not null)

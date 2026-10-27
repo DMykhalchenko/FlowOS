@@ -1,0 +1,406 @@
+@* SPDX-License-Identifier: Apache-2.0 *@
+@* BecomeTeacherSheet — «Стати викладачем» on /activate (boards BecomeTeacher*, DeskBecomeTeacher*, ratified 2026-10-26, #8497).
+   Three line rows that open IN PLACE (one at a time): what you teach (the TeachDisc picker, «Готово» returns), the public
+   address (prefix «flowos.in.ua/p/», free / taken + a variant / format in one line), the city. The act is a full-page POST
+   to /account/activate-teacher — it refreshes the auth cookie, which a circuit callback cannot do — so the values travel as
+   hidden fields and the sheet itself holds no domain logic: the command validates again inside the write. *@
+@using FlowOS.BuildingBlocks.Domain.Platform
+@using FlowOS.BuildingBlocks.Domain.Taxonomy
+@using FlowOS.Modules.Practitioner.Application.Queries
+@using FlowOS.Modules.Practitioner.Domain.ValueObjects
+@using FlowOS.Web.Localization
+@using FlowOS.Web.Practitioner
+@inject ITeacherActivationClient Client
+@inject IPractitionerClient PractitionerClient
+@inject IStringLocalizer<SharedResource> Localizer
+@inject ILogger<BecomeTeacherSheet> Logger
+@inject ShellDockState Dock
+@inject IJSRuntime JS
+@implements IDisposable
+
+<form id="bt-form" method="post" action="/account/activate-teacher" class="bt-form">
+    @foreach (var name in _disciplines)
+    {
+        <input type="hidden" name="discipline" value="@name" />
+    }
+    <input type="hidden" name="slug" value="@_slug" />
+    <input type="hidden" name="city" value="@_city" />
+
+    <h2 id="bt-title" class="bt-title">@Localizer["Activate.Sheet.Title"]</h2>
+
+    @if (_open == Row.Disciplines)
+    {
+        <div class="bt-open">
+            <div class="bt-open-head">
+                <span class="bt-label">@Localizer["Activate.Sheet.Disciplines"]</span>
+                <button type="button" class="bt-done" @onclick="Close">@Localizer["Activate.Sheet.Done"]</button>
+            </div>
+            <p class="bt-note">@Localizer["Activate.Sheet.DisciplinesHint"]</p>
+            <DisciplineMultiSelect Entries="_taxonomy" Selected="_disciplines" OnToggle="ToggleDiscipline" OnToggleAll="ToggleAll"
+                                   Mode="DisciplineMultiSelectMode.Cloud"
+                                   MaxSelected="DisciplineSelectionLimit.Max"
+                                   Label="@Localizer["Activate.Sheet.Disciplines"]" />
+        </div>
+    }
+    else
+    {
+        <button type="button" class="bt-row" @onclick="() => Open(Row.Disciplines)" disabled="@_busy">
+            <span class="bt-row-body">
+                <span class="bt-label">@Localizer["Activate.Sheet.Disciplines"]</span>
+                <span class="bt-value">@DisciplinesSummary</span>
+            </span>
+            @if (!_busy)
+            {
+                <FlowIcon Name="chevron-right" Size="16" />
+            }
+        </button>
+    }
+
+    @if (_open == Row.Slug)
+    {
+        <div class="bt-open">
+            <label class="bt-label" for="bt-slug">@Localizer["Activate.Sheet.Slug"]</label>
+            <span class="bt-field bt-field--on">
+                <span class="bt-prefix">flowos.in.ua/p/</span>
+                <input id="bt-slug" class="bt-input" type="text" inputmode="url" autocapitalize="none" autocomplete="off" spellcheck="false"
+                       maxlength="60" value="@_slug" @oninput="OnSlugInput" @ref="_slugInput" />
+            </span>
+            @if (SlugMessage is { } message)
+            {
+                <span class="bt-msg @(SlugRefused ? "bt-msg--err" : "bt-msg--ok")" role="status">
+                    @message
+                    @if (_check is { Suggestion: { } suggestion } && SlugRefused)
+                    {
+                        <text>&nbsp;</text><button type="button" class="bt-suggest" @onclick="() => TakeSuggestion(suggestion)">@suggestion</button>
+                    }
+                </span>
+            }
+            <span class="bt-note">@Localizer["Activate.Sheet.SlugHint"]</span>
+            <span class="bt-open-foot"><button type="button" class="bt-done" @onclick="Close">@Localizer["Activate.Sheet.Done"]</button></span>
+        </div>
+    }
+    else
+    {
+        <button type="button" class="bt-row" @onclick="() => Open(Row.Slug)" disabled="@_busy">
+            <span class="bt-row-body">
+                <span class="bt-label">@Localizer["Activate.Sheet.Slug"]</span>
+                <span class="bt-value">flowos.in.ua/p/@_slug</span>
+            </span>
+            @if (_check?.Verdict == TeacherSlugVerdict.Free)
+            {
+                <span class="bt-state">@Localizer["Activate.Sheet.SlugFreeShort"]</span>
+            }
+            @if (!_busy)
+            {
+                <FlowIcon Name="chevron-right" Size="16" />
+            }
+        </button>
+    }
+
+    @if (_open == Row.City)
+    {
+        <div class="bt-open">
+            <span class="bt-label">@Localizer["Activate.Sheet.Where"]</span>
+            <label class="bt-sub" for="bt-city">@Localizer["Activate.Sheet.City"]</label>
+            <span class="bt-field bt-field--on">
+                <input id="bt-city" class="bt-input" type="text" autocomplete="address-level2" maxlength="100"
+                       value="@_city" @oninput="OnCityInput" @ref="_cityInput" />
+            </span>
+            @foreach (var city in CitySuggestions)
+            {
+                <button type="button" class="bt-city" @onclick="() => TakeCity(city)">
+                    @city[.._city.Trim().Length]<span class="bt-city-rest">@city[_city.Trim().Length..]</span>
+                </button>
+            }
+            <span class="bt-open-foot"><button type="button" class="bt-done" @onclick="Close">@Localizer["Activate.Sheet.Done"]</button></span>
+        </div>
+    }
+    else
+    {
+        <button type="button" class="bt-row" @onclick="() => Open(Row.City)" disabled="@_busy">
+            <span class="bt-row-body">
+                <span class="bt-label">@Localizer["Activate.Sheet.Where"]</span>
+                <span class="bt-value">@(string.IsNullOrWhiteSpace(_city) ? "—" : _city)</span>
+            </span>
+            @if (!_busy)
+            {
+                <FlowIcon Name="chevron-right" Size="16" />
+            }
+        </button>
+    }
+
+    @if (_error is not null)
+    {
+        <p class="bt-msg bt-msg--err" role="alert">@_error</p>
+    }
+
+    <button type="submit" class="bt-confirm" disabled="@(!CanSubmit)">
+        <FlowIcon Name="check" Size="20" />
+        <span>@Localizer["Activate.Sheet.Confirm"]</span>
+    </button>
+</form>
+
+@code {
+    private enum Row { None, Disciplines, Slug, City }
+
+    // Cities offered under the field (a resource, one `|`-separated list). A hint, never a directory (owner ruling 2026-10-25): the person may type any place.
+    private string[] KnownCities => Localizer["Activate.Sheet.CityHints"].Value.Split('|');
+
+    private const int MaxCitySuggestions = 3;
+
+    [CascadingParameter]
+    private Task<AuthenticationState>? AuthState { get; set; }
+
+    /// <summary>The phone sheet is up: the dock then carries the one confirm key (the board draws it there).</summary>
+    [Parameter] public bool Active { get; set; }
+
+    /// <summary>The name the address is first derived from (the account's own name).</summary>
+    [Parameter] public string DisplayName { get; set; } = string.Empty;
+
+    /// <summary>A POST that came back refused (the address was taken meanwhile): the values to restore.</summary>
+    [Parameter] public string? ReturnedSlug { get; set; }
+    [Parameter] public string? ReturnedCity { get; set; }
+    [Parameter] public IReadOnlyList<string> ReturnedDisciplines { get; set; } = [];
+    [Parameter] public bool ReturnedSlugTaken { get; set; }
+    [Parameter] public bool ReturnedFailed { get; set; }
+
+    private readonly HashSet<string> _disciplines = new(StringComparer.OrdinalIgnoreCase);
+    private IReadOnlyList<DisciplineTaxonomyEntry> _taxonomy = [];
+    private PlatformActorId? _actorId;
+    private Row _open = Row.None;
+    private string _slug = string.Empty;
+    private string _city = string.Empty;
+    private TeacherSlugCheck? _check;
+    private bool _takenMeanwhile;
+    private bool _busy;
+    private string? _error;
+    private bool _initialised;
+    private CancellationTokenSource? _checking;
+    private ElementReference _slugInput;
+    private ElementReference _cityInput;
+
+    private bool CanSubmit => !_busy && _disciplines.Count > 0 && _check?.Verdict == TeacherSlugVerdict.Free && !string.IsNullOrWhiteSpace(_city);
+
+    private string DisciplinesSummary =>
+        _disciplines.Count == 0 ? "—" : string.Join(", ", _disciplines.Select(DisplayOf));
+
+    private string DisplayOf(string name) => DisciplineDisplayName.Resolve(name, _taxonomy);
+
+    private bool SlugRefused => _takenMeanwhile || _check?.Verdict is TeacherSlugVerdict.Taken or TeacherSlugVerdict.Invalid;
+
+    private string? SlugMessage
+    {
+        get
+        {
+            if (_takenMeanwhile || _check?.Verdict == TeacherSlugVerdict.Taken)
+            {
+                var head = Localizer[_takenMeanwhile ? "Activate.Sheet.SlugTakenMeanwhile" : "Activate.Sheet.SlugTaken"].Value;
+                return _check?.Suggestion is null ? head : head + " " + Localizer["Activate.Sheet.SlugTry"].Value;
+            }
+
+            return _check?.Verdict switch
+            {
+                TeacherSlugVerdict.Free => Localizer["Activate.Sheet.SlugFree"].Value,
+                TeacherSlugVerdict.Invalid when _check.ErrorKey == "practitioner.slug_reserved" => Localizer["Activate.Sheet.SlugReserved"].Value,
+                TeacherSlugVerdict.Invalid => Localizer["Activate.Sheet.SlugInvalid"].Value,
+                _ => null,
+            };
+        }
+    }
+
+    private IEnumerable<string> CitySuggestions
+    {
+        get
+        {
+            var typed = _city.Trim();
+            if (typed.Length == 0)
+                return [];
+            return KnownCities
+                .Where(c => c.Length > typed.Length && c.StartsWith(typed, StringComparison.CurrentCultureIgnoreCase))
+                .Take(MaxCitySuggestions)
+                .Select(c => typed + c[typed.Length..]);
+        }
+    }
+
+    protected override async Task OnParametersSetAsync()
+    {
+        if (Active && !_narrow)
+        {
+            try
+            {
+                _narrow = await JS.InvokeAsync<bool>("flowosIsNarrow");
+            }
+            catch (InvalidOperationException)
+            {
+                // Prerendering: no browser yet. The sheet cannot be open then, so there is nothing to place.
+            }
+        }
+
+        RefreshDock();
+        if (_initialised)
+            return;
+        _initialised = true;
+
+        _taxonomy = PractitionerClient.GetDisciplineTaxonomy();
+        if (AuthState is not null)
+        {
+            var user = (await AuthState).User;
+            if (Guid.TryParse(user.FindFirst(System.Security.Claims.ClaimTypes.NameIdentifier)?.Value, out var id))
+                _actorId = PlatformActorId.From(id);
+        }
+
+        foreach (var name in ReturnedDisciplines)
+            _disciplines.Add(name);
+        _city = ReturnedCity ?? string.Empty;
+        _slug = ReturnedSlug ?? DerivedSlug();
+
+        if (ReturnedFailed)
+            _error = Localizer["Activate.Sheet.Failed"].Value;
+
+        if (ReturnedSlugTaken)
+        {
+            _takenMeanwhile = true;
+            _open = Row.Slug;
+        }
+
+        await CheckSlugAsync();
+        RefreshDock();
+    }
+
+    // The address is a hint from the name (owner ruling 2026-10-25); a name with no Latin letters still yields a legal address.
+    private string DerivedSlug() =>
+        string.IsNullOrWhiteSpace(DisplayName) ? string.Empty : PractitionerSlug.Derive(DisplayName).Value;
+
+    private async Task Open(Row row)
+    {
+        _open = row;
+        await Task.Yield();
+        var target = row switch { Row.Slug => _slugInput, Row.City => _cityInput, _ => default };
+        if (target.Context is not null)
+            await target.FocusAsync();
+    }
+
+    private void Close() => _open = Row.None;
+
+    private void ToggleDiscipline(string name)
+    {
+        if (!_disciplines.Remove(name) && _disciplines.Count < DisciplineSelectionLimit.Max)
+            _disciplines.Add(name);
+        RefreshDock();
+    }
+
+    private void ToggleAll(bool selectAll)
+    {
+        _disciplines.Clear();
+        if (selectAll)
+            foreach (var entry in _taxonomy.Take(DisciplineSelectionLimit.Max))
+                _disciplines.Add(entry.Name);
+        RefreshDock();
+    }
+
+    private async Task OnSlugInput(ChangeEventArgs e)
+    {
+        _slug = (e.Value as string ?? string.Empty).Trim().ToLowerInvariant();
+        _takenMeanwhile = false;
+        await CheckSlugAsync();
+        RefreshDock();
+    }
+
+    private async Task TakeSuggestion(string suggestion)
+    {
+        _slug = suggestion;
+        _takenMeanwhile = false;
+        await CheckSlugAsync();
+        RefreshDock();
+    }
+
+    private void OnCityInput(ChangeEventArgs e)
+    {
+        _city = e.Value as string ?? string.Empty;
+        RefreshDock();
+    }
+
+    private void TakeCity(string city)
+    {
+        _city = city;
+        _open = Row.None;
+        RefreshDock();
+    }
+
+    // Advisory, like the handle editor's: the command re-runs the same rule inside the write. A newer keystroke
+    // cancels the one before it, so an old answer never overwrites a newer one.
+    private async Task CheckSlugAsync()
+    {
+        _checking?.Cancel();
+        _checking = new CancellationTokenSource();
+        var token = _checking.Token;
+
+        if (_actorId is null || string.IsNullOrWhiteSpace(_slug))
+        {
+            _check = null;
+            return;
+        }
+
+        try
+        {
+            var result = await Client.CheckSlugAsync(_actorId.Value, _slug, _city, token);
+            if (!token.IsCancellationRequested)
+                _check = result;
+        }
+        catch (OperationCanceledException)
+        {
+        }
+        catch (Exception ex)
+        {
+            Logger.LogError(ex, "Checking the teacher page address failed");
+            _check = null;
+        }
+    }
+
+    private int _dockToken;
+
+    // On a phone the confirm key is the dock's (board BecomeTeacher: one key «✓ Стати викладачем»); the sheet's own button is the 1440 one.
+    private bool _narrow;
+
+    private void RefreshDock()
+    {
+        if (!Active || !_narrow)
+        {
+            if (_dockToken != 0)
+            {
+                Dock.Exit(_dockToken);
+                _dockToken = 0;
+            }
+
+            return;
+        }
+
+        var context = new DockContext(
+            OnSave: EventCallback.Empty, SaveLabel: string.Empty,
+            OnClose: () => { }, CloseLabel: string.Empty,
+            Keys: [new DockKey(Localizer["Activate.Sheet.Confirm"].Value, "check", EventCallback.Factory.Create(this, SubmitFromDockAsync), DockKeyKind.Primary, Enabled: CanSubmit)]);
+
+        if (_dockToken == 0)
+            _dockToken = Dock.EnterOver(context);
+        else
+            Dock.Replace(_dockToken, context);
+    }
+
+    private async Task SubmitFromDockAsync()
+    {
+        if (!CanSubmit)
+            return;
+
+        // The form is submitted natively (a full-page POST): a Blazor @onsubmit would swallow it, so nothing here listens for it.
+        _busy = true;
+        RefreshDock();
+        StateHasChanged();
+        await JS.InvokeVoidAsync("flowosSubmitForm", "bt-form");
+    }
+
+    public void Dispose()
+    {
+        if (_dockToken != 0)
+            Dock.Exit(_dockToken);
+    }
+}

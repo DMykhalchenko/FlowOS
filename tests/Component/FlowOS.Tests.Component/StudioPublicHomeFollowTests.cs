@@ -50,12 +50,12 @@ public sealed class StudioPublicHomeFollowTests : FlowOSTestContext
         var actor = Guid.NewGuid();
         var cut = RenderAs(Viewer(actor));
 
-        var button = cut.WaitForElement("button.sh-follow");
+        var button = cut.WaitForElement("button.pub-desk-fav");
         Assert.Equal("false", button.GetAttribute("aria-pressed"));
 
         button.Click();
 
-        cut.WaitForAssertion(() => Assert.Equal("true", cut.Find("button.sh-follow").GetAttribute("aria-pressed")));
+        cut.WaitForAssertion(() => Assert.Equal("true", cut.Find("button.pub-desk-fav").GetAttribute("aria-pressed")));
         var call = Assert.Single(follow.StudioWrites);
         Assert.Equal((actor, Tenant, true), (call.Actor, call.Tenant, call.Follow));
     }
@@ -68,8 +68,8 @@ public sealed class StudioPublicHomeFollowTests : FlowOSTestContext
         Setup();
         var cut = RenderAs(new ClaimsPrincipal(new ClaimsIdentity()));
 
-        cut.WaitForElement("h1.sh-name");
-        Assert.Empty(cut.FindAll("button.sh-follow"));
+        cut.WaitForElement("h1.pub-desk-name");
+        Assert.Empty(cut.FindAll("button.pub-desk-fav"));
     }
 
     [Fact]
@@ -78,8 +78,8 @@ public sealed class StudioPublicHomeFollowTests : FlowOSTestContext
         Setup();
         var cut = RenderAs(Viewer(Guid.NewGuid(), hostOfTenant: Tenant));
 
-        cut.WaitForElement("h1.sh-name");
-        Assert.Empty(cut.FindAll("button.sh-follow"));
+        cut.WaitForElement("h1.pub-desk-name");
+        Assert.Empty(cut.FindAll("button.pub-desk-fav"));
     }
 
     [Fact]
@@ -89,7 +89,7 @@ public sealed class StudioPublicHomeFollowTests : FlowOSTestContext
         follow.AlreadyFollowingStudio = true;
         var cut = RenderAs(Viewer(Guid.NewGuid()));
 
-        Assert.Equal("true", cut.WaitForElement("button.sh-follow").GetAttribute("aria-pressed"));
+        Assert.Equal("true", cut.WaitForElement("button.pub-desk-fav").GetAttribute("aria-pressed"));
     }
 
     private sealed class TenantAwareStudioHomeClient : IStudioPublicHomeClient

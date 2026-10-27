@@ -22,6 +22,7 @@ public sealed class PaymentPosRefundTests
     {
         var original = Payment.Create(Tenant, OrderId.New(), Client, $"order-{Guid.NewGuid():N}", 85000,
             "Килимок для йоги", provider: PaymentProvider.MonobankTerminal);
+        original.MarkCompleted("callback", Now);
         return Payment.CreateRefundAttempt(Tenant, original.OrderId, original, 85000,
             $"{original.ProviderOrderRef}:refund:{Guid.NewGuid():N}", "client asked", Now);
     }

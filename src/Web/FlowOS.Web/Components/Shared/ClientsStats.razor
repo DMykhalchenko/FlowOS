@@ -1,0 +1,23 @@
+@* SPDX-License-Identifier: Apache-2.0 *@
+@* The phone's face of the segments of «Учні» (board Students, #8286 layer 8): three numerals under the title — «Ходять 64 · Нові 9 · Зникли 5» — each the count of its segment, in the
+   Cormorant numeral the board draws. It is the sub-view axis itself, the same state the strip of tabs shows from 1024 px: pressing a numeral opens that segment, pressing the open one returns to the whole roster. *@
+<nav class="cs" aria-label="@AriaLabel">
+    @foreach (var tab in Tabs)
+    {
+        var active = tab.Id == ActiveId;
+        <button type="button" class="@("cs-stat cs-stat--" + tab.Id + (active ? " cs-stat--active" : string.Empty))"
+                aria-current="@(active ? "page" : null)"
+                @onclick="() => OnActivate.InvokeAsync(active ? ResetId : tab.Id)">
+            <span class="cs-label">@tab.Label</span>
+            <span class="cs-num">@tab.Count</span>
+        </button>
+    }
+</nav>
+
+@code {
+    [Parameter, EditorRequired] public IReadOnlyList<FlowFeedTab> Tabs { get; set; } = [];
+    [Parameter] public string? ActiveId { get; set; }
+    [Parameter] public string ResetId { get; set; } = string.Empty;
+    [Parameter] public EventCallback<string> OnActivate { get; set; }
+    [Parameter] public string? AriaLabel { get; set; }
+}

@@ -20,4 +20,7 @@ public interface IPlanQuotaQuery
 
     // The limit for this solo PRACTITIONER (platform actor), or null when they have none.
     Task<int?> LimitAsync(PlatformActorId actor, QuotaKind kind, CancellationToken cancellationToken);
+
+    // The limit a studio that does not exist yet starts with: a new studio is on the free plan, whoever creates it (#8649).
+    int? NewStudioLimit(QuotaKind kind);
 }

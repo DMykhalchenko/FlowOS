@@ -1,0 +1,180 @@
+@* SPDX-License-Identifier: Apache-2.0 *@
+@* D36-S1 (DEC-310; boards DeskSpacePublic, DeskPublic) — the 1440 px frame of a public page: the photo on the left (46 %), on the
+   right the mark, the kind and the name, the tabs, the open tab's panel and, at the foot, «Записатися» and «В обране».
+   Shared by /s/{slug} and /p/{slug}, which differ in WHAT the head says and WHICH tabs exist, not in the frame. Like PublicHero it
+   takes plain values for everything it styles, and only the panel (ChildContent) is the page's own markup, styled by the page.
+   Drawn from 48rem; below that the page's phone front door (PublicHero) is the screen. *@
+<div class="pub-desk@(AlsoPhone ? " pub-desk--page" : "")">
+    <div class="pub-desk-photo">
+        @if (PhotoSrc is not null)
+        {
+            <img class="pub-desk-photo-img" src="@PhotoSrc" alt="" />
+        }
+        else
+        {
+            <div class="pub-desk-photo-none" aria-hidden="true">
+                <FlowIcon Name="image" Size="44" Decorative="true" />
+                <span>@PhotoPlaceholder</span>
+            </div>
+        }
+        <a class="pub-desk-brand" href="@BrandHref" aria-label="FlowOS"><FlowWordmark Size="FlowWordmarkSize.Nav" /></a>
+    </div>
+
+    <div class="pub-desk-main">
+        <button type="button" class="pub-desk-share" @onclick="OnShare" aria-label="@ShareLabel">
+            <FlowIcon Name="@ShareIcon" Size="21" Decorative="true" />
+        </button>
+
+        <header class="pub-desk-head">
+            <span class="pub-desk-mark" aria-hidden="true">
+                @if (MarkSrc is not null)
+                {
+                    <img class="pub-desk-mark-img" src="@MarkSrc" alt="" loading="lazy" decoding="async" />
+                }
+                else
+                {
+                    @MarkInitials
+                }
+            </span>
+            <div class="pub-desk-id">
+                <div class="pub-desk-eyebrow">
+                    @for (var i = 0; i < Eyebrow.Count; i++)
+                    {
+                        if (i > 0)
+                        {
+                            <span aria-hidden="true"> · </span>
+                        }
+                        <span>@Eyebrow[i]</span>
+                    }
+                </div>
+                <h1 class="pub-desk-name">
+                    @if (TitleHref is not null)
+                    {
+                        <a class="pub-desk-name-link" href="@TitleHref">@Title</a>
+                    }
+                    else
+                    {
+                        @Title
+                    }
+                </h1>
+            </div>
+        </header>
+        @if (!string.IsNullOrEmpty(Subtitle))
+        {
+            <p class="pub-desk-sub">@Subtitle</p>
+        }
+
+        @if (Tabs.Count > 0)
+        {
+            <nav class="pub-desk-tabs" aria-label="@TabsLabel">
+                @foreach (var tab in Tabs)
+                {
+                    <a class="pub-desk-tab@(tab.Selected ? " pub-desk-tab--on" : "")" href="@tab.Href" aria-current="@(tab.Selected ? "page" : null)">
+                        @tab.Label@if (tab.Count is { } count)
+                        {
+                            <span class="pub-desk-tab-count"> @count.ToString(System.Globalization.CultureInfo.CurrentCulture)</span>
+                        }
+                    </a>
+                }
+            </nav>
+        }
+
+        <div class="pub-desk-panel">@ChildContent</div>
+
+        @if (!string.IsNullOrEmpty(Notice))
+        {
+            <p class="pub-desk-notice flow-inline-message flow-inline-message-error" role="alert">@Notice</p>
+        }
+        @if (BookTitle is not null || ShowFavorite)
+        {
+            <div class="pub-desk-actions">
+                @if (BookTitle is not null)
+                {
+                    @if (BookHref is not null)
+                    {
+                        <a class="pub-desk-book" href="@BookHref">
+                            <span class="pub-desk-book-title">@BookTitle</span>
+                            @if (!string.IsNullOrEmpty(BookWhen))
+                            {
+                                <span class="pub-desk-book-when">@BookWhen</span>
+                            }
+                        </a>
+                    }
+                    else
+                    {
+                        <span class="pub-desk-book pub-desk-book--inert">
+                            <span class="pub-desk-book-title">@BookTitle</span>
+                        </span>
+                    }
+                }
+                @if (ShowFavorite)
+                {
+                    <button type="button" class="pub-desk-fav" disabled="@FavoriteBusy" @onclick="OnFavorite"
+                            aria-pressed="@(Favorited ? "true" : "false")">@FavoriteLabel</button>
+                }
+            </div>
+        }
+    </div>
+</div>
+
+@code {
+    [Parameter, EditorRequired] public string Title { get; set; } = "";
+
+    // The name as a link (a child route's way back to its front door, #3720); null keeps it plain text.
+    [Parameter] public string? TitleHref { get; set; }
+
+    // True for a child route whose phone page is this same frame (boards SpaceClasses / DeskSpaceClasses, #8390): below 48rem the photo
+    // and the wordmark drop out and the main column is the page, drawn at the phone board's sizes. False (the front door's frame) keeps
+    // the frame hidden below 48rem, where the page's own phone shell is the screen.
+    [Parameter] public bool AlsoPhone { get; set; }
+
+    // A media URL ("/media/{key}"); null draws the board's empty-photo state.
+    [Parameter] public string? PhotoSrc { get; set; }
+
+    [Parameter] public string PhotoPlaceholder { get; set; } = "";
+
+    // The round mark beside the name: an uploaded image, or the generated initials when there is none (#4086).
+    [Parameter] public string? MarkSrc { get; set; }
+
+    [Parameter] public string MarkInitials { get; set; } = "";
+
+    // The words above the name, already filtered to what is known; the dot between them is drawn here.
+    [Parameter] public IReadOnlyList<string> Eyebrow { get; set; } = [];
+
+    [Parameter] public string? Subtitle { get; set; }
+
+    [Parameter] public string ShareLabel { get; set; } = "";
+
+    [Parameter] public string ShareIcon { get; set; } = "share";
+
+    [Parameter] public EventCallback OnShare { get; set; }
+
+    [Parameter] public string TabsLabel { get; set; } = "";
+
+    [Parameter] public IReadOnlyList<PublicDeskTab> Tabs { get; set; } = [];
+
+    [Parameter] public RenderFragment? ChildContent { get; set; }
+
+    // The primary pill at the foot; with no BookHref it is a look, not an ask. Null BookTitle draws no pill.
+    [Parameter] public string? BookTitle { get; set; }
+
+    [Parameter] public string? BookHref { get; set; }
+
+    [Parameter] public string BookWhen { get; set; } = "";
+
+    [Parameter] public bool ShowFavorite { get; set; }
+
+    [Parameter] public string FavoriteLabel { get; set; } = "";
+
+    [Parameter] public bool Favorited { get; set; }
+
+    [Parameter] public bool FavoriteBusy { get; set; }
+
+    [Parameter] public EventCallback OnFavorite { get; set; }
+
+    // An inline message above the actions (a refused follow).
+    [Parameter] public string? Notice { get; set; }
+
+    // The wordmark on the photo leads to the catalog, as the phone hero's «на FlowOS» does (D19-S5, D36-K7).
+    [Parameter] public string BrandHref { get; set; } = "/practitioners";
+}

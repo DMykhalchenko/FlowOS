@@ -188,6 +188,10 @@ public abstract class FlowOSTestContext : BunitContext
         // #7360 — «Зали» in the studio cell reads this; the default is a space with no halls, so no switch appears. A test of the halls registers its own after this.
         Services.AddSingleton<FlowOS.Web.Leasing.ISpaceHallsClient>(new FakeSpaceHallsClient());
 
+        // #7373 — the wizard host reads the weekly online limit and keeps what was typed across «Активувати Pro»; the default answer is a Pro owner. A test of the limit registers its own after this.
+        Services.AddSingleton<FlowOS.Web.Scheduling.IOnlineWeekQuotaClient>(new FakeOnlineWeekQuotaClient());
+        Services.AddScoped<FlowOS.Web.Scheduling.EventWizardSession>();
+
         // FlowOS#4104 — DisciplineMultiSelect calls this on every render (indeterminate has no HTML
         // attribute, §2's tri-state rule). bUnit's JSInterop defaults to Strict, so any of the many
         // settings/onboarding pages that now render it would fail on DI-adjacent grounds unrelated to
@@ -246,6 +250,10 @@ public abstract class FlowOSTestContext : BunitContext
         var feedPrefs = JSInterop.SetupModule($"./js/feed-prefs.js?v={FlowOS.Web.AssetVersion.Current}");
         feedPrefs.Setup<Dictionary<string, string>>("getPeriods").SetResult([]);
         feedPrefs.SetupVoid("setPeriod", _ => true).SetVoidResult();
+
+        // #7540 — TenantUnavailablePage resolves the suspended space's name and display reason; a page that renders
+        // for no suspended space says nothing of one, which is what the default answers.
+        Services.AddSingleton(NSubstitute.Substitute.For<FlowOS.Web.Account.ISuspendedSpaceClient>());
 
         Services.AddAuthorization(options =>
         {
@@ -405,6 +413,8 @@ public abstract class FlowOSTestContext : BunitContext
         // an unconfigured substitute returns a null profile, i.e. "no profile → plain empty message". A test
         // needing a real profile registers its own after base setup (last registration wins).
         Services.AddSingleton(NSubstitute.Substitute.For<FlowOS.Web.Practitioner.IPractitionerClient>());
+        // #8497 — BecomeTeacherSheet's address check; a test about the sheet registers its own answers (last registration wins).
+        Services.AddSingleton(NSubstitute.Substitute.For<FlowOS.Web.Practitioner.ITeacherActivationClient>());
         Services.AddSingleton(NSubstitute.Substitute.For<FlowOS.Web.Scheduling.IHostingRequestClient>());
         // The unified settings page (#6951) resolves ALL THREE facets' hard gates, so it injects all three gate
         // states and both clients. They are scoped per circuit in the app; a test that needs a specific client
@@ -480,6 +490,9 @@ public abstract class FlowOSTestContext : BunitContext
 
         // EventDetail injects ICrmAdminClient for the «Додати гостя без даних» visitor door (#6365).
         Services.AddScoped<FlowOS.Web.CRM.ICrmAdminClient, NullCrmAdminClient>();
+        // #8286 — the client card reads the person's attendance beside the card; a context that does not care gets none, which is a card without that row.
+        Services.AddScoped<FlowOS.Web.CRM.IClientVisitsClient, NullClientVisitsClient>();
+        Services.AddScoped<FlowOS.Web.CRM.IClientCardFactsClient, NullClientCardFactsClient>();
 
         // #2981 — CreateSlotPage injects IPaymentProviderConnectionsClient to decide whether a free class
         // should carry the "online prepay will not be offered" note. Registered HERE rather than in that
@@ -823,6 +836,20 @@ public abstract class FlowOSTestContext : BunitContext
         public Task<IReadOnlyList<FlowOS.Modules.Booking.Application.Queries.BookingDto>> GetSlotBookingsAsync(
             TenantId tenantId, Guid slotId, CancellationToken cancellationToken)
             => Task.FromResult<IReadOnlyList<FlowOS.Modules.Booking.Application.Queries.BookingDto>>([]);
+    }
+
+    private sealed class NullClientCardFactsClient : FlowOS.Web.CRM.IClientCardFactsClient
+    {
+        public Task<FlowOS.Web.CRM.ClientCardFacts> GetAsync(
+            FlowOS.BuildingBlocks.Domain.Tenancy.TenantId tenantId, FlowOS.Modules.CRM.Application.Queries.ClientDto client, CancellationToken cancellationToken)
+            => Task.FromResult(FlowOS.Web.CRM.ClientCardFacts.None);
+    }
+
+    private sealed class NullClientVisitsClient : FlowOS.Web.CRM.IClientVisitsClient
+    {
+        public Task<IReadOnlyDictionary<Guid, FlowOS.Web.CRM.ClientVisitSummary>> GetSummariesAsync(
+            FlowOS.BuildingBlocks.Domain.Tenancy.TenantId tenantId, IReadOnlyCollection<FlowOS.Modules.CRM.Application.Queries.ClientDto> clients, CancellationToken cancellationToken)
+            => Task.FromResult<IReadOnlyDictionary<Guid, FlowOS.Web.CRM.ClientVisitSummary>>(new Dictionary<Guid, FlowOS.Web.CRM.ClientVisitSummary>());
     }
 
     private sealed class NullCrmAdminClient : FlowOS.Web.CRM.ICrmAdminClient

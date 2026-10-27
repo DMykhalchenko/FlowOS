@@ -42,6 +42,7 @@ public static class CrmInfrastructureExtensions
         services.AddScoped<UnblockClientHandler>();
         services.AddScoped<UpdateClientProfileHandler>();
         services.AddScoped<SetClientNoteHandler>();
+        services.AddScoped<ExportClientNotesHandler>();
         services.AddScoped<GetClientQueryHandler>();
         services.AddScoped<GetClientsByIdsQueryHandler>();
         services.AddScoped<GetTenantClientsInWindowQueryHandler>();

@@ -98,6 +98,7 @@ public static class PractitionerInfrastructureExtensions
         services.AddScoped<GetPublicProfileBySlugHandler>();
         services.AddScoped<SetSlugHandler>();
         services.AddScoped<IsSlugAvailableHandler>();
+        services.AddScoped<CheckTeacherSlugHandler>();
         services.AddScoped<SetPractitionerLocationHandler>();
         services.AddScoped<SetPractitionerDisplayNameHandler>();
         services.AddScoped<SetPractitionerBioHandler>();

@@ -25,6 +25,50 @@ public sealed class TenantTests
     }
 
     [Fact]
+    public void Suspend_WithoutDisplayReason_LeavesItNotSpecified()
+    {
+        var tenant = Tenant.Create(Id, "Studio A", "studio-a");
+
+        tenant.Suspend("admin@flowos.app", "operator-only text", Now);
+
+        Assert.Equal(SuspensionDisplayReason.NotSpecified, tenant.SuspensionDisplayReason);
+    }
+
+    [Fact]
+    public void Suspend_WithDisplayReason_StoresTheValueAndNotTheOperatorText()
+    {
+        var tenant = Tenant.Create(Id, "Studio A", "studio-a");
+
+        tenant.Suspend("admin@flowos.app", "operator-only text", Now, SuspensionDisplayReason.TariffUnpaid);
+
+        Assert.Equal(SuspensionDisplayReason.TariffUnpaid, tenant.SuspensionDisplayReason);
+        Assert.DoesNotContain("operator-only", tenant.SuspensionDisplayReason.ToString());
+    }
+
+    [Fact]
+    public void Suspend_UndefinedDisplayReason_IsRefused()
+    {
+        var tenant = Tenant.Create(Id, "Studio A", "studio-a");
+
+        var ex = Assert.Throws<InvalidOperationException>(() =>
+            tenant.Suspend("admin@flowos.app", "a valid reason", Now, (SuspensionDisplayReason)99));
+
+        Assert.Equal("tenant.display_reason_invalid", ex.Message);
+        Assert.Equal(TenantStatus.Active, tenant.Status);
+    }
+
+    [Fact]
+    public void Activate_ClearsTheDisplayReason()
+    {
+        var tenant = Tenant.Create(Id, "Studio A", "studio-a");
+        tenant.Suspend("admin@flowos.app", "a valid reason", Now, SuspensionDisplayReason.TariffUnpaid);
+
+        tenant.Activate("admin@flowos.app", Now);
+
+        Assert.Equal(SuspensionDisplayReason.NotSpecified, tenant.SuspensionDisplayReason);
+    }
+
+    [Fact]
     public void Suspend_IsIdempotent()
     {
         var tenant = Tenant.Create(Id, "Studio A", "studio-a");

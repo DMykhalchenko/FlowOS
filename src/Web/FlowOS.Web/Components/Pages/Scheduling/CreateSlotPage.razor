@@ -69,7 +69,7 @@ else if (UseWizard && !_requiresSpaceOnboarding)
     {
         <p class="@MessageClass" role="alert">@_message</p>
     }
-    <EventWizardHost Halls="_halls" Rentals="_rentals" Instructors="_instructors" Disciplines="_wizardDisciplines" Existing="_editWizardModel" Resume="_resumeModel" ResumeStep="_resumeStep" StudioTrialPolicy="@(_payContextLoaded && !_payContextFailed && _trialPolicyEnabled)" PrepayAvailable="@(_payContextLoaded && !_payContextFailed && _personalPayProviderConnected)" OwnName="@_ownName" OnAddInstructor="@(_isHost && _tenantId is not null ? EventCallback.Factory.Create(this, () => _addInstructorOpen = true) : default)" InstructorToSelect="_wizardInstructorToSelect" OnSaveDraft="SaveWizardDraftAsync" OnPublish="SaveWizardPublishAsync" OnSave="RequestWizardSaveAsync" OnDuplicate="@(IsEdit ? EventCallback.Factory.Create(this, DuplicateClass) : default)" />
+    <EventWizardHost OwnerTenant="_tenantId" Halls="_halls" Rentals="_rentals" Instructors="_instructors" Disciplines="_wizardDisciplines" Existing="_editWizardModel" Resume="_resumeModel" ResumeStep="_resumeStep" StudioTrialPolicy="@(_payContextLoaded && !_payContextFailed && _trialPolicyEnabled)" PrepayAvailable="@(_payContextLoaded && !_payContextFailed && _personalPayProviderConnected)" OwnName="@_ownName" OnAddInstructor="@(_isHost && _tenantId is not null ? EventCallback.Factory.Create(this, () => _addInstructorOpen = true) : default)" InstructorToSelect="_wizardInstructorToSelect" OnSaveDraft="SaveWizardDraftAsync" OnPublish="SaveWizardPublishAsync" OnSave="RequestWizardSaveAsync" OnDuplicate="@(IsEdit ? EventCallback.Factory.Create(this, DuplicateClass) : default)" />
     @if (_addInstructorOpen && _tenantId is { } wizardAddInstructorTenant)
     {
         <QuickAddInstructorSheet TenantId="wizardAddInstructorTenant" OnCreated="OnInstructorAdded" OnClose="@(() => { _addInstructorOpen = false; })" />
@@ -630,9 +630,10 @@ else
                     </div>
                 </FlowAccordion>
 
-                @* #8251 (board EditOverviewClone) — «Дублювати заняття» is inside «Змінити», not a key on the class's dock (#6608). *@
+                @* #8251 (boards EditOverviewFeed, EditOverviewClone) — inside «Змінити», after «Місця й ціна»: the feed switch, then «Дублювати заняття». Neither is a key on the class's dock any more. *@
                 @if (IsEdit)
                 {
+                    <EventFeedRow @bind-Value="_includeInPublicFeed" Disabled="_isLoading" />
                     <EventDuplicateRow OnClick="@(EventCallback.Factory.Create(this, DuplicateClass))" />
                 }
             </EditForm>
@@ -704,6 +705,20 @@ else
     // #8251 (board EditOverviewClone) — the copy is the create form prefilled from this class (#6608); the link carries only the source id and the create page re-reads it through the same
     // tenant/ownership-scoped query edit uses, so nothing is copied until the person saves.
     private void DuplicateClass() => Navigation.NavigateTo($"/admin/schedule/new?from={SlotId}");
+
+    // #8251 (EditOverviewFeed) — «Показувати в стрічці простору»: the switch of «Змінити» and what the class had when it was opened. «Зберегти» sends the change when there is one
+    // (SetSlotIncludeInPublicFeedAsync, for THIS class — a series' edit «for this and the following» does not carry it).
+    private bool _includeInPublicFeed = true;
+    private bool _loadedIncludeInPublicFeed = true;
+
+    private async Task ApplyFeedChangeAsync(bool wanted)
+    {
+        if (_tenantId is null || wanted == _loadedIncludeInPublicFeed)
+            return;
+
+        await ScheduleClient.SetSlotIncludeInPublicFeedAsync(_tenantId.Value, SlotId, wanted, CancellationToken.None);
+        _loadedIncludeInPublicFeed = wanted;
+    }
 
     // #3351 — picker-level courtesy for the domain's future-start guard on a NEW slot; null on Edit, where
     // backdating an existing slot is untouched by this rule. Day granularity (today 00:00 UTC), not
@@ -1469,6 +1484,7 @@ else
                 var result = await ScheduleClient.UpdateSlotSeriesAsync(
                     _tenantId.Value, SlotId, wizard.Title.Trim(), startUtc, endUtc, wizard.Seats, hallId, wizard.Discipline.Trim(), wizard.InstructorId,
                     priceKopecks, description, wizard.CoverImageUrl, CancellationToken.None);
+                await ApplyFeedChangeAsync(wizard.IncludeInPublicFeed);
 
                 // The classes that could not follow are named, not swallowed: the person stays on the page with what happened and where to look.
                 if (result.Conflicts.Count > 0)
@@ -1487,6 +1503,7 @@ else
             await ScheduleClient.UpdateSlotAsync(
                 _tenantId.Value, SlotId, wizard.Title.Trim(), startUtc, endUtc, wizard.Seats, hallId, wizard.Discipline.Trim(), wizard.InstructorId,
                 priceKopecks, description, wizard.CoverImageUrl, CancellationToken.None, eventType: eventType);
+            await ApplyFeedChangeAsync(wizard.IncludeInPublicFeed);
 
             Navigation.NavigateTo("/admin/schedule");
         }
@@ -1999,7 +2016,10 @@ else
         // class has begun, because ScheduleSlot.Cancel refuses a started class. Gating on the loaded value,
         // not _model.Start, so typing a future time into the form cannot re-offer an action the domain refuses.
         if (!forClone)
+        {
             _loadedStartUtc = slot.StartUtc;
+            _includeInPublicFeed = _loadedIncludeInPublicFeed = slot.IncludeInPublicFeed;
+        }
         // #3750 — a form field is a DISPLAY site, even though it reads like data loading, and that is
         // exactly why #3058 swept every other render site and missed this one. The field is parsed back
         // as studio wall-clock (TryParseUtc → StudioTime.TryParseWallClock), so writing raw UTC into it
@@ -2406,6 +2426,7 @@ else
                 await ScheduleClient.UpdateSlotAsync(
                     _tenantId.Value, SlotId, _model.Title!.Trim(), start, end, capacity, hallId, discipline, instructorId, priceKopecks, description, coverImageUrl, CancellationToken.None,
                     eventType: ToEventType(EffectiveType));
+                await ApplyFeedChangeAsync(_includeInPublicFeed);
                 Navigation.NavigateTo("/admin/schedule");
                 return;
             }

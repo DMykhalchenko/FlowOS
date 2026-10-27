@@ -220,8 +220,8 @@ public sealed class CalendarPageTests : FlowOSTestContext
 
         // Тиждень is the segmented control's first item; open the class from the barrel.
         await cut.FindAll(".seg-item")[1].ClickAsync(new());
-        await cut.WaitForStateAsync(() => cut.FindAll(".fcal-week .fc-open").Count > 0);
-        await cut.Find(".fcal-week .fc-open").ClickAsync(new());
+        await cut.WaitForStateAsync(() => cut.FindAll(".fcal-week .fc-card--clickable").Count > 0);
+        await cut.Find(".fcal-week .fc-card--clickable").ClickAsync(new());
         await cut.WaitForStateAsync(() => cut.FindAll(".ev-shell").Count > 0);
 
         // Back to Місяць — the today-focus panel re-opens on its own.

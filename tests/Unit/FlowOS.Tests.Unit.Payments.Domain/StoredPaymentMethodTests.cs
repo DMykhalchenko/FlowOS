@@ -40,6 +40,59 @@ public sealed class StoredPaymentMethodTests
             StoredPaymentMethod.Save(Tenant, Client, PaymentProvider.Monobank,
                 new ProviderToken("token-1"), "", new MaskedCardDisplay("Visa", "1902", null, null), Now));
 
+    private static StoredPaymentMethod SaveWith(MaskedCardDisplay display) =>
+        StoredPaymentMethod.Save(Tenant, Client, PaymentProvider.Monobank,
+            new ProviderToken("token-1"), "hash-1", display, Now);
+
+    [Theory]
+    [InlineData("4111111111111111")]
+    [InlineData("41111")]
+    [InlineData("")]
+    [InlineData("1")]
+    public void Save_WithLast4OutsideTwoToFourCharacters_IsRefused(string last4)
+    {
+        var ex = Assert.Throws<InvalidOperationException>(() =>
+            SaveWith(new MaskedCardDisplay("Visa", last4, null, null)));
+
+        Assert.Equal("payment_method.raw_card_data_forbidden", ex.Message);
+    }
+
+    [Theory]
+    [InlineData("1902")]
+    [InlineData("50")]
+    [InlineData("0000")]
+    public void Save_WithLast4TheCallbacksProduce_IsAccepted(string last4)
+        => Assert.Equal(last4, SaveWith(new MaskedCardDisplay("Visa", last4, null, null)).Display.Last4);
+
+    [Theory]
+    [InlineData("")]
+    [InlineData("   ")]
+    public void Save_WithoutBrand_IsRefused(string brand)
+    {
+        var ex = Assert.Throws<InvalidOperationException>(() =>
+            SaveWith(new MaskedCardDisplay(brand, "1902", null, null)));
+
+        Assert.Equal("payment_method.raw_card_data_forbidden", ex.Message);
+    }
+
+    [Theory]
+    [InlineData(0, 2030)]
+    [InlineData(13, 2030)]
+    [InlineData(12, 1999)]
+    [InlineData(12, 2101)]
+    [InlineData(12, 30)]
+    public void Save_WithExpiryOutOfRange_IsRefused(int month, int year)
+    {
+        var ex = Assert.Throws<InvalidOperationException>(() =>
+            SaveWith(new MaskedCardDisplay("Visa", "1902", month, year)));
+
+        Assert.Equal("payment_method.raw_card_data_forbidden", ex.Message);
+    }
+
+    [Fact]
+    public void Save_WithExpiryInRange_IsAccepted()
+        => Assert.Equal(2030, SaveWith(new MaskedCardDisplay("Visa", "1902", 12, 2030)).Display.ExpiryYear);
+
     [Fact]
     public void Display_ExpiryFields_AreNullable_NeitherProviderSuppliesExpiry()
     {

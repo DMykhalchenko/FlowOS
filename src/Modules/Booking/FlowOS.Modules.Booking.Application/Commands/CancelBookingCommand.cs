@@ -10,14 +10,19 @@ public sealed record CancelBookingCommand(
     BookingId BookingId,
     DateTimeOffset ClassStartUtc,
     TimeSpan CancellationWindow,
-    string ReasonCode);
+    string ReasonCode,
+    bool AllowAfterWindowWithoutRefund = false);
 
 public sealed class CancelBookingHandler
 {
     private readonly IBookingRepository _repository;
+    private readonly TimeProvider _clock;
 
-    public CancelBookingHandler(IBookingRepository repository)
-        => _repository = repository;
+    public CancelBookingHandler(IBookingRepository repository, TimeProvider? clock = null)
+    {
+        _repository = repository;
+        _clock = clock ?? TimeProvider.System;
+    }
 
     public async Task<BookingDto> HandleAsync(
         CancelBookingCommand command,
@@ -27,9 +32,13 @@ public sealed class CancelBookingHandler
             .ConfigureAwait(false)
             ?? throw new InvalidOperationException("booking.not_found");
 
-        booking.Cancel(DateTimeOffset.UtcNow, command.ClassStartUtc, command.CancellationWindow, command.ReasonCode);
+        booking.Cancel(_clock.GetUtcNow(), command.ClassStartUtc, command.CancellationWindow, command.ReasonCode, command.AllowAfterWindowWithoutRefund);
+
+        // Asked BEFORE the save: the outbox interceptor drains the aggregate's events inside SaveChanges, and the
+        // flag is read off the event the cancellation raised.
+        var withoutRefund = booking.CancelledWithoutRefund;
 
         await _repository.SaveChangesAsync(cancellationToken).ConfigureAwait(false);
-        return BookingDto.From(booking);
+        return BookingDto.From(booking) with { CancelledWithoutRefund = withoutRefund };
     }
 }

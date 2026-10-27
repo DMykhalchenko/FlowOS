@@ -63,7 +63,7 @@
 
 <PageTitle>@Localizer["Feed.PageTitle"]</PageTitle>
 
-<div class="me-shell me-feed">
+<div class="@(_active?.Role == FeedRole.Clients ? "me-shell me-feed me-feed--clients" : "me-shell me-feed")">
     @* #5619 — every sign-in door lands on this page, so it is the one place "first screen after
        sign-in" (owner ruling, component-canon §15) actually IS. PasskeyPrompt renders nothing when
        its own server-side gate fails — no [hidden] reveal step, unlike InstallPrompt. *@
@@ -109,6 +109,16 @@
                 <a class="me-feed-add" href="/admin/crm/new">@Localizer["Feed.ClientsAddStudent"]</a>
             }
         </header>
+        @* Board DeskStudents (#8286 7c): the roster's segments are a strip of text tabs under the title — «Ходять 64 · Нові 9 · Зникли 5 · Усі 142» — from 1024 px;
+           below it the same axis stays the filter's «Вид». The strip is the sub-view axis itself, not a second control: one state, two faces. *@
+        @if (_active?.Role == FeedRole.Clients && _cell is { HasSubViews: true } segmentsCell)
+        {
+            <FlowFeedGroupBar Class="me-clients-segments" ShowZeroCounts="true" Tabs="ClientSegmentTabs(segmentsCell)" ActiveId="@_active.ViewId"
+                              OnActivate="SelectViewAsync" AriaLabel="@Localizer["Feed.ClientsSegments"]" />
+            @* The phone's face of the same axis (board Students, #8286 layer 8): three numerals, drawn below 1024 px. *@
+            <ClientsStats Tabs="[.. ClientSegmentTabs(segmentsCell).Where(tab => tab.Id != FeedGroupPolicy.ViewAll)]" ActiveId="@_active.ViewId" ResetId="@FeedGroupPolicy.ViewAll"
+                          OnActivate="SelectViewAsync" AriaLabel="@Localizer["Feed.ClientsSegments"]" />
+        }
         }
     }
     @* #7360 — «Заняття · Зали» (D16-R1, owner Q1/Q2): a separate two-option switch above the cell body, only in the space's «Розклад» and only for a space with at
@@ -1014,18 +1024,21 @@
                    opening a sheet: the card is a whole surface — memberships, bookings, GDPR, the private
                    note — not a next-move. Same choice «Сторінки» made in #2510. *@
                 <div class="fd-ct">
-                    @{ var rows = Visible.OfType<ClientFeedItem>().ToList(); var showOrigin = _items.OfType<ClientFeedItem>().Any(ClientsTable.HasOrigin); var showVisits = _items.OfType<ClientFeedItem>().Any(ClientsTable.HasVisits); }
+                    @{ var rows = Visible.OfType<ClientFeedItem>().ToList(); var showOrigin = _items.OfType<ClientFeedItem>().Any(ClientsTable.HasOrigin); var showVisits = _items.OfType<ClientFeedItem>().Any(ClientsTable.HasVisits); var showMembership = _items.OfType<ClientFeedItem>().Any(ClientsTable.HasMembership); }
                     @if (_items.Count == 0)
                     {
                         <div class="fd-empty">
                             <p class="fd-empty-msg">@Localizer["Feed.ClientsEmpty"]</p>
-                            @if (_active?.ViewId == FeedGroupPolicy.ViewActive)
-                            {
-                                @* #6596 — «Активні» can be empty only because every client in the window is deactivated. *@
-                                <button type="button" class="fd-empty-action" @onclick="@(() => SelectViewAsync(FeedGroupPolicy.ViewAll))">
-                                    @Localizer["Feed.ViewClientsAll"]
-                                </button>
-                            }
+                        </div>
+                    }
+                    else if (rows.Count == 0 && string.IsNullOrWhiteSpace(_query) && !ClientsNarrowed && SegmentOfActiveView is not null)
+                    {
+                        @* #8286 — a sub-tab nobody belongs to (a studio whose first class has not been sealed has no «Ходять»): the roster is one tap away under «Усі». *@
+                        <div class="fd-empty">
+                            <p class="fd-empty-msg">@Localizer["Feed.ClientsSegmentEmpty"]</p>
+                            <button type="button" class="fd-empty-action" @onclick="@(() => SelectViewAsync(FeedGroupPolicy.ViewAll))">
+                                @Localizer["Feed.ViewClientsAll"]
+                            </button>
                         </div>
                     }
                     else if (rows.Count == 0)
@@ -1038,7 +1051,9 @@
                     else
                     {
                         @* Owner 2026-10-22 (#8286 step 1, board DeskStudents): the table of «Учні» across the column; only the columns that have data. The row opens the client's card as before. *@
-                        <ClientsTable Items="rows" OnOpen="OpenClient" ShowOrigin="showOrigin" ShowVisits="showVisits" />
+                        <ClientsTable Items="rows" OnOpen="OpenClient" ShowOrigin="showOrigin" ShowVisits="showVisits" ShowMembership="showMembership"
+                                      OnMessage="MessageFromRow" ShowLongAbsent="@(SegmentOfActiveView is null && string.IsNullOrWhiteSpace(_query) && !ClientsNarrowed)"
+                                      SegmentLabel="@(_cell is { HasSubViews: true } labelled && SegmentOfActiveView is not null ? ClientSegmentTabs(labelled).FirstOrDefault(tab => tab.Id == _active?.ViewId)?.Label : null)" />
                     }
                 </div>
             }
@@ -2025,6 +2040,22 @@
     // exactly like _query; its URL key lands with the other categories in S2, so the honoured-request tuple above is untouched.
     private readonly HashSet<string> _disciplines = new(StringComparer.OrdinalIgnoreCase);
 
+    // «Учні» (#8286, DEC-277 D27-S7): the narrowing of the table — «Без облікового запису» / «Абонемент закінчується» (both must hold) and the
+    // origin of the person. Per cell, like the disciplines: leaving the cell clears them (ClearClientFilters, at the same places).
+    private const string FlagNoAccount = "noaccount";
+    private const string FlagEnding = "ending";
+    private const string FlagAwaiting = "awaiting";
+    private readonly HashSet<string> _clientFlags = [];
+    private string? _clientOrigin;
+
+    private void ClearClientFilters()
+    {
+        _clientFlags.Clear();
+        _clientOrigin = null;
+    }
+
+    private bool ClientsNarrowed => _active?.Role == FeedRole.Clients && (_clientFlags.Count > 0 || _clientOrigin is not null);
+
     // The slots whose class has an open «mark attendance» item, built once per read — a row asks a set, it does not scan the items on every render.
     private HashSet<Guid> _attendanceSlots = [];
 
@@ -2068,7 +2099,7 @@
     // empty a list whose category is not even drawn and so could not be undone from the FAB.
     private bool DisciplineNarrowed => ShowsFilter && _disciplines.Count > 0 && _items.Any(i => i.DisciplineKey is not null);
 
-    private bool ShowsFilterLine => ShowsFilter && (Searching || DisciplineNarrowed || PeriodNarrowed || ViewNarrowed) && _feedState == FeedState.Loaded && Visible.Count > 0;
+    private bool ShowsFilterLine => ShowsFilter && (Searching || DisciplineNarrowed || PeriodNarrowed || ViewNarrowed || ClientsNarrowed) && _feedState == FeedState.Loaded && Visible.Count > 0;
 
     // A sub-view other than the cell's first is a narrowing (the first, «Відкриті», is the default and is never written, D13-F5).
     private bool ViewNarrowed => _cell is { HasSubViews: true } cell && _active is { } active && active != cell.SubViews![0];
@@ -2119,6 +2150,25 @@
                     [.. tabs.Select(t => new FilterOption(t.Id, t.Label))],
                     ViewNarrowed && _active?.ViewId is { } activeView ? [activeView] : [],
                     DefaultKey: tabs[0].Id));
+            if (_active?.Role == FeedRole.Clients)
+            {
+                var clients = _items.OfType<ClientFeedItem>().ToList();
+                categories.Add(new("clientflags", Localizer["Filter.Category.ClientFlags"].Value, "filter", FilterCategoryKind.Multi,
+                    [
+                        new(FlagNoAccount, $"{Localizer["Feed.ClientsFilterNoAccount"].Value} · {clients.Count(c => c.Client.LinkedActorId is null)}"),
+                        new(FlagAwaiting, $"{Localizer["Feed.ClientsFilterAwaiting"].Value} · {clients.Count(c => c.Awaiting is not null)}"),
+                        new(FlagEnding, $"{Localizer["Feed.ClientsFilterEnding"].Value} · {clients.Count(c => c.Membership is { EndsSoon: true })}"),
+                    ],
+                    [.. _clientFlags]));
+                categories.Add(new("origin", Localizer["Filter.Category.Origin"].Value, "feed", FilterCategoryKind.Single,
+                    [
+                        new("all", Localizer["Feed.ClientsOriginAll"].Value),
+                        .. Enum.GetValues<FlowOS.Modules.CRM.Domain.ValueObjects.ClientOrigin>()
+                            .Select(o => new FilterOption(o.ToString(), Localizer[$"Feed.ClientsOrigin.{o}"].Value)),
+                    ],
+                    _clientOrigin is null ? [] : [_clientOrigin],
+                    DefaultKey: "all"));
+            }
             var options = DisciplineOptions;
             if (options.Count >= 2)
                 categories.Add(new("discipline", Localizer["Filter.Category.Discipline"].Value, "discipline-tag", FilterCategoryKind.Multi,
@@ -2143,6 +2193,14 @@
                 foreach (var key in change.Values)
                     _disciplines.Add(key);
                 break;
+            case "clientflags":
+                _clientFlags.Clear();
+                foreach (var key in change.Values)
+                    _clientFlags.Add(key);
+                break;
+            case "origin":
+                _clientOrigin = change.Values.FirstOrDefault() is { } origin && origin != "all" ? origin : null;
+                break;
             case "period":
                 await OnPeriodChanged(change.Values.FirstOrDefault() switch { "today" => FeedPeriod.Today, "week" => FeedPeriod.Week, _ => FeedPeriod.All });
                 break;
@@ -2159,6 +2217,7 @@
     {
         ClearSelection();
         _disciplines.Clear();
+        ClearClientFilters();
         if (ActivePeriod != FeedPeriod.All)
             await OnPeriodChanged(FeedPeriod.All);
         if (ViewNarrowed && _cell is { } cell)
@@ -2187,10 +2246,20 @@
     {
         get
         {
-            if (string.IsNullOrWhiteSpace(_query) && !PeriodNarrowed && !DisciplineNarrowed)
+            if (string.IsNullOrWhiteSpace(_query) && !PeriodNarrowed && !DisciplineNarrowed && SegmentOfActiveView is null && !ClientsNarrowed)
                 return _items;
 
             IEnumerable<IEventFeedItem> rows = _items;
+
+            if (SegmentOfActiveView is { } segment)
+                rows = rows.Where(i => i is ClientFeedItem c && c.Segment == segment);
+
+            if (ClientsNarrowed)
+                rows = rows.Where(i => i is ClientFeedItem c
+                    && (!_clientFlags.Contains(FlagNoAccount) || c.Client.LinkedActorId is null)
+                    && (!_clientFlags.Contains(FlagAwaiting) || c.Awaiting is not null)
+                    && (!_clientFlags.Contains(FlagEnding) || c.Membership is { EndsSoon: true })
+                    && (_clientOrigin is null || c.Client.Origin == _clientOrigin));
 
             if (!string.IsNullOrWhiteSpace(_query))
                 rows = rows.Where(i => FeedFilter.MatchesText(i, _query));
@@ -2364,6 +2433,7 @@
         _ = RefreshActionsAsync();
         _query = honorRequestedGroup ? RequestedQuery ?? string.Empty : string.Empty;
         _disciplines.Clear();
+        ClearClientFilters();
         _honouredRequest = (RequestedGroup, RequestedQuery, RequestedView);
         // A retired cell id resolved through its alias (§6a-subview): the address bar takes the name the cell
         // has now, so what is copied or bookmarked from here on is the live form, not the alias.
@@ -2456,6 +2526,7 @@
         _ = RefreshActionsAsync();
         _query = string.Empty;
         _disciplines.Clear();
+        ClearClientFilters();
         ClearSelection();
         _welcomed.Clear();
         // A ring switch drops the filter, so a ?group=/?q= the URL still carries now describes a cell and
@@ -2484,6 +2555,7 @@
         _viewByCell[cell.Id] = next.ViewId;
         ClearSelection();
         _disciplines.Clear();
+        ClearClientFilters();
         var view = next == cell.SubViews![0] ? null : next.ViewId;
         _honouredRequest = (cell.Id, RequestedQuery, view);
         Nav.NavigateTo(Nav.GetUriWithQueryParameters(new Dictionary<string, object?> { ["group"] = cell.Id, ["view"] = view }), replace: true);
@@ -2491,10 +2563,45 @@
         _centrePending = true;
     }
 
+    private IReadOnlyList<FlowFeedTab> ClientSegmentTabs(FeedGroup cell) =>
+        [.. cell.SubViews!.Select(v => new FlowFeedTab(v.ViewId!, Localizer[v.LabelKey].Value, _feedState == FeedState.Loaded ? ClientsViewCount(v) : null))];
+
     private IReadOnlyList<FeedSubViewTab> SubViewTabs =>
         _cell is { HasSubViews: true } cell
-            ? [.. cell.SubViews!.Select(v => new FeedSubViewTab(v.ViewId!, Localizer[v.LabelKey].Value))]
+            ? [.. cell.SubViews!.Select(v => new FeedSubViewTab(v.ViewId!, Localizer[v.LabelKey].Value + ClientsTabCount(v)))]
             : [];
+
+    // #8286 — «Ходять 64 · Нові 9 · Зникли 5 · Усі 142»: the counts of the whole loaded roster, not of the rows a search leaves.
+    private string ClientsTabCount(FeedGroup view) =>
+        view.Role == FeedRole.Clients && _feedState == FeedState.Loaded && ClientsViewCount(view) is { } count
+            ? $" {count.ToString(System.Globalization.CultureInfo.CurrentCulture)}"
+            : string.Empty;
+
+    private int? ClientsViewCount(FeedGroup view)
+    {
+        if (view.Role != FeedRole.Clients)
+            return null;
+
+        var clients = _items.OfType<ClientFeedItem>();
+        return view.ViewId switch
+        {
+            FeedGroupPolicy.ViewWalking => clients.Count(c => c.Segment == ClientSegment.Walking),
+            FeedGroupPolicy.ViewNew => clients.Count(c => c.Segment == ClientSegment.New),
+            FeedGroupPolicy.ViewGone => clients.Count(c => c.Segment == ClientSegment.Gone),
+            _ => clients.Count(),
+        };
+    }
+
+    // The attendance segment the open sub-tab of «Учні» shows, or null on «Усі» and on every other cell.
+    private ClientSegment? SegmentOfActiveView => _active is { Role: FeedRole.Clients } active
+        ? active.ViewId switch
+        {
+            FeedGroupPolicy.ViewWalking => ClientSegment.Walking,
+            FeedGroupPolicy.ViewNew => ClientSegment.New,
+            FeedGroupPolicy.ViewGone => ClientSegment.Gone,
+            _ => null,
+        }
+        : null;
 
     // #6782 — a load that finishes after a newer one began is stale: it carries the previous cell/sub-view's
     // rows and must not write them under whatever _active is now. Two loads overlap when a facet switch
@@ -2660,10 +2767,7 @@
             // Other event feeds are forward-only lenses: nearest upcoming first (ascending).
             // Achievements: purely historical, newest first — the same descending lay-out, for the simpler
             // reason that everything in it is already behind «зараз».
-            // #6596 — a link naming a client «Активні» hides switches the cell to «Усі» after this load settles;
-            // the reload that follows opens the card.
-            if (OpenRequestedClientIfAny(items))
-                _ = InvokeAsync(() => SelectViewAsync(FeedGroupPolicy.ViewAll));
+            OpenRequestedClientIfAny(items);
             await OpenRequestedItemIfAnyAsync(items);
             if (generation != _loadGeneration)
                 return;
@@ -3285,26 +3389,16 @@
     // outside the window is spent too — it is one honouring of the link either way.
     private bool _requestedClientHonoured;
 
-    // Returns true when the link names a client the «Активні» sub-view hides (#6596): the link is then left
-    // UNSPENT so the load that follows the switch to «Усі» honours it. Under «Усі» there is no further place
-    // to look, so a miss there spends the link exactly as before.
-    private bool OpenRequestedClientIfAny(IReadOnlyList<IEventFeedItem> items)
+    // The cell loads the whole roster whatever sub-tab is open (#8286), so a link either finds its client or names one the
+    // space does not have; either way the link is spent.
+    private void OpenRequestedClientIfAny(IReadOnlyList<IEventFeedItem> items)
     {
         if (RequestedClient is not { } id || _requestedClientHonoured || _active?.Role != FeedRole.Clients)
-            return false;
-
-        if (items.OfType<ClientFeedItem>().FirstOrDefault(c => c.Client.Id == id) is { } item)
-        {
-            _requestedClientHonoured = true;
-            _selectedClient = item;
-            return false;
-        }
-
-        if (_active.ViewId == FeedGroupPolicy.ViewActive)
-            return true;
+            return;
 
         _requestedClientHonoured = true;
-        return false;
+        if (items.OfType<ClientFeedItem>().FirstOrDefault(c => c.Client.Id == id) is { } item)
+            _selectedClient = item;
     }
 
     // #6322 — `?item=`, honoured once per link exactly like `?client=` (#2973: closing the sheet must not
@@ -3491,6 +3585,15 @@
         client.LinkedActorId is { } person && _tenantId is { } tenant
             ? EventCallback.Factory.Create(this, () => Nav.NavigateTo($"/me/notifications/c/new?with={person}&as={tenant.Value}"))
             : default;
+
+    // «Написати» on a phone row of «Давно не були»: the same conversation the card's key opens; only a person with an account has one.
+    private Task MessageFromRow(ClientFeedItem item)
+    {
+        if (item.Client.LinkedActorId is { } person && _tenantId is { } tenant)
+            Nav.NavigateTo($"/me/notifications/c/new?with={person}&as={tenant.Value}");
+
+        return Task.CompletedTask;
+    }
 
     private void ClearSelection()
     {

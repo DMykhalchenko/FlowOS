@@ -2,13 +2,20 @@
 @page "/account/tenant-unavailable"
 @layout AccountLayout
 @attribute [Authorize]
+@using System.Security.Claims
 @using Microsoft.AspNetCore.Authorization
+@using Microsoft.AspNetCore.Components.Authorization
+@using FlowOS.BuildingBlocks.Domain.Tenancy
+@using FlowOS.Modules.Platform.Domain.Tenants
+@using FlowOS.Web.Account
 @using FlowOS.Web.Localization
 @inject IStringLocalizer<PublicResource> Localizer
+@inject AuthenticationStateProvider AuthState
+@inject ISuspendedSpaceClient SuspendedSpace
 
 <PageTitle>@Localizer["TenantUnavailable.PageTitle"] — FlowOS</PageTitle>
 
-<div class="tu-page">
+<div class="tu-page @(_state == "suspended" ? "tu-page--suspended" : null)">
     @if (_state == "setup-incomplete")
     {
         <h1 class="tu-title">@Localizer["TenantUnavailable.SetupIncomplete.Title"]</h1>
@@ -16,8 +23,25 @@
     }
     else
     {
+        @* Board SpaceOffOwner (D33-T1, DEC-296): the space's name as the eyebrow, the title, the reason only when it is
+           known, the three facts, the note, then the two keys. The reason is the closed display value, never the
+           operator's text (K-T2). *@
+        @if (_space is not null)
+        {
+            <p class="tu-eyebrow">@_space.Name</p>
+        }
         <h1 class="tu-title">@Localizer["TenantUnavailable.Suspended.Title"]</h1>
-        <p class="tu-body">@Localizer["TenantUnavailable.Suspended.Body"]</p>
+        @if (_space is { Reason: SuspensionDisplayReason.TariffUnpaid })
+        {
+            <p class="tu-body">@Localizer["TenantUnavailable.Suspended.ReasonTariffUnpaid"]</p>
+        }
+
+        <ul class="tu-facts">
+            <li class="tu-fact"><FlowIcon Name="visibility" Size="20" Decorative="true" /><span>@Localizer["TenantUnavailable.Suspended.FactStudents"]</span></li>
+            <li class="tu-fact"><FlowIcon Name="calendar" Size="20" Decorative="true" /><span>@Localizer["TenantUnavailable.Suspended.FactOpen"]</span></li>
+            <li class="tu-fact"><FlowIcon Name="lock" Size="20" Decorative="true" /><span>@Localizer["TenantUnavailable.Suspended.FactClosed"]</span></li>
+        </ul>
+        <p class="tu-note">@Localizer["TenantUnavailable.Suspended.Note"]</p>
     }
 
     <div class="auth-util">
@@ -30,7 +54,8 @@
     }
     else
     {
-        <AuthSubmit Href="mailto:support@flowos.app" Label="@Localizer["TenantUnavailable.Suspended.Action"]" />
+        <AuthSubmit Href="/admin/settings/billing/plans" Label="@Localizer["TenantUnavailable.Suspended.Action"]" />
+        <p class="tu-secondary"><a href="/admin/settings/billing/plans">@Localizer["TenantUnavailable.Suspended.ChangePlan"]</a></p>
     }
 
     <p class="auth-back"><a href="/account/sign-out">@Localizer["TenantUnavailable.SignOut"]</a></p>
@@ -41,9 +66,17 @@
     public string? State { get; set; }
 
     private string _state = "suspended";
+    private SuspendedSpaceView? _space;
 
-    protected override void OnParametersSet()
+    protected override async Task OnParametersSetAsync()
     {
         _state = State is "setup-incomplete" ? "setup-incomplete" : "suspended";
+        if (_state != "suspended")
+            return;
+
+        var user = (await AuthState.GetAuthenticationStateAsync()).User;
+        var raw = user.FindFirstValue("tenant_id") ?? user.FindFirstValue("tenantId");
+        if (raw is not null && TenantId.TryParse(raw, out var tenantId))
+            _space = await SuspendedSpace.GetAsync(tenantId, CancellationToken.None);
     }
 }

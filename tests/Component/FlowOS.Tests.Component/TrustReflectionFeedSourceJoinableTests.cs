@@ -56,13 +56,14 @@ public sealed class TrustReflectionFeedSourceJoinableTests
             tenant, new BookingClientId(client.Id.Value), new BookingSlotId(slotGuid),
             tenantSuspended: false, bookerIsSlotInstructor: false, slotStatusIsBookingOpen: true,
             slotStartUtc: DateTimeOffset.UtcNow.AddHours(1), nowUtc: DateTimeOffset.UtcNow);
-        booking.Confirm(remainingCapacity: 5, duplicateActiveBooking: false);
+        booking.Confirm(remainingCapacity: 5, duplicateActiveBooking: false, new DateTimeOffset(2026, 1, 12, 9, 0, 0, TimeSpan.Zero));
         return (client, booking);
     }
 
     private static TrustReflectionFeedSource Build(
         Client client, Booking booking, ActOccurrence? occurrenceForSlot,
-        EventDetailViewModel? recap = null, IReadOnlyDictionary<Guid, string>? faces = null)
+        EventDetailViewModel? recap = null, IReadOnlyDictionary<Guid, string>? faces = null,
+        IReadOnlyList<Booking>? rentedBookings = null)
     {
         var occurrences = Substitute.For<IActOccurrenceRepository>();
         // The pending (#3161) path finds nobody here — this suite isolates the JOIN path.
@@ -78,6 +79,8 @@ public sealed class TrustReflectionFeedSourceJoinableTests
         var bookings = Substitute.For<IBookingRepository>();
         bookings.GetByClientAcrossTenantsAsync(Arg.Any<BookingClientId>(), Arg.Any<CancellationToken>())
             .Returns<IReadOnlyList<Booking>>(_ => [booking]);
+        bookings.FindByActorSubjectAsync(Arg.Any<PlatformActorId>(), Arg.Any<CancellationToken>())
+            .Returns<IReadOnlyList<Booking>>(_ => rentedBookings ?? []);
 
         var events = Substitute.For<IEventDetailClient>();
         events.GetAsync(Arg.Any<Guid>(), Arg.Any<CancellationToken>()).Returns(recap);
@@ -114,6 +117,27 @@ public sealed class TrustReflectionFeedSourceJoinableTests
 
         var item = Assert.Single(items.OfType<TrustReflectionFeedItem>());
         Assert.Equal(occ.Id.Value, item.OccurrenceId);
+    }
+
+    // #7480 — a class a practitioner gave in a rented hall is booked by the person's own actor under the hall's
+    // tenant: there is no studio Client for them, and the door must still open.
+    [Fact]
+    public async Task SurfacesAJoinableClosing_ForARentedHallBooking_ByTheActorSubject()
+    {
+        var actor = PlatformActorId.New();
+        var tenant = TenantId.New();
+        var slot = Guid.NewGuid();
+        var (otherClient, otherBooking) = AConfirmedBooking(tenant, PlatformActorId.New(), Guid.NewGuid());
+        var rented = Booking.CreateForActorOnTenantSlot(
+            actor, tenant, new BookingSlotId(slot), slotOwnerIsPractitioner: true, bookerIsSlotInstructor: false,
+            slotStatusIsBookingOpen: true, slotStartUtc: new DateTimeOffset(2030, 1, 7, 10, 0, 0, TimeSpan.Zero), nowUtc: new DateTimeOffset(2030, 1, 7, 9, 0, 0, TimeSpan.Zero));
+        rented.Confirm(remainingCapacity: 5, duplicateActiveBooking: false, new DateTimeOffset(2026, 1, 12, 9, 0, 0, TimeSpan.Zero));
+        var occ = ASealedClassWithoutAPartFor(tenant, slot, new DateTimeOffset(2030, 1, 7, 9, 0, 0, TimeSpan.Zero), TrustSubjectRef.From(PlatformActorId.New()));
+
+        var source = Build(otherClient, otherBooking, occ, rentedBookings: [rented]);
+        var items = await Load(source, actor);
+
+        Assert.Contains(items.OfType<TrustReflectionFeedItem>(), i => i.OccurrenceId == occ.Id.Value);
     }
 
     // #5698 — the trust question is about the person who TAUGHT the class; their face resolves alongside

@@ -28,9 +28,7 @@ public sealed record DockKey(
     string? Title = null,
     // D41-F6a (#7752) — a name the shell and js/confirm-step.js can find the key by: the focus goes to the key
     // that opened a confirmation step when the step is left. Not a style and not an id; see DockRoles.
-    string? Role = null,
-    // «Ще» (DockKeyLimit.Cap) — the keys that did not fit the three-key dock and sit behind this one; null for every ordinary key. A test reads the surface's whole offer through it.
-    IReadOnlyList<DockKey>? Overflow = null)
+    string? Role = null)
 {
     // #2491 — the detail-sheet family's exit key (component-canon §6b): every member is entered via a
     // drill-in (FlowMasterDetail from a feed row), so leaving it is BACK navigation, not a dismissal to

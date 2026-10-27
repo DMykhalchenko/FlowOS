@@ -11,12 +11,18 @@
 @* #7317 step 3 «Де» (docs/ui/pages/admin/schedule/new/spec.md → The five steps), slice S3a: the format as an underlined
    segment (Офлайн · Онлайн · Онлайн + офлайн, DEC-196 — «Онлайн + офлайн» is drawn per canon though its domain slice
    #7308 is not built), the place segment and off-site address for an offline class, and the meeting link for an online
-   one. The hall pick-row of «У просторі», the «Обрати на мапі» picker and the D17 online-quota panel arrive in a later
-   slice. State is the EventWizardModel the host passes; the rule that stops the step being left is the model's. *@
+   one. The D17 online-quota indicator «Ліміт» sits right of the caption «Формат» (#7373). State is the EventWizardModel the host passes; the rule that stops the step being left is the model's. *@
 
 <div class="wzd">
     <div class="wzd-group">
-        <div class="wzd-head"><span class="wzd-label">@Shared["Wizard.Where.Format"]</span></div>
+        <div class="wzd-head">
+            <span class="wzd-label">@Shared["Wizard.Where.Format"]</span>
+            @* Only a format with an online part is limited (D17-Q2); the host passes no answer for a class it does not limit. *@
+            @if (Model.IsOnline)
+            {
+                <EventWizardQuotaIndicator Quota="Quota" Today="Today" />
+            }
+        </div>
         @if (Model.IsEditing)
         {
             @* The format is fixed at creation (INV-SCH-011), so an existing class shows it and offers no choice. *@
@@ -108,6 +114,11 @@
 
     // The teacher's rentals (live leases for a named hall), read once by the page — used only for «особисто».
     [Parameter] public IReadOnlyList<WizardRental> Rentals { get; set; } = [];
+
+    // #7373 — whether the week of the chosen date has room for an online class without Pro, read by the host; null draws no indicator.
+    [Parameter] public OnlineWeekQuota? Quota { get; set; }
+
+    [Parameter] public DateOnly Today { get; set; }
 
     private string[] _formatLabels = [];
     private string[] _placeLabels = [];

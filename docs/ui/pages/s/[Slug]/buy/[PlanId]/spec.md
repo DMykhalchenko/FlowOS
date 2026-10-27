@@ -153,14 +153,10 @@ A **plan card** (`mp-plan-card`) — name · terms · price — rendered in ever
      confirm dialog, or a disabled key — it exists because the one failure mode worth spending a line
      on is a client buying a second pass they did not mean to, and that is information, not a decision
      the product gets to make for them.
-     > **Do not source it from `IStudentMembershipClient.GetActiveMembershipsAsync` as it stands — it
-     > returns nothing (#3961).** That client keys `MembershipClientId` on the ASP.NET **user id**
-     > (`StudentProfilePage` passes the `NameIdentifier` claim, and its own comment asserts the
-     > equality), while every `Membership` is stored against the tenant's **CRM `ClientId`** —
-     > `Client.CreateLinked` mints a fresh `ClientId.New()`, so the two are never equal, and the
-     > student's own profile lists nothing either. This page resolves the CRM client anyway (it must,
-     > to place the purchase), so it should query with **that** id. Found while writing this spec, by
-     > checking the method it was about to cite; **verified from source, not against a live database**.
+     > **Query with the tenant's CRM `ClientId`, never the ASP.NET user id.** Every `Membership` is
+     > stored against the CRM `ClientId`; `Client.CreateLinked` mints a fresh `ClientId.New()`, so the two
+     > are never equal (#3961). This page resolves the CRM client anyway (it must, to place the purchase).
+     > The cross-tenant `IStudentMembershipClient` that once looked like a source was deleted (#8682).
 
    On tap: resolve the actor → CRM client (DEC-032), call `RequestMembershipPurchaseCommand`, then
    generate the checkout and enter **PayRedirect**. A domain `InvalidOperationException` maps by

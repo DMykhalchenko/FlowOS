@@ -22,6 +22,14 @@ public sealed class PaymentEventProviderTests
         Payment.Create(Tenant, OrderId.New(), Client, $"order-{Guid.NewGuid():N}", 10000, "Test payment",
             provider: provider);
 
+    // #8692 — a refund reverses a charge that settled, so its fixture settles first.
+    private static Payment Settled(PaymentProvider? provider)
+    {
+        var charge = Pending(provider);
+        charge.MarkCompleted("callback", Now);
+        return charge;
+    }
+
     [Theory]
     [InlineData(PaymentProvider.Monobank)]
     [InlineData(PaymentProvider.LiqPay)]
@@ -92,7 +100,7 @@ public sealed class PaymentEventProviderTests
     [Fact]
     public void ARefundAttempt_CarriesTheChargesProvider()
     {
-        var charge = Pending(PaymentProvider.Monobank);
+        var charge = Settled(PaymentProvider.Monobank);
 
         var refund = Payment.CreateRefundAttempt(Tenant, charge.OrderId, charge, 5000,
             $"refund-{Guid.NewGuid():N}", "client cancelled", Now);
@@ -124,7 +132,7 @@ public sealed class PaymentEventProviderTests
     public void Expire_CarriesTheRowsKind_SoALapsedRefundIsDistinguishable()
     {
         var charge = Pending(PaymentProvider.Monobank);
-        var refund = Payment.CreateRefundAttempt(Tenant, charge.OrderId, charge, 5000,
+        var refund = Payment.CreateRefundAttempt(Tenant, charge.OrderId, Settled(PaymentProvider.Monobank), 5000,
             $"refund-{Guid.NewGuid():N}", "client cancelled", Now);
 
         charge.Expire(Now);
@@ -137,7 +145,7 @@ public sealed class PaymentEventProviderTests
     [Fact]
     public void ARefundAttempt_CarriesTheRefundKind_NotTheChargesKind()
     {
-        var charge = Pending(PaymentProvider.Monobank);
+        var charge = Settled(PaymentProvider.Monobank);
 
         var refund = Payment.CreateRefundAttempt(Tenant, charge.OrderId, charge, 5000,
             $"refund-{Guid.NewGuid():N}", "client cancelled", Now);

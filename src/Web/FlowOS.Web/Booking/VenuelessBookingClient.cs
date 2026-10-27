@@ -43,7 +43,10 @@ public sealed class VenuelessBookingClient : IVenuelessBookingClient
         // Same law VenuelessBookingEndpoints.cs states: a tenant-scoped slot carries tenant concepts
         // (suspension, the booking-acceptance gate, trial eligibility, memberships, confirmation gates)
         // this door knows nothing about — routing one through here would silently skip every one of them.
-        if (slot.TenantId is not null)
+        // #7480 — asked through the selector: the route follows the slot's OWNER. A practitioner's class in a studio's hall (Actor route with
+        // the hall's tenant) is booked by the same door once Release.Booking.RouteByOwner is on; until then it is refused as before.
+        var booker = sp.GetRequiredService<ActorSlotBooker>();
+        if (!booker.CanBook(slot))
             throw new InvalidOperationException("booking.not_a_venueless_slot");
 
         if (!slot.IsBookableAt(DateTimeOffset.UtcNow))
@@ -53,15 +56,7 @@ public sealed class VenuelessBookingClient : IVenuelessBookingClient
         var bookerIsSlotInstructor = await sp.GetRequiredService<IsActorSlotInstructorHandler>()
             .HandleAsync(new IsActorSlotInstructorQuery(slot.Id, actorId), cancellationToken).ConfigureAwait(false);
 
-        var booking = await sp.GetRequiredService<CreateVenuelessBookingHandler>().HandleAsync(
-            new CreateVenuelessBookingCommand(
-                actorId,
-                new SlotId(slotId),
-                slot.Capacity ?? 0,
-                bookerIsSlotInstructor,
-                slot.ScheduledRange.StartUtc,
-                SlotStatusIsBookingOpen: slot.Status == ScheduleSlotStatus.BookingOpen),
-            cancellationToken).ConfigureAwait(false);
+        var booking = await booker.BookAsync(slot, actorId, bookerIsSlotInstructor, cancellationToken).ConfigureAwait(false);
 
         return booking;
     }

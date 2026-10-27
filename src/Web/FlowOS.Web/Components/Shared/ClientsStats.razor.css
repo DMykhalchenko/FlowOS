@@ -1,0 +1,61 @@
+/* SPDX-License-Identifier: Apache-2.0 */
+/* The three numerals of «Учні» on the phone (board Students): the label 12 px quiet, the number in Cormorant 34 / 600; «Нові» in the olive ink, «Зникли» in the terracotta, «Ходять» in ink.
+   Each is a button (the sub-view axis); the open one carries a 2px olive line. Below 1024 px only — from there the strip of tabs under the title is the same axis. */
+.cs {
+    display: flex;
+    gap: 24px;
+    padding: 12px 16px;
+    border-bottom: 1px solid var(--line-1);
+}
+
+.cs-stat {
+    display: flex;
+    flex-direction: column;
+    align-items: flex-start;
+    min-width: 44px;
+    min-height: 44px;
+    padding: 0 0 4px;
+    border: none;
+    border-bottom: 2px solid transparent;
+    background: none;
+    color: var(--sumi);
+    font: inherit;
+    text-align: left;
+    cursor: pointer;
+}
+
+.cs-stat--active {
+    border-bottom-color: var(--cta-fill);
+}
+
+.cs-stat:focus-visible {
+    outline: var(--focus-ring);
+    outline-offset: var(--focus-ring-inset);
+}
+
+.cs-label {
+    color: var(--sumi-2);
+    font-size: 12px;
+}
+
+.cs-num {
+    font-family: var(--display);
+    font-size: 34px;
+    font-weight: 600;
+    line-height: 1;
+    font-variant-numeric: tabular-nums;
+}
+
+.cs-stat--new .cs-num {
+    color: var(--take-ink);
+}
+
+.cs-stat--gone .cs-num {
+    color: var(--rose-ink);
+}
+
+@media (min-width: 1024px) {
+    .cs {
+        display: none;
+    }
+}

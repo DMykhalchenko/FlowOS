@@ -106,6 +106,7 @@ public static class DomainErrorCodes
         public const string RecurrenceCountExceedsMax = "schedule.recurrence_count_exceeds_max";
         public const string RecurrenceUntilBeforeStart = "schedule.recurrence_until_before_start";
         public const string HallUnavailable = "schedule.hall_unavailable";
+        public const string WindowRented = "schedule.window_rented";
         public const string InstructorUnavailable = "schedule.instructor_unavailable";
         // #4480 — distinct from InstructorUnavailable above (double-booking against another ScheduleSlot):
         // this fires when the practitioner's own Unavailable calendar range (#4479's PractitionerAvailability)
@@ -149,6 +150,7 @@ public static class DomainErrorCodes
         public const string WindowInPast = "hall_rental.window_in_past";
         public const string InvalidWindow = "hall_rental.invalid_window";
         public const string WindowNotOnStep = "hall_rental.window_not_on_step";
+        public const string WindowBelowMinimum = "hall_rental.window_below_minimum";
         public const string NotFound = "hall_rental.not_found";
         public const string NotPending = "hall_rental.not_pending";
         public const string AlreadyTerminal = "hall_rental.already_terminal";
@@ -174,6 +176,7 @@ public static class DomainErrorCodes
     public static class RentalTerms
     {
         public const string EveningWindowInvalid = "rental_terms.evening_window_invalid";
+        public const string MinimumInvalid = "rental_terms.minimum_invalid";
         public const string EveningOutsideRentalHours = "rental_terms.evening_outside_rental_hours";
         public const string ConfirmationInvalid = "rental_terms.confirmation_invalid";
     }
@@ -199,6 +202,7 @@ public static class DomainErrorCodes
         public const string NotFound = "booking.not_found";
         public const string StudentNoteTooLong = "booking.student_note_too_long";
         public const string StudentNoteNotAllowed = "booking.student_note_not_allowed";
+        public const string CancellationReasonRequired = "booking.cancellation_reason_required";
 
         // #6311 — a venue-less booking is cancelled by the owner of its slot, and only by them.
         public const string NotVenueless = "booking.not_venueless";
@@ -220,6 +224,7 @@ public static class DomainErrorCodes
         public const string ClientPhoneInvalid = "crm.client_phone_invalid";
         public const string ClientBlocked = "crm.client_blocked";
         public const string ClientNotFound = "crm.client_not_found";
+        public const string ClientDuplicate = "crm.client_duplicate";
     }
 
     public static class Attendance
@@ -241,6 +246,27 @@ public static class DomainErrorCodes
         // Telegram binding, no active Messenger binding). Distinct from RecipientNotResolved, which
         // means the reference itself could not be resolved to anyone.
         public const string RecipientHasNoAddress = "notification.recipient_has_no_address";
+        // #8687 (AUD-NOTI-008) — keys the module already threw as bare literals (the Domain layer cannot reference this assembly),
+        // registered so the localizer stops answering "Error: <code>". The literals and these values must stay equal;
+        // NotificationsThrownKeysAreRegisteredGuardTests holds them to it.
+        public const string PreferenceUpdateDenied = "notification.preference_update_denied";
+        public const string QuietHoursEmptyWindow = "notification.quiet_hours_empty_window";
+        public const string QuietHoursInvalidTimeZone = "notification.quiet_hours_invalid_timezone";
+        public const string TenantIdNotApplicableForStudioLessRequest = "notification.tenant_id_not_applicable_for_studioless_request";
+        public const string EmailMailboxRejected = "notification.email_mailbox_rejected";
+        public const string EmailAddressInvalid = "notification.email_address_invalid";
+        public const string EmailPlaintextRequired = "notification.email_plaintext_required";
+        public const string EmailReplyToInvalid = "notification.email_reply_to_invalid";
+    }
+
+    // #8653 — a Web Push endpoint is a URL the server later calls; one that is not https or names a non-public host is refused.
+    // #8687 — the aggregate's invariants thrown as literals (the Domain layer cannot reference this assembly): the literals and
+    // these values must stay equal; NotificationsThrownKeysAreRegisteredGuardTests holds them to it.
+    public static class PushSubscription
+    {
+        public const string EndpointInvalid = "push_subscription.endpoint_invalid";
+        public const string ActorRequired = "push_subscription.actor_required";
+        public const string FieldTooLong = "push_subscription.field_too_long";
     }
 
     // #3710 — why the Messenger channel does not collapse into Notification.DeliveryFailed the way
@@ -254,6 +280,15 @@ public static class DomainErrorCodes
         public const string OutsideMessagingWindow = "messenger.outside_messaging_window";
         public const string TemplateNotApproved = "messenger.template_not_approved";
         public const string RecipientUnreachable = "messenger.recipient_unreachable";
+    }
+
+    // #8687 — the Notifications module's action-item invariants, thrown as literals by ActionItem.Create.
+    public static class ActionItem
+    {
+        public const string RecipientRequired = "action_item.recipient_required";
+        public const string SubjectRequired = "action_item.subject_required";
+        public const string DeadlineBeforeVisible = "action_item.deadline_before_visible";
+        public const string SpaceRecipientTenantMismatch = "action_item.space_recipient_tenant_mismatch";
     }
 
     public static class Shop
@@ -389,19 +424,26 @@ public static class DomainErrorCodes
         public const string InvalidValidityPeriod = "membership.invalid_validity_period";
         public const string VisitsExhausted = "membership.visits_exhausted";
         public const string Expired = "membership.expired";
-        public const string Inactive = "membership.inactive";
-        public const string AlreadyExpired = "membership.already_expired";
+        public const string NotYetValid = "membership.not_yet_valid";
+        public const string Frozen = "membership.frozen";
         public const string NotFound = "membership.not_found";
         public const string DoesNotCoverIndividualSession = "membership.does_not_cover_individual_session";
 
         // #3731 — MembershipPlan's own guards (MembershipPlan.EnsureSellable / repository lookups, #3729).
-        // Not yet referenced by the aggregate itself (it throws these as raw string literals); added here
-        // so the admin plan-management UI can localize them rather than show the raw code.
+        // The Domain layer cannot reference these constants (they live in Application), so the aggregates
+        // spell the same keys out as string literals; the constants exist so the admin plan-management UI
+        // can localize them rather than show the raw code.
         public const string PlanNotFound = "membership.plan_not_found";
         public const string PlanNameInvalid = "membership.plan_name_invalid";
         public const string PlanVisitsInvalid = "membership.plan_visits_invalid";
         public const string PlanDurationInvalid = "membership.plan_duration_invalid";
         public const string PlanPriceInvalid = "membership.plan_price_invalid";
+
+        // #3733 — MembershipPurchase's own guards (MembershipPurchase.Request / Complete / Cancel), thrown
+        // as literals for the reason above.
+        public const string PlanNotAvailable = "membership.plan_not_available";
+        public const string PurchaseAlreadyCompleted = "membership.purchase_already_completed";
+        public const string PurchaseCancelled = "membership.purchase_cancelled";
     }
 
     public static class Practitioner

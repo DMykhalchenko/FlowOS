@@ -549,6 +549,12 @@ window.flowosSetIndeterminate = function (el, value) {
 // the browser still runs constraint validation — a required field must still refuse.
 //
 // A named window function rather than an inline eval string, per CSP `script-src 'self'` (#602).
+// #8497 — the BecomeTeacher sheet puts its confirm key in the dock on a phone and in its own panel from 1024 px; the circuit
+// cannot see the viewport, so it asks.
+window.flowosIsNarrow = function () {
+    return window.matchMedia('(max-width: 1023.98px)').matches;
+};
+
 window.flowosSubmitForm = function (id) {
     var form = document.getElementById(id);
     if (form) form.requestSubmit();
