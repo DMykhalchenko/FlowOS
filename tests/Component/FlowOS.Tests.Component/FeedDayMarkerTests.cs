@@ -135,6 +135,28 @@ public sealed class FeedDayMarkerTests
         Assert.EndsWith((DateTimeOffset.UtcNow.Year - 1).ToString(), FeedDayMarkerRule.DayLabel(lastYear, 0, Studio));
     }
 
+    // #8766 — the divider's halves: today and tomorrow are named, any other day gets its weekday as the word and
+    // the date alone on the right. Today/tomorrow carry the weekday in the date, so it is not said twice.
+    [Fact]
+    public void DayParts_NameTodayAndTomorrow_AndFallBackToTheWeekday()
+    {
+        var noon = new DateTimeOffset(Studio.Today.AddHours(12), Studio.ToDisplay(DateTimeOffset.UtcNow).Offset);
+        var rows = new IFeedItem[] { new Row(noon), new Row(noon.AddDays(1)), new Row(noon.AddDays(5)) };
+
+        var today = FeedDayMarkerRule.DayParts(rows, 0, Studio, "Today", "Tomorrow");
+        var tomorrow = FeedDayMarkerRule.DayParts(rows, 1, Studio, "Today", "Tomorrow");
+        var later = FeedDayMarkerRule.DayParts(rows, 2, Studio, "Today", "Tomorrow");
+
+        Assert.Equal("Today", today.Word);
+        Assert.Contains(",", today.Date);
+        Assert.Equal("Tomorrow", tomorrow.Word);
+        Assert.Contains(",", tomorrow.Date);
+        Assert.NotEqual("Today", later.Word);
+        Assert.NotEqual("Tomorrow", later.Word);
+        Assert.DoesNotContain(",", later.Date);
+        Assert.True(char.IsUpper(later.Word[0]));
+    }
+
     // A row that does not know when it is may not be given a day (#2512 — the T-shirt with a timestamp).
     [Fact]
     public void DayLabel_IsNeverGiven_ToARowWithNoTime()

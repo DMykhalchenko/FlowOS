@@ -1419,6 +1419,12 @@
   <data name="Feed.NoContext" xml:space="preserve">
     <value>Не вдалося завантажити стрічку. Будь ласка, увійдіть знову.</value>
   </data>
+  <data name="Feed.DayToday" xml:space="preserve">
+    <value>Сьогодні</value>
+  </data>
+  <data name="Feed.DayTomorrow" xml:space="preserve">
+    <value>Завтра</value>
+  </data>
   <data name="Feed.Empty" xml:space="preserve">
     <value>Ваша стрічка ще порожня.</value>
   </data>
