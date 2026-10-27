@@ -2,6 +2,7 @@
 using FlowOS.BuildingBlocks.Domain.Tenancy;
 using FlowOS.Modules.Attendance.Application.Queries;
 using FlowOS.Modules.Attendance.Domain;
+using FlowOS.Modules.Attendance.Domain.Entities;
 using FlowOS.Modules.Attendance.Domain.ValueObjects;
 
 namespace FlowOS.Modules.Attendance.Application.Commands;
@@ -36,6 +37,41 @@ public sealed class TimeoutSealActOccurrenceHandler
 
     public async Task HandleAsync(TimeoutSealActOccurrenceCommand command, CancellationToken cancellationToken)
     {
+        // #8652 — the host's «Завершити» can commit between our load and our save; the loser's save throws ActOccurrenceConflict
+        // and the run-again path reloads the winner's sealed occurrence. A class the host sealed first is exactly what this
+        // sweep wanted, so that outcome ends quietly instead of reading as a failed timeout seal.
+        ActOccurrence occurrence;
+        try
+        {
+            occurrence = await ActOccurrenceConflict.RunAsync(() => SealAsync(command, cancellationToken)).ConfigureAwait(false);
+        }
+        catch (InvalidOperationException ex) when (ex.Message == "act.occurrence_already_sealed")
+        {
+            return;
+        }
+
+        // Only parts a host actually marked Present survive the resolve above, so this charges for
+        // recorded attendance and never for a class that simply timed out.
+        //
+        // DEC-364 item 4 — a studio-less class has no tenant to consume a visit in and no tenant CRM to write into (INV-REL-002), so the visit
+        // consumption is skipped; the seal above stands.
+        if (command.TenantId is { } tenantId)
+        {
+            await _visitConsumption
+                .ConsumeAsync(tenantId, occurrence.SlotId.Value, occurrence.ExpectedEndAt, SealedPresences.Of(occurrence), cancellationToken)
+                .ConfigureAwait(false);
+        }
+
+        // #3145 — the timeout close is exactly when the prompt matters most: no host was there to tell
+        // anyone the class is over and awaiting their confirmation. #3164 — and this is the path that
+        // produces NO student parts, so slotId is what reaches the confirmed bookers who never checked in.
+        await _closedNotification
+            .NotifyClosedAsync(command.TenantId, occurrence.Id.Value, occurrence.SlotId.Value, ParticipantActorIds.Of(occurrence), ParticipantActorIds.PresentOf(occurrence), cancellationToken)
+            .ConfigureAwait(false);
+    }
+
+    private async Task<ActOccurrence> SealAsync(TimeoutSealActOccurrenceCommand command, CancellationToken cancellationToken)
+    {
         var occurrence = await _repository.FindAsync(command.OccurrenceId, command.TenantId, cancellationToken).ConfigureAwait(false)
             ?? throw new InvalidOperationException("act.occurrence_not_found");
 
@@ -52,24 +88,6 @@ public sealed class TimeoutSealActOccurrenceHandler
         // ActOccurrence.PendingLedgerEdges / ReconcileLedgerEligibilities call, the deferred-settlement
         // path a host's own sealed-roster reopen triggers (AttendanceAdminClient.GetRosterForSlotAsync).
         await _repository.SaveChangesAsync(cancellationToken).ConfigureAwait(false);
-
-        // Only parts a host actually marked Present survive the resolve above, so this charges for
-        // recorded attendance and never for a class that simply timed out.
-        //
-        // DEC-364 item 4 — a studio-less class has no tenant to consume a visit in and no tenant CRM to write into (INV-REL-002), so the visit
-        // consumption is skipped; the seal above stands.
-        if (command.TenantId is { } tenantId)
-        {
-            await _visitConsumption
-                .ConsumeAsync(tenantId, occurrence.SlotId.Value, SealedPresences.Of(occurrence), cancellationToken)
-                .ConfigureAwait(false);
-        }
-
-        // #3145 — the timeout close is exactly when the prompt matters most: no host was there to tell
-        // anyone the class is over and awaiting their confirmation. #3164 — and this is the path that
-        // produces NO student parts, so slotId is what reaches the confirmed bookers who never checked in.
-        await _closedNotification
-            .NotifyClosedAsync(command.TenantId, occurrence.Id.Value, occurrence.SlotId.Value, ParticipantActorIds.Of(occurrence), ParticipantActorIds.PresentOf(occurrence), cancellationToken)
-            .ConfigureAwait(false);
+        return occurrence;
     }
 }

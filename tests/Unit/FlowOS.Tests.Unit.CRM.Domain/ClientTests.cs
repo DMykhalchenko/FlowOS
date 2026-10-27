@@ -310,9 +310,21 @@ public sealed class ClientTests
         Assert.True(client.IsErased);
         Assert.Equal("[erased]", client.FirstName);
         Assert.Equal("[erased]", client.LastName);
-        Assert.Equal("erased@flowos.invalid", client.Email);
+        Assert.Equal($"erased+{client.Id.Value:N}@flowos.invalid", client.Email);
         Assert.Null(client.Phone);
         Assert.Single(client.DomainEvents.OfType<ClientDataErased>());
+    }
+
+    [Fact]
+    public void Erase_GivesTwoClientsOfOneTenantDistinctEmails()
+    {
+        var first = Client.Create(Tenant, "Ana", "Doe", "ana@example.com", gdprConsentGiven: true);
+        var second = Client.Create(Tenant, "Bob", "Roe", "bob@example.com", gdprConsentGiven: true);
+
+        first.Erase(new DateTimeOffset(2026, 10, 26, 12, 0, 0, TimeSpan.Zero));
+        second.Erase(new DateTimeOffset(2026, 10, 26, 12, 0, 0, TimeSpan.Zero));
+
+        Assert.NotEqual(first.Email, second.Email);
     }
 
     [Fact]
@@ -612,6 +624,101 @@ public sealed class ClientTests
         Assert.Equal("crm.client_erased", ex.Message);
     }
 
+    // #8596, INV-CRM-004 — a NEW link to a blocked client is refused in the aggregate, not only at invite time.
+    [Fact]
+    public void Link_BlockedUnlinkedClient_Throws()
+    {
+        var client = Client.Create(Tenant, "Ana", "Doe", "ana@example.com", gdprConsentGiven: true);
+        client.Block();
+
+        var ex = Assert.Throws<InvalidOperationException>(() => client.Link(PlatformActorId.New()));
+
+        Assert.Equal("crm.client_blocked", ex.Message);
+        Assert.Null(client.LinkedActorId);
+    }
+
+    [Fact]
+    public void Link_BlockedClientAlreadyLinkedToSameActor_IsIdempotent()
+    {
+        var client = Client.Create(Tenant, "Ana", "Doe", "ana@example.com", gdprConsentGiven: true);
+        var actor = PlatformActorId.New();
+        client.Link(actor);
+        client.Block();
+
+        client.Link(actor, "+380501234567");
+
+        Assert.Equal(actor, client.LinkedActorId);
+        Assert.Equal("+380501234567", client.Phone);
+    }
+
+    [Fact]
+    public void Link_BlockedClientLinkedToAnotherActor_KeepsTheAntiCaptureKey()
+    {
+        var client = Client.Create(Tenant, "Ana", "Doe", "ana@example.com", gdprConsentGiven: true);
+        client.Link(PlatformActorId.New());
+        client.Block();
+
+        var ex = Assert.Throws<InvalidOperationException>(() => client.Link(PlatformActorId.New()));
+
+        Assert.Equal("crm.client_already_linked_to_different_actor", ex.Message);
+    }
+
+    [Fact]
+    public void Link_UnblockedClient_LinksAgain()
+    {
+        var client = Client.Create(Tenant, "Ana", "Doe", "ana@example.com", gdprConsentGiven: true);
+        client.Block();
+        client.Unblock();
+        var actor = PlatformActorId.New();
+
+        client.Link(actor);
+
+        Assert.Equal(actor, client.LinkedActorId);
+    }
+
+    // --- EnsureCanBeInvitedAsStudent (#8596): the invite eligibility rules live in the aggregate ---
+
+    [Fact]
+    public void EnsureCanBeInvitedAsStudent_ActiveUnlinkedClient_DoesNotThrow()
+    {
+        var client = Client.Create(Tenant, "Ana", "Doe", "ana@example.com", gdprConsentGiven: true);
+
+        client.EnsureCanBeInvitedAsStudent();
+    }
+
+    [Fact]
+    public void EnsureCanBeInvitedAsStudent_ErasedClient_Throws()
+    {
+        var client = Client.Create(Tenant, "Ana", "Doe", "ana@example.com", gdprConsentGiven: true);
+        client.Erase(new DateTimeOffset(2026, 10, 26, 9, 0, 0, TimeSpan.Zero));
+
+        var ex = Assert.Throws<InvalidOperationException>(client.EnsureCanBeInvitedAsStudent);
+
+        Assert.Equal("crm.client_erased", ex.Message);
+    }
+
+    [Fact]
+    public void EnsureCanBeInvitedAsStudent_BlockedClient_Throws()
+    {
+        var client = Client.Create(Tenant, "Ana", "Doe", "ana@example.com", gdprConsentGiven: true);
+        client.Block();
+
+        var ex = Assert.Throws<InvalidOperationException>(client.EnsureCanBeInvitedAsStudent);
+
+        Assert.Equal("crm.client_blocked", ex.Message);
+    }
+
+    [Fact]
+    public void EnsureCanBeInvitedAsStudent_LinkedClient_Throws()
+    {
+        var client = Client.Create(Tenant, "Ana", "Doe", "ana@example.com", gdprConsentGiven: true);
+        client.Link(PlatformActorId.New());
+
+        var ex = Assert.Throws<InvalidOperationException>(client.EnsureCanBeInvitedAsStudent);
+
+        Assert.Equal("crm.client_already_linked", ex.Message);
+    }
+
     // #5503 — a self-registered client links to an account that already has a confirmed phone,
     // while the CRM record itself (studio never typed one in) has none. A test that sets
     // Client.Phone directly passes today and proves nothing about this case.
@@ -670,6 +777,17 @@ public sealed class ClientTests
         client.Erase(DateTimeOffset.UtcNow);
 
         Assert.Null(client.LinkedActorId);
+    }
+
+    [Fact]
+    public void Erase_ClearsPrivateNote()
+    {
+        var client = Client.Create(Tenant, "Ana", "Doe", "ana@example.com", gdprConsentGiven: true);
+        client.SetNote("Prefers morning classes.");
+
+        client.Erase(new DateTimeOffset(2026, 10, 26, 12, 0, 0, TimeSpan.Zero));
+
+        Assert.Null(client.PrivateNote);
     }
 
     // --- SetNote ---

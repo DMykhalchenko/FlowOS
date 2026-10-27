@@ -65,6 +65,11 @@ public sealed class WaitlistPromotionOnCancellationHandler : IOutboxEventHandler
             return;
         }
 
+        // #7480 — a practitioner's class in a studio's hall: the booking is the student's actor under the hall's tenant. The waitlist is
+        // the studio's own, keyed by CRM clients, and a seat in the practitioner's class is not the studio's to offer.
+        if (payload.Subject is { Kind: FlowOS.Modules.Booking.Domain.ValueObjects.BookingSubjectKind.PlatformActor })
+            return;
+
         // #6591 — the class itself is cancelled, so there is no seat to offer anyone: promoting from the
         // waitlist here would invite a person to a class that will never happen.
         if (payload.ReasonCode == FlowOS.Modules.Booking.Domain.Entities.BookingCancellationReasons.ClassCancelled)
@@ -120,7 +125,10 @@ public sealed class WaitlistPromotionOnCancellationHandler : IOutboxEventHandler
         GuidValue ClientId,
         GuidValue SlotId,
         DateTimeOffset OccurredAtUtc,
-        string ReasonCode);
+        string ReasonCode,
+        BookingSubjectPayload? Subject = null);
+
+    private sealed record BookingSubjectPayload(FlowOS.Modules.Booking.Domain.ValueObjects.BookingSubjectKind Kind, Guid Id);
 
     private sealed record GuidValue(Guid Value);
 }

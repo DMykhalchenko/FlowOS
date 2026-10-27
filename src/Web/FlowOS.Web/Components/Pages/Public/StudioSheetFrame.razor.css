@@ -64,6 +64,10 @@
     inset: 270px 0 0;
 }
 
+.shs--low {
+    inset: 360px 0 0;
+}
+
 .shs--tall {
     inset: 40px 0 0;
 }

@@ -58,7 +58,7 @@ public sealed class FeedHoverLineTests : IClassFixture<PlaywrightFixture>
 
     // DoD #4047: no SECOND, competing line appears on the hovered row. FlowCard keeps its own
     // #3997 hover rule for the (supported, currently unused) non-belt case, and inside the belt
-    // that pseudo-element must stay suppressed — otherwise the row shows two lit lines at once.
+    // the card's own bottom border must stay suppressed — otherwise the row shows two lit lines at once.
     [SkippableFact]
     public async Task FeedBelt_HoveringARow_ShowsNoSecondLineFromTheCardItself()
     {
@@ -73,12 +73,13 @@ public sealed class FeedHoverLineTests : IClassFixture<PlaywrightFixture>
         var card = row.Locator(".fc-card--clickable").First;
         await card.HoverAsync();
 
-        var cardAfter = await page.EvaluateAsync<string[]>(AfterStyleJs, (await card.ElementHandleAsync())!);
+        var cardBorder = await page.EvaluateAsync<string>(
+            "el => getComputedStyle(el).borderBottomWidth", (await card.ElementHandleAsync())!);
 
         Assert.True(
-            cardAfter[5] == "none",
-            $"Inside the belt, .fc-card::after must stay display:none while hovering — the belt's own "
-            + $"line is the row's only line. display was '{cardAfter[5]}'.");
+            cardBorder == "0px",
+            $"Inside the belt, the card's own bottom border (#8757: FlowCard's one flat line) must stay 0 while "
+            + $"hovering — the belt's own line is the row's only line. border-bottom-width was '{cardBorder}'.");
     }
 
     // DoD #4047: the CURRENT focus row is already lit, so hover must set the values it already

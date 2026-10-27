@@ -81,7 +81,7 @@ public sealed class WebPushNotificationDispatchWorkerTests
     public async Task AGoneDevice_IsRemoved()
     {
         var push = new FakePushRepo();
-        var device = Device("https://push/ep-gone");
+        var device = Device("https://push.example/ep-gone");
         push.Store.Add(device);
         var (services, _, n) = Harness(push);
 
@@ -96,7 +96,7 @@ public sealed class WebPushNotificationDispatchWorkerTests
     public async Task ASentDevice_IsKept_AndTheNotificationIsDelivered()
     {
         var push = new FakePushRepo();
-        push.Store.Add(Device("https://push/ep-live"));
+        push.Store.Add(Device("https://push.example/ep-live"));
         var (services, _, n) = Harness(push);
 
         var delivered = await Run(services, n, new ScriptedSender(WebPushOutcome.Sent));
@@ -110,8 +110,8 @@ public sealed class WebPushNotificationDispatchWorkerTests
     public async Task TwoDevices_OneLiveOneGone_SendsAndRemovesOnlyTheGone()
     {
         var push = new FakePushRepo();
-        push.Store.Add(Device("https://push/ep-live"));
-        var gone = Device("https://push/ep-gone");
+        push.Store.Add(Device("https://push.example/ep-live"));
+        var gone = Device("https://push.example/ep-gone");
         push.Store.Add(gone);
         var (services, _, n) = Harness(push);
 
@@ -133,5 +133,66 @@ public sealed class WebPushNotificationDispatchWorkerTests
 
         Assert.False(delivered);
         Assert.Equal(0, sender.Calls);
+    }
+
+    // AUD-NOTI-019 (#8691) — a sender that throws (an unreachable endpoint surfacing as HttpRequestException) used to escape to the tick-level catch:
+    // the row stayed Requested and RetryCount never moved. Control: ASentDevice_IsKept_AndTheNotificationIsDelivered shows the same harness delivers.
+    private sealed class FixedClock(DateTimeOffset now) : TimeProvider
+    {
+        public override DateTimeOffset GetUtcNow() => now;
+    }
+
+    private sealed class ThrowingSender(Exception exception) : IWebPushSender
+    {
+        public bool IsConfigured => true;
+        public Task<WebPushOutcome> SendAsync(WebPushTarget target, WebPushPayload payload, CancellationToken ct) => throw exception;
+    }
+
+    [Fact]
+    public async Task AnUnmappedSenderException_IsMarkedFailed_AndRetryCountReachesTheCeiling()
+    {
+        var push = new FakePushRepo();
+        push.Store.Add(Device("https://push.example/ep-unreachable"));
+        var (services, _, n) = Harness(push);
+        var instant = new DateTimeOffset(2026, 10, 27, 9, 30, 0, TimeSpan.Zero);
+
+        for (var attempt = 1; attempt <= WebPushDeliveryRetry.MaxAttempts; attempt++)
+        {
+            var delivered = await WebPushNotificationDispatchWorker.ProcessOneAsync(
+                n, services, new ThrowingSender(new HttpRequestException("connection refused")), NullLogger.Instance,
+                CancellationToken.None, new FixedClock(instant));
+
+            Assert.False(delivered);
+            Assert.Equal(NotificationDeliveryStatus.Failed, n.Status);
+            Assert.Equal(attempt, n.RetryCount);
+            Assert.Equal("push_transient", n.FailureCode);
+            Assert.Equal(attempt < WebPushDeliveryRetry.MaxAttempts, n.WillRetry);
+            Assert.Equal(instant, n.FailedAtUtc);
+        }
+
+        Assert.Single(push.Store);
+    }
+
+    [Fact]
+    public async Task OneDeviceThrowing_DoesNotStopTheNextDeviceFromBeingTried()
+    {
+        var push = new FakePushRepo();
+        push.Store.Add(Device("https://push.example/ep-throws"));
+        push.Store.Add(Device("https://push.example/ep-live"));
+        var (services, _, n) = Harness(push);
+
+        var delivered = await WebPushNotificationDispatchWorker.ProcessOneAsync(
+            n, services, new ThrowThenSend(), NullLogger.Instance, CancellationToken.None);
+
+        Assert.True(delivered);
+        Assert.Equal(NotificationDeliveryStatus.Sent, n.Status);
+    }
+
+    private sealed class ThrowThenSend : IWebPushSender
+    {
+        private int _calls;
+        public bool IsConfigured => true;
+        public Task<WebPushOutcome> SendAsync(WebPushTarget target, WebPushPayload payload, CancellationToken ct) =>
+            _calls++ == 0 ? throw new HttpRequestException("connection refused") : Task.FromResult(WebPushOutcome.Sent);
     }
 }

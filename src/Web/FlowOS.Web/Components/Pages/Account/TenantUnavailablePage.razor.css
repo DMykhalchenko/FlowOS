@@ -18,3 +18,92 @@
 .tu-page .auth-back {
     align-self: stretch;
 }
+
+/* SpaceOffOwner (D33-T1): eyebrow, three fact rows with a hairline between, a quiet note, the secondary key. The
+   gaps are the board's own, measured on it at 390 (title→reason 10, reason→facts 18, facts→note 12), so the
+   column's even row gap is dropped for this state and each block carries its own margin. */
+.tu-page--suspended {
+    gap: 0;
+    letter-spacing: normal;
+}
+
+/* The app sets a global negative tracking; the board draws none, so each block says «normal» itself. */
+.tu-page--suspended ::deep :is(h1, .tu-body, .tu-fact, .tu-note, .tu-secondary a, .auth-submit, .auth-back a) {
+    letter-spacing: normal;
+}
+
+.tu-eyebrow {
+    margin: 0;
+    font-family: var(--sans);
+    font-size: 11px;
+    font-weight: 700;
+    letter-spacing: .12em;
+    text-transform: uppercase;
+    color: var(--sumi-2);
+}
+
+.tu-page--suspended .tu-body {
+    margin-top: 10px;
+}
+
+.tu-facts {
+    align-self: stretch;
+    list-style: none;
+    margin: 18px 0 0;
+    padding: 0;
+    border-top: 1px solid var(--line);
+}
+
+.tu-fact {
+    display: flex;
+    align-items: flex-start;
+    gap: var(--space-3);
+    padding: 11px 0;
+    border-bottom: 1px solid var(--line);
+    font-family: var(--sans);
+    font-size: 15px;
+    line-height: 20.7px;
+    color: var(--sumi);
+}
+
+.tu-fact > span {
+    letter-spacing: normal;
+    line-height: 20.7px;
+}
+
+.tu-fact ::deep svg {
+    flex: none;
+    margin-top: 1px;
+    color: var(--take-ink);
+}
+
+.tu-note {
+    margin: 12px 0 0;
+    font-family: var(--sans);
+    font-size: 13px;
+    line-height: 1.45;
+    color: var(--sumi-2);
+}
+
+.tu-secondary {
+    align-self: stretch;
+    margin: 0;
+    text-align: center;
+}
+
+.tu-secondary a {
+    display: inline-flex;
+    align-items: center;
+    min-height: 44px;
+    font-family: var(--sans);
+    font-size: 14px;
+    font-weight: 600;
+    color: var(--take-ink);
+    text-decoration: none;
+}
+
+.tu-secondary a:focus-visible {
+    outline: 2px solid transparent;
+    box-shadow: 0 0 0 2px var(--take-ink);
+    border-radius: 6px;
+}

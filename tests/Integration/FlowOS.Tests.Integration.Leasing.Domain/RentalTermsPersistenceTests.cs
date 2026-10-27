@@ -97,6 +97,34 @@ public sealed class RentalTermsPersistenceTests(SharedPostgresContainer postgres
     }
 
     [Fact]
+    public async Task TheHostsMinimumRoundTrips_AndAnUpdateReplacesIt()
+    {
+        await SetAsync(Command(hallId: null) with { MinimumMinutes = 90 });
+
+        await using (var ctx = new LeasingDbContext(Options()))
+            Assert.Equal(90, (await new RentalTermsRepository(ctx).FindExactAsync(Landlord, null, CancellationToken.None))!.MinimumMinutes);
+
+        await SetAsync(Command(hallId: null) with { MinimumMinutes = 30 });
+
+        await using var again = new LeasingDbContext(Options());
+        Assert.Equal(30, (await new RentalTermsRepository(again).FindExactAsync(Landlord, null, CancellationToken.None))!.MinimumMinutes);
+    }
+
+    [Fact]
+    public async Task TheOwnScheduleSetting_RoundTrips_BothWays()
+    {
+        await SetAsync(Command(hallId: null) with { OwnScheduleWins = false });
+
+        await using (var ctx = new LeasingDbContext(Options()))
+            Assert.False((await new RentalTermsRepository(ctx).FindExactAsync(Landlord, null, CancellationToken.None))!.OwnScheduleWins);
+
+        await SetAsync(Command(hallId: null) with { OwnScheduleWins = true });
+
+        await using var again = new LeasingDbContext(Options());
+        Assert.True((await new RentalTermsRepository(again).FindExactAsync(Landlord, null, CancellationToken.None))!.OwnScheduleWins);
+    }
+
+    [Fact]
     public async Task AHallsOwnRowWinsOverTheStudiosDefault_AndAnotherHallFallsBackToIt()
     {
         var hall = Guid.NewGuid();
@@ -109,6 +137,31 @@ public sealed class RentalTermsPersistenceTests(SharedPostgresContainer postgres
 
         Assert.Equal(99_000, (await repo.ResolveAsync(Landlord, hall, CancellationToken.None))?.HourPriceKopecks);
         Assert.Equal(10_000, (await repo.ResolveAsync(Landlord, Guid.NewGuid(), CancellationToken.None))?.HourPriceKopecks);
+    }
+
+    // DEC-381 — the rules are the studio's: a hall row written from a form that carries OTHER rules is stored with the studio's, and what applies to the hall is its own price over them.
+    [Fact]
+    public async Task AHallRow_CarriesOnlyItsPrice_TheRulesAreTheStudios()
+    {
+        var hall = Guid.NewGuid();
+        _halls.Add(hall);
+        await SetAsync(Command(hallId: null, hour: 10_000) with { FreeCancelHours = 72, MinimumMinutes = 90, OwnScheduleWins = false });
+        await SetAsync(Command(hallId: hall, hour: 99_000) with { FreeCancelHours = 6, MinimumMinutes = 30, OwnScheduleWins = true });
+
+        await using var ctx = new LeasingDbContext(Options());
+        var repo = new RentalTermsRepository(ctx);
+
+        var storedHallRow = await repo.FindExactAsync(Landlord, hall, CancellationToken.None);
+        Assert.Equal((72, 90, false), (storedHallRow!.FreeCancelHours, storedHallRow.MinimumMinutes, storedHallRow.OwnScheduleWins));
+
+        var applies = await repo.ResolveAsync(Landlord, hall, CancellationToken.None);
+        Assert.Equal(99_000, applies!.HourPriceKopecks);
+        Assert.Equal((72, 90, false), (applies.FreeCancelHours, applies.MinimumMinutes, applies.OwnScheduleWins));
+
+        // Changing a rule on the studio's row reaches the hall at once — there is one copy of it that is read.
+        await SetAsync(Command(hallId: null, hour: 10_000) with { FreeCancelHours = 12 });
+        await using var again = new LeasingDbContext(Options());
+        Assert.Equal(12, (await new RentalTermsRepository(again).ResolveAsync(Landlord, hall, CancellationToken.None))!.FreeCancelHours);
     }
 
     [Fact]
@@ -125,6 +178,8 @@ public sealed class RentalTermsPersistenceTests(SharedPostgresContainer postgres
     // These tests are about persistence, not the plan: no limit, and any hall id is the studio's.
     private sealed class NoLimit : FlowOS.BuildingBlocks.Application.Entitlements.IPlanQuotaQuery
     {
+        public int? NewStudioLimit(FlowOS.BuildingBlocks.Application.Entitlements.QuotaKind kind) => null;
+
         public Task<int?> LimitAsync(TenantId tenant, FlowOS.BuildingBlocks.Application.Entitlements.QuotaKind kind, CancellationToken cancellationToken)
             => Task.FromResult<int?>(null);
 

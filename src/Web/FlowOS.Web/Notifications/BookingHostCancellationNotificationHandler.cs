@@ -105,6 +105,12 @@ public sealed class BookingHostCancellationNotificationHandler : IOutboxEventHan
             return;
         }
 
+        // #7480 — a practitioner's class in a studio's hall: the booking carries the hall's tenant AND the student's actor, with no
+        // studio Client. The studio is not told about a person who is not its client (it sees a number, never the people), and
+        // payload.ClientId is absent for it — the practitioner's own cancellation needs no notice to anyone.
+        if (payload.Subject is { Kind: FlowOS.Modules.Booking.Domain.ValueObjects.BookingSubjectKind.PlatformActor })
+            return;
+
         // #6591 — the host cancelled the whole class and each booking followed it: telling them "someone
         // gave back a seat" once per participant would report their own action back to them as news.
         if (payload.ReasonCode == FlowOS.Modules.Booking.Domain.Entities.BookingCancellationReasons.ClassCancelled)
@@ -199,7 +205,10 @@ public sealed class BookingHostCancellationNotificationHandler : IOutboxEventHan
         GuidValue ClientId,
         GuidValue SlotId,
         DateTimeOffset OccurredAtUtc,
-        string ReasonCode);
+        string ReasonCode,
+        BookingSubjectPayload? Subject = null);
+
+    private sealed record BookingSubjectPayload(FlowOS.Modules.Booking.Domain.ValueObjects.BookingSubjectKind Kind, Guid Id);
 
     private sealed record GuidValue(Guid Value);
 }

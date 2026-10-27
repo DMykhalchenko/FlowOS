@@ -191,7 +191,7 @@ internal sealed class DemoTrialClassScenario : ISeedScenario
                     ConnectionOwner.Studio(tenantId),
                     PaymentProvider.LiqPay,
                     LiqPayCredential.Placeholder("demo_s10").Encode(),
-                    new PayoutDestination("IBAN •• 0000 · Demo S10", "ФОП Демо С10"),
+                    new PayoutDestination("IBAN •• 0000 · Demo S", "ФОП Демо С10"),
                     hostUserId),
                 cancellationToken)
             .ConfigureAwait(false);

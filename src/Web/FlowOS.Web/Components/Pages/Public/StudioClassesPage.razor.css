@@ -11,101 +11,42 @@
         text-align: center;
     }
 
+    /* The page's panel inside PublicDeskFrame (boards SpaceClasses, DeskSpaceClasses): the frame owns the width and the head, so the shell
+       is only a column. The loading skeleton is drawn outside the frame and keeps its own 480px column. */
     .cls-shell {
+        display: flex;
+        flex-direction: column;
+    }
+
+    .cls-shell[aria-busy="true"] {
         max-width: 480px;
         margin: 0 auto;
         padding: 24px 16px max(24px, env(safe-area-inset-bottom));
-        display: flex;
-        flex-direction: column;
         gap: 32px;
     }
 
-    .cls-header {
-        display: flex;
-        gap: 16px;
-        align-items: flex-start;
-    }
-
-    .cls-studio-avatar {
-        flex-shrink: 0;
-        width: 56px;
-        height: 56px;
-        /* #6749 — a place is a squircle, never a circle (component-canon §6): the shape /s/{Slug}'s
-           .sh-mark and EventDetail's studio row already draw. This page was the one that drifted. */
-        border-radius: 26%;
-        /* --take-dark, not --take (#3493) — --ink-on-take on plain --take measures 3.70:1 in light,
-           under AA; --take-dark (== --take-hi) is the darkened-text-safe variant, same fix as
-           Home.razor.css's .lp-btn-primary. */
-        background: var(--take-dark, #6e8c4a);
-        color: var(--ink-on-take, #181712);
-        font-family: var(--display);
-        font-size: 20px;
-        font-weight: 600;
-        display: flex;
-        align-items: center;
-        justify-content: center;
-        user-select: none;
-        overflow: hidden;
-    }
-
-    /* #4086 — the studio's own mark, filling the same 56px squircle the initial occupies (#6749: it was a
-       circle). `cover`, no padding — owner ruling #5498, the one /s/{Slug}'s .sh-mark-img follows: the
-       upload-time crop already guarantees the bytes fill the frame, so a baked-in margin here only
-       shrinks the mark. */
-    .cls-studio-logo {
-        width: 100%;
-        height: 100%;
-        object-fit: cover;
-    }
-
-    .cls-studio-info {
+    /* The lede and the address under the frame's head (SpaceClasses: «Найближчі заняття» 15/600, the address 13 under it; the desktop boards
+       put both on one line). --sumi-2, not --sumi-3 (#3438): 2.96:1 on light paper is under AA for 13px text. */
+    .cls-lede-block {
         display: flex;
         flex-direction: column;
-        gap: 4px;
-        padding-top: 4px;
+        gap: 2px;
+        margin-top: 10px;
     }
 
-    .cls-studio-name {
+    .cls-lede {
         margin: 0;
-        font-family: var(--display);
-        font-size: 20px;
+        font-family: var(--sans);
+        font-size: 15px;
         font-weight: 600;
-        color: var(--sumi, #2a2620);
-        line-height: 1.2;
+        color: var(--sumi);
     }
 
-    /* The name links to the front door (#3720). It carries no link decoration at rest: it is the page's
-       own heading first, and a back-edge second — underlining it would read as a stray control in the
-       header. Padding buys the 44px target, the negative margin keeps the heading where it was. */
-    .cls-studio-home {
-        display: inline-flex;
-        align-items: center;
-        min-height: 44px;
-        margin: -11px 0;
-        padding: 11px 0;
-        color: inherit;
-        text-decoration: none;
-    }
-
-    @media (hover: hover) {
-        .cls-studio-home:hover {
-            text-decoration: underline;
-            text-underline-offset: 3px;
-        }
-    }
-
-    .cls-studio-home:focus-visible {
-        outline: var(--focus-ring);
-        outline-offset: var(--focus-ring-offset);
-    }
-
-    /* --sumi-2, not --sumi-3 (#3438) — measured 2.96:1 on light --paper, ~3.25:1 on dark --paper-2,
-       both under AA for this 13px text. Same fix as .cls-day-label below. */
-    .cls-subtitle {
+    .cls-address {
         margin: 0;
         font-family: var(--sans);
         font-size: 13px;
-        color: var(--sumi-2, #574f43);
+        color: var(--sumi-2);
     }
 
     /* #3522 — the header's secondary link row (GBP profile + directions). One shared class for both so a
@@ -115,10 +56,11 @@
     .cls-studio-links {
         display: flex;
         flex-wrap: wrap;
-        gap: 12px;
-        margin: 2px 0 0;
+        gap: 4px 16px;
+        margin: 8px 0 0;
         font-family: var(--sans);
         font-size: 13px;
+        font-weight: 600;
     }
 
     /* --take-ink, NOT the global `a` rule's --take (#3393): measured live on this page, --take is
@@ -135,6 +77,8 @@
         min-height: 44px;
         margin: -14px 0;
         color: var(--take-ink, #4b6132);
+        text-decoration: underline;
+        text-underline-offset: 3px;
     }
 
     .cls-studio-link:focus-visible {
@@ -159,8 +103,9 @@
        shell either. The map keeps its glance-confirmation job; it is not removed. */
     .cls-map {
         width: 100%;
-        height: 160px;
-        border-radius: 12px;
+        height: 180px;
+        margin-top: 28px;
+        border-radius: 20px;
         overflow: hidden;
     }
 
@@ -217,12 +162,7 @@
     .cls-day-group {
         display: flex;
         flex-direction: column;
-        gap: 12px;
-        margin-bottom: 24px;
-    }
-
-    .cls-day-group:last-child {
-        margin-bottom: 0;
+        margin-top: 22px;
     }
 
     /* --sumi-2, not --sumi-3 (#3438): measured live on the public dark paper, --sumi-3 is 3.78:1 —
@@ -230,18 +170,19 @@
        .cls-price--free above (#3391). */
     .cls-day-label {
         margin: 0;
+        padding-bottom: 8px;
+        border-bottom: 1px solid color-mix(in srgb, var(--sumi) 45%, transparent);
         font-family: var(--sans);
-        font-size: 11px;
-        font-weight: 600;
-        letter-spacing: .06em;
-        text-transform: uppercase;
+        font-size: 13px;
+        font-weight: 700;
+        letter-spacing: .04em;
         color: var(--sumi-2, #574f43);
     }
 
-    .cls-cards {
+    /* #8390 — the moment rows (PublicClassRow) sit flush: each draws its own hairline, no gap between them. */
+    .cls-rows {
         display: flex;
         flex-direction: column;
-        gap: 8px;
     }
 
     /* #5594 — the trial-offer mark, relocated from a per-card pill to one line above the schedule
@@ -249,15 +190,19 @@
        tone, same visual language as BookingPage's .bk-trial-badge. --take-ink for text (#3493 —
        plain --take fails AA as text on this page's paper), plain --take for the non-text outline. */
     .cls-trial-line {
-        display: inline-block;
-        width: fit-content;
-        margin: 0 0 12px;
-        font-size: 12px;
+        display: inline-flex;
+        align-items: center;
+        align-self: flex-start;
+        height: 30px;
+        margin: 14px 0 0;
+        padding: 0 12px;
+        box-sizing: border-box;
+        border-radius: 15px;
+        background: var(--take-glow);
+        border: 1px solid color-mix(in srgb, var(--take) 60%, transparent);
+        font-size: 13px;
         font-weight: 600;
-        padding: 4px 12px;
-        border-radius: 999px;
         color: var(--take-ink, #4b6132);
-        box-shadow: inset 0 0 0 1px var(--take, #5e7a3f);
         white-space: nowrap;
     }
 
@@ -274,8 +219,10 @@
         margin-bottom: 20px;
     }
 
-    .cls-skel--card {
-        height: 76px;
+    /* The height of a PublicClassRow (56px), so the skeleton and the list are the same size. */
+    .cls-skel--row {
+        height: 56px;
+        margin-bottom: 8px;
     }
 
     @keyframes cls-pulse {
@@ -314,8 +261,8 @@
        the row and reading an open panel are not something a visitor does at the same moment. */
     .cls-filters {
         display: flex;
-        gap: 10px;
-        margin-bottom: 16px;
+        gap: 16px;
+        margin-top: 16px;
         overflow-x: auto;
         overflow-y: hidden;
         scrollbar-width: none;
@@ -340,38 +287,44 @@
     .cls-filter-trigger {
         position: relative;
         z-index: 62;
-        display: flex;
+        display: grid;
+        grid-template-columns: minmax(0, 1fr) auto;
         align-items: center;
-        gap: 6px;
+        column-gap: 8px;
+        min-width: 104px;
         min-height: 44px;
-        padding: 6px 12px;
-        border-radius: 100px;
-        border: 1px solid var(--line-1, rgba(42,38,32,.1));
-        background: var(--paper-2, #f3ecdd);
+        padding: 0 0 6px;
+        border: 0;
+        border-bottom: 1px solid color-mix(in srgb, var(--sumi) 45%, transparent);
+        background: transparent;
         font-family: inherit;
+        text-align: left;
         cursor: pointer;
         white-space: nowrap;
     }
 
     .cls-filter-trigger.has-val {
-        border-color: var(--take, #5e7a3f);
+        border-bottom-color: var(--take);
     }
 
-    .cls-filter-trigger:focus-visible,
-    .cls-filter-trigger.cls-filter-open {
+    .cls-filter-trigger:focus-visible {
         outline: var(--focus-ring);
         outline-offset: var(--focus-ring-offset);
     }
 
+    .cls-filter-trigger.cls-filter-open {
+        border-bottom: 2px solid var(--sumi);
+    }
+
     .cls-filter-label {
-        font-size: 10.5px;
-        text-transform: uppercase;
-        letter-spacing: .03em;
-        color: var(--sumi-3, #6b6558);
+        grid-column: 1 / -1;
+        font-size: 11px;
+        font-weight: 600;
+        color: var(--sumi-2);
     }
 
     .cls-filter-val {
-        font-size: 13.5px;
+        font-size: 15px;
         color: var(--sumi, #2a2620);
         font-weight: 600;
     }
@@ -379,7 +332,7 @@
     .cls-filter-trigger svg {
         width: 14px;
         height: 14px;
-        stroke: var(--sumi-3, #6b6558);
+        stroke: var(--sumi-2);
         stroke-width: 2;
         flex-shrink: 0;
         transition: transform .15s;
@@ -403,42 +356,52 @@
         top: calc(100% + 6px);
         left: 0;
         z-index: 61;
-        min-width: 200px;
+        width: 220px;
         max-height: 280px;
         overflow-y: auto;
         overflow-x: hidden;
         display: flex;
         flex-direction: column;
-        border-radius: 14px;
-        background: var(--paper-1, #efe7d6);
-        border: 1px solid var(--line-1, rgba(42,38,32,.1));
-        box-shadow: 0 8px 28px rgba(0, 0, 0, .14);
+        padding: 6px 0;
+        border-radius: 16px;
+        background: var(--sheet-grad);
+        border: 1px solid var(--line-soft);
+        box-shadow: 0 10px 30px color-mix(in srgb, var(--sumi) 18%, transparent);
     }
 
     .cls-filter-row {
-        display: block;
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
         width: 100%;
         min-height: 44px;
-        padding: 11px 14px;
+        padding: 0 16px;
         border: none;
-        border-bottom: 1px solid var(--line-1, rgba(42,38,32,.08));
         background: none;
         font-family: inherit;
-        font-size: 14.5px;
+        font-size: 15px;
+        font-weight: 500;
         text-align: left;
-        color: var(--sumi-2, #4a4438);
+        color: var(--sumi);
         cursor: pointer;
     }
-
-    .cls-filter-panel .cls-filter-row:last-child { border-bottom: none; }
 
     @media (hover: hover) {
         .cls-filter-row:hover { background: var(--paper-2, #f3ecdd); }
     }
 
+    .cls-filter-row:focus-visible {
+        outline: var(--focus-ring);
+        outline-offset: -2px;
+    }
+
     .cls-filter-row--on {
-        font-weight: 600;
-        color: var(--sumi, #2a2620);
+        font-weight: 700;
+        color: var(--take-ink);
+    }
+
+    .cls-filter-row--on::after {
+        content: "✓";
     }
 
     /* ══════════ #2846 S3 — view switcher + week/month grids ══════════
@@ -447,12 +410,20 @@
        only ≥ the tablet breakpoint, so on a narrow width they stack into an agenda-like column. */
     .cls-switcher { display: none; }
 
+    /* The toolbar (DeskSpaceClasses): the filters on the left and the view switch on the right, one hairline under both. On the phone it is
+       only the filters, so it adds no box of its own. */
+    .cls-toolbar { display: contents; }
+
+    /* The period (DeskSpaceClasses): «‹ 12–18 жовтня ›» at the left, the first-class chip at the right. */
     .cls-period-nav {
         display: flex;
         align-items: center;
-        justify-content: center;
-        gap: 16px;
-        margin-bottom: 16px;
+        gap: 4px;
+        margin-top: 14px;
+    }
+
+    .cls-period-nav .cls-trial-line {
+        margin: 0 0 0 auto;
     }
 
     .cls-page-btn {
@@ -461,45 +432,72 @@
         justify-content: center;
         width: 40px;
         height: 40px;
-        border-radius: 100px;
-        border: 1px solid var(--line-1, rgba(42,38,32,.1));
-        background: var(--paper-2, #f3ecdd);
+        border: 0;
+        background: transparent;
         color: var(--sumi, #2a2620);
         cursor: pointer;
     }
 
-    @media (hover: hover) {
-        .cls-page-btn:hover { background: var(--paper-3, #ece2cf); }
-    }
     .cls-page-btn:focus-visible { outline: var(--focus-ring); outline-offset: var(--focus-ring-offset); }
 
     .cls-period-label {
-        min-width: 172px;
+        min-width: 190px;
         text-align: center;
         font-family: var(--sans);
         font-size: 16px;
-        font-weight: 600;
+        font-weight: 700;
         color: var(--sumi, #2a2620);
     }
 
-    /* Desktop (≥ tablet): show the switcher, widen the shell for the grids, and pick the view by data-view. */
+    /* Desktop (≥ tablet): the lede and the address on one line, the toolbar, the switcher, and the view by data-view. */
     @media (min-width: 768px) {
-        .cls-switcher { display: flex; justify-content: center; }
+        .cls-lede-block {
+            display: block;
+            margin-top: 10px;
+            font-size: 15px;
+        }
 
-        .cls-shell[data-view="week"],
-        .cls-shell[data-view="month"] { max-width: 900px; }
+        .cls-lede,
+        .cls-address {
+            display: inline;
+            font-size: 15px;
+            font-weight: 400;
+            color: var(--sumi-2);
+        }
+
+        .cls-address::before { content: " · "; }
+
+        .cls-studio-links { gap: 4px 20px; font-size: 14px; }
+
+        .cls-toolbar {
+            display: flex;
+            align-items: flex-end;
+            justify-content: space-between;
+            gap: 24px;
+            margin-top: 26px;
+            border-bottom: 1px solid var(--line-soft);
+        }
+
+        .cls-filters { margin-top: 0; }
+
+        .cls-filter-trigger { min-width: 112px; }
+
+        .cls-switcher { display: flex; margin-left: auto; }
+
+        .cls-map { height: 220px; margin-top: 32px; }
 
         /* ── Week: seven day-columns ── */
         .cls-week-grid {
             display: grid;
-            grid-template-columns: repeat(7, 1fr);
+            grid-template-columns: repeat(7, minmax(0, 1fr));
             gap: 8px;
+            margin-top: 14px;
         }
 
         .cls-week-col {
             display: flex;
             flex-direction: column;
-            gap: 8px;
+            gap: 6px;
             min-width: 0;
         }
 
@@ -507,25 +505,27 @@
             display: flex;
             flex-direction: column;
             align-items: center;
-            gap: 1px;
+            gap: 2px;
             padding: 6px 0;
-            border-bottom: 1px solid var(--line-1, rgba(42,38,32,.1));
+            border-bottom: 1px solid var(--line-soft);
         }
+
+        .cls-week-daynum--today { border-bottom: 2px solid var(--take); }
 
         /* --sumi-2, not --sumi-3 (#3438) — same AA fix as .cls-day-label above. */
         .cls-week-dow {
             font-family: var(--sans);
-            font-size: 10px;
+            font-size: 11px;
             font-weight: 600;
-            letter-spacing: .06em;
-            text-transform: uppercase;
             color: var(--sumi-2, #574f43);
         }
 
+        .cls-week-daynum--weekend .cls-week-dow { color: var(--fire-ink); }
+
         .cls-week-dom {
             font-family: var(--sans);
-            font-size: 18px;
-            font-weight: 600;
+            font-size: 17px;
+            font-weight: 700;
             color: var(--sumi, #2a2620);
         }
 
@@ -546,15 +546,25 @@
             font-size: 14px;
         }
 
+        /* A slot (DeskSpaceClasses): time, title, the seats as text, a 3px bar at the left in the capacity tone the month's bars use. */
         .cls-week-row {
             display: flex;
             flex-direction: column;
-            gap: 2px;
-            padding: 8px;
+            gap: 1px;
+            padding: 7px 6px 8px;
             border-radius: 10px;
+            border-left: 3px solid var(--take);
             background: var(--paper-2, #f3ecdd);
-            border: 1px solid var(--line-1, rgba(42,38,32,.1));
+            color: var(--sumi);
+            text-decoration: none;
         }
+
+        a.cls-week-row:focus-visible { outline: var(--focus-ring); outline-offset: var(--focus-ring-offset); }
+
+        .cls-week-row--urgent { border-left-color: var(--ouchre-ink); }
+        .cls-week-row--full { border-left-color: var(--fire-ink); }
+        .cls-week-row--closed,
+        .cls-week-row--cancelled { border-left-color: var(--sumi-3); }
 
         .cls-week-row--cancelled {
             background: transparent;
@@ -566,16 +576,16 @@
             text-decoration-thickness: 1px;
         }
 
-        /* --sumi-2, not --sumi-3 (#3438) — same AA fix as .cls-day-label above. */
         .cls-week-time {
             font-family: var(--sans);
-            font-size: 10px;
-            font-weight: 600;
-            color: var(--sumi-2, #574f43);
+            font-size: 13px;
+            font-weight: 700;
+            font-variant-numeric: tabular-nums;
+            color: var(--sumi);
         }
 
         /* FlowOS#4238: flagged against the higher-specificity `.cls-week-row--cancelled .cls-week-title`
-           above (L522) — no cascade risk, that rule only sets text-decoration/-thickness, disjoint from
+           above — no cascade risk, that rule only sets text-decoration/-thickness, disjoint from
            the font/color properties below. */
         /* stylelint-disable-next-line no-descending-specificity */
         .cls-week-title {
@@ -590,115 +600,113 @@
             overflow-wrap: anywhere;
         }
 
-        /* the shared capacity chip sits under the week row title; the book button shrinks to fit a column */
-        .cls-week-row ::deep .cls-spots { font-size: 10px; }
-        .cls-week-row ::deep .cls-price { font-size: 11px; }
-        .cls-week-row ::deep .cls-book-btn { margin-top: 4px; padding: 3px 10px; font-size: 11px; align-self: flex-start; }
+        .cls-week-seats {
+            margin-top: 2px;
+            font-family: var(--sans);
+            font-size: 11px;
+            color: var(--sumi-2);
+        }
 
-        /* ── Month: §5 day-cell density grid (rounded cells, fixed day number, stacked per-event lines
-           coloured by capacity state, +N overflow — #5592, same grid law FlowCalendar's admin month
-           view already implements) ── */
+        .cls-week-row--full .cls-week-seats { color: var(--fire-ink); }
+
+        /* ── Month (DeskSpaceClassesMonth): a flat day grid — the number at the top left, one 4px bar per class in the capacity
+           tone, «ще N» after the third; the chosen day's number is an ink disc (#5592, same grid law FlowCalendar's admin month) ── */
         .cls-month-dow {
             display: grid;
-            grid-template-columns: repeat(7, 1fr);
-            gap: 6px;
-            margin-bottom: 6px;
+            grid-template-columns: repeat(7, minmax(0, 1fr));
+            gap: 4px;
+            margin-top: 14px;
         }
 
         /* --sumi-2, not --sumi-3 (#3438) — same AA fix as .cls-day-label above. */
         .cls-month-dow-cell {
-            text-align: center;
+            padding: 0 8px;
             font-family: var(--sans);
-            font-size: 10px;
+            font-size: 11px;
             font-weight: 600;
-            letter-spacing: .06em;
-            text-transform: uppercase;
             color: var(--sumi-2, #574f43);
         }
 
+        .cls-month-dow-cell:nth-child(n + 6) { color: var(--fire-ink); }
+
         .cls-month-grid {
             display: grid;
-            grid-template-columns: repeat(7, 1fr);
-            gap: 6px;
+            grid-template-columns: repeat(7, minmax(0, 1fr));
+            gap: 4px;
+            margin-top: 4px;
         }
 
         .cls-month-cell {
             position: relative;
-            aspect-ratio: 1 / 1;
+            height: 70px;
             display: flex;
             flex-direction: column;
             align-items: flex-start;
-            gap: 4px;
-            padding: 8px;
+            gap: 3px;
+            padding: 4px 8px;
+            box-sizing: border-box;
             border-radius: 12px;
-            border: 1px solid var(--line-1, rgba(42,38,32,.1));
-            background: var(--paper-2, #f3ecdd);
+            border: 0;
+            background: transparent;
             font: inherit;
             text-align: left;
             cursor: pointer;
         }
 
-        .cls-month-cell:disabled {
-            background: transparent;
-            cursor: default;
-        }
+        .cls-month-cell:disabled { cursor: default; }
 
-        .cls-month-cell--muted { opacity: .4; }
+        .cls-month-cell--muted { opacity: .45; }
 
         @media (hover: hover) {
-            .cls-month-cell:not(:disabled):hover {
-                border-color: var(--take-line, rgba(94,122,63,.4));
-            }
-        }
-
-        .cls-month-cell--selected {
-            border-color: var(--take, #5e7a3f);
-            background: var(--take-lo, rgba(94,122,63,.08));
+            .cls-month-cell:not(:disabled):hover { background: var(--paper-2, #f3ecdd); }
         }
 
         .cls-month-cell:focus-visible { outline: var(--focus-ring); outline-offset: var(--focus-ring-offset); }
 
         .cls-month-num {
+            width: 28px;
+            height: 28px;
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            border-radius: 50%;
             font-family: var(--sans);
-            font-size: 15px;
+            font-size: 14px;
             font-weight: 600;
+            font-variant-numeric: tabular-nums;
             color: var(--sumi, #2a2620);
         }
 
         .cls-month-num--today {
             color: var(--ink-on-take, #181712);
-            /* --take-dark, not --take (#3493) — see .cls-studio-avatar above. */
+            /* --take-dark, not --take (#3493) — --ink-on-take on plain --take measures 3.70:1 in light. */
             background: var(--take-dark, #6e8c4a);
-            border-radius: 100px;
-            width: 24px;
-            height: 24px;
-            display: inline-flex;
-            align-items: center;
-            justify-content: center;
         }
 
-        /* #5592 — one thin line per event (up to MonthMaxLines), stacked, aria-hidden (the button's own
-           aria-label already carries the count via StudioClasses.MonthDayCount). Coloured by the same
-           capacity-state precedence Capacity() renders as text on the agenda/week rows, so a cell full
-           of «Full · join waitlist» classes and a cell full of open ones no longer read the same. */
+        .cls-month-cell--selected .cls-month-num {
+            background: var(--sumi);
+            color: var(--paper);
+        }
+
+        /* #5592 — one line per event (up to MonthMaxLines), stacked, aria-hidden (the button's own aria-label already carries the
+           count via StudioClasses.MonthDayCount), coloured by the same capacity-state precedence the week slot's bar shows. */
         .cls-month-lines {
             display: flex;
             flex-direction: column;
             align-items: stretch;
-            gap: 2px;
+            gap: 3px;
             width: 100%;
         }
 
         .cls-month-line {
-            height: 2px;
+            height: 4px;
             border-radius: 2px;
         }
 
         .cls-month-line--open { background: var(--take, #5e7a3f); }
         .cls-month-line--urgent { background: var(--ouchre-ink, #b8923c); }
 
-        /* Full/started/cancelled share the same muted tone the text states already use
-           (.cls-spots--cancelled; the full chip is FlowFillDots) — --sumi-3, not --sumi-4 (#3438 AA fix). */
+        /* Full/started/cancelled share the same muted tone the text states already use — --sumi-3, not --sumi-4 (#3438 AA fix). */
         .cls-month-line--full,
         .cls-month-line--closed,
         .cls-month-line--cancelled { background: var(--sumi-3, #6a6153); }
@@ -707,15 +715,14 @@
 
         .cls-month-more {
             font-family: var(--sans);
-            font-size: 9px;
-            font-weight: 700;
-            color: var(--sumi-3, #6a6153);
+            font-size: 10px;
+            font-weight: 500;
+            color: var(--sumi-2);
         }
 
         .cls-month-panel {
-            margin-top: 20px;
             display: flex;
             flex-direction: column;
-            gap: 12px;
+            margin-top: 22px;
         }
     }

@@ -99,6 +99,29 @@ public sealed class JoinWaitlistHandlerTests
         Assert.Equal("booking.waitlist_not_offered_for_individual", ex.Message);
     }
 
+    // AUD-BOOK-002 / #8667 — the handler must ask the booking store about the CLIENT'S OWN booking. It asked
+    // only for a duplicate queue entry, so a client holding a seat queued for the same full slot.
+    [Fact]
+    public async Task Join_WhenTheClientAlreadyHoldsAnActiveBookingForTheSlot_IsRefused()
+    {
+        var holder = new ClientId(Guid.NewGuid());
+        var start = new DateTimeOffset(2099, 1, 2, 9, 0, 0, TimeSpan.Zero);
+        var bookings = new FakeBookingRepository();
+        var booking = BookingAggregate.Create(
+            Tenant, holder, Slot, tenantSuspended: false, bookerIsSlotInstructor: false, slotStatusIsBookingOpen: true,
+            slotStartUtc: start, nowUtc: start.AddDays(-1));
+        booking.Confirm(remainingCapacity: 1, duplicateActiveBooking: false, new DateTimeOffset(2026, 1, 12, 9, 0, 0, TimeSpan.Zero));
+        await bookings.AddAsync(booking, CancellationToken.None);
+        var handler = new JoinWaitlistHandler(new FakeJoinWaitlist(), bookings);
+
+        var ex = await Assert.ThrowsAsync<InvalidOperationException>(() => handler.HandleAsync(
+            new JoinWaitlistCommand(Tenant, holder, Slot, SlotCapacity: 1,
+                SlotStartUtc: start, SlotStatusIsBookingOpen: true, BookerIsSlotInstructor: false),
+            CancellationToken.None));
+
+        Assert.Equal("booking.duplicate_active_booking", ex.Message);
+    }
+
     private static JoinWaitlistHandler HandlerOver(int confirmedForSlot)
     {
         var bookings = new FakeBookingRepository();
@@ -108,7 +131,7 @@ public sealed class JoinWaitlistHandlerTests
                 Tenant, new ClientId(Guid.NewGuid()), Slot,
                 tenantSuspended: false, bookerIsSlotInstructor: false, slotStatusIsBookingOpen: true,
                 slotStartUtc: DateTimeOffset.UtcNow.AddHours(1), nowUtc: DateTimeOffset.UtcNow);
-            booking.Confirm(remainingCapacity: confirmedForSlot, duplicateActiveBooking: false);
+            booking.Confirm(remainingCapacity: confirmedForSlot, duplicateActiveBooking: false, new DateTimeOffset(2026, 1, 12, 9, 0, 0, TimeSpan.Zero));
             bookings.AddAsync(booking, CancellationToken.None).GetAwaiter().GetResult();
         }
 

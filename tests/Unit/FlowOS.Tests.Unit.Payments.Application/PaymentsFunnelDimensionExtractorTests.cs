@@ -136,6 +136,7 @@ public sealed class PaymentsFunnelDimensionExtractorTests
     {
         var charge = Payment.Create(Tenant, OrderId.New(), PaymentClientId.ForCrmClient(Guid.NewGuid()),
             $"order-{Guid.NewGuid():N}", 10000, "Class", provider: provider);
+        charge.MarkCompleted("callback", Now);
         var refund = Payment.CreateRefundAttempt(Tenant, charge.OrderId, charge, 5000,
             $"refund-{Guid.NewGuid():N}", "client cancelled", Now);
 
@@ -171,7 +172,10 @@ public sealed class PaymentsFunnelDimensionExtractorTests
     {
         var charge = Payment.Create(Tenant, OrderId.New(), PaymentClientId.ForCrmClient(Guid.NewGuid()),
             $"order-{Guid.NewGuid():N}", 10000, "Class", provider: provider);
-        var refund = Payment.CreateRefundAttempt(Tenant, charge.OrderId, charge, 5000,
+        var settled = Payment.Create(Tenant, charge.OrderId, PaymentClientId.ForCrmClient(Guid.NewGuid()),
+            $"order-{Guid.NewGuid():N}", 10000, "Class", provider: provider);
+        settled.MarkCompleted("callback", Now);
+        var refund = Payment.CreateRefundAttempt(Tenant, charge.OrderId, settled, 5000,
             $"refund-{Guid.NewGuid():N}", "client cancelled", Now);
 
         charge.Expire(Now);

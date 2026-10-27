@@ -27,8 +27,9 @@ membership with `Static="true"` (component-canon §6a — the fact row: it state
 offers nothing to press, because there is nothing to change from that row):
 
 - **Populated:** `Абонемент · N візитів · до D MMM` (studio name as the context eyebrow). A student
-  can hold one membership per studio (`IStudentMembershipClient.GetActiveMembershipsAsync` is
-  cross-tenant), so 1..n fact-rows.
+  can hold one membership per studio (the read is cross-tenant), so 1..n fact-rows. No Web
+  client serves that read today: `IStudentMembershipClient` was deleted (#8682) because nothing called it, so wiring
+  this row is new work.
 - **Empty:** a single navigable `AssistRow` (not `Static`) linking to `/discover` — «Абонемента ще
   немає · Знайти студію». It is a real row with a home, never a lone hint stranded under the hero.
 

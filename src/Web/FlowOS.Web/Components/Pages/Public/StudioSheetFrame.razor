@@ -11,7 +11,7 @@
    `inert`: opening, closing and the day strip are then a state change that js/studio-sheets.js makes in place (animated by
    the CSS, no request, no reload, the scroll behind kept — #8471); with no script the same `<a href>`s are a page load.
    `Short` is the board's lower sheet (SpacePlans
-   starts 270px from the top, SpaceSched 200px); `Tall` is the board's higher one (SpaceCond, 40px). *@
+   starts 270px from the top, SpaceSched 200px); `Low` is the lowest (SpaceHalls, 360px); `Tall` is the board's higher one (SpaceCond, 40px). *@
 
 <div class="shs-layer" data-sheet="@Id" data-open="@(Open ? "true" : "false")" inert="@(!Open)">
 <a class="shs-scrim" href="/s/@Slug" aria-label="@Localizer["StudioSheet.Close"]"></a>
@@ -29,7 +29,10 @@
                 @NameInitials.Of(Home.Name, 2)
             }
         </span>
-        @Home.Name
+        @Home.Name@if (SpaceNote is not null)
+        {
+            <text> · @SpaceNote</text>
+        }
     </p>
     @ChildContent
 </section>
@@ -42,8 +45,10 @@
     [Parameter, EditorRequired] public string Id { get; set; } = string.Empty;
     [Parameter] public bool Open { get; set; }
     [Parameter] public bool Short { get; set; }
+    [Parameter] public bool Low { get; set; }
+    [Parameter] public string? SpaceNote { get; set; }
     [Parameter] public bool Tall { get; set; }
     [Parameter] public RenderFragment? ChildContent { get; set; }
 
-    private string SheetClass => Tall ? "shs shs--tall" : Short ? "shs shs--short" : "shs";
+    private string SheetClass => Tall ? "shs shs--tall" : Low ? "shs shs--low" : Short ? "shs shs--short" : "shs";
 }

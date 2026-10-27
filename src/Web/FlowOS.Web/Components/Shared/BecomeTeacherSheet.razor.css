@@ -1,0 +1,244 @@
+/* SPDX-License-Identifier: Apache-2.0 */
+/* Boards: BecomeTeacher, BecomeTeacherSlug / SlugTaken / SlugInvalid / City / Disc / Sending / Error (phone),
+   DeskBecomeTeacher, DeskBecomeTeacherSlug / City (1440) — #8497. The rows are the board's line rows: label 12 over
+   value 16, a hairline under each, 56 px tall; an open row is a block with a 46 px field. */
+.bt-form {
+    display: flex;
+    flex-direction: column;
+}
+
+.bt-title {
+    margin: 0 0 10px;
+    font-family: var(--display);
+    font-size: 24px;
+    font-weight: 600;
+    line-height: 1.1;
+    color: var(--sumi);
+}
+
+.bt-row {
+    width: 100%;
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    min-height: 56px;
+    padding: 0;
+    border: 0;
+    border-bottom: 1px solid var(--line-1);
+    background: transparent;
+    font: inherit;
+    color: var(--sumi);
+    text-align: left;
+    cursor: pointer;
+}
+
+.bt-row:disabled {
+    cursor: default;
+}
+
+.bt-row-body {
+    flex: 1 1 0;
+    min-width: 0;
+}
+
+.bt-label {
+    display: block;
+    font-size: 12px;
+    color: var(--sumi-2);
+}
+
+.bt-value {
+    display: block;
+    margin-top: 2px;
+    font-size: 16px;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+
+.bt-state {
+    font-size: 13px;
+    color: var(--sumi-2);
+}
+
+.bt-row ::deep svg {
+    flex-shrink: 0;
+    color: var(--sumi-2);
+}
+
+.bt-open {
+    display: flex;
+    flex-direction: column;
+    padding: 10px 0 12px;
+    border-bottom: 1px solid var(--line-1);
+}
+
+.bt-open-head {
+    display: flex;
+    align-items: baseline;
+    justify-content: space-between;
+}
+
+.bt-sub {
+    margin-top: 8px;
+    font-size: 12px;
+    color: var(--sumi-2);
+}
+
+.bt-field {
+    display: flex;
+    align-items: center;
+    height: 46px;
+    margin-top: 6px;
+    padding: 0 13px;
+    box-sizing: border-box;
+    border-radius: 14px;
+    background: var(--paper-3);
+    border: 2px solid var(--take);
+    font-size: 16px;
+    color: var(--sumi);
+    white-space: nowrap;
+    overflow: hidden;
+}
+
+.bt-prefix {
+    color: var(--sumi-2);
+}
+
+.bt-input {
+    flex: 1 1 0;
+    min-width: 0;
+    height: 100%;
+    padding: 0;
+    border: 0;
+    /* The ring is the capsule's (below), so the input's own stays invisible — transparent, not removed, so forced-colors still draws it. */
+    outline: 2px solid transparent;
+    background: transparent;
+    font: inherit;
+    color: inherit;
+}
+
+.bt-field:has(.bt-input:focus-visible) {
+    outline: var(--focus-ring);
+    outline-offset: var(--focus-ring-offset);
+}
+
+.bt-msg {
+    display: block;
+    margin-top: 6px;
+    font-size: 13px;
+    line-height: 1.4;
+    font-weight: 600;
+}
+
+.bt-msg--ok {
+    color: var(--take-ink);
+}
+
+.bt-msg--err {
+    color: var(--rose-ink);
+}
+
+.bt-suggest {
+    padding: 0;
+    border: 0;
+    background: transparent;
+    font: inherit;
+    color: inherit;
+    text-decoration: underline;
+    cursor: pointer;
+}
+
+.bt-note {
+    display: block;
+    margin-top: 6px;
+    font-size: 12px;
+    line-height: 1.45;
+    color: var(--sumi-2);
+}
+
+.bt-open-foot {
+    display: flex;
+    justify-content: flex-end;
+    margin-top: 8px;
+}
+
+.bt-done {
+    height: 36px;
+    display: inline-flex;
+    align-items: center;
+    padding: 0;
+    border: 0;
+    background: transparent;
+    font: inherit;
+    font-size: 14px;
+    font-weight: 700;
+    color: var(--take-ink);
+    cursor: pointer;
+}
+
+.bt-city {
+    display: flex;
+    align-items: center;
+    min-height: 48px;
+    padding: 0;
+    border: 0;
+    border-bottom: 1px solid var(--line-1);
+    background: transparent;
+    font: inherit;
+    font-size: 16px;
+    color: var(--sumi);
+    text-align: left;
+    cursor: pointer;
+}
+
+.bt-city:first-of-type {
+    margin-top: 6px;
+}
+
+.bt-city {
+    font-weight: 700;
+}
+
+.bt-city-rest {
+    font-weight: 400;
+}
+
+/* The one confirm key. On a phone it is the dock's (see RefreshDock), so this button exists from 1440 up (DeskBecomeTeacher). */
+.bt-confirm {
+    display: none;
+}
+
+.bt-confirm:disabled {
+    opacity: 0.5;
+    cursor: default;
+}
+
+.bt-row:focus-visible,
+.bt-done:focus-visible,
+.bt-city:focus-visible,
+.bt-suggest:focus-visible,
+.bt-confirm:focus-visible {
+    outline: var(--focus-ring);
+    outline-offset: var(--focus-ring-offset);
+}
+
+@media (min-width: 1024px) {
+    .bt-confirm {
+        display: flex;
+        align-items: center;
+        gap: 8px;
+        height: 48px;
+        margin-top: 16px;
+        padding: 0 22px;
+        align-self: flex-start;
+        border: 0;
+        border-radius: 24px;
+        background: var(--take);
+        font: inherit;
+        font-size: 14px;
+        font-weight: 700;
+        color: var(--ink-on-take);
+        cursor: pointer;
+    }
+}

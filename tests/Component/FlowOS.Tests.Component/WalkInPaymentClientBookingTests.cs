@@ -148,7 +148,7 @@ public sealed class WalkInPaymentClientBookingTests
                 Tenant, new BookingClientId(Guid.NewGuid()), new BookingSlotId(slotId), tenantSuspended: false, bookerIsSlotInstructor: false,
                 slotStatusIsBookingOpen: true, _start, _start.AddHours(-1), membershipId: membershipId);
             if (confirm)
-                booking.Confirm(remainingCapacity: 5, duplicateActiveBooking: false);
+                booking.Confirm(remainingCapacity: 5, duplicateActiveBooking: false, new DateTimeOffset(2026, 1, 12, 9, 0, 0, TimeSpan.Zero));
             _bookings.FindAsync(booking.Id, Tenant, Arg.Any<CancellationToken>()).Returns(booking);
             return booking;
         }

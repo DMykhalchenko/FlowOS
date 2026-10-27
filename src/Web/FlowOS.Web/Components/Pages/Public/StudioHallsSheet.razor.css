@@ -1,0 +1,91 @@
+/* SPDX-License-Identifier: Apache-2.0 */
+/* #8485 — the «Зали в оренду» sheet over the phone front door (board SpaceHalls). Sizes are the board's own: a hall row 64px
+   with a 48px photo (radius 12), name 15/600 over a 13 line, the hour price a 36px tinted pill; a term row 44px with the name
+   15 and the value 14/600. Colours are the sheet family of the theme, as in the other sheets. The frame is StudioSheetFrame's. */
+
+.shh-list {
+    margin: 0;
+    padding: 0;
+    list-style: none;
+}
+
+.shh-row {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    min-height: 64px;
+    border-bottom: 1px solid var(--line-soft);
+}
+
+.shh-photo {
+    width: 48px;
+    height: 48px;
+    flex-shrink: 0;
+    border-radius: 12px;
+    object-fit: cover;
+}
+
+.shh-photo--none {
+    background: linear-gradient(135deg, var(--take-hi), var(--paper));
+}
+
+.shh-what {
+    flex: 1 1 0;
+    min-width: 0;
+}
+
+.shh-name,
+.shh-sub {
+    display: block;
+}
+
+.shh-name {
+    font-size: 15px;
+    font-weight: 600;
+}
+
+.shh-sub {
+    font-size: 13px;
+    color: var(--sumi-2);
+}
+
+.shh-price {
+    display: flex;
+    align-items: center;
+    height: 36px;
+    padding: 0 14px;
+    box-sizing: border-box;
+    border-radius: 18px;
+    background: color-mix(in srgb, var(--take-hi) 24%, transparent);
+    border: 1px solid color-mix(in srgb, var(--take) 60%, transparent);
+    color: var(--take-ink);
+    font-size: 13px;
+    font-weight: 700;
+    text-decoration: none;
+    white-space: nowrap;
+}
+
+.shh-price:focus-visible {
+    outline: var(--focus-ring);
+    outline-offset: var(--focus-ring-offset);
+}
+
+.shh-term {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    min-height: 44px;
+    margin: 0;
+    border-bottom: 1px solid var(--line-soft);
+}
+
+.shh-term-name {
+    flex: 1 1 0;
+    min-width: 0;
+    font-size: 15px;
+}
+
+.shh-term-value {
+    font-size: 14px;
+    font-weight: 600;
+}

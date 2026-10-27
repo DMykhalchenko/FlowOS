@@ -25,7 +25,10 @@ public sealed record DockContext(
     bool CloseEnabled = true,
     Action? OnGuide = null,
     string? GuideLabel = null,
-    IReadOnlyList<DockKey>? Keys = null)
+    IReadOnlyList<DockKey>? Keys = null,
+    // #8286 — a detail PANEL on a wide screen carries its own actions at the foot (board DeskStudents: «Ще · Записати на заняття», «без дока»), so
+    // the contextual dock is not drawn from the desktop breakpoint up. Opt-in per surface; the keys stay in the dock for a phone, where the panel's bar is not drawn.
+    bool HiddenOnDesktop = false)
 {
     /// <summary>The most keys a contextual dock holds (owner, 2026-10-21; boards EventOwner, EventTeacher, RentRequest, HostingRequest, EditOverview).</summary>
     public const int MaxKeys = 3;

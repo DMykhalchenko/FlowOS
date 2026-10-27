@@ -45,7 +45,7 @@ public static class PremisesRentalTermsForm
         form = new RentalTermsForm(
             null, hourKopecks, eveningKopecks, eveningFrom, eveningToMinutes, false, confirmation.ToString(),
             cancelOk ? int.Parse(freeCancel, NumberStyles.None, CultureInfo.InvariantCulture) : int.Parse(PremisesStepFive.DefaultFreeCancel, CultureInfo.InvariantCulture),
-            [.. freeFor], spans, rentable);
+            [.. freeFor], spans, rentable, RentalTerms.DefaultMinimumMinutes);
         return true;
     }
 

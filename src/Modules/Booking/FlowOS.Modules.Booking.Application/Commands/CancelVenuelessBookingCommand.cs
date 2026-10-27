@@ -17,14 +17,19 @@ public sealed record CancelVenuelessBookingCommand(
     PlatformActorId? SlotOwnerActorId,
     DateTimeOffset ClassStartUtc,
     TimeSpan CancellationWindow,
-    string ReasonCode);
+    string ReasonCode,
+    bool AllowAfterWindowWithoutRefund = false);
 
 public sealed class CancelVenuelessBookingHandler
 {
     private readonly IBookingRepository _repository;
+    private readonly TimeProvider _clock;
 
-    public CancelVenuelessBookingHandler(IBookingRepository repository)
-        => _repository = repository;
+    public CancelVenuelessBookingHandler(IBookingRepository repository, TimeProvider? clock = null)
+    {
+        _repository = repository;
+        _clock = clock ?? TimeProvider.System;
+    }
 
     // Returns nothing on purpose: BookingDto.From reads the aggregate's ClientId, which a venue-less booking
     // (a platform-actor subject) does not have and throws for — so a DTO here would fail AFTER the cancel
@@ -43,10 +48,11 @@ public sealed class CancelVenuelessBookingHandler
         booking.CancelAsSlotOwner(
             command.ActingActorId,
             command.SlotOwnerActorId,
-            DateTimeOffset.UtcNow,
+            _clock.GetUtcNow(),
             command.ClassStartUtc,
             command.CancellationWindow,
-            command.ReasonCode);
+            command.ReasonCode,
+            command.AllowAfterWindowWithoutRefund);
 
         await _repository.SaveChangesAsync(cancellationToken).ConfigureAwait(false);
     }

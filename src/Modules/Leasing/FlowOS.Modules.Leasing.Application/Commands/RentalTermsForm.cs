@@ -20,7 +20,9 @@ public sealed record RentalTermsForm(
     int FreeCancelHours,
     IReadOnlyList<Guid> FreeForActorIds,
     IReadOnlyList<RentalDaySpanDto> Hours,
-    bool IsRentable)
+    bool IsRentable,
+    int MinimumMinutes = RentalTerms.StepMinutes,
+    bool OwnScheduleWins = true)
 {
     public SetRentalTermsCommand ToCommand(TenantId landlordTenantId)
     {
@@ -30,6 +32,6 @@ public sealed record RentalTermsForm(
         return new SetRentalTermsCommand(
             landlordTenantId, HallId, HourPriceKopecks, EveningPriceKopecks, EveningFrom, EveningToMinutes, WeekendAllDayEvening,
             confirmation, FreeCancelHours, FreeForActorIds, RentalHours.Of((Hours ?? []).Select(h => (h.Day, h.FromMinutes, h.ToMinutes))),
-            IsRentable);
+            IsRentable, MinimumMinutes, OwnScheduleWins);
     }
 }

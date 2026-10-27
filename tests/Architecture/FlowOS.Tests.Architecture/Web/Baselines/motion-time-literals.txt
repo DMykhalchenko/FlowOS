@@ -9,7 +9,7 @@ src/Web/FlowOS.Web/Components/Pages/Practitioner/CollaborationsPage.razor.css	1
 src/Web/FlowOS.Web/Components/Pages/Practitioner/FindSpacePage.razor.css	1
 src/Web/FlowOS.Web/Components/Pages/Practitioner/InstructorsPage.razor.css	1
 src/Web/FlowOS.Web/Components/Pages/Practitioner/SchedulePage.razor.css	1
-src/Web/FlowOS.Web/Components/Pages/Practitioner/VenuesPage.razor.css	12
+src/Web/FlowOS.Web/Components/Pages/Practitioner/VenuesPage.razor.css	11
 src/Web/FlowOS.Web/Components/Pages/Public/BookingPage.razor.css	2
 src/Web/FlowOS.Web/Components/Pages/Public/LegalDocumentPage.razor.css	1
 src/Web/FlowOS.Web/Components/Pages/Public/PractitionerPublicProfilePage.razor.css	1
@@ -23,7 +23,6 @@ src/Web/FlowOS.Web/Components/Pages/Student/TrustReflectionPage.razor.css	1
 src/Web/FlowOS.Web/Components/Shared/AuthSubmit.razor.css	2
 src/Web/FlowOS.Web/Components/Shared/ClientDetail.razor.css	1
 src/Web/FlowOS.Web/Components/Shared/CookieConsent.razor.css	1
-src/Web/FlowOS.Web/Components/Shared/CrmClientDetail.razor.css	3
 src/Web/FlowOS.Web/Components/Shared/DisciplineMultiSelect.razor.css	3
 src/Web/FlowOS.Web/Components/Shared/EnrolSheet.razor.css	1
 src/Web/FlowOS.Web/Components/Shared/EventDetail.razor.css	2

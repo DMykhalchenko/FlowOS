@@ -31,6 +31,7 @@ public static class LeasingInfrastructureExtensions
         services.AddScoped<SetRentalTermsHandler>();
         services.AddScoped<GetRentalTermsHandler>();
         services.AddScoped<GetRentableHallQuotaHandler>();
+        services.AddScoped<GetNewSpaceRentableHallQuotaHandler>();
         services.AddScoped<CheckNewHallRentalTermsHandler>();
         services.AddScoped<GetRentableHallIdsHandler>();
         services.AddScoped<IHallRentalRequestRepository, HallRentalRequestRepository>();

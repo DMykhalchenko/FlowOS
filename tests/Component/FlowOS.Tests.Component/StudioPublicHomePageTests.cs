@@ -1,6 +1,7 @@
 using System.Globalization;
 using System.Text.Json;
 using FlowOS.Modules.ContentHub.Application.Queries;
+using FlowOS.Modules.Leasing.Domain.Rentals;
 using FlowOS.Modules.Memberships.Application.Queries;
 using FlowOS.Modules.Payments.Application.Queries;
 using FlowOS.Modules.Payments.Domain.ValueObjects;
@@ -30,11 +31,11 @@ public sealed class StudioPublicHomePageTests : FlowOSTestContext
         StudioPublicTeacher[]? teachers = null, MembershipPlanDto[]? plans = null, string? logoRef = null,
         TrialClassPolicyResult? trial = null, string? about = null, string[]? galleryImages = null,
         StudioPublicTeacher[]? rentingTeachers = null, string? telephone = null, string? mapUrl = null,
-        StudioPublicConditions? conditions = null, string? navigateTo = null,
+        StudioPublicConditions? conditions = null, string? navigateTo = null, StudioPublicHall[]? halls = null,
         params AvailableSlotDto[] slots)
     {
         Services.AddSingleton<IStudioPublicHomeClient>(
-            new FakeStudioPublicHomeClient(slots, teachers ?? [], plans ?? [], isBookingOpen, bookingOpensAtUtc, logoRef, trial, about, galleryImages, rentingTeachers, telephone, mapUrl, conditions));
+            new FakeStudioPublicHomeClient(slots, teachers ?? [], plans ?? [], isBookingOpen, bookingOpensAtUtc, logoRef, trial, about, galleryImages, rentingTeachers, telephone, mapUrl, conditions, halls));
         Services.AddSingleton<IPublicContentClient>(new FakePublicContentClient());
         if (navigateTo is not null)
             Services.GetRequiredService<NavigationManager>().NavigateTo(navigateTo);
@@ -104,8 +105,15 @@ public sealed class StudioPublicHomePageTests : FlowOSTestContext
     private static AvailableSlotDto Slot(Guid id) =>
         new(id, "Ранкова практика", DateTimeOffset.UtcNow.AddHours(2), DateTimeOffset.UtcNow.AddHours(3), 10, 4);
 
-    private static AvailableSlotDto SlotWithSeats(Guid id, int available) =>
-        new(id, "Ранкова практика", DateTimeOffset.UtcNow.AddHours(2), DateTimeOffset.UtcNow.AddHours(3), 10, available);
+    // A class on a studio day at a studio hour — the strip reads the studio's days, which are not UTC's.
+    private AvailableSlotDto SlotOnStudioDay(DateTime studioDay, int hour, string title)
+    {
+        var studio = StudioClock;
+        var local = studioDay.AddHours(hour);
+        var guess = new DateTimeOffset(local, studio.ToDisplay(DateTimeOffset.UtcNow).Offset).ToUniversalTime();
+        var utc = guess + (local - studio.ToDisplay(guess).DateTime);
+        return new(Guid.NewGuid(), title, utc, utc.AddHours(1), 10, 4);
+    }
 
     private static MembershipPlanDto Plan(Guid id, string name = "Абонемент 8", int visitCount = 8, bool isUnlimited = false, int validityDays = 60, long priceKopecks = 560000) =>
         new(id, name, visitCount, isUnlimited, validityDays, priceKopecks, IsActive: true);
@@ -127,16 +135,18 @@ public sealed class StudioPublicHomePageTests : FlowOSTestContext
         });
     }
 
+    // D36-S1 — on the desktop frame the primary pill names the nearest class; before booking opens it is a look, not an ask, and leads nowhere.
     [Fact]
-    public void Gated_CtaReadsAsAPreview_SameTarget()
+    public void Gated_TheDesktopPillReadsAsAPreview_AndLeadsNowhere()
     {
         var cut = RenderPage(isBookingOpen: false, bookingOpensAtUtc: DateTimeOffset.UtcNow.AddDays(5));
 
         cut.WaitForAssertion(() =>
         {
-            var cta = cut.Find("a.sh-cta");
-            Assert.Equal($"/s/{Slug}/classes", cta.GetAttribute("href"));
-            Assert.Equal("View schedule", cta.TextContent.Trim());
+            var pill = cut.Find(".pub-desk-book");
+            Assert.Contains("pub-desk-book--inert", pill.ClassList);
+            Assert.Equal("View schedule", pill.TextContent.Trim());
+            Assert.Empty(cut.FindAll("a.pub-desk-book"));
         });
     }
 
@@ -145,7 +155,7 @@ public sealed class StudioPublicHomePageTests : FlowOSTestContext
     {
         var cut = RenderPage(isBookingOpen: false, bookingOpensAtUtc: DateTimeOffset.UtcNow.AddDays(5), slots: [Slot(Guid.NewGuid())]);
 
-        cut.WaitForAssertion(() => Assert.Single(cut.FindAll(".sh-booking-opens-at")));
+        cut.WaitForAssertion(() => Assert.Single(cut.FindAll(".shd-note")));
     }
 
     // FlowOS#4107 — the widget rendered the generic ScheduleEmpty copy and never reached the opens-at
@@ -159,7 +169,7 @@ public sealed class StudioPublicHomePageTests : FlowOSTestContext
 
         cut.WaitForAssertion(() =>
         {
-            Assert.Single(cut.FindAll(".sh-booking-opens-at"));
+            Assert.Single(cut.FindAll(".shd-note"));
             Assert.Contains("No classes are open for booking right now.", cut.Markup);
         });
     }
@@ -176,7 +186,7 @@ public sealed class StudioPublicHomePageTests : FlowOSTestContext
 
             cut.WaitForAssertion(() =>
             {
-                var text = cut.Find(".sh-booking-opens-at").TextContent;
+                var text = cut.Find(".shd-note").TextContent;
                 Assert.Contains("Відкриття", text);
                 Assert.Contains("запис на заняття", text);
                 Assert.Contains("28 серпня", text);
@@ -213,11 +223,12 @@ public sealed class StudioPublicHomePageTests : FlowOSTestContext
 
         cut.WaitForAssertion(() =>
         {
-            var cta = cut.Find("a.sh-cta");
-            Assert.Equal("Book a class", cta.TextContent.Trim());
-            // The schedule sheet (in the page, closed) carries its own chip to the same booking, so the page's row is the one that is not a chip.
-            Assert.Single(cut.FindAll($"a[href='/s/{Slug}/book/{slotId}']:not(.shs-chip)"));
-            Assert.Empty(cut.FindAll(".sh-booking-opens-at"));
+            var pill = cut.Find("a.pub-desk-book");
+            Assert.Equal($"/s/{Slug}/book/{slotId}", pill.GetAttribute("href"));
+            Assert.Equal("Book", pill.QuerySelector(".pub-desk-book-title")!.TextContent.Trim());
+            // The schedule sheet (in the page, closed) carries its own chip to the same booking; the desktop row is the one with this class.
+            Assert.Single(cut.FindAll($"a.shd-chip[href='/s/{Slug}/book/{slotId}']"));
+            Assert.Empty(cut.FindAll(".shd-note"));
         });
     }
 
@@ -310,32 +321,6 @@ public sealed class StudioPublicHomePageTests : FlowOSTestContext
         });
     }
 
-    // #6926 — the schedule card draws the teacher's face from the teachers the page already holds, matched on the roster
-    // instructor id. Three cards, one per branch: a linked teacher with a photo, a teacher with none, and a slot naming no
-    // instructor — so a card that shows the photo on every row, or on none, cannot pass.
-    [Fact]
-    public void ScheduleCard_ShowsTheTeachersPhoto_OnlyWhenThatTeacherHasOne()
-    {
-        var margo = new StudioPublicTeacher(Guid.NewGuid(), "Марго", Guid.NewGuid(), "/media/margo.jpg", null);
-        var olena = new StudioPublicTeacher(Guid.NewGuid(), "Олена", Guid.NewGuid(), null, null);
-        var withPhoto = Slot(Guid.NewGuid()) with { InstructorName = "Марго", InstructorId = margo.Id };
-        var withoutPhoto = Slot(Guid.NewGuid()) with { InstructorName = "Олена", InstructorId = olena.Id };
-        var noInstructor = Slot(Guid.NewGuid());
-
-        var cut = RenderPage(teachers: [margo, olena], slots: [withPhoto, withoutPhoto, noInstructor]);
-
-        cut.WaitForAssertion(() =>
-        {
-            var faces = cut.FindAll(".cls-teacher-face");
-            Assert.Equal(2, faces.Count);
-            var photo = faces.Single(f => f.QuerySelector("image") is not null);
-            Assert.Equal("/media/margo.jpg", photo.QuerySelector("image")!.GetAttribute("href"));
-            Assert.Equal("О", faces.Single(f => f.QuerySelector("image") is null).QuerySelector("text")!.TextContent);
-            // Control: all three cards rendered.
-            Assert.Equal(3, cut.FindAll(".cls-card").Count);
-        });
-    }
-
     // #3740 — Абонементи. Renders ONLY when there is at least one active plan (spec → Required states,
     // the #3416 trap): a studio with none may sell at the desk, or not at all, and the page cannot tell
     // which, so an empty catalog renders no heading and no empty message — same silent-absence rule
@@ -398,75 +383,163 @@ public sealed class StudioPublicHomePageTests : FlowOSTestContext
         });
     }
 
-    // #6825 (owner ruling 2026-10-02) — the schedule draws the classes-list card, so the fill is the shared dots plus
-    // «booked of capacity» on one line, never the free-text «залишилось місць» / «Місце: N / M» of the old row.
-    [Theory]
-    [InlineData(1, "9 of 10")]
-    [InlineData(4, "6 of 10")]
-    public void ScheduleCard_ShowsTheFillAsDotsAndBookedOfCapacity(int available, string ratio)
-    {
-        var cut = RenderPage(slots: [SlotWithSeats(Guid.NewGuid(), available)]);
+    // ── D36-S1 (board DeskSpacePublic) — the «Розклад» tab of the desktop frame ──
 
-        cut.WaitForAssertion(() => Assert.Equal(ratio, cut.Find(".cls-card .fef-fill .ffd-ratio").TextContent.Trim()));
-        Assert.Equal(6, cut.FindAll(".cls-card .fef-fill .ffd-dot").Count);
-        Assert.Empty(cut.FindAll(".pub-fd-seats"));
-    }
-
-    // The classes-list card warms at the same <= 2 threshold; above it the card stays calm (the control).
-    [Theory]
-    [InlineData(2, true)]
-    [InlineData(4, false)]
-    public void ScheduleCard_WarmsAtTheFillingUpThreshold(int available, bool urgent)
-    {
-        var cut = RenderPage(slots: [SlotWithSeats(Guid.NewGuid(), available)]);
-
-        cut.WaitForAssertion(() => Assert.NotEmpty(cut.FindAll(".cls-card")));
-        Assert.Equal(urgent, cut.FindAll(".cls-card--urgent").Count == 1);
-    }
-
-    // #6825 — a one-to-one session keeps its #6767 reading on the home schedule too: the type word, never six dots and «1 з 1».
+    // A row is «час · назва / хто · місця · ціна» and nothing the read does not carry: no hall, no waitlist.
     [Fact]
-    public void ScheduleCard_ForAnIndividualSession_ShowsNoDotsAndNoRatio()
+    public void DeskSchedule_RowSaysTimeTitleTeacherSeatsAndPrice()
     {
-        var individual = Slot(Guid.NewGuid()) with { EventType = "Individual" };
-        var cut = RenderPage(slots: [individual]);
+        var slot = Slot(Guid.NewGuid()) with { InstructorName = "Ірина Мельник", PriceKopecks = 30_000 };
 
-        cut.WaitForAssertion(() => Assert.NotEmpty(cut.FindAll(".cls-card .fef-individual")));
-        Assert.Empty(cut.FindAll(".cls-card .ffd-dot"));
-        Assert.Empty(cut.FindAll(".cls-card .ffd-ratio"));
+        var cut = RenderPage(slots: [slot]);
+
+        cut.WaitForAssertion(() =>
+        {
+            var row = cut.Find(".shd-row");
+            Assert.Equal("Ранкова практика", row.QuerySelector(".shd-class")!.TextContent.Trim());
+            Assert.Equal("Ірина Мельник", row.QuerySelector(".shd-who")!.TextContent.Trim());
+            Assert.Equal("4 spots", row.QuerySelector(".shd-seats")!.TextContent.Trim());
+            Assert.Equal("300\u00A0₴", row.QuerySelector(".shd-chip")!.TextContent.Trim());
+        });
     }
 
-    // #6910 — title, then the fact rows, as on the booking card; the day sits above the group because the card's
-    // start row carries the time and not the weekday (#6825).
+    // Three prices of the read: none (an ask), zero (free), an amount. «Записатися» is the unpriced chip, as on the phone's sheet.
+    [Theory]
+    [InlineData(null, "Book")]
+    [InlineData(0L, "free")]
+    public void DeskSchedule_TheChipSaysBookForAnUnpricedClass_AndFreeForAFreeOne(long? kopecks, string chip)
+    {
+        var cut = RenderPage(slots: [Slot(Guid.NewGuid()) with { PriceKopecks = kopecks }]);
+
+        cut.WaitForAssertion(() => Assert.Equal(chip, cut.Find(".shd-chip").TextContent.Trim()));
+    }
+
     [Fact]
-    public void ScheduleCard_RendersTitleBeforeTheFactRows_UnderADayLabel()
+    public void DeskSchedule_ARowWithoutATeacherNameStaysSilentOnThatLine()
+    {
+        var cut = RenderPage(slots: [Slot(Guid.NewGuid()) with { InstructorName = "Ірина Мельник" }, Slot(Guid.NewGuid())]);
+
+        cut.WaitForAssertion(() =>
+        {
+            Assert.Single(cut.FindAll(".shd-who"));
+            // Control: both rows rendered.
+            Assert.Equal(2, cut.FindAll(".shd-row").Count);
+        });
+    }
+
+    [Fact]
+    public void DeskSchedule_TheStripIsSevenDaysFromToday_AndTheChosenDayIsTheOnlyOneListed()
+    {
+        var chosen = StudioClock.Today.AddDays(2);
+        var cut = RenderPage(
+            navigateTo: $"/s/{Slug}?day={StudioScheduleDays.Iso(chosen)}",
+            slots: [SlotOnStudioDay(StudioClock.Today, 9, "Сьогоднішнє"), SlotOnStudioDay(chosen, 18, "Післязавтрашнє")]);
+
+        cut.WaitForAssertion(() => Assert.Equal(7, cut.FindAll(".shd-day").Count));
+        Assert.Equal("date", Assert.Single(cut.FindAll(".shd-day--on")).GetAttribute("aria-current"));
+        var listed = cut.Find(".shd-list").TextContent;
+        Assert.Contains("Післязавтрашнє", listed);
+        Assert.DoesNotContain("Сьогоднішнє", listed);
+    }
+
+    [Fact]
+    public void DeskSchedule_ADayWithNoClasses_SaysSo()
+    {
+        var cut = RenderPage(
+            navigateTo: $"/s/{Slug}?day={StudioScheduleDays.Iso(StudioClock.Today.AddDays(5))}",
+            slots: [SlotOnStudioDay(StudioClock.Today.AddDays(1), 9, "Є")]);
+
+        cut.WaitForAssertion(() => Assert.Equal("No classes on this day", cut.Find(".shd-empty").TextContent.Trim()));
+    }
+
+    // ── D36-S1 — the frame: the head, and the tabs of the BUILT sections only ──
+
+    [Fact]
+    public void DeskFrame_HeadCarriesTheKindTheCityTheNameAndTheStreet()
     {
         var cut = RenderPage(slots: [Slot(Guid.NewGuid())]);
 
         cut.WaitForAssertion(() =>
         {
-            var card = cut.Find(".cls-card");
-            Assert.True(
-                card.InnerHtml.IndexOf("cls-card-title", StringComparison.Ordinal)
-                < card.InnerHtml.IndexOf("fef-row", StringComparison.Ordinal));
-            Assert.Single(cut.FindAll(".sh-day-label"));
+            Assert.Equal("Demo Studio", cut.Find(".pub-desk-name").TextContent.Trim());
+            Assert.Equal("Studio · Київ", cut.Find(".pub-desk-eyebrow").TextContent.Replace("\u00A0", " ").Trim());
+            Assert.Equal("вул. Прикладна, 1", cut.Find(".pub-desk-sub").TextContent.Trim());
         });
     }
 
-    // #3745 — a gated schedule keeps the card (and its field order) and loses only the booking affordance.
     [Fact]
-    public void Gated_ScheduleCard_KeepsTheFieldOrder_AndOffersNoBookLink()
+    public void DeskFrame_ASpaceWithNothingElse_HasOnlyTheScheduleTab()
     {
-        var cut = RenderPage(isBookingOpen: false, bookingOpensAtUtc: DateTimeOffset.UtcNow.AddDays(5), slots: [Slot(Guid.NewGuid())]);
+        var cut = RenderPage(slots: [Slot(Guid.NewGuid())]);
 
         cut.WaitForAssertion(() =>
         {
-            var card = cut.Find(".cls-card");
-            Assert.True(
-                card.InnerHtml.IndexOf("cls-card-title", StringComparison.Ordinal)
-                < card.InnerHtml.IndexOf("fef-row", StringComparison.Ordinal));
-            Assert.Empty(cut.FindAll(".cls-book-btn"));
+            var tab = Assert.Single(cut.FindAll(".pub-desk-tab"));
+            Assert.Equal($"/s/{Slug}?tab=sched", tab.GetAttribute("href"));
+            Assert.Equal("page", tab.GetAttribute("aria-current"));
+            Assert.Equal("1", tab.QuerySelector(".pub-desk-tab-count")!.TextContent.Trim());
         });
+    }
+
+    [Fact]
+    public void DeskFrame_TabsAreOnlyOfBuiltSections_InTheBoardsOrder()
+    {
+        var teacher = new StudioPublicTeacher(Guid.NewGuid(), "Марія Бондар", null, null, "mariia-bondar");
+        var cut = RenderPage(about: "Простір для практики.", plans: [Plan(Guid.NewGuid())], teachers: [teacher], slots: [Slot(Guid.NewGuid())]);
+
+        cut.WaitForAssertion(() =>
+        {
+            var tabs = cut.FindAll(".pub-desk-tab");
+            Assert.Equal(["about", "sched", "plans", "teachers"], tabs.Select(t => t.GetAttribute("href")!.Split("tab=")[1]));
+            // Control: the pages tab is absent because there are no pages, not because a tab can never be absent.
+            Assert.Empty(cut.FindAll(".pub-desk-tab[href$='tab=pages']"));
+        });
+    }
+
+    [Fact]
+    public void DeskFrame_TheRequestedTabOpens()
+    {
+        var planId = Guid.NewGuid();
+        var cut = RenderPage(navigateTo: $"/s/{Slug}?tab=plans", plans: [Plan(planId)], slots: [Slot(Guid.NewGuid())]);
+
+        cut.WaitForAssertion(() =>
+        {
+            Assert.Equal("page", cut.Find(".pub-desk-tab[href$='tab=plans']").GetAttribute("aria-current"));
+            Assert.NotEmpty(cut.FindAll($".pub-desk-panel a[href='/s/{Slug}/buy/{planId}']"));
+            Assert.Empty(cut.FindAll(".shd-days"));
+        });
+    }
+
+    // A link to a section this studio does not have lands on the front door, not on an empty panel.
+    [Fact]
+    public void DeskFrame_AnUnknownTabFallsBackToTheSchedule()
+    {
+        var cut = RenderPage(navigateTo: $"/s/{Slug}?tab=teachers", plans: [Plan(Guid.NewGuid())], slots: [Slot(Guid.NewGuid())]);
+
+        cut.WaitForAssertion(() =>
+        {
+            Assert.Equal("page", cut.Find(".pub-desk-tab[href$='tab=sched']").GetAttribute("aria-current"));
+            Assert.NotEmpty(cut.FindAll(".shd-days"));
+        });
+    }
+
+    // «Про простір» holds what the place says about itself.
+    [Fact]
+    public void DeskFrame_TheAboutTab_CarriesTheText()
+    {
+        var cut = RenderPage(navigateTo: $"/s/{Slug}?tab=about", about: "Простір для практики.", slots: [Slot(Guid.NewGuid())]);
+
+        cut.WaitForAssertion(() => Assert.Equal("Простір для практики.", cut.Find(".pub-desk-panel .sh-about").TextContent.Trim()));
+    }
+
+    // The control of the test above: a space that says nothing has no such tab.
+    [Fact]
+    public void DeskFrame_ASpaceThatSaysNothingAboutItself_HasNoAboutTab()
+    {
+        var cut = RenderPage(slots: [Slot(Guid.NewGuid())]);
+
+        cut.WaitForAssertion(() => Assert.NotEmpty(cut.FindAll(".pub-desk-tab")));
+        Assert.Empty(cut.FindAll(".pub-desk-tab[href$='tab=about']"));
     }
 
     // ── #4903 / relocated to list level by #5594 (owner ruling 2026-09-14): the trial-offer mark ──
@@ -478,9 +551,9 @@ public sealed class StudioPublicHomePageTests : FlowOSTestContext
             trial: new TrialClassPolicyResult(Enabled: true, TrialPricingMode.Free, DiscountedPriceKopecks: null),
             slots: [Slot(Guid.NewGuid()), Slot(Guid.NewGuid())]);
 
-        cut.WaitForAssertion(() => Assert.Single(cut.FindAll(".sh-trial-line")));
+        cut.WaitForAssertion(() => Assert.Single(cut.FindAll(".shd-note")));
         Assert.Contains("First class free", cut.Markup);
-        Assert.Equal(2, cut.FindAll(".cls-card").Count);
+        Assert.Equal(2, cut.FindAll(".shd-row").Count);
     }
 
     [Fact]
@@ -490,7 +563,7 @@ public sealed class StudioPublicHomePageTests : FlowOSTestContext
             trial: new TrialClassPolicyResult(Enabled: true, TrialPricingMode.Discounted, DiscountedPriceKopecks: 20_000),
             slots: [Slot(Guid.NewGuid())]);
 
-        cut.WaitForAssertion(() => Assert.Single(cut.FindAll(".sh-trial-line")));
+        cut.WaitForAssertion(() => Assert.Single(cut.FindAll(".shd-note")));
         // #5594 — the amount, previously never shown anywhere on this mark.
         Assert.Contains("First class — 200\u00A0₴", cut.Markup);
     }
@@ -500,8 +573,8 @@ public sealed class StudioPublicHomePageTests : FlowOSTestContext
     {
         var cut = RenderPage(trial: TrialClassPolicyResult.Disabled, slots: [Slot(Guid.NewGuid())]);
 
-        cut.WaitForAssertion(() => Assert.Single(cut.FindAll(".cls-card")));
-        Assert.Empty(cut.FindAll(".sh-trial-line"));
+        cut.WaitForAssertion(() => Assert.Single(cut.FindAll(".shd-row")));
+        Assert.Empty(cut.FindAll(".shd-note"));
     }
 
     // Gated rows lose the booking affordance but stay informational — the trial line is informational
@@ -514,7 +587,7 @@ public sealed class StudioPublicHomePageTests : FlowOSTestContext
             trial: new TrialClassPolicyResult(Enabled: true, TrialPricingMode.Discounted, DiscountedPriceKopecks: 20_000),
             slots: [Slot(Guid.NewGuid())]);
 
-        cut.WaitForAssertion(() => Assert.Single(cut.FindAll(".cls-card")));
+        cut.WaitForAssertion(() => Assert.Single(cut.FindAll(".shd-row")));
         Assert.Contains("First class — 200\u00A0₴", cut.Markup);
     }
 
@@ -527,8 +600,8 @@ public sealed class StudioPublicHomePageTests : FlowOSTestContext
             trial: new TrialClassPolicyResult(Enabled: true, TrialPricingMode.Free, DiscountedPriceKopecks: null),
             slots: []);
 
-        cut.WaitForAssertion(() => Assert.Empty(cut.FindAll(".sh-cards")));
-        Assert.Empty(cut.FindAll(".sh-trial-line"));
+        cut.WaitForAssertion(() => Assert.NotEmpty(cut.FindAll(".shd-days")));
+        Assert.Empty(cut.FindAll(".shd-note"));
     }
 
     // ── #5447 — Про студію ──
@@ -538,23 +611,12 @@ public sealed class StudioPublicHomePageTests : FlowOSTestContext
     // when unset" is a claim about a selector that matches nothing anywhere.
 
     [Fact]
-    public void AboutText_RendersAsItsOwnRegion_AboveTheSchedule()
+    public void AboutText_RendersAsItsOwnRegion_OnThePhonePage()
     {
         var cut = RenderPage(about: "Простір для щоденної практики на Подолі.", slots: [Slot(Guid.NewGuid())]);
 
-        cut.WaitForAssertion(() =>
-        {
-            Assert.Equal("Простір для щоденної практики на Подолі.", cut.Find(".sh-about").TextContent.Trim());
-
-            // Reading order is the point of the region, not a detail of it: the studio says what it is
-            // after the CTA and before the page says when you can come. Asserted on position, because a
-            // region that renders in the wrong place still satisfies every "is it there" assertion.
-            var markup = cut.Markup;
-            Assert.True(markup.IndexOf("sh-cta", StringComparison.Ordinal)
-                < markup.IndexOf("sh-about", StringComparison.Ordinal));
-            Assert.True(markup.IndexOf("sh-about", StringComparison.Ordinal)
-                < markup.IndexOf("Ранкова практика", StringComparison.Ordinal));
-        });
+        // The desktop frame draws the text in its «Про простір» tab only (tested with the frame); the phone page reads it as a region.
+        cut.WaitForAssertion(() => Assert.Equal("Простір для щоденної практики на Подолі.", cut.Find(".sh-about").TextContent.Trim()));
     }
 
     [Fact]
@@ -568,7 +630,7 @@ public sealed class StudioPublicHomePageTests : FlowOSTestContext
             // No heading either — an empty "about us" announces a hole instead of filling one.
             Assert.DoesNotContain("Про студію", cut.Markup);
             // Control: the page itself rendered. Without this the assertions above pass for a blank page.
-            Assert.NotNull(cut.Find("a.sh-cta"));
+            Assert.NotNull(cut.Find(".pub-desk"));
         });
     }
 
@@ -603,15 +665,10 @@ public sealed class StudioPublicHomePageTests : FlowOSTestContext
             Assert.Equal("/media/hall-1.jpg", img.GetAttribute("src"));
             Assert.Equal("lazy", img.GetAttribute("loading"));
 
-            // Reading order: region 4, after Про студію (region 3) and before Розклад (region 5) —
-            // spec → Page regions. A region that renders in the wrong place still satisfies every
-            // "is it there" assertion, so position is asserted explicitly, the same discipline the
-            // About test above uses.
-            var markup = cut.Markup;
+            // Reading order on the phone page: the studio's own text, then the photographs (spec → Page regions).
+            var markup = cut.Find(".sh-shell").InnerHtml;
             Assert.True(markup.IndexOf("sh-about", StringComparison.Ordinal)
                 < markup.IndexOf("gallery-img", StringComparison.Ordinal));
-            Assert.True(markup.IndexOf("gallery-img", StringComparison.Ordinal)
-                < markup.IndexOf("Ранкова практика", StringComparison.Ordinal));
         });
     }
 
@@ -625,7 +682,7 @@ public sealed class StudioPublicHomePageTests : FlowOSTestContext
             Assert.Empty(cut.FindAll(".gallery"));
             Assert.Empty(cut.FindAll(".sh-gallery-wrap"));
             // Control: the page itself rendered. Without this the assertion above passes for a blank page.
-            Assert.NotNull(cut.Find("a.sh-cta"));
+            Assert.NotNull(cut.Find(".pub-desk"));
         });
     }
 
@@ -687,77 +744,39 @@ public sealed class StudioPublicHomePageTests : FlowOSTestContext
         });
     }
 
-    [Fact]
-    public void ARowWithATeacherName_ShowsIt_AndARowWithoutOneStaysSilent()
-    {
-        var named = Slot(Guid.NewGuid()) with { InstructorName = "Ірина Мельник" };
+    // ── #6926 — the map and the phone, in the desktop frame's «Про простір» tab ──
 
-        var cut = RenderPage(slots: [named, Slot(Guid.NewGuid())]);
+    [Fact]
+    public void MapAndCall_AreOneGroupOfKeys_InThatOrder_InTheAboutTab()
+    {
+        var cut = RenderPage(navigateTo: $"/s/{Slug}?tab=about", telephone: "+380671857885", mapUrl: "https://maps.example/studio", slots: [Slot(Guid.NewGuid())]);
 
         cut.WaitForAssertion(() =>
         {
-            var teacherLines = cut.FindAll(".cls-card-teacher");
-            Assert.Single(teacherLines);
-            Assert.Equal("Ірина Мельник", teacherLines[0].QuerySelector("span:last-child")!.TextContent.Trim());
-            // Control: both rows rendered.
-            Assert.Equal(2, cut.FindAll(".cls-card").Count);
-        });
-    }
-
-    // ── #6926 — the hero's action group and the trial badge's place ──
-
-    [Fact]
-    public void MapCallAndTheCta_AreOneGroupOfKeys_InThatOrder()
-    {
-        var cut = RenderPage(telephone: "+380671857885", mapUrl: "https://maps.example/studio", slots: [Slot(Guid.NewGuid())]);
-
-        cut.WaitForAssertion(() =>
-        {
-            var keys = cut.FindAll(".sh-actions > a.sh-act-key");
-            Assert.Equal(3, keys.Count);
+            var keys = cut.FindAll(".pub-desk-panel .sh-actions > a.sh-act-key");
+            Assert.Equal(2, keys.Count);
             Assert.Equal("https://maps.example/studio", keys[0].GetAttribute("href"));
             Assert.Equal("tel:+380671857885", keys[1].GetAttribute("href"));
-            Assert.Equal($"/s/{Slug}/classes", keys[2].GetAttribute("href"));
-            Assert.Empty(cut.FindAll(".sh-where a"));
         });
     }
 
     [Fact]
-    public void WithNeitherMapNorPhone_TheGroupIsTheCtaAlone_NotAnEmptyKey()
+    public void WithNeitherMapNorPhone_ThereIsNoGroup_AndNoAboutTab()
     {
         var cut = RenderPage(slots: [Slot(Guid.NewGuid())]);
 
-        cut.WaitForAssertion(() =>
-        {
-            var keys = cut.FindAll(".sh-actions > a.sh-act-key");
-            Assert.Single(keys);
-            Assert.Contains("sh-cta", keys[0].ClassList);
-            Assert.Empty(cut.FindAll("a.sh-map, a.sh-tel"));
-        });
+        cut.WaitForAssertion(() => Assert.NotEmpty(cut.FindAll(".pub-desk-tab")));
+        Assert.Empty(cut.FindAll(".sh-actions, a.sh-map, a.sh-tel"));
+        Assert.Empty(cut.FindAll(".pub-desk-tab[href$='tab=about']"));
     }
 
     [Fact]
-    public void TheTrialBadge_SharesTheScheduleHeadingsLine()
-    {
-        var cut = RenderPage(
-            trial: new TrialClassPolicyResult(Enabled: true, TrialPricingMode.Free, DiscountedPriceKopecks: null),
-            slots: [Slot(Guid.NewGuid())]);
-
-        cut.WaitForAssertion(() =>
-        {
-            var head = cut.Find(".sh-section-head");
-            Assert.NotNull(head.QuerySelector("h2.sh-section-title"));
-            Assert.NotNull(head.QuerySelector(".sh-trial-line"));
-        });
-    }
-
-    [Fact]
-    public void NoUpcomingSlots_ShowsNoTrialBadge_EvenWithAnOffer()
+    public void NoUpcomingSlots_ShowsNoTrialNote_EvenWithAnOffer()
     {
         var cut = RenderPage(trial: new TrialClassPolicyResult(Enabled: true, TrialPricingMode.Free, DiscountedPriceKopecks: null));
 
-        cut.WaitForAssertion(() => Assert.NotNull(cut.Find(".sh-section-head h2")));
-        Assert.Empty(cut.FindAll(".sh-trial-line"));
+        cut.WaitForAssertion(() => Assert.NotEmpty(cut.FindAll(".shd-days")));
+        Assert.Empty(cut.FindAll(".shd-note"));
     }
 
     // ── #7666 / D48-A6 — the «Умови» region ──
@@ -1007,6 +1026,103 @@ public sealed class StudioPublicHomePageTests : FlowOSTestContext
         Assert.Empty(cut.FindAll(".shs-layer[data-sheet='plans']"));
     }
 
+    // #8485 — the «Зали в оренду» sheet (board SpaceHalls) opens on `?sheet=halls`, only for a space that offers a hall, and its tile
+    // leads to it. The controls: without a hall there is neither a tile nor a sheet while the schedule sheet of the same page is there.
+    private static StudioPublicHall Hall(string name, ConfirmationMode mode = ConfirmationMode.Manual, int freeCancelHours = 24, string? photo = null) =>
+        new(Guid.NewGuid(), name, 14, 30_000, 40_000, mode, freeCancelHours, photo);
+
+    [Fact]
+    public void HallsSheet_IsNotThereForASpaceThatOffersNoHall()
+    {
+        var cut = RenderPage(navigateTo: $"/s/{Slug}?sheet=halls", slots: [Slot(Guid.NewGuid())]);
+
+        cut.WaitForAssertion(() => Assert.Single(cut.FindAll(".sh-shell")));
+        Assert.Single(cut.FindAll(".shs-layer[data-sheet='sched']"));
+        Assert.Empty(cut.FindAll(".shs-layer[data-sheet='halls']"));
+        Assert.DoesNotContain(cut.FindAll(".pub-hero-tile"), t => t.GetAttribute("href")!.EndsWith("sheet=halls", StringComparison.Ordinal));
+    }
+
+    [Fact]
+    public void HallsSheet_OpensOnTheQueryParameter_AndTheTileLeadsToIt()
+    {
+        var cut = RenderPage(navigateTo: $"/s/{Slug}?sheet=halls", halls: [Hall("Світлий зал")], slots: [Slot(Guid.NewGuid())]);
+
+        cut.WaitForAssertion(() => Assert.Single(cut.FindAll(".shs-layer[data-sheet='halls'][data-open='true']")));
+        Assert.Contains(cut.FindAll(".pub-hero-tile"), t => t.GetAttribute("href") == $"/s/{Slug}?sheet=halls");
+    }
+
+    [Fact]
+    public void HallsSheet_RowSaysNameSeatsEveningAndHourPrice_AndTheHourPriceLeadsToRenting()
+    {
+        var cut = RenderPage(navigateTo: $"/s/{Slug}?sheet=halls", halls: [Hall("Світлий зал")]);
+
+        cut.WaitForAssertion(() =>
+        {
+            var row = Assert.Single(cut.FindAll(".shh-row"));
+            Assert.Equal("Світлий зал", row.QuerySelector(".shh-name")!.TextContent.Trim());
+            Assert.Equal("14 seats · evening 400 ₴", row.QuerySelector(".shh-sub")!.TextContent.Trim());
+            var price = row.QuerySelector(".shh-price")!;
+            Assert.Equal("300 ₴/h", price.TextContent.Trim());
+            Assert.Equal("/practitioner/find-hall", price.GetAttribute("href"));
+        });
+    }
+
+    [Fact]
+    public void HallsSheet_PhotoIsTheHallsOwn_AndAHallWithoutOneDrawsTheEmptySwatch()
+    {
+        var cut = RenderPage(navigateTo: $"/s/{Slug}?sheet=halls", halls: [Hall("Світлий зал", photo: "/media/a.jpg"), Hall("Камерний зал")]);
+
+        cut.WaitForAssertion(() =>
+        {
+            Assert.Equal("/media/a.jpg", Assert.Single(cut.FindAll("img.shh-photo")).GetAttribute("src"));
+            Assert.Single(cut.FindAll("span.shh-photo--none"));
+        });
+    }
+
+    [Fact]
+    public void HallsSheet_SaysBesideTheSpaceNameThatThePlatformTakesNoCommission_AndTheOtherSheetsDoNot()
+    {
+        var cut = RenderPage(navigateTo: $"/s/{Slug}?sheet=halls", halls: [Hall("Світлий зал")], plans: [Plan(Guid.NewGuid())]);
+
+        cut.WaitForAssertion(() =>
+        {
+            Assert.Contains("no platform commission", cut.Find(".shs-layer[data-sheet='halls'] .shs-space").TextContent);
+            // Control: the plans sheet of the same page shows the space name without it.
+            Assert.DoesNotContain("commission", cut.Find(".shs-layer[data-sheet='plans'] .shs-space").TextContent);
+        });
+    }
+
+    [Fact]
+    public void HallsSheet_TermsAreStatedOnceWhenEveryHallSaysTheSame()
+    {
+        var cut = RenderPage(navigateTo: $"/s/{Slug}?sheet=halls", halls: [Hall("Світлий зал"), Hall("Камерний зал")]);
+
+        cut.WaitForAssertion(() =>
+        {
+            Assert.Equal(["by the host", "24 h ahead"], cut.FindAll(".shh-term-value").Select(v => v.TextContent.Trim()));
+            Assert.Equal(["Confirmation", "Free cancellation"], cut.FindAll(".shh-term-name").Select(v => v.TextContent.Trim()));
+        });
+    }
+
+    [Fact]
+    public void HallsSheet_ATermTheHallsDisagreeOnIsNotStated()
+    {
+        var differing = RenderPage(navigateTo: $"/s/{Slug}?sheet=halls", halls: [Hall("Світлий зал"), Hall("Камерний зал", ConfirmationMode.Auto, freeCancelHours: 24)]);
+
+        differing.WaitForAssertion(() =>
+        {
+            Assert.Equal(2, differing.FindAll(".shh-row").Count);
+            Assert.Equal(["24 h ahead"], differing.FindAll(".shh-term-value").Select(v => v.TextContent.Trim()));
+        });
+    }
+
+    [Fact]
+    public void HallsSheet_AnAutoModeSaysAutomatic_AndNoCancellationWindowStatesNoLine()
+    {
+        var auto = RenderPage(navigateTo: $"/s/{Slug}?sheet=halls", halls: [Hall("Світлий зал", ConfirmationMode.Auto, freeCancelHours: 0)]);
+        auto.WaitForAssertion(() => Assert.Equal(["automatic"], auto.FindAll(".shh-term-value").Select(v => v.TextContent.Trim())));
+    }
+
     // #8390 — the «Умови» sheet (board SpaceCond) opens on `?sheet=cond`, and only for a space that declared conditions; the
     // «Умови» tile opens it instead of jumping to the section below.
     [Fact]
@@ -1042,13 +1158,13 @@ public sealed class StudioPublicHomePageTests : FlowOSTestContext
         AvailableSlotDto[] slots, StudioPublicTeacher[] teachers, MembershipPlanDto[] plans, bool isBookingOpen, DateTimeOffset? bookingOpensAtUtc,
         string? logoRef = null, TrialClassPolicyResult? trial = null, string? about = null, string[]? galleryImages = null,
         StudioPublicTeacher[]? rentingTeachers = null, string? telephone = null, string? mapUrl = null,
-        StudioPublicConditions? conditions = null) : IStudioPublicHomeClient
+        StudioPublicConditions? conditions = null, StudioPublicHall[]? halls = null) : IStudioPublicHomeClient
     {
         public Task<StudioPublicHome?> GetAsync(string tenantSlug, CancellationToken cancellationToken)
             => Task.FromResult<StudioPublicHome?>(new StudioPublicHome(
                 "Demo Studio", tenantSlug, "вул. Прикладна, 1", "Київ", telephone, mapUrl,
                 slots, teachers, plans, isBookingOpen, bookingOpensAtUtc, logoRef, trial, about, galleryImages,
-                RentingTeachers: rentingTeachers, Conditions: conditions));
+                RentingTeachers: rentingTeachers, Conditions: conditions, Halls: halls));
     }
 
     private sealed class FakePublicContentClient : IPublicContentClient
@@ -1076,10 +1192,10 @@ public sealed class StudioPublicHomePageTests : FlowOSTestContext
         {
             // Control: the slot exists at all, so "no img" below is a statement about the slot's
             // CONTENTS and not about a hero that failed to render.
-            Assert.Single(cut.FindAll(".sh-mark"));
+            Assert.Single(cut.FindAll(".pub-desk-mark"));
             // Two words, two initials — StudioInitials' existing rule, unchanged by #4086.
-            Assert.Equal("DS", cut.Find(".sh-mark-initial").TextContent);
-            Assert.Empty(cut.FindAll(".sh-mark-img"));
+            Assert.Equal("DS", cut.Find(".pub-desk-mark").TextContent.Trim());
+            Assert.Empty(cut.FindAll(".pub-desk-mark-img"));
         });
     }
 
@@ -1090,11 +1206,11 @@ public sealed class StudioPublicHomePageTests : FlowOSTestContext
 
         cut.WaitForAssertion(() =>
         {
-            var img = cut.Find(".sh-mark-img");
+            var img = cut.Find(".pub-desk-mark-img");
             // The ref is an opaque key; the page owns composing the /media/ prefix.
             Assert.Equal("/media/t.9f2c.a71b", img.GetAttribute("src"));
             // The fallback must be GONE, not merely covered — control for the assertion above.
-            Assert.Empty(cut.FindAll(".sh-mark-initial"));
+            Assert.Empty(cut.Find(".pub-desk-mark").TextContent.Trim());
         });
     }
 
@@ -1107,10 +1223,10 @@ public sealed class StudioPublicHomePageTests : FlowOSTestContext
 
         cut.WaitForAssertion(() =>
         {
-            var mark = cut.Find(".sh-mark");
+            var mark = cut.Find(".pub-desk-mark");
             Assert.Equal("true", mark.GetAttribute("aria-hidden"));
             Assert.Empty(mark.QuerySelectorAll("a"));
-            Assert.Equal(string.Empty, cut.Find(".sh-mark-img").GetAttribute("alt"));
+            Assert.Equal(string.Empty, cut.Find(".pub-desk-mark-img").GetAttribute("alt"));
         });
     }
 }

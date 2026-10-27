@@ -1190,6 +1190,54 @@ public sealed class PractitionerDirectoryPageTests : FlowOSTestContext
 
     // ---- #6720 — phone-only filter toggle, per-feed epilogue -------------------------------------
 
+    // #8389 — the totals of the switcher (board: «Викладачі 171», «Простори 77»), read for the city alone.
+    [Fact]
+    public void Switcher_ShowsTheTotalOfEachList()
+    {
+        _discover.Results = [Result("Olena Kravets", "olena-kravets", ("Vinyasa", "Wood")), Result("Ivan Petrenko", "ivan-petrenko", ("Hatha", "Fire"))];
+        _studios.Items = [new StudioDirectoryListItemDto("Sunrise Yoga Studio", "sunrise-yoga", "Kyiv")];
+
+        var cut = RenderAll();
+
+        cut.WaitForAssertion(() =>
+        {
+            var tabs = cut.FindAll(".pd-tab").Select(t => t.TextContent.Trim()).ToList();
+            Assert.Equal(["All", "Instructors2", "Spaces1"], tabs, StringComparer.Ordinal);
+        });
+    }
+
+    [Fact]
+    public void Switcher_DrawsNoNumber_WhenAChipNarrowsTheWindow_OrTheReadFails()
+    {
+        _discover.Results = [Result("Olena Kravets", "olena-kravets", ("Vinyasa", "Wood"))];
+        Navigation.NavigateTo("/practitioners?online=1");
+
+        var chipped = Render<PractitionerDirectoryPage>();
+        chipped.WaitForAssertion(() => Assert.NotEmpty(chipped.FindAll(".pd-tab")));
+        Assert.Empty(chipped.FindAll(".pd-tab-count"));
+
+        _discover.Throws = new InvalidOperationException("practitioner.search_unavailable");
+        Navigation.NavigateTo("/practitioners");
+
+        var failed = Render<PractitionerDirectoryPage>();
+        failed.WaitForAssertion(() => Assert.NotEmpty(failed.FindAll(".pd-tab")));
+        Assert.Empty(failed.FindAll(".pd-tab-count"));
+    }
+
+    // PractitionersPhone: the chips are the row under the switcher and the toggle sits below it, so a collapsed
+    // bar still has its chips on screen (CSS hides only the other controls).
+    [Fact]
+    public void FilterToggle_SitsBelowTheBar_SoTheChipRowComesFirst()
+    {
+        _discover.Results = [Result("Olena Kravets", "olena-kravets", ("Vinyasa", "Wood"))];
+
+        var cut = RenderPage();
+        cut.WaitForAssertion(() => Assert.Single(PractitionerRows(cut)));
+
+        Assert.NotEmpty(cut.FindAll(".pd-filterbar .pd-chips .pd-chip"));
+        Assert.Contains("pd-filters-toggle", cut.Find(".pd-filterbar").NextElementSibling!.ClassName);
+    }
+
     // Collapsed is the default on EVERY load (spec → Filters collapse on a phone); whether that hides
     // anything is CSS's call (max-width: 640px), so what is asserted here is the state the CSS reads.
     [Fact]
@@ -1611,6 +1659,9 @@ public sealed class PractitionerDirectoryPageTests : FlowOSTestContext
         public Task<IReadOnlyList<SpaceSearchResultDto>> SearchSpacesAsync(
             IReadOnlyList<string>? disciplineNames, CancellationToken ct)
             => throw new NotSupportedException();
+
+        public Task<int> CountPractitionersAsync(string? locality, CancellationToken ct)
+            => Throws is not null ? throw Throws : Task.FromResult(Results.Count);
     }
 
     private sealed class FakeStudioDirectoryClient : IPublicStudioDirectoryClient
@@ -1641,6 +1692,9 @@ public sealed class PractitionerDirectoryPageTests : FlowOSTestContext
 
         public Task<IReadOnlyList<string>> GetListableLocalitiesAsync(CancellationToken cancellationToken)
             => Task.FromResult(Localities);
+
+        public Task<int> CountListableStudiosAsync(string? addressLocality, CancellationToken cancellationToken)
+            => Throws is not null ? throw Throws : Task.FromResult(Items.Count);
 
         public Task<IReadOnlyList<TenantId>> GetListableTenantIdsAsync(string addressLocality, CancellationToken cancellationToken)
             => throw new NotSupportedException();

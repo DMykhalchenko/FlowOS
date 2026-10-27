@@ -44,7 +44,7 @@ public sealed class ReassignAttendanceParticipantSubjectsOnMergeHandler
         {
             // Both identities independently checked into the SAME still-open roster — a per-row
             // conflict, skipped rather than blocking every other occurrence in this step (DEC-137 §6).
-            if (occurrence.Parts.Any(p => p.Subject == survivorSubject))
+            if (occurrence.Parts.Any(p => p.Subject == retiredSubject) && occurrence.Parts.Any(p => p.Subject == survivorSubject))
                 continue;
 
             occurrence.ReassignParticipantSubject(retiredSubject, survivorSubject);
