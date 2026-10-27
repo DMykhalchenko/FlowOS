@@ -433,6 +433,12 @@ public sealed class PlatformDbContext : IdentityDbContext<
             b.Property(c => c.ConsumedAtUtc).HasColumnName("consumed_at_utc");
             b.Property(c => c.AttemptCount).HasColumnName("attempt_count");
 
+            // #8829 / ADR-0029 — xmin-backed optimistic concurrency. Verify does AttemptCount++ on an in-memory copy and saves; with no row
+            // version, N parallel guesses each loaded the same count, each added one and the last write won, so a burst of N requests tested
+            // N codes for ONE counted attempt (measured: 20 parallel wrong guesses, ceiling 5, stored count 4-5). The shadow property
+            // redirects EF's row-version check to Postgres's own `xmin` (no real column): the loser's save is refused and it re-reads.
+            b.Property<uint>("Version").HasColumnName("xmin").IsRowVersion();
+
             // FindLatestAsync filters by (Phone, Purpose) and orders by CreatedAtUtc DESC — the one
             // query this table exists to serve (#5413 added Purpose to the key so two flows can hold
             // independent live codes for the same phone number).

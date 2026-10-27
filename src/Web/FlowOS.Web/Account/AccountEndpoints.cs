@@ -2733,6 +2733,9 @@ public static class AccountEndpoints
         "auth.phone_otp_expired" => "otp_expired",
         "auth.phone_otp_attempts_exceeded" => "otp_attempts_exceeded",
         "auth.phone_otp_incorrect" => "otp_incorrect",
+        // #8829 — two requests raced for one code twice in a row; this one's guess was not counted and not accepted, so the person types it
+        // again. Never «accepted», and never a fact about the code.
+        "auth.phone_otp_conflict" => "otp_incorrect",
         _ => "otp_send_failed",
     };
 

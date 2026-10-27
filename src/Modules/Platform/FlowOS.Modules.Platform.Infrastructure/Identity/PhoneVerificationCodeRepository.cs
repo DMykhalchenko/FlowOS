@@ -32,6 +32,20 @@ public sealed class PhoneVerificationCodeRepository : IPhoneVerificationCodeRepo
             .ThenByDescending(c => c.Id)
             .FirstOrDefaultAsync(cancellationToken);
 
-    public Task SaveChangesAsync(CancellationToken cancellationToken) =>
-        _context.SaveChangesAsync(cancellationToken);
+    // #8829 — the loser of a race on one code row is refused by its row version. Only the rejected entities are detached (this context
+    // is the whole identity store and a request may hold a user it still needs), so the retry reads the winner's count.
+    public async Task SaveChangesAsync(CancellationToken cancellationToken)
+    {
+        try
+        {
+            await _context.SaveChangesAsync(cancellationToken).ConfigureAwait(false);
+        }
+        catch (DbUpdateConcurrencyException ex)
+        {
+            foreach (var entry in ex.Entries)
+                entry.State = EntityState.Detached;
+
+            throw new InvalidOperationException(PhoneOtpConflict.Code);
+        }
+    }
 }
