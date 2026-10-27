@@ -31,6 +31,10 @@ export function centreNow(drum) {
     scroller.scrollTo({ top: Math.max(0, top), behavior: 'auto' });
 }
 
+export function scrollToTop() {
+    document.querySelector('main.flow-content')?.scrollTo({ top: 0, behavior: 'auto' });
+}
+
 // The drum scrolls inside main.flow-content, not the document (app.css: the page itself never
 // scrolls). Walk up to whichever ancestor actually owns the overflow — FlowMasterDetail nesting
 // means the drum's depth below it is not fixed.

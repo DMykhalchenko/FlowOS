@@ -49,6 +49,20 @@ public sealed class FlowDockMenuTests : FlowOSTestContext
         Assert.Equal("page", CalendarKey(cut).GetAttribute("aria-current"));
     }
 
+    // #8851 — a tap on «Актуальне» while the bare feed is already open has nothing to navigate to: it scrolls to the top (D52-R14).
+    [Fact]
+    public void Pressing_Actual_OnTheOpenFeed_ScrollsToTheTop()
+    {
+        var module = JSInterop.SetupModule($"./js/feed-focus.js?v={FlowOS.Web.AssetVersion.Current}");
+        module.SetupVoid("scrollToTop");
+        Services.GetRequiredService<NavigationManager>().NavigateTo("me/feed");
+        var cut = Render<FlowDock>();
+
+        cut.Find("a.dk-key[href='/me/feed']").Click();
+
+        cut.WaitForAssertion(() => module.VerifyInvoke("scrollToTop"));
+    }
+
     [Fact]
     public void WhileAFlowSheetIsUp_MenuIsDisabled_AndCannotStackTheLauncherOverIt()
     {
