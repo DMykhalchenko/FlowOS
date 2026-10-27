@@ -1,0 +1,81 @@
+# Aggregate roots with no concurrency token (ADR-0029 / DEC-383, decision 6). A RATCHET: it may only shrink. An aggregate that gains a row
+# version must leave this file (the guard says so); a new unprotected aggregate must not join it without naming the constraint or lock
+# that holds its invariant in the second column.
+#
+# Where the second column names a mechanism, ADR-0029's place-to-mechanism table classified it. Where it says "unclassified", the
+# aggregate was measured as having no token and nobody has yet said what holds its invariant - that is the debt this list makes visible,
+# not a finding that it is unsafe. Format: <DbContext>.<Aggregate><TAB><reason>.
+AttendanceDbContext.AttendanceRecord	unclassified - no token, no mechanism named yet
+BookingDbContext.Booking	held by unique indexes ux_bookings_active_client_slot / ux_bookings_active_actor_slot and the slot-capacity advisory lock (ADR-0029 rows 2-3)
+BookingDbContext.WaitlistEntry	held by unique indexes on queued client, position and promotion (ADR-0029 row 4)
+ComplianceDbContext.ContactDisclosure	unclassified - no token, no mechanism named yet
+ComplianceDbContext.PlatformContactDisclosure	unclassified - no token, no mechanism named yet
+ContentHubDbContext.ContentPage	unclassified - no token, no mechanism named yet
+ContentHubPlatformDbContext.LegalDocument	unclassified - no token, no mechanism named yet
+ContentHubPlatformDbContext.PlatformContentPage	unclassified - no token, no mechanism named yet
+ConversationsDbContext.Conversation	unclassified - no token, no mechanism named yet
+ConversationsDbContext.Message	unclassified - no token, no mechanism named yet
+ConversationsDbContext.UserMessageTemplate	unclassified - no token, no mechanism named yet
+CrmDbContext.Client	unclassified - no token, no mechanism named yet
+CrmDbContext.ClientInvitation	unclassified - no token, no mechanism named yet
+GamificationDbContext.Achievement	held by a NULLS NOT DISTINCT unique key; the 23505 translation is this layer (ADR-0029 row 10)
+GamificationDbContext.PointTransaction	held by a NULLS NOT DISTINCT unique key; the 23505 translation is this layer (ADR-0029 row 10)
+GamificationDbContext.RewardGrant	held by a NULLS NOT DISTINCT unique key; the 23505 translation is this layer (ADR-0029 row 10)
+GamificationDbContext.RewardRule	unclassified - no token, no mechanism named yet
+IntegrationsDbContext.ExternalAccount	unclassified - no token, no mechanism named yet
+IntegrationsDbContext.TenantFeedToken	unclassified - no token, no mechanism named yet
+IntegrationsDbContext.TenantIntegration	unclassified - no token, no mechanism named yet
+LearningPathsDbContext.Enrollment	unclassified - no token, no mechanism named yet
+LearningPathsDbContext.LearningPath	unclassified - no token, no mechanism named yet
+LeasingDbContext.HallRentalRequest	held by the hall-window lock (ADR-0029 rows 7-8)
+LeasingDbContext.HostLease	unclassified - no token, no mechanism named yet
+LeasingDbContext.RentCharge	unclassified - no token, no mechanism named yet
+LeasingDbContext.RentalTerms	held by the rentable-halls advisory lock (ADR-0029 row 9)
+MembershipsDbContext.MembershipPlan	unclassified - no token, no mechanism named yet
+MembershipsDbContext.MembershipPurchase	grant-once by unique index, owed by #8679 (ADR-0029 row 5b)
+MessengerDbContext.MessengerIdentityBinding	unclassified - no token, no mechanism named yet
+MessengerDbContext.MessengerPageConnection	unclassified - no token, no mechanism named yet
+NotificationsDbContext.ActionItem	held by a NULLS NOT DISTINCT unique key (ADR-0029 row 10)
+NotificationsDbContext.NotificationPreference	unclassified - no token, no mechanism named yet
+NotificationsDbContext.NotificationRequest	held by NULLS NOT DISTINCT unique keys (ADR-0029 row 10)
+NotificationsDbContext.PlatformDigestPreference	unclassified - no token, no mechanism named yet
+NotificationsDbContext.PlatformNotificationPreference	unclassified - no token, no mechanism named yet
+NotificationsDbContext.PlatformQuietHours	unclassified - no token, no mechanism named yet
+NotificationsDbContext.PushSubscription	unclassified - no token, no mechanism named yet
+NotificationsDbContext.TenantNotificationDefaults	unclassified - no token, no mechanism named yet
+PaymentsDbContext.Order	held by the order-subject advisory lock (ADR-0029 row 9)
+PaymentsDbContext.PaymentProviderConnection	unclassified - no token, no mechanism named yet
+PaymentsDbContext.StoredPaymentMethod	unclassified - no token, no mechanism named yet
+PaymentsDbContext.TenantTrialPolicy	unclassified - no token, no mechanism named yet
+PlatformDbContext.AccountMerge	unclassified - no token, no mechanism named yet
+PlatformDbContext.BillingPaymentMethod	unclassified - no token, no mechanism named yet
+PlatformDbContext.ConversionLead	unclassified - no token, no mechanism named yet
+PlatformDbContext.DocumentSigningRequest	unclassified - no token, no mechanism named yet
+PlatformDbContext.PlaceCharacteristics	unclassified - no token, no mechanism named yet
+PlatformDbContext.PrivacyRequest	unclassified - no token, no mechanism named yet
+PlatformDbContext.ReleasePublication	unclassified - no token, no mechanism named yet
+PlatformDbContext.Subscription	unclassified - no token, no mechanism named yet
+PlatformDbContext.Tenant	unclassified - no token, no mechanism named yet
+PractitionerDbContext.DisciplineMastery	unclassified - no token, no mechanism named yet
+PractitionerDbContext.HostFacetActivation	unclassified - no token, no mechanism named yet
+PractitionerDbContext.PractitionerFeedToken	unclassified - no token, no mechanism named yet
+PractitionerDbContext.PractitionerIntegration	unclassified - no token, no mechanism named yet
+PractitionerDbContext.PractitionerProfile	unclassified - no token, no mechanism named yet
+PractitionerDbContext.StudioCollaboration	unclassified - no token, no mechanism named yet
+PractitionerDbContext.TrustLedger	unclassified - no token, no mechanism named yet
+RelationshipsDbContext.FollowBlock	unclassified - no token, no mechanism named yet
+RelationshipsDbContext.FollowEdge	unclassified - no token, no mechanism named yet
+RelationshipsDbContext.StudentProfile	unclassified - no token, no mechanism named yet
+RelationshipsDbContext.TeacherClientAct	unclassified - no token, no mechanism named yet
+RelationshipsDbContext.TeacherClientProfile	unclassified - no token, no mechanism named yet
+RelationshipsDbContext.TeacherStudentEdge	unclassified - no token, no mechanism named yet
+RelationshipsDbContext.TeacherStudentInvitation	unclassified - no token, no mechanism named yet
+SchedulingDbContext.Hall	unclassified - no token, no mechanism named yet
+SchedulingDbContext.PractitionerAvailability	unclassified - no token, no mechanism named yet
+SchedulingDbContext.ScheduleSlot	held by the hall/instructor exclusion constraints and the hall-window lock (ADR-0029 rows 6-8)
+SchedulingDbContext.SlotHostingRequest	unclassified - no token, no mechanism named yet
+SchedulingDbContext.StudioInstructor	unclassified - no token, no mechanism named yet
+ShopDbContext.Order	unclassified - no token, no mechanism named yet
+ShopDbContext.Product	unclassified - no token, no mechanism named yet
+TelegramDbContext.TelegramAnnouncementChannel	unclassified - no token, no mechanism named yet
+TelegramDbContext.TelegramIdentityBinding	unclassified - no token, no mechanism named yet

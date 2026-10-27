@@ -18,17 +18,18 @@ public sealed class UnlockAchievementHandler
 
     public UnlockAchievementHandler(IAchievementRepository repository) => _repository = repository;
 
-    public async Task<AchievementDto> HandleAsync(UnlockAchievementCommand command, CancellationToken cancellationToken)
-    {
-        var existing = await _repository.FindAsync(command.TenantId, command.Subject, command.Type, cancellationToken).ConfigureAwait(false);
-        if (existing is null)
+    public Task<AchievementDto> HandleAsync(UnlockAchievementCommand command, CancellationToken cancellationToken)
+        => GamificationConflict.RunAsync(async () =>
         {
-            existing = Achievement.Create(command.TenantId, command.Subject, command.Type);
-            await _repository.AddAsync(existing, cancellationToken).ConfigureAwait(false);
-        }
+            var existing = await _repository.FindAsync(command.TenantId, command.Subject, command.Type, cancellationToken).ConfigureAwait(false);
+            if (existing is null)
+            {
+                existing = Achievement.Create(command.TenantId, command.Subject, command.Type);
+                await _repository.AddAsync(existing, cancellationToken).ConfigureAwait(false);
+            }
 
-        existing.Unlock(command.TriggerRef, DateTimeOffset.UtcNow);
-        await _repository.SaveChangesAsync(cancellationToken).ConfigureAwait(false);
-        return AchievementDto.From(existing);
-    }
+            existing.Unlock(command.TriggerRef, DateTimeOffset.UtcNow);
+            await _repository.SaveChangesAsync(cancellationToken).ConfigureAwait(false);
+            return AchievementDto.From(existing);
+        });
 }
