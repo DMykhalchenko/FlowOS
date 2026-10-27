@@ -46,8 +46,8 @@
     }
   </style>
 <meta charset="utf-8">
-<!-- FlowOS redesign board · RATIFIED BY THE OWNER via PR #8830 · feed cell, «Прочитати все» as an assist row, dark; based on FeedNarrowedDark -->
-<title>Стрічка — «Прочитати все», темна тема</title>
+<!-- FlowOS redesign board · RATIFIED BY THE OWNER via PR #8837 · a titled feed cell, «Позначити все прочитаним» at the right of the title line, dark; based on ActualDark, InboxDark -->
+<title>Актуальне — «Позначити все прочитаним», темна тема</title>
 <style>x-dc{display:none!important}</style>
 <link rel="preconnect" href="https://fonts.googleapis.com"><link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,500;0,600;1,500&amp;family=Golos+Text:wght@400;500;600;700&amp;display=swap" rel="stylesheet"><style>body{margin:0}</style><style>body{margin:0}</style></head>
 <body>
@@ -61,7 +61,7 @@
       
       <span style="flex: 1 1 0%;"></span>
       <button aria-label="Вхідні, 3 нових" style="position: relative; width: 44px; height: 44px; border: 0px; background: transparent; color: rgb(236, 228, 212); display: flex; align-items: center; justify-content: center;"><svg width="21" height="21" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round" aria-hidden="true"><path d="M6 16.5v-5a6 6 0 0 1 12 0v5l1.5 2h-15z"></path><path d="M10 20.5a2 2 0 0 0 4 0"></path></svg><span style="position: absolute; top: 6px; right: 5px; min-width: 16px; height: 16px; border-radius: 8px; background: rgb(159, 187, 124); color: rgb(44, 41, 35); font-size: 10px; font-weight: 700; display: flex; align-items: center; justify-content: center;">3</span></button>
-      <a href="Profile.html" aria-label="Профіль" aria-current="false" style="width: 44px; height: 44px; display: flex; align-items: center; justify-content: center; text-decoration: none; color: rgb(236, 228, 212);"><span aria-hidden="true" style="width: 30px; height: 30px; border-radius: 15px; border: 1.5px solid rgba(236, 228, 212, 0.42); background: rgb(44, 41, 35); box-sizing: border-box; display: flex; align-items: center; justify-content: center; font-size: 12px; font-weight: 700;"><span class="sc-interp">О</span></span></a>
+      <a href="Profile.html" aria-label="Профіль" aria-current="false" style="width: 44px; height: 44px; display: flex; align-items: center; justify-content: center; text-decoration: none; color: rgb(236, 228, 212);"><span aria-hidden="true" style="width: 30px; height: 30px; border-radius: 15px; border: 1.5px solid rgba(236, 228, 212, 0.42); background: rgb(44, 41, 35); box-sizing: border-box; display: flex; align-items: center; justify-content: center; font-size: 12px; font-weight: 700;">О</span></a>
     </header>
     
   
@@ -70,176 +70,215 @@
 
     
     
-      <div style="display: flex; flex-direction: column; height: 100%;">
-        <a href="Menu.html" style="flex-shrink: 0; display: flex; align-items: center; justify-content: center; gap: 8px; height: 34px; padding-top: 6px; text-decoration: none; color: rgb(161, 151, 138); font-size: 11px; font-weight: 700; letter-spacing: 0.12em; text-transform: uppercase;"><span style="width: 20px; height: 20px; border-radius: 6px; background: rgb(44, 41, 35); border: 1px solid rgba(236, 228, 212, 0.14); box-sizing: border-box; display: flex; align-items: center; justify-content: center; font-size: 8px; letter-spacing: 0px; color: rgb(236, 228, 212);">ПД</span>Простір Дихання</a>
-        <nav aria-label="Стрічки" style="flex-shrink: 0; display: flex; align-items: center; justify-content: center; gap: 28px; height: 40px; border-bottom: 1px solid rgba(236, 228, 212, 0.14);">
-          <a href="#" style="font-size: 13px; font-weight: 600; color: rgb(161, 151, 138); text-decoration: none;">Оплати</a>
-          <a href="#" aria-current="page" style="font-size: 16px; font-weight: 700; color: rgb(236, 228, 212); text-decoration: none;">Розклад <span style="color: rgb(226, 150, 128);">3</span></a>
-          <a href="#" style="font-size: 13px; font-weight: 600; color: rgb(161, 151, 138); text-decoration: none;">Абонементи</a>
-        </nav>
+
+    
+    
+
+    
+    
+
+    
+    
+
+    
+    
+
+    
+    
+
+    
+    
+
+    
+    
+
+    
+    
+
+    
+    
+    
+
+    
+
+    
+
+    
+
+    
+
+    
+
+    
+
+    
+
+    
+
+    
+
+    
+
+    
+    
+
+    
+
+    
+
+    
+
+    
+
+    
+
+    
+
+    
+
+    
+
+    
+
+    
+
+    
+
+    
+
+    
+    
+
+    
+    
+
+    
+    
+    
+    
+    
+    
+    
+    
+
+    
+    
+
+    
+    
+    
+
+    
+    
+
+    
+    
+
+    
+    
+
+    
+    
+    
+
+    
+    
+
+    
+    
+
+    
+    
+
+    
+    
+      <div style="position: relative; height: 100%; overflow: hidden; padding: 14px 16px 0px; box-sizing: border-box;">
+        <div style="display: flex; align-items: baseline; justify-content: space-between; gap: 16px;"><h1 style="margin: 0px; font-family: &quot;Cormorant Garamond&quot;, Georgia, serif; font-weight: 600; font-size: 24px; line-height: 1.1;">Актуальне</h1><button style="height: 40px; padding: 0px; border: 0px; background: transparent; font-family: inherit; font-size: 13px; font-weight: 600; color: rgb(179, 205, 145); white-space: nowrap;">Позначити все прочитаним</button></div>
         
         
-          <div style="position: relative; flex: 1 1 0%; min-height: 0px; overflow: hidden; padding: 0px 16px;">
-          <a href="#" aria-label="Позначити все прочитаним" style="display: flex; align-items: center; gap: 14px; padding: 4px 0px 12px; color: rgb(179, 205, 145); text-decoration: none; font-size: 16px; border-bottom: 1px solid rgba(236, 228, 212, 0.14);"><span style="width: 40px; height: 40px; border-radius: 20px; border: 1px solid rgb(159, 187, 124); box-sizing: border-box; display: flex; align-items: center; justify-content: center;"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7.5"></path></svg></span><span style="flex: 1 1 0%; min-width: 0px;">Прочитати все</span><span style="font-size: 14px; font-weight: 600; color: rgb(226, 150, 128); font-variant-numeric: tabular-nums;">3</span></a>
-          <a href="#" style="display: flex; align-items: center; gap: 14px; padding: 4px 0px 12px; color: rgb(179, 205, 145); text-decoration: none; font-size: 16px; border-bottom: 1px solid rgba(236, 228, 212, 0.14);">
-            <span style="width: 40px; height: 40px; border-radius: 20px; border: 1px solid rgb(159, 187, 124); box-sizing: border-box; display: flex; align-items: center; justify-content: center;"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true"><path d="M12 5v14M5 12h14"></path></svg></span>Створити заняття</a>
-          
-            <div style="display: flex; align-items: baseline; justify-content: space-between; padding: 16px 0px 7px; border-bottom: 1px solid rgba(236, 228, 212, 0.42);">
-              <span style="font-size: 13px; font-weight: 700;"><span class="sc-interp">Сьогодні</span></span>
-              <span style="font-size: 12px; color: rgb(161, 151, 138);"><span class="sc-interp">пн, 12 жовтня</span></span>
-            </div>
+        
+        <div style="margin: 18px 0px 0px; padding-bottom: 7px; border-bottom: 1px solid rgba(236, 228, 212, 0.42); display: flex; justify-content: space-between; align-items: baseline;"><span style="font-size: 13px; font-weight: 700;">Потребує дії</span><span style="font-size: 12px; color: rgb(161, 151, 138);">3</span></div>
+        
+          <div style="display: flex; align-items: center; gap: 12px; min-height: 56px; padding: 6px 0px; border-bottom: 1px solid rgba(236, 228, 212, 0.14); box-sizing: border-box;">
+            <span style="position: relative; width: 36px; height: 36px; border-radius: 18px; border: 1.5px solid rgb(227, 154, 124); box-sizing: border-box; color: rgb(227, 154, 124); display: flex; align-items: center; justify-content: center; font-size: 13px; font-weight: 700; flex-shrink: 0;">✓</span>
+            <span style="flex: 1 1 0%; min-width: 0px; display: flex; align-items: baseline; gap: 8px;"><span style="flex-shrink: 0; font-size: 15px; font-weight: 600; font-variant-numeric: tabular-nums; color: rgb(236, 228, 212);">08:00</span><span style="min-width: 0px; font-size: 15px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis;">Ранкова хатха</span></span>
+            <a href="Attend.html" style="flex-shrink: 0; height: 36px; padding: 0px 14px; border-radius: 18px; background: rgba(159, 187, 124, 0.24); border: 1px solid rgba(159, 187, 124, 0.62); box-sizing: border-box; display: flex; align-items: center; font-size: 13px; font-weight: 700; color: rgb(179, 205, 145); text-decoration: none; white-space: nowrap;">Відмітити</a>
             
-              <div style="position: relative; overflow: hidden; border-bottom: 1px solid rgba(236, 228, 212, 0.14);">
+          </div>
+        
+          <div style="display: flex; align-items: center; gap: 12px; min-height: 56px; padding: 6px 0px; border-bottom: 1px solid rgba(236, 228, 212, 0.14); box-sizing: border-box;">
+            <span style="position: relative; width: 36px; height: 36px; border-radius: 18px; border: 1.5px solid rgb(179, 205, 145); box-sizing: border-box; color: rgb(179, 205, 145); display: flex; align-items: center; justify-content: center; font-size: 13px; font-weight: 700; flex-shrink: 0;">+1</span>
+            <span style="flex: 1 1 0%; min-width: 0px; display: flex; align-items: baseline; gap: 8px;"><span style="flex-shrink: 0; font-size: 15px; font-weight: 600; font-variant-numeric: tabular-nums; color: rgb(236, 228, 212);">вт 10:00</span><span style="min-width: 0px; font-size: 15px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis;">Mat Pilates</span></span>
+            <a href="#" style="flex-shrink: 0; height: 36px; padding: 0px 14px; border-radius: 18px; background: rgba(159, 187, 124, 0.24); border: 1px solid rgba(159, 187, 124, 0.62); box-sizing: border-box; display: flex; align-items: center; font-size: 13px; font-weight: 700; color: rgb(179, 205, 145); text-decoration: none; white-space: nowrap;">Взяти місце</a>
+            
+          </div>
+        
+          <div style="display: flex; align-items: center; gap: 12px; min-height: 56px; padding: 6px 0px; border-bottom: 1px solid rgba(236, 228, 212, 0.14); box-sizing: border-box;">
+            <span style="position: relative; width: 36px; height: 36px; border-radius: 18px; border: 1.5px solid rgb(227, 154, 124); box-sizing: border-box; color: rgb(227, 154, 124); display: flex; align-items: center; justify-content: center; font-size: 13px; font-weight: 700; flex-shrink: 0;">₴</span>
+            <span style="flex: 1 1 0%; min-width: 0px; display: flex; align-items: baseline; gap: 8px;"><span style="flex-shrink: 0; font-size: 15px; font-weight: 600; font-variant-numeric: tabular-nums; color: rgb(236, 228, 212);">сб 10:00</span><span style="min-width: 0px; font-size: 15px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis;">Майстер-клас</span></span>
+            <a href="Pay.html" style="flex-shrink: 0; height: 36px; padding: 0px 14px; border-radius: 18px; background: rgba(159, 187, 124, 0.24); border: 1px solid rgba(159, 187, 124, 0.62); box-sizing: border-box; display: flex; align-items: center; font-size: 13px; font-weight: 700; color: rgb(179, 205, 145); text-decoration: none; white-space: nowrap;">450 ₴</a>
+            
+          </div>
+        
+        
+        
+        
+          <div style="display: flex; align-items: baseline; justify-content: space-between; padding: 16px 0px 7px; border-bottom: 1px solid rgba(236, 228, 212, 0.42);"><span style="font-size: 13px; font-weight: 700;">Сьогодні</span><span style="font-size: 12px; color: rgb(161, 151, 138);">пн, 12 жовтня</span></div>
+          
+            <div style="position: relative; overflow: hidden;">
               
-              <a href="#" style="position: relative; display: grid; grid-template-columns: 52px minmax(0px, 1fr) auto; column-gap: 12px; align-items: center; min-height: 52px; padding: 6px 0px; box-sizing: border-box; background: transparent; transform: translateX(0px); transition: transform 0.2s; color: rgb(236, 228, 212); text-decoration: none; opacity: 1;">
-                <span><span style="display: block; font-size: 17px; font-weight: 600; font-variant-numeric: tabular-nums; text-decoration: none; color: rgb(236, 228, 212);"><span class="sc-interp">19:00</span></span></span>
-                <span style="min-width: 0px;"><span style="display: flex; align-items: center; gap: 6px; min-width: 0px;"><span style="min-width: 0px; font-size: 15px; font-weight: 600; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; text-decoration: none;"><span class="sc-interp">Вечірня віньяса</span></span><span style="flex-shrink: 0; font-size: 13px; color: rgb(161, 151, 138); white-space: nowrap;"><span class="sc-interp">Марія Б.</span></span></span></span>
-                <span style="display: flex; align-items: center; justify-content: flex-end; gap: 6px;"><span style="text-align: right;"><span style="display: block; font-size: 14px; font-weight: 600; color: rgb(236, 228, 212); white-space: nowrap; font-variant-numeric: tabular-nums;"><span class="sc-interp">1/12</span></span></span></span>
-              </a>
-              </div>
-            
-          
-            <div style="display: flex; align-items: baseline; justify-content: space-between; padding: 16px 0px 7px; border-bottom: 1px solid rgba(236, 228, 212, 0.42);">
-              <span style="font-size: 13px; font-weight: 700;"><span class="sc-interp">Завтра</span></span>
-              <span style="font-size: 12px; color: rgb(161, 151, 138);"><span class="sc-interp">вт, 13 жовтня</span></span>
+            <a href="#" style="position: relative; display: grid; grid-template-columns: 52px minmax(0px, 1fr) auto; column-gap: 12px; align-items: center; min-height: 52px; padding: 6px 0px; box-sizing: border-box; border-bottom: 1px solid rgba(236, 228, 212, 0.14); color: rgb(236, 228, 212); text-decoration: none; opacity: 1; background: transparent; transform: translateX(0px);">
+              <span style="font-size: 17px; font-weight: 600; font-variant-numeric: tabular-nums; color: rgb(236, 228, 212);">12:00</span>
+              <span style="min-width: 0px; display: flex; align-items: center; gap: 6px;"><span style="min-width: 0px; font-size: 15px; font-weight: 600; white-space: nowrap; overflow: hidden; text-overflow: ellipsis;">Мобільність</span><span style="flex-shrink: 0; font-size: 13px; color: rgb(161, 151, 138); white-space: nowrap;">Простір Дихання</span></span>
+              <span style="display: flex; align-items: center; gap: 6px;"><span style="font-size: 14px; font-weight: 600; color: rgb(227, 154, 124); white-space: nowrap;">пауза</span></span>
+            </a>
             </div>
-            
-              <div style="position: relative; overflow: hidden; border-bottom: 1px solid rgba(236, 228, 212, 0.14);">
+          
+            <div style="position: relative; overflow: hidden;">
               
-              <a href="#" style="position: relative; display: grid; grid-template-columns: 52px minmax(0px, 1fr) auto; column-gap: 12px; align-items: center; min-height: 52px; padding: 6px 0px; box-sizing: border-box; background: transparent; transform: translateX(0px); transition: transform 0.2s; color: rgb(236, 228, 212); text-decoration: none; opacity: 1;">
-                <span><span style="display: block; font-size: 17px; font-weight: 600; font-variant-numeric: tabular-nums; text-decoration: none; color: rgb(236, 228, 212);"><span class="sc-interp">19:00</span></span></span>
-                <span style="min-width: 0px;"><span style="display: flex; align-items: center; gap: 6px; min-width: 0px;"><span style="min-width: 0px; font-size: 15px; font-weight: 600; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; text-decoration: none;"><span class="sc-interp">Yin та розслаблення</span></span><span style="flex-shrink: 0; font-size: 13px; color: rgb(161, 151, 138); white-space: nowrap;"><span class="sc-interp">Марія Б.</span></span></span></span>
-                <span style="display: flex; align-items: center; justify-content: flex-end; gap: 6px;"><span style="text-align: right;"><span style="display: block; font-size: 14px; font-weight: 600; color: rgb(236, 228, 212); white-space: nowrap; font-variant-numeric: tabular-nums;"><span class="sc-interp">2/14</span></span></span></span>
-              </a>
-              </div>
-            
+            <a href="#" style="position: relative; display: grid; grid-template-columns: 52px minmax(0px, 1fr) auto; column-gap: 12px; align-items: center; min-height: 52px; padding: 6px 0px; box-sizing: border-box; border-bottom: 1px solid rgba(236, 228, 212, 0.14); color: rgb(236, 228, 212); text-decoration: none; opacity: 1; background: transparent; transform: translateX(0px);">
+              <span style="font-size: 17px; font-weight: 600; font-variant-numeric: tabular-nums; color: rgb(236, 228, 212);">19:00</span>
+              <span style="min-width: 0px; display: flex; align-items: center; gap: 6px;"><span style="min-width: 0px; font-size: 15px; font-weight: 600; white-space: nowrap; overflow: hidden; text-overflow: ellipsis;">Вечірня віньяса</span><span style="flex-shrink: 0; font-size: 13px; color: rgb(161, 151, 138); white-space: nowrap;">ви ведете</span></span>
+              <span style="display: flex; align-items: center; gap: 6px;"><span style="font-size: 14px; font-weight: 600; color: rgb(236, 228, 212); white-space: nowrap;">1/12</span></span>
+            </a>
+            </div>
           
+        
+          <div style="display: flex; align-items: baseline; justify-content: space-between; padding: 16px 0px 7px; border-bottom: 1px solid rgba(236, 228, 212, 0.42);"><span style="font-size: 13px; font-weight: 700;">Завтра</span><span style="font-size: 12px; color: rgb(161, 151, 138);">вт, 13 жовтня</span></div>
           
-          <div aria-hidden="true" style="position: absolute; left: 0px; right: 0px; bottom: 0px; height: 150px; background: linear-gradient(0deg, rgb(26, 25, 21) 32%, rgba(26, 25, 21, 0)); pointer-events: none;"></div>
-        </div>
+            <div style="position: relative; overflow: hidden;">
+              
+            <a href="#" style="position: relative; display: grid; grid-template-columns: 52px minmax(0px, 1fr) auto; column-gap: 12px; align-items: center; min-height: 52px; padding: 6px 0px; box-sizing: border-box; border-bottom: 1px solid rgba(236, 228, 212, 0.14); color: rgb(236, 228, 212); text-decoration: none; opacity: 1; background: transparent; transform: translateX(0px);">
+              <span style="font-size: 17px; font-weight: 600; font-variant-numeric: tabular-nums; color: rgb(236, 228, 212);">07:30</span>
+              <span style="min-width: 0px; display: flex; align-items: center; gap: 6px;"><span style="min-width: 0px; font-size: 15px; font-weight: 600; white-space: nowrap; overflow: hidden; text-overflow: ellipsis;">Практика в парку</span><span style="flex-shrink: 0; font-size: 13px; color: rgb(161, 151, 138); white-space: nowrap;">ви ведете</span></span>
+              <span style="display: flex; align-items: center; gap: 6px;"><span style="font-size: 14px; font-weight: 600; color: rgb(236, 228, 212); white-space: nowrap;">4/10</span></span>
+            </a>
+            </div>
+          
+            <div style="position: relative; overflow: hidden;">
+              
+            <a href="#" style="position: relative; display: grid; grid-template-columns: 52px minmax(0px, 1fr) auto; column-gap: 12px; align-items: center; min-height: 52px; padding: 6px 0px; box-sizing: border-box; border-bottom: 1px solid rgba(236, 228, 212, 0.14); color: rgb(236, 228, 212); text-decoration: none; opacity: 1; background: transparent; transform: translateX(0px);">
+              <span style="font-size: 17px; font-weight: 600; font-variant-numeric: tabular-nums; color: rgb(236, 228, 212);">10:00</span>
+              <span style="min-width: 0px; display: flex; align-items: center; gap: 6px;"><span style="min-width: 0px; font-size: 15px; font-weight: 600; white-space: nowrap; overflow: hidden; text-overflow: ellipsis;">Mat Pilates</span><span style="flex-shrink: 0; font-size: 13px; color: rgb(161, 151, 138); white-space: nowrap;">Катерина Л.</span></span>
+              <span style="display: flex; align-items: center; gap: 6px;"><span style="font-size: 14px; font-weight: 600; color: rgb(161, 151, 138); white-space: nowrap;">у черзі · 1</span></span>
+            </a>
+            </div>
+          
+        
+          <div style="display: flex; align-items: baseline; justify-content: space-between; padding: 16px 0px 7px; border-bottom: 1px solid rgba(236, 228, 212, 0.42);"><span style="font-size: 13px; font-weight: 700;">Середа</span><span style="font-size: 12px; color: rgb(161, 151, 138);">14 жовтня</span></div>
+          
+            <div style="position: relative; overflow: hidden;">
+              
+            <a href="#" style="position: relative; display: grid; grid-template-columns: 52px minmax(0px, 1fr) auto; column-gap: 12px; align-items: center; min-height: 52px; padding: 6px 0px; box-sizing: border-box; border-bottom: 1px solid rgba(236, 228, 212, 0.14); color: rgb(236, 228, 212); text-decoration: none; opacity: 1; background: transparent; transform: translateX(0px);">
+              <span style="font-size: 17px; font-weight: 600; font-variant-numeric: tabular-nums; color: rgb(236, 228, 212);">18:30</span>
+              <span style="min-width: 0px; display: flex; align-items: center; gap: 6px;"><span style="min-width: 0px; font-size: 15px; font-weight: 600; white-space: nowrap; overflow: hidden; text-overflow: ellipsis;">Pilates для спини</span><span style="flex-shrink: 0; font-size: 13px; color: rgb(161, 151, 138); white-space: nowrap;">Катерина Л.</span></span>
+              <span style="display: flex; align-items: center; gap: 6px;"><span role="img" aria-label="абонемент" style="width: 20px; height: 20px; border-radius: 10px; border: 1.5px solid rgb(179, 205, 145); box-sizing: border-box; color: rgb(179, 205, 145); font-size: 10px; font-weight: 700; display: flex; align-items: center; justify-content: center;">А</span><span style="font-size: 14px; font-weight: 600; color: rgb(179, 205, 145); white-space: nowrap;">записано</span></span>
+            </a>
+            </div>
+          
+        
+        <div aria-hidden="true" style="position: absolute; left: 0px; right: 0px; bottom: 0px; height: 130px; background: linear-gradient(0deg, rgb(26, 25, 21) 36%, rgba(26, 25, 21, 0)); pointer-events: none;"></div>
       </div>
-    
-
-    
-    
-
-    
-    
-
-    
-    
-
-    
-    
-
-    
-    
-
-    
-    
-
-    
-    
-
-    
-    
-
-    
-    
-    
-
-    
-
-    
-
-    
-
-    
-
-    
-
-    
-
-    
-
-    
-
-    
-
-    
-
-    
-    
-
-    
-
-    
-
-    
-
-    
-
-    
-
-    
-
-    
-
-    
-
-    
-
-    
-
-    
-
-    
-
-    
-    
-
-    
-    
-
-    
-    
-    
-    
-    
-    
-    
-    
-
-    
-    
-
-    
-    
-    
-
-    
-    
-
-    
-    
-
-    
-    
-
-    
-    
-    
-
-    
-    
-
-    
-    
-
-    
-    
-
-    
     
 
     
@@ -377,12 +416,6 @@
   
 
   
-    <button aria-label="Фільтр" aria-expanded="false" style="position: absolute; right: 16px; bottom: 96px; width: 56px; height: 56px; border-radius: 28px; background: rgba(48, 45, 38, 0.58); backdrop-filter: blur(18px) saturate(1.15); color: rgb(236, 228, 212); border: 1px solid rgba(236, 228, 212, 0.12); box-sizing: border-box; box-shadow: rgba(0, 0, 0, 0.38) 0px 8px 24px; display: flex; align-items: center; justify-content: center; z-index: 5;">
-      
-      <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" aria-hidden="true"><path d="M4 6h16M7 12h10M10 18h4"></path></svg>
-      
-    </button>
-  
 
   
   
@@ -394,7 +427,7 @@
   
     <nav aria-label="Док" style="position: absolute; left: 50%; bottom: 14px; transform: translateX(-50%); width: 290px; height: 66px; border-radius: 22px; background: rgba(48, 45, 38, 0.58); backdrop-filter: blur(18px) saturate(1.15); border: 1px solid rgba(236, 228, 212, 0.12); box-shadow: rgba(0, 0, 0, 0.38) 0px 8px 24px; display: flex; align-items: center; padding: 0px 6px; box-sizing: border-box; z-index: 6;">
       
-        <button aria-current="false" style="flex: 1 1 0%; min-width: 0px; height: 56px; border: 0px; border-radius: 16px; background: transparent; color: rgb(194, 183, 164); display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 3px; font-family: inherit; font-size: 11px; font-weight: 600; white-space: nowrap;">
+        <button aria-current="page" style="flex: 1 1 0%; min-width: 0px; height: 56px; border: 0px; border-radius: 16px; background: rgba(236, 228, 212, 0.09); color: rgb(236, 228, 212); display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 3px; font-family: inherit; font-size: 11px; font-weight: 600; white-space: nowrap;">
           <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true"><path d="M4 7h16M4 12h12M4 17h8"></path></svg>
           
           
@@ -407,11 +440,11 @@
           
           
           
-          <span class="sc-interp">Актуальне</span>
+          Актуальне
         </button>
         <span aria-hidden="true" style="width: 1px; height: 26px; background: rgba(236, 228, 212, 0.14); flex-shrink: 0;"></span>
       
-        <button aria-current="page" style="flex: 1 1 0%; min-width: 0px; height: 56px; border: 0px; border-radius: 16px; background: rgba(236, 228, 212, 0.09); color: rgb(236, 228, 212); display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 3px; font-family: inherit; font-size: 11px; font-weight: 600; white-space: nowrap;">
+        <button aria-current="false" style="flex: 1 1 0%; min-width: 0px; height: 56px; border: 0px; border-radius: 16px; background: transparent; color: rgb(194, 183, 164); display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 3px; font-family: inherit; font-size: 11px; font-weight: 600; white-space: nowrap;">
           
           <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><rect x="4" y="4" width="7" height="7" rx="2"></rect><rect x="13" y="4" width="7" height="7" rx="2"></rect><rect x="4" y="13" width="7" height="7" rx="2"></rect><rect x="13" y="13" width="7" height="7" rx="2"></rect></svg>
           
@@ -424,7 +457,7 @@
           
           
           
-          <span class="sc-interp">Меню</span>
+          Меню
         </button>
         <span aria-hidden="true" style="width: 1px; height: 26px; background: rgba(236, 228, 212, 0.14); flex-shrink: 0;"></span>
       
@@ -441,7 +474,7 @@
           
           
           
-          <span class="sc-interp">Календар</span>
+          Календар
         </button>
         
       
