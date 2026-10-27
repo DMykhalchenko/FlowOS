@@ -5,6 +5,7 @@ using FlowOS.Modules.Booking.Application.Commands;
 using FlowOS.Modules.Booking.Application.Queries;
 using FlowOS.Modules.Booking.Domain.ValueObjects;
 using FlowOS.Modules.Scheduling.Domain.Entities;
+using FlowOS.Modules.Scheduling.Domain.ValueObjects;
 
 namespace FlowOS.Web.Booking;
 
@@ -33,6 +34,11 @@ public sealed class ActorSlotBooker
         { Kind: BookingRouteKind.Actor } => _flags.IsEnabled(ReleaseFlags.BookingRouteByOwner),
         _ => false,
     };
+
+    // The same answer for a caller that holds a slot's read model, not the aggregate: a practitioner-owned class in a hall is on the actor
+    // route only while the flag is on. A venue-less one is excluded — those callers refuse it on the missing tenant already.
+    public bool IsActorRouteInHall(SlotOwner owner, Guid? tenantOfPlace) =>
+        owner.Kind == SlotOwnerKind.Practitioner && tenantOfPlace is not null && _flags.IsEnabled(ReleaseFlags.BookingRouteByOwner);
 
     public async Task<VenuelessBookingDto> BookAsync(
         ScheduleSlot slot, PlatformActorId actorId, bool bookerIsSlotInstructor, CancellationToken cancellationToken)

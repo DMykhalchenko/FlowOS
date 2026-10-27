@@ -401,7 +401,35 @@ public sealed class RescheduleClientTests
         Assert.Equal(BookingStatus.Confirmed, bookings.Seeded[doesNotFitBookingId].Status);
     }
 
-    private static RescheduleClient BuildClient(FakeSlots slots, FakeBookings bookings, FakeClients clients, FakePayments? payments = null)
+    [Theory]
+    [InlineData(true, RescheduleOutcome.NotFound, 0)]
+    [InlineData(false, RescheduleOutcome.Rescheduled, 1)]
+    public async Task Reschedule_OntoAPractitionersClassInTheHall_FollowsTheRouteByOwnerFlag(
+        bool routeByOwner, RescheduleOutcome expected, int bookingsAdded)
+    {
+        var tenantId = TenantId.New();
+        var actor = new PlatformActorId(Guid.NewGuid());
+        var originalSlot = ScheduleSlotId.New();
+        var newSlot = ScheduleSlotId.New();
+        var originalBookingId = BookingId.New();
+
+        var slots = new FakeSlots(
+            SeedSlot(tenantId, originalSlot),
+            SeedSlot(tenantId, newSlot, owner: SlotOwner.Practitioner(PlatformActorId.New())));
+        var bookings = new FakeBookings(SeedConfirmed(tenantId, originalBookingId, originalSlot));
+        var clients = new FakeClients();
+        var client = BuildClient(slots, bookings, clients, routeByOwner: routeByOwner);
+
+        var outcome = await client.RescheduleAsync(
+            originalSlot.Value, originalBookingId.Value, newSlot.Value, actor, "s@example.com", CancellationToken.None);
+
+        Assert.Equal(expected, outcome);
+        Assert.Equal(bookingsAdded, bookings.Added.Count);
+        Assert.Equal(
+            routeByOwner ? BookingStatus.Confirmed : BookingStatus.Cancelled, bookings.Seeded[originalBookingId].Status);
+    }
+
+    private static RescheduleClient BuildClient(FakeSlots slots, FakeBookings bookings, FakeClients clients, FakePayments? payments = null, bool routeByOwner = false)
     {
         payments ??= new FakePayments();
 
@@ -422,6 +450,9 @@ public sealed class RescheduleClientTests
         services.AddScoped(sp => new CreateBookingHandler(sp.GetRequiredService<IBookingRepository>()));
         services.AddScoped(sp => new CancelBookingHandler(sp.GetRequiredService<IBookingRepository>()));
         services.AddScoped(sp => new GetPaymentStatusByOrderIdQueryHandler(sp.GetRequiredService<IPaymentRepository>(), sp.GetRequiredService<IOrderRepository>()));
+        var flags = NSubstitute.Substitute.For<FlowOS.BuildingBlocks.Application.Releases.IReleaseFlagGate>();
+        flags.IsEnabled(FlowOS.BuildingBlocks.Application.Releases.ReleaseFlags.BookingRouteByOwner).Returns(routeByOwner);
+        services.AddScoped(_ => new ActorSlotBooker(null!, null!, flags));
         services.AddScoped(sp => new RepointOrderSubjectHandler(sp.GetRequiredService<IOrderRepository>(), sp.GetRequiredService<IPaymentRepository>()));
 
         // #3096 — the reschedulers here hold no memberships, so the lookup answers null: pay-per-class.
@@ -446,14 +477,14 @@ public sealed class RescheduleClientTests
 
     private static ScheduleSlot SeedSlot(
         TenantId tenantId, ScheduleSlotId slotId, int capacity = 10, TimeSpan? startOffset = null,
-        long? priceKopecks = null, bool bookingOpen = true)
+        long? priceKopecks = null, bool bookingOpen = true, SlotOwner? owner = null)
     {
         var start = DateTimeOffset.UtcNow + (startOffset ?? TimeSpan.FromDays(1));
         // CreateHistoricalFixture, not Create: some callers pass a negative startOffset to seed an
         // already-started slot (Reschedule_OriginalAlreadyStarted_...), which Create refuses since #3351.
         var slot = ScheduleSlot.CreateHistoricalFixture(
             tenantId, "Vinyasa Flow", new TimeRange(start, start.AddHours(1)), capacity, "Vinyasa", HallId.New(),
-            priceKopecks: priceKopecks);
+            priceKopecks: priceKopecks, ownedBy: owner);
         // #4343 — CreateHistoricalFixture, like Create, starts a slot at Draft; RescheduleClient now reads
         // the real status, so every fixture here (including the already-started ones, refused on TIME, not
         // status) must be BookingOpen to keep testing what each test's own name says it tests — unless the
