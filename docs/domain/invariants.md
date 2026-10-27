@@ -838,6 +838,7 @@ This is a source of truth for:
 - Rule: At most one `Connected` `PaymentProviderConnection` may exist per `(TenantId, Provider)` pair.
 - Severity: Critical
 - Error Code: `payment.provider_already_connected`
+- Note (#8696): the unique index `uq_payment_provider_connections_owner_provider` is the authoritative guard, because `ConnectPaymentProviderHandler` reads then inserts and nothing serialises two first connects. The loser's 23505 is translated to `payment.provider_already_connected` by `PaymentProviderConnectionRepository.SaveChangesAsync`, not left to escape as a `DbUpdateException`. The same applies to the pending-refund slot: a lost race on `uq_payments_pending_refund` (`SettleRefund`, `StartMonobankTerminalRefund`) answers `payment.refund_already_pending` from `PaymentRepository.SaveChangesAsync`. Only the named constraint is translated; any other unique violation stays an error.
 
 ### INV-PAY-010
 - Context: Payments
