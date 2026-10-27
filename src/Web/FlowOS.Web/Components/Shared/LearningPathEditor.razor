@@ -25,6 +25,8 @@
 @using FlowOS.Modules.LearningPaths.Application.Queries
 @using FlowOS.Modules.LearningPaths.Domain.ValueObjects
 @using FlowOS.Web.Admin
+@using FlowOS.Web.Components
+@using FlowOS.Web.Settings
 @using FlowOS.Web.LearningPaths
 @using FlowOS.Web.Localization
 @inject ILearningPathClient LearningPaths
@@ -367,7 +369,9 @@
             OnClose: () => { }, CloseLabel: string.Empty, Keys: keys));
     }
 
-    private void GoBack() => Navigation.NavigateTo("/settings?active=learning-paths");
+    private string CatalogueId => OwnerKind == PlanOwnerKind.Studio ? SettingsTree.SpaceLearningPaths : "learning-paths";
+
+    private void GoBack() => Navigation.NavigateTo($"/settings?active={CatalogueId}");
 
     // #6198 — Слаг has no field of its own; it is derived from Назва on every keystroke, create mode
     // only (edit mode's Title is Disabled, so this never fires there). Uniqueness is still the
@@ -430,9 +434,9 @@
                     _serverSteps = updated.Steps;
                 }
 
-                // Required states table: mutation success (create) navigates to the new path's own edit
-                // mode — one tap away from adding more steps, not back to a feed there is no list for.
-                Navigation.NavigateTo($"{RouteBase}/{created.Id}", replace: true);
+                // D52-C8 (#8849, boards LearningPlansCreated / DeskLearningPlansCreated): the person returns to the
+                // «Плани навчання» category they began in, with the new plan named for the highlight and the toast.
+                Navigation.NavigateTo(CreatedItem.WithCreated($"/settings?active={CatalogueId}", created.Id));
                 return;
             }
 

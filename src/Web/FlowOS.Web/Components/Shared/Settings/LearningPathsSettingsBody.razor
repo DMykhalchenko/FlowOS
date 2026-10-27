@@ -19,10 +19,14 @@
 @using FlowOS.BuildingBlocks.Domain.Platform
 @using FlowOS.BuildingBlocks.Domain.Tenancy
 @using FlowOS.Modules.LearningPaths.Domain.ValueObjects
+@using FlowOS.Web.Components
 @using FlowOS.Web.LearningPaths
 @using FlowOS.Web.Profile
 @inject ILearningPathClient LearningPaths
 @inject IStringLocalizer<PublicResource> Localizer
+@inject IStringLocalizer<SharedResource> Shared
+@inject NavigationManager Navigation
+@inject ShellNotices Notices
 
 <div class="learning-paths-settings-body">
     <AssistRow Icon="plus"
@@ -44,7 +48,7 @@
         <div class="lps-list" role="list" aria-label="@Localizer[Studio ? "Settings.Section.SpaceLearningPaths" : "Feed.GroupLearningPaths"]">
             @foreach (var path in _paths)
             {
-                <div role="listitem">
+                <div role="listitem" class="@(path.Path.Id == _createdId ? "lps-row--created" : null)">
                     <AssistRow Icon="milestone-step"
                                Title="@path.Path.Title"
                                Context="@path.StatusLabel"
@@ -87,7 +91,27 @@
     private bool _loading = true;
     private bool _failed;
 
-    protected override async Task OnInitializedAsync() => await LoadAsync();
+    // #8849 / D52-C8 — the plan form returns here naming the plan it made: its row is drawn highlighted and one toast offers it («Відкрити» opens its sheet).
+    private Guid? _createdId;
+
+    protected override async Task OnInitializedAsync()
+    {
+        _createdId = CreatedItem.CreatedFrom(Navigation);
+        await LoadAsync();
+        OfferCreated();
+    }
+
+    private void OfferCreated()
+    {
+        if (_createdId is not { } created || _paths.All(p => p.Path.Id != created))
+            return;
+
+        Notices.ShowToast(Shared["Created.Toast"].Value, Shared["Created.Open"].Value, () =>
+        {
+            _selected = _paths.FirstOrDefault(p => p.Path.Id == created);
+            return InvokeAsync(StateHasChanged);
+        });
+    }
 
     private async Task LoadAsync()
     {

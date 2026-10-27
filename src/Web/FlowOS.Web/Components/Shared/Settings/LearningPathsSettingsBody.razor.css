@@ -2,3 +2,9 @@
 /* «Плани навчання» catalogue body (#6954) — rows only, on the shared row law; no boxed card
    (component-canon §0/§2). A row opens the LearningPathDetail sheet, which brings its own chrome. */
 
+
+/* #8849 / D52-C8, boards LearningPlansCreated / DeskLearningPlansCreated: the plan just created — a take bar on the left and a take tint, no card, no depth. */
+.lps-row--created {
+    box-shadow: inset 3px 0 0 var(--take);
+    background: color-mix(in srgb, var(--take) 16%, transparent);
+}
