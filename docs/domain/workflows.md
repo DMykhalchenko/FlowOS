@@ -245,7 +245,6 @@ Handle reservation lifecycle from request to completion.
 - BookingCancelled
 - WaitlistEntryCreated
 - WaitlistPromoted
-- BookingCompleted
 
 ### External Integrations Involved
 - Notification channels (for reminders)
