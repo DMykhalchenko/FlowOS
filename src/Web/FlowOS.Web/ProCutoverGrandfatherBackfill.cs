@@ -133,6 +133,10 @@ internal static class ProCutoverGrandfatherBackfill
         await using var reader = await cmd.ExecuteReaderAsync(cancellationToken);
         while (await reader.ReadAsync(cancellationToken))
         {
+            // A practitioner's gamification rows carry tenant_id NULL by design (#8875) — not a studio's adoption.
+            if (reader.IsDBNull(0))
+                continue;
+
             var tenantId = reader.GetGuid(0);
             if (tenantId != Guid.Empty) // the platform sentinel is never a real studio subject.
                 into.Add(tenantId);
