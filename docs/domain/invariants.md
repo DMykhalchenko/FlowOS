@@ -712,6 +712,13 @@ This is a source of truth for:
 - Severity: High
 - Error Code: `act.occurrence_conflict`
 
+### INV-ACT-011
+- Context: Attendance — one occurrence per slot (#8658, AUD-ATT-003; DEC-364)
+- Aggregate: ActOccurrence
+- Rule: There is at most one occurrence per (tenant, slot). The database holds the rule: `uq_act_occurrences_tenant_slot` is unique over (tenant, slot) and is `NULLS NOT DISTINCT`, so a studio-less class (a null tenant, DEC-364) is unique per slot too. The handlers' existence check is a read and does not serialise two openers, so the loser of a concurrent open reaches the index; `IActOccurrenceRepository.TryAddAsync` answers `false` for exactly that index (no other unique violation) and drops the loser's pending changes with the tracker. The clock-driven open (`OpenOccurrenceOnScheduleHandler`) is idempotent, so it returns `AlreadyOpen` with the winner's id; the host's open (`OpenActOccurrenceHandler`) throws `act.occurrence_already_open`, the same key a sequential second open gets and the one `AttendanceAdminClient` maps. No `DbUpdateException` reaches the caller.
+- Severity: High
+- Error Code: `act.occurrence_already_open`
+
 ---
 
 ## Memberships

@@ -50,9 +50,13 @@ public sealed class OpenOccurrenceOnScheduleHandler
         foreach (var student in command.ExpectedStudents ?? [])
             occurrence.ExpectPart(ActRole.Student, student);
 
-        await _repository.AddAsync(occurrence, cancellationToken).ConfigureAwait(false);
-        await _repository.SaveChangesAsync(cancellationToken).ConfigureAwait(false);
+        if (await _repository.TryAddAsync(occurrence, cancellationToken).ConfigureAwait(false))
+            return new OpenOccurrenceOnScheduleResult(occurrence.Id.Value, AlreadyOpen: false);
 
-        return new OpenOccurrenceOnScheduleResult(occurrence.Id.Value, AlreadyOpen: false);
+        // #8658 — another opener committed the same (tenant, slot) between our read and our insert: the same
+        // no-op as finding it up front, answered with the winner's id.
+        var winner = await _repository.FindBySlotAsync(command.SlotId, command.TenantId, cancellationToken).ConfigureAwait(false);
+        return new OpenOccurrenceOnScheduleResult(
+            winner?.Id.Value ?? throw new InvalidOperationException("act.occurrence_already_open"), AlreadyOpen: true);
     }
 }

@@ -158,6 +158,21 @@ internal sealed class FakeActOccurrenceRepository : IActOccurrenceRepository
 
     public Task AddAsync(ActOccurrence occurrence, CancellationToken ct) { _store.Add(occurrence); return Task.CompletedTask; }
     public Task SaveChangesAsync(CancellationToken ct) => Task.CompletedTask;
+
+    // Models the unique (tenant, slot) key: a rival opener that commits between the handler's read and its insert.
+    public Func<ActOccurrence>? RivalCommitsBeforeInsert { get; set; }
+    public Task<bool> TryAddAsync(ActOccurrence occurrence, CancellationToken ct)
+    {
+        if (RivalCommitsBeforeInsert is { } rival)
+        {
+            RivalCommitsBeforeInsert = null;
+            _store.Add(rival());
+        }
+        if (_store.Any(o => o.SlotId == occurrence.SlotId && o.TenantIdOrNull == occurrence.TenantIdOrNull))
+            return Task.FromResult(false);
+        _store.Add(occurrence);
+        return Task.FromResult(true);
+    }
 }
 
 public sealed class GetOccurrencesBySubjectQueryHandlerTests
@@ -298,6 +313,21 @@ public sealed class OpenActOccurrenceHandlerTests
 
     private static TrustSubjectRef ASubject()
         => TrustSubjectRef.From(FlowOS.BuildingBlocks.Domain.Platform.PlatformActorId.New());
+
+    // #8658 (M20) — the loser of a concurrent open meets the unique (tenant, slot) key at the insert, after its
+    // own read found nothing; it must get the key the sequential second open gets, not an infrastructure exception.
+    [Fact]
+    public async Task Open_WhenARivalOpensTheSameSlotBetweenReadAndInsert_ThrowsAlreadyOpen()
+    {
+        var repo = new FakeActOccurrenceRepository();
+        var slotId = SlotId.New();
+        repo.RivalCommitsBeforeInsert = () => ActOccurrence.Open(Tenant, slotId, ASubject(), DateTimeOffset.UtcNow.AddHours(1));
+
+        var ex = await Assert.ThrowsAsync<InvalidOperationException>(() => new OpenActOccurrenceHandler(repo)
+            .HandleAsync(new OpenActOccurrenceCommand(Tenant, slotId, ASubject(), DateTimeOffset.UtcNow.AddHours(1)), CancellationToken.None));
+
+        Assert.Equal("act.occurrence_already_open", ex.Message);
+    }
 
     [Fact]
     public async Task Open_WithDiscipline_StoresItOnTheOccurrence()
@@ -1066,6 +1096,27 @@ public sealed class OpenOccurrenceOnScheduleHandlerTests
 
     private static TrustSubjectRef ASubject()
         => TrustSubjectRef.From(FlowOS.BuildingBlocks.Domain.Platform.PlatformActorId.New());
+
+    // #8658 (M20) — a sweep that loses the insert race to another opener is the same no-op as finding the
+    // occurrence up front: AlreadyOpen with the winner's id, for a studio's class and for a studio-less one (DEC-364,
+    // whose key is NULLS NOT DISTINCT).
+    [Theory]
+    [InlineData(true)]
+    [InlineData(false)]
+    public async Task OpenOnSchedule_WhenARivalOpensTheSameSlotBetweenReadAndInsert_ReturnsAlreadyOpenWithTheWinnersId(bool studioLess)
+    {
+        var repo = new FakeActOccurrenceRepository();
+        var slotId = SlotId.New();
+        TenantId? tenant = studioLess ? null : Tenant;
+        var winner = ActOccurrence.OpenOnSchedule(tenant, slotId, ASubject(), DateTimeOffset.UtcNow.AddHours(1));
+        repo.RivalCommitsBeforeInsert = () => winner;
+
+        var result = await new OpenOccurrenceOnScheduleHandler(repo)
+            .HandleAsync(new OpenOccurrenceOnScheduleCommand(tenant, slotId, ASubject(), DateTimeOffset.UtcNow.AddHours(1)), CancellationToken.None);
+
+        Assert.True(result.AlreadyOpen);
+        Assert.Equal(winner.Id.Value, result.OccurrenceId);
+    }
 
     [Fact]
     public async Task OpenOnSchedule_LaysHostPartPending()
