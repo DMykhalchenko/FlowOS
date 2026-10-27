@@ -136,7 +136,7 @@
         <FlowFilter Categories="FilterCategories" OnChange="OnFilterChangeAsync" OnReset="ResetFilterAsync" OnSearchAll="OpenSearchAllAsync" />
         @if (_searchAllFor is { } searchAllFor && _actorId is { } searchAllActor)
         {
-            <CrossFeedResultsSheet Query="searchAllFor" Actor="searchAllActor" Tenant="_tenantId" Roles="_searchAllRoles" OnClose="CloseSearchAll" />
+            <CrossFeedResultsSheet Query="@searchAllFor" Actor="searchAllActor" Tenant="_tenantId" Roles="_searchAllRoles" OnClose="CloseSearchAll" />
         }
     }
 
