@@ -28,14 +28,14 @@ public sealed class PaymentProviderConnectionTests
 
     [Fact]
     public void Connect_EmptyCredential_Throws()
-        => Assert.Throws<InvalidOperationException>(
-            () => PaymentProviderConnection.Connect(ConnectionOwner.Studio(Tenant), PaymentProvider.Monobank, new ProviderCredential(""), null, UserId, Now));
+        => Assert.Equal("payment.credential_required", Assert.Throws<InvalidOperationException>(
+            () => PaymentProviderConnection.Connect(ConnectionOwner.Studio(Tenant), PaymentProvider.Monobank, new ProviderCredential(""), null, UserId, Now)).Message);
 
     [Fact]
     public void Connect_PayoutDestinationWithEmptyDisplay_Throws()
-        => Assert.Throws<InvalidOperationException>(
+        => Assert.Equal("payment.payout_destination_invalid", Assert.Throws<InvalidOperationException>(
             () => PaymentProviderConnection.Connect(ConnectionOwner.Studio(Tenant), PaymentProvider.Monobank, Credential(),
-                new PayoutDestination("", null), UserId, Now));
+                new PayoutDestination("", null), UserId, Now)).Message);
 
     [Theory]
     [InlineData("IBAN •• 4821")]
@@ -100,7 +100,8 @@ public sealed class PaymentProviderConnectionTests
     {
         var c = Connected();
         c.Disconnect(Now);
-        Assert.Throws<InvalidOperationException>(() => c.RotateCredential(Credential("x"), Now));
+        Assert.Equal("payment.provider_not_connected",
+            Assert.Throws<InvalidOperationException>(() => c.RotateCredential(Credential("x"), Now)).Message);
     }
 
     [Fact]
@@ -118,8 +119,9 @@ public sealed class PaymentProviderConnectionTests
     {
         var c = Connected();
         c.Disconnect(Now);
-        Assert.Throws<InvalidOperationException>(
+        var error = Assert.Throws<InvalidOperationException>(
             () => c.SetPayoutDestination(new PayoutDestination("IBAN •• 4821", null), Now));
+        Assert.Equal("payment.provider_not_connected", error.Message);
     }
 
     [Fact]
@@ -161,7 +163,8 @@ public sealed class PaymentProviderConnectionTests
     public void Reconnect_WhenAlreadyConnected_Throws()
     {
         var c = Connected();
-        Assert.Throws<InvalidOperationException>(() => c.Reconnect(Credential("x"), null, UserId, Now));
+        Assert.Equal("payment.provider_already_connected",
+            Assert.Throws<InvalidOperationException>(() => c.Reconnect(Credential("x"), null, UserId, Now)).Message);
     }
 
     // #3388 — LastVerifiedAt was declared, mapped and projected with no writer anywhere, so it read as
@@ -220,7 +223,8 @@ public sealed class PaymentProviderConnectionTests
         var c = Connected();
         c.Disconnect(Now);
 
-        Assert.Throws<InvalidOperationException>(() => c.MarkVerified(Now));
+        Assert.Equal("payment.provider_not_connected",
+            Assert.Throws<InvalidOperationException>(() => c.MarkVerified(Now)).Message);
     }
 
     // A disconnected connection carries no live credential, so whatever the provider once accepted says
