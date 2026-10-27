@@ -3,11 +3,15 @@
 @attribute [Authorize]
 @inject IStringLocalizer<SharedResource> Localizer
 @inject IStringLocalizer<FlowOS.Web.Localization.PublicResource> PublicLocalizer
+@using Microsoft.AspNetCore.Identity
+@inject IServiceScopeFactory Scopes
 
 @* «Акаунт» (spec: docs/ui/pages/me/account/spec.md; board W29-03, D46-N2 / DEC-349, #7655). The place the header
    avatar leads to. It holds what the avatar's popover used to hold — Налаштування, «Розблокувати Pro», the platform
    door, Вийти — plus theme and language. Nothing here loads data: the name, the photo and the two gated rows are
-   what MainLayout already resolved and cascades as AccountSurface. A row that does not apply is absent. *@
+   what MainLayout already resolved and cascades as AccountSurface. A row that does not apply is absent, and a
+   right-hand value is drawn only when the data backs it (#8764): today that is «ключ доступу» on Безпека, the one
+   read the page makes itself. *@
 
 <PageTitle>@Localizer["Header.Account"] — FlowOS</PageTitle>
 
@@ -42,6 +46,10 @@
         </a>
         <a class="acc-row" href="/account/settings/security">
             <span class="acc-k">@Localizer["Account.Security"]</span>
+            @if (_hasPasskey)
+            {
+                <span class="acc-v">@Localizer["Account.PasskeySet"]</span>
+            }
             <FlowIcon Name="chevron-right" Size="16" Decorative="true" />
         </a>
         <a class="acc-row" href="@FacetRoutes.Settings">
@@ -77,6 +85,28 @@
     [CascadingParameter] private FlowOS.Web.Components.AccountSurface? Surface { get; set; }
 
     private string? PublicProfileHref => Surface?.PublicProfileHref;
+
+    [CascadingParameter] private Task<AuthenticationState>? AuthState { get; set; }
+
+    private bool _hasPasskey;
+
+    // The one read this page makes. It takes its own scope: the circuit's DbContext is shared by every component on screen (AGENTS.md → Architecture Rules).
+    // `GetPasskeysAsync` throws NotSupportedException on a store that cannot hold one, which only means there is no value to draw.
+    protected override async Task OnInitializedAsync()
+    {
+        if (AuthState is null) return;
+
+        var principal = (await AuthState).User;
+        await using var scope = Scopes.CreateAsyncScope();
+        var users = scope.ServiceProvider.GetService<UserManager<FlowOS.Modules.Platform.Domain.Identity.FlowOSUser>>();
+        if (users is null) return;
+
+        var user = await users.GetUserAsync(principal);
+        if (user is null) return;
+
+        try { _hasPasskey = (await users.GetPasskeysAsync(user)).Count > 0; }
+        catch (NotSupportedException) { }
+    }
 
     private static string NotificationsHref => $"{FacetRoutes.Settings}?active=notifications";
 }

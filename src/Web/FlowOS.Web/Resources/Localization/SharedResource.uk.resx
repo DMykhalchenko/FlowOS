@@ -2085,6 +2085,9 @@ Email: {Email}
   <data name="Account.WhatsNew" xml:space="preserve">
     <value>Що нового</value>
   </data>
+  <data name="Account.PasskeySet" xml:space="preserve">
+    <value>ключ доступу</value>
+  </data>
   <data name="Account.Notifications" xml:space="preserve">
     <value>Сповіщення</value>
   </data>
