@@ -117,7 +117,13 @@ public sealed class CreateStudioInstructorPageTests : FlowOSTestContext
         cut.Find("form").Submit();
 
         var nav = Services.GetRequiredService<NavigationManager>();
-        cut.WaitForAssertion(() => Assert.EndsWith("/practitioner/instructors", nav.Uri));
+        // #8849 / D52-C8 — it returns to the roster naming the instructor it made, so the roster can highlight it.
+        cut.WaitForAssertion(() =>
+        {
+            var landed = new Uri(nav.Uri);
+            Assert.Equal("/practitioner/instructors", landed.AbsolutePath);
+            Assert.Contains("created=", landed.Query);
+        });
     }
 
     // #4733 — the handler now refuses a duplicate unlinked placeholder name; this asserts the page shows

@@ -483,3 +483,16 @@
 .ven-rules-lbl { display: block; font-size: 15px; font-weight: 600; }
 .ven-rules-val { display: block; margin-top: 2px; font-size: 13px; color: var(--sumi-3); }
 .ven-rules:focus-visible { outline: var(--focus-ring); outline-offset: var(--focus-ring-offset); }
+
+/* #8849 / D52-C8, boards VenuesCreated / DeskVenuesCreated: the hall just created — a take bar on the left (the phone's flat row) and a tint; a card in the desktop grid has no side to take
+   a bar, so there it is ringed. */
+.ven-card--created {
+    box-shadow: inset 3px 0 0 var(--take);
+    background: color-mix(in srgb, var(--take) 16%, transparent);
+}
+
+@media (min-width: 1024px) {
+    .ven-card--created {
+        box-shadow: 0 0 0 2px var(--take);
+    }
+}

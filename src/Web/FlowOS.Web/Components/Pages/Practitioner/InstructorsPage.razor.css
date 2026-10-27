@@ -303,3 +303,9 @@
 
 .ins-request-acts button:disabled { color: var(--sumi-4); cursor: default; }
 .ins-request-acts button:focus-visible { outline: var(--focus-ring); outline-offset: var(--focus-ring-offset); }
+
+/* #8849 / D52-C8, board LeadersCreated: the instructor just created — a take bar on the left and a take tint, no card, no depth. */
+.ins-card--created {
+    box-shadow: inset 3px 0 0 var(--take);
+    background: color-mix(in srgb, var(--take) 16%, var(--plate));
+}

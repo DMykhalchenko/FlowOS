@@ -14,6 +14,8 @@
 @inject ActiveFacetRoles FacetRoles
 @inject NavigationManager Nav
 @inject IStringLocalizer<AdminResource> Localizer
+@inject IStringLocalizer<SharedResource> Shared
+@inject ShellNotices Notices
 @inject ILogger<VenuesPage> Logger
 @inject PremisesWizardSession WizardSession
 
@@ -89,7 +91,7 @@
             @foreach (var h in _halls)
             {
                 var hall = h;
-                <div class="ven-card @(_editHall?.Id == hall.Id && _formOpen ? "ven-card--active" : "")">
+                <div class="ven-card @(_editHall?.Id == hall.Id && _formOpen ? "ven-card--active" : "") @(hall.Id == CreatedId ? "ven-card--created" : "")">
                     @if (hall.PhotoUrl is not null)
                     {
                         <img src="@hall.PhotoUrl" alt="@hall.Name" class="ven-card-photo" />
@@ -328,6 +330,29 @@
     {
         ApplyEditParameter();
         ApplyRulesParameter();
+        OfferCreated();
+    }
+
+    // #8849 / D52-C8 — the hall form returns here with the hall it made: its card is drawn highlighted and one toast offers it («Відкрити» opens its edit sheet).
+    // Read once, and only after the halls are loaded, so the toast's action finds the card.
+    [SupplyParameterFromQuery(Name = CreatedItem.CreatedKey)]
+    public Guid? CreatedId { get; set; }
+
+    private Guid? _createdOffered;
+
+    private void OfferCreated()
+    {
+        if (_loading || CreatedId is not { } created || created == _createdOffered)
+            return;
+
+        _createdOffered = created;
+        Notices.ShowToast(Shared["Created.Toast"].Value, Shared["Created.Open"].Value, () =>
+        {
+            if (_halls.FirstOrDefault(h => h.Id == created) is { } hall)
+                OpenEdit(hall);
+
+            return InvokeAsync(StateHasChanged);
+        });
     }
 
     // Like ?edit=: read on every parameter set, deferred while loading, and a link that matches nothing (no row of rules) opens nothing.

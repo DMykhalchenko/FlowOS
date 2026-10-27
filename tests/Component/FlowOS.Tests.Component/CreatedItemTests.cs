@@ -26,15 +26,15 @@ public sealed class CreatedItemTests : FlowOSTestContext
     [Theory]
     [InlineData("/me/feed?group=host-leases", "/me/feed?group=host-leases&created=7f2c1d3e-0b6a-4c1e-9a55-2f0b9d1c8e40")]
     [InlineData("/me/feed", "/me/feed?created=7f2c1d3e-0b6a-4c1e-9a55-2f0b9d1c8e40")]
-    public void FeedHref_NamesTheCreatedItem_AfterTheCellsOwnQuery(string cell, string expected)
+    public void WithCreated_NamesTheCreatedItem_AfterTheCellsOwnQuery(string cell, string expected)
     {
-        Assert.Equal(expected, CreatedItem.FeedHref(cell, Id));
+        Assert.Equal(expected, CreatedItem.WithCreated(cell, Id));
     }
 
     [Fact]
-    public void FeedHref_WithoutAnId_IsTheCellAsItWas()
+    public void WithCreated_WithoutAnId_IsTheCellAsItWas()
     {
-        Assert.Equal("/me/feed?group=host-leases", CreatedItem.FeedHref("/me/feed?group=host-leases", null));
+        Assert.Equal("/me/feed?group=host-leases", CreatedItem.WithCreated("/me/feed?group=host-leases", null));
     }
 
     [Fact]

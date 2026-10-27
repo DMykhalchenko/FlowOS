@@ -55,6 +55,17 @@ public sealed class FlowNoticesTests : FlowOSTestContext
     }
 
     [Fact]
+    public void AToastWithNoAction_IsJustTheSentence()
+    {
+        var cut = Render<FlowNotices>();
+
+        cut.InvokeAsync(() => Notices.ShowToast("Created"));
+
+        Assert.Contains("Created", cut.Find(".fn-toast").TextContent);
+        Assert.Empty(cut.FindAll(".fn-action"));
+    }
+
+    [Fact]
     public void TheAction_RunsTheUndo_AndTheToastGoes()
     {
         var undone = 0;

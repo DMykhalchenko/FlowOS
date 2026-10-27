@@ -24,7 +24,10 @@
              @onmouseenter="Notices.PauseToast" @onmouseleave="Notices.ResumeToast"
              @onfocusin="Notices.PauseToast" @onfocusout="Notices.ResumeToast">
             <span class="fn-text">@toast.Text</span>
-            <button type="button" class="fn-action" @onclick="() => UndoAsync(toast)">@toast.ActionLabel</button>
+            @if (toast.ActionLabel is not null && toast.Undo is not null)
+            {
+                <button type="button" class="fn-action" @onclick="() => UndoAsync(toast)">@toast.ActionLabel</button>
+            }
         </div>
     }
 </div>
@@ -39,7 +42,7 @@
         Notices.DismissToast(toast);
         try
         {
-            await toast.Undo();
+            await toast.Undo!();
         }
         catch (Exception ex)
         {
