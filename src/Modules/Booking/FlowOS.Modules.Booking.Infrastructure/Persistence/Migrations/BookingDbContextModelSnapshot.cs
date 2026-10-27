@@ -392,6 +392,15 @@ namespace FlowOS.Modules.Booking.Infrastructure.Persistence.Migrations
                     b.HasIndex("TenantId", "SlotId")
                         .HasDatabaseName("ix_waitlist_entries_tenant_slot");
 
+                    b.HasIndex("TenantId", "SlotId", "ClientId")
+                        .IsUnique()
+                        .HasDatabaseName("ux_waitlist_entries_queued_client_slot")
+                        .HasFilter("status = 0");
+
+                    b.HasIndex("TenantId", "SlotId", "Position")
+                        .IsUnique()
+                        .HasDatabaseName("ux_waitlist_entries_slot_position");
+
                     b.ToTable("waitlist_entries", "booking");
                 });
 #pragma warning restore 612, 618

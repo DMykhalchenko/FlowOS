@@ -599,6 +599,20 @@ This is a source of truth for:
 - Severity: High
 - Error Code: `booking.cancellation_reason_required`
 
+### INV-BKG-009
+- Context: Booking
+- Aggregate: WaitlistEntry
+- Rule: AUD-BOOK-001 / #8654 — one `Queued` entry per `(tenant, slot, client)` and one `Position` per entry of a
+  slot, whatever the interleaving of concurrent joins. `JoinWaitlistHandler` runs its duplicate check, position
+  read and insert under the slot capacity lock `CreateBookingHandler` takes (#6178), and the database is the
+  second half: partial unique index `ux_waitlist_entries_queued_client_slot` on `(tenant_id, slot_id, client_id)
+  WHERE status = 0` (`WaitlistStatus.Queued`) and unique index `ux_waitlist_entries_slot_position` on
+  `(tenant_id, slot_id, position)` (positions count removed and promoted entries too, so one is never reused in a
+  slot). `WaitlistRepository.SaveChangesAsync` answers a violation of either with
+  `booking.duplicate_waitlist_entry`, matched on the index name, as the sequential path already does.
+- Severity: High
+- Error Code: `booking.duplicate_waitlist_entry`
+
 ---
 
 ## Attendance
