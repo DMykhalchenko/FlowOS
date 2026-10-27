@@ -46,6 +46,10 @@ One component, `Components/Shared/FlowFilter.razor`; ≥768 it draws the row of 
 6. **C6 — the phone**: dots under the date, the by-day list of `FlowClassRow`, the header and the segment. **Built:** the dots per role (#8224), the by-day list (#8227), the filter FAB (#8228), the month's Loading / Error / Empty states (#8246), the week strip (#8256).
 7. **C7 — data** for the missing categories (#8163). **Built (#8221, the viewer's role on an event; #8231, «Роль» in the filter).**
 
+### After creating a class — back to the calendar, on its date (D52-C8, #8849; boards `CalendarMonthCreated`, `DeskCalMonthCreated`)
+
+The calendar's own «+ Заняття» and the day panel's «Додати подію» open the create form with `returnUrl=/calendar` beside `date`. When the form publishes, the person lands on `/calendar?date=<the class's date>&created=<its id>`: the month opens on that date and its day list is open (on a phone as if the day had been tapped), the class is drawn with a take bar and tint (`.fcal-created` in the day list, `.fcal-ev--created` in the desktop cell), and one toast says «Створено» with «Відкрити», which opens the class's detail. A form entered from anywhere else keeps its own destination; a draft, a request to a studio and an edit are not «creating» and keep theirs. Where the desktop cell of the board shows a chip, the code draws the same `.fcal-ev` row; the phone's thin spine in the grid is not marked (no board does).
+
 ### Requests and drafts of the author (board `MyRequestsCalendar`, data #8265, view #8266)
 
 `GetMyHostingRequestsHandler` is the one reader: the author's pending `SlotHostingRequest`s, their unsent drafts with a date, and their drafts without one — apart, each with `UpdatedAt` for «збережено <date>». The group «Без дати» is ordered by `UpdatedAt`, newest first (owner 2026-10-22). Which grid day an undated draft touches is the view's call. Only the author sees any of it: a draft has no tenant, so the reader keys on the actor alone.

@@ -1373,6 +1373,13 @@
 
     .fcal-ev:focus-visible { outline: var(--focus-ring); outline-offset: 2px; }
     .fcal-ev--past { opacity: .55; }
+    /* #8849 / D52-C8, board DeskCalMonthCreated: the class just created — a take bar on the left and a take tint, no card. */
+    .fcal-ev--created {
+        box-shadow: inset 3px 0 0 var(--take);
+        background: color-mix(in srgb, var(--take) 16%, transparent);
+        border-radius: 6px;
+        padding: 1px 4px;
+    }
     /* 22m (board DeskCalMonthFollow): a followed class is read as someone else's — muted text beside its dashed dot. */
     .fcal-ev--following .fcal-ev-title { color: var(--sumi-2); }
     .fcal-ev-time { color: var(--sumi-2); font-variant-numeric: tabular-nums; }
@@ -1732,4 +1739,12 @@
     .fcal-header .fcal-hours-wrap { order: 5; }
     .fcal-shell ::deep .fcal-seg { order: 6; }
     .fcal-header .fcal-filter-row { order: 10; flex: 1 1 100%; }
+}
+
+/* #8849 / D52-C8, board CalendarMonthCreated: the class a person has just created, in the day list. A flat take bar and a take tint — no card, no depth. */
+.fcal-created {
+    border-left: 3px solid var(--take);
+    background: color-mix(in srgb, var(--take) 16%, transparent);
+    padding-left: 7px;
+    margin-left: -10px;
 }

@@ -2703,6 +2703,48 @@ public sealed class FlowCalendarTests : FlowOSTestContext
         Assert.Empty(cut.FindAll(".fcal-panel"));
     }
 
+    // #8849 / D52-C8 (board CalendarMonthCreated) — after creating a class the calendar opens on that class's date, not on today, and the new class is the highlighted one.
+    [Fact]
+    public async Task Month_StartDateOpensItsPanel_AndHighlightsOnlyTheCreatedClass()
+    {
+        var today = StudioToday;
+        var startDate = new DateOnly(today.Year, today.Month, today.Day == 15 ? 16 : 15);
+        var created = MakeItem("Created class", startDate);
+        var other = MakeItem("Other class", startDate);
+
+        var cut = ShowEveryStatus(Render<FlowCalendar<TestCalItem>>(p => p
+            .Add(c => c.Mode, CalendarMode.Month)
+            .Add(c => c.StartDate, startDate)
+            .Add(c => c.HighlightId, created.Id)
+            .Add(c => c.LoadItems, (_, _) => Task.FromResult<IReadOnlyList<TestCalItem>>([created, other]))));
+
+        await cut.WaitForStateAsync(() => cut.FindAll(".fcal-panel .cdr").Count == 2);
+
+        var highlighted = cut.FindAll(".fcal-panel .fcal-created");
+        Assert.Single(highlighted);
+        Assert.Contains("Created class", highlighted[0].TextContent);
+        Assert.DoesNotContain("Other class", highlighted[0].TextContent);
+
+        // On a phone the day list is opened, not left behind the default focus that waits for a tap.
+        Assert.Empty(cut.FindAll(".fcal-shell--panel-default"));
+
+        // The month cell marks the same class, and only it.
+        var cellChips = cut.FindAll(".fcal-ev--created");
+        Assert.Single(cellChips);
+        Assert.Contains("Created class", cellChips[0].TextContent);
+    }
+
+    [Fact]
+    public async Task Month_WithoutHighlightId_HighlightsNothing()
+    {
+        var today = StudioToday;
+        var cut = RenderMonth([MakeItem("Class", today)]);
+
+        await cut.WaitForStateAsync(() => cut.FindAll(".fcal-panel .cdr").Count == 1);
+
+        Assert.Empty(cut.FindAll(".fcal-created"));
+    }
+
     private IRenderedComponent<FlowCalendar<TestCalItem>> RenderMonth(
         TestCalItem[] items,
         Func<DateOnly, Task>? onDateClick = null,

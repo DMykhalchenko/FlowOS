@@ -2989,7 +2989,7 @@ Submitted: {SubmittedAt}</value>
     <value>Needs action</value>
   </data>
   <data name="Actual.Actions.Empty" xml:space="preserve">
-    <value>Nothing is waiting for you</value>
+    <value>No events need action right now</value>
   </data>
   <data name="Actual.Actions.Verb.Mark" xml:space="preserve">
     <value>Mark</value>
@@ -3440,5 +3440,11 @@ Submitted: {SubmittedAt}</value>
   </data>
   <data name="Feed.RowAction.RemindSent" xml:space="preserve">
     <value>Reminder sent</value>
+  </data>
+  <data name="Created.Toast" xml:space="preserve">
+    <value>Created</value>
+  </data>
+  <data name="Created.Open" xml:space="preserve">
+    <value>Open</value>
   </data>
 </root>

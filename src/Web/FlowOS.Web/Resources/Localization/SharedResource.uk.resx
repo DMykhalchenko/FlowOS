@@ -2962,7 +2962,7 @@ Email: {Email}
     <value>Потребує дії</value>
   </data>
   <data name="Actual.Actions.Empty" xml:space="preserve">
-    <value>Нічого не чекає на вас</value>
+    <value>Наразі немає подій, що потребують активних дій</value>
   </data>
   <data name="Actual.Actions.Verb.Mark" xml:space="preserve">
     <value>Відмітити</value>
@@ -3413,5 +3413,11 @@ Email: {Email}
   </data>
   <data name="Feed.RowAction.RemindSent" xml:space="preserve">
     <value>Нагадування надіслано</value>
+  </data>
+  <data name="Created.Toast" xml:space="preserve">
+    <value>Створено</value>
+  </data>
+  <data name="Created.Open" xml:space="preserve">
+    <value>Відкрити</value>
   </data>
 </root>
