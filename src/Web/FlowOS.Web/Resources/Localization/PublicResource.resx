@@ -1434,6 +1434,12 @@ If you didn't create this account, you can ignore this message.</value>
   <data name="Feed.NoContext" xml:space="preserve">
     <value>Could not load feed. Please sign in again.</value>
   </data>
+  <data name="Feed.DayToday" xml:space="preserve">
+    <value>Today</value>
+  </data>
+  <data name="Feed.DayTomorrow" xml:space="preserve">
+    <value>Tomorrow</value>
+  </data>
   <data name="Feed.Empty" xml:space="preserve">
     <value>Nothing in your feed yet.</value>
   </data>
