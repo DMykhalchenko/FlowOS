@@ -29,7 +29,7 @@
     {
         var c = item;
         var noAccount = c.Client.LinkedActorId is null;
-        <button type="button" class="ct-row" role="listitem" @onclick="@(() => OnOpen.InvokeAsync(c))">
+        <button type="button" class="@("ct-row" + (c.Client.Id == CreatedId ? " ct-row--created" : string.Empty))" role="listitem" @onclick="@(() => OnOpen.InvokeAsync(c))">
             <span class="@("ct-av" + (noAccount ? " ct-av--none" : string.Empty))" aria-hidden="true">@Initials(c.DisplayName)</span>
             <span class="ct-who">
                 <span class="ct-name">@c.DisplayName</span>
@@ -94,7 +94,7 @@
             {
                 var c = item;
                 var noAccount = c.Client.LinkedActorId is null;
-                <button type="button" class="cp-row cp-open" @onclick="@(() => OnOpen.InvokeAsync(c))">
+                <button type="button" class="@("cp-row cp-open" + (c.Client.Id == CreatedId ? " cp-row--created" : string.Empty))" @onclick="@(() => OnOpen.InvokeAsync(c))">
                     <span class="@("cp-av" + (noAccount ? " cp-av--none" : string.Empty))" aria-hidden="true">@Initials(c.DisplayName)</span>
                     <span class="cp-who"><span class="cp-name">@c.DisplayName</span>@if (noAccount){<span class="cp-tag">@Localizer["Feed.ClientsInvite"]</span>}else if (c.IsNewRelationship){<span class="cp-tag">@Localizer["Feed.ClientsNewState"]</span>}</span>
                     @if (c.Membership is { } membership)
@@ -119,6 +119,9 @@
     [Parameter] public EventCallback<ClientFeedItem> OnOpen { get; set; }
 
     // Whether the «Звідки» column is drawn: the caller decides from the whole list (see HasOrigin), so the table's shape does not follow a search.
+    // #8849 / D52-C8 — the person a form has just added: drawn highlighted (boards FeedClientsCreated / DeskFeedClientsCreated).
+    [Parameter] public Guid? CreatedId { get; set; }
+
     [Parameter] public bool ShowOrigin { get; set; }
 
     // Whether the «Останнє» and «Відв.» columns are drawn (#8286 step 4) — decided by the caller from the whole list, like ShowOrigin.

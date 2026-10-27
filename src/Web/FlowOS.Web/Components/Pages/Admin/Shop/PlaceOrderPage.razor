@@ -6,6 +6,8 @@
 @using FlowOS.Modules.Shop.Application.Commands
 @using FlowOS.Modules.Shop.Application.Queries
 @using FlowOS.Web.Admin
+@using FlowOS.Web.Components
+@using FlowOS.Web.Feed
 @using FlowOS.Web.Shop
 @inject IShopAdminClient ShopClient
 @inject NavigationManager Navigation
@@ -164,7 +166,7 @@
         try
         {
             var order = await ShopClient.PlaceOrderAsync(_tenantId.Value, _selectedClient.Id, items, CancellationToken.None);
-            Navigation.NavigateTo("/admin/shop/orders");
+            Navigation.NavigateTo(CreatedItem.WithCreated($"/me/feed?group={FeedGroupPolicy.OrdersId}", order.Id));
         }
         catch (InvalidOperationException ex)
         {

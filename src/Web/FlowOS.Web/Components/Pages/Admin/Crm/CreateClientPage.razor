@@ -3,6 +3,8 @@
 @using System.ComponentModel.DataAnnotations
 @using FlowOS.BuildingBlocks.Domain.Tenancy
 @using FlowOS.Web.Admin
+@using FlowOS.Web.Components
+@using FlowOS.Web.Feed
 @using FlowOS.Web.CRM
 @inject ICrmAdminClient CrmClient
 @inject NavigationManager Navigation
@@ -144,6 +146,7 @@
             {
                 var token = await CrmClient.InviteClientAsStudentAsync(_tenantId.Value, client.Id, CancellationToken.None);
                 _inviteLink = Navigation.ToAbsoluteUri($"/invite/{token}").ToString();
+                _createdId = client.Id;
                 _createdFirstName = client.FirstName;
                 _createdLastName = client.LastName;
                 State = CreateClientState.Invited;
@@ -153,7 +156,7 @@
             }
             else
             {
-                Navigation.NavigateTo("/admin/crm");
+                Navigation.NavigateTo(ClientsCellHref(client.Id));
             }
         }
         catch (InvalidOperationException ex)
@@ -173,9 +176,15 @@
         }
     }
 
+    private Guid? _createdId;
+
+    // The roster the person began in, all of it open so the new row is on the page, with the person just added named for the highlight.
+    private static string ClientsCellHref(Guid? createdId) =>
+        CreatedItem.WithCreated($"/me/feed?group={FeedGroupPolicy.ClientsId}&view={FeedGroupPolicy.ViewAll}", createdId);
+
     private Task DoneAsync()
     {
-        Navigation.NavigateTo("/admin/crm");
+        Navigation.NavigateTo(ClientsCellHref(_createdId));
         return Task.CompletedTask;
     }
 

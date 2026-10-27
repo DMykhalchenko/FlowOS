@@ -54,6 +54,22 @@ public sealed class CreateClientPageTests : FlowOSTestContext
     }
 
     [Fact]
+    public void NoAccount_Path_ReturnsToTheRoster_NamingTheNewPerson()
+    {
+        var cut = RenderCreateClientPage(Guid.NewGuid());
+
+        cut.Find("input[name=first-name]").Change("Olena");
+        cut.Find("input[name=last-name]").Change("Kovalenko");
+        cut.Find("input[name=email]").Change("olena@example.com");
+        _ = cut.InvokeAsync(() => Services.GetRequiredService<ShellDockState>().Current!.OnSave.InvokeAsync());
+
+        // D52-C8 (#8849): the person lands on the roster they began in, all of it open, with the new row named for the highlight.
+        cut.WaitForAssertion(() => Assert.EndsWith(
+            $"/me/feed?group=clients&view=all&created={_crmClient.LastCreatedClientId}",
+            Services.GetRequiredService<NavigationManager>().Uri));
+    }
+
+    [Fact]
     public void PrimaryAction_IsOnTheDock_NotAnInlineBodyButton()
     {
         var cut = RenderCreateClientPage(Guid.NewGuid());

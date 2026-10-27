@@ -5,6 +5,8 @@
 @using FlowOS.BuildingBlocks.Domain.Tenancy
 @using FlowOS.Modules.CRM.Application.Queries
 @using FlowOS.Web.Admin
+@using FlowOS.Web.Components
+@using FlowOS.Web.Feed
 @using FlowOS.Web.CRM
 @using FlowOS.Web.Memberships
 @inject IMembershipAdminClient MembershipClient
@@ -274,14 +276,14 @@
             {
                 await MembershipClient.UpdateMembershipAsync(
                     _tenantId.Value, MembershipId, _planName, visits, _isUnlimited, validFrom, validUntil, CancellationToken.None);
+                Navigation.NavigateTo("/admin/memberships");
             }
             else
             {
-                await MembershipClient.CreateMembershipAsync(
+                var created = await MembershipClient.CreateMembershipAsync(
                     _tenantId.Value, _selectedClient!.Id, _planName, visits, validFrom, validUntil, _isUnlimited, CancellationToken.None);
+                Navigation.NavigateTo(CreatedItem.WithCreated($"/me/feed?group={FeedGroupPolicy.MembershipsId}", created.Id));
             }
-
-            Navigation.NavigateTo("/admin/memberships");
         }
         catch (InvalidOperationException ex)
         {

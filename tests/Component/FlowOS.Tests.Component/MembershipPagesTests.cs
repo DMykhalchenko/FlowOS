@@ -70,6 +70,11 @@ public sealed class MembershipPagesTests : FlowOSTestContext
             Assert.Equal(tenantId, _membershipClient.LastTenantId);
             Assert.Equal(clientId, _membershipClient.CreatedClientId);
             Assert.Equal(12, _membershipClient.CreatedVisits);
+
+            // D52-C8 (#8849): back to the «Абонементи» cell with the new membership named for the highlight.
+            Assert.EndsWith(
+                $"/me/feed?group=memberships&created={_membershipClient.CreatedMembershipId}",
+                Services.GetRequiredService<NavigationManager>().Uri);
         });
     }
 
@@ -356,6 +361,7 @@ public sealed class MembershipPagesTests : FlowOSTestContext
         public bool CreatedIsUnlimited { get; private set; }
         public DateTimeOffset CreatedValidFrom { get; private set; }
         public DateTimeOffset CreatedValidUntil { get; private set; }
+        public Guid? CreatedMembershipId { get; private set; }
         public bool CreateCalled { get; private set; }
         public Guid? SuspendedMembershipId { get; private set; }
         public string SuspendedReasonCode { get; private set; } = string.Empty;
@@ -427,7 +433,8 @@ public sealed class MembershipPagesTests : FlowOSTestContext
             CreatedValidFrom = validFrom;
             CreatedValidUntil = validUntil;
             CreateCalled = true;
-            return Task.FromResult(new MembershipDto(Guid.NewGuid(), clientId, planName, visits, "Active", validFrom, validUntil));
+            CreatedMembershipId = Guid.NewGuid();
+            return Task.FromResult(new MembershipDto(CreatedMembershipId.Value, clientId, planName, visits, "Active", validFrom, validUntil));
         }
 
         public Task<MembershipDto> SuspendMembershipAsync(
