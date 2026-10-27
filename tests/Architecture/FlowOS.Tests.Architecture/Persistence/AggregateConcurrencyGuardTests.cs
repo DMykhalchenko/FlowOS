@@ -9,10 +9,9 @@ namespace FlowOS.Tests.Architecture.Persistence;
 // loser's save then overwrites the winner's with no error (membership visit count, #8798; occurrence seal, #8652). The ADR picks the
 // mechanism per kind of invariant; this guard makes the choice visible and stops the set of unprotected aggregates from growing.
 //
-// What it can see is the EF model, built offline (no connection): an aggregate root — a persisted entity whose CLR type carries a
-// public DomainEvents collection — is PROTECTED when the model gives it a concurrency token (the xmin row version, ADR-0029). An
-// aggregate with no token is listed in AggregateConcurrencyBaseline.txt: the list is a ratchet, so it may only SHRINK — a new
-// unprotected aggregate fails here, and an aggregate that gained a token must leave the list. Being on the list is not a finding that
+// What it can see is the EF model, built offline (no connection): an aggregate root (IsMutableAggregate) is PROTECTED when the model gives
+// it a concurrency token (the xmin row version, ADR-0029). An aggregate with no token is listed in AggregateConcurrencyBaseline.txt: the
+// list is a ratchet, so it may only SHRINK — a new unprotected aggregate fails here, and an aggregate that gained a token must leave the list. Being on the list is not a finding that
 // the aggregate is unsafe: many are held by a unique index, an advisory lock, or are written by one actor only. It records that nobody
 // has had to say which. To add one, give it a row version or a named constraint/lock, and say which in the baseline's comment.
 public sealed class AggregateConcurrencyGuardTests
@@ -28,6 +27,14 @@ public sealed class AggregateConcurrencyGuardTests
         Assert.Contains(roots, r => r.Name == "ActOccurrence" && r.Protected);
         Assert.Contains(roots, r => r.Name == "Membership" && r.Protected);
         Assert.Contains(roots, r => r.Name == "ScheduleSlot" && !r.Protected);
+
+        // The entities that raise no events and change state (#8833): the SMS code is protected since #8829, the calendar sync record is not.
+        Assert.Contains(roots, r => r.Name == "PhoneVerificationCode" && r.Protected);
+        Assert.Contains(roots, r => r.Name == "TenantCalendarSyncRecord" && !r.Protected);
+
+        // The shared plumbing is out, and so is a row that is written once.
+        Assert.DoesNotContain(roots, r => r.Name is "OutboxMessage" or "PersonalDataRecord" or "PersonalDataErasure");
+        Assert.DoesNotContain(roots, r => r.Name == "OperatorAuditEntry");
     }
 
     [Fact]
@@ -51,6 +58,26 @@ public sealed class AggregateConcurrencyGuardTests
             stale.Count == 0,
             $"These are listed in {BaselineFile} but are protected now or no longer exist: " + string.Join(", ", stale)
             + ". Remove them — the list may only shrink.");
+    }
+
+    // An aggregate root is a persisted entity that is loaded, mutated and saved. Two signs of that, either is enough:
+    //  - a public DomainEvents collection (the project's own convention for an aggregate that raises events);
+    //  - a public instance method of its own that is not a property accessor — an entity that changes state through behaviour but raises
+    //    no event is invisible to the first sign (measured 2026-10-27: 13 of them, #8833; one, the SMS code's attempt counter, was
+    //    bypassable by parallel requests, #8829). A row written once and never changed has no such method.
+    // Out: types that are not an aggregate of any module — the outbox message (claimed by FOR UPDATE SKIP LOCKED, its own mechanism) and the
+    // privacy erasure records are ONE definition mapped into every context — and anything outside the FlowOS assemblies (ASP.NET Identity).
+    private static bool IsMutableAggregate(Type clr)
+    {
+        if (clr.Assembly.GetName().Name?.StartsWith("FlowOS.", StringComparison.Ordinal) != true
+            || clr.Namespace is "FlowOS.BuildingBlocks.Infrastructure.Outbox" or "FlowOS.BuildingBlocks.Infrastructure.Privacy")
+            return false;
+
+        if (clr.GetProperty("DomainEvents") is not null)
+            return true;
+
+        return clr.GetMethods(System.Reflection.BindingFlags.Public | System.Reflection.BindingFlags.Instance | System.Reflection.BindingFlags.DeclaredOnly)
+            .Any(m => !m.IsSpecialName);
     }
 
     private sealed record Root(string Context, string Name, bool Protected)
@@ -86,7 +113,7 @@ public sealed class AggregateConcurrencyGuardTests
             using var context = (DbContext)constructor.Invoke([builder.Options]);
             foreach (var entity in context.GetService<IDesignTimeModel>().Model.GetEntityTypes())
             {
-                if (entity.IsOwned() || entity.ClrType.GetProperty("DomainEvents") is null)
+                if (entity.IsOwned() || !IsMutableAggregate(entity.ClrType))
                     continue;
 
                 roots.Add(new Root(contextType.Name, entity.ClrType.Name, entity.GetProperties().Any(p => p.IsConcurrencyToken)));
