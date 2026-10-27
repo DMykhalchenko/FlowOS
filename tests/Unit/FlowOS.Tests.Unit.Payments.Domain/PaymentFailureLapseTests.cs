@@ -61,7 +61,8 @@ public sealed class PaymentFailureLapseTests
         p.LapseAfterFailure(Now.AddMinutes(30));
 
         Assert.False(p.IsSettleable);
-        Assert.Throws<InvalidOperationException>(() => p.MarkCompleted("{}", Now.AddMinutes(31)));
+        Assert.Equal("payment.invalid_transition",
+            Assert.Throws<InvalidOperationException>(() => p.MarkCompleted("{}", Now.AddMinutes(31))).Message);
     }
 
     // The sweep is at-least-once, so it will see the same row twice. A second event would release a second
@@ -100,6 +101,7 @@ public sealed class PaymentFailureLapseTests
         }
 
         Assert.Equal(status, p.Status);
-        Assert.Throws<InvalidOperationException>(() => p.LapseAfterFailure(Now.AddMinutes(30)));
+        Assert.Equal("payment.invalid_transition",
+            Assert.Throws<InvalidOperationException>(() => p.LapseAfterFailure(Now.AddMinutes(30))).Message);
     }
 }

@@ -54,7 +54,7 @@ public sealed class PaymentExpiryTests
         var p = Pending();
         p.MarkCompleted("callback_data", Now);
 
-        Assert.Throws<InvalidOperationException>(() => p.Expire(Now));
+        Assert.Equal("payment.invalid_transition", Assert.Throws<InvalidOperationException>(() => p.Expire(Now)).Message);
     }
 
     // The load-bearing pair: expiry is a presumption the sweep made, and the provider overrules it. Without
@@ -113,8 +113,9 @@ public sealed class PaymentExpiryTests
     {
         var p = Expired();
 
-        Assert.Throws<InvalidOperationException>(
+        var error = Assert.Throws<InvalidOperationException>(
             () => p.AttachMonobankInvoice(new MonobankInvoiceId("inv-1"), "https://pay.mbnk.biz/inv-1", Now));
+        Assert.Equal("payment.invalid_transition", error.Message);
     }
 
     [Fact]
@@ -122,8 +123,9 @@ public sealed class PaymentExpiryTests
     {
         var p = Expired();
 
-        Assert.Throws<InvalidOperationException>(
+        var error = Assert.Throws<InvalidOperationException>(
             () => p.InitiatePosCharge(new PosOperationToken("token"), Now));
+        Assert.Equal("payment.invalid_transition", error.Message);
     }
 
     // The ordinal contract (AGENTS.md): this enum is persisted by its underlying number, so inserting a

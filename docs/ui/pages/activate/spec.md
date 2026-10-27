@@ -17,7 +17,7 @@ Entry point for the **soft-gate role activation** flow (page-canon §5 "Role act
 
 ## Component inventory
 
-Title (`--display`, Cormorant 24/600) and subtitle over two `AssistRow` lines (Teacher, Studio/Host) as FirstRun draws them; the Teacher row is a `Submit` row inside its `<form>`. No `AuthDock`; the dock is the app frame's.
+Title «Вітаємо, {first name}» (`--display`, Cormorant 24/600; 30 at 1440) and subtitle «З чого почнемо?» over three `AssistRow` lines — «Знайти заняття поруч» (`/discover`), «Стати викладачем» (opens the sheet), «Додати своє приміщення» (`/onboarding/host`) — and the line «Можна пізніше — усе це є в Меню.», as FirstRun / DeskFirstRun draw them. The three 1440 role cards carry one glyph per line (22 px, stroke 1.15), as DeskFirstRun draws them. A person whose name is not known gets «Вітаємо» alone. No `AuthDock`; the dock is the app frame's.
 
 **No language switcher and no theme toggle** (#3850). This page carried neither before — except `AccountLayout`'s shared top-right toggle, which #3850 removed from the layout (the wordmark is all the layout renders above the page now). It is not an omission: `/activate` is an **authenticated, focused, mid-flow** surface, the same shape as [`/onboarding/host`](../onboarding/host/spec.md), which has been deliberately toggle-free since owner ruling #2683 — and an authenticated visitor already carries their own stored theme and reaches the app shell's own controls the moment they leave here. The auth funnel's anonymous entry points compose [`AuthLangTheme`](../../components/AuthLangTheme/spec.md); this page does not.
 

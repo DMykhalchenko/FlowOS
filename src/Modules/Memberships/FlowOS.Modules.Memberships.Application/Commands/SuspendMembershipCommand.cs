@@ -12,12 +12,13 @@ public sealed class SuspendMembershipHandler
     private readonly IMembershipRepository _repository;
     public SuspendMembershipHandler(IMembershipRepository repository) => _repository = repository;
 
-    public async Task<MembershipDto> HandleAsync(SuspendMembershipCommand command, CancellationToken cancellationToken)
-    {
-        var membership = await _repository.FindAsync(command.MembershipId, command.TenantId, cancellationToken).ConfigureAwait(false)
-            ?? throw new InvalidOperationException("membership.not_found");
-        membership.Suspend(command.ReasonCode);
-        await _repository.SaveChangesAsync(cancellationToken).ConfigureAwait(false);
-        return MembershipDto.From(membership);
-    }
+    public Task<MembershipDto> HandleAsync(SuspendMembershipCommand command, CancellationToken cancellationToken)
+        => MembershipConflict.RunAsync(async () =>
+        {
+            var membership = await _repository.FindAsync(command.MembershipId, command.TenantId, cancellationToken).ConfigureAwait(false)
+                ?? throw new InvalidOperationException("membership.not_found");
+            membership.Suspend(command.ReasonCode);
+            await _repository.SaveChangesAsync(cancellationToken).ConfigureAwait(false);
+            return MembershipDto.From(membership);
+        });
 }
