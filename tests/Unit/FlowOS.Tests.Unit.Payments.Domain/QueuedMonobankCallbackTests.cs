@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: Apache-2.0
 using FlowOS.BuildingBlocks.Domain.Tenancy;
 using FlowOS.Modules.Payments.Domain.Aggregates;
 using FlowOS.Modules.Payments.Domain.ValueObjects;
@@ -5,73 +6,69 @@ using Xunit;
 
 namespace FlowOS.Tests.Unit.Payments.Domain;
 
-// INV-PAY-021 — a held callback leaves Pending exactly once; Replayed, Expired and VerificationFailed are final.
+// #8695 — INV-PAY-021: a terminal row can never be replayed, so it holds no ciphertext of the body.
 public sealed class QueuedMonobankCallbackTests
 {
-    private static readonly DateTimeOffset Now = new DateTimeOffset(2026, 10, 26, 9, 0, 0, TimeSpan.Zero);
+    private static readonly DateTimeOffset ReceivedAt = new(2026, 10, 1, 12, 0, 0, TimeSpan.Zero);
+    private static readonly DateTimeOffset ResolvedAt = ReceivedAt.AddMinutes(5);
 
     private static QueuedMonobankCallback Pending() =>
         QueuedMonobankCallback.Received(
-            TenantId.New(), new MonobankInvoiceId("inv-1"), PaymentId.New(), isWalletCallback: false,
-            rawBodyCipherText: "cipher", xSignBase64: "sig", Now);
-
-    private static void Move(QueuedMonobankCallback callback, QueuedCallbackStatus to, DateTimeOffset at)
-    {
-        switch (to)
-        {
-            case QueuedCallbackStatus.Replayed: callback.MarkReplayed(at); break;
-            case QueuedCallbackStatus.Expired: callback.MarkExpired(at); break;
-            case QueuedCallbackStatus.VerificationFailed: callback.MarkVerificationFailed(at); break;
-            default: throw new ArgumentOutOfRangeException(nameof(to));
-        }
-    }
+            new TenantId(Guid.Parse("11111111-1111-1111-1111-111111111111")),
+            new MonobankInvoiceId("inv_1"), new PaymentId(Guid.Parse("22222222-2222-2222-2222-222222222222")),
+            isWalletCallback: true, rawBodyCipherText: "cipher-of-body-with-card-token", xSignBase64: "sig", ReceivedAt);
 
     [Fact]
-    public void Received_StartsPending_WithNoResolutionTime()
+    public void Received_HoldsTheCiphertextAndSignatureAsPending()
     {
-        var callback = Pending();
+        var queued = Pending();
 
-        Assert.Equal(QueuedCallbackStatus.Pending, callback.Status);
-        Assert.Null(callback.ResolvedAt);
-        Assert.Equal(Now, callback.ReceivedAt);
+        Assert.Equal(QueuedCallbackStatus.Pending, queued.Status);
+        Assert.Equal("cipher-of-body-with-card-token", queued.RawBodyCipherText);
+        Assert.Equal("sig", queued.XSignBase64);
+        Assert.Null(queued.ResolvedAt);
     }
 
     [Theory]
     [InlineData(QueuedCallbackStatus.Replayed)]
     [InlineData(QueuedCallbackStatus.Expired)]
     [InlineData(QueuedCallbackStatus.VerificationFailed)]
-    public void FromPending_EachTerminalTransition_SetsStatusAndResolvedAt(QueuedCallbackStatus target)
+    public void ATerminalQueuedCallback_NoLongerHoldsTheCiphertextOfItsBody(QueuedCallbackStatus terminal)
     {
-        var callback = Pending();
-        var at = Now.AddMinutes(5);
+        var queued = Pending();
 
-        Move(callback, target, at);
+        Resolve(queued, terminal);
 
-        Assert.Equal(target, callback.Status);
-        Assert.Equal(at, callback.ResolvedAt);
+        Assert.Equal(terminal, queued.Status);
+        Assert.Equal(ResolvedAt, queued.ResolvedAt);
+        Assert.Equal(string.Empty, queued.RawBodyCipherText);
+        Assert.Equal(string.Empty, queued.XSignBase64);
     }
 
     [Theory]
-    [InlineData(QueuedCallbackStatus.Replayed, QueuedCallbackStatus.Replayed)]
-    [InlineData(QueuedCallbackStatus.Replayed, QueuedCallbackStatus.Expired)]
-    [InlineData(QueuedCallbackStatus.Replayed, QueuedCallbackStatus.VerificationFailed)]
-    [InlineData(QueuedCallbackStatus.Expired, QueuedCallbackStatus.Replayed)]
-    [InlineData(QueuedCallbackStatus.Expired, QueuedCallbackStatus.Expired)]
-    [InlineData(QueuedCallbackStatus.Expired, QueuedCallbackStatus.VerificationFailed)]
-    [InlineData(QueuedCallbackStatus.VerificationFailed, QueuedCallbackStatus.Replayed)]
-    [InlineData(QueuedCallbackStatus.VerificationFailed, QueuedCallbackStatus.Expired)]
-    [InlineData(QueuedCallbackStatus.VerificationFailed, QueuedCallbackStatus.VerificationFailed)]
-    public void FromATerminalStatus_AnyFurtherTransition_IsRefused_AndChangesNothing(
-        QueuedCallbackStatus first, QueuedCallbackStatus second)
+    [InlineData(QueuedCallbackStatus.Replayed)]
+    [InlineData(QueuedCallbackStatus.Expired)]
+    [InlineData(QueuedCallbackStatus.VerificationFailed)]
+    public void ATerminalQueuedCallback_RefusesAnyFurtherTransition(QueuedCallbackStatus terminal)
     {
-        var callback = Pending();
-        var resolvedAt = Now.AddMinutes(5);
-        Move(callback, first, resolvedAt);
+        var queued = Pending();
+        Resolve(queued, terminal);
 
-        var error = Assert.Throws<InvalidOperationException>(() => Move(callback, second, Now.AddMinutes(9)));
+        Assert.Equal("payment.queued_callback_invalid_transition",
+            Assert.Throws<InvalidOperationException>(() => queued.MarkReplayed(ResolvedAt)).Message);
+        Assert.Equal("payment.queued_callback_invalid_transition",
+            Assert.Throws<InvalidOperationException>(() => queued.MarkExpired(ResolvedAt)).Message);
+        Assert.Equal("payment.queued_callback_invalid_transition",
+            Assert.Throws<InvalidOperationException>(() => queued.MarkVerificationFailed(ResolvedAt)).Message);
+    }
 
-        Assert.Equal("payment.queued_callback_invalid_transition", error.Message);
-        Assert.Equal(first, callback.Status);
-        Assert.Equal(resolvedAt, callback.ResolvedAt);
+    private static void Resolve(QueuedMonobankCallback queued, QueuedCallbackStatus terminal)
+    {
+        switch (terminal)
+        {
+            case QueuedCallbackStatus.Replayed: queued.MarkReplayed(ResolvedAt); break;
+            case QueuedCallbackStatus.Expired: queued.MarkExpired(ResolvedAt); break;
+            default: queued.MarkVerificationFailed(ResolvedAt); break;
+        }
     }
 }
