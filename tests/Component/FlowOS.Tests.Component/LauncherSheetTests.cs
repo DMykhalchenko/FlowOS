@@ -594,7 +594,7 @@ public sealed class LauncherSheetTests : FlowOSTestContext
         var cut = Render(PersonIn(null, PersonSurface("Марія")));   // no tenant: a teacher with no space of their own
 
         cut.WaitForAssertion(() => Assert.NotEmpty(cut.FindAll("#dp-h-teaching")));
-        var hrefs = cut.FindAll("section[aria-labelledby='dp-h-teaching'] .dp-key").Select(a => a.GetAttribute("href")).ToArray();
+        var hrefs = cut.FindAll("section[aria-labelledby='dp-h-teaching'] .dp-key").Select(a => a.GetAttribute("href")!).ToArray();
         Assert.Equal(["/settings?active=teach-disciplines", "/p/mariia", "/practitioner/payments", "/settings?active=teacher-subscription"], hrefs);
         Assert.Equal("/onboarding/host", cut.Find("section[aria-labelledby='dp-h-teaching'] a.dp-create").GetAttribute("href"));
         Assert.Empty(cut.FindAll("a.dp-start"));                              // «Почати» disappears when the person teaches
