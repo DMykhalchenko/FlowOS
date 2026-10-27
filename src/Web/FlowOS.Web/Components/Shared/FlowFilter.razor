@@ -270,9 +270,9 @@
         if (step == 0 || _focused is null)
             return;
         var at = Categories.ToList().FindIndex(c => c.Id == _focused);
-        if (at < 0 || at + step < 0 || at + step >= Categories.Count)
+        if (at < 0 || FilterCategories.Step(Categories, at, step) is not { } next)
             return;
-        var target = Categories[at + step].Id;
+        var target = Categories[next].Id;
         if (_catButtons.TryGetValue(target, out var button))
             await FocusAsync(button);
     }
