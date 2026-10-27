@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: Apache-2.0
 using FlowOS.BuildingBlocks.Domain.Platform;
 using FlowOS.BuildingBlocks.Domain.Tenancy;
+using FlowOS.BuildingBlocks.Infrastructure.Persistence;
 using FlowOS.Modules.Leasing.Application.Queries;
 using FlowOS.Modules.Leasing.Domain.Rentals;
 using Microsoft.EntityFrameworkCore;
@@ -15,19 +16,7 @@ public sealed class HallRentalRequestRepository : IHallRentalRequestRepository
     public HallRentalRequestRepository(LeasingDbContext db) => _db = db;
 
     public async Task LockHallAsync(TenantId landlordTenantId, Guid hallId, CancellationToken cancellationToken)
-    {
-        if (!_db.Database.IsNpgsql())
-            return;
-
-        // The lock lives as long as a transaction, so one must exist: use the caller's, or open one that SaveChangesAsync commits.
-        if (_db.Database.CurrentTransaction is null)
-            _ownedTransaction = await _db.Database.BeginTransactionAsync(cancellationToken).ConfigureAwait(false);
-
-        var key = $"hall-rental:{landlordTenantId.Value}:{hallId}";
-        await _db.Database
-            .ExecuteSqlInterpolatedAsync($"SELECT pg_advisory_xact_lock(hashtextextended({key}, 0))", cancellationToken)
-            .ConfigureAwait(false);
-    }
+        => _ownedTransaction ??= await HallWindowLock.AcquireAsync(_db.Database, landlordTenantId, hallId, cancellationToken).ConfigureAwait(false);
 
     public Task<HallRentalRequest?> FindAsync(TenantId landlordTenantId, HallRentalRequestId id, CancellationToken cancellationToken)
         => _db.HallRentalRequests.FirstOrDefaultAsync(r => r.Id == id && r.TenantId == landlordTenantId, cancellationToken);

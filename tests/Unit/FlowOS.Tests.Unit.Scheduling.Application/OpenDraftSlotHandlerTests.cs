@@ -86,6 +86,34 @@ public sealed class OpenDraftSlotHandlerTests
         Assert.Equal(ScheduleSlotStatus.Draft, slot.Status);
     }
 
+    // ADR-0029 / #8799 — a class and a hall rental of one window are two tables of two modules; the rental side confirms under the hall's
+    // advisory lock, so the class side takes the same one BEFORE it reads the overlaps. The order is the claim: a lock taken after the
+    // read would let two decisions both read «free».
+    [Fact]
+    public async Task OpeningADraft_TakesTheHallWindowLock_BeforeItReadsTheOverlaps()
+    {
+        var (repo, halls, hall) = await WorldAsync();
+        var slot = Draft(hall.Id);
+        await repo.AddAsync(slot, CancellationToken.None);
+
+        await OpenAsync(Handler(repo, halls), slot);
+
+        Assert.Equal([(Tenant, hall.Id)], repo.HallWindowLocks);
+        Assert.Equal(0, repo.OverlapReadsBeforeTheFirstLock);
+    }
+
+    [Fact]
+    public async Task AnOnlineClassWithNoHall_TakesNoHallWindowLock()
+    {
+        var (repo, halls, _) = await WorldAsync();
+        var slot = Draft(hall: null, instructor: StudioInstructorId.New(), format: ClassFormat.Online, link: "https://meet.example/room");
+        await repo.AddAsync(slot, CancellationToken.None);
+
+        await OpenAsync(Handler(repo, halls, pro: true), slot);
+
+        Assert.Empty(repo.HallWindowLocks);
+    }
+
     // The control for the overlap test: the draft is in the same repository and at its own time, and does not
     // refuse itself.
     [Fact]

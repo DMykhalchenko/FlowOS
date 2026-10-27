@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: Apache-2.0
 using FlowOS.BuildingBlocks.Domain.Platform;
 using FlowOS.BuildingBlocks.Domain.Tenancy;
+using FlowOS.BuildingBlocks.Infrastructure.Persistence;
 using FlowOS.Modules.Scheduling.Application.Queries;
 using FlowOS.Modules.Scheduling.Domain.Entities;
 using FlowOS.Modules.Scheduling.Domain.ValueObjects;
@@ -12,7 +13,12 @@ public sealed class ScheduleSlotRepository : IScheduleSlotRepository
 {
     private readonly SchedulingDbContext _db;
 
+    private Microsoft.EntityFrameworkCore.Storage.IDbContextTransaction? _ownedTransaction;
+
     public ScheduleSlotRepository(SchedulingDbContext db) => _db = db;
+
+    public async Task LockHallWindowAsync(TenantId tenantId, HallId hallId, CancellationToken cancellationToken)
+        => _ownedTransaction ??= await HallWindowLock.AcquireAsync(_db.Database, tenantId, hallId.Value, cancellationToken).ConfigureAwait(false);
 
     public Task<ScheduleSlot?> FindAsync(ScheduleSlotId id, TenantId tenantId, CancellationToken cancellationToken)
         => _db.ScheduleSlots
@@ -296,6 +302,16 @@ public sealed class ScheduleSlotRepository : IScheduleSlotRepository
         return Task.CompletedTask;
     }
 
-    public Task SaveChangesAsync(CancellationToken cancellationToken)
-        => _db.SaveChangesAsync(cancellationToken);
+    public async Task SaveChangesAsync(CancellationToken cancellationToken)
+    {
+        await _db.SaveChangesAsync(cancellationToken).ConfigureAwait(false);
+
+        // The transaction LockHallWindowAsync opened (if it did) ends here, and the hall lock with it.
+        if (_ownedTransaction is not null)
+        {
+            await _ownedTransaction.CommitAsync(cancellationToken).ConfigureAwait(false);
+            await _ownedTransaction.DisposeAsync().ConfigureAwait(false);
+            _ownedTransaction = null;
+        }
+    }
 }

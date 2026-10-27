@@ -28,6 +28,11 @@ internal static class SlotAvailabilityGuard
         if (tenantId is null)
             return;
 
+        // ADR-0029 / #8799 — the read below and the write the caller makes next are one decision about this hall; Leasing confirms
+        // rentals of the same hall under the same lock, so a class and a rental cannot both take the window.
+        if (hallId is { } lockedHall)
+            await repository.LockHallWindowAsync(tenantId.Value, lockedHall, cancellationToken).ConfigureAwait(false);
+
         var overlapping = await repository
             .GetOverlappingAsync(tenantId.Value, startUtc, endUtc, hallId, instructorId, excludeSlotId, cancellationToken)
             .ConfigureAwait(false);
