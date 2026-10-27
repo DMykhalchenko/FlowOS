@@ -309,6 +309,7 @@ public sealed class RecordPartNotFulfilledHandlerTests
 // #2093 — OpenActOccurrenceCommand denormalizes ScheduleSlot.Discipline onto the new occurrence.
 public sealed class OpenActOccurrenceHandlerTests
 {
+    private static readonly DateTimeOffset FixedExpectedEnd = new(2026, 10, 27, 13, 0, 0, TimeSpan.Zero);
     private static readonly TenantId Tenant = TenantId.New();
 
     private static TrustSubjectRef ASubject()
@@ -321,10 +322,10 @@ public sealed class OpenActOccurrenceHandlerTests
     {
         var repo = new FakeActOccurrenceRepository();
         var slotId = SlotId.New();
-        repo.RivalCommitsBeforeInsert = () => ActOccurrence.Open(Tenant, slotId, ASubject(), DateTimeOffset.UtcNow.AddHours(1));
+        repo.RivalCommitsBeforeInsert = () => ActOccurrence.Open(Tenant, slotId, ASubject(), FixedExpectedEnd);
 
         var ex = await Assert.ThrowsAsync<InvalidOperationException>(() => new OpenActOccurrenceHandler(repo)
-            .HandleAsync(new OpenActOccurrenceCommand(Tenant, slotId, ASubject(), DateTimeOffset.UtcNow.AddHours(1)), CancellationToken.None));
+            .HandleAsync(new OpenActOccurrenceCommand(Tenant, slotId, ASubject(), FixedExpectedEnd), CancellationToken.None));
 
         Assert.Equal("act.occurrence_already_open", ex.Message);
     }
@@ -1092,6 +1093,7 @@ public sealed class SealActOccurrenceHandlerTrustEligibilityTests
 // #3142 — the clock-driven open command: idempotent, and lays the Host part Pending.
 public sealed class OpenOccurrenceOnScheduleHandlerTests
 {
+    private static readonly DateTimeOffset FixedExpectedEnd = new(2026, 10, 27, 13, 0, 0, TimeSpan.Zero);
     private static readonly TenantId Tenant = TenantId.New();
 
     private static TrustSubjectRef ASubject()
@@ -1108,11 +1110,11 @@ public sealed class OpenOccurrenceOnScheduleHandlerTests
         var repo = new FakeActOccurrenceRepository();
         var slotId = SlotId.New();
         TenantId? tenant = studioLess ? null : Tenant;
-        var winner = ActOccurrence.OpenOnSchedule(tenant, slotId, ASubject(), DateTimeOffset.UtcNow.AddHours(1));
+        var winner = ActOccurrence.OpenOnSchedule(tenant, slotId, ASubject(), FixedExpectedEnd);
         repo.RivalCommitsBeforeInsert = () => winner;
 
         var result = await new OpenOccurrenceOnScheduleHandler(repo)
-            .HandleAsync(new OpenOccurrenceOnScheduleCommand(tenant, slotId, ASubject(), DateTimeOffset.UtcNow.AddHours(1)), CancellationToken.None);
+            .HandleAsync(new OpenOccurrenceOnScheduleCommand(tenant, slotId, ASubject(), FixedExpectedEnd), CancellationToken.None);
 
         Assert.True(result.AlreadyOpen);
         Assert.Equal(winner.Id.Value, result.OccurrenceId);

@@ -275,7 +275,7 @@ public sealed class Membership : ITenantOwned, IHasDomainEvents
             throw new InvalidOperationException("membership.expired");
 
         if (Status == MembershipStatus.Suspended)
-            throw new InvalidOperationException("membership.inactive");
+            throw new InvalidOperationException("membership.frozen");
 
         if (!IsUnlimited && RemainingVisits <= 0)
             throw new InvalidOperationException("membership.visits_exhausted");

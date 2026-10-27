@@ -1,137 +1,27 @@
 /* SPDX-License-Identifier: Apache-2.0 */
 /* FlowCard — event feed-item card, TRC-FEED-VOCAB-001.
-   Discipline element accent: the row's ambient field (.fc-nebula, #5939 — docs/ui/components/FlowFeedItem/spec.md
-   → "The row's ambient field"), TRC-FEED-VOCAB-001. No left colour bar. There is no per-element paint rule:
-   .fc-card--{element} is emitted on every row and styles nothing.
-   Avatar slot: FlowOuroborosAvatar 48×48 (ring coloured by element).
+   No left colour bar, no ambient field (the nebula was removed, #8757 — board ListRow). There is no per-element
+   paint rule: .fc-card--{element} is emitted on every row and styles nothing.
+   Avatar slot: FlowAvatar 34px (ListRow board).
    Capacity dots: 6 lantern dots, filled = proportion booked.
 */
 
 /* ── Row container — lines + tone, NO card (canon §0/§3: no border, no box-shadow, no fill). The
    accent is the tuning-fork graphic (the ring/squircle), never a background plane. Rows are
-   separated by a quiet alive hairline; the take focus-line is supplied by the drum wrapper. ─────── */
+   separated by one flat hairline (#8757). ─────── */
 
 .fc-card {
     /* Tuning-fork law (component-canon §6): the accent graphic (avatar) is the tallest object and
        sets the row height; every other size is calc()-derived from --accent — never per-breakpoint
        absolutes. Row height = accent + the avatar's own vertical breathing (2 × --space-3). */
-    --accent: 48px;
+    --accent: 34px;
     display: flex;
     align-items: center;
-    min-height: calc(var(--accent) + 2 * var(--space-3));
+    min-height: 56px;
     position: relative;
-}
-
-/* #5939 — the row's ambient field: the teacher's discipline cloud (the same FlowAvatar Ambient source as the
-   profile's .pf-nebula), lying along the row's horizontal midline from the avatar (~11% of the row) and
-   spent by the right edge. The law is .pf-nebula's: the moment you can see where the field stops it has
-   become a box — so no clip, no border, no bar; only two INTERSECTED falloffs (vertical away from the
-   midline, horizontal from the avatar out). The svg is stretched (preserveAspectRatio none) and sized so
-   its cloud radius (38% of its width) reaches the right edge from the avatar centre. */
-.fc-nebula {
-    position: absolute;
-    inset: 0;
-    /* #6116 — CONTAINMENT, not the visual clip the #5939 comment above forbids: the nested .fa-ambient
-       (below) is intentionally wider than this box (width:234%, translateX(-50%)) so its own falloff can
-       fade out past the row before the mask below cuts it — but nothing bounded its LAYOUT box before
-       this, so the always-transparent-by-then overflow (mask fades to 0 well inside 100%) still counted
-       toward the row's, and so the page's, scrollable overflow, adding a horizontal scrollbar to every
-       feed cell. Clipping at this element's own inset:0 box (= the row's own bounds) removes only paint
-       the mask had already zeroed — nothing visible moves — while stopping it from registering as
-       overflow. Kept OFF .fc-card itself (not here): .fc-avatar's box-shadow glow (.fc-focus .fc-av,
-       below) is a SIBLING of this element and needs its own room to bleed past the avatar's box; clipping
-       the shared row ancestor instead of this field specifically would cut that glow too. */
-    overflow: hidden;
-    pointer-events: none;
-    filter: blur(8px);
-    opacity: .6;
-    transform-origin: 11% 50%;
-    -webkit-mask-image:
-        linear-gradient(to bottom, transparent 0%, #000 38%, #000 62%, transparent 100%),
-        linear-gradient(to right, transparent 0%, #000 11%, #000 30%, transparent 100%);
-    -webkit-mask-composite: source-in;
-    mask-image:
-        linear-gradient(to bottom, transparent 0%, #000 38%, #000 62%, transparent 100%),
-        linear-gradient(to right, transparent 0%, #000 11%, #000 30%, transparent 100%);
-    mask-composite: intersect;
-}
-
-/* #6100 — the field is a depth/focus signal, not a flat wash (docs/ui/components/FlowFeedItem/spec.md
-   → "The field is a depth/focus signal too"). STANDALONE path: DERIVED from the SAME --k the row's
-   other objects already scale by (title, avatar, line — below) rather than a second, independently
-   tuned ladder on the identical .fc-depth-N/.fc-focus selectors, which would leave two places to keep
-   in sync. --k ranges .70 (fc-depth-4, deepest) → 1 (fc-card's own default, which .fc-focus does not
-   override — canon's depth table already treats "0 (focus)" as one rung, not two, so the mapping's
-   k=1 endpoint IS the focus/no-depth case). The two constants below solve that line through the belt's
-   own keyframe endpoints (opacity .16→.6, scale .35→1, the fc-nebula-belt 0%/44% marks) so a caller
-   that never sets Depth (today's only standalone caller, per the note on the perspective table below)
-   sees the exact pre-#6100 constant (.6, no scale) unchanged. transform-origin above pins growth to
-   the field's own avatar-anchored mask stop (11%), so intensity reads as the field spreading FROM the
-   avatar, not brightening in place. */
-.fc-nebula {
-    opacity: calc(.16 + (var(--k, 1) - .7) * 1.467);
-    transform: scaleX(calc(1 - (1 - var(--k, 1)) * 2.167));
-}
-
-/* BELT path — the live surface. FlowCard renders BeltManaged in the feed (no fc-depth/fc-focus of its
-   own, see the perspective note below), so --k above stays at its .fc-card default and the standalone
-   formula never reaches this row; the field used to only inherit a shadow of depth through the
-   ancestor .fd-item's own opacity compositing. Riding the
-   SAME --fd-row named view-timeline that .fd-item's fd-depth/fd-line already use makes the field move
-   in step with the row's own depth cue rather than trailing it. Named timelines are DOM-inherited
-   independently of Blazor's per-component CSS scoping, so this resolves against the belt's own
-   view-timeline (FeedPage.razor.css) with no ::deep needed. Unresolved outside a belt (no ancestor
-   declares --fd-row) → the animation simply does not apply and the standalone opacity/transform above
-   stand, per how animation-timeline degrades. */
-.fc-nebula {
-    animation: fc-nebula-belt linear both;
-    animation-timeline: --fd-row;
-    animation-range: cover 0% cover 100%;
-}
-
-/* Same 11 marks as fd-depth (FeedPage.razor.css) so the two channels move together; the field has no
-   text-contrast floor to respect (§6a-floor is a TEXT-composite constraint), so its range is free to
-   run wider than fd-depth's .68→1 — quieter at the rim, richer at «зараз» — and the scale term grows the
-   field outward from the avatar as it approaches focus (the "ignition" reading, spec above). */
-@keyframes fc-nebula-belt {
-    0%   { opacity: .12; transform: scaleX(.35); }
-    19%  { opacity: .16; transform: scaleX(.42); }
-    30%  { opacity: .26; transform: scaleX(.55); }
-    40%  { opacity: .42; transform: scaleX(.78); }
-    44%  { opacity: .80; transform: scaleX(.98); }
-    56%  { opacity: .80; transform: scaleX(.98); }
-    60%  { opacity: .42; transform: scaleX(.78); }
-    70%  { opacity: .26; transform: scaleX(.55); }
-    81%  { opacity: .16; transform: scaleX(.42); }
-    100% { opacity: .12; transform: scaleX(.35); }
-}
-
-@media (prefers-reduced-motion: reduce) {
-    /* Same law as .fc-card's own transition drop below: keep the static focus/recede DISTINCTION
-       (data-fd-now vs not, wired in FeedPage.razor.css), drop only the scroll-driven motion. */
-    .fc-nebula { animation: none; }
-}
-
-.fc-nebula ::deep .fa-ambient {
-    position: absolute;
-    top: 0;
-    left: 11%;
-    width: 234%;
-    height: 100%;
-    transform: translateX(-50%);
-}
-
-/* Alive line between rows — quiet hairline fading at the ends (canon §0 line law). */
-.fc-card::after {
-    content: '';
-    position: absolute;
-    left: 50%;
-    bottom: 0;
-    transform: translateX(-50%);
-    width: 94%;
-    height: 1px;
-    background: linear-gradient(90deg, transparent, var(--line) 10%, var(--line) 90%, transparent);
-    pointer-events: none;
+    /* ListRow board (#8757): ONE flat line under the row, a hairline of the ink at 13%. Not a gradient, not
+       a 94% inset, not a take glow on hover — the row has no second line and no lit line. */
+    border-bottom: 1px solid color-mix(in srgb, var(--sumi) 13%, transparent);
 }
 
 /* ── Avatar slot ────────────────────────────────────────────────────────── */
@@ -145,7 +35,7 @@
 }
 
 /* #5939 — the avatar's own aura is not clipped at its box. An <svg> clips to its viewport by default, and the
-   nebula's blurred filaments reach the viewBox edge, so at the row's 48px the cloud read as a square patch
+   nebula's blurred filaments reach the viewBox edge, so at the row's 34px the cloud read as a square patch
    behind the person. Letting it overflow lets the blur fade out on its own — the .pf-nebula law again: the
    moment you can see where it stops, it is a box. */
 .fc-avatar ::deep svg {
@@ -411,7 +301,8 @@
    that still stays inside the line-only law). */
 .fc-card--clickable {
     appearance: none;
-    border: none;
+    /* Reset the button frame but keep the row's own bottom line (ListRow board, #8757). */
+    border-width: 0 0 1px;
     background: transparent;
     font: inherit;
     color: inherit;
@@ -422,56 +313,18 @@
 
 .fc-card--clickable:focus-visible { outline: var(--focus-ring); outline-offset: var(--focus-ring-inset); }
 
-/* #3997 — the row-wide hover signal: reuse the SAME bottom-border line every row already carries
-   (.fc-card::after), lit + widened the way the drum's «зараз» focus row lights fd-line (FeedPage.razor.css)
-   — take colour, glow, full width. A line getting brighter is not a fill; it stays inside canon §0/§6
-   while actually being visible across the row, not just on a 20px chevron in the corner. */
+/* #4053 / #8757 — the row answers a POINTER with hover and a FINGER with press, and they are the same
+   signal: its own flat bottom line takes the `--take` ink. Not a plane (§0.3), not a glow, not a wider or
+   thicker line — the ListRow board draws one flat line, so the response is a colour change of that line.
+   `:hover` LATCHES on touch (the tapped row would stay lit behind the detail sheet), so it is
+   pointer-guarded and `:active` carries the identical value, released with the finger. */
 @media (hover: hover) {
-    .fc-card--clickable:hover::after {
-        width: 100%;
-        height: 2px;
-        background: var(--take);
-        box-shadow: 0 0 9px var(--take-glow);
-    }
+    .fc-card--clickable:hover { border-bottom-color: var(--take); }
 }
 
-/* #4053 — the press, and the reason the guard above is not a net loss on touch. The row's press is the
-   SAME line as its hover, not the global `--key-press` plane (which app.css excludes this class from):
-   a feed row is a line, not a box (§0.3), so a plane behind it is the wrong vocabulary for the one
-   surface this ruling was raised about.
-   The difference that matters is not what it looks like but when it ENDS. `:hover` latches on touch —
-   the tapped row stays lit behind the detail sheet and after it closes, a second row claiming to be
-   «зараз» — while `:active` is released with the finger. */
-.fc-card--clickable:active::after {
-    width: 100%;
-    height: 2px;
-    background: var(--take);
-    box-shadow: 0 0 9px var(--take-glow);
-}
-
-/* Chevron — a decorative affordance now (the whole row is the target); it lights with the row on hover. */
-.fc-open {
-    flex-shrink: 0;
-    display: flex;
-    align-items: center;
-    justify-content: center;
-    width: 44px;
-    align-self: stretch;
-    /* Neutral, so --sumi per §6a-ink (#3577) — and this one fails even the LOWER bar: a chevron is a
-       non-text graphic held to 3:1, and --sumi-3 composited at the .68 floor reads 2.57:1 in light. */
-    color: var(--sumi);
-}
-
-@media (hover: hover) {
-    .fc-card--clickable:hover .fc-open { color: var(--take-ink); }
-}
+.fc-card--clickable:active { border-bottom-color: var(--take); }
 
 /* ── Responsive ─────────────────────────────────────────────────────────── */
-
-@media (min-width: 640px) {
-    /* Tune the single accent knob at the breakpoint — every derived size follows, no absolutes. */
-    .fc-card { --accent: 56px; }
-}
 
 /* ── §6 feed perspective — every object scales + fades by its distance from the «зараз» focus.
    No 3D distortion (no rotate/skew): pure scale + opacity + line-width. --k is the depth scale,
@@ -489,7 +342,7 @@
 .fc-depth-2 { --k: .82; opacity: .82; }
 .fc-depth-3 { --k: .76; opacity: .75; }
 .fc-depth-4 { --k: .70; opacity: .68; }
-.fc-depth-1, .fc-depth-2, .fc-depth-3, .fc-depth-4 { min-height: calc((var(--accent) + 2 * var(--space-3)) * var(--k)); }
+.fc-depth-1, .fc-depth-2, .fc-depth-3, .fc-depth-4 { min-height: calc(56px * var(--k)); }
 
 .fc-title    { font-size: calc(var(--text-base) * var(--k)); }
 /* #6846 — a figure essence (the «Оплати» amount): larger, tabular so a column of rows aligns by digit. */
@@ -509,16 +362,5 @@
 .fc-focus .fc-title { font-size: calc(var(--text-base) * 1.06); color: var(--take-ink); text-shadow: 0 0 8px var(--take-glow); }
 /* The centred «зараз» avatar aura swells distinctly — wider blur, no inset spread, brighter — so the
    focus row's element glow is unmistakably boosted over a receded row (component-canon §6). */
-
-.fc-focus::after {
-    width: 100%;
-    height: 2px;
-    background: var(--take);
-    box-shadow: 0 0 8px color-mix(in srgb, var(--take) 55%, transparent);
-}
-/* Recede — the hairline shortens and right-anchors as distance grows (§6). */
-.fc-depth-2::after { width: 80%; left: auto; right: 0; transform: none; }
-.fc-depth-3::after { width: 64%; left: auto; right: 0; transform: none; }
-.fc-depth-4::after { width: 52%; left: auto; right: 0; transform: none; }
 
 @media (prefers-reduced-motion: reduce) { .fc-card { transition: none; } }

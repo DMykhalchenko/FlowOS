@@ -1,4 +1,6 @@
 // SPDX-License-Identifier: Apache-2.0
+using FlowOS.BuildingBlocks.Application.Concurrency;
+
 namespace FlowOS.Modules.Attendance.Application.Queries;
 
 // #8652 — what IActOccurrenceRepository.SaveChangesAsync throws (as an InvalidOperationException message, the domain's own
@@ -9,23 +11,7 @@ public static class ActOccurrenceConflict
 {
     public const string Code = "act.occurrence_conflict";
 
-    // One retry is enough to see the winner's committed state; a second conflict in a row is a genuinely busy row and is reported.
-    private const int MaxAttempts = 2;
-
-    // Runs a load-mutate-save attempt, once more from a fresh load when it lost the race. The attempt must keep every
-    // side effect that is not rolled back by the refused save (notifications, visit consumption) outside the delegate.
-    public static async Task<T> RunAsync<T>(Func<Task<T>> attempt)
-    {
-        for (var n = 1; ; n++)
-        {
-            try
-            {
-                return await attempt().ConfigureAwait(false);
-            }
-            catch (InvalidOperationException ex) when (ex.Message == Code && n < MaxAttempts)
-            {
-                continue;
-            }
-        }
-    }
+    // The retry itself is shared (ADR-0029); this keeps the occurrence's conflict code with the occurrence.
+    public static Task<T> RunAsync<T>(Func<Task<T>> attempt)
+        => OptimisticConflict.RunAsync(Code, attempt);
 }

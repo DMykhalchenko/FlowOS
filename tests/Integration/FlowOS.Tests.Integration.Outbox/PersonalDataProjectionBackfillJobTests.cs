@@ -147,7 +147,7 @@ public sealed class PersonalDataProjectionBackfillJobTests : IClassFixture<Outbo
         var confirmed = Booking.Create(
             tenant, clientId, SlotId.New(), tenantSuspended: false, bookerIsSlotInstructor: false,
             slotStatusIsBookingOpen: true, slotStartUtc: now.AddDays(1), nowUtc: now);
-        confirmed.Confirm(remainingCapacity: 5, duplicateActiveBooking: false);
+        confirmed.Confirm(remainingCapacity: 5, duplicateActiveBooking: false, new DateTimeOffset(2026, 1, 12, 9, 0, 0, TimeSpan.Zero));
 
         var cancelled = Booking.Create(
             tenant, clientId, SlotId.New(), tenantSuspended: false, bookerIsSlotInstructor: false,
@@ -187,7 +187,7 @@ public sealed class PersonalDataProjectionBackfillJobTests : IClassFixture<Outbo
         var rented = Booking.CreateForActorOnTenantSlot(
             student, hall, SlotId.New(), slotOwnerIsPractitioner: true, bookerIsSlotInstructor: false,
             slotStatusIsBookingOpen: true, slotStartUtc: now.AddDays(1), nowUtc: now);
-        rented.Confirm(remainingCapacity: 5, duplicateActiveBooking: false);
+        rented.Confirm(remainingCapacity: 5, duplicateActiveBooking: false, new DateTimeOffset(2026, 1, 12, 9, 0, 0, TimeSpan.Zero));
 
         await using (var db = BookingDb())
         {
@@ -222,7 +222,7 @@ public sealed class PersonalDataProjectionBackfillJobTests : IClassFixture<Outbo
         var tenantScoped = Booking.Create(
             tenant, clientId, SlotId.New(), tenantSuspended: false, bookerIsSlotInstructor: false,
             slotStatusIsBookingOpen: true, slotStartUtc: now.AddDays(1), nowUtc: now);
-        tenantScoped.Confirm(remainingCapacity: 5, duplicateActiveBooking: false);
+        tenantScoped.Confirm(remainingCapacity: 5, duplicateActiveBooking: false, new DateTimeOffset(2026, 1, 12, 9, 0, 0, TimeSpan.Zero));
 
         var venueless = Booking.CreateForVenuelessEvent(
             PlatformActorId.New(), SlotId.New(), bookerIsSlotInstructor: false,
@@ -258,7 +258,7 @@ public sealed class PersonalDataProjectionBackfillJobTests : IClassFixture<Outbo
         var confirmed = Booking.Create(
             tenant, clientId, SlotId.New(), tenantSuspended: false, bookerIsSlotInstructor: false,
             slotStatusIsBookingOpen: true, slotStartUtc: now.AddDays(1), nowUtc: now);
-        confirmed.Confirm(remainingCapacity: 5, duplicateActiveBooking: false);
+        confirmed.Confirm(remainingCapacity: 5, duplicateActiveBooking: false, new DateTimeOffset(2026, 1, 12, 9, 0, 0, TimeSpan.Zero));
 
         await using (var db = BookingDb())
         {

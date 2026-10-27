@@ -30,6 +30,76 @@ public sealed class StudioClassesPageTests : FlowOSTestContext
         return Render<StudioClassesPage>(p => p.Add(c => c.Slug, "demo-studio"));
     }
 
+    // ── Boards SpaceClasses / SpaceClassesFilter / DeskSpaceClasses / DeskSpaceClassesMonth (#8390, 3/3) ──
+
+    // The head is the shared frame's: the mark, the eyebrow, the name as the way back to the front door, «Поділитися»; the page's own
+    // lines are the lede, the address and the links, in the boards' order (route, Google Maps, calendar).
+    [Fact]
+    public void Header_IsTheFramesHead_ThenTheLedeTheAddressAndTheLinks()
+    {
+        var nap = new StudioNapProfile("Demo Studio", "12 Khreshchatyk St", "Kyiv", null, "https://maps.google.com/?cid=1");
+        var cut = RenderPageWithNap(nap, mapsApiKey: null, Slot(OpenId, 10, 3, PublicClassStatus.Open));
+
+        cut.WaitForAssertion(() => Assert.NotEmpty(cut.FindAll(".pcr")));
+        Assert.Equal("Demo Studio", cut.Find(".pub-desk-name").TextContent.Trim());
+        Assert.Contains("Kyiv", cut.Find(".pub-desk-eyebrow").TextContent);
+        Assert.False(string.IsNullOrWhiteSpace(cut.Find(".cls-lede").TextContent));
+        Assert.Equal("12 Khreshchatyk St", cut.Find(".cls-address").TextContent.Trim());
+        Assert.NotNull(cut.Find("button.pub-desk-share").GetAttribute("aria-label"));
+        var links = cut.FindAll("a.cls-studio-link");
+        Assert.Equal("https://maps.google.com/?cid=1", links[^1].GetAttribute("href"));
+        Assert.Contains("google.com/maps/dir", links[0].GetAttribute("href"));
+    }
+
+    // The map is under the days on both boards, not above the filters.
+    [Fact]
+    public void Map_SitsUnderTheDays()
+    {
+        var nap = new StudioNapProfile("Demo Studio", "12 Khreshchatyk St", "Kyiv", null, null);
+        var cut = RenderPageWithNap(nap, "test-browser-key", Slot(OpenId, 10, 3, PublicClassStatus.Open));
+
+        cut.WaitForAssertion(() => Assert.Single(cut.FindAll(".cls-view--agenda + .cls-map")));
+    }
+
+    // The first-class chip is under the header in the list and beside the period in the week and the month — one chip in each, never two.
+    [Fact]
+    public void TrialChip_MovesBesideThePeriod_InTheWeekAndTheMonth()
+    {
+        var cut = RenderPageWithTrial(
+            new TrialClassPolicyResult(Enabled: true, TrialPricingMode.Free, DiscountedPriceKopecks: null),
+            SlotToday(OpenId, 10, 3, PublicClassStatus.Open));
+
+        cut.WaitForAssertion(() => Assert.Single(cut.FindAll(".cls-trial-line")));
+        Assert.Empty(cut.FindAll(".cls-period-nav .cls-trial-line"));
+
+        SwitchTo(cut, 0);
+        cut.WaitForAssertion(() => Assert.Single(cut.FindAll(".cls-period-nav .cls-trial-line")));
+        Assert.Single(cut.FindAll(".cls-trial-line"));
+
+        SwitchTo(cut, 1);
+        cut.WaitForAssertion(() => Assert.Single(cut.FindAll(".cls-period-nav .cls-trial-line")));
+        Assert.Single(cut.FindAll(".cls-trial-line"));
+    }
+
+    // The month's chosen-day rows are the wide row (DeskSpaceClassesMonth): the hall joins the person under the title and the seats get
+    // a column of their own. The list's rows stay the phone shape.
+    [Fact]
+    public void MonthPanel_DrawsTheWideRow_TheAgendaDoesNot()
+    {
+        var slot = SlotToday(OpenId, 10, 3, PublicClassStatus.Open) with { InstructorName = "Ada Lovelace", HallName = "Light hall" };
+        var cut = RenderPage(slot);
+
+        cut.WaitForAssertion(() => Assert.Single(cut.FindAll(".cls-view--agenda .pcr")));
+        Assert.Empty(cut.FindAll(".pcr--wide"));
+
+        SwitchTo(cut, 1);
+        cut.WaitForAssertion(() => cut.FindAll(".cls-month-cell").First(c => c.QuerySelector(".cls-month-lines") is not null).Click());
+
+        cut.WaitForAssertion(() => Assert.Single(cut.FindAll(".cls-month-panel .pcr--wide")));
+        Assert.Equal("Ada Lovelace · Light hall", cut.Find(".cls-month-panel .pcr-who").TextContent);
+        Assert.Contains("7", cut.Find(".cls-month-panel .pcr-seats").TextContent);
+    }
+
     // #3518 — the map needs BOTH a usable tenant address and a configured platform Maps key; this helper
     // lets each map test control both independently instead of the address-only RenderPage above.
     private IRenderedComponent<StudioClassesPage> RenderPageWithNap(
@@ -601,7 +671,7 @@ public sealed class StudioClassesPageTests : FlowOSTestContext
 
         cut.WaitForAssertion(() => Assert.Equal(7, cut.FindAll(".cls-week-col").Count));
         Assert.Single(cut.FindAll(".cls-week-row"));
-        Assert.Contains(cut.FindAll("a.cls-book-btn"), a => a.GetAttribute("href") == $"/s/demo-studio/book/{OpenId}");
+        Assert.Contains(cut.FindAll("a.cls-week-row"), a => a.GetAttribute("href") == $"/s/demo-studio/book/{OpenId}");
     }
 
     [Fact]
@@ -612,20 +682,27 @@ public sealed class StudioClassesPageTests : FlowOSTestContext
         SwitchTo(cut, 0);
 
         // The capacity state is derived once and rendered identically in the week row.
-        cut.WaitForAssertion(() => Assert.Single(cut.FindAll(".cls-week-row .ffd-full")));
+        cut.WaitForAssertion(() => Assert.Single(cut.FindAll(".cls-week-row--full")));
+        // A full class still leads to the book route, which owns the waitlist, and says so in words.
+        Assert.False(string.IsNullOrWhiteSpace(cut.Find(".cls-week-row--full .cls-week-seats").TextContent));
+        Assert.Single(cut.FindAll("a.cls-week-row--full"));
     }
 
-    // #6749 — the week cell keeps the two facts that decide (start time, price) and the shared fill
-    // indicator in its compact form; duration, teacher face and cover need width the cell does not have.
+    // Board DeskSpaceClasses — the slot is time, title and the seats as text; the fill dots, the price, the button, the duration and the
+    // teacher face of the old cell are not drawn.
     [Fact]
-    public void WeekRow_UsesTheCompactFillIndicator_AndDropsDurationAndTeacherFace()
+    public void WeekRow_DrawsTimeTitleAndSeatsAsText_Only()
     {
         var cut = RenderPage(SlotToday(OpenId, 10, 3, PublicClassStatus.Open) with { InstructorName = "Ada Lovelace" });
 
         SwitchTo(cut, 0);
 
-        cut.WaitForAssertion(() => Assert.Single(cut.FindAll(".cls-week-row .ffd--compact")));
-        Assert.Equal("3 of 10", cut.Find(".cls-week-row .ffd-ratio").TextContent);
+        cut.WaitForAssertion(() => Assert.Single(cut.FindAll(".cls-week-row")));
+        Assert.Contains("7", cut.Find(".cls-week-row .cls-week-seats").TextContent);
+        Assert.NotEmpty(cut.Find(".cls-week-row .cls-week-time").TextContent);
+        Assert.Empty(cut.FindAll(".cls-week-row .ffd--compact"));
+        Assert.Empty(cut.FindAll(".cls-week-row .cls-price"));
+        Assert.Empty(cut.FindAll(".cls-week-row .cls-book-btn"));
         Assert.Empty(cut.FindAll(".cls-week-row .cls-card-dur"));
         Assert.Empty(cut.FindAll(".cls-week-row .cls-teacher-face"));
     }
@@ -641,16 +718,17 @@ public sealed class StudioClassesPageTests : FlowOSTestContext
         Assert.Empty(cut.FindAll("a.cls-book-btn"));
     }
 
-    // #3391 — the price is shown identically in every view, the week row included.
+    // The week slot's tone is the month bar's tone: the same precedence, one helper (board DeskSpaceClasses).
     [Fact]
-    public void WeekRow_ShowsTheSamePrice_AsTheAgendaCard()
+    public void WeekRow_CarriesTheCapacityToneTheMonthBarUses()
     {
-        var cut = RenderPage(SlotToday(OpenId, 10, 3, PublicClassStatus.Open, priceKopecks: 88_800));
+        var cut = RenderPage(SlotToday(OpenId, 10, 9, PublicClassStatus.Open)); // 1 left: filling up
 
-        SwitchTo(cut, 0); // Week
+        SwitchTo(cut, 0);
 
-        cut.WaitForAssertion(() => Assert.Single(cut.FindAll(".cls-week-row .cls-price")));
-        Assert.Contains("888\u00A0₴", cut.Markup);
+        cut.WaitForAssertion(() => Assert.Single(cut.FindAll(".cls-week-row--urgent")));
+        SwitchTo(cut, 1);
+        cut.WaitForAssertion(() => Assert.Single(cut.FindAll(".cls-month-line--urgent")));
     }
 
     [Fact]
@@ -1325,10 +1403,10 @@ public sealed class StudioClassesPageTests : FlowOSTestContext
         cut.WaitForAssertion(() =>
         {
             // Control: the slot renders, so "no img" is about its contents and not a missing header.
-            var avatar = cut.Find(".cls-studio-avatar");
+            var avatar = cut.Find(".pub-desk-mark");
             // Two words, two initials — the page's existing StudioInitials rule, unchanged by #4086.
             Assert.Equal("DS", avatar.TextContent.Trim());
-            Assert.Empty(cut.FindAll(".cls-studio-logo"));
+            Assert.Empty(cut.FindAll(".pub-desk-mark-img"));
         });
     }
 
@@ -1341,9 +1419,9 @@ public sealed class StudioClassesPageTests : FlowOSTestContext
 
         cut.WaitForAssertion(() =>
         {
-            Assert.Equal("/media/t.9f2c.a71b", cut.Find(".cls-studio-logo").GetAttribute("src"));
+            Assert.Equal("/media/t.9f2c.a71b", cut.Find(".pub-desk-mark-img").GetAttribute("src"));
             // The initials must be GONE, not merely covered — control for the assertion above.
-            Assert.Equal(string.Empty, cut.Find(".cls-studio-avatar").TextContent.Trim());
+            Assert.Equal(string.Empty, cut.Find(".pub-desk-mark").TextContent.Trim());
         });
     }
 
@@ -1358,8 +1436,8 @@ public sealed class StudioClassesPageTests : FlowOSTestContext
 
         cut.WaitForAssertion(() =>
         {
-            Assert.Equal("/s/demo-studio", cut.Find("a.cls-studio-home").GetAttribute("href"));
-            var avatar = cut.Find(".cls-studio-avatar");
+            Assert.Equal("/s/demo-studio", cut.Find("a.pub-desk-name-link").GetAttribute("href"));
+            var avatar = cut.Find(".pub-desk-mark");
             Assert.Equal("true", avatar.GetAttribute("aria-hidden"));
             Assert.Empty(avatar.QuerySelectorAll("a"));
         });

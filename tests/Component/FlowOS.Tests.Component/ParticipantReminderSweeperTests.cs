@@ -304,7 +304,7 @@ public sealed class ParticipantReminderSweeperTests
         var rented = BookingAggregate.CreateForActorOnTenantSlot(
             student, tenantId, new BookingSlotId(slot.Id.Value), slotOwnerIsPractitioner: true, bookerIsSlotInstructor: false,
             slotStatusIsBookingOpen: true, slotStartUtc: slotStart, nowUtc: Now);
-        rented.Confirm(remainingCapacity: 5, duplicateActiveBooking: false);
+        rented.Confirm(remainingCapacity: 5, duplicateActiveBooking: false, Now);
 
         var h = new Harness([slot], [rented], []);
 
@@ -324,7 +324,7 @@ public sealed class ParticipantReminderSweeperTests
             tenantId, new BookingClientId(clientId.Value), new BookingSlotId(slotId.Value),
             tenantSuspended: false, bookerIsSlotInstructor: false, slotStatusIsBookingOpen: true,
             slotStartUtc: slotStartUtc, nowUtc: nowUtc ?? DateTimeOffset.UtcNow);
-        booking.Confirm(remainingCapacity: 5, duplicateActiveBooking: false);
+        booking.Confirm(remainingCapacity: 5, duplicateActiveBooking: false, Now);
         return booking;
     }
 

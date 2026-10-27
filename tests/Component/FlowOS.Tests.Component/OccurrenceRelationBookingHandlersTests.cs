@@ -56,7 +56,7 @@ public sealed class OccurrenceRelationBookingHandlersTests
         var booking = BookingAggregate.Create(
             _studio, new BookingClientId(_client.Id.Value), new BookingSlotId(_slot.Value),
             tenantSuspended: false, bookerIsSlotInstructor: false, slotStatusIsBookingOpen: true, slotStartUtc: Start, nowUtc: Now);
-        booking.Confirm(remainingCapacity: 5, duplicateActiveBooking: false);
+        booking.Confirm(remainingCapacity: 5, duplicateActiveBooking: false, Now);
         _bookings.FindAsync(booking.Id, _studio, Arg.Any<CancellationToken>()).Returns(booking);
         return booking;
     }
@@ -180,7 +180,7 @@ public sealed class OccurrenceRelationBookingHandlersTests
         Assert.Equal(OccurrenceRelationFlags.Waitlisted, Assert.Single(_rows.Rows).Flags);
 
         entry.ClearDomainEvents();
-        entry.Remove("client_requested");
+        entry.Remove("client_requested", Now);
         await new WaitlistEntryRemovedOccurrenceRelationHandler(_relations, _waitlist, _actors)
             .HandleAsync(Message(entry.DomainEvents.OfType<WaitlistEntryRemoved>().Single(), _studio), CancellationToken.None);
 
@@ -216,7 +216,7 @@ public sealed class OccurrenceRelationBookingHandlersTests
         var past = BookingAggregate.Create(
             _studio, new BookingClientId(_client.Id.Value), new BookingSlotId(pastSlot.Value),
             tenantSuspended: false, bookerIsSlotInstructor: false, slotStatusIsBookingOpen: true, slotStartUtc: Now.AddDays(-5), nowUtc: Now.AddDays(-6));
-        past.Confirm(remainingCapacity: 5, duplicateActiveBooking: false);
+        past.Confirm(remainingCapacity: 5, duplicateActiveBooking: false, Now);
         _bookings.GetByClientAsync(Arg.Any<TenantId>(), Arg.Any<BookingClientId>(), Arg.Any<int>(), Arg.Any<int>(), Arg.Any<CancellationToken>()).Returns([booking, past]);
         var queuedSlot = ScheduleSlotId.New();
         _rows.SlotStarts[queuedSlot] = Start.AddDays(1);

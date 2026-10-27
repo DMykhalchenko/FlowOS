@@ -39,7 +39,7 @@ public sealed class ClassClosedNotificationAdapterStudioLessTests
         var booking = BookingAggregate.CreateForVenuelessEvent(
             new PlatformActorId(actor), new BookingSlotId(slot), bookerIsSlotInstructor: false, slotStatusIsBookingOpen: true,
             slotStartUtc: Now.AddDays(1), nowUtc: Now);
-        booking.Confirm(remainingCapacity: 5, duplicateActiveBooking: false);
+        booking.Confirm(remainingCapacity: 5, duplicateActiveBooking: false, Now);
         return booking;
     }
 
