@@ -1,5 +1,5 @@
 /* SPDX-License-Identifier: Apache-2.0 */
-/* The ListRow / DeskListRow boards (#8757): 56px at least, one flat bottom line (the ink at 13%), no nebula, no chevron, no gradient line. The ring and the pill are
+/* The ListRow / DeskListRow boards (#8757): 56px at least, one flat bottom line (--line-row, the ink at 13%), no nebula, no chevron, no gradient line. The ring and the pill are
    the same vocabulary as «Потребує дії» of «Актуальне» (NeedsActionBlock): a 36px outlined mark, a 36px tinted pill. */
 .lr {
     display: flex;
@@ -8,7 +8,7 @@
     min-height: 56px;
     margin-inline: 16px;
     box-sizing: border-box;
-    border-bottom: 1px solid color-mix(in srgb, var(--sumi) 13%, transparent);
+    border-bottom: 1px solid var(--line-row);
     color: var(--sumi);
 }
 
