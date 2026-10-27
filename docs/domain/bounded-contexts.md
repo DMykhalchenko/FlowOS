@@ -76,7 +76,7 @@ Trace ID: TRC-BOUNDED-CONTEXTS-001
 - Owned entities: Booking, WaitlistEntry.
 - External dependencies: Scheduling, Memberships.
 - Events published: BookingCreated, BookingCancelled, WaitlistPromoted.
-- Events consumed: ClassScheduled, SlotCapacityChanged, MembershipValidated.
+- Events consumed: ClassScheduled, SlotCapacityChanged. Membership validity is asked of Memberships through the synchronous `IMembershipValidationPort`, not consumed as an event.
 - Must not own: attendance marking.
 
 ## Attendance
@@ -93,11 +93,11 @@ Trace ID: TRC-BOUNDED-CONTEXTS-001
 
 ## Memberships
 - Purpose: entitlement and usage rules.
-- Core responsibilities: membership activation/expiration/freeze, visit usage.
+- Core responsibilities: membership issue (activation), suspend/resume, visit usage; expiry is derived from the validity window, never a stored status or event (DEC-382).
 - Main concepts: Membership, Membership Plan, Visit Package.
 - Owned entities: Membership, MembershipPlan, VisitPackage, MembershipUsage.
 - External dependencies: Payments.
-- Events published: MembershipActivated, MembershipUsageDebited.
+- Events published: MembershipActivated, MembershipSuspended, MembershipResumed, VisitConsumed.
 - Events consumed: PaymentSucceeded (membership purchase/renewal).
 - Must not own: payment transaction state machine.
 
