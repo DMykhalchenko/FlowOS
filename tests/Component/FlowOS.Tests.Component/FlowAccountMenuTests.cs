@@ -27,6 +27,19 @@ public sealed class FlowAccountMenuTests : FlowOSTestContext
         Assert.Empty(cut.FindAll(".fam-panel, .fam-catch, button.fam-trigger"));
     }
 
+    // D52-N12 (#8861): with the «Меню» panel on (both release flags) the avatar asks for the person's SHEET, not a page.
+    [Fact]
+    public void WithThePanelOn_TheTriggerLeadsToThePersonsSheet()
+    {
+        Services.AddSingleton<FlowOS.BuildingBlocks.Application.Releases.IReleaseFlagGate>(new OnlyReleaseFlagGate(
+            FlowOS.BuildingBlocks.Application.Releases.ReleaseFlags.ShellDesktopRail,
+            FlowOS.BuildingBlocks.Application.Releases.ReleaseFlags.ShellMenuBoard));
+
+        var cut = RenderMenu();
+
+        Assert.Equal("/me/feed?menu=me", cut.Find("a.fam-trigger").GetAttribute("href"));
+    }
+
     // The account items left the avatar: nothing a popover used to carry is rendered here any more.
     [Fact]
     public void NoAccountRows_RenderInTheHeaderAnyMore()

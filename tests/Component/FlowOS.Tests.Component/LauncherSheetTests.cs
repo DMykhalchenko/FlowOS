@@ -565,70 +565,57 @@ public sealed class LauncherSheetTests : FlowOSTestContext
         Services.AddSingleton(client);
     }
 
-    private static string[] Sections(IRenderedComponent<CascadingValue<Task<AuthenticationState>>> cut) =>
-        [.. cut.FindAll("h2.mn-sec").Select(h => h.TextContent.Trim())];
-
     [Fact]
     public void MenuBoardOff_TheGridOfTilesIsUnchanged_AndNoBoardIsDrawn()
     {
         var cut = Render(Student());
 
         Assert.NotEmpty(cut.FindAll("a.ws-tile"));
-        Assert.Empty(cut.FindAll(".mn-title"));
+        Assert.Empty(cut.FindAll(".dp"));
     }
 
+    // ── D52-N12 / #8861 layer 3 — one markup for the panel and the phone's sheet ──────────────────────────────────────────────────────────────────────────────────────────────────────────────────
+
     [Fact]
-    public void MenuBoard_AStudent_SeesMineStartAndOther_BecomeATeacherAndCreateASpace_NotTheSpaceOrTeaching()
+    public void MenuBoard_TheSheetHasAGrabHandle_ForTheSwipeOnAPhone()
     {
         MenuBoardOn();
         var cut = Render(Student());
 
-        Assert.NotEmpty(cut.FindAll(".mn-title"));                // the positive half: the board IS drawn
-        Assert.Empty(cut.FindAll("a.ws-tile"));                   // …and the tiles are not
-        Assert.Equal(["Mine", "Get started", "Other"], Sections(cut));
-        Assert.Equal(["/activate", "/onboarding/host"], cut.FindAll("a.mn-start").Select(a => a.GetAttribute("href")!).ToArray());
-        Assert.Equal("Become a teacher", cut.FindAll("a.mn-start")[0].QuerySelector(".mn-start-lb")!.TextContent);
-        Assert.Empty(cut.FindAll(".mn-space"));
-        Assert.Equal(["/me/feed?group=enrollments", "/me/feed?group=favorites"], cut.FindAll(".mn-row").Take(2).Select(r => r.GetAttribute("href")!).ToArray());
-        Assert.Equal("/settings", cut.FindAll("a.mn-row").Last().GetAttribute("href"));
+        Assert.NotEmpty(cut.FindAll(".dp"));                                   // the positive half: the sheet is the board's
+        Assert.NotEmpty(cut.FindAll("section.ls-sheet--menu > .ls-grab"));
     }
 
     [Fact]
-    public void MenuBoard_ASpaceOwner_SeesTheSpaceCardWithItsNameAndChips_AndNoStartSection()
+    public void MenuBoard_ATeacherWithAProfile_SeesTeachingKeys_AndTheirOwnPlan_AndAQuietCreateRowUnderThem()
     {
         MenuBoardOn();
-        GivenSpaceNamed("Простір Дихання");
-        var parameters = TeacherOrHost(FlowOS.Modules.Platform.Domain.Identity.FlowOSRoles.Host);
-        Services.GetRequiredService<ActiveFacetState>().SetFacet(AppFacet.Host);
-        var cut = Render(parameters);
+        GivenPractitionerProfile(has: true);
+        var cut = Render(PersonIn(null, PersonSurface("Марія")));   // no tenant: a teacher with no space of their own
 
-        cut.WaitForAssertion(() => Assert.Equal("Простір Дихання", cut.Find(".mn-space-name").ChildNodes[0].TextContent.Trim()));   // the role word sits beside the name, in its own span
-        Assert.Equal("ПД", cut.Find(".mn-mono").TextContent.Trim());
-        Assert.Empty(cut.FindAll("a.mn-start"));
-        Assert.Contains("/me/feed?group=payments", cut.FindAll("a.mn-chip").Select(a => a.GetAttribute("href")));
+        cut.WaitForAssertion(() => Assert.NotEmpty(cut.FindAll("#dp-h-teaching")));
+        var hrefs = cut.FindAll("section[aria-labelledby='dp-h-teaching'] .dp-key").Select(a => a.GetAttribute("href")!).ToArray();
+        Assert.Equal(["/settings?active=teach-disciplines", "/p/mariia", "/practitioner/payments", "/settings?active=teacher-subscription"], hrefs);
+        Assert.Equal("/onboarding/host", cut.Find("section[aria-labelledby='dp-h-teaching'] a.dp-create").GetAttribute("href"));
+        Assert.Empty(cut.FindAll("a.dp-start"));                              // «Почати» disappears when the person teaches
     }
 
-    // #8526 — board Menu draws six chips; «Розклад» is the Host's studio cell in its «Усі» view and «Магазин» is the Shop category of settings, neither a ring cell of its own.
     [Fact]
-    public void MenuBoard_AHostOwner_SeesAllSixChips_ScheduleAndShopLeadingWhereTheBoardSays()
+    public void MenuBoard_AStudentWithoutAProfile_HasNoTeachingGroup()
     {
         MenuBoardOn();
-        GivenSpaceNamed("Простір Дихання");
-        var parameters = TeacherOrHost(FlowOS.Modules.Platform.Domain.Identity.FlowOSRoles.Host);
-        Services.GetRequiredService<ActiveFacetState>().SetFacet(AppFacet.Host);
-        var cut = Render(parameters);
+        GivenPractitionerProfile(has: false);
+        var cut = Render(Student());
 
-        cut.WaitForAssertion(() => Assert.Equal(6, cut.FindAll("a.mn-chip").Count));
-        var hrefs = cut.FindAll("a.mn-chip").Select(a => a.GetAttribute("href")).ToArray();
-        Assert.Contains("/me/feed?group=studio&view=all", hrefs);
-        Assert.Contains("/settings?active=shop", hrefs);
+        Assert.NotEmpty(cut.FindAll("a.dp-start"));                           // the positive half
+        Assert.Empty(cut.FindAll("#dp-h-teaching"));
     }
 
-    // #8521 — the space is the person's, not the hat's: an owner wearing the Teacher hat still has the card and the studio's chips.
+    // #8521 — the space is the person's, not the hat's: an owner wearing another hat still has the space group and its buttons.
     [Theory]
     [InlineData(AppFacet.Teacher)]
     [InlineData(AppFacet.Student)]
-    public void MenuBoard_ASpaceOwnerWearingAnotherHat_StillSeesTheSpaceCardWithItsChips(AppFacet facet)
+    public void MenuBoard_ASpaceOwnerWearingAnotherHat_StillSeesTheSpaceGroup(AppFacet facet)
     {
         MenuBoardOn();
         GivenSpaceNamed("Простір Дихання");
@@ -636,14 +623,15 @@ public sealed class LauncherSheetTests : FlowOSTestContext
         Services.GetRequiredService<ActiveFacetState>().SetFacet(facet);
         var cut = Render(parameters);
 
-        cut.WaitForAssertion(() => Assert.Equal("Простір Дихання", cut.Find(".mn-space-name").ChildNodes[0].TextContent.Trim()));
-        Assert.Equal("owner", cut.Find(".mn-space-role").TextContent.Trim());
-        Assert.Contains("/me/feed?group=payments", cut.FindAll("a.mn-chip").Select(a => a.GetAttribute("href")));
-        Assert.Empty(cut.FindAll("a.mn-start"));
+        cut.WaitForAssertion(() => Assert.Equal("Простір Дихання", cut.Find(".dp-space-name").TextContent.Trim()));
+        Assert.Equal("owner", cut.Find(".dp-space-role").TextContent.Trim());
+        Assert.Contains("/me/feed?group=payments", cut.FindAll(".dp-space .dp-key").Select(a => a.GetAttribute("href")));
+        Assert.Empty(cut.FindAll("a.dp-start"));
     }
 
+    // The board: «Розклад · Оплати · Абонементи · Тариф», and the count of «Оплати» is the one rose number (an action, not a total).
     [Fact]
-    public void MenuBoard_AChipCarriesItsCount_ThePaymentsOneAsAttention()
+    public void MenuBoard_TheSpaceButtons_AreInTheBoardsOrder_AndThePaymentsOneCarriesItsCount()
     {
         MenuBoardOn();
         GivenSpaceNamed("Простір Дихання");
@@ -652,101 +640,20 @@ public sealed class LauncherSheetTests : FlowOSTestContext
         Services.GetRequiredService<ActiveFacetState>().SetFacet(AppFacet.Host);
         var cut = Render(parameters);
 
-        cut.WaitForAssertion(() => Assert.Single(cut.FindAll(".mn-chip-n")));
-        Assert.Equal("2", cut.Find(".mn-chip-n").TextContent.Trim());
-        Assert.Contains("mn-chip-n--attn", cut.Find(".mn-chip-n").ClassList);
+        cut.WaitForAssertion(() => Assert.Single(cut.FindAll(".dp-badge")));
+        Assert.Equal("2", cut.Find(".dp-badge").TextContent.Trim());
+        Assert.Equal(["/me/feed?group=studio&view=all", "/me/feed?group=payments", "/me/feed?group=memberships", "/settings?active=space-subscription"],
+            cut.FindAll(".dp-space .dp-key").Select(a => a.GetAttribute("href")!).ToArray());
     }
 
     [Fact]
-    public void MenuBoard_ATeacherWithAProfile_SeesTeaching_WithTheirPublicPageAndPayouts()
-    {
-        MenuBoardOn();
-        GivenPractitionerProfile(has: true);
-        var parameters = TeacherOrHost(FlowOS.Modules.Platform.Domain.Identity.FlowOSRoles.Teacher);
-        Services.GetRequiredService<ActiveFacetState>().SetFacet(AppFacet.Teacher);
-        var cut = Render(parameters);
-
-        cut.WaitForAssertion(() => Assert.Contains("Teaching", Sections(cut)));
-        var hrefs = cut.FindAll("a.mn-row").Select(a => a.GetAttribute("href")).ToList();
-        Assert.Contains("/p/mariia", hrefs);
-        Assert.Contains("/practitioner/payments", hrefs);
-        Assert.True(hrefs.IndexOf("/settings?active=teach-disciplines") is var teach and >= 0 && teach < hrefs.IndexOf("/p/mariia"));   // board MenuTeachDisc: «Що викладаю ›» before «Публічна сторінка»
-        Assert.DoesNotContain("Get started", Sections(cut));       // board MenuStudent: «Почати» disappears when the person teaches
-        Assert.Empty(cut.FindAll("a.mn-start"));
-    }
-
-    // The caption of «Що викладаю ›» is the count of the disciplines (it has a reader); no discipline, no caption.
-    [Theory]
-    [InlineData(3, "3 directions")]
-    [InlineData(1, "1 direction")]
-    [InlineData(0, null)]
-    public void MenuBoard_TeachDisc_CarriesTheNumberOfDisciplines_AndNoCaptionWhenThereIsNone(int disciplines, string? caption)
-    {
-        MenuBoardOn();
-        GivenPractitionerProfile(has: true, disciplines);
-        var parameters = TeacherOrHost(FlowOS.Modules.Platform.Domain.Identity.FlowOSRoles.Teacher);
-        Services.GetRequiredService<ActiveFacetState>().SetFacet(AppFacet.Teacher);
-        var cut = Render(parameters);
-
-        cut.WaitForAssertion(() => Assert.Contains("Teaching", Sections(cut)));
-        var row = cut.FindAll("a.mn-row").Single(a => a.GetAttribute("href") == "/settings?active=teach-disciplines");
-        Assert.Equal("What I teach", row.QuerySelector(".mn-row-lb")!.TextContent);
-        Assert.Equal(caption, row.QuerySelector(".mn-row-meta")?.TextContent);
-    }
-
-    [Fact]
-    public void MenuBoard_AStudentWithoutAProfile_HasNoTeachingSection()
-    {
-        MenuBoardOn();
-        GivenPractitionerProfile(has: false);
-        var cut = Render(Student());
-
-        Assert.DoesNotContain("Teaching", Sections(cut));
-    }
-
-    // Row captions with a reader of their own (owner 2026-10-22, answer 2): «1 план» and «власник · 2 зали». A caption without a reader is not drawn.
-    [Fact]
-    public void MenuBoard_Learning_CarriesTheNumberOfActivePlans_AndNoCaptionWhenThereIsNone()
-    {
-        MenuBoardOn();
-        var enrollments = NSubstitute.Substitute.For<FlowOS.Web.LearningPaths.IEnrollmentClient>();
-        FlowOS.Web.LearningPaths.StudentEnrollmentSummary Plan(string status) => new(
-            null, null, new FlowOS.Modules.LearningPaths.Domain.ValueObjects.PlanOwner(FlowOS.Modules.LearningPaths.Domain.ValueObjects.PlanOwnerKind.Studio, Guid.NewGuid()),
-            Guid.NewGuid(), Guid.NewGuid(), "Основи", status, DateTimeOffset.UtcNow, null, 8, 2);
-        NSubstitute.SubstituteExtensions.Returns(
-            enrollments.GetEnrollmentsForActorAsync(NSubstitute.Arg.Any<PlatformActorId>(), NSubstitute.Arg.Any<CancellationToken>()),
-            Task.FromResult<IReadOnlyList<FlowOS.Web.LearningPaths.StudentEnrollmentSummary>>([Plan("Active"), Plan("Completed"), Plan("Withdrawn")]));
-        Services.AddSingleton(enrollments);
-
-        var cut = Render(Student());
-
-        cut.WaitForAssertion(() => Assert.Equal("1 plan", cut.Find("a.mn-row[href='/me/feed?group=enrollments'] .mn-row-meta").TextContent.Trim()));
-    }
-
-    [Fact]
-    public void MenuBoard_Learning_WithNoPlans_DrawsNoCaption()
+    public void MenuBoard_Learning_HasNoCountOnItsButtons()
     {
         MenuBoardOn();
         var cut = Render(Student());
 
-        Assert.NotEmpty(cut.FindAll("a.mn-row[href='/me/feed?group=enrollments']"));      // the positive half: the row is there
-        Assert.Empty(cut.FindAll("a.mn-row[href='/me/feed?group=enrollments'] .mn-row-meta"));
-    }
-
-    [Fact]
-    public void MenuBoard_TheSpaceCard_CarriesTheRoleAndTheNumberOfHalls()
-    {
-        MenuBoardOn();
-        GivenSpaceNamed("Простір Дихання");
-        var monday = DateOnly.FromDateTime(DateTime.UtcNow);
-        Services.AddSingleton<FlowOS.Web.Leasing.ISpaceHallsClient>(new FakeSpaceHallsClient(new FlowOS.Web.Leasing.SpaceHallsOverview(
-            [monday],
-            [new(Guid.NewGuid(), "A", 14, true, 30_000, 40_000, []), new(Guid.NewGuid(), "B", 8, true, 30_000, 40_000, [])])));
-        var parameters = TeacherOrHost(FlowOS.Modules.Platform.Domain.Identity.FlowOSRoles.Host);
-        Services.GetRequiredService<ActiveFacetState>().SetFacet(AppFacet.Host);
-        var cut = Render(parameters);
-
-        cut.WaitForAssertion(() => Assert.Equal("owner · 2 halls", cut.Find(".mn-space-sub").TextContent.Trim()));
+        Assert.NotEmpty(cut.FindAll("section[aria-labelledby='dp-h-learning'] .dp-key"));   // the positive half
+        Assert.Empty(cut.FindAll("section[aria-labelledby='dp-h-learning'] .dp-badge"));
     }
 
     // «Шукати в усьому» (board DeskMenu, owner 2026-10-22): the field leads to the cross-feed search — cells that match while typing, the rows across every cell on Enter / the «search everywhere» row.
@@ -779,22 +686,6 @@ public sealed class LauncherSheetTests : FlowOSTestContext
         // The positive half: the panel moved on from the suggestions to a verdict — here, no hit anywhere.
         cut.WaitForAssertion(() => Assert.NotEmpty(cut.FindAll(".ms-note")));
         Assert.Contains("zzzz-no-such-thing", cut.Find(".ms-note").TextContent);
-    }
-
-    [Fact]
-    public void MenuBoard_TheSpaceCard_ReusesTheChipsOfThePhone_WithTheirIdsForTheDesktopRow()
-    {
-        MenuBoardOn();
-        GivenSpaceNamed("Простір Дихання");
-        var parameters = TeacherOrHost(FlowOS.Modules.Platform.Domain.Identity.FlowOSRoles.Host);
-        Services.GetRequiredService<ActiveFacetState>().SetFacet(AppFacet.Host);
-        var cut = Render(parameters);
-
-        cut.WaitForAssertion(() => Assert.NotEmpty(cut.FindAll(".mn-chip")));
-        // The desktop shows only the three tabs of a space; the rest is in the rail. The markup names every chip by its cell so the stylesheet can hide and order them.
-        Assert.Contains(cut.FindAll(".mn-chip"), c => c.ClassList.Contains("mn-chip--payments"));
-        Assert.Contains(cut.FindAll(".mn-chip"), c => c.ClassList.Contains("mn-chip--studio"));
-        Assert.Equal("owner", cut.Find(".mn-space-role").TextContent.Trim());
     }
 
     // The launcher reads «has a practitioner profile» through IPractitionerClient; the gate uses only whether it is null.

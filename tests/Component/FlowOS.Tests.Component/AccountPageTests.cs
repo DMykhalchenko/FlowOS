@@ -182,28 +182,24 @@ public sealed class AccountPageTests : FlowOSTestContext
     public void RightValues_AreAbsent_WhenTheDataDoesNotBackThem() =>
         Assert.Empty(RenderPage().FindAll(".acc-v"));
 
-    // D52-N12 (#8861): on a desktop there is no account page — an old link lands on the feed with the «Меню» panel raised and the person lit. The phone keeps the page.
-    [Theory]
-    [InlineData(false, "/me/feed?menu=me")]
-    [InlineData(true, "/me/account")]
-    public void OnADesktopWithBothFlagsOn_TheOldLinkLandsOnThePanel_AndOnAPhoneItStays(bool narrow, string expectedPath)
+    // D52-N12 (#8861): with the «Меню» panel on there is no account page — the person is the right part of the panel (a sheet on a phone); an old link lands on the feed with it raised.
+    [Fact]
+    public void WithBothFlagsOn_TheOldLinkLandsOnThePersonsPart_OfThePanelOrTheSheet()
     {
         Services.AddSingleton<FlowOS.BuildingBlocks.Application.Releases.IReleaseFlagGate>(new OnlyReleaseFlagGate(
             FlowOS.BuildingBlocks.Application.Releases.ReleaseFlags.ShellDesktopRail,
             FlowOS.BuildingBlocks.Application.Releases.ReleaseFlags.ShellMenuBoard));
-        JSInterop.Setup<bool>("flowosIsNarrow").SetResult(narrow);
         var nav = Services.GetRequiredService<NavigationManager>();
         nav.NavigateTo("/me/account");
 
         RenderPage();
 
-        Assert.Equal(expectedPath, "/" + nav.ToBaseRelativePath(nav.Uri));
+        Assert.Equal("/me/feed?menu=me", "/" + nav.ToBaseRelativePath(nav.Uri));
     }
 
     [Fact]
-    public void WithTheMenuBoardOff_TheAccountPageStaysEvenOnADesktop()
+    public void WithTheMenuBoardOff_TheAccountPageStays()
     {
-        JSInterop.Setup<bool>("flowosIsNarrow").SetResult(false);
         var nav = Services.GetRequiredService<NavigationManager>();
         nav.NavigateTo("/me/account");
 

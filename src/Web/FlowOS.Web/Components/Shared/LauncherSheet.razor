@@ -18,8 +18,6 @@
 @inject FlowOS.Web.Practitioner.IPractitionerClient Practitioner
 @inject FlowOS.Web.Admin.IStudioSettingsClient StudioSettings
 @inject ShellSpaceNameState SpaceName
-@inject FlowOS.Web.LearningPaths.IEnrollmentClient Enrollments
-@inject FlowOS.Web.Leasing.ISpaceHallsClient SpaceHalls
 @implements IAsyncDisposable
 
 @* docs/ui/pages/workspace/spec.md — the launcher sheet (#6368): the app-launcher grid, raised over the
@@ -47,56 +45,10 @@
        Below 1024 the scrim is not drawn (the phone's Menu is a screen, not a sheet over one). *@
     <div class="ls-scrim ls-scrim--menu" aria-hidden="true" @onclick="CloseAsync"></div>
     <section id="@SheetId" class="ls-sheet ls-sheet--menu" role="dialog" aria-modal="true" aria-label="@Shared["Nav.Menu"]" tabindex="-1" @ref="_sheet" @onkeydown="OnKeyDown">
-        @* The phone's screen (board Menu, layer 3 of #8861 redraws it); hidden from 1024 px, where `.dp` below is the panel. *@
-        <div class="mn-phone">
-        <h1 class="mn-title">@Shared["Nav.Menu"]</h1>
-        @if (_menu.Mine.Count > 0)
-        {
-            <h2 class="mn-sec">@Shared["Menu.Mine"]</h2>
-            @foreach (var row in _menu.Mine)
-            {
-                <a class="mn-row" href="@row.Href" @onclick="CloseAsync"><span class="mn-row-lb">@row.Label</span>@if (row.Meta is not null){<span class="mn-row-meta">@row.Meta</span>}<span class="mn-chev" aria-hidden="true">›</span></a>
-            }
-        }
-        @if (_menu.Space is { } space)
-        {
-            <h2 class="mn-sec">@Shared["Menu.Spaces"]</h2>
-            <div class="mn-space">
-                <span class="mn-mono" aria-hidden="true">@space.Monogram</span>
-                <div class="mn-space-body">
-                    <p class="mn-space-name">@space.Name@if (space.Role is not null){<span class="mn-space-role">@space.Role</span>}</p>
-                    @if (space.Subtitle is not null)
-                    {
-                        <p class="mn-space-sub">@space.Subtitle</p>
-                    }
-                    <div class="mn-chips">
-                        @foreach (var chip in space.Chips)
-                        {
-                            <a class="@("mn-chip mn-chip--" + chip.Id)" href="@chip.Href" @onclick="CloseAsync">@chip.Label@if (chip.Count is > 0){<span class="@("mn-chip-n" + (chip.Attention ? " mn-chip-n--attn" : string.Empty))">@chip.Count</span>}</a>
-                        }
-                    </div>
-                </div>
-            </div>
-        }
-        @if (_menu.Start)
-        {
-            @* Board MenuStudent (ratified 2026-10-22, #8226): «Почати» for one who neither teaches nor owns a space — the two doors, each with a line of what it is. *@
-            <h2 class="mn-sec">@Shared["Menu.Start"]</h2>
-            <a class="mn-start" href="/activate" @onclick="CloseAsync"><span class="mn-start-body"><span class="mn-start-lb">@Shared["Menu.BecomeTeacher"]</span><span class="mn-start-hint">@Shared["Menu.BecomeTeacherHint"]</span></span><span class="mn-chev" aria-hidden="true">›</span></a>
-            <a class="mn-start" href="/onboarding/host" @onclick="CloseAsync"><span class="mn-start-body"><span class="mn-start-lb mn-start-lb--create">+ @Shared["Menu.CreateSpace"]</span><span class="mn-start-hint">@Shared["Menu.CreateSpaceHint"]</span></span><span class="mn-chev" aria-hidden="true">›</span></a>
-        }
-        @if (_menu.Teaching.Count > 0)
-        {
-            <h2 class="mn-sec">@Shared["Menu.Teaching"]</h2>
-            @foreach (var row in _menu.Teaching)
-            {
-                <a class="mn-row" href="@row.Href" @onclick="CloseAsync"><span class="mn-row-lb">@row.Label</span>@if (row.Meta is not null){<span class="mn-row-meta">@row.Meta</span>}<span class="mn-chev" aria-hidden="true">›</span></a>
-            }
-        }
-        <h2 class="mn-sec">@Shared["Menu.Other"]</h2>
-        <a class="mn-row" href="/settings" @onclick="CloseAsync"><span class="mn-row-lb">@Shared["Nav.Settings"]</span><span class="mn-chev" aria-hidden="true">›</span></a>
-        </div>
-        @* From 1024 px (boards DeskMenuOwner, DeskMenuTeacher, DeskMenuStudent; D52-N12, #8861): one panel, places on the left, the person on the right. *@
+        @* D52-N12 (#8861): ONE markup for both frames. From 1024 px a panel — places on the left, the person on the right (boards DeskMenuOwner, DeskMenuTeacher, DeskMenuStudent). Below 1024 px a bottom sheet
+           (boards MenuOwner, MenuTeacher, MenuStudent): the places, or — when the header avatar asked for it (`?menu=me`) — the person alone (boards MeOwner, MeOwnerPhoto, MeStudent). A sheet closes by swipe,
+           scrim, Escape; it has no «Назад». *@
+        <span class="ls-grab" aria-hidden="true"></span>
         <div class="@("dp" + (_highlightMe ? " dp--me" : string.Empty))">
             <div class="dp-search"><MenuSearch /></div>
             <div class="dp-body">
@@ -263,10 +215,6 @@ else
 
     private bool MenuBoard => ReleaseGate.IsEnabled(FlowOS.BuildingBlocks.Application.Releases.ReleaseFlags.ShellMenuBoard);
 
-    private sealed record MenuRow(string Label, string Href, string? Meta = null);
-
-    private sealed record MenuChip(string Id, string Label, string Href, int? Count, bool Attention);
-
     // The desktop panel's button (boards DeskMenuOwner…, D52-N12): a glyph over a caption, an action count in rose. `Icon` is a WorkspaceTileIcons id, or `flow:<FlowIcon name>`.
     private const string CrownIcon = "flow:crown";
     private const string GuideIcon = "flow:guide";
@@ -276,14 +224,14 @@ else
 
     private sealed record MenuKey(string Icon, string Label, string Href, int? Count = null);
 
-    private sealed record MenuSpace(string Name, string Monogram, IReadOnlyList<MenuChip> Chips, IReadOnlyList<MenuKey> Keys, string SettingsHref, string? Subtitle = null, string? Role = null);
+    private sealed record MenuSpace(string Name, IReadOnlyList<MenuKey> Keys, string SettingsHref, string? Role = null);
 
     // The right part of the panel: the person as the practitioner page draws them (photo or an initial, role · city, name, the public link — or the e-mail for one with no public page).
     private sealed record MenuPerson(string Name, string Initial, string? PhotoSrc, string Eyebrow, string? PublicHref, string? Email);
 
-    private sealed record MenuModel(IReadOnlyList<MenuRow> Mine, MenuSpace? Space, bool Start, IReadOnlyList<MenuRow> Teaching, IReadOnlyList<MenuKey> Learning, IReadOnlyList<MenuKey> TeachKeys, MenuPerson? Person = null)
+    private sealed record MenuModel(MenuSpace? Space, bool Start, IReadOnlyList<MenuKey> Learning, IReadOnlyList<MenuKey> TeachKeys, MenuPerson? Person = null)
     {
-        public static readonly MenuModel Empty = new([], null, false, [], [], []);
+        public static readonly MenuModel Empty = new(null, false, [], []);
     }
 
     private static string NotificationsHref => $"{FacetRoutes.Settings}?active=notifications";
@@ -467,7 +415,7 @@ else
 
         // The space card is the person's own space (#8521): it reaches them whichever hat they wear, so it asks membership (HoldsAsync), not the active facet.
         var ownsSpace = menuBoard && tenantId is not null && await FacetRoles.HoldsAsync(user, AppFacet.Host);
-        var menu = menuBoard ? await BuildMenuAsync(groups.Select(g => g.Id).ToHashSet(), counts, actorId, tenantId, roles, ownsSpace, profile?.Slug, profile?.Disciplines.Count ?? 0) : MenuModel.Empty;
+        var menu = menuBoard ? await BuildMenuAsync(groups.Select(g => g.Id).ToHashSet(), counts, actorId, tenantId, roles, ownsSpace, profile?.Slug) : MenuModel.Empty;
         if (menuBoard && Surface is { } surface)
         {
             // Role word and city as the practitioner page eyebrow has them: «Викладач · Київ». The city is the profile's own (Location), absent for a student.
@@ -519,21 +467,11 @@ else
 
     // The board's sections from what the person HAS (answers 1, 2, 5, 6): no empty section, no row whose page does not exist («Мої викладачі» waits for its page; «Огляд» of a teacher has no group), the chips'
     // numbers from the same map the ring read, the space's name once per circuit.
-    private async Task<MenuModel> BuildMenuAsync(HashSet<string> held, IReadOnlyDictionary<string, int?> counts, PlatformActorId actorId, TenantId? tenantId, IReadOnlyCollection<string> roles, bool ownsSpace, string? practitionerSlug, int disciplineCount)
+    private async Task<MenuModel> BuildMenuAsync(HashSet<string> held, IReadOnlyDictionary<string, int?> counts, PlatformActorId actorId, TenantId? tenantId, IReadOnlyCollection<string> roles, bool ownsSpace, string? practitionerSlug)
     {
         static string Group(string id) => $"/me/feed?group={id}";
 
-        List<MenuRow> mine = [];
-        if (held.Contains(FeedGroupPolicy.EnrollmentsId))
-        {
-            // «1 план» — the plans the person is in right now (Active), from the enrollment reader; no plan, no caption.
-            var plans = (await Enrollments.GetEnrollmentsForActorAsync(actorId, CancellationToken.None)).Count(e => e.Status == nameof(FlowOS.Modules.LearningPaths.Domain.Aggregates.EnrollmentStatus.Active));
-            mine.Add(new(Localizer["Feed.GroupEnrollments"].Value, Group(FeedGroupPolicy.EnrollmentsId), plans > 0 ? FlowOS.Web.Profile.ProfileMetaFormatter.Plural(Shared, "Menu.Plans", plans) : null));
-        }
-        if (held.Contains(FeedGroupPolicy.FavoritesId))
-            mine.Add(new(Localizer["Feed.GroupFavorites"].Value, Group(FeedGroupPolicy.FavoritesId)));
-
-        // The desktop panel's «Навчання» (D52-N12): «Обране» and «Плани». «Викладачі» waits for its page, as it does in the phone list.
+        // «Навчання» (D52-N12): «Обране» and «Плани». «Викладачі» waits for its page.
         List<MenuKey> learning = [];
         if (held.Contains(FeedGroupPolicy.FavoritesId))
             learning.Add(new(FeedGroupPolicy.FavoritesId, Localizer["Feed.GroupFavorites"].Value, Group(FeedGroupPolicy.FavoritesId)));
@@ -563,13 +501,6 @@ else
                 (FeedGroupPolicy.ClientsId, Shared["Rail.Students"].Value, Group(FeedGroupPolicy.ClientsId), held.Contains(FeedGroupPolicy.ClientsId)),
                 (FeedGroupPolicy.ProductsId, Shared["Rail.Shop"].Value, $"{FacetRoutes.Settings}?active={FlowOS.Web.Settings.SettingsTree.Shop}", true),
             ];
-            // «власник · 2 зали» — the role from the claims and the halls from their own count. The board's third part («3 викладачі») has no reader yet: it is left out, not invented.
-            List<string> sub = [];
-            var ownerWord = Shared["Menu.Owner"].Value;
-            sub.Add(ownerWord);
-            var hallCount = await SpaceHalls.CountHallsAsync(tenant, CancellationToken.None);
-            if (hallCount > 0)
-                sub.Add(FlowOS.Web.Profile.ProfileMetaFormatter.Plural(Shared, "Menu.Halls", hallCount));
             // The panel's buttons of the space (board DeskMenuOwner): «Розклад · Оплати · Абонементи · Тариф». «Огляд», «Учні», «Зали» and «Магазин» are the rail's own keys from 1024 px.
             List<MenuKey> keys = [];
             foreach (var cell in new[] { FeedGroupPolicy.ScheduleId, FeedGroupPolicy.PaymentsId, FeedGroupPolicy.MembershipsId }.Select(id => cells.First(c => c.Id == id)).Where(c => c.Shown))
@@ -580,29 +511,14 @@ else
             keys.Add(new(CrownIcon, Shared["Menu.Tariff"].Value, $"{FacetRoutes.Settings}?active={FlowOS.Web.Settings.SettingsTree.SpaceSubscription}"));
             space = new(
                 name ?? Shared["Menu.Spaces"].Value,
-                ShellSpaceNameState.Monogram(name ?? Shared["Menu.Spaces"].Value),
-                [.. cells.Where(c => c.Shown).Select(c => new MenuChip(c.Id, c.Label, c.Href, c.Id is FeedGroupPolicy.ScheduleId or FeedGroupPolicy.ProductsId ? null : counts.GetValueOrDefault(c.Id), Attention: c.Id == FeedGroupPolicy.PaymentsId))],
                 keys,
                 $"{FacetRoutes.Settings}?active={FlowOS.Web.Settings.SettingsTree.SpaceProfile}",
-                sub.Count > 0 ? string.Join(" · ", sub) : null,
-                ownerWord);
+                Shared["Menu.Owner"].Value);
         }
 
         // «Почати» (board MenuStudent, 2026-10-22) is for the person who neither teaches nor owns a space: a teacher has a practitioner profile or the Teacher role.
         var teaches = practitionerSlug is not null || roles.Contains(FlowOS.Modules.Platform.Domain.Identity.FlowOSRoles.Teacher);
         var start = space is null && !teaches;
-
-        List<MenuRow> teaching = [];
-        if (practitionerSlug is not null)
-        {
-            if (space is null && held.Contains(FeedGroupPolicy.ClientsId))
-                teaching.Add(new(Shared["Rail.Students"].Value, Group(FeedGroupPolicy.ClientsId)));
-            // «Що викладаю ›» (board MenuTeachDisc, ratified 2026-10-22, #8337): the way into the teacher's disciplines. The caption is the count, which has a reader; the board's «· віньяса ★» (the main one) has none yet — left out, not invented.
-            teaching.Add(new(Shared["Menu.TeachDisc"].Value, $"{FacetRoutes.Settings}?active={FlowOS.Web.Settings.SettingsTree.TeachDisciplines}",
-                disciplineCount > 0 ? FlowOS.Web.Profile.ProfileMetaFormatter.Plural(Shared, "Menu.Directions", disciplineCount) : null));
-            teaching.Add(new(Shared["Menu.PublicPage"].Value, $"/p/{practitionerSlug}"));
-            teaching.Add(new(Shared["Menu.Payouts"].Value, "/practitioner/payments"));
-        }
 
         // «Викладання» of the panel: «Напрями · Сторінка · Виплати» and, for one with no space of their own, the teacher's «Тариф» (a host's plan is the space's, in its own group).
         List<MenuKey> teachKeys = [];
@@ -615,7 +531,7 @@ else
                 teachKeys.Add(new(CrownIcon, Shared["Menu.Tariff"].Value, $"{FacetRoutes.Settings}?active={FlowOS.Web.Settings.SettingsTree.TeacherSubscription}"));
         }
 
-        return new(mine, space, start, teaching, learning, teachKeys);
+        return new(space, start, learning, teachKeys);
     }
 
     private void OnFacetChanged() => _ = InvokeAsync(async () =>

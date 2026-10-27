@@ -174,7 +174,7 @@
     protected override void OnInitialized()
     {
         // #8497 — a person who has just become a teacher lands with «Меню» up, where the teaching sections are (board BecomeTeacherDone).
-        _menuOpen = TeacherWelcome.SlugFrom(Nav) is not null;
+        _menuOpen = TeacherWelcome.SlugFrom(Nav) is not null || AsksForMenu;
         Dock.Changed += OnDockChanged;
         // The active key is derived from the current URL; without this the dock never re-renders on
         // SPA navigation and the highlight goes stale (e.g. stays on «Стрічка» after moving to the calendar).
@@ -193,9 +193,13 @@
 
     // Any navigation closes the sheet (a tile, a Календар/Профіль key, browser back): it never outlives
     // the page it was opened over.
+    // D52-N12 (#8861): `?menu=1|me` raises the «Меню» sheet — the way the header avatar and an old /me/account link land. With the desktop rail on, the RAIL owns it (it is mounted at every width and
+    // draws the same sheet), so the dock does not raise a second one.
+    private bool AsksForMenu => !ReleaseGate.IsEnabled(FlowOS.BuildingBlocks.Application.Releases.ReleaseFlags.ShellDesktopRail) && FlowRail.MenuRequested(Nav);
+
     private void OnLocationChanged(object? sender, LocationChangedEventArgs e) => InvokeAsync(() =>
     {
-        _menuOpen = false;
+        _menuOpen = AsksForMenu;
         StateHasChanged();
     });
 

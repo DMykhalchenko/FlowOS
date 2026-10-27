@@ -7,9 +7,10 @@
 @implements IDisposable
 @using FlowOS.Web.Components
 @inject NavigationManager Nav
+@inject FlowOS.BuildingBlocks.Application.Releases.IReleaseFlagGate ReleaseGate
 
 <span class="fam">
-    <a class="fam-trigger" href="@FacetRoutes.Account" aria-label="@AriaLabel"
+    <a class="fam-trigger" href="@Href" aria-label="@AriaLabel"
        aria-current="@(_onAccount ? "page" : null)">
         @* D12-Q40 / D46-N2: a 30px `--paper-2` disc with the initial ON it (or the photo). Not FlowAvatar: below its
            36px icon threshold it degrades to a bare discipline swatch, which for a person with no disciplines is
@@ -32,6 +33,12 @@
     // #7053 — the trigger is the person's own FlowAvatar: the photo when there is one, else the initial.
     [Parameter] public string AvatarInitial { get; set; } = "?";
     [Parameter] public string? AvatarSrc { get; set; }
+
+    // D52-N12 (#8861): with the «Меню» panel on (both release flags) the avatar leads to the person's SHEET — the same feed with `?menu=me` — not to a page of its own.
+    private string Href => ReleaseGate.IsEnabled(FlowOS.BuildingBlocks.Application.Releases.ReleaseFlags.ShellDesktopRail)
+        && ReleaseGate.IsEnabled(FlowOS.BuildingBlocks.Application.Releases.ReleaseFlags.ShellMenuBoard)
+            ? $"{FacetRoutes.Feed}?menu=me"
+            : FacetRoutes.Account;
 
     private bool _onAccount;
 
