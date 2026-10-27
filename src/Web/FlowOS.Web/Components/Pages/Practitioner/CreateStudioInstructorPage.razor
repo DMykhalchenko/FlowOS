@@ -1,5 +1,6 @@
 @* SPDX-License-Identifier: Apache-2.0 *@
 @page "/practitioner/instructors/new"
+@using FlowOS.Web.Components
 @using System.ComponentModel.DataAnnotations
 @using FlowOS.BuildingBlocks.Application.Errors
 @using FlowOS.BuildingBlocks.Domain.Tenancy
@@ -146,10 +147,10 @@
                     _tenantId.Value.Value, _pendingAvatarContentType, ms, CancellationToken.None);
             }
 
-            await Client.CreateAsync(_tenantId.Value, _model.DisplayName!.Trim(), avatarUrl, CancellationToken.None);
+            var created = await Client.CreateAsync(_tenantId.Value, _model.DisplayName!.Trim(), avatarUrl, CancellationToken.None);
             // #3335 — land on the instructor roster so the just-created instructor is visible (the previous
             // navigation to /practitioner/venues showed spaces only, making a successful create look like a no-op).
-            Navigation.NavigateTo("/practitioner/instructors");
+            Navigation.NavigateTo(CreatedItem.WithCreated("/practitioner/instructors", created.Id));
         }
         catch (InvalidOperationException ex)
         {

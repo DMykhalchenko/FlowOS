@@ -14,6 +14,8 @@
 @inject ICollaborationClient Collaborations
 @inject NavigationManager Nav
 @inject IStringLocalizer<AdminResource> Localizer
+@inject IStringLocalizer<SharedResource> Shared
+@inject ShellNotices Notices
 @inject IJSRuntime JS
 
 @* Instructors roster (#3335) — the durable place a practitioner sees the studio-owned teachers they create.
@@ -109,7 +111,7 @@
         <div class="ins-list">
             @foreach (var instructor in _instructors)
             {
-                <div class="ins-card">
+                <div class="ins-card @(instructor.Id == CreatedId ? "ins-card--created" : "")">
                     @if (!string.IsNullOrWhiteSpace(instructor.AvatarUrl))
                     {
                         <img src="@instructor.AvatarUrl" alt="" class="ins-avatar-img" />
@@ -329,6 +331,23 @@
     {
         await ResolveTenantAsync();
         await LoadAsync();
+        OfferCreated();
+    }
+
+    // #8849 / D52-C8 — the instructor form returns here with the instructor it made: that card is drawn highlighted and one toast says «Створено». A card has no detail to open
+    // (owner 2026-10-27), so the toast carries no «Відкрити».
+    [SupplyParameterFromQuery(Name = CreatedItem.CreatedKey)]
+    public Guid? CreatedId { get; set; }
+
+    private Guid? _createdOffered;
+
+    private void OfferCreated()
+    {
+        if (CreatedId is not { } created || created == _createdOffered)
+            return;
+
+        _createdOffered = created;
+        Notices.ShowToast(Shared["Created.Toast"].Value);
     }
 
     private async Task ResolveTenantAsync()

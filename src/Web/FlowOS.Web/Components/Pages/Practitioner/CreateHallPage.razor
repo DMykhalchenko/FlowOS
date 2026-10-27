@@ -1,5 +1,6 @@
 @* SPDX-License-Identifier: Apache-2.0 *@
 @page "/practitioner/venues/new"
+@using FlowOS.Web.Components
 @using System.ComponentModel.DataAnnotations
 @using System.Diagnostics
 @using System.Globalization
@@ -162,9 +163,10 @@
                     _tenantId.Value, _pendingPhotoContentType, ms, CancellationToken.None);
             }
 
-            await Client.CreateHallAsync(_tenantId.Value, _model.Name!.Trim(), capacity, equipment, photoUrl, CancellationToken.None);
+            var hallId = await Client.CreateHallAsync(_tenantId.Value, _model.Name!.Trim(), capacity, equipment, photoUrl, CancellationToken.None);
             _generalError = false;
-            Navigation.NavigateTo(string.IsNullOrWhiteSpace(ReturnUrl) ? "/practitioner/venues" : ReturnUrl);
+            // The list it began in names the hall; a form it came from (the event form, with what was typed) takes the person back as it always did.
+            Navigation.NavigateTo(string.IsNullOrWhiteSpace(ReturnUrl) ? CreatedItem.WithCreated("/practitioner/venues", hallId) : ReturnUrl);
         }
         catch (InvalidOperationException ex)
         {

@@ -41,8 +41,14 @@ public sealed class ShellNotices : IDisposable
         Changed?.Invoke();
     }
 
+    // A toast that only says something happened — no action (D52-C8: a created item with nothing to open).
+    public void ShowToast(string text, TimeSpan? lifetime = null) => Show(text, null, null, lifetime);
+
     // One at a time: a new toast replaces the one on screen.
     public void ShowToast(string text, string actionLabel, Func<Task> undo, TimeSpan? lifetime = null)
+        => Show(text, actionLabel, undo, lifetime);
+
+    private void Show(string text, string? actionLabel, Func<Task>? undo, TimeSpan? lifetime)
     {
         var life = lifetime is { } l && l > TimeSpan.Zero && l < MaxToastLifetime ? l : MaxToastLifetime;
         lock (_gate)
@@ -114,4 +120,4 @@ public sealed class ShellNotices : IDisposable
     }
 }
 
-public sealed record ShellToast(string Text, string ActionLabel, Func<Task> Undo);
+public sealed record ShellToast(string Text, string? ActionLabel, Func<Task>? Undo);

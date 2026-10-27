@@ -6,6 +6,7 @@ using FlowOS.Modules.Scheduling.Application.Queries;
 using FlowOS.Modules.Practitioner.Application.Queries;
 using FlowOS.Modules.Practitioner.Domain.Collaborations;
 using FlowOS.Modules.Practitioner.Domain.ValueObjects;
+using FlowOS.Web.Components;
 using FlowOS.Web.Components.Pages.Practitioner;
 using FlowOS.Web.Practitioner;
 using FlowOS.Web.Scheduling;
@@ -29,6 +30,25 @@ public sealed class InstructorsPageTests : FlowOSTestContext
         // #5505 — overrides FlowOSTestContext's NullCollaborationClient, which reports no live
         // collaborations and so would offer no end affordance at all.
         Services.AddSingleton<ICollaborationClient>(_collaborations);
+    }
+
+    // #8849 / D52-C8 (board LeadersCreated) — the instructor form returns here naming the instructor it made: that card is drawn highlighted and one toast says «Створено», with no action:
+    // a card has no detail to open (owner 2026-10-27).
+    [Fact]
+    public void AnInstructorJustCreated_IsHighlighted_AndToastedWithoutAnAction()
+    {
+        var made = new StudioInstructorDto(Guid.NewGuid(), "Sofia Tkachuk", null);
+        _client.Roster = [new StudioInstructorDto(Guid.NewGuid(), "Olena Koval", null), made];
+        var nav = Services.GetRequiredService<NavigationManager>();
+        nav.NavigateTo(nav.GetUriWithQueryParameter("created", made.Id));
+
+        var cut = RenderPage(_tenantId);
+
+        cut.WaitForAssertion(() => Assert.Single(cut.FindAll(".ins-card--created")));
+        Assert.Contains("Sofia Tkachuk", cut.Find(".ins-card--created").TextContent);
+        var toast = Services.GetRequiredService<ShellNotices>().Toast;
+        Assert.NotNull(toast);
+        Assert.Null(toast!.ActionLabel);
     }
 
     [Fact]

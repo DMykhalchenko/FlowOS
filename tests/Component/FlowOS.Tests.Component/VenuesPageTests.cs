@@ -41,6 +41,40 @@ public sealed class VenuesPageTests : FlowOSTestContext
         return Render<VenuesPage>(p => p.AddCascadingValue(authState));
     }
 
+    // #8849 / D52-C8 (boards VenuesCreated, DeskVenuesCreated) — the hall form returns here naming the hall it made: that card is drawn highlighted, and one toast offers it.
+    [Fact]
+    public void AHallJustCreated_IsHighlighted_AndOfferedByOneToastThatOpensItsEdit()
+    {
+        var made = Hall("Studio");
+        _client.GetHallsAsync(_tenant, Arg.Any<CancellationToken>()).Returns([Hall("Annex"), made]);
+        var nav = Services.GetRequiredService<NavigationManager>();
+        nav.NavigateTo(nav.GetUriWithQueryParameter("created", made.Id));
+
+        var cut = RenderPage();
+
+        cut.WaitForAssertion(() => Assert.Single(cut.FindAll(".ven-card--created")));
+        Assert.Contains("Studio", cut.Find(".ven-card--created").TextContent);
+        var notices = Services.GetRequiredService<ShellNotices>();
+        Assert.NotNull(notices.Toast);
+        Assert.NotNull(notices.Toast!.ActionLabel);
+
+        cut.InvokeAsync(() => notices.Toast!.Undo!());
+
+        cut.WaitForAssertion(() => Assert.Single(cut.FindAll(".ven-card--active")));
+    }
+
+    [Fact]
+    public void NoCreatedHall_MeansNoHighlight_AndNoToast()
+    {
+        _client.GetHallsAsync(_tenant, Arg.Any<CancellationToken>()).Returns([Hall("Annex")]);
+
+        var cut = RenderPage();
+
+        cut.WaitForAssertion(() => Assert.NotEmpty(cut.FindAll(".ven-card")));
+        Assert.Empty(cut.FindAll(".ven-card--created"));
+        Assert.Null(Services.GetRequiredService<ShellNotices>().Toast);
+    }
+
     // Board NewSpaceNoRent (#8274): the wizard made a hall and its terms were not saved — the list says so once.
     [Fact]
     public void AHallMadeWithoutRent_IsSaidOnce_WithTheReasonAndThePathToPro()

@@ -270,7 +270,7 @@
                 Money.FromUah(rateUah).Kopecks,
                 CancellationToken.None);
 
-            Navigation.NavigateTo(CreatedItem.FeedHref(LeasesCellHref, leaseId.Value));
+            Navigation.NavigateTo(CreatedItem.WithCreated(LeasesCellHref, leaseId.Value));
             return;
         }
         catch (InvalidOperationException ex)

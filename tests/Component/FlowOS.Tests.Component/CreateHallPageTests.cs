@@ -118,7 +118,13 @@ public sealed class CreateHallPageTests : FlowOSTestContext
         cut.Find("form").Submit();
 
         var nav = Services.GetRequiredService<NavigationManager>();
-        cut.WaitForAssertion(() => Assert.EndsWith("/practitioner/venues", nav.Uri));
+        // #8849 / D52-C8 — it returns to the list naming the hall it made, so the list can highlight it.
+        cut.WaitForAssertion(() =>
+        {
+            var landed = new Uri(nav.Uri);
+            Assert.Equal("/practitioner/venues", landed.AbsolutePath);
+            Assert.Contains("created=", landed.Query);
+        });
     }
 
     [Fact]
@@ -137,7 +143,13 @@ public sealed class CreateHallPageTests : FlowOSTestContext
         cut.Find(".fge-retry").Click();
 
         var nav = Services.GetRequiredService<NavigationManager>();
-        cut.WaitForAssertion(() => Assert.EndsWith("/practitioner/venues", nav.Uri));
+        // #8849 / D52-C8 — it returns to the list naming the hall it made, so the list can highlight it.
+        cut.WaitForAssertion(() =>
+        {
+            var landed = new Uri(nav.Uri);
+            Assert.Equal("/practitioner/venues", landed.AbsolutePath);
+            Assert.Contains("created=", landed.Query);
+        });
         Assert.Equal(2, _client.CreateCalls);
     }
 

@@ -140,6 +140,10 @@ internal placeholder invisible to student feeds and both public surfaces until t
 FlowOS and accepts a collaboration invite. It informs; it never blocks save — the placeholder is a real
 and useful thing to create (assignable to a slot today) even before anyone is linked to it.
 
+## After creating (D52-C8, #8849; board `LeadersCreated`)
+
+`/practitioner/instructors/new` returns to this roster as `?created=<id>`: that card is drawn with a take bar and tint (`.ins-card--created`) and one toast says «Створено». A card is not a link and has no detail, so the toast has no «Відкрити» (owner 2026-10-27).
+
 ## Behaviour
 
 - Loads the tenant roster via `IStudioInstructorClient.GetInstructorsAsync` (tenant resolved from the auth claim,
