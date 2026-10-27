@@ -141,6 +141,10 @@ public interface IEventFeedItem : IFeedItem
     // that FeedSeriesCollapse can fold carry it.
     int SeriesMore => 0;
 
+    // #8757 — the shared list row of the ListRow board (ring or initial disc · name · detail · amount · pill). Null = the row is drawn by the old card; only
+    // the projections a board covers return it («Оплати» today; «Абонементи» and «Замовлення» as their rows move over).
+    ListRowFacts? ListRow => null;
+
     // The facts the one-line class row reads (#7315, D13-R1…R7, spec → *The class row*). Each defaults to «nothing to say», so the ~25 projections that are not
     // a class — and every class projection that has not been taught yet — draw exactly what they drew before.
     //   • ClassFormat — online / hybrid mark after the teacher; InPerson draws none.

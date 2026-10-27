@@ -296,6 +296,31 @@
     animation-range: cover 0% cover 100%;
 }
 
+/* #8757 — «Потребує дії · N» over the rows of «Оплати» that ask for a move (ListRow board: 13px/700 title, the count at 12px on the right, one line at the ink's 45%).
+   It joins the depth ladder like .fd-day: a sibling of .fd-item that did not would stay at full strength while the rows around it recede. */
+.fd-group {
+    display: flex;
+    justify-content: space-between;
+    align-items: baseline;
+    margin: 16px 16px 0;
+    padding: 0 0 7px;
+    border-bottom: 1px solid color-mix(in srgb, var(--sumi) 45%, transparent);
+    color: var(--sumi);
+    view-timeline: --fd-row block;
+    animation: fd-depth linear both;
+    animation-timeline: --fd-row;
+    animation-range: cover 0% cover 100%;
+}
+
+.fd-group-title {
+    font-size: 13px;
+    font-weight: 700;
+}
+
+.fd-group-count {
+    font-size: 12px;
+}
+
 .fd-item {
     flex: 0 0 auto;
     position: relative;
@@ -365,6 +390,8 @@
    emits no fc-depth/fc-focus of its own — only fd-depth's opacity + fd-line mark the «зараз» row. Its
    base row hairline (its bottom border) is still suppressed here so the list's fd-line is the sole separator. */
 .fd ::deep .fc-card { border-bottom: 0; }
+/* #8757 — the shared list row follows the card: the belt owns the line, so the row's own hairline is off here. */
+.fd ::deep .lr { border-bottom: 0; }
 
 /* #4047 — HOVER is the second trigger for the SAME lit line, not a second line. #3997 lit
    `.fc-card::after` on hover, but the rule above hides that pseudo-element on every FlowCard in
@@ -399,7 +426,7 @@
    together: the guard is app-wide, and the `verify` skill now has a second container in which
    `(hover: hover)` actually matches, plus a `--hover=` assertion that refuses to report without it. */
 @media (hover: hover) {
-    .fd-item:has(.fc-card--clickable:hover)::after {
+    .fd-item:has(.fc-card--clickable:hover, button.lr-open:hover)::after {
         animation: none;
         width: 86%;
         height: 2px;
@@ -409,7 +436,7 @@
     }
 }
 
-.fd-item:has(.fc-card--clickable:active)::after {
+.fd-item:has(.fc-card--clickable:active, button.lr-open:active)::after {
     animation: none;
     width: 86%;
     height: 2px;
@@ -436,6 +463,7 @@
     /* #5947 — the divider holds the same static mark as the rows. Left at 1 it would reproduce the
        exact inversion this branch's readers cannot scroll away from. */
     .fd-day { animation: none; opacity: .68; }
+    .fd-group { animation: none; opacity: .68; }
 }
 
 /* #3334 — the client/student LIVING STREAM. A flat, even-weight list: no «зараз» foreshortening, no lit
@@ -451,6 +479,7 @@
    Receding it here would be the inversion turned inside out: furniture quieter than a list that is
    deliberately all one weight. */
 .fd--stream .fd-day { animation: none; transform: none; opacity: 1; }
+.fd--stream .fd-group { animation: none; transform: none; opacity: 1; }
 /* FlowOS#4238: flagged against the higher-specificity `.fd-item:has(.fc-card--clickable:active)::after`
    above (L330, width:86%) — real property overlap (width/background/box-shadow/opacity all shared),
    but accounted for: L377 below (`.fd--stream .fd-item:has(.fc-card--clickable:active)::after { width:
@@ -471,10 +500,10 @@
    importing the one cue the stream exists to retire. Ink, height and glow are the hover signal; the
    line's length belongs to the facet. */
 @media (hover: hover) {
-    .fd--stream .fd-item:has(.fc-card--clickable:hover)::after { width: 94%; }
+    .fd--stream .fd-item:has(.fc-card--clickable:hover, button.lr-open:hover)::after { width: 94%; }
 }
 
-.fd--stream .fd-item:has(.fc-card--clickable:active)::after { width: 94%; }
+.fd--stream .fd-item:has(.fc-card--clickable:active, button.lr-open:active)::after { width: 94%; }
 
 /* #6382 C — the period-narrowed line, at the list's «зараз» end (#6388) while a period hidden behind the
    §6a-subview key is narrowed. Muted text, the period named in full ink, and the same «Усе» restore as
@@ -580,6 +609,7 @@
     .fd-item[data-fd-now] { opacity: 1; }
     /* #5947 — see the @supports branch: the divider takes the rows' static mark here too. */
     .fd-day { animation: none; transform: none; opacity: .68; }
+    .fd-group { animation: none; transform: none; opacity: .68; }
 }
 
 /* «Учні» relationship feed (#2417) — rows are standard FlowCard/.fd-item, same as every other

@@ -8,7 +8,7 @@ namespace FlowOS.Web.Memberships;
 // The axis is NOT invented here: a membership has a ValidUntil — a real instant at which it runs out — so
 // FeedTime IS that instant, and the cell answers "what is running out, and when". Still-valid memberships
 // sit above «зараз» (their expiry is ahead); expired ones fall below, as history. No new mechanism.
-public sealed record MembershipFeedItem(TenantMembershipView Membership, string ContextLine, string? FaceRef = null) : IEventFeedItem
+public sealed record MembershipFeedItem(TenantMembershipView Membership, string ContextLine, string? FaceRef = null, string? ClientName = null, string? StateText = null) : IEventFeedItem
 {
     // Active by status AND inside its term (#8655): a membership past ValidUntil still reads Active in the
     // store, because expiry is derived from the date and never written.
@@ -37,6 +37,12 @@ public sealed record MembershipFeedItem(TenantMembershipView Membership, string 
     // Context = whose it is and where it stands (status, or "spent"); detail = what is left on it.
     string IEventFeedItem.StudioName => ContextLine;
     string? IEventFeedItem.Location => null;
+
+    // #8757 — the ListRow board: the holder is the name, the plan and where it stands («Безлім», «залишилось 2», its status) are the detail. The source hands over both words; a row built
+    // without them stays on the old card. No pill: the board's «Продовжити» needs a renew move the domain does not have yet (#7332, #7601), so the row asks for nothing.
+    ListRowFacts? IEventFeedItem.ListRow => ClientName is null
+        ? null
+        : new(ClientName, ListRowFacts.JoinDetail(Membership.PlanName, StateText), null);
 
     int IEventFeedItem.CapacityTotal => 0;
     int? IEventFeedItem.CapacityBooked => null;

@@ -247,7 +247,7 @@ public sealed class FeedPagePaymentsTests : FlowOSTestContext
         var cut = RenderFeed(new PaymentsOnlyFeedStore([payment]), new FakePaymentClient());
 
         cut.WaitForAssertion(() => Assert.Single(cut.FindAll(".fd .fd-item")));
-        cut.Find(".fc-card--clickable").Click();
+        cut.Find(".lr-open").Click();
 
         cut.WaitForAssertion(() => Assert.Equal([payment.Payment.Id], readState.RowsMarked));
     }
@@ -290,6 +290,75 @@ public sealed class FeedPagePaymentsTests : FlowOSTestContext
         });
     }
 
+    private static readonly DateTimeOffset ListRowDay = new(2026, 10, 27, 9, 0, 0, TimeSpan.Zero);
+
+    // #8757 — the ListRow board: the rows that ASK for a move stand first under «Потребує дії · N» with their pill, and the rest follow in the cell's own order.
+    [Fact]
+    public void PaymentsGroup_PutsTheRowsThatAskForAMoveFirst_UnderTheNeedsActionGroup()
+    {
+        using var culture = UiCultureScope.Use("uk");
+        var store = new PaymentsOnlyFeedStore([Item("Vinyasa drop-in", 15000, "Completed", ListRowDay), Debt("Хатха-йога", 25000)]);
+
+        var cut = RenderFeed(store, new FakePaymentClient());
+
+        var group = cut.Find("[data-testid=needs-action-group]");
+        Assert.Contains("Потребує дії", group.TextContent);
+        Assert.Equal("1", group.QuerySelector(".fd-group-count")!.TextContent.Trim());
+        Assert.Equal("Нагадати", cut.Find(".lr-pill").TextContent.Trim());
+        var order = cut.FindAll(".fd > *").Select(e => e.ClassList.Contains("fd-group") ? "group" : e.ClassList.Contains("fd-item") ? "item" : "day").ToList();
+        Assert.Equal("group", order[0]);
+        Assert.Equal("item", order[1]);
+    }
+
+    [Fact]
+    public void PaymentsGroup_WithNothingToAskFor_HasNoNeedsActionGroup()
+    {
+        var store = new PaymentsOnlyFeedStore([Item("Vinyasa drop-in", 15000, "Completed", ListRowDay)]);
+
+        var cut = RenderFeed(store, new FakePaymentClient());
+
+        Assert.Empty(cut.FindAll("[data-testid=needs-action-group]"));
+        Assert.Empty(cut.FindAll(".lr-pill"));
+    }
+
+    [Fact]
+    public void TappingRemind_AsksThePayerOnce_AndSaysSo()
+    {
+        using var culture = UiCultureScope.Use("uk");
+        var debt = Debt("Хатха-йога", 25000);
+        var paymentClient = new FakePaymentClient();
+        var cut = RenderFeed(new PaymentsOnlyFeedStore([debt]), paymentClient);
+
+        cut.Find(".lr-pill").Click();
+
+        cut.WaitForAssertion(() => Assert.Equal("Нагадування надіслано", cut.Find("[data-testid=row-action-notice]").TextContent.Trim()));
+        Assert.Equal([debt.Debt.SubjectRef], paymentClient.Reminded);
+    }
+
+    [Fact]
+    public void TappingRemind_WhenTheDomainRefuses_ShowsItsReason_NotASuccess()
+    {
+        using var culture = UiCultureScope.Use("uk");
+        var paymentClient = new FakePaymentClient { RemindException = new InvalidOperationException("payment.reminder_too_soon") };
+        var cut = RenderFeed(new PaymentsOnlyFeedStore([Debt("Хатха-йога", 25000)]), paymentClient);
+
+        cut.Find(".lr-pill").Click();
+
+        cut.WaitForAssertion(() => Assert.Contains("вже надсилали", cut.Find("[data-testid=row-action-notice]").TextContent));
+        Assert.Empty(paymentClient.Reminded);
+    }
+
+    [Fact]
+    public void TappingRefund_OpensThePaymentSheet_ItDoesNotRefundFromThePill()
+    {
+        var owed = Item("Абонемент 8 занять", 30000, "RefundOwed", ListRowDay);
+        var cut = RenderFeed(new PaymentsOnlyFeedStore([owed]), new FakePaymentClient());
+
+        cut.Find(".lr-pill").Click();
+
+        cut.WaitForAssertion(() => Assert.Single(cut.FindComponents<PaymentDetail>()));
+    }
+
     [Fact]
     public void PaymentsGroup_RendersPendingPayments_ViaFlowCard()
     {
@@ -299,7 +368,7 @@ public sealed class FeedPagePaymentsTests : FlowOSTestContext
         var cut = RenderFeed(store, paymentClient);
 
         cut.WaitForAssertion(() => Assert.Contains("Vinyasa drop-in", cut.Markup));
-        Assert.NotEmpty(cut.FindAll(".fc-card"));
+        Assert.NotEmpty(cut.FindAll(".lr"));
     }
 
     // #2440 — StudioName carries the payment status (an intentional slot reuse); the raw enum string
@@ -313,7 +382,7 @@ public sealed class FeedPagePaymentsTests : FlowOSTestContext
 
         var cut = RenderFeed(store, paymentClient);
 
-        cut.WaitForAssertion(() => Assert.Equal("Очікує", cut.Find(".fc-status-label").TextContent.Trim()));
+        cut.WaitForAssertion(() => Assert.EndsWith("Очікує", cut.Find(".lr-detail").TextContent.Trim()));
         Assert.DoesNotContain("Pending", cut.Markup);
     }
 
@@ -499,7 +568,7 @@ public sealed class FeedPagePaymentsTests : FlowOSTestContext
 
         // The standard row law (#2434): rows in the .fd drum, tap → PaymentDetail, accept on the dock.
         cut.WaitForAssertion(() => Assert.Single(cut.FindAll(".fd .fd-item")));
-        cut.Find(".fc-card--clickable").Click();
+        cut.Find(".lr-open").Click();
         cut.WaitForAssertion(() => Assert.Single(cut.FindComponents<PaymentDetail>()));
 
         var dock = Services.GetRequiredService<ShellDockState>();
@@ -535,7 +604,7 @@ public sealed class FeedPagePaymentsTests : FlowOSTestContext
 
         cut.WaitForAssertion(() => Assert.Single(cut.FindAll(".ftb-read-all")));
 
-        cut.Find(".fc-card--clickable").Click();
+        cut.Find(".lr-open").Click();
         cut.WaitForAssertion(() => Assert.Single(cut.FindComponents<PaymentDetail>()));
         cut.Find(".pd-opt").Click();
 
@@ -873,8 +942,8 @@ public sealed class FeedPagePaymentsTests : FlowOSTestContext
 
         var cut = RenderFeed(store, paymentClient);
 
-        cut.WaitForAssertion(() => Assert.Single(cut.FindAll(".fc-card--clickable")));
-        cut.Find(".fc-card--clickable").Click();
+        cut.WaitForAssertion(() => Assert.Single(cut.FindAll(".lr-open")));
+        cut.Find(".lr-open").Click();
         cut.WaitForAssertion(() => Assert.Single(cut.FindComponents<PaymentDetail>()));
         cut.Find(".pd-opt").Click();
 
@@ -909,9 +978,9 @@ public sealed class FeedPagePaymentsTests : FlowOSTestContext
 
         var cut = RenderFeed(store, paymentClient);
 
-        cut.WaitForAssertion(() => Assert.Single(cut.FindAll(".fc-card--clickable")));
-        Assert.Equal("Очікує", cut.Find(".fc-status-label").TextContent.Trim());
-        cut.Find(".fc-card--clickable").Click();
+        cut.WaitForAssertion(() => Assert.Single(cut.FindAll(".lr-open")));
+        Assert.EndsWith("Очікує", cut.Find(".lr-detail").TextContent.Trim());
+        cut.Find(".lr-open").Click();
         cut.WaitForAssertion(() => Assert.Single(cut.FindComponents<PaymentDetail>()));
         Assert.NotNull(cut.Find(".pd-wait")); // waiting for the provider — no accept key above the fold
 
@@ -923,7 +992,7 @@ public sealed class FeedPagePaymentsTests : FlowOSTestContext
         {
             Assert.Single(cut.FindComponents<PaymentDetail>()); // sheet stayed open, no manual reload
             Assert.Empty(cut.FindAll(".pd-wait"));               // no longer waiting
-            Assert.NotEqual("Очікує", cut.Find(".fc-status-label").TextContent.Trim()); // row updated in place
+            Assert.DoesNotContain("Очікує", cut.Find(".lr-detail").TextContent); // row updated in place
         });
         Assert.DoesNotContain(Services.GetRequiredService<ShellDockState>().Current!.Keys!, k => k.IconName == "check");
     }
@@ -1179,6 +1248,16 @@ public sealed class FeedPagePaymentsTests : FlowOSTestContext
             Guid tenantId, Guid orderId, long amountKopecks, string reason, string actorId, CancellationToken cancellationToken)
             => Task.CompletedTask;
 
+        // #8757 — «Нагадати» on a debt row: records who was reminded about which order, and can be told to refuse the way the domain does.
+        public List<string> Reminded { get; } = [];
+        public Exception? RemindException { get; set; }
+
+        public Task RemindAsync(Guid tenantId, string subjectRef, PlatformActorId requestedBy, CancellationToken cancellationToken)
+        {
+            if (RemindException is not null) throw RemindException;
+            Reminded.Add(subjectRef);
+            return Task.CompletedTask;
+        }
         public Task<HostSettleRefundResult> SettleRefundAsync(
             Guid tenantId, Guid paymentId, long? amountKopecks, string reason, CancellationToken cancellationToken)
             => throw new NotSupportedException();

@@ -82,24 +82,6 @@ public sealed class FeedItemMetaIconLawTests : FlowOSTestContext
         Assert.True(undrawn.Count == 0, $"FlowIcon has no glyph for: {string.Join(", ", undrawn)}");
     }
 
-    // #6846 — the amount moved to the essence line, so a payment's detail line is its owning studio, a place:
-    // it sits under the pin. A part-paid debt's detail leads with the order's total, an amount, and keeps the
-    // payment glyph.
-    [Fact]
-    public void PaymentRow_DrawsItsOwningStudioUnderThePin()
-    {
-        var payment = new PaymentFeedItem(new PaymentDto(
-            Guid.NewGuid(), "order-1", Guid.NewGuid(), 450_00, "Хатха", "Completed",
-            DateTimeOffset.UtcNow.AddHours(-2), DateTimeOffset.UtcNow.AddHours(-2), null, null,
-            "Олена Коваль", null, null, null, null, null, "Single"), "Сакура");
-
-        var cut = Render<FlowCard>(p => p.Add(c => c.Item, payment));
-        var glyph = cut.Find(".fc-loc svg").OuterHtml.Replace("location-pin", string.Empty, StringComparison.Ordinal);
-
-        Assert.Equal(RenderIcon("location-pin"), glyph);
-        Assert.NotEqual(RenderIcon("payment"), glyph);
-    }
-
     private string RenderIcon(string name) =>
         Render<FlowIcon>(p => p.Add(c => c.Name, name).Add(c => c.Size, 12)).Find("svg").OuterHtml
             .Replace(name, string.Empty, StringComparison.Ordinal);

@@ -1,0 +1,161 @@
+/* SPDX-License-Identifier: Apache-2.0 */
+/* The ListRow / DeskListRow boards (#8757): 56px at least, one flat bottom line (the ink at 13%), no nebula, no chevron, no gradient line. The ring and the pill are
+   the same vocabulary as «Потребує дії» of «Актуальне» (NeedsActionBlock): a 36px outlined mark, a 36px tinted pill. */
+.lr {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    min-height: 56px;
+    margin-inline: 16px;
+    box-sizing: border-box;
+    border-bottom: 1px solid color-mix(in srgb, var(--sumi) 13%, transparent);
+    color: var(--sumi);
+}
+
+/* The clickable region is a native <button>; the reset makes it the same flex row as the static <div>. */
+.lr-open {
+    appearance: none;
+    flex: 1 1 0;
+    min-width: 0;
+    min-height: 56px;
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    margin: 0;
+    padding: 0;
+    border: 0;
+    background: none;
+    font: inherit;
+    text-align: left;
+    color: inherit;
+}
+
+button.lr-open {
+    cursor: pointer;
+}
+
+button.lr-open:focus-visible,
+.lr-pill:focus-visible {
+    outline: var(--focus-ring);
+    outline-offset: var(--focus-ring-inset);
+}
+
+/* The row answers a pointer with hover and a finger with press, and they are the same signal: its own line takes the --take ink (FlowCard, #4053). */
+@media (hover: hover) {
+    .lr:has(button.lr-open:hover) {
+        border-bottom-color: var(--take);
+    }
+}
+
+.lr:has(button.lr-open:active) {
+    border-bottom-color: var(--take);
+}
+
+.lr-ring,
+.lr-disc {
+    flex-shrink: 0;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    box-sizing: border-box;
+    border-radius: 50%;
+    font-size: 13px;
+}
+
+.lr-ring {
+    width: 36px;
+    height: 36px;
+    border: 1.5px solid var(--ouchre-ink);
+    color: var(--ouchre-ink);
+    font-weight: 700;
+}
+
+.lr-disc {
+    width: 34px;
+    height: 34px;
+    border: 1px solid color-mix(in srgb, var(--sumi) 13%, transparent);
+    background: var(--paper-3);
+    font-weight: 600;
+}
+
+.lr-line {
+    flex: 1 1 0;
+    min-width: 0;
+    display: flex;
+    align-items: baseline;
+    gap: 8px;
+    font-size: 15px;
+}
+
+.lr-text {
+    flex: 1 1 0;
+    min-width: 0;
+    display: flex;
+    flex-direction: column;
+}
+
+.lr-name {
+    flex-shrink: 0;
+    max-width: 100%;
+    overflow: hidden;
+    white-space: nowrap;
+    text-overflow: ellipsis;
+    font-size: 15px;
+    font-weight: 600;
+}
+
+.lr-name--block {
+    flex-shrink: 1;
+}
+
+.lr-amount-inline {
+    min-width: 0;
+    overflow: hidden;
+    white-space: nowrap;
+    text-overflow: ellipsis;
+    font-variant-numeric: tabular-nums;
+}
+
+/* --sumi-2 is the AA-safe secondary ink on the paper (FlowClassRow, DEC-370): hierarchy is size, not a lighter tone. */
+.lr-detail {
+    overflow: hidden;
+    white-space: nowrap;
+    text-overflow: ellipsis;
+    font-size: 13px;
+    color: var(--sumi-2);
+}
+
+.lr-amount {
+    flex-shrink: 0;
+    font-size: 15px;
+    font-weight: 600;
+    font-variant-numeric: tabular-nums;
+}
+
+.lr-pill {
+    appearance: none;
+    flex-shrink: 0;
+    display: flex;
+    align-items: center;
+    height: 36px;
+    margin: 0;
+    padding: 0 14px;
+    border-radius: 18px;
+    border: 1px solid var(--take);
+    background: var(--take-lo);
+    box-sizing: border-box;
+    font: 700 13px var(--sans);
+    color: var(--take-ink);
+    white-space: nowrap;
+    cursor: pointer;
+}
+
+@media (hover: hover) {
+    .lr-pill:hover {
+        background: var(--state-hover);
+    }
+}
+
+.lr-pill:active {
+    background: var(--state-press);
+}
