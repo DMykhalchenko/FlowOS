@@ -25,9 +25,11 @@ public sealed record FilterCategory(
     // goes back to Selected = [] — the default is never a narrowing and never counts (D13-F4/F5). Null for a category that has no default option (a search, a multi).
     string? DefaultKey = null,
     // The one line under the options («Період запамʼятовується для цієї стрічки на цьому пристрої.», board FeedCard); null = none.
-    string? Help = null)
+    string? Help = null,
+    // Why this category cannot be changed right now, in words («пошук читає все», board FeedFanSearching). Set = the category is drawn muted and is not an action; null = ordinary.
+    string? Unavailable = null)
 {
-    public bool IsNarrowed => Selected.Count > 0;
+    public bool IsNarrowed => Selected.Count > 0 && Unavailable is null;
 
     // The default option's label, for a category that always shows its value even at rest.
     public string? DefaultLabel => DefaultKey is null ? null : Options.FirstOrDefault(o => o.Key == DefaultKey)?.Label;

@@ -5256,6 +5256,9 @@
   <data name="Filter.Category.View" xml:space="preserve">
     <value>Вид</value>
   </data>
+  <data name="Filter.PeriodReadsAll" xml:space="preserve">
+    <value>пошук читає все</value>
+  </data>
   <data name="Filter.PeriodHelp" xml:space="preserve">
     <value>Період запамʼятовується для цієї стрічки на цьому пристрої.</value>
   </data>

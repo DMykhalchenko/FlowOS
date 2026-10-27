@@ -2211,12 +2211,13 @@
             {
                 new("q", Localizer["Filter.Category.Search"].Value, "search", FilterCategoryKind.Search, [], Searching ? [_query.Trim()] : []),
             };
-            // Fan order bottom → top: Пошук, Період, Вид, … Дисципліна (spec → Decision 3; board FeedFan). The period leaves the fan while a search is applied, as its control left the plate.
-            if (HasTimelineAxis && !Searching)
+            // Fan order bottom → top: Пошук, Період, Вид, … Дисципліна (spec → Decision 3; board FeedFan). While a search is applied the period stays in the fan, muted, with its reason (board FeedFanSearching): the search reads every period.
+            if (HasTimelineAxis)
                 categories.Add(new("period", Localizer["Filter.Category.Period"].Value, "clock", FilterCategoryKind.Single,
                     [new("today", PeriodLabel(FeedPeriod.Today)), new("week", PeriodLabel(FeedPeriod.Week)), new("all", PeriodLabel(FeedPeriod.All))],
                     ActivePeriod == FeedPeriod.All ? [] : [ActivePeriod == FeedPeriod.Today ? "today" : "week"],
-                    DefaultKey: "all", Help: Localizer["Filter.PeriodHelp"].Value));
+                    DefaultKey: "all", Help: Localizer["Filter.PeriodHelp"].Value,
+                    Unavailable: Searching ? Localizer["Filter.PeriodReadsAll"].Value : null));
             if (SubViewTabs is { Count: > 1 } tabs)
                 categories.Add(new("view", Localizer["Filter.Category.View"].Value, "feed", FilterCategoryKind.Single,
                     [.. tabs.Select(t => new FilterOption(t.Id, t.Label))],
