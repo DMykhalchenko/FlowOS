@@ -37,7 +37,7 @@ public interface IHostLeaseClient
     // platform is not a picker.
     Task<IReadOnlyList<LeaseCandidate>> GetLeaseCandidatesAsync(TenantId studioTenantId, CancellationToken cancellationToken);
 
-    Task ProposeAsync(
+    Task<HostLeaseId> ProposeAsync(
         TenantId studioTenantId,
         PlatformActorId granteeActorId,
         Guid? hallId,
@@ -147,7 +147,7 @@ public sealed class HostLeaseClient : IHostLeaseClient
             .ToList();
     }
 
-    public async Task ProposeAsync(
+    public async Task<HostLeaseId> ProposeAsync(
         TenantId studioTenantId,
         PlatformActorId granteeActorId,
         Guid? hallId,
@@ -158,9 +158,10 @@ public sealed class HostLeaseClient : IHostLeaseClient
     {
         await using var scope = _scopeFactory.CreateAsyncScope();
         var handler = scope.ServiceProvider.GetRequiredService<ProposeHostLeaseHandler>();
-        await handler.HandleAsync(
+        var lease = await handler.HandleAsync(
             new ProposeHostLeaseCommand(studioTenantId, granteeActorId, hallId, effectiveFromUtc, effectiveToUtc, rateKopecks, _studioTime.Id),
             cancellationToken).ConfigureAwait(false);
+        return lease.Id;
     }
 
     public async Task<HostLeaseDto> AcceptAsync(TenantId studioTenantId, HostLeaseId id, PlatformActorId granteeActorId, CancellationToken cancellationToken)

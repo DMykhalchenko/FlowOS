@@ -6,6 +6,7 @@
 @using FlowOS.BuildingBlocks.Domain.Monetary
 @using FlowOS.BuildingBlocks.Domain.Platform
 @using FlowOS.BuildingBlocks.Domain.Tenancy
+@using FlowOS.Web.Components
 @using FlowOS.Web.Feed
 @using FlowOS.Web.Localization
 @using FlowOS.Web.Leasing
@@ -260,7 +261,7 @@
 
         try
         {
-            await HostLeases.ProposeAsync(
+            var leaseId = await HostLeases.ProposeAsync(
                 new TenantId(_tenantId.Value),
                 new PlatformActorId(granteeId),
                 hallId,
@@ -269,7 +270,7 @@
                 Money.FromUah(rateUah).Kopecks,
                 CancellationToken.None);
 
-            Navigation.NavigateTo(LeasesCellHref);
+            Navigation.NavigateTo(CreatedItem.FeedHref(LeasesCellHref, leaseId.Value));
             return;
         }
         catch (InvalidOperationException ex)

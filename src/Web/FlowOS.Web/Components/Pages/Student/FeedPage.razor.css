@@ -281,6 +281,12 @@
     position: relative;
 }
 
+/* #8849 / D52-C8, boards FeedHostLeasesCreated / DeskFeedHostLeasesCreated: the row the person has just created — a take bar on the left and a take tint, no card, no depth. */
+.fd-item--created {
+    box-shadow: inset 3px 0 0 var(--take);
+    background: color-mix(in srgb, var(--take) 16%, transparent);
+}
+
 /* #6382 C — the period-narrowed line, at the list's «зараз» end (#6388) while a period hidden behind the
    §6a-subview key is narrowed. Muted text, the period named in full ink, and the same «Усе» restore as
    period-filtered-empty (hence the same take-ink action). The action's hit area is 44px tall. */

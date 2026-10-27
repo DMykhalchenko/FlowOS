@@ -686,7 +686,7 @@ public sealed class HostLeaseDetailTests : FlowOSTestContext
         public Task<IReadOnlyList<LeaseCandidate>> GetLeaseCandidatesAsync(TenantId studioTenantId, CancellationToken cancellationToken)
             => throw new NotSupportedException();
 
-        public Task ProposeAsync(
+        public Task<HostLeaseId> ProposeAsync(
             TenantId studioTenantId, PlatformActorId granteeActorId, Guid? hallId,
             DateTimeOffset effectiveFromUtc, DateTimeOffset effectiveToUtc, long rateKopecks,
             CancellationToken cancellationToken)

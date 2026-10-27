@@ -23,6 +23,20 @@ public sealed class CreatedItemTests : FlowOSTestContext
         Assert.Equal("/calendar?date=2026-10-14", CreatedItem.CalendarHref(new DateOnly(2026, 10, 14), null));
     }
 
+    [Theory]
+    [InlineData("/me/feed?group=host-leases", "/me/feed?group=host-leases&created=7f2c1d3e-0b6a-4c1e-9a55-2f0b9d1c8e40")]
+    [InlineData("/me/feed", "/me/feed?created=7f2c1d3e-0b6a-4c1e-9a55-2f0b9d1c8e40")]
+    public void FeedHref_NamesTheCreatedItem_AfterTheCellsOwnQuery(string cell, string expected)
+    {
+        Assert.Equal(expected, CreatedItem.FeedHref(cell, Id));
+    }
+
+    [Fact]
+    public void FeedHref_WithoutAnId_IsTheCellAsItWas()
+    {
+        Assert.Equal("/me/feed?group=host-leases", CreatedItem.FeedHref("/me/feed?group=host-leases", null));
+    }
+
     [Fact]
     public void IsCalendar_AcceptsOnlyTheCalendarRoute()
     {

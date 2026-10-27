@@ -166,11 +166,13 @@ public sealed class ProposeHostLeasePageTests : FlowOSTestContext
             TenantId studioTenantId, CancellationToken cancellationToken)
             => Task.FromResult<IReadOnlyList<LeaseCandidate>>([new LeaseCandidate(Guid.NewGuid(), "Андрій")]);
 
-        public Task ProposeAsync(
+        public HostLeaseId ProposedId { get; } = new(Guid.NewGuid());
+
+        public Task<HostLeaseId> ProposeAsync(
             TenantId studioTenantId, PlatformActorId granteeActorId, Guid? hallId,
             DateTimeOffset effectiveFromUtc, DateTimeOffset effectiveToUtc, long rateKopecks,
             CancellationToken cancellationToken)
-            => Task.CompletedTask;
+            => Task.FromResult(ProposedId);
 
         public Task<HostLeaseDto> AcceptAsync(
             TenantId studioTenantId, HostLeaseId id, PlatformActorId granteeActorId, CancellationToken cancellationToken)
