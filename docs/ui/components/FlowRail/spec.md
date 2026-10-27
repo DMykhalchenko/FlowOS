@@ -12,11 +12,11 @@
 ## Contents, top to bottom
 
 1. The wordmark (to the calendar).
-2. The avatar → «Акаунт».
+2. ~~The avatar → «Акаунт».~~ **No avatar in the rail (D52-N12, #8861):** the person is the right part of the «Меню» panel, and a desktop's `/me/account` lands on `/me/feed?menu=me` with that panel raised.
 3. The bell → «Вхідні», its name carries the count («Вхідні, 3 нових»).
 4. At the bottom: **Актуальне · Календар · up to four items of the person's «Меню» · Меню**. «Меню» is the lowest and is not a page: it raises the launcher sheet (lit, reading «Закрити», while it is up).
 
-**Tab order** (`NavRules`): the rail first — wordmark → avatar → bell → sections — then the content; «Перейти до вмісту» skips it (D41).
+**Tab order** (`NavRules`): the rail first — wordmark → bell → sections — then the content; «Перейти до вмісту» skips it (D41).
 
 ## Which items a person sees — role → rail items → where it comes from
 

@@ -55,6 +55,13 @@ export function attach(el, dotNet) {
     });
 }
 
+// D52-N12 — the desktop «Меню» panel opens with the cursor in «Шукати в усьому» (the field wears its 2px take frame). The phone's sheet keeps focus on the dialog itself.
+export function focusSearch(el) {
+    if (!window.matchMedia('(min-width: 1024px)').matches) return;
+    const input = el.querySelector('.dp .ms-in');
+    if (input) input.focus();
+}
+
 export function detach(el) {
     const off = el && bound.get(el);
     if (off) {

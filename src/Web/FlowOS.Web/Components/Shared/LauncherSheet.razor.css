@@ -572,3 +572,389 @@
         display: inline;
     }
 }
+
+/* ── D52-N12 / #8861 layer 2 — the «Меню» as ONE panel from 1024 px: places on the left, the person on the right (boards DeskMenuOwner, DeskMenuOwnerPhoto, DeskMenuTeacher, DeskMenuStudent, light and dark) ──────────
+   The plate is the rail's own (header glass, blur, glass border and shadow), opaque like it — no panel-glass; the parts differ by tone, not by a line. Below 1024 px the phone's screen above stays and `.dp` is not drawn;
+   the phone's sheet is layer 3. Tokens only. */
+.dp {
+    display: none;
+}
+
+@media (min-width: 1024px) {
+    .mn-phone {
+        display: none;
+    }
+
+    .ls-sheet--menu {
+        width: 840px;
+        padding: 0;
+        display: flex;
+        flex-direction: column;
+        overflow: hidden;
+        background: var(--header-glass);
+        -webkit-backdrop-filter: var(--header-glass-blur);
+        backdrop-filter: var(--header-glass-blur);
+        border: 1px solid var(--glass-border);
+        box-shadow: var(--glass-shadow);
+    }
+
+    .dp {
+        display: flex;
+        flex-direction: column;
+        min-height: 0;
+        flex: 1 1 auto;
+    }
+
+    .dp-search {
+        padding: 16px 20px 6px;
+    }
+
+    .dp-body {
+        display: flex;
+        align-items: stretch;
+        min-height: 0;
+        flex: 1 1 auto;
+    }
+
+    .dp-places {
+        flex: 0 0 520px;
+        box-sizing: border-box;
+        padding: 0 20px 16px;
+        overflow-x: hidden;
+        overflow-y: auto;
+        scroll-padding-bottom: 16px;
+    }
+
+    .dp-h {
+        display: flex;
+        align-items: center;
+        min-height: 36px;
+        margin: 10px 0 0;
+        padding: 0 4px;
+        font-size: 15px;
+        font-weight: 700;
+        color: var(--sumi);
+    }
+
+    .dp-n {
+        margin-left: 8px;
+        font-size: 13px;
+        font-weight: 400;
+        color: var(--sumi-2);
+    }
+
+    .dp-keys {
+        display: grid;
+        grid-template-columns: repeat(4, minmax(0, 1fr));
+    }
+
+    .dp-key {
+        position: relative;
+        min-width: 0;
+        height: 64px;
+        border-radius: 16px;
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        justify-content: center;
+        gap: 4px;
+        color: var(--sumi);
+        text-decoration: none;
+        font-size: 11px;
+        font-weight: 600;
+        white-space: nowrap;
+    }
+
+    .dp-ico {
+        position: relative;
+        display: grid;
+        place-items: center;
+        width: 22px;
+        height: 22px;
+    }
+
+    .dp-ico ::deep svg {
+        width: 22px;
+        height: 22px;
+        fill: none;
+        stroke: currentColor;
+        stroke-width: 1.6;
+        stroke-linecap: round;
+        stroke-linejoin: round;
+    }
+
+    /* The count is an action, so it is rose (the board: «2» on «Оплати»); a neutral count has no place here. */
+    .dp-badge {
+        position: absolute;
+        top: -6px;
+        right: -10px;
+        min-width: 16px;
+        height: 16px;
+        padding: 0 4px;
+        box-sizing: border-box;
+        border-radius: 8px;
+        background: var(--rose-ink);
+        color: var(--paper);
+        font-size: 10px;
+        font-weight: 700;
+        line-height: 16px;
+        text-align: center;
+    }
+
+    .dp-spaces {
+        margin-top: 4px;
+        padding: 2px 8px 4px;
+        border-radius: 18px;
+        background: color-mix(in srgb, var(--sumi) 5%, transparent);
+        max-height: 340px;
+        overflow: auto;
+    }
+
+    .dp-space {
+        padding: 6px 0 2px;
+    }
+
+    .dp-space-head {
+        display: flex;
+        align-items: center;
+        min-height: 36px;
+        padding: 0 4px;
+    }
+
+    .dp-space-name {
+        font-size: 14px;
+        font-weight: 700;
+        color: var(--sumi);
+    }
+
+    .dp-space-role {
+        margin-left: 8px;
+        font-size: 13px;
+        font-weight: 500;
+        color: var(--sumi-2);
+    }
+
+    .dp-space-set {
+        margin-left: auto;
+        display: flex;
+        align-items: center;
+        gap: 4px;
+        min-height: 36px;
+        padding: 0 4px;
+        font-size: 13px;
+        font-weight: 500;
+        color: var(--sumi);
+        text-decoration: none;
+    }
+
+    .dp-create,
+    .dp-start {
+        display: flex;
+        align-items: center;
+        gap: 8px;
+        min-height: 44px;
+        padding: 0 4px;
+        color: var(--sumi-2);
+        text-decoration: none;
+        font-size: 14px;
+        font-weight: 600;
+    }
+
+    .dp-start {
+        min-height: 48px;
+        gap: 12px;
+        font-size: 15px;
+        color: var(--sumi);
+    }
+
+    .dp-start span {
+        flex: 1 1 0;
+    }
+
+    .dp-me {
+        flex: 0 0 320px;
+        box-sizing: border-box;
+        padding: 16px 16px 16px 0;
+        display: flex;
+    }
+
+    /* «Я» — as the practitioner page: a photo over the whole block, or a dashed frame with the big first letter; the name, the link (or e-mail) bottom-left, round icon-only buttons at the right. */
+    .dp-card {
+        position: relative;
+        flex: 1 1 auto;
+        min-height: 420px;
+        border-radius: 20px;
+        overflow: hidden;
+        border: 1px solid var(--line-1);
+        box-sizing: border-box;
+        color: var(--sumi);
+    }
+
+    .dp-card--bare {
+        border: 1.5px dashed var(--line-1);
+    }
+
+    .dp-photo {
+        position: absolute;
+        inset: 0;
+        width: 100%;
+        height: 100%;
+        object-fit: cover;
+    }
+
+    .dp-card:not(.dp-card--bare)::after {
+        content: "";
+        position: absolute;
+        inset: auto 0 0;
+        height: 46%;
+        background: linear-gradient(transparent, color-mix(in srgb, black 62%, transparent));
+        pointer-events: none;
+    }
+
+    .dp-initial {
+        position: absolute;
+        inset: 0 58px 120px 0;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        font-family: var(--display);
+        font-size: 120px;
+        font-weight: 600;
+        color: var(--sumi);
+        opacity: 0.14;
+    }
+
+    .dp-btns {
+        position: absolute;
+        top: 14px;
+        right: 10px;
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        gap: 10px;
+        z-index: 2;
+    }
+
+    .dp-btn {
+        width: 44px;
+        height: 44px;
+        border-radius: 22px;
+        box-sizing: border-box;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        border: 1px solid var(--line-1);
+        background: var(--paper-1);
+        color: var(--sumi);
+        text-decoration: none;
+        padding: 0;
+        cursor: pointer;
+    }
+
+    .dp-btn--ctl ::deep button,
+    .dp-btn--ctl ::deep .flow-lang-cycle {
+        width: 44px;
+        height: 44px;
+        border-radius: 22px;
+        border: none;
+        background: none;
+        color: inherit;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        font-size: 13px;
+        font-weight: 700;
+    }
+
+    .dp-out {
+        position: absolute;
+        right: 10px;
+        bottom: 22px;
+        margin: 0;
+        z-index: 2;
+    }
+
+    .dp-btn--out {
+        width: 52px;
+        height: 52px;
+        border-radius: 26px;
+    }
+
+    .dp-id {
+        position: absolute;
+        left: 18px;
+        right: 76px;
+        bottom: 18px;
+        z-index: 2;
+    }
+
+    .dp-eyebrow {
+        margin: 0;
+        font-size: 11px;
+        font-weight: 700;
+        letter-spacing: 0.12em;
+        text-transform: uppercase;
+        color: var(--sumi-2);
+    }
+
+    .dp-name {
+        margin: 4px 0 0;
+        font-family: var(--display);
+        font-size: 32px;
+        font-weight: 600;
+        line-height: 1.05;
+    }
+
+    .dp-link {
+        display: inline-flex;
+        align-items: center;
+        gap: 4px;
+        min-height: 28px;
+        margin-top: 2px;
+        color: var(--take-ink);
+        text-decoration: none;
+        font-size: 13px;
+        font-weight: 600;
+        overflow-wrap: anywhere;
+    }
+
+    .dp-mail {
+        margin: 2px 0 0;
+        min-height: 28px;
+        display: flex;
+        align-items: center;
+        font-size: 13px;
+        color: var(--sumi-2);
+        overflow-wrap: anywhere;
+    }
+
+    /* On a photo the text is on the picture's own foot, so it reads light. */
+    .dp-card:not(.dp-card--bare) .dp-eyebrow,
+    .dp-card:not(.dp-card--bare) .dp-name,
+    .dp-card:not(.dp-card--bare) .dp-link,
+    .dp-card:not(.dp-card--bare) .dp-mail {
+        color: white;
+    }
+
+    /* `?menu=me` — the one lit part is the person (how a desktop's /me/account arrives): a stronger tone, never a frame (D52-N6). */
+    .dp--me .dp-me .dp-card {
+        background: color-mix(in srgb, var(--sumi) 10%, transparent);
+    }
+
+    .dp-key:focus-visible,
+    .dp-btn:focus-visible,
+    .dp-space-set:focus-visible,
+    .dp-create:focus-visible,
+    .dp-start:focus-visible,
+    .dp-link:focus-visible {
+        outline: var(--focus-ring);
+        outline-offset: var(--focus-ring-offset);
+    }
+}
+
+@media (hover: hover) and (min-width: 1024px) {
+    .dp-key:hover,
+    .dp-start:hover {
+        background: color-mix(in srgb, var(--sumi) 5%, transparent);
+    }
+}
