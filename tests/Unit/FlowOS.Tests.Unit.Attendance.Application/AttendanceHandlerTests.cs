@@ -498,12 +498,14 @@ internal sealed class RecordingConsumptionPort : ISealedVisitConsumptionPort
 {
     public int Calls { get; private set; }
     public Guid SlotId { get; private set; }
+    public DateTimeOffset ClassEndedAt { get; private set; }
     public List<SealedPresence> Present { get; } = [];
 
-    public Task ConsumeAsync(TenantId tenantId, Guid slotId, IReadOnlyList<SealedPresence> present, CancellationToken cancellationToken)
+    public Task ConsumeAsync(TenantId tenantId, Guid slotId, DateTimeOffset classEndedAt, IReadOnlyList<SealedPresence> present, CancellationToken cancellationToken)
     {
         Calls++;
         SlotId = slotId;
+        ClassEndedAt = classEndedAt;
         Present.AddRange(present);
         return Task.CompletedTask;
     }
@@ -918,6 +920,7 @@ public sealed class SealedVisitConsumptionTests
 
         Assert.Equal(1, consumption.Calls);
         Assert.Equal(slot.Value, consumption.SlotId);
+        Assert.Equal(occurrence.ExpectedEndAt, consumption.ClassEndedAt); // #8656 — dated by the class, not by the seal
         Assert.Equal(student, Assert.Single(consumption.Present).Subject);
     }
 
@@ -954,6 +957,7 @@ public sealed class SealedVisitConsumptionTests
 
         Assert.Equal(1, consumption.Calls);
         Assert.Equal(slot.Value, consumption.SlotId);
+        Assert.Equal(occurrence.ExpectedEndAt, consumption.ClassEndedAt); // #8656 — dated by the class, not by the seal
         Assert.Equal(student, Assert.Single(consumption.Present).Subject);
     }
 
