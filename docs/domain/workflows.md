@@ -326,22 +326,21 @@ Manage entitlement lifecycle and consumption.
 5. Membership expires.
 
 ### Alternative Paths
-- Membership frozen.
-- Membership cancelled.
+- Membership suspended, then resumed.
 
 ### Failure Cases
 - Payment failed.
 - Activation blocked by policy mismatch.
 
 ### State Changes
-- `Membership: Created -> Activated -> Expired`
-- Alternative: `Activated -> Frozen -> Activated` or `Activated -> Cancelled`
+- `Membership: Active` on issue; expiry is derived from `ValidUntil`, not a status (DEC-382)
+- Alternative: `Active -> Suspended -> Active`
 
 ### Domain Events Produced
-- MembershipCreated
 - MembershipActivated
-- MembershipFrozen
-- MembershipCancelled
+- MembershipSuspended
+- MembershipResumed
+- VisitConsumed
 
 ### External Integrations Involved
 - LiqPay

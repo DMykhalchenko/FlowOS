@@ -430,13 +430,20 @@ public static class DomainErrorCodes
         public const string DoesNotCoverIndividualSession = "membership.does_not_cover_individual_session";
 
         // #3731 — MembershipPlan's own guards (MembershipPlan.EnsureSellable / repository lookups, #3729).
-        // Not yet referenced by the aggregate itself (it throws these as raw string literals); added here
-        // so the admin plan-management UI can localize them rather than show the raw code.
+        // The Domain layer cannot reference these constants (they live in Application), so the aggregates
+        // spell the same keys out as string literals; the constants exist so the admin plan-management UI
+        // can localize them rather than show the raw code.
         public const string PlanNotFound = "membership.plan_not_found";
         public const string PlanNameInvalid = "membership.plan_name_invalid";
         public const string PlanVisitsInvalid = "membership.plan_visits_invalid";
         public const string PlanDurationInvalid = "membership.plan_duration_invalid";
         public const string PlanPriceInvalid = "membership.plan_price_invalid";
+
+        // #3733 — MembershipPurchase's own guards (MembershipPurchase.Request / Complete / Cancel), thrown
+        // as literals for the reason above.
+        public const string PlanNotAvailable = "membership.plan_not_available";
+        public const string PurchaseAlreadyCompleted = "membership.purchase_already_completed";
+        public const string PurchaseCancelled = "membership.purchase_cancelled";
     }
 
     public static class Practitioner

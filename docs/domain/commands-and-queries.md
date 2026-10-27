@@ -258,7 +258,6 @@ Use this template when defining or refining any query:
 - `membership.expired`
 - `membership.frozen`
 - `membership.visits_exhausted`
-- `membership.invalid_state_transition`
 
 ---
 

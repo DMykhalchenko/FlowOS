@@ -525,9 +525,9 @@ the latter.
 - Description: Entitlement usage consumed due to attendance.
 - Producer Context: Memberships (or Attendance->Memberships command result)
 - Consumer Contexts: Analytics, Notifications
-- Required Data: TenantId, MembershipId, ClientId, AttendanceId, VisitCountDelta, RemainingVisits, ConsumedAtUtc
+- Required Data: TenantId, MembershipId, AttendanceId, BookingId, RemainingVisitsAfter, OccurredAt
 - Tenant Requirements: TenantId required
-- Idempotency Considerations: dedupe key is TenantId + AttendanceId + MembershipId
+- Idempotency Considerations: dedupe key is `AttendanceId` alone — `Membership.TryConsumeVisit` returns false for an attendance it already holds, and the unique index on `attendance_id` refuses the same attendance on any membership (an attendance id is a globally unique Guid, so the key needs no tenant or membership part)
 
 ### NoShowRecorded
 - Classification: Domain Event
@@ -635,32 +635,23 @@ reference to a studio the student named — a reference, not ownership (ADR-0016
 
 ## Memberships
 
-### MembershipCreated
-- Classification: Domain Event
-- Description: Membership record created.
-- Producer Context: Memberships
-- Consumer Contexts: Payments, Analytics
-- Required Data: TenantId, MembershipId, ClientId, MembershipPlanId, CreatedAtUtc
-- Tenant Requirements: TenantId required
-- Idempotency Considerations: unique membership identity
-
 ### MembershipActivated
 - Classification: Domain Event
-- Description: Membership entitlement activated.
+- Description: A membership was issued (`Membership.Create`) and is Active. There is no separate «created» event: issuing and activating are one step, so this is the first event of every membership.
 - Producer Context: Memberships
 - Consumer Contexts: Booking, Notifications, Analytics
-- Required Data: TenantId, MembershipId, ActivatedAtUtc, ValidUntilUtc
+- Required Data: TenantId, MembershipId, ClientId, PlanName, InitialVisits, ValidFrom, ValidUntil, OccurredAt
 - Tenant Requirements: TenantId required
-- Idempotency Considerations: activation transition processed once per version
+- Idempotency Considerations: raised once, by the factory, at issue time
 
-### MembershipFrozen
+### MembershipSuspended
 - Classification: Domain Event
-- Description: Membership temporarily paused.
+- Description: An Active membership was suspended (`Membership.Suspend`); it can no longer be selected or consume visits until `Resume`. Suspending an already Suspended membership is a no-op and raises nothing.
 - Producer Context: Memberships
 - Consumer Contexts: Booking, Notifications, Analytics
-- Required Data: TenantId, MembershipId, FrozenAtUtc, FreezeUntilUtc
+- Required Data: TenantId, MembershipId, ReasonCode, OccurredAt
 - Tenant Requirements: TenantId required
-- Idempotency Considerations: freeze operation keyed by freeze interval id
+- Idempotency Considerations: raised once per Active → Suspended transition
 
 ### MembershipResumed
 - Classification: Domain Event
@@ -670,15 +661,6 @@ reference to a studio the student named — a reference, not ownership (ADR-0016
 - Required Data: TenantId, MembershipId, OccurredAt
 - Tenant Requirements: TenantId required
 - Idempotency Considerations: a repeated resume is a no-op, so the event is raised once per Suspended → Active transition
-
-### MembershipCancelled
-- Classification: Domain Event
-- Description: Membership cancelled before natural expiry.
-- Producer Context: Memberships
-- Consumer Contexts: Booking, Payments, Notifications, Analytics
-- Required Data: TenantId, MembershipId, CancelledAtUtc, ReasonCode
-- Tenant Requirements: TenantId required
-- Idempotency Considerations: cancellation idempotent per membership
 
 ### MembershipPurchaseRequested
 - Classification: Domain Event

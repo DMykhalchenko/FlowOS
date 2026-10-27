@@ -345,6 +345,9 @@ public static class DomainErrorFields
         [DomainErrorCodes.Membership.PlanVisitsInvalid] = Names.Visits,
         [DomainErrorCodes.Membership.PlanDurationInvalid] = Names.Validity,
         [DomainErrorCodes.Membership.PlanPriceInvalid] = Names.Price,
+        [DomainErrorCodes.Membership.PlanNotAvailable] = Names.General,
+        [DomainErrorCodes.Membership.PurchaseAlreadyCompleted] = Names.General,
+        [DomainErrorCodes.Membership.PurchaseCancelled] = Names.General,
 
         // Practitioner
         [DomainErrorCodes.Practitioner.DisplayNameRequired] = Names.Name,

@@ -762,7 +762,7 @@ This is a source of truth for:
 ### INV-MEM-005
 - Context: Memberships
 - Aggregate: MembershipPlan
-- Rule: Validity is at least one day, counted inclusively from the first day — a 1-day plan is valid for that day only. Zero is not "no expiry"; it is a window `Membership.Create` refuses.
+- Rule: Validity is at least one day and at most 3650 days (ten years), counted inclusively from the first day — a 1-day plan is valid for that day only. Zero is not "no expiry"; it is a window `Membership.Create` refuses. The cap is the plan's own (`MembershipPlan.ValidityDaysMax`): without it, an absurd value is stored at authoring time and fails as `ArgumentOutOfRangeException` on every later purchase from that plan, far from the form that caused it.
 - Severity: High
 - Error Code: `membership.plan_duration_invalid`
 
@@ -786,6 +786,41 @@ This is a source of truth for:
 - Rule: A visit cannot be drawn on a studio day before the membership's `ValidFrom` day, the same window `IsValidOn` reports; the aggregate refuses it itself, so a caller that skips the booking-path check (`ConsumeVisitHandler`, the walk-in draw) cannot spend a membership that has not started.
 - Severity: High
 - Error Code: `membership.not_yet_valid`
+
+### INV-MEM-009
+- Context: Memberships
+- Aggregate: Membership
+- Rule: A count-based membership is issued, or edited, with at least one visit; an unlimited membership ignores the count and holds it at 0. This is the issued entitlement's own guard (`Membership.Create`, `Membership.UpdateDetails`); the plan-authoring twin is INV-MEM-004.
+- Severity: High
+- Error Code: `membership.visits_invalid`
+
+### INV-MEM-010
+- Context: Memberships
+- Aggregate: Membership
+- Rule: A validity window is a range of days and is invalid only when it ends on an earlier day than it starts; a one-day window (same start and end day) is valid. Both ends are normalised to a day boundary before the check, so the guard and the stored value agree on which days they are. `Membership.Create` and `Membership.UpdateDetails` enforce it.
+- Severity: High
+- Error Code: `membership.invalid_validity_period`
+
+### INV-MEM-011
+- Context: Memberships
+- Aggregate: MembershipPurchase
+- Rule: A purchase can only be requested against a plan that is on sale (`MembershipPlan.IsActive`). `MembershipPurchase.Request` is the only door into a purchase and checks it itself, because a plan can be withdrawn between the storefront rendering and the click.
+- Severity: High
+- Error Code: `membership.plan_not_available`
+
+### INV-MEM-012
+- Context: Memberships
+- Aggregate: MembershipPurchase
+- Rule: A completed purchase is bound to exactly one membership. `Complete` with the same membership id is a silent no-op (a redelivery); with a different id it is refused, because it means two memberships were created for one payment. `Cancel` on a completed purchase is refused too — undoing a completed purchase is a refund, in Payments.
+- Severity: Critical
+- Error Code: `membership.purchase_already_completed`
+
+### INV-MEM-013
+- Context: Memberships
+- Aggregate: MembershipPurchase
+- Rule: A cancelled purchase is terminal and cannot be completed. Callers that race a cancellation against a payment landing treat the refusal as a no-op rather than a failure.
+- Severity: High
+- Error Code: `membership.purchase_cancelled`
 
 ---
 

@@ -327,18 +327,19 @@ Scope is pragmatic DDD for a modular monolith with tenant-aware behavior.
 - Invariants:
   - membership cannot be used outside validity window
   - consumed visits cannot exceed allowance
-  - freeze/cancel transitions follow policy
+  - suspend/resume transitions follow the table below
+  - a visit is drawn once per attendance (`AttendanceId` alone is the dedupe key — the aggregate checks it, and the unique index on `attendance_id` backs it across memberships)
 - Behaviors:
-  - activate membership
-  - freeze/unfreeze membership
+  - create (issue) a membership — it is born Active and raises `MembershipActivated`
+  - update its admin-editable details (plan name, visit balance, unlimited flag, validity window)
+  - suspend / resume a membership (the code's names for the freeze/unfreeze this entry used to describe)
   - consume visit
-  - cancel membership
+  - there is no cancel behaviour and no cancel event
 - Events:
-  - MembershipCreated
   - MembershipActivated
-  - MembershipFrozen
+  - MembershipSuspended
+  - MembershipResumed
   - VisitConsumed
-  - MembershipCancelled
 - Status transitions (#8676; the code raises `MembershipSuspended` / `MembershipResumed`; there is no Expired status or event — expiry is derived from `ValidUntil`, DEC-382, #8655):
 
   | From → operation | Result | Event / error key |
@@ -371,6 +372,23 @@ Scope is pragmatic DDD for a modular monolith with tenant-aware behavior.
   - MembershipPlanUpdated
   - MembershipPlanActivated
   - MembershipPlanDeactivated
+
+### Aggregate: MembershipPurchase
+- Purpose: one client's attempt to buy one `MembershipPlan` online, from request to completion or cancellation (#3733). A separate aggregate, not a state of `Membership` (owner ruling on #3642, 2026-08-06): a purchase that never completes leaves no membership behind, so an unpaid entitlement can never sit in the table the booking path reads.
+- Invariants:
+  - only a plan that is on sale can be bought: `Request` refuses an inactive plan with `membership.plan_not_available`
+  - the plan's terms (name, visits, unlimited flag, validity days, price, individual-session coverage) are snapshotted at request time; a later edit or withdrawal of the plan never changes what this purchase charges or grants
+  - status is `Requested` → `Completed` or `Cancelled`, both terminal; persisted by ordinal (`Requested = 1`, `Completed = 2`, `Cancelled = 3`), append-only
+  - `Complete(membershipId)`: a repeat with the same membership id is a silent no-op; a different id is refused with `membership.purchase_already_completed` (two memberships for one payment); a cancelled purchase is refused with `membership.purchase_cancelled`
+  - `Cancel(reasonCode)`: idempotent on a cancelled purchase; a completed one is refused with `membership.purchase_already_completed` (undoing it is a refund, in Payments)
+- Behaviors:
+  - request a purchase against a plan
+  - complete it with the id of the `Membership` created through the ordinary `Membership.Create` factory
+  - cancel it with a reason code
+- Events:
+  - MembershipPurchaseRequested
+  - MembershipPurchaseCompleted
+  - MembershipPurchaseCancelled
 
 ---
 
