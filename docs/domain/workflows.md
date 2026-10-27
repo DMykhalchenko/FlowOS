@@ -341,7 +341,6 @@ Manage entitlement lifecycle and consumption.
 - MembershipCreated
 - MembershipActivated
 - MembershipFrozen
-- MembershipExpired
 - MembershipCancelled
 
 ### External Integrations Involved

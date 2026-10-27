@@ -86,7 +86,7 @@ Trace ID: TRC-MODULE-BOUNDARIES-001
 
 ## Memberships
 - Owns: memberships, membership types, usage.
-- Publishes: MembershipActivated, MembershipExpired, VisitConsumed.
+- Publishes: MembershipActivated, VisitConsumed.
 - Consumes: PaymentSucceeded.
 - Must not own: payment state machine.
 

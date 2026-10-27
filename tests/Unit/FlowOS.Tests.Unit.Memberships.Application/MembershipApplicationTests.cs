@@ -241,20 +241,6 @@ public sealed class MembershipApplicationTests
         Assert.Empty(m.DomainEvents.OfType<MembershipResumed>());
     }
 
-    [Fact]
-    public async Task ResumeMembership_Expired_IsRefusedWithAlreadyExpired()
-    {
-        var repo = new FakeMembershipRepository();
-        var m = await ActiveMembershipAsync(repo);
-        m.MarkExpired(ResumeClock);
-
-        var ex = await Assert.ThrowsAsync<InvalidOperationException>(() =>
-            new ResumeMembershipHandler(repo, new FixedClock(ResumeClock)).HandleAsync(
-                new ResumeMembershipCommand(Tenant, m.Id), CancellationToken.None));
-
-        Assert.Equal("membership.already_expired", ex.Message);
-    }
-
     // ── UpdateMembershipHandler (#1414) ─────────────────────────────────
 
     [Fact]
@@ -653,7 +639,7 @@ public sealed class MembershipApplicationTests
         await repo.AddAsync(Membership.Create(other, Client, "Elsewhere", 5, Now.AddDays(-1), Now.AddMonths(1)), CancellationToken.None);
 
         var result = await new GetClientMembershipsQueryHandler(repo).HandleAsync(
-            new GetClientMembershipsQuery(Tenant, Client, PageRequest.Of(1, 10)), CancellationToken.None);
+            new GetClientMembershipsQuery(Tenant, Client, PageRequest.Of(1, 10), DateOnly.FromDateTime(Now.UtcDateTime)), CancellationToken.None);
 
         Assert.Equal(mine.Id.Value, Assert.Single(result.Items).Id);
         Assert.Equal(1, result.TotalCount);
@@ -668,9 +654,75 @@ public sealed class MembershipApplicationTests
             Membership.Create(TenantId.New(), Client, "Elsewhere", 5, Now.AddDays(-1), Now.AddMonths(1)), CancellationToken.None);
 
         var result = await new GetTenantMembershipsInWindowQueryHandler(repo).HandleAsync(
-            new GetTenantMembershipsInWindowQuery(Tenant, Now, Now.AddMonths(2)), CancellationToken.None);
+            new GetTenantMembershipsInWindowQuery(Tenant, Now, Now.AddMonths(2), DateOnly.FromDateTime(Now.UtcDateTime)), CancellationToken.None);
 
         Assert.Equal(mine.Id.Value, Assert.Single(result).Id);
+    }
+
+    // #8655 — expiry is read from ValidUntil, never from Status: nothing stores an Expired status, so a
+    // membership past its term reads Active and the query has to say it is not usable.
+    [Fact]
+    public async Task GetClientMemberships_PastItsTerm_IsFlaggedLapsedAndNotValid_WhileStatusStaysActive()
+    {
+        var repo = new FakeMembershipRepository();
+        var lapsed = Membership.Create(Tenant, Client, "Old", 5, Now.AddMonths(-2), Now.AddDays(-3));
+        await repo.AddAsync(lapsed, CancellationToken.None);
+
+        var item = Assert.Single((await new GetClientMembershipsQueryHandler(repo).HandleAsync(
+            new GetClientMembershipsQuery(Tenant, Client, PageRequest.Of(1, 10), DateOnly.FromDateTime(Now.UtcDateTime)),
+            CancellationToken.None)).Items);
+
+        Assert.Equal("Active", item.Status);
+        Assert.False(item.IsValidToday);
+        Assert.True(item.HasLapsed);
+    }
+
+    [Fact]
+    public async Task GetClientMemberships_SuspendedAndPastItsTerm_IsNotValid()
+    {
+        var repo = new FakeMembershipRepository();
+        var lapsed = Membership.Create(Tenant, Client, "Old", 5, Now.AddMonths(-2), Now.AddDays(-3));
+        lapsed.Suspend("test");
+        await repo.AddAsync(lapsed, CancellationToken.None);
+
+        var item = Assert.Single((await new GetClientMembershipsQueryHandler(repo).HandleAsync(
+            new GetClientMembershipsQuery(Tenant, Client, PageRequest.Of(1, 10), DateOnly.FromDateTime(Now.UtcDateTime)),
+            CancellationToken.None)).Items);
+
+        Assert.False(item.IsValidToday);
+        Assert.True(item.HasLapsed);
+    }
+
+    [Fact]
+    public async Task GetClientMemberships_ResumedAfterItsTerm_IsActiveByStatusButNotValid()
+    {
+        var repo = new FakeMembershipRepository();
+        var lapsed = Membership.Create(Tenant, Client, "Old", 5, Now.AddMonths(-2), Now.AddDays(-3));
+        lapsed.Suspend("test");
+        lapsed.Resume(Now);
+        await repo.AddAsync(lapsed, CancellationToken.None);
+
+        var item = Assert.Single((await new GetClientMembershipsQueryHandler(repo).HandleAsync(
+            new GetClientMembershipsQuery(Tenant, Client, PageRequest.Of(1, 10), DateOnly.FromDateTime(Now.UtcDateTime)),
+            CancellationToken.None)).Items);
+
+        Assert.Equal("Active", item.Status);
+        Assert.False(item.IsValidToday);
+        Assert.True(item.HasLapsed);
+    }
+
+    [Fact]
+    public async Task GetClientMemberships_InsideItsTerm_IsValidAndNotLapsed()
+    {
+        var repo = new FakeMembershipRepository();
+        await ActiveMembershipAsync(repo);
+
+        var item = Assert.Single((await new GetClientMembershipsQueryHandler(repo).HandleAsync(
+            new GetClientMembershipsQuery(Tenant, Client, PageRequest.Of(1, 10), DateOnly.FromDateTime(Now.UtcDateTime)),
+            CancellationToken.None)).Items);
+
+        Assert.True(item.IsValidToday);
+        Assert.False(item.HasLapsed);
     }
 
     private static async Task<MembershipPlan> StoredPlanAsync(IMembershipPlanRepository plans, TenantId tenant, string name = "8 занять")
