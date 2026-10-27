@@ -5,7 +5,7 @@ namespace FlowOS.UI.E2E.Tests.Scenarios;
 /// same discipline #4047 established for the feed drum (see <see cref="FeedHoverLineTests"/>).
 ///
 /// FlowCalendar.razor.css suppresses FlowCard's own <c>#3997</c> hover rule in the week belt
-/// (<c>.fcal-week ::deep .fc-card::after</c>) and draws its own row line
+/// (<c>.fcal-week ::deep .fc-card { border-bottom: 0; }</c>) and draws its own row line
 /// (<c>.fcal-week-item::after</c>) — so a stylesheet string match on the #3997 rule cannot tell
 /// "the rule exists" from "the rule renders nothing here", exactly the shape that made the original
 /// #3997 regression test pass while dead. Only computed style on a live hovered row can tell those
@@ -74,12 +74,13 @@ public sealed class CalendarHoverLineTests : IClassFixture<PlaywrightFixture>, I
         var card = row.Locator(".fc-card--clickable").First;
         await card.HoverAsync();
 
-        var cardAfter = await page.EvaluateAsync<string[]>(AfterStyleJs, (await card.ElementHandleAsync())!);
+        var cardBorder = await page.EvaluateAsync<string>(
+            "el => getComputedStyle(el).borderBottomWidth", (await card.ElementHandleAsync())!);
 
         Assert.True(
-            cardAfter[5] == "none",
-            $"Inside the week drum, .fc-card::after must stay display:none while hovering — the drum's "
-            + $"own line is the row's only line. display was '{cardAfter[5]}'.");
+            cardBorder == "0px",
+            $"Inside the week drum, the card's own bottom border (#8757) must stay 0 while hovering — the drum's "
+            + $"own line is the row's only line. border-bottom-width was '{cardBorder}'.");
     }
 
     /// <summary>
