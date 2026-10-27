@@ -51,7 +51,6 @@ public static class SettingsTree
     // which is where it was folded in as an accordion until then; it has no row in the list.
     public const string Privacy = "privacy";
     public const string Notifications = "notifications";
-    public const string Appearance = "appearance";
 
     public const string Disciplines = "disciplines";
     public const string PaymentMethods = "payment-methods";
@@ -118,7 +117,6 @@ public static class SettingsTree
         new(Security, SettingsSection.Account, AdminSecurity),
         new(Privacy, SettingsSection.Account, "SecuritySettings.SectionPrivacy"),
         new(Notifications, SettingsSection.Account, "Settings.Section.Notifications"),
-        new(Appearance, SettingsSection.Account, "Settings.Row.Appearance"),
 
         new(Disciplines, SettingsSection.Student, "Disciplines.SectionDisciplines"),
         new(PaymentMethods, SettingsSection.Student, "Settings.Section.PaymentMethods"),

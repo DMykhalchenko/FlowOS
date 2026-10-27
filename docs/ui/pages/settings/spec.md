@@ -27,7 +27,7 @@ It continues to implement the three **hard onboarding gates** (page-canon §5), 
 
 ### Ratified decision registry (owner, 2026-10-04)
 
-- **Tree:** Акаунт (Профіль · Безпека · Приватність · Сповіщення · Вигляд) → Учень → Викладач → «Простір: {name}». One space per host; the section heading leaves room for a future switcher.
+- **Tree:** Акаунт (Профіль · Безпека · Приватність · Сповіщення) → Учень → Викладач → «Простір: {name}». One space per host; the section heading leaves room for a future switcher.
 - **Профіль** = імʼя, фото, локація, соцмережі (the label «Публічний профіль» is dropped). Absorbs `/practitioner/profile/edit` main+social (#6958).
 - **Безпека** — ONE list «Способи входу»: Телефон · Ключ доступу · Telegram · Google · Facebook · E-mail і пароль, each a state and one action, the account-key rule under it, and the row «Приватність ›»; пароль is the sheet `PasswordSet`, reached from the e-mail sheet's link row (boards `SecurityFull` / `SecurityStates`, #8354 — supersedes the sections of #7116). The number and the e-mail are changed in **sheets** over it (`PhoneChangeNew` → `PhoneChangeCode`, `EmailChange`), never as fields in the list. **Приватність** (cookie · копія даних · видалення) is its own category, `?active=privacy`, back to «Безпека» (board `Privacy`). **Сповіщення** = incoming only.
 - **Біллінг** = підписка + платежі in one category; the pricing/plan-comparison page stays a separate route, linked from Біллінг.
@@ -68,7 +68,7 @@ These gaps were not covered by the registry; the epic delegates them to the team
 | **Профіль** — імʼя · фото · локація · соцмережі | `profile` | `PersonalInfoSettingsBody` extended with photo+location+social; absorbs profile-edit main/social (#6958) | **profile gate** via `?active=profile&gate=new-account` | always |
 | **Безпека** — «Способи входу» (телефон · ключ доступу · Telegram · Google · Facebook · e-mail і пароль) · рядок «Приватність ›» | `security` | `SecuritySettingsBody` + `SecurityPhoneChangeSheet` / `SecurityEmailChangeSheet` / `SecurityPasswordSheet` (#8354) | **key gate** (телефон) — forced category, all else locked (page-canon §5) | always |
 | **Сповіщення** — incoming only: учнівські сповіщення · блок «Сповіщення від просторів для навчання» (способи Telegram / FB-IG через «⋯») · тихі години · дайджест; **role-scoped** (#7117) | `notifications` | `NotificationsSettingsBody` (`Scope=Account`) | — | always |
-| **Вигляд** — тема · мова · текст у календарі (#7228: switch, **off by default**, per device, instant-apply, no Save — same persistence class as theme/language, never the account; reads by `FlowCalendar` → *Text in the day-cell indicator*) | `appearance` | `AppearanceSettingsBody` | — | always |
+| ~~**Вигляд**~~ — **moved to «Профіль» (#7318, D13-N7, DEC-203):** theme, language and the calendar text switch (#7228) live on `/me/account` (`AppearanceSettingsBody`, `Segmented`); the row and the category are gone | `appearance` (redirects to `/me/account`) | `AppearanceSettingsBody` on `AccountPage` | — | — |
 
 ### Блок «Учень» — base facet (always)
 
@@ -162,7 +162,6 @@ The three legacy routes redirect into `/settings`, so every emitter of an old id
 | `/me/settings` | `followers` | `student-people` |
 | `/me/settings` | `teacherChannel` | `student-people` |
 | `/me/settings` | `notifications` | `notifications` |
-| `/me/settings` | `appearance` | `appearance` |
 | `/me/settings` | `privacy` | `privacy` |
 | `/practitioner/settings` | `security` | `security` |
 | `/practitioner/settings` | `personalInfo` | `profile` |
@@ -175,11 +174,9 @@ The three legacy routes redirect into `/settings`, so every emitter of an old id
 | `/practitioner/settings` | `subscription` | `teacher-subscription` |
 | `/practitioner/settings` | `publicFeed` | `public-feed` |
 | `/practitioner/settings` | `notifications` | `notifications` |
-| `/practitioner/settings` | `appearance` | `appearance` |
 | `/practitioner/settings` | `privacy` | `privacy` |
 | `/admin/settings` | `security` | `security` |
 | `/admin/settings` | `personalInfo` | `profile` |
-| `/admin/settings` | `appearance` | `appearance` |
 | `/admin/settings` | `privacy` | `privacy` |
 | `/admin/settings` | `studio` | `space-profile` |
 | `/admin/settings` | `spaces` | `rooms` |
@@ -194,7 +191,7 @@ The three legacy routes redirect into `/settings`, so every emitter of an old id
 
 `disciplines` is the student's own on `/me/settings` and the studio's on `/admin/settings`; `payments` and `subscription` (independent teacher, host) land on their own category each (#7064 — they were one «Білінг» between #6953 and #7064); the new-tree ids `teacher-billing` / `space-billing` that shipped in that window are not in the table above (it covers legacy routes only) but `SettingsTree.Resolve` still maps them to the payments category, so a bookmark does not fall through to the first category; `privacy` is its own category since #8354 (cookie · копія даних · видалення, reached from the «Приватність ›» row of «Безпека»; it was an accordion inside it from #6952 until then).
 
-Retired ids have no row: `practice` (removed, #6946) has no entry, so `/practitioner/settings?active=practice` resolves to plain `/settings` and opens the first visible category; `trust` redirects to its feed cell (#6948, row T5 below).
+Retired ids have no row: `appearance` (moved to «Профіль», #7318) redirects every legacy route and `/settings?active=appearance` to `/me/account`; `practice` (removed, #6946) has no entry, so `/practitioner/settings?active=practice` resolves to plain `/settings` and opens the first visible category; `trust` redirects to its feed cell (#6948, row T5 below).
 
 ## Interim categories
 

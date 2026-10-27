@@ -13,13 +13,27 @@ public sealed class SettingsDeepLinksTests
     public static TheoryData<LegacyRoute, string> LegacyIds()
     {
         var data = new TheoryData<LegacyRoute, string>();
-        foreach (var id in new[] { "security", "personalInfo", "disciplines", "payments", "followers", "teacherChannel", "notifications", "appearance", "privacy" })
+        foreach (var id in new[] { "security", "personalInfo", "disciplines", "payments", "followers", "teacherChannel", "notifications", "privacy" })
             data.Add(LegacyRoute.Student, id);
-        foreach (var id in new[] { "security", "personalInfo", "disciplines", "clients", "googleCalendar", "followers", "bookings", "payments", "subscription", "publicFeed", "notifications", "appearance", "privacy" })
+        foreach (var id in new[] { "security", "personalInfo", "disciplines", "clients", "googleCalendar", "followers", "bookings", "payments", "subscription", "publicFeed", "notifications", "privacy" })
             data.Add(LegacyRoute.Practitioner, id);
-        foreach (var id in new[] { "security", "personalInfo", "appearance", "privacy", "studio", "spaces", "instructors", "disciplines", "telegram", "messenger", "payments", "integrations", "subscription", "notifications" })
+        foreach (var id in new[] { "security", "personalInfo", "privacy", "studio", "spaces", "instructors", "disciplines", "telegram", "messenger", "payments", "integrations", "subscription", "notifications" })
             data.Add(LegacyRoute.Admin, id);
         return data;
+    }
+
+    // #7318 (D13-N7) — «Вигляд» moved to «Профіль»: every legacy route's `?active=appearance` lands on the account screen, carrying no query of its own. The positive halves: a sibling id
+    // still lands on /settings and the retired one has no entry in any map, so "redirects" is not passing because the old row is still there.
+    [Theory]
+    [InlineData(LegacyRoute.Student)]
+    [InlineData(LegacyRoute.Practitioner)]
+    [InlineData(LegacyRoute.Admin)]
+    public void TheRetiredAppearanceId_RedirectsToTheAccountScreen(LegacyRoute route)
+    {
+        Assert.Equal(AccountRoute, RedirectTarget(route, "?active=appearance"));
+        Assert.Equal(AccountRoute, RedirectTarget(route, "?active=Appearance"));
+        Assert.DoesNotContain(RetiredAppearanceId, MapFor(route).Keys, StringComparer.OrdinalIgnoreCase);
+        Assert.StartsWith("/settings", RedirectTarget(route, "?active=security"));
     }
 
     // #6948 — «Довіра» is no longer a category, so it has no tree id; the legacy practitioner link lands on the
