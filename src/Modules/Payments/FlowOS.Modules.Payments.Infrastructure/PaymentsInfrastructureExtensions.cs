@@ -236,6 +236,7 @@ public static class PaymentsInfrastructureExtensions
         services.AddScoped<SaveStoredPaymentMethodHandler>();
         services.AddScoped<RevokeStoredPaymentMethodHandler>();
         services.AddScoped<EraseStoredPaymentTokensHandler>();
+        services.AddScoped<ErasePaymentRecordsForClientHandler>();
         services.AddScoped<GetStoredPaymentMethodsByClientQueryHandler>();
         services.AddScoped<GetHasActiveStoredPaymentMethodQueryHandler>();
 

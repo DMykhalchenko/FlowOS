@@ -27,7 +27,7 @@ internal static class VenuelessBookingEndpoints
             ClaimsPrincipal user,
             IScheduleSlotRepository slotRepo,
             IsActorSlotInstructorHandler isSlotInstructor,
-            CreateVenuelessBookingHandler bookingHandler,
+            ActorSlotBooker booker,
             CancellationToken ct) =>
         {
             var actorIdRaw = user.FindFirstValue("platform_actor_id");
@@ -45,7 +45,9 @@ internal static class VenuelessBookingEndpoints
             // confirmation gates) that CreateForVenuelessEvent knows nothing about — routing one through
             // here would silently skip every one of them. PublicBookingEndpoints/EventDetailClient own
             // that path, unchanged.
-            if (slot.TenantId is not null)
+            // #7480: asked through the selector — the route follows the slot's OWNER. A practitioner's class in a studio's hall is
+            // booked by this door once Release.Booking.RouteByOwner is on; until then it is refused as before.
+            if (!booker.CanBook(slot))
                 return Results.UnprocessableEntity(new { error = "booking.not_a_venueless_slot" });
 
             if (!slot.IsBookableAt(DateTimeOffset.UtcNow))
@@ -57,15 +59,7 @@ internal static class VenuelessBookingEndpoints
 
             try
             {
-                var booking = await bookingHandler.HandleAsync(
-                    new CreateVenuelessBookingCommand(
-                        actorId,
-                        new SlotId(slotId),
-                        slot.Capacity ?? 0,
-                        bookerIsSlotInstructor,
-                        slot.ScheduledRange.StartUtc,
-                        SlotStatusIsBookingOpen: slot.Status == ScheduleSlotStatus.BookingOpen),
-                    ct).ConfigureAwait(false);
+                var booking = await booker.BookAsync(slot, actorId, bookerIsSlotInstructor, ct).ConfigureAwait(false);
 
                 return Results.Ok(new VenuelessBookingConfirmedResponse(booking.Id, slot.Title, slot.ScheduledRange.StartUtc, slot.ScheduledRange.EndUtc));
             }

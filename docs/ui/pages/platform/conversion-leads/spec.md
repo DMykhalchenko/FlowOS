@@ -49,7 +49,8 @@ panel, D52-L2) with its steps and two keys. No card-fills, no table, no filter p
 - **Chips, single-select: Нові · У роботі · Створено · Не зараз** (`PlatformLeads`). A chip is a set of states, not a state
   (below). Нові, У роботі and Створено carry the count of their set; Не зараз, the archive of closed leads, carries none, as
   the board draws it. **Every chip is loaded together** (four `GetByStatesAsync` reads and the cities), so the counts are real
-  and a switch is not a re-query; the search pill narrows the active chip's loaded list.
+  and a switch is not a re-query; the search pill narrows the active chip's loaded list. A chip whose set reached the bound of 200 reads «200+», not a count it
+  cannot vouch for; a reload that fails part-way leaves every set as it was.
 - **Flat divided rows**, hairline `--line` divider, no card border. A row is a button: it selects the lead the panel shows.
 - **The panel** — at ≥1100 px beside the list, always on, showing the picked lead or else the first row (as the board draws it).
   Below 1100 px the board draws nothing, so the panel is **master–detail**: picking a row replaces the list with the panel
@@ -127,7 +128,9 @@ and when is no longer in the list** — the board draws none; it stays in the au
   one arrives, is a new decision.
 - **«Заявки за містами · 90 днів»** is `GetConversionLeadCitiesQuery`: every application of the last 90 days, whatever its state,
   grouped on `lower(city)` (so «Київ» and «київ» are one), most first, at most 20.
-- The e-mail of a lead from the earlier form is **not** touched by the anonymising — DEC-323 names the contact.
+- **The e-mail and the name of a lead from the earlier form are anonymised with the contact** (owner 2026-10-26, #7588 3/3; DEC-323 item 3): closing the lead clears `Email` and — for a lead with no `Role`, where `SpaceName` holds a person's own name — blanks `SpaceName` in the same change; the migrations `ConversionLeadEmailAnonymised` and `ConversionLeadNameAnonymised` do the same for leads closed before. A lead from the board's form keeps its `SpaceName` (a space's name). An open lead keeps both, and its row shows them as before; a closed one shows an empty name — nothing is drawn for it on the board.
+- **The limit of that anonymising, stated (owner 2026-10-26):** the address of a lead from the earlier form is also in the outbox payload of `ConversionLeadCaptured` and in the parameters of the administrators' notification row, and closing the lead does not erase either. The outbox is not rewritten (an immutable log). The earlier form is removed with the release flag `Release.Conversion.OwnerRequest` (`docs/process/feature-flags.md`), after which no new copy appears.
+- **Dedupe after closing:** a closed lead no longer holds an address or a contact, so the `(email, city)` and `(contact, city)` lookups do not see it; a repeated application becomes a new lead. That is intended: a closed lead is closed.
 
 ## Discrepancies / backlog
 

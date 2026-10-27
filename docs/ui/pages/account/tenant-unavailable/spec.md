@@ -34,6 +34,14 @@ Two states, selected by the `?state=` query parameter (anything other than liter
 
 Both states also show a secondary "Sign out" link → `/account/sign-out`.
 
+### Viewing in a suspended space (DEC-296 item 4, #7540)
+
+Two guards, one for each way a suspended space's signed-in user can reach the app.
+
+**`TenantSuspensionMiddleware` — the request.** A **suspended** space's user may `GET`/`HEAD` a fixed set; every other request is cut (HTML → this page, anything else → 403 `tenant.suspended`). Since #2473 the schedule, the students, the payments and the history are **feed cells** and the old list routes only redirect into them, so the set is both ends of that redirect: `/admin/schedule`, `/admin/crm` (and one student card, `/admin/crm/{guid}`), `/admin/payments`, `/me/history`, and `/me/feed` with no `group` (Актуальне, the history) or `group` = `studio`, `clients`, `payments`; plus the tariff page `/admin/settings/billing/plans`, which the two keys on this screen open. The forms under the old routes (`/new`, `/edit`, `/import`, `/checkout`) and every other feed group stay cut. The Blazor circuit (`/_blazor`) passes: a feed cell loads its rows over it, and without it the pages are empty frames (measured: 104 characters of page text against 4 317 for the same tenant active). A **deactivated** space stays cut whole.
+
+**`SuspendedCircuitHubFilter` — the click.** Inside the circuit every action is a hub message, which the middleware never sees again. For a suspended space the filter drops `DispatchBrowserEvent` and `BeginInvokeDotNetFromJS` (a click, an input, a JS callback) — silently, so a control does nothing rather than ending the circuit — **except while the circuit is on the tariff page**, where «Оплатити тариф» has to work. The page is tracked from the circuit's own `StartCircuit` / `OnLocationChanged` messages; the status is read through `ITenantStatusQuery` and cached for five seconds. What the platform does *for* the space (a payment webhook for a class booked before the suspension, the sweepers, the outbox handlers) never passes through the hub and is untouched: booked classes are never cancelled by the platform (D33-T2).
+
 ## Required states (page-canon §8)
 
 | State | Handling |

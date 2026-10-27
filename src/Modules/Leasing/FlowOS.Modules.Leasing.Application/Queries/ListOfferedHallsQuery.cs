@@ -57,7 +57,7 @@ public sealed class ListOfferedHallsHandler
         return
         [
             .. offered
-                .Select(h => (Hall: h, Terms: byHall.TryGetValue(h, out var own) ? own : fallback))
+                .Select(h => (Hall: h, Terms: byHall.TryGetValue(h, out var own) ? (fallback is not null ? RentalTerms.Compose(fallback, own) : own) : fallback))
                 .Where(x => x.Terms is not null)
                 .Select(x => new OfferedHall(
                     x.Hall, x.Terms!.HourPriceKopecks, x.Terms.EveningPriceKopecks, x.Terms.EveningFrom,

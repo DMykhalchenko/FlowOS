@@ -5,6 +5,8 @@
     left: 50%;
     bottom: calc(var(--dock-h) + 12px);
     transform: translateX(-50%);
+    /* left:50% leaves a fixed box half the viewport to shrink into, so a sentence longer than «Скасувати?» wrapped to a column (#8497). */
+    width: max-content;
     z-index: 31;
     display: flex;
     align-items: center;

@@ -117,7 +117,7 @@ public sealed class WaitlistEntry : ITenantOwned, IHasDomainEvents
     public static WaitlistEntry Join(
         TenantId tenantId, ClientId clientId, SlotId slotId, bool bookerIsSlotInstructor,
         bool slotAtCapacity, bool duplicateWaitlistEntry, bool slotStatusIsBookingOpen, int nextPosition,
-        DateTimeOffset slotStartUtc, DateTimeOffset nowUtc, bool tenantBookingClosed = false,
+        DateTimeOffset slotStartUtc, DateTimeOffset nowUtc, bool bookerHasActiveBooking, bool tenantBookingClosed = false,
         bool bookerEmailNotConfirmed = false, bool bookerPhoneNotConfirmed = false,
         bool bookerHasVerifiedPhone = false, bool slotIsIndividual = false)
     {
@@ -146,6 +146,14 @@ public sealed class WaitlistEntry : ITenantOwned, IHasDomainEvents
         if (slotIsIndividual)
             throw new InvalidOperationException("booking.waitlist_not_offered_for_individual");
 
+        // AUD-BOOK-002 / #8667 — INV-BKG-007. A client who already holds an active booking for the slot has
+        // a seat; a queue place for the same slot can only end in the accept path's refusal with this key,
+        // after another client was passed over. Same key as Booking.Confirm's duplicate check. Required, no
+        // default (#3067): a caller that forgets the fact must not compile into «no booking»; JoinWaitlistHandler
+        // is the only production caller and passes the real answer.
+        if (bookerHasActiveBooking)
+            throw new InvalidOperationException("booking.duplicate_active_booking");
+
         if (!slotAtCapacity)
             throw new InvalidOperationException("booking.slot_not_at_capacity");
 
@@ -169,10 +177,9 @@ public sealed class WaitlistEntry : ITenantOwned, IHasDomainEvents
     // Returns false when the entry must be skipped (membership expired/frozen at promotion time).
     //
     // `promotedForBookingId` is the cancellation this promotion answers — see PromotedForBookingId.
-    // `slotStartUtc` fixes the floating window (WindowFor). `nowUtc` is for a test that must name the minute;
-    // the application passes none.
+    // `slotStartUtc` fixes the floating window (WindowFor); `nowUtc` is the instant of the promotion.
     public bool TryPromote(
-        bool membershipValid, BookingId promotedForBookingId, DateTimeOffset slotStartUtc, DateTimeOffset? nowUtc = null)
+        bool membershipValid, BookingId promotedForBookingId, DateTimeOffset slotStartUtc, DateTimeOffset nowUtc)
     {
         if (Status != WaitlistStatus.Queued)
             throw new InvalidOperationException("booking.invalid_waitlist_transition");
@@ -180,18 +187,16 @@ public sealed class WaitlistEntry : ITenantOwned, IHasDomainEvents
         if (!membershipValid)
             return false;
 
-        var now = nowUtc ?? DateTimeOffset.UtcNow;
-
         // A class that has begun has no seat to offer; the application does not ask, and the domain refuses
         // rather than mint an offer that is already expired.
-        if (slotStartUtc <= now)
+        if (slotStartUtc <= nowUtc)
             throw new InvalidOperationException("booking.class_already_started");
 
         Status = WaitlistStatus.Promoted;
-        PromotedAtUtc = now;
-        PromotionExpiresAtUtc = now + WindowFor(now, slotStartUtc);
+        PromotedAtUtc = nowUtc;
+        PromotionExpiresAtUtc = nowUtc + WindowFor(nowUtc, slotStartUtc);
         PromotedForBookingId = promotedForBookingId;
-        _domainEvents.Add(new WaitlistPromoted(TenantId, Id, ClientId, SlotId, now, PromotionExpiresAtUtc!.Value));
+        _domainEvents.Add(new WaitlistPromoted(TenantId, Id, ClientId, SlotId, nowUtc, PromotionExpiresAtUtc!.Value));
         return true;
     }
 
@@ -267,18 +272,35 @@ public sealed class WaitlistEntry : ITenantOwned, IHasDomainEvents
         return seat;
     }
 
-    public void Remove(string reasonCode)
+    // #8668 / AUD-BOOK-003 — the class was cancelled, so the queue for it has nothing to wait for. Unlike Remove
+    // (a person leaving), this closes a Queued entry AND withdraws a live offer: a Promoted entry would
+    // otherwise lapse back into the queue and have its seat re-offered for a class that will never happen.
+    // PromotedForBookingId is released as in DeclinePromotion — the seat it answered no longer exists.
+    public void CloseBecauseClassCancelled(DateTimeOffset now)
+    {
+        if (Status is not (WaitlistStatus.Queued or WaitlistStatus.Promoted))
+            throw new InvalidOperationException("booking.invalid_waitlist_transition");
+
+        Status = WaitlistStatus.Removed;
+        RemovedAtUtc = now;
+        RemovalReasonCode = BookingCancellationReasons.ClassCancelled;
+        PromotionExpiresAtUtc = null;
+        PromotedForBookingId = null;
+
+        _domainEvents.Add(new WaitlistEntryRemoved(TenantId, Id, ClientId, SlotId, BookingCancellationReasons.ClassCancelled, now));
+    }
+
+    public void Remove(string reasonCode, DateTimeOffset nowUtc)
     {
         ArgumentException.ThrowIfNullOrWhiteSpace(reasonCode);
 
         if (Status != WaitlistStatus.Queued)
             throw new InvalidOperationException("booking.invalid_waitlist_transition");
 
-        var now = DateTimeOffset.UtcNow;
         Status = WaitlistStatus.Removed;
-        RemovedAtUtc = now;
+        RemovedAtUtc = nowUtc;
         RemovalReasonCode = reasonCode;
 
-        _domainEvents.Add(new WaitlistEntryRemoved(TenantId, Id, ClientId, SlotId, reasonCode, now));
+        _domainEvents.Add(new WaitlistEntryRemoved(TenantId, Id, ClientId, SlotId, reasonCode, nowUtc));
     }
 }

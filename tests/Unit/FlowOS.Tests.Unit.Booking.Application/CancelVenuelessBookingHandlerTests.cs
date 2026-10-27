@@ -1,6 +1,7 @@
 using FlowOS.BuildingBlocks.Domain.Platform;
 using FlowOS.Modules.Booking.Application.Commands;
 using FlowOS.Modules.Booking.Domain.Entities;
+using FlowOS.Modules.Booking.Domain.Events;
 using FlowOS.Modules.Booking.Domain.ValueObjects;
 using Xunit;
 using BookingAggregate = FlowOS.Modules.Booking.Domain.Entities.Booking;
@@ -74,5 +75,19 @@ public sealed class CancelVenuelessBookingHandlerTests
             .HandleAsync(Command(booking, owner, owner, window: TimeSpan.FromDays(10)), CancellationToken.None));
 
         Assert.Equal("booking.cancellation_window_expired", ex.Message);
+    }
+
+    // DEC-274 item 2 (#7474): the venue-less path gets the same rule with the owner's window.
+    [Fact]
+    public async Task InsideTheTeachersWindow_WhenAfterTheWindowIsAllowed_IsCancelledWithoutRefund()
+    {
+        var (repo, booking, owner) = await ASeededBookingAsync();
+
+        await new CancelVenuelessBookingHandler(repo).HandleAsync(
+            Command(booking, owner, owner, window: TimeSpan.FromDays(10)) with { AllowAfterWindowWithoutRefund = true },
+            CancellationToken.None);
+
+        Assert.Equal(BookingStatus.Cancelled, booking.Status);
+        Assert.True(booking.DomainEvents.OfType<BookingCancelled>().Single().WithoutRefund);
     }
 }

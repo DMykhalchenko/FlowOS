@@ -5,7 +5,7 @@ using FlowOS.Modules.Memberships.Domain.ValueObjects;
 
 namespace FlowOS.Modules.Memberships.Application.Queries;
 
-public sealed record GetClientMembershipsQuery(TenantId TenantId, MembershipClientId ClientId, PageRequest Page);
+public sealed record GetClientMembershipsQuery(TenantId TenantId, MembershipClientId ClientId, PageRequest Page, DateOnly StudioToday);
 
 public sealed class GetClientMembershipsQueryHandler
 {
@@ -16,6 +16,6 @@ public sealed class GetClientMembershipsQueryHandler
     {
         var total = await _repository.CountByClientAsync(query.TenantId, query.ClientId, cancellationToken).ConfigureAwait(false);
         var memberships = await _repository.GetByClientAsync(query.TenantId, query.ClientId, query.Page.Skip, query.Page.PageSize, cancellationToken).ConfigureAwait(false);
-        return PagedResult<MembershipDto>.From(memberships.Select(MembershipDto.From).ToList(), total, query.Page);
+        return PagedResult<MembershipDto>.From(memberships.Select(m => MembershipDto.From(m, query.StudioToday)).ToList(), total, query.Page);
     }
 }

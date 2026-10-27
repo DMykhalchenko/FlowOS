@@ -339,6 +339,25 @@ public sealed class NotificationRequestTests
         Assert.Equal(NotificationDeliveryStatus.Sent, notification.Status);
     }
 
+    // #8683 — Undeliverable is terminal: a late failure verdict must not turn it back into a Failed row
+    // that GetDueForDeliveryAsync would pick up and retry.
+    [Fact]
+    public void MarkFailed_OnAnUndeliverableRow_IsRefused_AndTheRowStaysUndeliverable()
+    {
+        var notification = NewRequest();
+        var undeliverableAt = new DateTimeOffset(2026, 10, 26, 9, 0, 0, TimeSpan.Zero);
+        notification.MarkUndeliverable("attempt-1", "notification.recipient_has_no_address", undeliverableAt);
+
+        var changed = notification.MarkFailed("attempt-2", "email.smtp_error", undeliverableAt.AddMinutes(1), willRetry: true);
+
+        Assert.False(changed);
+        Assert.Equal(NotificationDeliveryStatus.Undeliverable, notification.Status);
+        Assert.False(notification.WillRetry);
+        Assert.Equal(0, notification.RetryCount);
+        Assert.Equal("notification.recipient_has_no_address", notification.FailureCode);
+        Assert.Empty(notification.DomainEvents.OfType<NotificationFailed>());
+    }
+
     // Same rule as MarkFailed's unconditional drop when no retry is coming (#3915): nothing will ever
     // read the captured address again, so there is no case in which MarkUndeliverable should keep it.
     [Fact]

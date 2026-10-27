@@ -3,9 +3,9 @@ using Xunit;
 
 namespace FlowOS.Tests.Component;
 
-// #5498 — owner ruling 2026-09-09, reversing #4086's "never cover" stance. The reported symptom (a
+// #5498 / #7570 — the mark moved to the shared desktop frame (`.pub-desk-mark-img`); the rule is unchanged. Owner ruling 2026-09-09, reversing #4086's "never cover" stance. The reported symptom (a
 // studio's uploaded mark rendering visibly smaller than its 96px slot, with a plain-colour margin on
-// every side) traced to `.sh-mark-img`'s own `padding: 14%` + `object-fit: contain` — carried over
+// every side) traced to `.pub-desk-mark-img`'s own `padding: 14%` + `object-fit: contain` — carried over
 // unchanged from the mockup's placeholder SVG glyph styling, which needed breathing room around an
 // icon, but never suited a real uploaded photo. The upload-time crop was cleared first: FlowUpload's
 // `CropShape.Square` step geometrically guarantees the confirmed bytes always cover the destination
@@ -19,8 +19,8 @@ public sealed class StudioPublicHomeMarkFillCssGuardTests
     {
         var css = ReadCss();
 
-        var rule = Regex.Match(css, @"\.sh-mark-img\s*\{(?<body>.*?)\n\}", RegexOptions.Singleline);
-        Assert.True(rule.Success, "StudioPublicHomePage.razor.css has no .sh-mark-img rule — the studio mark's fill treatment is gone.");
+        var rule = Regex.Match(css, @"\.pub-desk-mark-img\s*\{(?<body>.*?)\n\}", RegexOptions.Singleline);
+        Assert.True(rule.Success, "PublicDeskFrame.razor.css has no .pub-desk-mark-img rule — the studio mark's fill treatment is gone.");
 
         // Strip comments first — the rule's own explanatory comment names "padding" in prose, and a
         // naive substring check on the raw body would fail on its own regression note.
@@ -33,8 +33,8 @@ public sealed class StudioPublicHomeMarkFillCssGuardTests
     private static string ReadCss()
     {
         var path = Path.Combine(FindRepoRoot(), "src", "Web", "FlowOS.Web",
-            "Components", "Pages", "Public", "StudioPublicHomePage.razor.css");
-        Assert.True(File.Exists(path), $"StudioPublicHomePage.razor.css not found at {path}");
+            "Components", "Shared", "PublicDeskFrame.razor.css");
+        Assert.True(File.Exists(path), $"PublicDeskFrame.razor.css not found at {path}");
         return File.ReadAllText(path);
     }
 

@@ -84,5 +84,13 @@ public interface IActOccurrenceRepository
     Task<IReadOnlyList<ActOccurrence>> FindOpenOrClosingByParticipantSubjectAsync(TrustSubjectRef subject, CancellationToken cancellationToken);
 
     Task AddAsync(ActOccurrence occurrence, CancellationToken cancellationToken);
+
+    // #8658 (AUD-ATT-003) — commit a NEW occurrence; false when another writer already opened the same
+    // (tenant, slot) — a null tenant included, DEC-364. The existence check in front of an open is a read, and
+    // nothing serialises two openers between it and the insert, so the loser reaches uq_act_occurrences_tenant_slot.
+    // The Application layer cannot name a 23505 (no Npgsql here), so the translation lives behind this interface and
+    // each caller turns false into its own answer: AlreadyOpen for the sweep, act.occurrence_already_open for a host.
+    Task<bool> TryAddAsync(ActOccurrence occurrence, CancellationToken cancellationToken);
+
     Task SaveChangesAsync(CancellationToken cancellationToken);
 }

@@ -41,9 +41,21 @@ public sealed class ErrorPageIdentityClient : IErrorPageIdentityClient
 
         var phone = string.IsNullOrWhiteSpace(user.PhoneNumber) ? null : PhoneMask.Phone(user.PhoneNumber);
         var name = profile?.DisplayName;
-        if (string.IsNullOrWhiteSpace(name))
+        if (string.IsNullOrWhiteSpace(name) || IsOwnPhone(name, user.PhoneNumber))
             return phone is null ? null : new SignedInIdentity(phone, null);
 
         return new SignedInIdentity(name, phone);
     }
+
+    // The phone sign-up path stores the whole number as the profile's display name until the person sets a real one
+    // (AccountEndpoints, ActivateStudentFacetCommand) — printing it would show the number unmasked (#8645).
+    private static bool IsOwnPhone(string name, string? phoneNumber)
+    {
+        if (string.IsNullOrWhiteSpace(phoneNumber) || name.Any(c => !char.IsDigit(c) && c is not ('+' or ' ')))
+            return false;
+
+        return Digits(name) == Digits(phoneNumber);
+    }
+
+    private static string Digits(string value) => new([.. value.Where(char.IsDigit)]);
 }

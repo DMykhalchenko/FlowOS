@@ -134,7 +134,9 @@ public enum BookingPayTiming { FromMembership, PayNow, PayAfter }
 // read: both answers to the body's pay question did exactly the same thing.
 public enum RegisterOutcome { Booked, Waitlisted, NotFound, Failed, BookingNotOpen, EmailNotConfirmed, PhoneNotConfirmed, BookedPaymentDue }
 
-public enum CancelOutcome { Cancelled, WindowClosed, Failed }
+// DEC-274 item 2 (#7474): after the window a cancellation succeeds WITHOUT a refund; ClassStarted is the one
+// refusal left on time (a started class has no seat to release).
+public enum CancelOutcome { Cancelled, CancelledWithoutRefund, ClassStarted, Failed }
 
 // #3402 — whether an existing booking still needs an online payment.
 //
@@ -289,6 +291,11 @@ public interface IEventDetailClient
     // #8251 — the host's «Скасувати» on the dock (EventOwner / EventTeacher): the same CancelSlotCommand SlotDetail and the edit form send, from the sheet that has the class open. A tenant
     // class is cancelled under its tenant; a venue-less one (tenantId null) under the practitioner who owns it, the handler re-checking that. A default so a test double that does not care stays valid.
     Task CancelClassAsync(TenantId? tenantId, PlatformActorId actorId, Guid slotId, string reasonCode, CancellationToken cancellationToken)
+        => throw new NotSupportedException();
+
+    // #8251 (EventOwnerDraft) — the host's «Відкрити запис» on a draft: the same OpenSlotForBookingCommand the schedule list's sheet sends, under the tenant for a studio draft and under the owning
+    // practitioner for a venue-less one (the handler re-checks the owner). A default so a test double that does not care stays valid.
+    Task OpenClassAsync(TenantId? tenantId, PlatformActorId actorId, Guid slotId, CancellationToken cancellationToken)
         => throw new NotSupportedException();
 }
 
@@ -584,6 +591,11 @@ public sealed class EventDetailClient : IEventDetailClient
 
         var tenantId = RequireTenantId(detail);
 
+        // #7480 — a practitioner's class in this studio's hall is booked by the practitioner's route: no CRM client in this studio and none of
+        // its gates (launch, email/phone confirmation, membership, trial, checkout), because the studio does not own the class (§9 Q3).
+        if (sp.GetRequiredService<ActorSlotBooker>().IsActorRouteInHall(detail.Owner, detail.TenantId))
+            return await RegisterOnActorRouteAsync(sp, slotId, tenantId, actor, detail, cancellationToken).ConfigureAwait(false);
+
         // #3745 — the launch gate. This path is reachable from /calendar, /me/event/{id}, /me/feed —
         // every one of them [Authorize] only, none scoped to the public storefront — so a signed-in
         // visitor reaches CreateBookingCommand here independently of the storefront's own refusal
@@ -769,6 +781,27 @@ public sealed class EventDetailClient : IEventDetailClient
         }
     }
 
+    private static async Task<RegisterOutcome> RegisterOnActorRouteAsync(
+        IServiceProvider sp, Guid slotId, TenantId tenantId, PlatformActorId actor, EventDetailDto detail, CancellationToken cancellationToken)
+    {
+        var slot = await sp.GetRequiredService<IScheduleSlotRepository>()
+            .FindAsync(new ScheduleSlotId(slotId), tenantId, cancellationToken).ConfigureAwait(false);
+        if (slot is null)
+            return RegisterOutcome.NotFound;
+
+        try
+        {
+            await sp.GetRequiredService<ActorSlotBooker>()
+                .BookAsync(slot, actor, bookerIsSlotInstructor: detail.InstructorActorId == actor.Value, cancellationToken)
+                .ConfigureAwait(false);
+            return RegisterOutcome.Booked;
+        }
+        catch (InvalidOperationException)
+        {
+            return RegisterOutcome.Failed;
+        }
+    }
+
     // #5894 — both callers resolve the client BEFORE their own try, so a CRM refusal (crm.client_email_invalid
     // for every phone-keyed account, on prod) escaped as an unhandled exception and killed the circuit. A
     // refusal now answers Failed like every other refused booking, and says which code it was.
@@ -804,6 +837,11 @@ public sealed class EventDetailClient : IEventDetailClient
             return RegisterOutcome.NotFound;
 
         var tenantId = RequireTenantId(detail);
+
+        // #7480 — a waitlist for a practitioner's class in this studio's hall is not built; joining it would queue the person as a studio
+        // Client. Refused rather than minted.
+        if (sp.GetRequiredService<ActorSlotBooker>().IsActorRouteInHall(detail.Owner, detail.TenantId))
+            return RegisterOutcome.Failed;
 
         // #3745 — the launch gate: joining a waitlist is a commitment the studio makes to a person, the
         // same class of thing #3671/#3672/#3684/#3655 are still not ready to honour before 28.08.
@@ -945,19 +983,22 @@ public sealed class EventDetailClient : IEventDetailClient
 
         try
         {
-            await sp.GetRequiredService<CancelBookingHandler>().HandleAsync(
+            var cancelled = await sp.GetRequiredService<CancelBookingHandler>().HandleAsync(
                 new CancelBookingCommand(
                     tenantId,
                     new BookingId(bookingId),
                     detail.StartUtc,
                     TimeSpan.FromHours(cancellationWindowHours),
-                    reasonCode),
+                    reasonCode,
+                    AllowAfterWindowWithoutRefund: true),
                 cancellationToken).ConfigureAwait(false);
-            return CancelOutcome.Cancelled;
+            return cancelled.CancelledWithoutRefund
+                ? CancelOutcome.CancelledWithoutRefund
+                : CancelOutcome.Cancelled;
         }
-        catch (InvalidOperationException ex) when (ex.Message.Contains("window", StringComparison.OrdinalIgnoreCase))
+        catch (InvalidOperationException ex) when (ex.Message == "booking.class_already_started")
         {
-            return CancelOutcome.WindowClosed;
+            return CancelOutcome.ClassStarted;
         }
         catch (InvalidOperationException)
         {
@@ -1176,6 +1217,15 @@ public sealed class EventDetailClient : IEventDetailClient
         var handler = scope.ServiceProvider.GetRequiredService<FlowOS.Modules.Scheduling.Application.Commands.CancelSlotHandler>();
         await handler.HandleAsync(
             new FlowOS.Modules.Scheduling.Application.Commands.CancelSlotCommand(tenantId, new ScheduleSlotId(slotId), reasonCode, RequestingActorId: tenantId is null ? actorId : null),
+            cancellationToken).ConfigureAwait(false);
+    }
+
+    public async Task OpenClassAsync(TenantId? tenantId, PlatformActorId actorId, Guid slotId, CancellationToken cancellationToken)
+    {
+        await using var scope = _scopeFactory.CreateAsyncScope();
+        var handler = scope.ServiceProvider.GetRequiredService<FlowOS.Modules.Scheduling.Application.Commands.OpenSlotForBookingHandler>();
+        await handler.HandleAsync(
+            new FlowOS.Modules.Scheduling.Application.Commands.OpenSlotForBookingCommand(tenantId, new ScheduleSlotId(slotId), tenantId is null ? actorId : null),
             cancellationToken).ConfigureAwait(false);
     }
 }

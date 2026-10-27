@@ -36,6 +36,7 @@ public sealed class ClassTermsChangedNotificationHandlerTests
     private static readonly DateTimeOffset Start = DateTimeOffset.UtcNow.AddDays(5);
     // The change happens AFTER the bookings the helpers make: Booking.Confirm stamps ConfirmedAtUtc with the real clock, so the edit is placed an hour ahead of it.
     private static readonly DateTimeOffset ChangedAt = DateTimeOffset.UtcNow.AddHours(1);
+    private static readonly DateTimeOffset ConfirmedAt = ChangedAt.AddHours(-1);
 
     private readonly TenantId _studio = TenantId.New();
     private readonly Hall _light = Hall.Create(TenantId.New(), "Світлий зал", 14);
@@ -61,7 +62,7 @@ public sealed class ClassTermsChangedNotificationHandlerTests
             _studio, new BookingClientId(client.Id.Value), new BookingSlotId(slot.Id.Value),
             tenantSuspended: false, bookerIsSlotInstructor: false, slotStatusIsBookingOpen: true, slotStartUtc: Start, nowUtc: requestedAt);
         if (confirm)
-            booking.Confirm(remainingCapacity: 5, duplicateActiveBooking: false);
+            booking.Confirm(remainingCapacity: 5, duplicateActiveBooking: false, ConfirmedAt);
         if (cancel)
             booking.Cancel(requestedAt.AddMinutes(1), Start, TimeSpan.Zero, "client_request");
         return booking;
@@ -70,7 +71,7 @@ public sealed class ClassTermsChangedNotificationHandlerTests
     private static BookingAggregate PersonBooked(ScheduleSlot slot, PlatformActorId person)
     {
         var booking = BookingAggregate.CreateForVenuelessEvent(person, new BookingSlotId(slot.Id.Value), false, true, Start, ChangedAt.AddDays(-3));
-        booking.Confirm(remainingCapacity: 5, duplicateActiveBooking: false);
+        booking.Confirm(remainingCapacity: 5, duplicateActiveBooking: false, ConfirmedAt);
         return booking;
     }
 
@@ -215,7 +216,7 @@ public sealed class ClassTermsChangedNotificationHandlerTests
             [after, cancelled, pending]);
 
         // the edit was a day ago, the helper confirmed `after` just now → that booking knew the new terms
-        await handler.HandleAsync(Message(Changed(slot, _studio, ClassTermsChange.Time, changedAt: DateTimeOffset.UtcNow.AddDays(-1))), CancellationToken.None);
+        await handler.HandleAsync(Message(Changed(slot, _studio, ClassTermsChange.Time, changedAt: ConfirmedAt.AddDays(-1))), CancellationToken.None);
         Assert.Empty(sent);
 
         // the positive half, same bookings: with the edit AFTER the confirmation only the live confirmed one is told (the cancelled and the unconfirmed stay out)

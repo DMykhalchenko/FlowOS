@@ -196,6 +196,11 @@ public sealed class RescheduleClient : IRescheduleClient
         if (detail is null || detail.TenantId is not { } newTenantIdValue)
             return RescheduleOutcome.NotFound;
 
+        // #7480 — a practitioner's class in this studio's hall is not the studio's to book into: moving onto it would mint the studio a CRM
+        // client and a booking the studio does not own. Treated like the venue-less target above until a move between owners is built.
+        if (sp.GetRequiredService<ActorSlotBooker>().IsActorRouteInHall(detail.Owner, detail.TenantId))
+            return RescheduleOutcome.NotFound;
+
         var tenantId = new TenantId(newTenantIdValue);
         var crmClientId = await sp.GetRequiredService<ResolveOrCreateLinkedClientHandler>()
             .HandleAsync(
@@ -223,6 +228,10 @@ public sealed class RescheduleClient : IRescheduleClient
             .HandleAsync(new GetEventDetailQuery(new ScheduleSlotId(newSlotId)), cancellationToken)
             .ConfigureAwait(false);
         if (detail is null || detail.TenantId is not { } newTenantIdValue)
+            return RescheduleOutcome.NotFound;
+
+        // #7480 — see the self-service path above: the given studio Client has no booking to receive on a practitioner's hall class.
+        if (sp.GetRequiredService<ActorSlotBooker>().IsActorRouteInHall(detail.Owner, detail.TenantId))
             return RescheduleOutcome.NotFound;
 
         var tenantId = new TenantId(newTenantIdValue);

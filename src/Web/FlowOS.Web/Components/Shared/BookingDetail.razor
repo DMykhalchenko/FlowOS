@@ -251,13 +251,17 @@
     // neither, and «Скасувати» is ABSENT for it (owner ruling on #6294 Q2): no cancel path exists for a
     // booking with no studio, and no studio window to check its deadline against — a follow-up, not a gap
     // to paper over with the caller's tenant.
-    private Guid? BookingTenant => Booking.TenantId ?? (Booking.ClientId is null ? null : TenantId);
+    //
+    // #7480 — a practitioner's class in a rented hall is booked by the student's own actor under the hall's tenant (no
+    // ClientId). It is the SLOT'S OWNER who cancels it, on their own window, exactly like a venue-less booking; the
+    // studio that owns the hall has no authority over it.
+    private Guid? BookingTenant => Booking.ClientId is null ? null : Booking.TenantId ?? TenantId;
 
     // #6311 — the venue-less counterpart: no studio, so the authority is the owner of the booking's slot
     // and the window is that teacher's own setting. Both come from IBookingAdminClient's eligibility read,
     // which answers "not the owner" for every case that should withhold the key; the server refuses the
     // same cases again on the cancel itself.
-    private bool IsVenueless => Booking.TenantId is null && Booking.ClientId is null;
+    private bool IsVenueless => Booking.ClientId is null;
     private bool _isVenuelessOwner;
     private PlatformActorId? _viewerActor;
 

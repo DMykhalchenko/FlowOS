@@ -44,22 +44,22 @@ public sealed class AddEventParticipantOnVenuelessBookingConfirmedHandler : IOut
         var payload = JsonSerializer.Deserialize<BookingConfirmedPayload>(message.Payload)
             ?? throw new InvalidOperationException("outbox.booking_confirmed_unreadable");
 
-        // The tenant-scoped majority of BookingConfirmed events are Payments'/CRM's concern, not this
-        // one — DEC-119: Subject.Kind == PlatformActor iff TenantId is null, so this is the exact and
-        // only filter the Cmd Scope calls for.
-        if (payload.TenantId is not null)
-        {
-            return;
-        }
-
+        // A Client-subject booking is a studio's, and Payments'/CRM's concern, not this one.
+        // #7480 — the filter is the SUBJECT, not whether a tenant is present: a practitioner's class in a studio's hall is booked by
+        // the student's own actor under the hall's tenant, and it forms the same StudentProfile + teacher→student edge as a venue-less
+        // class (the studio's CRM is never written for it).
         if (payload.Subject.Kind != BookingSubjectKind.PlatformActor)
         {
-            // Should be unreachable per Booking.cs's own construction invariant (Subject/TenantId are
-            // the same axis for this aggregate) — logged rather than thrown: an outbox handler must
-            // never poison a message over a data shape it can safely decline instead (ADR-0015).
-            _logger.LogWarning(
-                "BookingConfirmed {BookingId} carries no TenantId but a non-platform-actor Subject; skipping.",
-                payload.BookingId.Value);
+            if (payload.TenantId is null)
+            {
+                // Should be unreachable per Booking.cs's own construction invariant (a tenant-less booking is an
+                // actor booking) — logged rather than thrown: an outbox handler must never poison a message over a
+                // data shape it can safely decline instead (ADR-0015).
+                _logger.LogWarning(
+                    "BookingConfirmed {BookingId} carries no TenantId but a non-platform-actor Subject; skipping.",
+                    payload.BookingId.Value);
+            }
+
             return;
         }
 
@@ -83,10 +83,10 @@ public sealed class AddEventParticipantOnVenuelessBookingConfirmedHandler : IOut
         if (slot.Owner.Kind != SlotOwnerKind.Practitioner)
         {
             // ScheduleSlot.CreateCore refuses any other owner for a tenant-less slot
-            // (schedule.venueless_slot_requires_practitioner_owner) — unreachable in practice, guarded
-            // for the same reason as the Subject check above.
+            // (schedule.venueless_slot_requires_practitioner_owner), and Booking.CreateForActorOnTenantSlot refuses a
+            // non-practitioner slot — unreachable in practice, guarded for the same reason as the Subject check above.
             _logger.LogWarning(
-                "Venue-less slot {SlotId} has a non-practitioner owner; skipping BookingConfirmed {BookingId}.",
+                "Slot {SlotId} has a non-practitioner owner; skipping BookingConfirmed {BookingId}.",
                 payload.SlotId.Value, payload.BookingId.Value);
             return;
         }
@@ -107,7 +107,7 @@ public sealed class AddEventParticipantOnVenuelessBookingConfirmedHandler : IOut
             .ConfigureAwait(false);
 
         _logger.LogInformation(
-            "Venue-less booking {BookingId} confirmed: participant {ParticipantId} added to teacher {TeacherId}'s portable ClientBase.",
+            "Actor booking {BookingId} confirmed: participant {ParticipantId} added to teacher {TeacherId}'s portable ClientBase.",
             payload.BookingId.Value, participantId.Value, teacherId.Value);
     }
 

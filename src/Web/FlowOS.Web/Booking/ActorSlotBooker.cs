@@ -1,0 +1,61 @@
+// SPDX-License-Identifier: Apache-2.0
+using FlowOS.BuildingBlocks.Application.Releases;
+using FlowOS.BuildingBlocks.Domain.Platform;
+using FlowOS.Modules.Booking.Application.Commands;
+using FlowOS.Modules.Booking.Application.Queries;
+using FlowOS.Modules.Booking.Domain.ValueObjects;
+using FlowOS.Modules.Scheduling.Domain.Entities;
+using FlowOS.Modules.Scheduling.Domain.ValueObjects;
+
+namespace FlowOS.Web.Booking;
+
+// #7480 / DEC-276 — the one place that books a slot whose route is the ACTOR route: a practitioner's venue-less class (no tenant) or, with
+// Release.Booking.RouteByOwner on, a practitioner's class in a studio's hall (the hall's tenant, still no studio Client). The two
+// endpoints that used to ask «does the slot have a tenant» ask this instead, so the condition lives once.
+public sealed class ActorSlotBooker
+{
+    private readonly CreateVenuelessBookingHandler _venueless;
+    private readonly CreateBookingForActorOnTenantSlotHandler _onTenantSlot;
+    private readonly IReleaseFlagGate _flags;
+
+    public ActorSlotBooker(
+        CreateVenuelessBookingHandler venueless, CreateBookingForActorOnTenantSlotHandler onTenantSlot, IReleaseFlagGate flags)
+    {
+        _venueless = venueless;
+        _onTenantSlot = onTenantSlot;
+        _flags = flags;
+    }
+
+    // False for a slot this door must not book: a studio's own class (the Client route), or — flag off — a practitioner's class in a
+    // hall, which is booked as before.
+    public bool CanBook(ScheduleSlot slot) => BookingRouteSelector.For(slot) switch
+    {
+        { Kind: BookingRouteKind.Actor, TenantOfPlace: null } => true,
+        { Kind: BookingRouteKind.Actor } => _flags.IsEnabled(ReleaseFlags.BookingRouteByOwner),
+        _ => false,
+    };
+
+    // The same answer for a caller that holds a slot's read model, not the aggregate: a practitioner-owned class in a hall is on the actor
+    // route only while the flag is on. A venue-less one is excluded — those callers refuse it on the missing tenant already.
+    public bool IsActorRouteInHall(SlotOwner owner, Guid? tenantOfPlace) =>
+        owner.Kind == SlotOwnerKind.Practitioner && tenantOfPlace is not null && _flags.IsEnabled(ReleaseFlags.BookingRouteByOwner);
+
+    public async Task<VenuelessBookingDto> BookAsync(
+        ScheduleSlot slot, PlatformActorId actorId, bool bookerIsSlotInstructor, CancellationToken cancellationToken)
+    {
+        var slotId = new SlotId(slot.Id.Value);
+        var capacity = slot.Capacity ?? 0;
+        var isOpen = slot.Status == ScheduleSlotStatus.BookingOpen;
+
+        if (BookingRouteSelector.For(slot).TenantOfPlace is { } hall)
+            return await _onTenantSlot.HandleAsync(
+                new CreateBookingForActorOnTenantSlotCommand(
+                    actorId, hall, slotId, capacity, SlotOwnerIsPractitioner: true, bookerIsSlotInstructor,
+                    slot.ScheduledRange.StartUtc, isOpen),
+                cancellationToken).ConfigureAwait(false);
+
+        return await _venueless.HandleAsync(
+            new CreateVenuelessBookingCommand(actorId, slotId, capacity, bookerIsSlotInstructor, slot.ScheduledRange.StartUtc, isOpen),
+            cancellationToken).ConfigureAwait(false);
+    }
+}
