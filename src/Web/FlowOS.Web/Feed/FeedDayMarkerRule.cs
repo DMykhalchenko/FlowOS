@@ -98,4 +98,24 @@ internal static class FeedDayMarkerRule
         var format = day.Year == studioTime.Today.Year ? "d MMMM" : "d MMMM yyyy";
         return day.ToString(format, CultureInfo.CurrentUICulture);
     }
+
+    // The divider's two halves, as the boards draw them: the day word on the left («Сьогодні», «Завтра», else the
+    // weekday), the date on the right. Today and tomorrow carry the weekday in the date («пн, 12 жовтня») because
+    // the word does not; a weekday word is not repeated. Called only for a row DayLabel marked.
+    public static (string Word, string Date) DayParts(
+        IReadOnlyList<IFeedItem> rows, int i, StudioTime studioTime, string todayWord, string tomorrowWord)
+    {
+        var day = studioTime.ToDisplay(rows[i].FeedTime).Date;
+        var today = studioTime.Today.Date;
+        var culture = CultureInfo.CurrentUICulture;
+        var date = day.Year == today.Year ? "d MMMM" : "d MMMM yyyy";
+
+        if (day == today)
+            return (todayWord, day.ToString("ddd, " + date, culture));
+
+        if (day == today.AddDays(1))
+            return (tomorrowWord, day.ToString("ddd, " + date, culture));
+
+        return (culture.TextInfo.ToTitleCase(day.ToString("dddd", culture)), day.ToString(date, culture));
+    }
 }

@@ -2,7 +2,7 @@ namespace FlowOS.UI.E2E.Tests.Scenarios;
 
 /// <summary>
 /// #4052 — the week drum's hover line, verified by RENDER rather than by stylesheet text, the
-/// same discipline #4047 established for the feed drum (see <see cref="FeedHoverLineTests"/>).
+/// same discipline #4047 established for the feed drum (whose own hover line #8766 retired).
 ///
 /// FlowCalendar.razor.css suppresses FlowCard's own <c>#3997</c> hover rule in the week belt
 /// (<c>.fcal-week ::deep .fc-card { border-bottom: 0; }</c>) and draws its own row line
@@ -90,7 +90,6 @@ public sealed class CalendarHoverLineTests : IClassFixture<PlaywrightFixture>, I
     /// headless mode is exactly such a browser (<c>hover: none</c> / <c>pointer: none</c>, measured
     /// 2026-08-13), which is why this is asserted rather than inferred from the Desktop profile name.
     /// A verdict about the browser is not a verdict about the rule, so it skips with the reason.
-    /// The feed's twin (<c>FeedHoverLineTests</c>) carries the identical check.
     /// </summary>
     private static async Task SkipUnlessBrowserCanHoverAsync(IPage page) =>
         Skip.IfNot(
