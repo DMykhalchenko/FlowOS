@@ -13,6 +13,9 @@ public sealed class MembershipTests
     private static readonly DateTimeOffset Now = DateTimeOffset.UtcNow;
     private static readonly DateTimeOffset Future = Now.AddMonths(1);
     private static readonly DateOnly Today = DateOnly.FromDateTime(Now.UtcDateTime);
+    private static readonly DateTimeOffset FixedFrom = new(2026, 1, 1, 0, 0, 0, TimeSpan.Zero);
+    private static readonly DateTimeOffset FixedUntil = new(2026, 2, 1, 0, 0, 0, TimeSpan.Zero);
+    private const string PlanNameInvalid = "membership.plan_name_invalid";
 
     private static Membership Active(int visits = 5) =>
         Membership.Create(Tenant, Client, "Monthly", visits, Now.AddDays(-1), Future);
@@ -29,17 +32,48 @@ public sealed class MembershipTests
     }
 
     [Fact]
+    public void AUD_MEMB_004_Create_PlanNameLongerThanTheColumn_IsADomainError()
+    {
+        var tooLong = new string('x', Membership.PlanNameMaxLength + 1);
+
+        var ex = Assert.Throws<InvalidOperationException>(() =>
+            Membership.Create(Tenant, Client, tooLong, 5, FixedFrom, FixedUntil));
+        Assert.Equal(PlanNameInvalid, ex.Message);
+    }
+
+    [Fact]
+    public void AUD_MEMB_004_Create_BlankPlanName_IsADomainErrorWithAKey()
+    {
+        var ex = Assert.Throws<InvalidOperationException>(() =>
+            Membership.Create(Tenant, Client, "   ", 5, FixedFrom, FixedUntil));
+        Assert.Equal(PlanNameInvalid, ex.Message);
+    }
+
+    [Fact]
+    public void Create_PlanNameOfExactlyTheColumnLength_AfterTrim_IsAcceptedAndStoredTrimmed()
+    {
+        var name = new string('x', Membership.PlanNameMaxLength);
+
+        var m = Membership.Create(Tenant, Client, $"  {name}  ", 5, FixedFrom, FixedUntil);
+
+        Assert.Equal(name, m.PlanName);
+        Assert.Equal(name, Assert.Single(m.DomainEvents.OfType<MembershipActivated>()).PlanName);
+    }
+
+    [Fact]
     public void Create_ZeroVisits_Throws()
     {
-        Assert.Throws<InvalidOperationException>(() =>
+        var ex = Assert.Throws<InvalidOperationException>(() =>
             Membership.Create(Tenant, Client, "Plan", 0, Now, Future));
+        Assert.Equal("membership.visits_invalid", ex.Message);
     }
 
     [Fact]
     public void Create_InvalidPeriod_Throws()
     {
-        Assert.Throws<InvalidOperationException>(() =>
+        var ex = Assert.Throws<InvalidOperationException>(() =>
             Membership.Create(Tenant, Client, "Plan", 5, Future, Now));
+        Assert.Equal("membership.invalid_validity_period", ex.Message);
     }
 
     // ── PurchasedAt (#3744) ──────────────────────────────────────────────
@@ -117,8 +151,34 @@ public sealed class MembershipTests
         var m = Active(visits: 1);
         m.TryConsumeVisit(Guid.NewGuid(), Guid.NewGuid(), Today, Now);
 
-        Assert.Throws<InvalidOperationException>(() =>
+        var ex = Assert.Throws<InvalidOperationException>(() =>
             m.TryConsumeVisit(Guid.NewGuid(), Guid.NewGuid(), Today, Now));
+        Assert.Equal("membership.visits_exhausted", ex.Message);
+    }
+
+    [Fact]
+    public void TryConsumeVisit_BeforeValidFrom_IsRefused()
+    {
+        var from = new DateTimeOffset(2030, 6, 10, 0, 0, 0, TimeSpan.Zero);
+        var m = Membership.Create(Tenant, Client, "Plan", 5, from, from.AddMonths(1));
+        var dayBefore = DateOnly.FromDateTime(from.UtcDateTime).AddDays(-1);
+
+        Assert.False(m.IsValidOn(dayBefore));
+        var ex = Assert.Throws<InvalidOperationException>(() =>
+            m.TryConsumeVisit(Guid.NewGuid(), Guid.NewGuid(), dayBefore, from));
+        Assert.Equal("membership.not_yet_valid", ex.Message);
+        Assert.Equal(5, m.RemainingVisits);
+        Assert.Empty(m.DomainEvents.OfType<VisitConsumed>());
+    }
+
+    [Fact]
+    public void TryConsumeVisit_OnValidFromDay_IsAccepted()
+    {
+        var from = new DateTimeOffset(2030, 6, 10, 0, 0, 0, TimeSpan.Zero);
+        var m = Membership.Create(Tenant, Client, "Plan", 5, from, from.AddMonths(1));
+
+        Assert.True(m.TryConsumeVisit(Guid.NewGuid(), Guid.NewGuid(), DateOnly.FromDateTime(from.UtcDateTime), from));
+        Assert.Equal(4, m.RemainingVisits);
     }
 
     [Fact]
@@ -126,8 +186,9 @@ public sealed class MembershipTests
     {
         var m = Membership.Create(Tenant, Client, "Old", 5, Now.AddDays(-10), Now.AddDays(-1));
 
-        Assert.Throws<InvalidOperationException>(() =>
+        var ex = Assert.Throws<InvalidOperationException>(() =>
             m.TryConsumeVisit(Guid.NewGuid(), Guid.NewGuid(), Today, Now));
+        Assert.Equal("membership.expired", ex.Message);
     }
 
     [Fact]
@@ -136,8 +197,9 @@ public sealed class MembershipTests
         var m = Active();
         m.Suspend("admin_action");
 
-        Assert.Throws<InvalidOperationException>(() =>
+        var ex = Assert.Throws<InvalidOperationException>(() =>
             m.TryConsumeVisit(Guid.NewGuid(), Guid.NewGuid(), Today, Now));
+        Assert.Equal("membership.frozen", ex.Message);
     }
 
     // ── Unlimited ────────────────────────────────────────────────────────
@@ -174,8 +236,9 @@ public sealed class MembershipTests
     {
         var m = Membership.Create(Tenant, Client, "Unlimited", 0, Now.AddDays(-10), Now.AddDays(-1), isUnlimited: true);
 
-        Assert.Throws<InvalidOperationException>(() =>
+        var ex = Assert.Throws<InvalidOperationException>(() =>
             m.TryConsumeVisit(Guid.NewGuid(), Guid.NewGuid(), Today, Now));
+        Assert.Equal("membership.expired", ex.Message);
     }
 
     [Fact]
@@ -184,8 +247,9 @@ public sealed class MembershipTests
         var m = Unlimited();
         m.Suspend("admin_action");
 
-        Assert.Throws<InvalidOperationException>(() =>
+        var ex = Assert.Throws<InvalidOperationException>(() =>
             m.TryConsumeVisit(Guid.NewGuid(), Guid.NewGuid(), Today, Now));
+        Assert.Equal("membership.frozen", ex.Message);
     }
 
     [Fact]
@@ -217,13 +281,193 @@ public sealed class MembershipTests
         Assert.Single(m.DomainEvents.OfType<MembershipSuspended>());
     }
 
-    [Fact]
-    public void Suspend_ExpiredMembership_Throws()
+    // ArgumentException today, like every other blank-string guard in this aggregate; whether these sites become
+    // domain errors is AUD-MEMB-004's decision, and its fix changes this assertion with the rest.
+    [Theory]
+    [InlineData("")]
+    [InlineData("   ")]
+    public void Suspend_BlankReason_Throws_AndLeavesTheMembershipActive(string reason)
     {
         var m = Active();
-        m.MarkExpired(Now);
 
-        Assert.Throws<InvalidOperationException>(() => m.Suspend("reason"));
+        Assert.Throws<ArgumentException>(() => m.Suspend(reason));
+
+        Assert.Equal(MembershipStatus.Active, m.Status);
+        Assert.Empty(m.DomainEvents.OfType<MembershipSuspended>());
+    }
+
+    // ── Resume (#8676) — the transition table, one test per row, the exact key asserted ─────────────
+    // Fixed instants throughout (TIME-003): the window is 2026-01-01 … 2026-02-01 and every clock is passed in.
+
+    private const string Expired = "membership.expired";
+    private const string Frozen = "membership.frozen";
+    private static readonly DateTimeOffset ResumedAt = new(2026, 1, 20, 9, 30, 0, TimeSpan.Zero);
+    private static readonly DateOnly InWindow = new(2026, 1, 15);
+    private static readonly DateOnly AfterWindow = new(2026, 2, 2);
+
+    private static Membership Fixed(int visits = 5, bool isUnlimited = false) =>
+        Membership.Create(Tenant, Client, "Monthly", visits, FixedFrom, FixedUntil, isUnlimited, purchasedAt: FixedFrom);
+
+    private static Membership FixedSuspended(int visits = 5, bool isUnlimited = false)
+    {
+        var m = Fixed(visits, isUnlimited);
+        m.Suspend("admin_action");
+        return m;
+    }
+
+    [Fact]
+    public void Table_ActiveSuspend_BecomesSuspended_RaisesMembershipSuspended()
+    {
+        var m = Fixed();
+
+        m.Suspend("payment_failed");
+
+        Assert.Equal(MembershipStatus.Suspended, m.Status);
+        Assert.Equal("payment_failed", Assert.Single(m.DomainEvents.OfType<MembershipSuspended>()).ReasonCode);
+    }
+
+    [Fact]
+    public void Table_SuspendedSuspend_IsANoOp()
+    {
+        var m = FixedSuspended();
+
+        m.Suspend("again");
+
+        Assert.Equal(MembershipStatus.Suspended, m.Status);
+        Assert.Single(m.DomainEvents.OfType<MembershipSuspended>());
+    }
+
+    [Fact]
+    public void Table_SuspendedResume_BecomesActive_RaisesMembershipResumed()
+    {
+        var m = FixedSuspended();
+
+        m.Resume(ResumedAt);
+
+        Assert.Equal(MembershipStatus.Active, m.Status);
+        var evt = Assert.Single(m.DomainEvents.OfType<MembershipResumed>());
+        Assert.Equal(Tenant, evt.TenantId);
+        Assert.Equal(m.Id, evt.MembershipId);
+        Assert.Equal(ResumedAt, evt.OccurredAt);
+    }
+
+    [Fact]
+    public void Table_ActiveResume_IsANoOp()
+    {
+        var m = Fixed();
+
+        m.Resume(ResumedAt);
+
+        Assert.Equal(MembershipStatus.Active, m.Status);
+        Assert.Empty(m.DomainEvents.OfType<MembershipResumed>());
+    }
+
+    [Fact]
+    public void Table_ResumeTwice_RaisesOneEvent()
+    {
+        var m = FixedSuspended();
+
+        m.Resume(ResumedAt);
+        m.Resume(ResumedAt.AddHours(1));
+
+        Assert.Equal(ResumedAt, Assert.Single(m.DomainEvents.OfType<MembershipResumed>()).OccurredAt);
+    }
+
+    [Fact]
+    public void Table_SuspendedTryConsumeVisit_IsRefusedWithTheFrozenKey()
+    {
+        var m = FixedSuspended(visits: 3);
+
+        var ex = Assert.Throws<InvalidOperationException>(() =>
+            m.TryConsumeVisit(Guid.NewGuid(), Guid.NewGuid(), InWindow, ResumedAt));
+
+        Assert.Equal(Frozen, ex.Message);
+        Assert.Equal(3, m.RemainingVisits);
+        Assert.Empty(m.ConsumedVisits);
+        Assert.Empty(m.DomainEvents.OfType<VisitConsumed>());
+    }
+
+    [Fact]
+    public void Table_SuspendedUpdateDetails_IsAllowedAndStaysSuspended()
+    {
+        var m = FixedSuspended();
+
+        m.UpdateDetails("Renamed", 9, isUnlimited: false, FixedFrom, FixedUntil);
+
+        Assert.Equal(MembershipStatus.Suspended, m.Status);
+        Assert.Equal("Renamed", m.PlanName);
+        Assert.Equal(9, m.RemainingVisits);
+    }
+
+    [Fact]
+    public void Table_SuspendedIsValidOn_IsFalse_AndTrueAgainAfterResume()
+    {
+        var m = FixedSuspended();
+
+        Assert.False(m.IsValidOn(InWindow));
+
+        m.Resume(ResumedAt);
+
+        Assert.True(m.IsValidOn(InWindow));
+    }
+
+    [Fact]
+    public void Resume_RestoresConsumption_ForCountedAndUnlimited()
+    {
+        var counted = FixedSuspended(visits: 3);
+        var unlimited = FixedSuspended(isUnlimited: true);
+
+        counted.Resume(ResumedAt);
+        unlimited.Resume(ResumedAt);
+
+        Assert.True(counted.TryConsumeVisit(Guid.NewGuid(), Guid.NewGuid(), InWindow, ResumedAt));
+        Assert.Equal(2, counted.RemainingVisits);
+        Assert.True(unlimited.TryConsumeVisit(Guid.NewGuid(), Guid.NewGuid(), InWindow, ResumedAt));
+        Assert.Equal(0, unlimited.RemainingVisits);
+    }
+
+    [Fact]
+    public void Resume_DoesNotRevive_BalanceConsumedVisitsOrTheWindow()
+    {
+        var m = Fixed(visits: 3);
+        var attendanceId = Guid.NewGuid();
+        m.TryConsumeVisit(attendanceId, Guid.NewGuid(), InWindow, ResumedAt);
+        m.Suspend("admin_action");
+
+        m.Resume(ResumedAt);
+
+        Assert.Equal(MembershipStatus.Active, m.Status);
+        Assert.Equal(2, m.RemainingVisits);
+        Assert.Equal(attendanceId, Assert.Single(m.ConsumedVisits).AttendanceId);
+        Assert.Equal(FixedFrom, m.ValidFrom);
+        Assert.Equal(FixedUntil, m.ValidUntil);
+    }
+
+    [Fact]
+    public void Resume_AfterTheLastValidDay_IsActiveByStatus_ButUnusable()
+    {
+        var m = FixedSuspended();
+
+        m.Resume(new DateTimeOffset(2026, 2, 2, 0, 0, 0, TimeSpan.Zero));
+
+        Assert.Equal(MembershipStatus.Active, m.Status);
+        Assert.False(m.IsValidOn(AfterWindow));
+        var ex = Assert.Throws<InvalidOperationException>(() =>
+            m.TryConsumeVisit(Guid.NewGuid(), Guid.NewGuid(), AfterWindow, ResumedAt));
+        Assert.Equal(Expired, ex.Message);
+        Assert.Equal(FixedUntil, m.ValidUntil);
+    }
+
+    [Fact]
+    public void Resume_ThenSuspendAgain_RaisesASecondSuspension()
+    {
+        var m = FixedSuspended();
+
+        m.Resume(ResumedAt);
+        m.Suspend("second");
+
+        Assert.Equal(MembershipStatus.Suspended, m.Status);
+        Assert.Equal(2, m.DomainEvents.OfType<MembershipSuspended>().Count());
     }
 
     // ── UpdateDetails (#1414) ────────────────────────────────────────────
@@ -269,10 +513,33 @@ public sealed class MembershipTests
     }
 
     [Fact]
-    public void UpdateDetails_EmptyPlanName_Throws()
+    public void UpdateDetails_BlankPlanName_IsADomainErrorWithAKey()
     {
         var m = Active();
-        Assert.Throws<ArgumentException>(() => m.UpdateDetails("  ", 5, false, Now, Future));
+        var ex = Assert.Throws<InvalidOperationException>(() => m.UpdateDetails("  ", 5, false, Now, Future));
+        Assert.Equal(PlanNameInvalid, ex.Message);
+    }
+
+    [Fact]
+    public void AUD_MEMB_004_UpdateDetails_PlanNameLongerThanTheColumn_IsADomainError()
+    {
+        var m = Active();
+        var tooLong = new string('x', Membership.PlanNameMaxLength + 1);
+
+        var ex = Assert.Throws<InvalidOperationException>(() =>
+            m.UpdateDetails(tooLong, 5, false, FixedFrom, FixedUntil));
+        Assert.Equal(PlanNameInvalid, ex.Message);
+    }
+
+    [Fact]
+    public void UpdateDetails_PlanNameOfExactlyTheColumnLength_AfterTrim_IsAccepted()
+    {
+        var m = Active();
+        var name = new string('x', Membership.PlanNameMaxLength);
+
+        m.UpdateDetails($"  {name}  ", 5, false, FixedFrom, FixedUntil);
+
+        Assert.Equal(name, m.PlanName);
     }
 
     [Fact]
@@ -292,15 +559,6 @@ public sealed class MembershipTests
     }
 
     [Fact]
-    public void UpdateDetails_ExpiredMembership_Throws()
-    {
-        var m = Active();
-        m.MarkExpired(Now);
-        var ex = Assert.Throws<InvalidOperationException>(() => m.UpdateDetails("Plan", 5, false, Now, Future));
-        Assert.Equal("membership.already_expired", ex.Message);
-    }
-
-    [Fact]
     public void UpdateDetails_SuspendedMembership_IsAllowed()
     {
         var m = Active();
@@ -309,28 +567,6 @@ public sealed class MembershipTests
 
         Assert.Equal("Corrected", m.PlanName);
         Assert.Equal(MembershipStatus.Suspended, m.Status);
-    }
-
-    // ── MarkExpired ──────────────────────────────────────────────────────
-
-    [Fact]
-    public void MarkExpired_Active_EmitsMembershipExpired()
-    {
-        var m = Active();
-        m.MarkExpired(Now);
-
-        Assert.Equal(MembershipStatus.Expired, m.Status);
-        Assert.Single(m.DomainEvents.OfType<MembershipExpired>());
-    }
-
-    [Fact]
-    public void MarkExpired_AlreadyExpired_IsIdempotent()
-    {
-        var m = Active();
-        m.MarkExpired(Now);
-        m.MarkExpired(Now);
-
-        Assert.Single(m.DomainEvents.OfType<MembershipExpired>());
     }
 
     // ── IsValidOn ────────────────────────────────────────────────────────
@@ -384,6 +620,38 @@ public sealed class MembershipTests
     }
 
     [Fact]
+    public void HasLapsedOn_IsFalseOnTheLastDay_AndTrueTheDayAfter_WhateverTheStatus()
+    {
+        var m = SoldUntil20August();
+
+        Assert.False(m.HasLapsedOn(LastDay));
+        Assert.True(m.HasLapsedOn(LastDay.AddDays(1)));
+        Assert.Equal(MembershipStatus.Active, m.Status);
+    }
+
+    [Fact]
+    public void Table_ResumedAfterTheLastDay_IsActiveByStatusAndUnusable()
+    {
+        var m = SoldUntil20August();
+        m.Suspend("admin_action");
+        m.Resume(ResumedAt);
+
+        Assert.Equal(MembershipStatus.Active, m.Status);
+        Assert.False(m.IsValidOn(LastDay.AddDays(1)));
+        Assert.True(m.HasLapsedOn(LastDay.AddDays(1)));
+    }
+
+    [Fact]
+    public void Table_SuspendedPastTheLastDay_IsUnusableAndLapsed()
+    {
+        var m = SoldUntil20August();
+        m.Suspend("admin_action");
+
+        Assert.False(m.IsValidOn(LastDay.AddDays(1)));
+        Assert.True(m.HasLapsedOn(LastDay.AddDays(1)));
+    }
+
+    [Fact]
     public void IsValidOn_FirstDay_IsValid()
     {
         Assert.True(SoldUntil20August().IsValidOn(new DateOnly(2026, 7, 20)));
@@ -409,8 +677,9 @@ public sealed class MembershipTests
     {
         var m = SoldUntil20August();
 
-        Assert.Throws<InvalidOperationException>(() =>
+        var ex = Assert.Throws<InvalidOperationException>(() =>
             m.TryConsumeVisit(Guid.NewGuid(), Guid.NewGuid(), LastDay.AddDays(1), Now));
+        Assert.Equal("membership.expired", ex.Message);
     }
 
     // A one-day pass. The instant comparison rejected this outright (both ends land on the same midnight,
@@ -495,10 +764,11 @@ public sealed class MembershipTests
     [Fact]
     public void Create_EndDateBeforeStartDate_Throws()
     {
-        Assert.Throws<InvalidOperationException>(() => Membership.Create(
+        var ex = Assert.Throws<InvalidOperationException>(() => Membership.Create(
             Tenant, Client, "Backwards", 5,
             new DateTimeOffset(2026, 8, 20, 0, 0, 0, TimeSpan.Zero),
             new DateTimeOffset(2026, 8, 19, 0, 0, 0, TimeSpan.Zero)));
+        Assert.Equal("membership.invalid_validity_period", ex.Message);
     }
 
     // ── #6770 ────────────────────────────────────────────────────────────

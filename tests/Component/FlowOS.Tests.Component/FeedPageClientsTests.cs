@@ -42,9 +42,9 @@ public sealed class FeedPageClientsTests : FlowOSTestContext
     }
 
     private IRenderedComponent<CascadingValue<Task<AuthenticationState>>> RenderFeed(
-        ClientDto client, bool deepLinked = false, string? query = null)
+        ClientDto client, bool deepLinked = false, string? query = null, bool segments = false)
     {
-        Services.AddScoped<IActiveFeedStore>(_ => new ClientsOnlyFeedStore([Item(client)]));
+        Services.AddScoped<IActiveFeedStore>(_ => new ClientsOnlyFeedStore([Item(client)], segments));
         Services.AddSingleton<IFeedAssistProvider>(new NullFeedAssistProvider());
         Services.AddSingleton<IStudentClient>(new NullStudentClient());
         Services.AddScoped<ICrmAdminClient>(_ => new FakeCrmAdminClient(client));
@@ -65,6 +65,23 @@ public sealed class FeedPageClientsTests : FlowOSTestContext
         return Render<CascadingValue<Task<AuthenticationState>>>(parameters => parameters
             .Add(p => p.Value, Task.FromResult(new AuthenticationState(user)))
             .AddChildContent<FeedPage>());
+    }
+
+    // Board DeskStudents (#8286 7c): the roster's segments are a strip of text tabs — the sub-view axis itself, every tab with its count (a zero is an answer), one of them active.
+    [Fact]
+    public void TheSegments_AreAStripOfTabsWithCounts_AndTappingOneMakesItActive()
+    {
+        var cut = RenderFeed(Client("Дарія", "Коваль"), query: null, segments: true);
+
+        cut.WaitForAssertion(() => Assert.Equal(4, cut.FindAll(".me-clients-segments .fgb-count").Count));   // loaded: the positive half
+        Assert.Equal(4, cut.FindAll(".me-clients-segments .fgb-tab").Count);
+        Assert.Single(cut.FindAll(".me-clients-segments .fgb-tab--active"));
+
+        cut.FindAll(".me-clients-segments .fgb-tab")[3].Click();
+
+        cut.WaitForAssertion(() => Assert.Equal(
+            cut.FindAll(".me-clients-segments .fgb-tab")[3].TextContent, cut.Find(".me-clients-segments .fgb-tab--active").TextContent));
+        Assert.Equal("1", cut.FindAll(".me-clients-segments .fgb-tab")[3].QuerySelector(".fgb-count")!.TextContent.Trim());
     }
 
     [Fact]
@@ -90,7 +107,7 @@ public sealed class FeedPageClientsTests : FlowOSTestContext
         cut.WaitForAssertion(() => Assert.Single(cut.FindAll(".ct-row")));      // the positive half: the row is there
         Assert.Empty(cut.FindAll(".fc-card--past"));
         Assert.Empty(cut.FindAll(".fc-past-label"));
-        Assert.Empty(cut.FindAll(".fc-open"));
+        Assert.Empty(cut.FindAll(".fc-card--clickable"));
     }
 
     // Only the columns that have data (the owner: «пустые колонки не рисуй»): the student and the state (a row with no origin has no «Звідки» column either). «Останнє» and «Відв.» wait for their readers.
@@ -238,6 +255,105 @@ public sealed class FeedPageClientsTests : FlowOSTestContext
             .AddChildContent<FeedPage>());
     }
 
+    // #8286 step 6a — the line under the name: the membership the person would draw on, or «Разові» when the read worked and found none.
+    [Fact]
+    public void TheMembershipLine_NamesThePlanAndTheDay_AndAnAccountHolderWithNoneIsPayAsYouGo()
+    {
+        var anna = Client("Анна", "Шевчук") with { LinkedActorId = Guid.NewGuid() };
+        var lesia = Client("Леся", "Коваленко") with { LinkedActorId = Guid.NewGuid() };
+        var until = new DateOnly(2026, 12, 1);
+        var cut = RenderFeed([Item(anna, new ClientMembershipSummary("8 classes", until, EndsSoon: false), isNew: false), Item(lesia)]);
+
+        cut.WaitForAssertion(() => Assert.Equal(2, cut.FindAll(".ct-row").Count));
+        var rows = cut.FindAll(".ct-row");
+        Assert.Contains("8 classes · until", rows.Single(r => r.TextContent.Contains("Анна")).QuerySelector(".ct-sub")!.TextContent);
+        Assert.Equal("Pay as you go", rows.Single(r => r.TextContent.Contains("Леся")).QuerySelector(".ct-sub")!.TextContent.Trim());
+    }
+
+    // The state word, one per row: «Запросити» for no account, else «ending» (a membership within the window), else «new».
+    [Fact]
+    public void TheStateWord_IsInviteThenEndingThenNew()
+    {
+        var noAccount = Client("Ірина", "Мельник");
+        var ending = Client("Анна", "Шевчук") with { LinkedActorId = Guid.NewGuid() };
+        var fresh = Client("Леся", "Коваленко") with { LinkedActorId = Guid.NewGuid() };
+        var plain = Client("Олег", "Бондар") with { LinkedActorId = Guid.NewGuid() };
+        var soon = new ClientMembershipSummary("8 classes", new DateOnly(2026, 10, 26), EndsSoon: true);
+        var cut = RenderFeed([Item(noAccount, null, isNew: true), Item(ending, soon, isNew: true), Item(fresh, null, isNew: true), Item(plain, null, isNew: false)]);
+
+        cut.WaitForAssertion(() => Assert.Equal(4, cut.FindAll(".ct-row").Count));
+        string State(string name) => cut.FindAll(".ct-row").Single(r => r.TextContent.Contains(name)).QuerySelector(".ct-state")!.TextContent.Trim();
+        Assert.Equal("Invite", State("Ірина"));
+        Assert.Equal("ending", State("Анна"));
+        Assert.Equal("new", State("Леся"));
+        Assert.Equal(string.Empty, State("Олег"));
+    }
+
+    // #8286 step 6a — the narrowing of the table (D27-S7): each option names how many of the WHOLE roster it holds, and the rows follow the pick.
+    [Fact]
+    public void TheNoAccountFilter_CountsTheRoster_AndNarrowsTheRowsToThosePeople()
+    {
+        var guest = Client("Ірина", "Мельник");
+        var member = Client("Анна", "Шевчук") with { LinkedActorId = Guid.NewGuid() };
+        var cut = RenderFeed([Item(guest), Item(member)]);
+        cut.WaitForAssertion(() => Assert.Equal(2, cut.FindAll(".ct-row").Count));
+
+        cut.Find(".ff-row .ff-pill[data-category=clientflags]").Click();
+        var option = cut.FindAll(".ff-pop .ff-option, .ff-pop .ff-chip").Single(o => o.TextContent.Contains("No account"));
+        Assert.Contains("· 1", option.TextContent);
+        option.Click();
+
+        cut.WaitForAssertion(() => Assert.Single(cut.FindAll(".ct-row")));
+        Assert.Contains("Ірина", cut.Find(".ct-row").TextContent);
+    }
+
+    [Fact]
+    public void TheOriginFilter_NarrowsToThePeopleOfThatOrigin()
+    {
+        var booked = Client("Анна", "Шевчук") with { Origin = "Booking" };
+        var typed = Client("Леся", "Коваленко") with { Origin = "Manual" };
+        var cut = RenderFeed([Item(booked), Item(typed)]);
+        cut.WaitForAssertion(() => Assert.Equal(2, cut.FindAll(".ct-row").Count));
+
+        cut.Find(".ff-row .ff-pill[data-category=origin]").Click();
+        cut.FindAll(".ff-pop .ff-option, .ff-pop .ff-chip").Single(o => o.TextContent.Contains("manual")).Click();
+
+        cut.WaitForAssertion(() => Assert.Single(cut.FindAll(".ct-row")));
+        Assert.Contains("Леся", cut.Find(".ct-row").TextContent);
+    }
+
+    // #8286 step 6b — «чекає 250 ₴» outranks the other words: money owed is what the host acts on. Whole hryvnias lose their kopecks, a part keeps them.
+    [Fact]
+    public void ThePaymentWord_ComesFirst_AndFiltersAndCountsThoseWhoOwe()
+    {
+        var owes = Client("Анна", "Шевчук");
+        var halfOwes = Client("Леся", "Коваленко") with { LinkedActorId = Guid.NewGuid() };
+        var clear = Client("Олег", "Бондар") with { LinkedActorId = Guid.NewGuid() };
+        var cut = RenderFeed(
+        [
+            Item(owes) with { Awaiting = new ClientAwaitingPayment(1, 25_000) },
+            Item(halfOwes) with { Awaiting = new ClientAwaitingPayment(2, 35_050) },
+            Item(clear),
+        ]);
+        cut.WaitForAssertion(() => Assert.Equal(3, cut.FindAll(".ct-row").Count));
+
+        string State(string name) => cut.FindAll(".ct-row").Single(r => r.TextContent.Contains(name)).QuerySelector(".ct-state")!.TextContent.Trim();
+        Assert.Equal("awaiting 250 ₴", State("Анна").Replace("\u00A0", " "));          // a person with no account owes: the sum, not «Invite»
+        Assert.StartsWith("awaiting 350", State("Леся"));
+        Assert.Contains(",50", State("Леся"));
+
+        cut.Find(".ff-row .ff-pill[data-category=clientflags]").Click();
+        var option = cut.FindAll(".ff-pop .ff-option, .ff-pop .ff-chip").Single(o => o.TextContent.Contains("Awaiting payment"));
+        Assert.Contains("· 2", option.TextContent);
+        option.Click();
+
+        cut.WaitForAssertion(() => Assert.Equal(2, cut.FindAll(".ct-row").Count));
+        Assert.DoesNotContain(cut.FindAll(".ct-row"), r => r.TextContent.Contains("Олег"));
+    }
+
+    private static ClientFeedItem Item(ClientDto client, ClientMembershipSummary? membership, bool isNew) =>
+        new(client, $"{client.FirstName} {client.LastName}", "Активний", Membership: membership, IsNewRelationship: isNew);
+
     private static ClientFeedItem Item(ClientDto client, ClientVisitSummary? visits) =>
         new(client, $"{client.FirstName} {client.LastName}", "Активний", Visits: visits);
 
@@ -367,6 +483,98 @@ public sealed class FeedPageClientsTests : FlowOSTestContext
         cut.WaitForAssertion(() => Assert.Empty(cut.FindComponents<ClientDetail>()));
     }
 
+    // Board Students (#8286 layer 8): the phone's list is «Давно не були» (days since the last visit, «Написати» for a person with an account) and then the rest by last visit — a person in ONE block, the newest visit first, a person who never came last.
+    [Fact]
+    public void ThePhoneList_HasTheLongAbsentBlock_ThenTheRestByLastVisit_NobodyTwice()
+    {
+        UseVisitsClock();
+        var person = Guid.NewGuid();
+        var gone = Item(Client("Дарина", "Литвин") with { LinkedActorId = person }, new ClientVisitSummary(VisitsNow.AddDays(-80), VisitsNow.AddDays(-34), 9), ClientSegment.Gone);
+        var goneNoAccount = Item(Client("Вікторія", "Клименко"), new ClientVisitSummary(VisitsNow.AddDays(-90), VisitsNow.AddDays(-41), 4), ClientSegment.Gone);
+        var recent = Item(Client("Анна", "Шевчук"), new ClientVisitSummary(VisitsNow.AddDays(-20), VisitsNow.AddDays(-3), 5), ClientSegment.Walking);
+        var yesterday = Item(Client("Ірина", "Мороз"), new ClientVisitSummary(VisitsNow.AddDays(-20), VisitsNow.AddDays(-1), 5), ClientSegment.Walking);
+        var never = Item(Client("Леся", "Коваленко"), null, null);
+        var cut = RenderFeed([gone, goneNoAccount, recent, never, yesterday]);
+
+        cut.WaitForAssertion(() => Assert.Equal(2, cut.FindAll(".cp-block").Count));
+        var blocks = cut.FindAll(".cp-block");
+        Assert.Equal(["Not seen for a while", "2"], blocks[0].QuerySelector(".cp-title")!.Children.Select(c => c.TextContent.Trim()).ToArray());
+        Assert.Equal(["Everyone · by last visit", "3"], blocks[1].QuerySelector(".cp-title")!.Children.Select(c => c.TextContent.Trim()).ToArray());
+
+        Assert.Equal(["34 days", "41 days"], blocks[0].QuerySelectorAll(".cp-days").Select(d => d.TextContent.Trim()).ToArray());
+        Assert.Single(blocks[0].QuerySelectorAll(".cp-write"));   // only the person with an account has someone to message
+        Assert.Equal(["Ірина", "Анна", "Леся"], blocks[1].QuerySelectorAll(".cp-name").Select(n => n.TextContent.Split(' ')[0]).ToArray());
+        Assert.Equal("yesterday", blocks[1].QuerySelector(".cp-last")!.TextContent.Trim());
+    }
+
+    [Fact]
+    public void WritingFromTheLongAbsentBlock_OpensANewConversation_WithThatPerson_ForThisStudio()
+    {
+        UseVisitsClock();
+        var person = Guid.NewGuid();
+        var cut = RenderFeed([Item(Client("Дарина", "Литвин") with { LinkedActorId = person }, new ClientVisitSummary(VisitsNow.AddDays(-80), VisitsNow.AddDays(-34), 9), ClientSegment.Gone)]);
+
+        cut.WaitForAssertion(() => Assert.Single(cut.FindAll(".cp-write")));
+        cut.Find(".cp-write").Click();
+
+        Assert.EndsWith($"/me/notifications/c/new?with={person}&as={TenantGuid}", Services.GetRequiredService<NavigationManager>().Uri, StringComparison.Ordinal);
+    }
+
+    // The block is for the whole roster: a search narrows to ONE list, and a roster nobody has left has no block at all.
+    [Fact]
+    public void ThePhoneList_DrawsNoLongAbsentBlock_WhileSearching_OrWhenNobodyIsLongAbsent()
+    {
+        UseVisitsClock();
+        var gone = Item(Client("Дарина", "Литвин"), new ClientVisitSummary(VisitsNow.AddDays(-80), VisitsNow.AddDays(-34), 9), ClientSegment.Gone);
+        var searched = RenderFeed([gone, Item(Client("Анна", "Шевчук"), null, null)], query: "Дар");
+
+        searched.WaitForAssertion(() => Assert.Single(searched.FindAll(".cp-block")));
+        Assert.Empty(searched.FindAll(".cp-write, .cp-row--gone"));
+    }
+
+    // Phone marks: «А» for a membership (terracotta when it ends soon), «₴» for an awaited payment — each named for a screen reader, not by colour alone.
+    [Fact]
+    public void ThePhoneMarks_AreAMembershipAndAnAwaitedPayment_EachNamed()
+    {
+        UseVisitsClock();
+        var cut = RenderFeed(
+        [
+            new ClientFeedItem(Client("Ірина", "Мороз") with { LinkedActorId = Guid.NewGuid() }, "Ірина Мороз", "Активний", Membership: new ClientMembershipSummary("Місяць", new DateOnly(2026, 11, 30), false)),
+            new ClientFeedItem(Client("Тетяна", "Гнатюк") with { LinkedActorId = Guid.NewGuid() }, "Тетяна Гнатюк", "Активний", Membership: new ClientMembershipSummary("Місяць", new DateOnly(2026, 10, 25), true), Awaiting: new ClientAwaitingPayment(1, 25000)),
+        ]);
+
+        cut.WaitForAssertion(() => Assert.Equal(2, cut.FindAll(".cp-row").Count));
+        var rows = cut.FindAll(".cp-row");
+        var irina = rows.Single(r => r.TextContent.Contains("Ірина"));
+        var tetiana = rows.Single(r => r.TextContent.Contains("Тетяна"));
+
+        Assert.Equal(["membership"], irina.QuerySelectorAll(".cp-mark").Select(m => m.GetAttribute("aria-label")!).ToArray());
+        Assert.Empty(irina.QuerySelectorAll(".cp-mark--warn"));
+        Assert.Equal(["membership ends soon", "awaiting payment"], tetiana.QuerySelectorAll(".cp-mark").Select(m => m.GetAttribute("aria-label")!).ToArray());
+        Assert.Equal(2, tetiana.QuerySelectorAll(".cp-mark--warn").Length);
+    }
+
+    // The three numerals of the phone are the segments' axis: pressing one opens that segment (the table narrows), pressing the open one returns to the whole roster.
+    [Fact]
+    public void TheStats_AreThreeNumerals_AndPressingOneTogglesItsSegment()
+    {
+        var cut = RenderFeed(Client("Дарія", "Коваль"), query: null, segments: true);
+
+        cut.WaitForAssertion(() => Assert.Equal(3, cut.FindAll(".cs-stat").Count));
+        Assert.Equal(["cs-stat--walking", "cs-stat--new", "cs-stat--gone"], cut.FindAll(".cs-stat").Select(s => s.ClassList.Single(c => c.StartsWith("cs-stat--", StringComparison.Ordinal) && c != "cs-stat--active")).ToArray());
+        Assert.Contains("cs-stat--walking", cut.Find(".cs-stat--active").ClassList);   // the roster opens on «Ходять»
+
+        cut.FindAll(".cs-stat")[2].Click();
+        cut.WaitForAssertion(() => Assert.Single(cut.FindAll(".cs-stat--active")));
+        Assert.Contains("cs-stat--gone", cut.Find(".cs-stat--active").ClassList);
+
+        cut.Find(".cs-stat--active").Click();
+        cut.WaitForAssertion(() => Assert.Empty(cut.FindAll(".cs-stat--active")));
+    }
+
+    private static ClientFeedItem Item(ClientDto client, ClientVisitSummary? visits, ClientSegment? segment) =>
+        new(client, $"{client.FirstName} {client.LastName}", "Активний", Visits: visits, Segment: segment);
+
     // #5239 / #7450 slice 3 — the FlowPlate «Написати» key exists only for a client WITH an account (D24-K3) and takes the host to a new
     // conversation with THAT person, written for THIS studio. The manual send sheet it used to open is gone.
     [Fact]
@@ -380,8 +588,8 @@ public sealed class FeedPageClientsTests : FlowOSTestContext
         cut.Find(".ct-row").Click();
         cut.WaitForAssertion(() => Assert.Single(cut.FindComponents<ClientDetail>()));
 
-        cut.WaitForAssertion(() => Assert.Single(cut.FindAll(".cc-ak-prim")));
-        cut.Find(".cc-ak-prim").Click();
+        cut.WaitForAssertion(() => Assert.Single(cut.FindAll(".cc-pill--primary")));
+        cut.Find(".cc-pill--primary").Click();
 
         Assert.EndsWith($"/me/notifications/c/new?with={person}&as={TenantGuid}", Services.GetRequiredService<NavigationManager>().Uri, StringComparison.Ordinal);
     }
@@ -396,8 +604,8 @@ public sealed class FeedPageClientsTests : FlowOSTestContext
         cut.Find(".ct-row").Click();
         cut.WaitForAssertion(() => Assert.Single(cut.FindComponents<ClientDetail>()));
 
-        cut.WaitForAssertion(() => Assert.NotEmpty(cut.FindAll(".cc-plate .cc-ak")));
-        Assert.Contains("FlowOS", Assert.Single(cut.FindAll(".cc-ak-prim")).TextContent);
+        cut.WaitForAssertion(() => Assert.NotEmpty(cut.FindAll(".cc-actions .cc-pill")));
+        Assert.Contains("FlowOS", Assert.Single(cut.FindAll(".cc-pill--primary")).TextContent);
     }
 
     // #5245 — the same class of bug #5239 already fixed once for «Написати»: OnEnrolClick was declared as
@@ -503,7 +711,7 @@ public sealed class FeedPageClientsTests : FlowOSTestContext
         Guid.NewGuid(), firstName, lastName, $"{firstName}@example.com", null, "Active",
         GdprConsentGiven: true, IsErased: false, RelationshipStartedAt: DateTimeOffset.UtcNow.AddDays(-3));
 
-    private sealed class ClientsOnlyFeedStore(IReadOnlyList<ClientFeedItem> items) : IActiveFeedStore
+    private sealed class ClientsOnlyFeedStore(IReadOnlyList<ClientFeedItem> items, bool segments = false) : IActiveFeedStore
     {
         public Func<DateTimeOffset, DateTimeOffset, Task<IReadOnlyList<IEventFeedItem>>> GetLoader(PlatformActorId actorId)
             => (_, _) => Task.FromResult<IReadOnlyList<IEventFeedItem>>([.. items]);
@@ -515,7 +723,12 @@ public sealed class FeedPageClientsTests : FlowOSTestContext
         public Task<IReadOnlyList<FeedGroup>> GetGroupsAsync(PlatformActorId actorId, TenantId? tenantId, IReadOnlyCollection<string> roles)
             => Task.FromResult<IReadOnlyList<FeedGroup>>([
             new FeedGroup(FeedGroupPolicy.ClientsId, "Feed.GroupClients", AllowsCreate: true, FeedRole.Clients,
-                (_, _) => Task.FromResult<IReadOnlyList<IEventFeedItem>>([.. items])),
+                (_, _) => Task.FromResult<IReadOnlyList<IEventFeedItem>>([.. items]),
+                SubViews: segments
+                    ? [.. new[] { FeedGroupPolicy.ViewWalking, FeedGroupPolicy.ViewNew, FeedGroupPolicy.ViewGone, FeedGroupPolicy.ViewAll }.Select(view => new FeedGroup(
+                        FeedGroupPolicy.ClientsId, "Feed.GroupClients", AllowsCreate: false, FeedRole.Clients,
+                        (_, _) => Task.FromResult<IReadOnlyList<IEventFeedItem>>([.. items]), ViewId: view))]
+                    : null),
             // A second cell exists only so a test can switch away and back — the reload that used to
             // resurrect the deep-linked card (#2973).
             new FeedGroup(FeedGroupPolicy.SlotsId, "Feed.GroupSlots", AllowsCreate: false, FeedRole.Slots,
@@ -659,9 +872,10 @@ public sealed class FeedPageClientsTests : FlowOSTestContext
 
     private static void TapPlateAction(IRenderedComponent<CascadingValue<Task<AuthenticationState>>> cut, string group, string action)
     {
-        cut.WaitForAssertion(() => Assert.NotEmpty(cut.FindAll("button.cc-ak-group")));
-        cut.FindAll("button.cc-ak-group").Single(b => b.TextContent.Contains(group, StringComparison.Ordinal)).Click();
-        cut.WaitForAssertion(() => Assert.NotEmpty(cut.FindAll(".cc-sub button.cc-ak")));
-        cut.FindAll(".cc-sub button.cc-ak").Single(b => b.TextContent.Contains(action, StringComparison.Ordinal)).Click();
+        // #8286 — the plate's groups are gone: «Ще» at the foot of the card holds the other keys, and `group` names nothing any more.
+        cut.WaitForAssertion(() => Assert.NotEmpty(cut.FindAll(".cc-foot button.cc-foot-key")));
+        cut.FindAll(".cc-foot button.cc-foot-key").First(b => !b.ClassList.Contains("cc-foot-key--primary")).Click();
+        cut.WaitForAssertion(() => Assert.NotEmpty(cut.FindAll(".cc-more button.cc-more-key")));
+        cut.FindAll(".cc-more button.cc-more-key").Single(b => b.TextContent.Contains(action, StringComparison.Ordinal)).Click();
     }
 }

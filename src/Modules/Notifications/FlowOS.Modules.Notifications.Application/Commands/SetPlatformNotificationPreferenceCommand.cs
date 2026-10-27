@@ -2,6 +2,7 @@
 using FlowOS.BuildingBlocks.Domain.Platform;
 using FlowOS.Modules.Notifications.Application.Queries;
 using FlowOS.Modules.Notifications.Domain.Aggregates;
+using FlowOS.Modules.Notifications.Domain.Taxonomy;
 using FlowOS.Modules.Notifications.Domain.ValueObjects;
 
 namespace FlowOS.Modules.Notifications.Application.Commands;
@@ -28,18 +29,22 @@ public sealed class SetPlatformNotificationPreferenceHandler
     public async Task<NotificationPreferenceDto> HandleAsync(
         SetPlatformNotificationPreferenceCommand command, CancellationToken cancellationToken)
     {
+        // A Transactional type is always-on by definition (NotificationTaxonomy): the caller's flag can only
+        // add a restriction, never lift this one. AUD-NOTI-002.
+        var isMandatory = command.IsMandatory || !NotificationTaxonomy.Classify(command.NotificationType).IsOptOutable;
+
         var existing = await _repository.FindAsync(
             command.ActorId, command.NotificationType, command.Channel, cancellationToken).ConfigureAwait(false);
 
         if (existing is not null)
         {
-            existing.SetPreference(command.IsEnabled, command.IsMandatory);
+            existing.SetPreference(command.IsEnabled, isMandatory);
         }
         else
         {
             existing = PlatformNotificationPreference.Create(
                 command.ActorId, command.NotificationType, command.Channel,
-                command.IsEnabled, command.IsMandatory);
+                command.IsEnabled, isMandatory);
 
             await _repository.AddAsync(existing, cancellationToken).ConfigureAwait(false);
         }

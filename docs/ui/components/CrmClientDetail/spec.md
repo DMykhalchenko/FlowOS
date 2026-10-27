@@ -11,6 +11,16 @@ CRM projection expanded (detail = same item expanded, §6).
 
 This component is **not a separate blueprint** — its behaviour is documented under **[FlowFeedItem](../FlowFeedItem/spec.md)**. Retire/migrate per the consolidation (component-canon; #1881 summary).
 
+## The card by the board (#8286, layer 7a) — supersedes the plate, the stats strip and the «Активність» fold below
+
+The card is the board's (`StudentCard`, `DeskStudents`; D25-S1, D27-S6): **«Учень · ходить з <місяць>»** (the month of the first attended class; no visit, no «з») → the avatar and the name in the display face (32/1) with «Змінити» under it → the **primary pill** («Написати», or «Запросити в FlowOS» for a person with no account; only where wired) → the **rows** «Абонемент» (one per usable membership, the first is the one a booking draws from: «<план> · лишилось N» and «до <дата>»; «Разові» when there is none; an unlimited plan names the plan only, never «лишилось 0») and «Відвідування» («N» and «останнє <день>», from the attendance — absent for a person who never came, never a zero) → the dashed block **«Звідки в списку»** (the origin and the day the relationship began, and «обліковий запис FlowOS · дані простору, не викладачів» for a linked person; absent when the origin is unknown) → the **note**, labelled «бачать власник і адміністратори» → the foot **«Ще · Записати на заняття»**.
+
+- **The foot is drawn from 1024px up**, and there the contextual dock is not (`DockContext.HiddenOnDesktop`, opt-in; the edit step keeps the dock — its keys are the step's). Below 1024px the dock carries «Назад · Записати» and the foot is not drawn. «Ще» discloses INLINE the other keys of the old plate, each only when wired: **Навчання** (`EnrolSheet`), **Внести** (`RecordPaymentSheet`), **Абонемент** (`/admin/memberships/new`), **Чек** (an online rail).
+- **A status that is not «Активний»** is a quiet line beside the name (the board draws active people only); an active person has none.
+- **Kept on purpose:** the **«Контакт»** section (e-mail, phone, Telegram) — DEC-271 narrows «Подзвонити» to a *disclosed* phone, but the disclosure model (DEC-153) is not built for a client of a space, and removing the section would take away the only way to reach a walk-in.
+- **Rows after «Відвідування» (layer 7b, `IClientCardFactsClient`):** each only when the person has it, never a placeholder. **«Наступне»** — the soonest non-cancelled, non-draft class of THIS studio after now: «<день> · <час студії>» and «<назва> · <зал>». **«Оплати»** — «останнє <сума>» and the day of the latest charge/cash row that was Completed/Accepted in this studio (refunds and pending rows are not «оплата»; the person's account rows are read too, cut to this studio by the payment's tenant). **«Навчання»** — the studio plan the person is on: its title and «крок N з M» (N = completed + 1), «пройдено» for a finished plan; a withdrawn one is not shown; **hidden for a person with no account** (D25-K6). A read that fails drops its own row, never the card.
+- **Not built (no reader / no model — each an item of #8286):** «Подзвонити» and «телефон розкрито» (DEC-153 for a space client), the arrows on the rows (none has a place to go yet).
+
 ## Content rule — FlowPlate grouped by intent (#6433, owner ruling 2026-09-27)
 
 **Supersedes the flat five-key row described in the #4805/#5245 section below.** Five equal keys
@@ -208,3 +218,7 @@ The head shows the client's **face** when they have a linked platform account an
 ## «Написати» since #7450 slice 3 (owner, 2026-10-17)
 
 `OnMessageClick` no longer opens a send form: it takes the host to a new conversation with the client — `/me/notifications/c/new?with={LinkedActorId}&as={tenant}` — or to the existing thread of the pair. It is wired **only for a client with an account** (`LinkedActorId`, D24-K3), so for the rest the FlowPlate «Написати» key does not render: there is no fallback channel. The Telegram row no longer shares the callback (#7961, owner 2026-10-17 23:30): it only shows that the client has Telegram connected; the message reaches the person through the channels they have. The send sheet (`SendNotificationSheet`) and the manual send through a channel are removed.
+
+## The phone's measures (#8286 layer 8, board `StudentCard` · `StudentCardNoContact`)
+
+Below 1024 px the card keeps its sheet (§6b) and takes the phone board's measures: the name 26 px, the key of a row 92 px, a row's value and its small line one 15 px line joined by « · » («8 занять · залишилось 2 · до 30 жовт.»), «Написати» as wide as the column. «Подзвонити» and «телефон розкрито» / «контакт не розкрито» are not drawn: they need the disclosure of a space's client (DEC-153), which is the acceptance of #7470 — a phone not disclosed shows no call button.

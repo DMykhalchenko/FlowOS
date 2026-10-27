@@ -64,7 +64,8 @@ public sealed class HallRentalRequest : ITenantOwned, IHasDomainEvents
         DateTimeOffset windowEndUtc,
         int freeCancelHours,
         DateTimeOffset now,
-        TimeZoneInfo? studioZone = null)
+        TimeZoneInfo? studioZone = null,
+        int minimumMinutes = RentalTerms.StepMinutes)
     {
         if (requesterActorId.Value == Guid.Empty)
             throw new InvalidOperationException("hall_rental.requester_required");
@@ -88,6 +89,10 @@ public sealed class HallRentalRequest : ITenantOwned, IHasDomainEvents
 
         // Asked as it is, never rounded: the window is the time and the sum the tenant agrees to (DEC-284 D28-K16).
         RentalTerms.EnsureOnStep(windowStartUtc, windowEndUtc, studioZone ?? TimeZoneInfo.Utc);
+
+        // The host's own minimum (DEC-379): shorter is refused with its own key, not rounded up. The floor of one step is the one EnsureOnStep already asks.
+        if (windowEndUtc - windowStartUtc < TimeSpan.FromMinutes(minimumMinutes))
+            throw new InvalidOperationException("hall_rental.window_below_minimum");
 
         var request = new HallRentalRequest
         {

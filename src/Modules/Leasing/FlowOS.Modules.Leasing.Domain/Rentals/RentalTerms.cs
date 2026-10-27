@@ -29,6 +29,12 @@ public sealed class RentalTerms : ITenantOwned, IHasDomainEvents
     // change the time and the sum the tenant agreed to.
     public const int StepMinutes = 30;
 
+    // The shortest rental a host can ask for, in whole steps (DEC-284 D28-E2 said «one step»; DEC-379 makes the minimum the host's own setting).
+    // 60 is the pre-fill a form offers for a hall that has no terms yet («Мінімум 1 год» on HallRules); a row that existed before the setting was
+    // saved with the step, so it keeps refusing exactly what it refused. A day is the ceiling: a longer minimum would make the hall unrentable for a class.
+    public const int DefaultMinimumMinutes = 60;
+    public const int MaxMinimumMinutes = 24 * 60;
+
     // A month. A longer free window would make "late" unreachable for any class booked a normal way ahead.
     public const int MaxFreeCancelHours = 24 * 30;
 
@@ -59,6 +65,15 @@ public sealed class RentalTerms : ITenantOwned, IHasDomainEvents
     public ConfirmationMode Confirmation { get; private set; }
     public int FreeCancelHours { get; private set; }
 
+    // The shortest window a request may ask for (a whole number of steps, DEC-379). A request shorter than this is REFUSED, never rounded up: the window is
+    // the time and the sum the teacher agreed to. Like the price and the free-cancel window it is read when a request is made.
+    public int MinimumMinutes { get; private set; }
+
+    // «Свій розклад має пріоритет» (D16-R6, DEC-380). On (the default, and what every row did before the setting): the studio's own class may be put
+    // into a window that has been rented out — the rental is the one that gives way. Off: a CONFIRMED rental closes its window to the studio's own
+    // classes, which are refused with `schedule.window_rented`. A teacher's own class inside the window they rented is never affected.
+    public bool OwnScheduleWins { get; private set; } = true;
+
     // PlatformActorIds of the teachers who rent for nothing («Безкоштовно для»).
     public IReadOnlyList<Guid> FreeForActorIds => _freeFor;
 
@@ -80,6 +95,8 @@ public sealed class RentalTerms : ITenantOwned, IHasDomainEvents
     // Required by EF Core for materialization.
     private RentalTerms() { }
 
+    // `minimumMinutes` left out is one step — the rule every row had before DEC-379, so a caller that says nothing changes nothing. The 60 a form offers is
+    // `DefaultMinimumMinutes`, passed on purpose for a hall that has no terms yet; the two constants answer different questions.
     public static RentalTerms Create(
         TenantId landlordTenantId,
         Guid? hallId,
@@ -93,7 +110,9 @@ public sealed class RentalTerms : ITenantOwned, IHasDomainEvents
         IEnumerable<Guid> freeForActorIds,
         RentalHours hours,
         bool isRentable,
-        DateTimeOffset now)
+        DateTimeOffset now,
+        int minimumMinutes = StepMinutes,
+        bool ownScheduleWins = true)
     {
         if (hallId == Guid.Empty)
             throw new InvalidOperationException("rental_terms.hall_id_invalid");
@@ -107,7 +126,7 @@ public sealed class RentalTerms : ITenantOwned, IHasDomainEvents
 
         terms.Apply(
             hourPriceKopecks, eveningPriceKopecks, eveningFrom, eveningToMinutes, weekendAllDayEvening, confirmation, freeCancelHours,
-            freeForActorIds, hours, isRentable, now);
+            freeForActorIds, hours, isRentable, now, minimumMinutes, ownScheduleWins);
 
         return terms;
     }
@@ -124,10 +143,48 @@ public sealed class RentalTerms : ITenantOwned, IHasDomainEvents
         IEnumerable<Guid> freeForActorIds,
         RentalHours hours,
         bool isRentable,
-        DateTimeOffset now)
+        DateTimeOffset now,
+        int minimumMinutes = StepMinutes,
+        bool ownScheduleWins = true)
         => Apply(
             hourPriceKopecks, eveningPriceKopecks, eveningFrom, eveningToMinutes, weekendAllDayEvening, confirmation, freeCancelHours,
-            freeForActorIds, hours, isRentable, now);
+            freeForActorIds, hours, isRentable, now, minimumMinutes, ownScheduleWins);
+
+    // DEC-381 — «Для всіх залів простору. Зал може мати свою ціну.» The RULES (confirmation, minimum, free cancellation, the own schedule's priority, the evening window, the
+    // weekend option, the hours, «Безкоштовно для») live ONCE, on the studio's row; a hall's own row carries what is the hall's — its two prices and whether it is for rent
+    // (the quota counts halls). What applies to a hall is the two put together: the hall's prices and rentability over the studio's rules. The result is a DETACHED value for
+    // reading — it is never added to a context, so nothing of it can be saved; the columns a hall row still holds for the rules are not read.
+    public static RentalTerms Compose(RentalTerms studio, RentalTerms hall) => new()
+    {
+        Id = hall.Id,
+        TenantId = hall.TenantId,
+        HallId = hall.HallId,
+        HourPriceKopecks = hall.HourPriceKopecks,
+        EveningPriceKopecks = hall.EveningPriceKopecks,
+        IsRentable = hall.IsRentable,
+        RentableSince = hall.RentableSince,
+        // The later of the two: a change of a rule on the studio's row is a change of what applies to the hall.
+        UpdatedAt = hall.UpdatedAt > studio.UpdatedAt ? hall.UpdatedAt : studio.UpdatedAt,
+        EveningFrom = studio.EveningFrom,
+        EveningToMinutes = studio.EveningToMinutes,
+        WeekendAllDayEvening = studio.WeekendAllDayEvening,
+        Confirmation = studio.Confirmation,
+        FreeCancelHours = studio.FreeCancelHours,
+        MinimumMinutes = studio.MinimumMinutes,
+        OwnScheduleWins = studio.OwnScheduleWins,
+        Hours = studio.Hours,
+        _freeFor = [.. studio._freeFor],
+    };
+
+    // DEC-381 — a hall with no row of its own follows the studio's row for the rules and the prices, and is NOT for rent: a studio's row never makes a hall rentable.
+    // It keeps the studio row's identity (no hall): the answer says which row ANSWERED, and that was not a row of the hall's own.
+    public static RentalTerms ForAHallWithoutARow(RentalTerms studio)
+    {
+        var terms = Compose(studio, studio);
+        terms.IsRentable = false;
+        terms.RentableSince = null;
+        return terms;
+    }
 
     public bool IsFreeFor(Guid teacherActorId) => _freeFor.Contains(teacherActorId);
 
@@ -251,7 +308,9 @@ public sealed class RentalTerms : ITenantOwned, IHasDomainEvents
         IEnumerable<Guid> freeForActorIds,
         RentalHours hours,
         bool isRentable,
-        DateTimeOffset now)
+        DateTimeOffset now,
+        int minimumMinutes,
+        bool ownScheduleWins)
     {
         if (hourPriceKopecks < 0 || eveningPriceKopecks < 0)
             throw new InvalidOperationException("rental_terms.price_negative");
@@ -275,6 +334,9 @@ public sealed class RentalTerms : ITenantOwned, IHasDomainEvents
         if (freeCancelHours is < 0 or > MaxFreeCancelHours)
             throw new InvalidOperationException("rental_terms.free_cancel_hours_out_of_range");
 
+        if (minimumMinutes is < StepMinutes or > MaxMinimumMinutes || minimumMinutes % StepMinutes != 0)
+            throw new InvalidOperationException("rental_terms.minimum_invalid");
+
         var freeFor = freeForActorIds.Distinct().ToList();
         if (freeFor.Contains(Guid.Empty))
             throw new InvalidOperationException("rental_terms.free_for_actor_invalid");
@@ -288,6 +350,8 @@ public sealed class RentalTerms : ITenantOwned, IHasDomainEvents
         WeekendAllDayEvening = weekendAllDayEvening;
         Confirmation = confirmation;
         FreeCancelHours = freeCancelHours;
+        MinimumMinutes = minimumMinutes;
+        OwnScheduleWins = ownScheduleWins;
         _freeFor = freeFor;
         Hours = hours;
         RentableSince = isRentable ? RentableSince ?? now : null;

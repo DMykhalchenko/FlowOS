@@ -1,5 +1,6 @@
 // SPDX-License-Identifier: Apache-2.0
 using BookingSlotId = FlowOS.Modules.Booking.Domain.ValueObjects.SlotId;
+using BookingSubjectKind = FlowOS.Modules.Booking.Domain.ValueObjects.BookingSubjectKind;
 using BookingStatus = FlowOS.Modules.Booking.Domain.Entities.BookingStatus;
 using FlowOS.BuildingBlocks.Application.Errors;
 using FlowOS.BuildingBlocks.Domain.Platform;
@@ -267,7 +268,7 @@ public sealed class TrustReflectionClient : ITrustReflectionClient
                     new CorroborateWalkInAfterSealCommand(tenant, occurrenceIdValue, self), cancellationToken).ConfigureAwait(false);
 
                 // #6366 — the ledger edges the seal withheld from this sleeping walk-in, released by their own «Так».
-                await TrustEligibilityLedgerComposer.AppendAsync(sp, result.RaisedEligibilities, cancellationToken)
+                await TrustEligibilityLedgerComposer.ComposeAsync(sp, tenant, result.RaisedEligibilities, cancellationToken)
                     .ConfigureAwait(false);
             }
             else if (hasPart)
@@ -277,7 +278,7 @@ public sealed class TrustReflectionClient : ITrustReflectionClient
 
                 // #4378 — the participant's own «Так» is the participant-initiated request this ledger
                 // append requires (inv 3); same scope as the self-attest it follows.
-                await TrustEligibilityLedgerComposer.AppendAsync(sp, result.RaisedEligibilities, cancellationToken)
+                await TrustEligibilityLedgerComposer.ComposeAsync(sp, tenant, result.RaisedEligibilities, cancellationToken)
                     .ConfigureAwait(false);
             }
             else
@@ -290,7 +291,7 @@ public sealed class TrustReflectionClient : ITrustReflectionClient
                     new JoinBySelfAttestCommand(tenant, occurrenceIdValue, self), cancellationToken).ConfigureAwait(false);
 
                 // #4378 — same rationale as the self-attest branch above.
-                await TrustEligibilityLedgerComposer.AppendAsync(sp, result.RaisedEligibilities, cancellationToken)
+                await TrustEligibilityLedgerComposer.ComposeAsync(sp, tenant, result.RaisedEligibilities, cancellationToken)
                     .ConfigureAwait(false);
             }
 
@@ -326,23 +327,29 @@ public sealed class TrustReflectionClient : ITrustReflectionClient
         _ => ConfirmPresenceOutcome.Failed,
     };
 
-    // Does this actor hold a CONFIRMED booking for the slot? A booking carries a CRM ClientId, so the
-    // actor is resolved to their client in this tenant first — a student who booked is invisible on the
-    // slot's booking rows until that hop is made (booking-clientid-is-crm-client-id).
-    private static async Task<bool> HasConfirmedBookingAsync(
+    // Does this actor hold a CONFIRMED booking for the slot? A Client-subject booking carries a CRM ClientId, so
+    // the actor is resolved to their client in this tenant first — a student who booked is invisible on the
+    // slot's booking rows until that hop is made (booking-clientid-is-crm-client-id). A booking of a practitioner's
+    // class in a rented hall (#7480) carries the actor itself under this tenant, so it is matched by subject and
+    // never reaches b.ClientId, which throws for it.
+    internal static async Task<bool> HasConfirmedBookingAsync(
         IServiceProvider sp, TenantId tenant, SlotId slotId, Guid selfActor, CancellationToken cancellationToken)
     {
         var clients = sp.GetRequiredService<IClientRepository>();
         var slotBookings = sp.GetRequiredService<GetSlotBookingsQueryHandler>();
 
+        var bookings = await slotBookings.HandleAsync(
+            new GetSlotBookingsQuery(tenant, new BookingSlotId(slotId.Value)), cancellationToken).ConfigureAwait(false);
+        var confirmed = BookingStatus.Confirmed.ToString();
+
+        if (bookings.Any(b => b.SubjectKind == BookingSubjectKind.PlatformActor && b.SubjectId == selfActor && b.Status == confirmed))
+            return true;
+
         var client = await clients.FindByLinkedActorAsync(tenant, new PlatformActorId(selfActor), cancellationToken).ConfigureAwait(false);
         if (client is null)
             return false;
 
-        var bookings = await slotBookings.HandleAsync(
-            new GetSlotBookingsQuery(tenant, new BookingSlotId(slotId.Value)), cancellationToken).ConfigureAwait(false);
-
-        return bookings.Any(b => b.ClientId == client.Id.Value && b.Status == BookingStatus.Confirmed.ToString());
+        return bookings.Any(b => b.SubjectKind == BookingSubjectKind.Client && b.ClientId == client.Id.Value && b.Status == confirmed);
     }
 
     public async Task IssueAsync(Guid occurrenceId, Guid selfActor, Guid subject, ActRole edgeKind, TrustSentiment sentiment, CancellationToken cancellationToken)

@@ -139,7 +139,7 @@ Use this template when defining or refining any query:
 
 ### GetHallOccupancy
 - Owning Context: Scheduling (#7339, DEC-228 item 3, D18-H3) — a hall for 1–14 local days, hour by hour: `Free` / `OwnSchedule` / `Rented` / `NotOffered`, and the free hours of each day.
-- `OwnSchedule`: a non-cancelled class owned by the STUDIO in the hall. `Rented`: a class owned by a person in the hall, or a live (not ended) leased grant of THIS hall whose window covers the hour; a grant for no particular hall is a standing permission and is not an occupation. The studio's own class wins over a rented window in the same hour.
+- `OwnSchedule`: a non-cancelled class owned by the STUDIO in the hall. `Rented`: a class owned by a person in the hall, or a live (not ended) leased grant of THIS hall whose window covers the hour; a grant for no particular hall is a standing permission and is not an occupation. The studio's own class wins over a rented window in the same hour — unless the hall's terms say the own schedule does not win (`RentalTerms.OwnScheduleWins` off, DEC-380): then a CONFIRMED rental closes its window to the studio's own classes (`schedule.window_rented`).
 - `NotOffered`: the hour has begun (`NowUtc` is a parameter, never read inside), or it is outside `OfferedHours` — the per-weekday spans the caller reads from Leasing's `RentalTerms.Hours` (DEC-362 B-2) and passes as data, because Scheduling does not know Leasing. `null` offers every hour. Neither `NotOffered` nor busy hours count as free.
 - Read on the hall's own clock (`TimeZoneId`); a day of a clock change has 23 or 25 hours. Two reads for the whole range (the hall's slots, its grants) bucketed in memory: a week of five halls is ten reads.
 - Tenant scope: the hall must be the tenant's own; another studio's hall and an unknown one are the same `schedule.hall_not_found`. Error Codes: `schedule.hall_not_found`, `schedule.occupancy_days_invalid`.
@@ -199,7 +199,6 @@ Use this template when defining or refining any query:
 - PromoteFromWaitlist
 - AcceptWaitlistPromotion
 - DeclineWaitlistPromotion
-- CompleteBooking
 
 ### Queries
 - GetBookingById
@@ -258,7 +257,6 @@ Use this template when defining or refining any query:
 - `membership.expired`
 - `membership.frozen`
 - `membership.visits_exhausted`
-- `membership.invalid_state_transition`
 
 ---
 

@@ -24,6 +24,11 @@ public readonly record struct PaymentClientId(PaymentClientKind Kind, Guid Value
             ? throw new InvalidOperationException("payment.client_id_required")
             : new(PaymentClientKind.PlatformActor, actorId.Value);
 
+    // #8697 — the stand-in an erased row carries instead of the client. Derived from the ROW's own id, so every
+    // erased row gets a different one (two erased clients of one tenant collide with nothing) and a second
+    // erasure of the same row recognises its own work without a stored flag. It resolves to no client.
+    public PaymentClientId AnonymisedFor(Guid rowId) => this with { Value = rowId };
+
     public Guid? AsCrmClientId => Kind == PaymentClientKind.CrmClient ? Value : null;
 
     public PlatformActorId? AsPlatformActorId => Kind == PaymentClientKind.PlatformActor ? new PlatformActorId(Value) : null;

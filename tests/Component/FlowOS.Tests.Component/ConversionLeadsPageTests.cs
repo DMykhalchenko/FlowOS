@@ -332,6 +332,36 @@ public sealed class ConversionLeadsPageTests : FlowOSTestContext
     }
 
     [Fact]
+    public void AChipAtTheQueryCap_SaysSoWithAPlus_AndOneBelowItDoesNot()
+    {
+        _client.All.AddRange(Enumerable.Range(0, GetConversionLeadsByStatusQueryHandler.Limit).Select(i => Lead($"new {i}")));
+        _client.All.AddRange(Enumerable.Range(0, GetConversionLeadsByStatusQueryHandler.Limit - 1)
+            .Select(i => Lead($"working {i}", ConversionLeadStatus.Answered)));
+
+        var cut = RenderPage();
+
+        cut.WaitForAssertion(() => Assert.NotEmpty(cut.FindAll(".cl-row-item")));
+        var chips = cut.FindAll(".cl-chip").Select(c => c.TextContent.Trim()).ToList();
+        Assert.Equal($"New {GetConversionLeadsByStatusQueryHandler.Limit}+", chips[0]);
+        Assert.Equal($"In progress {GetConversionLeadsByStatusQueryHandler.Limit - 1}", chips[1]);
+    }
+
+    [Fact]
+    public void AReloadThatFailsPartWay_KeepsEverySetAsItWas()
+    {
+        _client.All.Add(Lead("fresh", masked: "@k•••a"));
+        var cut = RenderPage();
+        cut.WaitForAssertion(() => Assert.Single(cut.FindAll(".cl-row-item")));
+        _client.ThrowOnCall = _client.GetCalls + 2;
+
+        cut.Find(".cl-step-btn").Click();
+
+        cut.WaitForAssertion(() => Assert.NotEmpty(cut.FindAll("[role=alert]")));
+        Assert.Equal("New 1", cut.FindAll(".cl-chip")[0].TextContent.Trim());
+        Assert.Single(cut.FindAll(".cl-row-item"));
+    }
+
+    [Fact]
     public void TheCitiesOfNinetyDays_AreListedUnderTheRows()
     {
         _client.All.Add(Lead("fresh"));
@@ -380,6 +410,7 @@ public sealed class ConversionLeadsPageTests : FlowOSTestContext
         public ConversionLeadRevealResult RevealResult { get; set; } = ConversionLeadRevealResult.Fail("conversion.contact_not_kept");
         public IReadOnlyList<ConversionLeadCityCount> Cities { get; set; } = [];
         public int GetCalls { get; private set; }
+        public int ThrowOnCall { get; set; }
 
         public Task<IReadOnlyList<ConversionLeadQueueRow>> GetByStatusAsync(
             ConversionLeadStatus status, CancellationToken cancellationToken)
@@ -389,6 +420,11 @@ public sealed class ConversionLeadsPageTests : FlowOSTestContext
             IReadOnlyCollection<ConversionLeadStatus> statuses, CancellationToken cancellationToken)
         {
             GetCalls++;
+            if (GetCalls == ThrowOnCall)
+            {
+                throw new InvalidOperationException("reload failed");
+            }
+
             return Task.FromResult<IReadOnlyList<ConversionLeadQueueRow>>([.. All.Where(r => statuses.Contains(r.Status))]);
         }
 

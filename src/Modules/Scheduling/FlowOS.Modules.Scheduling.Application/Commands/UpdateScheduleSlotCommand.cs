@@ -65,6 +65,7 @@ public sealed class UpdateScheduleSlotHandler
     private readonly IPractitionerAvailabilityRepository _availability;
     private readonly IDisciplineTaxonomyReader _taxonomy;
     private readonly TimeProvider _clock;
+    private readonly IHallRentalClosure? _closure;
 
     public UpdateScheduleSlotHandler(
         IScheduleSlotRepository repository,
@@ -72,8 +73,10 @@ public sealed class UpdateScheduleSlotHandler
         IStudioInstructorRepository instructors,
         IPractitionerAvailabilityRepository availability,
         IDisciplineTaxonomyReader taxonomy,
-        TimeProvider? clock = null)
+        TimeProvider? clock = null,
+        IHallRentalClosure? closure = null)
     {
+        _closure = closure;
         _repository = repository;
         _halls = halls;
         _instructors = instructors;
@@ -121,6 +124,11 @@ public sealed class UpdateScheduleSlotHandler
                 await SlotAvailabilityGuard.EnsureAvailableAsync(
                     _repository, tenantId, command.StartUtc, command.EndUtc, hall?.Id, targetInstructorId,
                     excludeSlotId: slot.Id, cancellationToken).ConfigureAwait(false);
+
+            // D16-R6 — only a MOVE (another time, another hall) takes a window; a title edit of a class that already sits there must still save.
+            if (slot.Format != ClassFormat.Online
+                && (slot.TimeRange is not { } current || current.StartUtc != command.StartUtc || current.EndUtc != command.EndUtc || hall?.Id != slot.HallId))
+                await HallRentalClosureGuard.EnsureOpenAsync(_closure, slot.Owner, tenantId, hall?.Id, command.StartUtc, command.EndUtc, cancellationToken).ConfigureAwait(false);
 
             // #4480 — checked for the TARGET instructor (named, or the slot's current one, same resolution as
             // SlotAvailabilityGuard above) against the TARGET time range, unconditionally on every edit — not

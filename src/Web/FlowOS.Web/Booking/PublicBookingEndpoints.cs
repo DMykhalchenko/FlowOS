@@ -116,6 +116,7 @@ internal static class PublicBookingEndpoints
             IStudentClient studentClient,
             IPractitionerClient practitionerClient,
             UserManager<FlowOSUser> userManager,
+            ActorSlotBooker actorBooker,
             CancellationToken ct) =>
         {
             var actorIdRaw = user.FindFirstValue("platform_actor_id");
@@ -140,6 +141,22 @@ internal static class PublicBookingEndpoints
             // it, and there is no reason to mint them a CRM client for a booking that cannot happen.
             var bookerIsSlotInstructor = await isSlotInstructor.HandleAsync(
                 new IsActorSlotInstructorQuery(slot.Id, new PlatformActorId(actorGuid)), ct).ConfigureAwait(false);
+
+            // #7480 — a practitioner's class in this studio's hall is booked by the practitioner's route, not the studio's: no CRM client
+            // is minted for the booker here, and the studio-side gates (membership, trial, email/phone confirmation) do not apply (§9 Q3).
+            if (actorBooker.CanBook(slot))
+            {
+                try
+                {
+                    var actorBooking = await actorBooker.BookAsync(slot, new PlatformActorId(actorGuid), bookerIsSlotInstructor, ct).ConfigureAwait(false);
+                    return Results.Ok(new BookingConfirmedResponse(
+                        actorBooking.Id, slot.Title, slot.ScheduledRange.StartUtc, slot.ScheduledRange.EndUtc, null));
+                }
+                catch (InvalidOperationException ex)
+                {
+                    return Results.UnprocessableEntity(new { error = ex.Message });
+                }
+            }
 
             try
             {

@@ -176,3 +176,179 @@
     vertical-align: middle;
     white-space: nowrap;
 }
+
+/* The phone's face (board Students, #8286 layer 8): below 768 px the table is not drawn and this list is. Two blocks — «Давно не були» and «Усі · за останнім візитом» — each a 13 / 700 title with its count and a
+   heavy line under it; a row is 52 px (56 with «Написати»), the avatar 34, the name 15, the last visit 13 right-aligned in a 58 px column. The terracotta is --rose-ink (the days, the ending membership, the awaited payment). */
+.ct {
+    display: none;
+}
+
+.cp {
+    display: flex;
+    flex-direction: column;
+}
+
+@media (min-width: 768px) {
+    .ct {
+        display: flex;
+    }
+
+    .cp {
+        display: none;
+    }
+}
+
+.cp-title {
+    display: flex;
+    align-items: baseline;
+    justify-content: space-between;
+    margin: 16px 0 0;
+    padding: 0 16px 7px;
+    border-bottom: 1px solid var(--sumi-2);
+    font-size: 13px;
+    font-weight: 700;
+}
+
+.cp-count {
+    color: var(--sumi-2);
+    font-size: 12px;
+    font-weight: 400;
+}
+
+.cp-row {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    min-height: 52px;
+    padding: 0 16px;
+    border-bottom: 1px solid var(--line-1);
+}
+
+.cp-row--gone {
+    min-height: 56px;
+    padding: 0 16px 0 0;
+}
+
+.cp-open {
+    display: flex;
+    flex: 1 1 0;
+    align-items: center;
+    gap: 12px;
+    min-width: 0;
+    min-height: 44px;
+    padding: 0 0 0 16px;
+    border: none;
+    background: none;
+    color: var(--sumi);
+    font: inherit;
+    text-align: left;
+    cursor: pointer;
+}
+
+.cp-row.cp-open {
+    flex: 0 0 auto;
+    width: 100%;
+    padding: 0 16px;
+    border-bottom: 1px solid var(--line-1);
+}
+
+@media (hover: hover) {
+    .cp-open:hover {
+        background: var(--state-hover);
+    }
+}
+
+.cp-open:focus-visible,
+.cp-write:focus-visible {
+    outline: var(--focus-ring);
+    outline-offset: var(--focus-ring-inset);
+}
+
+.cp-av {
+    display: inline-grid;
+    flex: none;
+    place-items: center;
+    width: 34px;
+    height: 34px;
+    border-radius: 50%;
+    background: var(--paper-1);
+    border: 1px solid var(--line-1);
+    font-size: 13px;
+    font-weight: 600;
+}
+
+.cp-av--none {
+    border: 1.5px dashed var(--sumi-2);
+    background: transparent;
+}
+
+.cp-who {
+    display: flex;
+    flex: 1 1 0;
+    align-items: baseline;
+    gap: 8px;
+    min-width: 0;
+}
+
+.cp-name {
+    min-width: 0;
+    font-size: 15px;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+
+.cp-tag {
+    flex: none;
+    color: var(--take-ink);
+    font-size: 12px;
+    font-weight: 700;
+}
+
+.cp-days {
+    flex: none;
+    color: var(--rose-ink);
+    font-size: 12px;
+    white-space: nowrap;
+}
+
+.cp-mark {
+    display: inline-grid;
+    flex: none;
+    place-items: center;
+    width: 20px;
+    height: 20px;
+    border: 1.5px solid var(--take-ink);
+    border-radius: 50%;
+    color: var(--take-ink);
+    font-size: 10px;
+    font-weight: 700;
+}
+
+.cp-mark--warn {
+    border-color: var(--rose-ink);
+    color: var(--rose-ink);
+}
+
+.cp-last {
+    flex: none;
+    min-width: 58px;
+    color: var(--sumi-2);
+    font-size: 13px;
+    text-align: right;
+}
+
+.cp-write {
+    flex: none;
+    min-height: 44px;
+    padding: 0 14px;
+    border: 1px solid var(--take-line);
+    border-radius: 22px;
+    background: var(--take-lo);
+    color: var(--take-ink);
+    font: inherit;
+    font-size: 13px;
+    font-weight: 700;
+    white-space: nowrap;
+    cursor: pointer;
+}

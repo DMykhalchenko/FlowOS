@@ -733,7 +733,7 @@
 }
 
 /* The wheel draws its own converging line; suppress FlowCard's static row line inside the drum. */
-.fcal-week ::deep .fc-card::after { display: none; }
+.fcal-week ::deep .fc-card { border-bottom: 0; }
 
 /* #4052 — HOVER is the second trigger for this row's OWN lit line, mirroring #4047 on the feed drum:
    #3997 lit `.fc-card::after`, but the suppression above hides that pseudo-element on every FlowCard in

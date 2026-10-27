@@ -854,6 +854,33 @@ public sealed class PaymentApplicationTests
         Assert.NotNull((await connections.FindAsync(ConnectionOwner.Studio(Tenant), PaymentProvider.MonobankTerminal, CancellationToken.None))!.LastVerifiedAt);
     }
 
+    // #8692 (AUD-PAYM-001) — the callback route takes any payment id of the tenant, and a Tap-to-Phone refund
+    // attempt carries a handle and the same provider as the charge it reverses. It is not a charge: the bank is
+    // not asked, and nothing is settled as money received.
+    [Fact]
+    public async Task ConfirmTerminalCharge_OnARefundAttempt_IsNotApplicable_AndLeavesBothRowsAlone()
+    {
+        var payments = new FakePaymentRepository();
+        var connections = new FakeProviderConnectionRepository(ConnectedMonobankTerminal());
+        var chargeId = await OpenT2PAttemptAsync(payments, connections, "order-t2p-refund-confirm");
+        var charge = (await payments.FindAsync(chargeId, Tenant, CancellationToken.None))!;
+        var settledAt = new DateTimeOffset(2026, 10, 26, 9, 0, 0, TimeSpan.Zero);
+        charge.MarkPosChargeCompleted("21255300123", settledAt);
+        charge.MarkRefundOwed(RefundOwedReason.BookingCancelled, settledAt);
+        var attempt = Payment.CreateRefundAttempt(Tenant, charge.OrderId, charge, 85000, $"{charge.ProviderOrderRef}:refund:a", "host_settled", settledAt);
+        attempt.InitiatePosRefund(new PosOperationToken("mono-terminal-refund-id"), settledAt);
+        await payments.AddAsync(attempt, CancellationToken.None);
+        var monobank = new ScriptedTerminalStatus(Found("success"));
+
+        var outcome = await ConfirmHandler(payments, connections, monobank).HandleAsync(new ConfirmTerminalChargeCommand(Tenant, attempt.Id), CancellationToken.None);
+
+        Assert.Equal(TerminalChargeOutcome.NotApplicable, outcome);
+        Assert.Empty(monobank.Calls);
+        Assert.Equal(PaymentStatus.Pending, attempt.Status);
+        Assert.Empty(attempt.DomainEvents.OfType<PosChargeCompleted>());
+        Assert.Equal(PaymentStatus.RefundOwed, charge.Status);
+    }
+
     // rrn/approvalCode/transactionId may still be missing on the first success read; monobank's internal id is enough.
     [Fact]
     public async Task ConfirmTerminalCharge_SuccessWithoutTransactionId_FallsBackToTheInternalId()

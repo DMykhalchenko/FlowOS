@@ -2583,6 +2583,9 @@ Submitted: {SubmittedAt}</value>
   <data name="Wizard.Quota.Pro" xml:space="preserve">
     <value>Pro — no limit. Offline — always no limit.</value>
   </data>
+  <data name="Wizard.Quota.Activate" xml:space="preserve">
+    <value>Activate Pro</value>
+  </data>
   <data name="Wizard.Premises.Eyebrow" xml:space="preserve">
     <value>New premises</value>
   </data>
@@ -2831,6 +2834,9 @@ Submitted: {SubmittedAt}</value>
   </data>
   <data name="Wizard.Premises.RentCaption" xml:space="preserve">
     <value>The teacher pays you directly. FlowOS takes no percentage — only the plan fee. To change — Space → Rental rules.</value>
+  </data>
+  <data name="Wizard.Premises.RentCaptionHall" xml:space="preserve">
+    <value>The teacher pays you directly. FlowOS takes no percentage — only the plan fee.</value>
   </data>
   <data name="Wizard.Premises.PriceInvalid" xml:space="preserve">
     <value>The price is a whole number of hryvnias, from 1 to 1,000,000.</value>
@@ -3272,5 +3278,131 @@ Submitted: {SubmittedAt}</value>
   </data>
   <data name="PrivacySettings.PolicyLink" xml:space="preserve">
     <value>Privacy Policy</value>
+  </data>
+  <data name="Activate.Sheet.Title" xml:space="preserve">
+    <value>Become a teacher</value>
+  </data>
+  <data name="Activate.Sheet.Disciplines" xml:space="preserve">
+    <value>What you teach</value>
+  </data>
+  <data name="Activate.Sheet.DisciplinesHint" xml:space="preserve">
+    <value>Any practical skill. ★ — up to three main ones.</value>
+  </data>
+  <data name="Activate.Sheet.Slug" xml:space="preserve">
+    <value>Public page</value>
+  </data>
+  <data name="Activate.Sheet.SlugFree" xml:space="preserve">
+    <value>Address is free ✓</value>
+  </data>
+  <data name="Activate.Sheet.SlugFreeShort" xml:space="preserve">
+    <value>free ✓</value>
+  </data>
+  <data name="Activate.Sheet.SlugTaken" xml:space="preserve">
+    <value>This address is already taken.</value>
+  </data>
+  <data name="Activate.Sheet.SlugTakenMeanwhile" xml:space="preserve">
+    <value>While you were filling this in, the address was taken.</value>
+  </data>
+  <data name="Activate.Sheet.SlugTry" xml:space="preserve">
+    <value>Try</value>
+  </data>
+  <data name="Activate.Sheet.SlugInvalid" xml:space="preserve">
+    <value>Latin letters, digits and hyphens only, from 3 characters</value>
+  </data>
+  <data name="Activate.Sheet.SlugReserved" xml:space="preserve">
+    <value>This address is reserved</value>
+  </data>
+  <data name="Activate.Sheet.SlugHint" xml:space="preserve">
+    <value>This is the address you give students. You can change it later, but old links will stop working.</value>
+  </data>
+  <data name="Activate.Sheet.Where" xml:space="preserve">
+    <value>Where</value>
+  </data>
+  <data name="Activate.Sheet.City" xml:space="preserve">
+    <value>City</value>
+  </data>
+  <data name="Activate.Sheet.Done" xml:space="preserve">
+    <value>Done</value>
+  </data>
+  <data name="Activate.Sheet.Confirm" xml:space="preserve">
+    <value>Become a teacher</value>
+  </data>
+  <data name="Activate.Sheet.Failed" xml:space="preserve">
+    <value>Could not make you a teacher. Try again.</value>
+  </data>
+  <data name="Activate.Sheet.Welcome" xml:space="preserve">
+    <value>You are a teacher now.</value>
+  </data>
+  <data name="Activate.Sheet.YourPage" xml:space="preserve">
+    <value>Your page</value>
+  </data>
+  <data name="Activate.Sheet.Open" xml:space="preserve">
+    <value>Open</value>
+  </data>
+  <data name="Activate.Pitch.Eyebrow" xml:space="preserve">
+    <value>For teachers</value>
+  </data>
+  <data name="Activate.Pitch.Title" xml:space="preserve">
+    <value>Every class grows your circle of students</value>
+  </data>
+  <data name="Activate.Pitch.Lead" xml:space="preserve">
+    <value>You can teach yoga, violin, English or first aid. Run classes in halls, outdoors or online, and keep the schedule, students and payments in one place, even during an alert or without power.</value>
+  </data>
+  <data name="Activate.Pitch.Opens" xml:space="preserve">
+    <value>What opens up</value>
+  </data>
+  <data name="Activate.Pitch.Students.Title" xml:space="preserve">
+    <value>Your students</value>
+  </data>
+  <data name="Activate.Pitch.Students.Body" xml:space="preserve">
+    <value>Everyone who came to your class appears in your list. You see each student's class history, memberships and learning plans, wherever else they study.</value>
+  </data>
+  <data name="Activate.Pitch.Schedule.Title" xml:space="preserve">
+    <value>Flexible schedule</value>
+  </data>
+  <data name="Activate.Pitch.Schedule.Body" xml:space="preserve">
+    <value>Create one-off classes, series and courses in one calendar. If you change the time or place or go online, enrolled students are notified.</value>
+  </data>
+  <data name="Activate.Pitch.Hall.Title" xml:space="preserve">
+    <value>A hall by the hour</value>
+  </data>
+  <data name="Activate.Pitch.Hall.Body" xml:space="preserve">
+    <value>Find free hours in spaces nearby and book them by the owner's rules. Price, shelter and power are visible before you ask.</value>
+  </data>
+  <data name="Activate.Pitch.Online.Title" xml:space="preserve">
+    <value>Online and outdoors</value>
+  </data>
+  <data name="Activate.Pitch.Online.Body" xml:space="preserve">
+    <value>Online classes work with any video link. For outdoor classes, give an address or a point on the map.</value>
+  </data>
+  <data name="Activate.Pitch.Pay.Title" xml:space="preserve">
+    <value>Booking and payment</value>
+  </data>
+  <data name="Activate.Pitch.Pay.Body" xml:space="preserve">
+    <value>Students book and pay themselves. When a class is full they join the queue, and a freed place goes to the next one. On site you can take payment by monobank QR or cash.</value>
+  </data>
+  <data name="Activate.Pitch.Own.Title" xml:space="preserve">
+    <value>Your own classes</value>
+  </data>
+  <data name="Activate.Pitch.Own.Body" xml:space="preserve">
+    <value>Announce classes of your own or offer them to spaces. Soon a colleague will be able to cover for you if you fall ill.</value>
+  </data>
+  <data name="Activate.Pitch.NoCut" xml:space="preserve">
+    <value>FlowOS takes no cut of your payments.</value>
+  </data>
+  <data name="Activate.Pitch.Pricing" xml:space="preserve">
+    <value>The service is free for teachers within limits; Pro lifts the limits and opens online payment.</value>
+  </data>
+  <data name="Activate.Pitch.Phone" xml:space="preserve">
+    <value>A student's phone is visible only when they open it themselves.</value>
+  </data>
+  <data name="Activate.Sheet.CityHints" xml:space="preserve">
+    <value>Kyiv|Kharkiv|Odesa|Dnipro|Lviv|Zaporizhzhia|Kryvyi Rih|Mykolaiv|Vinnytsia|Poltava|Chernihiv|Cherkasy|Sumy|Zhytomyr|Rivne|Ivano-Frankivsk|Ternopil|Lutsk|Uzhhorod|Chernivtsi|Kamianske|Kropyvnytskyi|Khmelnytskyi|Bila Tserkva|Brovary|Irpin</value>
+  </data>
+  <data name="EventEdit.Feed" xml:space="preserve">
+    <value>Show in the space's feed</value>
+  </data>
+  <data name="EventEdit.FeedHint" xml:space="preserve">
+    <value>students will see the class in the feed and on the space's page</value>
   </data>
 </root>

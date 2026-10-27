@@ -259,22 +259,37 @@ Scope is pragmatic DDD for a modular monolith with tenant-aware behavior.
   - class capacity cannot be exceeded at confirmation point
   - booking for suspended tenant is forbidden
   - cancellation rules are enforced
+  - the subject and the tenant of a booking are two axes (DEC-119 as refined by DEC-276, #7480): a `Client` subject belongs to a slot the tenant owns; a `PlatformActor` subject belongs to a slot a practitioner owns, and carries the tenant of the place when the class is held in a studio's hall (none when it is venue-less). The studio gets no `Client` for the person and sees only a number
 - Behaviors:
-  - request booking
+  - request booking (`Booking.Create`, a studio's own class, by a `Client`)
+  - request a booking of a practitioner's class (`Booking.CreateForVenuelessEvent`, no tenant; `Booking.CreateForActorOnTenantSlot`, the hall's tenant) by the student's `PlatformActor`; one Web selector (`BookingRouteSelector`) says which route a slot takes, behind `Release.Booking.RouteByOwner` until the owner turns it on in production
+  - claim a trial class (`trialRequested`; refused for a discipline the client already attends, `trial.not_eligible_for_discipline`) -> `TrialClassClaimed`
+  - walk-in admission (`Booking.CreateForWalkIn`, #7328): the conductor admits a person to a class already under way — skips the start-time guard, the email/phone gates, public intake and the trial claim; undone by `CancelBecauseWalkInAdmissionFailed` only within 5 minutes of confirmation
+  - venue-less booking: the subject is the student's `PlatformActor` and there is no tenant (`CreateForVenuelessEvent`); only the slot's owner cancels it (`CancelAsSlotOwner`, #6311)
+  - class moved online: a student who booked the in-person class before the move may leave outside the window (`CancelBecauseClassMovedOnline`, DEC-236 item 5, #7385), reason `moved_online`
+  - class cancelled: each booking follows the class (`CancelBecauseClassCancelled`, reason `class_cancelled`, window-free)
+  - online join (`MarkOnlineJoined`, #7368): a confirmed participant went in through FlowOS; only the first join raises `OnlineJoined`
+  - student note (`SetStudentNote`, #7675): up to 500 characters, refused on a cancelled booking; the text stays out of the outbox -> `BookingStudentNoteSet`
+  - account merge (`MoveSubjectToActor`, #6092): a `PlatformActor` subject moves onto the survivor -> `BookingSubjectReassignedOnMerge`
   - confirm booking
   - cancel booking
-  - complete booking
+  - there is no completion step: `BookingStatus` is `Requested`, `Confirmed`, `Cancelled`; attendance is the Attendance context's record and the booking does not change state (AUD-BOOK-008)
 - Events:
   - BookingCreated
   - BookingConfirmed
   - BookingCancelled
-  - BookingCompleted
+  - TrialClassClaimed
+  - OnlineJoined
+  - BookingStudentNoteSet
+  - BookingSubjectReassignedOnMerge
 
 ### Aggregate: WaitlistEntry (or Waitlist)
 - Purpose: queue overflow demand safely.
 - Invariants:
   - one active waitlist entry per client-slot policy
-  - promotion order follows configured rule
+  - one `Queued` entry per client and slot, and a distinct position per entry of a slot, enforced by the slot capacity lock in `JoinWaitlistHandler` and by unique indexes (`booking.duplicate_waitlist_entry`, INV-BKG-009, #8654)
+  - promotion order is first-in-first-out by `Position` (INV-BKG-005, DEC-002); there is no configurable rule
+  - a client with an active booking for the slot does not join its queue (`booking.duplicate_active_booking`, INV-BKG-007, #8667)
 - Behaviors:
   - add to waitlist
   - promote from waitlist
@@ -312,7 +327,7 @@ Scope is pragmatic DDD for a modular monolith with tenant-aware behavior.
 
 ### Aggregate: ActOccurrence — self-attestation from an online join (DEC-233, #7369)
 - **DEC-163 item 9 is narrowed:** opening a link outside FlowOS still creates no presence evidence, but entering an online class THROUGH FlowOS is the participant's own word. Booking's `OnlineJoined` (#7368) is consumed by a Web `IOutboxEventHandler` that calls `ActOccurrence.TrySelfAttestFromOnlineJoin`: `SelfAttestedAt` is set and `PresenceEvidence` reads `SelfAttested`. There is no new `CommitKind` (it says where a part came from, not who says it was present).
-- It is a consumer's entry point, so every refusal is `false`, never a throw: a sealed or abandoned occurrence, a subject with no expected part, a part that already has `SelfAttestedAt` (redelivery is idempotent), and a part the host recorded as absent (the host's word is not overridden by opening a link). The host's switch overrides it afterwards and `PresenceDisputed` is raised as for any self-attestation.
+- It is a consumer's entry point, so every refusal is `false`, never a throw: a sealed or abandoned occurrence, a subject with no expected part, a part that already has `SelfAttestedAt` (redelivery is idempotent), and a part the host recorded as absent (the host's word is not overridden by opening a link; `ConfirmOwnPresence` refuses the same part with `act.non_fulfilment_not_self_correctable`, INV-ACT-009). The host's switch overrides it afterwards and `PresenceDisputed` is raised as for any self-attestation.
 
 ---
 
@@ -323,19 +338,33 @@ Scope is pragmatic DDD for a modular monolith with tenant-aware behavior.
 - Invariants:
   - membership cannot be used outside validity window
   - consumed visits cannot exceed allowance
-  - freeze/cancel transitions follow policy
+  - suspend/resume transitions follow the table below
+  - a visit is drawn once per attendance (`AttendanceId` alone is the dedupe key — the aggregate checks it, and the unique index on `attendance_id` backs it across memberships)
 - Behaviors:
-  - activate membership
-  - freeze/unfreeze membership
+  - create (issue) a membership — it is born Active and raises `MembershipActivated`
+  - update its admin-editable details (plan name, visit balance, unlimited flag, validity window)
+  - suspend / resume a membership (the code's names for the freeze/unfreeze this entry used to describe)
   - consume visit
-  - expire/cancel membership
+  - there is no cancel behaviour and no cancel event
 - Events:
-  - MembershipCreated
   - MembershipActivated
-  - MembershipFrozen
+  - MembershipSuspended
+  - MembershipResumed
   - VisitConsumed
-  - MembershipExpired
-  - MembershipCancelled
+- Status transitions (#8676; the code raises `MembershipSuspended` / `MembershipResumed`; there is no Expired status or event — expiry is derived from `ValidUntil`, DEC-382, #8655):
+
+  | From → operation | Result | Event / error key |
+  |---|---|---|
+  | Active → `Suspend(reason)` | Suspended | `MembershipSuspended` |
+  | Suspended → `Suspend` | no-op (idempotent) | — |
+  | Suspended → `Resume(now)` | Active | `MembershipResumed` |
+  | Active → `Resume` | no-op (idempotent) | — |
+  | Suspended → `TryConsumeVisit` | refused | `membership.frozen` |
+  | Suspended → `UpdateDetails` | allowed, stays Suspended | — |
+  | Suspended → `IsValidOn` | false; selectable again after `Resume` | — |
+  | any status, day after `ValidUntil` → `IsValidOn` / `HasLapsedOn` | false / true | — |
+
+  Expiry keeps running while suspended: suspension does not move `ValidUntil` and `Resume` does not extend it, so a membership resumed after its last valid day is Active by status and unusable by `IsValidOn`. Neither transition touches `RemainingVisits` or the consumed visits.
 
 ### Aggregate: MembershipPlan
 - Purpose: the reusable, priced, sellable catalog entry a `Membership` is issued from — a template, not a live parent (implemented #3729; supersedes the never-implemented `MembershipType` sketch this entry described).
@@ -354,6 +383,23 @@ Scope is pragmatic DDD for a modular monolith with tenant-aware behavior.
   - MembershipPlanUpdated
   - MembershipPlanActivated
   - MembershipPlanDeactivated
+
+### Aggregate: MembershipPurchase
+- Purpose: one client's attempt to buy one `MembershipPlan` online, from request to completion or cancellation (#3733). A separate aggregate, not a state of `Membership` (owner ruling on #3642, 2026-08-06): a purchase that never completes leaves no membership behind, so an unpaid entitlement can never sit in the table the booking path reads.
+- Invariants:
+  - only a plan that is on sale can be bought: `Request` refuses an inactive plan with `membership.plan_not_available`
+  - the plan's terms (name, visits, unlimited flag, validity days, price, individual-session coverage) are snapshotted at request time; a later edit or withdrawal of the plan never changes what this purchase charges or grants
+  - status is `Requested` → `Completed` or `Cancelled`, both terminal; persisted by ordinal (`Requested = 1`, `Completed = 2`, `Cancelled = 3`), append-only
+  - `Complete(membershipId)`: a repeat with the same membership id is a silent no-op; a different id is refused with `membership.purchase_already_completed` (two memberships for one payment); a cancelled purchase is refused with `membership.purchase_cancelled`
+  - `Cancel(reasonCode)`: idempotent on a cancelled purchase; a completed one is refused with `membership.purchase_already_completed` (undoing it is a refund, in Payments)
+- Behaviors:
+  - request a purchase against a plan
+  - complete it with the id of the `Membership` created through the ordinary `Membership.Create` factory
+  - cancel it with a reason code
+- Events:
+  - MembershipPurchaseRequested
+  - MembershipPurchaseCompleted
+  - MembershipPurchaseCancelled
 
 ---
 

@@ -7,7 +7,7 @@
 | **Layout** | MainLayout (the app frame of FirstRun — header, dock; #8356) |
 | **Auth** | auth |
 | **Archetype** | Public-Marketing (auth surface) — see [`../account/sign-in/spec.md`](../account/sign-in/spec.md) Discrepancies |
-| **Board** | `canvas/FirstRun.html`, `canvas/BecomeTeacher.html` — via [`board-index.md`](../../redesign/board-index.md); the old `mockup.html` was removed (#8174) |
+| **Board** | `canvas/FirstRun.html`, `canvas/BecomeTeacher.html` (+ `BecomeTeacherSlug`, `SlugTaken`, `SlugInvalid`, `City`, `Disc`, `Sending`, `Error`, `Done`), 1440: `DeskFirstRun`, `DeskBecomeTeacher` (+ `Slug`, `City`, `Done`) — via [`board-index.md`](../../redesign/board-index.md); the old `mockup.html` was removed (#8174) |
 | **Эталон** | TRC-IA-NAV-001 (soft-gate role activation, page-canon §5) |
 | **Status** | scaffolded — spec pending → this pass |
 
@@ -25,7 +25,9 @@ Title (`--display`, Cormorant 24/600) and subtitle over two `AssistRow` lines (T
 
 - Reads roles off the cascading `AuthenticationState` (`FlowOSRoles.Teacher` / `FlowOSRoles.Host`).
 - **Teacher card:**
-  - Not yet a teacher → "Activate" button, `POST /account/activate-teacher`.
+  - Not yet a teacher → the row opens the **BecomeTeacher sheet** ([`BecomeTeacherSheet`](../../components/BecomeTeacherSheet/spec.md), #8497): «Що викладаєте», «Публічна сторінка», «Де» as line rows that open in place, one confirm key. A phone shows a bottom sheet with the key in the dock; from 1024 px the page becomes the teacher's pitch on the left and the sheet's rows as a panel on the right (`DeskBecomeTeacher`), the key in the panel. The key posts `POST /account/activate-teacher` with the chosen disciplines, address and city (a full-page POST: it refreshes the auth cookie).
+  - Success → the feed with «Меню» up and the toast «Тепер ви викладач. Ваша сторінка flowos.in.ua/p/… · Відкрити» (`/me/feed?teacher_welcome=<slug>`); never `/practitioner/profile`.
+  - Refused (address taken meanwhile) → back to `/activate?teacher=slug_taken&slug=…&city=…&discipline=…`: the sheet reopens on the address row with a variant offered, the rest kept; any other refusal shows one line under the rows.
   - Already a teacher → "already active" copy + link to `/practitioner/profile`.
 - **Studio/Host card:**
   - Not yet a host → link to `/onboarding/host` (the full wizard, see [`../onboarding/host/spec.md`](../onboarding/host/spec.md)) — activating Host is a multi-step flow, not a single POST like Teacher.
@@ -42,6 +44,6 @@ No other required-states rows apply — this page has no forms of its own (Teach
 
 ## Discrepancies / backlog
 
-- The `BecomeTeacher` sheet («Що викладаєте», «Публічна сторінка», «Де») is not built: the Teacher row still posts straight to `/account/activate-teacher`, which takes no disciplines or slug. Needs its own slice (command + page slug check).
-- Teacher activation is instant (single POST, no confirmation/next-step feedback state — page-canon §8 "mutation pending"/"mutation success" rows aren't implemented: no disabled state during the POST, and success is only visible via a full page reload showing the "already active" variant).
+- The «Меню» that comes up after activation is the launcher the shell already has (`Release.Shell.MenuBoard` decides its shape); the `Menu` board's «Викладання» list is that flag's work, not this sheet's. The `teacher_welcome` query stays in the address bar, so a reload brings the toast and the menu back once more.
+- The slug can be changed after activation (the sheet warns that old links stop working); changing it is `/practitioner/settings`, not this page.
 - Host activation is asymmetric with Teacher (a full wizard vs. one click) — intentional per current onboarding design, not a defect, but worth noting for anyone building this page fresh from the spec alone.

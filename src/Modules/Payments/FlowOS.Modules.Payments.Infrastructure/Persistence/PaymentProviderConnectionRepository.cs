@@ -3,6 +3,7 @@ using FlowOS.Modules.Payments.Application.Queries;
 using FlowOS.Modules.Payments.Domain.Aggregates;
 using FlowOS.Modules.Payments.Domain.ValueObjects;
 using Microsoft.EntityFrameworkCore;
+using Npgsql;
 
 namespace FlowOS.Modules.Payments.Infrastructure.Persistence;
 
@@ -29,6 +30,23 @@ public sealed class PaymentProviderConnectionRepository : IPaymentProviderConnec
         return Task.CompletedTask;
     }
 
-    public Task SaveChangesAsync(CancellationToken cancellationToken)
-        => _db.SaveChangesAsync(cancellationToken);
+    // INV-PAY-009: ConnectPaymentProviderHandler reads FindAsync and then inserts, and nothing
+    // serialises two first connects between them, so the loser lands on the unique index and is
+    // answered with the documented key instead of a raw DbUpdateException (#8696). Only that
+    // constraint is translated; any other unique violation stays a 500.
+    public async Task SaveChangesAsync(CancellationToken cancellationToken)
+    {
+        try
+        {
+            await _db.SaveChangesAsync(cancellationToken).ConfigureAwait(false);
+        }
+        catch (DbUpdateException ex) when (ex.InnerException is PostgresException
+        {
+            SqlState: PostgresErrorCodes.UniqueViolation,
+            ConstraintName: "uq_payment_provider_connections_owner_provider",
+        })
+        {
+            throw new InvalidOperationException("payment.provider_already_connected", ex);
+        }
+    }
 }

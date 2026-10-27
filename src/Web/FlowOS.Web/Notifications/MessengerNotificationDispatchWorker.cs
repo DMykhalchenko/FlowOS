@@ -118,7 +118,8 @@ internal sealed class MessengerNotificationDispatchWorker : PeriodicWorker
         MarkMessengerPageHealthyHandler markPageHealthy,
         PlatformMessengerDelivery? platform,
         ILogger logger,
-        CancellationToken cancellationToken)
+        CancellationToken cancellationToken,
+        TimeProvider? clock = null)
     {
         var attemptKey = $"{notification.Id}:{notification.RetryCount + 1}";
         var willRetryOnTransientFailure = notification.RetryCount + 1 < MaxRetryCount;
@@ -220,10 +221,22 @@ internal sealed class MessengerNotificationDispatchWorker : PeriodicWorker
                 DomainErrorCodes.Messenger.TemplateNotApproved, willRetryOnTransientFailure, logger, cancellationToken);
         }
 
-        var result = await sender.SendAsync(
-            notification.TenantId, binding.PageScopedUserId, binding.PageId, binding.Surface,
-            notification.TemplateKey, binding.LocaleCode, isWithinMessagingWindow, cancellationToken,
-            notification.Parameters);
+        MessengerSendResult result;
+        try
+        {
+            result = await sender.SendAsync(
+                notification.TenantId, binding.PageScopedUserId, binding.PageId, binding.Surface,
+                notification.TemplateKey, binding.LocaleCode, isWithinMessagingWindow, cancellationToken,
+                notification.Parameters);
+        }
+        catch (Exception ex) when (!cancellationToken.IsCancellationRequested)
+        {
+            // AUD-NOTI-019 — only MarkFailed advances RetryCount; an exception left to reach the tick-level catch would
+            // re-select this row every cycle with no ceiling.
+            logger.LogWarning(ex, "Messenger send for notification {NotificationId} threw.", notification.Id);
+            return await FailAsync(markFailed, notification, attemptKey,
+                DomainErrorCodes.Notification.DeliveryFailed, willRetryOnTransientFailure, logger, cancellationToken, clock);
+        }
 
         if (result.Success)
         {
@@ -282,9 +295,19 @@ internal sealed class MessengerNotificationDispatchWorker : PeriodicWorker
         if (!isWithinMessagingWindow && !MessengerMessageTags.IsRecognised(template.MessageTag))
             return DomainErrorCodes.Messenger.TemplateNotApproved;
 
-        var result = await platform.Sender.SendAsync(
-            binding.PageScopedUserId!, binding.PageId, binding.Surface, notification.TemplateKey,
-            binding.LocaleCode, isWithinMessagingWindow, cancellationToken, notification.Parameters);
+        MessengerSendResult result;
+        try
+        {
+            result = await platform.Sender.SendAsync(
+                binding.PageScopedUserId!, binding.PageId, binding.Surface, notification.TemplateKey,
+                binding.LocaleCode, isWithinMessagingWindow, cancellationToken, notification.Parameters);
+        }
+        catch (Exception ex) when (!cancellationToken.IsCancellationRequested)
+        {
+            // AUD-NOTI-019 — same as the studio path: a throw becomes a failure code the caller records with MarkFailed.
+            logger.LogWarning(ex, "Platform Messenger send for notification {NotificationId} threw.", notification.Id);
+            return DomainErrorCodes.Notification.DeliveryFailed;
+        }
 
         if (result.Success)
         {
@@ -343,13 +366,14 @@ internal sealed class MessengerNotificationDispatchWorker : PeriodicWorker
         string failureCode,
         bool willRetry,
         ILogger logger,
-        CancellationToken cancellationToken)
+        CancellationToken cancellationToken,
+        TimeProvider? clock = null)
     {
         logger.LogInformation(
             "Messenger notification {NotificationId} failed: {FailureCode} (willRetry={WillRetry})",
             notification.Id, failureCode, willRetry);
         await markFailed.HandleAsync(new MarkNotificationFailedCommand(
-            notification.Id, notification.TenantIdOrNull, attemptKey, failureCode, DateTimeOffset.UtcNow, willRetry),
+            notification.Id, notification.TenantIdOrNull, attemptKey, failureCode, (clock ?? TimeProvider.System).GetUtcNow(), willRetry),
             cancellationToken);
         return false;
     }

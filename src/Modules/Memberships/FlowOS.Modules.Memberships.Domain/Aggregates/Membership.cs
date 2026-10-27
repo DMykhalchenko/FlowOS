@@ -8,6 +8,9 @@ namespace FlowOS.Modules.Memberships.Domain.Aggregates;
 
 public sealed class Membership : ITenantOwned, IHasDomainEvents
 {
+    /// <summary>The <c>plan_name</c> column's <c>varchar(128)</c>; the persistence mapping and <see cref="EnsurePlanName"/> both read it so they cannot drift.</summary>
+    public const int PlanNameMaxLength = 128;
+
     private readonly List<object> _events = [];
     // #3093 — a LIST of a mapped value type, not a HashSet<Guid>. EF maps this to its own table with a
     // composite key (membership, attendance), so the uniqueness lives in the DATABASE. The HashSet it
@@ -146,6 +149,18 @@ public sealed class Membership : ITenantOwned, IHasDomainEvents
         CoversIndividualSessions = coversIndividualSessions;
     }
 
+    // The name is free-typed through POST /memberships. A blank one used to surface as ArgumentException and an
+    // over-long one as Npgsql 22001 at SaveChanges; neither is a domain error the middleware can map to a field.
+    // Checked and returned TRIMMED, because the trimmed value is what is stored.
+    private static string EnsurePlanName(string planName)
+    {
+        var trimmed = planName?.Trim() ?? string.Empty;
+        if (trimmed.Length == 0 || trimmed.Length > PlanNameMaxLength)
+            throw new InvalidOperationException("membership.plan_name_invalid");
+
+        return trimmed;
+    }
+
     public static Membership Create(
         TenantId tenantId,
         MembershipClientId clientId,
@@ -157,7 +172,7 @@ public sealed class Membership : ITenantOwned, IHasDomainEvents
         DateTimeOffset? purchasedAt = null,
         bool coversIndividualSessions = false)
     {
-        ArgumentException.ThrowIfNullOrWhiteSpace(planName);
+        planName = EnsurePlanName(planName);
 
         // Unlimited memberships ignore the visit count; count-based ones must have at least one visit.
         if (!isUnlimited && visits <= 0)
@@ -192,7 +207,7 @@ public sealed class Membership : ITenantOwned, IHasDomainEvents
     // unlimited flag, and the validity window. Re-runs the same invariants Create enforces — a plan
     // name, a positive visit count for count-based plans, and a valid window — so editing can never move
     // a membership into a state the create path would have rejected. Consumption bookkeeping (the
-    // consumed-attendance set) is untouched. An expired membership is terminal and cannot be edited.
+    // consumed-attendance set) is untouched.
     public void UpdateDetails(
         string planName,
         int visits,
@@ -200,10 +215,7 @@ public sealed class Membership : ITenantOwned, IHasDomainEvents
         DateTimeOffset validFrom,
         DateTimeOffset validUntil)
     {
-        ArgumentException.ThrowIfNullOrWhiteSpace(planName);
-
-        if (Status == MembershipStatus.Expired)
-            throw new InvalidOperationException("membership.already_expired");
+        planName = EnsurePlanName(planName);
 
         if (!isUnlimited && visits <= 0)
             throw new InvalidOperationException("membership.visits_invalid");
@@ -216,7 +228,7 @@ public sealed class Membership : ITenantOwned, IHasDomainEvents
         if (validUntil < validFrom)
             throw new InvalidOperationException("membership.invalid_validity_period");
 
-        PlanName = planName.Trim();
+        PlanName = planName;
         IsUnlimited = isUnlimited;
         RemainingVisits = isUnlimited ? 0 : visits;
         ValidFrom = validFrom;
@@ -230,20 +242,20 @@ public sealed class Membership : ITenantOwned, IHasDomainEvents
         if (Status == MembershipStatus.Suspended)
             return;
 
-        if (Status == MembershipStatus.Expired)
-            throw new InvalidOperationException("membership.already_expired");
-
         Status = MembershipStatus.Suspended;
         _events.Add(new MembershipSuspended(TenantId, Id, reasonCode, DateTimeOffset.UtcNow));
     }
 
-    public void MarkExpired(DateTimeOffset now)
+    // #8676 — the way back from Suspend (INV-MEM-002 «until unfrozen»). Only the status moves: the window keeps
+    // running, the balance and consumed visits are untouched, and a membership resumed after its last valid
+    // day is Active by status and unusable by IsValidOn: expiry is read from ValidUntil, never stored.
+    public void Resume(DateTimeOffset now)
     {
-        if (Status == MembershipStatus.Expired)
+        if (Status == MembershipStatus.Active)
             return;
 
-        Status = MembershipStatus.Expired;
-        _events.Add(new MembershipExpired(TenantId, Id, now));
+        Status = MembershipStatus.Active;
+        _events.Add(new MembershipResumed(TenantId, Id, now));
     }
 
     /// <summary>
@@ -259,20 +271,22 @@ public sealed class Membership : ITenantOwned, IHasDomainEvents
         if (_consumedVisits.Any(c => c.AttendanceId == attendanceId))
             return false;
 
-        if (Status == MembershipStatus.Expired || studioDate > ValidUntilDate)
+        if (HasLapsedOn(studioDate))
             throw new InvalidOperationException("membership.expired");
 
         if (Status == MembershipStatus.Suspended)
-            throw new InvalidOperationException("membership.inactive");
+            throw new InvalidOperationException("membership.frozen");
+
+        if (!IsUnlimited && RemainingVisits <= 0)
+            throw new InvalidOperationException("membership.visits_exhausted");
+
+        // Status, upper bound and balance are settled above, so only a day before ValidFrom can fail here.
+        if (!IsValidOn(studioDate))
+            throw new InvalidOperationException("membership.not_yet_valid");
 
         // Unlimited: bounded only by validity/status above — never decrement, still record the visit.
         if (!IsUnlimited)
-        {
-            if (RemainingVisits <= 0)
-                throw new InvalidOperationException("membership.visits_exhausted");
-
             RemainingVisits -= 1;
-        }
 
         _consumedVisits.Add(new ConsumedVisit(attendanceId));
         _events.Add(new VisitConsumed(TenantId, Id, attendanceId, bookingId, RemainingVisits, now));
@@ -290,4 +304,9 @@ public sealed class Membership : ITenantOwned, IHasDomainEvents
         && studioDate >= ValidFromDate
         && studioDate <= ValidUntilDate
         && (IsUnlimited || RemainingVisits > 0);
+
+    // Expiry is derived, not stored (#8655): a membership is past its term when the studio's day is after
+    // ValidUntilDate, whatever its Status says. Readers that must tell a lapsed membership from a spent or
+    // suspended one ask this; readers that only need «usable today» ask IsValidOn.
+    public bool HasLapsedOn(DateOnly studioDate) => studioDate > ValidUntilDate;
 }

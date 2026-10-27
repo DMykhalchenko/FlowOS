@@ -158,6 +158,21 @@ internal sealed class FakeActOccurrenceRepository : IActOccurrenceRepository
 
     public Task AddAsync(ActOccurrence occurrence, CancellationToken ct) { _store.Add(occurrence); return Task.CompletedTask; }
     public Task SaveChangesAsync(CancellationToken ct) => Task.CompletedTask;
+
+    // Models the unique (tenant, slot) key: a rival opener that commits between the handler's read and its insert.
+    public Func<ActOccurrence>? RivalCommitsBeforeInsert { get; set; }
+    public Task<bool> TryAddAsync(ActOccurrence occurrence, CancellationToken ct)
+    {
+        if (RivalCommitsBeforeInsert is { } rival)
+        {
+            RivalCommitsBeforeInsert = null;
+            _store.Add(rival());
+        }
+        if (_store.Any(o => o.SlotId == occurrence.SlotId && o.TenantIdOrNull == occurrence.TenantIdOrNull))
+            return Task.FromResult(false);
+        _store.Add(occurrence);
+        return Task.FromResult(true);
+    }
 }
 
 public sealed class GetOccurrencesBySubjectQueryHandlerTests
@@ -294,10 +309,26 @@ public sealed class RecordPartNotFulfilledHandlerTests
 // #2093 — OpenActOccurrenceCommand denormalizes ScheduleSlot.Discipline onto the new occurrence.
 public sealed class OpenActOccurrenceHandlerTests
 {
+    private static readonly DateTimeOffset FixedExpectedEnd = new(2026, 10, 27, 13, 0, 0, TimeSpan.Zero);
     private static readonly TenantId Tenant = TenantId.New();
 
     private static TrustSubjectRef ASubject()
         => TrustSubjectRef.From(FlowOS.BuildingBlocks.Domain.Platform.PlatformActorId.New());
+
+    // #8658 (M20) — the loser of a concurrent open meets the unique (tenant, slot) key at the insert, after its
+    // own read found nothing; it must get the key the sequential second open gets, not an infrastructure exception.
+    [Fact]
+    public async Task Open_WhenARivalOpensTheSameSlotBetweenReadAndInsert_ThrowsAlreadyOpen()
+    {
+        var repo = new FakeActOccurrenceRepository();
+        var slotId = SlotId.New();
+        repo.RivalCommitsBeforeInsert = () => ActOccurrence.Open(Tenant, slotId, ASubject(), FixedExpectedEnd);
+
+        var ex = await Assert.ThrowsAsync<InvalidOperationException>(() => new OpenActOccurrenceHandler(repo)
+            .HandleAsync(new OpenActOccurrenceCommand(Tenant, slotId, ASubject(), FixedExpectedEnd), CancellationToken.None));
+
+        Assert.Equal("act.occurrence_already_open", ex.Message);
+    }
 
     [Fact]
     public async Task Open_WithDiscipline_StoresItOnTheOccurrence()
@@ -498,12 +529,14 @@ internal sealed class RecordingConsumptionPort : ISealedVisitConsumptionPort
 {
     public int Calls { get; private set; }
     public Guid SlotId { get; private set; }
+    public DateTimeOffset ClassEndedAt { get; private set; }
     public List<SealedPresence> Present { get; } = [];
 
-    public Task ConsumeAsync(TenantId tenantId, Guid slotId, IReadOnlyList<SealedPresence> present, CancellationToken cancellationToken)
+    public Task ConsumeAsync(TenantId tenantId, Guid slotId, DateTimeOffset classEndedAt, IReadOnlyList<SealedPresence> present, CancellationToken cancellationToken)
     {
         Calls++;
         SlotId = slotId;
+        ClassEndedAt = classEndedAt;
         Present.AddRange(present);
         return Task.CompletedTask;
     }
@@ -918,6 +951,7 @@ public sealed class SealedVisitConsumptionTests
 
         Assert.Equal(1, consumption.Calls);
         Assert.Equal(slot.Value, consumption.SlotId);
+        Assert.Equal(occurrence.ExpectedEndAt, consumption.ClassEndedAt); // #8656 — dated by the class, not by the seal
         Assert.Equal(student, Assert.Single(consumption.Present).Subject);
     }
 
@@ -954,6 +988,7 @@ public sealed class SealedVisitConsumptionTests
 
         Assert.Equal(1, consumption.Calls);
         Assert.Equal(slot.Value, consumption.SlotId);
+        Assert.Equal(occurrence.ExpectedEndAt, consumption.ClassEndedAt); // #8656 — dated by the class, not by the seal
         Assert.Equal(student, Assert.Single(consumption.Present).Subject);
     }
 
@@ -1058,10 +1093,32 @@ public sealed class SealActOccurrenceHandlerTrustEligibilityTests
 // #3142 — the clock-driven open command: idempotent, and lays the Host part Pending.
 public sealed class OpenOccurrenceOnScheduleHandlerTests
 {
+    private static readonly DateTimeOffset FixedExpectedEnd = new(2026, 10, 27, 13, 0, 0, TimeSpan.Zero);
     private static readonly TenantId Tenant = TenantId.New();
 
     private static TrustSubjectRef ASubject()
         => TrustSubjectRef.From(FlowOS.BuildingBlocks.Domain.Platform.PlatformActorId.New());
+
+    // #8658 (M20) — a sweep that loses the insert race to another opener is the same no-op as finding the
+    // occurrence up front: AlreadyOpen with the winner's id, for a studio's class and for a studio-less one (DEC-364,
+    // whose key is NULLS NOT DISTINCT).
+    [Theory]
+    [InlineData(true)]
+    [InlineData(false)]
+    public async Task OpenOnSchedule_WhenARivalOpensTheSameSlotBetweenReadAndInsert_ReturnsAlreadyOpenWithTheWinnersId(bool studioLess)
+    {
+        var repo = new FakeActOccurrenceRepository();
+        var slotId = SlotId.New();
+        TenantId? tenant = studioLess ? null : Tenant;
+        var winner = ActOccurrence.OpenOnSchedule(tenant, slotId, ASubject(), FixedExpectedEnd);
+        repo.RivalCommitsBeforeInsert = () => winner;
+
+        var result = await new OpenOccurrenceOnScheduleHandler(repo)
+            .HandleAsync(new OpenOccurrenceOnScheduleCommand(tenant, slotId, ASubject(), FixedExpectedEnd), CancellationToken.None);
+
+        Assert.True(result.AlreadyOpen);
+        Assert.Equal(winner.Id.Value, result.OccurrenceId);
+    }
 
     [Fact]
     public async Task OpenOnSchedule_LaysHostPartPending()
@@ -1218,6 +1275,39 @@ public sealed class PostSealSelfAttestHandlerTests
         Assert.Equal(ActRole.Host, eligibility.EdgeKind);
     }
 
+    [Fact]
+    public async Task SealActOccurrence_DoesNotMarkItsEdgesComposed_UntilTheCallerHasAppendedThem()
+    {
+        var repo = new FakeActOccurrenceRepository();
+        var host = ASubject();
+        var teacher = ASubject();
+        var occ = ActOccurrence.Open(Tenant, SlotId.New(), host, new DateTimeOffset(2026, 10, 26, 9, 0, 0, TimeSpan.Zero));
+        occ.RecordTeacherPresent(teacher, host);
+        await repo.AddAsync(occ, CancellationToken.None);
+
+        var result = await new SealActOccurrenceHandler(repo, Assembled, new RecordingConsumptionPort(), new RecordingClosedNotificationPort())
+            .HandleAsync(new SealActOccurrenceCommand(Tenant, occ.Id, host), CancellationToken.None);
+
+        Assert.NotEmpty(result.RaisedEligibilities);
+        Assert.Empty(occ.ComposedLedgerEdges);
+        Assert.NotEmpty(occ.PendingLedgerEdges(Assembled));
+
+        await new MarkLedgerEdgesComposedHandler(repo)
+            .HandleAsync(new MarkLedgerEdgesComposedCommand(Tenant, occ.Id, result.RaisedEligibilities), CancellationToken.None);
+
+        Assert.Equal(result.RaisedEligibilities.Count, occ.ComposedLedgerEdges.Count);
+        Assert.Empty(occ.PendingLedgerEdges(Assembled));
+    }
+
+    [Fact]
+    public async Task MarkLedgerEdgesComposed_OnAnUnknownOccurrence_IsRefused()
+    {
+        var ex = await Assert.ThrowsAsync<InvalidOperationException>(() => new MarkLedgerEdgesComposedHandler(new FakeActOccurrenceRepository())
+            .HandleAsync(new MarkLedgerEdgesComposedCommand(Tenant, ActOccurrenceId.New(), []), CancellationToken.None));
+
+        Assert.Equal("act.occurrence_not_found", ex.Message);
+    }
+
     private sealed class AssembledStub : IPresenceProof
     {
         public PresenceProofResult TryAssemble(ActOccurrence _) => new PresenceProofResult.Assembled();
@@ -1255,10 +1345,14 @@ public sealed class CorroborateWalkInAfterSealHandlerTests
         Assert.Equal(PresenceEvidence.Corroborated, part.Evidence);
         Assert.NotEmpty(occ.PendingReflectionEdgesFor(walkIn, occ.SealedAt!.Value));
 
-        // #6366 — the withheld host edge is returned for the caller to compose, and recorded as composed so the
-        // host's deferred settlement does not offer it a second time.
+        // #6366 — the withheld host edge is returned for the caller to compose. #8662 — it is NOT recorded as composed
+        // by this handler: the caller marks it once the ledger append has taken it, so a failed append leaves it pending.
         var raised = Assert.Single(result.RaisedEligibilities);
         Assert.Equal((walkIn, host), (raised.From, raised.To));
+        Assert.Contains(occ.PendingLedgerEdges(Assembled), e => e.From == walkIn && e.To == host);
+
+        await new MarkLedgerEdgesComposedHandler(repo)
+            .HandleAsync(new MarkLedgerEdgesComposedCommand(Tenant, occ.Id, result.RaisedEligibilities), CancellationToken.None);
         Assert.Empty(occ.PendingLedgerEdges(Assembled));
     }
 

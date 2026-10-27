@@ -1369,6 +1369,14 @@ namespace FlowOS.Modules.Platform.Infrastructure.Persistence.Migrations
                         .HasColumnType("character varying(500)")
                         .HasColumnName("street_address");
 
+                    b.Property<string>("SuspensionDisplayReason")
+                        .IsRequired()
+                        .ValueGeneratedOnAdd()
+                        .HasMaxLength(32)
+                        .HasColumnType("character varying(32)")
+                        .HasDefaultValue("NotSpecified")
+                        .HasColumnName("suspension_display_reason");
+
                     b.Property<string>("Telephone")
                         .HasMaxLength(50)
                         .HasColumnType("character varying(50)")

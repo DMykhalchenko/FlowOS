@@ -144,7 +144,7 @@ public sealed class PayPathBookingStatusGuardTests
         // own control caught first: before this line, every case in the file passed because nothing was
         // ever confirmed, including the ones asserting a cancelled booking is refused. A guard whose
         // fixture cannot produce the positive state proves nothing about the negative one.
-        booking.Confirm(remainingCapacity: 5, duplicateActiveBooking: false);
+        booking.Confirm(remainingCapacity: 5, duplicateActiveBooking: false, new DateTimeOffset(2026, 1, 12, 9, 0, 0, TimeSpan.Zero));
 
         if (cancelled)
             booking.Cancel(DateTimeOffset.UtcNow, slot.ScheduledRange.StartUtc, TimeSpan.FromHours(24), "client_request");

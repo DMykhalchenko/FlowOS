@@ -10,14 +10,16 @@ namespace FlowOS.Tests.Unit.Booking.Domain;
 
 public sealed class BookingWalkInTests
 {
+    private static readonly DateTimeOffset Now = new DateTimeOffset(2026, 1, 12, 9, 0, 0, TimeSpan.Zero);
+
     private static BookingAggregate WalkIn(bool suspended = false, bool instructor = false, bool open = true)
-        => BookingAggregate.CreateForWalkIn(TenantId.New(), ClientId.New(), SlotId.New(), suspended, instructor, open, DateTimeOffset.UtcNow);
+        => BookingAggregate.CreateForWalkIn(TenantId.New(), ClientId.New(), SlotId.New(), suspended, instructor, open, Now);
 
     [Fact]
     public void CreateForWalkIn_DoesNotAskWhetherTheClassHasStarted()
     {
         var booking = WalkIn();
-        booking.Confirm(remainingCapacity: 1, duplicateActiveBooking: false);
+        booking.Confirm(remainingCapacity: 1, duplicateActiveBooking: false, Now);
 
         Assert.Equal(BookingStatus.Confirmed, booking.Status);
     }
@@ -49,7 +51,7 @@ public sealed class BookingWalkInTests
     {
         var booking = WalkIn();
 
-        var ex = Assert.Throws<InvalidOperationException>(() => booking.Confirm(remainingCapacity: 0, duplicateActiveBooking: false));
+        var ex = Assert.Throws<InvalidOperationException>(() => booking.Confirm(remainingCapacity: 0, duplicateActiveBooking: false, Now));
 
         Assert.Equal("booking.class_is_full", ex.Message);
     }
@@ -64,10 +66,10 @@ public sealed class BookingWalkInTests
     public void CancelBecauseWalkInAdmissionFailed_StillCancels_WithItsOwnReason()
     {
         var booking = WalkIn();
-        booking.Confirm(1, false);
+        booking.Confirm(1, false, Now);
         booking.ClearDomainEvents();
 
-        booking.CancelBecauseWalkInAdmissionFailed(DateTimeOffset.UtcNow);
+        booking.CancelBecauseWalkInAdmissionFailed(Now);
 
         Assert.Equal(BookingStatus.Cancelled, booking.Status);
         var cancelled = Assert.Single(booking.DomainEvents.OfType<BookingCancelled>());
@@ -78,11 +80,11 @@ public sealed class BookingWalkInTests
     public void CancelBecauseWalkInAdmissionFailed_IsIdempotent()
     {
         var booking = WalkIn();
-        booking.Confirm(1, false);
-        booking.CancelBecauseWalkInAdmissionFailed(DateTimeOffset.UtcNow);
+        booking.Confirm(1, false, Now);
+        booking.CancelBecauseWalkInAdmissionFailed(Now);
         booking.ClearDomainEvents();
 
-        booking.CancelBecauseWalkInAdmissionFailed(DateTimeOffset.UtcNow);
+        booking.CancelBecauseWalkInAdmissionFailed(Now);
 
         Assert.Empty(booking.DomainEvents.OfType<BookingCancelled>());
     }
@@ -91,10 +93,10 @@ public sealed class BookingWalkInTests
     public void CancelBecauseWalkInAdmissionFailed_LongAfterTheConfirmation_IsRefused_SoItIsNotAWindowBypass()
     {
         var booking = WalkIn();
-        booking.Confirm(1, false);
+        booking.Confirm(1, false, Now);
 
         var ex = Assert.Throws<InvalidOperationException>(() =>
-            booking.CancelBecauseWalkInAdmissionFailed(DateTimeOffset.UtcNow + BookingAggregate.WalkInRollbackWindow + TimeSpan.FromMinutes(1)));
+            booking.CancelBecauseWalkInAdmissionFailed(Now + BookingAggregate.WalkInRollbackWindow + TimeSpan.FromMinutes(1)));
 
         Assert.Equal("booking.walk_in_rollback_not_allowed", ex.Message);
         Assert.Equal(BookingStatus.Confirmed, booking.Status);
@@ -114,7 +116,7 @@ public sealed class BookingWalkInTests
     {
         var booking = BookingAggregate.Create(
             TenantId.New(), ClientId.New(), SlotId.New(), tenantSuspended: false, bookerIsSlotInstructor: false, slotStatusIsBookingOpen: true,
-            slotStartUtc: DateTimeOffset.UtcNow.AddHours(1), nowUtc: DateTimeOffset.UtcNow);
+            slotStartUtc: Now.AddHours(1), nowUtc: Now);
 
         Assert.Equal(BookingSource.SelfService, booking.Source);
         Assert.Equal(BookingSource.SelfService, Assert.Single(booking.DomainEvents.OfType<BookingCreated>()).Source);
@@ -125,10 +127,10 @@ public sealed class BookingWalkInTests
     {
         var booking = BookingAggregate.Create(
             TenantId.New(), ClientId.New(), SlotId.New(), tenantSuspended: false, bookerIsSlotInstructor: false, slotStatusIsBookingOpen: true,
-            slotStartUtc: DateTimeOffset.UtcNow.AddHours(1), nowUtc: DateTimeOffset.UtcNow);
-        booking.Confirm(1, false);
+            slotStartUtc: Now.AddHours(1), nowUtc: Now);
+        booking.Confirm(1, false, Now);
 
-        var ex = Assert.Throws<InvalidOperationException>(() => booking.CancelBecauseWalkInAdmissionFailed(DateTimeOffset.UtcNow));
+        var ex = Assert.Throws<InvalidOperationException>(() => booking.CancelBecauseWalkInAdmissionFailed(Now));
 
         Assert.Equal("booking.walk_in_rollback_not_allowed", ex.Message);
         Assert.Equal(BookingStatus.Confirmed, booking.Status);
@@ -139,6 +141,6 @@ public sealed class BookingWalkInTests
     {
         var booking = WalkIn();
 
-        Assert.Throws<InvalidOperationException>(() => booking.CancelBecauseWalkInAdmissionFailed(DateTimeOffset.UtcNow));
+        Assert.Throws<InvalidOperationException>(() => booking.CancelBecauseWalkInAdmissionFailed(Now));
     }
 }

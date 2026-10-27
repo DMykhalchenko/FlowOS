@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: Apache-2.0
 using System.Net;
 using FlowOS.Modules.Notifications.Application;
+using FlowOS.Modules.Notifications.Domain.ValueObjects;
 using Microsoft.Extensions.Options;
 using WebPush;
 
@@ -23,6 +24,10 @@ public sealed class VapidWebPushSender : IWebPushSender
 
     public async Task<WebPushOutcome> SendAsync(WebPushTarget target, WebPushPayload payload, CancellationToken cancellationToken)
     {
+        // A row stored before the registration check existed, or edited past it: it can never be sent to, so it is gone, not retried.
+        if (!PushEndpointPolicy.IsAcceptableEndpoint(target.Endpoint))
+            return WebPushOutcome.Gone;
+
         var subscription = new global::WebPush.PushSubscription(target.Endpoint, target.P256dh, target.Auth);
         var vapid = new VapidDetails(_options.Subject, _options.PublicKey, _options.PrivateKey);
         var json = System.Text.Json.JsonSerializer.Serialize(new
@@ -41,6 +46,15 @@ public sealed class VapidWebPushSender : IWebPushSender
         catch (WebPushException ex) when (ex.StatusCode is HttpStatusCode.NotFound or HttpStatusCode.Gone)
         {
             // 404 / 410 — the subscription is gone for good. The dispatcher removes the row.
+            return WebPushOutcome.Gone;
+        }
+        catch (PushEndpointRefusedException)
+        {
+            // The host resolved to a non-public address at connection time (PushConnectionGuard): refused for good, like a bad endpoint.
+            return WebPushOutcome.Gone;
+        }
+        catch (HttpRequestException ex) when (ex.InnerException is PushEndpointRefusedException)
+        {
             return WebPushOutcome.Gone;
         }
         catch (WebPushException)

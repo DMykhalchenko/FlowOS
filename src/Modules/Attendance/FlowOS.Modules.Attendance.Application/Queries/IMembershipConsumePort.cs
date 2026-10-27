@@ -13,5 +13,10 @@ public interface IMembershipConsumePort
     /// Consumes one visit from the membership for the given attendance.
     /// No-ops when membershipId is null.
     /// </summary>
-    Task ConsumeVisitAsync(TenantId tenantId, Guid membershipId, Guid attendanceId, Guid bookingId, CancellationToken cancellationToken);
+    /// <param name="classEndedAt">
+    /// #8656 — when the class the visit pays for ended. The visit is drawn against the studio day of THIS instant,
+    /// never the day the draw happens to run: the timeout seal runs 25 hours after the class, so a class held on a
+    /// membership's last valid day is always sealed on a later one.
+    /// </param>
+    Task ConsumeVisitAsync(TenantId tenantId, Guid membershipId, Guid attendanceId, Guid bookingId, DateTimeOffset classEndedAt, CancellationToken cancellationToken);
 }

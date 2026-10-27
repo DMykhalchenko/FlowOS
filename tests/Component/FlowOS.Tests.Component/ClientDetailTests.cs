@@ -181,9 +181,9 @@ public sealed class ClientDetailTests : FlowOSTestContext
             .Add(c => c.TenantId, Guid.NewGuid())
             .Add(c => c.OnMessageClick, Microsoft.AspNetCore.Components.EventCallback.Empty));
 
-        Assert.Single(cut.FindAll(".cc-plate .cc-ak-prim"));
-        Assert.Contains("FlowOS", cut.Find(".cc-plate .cc-ak-prim").TextContent);
-        cut.Find(".cc-plate .cc-ak-prim").Click();
+        Assert.Single(cut.FindAll(".cc-actions .cc-pill--primary"));
+        Assert.Contains("FlowOS", cut.Find(".cc-actions .cc-pill--primary").TextContent);
+        cut.Find(".cc-actions .cc-pill--primary").Click();
         cut.WaitForAssertion(() => Assert.Equal(1, _crmClient.InviteCalls));
 
         var linked = Guid.NewGuid();
@@ -193,7 +193,7 @@ public sealed class ClientDetailTests : FlowOSTestContext
             .Add(c => c.TenantId, Guid.NewGuid())
             .Add(c => c.OnMessageClick, Microsoft.AspNetCore.Components.EventCallback.Empty));
 
-        Assert.DoesNotContain("FlowOS", linkedCut.Find(".cc-plate .cc-ak-prim").TextContent);
+        Assert.DoesNotContain("FlowOS", linkedCut.Find(".cc-actions .cc-pill--primary").TextContent);
     }
 
     [Fact]

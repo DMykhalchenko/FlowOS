@@ -319,11 +319,14 @@ public sealed class FeedGroupPolicyTests
         Assert.True(groups.Single(g => g.Id == FeedGroupPolicy.StudioId).AllowsCreate);
         Assert.False(groups.Single(g => g.Id == FeedGroupPolicy.ClientsId).AllowsCreate);
 
-        // #6596 — «Клієнти» splits into «Активні | Усі»; the FIRST sub-view is the default, so «Активні» leads.
+        // #8286 — «Клієнти» splits into «Ходять | Нові | Зникли | Усі» by attendance; the FIRST sub-view is the default, so «Ходять» leads.
         var clients = groups.Single(g => g.Id == FeedGroupPolicy.ClientsId);
         Assert.NotNull(clients.SubViews);
         Assert.Equal(
-            [(FeedGroupPolicy.ViewActive, FeedRole.Clients), (FeedGroupPolicy.ViewAll, FeedRole.Clients)],
+            [
+                (FeedGroupPolicy.ViewWalking, FeedRole.Clients), (FeedGroupPolicy.ViewNew, FeedRole.Clients),
+                (FeedGroupPolicy.ViewGone, FeedRole.Clients), (FeedGroupPolicy.ViewAll, FeedRole.Clients),
+            ],
             clients.SubViews!.Select(v => (v.ViewId, v.Role)));
         Assert.False(groups.Single(g => g.Id == FeedGroupPolicy.PaymentsId).AllowsCreate);
         // #6955 — the plan catalogue is no longer a cell, nor the «Види» sub-view of «Абонементи»: what the studio

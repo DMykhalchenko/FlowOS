@@ -83,6 +83,7 @@ public sealed class QueuedMonobankCallback : ITenantOwned
         RequirePending();
         Status = QueuedCallbackStatus.Replayed;
         ResolvedAt = now;
+        DiscardBody();
     }
 
     // The credential never resolved again inside the replay window, or the row it pointed at is
@@ -92,6 +93,7 @@ public sealed class QueuedMonobankCallback : ITenantOwned
         RequirePending();
         Status = QueuedCallbackStatus.Expired;
         ResolvedAt = now;
+        DiscardBody();
     }
 
     // The credential DID resolve, but the stored signature no longer verifies against it — a
@@ -101,6 +103,17 @@ public sealed class QueuedMonobankCallback : ITenantOwned
         RequirePending();
         Status = QueuedCallbackStatus.VerificationFailed;
         ResolvedAt = now;
+        DiscardBody();
+    }
+
+    // #8695 / INV-PAY-021 — RequirePending makes every terminal row final, so nothing can replay it and
+    // its body (which can carry the wallet card token) has no remaining purpose. Cleared in the same
+    // transition, not by a later job: the ciphertext must not outlive the only thing it was kept for.
+    // Empty strings rather than nullable columns, so no schema change.
+    private void DiscardBody()
+    {
+        RawBodyCipherText = string.Empty;
+        XSignBase64 = string.Empty;
     }
 
     private void RequirePending()

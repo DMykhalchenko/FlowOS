@@ -445,7 +445,9 @@ the latter.
   Payments (refund obligation); Telegram (studio group announcement of a FREED SEAT, #4596 — the only
   event that says a place opened up, which is why OpenPlaceAvailable hangs here and not on any
   Scheduling event; announced only when the class was full and the seat was not offered to the queue)
-- Required Data: TenantId, BookingId, CancelledAtUtc, ReasonCode
+- Required Data: TenantId, BookingId, CancelledAtUtc, ReasonCode; `WithoutRefund` (#7474, additive, default false)
+- `ReasonCode` is a system code only (INV-BKG-008, #8669): text a person typed travels as `ReasonText` — in memory, `[JsonIgnore]`, so it is in the personal-data export and not in the outbox payload, which carries `other`.
+- `WithoutRefund = true`: the participant cancelled after the cancellation window (DEC-274 item 2). The payment is kept — the refund handler records no `RefundOwed` obligation (an order nothing ever settled is still voided) — and the seat is offered to the queue as for any cancellation. The reason code stays the participant's own.
 - Reason `walk_in_admission_failed` (#7328): the compensation for a walk-in admission whose presence mark was refused after its booking was made. It tells no one — the participant and host notifications, the waitlist offer and the studio's «a place is open» announcement all skip it; the refund handler needs no skip (no payment exists yet, so the order is simply voided). Like `class_cancelled` it is window-free; unlike it, it answers only for a fresh `Source = WalkIn` booking.
 - Reason codes with a consumer-visible meaning: `class_cancelled` (the host cancelled the class and each booking followed it, #6591) and `moved_online` (the student left a class that was moved online after they booked it, outside the participant window, #7385 / DEC-236 item 5 — the money is owed back in full like for any cancellation)
 - Tenant Requirements: TenantId required
@@ -461,6 +463,33 @@ the latter.
 - Tenant Requirements: nullable (`Booking` is `INullableTenantOwned`)
 - Idempotency Considerations: raised at most once per (participant, slot) — `Booking.OnlineJoinedAtUtc` guards the first join only, so an at-least-once redelivery and a double-tap are both no-ops; the Attendance consumer is idempotent on its own (a part that already carries `SelfAttestedAt` is left alone)
 - Narrows DEC-163 item 9 (DEC-233): entering through FlowOS is a presence evidence of the kind «self-attested»; opening a link outside FlowOS still creates none.
+
+### TrialClassClaimed
+- Classification: Domain Event
+- Description: A booking was created as a trial — free (#3249) or discounted (#3643).
+- Producer Context: Booking (raised by `Booking.Create` when `trialRequested`; `CreateForVenuelessEvent` never raises it)
+- Consumer Contexts: none registered — the claim is recorded; a trust «first touch» still seals through the attendance pipeline
+- Required Data: TenantId (nullable shape, always set today), BookingId, Subject, SlotId, OccurredAtUtc, IsDiscountedTrial (audit-only here — the field that drives billing is on `BookingConfirmed`)
+- Tenant Requirements: TenantId required today
+- Idempotency Considerations: raised once, at the request of the booking
+
+### BookingStudentNoteSet
+- Classification: Domain Event
+- Description: The student wrote, changed or cleared the note the leader of the class reads (#7675).
+- Producer Context: Booking (`Booking.SetStudentNote`)
+- Consumer Contexts: Privacy export and erasure
+- Required Data: TenantId (nullable), BookingId, Subject, SlotId, OccurredAtUtc, HasNote; the text itself is `[JsonIgnore]` — in memory only, so the personal-data export reads it and the outbox log never holds it (INV-BKG-008, INV-BKG-015)
+- Tenant Requirements: nullable (`Booking` is `INullableTenantOwned`)
+- Idempotency Considerations: setting the same text again raises nothing
+
+### BookingSubjectReassignedOnMerge
+- Classification: Domain Event
+- Description: A venue-less (`PlatformActor`-subject) booking's subject moved onto the surviving account in an operator-initiated account merge (#6092, DEC-137 §4/§6).
+- Producer Context: Booking (`Booking.MoveSubjectToActor`)
+- Consumer Contexts: none — the merge orchestrator calls the Booking step directly
+- Required Data: BookingId, SurvivorActorId, RetiredActorId, OccurredAtUtc (carries no tenant)
+- Tenant Requirements: none — a platform-actor subject
+- Idempotency Considerations: a `Client`-subject booking is never moved (`booking.subject_not_platform_actor`)
 
 ### WaitlistEntryCreated
 - Classification: Domain Event
@@ -489,15 +518,6 @@ the latter.
 - Tenant Requirements: TenantId required
 - Idempotency Considerations: promote transition applied once per waitlist entry
 
-### BookingCompleted
-- Classification: Domain Event
-- Description: Booking lifecycle completed after attendance outcome.
-- Producer Context: Booking
-- Consumer Contexts: Analytics, Gamification
-- Required Data: TenantId, BookingId, CompletedAtUtc, Outcome
-- Tenant Requirements: TenantId required
-- Idempotency Considerations: complete once per booking lifecycle
-
 ## Attendance
 
 ### AttendanceMarked
@@ -523,9 +543,9 @@ the latter.
 - Description: Entitlement usage consumed due to attendance.
 - Producer Context: Memberships (or Attendance->Memberships command result)
 - Consumer Contexts: Analytics, Notifications
-- Required Data: TenantId, MembershipId, ClientId, AttendanceId, VisitCountDelta, RemainingVisits, ConsumedAtUtc
+- Required Data: TenantId, MembershipId, AttendanceId, BookingId, RemainingVisitsAfter, OccurredAt
 - Tenant Requirements: TenantId required
-- Idempotency Considerations: dedupe key is TenantId + AttendanceId + MembershipId
+- Idempotency Considerations: dedupe key is `AttendanceId` alone — `Membership.TryConsumeVisit` returns false for an attendance it already holds, and the unique index on `attendance_id` refuses the same attendance on any membership (an attendance id is a globally unique Guid, so the key needs no tenant or membership part)
 
 ### NoShowRecorded
 - Classification: Domain Event
@@ -633,50 +653,32 @@ reference to a studio the student named — a reference, not ownership (ADR-0016
 
 ## Memberships
 
-### MembershipCreated
-- Classification: Domain Event
-- Description: Membership record created.
-- Producer Context: Memberships
-- Consumer Contexts: Payments, Analytics
-- Required Data: TenantId, MembershipId, ClientId, MembershipPlanId, CreatedAtUtc
-- Tenant Requirements: TenantId required
-- Idempotency Considerations: unique membership identity
-
 ### MembershipActivated
 - Classification: Domain Event
-- Description: Membership entitlement activated.
+- Description: A membership was issued (`Membership.Create`) and is Active. There is no separate «created» event: issuing and activating are one step, so this is the first event of every membership.
 - Producer Context: Memberships
 - Consumer Contexts: Booking, Notifications, Analytics
-- Required Data: TenantId, MembershipId, ActivatedAtUtc, ValidUntilUtc
+- Required Data: TenantId, MembershipId, ClientId, PlanName, InitialVisits, ValidFrom, ValidUntil, OccurredAt
 - Tenant Requirements: TenantId required
-- Idempotency Considerations: activation transition processed once per version
+- Idempotency Considerations: raised once, by the factory, at issue time
 
-### MembershipFrozen
+### MembershipSuspended
 - Classification: Domain Event
-- Description: Membership temporarily paused.
+- Description: An Active membership was suspended (`Membership.Suspend`); it can no longer be selected or consume visits until `Resume`. Suspending an already Suspended membership is a no-op and raises nothing.
 - Producer Context: Memberships
 - Consumer Contexts: Booking, Notifications, Analytics
-- Required Data: TenantId, MembershipId, FrozenAtUtc, FreezeUntilUtc
+- Required Data: TenantId, MembershipId, ReasonCode, OccurredAt
 - Tenant Requirements: TenantId required
-- Idempotency Considerations: freeze operation keyed by freeze interval id
+- Idempotency Considerations: raised once per Active → Suspended transition
 
-### MembershipExpired
+### MembershipResumed
 - Classification: Domain Event
-- Description: Membership validity ended.
+- Description: A suspended membership became Active again (`Membership.Resume`, #8676). Raised only on the Suspended → Active transition; resuming an Active membership is a no-op and raises nothing. The validity window is not moved and the visit balance is not touched.
 - Producer Context: Memberships
-- Consumer Contexts: Booking, Notifications, Analytics
-- Required Data: TenantId, MembershipId, ExpiredAtUtc
+- Consumer Contexts: none yet
+- Required Data: TenantId, MembershipId, OccurredAt
 - Tenant Requirements: TenantId required
-- Idempotency Considerations: expiry emitted once per lifecycle
-
-### MembershipCancelled
-- Classification: Domain Event
-- Description: Membership cancelled before natural expiry.
-- Producer Context: Memberships
-- Consumer Contexts: Booking, Payments, Notifications, Analytics
-- Required Data: TenantId, MembershipId, CancelledAtUtc, ReasonCode
-- Tenant Requirements: TenantId required
-- Idempotency Considerations: cancellation idempotent per membership
+- Idempotency Considerations: a repeated resume is a no-op, so the event is raised once per Suspended → Active transition
 
 ### MembershipPurchaseRequested
 - Classification: Domain Event

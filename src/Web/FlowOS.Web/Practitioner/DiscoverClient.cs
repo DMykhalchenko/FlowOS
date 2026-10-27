@@ -21,6 +21,10 @@ public interface IDiscoverClient
     Task<IReadOnlyList<SpaceSearchResultDto>> SearchSpacesAsync(
         IReadOnlyList<string>? disciplineNames,
         CancellationToken ct);
+
+    // #8389 — the total the catalogue switcher's «Викладачі» cell shows: every listed practitioner the page's own
+    // city filter lets through, not the window the cards have loaded so far.
+    Task<int> CountPractitionersAsync(string? locality, CancellationToken ct);
 }
 
 // Each operation resolves its handlers from a fresh DI child scope instead of constructor-injecting
@@ -91,6 +95,9 @@ public sealed class DiscoverClient : IDiscoverClient
         var handler = scope.ServiceProvider.GetRequiredService<SearchPractitionersHandler>();
         return await handler.HandleAsync(query, ct).ConfigureAwait(false);
     }
+
+    public async Task<int> CountPractitionersAsync(string? locality, CancellationToken ct)
+        => (await SearchPractitionersAsync(null, null, locality, null, int.MaxValue, ct).ConfigureAwait(false)).Count;
 
     public async Task<IReadOnlyList<SpaceSearchResultDto>> SearchSpacesAsync(
         IReadOnlyList<string>? disciplineNames,

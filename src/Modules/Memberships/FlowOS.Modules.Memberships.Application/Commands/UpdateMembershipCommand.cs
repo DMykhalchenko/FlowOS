@@ -19,15 +19,16 @@ public sealed class UpdateMembershipHandler
     private readonly IMembershipRepository _repository;
     public UpdateMembershipHandler(IMembershipRepository repository) => _repository = repository;
 
-    public async Task<MembershipDto> HandleAsync(UpdateMembershipCommand command, CancellationToken cancellationToken)
-    {
-        var membership = await _repository.FindAsync(command.MembershipId, command.TenantId, cancellationToken).ConfigureAwait(false)
-            ?? throw new InvalidOperationException("membership.not_found");
+    public Task<MembershipDto> HandleAsync(UpdateMembershipCommand command, CancellationToken cancellationToken)
+        => MembershipConflict.RunAsync(async () =>
+        {
+            var membership = await _repository.FindAsync(command.MembershipId, command.TenantId, cancellationToken).ConfigureAwait(false)
+                ?? throw new InvalidOperationException("membership.not_found");
 
-        membership.UpdateDetails(
-            command.PlanName, command.Visits, command.IsUnlimited, command.ValidFrom, command.ValidUntil);
+            membership.UpdateDetails(
+                command.PlanName, command.Visits, command.IsUnlimited, command.ValidFrom, command.ValidUntil);
 
-        await _repository.SaveChangesAsync(cancellationToken).ConfigureAwait(false);
-        return MembershipDto.From(membership);
-    }
+            await _repository.SaveChangesAsync(cancellationToken).ConfigureAwait(false);
+            return MembershipDto.From(membership);
+        });
 }

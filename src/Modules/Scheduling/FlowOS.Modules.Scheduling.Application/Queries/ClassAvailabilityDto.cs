@@ -7,4 +7,5 @@ public sealed record ClassAvailabilityDto(
     DateTimeOffset EndUtc,
     int Capacity,
     int BookedCount,
-    bool IsOpen);
+    bool IsOpen,
+    bool SlotStatusIsBookingOpen);

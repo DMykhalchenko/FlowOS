@@ -232,8 +232,14 @@
                (3) the duration, (4) the fill (the feed card's idiom: six dots + the exact ratio, or the «Заповнено»
                tag once full; #3342 — both channels always there; #6364 — once sealed it states ATTENDANCE). *@
             <div class="ev-where-tx">
+                @* #8251 (EventOwnerDraft) — a draft says so first, in the place of the status line: only its owner sees it. *@
+                @if (IsDraftClass)
+                {
+                    <p class="ev-draft-eyebrow">@Localizer["Detail.DraftEyebrow"]</p>
+                }
                 @* #6705 — «Переглянути» (#6696) sits on the title row, right-aligned top (owner review 2026-09-30). *@
-                @{ var publicViewHref = _step == Step.None ? PublicViewHref : null; }
+                @* #8251 — a draft has no public page to look at: students do not see it. *@
+                @{ var publicViewHref = _step == Step.None && !IsDraftClass ? PublicViewHref : null; }
                 @if (_what is not null || publicViewHref is not null)
                 {
                     <div class="ev-where-head">
@@ -284,6 +290,12 @@
         @if (!string.IsNullOrEmpty(_model.Description))
         {
             <p class="ev-desc">@_model.Description</p>
+        }
+
+        @* #8251 (EventOwnerDraft) — the dashed plate: booking is closed and students do not see the class. *@
+        @if (IsDraftClass && _step == Step.None)
+        {
+            <p class="ev-draft-plate" role="note">@Localizer["Detail.DraftPlate"]</p>
         }
 
         @* The PRICE-AND-PAYMENT group (revision 4) — everything the viewer pays or acts on, in ONE block under the
@@ -380,6 +392,17 @@
         @if (ShowCancelTerms)
         {
             <p class="ev-terms">@CancelTermsText</p>
+        }
+        @* #8251 (EventStudentUnpaid) — «Перенести на інше заняття» is a ROW of the body, not a key on the dock (the board's dock is «Сплатити · Скасувати запис»): a move, so it opens the reschedule step. *@
+        @if (CanRescheduleBooking)
+        {
+            <button type="button" class="ev-row-link" disabled="@_busy" @onclick="OpenRescheduleFromDock">
+                <span class="ev-row-text">
+                    <span class="ev-row-title">@Localizer["Detail.RescheduleRow"]</span>
+                    <span class="ev-row-hint">@Localizer["Detail.RescheduleRowHint"]</span>
+                </span>
+                <FlowIcon Name="chevron-right" Size="16" Decorative="true" />
+            </button>
         }
         </div>
         }
@@ -632,20 +655,58 @@
                                 <p class="ev-step-hint">@string.Format(Localizer["Detail.WalkInPay.CheckoutOpen"].Value, FlowOS.Web.Payments.AdminMoneyDisplay.Format(open.OutstandingKopecks))</p>
                                 break;
                             case { Kind: FlowOS.Web.Attendance.WalkInPaymentKind.Payable } payable:
+                                @* #8251 (AddByPhoneDone) — the sheet says «додана», what is owed, and ONE row, «Прийняти оплату ›»; the amount and the way to be paid are the next step (PayOnSite), and the dock is «Готово» alone. *@
                                 @if (_payCashRecorded)
                                 {
                                     <p class="ev-step-hint">@string.Format(Localizer["Detail.WalkInPay.PartlyPaid"].Value, FlowOS.Web.Payments.AdminMoneyDisplay.Format(payable.OutstandingKopecks))</p>
                                 }
-                                <FlowLineField Label="@Localizer["Detail.WalkInPay.Amount"]" Name="wi-amount" Type="text"
-                                               inputmode="decimal" data-money-input="true" Autocomplete="off"
-                                               @bind-Value="_payAmountText" OnValueChange="OnPayAmountChanged" />
-                                <p class="ev-step-hint">@Localizer["Detail.WalkInPay.Later"]</p>
-                                @if (!payable.HasOnlineRail)
+                                else if (!payable.CheckoutOpen)
                                 {
-                                    <p class="ev-step-hint">@Localizer["Detail.WalkInPay.NoRail"]</p>
+                                    <p class="ev-step-hint">@string.Format(Localizer["Detail.PayUnpaid"].Value, FlowOS.Web.Payments.AdminMoneyDisplay.Format(payable.OutstandingKopecks))</p>
                                 }
+                                <button type="button" class="ev-row-link" disabled="@_busy" @onclick="OpenPayMethod">
+                                    <span class="ev-row-text">
+                                        <span class="ev-row-title">@Localizer["Detail.PayAccept"]</span>
+                                        <span class="ev-row-hint">@Localizer["Detail.PayAcceptMethods"]</span>
+                                    </span>
+                                    <FlowIcon Name="chevron-right" Size="16" Decorative="true" />
+                                </button>
                                 break;
                         }
+                        break;
+                    case PhoneAddPhase.PayMethod when _payState is { Kind: FlowOS.Web.Attendance.WalkInPaymentKind.Payable } method:
+                        @* #8251 (PayOnSite) — «Прийняти оплату»: the person, the sum (editable, no reason asked) and HOW — QR monobank, the terminal on the phone, cash — as rows; the dock is «Скасувати · Далі». *@
+                        <p class="ev-step-title">@string.Format(Localizer["Detail.WalkInPay.For"].Value, _phoneAddAddedName)</p>
+                        @if (_payCashRecorded)
+                        {
+                            <p class="ev-step-hint">@string.Format(Localizer["Detail.WalkInPay.PartlyPaid"].Value, FlowOS.Web.Payments.AdminMoneyDisplay.Format(method.OutstandingKopecks))</p>
+                        }
+                        @if (method.CheckoutOpen)
+                        {
+                            <p class="ev-step-hint">@string.Format(Localizer["Detail.WalkInPay.CheckoutOpen"].Value, FlowOS.Web.Payments.AdminMoneyDisplay.Format(method.OutstandingKopecks))</p>
+                        }
+                        else
+                        {
+                            <FlowLineField Label="@Localizer["Detail.WalkInPay.Amount"]" Name="wi-amount" Type="text"
+                                           inputmode="decimal" data-money-input="true" Autocomplete="off"
+                                           @bind-Value="_payAmountText" OnValueChange="OnPayAmountChanged" />
+                            <p class="ev-step-hint">@Localizer["Detail.WalkInPay.Later"]</p>
+                        }
+                        <p class="ev-signup-label">@Localizer["Detail.PayMethod.How"]</p>
+                        <div class="ev-paymethods" role="radiogroup" aria-label="@Localizer["Detail.PayMethod.How"]">
+                            <button type="button" role="radio" class="ev-paymethod" aria-checked="@(_payMethod == PayMethod.Qr ? "true" : "false")" disabled="@(!PayMethodEnabled(PayMethod.Qr))" @onclick="() => SelectPayMethod(PayMethod.Qr)">
+                                <span class="ev-row-title">@Localizer["Detail.PayMethod.Qr"]</span>
+                                <span class="ev-row-hint">@(method.HasOnlineRail ? Localizer["Detail.PayMethod.QrHint"] : Localizer["Detail.WalkInPay.NoRail"])</span>
+                            </button>
+                            <button type="button" role="radio" class="ev-paymethod" aria-checked="@(_payMethod == PayMethod.Terminal ? "true" : "false")" disabled="@(!PayMethodEnabled(PayMethod.Terminal))" @onclick="() => SelectPayMethod(PayMethod.Terminal)">
+                                <span class="ev-row-title">@Localizer["Detail.PayMethod.Terminal"]</span>
+                                <span class="ev-row-hint">@(method.HasTerminalRail ? Localizer["Detail.PayMethod.TerminalHint"] : Localizer["Detail.PayMethod.TerminalSoon"])</span>
+                            </button>
+                            <button type="button" role="radio" class="ev-paymethod" aria-checked="@(_payMethod == PayMethod.Cash ? "true" : "false")" disabled="@(!PayMethodEnabled(PayMethod.Cash))" @onclick="() => SelectPayMethod(PayMethod.Cash)">
+                                <span class="ev-row-title">@Localizer["Detail.PayMethod.Cash"]</span>
+                                <span class="ev-row-hint">@Localizer["Detail.PayMethod.CashHint"]</span>
+                            </button>
+                        </div>
                         break;
                     case PhoneAddPhase.Qr when _payCheckout?.Checkout is { } checkout:
                         <p class="ev-phone-done" role="status">
@@ -731,7 +792,7 @@
                 }
             </div>
         }
-        else if (_canSeeSignUps && _step == Step.None)
+        else if (_canSeeSignUps && _step == Step.None && !IsDraftClass)
         {
             <div class="ev-step" role="group" aria-label="@Localizer["Detail.SignUpsStepAria"]">
                 @* #3298 — a region heading now that the list is inline, not reached by a labelled dock key:
@@ -1185,26 +1246,7 @@
     }
 </div>
 
-@* «Ще» — the actions that do not fit the three-key dock (DockKeyLimit.Cap); a sheet lists them. *@
-@if (_moreKeys is not null)
-{
-    <DockMoreSheet Keys="_moreKeys" OnClose="CloseMoreKeys" />
-}
-
 @code {
-    private IReadOnlyList<DockKey>? _moreKeys;
-
-    private void OpenMoreKeys(IReadOnlyList<DockKey> more)
-    {
-        _moreKeys = more;
-        StateHasChanged();
-    }
-
-    private void CloseMoreKeys()
-    {
-        _moreKeys = null;
-    }
-
     private int _dockToken;
     [Parameter, EditorRequired] public Guid SlotId { get; set; }
 
@@ -1383,10 +1425,17 @@ else if (payOptions.Length == 1)
     // #4344 — the one place the cancellation deadline is expressed on this surface, so the dock gate and
     // the body's explanation can never disagree about which class is still cancellable. The window comes
     // from the client (the value CancelAsync passes to CancelBookingCommand), never from a literal here.
-    // Strictly greater: at the deadline instant itself Booking.Cancel already refuses, and an inclusive
-    // bound would leave exactly the tick where the key is offered and the command declines.
+    // DEC-274 item 2 (#7474) — the window no longer closes the key: after it the cancellation is still allowed,
+    // without a refund (D26-K4), so the key is offered until the class begins and Booking.Cancel refuses only
+    // from the start onward.
+    private static DateTimeOffset CancelClockUtc => DateTimeOffset.UtcNow;
+
     private bool CanCancelBooking =>
-        _model is not null && DateTimeOffset.UtcNow < _model.StartUtc - _model.CancellationWindow;
+        _model is not null && CancelClockUtc < _model.StartUtc;
+
+    // The window has passed but the class has not begun: the same key, worded «без повернення» (D26-K4).
+    private bool CancelIsWithoutRefund =>
+        CanCancelBooking && CancelClockUtc >= _model!.StartUtc - _model.CancellationWindow;
 
     // #4344 — the cancellation terms, stated once: for a viewer who CAN book or already HOLDS a booking, on a
     // class that has not begun. «Безкоштовне скасування до {дата, HH:mm}» while CanCancelBooking's own window is
@@ -1399,7 +1448,9 @@ else if (payOptions.Length == 1)
 
     private string CancelTermsText => _model is null || !CanCancelBooking
         ? Localizer["Detail.CancelUnavailable"].Value
-        : Localizer["Detail.CancelFreeUntil", StudioTime.ToDisplay(_model.StartUtc - _model.CancellationWindow).ToString("d MMM, HH:mm")].Value;
+        : CancelIsWithoutRefund
+            ? Localizer["Detail.CancelNoRefundSince", StudioTime.ToDisplay(_model.StartUtc - _model.CancellationWindow).ToString("HH:mm")].Value
+            : Localizer["Detail.CancelFreeUntil", StudioTime.ToDisplay(_model.StartUtc - _model.CancellationWindow).ToString("d MMM, HH:mm")].Value;
 
     // #2494 — the detail has STEPS in its own body, not nested sheets. The dock morphs to the step (the
     // same mechanism it already uses for item-open), so nothing is ever rendered over the detail.
@@ -1997,28 +2048,27 @@ else if (payOptions.Length == 1)
                             Enabled: !string.IsNullOrWhiteSpace(_phoneAddCode) && (!_phoneAddNeedsName || !string.IsNullOrWhiteSpace(_phoneAddName)) && !_busy));
                         break;
                     case PhoneAddPhase.Added:
-                    {
-                        // #6362 PR 4b — «Готово» · «QR для оплати» (Primary) · «Готівкою». No «QR» without an online rail
-                        // (a key must not offer what it cannot do, #5014/#5175), and no «Готівкою» while a checkout is
-                        // open: the open attempt can still settle, and cash on top of it would over-settle the order.
-                        var payable = _payState is { Kind: FlowOS.Web.Attendance.WalkInPaymentKind.Payable };
+                        // #8251 (AddByPhoneDone) — «Готово» alone: «Назад» and «Готово» were the same exit, and the ways to be paid
+                        // (QR monobank, the terminal on the phone, cash) moved into «Прийняти оплату ›» (PayOnSite), so the dock never holds more than three.
+                        keys.Clear();
                         keys.Add(new DockKey(Localizer["Detail.PhoneAdd.Done"].Value, "check", EventCallback.Factory.Create(this, BackFromStep),
-                            payable ? DockKeyKind.Default : DockKeyKind.Primary, Enabled: !_busy));
-                        if (_payState is { Kind: FlowOS.Web.Attendance.WalkInPaymentKind.Payable, HasOnlineRail: true } rail)
-                            keys.Add(new DockKey(Localizer["Detail.WalkInPay.Qr"].Value, "payment", EventCallback.Factory.Create(this, ShowWalkInQrAsync),
-                                DockKeyKind.Primary, Enabled: !_busy && (rail.CheckoutOpen || PayAmountKopecks is not null)));
-                        // #6424 — «Термінал» only with a Connected monobank-terminal rail, and only while no
-                        // checkout is open (same guard «Готівкою» already applies — two attempts against the same
-                        // order at once is the double-charge risk both share, canon: TerminalChargeSheet).
-                        if (_payState is { Kind: FlowOS.Web.Attendance.WalkInPaymentKind.Payable, HasTerminalRail: true, CheckoutOpen: false })
-                            keys.Add(new DockKey(Localizer["Detail.WalkInPay.Terminal"].Value, "payment", EventCallback.Factory.Create(this, ShowWalkInTerminalAsync),
-                                Enabled: !_busy && PayAmountKopecks is not null));
-                        if (_payState is { Kind: FlowOS.Web.Attendance.WalkInPaymentKind.Payable, CheckoutOpen: false })
-                            keys.Add(new DockKey(Localizer["Detail.WalkInPay.Cash"].Value, "receipt", EventCallback.Factory.Create(this, RecordWalkInCashAsync),
-                                Enabled: !_busy && PayAmountKopecks is not null));
+                            DockKeyKind.Primary, Enabled: !_busy));
                         break;
-                    }
+                    case PhoneAddPhase.PayMethod:
+                        // #8251 (PayOnSite) — «Скасувати · Далі». «Скасувати» leaves the choice without acting; «Далі» runs the chosen way: QR monobank opens the checkout,
+                        // the terminal starts its charge, cash records what was received. No «QR» without an online rail and no cash or terminal while a checkout is
+                        // open (the open attempt can still settle, and a second one on the same order is the double-charge risk, #5014/#5175/#6424) — PayMethodEnabled.
+                        keys.Clear();
+                        keys.Add(new DockKey(Localizer["Detail.PayCancel"].Value, "back-arrow", EventCallback.Factory.Create(this, LeavePayMethod), Enabled: !_busy));
+                        keys.Add(new DockKey(Localizer["Detail.PayNext"].Value, "check", EventCallback.Factory.Create(this, ContinuePayAsync), DockKeyKind.Primary, Enabled: CanContinuePay));
+                        break;
                     case PhoneAddPhase.Qr:
+                        // #8251 (PayQr) — «Скасувати · Поділитися посиланням»: the checkout stays open for its 15 minutes and «Прийняти оплату ›» resumes it; the link is the one the plate carries.
+                        keys.Clear();
+                        keys.Add(new DockKey(Localizer["Detail.PayCancel"].Value, "back-arrow", EventCallback.Factory.Create(this, BackToAdded)));
+                        if (_payCheckout?.Checkout is { Provider: FlowOS.Modules.Payments.Domain.ValueObjects.PaymentProvider.Monobank, MonobankRedirectUrl: { } })
+                            keys.Add(new DockKey(Localizer["Detail.WalkInPay.Share"].Value, "share", EventCallback.Factory.Create(this, ShareWalkInLinkAsync), DockKeyKind.Primary, Enabled: !_busy));
+                        break;
                     case PhoneAddPhase.Terminal:
                         keys.Add(new DockKey(Localizer["Detail.PhoneAdd.Done"].Value, "check", EventCallback.Factory.Create(this, BackFromStep), DockKeyKind.Primary));
                         break;
@@ -2056,7 +2106,7 @@ else if (payOptions.Length == 1)
 
             _dockToken = Dock.Enter(new DockContext(
                 OnSave: EventCallback.Empty, SaveLabel: string.Empty,
-                OnClose: () => { }, CloseLabel: string.Empty, Keys: DockKeyLimit.Cap(keys, Localizer["Dock.More"].Value, OpenMoreKeys)));
+                OnClose: () => { }, CloseLabel: string.Empty, Keys: keys));
             return;
         }
 
@@ -2083,6 +2133,11 @@ else if (payOptions.Length == 1)
                 }
 
                 // #8251 (EventTeacher) — «Скасувати» is the board's third key; «Дублювати» (#6608) went inside «Змінити» (EditOverviewClone), so the dock holds Open · Змінити · Скасувати at most.
+                if (_ownsVenuelessSlot && IsDraftClass)
+                {
+                    keys.Add(new DockKey(Localizer["Detail.OpenBooking"].Value, "check", EventCallback.Factory.Create(this, OpenDraftAsync), DockKeyKind.Primary, Enabled: !_busy));
+                }
+
                 if (_ownsVenuelessSlot && CanCancelHostedClass)
                 {
                     keys.Add(new DockKey(Localizer["Detail.Cancel"].Value, "cancel", EventCallback.Factory.Create(this, OpenCancelClass), Enabled: !_busy, Role: DockRoles.ConfirmOpener));
@@ -2110,7 +2165,7 @@ else if (payOptions.Length == 1)
 
             // #7451 (D24-C4) — «Написати всім»: the ownership gate of «Змінити» (_canEdit), not withheld once the class began, and
             // absent on a cancelled one — the cancel already told the booked, and this key is not the way to say it again.
-            if (_canEdit && _model.Status != "Cancelled")
+            if (_canEdit && _model.Status != "Cancelled" && !IsDraftClass)
             {
                 keys.Add(new DockKey(Localizer["Detail.WriteToBooked"].Value, "inbox", EventCallback.Factory.Create(this, OpenWriteToBooked), Enabled: !_busy));
             }
@@ -2122,6 +2177,12 @@ else if (payOptions.Length == 1)
                 keys.Add(new DockKey(Localizer["Detail.Edit"].Value, "edit", EventCallback.Factory.Create(this, OpenEditAsync), Enabled: !_busy));
             }
 
+            // #8251 (EventOwnerDraft) — a draft's dock is «Змінити · Відкрити запис»: nothing else is offered on a class nobody can book.
+            if (_canEdit && IsDraftClass)
+            {
+                keys.Add(new DockKey(Localizer["Detail.OpenBooking"].Value, "check", EventCallback.Factory.Create(this, OpenDraftAsync), DockKeyKind.Primary, Enabled: !_busy));
+            }
+
             // #2278/#2488 — the host's roster. Host-only, never on a cancelled class, and NEVER BEFORE THE
             // CLASS HAS BEGUN: there is nothing to record about a class that has not happened, and asking
             // beforehand is the ceremony this issue removes. It stays available while the class RUNS (the
@@ -2130,14 +2191,12 @@ else if (payOptions.Length == 1)
             // ends» would have quietly taken the in-room check-in away.
             if (_canConduct && _model.Status != "Cancelled" && DateTimeOffset.UtcNow >= _model.StartUtc)
             {
-                // #6494 — a Sealed occurrence has nothing left to conduct: the key must read «Проведено»
-                // and go inactive rather than keep offering «Провести заняття», which reopened the roster
-                // for a class already sealed shut. Title carries the explanation the #5122 tooltip exists
-                // for — a permanently-disabled key with no reason reads as a bug.
-                keys.Add(_occurrenceSealed
-                    ? new DockKey(Localizer["Detail.Conducted"].Value, "attendance", EventCallback.Empty, Enabled: false,
-                        Title: Localizer["Detail.ClassFinished"].Value)
-                    : new DockKey(Localizer["Detail.Conduct"].Value, "attendance", EventCallback.Factory.Create(this, OpenConductFromDock), Enabled: !_busy));
+                // #6494 — a Sealed occurrence has nothing left to conduct, and the key must not reopen the roster of a
+                // class already sealed shut. #8251 (EventOwnerPast): it used to stay as a permanently disabled
+                // «Проведено»; the board's dock of a finished class is «Написати всім · Дублювати», so a sealed
+                // class simply has no conduct key (the marks are the «Хто прийшов» rows of the body).
+                if (!_occurrenceSealed)
+                    keys.Add(new DockKey(Localizer["Detail.Conduct"].Value, "attendance", EventCallback.Factory.Create(this, OpenConductFromDock), Enabled: !_busy));
             }
 
             // #3298 — «Хто записався» no longer has a dock key: the list auto-loads inline in the body for
@@ -2190,19 +2249,13 @@ else if (payOptions.Length == 1)
                 //
                 // #8251 (EventStudent) — the board draws «У календар · Скасувати запис»: the destructive key LAST, so it is added at the end of this block.
                 var cancelBookingKey = CanCancelBooking
-                    ? new DockKey(Localizer["Detail.CancelBooking"].Value, "cancel", EventCallback.Factory.Create(this, OpenCancelFromDock), DockKeyKind.Danger, Enabled: !_busy)
+                    ? new DockKey(Localizer[CancelIsWithoutRefund ? "Detail.CancelBookingNoRefund" : "Detail.CancelBooking"].Value, "cancel", EventCallback.Factory.Create(this, OpenCancelFromDock), DockKeyKind.Danger, Enabled: !_busy)
                     : null;
-                // #2847 — «Перенести» is a move, not a destructive key: Primary, shown only for a FUTURE
-                // booking. Cancel refuses a class that has already begun, so offering a move on a started
-                // class would offer an action the aggregate refuses (detail-sheet law: keys = the guards).
-                var offerReschedule = _model.StartUtc > DateTimeOffset.UtcNow;
+                // #2847 — «Перенести» is a move, not a destructive act, shown only for a FUTURE booking (Cancel refuses
+                // a class that has already begun, so a move on a started class would offer what the aggregate
+                // refuses — keys = the guards). #8251 (EventStudentUnpaid): it is no longer a dock key but a row of
+                // the body (CanRescheduleBooking), so the dock is Join · Сплатити · Скасувати запис — three at most.
                 var offerPay = _paymentState is { OwesPayment: true } && _model.StartUtc > DateTimeOffset.UtcNow;
-                // Join (inside the join window), Перенести, Сплатити and Скасувати запис can all be true only when the studio's cancellation window is shorter than the join window; the dock holds
-                // three and the board draws two, so the move yields (a cancel and a new booking does the same) — нет доски for «Перенести»: `EventDetail · перенесення запису`.
-                if (offerReschedule && keys.Count - 1 + 1 + (offerPay ? 1 : 0) + (cancelBookingKey is null ? 0 : 1) > DockContext.MaxKeys)
-                    offerReschedule = false;
-                if (offerReschedule)
-                    keys.Add(new DockKey(Localizer["Detail.Reschedule"].Value, "schedule", EventCallback.Factory.Create(this, OpenRescheduleFromDock), DockKeyKind.Primary, Enabled: !_busy));
 
                 // #3402 — the key this whole fix exists for: an in-app booking that still needs an online
                 // payment gets a real route back to it.
@@ -2389,7 +2442,11 @@ else if (payOptions.Length == 1)
         _model is not null
         && (_model.TenantId is null ? _ownsVenuelessSlot : _canEdit)
         && _model.Status != "Cancelled"
+        && !IsDraftClass
         && _model.StartUtc > DateTimeOffset.UtcNow;
+
+    // #8251 (EventOwnerDraft) — a draft is a class that is not published: only its owner sees it, nobody can book it and there is nobody to write to.
+    private bool IsDraftClass => _model is { Status: "Draft" };
 
     // #6608 — «Дублювати» opens the CREATE form prefilled from this class. The link carries only the source
     // id; the create page re-reads it through the same tenant/ownership-scoped query edit uses, so nothing is
@@ -2408,8 +2465,40 @@ else if (payOptions.Length == 1)
         return Task.CompletedTask;
     }
 
+    // #8251 (EventOwnerDraft) — «Відкрити запис»: the draft is opened for booking (OpenSlotForBookingCommand) and the detail re-reads, so the dock and the body say it is no longer a draft.
+    private async Task OpenDraftAsync()
+    {
+        if (_busy || _model is null || !IsDraftClass || !(_model.TenantId is null ? _ownsVenuelessSlot : _canEdit))
+            return;
+
+        _busy = true;
+        _notice = null;
+        RefreshDock();
+        StateHasChanged();
+        try
+        {
+            await Client.OpenClassAsync(_model.TenantId is { } tenantId ? new TenantId(tenantId) : null, _actor.GetValueOrDefault(), SlotId, CancellationToken.None);
+            _busy = false;
+            await LoadAsync();
+            await OnBookingChanged.InvokeAsync();
+            return;
+        }
+        catch (InvalidOperationException ex)
+        {
+            _notice = DomainErrorLocalizer.Localize(ex.Message);
+        }
+
+        _busy = false;
+        RefreshDock();
+        StateHasChanged();
+    }
+
     // #6125 — a pre-class add-participant door, the ownership + not-yet-begun gates the dock key had; OpenAddParticipantFromDock re-checks both.
-    private bool CanAddParticipant => _model is { TenantId: not null } && _canEdit && _model.StartUtc > DateTimeOffset.UtcNow;
+    private bool CanAddParticipant => _model is { TenantId: not null } && _canEdit && !IsDraftClass && _model.StartUtc > DateTimeOffset.UtcNow;
+
+    // #2847 / #8251 — the move row of a booked student: a FUTURE booking only, and only while no step owns the body.
+    private bool CanRescheduleBooking =>
+        _model is { TenantId: not null } && _myBookingId is not null && _step == Step.None && _model.StartUtc > DateTimeOffset.UtcNow;
 
     private string _hostCancelReason = string.Empty;
 
@@ -2765,7 +2854,7 @@ else if (payOptions.Length == 1)
     // ── #6362 — add a person by phone + the code they say aloud ─────────────────────────────────────
     // #6365 adds Visitor: no phone, no code, straight to Added — the same phase 3 below either way.
     // #6424 adds Terminal: the T2P in-flight state, entered from Added the same way Qr is.
-    private enum PhoneAddPhase { Phone, Code, Visitor, Added, Qr, Terminal }
+    private enum PhoneAddPhase { Phone, Code, Visitor, Added, Qr, Terminal, PayMethod }
 
     private PhoneAddPhase _phoneAddPhase;
     private Step _phoneAddReturnStep;
@@ -2980,8 +3069,80 @@ else if (payOptions.Length == 1)
             _phoneAddError = WalkInPaymentErrorMessage(_payState.ErrorCode);
         else if (_payState is { Kind: FlowOS.Web.Attendance.WalkInPaymentKind.Payable, CheckoutOpen: false })
             _payAmountText = FlowOS.Web.Payments.AdminMoneyDisplay.Format(_payState.OutstandingKopecks);
+
+        // #8251 — the roster's «Оплата» goes straight to «Прийняти оплату» (PayOnSite): the person is already on the class, so there is no «додана» sheet to read first.
+        if (_payFromRoster && _payState is { Kind: FlowOS.Web.Attendance.WalkInPaymentKind.Payable })
+            EnterPayMethod();
         RefreshDock();
         StateHasChanged();
+    }
+
+    // ── #8251 — «Прийняти оплату» (PayOnSite): the sum and HOW, then «Далі» ────────────────────────────────────
+    private enum PayMethod { None, Qr, Terminal, Cash }
+    private PayMethod _payMethod;
+
+    private void EnterPayMethod()
+    {
+        _phoneAddError = null;
+        // An open checkout can only be resumed; otherwise QR is the way when the studio has a rail, and nothing is pre-chosen when it has none (cash is never the default).
+        _payMethod = _payState is { HasOnlineRail: true } or { CheckoutOpen: true } ? PayMethod.Qr : PayMethod.None;
+        _phoneAddPhase = PhoneAddPhase.PayMethod;
+    }
+
+    private void OpenPayMethod()
+    {
+        if (_busy || _payState is not { Kind: FlowOS.Web.Attendance.WalkInPaymentKind.Payable }) return;
+        EnterPayMethod();
+        RefreshDock();
+        StateHasChanged();
+    }
+
+    private bool PayMethodEnabled(PayMethod method) => !_busy && _payState is { Kind: FlowOS.Web.Attendance.WalkInPaymentKind.Payable } state && method switch
+    {
+        PayMethod.Qr => state.HasOnlineRail,
+        // #6424 — only with a Connected monobank-terminal rail, and (like cash) not while a checkout is open: two attempts against one order at once is the double-charge risk.
+        PayMethod.Terminal => state.HasTerminalRail && !state.CheckoutOpen,
+        PayMethod.Cash => !state.CheckoutOpen,
+        _ => false,
+    };
+
+    private void SelectPayMethod(PayMethod method)
+    {
+        if (!PayMethodEnabled(method)) return;
+        _payMethod = method;
+        RefreshDock();
+    }
+
+    // An open attempt is resumed at ITS amount (no field is drawn then), so «Далі» asks for a sum only when a new attempt starts.
+    private bool CanContinuePay =>
+        PayMethodEnabled(_payMethod) && (_payMethod == PayMethod.Qr && _payState is { CheckoutOpen: true } || PayAmountKopecks is not null);
+
+    private Task ContinuePayAsync() => _payMethod switch
+    {
+        PayMethod.Qr => ShowWalkInQrAsync(),
+        PayMethod.Terminal => ShowWalkInTerminalAsync(),
+        PayMethod.Cash => RecordWalkInCashAsync(),
+        _ => Task.CompletedTask,
+    };
+
+    // «Скасувати» of the choice: from the roster's door it leaves the step like «Назад» did; after an add it returns to the «додана» sheet.
+    private Task LeavePayMethod() => _payFromRoster ? BackFromStep() : BackToAdded();
+
+    private Task BackToAdded()
+    {
+        _phoneAddPhase = PhoneAddPhase.Added;
+        _phoneAddError = null;
+        RefreshDock();
+        StateHasChanged();
+        return Task.CompletedTask;
+    }
+
+    private async Task ShareWalkInLinkAsync()
+    {
+        if (_busy || _payCheckout?.Checkout is not { MonobankRedirectUrl: { } url }) return;
+        var module = await JS.InvokeAsync<IJSObjectReference>("import", $"./js/share.js?v={FlowOS.Web.AssetVersion.Current}");
+        await using (module.ConfigureAwait(false))
+            await module.InvokeAsync<string>("shareOrCopy", url, _model?.Title ?? string.Empty);
     }
 
     // The roster's «Оплата»: the same phase 3, for a walk-in already on the class — while it runs, while it closes and
@@ -3054,6 +3215,8 @@ else if (payOptions.Length == 1)
             _payCashRecorded = true;
             if (state is { Kind: FlowOS.Web.Attendance.WalkInPaymentKind.Payable })
                 _payAmountText = FlowOS.Web.Payments.AdminMoneyDisplay.Format(state.OutstandingKopecks);
+            // #8251 — what was received is said on the «додана» sheet: «Оплачено», or what is still owed beside «Прийняти оплату ›».
+            _phoneAddPhase = PhoneAddPhase.Added;
         }
         RefreshDock();
         StateHasChanged();
@@ -3133,7 +3296,7 @@ else if (payOptions.Length == 1)
                 // shape a refused RecordWalkInCashAsync/ShowWalkInQrAsync already renders — retry is just
                 // tapping «Термінал» again (DEC-151 point 5 handles the stale-attempt replace server-side).
                 _phoneAddError = Localizer["Detail.WalkInPay.TerminalDeclined"].Value;
-                _phoneAddPhase = PhoneAddPhase.Added;
+                _phoneAddPhase = PhoneAddPhase.PayMethod;
             }
             _payTerminalCharge = null;
             RefreshDock();
@@ -3660,7 +3823,8 @@ else if (payOptions.Length == 1)
         _notice = outcome switch
         {
             CancelOutcome.Cancelled => Localizer["Detail.Cancelled"].Value,
-            CancelOutcome.WindowClosed => Localizer["Detail.CancelWindowClosed"].Value,
+            CancelOutcome.CancelledWithoutRefund => Localizer["Detail.CancelledNoRefund"].Value,
+            CancelOutcome.ClassStarted => Localizer["Detail.CancelWindowClosed"].Value,
             _ => Localizer["Detail.CancelFailed"].Value,
         };
         await LoadAsync();

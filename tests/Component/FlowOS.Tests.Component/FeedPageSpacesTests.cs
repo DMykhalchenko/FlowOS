@@ -77,7 +77,7 @@ public sealed class FeedPageSpacesTests : FlowOSTestContext
         // The standard row law (#2429): a .fd drum of .fd-item/FlowCard rows, no bespoke fd-sp-* markup.
         cut.WaitForAssertion(() => Assert.Single(cut.FindAll(".fd .fd-item")), Wait);
         Assert.Empty(cut.FindAll(".fd-sp-card"));
-        Assert.Single(cut.FindAll(".fc-open"));
+        Assert.Single(cut.FindAll(".fc-card--clickable"));
         Assert.Contains("Morning Vinyasa", cut.Markup);
         Assert.Contains("Studio A", cut.Markup);
     }
@@ -88,8 +88,8 @@ public sealed class FeedPageSpacesTests : FlowOSTestContext
         var store = new SpacesOnlyFeedStore([Item("Morning Vinyasa", "Studio A")]);
         var cut = RenderFeed(store, new FakeClaimScheduleClient());
 
-        cut.WaitForAssertion(() => Assert.Single(cut.FindAll(".fc-open")), Wait);
-        cut.Find(".fc-open").Click();
+        cut.WaitForAssertion(() => Assert.Single(cut.FindAll(".fc-card--clickable")), Wait);
+        cut.Find(".fc-card--clickable").Click();
 
         // SpaceDetail (claim), not EventDetail (booking) — an unclaimed slot has no booking next-move
         // for the practitioner being asked to teach it.
@@ -104,8 +104,8 @@ public sealed class FeedPageSpacesTests : FlowOSTestContext
         var scheduleClient = new FakeClaimScheduleClient();
         var cut = RenderFeed(store, scheduleClient);
 
-        cut.WaitForAssertion(() => Assert.Single(cut.FindAll(".fc-open")), Wait);
-        cut.Find(".fc-open").Click();
+        cut.WaitForAssertion(() => Assert.Single(cut.FindAll(".fc-card--clickable")), Wait);
+        cut.Find(".fc-card--clickable").Click();
         cut.WaitForAssertion(() => Assert.Single(cut.FindComponents<SpaceDetail>()), Wait);
 
         var dock = Services.GetRequiredService<ShellDockState>();
@@ -129,8 +129,8 @@ public sealed class FeedPageSpacesTests : FlowOSTestContext
             claimException: new InvalidOperationException("schedule.slot_already_claimed"));
         var cut = RenderFeed(store, scheduleClient);
 
-        cut.WaitForAssertion(() => Assert.Single(cut.FindAll(".fc-open")), Wait);
-        cut.Find(".fc-open").Click();
+        cut.WaitForAssertion(() => Assert.Single(cut.FindAll(".fc-card--clickable")), Wait);
+        cut.Find(".fc-card--clickable").Click();
         cut.WaitForAssertion(() => Assert.Single(cut.FindComponents<SpaceDetail>()), Wait);
 
         var dock = Services.GetRequiredService<ShellDockState>();
