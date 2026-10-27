@@ -1,6 +1,6 @@
 # Account (`/me/account`) — page spec
 
-> **#8861 / D52-N5 (owner 2026-10-27) supersedes this page's layout:** the account is the right part («я») of the one «Меню» panel — boards `DeskMenuMe` / `MenuMe` (+ `Dark`). Places are the left part; «Мій публічний профіль →» and «Налаштування» leave the account (the public page lives only in «Викладання»); `/settings` opens the panel with the right part highlighted; there is no separate account page on desktop. The text below describes what is built today and is rewritten with the code in layers 2–3 of #8861.
+> **#8861 / D52-N5 (owner 2026-10-27) supersedes this page's layout:** the account is the right part («я») of the one «Меню» panel — boards `DeskMenuOwner` (+ `Photo`, `Dark`) / `MeOwner` (+ `Photo`, `Dark`), student: `DeskMenuStudent` / `MeStudent`. Places are the left part; «Мій публічний профіль →» and «Налаштування» leave the account (the public page lives only in «Викладання»); `/settings` opens the panel with the right part highlighted; there is no separate account page on desktop. The text below describes what is built today and is rewritten with the code in layers 2–3 of #8861.
 
 > **D46 (DEC-349, owner 2026-10-13):** the header avatar leads here. The items of the old avatar menu live on this screen; «Мій публічний профіль →» is the first row. On this screen the avatar is ringed with `take` and carries `aria-current="page"`; nothing in the dock is highlighted.
 
