@@ -1395,9 +1395,6 @@ If you didn't create this account, you can ignore this message.</value>
   <data name="Settings.Row.ContentHub" xml:space="preserve">
     <value>Content Hub</value>
   </data>
-  <data name="Settings.Row.Appearance" xml:space="preserve">
-    <value>Appearance</value>
-  </data>
   <data name="Settings.Row.SignOut" xml:space="preserve">
     <value>Sign Out</value>
   </data>
