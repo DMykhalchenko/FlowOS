@@ -1,0 +1,119 @@
+// SPDX-License-Identifier: Apache-2.0
+using FlowOS.BuildingBlocks.Application.Releases;
+using FlowOS.BuildingBlocks.Domain.Platform;
+using FlowOS.BuildingBlocks.Domain.Tenancy;
+using FlowOS.Modules.Booking.Application.Commands;
+using FlowOS.Modules.Booking.Application.Queries;
+using FlowOS.Modules.Booking.Domain.Entities;
+using FlowOS.Modules.Booking.Domain.ValueObjects;
+using FlowOS.Modules.Scheduling.Domain.Entities;
+using FlowOS.Modules.Scheduling.Domain.ValueObjects;
+using FlowOS.Web.Booking;
+using NSubstitute;
+using Xunit;
+using BookingAggregate = FlowOS.Modules.Booking.Domain.Entities.Booking;
+
+namespace FlowOS.Tests.Component;
+
+// #7480 / DEC-276 — the door asks the OWNER of the slot, not whether it has a tenant. A practitioner's class in a studio's hall is
+// booked as the student's actor under the hall's tenant (no studio Client) once Release.Booking.RouteByOwner is on, and refused as
+// before while it is off; a venue-less class is unchanged; a studio's own class is never this door's.
+public sealed class ActorSlotBookerTests
+{
+    private static readonly TenantId Hall = TenantId.New();
+    private static readonly DateTimeOffset Start = new(2030, 1, 7, 10, 0, 0, TimeSpan.Zero);
+
+    private sealed class Booked
+    {
+        public List<BookingAggregate> Stored { get; } = [];
+    }
+
+    private static (ActorSlotBooker Booker, Booked Booked) Booker(bool flagOn)
+    {
+        var booked = new Booked();
+        var repo = Substitute.For<IBookingRepository>();
+        repo.ExecuteUnderSlotCapacityLockAsync(
+                Arg.Any<SlotId>(), Arg.Any<Func<CancellationToken, Task<VenuelessBookingDto>>>(), Arg.Any<CancellationToken>())
+            .Returns(ci => ci.Arg<Func<CancellationToken, Task<VenuelessBookingDto>>>()(ci.Arg<CancellationToken>()));
+        repo.HasActiveBookingForSlotByActorAsync(Arg.Any<PlatformActorId>(), Arg.Any<SlotId>(), Arg.Any<CancellationToken>())
+            .Returns(false);
+        repo.CountConfirmedForSlotsAsync(Arg.Any<IReadOnlyCollection<SlotId>>(), Arg.Any<CancellationToken>())
+            .Returns(Task.FromResult<IReadOnlyDictionary<SlotId, int>>(new Dictionary<SlotId, int>()));
+        repo.AddAsync(Arg.Do<BookingAggregate>(b => booked.Stored.Add(b)), Arg.Any<CancellationToken>()).Returns(Task.CompletedTask);
+
+        var flags = Substitute.For<IReleaseFlagGate>();
+        flags.IsEnabled(ReleaseFlags.BookingRouteByOwner).Returns(flagOn);
+
+        return (new ActorSlotBooker(
+            new CreateVenuelessBookingHandler(repo, new FixedClock()),
+            new CreateBookingForActorOnTenantSlotHandler(repo, new FixedClock()),
+            flags), booked);
+    }
+
+    private sealed class FixedClock : TimeProvider
+    {
+        public override DateTimeOffset GetUtcNow() => new(2030, 1, 5, 9, 0, 0, TimeSpan.Zero);
+    }
+
+    private static ScheduleSlot Open(ScheduleSlot slot)
+    {
+        slot.OpenBooking(nowUtc: new DateTimeOffset(2030, 1, 5, 9, 0, 0, TimeSpan.Zero));
+        return slot;
+    }
+
+    private static ScheduleSlot PractitionersClassInAHall() => Open(ScheduleSlot.CreateHistoricalFixture(
+        Hall, "Hatha", new TimeRange(Start, Start.AddHours(1)), 10, "Hatha", HallId.New(), ownedBy: SlotOwner.Practitioner(PlatformActorId.New())));
+
+    private static ScheduleSlot StudiosOwnClass() => Open(ScheduleSlot.CreateHistoricalFixture(
+        Hall, "Hatha", new TimeRange(Start, Start.AddHours(1)), 10, "Hatha", HallId.New(), ownedBy: SlotOwner.Studio(Hall)));
+
+    private static ScheduleSlot VenuelessClass() => Open(ScheduleSlot.CreateHistoricalFixture(
+        null, "Hatha", new TimeRange(Start, Start.AddHours(1)), 10, "Hatha", null, ownedBy: SlotOwner.Practitioner(PlatformActorId.New())));
+
+    [Fact]
+    public void APractitionersClassInAHall_IsBookableOnlyWhileTheFlagIsOn()
+    {
+        var slot = PractitionersClassInAHall();
+
+        Assert.False(Booker(flagOn: false).Booker.CanBook(slot));
+        Assert.True(Booker(flagOn: true).Booker.CanBook(slot));
+    }
+
+    [Fact]
+    public void AStudiosOwnClass_IsNeverThisDoors_FlagOrNot()
+    {
+        Assert.False(Booker(flagOn: true).Booker.CanBook(StudiosOwnClass()));
+        Assert.False(Booker(flagOn: false).Booker.CanBook(StudiosOwnClass()));
+    }
+
+    [Fact]
+    public void AVenuelessClass_IsBookableWhetherOrNotTheFlagIsOn()
+    {
+        Assert.True(Booker(flagOn: false).Booker.CanBook(VenuelessClass()));
+        Assert.True(Booker(flagOn: true).Booker.CanBook(VenuelessClass()));
+    }
+
+    [Fact]
+    public async Task ABookingOfAHallClass_IsTheStudentsActorUnderTheHallsTenant()
+    {
+        var (booker, booked) = Booker(flagOn: true);
+        var actor = PlatformActorId.New();
+
+        await booker.BookAsync(PractitionersClassInAHall(), actor, bookerIsSlotInstructor: false, CancellationToken.None);
+
+        var stored = Assert.Single(booked.Stored);
+        Assert.Equal(BookingSubjectKind.PlatformActor, stored.SubjectKind);
+        Assert.Equal(actor.Value, stored.SubjectId);
+        Assert.Equal(Hall, stored.TenantIdOrNull);
+    }
+
+    [Fact]
+    public async Task ABookingOfAVenuelessClass_HasNoTenant()
+    {
+        var (booker, booked) = Booker(flagOn: true);
+
+        await booker.BookAsync(VenuelessClass(), PlatformActorId.New(), bookerIsSlotInstructor: false, CancellationToken.None);
+
+        Assert.Null(Assert.Single(booked.Stored).TenantIdOrNull);
+    }
+}

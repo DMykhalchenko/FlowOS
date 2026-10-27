@@ -36,6 +36,7 @@ public static class BookingInfrastructureExtensions
         // which is what surfaced this: an endpoint test exercising the real DI container failed
         // deserializing the handler itself as the body, not with a clean "not registered" error.
         services.AddScoped<CreateVenuelessBookingHandler>();
+        services.AddScoped<CreateBookingForActorOnTenantSlotHandler>();
         services.AddScoped<CancelBookingHandler>();
         services.AddScoped<CancelBookingMovedOnlineHandler>();
         // #7675 — the student's note for the class leader: set, read (leader only), erase.
