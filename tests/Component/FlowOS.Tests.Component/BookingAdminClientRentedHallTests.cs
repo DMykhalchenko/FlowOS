@@ -53,13 +53,13 @@ public sealed class BookingAdminClientRentedHallTests
         var clientBooking = BookingAggregate.Create(
             Hall, new BookingClientId(crmClient.Id.Value), slotId, tenantSuspended: false, bookerIsSlotInstructor: false,
             slotStatusIsBookingOpen: true, slotStartUtc: Start, nowUtc: Booked);
-        clientBooking.Confirm(remainingCapacity: 5, duplicateActiveBooking: false);
+        clientBooking.Confirm(remainingCapacity: 5, duplicateActiveBooking: false, new DateTimeOffset(2026, 1, 12, 9, 0, 0, TimeSpan.Zero));
 
         var student = PlatformActorId.New();
         var actorBooking = BookingAggregate.CreateForActorOnTenantSlot(
             student, Hall, slotId, slotOwnerIsPractitioner: true, bookerIsSlotInstructor: false,
             slotStatusIsBookingOpen: true, slotStartUtc: Start, nowUtc: Booked);
-        actorBooking.Confirm(remainingCapacity: 5, duplicateActiveBooking: false);
+        actorBooking.Confirm(remainingCapacity: 5, duplicateActiveBooking: false, new DateTimeOffset(2026, 1, 12, 9, 0, 0, TimeSpan.Zero));
 
         var slots = Substitute.For<IScheduleSlotRepository>();
         slots.GetInWindowAsync(Hall, Arg.Any<DateTimeOffset>(), Arg.Any<DateTimeOffset>(), Arg.Any<CancellationToken>())

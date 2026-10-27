@@ -20,7 +20,7 @@ public sealed class StudentNoteHandlersTests
         var booking = BookingAggregate.Create(
             tenant ?? Tenant, client, slot ?? Slot, tenantSuspended: false, bookerIsSlotInstructor: false,
             slotStatusIsBookingOpen: true, slotStartUtc: DateTimeOffset.UtcNow.AddDays(1), nowUtc: DateTimeOffset.UtcNow);
-        booking.Confirm(remainingCapacity: 1, duplicateActiveBooking: false);
+        booking.Confirm(remainingCapacity: 1, duplicateActiveBooking: false, new DateTimeOffset(2026, 1, 12, 9, 0, 0, TimeSpan.Zero));
         await repo.AddAsync(booking, CancellationToken.None);
         return booking;
     }
@@ -133,7 +133,7 @@ public sealed class StudentNoteHandlersTests
             actor, SlotId.New(), bookerIsSlotInstructor: false, slotStatusIsBookingOpen: true,
             slotStartUtc: DateTimeOffset.UtcNow.AddDays(1), nowUtc: DateTimeOffset.UtcNow);
         await repo.AddAsync(booking, CancellationToken.None);
-        booking.Confirm(remainingCapacity: 1, duplicateActiveBooking: false);
+        booking.Confirm(remainingCapacity: 1, duplicateActiveBooking: false, new DateTimeOffset(2026, 1, 12, 9, 0, 0, TimeSpan.Zero));
         booking.SetStudentNote("алергія на мʼяту", DateTimeOffset.UtcNow);
 
         var cleared = await new EraseStudentNotesHandler(repo).HandleAsync(
@@ -155,7 +155,7 @@ public sealed class StudentNoteHandlersTests
             slotStatusIsBookingOpen: true, slotStartUtc: new DateTimeOffset(2030, 1, 8, 10, 0, 0, TimeSpan.Zero),
             nowUtc: new DateTimeOffset(2030, 1, 5, 10, 0, 0, TimeSpan.Zero));
         await repo.AddAsync(booking, CancellationToken.None);
-        booking.Confirm(remainingCapacity: 1, duplicateActiveBooking: false);
+        booking.Confirm(remainingCapacity: 1, duplicateActiveBooking: false, new DateTimeOffset(2026, 1, 12, 9, 0, 0, TimeSpan.Zero));
         booking.SetStudentNote("алергія на мʼяту", new DateTimeOffset(2030, 1, 5, 10, 0, 0, TimeSpan.Zero));
 
         var cleared = await new EraseStudentNotesHandler(repo).HandleAsync(

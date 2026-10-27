@@ -14,9 +14,13 @@ public sealed record MoveBookingSubjectsOnMergeCommand(Guid SurvivorAccountId, G
 public sealed class MoveBookingSubjectsOnMergeHandler
 {
     private readonly IBookingRepository _repository;
+    private readonly TimeProvider _clock;
 
-    public MoveBookingSubjectsOnMergeHandler(IBookingRepository repository) =>
+    public MoveBookingSubjectsOnMergeHandler(IBookingRepository repository, TimeProvider? clock = null)
+    {
         _repository = repository;
+        _clock = clock ?? TimeProvider.System;
+    }
 
     public async Task HandleAsync(MoveBookingSubjectsOnMergeCommand command, CancellationToken cancellationToken)
     {
@@ -26,6 +30,7 @@ public sealed class MoveBookingSubjectsOnMergeHandler
             return; // Not every merged pair has a venue-less booking to move — a no-op, not a refusal.
 
         var survivorActorId = PlatformActorId.From(command.SurvivorAccountId);
+        var now = _clock.GetUtcNow();
         foreach (var booking in bookings)
         {
             // A stale active booking for the survivor on the SAME slot the retired account also
@@ -38,7 +43,7 @@ public sealed class MoveBookingSubjectsOnMergeHandler
             if (survivorAlreadyActiveHere)
                 continue;
 
-            booking.MoveSubjectToActor(survivorActorId);
+            booking.MoveSubjectToActor(survivorActorId, now);
         }
 
         await _repository.SaveChangesAsync(cancellationToken).ConfigureAwait(false);

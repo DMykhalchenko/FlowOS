@@ -74,7 +74,7 @@ public sealed class TenantIsolationFirstSliceTests
     {
         var tenant = TenantId.New();
         var booking = Booking.Create(tenant, FlowOS.Modules.Booking.Domain.ValueObjects.ClientId.New(), BookingSlotId.New(), tenantSuspended: false, bookerIsSlotInstructor: false, slotStatusIsBookingOpen: true, slotStartUtc: DateTimeOffset.UtcNow.AddHours(1), nowUtc: DateTimeOffset.UtcNow);
-        booking.Confirm(remainingCapacity: 5, duplicateActiveBooking: false);
+        booking.Confirm(remainingCapacity: 5, duplicateActiveBooking: false, new DateTimeOffset(2026, 1, 12, 9, 0, 0, TimeSpan.Zero));
 
         Assert.Equal(tenant, booking.DomainEvents.OfType<BookingCreated>().Single().TenantId);
         Assert.Equal(tenant, booking.DomainEvents.OfType<BookingConfirmed>().Single().TenantId);
@@ -209,7 +209,7 @@ public sealed class TenantIsolationFirstSliceTests
 
         var client = Client.Create(tenant, "Ana", "Doe", "ana@example.com", gdprConsentGiven: true);
         var booking = Booking.Create(tenant, FlowOS.Modules.Booking.Domain.ValueObjects.ClientId.New(), BookingSlotId.New(), tenantSuspended: false, bookerIsSlotInstructor: false, slotStatusIsBookingOpen: true, slotStartUtc: DateTimeOffset.UtcNow.AddHours(1), nowUtc: DateTimeOffset.UtcNow);
-        booking.Confirm(remainingCapacity: 5, duplicateActiveBooking: false);
+        booking.Confirm(remainingCapacity: 5, duplicateActiveBooking: false, new DateTimeOffset(2026, 1, 12, 9, 0, 0, TimeSpan.Zero));
         var attendance = AttendanceRecord.Create(tenant, new AttendanceBookingId(booking.Id.Value), new AttendanceClientId(booking.ClientId.Value));
         attendance.MarkPresent();
         var membership = MembershipHarness.Start(tenant, initialVisits: 3);

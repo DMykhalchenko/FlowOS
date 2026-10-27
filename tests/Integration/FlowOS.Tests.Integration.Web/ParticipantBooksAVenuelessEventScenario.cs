@@ -114,7 +114,7 @@ public sealed class ParticipantBooksAVenuelessEventScenario
         var booking = FlowOS.Modules.Booking.Domain.Entities.Booking.CreateForVenuelessEvent(
             participantActor, new SlotId(slotId), bookerIsSlotInstructor: false,
             slotStatusIsBookingOpen: true, slotStart, _world.Clock.Now);
-        booking.Confirm(remainingCapacity: 5, duplicateActiveBooking: false);
+        booking.Confirm(remainingCapacity: 5, duplicateActiveBooking: false, new DateTimeOffset(2026, 1, 12, 9, 0, 0, TimeSpan.Zero));
 
         var repository = new BookingRepository(bookingDb);
         await repository.AddAsync(booking, CancellationToken.None);

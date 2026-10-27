@@ -214,7 +214,7 @@ public sealed class WaitlistEntryTests
         var (tenantId, clientId, slotId) = Ids();
         var entry = WaitlistEntry.Join(tenantId, clientId, slotId, bookerIsSlotInstructor: false, slotAtCapacity: true, duplicateWaitlistEntry: false, slotStatusIsBookingOpen: true, nextPosition: 1, slotStartUtc: DateTimeOffset.UtcNow.AddHours(1), nowUtc: DateTimeOffset.UtcNow, bookerHasActiveBooking: false);
 
-        var promoted = entry.TryPromote(membershipValid: true, BookingId.New(), DateTimeOffset.UtcNow.AddDays(1));
+        var promoted = entry.TryPromote(membershipValid: true, BookingId.New(), new DateTimeOffset(2026, 1, 12, 9, 0, 0, TimeSpan.Zero).AddDays(1), new DateTimeOffset(2026, 1, 12, 9, 0, 0, TimeSpan.Zero));
 
         Assert.True(promoted);
         Assert.Equal(WaitlistStatus.Promoted, entry.Status);
@@ -232,7 +232,7 @@ public sealed class WaitlistEntryTests
         var entry = WaitlistEntry.Join(tenantId, clientId, slotId, bookerIsSlotInstructor: false, slotAtCapacity: true, duplicateWaitlistEntry: false, slotStatusIsBookingOpen: true, nextPosition: 1, slotStartUtc: DateTimeOffset.UtcNow.AddHours(1), nowUtc: DateTimeOffset.UtcNow, bookerHasActiveBooking: false);
         var freedSeat = BookingId.New();
 
-        entry.TryPromote(membershipValid: true, freedSeat, DateTimeOffset.UtcNow.AddDays(1));
+        entry.TryPromote(membershipValid: true, freedSeat, new DateTimeOffset(2026, 1, 12, 9, 0, 0, TimeSpan.Zero).AddDays(1), new DateTimeOffset(2026, 1, 12, 9, 0, 0, TimeSpan.Zero));
 
         Assert.Equal(freedSeat, entry.PromotedForBookingId);
     }
@@ -243,7 +243,7 @@ public sealed class WaitlistEntryTests
         var (tenantId, clientId, slotId) = Ids();
         var entry = WaitlistEntry.Join(tenantId, clientId, slotId, bookerIsSlotInstructor: false, slotAtCapacity: true, duplicateWaitlistEntry: false, slotStatusIsBookingOpen: true, nextPosition: 1, slotStartUtc: DateTimeOffset.UtcNow.AddHours(1), nowUtc: DateTimeOffset.UtcNow, bookerHasActiveBooking: false);
 
-        entry.TryPromote(membershipValid: false, BookingId.New(), DateTimeOffset.UtcNow.AddDays(1));
+        entry.TryPromote(membershipValid: false, BookingId.New(), new DateTimeOffset(2026, 1, 12, 9, 0, 0, TimeSpan.Zero).AddDays(1), new DateTimeOffset(2026, 1, 12, 9, 0, 0, TimeSpan.Zero));
 
         // The seat was NOT answered — it must remain free for the next entry in the queue, and the key
         // must stay unclaimed so the unique index does not refuse that promotion.
@@ -256,7 +256,7 @@ public sealed class WaitlistEntryTests
         var (tenantId, clientId, slotId) = Ids();
         var entry = WaitlistEntry.Join(tenantId, clientId, slotId, bookerIsSlotInstructor: false, slotAtCapacity: true, duplicateWaitlistEntry: false, slotStatusIsBookingOpen: true, nextPosition: 1, slotStartUtc: DateTimeOffset.UtcNow.AddHours(1), nowUtc: DateTimeOffset.UtcNow, bookerHasActiveBooking: false);
 
-        var promoted = entry.TryPromote(membershipValid: false, BookingId.New(), DateTimeOffset.UtcNow.AddDays(1));
+        var promoted = entry.TryPromote(membershipValid: false, BookingId.New(), new DateTimeOffset(2026, 1, 12, 9, 0, 0, TimeSpan.Zero).AddDays(1), new DateTimeOffset(2026, 1, 12, 9, 0, 0, TimeSpan.Zero));
 
         Assert.False(promoted);
         Assert.Equal(WaitlistStatus.Queued, entry.Status);
@@ -268,9 +268,9 @@ public sealed class WaitlistEntryTests
     {
         var (tenantId, clientId, slotId) = Ids();
         var entry = WaitlistEntry.Join(tenantId, clientId, slotId, bookerIsSlotInstructor: false, slotAtCapacity: true, duplicateWaitlistEntry: false, slotStatusIsBookingOpen: true, nextPosition: 1, slotStartUtc: DateTimeOffset.UtcNow.AddHours(1), nowUtc: DateTimeOffset.UtcNow, bookerHasActiveBooking: false);
-        entry.TryPromote(membershipValid: true, BookingId.New(), DateTimeOffset.UtcNow.AddDays(1));
+        entry.TryPromote(membershipValid: true, BookingId.New(), new DateTimeOffset(2026, 1, 12, 9, 0, 0, TimeSpan.Zero).AddDays(1), new DateTimeOffset(2026, 1, 12, 9, 0, 0, TimeSpan.Zero));
 
-        var ex = Assert.Throws<InvalidOperationException>(() => entry.TryPromote(membershipValid: true, BookingId.New(), DateTimeOffset.UtcNow.AddDays(1)));
+        var ex = Assert.Throws<InvalidOperationException>(() => entry.TryPromote(membershipValid: true, BookingId.New(), new DateTimeOffset(2026, 1, 12, 9, 0, 0, TimeSpan.Zero).AddDays(1), new DateTimeOffset(2026, 1, 12, 9, 0, 0, TimeSpan.Zero)));
 
         Assert.Equal("booking.invalid_waitlist_transition", ex.Message);
     }
@@ -281,7 +281,7 @@ public sealed class WaitlistEntryTests
         var (tenantId, clientId, slotId) = Ids();
         var entry = WaitlistEntry.Join(tenantId, clientId, slotId, bookerIsSlotInstructor: false, slotAtCapacity: true, duplicateWaitlistEntry: false, slotStatusIsBookingOpen: true, nextPosition: 1, slotStartUtc: DateTimeOffset.UtcNow.AddHours(1), nowUtc: DateTimeOffset.UtcNow, bookerHasActiveBooking: false);
 
-        entry.Remove("client_requested");
+        entry.Remove("client_requested", new DateTimeOffset(2026, 1, 12, 9, 0, 0, TimeSpan.Zero));
 
         Assert.Equal(WaitlistStatus.Removed, entry.Status);
         Assert.Equal("client_requested", entry.RemovalReasonCode);
@@ -296,13 +296,13 @@ public sealed class WaitlistEntryTests
         var entry = WaitlistEntry.Join(tenantId, clientId, slotId, bookerIsSlotInstructor: false, slotAtCapacity: true, duplicateWaitlistEntry: false, slotStatusIsBookingOpen: true, nextPosition: 1, slotStartUtc: DateTimeOffset.UtcNow.AddHours(1), nowUtc: DateTimeOffset.UtcNow, bookerHasActiveBooking: false);
         entry.ClearDomainEvents();
 
-        entry.Remove("client_requested");
+        entry.Remove("client_requested", new DateTimeOffset(2026, 1, 12, 9, 0, 0, TimeSpan.Zero));
 
         var removed = Assert.IsType<WaitlistEntryRemoved>(Assert.Single(entry.DomainEvents));
         Assert.Equal((tenantId, entry.Id, clientId, slotId, "client_requested"), (removed.TenantId, removed.EntryId, removed.ClientId, removed.SlotId, removed.ReasonCode));
 
         entry.ClearDomainEvents();
-        Assert.Throws<InvalidOperationException>(() => entry.Remove("again"));
+        Assert.Throws<InvalidOperationException>(() => entry.Remove("again", new DateTimeOffset(2026, 1, 12, 9, 0, 0, TimeSpan.Zero)));
         Assert.Empty(entry.DomainEvents);
     }
 
@@ -311,9 +311,9 @@ public sealed class WaitlistEntryTests
     {
         var (tenantId, clientId, slotId) = Ids();
         var entry = WaitlistEntry.Join(tenantId, clientId, slotId, bookerIsSlotInstructor: false, slotAtCapacity: true, duplicateWaitlistEntry: false, slotStatusIsBookingOpen: true, nextPosition: 1, slotStartUtc: DateTimeOffset.UtcNow.AddHours(1), nowUtc: DateTimeOffset.UtcNow, bookerHasActiveBooking: false);
-        entry.TryPromote(membershipValid: true, BookingId.New(), DateTimeOffset.UtcNow.AddDays(1));
+        entry.TryPromote(membershipValid: true, BookingId.New(), new DateTimeOffset(2026, 1, 12, 9, 0, 0, TimeSpan.Zero).AddDays(1), new DateTimeOffset(2026, 1, 12, 9, 0, 0, TimeSpan.Zero));
 
-        var ex = Assert.Throws<InvalidOperationException>(() => entry.Remove("too_late"));
+        var ex = Assert.Throws<InvalidOperationException>(() => entry.Remove("too_late", new DateTimeOffset(2026, 1, 12, 9, 0, 0, TimeSpan.Zero)));
 
         Assert.Equal("booking.invalid_waitlist_transition", ex.Message);
     }
