@@ -687,6 +687,13 @@ This is a source of truth for:
 - Severity: High
 - Error Code: `act.occurrence_conflict`
 
+### INV-ACT-011
+- Context: Attendance — one part per subject (#8659, AUD-ATT-005, AUD-ATT-007)
+- Aggregate: ActOccurrence
+- Rule: A subject holds **one** part in an occurrence, in one role. `OwnPartOf` and `HostResolvePresence` read the first part of a subject, so a second part would be invisible to every later ruling and would leave the person both present and absent. Every path that adds a part for a named subject goes through one private `LayPart`, which refuses a part in a different role (`act.subject_already_holds_role`, the rule `RecordStudentPresent` already kept) and any second part for the subject (`act.part_already_exists`). The callers decide first whether a repeat is idempotent: `ExpectPart` for a subject who already holds that role's part lays nothing; `RecordPartNotFulfilled` converts a Pending part in place, does nothing on one already `NotFulfilled` (the same fact, no second `PartNotFulfilled`), and refuses one already `Present` (`act.part_already_present`) — a presence is overturned by `HostResolvePresence`, which raises `PresenceDisputed`, not by laying an absence beside it. `RecordTeacherPresent` for a teacher already ruled absent is refused by `LayPart` rather than laid a second time. A part with no subject (an unnamed role slot) is outside this rule.
+- Severity: High
+- Error Code: `act.subject_already_holds_role`, `act.part_already_exists`, `act.part_already_present`
+
 ---
 
 ## Memberships
