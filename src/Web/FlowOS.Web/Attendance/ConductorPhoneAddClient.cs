@@ -206,6 +206,9 @@ public sealed class ConductorPhoneAddClient : IConductorPhoneAddClient
     private async Task<PhoneAddConfirmResult> AttachAsBookingAsync(
         IServiceProvider sp, TenantId tenant, EventDetailDto detail, PlatformActorId person, string displayName, CancellationToken cancellationToken)
     {
+        if (await TryAttachOnActorRouteAsync(sp, tenant, detail, person, displayName, cancellationToken).ConfigureAwait(false) is { } onActorRoute)
+            return onActorRoute;
+
         var linkCommand = await sp.GetRequiredService<ILinkedClientCommandLookup>().ForAsync(tenant, person, ClientOrigin.ConductorPhone, cancellationToken).ConfigureAwait(false);
         var clientId = await sp.GetRequiredService<ResolveOrCreateLinkedClientHandler>().HandleAsync(linkCommand, cancellationToken).ConfigureAwait(false);
 
@@ -221,6 +224,35 @@ public sealed class ConductorPhoneAddClient : IConductorPhoneAddClient
             var existing = (await sp.GetRequiredService<IBookingRepository>()
                     .GetBySlotAsync(tenant, new BookingSlotId(detail.SlotId), cancellationToken).ConfigureAwait(false))
                 .FirstOrDefault(b => b.Status == BookingStatus.Confirmed && b.SubjectKind == BookingSubjectKind.Client && b.SubjectId == clientId.Value);
+            return new PhoneAddConfirmResult(PhoneAddConfirmKind.Added, displayName, AsBooking: true, AlreadyOnClass: true, BookingId: existing?.Id.Value);
+        }
+        catch (InvalidOperationException ex) when (FlowOS.BuildingBlocks.Application.Errors.DomainErrorLocalizer.IsDomainErrorCode(ex.Message))
+        {
+            return PhoneAddConfirmResult.Refused(ex.Message);
+        }
+    }
+
+    // #7480 — a practitioner's class in this studio's hall is booked for the person by the practitioner's route: the person is the booking's
+    // subject under the hall's tenant and the studio gets no CRM client. Null when the class is on the studio's own route.
+    internal static async Task<PhoneAddConfirmResult?> TryAttachOnActorRouteAsync(
+        IServiceProvider sp, TenantId tenant, EventDetailDto detail, PlatformActorId person, string displayName, CancellationToken cancellationToken)
+    {
+        var slot = await sp.GetRequiredService<IScheduleSlotRepository>()
+            .FindAsync(new ScheduleSlotId(detail.SlotId), tenant, cancellationToken).ConfigureAwait(false);
+        var booker = sp.GetRequiredService<ActorSlotBooker>();
+        if (slot is null || !booker.CanBook(slot))
+            return null;
+
+        try
+        {
+            var booking = await booker.BookAsync(slot, person, detail.InstructorActorId == person.Value, cancellationToken).ConfigureAwait(false);
+            return new PhoneAddConfirmResult(PhoneAddConfirmKind.Added, displayName, AsBooking: true, BookingId: booking.Id);
+        }
+        catch (InvalidOperationException ex) when (ex.Message == "booking.duplicate_active_booking")
+        {
+            var existing = (await sp.GetRequiredService<IBookingRepository>()
+                    .GetBySlotAsync(tenant, new BookingSlotId(detail.SlotId), cancellationToken).ConfigureAwait(false))
+                .FirstOrDefault(b => b.Status == BookingStatus.Confirmed && b.SubjectKind == BookingSubjectKind.PlatformActor && b.SubjectId == person.Value);
             return new PhoneAddConfirmResult(PhoneAddConfirmKind.Added, displayName, AsBooking: true, AlreadyOnClass: true, BookingId: existing?.Id.Value);
         }
         catch (InvalidOperationException ex) when (FlowOS.BuildingBlocks.Application.Errors.DomainErrorLocalizer.IsDomainErrorCode(ex.Message))
