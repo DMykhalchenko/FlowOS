@@ -3414,4 +3414,10 @@ Email: {Email}
   <data name="Feed.RowAction.RemindSent" xml:space="preserve">
     <value>Нагадування надіслано</value>
   </data>
+  <data name="Created.Toast" xml:space="preserve">
+    <value>Створено</value>
+  </data>
+  <data name="Created.Open" xml:space="preserve">
+    <value>Відкрити</value>
+  </data>
 </root>

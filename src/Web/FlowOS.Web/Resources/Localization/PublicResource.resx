@@ -6744,4 +6744,7 @@ The links work for 24 hours, each of them once. Nothing happens to your account 
   <data name="PractitionerPublic.SocialWrite" xml:space="preserve">
     <value>Message</value>
   </data>
+  <data name="Calendar.Created.Highlighted" xml:space="preserve">
+    <value>New class</value>
+  </data>
 </root>

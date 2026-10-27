@@ -17,6 +17,8 @@
 @inject ActiveFacetRoles FacetRoles
 @inject ShellDockState Dock
 @inject NavigationManager Nav
+@inject ShellNotices Notices
+@inject IStringLocalizer<SharedResource> Shared
 @implements IDisposable
 
 <PageTitle>@Localizer["Calendar.PageTitle"]</PageTitle>
@@ -43,6 +45,9 @@
                               AllowList="true"
                               Role="_menuRole"
                               CreateHref="@EventCreateRoute.Href(_tenantId is not null)"
+                              CreateReturnUrl="@CreatedItem.CalendarRoute"
+                              StartDate="@_startDate"
+                              HighlightId="@_createdId"
                               LoadItems="_loadItems!"
                               LoadFollowed="_loadFollowed"
                               LoadMyRequests="_loadMyRequests"
@@ -99,6 +104,11 @@
     // signal presence, not availability), so there is no calendar reload on OnBookingChanged.
     private Guid? _selectedSlot;
 
+    // #8849 / D52-C8 — the form that just created a class sends the person here with the class's date and id: the month opens on that date, the class
+    // is highlighted, and one toast offers «Відкрити». Read once, when the page is made: a later render of the same page does not repeat the toast.
+    private DateOnly? _startDate;
+    private Guid? _createdId;
+
     // #6369 — the same item-open as FeedPage.OpenItem (the spec's parity rule): a trust-closing row's id is
     // the ACT, not a slot, so EventDetail would load a slot that does not exist («event not found»). It opens
     // the closing form instead.
@@ -129,7 +139,20 @@
     // The calendar is a facet-scoped surface, so it must re-resolve when the person changes hat — and it
     // must resolve at all, since MainLayout restores the stored facet asynchronously (#2583): this page's
     // own OnParametersSetAsync routinely runs while ActiveFacetState is still null.
-    protected override void OnInitialized() => FacetRoles.Changed += OnFacetChanged;
+    protected override void OnInitialized()
+    {
+        FacetRoles.Changed += OnFacetChanged;
+        _startDate = CreatedItem.DateFrom(Nav);
+        _createdId = CreatedItem.CreatedFrom(Nav);
+        if (_createdId is { } created)
+        {
+            Notices.ShowToast(Shared["Created.Toast"].Value, Shared["Created.Open"].Value, () =>
+            {
+                _selectedSlot = created;
+                return InvokeAsync(StateHasChanged);
+            });
+        }
+    }
 
     private void OnFacetChanged() => _ = InvokeAsync(async () =>
     {

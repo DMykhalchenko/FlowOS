@@ -301,7 +301,7 @@
                             @foreach (var it in c.Items.Take(DeskRowsMax))
                             {
                                 var row = it;
-                                <button type="button" class="fcal-ev @(row.EndUtc < DateTimeOffset.UtcNow ? "fcal-ev--past" : null) @(row.CalendarRole == CalendarEventRole.Following ? "fcal-ev--following" : null)"
+                                <button type="button" class="fcal-ev @(row.EndUtc < DateTimeOffset.UtcNow ? "fcal-ev--past" : null) @(row.CalendarRole == CalendarEventRole.Following ? "fcal-ev--following" : null) @(HighlightId == row.Id ? "fcal-ev--created" : null)"
                                         @onclick="() => SelectItem(row)" @onclick:stopPropagation="true">
                                     <span class="fcal-ev-dot @RoleDotClass(row)" aria-hidden="true"></span>
                                     <time class="fcal-ev-time" datetime="@row.StartUtc.ToString("O")">@StudioTime.ToDisplay(row.StartUtc).ToString("HH:mm", CultureInfo.InvariantCulture)</time>
@@ -689,6 +689,21 @@
     [Parameter]
     public string CreateHref { get; set; } = "/admin/schedule/new";
 
+    // #8849 / D52-C8 — a person who has just created a class returns to its date: the month opens on StartDate and that day is the open panel
+    // (instead of today), and the class with HighlightId is drawn with the highlight of the board CalendarMonthCreated.
+    [Parameter]
+    public DateOnly? StartDate { get; set; }
+
+    // Where the create form sends the person back to after it publishes (the form reads ?returnUrl=). Null on a host page that has no such return.
+    [Parameter]
+    public string? CreateReturnUrl { get; set; }
+
+    private string CreateUrl(string query) =>
+        CreateReturnUrl is null ? $"{CreateHref}?{query}" : $"{CreateHref}?{query}&returnUrl={Uri.EscapeDataString(CreateReturnUrl)}";
+
+    [Parameter]
+    public Guid? HighlightId { get; set; }
+
     // #6667 — the consumer's «Запропонувати заняття» step, rendered IN the day-panel in place of its row. The
     // host owns the identity and the command; the calendar owns only when it is offered and where it shows.
     // Done(true) = sent, Done(false) = cancelled. Null → the row is not offered.
@@ -803,7 +818,7 @@
     }
 
     // «+ Заняття на {date}» of an empty day: the same event form the header's «+ Заняття» opens, on that date.
-    private void OpenCreateOn(DateOnly day) => Nav.NavigateTo($"{CreateHref}?date={day:yyyy-MM-dd}");
+    private void OpenCreateOn(DateOnly day) => Nav.NavigateTo(CreateUrl($"date={day:yyyy-MM-dd}"));
 
     // The seven days of the phone week's strip: the loaded week when it is there; while it loads or has failed, the dates of the week on screen with no classes (the strip stays, without dots).
     private IReadOnlyList<WeekDay> StripDays => _state == CalState.Loaded && _weekDays.Count > 0 ? _weekDays : BareWeekDays();
@@ -829,7 +844,7 @@
         return last < today ? null : start > today ? start : today;
     }
 
-    private void OpenCreateToday() => Nav.NavigateTo($"{CreateHref}?date={DateOnly.FromDateTime(StudioTime.Today):yyyy-MM-dd}");
+    private void OpenCreateToday() => Nav.NavigateTo(CreateUrl($"date={DateOnly.FromDateTime(StudioTime.Today):yyyy-MM-dd}"));
 
     // The first hour (from the grid's first line) of a day a class can still be started in: a past day offers none, today offers from the next hour (the domain refuses a start in the past), a later day all.
     private string CreateFromHour(DateOnly day)
@@ -850,7 +865,7 @@
         var start = day.ToDateTime(at);
         if (start < StudioTime.ToDisplay(DateTimeOffset.UtcNow).DateTime)
             return;
-        Nav.NavigateTo($"{CreateHref}?date={day:yyyy-MM-dd}&time={at.ToString("HH:mm", CultureInfo.InvariantCulture)}");
+        Nav.NavigateTo(CreateUrl($"date={day:yyyy-MM-dd}&time={at.ToString("HH:mm", CultureInfo.InvariantCulture)}"));
     });
 
     // The grid draws the whole day (00:00–24:00) and scrolls; the visible hours are the part of it that fits the frame (board DeskCalWeekHours).
@@ -1288,6 +1303,7 @@
 
     private RenderFragment DayRowOf(TItem it, bool hideEyebrow, bool mixedStudios) => __builder =>
     {
+        <div class="@(HighlightId == it.Id ? "fcal-created" : null)" aria-label="@(HighlightId == it.Id ? Localizer["Calendar.Created.Highlighted"].Value : null)">
         <CalendarDayRow Item="@it"
                         Element="@it.AccentElement"
                         HasDiscipline="@it.HasDiscipline"
@@ -1302,6 +1318,7 @@
                         ShowSource="@ShowSources"
                         Source="@it.CalendarSource"
                         OnOpen="@(() => SelectItem(it))" />
+        </div>
     };
 
     // The days that have classes: from today when the window is the current month (the board starts at «Сьогодні»), the whole month otherwise.
@@ -1494,8 +1511,9 @@
         // period='August 2026', StudioToday=2026-09-01, todayCells=1, selectedCells=0. The month
         // WINDOW is built from these fields too, so the query also fetched the wrong month.
         var today = StudioTime.Today;
-        _year = today.Year;
-        _month = today.Month;
+        var anchor = StartDate ?? DateOnly.FromDateTime(today);
+        _year = anchor.Year;
+        _month = anchor.Month;
         _weekStart = CurrentWeekStart();
     }
 
@@ -1726,7 +1744,7 @@
     private async Task SelectTodayByDefaultAsync()
     {
         if (_panelUserOpened) return;
-        var today = DateOnly.FromDateTime(StudioTime.Today);
+        var today = StartDate ?? DateOnly.FromDateTime(StudioTime.Today);
         var cell = _cells.FirstOrDefault(c => c.Date == today && c.IsCurrentMonth);
         if (cell is null)
         {
@@ -1734,7 +1752,9 @@
             return;
         }
         _panelDay = cell;
-        _panelUserOpened = false;
+        // #8849 — a person sent here for a class they have just created is shown that day's list even on a phone (where the default focus stays closed until a tap): it
+        // opens as if the day had been tapped.
+        _panelUserOpened = StartDate is not null;
         _focusPanelOnRender = false;
         await OnDayPanelOpened.InvokeAsync();
     }
@@ -2007,7 +2027,7 @@
         if (_panelDay is null) return;
         var date = _panelDay.Date;
         ClosePanel();
-        Nav.NavigateTo($"{CreateHref}?date={date:yyyy-MM-dd}");
+        Nav.NavigateTo(CreateUrl($"date={date:yyyy-MM-dd}"));
     }
 
     private void OpenPropose()
