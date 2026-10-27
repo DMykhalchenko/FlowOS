@@ -18,12 +18,13 @@ public sealed class ResumeMembershipHandler
         _clock = clock ?? TimeProvider.System;
     }
 
-    public async Task<MembershipDto> HandleAsync(ResumeMembershipCommand command, CancellationToken cancellationToken)
-    {
-        var membership = await _repository.FindAsync(command.MembershipId, command.TenantId, cancellationToken).ConfigureAwait(false)
-            ?? throw new InvalidOperationException("membership.not_found");
-        membership.Resume(_clock.GetUtcNow());
-        await _repository.SaveChangesAsync(cancellationToken).ConfigureAwait(false);
-        return MembershipDto.From(membership);
-    }
+    public Task<MembershipDto> HandleAsync(ResumeMembershipCommand command, CancellationToken cancellationToken)
+        => MembershipConflict.RunAsync(async () =>
+        {
+            var membership = await _repository.FindAsync(command.MembershipId, command.TenantId, cancellationToken).ConfigureAwait(false)
+                ?? throw new InvalidOperationException("membership.not_found");
+            membership.Resume(_clock.GetUtcNow());
+            await _repository.SaveChangesAsync(cancellationToken).ConfigureAwait(false);
+            return MembershipDto.From(membership);
+        });
 }
