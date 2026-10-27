@@ -79,6 +79,11 @@ internal sealed class WaitlistPromotionExpiryWorker : PeriodicWorker
             if (slot is null)
                 continue;
 
+            // #8668 — a cancelled (or paused, or draft) class is not a seat anyone can take: the lapsed offer is
+            // back in the queue, and offering the next person a seat of a class that will never happen is the defect.
+            if (!slot.SlotStatusIsBookingOpen)
+                continue;
+
             await promote
                 .HandleAsync(
                     new PromoteFromWaitlistCommand(
