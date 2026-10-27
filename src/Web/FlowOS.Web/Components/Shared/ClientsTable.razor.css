@@ -352,3 +352,10 @@
     white-space: nowrap;
     cursor: pointer;
 }
+
+/* #8849 / D52-C8, boards FeedClientsCreated / DeskFeedClientsCreated: the person just added — a take bar on the left and a take tint, no card, no depth. */
+.ct-row--created,
+.cp-row--created {
+    box-shadow: inset 3px 0 0 var(--take);
+    background: color-mix(in srgb, var(--take) 16%, transparent);
+}

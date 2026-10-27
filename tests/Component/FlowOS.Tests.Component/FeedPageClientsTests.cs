@@ -42,7 +42,7 @@ public sealed class FeedPageClientsTests : FlowOSTestContext
     }
 
     private IRenderedComponent<CascadingValue<Task<AuthenticationState>>> RenderFeed(
-        ClientDto client, bool deepLinked = false, string? query = null, bool segments = false)
+        ClientDto client, bool deepLinked = false, string? query = null, bool segments = false, bool created = false)
     {
         Services.AddScoped<IActiveFeedStore>(_ => new ClientsOnlyFeedStore([Item(client)], segments));
         Services.AddSingleton<IFeedAssistProvider>(new NullFeedAssistProvider());
@@ -53,6 +53,8 @@ public sealed class FeedPageClientsTests : FlowOSTestContext
         // navigated here rather than by the test body.
         if (deepLinked)
             Services.GetRequiredService<NavigationManager>().NavigateTo($"/me/feed?client={client.Id}");
+        else if (created)
+            Services.GetRequiredService<NavigationManager>().NavigateTo($"/me/feed?group=clients&created={client.Id}");
         else if (query is not null)
             Services.GetRequiredService<NavigationManager>().NavigateTo($"/me/feed?q={Uri.EscapeDataString(query)}");
 
@@ -82,6 +84,24 @@ public sealed class FeedPageClientsTests : FlowOSTestContext
         cut.WaitForAssertion(() => Assert.Equal(
             cut.FindAll(".me-clients-segments .fgb-tab")[3].TextContent, cut.Find(".me-clients-segments .fgb-tab--active").TextContent));
         Assert.Equal("1", cut.FindAll(".me-clients-segments .fgb-tab")[3].QuerySelector(".fgb-count")!.TextContent.Trim());
+    }
+
+    // D52-C8 (#8849, boards FeedClientsCreated / DeskFeedClientsCreated): a form returns to the roster naming the person it just added; that row is drawn highlighted, no other is.
+    [Fact]
+    public void ThePersonJustAdded_IsHighlighted()
+    {
+        var cut = RenderFeed(Client("Дарія", "Коваль"), created: true);
+
+        cut.WaitForAssertion(() => Assert.Single(cut.FindAll(".ct-row--created")));
+    }
+
+    [Fact]
+    public void ARosterWithNoNamedPerson_HasNoHighlight()
+    {
+        var cut = RenderFeed(Client("Дарія", "Коваль"));
+
+        cut.WaitForAssertion(() => Assert.Single(cut.FindAll(".ct-row")));
+        Assert.Empty(cut.FindAll(".ct-row--created"));
     }
 
     [Fact]

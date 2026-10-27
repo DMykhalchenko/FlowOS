@@ -872,7 +872,7 @@
                                         <span class="fd-day-word">@dayWord</span><span class="fd-day-date">@dayDate</span>
                                     </div>
                                 }
-                                <div class="fd-item" role="listitem" data-fd-now="@(item.Order.OrderId == _nowItemId ? "true" : null)">
+                                <div class="fd-item @(item.Order.OrderId == CreatedId ? "fd-item--created" : null)" role="listitem" data-fd-now="@(item.Order.OrderId == _nowItemId ? "true" : null)">
                                     <FlowCard Item="@item" OnOpen="@(() => OpenOrder(item))" BeltManaged="true" HideEyebrow="@HideEyebrow" HideStudio="@ClassRowHideStudio" />
                                 </div>
                             }
@@ -922,7 +922,7 @@
                                         <span class="fd-day-word">@dayWord</span><span class="fd-day-date">@dayDate</span>
                                     </div>
                                 }
-                                <div class="fd-item" role="listitem" data-fd-now="@(item.Membership.MembershipId == _nowItemId ? "true" : null)">
+                                <div class="fd-item @(item.Membership.MembershipId == CreatedId ? "fd-item--created" : null)" role="listitem" data-fd-now="@(item.Membership.MembershipId == _nowItemId ? "true" : null)">
                                     <FlowCard Item="@item" OnOpen="@(() => OpenMembership(item))" BeltManaged="true" HideEyebrow="@HideEyebrow" HideStudio="@ClassRowHideStudio" />
                                 </div>
                             }
@@ -1082,7 +1082,7 @@
                     else
                     {
                         @* Owner 2026-10-22 (#8286 step 1, board DeskStudents): the table of «Учні» across the column; only the columns that have data. The row opens the client's card as before. *@
-                        <ClientsTable Items="rows" OnOpen="OpenClient" ShowOrigin="showOrigin" ShowVisits="showVisits" ShowMembership="showMembership"
+                        <ClientsTable Items="rows" OnOpen="OpenClient" CreatedId="CreatedId" ShowOrigin="showOrigin" ShowVisits="showVisits" ShowMembership="showMembership"
                                       OnMessage="MessageFromRow" ShowLongAbsent="@(SegmentOfActiveView is null && string.IsNullOrWhiteSpace(_query) && !ClientsNarrowed)"
                                       SegmentLabel="@(_cell is { HasSubViews: true } labelled && SegmentOfActiveView is not null ? ClientSegmentTabs(labelled).FirstOrDefault(tab => tab.Id == _active?.ViewId)?.Label : null)" />
                     }
@@ -1635,11 +1635,20 @@
     public Guid? RequestedItem { get; set; }
 
     // #8849 / D52-C8 — a create form returns to the cell it began in with the item it made: that row is drawn highlighted and one toast offers it. Only the cells whose
-    // forms have a board for this state read it (today «Оренда»); the others ignore it.
+    // forms have a board for this state read it («Оренда», «Учні», «Абонементи», «Замовлення»); the others ignore it.
     [SupplyParameterFromQuery(Name = CreatedItem.CreatedKey)]
     public Guid? CreatedId { get; set; }
 
     private Guid? _createdOffered;
+
+    private static bool IsCreatedItem(IEventFeedItem item, Guid created) => item switch
+    {
+        HostLeaseFeedItem lease => lease.Lease.Id == created,
+        ClientFeedItem client => client.Client.Id == created,
+        MembershipFeedItem membership => membership.Membership.MembershipId == created,
+        OrderFeedItem order => order.Order.OrderId == created,
+        _ => false,
+    };
 
     private void OfferCreated()
     {
@@ -1649,10 +1658,23 @@
         _createdOffered = created;
         Notices.ShowToast(Shared["Created.Toast"].Value, Shared["Created.Open"].Value, () =>
         {
-            if (_items.OfType<HostLeaseFeedItem>().FirstOrDefault(l => l.Lease.Id == created) is { } lease)
+            switch (_items.FirstOrDefault(i => IsCreatedItem(i, created)))
             {
-                ClearSelection();
-                OpenHostLease(lease);
+                case HostLeaseFeedItem lease:
+                    ClearSelection();
+                    OpenHostLease(lease);
+                    break;
+                case ClientFeedItem client:
+                    OpenClient(client);
+                    break;
+                case MembershipFeedItem membership:
+                    ClearSelection();
+                    OpenMembership(membership);
+                    break;
+                case OrderFeedItem order:
+                    ClearSelection();
+                    OpenOrder(order);
+                    break;
             }
 
             return InvokeAsync(StateHasChanged);
