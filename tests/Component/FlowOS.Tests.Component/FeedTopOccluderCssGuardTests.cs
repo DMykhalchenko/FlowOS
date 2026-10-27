@@ -4,7 +4,7 @@ using Xunit;
 namespace FlowOS.Tests.Component;
 
 // #2959 — the pinned feed-top plates are sticky OCCLUDERS over the scrolling drum (FeedPage /
-// SettingsShell make .fr sticky + --paper-1; FeedPage pins .ftb below it). A `mask` on the
+// SettingsShell make .fr sticky + --paper-1; the plate FeedPage used to pin below it is gone, #8171). A `mask` on the
 // background-carrying plate itself fades that opaque background at the edges, so the rows scrolling
 // underneath — client avatars, the row :hover highlight — bleed THROUGH the band at the sides
 // (#2936/#2940 made .fr opaque but left this mask on, so the bleed survived). The band background must
@@ -45,7 +45,6 @@ public sealed class FeedTopOccluderCssGuardTests
     // (no mask, above) AND a gradient that reaches the page tone (here).
     [Theory]
     [InlineData("FlowRing.razor.css", @"\.fr\s*\{")]
-    [InlineData("FlowFeedToolbar.razor.css", @"\.ftb\s*\{")]
     public void Plate_DissolvesIntoThePageTone_ViaAnOpaqueGradient(string file, string selector)
     {
         var body = Rule(ReadCss(file), selector);
@@ -76,13 +75,6 @@ public sealed class FeedTopOccluderCssGuardTests
         return Rule(ReadCssAt(path), @"\.(me-shell|ss)\s*::deep\s*\.fr\s*\{");
     }
 
-    [Fact]
-    public void SearchPlate_HasNoMask_SoItOccludesSolidly()
-    {
-        var body = Rule(ReadFlowFeedToolbarCss(), @"\.ftb\s*\{");
-        Assert.DoesNotContain("mask", body);
-    }
-
     private static string Rule(string css, string selectorPattern)
     {
         var m = Regex.Match(css, selectorPattern + @"(?<body>[^}]*)\}");
@@ -91,7 +83,6 @@ public sealed class FeedTopOccluderCssGuardTests
     }
 
     private static string ReadFlowRingCss() => ReadCss("FlowRing.razor.css");
-    private static string ReadFlowFeedToolbarCss() => ReadCss("FlowFeedToolbar.razor.css");
 
     private static string ReadCss(string fileName) => ReadCssAt(Path.Combine("Components", "Shared", fileName));
 
