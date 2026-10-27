@@ -8,8 +8,8 @@ using FlowOS.Modules.Leasing.Domain.Rentals;
 namespace FlowOS.Modules.Leasing.Application.Commands;
 
 // The rentable-halls quota (#7342, DEC-221 item 3). Platform states the LIMIT (IPlanQuotaQuery) and counts nothing; Leasing owns
-// what is counted — the studio's halls that are for rent — and compares. A hall is for rent when the terms that apply to it say so:
-// its own row if it has one, otherwise the studio's default row. Pure over snapshots, so a change can be asked about BEFORE it is
+// what is counted — the studio's halls that are for rent — and compares. A hall is for rent when ITS OWN row says so (DEC-381): the studio's
+// row carries the rules and never makes a hall rentable, so a hall without a row of its own is not for rent. Pure over snapshots, so a change can be asked about BEFORE it is
 // made (the guard on SetRentalTerms) and the same arithmetic answers «is this hall within the quota» when a request comes in.
 internal static class RentableHallQuota
 {
@@ -20,18 +20,14 @@ internal static class RentableHallQuota
 
     // The rentable halls, the OLDEST HALL first (DEC-362 B-3): the order the DIRECTORY gives, which is by the hall's creation time and so does not
     // move on a rename. «The hall in use for months» keeps its place however recently the studio turned it on, and a hall created yesterday does
-    // not displace it. A hall with its own row follows it; one without follows the default row. A hall created under a rentable default row is
-    // rentable at once and never passes SetRentalTerms, so the settings screen can show it as rentable while the first-`limit` rule gives it no
-    // requests: the guard on requests and confirmations is what holds the limit.
+    // not displace it. Only a hall's OWN row can make it rentable (DEC-381): the studio's row carries the rules and is never counted, so a hall made on
+    // any path without terms is not for rent and cannot slip past SetRentalTerms into the count.
     public static List<Guid> RentableHalls(IReadOnlyList<Guid> halls, IReadOnlyList<Row> rows)
     {
         var byHall = rows.Where(r => r.HallId is not null).ToDictionary(r => r.HallId!.Value);
-        var fallback = rows.Where(r => r.HallId is null).Cast<Row?>().FirstOrDefault();
 
         return halls
-            .Select(h => (Hall: h, Row: byHall.TryGetValue(h, out var own) ? own : fallback))
-            .Where(x => x.Row is { IsRentable: true })
-            .Select(x => x.Hall)
+            .Where(h => byHall.TryGetValue(h, out var own) && own.IsRentable)
             .ToList();
     }
 

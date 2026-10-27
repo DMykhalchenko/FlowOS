@@ -107,7 +107,7 @@ public sealed class PremisesSpaceCreator : IPremisesSpaceCreator
 
         string? firstFailure = null;
 
-        var termsSaved = await Part(() => _terms.SaveAsync(tenantId, request.Terms with { HallId = hallId.Value }, cancellationToken), tenantId);
+        var termsSaved = await Part(() => StudioRentalTerms.SaveForHallAsync(_terms, tenantId, hallId.Value, request.Terms, cancellationToken), tenantId);
 
         return firstFailure is null
             ? new PremisesSpaceResult(PremisesSpaceOutcome.Created, null, hallId.Value)

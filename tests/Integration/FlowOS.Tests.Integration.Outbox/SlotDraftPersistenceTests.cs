@@ -47,6 +47,8 @@ public sealed class SlotDraftPersistenceTests : IClassFixture<OutboxFixture>
     // A plan with no online classes at all (limit 0): the old «online is Pro-only» for a test that wants nothing online to open.
     private sealed class NoOnlineClasses : FlowOS.BuildingBlocks.Application.Entitlements.IPlanQuotaQuery
     {
+        public int? NewStudioLimit(FlowOS.BuildingBlocks.Application.Entitlements.QuotaKind kind) => 0;
+
         public Task<int?> LimitAsync(TenantId tenant, FlowOS.BuildingBlocks.Application.Entitlements.QuotaKind kind, CancellationToken cancellationToken) => Task.FromResult<int?>(0);
         public Task<int?> LimitAsync(FlowOS.BuildingBlocks.Domain.Platform.PlatformActorId actor, FlowOS.BuildingBlocks.Application.Entitlements.QuotaKind kind, CancellationToken cancellationToken) => Task.FromResult<int?>(0);
     }

@@ -110,15 +110,18 @@ internal sealed class DigestDispatchWorker : PeriodicWorker
         MarkNotificationFailedHandler markFailed,
         MarkNotificationUndeliverableHandler markUndeliverable,
         ILogger logger,
-        CancellationToken cancellationToken)
+        CancellationToken cancellationToken,
+        TimeProvider? clock = null)
     {
+        var now = (clock ?? TimeProvider.System).GetUtcNow();
+
         if (address is null)
         {
             // #6412 — same rule as the per-item worker: no address is expected, not a failure.
             logger.LogInformation(
                 "Digest for {RecipientRef} is undeliverable: recipient_has_no_email ({Count} items)",
                 items[0].RecipientRef, items.Count);
-            await MarkAllUndeliverableAsync(items, "recipient_has_no_email", markUndeliverable, cancellationToken)
+            await MarkAllUndeliverableAsync(items, "recipient_has_no_email", markUndeliverable, now, cancellationToken)
                 .ConfigureAwait(false);
             return;
         }
@@ -130,11 +133,10 @@ internal sealed class DigestDispatchWorker : PeriodicWorker
         {
             ok = await sender.SendAsync(new EmailMessage(address, subject, composedBody, html), cancellationToken).ConfigureAwait(false);
         }
-        catch (InvalidOperationException ex)
+        catch (Exception ex) when (DispatchFailure.IsPermanentRefusal(ex))
         {
-            // #4133 — the sender throws only for PERMANENT failures (a malformed address, a mailbox the
-            // server refuses), carrying the reason as a dot-namespaced key. Retrying those is a loop that
-            // never ends — and here it was a loop with nothing to end it at all: the throw escaped before
+            // #4133 — the sender throws a dot-namespaced key only for PERMANENT failures (a malformed address, a mailbox the
+            // server refuses). Retrying those is a loop that never ends — and here it was a loop with nothing to end it at all: the throw escaped before
             // either mark ran, so every row stayed Requested, the due-query re-selected them on the very
             // next tick, and RetryCount (which only MarkFailed increments) never moved. One failed send
             // and one LogError per tick, forever. The per-item worker has caught this since it was
@@ -145,7 +147,20 @@ internal sealed class DigestDispatchWorker : PeriodicWorker
             logger.LogInformation(
                 "Digest for {RecipientRef} failed: {FailureCode} ({Count} items)",
                 items[0].RecipientRef, ex.Message, items.Count);
-            await MarkAllFailedAsync(items, ex.Message, willRetry: false, markFailed, cancellationToken).ConfigureAwait(false);
+            await MarkAllFailedAsync(items, ex.Message, willRetry: _ => false, markFailed, now, cancellationToken).ConfigureAwait(false);
+            return;
+        }
+        catch (Exception ex) when (!cancellationToken.IsCancellationRequested)
+        {
+            // AUD-NOTI-019 — the same hole #4133 closed for one exception type: anything else the sender throws (an unreachable
+            // host surfacing as something other than SmtpException) escaped before either mark ran. Recorded per row with the
+            // channel's own ceiling, so RetryCount reaches it instead of the tick-level catch retrying forever.
+            logger.LogWarning(ex,
+                "Digest for {RecipientRef} failed: {FailureCode} ({Count} items)",
+                items[0].RecipientRef, DispatchFailure.CodeOf(ex), items.Count);
+            await MarkAllFailedAsync(
+                items, DispatchFailure.CodeOf(ex), EmailDeliveryRetry.WillRetryAfterFailure, markFailed, now, cancellationToken)
+                .ConfigureAwait(false);
             return;
         }
 
@@ -154,7 +169,7 @@ internal sealed class DigestDispatchWorker : PeriodicWorker
             if (ok)
             {
                 await markSent.HandleAsync(new MarkNotificationSentCommand(
-                    n.Id, n.TenantIdOrNull, $"{n.Id}:digest", ProviderMessageId: $"digest:{n.TenantIdOrNull}", DateTimeOffset.UtcNow),
+                    n.Id, n.TenantIdOrNull, $"{n.Id}:digest", ProviderMessageId: $"digest:{n.TenantIdOrNull}", now),
                     cancellationToken).ConfigureAwait(false);
                 continue;
             }
@@ -166,7 +181,7 @@ internal sealed class DigestDispatchWorker : PeriodicWorker
             logger.LogInformation(
                 "Digest notification {NotificationId} failed: smtp_transient (willRetry={WillRetry})", n.Id, willRetry);
             await markFailed.HandleAsync(new MarkNotificationFailedCommand(
-                n.Id, n.TenantIdOrNull, $"{n.Id}:digest", "smtp_transient", DateTimeOffset.UtcNow,
+                n.Id, n.TenantIdOrNull, FailureAttemptKey(n), "smtp_transient", now,
                 WillRetry: willRetry),
                 cancellationToken).ConfigureAwait(false);
         }
@@ -206,23 +221,28 @@ internal sealed class DigestDispatchWorker : PeriodicWorker
         return (subject, composedBody, html);
     }
 
+    // AUD-NOTI-019 — MarkFailed is idempotent per attempt key, so a key shared by every attempt (`{id}:digest`) made the second
+    // failure a no-op: RetryCount stuck at 1 and a digest row could never reach the ceiling. Sent and Undeliverable are terminal,
+    // so they keep the single key.
+    private static string FailureAttemptKey(NotificationRequest n) => $"{n.Id}:digest:{n.RetryCount + 1}";
+
     private static async Task MarkAllFailedAsync(
-        IReadOnlyList<NotificationRequest> items, string code, bool willRetry,
-        MarkNotificationFailedHandler markFailed, CancellationToken cancellationToken)
+        IReadOnlyList<NotificationRequest> items, string code, Func<NotificationRequest, bool> willRetry,
+        MarkNotificationFailedHandler markFailed, DateTimeOffset now, CancellationToken cancellationToken)
     {
         foreach (var n in items)
             await markFailed.HandleAsync(new MarkNotificationFailedCommand(
-                n.Id, n.TenantIdOrNull, $"{n.Id}:digest", code, DateTimeOffset.UtcNow, willRetry),
+                n.Id, n.TenantIdOrNull, FailureAttemptKey(n), code, now, willRetry(n)),
                 cancellationToken).ConfigureAwait(false);
     }
 
     private static async Task MarkAllUndeliverableAsync(
         IReadOnlyList<NotificationRequest> items, string code,
-        MarkNotificationUndeliverableHandler markUndeliverable, CancellationToken cancellationToken)
+        MarkNotificationUndeliverableHandler markUndeliverable, DateTimeOffset now, CancellationToken cancellationToken)
     {
         foreach (var n in items)
             await markUndeliverable.HandleAsync(new MarkNotificationUndeliverableCommand(
-                n.Id, n.TenantIdOrNull, $"{n.Id}:digest", code, DateTimeOffset.UtcNow),
+                n.Id, n.TenantIdOrNull, $"{n.Id}:digest", code, now),
                 cancellationToken).ConfigureAwait(false);
     }
 

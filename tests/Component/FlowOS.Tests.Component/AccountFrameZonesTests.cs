@@ -36,6 +36,7 @@ public sealed class AccountFrameZonesTests : FlowOSTestContext
     [InlineData("/account/tenant-unavailable?state=setup-incomplete")]
     public void TenantUnavailable_DrawsNoIcon_AndKeepsTitleBodyPrimaryAndSignOut(string url)
     {
+        Services.AddSingleton<Microsoft.AspNetCore.Components.Authorization.AuthenticationStateProvider>(new SignedInOwner());
         Services.GetRequiredService<NavigationManager>().NavigateTo($"http://localhost{url}");
 
         var cut = Render<TenantUnavailablePage>();

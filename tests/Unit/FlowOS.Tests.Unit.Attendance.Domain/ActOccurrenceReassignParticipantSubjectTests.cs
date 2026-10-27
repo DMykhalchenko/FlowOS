@@ -52,6 +52,24 @@ public sealed class ActOccurrenceReassignParticipantSubjectTests
         Assert.Equal(survivor, studentPart.RecordedBy);
     }
 
+    // #8661 — RecordedBy is its own axis: a second host who holds no part here still laid a student's part.
+    [Fact]
+    public void Merge_MovesRecordedBy_EvenWhenTheRetiredAccountHoldsNoPartHere()
+    {
+        var host = ASubject();
+        var secondHost = ASubject();
+        var occ = ActOccurrence.OpenOnSchedule(ATenant(), ASlot(), host, new DateTimeOffset(2026, 10, 26, 18, 0, 0, TimeSpan.Zero));
+        var student = ASubject();
+        occ.RecordStudentPresent(student, recordedBy: secondHost, CommitKind.WalkIn);
+        var survivor = ASubject();
+
+        occ.ReassignParticipantSubject(secondHost, survivor);
+
+        var studentPart = Assert.Single(occ.Parts, p => p.Role == ActRole.Student);
+        Assert.Equal(student, studentPart.Subject);
+        Assert.Equal(survivor, studentPart.RecordedBy);
+    }
+
     [Fact]
     public void ReassignParticipantSubject_WhenRetiredSubjectHoldsNoPart_IsANoOp()
     {

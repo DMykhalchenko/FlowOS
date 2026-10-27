@@ -16,7 +16,7 @@ public sealed class BookingStudentNoteTests
         var booking = BookingAggregate.Create(
             TenantId.New(), ClientId.New(), SlotId.New(), tenantSuspended: false, bookerIsSlotInstructor: false,
             slotStatusIsBookingOpen: true, slotStartUtc: DateTimeOffset.UtcNow.AddDays(1), nowUtc: DateTimeOffset.UtcNow);
-        booking.Confirm(remainingCapacity: 1, duplicateActiveBooking: false);
+        booking.Confirm(remainingCapacity: 1, duplicateActiveBooking: false, new DateTimeOffset(2026, 1, 12, 9, 0, 0, TimeSpan.Zero));
         booking.ClearDomainEvents();
         return booking;
     }

@@ -48,6 +48,10 @@ public interface IPublicStudioDirectoryClient
     // ordinal-ignore-case and the first-seen casing is what gets displayed.
     Task<IReadOnlyList<string>> GetListableLocalitiesAsync(CancellationToken cancellationToken);
 
+    // #8389 — the total the catalogue switcher's «Простори» cell shows: every listable studio in the locality (all of
+    // them when null), by the same predicate GetListableStudiosAsync applies, so the number and the list cannot differ.
+    Task<int> CountListableStudiosAsync(string? addressLocality, CancellationToken cancellationToken);
+
     // #3888 — tenant ids for the practitioner-side location join (DiscoverClient): a practitioner has
     // no location of its own, only a Tenant it collaborates with, so the catalog's location filter
     // resolves to "which listable tenants sit in this locality" before it can resolve to "which
@@ -127,6 +131,9 @@ public sealed class PublicStudioDirectoryClient : IPublicStudioDirectoryClient
 
         return (listable.Select(t => new StudioDirectoryListItemDto(t.Name, t.Slug, t.AddressLocality, t.LogoRef, t.Id.Value)).ToList(), hasMore);
     }
+
+    public async Task<int> CountListableStudiosAsync(string? addressLocality, CancellationToken cancellationToken)
+        => (await GetAllListableTenantsAsync(addressLocality, cancellationToken).ConfigureAwait(false)).Count;
 
     // #3888 — unpaged, same shape as GetAllListableStudiosAsync: the option list a filter offers must
     // never itself be truncated by a candidate window, or a real locality could silently fail to appear.

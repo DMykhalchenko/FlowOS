@@ -363,8 +363,8 @@
 
 /* The list owns depth + the single centred focus line. Cards render with BeltManaged=true, so FlowCard
    emits no fc-depth/fc-focus of its own — only fd-depth's opacity + fd-line mark the «зараз» row. Its
-   base row hairline is still suppressed here so the list's fd-line is the sole separator. */
-.fd ::deep .fc-card::after { display: none; }
+   base row hairline (its bottom border) is still suppressed here so the list's fd-line is the sole separator. */
+.fd ::deep .fc-card { border-bottom: 0; }
 
 /* #4047 — HOVER is the second trigger for the SAME lit line, not a second line. #3997 lit
    `.fc-card::after` on hover, but the rule above hides that pseudo-element on every FlowCard in
@@ -436,18 +436,6 @@
     /* #5947 — the divider holds the same static mark as the rows. Left at 1 it would reproduce the
        exact inversion this branch's readers cannot scroll away from. */
     .fd-day { animation: none; opacity: .68; }
-    /* #6100 — the ambient field's own animation (fc-nebula-belt, FlowCard.razor.css) is driven by
-       animation-timeline: view(), which this branch does not support by definition, so it already does
-       not run; hold the same two endpoints statically so the field keeps the focus/recede distinction
-       fd-depth/fd-line hold here rather than freezing at whatever keyframe percentage it last computed.
-       `.fd:not(.fd--stream)` is load-bearing, not decoration: the compiled specificity of the
-       data-fd-now rule below and .fd--stream's own flat-field rule (further down this file) are an
-       EXACT TIE once Blazor's ::deep scoping is applied, so without this extra ancestor qualifier the
-       two rules would resolve by source order alone — fragile, and in the prefers-reduced-motion branch
-       below it resolved the WRONG way (caught in review, #6100). Scoping to :not(.fd--stream) here
-       settles it structurally instead of by which rule happens to be declared later. */
-    .fd:not(.fd--stream) .fd-item ::deep .fc-nebula { animation: none; opacity: .12; transform: scaleX(.35); }
-    .fd:not(.fd--stream) .fd-item[data-fd-now] ::deep .fc-nebula { opacity: .80; transform: scaleX(.98); }
 }
 
 /* #3334 — the client/student LIVING STREAM. A flat, even-weight list: no «зараз» foreshortening, no lit
@@ -463,10 +451,6 @@
    Receding it here would be the inversion turned inside out: furniture quieter than a list that is
    deliberately all one weight. */
 .fd--stream .fd-day { animation: none; transform: none; opacity: 1; }
-/* #6100 — same reasoning as #5947, one row down: a stream has no «зараз» to focus toward, so the
-   ambient field must not ride fc-nebula-belt into a fake pulse of attention nothing in this facet
-   asked for. One flat field weight — the component's own pre-#6100 constant — not the belt's peak. */
-.fd--stream .fd-item ::deep .fc-nebula { animation: none; opacity: .6; transform: none; }
 /* FlowOS#4238: flagged against the higher-specificity `.fd-item:has(.fc-card--clickable:active)::after`
    above (L330, width:86%) — real property overlap (width/background/box-shadow/opacity all shared),
    but accounted for: L377 below (`.fd--stream .fd-item:has(.fc-card--clickable:active)::after { width:
@@ -596,15 +580,6 @@
     .fd-item[data-fd-now] { opacity: 1; }
     /* #5947 — see the @supports branch: the divider takes the rows' static mark here too. */
     .fd-day { animation: none; transform: none; opacity: .68; }
-    /* #6100 — same reasoning as the @supports-not branch above, INCLUDING the :not(.fd--stream) guard:
-       FlowCard.razor.css already drops the fc-nebula-belt animation under this same media query, so
-       hold the same static endpoints here rather than leaving the field silently frozen mid-ladder —
-       and without the guard, this data-fd-now rule ties the stream's own flat-field rule (further down
-       this file) on specificity and wins on source order alone, lighting a stream's «зараз» row with
-       the focus-peak field under reduced motion (caught in review, #6100 — the exact "fake pulse of
-       attention" the stream rule's own comment says must never happen). */
-    .fd:not(.fd--stream) .fd-item ::deep .fc-nebula { opacity: .12; transform: scaleX(.35); }
-    .fd:not(.fd--stream) .fd-item[data-fd-now] ::deep .fc-nebula { opacity: .80; transform: scaleX(.98); }
 }
 
 /* «Учні» relationship feed (#2417) — rows are standard FlowCard/.fd-item, same as every other
@@ -757,4 +732,50 @@ details.fd-ns-welcomed > .fd-ns { margin-top: 4px; }
     .me-shell:has(.fmd-detail-open) ::deep .fmd {
         display: contents;
     }
+}
+
+/* «Учні», board DeskStudents (#8286 7c): the segments are text tabs under the title from 1024 px — the active one in ink with a 2px olive line, the others quiet,
+   the count a muted tabular number after the label. Below 1024 px the strip is not drawn and the same axis is the filter's «Вид»; from 1024 px the filter's «Вид» is not drawn. */
+.me-shell ::deep .me-clients-segments {
+    display: none;
+}
+
+@media (min-width: 1024px) {
+    .me-shell ::deep .me-clients-segments {
+        display: flex;
+        justify-content: flex-start;
+        gap: 14px;
+        height: auto;
+        margin: 18px 0 0;
+        padding: 0 22px;
+        border-bottom: 1px solid var(--line-1);
+    }
+
+    .me-shell ::deep .me-clients-segments .fgb-tab {
+        padding: 0 0 10px;
+        margin-bottom: -1px;
+        border-radius: 0;
+        border-bottom: 2px solid transparent;
+        font-size: 15px;
+        font-weight: 600;
+    }
+
+    .me-shell ::deep .me-clients-segments .fgb-tab--active {
+        border-bottom-color: var(--cta-fill);
+        font-family: var(--sans);
+        font-size: 15px;
+        font-weight: 700;
+        line-height: 1.2;
+    }
+
+    .me-shell ::deep .me-clients-segments .fgb-count {
+        font: 500 15px/1.2 var(--num);
+        font-variant-numeric: tabular-nums;
+        color: var(--sumi-2);
+    }
+}
+
+/* The segments are the strip from 1024 px and the three numerals below it, so the filter's «Вид» is a third face of the same axis at every width: it is not drawn on this cell (#8286 layer 8). */
+.me-feed--clients ::deep .ff-slot:has([data-category="view"]) {
+    display: none;
 }

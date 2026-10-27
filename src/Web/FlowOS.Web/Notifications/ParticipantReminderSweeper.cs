@@ -1,5 +1,6 @@
 // SPDX-License-Identifier: Apache-2.0
 using FlowOS.BuildingBlocks.Domain.Online;
+using FlowOS.BuildingBlocks.Domain.Platform;
 using FlowOS.BuildingBlocks.Application.Errors;
 using FlowOS.BuildingBlocks.Domain.Tenancy;
 using FlowOS.Modules.Booking.Application.Queries;
@@ -15,6 +16,7 @@ using FlowOS.Web.Localization;
 using FlowOS.Web.Scheduling;
 using Microsoft.Extensions.Localization;
 using Microsoft.Extensions.Logging;
+using BookingSubjectKind = FlowOS.Modules.Booking.Domain.ValueObjects.BookingSubjectKind;
 using BookingAggregate = FlowOS.Modules.Booking.Domain.Entities.Booking;
 using BookingSlotId = FlowOS.Modules.Booking.Domain.ValueObjects.SlotId;
 
@@ -140,9 +142,13 @@ internal sealed class ParticipantReminderSweeper
             .GetBySlotAsync(tenantId, new BookingSlotId(slot.Id.Value), cancellationToken)
             .ConfigureAwait(false);
 
-        var confirmed = bookings.Where(b => b.Status == BookingStatus.Confirmed).ToList();
-        if (confirmed.Count == 0)
+        var allConfirmed = bookings.Where(b => b.Status == BookingStatus.Confirmed).ToList();
+        if (allConfirmed.Count == 0)
             return 0;
+
+        // #7480 — a practitioner's class in a rented hall is booked by the student's PlatformActor under this
+        // tenant: no studio Client exists for them (booking.ClientId throws), and the reminder goes to the actor.
+        var confirmed = allConfirmed.Where(b => b.SubjectKind == BookingSubjectKind.Client).ToList();
 
         // #2506-shaped batch lookup: N confirmed bookings on one slot would otherwise cost N FindAsync
         // calls on a circuit-scoped DbContext — GetByIdsAsync resolves the whole set in one round-trip.
@@ -164,13 +170,21 @@ internal sealed class ParticipantReminderSweeper
         };
 
         var sent = 0;
+        foreach (var booking in allConfirmed.Where(b => b.SubjectKind == BookingSubjectKind.PlatformActor))
+        {
+            sent += await RemindOneAsync(
+                tenantId, booking, booking.Subject.Id, null, stage, parameters, cancellationToken).ConfigureAwait(false);
+        }
+
         foreach (var booking in confirmed)
         {
             var crmClientId = new FlowOS.Modules.CRM.Domain.ValueObjects.ClientId(booking.ClientId.Value);
             if (!clientById.TryGetValue(crmClientId, out var client) || client.IsErased)
                 continue;
 
-            sent += await RemindOneAsync(tenantId, booking, client, stage, parameters, cancellationToken).ConfigureAwait(false);
+            sent += await RemindOneAsync(
+                tenantId, booking, client.LinkedActorId?.Value, client.Id.Value, stage, parameters, cancellationToken)
+                .ConfigureAwait(false);
         }
 
         return sent;
@@ -193,18 +207,19 @@ internal sealed class ParticipantReminderSweeper
     private async Task<int> RemindOneAsync(
         TenantId tenantId,
         BookingAggregate booking,
-        Client client,
+        Guid? linkedActorId,
+        Guid? clientId,
         string stage,
         IReadOnlyDictionary<string, string> parameters,
         CancellationToken cancellationToken)
     {
-        var channels = client.LinkedActorId is { } actorId
-            ? await _reachability.FilterAsync(PreferredChannels, tenantId, actorId, cancellationToken).ConfigureAwait(false)
+        var channels = linkedActorId is { } actorId
+            ? await _reachability.FilterAsync(PreferredChannels, tenantId, new PlatformActorId(actorId), cancellationToken).ConfigureAwait(false)
             : [NotificationChannel.Email];
 
-        var recipientRef = client.LinkedActorId is { } linkedActorId
-            ? RecipientRef.ForActor(linkedActorId.Value).ToString()
-            : RecipientRef.ForClient(client.Id.Value).ToString();
+        var recipientRef = linkedActorId is { } actor
+            ? RecipientRef.ForActor(actor).ToString()
+            : RecipientRef.ForClient(clientId!.Value).ToString();
 
         var correlationKey = $"{booking.Id.Value}:{stage}";
 

@@ -28,31 +28,35 @@ internal sealed class ClientsFeedSource
     private readonly IStringLocalizer<PublicResource> _localizer;
     private readonly IPersonAvatarClient _personAvatar;
     private readonly IClientVisitsClient _visits;
+    private readonly IClientMembershipsClient _memberships;
+    private readonly IClientAwaitingPaymentClient _awaiting;
+    private readonly TimeProvider _time;
     private readonly ILogger<ClientsFeedSource> _logger;
 
     public ClientsFeedSource(
         ICrmAdminClient crm, IStringLocalizer<PublicResource> localizer, IPersonAvatarClient personAvatar,
-        IClientVisitsClient visits, ILogger<ClientsFeedSource> logger)
+        IClientVisitsClient visits, IClientMembershipsClient memberships, IClientAwaitingPaymentClient awaiting, TimeProvider time, ILogger<ClientsFeedSource> logger)
     {
         _crm = crm;
         _localizer = localizer;
         _personAvatar = personAvatar;
         _visits = visits;
+        _memberships = memberships;
+        _awaiting = awaiting;
+        _time = time;
         _logger = logger;
     }
 
+    // #8286 step 5 — the sub-tabs of «Учні» count the WHOLE roster («Ходять 64 · Нові 9 · Зникли 5 · Усі 142»), so the
+    // cell no longer reads a window of joiners: the window the feed asks for is ignored, and every client of the
+    // space is read once. The page narrows by sub-tab; a deactivated or blocked client is a row under «Усі» and
+    // carries its state, as it always did.
     public async Task<IReadOnlyList<IEventFeedItem>> GetAsync(
-        TenantId tenantId, DateTimeOffset from, DateTimeOffset to, CancellationToken cancellationToken, bool activeOnly = false)
+        TenantId tenantId, DateTimeOffset from, DateTimeOffset to, CancellationToken cancellationToken)
     {
-        var joined = await _crm
-            .GetJoinedInWindowAsync(tenantId, from, to, cancellationToken).ConfigureAwait(false);
-
-        // #6596 — filtered after the window's one bounded read (see the feed spec, «Клієнти»): a year of a
-        // studio's clients is small next to what the read already returns, and the read's signature stays
-        // one for every implementer. ClientDto.Status is the enum's ToString(), like the row's context line.
-        var clients = activeOnly
-            ? [.. joined.Where(c => c.Status == nameof(FlowOS.Modules.CRM.Domain.ValueObjects.ClientStatus.Active))]
-            : joined;
+        var now = _time.GetUtcNow();
+        var clients = await _crm
+            .GetJoinedInWindowAsync(tenantId, DateTimeOffset.UnixEpoch, now.AddDays(1), cancellationToken).ConfigureAwait(false);
 
         // #5698 — `Client.Erase` nulls LinkedActorId along with the name/contact fields, so an erased
         // client already falls out of this filter on its own; no separate IsErased check is needed here.
@@ -63,14 +67,22 @@ internal sealed class ClientsFeedSource
             .ConfigureAwait(false);
 
         var visits = await GetVisitsAsync(tenantId, clients, cancellationToken).ConfigureAwait(false);
+        var memberships = await GetMembershipsAsync(tenantId, clients, cancellationToken).ConfigureAwait(false);
+        var awaiting = await GetAwaitingAsync(tenantId, clients, cancellationToken).ConfigureAwait(false);
 
         return clients
             .Select(c => (IEventFeedItem)new ClientFeedItem(
                 c, DisplayName(c), ContextLine(c),
                 c.LinkedActorId is { } actorId && faces.TryGetValue(actorId, out var face) ? face : null,
-                visits.TryGetValue(c.Id, out var summary) ? summary : null))
+                SummaryOf(visits, c.Id), ClientSegments.Of(SummaryOf(visits, c.Id), now),
+                memberships.TryGetValue(c.Id, out var membership) ? membership : null,
+                c.RelationshipStartedAt >= now - ClientSegments.Threshold,
+                awaiting.TryGetValue(c.Id, out var owes) ? owes : null))
             .ToList();
     }
+
+    private static ClientVisitSummary? SummaryOf(IReadOnlyDictionary<Guid, ClientVisitSummary> visits, Guid clientId) =>
+        visits.TryGetValue(clientId, out var summary) ? summary : null;
 
     // #8286 — the visits are decoration on a roster that is already read. The cell's own safety net turns ANY
     // exception into an EMPTY cell, which here would read as «no clients» — the same calm wrong answer #2168 found —
@@ -86,6 +98,36 @@ internal sealed class ClientsFeedSource
         {
             _logger.LogWarning(ex, "The visits of the clients of tenant {TenantId} could not be read; the list is drawn without them", tenantId);
             return new Dictionary<Guid, ClientVisitSummary>();
+        }
+    }
+
+    // The same safety net as the visits: a failed membership read drops the membership line and the state word, never the people.
+    private async Task<IReadOnlyDictionary<Guid, ClientMembershipSummary>> GetMembershipsAsync(
+        TenantId tenantId, IReadOnlyList<Modules.CRM.Application.Queries.ClientDto> clients, CancellationToken cancellationToken)
+    {
+        try
+        {
+            return await _memberships.GetSummariesAsync(tenantId, clients, cancellationToken).ConfigureAwait(false);
+        }
+        catch (Exception ex) when (ex is not OperationCanceledException)
+        {
+            _logger.LogWarning(ex, "The memberships of the clients of tenant {TenantId} could not be read; the list is drawn without them", tenantId);
+            return new Dictionary<Guid, ClientMembershipSummary>();
+        }
+    }
+
+    // The same safety net: a failed payments read drops «чекає N ₴», never the people — and never invents a sum.
+    private async Task<IReadOnlyDictionary<Guid, ClientAwaitingPayment>> GetAwaitingAsync(
+        TenantId tenantId, IReadOnlyList<Modules.CRM.Application.Queries.ClientDto> clients, CancellationToken cancellationToken)
+    {
+        try
+        {
+            return await _awaiting.GetAsync(tenantId, clients, cancellationToken).ConfigureAwait(false);
+        }
+        catch (Exception ex) when (ex is not OperationCanceledException)
+        {
+            _logger.LogWarning(ex, "What the clients of tenant {TenantId} still owe could not be read; the list is drawn without it", tenantId);
+            return new Dictionary<Guid, ClientAwaitingPayment>();
         }
     }
 

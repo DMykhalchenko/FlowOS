@@ -64,7 +64,7 @@ public sealed class PaymentReminderRequestedHandlerTests
             tenantSuspended: false, bookerIsSlotInstructor: false, slotStatusIsBookingOpen: true,
             slotStartUtc: Now.AddDays(2), nowUtc: Now);
         if (confirmed)
-            booking.Confirm(remainingCapacity: 5, duplicateActiveBooking: false);
+            booking.Confirm(remainingCapacity: 5, duplicateActiveBooking: false, Now);
         if (cancelled)
             booking.Cancel(Now, Now.AddDays(2), TimeSpan.FromHours(24), "client_request");
         bookings.FindAsync(Arg.Any<BookingBookingId>(), Arg.Any<TenantId>(), Arg.Any<CancellationToken>()).Returns(booking);

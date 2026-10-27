@@ -46,8 +46,8 @@ public sealed class PushSubscriptionTests
 
     [Theory]
     [InlineData("", "p", "a")]
-    [InlineData("https://e", "", "a")]
-    [InlineData("https://e", "p", "")]
+    [InlineData("https://push.example/e", "", "a")]
+    [InlineData("https://push.example/e", "p", "")]
     public void Register_RefusesAMissingTransportField(string endpoint, string p256, string auth)
         => Assert.Throws<System.ArgumentException>(() => PushSubscription.Register(Actor, endpoint, p256, auth, null, Now));
 
@@ -58,5 +58,5 @@ public sealed class PushSubscriptionTests
 
     [Fact]
     public void Register_BlankDeviceBecomesNull()
-        => Assert.Null(PushSubscription.Register(Actor, "https://e", "p", "a", "  ", Now).Device);
+        => Assert.Null(PushSubscription.Register(Actor, "https://push.example/e", "p", "a", "  ", Now).Device);
 }

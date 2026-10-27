@@ -2,6 +2,9 @@ using System.IO.Compression;
 using System.Text;
 using System.Text.Json;
 using FlowOS.Modules.Conversations.Application.Queries;
+using FlowOS.Modules.CRM.Application.Queries;
+using FlowOS.Modules.CRM.Domain.Aggregates;
+using FlowOS.Modules.CRM.Infrastructure.Persistence;
 using FlowOS.Modules.Conversations.Infrastructure.Persistence;
 using FlowOS.BuildingBlocks.Domain.Platform;
 using FlowOS.BuildingBlocks.Domain.Privacy;
@@ -32,7 +35,11 @@ public sealed class DataExportPackageAssemblerTests : IClassFixture<OutboxFixtur
         .UseNpgsql(_db.ConnectionString).Options);
 
     private DataExportPackageAssembler Assembler(OutboxDbContext log, IAccountProfileSource? account = null) =>
-        new(log, new ExportTrustHistoryHandler(new NoTrustLedger()), Conversations(), account ?? new NoAccount(), TimeProvider.System);
+        new(log, new ExportTrustHistoryHandler(new NoTrustLedger()), Conversations(), ClientNotes(), account ?? new NoAccount(), TimeProvider.System);
+
+    // #7465 — the export reads each space's private note about the person, straight from CRM.
+    private ExportClientNotesHandler ClientNotes() => new(new ClientRepository(
+        new CrmDbContext(new DbContextOptionsBuilder<CrmDbContext>().UseNpgsql(_db.ConnectionString).Options)));
 
     // #7845 — the export reads Conversations too; a person with none gets no conversations entry.
     private ExportConversationsHandler Conversations() => new(
@@ -226,6 +233,65 @@ public sealed class DataExportPackageAssemblerTests : IClassFixture<OutboxFixtur
         Assert.Contains("Привіт, {{name}}!", body, StringComparison.Ordinal);
         Assert.DoesNotContain("Чуже вітання", body, StringComparison.Ordinal);
         Assert.DoesNotContain("Шаблон простору", body, StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public async Task Archive_CarriesThePrivateNoteOfEverySpaceHoldingOneAboutThePerson_AndNobodyElses()
+    {
+        await using var log = Log();
+        var subject = PlatformActorId.New();
+        var stranger = PlatformActorId.New();
+        var studio = new TenantId(Guid.NewGuid());
+        var otherStudio = new TenantId(Guid.NewGuid());
+
+        var atStudio = Client.CreateLinked(studio, subject, "nina@example.com");
+        atStudio.SetNote("Студія 1: боїться висоти");
+        var atOther = Client.CreateLinked(otherStudio, subject, "nina@example.com");
+        atOther.SetNote("Студія 2: приходить зранку");
+        var noNote = Client.CreateLinked(new TenantId(Guid.NewGuid()), subject, "nina@example.com");
+        var theirs = Client.CreateLinked(studio, stranger, "oleh@example.com");
+        theirs.SetNote("чужа нотатка");
+
+        await using (var crm = new CrmDbContext(new DbContextOptionsBuilder<CrmDbContext>().UseNpgsql(_db.ConnectionString).Options))
+        {
+            crm.Clients.AddRange(atStudio, atOther, noNote, theirs);
+            await crm.SaveChangesAsync();
+        }
+
+        var entries = Read(await Assembler(log).AssembleAsync(subject, CancellationToken.None));
+
+        Assert.Contains("crm.client_notes.json", entries.Keys);
+        var rows = JsonDocument.Parse(entries["crm.client_notes.json"]).RootElement.EnumerateArray().ToList();
+        Assert.Equal(2, rows.Count);
+        Assert.Equal(
+            new[] { atStudio.TenantId.Value, atOther.TenantId.Value }.OrderBy(x => x).ToArray(),
+            rows.Select(r => r.GetProperty("space_id").GetGuid()).OrderBy(x => x).ToArray());
+
+        var everything = string.Join("\n", entries.Values);
+        Assert.Contains("Студія 1: боїться висоти", everything, StringComparison.Ordinal);
+        Assert.Contains("Студія 2: приходить зранку", everything, StringComparison.Ordinal);
+        Assert.DoesNotContain("чужа нотатка", everything, StringComparison.Ordinal);
+        Assert.Contains("\"crm.client_notes\"", entries["manifest.json"], StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public async Task ErasedClient_LeavesNoNoteInTheArchive()
+    {
+        await using var log = Log();
+        var subject = PlatformActorId.New();
+        var client = Client.CreateLinked(new TenantId(Guid.NewGuid()), subject, "nina@example.com");
+        client.SetNote("не для архіву після стирання");
+        client.Erase(new DateTimeOffset(2026, 10, 26, 12, 0, 0, TimeSpan.Zero));
+
+        await using (var crm = new CrmDbContext(new DbContextOptionsBuilder<CrmDbContext>().UseNpgsql(_db.ConnectionString).Options))
+        {
+            crm.Clients.Add(client);
+            await crm.SaveChangesAsync();
+        }
+
+        var entries = Read(await Assembler(log).AssembleAsync(subject, CancellationToken.None));
+
+        Assert.DoesNotContain("crm.client_notes.json", entries.Keys);
     }
 
     private static Dictionary<string, string> Read(byte[] archive)

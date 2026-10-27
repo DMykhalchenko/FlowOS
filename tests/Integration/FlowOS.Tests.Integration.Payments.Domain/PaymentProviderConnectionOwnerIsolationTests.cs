@@ -169,7 +169,7 @@ public sealed class PaymentProviderConnectionOwnerIsolationTests(SharedPostgresC
     // rather than a model-declared one (EF cannot index complex-property members), which makes it exactly
     // the kind of constraint that can silently fail to exist — so it is asserted against a real database.
     [Fact]
-    public async Task ASecondConnectionForTheSameOwnerAndProvider_IsRefusedByTheDatabase()
+    public async Task ASecondConnectionForTheSameOwnerAndProvider_IsRefusedByTheDatabaseAsAlreadyConnected()
     {
         await using (var ctx = new PaymentsDbContext(Options()))
             await ctx.Database.MigrateAsync();
@@ -192,7 +192,10 @@ public sealed class PaymentProviderConnectionOwnerIsolationTests(SharedPostgresC
             await repo.AddAsync(PaymentProviderConnection.Connect(
                 owner, PaymentProvider.Monobank, new ProviderCredential("second"), null, userId, now), CancellationToken.None);
 
-            await Assert.ThrowsAnyAsync<DbUpdateException>(() => repo.SaveChangesAsync(CancellationToken.None));
+            var ex = await Assert.ThrowsAsync<InvalidOperationException>(() => repo.SaveChangesAsync(CancellationToken.None));
+
+            Assert.Equal("payment.provider_already_connected", ex.Message);
+            Assert.IsType<DbUpdateException>(ex.InnerException);
         }
     }
 

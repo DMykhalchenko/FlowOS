@@ -13,9 +13,13 @@ public sealed record CancelBookingsForCancelledSlotCommand(SlotId SlotId);
 public sealed class CancelBookingsForCancelledSlotHandler
 {
     private readonly IBookingRepository _repository;
+    private readonly TimeProvider _clock;
 
-    public CancelBookingsForCancelledSlotHandler(IBookingRepository repository)
-        => _repository = repository;
+    public CancelBookingsForCancelledSlotHandler(IBookingRepository repository, TimeProvider? clock = null)
+    {
+        _repository = repository;
+        _clock = clock ?? TimeProvider.System;
+    }
 
     public async Task<int> HandleAsync(
         CancelBookingsForCancelledSlotCommand command,
@@ -28,7 +32,7 @@ public sealed class CancelBookingsForCancelledSlotHandler
             return 0;
         }
 
-        var now = DateTimeOffset.UtcNow;
+        var now = _clock.GetUtcNow();
         foreach (var booking in active)
         {
             booking.CancelBecauseClassCancelled(now);

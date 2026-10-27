@@ -131,44 +131,51 @@ internal sealed class TrustReflectionFeedSource
         var seen = new HashSet<Guid>();
 
         var myClients = await clients.GetByLinkedActorAcrossTenantsAsync(actorId, CancellationToken.None).ConfigureAwait(false);
+        var myBookings = new List<FlowOS.Modules.Booking.Domain.Entities.Booking>();
         foreach (var client in myClients)
         {
             // Booking keys clients by its OWN ClientId value type (a Guid wrapper distinct from CRM's) — the
             // two never join except through the shared Guid, so the id crosses the boundary as a value.
-            var myBookings = await bookings
+            myBookings.AddRange(await bookings
                 .GetByClientAcrossTenantsAsync(new BookingClientId(client.Id.Value), CancellationToken.None)
+                .ConfigureAwait(false));
+        }
+
+        // #7480 — a class a practitioner gave in a rented hall is booked by the person's own PlatformActor under the
+        // tenant of the place. A venue-less booking has no tenant to look the occurrence up by, so it stays out.
+        myBookings.AddRange((await bookings.FindByActorSubjectAsync(actorId, CancellationToken.None).ConfigureAwait(false))
+            .Where(b => b.TenantIdOrNull is not null));
+
+        foreach (var booking in myBookings)
+        {
+            if (booking.Status != BookingStatus.Confirmed)
+                continue;
+
+            var occurrence = await occurrences
+                .FindBySlotAsync(new SlotId(booking.SlotId.Value), booking.TenantId, CancellationToken.None)
                 .ConfigureAwait(false);
-            foreach (var booking in myBookings)
-            {
-                if (booking.Status != BookingStatus.Confirmed)
-                    continue;
+            if (occurrence is null || occurrence.Status != OccurrenceStatus.Sealed || occurrence.SealedAt is null)
+                continue;
 
-                var occurrence = await occurrences
-                    .FindBySlotAsync(new SlotId(booking.SlotId.Value), booking.TenantId, CancellationToken.None)
-                    .ConfigureAwait(false);
-                if (occurrence is null || occurrence.Status != OccurrenceStatus.Sealed || occurrence.SealedAt is null)
-                    continue;
+            // The aggregate's own window (48h from ExpectedEndAt) — the same instant SelfAttestAfterSeal
+            // and the closing form's GetAsync enforce, so the feed offers the door exactly while the
+            // join would be accepted.
+            if (now > occurrence.ExpectedEndAt + ActOccurrence.ReflectionWindow)
+                continue;
 
-                // The aggregate's own window (48h from ExpectedEndAt) — the same instant SelfAttestAfterSeal
-                // and the closing form's GetAsync enforce, so the feed offers the door exactly while the
-                // join would be accepted.
-                if (now > occurrence.ExpectedEndAt + ActOccurrence.ReflectionWindow)
-                    continue;
+            // Holding a part means (1) already owns this row — a present or self-attestable participant
+            // is not a join candidate.
+            if (occurrence.Parts.Any(p => p.Subject == self))
+                continue;
 
-                // Holding a part means (1) already owns this row — a present or self-attestable participant
-                // is not a join candidate.
-                if (occurrence.Parts.Any(p => p.Subject == self))
-                    continue;
+            // #6854 — the closing form is the plain «nothing to process» page for an act nobody else
+            // attended (#6849), so the feed offers no door to it.
+            if (!occurrence.HasPresentCoParticipantOf(self))
+                continue;
 
-                // #6854 — the closing form is the plain «nothing to process» page for an act nobody else
-                // attended (#6849), so the feed offers no door to it.
-                if (!occurrence.HasPresentCoParticipantOf(self))
-                    continue;
-
-                if (seen.Add(occurrence.Id.Value))
-                    doors.Add(new ClosingDoor(
-                        occurrence.Id.Value, occurrence.SlotId.Value, occurrence.SealedAt.Value, occurrence.Discipline));
-            }
+            if (seen.Add(occurrence.Id.Value))
+                doors.Add(new ClosingDoor(
+                    occurrence.Id.Value, occurrence.SlotId.Value, occurrence.SealedAt.Value, occurrence.Discipline));
         }
 
         return doors;

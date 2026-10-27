@@ -61,7 +61,7 @@ public sealed class OnlineJoinClientTests
         var booking = BookingAggregate.Create(Studio, new BookingClientId(client.Id.Value), new BookingSlotId(slot.Id.Value),
             tenantSuspended: false, bookerIsSlotInstructor: false, slotStatusIsBookingOpen: true,
             slotStartUtc: Start, nowUtc: DateTimeOffset.UtcNow);
-        booking.Confirm(remainingCapacity: 5, duplicateActiveBooking: false);
+        booking.Confirm(remainingCapacity: 5, duplicateActiveBooking: false, new DateTimeOffset(2026, 1, 12, 9, 0, 0, TimeSpan.Zero));
         return booking;
     }
 
@@ -148,7 +148,7 @@ public sealed class OnlineJoinClientTests
         var attendee = PlatformActorId.New();
         var booking = BookingAggregate.CreateForVenuelessEvent(attendee, new BookingSlotId(slot.Id.Value),
             bookerIsSlotInstructor: false, slotStatusIsBookingOpen: true, slotStartUtc: Start, nowUtc: DateTimeOffset.UtcNow);
-        booking.Confirm(remainingCapacity: 1, duplicateActiveBooking: false);
+        booking.Confirm(remainingCapacity: 1, duplicateActiveBooking: false, new DateTimeOffset(2026, 1, 12, 9, 0, 0, TimeSpan.Zero));
         _bookings.FindByActorSubjectAsync(attendee, Arg.Any<CancellationToken>()).Returns([booking]);
 
         var result = await ClientAt(InWindow).GetAsync(slot.Id.Value, attendee, CancellationToken.None);
@@ -166,7 +166,7 @@ public sealed class OnlineJoinClientTests
         var attendee = PlatformActorId.New();
         var booking = BookingAggregate.CreateForVenuelessEvent(attendee, new BookingSlotId(slot.Id.Value),
             bookerIsSlotInstructor: false, slotStatusIsBookingOpen: true, slotStartUtc: Start, nowUtc: DateTimeOffset.UtcNow);
-        booking.Confirm(remainingCapacity: 1, duplicateActiveBooking: false);
+        booking.Confirm(remainingCapacity: 1, duplicateActiveBooking: false, new DateTimeOffset(2026, 1, 12, 9, 0, 0, TimeSpan.Zero));
         _bookings.FindByActorSubjectAsync(attendee, Arg.Any<CancellationToken>()).Returns([booking]);
 
         var result = await ClientAt(InWindow).GetAsync(slot.Id.Value, attendee, CancellationToken.None);

@@ -98,6 +98,20 @@ public sealed class MembershipsFeedSourceTests
     }
 
     // #6736 — an unlimited membership stores 0 visits by construction; its row says «Безліміт», never «spent».
+    // #8655 — expiry is derived from ValidUntil and never stored: a lapsed membership is Active in the store.
+    [Theory]
+    [InlineData("Active")]
+    [InlineData("Suspended")]
+    public async Task GetAsync_AMembershipPastItsTerm_SaysSo_WhateverItsStoredStatus(string status)
+    {
+        var lapsed = View("Daria Koval", "10 visits", status, visits: 4, validUntil: Now.AddDays(-5)) with { HasLapsed = true };
+
+        var item = Assert.Single(await Source(lapsed).GetAsync(TenantId, Now.AddDays(-30), Now, CancellationToken.None));
+
+        Assert.Contains(Localizer()["MembershipStatus.Expired"].Value, item.StudioName);
+        Assert.False(((FlowOS.Web.Memberships.MembershipFeedItem)item).IsActive);
+    }
+
     [Fact]
     public async Task GetAsync_AnUnlimitedMembership_ReadsUnlimited_NotSpent()
     {

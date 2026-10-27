@@ -1,6 +1,8 @@
 using System.Diagnostics.Metrics;
 using System.Text.Json;
 using FlowOS.Modules.Conversations.Application.Queries;
+using FlowOS.Modules.CRM.Application.Queries;
+using FlowOS.Modules.CRM.Infrastructure.Persistence;
 using FlowOS.Modules.Conversations.Infrastructure.Persistence;
 using FlowOS.BuildingBlocks.Domain.Platform;
 using FlowOS.BuildingBlocks.Domain.Privacy;
@@ -76,6 +78,10 @@ public sealed class DataExportThroughTheOutboxTests : IAsyncLifetime
         await using var conversations = new ConversationsDbContext(
             new DbContextOptionsBuilder<ConversationsDbContext>().UseNpgsql(_connectionString).Options);
         await conversations.Database.MigrateAsync();
+
+        // #7465 — and CRM's, for the private notes each space keeps about the person.
+        await using var crm = new CrmDbContext(new DbContextOptionsBuilder<CrmDbContext>().UseNpgsql(_connectionString).Options);
+        await crm.Database.MigrateAsync();
     }
 
     public Task DisposeAsync() => _postgres.DisposeAsync();
@@ -161,7 +167,7 @@ public sealed class DataExportThroughTheOutboxTests : IAsyncLifetime
                 .AddInMemoryCollection(new Dictionary<string, string?> { ["Account:BaseUrl"] = baseUrl })
                 .Build(),
             new DataExportPackageAssembler(
-                log, new ExportTrustHistoryHandler(new NoTrustLedger()), NoConversations(), _accountProfile, TimeProvider.System),
+                log, new ExportTrustHistoryHandler(new NoTrustLedger()), NoConversations(), NoClientNotes(), _accountProfile, TimeProvider.System),
             new RecordingStore(_archives, () => _storeRefuses),
             new DataExportPackageRepository(db),
             new BuildDataExportPackageHandler(new DataExportPackageRepository(db), new RecordingStore(_archives, () => false)),
@@ -177,6 +183,10 @@ public sealed class DataExportThroughTheOutboxTests : IAsyncLifetime
     private ExportConversationsHandler NoConversations() => new(
         new EfConversationRepository(Ctx(_connectionString)),
         new EfUserMessageTemplateRepository(Ctx(_connectionString)));
+
+    // #7465 — the export reads CRM's private notes too; this world holds none.
+    private ExportClientNotesHandler NoClientNotes() => new(new ClientRepository(
+        new CrmDbContext(new DbContextOptionsBuilder<CrmDbContext>().UseNpgsql(_connectionString).Options)));
 
     private static ConversationsDbContext Ctx(string connectionString) =>
         new(new DbContextOptionsBuilder<ConversationsDbContext>().UseNpgsql(connectionString).Options);

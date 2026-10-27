@@ -24,11 +24,13 @@ public sealed class RentalTermsClientTests : IDisposable
     private readonly ServiceProvider _services;
     private readonly string _database = Guid.NewGuid().ToString();
     private int? _limit = 1;
+    private int? _newStudioLimit = 1;
 
     public RentalTermsClientTests()
     {
         var plan = Substitute.For<IPlanQuotaQuery>();
         plan.LimitAsync(Arg.Any<TenantId>(), QuotaKind.RentableHalls, Arg.Any<CancellationToken>()).Returns(_ => Task.FromResult(_limit));
+        plan.NewStudioLimit(QuotaKind.RentableHalls).Returns(_ => _newStudioLimit);
         var halls = Substitute.For<IStudioHallDirectory>();
         halls.ListHallIdsAsync(Arg.Any<TenantId>(), Arg.Any<CancellationToken>()).Returns(Task.FromResult<IReadOnlyList<Guid>>([Hall, SecondHall]));
 
@@ -41,6 +43,7 @@ public sealed class RentalTermsClientTests : IDisposable
             .AddScoped<SetRentalTermsHandler>()
             .AddScoped<GetRentalTermsHandler>()
             .AddScoped<GetRentableHallQuotaHandler>()
+            .AddScoped<GetNewSpaceRentableHallQuotaHandler>()
             .AddScoped<GetRentableHallIdsHandler>()
             .BuildServiceProvider();
     }
@@ -101,6 +104,16 @@ public sealed class RentalTermsClientTests : IDisposable
         await Client().SaveAsync(Studio, Input(SecondHall), CancellationToken.None);
 
         Assert.Equal([SecondHall], await Client().GetRentableHallIdsAsync(Studio, CancellationToken.None));
+    }
+
+    [Fact]
+    public async Task TheNewSpaceQuotaRow_IsThePlansStartingLimit_WithNoHalls_WhateverTheSignedInStudioHas()
+    {
+        _newStudioLimit = 1;
+        _limit = null;
+        await Client().SaveAsync(Studio, Input(Hall), CancellationToken.None);
+
+        Assert.Equal(new RentableHallQuotaDto(1, 0), await Client().GetNewSpaceQuotaAsync(CancellationToken.None));
     }
 
     [Fact]

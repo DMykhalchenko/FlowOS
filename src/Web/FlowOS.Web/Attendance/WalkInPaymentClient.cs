@@ -443,16 +443,22 @@ public sealed class WalkInPaymentClient : IWalkInPaymentClient
             ? (await sp.GetRequiredService<FlowOS.Web.CRM.ICrmAdminClient>()
                 .GetClientByActorAsync(tenant, subject.Opaque, cancellationToken).ConfigureAwait(false))?.Id
             : subject.Opaque;
-        if (clientId is null)
-            return null;
 
         var bookings = await sp.GetRequiredService<IBookingRepository>()
             .GetBySlotAsync(tenant, new FlowOS.Modules.Booking.Domain.ValueObjects.SlotId(slotId), cancellationToken).ConfigureAwait(false);
+        var confirmed = bookings.Where(b => b.Status == BookingStatus.Confirmed).ToList();
 
-        return WalkInBookingMatch.BookingIdFor(
-            bookings.Where(b => b.Status == BookingStatus.Confirmed && b.SubjectKind == BookingSubjectKind.Client)
-                .Select(b => new ConfirmedSlotBooking(b.Id.Value, b.SubjectId)),
+        var byClient = WalkInBookingMatch.BookingIdFor(
+            confirmed.Where(b => b.SubjectKind == BookingSubjectKind.Client).Select(b => new ConfirmedSlotBooking(b.Id.Value, b.SubjectId)),
             clientId);
+        if (byClient is not null || !subject.IsPlatformRooted)
+            return byClient;
+
+        // #7480 — a practitioner's class in a rented hall is booked by the person's own actor: no CRM client to resolve, and
+        // without this match the person would pay by their part — a second order beside the booking's (the #7908 shape).
+        return WalkInBookingMatch.BookingIdFor(
+            confirmed.Where(b => b.SubjectKind == BookingSubjectKind.PlatformActor).Select(b => new ConfirmedSlotBooking(b.Id.Value, b.SubjectId)),
+            subject.Opaque);
     }
 
     // #6397 — a Host of the studio or the class's teacher, at any time, or the class's conductor; and a CONFIRMED booking
@@ -471,7 +477,7 @@ public sealed class WalkInPaymentClient : IWalkInPaymentClient
 
         var booking = await sp.GetRequiredService<IBookingRepository>()
             .FindAsync(new BookingId(bookingId), tenant, cancellationToken).ConfigureAwait(false);
-        if (booking is not { Status: BookingStatus.Confirmed, SubjectKind: BookingSubjectKind.Client } || booking.SlotId.Value != detail.SlotId)
+        if (booking is not { Status: BookingStatus.Confirmed } || booking.SlotId.Value != detail.SlotId)
             return Context.Refuse("booking.not_found");
 
         return new Context(detail, tenant, ClassPaymentSubject.Booking(bookingId), BookingPaymentOrderId.For(bookingId), default, booking, null, null);
@@ -517,7 +523,9 @@ public sealed class WalkInPaymentClient : IWalkInPaymentClient
     private static Task<PaymentClientId> PayerAsync(IServiceProvider sp, Context context, CancellationToken cancellationToken)
     {
         var resolver = sp.GetRequiredService<IPaymentPayerResolver>();
-        return context.Booking is { } booking
+        return context.Booking is { SubjectKind: BookingSubjectKind.PlatformActor } rented
+            ? resolver.ResolveFromActorAsync(context.Tenant, PlatformActorId.From(rented.SubjectId), cancellationToken)
+            : context.Booking is { } booking
             ? resolver.ResolveFromCrmClientAsync(context.Tenant, booking.ClientId.Value, cancellationToken)
             : context.SurrogateClientId is { } surrogateClientId
                 ? resolver.ResolveFromCrmClientAsync(context.Tenant, surrogateClientId, cancellationToken)
@@ -558,7 +566,9 @@ public sealed class WalkInPaymentClient : IWalkInPaymentClient
     private static async Task<string?> DisplayNameAsync(IServiceProvider sp, Context context, CancellationToken cancellationToken)
     {
         var clients = sp.GetRequiredService<IClientRepository>();
-        var client = context.Booking is { } booking
+        var client = context.Booking is { SubjectKind: BookingSubjectKind.PlatformActor } rented
+            ? await clients.FindByLinkedActorAsync(context.Tenant, PlatformActorId.From(rented.SubjectId), cancellationToken).ConfigureAwait(false)
+            : context.Booking is { } booking
             ? await clients.FindAsync(new CrmClientId(booking.ClientId.Value), context.Tenant, cancellationToken).ConfigureAwait(false)
             : context.SurrogateClientId is { } surrogateClientId
                 ? await clients.FindAsync(new CrmClientId(surrogateClientId), context.Tenant, cancellationToken).ConfigureAwait(false)

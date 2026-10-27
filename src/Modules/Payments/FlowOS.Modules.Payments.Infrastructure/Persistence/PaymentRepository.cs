@@ -194,8 +194,23 @@ public sealed class PaymentRepository : IPaymentRepository
         return Task.CompletedTask;
     }
 
-    public Task SaveChangesAsync(CancellationToken cancellationToken)
-        => _db.SaveChangesAsync(cancellationToken);
+    // The pending-refund slot is the authoritative guard of a refund attempt (SettleRefund and
+    // StartMonobankTerminalRefund both read-then-insert, and nothing serialises the two), so the loser of
+    // that race is answered here with the documented key instead of a raw DbUpdateException (#8696).
+    // Thrown rather than returned as a bool because both refund handlers save through this member and
+    // their callers already translate payment.* keys; the scope is abandoned exactly as for a false from
+    // TrySaveChangesAsync. Matching the constraint name keeps any other unique violation a 500.
+    public async Task SaveChangesAsync(CancellationToken cancellationToken)
+    {
+        try
+        {
+            await _db.SaveChangesAsync(cancellationToken).ConfigureAwait(false);
+        }
+        catch (DbUpdateException ex) when (IsDuplicatePendingRefund(ex))
+        {
+            throw new InvalidOperationException("payment.refund_already_pending", ex);
+        }
+    }
 
     /// <summary>See <see cref="IPaymentRepository.TrySaveChangesAsync"/> for why this answers at the save.</summary>
     public async Task<bool> TrySaveChangesAsync(Payment payment, CancellationToken cancellationToken)
@@ -278,6 +293,13 @@ public sealed class PaymentRepository : IPaymentRepository
     // `payment.order_id_exists` for a collision that had nothing to do with the order id — a wrong answer
     // wearing a handled one's clothes. Matching on the constraint name is what keeps the bool meaning
     // exactly what its caller translates it into.
+    private static bool IsDuplicatePendingRefund(DbUpdateException ex)
+        => ex.InnerException is PostgresException
+        {
+            SqlState: PostgresErrorCodes.UniqueViolation,
+            ConstraintName: "uq_payments_pending_refund",
+        };
+
     private static bool IsDuplicateOrderId(DbUpdateException ex)
         => ex.InnerException is PostgresException
         {

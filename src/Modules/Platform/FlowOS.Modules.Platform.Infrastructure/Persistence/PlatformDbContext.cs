@@ -207,6 +207,7 @@ public sealed class PlatformDbContext : IdentityDbContext<
             b.Property(t => t.Name).HasColumnName("name").HasMaxLength(Tenant.MaxNameLength);
             b.Property(t => t.Slug).HasColumnName("slug").HasMaxLength(100);
             b.Property(t => t.Status).HasColumnName("status");
+            b.Property(t => t.SuspensionDisplayReason).HasColumnName("suspension_display_reason").HasMaxLength(32).HasConversion<string>().HasDefaultValue(SuspensionDisplayReason.NotSpecified);
             b.Property(t => t.TimeZoneId).HasColumnName("time_zone_id").HasMaxLength(64)
              .HasDefaultValue(Tenant.DefaultTimeZoneId);
             b.Property(t => t.StreetAddress).HasColumnName("street_address").HasMaxLength(500);

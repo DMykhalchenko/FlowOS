@@ -31,6 +31,7 @@ internal static class GdprEndpoints
             ClaimsPrincipal user,
             EraseClientDataHandler handler,
             EraseStoredPaymentTokensHandler paymentTokens,
+            ErasePaymentRecordsForClientHandler paymentRecords,
             IPaymentPayerResolver payerResolver,
             CancellationToken ct) =>
         {
@@ -51,7 +52,19 @@ internal static class GdprEndpoints
             var tokensErased = await paymentTokens.HandleAsync(
                 new EraseStoredPaymentTokensCommand(tenantId, paymentClientId), ct);
 
-            return Results.Ok(new { client = dto, paymentTokensErased = tokensErased });
+            // #8697 — then the ledger: the client's orders and settlements are anonymised in place (the
+            // amounts stay, the person goes), after the token so a card that can still charge is never left
+            // behind a ledger that already forgot whose it is.
+            var records = await paymentRecords.HandleAsync(
+                new ErasePaymentRecordsForClientCommand(tenantId, paymentClientId), ct);
+
+            return Results.Ok(new
+            {
+                client = dto,
+                paymentTokensErased = tokensErased,
+                paymentOrdersErased = records.OrdersErased,
+                paymentsErased = records.PaymentsErased,
+            });
         });
 
         group.MapGet("/erasure-status/{clientId:guid}", async (

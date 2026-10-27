@@ -6,7 +6,7 @@
 | **Source** | `src/Web/FlowOS.Web/Components/Pages/Scheduling/EventWizardQuotaIndicator.razor` (+ `.razor.css`) |
 | **Canon** | `component-canon.md` §4e (the «Ліміт» indicator, D17-Q2…Q4, DEC-231); `docs/ui/pages/admin/schedule/new/spec.md` step 3 «Де» |
 | **Board** | `canvas/EventWhereOnline.html`, `canvas/EventWhereQuota.html`, `canvas/NewSpaceQuota.html` — via [`board-index.md`](../../redesign/board-index.md); the old `mockup.html` was removed (#8174) |
-| **Status** | new (#7373) |
+| **Status** | new (#7373); drawn by `EventWizardWhereStep`, read and acted on by `EventWizardHost` (#7373, second slice) |
 
 ## What it is
 
@@ -22,6 +22,18 @@ has room for an online class without Pro, and opens a glass panel that explains 
 | `Today` | `DateOnly` | the owner's today — decides which weeks of the strip are past and which is current |
 
 The host draws the component **only when the format includes online** (Онлайн, Онлайн + офлайн); for Офлайн it does not render it at all.
+
+## The host (`EventWizardHost`)
+
+- **When it asks:** on step 3, for a **new** class whose format has an online part and which this person creates — not for an edit (the format is fixed there) and not for a
+  request offered to a studio (the studio's count is its own when it takes the class). It asks again on entering the step and on a change of the format, so a date
+  changed on step 2 is read when the person comes back to step 3.
+- **Whose week:** a personal class counts against its teacher; any other against the studio (`OwnerTenant`).
+- **A series** is sent as its anchor and its shape (frequency, count or until-date); `GetOnlineWeekQuotaHandler` expands it with `CreateSlotSeriesHandler.StartsOf`, the
+  rule the save walks, so the first taken week it shows is the one the save would refuse.
+- **The dock:** a taken week turns «Далі» into «Активувати Pro» (`Wizard.Quota.Activate`); «Чернетка» stays. The key goes to the tariff (`/practitioner/settings`) and what
+  was typed is kept in `EventWizardSession` for the way back (taken once, only by the same studio), the way the premises wizard keeps its hall.
+- **A read that fails** shows no indicator and blocks nothing; the save refuses by the same count.
 
 ## Behaviour
 

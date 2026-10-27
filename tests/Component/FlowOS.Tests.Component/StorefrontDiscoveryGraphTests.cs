@@ -468,7 +468,7 @@ public sealed class StorefrontDiscoveryGraphTests : FlowOSTestContext
 
         cut.WaitForAssertion(() =>
         {
-            var marks = cut.FindAll(".pub-studio-row .pub-studio-av");
+            var marks = cut.FindAll(".pub-shell .pub-studio-row .pub-studio-av");
             Assert.Equal(2, marks.Count);
             Assert.Equal("/media/t.logo123", marks[0].QuerySelector("image")!.GetAttribute("href"));
             Assert.Null(marks[1].QuerySelector("image"));

@@ -57,25 +57,51 @@ public sealed class WaitlistPromotionEligibilityTests
         Assert.False(await adapter.IsEligibleForPromotionAsync(Tenant, Client, CancellationToken.None));
     }
 
+    // #8655 — expiry is derived from ValidUntil and never stored: nothing writes an Expired status, so a
+    // membership past its term still reads Active. Control: eligibility read from Status would answer true.
     [Fact]
-    public async Task AClientWhoseOnlyMembershipHasExpired_IsSkipped()
+    public async Task AClientWhoseOnlyMembershipIsPastItsTerm_IsSkipped_WithoutAnyStatusChange()
     {
-        var expired = Active();
-        expired.MarkExpired(DateTimeOffset.UtcNow.AddYears(1));
+        var lapsed = Lapsed();
 
-        var adapter = AdapterOver([expired]);
+        Assert.Equal(MembershipStatus.Active, lapsed.Status);
+
+        var adapter = AdapterOver([lapsed]);
+
+        Assert.False(await adapter.IsEligibleForPromotionAsync(Tenant, Client, CancellationToken.None));
+    }
+
+    [Fact]
+    public async Task AClientWhoseOnlyMembershipIsSuspendedAndPastItsTerm_IsSkipped()
+    {
+        var lapsed = Lapsed();
+        lapsed.Suspend("test");
+
+        var adapter = AdapterOver([lapsed]);
+
+        Assert.False(await adapter.IsEligibleForPromotionAsync(Tenant, Client, CancellationToken.None));
+    }
+
+    // Resumed after the last day: Active by status, unusable by IsValidOn.
+    [Fact]
+    public async Task AClientWhoseOnlyMembershipWasResumedAfterItsTerm_IsSkipped()
+    {
+        var lapsed = Lapsed();
+        lapsed.Suspend("test");
+        lapsed.Resume(new DateTimeOffset(2020, 3, 1, 9, 0, 0, TimeSpan.Zero));
+
+        Assert.Equal(MembershipStatus.Active, lapsed.Status);
+
+        var adapter = AdapterOver([lapsed]);
 
         Assert.False(await adapter.IsEligibleForPromotionAsync(Tenant, Client, CancellationToken.None));
     }
 
     // Having a lapsed membership does not condemn you: one live membership is enough.
     [Fact]
-    public async Task AClientWithAnExpiredMembership_AndALiveOne_IsEligible()
+    public async Task AClientWithAMembershipPastItsTerm_AndALiveOne_IsEligible()
     {
-        var expired = Active();
-        expired.MarkExpired(DateTimeOffset.UtcNow.AddYears(1));
-
-        var adapter = AdapterOver([expired, Active()]);
+        var adapter = AdapterOver([Lapsed(), Active()]);
 
         Assert.True(await adapter.IsEligibleForPromotionAsync(Tenant, Client, CancellationToken.None));
     }
@@ -131,6 +157,10 @@ public sealed class WaitlistPromotionEligibilityTests
             () => adapter.ValidateForBookingAsync(Tenant, spent.Id.Value, Slot, CancellationToken.None));
         Assert.Equal("membership.expired", ex.Message);
     }
+
+    private static Membership Lapsed() => Membership.Create(
+        Tenant, new MembershipClientId(Client), "Lapsed", visits: 10,
+        validFrom: new DateTimeOffset(2020, 1, 1, 0, 0, 0, TimeSpan.Zero), validUntil: new DateTimeOffset(2020, 2, 1, 0, 0, 0, TimeSpan.Zero));
 
     private static Membership Active() => Membership.Create(
         Tenant, new MembershipClientId(Client), "Demo", visits: 10,

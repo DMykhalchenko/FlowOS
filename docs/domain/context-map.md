@@ -41,7 +41,7 @@ Purpose: define inter-context relationships, contracts, and boundary-safe data e
 ## Memberships -> Booking
 - Direction: Memberships (upstream entitlement decision) -> Booking (downstream consumer)
 - Contract type: Published Language
-- Events exchanged: MembershipActivated, MembershipExpired, MembershipUsageDebited
+- Events exchanged: MembershipActivated, VisitConsumed
 - Data allowed across boundary: entitlement state, remaining visits/limits, membership validity window
 - Data forbidden across boundary: full membership billing history
 

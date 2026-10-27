@@ -10,7 +10,10 @@ namespace FlowOS.Web.Memberships;
 // sit above «зараз» (their expiry is ahead); expired ones fall below, as history. No new mechanism.
 public sealed record MembershipFeedItem(TenantMembershipView Membership, string ContextLine, string? FaceRef = null) : IEventFeedItem
 {
-    public bool IsActive => Membership.Status == nameof(Modules.Memberships.Domain.Aggregates.MembershipStatus.Active);
+    // Active by status AND inside its term (#8655): a membership past ValidUntil still reads Active in the
+    // store, because expiry is derived from the date and never written.
+    public bool IsActive => Membership.Status == nameof(Modules.Memberships.Domain.Aggregates.MembershipStatus.Active)
+        && !Membership.HasLapsed;
 
     // A membership with no visits left cannot be used — and nothing in its STATUS says so: it is not
     // expired (the date has not passed) and not suspended. An operator reading only the status would be

@@ -296,7 +296,6 @@ Versioning discipline is required because event contracts are module integration
 ### Memberships
 
 - `MembershipActivated`
-- `MembershipExpired`
 - `VisitConsumed`
 
 ### Payments

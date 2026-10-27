@@ -102,8 +102,10 @@ internal sealed class EmailNotificationDispatchWorker : PeriodicWorker
         IServiceProvider sp,
         IEmailSender sender,
         ILogger logger,
-        CancellationToken cancellationToken)
+        CancellationToken cancellationToken,
+        TimeProvider? clock = null)
     {
+        var now = (clock ?? TimeProvider.System).GetUtcNow();
         var attemptKey = $"{notification.Id}:{notification.RetryCount + 1}";
         var willRetry = EmailDeliveryRetry.WillRetryAfterFailure(notification);
 
@@ -124,7 +126,7 @@ internal sealed class EmailNotificationDispatchWorker : PeriodicWorker
                 "Email notification {NotificationId} is undeliverable: recipient_has_no_email", notification.Id);
             await markUndeliverable.HandleAsync(new MarkNotificationUndeliverableCommand(
                 notification.Id, notification.TenantIdOrNull, attemptKey,
-                "recipient_has_no_email", DateTimeOffset.UtcNow), cancellationToken)
+                "recipient_has_no_email", now), cancellationToken)
                 .ConfigureAwait(false);
             return false;
         }
@@ -139,40 +141,54 @@ internal sealed class EmailNotificationDispatchWorker : PeriodicWorker
             sp.GetRequiredService<IOptions<EmailOptions>>().Value,
             StudioLessSender.FromNameOf(notification.Parameters));
 
+        bool ok;
         try
         {
-            var ok = await sender.SendAsync(message, cancellationToken).ConfigureAwait(false);
-
-            if (ok)
-            {
-                await markSent.HandleAsync(new MarkNotificationSentCommand(
-                    notification.Id, notification.TenantIdOrNull, attemptKey,
-                    ProviderMessageId: attemptKey, DateTimeOffset.UtcNow), cancellationToken)
-                    .ConfigureAwait(false);
-                return true;
-            }
-
-            logger.LogInformation(
-                "Email notification {NotificationId} failed: smtp_transient (willRetry={WillRetry})",
-                notification.Id, willRetry);
-            await markFailed.HandleAsync(new MarkNotificationFailedCommand(
-                notification.Id, notification.TenantIdOrNull, attemptKey,
-                "smtp_transient", DateTimeOffset.UtcNow, willRetry), cancellationToken)
-                .ConfigureAwait(false);
-            return false;
+            ok = await sender.SendAsync(message, cancellationToken).ConfigureAwait(false);
         }
-        catch (InvalidOperationException ex)
+        catch (Exception ex) when (DispatchFailure.IsPermanentRefusal(ex))
         {
-            // The sender throws only for PERMANENT failures (a malformed address, a mailbox the server
-            // refuses). Retrying those is a loop that never ends.
+            // The sender throws a domain key only for PERMANENT failures (a malformed address, a mailbox the
+            // server refuses). Retrying those is a loop that never ends.
             logger.LogInformation(
                 "Email notification {NotificationId} failed: {FailureCode}", notification.Id, ex.Message);
             await markFailed.HandleAsync(new MarkNotificationFailedCommand(
                 notification.Id, notification.TenantIdOrNull, attemptKey,
-                ex.Message, DateTimeOffset.UtcNow, WillRetry: false), cancellationToken)
+                ex.Message, now, WillRetry: false), cancellationToken)
                 .ConfigureAwait(false);
             return false;
         }
+        catch (Exception ex) when (!cancellationToken.IsCancellationRequested)
+        {
+            // AUD-NOTI-019 — anything the sender does not map. Only MarkFailed advances RetryCount, so letting
+            // this reach the tick-level catch would re-select the row every 30 s with no ceiling.
+            logger.LogWarning(ex,
+                "Email notification {NotificationId} failed: {FailureCode} (willRetry={WillRetry})",
+                notification.Id, DispatchFailure.CodeOf(ex), willRetry);
+            await markFailed.HandleAsync(new MarkNotificationFailedCommand(
+                notification.Id, notification.TenantIdOrNull, attemptKey,
+                DispatchFailure.CodeOf(ex), now, willRetry), cancellationToken)
+                .ConfigureAwait(false);
+            return false;
+        }
+
+        if (ok)
+        {
+            await markSent.HandleAsync(new MarkNotificationSentCommand(
+                notification.Id, notification.TenantIdOrNull, attemptKey,
+                ProviderMessageId: attemptKey, now), cancellationToken)
+                .ConfigureAwait(false);
+            return true;
+        }
+
+        logger.LogInformation(
+            "Email notification {NotificationId} failed: smtp_transient (willRetry={WillRetry})",
+            notification.Id, willRetry);
+        await markFailed.HandleAsync(new MarkNotificationFailedCommand(
+            notification.Id, notification.TenantIdOrNull, attemptKey,
+            "smtp_transient", now, willRetry), cancellationToken)
+            .ConfigureAwait(false);
+        return false;
     }
 
     // #4681 — EVERY string in the letter is chosen here, and this is the only place that decides which

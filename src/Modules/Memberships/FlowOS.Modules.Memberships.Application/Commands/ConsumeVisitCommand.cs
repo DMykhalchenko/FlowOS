@@ -18,12 +18,13 @@ public sealed class ConsumeVisitHandler
     private readonly IMembershipRepository _repository;
     public ConsumeVisitHandler(IMembershipRepository repository) => _repository = repository;
 
-    public async Task<MembershipDto> HandleAsync(ConsumeVisitCommand command, CancellationToken cancellationToken)
-    {
-        var membership = await _repository.FindAsync(command.MembershipId, command.TenantId, cancellationToken).ConfigureAwait(false)
-            ?? throw new InvalidOperationException("membership.not_found");
-        membership.TryConsumeVisit(command.AttendanceId, command.BookingId, command.StudioToday, DateTimeOffset.UtcNow);
-        await _repository.SaveChangesAsync(cancellationToken).ConfigureAwait(false);
-        return MembershipDto.From(membership);
-    }
+    public Task<MembershipDto> HandleAsync(ConsumeVisitCommand command, CancellationToken cancellationToken)
+        => MembershipConflict.RunAsync(async () =>
+        {
+            var membership = await _repository.FindAsync(command.MembershipId, command.TenantId, cancellationToken).ConfigureAwait(false)
+                ?? throw new InvalidOperationException("membership.not_found");
+            membership.TryConsumeVisit(command.AttendanceId, command.BookingId, command.StudioToday, DateTimeOffset.UtcNow);
+            await _repository.SaveChangesAsync(cancellationToken).ConfigureAwait(false);
+            return MembershipDto.From(membership);
+        });
 }

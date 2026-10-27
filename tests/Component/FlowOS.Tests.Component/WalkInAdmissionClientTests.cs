@@ -217,6 +217,32 @@ public sealed class WalkInAdmissionClientTests
         h.AssertNothingWritten();
     }
 
+    private static FlowOS.BuildingBlocks.Application.Releases.IReleaseFlagGate RouteByOwner
+    {
+        get
+        {
+            var flags = Substitute.For<FlowOS.BuildingBlocks.Application.Releases.IReleaseFlagGate>();
+            flags.IsEnabled(FlowOS.BuildingBlocks.Application.Releases.ReleaseFlags.BookingRouteByOwner).Returns(true);
+            return flags;
+        }
+    }
+
+    // #7480 / DEC-276 item 4, DEC-281 — a practitioner's class in the hall takes a person with an account and a code only; a picked
+    // client or a typed name is refused before the CRM, the booking or the presence mark is touched.
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public async Task APractitionersClassInTheHall_RefusesAPickedClientAndATypedName_AndWritesNothing(bool picked)
+    {
+        var h = new Harness(practitionersClassInTheHall: true);
+        var admission = picked ? h.Admit(clientId: h.KnownClient("Іра", "Мельник").Id) : h.Admit(first: "Олена", last: "Коваль");
+
+        var result = await h.Client.AdmitAsync(admission, h.Conductor, CancellationToken.None);
+
+        Assert.Equal(WalkInAdmissionClient.AccountRequired, result.ErrorCode);
+        h.AssertNothingWritten();
+    }
+
     private sealed class Harness
     {
         private readonly List<Booking> _stored = [];
@@ -232,11 +258,13 @@ public sealed class WalkInAdmissionClientTests
 
         public Harness(
             int capacity = 10, int alreadyBooked = 0, int? countUnderLock = null, bool mayConduct = true, bool occurrenceOpened = true,
-            bool bookingsCannotBeFoundAgain = false, string? cashRefusedWith = null, bool cashThrows = false)
+            bool bookingsCannotBeFoundAgain = false, string? cashRefusedWith = null, bool cashThrows = false,
+            bool practitionersClassInTheHall = false)
         {
             var start = DateTimeOffset.UtcNow.AddMinutes(-10);
             var slot = ScheduleSlot.CreateHistoricalFixture(
-                Tenant, "Вечірня Виньяса", new TimeRange(start, start.AddHours(1)), capacity, "Vinyasa", HallId.New(), priceKopecks: 25000);
+                Tenant, "Вечірня Виньяса", new TimeRange(start, start.AddHours(1)), capacity, "Vinyasa", HallId.New(), priceKopecks: 25000,
+                ownedBy: practitionersClassInTheHall ? SlotOwner.Practitioner(PlatformActorId.New()) : null);
             slot.OpenBooking();
             SlotId = slot.Id.Value;
 
@@ -273,7 +301,7 @@ public sealed class WalkInAdmissionClientTests
 
             var bookingClient = Substitute.For<IBookingAdminClient>();
             bookingClient.GetSlotAvailabilityAsync(Tenant, SlotId, Arg.Any<CancellationToken>())
-                .Returns(new ClassAvailabilityDto(SlotId, start, start.AddHours(1), capacity, alreadyBooked, true));
+                .Returns(new ClassAvailabilityDto(SlotId, start, start.AddHours(1), capacity, alreadyBooked, true, true));
 
             Payments.RequestAsync(SlotId, Arg.Any<ClassPaymentSubject>(), Arg.Any<PlatformActorId>(), Arg.Any<CancellationToken>())
                 .Returns(new WalkInPaymentState(WalkInPaymentKind.Payable, OutstandingKopecks: 25000));
@@ -298,6 +326,7 @@ public sealed class WalkInAdmissionClientTests
                 .AddSingleton(instructors)
                 .AddSingleton(Substitute.For<IHallRepository>())
                 .AddSingleton(bookings)
+                .AddSingleton(new ActorSlotBooker(null!, null!, RouteByOwner))
                 .AddScoped<GetEventDetailHandler>()
                 .AddScoped<FindOccurrenceBySlotQueryHandler>()
                 .AddScoped<GetActOccurrenceQueryHandler>()

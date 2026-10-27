@@ -55,7 +55,7 @@ public interface IEnrollmentClient
 
     // «Навчання» cell's own source (#5246) — every enrollment this actor holds, across every studio they
     // are a CRM client of, PLUS every teacher-plan enrolment held under the actor's own PlatformActor
-    // subject (#6306). Actor-scoped, not tenant-scoped: mirrors StudentMembershipClient.GetActiveMembershipsAsync.
+    // subject (#6306). Actor-scoped, not tenant-scoped.
     Task<IReadOnlyList<StudentEnrollmentSummary>> GetEnrollmentsForActorAsync(PlatformActorId actorId, CancellationToken cancellationToken);
 }
 
@@ -135,7 +135,7 @@ public sealed class EnrollmentClient : IEnrollmentClient
         var sp = scope.ServiceProvider;
 
         // actor → CRM client rows, the join CRM already owns: every studio this person is a client of
-        // (#2659, the same read StudentMembershipClient composes). LearningPaths must not reference CRM
+        // (#2659). LearningPaths must not reference CRM
         // (mirrors #1904), so this stays a Web-layer composition.
         var clients = await sp.GetRequiredService<IClientRepository>()
             .GetByLinkedActorAcrossTenantsAsync(actorId, cancellationToken).ConfigureAwait(false);
