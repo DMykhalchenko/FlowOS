@@ -97,7 +97,7 @@ Trace ID: TRC-BOUNDED-CONTEXTS-001
 - Main concepts: Membership, Membership Plan, Visit Package.
 - Owned entities: Membership, MembershipPlan, VisitPackage, MembershipUsage.
 - External dependencies: Payments.
-- Events published: MembershipActivated, MembershipExpired, MembershipUsageDebited.
+- Events published: MembershipActivated, MembershipUsageDebited.
 - Events consumed: PaymentSucceeded (membership purchase/renewal).
 - Must not own: payment transaction state machine.
 
@@ -118,7 +118,7 @@ Trace ID: TRC-BOUNDED-CONTEXTS-001
 - Owned entities: NotificationRequest, NotificationDelivery.
 - External dependencies: Integrations, Automation.
 - Events published: NotificationRequested, NotificationSent, NotificationFailed.
-- Events consumed: BookingCreated, AttendanceMarked, MembershipExpired, CRM events.
+- Events consumed: BookingCreated, AttendanceMarked, CRM events.
 - Must not own: source business rules for booking/membership/payment.
 
 ## Gamification

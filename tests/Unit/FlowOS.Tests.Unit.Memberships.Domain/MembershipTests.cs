@@ -202,21 +202,6 @@ public sealed class MembershipTests
         Assert.Equal("membership.inactive", ex.Message);
     }
 
-    // The status arm of `Status == Expired || studioDate > ValidUntilDate`: the window is still open, so only
-    // the status can refuse. Without it the date arm alone would pass every other test in this file.
-    [Fact]
-    public void TryConsumeVisit_StatusExpiredWhileTheWindowIsStillOpen_Throws()
-    {
-        var m = Active();
-        m.MarkExpired(Now);
-
-        var ex = Assert.Throws<InvalidOperationException>(() =>
-            m.TryConsumeVisit(Guid.NewGuid(), Guid.NewGuid(), Today, Now));
-        Assert.Equal("membership.expired", ex.Message);
-        Assert.Equal(5, m.RemainingVisits);
-        Assert.Empty(m.ConsumedVisits);
-    }
-
     // ── Unlimited ────────────────────────────────────────────────────────
 
     private static Membership Unlimited() =>
@@ -311,20 +296,9 @@ public sealed class MembershipTests
         Assert.Empty(m.DomainEvents.OfType<MembershipSuspended>());
     }
 
-    [Fact]
-    public void Suspend_ExpiredMembership_Throws()
-    {
-        var m = Active();
-        m.MarkExpired(Now);
-
-        var ex = Assert.Throws<InvalidOperationException>(() => m.Suspend("reason"));
-        Assert.Equal("membership.already_expired", ex.Message);
-    }
-
     // ── Resume (#8676) — the transition table, one test per row, the exact key asserted ─────────────
     // Fixed instants throughout (TIME-003): the window is 2026-01-01 … 2026-02-01 and every clock is passed in.
 
-    private const string AlreadyExpired = "membership.already_expired";
     private const string Expired = "membership.expired";
     private const string Inactive = "membership.inactive";
     private static readonly DateTimeOffset ResumedAt = new(2026, 1, 20, 9, 30, 0, TimeSpan.Zero);
@@ -338,13 +312,6 @@ public sealed class MembershipTests
     {
         var m = Fixed(visits, isUnlimited);
         m.Suspend("admin_action");
-        return m;
-    }
-
-    private static Membership FixedExpired()
-    {
-        var m = Fixed();
-        m.MarkExpired(FixedUntil);
         return m;
     }
 
@@ -368,18 +335,6 @@ public sealed class MembershipTests
 
         Assert.Equal(MembershipStatus.Suspended, m.Status);
         Assert.Single(m.DomainEvents.OfType<MembershipSuspended>());
-    }
-
-    [Fact]
-    public void Table_ExpiredSuspend_IsRefusedWithAlreadyExpired()
-    {
-        var m = FixedExpired();
-
-        var ex = Assert.Throws<InvalidOperationException>(() => m.Suspend("reason"));
-
-        Assert.Equal(AlreadyExpired, ex.Message);
-        Assert.Equal(MembershipStatus.Expired, m.Status);
-        Assert.Empty(m.DomainEvents.OfType<MembershipSuspended>());
     }
 
     [Fact]
@@ -416,29 +371,6 @@ public sealed class MembershipTests
         m.Resume(ResumedAt.AddHours(1));
 
         Assert.Equal(ResumedAt, Assert.Single(m.DomainEvents.OfType<MembershipResumed>()).OccurredAt);
-    }
-
-    [Fact]
-    public void Table_ExpiredResume_IsRefusedWithAlreadyExpired()
-    {
-        var m = FixedExpired();
-
-        var ex = Assert.Throws<InvalidOperationException>(() => m.Resume(ResumedAt));
-
-        Assert.Equal(AlreadyExpired, ex.Message);
-        Assert.Equal(MembershipStatus.Expired, m.Status);
-        Assert.Empty(m.DomainEvents.OfType<MembershipResumed>());
-    }
-
-    [Fact]
-    public void Table_SuspendedMarkExpired_BecomesExpired_RaisesMembershipExpired()
-    {
-        var m = FixedSuspended();
-
-        m.MarkExpired(FixedUntil);
-
-        Assert.Equal(MembershipStatus.Expired, m.Status);
-        Assert.Equal(FixedUntil, Assert.Single(m.DomainEvents.OfType<MembershipExpired>()).OccurredAt);
     }
 
     [Fact]
@@ -627,15 +559,6 @@ public sealed class MembershipTests
     }
 
     [Fact]
-    public void UpdateDetails_ExpiredMembership_Throws()
-    {
-        var m = Active();
-        m.MarkExpired(Now);
-        var ex = Assert.Throws<InvalidOperationException>(() => m.UpdateDetails("Plan", 5, false, Now, Future));
-        Assert.Equal("membership.already_expired", ex.Message);
-    }
-
-    [Fact]
     public void UpdateDetails_SuspendedMembership_IsAllowed()
     {
         var m = Active();
@@ -644,28 +567,6 @@ public sealed class MembershipTests
 
         Assert.Equal("Corrected", m.PlanName);
         Assert.Equal(MembershipStatus.Suspended, m.Status);
-    }
-
-    // ── MarkExpired ──────────────────────────────────────────────────────
-
-    [Fact]
-    public void MarkExpired_Active_EmitsMembershipExpired()
-    {
-        var m = Active();
-        m.MarkExpired(Now);
-
-        Assert.Equal(MembershipStatus.Expired, m.Status);
-        Assert.Single(m.DomainEvents.OfType<MembershipExpired>());
-    }
-
-    [Fact]
-    public void MarkExpired_AlreadyExpired_IsIdempotent()
-    {
-        var m = Active();
-        m.MarkExpired(Now);
-        m.MarkExpired(Now);
-
-        Assert.Single(m.DomainEvents.OfType<MembershipExpired>());
     }
 
     // ── IsValidOn ────────────────────────────────────────────────────────
@@ -716,6 +617,38 @@ public sealed class MembershipTests
     public void IsValidOn_DayAfterLastDay_IsExpired()
     {
         Assert.False(SoldUntil20August().IsValidOn(LastDay.AddDays(1)));
+    }
+
+    [Fact]
+    public void HasLapsedOn_IsFalseOnTheLastDay_AndTrueTheDayAfter_WhateverTheStatus()
+    {
+        var m = SoldUntil20August();
+
+        Assert.False(m.HasLapsedOn(LastDay));
+        Assert.True(m.HasLapsedOn(LastDay.AddDays(1)));
+        Assert.Equal(MembershipStatus.Active, m.Status);
+    }
+
+    [Fact]
+    public void Table_ResumedAfterTheLastDay_IsActiveByStatusAndUnusable()
+    {
+        var m = SoldUntil20August();
+        m.Suspend("admin_action");
+        m.Resume(ResumedAt);
+
+        Assert.Equal(MembershipStatus.Active, m.Status);
+        Assert.False(m.IsValidOn(LastDay.AddDays(1)));
+        Assert.True(m.HasLapsedOn(LastDay.AddDays(1)));
+    }
+
+    [Fact]
+    public void Table_SuspendedPastTheLastDay_IsUnusableAndLapsed()
+    {
+        var m = SoldUntil20August();
+        m.Suspend("admin_action");
+
+        Assert.False(m.IsValidOn(LastDay.AddDays(1)));
+        Assert.True(m.HasLapsedOn(LastDay.AddDays(1)));
     }
 
     [Fact]

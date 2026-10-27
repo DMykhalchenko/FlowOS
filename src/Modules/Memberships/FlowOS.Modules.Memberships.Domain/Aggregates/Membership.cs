@@ -207,7 +207,7 @@ public sealed class Membership : ITenantOwned, IHasDomainEvents
     // unlimited flag, and the validity window. Re-runs the same invariants Create enforces — a plan
     // name, a positive visit count for count-based plans, and a valid window — so editing can never move
     // a membership into a state the create path would have rejected. Consumption bookkeeping (the
-    // consumed-attendance set) is untouched. An expired membership is terminal and cannot be edited.
+    // consumed-attendance set) is untouched.
     public void UpdateDetails(
         string planName,
         int visits,
@@ -216,9 +216,6 @@ public sealed class Membership : ITenantOwned, IHasDomainEvents
         DateTimeOffset validUntil)
     {
         planName = EnsurePlanName(planName);
-
-        if (Status == MembershipStatus.Expired)
-            throw new InvalidOperationException("membership.already_expired");
 
         if (!isUnlimited && visits <= 0)
             throw new InvalidOperationException("membership.visits_invalid");
@@ -245,35 +242,20 @@ public sealed class Membership : ITenantOwned, IHasDomainEvents
         if (Status == MembershipStatus.Suspended)
             return;
 
-        if (Status == MembershipStatus.Expired)
-            throw new InvalidOperationException("membership.already_expired");
-
         Status = MembershipStatus.Suspended;
         _events.Add(new MembershipSuspended(TenantId, Id, reasonCode, DateTimeOffset.UtcNow));
     }
 
     // #8676 — the way back from Suspend (INV-MEM-002 «until unfrozen»). Only the status moves: the window keeps
     // running, the balance and consumed visits are untouched, and a membership resumed after its last valid
-    // day is Active by status and unusable by IsValidOn. Expired is terminal.
+    // day is Active by status and unusable by IsValidOn: expiry is read from ValidUntil, never stored.
     public void Resume(DateTimeOffset now)
     {
         if (Status == MembershipStatus.Active)
             return;
 
-        if (Status == MembershipStatus.Expired)
-            throw new InvalidOperationException("membership.already_expired");
-
         Status = MembershipStatus.Active;
         _events.Add(new MembershipResumed(TenantId, Id, now));
-    }
-
-    public void MarkExpired(DateTimeOffset now)
-    {
-        if (Status == MembershipStatus.Expired)
-            return;
-
-        Status = MembershipStatus.Expired;
-        _events.Add(new MembershipExpired(TenantId, Id, now));
     }
 
     /// <summary>
@@ -289,7 +271,7 @@ public sealed class Membership : ITenantOwned, IHasDomainEvents
         if (_consumedVisits.Any(c => c.AttendanceId == attendanceId))
             return false;
 
-        if (Status == MembershipStatus.Expired || studioDate > ValidUntilDate)
+        if (HasLapsedOn(studioDate))
             throw new InvalidOperationException("membership.expired");
 
         if (Status == MembershipStatus.Suspended)
@@ -322,4 +304,9 @@ public sealed class Membership : ITenantOwned, IHasDomainEvents
         && studioDate >= ValidFromDate
         && studioDate <= ValidUntilDate
         && (IsUnlimited || RemainingVisits > 0);
+
+    // Expiry is derived, not stored (#8655): a membership is past its term when the studio's day is after
+    // ValidUntilDate, whatever its Status says. Readers that must tell a lapsed membership from a spent or
+    // suspended one ask this; readers that only need «usable today» ask IsValidOn.
+    public bool HasLapsedOn(DateOnly studioDate) => studioDate > ValidUntilDate;
 }

@@ -338,7 +338,6 @@ public static class DomainErrorFields
         [DomainErrorCodes.Membership.Expired] = Names.General,
         [DomainErrorCodes.Membership.NotYetValid] = Names.General,
         [DomainErrorCodes.Membership.Inactive] = Names.General,
-        [DomainErrorCodes.Membership.AlreadyExpired] = Names.General,
         [DomainErrorCodes.Membership.NotFound] = Names.General,
         [DomainErrorCodes.Membership.DoesNotCoverIndividualSession] = Names.General,
         [DomainErrorCodes.Membership.PlanNotFound] = Names.General,

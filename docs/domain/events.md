@@ -664,21 +664,12 @@ reference to a studio the student named — a reference, not ownership (ADR-0016
 
 ### MembershipResumed
 - Classification: Domain Event
-- Description: A suspended membership became Active again (`Membership.Resume`, #8676). Raised only on the Suspended → Active transition; resuming an Active membership is a no-op and raises nothing, resuming an Expired one is refused with `membership.already_expired`. The validity window is not moved and the visit balance is not touched.
+- Description: A suspended membership became Active again (`Membership.Resume`, #8676). Raised only on the Suspended → Active transition; resuming an Active membership is a no-op and raises nothing. The validity window is not moved and the visit balance is not touched.
 - Producer Context: Memberships
 - Consumer Contexts: none yet
 - Required Data: TenantId, MembershipId, OccurredAt
 - Tenant Requirements: TenantId required
 - Idempotency Considerations: a repeated resume is a no-op, so the event is raised once per Suspended → Active transition
-
-### MembershipExpired
-- Classification: Domain Event
-- Description: Membership validity ended.
-- Producer Context: Memberships
-- Consumer Contexts: Booking, Notifications, Analytics
-- Required Data: TenantId, MembershipId, ExpiredAtUtc
-- Tenant Requirements: TenantId required
-- Idempotency Considerations: expiry emitted once per lifecycle
 
 ### MembershipCancelled
 - Classification: Domain Event
