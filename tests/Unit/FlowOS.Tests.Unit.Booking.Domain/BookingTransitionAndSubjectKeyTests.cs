@@ -21,7 +21,7 @@ public class BookingTransitionAndSubjectKeyTests
         var booking = BookingAggregate.Create(
             Tenant, ClientId.New(), SlotId.New(), tenantSuspended: false, bookerIsSlotInstructor: false,
             slotStatusIsBookingOpen: true, slotStartUtc: Now.AddDays(1), nowUtc: Now);
-        booking.Confirm(remainingCapacity: 5, duplicateActiveBooking: false);
+        booking.Confirm(remainingCapacity: 5, duplicateActiveBooking: false, nowUtc: Now);
         return booking;
     }
 
@@ -37,7 +37,7 @@ public class BookingTransitionAndSubjectKeyTests
         booking.CancelBecauseClassCancelled(Now);
 
         var ex = Assert.Throws<InvalidOperationException>(
-            () => booking.Confirm(remainingCapacity: 5, duplicateActiveBooking: false));
+            () => booking.Confirm(remainingCapacity: 5, duplicateActiveBooking: false, nowUtc: Now));
 
         Assert.Equal("booking.invalid_transition", ex.Message);
         Assert.Equal(BookingStatus.Cancelled, booking.Status);
