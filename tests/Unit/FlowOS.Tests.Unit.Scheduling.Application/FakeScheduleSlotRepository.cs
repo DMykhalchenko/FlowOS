@@ -144,6 +144,22 @@ internal sealed class FakeScheduleSlotRepository : IScheduleSlotRepository
             .OrderBy(s => s.ScheduledRange.StartUtc)
             .ToList());
 
+    // ADR-0029 / #8799 — what the handlers asked to lock, and whether each lock came before the overlap read it protects.
+    public List<(TenantId Tenant, HallId Hall)> HallWindowLocks { get; } = [];
+
+    public int OverlapReads { get; private set; }
+
+    public int OverlapReadsBeforeTheFirstLock { get; private set; } = -1;
+
+    public Task LockHallWindowAsync(TenantId tenantId, HallId hallId, CancellationToken cancellationToken)
+    {
+        if (HallWindowLocks.Count == 0)
+            OverlapReadsBeforeTheFirstLock = OverlapReads;
+
+        HallWindowLocks.Add((tenantId, hallId));
+        return Task.CompletedTask;
+    }
+
     // #3352 — mirrors ScheduleSlotRepository.GetOverlappingAsync exactly (interval overlap + hall/instructor
     // scope + self-exclusion), so handler tests exercise the same semantics the real EF query provides.
     public Task<IReadOnlyList<ScheduleSlot>> GetOverlappingAsync(
@@ -154,7 +170,9 @@ internal sealed class FakeScheduleSlotRepository : IScheduleSlotRepository
         StudioInstructorId? instructorId,
         ScheduleSlotId? excludeSlotId,
         CancellationToken cancellationToken)
-        => Task.FromResult<IReadOnlyList<ScheduleSlot>>(
+    {
+        OverlapReads++;
+        return Task.FromResult<IReadOnlyList<ScheduleSlot>>(
             _store.Where(s =>
                 s.TenantId == tenantId &&
                 s.Status != ScheduleSlotStatus.Cancelled &&
@@ -165,6 +183,7 @@ internal sealed class FakeScheduleSlotRepository : IScheduleSlotRepository
                     || (!hallId.HasValue && !instructorId.HasValue && s.HallId == null && s.InstructorId == null)) &&
                 (excludeSlotId == null || s.Id != excludeSlotId))
             .ToList());
+    }
 
     /// #4338 — opt-in storage-failure hook, given the 1-based ordinal of the Add. Returns the exception
     /// to throw, or null to let the Add through. It exists so a test can reach the failure shape a domain

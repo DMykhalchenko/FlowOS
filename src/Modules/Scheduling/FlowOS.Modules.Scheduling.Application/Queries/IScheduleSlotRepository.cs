@@ -58,6 +58,12 @@ public interface IScheduleSlotRepository
     // AND either use the same hall or (when instructorId is given) are led by the same instructor. Used
     // to refuse a create/edit that would double-book a hall or an instructor. excludeSlotId lets an edit
     // ignore its own row (it would otherwise always "conflict" with itself).
+    // ADR-0029 / #8799 — serialises every decision about ONE hall of ONE studio with the Leasing side, which confirms hall rentals under
+    // the same lock (BuildingBlocks HallWindowLock). "No other class overlaps this window" is a read followed by a write; call this
+    // BEFORE that read. Held until SaveChangesAsync commits; reentrant for the same unit of work. A repository with no such lock
+    // (the in-memory fakes) inherits this no-op.
+    Task LockHallWindowAsync(TenantId tenantId, HallId hallId, CancellationToken cancellationToken) => Task.CompletedTask;
+
     Task<IReadOnlyList<ScheduleSlot>> GetOverlappingAsync(
         TenantId tenantId,
         DateTimeOffset startUtc,

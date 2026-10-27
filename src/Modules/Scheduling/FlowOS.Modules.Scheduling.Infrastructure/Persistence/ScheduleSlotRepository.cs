@@ -2,6 +2,7 @@
 using FlowOS.BuildingBlocks.Application.Errors;
 using FlowOS.BuildingBlocks.Domain.Platform;
 using FlowOS.BuildingBlocks.Domain.Tenancy;
+using FlowOS.BuildingBlocks.Infrastructure.Persistence;
 using FlowOS.Modules.Scheduling.Application.Queries;
 using FlowOS.Modules.Scheduling.Domain.Entities;
 using FlowOS.Modules.Scheduling.Domain.ValueObjects;
@@ -14,7 +15,12 @@ public sealed class ScheduleSlotRepository : IScheduleSlotRepository
 {
     private readonly SchedulingDbContext _db;
 
+    private Microsoft.EntityFrameworkCore.Storage.IDbContextTransaction? _ownedTransaction;
+
     public ScheduleSlotRepository(SchedulingDbContext db) => _db = db;
+
+    public async Task LockHallWindowAsync(TenantId tenantId, HallId hallId, CancellationToken cancellationToken)
+        => _ownedTransaction ??= await HallWindowLock.AcquireAsync(_db.Database, tenantId, hallId.Value, cancellationToken).ConfigureAwait(false);
 
     public Task<ScheduleSlot?> FindAsync(ScheduleSlotId id, TenantId tenantId, CancellationToken cancellationToken)
         => _db.ScheduleSlots
@@ -298,26 +304,16 @@ public sealed class ScheduleSlotRepository : IScheduleSlotRepository
         return Task.CompletedTask;
     }
 
-    // ADR-0029 / #8795 — SlotAvailabilityGuard reads the overlaps and then writes, so two writers can both pass it; the
-    // exclusion constraints refuse the second at the database. Translated by constraint NAME (23P01 covers every exclusion on the
-    // table) into the SAME domain error the guard raises, so both paths answer identically. The EF/Npgsql types stay here.
     public async Task SaveChangesAsync(CancellationToken cancellationToken)
     {
-        try
+        await _db.SaveChangesAsync(cancellationToken).ConfigureAwait(false);
+
+        // The transaction LockHallWindowAsync opened (if it did) ends here, and the hall lock with it.
+        if (_ownedTransaction is not null)
         {
-            await _db.SaveChangesAsync(cancellationToken).ConfigureAwait(false);
-        }
-        catch (DbUpdateException ex) when (ex.InnerException is PostgresException { SqlState: PostgresErrorCodes.ExclusionViolation } pg)
-        {
-            throw pg.ConstraintName switch
-            {
-                HallNoOverlapConstraint => new InvalidOperationException(DomainErrorCodes.Schedule.HallUnavailable, ex),
-                InstructorNoOverlapConstraint => new InvalidOperationException(DomainErrorCodes.Schedule.InstructorUnavailable, ex),
-                _ => ex,
-            };
+            await _ownedTransaction.CommitAsync(cancellationToken).ConfigureAwait(false);
+            await _ownedTransaction.DisposeAsync().ConfigureAwait(false);
+            _ownedTransaction = null;
         }
     }
-
-    public const string HallNoOverlapConstraint = "ex_schedule_slots_hall_no_overlap";
-    public const string InstructorNoOverlapConstraint = "ex_schedule_slots_instructor_no_overlap";
 }

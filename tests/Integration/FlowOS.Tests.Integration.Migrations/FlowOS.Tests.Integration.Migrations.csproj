@@ -28,6 +28,7 @@
     <ProjectReference Include="..\..\..\src\Modules\Platform\FlowOS.Modules.Platform.Infrastructure\FlowOS.Modules.Platform.Infrastructure.csproj" />
     <ProjectReference Include="..\..\..\src\Modules\Integrations\FlowOS.Modules.Integrations.Infrastructure\FlowOS.Modules.Integrations.Infrastructure.csproj" />
     <ProjectReference Include="..\..\..\src\Modules\Scheduling\FlowOS.Modules.Scheduling.Infrastructure\FlowOS.Modules.Scheduling.Infrastructure.csproj" />
+    <ProjectReference Include="..\..\..\src\Modules\Leasing\FlowOS.Modules.Leasing.Infrastructure\FlowOS.Modules.Leasing.Infrastructure.csproj" />
     <ProjectReference Include="..\..\..\src\Modules\Booking\FlowOS.Modules.Booking.Infrastructure\FlowOS.Modules.Booking.Infrastructure.csproj" />
     <ProjectReference Include="..\..\..\src\Modules\CRM\FlowOS.Modules.CRM.Infrastructure\FlowOS.Modules.CRM.Infrastructure.csproj" />
     <ProjectReference Include="..\..\..\src\Modules\Attendance\FlowOS.Modules.Attendance.Infrastructure\FlowOS.Modules.Attendance.Infrastructure.csproj" />

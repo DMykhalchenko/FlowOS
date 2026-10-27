@@ -33,12 +33,15 @@ internal static class HallRentalConfirmation
             .EnsureHallIsWithinQuotaAsync(request.TenantId, request.HallId, terms, directory, quota, cancellationToken)
             .ConfigureAwait(false);
 
+        // The lock comes FIRST, before the availability read: that read asks Scheduling for the classes of the window, and a class
+        // being created at this moment holds the same lock (BuildingBlocks HallWindowLock), so this decision waits and then sees it.
+        await requests.LockHallAsync(request.TenantId, request.HallId, cancellationToken).ConfigureAwait(false);
+
         await availability
             .EnsureFreeAsync(request.TenantId, request.HallId, request.WindowStartUtc, request.WindowEndUtc, cancellationToken)
             .ConfigureAwait(false);
 
         // The overlap read below and the write that follows must be one decision about this hall (see LockHallAsync).
-        await requests.LockHallAsync(request.TenantId, request.HallId, cancellationToken).ConfigureAwait(false);
 
         var taken = await requests
             .ListConfirmedOverlappingAsync(
