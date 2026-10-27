@@ -228,6 +228,7 @@
     private async Task SearchAllAsync(string? query)
     {
         await CloseAsync();
+        await ClosePopover();
         await OnSearchAll.InvokeAsync(query);
     }
 

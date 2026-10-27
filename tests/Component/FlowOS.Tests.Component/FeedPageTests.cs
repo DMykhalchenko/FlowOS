@@ -625,6 +625,7 @@ public sealed class FeedPageTests : FlowOSTestContext
         cut.Find("button.ff-card-link").Click();
 
         cut.WaitForAssertion(() => Assert.NotEmpty(cut.FindAll(".cfr-grp")));
+        Assert.Empty(cut.FindAll(".ff-pop"));
         Assert.Contains("Recent Past", cut.Find(".cfr-hit .cfr-t").TextContent);
 
         cut.Find(".cfr-grp").Click();
