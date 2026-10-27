@@ -50,6 +50,7 @@ public static class BookingInfrastructureExtensions
         services.AddScoped<MarkBookingOnlineJoinedHandler>();
         services.AddScoped<CancelBookingsForCancelledSlotHandler>();
         services.AddScoped<CloseWaitlistForCancelledSlotHandler>();
+        services.AddScoped<CloseQueuedEntryOnBookingHandler>();
         services.AddScoped<GetClientBookingsQueryHandler>();
         services.AddScoped<GetTenantWaitlistInWindowQueryHandler>();
         services.AddScoped<GetWaitlistForSlotsQueryHandler>();

@@ -71,6 +71,14 @@
     min-width: 0;
 }
 
+.acc-v {
+    flex: 0 1 auto;
+    min-width: 0;
+    font-size: 13px;
+    color: var(--sumi-2);
+    text-align: right;
+}
+
 .acc-row ::deep svg {
     flex-shrink: 0;
     color: var(--sumi-2);
