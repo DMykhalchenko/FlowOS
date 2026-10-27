@@ -581,8 +581,10 @@ This is a source of truth for:
   `booking.duplicate_active_booking` on the accept path after another client was passed over.
   `WaitlistEntry.Join` refuses it (`bookerHasActiveBooking`); `JoinWaitlistHandler` resolves the fact with
   `IBookingRepository.HasActiveBookingForSlotAsync`, so the student, staff and API doors all get it. Ruled
-  2026-10-26 (STOP 1). Promotion skipping an already-booked queued client, and removing a `Queued` entry when its
-  client books, are NOT part of this rule.
+  2026-10-26 (STOP 1). The queue also reconciles with the client's own booking (owner ruling 2026-10-27):
+  `PromoteFromWaitlistHandler` skips a queued client who holds an active booking for the slot and offers the seat to
+  the next, and `CloseWaitlistEntryOnBookingConfirmedHandler` (a `BookingConfirmed` outbox consumer) removes that
+  client's `Queued` entry with reason `booked_directly`.
 - Severity: High
 - Error Code: `booking.duplicate_active_booking`
 
