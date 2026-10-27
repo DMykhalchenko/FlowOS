@@ -95,7 +95,7 @@ Run with `NODE_PATH=$(npm root -g) node shot.js Board.html Board.png 390 844`.
 **Sheets and public pages**
 - **Sheet** (D13-L5): a gradient of the background bottom tone (`#f4eee4 → #ece3d2` light, `#2c2b24 → #211f1a` dark), a top edge, no «white plate», a scrim of about 50 % with a 2 px blur, and a handle.
 - **Sheets are URL places** (R5, D12-A1): open, close and back change the URL without a page reload.
-- **Public `/s` and `/p` header:** only «Поділитися» on the right. No search and no «back to the list» (D19-S5).
+- **Public page header** (`/s`, `/p`, `/practitioners`, `/s/{Slug}/classes` and the rest): «Поділитися» on the right, no search. One «‹» on the left **only when the visitor has somewhere to go back to inside FlowOS**; an entry from an external link shows none (D52-S8, replaces D19-S5 and D52-S4). A `…Back` board draws the first state, the board without it the second.
 
 **States** (`StatesLight` / `StatesDark`, D41)
 - **Focus on controls** (buttons, rows, chips, links): a 2 px ring in the text colour (`#2a2620` / `#ece4d4`) with a 2 px offset, `:focus-visible` only; in rows it sits inside (D41-F1).
