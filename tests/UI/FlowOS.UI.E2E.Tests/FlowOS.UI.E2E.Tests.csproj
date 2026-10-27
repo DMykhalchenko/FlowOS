@@ -7,8 +7,7 @@
     <IsTestProject>true</IsTestProject>
   </PropertyGroup>
   <ItemGroup>
-    <!-- SixLabors.ImageSharp 3.1.12 carries five advisories and has NO patched 3.x release; the fixed line is
-         4.x, which needs a paid Six Labors license to build ("No Six Labors license found") — not an option
+    <!-- SixLabors.ImageSharp 3.1.12 carries six advisories; the only fixed lines (3.2.0, 4.x) need a paid Six Labors license to build ("No Six Labors license found") — not an option
          for an Apache-2.0 repository. Suppressed by URL, never a blanket NuGetAudit disable, and ONLY in this
          project: ImageSharp is used solely by VisualRegressionHelper to diff OUR OWN Playwright screenshots in
          a RequiresE2E test that runs on a developer/staging host, never in the shipped app and never on
@@ -19,6 +18,7 @@
     <NuGetAuditSuppress Include="https://github.com/advisories/GHSA-j9gm-c75j-xc9q" />
     <NuGetAuditSuppress Include="https://github.com/advisories/GHSA-wmxv-xphr-5c9g" />
     <NuGetAuditSuppress Include="https://github.com/advisories/GHSA-jjfr-hcj7-qf5w" />
+    <NuGetAuditSuppress Include="https://github.com/advisories/GHSA-v76p-62qx-wwq2" />
   </ItemGroup>
   <ItemGroup>
     <PackageReference Include="Bogus" />

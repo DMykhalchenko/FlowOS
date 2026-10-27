@@ -36,6 +36,7 @@ public static class BookingInfrastructureExtensions
         // which is what surfaced this: an endpoint test exercising the real DI container failed
         // deserializing the handler itself as the body, not with a clean "not registered" error.
         services.AddScoped<CreateVenuelessBookingHandler>();
+        services.AddScoped<CreateBookingForActorOnTenantSlotHandler>();
         services.AddScoped<CancelBookingHandler>();
         services.AddScoped<CancelBookingMovedOnlineHandler>();
         // #7675 — the student's note for the class leader: set, read (leader only), erase.
@@ -48,6 +49,7 @@ public static class BookingInfrastructureExtensions
         // #7368 — records an online join on the booking so OnlineJoined is published.
         services.AddScoped<MarkBookingOnlineJoinedHandler>();
         services.AddScoped<CancelBookingsForCancelledSlotHandler>();
+        services.AddScoped<CloseWaitlistForCancelledSlotHandler>();
         services.AddScoped<GetClientBookingsQueryHandler>();
         services.AddScoped<GetTenantWaitlistInWindowQueryHandler>();
         services.AddScoped<GetWaitlistForSlotsQueryHandler>();

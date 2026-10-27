@@ -46,10 +46,11 @@ public sealed class CreateVenuelessBookingHandler
                 [command.SlotId], ct).ConfigureAwait(false);
             var confirmedCount = confirmedCounts.TryGetValue(command.SlotId, out var count) ? count : 0;
 
+            var now = _clock.GetUtcNow();
             var booking = BookingAggregate.CreateForVenuelessEvent(
                 command.ParticipantActorId, command.SlotId, command.BookerIsSlotInstructor,
-                command.SlotStatusIsBookingOpen, command.SlotStartUtc, _clock.GetUtcNow(), command.Attribution);
-            booking.Confirm(command.SlotCapacity - confirmedCount, duplicateActive);
+                command.SlotStatusIsBookingOpen, command.SlotStartUtc, now, command.Attribution);
+            booking.Confirm(command.SlotCapacity - confirmedCount, duplicateActive, now);
 
             await _repository.AddAsync(booking, ct).ConfigureAwait(false);
             await _repository.SaveChangesAsync(ct).ConfigureAwait(false);

@@ -87,10 +87,14 @@
     private string? _notice;
     private Guid _loadedId;
 
-    private bool IsActive => Membership.Status == nameof(MembershipStatus.Active);
+    // Expiry is derived from ValidUntil and never stored (#8655): a membership past its term reads Active in the
+    // store, so the sheet shows the «term» badge from HasLapsed instead of «Діє» and offers no Suspend.
+    private string DisplayStatus => Membership.HasLapsed ? "Expired" : Membership.Status;
+
+    private bool IsActive => DisplayStatus == nameof(MembershipStatus.Active);
     private bool IsSpent => IsActive && !Membership.IsUnlimited && Membership.RemainingVisits <= 0;
 
-    private string StatusTone => Membership.Status switch
+    private string StatusTone => DisplayStatus switch
     {
         nameof(MembershipStatus.Active) => "ok",
         nameof(MembershipStatus.Suspended) => "wait",
@@ -102,7 +106,7 @@
     {
         get
         {
-            var localized = Localizer[$"MembershipStatus.{Membership.Status}"];
+            var localized = Localizer[$"MembershipStatus.{DisplayStatus}"];
             return localized.ResourceNotFound ? null : localized.Value;
         }
     }

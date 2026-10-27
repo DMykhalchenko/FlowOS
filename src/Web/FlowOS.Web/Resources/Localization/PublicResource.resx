@@ -2447,13 +2447,28 @@ If you didn't create this account, you can ignore this message.</value>
     <value>Studio Unavailable</value>
   </data>
   <data name="TenantUnavailable.Suspended.Title" xml:space="preserve">
-    <value>Studio Suspended</value>
-  </data>
-  <data name="TenantUnavailable.Suspended.Body" xml:space="preserve">
-    <value>This studio has been suspended. Please contact support if you believe this is a mistake.</value>
+    <value>Space suspended</value>
   </data>
   <data name="TenantUnavailable.Suspended.Action" xml:space="preserve">
-    <value>Contact Support</value>
+    <value>Pay for the plan</value>
+  </data>
+  <data name="TenantUnavailable.Suspended.ChangePlan" xml:space="preserve">
+    <value>Change plan</value>
+  </data>
+  <data name="TenantUnavailable.Suspended.ReasonTariffUnpaid" xml:space="preserve">
+    <value>The plan payment did not go through. Everything is kept — only the payment is missing.</value>
+  </data>
+  <data name="TenantUnavailable.Suspended.FactStudents" xml:space="preserve">
+    <value>Students see “not taking bookings right now” and your contacts</value>
+  </data>
+  <data name="TenantUnavailable.Suspended.FactOpen" xml:space="preserve">
+    <value>Schedule, students, payments and history — open to view</value>
+  </data>
+  <data name="TenantUnavailable.Suspended.FactClosed" xml:space="preserve">
+    <value>New bookings, payments and mailings — after it is restored</value>
+  </data>
+  <data name="TenantUnavailable.Suspended.Note" xml:space="preserve">
+    <value>We never cancel booked classes ourselves. Whether to hold or cancel is up to you; we will write to the students about a cancellation on your behalf.</value>
   </data>
   <data name="TenantUnavailable.SetupIncomplete.Title" xml:space="preserve">
     <value>Studio Setup Incomplete</value>
@@ -4705,8 +4720,17 @@ If you didn't create this account, you can ignore this message.</value>
   <data name="NewStudents.EnrolAlready" xml:space="preserve">
     <value>The student is already enrolled in this plan</value>
   </data>
-  <data name="Feed.ViewClientsActive" xml:space="preserve">
-    <value>Active</value>
+  <data name="Feed.ViewClientsWalking" xml:space="preserve">
+    <value>Walking</value>
+  </data>
+  <data name="Feed.ViewClientsNew" xml:space="preserve">
+    <value>New</value>
+  </data>
+  <data name="Feed.ViewClientsGone" xml:space="preserve">
+    <value>Gone</value>
+  </data>
+  <data name="Feed.ClientsSegmentEmpty" xml:space="preserve">
+    <value>No students in this tab</value>
   </data>
   <data name="Feed.ViewClientsAll" xml:space="preserve">
     <value>All</value>
@@ -5328,9 +5352,6 @@ The links work for 24 hours, each of them once. Nothing happens to your account 
   <data name="Calendar.GhostNew" xml:space="preserve">
     <value>new class</value>
   </data>
-  <data name="Dock.More" xml:space="preserve">
-    <value>More</value>
-  </data>
   <data name="Calendar.PhoneDayEmpty.Title" xml:space="preserve">
     <value>No classes on {0}</value>
   </data>
@@ -5441,6 +5462,39 @@ The links work for 24 hours, each of them once. Nothing happens to your account 
   </data>
   <data name="Feed.ClientsOrigin.Membership" xml:space="preserve">
     <value>membership</value>
+  </data>
+  <data name="Feed.ClientsMembershipUntil" xml:space="preserve">
+    <value>{0} · until {1}</value>
+  </data>
+  <data name="Feed.ClientsPayAsYouGo" xml:space="preserve">
+    <value>Pay as you go</value>
+  </data>
+  <data name="Feed.ClientsEnding" xml:space="preserve">
+    <value>ending</value>
+  </data>
+  <data name="Feed.ClientsNewState" xml:space="preserve">
+    <value>new</value>
+  </data>
+  <data name="Feed.ClientsFilterNoAccount" xml:space="preserve">
+    <value>No account</value>
+  </data>
+  <data name="Feed.ClientsFilterEnding" xml:space="preserve">
+    <value>Membership ending</value>
+  </data>
+  <data name="Filter.Category.ClientFlags" xml:space="preserve">
+    <value>Show</value>
+  </data>
+  <data name="Filter.Category.Origin" xml:space="preserve">
+    <value>Source</value>
+  </data>
+  <data name="Feed.ClientsOriginAll" xml:space="preserve">
+    <value>all</value>
+  </data>
+  <data name="Feed.ClientsAwaiting" xml:space="preserve">
+    <value>awaiting {0}</value>
+  </data>
+  <data name="Feed.ClientsFilterAwaiting" xml:space="preserve">
+    <value>Awaiting payment</value>
   </data>
   <data name="Feed.ClientsNoAccount" xml:space="preserve">
     <value>no account</value>
@@ -6530,5 +6584,143 @@ The links work for 24 hours, each of them once. Nothing happens to your account 
   </data>
   <data name="Conversion.Req.DoneBack" xml:space="preserve">
     <value>Back to home</value>
+  </data>
+  <data name="StudioHome.HallsHeading" xml:space="preserve">
+    <value>Halls</value>
+  </data>
+  <data name="StudioHalls.Title" xml:space="preserve">
+    <value>Halls for rent</value>
+  </data>
+  <data name="StudioHalls.PerHour" xml:space="preserve">
+    <value>{0} ₴/h</value>
+  </data>
+  <data name="StudioHalls.Seats" xml:space="preserve">
+    <value>{0} seats</value>
+  </data>
+  <data name="StudioHalls.Evening" xml:space="preserve">
+    <value>evening {0}</value>
+  </data>
+  <data name="StudioHalls.Confirmation" xml:space="preserve">
+    <value>Confirmation</value>
+  </data>
+  <data name="StudioHalls.ConfirmAuto" xml:space="preserve">
+    <value>automatic</value>
+  </data>
+  <data name="StudioHalls.ConfirmManual" xml:space="preserve">
+    <value>by the host</value>
+  </data>
+  <data name="StudioHalls.FreeCancel" xml:space="preserve">
+    <value>Free cancellation</value>
+  </data>
+  <data name="StudioHalls.FreeCancelHours" xml:space="preserve">
+    <value>{0} h ahead</value>
+  </data>
+  <data name="StudioHalls.NoCommission" xml:space="preserve">
+    <value>no platform commission</value>
+  </data>
+  <data name="Feed.ClientsSegments" xml:space="preserve">
+    <value>Roster segments</value>
+  </data>
+  <data name="Feed.ClientsLongAbsent" xml:space="preserve">
+    <value>Not seen for a while</value>
+  </data>
+  <data name="Feed.ClientsAllByLast" xml:space="preserve">
+    <value>Everyone · by last visit</value>
+  </data>
+  <data name="Feed.ClientsWrite" xml:space="preserve">
+    <value>Message</value>
+  </data>
+  <data name="Feed.ClientsDaysOne" xml:space="preserve">
+    <value>{0} days</value>
+  </data>
+  <data name="Feed.ClientsDaysFew" xml:space="preserve">
+    <value>{0} days</value>
+  </data>
+  <data name="Feed.ClientsDaysMany" xml:space="preserve">
+    <value>{0} days</value>
+  </data>
+  <data name="Feed.ClientsMarkMembership" xml:space="preserve">
+    <value>membership</value>
+  </data>
+  <data name="Feed.ClientsMarkMembershipEnding" xml:space="preserve">
+    <value>membership ends soon</value>
+  </data>
+  <data name="Feed.ClientsMarkAwaiting" xml:space="preserve">
+    <value>awaiting payment</value>
+  </data>
+  <data name="Feed.ClientsMarkMembershipGlyph" xml:space="preserve">
+    <value>M</value>
+  </data>
+  <data name="Detail.CancelledNoRefund" xml:space="preserve">
+    <value>Booking cancelled. The cancellation window had passed, so the payment is not returned.</value>
+  </data>
+  <data name="Detail.CancelBookingNoRefund" xml:space="preserve">
+    <value>Cancel without a refund</value>
+  </data>
+  <data name="Detail.CancelNoRefundSince" xml:space="preserve">
+    <value>Cancel · no refund · the window closed at {0}</value>
+  </data>
+  <data name="Detail.RescheduleRow" xml:space="preserve">
+    <value>Move to another class</value>
+  </data>
+  <data name="Detail.RescheduleRowHint" xml:space="preserve">
+    <value>the payment moves with the booking</value>
+  </data>
+  <data name="Detail.PayUnpaid" xml:space="preserve">
+    <value>not paid · {0}</value>
+  </data>
+  <data name="Detail.PayAccept" xml:space="preserve">
+    <value>Take payment</value>
+  </data>
+  <data name="Detail.PayAcceptMethods" xml:space="preserve">
+    <value>QR monobank · cash</value>
+  </data>
+  <data name="Detail.PayMethod.How" xml:space="preserve">
+    <value>How</value>
+  </data>
+  <data name="Detail.PayMethod.Qr" xml:space="preserve">
+    <value>QR monobank</value>
+  </data>
+  <data name="Detail.PayMethod.QrHint" xml:space="preserve">
+    <value>the student scans it with the phone camera</value>
+  </data>
+  <data name="Detail.PayMethod.Terminal" xml:space="preserve">
+    <value>Terminal on the phone</value>
+  </data>
+  <data name="Detail.PayMethod.TerminalHint" xml:space="preserve">
+    <value>Terminal by mono on this phone</value>
+  </data>
+  <data name="Detail.PayMethod.TerminalSoon" xml:space="preserve">
+    <value>soon · Tap to Phone</value>
+  </data>
+  <data name="Detail.PayMethod.Cash" xml:space="preserve">
+    <value>Cash</value>
+  </data>
+  <data name="Detail.PayMethod.CashHint" xml:space="preserve">
+    <value>mark as received</value>
+  </data>
+  <data name="Detail.PayCancel" xml:space="preserve">
+    <value>Cancel</value>
+  </data>
+  <data name="Detail.PayNext" xml:space="preserve">
+    <value>Next</value>
+  </data>
+  <data name="Detail.WalkInPay.Share" xml:space="preserve">
+    <value>Share the link</value>
+  </data>
+  <data name="Detail.DraftEyebrow" xml:space="preserve">
+    <value>Draft · only you see it</value>
+  </data>
+  <data name="Detail.DraftPlate" xml:space="preserve">
+    <value>Booking is closed — the class is not published. Students cannot see it.</value>
+  </data>
+  <data name="Detail.OpenBooking" xml:space="preserve">
+    <value>Open booking</value>
+  </data>
+  <data name="PractitionerPublic.SocialOpen" xml:space="preserve">
+    <value>Open</value>
+  </data>
+  <data name="PractitionerPublic.SocialWrite" xml:space="preserve">
+    <value>Message</value>
   </data>
 </root>

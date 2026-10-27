@@ -5,6 +5,8 @@ using FlowOS.Modules.Memberships.Application.Commands;
 using FlowOS.Modules.Memberships.Application.Queries;
 using FlowOS.Modules.Memberships.Domain.ValueObjects;
 using FlowOS.Web.Admin;
+using FlowOS.Web.Scheduling;
+using FlowOS.Web.Security;
 using Microsoft.AspNetCore.Mvc;
 
 namespace FlowOS.Web.Memberships;
@@ -13,7 +15,7 @@ internal static class MembershipEndpoints
 {
     internal static IEndpointRouteBuilder MapMembershipEndpoints(this IEndpointRouteBuilder app)
     {
-        var group = app.MapGroup("/memberships").RequireAuthorization();
+        var group = app.MapGroup("/memberships").RequireAuthorization(AuthorizationPolicies.StudioStaff);
 
         group.MapGet("/", async (
             [FromQuery] Guid clientId,
@@ -21,11 +23,12 @@ internal static class MembershipEndpoints
             [FromQuery] int pageSize,
             ClaimsPrincipal user,
             GetClientMembershipsQueryHandler handler,
+            StudioTime studioTime,
             CancellationToken ct) =>
         {
             if (!TenantIntegrationAdminEndpoints.TryGetTenantId(user, out var tenantId))
                 return Results.BadRequest(new { error = "tenant.context_required" });
-            var list = await handler.HandleAsync(new GetClientMembershipsQuery(tenantId, new MembershipClientId(clientId), PageRequest.Of(page, pageSize == 0 ? PageRequest.DefaultPageSize : pageSize)), ct);
+            var list = await handler.HandleAsync(new GetClientMembershipsQuery(tenantId, new MembershipClientId(clientId), PageRequest.Of(page, pageSize == 0 ? PageRequest.DefaultPageSize : pageSize), DateOnly.FromDateTime(studioTime.Today)), ct);
             return Results.Ok(list);
         });
 

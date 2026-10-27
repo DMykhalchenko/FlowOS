@@ -68,7 +68,7 @@
                                 @onclick="@(() => OnChipChanged(c))">
                             @ChipText(c)@(" ")@if (ChipCount(c) is { } count)
                             {
-                                <span class="cl-chip-n">@count</span>
+                                <span class="cl-chip-n">@count@(count >= GetConversionLeadsByStatusQueryHandler.Limit ? "+" : null)</span>
                             }
                         </button>
                     }
@@ -316,9 +316,14 @@
 
         try
         {
+            var loaded = new Dictionary<LeadChip, IReadOnlyList<ConversionLeadQueueRow>>();
             foreach (var chip in Chips)
             {
-                var rows = await LeadAdmin.GetByStatesAsync(ChipStatuses[chip], CancellationToken.None);
+                loaded[chip] = await LeadAdmin.GetByStatesAsync(ChipStatuses[chip], CancellationToken.None);
+            }
+
+            foreach (var (chip, rows) in loaded)
+            {
                 _sets[chip].Clear();
                 _sets[chip].AddRange(rows);
             }

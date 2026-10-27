@@ -121,4 +121,31 @@ public class BookingEventsPersonalDataTests
             Assert.NotEmpty(described.Fields);
         });
     }
+
+    // #7480 — a practitioner's class in a rented hall carries the hall's tenant AND the student's PlatformActor. Every
+    // event describes that person as the Actor; keyed by the tenant it would file them as a studio Client of a hall
+    // that holds no CRM record for them, in the hall's export and out of reach of an account erasure.
+    [Fact]
+    public void ARentedHallBooking_DescribesEveryEventAboutTheActor_NeverAStudioClient()
+    {
+        var student = FlowOS.BuildingBlocks.Domain.Platform.PlatformActorId.New();
+        var start = new DateTimeOffset(2030, 1, 8, 10, 0, 0, TimeSpan.Zero);
+        var now = start.AddDays(-3);
+        var booking = FlowOS.Modules.Booking.Domain.Entities.Booking.CreateForActorOnTenantSlot(
+            student, Tenant, new SlotId(Guid.NewGuid()), slotOwnerIsPractitioner: true, bookerIsSlotInstructor: false,
+            slotStatusIsBookingOpen: true, slotStartUtc: start, nowUtc: now);
+        booking.Confirm(remainingCapacity: 5, duplicateActiveBooking: false, new DateTimeOffset(2026, 1, 12, 9, 0, 0, TimeSpan.Zero));
+        booking.SetStudentNote("коліно", now);
+        booking.Cancel(now, start, TimeSpan.FromHours(1), "client_request");
+
+        var described = booking.DomainEvents.OfType<ICarriesPersonalData>().Select(Describe).ToList();
+
+        Assert.True(described.Count >= 4);
+        Assert.All(described, d =>
+        {
+            Assert.Equal(PersonalDataSubjectKind.Actor, d.Subject.Kind);
+            Assert.Equal(student.Value, d.Subject.Id);
+            Assert.Null(d.Subject.TenantId);
+        });
+    }
 }

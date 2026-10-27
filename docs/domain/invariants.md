@@ -133,7 +133,7 @@ This is a source of truth for:
 ### INV-CRM-002
 - Context: CRM
 - Aggregate: Client
-- Rule: Within one tenant a client's canonical (lower-case) email is unique, and one platform actor links to at most one client. Enforced today by the database only: `uq_clients_tenant_email` on `(tenant_id, email)` and the partial `uq_clients_tenant_linked_actor` on `(tenant_id, linked_actor_id)`. `crm.client_duplicate` is the documented error for the email key but is not thrown yet — a duplicate surfaces as a raw `DbUpdateException` (tracked in #8597); erasure also collides with the email key (tracked in #8595).
+- Rule: Within one tenant a client's canonical (lower-case) email is unique, and one platform actor links to at most one client. Enforced today by the database only: `uq_clients_tenant_email` on `(tenant_id, email)` and the partial `uq_clients_tenant_linked_actor` on `(tenant_id, linked_actor_id)`. A duplicate email is refused with `crm.client_duplicate` (HTTP 409, field `email`): `ClientRepository.SaveChangesAsync` translates a Postgres `23505` on `uq_clients_tenant_email` and nothing else — a violation of `uq_clients_tenant_linked_actor` stays a raw `DbUpdateException` until it has a key of its own (#8597). Erasure also collides with the email key (tracked in #8595).
 - Severity: High
 - Error Code: `crm.client_duplicate`
 
@@ -143,6 +143,13 @@ This is a source of truth for:
 - Rule: A client must carry a name; email and phone are both optional contact on `Create()` — a host may register a named, fully contact-less person (DEC-137, #6123). `UpdateProfile`/`CreateLinked` enforce the stricter email-or-phone-at-least-one rule instead (DEC-133): those paths edit or link a person already presumed reachable, so they must not leave them unreachable. A non-blank email or phone must still parse regardless of path. **Declared exception:** `CreateAnonymousVisitor` (DEC-057, #6365) carries no real name at all — `FirstName` holds an optional, non-identifying roster tag (defaulting to "Гість") and `LastName` is always blank — because the visitor gave literally no personal data, unlike `Create()`'s contact-less-but-still-named record above. It exists solely to mint a `ClientId` for DEC-057's tenant-local surrogate `TrustSubjectRef`.
 - Severity: Medium
 - Error Code: `crm.client_name_required`, `crm.client_email_invalid`, `crm.client_phone_invalid`, `crm.client_email_required` (UpdateProfile/CreateLinked only)
+
+### INV-CRM-004
+- Context: CRM
+- Aggregate: Client
+- Rule: A blocked client cannot gain a NEW link to a platform actor (`Link` with no `LinkedActorId` yet), however the link is reached — accepting an invitation, binding a pre-existing record at booking time, or any other caller. A re-link to the SAME actor stays allowed, so the phone backfill on an existing link keeps working. A block does not revoke an invitation already issued (no revoke-on-block); the invitation simply cannot be used while the client is blocked, and works again after `Unblock`. Decided by the owner (#8596, DEC-032).
+- Severity: Medium
+- Error Code: `crm.client_blocked`
 
 ### INV-CRM-005
 - Context: CRM
@@ -175,7 +182,7 @@ This is a source of truth for:
 ### INV-CRM-009
 - Context: CRM
 - Aggregate: ClientInvitation
-- Rule: An invitation is accepted at most once and only before it expires; accepting again as the same actor is idempotent. A client can be invited as a student only when it is not erased, not blocked and not already linked (checked in the Application handler today; moving it into `Client` is tracked in #8596).
+- Rule: An invitation is accepted at most once and only before it expires; accepting again as the same actor is idempotent. A client can be invited as a student only when it is not erased, not blocked and not already linked (`Client.EnsureCanBeInvitedAsStudent`, used by the invite handler; #8596). Accepting is additionally governed by INV-CRM-004.
 - Severity: Medium
 - Error Code: `crm.invitation_not_found`, `crm.invitation_already_accepted`, `crm.invitation_expired`, `crm.client_already_linked`, `crm.client_not_found`
 
@@ -543,16 +550,16 @@ This is a source of truth for:
 ### INV-BKG-004
 - Context: Booking
 - Aggregate: Booking
-- Rule: Cancellation must respect cancellation window policy.
+- Rule: Cancellation must respect cancellation window policy. DEC-274 item 2 (#7474): that refusal now binds the system and host callers only. The participant's own cancellation (`allowAfterWindowWithoutRefund`) is accepted after the window while the class has not begun — the payment is kept (`BookingCancelled.WithoutRefund`), the seat goes to the queue, nothing is refunded; once the class has begun it is refused with `booking.class_already_started`. A membership visit is not touched either way: it is consumed at the seal of the occurrence (`SealedVisitConsumptionAdapter`), never at booking or cancellation, so a cancellation has nothing to return.
 - Severity: High
-- Error Code: `booking.cancellation_window_expired`
+- Error Code: `booking.cancellation_window_expired`, `booking.class_already_started`
 
 ### INV-BKG-005
 - Context: Booking
 - Aggregate: Waitlist
-- Rule: Waitlist promotion follows configured priority/order rules.
+- Rule: Waitlist promotion is first-in-first-out by `Position` (DEC-002): the repository reads the queue `OrderBy(Position)` and the oldest queued entry is offered a freed seat. There is no configurable priority or order rule. A lapsed offer returns its person to the queue at their old position; a declined one leaves it (`Removed`). AUD-BOOK-008: the key `booking.waitlist_promotion_invalid` that this entry used to name is thrown nowhere in the code and is unused; an out-of-order promotion step is `booking.invalid_waitlist_transition` (INV-BKG-010).
 - Severity: Medium
-- Error Code: `booking.waitlist_promotion_invalid`
+- Error Code: none (`booking.waitlist_promotion_invalid` is unused)
 
 ### INV-BKG-006
 - Context: Booking
@@ -565,6 +572,99 @@ This is a source of truth for:
   door — and never taken from a request body.
 - Severity: Medium
 - Error Code: `booking.waitlist_not_offered_for_individual`
+
+### INV-BKG-007
+- Context: Booking
+- Aggregate: WaitlistEntry
+- Rule: AUD-BOOK-002 / #8667 — a client who holds an active booking (any status but `Cancelled`) for the slot
+  does not join that slot's waitlist: the client already has a seat, and a queue place could only end in
+  `booking.duplicate_active_booking` on the accept path after another client was passed over.
+  `WaitlistEntry.Join` refuses it (`bookerHasActiveBooking`); `JoinWaitlistHandler` resolves the fact with
+  `IBookingRepository.HasActiveBookingForSlotAsync`, so the student, staff and API doors all get it. Ruled
+  2026-10-26 (STOP 1). Promotion skipping an already-booked queued client, and removing a `Queued` entry when its
+  client books, are NOT part of this rule.
+- Severity: High
+- Error Code: `booking.duplicate_active_booking`
+
+### INV-BKG-008
+- Context: Booking
+- Aggregate: Booking
+- Rule: #8669 (AUD-BOOK-004) — a cancellation needs a reason, and a reason a person typed never enters the outbox.
+  `Booking.Cancel` refuses a blank reason (the API answers 400). Only a system code (`BookingCancellationReasons`:
+  `client_request`, `reschedule`, `host_transfer`, `host_added_in_error`, `payment_*`, `class_cancelled`, …) is
+  written to `BookingCancelled.ReasonCode`; any other text is kept on the booking (`CancellationReasonCode`), is
+  `[JsonIgnore]` on the event (`ReasonText`, so the outbox log never holds it) and is described into the
+  personal-data export; the payload says `other`. `EraseStudentNotesHandler` clears a typed reason with the note;
+  a system code stays. Same design as the student note (#7675, `BookingStudentNoteSet`).
+- Severity: High
+- Error Code: `booking.cancellation_reason_required`
+
+### INV-BKG-009
+- Context: Booking
+- Aggregate: WaitlistEntry
+- Rule: AUD-BOOK-001 / #8654 — one `Queued` entry per `(tenant, slot, client)` and one `Position` per entry of a
+  slot, whatever the interleaving of concurrent joins. `JoinWaitlistHandler` runs its duplicate check, position
+  read and insert under the slot capacity lock `CreateBookingHandler` takes (#6178), and the database is the
+  second half: partial unique index `ux_waitlist_entries_queued_client_slot` on `(tenant_id, slot_id, client_id)
+  WHERE status = 0` (`WaitlistStatus.Queued`) and unique index `ux_waitlist_entries_slot_position` on
+  `(tenant_id, slot_id, position)` (positions count removed and promoted entries too, so one is never reused in a
+  slot). `WaitlistRepository.SaveChangesAsync` answers a violation of either with
+  `booking.duplicate_waitlist_entry`, matched on the index name, as the sequential path already does.
+- Severity: High
+- Error Code: `booking.duplicate_waitlist_entry`
+
+### INV-BKG-010
+- Context: Booking
+- Aggregate: WaitlistEntry
+- Rule: #8668 (AUD-BOOK-003) — a cancelled class closes its queue. On `ClassCancelled`, `CloseWaitlistForCancelledSlotHandler`
+  moves every `Queued` and `Promoted` entry of the slot to `Removed` (reason `class_cancelled`) and releases a live
+  offer's `PromotedForBookingId`. An `Accepted` entry stays: the person holds a booking, which the booking half cancels.
+  The expiry sweep (`WaitlistPromotionExpiryWorker`) additionally offers a seat only while the slot is `BookingOpen`,
+  so a lapsed offer on a class that is cancelled, paused or still a draft is not re-offered to the next person.
+- Severity: Medium
+- Error Code: `booking.invalid_waitlist_transition`
+
+### INV-BKG-011
+- Context: Booking
+- Aggregate: Booking
+- Rule: AUD-BOOK-008 — who may book, and when, beyond capacity and tenant state. A self-service booking needs a confirmed contact channel: refused with `booking.email_not_confirmed` unless a verified phone satisfies the gate (#5317), and with `booking.phone_not_confirmed` when the host has switched the phone gate on (#4788); the conductor's walk-in (`Booking.CreateForWalkIn`, #7328) skips both, and the trial claim. A class accepts bookings only while it is open for booking (`booking.slot_not_open_for_booking`; the same refusal guards a waitlist join) and while it has not begun (`booking.class_already_started`). The host of a class does not book it (`booking.instructor_cannot_book_own_class`, `SlotParticipationGuard`). A studio that has closed public intake refuses with `tenant.booking_not_open`. Confirming a `Cancelled` booking is `booking.invalid_transition` (as is leaving a moved-online class from a booking that is not `Confirmed`, INV-BKG-014).
+- Severity: High
+- Error Code: `booking.email_not_confirmed`, `booking.phone_not_confirmed`, `booking.slot_not_open_for_booking`, `booking.instructor_cannot_book_own_class`, `tenant.booking_not_open`, `booking.invalid_transition`
+
+### INV-BKG-012
+- Context: Booking
+- Aggregate: Booking
+- Rule: AUD-BOOK-008 — a trial claim (`trialRequested`) is refused when the client already has a confirmed booking in the discipline (`trial.not_eligible_for_discipline`), and a booking cannot be marked a discounted trial without being a trial (`trial.discounted_flag_without_trial`). A claim that passes raises `TrialClassClaimed`.
+- Severity: Medium
+- Error Code: `trial.not_eligible_for_discipline`, `trial.discounted_flag_without_trial`
+
+### INV-BKG-013
+- Context: Booking
+- Aggregate: Booking
+- Rule: AUD-BOOK-008 — the subject and the tenant of a booking are two axes (DEC-119 as refined by DEC-276, #7480), and the aggregate holds the half it can see. A `Client` subject always has a tenant (`booking.client_subject_requires_tenant`); a booking made for an actor on a studio's hall needs the slot to be a practitioner's (`booking.actor_subject_requires_practitioner_slot`) — a studio's own class mints a `Client`. A reader asks for the half that exists: `TenantId` of a tenant-less booking (`booking.tenant_id_not_applicable_for_platform_subject`), the client id of a `PlatformActor` subject (`booking.client_id_not_applicable_for_platform_subject`) and the actor id of a `Client` subject (`booking.platform_actor_id_not_applicable_for_client_subject`) each throw rather than return a made-up value. The account-merge step moves only a `PlatformActor` subject (`Booking.MoveSubjectToActor` -> `BookingSubjectReassignedOnMerge`; a `Client` subject: `booking.subject_not_platform_actor`).
+- Severity: High
+- Error Code: `booking.client_subject_requires_tenant`, `booking.actor_subject_requires_practitioner_slot`, `booking.tenant_id_not_applicable_for_platform_subject`, `booking.client_id_not_applicable_for_platform_subject`, `booking.platform_actor_id_not_applicable_for_client_subject`, `booking.subject_not_platform_actor`
+
+### INV-BKG-014
+- Context: Booking
+- Aggregate: Booking
+- Rule: AUD-BOOK-008 — the cancellation paths that are not the participant's own. Walk-in compensation (`CancelBecauseWalkInAdmissionFailed`, #7328) answers only for a booking made as a walk-in, still `Confirmed`, within `WalkInRollbackWindow` (5 minutes) of its confirmation, else `booking.walk_in_rollback_not_allowed`. Leaving a class moved online (`CancelBecauseClassMovedOnline`, DEC-236 item 5, #7385) needs the slot to have been moved online (`booking.class_not_moved_online`), the booking to have been made before the move (`booking.booked_after_class_moved_online`), to be `Confirmed` (`booking.invalid_transition`) and the class not to have started (`booking.class_already_started`). A venue-less booking is cancelled by the slot's owner (`CancelAsSlotOwner`, #6311), which refuses a booking that is not venue-less (`booking.not_venueless`) and a caller that is not the owner (`booking.cancel_not_slot_owner`); the window is Cancel's, unchanged.
+- Severity: High
+- Error Code: `booking.walk_in_rollback_not_allowed`, `booking.class_not_moved_online`, `booking.booked_after_class_moved_online`, `booking.not_venueless`, `booking.cancel_not_slot_owner`
+
+### INV-BKG-015
+- Context: Booking
+- Aggregate: Booking
+- Rule: AUD-BOOK-008 — online join and the student's note. A join is marked only on a `Confirmed` booking (`booking.online_join_requires_confirmed`) and only the first one raises `OnlineJoined`. A note is refused on a `Cancelled` booking (`booking.student_note_not_allowed`) and above `Booking.MaxStudentNoteLength` (500) characters after trimming (`booking.student_note_too_long`); an empty note clears it. The text never enters the outbox (INV-BKG-008).
+- Severity: Medium
+- Error Code: `booking.online_join_requires_confirmed`, `booking.student_note_not_allowed`, `booking.student_note_too_long`
+
+### INV-BKG-016
+- Context: Booking
+- Aggregate: WaitlistEntry
+- Rule: AUD-BOOK-008 — the waitlist offer's own lifecycle. Joining needs the slot to be at capacity (`booking.slot_not_at_capacity`; a seat that is free is booked, not queued). Expiry of an offer is allowed only once its window has run out (`booking.promotion_not_yet_expired`), and accepting is refused after it, even if the expiry job has not caught up (`booking.promotion_expired`). The email and phone gates of INV-BKG-011 apply to joining too. Every command that loads an entry or a booking by id answers `booking.waitlist_entry_not_found` / `booking.not_found` when it is absent.
+- Severity: Medium
+- Error Code: `booking.slot_not_at_capacity`, `booking.promotion_not_yet_expired`, `booking.promotion_expired`, `booking.waitlist_entry_not_found`, `booking.not_found`
 
 ---
 
@@ -636,9 +736,37 @@ This is a source of truth for:
 ### INV-ACT-008
 - Context: Attendance — walk-in ledger credit (DEC-149)
 - Aggregate: ActOccurrence
-- Rule: A dormant walk-in (INV-ACT-007) raises no `TrustEdgeEligibilityRaised` at the seal or on a post-seal presence change, so neither the host's nor the teacher's ledger is credited for it. When it wakes, its edges become eligible again: at the seal if it woke before, via `CorroborateWalkInAfterSeal` if the walk-in confirms after, and through deferred settlement (`PendingLedgerEdges` / `ReconcileLedgerEligibilities`) if its own payment settles after the seal. Each edge is composed at most once.
+- Rule: A dormant walk-in (INV-ACT-007) raises no `TrustEdgeEligibilityRaised` at the seal or on a post-seal presence change, so neither the host's nor the teacher's ledger is credited for it. When it wakes, its edges become eligible again: at the seal if it woke before, via `CorroborateWalkInAfterSeal` if the walk-in confirms after, and through deferred settlement (`PendingLedgerEdges` / `ReconcileLedgerEligibilities`) if its own payment settles after the seal. Each edge is composed at most once, and an edge stays pending until the ledger has taken it (#8662): the seal and the self-attest handlers do not record it as composed; the composing layer does (`MarkLedgerEdgesComposed`), edge by edge, after `TrustLedger.AppendActEntry` appended it or the weight rule withheld it. An append that failed — an exception, a domain refusal — leaves the edge pending for the host's next sealed-roster reopen (`ReconcileLedgerEligibilities`). Not covered: a mark that fails after its append landed re-offers that edge, and the ledger has no idempotency key (occurrence + edge) to absorb it — a Practitioner decision.
 - Severity: High
 - Error Code: —
+
+### INV-ACT-009
+- Context: Attendance — host as arbiter (#3088, owner ruling 2026-07-21 and 2026-10-26, #8660)
+- Aggregate: ActOccurrence
+- Rule: A non-fulfilment the HOST recorded (`NonFulfilmentSource.Host` — a roster no-show or a `HostResolvePresence(…, NotFulfilled, …)` ruling) is the host's word, and no self-attestation of the participant overturns it, before the seal or after: `ConfirmOwnPresence` and `SelfAttestAfterSeal` refuse it, and `TrySelfAttestFromOnlineJoin` writes nothing (it answers `false`, being a consumer's entry point). The host may change their own ruling with `HostResolvePresence`. The asymmetry is deliberate: the host overriding a participant's own word is allowed and raises `PresenceDisputed`, while the participant overriding the host's ruling of absence is not, and raises no dispute — there is no participant→host dispute state. A non-fulfilment of any other provenance (`Timeout`, `SelfDeclared`) is not the host's word: the participant may still correct a `Timeout` one after the seal (`SelfAttestAfterSeal`), and confirm a `SelfDeclared` one before it. `DeclineOwnPresence` after a host ruling of presence is not covered by this rule.
+- Severity: High
+- Error Code: `act.non_fulfilment_not_self_correctable`
+
+### INV-ACT-010
+- Context: Attendance — concurrent writers (#8652, AUD-ATT-002)
+- Aggregate: ActOccurrence
+- Rule: Two writers that both change the occurrence row cannot both commit (a writer that only inserts child rows — a part, a signal — leaves the row, and so its version, untouched and is not covered): the row carries a Postgres `xmin` row version, so the second `SaveChanges` is refused instead of overwriting the first, and the events it staged (`OccurrenceSealed`, `AttendanceMarked`, `TrustEdgeEligibilityRaised`) never reach the outbox. `IActOccurrenceRepository.SaveChangesAsync` names the refusal `act.occurrence_conflict`; the two seal handlers (`SealActOccurrenceHandler`, `TimeoutSealActOccurrenceHandler`) run once more from a fresh load, where the aggregate's own guard answers against the winner's state (`act.occurrence_already_sealed`). So a double «Завершити» in two tabs, or the host against `OccurrenceTimeoutService`, seals once and the host-side ledger append runs once. Not covered: an idempotency key on `TrustLedger.AppendActEntry` (occurrence + edge) — a Practitioner decision, separate from this rule.
+- Severity: High
+- Error Code: `act.occurrence_conflict`
+
+### INV-ACT-011
+- Context: Attendance — one occurrence per slot (#8658, AUD-ATT-003; DEC-364)
+- Aggregate: ActOccurrence
+- Rule: There is at most one occurrence per (tenant, slot). The database holds the rule: `uq_act_occurrences_tenant_slot` is unique over (tenant, slot) and is `NULLS NOT DISTINCT`, so a studio-less class (a null tenant, DEC-364) is unique per slot too. The handlers' existence check is a read and does not serialise two openers, so the loser of a concurrent open reaches the index; `IActOccurrenceRepository.TryAddAsync` answers `false` for exactly that index (no other unique violation) and drops the loser's pending changes with the tracker. The clock-driven open (`OpenOccurrenceOnScheduleHandler`) is idempotent, so it returns `AlreadyOpen` with the winner's id; the host's open (`OpenActOccurrenceHandler`) throws `act.occurrence_already_open`, the same key a sequential second open gets and the one `AttendanceAdminClient` maps. No `DbUpdateException` reaches the caller.
+- Severity: High
+- Error Code: `act.occurrence_already_open`
+
+### INV-ACT-012
+- Context: Attendance — one part per subject (#8659, AUD-ATT-005, AUD-ATT-007)
+- Aggregate: ActOccurrence
+- Rule: A subject holds **one** part in an occurrence, in one role. `OwnPartOf` and `HostResolvePresence` read the first part of a subject, so a second part would be invisible to every later ruling and would leave the person both present and absent. Every path that adds a part for a named subject goes through one private `LayPart`, which refuses a part in a different role (`act.subject_already_holds_role`, the rule `RecordStudentPresent` already kept) and any second part for the subject (`act.part_already_exists`). The callers decide first whether a repeat is idempotent: `ExpectPart` for a subject who already holds that role's part lays nothing; `RecordPartNotFulfilled` converts a Pending part in place, does nothing on one already `NotFulfilled` (the same fact, no second `PartNotFulfilled`), and refuses one already `Present` (`act.part_already_present`) — a presence is overturned by `HostResolvePresence`, which raises `PresenceDisputed`, not by laying an absence beside it. `RecordTeacherPresent` for a teacher already ruled absent is refused by `LayPart` rather than laid a second time. A part with no subject (an unnamed role slot) is outside this rule.
+- Severity: High
+- Error Code: `act.subject_already_holds_role`, `act.part_already_exists`, `act.part_already_present`
 
 ---
 
@@ -650,6 +778,7 @@ This is a source of truth for:
 - Rule: Expired membership cannot be used for booking/visit consumption.
 - Severity: Critical
 - Error Code: `membership.expired`
+- Notes: #8656 (AUD-MEMB-005) — «expired» is judged against the studio day the CLASS was held, never the day the draw runs. The seal draws each visit (`SealedVisitConsumptionAdapter` → `MembershipConsumeAdapter`) and the timeout seal runs 25 hours after the class ends, so `IMembershipConsumePort` carries the occurrence's `ExpectedEndAt` and the adapter turns it into `ConsumeVisitCommand.StudioToday`. A class held on the last valid day is charged; one held the day after is still refused. A draw the unique index refuses as a duplicate (AUD-MEMB-008) means the visit was already taken and is logged as such, not as a failed draw.
 
 ### INV-MEM-002
 - Context: Memberships
@@ -675,7 +804,7 @@ This is a source of truth for:
 ### INV-MEM-005
 - Context: Memberships
 - Aggregate: MembershipPlan
-- Rule: Validity is at least one day, counted inclusively from the first day — a 1-day plan is valid for that day only. Zero is not "no expiry"; it is a window `Membership.Create` refuses.
+- Rule: Validity is at least one day and at most 3650 days (ten years), counted inclusively from the first day — a 1-day plan is valid for that day only. Zero is not "no expiry"; it is a window `Membership.Create` refuses. The cap is the plan's own (`MembershipPlan.ValidityDaysMax`): without it, an absurd value is stored at authoring time and fails as `ArgumentOutOfRangeException` on every later purchase from that plan, far from the form that caused it.
 - Severity: High
 - Error Code: `membership.plan_duration_invalid`
 
@@ -688,10 +817,52 @@ This is a source of truth for:
 
 ### INV-MEM-007
 - Context: Memberships
-- Aggregate: MembershipPlan
-- Rule: A plan name fits its column (128 chars, measured after trimming). This is the free-typed authoring surface, so without the invariant an over-long name passes every domain check and fails as Npgsql `22001` at save — an infrastructure error the admin form cannot attribute to a field.
+- Aggregate: MembershipPlan, Membership
+- Rule: A plan name is not blank and fits its column (128 chars, measured after trimming). This is the free-typed authoring surface, so without the invariant an over-long name passes every domain check and fails as Npgsql `22001` at save, and a blank one as an `ArgumentException` — errors the admin form cannot attribute to a field. `Membership.Create` and `Membership.UpdateDetails` enforce it (AUD-MEMB-004, #8677) and store the trimmed name; `Membership.PlanNameMaxLength` is the one constant the guard and the `plan_name` column mapping share.
 - Severity: Medium
 - Error Code: `membership.plan_name_invalid`
+
+### INV-MEM-008
+- Context: Memberships
+- Aggregate: Membership
+- Rule: A visit cannot be drawn on a studio day before the membership's `ValidFrom` day, the same window `IsValidOn` reports; the aggregate refuses it itself, so a caller that skips the booking-path check (`ConsumeVisitHandler`, the walk-in draw) cannot spend a membership that has not started.
+- Severity: High
+- Error Code: `membership.not_yet_valid`
+
+### INV-MEM-009
+- Context: Memberships
+- Aggregate: Membership
+- Rule: A count-based membership is issued, or edited, with at least one visit; an unlimited membership ignores the count and holds it at 0. This is the issued entitlement's own guard (`Membership.Create`, `Membership.UpdateDetails`); the plan-authoring twin is INV-MEM-004.
+- Severity: High
+- Error Code: `membership.visits_invalid`
+
+### INV-MEM-010
+- Context: Memberships
+- Aggregate: Membership
+- Rule: A validity window is a range of days and is invalid only when it ends on an earlier day than it starts; a one-day window (same start and end day) is valid. Both ends are normalised to a day boundary before the check, so the guard and the stored value agree on which days they are. `Membership.Create` and `Membership.UpdateDetails` enforce it.
+- Severity: High
+- Error Code: `membership.invalid_validity_period`
+
+### INV-MEM-011
+- Context: Memberships
+- Aggregate: MembershipPurchase
+- Rule: A purchase can only be requested against a plan that is on sale (`MembershipPlan.IsActive`). `MembershipPurchase.Request` is the only door into a purchase and checks it itself, because a plan can be withdrawn between the storefront rendering and the click.
+- Severity: High
+- Error Code: `membership.plan_not_available`
+
+### INV-MEM-012
+- Context: Memberships
+- Aggregate: MembershipPurchase
+- Rule: A completed purchase is bound to exactly one membership. `Complete` with the same membership id is a silent no-op (a redelivery); with a different id it is refused, because it means two memberships were created for one payment. `Cancel` on a completed purchase is refused too — undoing a completed purchase is a refund, in Payments.
+- Severity: Critical
+- Error Code: `membership.purchase_already_completed`
+
+### INV-MEM-013
+- Context: Memberships
+- Aggregate: MembershipPurchase
+- Rule: A cancelled purchase is terminal and cannot be completed. Callers that race a cancellation against a payment landing treat the refusal as a no-op rather than a failure.
+- Severity: High
+- Error Code: `membership.purchase_cancelled`
 
 ---
 
@@ -727,7 +898,7 @@ This is a source of truth for:
 
 ### INV-PAY-005
 - Context: Payments
-- Aggregate: StoredPaymentMethod (target — DEC-067, not yet implemented, #2296)
+- Aggregate: StoredPaymentMethod (DEC-067, #2296; display shape enforced by `StoredPaymentMethod.Save`, #8694, INV-PAY-027)
 - Rule: Raw PAN, CVV, and full card expiry must never be accepted as domain input or persisted — only a provider-opaque token and a masked display (brand/last4/expiry) may be stored.
 - Severity: Critical
 - Error Code: `payment_method.raw_card_data_forbidden`
@@ -759,6 +930,7 @@ This is a source of truth for:
 - Rule: At most one `Connected` `PaymentProviderConnection` may exist per `(TenantId, Provider)` pair.
 - Severity: Critical
 - Error Code: `payment.provider_already_connected`
+- Note (#8696): the unique index `uq_payment_provider_connections_owner_provider` is the authoritative guard, because `ConnectPaymentProviderHandler` reads then inserts and nothing serialises two first connects. The loser's 23505 is translated to `payment.provider_already_connected` by `PaymentProviderConnectionRepository.SaveChangesAsync`, not left to escape as a `DbUpdateException`. The same applies to the pending-refund slot: a lost race on `uq_payments_pending_refund` (`SettleRefund`, `StartMonobankTerminalRefund`) answers `payment.refund_already_pending` from `PaymentRepository.SaveChangesAsync`. Only the named constraint is translated; any other unique violation stays an error.
 
 ### INV-PAY-010
 - Context: Payments
@@ -806,6 +978,7 @@ This is a source of truth for:
 - Context: Payments
 - Aggregate: PaymentProviderConnection (domain implemented — #2344)
 - Rule: `PayoutDestination` stores only a masked, human-recognizable display descriptor (e.g. "IBAN •• 4821 · ФОП Іванов І.І.") — never a full IBAN, card/account number, or PAN. FlowOS neither executes nor reconciles payout; the real account is configured at the bank's own merchant cabinet.
+- Enforcement (#8693): a positive format, not a digit-run heuristic — `^(?:\p{L}{2,16} )?[•*]{2,8} ?[0-9]{4}(?: · [\p{L} .'\-]{1,64})?$` (`PayoutDestination.IsValidDisplay`, checked by `Connect` and `SetPayoutDestination`). The whole string has exactly one digit run, of four ASCII digits, always after mask characters, so a spaced or unspaced IBAN, a PAN, digits before the mask and digits in the note are all refused. Not covered: `RecipientDisplayName` is free text and business names legitimately carry digits.
 - Severity: High
 - Error Code: `payment.payout_destination_invalid`
 
@@ -863,6 +1036,7 @@ This is a source of truth for:
 - Note: `RawBodyCipherText` is encrypted via `ICredentialEncryptionService` keyed to the same `ConnectionOwner` the credential itself resolves against — a wallet-creation callback's body carries the same card token `INV-PAY-010` already protects one call away, and a queue table is not a lower bar for the identical secret.
 - Note: Bounded by the replay sweep's own `MaxAge`, independent of `PaymentExpiryWorker`'s TTL — a payee that never reconnects accumulates no more than one queued row per callback kind, aged out as `Expired` rather than retried forever (mirrors INV-PAY-016's `ReconcileMonobankInvoicesCommand` bounding, #5073). The clock is set once, at first capture, and is never reset by a redelivery.
 - Note (#5887 review): a queued row is marked `Replayed` only once its payment write actually commits — a lost concurrency race on both the first attempt and its one bounded retry leaves the row `Pending` for the next sweep tick rather than recording a false success, because unlike the live handler's equivalent branch (where monobank's own redelivery or the independent status sweep is still coming) this callback is the only place the fact is held.
+- Note (#8695): a terminal row holds no body. `MarkReplayed`, `MarkExpired` and `MarkVerificationFailed` clear `RawBodyCipherText` and `XSignBase64` (to empty strings, no schema change) in the same transition — once nothing can replay a row, the ciphertext of a body that can carry the wallet card token (`INV-PAY-010`) has no purpose, and `MaxAge` bounds retries, not retention. Rows that went terminal before this change keep their ciphertext until separately cleared. Covered by `QueuedMonobankCallbackTests`.
 
 ### INV-PAY-022
 - Context: Payments (enforced in the Web composition layer — `SelfServiceBookingCheckout`, `EventDetailClient`, `BookingPage.razor`; door register in `src/Web/FlowOS.Web/Payments/BookingPaymentFlow.cs`, #6336)
@@ -901,6 +1075,21 @@ This is a source of truth for:
 - Error Code: `payment.order_already_settled`, `payment.order_voided`, `payment.order_lapsed`, `payment.order_refunded`, `payment.order_attempt_expired`, `payment.reminder_too_soon`, `payment.reminder_requester_required`
 - Note: The 24 h interval and the "every attempt expired" refusal are the author's choices, not owner rulings - to be confirmed. The automatic sweep (`PaymentReminderSweeper`) has its own schedule and does not count against this limit. The limit is a read followed by a write, so `RemindToPayHandler` takes a per-order advisory lock (`IOrderRepository.LockSubjectAsync`) before it reads; two requests at the same moment take turns, and exactly one asks (tested against PostgreSQL, 8 concurrent requests x 3 rounds). The order is read in the host's own tenant (the tenant comes from the session), so another studio's host reaches nothing.
 
+### INV-PAY-027
+- Context: Payments (enforced — `StoredPaymentMethod.Save`, #8694; AUD-PAYM-004; the shape rule of INV-PAY-005)
+- Rule: The masked display a stored payment method is saved with is a mask, never card data: `Brand` is not blank, `Last4` is **2 to 4 characters**, and an expiry, when present, has a month 1-12 and a year 2000-2100. Anything else is refused at `Save`, before the row exists.
+- Severity: Critical
+- Error Code: `payment_method.raw_card_data_forbidden`
+- Note: Two characters is allowed on purpose: LiqPay's `sender_card_mask2` yields a two-character suffix, Monobank's `maskedPan` a four-character one, and both callers fall back to the `"0000"` placeholder when the mask is missing. The author's choice, not an owner ruling: the rule bounds length, it does not require digits, so a provider mask that ends in a non-digit still saves. Before this, only `display_last4 varchar(4)` stopped a full number, as an unhandled `DbUpdateException` after the aggregate had accepted it.
+
+### INV-PAY-028
+- Context: Payments (enforced — `Payment.RequireChargeKind`, `Payment.CreateRefundAttempt`, `Payment.CreateRecordedRefund`, `ConfirmTerminalChargeHandler`, #8692; AUD-PAYM-001/002)
+- Aggregate: Payment
+- Rule: A `Refund`-kind row sends money OUT and accepts only the refund lifecycle (`MarkRefundConfirmed`, `MarkRefundRejected`, `InitiatePosRefund`; `Expire` stays, since the sweep reaps a stuck attempt). Every transition that records money IN or the refusal of a charge (`Accept`, `MarkCompleted`, `MarkFailed`, `MarkCompletedByMonobank`, `MarkFailedByMonobank`, `InitiatePosCharge`, `MarkPosChargeCompleted`, `MarkPosChargeFailed`) is refused on one, before any idempotent early-return. A refund row is minted only against a `Charge`/`Cash` row that settled, and for no more than that row's own amount (INV-PAY-017's "refund ≤ paid", per charge).
+- Severity: Critical
+- Error Code: `payment.invalid_transition` (charge transition on a Refund row), `payment.refund_requires_completed` (the charge never settled, or is not a `Charge`/`Cash`), `payment.refund_amount_invalid` (amount above the charge's own)
+- Note: Without it a refund attempt's id fed to a charge callback (`POST /payments/mono-terminal/callback/{tenantId}/{paymentId}` selects by provider and token only) settled the refund as a charge: `PaymentCompleted` (money received) instead of `PaymentRefundConfirmed`, with the original charge left `RefundOwed`. `ConfirmTerminalChargeHandler` answers `NotApplicable` for a Refund row before it asks the bank. The aggregate cannot see the ledger, so what the charge has ALREADY returned (the sum over earlier refund rows) is still the handlers' bound (`SettleRefundHandler`, `StartMonobankTerminalRefundHandler`, `RecordRefundHandler`, via `RefundLedger`).
+
 ---
 
 ## Notifications
@@ -918,6 +1107,28 @@ This is a source of truth for:
 - Rule: Notification must use valid configured channel and template.
 - Severity: High
 - Error Code: `notification.channel_not_configured`
+
+### INV-NTF-003
+- Context: Notifications
+- Aggregate: NotificationRequest
+- Rule: `Undeliverable` is terminal. A request marked undeliverable (no address on the channel) is never moved back to `Failed`: `MarkFailed` on it is refused (returns `false`, no state change, no `NotificationFailed` event), so `WillRetry` stays `false` and the row is never re-polled for delivery. (#8683)
+- Severity: Medium
+- Error Code: none (refusal returns `false`)
+
+### INV-NTF-004
+- Context: Notifications
+- Aggregate: NotificationPreference, PlatformNotificationPreference
+- Rule: A Transactional notification type (`NotificationTaxonomy.Classify(type).IsOptOutable == false`) is always-on and cannot be opted out of. The handlers derive "mandatory" from the taxonomy, so a caller's `IsMandatory: false` cannot lift it; the caller flag can only add a restriction. Nothing is stored on refusal. Opting back in (enabled) stays allowed.
+- Severity: Medium
+- Error Code: `notification.preference_update_denied`
+
+### INV-NTF-005
+- Context: Notifications
+- Aggregate: PushSubscription
+- Rule: A Web Push endpoint is an https URL of a public host, checked when it is registered or refreshed and again at connection time. It is refused if it is not https, carries credentials, names `localhost` or an internal-style name, or is or resolves to a loopback, link-local, private, shared (100.64/10), reserved, multicast or documentation address (IPv4, IPv6 and IPv4-mapped IPv6).
+- Severity: Critical
+- Error Code: `push_subscription.endpoint_invalid`
+- Note: The endpoint is a URL the server later POSTs to, so an unchecked one is an SSRF probe of the internal network (#8653, AUD-NOTI-003). One definition of "public" (`PushEndpointPolicy`) serves both checks. The connection-time check (`PushConnectionGuard`, the `SocketsHttpHandler.ConnectCallback` of the push client) resolves the host itself, refuses if any answer is non-public and connects to the address it validated, so DNS rebinding cannot pass; redirects and proxies are off. The sender maps a refused endpoint or connection to `WebPushOutcome.Gone`, so a stored bad row is deleted rather than retried. No allow-list of known push-service hosts (the issue's optional layer 4).
 
 ---
 

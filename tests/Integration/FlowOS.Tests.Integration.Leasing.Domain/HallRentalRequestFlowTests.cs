@@ -46,7 +46,7 @@ public sealed class HallRentalRequestFlowTests(SharedPostgresContainer postgres)
     private static DateTimeOffset Start(int hours = 0) => DateTimeOffset.UtcNow.AddDays(3).Date.AddHours(10 + hours) is var d
         ? new DateTimeOffset(d, TimeSpan.Zero) : default;
 
-    private async Task SetTermsAsync(ConfirmationMode mode, bool rentable = true, long hour = 35_000, Guid? hallId = null, RentalHours? hours = null)
+    private async Task SetTermsAsync(ConfirmationMode mode, bool rentable = true, long hour = 35_000, Guid? hallId = null, RentalHours? hours = null, int minimumMinutes = RentalTerms.StepMinutes)
     {
         // The evening must lie inside the hours offered (DEC-284 D28-E1); these tests are about the hours, not the evening, so it takes the
         // whole span of a day and the two rates are equal anyway.
@@ -54,10 +54,18 @@ public sealed class HallRentalRequestFlowTests(SharedPostgresContainer postgres)
         var eveningFrom = offered is { } span ? TimeOnly.FromTimeSpan(TimeSpan.FromMinutes(span.FromMinutes)) : RentalTerms.DefaultEveningFrom;
         var eveningTo = offered?.ToMinutes ?? RentalHours.MinutesInDay;
 
+        // DEC-381 — a hall is for rent by ITS OWN row; the studio's row carries the rules and never makes a hall rentable. So the rules go to the studio's row and the hall's row
+        // carries the price and the rentability (a hall's row takes the rules from the studio's row when the handler writes it).
+        await SetOneAsync(null, mode, rentable: false, hour, eveningFrom, eveningTo, hours, minimumMinutes);
+        await SetOneAsync(hallId ?? Hall, mode, rentable, hour, eveningFrom, eveningTo, hours, minimumMinutes);
+    }
+
+    private async Task SetOneAsync(Guid? row, ConfirmationMode mode, bool rentable, long hour, TimeOnly eveningFrom, int eveningTo, RentalHours? hours, int minimumMinutes)
+    {
         await using var ctx = new LeasingDbContext(Options());
         await new SetRentalTermsHandler(new RentalTermsRepository(ctx), _plan, new TheHall(_hallOrder), TimeProvider.System).HandleAsync(
             new SetRentalTermsCommand(
-                Landlord, hallId, hour, hour, eveningFrom, eveningTo, false, mode, 24, [], hours ?? RentalHours.AllDay, IsRentable: rentable),
+                Landlord, row, hour, hour, eveningFrom, eveningTo, false, mode, 24, [], hours ?? RentalHours.AllDay, IsRentable: rentable, MinimumMinutes: minimumMinutes),
             CancellationToken.None);
     }
 
@@ -89,6 +97,21 @@ public sealed class HallRentalRequestFlowTests(SharedPostgresContainer postgres)
     {
         await using var ctx = new LeasingDbContext(Options());
         return await ctx.HallRentalRequests.AsNoTracking().CountAsync();
+    }
+
+    // DEC-379 — the host's minimum is read when the request is made: shorter is refused at the door and leaves no row; the minimum itself is taken.
+    [Fact]
+    public async Task ARequestShorterThanTheHostsMinimum_IsRefused_AndLeavesNoRow()
+    {
+        await SetTermsAsync(ConfirmationMode.Manual, minimumMinutes: 60);
+
+        var ex = await Assert.ThrowsAsync<InvalidOperationException>(() => RequestAsync(Start(), minutes: 30));
+
+        Assert.Equal("hall_rental.window_below_minimum", ex.Message);
+        Assert.Equal(0, await StoredCountAsync());
+
+        var taken = await RequestAsync(Start(), minutes: 60);
+        Assert.Equal(HallRentalStatus.Pending, taken.Status);
     }
 
     // #8008 — one live request per (hall, window, requester): asking again answers with the one already there.
@@ -639,7 +662,7 @@ public sealed class HallRentalRequestFlowTests(SharedPostgresContainer postgres)
     [Theory]
     [InlineData(false)]
     [InlineData(true)]
-    public async Task UnderASharedDefaultRow_TheKeptHallIsTheFirstTheDirectoryListsNotTheOneWithTheLowerId(bool reversed)
+    public async Task UnderTheStudiosRules_TheKeptHallIsTheFirstTheDirectoryListsNotTheOneWithTheLowerId(bool reversed)
     {
         _plan.Limit = null;
         _hallOrder.Reversed = reversed;
@@ -653,13 +676,12 @@ public sealed class HallRentalRequestFlowTests(SharedPostgresContainer postgres)
         Assert.Equal("platform.quota_exceeded.rentable_halls", ex.Message);
     }
 
+    // Both halls are for rent by their own rows (DEC-381); the studio's row carries the rules.
     private async Task SetDefaultTermsAsync()
     {
-        await using var ctx = new LeasingDbContext(Options());
-        await new SetRentalTermsHandler(new RentalTermsRepository(ctx), _plan, new TheHall(_hallOrder), TimeProvider.System).HandleAsync(
-            new SetRentalTermsCommand(
-                Landlord, null, 35_000, 35_000, RentalTerms.DefaultEveningFrom, RentalHours.MinutesInDay, false, ConfirmationMode.Manual, 24, [], RentalHours.AllDay, IsRentable: true),
-            CancellationToken.None);
+        await SetOneAsync(null, ConfirmationMode.Manual, rentable: false, 35_000, RentalTerms.DefaultEveningFrom, RentalHours.MinutesInDay, null, RentalTerms.StepMinutes);
+        await SetOneAsync(Hall, ConfirmationMode.Manual, rentable: true, 35_000, RentalTerms.DefaultEveningFrom, RentalHours.MinutesInDay, null, RentalTerms.StepMinutes);
+        await SetOneAsync(OtherHall, ConfirmationMode.Manual, rentable: true, 35_000, RentalTerms.DefaultEveningFrom, RentalHours.MinutesInDay, null, RentalTerms.StepMinutes);
     }
 
     private async Task<HallRentalRequest> RequestForHallAsync(Guid hall)
@@ -675,6 +697,8 @@ public sealed class HallRentalRequestFlowTests(SharedPostgresContainer postgres)
     // The plan: no limit unless a test sets one. A subject entitled to Pro has none (null).
     private sealed class Plan : FlowOS.BuildingBlocks.Application.Entitlements.IPlanQuotaQuery
     {
+        public int? NewStudioLimit(FlowOS.BuildingBlocks.Application.Entitlements.QuotaKind kind) => Limit;
+
         public int? Limit { get; set; }
 
         public Task<int?> LimitAsync(TenantId tenant, FlowOS.BuildingBlocks.Application.Entitlements.QuotaKind kind, CancellationToken cancellationToken)

@@ -22,10 +22,10 @@ internal sealed class MembershipConsumeAdapter : IMembershipConsumePort
         _studioTime = studioTime;
     }
 
-    public Task ConsumeVisitAsync(TenantId tenantId, Guid membershipId, Guid attendanceId, Guid bookingId, CancellationToken cancellationToken)
+    public Task ConsumeVisitAsync(TenantId tenantId, Guid membershipId, Guid attendanceId, Guid bookingId, DateTimeOffset classEndedAt, CancellationToken cancellationToken)
         => _handler.HandleAsync(
             new ConsumeVisitCommand(
                 tenantId, new MembershipId(membershipId), attendanceId, bookingId,
-                DateOnly.FromDateTime(_studioTime.Today)),
+                DateOnly.FromDateTime(_studioTime.ToDisplay(classEndedAt).Date)),
             cancellationToken);
 }

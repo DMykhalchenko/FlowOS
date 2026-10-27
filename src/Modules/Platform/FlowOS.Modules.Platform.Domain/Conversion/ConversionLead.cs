@@ -244,13 +244,18 @@ public sealed class ConversionLead : IHasDomainEvents, IPlatformGlobal
     }
 
     // The contact is kept only for an open lead (DEC-323): closing it is what anonymises it, in the same change, so no
-    // path leaves a closed lead holding one.
+    // path leaves a closed lead holding one. A lead from the earlier form (no Role) was captured with an e-mail address instead
+    // of a contact and with a person's name in SpaceName; the owner ruled the same for both (2026-10-26, #7588 3/3): they go
+    // with the contact. A lead from the board's form keeps its SpaceName — that is a space's name, not a person's.
     private void Close(ConversionLeadStatus closed, PlatformActorId by, DateTimeOffset now)
     {
         Status = closed;
         ResolvedBy = by;
         ResolvedAtUtc = now;
         Contact = null;
+        Email = null;
+        if (Role is null)
+            SpaceName = string.Empty;
     }
 
     public void ClearDomainEvents() => _domainEvents.Clear();

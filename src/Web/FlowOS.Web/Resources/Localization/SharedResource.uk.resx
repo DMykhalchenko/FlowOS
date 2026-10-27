@@ -2556,6 +2556,9 @@ Email: {Email}
   <data name="Wizard.Quota.Pro" xml:space="preserve">
     <value>Pro — без ліміту. Офлайн — завжди без ліміту.</value>
   </data>
+  <data name="Wizard.Quota.Activate" xml:space="preserve">
+    <value>Активувати Pro</value>
+  </data>
   <data name="Wizard.Premises.Eyebrow" xml:space="preserve">
     <value>Нове приміщення</value>
   </data>
@@ -2804,6 +2807,9 @@ Email: {Email}
   </data>
   <data name="Wizard.Premises.RentCaption" xml:space="preserve">
     <value>Викладач платить вам напряму. FlowOS не бере відсоток — лише тариф. Змінити — Простір → Правила оренди.</value>
+  </data>
+  <data name="Wizard.Premises.RentCaptionHall" xml:space="preserve">
+    <value>Викладач платить вам напряму. FlowOS не бере відсоток — лише тариф.</value>
   </data>
   <data name="Wizard.Premises.PriceInvalid" xml:space="preserve">
     <value>Ціна — ціле число гривень, від 1 до 1 000 000.</value>
@@ -3245,5 +3251,131 @@ Email: {Email}
   </data>
   <data name="PrivacySettings.PolicyLink" xml:space="preserve">
     <value>Політиці приватності</value>
+  </data>
+  <data name="Activate.Sheet.Title" xml:space="preserve">
+    <value>Стати викладачем</value>
+  </data>
+  <data name="Activate.Sheet.Disciplines" xml:space="preserve">
+    <value>Що викладаєте</value>
+  </data>
+  <data name="Activate.Sheet.DisciplinesHint" xml:space="preserve">
+    <value>Будь-яка практична навичка. ★ — до трьох головних.</value>
+  </data>
+  <data name="Activate.Sheet.Slug" xml:space="preserve">
+    <value>Публічна сторінка</value>
+  </data>
+  <data name="Activate.Sheet.SlugFree" xml:space="preserve">
+    <value>Адреса вільна ✓</value>
+  </data>
+  <data name="Activate.Sheet.SlugFreeShort" xml:space="preserve">
+    <value>вільна ✓</value>
+  </data>
+  <data name="Activate.Sheet.SlugTaken" xml:space="preserve">
+    <value>Ця адреса вже зайнята.</value>
+  </data>
+  <data name="Activate.Sheet.SlugTakenMeanwhile" xml:space="preserve">
+    <value>Поки ви заповнювали, цю адресу зайняли.</value>
+  </data>
+  <data name="Activate.Sheet.SlugTry" xml:space="preserve">
+    <value>Спробуйте</value>
+  </data>
+  <data name="Activate.Sheet.SlugInvalid" xml:space="preserve">
+    <value>Лише латинські літери, цифри й дефіс, від 3 символів</value>
+  </data>
+  <data name="Activate.Sheet.SlugReserved" xml:space="preserve">
+    <value>Ця адреса зарезервована</value>
+  </data>
+  <data name="Activate.Sheet.SlugHint" xml:space="preserve">
+    <value>Цю адресу ви даєте учням. Змінити її можна пізніше, але старі посилання перестануть працювати.</value>
+  </data>
+  <data name="Activate.Sheet.Where" xml:space="preserve">
+    <value>Де</value>
+  </data>
+  <data name="Activate.Sheet.City" xml:space="preserve">
+    <value>Місто</value>
+  </data>
+  <data name="Activate.Sheet.Done" xml:space="preserve">
+    <value>Готово</value>
+  </data>
+  <data name="Activate.Sheet.Confirm" xml:space="preserve">
+    <value>Стати викладачем</value>
+  </data>
+  <data name="Activate.Sheet.Failed" xml:space="preserve">
+    <value>Не вдалося зробити вас викладачем. Спробуйте ще раз.</value>
+  </data>
+  <data name="Activate.Sheet.Welcome" xml:space="preserve">
+    <value>Тепер ви викладач.</value>
+  </data>
+  <data name="Activate.Sheet.YourPage" xml:space="preserve">
+    <value>Ваша сторінка</value>
+  </data>
+  <data name="Activate.Sheet.Open" xml:space="preserve">
+    <value>Відкрити</value>
+  </data>
+  <data name="Activate.Pitch.Eyebrow" xml:space="preserve">
+    <value>Викладачам</value>
+  </data>
+  <data name="Activate.Pitch.Title" xml:space="preserve">
+    <value>З кожним заняттям ваше коло учнів росте</value>
+  </data>
+  <data name="Activate.Pitch.Lead" xml:space="preserve">
+    <value>Ви можете викладати йогу, скрипку, англійську чи домедичну допомогу. Ведіть заняття в залах, на вулиці чи онлайн, а розклад, учні й оплати будуть в одному місці навіть під час тривоги чи без світла.</value>
+  </data>
+  <data name="Activate.Pitch.Opens" xml:space="preserve">
+    <value>Що відкривається</value>
+  </data>
+  <data name="Activate.Pitch.Students.Title" xml:space="preserve">
+    <value>Ваші учні</value>
+  </data>
+  <data name="Activate.Pitch.Students.Body" xml:space="preserve">
+    <value>Кожен, хто прийшов на ваше заняття, з'являється у вашому списку. Ви бачите історію занять, абонементи й плани навчання кожного учня, де б він не займався з вами.</value>
+  </data>
+  <data name="Activate.Pitch.Schedule.Title" xml:space="preserve">
+    <value>Гнучкий розклад</value>
+  </data>
+  <data name="Activate.Pitch.Schedule.Body" xml:space="preserve">
+    <value>Створюйте разові заняття, серії та курси в одному календарі. Якщо потрібно змінити час, місце чи перейти в онлайн, записані учні отримають сповіщення.</value>
+  </data>
+  <data name="Activate.Pitch.Hall.Title" xml:space="preserve">
+    <value>Зал на годину</value>
+  </data>
+  <data name="Activate.Pitch.Hall.Body" xml:space="preserve">
+    <value>Знаходьте вільні години в просторах поруч і бронюйте їх за правилами власника. Ціну, укриття й наявність світла видно ще до запиту.</value>
+  </data>
+  <data name="Activate.Pitch.Online.Title" xml:space="preserve">
+    <value>Онлайн і на вулиці</value>
+  </data>
+  <data name="Activate.Pitch.Online.Body" xml:space="preserve">
+    <value>Онлайн-заняття працюють з будь-яким посиланням на відео. Для занять просто неба вкажіть адресу або точку на мапі.</value>
+  </data>
+  <data name="Activate.Pitch.Pay.Title" xml:space="preserve">
+    <value>Запис і оплата</value>
+  </data>
+  <data name="Activate.Pitch.Pay.Body" xml:space="preserve">
+    <value>Учні записуються й оплачують самі. Коли місць немає, вони стають у чергу, і звільнене місце отримує наступний. На місці оплату можна прийняти через QR monobank чи готівкою.</value>
+  </data>
+  <data name="Activate.Pitch.Own.Title" xml:space="preserve">
+    <value>Власні заняття</value>
+  </data>
+  <data name="Activate.Pitch.Own.Body" xml:space="preserve">
+    <value>Оголошуйте заняття від себе або пропонуйте їх просторам. Скоро колега зможе підмінити вас, якщо захворієте.</value>
+  </data>
+  <data name="Activate.Pitch.NoCut" xml:space="preserve">
+    <value>FlowOS не бере відсотка з ваших оплат.</value>
+  </data>
+  <data name="Activate.Pitch.Pricing" xml:space="preserve">
+    <value>Викладачам сервіс безкоштовний з лімітами, а Pro знімає ліміти й відкриває онлайн-оплату.</value>
+  </data>
+  <data name="Activate.Pitch.Phone" xml:space="preserve">
+    <value>Телефон учня видно лише тоді, коли він сам його відкрив.</value>
+  </data>
+  <data name="Activate.Sheet.CityHints" xml:space="preserve">
+    <value>Київ|Харків|Одеса|Дніпро|Львів|Запоріжжя|Кривий Ріг|Миколаїв|Вінниця|Полтава|Чернігів|Черкаси|Суми|Житомир|Рівне|Івано-Франківськ|Тернопіль|Луцьк|Ужгород|Чернівці|Кам'янське|Кропивницький|Хмельницький|Біла Церква|Бровари|Ірпінь</value>
+  </data>
+  <data name="EventEdit.Feed" xml:space="preserve">
+    <value>Показувати в стрічці простору</value>
+  </data>
+  <data name="EventEdit.FeedHint" xml:space="preserve">
+    <value>учні побачать заняття у стрічці й на сторінці простору</value>
   </data>
 </root>

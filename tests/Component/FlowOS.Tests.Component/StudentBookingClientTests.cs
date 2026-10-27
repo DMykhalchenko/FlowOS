@@ -39,7 +39,7 @@ public sealed class StudentBookingClientTests
 
         // A confirmed FUTURE booking stored under the CRM client id (never the actor id).
         var booking = Booking.Create(tenantId, new BookingClientId(client.Id.Value), new BookingSlotId(slotId.Value), tenantSuspended: false, bookerIsSlotInstructor: false, slotStatusIsBookingOpen: true, slotStartUtc: DateTimeOffset.UtcNow.AddHours(1), nowUtc: DateTimeOffset.UtcNow);
-        booking.Confirm(remainingCapacity: 5, duplicateActiveBooking: false);
+        booking.Confirm(remainingCapacity: 5, duplicateActiveBooking: false, new DateTimeOffset(2026, 1, 12, 9, 0, 0, TimeSpan.Zero));
 
         var sut = Build(
             new FakeBookingRepository(booking, forClientId: client.Id.Value),
@@ -68,7 +68,7 @@ public sealed class StudentBookingClientTests
 
         var client = Client.CreateLinked(tenantId, actor, "student@example.com");
         var booking = Booking.Create(tenantId, new BookingClientId(client.Id.Value), new BookingSlotId(slotId.Value), tenantSuspended: false, bookerIsSlotInstructor: false, slotStatusIsBookingOpen: true, slotStartUtc: DateTimeOffset.UtcNow.AddHours(1), nowUtc: DateTimeOffset.UtcNow);
-        booking.Confirm(remainingCapacity: 5, duplicateActiveBooking: false);
+        booking.Confirm(remainingCapacity: 5, duplicateActiveBooking: false, new DateTimeOffset(2026, 1, 12, 9, 0, 0, TimeSpan.Zero));
 
         var sut = Build(
             new FakeBookingRepository(booking, forClientId: client.Id.Value),
@@ -92,7 +92,7 @@ public sealed class StudentBookingClientTests
 
         var client = Client.CreateLinked(tenantId, actor, "student@example.com");
         var booking = Booking.Create(tenantId, new BookingClientId(client.Id.Value), new BookingSlotId(slotId.Value), tenantSuspended: false, bookerIsSlotInstructor: false, slotStatusIsBookingOpen: true, slotStartUtc: DateTimeOffset.UtcNow.AddHours(1), nowUtc: DateTimeOffset.UtcNow);
-        booking.Confirm(remainingCapacity: 5, duplicateActiveBooking: false);
+        booking.Confirm(remainingCapacity: 5, duplicateActiveBooking: false, new DateTimeOffset(2026, 1, 12, 9, 0, 0, TimeSpan.Zero));
 
         var sut = Build(
             new FakeBookingRepository(booking, forClientId: client.Id.Value),

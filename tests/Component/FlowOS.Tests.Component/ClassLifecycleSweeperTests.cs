@@ -224,8 +224,12 @@ public sealed class ClassLifecycleSweeperTests
             var occurrences = Substitute.For<IActOccurrenceRepository>();
             occurrences.FindBySlotAsync(Arg.Any<AttSlotId>(), Arg.Any<TenantId?>(), Arg.Any<CancellationToken>())
                 .Returns(ci => Store.FirstOrDefault(o => o.SlotId == ci.Arg<AttSlotId>() && o.TenantIdOrNull == ci.Arg<TenantId?>()));
-            occurrences.When(r => r.AddAsync(Arg.Any<ActOccurrence>(), Arg.Any<CancellationToken>()))
-                .Do(ci => Store.Add(ci.Arg<ActOccurrence>()));
+            occurrences.TryAddAsync(Arg.Any<ActOccurrence>(), Arg.Any<CancellationToken>())
+                .Returns(ci =>
+                {
+                    Store.Add(ci.Arg<ActOccurrence>());
+                    return Task.FromResult(true);
+                });
             occurrences.SaveChangesAsync(Arg.Any<CancellationToken>()).Returns(Task.CompletedTask);
 
             var hostResolver = Substitute.For<ITenantHostResolver>();

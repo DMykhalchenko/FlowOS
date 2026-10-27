@@ -305,11 +305,12 @@ public sealed class ReleaseSeatOnPaymentExpiryHandlerTests
 
     private Booking ConfirmedBooking()
     {
-        var start = DateTimeOffset.UtcNow.AddDays(1);
+        var now = DateTimeOffset.UtcNow;
+        var start = now.AddDays(1);
         var booking = Booking.Create(
             _tenant, new BookingClientId(_clientId), new BookingSlotId(_slotId),
-            tenantSuspended: false, bookerIsSlotInstructor: false, slotStatusIsBookingOpen: true, slotStartUtc: start, nowUtc: DateTimeOffset.UtcNow);
-        booking.Confirm(remainingCapacity: 5, duplicateActiveBooking: false);
+            tenantSuspended: false, bookerIsSlotInstructor: false, slotStatusIsBookingOpen: true, slotStartUtc: start, nowUtc: now);
+        booking.Confirm(remainingCapacity: 5, duplicateActiveBooking: false, now);
         return booking;
     }
 

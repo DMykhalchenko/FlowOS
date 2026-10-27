@@ -27,6 +27,7 @@ using FlowOS.Web.Telegram;
 using Microsoft.AspNetCore.Authentication;
 using Microsoft.AspNetCore.DataProtection;
 using Microsoft.AspNetCore.Identity;
+using Microsoft.AspNetCore.WebUtilities;
 using Microsoft.Extensions.Localization;
 using System.Security.Claims;
 using System.Text;
@@ -2852,9 +2853,8 @@ public static class AccountEndpoints
         UserManager<FlowOSUser> userManager,
         RoleManager<FlowOSRole> roleManager,
         SignInManager<FlowOSUser> signInManager,
-        IPractitionerProfileRepository practitionerRepo,
         IStudentProfileRepository studentRepo,
-        CreatePractitionerProfileHandler createPractitioner,
+        ActivateTeacherHandler activateTeacher,
         CancellationToken ct)
     {
         var user = await userManager.GetUserAsync(ctx.User);
@@ -2883,9 +2883,37 @@ public static class AccountEndpoints
             ? studentName
             : emailLocalPart;
 
-        var existing = await practitionerRepo.FindByActorAsync(actorId, ct);
-        if (existing is null)
-            await createPractitioner.HandleAsync(new CreatePractitionerProfileCommand(actorId, displayName), ct);
+        // #8497 — the BecomeTeacher sheet posts what the person chose; the command validates it again inside the write.
+        var form = await ctx.Request.ReadFormAsync(ct);
+        var slug = form["slug"].ToString();
+        var city = form["city"].ToString().Trim();
+        var disciplines = form["discipline"].Where(d => !string.IsNullOrWhiteSpace(d)).Select(d => d!).Distinct().ToList();
+        var taxonomy = ctx.RequestServices.GetRequiredService<FlowOS.BuildingBlocks.Domain.Taxonomy.IDisciplineTaxonomyReader>();
+
+        string Back(string outcome) =>
+            QueryHelpers.AddQueryString("/activate", new Dictionary<string, string?> { ["teacher"] = outcome, ["slug"] = slug, ["city"] = city })
+            + string.Concat(disciplines.Select(d => "&discipline=" + Uri.EscapeDataString(d)));
+
+        var picked = new List<(string Name, string Category)>();
+        foreach (var name in disciplines)
+        {
+            if (!taxonomy.TryGetElement(name, out var element))
+                return Results.Redirect(Back("failed"));
+            picked.Add((name, element));
+        }
+
+        try
+        {
+            await activateTeacher.HandleAsync(new ActivateTeacherCommand(actorId, displayName, picked, slug, city), ct);
+        }
+        catch (InvalidOperationException ex) when (ex.Message == "practitioner.slug_already_taken")
+        {
+            return Results.Redirect(Back("slug_taken"));
+        }
+        catch (InvalidOperationException)
+        {
+            return Results.Redirect(Back("failed"));
+        }
 
         if (!await roleManager.RoleExistsAsync(FlowOSRoles.Teacher))
             await roleManager.CreateAsync(new FlowOSRole(FlowOSRoles.Teacher));
@@ -2909,7 +2937,7 @@ public static class AccountEndpoints
         await userManager.UpdateAsync(user);
 
         await signInManager.RefreshSignInAsync(user);
-        return Results.Redirect("/practitioner/settings/disciplines");
+        return Results.Redirect(QueryHelpers.AddQueryString(AuthenticatedHome, "teacher_welcome", slug));
     }
 
     private static async Task<IResult> HandleActivateHost(

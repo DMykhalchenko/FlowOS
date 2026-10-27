@@ -126,29 +126,20 @@ public sealed class RentalTermsQuotaTests(SharedPostgresContainer postgres) : IA
         await AssertRefusedAsync(SetAsync(HallC, rentable: true));
     }
 
-    // The studio's DEFAULT row (no hall) makes every hall without its own row rentable, so enabling it counts all of them.
+    // DEC-381 — the studio's row (no hall) carries the rules and NEVER makes a hall rentable: saved as «rentable» it is stored not for rent, counts no hall, and a hall
+    // without a row of its own is not for rent (a hall made on any path cannot slip past the quota into the count).
     [Fact]
-    public async Task TheDefaultRow_CountsEveryHallItCovers()
+    public async Task TheStudiosRow_NeverCountsAHall_NorMakesOneRentable()
     {
-        _plan.Limit = 2;
-
-        await AssertRefusedAsync(SetAsync(null, rentable: true));
-
-        _plan.Limit = 3;
-        await SetAsync(null, rentable: true);
-    }
-
-    // A hall with its own row that says «not for rent» is not covered by a rentable default.
-    [Fact]
-    public async Task APerHallRowThatIsOff_IsNotCountedUnderARentableDefault()
-    {
-        _plan.Limit = 2;
-        await SetAsync(HallC, rentable: false);
+        _plan.Limit = 1;
 
         await SetAsync(null, rentable: true);
 
         await using var ctx = new LeasingDbContext(Options());
-        Assert.True((await ctx.RentalTerms.SingleAsync(t => t.TenantId == Studio && t.HallId == null)).IsRentable);
+        Assert.False((await ctx.RentalTerms.SingleAsync(t => t.TenantId == Studio && t.HallId == null)).IsRentable);
+        var applies = await new RentalTermsRepository(ctx).ResolveAsync(Studio, HallA, CancellationToken.None);
+        Assert.False(applies!.IsRentable);
+        Assert.Equal(0, (await QuotaOfAsync()).Used);
     }
 
     [Fact]
@@ -286,7 +277,7 @@ public sealed class RentalTermsQuotaTests(SharedPostgresContainer postgres) : IA
     }
 
     [Fact]
-    public async Task TheTermsRead_ReturnsTheHallsOwnRow_ElseTheStudiosDefault_ElseNone()
+    public async Task TheTermsRead_ReturnsTheHallsOwnRow_ElseTheStudiosRowNotForRent_ElseNone()
     {
         _plan.Limit = null;
         await using var ctx = new LeasingDbContext(Options());
@@ -298,6 +289,7 @@ public sealed class RentalTermsQuotaTests(SharedPostgresContainer postgres) : IA
         Assert.NotNull(fallback);
         Assert.False(fallback.IsOwnRow);
         Assert.Equal(30_000, fallback.HourPriceKopecks);
+        Assert.False(fallback.IsRentable);
 
         await SetAsync(HallA, rentable: true, hour: 45_000);
         var own = await read.HandleAsync(new GetRentalTermsQuery(Studio, HallA), CancellationToken.None);
@@ -311,6 +303,8 @@ public sealed class RentalTermsQuotaTests(SharedPostgresContainer postgres) : IA
 
     private sealed class Plan : IPlanQuotaQuery
     {
+        public int? NewStudioLimit(QuotaKind kind) => Limit;
+
         public int? Limit { get; set; } = 1;
 
         public Task<int?> LimitAsync(TenantId tenant, QuotaKind kind, CancellationToken cancellationToken) => Task.FromResult(Limit);

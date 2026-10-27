@@ -177,7 +177,7 @@ public sealed class TelegramScheduleAndBookingHandlerTests
     // ─── Cancellation window closed ───────────────────────────────────────────
 
     [Fact]
-    public async Task CancelBookingHandler_WindowClosed_SendsCancellationClosed()
+    public async Task CancelBookingHandler_ClassStarted_SendsCancellationClosed()
     {
         var repo = new FakeTelegramBindingRepository();
         var bind = new BindTelegramIdentityHandler(repo);
@@ -187,7 +187,7 @@ public sealed class TelegramScheduleAndBookingHandlerTests
         var bookingId = Guid.NewGuid();
         var bookingPort = Substitute.For<ITelegramBookingPort>();
         bookingPort.CancelBookingAsync(Tenant, bookingId, Arg.Any<CancellationToken>())
-            .Returns(new TelegramBookingResult(TelegramBookingOutcome.CancellationWindowClosed));
+            .Returns(new TelegramBookingResult(TelegramBookingOutcome.ClassStarted));
 
         var sender = Substitute.For<INotificationSender>();
         var h = BuildCancelBookingHandler(repo, sender, bookingPort);
@@ -195,6 +195,27 @@ public sealed class TelegramScheduleAndBookingHandlerTests
         await h.HandleAsync(Tenant, new TelegramUpdate(1, "callback_query", null, UserId, ChatId, "cbq", $"booking:cancel:{bookingId}"), CancellationToken.None);
 
         await sender.Received(1).SendAsync(Tenant, ChatId, TelegramTemplateKeys.BookingCancellationClosed, Arg.Any<string>(), Arg.Any<CancellationToken>());
+    }
+
+    [Fact]
+    public async Task CancelBookingHandler_CancelledWithoutRefund_SaysThePaymentIsKept()
+    {
+        var repo = new FakeTelegramBindingRepository();
+        var bind = new BindTelegramIdentityHandler(repo);
+        var actorId = new PlatformActorId(Guid.NewGuid());
+        await bind.HandleAsync(new BindTelegramIdentityCommand(Tenant, UserId, ChatId, actorId, null, null), CancellationToken.None);
+
+        var bookingId = Guid.NewGuid();
+        var bookingPort = Substitute.For<ITelegramBookingPort>();
+        bookingPort.CancelBookingAsync(Tenant, bookingId, Arg.Any<CancellationToken>())
+            .Returns(new TelegramBookingResult(TelegramBookingOutcome.CancelledWithoutRefund));
+
+        var sender = Substitute.For<INotificationSender>();
+        var h = BuildCancelBookingHandler(repo, sender, bookingPort);
+
+        await h.HandleAsync(Tenant, new TelegramUpdate(1, "callback_query", null, UserId, ChatId, "cbq", $"booking:cancel:{bookingId}"), CancellationToken.None);
+
+        await sender.Received(1).SendAsync(Tenant, ChatId, TelegramTemplateKeys.BookingCancelledWithoutRefund, Arg.Any<string>(), Arg.Any<CancellationToken>());
     }
 
     // ─── Helpers ──────────────────────────────────────────────────────────────

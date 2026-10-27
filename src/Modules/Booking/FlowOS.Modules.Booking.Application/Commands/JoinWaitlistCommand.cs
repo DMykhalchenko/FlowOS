@@ -42,13 +42,22 @@ public sealed class JoinWaitlistHandler
         _clock = clock ?? TimeProvider.System;
     }
 
-    public async Task<WaitlistDto> HandleAsync(JoinWaitlistCommand command, CancellationToken cancellationToken)
+    // #8654 — the duplicate check, the position read and the insert must not be separable by another joiner:
+    // the same slot capacity lock CreateBookingHandler takes (#6178), so two joins of one slot are serialised.
+    public Task<WaitlistDto> HandleAsync(JoinWaitlistCommand command, CancellationToken cancellationToken)
+        => _bookings.ExecuteUnderSlotCapacityLockAsync(command.SlotId, ct => JoinAsync(command, ct), cancellationToken);
+
+    private async Task<WaitlistDto> JoinAsync(JoinWaitlistCommand command, CancellationToken cancellationToken)
     {
         var confirmedCount = await _bookings
             .CountConfirmedForSlotAsync(command.TenantId, command.SlotId, cancellationToken)
             .ConfigureAwait(false);
 
         var slotAtCapacity = confirmedCount >= command.SlotCapacity;
+
+        var hasActiveBooking = await _bookings
+            .HasActiveBookingForSlotAsync(command.TenantId, command.ClientId, command.SlotId, cancellationToken)
+            .ConfigureAwait(false);
 
         var duplicate = await _waitlist
             .FindQueuedAsync(command.TenantId, command.ClientId, command.SlotId, cancellationToken)
@@ -61,7 +70,7 @@ public sealed class JoinWaitlistHandler
         var entry = WaitlistEntry.Join(
             command.TenantId, command.ClientId, command.SlotId, command.BookerIsSlotInstructor,
             slotAtCapacity, duplicate is not null, command.SlotStatusIsBookingOpen, nextPosition,
-            command.SlotStartUtc, _clock.GetUtcNow(), command.TenantBookingClosed, command.BookerEmailNotConfirmed, command.BookerPhoneNotConfirmed,
+            command.SlotStartUtc, _clock.GetUtcNow(), hasActiveBooking, command.TenantBookingClosed, command.BookerEmailNotConfirmed, command.BookerPhoneNotConfirmed,
             command.BookerHasVerifiedPhone, command.SlotIsIndividual);
 
         await _waitlist.AddAsync(entry, cancellationToken).ConfigureAwait(false);

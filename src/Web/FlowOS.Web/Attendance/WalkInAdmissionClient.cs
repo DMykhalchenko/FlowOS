@@ -56,6 +56,7 @@ public sealed class WalkInAdmissionClient : IWalkInAdmissionClient
     public const string NameRequired = "walk_in.name_required";
     public const string ClientNotFound = "walk_in.client_not_found";
     public const string NotOpen = "act.occurrence_not_open";
+    public const string AccountRequired = "walk_in.account_required";
     public const string PaymentFailed = "walk_in.payment_failed";
 
     private readonly IServiceScopeFactory _scopeFactory;
@@ -91,6 +92,12 @@ public sealed class WalkInAdmissionClient : IWalkInAdmissionClient
         if (detail?.TenantId is not { } tenantGuid)
             return WalkInAdmissionResult.Failed("schedule.slot_not_found");
         var tenant = new TenantId(tenantGuid);
+
+        // #7480 / DEC-276 item 4, DEC-281 — a person at a practitioner's class in a studio's hall must have an account and a code: the studio
+        // has no client list for it (D27-G1), and a typed name or a picked client of the studio would put the person in the studio's CRM.
+        // The phone-and-code add (ConductorPhoneAddClient) is the way in; this one is refused before anything is written.
+        if (sp.GetRequiredService<ActorSlotBooker>().IsActorRouteInHall(detail.Owner, detail.TenantId))
+            return WalkInAdmissionResult.Failed(AccountRequired);
 
         // Everything that can refuse comes BEFORE anything is written: who may conduct, whether the class is open to be marked,
         // and whether there is a seat — so a refusal leaves no CRM client and no booking behind (the order #6362 PR 4b set).

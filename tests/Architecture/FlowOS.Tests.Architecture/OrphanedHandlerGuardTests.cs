@@ -278,7 +278,7 @@ public sealed class OrphanedHandlerGuardTests
         // producer, which the guard counts as a caller. The expiry sweeper calls ExpireDueSlotHostingRequestsHandler.
         ["SendSlotHostingRequestHandler"] = "#7431 — the teacher's «Надіслати студії» on the event wizard's organiser row is the first caller; the requester comes from the session, never a request field",
         ["CancelSlotHostingRequestHandler"] = "#7431 — the teacher's and studio's «Скасувати» on the pending request is the first caller (this task built the handler)",
-        ["ActivateTeacherHandler"] = "#8497 — the BecomeTeacher sheet on /activate is the first caller and waits for its boards; part 1 built the command and the handler",
+        ["ResumeMembershipHandler"] = "#8676 — layer 2/2: POST /memberships/{id}/resume and the «Resume» action in MembershipDetail are the first caller (src/Web/** is board-gated; remove this entry in that change)",
     };
 
     [Fact]

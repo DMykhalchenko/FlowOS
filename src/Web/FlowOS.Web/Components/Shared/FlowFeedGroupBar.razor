@@ -5,7 +5,7 @@
    (scale, glow, peeking neighbours, a wrap) until the shell redesign made the strip text-only (owner 2026-10-22, P0). *@
 @inject IStringLocalizer<PublicResource> Localizer
 
-<nav class="fgb" aria-label="@EffectiveAriaLabel">
+<nav class="@(Class is null ? "fgb" : $"fgb {Class}")" aria-label="@EffectiveAriaLabel">
     @foreach (var tab in Tabs)
     {
         var active = tab.Id == ActiveId;
@@ -14,7 +14,7 @@
                 aria-current="@(active ? "page" : null)"
                 @onclick="() => OnActivate.InvokeAsync(tab.Id)">
             <span class="fgb-label">@tab.Label</span>
-            @if (tab.Count is > 0)
+            @if (tab.Count is > 0 || (ShowZeroCounts && tab.Count is 0))
             {
                 <span class="fgb-count">@tab.Count</span>
             }
@@ -27,6 +27,9 @@
     [Parameter] public string? ActiveId { get; set; }
     [Parameter] public EventCallback<string> OnActivate { get; set; }
     [Parameter] public string? AriaLabel { get; set; }
+    // «Ходять 0» is an answer on a roster's segments (#8286 7c); on the space's strip a zero unread is no number.
+    [Parameter] public bool ShowZeroCounts { get; set; }
+    [Parameter] public string? Class { get; set; }
 
     private string EffectiveAriaLabel => AriaLabel ?? Localizer["Feed.GroupBarAria"];
 }

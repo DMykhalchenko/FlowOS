@@ -17,6 +17,9 @@ public interface IRentalTermsClient
     // «Залів для оренди · 1 з 1 · Pro — без ліміту»: the limit (null for Pro) and the studio's rentable halls, counted as the guard counts them.
     Task<RentableHallQuotaDto> GetQuotaAsync(TenantId landlordTenantId, CancellationToken cancellationToken);
 
+    // The same row for a space that does not exist yet (the «Новий простір» path): the free plan's limit and no halls.
+    Task<RentableHallQuotaDto> GetNewSpaceQuotaAsync(CancellationToken cancellationToken);
+
     // An upsert on (studio, hall). Refusals are the domain's typed codes (platform.quota_exceeded.rentable_halls, schedule.hall_not_found, the
     // rental_terms.* bounds), thrown as InvalidOperationException for the caller to put at its field. Returns the row read back.
     Task<RentalTermsDto> SaveAsync(TenantId landlordTenantId, RentalTermsForm input, CancellationToken cancellationToken);
@@ -48,6 +51,14 @@ public sealed class RentalTermsClient : IRentalTermsClient
 
         return await scope.ServiceProvider.GetRequiredService<GetRentableHallQuotaHandler>()
             .HandleAsync(new GetRentableHallQuotaQuery(landlordTenantId), cancellationToken).ConfigureAwait(false);
+    }
+
+    public async Task<RentableHallQuotaDto> GetNewSpaceQuotaAsync(CancellationToken cancellationToken)
+    {
+        await using var scope = _scopeFactory.CreateAsyncScope();
+
+        return await scope.ServiceProvider.GetRequiredService<GetNewSpaceRentableHallQuotaHandler>()
+            .HandleAsync(cancellationToken).ConfigureAwait(false);
     }
 
     public async Task<RentalTermsDto> SaveAsync(TenantId landlordTenantId, RentalTermsForm input, CancellationToken cancellationToken)

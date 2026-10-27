@@ -341,6 +341,8 @@ public sealed class RentChargeOnHallRentalThroughTheOutboxTests : IClassFixture<
     // These tests are about rent, not the plan: no limit, and the studio's one hall is the hall the rental is for.
     private sealed class NoLimit : FlowOS.BuildingBlocks.Application.Entitlements.IPlanQuotaQuery
     {
+        public int? NewStudioLimit(FlowOS.BuildingBlocks.Application.Entitlements.QuotaKind kind) => null;
+
         public Task<int?> LimitAsync(TenantId tenant, FlowOS.BuildingBlocks.Application.Entitlements.QuotaKind kind, CancellationToken cancellationToken)
             => Task.FromResult<int?>(null);
 

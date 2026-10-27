@@ -1,7 +1,9 @@
 // SPDX-License-Identifier: Apache-2.0
 using System.Text.Json;
+using FlowOS.BuildingBlocks.Domain.Platform;
 using FlowOS.BuildingBlocks.Domain.Tenancy;
 using FlowOS.BuildingBlocks.Infrastructure.Outbox;
+using BookingSubjectKind = FlowOS.Modules.Booking.Domain.ValueObjects.BookingSubjectKind;
 using FlowOS.Modules.CRM.Application.Queries;
 using FlowOS.Modules.CRM.Domain.ValueObjects;
 using FlowOS.Modules.Payments.Application.Orders;
@@ -70,7 +72,12 @@ public sealed class OrderOnBookingConfirmedHandler : IOutboxEventHandler
         // leaving the message handled. Throwing instead — which is what dereferencing did — poisoned the
         // message for every OTHER subscriber of BookingConfirmed too, because OutboxDrainer wraps all of
         // one message's subscribers in a single try/catch.
-        if (payload.TenantId is null || payload.ClientId is null)
+        //
+        // #7480 — a practitioner's class in a studio's hall is neither: the booking carries the hall's tenant AND the student's own
+        // actor, with no studio Client. It owes the class price to the slot's owner exactly as a studio Client booking of that slot
+        // always did (the payee is read from the slot below), the payer is the student's actor, and the order names nobody.
+        var rentedActor = payload.TenantId is not null && payload.Subject is { Kind: BookingSubjectKind.PlatformActor };
+        if (payload.TenantId is null || (payload.ClientId is null && !rentedActor))
         {
             _logger.LogInformation(
                 "Booking {BookingId} was confirmed without a studio — no order is owed, nothing provisioned.",
@@ -79,7 +86,6 @@ public sealed class OrderOnBookingConfirmedHandler : IOutboxEventHandler
         }
 
         var tenantId = new TenantId(payload.TenantId.Value);
-        var clientId = payload.ClientId.Value;
 
         // #3656 — a membership visit, a trial, an unpriced class and a deleted slot all owe ZERO, not
         // NOTHING. Early-returning here (the previous shape) left no order row at all under this booking's
@@ -136,21 +142,26 @@ public sealed class OrderOnBookingConfirmedHandler : IOutboxEventHandler
             }
         }
 
-        var payer = await _payerResolver.ResolveFromCrmClientAsync(tenantId, clientId, cancellationToken).ConfigureAwait(false);
+        var payer = rentedActor
+            ? await _payerResolver.ResolveFromActorAsync(tenantId, new PlatformActorId(payload.Subject!.Id), cancellationToken).ConfigureAwait(false)
+            : await _payerResolver.ResolveFromCrmClientAsync(tenantId, payload.ClientId!.Value, cancellationToken).ConfigureAwait(false);
 
         // #5739 — the same FirstName/LastName join EventDetailClient's own checkout path uses (#5389), so
         // an order provisioned here reads the same name a later settlement attempt would have carried. A
         // client the CRM has no record of (deleted between confirmation and drain) simply leaves the order
         // with no name of its own, matching what GetOutstandingOrdersInWindowQuery already treated as "no
         // settlement row yet" for a wholly unsettled order.
-        var client = await _clients.FindAsync(new ClientId(clientId), tenantId, cancellationToken).ConfigureAwait(false);
+        var client = rentedActor
+            ? null
+            : await _clients.FindAsync(new ClientId(payload.ClientId!.Value), tenantId, cancellationToken).ConfigureAwait(false);
         var clientDisplayName = client is null ? null : $"{client.FirstName} {client.LastName}".Trim();
 
         // #7323 — the «Оплатіть до» deadline (OrderPayBy has the rule). Read here for the reason the price is: this
         // is the moment the obligation arises, and the class start and the policy are both known. A slot that
         // cannot be read leaves no deadline rather than an invented one.
         DateTimeOffset? payByUtc = null;
-        if (amountDueKopecks > 0 && slotForOwner?.TimeRange is { } classRange)
+        // A rented class has no studio payment policy to apply: the studio does not sell it (design note §9 Q3), so no deadline.
+        if (amountDueKopecks > 0 && !rentedActor && slotForOwner?.TimeRange is { } classRange)
         {
             var paymentPolicy = await _paymentPolicies.FindByTenantAsync(tenantId, cancellationToken).ConfigureAwait(false);
             payByUtc = OrderPayBy.For(
@@ -191,7 +202,10 @@ public sealed class OrderOnBookingConfirmedHandler : IOutboxEventHandler
         Guid? MembershipId,
         bool IsTrial,
         DateTimeOffset OccurredAtUtc,
-        bool IsDiscountedTrial = false);
+        bool IsDiscountedTrial = false,
+        BookingSubjectPayload? Subject = null);
+
+    private sealed record BookingSubjectPayload(BookingSubjectKind Kind, Guid Id);
 
     private sealed record GuidValue(Guid Value);
 }

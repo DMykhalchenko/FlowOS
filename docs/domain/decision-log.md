@@ -9285,6 +9285,7 @@ broken one (#4788).
 - Title: Hoteling surfaces — «Зали» inside «Розклад», «Запити на оренду», «Знайти зал», the rental sheet (D16 group R)
 - Status: **RATIFIED BY THE OWNER 2026-10-12** — `decisions-D16-premises-hoteling.md` D16-R1…R6 (v2.1).
 - Refined: **Refined by DEC-235 (D18-H1):** item 3 — the `ActionItem` «Підтвердити оренду» is closed by `HallRentalConfirmed`, `HallRentalDeclined` or `HallRentalCancelled`.
+- Refined: **Refined by DEC-380:** item 6 (R6) — what the switch «Свій розклад має пріоритет» does when it is off.
 - Refined: **Refined by DEC-230 (D17-K5):** item 5 — the rental sheet follows the short-sheet rule; the hour price already visible in the list is not repeated.
 - Owner: Danylo
 - Related: #7286, #7325, #7312, #7209, DEC-203, DEC-208, DEC-215, DEC-221, DEC-228
@@ -10226,6 +10227,7 @@ broken one (#4788).
 ## DEC-284
 - Title: The hall quota on step 5 and «Без оренди»; the evening tariff «Від – До», charged by the rental step (D28 Q1–Q2, E1–E3, K15–K17)
 - Status: **RATIFIED BY THE OWNER 2026-10-13** — `decisions-D28-consents-limits.md` D28-Q1, Q2, E1…E3 and §9a (K15, K16, K17 and the report's proposal K14).
+- Refined: **Refined by DEC-379:** item 5 — the shortest rental is no longer «one step», it is the host's own setting (a whole number of steps, 60 minutes pre-filled).
 - Owner: Danylo
 - Related: #7286, #7402, #7491, #7340, #7342, #7337, #7338, DEC-221, DEC-224, DEC-228, DEC-231, DEC-237
 - Decision:
@@ -10793,6 +10795,7 @@ broken one (#4788).
 - Decision:
   1. **D37-L1.** The applications from `/bring-flowos` (DEC-312): the name, the role, the city, the masked contact, when, the state (нова / звʼязалися / показали запис / простір створено / не зараз); under the list **the applications by city for 90 days** (the density aim of the spec stays as an aggregate); the steps in the panel: the application → contacted → the schedule moved from the table → the booking and payment shown → the space created (the owner passes the wizard themselves). Today `ConversionLead` has `Unanswered`, `Answered`, `Dismissed`.
   2. **D37-L2 + K-L2.** The contact of a lead is only for this application and is not passed to spaces or students; «Показати контакт» is audited; **the contact is kept only for open leads**, a closed one is anonymised; the term is by #1411 when it exists.
+  3. **Supplemented by the owner, 2026-10-26 (#7588):** a lead is anonymised **the moment it closes** — there is no term, and #1411 (the open legal consult) is not a gate on it. **The e-mail address of a lead from the earlier form goes with the contact**: it is that lead's contact. **So does the person's name it holds** (`SpaceName` of a lead with no `Role`); a lead from the board's form keeps the name of its space. The copies of the address in the outbox payload and the administrators' notification are not erased (the outbox is an immutable log); the earlier form goes with the flag `Release.Conversion.OwnerRequest`. A repeated application after a lead closed is a new lead. The list never carries a contact in full; the key «Показати контакт» returns it and writes the audit entry in the same save.
 - Impacted Docs: `docs/ui/pages/platform/conversion-leads/spec.md`.
 - Next Action: Task «Platform + Web: the states and steps of a lead, the cities of 90 days, the audited contact, the anonymising of closed leads» (P3), after #7575.
 
@@ -11689,3 +11692,86 @@ broken one (#4788).
   4. The task «the code of the number change goes through Telegram» (#8378) is cancelled; the number change stays on SMS as built.
 - Impacted Docs: `docs/ui/components/SecuritySettingsBody/spec.md`.
 - Next Action: #8379 (e-mail without a password, code in SMS). Test: `AccountKeyPhoneChangeEndpointTests` — the code goes to the new number, a wrong code and no code leave the number unchanged.
+
+## DEC-379
+- Title: The shortest rental is the host's setting, «Мінімум» on HallRules (#8392, refines DEC-284 D28-E2)
+- Status: **Owner ruling of 2026-10-26 (team chat), for ratification**
+- Priority: P2
+- Owner: Danylo
+- Refines: DEC-284 D28-E2 — «the minimum is one step». The step of 30 minutes (`RentalTerms.StepMinutes`) stays as it is.
+- Related: #8392, DEC-284, DEC-228, D16-R6, boards `HallRules`, `Venues`
+- Context: the board `HallRules` draws «Мінімум · 1 год» as a tile of the host's rules. The domain held only the step as a constant, and a window of one step was always accepted.
+- Decision:
+  1. **The host sets a minimum rental** for the studio's default terms and for a hall that has its own row. It is a **whole number of steps** (30-minute multiples), from one step to a day; anything else is `rental_terms.minimum_invalid`.
+  2. **A request shorter than the minimum is refused** with the typed key `hall_rental.window_below_minimum`. Nothing is rounded up: the window is the time and the sum the teacher agreed to. It is read when the request is made, like the free-cancel window, and binds new requests only.
+  3. **1 hour is the pre-fill** for a hall that has no terms yet (`RentalTerms.DefaultMinimumMinutes`, the board's value). **A row that existed before the setting keeps one step** (30 minutes) — the migration backfills it, so nothing that was accepted yesterday is refused today.
+  4. **The domain carries no other default:** `Create` / `Update` take the minimum explicitly; a caller that does not say one gets the step, which is the old rule.
+- Impacted Docs: `docs/domain/bounded-contexts.md` (Leasing, `RentalTerms`), `docs/architecture/domain/leasing-and-rental-blueprint.md` (the step row).
+- Next Action: «Свій розклад має пріоритет» (D16-R6) — DEC-380; then the sheet `HallRules` of #8392.
+
+## DEC-380
+- Title: «Свій розклад має пріоритет» — OFF means a confirmed rental closes its window to the studio's own classes (#8392, refines DEC-225 D16-R6)
+- Status: **Owner ruling of 2026-10-26 (team chat, 15:01), for ratification**
+- Priority: P2
+- Owner: Danylo
+- Refines: DEC-225 item 6 (D16-R6), which named the switch and left the OFF state undefined.
+- Related: #8392, DEC-225, DEC-228, DEC-284, DEC-379, board `HallRules`
+- Context: the code already said the studio's own class always wins over a rented window in the same hour (`GetHallOccupancy`; a request is refused when an own class fills the window). R6 asks for the opposite to be a choice of the host.
+- Decision:
+  1. **ON — the default, and what every row did before the setting:** unchanged. The own class may be put into a window that has been rented; a new rental request is refused while an own class fills the window (`EnsureFreeAsync`).
+  2. **OFF:** a **CONFIRMED** rental closes its window to the studio's own classes. Putting one there (create, a series occurrence, a move, opening a draft) is refused with the typed key `schedule.window_rented`, and the sheet names the reason: the window is rented out. A Pending request closes nothing; only a confirmed one has given the window away.
+  3. **A teacher's own class inside the window they rented is never refused** — it is owned by the teacher (a hall-scoped lease), whatever the switch says. A title edit of an own class that already sits in the window still saves; only a move into it is refused.
+  4. **The setting lives on `RentalTerms`**: `OwnScheduleWins`, true for every row that existed before it (the migration backfills it). **Refined by DEC-381:** it is a rule, so it lives only on the studio's row.
+  5. **Scheduling and Leasing meet through one contract:** Scheduling declares the port `IHallRentalClosure`, Web answers it from Leasing's terms and confirmed requests, the mirror of Leasing's `IHallWindowAvailability`. Neither module references the other.
+- Impacted Docs: `docs/domain/commands-and-queries.md` (`GetHallOccupancy`), `docs/domain/bounded-contexts.md` (Leasing).
+- Next Action: the sheet `HallRules` (#8392, 5/5) offers the switch; an own class refused for this reason is the only place the key is seen.
+
+## DEC-381
+- Title: The rules of renting live once, on the studio's row; a hall's row carries only its price and whether it is for rent (#8392, refines DEC-284 and D16)
+- Status: **Owner ruling of 2026-10-26 (team chat, 15:45), for ratification**
+- Priority: P2
+- Owner: Danylo
+- Refines: DEC-284 (the terms of a rental), DEC-225 D16-R2/R6, DEC-379 and DEC-380 — which say the minimum and the own-schedule priority live «on RentalTerms», a row per hall or the studio's.
+- Related: #8392, #8624, DEC-224, DEC-228, DEC-284, DEC-307, DEC-379, DEC-380, board `HallRules`
+- Context: the board says «Для всіх залів простору. Зал може мати свою ціну.» The code kept a whole set of terms per row, and the premises wizard wrote only hall rows, so a studio had no row for the rules «for all halls» to live on — and a sheet editing one would have changed nothing for any hall.
+- Decision:
+  1. **The rules live once, on the studio's row** (`HallId = null`): the confirmation, the minimum, the free cancellation, the own schedule's priority, the evening window, the weekend option, the hours and «Безкоштовно для».
+  2. **A hall's row carries its two prices (hour, evening) and whether the hall is for rent** (`IsRentable`, `RentableSince`): the plan's quota counts halls, and «Без оренди» is a choice about one of them. **A hall's row exists when the hall is for rent or has a price of its own; the studio's row carries only the rules and never makes a hall rentable; a hall without a row of its own is not for rent** (owner, 2026-10-26 16:19; next to D16-R6). A hall with no row follows the studio's rules and prices; a hall's own price is the only rule-less thing it may differ in. What applies to a hall is the two put together (`RentalTerms.Compose` for a hall with a row, `RentalTerms.ForAHallWithoutARow` for one without — detached values for reading).
+  3. **The studio's row is saved not for rent whatever the form says** (`SetRentalTerms` with no hall forces `IsRentable = false`), and the quota counts only halls with a row of their own that says so. **A hall row's other columns are not read.** They are NOT NULL, so a hall row is written with the studio's rules as they stand and is never read for them; a later cleanup may drop them.
+  4. **The migration (`MoveRulesToTheStudioRow`):** a studio that has hall rows and no row of its own gets one, made from the hall **offered first** (earliest `rentable_since`, then `updated_at`, then id) — its rules and its prices — and **not for rent**, because a studio row that were would turn on every hall that has no row of its own. A studio that already has its row is left alone. Nothing is deleted; where the hall rows of one studio disagree on a rule, the first hall's rule becomes the studio's and the others stay in their old columns, unread.
+  5. **The studios where the rules disagree are counted before a release.** On staging there are no terms rows at all (0 of 0, measured 2026-10-26); the query for production is in the PR of the layer, for the owner to run.
+- Impacted Docs: `docs/domain/bounded-contexts.md` (Leasing, `RentalTerms`), `docs/architecture/domain/leasing-and-rental-blueprint.md`.
+- Next Action: the premises wizard writes the studio's row and a hall row only for a different price (6/7); the sheet `HallRules` edits the studio's row, a hall's price is edited from the hall's card (7/7, closes #8392). The public page of the space reads the same model: one row of the space and the hall's price (#8624).
+
+
+## DEC-382
+- Title: Membership expiry is derived from `ValidUntil`; there is no Expired status and no `MembershipExpired` event (#8655)
+- Status: **Owner ruling of 2026-10-27 (team chat, 07:43), for ratification**
+- Priority: P1
+- Owner: Danylo
+- Related: #8655, #8594, #8750, #8676, #3090, INV-MEM-001, `docs/audit/memberships-audit.md` (AUD-MEMB-002, AUD-MEMB-012)
+- Context: `Membership.MarkExpired` had no production caller, so `Status` stayed Active for ever and `MembershipExpired` was never raised; promotion eligibility and the «Абонементи» cell read the stale status. Nothing outside `src/` held a sweep either (measured 2026-10-26, #8594).
+- Decision:
+  1. **The term is the single source of truth.** Every reader asks `Membership.IsValidOn(studioDate)` (usable today) or `HasLapsedOn(studioDate)` (past its term), for the studio's day; none reads `Status == Active` to mean «valid».
+  2. **Removed:** `MarkExpired`, the `Suspended → MarkExpired` transition, `Expired → Resume`, the `membership.already_expired` guards and code, and the `MembershipExpired` event.
+  3. **`MembershipStatus.Expired = 3` is removed; the numbers stay explicit** (the enum is persisted by ordinal, so 3 is never reused). Staging and prod held no row with 3 (measured 2026-10-26, #8594).
+  4. **A membership suspended or resumed after its last day** is unusable by `IsValidOn` and shown as past its term; the expiry mechanism `Resume` (#8750) relied on is this one.
+  5. INV-MEM-001 «an expired membership cannot be used» is unchanged — it now holds through the term.
+- Impacted Docs: `docs/domain/context-map.md`, `docs/domain/events.md`, `docs/domain/aggregates.md`, `docs/domain/bounded-contexts.md`, `docs/architecture/eventing.md`, `docs/architecture/module-boundaries.md`.
+- Next Action: none for this issue; a renewal reminder («term ends in N days») would be a time-based notification of its own, not an event of this aggregate.
+
+## DEC-383
+- Title: One concurrency mechanism per kind of invariant: constraint, advisory lock, row version; no general pessimistic row lock (#8715)
+- Status: Proposed — research result of #8715, for owner ratification
+- Priority: P2
+- Owner: Danylo
+- Related: #8715, #8594, #8652, #6234, #7756, ADR-0029
+- Context: the owner asked whether the high-concurrency writes should take an exclusion constraint plus `SELECT … FOR NO KEY UPDATE`, applied everywhere at once. Measured on PostgreSQL 16.14: two places hold their invariant with nothing (membership visit consumption; overlapping slots of one hall or instructor), and one holds it only on one side of a module boundary (a hall window shared by a rental confirmation and a class slot). Every other write path already has a mechanism, chosen per module.
+- Decision:
+  1. **The mechanism follows the kind of invariant.** Rows of one table that must not collide: a unique index or an `EXCLUDE USING gist` constraint, translated to the domain error by constraint name. A decision over several rows or tables: a transaction-scoped advisory lock on a named resource. A transition of one aggregate's own state: an xmin row version and the shared conflict retry. A queue claim: `FOR UPDATE SKIP LOCKED`.
+  2. **`FOR NO KEY UPDATE` is not adopted** as a general mechanism (a lock held across the handler, no EF API, lock order with two resources, still needs a loser path). #8652 stays optimistic.
+  3. **Exclusion constraints** on `scheduling.schedule_slots` for the hall and for the instructor, per tenant, over non-cancelled slots; a null hall or instructor never conflicts (today's rule); the venue-less slot (#4952) stays outside.
+  4. **One shared hall lock key** in `BuildingBlocks`, taken by the Leasing confirmation and by the Scheduling slot writes that name a hall — a constraint cannot span the two modules' tables.
+  5. **An architecture guard** lists aggregates that are read-modify-write and declare no protection, with an allowlist that only shrinks.
+- Impacted Docs: `docs/adr/0029-one-concurrency-mechanism-per-kind-of-invariant.md`, `docs/adr/README.md`, `docs/architecture/data-access.md` (to name the rule when layer 1 lands).
+- Next Action: five stacked layers filed under #8594 (ADR-0029 → Layers); layer 3 needs the owner to run the overlap precondition on production — production was not queried.

@@ -26,9 +26,13 @@ public sealed record ClassRosterEntryDto(
     // how the PERSON first arrived, not necessarily how they found this class.
     string? Source);
 
+/// <param name="ActorSeatCount">Seats held by people who are not this tenant's clients — a student of a practitioner's
+/// class in a rented hall (#7480): a PlatformActor subject stamped with the tenant of the place. A number, never a
+/// row: the studio that owns the hall has no CRM record for them and must not learn who they are.</param>
 public sealed record ClassRosterDto(
     IReadOnlyList<ClassRosterEntryDto> Entries,
-    IReadOnlyList<WaitlistDto> Queue);
+    IReadOnlyList<WaitlistDto> Queue,
+    int ActorSeatCount = 0);
 
 public sealed class GetClassRosterHandler
 {
@@ -46,12 +50,14 @@ public sealed class GetClassRosterHandler
         var bookings = await _bookings
             .GetBySlotAsync(query.TenantId, query.SlotId, cancellationToken).ConfigureAwait(false);
 
-        // A cancelled booking has left the class. A venue-less (actor-subject) booking has no tenant and is
-        // not returned by the tenant-scoped read; the Subject check keeps that explicit.
-        var live = bookings
-            .Where(b => b.TenantIdOrNull == query.TenantId
-                        && b.SubjectKind == BookingSubjectKind.Client
-                        && b.Status != BookingStatus.Cancelled)
+        // A cancelled booking has left the class. An actor-subject booking of a rented slot carries this tenant
+        // but no studio Client: it is counted, never listed.
+        var inTenant = bookings
+            .Where(b => b.TenantIdOrNull == query.TenantId && b.Status != BookingStatus.Cancelled)
+            .ToList();
+        var actorSeatCount = inTenant.Count(b => b.SubjectKind == BookingSubjectKind.PlatformActor);
+        var live = inTenant
+            .Where(b => b.SubjectKind == BookingSubjectKind.Client)
             .OrderBy(b => b.RequestedAtUtc)
             .ThenBy(b => b.Id.Value)
             .ToList();
@@ -74,6 +80,6 @@ public sealed class GetClassRosterHandler
         var queue = await _waitlist
             .GetQueuedBySlotAsync(query.TenantId, query.SlotId, cancellationToken).ConfigureAwait(false);
 
-        return new ClassRosterDto(entries, queue.Select(WaitlistDto.From).ToList());
+        return new ClassRosterDto(entries, queue.Select(WaitlistDto.From).ToList(), actorSeatCount);
     }
 }
