@@ -55,9 +55,10 @@ public sealed class TimeoutSealActOccurrenceHandler
         //
         // DEC-364 item 4 — a studio-less class has no tenant to consume a visit in and no tenant CRM to write into (INV-REL-002), so the visit
         // consumption is skipped; the seal above stands.
+        IReadOnlyList<FailedVisitDraw> failedDraws = [];
         if (command.TenantId is { } tenantId)
         {
-            await _visitConsumption
+            failedDraws = await _visitConsumption
                 .ConsumeAsync(tenantId, occurrence.SlotId.Value, occurrence.ExpectedEndAt, SealedPresences.Of(occurrence), cancellationToken)
                 .ConfigureAwait(false);
         }
@@ -68,6 +69,10 @@ public sealed class TimeoutSealActOccurrenceHandler
         await _closedNotification
             .NotifyClosedAsync(command.TenantId, occurrence.Id.Value, occurrence.SlotId.Value, ParticipantActorIds.Of(occurrence), ParticipantActorIds.PresentOf(occurrence), cancellationToken)
             .ConfigureAwait(false);
+
+        // #8656 — after the closing prompt, so a failure to record cannot drop it: the seal and the prompt stand either way.
+        if (command.TenantId is { } failedTenant)
+            await FailedVisitDraws.RecordAsync(_repository, occurrence, failedTenant, failedDraws, cancellationToken).ConfigureAwait(false);
     }
 
     private async Task<ActOccurrence> SealAsync(TimeoutSealActOccurrenceCommand command, CancellationToken cancellationToken)

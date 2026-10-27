@@ -106,6 +106,9 @@ internal static class EmailLetterMoodMap
         // with a clock, no CTA by rule (the resolution — refund the payer — happens outside FlowOS).
         ["payment.host_refund_owed"] = EmailLetterMood.Queue,
 
+        // #8656 — a duty for the studio (a visit was not drawn and nothing retries it), no CTA by rule: same shape as the pair above.
+        ["attendance.host_visit_not_drawn"] = EmailLetterMood.Queue,
+
         // #5624 — close the class before OccurrenceTimeoutService resolves it silently: a duty with a
         // clock someone else (the timeout sweep) set, same shape as the privacy overdue-escalation pair.
         ["attendance.occurrence_needs_closing"] = EmailLetterMood.Queue,

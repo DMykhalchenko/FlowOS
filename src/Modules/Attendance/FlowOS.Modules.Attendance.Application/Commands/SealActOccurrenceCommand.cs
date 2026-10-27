@@ -51,7 +51,7 @@ public sealed class SealActOccurrenceHandler
         // Only the load-seal-save is inside the retry: the consumption and the notification below must run once, after it.
         var (occurrence, raisedEligibilities) = await ActOccurrenceConflict.RunAsync(() => SealAsync(command, cancellationToken)).ConfigureAwait(false);
 
-        await _visitConsumption
+        var failedDraws = await _visitConsumption
             .ConsumeAsync(command.TenantId, occurrence.SlotId.Value, occurrence.ExpectedEndAt, SealedPresences.Of(occurrence), cancellationToken)
             .ConfigureAwait(false);
 
@@ -60,6 +60,9 @@ public sealed class SealActOccurrenceHandler
         await _closedNotification
             .NotifyClosedAsync(command.TenantId, occurrence.Id.Value, occurrence.SlotId.Value, ParticipantActorIds.Of(occurrence), ParticipantActorIds.PresentOf(occurrence), cancellationToken)
             .ConfigureAwait(false);
+
+        // #8656 — after the closing prompt, so a failure to record cannot drop it: the seal and the prompt stand either way.
+        await FailedVisitDraws.RecordAsync(_repository, occurrence, command.TenantId, failedDraws, cancellationToken).ConfigureAwait(false);
 
         return new SealActOccurrenceResult(raisedEligibilities);
     }

@@ -1225,6 +1225,12 @@
   <data name="Email.payment.host_refund_owed.Body.Templated" xml:space="preserve">
     <value>Потрібно повернути оплату {Price}. Платник: {Name}. Деталі — у FlowOS.</value>
   </data>
+  <data name="Email.attendance.host_visit_not_drawn.Subject" xml:space="preserve">
+    <value>Візит за абонементом не списано</value>
+  </data>
+  <data name="Email.attendance.host_visit_not_drawn.Body" xml:space="preserve">
+    <value>Учень був присутній на занятті у вашому просторі, але його візит не вдалося списати з абонемента під час закриття заняття. Повторної спроби не буде — перевірте абонемент у FlowOS.</value>
+  </data>
   <data name="Email.payment.client_checkout_abandoned.Subject" xml:space="preserve">
     <value>Вашу оплату не завершено</value>
   </data>

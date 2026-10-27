@@ -86,7 +86,7 @@ public sealed class LedgerEdgesComposedPersistenceTests(SharedPostgresContainer 
 
     private sealed class NoConsumption : ISealedVisitConsumptionPort
     {
-        public Task ConsumeAsync(TenantId tenantId, Guid slotId, DateTimeOffset classEndedAt, IReadOnlyList<SealedPresence> present, CancellationToken cancellationToken) => Task.CompletedTask;
+        public Task<IReadOnlyList<FailedVisitDraw>> ConsumeAsync(TenantId tenantId, Guid slotId, DateTimeOffset classEndedAt, IReadOnlyList<SealedPresence> present, CancellationToken cancellationToken) => Task.FromResult<IReadOnlyList<FailedVisitDraw>>([]);
     }
 
     private sealed class NoNotification : IClassClosedNotificationPort
