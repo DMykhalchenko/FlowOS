@@ -212,7 +212,7 @@ public sealed class ActOccurrence : INullableTenantOwned, IHasDomainEvents
         else
         {
             EnsureSingleOccupantRoleNotTaken(ActRole.Teacher, teacher);
-            _parts.Add(ParticipantPart.Create(ParticipantPartId.New(), ActRole.Teacher, teacher, CommitKind.Booked, recordedBy));
+            LayPart(ParticipantPart.Create(ParticipantPartId.New(), ActRole.Teacher, teacher, CommitKind.Booked, recordedBy));
         }
 
         _domainEvents.Add(new ParticipantMarkedPresent(Id, ActRole.Teacher, teacher, CommitKind.Booked, DateTimeOffset.UtcNow));
@@ -239,7 +239,7 @@ public sealed class ActOccurrence : INullableTenantOwned, IHasDomainEvents
         if (_parts.Any(p => p.Role == ActRole.Student && p.Subject == student))
             return;
 
-        _parts.Add(ParticipantPart.Create(ParticipantPartId.New(), ActRole.Student, student, commitKind, recordedBy));
+        LayPart(ParticipantPart.Create(ParticipantPartId.New(), ActRole.Student, student, commitKind, recordedBy));
         _domainEvents.Add(new ParticipantMarkedPresent(Id, ActRole.Student, student, commitKind, DateTimeOffset.UtcNow));
     }
 
@@ -307,7 +307,7 @@ public sealed class ActOccurrence : INullableTenantOwned, IHasDomainEvents
         if (part is null)
         {
             part = ParticipantPart.Create(ParticipantPartId.New(), ActRole.Student, student, CommitKind.WalkIn, recordedBy, membershipId);
-            _parts.Add(part);
+            LayPart(part);
         }
         else if (part.Fulfilment != PartFulfilment.Present)
         {
@@ -409,12 +409,25 @@ public sealed class ActOccurrence : INullableTenantOwned, IHasDomainEvents
         if (role == ActRole.Host)
             EnsureMayRuleOnHost(recordedBy);
 
+        // INV-ACT-012 — a named subject holds ONE part. Pending converts in place; a repeat on an absence already recorded is
+        // the same fact and changes nothing; a part already Present is not overturned here but by HostResolvePresence,
+        // which carries the dispute rules (the roster's RetractPresence path).
+        if (subject is { } named)
+        {
+            EnsureSubjectNotInDifferentRole(named, role);
+            var held = _parts.FirstOrDefault(p => p.Role == role && p.Subject == named);
+            if (held is { Fulfilment: PartFulfilment.NotFulfilled })
+                return;
+            if (held is { Fulfilment: PartFulfilment.Present })
+                throw new InvalidOperationException("act.part_already_present");
+        }
+
         var pending = _parts.FirstOrDefault(p => p.Role == role && p.Fulfilment == PartFulfilment.Pending
             && (subject is null ? p.Subject is null : p.Subject == subject));
         if (pending is not null)
             pending.MarkNotFulfilled(NonFulfilmentSource.Host);
         else
-            _parts.Add(ParticipantPart.CreateNotFulfilled(ParticipantPartId.New(), role, subject));
+            LayPart(ParticipantPart.CreateNotFulfilled(ParticipantPartId.New(), role, subject));
 
         _domainEvents.Add(new PartNotFulfilled(Id, role, subject, DateTimeOffset.UtcNow));
     }
@@ -555,7 +568,7 @@ public sealed class ActOccurrence : INullableTenantOwned, IHasDomainEvents
         var wasAssembled = proof.TryAssemble(this) is PresenceProofResult.Assembled;
         var part = ParticipantPart.CreatePending(ParticipantPartId.New(), ActRole.Student, subject);
         part.SelfAttestPresent(now);
-        _parts.Add(part);
+        LayPart(part);
         _domainEvents.Add(new ParticipantMarkedPresent(Id, ActRole.Student, subject, part.CommitKind, now));
         RaiseEligibilitiesAfterPostSealPresence(part, wasAssembled, proof);
     }
@@ -696,7 +709,14 @@ public sealed class ActOccurrence : INullableTenantOwned, IHasDomainEvents
     public void ExpectPart(ActRole role, TrustSubjectRef? subject = null)
     {
         EnsureOpen();
-        _parts.Add(ParticipantPart.CreatePending(ParticipantPartId.New(), role, subject));
+        if (subject is { } named)
+        {
+            EnsureSubjectNotInDifferentRole(named, role);
+            if (_parts.Any(p => p.Role == role && p.Subject == named))
+                return;
+        }
+
+        LayPart(ParticipantPart.CreatePending(ParticipantPartId.New(), role, subject));
     }
 
     // DEC-059 timeout path — converts every still-Pending part to NotFulfilled (a recorded fact, never
@@ -1141,6 +1161,21 @@ public sealed class ActOccurrence : INullableTenantOwned, IHasDomainEvents
             throw new InvalidOperationException("act.occurrence_already_sealed");
 
         EnsureNotAbandoned();
+    }
+
+    // INV-ACT-012 — the one way a part joins the roster after Open. OwnPartOf and HostResolvePresence read the FIRST part
+    // of a subject, so a second one would be invisible to every ruling; callers decide whether a repeat is idempotent
+    // before they get here, and this refuses whatever slips past them.
+    private void LayPart(ParticipantPart part)
+    {
+        if (part.Subject is { } subject)
+        {
+            EnsureSubjectNotInDifferentRole(subject, part.Role);
+            if (_parts.Any(p => p.Subject == subject))
+                throw new InvalidOperationException("act.part_already_exists");
+        }
+
+        _parts.Add(part);
     }
 
     private void EnsureSubjectNotInDifferentRole(TrustSubjectRef subject, ActRole intendedRole)
