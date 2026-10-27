@@ -303,7 +303,7 @@ Trace ID: TRC-UI-BOARD-INDEX-001 · Задача #8174 (под #7960) · Осн�
 | `EventCreateModeSwitch` | [`EventForm`](canvas/EventForm.html) | — | [`EventWhere`](canvas/EventWhere.html) | — | [spec](../components/EventCreateModeSwitch/spec.md) | — |
 | `EventWizardQuotaIndicator` | [`EventWhereOnline`](canvas/EventWhereOnline.html), [`EventWhereQuota`](canvas/EventWhereQuota.html) | — | [`NewSpaceQuota`](canvas/NewSpaceQuota.html) | — | [spec](../components/EventWizardQuotaIndicator/spec.md) | — |
 | `ContentBlockEditor` | **нет доски** | — | — | — | [spec](../components/ContentBlockEditor/spec.md) | — |
-| `FlowCard` | **нет доски** | — | [`StatesLight`](canvas/StatesLight.html), [`StatesDark`](canvas/StatesDark.html) | — | [spec](../components/FlowCard/spec.md) | — |
+| `FlowCard` | [`ListRow`](canvas/ListRow.html) | [`DeskListRow`](canvas/DeskListRow.html) | [`StatesLight`](canvas/StatesLight.html), [`StatesDark`](canvas/StatesDark.html) | — | [spec](../components/FlowCard/spec.md) | — |
 | `FlowDataGrid` | **нет доски** | — | — | — | [spec](../components/FlowDataGrid/spec.md) | — |
 | `FlowUpload` | [`UploadCropAvatar`](canvas/UploadCropAvatar.html), [`UploadCropWide`](canvas/UploadCropWide.html), [`UploadCropFree`](canvas/UploadCropFree.html), [`UploadUploading`](canvas/UploadUploading.html), [`UploadError`](canvas/UploadError.html) | — | — | — | [spec](../components/FlowUpload/spec.md) | кадрование: `Square` (аватар), `Wide` 16:9 (обкладинка, фото залу), `Free` (галерея) — шторка с одним ключом «Готово» и повзунком масштаба; загрузка (прев’ю на месте фото, ключ «Готово» отключён) и ошибка «завелике фото» с повтором |
 | `OgImagePicker` | [`SpacePage`](canvas/SpacePage.html) | — | — | — | [spec](../components/OgImagePicker/spec.md) | D23 |
