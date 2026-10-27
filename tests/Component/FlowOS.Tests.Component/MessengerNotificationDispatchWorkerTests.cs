@@ -566,6 +566,60 @@ public sealed class MessengerNotificationDispatchWorkerTests
         Assert.Equal(MessengerSurface.Facebook, sender.LastSurface);
     }
 
+    // AUD-NOTI-019 (#8691) — a sender that throws used to escape to the tick-level catch: the row stayed Requested and RetryCount never moved.
+    // Control: ProcessOneAsync_ActorRecipientRef_ResolvesAndSends delivers through the same wiring.
+    private sealed class FixedClock(DateTimeOffset now) : TimeProvider
+    {
+        public override DateTimeOffset GetUtcNow() => now;
+    }
+
+    private sealed class ThrowingMessengerSender(Exception exception) : IMessengerSender
+    {
+        public Task<MessengerSendResult> SendAsync(
+            TenantId tenantId, string psid, MetaPageId pageId, MessengerSurface surface,
+            string templateKey, string? userLocale, bool isWithinMessagingWindow, CancellationToken ct,
+            IReadOnlyDictionary<string, string>? parameters = null) => throw exception;
+    }
+
+    [Fact]
+    public async Task ProcessOneAsync_UnmappedSenderException_MarksFailedWithAFixedCode_AndRetryCountReachesTheCeiling()
+    {
+        var actor = new PlatformActorId(Guid.NewGuid());
+        var notification = MakeRequest($"actor:{actor.Value}");
+        var notifications = new FakeNotificationRepository();
+        await notifications.TryAddAsync(notification, CancellationToken.None);
+        var pages = new FakePageConnectionRepository(MakeConnection());
+        var instant = new DateTimeOffset(2026, 10, 27, 9, 30, 0, TimeSpan.Zero);
+        const int ceiling = 3;
+
+        for (var attempt = 1; attempt <= ceiling; attempt++)
+        {
+            var outcome = await MessengerNotificationDispatchWorker.ProcessOneAsync(
+                notification,
+                new FakeBindingRepository(MakeBinding(actor, insideWindow: true)),
+                pages,
+                new FakeTemplateRegistry(TaggedTemplate),
+                new FakeClientRepository(),
+                new ThrowingMessengerSender(new HttpRequestException("graph.facebook.com unreachable")),
+                new MarkNotificationSentHandler(notifications),
+                new MarkNotificationFailedHandler(notifications),
+                new MarkNotificationUndeliverableHandler(notifications),
+                new MarkMessengerPageDegradedHandler(pages),
+                new MarkMessengerPageHealthyHandler(pages),
+                platform: null,
+                NullLogger.Instance,
+                CancellationToken.None,
+                new FixedClock(instant));
+
+            Assert.False(outcome);
+            Assert.Equal(NotificationDeliveryStatus.Failed, notification.Status);
+            Assert.Equal(attempt, notification.RetryCount);
+            Assert.Equal(DomainErrorCodes.Notification.DeliveryFailed, notification.FailureCode);
+            Assert.Equal(attempt < ceiling, notification.WillRetry);
+            Assert.Equal(instant, notification.FailedAtUtc);
+        }
+    }
+
     private sealed class FakeMessengerSender(MessengerSendResult result) : IMessengerSender
     {
         public int CallCount { get; private set; }
