@@ -252,6 +252,21 @@ public sealed class Membership : ITenantOwned, IHasDomainEvents
         _events.Add(new MembershipSuspended(TenantId, Id, reasonCode, DateTimeOffset.UtcNow));
     }
 
+    // #8676 — the way back from Suspend (INV-MEM-002 «until unfrozen»). Only the status moves: the window keeps
+    // running, the balance and consumed visits are untouched, and a membership resumed after its last valid
+    // day is Active by status and unusable by IsValidOn. Expired is terminal.
+    public void Resume(DateTimeOffset now)
+    {
+        if (Status == MembershipStatus.Active)
+            return;
+
+        if (Status == MembershipStatus.Expired)
+            throw new InvalidOperationException("membership.already_expired");
+
+        Status = MembershipStatus.Active;
+        _events.Add(new MembershipResumed(TenantId, Id, now));
+    }
+
     public void MarkExpired(DateTimeOffset now)
     {
         if (Status == MembershipStatus.Expired)
