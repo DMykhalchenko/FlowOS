@@ -32,6 +32,9 @@ public sealed class SchedulingDbContext : DbContext
 
         builder.AddOutbox(ownsMigration: false);
 
+        // ADR-0029 / #8795 — the exclusion constraints of ScheduleSlot (hall, instructor) need GiST over plain equality types.
+        builder.HasPostgresExtension("btree_gist");
+
         builder.Entity<ScheduleSlot>(b =>
         {
             // #6978 — defence in depth under INV-SCH-008/009/010: the aggregate already refuses these shapes,
