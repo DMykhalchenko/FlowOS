@@ -528,3 +528,20 @@ details.fd-ns-welcomed > .fd-ns { margin-top: 4px; }
     color: var(--rose-ink);
     font-variant-numeric: tabular-nums;
 }
+
+/* The hall column of the class row on the wide feed (board DeskActual, «Камерний зал»): time · title · hall · state. Scoped to the feed list, so the narrow day panel (#8154) keeps its three columns. */
+@media (min-width: 1024px) {
+    .fd ::deep .cr {
+        grid-template-columns: auto 1fr 160px auto;
+    }
+
+    .fd ::deep .cr-h {
+        display: block;
+        min-width: 0;
+        overflow: hidden;
+        text-overflow: ellipsis;
+        white-space: nowrap;
+        font: 13px var(--sans);
+        color: var(--sumi-2);
+    }
+}

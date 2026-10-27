@@ -188,6 +188,30 @@ public sealed class FeedPageTests : FlowOSTestContext
         Assert.Single(cut.FindAll(".fd"));
     }
 
+    // #8851 — the dock's «Актуальне» key links to the bare /me/feed; with another cell open (?group=favorites) the
+    // mounted feed must come back to «Актуальне» rather than keep the cell the old query named.
+    [Fact]
+    public void BareFeedRoute_WithAnotherGroupOpen_ReturnsToActual()
+    {
+        Services.AddScoped<IActiveFeedStore>(_ => new TwoGroupFeedStore());
+        Services.AddSingleton<IFeedAssistProvider>(new NullFeedAssistProvider());
+        Services.AddSingleton<IStudentClient>(new NullStudentClient());
+        var user = new ClaimsPrincipal(new ClaimsIdentity(
+            [new Claim(FlowClaimTypes.PlatformActorId, Guid.NewGuid().ToString())], "test"));
+        var authState = Task.FromResult(new AuthenticationState(user));
+        var nav = Services.GetRequiredService<NavigationManager>();
+        nav.NavigateTo(nav.GetUriWithQueryParameter("group", FeedGroupPolicy.FavoritesId));
+        var cut = Render<CascadingValue<Task<AuthenticationState>>>(parameters => parameters
+            .Add(p => p.Value, authState)
+            .AddChildContent<FeedPage>());
+        cut.WaitForAssertion(() => Assert.Contains("Favorites Item", cut.Markup));
+
+        nav.NavigateTo(nav.GetUriWithQueryParameter("group", (string?)null));
+
+        cut.WaitForAssertion(() => Assert.Contains("Actual Item", cut.Markup));
+        Assert.DoesNotContain("Favorites Item", cut.Markup);
+    }
+
     // Default active stays «Актуальне» (index 0); the ?group= query pre-activates a specific group.
     [Fact]
     public void Feed_DefaultsToActual_AndGroupQueryPreactivatesAGroup()

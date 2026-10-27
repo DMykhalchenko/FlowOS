@@ -119,7 +119,7 @@
     white-space: nowrap;
 }
 
-/* Board ActualDone (owner 2026-10-21, #8234): the empty row is a 36px circle with the tick in it, «Нічого не чекає на вас» in take-ink 15/600, and the 45 % rule under the full width. */
+/* Board ActualDone (owner 2026-10-21, #8234): the empty row is a 36px circle with the tick in it, «Наразі немає подій, що потребують активних дій» in take-ink 15/600, and the 45 % rule under the full width. */
 .na-empty {
     display: flex;
     align-items: center;

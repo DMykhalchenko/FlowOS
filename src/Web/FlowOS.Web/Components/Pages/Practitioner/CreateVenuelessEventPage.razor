@@ -755,7 +755,7 @@
                 }
             }
 
-            Navigation.NavigateTo("/calendar");
+            Navigation.NavigateTo(CreatedItem.CalendarHref(DateOnly.FromDateTime(StudioTime.ToDisplay(start).Date), slotId));
         }
         catch (InvalidOperationException ex)
         {
