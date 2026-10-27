@@ -275,6 +275,24 @@ public sealed class WaitlistEntry : ITenantOwned, IHasDomainEvents
         return seat;
     }
 
+    // #8668 / AUD-BOOK-003 — the class was cancelled, so the queue for it has nothing to wait for. Unlike Remove
+    // (a person leaving), this closes a Queued entry AND withdraws a live offer: a Promoted entry would
+    // otherwise lapse back into the queue and have its seat re-offered for a class that will never happen.
+    // PromotedForBookingId is released as in DeclinePromotion — the seat it answered no longer exists.
+    public void CloseBecauseClassCancelled(DateTimeOffset now)
+    {
+        if (Status is not (WaitlistStatus.Queued or WaitlistStatus.Promoted))
+            throw new InvalidOperationException("booking.invalid_waitlist_transition");
+
+        Status = WaitlistStatus.Removed;
+        RemovedAtUtc = now;
+        RemovalReasonCode = BookingCancellationReasons.ClassCancelled;
+        PromotionExpiresAtUtc = null;
+        PromotedForBookingId = null;
+
+        _domainEvents.Add(new WaitlistEntryRemoved(TenantId, Id, ClientId, SlotId, BookingCancellationReasons.ClassCancelled, now));
+    }
+
     public void Remove(string reasonCode)
     {
         ArgumentException.ThrowIfNullOrWhiteSpace(reasonCode);
