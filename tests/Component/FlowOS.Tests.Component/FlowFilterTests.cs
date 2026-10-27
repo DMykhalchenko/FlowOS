@@ -285,6 +285,20 @@ public sealed class FlowFilterTests : FlowOSTestContext
         Assert.Equal(2, cut.FindAll(".ff-cat").Count);
     }
 
+    // The fan runs bottom → top: Пошук, Період, Вид. While a search is applied Період is disabled and sits mid-fan, so an arrow from Пошук must step past it to Вид — the positive half is that
+    // Вид IS reached; the negative half is that an arrow with nothing enabled beyond it goes nowhere.
+    [Fact]
+    public void TheArrows_StepPastAnUnavailableCategory_AndStopAtTheEnds()
+    {
+        FilterCategory[] fan = [Search("ран"), Period() with { Unavailable = "пошук читає все" }, Hall()];
+
+        Assert.Equal(2, FilterCategories.Step(fan, 0, 1));
+        Assert.Equal(0, FilterCategories.Step(fan, 2, -1));
+        Assert.Null(FilterCategories.Step(fan, 2, 1));
+        Assert.Null(FilterCategories.Step([Search(), Period() with { Unavailable = "x" }], 0, 1));
+        Assert.Equal(1, FilterCategories.Step([Search(), Period()], 0, 1));
+    }
+
     [Fact]
     public void TheSearchAllLink_IsAbsent_UntilTheSurfaceCanHonourIt()
     {

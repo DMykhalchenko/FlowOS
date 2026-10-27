@@ -43,4 +43,17 @@ public sealed record FilterCategory(
         : string.Join(", ", Selected.Select(key => Options.FirstOrDefault(o => o.Key == key)?.Label ?? key));
 }
 
+public static class FilterCategories
+{
+    // The next category a key can land on from index `at`, walking in `step` direction past any that cannot be changed right now (a disabled key takes no focus, so the arrows must not stop on it);
+    // null when there is none before the end of the fan.
+    public static int? Step(IReadOnlyList<FilterCategory> categories, int at, int step)
+    {
+        for (var i = at + step; i >= 0 && i < categories.Count; i += step)
+            if (categories[i].Unavailable is null)
+                return i;
+        return null;
+    }
+}
+
 public sealed record FilterChange(string CategoryId, IReadOnlyList<string> Values);
