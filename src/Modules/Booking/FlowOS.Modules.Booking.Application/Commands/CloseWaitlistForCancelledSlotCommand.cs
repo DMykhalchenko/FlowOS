@@ -13,9 +13,13 @@ public sealed record CloseWaitlistForCancelledSlotCommand(SlotId SlotId);
 public sealed class CloseWaitlistForCancelledSlotHandler
 {
     private readonly IWaitlistRepository _repository;
+    private readonly TimeProvider _clock;
 
-    public CloseWaitlistForCancelledSlotHandler(IWaitlistRepository repository)
-        => _repository = repository;
+    public CloseWaitlistForCancelledSlotHandler(IWaitlistRepository repository, TimeProvider? clock = null)
+    {
+        _repository = repository;
+        _clock = clock ?? TimeProvider.System;
+    }
 
     public async Task<int> HandleAsync(
         CloseWaitlistForCancelledSlotCommand command,
@@ -28,7 +32,7 @@ public sealed class CloseWaitlistForCancelledSlotHandler
             return 0;
         }
 
-        var now = DateTimeOffset.UtcNow;
+        var now = _clock.GetUtcNow();
         foreach (var entry in live)
         {
             entry.CloseBecauseClassCancelled(now);
