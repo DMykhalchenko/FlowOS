@@ -5,8 +5,13 @@
 # Where the second column names a mechanism, ADR-0029's place-to-mechanism table classified it. Where it says "unclassified", the
 # aggregate was measured as having no token and nobody has yet said what holds its invariant - that is the debt this list makes visible,
 # not a finding that it is unsafe. Format: <DbContext>.<Aggregate><TAB><reason>.
+# Since #8833 the list also holds entities that raise no events but change state through their own methods (IsMutableAggregate).
+AnalyticsDbContext.AnalyticsCursor	unclassified - raises no events, changes state through its own methods, no token, no mechanism named yet (#8833)
+AnalyticsDbContext.EventRollup	unclassified - raises no events, changes state through its own methods, no token, no mechanism named yet (#8833)
+AnalyticsDbContext.PaymentFunnelRollup	unclassified - raises no events, changes state through its own methods, no token, no mechanism named yet (#8833)
 AttendanceDbContext.AttendanceRecord	unclassified - no token, no mechanism named yet
 BookingDbContext.Booking	held by unique indexes ux_bookings_active_client_slot / ux_bookings_active_actor_slot and the slot-capacity advisory lock (ADR-0029 rows 2-3)
+BookingDbContext.BookingWidgetSettings	unclassified - raises no events, changes state through its own methods, no token, no mechanism named yet (#8833)
 BookingDbContext.WaitlistEntry	held by unique indexes on queued client, position and promotion (ADR-0029 row 4)
 ComplianceDbContext.ContactDisclosure	unclassified - no token, no mechanism named yet
 ComplianceDbContext.PlatformContactDisclosure	unclassified - no token, no mechanism named yet
@@ -20,9 +25,11 @@ CrmDbContext.Client	unclassified - no token, no mechanism named yet
 CrmDbContext.ClientInvitation	unclassified - no token, no mechanism named yet
 GamificationDbContext.Achievement	held by a NULLS NOT DISTINCT unique key; the 23505 translation is this layer (ADR-0029 row 10)
 GamificationDbContext.PointTransaction	held by a NULLS NOT DISTINCT unique key; the 23505 translation is this layer (ADR-0029 row 10)
+GamificationDbContext.Reward	unclassified - raises no events, changes state through its own methods, no token, no mechanism named yet (#8833)
 GamificationDbContext.RewardGrant	held by a NULLS NOT DISTINCT unique key; the 23505 translation is this layer (ADR-0029 row 10)
 GamificationDbContext.RewardRule	unclassified - no token, no mechanism named yet
 IntegrationsDbContext.ExternalAccount	unclassified - no token, no mechanism named yet
+IntegrationsDbContext.TenantCalendarSyncRecord	unclassified - raises no events, changes state through its own methods, no token, no mechanism named yet (#8833)
 IntegrationsDbContext.TenantFeedToken	unclassified - no token, no mechanism named yet
 IntegrationsDbContext.TenantIntegration	unclassified - no token, no mechanism named yet
 LearningPathsDbContext.Enrollment	unclassified - no token, no mechanism named yet
@@ -45,7 +52,9 @@ NotificationsDbContext.PushSubscription	unclassified - no token, no mechanism na
 NotificationsDbContext.TenantNotificationDefaults	unclassified - no token, no mechanism named yet
 PaymentsDbContext.Order	held by the order-subject advisory lock (ADR-0029 row 9)
 PaymentsDbContext.PaymentProviderConnection	unclassified - no token, no mechanism named yet
+PaymentsDbContext.QueuedMonobankCallback	unclassified - raises no events, changes state through its own methods, no token, no mechanism named yet (#8833)
 PaymentsDbContext.StoredPaymentMethod	unclassified - no token, no mechanism named yet
+PaymentsDbContext.TenantPaymentPolicy	unclassified - raises no events, changes state through its own methods, no token, no mechanism named yet (#8833)
 PaymentsDbContext.TenantTrialPolicy	unclassified - no token, no mechanism named yet
 PlatformDbContext.AccountMerge	unclassified - no token, no mechanism named yet
 PlatformDbContext.BillingPaymentMethod	unclassified - no token, no mechanism named yet
@@ -58,6 +67,7 @@ PlatformDbContext.Subscription	unclassified - no token, no mechanism named yet
 PlatformDbContext.Tenant	unclassified - no token, no mechanism named yet
 PractitionerDbContext.DisciplineMastery	unclassified - no token, no mechanism named yet
 PractitionerDbContext.HostFacetActivation	unclassified - no token, no mechanism named yet
+PractitionerDbContext.PractitionerCalendarSyncRecord	unclassified - raises no events, changes state through its own methods, no token, no mechanism named yet (#8833)
 PractitionerDbContext.PractitionerFeedToken	unclassified - no token, no mechanism named yet
 PractitionerDbContext.PractitionerIntegration	unclassified - no token, no mechanism named yet
 PractitionerDbContext.PractitionerProfile	unclassified - no token, no mechanism named yet
@@ -71,6 +81,8 @@ RelationshipsDbContext.TeacherClientProfile	unclassified - no token, no mechanis
 RelationshipsDbContext.TeacherStudentEdge	unclassified - no token, no mechanism named yet
 RelationshipsDbContext.TeacherStudentInvitation	unclassified - no token, no mechanism named yet
 SchedulingDbContext.Hall	unclassified - no token, no mechanism named yet
+SchedulingDbContext.LeasedHostGrant	unclassified - raises no events, changes state through its own methods, no token, no mechanism named yet (#8833)
+SchedulingDbContext.PersonOccurrenceRelation	unclassified - raises no events, changes state through its own methods, no token, no mechanism named yet (#8833)
 SchedulingDbContext.PractitionerAvailability	unclassified - no token, no mechanism named yet
 SchedulingDbContext.ScheduleSlot	held by the hall/instructor exclusion constraints and the hall-window lock (ADR-0029 rows 6-8)
 SchedulingDbContext.SlotHostingRequest	unclassified - no token, no mechanism named yet
@@ -78,4 +90,5 @@ SchedulingDbContext.StudioInstructor	unclassified - no token, no mechanism named
 ShopDbContext.Order	unclassified - no token, no mechanism named yet
 ShopDbContext.Product	unclassified - no token, no mechanism named yet
 TelegramDbContext.TelegramAnnouncementChannel	unclassified - no token, no mechanism named yet
+TelegramDbContext.TelegramBotConfig	unclassified - raises no events, changes state through its own methods, no token, no mechanism named yet (#8833)
 TelegramDbContext.TelegramIdentityBinding	unclassified - no token, no mechanism named yet
