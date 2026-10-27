@@ -3,6 +3,7 @@
 @attribute [Authorize]
 @inject IStringLocalizer<SharedResource> Localizer
 @inject IStringLocalizer<FlowOS.Web.Localization.PublicResource> PublicLocalizer
+@using System.Globalization
 @using Microsoft.AspNetCore.Identity
 @inject IServiceScopeFactory Scopes
 
@@ -10,8 +11,8 @@
    avatar leads to. It holds what the avatar's popover used to hold — Налаштування, «Розблокувати Pro», the platform
    door, Вийти — plus theme and language. Nothing here loads data: the name, the photo and the two gated rows are
    what MainLayout already resolved and cascades as AccountSurface. A row that does not apply is absent, and a
-   right-hand value is drawn only when the data backs it (#8764): «ключ доступу» on Безпека and the reachable channels on
-   Сповіщення — the reads the page makes itself. *@
+   right-hand value is drawn only when the data backs it (#8764): «ключ доступу» on Безпека, the reachable channels on
+   Сповіщення and «N нових» on «Що нового» — the reads the page makes itself. *@
 
 <PageTitle>@Localizer["Header.Account"] — FlowOS</PageTitle>
 
@@ -62,6 +63,10 @@
         </a>
         <a class="acc-row" href="/me/whats-new">
             <span class="acc-k">@Localizer["Account.WhatsNew"]</span>
+            @if (_newCount > 0)
+            {
+                <span class="acc-v acc-v--new">@string.Format(CultureInfo.CurrentCulture, Localizer["Account.NewCount"].Value, _newCount)</span>
+            }
             <FlowIcon Name="chevron-right" Size="16" Decorative="true" />
         </a>
         @if (Surface?.ProUpgradeHref is { } proHref)
@@ -94,6 +99,7 @@
 
     private bool _hasPasskey;
     private string _channels = string.Empty;
+    private int _newCount;
 
     // The reads this page makes. They take their own scope: the circuit's DbContext is shared by every component on screen (AGENTS.md → Architecture Rules).
     // `GetPasskeysAsync` throws NotSupportedException on a store that cannot hold one, which only means there is no value to draw.
@@ -113,6 +119,7 @@
         catch (NotSupportedException) { }
 
         await LoadChannelsAsync(scope.ServiceProvider, user);
+        await LoadNewCountAsync(scope.ServiceProvider, user.Id);
     }
 
     // A right-hand value is decoration: a failed read (the bot absent on a stand, a transient error) leaves the row without one, it must not take the page down.
@@ -137,6 +144,20 @@
         catch (Exception ex) when (ex is not OperationCanceledException)
         {
             _channels = string.Empty;
+        }
+    }
+
+    // The same decoration rule as the channels: a failed read leaves the row without a value.
+    private async Task LoadNewCountAsync(IServiceProvider services, Guid userId)
+    {
+        try
+        {
+            if (services.GetService<FlowOS.Web.WhatsNew.IWhatsNewViewClient>() is { } views)
+                _newCount = await views.CountNewAsync(userId, CancellationToken.None);
+        }
+        catch (Exception ex) when (ex is not OperationCanceledException)
+        {
+            _newCount = 0;
         }
     }
 

@@ -6,6 +6,7 @@
 @inject IChangelogSource Changelog
 @inject NavigationManager Nav
 @inject IStringLocalizer<SharedResource> Localizer
+@inject IServiceProvider Services
 
 @* The release changelog (spec: docs/ui/pages/me/whats-new/spec.md). A personal list page — the same family as
    /me/notifications — not a Стрічка cell: a release note is platform-authored content, not a projection of the
@@ -92,6 +93,21 @@
     private bool _showAll;
 
     private int ActiveIndex => Array.IndexOf(Order, _audience);
+
+    [CascadingParameter] private Task<AuthenticationState>? AuthState { get; set; }
+
+    // Opening the page is what clears «N нових» on /me/account (#8764). A refused write must not cost the person the page.
+    protected override async Task OnInitializedAsync()
+    {
+        if (AuthState is null || Services.GetService<IWhatsNewViewClient>() is not { } views)
+            return;
+
+        var principal = (await AuthState).User;
+        if (!Guid.TryParse(principal.FindFirst(System.Security.Claims.ClaimTypes.NameIdentifier)?.Value, out var userId))
+            return;
+
+        await FlowOS.Web.Errors.DomainAction.TryAsync(() => views.MarkViewedAsync(userId, CancellationToken.None));
+    }
 
     protected override void OnInitialized()
     {
