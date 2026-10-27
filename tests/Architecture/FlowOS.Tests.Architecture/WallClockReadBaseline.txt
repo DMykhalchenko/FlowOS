@@ -225,7 +225,6 @@ src/Web/FlowOS.Web/Components/Shared/FlowClassRow.razor	1
 src/Web/FlowOS.Web/Components/Shared/FlowSlotPicker.razor	1
 src/Web/FlowOS.Web/Components/Shared/PaymentDetail.razor	2
 src/Web/FlowOS.Web/Components/Shared/PractitionerDetail.razor	1
-src/Web/FlowOS.Web/Components/Shared/PublicClassCapacity.razor	1
 src/Web/FlowOS.Web/Components/Shared/RecordPaymentSheet.razor	2
 src/Web/FlowOS.Web/Components/Shared/Settings/NotificationsSettingsBody.razor	2
 src/Web/FlowOS.Web/Components/Shared/Settings/SubscriptionSettingsBody.razor	1
