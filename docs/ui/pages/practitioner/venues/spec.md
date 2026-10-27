@@ -97,6 +97,10 @@ So each space card carries exactly **two** per-row controls (edit, delete) — t
 
 **Instructors row removed (#4764).** The «Інструктори» text-and-chevron row (#5509) is gone. It was the only in-app way to reach the roster, which is exactly why creating an instructor read as part of setting up a room (owner, 2026-09-06: «інструктор створюється там де створюється зал»). The roster's entry point is now the Settings ring's own **«Інструктори»** category (`docs/ui/pages/admin/settings/spec.md`), sibling to «Простори». This page carries spaces only and has no link to a sibling surface.
 
+## After creating a hall (D52-C8, #8849; boards `VenuesCreated`, `DeskVenuesCreated`)
+
+The flat form `/practitioner/venues/new` returns here as `?created=<hall id>` (a form it came from, such as the event form, still takes the person back with `returnUrl`). The hall's card is drawn with a take bar and tint on the phone's flat row and a 2 px take ring in the desktop grid (`.ven-card--created`), and one toast says «Створено · Відкрити»; «Відкрити» opens the hall's edit sheet.
+
 ## Component inventory
 
 `FlowIcon` (add/settings/remove/image/save/close) · `FlowPlate` (wraps the create/edit sheet's Close/Save dock — the **only** place in this facet batch that already uses `FlowPlate`) · plain `<div class="ven-card">` cards (not `FlowFeedItem`) · native `<input type="range">` capacity slider · native `<InputFile>` photo uploader.
