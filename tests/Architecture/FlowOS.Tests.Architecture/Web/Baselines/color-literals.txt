@@ -32,7 +32,6 @@ src/Web/FlowOS.Web/Components/Shared/ContentBlockEditor.razor.css	4
 src/Web/FlowOS.Web/Components/Shared/DisciplineMultiSelect.razor.css	1
 src/Web/FlowOS.Web/Components/Shared/EnrollmentDetail.razor.css	3
 src/Web/FlowOS.Web/Components/Shared/FlowCalendar.razor.css	4
-src/Web/FlowOS.Web/Components/Shared/FlowCard.razor.css	8
 src/Web/FlowOS.Web/Components/Shared/FlowDateTimeField.razor.css	1
 src/Web/FlowOS.Web/Components/Shared/FlowDock.razor.css	2
 src/Web/FlowOS.Web/Components/Shared/FlowEventFacts.razor.css	8
