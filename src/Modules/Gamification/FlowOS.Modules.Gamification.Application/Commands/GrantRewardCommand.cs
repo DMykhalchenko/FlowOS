@@ -23,35 +23,36 @@ public sealed class GrantRewardHandler
         _rewards = rewards; _grants = grants; _points = points;
     }
 
-    public async Task HandleAsync(GrantRewardCommand command, CancellationToken cancellationToken)
-    {
-        // Idempotent per source and subject.
-        if (await _grants.ExistsBySourceAsync(command.TenantId, command.Subject, command.Source, cancellationToken).ConfigureAwait(false))
-            return;
-
-        // A reward is found in the subject's own tenant scope: a studio's reward for its clients, a teacher's
-        // (no tenant) for platform actors. Anything else is «not available», not «forbidden» — it does not leak.
-        var reward = await _rewards.FindAsync(command.TenantId, command.RewardId, cancellationToken).ConfigureAwait(false)
-            ?? throw new InvalidOperationException("gamification.reward_not_available");
-
-        reward.EnsureAvailable();
-
-        var balance = await _points.GetBalanceAsync(command.TenantId, command.Subject, cancellationToken).ConfigureAwait(false);
-        if (balance < reward.PointCost)
-            throw new InvalidOperationException("gamification.insufficient_points");
-
-        var now = DateTimeOffset.UtcNow;
-        var grant = RewardGrant.Grant(command.TenantId, command.Subject, command.RewardId, reward.PointCost, command.Source, now);
-
-        await _grants.AddAsync(grant, cancellationToken).ConfigureAwait(false);
-
-        // #8059 — a reward priced at 0 (a badge, DEC-248 D20-R3) costs nothing: the grant is the whole fact, and Spend refuses a non-positive amount.
-        if (reward.PointCost > 0)
+    public Task HandleAsync(GrantRewardCommand command, CancellationToken cancellationToken)
+        => GamificationConflict.RunAsync(async () =>
         {
-            var spend = PointTransaction.Spend(command.TenantId, command.Subject, reward.PointCost, command.Source, $"reward:{command.RewardId.Value}", now);
-            await _points.AddAsync(spend, cancellationToken).ConfigureAwait(false);
-        }
+            // Idempotent per source and subject.
+            if (await _grants.ExistsBySourceAsync(command.TenantId, command.Subject, command.Source, cancellationToken).ConfigureAwait(false))
+                return;
 
-        await _grants.SaveChangesAsync(cancellationToken).ConfigureAwait(false);
-    }
+            // A reward is found in the subject's own tenant scope: a studio's reward for its clients, a teacher's
+            // (no tenant) for platform actors. Anything else is «not available», not «forbidden» — it does not leak.
+            var reward = await _rewards.FindAsync(command.TenantId, command.RewardId, cancellationToken).ConfigureAwait(false)
+                ?? throw new InvalidOperationException("gamification.reward_not_available");
+
+            reward.EnsureAvailable();
+
+            var balance = await _points.GetBalanceAsync(command.TenantId, command.Subject, cancellationToken).ConfigureAwait(false);
+            if (balance < reward.PointCost)
+                throw new InvalidOperationException("gamification.insufficient_points");
+
+            var now = DateTimeOffset.UtcNow;
+            var grant = RewardGrant.Grant(command.TenantId, command.Subject, command.RewardId, reward.PointCost, command.Source, now);
+
+            await _grants.AddAsync(grant, cancellationToken).ConfigureAwait(false);
+
+            // #8059 — a reward priced at 0 (a badge, DEC-248 D20-R3) costs nothing: the grant is the whole fact, and Spend refuses a non-positive amount.
+            if (reward.PointCost > 0)
+            {
+                var spend = PointTransaction.Spend(command.TenantId, command.Subject, reward.PointCost, command.Source, $"reward:{command.RewardId.Value}", now);
+                await _points.AddAsync(spend, cancellationToken).ConfigureAwait(false);
+            }
+
+            await _grants.SaveChangesAsync(cancellationToken).ConfigureAwait(false);
+        });
 }

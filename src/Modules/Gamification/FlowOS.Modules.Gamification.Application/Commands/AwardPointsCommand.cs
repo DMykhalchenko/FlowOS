@@ -19,16 +19,17 @@ public sealed class AwardPointsHandler
 
     public AwardPointsHandler(IPointTransactionRepository repository) => _repository = repository;
 
-    public async Task HandleAsync(AwardPointsCommand command, CancellationToken cancellationToken)
-    {
-        // Idempotent per source and subject: a replayed trigger awards points at most once.
-        if (await _repository.ExistsBySourceAsync(command.TenantId, command.Subject, command.Source, cancellationToken).ConfigureAwait(false))
-            return;
+    public Task HandleAsync(AwardPointsCommand command, CancellationToken cancellationToken)
+        => GamificationConflict.RunAsync(async () =>
+        {
+            // Idempotent per source and subject: a replayed trigger awards points at most once.
+            if (await _repository.ExistsBySourceAsync(command.TenantId, command.Subject, command.Source, cancellationToken).ConfigureAwait(false))
+                return;
 
-        var tx = PointTransaction.Award(
-            command.TenantId, command.Subject, command.Points, command.Source, command.Reason, DateTimeOffset.UtcNow);
+            var tx = PointTransaction.Award(
+                command.TenantId, command.Subject, command.Points, command.Source, command.Reason, DateTimeOffset.UtcNow);
 
-        await _repository.AddAsync(tx, cancellationToken).ConfigureAwait(false);
-        await _repository.SaveChangesAsync(cancellationToken).ConfigureAwait(false);
-    }
+            await _repository.AddAsync(tx, cancellationToken).ConfigureAwait(false);
+            await _repository.SaveChangesAsync(cancellationToken).ConfigureAwait(false);
+        });
 }

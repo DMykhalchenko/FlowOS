@@ -55,5 +55,5 @@ public sealed class AchievementRepository : IAchievementRepository
         return Task.CompletedTask;
     }
 
-    public Task SaveChangesAsync(CancellationToken cancellationToken) => _db.SaveChangesAsync(cancellationToken);
+    public Task SaveChangesAsync(CancellationToken cancellationToken) => GamificationSave.SaveAsync(_db, cancellationToken);
 }

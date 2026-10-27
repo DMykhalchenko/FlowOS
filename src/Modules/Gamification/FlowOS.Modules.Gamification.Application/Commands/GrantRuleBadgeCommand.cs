@@ -17,14 +17,15 @@ public sealed class GrantRuleBadgeHandler
 
     public GrantRuleBadgeHandler(IRewardGrantRepository grants) => _grants = grants;
 
-    public async Task HandleAsync(GrantRuleBadgeCommand command, CancellationToken cancellationToken)
-    {
-        if (await _grants.ExistsBySourceAsync(command.TenantId, command.Subject, command.Source, cancellationToken).ConfigureAwait(false))
-            return;
+    public Task HandleAsync(GrantRuleBadgeCommand command, CancellationToken cancellationToken)
+        => GamificationConflict.RunAsync(async () =>
+        {
+            if (await _grants.ExistsBySourceAsync(command.TenantId, command.Subject, command.Source, cancellationToken).ConfigureAwait(false))
+                return;
 
-        await _grants.AddAsync(
-            RewardGrant.GrantBadgeFromRule(command.TenantId, command.Subject, command.RuleId, command.Badge, command.Source, DateTimeOffset.UtcNow),
-            cancellationToken).ConfigureAwait(false);
-        await _grants.SaveChangesAsync(cancellationToken).ConfigureAwait(false);
-    }
+            await _grants.AddAsync(
+                RewardGrant.GrantBadgeFromRule(command.TenantId, command.Subject, command.RuleId, command.Badge, command.Source, DateTimeOffset.UtcNow),
+                cancellationToken).ConfigureAwait(false);
+            await _grants.SaveChangesAsync(cancellationToken).ConfigureAwait(false);
+        });
 }
