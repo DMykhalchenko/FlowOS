@@ -2,29 +2,25 @@ using Xunit;
 
 namespace FlowOS.Tests.Component;
 
-// #3299 — the ring (FlowFeedGroupBar) and the count-gated search (FlowFeedToolbar) must sit ABOVE the
-// FlowMasterDetail split, as siblings BEFORE it — never inside its <Master> slot. When they lived inside
-// the master, opening a detail collapsed the master to its 340px basis and squeezed the ring and search
-// with it — an operator saw "the whole feed got crushed". This is the source-structure half of the guard
-// (the rendered-DOM half is FeedPageTests.RingAndSearch_RenderOutsideTheMasterDetailSplit).
+// #3299 — the ring (FlowFeedGroupBar) must sit ABOVE the FlowMasterDetail split, as siblings BEFORE it — never inside its <Master> slot. When it lived inside
+// the master, opening a detail collapsed the master to its 340px basis and squeezed the ring
+// with it — an operator saw "the whole feed got crushed". The search plate that sat beside it is gone (#8171). This is the source-structure half of the guard
+// (the rendered-DOM half is FeedPageTests.TitleRendersOutsideTheMasterDetailSplit_AndNoPlateIsDrawn).
 public sealed class FeedWideOffsetTests
 {
     [Fact]
-    public void RingAndSearch_AreHoistedAboveTheMasterDetailSplit()
+    public void Ring_IsHoistedAboveTheMasterDetailSplit()
     {
         var razor = ReadRazor();
         int master = razor.IndexOf("<FlowMasterDetail", StringComparison.Ordinal);
         int ring = razor.IndexOf("<FlowFeedGroupBar", StringComparison.Ordinal);
-        int search = razor.IndexOf("<FlowFeedToolbar", StringComparison.Ordinal);
 
         Assert.True(master > 0, "<FlowMasterDetail> not found in FeedPage.razor");
         Assert.True(ring > 0 && ring < master, "the ring must render BEFORE <FlowMasterDetail> (#3299)");
-        Assert.True(search > 0 && search < master, "the search must render BEFORE <FlowMasterDetail> (#3299)");
 
         // ...and neither appears inside the master slot (a child of the master pane is squeezed on open).
         var masterSlot = Between(razor, "<Master>", "</Master>");
         Assert.DoesNotContain("<FlowFeedGroupBar", masterSlot);
-        Assert.DoesNotContain("<FlowFeedToolbar", masterSlot);
     }
 
     // #3332 — hoisting the ring/dots/search above the split (#3299) also made them flex children of a
@@ -41,7 +37,7 @@ public sealed class FeedWideOffsetTests
         int clamp = css.IndexOf(".me-shell:has(.fmd-detail-open)", StringComparison.Ordinal);
         Assert.True(clamp > 0, "the detail-open height clamp is gone — this guard's premise no longer holds (#3332)");
 
-        foreach (var selector in new[] { ".me-space-head", ".ftb" })
+        foreach (var selector in new[] { ".me-space-head" })
         {
             var rule = RuleFor(css, selector);
             Assert.True(
