@@ -708,4 +708,24 @@ public sealed class Payment : ITenantOwned, IHasDomainEvents
         ClientId = newClientId;
         _events.Add(new PaymentClientRepointedOnMerge(TenantId, Id, previous, newClientId, now));
     }
+
+    // #8697 — anonymise in place: the settlement stays (amount, kind, status, provider references, every
+    // timestamp) because it is the studio's ledger; the client, the free text that can name them, the raw
+    // provider payload and the host-typed refund reason go. RefundActorId is the host's id and FailureCode a
+    // system code, so both stay. Idempotent by state: the placeholder is derived from this row's own id.
+    [ExemptFromMoneyTransitionCoverage("anonymises the payer's identity and free text; touches no money state")]
+    public void Erase(DateTimeOffset now)
+    {
+        var placeholder = ClientId.AnonymisedFor(Id.Value);
+        if (ClientId == placeholder && ClientDisplayName is null && Description.Length == 0
+            && CallbackData is null && RefundReason is null)
+            return;
+
+        ClientId = placeholder;
+        ClientDisplayName = null;
+        Description = string.Empty;
+        CallbackData = null;
+        RefundReason = null;
+        _events.Add(new PaymentClientErased(TenantId, Id, now));
+    }
 }
