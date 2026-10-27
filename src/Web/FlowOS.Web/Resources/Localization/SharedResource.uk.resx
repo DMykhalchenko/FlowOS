@@ -2085,6 +2085,12 @@ Email: {Email}
   <data name="Account.WhatsNew" xml:space="preserve">
     <value>Що нового</value>
   </data>
+  <data name="Account.Channel.InApp" xml:space="preserve">
+    <value>у FlowOS</value>
+  </data>
+  <data name="Account.Channel.Push" xml:space="preserve">
+    <value>Push</value>
+  </data>
   <data name="Account.PasskeySet" xml:space="preserve">
     <value>ключ доступу</value>
   </data>
