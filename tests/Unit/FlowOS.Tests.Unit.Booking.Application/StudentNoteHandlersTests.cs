@@ -142,4 +142,26 @@ public sealed class StudentNoteHandlersTests
         Assert.Equal(1, cleared);
         Assert.Null(booking.StudentNote);
     }
+
+    // #7480 — the student of a practitioner's class in a rented hall is an actor under the hall's tenant. The account
+    // erasure reaches that booking too, because it finds bookings by subject, not by whether a tenant is present.
+    [Fact]
+    public async Task ErasingAnActor_ClearsTheNotesOfTheirRentedHallBookings()
+    {
+        var repo = new FakeBookingRepository();
+        var actor = PlatformActorId.New();
+        var booking = BookingAggregate.CreateForActorOnTenantSlot(
+            actor, Tenant, SlotId.New(), slotOwnerIsPractitioner: true, bookerIsSlotInstructor: false,
+            slotStatusIsBookingOpen: true, slotStartUtc: new DateTimeOffset(2030, 1, 8, 10, 0, 0, TimeSpan.Zero),
+            nowUtc: new DateTimeOffset(2030, 1, 5, 10, 0, 0, TimeSpan.Zero));
+        await repo.AddAsync(booking, CancellationToken.None);
+        booking.Confirm(remainingCapacity: 1, duplicateActiveBooking: false);
+        booking.SetStudentNote("алергія на мʼяту", new DateTimeOffset(2030, 1, 5, 10, 0, 0, TimeSpan.Zero));
+
+        var cleared = await new EraseStudentNotesHandler(repo).HandleAsync(
+            new EraseActorStudentNotesCommand(actor), CancellationToken.None);
+
+        Assert.Equal(1, cleared);
+        Assert.Null(booking.StudentNote);
+    }
 }

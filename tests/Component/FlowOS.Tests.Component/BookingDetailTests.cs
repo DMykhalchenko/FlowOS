@@ -185,6 +185,33 @@ public sealed class BookingDetailTests : FlowOSTestContext
         Assert.Equal(expectKey, HasCancelKey());
     }
 
+    // #7480 — a practitioner's class in a rented hall: the booking carries the hall's tenant but the student's own actor (no
+    // client). The slot's OWNER cancels it, on their own window; the hall's studio has no authority over it, so the studio's
+    // window is never asked and a viewer who does not own the slot gets no key.
+    [Fact]
+    public void RentedHallBooking_OwnerViewer_HasTheCancelKey_OnTheirOwnWindow()
+    {
+        var owner = PlatformActorId.New();
+        _client.SlotOwner = owner;
+        _client.VenuelessWindow = TimeSpan.FromHours(4);
+
+        RenderDetail(new DateTimeOffset(2030, 1, 7, 10, 0, 0, TimeSpan.Zero), venueless: true, rowTenant: TenantGuid, viewer: owner);
+
+        Assert.True(HasCancelKey());
+        Assert.Empty(_client.WindowAskedFor);
+    }
+
+    [Fact]
+    public void RentedHallBooking_ViewerWhoDoesNotOwnTheSlot_HasNoCancelKey()
+    {
+        _client.SlotOwner = PlatformActorId.New();
+
+        RenderDetail(new DateTimeOffset(2030, 1, 7, 10, 0, 0, TimeSpan.Zero), venueless: true, rowTenant: TenantGuid, viewer: PlatformActorId.New());
+
+        Assert.False(HasCancelKey());
+        Assert.Empty(_client.WindowAskedFor);
+    }
+
     [Fact]
     public void VenuelessBooking_ViewerWhoDoesNotOwnTheSlot_HasNoCancelKey()
     {

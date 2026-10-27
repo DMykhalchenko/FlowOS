@@ -738,7 +738,6 @@ tests/Integration/FlowOS.Tests.Integration.Web/SessionLifetimeTests.cs	1
 tests/Integration/FlowOS.Tests.Integration.Web/SignInDoorTelegramChannelTests.cs	1
 tests/Integration/FlowOS.Tests.Integration.Web/SigningClientSubjectCheckTests.cs	1
 tests/Integration/FlowOS.Tests.Integration.Web/SitemapEndpointTests.cs	1
-tests/Integration/FlowOS.Tests.Integration.Web/StudentSeesTheirOwnMembershipScenario.cs	2
 tests/Integration/FlowOS.Tests.Integration.Web/TeacherInviteRateLimitEndpointTests.cs	1
 tests/Integration/FlowOS.Tests.Integration.Web/TeacherInviteSignedInAcceptEndpointTests.cs	1
 tests/Integration/FlowOS.Tests.Integration.Web/TelegramDoorSpendsAnExistingChatTests.cs	1
