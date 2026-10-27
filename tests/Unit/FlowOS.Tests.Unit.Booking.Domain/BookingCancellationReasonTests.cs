@@ -21,7 +21,7 @@ public class BookingCancellationReasonTests
         var booking = BookingAggregate.Create(
             TenantId.New(), ClientId.New(), SlotId.New(), tenantSuspended: false, bookerIsSlotInstructor: false,
             slotStatusIsBookingOpen: true, slotStartUtc: ClassStart, nowUtc: Now);
-        booking.Confirm(remainingCapacity: 5, duplicateActiveBooking: false);
+        booking.Confirm(remainingCapacity: 5, duplicateActiveBooking: false, Now);
         return booking;
     }
 

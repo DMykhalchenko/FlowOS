@@ -64,13 +64,13 @@ public sealed class MoveBookingSubjectsOnMergeHandlerTests
         var survivorBooking = BookingAggregate.CreateForVenuelessEvent(
             PlatformActorId.From(SurvivorAccountId), Slot, bookerIsSlotInstructor: false,
             slotStatusIsBookingOpen: true, DateTimeOffset.UtcNow.AddHours(1), DateTimeOffset.UtcNow);
-        survivorBooking.Confirm(remainingCapacity: 10, duplicateActiveBooking: false);
+        survivorBooking.Confirm(remainingCapacity: 10, duplicateActiveBooking: false, new DateTimeOffset(2026, 1, 12, 9, 0, 0, TimeSpan.Zero));
         await repository.AddAsync(survivorBooking, CancellationToken.None);
 
         var retiredBooking = BookingAggregate.CreateForVenuelessEvent(
             PlatformActorId.From(RetiredAccountId), Slot, bookerIsSlotInstructor: false,
             slotStatusIsBookingOpen: true, DateTimeOffset.UtcNow.AddHours(1), DateTimeOffset.UtcNow);
-        retiredBooking.Confirm(remainingCapacity: 10, duplicateActiveBooking: false);
+        retiredBooking.Confirm(remainingCapacity: 10, duplicateActiveBooking: false, new DateTimeOffset(2026, 1, 12, 9, 0, 0, TimeSpan.Zero));
         await repository.AddAsync(retiredBooking, CancellationToken.None);
 
         var handler = new MoveBookingSubjectsOnMergeHandler(repository);

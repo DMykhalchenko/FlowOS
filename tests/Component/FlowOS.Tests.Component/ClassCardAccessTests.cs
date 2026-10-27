@@ -65,7 +65,7 @@ public sealed class ClassCardAccessTests
             Studio, new BookingClientId(client.Id.Value), new BookingSlotId(slot.Id.Value),
             tenantSuspended: false, bookerIsSlotInstructor: false, slotStatusIsBookingOpen: true, slotStartUtc: Start, nowUtc: DateTimeOffset.UtcNow);
         if (confirmed)
-            booking.Confirm(remainingCapacity: 5, duplicateActiveBooking: false);
+            booking.Confirm(remainingCapacity: 5, duplicateActiveBooking: false, new DateTimeOffset(2026, 1, 12, 9, 0, 0, TimeSpan.Zero));
         _bookings.FindByActorSubjectAsync(person, Arg.Any<CancellationToken>()).Returns([]);
         _bookings.GetByClientAcrossTenantsAsync(Arg.Any<BookingClientId>(), Arg.Any<CancellationToken>()).Returns([booking]);
     }

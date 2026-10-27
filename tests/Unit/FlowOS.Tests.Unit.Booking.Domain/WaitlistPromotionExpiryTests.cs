@@ -21,7 +21,7 @@ public sealed class WaitlistPromotionExpiryTests
     private static WaitlistEntry Promoted()
     {
         var entry = WaitlistEntry.Join(Tenant, Client, Slot, bookerIsSlotInstructor: false, slotAtCapacity: true, duplicateWaitlistEntry: false, slotStatusIsBookingOpen: true, nextPosition: 1, slotStartUtc: DateTimeOffset.UtcNow.AddHours(1), nowUtc: DateTimeOffset.UtcNow, bookerHasActiveBooking: false);
-        entry.TryPromote(membershipValid: true, FreedSeat, DateTimeOffset.UtcNow.AddDays(1));
+        entry.TryPromote(membershipValid: true, FreedSeat, Now.AddDays(1), Now);
         return entry;
     }
 
@@ -148,7 +148,7 @@ public sealed class WaitlistPromotionExpiryTests
         entry.ExpirePromotion(entry.PromotionExpiresAtUtc!.Value);
 
         var anotherSeat = new BookingId(Guid.NewGuid());
-        var promoted = entry.TryPromote(membershipValid: true, anotherSeat, DateTimeOffset.UtcNow.AddDays(1));
+        var promoted = entry.TryPromote(membershipValid: true, anotherSeat, Now.AddDays(1), Now);
 
         Assert.True(promoted);
         Assert.Equal(WaitlistStatus.Promoted, entry.Status);

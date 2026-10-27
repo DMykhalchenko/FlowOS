@@ -389,7 +389,7 @@ public sealed class Booking : INullableTenantOwned, IHasDomainEvents
         return booking;
     }
 
-    public void Confirm(int remainingCapacity, bool duplicateActiveBooking)
+    public void Confirm(int remainingCapacity, bool duplicateActiveBooking, DateTimeOffset nowUtc)
     {
         if (Status == BookingStatus.Cancelled)
         {
@@ -407,8 +407,8 @@ public sealed class Booking : INullableTenantOwned, IHasDomainEvents
         }
 
         Status = BookingStatus.Confirmed;
-        ConfirmedAtUtc = DateTimeOffset.UtcNow;
-        AddEvent(new BookingConfirmed(TenantIdOrNull, Id, Subject, SlotId, MembershipId, IsTrial, DateTimeOffset.UtcNow, IsDiscountedTrial));
+        ConfirmedAtUtc = nowUtc;
+        AddEvent(new BookingConfirmed(TenantIdOrNull, Id, Subject, SlotId, MembershipId, IsTrial, nowUtc, IsDiscountedTrial));
     }
 
     // #6092, DEC-137 §4/§6 — this module's step of an operator-initiated account merge: a venue-less
@@ -416,7 +416,7 @@ public sealed class Booking : INullableTenantOwned, IHasDomainEvents
     // booking — the caller's repository query (FindByActorSubjectAsync) only ever returns PlatformActor-
     // subject rows, but this guard stays defensive rather than trusting that silently, same discipline as
     // Subject.AsClientId()/AsPlatformActorId() already apply to a mismatched Kind.
-    public void MoveSubjectToActor(PlatformActorId survivorActorId)
+    public void MoveSubjectToActor(PlatformActorId survivorActorId, DateTimeOffset nowUtc)
     {
         if (SubjectKind != BookingSubjectKind.PlatformActor)
         {
@@ -425,7 +425,7 @@ public sealed class Booking : INullableTenantOwned, IHasDomainEvents
 
         var retiredActorId = PlatformActorId.From(SubjectId);
         SubjectId = survivorActorId.Value;
-        AddEvent(new BookingSubjectReassignedOnMerge(Id, survivorActorId, retiredActorId, DateTimeOffset.UtcNow));
+        AddEvent(new BookingSubjectReassignedOnMerge(Id, survivorActorId, retiredActorId, nowUtc));
     }
 
     // The student's note (#7675). Empty or whitespace clears it. Allowed while the booking stands; a cancelled

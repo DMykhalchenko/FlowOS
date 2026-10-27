@@ -177,10 +177,9 @@ public sealed class WaitlistEntry : ITenantOwned, IHasDomainEvents
     // Returns false when the entry must be skipped (membership expired/frozen at promotion time).
     //
     // `promotedForBookingId` is the cancellation this promotion answers — see PromotedForBookingId.
-    // `slotStartUtc` fixes the floating window (WindowFor). `nowUtc` is for a test that must name the minute;
-    // the application passes none.
+    // `slotStartUtc` fixes the floating window (WindowFor); `nowUtc` is the instant of the promotion.
     public bool TryPromote(
-        bool membershipValid, BookingId promotedForBookingId, DateTimeOffset slotStartUtc, DateTimeOffset? nowUtc = null)
+        bool membershipValid, BookingId promotedForBookingId, DateTimeOffset slotStartUtc, DateTimeOffset nowUtc)
     {
         if (Status != WaitlistStatus.Queued)
             throw new InvalidOperationException("booking.invalid_waitlist_transition");
@@ -188,18 +187,16 @@ public sealed class WaitlistEntry : ITenantOwned, IHasDomainEvents
         if (!membershipValid)
             return false;
 
-        var now = nowUtc ?? DateTimeOffset.UtcNow;
-
         // A class that has begun has no seat to offer; the application does not ask, and the domain refuses
         // rather than mint an offer that is already expired.
-        if (slotStartUtc <= now)
+        if (slotStartUtc <= nowUtc)
             throw new InvalidOperationException("booking.class_already_started");
 
         Status = WaitlistStatus.Promoted;
-        PromotedAtUtc = now;
-        PromotionExpiresAtUtc = now + WindowFor(now, slotStartUtc);
+        PromotedAtUtc = nowUtc;
+        PromotionExpiresAtUtc = nowUtc + WindowFor(nowUtc, slotStartUtc);
         PromotedForBookingId = promotedForBookingId;
-        _domainEvents.Add(new WaitlistPromoted(TenantId, Id, ClientId, SlotId, now, PromotionExpiresAtUtc!.Value));
+        _domainEvents.Add(new WaitlistPromoted(TenantId, Id, ClientId, SlotId, nowUtc, PromotionExpiresAtUtc!.Value));
         return true;
     }
 
@@ -293,18 +290,17 @@ public sealed class WaitlistEntry : ITenantOwned, IHasDomainEvents
         _domainEvents.Add(new WaitlistEntryRemoved(TenantId, Id, ClientId, SlotId, BookingCancellationReasons.ClassCancelled, now));
     }
 
-    public void Remove(string reasonCode)
+    public void Remove(string reasonCode, DateTimeOffset nowUtc)
     {
         ArgumentException.ThrowIfNullOrWhiteSpace(reasonCode);
 
         if (Status != WaitlistStatus.Queued)
             throw new InvalidOperationException("booking.invalid_waitlist_transition");
 
-        var now = DateTimeOffset.UtcNow;
         Status = WaitlistStatus.Removed;
-        RemovedAtUtc = now;
+        RemovedAtUtc = nowUtc;
         RemovalReasonCode = reasonCode;
 
-        _domainEvents.Add(new WaitlistEntryRemoved(TenantId, Id, ClientId, SlotId, reasonCode, now));
+        _domainEvents.Add(new WaitlistEntryRemoved(TenantId, Id, ClientId, SlotId, reasonCode, nowUtc));
     }
 }
