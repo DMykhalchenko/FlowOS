@@ -168,14 +168,17 @@ public sealed class LandingLayoutTests : FlowOSTestContext
 
         var inner = cut.Find("header.lp-nav .lp-nav-inner");
         var groups = inner.Children.ToArray();
-        Assert.Equal(3, groups.Length);
+        Assert.Equal(4, groups.Length);
 
-        Assert.Contains("lp-brand", groups[0].ClassList);
-        Assert.Equal("nav", groups[1].TagName.ToLowerInvariant());
+        // #8850 — «‹» (hidden until js/public-back.js finds a FlowOS page behind) leads the bar, ahead of the wordmark.
+        Assert.True(groups[0].HasAttribute("data-pub-back"));
+        Assert.True(groups[0].HasAttribute("hidden"));
+        Assert.Contains("lp-brand", groups[1].ClassList);
+        Assert.Equal("nav", groups[2].TagName.ToLowerInvariant());
         Assert.Equal(["/#lp-role-teacher", "/#lp-role-space", "/#lp-role-student", "/#lp-tools", "/pricing"],
-            groups[1].Children.Select(e => e.GetAttribute("href")!).ToArray());
+            groups[2].Children.Select(e => e.GetAttribute("href")!).ToArray());
 
-        var end = groups[2].Children
+        var end = groups[3].Children
             .Select(e => e.GetAttribute("href") ?? (e.ClassList.Contains("lp-nav-lang") ? "language" : e.HasAttribute("data-lp-menu-toggle") ? "burger" : "?"))
             .ToArray();
         Assert.Equal(["language", keyHref, "burger"], end);
@@ -195,6 +198,8 @@ public sealed class LandingLayoutTests : FlowOSTestContext
         var cut = RenderLayout(authenticated: false);
 
         Assert.Equal(hasBrand ? 1 : 0, cut.FindAll("header.lp-nav a.lp-brand").Count);
+        // #8850 — the landing has nothing to go back to inside FlowOS in its hero; every other public bar carries the «‹».
+        Assert.Equal(hasBrand ? 1 : 0, cut.FindAll("header.lp-nav [data-pub-back]").Count);
         // The bar itself is drawn either way: the links and the key are the positive half of «no wordmark».
         Assert.Equal(5, cut.FindAll("header.lp-nav .lp-nav-links a").Count);
         Assert.Single(cut.FindAll("header.lp-nav a.lp-nav-signin"));

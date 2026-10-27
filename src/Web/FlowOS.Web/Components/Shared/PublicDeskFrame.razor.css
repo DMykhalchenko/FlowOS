@@ -89,6 +89,25 @@
     cursor: pointer;
 }
 
+/* #8850 (boards DeskPublicBack, DeskSpacePublicBack, DeskSpaceClassesBack) — «‹» at the left end of the column's top row, mirroring the share
+   on the right; hidden until js/public-back.js finds a FlowOS page to go back to. */
+.pub-desk-main ::deep .pub-desk-back {
+    position: absolute;
+    top: 20px;
+    left: 6px;
+    width: 44px;
+    height: 44px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    border: 0;
+    background: transparent;
+    color: var(--sumi);
+    cursor: pointer;
+}
+
+.pub-desk-main ::deep .pub-desk-back[hidden] { display: none; }
+
 .pub-desk-head {
     display: flex;
     align-items: center;
@@ -169,6 +188,7 @@
 }
 
 .pub-desk-tab:focus-visible,
+.pub-desk-main ::deep .pub-desk-back:focus-visible,
 .pub-desk-share:focus-visible,
 .pub-desk-book:focus-visible,
 .pub-desk-fav:focus-visible {
@@ -293,6 +313,11 @@
     .pub-desk--page .pub-desk-share {
         top: 6px;
         right: 6px;
+    }
+
+    .pub-desk--page .pub-desk-main ::deep .pub-desk-back {
+        top: 6px;
+        left: 6px;
     }
 
     .pub-desk--page .pub-desk-head {

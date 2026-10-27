@@ -42,6 +42,29 @@
    (LandingHero): [wordmark] · the section links · language · «Увійти», 76px, 30px between. The wordmark is not rendered on `/` (the hero carries the logo). */
 .lp-nav-brand { flex-shrink: 0; }
 
+/* #8850 (boards PractitionersPhoneBack, PractitionersBack) — «‹» left of the wordmark; hidden until js/public-back.js finds a FlowOS page to go back to.
+   The negative margins keep the bar's own rhythm: the glyph sits 2px from the wordmark on a phone and 12px on a desktop, as drawn. */
+.lp-nav-inner ::deep .lp-nav-back {
+    width: 44px;
+    height: 44px;
+    margin: 0 -10px 0 -12px;
+    flex-shrink: 0;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    border: 0;
+    background: transparent;
+    color: var(--sumi);
+    cursor: pointer;
+}
+
+.lp-nav-inner ::deep .lp-nav-back[hidden] { display: none; }
+
+.lp-nav-inner ::deep .lp-nav-back:focus-visible {
+    outline: var(--focus-ring);
+    outline-offset: var(--focus-ring-offset);
+}
+
 /* The section links are the bar from 900px; on a phone they live in the menu sheet. */
 .lp-nav-links {
     display: none;
@@ -145,10 +168,12 @@
 
 @media (max-width: 480px) {
     .lp-nav-inner { padding: 0 12px; gap: 6px; }
+    .lp-nav-inner ::deep .lp-nav-back { margin: 0 -4px 0 -8px; }
 }
 
 @media (min-width: 900px) {
     .lp-nav-inner { min-height: 76px; padding: 0 56px; gap: 30px; }
+    .lp-nav-inner ::deep .lp-nav-back { margin: 0 -18px 0 -14px; }
     .lp-nav-links { display: flex; }
     .lp-nav-actions { margin-left: 0; gap: 30px; }
     .lp-nav-lang { display: block; }
