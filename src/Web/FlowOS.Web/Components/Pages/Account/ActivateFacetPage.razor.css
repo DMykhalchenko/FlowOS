@@ -46,6 +46,7 @@
     .activate-facet-page {
         display: grid;
         grid-template-columns: 404px 1fr;
+        grid-template-rows: auto auto auto auto 1fr;
         column-gap: 32px;
         align-items: start;
         padding: 24px 28px 110px;
@@ -68,7 +69,7 @@
     .activate-roles {
         display: block;
         grid-column: 2;
-        grid-row: 1 / span 4;
+        grid-row: 1 / -1;
     }
 
     .activate-role-cards {
@@ -119,7 +120,7 @@
         color: var(--sumi);
     }
 
-    .activate-role-list li ::deep svg {
+    .activate-role-list li > svg {
         flex-shrink: 0;
         color: var(--take-ink);
     }

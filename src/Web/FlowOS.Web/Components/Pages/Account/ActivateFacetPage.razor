@@ -17,11 +17,16 @@
 <div class="activate-facet-page @(_sheetOpen && !_hasTeacher ? "activate-facet-page--teaching" : "")">
     @if (!_hasTeacher || !_hasHost)
     {
-        <h1 class="activate-title">@Localizer["Activate.Title"]</h1>
+        <h1 class="activate-title">@(FirstName.Length > 0 ? Localizer["Activate.Title", FirstName] : Localizer["Activate.TitleAnon"])</h1>
         <p class="activate-subtitle">@Localizer["Activate.Subtitle"]</p>
     }
 
     <div class="activate-rows">
+        @if (!_hasTeacher || !_hasHost)
+        {
+            <AssistRow Icon="search" Title="@Localizer["Activate.Row.Find"]" Href="/discover" />
+        }
+
         @if (!_hasTeacher)
         {
             <AssistRow Icon="role-teacher" Title="@Localizer["Facet.Activate.Teacher"]" OnClick="OpenSheet" Menu="true" />
@@ -33,7 +38,7 @@
 
         @if (!_hasHost)
         {
-            <AssistRow Icon="role-host" Title="@Localizer["Facet.Activate.Host"]" Href="/onboarding/host" />
+            <AssistRow Icon="role-host" Title="@Localizer["Activate.Row.Space"]" Href="/onboarding/host" />
         }
         else
         {
@@ -59,6 +64,10 @@
     @if (_hasTeacher && _hasHost)
     {
         <p class="activate-allset">@Localizer["Activate.AllSet"]</p>
+    }
+    else
+    {
+        <p class="activate-allset">@Localizer["Activate.Later"]</p>
     }
 
     @if (!_hasTeacher && _sheetReady)
@@ -101,7 +110,7 @@
                         @for (var i = 1; i <= 4; i++)
                         {
                             <li>
-                                <FlowIcon Name="check" Size="16" />
+                                <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.15" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">@((MarkupString)BulletGlyphs[role.Key][i - 1])</svg>
                                 <span>@Localizer[$"Activate.Roles.{role.Key}.B{i}"]@if (role.SoonBullet == i)
                                 {
                                     <span class="activate-role-soon">@Localizer["Activate.Roles.Soon"]</span>
@@ -124,6 +133,21 @@
         ("Students", "clients"), ("Schedule", "schedule"), ("Hall", "room"), ("Online", "online"), ("Pay", "payment"), ("Own", "recurring"),
     ];
 
+    // DeskFirstRun draws one glyph per line of a role card, in the board's own strokes.
+    private const string CalendarCheck = "<rect x=\"3.5\" y=\"5\" width=\"17\" height=\"15.5\" rx=\"2.5\"></rect><path d=\"M3.5 9.5h17M8 3v4M16 3v4M9 14.5l2 2 4-4\"></path>";
+    private const string ShieldCheck = "<path d=\"M12 3l7 3v5c0 5-3 8-7 10-4-2-7-5-7-10V6z\"></path><path d=\"M9.5 12l2 2 3.5-4\"></path>";
+    private const string Card = "<rect x=\"3\" y=\"6\" width=\"18\" height=\"12.5\" rx=\"2.5\"></rect><path d=\"M3 10h18M7 15h4\"></path>";
+    private const string People = "<circle cx=\"9\" cy=\"8.5\" r=\"3.2\"></circle><path d=\"M3 19.5a6 6 0 0 1 12 0M16 5.5a3 3 0 0 1 0 6M17.5 14a5 5 0 0 1 3.5 5.5\"></path>";
+    private const string House = "<path d=\"M4 20.5V9.5l8-5.5 8 5.5v11M3 20.5h18M10 20.5v-5h4v5\"></path>";
+    private const string Coin = "<circle cx=\"12\" cy=\"12\" r=\"8\"></circle><path d=\"M9 14.5c.6.9 1.6 1.4 3 1.4 1.7 0 2.8-.8 2.8-2s-1-1.7-2.8-2c-1.7-.3-2.7-.8-2.7-2s1.1-1.9 2.7-1.9c1.3 0 2.3.5 2.8 1.3M12 6v1.5M12 16v2\"></path>";
+
+    private static readonly Dictionary<string, string[]> BulletGlyphs = new()
+    {
+        ["Student"] = [CalendarCheck, ShieldCheck, Card, People],
+        ["Teacher"] = [People, CalendarCheck, House, Card],
+        ["Space"] = [CalendarCheck, House, ShieldCheck, Coin],
+    };
+
     private static readonly RoleCard[] Roles =
     [
         new("Student", 0),
@@ -133,6 +157,8 @@
 
     [CascadingParameter]
     private Task<AuthenticationState>? AuthState { get; set; }
+
+    private string FirstName => _displayName.Split(' ', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries).FirstOrDefault() ?? string.Empty;
 
     private bool _hasTeacher;
     private bool _hasHost;
@@ -164,11 +190,11 @@
     // values in the query; the sheet opens again on the address row with everything else kept.
     private async Task PrepareSheetAsync(System.Security.Claims.ClaimsPrincipal user)
     {
+        if (_displayName.Length == 0 && Guid.TryParse(user.FindFirst(System.Security.Claims.ClaimTypes.NameIdentifier)?.Value, out var id))
+            _displayName = (await StudentProfiles.GetOwnProfileAsync(PlatformActorId.From(id), CancellationToken.None))?.DisplayName ?? string.Empty;
+
         if (_hasTeacher || _sheetReady)
             return;
-
-        if (Guid.TryParse(user.FindFirst(System.Security.Claims.ClaimTypes.NameIdentifier)?.Value, out var id))
-            _displayName = (await StudentProfiles.GetOwnProfileAsync(PlatformActorId.From(id), CancellationToken.None))?.DisplayName ?? string.Empty;
 
         var query = QueryHelpers.ParseQuery(new Uri(Nav.Uri).Query);
         if (query.TryGetValue("teacher", out var outcome) && outcome.ToString() is "slug_taken" or "failed")
