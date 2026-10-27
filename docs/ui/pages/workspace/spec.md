@@ -1,6 +1,6 @@
 # Flow Workspace — the launcher sheet («Меню») — spec
 
-> **Owner 2026-10-22 (P0 «Оболочка»; board `Menu`; flag `Release.Shell.MenuBoard`) — the launcher becomes the screen of the board Menu.** Behind the flag the sheet is full height UNDER the header, with **no scrim**, the dock visible and its «Меню» key staying «Меню», lit (not «Закрити»), and the grid of tiles gives way to the sections **«Моє» · «Мої простори» · «Викладання» · «Інше»**. A person sees only what they have: no empty section, no row without a page.
+> **Owner 2026-10-22 (P0 «Оболочка»; board `MenuOwner` / `DeskMenuOwner`; flag `Release.Shell.MenuBoard`) — the launcher becomes the screen of the board Menu.** Behind the flag the sheet is full height UNDER the header, with **no scrim**, the dock visible and its «Меню» key staying «Меню», lit (not «Закрити»), and the grid of tiles gives way to the sections **«Моє» · «Мої простори» · «Викладання» · «Інше»**. A person sees only what they have: no empty section, no row without a page.
 >
 > | Section | Rows | Where / source |
 > |---|---|---|
