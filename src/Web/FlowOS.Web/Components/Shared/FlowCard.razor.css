@@ -21,7 +21,7 @@
     position: relative;
     /* ListRow board (#8757): ONE flat line under the row, a hairline of the ink at 13%. Not a gradient, not
        a 94% inset, not a take glow on hover — the row has no second line and no lit line. */
-    border-bottom: 1px solid color-mix(in srgb, var(--sumi) 13%, transparent);
+    border-bottom: 1px solid var(--line-row);
 }
 
 /* ── Avatar slot ────────────────────────────────────────────────────────── */

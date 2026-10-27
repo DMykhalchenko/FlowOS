@@ -18,7 +18,7 @@ public sealed class ClassRowBoardCssGuardTests
         var row = Rule(css, @"\n\.cr\s*\{");
         Assert.Contains("min-height: 52px", row);
         Assert.DoesNotContain("border-radius", row);
-        Assert.Contains("border-bottom: 1px solid color-mix(in srgb, var(--sumi) 13%, transparent)", row);
+        Assert.Contains("border-bottom: 1px solid var(--line-row)", row);
     }
 
     [Fact]
