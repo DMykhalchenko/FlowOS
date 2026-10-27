@@ -71,8 +71,10 @@ internal sealed class WebPushNotificationDispatchWorker : PeriodicWorker
 
     // internal for the tests that drive one notification through resolve → send-to-each-device → mark, without the BackgroundService loop.
     internal static async Task<bool> ProcessOneAsync(
-        NotificationRequest notification, IServiceProvider sp, IWebPushSender sender, ILogger logger, CancellationToken cancellationToken)
+        NotificationRequest notification, IServiceProvider sp, IWebPushSender sender, ILogger logger, CancellationToken cancellationToken,
+        TimeProvider? clock = null)
     {
+        var now = (clock ?? TimeProvider.System).GetUtcNow();
         var attemptKey = $"{notification.Id}:{notification.RetryCount + 1}";
         var markSent = sp.GetRequiredService<MarkNotificationSentHandler>();
         var markFailed = sp.GetRequiredService<MarkNotificationFailedHandler>();
@@ -96,9 +98,20 @@ internal sealed class WebPushNotificationDispatchWorker : PeriodicWorker
         var removed = 0;
         foreach (var device in devices)
         {
-            var outcome = await sender
-                .SendAsync(new WebPushTarget(device.Endpoint, device.P256dh, device.Auth), payload, cancellationToken)
-                .ConfigureAwait(false);
+            WebPushOutcome outcome;
+            try
+            {
+                outcome = await sender
+                    .SendAsync(new WebPushTarget(device.Endpoint, device.P256dh, device.Auth), payload, cancellationToken)
+                    .ConfigureAwait(false);
+            }
+            catch (Exception ex) when (!cancellationToken.IsCancellationRequested)
+            {
+                // AUD-NOTI-019 — a sender that throws is a retry for THIS device, not for the batch: left to escape, the row would stay
+                // Requested, and only MarkFailed advances RetryCount, so it would be re-selected every cycle with no ceiling.
+                logger.LogWarning(ex, "Web-push send to a device of notification {NotificationId} threw; treating it as a retry.", notification.Id);
+                outcome = WebPushOutcome.Retry;
+            }
             switch (outcome)
             {
                 case WebPushOutcome.Sent:
@@ -121,7 +134,7 @@ internal sealed class WebPushNotificationDispatchWorker : PeriodicWorker
         if (anySent)
         {
             await markSent.HandleAsync(new MarkNotificationSentCommand(
-                notification.Id, notification.TenantIdOrNull, attemptKey, ProviderMessageId: attemptKey, DateTimeOffset.UtcNow), cancellationToken)
+                notification.Id, notification.TenantIdOrNull, attemptKey, ProviderMessageId: attemptKey, now), cancellationToken)
                 .ConfigureAwait(false);
             return true;
         }
@@ -131,7 +144,7 @@ internal sealed class WebPushNotificationDispatchWorker : PeriodicWorker
             var willRetry = WebPushDeliveryRetry.WillRetryAfterFailure(notification);
             logger.LogInformation("Web-push notification {NotificationId} failed: push_transient (willRetry={WillRetry})", notification.Id, willRetry);
             await markFailed.HandleAsync(new MarkNotificationFailedCommand(
-                notification.Id, notification.TenantIdOrNull, attemptKey, "push_transient", DateTimeOffset.UtcNow, willRetry), cancellationToken)
+                notification.Id, notification.TenantIdOrNull, attemptKey, "push_transient", now, willRetry), cancellationToken)
                 .ConfigureAwait(false);
             return false;
         }
@@ -143,7 +156,7 @@ internal sealed class WebPushNotificationDispatchWorker : PeriodicWorker
         {
             logger.LogInformation("Web-push notification {NotificationId} is undeliverable: {Reason}", notification.Id, reason);
             await markUndeliverable.HandleAsync(new MarkNotificationUndeliverableCommand(
-                notification.Id, notification.TenantIdOrNull, attemptKey, reason, DateTimeOffset.UtcNow), cancellationToken)
+                notification.Id, notification.TenantIdOrNull, attemptKey, reason, now), cancellationToken)
                 .ConfigureAwait(false);
             return false;
         }
