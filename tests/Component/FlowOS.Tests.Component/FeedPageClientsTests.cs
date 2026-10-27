@@ -107,7 +107,7 @@ public sealed class FeedPageClientsTests : FlowOSTestContext
         cut.WaitForAssertion(() => Assert.Single(cut.FindAll(".ct-row")));      // the positive half: the row is there
         Assert.Empty(cut.FindAll(".fc-card--past"));
         Assert.Empty(cut.FindAll(".fc-past-label"));
-        Assert.Empty(cut.FindAll(".fc-open"));
+        Assert.Empty(cut.FindAll(".fc-card--clickable"));
     }
 
     // Only the columns that have data (the owner: «пустые колонки не рисуй»): the student and the state (a row with no origin has no «Звідки» column either). «Останнє» and «Відв.» wait for their readers.
