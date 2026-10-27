@@ -399,4 +399,25 @@ public sealed class BookingHostCancellationNotificationHandlerTests
 
         Assert.Empty(built.Attempted);
     }
+
+    // #7480 — a practitioner's class in a studio's hall: the cancellation carries the HALL's tenant and the student's actor, with no
+    // studio Client. Reading it as a studio booking would dereference a ClientId that is not there; the studio is told nothing
+    // about a person who is not its client. The event is the REAL one a rented-hall booking raises.
+    [Fact]
+    public async Task HandleAsync_RentedHallCancellation_NotifiesNobody_AndDoesNotThrow()
+    {
+        var tenantId = TenantId.New();
+        var slot = ASlot(tenantId);
+        var built = Build(slot, instructor: null, hostFallback: PlatformActorId.New());
+        var rented = OutboxMessage.For(
+            tenantId,
+            "FlowOS.Modules.Booking.Domain.Events.BookingCancelled",
+            JsonSerializer.Serialize(new FlowOS.Modules.Booking.Domain.Events.BookingCancelled(
+                tenantId, FlowOS.Modules.Booking.Domain.ValueObjects.BookingId.New(), FlowOS.Modules.Booking.Domain.ValueObjects.BookingSubject.OfActor(FlowOS.BuildingBlocks.Domain.Platform.PlatformActorId.New()), new FlowOS.Modules.Booking.Domain.ValueObjects.SlotId(slot.Id.Value), new DateTimeOffset(2030, 1, 5, 9, 0, 0, TimeSpan.Zero), "client_request")),
+            new DateTimeOffset(2030, 1, 5, 9, 0, 0, TimeSpan.Zero));
+
+        await built.Handler.HandleAsync(rented, CancellationToken.None);
+
+        Assert.Empty(built.Attempted);
+    }
 }

@@ -13,9 +13,7 @@ public sealed class ReleaseFlagEnvironmentTests
 {
     // A flag that must NOT be on at staging yet, with the reason. Each entry is a decision, not a convenience: remove it in the same
     // change that turns the flag on.
-    private static readonly IReadOnlyDictionary<string, string> NotYetOnAtStaging = new Dictionary<string, string>(StringComparer.Ordinal)
-    {
-    };
+    private static readonly IReadOnlyDictionary<string, string> NotYetOnAtStaging = new Dictionary<string, string>(StringComparer.Ordinal);
 
     // Production runs a flag only on the owner's word; the allowlist is that word, written down. Add a name here in the PR that turns it on.
     private static readonly IReadOnlySet<string> OnInProduction = new HashSet<string>(StringComparer.Ordinal)

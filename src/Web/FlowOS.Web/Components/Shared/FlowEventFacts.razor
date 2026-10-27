@@ -2,8 +2,8 @@
 @* FlowEventFacts — the one fact group of a public event card (#6825): «Початок» / «Тривалість» / «Записані» as
    three consecutive label-left / value-right rows, the fill on ONE line (dots + «N з M»), then — when the surface
    carries them — «Адреса» (a link with the geo icon) and «Ціна», each its own row (#6888). Spec: docs/ui/components/FlowEventFacts/spec.md.
-   Used by the booking card, the venue-less booking card and EventDetail; the classes list and the studio home
-   are the compact shape (PublicClassCard) and do not use it. *@
+   Used by the booking card, the venue-less booking card and EventDetail; the classes list draws a moment row
+   (PublicClassRow, #8390) and does not use it. *@
 @using Microsoft.Extensions.Localization
 @using FlowOS.Web.Localization
 @inject IStringLocalizer<PublicResource> Localizer

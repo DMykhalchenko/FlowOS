@@ -28,7 +28,7 @@
 @if (!Sheets.DockHidden)
 {
 <div class="dock-fade @(MenuOpen ? "is-hidden" : "")" aria-hidden="true"></div>
-<nav class="dock-wrap flow-bottom-bar @(IsLocked ? "is-locked" : "") @(Dock.ContextActive ? "has-context" : "")" aria-label="@Localizer["Nav.Primary"]" aria-disabled="@(IsLocked ? "true" : null)">
+<nav class="dock-wrap flow-bottom-bar @(IsLocked ? "is-locked" : "") @(Dock.ContextActive ? "has-context" : "") @(Dock.ContextActive && Dock.Current!.HiddenOnDesktop ? "dock-wrap--panel-acts" : "")" aria-label="@Localizer["Nav.Primary"]" aria-disabled="@(IsLocked ? "true" : null)">
     @if (IsLocked)
     {
         @* #6289 — the hint is an accessible name, not a title=: a title on an aria-hidden node reached
@@ -172,6 +172,8 @@
     // while its own parameters are unchanged).
     protected override void OnInitialized()
     {
+        // #8497 — a person who has just become a teacher lands with «Меню» up, where the teaching sections are (board BecomeTeacherDone).
+        _menuOpen = TeacherWelcome.SlugFrom(Nav) is not null;
         Dock.Changed += OnDockChanged;
         // The active key is derived from the current URL; without this the dock never re-renders on
         // SPA navigation and the highlight goes stale (e.g. stays on «Стрічка» after moving to the calendar).

@@ -91,6 +91,64 @@ public sealed class EventDetailClientTests
         Assert.Empty(notifications.Added);
     }
 
+    // #7480 — a practitioner's class in this studio's hall (flag on) is booked as the student's actor under the hall's tenant: no CRM client
+    // is resolved (FakeClientRepository records every one added) and the studio's own booking handler is never reached.
+    [Fact]
+    public async Task RegisterAsync_APractitionersClassInTheHall_IsBookedAsTheActor_NoStudioClient()
+    {
+        var actorId = new PlatformActorId(Guid.NewGuid());
+        var tenantId = TenantId.New();
+        var slotId = ScheduleSlotId.New();
+        var start = new DateTimeOffset(2030, 1, 7, 10, 0, 0, TimeSpan.Zero);
+        var slot = ScheduleSlot.CreateHistoricalFixture(
+            tenantId, "Hatha", new TimeRange(start, start.AddHours(1)), 10, "Hatha", HallId.New(),
+            ownedBy: SlotOwner.Practitioner(PlatformActorId.New()));
+        slot.OpenBooking(nowUtc: new DateTimeOffset(2030, 1, 5, 9, 0, 0, TimeSpan.Zero));
+        SetId(slot, slotId);
+        var slots = new FakeScheduleSlotRepository(slot);
+        var clients = new FakeClientRepository();
+        var stored = new List<FlowOS.Modules.Booking.Domain.Entities.Booking>();
+        var actorBookings = Substitute.For<IBookingRepository>();
+        actorBookings.ExecuteUnderSlotCapacityLockAsync(
+                Arg.Any<FlowOS.Modules.Booking.Domain.ValueObjects.SlotId>(),
+                Arg.Any<Func<CancellationToken, Task<VenuelessBookingDto>>>(), Arg.Any<CancellationToken>())
+            .Returns(ci => ci.Arg<Func<CancellationToken, Task<VenuelessBookingDto>>>()(ci.Arg<CancellationToken>()));
+        actorBookings.HasActiveBookingForSlotByActorAsync(
+                Arg.Any<PlatformActorId>(), Arg.Any<FlowOS.Modules.Booking.Domain.ValueObjects.SlotId>(), Arg.Any<CancellationToken>())
+            .Returns(false);
+        actorBookings.CountConfirmedForSlotsAsync(
+                Arg.Any<IReadOnlyCollection<FlowOS.Modules.Booking.Domain.ValueObjects.SlotId>>(), Arg.Any<CancellationToken>())
+            .Returns(Task.FromResult<IReadOnlyDictionary<FlowOS.Modules.Booking.Domain.ValueObjects.SlotId, int>>(
+                new Dictionary<FlowOS.Modules.Booking.Domain.ValueObjects.SlotId, int>()));
+        actorBookings.AddAsync(Arg.Do<FlowOS.Modules.Booking.Domain.Entities.Booking>(stored.Add), Arg.Any<CancellationToken>())
+            .Returns(Task.CompletedTask);
+        var flags = Substitute.For<FlowOS.BuildingBlocks.Application.Releases.IReleaseFlagGate>();
+        flags.IsEnabled(FlowOS.BuildingBlocks.Application.Releases.ReleaseFlags.BookingRouteByOwner).Returns(true);
+
+        var client = BuildClient(slots, clients, new FakeBookingRepository(), new FakeNotificationRepository(),
+            extraServices: services =>
+            {
+                services.AddScoped<IScheduleSlotRepository>(_ => slots);
+                services.AddScoped(_ => new FlowOS.Web.Booking.ActorSlotBooker(
+                    new CreateVenuelessBookingHandler(actorBookings, new FixedClock()),
+                    new CreateBookingForActorOnTenantSlotHandler(actorBookings, new FixedClock()),
+                    flags));
+            });
+
+        var outcome = await client.RegisterAsync(slotId.Value, actorId, "student@example.com", BookingPayTiming.PayAfter, CancellationToken.None);
+
+        Assert.Equal(RegisterOutcome.Booked, outcome);
+        Assert.Empty(clients.Added);
+        var booking = Assert.Single(stored);
+        Assert.Equal(actorId.Value, booking.SubjectId);
+        Assert.Equal(tenantId, booking.TenantIdOrNull);
+    }
+
+    private sealed class FixedClock : TimeProvider
+    {
+        public override DateTimeOffset GetUtcNow() => new(2030, 1, 5, 9, 0, 0, TimeSpan.Zero);
+    }
+
     [Fact]
     public async Task RegisterAsync_SlotFull_ReturnsFailed_NoNotificationRaised()
     {
@@ -1023,6 +1081,8 @@ public sealed class EventDetailClientTests
         services.AddScoped<GetEventDetailHandler>(_ =>
             new GetEventDetailHandler(slots, instructorRepository ?? new ThrowingStudioInstructorRepository(), new ThrowingHallRepository()));
         services.AddScoped<IBookingRepository>(_ => bookings);
+        // #7480 — the route-by-owner flag is off unless a test opts in through extraServices, so the asked question is false for every slot.
+        services.AddScoped(_ => new FlowOS.Web.Booking.ActorSlotBooker(null!, null!, Substitute.For<FlowOS.BuildingBlocks.Application.Releases.IReleaseFlagGate>()));
         services.AddScoped<ITenantRepository>(_ => tenantRepository ?? new ThrowingTenantRepository());
         // #4801 — resolved only when the slot names a teacher (GetAsync's own null check), so every
         // existing test above (no InstructorActorId) never reaches this repository at all.
@@ -1188,7 +1248,7 @@ public sealed class EventDetailClientTests
 
     private sealed class FakeScheduleSlotRepository(ScheduleSlot seeded) : IScheduleSlotRepository
     {
-        public Task<ScheduleSlot?> FindAsync(ScheduleSlotId id, TenantId tenantId, CancellationToken ct) => throw new NotSupportedException();
+        public Task<ScheduleSlot?> FindAsync(ScheduleSlotId id, TenantId tenantId, CancellationToken ct) => Task.FromResult(seeded.Id == id && seeded.TenantId == tenantId ? seeded : null);
         public Task<ScheduleSlot?> FindByIdAsync(ScheduleSlotId id, CancellationToken ct) => Task.FromResult(seeded.Id == id ? seeded : null);
         public Task<bool> ExistsForInstructorAsync(TenantId tenantId, StudioInstructorId instructorId, CancellationToken ct) => throw new NotSupportedException();
         public Task<IReadOnlyList<ScheduleSlot>> GetByTenantAsync(TenantId tenantId, int skip, int take, CancellationToken ct) => throw new NotSupportedException();

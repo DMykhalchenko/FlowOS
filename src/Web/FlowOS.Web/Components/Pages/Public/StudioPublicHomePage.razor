@@ -114,109 +114,107 @@ else
                     BrandPrefix="@Localizer["PractitionerPublic.OnFlowOS"]" />
     </div>
 
-    <div class="sh-shell" data-track-event="@(_interactive ? "view_storefront" : null)">
-
-        @* #5690 — a named-destination link back to the directory (page-canon §3), the studio half of
-           the same gap #5596 closed for /practitioner/venues: the sibling `/p/{Slug}` page's own
-           back-link (added alongside this one) reasons this through in full. The directory lists both
-           practitioners and studios (#3610), so it is the correct "up" destination from this front
-           door too. *@
-        <a class="sh-eyebrow sh-desk-only" href="/practitioners">← @Localizer["Directory.Title"]</a>
-
-        <header class="sh-hero sh-desk-only">
-            @* #4086 — the studio mark. Required by this page's spec since #3629 and never built until now.
-               Two complete states: the studio's own uploaded mark, or the generated initial for a studio
-               that has none — the fallback is the permanent rendering for most tenants, not a placeholder.
-               `aria-hidden` and unlinked on purpose: the name directly below is the accessible identity,
-               and a second navigating affordance here would compete with the CTA. *@
-            <div class="sh-mark" aria-hidden="true">
-                @if (LogoUrl is { } logoUrl)
+    @* #7570 / D36-S1 (board DeskSpacePublic) — from 48rem the page is the shared two-column frame: the photo, the head, the tabs of
+       the BUILT sections only, the open tab's panel, «Записатися» and «В обране». A tab is a place in the URL (`?tab=…`), so it works
+       before the circuit and can be shared. The phone shell below it is hidden from 48rem, as this frame is below it. *@
+    <PublicDeskFrame Title="@_home.Name"
+                     PhotoSrc="@HeroPhotoSrc"
+                     PhotoPlaceholder="@Localizer["StudioHome.HeroPhotoPlaceholder"]"
+                     MarkSrc="@LogoUrl"
+                     MarkInitials="@StudioInitials"
+                     Eyebrow="HeroEyebrow"
+                     Subtitle="@_home.StreetAddress"
+                     ShareLabel="@Localizer["PractitionerPublic.HeroShareAria"]"
+                     ShareIcon="@(_justCopied ? "check" : "share")"
+                     OnShare="ShareAsync"
+                     TabsLabel="@Localizer["StudioHome.HeroSectionsAria"]"
+                     Tabs="DeskTabs"
+                     BookTitle="@(_home.IsBookingOpen ? Localizer["PractitionerPublic.HeroBook"] : Localizer["StudioHome.PrimaryCtaPreview"])"
+                     BookHref="@DeskBookHref"
+                     BookWhen="@HeroBookWhen"
+                     ShowFavorite="_canFollow"
+                     FavoriteLabel="@(_isFollowing ? Localizer["PractitionerPublic.HeroFavorited"] : Localizer["PractitionerPublic.HeroFavorite"])"
+                     Favorited="_isFollowing"
+                     FavoriteBusy="_followBusy"
+                     OnFavorite="ToggleFollowAsync"
+                     Notice="@_followError">
+        @switch (SelectedTab)
+        {
+            case AboutTab:
+                <div class="sh-desk-stack">
+                @* #5447 / #5453 / #5499 / #6926 — what this place says about itself, in the order the phone page reads it: its own sentence,
+                   the photographs, the map and the phone, the accounts elsewhere, then what the place has (#7666). Each only when there is
+                   something to show — the same silent-absence rule as everywhere on this page. *@
+                @if (!string.IsNullOrWhiteSpace(_home.About))
                 {
-                    <img class="sh-mark-img" src="@logoUrl" alt="" loading="lazy" decoding="async" />
+                    <p class="sh-about">@_home.About</p>
                 }
-                else
+                @if (_home.GalleryImagesOrEmpty.Count > 0)
                 {
-                    <span class="sh-mark-initial">@StudioInitials</span>
+                    <div class="sh-gallery-wrap">
+                        <Gallery Items="_home.GalleryImagesOrEmpty"
+                                 Label="@Localizer["StudioHome.Gallery"]"
+                                 Alt="@Localizer["StudioHome.GalleryPhotoAlt", _home.Name]" />
+                    </div>
                 }
-            </div>
-            <p class="sh-kind">@Localizer["StudioHome.StudioLabel"]</p>
-            <h1 class="sh-name">@_home.Name</h1>
-            @* #6668 — «Стежити»: the studio-follow moved here from EventDetail's header (owner review 2026-09-30).
-               A quiet text action for a signed-in viewer who is not this studio's host; absent for an anonymous
-               visitor rather than a control that fails. Feeds «Мої студії» through the same write path. *@
-            @if (_canFollow)
-            {
-                <p class="sh-follow-row">
-                    <button type="button" class="sh-follow" disabled="@_followBusy" @onclick="ToggleFollowAsync"
-                            aria-pressed="@(_isFollowing ? "true" : "false")">
-                        <FlowIcon Name="bell" Size="16" />
-                        <span>@(_isFollowing ? Localizer["PractitionerPublic.ActionFollowing"].Value : Localizer["PractitionerPublic.ActionFollow"].Value)</span>
-                    </button>
-                </p>
-                @if (_followError is not null)
+                @if (!string.IsNullOrWhiteSpace(_home.GoogleBusinessProfileUrl) || !string.IsNullOrWhiteSpace(_home.Telephone))
                 {
-                    <p class="flow-inline-message flow-inline-message-error" role="alert">@_followError</p>
+                    <div class="sh-actions" role="group" aria-label="@Localizer["StudioHome.ActionsAria"]">
+                        @if (!string.IsNullOrWhiteSpace(_home.GoogleBusinessProfileUrl))
+                        {
+                            <a class="sh-act-key sh-map" href="@_home.GoogleBusinessProfileUrl" target="_blank" rel="noopener noreferrer"
+                               aria-label="@Localizer["StudioClasses.MapLabel"]">
+                                <FlowIcon Name="location-pin" Size="18" Decorative="true" />
+                                <span class="fkr-cap">@Localizer["StudioHome.MapKey"]</span>
+                            </a>
+                        }
+                        @if (!string.IsNullOrWhiteSpace(_home.Telephone))
+                        {
+                            <a class="sh-act-key sh-tel" href="tel:@_home.Telephone" title="@_home.Telephone"
+                               aria-label="@Localizer["StudioHome.CallLabel"] @_home.Telephone">
+                                <FlowIcon Name="phone" Size="18" Decorative="true" />
+                                <span class="fkr-cap">@Localizer["StudioHome.CallLabel"]</span>
+                            </a>
+                        }
+                    </div>
                 }
-            }
-            @if (!string.IsNullOrWhiteSpace(_home.AddressLocality) || !string.IsNullOrWhiteSpace(_home.StreetAddress))
-            {
-                <p class="sh-where">@AddressLine</p>
-            }
-
-            @* #5499 — Соцмережі: the studio's own accounts elsewhere. Same shared value object, canon
-               order, and brand-key visual law as `/p/{slug}`'s toolbar keys (#5514) — a studio's front
-               door and a practitioner's speak the same language for this region. Placed in the identity
-               cluster, directly under the hero, rather than beside the CTA: this page's CTA is the
-               component-canon §4 SOLO action (no fill, no group, `component-canon.md` §4's solo-action
-               clause — see the CTA region's own note above) and must not become a group of keys the way
-               `/p/{slug}`'s Follow/Share pair already was before Соцмережі joined it. Absent entirely
-               when the studio has set none — same posture as every other optional region on this page. *@
-            @if (_home.SocialLinksOrEmpty.Count > 0)
-            {
-                <div class="sh-social" id="sh-social-keys" role="group" aria-label="@Localizer["StudioHome.SocialAria"]" data-key-row>
-                    @foreach (var social in _home.SocialLinksOrEmpty)
-                    {
-                        var networkLabel = Localizer[$"SocialNetwork.{social.Network}"];
-                        <a class="sh-social-key" data-key href="@social.Url" target="_blank" rel="me noopener noreferrer"
-                           aria-label="@Localizer["StudioHome.SocialLinkAria", _home.Name, networkLabel]">
-                            <FlowIcon Name="@social.Network.ToLowerInvariant()" Size="18" Decorative="true" />
-                            <span class="fkr-cap">@networkLabel</span>
-                        </a>
-                    }
-                    <FlowKeyRowToggle ControlsId="sh-social-keys" />
+                @if (_home.SocialLinksOrEmpty.Count > 0)
+                {
+                    <div class="sh-social" id="sh-social-keys" role="group" aria-label="@Localizer["StudioHome.SocialAria"]" data-key-row>
+                        @foreach (var social in _home.SocialLinksOrEmpty)
+                        {
+                            var networkLabel = Localizer[$"SocialNetwork.{social.Network}"];
+                            <a class="sh-social-key" data-key href="@social.Url" target="_blank" rel="me noopener noreferrer"
+                               aria-label="@Localizer["StudioHome.SocialLinkAria", _home.Name, networkLabel]">
+                                <FlowIcon Name="@social.Network.ToLowerInvariant()" Size="18" Decorative="true" />
+                                <span class="fkr-cap">@networkLabel</span>
+                            </a>
+                        }
+                        <FlowKeyRowToggle ControlsId="sh-social-keys" />
+                    </div>
+                }
+                @if (_home.Conditions is { } deskConditions)
+                {
+                    <div class="sh-cond">@ConditionGroups(deskConditions)</div>
+                }
                 </div>
-            }
-        </header>
+                break;
+            case PlansTab:
+                <div class="sh-desk-stack"><div class="sh-section">@PlansList</div></div>
+                break;
+            case TeachersTab:
+                <div class="sh-desk-stack"><div class="sh-section">@TeachersList</div></div>
+                break;
+            case PagesTab:
+                <div class="sh-desk-stack"><div class="sh-section">@PagesList</div></div>
+                break;
+            default:
+                <StudioDeskSchedule Home="_home" Slug="@Slug" Day="@Day" />
+                break;
+        }
+    </PublicDeskFrame>
 
-        @* #6926 — owner ruling 2026-10-02: the map link, the studio's phone and the primary CTA are ONE group of keys, not three
-           loose items on three lines (supersedes the solo-action reading of #5449 for this region — page spec → region 2).
-           Same key-row visual law as the Соцмережі row above (glyph over caption, equal width, hairline between). The map and
-           the phone are present only when the studio published them (#3662: a «Call» key with nothing behind it is worse than
-           none); the CTA key never hides, even with nothing bookable today — a visitor who cannot book now may still want the
-           schedule. It leads to the class list, never straight into a booking. #3745 — before the launch gate opens the promise
-           changes: the CTA reads as a look, not an ask (syntez-rnd copy). *@
-        <div class="sh-actions sh-desk-only" role="group" aria-label="@Localizer["StudioHome.ActionsAria"]">
-            @if (!string.IsNullOrWhiteSpace(_home.GoogleBusinessProfileUrl))
-            {
-                <a class="sh-act-key sh-map" href="@_home.GoogleBusinessProfileUrl" target="_blank" rel="noopener noreferrer"
-                   aria-label="@Localizer["StudioClasses.MapLabel"]">
-                    <FlowIcon Name="location-pin" Size="18" Decorative="true" />
-                    <span class="fkr-cap">@Localizer["StudioHome.MapKey"]</span>
-                </a>
-            }
-            @if (!string.IsNullOrWhiteSpace(_home.Telephone))
-            {
-                <a class="sh-act-key sh-tel" href="tel:@_home.Telephone" title="@_home.Telephone"
-                   aria-label="@Localizer["StudioHome.CallLabel"] @_home.Telephone">
-                    <FlowIcon Name="phone" Size="18" Decorative="true" />
-                    <span class="fkr-cap">@Localizer["StudioHome.CallLabel"]</span>
-                </a>
-            }
-            <a class="sh-act-key sh-cta" href="/s/@Slug/classes">
-                <FlowIcon Name="calendar" Size="18" Decorative="true" />
-                <span class="fkr-cap">@(_home.IsBookingOpen ? Localizer["StudioHome.PrimaryCta"] : Localizer["StudioHome.PrimaryCtaPreview"])</span>
-            </a>
-        </div>
+    <div class="sh-shell" data-track-event="@(_interactive ? "view_storefront" : null)">
 
         @* #5447 — Про студію: the studio's own sentence about what this place is, between the CTA and
            everything that follows. A visitor arriving from an Instagram bio was answered with a schedule
@@ -254,53 +252,6 @@ else
            Mobile is untouched — single-column stack, no side-by-side asymmetry to bound. *@
         <div class="sh-col-right">
 
-        <section class="sh-section sh-desk-only">
-            @* #6926 — the trial-offer badge shares the heading's line, at its right edge; it is still gated on there being a list
-               to sit beside (a studio with no upcoming slots shows neither the offer nor the line). *@
-            <div class="sh-section-head">
-                <h2 class="sh-section-title">@Localizer["StudioHome.ScheduleHeading"]</h2>
-                @if (_home.UpcomingSlots.Count > 0 && _home.Trial is { Enabled: true } trial)
-                {
-                    <p class="sh-trial-line">@TrialSummary(trial)</p>
-                }
-            </div>
-            @* #3745/#3763, same gate as StudioClassesPage — the opening-date line must show whether or
-               not there happen to be any upcoming slots yet: an empty schedule pre-launch is exactly
-               when a visitor most needs the date, not a reason to fall back to the generic empty copy
-               (FlowOS#4107 — the home widget rendered ScheduleEmpty unconditionally and never reached
-               this line while UpcomingSlots was empty). *@
-            @if (!_home.IsBookingOpen && _home.BookingOpensAtUtc is { } opensAtUtc)
-            {
-                <p class="sh-booking-opens-at">@Localizer["Schedule.SpaceAndBookingOpenAt", StudioTime.ToDisplay(opensAtUtc).ToString("d MMMM", CultureInfo.CurrentCulture)]</p>
-            }
-            @if (_home.UpcomingSlots.Count == 0)
-            {
-                <p class="sh-empty">@Localizer["StudioHome.ScheduleEmpty"]</p>
-            }
-            else
-            {
-                @* #5594 — owner ruling 2026-09-14: the trial offer is a STUDIO fact, stated once
-                   here instead of repeated on every row (supersedes #4903's per-row placement,
-                   canon § Розклад addendum). Still gated on there being a list to sit above — a
-                   studio with no upcoming slots shows neither. *@
-                @* #6825 — owner ruling 2026-10-02: the schedule reuses the classes-list card (PublicClassCard), the same
-                   structured card with the fill as dots + «N з M», instead of a free-text row. Grouped by studio day,
-                   because the card carries the time and not the date. #3745 — BookingOpen false renders no book link:
-                   the row must not offer what the server refuses. #6793 — the teacher line is the slot's own name. *@
-                @foreach (var day in _home.UpcomingSlots.OrderBy(slot => slot.StartUtc).GroupBy(slot => StudioTime.ToDisplay(slot.StartUtc).Date))
-                {
-                    <h3 class="sh-day-label">@WhenLabel(day.First().StartUtc)</h3>
-                    <div class="sh-cards">
-                        @foreach (var slot in day)
-                        {
-                            <PublicClassCard @key="slot.Id" Slot="@ClassCardSlot(slot)" Slug="@Slug" BookingOpen="@_home.IsBookingOpen" />
-                        }
-                    </div>
-                }
-                <a class="sh-more" href="/s/@Slug/classes">@Localizer["StudioHome.ScheduleAll"]</a>
-            }
-        </section>
-
         @* Абонементи (#3730/#3740) — the studio's active MembershipPlans. Placed directly after Розклад:
            the two are one question asked twice (spec → Абонементи). Renders ONLY when there is at least
            one active plan — same silent-absence rule Сторінки follows below, for a sharper reason: a
@@ -311,62 +262,14 @@ else
             <section id="sh-plans" class="sh-section">
                 <h2 class="sh-section-title">@Localizer["StudioHome.PlansHeading"]</h2>
                 <ul class="pub-fd-list">
-                    @foreach (var plan in _home.Plans)
-                    {
-                        @* #3745 — gated exactly like the Розклад rows above: while booking is not yet open,
-                           a plan's validity window would start on the day it opened rather than the day it
-                           was paid for (MembershipGrantOnSettlementHandler anchors to payment day), so the
-                           row stays informational — terms and price, no «Придбати», not a link. *@
-                        @if (_home.IsBookingOpen)
-                        {
-                            <li class="pub-fd-item">
-                                <a class="pub-fd-row" href="/s/@Slug/buy/@plan.Id">
-                                    <span class="pub-fd-title">@plan.Name</span>
-                                    <span class="pub-fd-when">@PlanTerms(plan)</span>
-                                    <span class="pub-fd-seats">
-                                        @PublicPriceDisplay.Format(plan.PriceKopecks)<br />
-                                        <span class="sh-plan-buy">@Localizer["StudioHome.PlanBuy"]</span>
-                                    </span>
-                                </a>
-                            </li>
-                        }
-                        else
-                        {
-                            <li class="pub-fd-item">
-                                <span class="pub-fd-row pub-fd-row--inert">
-                                    <span class="pub-fd-title">@plan.Name</span>
-                                    <span class="pub-fd-when">@PlanTerms(plan)</span>
-                                    <span class="pub-fd-seats">@PublicPriceDisplay.Format(plan.PriceKopecks)</span>
-                                </span>
-                            </li>
-                        }
-                    }
+                    @PlansList
                 </ul>
             </section>
         }
 
         <section id="sh-teachers" class="sh-section">
             <h2 class="sh-section-title">@Localizer["StudioHome.TeachersHeading"]</h2>
-            @if (_home.Teachers.Count == 0 && _home.RentingTeachersOrEmpty.Count == 0)
-            {
-                <p class="sh-empty">@Localizer["StudioHome.TeachersEmpty"]</p>
-            }
-            else
-            {
-                @* #6824 — fixed-height window (component-canon §6e). *@
-                <div class="sh-window" role="region" tabindex="0" aria-label="@Localizer["StudioHome.TeachersHeading"]">
-                <ul class="sh-teachers">
-                    @foreach (var teacher in _home.Teachers)
-                    {
-                        @TeacherRow(teacher, rentsHall: false)
-                    }
-                    @foreach (var renter in _home.RentingTeachersOrEmpty)
-                    {
-                        @TeacherRow(renter, rentsHall: true)
-                    }
-                </ul>
-                </div>
-            }
+            @TeachersList
         </section>
 
         @* Сторінки (#3720) — the studio's published Content Hub pages. Last region: it answers
@@ -382,20 +285,7 @@ else
             <section class="sh-section">
                 <h2 class="sh-section-title">@Localizer["StudioHome.PagesHeading"]</h2>
                 <ul class="sh-pages">
-                    @* The loop variable is NOT called `page`: inside an interpolated href the Razor
-                       parser reads `{page.Slug}` as the `@page` directive and fails the build. *@
-                    @foreach (var link in _pages)
-                    {
-                        <li>
-                            @* The chevron is the affordance, not decoration: without it the row reads as
-                               plain text beside the unlinked teacher rows above it, which is exactly what
-                               a first render showed. The mockup draws it. *@
-                            <a class="sh-page" href="@link.Href">
-                                <span class="sh-page-title">@link.Title</span>
-                                <span class="sh-page-chevron" aria-hidden="true">›</span>
-                            </a>
-                        </li>
-                    }
+                    @PagesList
                 </ul>
             </section>
         }
@@ -407,36 +297,7 @@ else
         {
             <section class="sh-section" aria-labelledby="sh-conditions-title">
                 <h2 class="sh-section-title" id="sh-conditions-title">@Conditions["Conditions.Heading"]</h2>
-                @foreach (var group in conditions.Groups)
-                {
-                    <div class="sh-cond-group">
-                        <h3 class="sh-cond-group-title">@(group.Key == "own" ? Conditions["Conditions.OwnGroup"].Value : group.Name)</h3>
-                        <ul class="sh-cond-pills">
-                            @foreach (var item in group.Items)
-                            {
-                                <li class="sh-cond-pill @(item.IsOwn ? "sh-cond-pill--own" : "")">
-                                    <span>@item.Name</span>
-                                    @if (ConditionDetail(item) is { } detail)
-                                    {
-                                        <span class="sh-cond-detail">· @detail</span>
-                                    }
-                                    @if (FlowOS.Web.Scheduling.StudioConditionDetailText.Where(item) is { } where)
-                                    {
-                                        <span class="sh-cond-where">@where</span>
-                                    }
-                                    @if (item.IsOwn && group.Key != "own")
-                                    {
-                                        <span class="sh-cond-own">@Conditions["Conditions.Own"]</span>
-                                    }
-                                </li>
-                            }
-                        </ul>
-                        @if (group.Missing.Count > 0)
-                        {
-                            <p class="sh-cond-missing">@string.Format(Conditions["Conditions.Missing"].Value, string.Join(", ", group.Missing))</p>
-                        }
-                    </div>
-                }
+                @ConditionGroups(conditions)
             </section>
         }
 
@@ -451,12 +312,17 @@ else
         {
             <StudioConditionsSheet Home="_home" Slug="@Slug" Open="@(Sheet == CondSheet)" />
         }
+        @if (_home.HasHallsSheet)
+        {
+            <StudioHallsSheet Home="_home" Slug="@Slug" Open="@(Sheet == HallsSheet)" />
+        }
         @if (HasTeachersSheet)
         {
             <StudioTeachersSheet Home="_home" Slug="@Slug" Open="@(Sheet == TeachersSheet)" All="@(All == "1")" />
         }
     </div>
 }
+
 
 @code {
     private string? ConditionDetail(StudioPublicConditionItem item) =>
@@ -470,6 +336,7 @@ else
     private const string SchedSheet = "sched";
     private const string PlansSheet = "plans";
     private const string CondSheet = "cond";
+    private const string HallsSheet = "halls";
     private const string TeachersSheet = "teachers";
     [SupplyParameterFromQuery(Name = "sheet")] public string? Sheet { get; set; }
     [SupplyParameterFromQuery(Name = "day")] public string? Day { get; set; }
@@ -518,8 +385,7 @@ else
         }
     }
 
-    // D19-S2 — Розклад · Абонементи · Умови · Зали · Викладачі, each only when its section exists. «Зали» has no read model
-    // here yet; a tile that leads nowhere is worse than none. Розклад counts the next seven studio days.
+    // D19-S2 — Розклад · Абонементи · Умови · Зали · Викладачі, each only when its section exists. Розклад counts the next seven studio days.
     private IReadOnlyList<PublicHeroSection> HeroSections
     {
         get
@@ -536,6 +402,8 @@ else
                 sections.Add(new($"/s/{Slug}?sheet={PlansSheet}", Localizer["StudioHome.PlansHeading"], "calendar", _home.Plans.Count));
             if (_home.HasConditionsSheet)
                 sections.Add(new($"/s/{Slug}?sheet={CondSheet}", Conditions["Conditions.Heading"], "calendar", Glyph: "i"));
+            if (_home.HasHallsSheet)
+                sections.Add(new($"/s/{Slug}?sheet={HallsSheet}", Localizer["StudioHome.HallsHeading"], "calendar", _home.HallsOrEmpty.Count));
             var teachers = _home.Teachers.Count + _home.RentingTeachersOrEmpty.Count;
             if (HasTeachersSheet)
                 sections.Add(new($"/s/{Slug}?sheet={TeachersSheet}", Localizer["StudioHome.TeachersHeading"], "calendar", ListedTeachers));
@@ -744,4 +612,174 @@ else
     private string TrialSummary(TrialClassPolicyResult trial) => trial.Mode == TrialPricingMode.Discounted
         ? Localizer["StudioClasses.TrialOfferDiscountedPrice", PublicPriceDisplay.Format(trial.DiscountedPriceKopecks!.Value)].Value
         : Localizer["StudioClasses.TrialOfferFree"].Value;
+
+    // #7570 / D36-S1 — the desktop frame's tabs, only of the built sections: Про простір · Розклад · Абонементи · Викладачі · Сторінки.
+    private const string AboutTab = "about";
+    private const string SchedTab = "sched";
+    private const string PlansTab = "plans";
+    private const string TeachersTab = "teachers";
+    private const string PagesTab = "pages";
+    [SupplyParameterFromQuery(Name = "tab")] public string? Tab { get; set; }
+
+    // «Про простір» holds what the place says about itself: its sentence, photographs, map and phone, accounts, and what it has.
+    private bool HasAboutTab => _home is not null
+        && (!string.IsNullOrWhiteSpace(_home.About) || _home.GalleryImagesOrEmpty.Count > 0 || _home.SocialLinksOrEmpty.Count > 0
+            || !string.IsNullOrWhiteSpace(_home.GoogleBusinessProfileUrl) || !string.IsNullOrWhiteSpace(_home.Telephone) || _home.Conditions is not null);
+
+    private int DeskTeacherCount => _home is null ? 0 : _home.Teachers.Count + _home.RentingTeachersOrEmpty.Count;
+
+    private IReadOnlyList<string> DeskTabIds
+    {
+        get
+        {
+            var ids = new List<string>(5);
+            if (HasAboutTab) ids.Add(AboutTab);
+            ids.Add(SchedTab);
+            if (_home!.Plans.Count > 0) ids.Add(PlansTab);
+            if (DeskTeacherCount > 0) ids.Add(TeachersTab);
+            if (_pages.Count > 0) ids.Add(PagesTab);
+            return ids;
+        }
+    }
+
+    // The requested tab when the page has it; the schedule otherwise — a link to a section this studio does not have lands on the front door.
+    private string SelectedTab => Tab is not null && DeskTabIds.Contains(Tab) ? Tab : SchedTab;
+
+    private IReadOnlyList<PublicDeskTab> DeskTabs
+    {
+        get
+        {
+            var weekEnd = StudioTime.Today.AddDays(StudioScheduleDays.DaysInStrip);
+            var thisWeek = _home!.UpcomingSlots.Count(slot => StudioTime.ToDisplay(slot.StartUtc).Date < weekEnd);
+            return DeskTabIds.Select(id => id switch
+            {
+                AboutTab => DeskTab(id, Localizer["StudioHome.AboutHeading"], null),
+                SchedTab => DeskTab(id, Localizer["StudioHome.ScheduleHeading"], thisWeek),
+                PlansTab => DeskTab(id, Localizer["StudioHome.PlansHeading"], _home.Plans.Count),
+                TeachersTab => DeskTab(id, Localizer["StudioHome.TeachersHeading"], DeskTeacherCount),
+                _ => DeskTab(id, Localizer["StudioHome.PagesHeading"], _pages.Count),
+            }).ToList();
+        }
+    }
+
+    private PublicDeskTab DeskTab(string id, string label, int? count) => new($"/s/{Slug}?tab={id}", label, count, id == SelectedTab);
+
+    // The pill books the nearest class; with booking not yet open it is a look, with nothing coming up it leads to the whole list.
+    private string? DeskBookHref => _home is { IsBookingOpen: true, UpcomingSlots: [var next, ..] } ? $"/s/{Slug}/book/{next.Id}" : null;
+
+
+    private RenderFragment PlansList =>
+        @<text>
+            <ul class="pub-fd-list">
+                @foreach (var plan in _home!.Plans)
+                {
+                    @* #3745 — gated exactly like the Розклад rows above: while booking is not yet open,
+                       a plan's validity window would start on the day it opened rather than the day it
+                       was paid for (MembershipGrantOnSettlementHandler anchors to payment day), so the
+                       row stays informational — terms and price, no «Придбати», not a link. *@
+                    @if (_home!.IsBookingOpen)
+                    {
+                        <li class="pub-fd-item">
+                            <a class="pub-fd-row" href="/s/@Slug/buy/@plan.Id">
+                                <span class="pub-fd-title">@plan.Name</span>
+                                <span class="pub-fd-when">@PlanTerms(plan)</span>
+                                <span class="pub-fd-seats">
+                                    @PublicPriceDisplay.Format(plan.PriceKopecks)<br />
+                                    <span class="sh-plan-buy">@Localizer["StudioHome.PlanBuy"]</span>
+                                </span>
+                            </a>
+                        </li>
+                    }
+                    else
+                    {
+                        <li class="pub-fd-item">
+                            <span class="pub-fd-row pub-fd-row--inert">
+                                <span class="pub-fd-title">@plan.Name</span>
+                                <span class="pub-fd-when">@PlanTerms(plan)</span>
+                                <span class="pub-fd-seats">@PublicPriceDisplay.Format(plan.PriceKopecks)</span>
+                            </span>
+                        </li>
+                    }
+                }
+            </ul>
+        </text>;
+
+    private RenderFragment TeachersList =>
+        @<text>
+        @if (_home!.Teachers.Count == 0 && _home!.RentingTeachersOrEmpty.Count == 0)
+        {
+            <p class="sh-empty">@Localizer["StudioHome.TeachersEmpty"]</p>
+        }
+        else
+        {
+            @* #6824 — fixed-height window (component-canon §6e). *@
+            <div class="sh-window" role="region" tabindex="0" aria-label="@Localizer["StudioHome.TeachersHeading"]">
+            <ul class="sh-teachers">
+                @foreach (var teacher in _home!.Teachers)
+                {
+                    @TeacherRow(teacher, rentsHall: false)
+                }
+                @foreach (var renter in _home!.RentingTeachersOrEmpty)
+                {
+                    @TeacherRow(renter, rentsHall: true)
+                }
+            </ul>
+            </div>
+        }
+        </text>;
+
+    private RenderFragment PagesList =>
+        @<text>
+            <ul class="sh-pages">
+                @* The loop variable is NOT called `page`: inside an interpolated href the Razor
+                   parser reads `{page.Slug}` as the `@page` directive and fails the build. *@
+                @foreach (var link in _pages)
+                {
+                    <li>
+                        @* The chevron is the affordance, not decoration: without it the row reads as
+                           plain text beside the unlinked teacher rows above it, which is exactly what
+                           a first render showed. The mockup draws it. *@
+                        <a class="sh-page" href="@link.Href">
+                            <span class="sh-page-title">@link.Title</span>
+                            <span class="sh-page-chevron" aria-hidden="true">›</span>
+                        </a>
+                    </li>
+                }
+            </ul>
+        </text>;
+
+    private RenderFragment ConditionGroups(StudioPublicConditions conditions) =>
+        @<text>
+            @foreach (var group in conditions.Groups)
+            {
+                <div class="sh-cond-group">
+                    <h3 class="sh-cond-group-title">@(group.Key == "own" ? Conditions["Conditions.OwnGroup"].Value : group.Name)</h3>
+                    <ul class="sh-cond-pills">
+                        @foreach (var item in group.Items)
+                        {
+                            <li class="sh-cond-pill @(item.IsOwn ? "sh-cond-pill--own" : "")">
+                                <span>@item.Name</span>
+                                @if (ConditionDetail(item) is { } detail)
+                                {
+                                    <span class="sh-cond-detail">· @detail</span>
+                                }
+                                @if (FlowOS.Web.Scheduling.StudioConditionDetailText.Where(item) is { } where)
+                                {
+                                    <span class="sh-cond-where">@where</span>
+                                }
+                                @if (item.IsOwn && group.Key != "own")
+                                {
+                                    <span class="sh-cond-own">@Conditions["Conditions.Own"]</span>
+                                }
+                            </li>
+                        }
+                    </ul>
+                    @if (group.Missing.Count > 0)
+                    {
+                        <p class="sh-cond-missing">@string.Format(Conditions["Conditions.Missing"].Value, string.Join(", ", group.Missing))</p>
+                    }
+                </div>
+            }
+        </text>;
+
 }

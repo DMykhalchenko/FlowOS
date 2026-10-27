@@ -1,10 +1,10 @@
 @* SPDX-License-Identifier: Apache-2.0 *@
 @* FlowCard — event feed-item card, TRC-FEED-VOCAB-001.
-   Avatar: FlowAvatar (48px, discipline-element ring).
+   Avatar: FlowAvatar (34px, ListRow board). No nebula, no chevron, one flat line (#8757).
    Left column (Smith 2026-07-09): studio (context) · teacher (essence) · practice name (detail).
    Right column: time · occupancy (capacity) · booking state as a text label.
    Action: the WHOLE row opens the detail (Smith 2026-07-09) — hover/focus/press respond on the whole
-   item, not just the chevron (a decorative affordance). Non-interactive (an article) with no handler. *@
+   item (there is no chevron, #8757). Non-interactive (an article) with no handler. *@
 @using FlowOS.Web.Profile
 @inject IStringLocalizer<PublicResource> Localizer
 @inject FlowOS.Web.Scheduling.StudioTime StudioTime
@@ -23,15 +23,10 @@ else
      aria-label="@(_clickable ? $"{Localizer["Feed.OpenDetail"].Value} {_essence}" : null)"
      @onclick="HandleOpen"
      @onkeydown="HandleKey">
-    <div class="fc-nebula" aria-hidden="true">
-        @* #6139 — the ambient field shares the row's OWN accent (component-canon §6, "the row's ambient
-           field" section): one discipline per row, the event's, same as fc-card--<element>. *@
-        <FlowAvatar Ambient="true" AmbientStretch="true" FirstLetter="@_initial" Disciplines="@_disciplines" />
-    </div>
     <div class="fc-avatar">
         @* The avatar's own nebula is the PERSON's accumulated light (avatar-nebula-ring.md), never the
            event's — a different subject from the row accent above and must not share its dictionary. *@
-        <FlowAvatar FirstLetter="@_initial" Disciplines="@_avatarDisciplines" ImageSrc="@_photoUrl" Size="48" />
+        <FlowAvatar FirstLetter="@_initial" Disciplines="@_avatarDisciplines" ImageSrc="@_photoUrl" Size="34" />
     </div>
     <div class="fc-body">
         @* Person-focus (#2097, layout Smith 2026-07-09): left column stacks studio (context) →
@@ -201,16 +196,6 @@ else
             </span>
         }
     </div>
-    @* The chevron is the row's "this opens something" affordance, so it must not appear on a row that
-       opens nothing. Rendering it unconditionally was invisible while every consumer supplied an OnOpen;
-       the first read-only cell («Досягнення», #2506) exposed it — a row that advertises a drill-in and
-       does nothing when tapped is a lie, and the one users report as "the app froze". *@
-    @if (_clickable)
-    {
-        <span class="fc-open" aria-hidden="true">
-            <FlowIcon Name="chevron-right" Size="20" />
-        </span>
-    }
 </div>
 }
 
@@ -251,7 +236,6 @@ else
     private bool _hasPractice;
     private string _essence = string.Empty;
     private string? _photoUrl;
-    private IReadOnlyDictionary<string, double> _disciplines = new Dictionary<string, double>();
     private IReadOnlyDictionary<string, double> _avatarDisciplines = new Dictionary<string, double>();
     private string _elementClass = "fc-card--default";
     private string _avElement = "neutral";
@@ -357,9 +341,6 @@ else
         var element = Item.HasDiscipline
             ? Item.AccentElement?.ToLowerInvariant() ?? DeriveElement(_essence + Item.Title + Item.StudioName)
             : null;
-        _disciplines  = element is null
-            ? new Dictionary<string, double>()
-            : new Dictionary<string, double> { [element] = 1.0 };
         _elementClass = element is null ? "fc-card--default" : $"fc-card--{element}";
         _avElement    = element ?? "neutral";
 
@@ -370,9 +351,7 @@ else
         var avatarElement = Item.InstructorElement?.ToLowerInvariant() ?? element;
         _avatarDisciplines = avatarElement is null
             ? new Dictionary<string, double>()
-            : avatarElement == element
-                ? _disciplines
-                : new Dictionary<string, double> { [avatarElement] = 1.0 };
+            : new Dictionary<string, double> { [avatarElement] = 1.0 };
 
         if (Item.HasTime)
         {

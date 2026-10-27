@@ -1,0 +1,68 @@
+@* SPDX-License-Identifier: Apache-2.0 *@
+@using System.Globalization
+@using FlowOS.Modules.Leasing.Domain.Rentals
+@using FlowOS.Web.Leasing
+@using FlowOS.Web.Localization
+@using FlowOS.Web.Scheduling
+@inject IStringLocalizer<PublicResource> Localizer
+
+@* #8485 — the «Зали в оренду» sheet over the phone front door (board SpaceHalls), inside the shared StudioSheetFrame: a row per
+   hall offered for rent — a photo, its name, «N місць · вечір 400 ₴» and the hour price as the tinted pill that leads to renting
+   it (an anonymous visitor is asked to sign in first) — then the terms the board states once for the sheet, «Підтвердження» and
+   «Безкоштовне скасування». A hall carries its own terms; the board draws one line each, so the line appears only when every
+   hall says the same thing and is left out when they differ (no board draws a per-hall line). The line beside the space name is the board's «без комісії платформи»: the platform takes no percent (DEC-224, DEC-307 Q2),
+   the bank's commission stays the provider's. *@
+
+<StudioSheetFrame Id="halls" Open="Open" Home="Home" Slug="@Slug" Title="@Localizer["StudioHalls.Title"]" Low="true" SpaceNote="@Localizer["StudioHalls.NoCommission"]">
+    <ul class="shh-list">
+        @foreach (var hall in Home.HallsOrEmpty)
+        {
+            <li class="shh-row" @key="hall.HallId">
+                @if (hall.PhotoUrl is { } photo)
+                {
+                    <img class="shh-photo" src="@photo" alt="" loading="lazy" decoding="async" />
+                }
+                else
+                {
+                    <span class="shh-photo shh-photo--none" aria-hidden="true"></span>
+                }
+                <span class="shh-what">
+                    <span class="shh-name">@hall.Name</span>
+                    <span class="shh-sub">@Sub(hall)</span>
+                </span>
+                <a class="shh-price" href="@RentHref">@FoundHallText.HourPrice(hall.HourPriceKopecks, Localizer["StudioHalls.PerHour"].Value, CultureInfo.CurrentCulture)</a>
+            </li>
+        }
+    </ul>
+    @if (SharedConfirmation is { } confirmation)
+    {
+        <p class="shh-term">
+            <span class="shh-term-name">@Localizer["StudioHalls.Confirmation"]</span>
+            <span class="shh-term-value">@(confirmation == ConfirmationMode.Auto ? Localizer["StudioHalls.ConfirmAuto"] : Localizer["StudioHalls.ConfirmManual"])</span>
+        </p>
+    }
+    @if (SharedFreeCancelHours is { } hours)
+    {
+        <p class="shh-term">
+            <span class="shh-term-name">@Localizer["StudioHalls.FreeCancel"]</span>
+            <span class="shh-term-value">@Localizer["StudioHalls.FreeCancelHours", hours]</span>
+        </p>
+    }
+</StudioSheetFrame>
+
+@code {
+    [Parameter, EditorRequired] public StudioPublicHome Home { get; set; } = default!;
+    [Parameter, EditorRequired] public string Slug { get; set; } = string.Empty;
+    [Parameter] public bool Open { get; set; }
+
+    // The page is [Authorize]: an anonymous visitor is sent to sign in and back, a signed-in one lands on it.
+    private const string RentHref = "/practitioner/find-hall";
+
+    private string Sub(StudioPublicHall hall)
+        => $"{Localizer["StudioHalls.Seats", hall.Seats]} · {Localizer["StudioHalls.Evening", FoundHallText.Sum(hall.EveningPriceKopecks, CultureInfo.CurrentCulture)]}";
+
+    private ConfirmationMode? SharedConfirmation => Home.HallsOrEmpty.Select(h => h.Confirmation).Distinct().ToList() is [var one] ? one : null;
+
+    // A window of 0 hours is no free cancellation: nothing to state.
+    private int? SharedFreeCancelHours => Home.HallsOrEmpty.Select(h => h.FreeCancelHours).Distinct().ToList() is [var one and > 0] ? one : null;
+}

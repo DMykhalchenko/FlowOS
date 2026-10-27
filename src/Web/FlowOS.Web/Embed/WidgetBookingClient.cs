@@ -238,6 +238,14 @@ public sealed class WidgetBookingClient : IWidgetBookingClient
             if (terms.Path == WidgetBookingPath.HandOff)
                 return WidgetBookingResult.Refused(HandOffRequired);
 
+            // #7480 — a practitioner's class in this studio's hall is not the studio's to book into: the frame would mint the studio a CRM
+            // client for it. It carries no settlement the frame can state either (the studio is not who is paid), so it is handed to the
+            // booking page, which books it by the practitioner's route.
+            var ownedSlot = await services.GetRequiredService<IScheduleSlotRepository>()
+                .FindAsync(new ScheduleSlotId(slotId), slot.TenantId, cancellationToken).ConfigureAwait(false);
+            if (ownedSlot is not null && services.GetRequiredService<ActorSlotBooker>().CanBook(ownedSlot))
+                return WidgetBookingResult.Refused(HandOffRequired);
+
             var users = services.GetRequiredService<UserManager<FlowOSUser>>();
             var keyed = await users.FindByNameAsync(proof.Phone).ConfigureAwait(false);
 

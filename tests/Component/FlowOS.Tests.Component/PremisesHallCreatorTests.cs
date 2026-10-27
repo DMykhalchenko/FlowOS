@@ -146,7 +146,8 @@ public sealed class PremisesHallCreatorTests : IDisposable
         Assert.Equal("platform.quota_exceeded.rentable_halls", result.Code);
         Assert.NotNull(result.HallId);
         Assert.Contains(result.HallId!.Value, _halls);
-        Assert.Null(await Terms().GetAsync(Studio, result.HallId, CancellationToken.None));
+        // DEC-381 — the studio's row was written first (the rules, once, not for rent), so the hall resolves to it: a hall without rent.
+        Assert.False((await Terms().GetAsync(Studio, result.HallId, CancellationToken.None))?.IsRentable ?? false);
         Assert.Equal(1, await RentableRowsAsync());
     }
 
@@ -189,6 +190,58 @@ public sealed class PremisesHallCreatorTests : IDisposable
         Assert.True(saved!.IsOwnRow);
         Assert.True(saved.IsRentable);
         Assert.Equal(30_000, saved.HourPriceKopecks);
+    }
+
+    private async Task<IReadOnlyList<(Guid? Hall, bool Rentable, long Hour, string Confirmation)>> RowsAsync()
+    {
+        await using var scope = _services.CreateAsyncScope();
+        var rows = await scope.ServiceProvider.GetRequiredService<LeasingDbContext>().RentalTerms.Where(t => t.TenantId == Studio).ToListAsync();
+        return [.. rows.Select(t => (t.HallId, t.IsRentable, t.HourPriceKopecks, t.Confirmation.ToString()))];
+    }
+
+    // DEC-381 — a studio with no row of its own gets one from the form: its rules and prices, NOT for rent (a rentable one would turn on every hall without a row). The hall that is for rent gets its own.
+    [Fact]
+    public async Task TheFirstRentableHall_MakesTheStudiosRowAndItsOwn()
+    {
+        _limit = null;
+
+        var result = await CreateAsync(Form(confirmation: "Auto"));
+
+        var rows = await RowsAsync();
+        Assert.Equal(2, rows.Count);
+        Assert.Contains(rows, r => r.Hall is null && !r.Rentable && r.Confirmation == "Auto" && r.Hour == 30_000);
+        Assert.Contains(rows, r => r.Hall == result.HallId && r.Rentable && r.Hour == 30_000);
+    }
+
+    // The rules are the studio's: a second hall's form carries other rules, and they are not written over the studio's — only the hall's price and rentability are its own.
+    [Fact]
+    public async Task ASecondHall_DoesNotOverwriteTheStudiosRules_OnlyItsPrice()
+    {
+        _limit = null;
+        await CreateAsync(Form(confirmation: "Manual"), "Світло");
+
+        var second = await CreateAsync(Form(confirmation: "Auto", hour: 45_000), "Камерний");
+
+        var rows = await RowsAsync();
+        Assert.Equal(3, rows.Count);
+        Assert.Equal("Manual", rows.Single(r => r.Hall is null).Confirmation);
+        var applied = await Terms().GetAsync(Studio, second.HallId, CancellationToken.None);
+        Assert.Equal(45_000, applied!.HourPriceKopecks);
+        Assert.Equal("Manual", applied.Confirmation);
+    }
+
+    // A hall made without rent under a studio that is not for rent follows the studio's row: it needs no row of its own.
+    [Fact]
+    public async Task AHallWithoutRent_UnderAStudioThatIsNotForRent_GetsNoRowOfItsOwn()
+    {
+        _limit = null;
+        await CreateAsync(Form(), "Світло");
+
+        var result = await CreateAsync(Form(rentable: false), "Камерний");
+
+        Assert.Equal(PremisesHallOutcome.Created, result.Outcome);
+        Assert.Equal(2, (await RowsAsync()).Count);
+        Assert.DoesNotContain(await RowsAsync(), r => r.Hall == result.HallId);
     }
 
     [Fact]

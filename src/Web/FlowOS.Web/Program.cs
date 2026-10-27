@@ -336,9 +336,17 @@ builder.Services.AddRazorComponents()
     // a live server: every test passed and every screenshot showed a correct editor.
     // Sized for the control's own 5 MB MaxBytes — base64 costs 4/3 — and guarded by
     // CropInteropMessageSizeTests so the two limits cannot drift apart again.
-    .AddHubOptions(options => options.MaximumReceiveMessageSize = 8 * 1024 * 1024);
+    .AddHubOptions(options =>
+    {
+        options.MaximumReceiveMessageSize = 8 * 1024 * 1024;
+        // #7540 / DEC-296 — a suspended space's user may look, not act: see SuspendedCircuitHubFilter.
+        Microsoft.AspNetCore.SignalR.HubOptionsExtensions.AddFilter<FlowOS.Web.Circuits.SuspendedCircuitHubFilter>(options);
+    });
+builder.Services.AddMemoryCache();
+builder.Services.AddSingleton<FlowOS.Web.Circuits.SuspendedCircuitHubFilter>();
 builder.Services.AddCascadingAuthenticationState();
 builder.Services.AddAuthorization(FlowOSAuthorizationPolicies.Configure);
+builder.Services.AddScoped<ISuspendedSpaceClient, SuspendedSpaceClient>();
 builder.Services.AddScoped<IClientPermissionCheck, ClientPermissionCheck>();
 builder.Services.AddScoped<IPlatformAdminGate, PlatformAdminGate>();
 builder.Services.AddScoped<IPlatformRoleGate, PlatformRoleGate>();
@@ -375,6 +383,9 @@ builder.Services.AddScoped<FlowOS.Web.Booking.IClassRosterClient, FlowOS.Web.Boo
 builder.Services.AddScoped<IRescheduleClient, RescheduleClient>();
 builder.Services.AddScoped<ICrmAdminClient, CrmAdminClient>();
 builder.Services.AddScoped<IClientVisitsClient, ClientVisitsClient>();
+builder.Services.AddScoped<IClientCardFactsClient, ClientCardFactsClient>();
+builder.Services.AddScoped<IClientMembershipsClient, ClientMembershipsClient>();
+builder.Services.AddScoped<IClientAwaitingPaymentClient, ClientAwaitingPaymentClient>();
 builder.Services.AddScoped<IScheduleAdminClient, ScheduleAdminClient>();
 builder.Services.AddScoped<IStudioInstructorClient, StudioInstructorClient>();
 builder.Services.AddScoped<IPublicScheduleClient, PublicScheduleClient>();
@@ -405,10 +416,10 @@ builder.Services.AddScoped<FlowOS.Web.Booking.ILinkedClientCommandLookup, FlowOS
 builder.Services.AddScoped<FlowOS.Web.Scheduling.IEventDetailClient, FlowOS.Web.Scheduling.EventDetailClient>();
 // #6523 Part 3 — the Blazor-Server-side counterpart of VenuelessBookingEndpoints.cs's own minimal-API route.
 builder.Services.AddScoped<FlowOS.Web.Booking.IVenuelessBookingClient, FlowOS.Web.Booking.VenuelessBookingClient>();
+builder.Services.AddScoped<FlowOS.Web.Booking.ActorSlotBooker>();
 // #6336 — the checkout step for the Telegram bot and the public JSON booking API.
 builder.Services.AddScoped<FlowOS.Web.Payments.SelfServiceBookingCheckout>();
 builder.Services.AddScoped<IMembershipAdminClient, MembershipAdminClient>();
-builder.Services.AddScoped<IStudentMembershipClient, StudentMembershipClient>();
 // #3741 — the storefront membership-purchase surface (/s/{Slug}/buy/{PlanId}). Composes Platform, Memberships,
 // CRM and Payments for one page; every operation runs in its own child scope (ADR-0014).
 builder.Services.AddScoped<IMembershipPurchaseClient, MembershipPurchaseClient>();
@@ -420,9 +431,11 @@ builder.Services.AddScoped<FlowOS.Web.Student.IStudentClient, FlowOS.Web.Student
 builder.Services.AddScoped<FlowOS.Web.Student.IAccountContactClient, FlowOS.Web.Student.AccountContactClient>();
 builder.Services.AddScoped<FlowOS.Web.Student.ITrustReflectionClient, FlowOS.Web.Student.TrustReflectionClient>();
 builder.Services.AddScoped<IPractitionerClient, PractitionerClient>();
+builder.Services.AddScoped<ITeacherActivationClient, TeacherActivationClient>();
 builder.Services.AddScoped<IPractitionerBookingPolicyClient, PractitionerBookingPolicyClient>();
 builder.Services.AddScoped<FlowOS.Web.Scheduling.IClassDefaultsClient, FlowOS.Web.Scheduling.ClassDefaultsClient>();
 builder.Services.AddScoped<FlowOS.Web.Scheduling.IOnlineWeekQuotaClient, FlowOS.Web.Scheduling.OnlineWeekQuotaClient>();
+builder.Services.AddScoped<FlowOS.Web.Scheduling.EventWizardSession>();
 builder.Services.AddScoped<FlowOS.Web.Profile.IPersonAvatarClient, FlowOS.Web.Profile.PersonAvatarClient>();
 builder.Services.AddScoped<FlowOS.Web.Profile.IProfileHeroClient, FlowOS.Web.Profile.ProfileHeroClient>();
 builder.Services.AddScoped<FlowOS.Web.Profile.IPastClassClient, FlowOS.Web.Profile.PastClassClient>();
@@ -462,6 +475,7 @@ builder.Services.AddSingleton<FlowOS.Web.Leasing.IRentHallClient, FlowOS.Web.Lea
 builder.Services.AddSingleton<FlowOS.Web.Leasing.ISpaceHallsClient, FlowOS.Web.Leasing.SpaceHallsClient>();
 // #7337 — Leasing asks whether a hall's window is free of the studio's own classes; Scheduling answers (Web composes both).
 builder.Services.AddScoped<FlowOS.Modules.Leasing.Application.Queries.IHallWindowAvailability, FlowOS.Web.Leasing.HallWindowAvailability>();
+builder.Services.AddScoped<FlowOS.Modules.Scheduling.Application.Queries.IHallRentalClosure, FlowOS.Web.Leasing.HallRentalClosure>();
 builder.Services.AddScoped<IPractitionerScheduleClient, PractitionerScheduleClient>();
 builder.Services.AddScoped<IAttendanceAdminClient, AttendanceAdminClient>();
 // #6362 — add a person to a class by their phone + a code they say aloud (canon: EventDetail → Adding a person by phone).
@@ -872,6 +886,8 @@ builder.Services.AddScoped<IOutboxEventHandler, FlowOS.Web.Leasing.RentChargeOnH
 builder.Services.AddScoped<IOutboxEventHandler, FlowOS.Web.Booking.ReleaseSeatOnPaymentExpiryHandler>();
 // #6591 — a cancelled class cancels its bookings, which is what fires the refund and the participant notice.
 builder.Services.AddScoped<IOutboxEventHandler, FlowOS.Web.Booking.CancelBookingsOnClassCancelledHandler>();
+// #8668 — and its queue closes, so the expiry sweep never re-offers a seat of a class that will not happen.
+builder.Services.AddScoped<IOutboxEventHandler, FlowOS.Web.Booking.CloseWaitlistOnClassCancelledHandler>();
 // #7369 (DEC-233) — a participant who opened an online class through FlowOS has self-attested their presence.
 builder.Services.AddScoped<IOutboxEventHandler, FlowOS.Web.Attendance.SelfAttestOnOnlineJoinedHandler>();
 // #3832 — the timeout was only one of the ways an attempt ends with no money. A REFUSED card raised its own

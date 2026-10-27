@@ -50,7 +50,7 @@ Control when booking cancellation is allowed and how outcomes propagate.
 
 ### Decision Rules
 - allow cancellation within configured window
-- deny cancellation past cutoff unless privileged override policy applies
+- deny cancellation past cutoff unless privileged override policy applies; DEC-274 item 2 (#7474): the participant's own cancellation past the cutoff is allowed until the class begins, without a refund
 - on successful cancellation: release slot capacity and evaluate waitlist promotion
 
 ### Typical Error Code
@@ -120,7 +120,6 @@ Activate membership only after valid financial/operational preconditions.
 
 ### Typical Error Codes
 - `payment.not_confirmed`
-- `membership.invalid_state_transition`
 
 ---
 

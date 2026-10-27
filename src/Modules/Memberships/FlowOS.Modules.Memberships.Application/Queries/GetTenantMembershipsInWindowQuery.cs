@@ -7,7 +7,8 @@ namespace FlowOS.Modules.Memberships.Application.Queries;
 // validity ENDS in [From, To], any status. The domain hands the cell its axis — ValidUntil is a real
 // instant, so "what is running out, and when" is a projection, not an invention. Status is not filtered:
 // it places the row (still-valid above «зараз», expired below), it does not select which rows exist.
-public sealed record GetTenantMembershipsInWindowQuery(TenantId TenantId, DateTimeOffset From, DateTimeOffset To);
+// StudioToday (#8655): whether a row is past its term is answered for the studio's day, not read from Status.
+public sealed record GetTenantMembershipsInWindowQuery(TenantId TenantId, DateTimeOffset From, DateTimeOffset To, DateOnly StudioToday);
 
 public sealed class GetTenantMembershipsInWindowQueryHandler
 {
@@ -22,6 +23,6 @@ public sealed class GetTenantMembershipsInWindowQueryHandler
             .GetExpiringInWindowAsync(query.TenantId, query.From, query.To, cancellationToken)
             .ConfigureAwait(false);
 
-        return memberships.Select(MembershipDto.From).ToList();
+        return memberships.Select(m => MembershipDto.From(m, query.StudioToday)).ToList();
     }
 }

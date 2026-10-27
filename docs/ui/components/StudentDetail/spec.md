@@ -19,10 +19,10 @@ FOCUS = **the person** (the student's name), matching `EventDetail`'s own hero e
 | Parameter | Type | Default | Purpose |
 |---|---|---|---|
 | `Student` | `NewStudentFeedItem` | — | **EditorRequired.** The full feed row (name, discipline, `EstablishedAt`, `ChannelOpen` — #6493). No fetch **for the hero and the two edge-fact rows**: the loaded item already carries everything they show. The teacher-history list below (#6547) is this component's own narrow exception to that — see *Content* and *Behaviour notes*. |
-| `IsWelcomed` | `bool` | `false` | Whether this student has already been greeted — decides whether the dock offers «Привітати». |
+| `IsWelcomed` | `bool` | `false` | Whether this student has already been greeted — decides whether the card offers «Привітати». |
 | `TeacherId` | `PlatformActorId` | — | **EditorRequired** (#4953). The acting teacher — `SeverTeacherEdgeCommand(TeacherId, StudentId)`'s other half. |
-| `OnGreet` | `EventCallback` | no-op | Raised by the dock's «Привітати» key; the feed marks the student welcomed. |
-| `OnSever` | `EventCallback` | no-op | Raised by the dock's «Прибрати» key **after** the component's own `ITeacherStudentEdgeClient.SeverAsync` call succeeds (#4953) — the feed removes the row and clears the selection. |
+| `OnGreet` | `EventCallback` | no-op | Raised by the «Привітати» row; the feed marks the student welcomed. |
+| `OnSever` | `EventCallback` | no-op | Raised by the «Прибрати» row **after** the component's own `ITeacherStudentEdgeClient.SeverAsync` call succeeds (#4953) — the feed removes the row and clears the selection. |
 | `OnClose` | `EventCallback` | no-op | Raised by the dock's «Назад» key; the feed clears its selection. |
 
 Actions are **not** parameters — they morph the nav-dock via `ShellDockState` (`Enter()` when the selected student changes, `Exit()` on dispose).
@@ -50,11 +50,10 @@ No loading or error state for the **hero** — the item is fully known from the 
 
 | State | Dock |
 |---|---|
-| Not yet greeted | «Назад» + **«Привітати»** (`check`, primary) + **«Записати на план»** (`content`; only while `ChannelOpen`, #6592) + **«Прибрати»** (`remove`, danger) |
-| Already greeted (opened from the welcomed-history bucket) | «Назад» + **«Записати на план»** (only while `ChannelOpen`, #6592) + **«Прибрати»** (`remove`, danger) |
+| Base view (#8251, board `StudentCard`) | «Назад» + **«Записати на план»** (`content`; only while `ChannelOpen`, #6592) — the board's «Назад · Записати», nothing behind «Ще». **«Привітати»** (only while not yet greeted) and **«Прибрати»** are **rows of the card** under «Заняття разом», «Прибрати» last below a hairline, in the danger ink; it only opens its confirmation step |
 | Enrol step open (#6592) | «Назад» (to the base view, not a close) + **«Записати»** (`check`, primary; disabled until a plan is chosen and while in flight) |
 
-«Привітати» invokes `OnGreet` and then `OnClose` — greeting is terminal for this sheet, so it hands straight back to the feed. A key never acts on state that no longer applies: the greet key is **absent**, not disabled, once the student is welcomed.
+«Привітати» invokes `OnGreet` and then `OnClose` — greeting is terminal for this sheet, so it hands straight back to the feed. An action never acts on state that no longer applies: the greet row is **absent**, not disabled, once the student is welcomed. **`нет доски: StudentCard · дії · StudentDetail.razor`** — the board draws neither «Привітати» nor «Прибрати»; the two rows follow the grammar of `StudentCardEdit` (the rare destructive action as the last row) until the owner draws them.
 
 **«Прибрати» is offered in BOTH states, unlike «Привітати»** — `TeacherStudentEdge.Sever()` carries no refusal guard once the edge exists (and it always does here: the row is loaded from a real edge), so severing is not gated on welcome status. It never shares a glyph with the keys beside it (`check`/`back-arrow`) — a destructive key takes its own glyph (component-canon §6b), matching `EventDetail`'s «Скасувати» precedent.
 

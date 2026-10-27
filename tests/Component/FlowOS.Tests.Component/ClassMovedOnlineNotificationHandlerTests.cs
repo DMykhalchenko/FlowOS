@@ -47,7 +47,7 @@ public sealed class ClassMovedOnlineNotificationHandlerTests
             _studio, new BookingClientId(client.Id.Value), new BookingSlotId(slot.Id.Value),
             tenantSuspended: false, bookerIsSlotInstructor: false, slotStatusIsBookingOpen: true, slotStartUtc: Start, nowUtc: requestedAt);
         if (confirm)
-            booking.Confirm(remainingCapacity: 5, duplicateActiveBooking: false);
+            booking.Confirm(remainingCapacity: 5, duplicateActiveBooking: false, new DateTimeOffset(2026, 1, 12, 9, 0, 0, TimeSpan.Zero));
         if (cancel)
             booking.Cancel(requestedAt.AddMinutes(1), Start, TimeSpan.Zero, "client_request");
         return booking;

@@ -1,11 +1,13 @@
 // SPDX-License-Identifier: Apache-2.0
 using FlowOS.BuildingBlocks.Domain.Platform;
 using FlowOS.BuildingBlocks.Domain.Tenancy;
+using FlowOS.BuildingBlocks.Infrastructure.Persistence;
 using FlowOS.Modules.Attendance.Application.Queries;
 using FlowOS.Modules.Attendance.Domain.ValueObjects;
 using FlowOS.Modules.Booking.Domain.Entities;
 using FlowOS.Web.Booking;
 using FlowOS.Web.CRM;
+using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Logging;
 
@@ -52,6 +54,7 @@ internal sealed class SealedVisitConsumptionAdapter : ISealedVisitConsumptionPor
     public async Task ConsumeAsync(
         TenantId tenantId,
         Guid slotId,
+        DateTimeOffset classEndedAt,
         IReadOnlyList<SealedPresence> present,
         CancellationToken cancellationToken)
     {
@@ -169,7 +172,17 @@ internal sealed class SealedVisitConsumptionAdapter : ISealedVisitConsumptionPor
         {
             try
             {
-                await consume.ConsumeVisitAsync(tenantId, membershipId, attendanceId, bookingId, cancellationToken).ConfigureAwait(false);
+                await consume.ConsumeVisitAsync(tenantId, membershipId, attendanceId, bookingId, classEndedAt, cancellationToken).ConfigureAwait(false);
+            }
+            // AUD-MEMB-008 — the unique index on (membership, attendance) refused a second draw: a concurrent or repeated
+            // draw already took this visit, so nothing is owed and nothing needs repair. Logging it as a failed draw sent a
+            // person to repair a class that had been charged.
+            catch (DbUpdateException ex) when (ex.IsUniqueViolation())
+            {
+                _logger.LogInformation(
+                    "Sealed occurrence for slot {SlotId}: the visit for attendance {AttendanceId} on membership {MembershipId} "
+                    + "was already drawn (unique-index duplicate); nothing to repair.",
+                    slotId, attendanceId, membershipId);
             }
             catch (Exception ex) when (ex is not OperationCanceledException)
             {

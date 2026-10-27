@@ -79,7 +79,8 @@ internal sealed class MembershipValidationAdapter : IMembershipValidationPort
     public async Task<bool> IsEligibleForPromotionAsync(TenantId tenantId, Guid clientId, CancellationToken cancellationToken)
     {
         var result = await _clientMemberships.HandleAsync(
-            new GetClientMembershipsQuery(tenantId, new MembershipClientId(clientId), PageRequest.Of(1, 100)),
+            new GetClientMembershipsQuery(
+                tenantId, new MembershipClientId(clientId), PageRequest.Of(1, 100), DateOnly.FromDateTime(_studioTime.Today)),
             cancellationToken).ConfigureAwait(false);
 
         // No membership at all — pay-per-class. `ValidateForBookingAsync` above returns TRUE for a null
@@ -89,9 +90,10 @@ internal sealed class MembershipValidationAdapter : IMembershipValidationPort
         if (result.Items.Count == 0)
             return true;
 
-        // They HAVE a membership. Now it must be Active — a Suspended or Expired one is exactly the case
-        // this check was written for: the membership lapsed while they waited, so the seat goes to the next
-        // person rather than to someone who cannot draw on it.
-        return result.Items.Any(m => m.Status == "Active");
+        // They HAVE a membership. Now one must be usable today — a Suspended one, or one past ValidUntil, is
+        // exactly the case this check was written for: the membership lapsed while they waited, so the seat
+        // goes to the next person rather than to someone who cannot draw on it. Expiry is derived from the
+        // date and never stored (#8655), so this asks the aggregate's IsValidOn, not Status.
+        return result.Items.Any(m => m.IsValidToday == true);
     }
 }

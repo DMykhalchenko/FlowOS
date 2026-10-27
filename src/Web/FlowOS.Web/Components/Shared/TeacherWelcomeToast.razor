@@ -1,0 +1,22 @@
+@* SPDX-License-Identifier: Apache-2.0 *@
+@* The toast after «Стати викладачем» (boards BecomeTeacherDone / DeskBecomeTeacherDone, #8497): «Тепер ви викладач. Ваша сторінка
+   flowos.in.ua/p/…» with «Відкрити». Renders nothing; it only puts the sentence into the shell's one toast. *@
+@using FlowOS.Web.Localization
+@inject NavigationManager Nav
+@inject ShellNotices Notices
+@inject IStringLocalizer<SharedResource> Localizer
+
+@code {
+    protected override void OnInitialized()
+    {
+        if (TeacherWelcome.SlugFrom(Nav) is not { } slug)
+            return;
+
+        var text = $"{Localizer["Activate.Sheet.Welcome"].Value} {Localizer["Activate.Sheet.YourPage"].Value} flowos.in.ua/p/{slug}";
+        Notices.ShowToast(text, Localizer["Activate.Sheet.Open"].Value, () =>
+        {
+            Nav.NavigateTo($"/p/{slug}");
+            return Task.CompletedTask;
+        });
+    }
+}

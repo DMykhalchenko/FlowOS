@@ -6,6 +6,7 @@ using FlowOS.BuildingBlocks.Infrastructure.Outbox;
 using FlowOS.BuildingBlocks.Infrastructure.Privacy;
 using FlowOS.Modules.Attendance.Infrastructure.Persistence;
 using FlowOS.Modules.Booking.Domain.Entities;
+using FlowOS.Modules.Booking.Domain.ValueObjects;
 using FlowOS.Modules.Booking.Infrastructure.Persistence;
 using FlowOS.Modules.CRM.Infrastructure.Persistence;
 using Microsoft.EntityFrameworkCore;
@@ -166,22 +167,21 @@ internal static class PersonalDataProjectionBackfillJob
         var actors = new HashSet<(Guid Tenant, Guid Client)>();
         var written = 0;
 
-        // #6546 — a venue-less booking (platform-actor subject, DEC-119/#5158) has no tenant and no
-        // CRM client, so both Booking.TenantId and Booking.ClientId throw for one by construction. This
-        // export is tenant-scoped by design (grouped by (Tenant, Client) below), and a venue-less
-        // booking simply doesn't fit that shape — filtered out here on the mapped, non-throwing
-        // TenantIdOrNull column, mirroring how OrderOnBookingConfirmedHandler/
-        // AddEventParticipantOnVenuelessBookingConfirmedHandler already split tenant-scoped vs
-        // venue-less handling for the same BookingConfirmed event. Filtering BEFORE the throwing
-        // properties are projected is load-bearing: the WHERE below excludes every venue-less row at
-        // the database level, so TenantId/ClientId are only ever evaluated on rows DEC-119's own
-        // invariant guarantees have both.
+        // #6546 — a venue-less booking (platform-actor subject, DEC-119/#5158) has no tenant, so Booking.TenantId
+        // throws for one by construction. The WHERE below excludes every such row at the database level, on the
+        // mapped, non-throwing TenantIdOrNull column, BEFORE any throwing property is projected.
+        //
+        // #7480 — a tenant-bearing row is no longer always a Client: a practitioner's class in a rented hall carries
+        // the hall's tenant AND the student's PlatformActor, and Booking.ClientId throws for it. So the projection
+        // reads the mapped SubjectKind/SubjectId, and the person is filed under the subject the live events use
+        // (BookingSubject.ToPersonalDataSubject) — an Actor, never a studio Client of a hall with no CRM record.
         var candidates = await booking.Bookings
             .Where(b => b.TenantIdOrNull != null)
             .Select(b => new
             {
-                b.TenantId,
-                ClientId = b.ClientId.Value,
+                TenantId = b.TenantIdOrNull!.Value,
+                b.SubjectKind,
+                b.SubjectId,
                 BookingId = b.Id.Value,
                 SlotId = b.SlotId.Value,
                 b.Status,
@@ -193,6 +193,9 @@ internal static class PersonalDataProjectionBackfillJob
             .ToListAsync(cancellationToken)
             .ConfigureAwait(false);
 
+        var knownActorBookings = await LoadKnownActorInstanceIdsAsync(outbox, section, "booking_id", cancellationToken)
+            .ConfigureAwait(false);
+
         foreach (var byTenant in candidates.GroupBy(b => b.TenantId))
         {
             var tenantId = byTenant.Key;
@@ -200,68 +203,70 @@ internal static class PersonalDataProjectionBackfillJob
                     outbox, PersonalDataSubjectKind.Client, tenantId, section, "booking_id", cancellationToken)
                 .ConfigureAwait(false);
 
-            foreach (var group in byTenant.GroupBy(b => b.ClientId))
+            foreach (var b in byTenant)
             {
-                var clientId = group.Key;
-                var known = knownByClient.TryGetValue(clientId, out var ids) ? ids : [];
+                var subject = new BookingSubject(b.SubjectKind, b.SubjectId).ToPersonalDataSubject(tenantId);
+                var known = subject.Kind == PersonalDataSubjectKind.Client
+                    ? knownByClient.TryGetValue(b.SubjectId, out var clientIds) ? clientIds : []
+                    : knownActorBookings.TryGetValue(b.SubjectId, out var actorIds) ? actorIds : [];
 
-                foreach (var b in group)
+                if (subject.Kind == PersonalDataSubjectKind.Client)
                 {
-                    actors.Add((tenantId.Value, clientId));
+                    actors.Add((tenantId.Value, b.SubjectId));
+                }
 
-                    if (known.Contains(b.BookingId))
-                    {
-                        continue;
-                    }
+                if (known.Contains(b.BookingId))
+                {
+                    continue;
+                }
 
-                    // The field SET per status mirrors the live event for that status exactly
-                    // (BookingCreated/BookingConfirmed/BookingCancelled), not a superset or a guess: a
-                    // Confirmed row carries is_trial (BookingConfirmed does, BookingCancelled never did),
-                    // a Cancelled row carries reason_code (BookingCancelled does, BookingConfirmed never
-                    // did) -- mixing the two would make a backfilled row look shaped differently from the
-                    // live rows around it for no reason the domain ever had.
-                    var described = new DescribedPersonalData();
-                    DateTimeOffset occurredAt;
+                // The field SET per status mirrors the live event for that status exactly
+                // (BookingCreated/BookingConfirmed/BookingCancelled), not a superset or a guess: a
+                // Confirmed row carries is_trial (BookingConfirmed does, BookingCancelled never did),
+                // a Cancelled row carries reason_code (BookingCancelled does, BookingConfirmed never
+                // did) -- mixing the two would make a backfilled row look shaped differently from the
+                // live rows around it for no reason the domain ever had.
+                var described = new DescribedPersonalData();
+                DateTimeOffset occurredAt;
 
-                    switch (b.Status)
-                    {
-                        case BookingStatus.Cancelled:
-                            occurredAt = b.CancelledAtUtc ?? b.RequestedAtUtc;
-                            described.About(PersonalDataSubject.Client(tenantId, clientId), section)
-                                .Field("booking_id", b.BookingId.ToString())
-                                .Field("slot_id", b.SlotId.ToString())
-                                .Field("status", "Cancelled")
-                                .Field("reason_code", b.CancellationReasonCode ?? "unknown")
-                                .Field("occurred_at", occurredAt);
-                            break;
-                        case BookingStatus.Confirmed:
-                            occurredAt = b.ConfirmedAtUtc ?? b.RequestedAtUtc;
-                            described.About(PersonalDataSubject.Client(tenantId, clientId), section)
-                                .Field("booking_id", b.BookingId.ToString())
-                                .Field("slot_id", b.SlotId.ToString())
-                                .Field("status", "Confirmed")
-                                // The trial FLAG is on the aggregate (IsTrial); we do not read it here
-                                // because Confirmed is the same field shape BookingConfirmed writes and
-                                // that event never carried is_trial as a top-level field on this section
-                                // either -- see BackfillTrialsAsync for the trial claim, in its own section.
-                                .Field("occurred_at", occurredAt);
-                            break;
-                        default:
-                            occurredAt = b.RequestedAtUtc;
-                            described.About(PersonalDataSubject.Client(tenantId, clientId), section)
-                                .Field("booking_id", b.BookingId.ToString())
-                                .Field("slot_id", b.SlotId.ToString())
-                                .Field("status", "Created")
-                                .Field("occurred_at", occurredAt);
-                            break;
-                    }
+                switch (b.Status)
+                {
+                    case BookingStatus.Cancelled:
+                        occurredAt = b.CancelledAtUtc ?? b.RequestedAtUtc;
+                        described.About(subject, section)
+                            .Field("booking_id", b.BookingId.ToString())
+                            .Field("slot_id", b.SlotId.ToString())
+                            .Field("status", "Cancelled")
+                            .Field("reason_code", b.CancellationReasonCode ?? "unknown")
+                            .Field("occurred_at", occurredAt);
+                        break;
+                    case BookingStatus.Confirmed:
+                        occurredAt = b.ConfirmedAtUtc ?? b.RequestedAtUtc;
+                        described.About(subject, section)
+                            .Field("booking_id", b.BookingId.ToString())
+                            .Field("slot_id", b.SlotId.ToString())
+                            .Field("status", "Confirmed")
+                            // The trial FLAG is on the aggregate (IsTrial); we do not read it here
+                            // because Confirmed is the same field shape BookingConfirmed writes and
+                            // that event never carried is_trial as a top-level field on this section
+                            // either -- see BackfillTrialsAsync for the trial claim, in its own section.
+                            .Field("occurred_at", occurredAt);
+                        break;
+                    default:
+                        occurredAt = b.RequestedAtUtc;
+                        described.About(subject, section)
+                            .Field("booking_id", b.BookingId.ToString())
+                            .Field("slot_id", b.SlotId.ToString())
+                            .Field("status", "Created")
+                            .Field("occurred_at", occurredAt);
+                        break;
+                }
 
-                    foreach (var entry in described.Entries)
-                    {
-                        outbox.PersonalDataRecords.Add(PersonalDataRecord.Backfilled(
-                            entry.Subject, entry.Section, entry.ToJson(), occurredAt));
-                        written++;
-                    }
+                foreach (var entry in described.Entries)
+                {
+                    outbox.PersonalDataRecords.Add(PersonalDataRecord.Backfilled(
+                        entry.Subject, entry.Section, entry.ToJson(), occurredAt));
+                    written++;
                 }
             }
         }
@@ -553,6 +558,39 @@ internal static class PersonalDataProjectionBackfillJob
         }
 
         return byClient;
+    }
+
+    // The Actor-subject twin of LoadKnownInstanceIdsByClientAsync: an actor has no tenant, so the rows are found by
+    // kind and section alone. A booking id is globally unique, so a venue-less row and a rented-hall row never collide.
+    private static async Task<Dictionary<Guid, HashSet<Guid>>> LoadKnownActorInstanceIdsAsync(
+        OutboxDbContext outbox, string section, string idField, CancellationToken cancellationToken)
+    {
+        var rows = await outbox.PersonalDataRecords
+            .Where(r => r.SubjectKind == PersonalDataSubjectKind.Actor && r.Section == section)
+            .Select(r => new { r.SubjectId, r.Fields })
+            .ToListAsync(cancellationToken)
+            .ConfigureAwait(false);
+
+        var byActor = new Dictionary<Guid, HashSet<Guid>>();
+        foreach (var row in rows)
+        {
+            using var doc = JsonDocument.Parse(row.Fields);
+            if (!doc.RootElement.TryGetProperty(idField, out var element)
+                || !Guid.TryParse(element.GetString(), out var id))
+            {
+                continue;
+            }
+
+            if (!byActor.TryGetValue(row.SubjectId, out var ids))
+            {
+                ids = [];
+                byActor[row.SubjectId] = ids;
+            }
+
+            ids.Add(id);
+        }
+
+        return byActor;
     }
 
     private readonly record struct ModuleBackfillResult(HashSet<(Guid Tenant, Guid Client)> ActorsTouched, int RowsWritten);

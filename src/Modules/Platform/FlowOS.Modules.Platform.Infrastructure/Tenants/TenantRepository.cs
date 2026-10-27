@@ -8,7 +8,7 @@ using Microsoft.EntityFrameworkCore;
 
 namespace FlowOS.Modules.Platform.Infrastructure.Tenants;
 
-public sealed class TenantRepository : ITenantRepository, ITenantStatusQuery
+public sealed class TenantRepository : ITenantRepository, ITenantStatusQuery, ITenantSuspensionReasonQuery
 {
     private readonly PlatformDbContext _db;
     public TenantRepository(PlatformDbContext db) => _db = db;
@@ -55,6 +55,12 @@ public sealed class TenantRepository : ITenantRepository, ITenantStatusQuery
         => _db.Tenants
               .Where(t => t.Id == tenantId)
               .Select(t => (TenantStatus?)t.Status)
+              .FirstOrDefaultAsync(cancellationToken);
+
+    public Task<SuspensionDisplayReason> GetDisplayReasonAsync(TenantId tenantId, CancellationToken cancellationToken)
+        => _db.Tenants
+              .Where(t => t.Id == tenantId)
+              .Select(t => t.SuspensionDisplayReason)
               .FirstOrDefaultAsync(cancellationToken);
 
     public async Task<bool> IsBookingOpenAsync(TenantId tenantId, DateTimeOffset nowUtc, CancellationToken cancellationToken)

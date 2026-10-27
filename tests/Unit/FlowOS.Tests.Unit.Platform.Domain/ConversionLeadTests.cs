@@ -272,6 +272,64 @@ public class ConversionLeadTests
     }
 
     [Fact]
+    public void DismissingALeadFromTheEarlierForm_AnonymisesItsEmail_AnOpenOneKeepsIt()
+    {
+        var closed = ConversionLead.Capture("Margaret", "you@example.com", "Lviv", null, null, Now);
+        var open = ConversionLead.Capture("Oksana", "oksana@example.com", "Kyiv", null, null, Now);
+
+        closed.Dismiss(Operator, Now.AddHours(1));
+
+        Assert.Null(closed.Email);
+        Assert.Equal("oksana@example.com", open.Email?.Value);
+    }
+
+    [Fact]
+    public void ClosingALeadFromTheEarlierForm_AnonymisesTheNameOfThePerson_AnOpenOneKeepsIt()
+    {
+        var closed = ConversionLead.Capture("Margaret", "you@example.com", "Lviv", null, null, Now);
+        var open = ConversionLead.Capture("Oksana", "oksana@example.com", "Kyiv", null, null, Now);
+
+        closed.Dismiss(Operator, Now.AddHours(1));
+
+        Assert.Equal(string.Empty, closed.SpaceName);
+        Assert.Equal("Oksana", open.SpaceName);
+    }
+
+    [Fact]
+    public void ClosingALeadFromTheBoardsForm_KeepsTheSpacesName()
+    {
+        var lead = ConversionLead.CaptureRequest(ConversionLeadRole.Owner, "Студія «Кора»", "+380671234567", "Ужгород", null, Now);
+
+        lead.Dismiss(Operator, Now.AddHours(1));
+
+        Assert.Equal("Студія «Кора»", lead.SpaceName);
+        Assert.Null(lead.Contact);
+    }
+
+    [Fact]
+    public void ClosingALeadFromTheEarlierFormWithASpace_AnonymisesItsEmail()
+    {
+        var lead = ConversionLead.Capture("Margaret", "you@example.com", "Lviv", null, null, Now);
+        lead.Answer(Operator, Now);
+        lead.ShowBooking(Operator, Now);
+
+        lead.CloseWithSpace(Operator, Now);
+
+        Assert.Null(lead.Email);
+    }
+
+    [Fact]
+    public void ALeadFromTheEarlierForm_KeepsItsEmail_WhileItIsAnsweredAndNotYetClosed()
+    {
+        var lead = ConversionLead.Capture("Margaret", "you@example.com", "Lviv", null, null, Now);
+
+        lead.Answer(Operator, Now);
+        lead.ShowBooking(Operator, Now);
+
+        Assert.Equal("you@example.com", lead.Email?.Value);
+    }
+
+    [Fact]
     public void AClosedLead_RefusesEveryStep()
     {
         var lead = Request();

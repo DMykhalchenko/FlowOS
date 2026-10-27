@@ -31,9 +31,7 @@ public sealed record OnlineJoined(
 
     public void Describe(IPersonalDataWriter writer) =>
         writer.About(
-                  TenantIdOrNull.HasValue
-                      ? PersonalDataSubject.Client(TenantIdOrNull.Value, Subject.Id)
-                      : PersonalDataSubject.Actor(Subject.AsPlatformActorId()),
+                  Subject.ToPersonalDataSubject(TenantIdOrNull),
                   "booking.booking")
               .Field("booking_id", BookingId.Value.ToString())
               .Field("slot_id", SlotId.Value.ToString())

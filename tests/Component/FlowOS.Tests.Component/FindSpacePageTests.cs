@@ -705,6 +705,9 @@ public sealed class FindSpacePageTests : FlowOSTestContext
         public Task<IReadOnlyList<SpaceSearchResultDto>> SearchSpacesAsync(
             IReadOnlyList<string>? disciplineNames, CancellationToken ct)
             => Throws is not null ? throw Throws : Task.FromResult(Results);
+
+        public Task<int> CountPractitionersAsync(string? locality, CancellationToken ct)
+            => throw new NotSupportedException();
     }
 
     private sealed class CapturingCollaborationClient : ICollaborationClient

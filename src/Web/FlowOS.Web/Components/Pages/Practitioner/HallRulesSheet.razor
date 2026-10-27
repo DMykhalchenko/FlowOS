@@ -1,0 +1,339 @@
+@* SPDX-License-Identifier: Apache-2.0 *@
+@using System.Globalization
+@using FlowOS.BuildingBlocks.Domain.Tenancy
+@using FlowOS.Modules.Leasing.Application.Commands
+@using FlowOS.Modules.Leasing.Application.Queries
+@using FlowOS.Modules.Leasing.Domain.Rentals
+@using FlowOS.Web.Components.Shared
+@using FlowOS.Web.Leasing
+@inject IRentalTermsClient Terms
+@inject IStringLocalizer<AdminResource> Localizer
+@inject ILogger<HallRulesSheet> Logger
+
+@* #8392 layer 7/8 — «Правила оренди»: the sheet that edits the studio's ONE row of rules (DEC-381), by the boards HallRules (the sheet), HallEvening (the stacked evening sheet) and
+   HallRulesPrice (the stacked price sheet, one dock key). The rules are written once for every hall; a hall's own row carries only its two prices and whether it is for rent, so
+   nothing here touches a hall. Every «Зберегти» writes the whole row and the row is read back, so what the sheet shows is what the store holds. «Крок» is the domain's fixed
+   step (RentalTerms.StepMinutes) and so is read-only text, not a tile that opens nothing. *@
+
+<FlowSheet Label="@Localizer["Venues.Rules.Title"]" OnClose="OnClose">
+    <div class="hrs-sheet">
+        <h2 class="hrs-title">@Localizer["Venues.Rules.Title"]</h2>
+        <p class="hrs-sub">@Localizer["Venues.Rules.Subtitle"]</p>
+
+        <div class="hrs-pair">
+            <button type="button" class="hrs-tile" name="rules-hour" @onclick="OpenHour">
+                <span class="hrs-tile-txt">
+                    <span class="hrs-tile-lbl">@Localizer["Venues.Rules.Hour"]</span>
+                    <span class="hrs-tile-val">@HallRulesFormat.Price(_hourPrice)</span>
+                </span>
+                <FlowIcon Name="chevron-right" Size="16" />
+            </button>
+            <button type="button" class="hrs-tile" name="rules-evening" @onclick="OpenEvening">
+                <span class="hrs-tile-txt">
+                    <span class="hrs-tile-lbl">@Localizer["Venues.Rules.EveningTile", HallRulesFormat.Window(_eveningFrom, _eveningTo)]</span>
+                    <span class="hrs-tile-val">@HallRulesFormat.Price(_eveningPrice)</span>
+                </span>
+                <FlowIcon Name="chevron-right" Size="16" />
+            </button>
+        </div>
+
+        <FlowSegmented Label="@Localizer["Venues.Rules.Confirmation"]"
+                       Items="_confirmations"
+                       ActiveIndex="@(_confirmation == ConfirmationMode.Auto ? 0 : 1)"
+                       ActiveIndexChanged="ConfirmationPicked" />
+
+        <div class="hrs-pair">
+            <OptionPicker TValue="int"
+                          Label="@Localizer["Venues.Rules.Minimum"]"
+                          Options="_minimumOptions"
+                          Value="_minimum"
+                          ValueChanged="m => _minimum = m"
+                          Clearable="false"
+                          Mode="PickerMode.Sheet" />
+            <div class="hrs-fixed">
+                <span class="hrs-tile-lbl">@Localizer["Venues.Rules.Step"]</span>
+                <span class="hrs-tile-val">@HallRulesFormat.Minutes(Localizer, RentalTerms.StepMinutes)</span>
+            </div>
+        </div>
+
+        <OptionPicker TValue="int"
+                      Label="@Localizer["Venues.Rules.Cancel"]"
+                      Options="_cancelOptions"
+                      Value="_freeCancel"
+                      ValueChanged="h => _freeCancel = h"
+                      Clearable="false"
+                      Mode="PickerMode.Sheet" />
+
+        <div class="hrs-sw-row">
+            <span class="hrs-sw-title">@Localizer["Venues.Rules.OwnSchedule"]</span>
+            <button type="button" class="hrs-sw @(_ownScheduleWins ? "on" : "")" name="rules-own-schedule" role="switch"
+                    aria-checked="@(_ownScheduleWins ? "true" : "false")" aria-label="@Localizer["Venues.Rules.OwnSchedule"]"
+                    @onclick="() => _ownScheduleWins = !_ownScheduleWins">
+                <span class="knob" aria-hidden="true"></span>
+            </button>
+        </div>
+
+        @if (_notice is not null && _sub == Sub.None)
+        {
+            <p class="hrs-notice" role="alert">@_notice</p>
+        }
+
+        <FlowPlate Class="hrs-dock">
+            <button type="button" class="hrs-dk-btn" name="rules-back" @onclick="OnClose">
+                <FlowIcon Name="chevron-left" Size="17" />
+                <span>@Localizer["Venues.Rules.Back"]</span>
+            </button>
+            <button type="button" class="hrs-dk-btn hrs-dk-btn--save" name="rules-save" disabled="@_busy" @onclick="SaveAsync">
+                <FlowIcon Name="save" Size="17" />
+                <span>@(_busy ? "…" : Localizer["Venues.Save"])</span>
+            </button>
+        </FlowPlate>
+    </div>
+</FlowSheet>
+
+@if (_sub == Sub.Hour)
+{
+    <FlowSheet Label="@Localizer["Venues.Rules.Hour"]" OnClose="CloseSub">
+        <div class="hrs-sheet">
+            <h2 class="hrs-title">@Localizer["Venues.Rules.Hour"]</h2>
+            <p class="hrs-sub">@Localizer["Venues.Rules.ForAll"]</p>
+            <FlowLineField Label="@Localizer["Venues.Rules.PriceLabel"]"
+                           Name="rules-hour-price"
+                           Type="number"
+                           Value="@_priceInput"
+                           OnLiveInput="v => _priceInput = v ?? string.Empty"
+                           Required="true" />
+            @if (!string.IsNullOrEmpty(_priceInput) && !PremisesStepFive.IsValidPrice(_priceInput))
+            {
+                <p class="hrs-notice" role="alert">@Localizer["Venues.Rules.PriceInvalid"]</p>
+            }
+            <p class="hrs-hint">@Localizer["Venues.Rules.HourHint"]</p>
+            @if (_notice is not null)
+            {
+                <p class="hrs-notice" role="alert">@_notice</p>
+            }
+            <FlowPlate Class="hrs-dock">
+                <button type="button" class="hrs-dk-btn hrs-dk-btn--save" name="rules-price-save"
+                        disabled="@(_busy || !PremisesStepFive.IsValidPrice(_priceInput))" @onclick="SavePriceAsync">
+                    <FlowIcon Name="save" Size="17" />
+                    <span>@(_busy ? "…" : Localizer["Venues.Save"])</span>
+                </button>
+            </FlowPlate>
+        </div>
+    </FlowSheet>
+}
+
+@if (_sub is Sub.Evening or Sub.EveningPrice)
+{
+    <FlowSheet Label="@Localizer["Venues.Rules.EveningTitle"]" OnClose="CloseSub">
+        <div class="hrs-sheet">
+            <h2 class="hrs-title">@Localizer["Venues.Rules.EveningTitle"]</h2>
+            <p class="hrs-sub">@Localizer["Venues.Rules.ForAll"]</p>
+            <div class="hrs-pair">
+                <FlowTimeField Label="@Localizer["Venues.Rules.From"]" Name="rules-evening-from" MinuteStep="RentalTerms.StepMinutes"
+                               Value="@HallRulesFormat.Clock(_eveningFrom)" ValueChanged="v => _eveningFrom = HallRulesFormat.ParseFrom(v, _eveningFrom)" />
+                <FlowTimeField Label="@Localizer["Venues.Rules.To"]" Name="rules-evening-to" MinuteStep="RentalTerms.StepMinutes"
+                               Value="@HallRulesFormat.Clock(_eveningTo)" ValueChanged="v => _eveningTo = HallRulesFormat.ParseTo(v, _eveningTo)" />
+            </div>
+            <button type="button" class="hrs-tile hrs-tile--wide" name="rules-evening-price" @onclick="OpenEveningPrice">
+                <span class="hrs-tile-txt">
+                    <span class="hrs-tile-lbl">@Localizer["Venues.Rules.PriceLabel"]</span>
+                    <span class="hrs-tile-val">@Localizer["Venues.Rules.EveningPriceValue", HallRulesFormat.Price(_eveningPrice), HallRulesFormat.Price(_hourPrice)]</span>
+                </span>
+                <FlowIcon Name="chevron-right" Size="16" />
+            </button>
+            <div class="hrs-sw-row">
+                <span class="hrs-sw-title">@Localizer["Venues.Rules.Weekend"]</span>
+                <button type="button" class="hrs-sw @(_weekendAllDay ? "on" : "")" name="rules-weekend" role="switch"
+                        aria-checked="@(_weekendAllDay ? "true" : "false")" aria-label="@Localizer["Venues.Rules.Weekend"]"
+                        @onclick="() => _weekendAllDay = !_weekendAllDay">
+                    <span class="knob" aria-hidden="true"></span>
+                </button>
+            </div>
+            <p class="hrs-hint">
+                @if (HallRulesFormat.Example(_eveningFrom, _hourPrice, _eveningPrice) is { } example)
+                {
+                    <b>@example</b>
+                }
+                @Localizer["Venues.Rules.EveningNote", RentalTerms.StepMinutes]
+            </p>
+            @if (!EveningValid)
+            {
+                <p class="hrs-notice" role="alert">@Localizer["Venues.Rules.EveningInvalid"]</p>
+            }
+            @if (_notice is not null)
+            {
+                <p class="hrs-notice" role="alert">@_notice</p>
+            }
+            <FlowPlate Class="hrs-dock">
+                <button type="button" class="hrs-dk-btn" name="rules-evening-back" @onclick="CloseSub">
+                    <FlowIcon Name="chevron-left" Size="17" />
+                    <span>@Localizer["Venues.Rules.Back"]</span>
+                </button>
+                <button type="button" class="hrs-dk-btn hrs-dk-btn--save" name="rules-evening-save" disabled="@(_busy || !EveningValid)" @onclick="SaveEveningAsync">
+                    <FlowIcon Name="save" Size="17" />
+                    <span>@(_busy ? "…" : Localizer["Venues.Save"])</span>
+                </button>
+            </FlowPlate>
+        </div>
+    </FlowSheet>
+}
+
+@if (_sub == Sub.EveningPrice)
+{
+    <FlowSheet Label="@Localizer["Venues.Rules.EveningTitle"]" OnClose="CloseEveningPrice">
+        <div class="hrs-sheet">
+            <h2 class="hrs-title">@Localizer["Venues.Rules.PriceLabel"]</h2>
+            <p class="hrs-sub">@Localizer["Venues.Rules.EveningTitle"]</p>
+            <FlowLineField Label="@Localizer["Venues.Rules.PriceLabel"]"
+                           Name="rules-evening-price-input"
+                           Type="number"
+                           Value="@_priceInput"
+                           OnLiveInput="v => _priceInput = v ?? string.Empty"
+                           Required="true" />
+            @if (!string.IsNullOrEmpty(_priceInput) && !PremisesStepFive.IsValidPrice(_priceInput))
+            {
+                <p class="hrs-notice" role="alert">@Localizer["Venues.Rules.PriceInvalid"]</p>
+            }
+            <FlowPlate Class="hrs-dock">
+                <button type="button" class="hrs-dk-btn hrs-dk-btn--save" name="rules-evening-price-done"
+                        disabled="@(!PremisesStepFive.IsValidPrice(_priceInput))" @onclick="ApplyEveningPrice">
+                    <FlowIcon Name="check" Size="17" />
+                    <span>@Localizer["Venues.Rules.Done"]</span>
+                </button>
+            </FlowPlate>
+        </div>
+    </FlowSheet>
+}
+
+@code {
+    private enum Sub { None, Hour, Evening, EveningPrice }
+
+    [Parameter, EditorRequired] public Guid TenantGuid { get; set; }
+
+    // The studio's row as read; the sheet edits a copy and hands the row read back to OnSaved.
+    [Parameter, EditorRequired] public RentalTermsDto Row { get; set; } = default!;
+
+    [Parameter] public EventCallback<RentalTermsDto> OnSaved { get; set; }
+
+    [Parameter, EditorRequired] public EventCallback OnClose { get; set; }
+
+    private Sub _sub;
+    private bool _busy;
+    private string? _notice;
+    private string _priceInput = string.Empty;
+    private long _hourPrice;
+    private long _eveningPrice;
+    private TimeOnly _eveningFrom;
+    private int _eveningTo;
+    private bool _weekendAllDay;
+    private ConfirmationMode _confirmation;
+    private int _minimum;
+    private int _freeCancel;
+    private bool _ownScheduleWins;
+    private string[] _confirmations = [];
+    private IReadOnlyList<PickerOption<int>> _minimumOptions = [];
+    private IReadOnlyList<PickerOption<int>> _cancelOptions = [];
+
+    private static readonly int[] MinimumChoices = [30, 60, 90, 120, 180, 240, 360, 480];
+    private static readonly int[] CancelChoices = [0, 1, 2, 6, 12, 24, 48, 72, 168];
+
+    protected override void OnInitialized()
+    {
+        _hourPrice = Row.HourPriceKopecks;
+        _eveningPrice = Row.EveningPriceKopecks;
+        _eveningFrom = Row.EveningFrom;
+        _eveningTo = Row.EveningToMinutes;
+        _weekendAllDay = Row.WeekendAllDayEvening;
+        _confirmation = Enum.TryParse<ConfirmationMode>(Row.Confirmation, out var mode) ? mode : ConfirmationMode.Manual;
+        _minimum = Row.MinimumMinutes;
+        _freeCancel = Row.FreeCancelHours;
+        _ownScheduleWins = Row.OwnScheduleWins;
+        _confirmations = [Localizer["Venues.Rules.Auto"].Value, Localizer["Venues.Rules.Manual"].Value];
+
+        // The row's own value is always offered, even when it is not one of the round choices, so opening the sheet never silently changes it.
+        _minimumOptions = [.. MinimumChoices.Append(_minimum).Distinct().Order().Select(m => new PickerOption<int>(m, HallRulesFormat.Minutes(Localizer, m)))];
+        _cancelOptions = [.. CancelChoices.Append(_freeCancel).Distinct().Order().Select(h => new PickerOption<int>(h, HallRulesFormat.CancelWindow(Localizer, h)))];
+    }
+
+    private bool EveningValid => _eveningTo > _eveningFrom.Hour * 60 + _eveningFrom.Minute;
+
+    private void ConfirmationPicked(int index) => _confirmation = index == 0 ? ConfirmationMode.Auto : ConfirmationMode.Manual;
+
+    private void OpenHour()
+    {
+        _notice = null;
+        _priceInput = HallRulesFormat.Hryvnias(_hourPrice);
+        _sub = Sub.Hour;
+    }
+
+    private void OpenEvening()
+    {
+        _notice = null;
+        _sub = Sub.Evening;
+    }
+
+    private void OpenEveningPrice()
+    {
+        _priceInput = HallRulesFormat.Hryvnias(_eveningPrice);
+        _sub = Sub.EveningPrice;
+    }
+
+    private Task CloseSub()
+    {
+        _sub = Sub.None;
+        _notice = null;
+        return Task.CompletedTask;
+    }
+
+    private Task CloseEveningPrice()
+    {
+        _sub = Sub.Evening;
+        return Task.CompletedTask;
+    }
+
+    private void ApplyEveningPrice()
+    {
+        if (!PremisesStepFive.IsValidPrice(_priceInput)) return;
+        _eveningPrice = HallRulesFormat.ToKopecks(_priceInput);
+        _sub = Sub.Evening;
+    }
+
+    private async Task SavePriceAsync()
+    {
+        if (!PremisesStepFive.IsValidPrice(_priceInput)) return;
+        _hourPrice = HallRulesFormat.ToKopecks(_priceInput);
+        await PersistAsync(closeSub: true);
+    }
+
+    private Task SaveEveningAsync() => EveningValid ? PersistAsync(closeSub: true) : Task.CompletedTask;
+
+    private Task SaveAsync() => PersistAsync(closeSub: false);
+
+    private async Task PersistAsync(bool closeSub)
+    {
+        if (_busy) return;
+        _busy = true;
+        _notice = null;
+        try
+        {
+            var form = new RentalTermsForm(
+                null, _hourPrice, _eveningPrice, _eveningFrom, _eveningTo, _weekendAllDay, _confirmation.ToString(), _freeCancel,
+                Row.FreeForActorIds, Row.Hours, Row.IsRentable, _minimum, _ownScheduleWins);
+            var saved = await Terms.SaveAsync(new TenantId(TenantGuid), form, CancellationToken.None);
+            Row = saved;
+            if (closeSub)
+                _sub = _sub == Sub.EveningPrice ? Sub.Evening : Sub.None;
+            await OnSaved.InvokeAsync(saved);
+        }
+        catch (InvalidOperationException ex)
+        {
+            Logger.LogWarning(ex, "Saving the studio's rental rules was refused: {Code}", ex.Message);
+            _notice = Localizer["Venues.Rules.SaveError"];
+        }
+        finally
+        {
+            _busy = false;
+        }
+    }
+}

@@ -162,7 +162,7 @@ public sealed class PaymentProviderConnection : IHasDomainEvents
 
     private static void RequirePayoutDestination(PayoutDestination destination)
     {
-        if (string.IsNullOrWhiteSpace(destination.MaskedAccountDisplay))
+        if (string.IsNullOrWhiteSpace(destination.MaskedAccountDisplay) || !ValueObjects.PayoutDestination.IsValidDisplay(destination.MaskedAccountDisplay))
             throw new InvalidOperationException("payment.payout_destination_invalid");
     }
 }

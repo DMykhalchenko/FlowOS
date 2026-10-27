@@ -39,7 +39,7 @@ public sealed class SuspendTenantHandler
         // A repeat is a no-op in the aggregate (no event raised): the trail records what CHANGED, so a
         // double-click or a retry writes nothing rather than a state change that never happened.
         var raised = tenant.DomainEvents.Count;
-        tenant.Suspend(command.Operator.Actor.ToString(), command.Reason, DateTimeOffset.UtcNow);
+        tenant.Suspend(command.Operator.Actor.ToString(), command.Reason, DateTimeOffset.UtcNow, command.DisplayReason);
         var changed = tenant.DomainEvents.Count > raised;
         if (changed)
             _audit.StageChange(command.Operator, OperatorAuditActions.TenantsSuspend, OperatorAuditSubjectKind.Studio, command.TenantId.Value, command.TenantId.Value, command.Reason);

@@ -10,6 +10,8 @@ namespace FlowOS.Tests.Unit.Scheduling.Application;
 internal sealed class FakeProEntitlementQuery(bool studioIsPro = false, bool actorIsPro = false, int freeOnlineClassesPerWeek = 0)
     : IProEntitlementQuery, IPlanQuotaQuery
 {
+    public int? NewStudioLimit(QuotaKind kind) => freeOnlineClassesPerWeek;
+
     public Task<int?> LimitAsync(TenantId tenant, QuotaKind kind, CancellationToken cancellationToken)
     {
         StudiosAsked.Add(tenant);

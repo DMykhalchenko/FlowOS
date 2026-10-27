@@ -229,6 +229,60 @@
   <data name="ClientCard.StatsAria" xml:space="preserve">
     <value>Client statistics</value>
   </data>
+  <data name="ClientCard.Eyebrow" xml:space="preserve">
+    <value>Student</value>
+  </data>
+  <data name="ClientCard.EyebrowSince" xml:space="preserve">
+    <value>Student · since {0}</value>
+  </data>
+  <data name="ClientCard.RowMembership" xml:space="preserve">
+    <value>Membership</value>
+  </data>
+  <data name="ClientCard.RowVisits" xml:space="preserve">
+    <value>Visits</value>
+  </data>
+  <data name="ClientCard.VisitsLast" xml:space="preserve">
+    <value>last {0}</value>
+  </data>
+  <data name="ClientCard.MembershipLeft" xml:space="preserve">
+    <value>{0} · {1} left</value>
+  </data>
+  <data name="ClientCard.MembershipUntil" xml:space="preserve">
+    <value>until {0}</value>
+  </data>
+  <data name="ClientCard.PayAsYouGo" xml:space="preserve">
+    <value>Pay as you go</value>
+  </data>
+  <data name="ClientCard.SourceTitle" xml:space="preserve">
+    <value>Where from</value>
+  </data>
+  <data name="ClientCard.Source.Booking" xml:space="preserve">
+    <value>Booked a class</value>
+  </data>
+  <data name="ClientCard.Source.ConductorPhone" xml:space="preserve">
+    <value>Added by the host by phone</value>
+  </data>
+  <data name="ClientCard.Source.Guest" xml:space="preserve">
+    <value>Guest, no account</value>
+  </data>
+  <data name="ClientCard.Source.Manual" xml:space="preserve">
+    <value>Added by hand</value>
+  </data>
+  <data name="ClientCard.Source.Membership" xml:space="preserve">
+    <value>Bought a membership</value>
+  </data>
+  <data name="ClientCard.SourceAccount" xml:space="preserve">
+    <value>FlowOS account · the space's data, not the teachers'</value>
+  </data>
+  <data name="ClientCard.NoteLabel" xml:space="preserve">
+    <value>Note · seen by the owner and administrators</value>
+  </data>
+  <data name="ClientCard.More" xml:space="preserve">
+    <value>More</value>
+  </data>
+  <data name="ClientCard.ActionBookClass" xml:space="preserve">
+    <value>Book into a class</value>
+  </data>
   <data name="ClientCard.PlateAria" xml:space="preserve">
     <value>Quick actions</value>
   </data>
@@ -2587,6 +2641,15 @@
   <data name="Venues.PeopleUnit" xml:space="preserve">
     <value>ppl</value>
   </data>
+  <data name="Venues.Seats.One" xml:space="preserve">
+    <value>{0} seat</value>
+  </data>
+  <data name="Venues.Seats.Few" xml:space="preserve">
+    <value>{0} seats</value>
+  </data>
+  <data name="Venues.Seats.Many" xml:space="preserve">
+    <value>{0} seats</value>
+  </data>
   <data name="Venues.EditAria" xml:space="preserve">
     <value>Edit {0}</value>
   </data>
@@ -2622,6 +2685,105 @@
   </data>
   <data name="Venues.Save" xml:space="preserve">
     <value>Save</value>
+  </data>
+  <data name="Venues.Rules.Title" xml:space="preserve">
+    <value>Rental rules</value>
+  </data>
+  <data name="Venues.Rules.Row" xml:space="preserve">
+    <value>Rental rules</value>
+  </data>
+  <data name="Venues.Rules.Subtitle" xml:space="preserve">
+    <value>For every hall of the space. A hall can have its own price.</value>
+  </data>
+  <data name="Venues.Rules.ForAll" xml:space="preserve">
+    <value>For every hall of the space</value>
+  </data>
+  <data name="Venues.Rules.Hour" xml:space="preserve">
+    <value>Hour</value>
+  </data>
+  <data name="Venues.Rules.EveningTile" xml:space="preserve">
+    <value>Evening · {0}</value>
+  </data>
+  <data name="Venues.Rules.EveningTitle" xml:space="preserve">
+    <value>Evening tariff</value>
+  </data>
+  <data name="Venues.Rules.Confirmation" xml:space="preserve">
+    <value>Confirmation</value>
+  </data>
+  <data name="Venues.Rules.Auto" xml:space="preserve">
+    <value>Automatic</value>
+  </data>
+  <data name="Venues.Rules.Manual" xml:space="preserve">
+    <value>Manual</value>
+  </data>
+  <data name="Venues.Rules.AutoLower" xml:space="preserve">
+    <value>automatic</value>
+  </data>
+  <data name="Venues.Rules.ManualLower" xml:space="preserve">
+    <value>manual</value>
+  </data>
+  <data name="Venues.Rules.Minimum" xml:space="preserve">
+    <value>Minimum</value>
+  </data>
+  <data name="Venues.Rules.Step" xml:space="preserve">
+    <value>Step</value>
+  </data>
+  <data name="Venues.Rules.Hours" xml:space="preserve">
+    <value>{0} h</value>
+  </data>
+  <data name="Venues.Rules.MinutesUnit" xml:space="preserve">
+    <value>{0} min</value>
+  </data>
+  <data name="Venues.Rules.Cancel" xml:space="preserve">
+    <value>Free cancellation</value>
+  </data>
+  <data name="Venues.Rules.CancelValue" xml:space="preserve">
+    <value>{0} h before</value>
+  </data>
+  <data name="Venues.Rules.CancelNone" xml:space="preserve">
+    <value>none</value>
+  </data>
+  <data name="Venues.Rules.OwnSchedule" xml:space="preserve">
+    <value>Own schedule takes priority</value>
+  </data>
+  <data name="Venues.Rules.Back" xml:space="preserve">
+    <value>Back</value>
+  </data>
+  <data name="Venues.Rules.Done" xml:space="preserve">
+    <value>Done</value>
+  </data>
+  <data name="Venues.Rules.PriceLabel" xml:space="preserve">
+    <value>Price per hour</value>
+  </data>
+  <data name="Venues.Rules.PriceInvalid" xml:space="preserve">
+    <value>A whole price from 1 to 1,000,000 ₴.</value>
+  </data>
+  <data name="Venues.Rules.HourHint" xml:space="preserve">
+    <value>A hall can have its own price — it is set in the hall's card.</value>
+  </data>
+  <data name="Venues.Rules.From" xml:space="preserve">
+    <value>From</value>
+  </data>
+  <data name="Venues.Rules.To" xml:space="preserve">
+    <value>To</value>
+  </data>
+  <data name="Venues.Rules.EveningPriceValue" xml:space="preserve">
+    <value>{0} · by day {1}</value>
+  </data>
+  <data name="Venues.Rules.Weekend" xml:space="preserve">
+    <value>Weekends — all day at the evening tariff</value>
+  </data>
+  <data name="Venues.Rules.EveningNote" xml:space="preserve">
+    <value>The rental step is {0} min, each step is charged at the tariff of its own hour. Outside «from–to» the day tariff applies.</value>
+  </data>
+  <data name="Venues.Rules.EveningInvalid" xml:space="preserve">
+    <value>The evening must end after it starts.</value>
+  </data>
+  <data name="Venues.Rules.SaveError" xml:space="preserve">
+    <value>Could not save the rules. Check the values and try again.</value>
+  </data>
+  <data name="Venues.Rules.Summary" xml:space="preserve">
+    <value>{0} · from {1}</value>
   </data>
   <data name="Venues.DeleteHall" xml:space="preserve">
     <value>Delete venue</value>
@@ -6915,5 +7077,23 @@
   </data>
   <data name="ConversionLeadQueue.ErrStepOutOfOrder" xml:space="preserve">
     <value>This step is not possible now — refresh the list.</value>
+  </data>
+  <data name="ClientCard.RowNext" xml:space="preserve">
+    <value>Next</value>
+  </data>
+  <data name="ClientCard.RowPayments" xml:space="preserve">
+    <value>Payments</value>
+  </data>
+  <data name="ClientCard.RowLearning" xml:space="preserve">
+    <value>Learning</value>
+  </data>
+  <data name="ClientCard.PaymentLast" xml:space="preserve">
+    <value>last {0}</value>
+  </data>
+  <data name="ClientCard.LearningStep" xml:space="preserve">
+    <value>step {0} of {1}</value>
+  </data>
+  <data name="ClientCard.LearningDone" xml:space="preserve">
+    <value>completed</value>
   </data>
 </root>

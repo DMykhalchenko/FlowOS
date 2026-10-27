@@ -212,7 +212,7 @@ public sealed class ActOccurrence : INullableTenantOwned, IHasDomainEvents
         else
         {
             EnsureSingleOccupantRoleNotTaken(ActRole.Teacher, teacher);
-            _parts.Add(ParticipantPart.Create(ParticipantPartId.New(), ActRole.Teacher, teacher, CommitKind.Booked, recordedBy));
+            LayPart(ParticipantPart.Create(ParticipantPartId.New(), ActRole.Teacher, teacher, CommitKind.Booked, recordedBy));
         }
 
         _domainEvents.Add(new ParticipantMarkedPresent(Id, ActRole.Teacher, teacher, CommitKind.Booked, DateTimeOffset.UtcNow));
@@ -239,7 +239,7 @@ public sealed class ActOccurrence : INullableTenantOwned, IHasDomainEvents
         if (_parts.Any(p => p.Role == ActRole.Student && p.Subject == student))
             return;
 
-        _parts.Add(ParticipantPart.Create(ParticipantPartId.New(), ActRole.Student, student, commitKind, recordedBy));
+        LayPart(ParticipantPart.Create(ParticipantPartId.New(), ActRole.Student, student, commitKind, recordedBy));
         _domainEvents.Add(new ParticipantMarkedPresent(Id, ActRole.Student, student, commitKind, DateTimeOffset.UtcNow));
     }
 
@@ -307,7 +307,7 @@ public sealed class ActOccurrence : INullableTenantOwned, IHasDomainEvents
         if (part is null)
         {
             part = ParticipantPart.Create(ParticipantPartId.New(), ActRole.Student, student, CommitKind.WalkIn, recordedBy, membershipId);
-            _parts.Add(part);
+            LayPart(part);
         }
         else if (part.Fulfilment != PartFulfilment.Present)
         {
@@ -409,12 +409,25 @@ public sealed class ActOccurrence : INullableTenantOwned, IHasDomainEvents
         if (role == ActRole.Host)
             EnsureMayRuleOnHost(recordedBy);
 
+        // INV-ACT-012 — a named subject holds ONE part. Pending converts in place; a repeat on an absence already recorded is
+        // the same fact and changes nothing; a part already Present is not overturned here but by HostResolvePresence,
+        // which carries the dispute rules (the roster's RetractPresence path).
+        if (subject is { } named)
+        {
+            EnsureSubjectNotInDifferentRole(named, role);
+            var held = _parts.FirstOrDefault(p => p.Role == role && p.Subject == named);
+            if (held is { Fulfilment: PartFulfilment.NotFulfilled })
+                return;
+            if (held is { Fulfilment: PartFulfilment.Present })
+                throw new InvalidOperationException("act.part_already_present");
+        }
+
         var pending = _parts.FirstOrDefault(p => p.Role == role && p.Fulfilment == PartFulfilment.Pending
             && (subject is null ? p.Subject is null : p.Subject == subject));
         if (pending is not null)
             pending.MarkNotFulfilled(NonFulfilmentSource.Host);
         else
-            _parts.Add(ParticipantPart.CreateNotFulfilled(ParticipantPartId.New(), role, subject));
+            LayPart(ParticipantPart.CreateNotFulfilled(ParticipantPartId.New(), role, subject));
 
         _domainEvents.Add(new PartNotFulfilled(Id, role, subject, DateTimeOffset.UtcNow));
     }
@@ -450,11 +463,17 @@ public sealed class ActOccurrence : INullableTenantOwned, IHasDomainEvents
     // written for. That already happened once: the reflection surface demanded a tenant claim and "had
     // never been opened" by anyone. Having an expected part in this occurrence IS the authorization.
 
-    /// <summary>«I was there.» Resolves only the caller's own part.</summary>
+    /// <summary>
+    /// «I was there.» Resolves only the caller's own part. Refused with <c>act.non_fulfilment_not_self_correctable</c>
+    /// once the host has ruled the part absent: that ruling is the host's word (INV-ACT-009).
+    /// </summary>
     public void ConfirmOwnPresence(TrustSubjectRef self, DateTimeOffset now)
     {
         EnsureOpen();
         var part = OwnPartOf(self);
+        if (part is { Fulfilment: PartFulfilment.NotFulfilled, NonFulfilmentSource: NonFulfilmentSource.Host })
+            throw new InvalidOperationException("act.non_fulfilment_not_self_correctable");
+
         part.SelfAttestPresent(now);
         _domainEvents.Add(new ParticipantMarkedPresent(Id, part.Role, self, part.CommitKind, now));
     }
@@ -549,7 +568,7 @@ public sealed class ActOccurrence : INullableTenantOwned, IHasDomainEvents
         var wasAssembled = proof.TryAssemble(this) is PresenceProofResult.Assembled;
         var part = ParticipantPart.CreatePending(ParticipantPartId.New(), ActRole.Student, subject);
         part.SelfAttestPresent(now);
-        _parts.Add(part);
+        LayPart(part);
         _domainEvents.Add(new ParticipantMarkedPresent(Id, ActRole.Student, subject, part.CommitKind, now));
         RaiseEligibilitiesAfterPostSealPresence(part, wasAssembled, proof);
     }
@@ -617,10 +636,13 @@ public sealed class ActOccurrence : INullableTenantOwned, IHasDomainEvents
             return;
         }
 
-        var host = _parts.FirstOrDefault(p => p.Role == ActRole.Host && p.Fulfilment == PartFulfilment.Present && p.Subject.HasValue);
-        var teacher = _parts.FirstOrDefault(p => p.Role == ActRole.Teacher && p.Fulfilment == PartFulfilment.Present && p.Subject.HasValue);
+        if (!IsEligibleForTrustEdge(node))
+            return;
+
+        var host = _parts.FirstOrDefault(p => p.Role == ActRole.Host && IsEligibleForTrustEdge(p));
+        var teacher = _parts.FirstOrDefault(p => p.Role == ActRole.Teacher && IsEligibleForTrustEdge(p));
         var presentStudents = _parts
-            .Where(p => p.Role == ActRole.Student && p.Fulfilment == PartFulfilment.Present && p.Subject.HasValue)
+            .Where(p => p.Role == ActRole.Student && IsEligibleForTrustEdge(p))
             .Where(p => !IsUncorroboratedHostMarkedWalkIn(p))
             .ToList();
 
@@ -687,7 +709,14 @@ public sealed class ActOccurrence : INullableTenantOwned, IHasDomainEvents
     public void ExpectPart(ActRole role, TrustSubjectRef? subject = null)
     {
         EnsureOpen();
-        _parts.Add(ParticipantPart.CreatePending(ParticipantPartId.New(), role, subject));
+        if (subject is { } named)
+        {
+            EnsureSubjectNotInDifferentRole(named, role);
+            if (_parts.Any(p => p.Role == role && p.Subject == named))
+                return;
+        }
+
+        LayPart(ParticipantPart.CreatePending(ParticipantPartId.New(), role, subject));
     }
 
     // DEC-059 timeout path — converts every still-Pending part to NotFulfilled (a recorded fact, never
@@ -709,23 +738,17 @@ public sealed class ActOccurrence : INullableTenantOwned, IHasDomainEvents
     // HostResolvePresence for why rewriting presence under a sealed act is refused, and
     // ParticipantSubjectReassignedOnMerge's doc-comment for why the merge does not attempt it either.
     //
-    // No-op (not a refusal) when the retired subject holds no part here — most occurrences a merged
-    // person has never touched. Refuses if the survivor already holds a part in this SAME occurrence
-    // (both identities independently checked into the same still-open roster): a per-row conflict, left
-    // for the caller to skip rather than block the whole merge step (DEC-137 §6).
+    // The retired subject may also be only the conductor or only a recorder here (#8661): both move, with no
+    // event and no refusal — the event names a re-pointed part. Refuses if the retired subject holds a part
+    // and the survivor already holds one in this SAME occurrence (both identities independently checked into
+    // the same still-open roster): a per-row conflict, left for the caller to skip rather than block the
+    // whole merge step (DEC-137 §6). Most occurrences a merged person has never touched.
     public void ReassignParticipantSubject(TrustSubjectRef retiredSubject, TrustSubjectRef survivorSubject)
     {
         EnsureOpen();
 
         var owned = _parts.Where(p => p.Subject == retiredSubject).ToList();
-        if (owned.Count == 0)
-        {
-            if (Conductor == retiredSubject)
-                Conductor = survivorSubject;
-            return;
-        }
-
-        if (_parts.Any(p => p.Subject == survivorSubject))
+        if (owned.Count > 0 && _parts.Any(p => p.Subject == survivorSubject))
             throw new InvalidOperationException("act.participant_conflict_on_merge");
 
         foreach (var part in owned)
@@ -733,7 +756,7 @@ public sealed class ActOccurrence : INullableTenantOwned, IHasDomainEvents
 
         // RecordedBy is an independent axis (who LAID the part, not who it is about) and may separately
         // equal the retired identity — e.g. a self-recorded part, or the retired account having recorded
-        // someone else's presence as host/arbiter.
+        // someone else's presence as host/arbiter, without holding any part here itself (#8661).
         foreach (var part in _parts.Where(p => p.RecordedBy == retiredSubject))
             part.ReassignRecordedByOnMerge(survivorSubject);
 
@@ -741,6 +764,9 @@ public sealed class ActOccurrence : INullableTenantOwned, IHasDomainEvents
         // nobody could conduct this class any more.
         if (Conductor == retiredSubject)
             Conductor = survivorSubject;
+
+        if (owned.Count == 0)
+            return;
 
         _domainEvents.Add(new ParticipantSubjectReassignedOnMerge(
             Id, TenantIdOrNull, PlatformActorId.From(survivorSubject.Opaque), PlatformActorId.From(retiredSubject.Opaque), DateTimeOffset.UtcNow));
@@ -948,16 +974,17 @@ public sealed class ActOccurrence : INullableTenantOwned, IHasDomainEvents
     // e.g. an unlinked walk-in) is excluded here, not upstream: presence assembly and the roster still
     // see it (Seal() proceeds, AttendanceMarked still republishes), but it raises and receives no
     // trust-edge eligibility, because there is no platform account behind it to move trust for.
+    private static bool IsEligibleForTrustEdge(ParticipantPart p)
+        => p.Fulfilment == PartFulfilment.Present && p.Subject is { IsPlatformRooted: true };
+
     private List<PendingLedgerEdge> ComputeEligibleEdges()
     {
-        bool IsEligible(ParticipantPart p) => p.Fulfilment == PartFulfilment.Present && p.Subject is { IsPlatformRooted: true };
-
         // #6366 — a walk-in only the host attested is asleep for the LEDGER as well as for reflections: the
         // host who marked them is the one the Host edge credits. Deferred, not dropped — once the walk-in
         // wakes, the edge surfaces here again and PendingLedgerEdges/ReconcileLedgerEligibilities settle it.
-        var presentStudents = _parts.Where(p => p.Role == ActRole.Student && IsEligible(p) && !IsUncorroboratedHostMarkedWalkIn(p)).ToList();
-        var teacher = _parts.FirstOrDefault(p => p.Role == ActRole.Teacher && IsEligible(p));
-        var host = _parts.FirstOrDefault(p => p.Role == ActRole.Host && IsEligible(p));
+        var presentStudents = _parts.Where(p => p.Role == ActRole.Student && IsEligibleForTrustEdge(p) && !IsUncorroboratedHostMarkedWalkIn(p)).ToList();
+        var teacher = _parts.FirstOrDefault(p => p.Role == ActRole.Teacher && IsEligibleForTrustEdge(p));
+        var host = _parts.FirstOrDefault(p => p.Role == ActRole.Host && IsEligibleForTrustEdge(p));
 
         var edges = new List<PendingLedgerEdge>();
         if (host is null)
@@ -1000,13 +1027,10 @@ public sealed class ActOccurrence : INullableTenantOwned, IHasDomainEvents
     // effect of resolving one participant's own part; a timeout-sealed class with a settled roster but no
     // visiting student has no such touch to ride on, which is exactly the gap this closes. Sealed-only —
     // an Open/Closing occurrence has nothing "deferred" yet, and Seal() itself is the first settlement.
-    // Idempotent by construction: a second call with nothing newly eligible returns [].
     //
-    // Marks every edge it raises composed IMMEDIATELY, unlike Seal()/SelfAttestAfterSeal() (see
-    // MarkLedgerEdgesComposed's own comment for why those two do NOT) — because this method's only
-    // caller (SettleTrustLedgerEdgesHandler, called from the host's own sealed-roster reopen) always
-    // composes the result into the ledger synchronously in the same request. There is no background
-    // caller of this method to create the same gap Seal() has.
+    // #8662 — raising an edge does NOT record it as composed: the caller marks it (MarkLedgerEdgesComposed)
+    // only once TrustLedger.AppendActEntry has taken it, so an append that failed leaves the edge pending for
+    // the next call. Calling this twice before anything is marked therefore raises the same edges twice.
     public IReadOnlyList<TrustEdgeEligibilityRaised> ReconcileLedgerEligibilities(IPresenceProof proof)
     {
         if (Status != OccurrenceStatus.Sealed)
@@ -1016,27 +1040,29 @@ public sealed class ActOccurrence : INullableTenantOwned, IHasDomainEvents
             .Select(edge => new TrustEdgeEligibilityRaised(Id, edge.From, edge.To, edge.EdgeKind))
             .ToList();
 
-        MarkLedgerEdgesComposed(raised);
         foreach (var edge in raised)
             _domainEvents.Add(edge);
 
         return raised;
     }
 
-    // #4385 — records that an edge has been offered to TrustLedger.AppendActEntry (appended, or
-    // sanction-withheld — either way, never retried: see PendingLedgerEdges). Seal()/EmitEdgeEligibilities
-    // and SelfAttestAfterSeal/JoinBySelfAttest's RaiseEligibilitiesAfterPostSealPresence deliberately do
-    // NOT call this themselves, because they run identically whether the caller is a participant-initiated
-    // Application handler (SealActOccurrenceHandler, SelfAttestAfterSealHandler, JoinBySelfAttestHandler —
-    // each of which DOES call this, right after capturing the events it just raised, because its own
-    // Web-layer caller composes them into the ledger synchronously afterward) or the background
-    // TimeoutSealActOccurrenceHandler, which has NO sanctioned path to compose anything (inv 3) and must
-    // NOT call this — an edge it raises stays uncomposed until a later ReconcileLedgerEligibilities settles
-    // it. Marking composed inside Seal() itself would have made that impossible to tell apart.
+    // #4385 — records that an edge has been offered to TrustLedger.AppendActEntry and taken (appended, or
+    // sanction-withheld — either way, never retried: see PendingLedgerEdges). #8662 — called by the composing
+    // layer AFTER the append, never in the same save as the seal or self-attest that raised the edge: an edge
+    // marked before its append is lost for good when the append then fails (a process stop between the two
+    // steps, an infrastructure exception, a domain refusal), because PendingLedgerEdges never offers a
+    // composed edge again. Idempotent per edge (from, to, kind). The background TimeoutSealActOccurrenceHandler
+    // never calls it — it has no sanctioned path to the ledger (inv 3) — so an edge it raised stays pending
+    // until a later ReconcileLedgerEligibilities settles it.
     public void MarkLedgerEdgesComposed(IEnumerable<TrustEdgeEligibilityRaised> edges)
     {
         foreach (var edge in edges)
+        {
+            if (_composedLedgerEdges.Any(c => c.From == edge.From && c.To == edge.To && c.EdgeKind == edge.EdgeKind))
+                continue;
+
             _composedLedgerEdges.Add(new ComposedTrustLedgerEdge(edge.From, edge.To, edge.EdgeKind));
+        }
     }
 
     // #3089, owner ruling 2026-07-20 — an edge SLEEPS while both its ends rest on nothing but the word of
@@ -1135,6 +1161,21 @@ public sealed class ActOccurrence : INullableTenantOwned, IHasDomainEvents
             throw new InvalidOperationException("act.occurrence_already_sealed");
 
         EnsureNotAbandoned();
+    }
+
+    // INV-ACT-012 — the one way a part joins the roster after Open. OwnPartOf and HostResolvePresence read the FIRST part
+    // of a subject, so a second one would be invisible to every ruling; callers decide whether a repeat is idempotent
+    // before they get here, and this refuses whatever slips past them.
+    private void LayPart(ParticipantPart part)
+    {
+        if (part.Subject is { } subject)
+        {
+            EnsureSubjectNotInDifferentRole(subject, part.Role);
+            if (_parts.Any(p => p.Subject == subject))
+                throw new InvalidOperationException("act.part_already_exists");
+        }
+
+        _parts.Add(part);
     }
 
     private void EnsureSubjectNotInDifferentRole(TrustSubjectRef subject, ActRole intendedRole)
