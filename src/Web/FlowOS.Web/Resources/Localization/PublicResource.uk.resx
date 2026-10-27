@@ -1401,6 +1401,21 @@
   <data name="AppearanceSettings.Theme" xml:space="preserve">
     <value>Тема</value>
   </data>
+  <data name="AppearanceSettings.ThemeSystem" xml:space="preserve">
+    <value>Як у системі</value>
+  </data>
+  <data name="AppearanceSettings.ThemeLight" xml:space="preserve">
+    <value>Світла</value>
+  </data>
+  <data name="AppearanceSettings.ThemeDark" xml:space="preserve">
+    <value>Темна</value>
+  </data>
+  <data name="AppearanceSettings.Languageuk" xml:space="preserve">
+    <value>Українська</value>
+  </data>
+  <data name="AppearanceSettings.Languageen" xml:space="preserve">
+    <value>English</value>
+  </data>
   <data name="AppearanceSettings.Language" xml:space="preserve">
     <value>Мова</value>
   </data>

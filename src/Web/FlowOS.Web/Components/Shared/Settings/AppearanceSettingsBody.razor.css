@@ -64,3 +64,43 @@
 
 .apr-sw.on::before { background: var(--take-lo); }
 .apr-sw.on .knob { left: 23px; background: var(--take); }
+
+/* The boards Profile / NavProfile (#8764): a 12px label over a row of 44px segments, 14/600; the chosen one carries a 2px take line and take ink,
+   the others a 1px .13 line. The language segments are a form (they post /culture/set), so the group is a flex row either way. */
+.apr-seg-label {
+    margin-top: 12px;
+    font-size: 12px;
+    color: var(--sumi-2);
+}
+
+.apr-seg-label:first-child {
+    margin-top: 8px;
+}
+
+.apr-seg {
+    display: flex;
+    margin: 0;
+}
+
+.apr-seg-item {
+    flex: 1 1 0;
+    height: 44px;
+    padding: 0;
+    border: 0;
+    border-bottom: 1px solid color-mix(in srgb, var(--sumi) 13%, transparent);
+    background: transparent;
+    font: 600 14px/1 var(--sans);
+    color: var(--sumi-2);
+    white-space: nowrap;
+    cursor: pointer;
+}
+
+.apr-seg-item[aria-checked="true"] {
+    border-bottom: 2px solid var(--take);
+    color: var(--take-ink);
+}
+
+.apr-seg-item:focus-visible {
+    outline: var(--focus-ring);
+    outline-offset: var(--focus-ring-inset);
+}
