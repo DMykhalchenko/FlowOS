@@ -1186,6 +1186,10 @@
                        nested sheet — no step in this component is one (component-canon §6b, #2488/#2494). *@
                     @if (_roster.State == FlowOS.Web.Attendance.RosterStateKind.Open)
                     {
+                        @* #8780 (AttendAddPractitioner) — a practitioner's class in a hall has no client list to search (D27-G1,
+                           DEC-276): the only door is the phone and the code, and no guest without data. *@
+                        @if (!_roster.PractitionerClassInHall)
+                        {
                         @if (!_walkInOpen)
                         {
                             <button type="button" class="ev-walkin-toggle" disabled="@_conductBusy" @onclick="OpenWalkInPicker">@Localizer["Detail.RosterAddWalkIn"]</button>
@@ -1226,15 +1230,19 @@
                                 <button type="button" class="ev-walkin-cancel" @onclick="CloseWalkInPicker">@Localizer["Detail.RosterWalkInCancel"]</button>
                             </div>
                         }
+                        }
                         @* #6362 — the picker's «only people with an account» is no longer a dead end: a person
                            without one joins through their own code and leaves with one. *@
                         <button type="button" class="ev-phone-line" disabled="@_conductBusy" @onclick="@(() => OpenPhoneAdd(Step.Conduct))">
                             <FlowIcon Name="phone" Size="18" /> @Localizer["Detail.PhoneAdd.Line"]
                         </button>
                         @* #6365 — a third door, for someone who wants neither: DEC-057's surrogate visitor, no data at all. *@
-                        <button type="button" class="ev-phone-line" disabled="@_conductBusy" @onclick="@(() => OpenVisitorAdd(Step.Conduct))">
-                            <FlowIcon Name="person" Size="18" /> @Localizer["Detail.VisitorAdd.Line"]
-                        </button>
+                        @if (!_roster.PractitionerClassInHall)
+                        {
+                            <button type="button" class="ev-phone-line" disabled="@_conductBusy" @onclick="@(() => OpenVisitorAdd(Step.Conduct))">
+                                <FlowIcon Name="person" Size="18" /> @Localizer["Detail.VisitorAdd.Line"]
+                            </button>
+                        }
                     }
                     @if (_roster.State == FlowOS.Web.Attendance.RosterStateKind.Sealed)
                     {
