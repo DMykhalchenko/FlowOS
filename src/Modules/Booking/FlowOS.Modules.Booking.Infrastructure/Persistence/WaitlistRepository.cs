@@ -107,8 +107,26 @@ public sealed class WaitlistRepository : IWaitlistRepository
     public async Task AddAsync(WaitlistEntry entry, CancellationToken cancellationToken)
         => await _db.WaitlistEntries.AddAsync(entry, cancellationToken).ConfigureAwait(false);
 
-    public Task SaveChangesAsync(CancellationToken cancellationToken)
-        => _db.SaveChangesAsync(cancellationToken);
+    // #8654 — the unique indexes are the SECOND half of "one queued entry per client and slot" and of
+    // "a position is held once"; the join handler's checks are the first, and the loser of a race reaches the
+    // database. Both indexes answer with the error the sequential path already raises. Matched on the index
+    // NAME, not the bare SQLSTATE (see UniqueViolation): another unique index on this table is not a duplicate join.
+    public async Task SaveChangesAsync(CancellationToken cancellationToken)
+    {
+        try
+        {
+            await _db.SaveChangesAsync(cancellationToken).ConfigureAwait(false);
+        }
+        catch (DbUpdateException ex) when (
+            ex.InnerException is PostgresException { SqlState: UniqueViolation } pg &&
+            (pg.ConstraintName == QueuedClientSlotIndex || pg.ConstraintName == SlotPositionIndex))
+        {
+            throw new InvalidOperationException("booking.duplicate_waitlist_entry", ex);
+        }
+    }
+
+    private const string QueuedClientSlotIndex = "ux_waitlist_entries_queued_client_slot";
+    private const string SlotPositionIndex = "ux_waitlist_entries_slot_position";
 
     // Postgres: unique_violation. The seat was answered by a racing drain between our pre-check and our
     // write — exactly what the index is for (#2575).

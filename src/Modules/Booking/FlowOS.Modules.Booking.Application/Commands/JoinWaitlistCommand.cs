@@ -42,7 +42,12 @@ public sealed class JoinWaitlistHandler
         _clock = clock ?? TimeProvider.System;
     }
 
-    public async Task<WaitlistDto> HandleAsync(JoinWaitlistCommand command, CancellationToken cancellationToken)
+    // #8654 — the duplicate check, the position read and the insert must not be separable by another joiner:
+    // the same slot capacity lock CreateBookingHandler takes (#6178), so two joins of one slot are serialised.
+    public Task<WaitlistDto> HandleAsync(JoinWaitlistCommand command, CancellationToken cancellationToken)
+        => _bookings.ExecuteUnderSlotCapacityLockAsync(command.SlotId, ct => JoinAsync(command, ct), cancellationToken);
+
+    private async Task<WaitlistDto> JoinAsync(JoinWaitlistCommand command, CancellationToken cancellationToken)
     {
         var confirmedCount = await _bookings
             .CountConfirmedForSlotAsync(command.TenantId, command.SlotId, cancellationToken)

@@ -4,11 +4,14 @@ using FlowOS.Modules.Attendance.Application.Queries;
 using FlowOS.Modules.Attendance.Domain.Entities;
 using FlowOS.Modules.Attendance.Domain.ValueObjects;
 using Microsoft.EntityFrameworkCore;
+using Npgsql;
 
 namespace FlowOS.Modules.Attendance.Infrastructure.Persistence;
 
 public sealed class ActOccurrenceRepository : IActOccurrenceRepository
 {
+    private const string TenantSlotIndexName = "uq_act_occurrences_tenant_slot";
+
     private readonly AttendanceDbContext _db;
 
     public ActOccurrenceRepository(AttendanceDbContext db) => _db = db;
@@ -280,6 +283,26 @@ public sealed class ActOccurrenceRepository : IActOccurrenceRepository
 
     public async Task AddAsync(ActOccurrence occurrence, CancellationToken cancellationToken)
         => await _db.ActOccurrences.AddAsync(occurrence, cancellationToken).ConfigureAwait(false);
+
+    // #8658 — matched on the index NAME, not the bare SQLSTATE: 23505 also covers the other unique indexes on
+    // these tables, and answering "already open" for an unrelated one would be a confident lie. The loser's pending
+    // changes, including the outbox rows the interceptor staged for its events, are dropped with the tracker so
+    // none survives to a later save on this scope; the tracker is the operation's own (ADR-0014).
+    public async Task<bool> TryAddAsync(ActOccurrence occurrence, CancellationToken cancellationToken)
+    {
+        await _db.ActOccurrences.AddAsync(occurrence, cancellationToken).ConfigureAwait(false);
+        try
+        {
+            await _db.SaveChangesAsync(cancellationToken).ConfigureAwait(false);
+            return true;
+        }
+        catch (DbUpdateException ex) when (ex.InnerException is PostgresException { SqlState: PostgresErrorCodes.UniqueViolation } pg
+                                           && pg.ConstraintName == TenantSlotIndexName)
+        {
+            _db.ChangeTracker.Clear();
+            return false;
+        }
+    }
 
     // #8652 — the row version turns a lost race into an exception. The loser's pending changes, including its
     // outbox rows, are dropped with the tracker so nothing it staged survives on this scope (and the retry's reload

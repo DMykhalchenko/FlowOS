@@ -52,7 +52,7 @@ public sealed class SealActOccurrenceHandler
         var (occurrence, raisedEligibilities) = await ActOccurrenceConflict.RunAsync(() => SealAsync(command, cancellationToken)).ConfigureAwait(false);
 
         await _visitConsumption
-            .ConsumeAsync(command.TenantId, occurrence.SlotId.Value, SealedPresences.Of(occurrence), cancellationToken)
+            .ConsumeAsync(command.TenantId, occurrence.SlotId.Value, occurrence.ExpectedEndAt, SealedPresences.Of(occurrence), cancellationToken)
             .ConfigureAwait(false);
 
         // #3145 — prompt every participant to the closing form after the seal is durable. #3164 — slotId

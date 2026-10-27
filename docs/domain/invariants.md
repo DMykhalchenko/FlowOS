@@ -599,6 +599,20 @@ This is a source of truth for:
 - Severity: High
 - Error Code: `booking.cancellation_reason_required`
 
+### INV-BKG-009
+- Context: Booking
+- Aggregate: WaitlistEntry
+- Rule: AUD-BOOK-001 / #8654 — one `Queued` entry per `(tenant, slot, client)` and one `Position` per entry of a
+  slot, whatever the interleaving of concurrent joins. `JoinWaitlistHandler` runs its duplicate check, position
+  read and insert under the slot capacity lock `CreateBookingHandler` takes (#6178), and the database is the
+  second half: partial unique index `ux_waitlist_entries_queued_client_slot` on `(tenant_id, slot_id, client_id)
+  WHERE status = 0` (`WaitlistStatus.Queued`) and unique index `ux_waitlist_entries_slot_position` on
+  `(tenant_id, slot_id, position)` (positions count removed and promoted entries too, so one is never reused in a
+  slot). `WaitlistRepository.SaveChangesAsync` answers a violation of either with
+  `booking.duplicate_waitlist_entry`, matched on the index name, as the sequential path already does.
+- Severity: High
+- Error Code: `booking.duplicate_waitlist_entry`
+
 ### INV-BKG-010
 - Context: Booking
 - Aggregate: WaitlistEntry
@@ -698,6 +712,13 @@ This is a source of truth for:
 - Severity: High
 - Error Code: `act.occurrence_conflict`
 
+### INV-ACT-011
+- Context: Attendance — one occurrence per slot (#8658, AUD-ATT-003; DEC-364)
+- Aggregate: ActOccurrence
+- Rule: There is at most one occurrence per (tenant, slot). The database holds the rule: `uq_act_occurrences_tenant_slot` is unique over (tenant, slot) and is `NULLS NOT DISTINCT`, so a studio-less class (a null tenant, DEC-364) is unique per slot too. The handlers' existence check is a read and does not serialise two openers, so the loser of a concurrent open reaches the index; `IActOccurrenceRepository.TryAddAsync` answers `false` for exactly that index (no other unique violation) and drops the loser's pending changes with the tracker. The clock-driven open (`OpenOccurrenceOnScheduleHandler`) is idempotent, so it returns `AlreadyOpen` with the winner's id; the host's open (`OpenActOccurrenceHandler`) throws `act.occurrence_already_open`, the same key a sequential second open gets and the one `AttendanceAdminClient` maps. No `DbUpdateException` reaches the caller.
+- Severity: High
+- Error Code: `act.occurrence_already_open`
+
 ### INV-ACT-012
 - Context: Attendance — one part per subject (#8659, AUD-ATT-005, AUD-ATT-007)
 - Aggregate: ActOccurrence
@@ -715,6 +736,7 @@ This is a source of truth for:
 - Rule: Expired membership cannot be used for booking/visit consumption.
 - Severity: Critical
 - Error Code: `membership.expired`
+- Notes: #8656 (AUD-MEMB-005) — «expired» is judged against the studio day the CLASS was held, never the day the draw runs. The seal draws each visit (`SealedVisitConsumptionAdapter` → `MembershipConsumeAdapter`) and the timeout seal runs 25 hours after the class ends, so `IMembershipConsumePort` carries the occurrence's `ExpectedEndAt` and the adapter turns it into `ConsumeVisitCommand.StudioToday`. A class held on the last valid day is charged; one held the day after is still refused. A draw the unique index refuses as a duplicate (AUD-MEMB-008) means the visit was already taken and is logged as such, not as a failed draw.
 
 ### INV-MEM-002
 - Context: Memberships
@@ -831,6 +853,7 @@ This is a source of truth for:
 - Rule: At most one `Connected` `PaymentProviderConnection` may exist per `(TenantId, Provider)` pair.
 - Severity: Critical
 - Error Code: `payment.provider_already_connected`
+- Note (#8696): the unique index `uq_payment_provider_connections_owner_provider` is the authoritative guard, because `ConnectPaymentProviderHandler` reads then inserts and nothing serialises two first connects. The loser's 23505 is translated to `payment.provider_already_connected` by `PaymentProviderConnectionRepository.SaveChangesAsync`, not left to escape as a `DbUpdateException`. The same applies to the pending-refund slot: a lost race on `uq_payments_pending_refund` (`SettleRefund`, `StartMonobankTerminalRefund`) answers `payment.refund_already_pending` from `PaymentRepository.SaveChangesAsync`. Only the named constraint is translated; any other unique violation stays an error.
 
 ### INV-PAY-010
 - Context: Payments

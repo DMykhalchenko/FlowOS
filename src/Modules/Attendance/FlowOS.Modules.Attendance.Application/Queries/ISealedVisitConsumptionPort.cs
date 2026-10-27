@@ -48,8 +48,11 @@ public readonly record struct SealedPresence(Guid AttendanceId, TrustSubjectRef 
 public interface ISealedVisitConsumptionPort
 {
     /// <summary>
-    /// Called AFTER the seal is durable. Consumption never precedes it: a class that failed to seal must
-    /// charge nobody.
+    /// <paramref name="classEndedAt"/> (#8656) is the occurrence's <c>ExpectedEndAt</c> — the day the class was held, which is the day each
+    /// visit is drawn against. The seal day is not: the timeout sweep seals a class 25 hours after it ends.
+    ///
+    /// <para>Called AFTER the seal is durable. Consumption never precedes it: a class that failed to seal must
+    /// charge nobody.</para>
     ///
     /// <para><b>Consumption is BEST-EFFORT-ONCE. Nothing retries it, and a failure needs a human.</b> An
     /// earlier version of this comment claimed the opposite — "a retry redraws" — which was false and is
@@ -74,6 +77,7 @@ public interface ISealedVisitConsumptionPort
     Task ConsumeAsync(
         TenantId tenantId,
         Guid slotId,
+        DateTimeOffset classEndedAt,
         IReadOnlyList<SealedPresence> present,
         CancellationToken cancellationToken);
 }

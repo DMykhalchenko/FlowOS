@@ -6,8 +6,11 @@ using FlowOS.Modules.Booking.Application.Queries;
 using FlowOS.Modules.CRM.Application.Queries;
 using FlowOS.Web.Booking;
 using FlowOS.Web.CRM;
+using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.DependencyInjection;
+using Microsoft.Extensions.Logging;
 using Microsoft.Extensions.Logging.Abstractions;
+using Npgsql;
 using NSubstitute;
 
 namespace FlowOS.Tests.Component;
@@ -23,8 +26,21 @@ namespace FlowOS.Tests.Component;
 public sealed class SealedVisitConsumptionAdapterTests
 {
     private static readonly TenantId Tenant = TenantId.New();
+    private static readonly DateTimeOffset ClassEndedAt = new(2026, 10, 20, 18, 0, 0, TimeSpan.Zero);
 
-    private sealed record ConsumedCall(Guid MembershipId, Guid AttendanceId, Guid BookingId);
+    private sealed record ConsumedCall(Guid MembershipId, Guid AttendanceId, Guid BookingId, DateTimeOffset ClassEndedAt);
+
+    private sealed class CapturingLogger : ILogger<FlowOS.Web.Adapters.SealedVisitConsumptionAdapter>
+    {
+        public List<LogLevel> Levels { get; } = [];
+
+        public IDisposable? BeginScope<TState>(TState state) where TState : notnull => null;
+
+        public bool IsEnabled(LogLevel logLevel) => true;
+
+        public void Log<TState>(LogLevel logLevel, EventId eventId, TState state, Exception? exception, Func<TState, Exception?, string> formatter)
+            => Levels.Add(logLevel);
+    }
 
     private sealed class RecordingConsume : IMembershipConsumePort
     {
@@ -33,12 +49,18 @@ public sealed class SealedVisitConsumptionAdapterTests
         /// <summary>Memberships whose draw blows up — for the partial-failure case.</summary>
         public HashSet<Guid> Failing { get; } = [];
 
-        public Task ConsumeVisitAsync(TenantId tenantId, Guid membershipId, Guid attendanceId, Guid bookingId, CancellationToken ct)
+        /// <summary>Memberships whose draw is refused by the unique index — the visit was already drawn (AUD-MEMB-008).</summary>
+        public HashSet<Guid> AlreadyDrawn { get; } = [];
+
+        public Task ConsumeVisitAsync(TenantId tenantId, Guid membershipId, Guid attendanceId, Guid bookingId, DateTimeOffset classEndedAt, CancellationToken ct)
         {
             if (Failing.Contains(membershipId))
                 throw new InvalidOperationException("membership.consume_exploded");
 
-            Calls.Add(new ConsumedCall(membershipId, attendanceId, bookingId));
+            if (AlreadyDrawn.Contains(membershipId))
+                throw new DbUpdateException("duplicate", new PostgresException("duplicate key", "ERROR", "ERROR", PostgresErrorCodes.UniqueViolation));
+
+            Calls.Add(new ConsumedCall(membershipId, attendanceId, bookingId, classEndedAt));
             return Task.CompletedTask;
         }
     }
@@ -47,7 +69,8 @@ public sealed class SealedVisitConsumptionAdapterTests
     // surfaces and this exercises two methods of them. A hand-rolled fake would be forty lines of
     // NotImplementedException whose only real effect is to break every time an unrelated method is added.
     private static (ISealedVisitConsumptionPort Port, RecordingConsume Consumed) BuildWith(
-        IReadOnlyList<BookingDto> slotBookings, IReadOnlyDictionary<Guid, ClientDto?> clients)
+        IReadOnlyList<BookingDto> slotBookings, IReadOnlyDictionary<Guid, ClientDto?> clients,
+        ILogger<FlowOS.Web.Adapters.SealedVisitConsumptionAdapter>? logger = null)
     {
         var bookings = Substitute.For<IBookingAdminClient>();
         bookings.GetSlotBookingsAsync(Arg.Any<TenantId>(), Arg.Any<Guid>(), Arg.Any<CancellationToken>())
@@ -57,10 +80,11 @@ public sealed class SealedVisitConsumptionAdapterTests
         crm.GetClientAsync(Arg.Any<TenantId>(), Arg.Any<Guid>(), Arg.Any<CancellationToken>())
             .Returns(ci => Task.FromResult(clients.TryGetValue(ci.ArgAt<Guid>(1), out var c) ? c : null));
 
-        return Build(bookings, crm);
+        return Build(bookings, crm, logger);
     }
 
-    private static (ISealedVisitConsumptionPort Port, RecordingConsume Consumed) Build(IBookingAdminClient bookings, ICrmAdminClient crm)
+    private static (ISealedVisitConsumptionPort Port, RecordingConsume Consumed) Build(
+        IBookingAdminClient bookings, ICrmAdminClient crm, ILogger<FlowOS.Web.Adapters.SealedVisitConsumptionAdapter>? logger = null)
     {
         var consumed = new RecordingConsume();
         var services = new ServiceCollection();
@@ -72,7 +96,7 @@ public sealed class SealedVisitConsumptionAdapterTests
         var adapter = (ISealedVisitConsumptionPort)Activator.CreateInstance(
             typeof(FlowOS.Web.Adapters.SealedVisitConsumptionAdapter),
             provider.GetRequiredService<IServiceScopeFactory>(),
-            NullLogger<FlowOS.Web.Adapters.SealedVisitConsumptionAdapter>.Instance)!;
+            logger ?? NullLogger<FlowOS.Web.Adapters.SealedVisitConsumptionAdapter>.Instance)!;
 
         return (adapter, consumed);
     }
@@ -98,7 +122,7 @@ public sealed class SealedVisitConsumptionAdapterTests
         var (port, consumed) = BuildWith([booking], new Dictionary<Guid, ClientDto?> { [clientId] = ALinkedClient(clientId, actor) });
         var attendanceId = Guid.NewGuid();
 
-        await port.ConsumeAsync(Tenant, booking.SlotId,
+        await port.ConsumeAsync(Tenant, booking.SlotId, ClassEndedAt,
             [new SealedPresence(attendanceId, TrustSubjectRef.From(new PlatformActorId(actor)))],
             CancellationToken.None);
 
@@ -135,7 +159,7 @@ public sealed class SealedVisitConsumptionAdapterTests
                 [confirmedClient] = ALinkedClient(confirmedClient, confirmedActor),
             });
 
-        await port.ConsumeAsync(Tenant, slotId,
+        await port.ConsumeAsync(Tenant, slotId, ClassEndedAt,
             [
                 new SealedPresence(Guid.NewGuid(), TrustSubjectRef.From(new PlatformActorId(cancelledActor))),
                 new SealedPresence(Guid.NewGuid(), TrustSubjectRef.From(new PlatformActorId(confirmedActor))),
@@ -157,7 +181,7 @@ public sealed class SealedVisitConsumptionAdapterTests
 
         var (port, consumed) = BuildWith([booking], new Dictionary<Guid, ClientDto?> { [clientId] = ALinkedClient(clientId, actor) });
 
-        await port.ConsumeAsync(Tenant, booking.SlotId,
+        await port.ConsumeAsync(Tenant, booking.SlotId, ClassEndedAt,
             [new SealedPresence(Guid.NewGuid(), TrustSubjectRef.From(new PlatformActorId(actor)))],
             CancellationToken.None);
 
@@ -187,7 +211,7 @@ public sealed class SealedVisitConsumptionAdapterTests
             });
 
         // Only ONE of the two was actually marked present.
-        await port.ConsumeAsync(Tenant, presentBooking.SlotId,
+        await port.ConsumeAsync(Tenant, presentBooking.SlotId, ClassEndedAt,
             [new SealedPresence(Guid.NewGuid(), TrustSubjectRef.From(new PlatformActorId(presentActor)))],
             CancellationToken.None);
 
@@ -209,7 +233,7 @@ public sealed class SealedVisitConsumptionAdapterTests
             [booking],
             new Dictionary<Guid, ClientDto?> { [clientId] = AClient(clientId, actorId: null) });
 
-        await port.ConsumeAsync(Tenant, booking.SlotId,
+        await port.ConsumeAsync(Tenant, booking.SlotId, ClassEndedAt,
             [new SealedPresence(Guid.NewGuid(), TrustSubjectRef.From(new PlatformActorId(Guid.NewGuid())))],
             CancellationToken.None);
 
@@ -241,7 +265,7 @@ public sealed class SealedVisitConsumptionAdapterTests
             });
         consumed.Failing.Add(explodingMembership);
 
-        await port.ConsumeAsync(Tenant, firstBooking.SlotId,
+        await port.ConsumeAsync(Tenant, firstBooking.SlotId, ClassEndedAt,
             [
                 new SealedPresence(Guid.NewGuid(), TrustSubjectRef.From(new PlatformActorId(firstActor))),
                 new SealedPresence(Guid.NewGuid(), TrustSubjectRef.From(new PlatformActorId(secondActor))),
@@ -251,6 +275,60 @@ public sealed class SealedVisitConsumptionAdapterTests
         // The second student is still charged, and the failure did not escape into the seal caller.
         var call = Assert.Single(consumed.Calls);
         Assert.Equal(goodMembership, call.MembershipId);
+    }
+
+    // #8656 — the class's date, not the seal's, is what the membership is drawn against; the adapter's only job is to hand it on.
+    [Fact]
+    public async Task ItHandsTheClassEndToTheDraw_SoTheVisitIsDatedByTheClass()
+    {
+        var actor = Guid.NewGuid();
+        var clientId = Guid.NewGuid();
+        var booking = AConfirmedBooking(clientId, Guid.NewGuid());
+        var (port, consumed) = BuildWith([booking], new Dictionary<Guid, ClientDto?> { [clientId] = ALinkedClient(clientId, actor) });
+
+        await port.ConsumeAsync(Tenant, booking.SlotId, ClassEndedAt,
+            [new SealedPresence(Guid.NewGuid(), TrustSubjectRef.From(new PlatformActorId(actor)))],
+            CancellationToken.None);
+
+        Assert.Equal(ClassEndedAt, Assert.Single(consumed.Calls).ClassEndedAt);
+    }
+
+    // AUD-MEMB-008 — a unique-index refusal means the visit was already drawn. It must not read as «FAILED to draw … Manual repair
+    // required»; a genuine failure beside it still must, so the quiet one is the rule and not a logger that stays silent about everything.
+    [Fact]
+    public async Task ADuplicateDraw_IsNotLoggedAsAFailure_ButARealFailureIs()
+    {
+        var duplicateActor = Guid.NewGuid();
+        var failingActor = Guid.NewGuid();
+        var duplicateClient = Guid.NewGuid();
+        var failingClient = Guid.NewGuid();
+        var duplicateMembership = Guid.NewGuid();
+        var failingMembership = Guid.NewGuid();
+        var duplicateBooking = AConfirmedBooking(duplicateClient, duplicateMembership);
+        var failingBooking = AConfirmedBooking(failingClient, failingMembership);
+        var logger = new CapturingLogger();
+        var (port, consumed) = BuildWith(
+            [duplicateBooking, failingBooking],
+            new Dictionary<Guid, ClientDto?>
+            {
+                [duplicateClient] = ALinkedClient(duplicateClient, duplicateActor),
+                [failingClient] = ALinkedClient(failingClient, failingActor),
+            },
+            logger);
+        consumed.AlreadyDrawn.Add(duplicateMembership);
+
+        await port.ConsumeAsync(Tenant, duplicateBooking.SlotId, ClassEndedAt,
+            [new SealedPresence(Guid.NewGuid(), TrustSubjectRef.From(new PlatformActorId(duplicateActor)))],
+            CancellationToken.None);
+
+        Assert.DoesNotContain(LogLevel.Error, logger.Levels);
+
+        consumed.Failing.Add(failingMembership);
+        await port.ConsumeAsync(Tenant, failingBooking.SlotId, ClassEndedAt,
+            [new SealedPresence(Guid.NewGuid(), TrustSubjectRef.From(new PlatformActorId(failingActor)))],
+            CancellationToken.None);
+
+        Assert.Contains(LogLevel.Error, logger.Levels);
     }
 
     // #6398 — a walk-in with no confirmed booking, whose part recorded a membership at admission
@@ -265,7 +343,7 @@ public sealed class SealedVisitConsumptionAdapterTests
 
         var (port, consumed) = BuildWith([], new Dictionary<Guid, ClientDto?>());
 
-        await port.ConsumeAsync(Tenant, Guid.NewGuid(),
+        await port.ConsumeAsync(Tenant, Guid.NewGuid(), ClassEndedAt,
             [new SealedPresence(attendanceId, TrustSubjectRef.From(new PlatformActorId(actor)), membershipId)],
             CancellationToken.None);
 
@@ -283,7 +361,7 @@ public sealed class SealedVisitConsumptionAdapterTests
 
         var (port, consumed) = BuildWith([], new Dictionary<Guid, ClientDto?>());
 
-        await port.ConsumeAsync(Tenant, Guid.NewGuid(),
+        await port.ConsumeAsync(Tenant, Guid.NewGuid(), ClassEndedAt,
             [new SealedPresence(Guid.NewGuid(), TrustSubjectRef.From(new PlatformActorId(actor)))],
             CancellationToken.None);
 
@@ -306,7 +384,7 @@ public sealed class SealedVisitConsumptionAdapterTests
 
         var (port, consumed) = BuildWith([booking], new Dictionary<Guid, ClientDto?> { [clientId] = ALinkedClient(clientId, actor) });
 
-        await port.ConsumeAsync(Tenant, booking.SlotId,
+        await port.ConsumeAsync(Tenant, booking.SlotId, ClassEndedAt,
             [new SealedPresence(Guid.NewGuid(), TrustSubjectRef.From(new PlatformActorId(actor)), walkInMembership)],
             CancellationToken.None);
 
@@ -333,7 +411,7 @@ public sealed class SealedVisitConsumptionAdapterTests
             [first, second],
             new Dictionary<Guid, ClientDto?> { [clientId] = ALinkedClient(clientId, actor) });
 
-        await port.ConsumeAsync(Tenant, first.SlotId,
+        await port.ConsumeAsync(Tenant, first.SlotId, ClassEndedAt,
             [new SealedPresence(Guid.NewGuid(), TrustSubjectRef.From(new PlatformActorId(actor)))],
             CancellationToken.None);
 
