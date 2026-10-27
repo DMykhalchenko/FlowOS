@@ -770,8 +770,7 @@ public sealed class PremisesWizardHostTests : FlowOSTestContext
     [Fact]
     public async Task StepFive_OpensWithTheDailyPreset_AndTheDefaultEvening()
     {
-        var cut = RenderHallHost();
-        await GoToHallStepFiveAsync(cut);
+        var cut = await NewSpaceStepFiveAsync();
 
         Assert.Equal("seg-item seg-on", cut.FindAll(".phk .seg-item")[0].GetAttribute("class")?.Replace("  ", " ").Trim());
         Assert.Contains("Evening · 18–22", cut.Markup);
@@ -781,8 +780,7 @@ public sealed class PremisesWizardHostTests : FlowOSTestContext
     [Fact]
     public async Task StepFive_TheWeekdaysPreset_ClipsTheEveningToTheHoursItEndsAt()
     {
-        var cut = RenderHallHost();
-        await GoToHallStepFiveAsync(cut);
+        var cut = await NewSpaceStepFiveAsync();
 
         await ChoosePresetAsync(cut, 1);
 
@@ -793,8 +791,7 @@ public sealed class PremisesWizardHostTests : FlowOSTestContext
     [Fact]
     public async Task StepFive_AHallThatClosesBeforeTheEvening_HasNoEveningPriceAndSaysWhy()
     {
-        var cut = RenderHallHost();
-        await GoToHallStepFiveAsync(cut);
+        var cut = await NewSpaceStepFiveAsync();
         await ChoosePresetAsync(cut, 2);
 
         foreach (var field in cut.FindComponents<FlowTimeField>().Where(f => f.Instance.Name?.StartsWith("phk-to-") == true).ToList())
@@ -809,8 +806,7 @@ public sealed class PremisesWizardHostTests : FlowOSTestContext
     [Fact]
     public async Task StepFive_IncompleteHours_KeepTheEveningPrice_AndDoNotClaimThereIsNoEvening()
     {
-        var cut = RenderHallHost();
-        await GoToHallStepFiveAsync(cut);
+        var cut = await NewSpaceStepFiveAsync();
         await cut.InvokeAsync(() => cut.Find("input[name=premises-evening-price]").Input("400"));
         await ChoosePresetAsync(cut, 2);
 
@@ -828,8 +824,7 @@ public sealed class PremisesWizardHostTests : FlowOSTestContext
     [Fact]
     public async Task StepFive_TheChosenHours_AreHeldInTheHost_AndComeBackWithTheStep()
     {
-        var cut = RenderHallHost();
-        await GoToHallStepFiveAsync(cut);
+        var cut = await NewSpaceStepFiveAsync();
         await ChoosePresetAsync(cut, 1);
 
         await PressAsync(cut, 0);
@@ -901,18 +896,38 @@ public sealed class PremisesWizardHostTests : FlowOSTestContext
         Assert.NotEmpty(cut.FindAll("input[name=premises-hour-price]"));
     }
 
-    [Fact]
-    public async Task StepFive_InSpaceMode_ShowsThePricesAndNoQuotaRow_ItsTenantDoesNotExistYet()
+    private async Task GoToSpaceStepFiveAsync(IRenderedComponent<CascadingValue<Task<AuthenticationState>>> cut)
     {
-        _rentals.Quota = new(1, 1);
-        var cut = RenderHost();
         await cut.InvokeAsync(() => cut.FindAll(".wiz-seg")[4].Click());
         await cut.InvokeAsync(() => cut.FindAll(".wiz-seg")[3].Click());
         await PressAsync(cut, 1);
+    }
 
+    [Fact]
+    public async Task StepFive_InSpaceMode_ShowsTheQuotaRowOfAStudioThatDoesNotExistYet_FromThePlansOwnLimit()
+    {
+        _rentals.Quota = new(1, 1);
+        _rentals.NewSpaceQuota = new(1, 0);
+        var cut = RenderHost();
+        await GoToSpaceStepFiveAsync(cut);
+
+        var row = QuotaRow(cut);
+        Assert.Contains("Halls for rent", row);
+        Assert.Contains("1 of 1", row);
+        Assert.Contains("Pro — no limit", row);
         Assert.NotEmpty(cut.FindAll("input[name=premises-hour-price]"));
+        Assert.Empty(_rentals.QuotaAskedBy);   // the signed-in studio's count would be the wrong one
+    }
+
+    [Fact]
+    public async Task StepFive_InSpaceMode_AFailedQuotaRead_ShowsNoRow_NotAMadeUpCount()
+    {
+        _rentals.NewSpaceQuotaFails = true;
+        var cut = RenderHost();
+        await GoToSpaceStepFiveAsync(cut);
+
         Assert.Empty(cut.FindAll(".premises-rent-quota"));
-        Assert.Empty(_rentals.QuotaAskedBy);
+        Assert.NotEmpty(cut.FindAll("input[name=premises-hour-price]"));
     }
 
     [Fact]
@@ -1124,33 +1139,12 @@ public sealed class PremisesWizardHostTests : FlowOSTestContext
         Assert.Equal("true", cut.FindAll(".premises-rule")[2].GetAttribute("aria-checked"));
     }
 
-    // ── slice 5b-4 (#8160): «Безкоштовно для», the confirmation, the free cancellation ──
-
-    private void StudioCollaborators(params (Guid Id, string Name)[] people)
-    {
-        var leases = Substitute.For<FlowOS.Web.Leasing.IHostLeaseClient>();
-        leases.GetLeaseCandidatesAsync(Arg.Any<TenantId>(), Arg.Any<CancellationToken>())
-            .Returns(Task.FromResult<IReadOnlyList<FlowOS.Web.Leasing.LeaseCandidate>>([.. people.Select(p => new FlowOS.Web.Leasing.LeaseCandidate(p.Id, p.Name))]));
-        Services.AddScoped(_ => leases);
-    }
-
-    // «Безкоштовно для» is OptionPicker's multiple choice. The host test has no browser, so the picker takes its PHONE path: a sheet with a draft that «Готово» applies.
-    private static string[] FreeForChips(IRenderedComponent<CascadingValue<Task<AuthenticationState>>> cut) =>
-        [.. cut.FindAll(".op-picked-label").Select(e => e.TextContent.Trim())];
-
-    private static async Task PickFreeForAsync(IRenderedComponent<CascadingValue<Task<AuthenticationState>>> cut, params int[] rows)
-    {
-        await cut.InvokeAsync(() => cut.Find(".op-sheet-trigger--multi").Click());
-        foreach (var row in rows)
-            await cut.InvokeAsync(() => cut.FindAll(".op-sheet-opt button")[row].Click());
-        await cut.InvokeAsync(() => cut.Find(".op-sheet-done").Click());
-    }
+    // ── slice 5b-4 (#8160): the confirmation and the free cancellation (a space's step; a hall's are the studio row's, #8392) ──
 
     [Fact]
     public async Task StepFive_OpensWithManualConfirmation_TwentyFourFreeHours_AndNobodyNamed()
     {
-        var cut = RenderHallHost();
-        await GoToHallStepFiveAsync(cut);
+        var cut = await NewSpaceStepFiveAsync();
 
         Assert.Equal("seg-item seg-on", cut.FindAll(".premises-confirm .seg-item")[1].GetAttribute("class")?.Replace("  ", " ").Trim());
         Assert.Equal("24", cut.Find("input[name=premises-free-cancel]").GetAttribute("value"));
@@ -1159,65 +1153,9 @@ public sealed class PremisesWizardHostTests : FlowOSTestContext
     }
 
     [Fact]
-    public async Task StepFive_FreeFor_PicksSeveralCollaborators_AndTheFieldNamesThemByInitial()
-    {
-        StudioCollaborators((Guid.NewGuid(), "Maria Bondar"), (Guid.NewGuid(), "Kateryna Lysenko"), (Guid.NewGuid(), "Olena Koval"));
-        var cut = RenderHallHost();
-        await GoToHallStepFiveAsync(cut);
-
-        await PickFreeForAsync(cut, 0, 2);
-
-        Assert.Empty(cut.FindAll(".op-sheet-list"));
-        Assert.Equal(["Maria B.", "Olena K."], FreeForChips(cut));
-    }
-
-    [Fact]
-    public async Task StepFive_FreeFor_NothingIsSetBeforeDone()
-    {
-        StudioCollaborators((Guid.NewGuid(), "Maria Bondar"));
-        var cut = RenderHallHost();
-        await GoToHallStepFiveAsync(cut);
-
-        await cut.InvokeAsync(() => cut.Find(".op-sheet-trigger--multi").Click());
-        await cut.InvokeAsync(() => cut.FindAll(".op-sheet-opt button")[0].Click());
-        await cut.InvokeAsync(() => cut.Find(".op-sheet-bar .flow-btn-link").Click());   // «Скасувати»
-
-        Assert.Empty(FreeForChips(cut));
-    }
-
-    [Fact]
-    public async Task StepFive_FreeFor_ComesBackWithTheStep()
-    {
-        StudioCollaborators((Guid.NewGuid(), "Maria Bondar"));
-        var cut = RenderHallHost();
-        await GoToHallStepFiveAsync(cut);
-        await PickFreeForAsync(cut, 0);
-
-        await PressAsync(cut, 0);
-        await PressAsync(cut, 1);
-
-        Assert.Equal(["Maria B."], FreeForChips(cut));
-    }
-
-    [Fact]
-    public async Task StepFive_AFailedCollaboratorsRead_ShowsTheInertField_NeverTakesThePageDown()
-    {
-        var leases = Substitute.For<FlowOS.Web.Leasing.IHostLeaseClient>();
-        leases.GetLeaseCandidatesAsync(Arg.Any<TenantId>(), Arg.Any<CancellationToken>())
-            .Returns<Task<IReadOnlyList<FlowOS.Web.Leasing.LeaseCandidate>>>(_ => throw new HttpRequestException("down"));
-        Services.AddScoped(_ => leases);
-        var cut = RenderHallHost();
-        await GoToHallStepFiveAsync(cut);
-
-        Assert.Contains("by arrangement", cut.Find(".op-sheet-value").TextContent);
-        Assert.NotNull(cut.Find(".op-sheet-trigger--multi").GetAttribute("disabled"));
-    }
-
-    [Fact]
     public async Task StepFive_Confirmation_IsChosenAndHeld_AndTheBoardDrawsNoExplanation()
     {
-        var cut = RenderHallHost();
-        await GoToHallStepFiveAsync(cut);
+        var cut = await NewSpaceStepFiveAsync();
         Assert.Empty(cut.FindAll(".premises-confirm + .premises-step-hint"));   // NewSpace5 draws the segment alone
 
         await cut.InvokeAsync(() => cut.FindAll(".premises-confirm .seg-item")[0].Click());
@@ -1236,12 +1174,73 @@ public sealed class PremisesWizardHostTests : FlowOSTestContext
     [InlineData("2.5", true)]
     public async Task StepFive_FreeCancel_ZeroToSevenTwenty_AnythingElseSaysSo(string typed, bool expectedError)
     {
-        var cut = RenderHallHost();
-        await GoToHallStepFiveAsync(cut);
+        var cut = await NewSpaceStepFiveAsync();
 
         await cut.InvokeAsync(() => cut.Find("input[name=premises-free-cancel]").Input(typed));
 
         Assert.Equal(expectedError, cut.Markup.Contains("From 0 to 720 hours."));
+    }
+
+    // ── #8392 layer 8/8 (board NewSpaceQuota): the hall's step 5 keeps the prices; the rules are the studio row's ──
+
+    private static FlowOS.Modules.Leasing.Application.Queries.RentalTermsDto StudioRules(string confirmation = "Manual", int minimum = 60, int eveningFromHour = 19) =>
+        new(null, true, 30_000, 40_000, new TimeOnly(eveningFromHour, 0), 23 * 60, false, confirmation, 24, [], [], false, minimum, true);
+
+    [Fact]
+    public async Task HallStepFive_CarriesNoRules_OnlyThePricesAndTheWayToTheRules()
+    {
+        _rentals.StudioRow = StudioRules();
+        var cut = RenderHallHost();
+        await GoToHallStepFiveAsync(cut);
+
+        Assert.Empty(cut.FindAll(".phk"));
+        Assert.Empty(cut.FindAll(".premises-confirm"));
+        Assert.Empty(cut.FindAll("input[name=premises-free-cancel]"));
+        Assert.Empty(cut.FindAll(".op-sheet-trigger--multi"));
+        Assert.NotEmpty(cut.FindAll("input[name=premises-hour-price]"));
+        Assert.NotEmpty(cut.FindAll("input[name=premises-evening-price]"));
+        Assert.Contains("manual · from 1 h", cut.Find("button[name=premises-rules]").TextContent);
+        Assert.DoesNotContain("Space → Rental rules", cut.Markup);
+    }
+
+    [Fact]
+    public async Task HallStepFive_NamesTheStudiosEvening_NotTheDefaultOne()
+    {
+        _rentals.StudioRow = StudioRules(eveningFromHour: 19);
+        var cut = RenderHallHost();
+        await GoToHallStepFiveAsync(cut);
+
+        Assert.Contains("19–23", cut.Markup);
+        Assert.DoesNotContain("18–22", cut.Markup);
+    }
+
+    [Fact]
+    public async Task HallStepFive_WithNoStudioRow_HasNoRulesRow_AndTheDefaultEvening()
+    {
+        var cut = RenderHallHost();
+        await GoToHallStepFiveAsync(cut);
+
+        Assert.Empty(cut.FindAll("button[name=premises-rules]"));
+        Assert.Contains("18–22", cut.Markup);
+    }
+
+    [Fact]
+    public async Task HallStepFive_TheRulesRow_LeavesForTheSheet_AndTheTypedValuesComeBack()
+    {
+        _rentals.StudioRow = StudioRules();
+        var cut = RenderHallHost();
+        await GoToHallStepFiveAsync(cut);
+        await cut.InvokeAsync(() => cut.Find("input[name=premises-hour-price]").Input("350"));
+
+        await cut.InvokeAsync(() => cut.Find("button[name=premises-rules]").Click());
+
+        Assert.EndsWith("/practitioner/venues?rules=1", Services.GetRequiredService<NavigationManager>().Uri);
+        Assert.NotNull(Session.HallDraft);
+        Assert.Equal("350", Session.HallDraft!.HourPrice);
+        Assert.Equal("Hall A", Session.HallDraft.Name);
+
+        var again = RenderHallHost();
+        Assert.Equal("350", again.Find("input[name=premises-hour-price]").GetAttribute("value"));
     }
 
     // ── slice 5b-5 (#8274, DEC-376): «Створити» of the hall mode ──
@@ -1562,9 +1561,13 @@ public sealed class PremisesWizardHostTests : FlowOSTestContext
         public bool QuotaFails { get; set; }
         public Exception? QuotaFailsWith { get; set; }
         public List<TenantId> QuotaAskedBy { get; } = [];
+        public FlowOS.Modules.Leasing.Application.Queries.RentableHallQuotaDto NewSpaceQuota { get; set; } = new(1, 0);
+        public bool NewSpaceQuotaFails { get; set; }
+
+        public FlowOS.Modules.Leasing.Application.Queries.RentalTermsDto? StudioRow { get; set; }
 
         public Task<FlowOS.Modules.Leasing.Application.Queries.RentalTermsDto?> GetAsync(TenantId landlordTenantId, Guid? hallId, CancellationToken cancellationToken) =>
-            Task.FromResult<FlowOS.Modules.Leasing.Application.Queries.RentalTermsDto?>(null);
+            Task.FromResult(hallId is null ? StudioRow : null);
 
         public Task<FlowOS.Modules.Leasing.Application.Queries.RentableHallQuotaDto> GetQuotaAsync(TenantId landlordTenantId, CancellationToken cancellationToken)
         {
@@ -1574,6 +1577,9 @@ public sealed class PremisesWizardHostTests : FlowOSTestContext
 
             return QuotaFails ? throw new InvalidOperationException("quota.unreadable") : Task.FromResult(Quota);
         }
+
+        public Task<FlowOS.Modules.Leasing.Application.Queries.RentableHallQuotaDto> GetNewSpaceQuotaAsync(CancellationToken cancellationToken) =>
+            NewSpaceQuotaFails ? throw new InvalidOperationException("quota.unreadable") : Task.FromResult(NewSpaceQuota);
 
         public Task<FlowOS.Modules.Leasing.Application.Queries.RentalTermsDto> SaveAsync(TenantId landlordTenantId, FlowOS.Modules.Leasing.Application.Commands.RentalTermsForm input, CancellationToken cancellationToken) =>
             throw new NotSupportedException("«Створити» is slice 5b-5");

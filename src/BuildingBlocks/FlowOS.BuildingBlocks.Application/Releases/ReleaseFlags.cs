@@ -175,5 +175,17 @@ public static class ReleaseFlags
         purpose: "The owner's request form of /bring-flowos by the boards (#7575, DEC-312) in place of the locale-density form. Dark in production until "
             + "/platform/conversion-leads shows the role, the space and the contact (layer 3/3) and the owner says so; then the old form goes with the flag.");
 
-    public static readonly IReadOnlyList<ReleaseFlag> All = [ReleaseNotifications, BookingEmbedWidget, SchedulingEventWizard, SchedulingEventWizardSelf, AttendanceStudioLessOccurrence, SpacesPremisesWizard, LeasingFindHall, FeedClassRow, NotificationsClassTermsChanged, CalendarPhoneBoards, CalendarFollowerDetail, ShellDesktopRail, ShellMenuBoard, CalendarMyRequests, ConversionOwnerRequest];
+    /// <summary>Whose booking it is (DEC-276 items 2–4, #7480): a practitioner's class in a studio's hall is booked by the student's own actor under the hall's
+    /// tenant, with no studio <c>Client</c> minted for the person. The call points that used to ask «does the slot have a tenant» ask the owner of the slot instead.
+    /// It merges dark because the route is switched on call point by call point across several PRs, and a rented-hall booking made through the first door must
+    /// never reach a path that still resolves a host <c>Client</c>. Flipped on by the owner once every call point routes by owner and the flow is verified on staging
+    /// with the real action; until then a practitioner's class in a hall is booked as before.</summary>
+    public static readonly ReleaseFlag BookingRouteByOwner = new(
+        name: "Release.Booking.RouteByOwner",
+        owner: "DMykhalchenko",
+        removalDeadline: new DateOnly(2027, 1, 31),
+        purpose: "A booking of a practitioner's class in a studio's hall belongs to the student's actor under the hall's tenant (#7480, DEC-276). Dark until every "
+            + "call point routes by the slot's owner and the flow is verified on staging; then the old per-call-point tenant condition goes with the flag.");
+
+    public static readonly IReadOnlyList<ReleaseFlag> All = [ReleaseNotifications, BookingEmbedWidget, SchedulingEventWizard, SchedulingEventWizardSelf, AttendanceStudioLessOccurrence, SpacesPremisesWizard, LeasingFindHall, FeedClassRow, NotificationsClassTermsChanged, CalendarPhoneBoards, CalendarFollowerDetail, ShellDesktopRail, ShellMenuBoard, CalendarMyRequests, ConversionOwnerRequest, BookingRouteByOwner];
 }

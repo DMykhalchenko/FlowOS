@@ -44,6 +44,22 @@ public sealed class MembershipDetailTests : FlowOSTestContext
         Assert.DoesNotContain("Frozen", cut.Markup);
     }
 
+    // #8655 — nothing stores an Expired status: a membership past its term is Active in the store, so the sheet
+    // reads the term (HasLapsed) and shows the «term» badge, with no «visits left» fact and no second badge.
+    [Fact]
+    public void AnActiveMembershipPastItsTerm_ShowsTheTermBadge_NotActive()
+    {
+        var cut = Render<MembershipDetail>(p => p
+            .Add(c => c.Membership, new TenantMembershipView(
+                Guid.NewGuid(), Guid.NewGuid(), "Daria Koval", "8 visits", "Active", 0,
+                new DateTimeOffset(2020, 1, 1, 0, 0, 0, TimeSpan.Zero), new DateTimeOffset(2020, 2, 1, 0, 0, 0, TimeSpan.Zero), HasLapsed: true))
+            .Add(c => c.TenantId, Guid.NewGuid()));
+
+        var badge = Assert.Single(cut.FindAll(".mbd-badge"));
+        Assert.Contains("mbd-badge--term", badge.ClassList);
+        Assert.Single(cut.FindAll(".mbd-row"));
+    }
+
     [Fact]
     public void ASpentMembership_CarriesASecondBadge_AndAnActiveOneWithVisitsDoesNot()
     {

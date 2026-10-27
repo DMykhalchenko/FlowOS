@@ -18,9 +18,9 @@ public sealed record OnlineWeekQuota(int? Limit, bool IsFree, DateOnly WeekStart
 
 public interface IOnlineWeekQuotaClient
 {
-    // One start for a single class, every start of a series: the answer is the first taken week (D17-Q5).
+    // One start for a single class; for a series the anchor start and its shape, which the Scheduling read expands: the answer is the first taken week (D17-Q5).
     Task<OnlineWeekQuota> GetAsync(
-        TenantId? tenantId, PlatformActorId? actorId, IReadOnlyCollection<DateTimeOffset> startsUtc, CancellationToken cancellationToken);
+        TenantId? tenantId, PlatformActorId? actorId, IReadOnlyCollection<DateTimeOffset> startsUtc, OnlineWeekSeries? series, CancellationToken cancellationToken);
 }
 
 // ADR-0014: every operation resolves its handler from a fresh DI child scope.
@@ -31,7 +31,7 @@ public sealed class OnlineWeekQuotaClient : IOnlineWeekQuotaClient
     public OnlineWeekQuotaClient(IServiceScopeFactory scopeFactory) => _scopeFactory = scopeFactory;
 
     public async Task<OnlineWeekQuota> GetAsync(
-        TenantId? tenantId, PlatformActorId? actorId, IReadOnlyCollection<DateTimeOffset> startsUtc, CancellationToken cancellationToken)
+        TenantId? tenantId, PlatformActorId? actorId, IReadOnlyCollection<DateTimeOffset> startsUtc, OnlineWeekSeries? series, CancellationToken cancellationToken)
     {
         // No date chosen yet (or a series that expands to nothing): there is no week to ask about, so there is nothing to show and nothing to block.
         if (startsUtc.Count == 0)
@@ -39,7 +39,7 @@ public sealed class OnlineWeekQuotaClient : IOnlineWeekQuotaClient
 
         await using var scope = _scopeFactory.CreateAsyncScope();
         var answer = await scope.ServiceProvider.GetRequiredService<GetOnlineWeekQuotaHandler>()
-            .HandleAsync(new GetOnlineWeekQuotaQuery(tenantId, actorId, startsUtc), cancellationToken).ConfigureAwait(false);
+            .HandleAsync(new GetOnlineWeekQuotaQuery(tenantId, actorId, startsUtc, Series: series), cancellationToken).ConfigureAwait(false);
 
         return new OnlineWeekQuota(answer.Limit, answer.IsFree, answer.WeekStart);
     }

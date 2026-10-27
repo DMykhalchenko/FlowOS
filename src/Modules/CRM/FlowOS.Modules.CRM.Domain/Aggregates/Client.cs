@@ -359,11 +359,27 @@ public sealed class Client : ITenantOwned, IHasDomainEvents
             throw new InvalidOperationException("crm.client_erased");
         if (LinkedActorId is not null && LinkedActorId != actorId)
             throw new InvalidOperationException("crm.client_already_linked_to_different_actor");
+        // #8596, INV-CRM-004 — only a NEW link is refused for a blocked client. A re-link to the SAME actor stays
+        // allowed: BackfillClientPhoneHandler re-invokes Link on an existing link to fill a missing phone.
+        if (LinkedActorId is null && Status == ClientStatus.Blocked)
+            throw new InvalidOperationException("crm.client_blocked");
 
         LinkedActorId = actorId;
 
         if (string.IsNullOrWhiteSpace(Phone) && !string.IsNullOrWhiteSpace(phone))
             Phone = NormalizePhone(phone);
+    }
+
+    // #8596, INV-CRM-004 — the rules for issuing a student invitation (#2168), kept with the aggregate they
+    // describe. Same refusals the invite handler used to spell out itself.
+    public void EnsureCanBeInvitedAsStudent()
+    {
+        if (IsErased)
+            throw new InvalidOperationException("crm.client_erased");
+        if (Status == ClientStatus.Blocked)
+            throw new InvalidOperationException("crm.client_blocked");
+        if (LinkedActorId is not null)
+            throw new InvalidOperationException("crm.client_already_linked");
     }
 
     // #6091, DEC-137 §4/§6 — this module's step of an operator-initiated account merge: re-point
@@ -385,9 +401,11 @@ public sealed class Client : ITenantOwned, IHasDomainEvents
 
         FirstName = "[erased]";
         LastName = "[erased]";
-        Email = "erased@flowos.invalid";
+        // Per-client: uq_clients_tenant_email is unique on (tenant_id, email), so a shared literal fails the second erase.
+        Email = $"erased+{Id.Value:N}@flowos.invalid";
         Phone = null;
         LinkedActorId = null;
+        PrivateNote = null;
         IsErased = true;
         _events.Add(new ClientDataErased(TenantId, Id, now));
     }

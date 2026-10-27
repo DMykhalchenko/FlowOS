@@ -104,6 +104,22 @@ public sealed class PaymentRefundOwedOnBookingCancellationHandlerTests
         Assert.Equal(PaymentStatus.RefundOwed, payment.Status);
     }
 
+    // DEC-274 item 2 (#7474) — cancelled after the window: the payment is kept, so nothing is owed back.
+    // The pair with the first test of this file (the same settled order, owing) is what proves the skip
+    // is the flag's doing and not the handler having stopped working.
+    [Fact]
+    public async Task CancelledAfterTheWindow_WithoutRefund_OwesNothing()
+    {
+        var payment = CompletedPayment();
+        var (payments, orders) = RepositoriesReturning(payment);
+
+        await new PaymentRefundOwedOnBookingCancellationHandler(payments, orders, NullLogger<PaymentRefundOwedOnBookingCancellationHandler>.Instance)
+            .HandleAsync(CancellationMessage(withoutRefund: true), CancellationToken.None);
+
+        Assert.Equal(PaymentStatus.Completed, payment.Status);
+        await payments.DidNotReceive().TrySaveConcurrentlyAsync(Arg.Any<Payment>(), Arg.Any<CancellationToken>());
+    }
+
     // No order ever existed for this booking (unpaid, or a trial) — nothing to owe back, and no save.
     [Fact]
     public async Task NoLinkedOrder_DoesNothing()
@@ -264,7 +280,7 @@ public sealed class PaymentRefundOwedOnBookingCancellationHandlerTests
         return (payments, orders);
     }
 
-    private OutboxMessage CancellationMessage(string reasonCode = "client.cancel") =>
+    private OutboxMessage CancellationMessage(string reasonCode = "client.cancel", bool withoutRefund = false) =>
         OutboxMessage.For(
             _tenant,
             "FlowOS.Modules.Booking.Domain.Events.BookingCancelled",
@@ -276,6 +292,7 @@ public sealed class PaymentRefundOwedOnBookingCancellationHandlerTests
                 SlotId = new { Value = Guid.NewGuid() },
                 OccurredAtUtc = DateTimeOffset.UtcNow,
                 ReasonCode = reasonCode,
+                WithoutRefund = withoutRefund,
             }),
             DateTimeOffset.UtcNow);
 

@@ -243,3 +243,10 @@
     background: var(--paper-1);
     color: var(--sumi-3);
 }
+
+/* #8286 — the panel of a wide screen draws its own actions (DockContext.HiddenOnDesktop); the dock keeps them for a phone. */
+@media (min-width: 1024px) {
+    .dock-wrap.dock-wrap--panel-acts {
+        display: none;
+    }
+}

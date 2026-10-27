@@ -44,6 +44,18 @@ public sealed class MembershipRepository : IMembershipRepository
         return Task.CompletedTask;
     }
 
-    public Task SaveChangesAsync(CancellationToken cancellationToken)
-        => _db.SaveChangesAsync(cancellationToken);
+    // ADR-0029 — the loser of a race on one membership row is refused by its row version; the tracker is cleared so the retry
+    // reloads the winner's state instead of finding the stale instance it already tracks.
+    public async Task SaveChangesAsync(CancellationToken cancellationToken)
+    {
+        try
+        {
+            await _db.SaveChangesAsync(cancellationToken).ConfigureAwait(false);
+        }
+        catch (DbUpdateConcurrencyException)
+        {
+            _db.ChangeTracker.Clear();
+            throw new InvalidOperationException(MembershipConflict.Code);
+        }
+    }
 }

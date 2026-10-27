@@ -5,7 +5,9 @@ using FlowOS.BuildingBlocks.Domain.Tenancy;
 using FlowOS.Modules.CRM.Application.Queries;
 using FlowOS.Modules.CRM.Domain.Aggregates;
 using FlowOS.Modules.CRM.Domain.ValueObjects;
+using FlowOS.BuildingBlocks.Application.Errors;
 using Microsoft.EntityFrameworkCore;
+using Npgsql;
 
 namespace FlowOS.Modules.CRM.Infrastructure.Persistence;
 
@@ -112,6 +114,22 @@ public sealed class ClientRepository : IClientRepository
         return Task.CompletedTask;
     }
 
-    public Task SaveChangesAsync(CancellationToken cancellationToken)
-        => _db.SaveChangesAsync(cancellationToken);
+    // #8597 — the email key is enforced by the database only (uq_clients_tenant_email), so a second client with the same
+    // email in a tenant used to reach the caller as a raw DbUpdateException carrying a constraint name. Knowing what a 23505
+    // on THIS index means belongs here; the layers above see the documented key like any other refusal. Only this index is
+    // translated: uq_clients_tenant_linked_actor (one client per platform actor) is a different invariant with different
+    // advice for a person, so it stays untranslated until it has a key of its own.
+    public async Task SaveChangesAsync(CancellationToken cancellationToken)
+    {
+        try
+        {
+            await _db.SaveChangesAsync(cancellationToken).ConfigureAwait(false);
+        }
+        catch (DbUpdateException ex) when (ex.InnerException is PostgresException { SqlState: PostgresErrorCodes.UniqueViolation, ConstraintName: EmailIndexName })
+        {
+            throw new InvalidOperationException(DomainErrorCodes.Crm.ClientDuplicate, ex);
+        }
+    }
+
+    internal const string EmailIndexName = "uq_clients_tenant_email";
 }

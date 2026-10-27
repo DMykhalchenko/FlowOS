@@ -2,31 +2,27 @@ using System.Text.RegularExpressions;
 
 namespace FlowOS.Tests.Architecture.Web;
 
-// Guard for #1865 gaps 1 & 4 (component-canon §6): FlowCard sizing obeys the tuning-fork law — the
-// accent graphic (--accent) sets the row height and every derived size is calc()-from --accent, never
-// a per-breakpoint pixel absolute; and the «зараз» focus row boosts its avatar aura distinctly.
+// Guard for the ListRow board (#8757): FlowCard is one flat row of one height at every width. The row height is
+// the board's 56px; the avatar slot is the board's 34px; there is no second height set per breakpoint.
 public sealed class FlowCardSizingGuardTests
 {
     private static readonly string Css = File.ReadAllText(
         Path.Combine(FindRepoRoot(), "src/Web/FlowOS.Web/Components/Shared/FlowCard.razor.css"));
 
     [Fact]
-    public void RowHeight_DerivesFromAccent_NotAbsolutes()
+    public void RowHeight_IsTheBoardsFiftySix_AndNoOldAbsoluteSurvives()
     {
-        Assert.Contains("min-height: calc(var(--accent)", Css);
+        Assert.Contains("min-height: 56px", Css);
 
-        // No fixed row-height or avatar-size absolutes may survive (the tuning-fork forbids
-        // per-breakpoint pixel sizing). The old leaks were min-height:72px/80px and 48px avatars.
-        Assert.DoesNotMatch(new Regex(@"min-height:\s*\d+px"), Css);
+        // The old leaks were the 72px/80px rows and the 48px avatar.
+        Assert.DoesNotMatch(new Regex(@"min-height:\s*(72|80)px"), Css);
         Assert.DoesNotMatch(new Regex(@"(width|height):\s*48px"), Css);
     }
 
     [Fact]
-    public void ResponsiveBreakpoint_TunesTheAccentKnob_NotHeightDirectly()
+    public void RowHeight_IsNotRetunedByABreakpoint()
     {
-        // The 640px breakpoint must adjust --accent (one knob), not set a raw min-height.
-        var media = Css[Css.IndexOf("min-width: 640px", StringComparison.Ordinal)..];
-        Assert.Contains("--accent:", media[..Math.Min(260, media.Length)]);
+        Assert.DoesNotContain("min-width: 640px", Css);
     }
 
     private static string FindRepoRoot()

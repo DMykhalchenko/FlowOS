@@ -80,6 +80,33 @@ public sealed class AddEventParticipantOnVenuelessBookingConfirmedHandlerTests
 
     // The slot may have been deleted between confirmation and drain — an outbox handler must skip, not
     // throw, over a data race (ADR-0015; mirrors OrderOnBookingConfirmedHandler's own "no slot" fallback).
+    // #7480 — a practitioner's class in a studio's hall is booked by the student's own actor under the HALL's tenant. The filter is the
+    // subject, not the tenant: the same StudentProfile + teacher→student edge is formed as for a venue-less class, and the studio's CRM
+    // is never written. The payload is the REAL event a rented-hall booking raises.
+    [Fact]
+    public async Task RentedHallBookingConfirmed_AddsParticipantToTeachersPortableClientBase()
+    {
+        var teacher = PlatformActorId.New();
+        var participant = PlatformActorId.New();
+        var hall = FlowOS.BuildingBlocks.Domain.Tenancy.TenantId.New();
+        var profiles = new RecordingProfiles();
+        var edges = new RecordingEdges();
+        var message = OutboxMessage.For(
+            hall,
+            "FlowOS.Modules.Booking.Domain.Events.BookingConfirmed",
+            JsonSerializer.Serialize(new BookingConfirmed(
+                hall, new BookingId(_bookingId), BookingSubject.OfActor(participant), new BookingSlotId(_slotId),
+                MembershipId: null, IsTrial: false, new DateTimeOffset(2030, 1, 5, 9, 0, 0, TimeSpan.Zero))),
+            new DateTimeOffset(2030, 1, 5, 9, 0, 0, TimeSpan.Zero));
+
+        await Handler(VenuelessSlot(teacher), profiles, edges).HandleAsync(message, CancellationToken.None);
+
+        Assert.Single(edges.TeacherEdges);
+        Assert.Equal(teacher, edges.TeacherEdges[0].TeacherId);
+        Assert.Equal(participant, edges.TeacherEdges[0].StudentId);
+        Assert.Single(profiles.Added);
+    }
+
     [Fact]
     public async Task MissingSlot_SkipsWithoutThrowing()
     {

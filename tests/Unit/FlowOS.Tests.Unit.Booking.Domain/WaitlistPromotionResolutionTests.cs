@@ -18,12 +18,12 @@ public sealed class WaitlistPromotionResolutionTests
 
     private static WaitlistEntry Promoted()
     {
-        var entry = WaitlistEntry.Join(Tenant, Client, Slot, bookerIsSlotInstructor: false, slotAtCapacity: true, duplicateWaitlistEntry: false, slotStatusIsBookingOpen: true, nextPosition: 1, slotStartUtc: Now.AddDays(1), nowUtc: Now.AddDays(-1));
+        var entry = WaitlistEntry.Join(Tenant, Client, Slot, bookerIsSlotInstructor: false, slotAtCapacity: true, duplicateWaitlistEntry: false, slotStatusIsBookingOpen: true, nextPosition: 1, slotStartUtc: Now.AddDays(1), nowUtc: Now.AddDays(-1), bookerHasActiveBooking: false);
         entry.TryPromote(membershipValid: true, FreedSeat, Now.AddDays(1), Now);
         return entry;
     }
 
-    private static WaitlistEntry Queued() => WaitlistEntry.Join(Tenant, Client, Slot, bookerIsSlotInstructor: false, slotAtCapacity: true, duplicateWaitlistEntry: false, slotStatusIsBookingOpen: true, nextPosition: 1, slotStartUtc: Now.AddDays(1), nowUtc: Now.AddDays(-1));
+    private static WaitlistEntry Queued() => WaitlistEntry.Join(Tenant, Client, Slot, bookerIsSlotInstructor: false, slotAtCapacity: true, duplicateWaitlistEntry: false, slotStatusIsBookingOpen: true, nextPosition: 1, slotStartUtc: Now.AddDays(1), nowUtc: Now.AddDays(-1), bookerHasActiveBooking: false);
 
     [Fact]
     public void Accepting_MovesToAccepted_AndRaisesTheEventWithTenantEntryClientSlot()

@@ -19,9 +19,12 @@ public enum TelegramBookingOutcome
 {
     Confirmed,
     Cancelled,
+    // DEC-274 item 2 (#7474): cancelled after the window — allowed, the payment is kept.
+    CancelledWithoutRefund,
     ClassFull,
     AlreadyBooked,
-    CancellationWindowClosed,
+    // Left once the class has begun: there is no seat to release.
+    ClassStarted,
     NotFound,
 
     // The domain said no, for a reason this port does not have a word for (#2708). The adapter names the

@@ -1,6 +1,8 @@
 // SPDX-License-Identifier: Apache-2.0
 using Bunit;
+using FlowOS.BuildingBlocks.Domain.Tenancy;
 using FlowOS.Modules.Scheduling.Application.Queries;
+using FlowOS.Modules.Scheduling.Domain.ValueObjects;
 using FlowOS.Web.Components;
 using FlowOS.Web.Components.Pages.Scheduling;
 using FlowOS.Web.Components.Shared;
@@ -337,5 +339,149 @@ public sealed class EventWizardHostTests : FlowOSTestContext
 
         Assert.NotNull(published);
         Assert.Equal("hatha", published!.Discipline);
+    }
+
+    // ── #7373 — the weekly online limit: the indicator on step 3 and the dock key «Активувати Pro» (D17-Q2…Q4) ──
+
+    private static readonly OnlineWeekQuota TakenWeek = new(1, false, new DateOnly(2026, 10, 19));
+
+    private FakeOnlineWeekQuotaClient Quota => (FakeOnlineWeekQuotaClient)Services.GetRequiredService<IOnlineWeekQuotaClient>();
+
+    private IRenderedComponent<EventWizardHost> RenderLimited(OnlineWeekQuota? answer, TenantId? tenant = null)
+    {
+        Quota.Answer = answer;
+        return Render<EventWizardHost>(p => p.Add(x => x.Halls, OneHall).Add(x => x.OwnerTenant, tenant ?? TenantId.New()));
+    }
+
+    private async Task GoToStepThreeAsync(IRenderedComponent<EventWizardHost> cut)
+    {
+        await NameItAsync(cut);
+        await PressAsync(cut, 2); // → 2
+        await PressAsync(cut, 2); // → 3
+    }
+
+    private Task ChooseFormatAsync(IRenderedComponent<EventWizardHost> cut, int index) =>
+        cut.InvokeAsync(() => cut.FindAll(".seg")[0].QuerySelectorAll(".seg-item")[index].Click());
+
+    [Fact]
+    public async Task ATakenWeek_TurnsNextIntoActivatePro_AndKeepsTheDraft()
+    {
+        var cut = RenderLimited(TakenWeek);
+        await GoToStepThreeAsync(cut);
+        var offline = KeyLabels();
+
+        await ChooseFormatAsync(cut, 1); // Online
+
+        var online = KeyLabels();
+        Assert.Equal("Activate Pro", online[2]);
+        Assert.NotEqual(offline[2], online[2]);
+        Assert.Equal(offline[1], online[1]);
+        Assert.NotEmpty(cut.FindAll(".wzq--taken"));
+    }
+
+    [Fact]
+    public async Task AFreeWeek_ShowsTheIndicator_AndLeavesNext()
+    {
+        var cut = RenderLimited(new OnlineWeekQuota(1, true, new DateOnly(2026, 10, 19)));
+        await GoToStepThreeAsync(cut);
+        var offline = KeyLabels();
+
+        await ChooseFormatAsync(cut, 1);
+
+        Assert.Equal(offline, KeyLabels());
+        Assert.NotEmpty(cut.FindAll(".wzq"));
+        Assert.Empty(cut.FindAll(".wzq--taken"));
+    }
+
+    [Fact]
+    public async Task ChangingTheFormatToOffline_RestoresNext_AndDropsTheIndicator()
+    {
+        var cut = RenderLimited(TakenWeek);
+        await GoToStepThreeAsync(cut);
+        var offline = KeyLabels();
+        await ChooseFormatAsync(cut, 1);
+
+        await ChooseFormatAsync(cut, 0); // Offline
+
+        Assert.Equal(offline, KeyLabels());
+        Assert.Empty(cut.FindAll(".wzq"));
+    }
+
+    [Fact]
+    public async Task AProOwner_HasNoIndicator_AndNextStays()
+    {
+        var cut = RenderLimited(new OnlineWeekQuota(null, true, default));
+        await GoToStepThreeAsync(cut);
+        var offline = KeyLabels();
+
+        await ChooseFormatAsync(cut, 2); // Online + offline
+
+        Assert.Equal(offline, KeyLabels());
+        Assert.Empty(cut.FindAll(".wzq"));
+    }
+
+    [Fact]
+    public async Task ActivatePro_LeavesForTheTariff_AndTheWizardOpensAgainWhereItWas()
+    {
+        var tenant = TenantId.New();
+        var cut = RenderLimited(TakenWeek, tenant);
+        await GoToStepThreeAsync(cut);
+        await ChooseFormatAsync(cut, 1);
+
+        await PressAsync(cut, 2);
+
+        Assert.EndsWith("/practitioner/settings", Services.GetRequiredService<NavigationManager>().Uri);
+
+        var again = Render<EventWizardHost>(p => p.Add(x => x.Halls, OneHall).Add(x => x.OwnerTenant, tenant));
+        Assert.Equal("step", again.FindAll(".wiz-seg")[2].GetAttribute("aria-current"));
+        Assert.Equal("Activate Pro", KeyLabels()[2]);
+    }
+
+    [Fact]
+    public async Task AnotherStudiosWizard_DoesNotTakeWhatWasKeptForActivatePro()
+    {
+        var cut = RenderLimited(TakenWeek);
+        await GoToStepThreeAsync(cut);
+        await ChooseFormatAsync(cut, 1);
+        await PressAsync(cut, 2);
+
+        var other = Render<EventWizardHost>(p => p.Add(x => x.Halls, OneHall).Add(x => x.OwnerTenant, TenantId.New()));
+
+        Assert.Equal("step", other.FindAll(".wiz-seg")[0].GetAttribute("aria-current"));
+    }
+
+    [Fact]
+    public async Task ASeries_AsksAboutTheWholeSeries_FromItsFirstStart()
+    {
+        var studio = Services.GetRequiredService<StudioTime>();
+        var model = EventWizardModel.CreateDefault(studio, new DateTimeOffset(2026, 10, 14, 9, 0, 0, TimeSpan.Zero));
+        model.Title = "Практика";
+        model.SetFormat(EventFormat.Online);
+        model.Repeat = EventRepeat.Weekly;
+        model.SeriesCount = 6;
+
+        var cut = Render<EventWizardHost>(p => p.Add(x => x.Resume, model).Add(x => x.ResumeStep, 3).Add(x => x.OwnerTenant, TenantId.New()));
+        cut.WaitForAssertion(() => Assert.Single(Quota.Calls));
+        await Task.CompletedTask;
+
+        var call = Assert.Single(Quota.Calls);
+        Assert.Equal(RecurrenceFrequency.Weekly, call.Series!.Frequency);
+        Assert.Equal(6, call.Series.OccurrenceCount);
+        Assert.Equal(studio.FromWallClock(model.StartLocal), Assert.Single(call.Starts));
+    }
+
+    [Fact]
+    public async Task AClassOfferedToAStudio_IsNotCounted()
+    {
+        var studio = Services.GetRequiredService<StudioTime>();
+        var model = EventWizardModel.CreateDefault(studio, new DateTimeOffset(2026, 10, 14, 9, 0, 0, TimeSpan.Zero));
+        model.SetFormat(EventFormat.Online);
+        model.SetOrganiser(EventOrganiser.RequestStudio);
+
+        var cut = Render<EventWizardHost>(p => p.Add(x => x.Resume, model).Add(x => x.ResumeStep, 3).Add(x => x.OwnerTenant, TenantId.New()));
+        await Task.CompletedTask;
+
+        Assert.Empty(Quota.Calls);
+        Assert.Empty(cut.FindAll(".wzq"));
     }
 }

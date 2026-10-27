@@ -51,6 +51,11 @@ internal sealed class MembershipsFeedSource
     {
         var who = string.IsNullOrWhiteSpace(m.ClientDisplayName) ? _localizer["Achievement.UnknownClient"].Value : m.ClientDisplayName;
 
+        // Past its term (#8655): expiry is derived from ValidUntil and never stored, so the row says it — before
+        // the status, because a suspended membership past its term is over, not merely paused.
+        if (m.HasLapsed)
+            return $"{who} · {LocalizeStatus("Expired")}";
+
         if (m.Status != nameof(Modules.Memberships.Domain.Aggregates.MembershipStatus.Active))
             return $"{who} · {LocalizeStatus(m.Status)}";
 

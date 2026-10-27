@@ -22,7 +22,7 @@ public sealed class CancelBookingMovedOnlineHandlerTests
         var booking = BookingAggregate.Create(
             _tenant, ClientId.New(), SlotId.New(), tenantSuspended: false, bookerIsSlotInstructor: false,
             slotStatusIsBookingOpen: true, slotStartUtc: ClassStart, nowUtc: Now.AddDays(-2));
-        booking.Confirm(5, false);
+        booking.Confirm(5, false, Now);
         await _repo.AddAsync(booking, default);
         return booking;
     }

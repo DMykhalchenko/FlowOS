@@ -57,8 +57,9 @@ public sealed class OpenActOccurrenceHandler
         foreach (var (subject, joinedAtUtc) in command.OnlineJoins ?? new Dictionary<TrustSubjectRef, DateTimeOffset>())
             occurrence.TrySelfAttestFromOnlineJoin(subject, joinedAtUtc);
 
-        await _repository.AddAsync(occurrence, cancellationToken).ConfigureAwait(false);
-        await _repository.SaveChangesAsync(cancellationToken).ConfigureAwait(false);
+        // #8658 — the loser of a concurrent open gets the same domain key the sequential second open does.
+        if (!await _repository.TryAddAsync(occurrence, cancellationToken).ConfigureAwait(false))
+            throw new InvalidOperationException("act.occurrence_already_open");
 
         return new OpenActOccurrenceResult(occurrence.Id.Value);
     }

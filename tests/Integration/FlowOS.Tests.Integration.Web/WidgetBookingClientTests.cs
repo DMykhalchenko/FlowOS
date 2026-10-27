@@ -317,7 +317,7 @@ public sealed class WidgetBookingClientTests : IDisposable
 
 // The app's own DI graph over the scenario world's database: every module on real Postgres, the two
 // outbound senders captured. Nothing here authenticates anyone — that is the surface under test.
-internal sealed class WidgetBookingWebFactory(string connectionString) : WebApplicationFactory<Program>
+internal sealed class WidgetBookingWebFactory(string connectionString, bool routeByOwner = false) : WebApplicationFactory<Program>
 {
     public CapturingSmsSender Sms { get; } = new();
 
@@ -334,6 +334,9 @@ internal sealed class WidgetBookingWebFactory(string connectionString) : WebAppl
                      "LearningPaths", "Memberships", "Notifications", "Payments", "Scheduling", "Shop", "Telegram",
                  })
             builder.UseSetting($"ConnectionStrings:{module}", connectionString);
+
+        if (routeByOwner)
+            builder.UseSetting("Release:Booking:RouteByOwner", "true");
 
         builder.ConfigureTestServices(services =>
         {

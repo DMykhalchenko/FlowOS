@@ -20,12 +20,14 @@ public sealed class VenuesPageTests : FlowOSTestContext
     private readonly Guid _tenant = Guid.NewGuid();
     private readonly IHostCalendarClient _client = Substitute.For<IHostCalendarClient>();
     private readonly RecordingLoggerProvider _log = new();
+    private readonly PremisesWizardHostTests.FakeRentalTermsClient _rentals = new();
 
     public VenuesPageTests()
     {
         Services.AddSingleton(_client);
         Services.AddSingleton<ILoggerProvider>(_log);
         Services.AddScoped<FlowOS.Web.Practitioner.PremisesWizardSession>();
+        Services.AddSingleton<FlowOS.Web.Leasing.IRentalTermsClient>(_rentals);
     }
 
     private static HallView Hall(string name) => new(Guid.NewGuid(), name, 20, null, null);
@@ -56,6 +58,32 @@ public sealed class VenuesPageTests : FlowOSTestContext
         Assert.Single(cut.FindAll(".ven-norent-pro"));
 
         Assert.Empty(RenderPage().FindAll(".ven-norent"));
+    }
+
+    // #8287 — the board's second action, «Правила оренди ›», opens the sheet; with no row of rules it is not drawn at all.
+    [Fact]
+    public void TheNoRentBanner_LeadsToTheRules_WhenTheStudioHasARowOfThem_AndNowhereWhenItHasNone()
+    {
+        _client.GetHallsAsync(_tenant, Arg.Any<CancellationToken>()).Returns([Hall("Annex")]);
+        var wizard = Services.GetRequiredService<FlowOS.Web.Practitioner.PremisesWizardSession>();
+        wizard.HallWithoutRent = new FlowOS.Web.Practitioner.PremisesHallWithoutRent(Guid.NewGuid(), "platform.quota_exceeded.rentable_halls");
+
+        var without = RenderPage();
+        Assert.Single(without.FindAll(".ven-norent-pro"));   // the banner is there: the absence below is the link, not the banner
+        Assert.Empty(without.FindAll(".ven-norent-rules"));
+
+        _rentals.StudioRow = new FlowOS.Modules.Leasing.Application.Queries.RentalTermsDto(
+            null, true, 30_000, 40_000, new TimeOnly(18, 0), 22 * 60, false, "Manual", 24, [], [], false, 60, true);
+        wizard.HallWithoutRent = new FlowOS.Web.Practitioner.PremisesHallWithoutRent(Guid.NewGuid(), "platform.quota_exceeded.rentable_halls");
+
+        var with = RenderPage();
+        with.WaitForAssertion(() => Assert.Single(with.FindAll(".ven-norent-rules")));
+        Assert.Contains("Rental rules", with.Find(".ven-norent-rules").TextContent);
+        Assert.Empty(with.FindAll(".hrs-sheet"));
+
+        with.Find(".ven-norent-rules").Click();
+
+        with.WaitForAssertion(() => Assert.NotEmpty(with.FindAll(".hrs-sheet")));
     }
 
     [Fact]
@@ -198,6 +226,46 @@ public sealed class VenuesPageTests : FlowOSTestContext
         cut.WaitForAssertion(() => Assert.NotEmpty(cut.FindAll(".fer")));
         Assert.Empty(cut.FindAll(".ven-empty"));
         _client.DidNotReceiveWithAnyArgs().GetHallsAsync(default, default);
+    }
+
+    // Boards Venues / VenuesEmpty (#8392 2/3): the title block carries «Додати» while there are halls; with none, the one key sits in the middle and the title block stands alone.
+    [Fact]
+    public void WithHalls_TheTitleBlockCarriesTheAddKey_AndEveryRowItsTwoKeys()
+    {
+        _client.GetHallsAsync(_tenant, Arg.Any<CancellationToken>())
+            .Returns(Task.FromResult<IReadOnlyList<HallView>>([Hall("Light"), Hall("Court")]));
+
+        var cut = RenderPage();
+
+        cut.WaitForAssertion(() => Assert.Equal(2, cut.FindAll(".ven-card").Count));
+        Assert.Single(cut.FindAll(".ven-hero .ven-add"));
+        Assert.Empty(cut.FindAll(".ven-empty"));
+        Assert.All(cut.FindAll(".ven-card"), card => Assert.Equal(2, card.QuerySelectorAll(".ven-card-btn").Length));
+    }
+
+    [Fact]
+    public void WithNoHalls_TheAddKeyIsInTheMiddle_AndNotBesideTheTitle()
+    {
+        _client.GetHallsAsync(_tenant, Arg.Any<CancellationToken>()).Returns(Task.FromResult<IReadOnlyList<HallView>>([]));
+
+        var cut = RenderPage();
+
+        cut.WaitForAssertion(() => Assert.NotEmpty(cut.FindAll(".ven-empty")));
+        Assert.Empty(cut.FindAll(".ven-hero .ven-add"));
+        Assert.Single(cut.FindAll(".ven-empty .ven-add"));
+    }
+
+    [Theory]
+    [InlineData(1, "1 seat")]
+    [InlineData(14, "14 seats")]
+    public void ARow_SaysTheSeats_NotThePeopleUnit(int capacity, string expected)
+    {
+        _client.GetHallsAsync(_tenant, Arg.Any<CancellationToken>())
+            .Returns(Task.FromResult<IReadOnlyList<HallView>>([new HallView(Guid.NewGuid(), "Light", capacity, null, null)]));
+
+        var cut = RenderPage();
+
+        cut.WaitForAssertion(() => Assert.Equal(expected, cut.Find(".ven-card-cap").TextContent));
     }
 
     private sealed class RecordingLoggerProvider : ILoggerProvider

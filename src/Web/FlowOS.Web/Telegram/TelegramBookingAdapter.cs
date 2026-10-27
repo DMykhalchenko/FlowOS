@@ -41,6 +41,7 @@ internal sealed class TelegramBookingAdapter : ITelegramBookingPort
     private readonly ITenantStatusQuery _tenantStatus;
     private readonly SelfServiceBookingCheckout _checkout;
     private readonly IConfiguration _configuration;
+    private readonly FlowOS.Web.Booking.ActorSlotBooker _actorBooker;
 
     public TelegramBookingAdapter(
         CreateBookingHandler createBooking,
@@ -57,8 +58,10 @@ internal sealed class TelegramBookingAdapter : ITelegramBookingPort
         FlowOS.Web.Booking.UsableMembershipLookup usableMembership,
         ITenantStatusQuery tenantStatus,
         SelfServiceBookingCheckout checkout,
-        IConfiguration configuration)
+        IConfiguration configuration,
+        FlowOS.Web.Booking.ActorSlotBooker actorBooker)
     {
+        _actorBooker = actorBooker;
         _createBooking = createBooking;
         _cancelBooking = cancelBooking;
         _getClientBookings = getClientBookings;
@@ -88,6 +91,32 @@ internal sealed class TelegramBookingAdapter : ITelegramBookingPort
         // already-started class. A non-bookable slot is unavailable, same as a missing one → NotFound.
         if (!slot.IsBookableAt(DateTimeOffset.UtcNow))
             return new TelegramBookingResult(TelegramBookingOutcome.NotFound);
+
+        // #7480 — a practitioner's class in this studio's hall is booked by the practitioner's route: no CRM client in this studio, and the
+        // studio's launch gate, membership and checkout are not the booker's to meet for a class the studio does not own.
+        if (_actorBooker.CanBook(slot))
+        {
+            var instructor = await _isSlotInstructor
+                .HandleAsync(new IsActorSlotInstructorQuery(slot.Id, actorId), cancellationToken)
+                .ConfigureAwait(false);
+            try
+            {
+                var actorBooking = await _actorBooker.BookAsync(slot, actorId, instructor, cancellationToken).ConfigureAwait(false);
+                return new TelegramBookingResult(TelegramBookingOutcome.Confirmed, actorBooking.Id, null);
+            }
+            catch (InvalidOperationException ex) when (ex.Message == "booking.class_is_full")
+            {
+                return new TelegramBookingResult(TelegramBookingOutcome.ClassFull);
+            }
+            catch (InvalidOperationException ex) when (ex.Message == "booking.already_booked")
+            {
+                return new TelegramBookingResult(TelegramBookingOutcome.AlreadyBooked);
+            }
+            catch (InvalidOperationException ex) when (DomainErrorLocalizer.IsDomainErrorCode(ex.Message))
+            {
+                return new TelegramBookingResult(TelegramBookingOutcome.Refused);
+            }
+        }
 
         // #3745 — the launch gate: the bot is a booking path exactly like the storefront's own, and
         // reaches CreateBookingCommand independently of it. Refused before any CRM client is minted.
@@ -164,18 +193,18 @@ internal sealed class TelegramBookingAdapter : ITelegramBookingPort
 
         try
         {
-            await _cancelBooking.HandleAsync(
-                new CancelBookingCommand(tenantId, new BookingId(bookingId), classStartUtc, TimeSpan.FromHours(cancellationWindowHours), "client_request"),
+            var cancelled = await _cancelBooking.HandleAsync(
+                new CancelBookingCommand(tenantId, new BookingId(bookingId), classStartUtc, TimeSpan.FromHours(cancellationWindowHours), "client_request", AllowAfterWindowWithoutRefund: true),
                 cancellationToken);
-            return new TelegramBookingResult(TelegramBookingOutcome.Cancelled);
+            return new TelegramBookingResult(
+                cancelled.CancelledWithoutRefund
+                    ? TelegramBookingOutcome.CancelledWithoutRefund
+                    : TelegramBookingOutcome.Cancelled);
         }
-        // #3086 — match the code Booking.Cancel actually throws. The filter tested a literal
-        // ("booking.cancellation_window_closed") that NOTHING throws, so this branch was dead and the
-        // #2708 catch below answered every window-closed cancel with the generic Refused. Bound to the
-        // constant now, so a rename of the code updates the throw site and this filter together.
-        catch (InvalidOperationException ex) when (ex.Message == DomainErrorCodes.Booking.CancellationWindowExpired)
+        // DEC-274 item 2 (#7474): the window no longer refuses; what is left on time is a class that has begun.
+        catch (InvalidOperationException ex) when (ex.Message == "booking.class_already_started")
         {
-            return new TelegramBookingResult(TelegramBookingOutcome.CancellationWindowClosed);
+            return new TelegramBookingResult(TelegramBookingOutcome.ClassStarted);
         }
         // #2708 — any other refusal Booking can raise. Retrying a rejection does not turn it into a yes,
         // and an escape here lands in a webhook Telegram redelivers indefinitely.

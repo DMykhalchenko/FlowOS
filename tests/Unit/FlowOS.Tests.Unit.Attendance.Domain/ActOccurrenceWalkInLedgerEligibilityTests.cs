@@ -124,7 +124,9 @@ public sealed class ActOccurrenceWalkInLedgerEligibilityTests
         occ.RecordOwnPaymentSettled(PartOf(occ, walkIn), DateTimeOffset.UtcNow);
 
         Assert.Empty(occ.DomainEvents.OfType<TrustEdgeEligibilityRaised>());
-        AssertBothLedgerEdgesFrom(occ.ReconcileLedgerEligibilities(Assembled), walkIn, host, teacher);
+        var settled = occ.ReconcileLedgerEligibilities(Assembled);
+        AssertBothLedgerEdgesFrom(settled, walkIn, host, teacher);
+        occ.MarkLedgerEdgesComposed(settled);
         Assert.Empty(occ.ReconcileLedgerEligibilities(Assembled));
     }
 

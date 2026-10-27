@@ -4,6 +4,7 @@ using FlowOS.BuildingBlocks.Domain.Contact;
 using FlowOS.BuildingBlocks.Domain.Geo;
 using FlowOS.BuildingBlocks.Domain.Media;
 using FlowOS.BuildingBlocks.Domain.Tenancy;
+using FlowOS.Modules.Platform.Domain.Tenants;
 
 namespace FlowOS.Modules.Platform.Application.Tenants;
 
@@ -13,7 +14,7 @@ namespace FlowOS.Modules.Platform.Application.Tenants;
 // command (ChangeTenantSlug), deferred pending the old-slug redirect policy.
 public sealed record RenameTenantCommand(TenantId TenantId, string Name);
 
-public sealed record SuspendTenantCommand(TenantId TenantId, OperatorContext Operator, string Reason);
+public sealed record SuspendTenantCommand(TenantId TenantId, OperatorContext Operator, string Reason, SuspensionDisplayReason DisplayReason = SuspensionDisplayReason.NotSpecified);
 public sealed record ActivateTenantCommand(TenantId TenantId, OperatorContext Operator);
 public sealed record DeactivateTenantCommand(TenantId TenantId, OperatorContext Operator, string Reason);
 public sealed record SetGoogleSignInEnabledCommand(TenantId TenantId, string Actor, bool Enabled);

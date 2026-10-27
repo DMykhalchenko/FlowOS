@@ -19,6 +19,8 @@
 @inject FlowOS.Web.Maps.IGoogleMapsEmbedKeyProbe MapsKeyProbe
 @inject IDisciplineTaxonomyReader Taxonomy
 @inject FlowOS.Web.Presentation.IPublicOrigin PublicSite
+@inject IJSRuntime JS
+@implements IAsyncDisposable
 
 <PageTitle>@(StudioName is not null ? StudioName + Localizer["StudioClasses.ClassesSuffix"] : Localizer["StudioClasses.NotFoundPageTitle"])</PageTitle>
 <HeadContent>
@@ -73,128 +75,103 @@ else if (!_loaded)
     @* #2846 — a real skeleton matching the agenda layout (was plain "Loading…" text), zero layout shift. *@
     <div class="cls-shell" aria-busy="true" aria-label="@Localizer["StudioClasses.Loading"]">
         <div class="cls-skel cls-skel--hdr"></div>
-        <div class="cls-cards">
-            <div class="cls-skel cls-skel--card"></div>
-            <div class="cls-skel cls-skel--card"></div>
-            <div class="cls-skel cls-skel--card"></div>
+        <div class="cls-rows">
+            <div class="cls-skel cls-skel--row"></div>
+            <div class="cls-skel cls-skel--row"></div>
+            <div class="cls-skel cls-skel--row"></div>
         </div>
     </div>
 }
 else
 {
-    @* data-view drives which view shows on desktop; below the tablet breakpoint CSS ignores it and shows
-       agenda only (the switcher is hidden), so the mobile collapse is pure CSS, not a server-side device check. *@
+    @* D36-S1 + boards SpaceClasses / SpaceClassesFilter / DeskSpaceClasses / DeskSpaceClassesMonth (#8390, 3/3) — the page is the shared
+       frame (PublicDeskFrame) at every width: below 48rem the phone page (no photo, a 56px bar with «Поділитися»), from 48rem the two
+       columns of /s. The studio's name, mark and address are the frame's head; everything the page owns is the panel. data-view drives
+       which view shows on desktop; below the tablet breakpoint CSS ignores it and shows agenda only (the switcher is hidden), so the
+       mobile collapse is pure CSS, not a server-side device check. *@
+    <PublicDeskFrame Title="@StudioName"
+                     TitleHref="@($"/s/{Slug}")"
+                     AlsoPhone="true"
+                     PhotoSrc="@ImageUrl"
+                     PhotoPlaceholder="@Localizer["StudioHome.HeroPhotoPlaceholder"]"
+                     MarkSrc="@StudioLogoUrl"
+                     MarkInitials="@StudioInitials"
+                     Eyebrow="HeroEyebrow"
+                     ShareLabel="@Localizer["PractitionerPublic.HeroShareAria"]"
+                     ShareIcon="@(_justCopied ? "check" : "share")"
+                     OnShare="ShareAsync">
     <div class="cls-shell" data-view="@_view.ToString().ToLowerInvariant()" data-track-event="@(_interactive ? "view_storefront" : null)">
-        <header class="cls-header">
-            @* #4086 — the studio's own mark when it has one; the initial disc, unchanged, when it does
-               not. Same slot, same 56px circle, same aria-hidden: the name beside it is the identity. *@
-            <div class="cls-studio-avatar" aria-hidden="true">
-                @if (StudioLogoUrl is { } logoUrl)
-                {
-                    <img class="cls-studio-logo" src="@logoUrl" alt="" loading="lazy" decoding="async" />
-                }
-                else
-                {
-                    @StudioInitials
-                }
-            </div>
-            <div class="cls-studio-info">
-                @* The name is the back-edge to the studio's front door (#3720). This page is a child of
-                   /s/{Slug}, but a visitor can land here directly — an old Instagram link, a search
-                   result, a shared schedule — and until #3720 its only links were / and /practitioners:
-                   from a studio's schedule there was no way to the studio. *@
-                <h1 class="cls-studio-name"><a class="cls-studio-home" href="@($"/s/{Slug}")">@StudioName</a></h1>
-                <p class="cls-subtitle">@Localizer["StudioClasses.Subtitle"]</p>
-                @* #3522 — the header's secondary link row. Directions hangs off the ADDRESS, deliberately
-                   not off the map below: the map also needs a platform Maps key, which is configured
-                   nowhere, so nesting this there would ship an affordance no environment can show. *@
-                @if (_nap?.GoogleBusinessProfileUrl is not null || DirectionsUrl is not null || _subscribeUrl is not null)
-                {
-                    <p class="cls-studio-links">
-                        @if (_nap?.GoogleBusinessProfileUrl is not null)
-                        {
-                            <a class="cls-studio-link" href="@_nap.GoogleBusinessProfileUrl" target="_blank" rel="noopener noreferrer">@Localizer["StudioClasses.ViewOnGoogleMaps"]</a>
-                        }
-                        @if (DirectionsUrl is { } directionsUrl)
-                        {
-                            <a class="cls-studio-link" href="@directionsUrl" target="_blank" rel="noopener noreferrer">@Localizer["StudioClasses.Directions"]</a>
-                        }
-                        @* #5456 — the studio's own public feed (ical-feed-blueprint.md § Public surfacing);
-                           omitted entirely, not shown as a disabled/"enable" prompt, when the studio has not
-                           turned its feed on in Settings (canon § Calendar subscription). *@
-                        @if (_subscribeUrl is { } subscribeUrl)
-                        {
-                            <a class="cls-studio-link" href="@subscribeUrl">@Localizer["StudioClasses.SubscribeToCalendar"]</a>
-                        }
-                    </p>
-                }
-            </div>
-        </header>
+        <div class="cls-lede-block">
+            <p class="cls-lede">@Localizer["StudioClasses.Subtitle"]</p>
+            @if (_nap?.StreetAddress is { Length: > 0 } streetAddress)
+            {
+                <p class="cls-address">@streetAddress</p>
+            }
+            @* #3522 — the secondary link row. Directions hangs off the ADDRESS, deliberately not off the map below: the map also
+               needs a platform Maps key, which is configured nowhere, so nesting this there would ship an affordance no
+               environment can show. *@
+            @if (_nap?.GoogleBusinessProfileUrl is not null || DirectionsUrl is not null || _subscribeUrl is not null)
+            {
+                <p class="cls-studio-links">
+                    @if (DirectionsUrl is { } directionsUrl)
+                    {
+                        <a class="cls-studio-link" href="@directionsUrl" target="_blank" rel="noopener noreferrer">@Localizer["StudioClasses.Directions"]</a>
+                    }
+                    @if (_nap?.GoogleBusinessProfileUrl is not null)
+                    {
+                        <a class="cls-studio-link" href="@_nap.GoogleBusinessProfileUrl" target="_blank" rel="noopener noreferrer">@Localizer["StudioClasses.ViewOnGoogleMaps"]</a>
+                    }
+                    @* #5456 — the studio's own public feed (ical-feed-blueprint.md § Public surfacing); omitted entirely, not shown as a
+                       disabled/"enable" prompt, when the studio has not turned its feed on in Settings (canon § Calendar subscription). *@
+                    @if (_subscribeUrl is { } subscribeUrl)
+                    {
+                        <a class="cls-studio-link" href="@subscribeUrl">@Localizer["StudioClasses.SubscribeToCalendar"]</a>
+                    }
+                </p>
+            }
+        </div>
 
-        @* #3518 — embedded studio-location map. Omitted cleanly (no broken/empty embed) when the tenant has
-           no usable address or no platform Maps key is configured, the same omission posture as the
-           LocalBusiness hasMap JSON-LD field above. lazy-loaded so it never blocks the rest of the page. *@
-        @if (_mapsKeyUsable && MapEmbedUrl is { } mapUrl)
-        {
-            <div class="cls-map">
-                <iframe
-                    src="@mapUrl"
-                    title="@Localizer["StudioClasses.MapLabel"]"
-                    loading="lazy"
-                    referrerpolicy="no-referrer-when-downgrade">
-                </iframe>
-            </div>
-        }
-
-        @* #3745 — the launch gate: classes ARE open (this page's own Status derivation is untouched),
-           but the tenant is not yet accepting bookings. One honest line, not a repeat per card.
-           #3763 — one sentence, one date: Tenant.BookingOpensAtUtc is currently the only date the
-           founder has committed to (28.08), so it stands for both "the space opens" and "booking
-           opens". She has only said the space itself opens "кінець серпня — початок вересня" — if
-           that firms up to a day other than the booking date, this needs a second field, not a
-           second hardcoded string. *@
+        @* #3745 — the launch gate: classes ARE open (this page's own Status derivation is untouched), but the tenant is not yet
+           accepting bookings. One honest line, not a repeat per card. #3763 — one sentence, one date: Tenant.BookingOpensAtUtc is
+           currently the only date the founder has committed to. *@
         @if (_nap is { IsBookingOpen: false, BookingOpensAtUtc: { } opensAtUtc })
         {
             <p class="cls-booking-opens-at">@Localizer["Schedule.SpaceAndBookingOpenAt", StudioTime.ToDisplay(opensAtUtc).ToString("d MMMM")]</p>
         }
 
-        @* #5454 — the filter row, present in EVERY view (unlike the switcher below, which is desktop-only:
-           filters are not hidden on mobile, since agenda-on-mobile is exactly the surface a second-teacher
-           schedule needs narrowing on). Built from distinct values in the CURRENTLY LOADED window, not the
-           platform taxonomy — in-view filtering only (canon § Filters). A dimension with only one distinct
-           value renders no trigger; a studio with one teacher and one discipline (the reference tenant
-           today) renders no row at all. *@
-        @if (_instructorFilterOptions.Count > 1 || _disciplineFilterOptions.Count > 1 || _hallFilterOptions.Count > 1)
-        {
-            <div class="cls-filters">
-                @if (_instructorFilterOptions.Count > 1)
-                {
-                    @FilterTrigger(FilterKind.Instructor, Localizer["StudioClasses.FilterInstructor"].Value, _instructorFilterOptions, _filterInstructorKey)
-                }
-                @if (_disciplineFilterOptions.Count > 1)
-                {
-                    @FilterTrigger(FilterKind.Discipline, Localizer["StudioClasses.FilterDiscipline"].Value, _disciplineFilterOptions, _filterDisciplineKey)
-                }
-                @if (_hallFilterOptions.Count > 1)
-                {
-                    @FilterTrigger(FilterKind.Hall, Localizer["StudioClasses.FilterHall"].Value, _hallFilterOptions, _filterHallKey)
-                }
-            </div>
-        }
-
-        @* View switcher — desktop only (CSS hides it on mobile, which stays agenda-locked). *@
-        <div class="cls-switcher">
-            <FlowSegmented Items="_viewLabels" ActiveIndex="_viewIndex" ActiveIndexChanged="OnViewChanged" />
-        </div>
-
-        @* #5594 — owner ruling 2026-09-14: the trial offer is a STUDIO fact, stated once here
-           instead of repeated on every card (supersedes #4903's per-row placement, canon § Trial
-           offer mark). Independent of the active view/period — paging to an empty week does not
-           make the studio's policy stop existing. *@
-        @if (_trial.Enabled)
+        @* #5594 — owner ruling 2026-09-14: the trial offer is a STUDIO fact, stated once instead of repeated on every card (canon §
+           Trial offer mark). The boards put it under the header in the list and beside the period in the week and the month. *@
+        @if (_trial.Enabled && _view == PublicCalendarView.Agenda)
         {
             <p class="cls-trial-line">@TrialSummary()</p>
         }
+
+        @* #5454 — the filter row, present in EVERY view (unlike the switcher beside it, which is desktop-only): filters are not hidden on
+           mobile, since agenda-on-mobile is exactly the surface a second-teacher schedule needs narrowing on. Built from distinct values
+           in the CURRENTLY LOADED window; a dimension with only one distinct value renders no trigger (canon § Filters). *@
+        <div class="cls-toolbar">
+            @if (_instructorFilterOptions.Count > 1 || _disciplineFilterOptions.Count > 1 || _hallFilterOptions.Count > 1)
+            {
+                <div class="cls-filters">
+                    @if (_instructorFilterOptions.Count > 1)
+                    {
+                        @FilterTrigger(FilterKind.Instructor, Localizer["StudioClasses.FilterInstructor"].Value, _instructorFilterOptions, _filterInstructorKey)
+                    }
+                    @if (_disciplineFilterOptions.Count > 1)
+                    {
+                        @FilterTrigger(FilterKind.Discipline, Localizer["StudioClasses.FilterDiscipline"].Value, _disciplineFilterOptions, _filterDisciplineKey)
+                    }
+                    @if (_hallFilterOptions.Count > 1)
+                    {
+                        @FilterTrigger(FilterKind.Hall, Localizer["StudioClasses.FilterHall"].Value, _hallFilterOptions, _filterHallKey)
+                    }
+                </div>
+            }
+            @* View switcher — desktop only (CSS hides it on mobile, which stays agenda-locked). *@
+            <div class="cls-switcher">
+                <FlowSegmented Items="_viewLabels" ActiveIndex="_viewIndex" ActiveIndexChanged="OnViewChanged" />
+            </div>
+        </div>
 
         @* Only the active view is in the DOM. Mobile stays on Agenda because the switcher is CSS-hidden
            there (agenda-locked by construction) — so this is a view-state branch, not a server-side device check. *@
@@ -219,10 +196,10 @@ else
                 {
                     <section class="cls-day-group">
                         <h2 class="cls-day-label">@FormatDay(group.Key)</h2>
-                        <div class="cls-cards">
+                        <div class="cls-rows">
                             @foreach (var slot in group)
                             {
-                                @AgendaCard(slot)
+                                @AgendaRow(slot)
                             }
                         </div>
                     </section>
@@ -239,6 +216,10 @@ else
                 <button type="button" class="cls-page-btn" @onclick="PrevWeek" aria-label="@Localizer["StudioClasses.PrevPeriod"]"><FlowIcon Name="chevron_left" Size="18" /></button>
                 <span class="cls-period-label">@WeekLabel</span>
                 <button type="button" class="cls-page-btn" @onclick="NextWeek" aria-label="@Localizer["StudioClasses.NextPeriod"]"><FlowIcon Name="chevron_right" Size="18" /></button>
+                @if (_trial.Enabled)
+                {
+                    <p class="cls-trial-line">@TrialSummary()</p>
+                }
             </div>
             @* #3667 — an empty week says so. It used to render seven columns of aria-hidden middots and
                nothing else, which reads as broken booking rather than as an empty week; the Required-states
@@ -259,7 +240,7 @@ else
                 @foreach (var day in WeekDays)
                 {
                     <div class="cls-week-col">
-                        <div class="cls-week-daynum @(day == Today ? "cls-week-daynum--today" : "")">
+                        <div class="cls-week-daynum @(day == Today ? "cls-week-daynum--today" : "") @(day.DayOfWeek is DayOfWeek.Saturday or DayOfWeek.Sunday ? "cls-week-daynum--weekend" : "")">
                             <span class="cls-week-dow">@day.ToString("ddd")</span>
                             <span class="cls-week-dom">@day.Day</span>
                         </div>
@@ -292,6 +273,10 @@ else
                 <button type="button" class="cls-page-btn" @onclick="PrevMonth" aria-label="@Localizer["StudioClasses.PrevPeriod"]"><FlowIcon Name="chevron_left" Size="18" /></button>
                 <span class="cls-period-label">@MonthLabel</span>
                 <button type="button" class="cls-page-btn" @onclick="NextMonth" aria-label="@Localizer["StudioClasses.NextPeriod"]"><FlowIcon Name="chevron_right" Size="18" /></button>
+                @if (_trial.Enabled)
+                {
+                    <p class="cls-trial-line">@TrialSummary()</p>
+                }
             </div>
             @* #3667 — same as the week above: a month with nothing in it rendered a full grid of `disabled`
                cells and said nothing at all. Nothing is lost by replacing the grid — every cell in an empty
@@ -350,17 +335,33 @@ else
             {
                 <div class="cls-month-panel">
                     <h2 class="cls-day-label">@FormatDay(sel)</h2>
-                    <div class="cls-cards">
+                    <div class="cls-rows">
                         @foreach (var slot in SlotsOn(sel))
                         {
-                            @AgendaCard(slot)
+                            @AgendaRow(slot, wide: true)
                         }
                     </div>
                 </div>
             }
         </div>
         }
+
+        @* #3518 — embedded studio-location map, under the days on both boards. Omitted cleanly (no broken/empty embed) when the tenant has no
+           usable address or no platform Maps key is configured, the same omission posture as the LocalBusiness hasMap JSON-LD field above.
+           lazy-loaded so it never blocks the rest of the page. *@
+        @if (_mapsKeyUsable && MapEmbedUrl is { } mapUrl)
+        {
+            <div class="cls-map">
+                <iframe
+                    src="@mapUrl"
+                    title="@Localizer["StudioClasses.MapLabel"]"
+                    loading="lazy"
+                    referrerpolicy="no-referrer-when-downgrade">
+                </iframe>
+            </div>
+        }
     </div>
+    </PublicDeskFrame>
 }
 
 @code {
@@ -577,14 +578,16 @@ else
     // #5592 — the month grid's per-day density line, coloured by the same capacity-state precedence
     // `Capacity()` already renders as text on the agenda/week rows (cancelled > started > full >
     // filling-up > open), so the grid's decorative mark and the rows it summarizes never disagree.
-    private static string MonthLineTone(PublicClassSlot slot)
+    private static string MonthLineTone(PublicClassSlot slot) => "cls-month-line--" + CapacityTone(slot);
+
+    private static string CapacityTone(PublicClassSlot slot)
     {
-        if (slot.Status == PublicClassStatus.Cancelled) return "cls-month-line--cancelled";
-        if (Started(slot)) return "cls-month-line--closed";
+        if (slot.Status == PublicClassStatus.Cancelled) return "cancelled";
+        if (Started(slot)) return "closed";
         var available = Available(slot);
-        if (available == 0) return "cls-month-line--full";
-        if (available <= FillingUpThreshold) return "cls-month-line--urgent";
-        return "cls-month-line--open";
+        if (available == 0) return "full";
+        if (available <= FillingUpThreshold) return "urgent";
+        return "open";
     }
 
     // #4086 — LogoRef is an opaque media key, never a URL (Tenant.LogoRef); the `/media/` prefix is
@@ -592,6 +595,37 @@ else
     private string? StudioLogoUrl => _nap?.LogoRef is { } logoRef ? $"/media/{logoRef}" : null;
 
     private string StudioInitials => NameInitials.Of(StudioName, 2);
+
+    private IReadOnlyList<string> HeroEyebrow => string.IsNullOrWhiteSpace(_nap?.AddressLocality)
+        ? [Localizer["StudioHome.StudioLabel"].Value]
+        : [Localizer["StudioHome.StudioLabel"].Value, _nap!.AddressLocality!];
+
+    private IJSObjectReference? _shareModule;
+    private bool _justCopied;
+
+    // «Поділитися» of the frame: the system share sheet where there is one, the address copied where there is not — the same
+    // module and the same two-second check mark as the front door (/s/{Slug}).
+    private async Task ShareAsync()
+    {
+        if (StudioName is null) return;
+
+        _shareModule ??= await JS.InvokeAsync<IJSObjectReference>("import", $"./js/share.js?v={FlowOS.Web.AssetVersion.Current}");
+        var result = await _shareModule.InvokeAsync<string>("shareOrCopy", PublicSite.Origin(Nav.BaseUri) + "/s/" + Slug + "/classes", StudioName);
+
+        if (result != "copied") return;
+
+        _justCopied = true;
+        StateHasChanged();
+        await Task.Delay(2000);
+        _justCopied = false;
+        StateHasChanged();
+    }
+
+    public async ValueTask DisposeAsync()
+    {
+        if (_shareModule is null) return;
+        await JsInteropTeardown.DisposeQuietlyAsync(() => _shareModule.DisposeAsync());
+    }
 
     // ── Week/month period geometry (Monday-first) ──
     private DateOnly WeekStart => _anchor.AddDays(-((int)_anchor.DayOfWeek + 6) % 7);
@@ -737,19 +771,46 @@ else
     //    them): the capacity state (text + colour, never colour alone) is derived once and shown identically
     //    in the agenda card, the week row and the month tap-day panel (canon § Capacity states). ──
 
-    private RenderFragment AgendaCard(PublicClassSlot slot) => @<text>
-        <PublicClassCard @key="slot.Id" Slot="@slot" Slug="@Slug" BookingOpen="@(_nap?.IsBookingOpen ?? true)" />
+    private RenderFragment AgendaRow(PublicClassSlot slot, bool wide = false) => @<text>
+        <PublicClassRow @key="slot.Id" Slot="@slot" Slug="@Slug" BookingOpen="@(_nap?.IsBookingOpen ?? true)" Wide="@wide" />
     </text>;
 
+    // Board DeskSpaceClasses: a slot is time, title and the seats as text, with a bar at its left in the capacity tone the month uses;
+    // the price and the book button of the old cell are not drawn, the slot itself leads to the book route (which owns the waitlist).
     private RenderFragment WeekRow(PublicClassSlot slot) => @<text>
-        @{ var wCancelled = slot.Status == PublicClassStatus.Cancelled; }
-        <div class="cls-week-row @(wCancelled ? "cls-week-row--cancelled" : "")">
-            <span class="cls-week-time">@StudioTime.ToDisplay(slot.StartUtc).ToString("HH:mm")</span>
-            <span class="cls-week-title">@slot.Title</span>
-            <PublicClassPrice Slot="@slot" />
-            <PublicClassCapacity Slot="@slot" Slug="@Slug" BookingOpen="@(_nap?.IsBookingOpen ?? true)" Compact="true" />
-        </div>
+        @{
+            var wCancelled = slot.Status == PublicClassStatus.Cancelled;
+            var wStarted = !wCancelled && Started(slot);
+            var wIndividual = slot.EventType == nameof(FlowOS.Modules.Scheduling.Domain.Entities.ScheduleEventType.Individual);
+            var wLeads = !wCancelled && !wStarted && (_nap?.IsBookingOpen ?? true) && !(wIndividual && Available(slot) == 0);
+            var wClass = $"cls-week-row cls-week-row--{CapacityTone(slot)}";
+        }
+        @if (wLeads)
+        {
+            <a class="@wClass" href="/s/@Slug/book/@slot.Id">@WeekRowBody(slot, wCancelled, wStarted, wIndividual)</a>
+        }
+        else
+        {
+            <div class="@wClass">@WeekRowBody(slot, wCancelled, wStarted, wIndividual)</div>
+        }
     </text>;
+
+    private RenderFragment WeekRowBody(PublicClassSlot slot, bool cancelled, bool started, bool individual) => @<text>
+        <span class="cls-week-time">@StudioTime.ToDisplay(slot.StartUtc).ToString("HH:mm")</span>
+        <span class="cls-week-title">@slot.Title</span>
+        <span class="cls-week-seats">@WeekSeats(slot, cancelled, started, individual)</span>
+    </text>;
+
+    private string WeekSeats(PublicClassSlot slot, bool cancelled, bool started, bool individual)
+    {
+        if (cancelled) return Localizer["StudioClasses.Cancelled"].Value;
+        if (started) return Localizer["SlotStatus.BookingClosed"].Value;
+        var available = Available(slot);
+        if (individual) return available == 0 ? Localizer["Detail.SeatTaken"].Value : "";
+        return available == 0
+            ? Localizer["Feed.Full"].Value
+            : ProfileMetaFormatter.Plural(Localizer, "ProfileSocial.HallCapacity", available);
+    }
 
     // #5594 — Discounted always carries a positive DiscountedPriceKopecks (TenantTrialPolicy's own
     // Validate refuses Discounted with no price), so the amount is always available to format; Free

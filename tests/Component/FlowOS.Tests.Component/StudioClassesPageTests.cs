@@ -30,6 +30,76 @@ public sealed class StudioClassesPageTests : FlowOSTestContext
         return Render<StudioClassesPage>(p => p.Add(c => c.Slug, "demo-studio"));
     }
 
+    // ── Boards SpaceClasses / SpaceClassesFilter / DeskSpaceClasses / DeskSpaceClassesMonth (#8390, 3/3) ──
+
+    // The head is the shared frame's: the mark, the eyebrow, the name as the way back to the front door, «Поділитися»; the page's own
+    // lines are the lede, the address and the links, in the boards' order (route, Google Maps, calendar).
+    [Fact]
+    public void Header_IsTheFramesHead_ThenTheLedeTheAddressAndTheLinks()
+    {
+        var nap = new StudioNapProfile("Demo Studio", "12 Khreshchatyk St", "Kyiv", null, "https://maps.google.com/?cid=1");
+        var cut = RenderPageWithNap(nap, mapsApiKey: null, Slot(OpenId, 10, 3, PublicClassStatus.Open));
+
+        cut.WaitForAssertion(() => Assert.NotEmpty(cut.FindAll(".pcr")));
+        Assert.Equal("Demo Studio", cut.Find(".pub-desk-name").TextContent.Trim());
+        Assert.Contains("Kyiv", cut.Find(".pub-desk-eyebrow").TextContent);
+        Assert.False(string.IsNullOrWhiteSpace(cut.Find(".cls-lede").TextContent));
+        Assert.Equal("12 Khreshchatyk St", cut.Find(".cls-address").TextContent.Trim());
+        Assert.NotNull(cut.Find("button.pub-desk-share").GetAttribute("aria-label"));
+        var links = cut.FindAll("a.cls-studio-link");
+        Assert.Equal("https://maps.google.com/?cid=1", links[^1].GetAttribute("href"));
+        Assert.Contains("google.com/maps/dir", links[0].GetAttribute("href"));
+    }
+
+    // The map is under the days on both boards, not above the filters.
+    [Fact]
+    public void Map_SitsUnderTheDays()
+    {
+        var nap = new StudioNapProfile("Demo Studio", "12 Khreshchatyk St", "Kyiv", null, null);
+        var cut = RenderPageWithNap(nap, "test-browser-key", Slot(OpenId, 10, 3, PublicClassStatus.Open));
+
+        cut.WaitForAssertion(() => Assert.Single(cut.FindAll(".cls-view--agenda + .cls-map")));
+    }
+
+    // The first-class chip is under the header in the list and beside the period in the week and the month — one chip in each, never two.
+    [Fact]
+    public void TrialChip_MovesBesideThePeriod_InTheWeekAndTheMonth()
+    {
+        var cut = RenderPageWithTrial(
+            new TrialClassPolicyResult(Enabled: true, TrialPricingMode.Free, DiscountedPriceKopecks: null),
+            SlotToday(OpenId, 10, 3, PublicClassStatus.Open));
+
+        cut.WaitForAssertion(() => Assert.Single(cut.FindAll(".cls-trial-line")));
+        Assert.Empty(cut.FindAll(".cls-period-nav .cls-trial-line"));
+
+        SwitchTo(cut, 0);
+        cut.WaitForAssertion(() => Assert.Single(cut.FindAll(".cls-period-nav .cls-trial-line")));
+        Assert.Single(cut.FindAll(".cls-trial-line"));
+
+        SwitchTo(cut, 1);
+        cut.WaitForAssertion(() => Assert.Single(cut.FindAll(".cls-period-nav .cls-trial-line")));
+        Assert.Single(cut.FindAll(".cls-trial-line"));
+    }
+
+    // The month's chosen-day rows are the wide row (DeskSpaceClassesMonth): the hall joins the person under the title and the seats get
+    // a column of their own. The list's rows stay the phone shape.
+    [Fact]
+    public void MonthPanel_DrawsTheWideRow_TheAgendaDoesNot()
+    {
+        var slot = SlotToday(OpenId, 10, 3, PublicClassStatus.Open) with { InstructorName = "Ada Lovelace", HallName = "Light hall" };
+        var cut = RenderPage(slot);
+
+        cut.WaitForAssertion(() => Assert.Single(cut.FindAll(".cls-view--agenda .pcr")));
+        Assert.Empty(cut.FindAll(".pcr--wide"));
+
+        SwitchTo(cut, 1);
+        cut.WaitForAssertion(() => cut.FindAll(".cls-month-cell").First(c => c.QuerySelector(".cls-month-lines") is not null).Click());
+
+        cut.WaitForAssertion(() => Assert.Single(cut.FindAll(".cls-month-panel .pcr--wide")));
+        Assert.Equal("Ada Lovelace · Light hall", cut.Find(".cls-month-panel .pcr-who").TextContent);
+        Assert.Contains("7", cut.Find(".cls-month-panel .pcr-seats").TextContent);
+    }
+
     // #3518 — the map needs BOTH a usable tenant address and a configured platform Maps key; this helper
     // lets each map test control both independently instead of the address-only RenderPage above.
     private IRenderedComponent<StudioClassesPage> RenderPageWithNap(
@@ -70,106 +140,56 @@ public sealed class StudioClassesPageTests : FlowOSTestContext
     }
 
     [Fact]
-    public void Fill_ShowsBookedOfCapacity_AndBookLink()
+    public void FewPlacesLeft_JoinTheTeacherLine_AndStillBook()
     {
-        var cut = RenderPage(Slot(OpenId, capacity: 10, booked: 3, PublicClassStatus.Open));
+        var cut = RenderPage(Slot(FillingId, capacity: 10, booked: 9, PublicClassStatus.Open) with { InstructorName = "Ada Lovelace" }); // 1 left
 
-        cut.WaitForAssertion(() => Assert.Single(cut.FindAll(".cls-card")));
-        Assert.Equal("3 of 10", cut.Find(".ffd-ratio").TextContent);            // booked / capacity (#6749)
-        Assert.Equal(2, cut.FindAll(".ffd-dot--on").Count);                    // ceil(6 * 3 / 10)
-        Assert.Equal(6, cut.FindAll(".ffd-dot").Count);
-        Assert.Contains(cut.FindAll("a.cls-book-btn"), a => a.GetAttribute("href") == $"/s/demo-studio/book/{OpenId}");
+        cut.WaitForAssertion(() => Assert.Single(cut.FindAll(".pcr")));
+        Assert.Equal("Ada Lovelace · 1 spot", cut.Find(".pcr-who").TextContent);   // the sheet's rule: places join the name when few
+        Assert.Empty(cut.FindAll(".pcr-who--full"));
+        Assert.Contains(cut.FindAll("a.pcr-chip"), a => a.GetAttribute("href") == $"/s/demo-studio/book/{FillingId}");
     }
 
     [Fact]
-    public void FillingUp_WarmsAndStillBooks()
+    public void ManyPlacesLeft_AreNotStated()
     {
-        var cut = RenderPage(Slot(FillingId, capacity: 10, booked: 9, PublicClassStatus.Open)); // 1 left
+        var cut = RenderPage(Slot(OpenId, capacity: 10, booked: 3, PublicClassStatus.Open) with { InstructorName = "Ada Lovelace" }); // 7 left
 
-        cut.WaitForAssertion(() => Assert.Single(cut.FindAll(".cls-card--urgent")));
-        Assert.Equal("9 of 10", cut.Find(".ffd-ratio").TextContent);
-        Assert.Equal(5, cut.FindAll(".ffd-dot--on").Count);                    // never six before the class is full
-        Assert.Contains(cut.FindAll("a.cls-book-btn"), a => a.GetAttribute("href") == $"/s/demo-studio/book/{FillingId}");
-    }
-
-    // #5446 — the class's own description on the agenda card: short text renders with no toggle, absent
-    // renders no block at all (no empty div, no placeholder copy).
-    [Fact]
-    public void ShortDescription_Renders_WithNoExpandToggle()
-    {
-        var cut = RenderPage(Slot(OpenId, capacity: 10, booked: 3, PublicClassStatus.Open, description: "A gentle flow."));
-
-        cut.WaitForAssertion(() => Assert.Single(cut.FindAll(".cls-card-desc")));
-        Assert.Equal("A gentle flow.", cut.Find(".cls-card-desc").TextContent);
-        Assert.Empty(cut.FindAll(".cls-desc-toggle"));
+        cut.WaitForAssertion(() => Assert.Single(cut.FindAll(".pcr")));
+        Assert.Equal("Ada Lovelace", cut.Find(".pcr-who").TextContent);
     }
 
     [Fact]
-    public void LongDescription_ClampsWithAToggle_ThatExpandsAndCollapsesInPlace()
-    {
-        var longText = new string('a', 141);
-        var cut = RenderPage(Slot(OpenId, capacity: 10, booked: 3, PublicClassStatus.Open, description: longText));
-
-        cut.WaitForAssertion(() => Assert.Single(cut.FindAll(".cls-card-desc")));
-        Assert.Empty(cut.FindAll(".cls-card-desc--expanded"));
-        var toggle = cut.Find(".cls-desc-toggle");
-        Assert.Equal("Show more", toggle.TextContent.Trim());
-
-        toggle.Click();
-
-        cut.WaitForAssertion(() => Assert.Single(cut.FindAll(".cls-card-desc--expanded")));
-        Assert.Equal("Show less", cut.Find(".cls-desc-toggle").TextContent.Trim());
-
-        cut.Find(".cls-desc-toggle").Click();
-
-        cut.WaitForAssertion(() => Assert.Empty(cut.FindAll(".cls-card-desc--expanded")));
-        Assert.Equal("Show more", cut.Find(".cls-desc-toggle").TextContent.Trim());
-    }
-
-    [Fact]
-    public void NoDescription_RendersNoBlock_AndNoPlaceholder()
-    {
-        var cut = RenderPage(Slot(OpenId, capacity: 10, booked: 3, PublicClassStatus.Open));
-
-        cut.WaitForAssertion(() => Assert.Single(cut.FindAll(".cls-card")));
-        Assert.Empty(cut.FindAll(".cls-card-desc"));
-        Assert.Empty(cut.FindAll(".cls-desc-toggle"));
-    }
-
-    [Fact]
-    public void Full_ShowsTheFullTagInsteadOfDots_AndKeepsTheBookRoute()
+    public void Full_ReadsFull_AndLeadsToTheQueueThroughTheBookRoute()
     {
         var cut = RenderPage(Slot(FullId, capacity: 10, booked: 10, PublicClassStatus.Open)); // 0 left
 
-        cut.WaitForAssertion(() => Assert.Single(cut.FindAll(".ffd-full")));
-        Assert.Empty(cut.FindAll(".ffd-dot"));
-        Assert.Equal("10 of 10", cut.Find(".ffd-ratio").TextContent);
+        cut.WaitForAssertion(() => Assert.Single(cut.FindAll(".pcr-who--full")));
+        Assert.Equal("Full", cut.Find(".pcr-who--full").TextContent);
         // Full still links to the book route — the booking page owns the waitlist branch.
-        Assert.Contains(cut.FindAll("a.cls-book-btn"), a => a.GetAttribute("href") == $"/s/demo-studio/book/{FullId}");
+        var queue = cut.Find("a.pcr-chip--queue");
+        Assert.Equal("Join waitlist", queue.TextContent);
+        Assert.Equal($"/s/demo-studio/book/{FullId}", queue.GetAttribute("href"));
     }
 
-    // #6767 — one seat has no meter: an open individual session says so and still books; a TAKEN one shows the full
-    // chip and withholds the book link (no waitlist exists to offer). The group "Full" test above is the control —
-    // the same booked == capacity numbers keep the link there, so the withholding is the event type's doing.
     [Fact]
-    public void IndividualSession_Open_ShowsTheTypeWord_NoDots_AndKeepsTheBookLink()
+    public void IndividualSession_Open_KeepsTheBookLink_AndStatesNoPlaces()
     {
         var cut = RenderPage(Slot(OpenId, capacity: 1, booked: 0, PublicClassStatus.Open) with { EventType = "Individual" });
 
-        cut.WaitForAssertion(() => Assert.Single(cut.FindAll(".cls-card .fef-individual")));
-        Assert.Empty(cut.FindAll(".ffd-dot"));
-        Assert.Empty(cut.FindAll(".ffd-ratio"));
-        Assert.Contains(cut.FindAll("a.cls-book-btn"), a => a.GetAttribute("href") == $"/s/demo-studio/book/{OpenId}");
+        cut.WaitForAssertion(() => Assert.Single(cut.FindAll(".pcr")));
+        Assert.Empty(cut.FindAll(".pcr-who"));                                  // one seat: no «1 spot», no «Full»
+        Assert.Contains(cut.FindAll("a.pcr-chip"), a => a.GetAttribute("href") == $"/s/demo-studio/book/{OpenId}");
     }
 
     [Fact]
-    public void IndividualSession_Taken_ShowsFull_AndWithholdsTheBookLink()
+    public void IndividualSession_Taken_ReadsTaken_AndWithholdsTheBookLink()
     {
         var cut = RenderPage(Slot(FullId, capacity: 1, booked: 1, PublicClassStatus.Open) with { EventType = "Individual" });
 
-        cut.WaitForAssertion(() => Assert.Single(cut.FindAll(".cls-card .fef-individual")));
-        Assert.Empty(cut.FindAll(".ffd-ratio"));
-        Assert.Empty(cut.FindAll("a.cls-book-btn"));
+        cut.WaitForAssertion(() => Assert.Single(cut.FindAll(".pcr-chip--inert")));
+        Assert.Equal("Taken", cut.Find(".pcr-chip--inert").TextContent);       // a taken individual seat has no queue to join
+        Assert.Empty(cut.FindAll("a.pcr-chip"));
     }
 
     [Fact]
@@ -177,10 +197,9 @@ public sealed class StudioClassesPageTests : FlowOSTestContext
     {
         var cut = RenderPage(Slot(CancelledId, capacity: 10, booked: 2, PublicClassStatus.Cancelled));
 
-        cut.WaitForAssertion(() => Assert.Single(cut.FindAll(".cls-card--cancelled")));
-        Assert.Single(cut.FindAll(".cls-spots--cancelled"));
-        Assert.Empty(cut.FindAll(".ffd"));                                      // a cancelled class has no fill to state
-        Assert.Empty(cut.FindAll("a.cls-book-btn"));                            // inert — no book affordance
+        cut.WaitForAssertion(() => Assert.Single(cut.FindAll(".pcr--cancelled")));
+        Assert.Equal("Cancelled", cut.Find(".pcr-chip--inert").TextContent);
+        Assert.Empty(cut.FindAll("a.pcr-chip"));                                // inert — no book affordance
     }
 
     // ── #3747: a slot that already started shows «Запис закрито», not a live book button ──
@@ -200,19 +219,17 @@ public sealed class StudioClassesPageTests : FlowOSTestContext
     {
         var cut = RenderPage(SlotStartedToday(OpenId, capacity: 10, booked: 3));
 
-        cut.WaitForAssertion(() => Assert.Single(cut.FindAll(".cls-card")));
-        Assert.Contains("Booking closed", cut.Markup);
-        Assert.Empty(cut.FindAll("a.cls-book-btn"));
+        cut.WaitForAssertion(() => Assert.Single(cut.FindAll(".pcr")));
+        Assert.Equal("Booking closed", cut.Find(".pcr-chip").TextContent);
+        Assert.Empty(cut.FindAll("a.pcr-chip"));
     }
 
-    // Control: the same slot, moved to the future, keeps booking exactly as before — proves the assertion
-    // above is about the started check and not some other reason the link is missing.
     [Fact]
     public void NotYetStarted_KeepsTheBookLink()
     {
         var cut = RenderPage(Slot(OpenId, capacity: 10, booked: 3, PublicClassStatus.Open));
 
-        cut.WaitForAssertion(() => Assert.Single(cut.FindAll("a.cls-book-btn")));
+        cut.WaitForAssertion(() => Assert.Single(cut.FindAll("a.pcr-chip")));
         Assert.DoesNotContain("Booking closed", cut.Markup);
     }
 
@@ -221,10 +238,10 @@ public sealed class StudioClassesPageTests : FlowOSTestContext
     {
         var cut = RenderPage(SlotStartedToday(OpenId, capacity: 10, booked: 10)); // 0 left AND started
 
-        cut.WaitForAssertion(() => Assert.Single(cut.FindAll(".cls-card")));
-        Assert.Contains("Booking closed", cut.Markup);
-        Assert.Empty(cut.FindAll(".ffd"));
-        Assert.Empty(cut.FindAll("a.cls-book-btn"));
+        cut.WaitForAssertion(() => Assert.Single(cut.FindAll(".pcr")));
+        Assert.Equal("Booking closed", cut.Find(".pcr-chip").TextContent);
+        Assert.Empty(cut.FindAll(".pcr-who--full"));
+        Assert.Empty(cut.FindAll("a.pcr-chip"));
     }
 
     // ── #3745: the tenant-level booking-acceptance gate, independent of any slot's own status ──
@@ -240,12 +257,12 @@ public sealed class StudioClassesPageTests : FlowOSTestContext
             Slot(OpenId, capacity: 10, booked: 3, PublicClassStatus.Open),
             Slot(FullId, capacity: 10, booked: 10, PublicClassStatus.Open));
 
-        cut.WaitForAssertion(() => Assert.Equal(2, cut.FindAll(".cls-card").Count));
-        // The schedule stays informational: capacity text still renders...
-        Assert.Contains("3 of 10", cut.Markup);
-        Assert.Single(cut.FindAll(".ffd-full"));
-        // ...but no card, in any capacity state, offers a book affordance the server would refuse.
-        Assert.Empty(cut.FindAll("a.cls-book-btn"));
+        cut.WaitForAssertion(() => Assert.Equal(2, cut.FindAll(".pcr").Count));
+        // The schedule stays informational: a full class still says so...
+        Assert.Single(cut.FindAll(".pcr-who--full"));
+        // ...but no row, in any state, offers a book affordance the server would refuse.
+        Assert.Empty(cut.FindAll("a.pcr-chip"));
+        Assert.Equal(2, cut.FindAll(".pcr-chip--inert").Count);
     }
 
     [Fact]
@@ -300,8 +317,6 @@ public sealed class StudioClassesPageTests : FlowOSTestContext
         }
     }
 
-    // Control: a tenant nobody gated (the default on every existing StudioNapProfile construction, and
-    // production behaviour for every tenant that predates #3745) must keep booking exactly as before.
     [Fact]
     public void BookingGateOpen_BookLinksRenderAsBefore()
     {
@@ -309,20 +324,19 @@ public sealed class StudioClassesPageTests : FlowOSTestContext
 
         var cut = RenderPageWithNap(nap, mapsApiKey: null, Slot(OpenId, capacity: 10, booked: 3, PublicClassStatus.Open));
 
-        cut.WaitForAssertion(() => Assert.Single(cut.FindAll("a.cls-book-btn")));
+        cut.WaitForAssertion(() => Assert.Single(cut.FindAll("a.pcr-chip")));
         Assert.Empty(cut.FindAll(".cls-booking-opens-at"));
     }
 
     // ── #3391: the price the visitor needs BEFORE opening the booking flow ──
 
     [Fact]
-    public void PricedSlot_ShowsTheAmountOnTheCard()
+    public void PricedSlot_ShowsTheAmountOnThePill()
     {
         var cut = RenderPage(Slot(OpenId, capacity: 10, booked: 3, PublicClassStatus.Open, priceKopecks: 88_800));
 
-        cut.WaitForAssertion(() => Assert.Single(cut.FindAll(".cls-card .fef-price")));
-        Assert.Contains("888\u00A0₴", cut.Markup);
-        Assert.Empty(cut.FindAll(".fef-price--free"));
+        cut.WaitForAssertion(() => Assert.Single(cut.FindAll("a.pcr-chip")));
+        Assert.Equal("888\u00A0₴", cut.Find("a.pcr-chip").TextContent);
     }
 
     [Fact]
@@ -330,68 +344,34 @@ public sealed class StudioClassesPageTests : FlowOSTestContext
     {
         var cut = RenderPage(Slot(OpenId, capacity: 10, booked: 3, PublicClassStatus.Open, priceKopecks: 0));
 
-        cut.WaitForAssertion(() => Assert.Single(cut.FindAll(".cls-card .fef-price--free")));
+        cut.WaitForAssertion(() => Assert.Single(cut.FindAll("a.pcr-chip")));
+        Assert.Equal("free", cut.Find("a.pcr-chip").TextContent);
         Assert.DoesNotContain("₴", cut.Markup);
     }
 
-    // An UNPRICED slot is booked with no payment at all (BookingPaymentFlowResolver keys off `> 0`, #2981),
-    // so it is free — and must SAY so. A blank here would read as "cost unknown", the ambiguity the card
-    // exists to settle (canon § Price).
     [Fact]
     public void NoPriceAtAll_ReadsAsFree_NotAsABlank()
     {
         var cut = RenderPage(Slot(OpenId, capacity: 10, booked: 3, PublicClassStatus.Open, priceKopecks: null));
 
-        cut.WaitForAssertion(() => Assert.Single(cut.FindAll(".cls-card .fef-price--free")));
+        cut.WaitForAssertion(() => Assert.Single(cut.FindAll("a.pcr-chip")));
+        Assert.Equal("free", cut.Find("a.pcr-chip").TextContent);              // #3391 — never blank, an unpriced slot books with no payment
     }
 
-    // #5445 — the cover the projection has carried since #3884 and no card rendered: it reached only
-    // og:image, so a link shared into a messenger showed a photograph the page itself did not contain.
+    // #8390 — the agenda draws moment rows (PublicClassRow, DEC-190 D1), not cards: what the card carried and the row does not
+    // is pinned here, so a later change does not quietly bring it back.
     [Fact]
-    public void SlotWithCover_RendersTheImage_OnTheAgendaCard()
+    public void Row_CarriesNoCover_NoBlurb_AndNoTeacherFace()
     {
-        var cut = RenderPage(Slot(OpenId, capacity: 10, booked: 3, PublicClassStatus.Open, imageUrl: "/media/cover-1"));
+        var plain = Slot(OpenId, capacity: 10, booked: 3, PublicClassStatus.Open, imageUrl: "/media/cover-ref", description: "A gentle flow.");
+        var slot = plain with { InstructorName = "Ada Lovelace", TeacherAvatarRef = "face-ref" };
+        var cut = RenderPage(slot);
 
-        cut.WaitForAssertion(() => Assert.Single(cut.FindAll(".cls-card")));
-        var img = cut.Find("img.cls-card-cover");
-        Assert.Equal("/media/cover-1", img.GetAttribute("src"));
-        Assert.Equal("lazy", img.GetAttribute("loading"));
-        // Decorative: the title beside it already names the class, so an alt would repeat it once per
-        // row — twenty identical announcements ahead of the twenty names that differ (canon § Cover image).
-        Assert.Equal("", img.GetAttribute("alt"));
-    }
-
-    // #7381 — a cover whose request fails must leave no empty tile: the image opts in to js/app.js's error handling
-    // (data-hide-on-error), and the card's CSS removes it once marked data-load-failed. The behaviour itself needs a browser.
-    [Fact]
-    public void TheCover_OptsInToBeingHiddenWhenItsRequestFails()
-    {
-        var cut = RenderPage(Slot(OpenId, capacity: 10, booked: 3, PublicClassStatus.Open, imageUrl: "/media/cover-1"));
-
-        cut.WaitForAssertion(() => Assert.True(cut.Find("img.cls-card-cover").HasAttribute("data-hide-on-error")));
-    }
-
-    // Absence is omission, not a placeholder: a studio that has uploaded nothing must not render a column
-    // of identical grey squares, which reads as broken rather than as unphotographed (canon § Cover image).
-    [Fact]
-    public void SlotWithoutCover_RendersNoImageAndNoPlaceholder()
-    {
-        var cut = RenderPage(Slot(OpenId, capacity: 10, booked: 3, PublicClassStatus.Open, imageUrl: null));
-
-        cut.WaitForAssertion(() => Assert.Single(cut.FindAll(".cls-card")));
-        Assert.Empty(cut.FindAll(".cls-card-cover"));
-        Assert.Empty(cut.FindAll(".cls-card img"));
-    }
-
-    // The same inert-card rule that already drops the price: a cancelled class is not on offer, and a
-    // photograph of it is an invitation.
-    [Fact]
-    public void CancelledSlot_ShowsNoCover_EvenWhenItHasOne()
-    {
-        var cut = RenderPage(Slot(CancelledId, capacity: 10, booked: 2, PublicClassStatus.Cancelled, imageUrl: "/media/cover-1"));
-
-        cut.WaitForAssertion(() => Assert.Single(cut.FindAll(".cls-card--cancelled")));
-        Assert.Empty(cut.FindAll(".cls-card-cover"));
+        cut.WaitForAssertion(() => Assert.Single(cut.FindAll(".pcr")));
+        var row = cut.Find(".pcr");
+        Assert.Empty(row.QuerySelectorAll("img"));
+        Assert.DoesNotContain("A gentle flow.", row.TextContent);
+        Assert.Equal("Ada Lovelace", cut.Find(".pcr-who").TextContent);          // the person is text under the title
     }
 
     [Fact]
@@ -399,76 +379,8 @@ public sealed class StudioClassesPageTests : FlowOSTestContext
     {
         var cut = RenderPage(Slot(CancelledId, capacity: 10, booked: 2, PublicClassStatus.Cancelled, priceKopecks: 88_800));
 
-        cut.WaitForAssertion(() => Assert.Single(cut.FindAll(".cls-card--cancelled")));
-        Assert.Empty(cut.FindAll(".fef-price"));
-    }
-
-    // #6910 — the card states its facts as the booking card does (FlowEventFacts): Початок, Тривалість, Записані, Ціна,
-    // in that order, and its footer is the book affordance alone (spec § Card anatomy).
-    [Fact]
-    public void Card_StatesTheFactsInTheBookingCardOrder_AndTheFooterIsTheBookAffordanceAlone()
-    {
-        var cut = RenderPage(Slot(OpenId, capacity: 10, booked: 3, PublicClassStatus.Open, priceKopecks: 88_800));
-
-        cut.WaitForAssertion(() => Assert.Single(cut.FindAll(".cls-card-footer")));
-        var footer = cut.Find(".cls-card-footer").Children.Select(c => c.GetAttribute("class") ?? "").ToArray();
-        Assert.Single(footer);
-        Assert.Contains("cls-book-btn", footer[0]);
-
-        var rows = cut.FindAll(".cls-card .fef-row");
-        Assert.Equal(4, rows.Count);
-        Assert.NotNull(rows[0].QuerySelector(".fef-when"));
-        Assert.NotNull(rows[1].QuerySelector(".fef-dur"));
-        Assert.NotNull(rows[2].QuerySelector(".ffd"));
-        Assert.NotNull(rows[3].QuerySelector(".fef-price"));
-    }
-
-    // #6910 — a started class keeps its start and duration but states «Запис закрито» in place of seats left and a book link.
-    [Fact]
-    public void StartedClass_KeepsStartAndDuration_AndDropsTheFillRow()
-    {
-        var cut = RenderPage(Slot(OpenId, capacity: 10, booked: 3, PublicClassStatus.Open) with { StartUtc = DateTimeOffset.UtcNow.AddMinutes(-30), EndUtc = DateTimeOffset.UtcNow.AddMinutes(30) });
-
-        cut.WaitForAssertion(() => Assert.Single(cut.FindAll(".cls-card .fef-dur")));
-        Assert.Empty(cut.FindAll(".cls-card .ffd"));
-        Assert.Single(cut.FindAll(".cls-card-footer .cls-spots"));
-        Assert.Empty(cut.FindAll("a.cls-book-btn"));
-    }
-
-    // #6749 — start + duration, never a start–end range.
-    [Fact]
-    public void FactRows_ShowStartAndDuration_NotAnEndTime()
-    {
-        var cut = RenderPage(Slot(OpenId, capacity: 10, booked: 3, PublicClassStatus.Open));
-
-        cut.WaitForAssertion(() => Assert.Single(cut.FindAll(".cls-card .fef-when-time")));
-        Assert.DoesNotContain("–", cut.Find(".cls-card .fef-when").TextContent);
-        Assert.Equal("1 h (60 min)", cut.Find(".cls-card .fef-dur").TextContent.Trim());
-    }
-
-    // #6749 — the teacher leads with a face: the photo when the read carries one, the initial otherwise.
-    [Fact]
-    public void Teacher_ShowsTheirPhoto_WhenTheReadCarriesOne()
-    {
-        var cut = RenderPage(Slot(OpenId, capacity: 10, booked: 3, PublicClassStatus.Open)
-            with
-        { InstructorName = "Ada Lovelace", TeacherAvatarRef = "t.abc.123" });
-
-        cut.WaitForAssertion(() => Assert.Single(cut.FindAll(".cls-teacher-face")));
-        Assert.Contains("/media/t.abc.123", cut.Find(".cls-teacher-face").InnerHtml);
-        Assert.Contains("Ada Lovelace", cut.Find(".cls-card-teacher").TextContent);
-    }
-
-    [Fact]
-    public void Teacher_WithNoPhoto_FallsBackToTheInitial()
-    {
-        var cut = RenderPage(Slot(OpenId, capacity: 10, booked: 3, PublicClassStatus.Open)
-            with
-        { InstructorName = "Ada Lovelace" });
-
-        cut.WaitForAssertion(() => Assert.Single(cut.FindAll(".cls-teacher-face")));
-        Assert.DoesNotContain("/media/", cut.Find(".cls-teacher-face").InnerHtml);
-        Assert.Contains("A", cut.Find(".cls-teacher-face").TextContent);
+        cut.WaitForAssertion(() => Assert.Single(cut.FindAll(".pcr--cancelled")));
+        Assert.DoesNotContain("₴", cut.Find(".pcr-chip").TextContent);
     }
 
     [Fact]
@@ -476,9 +388,8 @@ public sealed class StudioClassesPageTests : FlowOSTestContext
     {
         var cut = RenderPage(Slot(OpenId, capacity: 10, booked: 3, PublicClassStatus.Open));
 
-        cut.WaitForAssertion(() => Assert.Single(cut.FindAll(".cls-card")));
-        Assert.Empty(cut.FindAll(".cls-card-teacher"));
-        Assert.Empty(cut.FindAll(".cls-teacher-face"));
+        cut.WaitForAssertion(() => Assert.Single(cut.FindAll(".pcr")));
+        Assert.Empty(cut.FindAll(".pcr-who"));
     }
 
     // ── #4903 / relocated to list level by #5594 (owner ruling 2026-09-14): the trial-offer mark ──
@@ -499,7 +410,7 @@ public sealed class StudioClassesPageTests : FlowOSTestContext
         cut.WaitForAssertion(() => Assert.Single(cut.FindAll(".cls-trial-line")));
         Assert.Contains("First class free", cut.Markup);
         // The line sits outside the card entirely, not inside its footer (canon § Trial offer mark).
-        Assert.Empty(cut.Find(".cls-card-footer").QuerySelectorAll(".cls-trial-line"));
+        Assert.Empty(cut.Find(".pcr").QuerySelectorAll(".cls-trial-line"));
     }
 
     [Fact]
@@ -535,7 +446,7 @@ public sealed class StudioClassesPageTests : FlowOSTestContext
             TrialClassPolicyResult.Disabled,
             Slot(OpenId, capacity: 10, booked: 3, PublicClassStatus.Open, priceKopecks: 88_800));
 
-        cut.WaitForAssertion(() => Assert.Single(cut.FindAll(".cls-card .fef-price")));
+        cut.WaitForAssertion(() => Assert.Single(cut.FindAll(".pcr a.pcr-chip")));
         Assert.Empty(cut.FindAll(".cls-trial-line"));
     }
 
@@ -549,7 +460,7 @@ public sealed class StudioClassesPageTests : FlowOSTestContext
             new TrialClassPolicyResult(Enabled: true, TrialPricingMode.Free, DiscountedPriceKopecks: null),
             Slot(CancelledId, capacity: 10, booked: 2, PublicClassStatus.Cancelled, priceKopecks: 88_800));
 
-        cut.WaitForAssertion(() => Assert.Single(cut.FindAll(".cls-card--cancelled")));
+        cut.WaitForAssertion(() => Assert.Single(cut.FindAll(".pcr--cancelled")));
         Assert.Single(cut.FindAll(".cls-trial-line"));
     }
 
@@ -629,7 +540,7 @@ public sealed class StudioClassesPageTests : FlowOSTestContext
     {
         var cut = RenderPageWithHead(Slot(CancelledId, capacity: 10, booked: 2, PublicClassStatus.Cancelled, priceKopecks: 45_000));
 
-        cut.WaitForAssertion(() => Assert.Single(cut.FindAll(".cls-card--cancelled")));
+        cut.WaitForAssertion(() => Assert.Single(cut.FindAll(".pcr--cancelled")));
         Assert.Null(ServiceList(cut));
     }
 
@@ -675,32 +586,6 @@ public sealed class StudioClassesPageTests : FlowOSTestContext
         var startStudio = nine > studioNow ? nine : studioNow.AddMinutes(2);
         var start = StudioClock.FromWallClock(startStudio);
         return new(id, $"Class {id.ToString()[..4]}", start, start.AddHours(1), capacity, booked, status, priceKopecks);
-    }
-
-    // #5253 — the regression, and it is deliberately NOT written as "run it at an evening hour". The page
-    // used to anchor its grid on DateTime.Today (the PROCESS clock) while placing every slot on its
-    // studio day, so the two agreed on a developer machine in Kyiv and disagreed in a container, where
-    // TZ is unset and the process runs in UTC. A test that depends on the host's zone or on the hour is
-    // exactly the kind that was green all afternoon while the defect shipped.
-    //
-    // So the studio clock is FIXED at an instant where the two answers differ by a day and by a WEEK:
-    // 22:30 UTC on Thursday is 00:30 Kyiv on FRIDAY. A slot on that studio Friday renders only if the
-    // grid is anchored in studio time; anchored on the process day it falls outside the rendered week.
-    // #7178 / DEC-163 — an online class has no hall, so the card says «Онлайн» where the place would be, still books,
-    // and a card for an in-person class says nothing of the sort. The meeting link never reaches this surface.
-    [Fact]
-    public void OnlineSlot_SaysOnline_AndStillBooks()
-    {
-        var online = Slot(OpenId, capacity: 10, booked: 3, PublicClassStatus.Open) with { Format = "Online" };
-        var inPerson = Slot(FillingId, capacity: 10, booked: 3, PublicClassStatus.Open);
-        var cut = RenderPage(online, inPerson);
-
-        cut.WaitForAssertion(() => Assert.Equal(2, cut.FindAll(".cls-card").Count));
-        var onlineCard = cut.FindAll(".cls-card").Single(c => c.InnerHtml.Contains($"/book/{OpenId}", StringComparison.Ordinal));
-        var inPersonCard = cut.FindAll(".cls-card").Single(c => c.InnerHtml.Contains($"/book/{FillingId}", StringComparison.Ordinal));
-        Assert.Contains("Online", onlineCard.QuerySelector(".fef")!.TextContent, StringComparison.Ordinal);
-        Assert.DoesNotContain("Online", inPersonCard.QuerySelector(".fef")!.TextContent, StringComparison.Ordinal);
-        Assert.NotNull(onlineCard.QuerySelector("a.cls-book-btn"));
     }
 
     [Fact]
@@ -786,7 +671,7 @@ public sealed class StudioClassesPageTests : FlowOSTestContext
 
         cut.WaitForAssertion(() => Assert.Equal(7, cut.FindAll(".cls-week-col").Count));
         Assert.Single(cut.FindAll(".cls-week-row"));
-        Assert.Contains(cut.FindAll("a.cls-book-btn"), a => a.GetAttribute("href") == $"/s/demo-studio/book/{OpenId}");
+        Assert.Contains(cut.FindAll("a.cls-week-row"), a => a.GetAttribute("href") == $"/s/demo-studio/book/{OpenId}");
     }
 
     [Fact]
@@ -797,20 +682,27 @@ public sealed class StudioClassesPageTests : FlowOSTestContext
         SwitchTo(cut, 0);
 
         // The capacity state is derived once and rendered identically in the week row.
-        cut.WaitForAssertion(() => Assert.Single(cut.FindAll(".cls-week-row .ffd-full")));
+        cut.WaitForAssertion(() => Assert.Single(cut.FindAll(".cls-week-row--full")));
+        // A full class still leads to the book route, which owns the waitlist, and says so in words.
+        Assert.False(string.IsNullOrWhiteSpace(cut.Find(".cls-week-row--full .cls-week-seats").TextContent));
+        Assert.Single(cut.FindAll("a.cls-week-row--full"));
     }
 
-    // #6749 — the week cell keeps the two facts that decide (start time, price) and the shared fill
-    // indicator in its compact form; duration, teacher face and cover need width the cell does not have.
+    // Board DeskSpaceClasses — the slot is time, title and the seats as text; the fill dots, the price, the button, the duration and the
+    // teacher face of the old cell are not drawn.
     [Fact]
-    public void WeekRow_UsesTheCompactFillIndicator_AndDropsDurationAndTeacherFace()
+    public void WeekRow_DrawsTimeTitleAndSeatsAsText_Only()
     {
         var cut = RenderPage(SlotToday(OpenId, 10, 3, PublicClassStatus.Open) with { InstructorName = "Ada Lovelace" });
 
         SwitchTo(cut, 0);
 
-        cut.WaitForAssertion(() => Assert.Single(cut.FindAll(".cls-week-row .ffd--compact")));
-        Assert.Equal("3 of 10", cut.Find(".cls-week-row .ffd-ratio").TextContent);
+        cut.WaitForAssertion(() => Assert.Single(cut.FindAll(".cls-week-row")));
+        Assert.Contains("7", cut.Find(".cls-week-row .cls-week-seats").TextContent);
+        Assert.NotEmpty(cut.Find(".cls-week-row .cls-week-time").TextContent);
+        Assert.Empty(cut.FindAll(".cls-week-row .ffd--compact"));
+        Assert.Empty(cut.FindAll(".cls-week-row .cls-price"));
+        Assert.Empty(cut.FindAll(".cls-week-row .cls-book-btn"));
         Assert.Empty(cut.FindAll(".cls-week-row .cls-card-dur"));
         Assert.Empty(cut.FindAll(".cls-week-row .cls-teacher-face"));
     }
@@ -826,16 +718,17 @@ public sealed class StudioClassesPageTests : FlowOSTestContext
         Assert.Empty(cut.FindAll("a.cls-book-btn"));
     }
 
-    // #3391 — the price is shown identically in every view, the week row included.
+    // The week slot's tone is the month bar's tone: the same precedence, one helper (board DeskSpaceClasses).
     [Fact]
-    public void WeekRow_ShowsTheSamePrice_AsTheAgendaCard()
+    public void WeekRow_CarriesTheCapacityToneTheMonthBarUses()
     {
-        var cut = RenderPage(SlotToday(OpenId, 10, 3, PublicClassStatus.Open, priceKopecks: 88_800));
+        var cut = RenderPage(SlotToday(OpenId, 10, 9, PublicClassStatus.Open)); // 1 left: filling up
 
-        SwitchTo(cut, 0); // Week
+        SwitchTo(cut, 0);
 
-        cut.WaitForAssertion(() => Assert.Single(cut.FindAll(".cls-week-row .cls-price")));
-        Assert.Contains("888\u00A0₴", cut.Markup);
+        cut.WaitForAssertion(() => Assert.Single(cut.FindAll(".cls-week-row--urgent")));
+        SwitchTo(cut, 1);
+        cut.WaitForAssertion(() => Assert.Single(cut.FindAll(".cls-month-line--urgent")));
     }
 
     [Fact]
@@ -849,17 +742,14 @@ public sealed class StudioClassesPageTests : FlowOSTestContext
         Assert.Single(cut.FindAll(".cls-month-lines"));   // one day carries a class
         Assert.Single(cut.FindAll(".cls-month-line"));
 
-        // Tap the day that has classes → its agenda panel opens with the bookable card.
+        // Tap the day that has classes → its agenda panel opens with the bookable row.
         cut.FindAll(".cls-month-cell").First(c => c.QuerySelector(".cls-month-lines") is not null).Click();
 
-        cut.WaitForAssertion(() => Assert.Single(cut.FindAll(".cls-month-panel .cls-card")));
-        Assert.Contains(cut.FindAll(".cls-month-panel a.cls-book-btn"), a => a.GetAttribute("href") == $"/s/demo-studio/book/{OpenId}");
-        // The tap-day panel renders the agenda card, so it carries the price too (#3391) — the month CELLS
+        cut.WaitForAssertion(() => Assert.Single(cut.FindAll(".cls-month-panel .pcr")));
+        Assert.Contains(cut.FindAll(".cls-month-panel a.pcr-chip"), a => a.GetAttribute("href") == $"/s/demo-studio/book/{OpenId}");
+        // The tap-day panel renders the agenda row (#8390), so it carries the price on the pill too (#3391) — the month CELLS
         // show density lines only, which is why this is the month view's one price assertion.
-        Assert.Single(cut.FindAll(".cls-month-panel .fef-price"));
-        // ...and the full (non-compact) fill indicator, the same one the list card draws (#6749).
-        Assert.Single(cut.FindAll(".cls-month-panel .ffd"));
-        Assert.Empty(cut.FindAll(".cls-month-panel .ffd--compact"));
+        Assert.Equal("500 ₴", cut.Find(".cls-month-panel a.pcr-chip").TextContent);
     }
 
     // #5592 — a bare count said a day was busy but never what those classes were. Each line now colours by
@@ -1043,7 +933,7 @@ public sealed class StudioClassesPageTests : FlowOSTestContext
         var nap = new StudioNapProfile("Demo Studio", null, null, null, null);
         var cut = RenderPageWithNap(nap, "test-browser-key", Slot(OpenId, 10, 3, PublicClassStatus.Open));
 
-        cut.WaitForAssertion(() => Assert.NotEmpty(cut.FindAll(".cls-card")));
+        cut.WaitForAssertion(() => Assert.NotEmpty(cut.FindAll(".pcr")));
         Assert.Empty(cut.FindAll(".cls-map"));
     }
 
@@ -1053,7 +943,7 @@ public sealed class StudioClassesPageTests : FlowOSTestContext
         var nap = new StudioNapProfile("Demo Studio", "12 Khreshchatyk St", "Kyiv", null, null);
         var cut = RenderPageWithNap(nap, mapsApiKey: null, Slot(OpenId, 10, 3, PublicClassStatus.Open));
 
-        cut.WaitForAssertion(() => Assert.NotEmpty(cut.FindAll(".cls-card")));
+        cut.WaitForAssertion(() => Assert.NotEmpty(cut.FindAll(".pcr")));
         Assert.Empty(cut.FindAll(".cls-map"));
     }
 
@@ -1068,7 +958,7 @@ public sealed class StudioClassesPageTests : FlowOSTestContext
         Services.AddSingleton<FlowOS.Web.Maps.IGoogleMapsEmbedKeyProbe>(new RefusedGoogleMapsEmbedKeyProbe());
         var cut = RenderPageWithNap(nap, "test-browser-key", Slot(OpenId, 10, 3, PublicClassStatus.Open));
 
-        cut.WaitForAssertion(() => Assert.NotEmpty(cut.FindAll(".cls-card")));
+        cut.WaitForAssertion(() => Assert.NotEmpty(cut.FindAll(".pcr")));
         Assert.Empty(cut.FindAll(".cls-map"));
         // The directions deep-link shares only the address dependency (#3522), not the key/probe — it
         // must keep rendering exactly as it does with no key configured at all.
@@ -1107,7 +997,7 @@ public sealed class StudioClassesPageTests : FlowOSTestContext
         var nap = new StudioNapProfile("Demo Studio", "12 Khreshchatyk St", "Kyiv", null, null);
         var cut = RenderPageWithNap(nap, mapsApiKey: null, Slot(OpenId, 10, 3, PublicClassStatus.Open));
 
-        cut.WaitForAssertion(() => Assert.NotEmpty(cut.FindAll(".cls-card")));
+        cut.WaitForAssertion(() => Assert.NotEmpty(cut.FindAll(".pcr")));
         Assert.Empty(cut.FindAll(".cls-map"));
         Assert.Contains(cut.FindAll(".cls-studio-link"),
             a => a.GetAttribute("href")?.StartsWith("https://www.google.com/maps/dir/") == true);
@@ -1119,7 +1009,7 @@ public sealed class StudioClassesPageTests : FlowOSTestContext
         var nap = new StudioNapProfile("Demo Studio", null, "Kyiv", null, null);
         var cut = RenderPageWithNap(nap, "test-browser-key", Slot(OpenId, 10, 3, PublicClassStatus.Open));
 
-        cut.WaitForAssertion(() => Assert.NotEmpty(cut.FindAll(".cls-card")));
+        cut.WaitForAssertion(() => Assert.NotEmpty(cut.FindAll(".pcr")));
         Assert.DoesNotContain("maps/dir/", cut.Markup);
     }
 
@@ -1197,7 +1087,7 @@ public sealed class StudioClassesPageTests : FlowOSTestContext
             SlotWith(Guid.NewGuid(), adaId, "Ada Lovelace", "Vinyasa", "Studio A"),
             SlotWith(Guid.NewGuid(), adaId, "Ada Lovelace", "Vinyasa", "Studio A"));
 
-        cut.WaitForAssertion(() => Assert.NotEmpty(cut.FindAll(".cls-card")));
+        cut.WaitForAssertion(() => Assert.NotEmpty(cut.FindAll(".pcr")));
         Assert.Empty(cut.FindAll(".cls-filters"));
         Assert.Empty(cut.FindAll(".cls-filter"));
     }
@@ -1211,7 +1101,7 @@ public sealed class StudioClassesPageTests : FlowOSTestContext
             SlotWith(Guid.NewGuid(), adaId, "Ada Lovelace"),
             SlotWith(Guid.NewGuid(), graceId, "Grace Hopper"));
 
-        cut.WaitForAssertion(() => Assert.Equal(2, cut.FindAll(".cls-card").Count));
+        cut.WaitForAssertion(() => Assert.Equal(2, cut.FindAll(".pcr").Count));
         Assert.Single(cut.FindAll(".cls-filter"));
 
         cut.Find(".cls-filter-trigger").Click();
@@ -1219,7 +1109,7 @@ public sealed class StudioClassesPageTests : FlowOSTestContext
 
         cut.FindAll(".cls-filter-row").Single(r => r.TextContent.Contains("Ada Lovelace")).Click();
 
-        cut.WaitForAssertion(() => Assert.Single(cut.FindAll(".cls-card")));
+        cut.WaitForAssertion(() => Assert.Single(cut.FindAll(".pcr")));
         Assert.Contains("Ada Lovelace", cut.Markup);
         Assert.DoesNotContain("Grace Hopper", cut.Markup);
     }
@@ -1231,15 +1121,15 @@ public sealed class StudioClassesPageTests : FlowOSTestContext
             SlotWith(Guid.NewGuid(), Guid.NewGuid(), "Ada Lovelace"),
             SlotWith(Guid.NewGuid(), Guid.NewGuid(), "Grace Hopper"));
 
-        cut.WaitForAssertion(() => Assert.Equal(2, cut.FindAll(".cls-card").Count));
+        cut.WaitForAssertion(() => Assert.Equal(2, cut.FindAll(".pcr").Count));
         cut.Find(".cls-filter-trigger").Click();
         cut.FindAll(".cls-filter-row").Single(r => r.TextContent.Contains("Ada Lovelace")).Click();
-        cut.WaitForAssertion(() => Assert.Single(cut.FindAll(".cls-card")));
+        cut.WaitForAssertion(() => Assert.Single(cut.FindAll(".pcr")));
 
         cut.Find(".cls-filter-trigger").Click();
         cut.FindAll(".cls-filter-row").Single(r => r.TextContent.Trim() == "All").Click();
 
-        cut.WaitForAssertion(() => Assert.Equal(2, cut.FindAll(".cls-card").Count));
+        cut.WaitForAssertion(() => Assert.Equal(2, cut.FindAll(".pcr").Count));
     }
 
     [Fact]
@@ -1253,17 +1143,17 @@ public sealed class StudioClassesPageTests : FlowOSTestContext
             SlotWith(Guid.NewGuid(), adaId, "Ada Lovelace", "Yin"),
             SlotWith(Guid.NewGuid(), graceId, "Grace Hopper", "Vinyasa"));
 
-        cut.WaitForAssertion(() => Assert.Equal(3, cut.FindAll(".cls-card").Count));
+        cut.WaitForAssertion(() => Assert.Equal(3, cut.FindAll(".pcr").Count));
         Assert.Equal(2, cut.FindAll(".cls-filter").Count); // instructor + discipline (both have >1 distinct value)
 
         cut.FindAll(".cls-filter-trigger")[0].Click(); // instructor
         cut.FindAll(".cls-filter-row").Single(r => r.TextContent.Contains("Ada Lovelace")).Click();
-        cut.WaitForAssertion(() => Assert.Equal(2, cut.FindAll(".cls-card").Count)); // Ada's two
+        cut.WaitForAssertion(() => Assert.Equal(2, cut.FindAll(".pcr").Count)); // Ada's two
 
         cut.FindAll(".cls-filter-trigger")[1].Click(); // discipline
         cut.FindAll(".cls-filter-row").Single(r => r.TextContent.Contains("Yin")).Click();
 
-        cut.WaitForAssertion(() => Assert.Single(cut.FindAll(".cls-card"))); // Ada AND Yin
+        cut.WaitForAssertion(() => Assert.Single(cut.FindAll(".pcr"))); // Ada AND Yin
     }
 
     // A combination that matches nothing reuses the same period-scoped empty state — no blank grid, no
@@ -1277,18 +1167,18 @@ public sealed class StudioClassesPageTests : FlowOSTestContext
             SlotWith(Guid.NewGuid(), adaId, "Ada Lovelace", hallName: "Studio A"),
             SlotWith(Guid.NewGuid(), graceId, "Grace Hopper", hallName: "Studio B"));
 
-        cut.WaitForAssertion(() => Assert.Equal(2, cut.FindAll(".cls-card").Count));
+        cut.WaitForAssertion(() => Assert.Equal(2, cut.FindAll(".pcr").Count));
         Assert.Equal(2, cut.FindAll(".cls-filter").Count); // instructor + hall
 
         cut.FindAll(".cls-filter-trigger")[0].Click(); // instructor
         cut.FindAll(".cls-filter-row").Single(r => r.TextContent.Contains("Ada Lovelace")).Click();
-        cut.WaitForAssertion(() => Assert.Single(cut.FindAll(".cls-card")));
+        cut.WaitForAssertion(() => Assert.Single(cut.FindAll(".pcr")));
 
         cut.FindAll(".cls-filter-trigger")[1].Click(); // hall — Ada never taught in Studio B
         cut.FindAll(".cls-filter-row").Single(r => r.TextContent.Contains("Studio B")).Click();
 
         cut.WaitForAssertion(() => Assert.Single(cut.FindAll(".cls-empty")));
-        Assert.Empty(cut.FindAll(".cls-card"));
+        Assert.Empty(cut.FindAll(".pcr"));
         Assert.Single(cut.FindAll(".cls-empty-action")); // the existing empty state's one next action, reused
     }
 
@@ -1305,7 +1195,7 @@ public sealed class StudioClassesPageTests : FlowOSTestContext
             SlotWith(Guid.NewGuid(), hallName: "Studio", hallId: studioAId) with { Title = "Room 1 class" },
             SlotWith(Guid.NewGuid(), hallName: "Studio", hallId: studioBId) with { Title = "Room 2 class" });
 
-        cut.WaitForAssertion(() => Assert.Equal(2, cut.FindAll(".cls-card").Count));
+        cut.WaitForAssertion(() => Assert.Equal(2, cut.FindAll(".pcr").Count));
         Assert.Single(cut.FindAll(".cls-filter")); // hall is the only dimension with >1 distinct value
 
         cut.Find(".cls-filter-trigger").Click();
@@ -1314,7 +1204,7 @@ public sealed class StudioClassesPageTests : FlowOSTestContext
 
         cut.FindAll(".cls-filter-row")[1].Click(); // the first named "Studio" row = studioAId
 
-        cut.WaitForAssertion(() => Assert.Single(cut.FindAll(".cls-card")));
+        cut.WaitForAssertion(() => Assert.Single(cut.FindAll(".pcr")));
         Assert.Contains("Room 1 class", cut.Markup);
         Assert.DoesNotContain("Room 2 class", cut.Markup);
     }
@@ -1453,8 +1343,8 @@ public sealed class StudioClassesPageTests : FlowOSTestContext
         cut.Find(".cls-filter-trigger").Click();
         cut.FindAll(".cls-filter-row").Single(r => r.TextContent.Contains("Ada Lovelace")).Click();
 
-        cut.WaitForAssertion(() => Assert.Single(cut.FindAll("a.cls-book-btn")));
-        var href = cut.Find("a.cls-book-btn").GetAttribute("href");
+        cut.WaitForAssertion(() => Assert.Single(cut.FindAll("a.pcr-chip")));
+        var href = cut.Find("a.pcr-chip").GetAttribute("href");
         Assert.Equal($"/s/demo-studio/book/{adaId}", href);
         Assert.DoesNotContain("?", href);
     }
@@ -1513,10 +1403,10 @@ public sealed class StudioClassesPageTests : FlowOSTestContext
         cut.WaitForAssertion(() =>
         {
             // Control: the slot renders, so "no img" is about its contents and not a missing header.
-            var avatar = cut.Find(".cls-studio-avatar");
+            var avatar = cut.Find(".pub-desk-mark");
             // Two words, two initials — the page's existing StudioInitials rule, unchanged by #4086.
             Assert.Equal("DS", avatar.TextContent.Trim());
-            Assert.Empty(cut.FindAll(".cls-studio-logo"));
+            Assert.Empty(cut.FindAll(".pub-desk-mark-img"));
         });
     }
 
@@ -1529,9 +1419,9 @@ public sealed class StudioClassesPageTests : FlowOSTestContext
 
         cut.WaitForAssertion(() =>
         {
-            Assert.Equal("/media/t.9f2c.a71b", cut.Find(".cls-studio-logo").GetAttribute("src"));
+            Assert.Equal("/media/t.9f2c.a71b", cut.Find(".pub-desk-mark-img").GetAttribute("src"));
             // The initials must be GONE, not merely covered — control for the assertion above.
-            Assert.Equal(string.Empty, cut.Find(".cls-studio-avatar").TextContent.Trim());
+            Assert.Equal(string.Empty, cut.Find(".pub-desk-mark").TextContent.Trim());
         });
     }
 
@@ -1546,8 +1436,8 @@ public sealed class StudioClassesPageTests : FlowOSTestContext
 
         cut.WaitForAssertion(() =>
         {
-            Assert.Equal("/s/demo-studio", cut.Find("a.cls-studio-home").GetAttribute("href"));
-            var avatar = cut.Find(".cls-studio-avatar");
+            Assert.Equal("/s/demo-studio", cut.Find("a.pub-desk-name-link").GetAttribute("href"));
+            var avatar = cut.Find(".pub-desk-mark");
             Assert.Equal("true", avatar.GetAttribute("aria-hidden"));
             Assert.Empty(avatar.QuerySelectorAll("a"));
         });
@@ -1577,7 +1467,7 @@ public sealed class StudioClassesPageTests : FlowOSTestContext
     {
         var cut = RenderPageWithSubscribeUrl(null, Slot(OpenId, 10, 3, PublicClassStatus.Open));
 
-        cut.WaitForAssertion(() => Assert.Single(cut.FindAll(".cls-card")));
+        cut.WaitForAssertion(() => Assert.Single(cut.FindAll(".pcr")));
         Assert.DoesNotContain(cut.FindAll("a.cls-studio-link"), a => (a.GetAttribute("href") ?? "").Contains("/feeds/ical/", StringComparison.Ordinal));
     }
 }

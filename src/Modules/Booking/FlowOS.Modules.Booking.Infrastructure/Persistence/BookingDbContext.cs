@@ -177,6 +177,19 @@ public sealed class BookingDbContext : DbContext
              .IsUnique()
              .HasDatabaseName("ix_waitlist_entries_promoted_for_booking");
 
+            // ONE QUEUED ENTRY PER CLIENT AND SLOT, AND ONE PLACE PER POSITION (#8654). The join handler
+            // checks both before it writes, and a check-then-act cannot be the only guard: the loser of a
+            // race reaches the database and is refused here. The filter is WaitlistStatus.Queued = 0
+            // (persisted by ordinal); position is unique across every status because GetNextPositionAsync
+            // counts removed and promoted entries too, so a position is never reused within a slot.
+            b.HasIndex(x => new { x.TenantId, x.SlotId, x.ClientId })
+             .HasDatabaseName("ux_waitlist_entries_queued_client_slot")
+             .IsUnique()
+             .HasFilter("status = 0");
+            b.HasIndex(x => new { x.TenantId, x.SlotId, x.Position })
+             .HasDatabaseName("ux_waitlist_entries_slot_position")
+             .IsUnique();
+
             b.Ignore(x => x.DomainEvents);
 
             b.HasIndex(nameof(WaitlistEntry.TenantId), nameof(WaitlistEntry.SlotId))

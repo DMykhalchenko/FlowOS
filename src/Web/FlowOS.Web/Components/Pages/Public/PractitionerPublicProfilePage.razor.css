@@ -376,3 +376,61 @@
     outline: var(--focus-ring);
     outline-offset: var(--focus-ring-inset);
 }
+
+/* #7570 — from 48rem the shared desktop frame (PublicDeskFrame, D36-S1) is the page; the phone page (hero and the sections below it) steps aside. */
+@media (min-width: 48rem) {
+    .pub-shell {
+        display: none;
+    }
+}
+
+/* The open tab's blocks one under another (boards DeskPublicAbout / DeskPublicGallery). */
+.pub-desk-stack {
+    display: flex;
+    flex-direction: column;
+    gap: 1.25rem;
+    margin-top: 1.25rem;
+}
+
+/* «Зв'язок» (board DeskPublicContact): a row per account — the network, where it leads, and what the tap does. */
+.pub-desk-contacts {
+    list-style: none;
+    margin: 0;
+    padding: 0;
+}
+
+.pub-desk-contact {
+    display: grid;
+    grid-template-columns: 24px 120px minmax(0, 1fr) auto;
+    gap: 12px;
+    align-items: center;
+    min-height: 62px;
+    border-bottom: 1px solid var(--line-soft);
+    color: var(--sumi);
+    text-decoration: none;
+}
+
+.pub-desk-contact:focus-visible {
+    outline: var(--focus-ring);
+    outline-offset: var(--focus-ring-inset);
+}
+
+.pub-desk-contact-net {
+    font-size: 16px;
+    font-weight: 600;
+}
+
+.pub-desk-contact-url {
+    min-width: 0;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+    font-size: 14px;
+    color: var(--sumi-2);
+}
+
+.pub-desk-contact-act {
+    font-size: 14px;
+    font-weight: 700;
+    color: var(--take-ink);
+}

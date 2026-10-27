@@ -184,6 +184,24 @@ public sealed class Order : ITenantOwned, IHasDomainEvents
         _events.Add(new OrderClientRepointedOnMerge(TenantId, Id, previous, newClientId, now));
     }
 
+    // #8697 — anonymise in place: the obligation stays (amount, deadline, payee, subject trail, void state) because
+    // it is also the studio's ledger; what goes is the client and the free text that can name them. Idempotent
+    // by state, not by a flag (true when it changed something): the placeholder is derived from this order's own id, so an erased order is
+    // recognisable by it.
+    [ExemptFromMoneyTransitionCoverage("anonymises the payer's identity and free text; touches no money state")]
+    public bool Erase(DateTimeOffset now)
+    {
+        var placeholder = ClientId.AnonymisedFor(Id.Value);
+        if (ClientId == placeholder && ClientDisplayName is null && Description.Length == 0)
+            return false;
+
+        ClientId = placeholder;
+        ClientDisplayName = null;
+        Description = string.Empty;
+        _events.Add(new OrderClientErased(TenantId, Id, now));
+        return true;
+    }
+
     // The balance, computed from the settlement rows the caller loaded for this order. Deliberately a
     // parameter and not a navigation: a Payment is its own aggregate, so the order does not own the rows
     // and must not be able to load them.

@@ -54,7 +54,7 @@ All other contexts (Booking, Scheduling, Memberships, Gamification, etc.) are pr
 
 ### 3.1 Notification Created from Domain Event
 
-Trigger: Domain event published (e.g. `BookingCreated`, `MembershipExpired`, `WaitlistPromoted`).
+Trigger: Domain event published (e.g. `BookingCreated`, `WaitlistPromoted`).
 
 Actors: System (event consumer).
 
@@ -161,7 +161,6 @@ The following domain events from other contexts trigger notification creation:
 | `WaitlistPromoted` | Booking | Waitlist promotion notice to client. |
 | `ScheduleSlotCancelled` | Scheduling | Class cancellation notice to affected clients. |
 | `AttendanceMarked` | Attendance | Class recap / follow-up (optional, tenant-configurable). |
-| `MembershipExpired` | Memberships | Renewal reminder to client. |
 | `MembershipExpiringIn3Days` | Memberships | Pre-expiry reminder to client. |
 | `PaymentSucceeded` | Payments | Payment receipt to client. |
 | `PaymentFailed` | Payments | Payment failure alert to client. |

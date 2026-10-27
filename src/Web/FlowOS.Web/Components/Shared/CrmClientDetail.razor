@@ -1,188 +1,188 @@
 @* SPDX-License-Identifier: Apache-2.0 *@
-@* CrmClientCard detail panel — M2c (#1631).
-   Shows: hero + stats + FlowPlate (Написати · Записати ▸ · Оплата ▸, #6433) +
-   Контакт + Нотатка sections + a collapsed Активність. The head carries the status and the
-   membership badges at the top right (#6743). Trust is NEVER shown (invariant: довіра never
-   exposed on client card) — and, since #6743, the card no longer says so either. *@
+@* The student card by the board (StudentCard · StudentCardNoContact · DeskStudents; #8286 layer 7a, D25-S1).
+   The head: «Учень · ходить з <місяць>», the avatar and the name, the primary action («Написати», or «Запросити в FlowOS» for a person with no account).
+   Then the rows of what is known — «Абонемент», «Відвідування» — the block «Звідки в списку» (D27-S6) and the note that the owner and the administrators
+   see. On a wide screen the foot carries «Ще · Записати на заняття» (no dock there); on a phone the dock keeps «Назад · Записати».
+   «Наступне», «Оплати», «Навчання» are the card's other rows (layer 7b, IClientCardFactsClient) — each only when the person has it.
+   NOT here yet, by the rule «no reader → the part stays out»: «Подзвонити» and «телефон розкрито» (the contact-disclosure model, DEC-153) — and the Контакт section stays as it was, so that no way to reach a person is dropped in silence.
+   Trust is NEVER shown (invariant: довіра never exposed on client card). *@
 @using FlowOS.Web.CRM
-@using FlowOS.Modules.Booking.Application.Queries
+@using System.Globalization
 @inject IStringLocalizer<AdminResource> Localizer
 @inject IStringLocalizer<SharedResource> Shared
 @inject FlowOS.Web.Scheduling.StudioTime StudioTime
 
 @if (Card is not null)
 {
-    @* Hero *@
+    <div class="cc-eyebrow">@Eyebrow</div>
     <div class="cc-hero">
         @* #6738 — the client's face when they have a linked account and a photo; the letter circle is the fallback. *@
         @if (Card.AvatarRef is { } avatarRef)
         {
-            <FlowAvatar FirstLetter="@_initial" ImageSrc="@($"/media/{avatarRef}")" Size="52" />
+            <FlowAvatar FirstLetter="@_initial" ImageSrc="@($"/media/{avatarRef}")" Size="56" />
         }
         else
         {
             <span class="cc-avatar" aria-hidden="true">@_initial</span>
         }
         <div class="cc-hero-info">
-            <span class="cc-name">@Card.FirstName @Card.LastName</span>
+            <h2 class="cc-name">@Card.FirstName @Card.LastName</h2>
+            @* A status that is not «Активний» is a fact the host needs beside the name; the board draws none (it draws active people), so it is a quiet line, not a badge. *@
+            @if (StatusLine is { } status)
+            {
+                <span class="cc-status" role="status">@status</span>
+            }
             @* StudentCard: «Змінити» is the link by the name — the edit step is its, the dock does not carry it (#8251). *@
             @if (OnEditClick.HasDelegate)
             {
                 <button type="button" class="cc-edit-link" @onclick="@(async () => await OnEditClick.InvokeAsync())">@Localizer["ClientCard.EditLink"]</button>
             }
         </div>
-        @* #6743 — the head's right-top column: the status badge, and UNDER it the client's membership(s) as badges
-           (owner review 2026-10-01 — the «Членство» section is gone). #6726's rule stands: ONE outlined badge per fact,
-           never filled. #3802 stands too — one badge per usable membership, in the module's consumption order, so the
-           FIRST is the one a booking draws from; never collapsed to one. «Без абонемента» is an answer the operator
-           needs (the client pays per class), not an absence. *@
-        <div class="cc-hero-side">
-            <span class="cc-badge cc-badge--@StatusTone" role="status">@StatusDisplay</span>
-            @if (Card.UsableMemberships.Count > 0)
+    </div>
+
+    @* StudentCardNoAccount: a client with no FlowOS account has nobody to message (D24-K3), so «Запросити в FlowOS» stands where «Написати» would.
+       The host wires OnInviteClick only where the invitation is possible (#2168). Every key renders only when wired — never a dead button (#2067). *@
+    @if (OnInviteClick.HasDelegate || OnMessageClick.HasDelegate)
+    {
+        <div class="cc-actions" role="toolbar" aria-label="@Localizer["ClientCard.PlateAria"]">
+            @if (OnInviteClick.HasDelegate)
             {
-                @foreach (var membership in Card.UsableMemberships)
-                {
-                    <span class="cc-badge cc-badge--plan">@membership.PlanName</span>
-                }
+                <button type="button" class="cc-pill cc-pill--primary" @onclick="@(async () => await OnInviteClick.InvokeAsync())">@Localizer["ClientCard.ActionInvite"]</button>
             }
             else
             {
-                <span class="cc-badge cc-badge--none">@Localizer["ClientCard.NoMembership"]</span>
+                <button type="button" class="cc-pill cc-pill--primary" @onclick="@(async () => await OnMessageClick.InvokeAsync())">@Localizer["ClientCard.ActionMessage"]</button>
             }
         </div>
-    </div>
+    }
 
-    @* Stats strip — visits · last seen · membership *@
-    <div class="cc-stats" aria-label="@Localizer["ClientCard.StatsAria"]">
-        <div class="cc-stat">
-            <span class="cc-stat-val">@Card.ConfirmedBookings</span>
-            <span class="cc-stat-lbl">@Localizer["ClientCard.StatBookings"]</span>
-        </div>
-        <div class="cc-stat">
-            <span class="cc-stat-val">@(_lastSeenFormatted ?? EmptyStatGlyph)</span>
-            <span class="cc-stat-lbl">@Localizer["ClientCard.StatLastSeen"]</span>
-        </div>
-        @* #5608 — this chip used to restate the Абонемент section's own "is there one" fact
-           ("Активний"/"Немає абонемента" under an "Абонемент" label, right above a "Членство"
-           section saying the same thing again). It shows the visits-remaining count instead —
-           distinct information, and the stat this slot showed before #1716 replaced it with the
-           status restatement; ClientCard.StatMembershipVisits was left wired to nothing since. *@
-        <div class="cc-stat">
-            <span class="cc-stat-val @_membershipStatClass">@_membershipStatValue</span>
-            <span class="cc-stat-lbl">@Localizer["ClientCard.StatMembershipVisits"]</span>
-        </div>
-    </div>
-
-    @* FlowPlate — quick actions grouped by intent (#6433, owner ruling 2026-09-27): Написати · Записати ▸
-       Заняття/Навчання · Оплата ▸ Внести/Абонемент/Чек. Five equal keys overflowed the 340px plate; a group
-       discloses its sub-row INLINE below the plate — never a sheet over this detail sheet (component-canon
-       §6b). One group open at a time; a group with one wired action acts directly; with none it is absent.
-       Every key renders only when the host wired its handler — never a dead button (#2067). *@
-    <div class="cc-plate-wrap">
-        <FlowPlate Class="cc-plate" Role="toolbar" AriaLabel="@Localizer["ClientCard.PlateAria"]">
-            @* StudentCardNoAccount: a client with no FlowOS account has nobody to message (D24-K3), so «Запросити в FlowOS» stands where
-               «Написати» would. The host wires OnInviteClick only where the invitation is possible (#2168). *@
-            @if (OnInviteClick.HasDelegate)
-            {
-                <button class="cc-ak cc-ak-prim" @onclick="@(async () => await OnInviteClick.InvokeAsync())">
-                    <FlowIcon Name="share" Size="19" />
-                    <span>@Localizer["ClientCard.ActionInvite"]</span>
-                </button>
-            }
-            else if (OnMessageClick.HasDelegate)
-            {
-                <button class="cc-ak cc-ak-prim" @onclick="@(async () => await OnMessageClick.InvokeAsync())">
-                    <FlowIcon Name="mail" Size="19" />
-                    <span>@Localizer["ClientCard.ActionMessage"]</span>
-                </button>
-            }
-            @GroupKey(PlateGroup.Book, "schedule", "ClientCard.ActionBook", BookActions)
-            @GroupKey(PlateGroup.Pay, "payment", "ClientCard.ActionPayment", PayActions)
-        </FlowPlate>
-        @if (_openGroup is { } open && ActionsOf(open) is { Count: > 1 } subActions)
+    <div class="cc-rows">
+        @* #3802 — one row per usable membership, in the module's consumption order: the FIRST is the one a booking draws from. «Разові» is an answer the
+           operator needs (the client pays per class), not an absence. *@
+        @if (Card.UsableMemberships.Count > 0)
         {
-            <div class="cc-sub" role="group" id="cc-sub" aria-label="@Localizer[open == PlateGroup.Book ? "ClientCard.ActionBook" : "ClientCard.ActionPayment"]">
-                @foreach (var action in subActions)
-                {
-                    <button class="cc-ak" @onclick="@(async () => await action.Callback.InvokeAsync())">
-                        <FlowIcon Name="@action.Icon" Size="19" />
-                        <span>@Localizer[action.LabelKey]</span>
-                    </button>
-                }
+            @for (var i = 0; i < Card.UsableMemberships.Count; i++)
+            {
+                var membership = Card.UsableMemberships[i];
+                <div class="cc-row" data-row="membership">
+                    <span class="cc-row-key">@(i == 0 ? Localizer["ClientCard.RowMembership"].Value : string.Empty)</span>
+                    <span class="cc-row-body">
+                        <span class="cc-row-main">@MembershipLine(membership)</span>
+                        <span class="cc-row-sub">@Localizer["ClientCard.MembershipUntil", UntilDate(membership.ValidUntil)]</span>
+                    </span>
+                </div>
+            }
+        }
+        else
+        {
+            <div class="cc-row" data-row="membership">
+                <span class="cc-row-key">@Localizer["ClientCard.RowMembership"]</span>
+                <span class="cc-row-body"><span class="cc-row-main">@Localizer["ClientCard.PayAsYouGo"]</span></span>
+            </div>
+        }
+        @* «Відвідування» — what the attendance says (the sealed classes the person was Present at), not the bookings: a person who never came has NO row, not a zero. *@
+        @if (Visits is { } visits)
+        {
+            <div class="cc-row" data-row="visits">
+                <span class="cc-row-key">@Localizer["ClientCard.RowVisits"]</span>
+                <span class="cc-row-body">
+                    <span class="cc-row-main">@visits.Visits.ToString(CultureInfo.CurrentCulture)</span>
+                    <span class="cc-row-sub">@Localizer["ClientCard.VisitsLast", DayText(visits.LastVisitUtc)]</span>
+                </span>
+            </div>
+        }
+        @* «Наступне» (D25-S3): the soonest class ahead and where it is. No class ahead → no row. *@
+        @if (Facts?.Next is { } next)
+        {
+            <div class="cc-row" data-row="next">
+                <span class="cc-row-key">@Localizer["ClientCard.RowNext"]</span>
+                <span class="cc-row-body">
+                    <span class="cc-row-main">@NextWhen(next.StartUtc)</span>
+                    <span class="cc-row-sub">@(next.HallName is { } hall ? $"{next.Title} · {hall}" : next.Title)</span>
+                </span>
+            </div>
+        }
+        @* «Оплати»: the last sum received and its day — never «борг» (D25-W1). *@
+        @if (Facts?.LastPayment is { } payment)
+        {
+            <div class="cc-row" data-row="payments">
+                <span class="cc-row-key">@Localizer["ClientCard.RowPayments"]</span>
+                <span class="cc-row-body">
+                    <span class="cc-row-main">@Localizer["ClientCard.PaymentLast", Money(payment.Kopecks)]</span>
+                    <span class="cc-row-sub">@DayLabel(DateOnly.FromDateTime(StudioTime.ToDisplay(payment.AtUtc).DateTime))</span>
+                </span>
+            </div>
+        }
+        @* «Навчання»: the plan and the step; the host reads it only for a person with an account (D25-K6). *@
+        @if (Facts?.Learning is { } learning)
+        {
+            <div class="cc-row" data-row="learning">
+                <span class="cc-row-key">@Localizer["ClientCard.RowLearning"]</span>
+                <span class="cc-row-body">
+                    <span class="cc-row-main">@learning.PlanTitle</span>
+                    <span class="cc-row-sub">@(learning.IsCompleted ? Localizer["ClientCard.LearningDone"] : Localizer["ClientCard.LearningStep", learning.Step, learning.Total])</span>
+                </span>
             </div>
         }
     </div>
 
-    @* Активність — under a collapse (#6743): the visit count restates the «Візити» stat above and the recent bookings are
-       detail, so the section opens on demand (FlowAccordion, the canon's one collapse vocabulary: − / +). *@
-    <div class="cc-section cc-section--fold">
-        <FlowAccordion Label="@Localizer["ClientCard.SectionActivity"]" @bind-Expanded="_activityOpen">
-            <div class="cc-row">
-                <FlowIcon Name="check" Size="16" />
-                <span class="cc-row-key">@Localizer["ClientCard.ActivityVisits"]</span>
-                <span class="cc-row-val">@Card.ConfirmedBookings</span>
-            </div>
-            @if (Card.RecentActivity.Count > 0)
+    @* «Звідки в списку» (D27-S6): the source and the date, and what kind of record this is. No origin known → no block (the list leaves its cell empty too). *@
+    @if (SourceText is { } source)
+    {
+        <div class="cc-source" data-block="source">
+            <div class="cc-source-title">@Localizer["ClientCard.SourceTitle"]</div>
+            <div class="cc-source-main">@source</div>
+            @if (Card.IsLinked)
             {
-                <ul class="cc-activity-list" aria-label="@Localizer["ClientCard.ActivityListAria"]">
-                    @foreach (var b in Card.RecentActivity)
-                    {
-                        <li class="cc-activity-item cc-activity-item--@b.Status.ToLower()">
-                            <FlowIcon Name="@BookingStatusIcon(b.Status)" Size="14" />
-                            <span class="cc-activity-date">@StudioTime.ToDisplay(b.RequestedAtUtc).ToString("dd MMM")</span>
-                            <span class="cc-activity-status">@ActivityStatusDisplay(b.Status)</span>
-                        </li>
-                    }
-                </ul>
+                <div class="cc-source-sub">@Localizer["ClientCard.SourceAccount"]</div>
             }
-        </FlowAccordion>
-    </div>
+        </div>
+    }
 
     @* Контакт section — #4789: email stays gated on verification (mailto: only when IsEmailConfirmed) and
        Telegram stays gated on a connected binding, each still "no action at all, never disabled, never
        an invite" per the 2026-08-30 owner ruling (docs/ui/components/CrmClientDetail/spec.md).
        Phone is different since #5232 (owner ruling, 2026-09-06): a client's phone number is captured on
-       Client regardless of any linked platform account, so most walk-in clients — no FlowOSUser, no
-       verification possible at all — were showing plain text where a call button belongs. tel: now
-       renders whenever a phone exists, independent of IsPhoneVerified. *@
+       Client regardless of any linked platform account, so tel: renders whenever a phone exists, independent of IsPhoneVerified.
+       DEC-271 narrows «Подзвонити» to a DISCLOSED phone, but the disclosure model (DEC-153) is not built for a client of a space,
+       so this section stays until it is — removing it would take away the only way to reach a walk-in. *@
     <div class="cc-section">
         <span class="cc-section-label">@Localizer["ClientCard.SectionContact"]</span>
         @* DEC-133 (#5894) — a client booked by phone alone has no email; no row, like the phone row below. *@
         @if (!string.IsNullOrWhiteSpace(Card.Email))
         {
-            <div class="cc-row">
+            <div class="cc-line">
                 <FlowIcon Name="mail" Size="16" />
                 @if (Card.IsEmailConfirmed)
                 {
-                    <a class="cc-row-val cc-row-link" href="mailto:@Card.Email" aria-label="@Localizer["ClientCard.ActionEmail"]">@Card.Email</a>
+                    <a class="cc-line-val cc-line-link" href="mailto:@Card.Email" aria-label="@Localizer["ClientCard.ActionEmail"]">@Card.Email</a>
                 }
                 else
                 {
-                    <span class="cc-row-val">@Card.Email</span>
+                    <span class="cc-line-val">@Card.Email</span>
                 }
             </div>
         }
         @if (!string.IsNullOrWhiteSpace(Card.Phone))
         {
-            <div class="cc-row">
+            <div class="cc-line">
                 <FlowIcon Name="phone" Size="16" />
-                @* #5232 — no longer gated on IsPhoneVerified; see the comment above this section. *@
-                <a class="cc-row-val cc-row-link" href="tel:@Card.Phone" aria-label="@Localizer["ClientCard.ActionCall"]">@Card.Phone</a>
+                <a class="cc-line-val cc-line-link" href="tel:@Card.Phone" aria-label="@Localizer["ClientCard.ActionCall"]">@Card.Phone</a>
             </div>
         }
         @* #7961 — Telegram mirrors notifications (D22-M1): the row states the fact and does nothing; the card's one action is «Написати». *@
         @if (Card.IsTelegramConnected)
         {
-            <div class="cc-row">
+            <div class="cc-line">
                 <FlowIcon Name="send" Size="16" />
-                <span class="cc-row-val">Telegram</span>
+                <span class="cc-line-val">Telegram</span>
             </div>
         }
     </div>
 
-    @* Private note section (studio-only) *@
-    <div class="cc-section">
-        <span class="cc-section-label">@Localizer["ClientCard.SectionNote"]</span>
+    @* The note: the owner and the administrators see it (DEC-271). Studio-only. *@
+    <div class="cc-note">
+        <span class="cc-note-label"><FlowIcon Name="lock" Size="13" Decorative="true" />@Localizer["ClientCard.NoteLabel"]</span>
         @if (_editingNote)
         {
             <textarea class="cc-note-input"
@@ -226,11 +226,36 @@
         }
     </div>
 
+    @* The foot of the panel on a wide screen (CSS shows it from 1024px; below it the dock carries «Назад · Записати»): «Ще · Записати на заняття».
+       «Ще» discloses what used to be the plate's other keys INLINE above the bar — never a sheet over this panel (component-canon §6b). *@
+    @if (OnBookClick.HasDelegate || MoreActions.Count > 0)
+    {
+        @if (_moreOpen && MoreActions.Count > 0)
+        {
+            <div class="cc-more" id="cc-more" role="group" aria-label="@Localizer["ClientCard.More"]">
+                @foreach (var action in MoreActions)
+                {
+                    <button type="button" class="cc-more-key" @onclick="@(async () => await action.Callback.InvokeAsync())">
+                        <FlowIcon Name="@action.Icon" Size="18" />
+                        <span>@Localizer[action.LabelKey]</span>
+                    </button>
+                }
+            </div>
+        }
+        <div class="cc-foot" role="toolbar" aria-label="@Localizer["ClientCard.PlateAria"]">
+            @if (MoreActions.Count > 0)
+            {
+                <button type="button" class="cc-foot-key" aria-expanded="@(_moreOpen ? "true" : "false")" aria-controls="cc-more" @onclick="@(() => _moreOpen = !_moreOpen)">@Localizer["ClientCard.More"]</button>
+            }
+            @if (OnBookClick.HasDelegate)
+            {
+                <button type="button" class="cc-foot-key cc-foot-key--primary" @onclick="@(async () => await OnBookClick.InvokeAsync())">@Localizer["ClientCard.ActionBookClass"]</button>
+            }
+        </div>
+    }
 }
 
 @code {
-    private bool _activityOpen;
-
     [Parameter, EditorRequired] public ClientCardModel? Card { get; set; }
     [Parameter] public EventCallback OnMessageClick { get; set; }
     // #8251 — «Змінити» by the name and «Запросити в FlowOS» in place of «Написати»; the host wires each only where the domain accepts it.
@@ -239,129 +264,116 @@
     [Parameter] public EventCallback OnMembershipClick { get; set; }
     [Parameter] public EventCallback OnBookClick { get; set; }
     [Parameter] public EventCallback OnPaymentClick { get; set; }
-    // #5245 — forwarded to CrmClientDetail's «Записати на шлях» action, same reasoning as OnPaymentClick
-    // above: the caller already knows which client this card is, so EnrolSheet opens with that client
-    // already locked rather than asking the picker's question again.
+    // #5245 — «Записати на шлях»: the caller already knows which client this card is, so EnrolSheet opens with that client already locked.
     [Parameter] public EventCallback OnEnrolClick { get; set; }
-    // #6433 — «Оплата» ▸ «Чек»: an online checkout for this client. The host wires it only when the studio
-    // has a Connected online rail (IsOnline()), so an unwired callback IS the "no rail" state here.
+    // #6433 — «Чек»: an online checkout for this client. The host wires it only when the studio has a Connected online rail.
     [Parameter] public EventCallback OnCheckoutClick { get; set; }
     [Parameter] public Func<string?, Task<string?>>? SaveNote { get; set; }
+    // #8286 — the attendance of this person (the same read as the «Учні» table), or null when they never came or the read failed: the row is then absent, never a zero.
+    [Parameter] public ClientVisitSummary? Visits { get; set; }
+    // #8286 layer 7b — «Наступне», «Оплати», «Навчання»; null (or a null part) = that row is absent.
+    [Parameter] public ClientCardFacts? Facts { get; set; }
+    // #8286 — the origin and the day the relationship began, for «Звідки в списку». Null origin = unknown = no block.
+    [Parameter] public string? Origin { get; set; }
+    [Parameter] public DateTimeOffset? RelationshipStartedAt { get; set; }
 
     private string _initial = "?";
     private bool _editingNote;
     private bool _savingNote;
+    private bool _moreOpen;
     private string _noteText = string.Empty;
     private string? _noteMessage;
-    private string? _lastSeenFormatted;
-    // One glyph for every stats-strip chip with nothing to report — «Останній візит» of a client who never
-    // visited and «Залишок візитів» of one with no membership read alike (#6890).
-    private const string EmptyStatGlyph = "—";
+    private Guid? _shownClientId;
 
-    private string _membershipStatValue = string.Empty;
-    private string _membershipStatClass = string.Empty;
+    private sealed record MoreAction(EventCallback Callback, string Icon, string LabelKey);
 
-    private string StatusTone => Card?.Status?.ToLowerInvariant() switch
+    // What «Ще» holds: the plate's other keys, each only when the host wired it.
+    private List<MoreAction> MoreActions => new MoreAction[]
     {
-        "active" => "ok",
-        _        => "term"
-    };
-
-    // Card.Status/BookingDto.Status are the domain enum's ToString() (ClientStatus/BookingStatus) —
-    // the persisted, matched-on English key (StatusClass/BookingStatusIcon switch on it below); these
-    // resolve the localized text a user actually reads, never the other way round.
-    private string StatusDisplay => Card?.Status?.ToLowerInvariant() switch
-    {
-        "active"   => Localizer["ClientCard.StatusActive"],
-        "inactive" => Localizer["ClientCard.StatusInactive"],
-        "blocked"  => Localizer["ClientCard.StatusBlocked"],
-        _          => Card?.Status ?? string.Empty
-    };
-
-    private string ActivityStatusDisplay(string status) => status.ToLowerInvariant() switch
-    {
-        "requested" => Localizer["ClientCard.ActivityRequested"],
-        "confirmed" => Localizer["ClientCard.ActivityConfirmed"],
-        "cancelled" => Localizer["ClientCard.ActivityCancelled"],
-        _           => status
-    };
-
-    private enum PlateGroup { Book, Pay }
-
-    private sealed record PlateAction(EventCallback Callback, string Icon, string LabelKey);
-
-    private PlateGroup? _openGroup;
-    private Guid? _plateClientId;
-
-    private List<PlateAction> BookActions => Wired(
-        new(OnBookClick, "calendar", "ClientCard.ActionClass"),
-        new(OnEnrolClick, "content", "ClientCard.ActionEnrol"));
-
-    private List<PlateAction> PayActions => Wired(
+        new(OnEnrolClick, "content", "ClientCard.ActionEnrol"),
         new(OnPaymentClick, "check", "ClientCard.ActionRecordPayment"),
         new(OnMembershipClick, "membership", "ClientCard.ActionMembership"),
-        new(OnCheckoutClick, "receipt", "ClientCard.ActionCheckout"));
+        new(OnCheckoutClick, "receipt", "ClientCard.ActionCheckout"),
+    }.Where(a => a.Callback.HasDelegate).ToList();
 
-    private static List<PlateAction> Wired(params PlateAction[] actions) =>
-        actions.Where(a => a.Callback.HasDelegate).ToList();
-
-    private List<PlateAction> ActionsOf(PlateGroup group) => group == PlateGroup.Book ? BookActions : PayActions;
-
-    private RenderFragment GroupKey(PlateGroup group, string icon, string labelKey, List<PlateAction> actions) => __builder =>
+    // «Учень · ходить з березня»: the first attended class names the month (a person who never came has no «з»); another year carries its year.
+    private string Eyebrow
     {
-        if (actions.Count == 0)
+        get
         {
-            return;
+            if (Visits is not { } visits)
+                return Localizer["ClientCard.Eyebrow"];
+
+            var first = StudioTime.ToDisplay(visits.FirstVisitUtc);
+            var month = CultureInfo.CurrentCulture.DateTimeFormat.MonthGenitiveNames[first.Month - 1];
+            var since = first.Year == StudioTime.Today.Year ? month : $"{month} {first.Year}";
+            return Localizer["ClientCard.EyebrowSince", since];
         }
-        if (actions.Count == 1)
-        {
-            var only = actions[0];
-            <button class="cc-ak" @onclick="@(async () => await only.Callback.InvokeAsync())">
-                <FlowIcon Name="@icon" Size="19" />
-                <span>@Localizer[labelKey]</span>
-            </button>
-            return;
-        }
-        var isOpen = _openGroup == group;
-        <button class="cc-ak cc-ak-group @(isOpen ? "cc-ak-open" : null)" aria-expanded="@(isOpen ? "true" : "false")"
-                aria-controls="cc-sub" @onclick="@(() => _openGroup = isOpen ? null : group)">
-            <FlowIcon Name="@icon" Size="19" />
-            <span class="cc-ak-lbl">@Localizer[labelKey]<span class="cc-chev" aria-hidden="true"><FlowIcon Name="@(isOpen ? "chevron-up" : "chevron-down")" Size="12" Decorative="true" /></span></span>
-        </button>
+    }
+
+    // Card.Status/BookingDto.Status are the domain enum's ToString() — the persisted, matched-on English key; these resolve the localized text a user reads.
+    private string? StatusLine => Card?.Status?.ToLowerInvariant() switch
+    {
+        "inactive" => Localizer["ClientCard.StatusInactive"].Value,
+        "blocked" => Localizer["ClientCard.StatusBlocked"].Value,
+        _ => null,
     };
+
+    // RemainingVisits is 0 BY CONSTRUCTION for an unlimited membership (Membership.cs), never a real count — showing it would read as «no visits left».
+    private string MembershipLine(FlowOS.Modules.Memberships.Application.Queries.MembershipDto membership) =>
+        membership.IsUnlimited
+            ? membership.PlanName
+            : Localizer["ClientCard.MembershipLeft", membership.PlanName, membership.RemainingVisits];
+
+    // «до 2 листопада»: a validity bound is a day LABEL (#3066), read by its own date, not shifted into the studio's zone.
+    private string UntilDate(DateTimeOffset until) => DayLabel(DateOnly.FromDateTime(until.UtcDateTime));
+
+    // «пт, 9 жовт.» — a visit is a MOMENT, shown on the studio's calendar day.
+    private string DayText(DateTimeOffset moment)
+    {
+        var day = StudioTime.ToDisplay(moment);
+        return day.ToString(day.Year == StudioTime.Today.Year ? "ddd, d MMM" : "ddd, d MMM yyyy", CultureInfo.CurrentCulture);
+    }
+
+    // «вт, 13 жовт. · 10:00»: the day as the visits row writes it, then the studio's clock.
+    private string NextWhen(DateTimeOffset start) => $"{DayText(start)} · {StudioTime.ToDisplay(start).ToString("HH:mm", CultureInfo.CurrentCulture)}";
+
+    // «1 200 ₴»: whole hryvnias without the kopecks, as the board writes it; a part of a hryvnia keeps its two digits.
+    private static string Money(long kopecks) => kopecks % 100 == 0
+        ? (kopecks / 100).ToString("N0", CultureInfo.GetCultureInfo("uk-UA")) + " ₴"
+        : FlowOS.Web.Payments.AdminMoneyDisplay.Format(kopecks);
+
+    private string DayLabel(DateOnly date)
+    {
+        var month = CultureInfo.CurrentCulture.DateTimeFormat.MonthGenitiveNames[date.Month - 1];
+        return date.Year == StudioTime.Today.Year ? $"{date.Day} {month}" : $"{date.Day} {month} {date.Year}";
+    }
+
+    // «Запис на заняття · 3 березня»: how the person got onto the list and the day. An origin the enum does not know is no block.
+    private string? SourceText
+    {
+        get
+        {
+            if (!Enum.TryParse<FlowOS.Modules.CRM.Domain.ValueObjects.ClientOrigin>(Origin, out var origin) || !Enum.IsDefined(origin))
+                return null;
+
+            var what = Localizer[$"ClientCard.Source.{origin}"].Value;
+            return RelationshipStartedAt is { } started ? $"{what} · {DayLabel(DateOnly.FromDateTime(StudioTime.ToDisplay(started).Date))}" : what;
+        }
+    }
 
     protected override void OnParametersSet()
     {
         if (Card is null) return;
-        if (_plateClientId != Card.Id)
+        if (_shownClientId != Card.Id)
         {
-            _plateClientId = Card.Id;
-            _openGroup = null;
+            _shownClientId = Card.Id;
+            _moreOpen = false;
         }
-        var name = $"{Card.FirstName} {Card.LastName}".Trim();
-        _initial = NameInitials.Of(name);
+        _initial = NameInitials.Of($"{Card.FirstName} {Card.LastName}".Trim());
         _editingNote = false;
         _noteMessage = null;
         _noteText = Card.PrivateNote ?? string.Empty;
-        _lastSeenFormatted = Card.LastSeenAt is { } lastSeen ? StudioTime.ToDisplay(lastSeen).ToString("d MMM") : null;
-        // #3802 — Card.ActiveMembership is the head of UsableMemberships, already in the module's
-        // consumption order (Membership.IsValidOn), so it is the SAME membership the Абонемент section
-        // below marks as next — this chip states a different fact about it (visits left), not the same
-        // "has one" fact again (#5608).
-        var activeMembership = Card.ActiveMembership;
-        // RemainingVisits is 0 BY CONSTRUCTION for an unlimited membership (Membership.cs), never a real
-        // count — showing it here would read as "no visits left" on a fully-usable plan.
-        // #5733 — a null membership used to repeat ClientCard.NoMembership here, so a client with none
-        // saw "Без членства" twice: once as this chip's value, once again as the Абонемент section's own
-        // empty state right below it. This chip answers "visits left", which has no value when there is
-        // no membership to draw from — the dash says that without restating the Абонемент fact.
-        _membershipStatValue = activeMembership switch
-        {
-            null => EmptyStatGlyph,
-            { IsUnlimited: true } => Localizer["ClientCard.MembershipUnlimited"],
-            _ => activeMembership.RemainingVisits.ToString()
-        };
-        _membershipStatClass = activeMembership is not null ? "cc-stat-val--ok" : string.Empty;
     }
 
     private void StartEditNote()
@@ -406,12 +418,4 @@
         if (e.Key is "Enter" or " ") StartEditNote();
         await Task.CompletedTask;
     }
-
-    private static string BookingStatusIcon(string status) => status.ToLower() switch
-    {
-        "confirmed" => "check",
-        "cancelled" => "close",
-        "pending"   => "schedule",
-        _           => "circle"
-    };
 }

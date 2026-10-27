@@ -67,6 +67,48 @@ public sealed class OrderOnBookingConfirmedHandlerTests
                 DateTimeOffset.UtcNow)),
             DateTimeOffset.UtcNow);
 
+    // #7480 — a practitioner's class in a studio's hall: the booking carries the hall's tenant AND the student's own actor, with no
+    // studio Client. It owes the class price to the slot's OWNER (the practitioner), the payer is the student's actor, no CRM client is
+    // looked up, and the studio's payment-deadline policy is not applied to a class the studio does not sell. The payload is the REAL
+    // event a rented-hall booking raises.
+    [Fact]
+    public async Task RentedHallBooking_OwesTheSlotOwner_ByTheStudentsActor_WithNoClientLookup()
+    {
+        var orders = OrderRepository();
+        var practitioner = PlatformActorId.New();
+        var student = PlatformActorId.New();
+        var clients = Substitute.For<IClientRepository>();
+        var slots = Substitute.For<IScheduleSlotRepository>();
+        slots.FindAsync(Arg.Any<ScheduleSlotId>(), Arg.Any<TenantId>(), Arg.Any<CancellationToken>())
+            .Returns(PricedSlot(25000, SlotOwner.Practitioner(practitioner)));
+        var paymentPolicies = Substitute.For<ITenantPaymentPolicyRepository>();
+        paymentPolicies.FindByTenantAsync(_tenant, Arg.Any<CancellationToken>())
+            .Returns(TenantPaymentPolicy.Create(_tenant, PaymentTimingPolicy.Required, new DateTimeOffset(2030, 1, 1, 0, 0, 0, TimeSpan.Zero), PaymentExpirySeatPolicy.ReleaseOnExpiry));
+        var handler = new OrderOnBookingConfirmedHandler(
+            orders, new OrderProvisioner(orders), slots, new PaymentPayerResolver(clients),
+            Substitute.For<ITenantTrialPolicyRepository>(), paymentPolicies, clients,
+            NullLogger<OrderOnBookingConfirmedHandler>.Instance);
+        var message = OutboxMessage.For(
+            _tenant,
+            "FlowOS.Modules.Booking.Domain.Events.BookingConfirmed",
+            JsonSerializer.Serialize(new BookingConfirmed(
+                _tenant, new BookingId(_bookingId),
+                FlowOS.Modules.Booking.Domain.ValueObjects.BookingSubject.OfActor(student),
+                new BookingSlotId(_slotId), MembershipId: null, IsTrial: false, new DateTimeOffset(2030, 1, 5, 9, 0, 0, TimeSpan.Zero))),
+            new DateTimeOffset(2030, 1, 5, 9, 0, 0, TimeSpan.Zero));
+
+        await handler.HandleAsync(message, CancellationToken.None);
+
+        var order = Captured(orders);
+        Assert.Equal(25000, order.AmountDueKopecks);
+        Assert.Equal(ConnectionOwner.Practitioner(practitioner), order.Payee);
+        Assert.Equal(PaymentClientKind.PlatformActor, order.ClientId.Kind);
+        Assert.Equal(student.Value, order.ClientId.Value);
+        Assert.Null(order.PayByUtc);
+        await clients.DidNotReceiveWithAnyArgs().FindAsync(default, default, default);
+        await orders.Received(1).SaveChangesAsync(Arg.Any<CancellationToken>());
+    }
+
     [Fact]
     public async Task PricedBooking_ProvisionsAnOrderForWhatTheClassCosts()
     {

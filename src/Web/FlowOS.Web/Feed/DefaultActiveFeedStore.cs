@@ -357,9 +357,8 @@ internal sealed class DefaultActiveFeedStore : IActiveFeedStore
                     groups.Add(Bind(d, (from, to) => SafeLoadAsync("bookings", () => _bookings.GetForTeacherAsync(actorId, from, to, CancellationToken.None))));
                     break;
                 case FeedRole.Clients when tenantId.HasValue:
-                    // #6596 — «Активні» (the default sub-view) hides deactivated and blocked clients; «Усі» shows them.
-                    var activeOnly = d.ViewId != FeedGroupPolicy.ViewAll;
-                    groups.Add(Bind(d, (from, to) => SafeLoadAsync("clients", () => _clients.GetAsync(tenantId.Value, from, to, CancellationToken.None, activeOnly))));
+                    // #8286 — one read of the whole roster; the page narrows it by the sub-tab (DEC-277 D27-S3).
+                    groups.Add(Bind(d, (from, to) => SafeLoadAsync("clients", () => _clients.GetAsync(tenantId.Value, from, to, CancellationToken.None))));
                     break;
                 // Window params unused — a lease carries a SPAN, not an instant, so there is no axis to
                 // bound this cell by; the venue's whole (small) set loads and the feed's search filters

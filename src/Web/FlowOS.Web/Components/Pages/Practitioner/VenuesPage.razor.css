@@ -6,13 +6,12 @@
 .ven-shell {
     max-width: 900px;
     margin: 0 auto;
-    /* No side padding: main.flow-content already insets every page by 16 px, and the boards Halls / DeskHalls draw the
+    /* No side padding: main.flow-content already insets every page by 16 px, and the boards Venues / DeskVenues draw the
        content at exactly that inset. Adding var(--space-4) here made it 32 px («сжата по краям», #8392; measured on
        staging at 390: .ven-shell and its parent both 16 px). */
-    padding: var(--space-5) 0 var(--space-6);
+    padding: 0 0 var(--space-6);
     display: flex;
     flex-direction: column;
-    gap: var(--space-3);
 }
 
 /* ── Eyebrow (#5596) — toward-parent link, same shape as PublicContentPage's tenant-name eyebrow. ── */
@@ -22,9 +21,9 @@
     align-items: center;
     align-self: flex-start;
     min-height: 44px;
-    font: 600 0.8rem/1.2 var(--sans);
+    font: 700 11px/1.2 var(--sans);
     text-transform: uppercase;
-    letter-spacing: .08em;
+    letter-spacing: .12em;
     color: var(--sumi-3);
     text-decoration: none;
 }
@@ -39,100 +38,130 @@
     outline-offset: var(--focus-ring-offset);
 }
 
-/* ── Hero ─────────────────────────────────────────────────────── */
+/* ── Hero — boards Venues / DeskVenues: the title block on the left, the «Додати» pill on its baseline (#8392 2/3) ── */
 
-.ven-hero { display: flex; align-items: flex-start; justify-content: space-between; gap: var(--space-3); }
-.ven-hero-txt { display: flex; flex-direction: column; gap: 2px; }
-.ven-title { font-family: var(--display); font-size: 22px; color: var(--sumi); margin: 0; }
-.ven-sub { font-size: 12px; color: var(--sumi-3); margin: 0; }
+.ven-hero { display: flex; align-items: flex-end; justify-content: space-between; gap: 12px; }
+.ven-hero-txt { display: flex; flex-direction: column; }
+.ven-title { font-family: var(--display); font-size: 32px; font-weight: 600; line-height: 1; color: var(--sumi); margin: 0; }
+.ven-sub { font-size: 13px; color: var(--sumi-3); margin: 6px 0 0; }
 
 .ven-add {
-    display: flex; align-items: center; gap: 6px;
-    padding: 8px 14px; background: var(--take-lo); color: var(--take-ink);
-    border: 1.5px solid var(--take); border-radius: 100px;
-    font: 600 13px/1 var(--sans); cursor: pointer; white-space: nowrap;
+    display: inline-flex; align-items: center; gap: 6px; flex-shrink: 0;
+    height: 36px; padding: 0 14px; background: var(--take-lo); color: var(--take-ink);
+    border: 1px solid var(--take); border-radius: 18px; box-sizing: border-box;
+    font: 700 13px/1 var(--sans); cursor: pointer; white-space: nowrap;
 }
 
 @media (hover: hover) {
     .ven-add:hover { background: color-mix(in srgb, var(--take) 18%, transparent); }
 }
 
-.ven-hero-acts { display: flex; align-items: center; gap: var(--space-2); flex-wrap: wrap; justify-content: flex-end; }
+.ven-add:focus-visible { outline: var(--focus-ring); outline-offset: var(--focus-ring-offset); }
 
-/* ── List ────────────────────────────────────────────────────── */
+/* ── List — the boards draw a flat divided row per hall at 390 and a 3-column card grid at 1440 ─────────── */
 
-.ven-list { display: flex; flex-direction: column; gap: var(--space-2); }
+.ven-list { display: flex; flex-direction: column; margin-top: 10px; }
 
 .ven-card {
-    display: grid;
-    grid-template-columns: 1fr auto;
-    gap: 0;
-    background: var(--plate);
-    border-radius: 12px;
-    overflow: hidden;
-    border: 1.5px solid transparent;
-    transition: border-color .15s ease;
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    padding: 12px 0;
+    border-bottom: 1px solid var(--line-1);
 }
 
-.ven-card--active { border-color: var(--take); }
+.ven-card--active { background: color-mix(in srgb, var(--take) 8%, transparent); }
 
 .ven-card-photo {
-    grid-column: 1 / span 2;
-    height: 88px;
+    width: 64px;
+    height: 64px;
+    border-radius: 12px;
     object-fit: cover;
-    width: 100%;
+    flex-shrink: 0;
     display: block;
 }
 
 .ven-card-photo--placeholder {
-    background: var(--paper-2);
+    background: color-mix(in srgb, var(--sumi) 6%, transparent);
+    border: 1px solid var(--line-1);
+    box-sizing: border-box;
     display: flex;
     align-items: center;
     justify-content: center;
-    color: var(--sumi-4);
+    color: var(--sumi-3);
 }
 
 .ven-card-body {
-    padding: 12px 14px;
-    display: flex;
-    flex-direction: column;
-    gap: 3px;
+    flex: 1 1 0;
     min-width: 0;
-}
-
-.ven-card-name { font: 600 15px/1.2 var(--sans); color: var(--sumi); }
-.ven-card-cap { font-size: 12px; color: var(--sumi-3); }
-.ven-card-eq { font-size: 12px; color: var(--sumi-3); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-
-.ven-card-acts {
     display: flex;
     flex-direction: column;
-    gap: 0;
-    padding: 8px;
-    align-items: center;
     justify-content: center;
 }
 
+.ven-card-name { font: 600 15px/1.3 var(--sans); color: var(--sumi); }
+.ven-card-cap { font-size: 13px; color: var(--sumi-3); }
+.ven-card-eq { font-size: 12px; color: var(--sumi-3); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+
+.ven-card-acts { display: flex; align-items: center; flex-shrink: 0; }
+
 .ven-card-btn {
     appearance: none; border: 0; background: none; cursor: pointer;
-    color: var(--sumi-3); padding: 8px; border-radius: 8px; display: inline-flex;
+    color: var(--sumi-3); width: 44px; height: 44px; border-radius: 12px;
+    display: inline-flex; align-items: center; justify-content: center;
     transition: background .1s ease, color .1s ease;
 }
 
 @media (hover: hover) {
     .ven-card-btn:hover { background: color-mix(in srgb, var(--sumi) 6%, transparent); color: var(--sumi); }
 }
+.ven-card-btn:focus-visible { outline: var(--focus-ring); outline-offset: var(--focus-ring-offset); }
 /* #3595 — destructive affordances take the danger tone --ouchre-ink (canon §4a), not the --fire
    element colour: --fire is a discipline identity token and reads 3.52:1 as text on paper in light. */
 @media (hover: hover) {
     .ven-card-btn--del:hover { color: var(--ouchre-ink); }
 }
 
-/* ── Empty / skeleton ────────────────────────────────────────── */
+/* DeskVenues — three cards a row, a 120 px photo on top and the name, seats and the two keys under it. The block is 1180 px at most, as the board draws it. */
+@media (min-width: 1024px) {
+    .ven-list {
+        display: grid;
+        grid-template-columns: repeat(3, 1fr);
+        gap: 16px;
+        max-width: 1180px;
+        margin-top: 22px;
+    }
 
-.ven-empty { text-align: center; color: var(--sumi-3); font-size: 14px; display: flex; flex-direction: column; gap: var(--space-2); align-items: center; padding: var(--space-5) 0; }
-.ven-add-cta { appearance: none; border: 1.5px solid var(--take); background: none; cursor: pointer; color: var(--take-ink); font: 600 14px/1 var(--sans); padding: 10px 20px; border-radius: 100px; }
-.ven-skel { height: 88px; background: var(--paper-2); border-radius: 12px; animation: ven-pulse 1.4s ease-in-out infinite; }
+    .ven-card {
+        flex-wrap: wrap;
+        gap: 0 8px;
+        padding: 0;
+        border: 1px solid color-mix(in srgb, var(--sumi) 8%, transparent);
+        border-radius: 14px;
+        overflow: hidden;
+        background: var(--plate);
+    }
+
+    .ven-card-photo { flex: 0 0 100%; width: 100%; height: 120px; border-radius: 0; }
+    .ven-card-photo--placeholder { border: 0; }
+    .ven-card-body { padding: 10px 0 10px 14px; min-height: 62px; box-sizing: content-box; }
+    .ven-card-acts { padding-right: 6px; }
+
+    /* The row sits under the list, so it keeps the list's width. */
+    .ven-rules { max-width: 1180px; }
+}
+
+/* ── Empty / skeleton — VenuesEmpty: the line and the one key in the middle of what is left under the title ── */
+
+.ven-empty {
+    min-height: 50vh;
+    text-align: center; color: var(--sumi-3); font-size: 15px;
+    display: flex; flex-direction: column; gap: 14px; align-items: center; justify-content: center;
+    padding-bottom: 96px;
+}
+.ven-empty p { margin: 0; }
+.ven-skel { height: 88px; margin-top: 10px; background: var(--paper-2); border-radius: 12px; animation: ven-pulse 1.4s ease-in-out infinite; }
+.ven-skel + .ven-skel { margin-top: 8px; }
 @keyframes ven-pulse { 0%, 100% { opacity: 1; } 50% { opacity: .4; } }
 
 /* ── Sheet ───────────────────────────────────────────────────── */
@@ -412,18 +441,6 @@
 .ven-dk-btn--save:focus-visible,
 .ven-dk-btn--danger:focus-visible { outline: var(--focus-ring); outline-offset: var(--focus-ring-offset); }
 
-/* #4970 — uniform, independent short cards with no per-row inline-expanding content reflow into a
-   responsive grid at wide width, the same idiom FindSpacePage's .fsp-grid already ships. Below this
-   width the list stays the single-column flex layout declared above. */
-@media (min-width: 720px) {
-    .ven-list {
-        display: grid;
-        grid-template-columns: repeat(auto-fill, minmax(280px, 1fr));
-        gap: var(--space-2);
-    }
-}
-
-
 /* Board NewSpaceNoRent: a hall was made and its rent did not turn on — said once, above the list. */
 .ven-norent {
     margin-top: 14px; padding: 12px 14px; border-radius: 14px;
@@ -436,3 +453,33 @@
     background: var(--take-lo); color: var(--take-ink); border: 1px solid var(--take); border-radius: 18px;
     font: 700 13px/1 var(--sans); cursor: pointer;
 }
+
+.ven-norent-rules {
+    display: inline-flex; align-items: center; gap: 4px; height: 36px; padding: 0 6px;
+    background: transparent; color: var(--sumi); border: 0;
+    font: 700 13px/1 var(--sans); cursor: pointer;
+}
+.ven-norent-rules:focus-visible { outline: var(--focus-ring); outline-offset: var(--focus-ring-offset); }
+
+/* Board HallRules: the row under the list — «Правила оренди» over its summary, a chevron at the end. */
+.ven-rules {
+    width: 100%;
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    min-height: 56px;
+    margin-top: 6px;
+    padding: 0;
+    border: 0;
+    border-bottom: 1px solid var(--line-1);
+    background: transparent;
+    font: inherit;
+    color: var(--sumi);
+    text-align: left;
+    cursor: pointer;
+}
+
+.ven-rules-txt { flex: 1 1 0; min-width: 0; }
+.ven-rules-lbl { display: block; font-size: 15px; font-weight: 600; }
+.ven-rules-val { display: block; margin-top: 2px; font-size: 13px; color: var(--sumi-3); }
+.ven-rules:focus-visible { outline: var(--focus-ring); outline-offset: var(--focus-ring-offset); }

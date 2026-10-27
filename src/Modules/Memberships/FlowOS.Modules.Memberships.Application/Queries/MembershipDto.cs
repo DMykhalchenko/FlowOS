@@ -16,10 +16,18 @@ public sealed record MembershipDto(
     // apart. Defaulted so every existing positional construction of this DTO stays valid.
     bool IsUnlimited = false,
     // #6770 — copied from the plan at issue time; false for a membership issued without one.
-    bool CoversIndividualSessions = false)
+    bool CoversIndividualSessions = false,
+    // #8655 — expiry is derived from ValidUntil, never stored, so a reader that must tell «can be used today»
+    // from «its term is over» cannot read Status. Both are answered by the aggregate for the studio's day the
+    // query was given; null means no day was given, which is not a claim either way.
+    bool? IsValidToday = null,
+    bool? HasLapsed = null)
 {
     public static MembershipDto From(Membership m) => new(
         m.Id.Value, m.ClientId.Value, m.PlanName,
         m.RemainingVisits, m.Status.ToString(),
         m.ValidFrom, m.ValidUntil, m.IsUnlimited, m.CoversIndividualSessions);
+
+    public static MembershipDto From(Membership m, DateOnly studioToday) =>
+        From(m) with { IsValidToday = m.IsValidOn(studioToday), HasLapsed = m.HasLapsedOn(studioToday) };
 }

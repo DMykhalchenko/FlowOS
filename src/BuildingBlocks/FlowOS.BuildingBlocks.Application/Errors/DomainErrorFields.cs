@@ -156,6 +156,7 @@ public static class DomainErrorFields
         [DomainErrorCodes.Schedule.RecurrenceCountExceedsMax] = Names.Recurrence,
         [DomainErrorCodes.Schedule.RecurrenceUntilBeforeStart] = Names.Recurrence,
         [DomainErrorCodes.Schedule.HallUnavailable] = Names.Hall,
+        [DomainErrorCodes.Schedule.WindowRented] = Names.Hall,
         [DomainErrorCodes.Schedule.InstructorUnavailable] = Names.Instructor,
         [DomainErrorCodes.Schedule.PractitionerCalendarUnavailable] = Names.General,
         [DomainErrorCodes.Schedule.ImportRowTooFewColumns] = Names.General,
@@ -177,8 +178,10 @@ public static class DomainErrorFields
         [DomainErrorCodes.HallRental.WindowInPast] = Names.Time,
         [DomainErrorCodes.HallRental.InvalidWindow] = Names.Time,
         [DomainErrorCodes.HallRental.WindowNotOnStep] = Names.Time,
+        [DomainErrorCodes.HallRental.WindowBelowMinimum] = Names.Time,
         // #7981 — the evening window is a row of «Правила оренди».
         [DomainErrorCodes.RentalTerms.EveningWindowInvalid] = Names.Time,
+        [DomainErrorCodes.RentalTerms.MinimumInvalid] = Names.General,
         [DomainErrorCodes.RentalTerms.EveningOutsideRentalHours] = Names.Time,
         [DomainErrorCodes.RentalTerms.ConfirmationInvalid] = Names.Time,
         [DomainErrorCodes.HallRental.WindowOutsideRentableHours] = Names.Time,
@@ -212,6 +215,7 @@ public static class DomainErrorFields
         [DomainErrorCodes.Booking.NotFound] = Names.General,
         [DomainErrorCodes.Booking.StudentNoteTooLong] = Names.Note,
         [DomainErrorCodes.Booking.StudentNoteNotAllowed] = Names.General,
+        [DomainErrorCodes.Booking.CancellationReasonRequired] = Names.Reason,
         [DomainErrorCodes.Booking.NotVenueless] = Names.General,
         [DomainErrorCodes.Booking.SlotNotFound] = Names.General,
         [DomainErrorCodes.Booking.CancelNotSlotOwner] = Names.General,
@@ -228,6 +232,7 @@ public static class DomainErrorFields
         [DomainErrorCodes.Crm.ClientPhoneInvalid] = Names.Phone,
         [DomainErrorCodes.Crm.ClientBlocked] = Names.General,
         [DomainErrorCodes.Crm.ClientNotFound] = Names.General,
+        [DomainErrorCodes.Crm.ClientDuplicate] = Names.Email,
 
         // Attendance
         [DomainErrorCodes.Attendance.InvalidStateTransition] = Names.General,
@@ -241,12 +246,30 @@ public static class DomainErrorFields
         [DomainErrorCodes.Notification.InvalidRecipientRef] = Names.General,
         [DomainErrorCodes.Notification.StudioLessRequiresActorRecipient] = Names.General,
         [DomainErrorCodes.Notification.RecipientHasNoAddress] = Names.General,
+        [DomainErrorCodes.PushSubscription.EndpointInvalid] = Names.General,
 
         // Messenger
         [DomainErrorCodes.Messenger.PageNotConnected] = Names.General,
         [DomainErrorCodes.Messenger.OutsideMessagingWindow] = Names.General,
         [DomainErrorCodes.Messenger.TemplateNotApproved] = Names.General,
         [DomainErrorCodes.Messenger.RecipientUnreachable] = Names.General,
+
+        // #8687 (AUD-NOTI-008) — Notifications keys thrown as literals. General on purpose: none of them is a form line (no
+        // Notifications form draws field errors), and a wrong logical name would put the text under the wrong input.
+        [DomainErrorCodes.Notification.PreferenceUpdateDenied] = Names.General,
+        [DomainErrorCodes.Notification.QuietHoursEmptyWindow] = Names.General,
+        [DomainErrorCodes.Notification.QuietHoursInvalidTimeZone] = Names.General,
+        [DomainErrorCodes.Notification.TenantIdNotApplicableForStudioLessRequest] = Names.General,
+        [DomainErrorCodes.Notification.EmailMailboxRejected] = Names.General,
+        [DomainErrorCodes.Notification.EmailAddressInvalid] = Names.General,
+        [DomainErrorCodes.Notification.EmailPlaintextRequired] = Names.General,
+        [DomainErrorCodes.Notification.EmailReplyToInvalid] = Names.General,
+        [DomainErrorCodes.ActionItem.RecipientRequired] = Names.General,
+        [DomainErrorCodes.ActionItem.SubjectRequired] = Names.General,
+        [DomainErrorCodes.ActionItem.DeadlineBeforeVisible] = Names.General,
+        [DomainErrorCodes.ActionItem.SpaceRecipientTenantMismatch] = Names.General,
+        [DomainErrorCodes.PushSubscription.ActorRequired] = Names.General,
+        [DomainErrorCodes.PushSubscription.FieldTooLong] = Names.General,
 
         // Shop
         [DomainErrorCodes.Shop.ProductPriceInvalid] = Names.Price,
@@ -313,8 +336,8 @@ public static class DomainErrorFields
         [DomainErrorCodes.Membership.InvalidValidityPeriod] = Names.Validity,
         [DomainErrorCodes.Membership.VisitsExhausted] = Names.General,
         [DomainErrorCodes.Membership.Expired] = Names.General,
-        [DomainErrorCodes.Membership.Inactive] = Names.General,
-        [DomainErrorCodes.Membership.AlreadyExpired] = Names.General,
+        [DomainErrorCodes.Membership.NotYetValid] = Names.General,
+        [DomainErrorCodes.Membership.Frozen] = Names.General,
         [DomainErrorCodes.Membership.NotFound] = Names.General,
         [DomainErrorCodes.Membership.DoesNotCoverIndividualSession] = Names.General,
         [DomainErrorCodes.Membership.PlanNotFound] = Names.General,
@@ -322,6 +345,9 @@ public static class DomainErrorFields
         [DomainErrorCodes.Membership.PlanVisitsInvalid] = Names.Visits,
         [DomainErrorCodes.Membership.PlanDurationInvalid] = Names.Validity,
         [DomainErrorCodes.Membership.PlanPriceInvalid] = Names.Price,
+        [DomainErrorCodes.Membership.PlanNotAvailable] = Names.General,
+        [DomainErrorCodes.Membership.PurchaseAlreadyCompleted] = Names.General,
+        [DomainErrorCodes.Membership.PurchaseCancelled] = Names.General,
 
         // Practitioner
         [DomainErrorCodes.Practitioner.DisplayNameRequired] = Names.Name,

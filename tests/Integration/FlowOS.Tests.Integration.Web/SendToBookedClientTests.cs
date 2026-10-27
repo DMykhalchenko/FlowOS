@@ -90,7 +90,7 @@ public sealed class SendToBookedClientTests(ScenarioWorld world) : IClassFixture
             studio, new BookingClientId(client.Id.Value), new BookingSlotId(slotId),
             tenantSuspended: false, bookerIsSlotInstructor: false, slotStatusIsBookingOpen: true, slotStartUtc: start, nowUtc: DateTimeOffset.UtcNow);
         if (confirmed)
-            booking.Confirm(remainingCapacity: 5, duplicateActiveBooking: false);
+            booking.Confirm(remainingCapacity: 5, duplicateActiveBooking: false, new DateTimeOffset(2026, 1, 12, 9, 0, 0, TimeSpan.Zero));
         await bookings.AddAsync(booking, default);
         await bookings.SaveChangesAsync(default);
         return actor;
