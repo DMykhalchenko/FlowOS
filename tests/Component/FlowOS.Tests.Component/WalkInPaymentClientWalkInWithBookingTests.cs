@@ -139,19 +139,20 @@ public sealed class WalkInPaymentClientWalkInWithBookingTests
                     bookerIsSlotInstructor: false, slotStatusIsBookingOpen: true,
                     slotStartUtc: new DateTimeOffset(2030, 1, 7, 10, 0, 0, TimeSpan.Zero),
                     nowUtc: new DateTimeOffset(2030, 1, 5, 10, 0, 0, TimeSpan.Zero));
-                rented.Confirm(remainingCapacity: 5, duplicateActiveBooking: false);
+                rented.Confirm(remainingCapacity: 5, duplicateActiveBooking: false, new DateTimeOffset(2026, 1, 12, 9, 0, 0, TimeSpan.Zero));
                 BookingId = rented.Id.Value;
                 bookings.FindAsync(rented.Id, Tenant, Arg.Any<CancellationToken>()).Returns(rented);
                 held.Add(rented);
             }
             else if (withBooking)
             {
+                var now = DateTimeOffset.UtcNow;
                 var booking = Booking.CreateForWalkIn(
                     Tenant, new BookingClientId(clientId), new BookingSlotId(SlotId), tenantSuspended: false, bookerIsSlotInstructor: false,
-                    slotStatusIsBookingOpen: true, DateTimeOffset.UtcNow);
-                booking.Confirm(remainingCapacity: 5, duplicateActiveBooking: false);
+                    slotStatusIsBookingOpen: true, now);
+                booking.Confirm(remainingCapacity: 5, duplicateActiveBooking: false, now);
                 if (bookingCancelled)
-                    booking.CancelBecauseWalkInAdmissionFailed(DateTimeOffset.UtcNow);
+                    booking.CancelBecauseWalkInAdmissionFailed(now);
                 BookingId = booking.Id.Value;
                 bookings.FindAsync(booking.Id, Tenant, Arg.Any<CancellationToken>()).Returns(booking);
                 held.Add(booking);

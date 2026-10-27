@@ -70,7 +70,7 @@ public sealed class ClassRosterClientTests
             var b = BookingAggregate.Create(
                 Studio, new BookingClientId(c.Id.Value), slotId, tenantSuspended: false, bookerIsSlotInstructor: false,
                 slotStatusIsBookingOpen: true, slotStartUtc: start, nowUtc: Now, attribution: attribution, membershipId: membershipId);
-            b.Confirm(remainingCapacity: 5, duplicateActiveBooking: false);
+            b.Confirm(remainingCapacity: 5, duplicateActiveBooking: false, Now);
             return b;
         }
 

@@ -21,7 +21,7 @@ public sealed class MembershipConsumptionIntegrationTests
         using var _ = tenantContext.BeginScope(TenantScope.ForTenant(tenantId));
 
         var booking = Booking.Create(tenantId, FlowOS.Modules.Booking.Domain.ValueObjects.ClientId.New(), BookingSlotId.New(), tenantSuspended: false, bookerIsSlotInstructor: false, slotStatusIsBookingOpen: true, slotStartUtc: DateTimeOffset.UtcNow.AddHours(1), nowUtc: DateTimeOffset.UtcNow);
-        booking.Confirm(remainingCapacity: 5, duplicateActiveBooking: false);
+        booking.Confirm(remainingCapacity: 5, duplicateActiveBooking: false, new DateTimeOffset(2026, 1, 12, 9, 0, 0, TimeSpan.Zero));
 
         var attendance = AttendanceRecord.Create(
             tenantId,

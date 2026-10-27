@@ -224,7 +224,7 @@ public sealed class ReleaseSeatOnOrderUnattemptedHandlerTests
             _tenant, new BookingClientId(_clientId), new BookingSlotId(_slotId),
             tenantSuspended: false, bookerIsSlotInstructor: false, slotStatusIsBookingOpen: true,
             slotStartUtc: DateTimeOffset.UtcNow.AddDays(1), nowUtc: DateTimeOffset.UtcNow);
-        booking.Confirm(remainingCapacity: 5, duplicateActiveBooking: false);
+        booking.Confirm(remainingCapacity: 5, duplicateActiveBooking: false, new DateTimeOffset(2026, 1, 12, 9, 0, 0, TimeSpan.Zero));
         return booking;
     }
 
