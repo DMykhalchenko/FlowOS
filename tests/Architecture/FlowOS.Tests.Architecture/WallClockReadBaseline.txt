@@ -581,7 +581,7 @@ tests/Component/FlowOS.Tests.Component/VenuelessBookingPageTests.cs	13
 tests/Component/FlowOS.Tests.Component/WaitlistDetailTests.cs	4
 tests/Component/FlowOS.Tests.Component/WaitlistFeedSourceTests.cs	3
 tests/Component/FlowOS.Tests.Component/WaitlistPromotedNotificationHandlerTests.cs	6
-tests/Component/FlowOS.Tests.Component/WaitlistPromotionEligibilityTests.cs	12
+tests/Component/FlowOS.Tests.Component/WaitlistPromotionEligibilityTests.cs	10
 tests/Component/FlowOS.Tests.Component/WaitlistPromotionOnCancellationHandlerTests.cs	19
 tests/Component/FlowOS.Tests.Component/WalkInAdmissionClientTests.cs	1
 tests/Component/FlowOS.Tests.Component/WalkInOwnPaymentOnSettlementHandlerTests.cs	6

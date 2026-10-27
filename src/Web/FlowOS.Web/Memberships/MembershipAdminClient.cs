@@ -6,6 +6,7 @@ using FlowOS.Modules.Memberships.Application.Queries;
 using FlowOS.Modules.Memberships.Domain.ValueObjects;
 
 using FlowOS.Modules.CRM.Application.Queries;
+using FlowOS.Web.Scheduling;
 using Microsoft.Extensions.DependencyInjection;
 
 namespace FlowOS.Web.Memberships;
@@ -26,7 +27,10 @@ public sealed record TenantMembershipView(
     Guid? ClientActorId = null,
     // #6736 — RemainingVisits is 0 by construction for an unlimited membership, not «no visits left»; a sheet or row that
     // reads it as a count needs this to tell the two apart.
-    bool IsUnlimited = false);
+    bool IsUnlimited = false,
+    // #8655 — the term is over for the studio's day. Expiry is derived from ValidUntil, never stored, so the
+    // row's Status cannot say it.
+    bool HasLapsed = false);
 
 public interface IMembershipAdminClient
 {
@@ -65,9 +69,21 @@ public sealed class MembershipAdminClient : IMembershipAdminClient
         return await run(scope.ServiceProvider.GetRequiredService<THandler>()).ConfigureAwait(false);
     }
 
-    public Task<PagedResult<MembershipDto>> GetClientMembershipsAsync(TenantId tenantId, Guid clientId, int page, int pageSize, CancellationToken cancellationToken)
-        => InScopeAsync<GetClientMembershipsQueryHandler, PagedResult<MembershipDto>>(
-            h => h.HandleAsync(new GetClientMembershipsQuery(tenantId, new MembershipClientId(clientId), PageRequest.Of(page, pageSize)), cancellationToken));
+    public async Task<PagedResult<MembershipDto>> GetClientMembershipsAsync(TenantId tenantId, Guid clientId, int page, int pageSize, CancellationToken cancellationToken)
+    {
+        await using var scope = _scopeFactory.CreateAsyncScope();
+        var sp = scope.ServiceProvider;
+
+        return await sp.GetRequiredService<GetClientMembershipsQueryHandler>().HandleAsync(
+            new GetClientMembershipsQuery(
+                tenantId, new MembershipClientId(clientId), PageRequest.Of(page, pageSize), StudioToday(sp)),
+            cancellationToken).ConfigureAwait(false);
+    }
+
+    // The studio's calendar day, not UtcNow.Date (#3066): whether a membership is past its term is a question
+    // about a day, and UTC is the wrong day for three hours every Kyiv evening.
+    private static DateOnly StudioToday(IServiceProvider sp) =>
+        DateOnly.FromDateTime(sp.GetRequiredService<StudioTime>().Today);
 
     public Task<MembershipEditDto?> GetMembershipForEditAsync(TenantId tenantId, Guid membershipId, CancellationToken cancellationToken)
         => InScopeAsync<GetMembershipForEditHandler, MembershipEditDto?>(
@@ -92,7 +108,7 @@ public sealed class MembershipAdminClient : IMembershipAdminClient
 
         var memberships = await scope.ServiceProvider
             .GetRequiredService<GetTenantMembershipsInWindowQueryHandler>()
-            .HandleAsync(new GetTenantMembershipsInWindowQuery(tenantId, from, to), cancellationToken)
+            .HandleAsync(new GetTenantMembershipsInWindowQuery(tenantId, from, to, StudioToday(scope.ServiceProvider)), cancellationToken)
             .ConfigureAwait(false);
 
         if (memberships.Count == 0) return [];
@@ -110,7 +126,7 @@ public sealed class MembershipAdminClient : IMembershipAdminClient
             .Select(m => new TenantMembershipView(
                 m.Id, m.ClientId, namesById.GetValueOrDefault(m.ClientId),
                 m.PlanName, m.Status, m.RemainingVisits, m.ValidFrom, m.ValidUntil,
-                actorIdsById.GetValueOrDefault(m.ClientId), m.IsUnlimited))
+                actorIdsById.GetValueOrDefault(m.ClientId), m.IsUnlimited, m.HasLapsed == true))
             .ToList();
     }
 

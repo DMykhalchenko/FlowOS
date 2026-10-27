@@ -11743,3 +11743,19 @@ broken one (#4788).
 - Impacted Docs: `docs/domain/bounded-contexts.md` (Leasing, `RentalTerms`), `docs/architecture/domain/leasing-and-rental-blueprint.md`.
 - Next Action: the premises wizard writes the studio's row and a hall row only for a different price (6/7); the sheet `HallRules` edits the studio's row, a hall's price is edited from the hall's card (7/7, closes #8392). The public page of the space reads the same model: one row of the space and the hall's price (#8624).
 
+
+## DEC-382
+- Title: Membership expiry is derived from `ValidUntil`; there is no Expired status and no `MembershipExpired` event (#8655)
+- Status: **Owner ruling of 2026-10-27 (team chat, 07:43), for ratification**
+- Priority: P1
+- Owner: Danylo
+- Related: #8655, #8594, #8750, #8676, #3090, INV-MEM-001, `docs/audit/memberships-audit.md` (AUD-MEMB-002, AUD-MEMB-012)
+- Context: `Membership.MarkExpired` had no production caller, so `Status` stayed Active for ever and `MembershipExpired` was never raised; promotion eligibility and the «Абонементи» cell read the stale status. Nothing outside `src/` held a sweep either (measured 2026-10-26, #8594).
+- Decision:
+  1. **The term is the single source of truth.** Every reader asks `Membership.IsValidOn(studioDate)` (usable today) or `HasLapsedOn(studioDate)` (past its term), for the studio's day; none reads `Status == Active` to mean «valid».
+  2. **Removed:** `MarkExpired`, the `Suspended → MarkExpired` transition, `Expired → Resume`, the `membership.already_expired` guards and code, and the `MembershipExpired` event.
+  3. **`MembershipStatus.Expired = 3` is removed; the numbers stay explicit** (the enum is persisted by ordinal, so 3 is never reused). Staging and prod held no row with 3 (measured 2026-10-26, #8594).
+  4. **A membership suspended or resumed after its last day** is unusable by `IsValidOn` and shown as past its term; the expiry mechanism `Resume` (#8750) relied on is this one.
+  5. INV-MEM-001 «an expired membership cannot be used» is unchanged — it now holds through the term.
+- Impacted Docs: `docs/domain/context-map.md`, `docs/domain/events.md`, `docs/domain/aggregates.md`, `docs/domain/bounded-contexts.md`, `docs/architecture/eventing.md`, `docs/architecture/module-boundaries.md`.
+- Next Action: none for this issue; a renewal reminder («term ends in N days») would be a time-based notification of its own, not an event of this aggregate.
