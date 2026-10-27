@@ -74,6 +74,8 @@ public static class PublicBookingGuestRegisterEndpoints
         UsableMembershipLookup usableMembership,
         TrialEligibilityLookup trialEligibility,
         IPhoneClaimService phoneClaims,
+        IScheduleSlotRepository slotRepo,
+        ActorSlotBooker actorBooker,
         IConfiguration configuration,
         ILoggerFactory loggerFactory,
         [Microsoft.AspNetCore.Mvc.FromForm] BookingGuestRegisterRequest request,
@@ -184,6 +186,30 @@ public static class PublicBookingGuestRegisterEndpoints
         await signInManager.SignInAsync(user, isPersistent: false);
 
         var actorId = PlatformActorId.From(user.Id);
+
+        // #7480 — a guest on a practitioner's class in this studio's hall gets the account above (it is made in this door, before any
+        // booking) and is then booked by the practitioner's route: no studio CRM client is linked, and the studio's membership, trial and
+        // price-way choices do not apply to a class the studio does not own (§9 Q3).
+        var ownedSlot = await slotRepo.FindAsync(new ScheduleSlotId(request.SlotId), slot.TenantId, cancellationToken);
+        if (ownedSlot is not null && actorBooker.CanBook(ownedSlot))
+        {
+            try
+            {
+                var bookerIsInstructor = await isSlotInstructor.HandleAsync(
+                    new IsActorSlotInstructorQuery(ownedSlot.Id, actorId), cancellationToken);
+                var actorBooking = await actorBooker.BookAsync(ownedSlot, actorId, bookerIsInstructor, cancellationToken);
+
+                await DrainOutboxAsync(ctx.RequestServices, logger, cancellationToken);
+
+                return Results.Redirect($"{BookingPageUrl(request.Slug, request.SlotId)}?booked={actorBooking.Id}");
+            }
+            catch (InvalidOperationException ex)
+            {
+                logger.LogWarning(ex, "Guest booking registration signed the visitor in but the practitioner's booking refused");
+                return Results.Redirect($"{BookingPageUrl(request.Slug, request.SlotId)}?guestError={Uri.EscapeDataString(ex.Message)}");
+            }
+        }
+
         var linkCommand = await linkedClientCommand.ForAsync(slot.TenantId, actorId, ClientOrigin.Booking, cancellationToken);
         var crmClientId = await resolveLinkedClient.HandleAsync(linkCommand, cancellationToken);
 
