@@ -176,11 +176,11 @@ The following terms are canonical within this slice. Use these names in code, te
 2. If slot has capacity: Booking is confirmed.
 3. If slot is full: a WaitlistEntry is created.
 4. When a confirmed booking is cancelled, the next Waitlist entry is promoted.
-5. Booking lifecycle closes after attendance is marked (Present or NoShow).
+5. Attendance is marked (Present or NoShow) in the Attendance context; the booking itself does not change state (`BookingStatus` has no completed value, AUD-BOOK-008).
 
-**State transitions:** `Booking: Requested -> Confirmed -> Completed` or `WaitlistEntry: (none) -> Queued -> Promoted`
+**State transitions:** `Booking: Requested -> Confirmed -> Cancelled` or `WaitlistEntry: (none) -> Queued -> Promoted`
 
-**Events emitted:** `BookingCreated`, `BookingConfirmed`, `BookingCancelled`, `WaitlistEntryCreated`, `WaitlistPromoted`, `BookingCompleted`
+**Events emitted:** `BookingCreated`, `BookingConfirmed`, `BookingCancelled`, `WaitlistEntryCreated`, `WaitlistPromoted`
 
 **Failure cases:**
 - Slot full and no waitlist policy → `booking.class_is_full`
@@ -365,7 +365,6 @@ Events in this slice with their producing context and primary consumers.
 | `BookingCancelled` | Booking | Attendance, Notifications |
 | `WaitlistEntryCreated` | Booking | Notifications |
 | `WaitlistPromoted` | Booking | Notifications |
-| `BookingCompleted` | Booking | Analytics |
 
 ### Attendance
 
@@ -417,7 +416,7 @@ Events in this slice with their producing context and primary consumers.
 
 ### Booking
 
-**Commands:** `RequestBooking`, `ConfirmBooking`, `CancelBooking`, `JoinWaitlist`, `LeaveWaitlist`, `PromoteFromWaitlist`, `CompleteBooking`
+**Commands:** `RequestBooking`, `ConfirmBooking`, `CancelBooking`, `JoinWaitlist`, `LeaveWaitlist`, `PromoteFromWaitlist`
 
 **Queries:** `GetBookingById`, `GetClientBookings`, `GetSlotBookings`, `GetClientWaitlistEntry`, `GetWaitlistPosition`, `GetWaitlistBySlot`
 
@@ -643,7 +642,7 @@ These questions are captured to prevent ambiguity from blocking implementation p
 | OQ-002 | Should `RequestBooking` check membership eligibility at request time, confirmation time, or only at attendance time in M1? | Booking, Memberships | **Assume confirmation time** — membership check happens when `ConfirmBooking` is called, not at initial request. |
 | OQ-003 | Should `Notification` be triggered directly from domain events via Wolverine handlers, or must an Outbox pattern baseline be in place before M1 notification delivery? | Notifications, Infrastructure | ~~**Assume direct Wolverine handler** for M1 baseline. Outbox durability is a follow-up in #26.~~ **ANSWERED THE OTHER WAY** (#2544 / ADR-0015): the outbox shipped and Wolverine never did. The assumption is struck rather than deleted — this table records what was assumed at M1 planning, and an open question quietly rewritten to its answer stops being evidence of anything. |
 | OQ-004 | Should M1 include `CreateMembership` as a full user-initiated command, or only support a pre-seeded/fixture membership per client for slice validation purposes? | Memberships | **Assume fixture/seed for M1 slice validation** — `CreateMembership` full flow is M2. |
-| OQ-005 | Does `BookingCompleted` require an explicit command, or is it automatically transitioned when `AttendanceMarked` is processed? | Booking, Attendance | **Assume auto-transition** — Booking context listens to `AttendanceMarked` and completes the booking lifecycle. Explicit command deferred to later review. |
+| OQ-005 | Does a booking-completion step need an explicit command, or is it automatically transitioned when `AttendanceMarked` is processed? | Booking, Attendance | ~~**Assume auto-transition** — Booking context listens to `AttendanceMarked` and completes the booking lifecycle.~~ **ANSWERED THE OTHER WAY** (AUD-BOOK-008): neither exists. `BookingStatus` has no completed value, and Booking has no completion command or event; attendance is recorded by the Attendance context alone and the booking stays `Confirmed`. Struck rather than deleted for the same reason as OQ-003. |
 
 ---
 
@@ -679,4 +678,4 @@ The following open issues are the planned implementation areas that this documen
 **Invariants covered:**
 INV-TEN-001, INV-TEN-002, INV-TEN-003, INV-CRM-002, INV-SCH-001, INV-SCH-002, INV-BKG-001, INV-BKG-002, INV-BKG-003, INV-BKG-004, INV-ATT-001, INV-ATT-002, INV-MEM-001, INV-MEM-002, INV-MEM-003, INV-NTF-001, INV-NTF-002, INV-X-001, INV-X-002, INV-X-003, INV-X-004
 
-**Events documented:** TenantCreated, TenantActivated, TenantSettingsConfigured, ClientCreated, ScheduleCreated, BookingOpened, ClassCancelled, BookingCreated, BookingConfirmed, BookingCancelled, WaitlistEntryCreated, WaitlistPromoted, BookingCompleted, AttendanceMarked, NoShowRecorded, AttendanceRemoved, VisitConsumed, MembershipActivated, MembershipExpired, NotificationRequested, NotificationSent, NotificationFailed
+**Events documented:** TenantCreated, TenantActivated, TenantSettingsConfigured, ClientCreated, ScheduleCreated, BookingOpened, ClassCancelled, BookingCreated, BookingConfirmed, BookingCancelled, WaitlistEntryCreated, WaitlistPromoted, AttendanceMarked, NoShowRecorded, AttendanceRemoved, VisitConsumed, MembershipActivated, MembershipExpired, NotificationRequested, NotificationSent, NotificationFailed
