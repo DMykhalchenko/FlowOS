@@ -1,39 +1,46 @@
 /* SPDX-License-Identifier: Apache-2.0 */
-/* «Акаунт» (#7655, board W29-03) — one column of line rows under a header; every row is a 44px link or control. */
+/* «Акаунт» by the boards Profile / NavProfile (#8764): a header, then one column of 50px rows — label, chevron, a flat .13 line under each. */
 
 .acc-shell {
     max-width: 640px;
     margin: 0 auto;
-    padding: 20px 16px calc(var(--space-4) + var(--dock-h));
+    padding: 18px 16px calc(var(--space-4) + var(--dock-h));
 }
 
 .acc-head {
     display: flex;
     align-items: center;
     gap: 14px;
-    margin-bottom: 18px;
+}
+
+.acc-who {
+    flex: 1 1 0;
+    min-width: 0;
 }
 
 .acc-title {
     margin: 0;
-    font-size: 1.25rem;
-    font-weight: 500;
+    font: 600 24px/1.1 var(--display);
     color: var(--sumi);
+    overflow-wrap: anywhere;
 }
 
-.acc-name {
-    margin: 2px 0 0;
-    font-size: 1rem;
-    color: var(--sumi-2);
+.acc-public {
+    display: inline-flex;
+    align-items: center;
+    min-height: 32px;
+    font-size: 13px;
+    font-weight: 600;
+    color: var(--take-ink);
+    text-decoration: none;
 }
 
 .acc-section {
-    margin: 22px 0 4px;
-    font-size: .8125rem;
-    font-weight: 500;
-    letter-spacing: .04em;
+    margin: 22px 0 2px;
+    font: 700 11px/1 var(--sans);
+    letter-spacing: .12em;
     text-transform: uppercase;
-    color: var(--sumi-3);
+    color: var(--sumi-2);
 }
 
 .acc-group {
@@ -44,23 +51,29 @@
 .acc-row {
     display: flex;
     align-items: center;
-    gap: 12px;
-    min-height: 48px;
-    padding: 10px 0;
+    gap: 10px;
+    min-height: 50px;
     width: 100%;
+    padding: 0;
     background: none;
-    border: none;
-    border-top: 1px solid var(--line);
+    border: 0;
+    border-bottom: 1px solid color-mix(in srgb, var(--sumi) 13%, transparent);
     font-family: inherit;
-    font-size: 1rem;
+    font-size: 16px;
     color: var(--sumi);
     text-align: left;
     text-decoration: none;
     cursor: pointer;
 }
 
-.acc-group > .acc-row:first-child {
-    border-top: none;
+.acc-k {
+    flex: 1 1 0;
+    min-width: 0;
+}
+
+.acc-row ::deep svg {
+    flex-shrink: 0;
+    color: var(--sumi-2);
 }
 
 @media (hover: hover) {
@@ -73,10 +86,18 @@
     background: var(--state-press);
 }
 
-.acc-signout {
-    margin: 22px 0 0;
+.acc-row:focus-visible,
+.acc-public:focus-visible {
+    outline: var(--focus-ring);
+    outline-offset: var(--focus-ring-inset);
 }
 
-.acc-signout .acc-row {
-    border-top: 1px solid var(--line);
+/* «Вийти»: the last row, no icon and no line, in the warm rose ink. */
+.acc-signout {
+    margin: 0;
+}
+
+.acc-row--out {
+    border-bottom: 0;
+    color: var(--rose-ink);
 }

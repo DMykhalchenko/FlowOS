@@ -408,7 +408,10 @@
                             var item = (PractitionerFeedItemDto)rows[i];
                             @if (DayLabel(rows, i) is { } day)
                             {
-                                <div class="fd-day" role="separator" aria-label="@day">@day</div>
+                                var (dayWord, dayDate) = DayParts(rows, i);
+                                <div class="fd-day" role="separator" aria-label="@($"{dayWord}, {dayDate}")">
+                                    <span class="fd-day-word">@dayWord</span><span class="fd-day-date">@dayDate</span>
+                                </div>
                             }
                             <div class="fd-item" role="listitem">
                                 <FlowCard Item="@item" OnOpen="@(() => OpenPractitioner(item))" BeltManaged="true" HideEyebrow="@HideEyebrow" HideStudio="@ClassRowHideStudio" />
@@ -445,7 +448,10 @@
                             var item = rows[i];
                             @if (DayLabel(rows, i) is { } day)
                             {
-                                <div class="fd-day" role="separator" aria-label="@day">@day</div>
+                                var (dayWord, dayDate) = DayParts(rows, i);
+                                <div class="fd-day" role="separator" aria-label="@($"{dayWord}, {dayDate}")">
+                                    <span class="fd-day-word">@dayWord</span><span class="fd-day-date">@dayDate</span>
+                                </div>
                             }
                             <div class="fd-item" role="listitem">
                                 @if (item is PractitionerFeedItemDto person)
@@ -480,7 +486,10 @@
                         var item = (FeedEventItemDto)rows[i];
                         @if (DayLabel(rows, i) is { } day)
                         {
-                            <div class="fd-day" role="separator" aria-label="@day">@day</div>
+                            var (dayWord, dayDate) = DayParts(rows, i);
+                            <div class="fd-day" role="separator" aria-label="@($"{dayWord}, {dayDate}")">
+                                <span class="fd-day-word">@dayWord</span><span class="fd-day-date">@dayDate</span>
+                            </div>
                         }
                         <div class="fd-item" role="listitem" data-fd-now="@(item.SlotId == _nowItemId ? "true" : null)">
                             <FlowCard Item="@item" OnOpen="@(() => OpenSpace(item))" BeltManaged="true" HideEyebrow="@HideEyebrow" HideStudio="@ClassRowHideStudio" />
@@ -563,7 +572,10 @@
                                 var item = rows[i];
                                 @if (DayLabel(rows, i) is { } day)
                                 {
-                                    <div class="fd-day" role="separator" aria-label="@day">@day</div>
+                                    var (dayWord, dayDate) = DayParts(rows, i);
+                                    <div class="fd-day" role="separator" aria-label="@($"{dayWord}, {dayDate}")">
+                                        <span class="fd-day-word">@dayWord</span><span class="fd-day-date">@dayDate</span>
+                                    </div>
                                 }
                                 <div class="fd-item" role="listitem" data-fd-now="@(item.Id == _nowItemId ? "true" : null)">
                                     @if (item is DebtFeedItem debt)
@@ -627,7 +639,10 @@
                             var item = (AchievementFeedItem)rows[i];
                             @if (DayLabel(rows, i) is { } day)
                             {
-                                <div class="fd-day" role="separator" aria-label="@day">@day</div>
+                                var (dayWord, dayDate) = DayParts(rows, i);
+                                <div class="fd-day" role="separator" aria-label="@($"{dayWord}, {dayDate}")">
+                                    <span class="fd-day-word">@dayWord</span><span class="fd-day-date">@dayDate</span>
+                                </div>
                             }
                             <div class="fd-item" role="listitem" data-fd-now="@(item.Achievement.AchievementId == _nowItemId ? "true" : null)">
                                 <FlowCard Item="@item" BeltManaged="true" HideEyebrow="@HideEyebrow" HideStudio="@ClassRowHideStudio" />
@@ -688,7 +703,10 @@
                             var item = rows[i];
                             @if (DayLabel(rows, i) is { } day)
                             {
-                                <div class="fd-day" role="separator" aria-label="@day">@day</div>
+                                var (dayWord, dayDate) = DayParts(rows, i);
+                                <div class="fd-day" role="separator" aria-label="@($"{dayWord}, {dayDate}")">
+                                    <span class="fd-day-word">@dayWord</span><span class="fd-day-date">@dayDate</span>
+                                </div>
                             }
                             <div class="fd-item" role="listitem">
                                 <FlowCard Item="@item" BeltManaged="true" HideEyebrow="@HideEyebrow" HideStudio="@ClassRowHideStudio" />
@@ -734,7 +752,10 @@
                             var item = (EnrollmentFeedItem)rows[i];
                             @if (DayLabel(rows, i) is { } day)
                             {
-                                <div class="fd-day" role="separator" aria-label="@day">@day</div>
+                                var (dayWord, dayDate) = DayParts(rows, i);
+                                <div class="fd-day" role="separator" aria-label="@($"{dayWord}, {dayDate}")">
+                                    <span class="fd-day-word">@dayWord</span><span class="fd-day-date">@dayDate</span>
+                                </div>
                             }
                             <div class="fd-item" role="listitem" data-fd-now="@(item.Summary.EnrollmentId == _nowItemId ? "true" : null)">
                                 <FlowCard Item="@item" OnOpen="@(() => OpenEnrollment(item))" BeltManaged="true" HideEyebrow="@HideEyebrow" HideStudio="@ClassRowHideStudio" />
@@ -779,7 +800,10 @@
                                 var item = (WaitlistFeedItem)rows[i];
                                 @if (DayLabel(rows, i) is { } day)
                                 {
-                                    <div class="fd-day" role="separator" aria-label="@day">@day</div>
+                                    var (dayWord, dayDate) = DayParts(rows, i);
+                                    <div class="fd-day" role="separator" aria-label="@($"{dayWord}, {dayDate}")">
+                                        <span class="fd-day-word">@dayWord</span><span class="fd-day-date">@dayDate</span>
+                                    </div>
                                 }
                                 <div class="fd-item" role="listitem" data-fd-now="@(item.Entry.EntryId == _nowItemId ? "true" : null)">
                                     <FlowCard Item="@item" OnOpen="@(() => OpenWaitlistEntry(item))" BeltManaged="true" HideEyebrow="@HideEyebrow" HideStudio="@ClassRowHideStudio" />
@@ -826,7 +850,10 @@
                                 var item = (OrderFeedItem)rows[i];
                                 @if (DayLabel(rows, i) is { } day)
                                 {
-                                    <div class="fd-day" role="separator" aria-label="@day">@day</div>
+                                    var (dayWord, dayDate) = DayParts(rows, i);
+                                    <div class="fd-day" role="separator" aria-label="@($"{dayWord}, {dayDate}")">
+                                        <span class="fd-day-word">@dayWord</span><span class="fd-day-date">@dayDate</span>
+                                    </div>
                                 }
                                 <div class="fd-item" role="listitem" data-fd-now="@(item.Order.OrderId == _nowItemId ? "true" : null)">
                                     <FlowCard Item="@item" OnOpen="@(() => OpenOrder(item))" BeltManaged="true" HideEyebrow="@HideEyebrow" HideStudio="@ClassRowHideStudio" />
@@ -873,7 +900,10 @@
                                 var item = (MembershipFeedItem)rows[i];
                                 @if (DayLabel(rows, i) is { } day)
                                 {
-                                    <div class="fd-day" role="separator" aria-label="@day">@day</div>
+                                    var (dayWord, dayDate) = DayParts(rows, i);
+                                    <div class="fd-day" role="separator" aria-label="@($"{dayWord}, {dayDate}")">
+                                        <span class="fd-day-word">@dayWord</span><span class="fd-day-date">@dayDate</span>
+                                    </div>
                                 }
                                 <div class="fd-item" role="listitem" data-fd-now="@(item.Membership.MembershipId == _nowItemId ? "true" : null)">
                                     <FlowCard Item="@item" OnOpen="@(() => OpenMembership(item))" BeltManaged="true" HideEyebrow="@HideEyebrow" HideStudio="@ClassRowHideStudio" />
@@ -930,7 +960,10 @@
                                 var item = (SlotFeedItem)rows[i];
                                 @if (DayLabel(rows, i) is { } day)
                                 {
-                                    <div class="fd-day" role="separator" aria-label="@day">@day</div>
+                                    var (dayWord, dayDate) = DayParts(rows, i);
+                                    <div class="fd-day" role="separator" aria-label="@($"{dayWord}, {dayDate}")">
+                                        <span class="fd-day-word">@dayWord</span><span class="fd-day-date">@dayDate</span>
+                                    </div>
                                 }
                                 <div class="fd-item" role="listitem" data-fd-now="@(item.Slot.Id == _nowItemId ? "true" : null)">
                                     <FlowCard Item="@item" OnOpen="@(() => OpenSlot(item))" BeltManaged="true" HideEyebrow="@HideEyebrow" HideStudio="@ClassRowHideStudio" ClassAlert="@ClassAlertFor(item)" ClassAlertKind="@ClassAlertKindFor(item)" />
@@ -981,7 +1014,10 @@
                                 var item = (BookingFeedItem)rows[i];
                                 @if (DayLabel(rows, i) is { } day)
                                 {
-                                    <div class="fd-day" role="separator" aria-label="@day">@day</div>
+                                    var (dayWord, dayDate) = DayParts(rows, i);
+                                    <div class="fd-day" role="separator" aria-label="@($"{dayWord}, {dayDate}")">
+                                        <span class="fd-day-word">@dayWord</span><span class="fd-day-date">@dayDate</span>
+                                    </div>
                                 }
                                 <div class="fd-item" role="listitem" data-fd-now="@(item.Booking.BookingId == _nowItemId ? "true" : null)">
                                     <FlowCard Item="@item" OnOpen="@(() => OpenBooking(item))" BeltManaged="true" HideEyebrow="@HideEyebrow" HideStudio="@ClassRowHideStudio" />
@@ -1074,7 +1110,10 @@
                                 var item = (HostLeaseFeedItem)rows[i];
                                 @if (DayLabel(rows, i) is { } day)
                                 {
-                                    <div class="fd-day" role="separator" aria-label="@day">@day</div>
+                                    var (dayWord, dayDate) = DayParts(rows, i);
+                                    <div class="fd-day" role="separator" aria-label="@($"{dayWord}, {dayDate}")">
+                                        <span class="fd-day-word">@dayWord</span><span class="fd-day-date">@dayDate</span>
+                                    </div>
                                 }
                                 <div class="fd-item" role="listitem" data-fd-now="@(item.Lease.Id == _nowItemId ? "true" : null)">
                                     <FlowCard Item="@item" OnOpen="@(() => OpenHostLease(item))" BeltManaged="true" HideEyebrow="@HideEyebrow" HideStudio="@ClassRowHideStudio" />
@@ -1168,7 +1207,10 @@
                                 var item = (SessionInterestFeedItem)rows[i];
                                 @if (DayLabel(rows, i) is { } day)
                                 {
-                                    <div class="fd-day" role="separator" aria-label="@day">@day</div>
+                                    var (dayWord, dayDate) = DayParts(rows, i);
+                                    <div class="fd-day" role="separator" aria-label="@($"{dayWord}, {dayDate}")">
+                                        <span class="fd-day-word">@dayWord</span><span class="fd-day-date">@dayDate</span>
+                                    </div>
                                 }
                                 <div class="fd-item" role="listitem" data-fd-now="@(item.Request.Id == _nowItemId ? "true" : null)">
                                     <FlowCard Item="@item" OnOpen="@(() => OpenSessionInterest(item))" BeltManaged="true" HideEyebrow="@HideEyebrow" HideStudio="@ClassRowHideStudio" />
@@ -1322,7 +1364,10 @@
                         }
                         @if (DayLabel(rows, i) is { } day)
                         {
-                            <div class="fd-day" role="separator" aria-label="@day">@day</div>
+                            var (dayWord, dayDate) = DayParts(rows, i);
+                            <div class="fd-day" role="separator" aria-label="@($"{dayWord}, {dayDate}")">
+                                <span class="fd-day-word">@dayWord</span><span class="fd-day-date">@dayDate</span>
+                            </div>
                         }
                         <div class="fd-item" data-fd-now="@(item.Id == _nowItemId ? "true" : null)">
                             <FlowCard Item="@item" OnOpen="@(() => OpenItem(item))" BeltManaged="true" HideEyebrow="@HideEyebrow" HideStudio="@ClassRowHideStudio"
@@ -3130,6 +3175,11 @@
     private IReadOnlyList<IEventFeedItem>? _dayLabelRows;
     private List<IFeedItem> _dayLabelFeed = [];
     private bool _dayLabelSpans;
+
+    // The divider's two halves (word left, date right). Asked only after DayLabel marked the row, which is
+    // what fills _dayLabelFeed.
+    private (string Word, string Date) DayParts(IReadOnlyList<IEventFeedItem> rows, int i)
+        => FeedDayMarkerRule.DayParts(_dayLabelFeed, i, StudioTime, Localizer["Feed.DayToday"], Localizer["Feed.DayTomorrow"]);
 
     private string? DayLabel(IReadOnlyList<IEventFeedItem> rows, int i)
     {

@@ -1401,6 +1401,21 @@
   <data name="AppearanceSettings.Theme" xml:space="preserve">
     <value>Тема</value>
   </data>
+  <data name="AppearanceSettings.ThemeSystem" xml:space="preserve">
+    <value>Як у системі</value>
+  </data>
+  <data name="AppearanceSettings.ThemeLight" xml:space="preserve">
+    <value>Світла</value>
+  </data>
+  <data name="AppearanceSettings.ThemeDark" xml:space="preserve">
+    <value>Темна</value>
+  </data>
+  <data name="AppearanceSettings.Languageuk" xml:space="preserve">
+    <value>Українська</value>
+  </data>
+  <data name="AppearanceSettings.Languageen" xml:space="preserve">
+    <value>English</value>
+  </data>
   <data name="AppearanceSettings.Language" xml:space="preserve">
     <value>Мова</value>
   </data>
@@ -1418,6 +1433,12 @@
   </data>
   <data name="Feed.NoContext" xml:space="preserve">
     <value>Не вдалося завантажити стрічку. Будь ласка, увійдіть знову.</value>
+  </data>
+  <data name="Feed.DayToday" xml:space="preserve">
+    <value>Сьогодні</value>
+  </data>
+  <data name="Feed.DayTomorrow" xml:space="preserve">
+    <value>Завтра</value>
   </data>
   <data name="Feed.Empty" xml:space="preserve">
     <value>Ваша стрічка ще порожня.</value>

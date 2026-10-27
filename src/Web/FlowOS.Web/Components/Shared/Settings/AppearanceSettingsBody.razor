@@ -9,16 +9,42 @@
 @implements IAsyncDisposable
 @inject IStringLocalizer<PublicResource> Localizer
 @inject IJSRuntime JS
+@inject NavigationManager Nav
 
 <div class="apr-rows">
-    <div class="apr-row">
-        <span class="k">@Localizer["AppearanceSettings.Theme"]</span>
-        <FlowThemeSwitch />
-    </div>
-    <div class="apr-row">
-        <span class="k">@Localizer["AppearanceSettings.Language"]</span>
-        <FlowLanguageSwitcher />
-    </div>
+    @if (Segmented)
+    {
+        @* The boards Profile / NavProfile (#8764): theme and language are rows of segments, every choice visible, the chosen one underlined. *@
+        <div class="apr-seg-label">@Localizer["AppearanceSettings.Theme"]</div>
+        <div class="apr-seg" role="radiogroup" aria-label="@Localizer["AppearanceSettings.Theme"]">
+            @foreach (var mode in ThemeModes)
+            {
+                var value = mode;
+                <button type="button" class="apr-seg-item" role="radio" aria-checked="@(_themeMode == value ? "true" : "false")"
+                        name="theme-@value" @onclick="() => SetThemeAsync(value)">@Localizer[$"AppearanceSettings.Theme{ThemeLabelKey(value)}"]</button>
+            }
+        </div>
+        <div class="apr-seg-label">@Localizer["AppearanceSettings.Language"]</div>
+        <form method="post" action="/culture/set" class="apr-seg" role="radiogroup" aria-label="@Localizer["AppearanceSettings.Language"]">
+            <input type="hidden" name="returnUrl" value="@ReturnUrl" />
+            @foreach (var lang in Cultures)
+            {
+                <button type="submit" class="apr-seg-item" role="radio" name="culture" value="@lang"
+                        aria-checked="@(lang == CurrentCulture ? "true" : "false")">@Localizer[$"AppearanceSettings.Language{lang}"]</button>
+            }
+        </form>
+    }
+    else
+    {
+        <div class="apr-row">
+            <span class="k">@Localizer["AppearanceSettings.Theme"]</span>
+            <FlowThemeSwitch />
+        </div>
+        <div class="apr-row">
+            <span class="k">@Localizer["AppearanceSettings.Language"]</span>
+            <FlowLanguageSwitcher />
+        </div>
+    }
     <div class="apr-row">
         <span class="k">@Localizer["AppearanceSettings.CalendarText"]</span>
         <button type="button"
@@ -34,14 +60,39 @@
 </div>
 
 @code {
+    /// <summary>Theme and language as rows of segments (the boards Profile / NavProfile) instead of the one-button switchers the Settings tree keeps.</summary>
+    [Parameter] public bool Segmented { get; set; }
+
+    private static readonly string[] ThemeModes = ["system", "light", "dark"];
+    private static readonly string[] Cultures = ["uk", "en"];
+
     private IJSObjectReference? _prefs;
     private bool _calendarText;
+    private string? _themeMode;
+
+    private static string CurrentCulture => System.Globalization.CultureInfo.CurrentUICulture.TwoLetterISOLanguageName;
+
+    private string ReturnUrl => "/" + Nav.ToBaseRelativePath(Nav.Uri);
+
+    private static string ThemeLabelKey(string mode) => mode switch { "light" => "Light", "dark" => "Dark", _ => "System" };
+
+    private async Task SetThemeAsync(string mode)
+    {
+        _themeMode = mode;
+        await JS.InvokeVoidAsync("flowosTheme.setMode", mode);
+    }
 
     protected override async Task OnAfterRenderAsync(bool firstRender)
     {
         if (!firstRender) return;
         try
         {
+            if (Segmented)
+            {
+                _themeMode = await JS.InvokeAsync<string>("flowosTheme.getMode");
+                StateHasChanged();
+            }
+
             _prefs = await JS.InvokeAsync<IJSObjectReference>(
                 "import", $"./js/calendar-prefs.js?v={FlowOS.Web.AssetVersion.Current}");
             if (await _prefs.InvokeAsync<bool>("getText"))

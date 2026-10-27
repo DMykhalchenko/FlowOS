@@ -1404,6 +1404,21 @@ If you didn't create this account, you can ignore this message.</value>
   <data name="AppearanceSettings.Theme" xml:space="preserve">
     <value>Theme</value>
   </data>
+  <data name="AppearanceSettings.ThemeSystem" xml:space="preserve">
+    <value>Follow system</value>
+  </data>
+  <data name="AppearanceSettings.ThemeLight" xml:space="preserve">
+    <value>Light</value>
+  </data>
+  <data name="AppearanceSettings.ThemeDark" xml:space="preserve">
+    <value>Dark</value>
+  </data>
+  <data name="AppearanceSettings.Languageuk" xml:space="preserve">
+    <value>Ukrainian</value>
+  </data>
+  <data name="AppearanceSettings.Languageen" xml:space="preserve">
+    <value>English</value>
+  </data>
   <data name="AppearanceSettings.Language" xml:space="preserve">
     <value>Language</value>
   </data>
@@ -1418,6 +1433,12 @@ If you didn't create this account, you can ignore this message.</value>
   </data>
   <data name="Feed.NoContext" xml:space="preserve">
     <value>Could not load feed. Please sign in again.</value>
+  </data>
+  <data name="Feed.DayToday" xml:space="preserve">
+    <value>Today</value>
+  </data>
+  <data name="Feed.DayTomorrow" xml:space="preserve">
+    <value>Tomorrow</value>
   </data>
   <data name="Feed.Empty" xml:space="preserve">
     <value>Nothing in your feed yet.</value>
