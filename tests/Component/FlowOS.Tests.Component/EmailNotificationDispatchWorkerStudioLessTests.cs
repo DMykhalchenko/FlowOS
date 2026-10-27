@@ -1,4 +1,5 @@
 // SPDX-License-Identifier: Apache-2.0
+using FlowOS.BuildingBlocks.Application.Errors;
 using FlowOS.BuildingBlocks.Domain.Tenancy;
 using FlowOS.Modules.Notifications.Application;
 using FlowOS.Modules.Notifications.Application.Commands;
@@ -61,7 +62,7 @@ public sealed class EmailNotificationDispatchWorkerStudioLessTests
             channelConfigured: true, duplicateRequest: false, parameters: parameters);
     }
 
-    private static async Task<(bool Delivered, int Sent, EmailMessage? Message)> RunAsync(NotificationRequest notification)
+    private static ServiceProvider ServicesFor(NotificationRequest notification)
     {
         var repository = Substitute.For<INotificationRepository>();
         repository.FindAsync(notification.Id, Arg.Any<TenantId?>(), Arg.Any<CancellationToken>()).Returns(notification);
@@ -79,6 +80,12 @@ public sealed class EmailNotificationDispatchWorkerStudioLessTests
             .AddSingleton(letters)
             .AddSingleton(Options.Create(new EmailOptions()))
             .BuildServiceProvider();
+        return services;
+    }
+
+    private static async Task<(bool Delivered, int Sent, EmailMessage? Message)> RunAsync(NotificationRequest notification)
+    {
+        var services = ServicesFor(notification);
         var sender = new OkSender();
 
         var delivered = await EmailNotificationDispatchWorker.ProcessOneAsync(
@@ -133,5 +140,87 @@ public sealed class EmailNotificationDispatchWorkerStudioLessTests
         var (_, _, message) = await RunAsync(ARequest(tenant: null, StudioLessSender.Parameters(null)));
 
         Assert.Equal("Ваш викладач через FlowOS", message!.FromName);
+    }
+
+    // AUD-NOTI-019 (#8691) — a sender exception that no branch maps used to escape to the tick-level catch, so the row stayed Requested and RetryCount
+    // (which only MarkFailed advances) never moved. The theory: an HttpRequestException is recorded as a failure with a fixed code at every attempt, and
+    // the attempt that reaches the ceiling says there is no further one. Control: ARequestWithNoStudio_IsSentAndMarkedSent above delivers, so a pass here is not a worker that
+    // fails everything.
+    private sealed class FixedClock(DateTimeOffset now) : TimeProvider
+    {
+        public override DateTimeOffset GetUtcNow() => now;
+    }
+
+    private sealed class ThrowingSender(Exception exception) : IEmailSender
+    {
+        public bool IsConfigured => true;
+
+        public Task<bool> SendAsync(EmailMessage message, CancellationToken cancellationToken) => throw exception;
+    }
+
+    private static readonly DateTimeOffset Instant = new(2026, 10, 27, 9, 30, 0, TimeSpan.Zero);
+
+    [Fact]
+    public async Task AnUnmappedSenderException_IsMarkedFailedWithAFixedCode_AndRetryCountReachesTheCeiling()
+    {
+        var notification = ARequest(TenantId.New());
+        var services = ServicesFor(notification);
+        var sender = new ThrowingSender(new HttpRequestException("No connection could be made because the target machine actively refused it (smtp.example:25)"));
+
+        for (var attempt = 1; attempt <= EmailDeliveryRetry.MaxAttempts; attempt++)
+        {
+            var delivered = await EmailNotificationDispatchWorker.ProcessOneAsync(
+                notification, services, sender, NullLogger.Instance, CancellationToken.None, new FixedClock(Instant));
+
+            Assert.False(delivered);
+            Assert.Equal(NotificationDeliveryStatus.Failed, notification.Status);
+            Assert.Equal(attempt, notification.RetryCount);
+            Assert.Equal(DomainErrorCodes.Notification.DeliveryFailed, notification.FailureCode);
+            Assert.Equal(attempt < EmailDeliveryRetry.MaxAttempts, notification.WillRetry);
+            Assert.Equal(Instant, notification.FailedAtUtc);
+        }
+    }
+
+    [Fact]
+    public async Task ADomainKeyFromTheSender_IsRecordedAsItIs_AndIsNotRetried()
+    {
+        var notification = ARequest(TenantId.New());
+
+        await EmailNotificationDispatchWorker.ProcessOneAsync(
+            notification, ServicesFor(notification),
+            new ThrowingSender(new InvalidOperationException("notification.email_mailbox_rejected")),
+            NullLogger.Instance, CancellationToken.None, new FixedClock(Instant));
+
+        Assert.Equal(NotificationDeliveryStatus.Failed, notification.Status);
+        Assert.Equal("notification.email_mailbox_rejected", notification.FailureCode);
+        Assert.False(notification.WillRetry);
+    }
+
+    [Fact]
+    public async Task AnInvalidOperationWhoseMessageIsFreeText_IsNotStoredAsTheFailureCode_AndIsRetriedUnderTheCeiling()
+    {
+        var notification = ARequest(TenantId.New());
+
+        await EmailNotificationDispatchWorker.ProcessOneAsync(
+            notification, ServicesFor(notification),
+            new ThrowingSender(new InvalidOperationException(new string('x', 400) + ". The SMTP client is busy.")),
+            NullLogger.Instance, CancellationToken.None, new FixedClock(Instant));
+
+        Assert.Equal(DomainErrorCodes.Notification.DeliveryFailed, notification.FailureCode);
+        Assert.True(notification.WillRetry);
+    }
+
+    [Fact]
+    public async Task ACancelledSend_PropagatesAndIsNotRecordedAsAFailure()
+    {
+        var notification = ARequest(TenantId.New());
+        using var cts = new CancellationTokenSource();
+        await cts.CancelAsync();
+
+        await Assert.ThrowsAsync<OperationCanceledException>(() => EmailNotificationDispatchWorker.ProcessOneAsync(
+            notification, ServicesFor(notification), new ThrowingSender(new OperationCanceledException(cts.Token)),
+            NullLogger.Instance, cts.Token, new FixedClock(Instant)));
+
+        Assert.Equal(0, notification.RetryCount);
     }
 }

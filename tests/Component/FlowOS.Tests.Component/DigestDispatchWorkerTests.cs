@@ -1,3 +1,4 @@
+using FlowOS.BuildingBlocks.Application.Errors;
 using FlowOS.BuildingBlocks.Domain.Tenancy;
 using FlowOS.Modules.Notifications.Application;
 using FlowOS.Modules.Notifications.Application.Commands;
@@ -129,6 +130,47 @@ public sealed class DigestDispatchWorkerTests
         Assert.False(item.WillRetry);
     }
 
+    // AUD-NOTI-019 (#8691) — #4133 closed this hole for the InvalidOperationException the sender throws on purpose; anything else (an
+    // HttpRequestException, a timeout) still escaped before either mark ran. Control: TransientSendFailure_MarksEveryItemRetryable shows a
+    // failure is recorded at all, and the permanent-failure theory above shows a domain key keeps its own code.
+    private sealed class FixedClock(DateTimeOffset now) : TimeProvider
+    {
+        public override DateTimeOffset GetUtcNow() => now;
+    }
+
+    [Fact]
+    public async Task UnmappedSendException_MarksEveryItemFailedWithAFixedCode_AndRetryCountReachesTheCeiling()
+    {
+        var tenant = TenantId.New();
+        var items = new[] { Digest(tenant, "booking.confirmed"), Digest(tenant, "collaboration.invited") };
+        var instant = new DateTimeOffset(2026, 10, 27, 9, 30, 0, TimeSpan.Zero);
+
+        for (var attempt = 1; attempt <= EmailDeliveryRetry.MaxAttempts; attempt++)
+        {
+            await RunAsync(items, new ThrowingSender(new HttpRequestException("smtp unreachable")), clock: new FixedClock(instant));
+
+            Assert.All(items, n =>
+            {
+                Assert.Equal(NotificationDeliveryStatus.Failed, n.Status);
+                Assert.Equal(attempt, n.RetryCount);
+                Assert.Equal(DomainErrorCodes.Notification.DeliveryFailed, n.FailureCode);
+                Assert.Equal(attempt < EmailDeliveryRetry.MaxAttempts, n.WillRetry);
+                Assert.Equal(instant, n.FailedAtUtc);
+            });
+        }
+    }
+
+    [Fact]
+    public async Task AnInvalidOperationWhoseMessageIsFreeText_IsNotStoredAsTheFailureCode()
+    {
+        var items = new[] { Digest(TenantId.New(), "booking.confirmed") };
+
+        await RunAsync(items, new ThrowingSender("Sequence contains no elements"));
+
+        Assert.Equal(DomainErrorCodes.Notification.DeliveryFailed, items[0].FailureCode);
+        Assert.True(items[0].WillRetry);
+    }
+
     [Fact]
     public async Task SuccessfulSend_MarksEveryItemSent()
     {
@@ -161,7 +203,7 @@ public sealed class DigestDispatchWorkerTests
     }
 
     private static async Task RunAsync(
-        IReadOnlyList<NotificationRequest> items, IEmailSender sender, string? address = "someone@example.com")
+        IReadOnlyList<NotificationRequest> items, IEmailSender sender, string? address = "someone@example.com", TimeProvider? clock = null)
     {
         var repository = new FakeNotificationRepository(items);
 
@@ -171,7 +213,8 @@ public sealed class DigestDispatchWorkerTests
             new MarkNotificationFailedHandler(repository),
             new MarkNotificationUndeliverableHandler(repository),
             NullLogger.Instance,
-            CancellationToken.None);
+            CancellationToken.None,
+            clock);
     }
 
     private static NotificationRequest Digest(TenantId? tenant, string templateKey) =>
@@ -198,11 +241,12 @@ public sealed class DigestDispatchWorkerTests
         public Task<bool> SendAsync(EmailMessage message, CancellationToken cancellationToken) => Task.FromResult(ok);
     }
 
-    private sealed class ThrowingSender(string reason) : IEmailSender
+    private sealed class ThrowingSender(Exception exception) : IEmailSender
     {
+        public ThrowingSender(string reason) : this(new InvalidOperationException(reason)) { }
+
         public bool IsConfigured => true;
-        public Task<bool> SendAsync(EmailMessage message, CancellationToken cancellationToken) =>
-            throw new InvalidOperationException(reason);
+        public Task<bool> SendAsync(EmailMessage message, CancellationToken cancellationToken) => throw exception;
     }
 
     // Only FindAsync and SaveChangesAsync are reached by the two mark-handlers; the rest of the interface

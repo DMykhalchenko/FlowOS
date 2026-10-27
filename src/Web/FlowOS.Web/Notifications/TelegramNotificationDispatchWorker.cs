@@ -98,8 +98,10 @@ internal sealed class TelegramNotificationDispatchWorker : PeriodicWorker
         MarkNotificationFailedHandler markFailed,
         MarkNotificationUndeliverableHandler markUndeliverable,
         ILogger logger,
-        CancellationToken cancellationToken)
+        CancellationToken cancellationToken,
+        TimeProvider? clock = null)
     {
+        var now = (clock ?? TimeProvider.System).GetUtcNow();
         var attemptKey = $"{notification.Id}:{notification.RetryCount + 1}";
         var willRetryOnPermanentFailure = notification.RetryCount + 1 < MaxRetryCount;
 
@@ -114,7 +116,7 @@ internal sealed class TelegramNotificationDispatchWorker : PeriodicWorker
                 notification.Id, DomainErrorCodes.Notification.RecipientNotResolved);
             await markFailed.HandleAsync(new MarkNotificationFailedCommand(
                 notification.Id, notification.TenantIdOrNull, attemptKey,
-                DomainErrorCodes.Notification.RecipientNotResolved, DateTimeOffset.UtcNow, willRetryOnPermanentFailure),
+                DomainErrorCodes.Notification.RecipientNotResolved, now, willRetryOnPermanentFailure),
                 cancellationToken);
             return false;
         }
@@ -136,20 +138,37 @@ internal sealed class TelegramNotificationDispatchWorker : PeriodicWorker
                 notification.Id, DomainErrorCodes.Notification.RecipientHasNoAddress);
             await markUndeliverable.HandleAsync(new MarkNotificationUndeliverableCommand(
                 notification.Id, notification.TenantIdOrNull, attemptKey,
-                DomainErrorCodes.Notification.RecipientHasNoAddress, DateTimeOffset.UtcNow),
+                DomainErrorCodes.Notification.RecipientHasNoAddress, now),
                 cancellationToken);
             return false;
         }
 
-        var result = await sender.SendAsync(
-            notification.TenantId, chatId, notification.TemplateKey, binding.LanguageCode, cancellationToken,
-            notification.Parameters);
+        TelegramSendResult result;
+        try
+        {
+            result = await sender.SendAsync(
+                notification.TenantId, chatId, notification.TemplateKey, binding.LanguageCode, cancellationToken,
+                notification.Parameters);
+        }
+        catch (Exception ex) when (!cancellationToken.IsCancellationRequested)
+        {
+            // AUD-NOTI-019 — only MarkFailed advances RetryCount; an exception left to reach the tick-level catch would
+            // re-select this row every cycle with no ceiling.
+            logger.LogWarning(ex,
+                "Telegram notification {NotificationId} failed: {FailureCode} (willRetry={WillRetry})",
+                notification.Id, DomainErrorCodes.Notification.DeliveryFailed, willRetryOnPermanentFailure);
+            await markFailed.HandleAsync(new MarkNotificationFailedCommand(
+                notification.Id, notification.TenantIdOrNull, attemptKey,
+                DomainErrorCodes.Notification.DeliveryFailed, now, willRetryOnPermanentFailure),
+                cancellationToken);
+            return false;
+        }
 
         if (result.Success)
         {
             await markSent.HandleAsync(new MarkNotificationSentCommand(
                 notification.Id, notification.TenantIdOrNull, attemptKey,
-                result.ProviderMessageId ?? notification.Id.ToString(), DateTimeOffset.UtcNow),
+                result.ProviderMessageId ?? notification.Id.ToString(), now),
                 cancellationToken);
             return true;
         }
@@ -159,7 +178,7 @@ internal sealed class TelegramNotificationDispatchWorker : PeriodicWorker
             notification.Id, DomainErrorCodes.Notification.DeliveryFailed, willRetryOnPermanentFailure);
         await markFailed.HandleAsync(new MarkNotificationFailedCommand(
             notification.Id, notification.TenantIdOrNull, attemptKey,
-            DomainErrorCodes.Notification.DeliveryFailed, DateTimeOffset.UtcNow, willRetryOnPermanentFailure),
+            DomainErrorCodes.Notification.DeliveryFailed, now, willRetryOnPermanentFailure),
             cancellationToken);
         return false;
     }

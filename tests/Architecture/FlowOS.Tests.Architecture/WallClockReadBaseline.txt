@@ -246,14 +246,10 @@ src/Web/FlowOS.Web/Legal/LegalDocumentSeeder.cs	1
 src/Web/FlowOS.Web/Localization/CultureEndpoints.cs	1
 src/Web/FlowOS.Web/Maps/GoogleMapsEmbedKeyProbe.cs	2
 src/Web/FlowOS.Web/Memberships/MembershipPurchaseClient.cs	1
-src/Web/FlowOS.Web/Notifications/DigestDispatchWorker.cs	4
-src/Web/FlowOS.Web/Notifications/EmailNotificationDispatchWorker.cs	4
-src/Web/FlowOS.Web/Notifications/MessengerNotificationDispatchWorker.cs	6
+src/Web/FlowOS.Web/Notifications/MessengerNotificationDispatchWorker.cs	5
 src/Web/FlowOS.Web/Notifications/NotificationEndpoints.cs	1
 src/Web/FlowOS.Web/Notifications/NotificationsAdminClient.cs	1
 src/Web/FlowOS.Web/Notifications/PersonalNotificationsClient.cs	2
-src/Web/FlowOS.Web/Notifications/TelegramNotificationDispatchWorker.cs	4
-src/Web/FlowOS.Web/Notifications/WebPushNotificationDispatchWorker.cs	3
 src/Web/FlowOS.Web/Observability/HealthCheckFilters.cs	1
 src/Web/FlowOS.Web/Payments/MembershipGrantOnSettlementHandler.cs	1
 src/Web/FlowOS.Web/Payments/MembershipPurchaseCancellationHandler.cs	3
