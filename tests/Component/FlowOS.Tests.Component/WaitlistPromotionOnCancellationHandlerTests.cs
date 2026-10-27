@@ -180,4 +180,24 @@ public sealed class WaitlistPromotionOnCancellationHandlerTests
         Assert.Equal(WaitlistStatus.Queued, waiting.Status);
         await waitlist.DidNotReceiveWithAnyArgs().TrySavePromotionAsync(default!, default);
     }
+
+    // #7480 — a practitioner's class in a studio's hall: the cancellation carries the hall's tenant and the student's actor. The
+    // waitlist is the studio's own (CRM clients), so a seat in the practitioner's class is not offered from it.
+    [Fact]
+    public async Task RentedHallCancellation_PromotesNobody_AndDoesNotThrow()
+    {
+        var waiting = WaitlistEntry.Join(_tenant, ClientId.New(), _slot, bookerIsSlotInstructor: false, slotAtCapacity: true, duplicateWaitlistEntry: false, slotStatusIsBookingOpen: true, nextPosition: 1, slotStartUtc: new DateTimeOffset(2030, 1, 6, 9, 0, 0, TimeSpan.Zero), nowUtc: new DateTimeOffset(2030, 1, 5, 9, 0, 0, TimeSpan.Zero), bookerHasActiveBooking: false);
+        var handler = Build(capacity: 10, confirmed: 9, queue: [waiting], out var waitlist);
+        var rented = OutboxMessage.For(
+            _tenant,
+            "FlowOS.Modules.Booking.Domain.Events.BookingCancelled",
+            JsonSerializer.Serialize(new FlowOS.Modules.Booking.Domain.Events.BookingCancelled(
+                _tenant, FlowOS.Modules.Booking.Domain.ValueObjects.BookingId.New(), FlowOS.Modules.Booking.Domain.ValueObjects.BookingSubject.OfActor(FlowOS.BuildingBlocks.Domain.Platform.PlatformActorId.New()), _slot, new DateTimeOffset(2030, 1, 5, 9, 0, 0, TimeSpan.Zero), "client_request")),
+            new DateTimeOffset(2030, 1, 5, 9, 0, 0, TimeSpan.Zero));
+
+        await handler.HandleAsync(rented, CancellationToken.None);
+
+        Assert.Equal(WaitlistStatus.Queued, waiting.Status);
+        await waitlist.DidNotReceiveWithAnyArgs().TrySavePromotionAsync(default!, default);
+    }
 }
