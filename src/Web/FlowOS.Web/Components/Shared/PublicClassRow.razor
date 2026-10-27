@@ -23,7 +23,7 @@
     var full = !cancelled && !started && available == 0;
     var leadsToBook = !cancelled && !started && BookingOpen && !(individual && full);
 }
-<div class="pcr@(cancelled ? " pcr--cancelled" : "")">
+<div class="@RowClass(cancelled)">
     <span class="pcr-time">@StudioTime.ToDisplay(Slot.StartUtc).ToString("HH:mm", CultureInfo.CurrentCulture)</span>
     <span class="pcr-what">
         <span class="pcr-class">@Slot.Title</span>
@@ -32,6 +32,10 @@
             <span class="pcr-who@(full ? " pcr-who--full" : "")">@detail</span>
         }
     </span>
+    @if (Wide)
+    {
+        <span class="pcr-seats@(full ? " pcr-seats--full" : "")">@Seats(available, individual, full, cancelled, started)</span>
+    }
     @if (leadsToBook)
     {
         <a class="pcr-chip@(full ? " pcr-chip--queue" : "")" href="/s/@Slug/book/@Slot.Id"
@@ -53,13 +57,34 @@
     /// While the studio is not accepting bookings no state renders a book link at all (#3745).
     [Parameter] public bool BookingOpen { get; set; } = true;
 
+    /// The desktop month's row (board DeskSpaceClassesMonth): the hall joins the person under the title and the seats get a column of
+    /// their own, so the line does not carry them a second time.
+    [Parameter] public bool Wide { get; set; }
+
+    private string RowClass(bool cancelled) => "pcr" + (cancelled ? " pcr--cancelled" : "") + (Wide ? " pcr--wide" : "");
+
+    private string Seats(int available, bool individual, bool full, bool cancelled, bool started)
+    {
+        if (cancelled || started || individual)
+            return "";
+
+        return full
+            ? Localizer["Feed.Full"].Value
+            : ProfileMetaFormatter.Plural(Localizer, "ProfileSocial.HallCapacity", available);
+    }
+
     private string? Detail(int available, bool individual, bool full, bool cancelled, bool started)
     {
         var parts = new List<string>();
         if (!string.IsNullOrWhiteSpace(Slot.InstructorName))
             parts.Add(Slot.InstructorName);
 
-        if (!cancelled && !started && !individual)
+        if (Wide)
+        {
+            if (!string.IsNullOrWhiteSpace(Slot.HallName))
+                parts.Add(Slot.HallName);
+        }
+        else if (!cancelled && !started && !individual)
         {
             if (full)
                 parts.Add(Localizer["Feed.Full"].Value);

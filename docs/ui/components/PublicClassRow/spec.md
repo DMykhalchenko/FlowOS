@@ -44,6 +44,12 @@ The card it replaces drew a cover thumbnail, the studio's class blurb with its e
 `DeskSpacePublic`, and DEC-190 D1 forbids the avatar, so the row does not draw them. The booking page (`/s/{Slug}/book/{SlotId}`) still
 shows the cover, the blurb and the fact rows.
 
+## Wide (the desktop month's chosen-day rows)
+
+Board `DeskSpaceClassesMonth`: `Wide="true"` makes the row 62px high on a 72px time column (19/600), the title 16/600, the pill 38px. The detail
+line is the person and the hall (`Олена Коваль · Світлий зал`) and the seats get a column of their own before the pill — `N місць`, or `Заповнено`
+(`--fire-ink`) when none are left; it is empty for a cancelled, started or individual class. The list's rows (`SpaceClasses`) are not wide.
+
 ## Not on a board
 
-A desktop `/classes` (the row's seats column, the frame) is not drawn; the row keeps the phone shape at every width until a board is.
+The week view's slot (`DeskSpaceClasses`) is not this row: it is time, title and the seats as text in a card with a bar at the left.

@@ -21,7 +21,7 @@ src/Web/FlowOS.Web/Components/Pages/Public/MembershipPurchasePage.razor.css	24
 src/Web/FlowOS.Web/Components/Pages/Public/PlatformContentPublicPage.razor.css	14
 src/Web/FlowOS.Web/Components/Pages/Public/PractitionerPublicProfilePage.razor.css	12
 src/Web/FlowOS.Web/Components/Pages/Public/PublicContentPage.razor.css	14
-src/Web/FlowOS.Web/Components/Pages/Public/StudioClassesPage.razor.css	53
+src/Web/FlowOS.Web/Components/Pages/Public/StudioClassesPage.razor.css	26
 src/Web/FlowOS.Web/Components/Pages/Public/StudioPublicHomePage.razor.css	7
 src/Web/FlowOS.Web/Components/Pages/Public/StudioShopPage.razor.css	13
 src/Web/FlowOS.Web/Components/Pages/Public/VenuelessBookingPage.razor.css	18
@@ -50,8 +50,6 @@ src/Web/FlowOS.Web/Components/Shared/OgImagePicker.razor.css	4
 src/Web/FlowOS.Web/Components/Shared/PasskeyPrompt.razor.css	1
 src/Web/FlowOS.Web/Components/Shared/PlaceSuggestField.razor.css	1
 src/Web/FlowOS.Web/Components/Shared/Profile.razor.css	8
-src/Web/FlowOS.Web/Components/Shared/PublicClassCapacity.razor.css	5
-src/Web/FlowOS.Web/Components/Shared/PublicClassPrice.razor.css	2
 src/Web/FlowOS.Web/Components/Shared/SeoPreviewCard.razor.css	2
 src/Web/FlowOS.Web/Components/Shared/Settings/BookingWidgetSettings.razor.css	2
 src/Web/FlowOS.Web/Components/Shared/Settings/InstructorsSettingsBody.razor.css	1
