@@ -613,6 +613,17 @@ This is a source of truth for:
 - Severity: High
 - Error Code: `booking.duplicate_waitlist_entry`
 
+### INV-BKG-010
+- Context: Booking
+- Aggregate: WaitlistEntry
+- Rule: #8668 (AUD-BOOK-003) — a cancelled class closes its queue. On `ClassCancelled`, `CloseWaitlistForCancelledSlotHandler`
+  moves every `Queued` and `Promoted` entry of the slot to `Removed` (reason `class_cancelled`) and releases a live
+  offer's `PromotedForBookingId`. An `Accepted` entry stays: the person holds a booking, which the booking half cancels.
+  The expiry sweep (`WaitlistPromotionExpiryWorker`) additionally offers a seat only while the slot is `BookingOpen`,
+  so a lapsed offer on a class that is cancelled, paused or still a draft is not re-offered to the next person.
+- Severity: Medium
+- Error Code: `booking.invalid_waitlist_transition`
+
 ---
 
 ## Attendance

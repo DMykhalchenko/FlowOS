@@ -1,5 +1,6 @@
 // SPDX-License-Identifier: Apache-2.0
 using FlowOS.BuildingBlocks.Domain.Tenancy;
+using FlowOS.Modules.Scheduling.Domain.Entities;
 using FlowOS.Modules.Scheduling.Domain.ValueObjects;
 
 namespace FlowOS.Modules.Scheduling.Application.Queries;
@@ -30,6 +31,7 @@ public sealed class GetClassAvailabilityQueryHandler
             slot.ScheduledRange.EndUtc,
             slot.Capacity ?? 0,
             bookedCount,
-            slot.Capacity > bookedCount);
+            slot.Capacity > bookedCount,
+            slot.Status == ScheduleSlotStatus.BookingOpen);
     }
 }

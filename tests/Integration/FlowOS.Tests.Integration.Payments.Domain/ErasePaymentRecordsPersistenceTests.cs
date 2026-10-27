@@ -33,7 +33,7 @@ public sealed class ErasePaymentRecordsPersistenceTests(SharedPostgresContainer 
 
     private async Task<(OrderId Order, PaymentId Payment)> SeedAsync(TenantId tenant, PaymentClientId client)
     {
-        var now = DateTimeOffset.UtcNow;
+        var now = new DateTimeOffset(2026, 10, 20, 12, 0, 0, TimeSpan.Zero);
         var order = Order.Create(tenant, ConnectionOwner.Studio(tenant), client, $"booking-{Guid.NewGuid():N}", 30000, "Хатха-йога", now.AddDays(-1));
         order.BackfillClientDisplayName("Марія Іваненко");
         var payment = Payment.Create(tenant, order.Id, client, $"ref-{Guid.NewGuid():N}", 30000, "Хатха-йога", clientDisplayName: "Марія Іваненко");

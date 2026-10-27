@@ -73,10 +73,10 @@ else if (!_loaded)
     @* #2846 — a real skeleton matching the agenda layout (was plain "Loading…" text), zero layout shift. *@
     <div class="cls-shell" aria-busy="true" aria-label="@Localizer["StudioClasses.Loading"]">
         <div class="cls-skel cls-skel--hdr"></div>
-        <div class="cls-cards">
-            <div class="cls-skel cls-skel--card"></div>
-            <div class="cls-skel cls-skel--card"></div>
-            <div class="cls-skel cls-skel--card"></div>
+        <div class="cls-rows">
+            <div class="cls-skel cls-skel--row"></div>
+            <div class="cls-skel cls-skel--row"></div>
+            <div class="cls-skel cls-skel--row"></div>
         </div>
     </div>
 }
@@ -219,10 +219,10 @@ else
                 {
                     <section class="cls-day-group">
                         <h2 class="cls-day-label">@FormatDay(group.Key)</h2>
-                        <div class="cls-cards">
+                        <div class="cls-rows">
                             @foreach (var slot in group)
                             {
-                                @AgendaCard(slot)
+                                @AgendaRow(slot)
                             }
                         </div>
                     </section>
@@ -350,10 +350,10 @@ else
             {
                 <div class="cls-month-panel">
                     <h2 class="cls-day-label">@FormatDay(sel)</h2>
-                    <div class="cls-cards">
+                    <div class="cls-rows">
                         @foreach (var slot in SlotsOn(sel))
                         {
-                            @AgendaCard(slot)
+                            @AgendaRow(slot)
                         }
                     </div>
                 </div>
@@ -737,8 +737,8 @@ else
     //    them): the capacity state (text + colour, never colour alone) is derived once and shown identically
     //    in the agenda card, the week row and the month tap-day panel (canon § Capacity states). ──
 
-    private RenderFragment AgendaCard(PublicClassSlot slot) => @<text>
-        <PublicClassCard @key="slot.Id" Slot="@slot" Slug="@Slug" BookingOpen="@(_nap?.IsBookingOpen ?? true)" />
+    private RenderFragment AgendaRow(PublicClassSlot slot) => @<text>
+        <PublicClassRow @key="slot.Id" Slot="@slot" Slug="@Slug" BookingOpen="@(_nap?.IsBookingOpen ?? true)" />
     </text>;
 
     private RenderFragment WeekRow(PublicClassSlot slot) => @<text>

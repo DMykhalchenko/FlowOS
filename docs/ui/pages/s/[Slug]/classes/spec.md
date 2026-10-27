@@ -13,6 +13,14 @@ Board: `canvas/SpaceSched.html`, `canvas/DeskSpacePublic.html` — via `docs/ui/
 | **Blueprint** | [`../../../../blueprints/scheduling-wizard-and-event-calendar-blueprint.md`](../../../../blueprints/scheduling-wizard-and-event-calendar-blueprint.md) → *Part B* (#2846, epic #2845) |
 | **Status** | spec-first pass for #2846 — **proposes** the calendar upgrade + the read contract it needs; supersedes the pre-#2846 "flat list, not a calendar projection" framing |
 
+> **#8390 (owner 2026-10-27, team chat) — the agenda and the month tap-day panel draw moment rows, not cards.** Each class is one
+> `PublicClassRow` (`docs/ui/components/PublicClassRow/spec.md`): time · title / teacher · the action pill, by `SpaceSched` and DEC-190 D1
+> (no avatar). `PublicClassCard` is gone, and with it the cover thumbnail, the blurb and its expand toggle, the teacher face, the
+> `FlowEventFacts` rows and the individual/online marks on this page; **every section below that describes the agenda card, its cover,
+> description, fact rows, or its field order is superseded for the agenda by that spec.** `/classes` stays the indexable catalogue: the
+> week and month views, the filters, the header with the address, the map, the calendar subscription and the horizon beyond seven days
+> are kept, and the boards for the parts a board does not yet draw are a separate docs change.
+
 ## Purpose
 
 A studio's public, bookable-class listing — the tenant-scoped counterpart to the practitioner's `/p/{slug}` public profile (page-canon §6 "Content Hub: hosted pages" — studio side, `/s/{slug}`). This is the **discovery** surface: an anonymous visitor browses what is on and taps a class to book. Booking a specific class hands off to [`../book/[SlotId]/spec.md`](../book/[SlotId]/spec.md).
@@ -120,8 +128,8 @@ inside any row's own order, and is unaffected by this section.
 
 ## Card anatomy after the owner review (#6749, 2026-10-01)
 
-> **#6825 — the card is a shared component now.** The agenda card (and the month tap-day panel's) is `PublicClassCard`
-> (`docs/ui/components/PublicClassCard/spec.md`), with its price and capacity parts `PublicClassPrice` / `PublicClassCapacity`
+> **#6825 — the card is a shared component now (history: `PublicClassCard` and its spec were removed in #8390, the agenda is
+> `PublicClassRow`).** The agenda card (and the month tap-day panel's) is `PublicClassCard`, with its price and capacity parts `PublicClassPrice` / `PublicClassCapacity`
 > also rendered by the week row; the studio-home «Розклад» draws the same card (`pages/s/[Slug]/spec.md`). Markup and `cls-*`
 > class names are unchanged. **This card already satisfies the ruling that the fill is dots + «N з M» on ONE line** (the
 > footer; owner 2026-10-02 checked it against the new rule and keeps it) — it was the *compact* shape, while the booking cards and

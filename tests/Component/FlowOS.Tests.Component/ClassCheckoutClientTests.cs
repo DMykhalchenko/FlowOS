@@ -176,7 +176,7 @@ public sealed class ClassCheckoutClientTests
         _attendance.GetRosterForSlotAsync(Tenant.Value, SlotId, Arg.Any<CancellationToken>())
             .Returns(Task.FromResult(new RosterDto(RosterStateKind.NotOpen, null, [], [])));
         _schedule.GetAvailabilityAsync(Tenant, SlotId, Arg.Any<CancellationToken>())
-            .Returns(Task.FromResult<ClassAvailabilityDto?>(new ClassAvailabilityDto(SlotId, DateTimeOffset.UtcNow.AddHours(1), DateTimeOffset.UtcNow.AddHours(2), 10, 0, true)));
+            .Returns(Task.FromResult<ClassAvailabilityDto?>(new ClassAvailabilityDto(SlotId, DateTimeOffset.UtcNow.AddHours(1), DateTimeOffset.UtcNow.AddHours(2), 10, 0, true, true)));
         _booking.CreateBookingAsync(Tenant, ClientId, SlotId, 10, Arg.Any<CancellationToken>())
             .Returns(Task.FromResult(new BookingDto(newBookingId, FlowOS.Modules.Booking.Domain.ValueObjects.BookingSubjectKind.Client, ClientId, SlotId, "Confirmed", DateTimeOffset.UtcNow, DateTimeOffset.UtcNow, null, null)));
 
@@ -195,7 +195,7 @@ public sealed class ClassCheckoutClientTests
         _attendance.GetRosterForSlotAsync(Tenant.Value, SlotId, Arg.Any<CancellationToken>())
             .Returns(Task.FromResult(new RosterDto(RosterStateKind.NotOpen, null, [], [])));
         _schedule.GetAvailabilityAsync(Tenant, SlotId, Arg.Any<CancellationToken>())
-            .Returns(Task.FromResult<ClassAvailabilityDto?>(new ClassAvailabilityDto(SlotId, DateTimeOffset.UtcNow.AddHours(-2), DateTimeOffset.UtcNow.AddHours(-1), 10, 0, true)));
+            .Returns(Task.FromResult<ClassAvailabilityDto?>(new ClassAvailabilityDto(SlotId, DateTimeOffset.UtcNow.AddHours(-2), DateTimeOffset.UtcNow.AddHours(-1), 10, 0, true, true)));
         _booking.CreateBookingAsync(Tenant, ClientId, SlotId, 10, Arg.Any<CancellationToken>())
             .Returns(Task.FromException<BookingDto>(new InvalidOperationException("schedule.slot_start_in_past")));
 
