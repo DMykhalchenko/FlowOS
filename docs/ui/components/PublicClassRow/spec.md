@@ -1,0 +1,49 @@
+# PublicClassRow — spec
+
+| field | value |
+|---|---|
+| **Type** | `PublicClassRow` (the row of the classes list's agenda; the price and fill parts of the week row stay `PublicClassPrice` / `PublicClassCapacity`) |
+| **Source** | `src/Web/FlowOS.Web/Components/Shared/PublicClassRow.razor` (+ `.razor.css`) |
+| **Canon** | [`../../pages/s/[Slug]/classes/spec.md`](../../pages/s/[Slug]/classes/spec.md); DEC-190 D1 — the moment row (time · title · state) is used on `/s/{slug}/classes`, the person is text with no avatar |
+| **Vocabulary** | *(read-only display primitive)* |
+| **Board** | `canvas/SpaceSched.html` (the «Розклад» sheet's row), `canvas/DeskSpacePublic.html` (the same row, wider) — via [`board-index.md`](../../redesign/board-index.md) |
+| **Screen map** | W7-02 (`/s/{Slug}/classes`) |
+| **Status** | **ratified** — owner 2026-10-27 (team chat, #8390): the agenda's cards become moment rows by `SpaceSched`; `/classes` stays the indexable catalogue |
+
+The agenda of `/s/{Slug}/classes`, and the month view's tap-day panel, draw each class as ONE row, the way the front door's sheet does
+(`StudioScheduleSheet`): a 52px time column, the title over the person, and the action pill on the right. It replaces `PublicClassCard`.
+
+## Anatomy
+
+| part | what it shows |
+|---|---|
+| **time** | `HH:mm` in the studio's time zone, 16/600, tabular figures |
+| **title** | the class title, 15/600, one line, ellipsis |
+| **detail** | the teacher's name as text, 13px (no avatar, DEC-190); `· N місць` is joined only when 4 places or fewer are left (the sheet's rule); a full class reads `Заповнено` in the warm ink instead |
+| **pill** | the right-hand action: the price (`300 ₴`), or `безкоштовно` for a free class and for an unpriced one (#3391 — an unpriced slot is booked with no payment, #2981, and a discovery list never leaves the price blank) |
+
+Row: 56px high, one hairline under it (`--line-soft`), no box and no gap between rows.
+
+## States (one derivation, text plus shape — never colour alone)
+
+| state | condition | detail | pill |
+|---|---|---|---|
+| open | open, places left | teacher (+ places when ≤ 4) | price / `безкоштовно`, a link to `/s/{slug}/book/{id}` |
+| full | open, no places left | teacher · `Заповнено` (warm) | `У чергу` (outline), a link to the book route, which owns the waitlist |
+| individual, taken | an individual session with its seat taken | teacher | `Зайнято` (inert — a taken individual seat has no queue) |
+| started | the class has begun | teacher | `Запис закрито` (inert) |
+| cancelled | cancelled | teacher, the title struck through | `Скасовано` (inert) |
+| booking closed | the studio is not accepting bookings (#3745) | as open | the price, inert (no link) |
+
+The pill is the only interactive part of the row; its accessible name is `Записатися: {title}`.
+
+## What a moment row does not carry
+
+The card it replaces drew a cover thumbnail, the studio's class blurb with its expand toggle, a 24px teacher face, the
+`Початок / Тривалість / Записані / Ціна` fact rows, and the individual/online marks. None of these is on `SpaceSched` or
+`DeskSpacePublic`, and DEC-190 D1 forbids the avatar, so the row does not draw them. The booking page (`/s/{Slug}/book/{SlotId}`) still
+shows the cover, the blurb and the fact rows.
+
+## Not on a board
+
+A desktop `/classes` (the row's seats column, the frame) is not drawn; the row keeps the phone shape at every width until a board is.
