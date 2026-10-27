@@ -12,75 +12,64 @@
 <PageTitle>@Localizer["Header.Account"] — FlowOS</PageTitle>
 
 <section class="acc-shell" aria-labelledby="acc-title">
+    @* The boards Profile / NavProfile (#8764): the person's name is the title (Cormorant 24/600), the public page a link under it, and every row
+       is label · right value · chevron on one 50px line — no left icon. *@
     <header class="acc-head">
-        <FlowAvatar FirstLetter="@(Surface?.AvatarInitial ?? "?")" ImageSrc="@Surface?.AvatarSrc" Size="56" />
+        <FlowAvatar FirstLetter="@(Surface?.AvatarInitial ?? "?")" ImageSrc="@Surface?.AvatarSrc" Size="64" />
         <div class="acc-who">
-            <h1 id="acc-title" class="acc-title">@Localizer["Header.Account"]</h1>
-            @if (!string.IsNullOrWhiteSpace(Surface?.DisplayName))
+            <h1 id="acc-title" class="acc-title">@(string.IsNullOrWhiteSpace(Surface?.DisplayName) ? Localizer["Header.Account"] : Surface!.DisplayName)</h1>
+            @* «Мій публічний профіль →» is for one who TEACHES and leads to the public page (22j / 22q, #8337). *@
+            @if (PublicProfileHref is { } publicHref)
             {
-                <p class="acc-name">@Surface!.DisplayName</p>
+                <a class="acc-public" href="@publicHref">@Localizer["Account.PublicProfile"] →</a>
             }
         </div>
     </header>
-
-    @* «Мій публічний профіль →» is for one who TEACHES and leads to the public page (22j / 22q, #8337). *@
-    @if (PublicProfileHref is { } publicHref)
-    {
-        <nav class="acc-group" aria-label="@Localizer["Account.PublicProfile"]">
-            <a class="acc-row" href="@publicHref">
-                <span class="s-crest"><FlowIcon Name="profile" Size="18" /></span>
-                <span class="acc-k">@Localizer["Account.PublicProfile"] →</span>
-            </a>
-        </nav>
-    }
 
     @* No group «Ролі» for any role (owner 2026-10-22, 22j, #8337): a person is not "in" a role, so there is nothing to switch, and the boards Profile / NavProfile draw none. Becoming a teacher is
        «Меню» and the first run, becoming a host is «+ Створити простір» of «Меню» (D13-N9, D16-E3). *@
 
     <h2 class="acc-section">@Localizer["Account.Appearance"]</h2>
     <div class="acc-group">
-        <FlowOS.Web.Components.Shared.Settings.AppearanceSettingsBody />
+        <FlowOS.Web.Components.Shared.Settings.AppearanceSettingsBody Segmented="true" />
     </div>
 
     <h2 class="acc-section">@Localizer["Header.Account"]</h2>
     <nav class="acc-group" aria-label="@Localizer["Header.Account"]">
         <a class="acc-row" href="@NotificationsHref">
-            <span class="s-crest"><FlowIcon Name="bell" Size="18" /></span>
             <span class="acc-k">@Localizer["Account.Notifications"]</span>
+            <FlowIcon Name="chevron-right" Size="16" Decorative="true" />
         </a>
         <a class="acc-row" href="/account/settings/security">
-            <span class="s-crest"><FlowIcon Name="lock" Size="18" /></span>
             <span class="acc-k">@Localizer["Account.Security"]</span>
+            <FlowIcon Name="chevron-right" Size="16" Decorative="true" />
         </a>
         <a class="acc-row" href="@FacetRoutes.Settings">
-            <span class="s-crest"><FlowIcon Name="settings" Size="18" /></span>
             <span class="acc-k">@Localizer["Nav.Settings"]</span>
+            <FlowIcon Name="chevron-right" Size="16" Decorative="true" />
         </a>
         <a class="acc-row" href="/me/whats-new">
-            <span class="s-crest"><FlowIcon Name="guide" Size="18" /></span>
             <span class="acc-k">@Localizer["Account.WhatsNew"]</span>
+            <FlowIcon Name="chevron-right" Size="16" Decorative="true" />
         </a>
         @if (Surface?.ProUpgradeHref is { } proHref)
         {
             <a class="acc-row" href="@proHref">
-                <span class="s-crest"><FlowIcon Name="crown" Size="18" /></span>
                 <span class="acc-k">@PublicLocalizer["FeedAssist.ProUpgrade.Title"]</span>
+                <FlowIcon Name="chevron-right" Size="16" Decorative="true" />
             </a>
         }
         @foreach (var link in Surface?.PlatformLinks ?? [])
         {
             <a class="acc-row" href="@link.Href">
-                <span class="s-crest"><FlowIcon Name="@link.Icon" Size="18" /></span>
                 <span class="acc-k">@link.Label</span>
+                <FlowIcon Name="chevron-right" Size="16" Decorative="true" />
             </a>
         }
     </nav>
 
     <form method="post" action="/account/logout" class="acc-signout">
-        <button type="submit" class="acc-row acc-row--form">
-            <span class="s-crest"><FlowIcon Name="exit_to_app" Size="18" /></span>
-            <span class="acc-k">@Localizer["Header.SignOut"]</span>
-        </button>
+        <button type="submit" class="acc-row acc-row--out">@Localizer["Header.SignOut"]</button>
     </form>
 </section>
 

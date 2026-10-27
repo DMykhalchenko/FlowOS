@@ -20,14 +20,14 @@ One place for what belongs to the person and not to a studio or a role: how the 
 
 ## Rows, top to bottom (board W29-03)
 
-1. **Identity** — the avatar (photo or initial) and the name.
-2. **«Мій публічний профіль →»** — the same destination is also a tile in «Меню».
-   **(22j / 22q, owner 2026-10-22, #8337):** the row is shown only to one who teaches (an Active practitioner profile) and leads to the public page `/p/{slug}`; a student has no row. `/me/profile` leads here. There is no group «Ролі» for any role — no switch and no activation rows (becoming a teacher is «Меню» and the first run; a space is «+ Створити простір» of «Меню»).
-3. **Вигляд** — theme and language (`AppearanceSettingsBody`: the live controls sit in the row, instant-apply), and the calendar-text switch it already carries.
-4. **Акаунт** — «Налаштування» (`/settings`, the unified tree), «Безпека» (`/account/settings/security`), «Що нового» (`/me/whats-new`).
+1. **Identity** — the avatar (64, photo or initial) and the **name as the title** (Cormorant 24/600); there is no separate «Акаунт» h1.
+2. **«Мій публічний профіль →»** — a 13/600 take-ink link **under the name**, not a row (boards Profile / NavProfile, #8764); the same destination is also a tile in «Меню».
+   **(22j / 22q, owner 2026-10-22, #8337):** shown only to one who teaches (an Active practitioner profile) and leads to the public page `/p/{slug}`; a student has none. `/me/profile` leads here. There is no group «Ролі» for any role — no switch and no activation rows (becoming a teacher is «Меню» and the first run, becoming a host is «+ Створити простір»).
+3. **Вигляд** — theme and language as **rows of segments**, every choice visible (`AppearanceSettingsBody Segmented="true"`, #8764): theme «Як у системі / Світла / Темна» (system = nothing stored, the OS preference paints), language «Українська / English» (a form posting `/culture/set`). 44px, 14/600, the chosen one under a 2px take line. The calendar-text switch stays below them (no board of its own). `/settings` keeps the one-button switchers.
+4. **Акаунт** — «Сповіщення», «Безпека», «Налаштування» (`/settings`), «Що нового»: one **50px row** each — label, chevron, a flat `.13` line; **no icon at the left**. «Розблокувати Pro» and «Платформа» are the same row.
 5. **«Розблокувати Pro»** — only for a Host on a non-Pro tenant (`ProUpgradeHref`, resolved by `MainLayout`, null hides the row). Behaviour unchanged from #6490.
 6. **«Платформа»** — only for a platform administrator (`/platform`, #5972). Behaviour unchanged.
-7. **«Вийти»** — a real `<form method="post" action="/account/logout">` (#791), the last row, separated by a hairline.
+7. **«Вийти»** — a real `<form method="post" action="/account/logout">` (#791), the last row, in the warm rose ink (`--rose-ink`) with **no icon and no line**.
 
 ## Header contract (D46-N2, N3, N6)
 

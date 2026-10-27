@@ -13,6 +13,7 @@ public sealed class AccountPageTests : FlowOSTestContext
     private IRenderedComponent<AccountPage> RenderPage(AccountSurface? surface = null)
     {
         JSInterop.Setup<string>("flowosTheme.get").SetResult("light");
+        JSInterop.Setup<string>("flowosTheme.getMode").SetResult("system");
         surface ??= new AccountSurface("Олена Коваль", "О", null, null, [], [new FacetOption(AppFacet.Student, "Student")], [], AppFacet.Student);
         return Render<AccountPage>(p => p.AddCascadingValue(surface));
     }
@@ -22,20 +23,20 @@ public sealed class AccountPageTests : FlowOSTestContext
     {
         var cut = RenderPage();
 
-        Assert.Contains("Олена Коваль", cut.Find(".acc-name").TextContent);
+        Assert.Contains("Олена Коваль", cut.Find("h1.acc-title").TextContent);
         Assert.Equal("О", cut.Find(".acc-head svg").GetAttribute("aria-label"));
     }
 
     // The boards Profile / NavProfile (owner 2026-10-22, #8337): «Мій публічний профіль →» is for one who TEACHES, and it leads to the public page — not to
     // the person's own profile screen, and not for a student, who has no public page.
     [Fact]
-    public void PublicProfile_IsTheFirstRow_ForOneWhoTeaches_AndLeadsToThePublicPage()
+    public void PublicProfile_IsALinkUnderTheName_ForOneWhoTeaches_AndLeadsToThePublicPage()
     {
         var cut = RenderPage(new AccountSurface("Олена Коваль", "О", null, null, [], [new FacetOption(AppFacet.Teacher, "Teacher")], [], AppFacet.Teacher, "/p/olena"));
 
-        var first = cut.FindAll("a.acc-row").First();
-        Assert.Equal("/p/olena", first.GetAttribute("href"));
-        Assert.Contains("→", first.TextContent);
+        var link = cut.Find(".acc-who a.acc-public");
+        Assert.Equal("/p/olena", link.GetAttribute("href"));
+        Assert.Contains("→", link.TextContent);
     }
 
     [Fact]
@@ -92,12 +93,36 @@ public sealed class AccountPageTests : FlowOSTestContext
     }
 
     [Fact]
-    public void ThemeAndLanguageAreLiveControlsOnTheScreen()
+    public void ThemeAndLanguageAreSegments_EveryChoiceVisible()
     {
         var cut = RenderPage();
 
-        Assert.NotNull(cut.Find("button.flow-theme-switch"));
-        Assert.NotNull(cut.Find("form.flow-lang-switch"));
+        var theme = cut.FindAll("div.apr-seg[aria-label] button[role='radio']");
+        Assert.Equal(3, theme.Count);
+        Assert.Equal(["true", "false", "false"], theme.Select(b => b.GetAttribute("aria-checked")));
+
+        var language = cut.FindAll("form.apr-seg[action='/culture/set'] button[type='submit'][name='culture']");
+        Assert.Equal(["uk", "en"], language.Select(b => b.GetAttribute("value")));
+        Assert.Single(language, b => b.GetAttribute("aria-checked") == "true");
+
+        Assert.Empty(cut.FindAll("button.flow-theme-switch"));
+    }
+
+    // The boards Profile / NavProfile: a row is label · chevron, with no icon at its left; «Вийти» is the one row with neither.
+    [Fact]
+    public void Rows_CarryAChevronAndNoLeftIcon_AndSignOutCarriesNeither()
+    {
+        var cut = RenderPage();
+
+        foreach (var row in cut.FindAll("a.acc-row"))
+        {
+            Assert.Single(row.QuerySelectorAll("svg"));
+            Assert.Equal("acc-k", row.FirstElementChild!.ClassName);
+        }
+
+        Assert.Empty(cut.FindAll(".s-crest"));
+        var signOut = cut.Find("form.acc-signout button.acc-row--out");
+        Assert.Empty(signOut.QuerySelectorAll("svg"));
     }
 
     // The rows the popover carried are all reachable from here (DoD 1 of #7655).
@@ -136,6 +161,7 @@ public sealed class AccountPageTests : FlowOSTestContext
     public void WithoutTheShellsSurface_StillRendersAndSignsOut()
     {
         JSInterop.Setup<string>("flowosTheme.get").SetResult("light");
+        JSInterop.Setup<string>("flowosTheme.getMode").SetResult("system");
 
         var cut = Render<AccountPage>();
 

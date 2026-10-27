@@ -128,14 +128,6 @@
         <FlowSegmented Class="me-halls-switch" Items="HallsModeLabels" ActiveIndex="@(_hallsMode ? 1 : 0)" ActiveIndexChanged="OnHallsModeChanged"
                        AriaLabel="@Shared["Halls.Mode.Label"]" />
     }
-    @if (ShowPlate)
-    {
-        <FlowFeedToolbar Period="@ActivePeriod" OnPeriodChanged="OnPeriodChanged" FilterStandsIn="@ShowsFilter"
-                          HasTimelineAxis="@(HasTimelineAxis && !Searching)"
-                          UnreadCount="@ActiveUnreadCount" OnMarkAllRead="MarkActiveCellReadAsync"
-                          SubViews="@SubViewTabs" ActiveSubView="@_active?.ViewId" OnSubViewChanged="SelectViewAsync"
-                          SubViewsLabel="@(_cell is null ? null : Localizer[_cell.LabelKey].Value)" />
-    }
     @* #8115 (FlowFilter S1, spec-first #8114) — the unified filter on ONE surface: the studio's «Розклад», phone. It is
        fixed-position, so where it sits in the markup does not move anything pinned (#3332). *@
     @if (ShowsFilter)
@@ -154,6 +146,16 @@
     {
     <FlowMasterDetail Sheet="true" OnDismiss="ClearSelection" DetailOpen="@(_selectedSlot is not null || _selectedNewStudent is not null || _selectedSpace is not null || _selectedPayment is not null || _selectedDebt is not null || _selectedRentCharge is not null || _selectedCredit is not null || _selectedHostLease is not null || _selectedLeasedHall is not null || _selectedCollaborationRequest is not null || _selectedSessionInterest is not null || _selectedEnrollment is not null || _selectedWaitlist is not null || _selectedOrder is not null || _selectedMembership is not null || _selectedSlotItem is not null || _selectedBooking is not null || _selectedPractitioner is not null || _selectedClient is not null || _recordOpen || _recordPresetClient is not null || _wlJoinOpen || _enrolPresetClient is not null)">
         <Master>
+    @* #8171 (board FeedReadAll) — «Прочитати все» is the first row of a cell that has something unread, with the count its tab shows. It marks every unread notification counted
+       on the cell, and it is gone once they are read — its disappearance is the confirmation (#4760). It replaced the plate's icon button with the plate itself. *@
+    @if (_actorId is not null && ActiveUnreadCount is > 0)
+    {
+        <div class="fd-readall">
+            <AssistRow Icon="check" Title="@Localizer["Feed.ReadAll"]" OnClick="MarkActiveCellReadAsync">
+                <Trailing><span class="fd-readall-count">@ActiveUnreadCount</span></Trailing>
+            </AssistRow>
+        </div>
+    }
     @* #7311 (D14-H1) — «Потребує дії · N» tops «Актуальне», above the feed of all roles; it is not a feed cell of its own. *@
     @if (_actorId is not null && _activeId == FeedGroupPolicy.ActualId)
     {
@@ -281,9 +283,7 @@
         }
         else
         {
-            @* The plate under the ring sits in the shell header (#3299 — full-width, above the master-detail
-               split; see the ShowPlate gate), in every cell and state (#3332). The search it used to hold
-               lives in the top-bar since #6172. It no longer carries «Створити» (#2497) — that opened its own scrim+sheet inside the master, the
+            @* The plate under the ring is gone (#8171) and the search lives in the filter. The feed no longer carries «Створити» in a toolbar (#2497) — that opened its own scrim+sheet inside the master, the
                stacking trap §6b now forbids; the law-abiding assist row below is the one create affordance. *@
             @if (_active?.AllowsCreate == true)
             {
@@ -397,9 +397,7 @@
                        exactly like any other timeline cell (#6172's own rule, page-canon §6a/#2500/#2724). *@
                     <div class="fd-empty">
                         <p class="fd-empty-msg">@Localizer["Feed.PeriodFilteredEmpty"]</p>
-                        <button type="button" class="fd-empty-action" @onclick="@(() => OnPeriodChanged(FeedPeriod.All))">
-                            @Localizer["Feed.PeriodAll"]
-                        </button>
+                        <ResetLink Class="fd-empty-action" OnClick="@(() => OnPeriodChanged(FeedPeriod.All))">@Localizer["Feed.PeriodAll"]</ResetLink>
                     </div>
                 }
                 else
@@ -410,7 +408,10 @@
                             var item = (PractitionerFeedItemDto)rows[i];
                             @if (DayLabel(rows, i) is { } day)
                             {
-                                <div class="fd-day" role="separator" aria-label="@day">@day</div>
+                                var (dayWord, dayDate) = DayParts(rows, i);
+                                <div class="fd-day" role="separator" aria-label="@($"{dayWord}, {dayDate}")">
+                                    <span class="fd-day-word">@dayWord</span><span class="fd-day-date">@dayDate</span>
+                                </div>
                             }
                             <div class="fd-item" role="listitem">
                                 <FlowCard Item="@item" OnOpen="@(() => OpenPractitioner(item))" BeltManaged="true" HideEyebrow="@HideEyebrow" HideStudio="@ClassRowHideStudio" />
@@ -436,9 +437,7 @@
                        chosen period narrows those slots away too. *@
                     <div class="fd-empty">
                         <p class="fd-empty-msg">@Localizer["Feed.PeriodFilteredEmpty"]</p>
-                        <button type="button" class="fd-empty-action" @onclick="@(() => OnPeriodChanged(FeedPeriod.All))">
-                            @Localizer["Feed.PeriodAll"]
-                        </button>
+                        <ResetLink Class="fd-empty-action" OnClick="@(() => OnPeriodChanged(FeedPeriod.All))">@Localizer["Feed.PeriodAll"]</ResetLink>
                     </div>
                 }
                 else
@@ -449,7 +448,10 @@
                             var item = rows[i];
                             @if (DayLabel(rows, i) is { } day)
                             {
-                                <div class="fd-day" role="separator" aria-label="@day">@day</div>
+                                var (dayWord, dayDate) = DayParts(rows, i);
+                                <div class="fd-day" role="separator" aria-label="@($"{dayWord}, {dayDate}")">
+                                    <span class="fd-day-word">@dayWord</span><span class="fd-day-date">@dayDate</span>
+                                </div>
                             }
                             <div class="fd-item" role="listitem">
                                 @if (item is PractitionerFeedItemDto person)
@@ -484,7 +486,10 @@
                         var item = (FeedEventItemDto)rows[i];
                         @if (DayLabel(rows, i) is { } day)
                         {
-                            <div class="fd-day" role="separator" aria-label="@day">@day</div>
+                            var (dayWord, dayDate) = DayParts(rows, i);
+                            <div class="fd-day" role="separator" aria-label="@($"{dayWord}, {dayDate}")">
+                                <span class="fd-day-word">@dayWord</span><span class="fd-day-date">@dayDate</span>
+                            </div>
                         }
                         <div class="fd-item" role="listitem" data-fd-now="@(item.SlotId == _nowItemId ? "true" : null)">
                             <FlowCard Item="@item" OnOpen="@(() => OpenSpace(item))" BeltManaged="true" HideEyebrow="@HideEyebrow" HideStudio="@ClassRowHideStudio" />
@@ -543,9 +548,7 @@
                            here distinguished that from the genuinely-empty case below. *@
                         <div class="fd-empty">
                             <p class="fd-empty-msg">@Localizer["Feed.PeriodFilteredEmpty"]</p>
-                            <button type="button" class="fd-empty-action" @onclick="@(() => OnPeriodChanged(FeedPeriod.All))">
-                                @Localizer["Feed.PeriodAll"]
-                            </button>
+                            <ResetLink Class="fd-empty-action" OnClick="@(() => OnPeriodChanged(FeedPeriod.All))">@Localizer["Feed.PeriodAll"]</ResetLink>
                         </div>
                     }
                     else if (_items.Count == 0)
@@ -585,7 +588,10 @@
                                 }
                                 @if (i >= asking.Count && DayLabel(history, i - asking.Count) is { } day)
                                 {
-                                    <div class="fd-day" role="separator" aria-label="@day">@day</div>
+                                    var (dayWord, dayDate) = DayParts(rows, i);
+                                    <div class="fd-day" role="separator" aria-label="@($"{dayWord}, {dayDate}")">
+                                        <span class="fd-day-word">@dayWord</span><span class="fd-day-date">@dayDate</span>
+                                    </div>
                                 }
                                 <div class="fd-item" role="listitem" data-fd-now="@(item.Id == _nowItemId ? "true" : null)">
                                     @if (item is DebtFeedItem debt)
@@ -628,9 +634,7 @@
                        period can empty this cell exactly like any other backward-looking one. *@
                     <div class="fd-empty">
                         <p class="fd-empty-msg">@Localizer["Feed.PeriodFilteredEmpty"]</p>
-                        <button type="button" class="fd-empty-action" @onclick="@(() => OnPeriodChanged(FeedPeriod.All))">
-                            @Localizer["Feed.PeriodAll"]
-                        </button>
+                        <ResetLink Class="fd-empty-action" OnClick="@(() => OnPeriodChanged(FeedPeriod.All))">@Localizer["Feed.PeriodAll"]</ResetLink>
                     </div>
                 }
                 else if (_items.Count == 0)
@@ -651,7 +655,10 @@
                             var item = (AchievementFeedItem)rows[i];
                             @if (DayLabel(rows, i) is { } day)
                             {
-                                <div class="fd-day" role="separator" aria-label="@day">@day</div>
+                                var (dayWord, dayDate) = DayParts(rows, i);
+                                <div class="fd-day" role="separator" aria-label="@($"{dayWord}, {dayDate}")">
+                                    <span class="fd-day-word">@dayWord</span><span class="fd-day-date">@dayDate</span>
+                                </div>
                             }
                             <div class="fd-item" role="listitem" data-fd-now="@(item.Achievement.AchievementId == _nowItemId ? "true" : null)">
                                 <FlowCard Item="@item" BeltManaged="true" HideEyebrow="@HideEyebrow" HideStudio="@ClassRowHideStudio" />
@@ -695,9 +702,7 @@
                 {
                     <div class="fd-empty">
                         <p class="fd-empty-msg">@Localizer["Feed.PeriodFilteredEmpty"]</p>
-                        <button type="button" class="fd-empty-action" @onclick="@(() => OnPeriodChanged(FeedPeriod.All))">
-                            @Localizer["Feed.PeriodAll"]
-                        </button>
+                        <ResetLink Class="fd-empty-action" OnClick="@(() => OnPeriodChanged(FeedPeriod.All))">@Localizer["Feed.PeriodAll"]</ResetLink>
                     </div>
                 }
                 else if (rows.Count == 0)
@@ -714,7 +719,10 @@
                             var item = rows[i];
                             @if (DayLabel(rows, i) is { } day)
                             {
-                                <div class="fd-day" role="separator" aria-label="@day">@day</div>
+                                var (dayWord, dayDate) = DayParts(rows, i);
+                                <div class="fd-day" role="separator" aria-label="@($"{dayWord}, {dayDate}")">
+                                    <span class="fd-day-word">@dayWord</span><span class="fd-day-date">@dayDate</span>
+                                </div>
                             }
                             <div class="fd-item" role="listitem">
                                 <FlowCard Item="@item" BeltManaged="true" HideEyebrow="@HideEyebrow" HideStudio="@ClassRowHideStudio" />
@@ -743,9 +751,7 @@
                        a narrower period can empty this cell exactly like any other backward-looking one. *@
                     <div class="fd-empty">
                         <p class="fd-empty-msg">@Localizer["Feed.PeriodFilteredEmpty"]</p>
-                        <button type="button" class="fd-empty-action" @onclick="@(() => OnPeriodChanged(FeedPeriod.All))">
-                            @Localizer["Feed.PeriodAll"]
-                        </button>
+                        <ResetLink Class="fd-empty-action" OnClick="@(() => OnPeriodChanged(FeedPeriod.All))">@Localizer["Feed.PeriodAll"]</ResetLink>
                     </div>
                 }
                 else if (_items.Count == 0)
@@ -762,7 +768,10 @@
                             var item = (EnrollmentFeedItem)rows[i];
                             @if (DayLabel(rows, i) is { } day)
                             {
-                                <div class="fd-day" role="separator" aria-label="@day">@day</div>
+                                var (dayWord, dayDate) = DayParts(rows, i);
+                                <div class="fd-day" role="separator" aria-label="@($"{dayWord}, {dayDate}")">
+                                    <span class="fd-day-word">@dayWord</span><span class="fd-day-date">@dayDate</span>
+                                </div>
                             }
                             <div class="fd-item" role="listitem" data-fd-now="@(item.Summary.EnrollmentId == _nowItemId ? "true" : null)">
                                 <FlowCard Item="@item" OnOpen="@(() => OpenEnrollment(item))" BeltManaged="true" HideEyebrow="@HideEyebrow" HideStudio="@ClassRowHideStudio" />
@@ -807,7 +816,10 @@
                                 var item = (WaitlistFeedItem)rows[i];
                                 @if (DayLabel(rows, i) is { } day)
                                 {
-                                    <div class="fd-day" role="separator" aria-label="@day">@day</div>
+                                    var (dayWord, dayDate) = DayParts(rows, i);
+                                    <div class="fd-day" role="separator" aria-label="@($"{dayWord}, {dayDate}")">
+                                        <span class="fd-day-word">@dayWord</span><span class="fd-day-date">@dayDate</span>
+                                    </div>
                                 }
                                 <div class="fd-item" role="listitem" data-fd-now="@(item.Entry.EntryId == _nowItemId ? "true" : null)">
                                     <FlowCard Item="@item" OnOpen="@(() => OpenWaitlistEntry(item))" BeltManaged="true" HideEyebrow="@HideEyebrow" HideStudio="@ClassRowHideStudio" />
@@ -837,9 +849,7 @@
                            narrower period can empty this cell exactly like any other backward-looking one. *@
                         <div class="fd-empty">
                             <p class="fd-empty-msg">@Localizer["Feed.PeriodFilteredEmpty"]</p>
-                            <button type="button" class="fd-empty-action" @onclick="@(() => OnPeriodChanged(FeedPeriod.All))">
-                                @Localizer["Feed.PeriodAll"]
-                            </button>
+                            <ResetLink Class="fd-empty-action" OnClick="@(() => OnPeriodChanged(FeedPeriod.All))">@Localizer["Feed.PeriodAll"]</ResetLink>
                         </div>
                     }
                     else if (_items.Count == 0)
@@ -856,7 +866,10 @@
                                 var item = (OrderFeedItem)rows[i];
                                 @if (DayLabel(rows, i) is { } day)
                                 {
-                                    <div class="fd-day" role="separator" aria-label="@day">@day</div>
+                                    var (dayWord, dayDate) = DayParts(rows, i);
+                                    <div class="fd-day" role="separator" aria-label="@($"{dayWord}, {dayDate}")">
+                                        <span class="fd-day-word">@dayWord</span><span class="fd-day-date">@dayDate</span>
+                                    </div>
                                 }
                                 <div class="fd-item" role="listitem" data-fd-now="@(item.Order.OrderId == _nowItemId ? "true" : null)">
                                     <FlowCard Item="@item" OnOpen="@(() => OpenOrder(item))" BeltManaged="true" HideEyebrow="@HideEyebrow" HideStudio="@ClassRowHideStudio" />
@@ -885,9 +898,7 @@
                            sub-view cell rendered an empty list and never named the narrowing. *@
                         <div class="fd-empty">
                             <p class="fd-empty-msg">@Localizer["Feed.PeriodFilteredEmpty"]</p>
-                            <button type="button" class="fd-empty-action" @onclick="@(() => OnPeriodChanged(FeedPeriod.All))">
-                                @Localizer["Feed.PeriodAll"]
-                            </button>
+                            <ResetLink Class="fd-empty-action" OnClick="@(() => OnPeriodChanged(FeedPeriod.All))">@Localizer["Feed.PeriodAll"]</ResetLink>
                         </div>
                     }
                     else if (_items.Count == 0)
@@ -905,7 +916,10 @@
                                 var item = (MembershipFeedItem)rows[i];
                                 @if (DayLabel(rows, i) is { } day)
                                 {
-                                    <div class="fd-day" role="separator" aria-label="@day">@day</div>
+                                    var (dayWord, dayDate) = DayParts(rows, i);
+                                    <div class="fd-day" role="separator" aria-label="@($"{dayWord}, {dayDate}")">
+                                        <span class="fd-day-word">@dayWord</span><span class="fd-day-date">@dayDate</span>
+                                    </div>
                                 }
                                 <div class="fd-item" role="listitem" data-fd-now="@(item.Membership.MembershipId == _nowItemId ? "true" : null)">
                                     <FlowCard Item="@item" OnOpen="@(() => OpenMembership(item))" BeltManaged="true" HideEyebrow="@HideEyebrow" HideStudio="@ClassRowHideStudio" />
@@ -944,9 +958,7 @@
                            invisible narrowing page-canon §6 → *A narrowing names itself* rules out. *@
                         <div class="fd-empty">
                             <p class="fd-empty-msg">@Localizer["Feed.PeriodFilteredEmpty"]</p>
-                            <button type="button" class="fd-empty-action" @onclick="@(() => OnPeriodChanged(FeedPeriod.All))">
-                                @Localizer["Feed.PeriodAll"]
-                            </button>
+                            <ResetLink Class="fd-empty-action" OnClick="@(() => OnPeriodChanged(FeedPeriod.All))">@Localizer["Feed.PeriodAll"]</ResetLink>
                         </div>
                     }
                     else if (_items.Count == 0)
@@ -964,7 +976,10 @@
                                 var item = (SlotFeedItem)rows[i];
                                 @if (DayLabel(rows, i) is { } day)
                                 {
-                                    <div class="fd-day" role="separator" aria-label="@day">@day</div>
+                                    var (dayWord, dayDate) = DayParts(rows, i);
+                                    <div class="fd-day" role="separator" aria-label="@($"{dayWord}, {dayDate}")">
+                                        <span class="fd-day-word">@dayWord</span><span class="fd-day-date">@dayDate</span>
+                                    </div>
                                 }
                                 <div class="fd-item" role="listitem" data-fd-now="@(item.Slot.Id == _nowItemId ? "true" : null)">
                                     <FlowCard Item="@item" OnOpen="@(() => OpenSlot(item))" BeltManaged="true" HideEyebrow="@HideEyebrow" HideStudio="@ClassRowHideStudio" ClassAlert="@ClassAlertFor(item)" ClassAlertKind="@ClassAlertKindFor(item)" />
@@ -991,9 +1006,7 @@
                            sub-view cell rendered an empty list and never named the narrowing. *@
                         <div class="fd-empty">
                             <p class="fd-empty-msg">@Localizer["Feed.PeriodFilteredEmpty"]</p>
-                            <button type="button" class="fd-empty-action" @onclick="@(() => OnPeriodChanged(FeedPeriod.All))">
-                                @Localizer["Feed.PeriodAll"]
-                            </button>
+                            <ResetLink Class="fd-empty-action" OnClick="@(() => OnPeriodChanged(FeedPeriod.All))">@Localizer["Feed.PeriodAll"]</ResetLink>
                         </div>
                     }
                     else if (_items.Count == 0)
@@ -1017,7 +1030,10 @@
                                 var item = (BookingFeedItem)rows[i];
                                 @if (DayLabel(rows, i) is { } day)
                                 {
-                                    <div class="fd-day" role="separator" aria-label="@day">@day</div>
+                                    var (dayWord, dayDate) = DayParts(rows, i);
+                                    <div class="fd-day" role="separator" aria-label="@($"{dayWord}, {dayDate}")">
+                                        <span class="fd-day-word">@dayWord</span><span class="fd-day-date">@dayDate</span>
+                                    </div>
                                 }
                                 <div class="fd-item" role="listitem" data-fd-now="@(item.Booking.BookingId == _nowItemId ? "true" : null)">
                                     <FlowCard Item="@item" OnOpen="@(() => OpenBooking(item))" BeltManaged="true" HideEyebrow="@HideEyebrow" HideStudio="@ClassRowHideStudio" />
@@ -1052,9 +1068,7 @@
                         @* #8286 — a sub-tab nobody belongs to (a studio whose first class has not been sealed has no «Ходять»): the roster is one tap away under «Усі». *@
                         <div class="fd-empty">
                             <p class="fd-empty-msg">@Localizer["Feed.ClientsSegmentEmpty"]</p>
-                            <button type="button" class="fd-empty-action" @onclick="@(() => SelectViewAsync(FeedGroupPolicy.ViewAll))">
-                                @Localizer["Feed.ViewClientsAll"]
-                            </button>
+                            <ResetLink Class="fd-empty-action" OnClick="@(() => SelectViewAsync(FeedGroupPolicy.ViewAll))">@Localizer["Feed.ViewClientsAll"]</ResetLink>
                         </div>
                     }
                     else if (rows.Count == 0)
@@ -1095,9 +1109,7 @@
                            it must say so rather than render a silent, unexplained gap. *@
                         <div class="fd-empty">
                             <p class="fd-empty-msg">@Localizer["Feed.PeriodFilteredEmpty"]</p>
-                            <button type="button" class="fd-empty-action" @onclick="@(() => OnPeriodChanged(FeedPeriod.All))">
-                                @Localizer["Feed.PeriodAll"]
-                            </button>
+                            <ResetLink Class="fd-empty-action" OnClick="@(() => OnPeriodChanged(FeedPeriod.All))">@Localizer["Feed.PeriodAll"]</ResetLink>
                         </div>
                     }
                     else if (_items.Count == 0)
@@ -1114,7 +1126,10 @@
                                 var item = (HostLeaseFeedItem)rows[i];
                                 @if (DayLabel(rows, i) is { } day)
                                 {
-                                    <div class="fd-day" role="separator" aria-label="@day">@day</div>
+                                    var (dayWord, dayDate) = DayParts(rows, i);
+                                    <div class="fd-day" role="separator" aria-label="@($"{dayWord}, {dayDate}")">
+                                        <span class="fd-day-word">@dayWord</span><span class="fd-day-date">@dayDate</span>
+                                    </div>
                                 }
                                 <div class="fd-item" role="listitem" data-fd-now="@(item.Lease.Id == _nowItemId ? "true" : null)">
                                     <FlowCard Item="@item" OnOpen="@(() => OpenHostLease(item))" BeltManaged="true" HideEyebrow="@HideEyebrow" HideStudio="@ClassRowHideStudio" />
@@ -1184,9 +1199,7 @@
                     {
                         <div class="fd-empty">
                             <p class="fd-empty-msg">@Localizer["Feed.PeriodFilteredEmpty"]</p>
-                            <button type="button" class="fd-empty-action" @onclick="@(() => OnPeriodChanged(FeedPeriod.All))">
-                                @Localizer["Feed.PeriodAll"]
-                            </button>
+                            <ResetLink Class="fd-empty-action" OnClick="@(() => OnPeriodChanged(FeedPeriod.All))">@Localizer["Feed.PeriodAll"]</ResetLink>
                         </div>
                     }
                     else if (_items.Count == 0)
@@ -1210,7 +1223,10 @@
                                 var item = (SessionInterestFeedItem)rows[i];
                                 @if (DayLabel(rows, i) is { } day)
                                 {
-                                    <div class="fd-day" role="separator" aria-label="@day">@day</div>
+                                    var (dayWord, dayDate) = DayParts(rows, i);
+                                    <div class="fd-day" role="separator" aria-label="@($"{dayWord}, {dayDate}")">
+                                        <span class="fd-day-word">@dayWord</span><span class="fd-day-date">@dayDate</span>
+                                    </div>
                                 }
                                 <div class="fd-item" role="listitem" data-fd-now="@(item.Request.Id == _nowItemId ? "true" : null)">
                                     <FlowCard Item="@item" OnOpen="@(() => OpenSessionInterest(item))" BeltManaged="true" HideEyebrow="@HideEyebrow" HideStudio="@ClassRowHideStudio" />
@@ -1317,7 +1333,7 @@
                    must be able to tell «nothing exists» from «nothing matches» (spec → Narrowing names itself). *@
                 <div class="fd-empty">
                     <p class="fd-empty-msg">@Localizer["Filter.NarrowedEmpty"]</p>
-                    <button type="button" class="fd-empty-action" @onclick="ResetFilterAsync">@Localizer["Filter.Reset"]</button>
+                    <ResetLink Class="fd-empty-action" OnClick="ResetFilterAsync">@Localizer["Filter.Reset"]</ResetLink>
                 </div>
             }
             else if (Visible.Count == 0 && Searching)
@@ -1336,9 +1352,7 @@
                    filter when it comes up empty). The action reuses the «Усе» segment's own label. *@
                 <div class="fd-empty">
                     <p class="fd-empty-msg">@Localizer["Feed.PeriodFilteredEmpty"]</p>
-                    <button type="button" class="fd-empty-action" @onclick="@(() => OnPeriodChanged(FeedPeriod.All))">
-                        @Localizer["Feed.PeriodAll"]
-                    </button>
+                    <ResetLink Class="fd-empty-action" OnClick="@(() => OnPeriodChanged(FeedPeriod.All))">@Localizer["Feed.PeriodAll"]</ResetLink>
                 </div>
             }
             else
@@ -1366,7 +1380,10 @@
                         }
                         @if (DayLabel(rows, i) is { } day)
                         {
-                            <div class="fd-day" role="separator" aria-label="@day">@day</div>
+                            var (dayWord, dayDate) = DayParts(rows, i);
+                            <div class="fd-day" role="separator" aria-label="@($"{dayWord}, {dayDate}")">
+                                <span class="fd-day-word">@dayWord</span><span class="fd-day-date">@dayDate</span>
+                            </div>
                         }
                         <div class="fd-item" data-fd-now="@(item.Id == _nowItemId ? "true" : null)">
                             <FlowCard Item="@item" OnOpen="@(() => OpenItem(item))" BeltManaged="true" HideEyebrow="@HideEyebrow" HideStudio="@ClassRowHideStudio"
@@ -1820,15 +1837,6 @@
     private static bool IsPending(IEventFeedItem item) =>
         item is PaymentFeedItem p && string.Equals(p.Payment.Status, "Pending", StringComparison.OrdinalIgnoreCase);
 
-    // The plate under the ring is part of the PINNED HEADER, so its presence is a geometry decision, not a
-    // content one (Smith, 2026-07-28, #3332): it renders whenever an actor is resolved — every cell, every
-    // state — because a plate that comes and goes moves the whole feed by its height, and a ring exists so
-    // that changing cells changes the content and nothing else. It held the search until #6172 moved the
-    // search into the top-bar; it now holds the period scope on a timeline cell and nothing elsewhere, at
-    // the same height either way (owner, 2026-09-24: an empty plate, not an inert control). With the
-    // search out of the pinned stack, #5593's deferred count-gate question has no subject left.
-    private bool ShowPlate => _actorId is not null && !HallsShown;
-
     // #7360 — «Зали» inside the studio cell. The gate is "this space has at least one hall" (owner Q2); it is read once per tenant, off the feed's own load.
     private bool _hallsMode;
     private bool _hasHalls;
@@ -1972,14 +1980,14 @@
     // a cell outside Timeless gets dividers *because* its rows carry real occurrence timestamps). The
     // narrower 3-role allowlist this used to carry (#6140/#6172) disagreed with that split for 16 roles —
     // Slots and Bookings confirmed live — so this now calls the shared rule instead of a second, hand-kept
-    // list. See FlowFeedToolbar/spec.md → HasTimelineAxis.
+    // list. See docs/ui/pages/me/feed/spec.md → the period scope.
     //
     // #6198 (owner ruling) — Discover and Favorites are a THIRD category, added on top of that split
     // rather than folded into it: their cell ORDER is still a relationship, not a clock (they stay in
     // FeedDayMarkerRule's Timeless set — day-dividers correctly never apply), but each ROW can still
     // carry an optional real occurrence (a practitioner's next class — PractitionerFeedItemDto.FeedTime/
     // HasTime), which the picker narrows by exactly like any other cell's FeedTime. See
-    // FlowFeedToolbar/spec.md → #6198 and docs/ui/pages/me/feed/spec.md → *Обране* for why Favorites'
+    // docs/ui/pages/me/feed/spec.md → #6198 and docs/ui/pages/me/feed/spec.md → *Обране* for why Favorites'
     // followed-PEOPLE rows are then exempted from that same filter in Visible, below.
     // «Учні» has no period (board DeskStudents): its segments will be by attendance (D27-K5), not by when the relationship began.
     private bool HasTimelineAxis => _active is { } active && active.Role != FeedRole.Clients &&
@@ -2025,7 +2033,7 @@
         if (ShowsFilterLine)
         {
             @* FlowFilter (#8115): the same line, at the same «зараз» end (page-canon §6 → A narrowing names itself, #6388). *@
-            <p class="fd-filter-line">@FilterSummary<button type="button" class="fd-period-line-action" @onclick="ResetFilterAsync">@Localizer["Filter.Reset"]</button></p>
+            <p class="fd-filter-line">@FilterSummary<ResetLink Class="fd-period-line-action" OnClick="ResetFilterAsync">@Localizer["Filter.Reset"]</ResetLink></p>
         }
         if (ShowsPeriodNarrowedLine && !ShowsFilter)
         {
@@ -2036,7 +2044,7 @@
     private RenderFragment PeriodNarrowedLine => __builder =>
     {
         var (before, after) = PeriodLineParts;
-        <p class="fd-period-line">@before<b>@PeriodLabel(ActivePeriod)</b>@after · <button type="button" class="fd-period-line-action" @onclick="@(() => OnPeriodChanged(FeedPeriod.All))">@Localizer["Feed.PeriodAll"]</button></p>
+        <p class="fd-period-line">@before<b>@PeriodLabel(ActivePeriod)</b>@after · <ResetLink Class="fd-period-line-action" OnClick="@(() => OnPeriodChanged(FeedPeriod.All))">@Localizer["Feed.PeriodAll"]</ResetLink></p>
     };
 
     // The key's own accessible name («Період: {0}») is the line's wording, split around the placeholder so
@@ -3025,7 +3033,7 @@
         }
     }
 
-    // #6257 — «Прочитати все» on the plate: every unread notification counted on the active cell.
+    // #6257 — «Прочитати все»: every unread notification counted on the active cell.
     private async Task MarkActiveCellReadAsync()
     {
         if (_actorId is not { } actor || _activeId is not { } cell)
@@ -3183,6 +3191,11 @@
     private IReadOnlyList<IEventFeedItem>? _dayLabelRows;
     private List<IFeedItem> _dayLabelFeed = [];
     private bool _dayLabelSpans;
+
+    // The divider's two halves (word left, date right). Asked only after DayLabel marked the row, which is
+    // what fills _dayLabelFeed.
+    private (string Word, string Date) DayParts(IReadOnlyList<IEventFeedItem> rows, int i)
+        => FeedDayMarkerRule.DayParts(_dayLabelFeed, i, StudioTime, Localizer["Feed.DayToday"], Localizer["Feed.DayTomorrow"]);
 
     private string? DayLabel(IReadOnlyList<IEventFeedItem> rows, int i)
     {

@@ -44,8 +44,7 @@
    The general rule: a sticky stack whose offsets are hardcoded to a neighbour's height requires that
    neighbour's height to be FIXED. Otherwise one shrinking box silently dislocates every plate below it,
    and the symptom appears three surfaces away from its cause. */
-.me-shell ::deep .me-space-head,
-.me-shell ::deep .ftb {
+.me-shell ::deep .me-space-head {
     flex: 0 0 auto;
 }
 
@@ -129,30 +128,6 @@
     }
 }
 
-/* The toolbar is an opaque --paper-1 plate; lift it above the drum (which is pulled up behind it via
-   negative margin) so the top feed rows are occluded by it and read as sliding out from underneath. */
-.me-shell ::deep .ftb {
-    /* Sticky UNDER the ring (which pins at top:0) so the top controls stay put while the drum scrolls
-       beneath them — previously position:relative let the toolbar scroll away with the content while
-       only the ring stayed (#1984). top = the ring's rendered height (.fr: 10px symmetric padding + a
-       ~37px active cell ≈ 39px, per the ring-flush); a hair under so the two --paper-1 plates meet flush. */
-    position: sticky;
-    /* Pins flush under the space's head (74px on a phone); from 1024 px the head scrolls away and the search pins at the top. */
-    top: 74px;
-    z-index: 1;
-    /* Opaque plate so rows scrolling up vanish cleanly UNDER the search (the feed's top boundary);
-       no drop-shadow — the drum no longer tucks under it, and shadow-for-depth is off-canon (§0.2).
-       #2975 — opaque, and dissolving at its edges: the plate occludes at every pixel (what #2959's
-       flat fill bought) while its tone reaches the page's before it ends (what #2959 gave up). */
-    background: linear-gradient(90deg, var(--paper), var(--paper-1) 7%, var(--paper-1) 93%, var(--paper));
-}
-
-@media (min-width: 1024px) {
-    .me-shell ::deep .ftb {
-        top: 0;
-    }
-}
-
 /* Skeleton loading */
 .me-loading {
     display: flex;
@@ -225,7 +200,7 @@
    values above still win the cascade for those two properties on their own. Narrow (Sheet mode) needs
    no matching override: `.fmd--sheet.fmd-detail-open > .fmd-master` caps the master to a 34% band with
    its own overflow:hidden + mask (a deliberately different, already-correct treatment for that
-   collapsed preview state), so .fd's own bottom-fade mask is moot there regardless of its flex parent.
+   collapsed preview state).
 
    `::deep` past `.me-shell.me-feed` is an unscoped DESCENDANT match, not a direct-child one — safe only
    because this page renders exactly one `<FlowMasterDetail>` today. FlowMasterDetail.razor.css's own
@@ -238,11 +213,8 @@
     }
 }
 
-/* The active feed = a flat scroll-driven list, no 3D (component-canon §6a, #2382): the item centred
-   in the scrollport is the focus (forward, full opacity, take line); others recede and fade by
-   opacity + the underline's width alone as their distance from the centre grows. Pure CSS
-   scroll-timeline — no JS, no inline style (#602). Two rotateX/scale barrel attempts (#1943, #2372)
-   both read as tilt/distortion on real content; this drops the 3D entirely. */
+/* The active feed = a flat list (component-canon §6a, #2382): no 3D, no depth fade, no focus line.
+   Rows stack flush; each draws its own bottom line (see below). */
 .fd {
     /* #6241 — min-height:0 alongside flex-grow so .fd can shrink back to its container's available
        space instead of only ever growing, matching every other node in this file's flex chain
@@ -253,51 +225,38 @@
     min-height: 0;
     display: flex;
     flex-direction: column;
-    gap: var(--space-2);
-    /* The feed STARTS under the search and its tail FADES OUT ABOVE the nav-dock (Smith 2026-07-09):
-       no pull-up behind the toolbar (the top row sits just below the search at rest), and a long bottom
-       lead-out + fade so the wheel rolls off above the floating dock, never behind it.
-       The TOP separation is no longer declared here (#3332) — it belongs to every cell equally, so it
-       lives on `.fmd-master > *:first-child` above; only the drum's bottom lead-out is a `.fd` concern. */
+    /* The top separation lives on `.fmd-master > *:first-child` above (#3332); the bottom lead-out lets
+       the last row scroll clear of the floating nav-dock (≈ 84px incl. its offset). */
     padding-block: 0 30vh;
-    /* Soft top edge just under the search; the longer bottom fade clears the dock (dock ≈ 84px tall
-       incl. its bottom offset — fade above it). */
-    -webkit-mask: linear-gradient(to bottom, transparent 0, #000 10px, #000 calc(100% - 120px), transparent);
-    mask: linear-gradient(to bottom, transparent 0, #000 10px, #000 calc(100% - 120px), transparent);
 }
 
-/* #2481 — the day divider. It scrolls WITH the content because it belongs to the content: a sticky band
-   would fight the ring above it. It does not light and does not take focus — «зараз» stays the only
-   boundary the drum lights.
-   #5947 — and because it belongs to the content, it RECEDES with it. It used to be a hairline + date
-   OUTSIDE the ladder: `.fd-day` is a SIBLING of `.fd-item` and carried neither the view-timeline nor the
-   animation, so it sat at opacity 1 while the rows around it ran down to .68. Measured live: 62 of 63
-   rows receded, every divider at full strength, `animation-name: none` — in the rim, where the drum
-   deliberately quiets the content, the brightest thing on screen was the furniture. The ::after line is
-   gone too: the date is a LABEL now, and the row's own projection line is the feed's only line language
-   (it was three, stacked inside ~200px — eight rules for four rows).
-   The ink is `--sumi`, NOT `--sumi-3`, and that is arithmetic rather than taste: entering the ladder
-   makes this a ladder host, so §6a-ink applies — at the .68 floor `--sumi-3` would need alpha .997 to
-   hold AA. Hierarchy here is size + weight, which is what §6a-ink says it must be. */
+/* One line language, as the boards draw it (Actual, DeskActual, Payments, Statuses; audit-item-styles T3).
+   A row's line is its own: FlowCard and the class row each carry a flat 1px .13 bottom border, and the
+   list adds nothing to it. No second line under the row, no lit or converging line, no depth fade and no
+   gap between rows: the rows stack flush and the 1px border is the whole separator.
+   The day header is 13/700 with the day word on the left, the date (12, muted) on the right, and a .45
+   line under it. It scrolls with the content; it does not stick. */
 .fd-day {
     display: flex;
-    align-items: center;
-    gap: 10px;
-    padding: 14px 4px 6px;
-    font: 600 var(--text-xs)/1 var(--sans);
+    align-items: baseline;
+    justify-content: space-between;
+    /* 16px inline: the text lines up with the rows' content (the class row and FlowCard both inset 16px); the line spans the full width, as theirs do. */
+    padding: 16px 16px 7px;
+    border-bottom: 1px solid color-mix(in srgb, var(--sumi) 45%, transparent);
     color: var(--sumi);
-    letter-spacing: .04em;
-    text-transform: lowercase;
-    /* Same timeline NAME as the row, declared on this element — a scoped view-timeline resolves on the
-       element that declares it, so each divider rides its own progress exactly as each row does. */
-    view-timeline: --fd-row block;
-    animation: fd-depth linear both;
-    animation-timeline: --fd-row;
-    animation-range: cover 0% cover 100%;
+}
+
+.fd-day-word {
+    font: 700 13px/1.2 var(--sans);
+}
+
+.fd-day-date {
+    font: 400 12px/1.2 var(--sans);
+    color: var(--sumi-2);
 }
 
 /* #8757 — «Потребує дії · N» over the rows of «Оплати» that ask for a move (ListRow board: 13px/700 title, the count at 12px on the right, one line at the ink's 45%).
-   It joins the depth ladder like .fd-day: a sibling of .fd-item that did not would stay at full strength while the rows around it recede. */
+   Flat like .fd-day (#8766): nothing recedes, so it takes no depth timeline. */
 .fd-group {
     display: flex;
     justify-content: space-between;
@@ -306,10 +265,6 @@
     padding: 0 0 7px;
     border-bottom: 1px solid color-mix(in srgb, var(--sumi) 45%, transparent);
     color: var(--sumi);
-    view-timeline: --fd-row block;
-    animation: fd-depth linear both;
-    animation-timeline: --fd-row;
-    animation-range: cover 0% cover 100%;
 }
 
 .fd-group-title {
@@ -324,186 +279,7 @@
 .fd-item {
     flex: 0 0 auto;
     position: relative;
-    /* The row names its own view timeline so its LINE can ride it too. An anonymous view(block) on the
-       ::after would take the PSEUDO-ELEMENT as the subject — the line sits ~45px below the row's
-       centre, so it would light and widen when the row's BOTTOM EDGE crossed the scrollport centre,
-       half a row late (measured: peak at dy = −46px). Row and line must share one progress. */
-    view-timeline: --fd-row block;
-    animation: fd-depth linear both;
-    animation-timeline: --fd-row;
-    animation-range: cover 0% cover 100%;
 }
-
-/* Flat depth, no 3D (smith 2026-07-11, #2382) — rows fade by OPACITY ALONE as they leave the
-   scrollport centre; no rotateX, no scale, no perspective. Two prior 3D attempts both distorted real
-   content: the original restore (#1943, 48/40/28deg, opacity floor .16/.30/.52) read as a blur, and
-   #2372's gentler retune (20/16/10/4deg, floor .50/.55/.68/.85) still read as tilt/distortion to
-   product. This drops the transform entirely and keeps only the opacity curve from #2372's tuning —
-   already legible, and now with zero geometric distortion.
-   A row step is ≈ 10% of the cover range (row ≈ 88px; range = scrollport 790 + row ≈ 866px), so ±1/±2/±3
-   rows land at 40/60, 30/70 and 19/81 percent — the keyframes sit on those marks (unchanged; tied to
-   real row-height/scrollport math, not to the depth treatment). */
-/* #3572 — the floor is .68, and that number is DERIVED, not tuned by eye. A row's opacity composites its
-   text against --paper, so the ladder's floor is the lowest alpha at which the row's ink still clears AA
-   4.5:1: for --sumi on --paper that is .674 light (.513 dark), so .68 is the first value safe in BOTH
-   themes. At the old .50 floor a title read 2.85:1 — 87 of 134 text elements on one page below AA.
-   Product ruled "raise the floor" over retiring the ladder (option B, #3572); the curve keeps its shape
-   and its ±10%-per-row marks, it is only less extreme. Do not lower any mark below .68 without redoing
-   that computation against the CURRENT token values — the inks moved in #3571 and can move again. */
-@keyframes fd-depth {
-    0%   { opacity: .68; }
-    19%  { opacity: .70; }
-    30%  { opacity: .75; }
-    40%  { opacity: .85; }
-    44%  { opacity: 1; }
-    56%  { opacity: 1; }
-    60%  { opacity: .85; }
-    70%  { opacity: .75; }
-    81%  { opacity: .70; }
-    100% { opacity: .68; }
-}
-
-/* LINE — X_N (smith's vanishing-point sketch, #2290). Every feed-item is a row expressed by its
-   bottom line (canon §0 line law: lines, not boxes), and that line's LENGTH is the row's projection
-   onto the vanishing point — B above the list's axis, C below. X₀ (the centred «зараз» focus) is the
-   longest and take-lit; the line shortens, stays CENTRED, and quiets as the row recedes toward either
-   rim. This convergence + the row's own opacity (fd-depth) are now the ONLY depth cues (#2382 dropped
-   rotateX/scale) (canon §6a: "bottom border … whose width converges as the row recedes"). Driven by
-   the same view() timeline as fd-depth. */
-.fd-item::after {
-    content: '';
-    position: absolute;
-    left: 50%;
-    bottom: calc(var(--space-2) * -0.5);
-    transform: translateX(-50%);
-    height: 1px;
-    width: 86%;
-    background: var(--line-1);
-    pointer-events: none;
-    /* #5941 — the row's rule no longer rides the view timeline. fd-line lit the row at the scrollport
-       CENTRE (a scroll position, not a property of the content) and converged its width toward the
-       rims; «зараз» is now marked by FeedNowMarker, which is persistent. The rule stays one quiet,
-       even hairline; opacity (fd-depth, §6a-floor) is unchanged. */
-}
-
-/* The list owns depth + the single centred focus line. Cards render with BeltManaged=true, so FlowCard
-   emits no fc-depth/fc-focus of its own — only fd-depth's opacity + fd-line mark the «зараз» row. Its
-   base row hairline (its bottom border) is still suppressed here so the list's fd-line is the sole separator. */
-.fd ::deep .fc-card { border-bottom: 0; }
-/* #8757 — the shared list row follows the card: the belt owns the line, so the row's own hairline is off here. */
-.fd ::deep .lr { border-bottom: 0; }
-
-/* #4047 — HOVER is the second trigger for the SAME lit line, not a second line. #3997 lit
-   `.fc-card::after` on hover, but the rule above hides that pseudo-element on every FlowCard in
-   THIS belt (all 19 call sites in FeedPage.razor), so the fix was invisible on the feed and its
-   regression test only string-matched the stylesheet. The row's line is owned by `.fd-item::after`
-   here, so hover must speak to THAT element: `:has()` carries the child's hover up to the row the
-   belt owns, and the values are the drum's own lit state (the 50% mark of fd-line, identical to
-   the @supports-not / reduced-motion focus values below) — no new visual language, no new tokens.
-   `animation: none` is load-bearing, not tidiness: fd-line runs with `both` fill on every row, and
-   CSS animations outrank normal author declarations, so a plain hover rule here would have been
-   overridden by the running animation — dead exactly the way #3997 was dead, one layer down.
-   Specificity 0,3,1 (:has() takes its argument's) clears `.fd-item[data-fd-now]::after`, so hover
-   sets the focus row the values it already holds and nothing stacks. It clears
-   `.fd--stream .fd-item::after` too, which is why that facet needs its own width override below.
-
-   THIS BELT IS NOT THE ONLY ONE (found in review). FlowCalendar suppresses the same pseudo-element
-   for its own two belts (`.fcal-panel-body`/`.fcal-week ::deep .fc-card::after`), whose rows carry
-   `.fcal-panel-item::after`/`.fcal-week-item::after` and no hover rule at all — so #3997 is still
-   dead on `/calendar`. Tracked separately: those belts have their own lit values (fcal-line) and
-   their own canon, so they are a second fix, not a wider selector here.
-
-   GUARDED, and paired with a press (#4053, component-canon §1a — this rule is what raised that ruling
-   and it shipped unguarded pending it). On touch `:hover` LATCHES on the tapped element, and a row
-   opens its detail IN PLACE, so the tapped row stayed lit at these full focus values behind the sheet
-   and after it closed — a second row claiming to be «зараз», which §6a makes a law of the list rather
-   than a decoration. The guard alone would have left a tap with no feedback at all, so `:active`
-   carries the identical values and is released with the finger.
-   Why the whole app and not this rule: guarding one rule would have made the feed the only surface
-   with a hover contract, and the harness could not see the difference — the container that runs the
-   live checks reports `hover: none` / `pointer: none`, so a guarded rule measured EXACTLY like the
-   dead #3997 rule it replaced, which is how #3997 shipped in the first place. Both were fixed
-   together: the guard is app-wide, and the `verify` skill now has a second container in which
-   `(hover: hover)` actually matches, plus a `--hover=` assertion that refuses to report without it. */
-@media (hover: hover) {
-    .fd-item:has(.fc-card--clickable:hover, button.lr-open:hover)::after {
-        animation: none;
-        width: 86%;
-        height: 2px;
-        background: var(--take);
-        box-shadow: 0 0 9px var(--take-glow);
-        opacity: 1;
-    }
-}
-
-.fd-item:has(.fc-card--clickable:active, button.lr-open:active)::after {
-    animation: none;
-    width: 86%;
-    height: 2px;
-    background: var(--take);
-    box-shadow: 0 0 9px var(--take-glow);
-    opacity: 1;
-}
-
-/* #3316 — No scroll-timeline support → a static list, NOT a flat one. #2382 removed rotateX/scale, so
-   opacity + the bottom-line width became the ONLY depth cues, and both are animation-driven — resetting
-   every row to the same opacity/line (the old `animation: none` alone) strips 100% of the focus
-   expression, not just the motion. Canon §6 makes «зараз» focus a law of the row list, not a decoration:
-   the fallback may drop the MOTION, but not the LAW. `data-fd-now` (already server-marked for
-   feed-focus.js's initial-scroll target) gives the fallback a row to mark as focus without the
-   animation: every row recedes to the same static values fd-depth/fd-line hold outside the focus range
-   (0%/100% keyframe marks), and the now-row alone gets the take-lit peak (44%/50% marks). */
-@supports not (animation-timeline: view()) {
-    .fd { scroll-snap-type: none; padding-block: 0; overflow-y: visible; }
-    /* Row opacity is the AA floor (#3572), not the old .50: this branch holds the 0%/100% marks of
-       fd-depth statically, so it inherits the same composited-text law. The line's own .5 is a
-       hairline, not text, and stays. */
-    .fd-item { animation: none; opacity: .68; }
-    .fd-item[data-fd-now] { opacity: 1; }
-    /* #5947 — the divider holds the same static mark as the rows. Left at 1 it would reproduce the
-       exact inversion this branch's readers cannot scroll away from. */
-    .fd-day { animation: none; opacity: .68; }
-    .fd-group { animation: none; opacity: .68; }
-}
-
-/* #3334 — the client/student LIVING STREAM. A flat, even-weight list: no «зараз» foreshortening, no lit
-   focus row — exactly the treatment the drum already falls back to above (@supports-not / reduced-
-   motion), applied UNCONDITIONALLY for the facet so a client reads a stream, not a dated timeline. The
-   stream still opens at the present (feed-focus.js lands the scroll on the data-fd-now row), but nothing
-   lights or recedes; a finished row ages out unmarked (§6c is timeline-facet only — FlowCard Stream="true"
-   drops the past-mark). The teacher/host commitment feeds reaching this branch keep the drum (no
-   .fd--stream). The bottom lead-out fade (.fd mask) is unchanged — the stream still rolls off above the
-   dock. */
-.fd--stream .fd-item { animation: none; transform: none; opacity: 1; }
-/* #5947 — in an even-weight stream there is no ladder to join, so the divider does not recede either.
-   Receding it here would be the inversion turned inside out: furniture quieter than a list that is
-   deliberately all one weight. */
-.fd--stream .fd-day { animation: none; transform: none; opacity: 1; }
-.fd--stream .fd-group { animation: none; transform: none; opacity: 1; }
-/* FlowOS#4238: flagged against the higher-specificity `.fd-item:has(.fc-card--clickable:active)::after`
-   above (L330, width:86%) — real property overlap (width/background/box-shadow/opacity all shared),
-   but accounted for: L377 below (`.fd--stream .fd-item:has(.fc-card--clickable:active)::after { width:
-   94%; }`) is MORE specific than L330 and restores the stream's 94% for the pressed case, mirroring
-   the documented #4047 hover-facet override three rules up. Unpressed stream rows: this rule wins
-   outright (nothing more specific applies). Pressed stream rows: L377 wins over L330. Either way the
-   stream never converges to the drum's 86%. */
-/* stylelint-disable-next-line no-descending-specificity */
-.fd--stream .fd-item::after { animation: none; width: 94%; background: var(--line-1); box-shadow: none; opacity: 1; }
-
-/* One line under a class row. The row draws its own, full width, as the boards do (Statuses, DeskSpace); the feed's inset hairline under it would be a second one (owner,
-   2026-10-21: «какой-то айтем задаёт дополнительно нижний бордер»). Measured live: two lines per item wherever .cr renders, one on a FlowCard. */
-/* stylelint-disable-next-line no-descending-specificity */
-.fd-item:has(> .cr)::after { content: none; }
-
-/* #4047 — the stream lights on hover, but it does not CONVERGE. Measured live: the hover rule above
-   sets the drum's lit width (86%), so on this facet hovering also shortened the line from 94% to 86% —
-   importing the one cue the stream exists to retire. Ink, height and glow are the hover signal; the
-   line's length belongs to the facet. */
-@media (hover: hover) {
-    .fd--stream .fd-item:has(.fc-card--clickable:hover, button.lr-open:hover)::after { width: 94%; }
-}
-
-.fd--stream .fd-item:has(.fc-card--clickable:active, button.lr-open:active)::after { width: 94%; }
 
 /* #6382 C — the period-narrowed line, at the list's «зараз» end (#6388) while a period hidden behind the
    §6a-subview key is narrowed. Muted text, the period named in full ink, and the same «Усе» restore as
@@ -511,9 +287,7 @@
 .fd-period-line,
 .fd-filter-line {
     margin: 0;
-    /* Starts where the rows' hairline does (.fd-item::after is 86% wide, centred), so the line reads as part
-       of the list it sits in: 27px in at 390, 50px at 1440. */
-    padding: 0 7%;
+    padding: 0 16px;
     font-family: var(--sans);
     font-size: 13px;
     color: var(--sumi-2);
@@ -542,25 +316,6 @@
     font-weight: 600;
 }
 
-.fd-period-line-action {
-    appearance: none;
-    background: none;
-    border: 0;
-    cursor: pointer;
-    font: inherit;
-    font-weight: 600;
-    color: var(--take-ink);
-    min-height: 44px;
-    padding: 0 8px;
-    border-radius: 11px;
-}
-
-.fd-period-line-action:focus-visible { background: var(--take-lo); outline: var(--focus-ring); outline-offset: var(--focus-ring-inset); }
-
-@media (hover: hover) {
-    .fd-period-line-action:hover { background: var(--take-lo); }
-}
-
 /* Empty feed → a suggested action, never a blank state */
 .fd-empty {
     display: flex;
@@ -576,40 +331,6 @@
     font-family: var(--sans);
     font-size: 14px;
     color: var(--sumi-3);
-}
-
-.fd-empty-action {
-    appearance: none;
-    background: none;
-    border: 0;
-    cursor: pointer;
-    font: inherit;
-    font-size: 14px;
-    font-weight: 600;
-    color: var(--take-ink);
-    text-shadow: 0 0 7px var(--take-glow);
-    padding: 8px 16px;
-    border-radius: 11px;
-}
-
-.fd-empty-action:focus-visible { background: var(--take-lo); outline: var(--focus-ring); outline-offset: var(--focus-ring-inset); }
-
-@media (hover: hover) {
-    .fd-empty-action:hover { background: var(--take-lo); }
-}
-
-/* #3316 — same fix as the @supports-not fallback above, and for the same reason: dropping the motion
-   must not also drop the focus law. */
-@media (prefers-reduced-motion: reduce) {
-    .fd { scroll-snap-type: none; padding-block: 0; }
-    /* Same AA floor as the @supports fallback (#3572) — and this is the branch a motion-sensitive
-       reader actually lands on, so leaving .50 here would have kept the failure for exactly the
-       audience least able to scroll a row to centre to read it. */
-    .fd-item { animation: none; transform: none; opacity: .68; }
-    .fd-item[data-fd-now] { opacity: 1; }
-    /* #5947 — see the @supports branch: the divider takes the rows' static mark here too. */
-    .fd-day { animation: none; transform: none; opacity: .68; }
-    .fd-group { animation: none; transform: none; opacity: .68; }
 }
 
 /* «Учні» relationship feed (#2417) — rows are standard FlowCard/.fd-item, same as every other
@@ -692,15 +413,6 @@ details.fd-ns-welcomed > .fd-ns { margin-top: 4px; }
     color: var(--sumi);
 }
 
-/* P0 «Оболочка»: the dots row is gone, so the search plate pins right under whatever sits above it — the space's strip (38px) or, on a cell with only a title, the top of the scrollport. */
-.me-shell ::deep .ftb {
-    top: 38px;
-}
-
-.me-shell:has(.me-feed-title) ::deep .ftb {
-    top: 0;
-}
-
 /* The head of a screen: the title (with the space's plate above it on «Учні») and, at the right, the one action. */
 .me-feed-head {
     display: flex;
@@ -753,7 +465,6 @@ details.fd-ns-welcomed > .fd-ns { margin-top: 4px; }
     }
 
     .me-shell:has(.fmd-detail-open) .me-space-head,
-    .me-shell:has(.fmd-detail-open) ::deep .ftb,
     .me-shell:has(.fmd-detail-open) ::deep .ff,
     .me-shell:has(.fmd-detail-open) ::deep .fmd-master {
         grid-column: 1;
@@ -808,4 +519,12 @@ details.fd-ns-welcomed > .fd-ns { margin-top: 4px; }
 /* The segments are the strip from 1024 px and the three numerals below it, so the filter's «Вид» is a third face of the same axis at every width: it is not drawn on this cell (#8286 layer 8). */
 .me-feed--clients ::deep .ff-slot:has([data-category="view"]) {
     display: none;
+}
+
+/* #8171 (board FeedReadAll) — the count at the right end of «Прочитати все»: the number the cell's tab shows, in the same ink (--rose-ink). */
+.me-shell ::deep .fd-readall-count {
+    font-size: 14px;
+    font-weight: 600;
+    color: var(--rose-ink);
+    font-variant-numeric: tabular-nums;
 }
