@@ -409,7 +409,7 @@ public sealed class ActOccurrence : INullableTenantOwned, IHasDomainEvents
         if (role == ActRole.Host)
             EnsureMayRuleOnHost(recordedBy);
 
-        // INV-ACT-011 — a named subject holds ONE part. Pending converts in place; a repeat on an absence already recorded is
+        // INV-ACT-012 — a named subject holds ONE part. Pending converts in place; a repeat on an absence already recorded is
         // the same fact and changes nothing; a part already Present is not overturned here but by HostResolvePresence,
         // which carries the dispute rules (the roster's RetractPresence path).
         if (subject is { } named)
@@ -1163,7 +1163,7 @@ public sealed class ActOccurrence : INullableTenantOwned, IHasDomainEvents
         EnsureNotAbandoned();
     }
 
-    // INV-ACT-011 — the one way a part joins the roster after Open. OwnPartOf and HostResolvePresence read the FIRST part
+    // INV-ACT-012 — the one way a part joins the roster after Open. OwnPartOf and HostResolvePresence read the FIRST part
     // of a subject, so a second one would be invisible to every ruling; callers decide whether a repeat is idempotent
     // before they get here, and this refuses whatever slips past them.
     private void LayPart(ParticipantPart part)

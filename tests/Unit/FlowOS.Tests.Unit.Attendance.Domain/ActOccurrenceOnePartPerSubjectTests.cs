@@ -7,7 +7,7 @@ using Xunit;
 
 namespace FlowOS.Tests.Unit.Attendance.Domain;
 
-// INV-ACT-011 (#8659, AUD-ATT-005 / AUD-ATT-007) — one part per subject per occurrence.
+// INV-ACT-012 (#8659, AUD-ATT-005 / AUD-ATT-007) — one part per subject per occurrence.
 public sealed class ActOccurrenceOnePartPerSubjectTests
 {
     private static readonly DateTimeOffset Now = new(2026, 10, 26, 12, 0, 0, TimeSpan.Zero);
