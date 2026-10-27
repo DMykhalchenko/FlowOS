@@ -35,11 +35,11 @@ public sealed class FlowCardAccentLetterEntityLawTests : FlowOSTestContext
 
         var cut = Render<FlowCard>(p => p.Add(c => c.Item, item));
 
-        Assert.Equal("О", cut.Find(".fc-avatar text").TextContent);
+        Assert.Equal("О", cut.Find(".lr-disc").TextContent);
     }
 
     [Fact]
-    public void Debt_LetterNamesTheOrderDescription_NotTheSettlementState()
+    public void Debt_LetterNamesThePayer_NotTheSettlementState()
     {
         var item = new DebtFeedItem(new HostDebtView(
             Guid.NewGuid(), "sub-1", Guid.NewGuid(), "Разовий візит",
@@ -47,7 +47,7 @@ public sealed class FlowCardAccentLetterEntityLawTests : FlowOSTestContext
 
         var cut = Render<FlowCard>(p => p.Add(c => c.Item, item));
 
-        Assert.Equal("Р", cut.Find(".fc-avatar text").TextContent);
+        Assert.Equal("К", cut.Find(".lr-disc").TextContent);
     }
 
     [Fact]

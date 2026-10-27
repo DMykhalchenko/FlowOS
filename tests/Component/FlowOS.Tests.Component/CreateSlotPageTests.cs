@@ -3869,6 +3869,7 @@ public sealed class CreateSlotPageTests : FlowOSTestContext
             Guid tenantId, Guid orderId, long amountKopecks, string reason, string actorId, CancellationToken cancellationToken)
             => throw new NotSupportedException();
 
+        public Task RemindAsync(Guid tenantId, string subjectRef, FlowOS.BuildingBlocks.Domain.Platform.PlatformActorId requestedBy, CancellationToken cancellationToken) => throw new NotSupportedException();
         public Task<HostSettleRefundResult> SettleRefundAsync(
             Guid tenantId, Guid paymentId, long? amountKopecks, string reason, CancellationToken cancellationToken)
             => throw new NotSupportedException();

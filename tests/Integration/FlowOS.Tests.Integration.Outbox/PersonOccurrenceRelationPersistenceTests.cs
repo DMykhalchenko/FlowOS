@@ -144,11 +144,13 @@ public sealed class PersonOccurrenceRelationPersistenceTests : IClassFixture<Out
         var instructor = StudioInstructor.Create(_tenant, "Olena");
         instructor.LinkActor(actor);
         var start = DateTimeOffset.UtcNow.AddDays(3);
-        ScheduleSlot Slot(string title) =>
-            ScheduleSlot.CreateHistoricalFixture(_tenant, title, new TimeRange(start, start.AddHours(1)), 10, "Hatha", HallId.New(), instructor.Id);
+        // One instructor cannot hold two non-cancelled slots in overlapping windows (ex_schedule_slots_instructor_no_overlap, ADR-0029 / #8795), so the draft
+        // takes the window after the published one; the cancelled slot is exempt from the constraint and shares the published window.
+        ScheduleSlot Slot(string title, int hoursLater = 0) =>
+            ScheduleSlot.CreateHistoricalFixture(_tenant, title, new TimeRange(start.AddHours(hoursLater), start.AddHours(hoursLater + 1)), 10, "Hatha", HallId.New(), instructor.Id);
         var published = Slot("published");
         published.OpenBooking();
-        var draft = Slot("draft");
+        var draft = Slot("draft", hoursLater: 2);
         var cancelled = Slot("cancelled");
         cancelled.OpenBooking();
         cancelled.Cancel("test", DateTimeOffset.UtcNow);

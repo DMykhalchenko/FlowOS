@@ -356,7 +356,6 @@ tests/Component/FlowOS.Tests.Component/FeedDayMarkerTests.cs	4
 tests/Component/FlowOS.Tests.Component/FeedDisplayPolicyTests.cs	2
 tests/Component/FlowOS.Tests.Component/FeedEyebrowPolicyTests.cs	2
 tests/Component/FlowOS.Tests.Component/FeedFilterDisciplineTests.cs	2
-tests/Component/FlowOS.Tests.Component/FeedItemMetaIconLawTests.cs	2
 tests/Component/FlowOS.Tests.Component/FeedPageAchievementsTests.cs	4
 tests/Component/FlowOS.Tests.Component/FeedPageBookingsCreateKeyTests.cs	2
 tests/Component/FlowOS.Tests.Component/FeedPageClassesFoldTests.cs	2

@@ -1,5 +1,6 @@
 // SPDX-License-Identifier: Apache-2.0
 using FlowOS.Modules.Payments.Application.Queries;
+using FlowOS.Modules.Payments.Domain.Aggregates;
 using FlowOS.Web.Components.Shared;
 
 namespace FlowOS.Web.Payments;
@@ -41,6 +42,17 @@ public sealed record PaymentFeedItem(PaymentDto Payment, string? OwningStudioNam
     FeedStatusTone IEventFeedItem.StatusTone => PaymentStatusFormatter.Tone(Payment.Status);
 
     string? IEventFeedItem.Location => OwningStudioLabel.Detail(null, OwningStudioName);
+
+    // #8757 — the ListRow board: the payer is the name, the class, the state and (on a teacher's list) the studio are the detail, the amount is the figure. A payment the
+    // studio owes back asks for «Повернути» (RefundOwed); every other payment is history and carries no move.
+    ListRowFacts? IEventFeedItem.ListRow => new(
+        Payment.ClientDisplayName is { Length: > 0 } payer ? payer : PaymentDescriptionFormatter.Localize(Payment.Description),
+        ListRowFacts.JoinDetail(
+            Payment.ClientDisplayName is { Length: > 0 } ? PaymentDescriptionFormatter.Localize(Payment.Description) : null,
+            PaymentStatusFormatter.Localize(Payment.Status),
+            OwningStudioName),
+        AdminMoneyDisplay.Format(Payment.AmountKopecks),
+        string.Equals(Payment.Status, nameof(PaymentStatus.RefundOwed), StringComparison.OrdinalIgnoreCase) ? FeedRowAction.Refund : null);
 
     int IEventFeedItem.CapacityTotal => 0;
     int? IEventFeedItem.CapacityBooked => null;

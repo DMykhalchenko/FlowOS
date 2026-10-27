@@ -12,8 +12,7 @@
 // re-evaluate at the new scroll offset.
 //
 // Positioning is always INSTANT. The centred focus is the drum's rest state, not a motion: a smooth
-// scroll would animate content the user never asked to move and sweep the fd-line focus across every
-// row on the way. `prefers-reduced-motion` is therefore satisfied unconditionally.
+// scroll would animate content the user never asked to move and sweep across every row on the way. `prefers-reduced-motion` is therefore satisfied unconditionally.
 
 export function centreNow(drum) {
     // An unrendered @ref reaches here as a plain object, not an element — some feed views have no drum.

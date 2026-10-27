@@ -3396,4 +3396,10 @@ Email: {Email}
   <data name="EventEdit.FeedHint" xml:space="preserve">
     <value>учні побачать заняття у стрічці й на сторінці простору</value>
   </data>
+  <data name="Feed.RowAction.Remind" xml:space="preserve">
+    <value>Нагадати</value>
+  </data>
+  <data name="Feed.RowAction.RemindSent" xml:space="preserve">
+    <value>Нагадування надіслано</value>
+  </data>
 </root>

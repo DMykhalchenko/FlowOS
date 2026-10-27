@@ -43,9 +43,9 @@ public sealed class FeedPageRingCountTests : FlowOSTestContext
 
         // The count of a cell is carried onto the page's own unread state (the strip is gone, so the number is read where it still shows: «Прочитати все» on the plate of the counted cell). «Актуальне»
         // counts nothing — a commitment axis — so it carries no action, and the counted cell does.
-        cut.WaitForAssertion(() => Assert.Empty(cut.FindAll(".ftb-read-all")), Wait);
+        cut.WaitForAssertion(() => Assert.Empty(cut.FindAll(".fd-readall button")), Wait);
         GoTo(FeedGroupPolicy.AchievementsId);
-        cut.WaitForAssertion(() => Assert.Single(cut.FindAll(".ftb-read-all")), Wait);
+        cut.WaitForAssertion(() => Assert.Single(cut.FindAll(".fd-readall button")), Wait);
     }
 
     // The badge's whole job is «something here is outstanding», so it has to be re-read after the
@@ -59,13 +59,13 @@ public sealed class FeedPageRingCountTests : FlowOSTestContext
         var cut = RenderFeed(store);
 
         GoTo(FeedGroupPolicy.AchievementsId);
-        cut.WaitForAssertion(() => Assert.Single(cut.FindAll(".ftb-read-all")), Wait);
+        cut.WaitForAssertion(() => Assert.Single(cut.FindAll(".fd-readall button")), Wait);
         // What the operator's action would leave behind: nothing queued any more.
         store.Queued = 0;
         GoTo(FeedGroupPolicy.ActualId);
         GoTo(FeedGroupPolicy.AchievementsId);
 
-        cut.WaitForAssertion(() => Assert.Empty(cut.FindAll(".ftb-read-all")), Wait);
+        cut.WaitForAssertion(() => Assert.Empty(cut.FindAll(".fd-readall button")), Wait);
     }
 
     // #6257 — «Прочитати все» belongs to the ACTIVE cell and shows only while it has something unread;
@@ -80,16 +80,16 @@ public sealed class FeedPageRingCountTests : FlowOSTestContext
 
         // «Актуальне» is active and counts nothing: no action on the plate.
         cut.WaitForAssertion(() => Assert.NotEmpty(cut.FindAll(".me-feed-title")), Wait);
-        Assert.Empty(cut.FindAll(".ftb-read-all"));
+        Assert.Empty(cut.FindAll(".fd-readall button"));
 
         GoTo(FeedGroupPolicy.AchievementsId);
-        cut.WaitForAssertion(() => Assert.Single(cut.FindAll(".ftb-read-all")), Wait);
+        cut.WaitForAssertion(() => Assert.Single(cut.FindAll(".fd-readall button")), Wait);
 
-        cut.Find(".ftb-read-all").Click();
+        cut.Find(".fd-readall button").Click();
 
         cut.WaitForAssertion(() =>
         {
-            Assert.Empty(cut.FindAll(".ftb-read-all"));
+            Assert.Empty(cut.FindAll(".fd-readall button"));
         }, Wait);
         Assert.Equal([FeedGroupPolicy.AchievementsId], readState.CellsMarked);
     }

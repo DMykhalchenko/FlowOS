@@ -124,7 +124,6 @@ public sealed class InkContrastGuardTests
         "Components/Shared/SettingsShell.razor.css|.ss-li:disabled",
         "Components/Shared/FlowRing.razor.css|.fr-lkic",
         "Components/Shared/FlowLineField.razor.css|.lf-eye",
-        "Components/Shared/FlowFeedToolbar.razor.css|.ftb-x",
         "Components/Shared/PractitionerDetail.razor.css|.prd-row-go",
         "Components/Shared/HostLeaseDetail.razor.css|.hld-class-go",
         "Components/Shared/Settings/StoredPaymentMethodsBody.razor.css|.spm-row-action:disabled",

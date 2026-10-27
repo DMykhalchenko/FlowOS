@@ -39,5 +39,21 @@ window.flowosTheme = {
         flowosSyncThemeColorMeta(theme);
         localStorage.setItem('flowos-theme', theme);
         flowosPersistThemeCookie(theme);
+    },
+    // «Як у системі»: nothing stored, so the next load resolves the OS preference (the IIFE above). `getMode` answers what the person CHOSE
+    // ('system' when nothing is stored); `get` answers what is painted. `setMode('system')` forgets the choice and paints the OS preference now.
+    getMode: function () {
+        return localStorage.getItem('flowos-theme') || 'system';
+    },
+    setMode: function (mode) {
+        if (mode !== 'system') {
+            window.flowosTheme.set(mode);
+            return;
+        }
+        localStorage.removeItem('flowos-theme');
+        var resolved = window.matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light';
+        document.documentElement.setAttribute('data-theme', resolved);
+        flowosSyncThemeColorMeta(resolved);
+        flowosPersistThemeCookie(resolved);
     }
 };

@@ -14,6 +14,8 @@ namespace FlowOS.Tests.Component;
 // forever after a token change that moved the requirement, which is exactly how #3571's inks drifted under
 // AA in the first place: the ladder is only correct RELATIVE to the ink it fades.
 //
+// #8766 retired the feed's own ladder (fd-depth): the feed list is flat now, so only the calendar's remains here.
+//
 // #3576 — it now covers the CALENDAR's fcal-depth too, and the file was renamed off "Feed" because that
 // name was the hole. The ruling was a law about depth ladders, but the guard was written against the two
 // ladders that had been measured, and the calendar's floor sat at .28 — LOWER than the .50 that started
@@ -38,61 +40,6 @@ public sealed class DepthLadderAaFloorCssGuardTests
         var (ink, paper) = LightPair();
         Assert.True(Contrast(Over(ink, paper, floor), paper) >= 4.5);
         Assert.False(Contrast(Over(ink, paper, floor - 0.1), paper) >= 4.5);
-    }
-
-    [Fact]
-    public void FdDepthKeyframes_NeverDimARowBelowTheAaFloor()
-    {
-        var floor = RequiredFloor();
-        var css = ReadCss("Components", "Pages", "Student", "FeedPage.razor.css");
-        var frames = Regex.Match(css, @"@keyframes\s+fd-depth\s*\{(?<b>.*?)\n\}", RegexOptions.Singleline);
-        Assert.True(frames.Success, "@keyframes fd-depth not found — the feed's depth ladder moved or was renamed.");
-
-        var rungs = Opacities(frames.Groups["b"].Value);
-        Assert.NotEmpty(rungs);
-        // The ladder must survive the fix in BOTH directions, because a floor check alone is satisfied by
-        // deleting the ladder. Flatten-DOWN (every rung at the floor) loses the «зараз» focus; flatten-UP
-        // (every rung at 1) is the one a future AA fix would actually reach for — it clears every contrast
-        // assertion in this file while removing the depth cue canon §6 requires. So: something reaches
-        // full opacity, and something still recedes.
-        Assert.Contains(rungs, o => o >= 1.0);
-        Assert.True(rungs.Min() <= 0.90,
-            "every fd-depth rung is ≥ .90 — the ladder no longer recedes, and canon §6 makes the «зараз» focus a law of the row list, not an optional decoration.");
-        foreach (var o in rungs)
-            Assert.True(o >= floor - RoundingSlack,
-                $"fd-depth rung {o} is below the AA floor {floor:F3} — a row's opacity composites its text (#3572).");
-    }
-
-    [Theory]
-    // Both static branches hold fd-depth's outermost marks by hand, so they inherit the same law. The
-    // reduced-motion one matters most: it is where a motion-sensitive reader lands, and they cannot
-    // scroll a row to the scrollport centre to read it.
-    [InlineData(@"@supports not \(animation-timeline: view\(\)\)")]
-    [InlineData(@"@media \(prefers-reduced-motion: reduce\)")]
-    public void StaticFallbacks_HoldTheSameFloor_AsTheAnimatedLadder(string atRulePattern)
-    {
-        var floor = RequiredFloor();
-        var css = ReadCss("Components", "Pages", "Student", "FeedPage.razor.css");
-        // EVERY matching block and EVERY row rule inside it, not just the first of each: a guard that
-        // stops at the first match is silently blind to a second reduced-motion block, or to a later
-        // .fd-item override further down the file — which is precisely how a floor gets undone.
-        var blocks = Regex.Matches(css, atRulePattern + @"\s*\{(?<b>.*?)\n\}", RegexOptions.Singleline);
-        Assert.NotEmpty(blocks);
-
-        var rungs = new List<double>();
-        foreach (Match block in blocks)
-        {
-            // The ROW's opacity only (.fd-item {…}) — .fd-item::after is the hairline, which composites
-            // no text and is deliberately free to sit lower.
-            var rows = Regex.Matches(block.Groups["b"].Value, @"\.fd-item\s*\{(?<d>[^}]*)\}");
-            Assert.True(rows.Count > 0, "no .fd-item row rule in the fallback block — every row would keep the animated ladder's fill value.");
-            rungs.AddRange(rows.SelectMany(m => Opacities(m.Groups["d"].Value)));
-        }
-
-        Assert.NotEmpty(rungs);
-        foreach (var o in rungs)
-            Assert.True(o >= floor - RoundingSlack,
-                $"fallback .fd-item opacity {o} is below the AA floor {floor:F3} (#3572).");
     }
 
     // #3576 — the calendar's own ladder, driving the week list (.fcal-week-item). Until #6495 the same
