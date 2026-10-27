@@ -176,4 +176,9 @@ public sealed class AccountPageTests : FlowOSTestContext
         Assert.Single(cut.FindAll("h1"));
         Assert.True(cut.FindAll("h2").Count >= 2);
     }
+
+    // The board Profile draws a right value on some rows (#8764); one the data cannot back is absent, not a placeholder — with no passkey (and no Identity store here) nothing is drawn.
+    [Fact]
+    public void RightValues_AreAbsent_WhenTheDataDoesNotBackThem() =>
+        Assert.Empty(RenderPage().FindAll(".acc-v"));
 }
