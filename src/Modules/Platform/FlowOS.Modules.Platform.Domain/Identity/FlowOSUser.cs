@@ -79,6 +79,12 @@ public sealed class FlowOSUser : IdentityUser<Guid>
     // someone who signs in from more than one device.
     public DateTimeOffset? PasskeyOfferDismissedUntil { get; private set; }
 
+    // #8764 (owner 2026-10-27) — when this person last looked at «Що нового». The count on the account screen is the changelog entries
+    // published after it, and opening «Що нового» sets it to now. Null means the baseline was never taken: the first read of the count
+    // takes it (there is no registration date on the account to count from), so a person is not shown the whole history as «new».
+    // On the account, like PasskeyOfferDismissedUntil, so it follows the person across devices.
+    public DateTimeOffset? WhatsNewViewedAt { get; private set; }
+
     // #5423 — THIS ACCOUNT IS NOT A PERSON. Null for everyone real, which is almost every row; a
     // non-empty reason means the platform itself operates this account (the E2E harness, an operator
     // login, the mailbox behind a public address).
@@ -311,6 +317,8 @@ public sealed class FlowOSUser : IdentityUser<Guid>
     // the floor (owner ruling: 7 days), not this method — same split as MarkInternal taking a reason
     // rather than inventing one.
     public void DismissPasskeyOffer(DateTimeOffset until) => PasskeyOfferDismissedUntil = until;
+
+    public void MarkWhatsNewViewed(DateTimeOffset at) => WhatsNewViewedAt = at;
 
     // #5975, action A / DEC-137 §4 — the survivor takes the retired account's email only when it has none
     // of its own; a survivor that already carries an email keeps it, and the retired one is simply dropped

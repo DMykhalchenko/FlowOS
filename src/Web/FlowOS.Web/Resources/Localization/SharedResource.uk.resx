@@ -2091,6 +2091,9 @@ Email: {Email}
   <data name="Account.Channel.Push" xml:space="preserve">
     <value>Push</value>
   </data>
+  <data name="Account.NewCount" xml:space="preserve">
+    <value>{0} нових</value>
+  </data>
   <data name="Account.PasskeySet" xml:space="preserve">
     <value>ключ доступу</value>
   </data>
@@ -2959,7 +2962,7 @@ Email: {Email}
     <value>Потребує дії</value>
   </data>
   <data name="Actual.Actions.Empty" xml:space="preserve">
-    <value>Нічого не чекає на вас</value>
+    <value>Наразі немає подій, що потребують активних дій</value>
   </data>
   <data name="Actual.Actions.Verb.Mark" xml:space="preserve">
     <value>Відмітити</value>

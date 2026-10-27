@@ -1651,7 +1651,7 @@
     private PlatformActorId? _actorId;
     private TenantId? _tenantId;
 
-    // #7311 — «Потребує дії». `_actionsLoaded` keeps the block out of the first paint until the read answers, so «✓ Нічого не чекає»
+    // #7311 — «Потребує дії». `_actionsLoaded` keeps the block out of the first paint until the read answers, so «✓ Наразі немає подій…»
     // never flashes before the rows arrive (the #3192 shape).
     private IReadOnlyList<FlowOS.Web.Notifications.ActionItems.ActionItemRow> _actionRows = [];
 

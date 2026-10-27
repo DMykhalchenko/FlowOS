@@ -1190,6 +1190,7 @@ builder.Services.AddScoped<FlowOS.Web.Components.ActiveFacetRoles>();
 builder.Services.AddScoped<FlowOS.Web.Components.IActiveFacetClient, FlowOS.Web.Components.ActiveFacetClient>();
 // #5619 — the passkey offer banner's gating (zero passkeys + 7-day dismissal floor) and its dismiss verb.
 builder.Services.AddScoped<FlowOS.Web.Account.IPasskeyPromptClient, FlowOS.Web.Account.PasskeyPromptClient>();
+builder.Services.AddScoped<FlowOS.Web.WhatsNew.IWhatsNewViewClient, FlowOS.Web.WhatsNew.WhatsNewViewClient>();
 // #7293 — the one origin every absolute public link is built from (configured, else the request's).
 builder.Services.AddSingleton<FlowOS.Web.Presentation.IPublicOrigin, FlowOS.Web.Presentation.PublicOriginProvider>();
 // #5720 — PersonalInfoSettingsBody's social-media-link read/write, off the circuit-scoped DbContext.

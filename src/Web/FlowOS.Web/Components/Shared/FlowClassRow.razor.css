@@ -1,5 +1,5 @@
 /* SPDX-License-Identifier: Apache-2.0 */
-/* components/FlowFeedItem/spec.md → The class row (D13-R1…R7, DEC-370). One line, 56px at least, an alert line grows it by its own height (≈59px, measured on staging 2026-10-21); tokens only, both themes. The muted past is made
+/* components/FlowFeedItem/spec.md → The class row (D13-R1…R7, DEC-370). One line, 52px at least (boards Main, DeskActual — #8859), an alert line grows it by its own height; tokens only, both themes. The muted past is made
    with ink and weight, not opacity: --sumi at opacity .6 is 3.69:1 on the light paper (below AA), --sumi-2 is 5.99:1 light / 7.25:1 dark (DEC-370 item 1). */
 /* The clickable row is a native <button> (Enter and Space activate it, Space does not scroll the page); the reset makes it the same one line as the static <div>. */
 .cr {
@@ -14,11 +14,10 @@
     grid-template-columns: auto 1fr auto;
     column-gap: 12px;
     align-items: center;
-    min-height: 56px;
-    padding: 8px 16px;
+    min-height: 52px;
+    padding: 6px 16px;
     box-sizing: border-box;
-    border-radius: 12px;
-    border-bottom: 1px solid var(--line-1);
+    border-bottom: 1px solid color-mix(in srgb, var(--sumi) 13%, transparent);
     color: var(--sumi);
 }
 
@@ -32,14 +31,17 @@
 }
 
 /* D41-S2/S3 (DeskActual, W25-01/02): the row's hover and press are the --state-* plane, which LIGHTENS on the dark theme — --key-press is a black plane there and read as a dark slab. */
+/* The rest state is a flat row (boards Main, DeskActual); only the hover and the press are a plate, so they take the radius. */
 @media (hover: hover) {
     .cr--clickable:hover {
         background: var(--state-hover);
+        border-radius: 12px;
     }
 }
 
 .cr--clickable:active {
     background: var(--state-press);
+    border-radius: 12px;
 }
 
 .cr-t {
@@ -162,4 +164,9 @@
 .cr--time-struck .cr-t,
 .cr--title-struck .cr-n {
     text-decoration: line-through;
+}
+
+/* The hall cell exists in every row so the state keeps its column when a list shows the hall; it is drawn only where a list asks for it (FeedPage.razor.css, from 1024, board DeskActual) — never in a narrow day panel (#8154). */
+.cr-h {
+    display: none;
 }

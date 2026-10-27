@@ -544,4 +544,20 @@ public sealed class FlowOSUserTests
         Assert.Null(first.PhoneNumber);
         Assert.NotEqual(first.NormalizedUserName, second.NormalizedUserName);
     }
+
+    [Fact]
+    public void NewUser_HasNoWhatsNewBaseline() =>
+        Assert.Null(FlowOSUser.CreatePlatformUser(Key, "nina@example.com").WhatsNewViewedAt);
+
+    [Fact]
+    public void MarkWhatsNewViewed_RecordsTheInstant_AndALaterViewOverwritesIt()
+    {
+        var user = FlowOSUser.CreatePlatformUser(Key, "nina@example.com");
+        user.MarkWhatsNewViewed(new DateTimeOffset(2026, 10, 20, 9, 0, 0, TimeSpan.Zero));
+        var later = new DateTimeOffset(2026, 10, 27, 9, 0, 0, TimeSpan.Zero);
+
+        user.MarkWhatsNewViewed(later);
+
+        Assert.Equal(later, user.WhatsNewViewedAt);
+    }
 }

@@ -189,6 +189,9 @@ public sealed class PlatformDbContext : IdentityDbContext<
             // #5619 — the offer's 7-day re-show floor, on the account so it survives a device change.
             b.Property(u => u.PasskeyOfferDismissedUntil)
              .HasColumnName("passkey_offer_dismissed_until");
+            // #8764 — when «Що нового» was last opened; the account screen counts the changelog entries after it.
+            b.Property(u => u.WhatsNewViewedAt)
+             .HasColumnName("whats_new_viewed_at");
             // #5975, action A / DEC-137 §4 — presence means this row was the RETIRED side of a merge.
             b.Property(u => u.RetiredByMergeId)
              .HasColumnName("retired_by_merge_id");
