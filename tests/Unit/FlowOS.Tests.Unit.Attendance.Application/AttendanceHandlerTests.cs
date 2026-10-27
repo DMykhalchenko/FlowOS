@@ -3,6 +3,7 @@ using FlowOS.Modules.Attendance.Application.Commands;
 using FlowOS.Modules.Attendance.Application.Queries;
 using FlowOS.Modules.Attendance.Domain;
 using FlowOS.Modules.Attendance.Domain.Entities;
+using FlowOS.Modules.Attendance.Domain.Events;
 using FlowOS.Modules.Attendance.Domain.ValueObjects;
 using Xunit;
 using static FlowOS.Tests.Unit.Attendance.Application.ConductTestSupport;
@@ -531,14 +532,15 @@ internal sealed class RecordingConsumptionPort : ISealedVisitConsumptionPort
     public Guid SlotId { get; private set; }
     public DateTimeOffset ClassEndedAt { get; private set; }
     public List<SealedPresence> Present { get; } = [];
+    public List<FailedVisitDraw> Failures { get; } = [];
 
-    public Task ConsumeAsync(TenantId tenantId, Guid slotId, DateTimeOffset classEndedAt, IReadOnlyList<SealedPresence> present, CancellationToken cancellationToken)
+    public Task<IReadOnlyList<FailedVisitDraw>> ConsumeAsync(TenantId tenantId, Guid slotId, DateTimeOffset classEndedAt, IReadOnlyList<SealedPresence> present, CancellationToken cancellationToken)
     {
         Calls++;
         SlotId = slotId;
         ClassEndedAt = classEndedAt;
         Present.AddRange(present);
-        return Task.CompletedTask;
+        return Task.FromResult<IReadOnlyList<FailedVisitDraw>>(Failures);
     }
 }
 
@@ -953,6 +955,59 @@ public sealed class SealedVisitConsumptionTests
         Assert.Equal(slot.Value, consumption.SlotId);
         Assert.Equal(occurrence.ExpectedEndAt, consumption.ClassEndedAt); // #8656 — dated by the class, not by the seal
         Assert.Equal(student, Assert.Single(consumption.Present).Subject);
+    }
+
+    // #8656 — a draw that failed is recorded on the sealed occurrence, so the studio hears of it; the control is the same
+    // seal with a port that reports no failure, which must record nothing.
+    private static readonly DateTimeOffset FailedAt = new(2026, 10, 27, 9, 0, 0, TimeSpan.Zero);
+
+    [Fact]
+    public async Task HostSeal_RecordsAVisitDrawFailedOnTheOccurrence_ForEachFailedDraw()
+    {
+        var (occurrence, _, _) = AnOccurrenceWithOnePresentStudent();
+        var repo = new FakeActOccurrenceRepository();
+        await repo.AddAsync(occurrence, CancellationToken.None);
+        var consumption = new RecordingConsumptionPort();
+        var attendanceId = Guid.NewGuid();
+        var membershipId = Guid.NewGuid();
+        consumption.Failures.Add(new FailedVisitDraw(attendanceId, membershipId, "membership.expired", FailedAt));
+
+        await new SealActOccurrenceHandler(repo, Assembled, consumption, new RecordingClosedNotificationPort())
+            .HandleAsync(new SealActOccurrenceCommand(Tenant, occurrence.Id, HostOf(occurrence)), CancellationToken.None);
+
+        var failed = Assert.Single(occurrence.DomainEvents.OfType<VisitDrawFailed>());
+        Assert.Equal(attendanceId, failed.AttendanceId);
+        Assert.Equal(membershipId, failed.MembershipId);
+        Assert.Equal("membership.expired", failed.ReasonCode);
+        Assert.Equal(Tenant, failed.TenantId);
+    }
+
+    [Fact]
+    public async Task HostSeal_RecordsNothing_WhenEveryDrawSucceeded()
+    {
+        var (occurrence, _, _) = AnOccurrenceWithOnePresentStudent();
+        var repo = new FakeActOccurrenceRepository();
+        await repo.AddAsync(occurrence, CancellationToken.None);
+
+        await new SealActOccurrenceHandler(repo, Assembled, new RecordingConsumptionPort(), new RecordingClosedNotificationPort())
+            .HandleAsync(new SealActOccurrenceCommand(Tenant, occurrence.Id, HostOf(occurrence)), CancellationToken.None);
+
+        Assert.Empty(occurrence.DomainEvents.OfType<VisitDrawFailed>());
+    }
+
+    [Fact]
+    public async Task TimeoutSeal_RecordsAVisitDrawFailedOnTheOccurrence_ForEachFailedDraw()
+    {
+        var (occurrence, _, _) = AnOccurrenceWithOnePresentStudent();
+        var repo = new FakeActOccurrenceRepository();
+        await repo.AddAsync(occurrence, CancellationToken.None);
+        var consumption = new RecordingConsumptionPort();
+        consumption.Failures.Add(new FailedVisitDraw(Guid.NewGuid(), Guid.NewGuid(), FailedVisitDraw.Unknown, FailedAt));
+
+        await new TimeoutSealActOccurrenceHandler(repo, Assembled, consumption, new RecordingClosedNotificationPort())
+            .HandleAsync(new TimeoutSealActOccurrenceCommand(Tenant, occurrence.Id), CancellationToken.None);
+
+        Assert.Equal(FailedVisitDraw.Unknown, Assert.Single(occurrence.DomainEvents.OfType<VisitDrawFailed>()).ReasonCode);
     }
 
     // #3145 — sealing prompts every participant to the closing form. The present student AND the host both

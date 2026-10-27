@@ -141,6 +141,8 @@ public static class NotificationTaxonomy
         // not a receipt of the recipient's own action, and a studio that mutes roster pings should not keep
         // hearing about this one either.
         ["attendance.host_registered_participant"] = new(NotificationCategory.Operational, NotificationPriority.Normal),
+        // #8656 — a visit owed to the studio that was not drawn at seal. Operational/Normal like its payment.host_* siblings.
+        ["attendance.host_visit_not_drawn"] = new(NotificationCategory.Operational, NotificationPriority.Normal),
 
         // #3883 — the GDPR request notifications, all six Transactional/Normal.
         //

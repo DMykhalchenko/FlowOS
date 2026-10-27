@@ -173,6 +173,18 @@ public sealed class ActOccurrence : INullableTenantOwned, IHasDomainEvents
         _domainEvents.Add(new OccurrenceAbandoned(Id, SlotId, TenantIdOrNull, reasonCode, now));
     }
 
+    // #8656 — the seal is durable before the visits are drawn, so a failed draw is recorded on the sealed occurrence
+    // rather than lost to a log line. A studio-less class (DEC-364) draws nothing, so it can never fail one.
+    public void RecordVisitDrawFailed(Guid attendanceId, Guid membershipId, string reasonCode, DateTimeOffset now)
+    {
+        ArgumentException.ThrowIfNullOrWhiteSpace(reasonCode);
+
+        if (Status != OccurrenceStatus.Sealed)
+            throw new InvalidOperationException("act.occurrence_not_sealed");
+
+        _domainEvents.Add(new VisitDrawFailed(Id, SlotId, TenantId, attendanceId, membershipId, reasonCode, now));
+    }
+
     private void EnsureNotAbandoned()
     {
         if (Status == OccurrenceStatus.Abandoned)

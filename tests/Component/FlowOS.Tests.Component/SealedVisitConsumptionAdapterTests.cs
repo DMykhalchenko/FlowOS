@@ -96,7 +96,8 @@ public sealed class SealedVisitConsumptionAdapterTests
         var adapter = (ISealedVisitConsumptionPort)Activator.CreateInstance(
             typeof(FlowOS.Web.Adapters.SealedVisitConsumptionAdapter),
             provider.GetRequiredService<IServiceScopeFactory>(),
-            logger ?? NullLogger<FlowOS.Web.Adapters.SealedVisitConsumptionAdapter>.Instance)!;
+            logger ?? NullLogger<FlowOS.Web.Adapters.SealedVisitConsumptionAdapter>.Instance,
+            TimeProvider.System)!;
 
         return (adapter, consumed);
     }
@@ -329,6 +330,42 @@ public sealed class SealedVisitConsumptionAdapterTests
             CancellationToken.None);
 
         Assert.Contains(LogLevel.Error, logger.Levels);
+    }
+
+    // #8656 — a draw that failed is handed back to the seal handler, with the reason, so the studio can be told; a duplicate is not a failure.
+    [Fact]
+    public async Task AFailedDraw_IsReturnedWithItsReason_AndADuplicateIsNot()
+    {
+        var failingActor = Guid.NewGuid();
+        var duplicateActor = Guid.NewGuid();
+        var failingClient = Guid.NewGuid();
+        var duplicateClient = Guid.NewGuid();
+        var failingMembership = Guid.NewGuid();
+        var duplicateMembership = Guid.NewGuid();
+        var failingBooking = AConfirmedBooking(failingClient, failingMembership);
+        var duplicateBooking = AConfirmedBooking(duplicateClient, duplicateMembership);
+        var (port, consumed) = BuildWith(
+            [failingBooking, duplicateBooking],
+            new Dictionary<Guid, ClientDto?>
+            {
+                [failingClient] = ALinkedClient(failingClient, failingActor),
+                [duplicateClient] = ALinkedClient(duplicateClient, duplicateActor),
+            });
+        consumed.Failing.Add(failingMembership);
+        consumed.AlreadyDrawn.Add(duplicateMembership);
+        var failingAttendance = Guid.NewGuid();
+
+        var failed = await port.ConsumeAsync(Tenant, failingBooking.SlotId, ClassEndedAt,
+            [
+                new SealedPresence(failingAttendance, TrustSubjectRef.From(new PlatformActorId(failingActor))),
+                new SealedPresence(Guid.NewGuid(), TrustSubjectRef.From(new PlatformActorId(duplicateActor))),
+            ],
+            CancellationToken.None);
+
+        var one = Assert.Single(failed);
+        Assert.Equal(failingAttendance, one.AttendanceId);
+        Assert.Equal(failingMembership, one.MembershipId);
+        Assert.Equal("membership.consume_exploded", one.ReasonCode);
     }
 
     // #6398 — a walk-in with no confirmed booking, whose part recorded a membership at admission

@@ -806,6 +806,8 @@ builder.Services.AddScoped<IOutboxEventHandler, FlowOS.Web.Notifications.ClassTe
 // #6126 — the notification half of epic #6122: a host-added walk-in (linked or DEC-057 surrogate) who
 // carries a phone number is a roster change the studio would not otherwise see until the class closed.
 builder.Services.AddScoped<IOutboxEventHandler, FlowOS.Web.Notifications.AttendanceHostRegisteredParticipantNotificationHandler>();
+// #8656 — the studio hears that a present student's visit was not drawn at seal.
+builder.Services.AddScoped<IOutboxEventHandler, FlowOS.Web.Notifications.VisitDrawFailedHostAlertHandler>();
 // #6976 slice 2 — ReleaseNotePublished (slice 1's publication event) had no consumer: a published window was
 // readable on the What's New page but nobody was told. This handler fans it out role-scoped and in-app,
 // behind the default-off Release.Delivery.ReleaseNotifications flag. The recipient resolver is the one Web
