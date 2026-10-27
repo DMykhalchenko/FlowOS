@@ -323,10 +323,10 @@
     <value>Expand Your Role</value>
   </data>
   <data name="Activate.Title" xml:space="preserve">
-    <value>Expand your presence on FlowOS</value>
+    <value>Welcome, {0}</value>
   </data>
   <data name="Activate.Subtitle" xml:space="preserve">
-    <value>Add a new role to unlock more features.</value>
+    <value>Where shall we start?</value>
   </data>
   <data name="Activate.Teacher.Title" xml:space="preserve">
     <value>Teacher / Practitioner</value>
@@ -420,6 +420,18 @@
   </data>
   <data name="Activate.Roles.Pricing" xml:space="preserve">
     <value>FlowOS is always free for students. Teachers and spaces use it free within limits, and Pro lifts the limits and opens online payment.</value>
+  </data>
+  <data name="Activate.TitleAnon" xml:space="preserve">
+    <value>Welcome</value>
+  </data>
+  <data name="Activate.Row.Find" xml:space="preserve">
+    <value>Find classes nearby</value>
+  </data>
+  <data name="Activate.Row.Space" xml:space="preserve">
+    <value>Add your own space</value>
+  </data>
+  <data name="Activate.Later" xml:space="preserve">
+    <value>You can do it later — it is all in the Menu.</value>
   </data>
   <data name="Facet.Student" xml:space="preserve">
     <value>Student</value>
