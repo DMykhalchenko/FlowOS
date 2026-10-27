@@ -12,24 +12,27 @@ namespace FlowOS.Modules.Platform.Application.Identity;
 // cannot reintroduce that already-fixed bug by hand-rolling its own copy.
 internal static class PhoneOtpRedemption
 {
-    public static async Task RedeemAsync(
+    public static Task RedeemAsync(
         IPhoneVerificationCodeRepository repository,
         AccountPhoneKey phone,
         PhoneOtpPurpose purpose,
         string code,
         TimeProvider clock,
         CancellationToken cancellationToken)
-    {
-        var otp = await repository.FindLatestAsync(phone, purpose, cancellationToken).ConfigureAwait(false)
-            ?? throw new InvalidOperationException("auth.phone_otp_not_found");
+        // #8829 — find, verify and save are ONE attempt: a save refused for a concurrent writer reruns all three from a fresh read,
+        // so a guess is only reported once its count is committed.
+        => PhoneOtpConflict.RunAsync(async () =>
+        {
+            var otp = await repository.FindLatestAsync(phone, purpose, cancellationToken).ConfigureAwait(false)
+                ?? throw new InvalidOperationException("auth.phone_otp_not_found");
 
-        try
-        {
-            otp.Verify(code, clock.GetUtcNow());
-        }
-        finally
-        {
-            await repository.SaveChangesAsync(cancellationToken).ConfigureAwait(false);
-        }
-    }
+            try
+            {
+                otp.Verify(code, clock.GetUtcNow());
+            }
+            finally
+            {
+                await repository.SaveChangesAsync(cancellationToken).ConfigureAwait(false);
+            }
+        });
 }
