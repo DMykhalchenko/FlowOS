@@ -533,7 +533,7 @@ public sealed class FeedPagePaymentsTests : FlowOSTestContext
 
         var cut = RenderFeed(store, paymentClient);
 
-        cut.WaitForAssertion(() => Assert.Single(cut.FindAll(".ftb-read-all")));
+        cut.WaitForAssertion(() => Assert.Single(cut.FindAll(".fd-readall button")));
 
         cut.Find(".fc-card--clickable").Click();
         cut.WaitForAssertion(() => Assert.Single(cut.FindComponents<PaymentDetail>()));
@@ -545,7 +545,7 @@ public sealed class FeedPagePaymentsTests : FlowOSTestContext
         store.Outstanding = 0;
         await cut.InvokeAsync(() => acceptKey.OnClick.InvokeAsync());
 
-        cut.WaitForAssertion(() => Assert.Empty(cut.FindAll(".ftb-read-all")));
+        cut.WaitForAssertion(() => Assert.Empty(cut.FindAll(".fd-readall button")));
     }
 
     [Fact]

@@ -44,8 +44,7 @@
    The general rule: a sticky stack whose offsets are hardcoded to a neighbour's height requires that
    neighbour's height to be FIXED. Otherwise one shrinking box silently dislocates every plate below it,
    and the symptom appears three surfaces away from its cause. */
-.me-shell ::deep .me-space-head,
-.me-shell ::deep .ftb {
+.me-shell ::deep .me-space-head {
     flex: 0 0 auto;
 }
 
@@ -126,30 +125,6 @@
     .me-space-add {
         display: inline-flex;
         margin-top: 0;
-    }
-}
-
-/* The toolbar is an opaque --paper-1 plate; lift it above the drum (which is pulled up behind it via
-   negative margin) so the top feed rows are occluded by it and read as sliding out from underneath. */
-.me-shell ::deep .ftb {
-    /* Sticky UNDER the ring (which pins at top:0) so the top controls stay put while the drum scrolls
-       beneath them — previously position:relative let the toolbar scroll away with the content while
-       only the ring stayed (#1984). top = the ring's rendered height (.fr: 10px symmetric padding + a
-       ~37px active cell ≈ 39px, per the ring-flush); a hair under so the two --paper-1 plates meet flush. */
-    position: sticky;
-    /* Pins flush under the space's head (74px on a phone); from 1024 px the head scrolls away and the search pins at the top. */
-    top: 74px;
-    z-index: 1;
-    /* Opaque plate so rows scrolling up vanish cleanly UNDER the search (the feed's top boundary);
-       no drop-shadow — the drum no longer tucks under it, and shadow-for-depth is off-canon (§0.2).
-       #2975 — opaque, and dissolving at its edges: the plate occludes at every pixel (what #2959's
-       flat fill bought) while its tone reaches the page's before it ends (what #2959 gave up). */
-    background: linear-gradient(90deg, var(--paper), var(--paper-1) 7%, var(--paper-1) 93%, var(--paper));
-}
-
-@media (min-width: 1024px) {
-    .me-shell ::deep .ftb {
-        top: 0;
     }
 }
 
@@ -457,15 +432,6 @@ details.fd-ns-welcomed > .fd-ns { margin-top: 4px; }
     color: var(--sumi);
 }
 
-/* P0 «Оболочка»: the dots row is gone, so the search plate pins right under whatever sits above it — the space's strip (38px) or, on a cell with only a title, the top of the scrollport. */
-.me-shell ::deep .ftb {
-    top: 38px;
-}
-
-.me-shell:has(.me-feed-title) ::deep .ftb {
-    top: 0;
-}
-
 /* The head of a screen: the title (with the space's plate above it on «Учні») and, at the right, the one action. */
 .me-feed-head {
     display: flex;
@@ -518,7 +484,6 @@ details.fd-ns-welcomed > .fd-ns { margin-top: 4px; }
     }
 
     .me-shell:has(.fmd-detail-open) .me-space-head,
-    .me-shell:has(.fmd-detail-open) ::deep .ftb,
     .me-shell:has(.fmd-detail-open) ::deep .ff,
     .me-shell:has(.fmd-detail-open) ::deep .fmd-master {
         grid-column: 1;
@@ -573,4 +538,12 @@ details.fd-ns-welcomed > .fd-ns { margin-top: 4px; }
 /* The segments are the strip from 1024 px and the three numerals below it, so the filter's «Вид» is a third face of the same axis at every width: it is not drawn on this cell (#8286 layer 8). */
 .me-feed--clients ::deep .ff-slot:has([data-category="view"]) {
     display: none;
+}
+
+/* #8171 (board FeedReadAll) — the count at the right end of «Прочитати все»: the number the cell's tab shows, in the same ink (--rose-ink). */
+.me-shell ::deep .fd-readall-count {
+    font-size: 14px;
+    font-weight: 600;
+    color: var(--rose-ink);
+    font-variant-numeric: tabular-nums;
 }
