@@ -38,6 +38,7 @@
         <div class="lp-nav-inner">
             @if (!IsHome)
             {
+                <PublicBackButton Class="lp-nav-back" />
                 <a class="lp-brand lp-nav-brand" href="/" aria-label="@Localizer["PublicHeader.HomeAriaLabel"]">
                     @* Nav tier, not Header: at 56px the wordmark is 157px wide and the bar's own row ran past 390px — the switcher's
                        centre landed OUTSIDE the viewport, which the document's own overflow reads as 0 because the excess is clipped,

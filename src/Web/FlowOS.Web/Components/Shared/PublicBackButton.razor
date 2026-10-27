@@ -1,0 +1,14 @@
+@* SPDX-License-Identifier: Apache-2.0 *@
+@using FlowOS.Web.Localization
+@inject IStringLocalizer<PublicResource> Localizer
+@* #8850 (D52-S8) — the «‹» on the left of a public header (boards …Back). Always in the markup, `hidden`: js/public-back.js shows it when
+   there is somewhere to go back to inside FlowOS and leaves it hidden on an entry from outside. A plain button, not a Blazor handler, because
+   the public pages are static SSR and may never get a circuit. The host page styles it through Class — its size, ink and place are the
+   header's, not this component's. *@
+<button type="button" class="@Class" data-pub-back hidden aria-label="@Localizer["PublicHeader.Back"]">
+    <FlowIcon Name="chevron-left" Size="22" Decorative="true" />
+</button>
+
+@code {
+    [Parameter] public string Class { get; set; } = "";
+}

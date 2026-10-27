@@ -78,6 +78,24 @@
     cursor: pointer;
 }
 
+/* #8850 (board PublicProfileBack) — «‹» on the left of the bar, the share's size and ink; js/public-back.js lifts `hidden` only when there is a FlowOS
+   page to go back to, so on an entry from outside the bar is exactly as before. */
+.pub-hero-bar ::deep .pub-hero-back {
+    width: 44px;
+    height: 44px;
+    margin: 0 auto 0 -10px;
+    flex-shrink: 0;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    border: 0;
+    background: transparent;
+    color: var(--cover-ink);
+    cursor: pointer;
+}
+
+.pub-hero-bar ::deep .pub-hero-back[hidden] { display: none; }
+
 .pub-hero-sections {
     position: absolute;
     right: 16px;
@@ -280,6 +298,7 @@
 }
 
 .pub-hero-section:focus-visible,
+.pub-hero-bar ::deep .pub-hero-back:focus-visible,
 .pub-hero-share:focus-visible,
 .pub-hero-book:focus-visible,
 .pub-hero-fav:focus-visible,
