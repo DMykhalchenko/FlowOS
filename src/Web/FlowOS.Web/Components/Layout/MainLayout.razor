@@ -30,6 +30,7 @@
 @using FlowOS.Web.Settings
 @using Microsoft.AspNetCore.Components.Authorization
 
+<CascadingValue Value="_accountSurface">
 <div class="flow-shell @(OnConversationRoute ? "flow-shell--convo" : "") @(Rail ? "flow-shell--rail" : "")">
     @* D41-K-F5 / #7613 — the first Tab on an app page is «Перейти до вмісту». The href carries the current path, not a bare
        fragment: App.razor's <base href="/"> would otherwise send a fragment-only link to the homepage (#5468).
@@ -37,7 +38,7 @@
     <a class="flow-skip" href="@SkipHref">@PublicLocalizer["PublicHeader.SkipToContent"]</a>
     @if (Rail)
     {
-        <FlowRail AvatarInitial="@_avatarInitial" AvatarSrc="@_avatarSrc" Unread="@TotalUnread" />
+        <FlowRail Unread="@TotalUnread" />
     }
     <div class="flow-main">
         <header class="flow-header">
@@ -112,6 +113,7 @@
     <TeacherWelcomeToast />
     <InstallPrompt />
 </div>
+</CascadingValue>
 
 @code {
     // A standalone PWA has no browser reload control, so the boundary fallback must carry its own.

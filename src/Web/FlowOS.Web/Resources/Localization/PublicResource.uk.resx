@@ -3742,6 +3742,9 @@
   <data name="PublicHeader.NavPricing" xml:space="preserve">
     <value>Ціни</value>
   </data>
+  <data name="PublicHeader.Back" xml:space="preserve">
+    <value>Назад</value>
+  </data>
   <data name="PublicHeader.MenuOpen" xml:space="preserve">
     <value>Меню</value>
   </data>

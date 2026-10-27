@@ -924,4 +924,105 @@ public sealed class LauncherSheetTests : FlowOSTestContext
                 ? throw new Microsoft.JSInterop.JSException("Importing a module script failed.")
                 : inner.InvokeAsync<TValue>(identifier, cancellationToken, args);
     }
+
+    // ── D52-N12 / #8861 layer 2 — the desktop «Меню» panel (boards DeskMenuOwner, DeskMenuStudent): places left, the person right ─────────────────────────────────────────────────────────────
+
+    private Action<ComponentParameterCollectionBuilder<CascadingValue<Task<AuthenticationState>>>> PersonIn(string? hostRole, AccountSurface surface, string? email = null)
+    {
+        Services.AddScoped<IActiveFeedStore>(_ => new PolicyBackedFeedStore());
+        JSInterop.Setup<string>("flowosTheme.get").SetResult("light");
+
+        List<Claim> claims = [new(FlowClaimTypes.PlatformActorId, Guid.NewGuid().ToString())];
+        if (hostRole is not null)
+        {
+            claims.Add(new(FlowClaimTypes.TenantIdSnakeCase, Guid.NewGuid().ToString()));
+            claims.Add(new(ClaimTypes.Role, hostRole));
+        }
+        if (email is not null)
+            claims.Add(new(ClaimTypes.Email, email));
+
+        var user = new ClaimsPrincipal(new ClaimsIdentity(claims, "test"));
+        return parameters => parameters
+            .Add(p => p.Value, Task.FromResult(new AuthenticationState(user)))
+            .AddChildContent<CascadingValue<AccountSurface>>(c => c
+                .Add(x => x.Value, surface)
+                .AddChildContent<LauncherSheet>());
+    }
+
+    private static AccountSurface PersonSurface(string name, string? publicHref = null, string? photo = null) =>
+        new(name, name[..1], photo, null, [], [], [], AppFacet.Student, publicHref);
+
+    [Fact]
+    public void Panel_AStudentWithNoSpaceAndNoTeaching_SeesLearningStartAndAnEmailInsteadOfALink()
+    {
+        MenuBoardOn();
+        var cut = Render(PersonIn(null, PersonSurface("Марія Бондар"), "maria@example.com"));
+
+        cut.WaitForAssertion(() => Assert.NotEmpty(cut.FindAll(".dp-card")));
+        Assert.Equal(["/me/feed?group=favorites", "/me/feed?group=enrollments"], cut.FindAll(".dp-places .dp-key").Select(a => a.GetAttribute("href")!).ToArray());
+        Assert.Equal(["/activate", "/onboarding/host"], cut.FindAll("a.dp-start").Select(a => a.GetAttribute("href")!).ToArray());
+        Assert.Empty(cut.FindAll(".dp-spaces"));
+        Assert.Empty(cut.FindAll(".dp-link"));
+        Assert.Equal("maria@example.com", cut.Find(".dp-mail").TextContent.Trim());
+        Assert.Contains("dp-card--bare", cut.Find(".dp-card").ClassList);          // no photo: the dashed frame and the big first letter
+        Assert.Equal("М", cut.Find(".dp-initial").TextContent.Trim());
+        Assert.Equal("Марія Бондар", cut.Find(".dp-name").TextContent.Trim());
+    }
+
+    [Fact]
+    public void Panel_APhoto_ReplacesTheDashedFrame_AndALink_TheEmail()
+    {
+        MenuBoardOn();
+        var cut = Render(PersonIn(null, PersonSurface("Олена Коваль", "/p/olena-koval", "/img/olena.jpg"), "olena@example.com"));
+
+        cut.WaitForAssertion(() => Assert.NotEmpty(cut.FindAll(".dp-card")));
+        Assert.DoesNotContain("dp-card--bare", cut.Find(".dp-card").ClassList);
+        Assert.Equal("/img/olena.jpg", cut.Find("img.dp-photo").GetAttribute("src"));
+        Assert.Equal("/p/olena-koval", cut.Find("a.dp-link").GetAttribute("href"));
+        Assert.Empty(cut.FindAll(".dp-mail"));
+    }
+
+    [Fact]
+    public void Panel_ThePersonalBlockHoldsTheIconButtons_AndSignOutIsAPostForm()
+    {
+        MenuBoardOn();
+        var cut = Render(PersonIn(null, PersonSurface("Олена Коваль")));
+
+        cut.WaitForAssertion(() => Assert.NotEmpty(cut.FindAll(".dp-card")));
+        var hrefs = cut.FindAll(".dp-btns a.dp-btn").Select(a => a.GetAttribute("href")!).ToArray();
+        Assert.Equal(["/settings?active=notifications", "/settings"], hrefs);
+        Assert.NotNull(cut.Find(".dp-btns .flow-theme-switch"));
+        var form = cut.Find("form.dp-out");
+        Assert.Equal("post", form.GetAttribute("method"));
+        Assert.Equal("/account/logout", form.GetAttribute("action"));
+        Assert.NotNull(form.QuerySelector("button[aria-label]"));
+    }
+
+    [Fact]
+    public void Panel_ASpaceOwner_SeesTheSpaceWithItsSettingsDoorAndFourButtons_AndOneCreateRow()
+    {
+        MenuBoardOn();
+        GivenSpaceNamed("Простір Дихання");
+        var cut = Render(PersonIn(FlowOS.Modules.Platform.Domain.Identity.FlowOSRoles.Host, PersonSurface("Олена Коваль")));
+
+        cut.WaitForAssertion(() => Assert.Equal("Простір Дихання", cut.Find(".dp-space-name").TextContent.Trim()));
+        Assert.Equal("/settings?active=space-profile", cut.Find("a.dp-space-set").GetAttribute("href"));
+        var hrefs = cut.FindAll(".dp-space .dp-key").Select(a => a.GetAttribute("href")!).ToArray();
+        Assert.Contains("/me/feed?group=payments", hrefs);
+        Assert.Contains("/settings?active=space-subscription", hrefs);
+        Assert.Single(cut.FindAll("a.dp-create"));
+        Assert.Empty(cut.FindAll("a.dp-start"));
+    }
+
+    [Fact]
+    public void Panel_QueryMenuMe_LightsThePersonalBlock()
+    {
+        MenuBoardOn();
+        var parameters = PersonIn(null, PersonSurface("Олена Коваль"));   // registers first: services cannot be added once one has been resolved
+        Services.GetRequiredService<Microsoft.AspNetCore.Components.NavigationManager>().NavigateTo("/me/feed?menu=me");
+        var cut = Render(parameters);
+
+        cut.WaitForAssertion(() => Assert.NotEmpty(cut.FindAll(".dp-card")));
+        Assert.Contains("dp--me", cut.Find(".dp").ClassList);
+    }
 }

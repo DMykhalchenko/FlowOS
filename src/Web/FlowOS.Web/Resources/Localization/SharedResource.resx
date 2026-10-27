@@ -3447,4 +3447,31 @@ Submitted: {SubmittedAt}</value>
   <data name="Created.Open" xml:space="preserve">
     <value>Open</value>
   </data>
+  <data name="Menu.Learning" xml:space="preserve">
+    <value>Learning</value>
+  </data>
+  <data name="Menu.PlansTile" xml:space="preserve">
+    <value>Plans</value>
+  </data>
+  <data name="Menu.DirectionsTile" xml:space="preserve">
+    <value>Directions</value>
+  </data>
+  <data name="Menu.PageTile" xml:space="preserve">
+    <value>Page</value>
+  </data>
+  <data name="Menu.Tariff" xml:space="preserve">
+    <value>Plan</value>
+  </data>
+  <data name="Menu.SpaceSettings" xml:space="preserve">
+    <value>Settings</value>
+  </data>
+  <data name="Menu.SpacesTitle" xml:space="preserve">
+    <value>Spaces</value>
+  </data>
+  <data name="Menu.Personal" xml:space="preserve">
+    <value>Personal</value>
+  </data>
+  <data name="Menu.ThemeButton" xml:space="preserve">
+    <value>Theme</value>
+  </data>
 </root>

@@ -3739,6 +3739,9 @@ If you didn't create this account, you can ignore this message.</value>
   <data name="PublicHeader.NavPricing" xml:space="preserve">
     <value>Pricing</value>
   </data>
+  <data name="PublicHeader.Back" xml:space="preserve">
+    <value>Back</value>
+  </data>
   <data name="PublicHeader.MenuOpen" xml:space="preserve">
     <value>Menu</value>
   </data>

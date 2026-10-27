@@ -29,13 +29,13 @@ public sealed class FlowRailTests : FlowOSTestContext
     }
 
     [Fact]
-    public void RailOn_TheRailHoldsTheWordmarkTheAvatarTheBellAndTheKeys_AndTheShellMarksItself()
+    public void RailOn_TheRailHoldsTheWordmarkTheBellAndTheKeys_NoAvatar_AndTheShellMarksItself()
     {
         var cut = RenderShell(railOn: true);
 
         var rail = cut.Find("nav.frl");
         Assert.NotNull(rail.QuerySelector("a.frl-brand"));                      // the wordmark
-        Assert.NotNull(rail.QuerySelector("a.fam-trigger"));                    // the avatar
+        Assert.Null(rail.QuerySelector("a.fam-trigger"));                       // no avatar: the person is the right part of the «Меню» panel (D52-N12)
         Assert.NotNull(rail.QuerySelector("a.frl-key--bell"));                  // the bell
         var keys = rail.QuerySelectorAll(".frl-keys .frl-key").ToList();
         Assert.Equal("/me/feed", keys[0].GetAttribute("href"));                  // Актуальне first
@@ -95,5 +95,19 @@ public sealed class FlowRailTests : FlowOSTestContext
         cut.Find("button.frl-key--menu").Click();
 
         Assert.Equal("Close", cut.Find("button.frl-key--menu .frl-lb").TextContent.Trim());
+    }
+
+    // D52-N12 (#8861): a navigation that ASKS for the panel (`?menu=me`, where a desktop's /me/account lands) raises it even though the rail is already mounted; any other navigation still closes it.
+    [Fact]
+    public void ANavigationThatAsksForTheMenu_RaisesThePanel_AndAnyOtherClosesIt()
+    {
+        var cut = RenderShell(railOn: true, menuBoard: true);
+        var nav = Services.GetRequiredService<NavigationManager>();
+
+        nav.NavigateTo("/me/feed?menu=me");
+        cut.WaitForAssertion(() => Assert.NotEmpty(cut.FindAll("#launcher-sheet")));
+
+        nav.NavigateTo("/calendar");
+        cut.WaitForAssertion(() => Assert.Empty(cut.FindAll("#launcher-sheet")));
     }
 }

@@ -47,7 +47,8 @@
        Below 1024 the scrim is not drawn (the phone's Menu is a screen, not a sheet over one). *@
     <div class="ls-scrim ls-scrim--menu" aria-hidden="true" @onclick="CloseAsync"></div>
     <section id="@SheetId" class="ls-sheet ls-sheet--menu" role="dialog" aria-modal="true" aria-label="@Shared["Nav.Menu"]" tabindex="-1" @ref="_sheet" @onkeydown="OnKeyDown">
-        <div class="mn-search-wrap"><MenuSearch /></div>
+        @* The phone's screen (board Menu, layer 3 of #8861 redraws it); hidden from 1024 px, where `.dp` below is the panel. *@
+        <div class="mn-phone">
         <h1 class="mn-title">@Shared["Nav.Menu"]</h1>
         @if (_menu.Mine.Count > 0)
         {
@@ -94,6 +95,94 @@
         }
         <h2 class="mn-sec">@Shared["Menu.Other"]</h2>
         <a class="mn-row" href="/settings" @onclick="CloseAsync"><span class="mn-row-lb">@Shared["Nav.Settings"]</span><span class="mn-chev" aria-hidden="true">›</span></a>
+        </div>
+        @* From 1024 px (boards DeskMenuOwner, DeskMenuTeacher, DeskMenuStudent; D52-N12, #8861): one panel, places on the left, the person on the right. *@
+        <div class="@("dp" + (_highlightMe ? " dp--me" : string.Empty))">
+            <div class="dp-search"><MenuSearch /></div>
+            <div class="dp-body">
+                <div class="dp-places">
+                    @if (_menu.Learning.Count > 0)
+                    {
+                        <section class="dp-grp" aria-labelledby="dp-h-learning">
+                            <h2 id="dp-h-learning" class="dp-h">@Shared["Menu.Learning"]</h2>
+                            <div class="dp-keys">@foreach (var key in _menu.Learning) { @Key(key) }</div>
+                        </section>
+                    }
+                    @if (_menu.TeachKeys.Count > 0)
+                    {
+                        <section class="dp-grp" aria-labelledby="dp-h-teaching">
+                            <h2 id="dp-h-teaching" class="dp-h">@Shared["Menu.Teaching"]</h2>
+                            <div class="dp-keys">@foreach (var key in _menu.TeachKeys) { @Key(key) }</div>
+                            @if (_menu.Space is null)
+                            {
+                                <a class="dp-create" href="/onboarding/host" @onclick="CloseAsync"><FlowIcon Name="add" Size="16" Decorative="true" />@Shared["Menu.CreateSpace"]</a>
+                            }
+                        </section>
+                    }
+                    @if (_menu.Space is { } sp)
+                    {
+                        <section class="dp-grp" aria-labelledby="dp-h-spaces">
+                            <h2 id="dp-h-spaces" class="dp-h">@Shared["Menu.SpacesTitle"]<span class="dp-n">1</span></h2>
+                            <div class="dp-spaces">
+                                <div class="dp-space">
+                                    <div class="dp-space-head">
+                                        <span class="dp-space-name">@sp.Name</span>@if (sp.Role is not null){<span class="dp-space-role">@sp.Role</span>}
+                                        <a class="dp-space-set" href="@sp.SettingsHref" @onclick="CloseAsync">@Shared["Menu.SpaceSettings"]<FlowIcon Name="chevron-right" Size="14" Decorative="true" /></a>
+                                    </div>
+                                    <div class="dp-keys">@foreach (var key in sp.Keys) { @Key(key) }</div>
+                                </div>
+                                <a class="dp-create" href="/onboarding/host" @onclick="CloseAsync"><FlowIcon Name="add" Size="16" Decorative="true" />@Shared["Menu.CreateSpace"]</a>
+                            </div>
+                        </section>
+                    }
+                    @if (_menu.Start)
+                    {
+                        @* «Почати» for one who neither teaches nor owns a space (D52-N2): the two doors, each a row. *@
+                        <section class="dp-grp" aria-labelledby="dp-h-start">
+                            <h2 id="dp-h-start" class="dp-h">@Shared["Menu.Start"]</h2>
+                            <a class="dp-start" href="/activate" @onclick="CloseAsync"><FlowIcon Name="teacher-profile" Size="20" Decorative="true" /><span>@Shared["Menu.BecomeTeacher"]</span><FlowIcon Name="chevron-right" Size="16" Decorative="true" /></a>
+                            <a class="dp-start" href="/onboarding/host" @onclick="CloseAsync"><FlowIcon Name="add" Size="20" Decorative="true" /><span>@Shared["Menu.CreateSpace"]</span><FlowIcon Name="chevron-right" Size="16" Decorative="true" /></a>
+                        </section>
+                    }
+                </div>
+                @if (_menu.Person is { } me)
+                {
+                    <aside class="dp-me" aria-label="@Shared["Menu.Personal"]">
+                        <div class="@("dp-card" + (me.PhotoSrc is null ? " dp-card--bare" : string.Empty))">
+                            @if (me.PhotoSrc is null)
+                            {
+                                <span class="dp-initial" aria-hidden="true">@me.Initial</span>
+                            }
+                            else
+                            {
+                                <img class="dp-photo" src="@me.PhotoSrc" alt="" />
+                            }
+                            <nav class="dp-btns" aria-label="@Shared["Menu.Personal"]">
+                                <a class="dp-btn" href="@NotificationsHref" aria-label="@Shared["Account.Notifications"]" title="@Shared["Account.Notifications"]" @onclick="CloseAsync"><FlowIcon Name="bell" Size="20" Decorative="true" /></a>
+                                <span class="dp-btn dp-btn--ctl"><FlowThemeSwitch /></span>
+                                <span class="dp-btn dp-btn--ctl"><FlowLanguageSwitcher /></span>
+                                <a class="dp-btn" href="@FacetRoutes.Settings" aria-label="@Shared["Nav.Settings"]" title="@Shared["Nav.Settings"]" @onclick="CloseAsync"><FlowIcon Name="settings" Size="20" Decorative="true" /></a>
+                            </nav>
+                            <div class="dp-id">
+                                <p class="dp-eyebrow">@me.Eyebrow</p>
+                                <p class="dp-name">@me.Name</p>
+                                @if (me.PublicHref is { } publicHref)
+                                {
+                                    <a class="dp-link" href="@publicHref" @onclick="CloseAsync">@PublicLinkText(publicHref)<FlowIcon Name="share" Size="14" Decorative="true" /></a>
+                                }
+                                else if (me.Email is { Length: > 0 } email)
+                                {
+                                    <p class="dp-mail">@email</p>
+                                }
+                            </div>
+                            <form class="dp-out" method="post" action="/account/logout">
+                                <button type="submit" class="dp-btn dp-btn--out" aria-label="@Shared["Header.SignOut"]" title="@Shared["Header.SignOut"]"><FlowIcon Name="power" Size="22" Decorative="true" /></button>
+                            </form>
+                        </div>
+                    </aside>
+                }
+            </div>
+        </div>
     </section>
 }
 else
@@ -178,12 +267,52 @@ else
 
     private sealed record MenuChip(string Id, string Label, string Href, int? Count, bool Attention);
 
-    private sealed record MenuSpace(string Name, string Monogram, IReadOnlyList<MenuChip> Chips, string? Subtitle = null, string? Role = null);
+    // The desktop panel's button (boards DeskMenuOwner…, D52-N12): a glyph over a caption, an action count in rose. `Icon` is a WorkspaceTileIcons id, or `flow:<FlowIcon name>`.
+    private const string CrownIcon = "flow:crown";
+    private const string GuideIcon = "flow:guide";
+    private const string ContentIcon = "flow:content";
+    private const string PaymentIcon = "flow:payment";
+    private const string ScheduleIcon = "flow:schedule";
 
-    private sealed record MenuModel(IReadOnlyList<MenuRow> Mine, MenuSpace? Space, bool Start, IReadOnlyList<MenuRow> Teaching)
+    private sealed record MenuKey(string Icon, string Label, string Href, int? Count = null);
+
+    private sealed record MenuSpace(string Name, string Monogram, IReadOnlyList<MenuChip> Chips, IReadOnlyList<MenuKey> Keys, string SettingsHref, string? Subtitle = null, string? Role = null);
+
+    // The right part of the panel: the person as the practitioner page draws them (photo or an initial, role · city, name, the public link — or the e-mail for one with no public page).
+    private sealed record MenuPerson(string Name, string Initial, string? PhotoSrc, string Eyebrow, string? PublicHref, string? Email);
+
+    private sealed record MenuModel(IReadOnlyList<MenuRow> Mine, MenuSpace? Space, bool Start, IReadOnlyList<MenuRow> Teaching, IReadOnlyList<MenuKey> Learning, IReadOnlyList<MenuKey> TeachKeys, MenuPerson? Person = null)
     {
-        public static readonly MenuModel Empty = new([], null, false, []);
+        public static readonly MenuModel Empty = new([], null, false, [], [], []);
     }
+
+    private static string NotificationsHref => $"{FacetRoutes.Settings}?active=notifications";
+
+    // `?menu=me` (the way a desktop's /me/account lands): the personal block is the one lit.
+    private bool _highlightMe;
+
+    [CascadingParameter]
+    private AccountSurface? Surface { get; set; }
+
+    private string PublicLinkText(string href) => $"{Nav.ToAbsoluteUri(href).Authority}{href}";
+
+    private RenderFragment Key(MenuKey key) => @<a class="dp-key" href="@key.Href" @onclick="CloseAsync">
+        <span class="dp-ico" aria-hidden="true">
+            @if (key.Icon.StartsWith("flow:", StringComparison.Ordinal))
+            {
+                <FlowIcon Name="@key.Icon[5..]" Size="22" Decorative="true" />
+            }
+            else
+            {
+                @WorkspaceTileIcons.For(key.Icon)
+            }
+            @if (key.Count is > 0)
+            {
+                <span class="dp-badge">@key.Count</span>
+            }
+        </span>
+        <span class="dp-lb">@key.Label</span>
+    </a>;
 
     private MenuModel _menu = MenuModel.Empty;
 
@@ -202,6 +331,7 @@ else
     protected override void OnInitialized()
     {
         _currentUri = Nav.ToBaseRelativePath(Nav.Uri);
+        _highlightMe = QueryHelpers.ParseQuery(new Uri(Nav.Uri).Query).TryGetValue("menu", out var menu) && menu == "me";
         Facets.Changed += OnFacetChanged;
     }
 
@@ -219,6 +349,7 @@ else
 
         _self = DotNetObjectReference.Create(this);
         await OptionalJsModule.InvokeVoidAsync(_module, Logger, "attach", _sheet, _self);
+        await OptionalJsModule.InvokeVoidAsync(_module, Logger, "focusSearch", _sheet);
     }
 
     // Called by js/sheet-swipe.js once per recognised downward swipe, never per move.
@@ -337,6 +468,13 @@ else
         // The space card is the person's own space (#8521): it reaches them whichever hat they wear, so it asks membership (HoldsAsync), not the active facet.
         var ownsSpace = menuBoard && tenantId is not null && await FacetRoles.HoldsAsync(user, AppFacet.Host);
         var menu = menuBoard ? await BuildMenuAsync(groups.Select(g => g.Id).ToHashSet(), counts, actorId, tenantId, roles, ownsSpace, profile?.Slug, profile?.Disciplines.Count ?? 0) : MenuModel.Empty;
+        if (menuBoard && Surface is { } surface)
+        {
+            // Role word and city as the practitioner page eyebrow has them: «Викладач · Київ». The city is the profile's own (Location), absent for a student.
+            var teaches = profile?.Slug is not null || roles.Contains(FlowOS.Modules.Platform.Domain.Identity.FlowOSRoles.Teacher);
+            var eyebrow = Shared[teaches ? "Facet.Teacher" : "Facet.Student"].Value + (string.IsNullOrWhiteSpace(profile?.Location) ? string.Empty : " · " + profile!.Location);
+            menu = menu with { Person = new(surface.DisplayName, surface.AvatarInitial, surface.AvatarSrc, eyebrow, surface.PublicProfileHref, user.FindFirst(System.Security.Claims.ClaimTypes.Email)?.Value) };
+        }
 
         // A newer LoadAsync (Facets.Changed firing while this run was still awaiting the store) has
         // already committed its own result — this run's verdict is stale, so it must not overwrite it.
@@ -395,6 +533,13 @@ else
         if (held.Contains(FeedGroupPolicy.FavoritesId))
             mine.Add(new(Localizer["Feed.GroupFavorites"].Value, Group(FeedGroupPolicy.FavoritesId)));
 
+        // The desktop panel's «Навчання» (D52-N12): «Обране» and «Плани». «Викладачі» waits for its page, as it does in the phone list.
+        List<MenuKey> learning = [];
+        if (held.Contains(FeedGroupPolicy.FavoritesId))
+            learning.Add(new(FeedGroupPolicy.FavoritesId, Localizer["Feed.GroupFavorites"].Value, Group(FeedGroupPolicy.FavoritesId)));
+        if (held.Contains(FeedGroupPolicy.EnrollmentsId))
+            learning.Add(new(FeedGroupPolicy.EnrollmentsId, Shared["Menu.PlansTile"].Value, Group(FeedGroupPolicy.EnrollmentsId)));
+
         // A space: a person who owns one. The chips are the studio's own cells, which a Teacher-active owner's ring does not hold, so they are read as the Host ring.
         MenuSpace? space = null;
         if (tenantId is { } tenant && ownsSpace)
@@ -425,10 +570,20 @@ else
             var hallCount = await SpaceHalls.CountHallsAsync(tenant, CancellationToken.None);
             if (hallCount > 0)
                 sub.Add(FlowOS.Web.Profile.ProfileMetaFormatter.Plural(Shared, "Menu.Halls", hallCount));
+            // The panel's buttons of the space (board DeskMenuOwner): «Розклад · Оплати · Абонементи · Тариф». «Огляд», «Учні», «Зали» and «Магазин» are the rail's own keys from 1024 px.
+            List<MenuKey> keys = [];
+            foreach (var cell in new[] { FeedGroupPolicy.ScheduleId, FeedGroupPolicy.PaymentsId, FeedGroupPolicy.MembershipsId }.Select(id => cells.First(c => c.Id == id)).Where(c => c.Shown))
+            {
+                var icon = cell.Id == FeedGroupPolicy.ScheduleId ? ScheduleIcon : cell.Id;
+                keys.Add(new(icon, cell.Label, cell.Href, cell.Id == FeedGroupPolicy.PaymentsId ? counts.GetValueOrDefault(cell.Id) : null));
+            }
+            keys.Add(new(CrownIcon, Shared["Menu.Tariff"].Value, $"{FacetRoutes.Settings}?active={FlowOS.Web.Settings.SettingsTree.SpaceSubscription}"));
             space = new(
                 name ?? Shared["Menu.Spaces"].Value,
                 ShellSpaceNameState.Monogram(name ?? Shared["Menu.Spaces"].Value),
                 [.. cells.Where(c => c.Shown).Select(c => new MenuChip(c.Id, c.Label, c.Href, c.Id is FeedGroupPolicy.ScheduleId or FeedGroupPolicy.ProductsId ? null : counts.GetValueOrDefault(c.Id), Attention: c.Id == FeedGroupPolicy.PaymentsId))],
+                keys,
+                $"{FacetRoutes.Settings}?active={FlowOS.Web.Settings.SettingsTree.SpaceProfile}",
                 sub.Count > 0 ? string.Join(" · ", sub) : null,
                 ownerWord);
         }
@@ -449,7 +604,18 @@ else
             teaching.Add(new(Shared["Menu.Payouts"].Value, "/practitioner/payments"));
         }
 
-        return new(mine, space, start, teaching);
+        // «Викладання» of the panel: «Напрями · Сторінка · Виплати» and, for one with no space of their own, the teacher's «Тариф» (a host's plan is the space's, in its own group).
+        List<MenuKey> teachKeys = [];
+        if (practitionerSlug is not null)
+        {
+            teachKeys.Add(new(GuideIcon, Shared["Menu.DirectionsTile"].Value, $"{FacetRoutes.Settings}?active={FlowOS.Web.Settings.SettingsTree.TeachDisciplines}"));
+            teachKeys.Add(new(ContentIcon, Shared["Menu.PageTile"].Value, $"/p/{practitionerSlug}"));
+            teachKeys.Add(new(PaymentIcon, Shared["Menu.Payouts"].Value, "/practitioner/payments"));
+            if (space is null)
+                teachKeys.Add(new(CrownIcon, Shared["Menu.Tariff"].Value, $"{FacetRoutes.Settings}?active={FlowOS.Web.Settings.SettingsTree.TeacherSubscription}"));
+        }
+
+        return new(mine, space, start, teaching, learning, teachKeys);
     }
 
     private void OnFacetChanged() => _ = InvokeAsync(async () =>
