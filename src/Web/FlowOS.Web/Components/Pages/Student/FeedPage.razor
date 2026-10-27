@@ -397,9 +397,7 @@
                        exactly like any other timeline cell (#6172's own rule, page-canon §6a/#2500/#2724). *@
                     <div class="fd-empty">
                         <p class="fd-empty-msg">@Localizer["Feed.PeriodFilteredEmpty"]</p>
-                        <button type="button" class="fd-empty-action" @onclick="@(() => OnPeriodChanged(FeedPeriod.All))">
-                            @Localizer["Feed.PeriodAll"]
-                        </button>
+                        <ResetLink Class="fd-empty-action" OnClick="@(() => OnPeriodChanged(FeedPeriod.All))">@Localizer["Feed.PeriodAll"]</ResetLink>
                     </div>
                 }
                 else
@@ -439,9 +437,7 @@
                        chosen period narrows those slots away too. *@
                     <div class="fd-empty">
                         <p class="fd-empty-msg">@Localizer["Feed.PeriodFilteredEmpty"]</p>
-                        <button type="button" class="fd-empty-action" @onclick="@(() => OnPeriodChanged(FeedPeriod.All))">
-                            @Localizer["Feed.PeriodAll"]
-                        </button>
+                        <ResetLink Class="fd-empty-action" OnClick="@(() => OnPeriodChanged(FeedPeriod.All))">@Localizer["Feed.PeriodAll"]</ResetLink>
                     </div>
                 }
                 else
@@ -552,9 +548,7 @@
                            here distinguished that from the genuinely-empty case below. *@
                         <div class="fd-empty">
                             <p class="fd-empty-msg">@Localizer["Feed.PeriodFilteredEmpty"]</p>
-                            <button type="button" class="fd-empty-action" @onclick="@(() => OnPeriodChanged(FeedPeriod.All))">
-                                @Localizer["Feed.PeriodAll"]
-                            </button>
+                            <ResetLink Class="fd-empty-action" OnClick="@(() => OnPeriodChanged(FeedPeriod.All))">@Localizer["Feed.PeriodAll"]</ResetLink>
                         </div>
                     }
                     else if (_items.Count == 0)
@@ -624,9 +618,7 @@
                        period can empty this cell exactly like any other backward-looking one. *@
                     <div class="fd-empty">
                         <p class="fd-empty-msg">@Localizer["Feed.PeriodFilteredEmpty"]</p>
-                        <button type="button" class="fd-empty-action" @onclick="@(() => OnPeriodChanged(FeedPeriod.All))">
-                            @Localizer["Feed.PeriodAll"]
-                        </button>
+                        <ResetLink Class="fd-empty-action" OnClick="@(() => OnPeriodChanged(FeedPeriod.All))">@Localizer["Feed.PeriodAll"]</ResetLink>
                     </div>
                 }
                 else if (_items.Count == 0)
@@ -694,9 +686,7 @@
                 {
                     <div class="fd-empty">
                         <p class="fd-empty-msg">@Localizer["Feed.PeriodFilteredEmpty"]</p>
-                        <button type="button" class="fd-empty-action" @onclick="@(() => OnPeriodChanged(FeedPeriod.All))">
-                            @Localizer["Feed.PeriodAll"]
-                        </button>
+                        <ResetLink Class="fd-empty-action" OnClick="@(() => OnPeriodChanged(FeedPeriod.All))">@Localizer["Feed.PeriodAll"]</ResetLink>
                     </div>
                 }
                 else if (rows.Count == 0)
@@ -745,9 +735,7 @@
                        a narrower period can empty this cell exactly like any other backward-looking one. *@
                     <div class="fd-empty">
                         <p class="fd-empty-msg">@Localizer["Feed.PeriodFilteredEmpty"]</p>
-                        <button type="button" class="fd-empty-action" @onclick="@(() => OnPeriodChanged(FeedPeriod.All))">
-                            @Localizer["Feed.PeriodAll"]
-                        </button>
+                        <ResetLink Class="fd-empty-action" OnClick="@(() => OnPeriodChanged(FeedPeriod.All))">@Localizer["Feed.PeriodAll"]</ResetLink>
                     </div>
                 }
                 else if (_items.Count == 0)
@@ -845,9 +833,7 @@
                            narrower period can empty this cell exactly like any other backward-looking one. *@
                         <div class="fd-empty">
                             <p class="fd-empty-msg">@Localizer["Feed.PeriodFilteredEmpty"]</p>
-                            <button type="button" class="fd-empty-action" @onclick="@(() => OnPeriodChanged(FeedPeriod.All))">
-                                @Localizer["Feed.PeriodAll"]
-                            </button>
+                            <ResetLink Class="fd-empty-action" OnClick="@(() => OnPeriodChanged(FeedPeriod.All))">@Localizer["Feed.PeriodAll"]</ResetLink>
                         </div>
                     }
                     else if (_items.Count == 0)
@@ -896,9 +882,7 @@
                            sub-view cell rendered an empty list and never named the narrowing. *@
                         <div class="fd-empty">
                             <p class="fd-empty-msg">@Localizer["Feed.PeriodFilteredEmpty"]</p>
-                            <button type="button" class="fd-empty-action" @onclick="@(() => OnPeriodChanged(FeedPeriod.All))">
-                                @Localizer["Feed.PeriodAll"]
-                            </button>
+                            <ResetLink Class="fd-empty-action" OnClick="@(() => OnPeriodChanged(FeedPeriod.All))">@Localizer["Feed.PeriodAll"]</ResetLink>
                         </div>
                     }
                     else if (_items.Count == 0)
@@ -958,9 +942,7 @@
                            invisible narrowing page-canon §6 → *A narrowing names itself* rules out. *@
                         <div class="fd-empty">
                             <p class="fd-empty-msg">@Localizer["Feed.PeriodFilteredEmpty"]</p>
-                            <button type="button" class="fd-empty-action" @onclick="@(() => OnPeriodChanged(FeedPeriod.All))">
-                                @Localizer["Feed.PeriodAll"]
-                            </button>
+                            <ResetLink Class="fd-empty-action" OnClick="@(() => OnPeriodChanged(FeedPeriod.All))">@Localizer["Feed.PeriodAll"]</ResetLink>
                         </div>
                     }
                     else if (_items.Count == 0)
@@ -1008,9 +990,7 @@
                            sub-view cell rendered an empty list and never named the narrowing. *@
                         <div class="fd-empty">
                             <p class="fd-empty-msg">@Localizer["Feed.PeriodFilteredEmpty"]</p>
-                            <button type="button" class="fd-empty-action" @onclick="@(() => OnPeriodChanged(FeedPeriod.All))">
-                                @Localizer["Feed.PeriodAll"]
-                            </button>
+                            <ResetLink Class="fd-empty-action" OnClick="@(() => OnPeriodChanged(FeedPeriod.All))">@Localizer["Feed.PeriodAll"]</ResetLink>
                         </div>
                     }
                     else if (_items.Count == 0)
@@ -1072,9 +1052,7 @@
                         @* #8286 — a sub-tab nobody belongs to (a studio whose first class has not been sealed has no «Ходять»): the roster is one tap away under «Усі». *@
                         <div class="fd-empty">
                             <p class="fd-empty-msg">@Localizer["Feed.ClientsSegmentEmpty"]</p>
-                            <button type="button" class="fd-empty-action" @onclick="@(() => SelectViewAsync(FeedGroupPolicy.ViewAll))">
-                                @Localizer["Feed.ViewClientsAll"]
-                            </button>
+                            <ResetLink Class="fd-empty-action" OnClick="@(() => SelectViewAsync(FeedGroupPolicy.ViewAll))">@Localizer["Feed.ViewClientsAll"]</ResetLink>
                         </div>
                     }
                     else if (rows.Count == 0)
@@ -1115,9 +1093,7 @@
                            it must say so rather than render a silent, unexplained gap. *@
                         <div class="fd-empty">
                             <p class="fd-empty-msg">@Localizer["Feed.PeriodFilteredEmpty"]</p>
-                            <button type="button" class="fd-empty-action" @onclick="@(() => OnPeriodChanged(FeedPeriod.All))">
-                                @Localizer["Feed.PeriodAll"]
-                            </button>
+                            <ResetLink Class="fd-empty-action" OnClick="@(() => OnPeriodChanged(FeedPeriod.All))">@Localizer["Feed.PeriodAll"]</ResetLink>
                         </div>
                     }
                     else if (_items.Count == 0)
@@ -1207,9 +1183,7 @@
                     {
                         <div class="fd-empty">
                             <p class="fd-empty-msg">@Localizer["Feed.PeriodFilteredEmpty"]</p>
-                            <button type="button" class="fd-empty-action" @onclick="@(() => OnPeriodChanged(FeedPeriod.All))">
-                                @Localizer["Feed.PeriodAll"]
-                            </button>
+                            <ResetLink Class="fd-empty-action" OnClick="@(() => OnPeriodChanged(FeedPeriod.All))">@Localizer["Feed.PeriodAll"]</ResetLink>
                         </div>
                     }
                     else if (_items.Count == 0)
@@ -1343,7 +1317,7 @@
                    must be able to tell «nothing exists» from «nothing matches» (spec → Narrowing names itself). *@
                 <div class="fd-empty">
                     <p class="fd-empty-msg">@Localizer["Filter.NarrowedEmpty"]</p>
-                    <button type="button" class="fd-empty-action" @onclick="ResetFilterAsync">@Localizer["Filter.Reset"]</button>
+                    <ResetLink Class="fd-empty-action" OnClick="ResetFilterAsync">@Localizer["Filter.Reset"]</ResetLink>
                 </div>
             }
             else if (Visible.Count == 0 && Searching)
@@ -1362,9 +1336,7 @@
                    filter when it comes up empty). The action reuses the «Усе» segment's own label. *@
                 <div class="fd-empty">
                     <p class="fd-empty-msg">@Localizer["Feed.PeriodFilteredEmpty"]</p>
-                    <button type="button" class="fd-empty-action" @onclick="@(() => OnPeriodChanged(FeedPeriod.All))">
-                        @Localizer["Feed.PeriodAll"]
-                    </button>
+                    <ResetLink Class="fd-empty-action" OnClick="@(() => OnPeriodChanged(FeedPeriod.All))">@Localizer["Feed.PeriodAll"]</ResetLink>
                 </div>
             }
             else
@@ -2045,7 +2017,7 @@
         if (ShowsFilterLine)
         {
             @* FlowFilter (#8115): the same line, at the same «зараз» end (page-canon §6 → A narrowing names itself, #6388). *@
-            <p class="fd-filter-line">@FilterSummary<button type="button" class="fd-period-line-action" @onclick="ResetFilterAsync">@Localizer["Filter.Reset"]</button></p>
+            <p class="fd-filter-line">@FilterSummary<ResetLink Class="fd-period-line-action" OnClick="ResetFilterAsync">@Localizer["Filter.Reset"]</ResetLink></p>
         }
         if (ShowsPeriodNarrowedLine && !ShowsFilter)
         {
@@ -2056,7 +2028,7 @@
     private RenderFragment PeriodNarrowedLine => __builder =>
     {
         var (before, after) = PeriodLineParts;
-        <p class="fd-period-line">@before<b>@PeriodLabel(ActivePeriod)</b>@after · <button type="button" class="fd-period-line-action" @onclick="@(() => OnPeriodChanged(FeedPeriod.All))">@Localizer["Feed.PeriodAll"]</button></p>
+        <p class="fd-period-line">@before<b>@PeriodLabel(ActivePeriod)</b>@after · <ResetLink Class="fd-period-line-action" OnClick="@(() => OnPeriodChanged(FeedPeriod.All))">@Localizer["Feed.PeriodAll"]</ResetLink></p>
     };
 
     // The key's own accessible name («Період: {0}») is the line's wording, split around the placeholder so

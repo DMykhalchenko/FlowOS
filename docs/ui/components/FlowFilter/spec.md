@@ -223,3 +223,5 @@ S1 put the filter on one surface and removed nothing, so the host's «Розкл
 - `FilterRail.dc.html` (`../../redesign/project/`) is the older prototype — a back arrow in the card, «Скасовані», hard-coded colours, a non-glass FAB. **Do not copy it** (NEW-P6 §6, «Не переносити»).
 - Stale text to propagate (done in this slice): `component-canon.md` §6a / §6a-subview (the plate carries the filter, «456 against 314», «one axis at a time»), `FlowHeaderSearch` and `FlowFeedToolbar` specs, `canon-changes.md` R19/R20.
 - Guards that will have to follow the plate in S2, not here: `FeedTopOccluderCssGuardTests`, `FeedWideOffsetTests`, `FlowSegmentedTouchTargetGuardTests`, `InkContrastGuardTests` (`.ftb-x`), E2E `FeedBottomFadeGeometryTests`.
+
+**One reset control (#8765).** Every «Скинути» / «Усі» in the filter — the row's reset and a card's «Усі» — is [`ResetLink`](../ResetLink/spec.md): underlined 13/600 take-ink, one component, no local variant.

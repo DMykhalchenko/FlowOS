@@ -301,31 +301,13 @@ body:has(.hrs) .ff-phone {
 }
 
 .ff-pill:focus-visible,
-.ff-chip:focus-visible,
-.ff-pop-all:focus-visible,
-.ff-reset:focus-visible {
+.ff-chip:focus-visible {
     outline: var(--focus-ring);
     outline-offset: 2px;
 }
 
-.ff-reset {
-    position: relative;
+.ff-row ::deep .ff-reset {
     margin-left: auto;
-    height: 36px;
-    padding: 0 4px;
-    border: 0;
-    background: none;
-    font: 600 13px var(--sans);
-    color: var(--take-ink);
-    text-decoration: underline;
-    text-underline-offset: 3px;
-    cursor: pointer;
-}
-
-.ff-reset::after {
-    content: "";
-    position: absolute;
-    inset: -4px 0;
 }
 
 .ff-pop-scrim {
@@ -358,16 +340,6 @@ body:has(.hrs) .ff-phone {
 
 .ff-pop .ff-card-head {
     margin-top: 0;
-}
-
-.ff-pop-all {
-    min-height: 32px;
-    padding: 0;
-    border: 0;
-    background: none;
-    font: 600 13px var(--sans);
-    color: var(--take-ink);
-    cursor: pointer;
 }
 
 .ff-chips {
