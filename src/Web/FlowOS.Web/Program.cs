@@ -886,6 +886,8 @@ builder.Services.AddScoped<IOutboxEventHandler, FlowOS.Web.Leasing.RentChargeOnH
 builder.Services.AddScoped<IOutboxEventHandler, FlowOS.Web.Booking.ReleaseSeatOnPaymentExpiryHandler>();
 // #6591 — a cancelled class cancels its bookings, which is what fires the refund and the participant notice.
 builder.Services.AddScoped<IOutboxEventHandler, FlowOS.Web.Booking.CancelBookingsOnClassCancelledHandler>();
+// #8668 — and its queue closes, so the expiry sweep never re-offers a seat of a class that will not happen.
+builder.Services.AddScoped<IOutboxEventHandler, FlowOS.Web.Booking.CloseWaitlistOnClassCancelledHandler>();
 // #7369 (DEC-233) — a participant who opened an online class through FlowOS has self-attested their presence.
 builder.Services.AddScoped<IOutboxEventHandler, FlowOS.Web.Attendance.SelfAttestOnOnlineJoinedHandler>();
 // #3832 — the timeout was only one of the ways an attempt ends with no money. A REFUSED card raised its own

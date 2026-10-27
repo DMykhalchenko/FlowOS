@@ -301,7 +301,7 @@ public sealed class WalkInAdmissionClientTests
 
             var bookingClient = Substitute.For<IBookingAdminClient>();
             bookingClient.GetSlotAvailabilityAsync(Tenant, SlotId, Arg.Any<CancellationToken>())
-                .Returns(new ClassAvailabilityDto(SlotId, start, start.AddHours(1), capacity, alreadyBooked, true));
+                .Returns(new ClassAvailabilityDto(SlotId, start, start.AddHours(1), capacity, alreadyBooked, true, true));
 
             Payments.RequestAsync(SlotId, Arg.Any<ClassPaymentSubject>(), Arg.Any<PlatformActorId>(), Arg.Any<CancellationToken>())
                 .Returns(new WalkInPaymentState(WalkInPaymentKind.Payable, OutstandingKopecks: 25000));

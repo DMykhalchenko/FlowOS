@@ -718,7 +718,7 @@ public sealed class SlotDetailTests : FlowOSTestContext
         }
 
         public Task<ClassAvailabilityDto?> GetAvailabilityAsync(TenantId tenantId, Guid slotId, CancellationToken ct)
-            => Task.FromResult(BookedCount is { } booked ? new ClassAvailabilityDto(slotId, Start, Start.AddHours(1), 8, booked, true) : null);
+            => Task.FromResult(BookedCount is { } booked ? new ClassAvailabilityDto(slotId, Start, Start.AddHours(1), 8, booked, true, true) : null);
 
         public Task<bool> HasPractitionerUnavailableConflictAsync(TenantId tenantId, Guid slotId, CancellationToken ct)
             => Task.FromResult(unavailable);

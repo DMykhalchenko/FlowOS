@@ -388,7 +388,7 @@ read "the last two" from #3629 until #3730; the mockup has stacked three there s
    > real component today. This page's own Gallery region below is therefore the first PUBLIC surface
    > that renders the canonical drum; `/p/{slug}` migrating onto it is a separate, pre-existing gap this
    > task did not create and does not fix.
-5. **Розклад** — the nearest booking-open slots, drawn as **the classes-list card** (`PublicClassCard`, #6825). An online class (#7178) carries `Format` and the card's fact group states «Місце · Онлайн» — see the `PublicClassCard` spec.
+5. **Розклад** — **superseded (#8390): `PublicClassCard` and its spec no longer exist.** The phone's «Розклад» is the sheet (`StudioScheduleSheet`) and the desktop's is the frame's «Розклад» tab (`StudioDeskSchedule`), both described at the top of this spec; the text below is kept for the history. It used to be the nearest booking-open slots, drawn as **the classes-list card** (`PublicClassCard`, #6825); an online class (#7178) carried `Format` and the card's fact group stated «Місце · Онлайн».
 
    > **#6825 — owner rulings 2026-10-02 (supersede the row grammar, field-order and seats notes below, kept for the
    > history).** A staging screenshot showed this region as one run of free text per slot («Сьогодні · 18:00  Хатха-йога · демо

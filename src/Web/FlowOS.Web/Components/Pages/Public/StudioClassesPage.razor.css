@@ -238,10 +238,10 @@
         color: var(--sumi-2, #574f43);
     }
 
-    .cls-cards {
+    /* #8390 — the moment rows (PublicClassRow) sit flush: each draws its own hairline, no gap between them. */
+    .cls-rows {
         display: flex;
         flex-direction: column;
-        gap: 8px;
     }
 
     /* #5594 — the trial-offer mark, relocated from a per-card pill to one line above the schedule
@@ -274,8 +274,10 @@
         margin-bottom: 20px;
     }
 
-    .cls-skel--card {
-        height: 76px;
+    /* The height of a PublicClassRow (56px), so the skeleton and the list are the same size. */
+    .cls-skel--row {
+        height: 56px;
+        margin-bottom: 8px;
     }
 
     @keyframes cls-pulse {

@@ -63,6 +63,25 @@ public sealed class GetClassAvailabilityQueryTests
     }
 
     [Fact]
+    public async Task ReportsTheSlotStatus_SoACancelledClassIsNotMistakenForABookableOne()
+    {
+        var repo = new FakeScheduleSlotRepository();
+        var createHandler = new CreateScheduleSlotHandler(repo, await SeededSpaceAsync(Tenant), new FakeDisciplineTaxonomyReader(), new FakeLeasedHostGrantRepository());
+        var dto = await createHandler.HandleAsync(
+            new CreateScheduleSlotCommand(Tenant, "Morning Flow", Now, Later, 10, "Hatha"), CancellationToken.None);
+        var slotId = new FlowOS.Modules.Scheduling.Domain.ValueObjects.ScheduleSlotId(dto.Id);
+        var handler = new GetClassAvailabilityQueryHandler(repo);
+
+        var before = await handler.HandleAsync(new GetClassAvailabilityQuery(Tenant, slotId), _ => Task.FromResult(0), CancellationToken.None);
+        var slot = await repo.FindAsync(slotId, Tenant, CancellationToken.None);
+        slot!.Cancel("host_cancelled", Now.AddMinutes(-1));
+        var after = await handler.HandleAsync(new GetClassAvailabilityQuery(Tenant, slotId), _ => Task.FromResult(0), CancellationToken.None);
+
+        Assert.True(before!.SlotStatusIsBookingOpen);
+        Assert.False(after!.SlotStatusIsBookingOpen);
+    }
+
+    [Fact]
     public async Task ReturnsNull_WhenSlotNotFound()
     {
         var repo = new FakeScheduleSlotRepository();

@@ -1,0 +1,91 @@
+@* SPDX-License-Identifier: Apache-2.0 *@
+@* PublicClassRow — the moment row (time · title · state) of the classes list's agenda, in place of the card (#8390).
+   DEC-190 D1 puts the moment row on `/s/{slug}/classes`: the person is text under the title, never an avatar. Boards:
+   SpaceSched (the sheet's row: time · class / who · pill) and DeskSpacePublic (the same row, wider). One row, one state:
+   cancelled and started are inert, a full class leads to the queue through the book route (which owns the waitlist),
+   an unpriced class reads «безкоштовно» exactly as the cards did (#3391, owner ruling 2026-10-27). Spec:
+   docs/ui/components/PublicClassRow/spec.md. The week row and the month panel keep their own lines. *@
+@using System.Globalization
+@using FlowOS.Modules.Scheduling.Application.Queries
+@using FlowOS.Web.Localization
+@using FlowOS.Web.Payments
+@using FlowOS.Web.Profile
+@using FlowOS.Web.Scheduling
+@using Microsoft.Extensions.Localization
+@inject IStringLocalizer<PublicResource> Localizer
+@inject StudioTime StudioTime
+@inject TimeProvider Clock
+@{
+    var cancelled = Slot.Status == PublicClassStatus.Cancelled;
+    var started = !cancelled && Slot.StartUtc <= Clock.GetUtcNow();
+    var available = Math.Max(0, Slot.Capacity - Slot.BookedCount);
+    var individual = Slot.EventType == nameof(FlowOS.Modules.Scheduling.Domain.Entities.ScheduleEventType.Individual);
+    var full = !cancelled && !started && available == 0;
+    var leadsToBook = !cancelled && !started && BookingOpen && !(individual && full);
+}
+<div class="pcr@(cancelled ? " pcr--cancelled" : "")">
+    <span class="pcr-time">@StudioTime.ToDisplay(Slot.StartUtc).ToString("HH:mm", CultureInfo.CurrentCulture)</span>
+    <span class="pcr-what">
+        <span class="pcr-class">@Slot.Title</span>
+        @if (Detail(available, individual, full, cancelled, started) is { } detail)
+        {
+            <span class="pcr-who@(full ? " pcr-who--full" : "")">@detail</span>
+        }
+    </span>
+    @if (leadsToBook)
+    {
+        <a class="pcr-chip@(full ? " pcr-chip--queue" : "")" href="/s/@Slug/book/@Slot.Id"
+           aria-label="@($"{Localizer["StudioClasses.Book"].Value}: {Slot.Title}")">@ChipText(full)</a>
+    }
+    else
+    {
+        <span class="pcr-chip pcr-chip--inert">@InertText(individual, cancelled, started)</span>
+    }
+</div>
+
+@code {
+    // The sheet's own rule (StudioScheduleSheet): the seats join the person's name only when they are few.
+    private const int FewPlacesAtMost = 4;
+
+    [Parameter, EditorRequired] public PublicClassSlot Slot { get; set; } = default!;
+    [Parameter, EditorRequired] public string Slug { get; set; } = default!;
+
+    /// While the studio is not accepting bookings no state renders a book link at all (#3745).
+    [Parameter] public bool BookingOpen { get; set; } = true;
+
+    private string? Detail(int available, bool individual, bool full, bool cancelled, bool started)
+    {
+        var parts = new List<string>();
+        if (!string.IsNullOrWhiteSpace(Slot.InstructorName))
+            parts.Add(Slot.InstructorName);
+
+        if (!cancelled && !started && !individual)
+        {
+            if (full)
+                parts.Add(Localizer["Feed.Full"].Value);
+            else if (available <= FewPlacesAtMost)
+                parts.Add(ProfileMetaFormatter.Plural(Localizer, "ProfileSocial.HallCapacity", available));
+        }
+
+        return parts.Count == 0 ? null : string.Join(" · ", parts);
+    }
+
+    // A priced class shows its price; a free one and an unpriced one both read «безкоштовно» — an unpriced slot is booked with
+    // no payment (#2981), and a discovery list never leaves the price blank (#3391).
+    private string ChipText(bool full) => full
+        ? Localizer["Directory.Card.Waitlist"].Value
+        : Slot.PriceKopecks is > 0
+            ? PublicPriceDisplay.Format(Slot.PriceKopecks.Value)
+            : Localizer["StudioSheet.Free"].Value;
+
+    private string InertText(bool individual, bool cancelled, bool started)
+    {
+        if (cancelled)
+            return Localizer["StudioClasses.Cancelled"].Value;
+        if (started)
+            return Localizer["SlotStatus.BookingClosed"].Value;
+        if (individual && Slot.BookedCount >= Slot.Capacity)
+            return Localizer["Detail.SeatTaken"].Value;
+        return ChipText(full: false);
+    }
+}
