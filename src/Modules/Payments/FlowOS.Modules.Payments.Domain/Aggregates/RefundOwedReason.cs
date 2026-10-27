@@ -45,6 +45,11 @@ public static class RefundOwedReason
     // flagged for the host rather than left looking like a clean completion.
     public const string AmountMismatch = "payment.amount_mismatch";
 
+    // #8657 — money settled against a membership purchase that was already cancelled while its order still
+    // stands. Not SettledAfterOrderVoided: the order was never voided, and the host reads this text next to a
+    // live order. Written only by PaymentRefundOwedOnSettlementOfCancelledMembershipPurchaseHandler.
+    public const string SettledAfterPurchaseCancelled = "payment.settled_after_purchase_cancelled";
+
     public static readonly IReadOnlyCollection<string> All =
-        [BookingCancelled, ShopOrderCancelled, SettledAfterOrderVoided, LateSettlementAfterFailure, AmountMismatch];
+        [BookingCancelled, ShopOrderCancelled, SettledAfterOrderVoided, LateSettlementAfterFailure, AmountMismatch, SettledAfterPurchaseCancelled];
 }

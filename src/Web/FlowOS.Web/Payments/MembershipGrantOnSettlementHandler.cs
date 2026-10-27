@@ -110,16 +110,16 @@ public abstract class MembershipGrantOnSettlementHandler : IOutboxEventHandler
         // (membership.purchase_cancelled) and that refusal is honoured as a no-op rather than a throw: an
         // outbox handler that throws jams this row's retries forever while the drainer re-delivers it.
         //
-        // NOTHING AUTOMATICALLY REFUNDS THIS, and the warning says so rather than naming a path that would
-        // handle it. PaymentRefundOwedOnOrderVoidedHandler already ran when the order was voided, at which
-        // point there were no settlements to owe back. #3821's PaymentRefundOwedOnSettlementOfVoidedOrder
-        // family now covers the ORDER-voided half for all four of these events — but a purchase can be
-        // Cancelled with its order left standing (that handler's own settled-order branch), and that case
-        // still ends here with nothing but this line. Do not soften it to Information.
+        // This handler records no refund itself — it must stay free of Payments' repositories. The obligation
+        // is written by two siblings that react to the same event: #3821's PaymentRefundOwedOnSettlementOfVoidedOrder
+        // family when the ORDER is voided, and #8657's PaymentRefundOwedOnSettlementOfCancelledMembershipPurchase
+        // family when the purchase was cancelled with its order left standing. Each marks the payment
+        // RefundOwed, which raises the host alert. Do not soften this to Information: the client has paid for
+        // nothing, and this is the line that says which purchase.
         if (purchase.Status == MembershipPurchaseStatus.Cancelled)
         {
             _logger.LogWarning(
-                "{EventType} arrived for membership purchase {PurchaseId}, which is already cancelled ({Reason}) — no membership granted and NO refund is recorded automatically; this client has paid for nothing until someone acts.",
+                "{EventType} arrived for membership purchase {PurchaseId}, which is already cancelled ({Reason}) — no membership granted; the payments handlers record the refund obligation, so check this order's payment is RefundOwed.",
                 EventType, purchaseId, purchase.CancellationReason);
             return;
         }

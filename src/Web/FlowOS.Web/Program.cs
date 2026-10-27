@@ -826,6 +826,12 @@ builder.Services.AddScoped<IOutboxEventHandler, FlowOS.Web.Payments.PaymentCompl
 builder.Services.AddScoped<IOutboxEventHandler, FlowOS.Web.Payments.PaymentAcceptedOnVoidedOrderHandler>();
 builder.Services.AddScoped<IOutboxEventHandler, FlowOS.Web.Payments.MonobankPaymentCompletedOnVoidedOrderHandler>();
 builder.Services.AddScoped<IOutboxEventHandler, FlowOS.Web.Payments.PosChargeCompletedOnVoidedOrderHandler>();
+// #8657 — the same question for a membership purchase that was cancelled while its order stayed standing: the
+// voided-order handlers above pass such a settlement, and the grant handler refuses to grant it.
+builder.Services.AddScoped<IOutboxEventHandler, FlowOS.Web.Payments.PaymentCompletedOnCancelledMembershipPurchaseHandler>();
+builder.Services.AddScoped<IOutboxEventHandler, FlowOS.Web.Payments.PaymentAcceptedOnCancelledMembershipPurchaseHandler>();
+builder.Services.AddScoped<IOutboxEventHandler, FlowOS.Web.Payments.MonobankPaymentCompletedOnCancelledMembershipPurchaseHandler>();
+builder.Services.AddScoped<IOutboxEventHandler, FlowOS.Web.Payments.PosChargeCompletedOnCancelledMembershipPurchaseHandler>();
 // #5625 — reminds the client who abandoned an online checkout: 1h after the attempt, then 12h before the
 // booked class starts, then silence. ReconcileMonobankInvoicesHandler is already registered by the
 // Payments module (MonobankInvoiceReconciliationWorker's own dependency).

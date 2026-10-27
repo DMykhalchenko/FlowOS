@@ -15,11 +15,12 @@ using NSubstitute;
 
 namespace FlowOS.Tests.Component;
 
-// #8657 (AUD-MEMB-006), layer 1/2 — REPRODUCTION ONLY. Pins what MembershipGrantOnSettlementHandler does
-// TODAY when a settlement arrives for a purchase that is already Cancelled while its order was NOT voided:
-// no membership, no refund obligation anywhere, and a warning log as the only trace. The owner has not yet
-// decided between routing this to Payments' RefundOwed and documenting an operator procedure; when layer 2
-// changes this behaviour these assertions are expected to change with it, deliberately.
+// #8657 (AUD-MEMB-006) — what MembershipGrantOnSettlementHandler ALONE does when a settlement arrives for a
+// purchase that is already Cancelled while its order was NOT voided: no membership, the payment untouched,
+// and a warning that says who records the refund. Layer 1 pinned this as «no refund anywhere»; the owner
+// ruled on 2026-10-27 that the obligation is Payments' RefundOwed, and layer 2 writes it in a SIBLING handler
+// (PaymentRefundOwedOnSettlementOfCancelledMembershipPurchaseHandlerTests) so this handler stays free of
+// Payments' repositories — the payment staying Completed below is that division, not a gap.
 //
 // The order-voided half is #3821's (PaymentRefundOwedOnSettlementOfVoidedOrderHandler) and is not the
 // subject here — the order below is left standing on purpose.
@@ -31,7 +32,7 @@ public sealed class MembershipGrantOnSettlementOfCancelledPurchaseTests
     private readonly Guid _clientId = Guid.NewGuid();
 
     [Fact]
-    public async Task SettlementAfterCancel_WithOrderNotVoided_GrantsNothingAndRecordsNoRefund()
+    public async Task SettlementAfterCancel_WithOrderNotVoided_GrantsNothing_AndLeavesTheRefundToThePaymentsHandlers()
     {
         var purchase = CancelledPurchase();
         var providerRef = MembershipPurchaseOrderId.For(purchase.Id.Value);
@@ -70,7 +71,7 @@ public sealed class MembershipGrantOnSettlementOfCancelledPurchaseTests
 
         var entry = Assert.Single(logger.Entries);
         Assert.Equal(LogLevel.Warning, entry.Level);
-        Assert.Contains("NO refund is recorded", entry.Message);
+        Assert.Contains("the payments handlers record the refund obligation", entry.Message);
         Assert.Contains("membership_purchase.payment_expired", entry.Message);
     }
 
