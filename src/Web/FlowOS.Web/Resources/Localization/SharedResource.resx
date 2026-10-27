@@ -3426,4 +3426,10 @@ Submitted: {SubmittedAt}</value>
   <data name="EventEdit.FeedHint" xml:space="preserve">
     <value>students will see the class in the feed and on the space's page</value>
   </data>
+  <data name="Feed.RowAction.Remind" xml:space="preserve">
+    <value>Remind</value>
+  </data>
+  <data name="Feed.RowAction.RemindSent" xml:space="preserve">
+    <value>Reminder sent</value>
+  </data>
 </root>

@@ -1,0 +1,87 @@
+@* SPDX-License-Identifier: Apache-2.0 *@
+@* FlowListRow — the shared list row of the ListRow / DeskListRow boards (#8757, layer 3/3; components/FlowCard/spec.md). A row that asks for a move is a 36px outlined
+   ring (₴ to remind, ↩ to refund), the name and the amount on one line, and a tinted pill; every other row is a 34px initial disc, the name over a detail line, and the
+   amount on the right. The pill exists only where the host passes OnAction: a viewer who may not act sees the row without the ring and the pill, not a key that is refused.
+   It draws the facts the projection returned (IEventFeedItem.ListRow); it decides nothing about money. *@
+@using FlowOS.Web.Presentation
+@inject IStringLocalizer<SharedResource> Shared
+
+<div class="@_class">
+    @if (_clickable)
+    {
+        @* A real <button>: Enter and Space activate it, and the pill beside it is a sibling, not a child — a button inside a button is not valid. *@
+        <button type="button" class="lr-open" aria-label="@_openLabel" @onclick="HandleOpen">@Body</button>
+    }
+    else
+    {
+        <div class="lr-open" role="article" aria-label="@_openLabel">@Body</div>
+    }
+    @if (_action is { } action)
+    {
+        <button type="button" class="lr-pill" aria-label="@($"{Verb(action)} · {_facts.Name}")" @onclick="() => OnAction.InvokeAsync(action)">@Verb(action)</button>
+    }
+</div>
+
+@code {
+    [Parameter, EditorRequired] public IEventFeedItem Item { get; set; } = default!;
+    [Parameter] public EventCallback OnOpen { get; set; }
+
+    /// <summary>The pill's move. No delegate = the viewer may not act, and the row draws neither the ring nor the pill.</summary>
+    [Parameter] public EventCallback<FeedRowAction> OnAction { get; set; }
+
+    private ListRowFacts _facts = default!;
+    private FeedRowAction? _action;
+    private string _initial = "?";
+    private string _class = "lr";
+    private string? _openLabel;
+    private bool _clickable => OnOpen.HasDelegate;
+
+    private RenderFragment Body => __builder =>
+    {
+        @if (_action is { } action)
+        {
+            <span class="lr-ring" aria-hidden="true">@(action == FeedRowAction.Refund ? "↩" : "₴")</span>
+            <span class="lr-line">
+                <span class="lr-name">@_facts.Name</span>
+                @if (_facts.Amount is not null)
+                {
+                    <span class="lr-amount-inline">@_facts.Amount</span>
+                }
+            </span>
+        }
+        else
+        {
+            <span class="lr-disc" aria-hidden="true">@_initial</span>
+            <span class="lr-text">
+                <span class="lr-name lr-name--block">@_facts.Name</span>
+                @if (!string.IsNullOrEmpty(_facts.Detail))
+                {
+                    <span class="lr-detail">@_facts.Detail</span>
+                }
+            </span>
+            @if (_facts.Amount is not null)
+            {
+                <span class="lr-amount">@_facts.Amount</span>
+            }
+        }
+    };
+
+    protected override void OnParametersSet()
+    {
+        _facts = Item.ListRow ?? throw new InvalidOperationException("feed.list_row_without_facts");
+        _action = OnAction.HasDelegate ? _facts.Action : null;
+        _initial = NameInitials.OfFirst(_facts.Name);
+        _class = _action is null ? "lr" : "lr lr--action";
+        // The board's move row draws the name and the amount only; the state and the class it hides are still part of what a screen reader says for the row.
+        _openLabel = _action is null ? null : string.Join(", ", new[] { _facts.Name, _facts.Amount, _facts.Detail }.Where(p => !string.IsNullOrEmpty(p)));
+    }
+
+    private string Verb(FeedRowAction action) => action switch
+    {
+        FeedRowAction.Remind => Shared["Feed.RowAction.Remind"],
+        FeedRowAction.Refund => Shared["Actual.Actions.Verb.Refund"],
+        _ => string.Empty,
+    };
+
+    private async Task HandleOpen() => await OnOpen.InvokeAsync();
+}

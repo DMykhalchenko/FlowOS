@@ -38,33 +38,40 @@ internal sealed class MembershipsFeedSource
             .ConfigureAwait(false);
 
         return memberships
-            .Select(m => (IEventFeedItem)new MembershipFeedItem(
-                m, ContextLine(m),
-                m.ClientActorId is { } actorId && faces.TryGetValue(actorId, out var face) ? face : null))
+            .Select(m =>
+            {
+                var who = Who(m);
+                var state = State(m);
+                return (IEventFeedItem)new MembershipFeedItem(
+                    m, $"{who} · {state}",
+                    m.ClientActorId is { } actorId && faces.TryGetValue(actorId, out var face) ? face : null,
+                    who, state);
+            })
             .ToList();
     }
 
-    // "Daria Koval · 3 visits left" — or, when there are none left, the row SAYS SO. A spent membership is
-    // still 'Active' and still in date: nothing in its status reveals that it can no longer be used, and an
-    // operator reading only the status would be misled.
-    private string ContextLine(TenantMembershipView m)
-    {
-        var who = string.IsNullOrWhiteSpace(m.ClientDisplayName) ? _localizer["Achievement.UnknownClient"].Value : m.ClientDisplayName;
+    private string Who(TenantMembershipView m) =>
+        string.IsNullOrWhiteSpace(m.ClientDisplayName) ? _localizer["Achievement.UnknownClient"].Value : m.ClientDisplayName;
 
+    // "3 visits left" — or, when there are none left, the row SAYS SO. A spent membership is still 'Active' and
+    // still in date: nothing in its status reveals that it can no longer be used, and an operator reading only
+    // the status would be misled.
+    private string State(TenantMembershipView m)
+    {
         // Past its term (#8655): expiry is derived from ValidUntil and never stored, so the row says it — before
         // the status, because a suspended membership past its term is over, not merely paused.
         if (m.HasLapsed)
-            return $"{who} · {LocalizeStatus("Expired")}";
+            return LocalizeStatus("Expired");
 
         if (m.Status != nameof(Modules.Memberships.Domain.Aggregates.MembershipStatus.Active))
-            return $"{who} · {LocalizeStatus(m.Status)}";
+            return LocalizeStatus(m.Status);
 
         if (m.IsUnlimited)
-            return $"{who} · {_localizer["Membership.Unlimited"]}";
+            return _localizer["Membership.Unlimited"];
 
         return m.RemainingVisits <= 0
-            ? $"{who} · {_localizer["Membership.Spent"]}"
-            : $"{who} · {_localizer["Membership.VisitsLeft", m.RemainingVisits]}";
+            ? _localizer["Membership.Spent"]
+            : _localizer["Membership.VisitsLeft", m.RemainingVisits];
     }
 
     private string LocalizeStatus(string status)

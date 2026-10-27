@@ -76,7 +76,7 @@
                             <h2 class="ff-card-title">@category.Label</h2>
                             @if (category.IsNarrowed && category.Kind != FilterCategoryKind.Search)
                             {
-                                <button type="button" class="ff-pop-all" @onclick="@(() => ApplyAsync(id, []))">@Localizer["Filter.AllValue"]</button>
+                                <ResetLink Class="ff-pop-all" OnClick="@(() => ApplyAsync(id, []))">@Localizer["Filter.AllValue"]</ResetLink>
                             }
                             else
                             {
@@ -90,7 +90,7 @@
         }
         @if (Narrowed > 0 && OnReset.HasDelegate)
         {
-            <button type="button" class="ff-reset" @onclick="OnReset">@Localizer["Filter.Reset"]</button>
+            <ResetLink Class="ff-reset" OnClick="OnReset">@Localizer["Filter.Reset"]</ResetLink>
         }
     </div>
 </div>

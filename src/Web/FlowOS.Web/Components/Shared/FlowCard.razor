@@ -15,6 +15,11 @@
 {
     <FlowClassRow Item="@Item" OnOpen="@OnOpen" HideEyebrow="@(HideStudio ?? HideEyebrow)" Alert="@ClassAlert" AlertKind="@ClassAlertKind" />
 }
+else if (Item.ListRow is not null)
+{
+    @* #8757 — a projection a board covers returns its list-row facts and is drawn by the shared row of the ListRow board, not by the card below. *@
+    <FlowListRow Item="@Item" OnOpen="@OnOpen" OnAction="@OnAction" />
+}
 else
 {
 <div class="@_cardClass @(_clickable ? "fc-card--clickable" : "")"
@@ -202,6 +207,8 @@ else
 @code {
     [Parameter, EditorRequired] public IEventFeedItem Item { get; set; } = default!;
     [Parameter] public EventCallback OnOpen { get; set; }
+    /// <summary>#8757 — the pill's move on a list row (<see cref="IEventFeedItem.ListRow"/>); no delegate = the viewer may not act and the row draws no pill.</summary>
+    [Parameter] public EventCallback<FeedRowAction> OnAction { get; set; }
     /// Distance from the «зараз» focus (§6 perspective): 0 = focus (full size + lit line), higher = recede.
     [Parameter] public int Depth { get; set; }
     /// True when the card sits inside the Стрічка belt (FeedPage): the belt's scroll-timeline owns depth
