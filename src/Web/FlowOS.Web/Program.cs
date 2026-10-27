@@ -416,6 +416,7 @@ builder.Services.AddScoped<FlowOS.Web.Booking.ILinkedClientCommandLookup, FlowOS
 builder.Services.AddScoped<FlowOS.Web.Scheduling.IEventDetailClient, FlowOS.Web.Scheduling.EventDetailClient>();
 // #6523 Part 3 — the Blazor-Server-side counterpart of VenuelessBookingEndpoints.cs's own minimal-API route.
 builder.Services.AddScoped<FlowOS.Web.Booking.IVenuelessBookingClient, FlowOS.Web.Booking.VenuelessBookingClient>();
+builder.Services.AddScoped<FlowOS.Web.Booking.ActorSlotBooker>();
 // #6336 — the checkout step for the Telegram bot and the public JSON booking API.
 builder.Services.AddScoped<FlowOS.Web.Payments.SelfServiceBookingCheckout>();
 builder.Services.AddScoped<IMembershipAdminClient, MembershipAdminClient>();
