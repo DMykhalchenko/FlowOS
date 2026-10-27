@@ -120,6 +120,20 @@ public sealed class AttendanceAdminClientWalkInRosterTests
         await h.Crm.DidNotReceiveWithAnyArgs().GetClientAsync(default, default, default);
     }
 
+    // #8780 / DEC-276 item 4 — the surface hides the client picker and the guest door on a practitioner's class in a hall, so the
+    // roster must say which kind of class it is; a studio's own class keeps all three doors.
+    [Theory]
+    [InlineData(true)]
+    [InlineData(false)]
+    public async Task TheRoster_SaysWhetherTheClassIsAPractitionersInAHall(bool practitionersClassInTheHall)
+    {
+        var h = new Harness(practitionersClassInTheHall);
+
+        var roster = await h.Client.GetRosterForSlotAsync(Tenant.Value, h.SlotId, CancellationToken.None);
+
+        Assert.Equal(practitionersClassInTheHall, roster.PractitionerClassInHall);
+    }
+
     private sealed class Harness
     {
         private readonly ActOccurrence _occurrence;
@@ -132,11 +146,12 @@ public sealed class AttendanceAdminClientWalkInRosterTests
         public Guid BookingId { get; private set; }
         public AttendanceAdminClient Client { get; }
 
-        public Harness()
+        public Harness(bool practitionersClassInTheHall = false)
         {
             var start = DateTimeOffset.UtcNow.AddMinutes(-10);
             var slot = ScheduleSlot.CreateHistoricalFixture(
-                Tenant, "Вечірня Виньяса", new TimeRange(start, start.AddHours(1)), 10, "Vinyasa", HallId.New(), priceKopecks: 25000);
+                Tenant, "Вечірня Виньяса", new TimeRange(start, start.AddHours(1)), 10, "Vinyasa", HallId.New(), priceKopecks: 25000,
+                ownedBy: practitionersClassInTheHall ? SlotOwner.Practitioner(PlatformActorId.New()) : null);
             SlotId = slot.Id.Value;
             _occurrence = ActOccurrence.OpenOnSchedule(Tenant, new AttSlotId(SlotId), _host, start.AddHours(1));
 
@@ -156,6 +171,7 @@ public sealed class AttendanceAdminClientWalkInRosterTests
                 .AddSingleton(instructors)
                 .AddSingleton(Substitute.For<IHallRepository>())
                 .AddSingleton(Substitute.For<IStudentClient>())
+                .AddSingleton(new ActorSlotBooker(null!, null!, RouteByOwner))
                 .AddScoped<GetEventDetailHandler>()
                 .AddScoped<FindOccurrenceBySlotQueryHandler>()
                 .AddScoped<GetActOccurrenceQueryHandler>()
@@ -166,6 +182,16 @@ public sealed class AttendanceAdminClientWalkInRosterTests
 
             Client = new AttendanceAdminClient(
                 services.GetRequiredService<IServiceScopeFactory>(), bookingClient, _crm, NullLogger<AttendanceAdminClient>.Instance);
+        }
+
+        private static FlowOS.BuildingBlocks.Application.Releases.IReleaseFlagGate RouteByOwner
+        {
+            get
+            {
+                var flags = Substitute.For<FlowOS.BuildingBlocks.Application.Releases.IReleaseFlagGate>();
+                flags.IsEnabled(FlowOS.BuildingBlocks.Application.Releases.ReleaseFlags.BookingRouteByOwner).Returns(true);
+                return flags;
+            }
         }
 
         public Guid AddClient(Guid? linkedActor, string first, string last)

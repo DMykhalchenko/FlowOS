@@ -4617,6 +4617,25 @@ public sealed class EventDetailPageTests : FlowOSTestContext
         Assert.Equal(newcomerActorId, _attendanceClient.AddedWalkIns[0]);
     }
 
+    // #8780 (AttendAddPractitioner) — a practitioner's class in a hall has no client list: the picker and the guest door are gone and
+    // the phone line is the only way in. The control is the studio's class, which keeps all three.
+    [Theory]
+    [InlineData(true, 1)]
+    [InlineData(false, 2)]
+    public void ConductSheet_OffersOnlyThePhoneDoor_OnAPractitionersClassInAHall(bool practitionersClassInTheHall, int expectedDoors)
+    {
+        var id = Guid.NewGuid();
+        var tenantId = Guid.NewGuid();
+        UseClient(new EventDetailViewModel(id, "Ранкова Hatha", Start, Start.AddHours(1), "My Studio", tenantId, "Олена", null, 8, 4, "BookingOpen", null, null));
+        _attendanceClient.NextRoster = new(FlowOS.Web.Attendance.RosterStateKind.Open, Guid.NewGuid(), [], [],
+            PractitionerClassInHall: practitionersClassInTheHall);
+
+        var cut = OpenConductSheet(id, tenantId);
+
+        cut.WaitForAssertion(() => Assert.Equal(expectedDoors, cut.FindAll(".ev-phone-line").Count));
+        Assert.Equal(!practitionersClassInTheHall, cut.FindAll("button").Any(b => b.TextContent.Contains("Add booking")));
+    }
+
     // #6365 — from the start the visitor is a walk-in via AddAnonymousVisitorWalkInAsync (conduct-authority
     // checked first, #6376); phase 3 then charges that walk-in's own order, exactly as for a phone-confirmed
     // one (#6362 PR 4b) — the same subject shape, ClassPaymentSubject.WalkIn, reused unchanged.

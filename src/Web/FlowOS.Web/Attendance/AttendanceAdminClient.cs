@@ -441,7 +441,8 @@ public sealed class AttendanceAdminClient : IAttendanceAdminClient
 
         var state = occurrence.Status == OccurrenceStatus.Sealed ? RosterStateKind.Sealed : RosterStateKind.Open;
         var stillUnlinked = unlinkedStudents.Where(u => u.BookingId is not { } b || !mergedBookingIds.Contains(b)).ToList();
-        return new RosterDto(state, occurrence.OccurrenceId, rows, stillUnlinked, unlinkedTeacherName);
+        var practitionerInHall = scope.ServiceProvider.GetRequiredService<ActorSlotBooker>().IsActorRouteInHall(detail.Owner, detail.TenantId);
+        return new RosterDto(state, occurrence.OccurrenceId, rows, stillUnlinked, unlinkedTeacherName, practitionerInHall);
     }
 
     public async Task<IReadOnlyDictionary<Guid, OccurrenceStatus>> GetOccurrenceStatusesForSlotsAsync(
@@ -869,7 +870,8 @@ public sealed record RosterDto(
     Guid? OccurrenceId,
     IReadOnlyList<RosterRowDto> Rows,
     IReadOnlyList<UnlinkedParticipantDto> UnlinkedStudents,
-    string? UnlinkedTeacherName = null);
+    string? UnlinkedTeacherName = null,
+    bool PractitionerClassInHall = false);
 
 public enum RosterStateKind { NotOpen, Open, Sealed }
 
