@@ -546,6 +546,7 @@
     /* Hairline borders */
     --line:   rgba(42,38,32,.10);
     --line-1: rgba(42,38,32,.18);
+    --line-row: rgba(42,38,32,.13);
 
     /* Scrollbar (D47-S1, DEC-350, #7660) — ink at 26 % at rest, 45 % while the pointer is over the scroller; the track is
        never drawn (the bar sits on the content). */
@@ -939,6 +940,7 @@ body:has(.flow-bottom-bar) {
 
     --line:   rgba(235,226,207,.08);
     --line-1: rgba(235,226,207,.14);
+    --line-row: rgba(235,226,207,.14);
 
     --scroll-thumb:       rgba(235,226,207,.32);
     --scroll-thumb-hover: rgba(235,226,207,.45);

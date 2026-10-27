@@ -26,7 +26,7 @@
     align-items: center;
     gap: 10px;
     min-height: 50px;
-    border-bottom: 1px solid var(--line-1);
+    border-bottom: 1px solid var(--line-row);
     color: var(--sumi);
     text-decoration: none;
 }
