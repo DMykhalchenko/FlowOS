@@ -140,12 +140,13 @@ public sealed class FeedDayMarkerTests
     [Fact]
     public void DayParts_NameTodayAndTomorrow_AndFallBackToTheWeekday()
     {
-        var noon = new DateTimeOffset(Studio.Today.AddHours(12), Studio.ToDisplay(DateTimeOffset.UtcNow).Offset);
-        var rows = new IFeedItem[] { new Row(noon), new Row(noon.AddDays(1)), new Row(noon.AddDays(5)) };
+        // A fixed clock: the rows are today, tomorrow and five days on, whatever the real date is.
+        var studio = new StudioTime(new ConfigurationBuilder().Build(), new FixedClock(Now));
+        var rows = new IFeedItem[] { new Row(Now), new Row(Now.AddDays(1)), new Row(Now.AddDays(5)) };
 
-        var today = FeedDayMarkerRule.DayParts(rows, 0, Studio, "Today", "Tomorrow");
-        var tomorrow = FeedDayMarkerRule.DayParts(rows, 1, Studio, "Today", "Tomorrow");
-        var later = FeedDayMarkerRule.DayParts(rows, 2, Studio, "Today", "Tomorrow");
+        var today = FeedDayMarkerRule.DayParts(rows, 0, studio, "Today", "Tomorrow");
+        var tomorrow = FeedDayMarkerRule.DayParts(rows, 1, studio, "Today", "Tomorrow");
+        var later = FeedDayMarkerRule.DayParts(rows, 2, studio, "Today", "Tomorrow");
 
         Assert.Equal("Today", today.Word);
         Assert.Contains(",", today.Date);
@@ -161,6 +162,11 @@ public sealed class FeedDayMarkerTests
     [Fact]
     public void DayLabel_IsNeverGiven_ToARowWithNoTime()
         => Assert.Null(FeedDayMarkerRule.DayLabel([new Row(Now, HasTime: false)], 0, Studio));
+
+    private sealed class FixedClock(DateTimeOffset now) : TimeProvider
+    {
+        public override DateTimeOffset GetUtcNow() => now;
+    }
 
     private sealed record Row(DateTimeOffset When, bool HasTime = true) : IFeedItem
     {
