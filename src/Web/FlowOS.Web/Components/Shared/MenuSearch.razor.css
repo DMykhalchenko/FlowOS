@@ -125,3 +125,12 @@
     padding: 12px 4px;
     color: var(--sumi-2);
 }
+
+/* D52-F1 — a framed field wears a 2px take frame on focus, not a ring; the panel's field takes the cursor on open (D52-N12). */
+.ms-bar:focus-within {
+    border: 2px solid var(--take);
+}
+
+.ms-bar:focus-within .ms-in:focus-visible {
+    outline-color: transparent;
+}

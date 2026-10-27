@@ -3420,4 +3420,31 @@ Email: {Email}
   <data name="Created.Open" xml:space="preserve">
     <value>Відкрити</value>
   </data>
+  <data name="Menu.Learning" xml:space="preserve">
+    <value>Навчання</value>
+  </data>
+  <data name="Menu.PlansTile" xml:space="preserve">
+    <value>Плани</value>
+  </data>
+  <data name="Menu.DirectionsTile" xml:space="preserve">
+    <value>Напрями</value>
+  </data>
+  <data name="Menu.PageTile" xml:space="preserve">
+    <value>Сторінка</value>
+  </data>
+  <data name="Menu.Tariff" xml:space="preserve">
+    <value>Тариф</value>
+  </data>
+  <data name="Menu.SpaceSettings" xml:space="preserve">
+    <value>Налаштування</value>
+  </data>
+  <data name="Menu.SpacesTitle" xml:space="preserve">
+    <value>Простори</value>
+  </data>
+  <data name="Menu.Personal" xml:space="preserve">
+    <value>Особисте</value>
+  </data>
+  <data name="Menu.ThemeButton" xml:space="preserve">
+    <value>Тема</value>
+  </data>
 </root>
