@@ -64,7 +64,8 @@ public sealed class CreateLearningPathPageTests : FlowOSTestContext
         Assert.True(_learningPathClient.Created);
         Assert.Equal("yoga-for-beginners", _learningPathClient.LastCreatedSlug);
         var nav = Services.GetRequiredService<NavigationManager>();
-        Assert.Contains($"/admin/learning-paths/{_learningPathClient.LastCreatedId}", nav.Uri);
+        // D52-C8 (#8849): back to the studio's «Плани навчання» category, the new plan named for the highlight.
+        Assert.EndsWith($"/settings?active=space-learning-paths&created={_learningPathClient.LastCreatedId}", nav.Uri);
     }
 
     [Fact]
@@ -175,7 +176,8 @@ public sealed class CreateLearningPathPageTests : FlowOSTestContext
             _learningPathClient.AddedSteps.Select(s => s.IsRequired));
 
         var nav = Services.GetRequiredService<NavigationManager>();
-        Assert.Contains($"/admin/learning-paths/{_learningPathClient.LastCreatedId}", nav.Uri);
+        // D52-C8 (#8849): back to the studio's «Плани навчання» category, the new plan named for the highlight.
+        Assert.EndsWith($"/settings?active=space-learning-paths&created={_learningPathClient.LastCreatedId}", nav.Uri);
     }
 
     [Fact]
@@ -219,7 +221,7 @@ public sealed class CreateLearningPathPageTests : FlowOSTestContext
 
         Assert.Equal(PlanOwner.Practitioner(PlatformActorId.From(actorId)), _learningPathClient.LastCreatedOwner);
         var nav = Services.GetRequiredService<NavigationManager>();
-        Assert.Contains($"/practitioner/learning-paths/{_learningPathClient.LastCreatedId}", nav.Uri);
+        Assert.EndsWith($"/settings?active=learning-paths&created={_learningPathClient.LastCreatedId}", nav.Uri);
     }
 
     [Fact]
