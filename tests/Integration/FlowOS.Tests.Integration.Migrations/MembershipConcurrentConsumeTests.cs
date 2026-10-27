@@ -16,7 +16,9 @@ namespace FlowOS.Tests.Integration.Migrations;
 [Collection(MigrationsPostgresCollection.Name)]
 public sealed class MembershipConcurrentConsumeTests(SharedPostgresContainer postgres) : IAsyncLifetime
 {
-    private static readonly DateOnly Today = DateOnly.FromDateTime(DateTimeOffset.UtcNow.UtcDateTime);
+    // A fixed instant, not the wall clock: the membership's term brackets it by years, so the test never ages out.
+    private static readonly DateTimeOffset Now = new(2026, 10, 27, 12, 0, 0, TimeSpan.Zero);
+    private static readonly DateOnly Today = DateOnly.FromDateTime(Now.UtcDateTime);
 
     private string _connectionString = "";
 
@@ -39,7 +41,7 @@ public sealed class MembershipConcurrentConsumeTests(SharedPostgresContainer pos
         var tenant = TenantId.New();
         var membership = Membership.Create(
             tenant, MembershipClientId.New(), "Single", 1,
-            DateTimeOffset.UtcNow.AddDays(-1), DateTimeOffset.UtcNow.AddDays(30));
+            Now.AddYears(-1), Now.AddYears(5));
         await using var ctx = new MembershipsDbContext(Options());
         ctx.Memberships.Add(membership);
         await ctx.SaveChangesAsync();
@@ -58,9 +60,8 @@ public sealed class MembershipConcurrentConsumeTests(SharedPostgresContainer pos
 
         var firstCopy = await first.FindAsync(id, tenant, CancellationToken.None);
         var secondCopy = await second.FindAsync(id, tenant, CancellationToken.None);
-        var now = DateTimeOffset.UtcNow;
-        Assert.True(firstCopy!.TryConsumeVisit(Guid.NewGuid(), Guid.NewGuid(), Today, now));
-        Assert.True(secondCopy!.TryConsumeVisit(Guid.NewGuid(), Guid.NewGuid(), Today, now));
+        Assert.True(firstCopy!.TryConsumeVisit(Guid.NewGuid(), Guid.NewGuid(), Today, Now));
+        Assert.True(secondCopy!.TryConsumeVisit(Guid.NewGuid(), Guid.NewGuid(), Today, Now));
 
         await first.SaveChangesAsync(CancellationToken.None);
         var refused = await Assert.ThrowsAsync<InvalidOperationException>(() => second.SaveChangesAsync(CancellationToken.None));

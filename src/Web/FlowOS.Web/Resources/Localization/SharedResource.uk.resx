@@ -323,10 +323,10 @@
     <value>Додайте роль</value>
   </data>
   <data name="Activate.Title" xml:space="preserve">
-    <value>Чим ви ще займаєтеся?</value>
+    <value>Вітаємо, {0}</value>
   </data>
   <data name="Activate.Subtitle" xml:space="preserve">
-    <value>Додайте нову роль, щоб отримати більше можливостей.</value>
+    <value>З чого почнемо?</value>
   </data>
   <data name="Activate.Teacher.Title" xml:space="preserve">
     <value>Викладач</value>
@@ -420,6 +420,18 @@
   </data>
   <data name="Activate.Roles.Pricing" xml:space="preserve">
     <value>Для учнів FlowOS завжди безкоштовний. Викладачі й простори користуються ним безкоштовно з лімітами, а Pro знімає ліміти й відкриває онлайн-оплату.</value>
+  </data>
+  <data name="Activate.TitleAnon" xml:space="preserve">
+    <value>Вітаємо</value>
+  </data>
+  <data name="Activate.Row.Find" xml:space="preserve">
+    <value>Знайти заняття поруч</value>
+  </data>
+  <data name="Activate.Row.Space" xml:space="preserve">
+    <value>Додати своє приміщення</value>
+  </data>
+  <data name="Activate.Later" xml:space="preserve">
+    <value>Можна пізніше — усе це є в Меню.</value>
   </data>
   <data name="Facet.Student" xml:space="preserve">
     <value>Учень</value>
