@@ -274,7 +274,7 @@
 
 .pub-desk-fav:disabled {
     border: var(--disabled-border);
-    color: var(--disabled-ink);
+    color: var(--sumi-3);
     cursor: default;
 }
 

@@ -225,12 +225,12 @@
 }
 
 .fu-zoom-range:disabled::-webkit-slider-thumb {
-    background: var(--disabled-ink);
+    background: var(--sumi-3);
     cursor: default;
 }
 
 .fu-zoom-range:disabled::-moz-range-thumb {
-    background: var(--disabled-ink);
+    background: var(--sumi-3);
     cursor: default;
 }
 

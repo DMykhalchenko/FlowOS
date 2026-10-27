@@ -212,7 +212,7 @@
 .bt-confirm:disabled {
     border: var(--disabled-border);
     background: transparent;
-    color: var(--disabled-ink);
+    color: var(--sumi-3);
     cursor: default;
 }
 
