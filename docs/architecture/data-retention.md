@@ -279,5 +279,9 @@ an erasure. **What goes:** the client's name, the free text that can carry it (`
 `RefundReason`) and the raw provider payload.
 
 **Implementation** is layered in #8697: this ruling (1/3); `Order.Erase` / `Payment.Erase` with their unit
-tests (2/3); the `ErasePaymentRecordsForClient` command and its handler wired beside
-`EraseStoredPaymentTokensHandler`, with the outbox decision applied (3/3).
+tests (2/3); `ErasePaymentRecordsForClientHandler`, run by `POST /admin/gdpr/erase/{clientId}` right after
+`EraseStoredPaymentTokensHandler` and reporting `paymentOrdersErased` / `paymentsErased` beside
+`paymentTokensErased` (3/3). The handler reads the client's rows platform-wide (a `PlatformActor`-kind
+client has rows in every studio it ever paid in) and **erases only the requesting studio's**. The outbox
+decision of row 5 is applied by leaving the log alone: no historic event is rewritten, and the events the
+erasure raises (`OrderClientErased`, `PaymentClientErased`) carry a tenant, a row id and a time, nothing else.

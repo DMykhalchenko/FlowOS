@@ -259,8 +259,10 @@ Scope is pragmatic DDD for a modular monolith with tenant-aware behavior.
   - class capacity cannot be exceeded at confirmation point
   - booking for suspended tenant is forbidden
   - cancellation rules are enforced
+  - the subject and the tenant of a booking are two axes (DEC-119 as refined by DEC-276, #7480): a `Client` subject belongs to a slot the tenant owns; a `PlatformActor` subject belongs to a slot a practitioner owns, and carries the tenant of the place when the class is held in a studio's hall (none when it is venue-less). The studio gets no `Client` for the person and sees only a number
 - Behaviors:
-  - request booking
+  - request booking (`Booking.Create`, a studio's own class, by a `Client`)
+  - request a booking of a practitioner's class (`Booking.CreateForVenuelessEvent`, no tenant; `Booking.CreateForActorOnTenantSlot`, the hall's tenant) by the student's `PlatformActor`; one Web selector (`BookingRouteSelector`) says which route a slot takes, behind `Release.Booking.RouteByOwner` until the owner turns it on in production
   - confirm booking
   - cancel booking
   - complete booking
