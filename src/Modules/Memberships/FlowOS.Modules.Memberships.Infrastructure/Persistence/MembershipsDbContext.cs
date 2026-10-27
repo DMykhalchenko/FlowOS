@@ -43,6 +43,12 @@ public sealed class MembershipsDbContext : DbContext
             b.Property(m => m.ValidUntil).HasColumnName("valid_until");
             b.Property(m => m.PurchasedAt).HasColumnName("purchased_at");
             b.Ignore(m => m.DomainEvents);
+
+            // ADR-0029 / #8798 — xmin-backed optimistic concurrency (same contract as ActOccurrence, #8652). Two consumptions of
+            // DIFFERENT attendances load the same row, both see a visit left, both decrement; the per-attendance unique index
+            // below cannot see that. The shadow property redirects EF's row-version check to Postgres's own `xmin` (no real
+            // column), so the second SaveChanges throws instead, and its outbox rows die with its transaction.
+            b.Property<uint>("Version").HasColumnName("xmin").IsRowVersion();
             // #3093 — ValidFromDate/ValidUntilDate are DERIVED from ValidFrom/ValidUntil (#3066). Ignored
             // explicitly because EF maps get-only properties by default, and a stored copy of a derived
             // value is a second source of the same truth — which drifts, and whose stored version wins.
