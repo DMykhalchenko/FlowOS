@@ -43,6 +43,17 @@ public sealed record DebtFeedItem(HostDebtView Debt) : IEventFeedItem
     bool IEventFeedItem.EyebrowIsRowData => true;
     bool IEventFeedItem.StudioNameIsEntityName => true;
 
+    // #8757 — the ListRow board: the payer is the name, the class, the state and (on a teacher's list) the studio are the detail, what is STILL owed is the figure, and the
+    // move is «Нагадати».
+    ListRowFacts? IEventFeedItem.ListRow => new(
+        Debt.ClientDisplayName is { Length: > 0 } payer ? payer : PaymentDescriptionFormatter.Localize(Debt.Description),
+        ListRowFacts.JoinDetail(
+            Debt.ClientDisplayName is { Length: > 0 } ? PaymentDescriptionFormatter.Localize(Debt.Description) : null,
+            DebtStateFormatter.Localize(IsPartiallySettled),
+            Debt.StudioName),
+        AdminMoneyDisplay.Format(Debt.OutstandingKopecks),
+        FeedRowAction.Remind);
+
     // An unsettled order asks the operator to collect — a warning ink either way.
     string? IEventFeedItem.StatusSuffix => DebtStateFormatter.Localize(IsPartiallySettled);
     FeedStatusTone IEventFeedItem.StatusTone => FeedStatusTone.Warning;

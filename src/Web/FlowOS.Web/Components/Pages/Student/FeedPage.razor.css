@@ -255,6 +255,27 @@
     color: var(--sumi-2);
 }
 
+/* #8757 — «Потребує дії · N» over the rows of «Оплати» that ask for a move (ListRow board: 13px/700 title, the count at 12px on the right, one line at the ink's 45%).
+   Flat like .fd-day (#8766): nothing recedes, so it takes no depth timeline. */
+.fd-group {
+    display: flex;
+    justify-content: space-between;
+    align-items: baseline;
+    margin: 16px 16px 0;
+    padding: 0 0 7px;
+    border-bottom: 1px solid color-mix(in srgb, var(--sumi) 45%, transparent);
+    color: var(--sumi);
+}
+
+.fd-group-title {
+    font-size: 13px;
+    font-weight: 700;
+}
+
+.fd-group-count {
+    font-size: 12px;
+}
+
 .fd-item {
     flex: 0 0 auto;
     position: relative;

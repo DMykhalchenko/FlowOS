@@ -163,6 +163,10 @@ public interface IHostPaymentClient
     // ambiguous case (row stays RefundOwed, retry or the reconciliation worker resolves it later).
     Task<HostSettleRefundResult> SettleRefundAsync(Guid tenantId, Guid paymentId, long? amountKopecks, string reason, CancellationToken cancellationToken);
 
+    // #8757 — the «Нагадати» pill of a debt row (#7329): ask for ONE reminder to the payer of the order named by `subjectRef`. Never moves money; the Notifications
+    // handler turns the announcement into the message. Refusals (too soon, nothing to remind about) bubble as InvalidOperationException with a payment.* code.
+    Task RemindAsync(Guid tenantId, string subjectRef, PlatformActorId requestedBy, CancellationToken cancellationToken);
+
     // #5883 — records a refund the host has already returned away from FlowOS (cash at the studio) against
     // an over-settled ORDER. No provider call; the ledger reads the refund and the credit disappears.
     Task RecordRefundAsync(Guid tenantId, Guid orderId, long amountKopecks, string reason, string actorId, CancellationToken cancellationToken);
@@ -428,6 +432,13 @@ public sealed class HostPaymentClient : IHostPaymentClient
             PaymentStatus.RefundFailed => HostSettleRefundResult.Rejected,
             _ => HostSettleRefundResult.AwaitingVerification,
         };
+    }
+
+    public async Task RemindAsync(Guid tenantId, string subjectRef, PlatformActorId requestedBy, CancellationToken cancellationToken)
+    {
+        await using var scope = _scopeFactory.CreateAsyncScope();
+        var handler = scope.ServiceProvider.GetRequiredService<RemindToPayHandler>();
+        await handler.HandleAsync(new RemindToPayCommand(new TenantId(tenantId), subjectRef, requestedBy), cancellationToken).ConfigureAwait(false);
     }
 
     public async Task RecordRefundAsync(Guid tenantId, Guid orderId, long amountKopecks, string reason, string actorId,

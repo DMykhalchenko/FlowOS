@@ -1,5 +1,6 @@
 // SPDX-License-Identifier: Apache-2.0
 using Bunit;
+using Microsoft.AspNetCore.Components;
 using FlowOS.Modules.Payments.Application.Queries;
 using FlowOS.Web.Components.Shared;
 using FlowOS.Web.Payments;
@@ -8,35 +9,88 @@ using Xunit;
 
 namespace FlowOS.Tests.Component;
 
-// #6846 — the «Оплати» rows are FIGURE-focus: the amount is the essence line, the class title the eyebrow, the
-// status a coloured mark above the time, and the accent letter still names the class — never the price.
+// #6846, as moved onto the ListRow board by #8757 — the «Оплати» rows are FIGURE-focus: the payer is the name, the amount the figure, the class and the state the detail,
+// and the initial still names the entity — never the price and never the status.
 public sealed class PaymentFigureRowTests : FlowOSTestContext
 {
-    private static PaymentFeedItem Payment(string status, string description = "Хатха-йога", long kopecks = 120_000, string? studio = null) =>
+    private static PaymentFeedItem Payment(string status, string description = "Хатха-йога", long kopecks = 120_000, string? studio = null, string? payer = null) =>
         new(new PaymentDto(
             Guid.NewGuid(), "order-1", Guid.Empty, kopecks, description, status, DateTimeOffset.UtcNow.AddHours(-2),
-            null, null, null, null, null, null, null, null, null, "Charge"), studio);
+            null, null, null, payer, null, null, null, null, null, "Charge"), studio);
 
     [Fact]
-    public void Payment_DrawsTheAmountAsTheLargeEssence_AndTheClassTitleAsTheEyebrow()
+    public void Payment_DrawsThePayerAsTheName_TheAmountAsTheFigure_AndTheClassAndStateAsTheDetail()
     {
-        var cut = Render<FlowCard>(p => p.Add(c => c.Item, Payment("Completed")));
+        var cut = Render<FlowCard>(p => p.Add(c => c.Item, Payment("Completed", payer: "Ірина Мороз")));
 
-        Assert.Equal(AdminMoneyDisplay.Format(120_000), cut.Find(".fc-title").TextContent.Trim());
-        Assert.Contains("fc-title--figure", cut.Find(".fc-title").ClassName);
-        Assert.Equal("Хатха-йога", cut.Find(".fc-studio").TextContent.Trim());
+        Assert.Equal("Ірина Мороз", cut.Find(".lr-name").TextContent.Trim());
+        Assert.Equal(AdminMoneyDisplay.Format(120_000), cut.Find(".lr-amount").TextContent.Trim());
+        Assert.StartsWith("Хатха-йога · ", cut.Find(".lr-detail").TextContent.Trim());
+        Assert.Empty(cut.FindAll(".fc-card"));
     }
 
     [Fact]
-    public void Payment_StatusIsAColouredMarkAboveTheTime_NotTheEyebrow()
+    public void Payment_StatusIsAWordOnTheDetailLine_NeverTheName()
+    {
+        var cut = Render<FlowCard>(p => p.Add(c => c.Item, Payment("Completed", payer: "Ірина Мороз")));
+
+        var status = ((IEventFeedItem)Payment("Completed")).StatusSuffix!;
+        Assert.Contains(status, cut.Find(".lr-detail").TextContent);
+        Assert.DoesNotContain(status, cut.Find(".lr-name").TextContent);
+    }
+
+    [Fact]
+    public void Payment_WithNoPayerName_IsNamedByItsClass()
     {
         var cut = Render<FlowCard>(p => p.Add(c => c.Item, Payment("Completed")));
 
-        var right = cut.Find(".fc-right");
-        var status = right.QuerySelector(".fc-status-label")!;
-        Assert.Contains("fc-status-label--positive", status.ClassName);
-        Assert.True(right.InnerHtml.IndexOf("fc-status-label", StringComparison.Ordinal) < right.InnerHtml.IndexOf("fc-rtime", StringComparison.Ordinal));
-        Assert.DoesNotContain(status.TextContent.Trim(), cut.Find(".fc-studio").TextContent);
+        Assert.Equal("Хатха-йога", cut.Find(".lr-name").TextContent.Trim());
+    }
+
+    [Fact]
+    public void Payment_ATeachersRowNamesTheStudioOnTheDetailLine()
+    {
+        var cut = Render<FlowCard>(p => p.Add(c => c.Item, Payment("Completed", payer: "Ірина Мороз", studio: "Сакура")));
+
+        Assert.EndsWith("· Сакура", cut.Find(".lr-detail").TextContent.Trim());
+    }
+
+    [Fact]
+    public void Payment_OnlyARefundOwedRowAsksForAMove_AndOnlyWhereTheHostMayAct()
+    {
+        Assert.Null(((IEventFeedItem)Payment("Completed")).ListRow!.Action);
+        Assert.Null(((IEventFeedItem)Payment("Pending")).ListRow!.Action);
+        Assert.Equal(FeedRowAction.Refund, ((IEventFeedItem)Payment("RefundOwed")).ListRow!.Action);
+
+        var readOnly = Render<FlowCard>(p => p.Add(c => c.Item, Payment("RefundOwed", payer: "Ірина Мороз")));
+        Assert.Empty(readOnly.FindAll(".lr-pill"));
+        Assert.Empty(readOnly.FindAll(".lr-ring"));
+
+        FeedRowAction? taken = null;
+        var acting = Render<FlowCard>(p => p
+            .Add(c => c.Item, Payment("RefundOwed", payer: "Ірина Мороз"))
+            .Add(c => c.OnAction, EventCallback.Factory.Create<FeedRowAction>(this, a => taken = a)));
+        Assert.Equal("↩", acting.Find(".lr-ring").TextContent.Trim());
+        acting.Find(".lr-pill").Click();
+        Assert.Equal(FeedRowAction.Refund, taken);
+    }
+
+    [Fact]
+    public void Debt_AsksForARemind_WithTheAmountStillOwedOnTheNameLine()
+    {
+        var debt = new DebtFeedItem(new HostDebtView(
+            Guid.NewGuid(), "booking-1", Guid.NewGuid(), "Разовий візит", 90_000, 50_000, 40_000, new DateTimeOffset(2026, 10, 27, 9, 0, 0, TimeSpan.Zero), "Наталія Д.", HasSettlementInFlight: false));
+        FeedRowAction? taken = null;
+
+        var cut = Render<FlowCard>(p => p
+            .Add(c => c.Item, debt)
+            .Add(c => c.OnAction, EventCallback.Factory.Create<FeedRowAction>(this, a => taken = a)));
+
+        Assert.Equal("₴", cut.Find(".lr-ring").TextContent.Trim());
+        Assert.Equal("Наталія Д.", cut.Find(".lr-name").TextContent.Trim());
+        Assert.Equal(AdminMoneyDisplay.Format(40_000), cut.Find(".lr-amount-inline").TextContent.Trim());
+        cut.Find(".lr-pill").Click();
+        Assert.Equal(FeedRowAction.Remind, taken);
     }
 
     [Theory]
@@ -55,7 +109,7 @@ public sealed class PaymentFigureRowTests : FlowOSTestContext
     {
         var cut = Render<FlowCard>(p => p.Add(c => c.Item, Payment("Completed", description: "Разовий візит", kopecks: 555_00)));
 
-        Assert.Equal("Р", cut.Find(".fc-avatar text").TextContent);
+        Assert.Equal("Р", cut.Find(".lr-disc").TextContent.Trim());
     }
 
     [Fact]

@@ -40,6 +40,10 @@ public sealed record OrderFeedItem(TenantOrderView Order, string Summary, string
     string IEventFeedItem.StudioName => $"{ClientName} · {StatusLabel}";
     string? IEventFeedItem.Location => AdminMoneyDisplay.Format(Order.TotalKopecks);
 
+    // #8757 — the ListRow board: the client is the name, what was ordered and where the order stands are the detail, the total is the figure. No pill: the board's «Видати» needs an
+    // issue-the-order move the domain does not have yet (#7514), so the row asks for nothing.
+    ListRowFacts? IEventFeedItem.ListRow => new(ClientName, ListRowFacts.JoinDetail(Summary, StatusLabel), AdminMoneyDisplay.Format(Order.TotalKopecks));
+
     // #6323 — the detail line is not a place, so it is not drawn under a location pin.
     string IEventFeedItem.MetaIcon => "payment";
 
