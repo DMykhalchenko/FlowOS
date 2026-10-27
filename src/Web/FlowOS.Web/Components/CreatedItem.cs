@@ -21,6 +21,10 @@ public static class CreatedItem
         return createdId is { } id ? $"{href}&{CreatedKey}={id}" : href;
     }
 
+    // The cell the person began in, with the item just created named: the feed highlights it and offers it in one toast.
+    public static string FeedHref(string cellHref, Guid? createdId) =>
+        createdId is { } id ? $"{cellHref}{(cellHref.Contains('?') ? '&' : '?')}{CreatedKey}={id}" : cellHref;
+
     public static DateOnly? DateFrom(NavigationManager nav) =>
         QueryHelpers.ParseQuery(new Uri(nav.Uri).Query).TryGetValue(DateKey, out var value)
         && DateOnly.TryParseExact(value.ToString(), "yyyy-MM-dd", out var day)

@@ -49,6 +49,7 @@
 @inject IStringLocalizer<PublicResource> Localizer
 @inject IStringLocalizer<AdminResource> AdminLocalizer
 @inject IStringLocalizer<SharedResource> Shared
+@inject ShellNotices Notices
 @inject ActiveFacetState Facets
 @inject ShellDockState Dock
 @inject IJSRuntime JS
@@ -1131,7 +1132,7 @@
                                         <span class="fd-day-word">@dayWord</span><span class="fd-day-date">@dayDate</span>
                                     </div>
                                 }
-                                <div class="fd-item" role="listitem" data-fd-now="@(item.Lease.Id == _nowItemId ? "true" : null)">
+                                <div class="fd-item @(item.Lease.Id == CreatedId ? "fd-item--created" : null)" role="listitem" data-fd-now="@(item.Lease.Id == _nowItemId ? "true" : null)">
                                     <FlowCard Item="@item" OnOpen="@(() => OpenHostLease(item))" BeltManaged="true" HideEyebrow="@HideEyebrow" HideStudio="@ClassRowHideStudio" />
                                 </div>
                             }
@@ -1632,6 +1633,31 @@
     // on the payment it created. Other cells ignore it.
     [SupplyParameterFromQuery(Name = "item")]
     public Guid? RequestedItem { get; set; }
+
+    // #8849 / D52-C8 — a create form returns to the cell it began in with the item it made: that row is drawn highlighted and one toast offers it. Only the cells whose
+    // forms have a board for this state read it (today «Оренда»); the others ignore it.
+    [SupplyParameterFromQuery(Name = CreatedItem.CreatedKey)]
+    public Guid? CreatedId { get; set; }
+
+    private Guid? _createdOffered;
+
+    private void OfferCreated()
+    {
+        if (CreatedId is not { } created || created == _createdOffered)
+            return;
+
+        _createdOffered = created;
+        Notices.ShowToast(Shared["Created.Toast"].Value, Shared["Created.Open"].Value, () =>
+        {
+            if (_items.OfType<HostLeaseFeedItem>().FirstOrDefault(l => l.Lease.Id == created) is { } lease)
+            {
+                ClearSelection();
+                OpenHostLease(lease);
+            }
+
+            return InvokeAsync(StateHasChanged);
+        });
+    }
 
     // #6780 — a collaboration-recommendation notification (direction B, the studio is told) names the practitioner
     // with `?item=` and the recommendation with this. Only meaningful on «Практики»; the sheet resolves it for the
@@ -2318,6 +2344,8 @@
 
     protected override async Task OnParametersSetAsync()
     {
+        OfferCreated();
+
         // #6956 (epic #6941, page-canon §6 rule C) — a retired CATALOGUE cell id is no longer a feed cell: its
         // old `?group=<id>` deep link resolves to a `/settings?active=<id>` redirect. Intercept BEFORE any ring
         // resolution so `/me/feed?group=products` lands on `/settings?active=shop` rather than falling through to
