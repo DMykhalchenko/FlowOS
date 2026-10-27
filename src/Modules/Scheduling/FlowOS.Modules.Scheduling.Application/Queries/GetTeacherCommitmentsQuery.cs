@@ -43,6 +43,8 @@ public sealed class GetTeacherCommitmentsHandler
             .GetOwnedOrLedInWindowAsync(query.TeacherActorId, instructorIds, query.From, query.To, cancellationToken)
             .ConfigureAwait(false))
             .Where(s => s.Status != ScheduleSlotStatus.Cancelled)
+            // A draft of a request to a foreign studio (DEC-373) is not a commitment yet: «Календар» draws it from GetMyHostingRequestsHandler (#8266), and a second row here showed it twice (#8538).
+            .Where(s => !s.IsHostingRequestDraft)
             .ToList();
 
         var instructorMap = instructors.ToDictionary(i => i.Id);
