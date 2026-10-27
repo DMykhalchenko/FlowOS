@@ -35,14 +35,25 @@ public sealed class FeedBottomFadeGeometryTests : IClassFixture<PlaywrightFixtur
         await page.GotoAsync($"{_pw.BaseUrl}/me/feed");
         await page.WaitForSelectorAsync(".flow-content", new() { Timeout = 15_000 });
 
-        // "Сьогодні" — segment index 0 of FlowFeedToolbar's period control (FeedPeriod.Today) — is the
+        // "Сьогодні" — the first option of the filter's «Період» card (FeedPeriod.Today) — is the
         // narrowest period on offer, collapsing the active group to the handful-of-rows shape #6241
-        // was reported against ("a host with 1-3 upcoming Заняття"). Not every group renders the
-        // control (e.g. it may already be scoped), so a miss here just leaves the default period.
-        var todaySegment = page.Locator(".ftb-period .seg-item").First;
-        if (await todaySegment.CountAsync() > 0)
+        // was reported against ("a host with 1-3 upcoming Заняття"). A phone reaches it through the FAB: the fan
+        // lists «Пошук» first and «Період» second where the cell has a «зараз» axis (FlowFilter spec → fan order).
+        // Not every cell offers it, so a miss here just leaves the default period.
+        var fab = page.Locator(".ff-fab");
+        if (await fab.CountAsync() > 0)
         {
-            await todaySegment.ClickAsync();
+            await fab.ClickAsync();
+            var categories = page.Locator(".ff-fan .ff-cat");
+            if (await categories.CountAsync() > 1)
+            {
+                await categories.Nth(1).ClickAsync();
+                var today = page.Locator(".ff-card .ff-option").First;
+                if (await today.CountAsync() > 0)
+                {
+                    await today.ClickAsync();
+                }
+            }
         }
 
         try

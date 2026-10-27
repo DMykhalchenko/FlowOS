@@ -4420,8 +4420,8 @@
   <data name="SignIn.Error.LockedNeutral" xml:space="preserve">
     <value>Ваш акаунт тимчасово заблоковано. {0}</value>
   </data>
-  <data name="Feed.MarkAllRead" xml:space="preserve">
-    <value>Позначити все прочитаним</value>
+  <data name="Feed.ReadAll" xml:space="preserve">
+    <value>Прочитати все</value>
   </data>
   <data name="Feed.Period" xml:space="preserve">
     <value>Період</value>

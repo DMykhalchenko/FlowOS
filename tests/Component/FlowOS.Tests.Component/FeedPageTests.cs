@@ -145,7 +145,7 @@ public sealed class FeedPageTests : FlowOSTestContext
     // decides whether the search is there to check — #3332 retired the count-gate, because a PINNED plate
     // that comes and goes moves the whole feed when you switch cells (see SearchAlwaysPresent below).
     [Fact]
-    public void RingAndSearch_RenderOutsideTheMasterDetailSplit()
+    public void TitleRendersOutsideTheMasterDetailSplit_AndNoPlateIsDrawn()
     {
         Services.AddScoped<IActiveFeedStore>(_ => new MultiItemFeedStore(10));
         Services.AddSingleton<IFeedAssistProvider>(new NullFeedAssistProvider());
@@ -158,32 +158,9 @@ public sealed class FeedPageTests : FlowOSTestContext
             .Add(p => p.Value, Task.FromResult(new AuthenticationState(user)))
             .AddChildContent<FeedPage>());
 
-        cut.WaitForAssertion(() => Assert.NotEmpty(cut.FindAll(".ftb")));
-        Assert.NotEmpty(cut.FindAll(".me-feed-title"));    // the screen's title rendered (the ring is gone from «Актуальне»)
+        cut.WaitForAssertion(() => Assert.NotEmpty(cut.FindAll(".me-feed-title")));    // the screen's title rendered (the ring is gone from «Актуальне»)
         Assert.Empty(cut.FindAll(".fmd .me-feed-title"));  // ...but NOT inside the master-detail
-        Assert.Empty(cut.FindAll(".fmd .ftb"));      // search NOT inside the master-detail either
-    }
-
-    // #3332 (Smith, 2026-07-28: the paddings and heights of these elements must be consistent across every
-    // feed) — the search is part of the PINNED header, so whether it renders is a geometry decision, not a
-    // content one. Count-gated at ≥8 items, the header measured 157px in a busy cell and 109px in a quiet
-    // one, so switching cells moved the whole feed by 48px — the one thing a ring must never do. One item
-    // is far below the retired threshold; the search must be there anyway.
-    [Fact]
-    public void Search_IsPresentEvenOnAFeedFarBelowTheRetiredCountGate()
-    {
-        Services.AddScoped<IActiveFeedStore>(_ => new MultiItemFeedStore(1));
-        Services.AddSingleton<IFeedAssistProvider>(new NullFeedAssistProvider());
-        Services.AddSingleton<IStudentClient>(new NullStudentClient());
-
-        var user = new ClaimsPrincipal(new ClaimsIdentity(
-            [new Claim(FlowClaimTypes.PlatformActorId, Guid.NewGuid().ToString())], "test"));
-
-        var cut = Render<CascadingValue<Task<AuthenticationState>>>(parameters => parameters
-            .Add(p => p.Value, Task.FromResult(new AuthenticationState(user)))
-            .AddChildContent<FeedPage>());
-
-        cut.WaitForAssertion(() => Assert.NotEmpty(cut.FindAll(".ftb")));
+        Assert.Empty(cut.FindAll(".ftb"));           // #8171 — the plate that used to sit under the title is not drawn at all
     }
 
     // TRC-FEED-PROJECTION-001 / #1984 — the feed drum must render its items on first load, driven only
@@ -346,13 +323,12 @@ public sealed class FeedPageTests : FlowOSTestContext
         Assert.Single(_feedFocus.Invocations["centreNow"].Single().Arguments);
     }
 
-    // #6172 — the period scope lives only on a cell with a «зараз» axis (HasTimelineAxis). Elsewhere the
-    // plate is there and EMPTY (owner, 2026-09-24) — not an inert control.
+    // #6172 — the period scope lives only on a cell with a «зараз» axis (HasTimelineAxis); elsewhere the filter does not offer «Період».
     // #6198 — Discover and Favorites now DO carry the picker (see PeriodScope_IsOffered_OnFavorites/
     // Discover below), so this test moved off Favorites onto NewStudents — still genuinely axis-less
     // (relationship order, no per-row occurrence to narrow by at all, unlike Discover/Favorites' rows).
     [Fact]
-    public void PeriodScope_IsAbsent_OnACellWithNoTimelineAxis_ButThePlateStays()
+    public void PeriodScope_IsAbsent_OnACellWithNoTimelineAxis()
     {
         Services.AddScoped<IActiveFeedStore>(_ => new TwoNewStudentsFeedStore());
         Services.AddSingleton<IFeedAssistProvider>(new NullFeedAssistProvider());
@@ -365,7 +341,7 @@ public sealed class FeedPageTests : FlowOSTestContext
             .Add(p => p.Value, Task.FromResult(new AuthenticationState(user)))
             .AddChildContent<FeedPage>());
 
-        cut.WaitForAssertion(() => Assert.NotEmpty(cut.FindAll(".ftb")));
+        cut.WaitForAssertion(() => Assert.NotEmpty(cut.FindAll(".ff")));
         Assert.False(cut.Offers("period"));
     }
 
@@ -580,7 +556,7 @@ public sealed class FeedPageTests : FlowOSTestContext
 
         cut.WaitForAssertion(() => Assert.Single(cut.FindAll(".fd-item")));
         Assert.Contains("Recent Past", cut.Markup);
-        Assert.NotEmpty(cut.FindAll(".ftb"));
+        Assert.NotEmpty(cut.FindAll(".ff"));
         Assert.False(cut.Offers("period"));
     }
 

@@ -4417,8 +4417,8 @@ If you didn't create this account, you can ignore this message.</value>
   <data name="SignIn.Error.LockedNeutral" xml:space="preserve">
     <value>Your account is temporarily locked. {0}</value>
   </data>
-  <data name="Feed.MarkAllRead" xml:space="preserve">
-    <value>Mark all as read</value>
+  <data name="Feed.ReadAll" xml:space="preserve">
+    <value>Read all</value>
   </data>
   <data name="Feed.Period" xml:space="preserve">
     <value>Period</value>
