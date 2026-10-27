@@ -59,8 +59,8 @@ public sealed class FeedPageTests : FlowOSTestContext
             .Add(p => p.Value, authState)
             .AddChildContent<FeedPage>());
 
-        cut.WaitForAssertion(() => Assert.Single(cut.FindAll(".fc-open")));
-        cut.Find(".fc-open").Click();
+        cut.WaitForAssertion(() => Assert.Single(cut.FindAll(".fc-card--clickable")));
+        cut.Find(".fc-card--clickable").Click();
 
         var nav = Services.GetRequiredService<NavigationManager>();
         // Drills in place: the master-detail marks detail-open and EventDetail renders (.ev-shell); no nav.
@@ -101,8 +101,8 @@ public sealed class FeedPageTests : FlowOSTestContext
             .Add(p => p.Value, authState)
             .AddChildContent<FeedPage>());
 
-        cut.WaitForAssertion(() => Assert.Single(cut.FindAll(".fc-open")));
-        cut.Find(".fc-open").Click();
+        cut.WaitForAssertion(() => Assert.Single(cut.FindAll(".fc-card--clickable")));
+        cut.Find(".fc-card--clickable").Click();
 
         var dock = Services.GetRequiredService<ShellDockState>();
         cut.WaitForAssertion(() => Assert.NotEmpty(cut.FindAll(".ev-shell")));

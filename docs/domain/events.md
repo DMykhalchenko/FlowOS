@@ -464,6 +464,33 @@ the latter.
 - Idempotency Considerations: raised at most once per (participant, slot) — `Booking.OnlineJoinedAtUtc` guards the first join only, so an at-least-once redelivery and a double-tap are both no-ops; the Attendance consumer is idempotent on its own (a part that already carries `SelfAttestedAt` is left alone)
 - Narrows DEC-163 item 9 (DEC-233): entering through FlowOS is a presence evidence of the kind «self-attested»; opening a link outside FlowOS still creates none.
 
+### TrialClassClaimed
+- Classification: Domain Event
+- Description: A booking was created as a trial — free (#3249) or discounted (#3643).
+- Producer Context: Booking (raised by `Booking.Create` when `trialRequested`; `CreateForVenuelessEvent` never raises it)
+- Consumer Contexts: none registered — the claim is recorded; a trust «first touch» still seals through the attendance pipeline
+- Required Data: TenantId (nullable shape, always set today), BookingId, Subject, SlotId, OccurredAtUtc, IsDiscountedTrial (audit-only here — the field that drives billing is on `BookingConfirmed`)
+- Tenant Requirements: TenantId required today
+- Idempotency Considerations: raised once, at the request of the booking
+
+### BookingStudentNoteSet
+- Classification: Domain Event
+- Description: The student wrote, changed or cleared the note the leader of the class reads (#7675).
+- Producer Context: Booking (`Booking.SetStudentNote`)
+- Consumer Contexts: Privacy export and erasure
+- Required Data: TenantId (nullable), BookingId, Subject, SlotId, OccurredAtUtc, HasNote; the text itself is `[JsonIgnore]` — in memory only, so the personal-data export reads it and the outbox log never holds it (INV-BKG-008, INV-BKG-015)
+- Tenant Requirements: nullable (`Booking` is `INullableTenantOwned`)
+- Idempotency Considerations: setting the same text again raises nothing
+
+### BookingSubjectReassignedOnMerge
+- Classification: Domain Event
+- Description: A venue-less (`PlatformActor`-subject) booking's subject moved onto the surviving account in an operator-initiated account merge (#6092, DEC-137 §4/§6).
+- Producer Context: Booking (`Booking.MoveSubjectToActor`)
+- Consumer Contexts: none — the merge orchestrator calls the Booking step directly
+- Required Data: BookingId, SurvivorActorId, RetiredActorId, OccurredAtUtc (carries no tenant)
+- Tenant Requirements: none — a platform-actor subject
+- Idempotency Considerations: a `Client`-subject booking is never moved (`booking.subject_not_platform_actor`)
+
 ### WaitlistEntryCreated
 - Classification: Domain Event
 - Description: Waitlist entry created for a full schedule slot.
@@ -490,15 +517,6 @@ the latter.
 - Required Data: TenantId, WaitlistEntryId, ClientId, SlotId, PromotedAtUtc
 - Tenant Requirements: TenantId required
 - Idempotency Considerations: promote transition applied once per waitlist entry
-
-### BookingCompleted
-- Classification: Domain Event
-- Description: Booking lifecycle completed after attendance outcome.
-- Producer Context: Booking
-- Consumer Contexts: Analytics, Gamification
-- Required Data: TenantId, BookingId, CompletedAtUtc, Outcome
-- Tenant Requirements: TenantId required
-- Idempotency Considerations: complete once per booking lifecycle
 
 ## Attendance
 

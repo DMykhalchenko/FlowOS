@@ -4,7 +4,7 @@
    Shared by /s/{slug} and /p/{slug}, which differ in WHAT the head says and WHICH tabs exist, not in the frame. Like PublicHero it
    takes plain values for everything it styles, and only the panel (ChildContent) is the page's own markup, styled by the page.
    Drawn from 48rem; below that the page's phone front door (PublicHero) is the screen. *@
-<div class="pub-desk">
+<div class="pub-desk@(AlsoPhone ? " pub-desk--page" : "")">
     <div class="pub-desk-photo">
         @if (PhotoSrc is not null)
         {
@@ -47,7 +47,16 @@
                         <span>@Eyebrow[i]</span>
                     }
                 </div>
-                <h1 class="pub-desk-name">@Title</h1>
+                <h1 class="pub-desk-name">
+                    @if (TitleHref is not null)
+                    {
+                        <a class="pub-desk-name-link" href="@TitleHref">@Title</a>
+                    }
+                    else
+                    {
+                        @Title
+                    }
+                </h1>
             </div>
         </header>
         @if (!string.IsNullOrEmpty(Subtitle))
@@ -110,6 +119,14 @@
 
 @code {
     [Parameter, EditorRequired] public string Title { get; set; } = "";
+
+    // The name as a link (a child route's way back to its front door, #3720); null keeps it plain text.
+    [Parameter] public string? TitleHref { get; set; }
+
+    // True for a child route whose phone page is this same frame (boards SpaceClasses / DeskSpaceClasses, #8390): below 48rem the photo
+    // and the wordmark drop out and the main column is the page, drawn at the phone board's sizes. False (the front door's frame) keeps
+    // the frame hidden below 48rem, where the page's own phone shell is the screen.
+    [Parameter] public bool AlsoPhone { get; set; }
 
     // A media URL ("/media/{key}"); null draws the board's empty-photo state.
     [Parameter] public string? PhotoSrc { get; set; }

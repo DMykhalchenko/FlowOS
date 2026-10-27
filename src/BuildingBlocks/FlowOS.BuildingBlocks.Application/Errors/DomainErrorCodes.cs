@@ -425,7 +425,7 @@ public static class DomainErrorCodes
         public const string VisitsExhausted = "membership.visits_exhausted";
         public const string Expired = "membership.expired";
         public const string NotYetValid = "membership.not_yet_valid";
-        public const string Inactive = "membership.inactive";
+        public const string Frozen = "membership.frozen";
         public const string NotFound = "membership.not_found";
         public const string DoesNotCoverIndividualSession = "membership.does_not_cover_individual_session";
 

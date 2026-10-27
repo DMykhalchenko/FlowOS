@@ -199,7 +199,6 @@ Use this template when defining or refining any query:
 - PromoteFromWaitlist
 - AcceptWaitlistPromotion
 - DeclineWaitlistPromotion
-- CompleteBooking
 
 ### Queries
 - GetBookingById

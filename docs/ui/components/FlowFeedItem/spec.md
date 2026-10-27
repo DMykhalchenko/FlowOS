@@ -23,7 +23,7 @@ Reflects the shipped `FlowCard.razor` (#1944).
 | Parameter | Type | Default | Purpose |
 |---|---|---|---|
 | `Item` | `IEventFeedItem` | — *(EditorRequired)* | The projected row: instructor/studio, title, time/location, capacity, `AccentElement`, `MetaIcon` (the detail line's glyph, default `location-pin` — #4023), `BookingId`, `IsGuestInstructor` (eyebrow "· гість" marker, default `false` — #4936/DEC-105). |
-| `OnOpen` | `EventCallback` | — | Next-move — invoked by the trailing open-detail chevron (`fc-open`). |
+| `OnOpen` | `EventCallback` | — | Next-move — invoked by the whole row (`fc-card--clickable`); there is no chevron since #8757. |
 | `Depth` | `int` | `0` | Distance from the «зараз» focus (§6 perspective). `0` = focus (full size + lit take line + avatar aura); higher recedes and fades. Clamped to `[0..4]` for the CSS class. |
 | `Stream` | `bool` | `false` | Suppresses the ended-class past-mark (`fc-card--past` grayscale + «Відбулося» / §6c) so a finished row reads as ordinary and ages out unmarked. Per-row time (`fc-rtime`/`fc-rwhen`) is unaffected — a stream still shows *when*. Set on the **student living-stream facet** (#3334, drum retired) and on **«Клієнти»** (#3373, drum kept — see §6c note below for why); every other operational (teacher/host) feed leaves it `false` and keeps the mark. |
 

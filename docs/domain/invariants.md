@@ -557,9 +557,9 @@ This is a source of truth for:
 ### INV-BKG-005
 - Context: Booking
 - Aggregate: Waitlist
-- Rule: Waitlist promotion follows configured priority/order rules.
+- Rule: Waitlist promotion is first-in-first-out by `Position` (DEC-002): the repository reads the queue `OrderBy(Position)` and the oldest queued entry is offered a freed seat. There is no configurable priority or order rule. A lapsed offer returns its person to the queue at their old position; a declined one leaves it (`Removed`). AUD-BOOK-008: the key `booking.waitlist_promotion_invalid` that this entry used to name is thrown nowhere in the code and is unused; an out-of-order promotion step is `booking.invalid_waitlist_transition` (INV-BKG-010).
 - Severity: Medium
-- Error Code: `booking.waitlist_promotion_invalid`
+- Error Code: none (`booking.waitlist_promotion_invalid` is unused)
 
 ### INV-BKG-006
 - Context: Booking
@@ -623,6 +623,48 @@ This is a source of truth for:
   so a lapsed offer on a class that is cancelled, paused or still a draft is not re-offered to the next person.
 - Severity: Medium
 - Error Code: `booking.invalid_waitlist_transition`
+
+### INV-BKG-011
+- Context: Booking
+- Aggregate: Booking
+- Rule: AUD-BOOK-008 — who may book, and when, beyond capacity and tenant state. A self-service booking needs a confirmed contact channel: refused with `booking.email_not_confirmed` unless a verified phone satisfies the gate (#5317), and with `booking.phone_not_confirmed` when the host has switched the phone gate on (#4788); the conductor's walk-in (`Booking.CreateForWalkIn`, #7328) skips both, and the trial claim. A class accepts bookings only while it is open for booking (`booking.slot_not_open_for_booking`; the same refusal guards a waitlist join) and while it has not begun (`booking.class_already_started`). The host of a class does not book it (`booking.instructor_cannot_book_own_class`, `SlotParticipationGuard`). A studio that has closed public intake refuses with `tenant.booking_not_open`. Confirming a `Cancelled` booking is `booking.invalid_transition` (as is leaving a moved-online class from a booking that is not `Confirmed`, INV-BKG-014).
+- Severity: High
+- Error Code: `booking.email_not_confirmed`, `booking.phone_not_confirmed`, `booking.slot_not_open_for_booking`, `booking.instructor_cannot_book_own_class`, `tenant.booking_not_open`, `booking.invalid_transition`
+
+### INV-BKG-012
+- Context: Booking
+- Aggregate: Booking
+- Rule: AUD-BOOK-008 — a trial claim (`trialRequested`) is refused when the client already has a confirmed booking in the discipline (`trial.not_eligible_for_discipline`), and a booking cannot be marked a discounted trial without being a trial (`trial.discounted_flag_without_trial`). A claim that passes raises `TrialClassClaimed`.
+- Severity: Medium
+- Error Code: `trial.not_eligible_for_discipline`, `trial.discounted_flag_without_trial`
+
+### INV-BKG-013
+- Context: Booking
+- Aggregate: Booking
+- Rule: AUD-BOOK-008 — the subject and the tenant of a booking are two axes (DEC-119 as refined by DEC-276, #7480), and the aggregate holds the half it can see. A `Client` subject always has a tenant (`booking.client_subject_requires_tenant`); a booking made for an actor on a studio's hall needs the slot to be a practitioner's (`booking.actor_subject_requires_practitioner_slot`) — a studio's own class mints a `Client`. A reader asks for the half that exists: `TenantId` of a tenant-less booking (`booking.tenant_id_not_applicable_for_platform_subject`), the client id of a `PlatformActor` subject (`booking.client_id_not_applicable_for_platform_subject`) and the actor id of a `Client` subject (`booking.platform_actor_id_not_applicable_for_client_subject`) each throw rather than return a made-up value. The account-merge step moves only a `PlatformActor` subject (`Booking.MoveSubjectToActor` -> `BookingSubjectReassignedOnMerge`; a `Client` subject: `booking.subject_not_platform_actor`).
+- Severity: High
+- Error Code: `booking.client_subject_requires_tenant`, `booking.actor_subject_requires_practitioner_slot`, `booking.tenant_id_not_applicable_for_platform_subject`, `booking.client_id_not_applicable_for_platform_subject`, `booking.platform_actor_id_not_applicable_for_client_subject`, `booking.subject_not_platform_actor`
+
+### INV-BKG-014
+- Context: Booking
+- Aggregate: Booking
+- Rule: AUD-BOOK-008 — the cancellation paths that are not the participant's own. Walk-in compensation (`CancelBecauseWalkInAdmissionFailed`, #7328) answers only for a booking made as a walk-in, still `Confirmed`, within `WalkInRollbackWindow` (5 minutes) of its confirmation, else `booking.walk_in_rollback_not_allowed`. Leaving a class moved online (`CancelBecauseClassMovedOnline`, DEC-236 item 5, #7385) needs the slot to have been moved online (`booking.class_not_moved_online`), the booking to have been made before the move (`booking.booked_after_class_moved_online`), to be `Confirmed` (`booking.invalid_transition`) and the class not to have started (`booking.class_already_started`). A venue-less booking is cancelled by the slot's owner (`CancelAsSlotOwner`, #6311), which refuses a booking that is not venue-less (`booking.not_venueless`) and a caller that is not the owner (`booking.cancel_not_slot_owner`); the window is Cancel's, unchanged.
+- Severity: High
+- Error Code: `booking.walk_in_rollback_not_allowed`, `booking.class_not_moved_online`, `booking.booked_after_class_moved_online`, `booking.not_venueless`, `booking.cancel_not_slot_owner`
+
+### INV-BKG-015
+- Context: Booking
+- Aggregate: Booking
+- Rule: AUD-BOOK-008 — online join and the student's note. A join is marked only on a `Confirmed` booking (`booking.online_join_requires_confirmed`) and only the first one raises `OnlineJoined`. A note is refused on a `Cancelled` booking (`booking.student_note_not_allowed`) and above `Booking.MaxStudentNoteLength` (500) characters after trimming (`booking.student_note_too_long`); an empty note clears it. The text never enters the outbox (INV-BKG-008).
+- Severity: Medium
+- Error Code: `booking.online_join_requires_confirmed`, `booking.student_note_not_allowed`, `booking.student_note_too_long`
+
+### INV-BKG-016
+- Context: Booking
+- Aggregate: WaitlistEntry
+- Rule: AUD-BOOK-008 — the waitlist offer's own lifecycle. Joining needs the slot to be at capacity (`booking.slot_not_at_capacity`; a seat that is free is booked, not queued). Expiry of an offer is allowed only once its window has run out (`booking.promotion_not_yet_expired`), and accepting is refused after it, even if the expiry job has not caught up (`booking.promotion_expired`). The email and phone gates of INV-BKG-011 apply to joining too. Every command that loads an entry or a booking by id answers `booking.waitlist_entry_not_found` / `booking.not_found` when it is absent.
+- Severity: Medium
+- Error Code: `booking.slot_not_at_capacity`, `booking.promotion_not_yet_expired`, `booking.promotion_expired`, `booking.waitlist_entry_not_found`, `booking.not_found`
 
 ---
 

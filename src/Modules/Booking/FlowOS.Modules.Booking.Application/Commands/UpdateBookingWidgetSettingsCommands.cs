@@ -22,12 +22,14 @@ public sealed class UpdateBookingWidgetSettingsHandler
 {
     private readonly IBookingWidgetSettingsRepository _settings;
     private readonly IProEntitlementQuery _entitlements;
+    private readonly TimeProvider _clock;
 
     public UpdateBookingWidgetSettingsHandler(
-        IBookingWidgetSettingsRepository settings, IProEntitlementQuery entitlements)
+        IBookingWidgetSettingsRepository settings, IProEntitlementQuery entitlements, TimeProvider? clock = null)
     {
         _settings = settings;
         _entitlements = entitlements;
+        _clock = clock ?? TimeProvider.System;
     }
 
     public Task<BookingWidgetSettingsDto> HandleAsync(
@@ -67,7 +69,7 @@ public sealed class UpdateBookingWidgetSettingsHandler
         if (requirePro && !await _entitlements.IsProAsync(tenantId, cancellationToken).ConfigureAwait(false))
             throw new InvalidOperationException(DomainErrorCodes.Platform.ProRequired);
 
-        var now = DateTimeOffset.UtcNow;
+        var now = _clock.GetUtcNow();
         var settings = await _settings.GetOrCreateAsync(tenantId, now, cancellationToken).ConfigureAwait(false);
         change(settings, now);
         await _settings.SaveChangesAsync(cancellationToken).ConfigureAwait(false);

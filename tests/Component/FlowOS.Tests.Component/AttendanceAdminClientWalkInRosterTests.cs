@@ -183,7 +183,7 @@ public sealed class AttendanceAdminClientWalkInRosterTests
             var booking = Booking.CreateForWalkIn(
                 Tenant, new BookingClientId(clientId), new BookingSlotId(SlotId), tenantSuspended: false, bookerIsSlotInstructor: false,
                 slotStatusIsBookingOpen: true, DateTimeOffset.UtcNow);
-            booking.Confirm(remainingCapacity: 5, duplicateActiveBooking: false);
+            booking.Confirm(remainingCapacity: 5, duplicateActiveBooking: false, new DateTimeOffset(2026, 1, 12, 9, 0, 0, TimeSpan.Zero));
             BookingId = booking.Id.Value;
             _bookings.Add(BookingDto.From(booking));
         }
@@ -194,7 +194,7 @@ public sealed class AttendanceAdminClientWalkInRosterTests
                 student, Tenant, new BookingSlotId(SlotId), slotOwnerIsPractitioner: true, bookerIsSlotInstructor: false,
                 slotStatusIsBookingOpen: true, slotStartUtc: new DateTimeOffset(2030, 1, 7, 10, 0, 0, TimeSpan.Zero),
                 nowUtc: new DateTimeOffset(2030, 1, 5, 10, 0, 0, TimeSpan.Zero));
-            booking.Confirm(remainingCapacity: 5, duplicateActiveBooking: false);
+            booking.Confirm(remainingCapacity: 5, duplicateActiveBooking: false, new DateTimeOffset(2026, 1, 12, 9, 0, 0, TimeSpan.Zero));
             BookingId = booking.Id.Value;
             _bookings.Add(BookingDto.From(booking));
         }

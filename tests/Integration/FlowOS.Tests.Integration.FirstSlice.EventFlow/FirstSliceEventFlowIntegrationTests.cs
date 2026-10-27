@@ -27,7 +27,7 @@ public sealed class FirstSliceEventFlowIntegrationTests
 
         var booking = Booking.Create(tenantId, FlowOS.Modules.Booking.Domain.ValueObjects.ClientId.New(), BookingSlotId.New(), tenantSuspended: false, bookerIsSlotInstructor: false, slotStatusIsBookingOpen: true, slotStartUtc: DateTimeOffset.UtcNow.AddHours(1), nowUtc: DateTimeOffset.UtcNow);
         TenantScopeGuard.EnsureTenantAccess(tenantContext, booking);
-        booking.Confirm(remainingCapacity: 3, duplicateActiveBooking: false);
+        booking.Confirm(remainingCapacity: 3, duplicateActiveBooking: false, new DateTimeOffset(2026, 1, 12, 9, 0, 0, TimeSpan.Zero));
 
         var attendance = AttendanceRecord.Create(tenantId, new FlowOS.Modules.Attendance.Domain.ValueObjects.BookingId(booking.Id.Value), new FlowOS.Modules.Attendance.Domain.ValueObjects.ClientId(booking.ClientId.Value));
         TenantScopeGuard.EnsureTenantAccess(tenantContext, attendance);

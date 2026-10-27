@@ -263,21 +263,32 @@ Scope is pragmatic DDD for a modular monolith with tenant-aware behavior.
 - Behaviors:
   - request booking (`Booking.Create`, a studio's own class, by a `Client`)
   - request a booking of a practitioner's class (`Booking.CreateForVenuelessEvent`, no tenant; `Booking.CreateForActorOnTenantSlot`, the hall's tenant) by the student's `PlatformActor`; one Web selector (`BookingRouteSelector`) says which route a slot takes, behind `Release.Booking.RouteByOwner` until the owner turns it on in production
+  - claim a trial class (`trialRequested`; refused for a discipline the client already attends, `trial.not_eligible_for_discipline`) -> `TrialClassClaimed`
+  - walk-in admission (`Booking.CreateForWalkIn`, #7328): the conductor admits a person to a class already under way — skips the start-time guard, the email/phone gates, public intake and the trial claim; undone by `CancelBecauseWalkInAdmissionFailed` only within 5 minutes of confirmation
+  - venue-less booking: the subject is the student's `PlatformActor` and there is no tenant (`CreateForVenuelessEvent`); only the slot's owner cancels it (`CancelAsSlotOwner`, #6311)
+  - class moved online: a student who booked the in-person class before the move may leave outside the window (`CancelBecauseClassMovedOnline`, DEC-236 item 5, #7385), reason `moved_online`
+  - class cancelled: each booking follows the class (`CancelBecauseClassCancelled`, reason `class_cancelled`, window-free)
+  - online join (`MarkOnlineJoined`, #7368): a confirmed participant went in through FlowOS; only the first join raises `OnlineJoined`
+  - student note (`SetStudentNote`, #7675): up to 500 characters, refused on a cancelled booking; the text stays out of the outbox -> `BookingStudentNoteSet`
+  - account merge (`MoveSubjectToActor`, #6092): a `PlatformActor` subject moves onto the survivor -> `BookingSubjectReassignedOnMerge`
   - confirm booking
   - cancel booking
-  - complete booking
+  - there is no completion step: `BookingStatus` is `Requested`, `Confirmed`, `Cancelled`; attendance is the Attendance context's record and the booking does not change state (AUD-BOOK-008)
 - Events:
   - BookingCreated
   - BookingConfirmed
   - BookingCancelled
-  - BookingCompleted
+  - TrialClassClaimed
+  - OnlineJoined
+  - BookingStudentNoteSet
+  - BookingSubjectReassignedOnMerge
 
 ### Aggregate: WaitlistEntry (or Waitlist)
 - Purpose: queue overflow demand safely.
 - Invariants:
   - one active waitlist entry per client-slot policy
   - one `Queued` entry per client and slot, and a distinct position per entry of a slot, enforced by the slot capacity lock in `JoinWaitlistHandler` and by unique indexes (`booking.duplicate_waitlist_entry`, INV-BKG-009, #8654)
-  - promotion order follows configured rule
+  - promotion order is first-in-first-out by `Position` (INV-BKG-005, DEC-002); there is no configurable rule
   - a client with an active booking for the slot does not join its queue (`booking.duplicate_active_booking`, INV-BKG-007, #8667)
 - Behaviors:
   - add to waitlist
@@ -348,7 +359,7 @@ Scope is pragmatic DDD for a modular monolith with tenant-aware behavior.
   | Suspended → `Suspend` | no-op (idempotent) | — |
   | Suspended → `Resume(now)` | Active | `MembershipResumed` |
   | Active → `Resume` | no-op (idempotent) | — |
-  | Suspended → `TryConsumeVisit` | refused | `membership.inactive` |
+  | Suspended → `TryConsumeVisit` | refused | `membership.frozen` |
   | Suspended → `UpdateDetails` | allowed, stays Suspended | — |
   | Suspended → `IsValidOn` | false; selectable again after `Resume` | — |
   | any status, day after `ValidUntil` → `IsValidOn` / `HasLapsedOn` | false / true | — |
