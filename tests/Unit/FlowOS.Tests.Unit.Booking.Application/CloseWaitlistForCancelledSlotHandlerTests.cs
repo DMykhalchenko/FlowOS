@@ -59,6 +59,24 @@ public sealed class CloseWaitlistForCancelledSlotHandlerTests
         Assert.Equal(WaitlistStatus.Removed, promoted.Status);
     }
 
+    // The closing instant is the injected clock's, not the wall clock's (WallClockReadGuard, epic #8540).
+    [Fact]
+    public async Task StampsTheClosure_WithTheInjectedClock()
+    {
+        var queued = Entry(Slot, position: 1);
+        var repo = new FakeWaitlist([queued]);
+
+        await new CloseWaitlistForCancelledSlotHandler(repo, new FixedClock(Now))
+            .HandleAsync(new CloseWaitlistForCancelledSlotCommand(Slot), CancellationToken.None);
+
+        Assert.Equal(Now, queued.RemovedAtUtc);
+    }
+
+    private sealed class FixedClock(DateTimeOffset now) : TimeProvider
+    {
+        public override DateTimeOffset GetUtcNow() => now;
+    }
+
     [Fact]
     public async Task ARedelivery_FindsNothingLive_AndSavesNothing()
     {
