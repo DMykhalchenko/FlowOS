@@ -1,0 +1,13 @@
+@* SPDX-License-Identifier: Apache-2.0 *@
+@* The one «Скинути» (audit-item-styles-2026-10-27 §2.9): underlined 13/600 take-ink, 36px tall, board DeskSpace. *@
+<button type="button" @attributes="AdditionalAttributes" class="reset-link @Class" @onclick="OnClick">@ChildContent</button>
+
+@code {
+    [Parameter, EditorRequired] public EventCallback OnClick { get; set; }
+
+    [Parameter, EditorRequired] public RenderFragment ChildContent { get; set; } = default!;
+
+    [Parameter] public string? Class { get; set; }
+
+    [Parameter(CaptureUnmatchedValues = true)] public Dictionary<string, object>? AdditionalAttributes { get; set; }
+}

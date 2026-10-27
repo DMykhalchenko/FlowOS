@@ -550,3 +550,5 @@ Tally over the 25 rows: 16 delete (the eyebrow row covers three keys), 2 retitle
 - `title=` attributes that carry information nothing else shows (`FlowDock.razor:27`, `PracticeSettingsBody.razor:31,39`, `SeoPreviewCard.razor:26`, `CollaborationsPage.razor:91`). These are §1a defects, filed as #6289.
 - The orphan resx key `Feed.EmptyHint`.
 - `workspace/spec.md` quotes an upcoming-widget empty line that resx no longer has.
+
+**One reset control (#8765).** The summary line's «Скинути», the period line's «Усе» and every narrowed-empty action are [`ResetLink`](../../../components/ResetLink/spec.md) — the board's underlined 13/600 take-ink, not a per-state button.

@@ -1,0 +1,24 @@
+/* SPDX-License-Identifier: Apache-2.0 */
+.reset-link {
+    position: relative;
+    height: 36px;
+    padding: 0 4px;
+    border: 0;
+    background: none;
+    font: 600 13px var(--sans);
+    color: var(--take-ink);
+    text-decoration: underline;
+    text-underline-offset: 3px;
+    cursor: pointer;
+}
+
+.reset-link::after {
+    content: "";
+    position: absolute;
+    inset: -4px 0;
+}
+
+.reset-link:focus-visible {
+    outline: var(--focus-ring);
+    outline-offset: 2px;
+}
