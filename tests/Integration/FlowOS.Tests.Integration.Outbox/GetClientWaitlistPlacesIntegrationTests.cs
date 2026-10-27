@@ -50,7 +50,7 @@ public sealed class GetClientWaitlistPlacesIntegrationTests : IClassFixture<Outb
         var tenant = new TenantId(Guid.NewGuid());
         var slot = new SlotId(Guid.NewGuid());
         var first = Queued(tenant, ClientId.New(), slot, 1);
-        first.TryPromote(membershipValid: true, promotedForBookingId: BookingId.New(), DateTimeOffset.UtcNow.AddDays(1));
+        first.TryPromote(membershipValid: true, promotedForBookingId: BookingId.New(), new DateTimeOffset(2026, 1, 12, 9, 0, 0, TimeSpan.Zero).AddDays(1), new DateTimeOffset(2026, 1, 12, 9, 0, 0, TimeSpan.Zero));
         var second = Queued(tenant, ClientId.New(), slot, 2);
         var mine = Queued(tenant, ClientId.New(), slot, 3);
         var behind = Queued(tenant, ClientId.New(), slot, 4);
@@ -93,9 +93,9 @@ public sealed class GetClientWaitlistPlacesIntegrationTests : IClassFixture<Outb
         var promotedClient = ClientId.New();
         var removedClient = ClientId.New();
         var promoted = Queued(tenant, promotedClient, new SlotId(Guid.NewGuid()), 1);
-        promoted.TryPromote(membershipValid: true, promotedForBookingId: BookingId.New(), DateTimeOffset.UtcNow.AddDays(1));
+        promoted.TryPromote(membershipValid: true, promotedForBookingId: BookingId.New(), new DateTimeOffset(2026, 1, 12, 9, 0, 0, TimeSpan.Zero).AddDays(1), new DateTimeOffset(2026, 1, 12, 9, 0, 0, TimeSpan.Zero));
         var removed = Queued(tenant, removedClient, new SlotId(Guid.NewGuid()), 1);
-        removed.Remove("staff.removed");
+        removed.Remove("staff.removed", new DateTimeOffset(2026, 1, 12, 9, 0, 0, TimeSpan.Zero));
         await SaveAsync(promoted, removed);
 
         Assert.Empty(await ReadAsync(promotedClient, removedClient));

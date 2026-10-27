@@ -267,6 +267,10 @@
 @media (min-width: 48rem) {
     .lp-root:has(.pub-desk) .lp-nav { display: none; }
 }
+
+/* #8390 — a child route whose phone page is the same frame (PublicDeskFrame AlsoPhone: /s/{Slug}/classes, boards SpaceClasses /
+   SpaceClassesFilter) has no site strip on a phone either: the board's bar is «Поділитися» alone. */
+.lp-root:has(.pub-desk--page) .lp-nav { display: none; }
 .lp-footer-inner {
     max-width: 1080px;
     margin: 0 auto;

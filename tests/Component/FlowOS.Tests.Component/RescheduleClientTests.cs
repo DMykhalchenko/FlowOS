@@ -498,7 +498,7 @@ public sealed class RescheduleClientTests
     private static Booking SeedConfirmed(TenantId tenantId, BookingId bookingId, ScheduleSlotId slotId)
     {
         var booking = Booking.Create(tenantId, new BookingClientId(Guid.NewGuid()), new BookingSlotId(slotId.Value), tenantSuspended: false, bookerIsSlotInstructor: false, slotStatusIsBookingOpen: true, slotStartUtc: DateTimeOffset.UtcNow.AddHours(1), nowUtc: DateTimeOffset.UtcNow);
-        booking.Confirm(remainingCapacity: 5, duplicateActiveBooking: false);
+        booking.Confirm(remainingCapacity: 5, duplicateActiveBooking: false, new DateTimeOffset(2026, 1, 12, 9, 0, 0, TimeSpan.Zero));
         typeof(Booking).GetProperty(nameof(Booking.Id))!.SetValue(booking, bookingId);
         booking.ClearDomainEvents();
         return booking;

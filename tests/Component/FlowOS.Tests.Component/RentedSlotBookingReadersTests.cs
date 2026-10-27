@@ -32,7 +32,7 @@ public sealed class RentedSlotBookingReadersTests
         var booking = BookingAggregate.Create(
             Hall, client, Slot, tenantSuspended: false, bookerIsSlotInstructor: false,
             slotStatusIsBookingOpen: true, slotStartUtc: Now.AddDays(1), nowUtc: Now);
-        booking.Confirm(remainingCapacity: 5, duplicateActiveBooking: false);
+        booking.Confirm(remainingCapacity: 5, duplicateActiveBooking: false, Now);
         return booking;
     }
 

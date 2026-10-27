@@ -15,8 +15,13 @@ public sealed record SetBookingStudentNoteCommand(
 public sealed class SetBookingStudentNoteHandler
 {
     private readonly IBookingRepository _bookings;
+    private readonly TimeProvider _clock;
 
-    public SetBookingStudentNoteHandler(IBookingRepository bookings) => _bookings = bookings;
+    public SetBookingStudentNoteHandler(IBookingRepository bookings, TimeProvider? clock = null)
+    {
+        _bookings = bookings;
+        _clock = clock ?? TimeProvider.System;
+    }
 
     public async Task HandleAsync(SetBookingStudentNoteCommand command, CancellationToken cancellationToken)
     {
@@ -26,7 +31,7 @@ public sealed class SetBookingStudentNoteHandler
         if (booking is null || booking.TenantIdOrNull != command.TenantId || booking.Subject.Id != command.ClientId.Value)
             throw new InvalidOperationException("booking.not_found");
 
-        booking.SetStudentNote(command.Note, DateTimeOffset.UtcNow);
+        booking.SetStudentNote(command.Note, _clock.GetUtcNow());
         await _bookings.SaveChangesAsync(cancellationToken).ConfigureAwait(false);
     }
 }

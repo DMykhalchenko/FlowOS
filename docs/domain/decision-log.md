@@ -11759,3 +11759,19 @@ broken one (#4788).
   5. INV-MEM-001 «an expired membership cannot be used» is unchanged — it now holds through the term.
 - Impacted Docs: `docs/domain/context-map.md`, `docs/domain/events.md`, `docs/domain/aggregates.md`, `docs/domain/bounded-contexts.md`, `docs/architecture/eventing.md`, `docs/architecture/module-boundaries.md`.
 - Next Action: none for this issue; a renewal reminder («term ends in N days») would be a time-based notification of its own, not an event of this aggregate.
+
+## DEC-383
+- Title: One concurrency mechanism per kind of invariant: constraint, advisory lock, row version; no general pessimistic row lock (#8715)
+- Status: Proposed — research result of #8715, for owner ratification
+- Priority: P2
+- Owner: Danylo
+- Related: #8715, #8594, #8652, #6234, #7756, ADR-0029
+- Context: the owner asked whether the high-concurrency writes should take an exclusion constraint plus `SELECT … FOR NO KEY UPDATE`, applied everywhere at once. Measured on PostgreSQL 16.14: two places hold their invariant with nothing (membership visit consumption; overlapping slots of one hall or instructor), and one holds it only on one side of a module boundary (a hall window shared by a rental confirmation and a class slot). Every other write path already has a mechanism, chosen per module.
+- Decision:
+  1. **The mechanism follows the kind of invariant.** Rows of one table that must not collide: a unique index or an `EXCLUDE USING gist` constraint, translated to the domain error by constraint name. A decision over several rows or tables: a transaction-scoped advisory lock on a named resource. A transition of one aggregate's own state: an xmin row version and the shared conflict retry. A queue claim: `FOR UPDATE SKIP LOCKED`.
+  2. **`FOR NO KEY UPDATE` is not adopted** as a general mechanism (a lock held across the handler, no EF API, lock order with two resources, still needs a loser path). #8652 stays optimistic.
+  3. **Exclusion constraints** on `scheduling.schedule_slots` for the hall and for the instructor, per tenant, over non-cancelled slots; a null hall or instructor never conflicts (today's rule); the venue-less slot (#4952) stays outside.
+  4. **One shared hall lock key** in `BuildingBlocks`, taken by the Leasing confirmation and by the Scheduling slot writes that name a hall — a constraint cannot span the two modules' tables.
+  5. **An architecture guard** lists aggregates that are read-modify-write and declare no protection, with an allowlist that only shrinks.
+- Impacted Docs: `docs/adr/0029-one-concurrency-mechanism-per-kind-of-invariant.md`, `docs/adr/README.md`, `docs/architecture/data-access.md` (to name the rule when layer 1 lands).
+- Next Action: five stacked layers filed under #8594 (ADR-0029 → Layers); layer 3 needs the owner to run the overlap precondition on production — production was not queried.

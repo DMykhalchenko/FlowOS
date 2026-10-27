@@ -256,3 +256,64 @@
     cursor: default;
     opacity: .6;
 }
+
+.pub-desk-name-link {
+    color: inherit;
+    text-decoration: none;
+}
+
+.pub-desk-name-link:focus-visible {
+    outline: var(--focus-ring);
+    outline-offset: var(--focus-ring-offset);
+}
+
+@media (hover: hover) {
+    .pub-desk-name-link:hover {
+        text-decoration: underline;
+        text-underline-offset: 3px;
+    }
+}
+
+/* AlsoPhone (boards SpaceClasses, SpaceClassesFilter): below 48rem the frame is the phone page — a 56px bar with «Поділитися» at the
+   right, the mark at 56, the name at 32, no photo and no wordmark. From 48rem it is the frame above, unchanged. */
+@media (max-width: 47.99rem) {
+    .pub-desk--page {
+        display: block;
+        color: var(--sumi);
+    }
+
+    .pub-desk--page .pub-desk-photo {
+        display: none;
+    }
+
+    .pub-desk--page .pub-desk-main {
+        padding: 56px 16px max(24px, env(safe-area-inset-bottom));
+    }
+
+    .pub-desk--page .pub-desk-share {
+        top: 6px;
+        right: 6px;
+    }
+
+    .pub-desk--page .pub-desk-head {
+        gap: 14px;
+        padding-right: 0;
+    }
+
+    .pub-desk--page .pub-desk-mark {
+        width: 56px;
+        height: 56px;
+        flex-basis: 56px;
+        font-size: 24px;
+    }
+
+    .pub-desk--page .pub-desk-eyebrow {
+        font-size: 11px;
+    }
+
+    .pub-desk--page .pub-desk-name {
+        margin-top: 2px;
+        font-size: 32px;
+        line-height: 1.05;
+    }
+}

@@ -35,7 +35,7 @@ public sealed class BookingStudentNoteClientTests
             Studio, BookingClientId.New(), new FlowOS.Modules.Booking.Domain.ValueObjects.SlotId(slot.Id.Value),
             tenantSuspended: false, bookerIsSlotInstructor: false, slotStatusIsBookingOpen: true,
             slotStartUtc: start, nowUtc: DateTimeOffset.UtcNow);
-        withNote.Confirm(remainingCapacity: 1, duplicateActiveBooking: false);
+        withNote.Confirm(remainingCapacity: 1, duplicateActiveBooking: false, new DateTimeOffset(2026, 1, 12, 9, 0, 0, TimeSpan.Zero));
         withNote.SetStudentNote("коліно", DateTimeOffset.UtcNow);
         bookings.GetBySlotAsync(Studio, Arg.Any<FlowOS.Modules.Booking.Domain.ValueObjects.SlotId>(), Arg.Any<CancellationToken>())
             .Returns(Task.FromResult<IReadOnlyList<BookingAggregate>>([withNote]));

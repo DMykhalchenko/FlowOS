@@ -16,80 +16,59 @@ public sealed class FlowCardTests : FlowOSTestContext
     // ── CSS guard ────────────────────────────────────────────────────────────
 
     [Fact]
-    public void FlowCard_RootRule_IsBoxFree_NoBorderShadowOrFill()
+    public void FlowCard_RootRule_IsBoxFree_NoShadowOrFill()
     {
         var css = ReadFlowCardCss();
         var rule = ExtractRuleBlock(css, ".fc-card");
 
-        Assert.DoesNotContain("border", rule);
         Assert.DoesNotContain("box-shadow", rule);
         Assert.DoesNotContain("background", rule);
         Assert.DoesNotContain("linear-gradient", rule);
     }
 
+    // #8757 — the ListRow board draws ONE flat line under a row. The gradient ::after, the ambient nebula
+    // and the chevron are gone, and none of them may come back as a pseudo-element or a second line.
     [Fact]
-    public void FlowCard_SeparatesRows_WithAnAliveHairline()
+    public void FlowCard_SeparatesRows_WithOneFlatBottomBorder()
     {
         var css = ReadFlowCardCss();
-        var rule = ExtractRuleBlock(css, ".fc-card::after");
+        var rule = ExtractRuleBlock(css, ".fc-card");
 
-        Assert.Contains("height: 1px", rule);
-        Assert.Contains("var(--line)", rule);
+        Assert.Contains("border-bottom: 1px solid", rule);
+        Assert.DoesNotContain("::after", css);
+        Assert.DoesNotContain("fc-nebula", css);
+        Assert.DoesNotContain("fc-open", css);
+        Assert.DoesNotContain("linear-gradient", css);
     }
 
-    // #3987 — a clickable row's hover state must stay box-free too: FlowCard.razor.css declares no
-    // border-radius, so any background painted behind the row on hover rendered as a hard-cornered
-    // rectangle, contradicting the same file's own "no fill" law (§0/§6). Hover has no dedicated rule
-    // of its own left in the sheet — regressing this fix means the selector reappears somewhere.
+    // #3987 — a clickable row's hover state must stay box-free: no background plane behind a row with no
+    // border-radius. #8757 — and no glow either: hover only recolours the row's own flat line.
     [Fact]
-    public void FlowCard_ClickableHover_PaintsNoBackground()
+    public void FlowCard_ClickableHover_PaintsNoBackground_NoGlow()
     {
         var css = ReadFlowCardCss();
+        var hover = ExtractRuleBlock(css, ".fc-card--clickable:hover");
 
-        Assert.DoesNotContain(".fc-card--clickable:hover {", css);
+        Assert.DoesNotContain("background", hover);
+        Assert.DoesNotContain("box-shadow", hover);
+        Assert.Contains("border-bottom-color: var(--take)", hover);
         Assert.DoesNotContain("take-lo", css);
     }
 
-    // #3997 — #3987 removed the fill and left nothing else: the only surviving hover cue was a colour
-    // shift on a 20px chevron, not perceptible at a glance. The row must still respond edge-to-edge, so
-    // hover lights the row's OWN bottom-border line (the same mechanism the drum's «зараз» row uses) —
-    // a line getting brighter, not a card gaining a background.
-    //
-    // #4047 — READ THIS TEST'S SCOPE BEFORE TRUSTING IT. It asserts the rule's TEXT, so it passed
-    // while the rule rendered nothing: every belt this card renders in — FeedPage's .fd, and
-    // FlowCalendar's .fcal-panel-body / .fcal-week — hides .fc-card::after and draws the row's line
-    // itself. The rule below is kept for the supported non-belt case; what the SHIPPED feed does is
-    // covered by FeedHoverLineTests (RequiresE2E), because only computed style on a hovered row can
-    // tell "declared" from "rendered" apart.
-    [Fact]
-    public void FlowCard_ClickableHover_LightsTheRowsOwnBorderLine()
-    {
-        var css = ReadFlowCardCss();
-        var rule = ExtractRuleBlock(css, ".fc-card--clickable:hover::after");
-
-        Assert.Contains("width: 100%", rule);
-        Assert.Contains("background: var(--take);", rule);
-        Assert.Contains("var(--take-glow)", rule);
-    }
-
-    // #4053 (component-canon §1a) — the hover rule above is POINTER-ONLY, and a touch device gets the
-    // same line from `:active` instead. Both halves are asserted here because either one alone is a
-    // defect: an unguarded hover LATCHES on touch (the tapped row stays lit behind the detail sheet
-    // and after it closes, a second row claiming to be «зараз»), and a guard with no press leaves a
-    // tap with no feedback at all — which is the state 52 of this app's 62 hover-carrying stylesheets
-    // were in when the ruling was made. The app-wide half of the rule is HoverGuardTests; this is the
-    // one surface whose press is its own LINE rather than app.css's global `--key-press` plane.
+    // #4053 (component-canon §1a) — the hover rule is POINTER-ONLY, and a touch device gets the same
+    // signal from `:active` instead. Both halves are asserted because either one alone is a defect: an
+    // unguarded hover LATCHES on touch, and a guard with no press leaves a tap with no feedback at all.
     [Fact]
     public void FlowCard_ClickableHover_IsPointerGuarded_AndPairedWithAnIdenticalPress()
     {
         var css = ReadFlowCardCss();
 
         Assert.Matches(
-            @"@media \(hover: hover\)\s*\{[^{}]*\.fc-card--clickable:hover::after",
+            @"@media \(hover: hover\)\s*\{[^{}]*\.fc-card--clickable:hover\s*\{",
             css);
 
-        var press = ExtractRuleBlock(css, ".fc-card--clickable:active::after");
-        var hover = ExtractRuleBlock(css, ".fc-card--clickable:hover::after");
+        var press = ExtractRuleBlock(css, ".fc-card--clickable:active");
+        var hover = ExtractRuleBlock(css, ".fc-card--clickable:hover");
 
         Assert.Equal(Normalise(hover), Normalise(press));
 
@@ -133,11 +112,11 @@ public sealed class FlowCardTests : FlowOSTestContext
 
         // control: the class row still derives an element and paints an aura…
         Assert.Matches(ElementClass, withDiscipline.Markup);
-        var auraMarkup = withDiscipline.Find(".fc-nebula").InnerHtml;
+        var auraMarkup = withDiscipline.Find(".fc-avatar").InnerHtml;
         // …the service entry derives none and draws strictly less (no aura layers).
         Assert.DoesNotMatch(ElementClass, service.Markup);
         Assert.Single(service.FindAll(".fc-card--default"));
-        Assert.True(service.Find(".fc-nebula").InnerHtml.Length < auraMarkup.Length,
+        Assert.True(service.Find(".fc-avatar").InnerHtml.Length < auraMarkup.Length,
             "a discipline-less row must render less ambient markup than a discipline row");
     }
 
@@ -153,14 +132,15 @@ public sealed class FlowCardTests : FlowOSTestContext
     }
 
     [Fact]
-    public void FlowCard_RendersAmbientNebulaBehindTheAvatar()
+    public void FlowCard_RendersNoAmbientNebula_OnlyTheAvatar()
     {
         var item = MakeItem(element: "wood");
         var cut = Render<FlowCard>(p => p
             .Add(c => c.Item, item)
             .Add(c => c.OnOpen, EventCallback.Empty));
 
-        Assert.Single(cut.FindAll(".fc-nebula svg.fa-ambient"));
+        Assert.Empty(cut.FindAll(".fc-nebula"));
+        Assert.Empty(cut.FindAll("svg.fa-ambient"));
         Assert.Single(cut.FindAll(".fc-avatar svg"));
     }
 
@@ -648,7 +628,7 @@ public sealed class FlowCardTests : FlowOSTestContext
         Assert.Contains("nbo-", cut.Markup);
     }
 
-    // #6139 — the row's own accent (fc-card--<element> + the ambient .fc-nebula field) is the CLASS's
+    // #6139 — the row's own accent (fc-card--<element>; the ambient field is gone, #8757) is the CLASS's
     // discipline; the AVATAR's own nebula (avatar-nebula-ring.md) is the TEACHER's — two different
     // subjects that must render two different colours when a row supplies both.
     [Fact]
@@ -657,10 +637,6 @@ public sealed class FlowCardTests : FlowOSTestContext
         var cut = Render<FlowCard>(p => p.Add(c => c.Item, MakeItem(element: "fire", instructorElement: "water")));
 
         Assert.Contains("fc-card--fire", cut.Find(".fc-card").ClassList);
-
-        var ambientField = cut.Find(".fc-nebula");
-        Assert.Contains("var(--fire)", ambientField.InnerHtml);
-        Assert.DoesNotContain("var(--water)", ambientField.InnerHtml);
 
         var avatarCore = cut.Find(".fc-avatar");
         Assert.Contains("var(--water)", avatarCore.InnerHtml);
@@ -770,22 +746,22 @@ public sealed class FlowCardTests : FlowOSTestContext
     // which was invisible while every feed supplied an OnOpen — the first read-only cell («Досягнення»)
     // showed rows advertising a drill-in that did nothing when tapped.
     [Fact]
-    public void FlowCard_WithNoOnOpen_ShowsNoChevron_BecauseItOpensNothing()
+    public void FlowCard_WithNoOnOpen_IsNotClickable_BecauseItOpensNothing()
     {
         var cut = Render<FlowCard>(p => p.Add(c => c.Item, MakeItem()));
 
-        Assert.Empty(cut.FindAll(".fc-open"));
+        Assert.Empty(cut.FindAll(".fc-card--clickable"));
         Assert.Equal("article", cut.Find(".fc-card").GetAttribute("role"));
     }
 
     [Fact]
-    public void FlowCard_WithOnOpen_KeepsTheChevron()
+    public void FlowCard_WithOnOpen_IsAButton_AndDrawsNoChevron()
     {
         var cut = Render<FlowCard>(p => p
             .Add(c => c.Item, MakeItem())
             .Add(c => c.OnOpen, EventCallback.Factory.Create(this, () => { })));
 
-        Assert.Single(cut.FindAll(".fc-open"));
+        Assert.Single(cut.FindAll(".fc-card--clickable"));
         Assert.Equal("button", cut.Find(".fc-card").GetAttribute("role"));
     }
 

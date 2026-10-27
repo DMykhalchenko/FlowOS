@@ -428,7 +428,7 @@ public sealed class PaymentReminderSweeperTests
                 Tenant, new BookingClientId(PayerClientId), new BookingSlotId(slot.Id.Value),
                 tenantSuspended: false, bookerIsSlotInstructor: false, slotStatusIsBookingOpen: true,
                 slotStartUtc: slotStart, nowUtc: DateTimeOffset.UtcNow);
-            booking.Confirm(remainingCapacity: 5, duplicateActiveBooking: false);
+            booking.Confirm(remainingCapacity: 5, duplicateActiveBooking: false, new DateTimeOffset(2026, 1, 12, 9, 0, 0, TimeSpan.Zero));
             _bookings.Add(booking);
 
             // Booking.Create mints its own id — the subject ref must be derived FROM it, not from a
