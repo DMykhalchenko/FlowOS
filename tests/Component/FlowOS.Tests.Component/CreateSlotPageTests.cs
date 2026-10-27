@@ -157,6 +157,24 @@ public sealed class CreateSlotPageTests : FlowOSTestContext
         Assert.True(_scheduleClient.LastCreateStartUtc > pinned);
     }
 
+    // #8849 / D52-C8 — the flat form (the wizard is behind its flag) returns to the calendar, on the class's date and naming it, when the calendar sent the person here.
+    [Fact]
+    public void Should_Return_To_The_Calendar_On_The_Date_When_The_Entry_Came_From_There()
+    {
+        var cut = RenderPage();
+        Services.GetRequiredService<NavigationManager>().NavigateTo("/admin/schedule/new?date=2026-10-31&returnUrl=%2Fcalendar");
+
+        SelectDiscipline(cut);
+        SelectSpace(cut);
+        SelectInstructor(cut);
+        cut.Find("form").Submit();
+
+        var landed = new Uri(Services.GetRequiredService<NavigationManager>().Uri);
+        Assert.Equal("/calendar", landed.AbsolutePath);
+        Assert.Contains("date=", landed.Query);
+        Assert.Contains("created=", landed.Query);
+    }
+
     [Fact]
     public void Should_Navigate_To_List_After_Successful_Create()
     {
@@ -2270,7 +2288,7 @@ public sealed class CreateSlotPageTests : FlowOSTestContext
         Assert.Equal(new PlatformActorId(actor), _scheduleClient.LastVenuelessActor);
         Assert.Equal("вул. Тестова, 1", _scheduleClient.LastVenuelessLocation);
         Assert.Equal(ClassFormat.InPerson, _scheduleClient.LastVenuelessFormat);
-        Assert.EndsWith("/calendar", Services.GetRequiredService<NavigationManager>().Uri);
+        Assert.Equal("/calendar", new Uri(Services.GetRequiredService<NavigationManager>().Uri).AbsolutePath);
     }
 
     [Fact]
@@ -2323,7 +2341,7 @@ public sealed class CreateSlotPageTests : FlowOSTestContext
         Assert.Null(_scheduleClient.Opened);                                                                          // never through the studio's, authorised by a tenant id alone
         Assert.False(_scheduleClient.VenuelessCalled);
         Assert.False(_scheduleClient.CreateCalled);
-        Assert.EndsWith("/calendar", Services.GetRequiredService<NavigationManager>().Uri);
+        Assert.Equal("/calendar", new Uri(Services.GetRequiredService<NavigationManager>().Uri).AbsolutePath);
     }
 
     // The draft of a personal class in a rented hall places nothing: a draft is hers to finish, the rental is asked about when it is published.
@@ -2630,6 +2648,38 @@ public sealed class CreateSlotPageTests : FlowOSTestContext
         await cut.InvokeAsync(() => host.OnSaveDraft.InvokeAsync(model));
 
         Assert.Null(_scheduleClient.LastDraftTerms);
+    }
+
+    // #8849 / D52-C8 — a studio class published from the calendar returns to the calendar on its own date, naming the class; from anywhere else it keeps the schedule.
+    [Theory]
+    [InlineData(true)]
+    [InlineData(false)]
+    public async Task EventWizard_StudioPublish_ReturnsToTheCalendarOnlyWhenTheEntryCameFromThere(bool fromCalendar)
+    {
+        var (cut, host, _) = RenderWizardAs();
+        Services.GetRequiredService<NavigationManager>().NavigateTo(
+            fromCalendar ? "/admin/schedule/new?date=2026-10-31&returnUrl=%2Fcalendar" : "/admin/schedule/new?date=2026-10-31");
+        var model = SelfModel();
+        model.SetOrganiser(EventOrganiser.OwnSpace);
+        model.SetPlace(EventPlace.InStudio);
+        model.SetHall(FakeScheduleAdminClient.DefaultSpaceId, 12);
+        model.InstructorId = FakeStudioInstructorClient.DefaultInstructorId;
+        model.Date = new DateOnly(2026, 10, 31);
+
+        await cut.InvokeAsync(() => host.OnPublish.InvokeAsync(model));
+
+        Assert.True(_scheduleClient.CreateCalled);
+        var landed = new Uri(Services.GetRequiredService<NavigationManager>().Uri);
+        if (fromCalendar)
+        {
+            Assert.Equal("/calendar", landed.AbsolutePath);
+            Assert.Contains("date=2026-10-31", landed.Query);
+            Assert.Contains("created=", landed.Query);
+        }
+        else
+        {
+            Assert.EndsWith("/admin/schedule", landed.AbsolutePath);
+        }
     }
 
     // A session with no platform actor cannot own a personal class: the person is told, not left on a page that did nothing (review of #8193).

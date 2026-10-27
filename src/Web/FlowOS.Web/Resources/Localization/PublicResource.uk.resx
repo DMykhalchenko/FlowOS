@@ -6747,4 +6747,7 @@
   <data name="PractitionerPublic.SocialWrite" xml:space="preserve">
     <value>Написати</value>
   </data>
+  <data name="Calendar.Created.Highlighted" xml:space="preserve">
+    <value>Нове заняття</value>
+  </data>
 </root>

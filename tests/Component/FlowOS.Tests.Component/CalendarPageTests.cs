@@ -44,6 +44,32 @@ public sealed class CalendarPageTests : FlowOSTestContext
         Assert.Single(todayCell.QuerySelectorAll(".fcal-line"));
     }
 
+    // #8849 / D52-C8 — a create form returns to /calendar with the class's date and id: one toast offers it, and a plain visit to the calendar shows none.
+    [Theory]
+    [InlineData(true)]
+    [InlineData(false)]
+    public async Task Calendar_ToastsOnlyWhenAFormHasJustCreatedAClass(bool justCreated)
+    {
+        var today = StudioToday;
+        Services.AddScoped<IActiveFeedStore>(_ => new AggregateOnlyFeedStore(MakeItem("Teacher class", today)));
+        Services.GetRequiredService<NavigationManager>().NavigateTo(
+            justCreated ? CreatedItem.CalendarHref(today, Guid.NewGuid()) : "/calendar");
+
+        var user = new ClaimsPrincipal(new ClaimsIdentity(
+        [
+            new Claim(FlowClaimTypes.PlatformActorId, Guid.NewGuid().ToString()),
+        ], "test"));
+        var authState = Task.FromResult(new AuthenticationState(user));
+
+        var cut = Render<CascadingValue<Task<AuthenticationState>>>(parameters => parameters
+            .Add(p => p.Value, authState)
+            .AddChildContent<CalendarPage>());
+        await cut.WaitForStateAsync(() => cut.FindAll(".fcal-cell--today").Count > 0);
+
+        var toast = Services.GetRequiredService<ShellNotices>().Toast;
+        Assert.Equal(justCreated, toast is not null);
+    }
+
     // #2564 — space authoring belongs to Settings and the host wizard, not the calendar. Regression
     // guard for the retired cal-nav-link to /practitioner/venues: even a Host-facet render (tenant_id
     // claim present) must offer no hall-authoring control.

@@ -3438,4 +3438,10 @@ Submitted: {SubmittedAt}</value>
   <data name="Feed.RowAction.RemindSent" xml:space="preserve">
     <value>Reminder sent</value>
   </data>
+  <data name="Created.Toast" xml:space="preserve">
+    <value>Created</value>
+  </data>
+  <data name="Created.Open" xml:space="preserve">
+    <value>Open</value>
+  </data>
 </root>

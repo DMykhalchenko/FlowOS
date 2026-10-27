@@ -323,9 +323,14 @@ public sealed class CreateVenuelessEventPageTests : FlowOSTestContext
         cut.Find("[name=event-location]").Change("Парк Шевченка, головний вхід");
         cut.Find("form").Submit();
 
-        cut.WaitForAssertion(() => Assert.EndsWith(
-            "/calendar",
-            Services.GetRequiredService<Microsoft.AspNetCore.Components.NavigationManager>().Uri));
+        // #8849 / D52-C8 — it lands on the calendar at the class's date, with the class named so it is highlighted.
+        cut.WaitForAssertion(() =>
+        {
+            var landed = new Uri(Services.GetRequiredService<Microsoft.AspNetCore.Components.NavigationManager>().Uri);
+            Assert.Equal("/calendar", landed.AbsolutePath);
+            Assert.Contains("date=", landed.Query);
+            Assert.Contains("created=", landed.Query);
+        });
     }
 
     [Fact]

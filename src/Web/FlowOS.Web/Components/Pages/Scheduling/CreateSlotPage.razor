@@ -684,6 +684,16 @@ else
     // Where a successful save goes; the save methods only record it so the replaced draft (below) is gone BEFORE the person leaves.
     private string? _afterSave;
 
+    // #8849 / D52-C8 — a calendar entry says where it began (returnUrl=/calendar); after a PUBLISH the person lands there on the date of the class, which is
+    // highlighted and offered by a toast. Any other entry keeps its own destination.
+    private string? ReturnUrl =>
+        QueryHelpers.ParseQuery(new Uri(Navigation.Uri).Query).TryGetValue("returnUrl", out var raw) ? raw.ToString() : null;
+
+    private string AfterCreate(string fallback, DateTimeOffset startUtc, Guid? createdId) =>
+        CreatedItem.IsCalendar(ReturnUrl) || CreatedItem.IsCalendar(fallback)
+            ? CreatedItem.CalendarHref(DateOnly.FromDateTime(StudioTime.ToDisplay(startUtc).Date), createdId)
+            : fallback;
+
     // The reopened draft is saved in place only while it is still the same request: the same studio and the same format (a draft cannot change either, DEC-373 / INV-SCH-011). Any other
     // save makes a new object, and the draft it replaces is removed once that succeeds.
     private bool RevisesResumed(EventWizardModel wizard) =>
@@ -1540,6 +1550,7 @@ else
         try
         {
             var startUtc = StudioTime.FromWallClock(wizard.StartLocal);
+            Guid? createdId = null;
             var endUtc = StudioTime.FromWallClock(wizard.EndLocal);
             var online = wizard.IsOnline;
             var format = online ? ClassFormat.Online : ClassFormat.InPerson;
@@ -1588,17 +1599,17 @@ else
                         return;
                     }
 
-                    await ScheduleClient.CreateVenuelessSeriesAsync(
+                    createdId = (await ScheduleClient.CreateVenuelessSeriesAsync(
                         teacher, wizard.Title.Trim(), startUtc, endUtc, wizard.Seats, frequency, untilUtc, occurrenceCount,
                         discipline, online ? null : wizard.Address.Trim(), geoLocation: null, priceKopecks, description,
-                        CancellationToken.None, format: format, meetingLink: meetingLink, paymentTerms: wizard.TermsForSave());
+                        CancellationToken.None, format: format, meetingLink: meetingLink, paymentTerms: wizard.TermsForSave())).FirstOrDefault()?.Id;
                 }
                 else
                 {
-                    await ScheduleClient.CreateSlotSeriesAsync(
+                    createdId = (await ScheduleClient.CreateSlotSeriesAsync(
                         _tenantId.Value, wizard.Title.Trim(), startUtc, endUtc, wizard.Seats, frequency, untilUtc, occurrenceCount,
                         hallId, discipline, wizard.InstructorId, priceKopecks, description, coverImageUrl: null,
-                        CancellationToken.None, openForBooking: true, createdByActorId: actor, format: format, meetingLink: meetingLink);
+                        CancellationToken.None, openForBooking: true, createdByActorId: actor, format: format, meetingLink: meetingLink)).FirstOrDefault()?.Id;
                 }
             }
             else
@@ -1631,6 +1642,7 @@ else
                                 priceKopecks, description, format, meetingLink, CancellationToken.None, paymentTerms: wizard.TermsForSave());
                             await ScheduleClient.PlaceDraftInLeasedHallAsync(teacher, draftId.Value, new TenantId(rentedStudio), rentedHall, CancellationToken.None);
                             await ScheduleClient.OpenOwnSlotAsync(teacher, draftId.Value, CancellationToken.None);
+                            createdId = draftId;
                         }
                         catch
                         {
@@ -1651,23 +1663,23 @@ else
                     }
                     else
                     {
-                        await ScheduleClient.CreateVenuelessSlotAsync(
+                        createdId = (await ScheduleClient.CreateVenuelessSlotAsync(
                             teacher, wizard.Title.Trim(), startUtc, endUtc, wizard.Seats, discipline,
                             online ? null : wizard.Address.Trim(), geoLocation: null, priceKopecks, description, CancellationToken.None,
-                            eventType: eventType, byInvitation: false, format: format, meetingLink: meetingLink, paymentTerms: wizard.TermsForSave());
+                            eventType: eventType, byInvitation: false, format: format, meetingLink: meetingLink, paymentTerms: wizard.TermsForSave())).Id;
                     }
                 }
                 else
                 {
-                    await ScheduleClient.CreateSlotAsync(
+                    createdId = (await ScheduleClient.CreateSlotAsync(
                         _tenantId.Value, wizard.Title.Trim(), startUtc, endUtc, wizard.Seats, hallId, discipline,
                         wizard.InstructorId, priceKopecks, description, coverImageUrl: null, CancellationToken.None,
                         eventType: eventType, openForBooking: true, createdByActorId: actor, byInvitation: false,
-                        format: format, meetingLink: meetingLink);
+                        format: format, meetingLink: meetingLink)).Id;
                 }
             }
 
-            _afterSave = wizard.IsSelf ? "/calendar" : "/admin/schedule";
+            _afterSave = AfterCreate(wizard.IsSelf ? "/calendar" : "/admin/schedule", startUtc, createdId);
         }
         catch (InvalidOperationException ex)
         {
@@ -2470,12 +2482,12 @@ else
                     untilUtc = StudioTime.EndOfDayExclusive(new DateTime(untilDate.Year, untilDate.Month, untilDate.Day));
                 }
 
-                await ScheduleClient.CreateSlotSeriesAsync(
+                var series = await ScheduleClient.CreateSlotSeriesAsync(
                     _tenantId.Value, _model.Title!.Trim(), start, end, capacity, frequency, untilUtc, occurrenceCount, hallId, discipline, instructorId, priceKopecks, description, coverImageUrl, CancellationToken.None,
                     openForBooking: openForBooking, createdByActorId: createdByActorId,
                     format: IsOnline ? ClassFormat.Online : ClassFormat.InPerson,
                     meetingLink: IsOnline ? _meetingLink!.Trim() : null);
-                Navigation.NavigateTo("/admin/schedule");
+                Navigation.NavigateTo(AfterCreate("/admin/schedule", start, series.FirstOrDefault()?.Id));
                 return;
             }
 
@@ -2493,7 +2505,7 @@ else
             var failed = await BookParticipantsAsync(slot.Id, slot.Capacity, priceKopecks);
             if (failed == 0 && _unsettled.Count == 0)
             {
-                Navigation.NavigateTo("/admin/schedule");
+                Navigation.NavigateTo(AfterCreate("/admin/schedule", start, slot.Id));
                 return;
             }
 
