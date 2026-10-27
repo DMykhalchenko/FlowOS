@@ -36,11 +36,13 @@ public sealed class PaymentClientIdTests
 
     [Fact]
     public void ForCrmClient_EmptyGuid_Throws()
-        => Assert.Throws<InvalidOperationException>(() => PaymentClientId.ForCrmClient(Guid.Empty));
+        => Assert.Equal("payment.client_id_required",
+            Assert.Throws<InvalidOperationException>(() => PaymentClientId.ForCrmClient(Guid.Empty)).Message);
 
     [Fact]
     public void ForPlatformActor_EmptyGuid_Throws()
-        => Assert.Throws<InvalidOperationException>(() => PaymentClientId.ForPlatformActor(new PlatformActorId(Guid.Empty)));
+        => Assert.Equal("payment.client_id_required",
+            Assert.Throws<InvalidOperationException>(() => PaymentClientId.ForPlatformActor(new PlatformActorId(Guid.Empty))).Message);
 
     [Fact]
     public void AsCrmClientId_OnACrmKindValue_ReturnsTheGuid_AndAsPlatformActorId_IsNull()
