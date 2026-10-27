@@ -1,6 +1,6 @@
 # Flow Workspace — the launcher sheet («Меню») — spec
 
-> **Owner 2026-10-22 (P0 «Оболочка»; board `Menu`; flag `Release.Shell.MenuBoard`) — the launcher becomes the screen of the board Menu.** Behind the flag the sheet is full height UNDER the header, with **no scrim**, the dock visible and its «Меню» key staying «Меню», lit (not «Закрити»), and the grid of tiles gives way to the sections **«Моє» · «Мої простори» · «Викладання» · «Інше»**. A person sees only what they have: no empty section, no row without a page.
+> **Owner 2026-10-22 (P0 «Оболочка»; board `MenuOwner` / `DeskMenuOwner`; flag `Release.Shell.MenuBoard`) — the launcher becomes the screen of the board Menu.** Behind the flag the sheet is full height UNDER the header, with **no scrim**, the dock visible and its «Меню» key staying «Меню», lit (not «Закрити»), and the grid of tiles gives way to the sections **«Моє» · «Мої простори» · «Викладання» · «Інше»**. A person sees only what they have: no empty section, no row without a page.
 >
 > | Section | Rows | Where / source |
 > |---|---|---|
@@ -26,7 +26,7 @@
 | **Layout** | shell overlay — no layout of its own; it sits over whatever page is open |
 | **Auth** | auth |
 | **Archetype** | SHELL-tier overlay: a bottom sheet on narrow, a floating window above the dock on wide |
-| **Board** | `canvas/Menu.html`, `canvas/NavPhoneHost.html`, `canvas/NavPhoneStudent.html`, `canvas/DeskMenu.html`, `canvas/NavDesk.html`, `canvas/NavDeskItems.html`, `canvas/Wide.html`, `canvas/NavRules.html`, `canvas/NavProfile.html` — via [`board-index.md`](../../redesign/board-index.md); the old `mockup.html` was removed (#8174) |
+| **Board** | `canvas/MenuOwner.html`, `canvas/NavPhoneHost.html`, `canvas/NavPhoneStudent.html`, `canvas/DeskMenuOwner.html`, `canvas/NavDesk.html`, `canvas/NavDeskItems.html`, `canvas/Wide.html`, `canvas/NavRules.html`, `canvas/NavProfile.html` — via [`board-index.md`](../../redesign/board-index.md); the old `mockup.html` was removed (#8174) |
 | **Эталон** | TRC-IA-NAV-001 (destination naming) |
 | **Status** | shipped (#5335); layout revised (#5387); Student upcoming widget (#5605); grouped + count badges (#6138); header pairing + topmost hairline corrected (#6189); Student: one upcoming row per teacher, no heading, tiles as one sequence (#6351); **page → sheet, route removed (#6368)** |
 
