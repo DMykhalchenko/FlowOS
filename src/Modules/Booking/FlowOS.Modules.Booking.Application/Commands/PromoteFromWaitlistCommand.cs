@@ -14,7 +14,10 @@ public sealed record PromoteFromWaitlistCommand(
     TenantId TenantId, SlotId SlotId, int SlotCapacity, DateTimeOffset SlotStartUtc, BookingId CancelledBookingId,
     WaitlistEntryId? ExcludeEntryId = null);
 
-// Walks the queue in position order, skipping entries whose membership is expired/frozen.
+// Walks the queue in position order, skipping entries whose membership is expired/frozen and clients who
+// already hold an active booking for the slot (#8667): a promotion holds no seat, so a queued client can have
+// booked directly, and offering them the seat would pass over the next person only for the accept to end in
+// `booking.duplicate_active_booking`.
 // Returns the promoted entry dto, or null when the queue is empty or all entries were skipped.
 public sealed class PromoteFromWaitlistHandler
 {
@@ -70,6 +73,13 @@ public sealed class PromoteFromWaitlistHandler
         foreach (var entry in queue)
         {
             if (command.ExcludeEntryId is { } excluded && entry.Id == excluded)
+                continue;
+
+            var alreadyBooked = await _bookings
+                .HasActiveBookingForSlotAsync(command.TenantId, entry.ClientId, command.SlotId, cancellationToken)
+                .ConfigureAwait(false);
+
+            if (alreadyBooked)
                 continue;
 
             var membershipValid = _membershipValidation is null

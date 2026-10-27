@@ -896,6 +896,8 @@ builder.Services.AddScoped<IOutboxEventHandler, FlowOS.Web.Booking.ReleaseSeatOn
 builder.Services.AddScoped<IOutboxEventHandler, FlowOS.Web.Booking.CancelBookingsOnClassCancelledHandler>();
 // #8668 — and its queue closes, so the expiry sweep never re-offers a seat of a class that will not happen.
 builder.Services.AddScoped<IOutboxEventHandler, FlowOS.Web.Booking.CloseWaitlistOnClassCancelledHandler>();
+// #8667 — a client who books a slot directly leaves its queue, so the next seat is not offered to someone who holds one.
+builder.Services.AddScoped<IOutboxEventHandler, FlowOS.Web.Booking.CloseWaitlistEntryOnBookingConfirmedHandler>();
 // #7369 (DEC-233) — a participant who opened an online class through FlowOS has self-attested their presence.
 builder.Services.AddScoped<IOutboxEventHandler, FlowOS.Web.Attendance.SelfAttestOnOnlineJoinedHandler>();
 // #3832 — the timeout was only one of the ways an attempt ends with no money. A REFUSED card raised its own
