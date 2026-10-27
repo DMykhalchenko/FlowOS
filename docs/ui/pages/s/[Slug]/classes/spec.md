@@ -1,6 +1,6 @@
 # Studio public classes (`/s/{Slug}/classes`) — page spec
 
-Board: `canvas/SpaceSched.html`, `canvas/DeskSpacePublic.html` — via `docs/ui/redesign/board-index.md`; the old `mockup.html` was removed (#8174).
+Board: `canvas/SpaceClasses.html`, `canvas/SpaceClassesFilter.html` (phone), `canvas/DeskSpaceClasses.html`, `canvas/DeskSpaceClassesMonth.html` (desktop), `canvas/SpaceSched.html` (the row) — via `docs/ui/redesign/board-index.md`; the old `mockup.html` was removed (#8174).
 
 | field | value |
 |---|---|
