@@ -15,7 +15,8 @@ namespace FlowOS.Tests.Integration.Migrations;
 [Collection(MigrationsPostgresCollection.Name)]
 public sealed class ScheduleSlotNoOverlapTests(SharedPostgresContainer postgres) : IAsyncLifetime
 {
-    private static readonly DateTimeOffset Start = new(DateTimeOffset.UtcNow.UtcDateTime.Date.AddDays(10).AddHours(10), TimeSpan.Zero);
+    // Fixed instants, not the wall clock: a slot only has to start after "now", and 2099 always does.
+    private static readonly DateTimeOffset Start = new(2099, 1, 5, 10, 0, 0, TimeSpan.Zero);
 
     private string _connectionString = "";
 
@@ -125,7 +126,7 @@ public sealed class ScheduleSlotNoOverlapTests(SharedPostgresContainer postgres)
         {
             var repository = new ScheduleSlotRepository(ctx);
             var loaded = await ctx.ScheduleSlots.SingleAsync(s => s.Id == first.Id);
-            loaded.Cancel("test", DateTimeOffset.UtcNow);
+            loaded.Cancel("test", Start.AddDays(-30));
             await repository.SaveChangesAsync(CancellationToken.None);
         }
 
