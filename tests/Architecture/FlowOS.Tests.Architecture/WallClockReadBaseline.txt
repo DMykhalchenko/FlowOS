@@ -411,7 +411,7 @@ tests/Component/FlowOS.Tests.Component/IntegrationsOperabilityPageTests.cs	4
 tests/Component/FlowOS.Tests.Component/JoinOnlineActionItemTests.cs	1
 tests/Component/FlowOS.Tests.Component/JoinOnlineHostItemSweeperTests.cs	1
 tests/Component/FlowOS.Tests.Component/JoinWaitlistSheetTests.cs	2
-tests/Component/FlowOS.Tests.Component/LauncherSheetTests.cs	3
+tests/Component/FlowOS.Tests.Component/LauncherSheetTests.cs	1
 tests/Component/FlowOS.Tests.Component/LearningPathDetailTests.cs	2
 tests/Component/FlowOS.Tests.Component/LearningPathFeedRowTests.cs	1
 tests/Component/FlowOS.Tests.Component/LearningPathStepContentTests.cs	1

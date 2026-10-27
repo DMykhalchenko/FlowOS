@@ -6,7 +6,6 @@
 @using System.Globalization
 @using Microsoft.AspNetCore.Identity
 @inject IServiceScopeFactory Scopes
-@inject IJSRuntime JS
 @inject NavigationManager Nav
 @inject FlowOS.BuildingBlocks.Application.Releases.IReleaseFlagGate ReleaseGate
 
@@ -104,8 +103,8 @@
     private string _channels = string.Empty;
     private int _newCount;
 
-    // D52-N12 (#8861): on a desktop (the rail, from 1024 px) there is no account page — the person is the right part of the «Меню» panel, so an old link or bookmark to /me/account lands on the feed with that panel
-    // raised and the person lit. The phone keeps this page until its own sheet (layer 3). Only while both release flags are on, so a dark panel never strands anyone here.
+    // D52-N12 (#8861): with the «Меню» panel on there is no account page — the person is the right part of the panel (a sheet on a phone), so an old link or bookmark to /me/account lands on the feed
+    // with that part raised. Only while both release flags are on, so a dark panel never strands anyone here.
     protected override async Task OnAfterRenderAsync(bool firstRender)
     {
         if (!firstRender
@@ -113,15 +112,7 @@
             || !ReleaseGate.IsEnabled(FlowOS.BuildingBlocks.Application.Releases.ReleaseFlags.ShellMenuBoard))
             return;
 
-        try
-        {
-            if (!await JS.InvokeAsync<bool>("flowosIsNarrow"))
-                Nav.NavigateTo($"{FacetRoutes.Feed}?menu=me", replace: true);
-        }
-        catch (Exception ex) when (ex is JSException or JSDisconnectedException or OperationCanceledException)
-        {
-            // No viewport answer: the page simply stays, which is the phone's behaviour.
-        }
+        Nav.NavigateTo($"{FacetRoutes.Feed}?menu=me", replace: true);
     }
 
     // The reads this page makes. They take their own scope: the circuit's DbContext is shared by every component on screen (AGENTS.md → Architecture Rules).
