@@ -20,6 +20,16 @@ namespace FlowOS.Modules.Attendance.Application.Queries;
 public readonly record struct SealedPresence(Guid AttendanceId, TrustSubjectRef Subject, Guid? MembershipId = null);
 
 /// <summary>
+/// #8656 — one draw that did not happen. <paramref name="ReasonCode"/> is the dot-namespaced domain error the draw threw
+/// (<c>membership.expired</c>, ...) or <see cref="Unknown"/> when it threw anything else; the seal handlers record each on the
+/// sealed occurrence so the studio is told, instead of the failure living in one log line.
+/// </summary>
+public readonly record struct FailedVisitDraw(Guid AttendanceId, Guid MembershipId, string ReasonCode, DateTimeOffset FailedAt)
+{
+    public const string Unknown = "attendance.visit_draw_failed";
+}
+
+/// <summary>
 /// Draws a visit from the membership that admitted each person present, at the moment the occurrence
 /// seals (#3120, owner ruling 2026-07-20: «визит списывается при закрытии»).
 ///
@@ -74,7 +84,10 @@ public interface ISealedVisitConsumptionPort
     /// event handler on purpose (the seal handlers must know a visit was spent synchronously); the
     /// remaining hardening is a retry, so until then this is a known manual-repair path and says so out loud.</para>
     /// </summary>
-    Task ConsumeAsync(
+    ///
+    /// <para>#8656 — returns the draws that FAILED, so the caller can make each visible to the studio. A visit already drawn
+    /// (the unique-index duplicate) is not a failure and is not returned.</para>
+    Task<IReadOnlyList<FailedVisitDraw>> ConsumeAsync(
         TenantId tenantId,
         Guid slotId,
         DateTimeOffset classEndedAt,

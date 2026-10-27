@@ -1,4 +1,5 @@
 // SPDX-License-Identifier: Apache-2.0
+using FlowOS.BuildingBlocks.Application.Errors;
 using FlowOS.BuildingBlocks.Domain.Platform;
 using FlowOS.BuildingBlocks.Domain.Tenancy;
 using FlowOS.BuildingBlocks.Infrastructure.Persistence;
@@ -38,6 +39,7 @@ internal sealed class SealedVisitConsumptionAdapter : ISealedVisitConsumptionPor
 {
     private readonly IServiceScopeFactory _scopeFactory;
     private readonly ILogger<SealedVisitConsumptionAdapter> _logger;
+    private readonly TimeProvider _time;
 
     // Each operation runs in a FRESH child scope (ADR-0014 / #2453). A host sealing a class does it from
     // a Blazor circuit, and one circuit is one DI scope — so constructor-injecting these would share the
@@ -45,13 +47,15 @@ internal sealed class SealedVisitConsumptionAdapter : ISealedVisitConsumptionPor
     // failure is an InvalidOperationException mid-seal, on the path that spends money.
     public SealedVisitConsumptionAdapter(
         IServiceScopeFactory scopeFactory,
-        ILogger<SealedVisitConsumptionAdapter> logger)
+        ILogger<SealedVisitConsumptionAdapter> logger,
+        TimeProvider time)
     {
         _scopeFactory = scopeFactory;
         _logger = logger;
+        _time = time;
     }
 
-    public async Task ConsumeAsync(
+    public async Task<IReadOnlyList<FailedVisitDraw>> ConsumeAsync(
         TenantId tenantId,
         Guid slotId,
         DateTimeOffset classEndedAt,
@@ -59,7 +63,9 @@ internal sealed class SealedVisitConsumptionAdapter : ISealedVisitConsumptionPor
         CancellationToken cancellationToken)
     {
         if (present.Count == 0)
-            return;
+            return [];
+
+        var failed = new List<FailedVisitDraw>();
 
         await using var scope = _scopeFactory.CreateAsyncScope();
         var sp = scope.ServiceProvider;
@@ -194,7 +200,15 @@ internal sealed class SealedVisitConsumptionAdapter : ISealedVisitConsumptionPor
                     + "for attendance {AttendanceId} (booking {BookingId}). Nothing will retry this — the seal is "
                     + "already durable and no path re-visits a sealed occurrence. Manual repair required.",
                     slotId, membershipId, attendanceId, bookingId);
+
+                // #8656 — also a durable fact the studio is told about: the caller records it on the sealed occurrence.
+                failed.Add(new FailedVisitDraw(attendanceId, membershipId, ReasonOf(ex), _time.GetUtcNow()));
             }
         }
+
+        return failed;
     }
+
+    private static string ReasonOf(Exception ex)
+        => ex is InvalidOperationException && DomainErrorLocalizer.IsDomainErrorCode(ex.Message) ? ex.Message : FailedVisitDraw.Unknown;
 }

@@ -1233,6 +1233,12 @@
   <data name="Email.payment.host_refund_owed.Body.Templated" xml:space="preserve">
     <value>A payment of {Price} from {Name} is owed back to them. See the details in FlowOS.</value>
   </data>
+  <data name="Email.attendance.host_visit_not_drawn.Subject" xml:space="preserve">
+    <value>A membership visit was not drawn</value>
+  </data>
+  <data name="Email.attendance.host_visit_not_drawn.Body" xml:space="preserve">
+    <value>A student was present at a class in your studio, but their visit could not be drawn from their membership when the class closed. Nothing will retry it — check the membership in FlowOS.</value>
+  </data>
   <data name="Email.payment.client_checkout_abandoned.Subject" xml:space="preserve">
     <value>Your payment wasn't completed</value>
   </data>

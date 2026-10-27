@@ -778,7 +778,7 @@ This is a source of truth for:
 - Rule: Expired membership cannot be used for booking/visit consumption.
 - Severity: Critical
 - Error Code: `membership.expired`
-- Notes: #8656 (AUD-MEMB-005) — «expired» is judged against the studio day the CLASS was held, never the day the draw runs. The seal draws each visit (`SealedVisitConsumptionAdapter` → `MembershipConsumeAdapter`) and the timeout seal runs 25 hours after the class ends, so `IMembershipConsumePort` carries the occurrence's `ExpectedEndAt` and the adapter turns it into `ConsumeVisitCommand.StudioToday`. A class held on the last valid day is charged; one held the day after is still refused. A draw the unique index refuses as a duplicate (AUD-MEMB-008) means the visit was already taken and is logged as such, not as a failed draw.
+- Notes: #8656 (AUD-MEMB-005) — «expired» is judged against the studio day the CLASS was held, never the day the draw runs. The seal draws each visit (`SealedVisitConsumptionAdapter` → `MembershipConsumeAdapter`) and the timeout seal runs 25 hours after the class ends, so `IMembershipConsumePort` carries the occurrence's `ExpectedEndAt` and the adapter turns it into `ConsumeVisitCommand.StudioToday`. A class held on the last valid day is charged; one held the day after is still refused. A draw the unique index refuses as a duplicate (AUD-MEMB-008) means the visit was already taken and is logged as such, not as a failed draw. A draw that DID fail is handed back by `ISealedVisitConsumptionPort` and recorded by both seal handlers on the sealed occurrence as `VisitDrawFailed`, which the studio's host is told of by email (`attendance.host_visit_not_drawn`) — no longer one log line.
 
 ### INV-MEM-002
 - Context: Memberships
