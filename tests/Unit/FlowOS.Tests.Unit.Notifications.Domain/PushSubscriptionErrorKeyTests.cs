@@ -41,7 +41,12 @@ public sealed class PushSubscriptionErrorKeyTests
     [InlineData("device")]
     public void Register_WithAFieldExactlyAtItsLimit_IsAccepted(string field)
     {
-        var subscription = RegisterWith(field, new string('x', LimitOf(field)));
+        // The endpoint must also pass PushEndpointPolicy, so it is a real https URL padded out to the limit.
+        const string prefix = "https://push.example/";
+        var value = field == "endpoint"
+            ? prefix + new string('x', PushSubscription.EndpointMaxLength - prefix.Length)
+            : new string('x', LimitOf(field));
+        var subscription = RegisterWith(field, value);
 
         Assert.NotNull(subscription);
     }
