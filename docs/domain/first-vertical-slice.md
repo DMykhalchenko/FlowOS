@@ -380,7 +380,8 @@ Events in this slice with their producing context and primary consumers.
 |---|---|---|
 | `VisitConsumed` | Memberships | Notifications, Analytics |
 | `MembershipActivated` | Memberships | Booking, Notifications |
-| `MembershipExpired` | Memberships | Booking, Notifications |
+| `MembershipSuspended` | Memberships | Booking, Notifications |
+| `MembershipResumed` | Memberships | Booking, Notifications |
 
 ### Notifications
 
@@ -520,7 +521,6 @@ All error codes are stable, non-localized strings. Domain and application layers
 | `membership.frozen` | Membership is in frozen state. |
 | `membership.visits_exhausted` | No remaining visits on membership. |
 | `membership.not_found` | No active membership resolvable for client. |
-| `membership.invalid_state_transition` | Membership state machine transition not allowed. |
 
 ### Notifications
 
@@ -678,4 +678,4 @@ The following open issues are the planned implementation areas that this documen
 **Invariants covered:**
 INV-TEN-001, INV-TEN-002, INV-TEN-003, INV-CRM-002, INV-SCH-001, INV-SCH-002, INV-BKG-001, INV-BKG-002, INV-BKG-003, INV-BKG-004, INV-ATT-001, INV-ATT-002, INV-MEM-001, INV-MEM-002, INV-MEM-003, INV-NTF-001, INV-NTF-002, INV-X-001, INV-X-002, INV-X-003, INV-X-004
 
-**Events documented:** TenantCreated, TenantActivated, TenantSettingsConfigured, ClientCreated, ScheduleCreated, BookingOpened, ClassCancelled, BookingCreated, BookingConfirmed, BookingCancelled, WaitlistEntryCreated, WaitlistPromoted, AttendanceMarked, NoShowRecorded, AttendanceRemoved, VisitConsumed, MembershipActivated, MembershipExpired, NotificationRequested, NotificationSent, NotificationFailed
+**Events documented:** TenantCreated, TenantActivated, TenantSettingsConfigured, ClientCreated, ScheduleCreated, BookingOpened, ClassCancelled, BookingCreated, BookingConfirmed, BookingCancelled, WaitlistEntryCreated, WaitlistPromoted, BookingCompleted, AttendanceMarked, NoShowRecorded, AttendanceRemoved, VisitConsumed, MembershipActivated, MembershipSuspended, MembershipResumed, NotificationRequested, NotificationSent, NotificationFailed

@@ -120,7 +120,6 @@ Activate membership only after valid financial/operational preconditions.
 
 ### Typical Error Codes
 - `payment.not_confirmed`
-- `membership.invalid_state_transition`
 
 ---
 

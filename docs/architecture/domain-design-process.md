@@ -257,7 +257,7 @@ AttendanceMarked
 PaymentSucceeded
 PaymentFailed
 MembershipActivated
-MembershipExpired
+MembershipSuspended
 RewardGranted
 AchievementUnlocked
 OrderCreated
