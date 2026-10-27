@@ -2,6 +2,15 @@
 
 Board: `canvas/SpaceClasses.html`, `canvas/SpaceClassesFilter.html` (phone), `canvas/DeskSpaceClasses.html`, `canvas/DeskSpaceClassesMonth.html` (desktop), `canvas/SpaceSched.html` (the row) — via `docs/ui/redesign/board-index.md`; the old `mockup.html` was removed (#8174).
 
+> **#8390, 3/3 (boards `SpaceClasses`, `SpaceClassesFilter`, `DeskSpaceClasses`, `DeskSpaceClassesMonth`, ratified with #8793) — the page is the shared frame `PublicDeskFrame`
+> at every width** (`AlsoPhone`): the studio's mark, eyebrow, name (the way back to `/s/{Slug}`) and «Поділитися» are the frame's head; below 48rem it is
+> the phone page (no photo), from 48rem the two columns of `/s`. Under the head: «Найближчі заняття» and the address, then the links (route · Google
+> Maps · calendar), the first-class chip, the filters and, from 768px, the view switch on one hairline. **The map is under the days**, not above the
+> filters. **The week slot is time, title and the seats as text** with a 3px bar in the capacity tone — no price, fill dots or button; the slot itself
+> leads to the book route. **The month's cells are flat**: the number, one 4px bar per class, «ще N» after the third; the chosen day's number is an
+> ink disc and its rows are the wide `PublicClassRow`. The first-class chip sits beside the period in the week and the month. Every section below
+> that draws the old header, the filter pills, the framed week cell with its price or the bordered month cell is superseded by these boards.
+
 | field | value |
 |---|---|
 | **Route** | `/s/{Slug}/classes` |

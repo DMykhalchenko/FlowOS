@@ -81,7 +81,7 @@ public sealed class CloseWaitlistForCancelledSlotHandlerTests
     public async Task ARedelivery_FindsNothingLive_AndSavesNothing()
     {
         var removed = Entry(Slot, position: 1);
-        removed.Remove("left");
+        removed.Remove("left", Now);
         var repo = new FakeWaitlist([removed]);
 
         var closed = await new CloseWaitlistForCancelledSlotHandler(repo)

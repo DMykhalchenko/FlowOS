@@ -53,10 +53,11 @@ public sealed class CreateWalkInBookingHandler
             var confirmedCount = await _repository.CountConfirmedForSlotAsync(
                 command.TenantId, command.SlotId, ct).ConfigureAwait(false);
 
+            var now = _clock.GetUtcNow();
             var booking = BookingAggregate.CreateForWalkIn(
                 command.TenantId, command.ClientId, command.SlotId, command.TenantSuspended,
-                command.BookerIsSlotInstructor, command.SlotStatusIsBookingOpen, _clock.GetUtcNow(), command.MembershipId);
-            booking.Confirm(command.SlotCapacity - confirmedCount, duplicateActive);
+                command.BookerIsSlotInstructor, command.SlotStatusIsBookingOpen, now, command.MembershipId);
+            booking.Confirm(command.SlotCapacity - confirmedCount, duplicateActive, now);
 
             await _repository.AddAsync(booking, ct).ConfigureAwait(false);
             await _repository.SaveChangesAsync(ct).ConfigureAwait(false);

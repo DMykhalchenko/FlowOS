@@ -2165,7 +2165,7 @@ public sealed class FlowCalendarTests : FlowOSTestContext
 
         await cut.WaitForStateAsync(() => cut.FindAll(".fc-card").Count > 0);
 
-        await cut.Find(".fc-open").ClickAsync(new());
+        await cut.Find(".fc-card--clickable").ClickAsync(new());
 
         Assert.NotNull(selected);
         Assert.Equal("Yoga", selected!.Title);
@@ -2214,7 +2214,7 @@ public sealed class FlowCalendarTests : FlowOSTestContext
         var cut = RenderWeek([MakeItem("Yoga", today)]);
 
         await cut.WaitForStateAsync(() => cut.FindAll(".fc-card").Count > 0);
-        await cut.Find(".fc-open").ClickAsync(new());
+        await cut.Find(".fc-card--clickable").ClickAsync(new());
 
         cut.WaitForAssertion(() =>
         {

@@ -110,7 +110,7 @@ public sealed class JoinWaitlistHandlerTests
         var booking = BookingAggregate.Create(
             Tenant, holder, Slot, tenantSuspended: false, bookerIsSlotInstructor: false, slotStatusIsBookingOpen: true,
             slotStartUtc: start, nowUtc: start.AddDays(-1));
-        booking.Confirm(remainingCapacity: 1, duplicateActiveBooking: false);
+        booking.Confirm(remainingCapacity: 1, duplicateActiveBooking: false, new DateTimeOffset(2026, 1, 12, 9, 0, 0, TimeSpan.Zero));
         await bookings.AddAsync(booking, CancellationToken.None);
         var handler = new JoinWaitlistHandler(new FakeJoinWaitlist(), bookings);
 
@@ -131,7 +131,7 @@ public sealed class JoinWaitlistHandlerTests
                 Tenant, new ClientId(Guid.NewGuid()), Slot,
                 tenantSuspended: false, bookerIsSlotInstructor: false, slotStatusIsBookingOpen: true,
                 slotStartUtc: DateTimeOffset.UtcNow.AddHours(1), nowUtc: DateTimeOffset.UtcNow);
-            booking.Confirm(remainingCapacity: confirmedForSlot, duplicateActiveBooking: false);
+            booking.Confirm(remainingCapacity: confirmedForSlot, duplicateActiveBooking: false, new DateTimeOffset(2026, 1, 12, 9, 0, 0, TimeSpan.Zero));
             bookings.AddAsync(booking, CancellationToken.None).GetAwaiter().GetResult();
         }
 

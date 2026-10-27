@@ -40,7 +40,7 @@ public sealed class TrustReflectionRentedBookingTests
         var booking = BookingAggregate.CreateForActorOnTenantSlot(
             student, Hall, new BookingSlotId(slot), slotOwnerIsPractitioner: true, bookerIsSlotInstructor: false,
             slotStatusIsBookingOpen: true, slotStartUtc: Now.AddHours(1), nowUtc: Now);
-        booking.Confirm(remainingCapacity: 5, duplicateActiveBooking: false);
+        booking.Confirm(remainingCapacity: 5, duplicateActiveBooking: false, Now);
         return booking;
     }
 

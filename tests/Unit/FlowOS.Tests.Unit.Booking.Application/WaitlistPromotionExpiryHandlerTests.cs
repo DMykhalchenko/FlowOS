@@ -17,12 +17,13 @@ public sealed class WaitlistPromotionExpiryHandlerTests
 {
     private static readonly TenantId Tenant = new(Guid.NewGuid());
     private static readonly SlotId Slot = new(Guid.NewGuid());
+    private static readonly DateTimeOffset Now = new DateTimeOffset(2026, 1, 12, 9, 0, 0, TimeSpan.Zero);
     private static readonly BookingId FreedSeat = new(Guid.NewGuid());
     [Fact]
     public async Task Expiring_ReturnsTheFreedSeat_AndReleasesItsKey()
     {
         var lapsed = Entry(position: 1);
-        lapsed.TryPromote(membershipValid: true, FreedSeat, DateTimeOffset.UtcNow.AddDays(1));
+        lapsed.TryPromote(membershipValid: true, FreedSeat, Now.AddDays(1), Now);
 
         var repo = new FakeWaitlist([lapsed]);
         var handler = new ExpireWaitlistPromotionsHandler(repo);
@@ -42,7 +43,7 @@ public sealed class WaitlistPromotionExpiryHandlerTests
     public async Task ALiveOffer_IsNotExpired()
     {
         var live = Entry(position: 1);
-        live.TryPromote(membershipValid: true, FreedSeat, DateTimeOffset.UtcNow.AddDays(1));
+        live.TryPromote(membershipValid: true, FreedSeat, Now.AddDays(1), Now);
 
         var handler = new ExpireWaitlistPromotionsHandler(new FakeWaitlist([live]));
 
@@ -60,16 +61,16 @@ public sealed class WaitlistPromotionExpiryHandlerTests
     public async Task TheFreedSeat_GoesToTheNextPerson_NotBackToTheOneWhoLetItLapse()
     {
         var lapsed = Entry(position: 1);
-        lapsed.TryPromote(membershipValid: true, FreedSeat, DateTimeOffset.UtcNow.AddDays(1));
+        lapsed.TryPromote(membershipValid: true, FreedSeat, Now.AddDays(1), Now);
         lapsed.ExpirePromotion(lapsed.PromotionExpiresAtUtc!.Value);   // back in the queue, position 1
 
         var next = Entry(position: 2);
 
         var repo = new FakeWaitlist([lapsed, next]);
-        var promote = new PromoteFromWaitlistHandler(repo, new FakeBookingRepository());
+        var promote = new PromoteFromWaitlistHandler(repo, new FakeBookingRepository(), clock: new FixedClock(Now));
 
         var result = await promote.HandleAsync(
-            new PromoteFromWaitlistCommand(Tenant, Slot, SlotCapacity: 1, DateTimeOffset.UtcNow.AddDays(1), FreedSeat, ExcludeEntryId: lapsed.Id),
+            new PromoteFromWaitlistCommand(Tenant, Slot, SlotCapacity: 1, Now.AddDays(1), FreedSeat, ExcludeEntryId: lapsed.Id),
             CancellationToken.None);
 
         Assert.NotNull(result);
@@ -84,10 +85,10 @@ public sealed class WaitlistPromotionExpiryHandlerTests
     {
         var waiting = Entry(position: 1);
         var repo = new FakeWaitlist([waiting]);
-        var promote = new PromoteFromWaitlistHandler(repo, new FakeBookingRepository());
+        var promote = new PromoteFromWaitlistHandler(repo, new FakeBookingRepository(), clock: new FixedClock(Now));
 
         var result = await promote.HandleAsync(
-            new PromoteFromWaitlistCommand(Tenant, Slot, SlotCapacity: 1, DateTimeOffset.UtcNow.AddMinutes(-5), FreedSeat),
+            new PromoteFromWaitlistCommand(Tenant, Slot, SlotCapacity: 1, Now.AddMinutes(-5), FreedSeat),
             CancellationToken.None);
 
         Assert.Null(result);
@@ -102,8 +103,8 @@ public sealed class WaitlistPromotionExpiryHandlerTests
     {
         var waiting = Entry(position: 1);
         var repo = new FakeWaitlist([waiting]);
-        var promote = new PromoteFromWaitlistHandler(repo, new FakeBookingRepository());
-        var before = DateTimeOffset.UtcNow;
+        var promote = new PromoteFromWaitlistHandler(repo, new FakeBookingRepository(), clock: new FixedClock(Now));
+        var before = Now;
 
         await promote.HandleAsync(
             new PromoteFromWaitlistCommand(Tenant, Slot, SlotCapacity: 1, before.AddMinutes(40), FreedSeat),
@@ -118,11 +119,11 @@ public sealed class WaitlistPromotionExpiryHandlerTests
     public async Task Accepting_SavesTheEntryAsAccepted()
     {
         var entry = Entry(position: 1);
-        entry.TryPromote(membershipValid: true, FreedSeat, DateTimeOffset.UtcNow.AddDays(1));
+        entry.TryPromote(membershipValid: true, FreedSeat, Now.AddDays(1), Now);
         var repo = new FakeWaitlist([entry]);
 
         await new AcceptWaitlistPromotionHandler(repo).HandleAsync(
-            new AcceptWaitlistPromotionCommand(Tenant, entry.Id, DateTimeOffset.UtcNow), CancellationToken.None);
+            new AcceptWaitlistPromotionCommand(Tenant, entry.Id, Now), CancellationToken.None);
 
         Assert.Equal(WaitlistStatus.Accepted, entry.Status);
         Assert.True(repo.Saved);
@@ -132,11 +133,11 @@ public sealed class WaitlistPromotionExpiryHandlerTests
     public async Task Declining_ReturnsTheFreedSeat_AndReleasesItsKeyBeforeSaving()
     {
         var entry = Entry(position: 1);
-        entry.TryPromote(membershipValid: true, FreedSeat, DateTimeOffset.UtcNow.AddDays(1));
+        entry.TryPromote(membershipValid: true, FreedSeat, Now.AddDays(1), Now);
         var repo = new FakeWaitlist([entry]);
 
         var seat = await new DeclineWaitlistPromotionHandler(repo).HandleAsync(
-            new DeclineWaitlistPromotionCommand(Tenant, entry.Id, DateTimeOffset.UtcNow), CancellationToken.None);
+            new DeclineWaitlistPromotionCommand(Tenant, entry.Id, Now), CancellationToken.None);
 
         Assert.Equal(FreedSeat, seat.CancelledBookingId);
         Assert.Equal(entry.Id, seat.LapsedEntryId);
@@ -152,7 +153,7 @@ public sealed class WaitlistPromotionExpiryHandlerTests
 
         var ex = await Assert.ThrowsAsync<InvalidOperationException>(() =>
             new AcceptWaitlistPromotionHandler(repo).HandleAsync(
-                new AcceptWaitlistPromotionCommand(Tenant, WaitlistEntryId.New(), DateTimeOffset.UtcNow), CancellationToken.None));
+                new AcceptWaitlistPromotionCommand(Tenant, WaitlistEntryId.New(), Now), CancellationToken.None));
 
         Assert.Equal("booking.waitlist_entry_not_found", ex.Message);
         Assert.False(repo.Saved);
@@ -160,7 +161,7 @@ public sealed class WaitlistPromotionExpiryHandlerTests
 
     private static WaitlistEntry Entry(int position) => WaitlistEntry.Join(
         Tenant, new ClientId(Guid.NewGuid()), Slot,
-        bookerIsSlotInstructor: false, slotAtCapacity: true, duplicateWaitlistEntry: false, slotStatusIsBookingOpen: true, nextPosition: position, slotStartUtc: DateTimeOffset.UtcNow.AddHours(1), nowUtc: DateTimeOffset.UtcNow, bookerHasActiveBooking: false);
+        bookerIsSlotInstructor: false, slotAtCapacity: true, duplicateWaitlistEntry: false, slotStatusIsBookingOpen: true, nextPosition: position, slotStartUtc: Now.AddHours(1), nowUtc: Now, bookerHasActiveBooking: false);
 
     private sealed class FakeWaitlist : IWaitlistRepository
     {
@@ -214,5 +215,10 @@ public sealed class WaitlistPromotionExpiryHandlerTests
             => throw new NotSupportedException();
 
         public Task AddAsync(WaitlistEntry entry, CancellationToken ct) => throw new NotSupportedException();
+    }
+
+    private sealed class FixedClock(DateTimeOffset now) : TimeProvider
+    {
+        public override DateTimeOffset GetUtcNow() => now;
     }
 }

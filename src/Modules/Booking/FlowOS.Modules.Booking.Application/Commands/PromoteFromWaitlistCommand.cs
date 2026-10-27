@@ -21,15 +21,18 @@ public sealed class PromoteFromWaitlistHandler
     private readonly IWaitlistRepository _waitlist;
     private readonly IBookingRepository _bookings;
     private readonly IMembershipValidationPort? _membershipValidation;
+    private readonly TimeProvider _clock;
 
     public PromoteFromWaitlistHandler(
         IWaitlistRepository waitlist,
         IBookingRepository bookings,
-        IMembershipValidationPort? membershipValidation = null)
+        IMembershipValidationPort? membershipValidation = null,
+        TimeProvider? clock = null)
     {
         _waitlist = waitlist;
         _bookings = bookings;
         _membershipValidation = membershipValidation;
+        _clock = clock ?? TimeProvider.System;
     }
 
     public async Task<WaitlistDto?> HandleAsync(PromoteFromWaitlistCommand command, CancellationToken cancellationToken)
@@ -42,7 +45,8 @@ public sealed class PromoteFromWaitlistHandler
         // The capacity count cannot carry this guard, and neither can TryPromote's Queued-check: that
         // one stops the SAME entry being promoted twice and says nothing about the next one.
         // The window floats with the start (#7676); a class that has begun has no seat to offer.
-        if (command.SlotStartUtc <= DateTimeOffset.UtcNow)
+        var now = _clock.GetUtcNow();
+        if (command.SlotStartUtc <= now)
             return null;
 
         var alreadyAnswered = await _waitlist
@@ -72,7 +76,7 @@ public sealed class PromoteFromWaitlistHandler
                 || await _membershipValidation.IsEligibleForPromotionAsync(command.TenantId, entry.ClientId.Value, cancellationToken)
                     .ConfigureAwait(false);
 
-            if (entry.TryPromote(membershipValid, command.CancelledBookingId, command.SlotStartUtc))
+            if (entry.TryPromote(membershipValid, command.CancelledBookingId, command.SlotStartUtc, now))
             {
                 // The pre-check above can be overtaken by a concurrent drain of the same cancellation,
                 // so the DATABASE has the last word: the unique index refuses the second promotion for

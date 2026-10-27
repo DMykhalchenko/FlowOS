@@ -199,7 +199,7 @@ public sealed class MembershipTests
 
         var ex = Assert.Throws<InvalidOperationException>(() =>
             m.TryConsumeVisit(Guid.NewGuid(), Guid.NewGuid(), Today, Now));
-        Assert.Equal("membership.inactive", ex.Message);
+        Assert.Equal("membership.frozen", ex.Message);
     }
 
     // ── Unlimited ────────────────────────────────────────────────────────
@@ -249,7 +249,7 @@ public sealed class MembershipTests
 
         var ex = Assert.Throws<InvalidOperationException>(() =>
             m.TryConsumeVisit(Guid.NewGuid(), Guid.NewGuid(), Today, Now));
-        Assert.Equal("membership.inactive", ex.Message);
+        Assert.Equal("membership.frozen", ex.Message);
     }
 
     [Fact]
@@ -300,7 +300,7 @@ public sealed class MembershipTests
     // Fixed instants throughout (TIME-003): the window is 2026-01-01 … 2026-02-01 and every clock is passed in.
 
     private const string Expired = "membership.expired";
-    private const string Inactive = "membership.inactive";
+    private const string Frozen = "membership.frozen";
     private static readonly DateTimeOffset ResumedAt = new(2026, 1, 20, 9, 30, 0, TimeSpan.Zero);
     private static readonly DateOnly InWindow = new(2026, 1, 15);
     private static readonly DateOnly AfterWindow = new(2026, 2, 2);
@@ -374,14 +374,14 @@ public sealed class MembershipTests
     }
 
     [Fact]
-    public void Table_SuspendedTryConsumeVisit_IsRefusedWithTheInactiveKey()
+    public void Table_SuspendedTryConsumeVisit_IsRefusedWithTheFrozenKey()
     {
         var m = FixedSuspended(visits: 3);
 
         var ex = Assert.Throws<InvalidOperationException>(() =>
             m.TryConsumeVisit(Guid.NewGuid(), Guid.NewGuid(), InWindow, ResumedAt));
 
-        Assert.Equal(Inactive, ex.Message);
+        Assert.Equal(Frozen, ex.Message);
         Assert.Equal(3, m.RemainingVisits);
         Assert.Empty(m.ConsumedVisits);
         Assert.Empty(m.DomainEvents.OfType<VisitConsumed>());

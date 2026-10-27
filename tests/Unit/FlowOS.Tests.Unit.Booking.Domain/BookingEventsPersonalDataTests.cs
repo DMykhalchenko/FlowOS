@@ -134,7 +134,7 @@ public class BookingEventsPersonalDataTests
         var booking = FlowOS.Modules.Booking.Domain.Entities.Booking.CreateForActorOnTenantSlot(
             student, Tenant, new SlotId(Guid.NewGuid()), slotOwnerIsPractitioner: true, bookerIsSlotInstructor: false,
             slotStatusIsBookingOpen: true, slotStartUtc: start, nowUtc: now);
-        booking.Confirm(remainingCapacity: 5, duplicateActiveBooking: false);
+        booking.Confirm(remainingCapacity: 5, duplicateActiveBooking: false, new DateTimeOffset(2026, 1, 12, 9, 0, 0, TimeSpan.Zero));
         booking.SetStudentNote("коліно", now);
         booking.Cancel(now, start, TimeSpan.FromHours(1), "client_request");
 

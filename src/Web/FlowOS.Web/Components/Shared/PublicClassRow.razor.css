@@ -73,3 +73,33 @@
     outline: var(--focus-ring);
     outline-offset: var(--focus-ring-offset);
 }
+
+/* The desktop month's row (DeskSpaceClassesMonth): 72px time column, 62px row, the seats in a column of their own before the pill. */
+.pcr--wide {
+    grid-template-columns: 72px minmax(0, 1fr) 130px auto;
+    min-height: 62px;
+}
+
+.pcr--wide .pcr-time {
+    font-size: 19px;
+}
+
+.pcr--wide .pcr-class {
+    font-size: 16px;
+}
+
+.pcr--wide .pcr-chip {
+    height: 38px;
+    padding: 0 16px;
+    border-radius: 19px;
+    font-size: 14px;
+}
+
+.pcr-seats {
+    font-size: 13px;
+    color: var(--sumi-2);
+}
+
+.pcr-seats--full {
+    color: var(--fire-ink);
+}

@@ -347,7 +347,7 @@ Scope is pragmatic DDD for a modular monolith with tenant-aware behavior.
   | Suspended → `Suspend` | no-op (idempotent) | — |
   | Suspended → `Resume(now)` | Active | `MembershipResumed` |
   | Active → `Resume` | no-op (idempotent) | — |
-  | Suspended → `TryConsumeVisit` | refused | `membership.inactive` |
+  | Suspended → `TryConsumeVisit` | refused | `membership.frozen` |
   | Suspended → `UpdateDetails` | allowed, stays Suspended | — |
   | Suspended → `IsValidOn` | false; selectable again after `Resume` | — |
   | any status, day after `ValidUntil` → `IsValidOn` / `HasLapsedOn` | false / true | — |

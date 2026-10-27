@@ -56,7 +56,7 @@ public sealed class TrustReflectionFeedSourceJoinableTests
             tenant, new BookingClientId(client.Id.Value), new BookingSlotId(slotGuid),
             tenantSuspended: false, bookerIsSlotInstructor: false, slotStatusIsBookingOpen: true,
             slotStartUtc: DateTimeOffset.UtcNow.AddHours(1), nowUtc: DateTimeOffset.UtcNow);
-        booking.Confirm(remainingCapacity: 5, duplicateActiveBooking: false);
+        booking.Confirm(remainingCapacity: 5, duplicateActiveBooking: false, new DateTimeOffset(2026, 1, 12, 9, 0, 0, TimeSpan.Zero));
         return (client, booking);
     }
 
@@ -131,7 +131,7 @@ public sealed class TrustReflectionFeedSourceJoinableTests
         var rented = Booking.CreateForActorOnTenantSlot(
             actor, tenant, new BookingSlotId(slot), slotOwnerIsPractitioner: true, bookerIsSlotInstructor: false,
             slotStatusIsBookingOpen: true, slotStartUtc: new DateTimeOffset(2030, 1, 7, 10, 0, 0, TimeSpan.Zero), nowUtc: new DateTimeOffset(2030, 1, 7, 9, 0, 0, TimeSpan.Zero));
-        rented.Confirm(remainingCapacity: 5, duplicateActiveBooking: false);
+        rented.Confirm(remainingCapacity: 5, duplicateActiveBooking: false, new DateTimeOffset(2026, 1, 12, 9, 0, 0, TimeSpan.Zero));
         var occ = ASealedClassWithoutAPartFor(tenant, slot, new DateTimeOffset(2030, 1, 7, 9, 0, 0, TimeSpan.Zero), TrustSubjectRef.From(PlatformActorId.New()));
 
         var source = Build(otherClient, otherBooking, occ, rentedBookings: [rented]);
