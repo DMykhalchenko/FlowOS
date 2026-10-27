@@ -2091,6 +2091,9 @@ Email: {Email}
   <data name="Account.Channel.Push" xml:space="preserve">
     <value>Push</value>
   </data>
+  <data name="Account.NewCount" xml:space="preserve">
+    <value>{0} нових</value>
+  </data>
   <data name="Account.PasskeySet" xml:space="preserve">
     <value>ключ доступу</value>
   </data>

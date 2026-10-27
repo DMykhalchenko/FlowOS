@@ -2118,6 +2118,9 @@ Submitted: {SubmittedAt}</value>
   <data name="Account.Channel.Push" xml:space="preserve">
     <value>Push</value>
   </data>
+  <data name="Account.NewCount" xml:space="preserve">
+    <value>{0} new</value>
+  </data>
   <data name="Account.PasskeySet" xml:space="preserve">
     <value>passkey</value>
   </data>

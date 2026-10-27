@@ -82,6 +82,11 @@
     text-overflow: ellipsis;
 }
 
+.acc-v--new {
+    color: var(--take-ink);
+    font-weight: 700;
+}
+
 .acc-row ::deep svg {
     flex-shrink: 0;
     color: var(--sumi-2);

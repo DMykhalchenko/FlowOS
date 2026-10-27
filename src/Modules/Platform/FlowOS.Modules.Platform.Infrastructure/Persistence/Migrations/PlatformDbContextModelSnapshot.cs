@@ -611,6 +611,10 @@ namespace FlowOS.Modules.Platform.Infrastructure.Persistence.Migrations
                         .HasMaxLength(256)
                         .HasColumnType("character varying(256)");
 
+                    b.Property<DateTimeOffset?>("WhatsNewViewedAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("whats_new_viewed_at");
+
                     b.HasKey("Id");
 
                     b.HasIndex("InternalAccountReason")
