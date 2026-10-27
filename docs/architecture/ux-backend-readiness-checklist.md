@@ -168,7 +168,7 @@ Aggregate root: Booking
 Commands: CreateBookingCommand
 Queries: GetAvailableSlotsQuery, GetClientBookingsQuery
 Events produced: BookingCreated, WaitlistEntryCreated
-Events consumed: SlotCapacityChanged, MembershipValidated
+Events consumed: SlotCapacityChanged (membership validity is a synchronous `IMembershipValidationPort` query, not an event)
 
 Typed errors:
 - booking.class_is_full

@@ -69,9 +69,9 @@ Primary chain:
 
 ### TRC-005
 - Workflow: Booking Lifecycle
-- Invariants: INV-BKG-001..006, INV-TEN-002, INV-X-001, INV-X-003
-- Commands / Queries: RequestBooking, ConfirmBooking, CancelBooking, JoinWaitlist, LeaveWaitlist, PromoteFromWaitlist, CompleteBooking, GetClientBookings, GetClientWaitlistEntry, GetWaitlistPosition
-- Events: BookingCreated, BookingConfirmed, BookingCancelled, WaitlistEntryCreated, WaitlistPromoted, BookingCompleted
+- Invariants: INV-BKG-001..010, INV-TEN-002, INV-X-001, INV-X-003
+- Commands / Queries: RequestBooking, ConfirmBooking, CancelBooking, JoinWaitlist, LeaveWaitlist, PromoteFromWaitlist, GetClientBookings, GetClientWaitlistEntry, GetWaitlistPosition
+- Events: BookingCreated, BookingConfirmed, BookingCancelled, WaitlistEntryCreated, WaitlistPromoted
 - Test Focus: capacity, cancellation window, waitlist promotion, tenant isolation
 - Milestone: M1 Core Domain Slice
 - Notes: primary MVP risk area
