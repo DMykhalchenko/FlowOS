@@ -107,11 +107,11 @@ All on PG 16.14, two sessions, 1 s between check and write. The harness is a scr
 
 | Layer | Covers rows | Content |
 |---|---|---|
-| 1/5 | 1, 5, 12 | A shared `OptimisticConflict.RunAsync` in `BuildingBlocks.Application` generalising `ActOccurrenceConflict`; `ActOccurrence` moves onto it with no behaviour change |
-| 2/5 | 5 | `Membership` row version + retry in `ConsumeVisitHandler` and the other membership mutators; a failing-first test with two concurrent consumes on a real PostgreSQL |
-| 3/5 | 6 | Migration: `btree_gist` + two exclusion constraints on `schedule_slots`; 23P01 translated to `schedule.hall_unavailable` / `schedule.instructor_unavailable` by constraint name; precondition query for prod in the PR body for the owner to run; failing-first test with two concurrent creates |
-| 4/5 | 7, 8 | The hall lock key as one named helper; the slot writes that name a hall take it before `SlotAvailabilityGuard`; test: a rental confirmation and a slot create racing on one hall |
-| 5/5 | 10, 6 | The guard of Decision 6 with the allowlist; Gamification grants translate 23505 into «already granted» |
+| 1/5 · #8797 | 1, 5, 12 | A shared `OptimisticConflict.RunAsync` in `BuildingBlocks.Application` generalising `ActOccurrenceConflict`; `ActOccurrence` moves onto it with no behaviour change |
+| 2/5 · #8798 | 5 | `Membership` row version + retry in `ConsumeVisitHandler` and the other membership mutators; a failing-first test with two concurrent consumes on a real PostgreSQL |
+| 3/5 · #8795 | 6 | Migration: `btree_gist` + two exclusion constraints on `schedule_slots`; 23P01 translated to `schedule.hall_unavailable` / `schedule.instructor_unavailable` by constraint name; precondition query for prod in the PR body for the owner to run; failing-first test with two concurrent creates |
+| 4/5 · #8799 | 7, 8 | The hall lock key as one named helper; the slot writes that name a hall take it before `SlotAvailabilityGuard`; test: a rental confirmation and a slot create racing on one hall |
+| 5/5 · #8796 | 10, 6 | The guard of Decision 6 with the allowlist; Gamification grants translate 23505 into «already granted» |
 
 ## Alternatives considered
 
