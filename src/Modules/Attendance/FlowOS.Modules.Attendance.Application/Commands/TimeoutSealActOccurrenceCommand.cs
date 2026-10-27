@@ -58,7 +58,7 @@ public sealed class TimeoutSealActOccurrenceHandler
         if (command.TenantId is { } tenantId)
         {
             await _visitConsumption
-                .ConsumeAsync(tenantId, occurrence.SlotId.Value, SealedPresences.Of(occurrence), cancellationToken)
+                .ConsumeAsync(tenantId, occurrence.SlotId.Value, occurrence.ExpectedEndAt, SealedPresences.Of(occurrence), cancellationToken)
                 .ConfigureAwait(false);
         }
 
