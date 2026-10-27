@@ -128,14 +128,6 @@
         <FlowSegmented Class="me-halls-switch" Items="HallsModeLabels" ActiveIndex="@(_hallsMode ? 1 : 0)" ActiveIndexChanged="OnHallsModeChanged"
                        AriaLabel="@Shared["Halls.Mode.Label"]" />
     }
-    @if (ShowPlate)
-    {
-        <FlowFeedToolbar Period="@ActivePeriod" OnPeriodChanged="OnPeriodChanged" FilterStandsIn="@ShowsFilter"
-                          HasTimelineAxis="@(HasTimelineAxis && !Searching)"
-                          UnreadCount="@ActiveUnreadCount" OnMarkAllRead="MarkActiveCellReadAsync"
-                          SubViews="@SubViewTabs" ActiveSubView="@_active?.ViewId" OnSubViewChanged="SelectViewAsync"
-                          SubViewsLabel="@(_cell is null ? null : Localizer[_cell.LabelKey].Value)" />
-    }
     @* #8115 (FlowFilter S1, spec-first #8114) — the unified filter on ONE surface: the studio's «Розклад», phone. It is
        fixed-position, so where it sits in the markup does not move anything pinned (#3332). *@
     @if (ShowsFilter)
@@ -154,6 +146,16 @@
     {
     <FlowMasterDetail Sheet="true" OnDismiss="ClearSelection" DetailOpen="@(_selectedSlot is not null || _selectedNewStudent is not null || _selectedSpace is not null || _selectedPayment is not null || _selectedDebt is not null || _selectedRentCharge is not null || _selectedCredit is not null || _selectedHostLease is not null || _selectedLeasedHall is not null || _selectedCollaborationRequest is not null || _selectedSessionInterest is not null || _selectedEnrollment is not null || _selectedWaitlist is not null || _selectedOrder is not null || _selectedMembership is not null || _selectedSlotItem is not null || _selectedBooking is not null || _selectedPractitioner is not null || _selectedClient is not null || _recordOpen || _recordPresetClient is not null || _wlJoinOpen || _enrolPresetClient is not null)">
         <Master>
+    @* #8171 (board FeedReadAll) — «Прочитати все» is the first row of a cell that has something unread, with the count its tab shows. It marks every unread notification counted
+       on the cell, and it is gone once they are read — its disappearance is the confirmation (#4760). It replaced the plate's icon button with the plate itself. *@
+    @if (_actorId is not null && ActiveUnreadCount is > 0)
+    {
+        <div class="fd-readall">
+            <AssistRow Icon="check" Title="@Localizer["Feed.ReadAll"]" OnClick="MarkActiveCellReadAsync">
+                <Trailing><span class="fd-readall-count">@ActiveUnreadCount</span></Trailing>
+            </AssistRow>
+        </div>
+    }
     @* #7311 (D14-H1) — «Потребує дії · N» tops «Актуальне», above the feed of all roles; it is not a feed cell of its own. *@
     @if (_actorId is not null && _activeId == FeedGroupPolicy.ActualId)
     {
@@ -281,9 +283,7 @@
         }
         else
         {
-            @* The plate under the ring sits in the shell header (#3299 — full-width, above the master-detail
-               split; see the ShowPlate gate), in every cell and state (#3332). The search it used to hold
-               lives in the top-bar since #6172. It no longer carries «Створити» (#2497) — that opened its own scrim+sheet inside the master, the
+            @* The plate under the ring is gone (#8171) and the search lives in the filter. The feed no longer carries «Створити» in a toolbar (#2497) — that opened its own scrim+sheet inside the master, the
                stacking trap §6b now forbids; the law-abiding assist row below is the one create affordance. *@
             @if (_active?.AllowsCreate == true)
             {
@@ -1804,15 +1804,6 @@
     private static bool IsPending(IEventFeedItem item) =>
         item is PaymentFeedItem p && string.Equals(p.Payment.Status, "Pending", StringComparison.OrdinalIgnoreCase);
 
-    // The plate under the ring is part of the PINNED HEADER, so its presence is a geometry decision, not a
-    // content one (Smith, 2026-07-28, #3332): it renders whenever an actor is resolved — every cell, every
-    // state — because a plate that comes and goes moves the whole feed by its height, and a ring exists so
-    // that changing cells changes the content and nothing else. It held the search until #6172 moved the
-    // search into the top-bar; it now holds the period scope on a timeline cell and nothing elsewhere, at
-    // the same height either way (owner, 2026-09-24: an empty plate, not an inert control). With the
-    // search out of the pinned stack, #5593's deferred count-gate question has no subject left.
-    private bool ShowPlate => _actorId is not null && !HallsShown;
-
     // #7360 — «Зали» inside the studio cell. The gate is "this space has at least one hall" (owner Q2); it is read once per tenant, off the feed's own load.
     private bool _hallsMode;
     private bool _hasHalls;
@@ -1956,14 +1947,14 @@
     // a cell outside Timeless gets dividers *because* its rows carry real occurrence timestamps). The
     // narrower 3-role allowlist this used to carry (#6140/#6172) disagreed with that split for 16 roles —
     // Slots and Bookings confirmed live — so this now calls the shared rule instead of a second, hand-kept
-    // list. See FlowFeedToolbar/spec.md → HasTimelineAxis.
+    // list. See docs/ui/pages/me/feed/spec.md → the period scope.
     //
     // #6198 (owner ruling) — Discover and Favorites are a THIRD category, added on top of that split
     // rather than folded into it: their cell ORDER is still a relationship, not a clock (they stay in
     // FeedDayMarkerRule's Timeless set — day-dividers correctly never apply), but each ROW can still
     // carry an optional real occurrence (a practitioner's next class — PractitionerFeedItemDto.FeedTime/
     // HasTime), which the picker narrows by exactly like any other cell's FeedTime. See
-    // FlowFeedToolbar/spec.md → #6198 and docs/ui/pages/me/feed/spec.md → *Обране* for why Favorites'
+    // docs/ui/pages/me/feed/spec.md → #6198 and docs/ui/pages/me/feed/spec.md → *Обране* for why Favorites'
     // followed-PEOPLE rows are then exempted from that same filter in Visible, below.
     // «Учні» has no period (board DeskStudents): its segments will be by attendance (D27-K5), not by when the relationship began.
     private bool HasTimelineAxis => _active is { } active && active.Role != FeedRole.Clients &&
@@ -3009,7 +3000,7 @@
         }
     }
 
-    // #6257 — «Прочитати все» on the plate: every unread notification counted on the active cell.
+    // #6257 — «Прочитати все»: every unread notification counted on the active cell.
     private async Task MarkActiveCellReadAsync()
     {
         if (_actorId is not { } actor || _activeId is not { } cell)

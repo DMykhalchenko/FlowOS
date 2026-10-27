@@ -61,4 +61,7 @@ regexes = [
   # slack-app-token rules, never real credentials; matched by exact fixture value, not by pattern.
   '''^xoxb-1234567890-abcdefGHIJKL$''', # flowos-guard:allow
   '''^xapp-1-A0C4ABCDEFG-1234567890-abcdef$''', # flowos-guard:allow
+  # #8844 — the fixture token of INV-PAY-006's exposure test (ProviderTokenExposureTests.cs): the test must hold a literal to prove a
+  # ProviderToken never prints it, and the value is a made-up string, not a credential. Matched by exact value, not by pattern.
+  '''^tok_4f9c2a77-very-secret$''',
 ]
