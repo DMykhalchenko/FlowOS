@@ -133,7 +133,11 @@
        fixed-position, so where it sits in the markup does not move anything pinned (#3332). *@
     @if (ShowsFilter)
     {
-        <FlowFilter Categories="FilterCategories" OnChange="OnFilterChangeAsync" OnReset="ResetFilterAsync" />
+        <FlowFilter Categories="FilterCategories" OnChange="OnFilterChangeAsync" OnReset="ResetFilterAsync" OnSearchAll="OpenSearchAllAsync" />
+        @if (_searchAllFor is { } searchAllFor && _actorId is { } searchAllActor)
+        {
+            <CrossFeedResultsSheet Query="searchAllFor" Actor="searchAllActor" Tenant="_tenantId" Roles="_searchAllRoles" OnClose="CloseSearchAll" />
+        }
     }
 
     @* Item-open drill-in (#2004): the drum is the master; opening an item shows EventDetail (or, for
@@ -3896,6 +3900,20 @@
     // This page's own copy of the rule was the only CORRECT one in the codebase (#2762) — everyone is a
     // consumer, and the creator role comes from the ACTIVE facet, never the union of what is held
     // (#2061/#2072). It is now ActiveFacetRoles, so the other surfaces can stop deriving it by hand.
+    private string? _searchAllFor;
+    private IReadOnlyList<string> _searchAllRoles = [];
+
+    // «Шукати в усіх стрічках →» (board FeedSearchAll): the roles are asked once, when the sheet opens, so it searches the ring of the ACTIVE facet (#2061).
+    private async Task OpenSearchAllAsync(string? query)
+    {
+        if (string.IsNullOrWhiteSpace(query))
+            return;
+        _searchAllRoles = await ResolveRolesAsync();
+        _searchAllFor = query.Trim();
+    }
+
+    private void CloseSearchAll() => _searchAllFor = null;
+
     private async Task<IReadOnlyList<string>> ResolveRolesAsync()
     {
         if (AuthenticationStateTask is null)

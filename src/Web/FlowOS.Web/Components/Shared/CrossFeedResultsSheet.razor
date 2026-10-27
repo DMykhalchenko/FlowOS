@@ -1,0 +1,103 @@
+@* SPDX-License-Identifier: Apache-2.0 *@
+@* CrossFeedResultsSheet — the sheet behind «Шукати в усіх стрічках →» on a phone (board FeedSearchAll; owner-ratified via PR #8830): the ROWS that match the typed text across every cell of the
+   actor's ring, grouped by cell with a count and «усі ›». The same answer MenuSearch gives on a desktop (CrossFeedSearch, in a child DI scope), asked once when the sheet opens. Every group and every hit
+   leads into the feed: the cell opens already filtered (/me/feed?group=…&view=…&q=…). *@
+@using FlowOS.BuildingBlocks.Domain.Platform
+@using FlowOS.BuildingBlocks.Domain.Tenancy
+@using FlowOS.Web.Feed
+@using FlowOS.Web.Scheduling
+@implements IDisposable
+@inject CrossFeedSearch Search
+@inject NavigationManager Nav
+@inject StudioTime StudioTime
+@inject IStringLocalizer<PublicResource> Localizer
+@inject ILogger<CrossFeedResultsSheet> Logger
+
+<FlowSheet Label="@Localizer["Filter.Category.Search"]" OnClose="OnClose" CssClass="cfr-sheet">
+    <h2 class="cfr-title">@Localizer["Filter.Category.Search"] · «@Query»</h2>
+    <div class="cfr" aria-live="polite">
+        @switch (_state)
+        {
+            case State.Searching:
+                <div class="cfr-note">@Localizer["HeaderSearch.Searching"]</div>
+                break;
+
+            case State.Failed:
+                <div class="cfr-note">@Localizer["HeaderSearch.Failed"]</div>
+                break;
+
+            case State.Done when _hits.Count == 0:
+                <div class="cfr-note">@string.Format(Localizer["HeaderSearch.NoResults"], Query)</div>
+                break;
+
+            default:
+                @foreach (var hit in _hits)
+                {
+                    <button type="button" class="cfr-grp" @onclick="() => Open(hit)">
+                        <span class="cfr-gn">@HitLabel(hit)</span>
+                        <span class="cfr-gc">@hit.Count</span>
+                        <span class="cfr-all">@Localizer["HeaderSearch.SeeAll"] ›</span>
+                    </button>
+                    @foreach (var row in hit.Top)
+                    {
+                        <button type="button" class="cfr-hit" @onclick="() => Open(hit)">
+                            <span class="cfr-t">@row.Title</span>
+                            @if (row.HasTime)
+                            {
+                                <span class="cfr-s">@StudioTime.ToDisplay(row.FeedTime).ToString("d MMM")</span>
+                            }
+                        </button>
+                    }
+                }
+                break;
+        }
+    </div>
+</FlowSheet>
+
+@code {
+    private enum State { Searching, Done, Failed }
+
+    [Parameter, EditorRequired] public string Query { get; set; } = string.Empty;
+    [Parameter, EditorRequired] public PlatformActorId Actor { get; set; }
+    [Parameter] public TenantId? Tenant { get; set; }
+    [Parameter, EditorRequired] public IReadOnlyList<string> Roles { get; set; } = [];
+    [Parameter, EditorRequired] public EventCallback OnClose { get; set; }
+
+    private State _state = State.Searching;
+    private IReadOnlyList<CrossFeedHit> _hits = [];
+    private readonly CancellationTokenSource _cts = new();
+
+    protected override async Task OnInitializedAsync()
+    {
+        try
+        {
+            _hits = await Search.SearchAsync(Actor, Tenant, Roles, Query, _cts.Token);
+            _state = State.Done;
+        }
+        catch (OperationCanceledException)
+        {
+            // The sheet was closed while the cells were loading — nothing to show.
+        }
+        catch (Exception ex) when (!_cts.IsCancellationRequested)
+        {
+            // CrossFeedSearch isolates a failing cell; reaching here means the ring itself could not be resolved. Say so rather than leaving «Шукаю…» up forever.
+            Logger.LogWarning(ex, "Cross-feed search from the feed filter failed");
+            _state = State.Failed;
+        }
+    }
+
+    // §6a-subview (#6267) — a hit from a sub-view opens that sub-view (&view=) and names it beside its cell.
+    private void Open(CrossFeedHit hit) =>
+        Nav.NavigateTo($"/me/feed?group={Uri.EscapeDataString(hit.GroupId)}"
+            + (hit.ViewId is null ? "" : $"&view={Uri.EscapeDataString(hit.ViewId)}")
+            + $"&q={Uri.EscapeDataString(Query)}");
+
+    private string HitLabel(CrossFeedHit hit) =>
+        hit.ViewLabelKey is null ? Localizer[hit.LabelKey] : $"{Localizer[hit.LabelKey]} · {Localizer[hit.ViewLabelKey]}";
+
+    public void Dispose()
+    {
+        _cts.Cancel();
+        _cts.Dispose();
+    }
+}

@@ -1,0 +1,69 @@
+/* SPDX-License-Identifier: Apache-2.0 */
+/* Board FeedSearchAll: a heading, then per cell a group row (name, count, «усі ›») and its top hits indented under it — one hairline per row, no cards. */
+.cfr-title {
+    margin: 0 0 8px;
+    font: 700 16px var(--sans);
+    color: var(--sumi);
+}
+
+.cfr-grp,
+.cfr-hit {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    width: 100%;
+    min-height: 44px;
+    padding: 0 4px;
+    border: none;
+    border-bottom: 1px solid var(--line-row);
+    background: none;
+    color: var(--sumi);
+    font: inherit;
+    text-align: left;
+    cursor: pointer;
+}
+
+.cfr-grp:focus-visible,
+.cfr-hit:focus-visible {
+    outline: var(--focus-ring);
+    outline-offset: var(--focus-ring-inset);
+}
+
+.cfr-gn {
+    font-size: 15px;
+    font-weight: 600;
+}
+
+.cfr-gc {
+    color: var(--sumi-2);
+    font-size: 13px;
+}
+
+.cfr-all {
+    margin-left: auto;
+    color: var(--take-ink);
+    font-size: 13px;
+}
+
+.cfr-hit {
+    padding-left: 20px;
+}
+
+.cfr-t {
+    flex: 1 1 auto;
+    min-width: 0;
+    font-size: 15px;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+
+.cfr-s {
+    color: var(--sumi-2);
+    font-size: 13px;
+}
+
+.cfr-note {
+    padding: 12px 4px;
+    color: var(--sumi-2);
+}
