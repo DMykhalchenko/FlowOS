@@ -34,7 +34,7 @@
 | State | Shape |
 |---|---|
 | rows | the title «Потребує дії · N» over the rows |
-| nothing open | **one row** «✓ Нічого не чекає на вас» (D14-H4); the feed stays below |
+| nothing open | **one row** «✓ Наразі немає подій, що потребують активних дій» (D14-H4); the feed stays below |
 | loading | nothing renders (no skeleton, no empty row) until the first read answers |
 | read failed | the block is left out and the failure is logged; the feed is not affected |
 
@@ -47,7 +47,7 @@
 
 ## The student's own unpaid booking (#8215 — owner 2026-10-21, registry item 13)
 
-A student's own booking that still awaits payment is a row of the block — «₴ · вт 10:00 · Mat Pilates» with the **sum in the pill** («350 ₴», board `ActualStudent`; the pill of every other row is its short verb) — and the block says «Потребує дії · N» for it instead of «✓ Нічого не чекає на вас» while the class below asks to be paid. The student has **no stored action item** for it (the payment item is the space's, D24-Q9a: a reminder to the student is a notification): the row is a **projection of the booking the feed already read** (`ActionItemRow.Pill`), there while the booking is unpaid and a class still to come, gone the moment it is paid — nothing to close. It opens the class (the pay step), as any row with a class does. Only while `Release.Feed.ClassRow` is on, like the line under the class.
+A student's own booking that still awaits payment is a row of the block — «₴ · вт 10:00 · Mat Pilates» with the **sum in the pill** («350 ₴», board `ActualStudent`; the pill of every other row is its short verb) — and the block says «Потребує дії · N» for it instead of «✓ Наразі немає подій, що потребують активних дій» while the class below asks to be paid. The student has **no stored action item** for it (the payment item is the space's, D24-Q9a: a reminder to the student is a notification): the row is a **projection of the booking the feed already read** (`ActionItemRow.Pill`), there while the booking is unpaid and a class still to come, gone the moment it is paid — nothing to close. It opens the class (the pay step), as any row with a class does. Only while `Release.Feed.ClassRow` is on, like the line under the class.
 
 ## Opening a row (D14-G3, H6)
 

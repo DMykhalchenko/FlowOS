@@ -84,6 +84,8 @@ else
                 <span class="cr-al">@_alert</span>
             }
         </span>
+        @* The hall column of the wide row (board DeskActual); an empty cell keeps the state in its column. Hidden below 1024 by the CSS. *@
+        <span class="cr-h">@Item.Location</span>
         @if (Chip is not null)
         {
             @* The calendar's source chip rides above the state (CalendarDayRow spec → The D13 class row); only a host that asks for it gets the wrapper. *@
