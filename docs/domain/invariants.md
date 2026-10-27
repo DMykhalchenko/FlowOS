@@ -864,6 +864,13 @@ This is a source of truth for:
 - Severity: High
 - Error Code: `membership.purchase_cancelled`
 
+### INV-MEM-014
+- Context: Memberships (enforced by a Web outbox handler across Memberships and Payments)
+- Aggregate: MembershipPurchase
+- Rule: Money that settles against a purchase that is already `Cancelled` buys nothing, so it is owed back: the payment is marked `RefundOwed` (reason `payment.settled_after_purchase_cancelled`, dated by the settlement's own instant) and the host is alerted. This covers a purchase cancelled while its order still stands for it; an order that is voided is the same obligation written by the voided-order handler (#3821) under its own reason, and exactly one of the two writes a given settlement. An order repointed at another subject is left alone: money on it pays what it covers now. Only a row that moved money (`Charge`, `Cash`) is owed back, never a `Comp` or `WriteOff`. Nothing refunds at the provider: the record is the obligation, as for every `RefundOwed`. Owner ruling 2026-10-27, #8657 (AUD-MEMB-006).
+- Severity: High
+- Error Code: none (the handler records an obligation and never refuses the event)
+
 ---
 
 ## Payments

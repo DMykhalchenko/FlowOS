@@ -2452,6 +2452,9 @@
   <data name="Payments.RefundReason.OrderVoided" xml:space="preserve">
     <value>замовлення анульовано після оплати</value>
   </data>
+  <data name="Payments.RefundReason.PurchaseCancelled" xml:space="preserve">
+    <value>оплата надійшла після скасування покупки абонемента</value>
+  </data>
   <data name="Payments.RefundReason.LateSettlement" xml:space="preserve">
     <value>оплата надійшла після збою</value>
   </data>

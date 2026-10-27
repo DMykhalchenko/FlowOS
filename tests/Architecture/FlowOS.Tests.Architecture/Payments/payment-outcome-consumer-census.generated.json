@@ -44,7 +44,7 @@
       "event": "MonobankPaymentCompleted",
       "subject": "MembershipPurchase",
       "status": "consumer",
-      "consumer": "MembershipOnMonobankPaymentCompletedHandler"
+      "consumer": "MonobankPaymentCompletedOnCancelledMembershipPurchaseHandler"
     },
     {
       "event": "MonobankPaymentCompleted",
@@ -139,7 +139,7 @@
       "event": "PaymentAccepted",
       "subject": "MembershipPurchase",
       "status": "consumer",
-      "consumer": "MembershipOnPaymentAcceptedHandler"
+      "consumer": "PaymentAcceptedOnCancelledMembershipPurchaseHandler"
     },
     {
       "event": "PaymentAccepted",
@@ -163,7 +163,7 @@
       "event": "PaymentCompleted",
       "subject": "MembershipPurchase",
       "status": "consumer",
-      "consumer": "MembershipOnPaymentCompletedHandler"
+      "consumer": "PaymentCompletedOnCancelledMembershipPurchaseHandler"
     },
     {
       "event": "PaymentCompleted",
@@ -350,7 +350,7 @@
       "event": "PosChargeCompleted",
       "subject": "MembershipPurchase",
       "status": "consumer",
-      "consumer": "MembershipOnPosChargeCompletedHandler"
+      "consumer": "PosChargeCompletedOnCancelledMembershipPurchaseHandler"
     },
     {
       "event": "PosChargeCompleted",

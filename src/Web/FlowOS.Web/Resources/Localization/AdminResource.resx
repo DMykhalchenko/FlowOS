@@ -2452,6 +2452,9 @@
   <data name="Payments.RefundReason.OrderVoided" xml:space="preserve">
     <value>order voided after payment</value>
   </data>
+  <data name="Payments.RefundReason.PurchaseCancelled" xml:space="preserve">
+    <value>paid after the membership purchase was cancelled</value>
+  </data>
   <data name="Payments.RefundReason.LateSettlement" xml:space="preserve">
     <value>payment arrived after it had failed</value>
   </data>
