@@ -1,0 +1,75 @@
+/* SPDX-License-Identifier: Apache-2.0 */
+/* The moment row of the classes list (SpaceSched: 52px time column, 56px row, the tinted pill on the right). */
+.pcr {
+    display: grid;
+    grid-template-columns: 52px minmax(0, 1fr) auto;
+    column-gap: 12px;
+    align-items: center;
+    min-height: 56px;
+    border-bottom: 1px solid var(--line-soft);
+}
+
+.pcr-time {
+    font-size: 16px;
+    font-weight: 600;
+    font-variant-numeric: tabular-nums;
+}
+
+.pcr-what {
+    min-width: 0;
+}
+
+.pcr-class,
+.pcr-who {
+    display: block;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+}
+
+.pcr-class {
+    font-size: 15px;
+    font-weight: 600;
+}
+
+.pcr-who {
+    font-size: 13px;
+    color: var(--sumi-2);
+}
+
+.pcr-who--full {
+    color: var(--ouchre-ink);
+}
+
+.pcr-chip {
+    display: flex;
+    align-items: center;
+    height: 36px;
+    padding: 0 14px;
+    box-sizing: border-box;
+    border-radius: 18px;
+    background: color-mix(in srgb, var(--take-hi) 24%, transparent);
+    border: 1px solid color-mix(in srgb, var(--take) 60%, transparent);
+    color: var(--take-ink);
+    font-size: 13px;
+    font-weight: 700;
+    text-decoration: none;
+    white-space: nowrap;
+}
+
+.pcr-chip--queue,
+.pcr-chip--inert {
+    background: transparent;
+    border-color: var(--line-1);
+    color: var(--sumi-2);
+}
+
+.pcr--cancelled .pcr-class {
+    color: var(--sumi-3);
+    text-decoration: line-through;
+}
+
+.pcr-chip:focus-visible {
+    outline: var(--focus-ring);
+    outline-offset: var(--focus-ring-offset);
+}

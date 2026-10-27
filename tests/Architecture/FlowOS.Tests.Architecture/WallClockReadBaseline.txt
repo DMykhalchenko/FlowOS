@@ -226,7 +226,6 @@ src/Web/FlowOS.Web/Components/Shared/FlowSlotPicker.razor	1
 src/Web/FlowOS.Web/Components/Shared/PaymentDetail.razor	2
 src/Web/FlowOS.Web/Components/Shared/PractitionerDetail.razor	1
 src/Web/FlowOS.Web/Components/Shared/PublicClassCapacity.razor	1
-src/Web/FlowOS.Web/Components/Shared/PublicClassCard.razor	1
 src/Web/FlowOS.Web/Components/Shared/RecordPaymentSheet.razor	2
 src/Web/FlowOS.Web/Components/Shared/Settings/NotificationsSettingsBody.razor	2
 src/Web/FlowOS.Web/Components/Shared/Settings/SubscriptionSettingsBody.razor	1
@@ -553,7 +552,7 @@ tests/Component/FlowOS.Tests.Component/StudentDetailTests.cs	6
 tests/Component/FlowOS.Tests.Component/StudentDisciplinesHardGateTests.cs	1
 tests/Component/FlowOS.Tests.Component/StudentPaymentMethodsClientTests.cs	2
 tests/Component/FlowOS.Tests.Component/StudioAnnouncementHandlersTests.cs	3
-tests/Component/FlowOS.Tests.Component/StudioClassesPageTests.cs	9
+tests/Component/FlowOS.Tests.Component/StudioClassesPageTests.cs	7
 tests/Component/FlowOS.Tests.Component/StudioPlansSheetTests.cs	2
 tests/Component/FlowOS.Tests.Component/StudioPublicHomeClientTests.cs	15
 tests/Component/FlowOS.Tests.Component/StudioPublicHomePageTests.cs	10
