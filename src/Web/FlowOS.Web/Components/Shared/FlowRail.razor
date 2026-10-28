@@ -53,7 +53,7 @@
 </nav>
 @if (_menuOpen)
 {
-    <LauncherSheet OnClose="CloseMenu" />
+    <LauncherSheet OnClose="CloseMenu" PersonRequested="_personRequested" />
 }
 
 @code {
@@ -116,6 +116,7 @@
     protected override void OnInitialized()
     {
         _menuOpen = TeacherWelcome.SlugFrom(Nav) is not null || MenuRequested(Nav);
+        _personRequested = _menuOpen && MenuPersonRequested(Nav);
         Nav.LocationChanged += OnLocationChanged;
     }
 
@@ -153,14 +154,39 @@
     internal static bool MenuRequested(NavigationManager nav) =>
         Microsoft.AspNetCore.WebUtilities.QueryHelpers.ParseQuery(new Uri(nav.Uri).Query).TryGetValue("menu", out var m) && (m == "1" || m == "me");
 
-    private void ToggleMenu() => _menuOpen = !_menuOpen;
+    // #8935 — `?menu=me` is the avatar's request for the person alone. It is read when the request ARRIVES and not again: a panel opened by the «Меню» key shows the places.
+    internal static bool MenuPersonRequested(NavigationManager nav) =>
+        Microsoft.AspNetCore.WebUtilities.QueryHelpers.ParseQuery(new Uri(nav.Uri).Query).TryGetValue("menu", out var m) && m == "me";
 
-    private void CloseMenu() => _menuOpen = false;
+    internal static string WithoutMenuRequest(NavigationManager nav) => nav.GetUriWithQueryParameter("menu", (string?)null);
+
+    private bool _personRequested;
+
+    private void ToggleMenu()
+    {
+        if (_menuOpen)
+        {
+            CloseMenu();
+            return;
+        }
+        _personRequested = false;
+        _menuOpen = true;
+    }
+
+    // The request outlives the panel unless it is taken off the address: a later opening would be asked for the person again.
+    private void CloseMenu()
+    {
+        _menuOpen = false;
+        _personRequested = false;
+        if (MenuRequested(Nav))
+            Nav.NavigateTo(WithoutMenuRequest(Nav), replace: true);
+    }
 
     // A navigation closes the «Меню» panel (a result of its search, a row, a chip) — as the dock's menu always did.
     private void OnLocationChanged(object? sender, Microsoft.AspNetCore.Components.Routing.LocationChangedEventArgs e) => _ = InvokeAsync(() =>
     {
         _menuOpen = MenuRequested(Nav);   // a navigation closes the panel, unless it is the one that asks for it (?menu=…, the desktop's /me/account)
+        _personRequested = _menuOpen && MenuPersonRequested(Nav);
         StateHasChanged();
     });
 

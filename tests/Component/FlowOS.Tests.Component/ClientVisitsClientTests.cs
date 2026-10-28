@@ -110,9 +110,11 @@ public sealed class ClientVisitsClientTests
     {
         var actor = PlatformActorId.New();
         var client = Client(linkedActor: actor);
-        var originalStart = Now.AddDays(-9);
+        // ScheduleSlot.Create compares the start with the REAL clock, so the slot is made far ahead of it and then moved back to the fixed past this test counts at —
+        // a start tied to the pinned Now stops being «in the future» the day the real clock passes it (#8943).
+        var originalStart = new DateTimeOffset(2099, 6, 1, 10, 0, 0, TimeSpan.Zero);
         var movedStart = Now.AddDays(-7);
-        var slot = ScheduleSlot.Create(Tenant, "Хатха", new TimeRange(Now.AddDays(5), Now.AddDays(5).AddHours(1)), 10, "Hatha", hallId: null);
+        var slot = ScheduleSlot.Create(Tenant, "Хатха", new TimeRange(originalStart, originalStart.AddHours(1)), 10, "Hatha", hallId: null);
         slot.UpdateTimeRange(new TimeRange(movedStart, movedStart.AddHours(1)), nowUtc: Now.AddDays(-20));
         Assert.NotEqual(originalStart, slot.ScheduledRange.StartUtc);
 

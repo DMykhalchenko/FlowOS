@@ -1359,6 +1359,17 @@ public sealed class BookingPageTests : FlowOSTestContext
         Assert.Contains("Hatha Yoga", cut.Find(".bk-sheet-title").TextContent, StringComparison.Ordinal);
     }
 
+    // #7319 3b-3 (DeskSpaceBook*): from 1024 the sheet is a panel with a «×» in its corner that leads where the scrim does.
+    [Fact]
+    public void SignedInSheet_HasACloseKeyThatLeadsWhereTheScrimDoes()
+    {
+        var cut = RenderReady(trialPolicy: null);
+
+        var close = cut.Find(".bk-sheet-close");
+        Assert.Equal(cut.Find(".bk-sheet-scrim").GetAttribute("href"), close.GetAttribute("href"));
+        Assert.Equal("Close", close.GetAttribute("aria-label"));
+    }
+
     // #7319 3b-2 — embedded over `/p`, the scrim leads back to that page and the page above keeps the head.
     [Fact]
     public void EmbeddedOverAPage_TheScrimLeadsBackThere_AndTheSheetKeepsNoHeadOfItsOwn()

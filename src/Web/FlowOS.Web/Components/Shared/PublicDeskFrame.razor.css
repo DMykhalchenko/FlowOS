@@ -343,3 +343,11 @@
         line-height: 1.05;
     }
 }
+
+/* #7319 3b-3 — the booking panel (16 px from the edge, 440 wide) takes the right of the screen; the page narrows beside it (D52-L2), the photo to 40 %. */
+@media (min-width: 64rem) {
+    .pub-desk--panel {
+        margin-right: 456px;
+        grid-template-columns: 40% minmax(0, 1fr);
+    }
+}
