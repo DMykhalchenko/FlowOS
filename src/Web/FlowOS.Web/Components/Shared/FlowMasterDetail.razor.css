@@ -158,3 +158,12 @@
         overflow-x: hidden;
     }
 }
+
+/* Board TabletSplit (D52-L6, #7320): from 768 to 1023 the panel is 384 px, 12 px from the edge, and the list takes the rest
+   (≥ 330 px at 768). From 1024 the rule above stands (min(520px, the rest)). */
+@media (min-width: 768px) and (max-width: 1023.98px) {
+    .fmd-detail {
+        flex: 0 0 384px;
+        margin: 12px 12px 12px 0;
+    }
+}
