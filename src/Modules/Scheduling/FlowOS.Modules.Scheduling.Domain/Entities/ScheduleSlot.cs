@@ -95,10 +95,18 @@ public sealed class ScheduleSlot : IHasDomainEvents, INullableTenantOwned
     // null = no discipline. Scheduling stores only the string — it never references Practitioner types.
     public string? Discipline { get; private set; }
     // DEC-229 item 3 (#7345) — the class as an ordered list of parts (discipline, leader, minutes) whose minutes add up to the
-    // TimeRange. Empty is NOT "no parts": it is a class that was never given any, and it reads as the one part Discipline and
-    // InstructorId already describe. While the list is non-empty, part 0 IS the slot's Discipline and InstructorId, so the
-    // mutators that would let the two drift refuse instead (schedule.parts_edit_unsupported) until the edit paths learn parts.
+    // TimeRange. Empty is NOT "no parts": it is a class that was never given any (every slot before the column), and it reads
+    // through EffectiveParts as the one part Discipline and InstructorId already describe. While the list is non-empty, part 0 IS
+    // the slot's Discipline and InstructorId: the mutators below write the parts and the two legacy fields together.
     public IReadOnlyList<SlotPart> Parts { get; private set; } = [];
+
+    // The class as parts for every reader: the stored list, or the one part a class given none is. A draft with no discipline or no time has no part yet.
+    public IReadOnlyList<SlotPart> EffectiveParts =>
+        Parts.Count > 0
+            ? Parts
+            : Discipline is { } discipline && TimeRange is { } range
+                ? [new SlotPart(0, discipline, InstructorId, (int)Math.Round((range.EndUtc - range.StartUtc).TotalMinutes))]
+                : [];
     // DEC-229 item 3 — the owner's bounds (2026-10-28): a class has at most six parts and no part is shorter than five minutes.
     public const int MaxParts = 6;
     public const int MinPartMinutes = 5;
@@ -454,7 +462,7 @@ public sealed class ScheduleSlot : IHasDomainEvents, INullableTenantOwned
         var slot = new ScheduleSlot(ScheduleSlotId.New(), tenantId, resolvedOwner, resolvedOrganizer, title.Trim(), timeRange, capacity, instructorId, recurrenceGroupId, hallId, normalizedDiscipline, priceKopecks, normalizedDescription, normalizedCoverImageUrl, eventType, geoLocation, string.IsNullOrWhiteSpace(location) ? null : location.Trim(), byInvitation, format, link, resolvedTerms);
         slot.Parts = resolvedParts;
         slot.AddDomainEvent(new ScheduleCreated(
-            tenantId, slot.Id, DateTimeOffset.UtcNow, capacity, title, timeRange.StartUtc, timeRange.EndUtc, resolvedLocation, hallId?.Value, resolvedOwner, format));
+            tenantId, slot.Id, DateTimeOffset.UtcNow, capacity, title, timeRange.StartUtc, timeRange.EndUtc, resolvedLocation, hallId?.Value, resolvedOwner, format, Parts: slot.EffectiveParts));
 
         if (instructorId.HasValue)
             slot.AddDomainEvent(new SlotInstructorAssigned(tenantId, slot.Id, instructorId.Value, DateTimeOffset.UtcNow));
@@ -506,12 +514,16 @@ public sealed class ScheduleSlot : IHasDomainEvents, INullableTenantOwned
         return resolved;
     }
 
-    // While parts are stored, part 0 is the slot's Discipline and InstructorId and the minutes are its length: a mutator that would
-    // change any of the three on its own leaves the list lying. Refused until the edit paths write parts too (#7345 layer 2).
-    private void EnsureNoStoredParts()
+    // Owner 2026-10-28 (DEC-229 item 3): naming a leader fills EVERY part that has none; a part that already has one is left alone. Part 0's leader is the slot's
+    // InstructorId, so the two stay one fact. Returns false when no part was without a leader — nothing to fill, nothing changed.
+    private bool FillLeaderlessParts(StudioInstructorId leader)
     {
-        if (Parts.Count > 0)
-            throw new InvalidOperationException("schedule.parts_edit_unsupported");
+        if (Parts.All(p => p.LeaderId.HasValue))
+            return false;
+
+        Parts = [.. Parts.Select(p => p.LeaderId.HasValue ? p : p with { LeaderId = leader })];
+        InstructorId = Parts[0].LeaderId;
+        return true;
     }
 
     // #7306 / DEC-204 item 7 — the event wizard's «Чернетка» key exists on every step, including the first, where
@@ -823,8 +835,19 @@ public sealed class ScheduleSlot : IHasDomainEvents, INullableTenantOwned
     public void AssignInstructor(StudioInstructorId instructorId)
     {
         EnsureNotCancelled();
-        EnsureNoStoredParts();
-        InstructorId = instructorId;
+
+        // A class with parts: the person leads every part that has no leader; parts already led are not touched (owner 2026-10-28). With every part led there is
+        // nobody to substitute into, and saying so beats a "done" that changed nothing.
+        if (Parts.Count > 0)
+        {
+            if (!FillLeaderlessParts(instructorId))
+                throw new InvalidOperationException("schedule.parts_all_led");
+        }
+        else
+        {
+            InstructorId = instructorId;
+        }
+
         Touch();
         AddDomainEvent(new SlotInstructorAssigned(TenantId, Id, instructorId, DateTimeOffset.UtcNow));
     }
@@ -851,15 +874,17 @@ public sealed class ScheduleSlot : IHasDomainEvents, INullableTenantOwned
     public void ClaimByPractitioner(StudioInstructorId instructorId)
     {
         EnsureNotCancelled();
-        EnsureNoStoredParts();
 
         if (Status != ScheduleSlotStatus.BookingOpen)
             throw new InvalidOperationException("schedule.slot_not_open_for_claim");
 
-        if (InstructorId.HasValue)
+        // Claimed means no part is left without a leader; a class with parts is claimed into the parts that have none.
+        if (Parts.Count > 0 ? !FillLeaderlessParts(instructorId) : InstructorId.HasValue)
             throw new InvalidOperationException("schedule.slot_already_claimed");
 
-        InstructorId = instructorId;
+        if (Parts.Count == 0)
+            InstructorId = instructorId;
+
         Touch();
         AddDomainEvent(new SlotClaimedByPractitioner(TenantId, Id, instructorId, DateTimeOffset.UtcNow));
     }
@@ -891,9 +916,11 @@ public sealed class ScheduleSlot : IHasDomainEvents, INullableTenantOwned
 
         EnsureNotCancelled();
 
-        // A move keeps the length; only a change of length breaks the sum of the parts.
-        if (TimeRange is { } kept && timeRange.EndUtc - timeRange.StartUtc != kept.EndUtc - kept.StartUtc)
-            EnsureNoStoredParts();
+        // A move keeps the length; a change of length breaks the sum of the parts. One part simply takes the new length; how to divide a new length among
+        // several is not decided, so that edit is refused (schedule.parts_edit_unsupported) rather than guessed.
+        var lengthChanged = TimeRange is { } kept && timeRange.EndUtc - timeRange.StartUtc != kept.EndUtc - kept.StartUtc;
+        if (lengthChanged && Parts.Count > 1)
+            throw new InvalidOperationException("schedule.parts_edit_unsupported");
 
         // Refuse an actual MOVE, never an unchanged resubmission. The edit form posts every field, the
         // unmodified time included — so guarding on "is this slot past" alone would fail a title fix with
@@ -910,13 +937,15 @@ public sealed class ScheduleSlot : IHasDomainEvents, INullableTenantOwned
         if (moved && Status is ScheduleSlotStatus.BookingOpen or ScheduleSlotStatus.Paused && OriginalStart is null && TimeRange is { } told)
             OriginalStart = told.StartUtc;
         TimeRange = timeRange;
+        if (lengthChanged && Parts.Count == 1)
+            Parts = [Parts[0] with { Minutes = (int)Math.Round((timeRange.EndUtc - timeRange.StartUtc).TotalMinutes) }];
         Touch(nowUtc);
 
         if (moved && !CreationPending)
         {
             AddDomainEvent(new ScheduleUpdated(
                 TenantId, Id, nowUtc, Title, timeRange.StartUtc, timeRange.EndUtc, ResolveLocation(location), Owner, Format,
-                OriginalStart));
+                OriginalStart, EffectiveParts));
         }
     }
 
@@ -1027,9 +1056,6 @@ public sealed class ScheduleSlot : IHasDomainEvents, INullableTenantOwned
         if (normalizedDescription is { Length: > 2000 })
             throw new InvalidOperationException("schedule.slot_description_too_long");
 
-        if (normalizedDiscipline != Discipline)
-            EnsureNoStoredParts();
-
         // #4598 — mirrors UpdateTimeRange's own no-op guard: the edit form resubmits every field
         // unchanged, so saving without touching anything must not push a needless ScheduleUpdated to
         // consumers that cannot filter it (the Google Calendar re-PUT and the studio-group broadcast).
@@ -1044,6 +1070,9 @@ public sealed class ScheduleSlot : IHasDomainEvents, INullableTenantOwned
 
         Title = normalizedTitle;
         Discipline = normalizedDiscipline;
+        // The class's discipline is part 0's, so a change of it is a change of part 0 (a blank one was refused above, for every slot).
+        if (Parts.Count > 0 && normalizedDiscipline != Parts[0].Discipline)
+            Parts = [Parts[0] with { Discipline = normalizedDiscipline! }, .. Parts.Skip(1)];
         HallId = hallId;
         Capacity = capacity;
         PriceKopecks = priceKopecks;
@@ -1053,7 +1082,7 @@ public sealed class ScheduleSlot : IHasDomainEvents, INullableTenantOwned
         if (changed && !CreationPending && TimeRange is { } range)
         {
             AddDomainEvent(new ScheduleUpdated(
-                TenantId, Id, DateTimeOffset.UtcNow, Title, range.StartUtc, range.EndUtc, ResolveLocation(location), Owner, Format));
+                TenantId, Id, DateTimeOffset.UtcNow, Title, range.StartUtc, range.EndUtc, ResolveLocation(location), Owner, Format, Parts: EffectiveParts));
         }
     }
 
@@ -1212,7 +1241,7 @@ public sealed class ScheduleSlot : IHasDomainEvents, INullableTenantOwned
         if (!CreationPending)
         {
             AddDomainEvent(new ScheduleUpdated(
-                TenantId, Id, nowUtc, Title, range.StartUtc, range.EndUtc, Location, Owner, Format));
+                TenantId, Id, nowUtc, Title, range.StartUtc, range.EndUtc, Location, Owner, Format, Parts: EffectiveParts));
             // #7902 — the fact the people booked need told (ScheduleUpdated reaches no person), with no link.
             AddDomainEvent(new ClassMovedOnline(TenantId, Id, nowUtc));
         }
@@ -1350,7 +1379,7 @@ public sealed class ScheduleSlot : IHasDomainEvents, INullableTenantOwned
             var range = TimeRange!.Value;
             AddDomainEvent(new ScheduleCreated(
                 TenantId, Id, DateTimeOffset.UtcNow, Capacity!.Value, Title, range.StartUtc, range.EndUtc,
-                ResolveLocation(location ?? Location), HallId?.Value, Owner, Format));
+                ResolveLocation(location ?? Location), HallId?.Value, Owner, Format, Parts: EffectiveParts));
 
             if (InstructorId.HasValue)
                 AddDomainEvent(new SlotInstructorAssigned(TenantId, Id, InstructorId.Value, DateTimeOffset.UtcNow));

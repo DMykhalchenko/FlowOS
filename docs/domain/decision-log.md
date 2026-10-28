@@ -11775,3 +11775,17 @@ broken one (#4788).
   5. **An architecture guard** lists aggregates that are read-modify-write and declare no protection, with an allowlist that only shrinks.
 - Impacted Docs: `docs/adr/0029-one-concurrency-mechanism-per-kind-of-invariant.md`, `docs/adr/README.md`, `docs/architecture/data-access.md` (to name the rule when layer 1 lands).
 - Next Action: five stacked layers filed under #8594 (ADR-0029 → Layers); layer 3 needs the owner to run the overlap precondition on production — production was not queried.
+
+## DEC-384
+- Title: Class parts — the bounds, who leads a part, where it is checked, and how mastery and trust count them (refines DEC-229 item 3)
+- Status: **RATIFIED BY THE OWNER 2026-10-28** — the owner's answers in the team chat to the open questions of #7345.
+- Owner: Danylo
+- Related: #7345, #7286, #7317, DEC-109, DEC-226, DEC-229, DEC-276 (G1), INV-SCH-017
+- Decision:
+  1. **Mastery and trust count each part.** Attending a class of several parts credits EVERY part's discipline; the trust edge goes to the leader of THAT part. A part with no leader counts for the slot's leader (part 0's). This changes the Mastery and Trust handlers, which read the slot discipline today.
+  2. **Naming a leader fills every part that has none.** `AssignInstructor` / `ClaimByPractitioner` put the person on each leaderless part; a part already led is left alone. (Not in the ruling, decided here as its direct consequence: with every part led, `AssignInstructor` is refused, `schedule.parts_all_led`, not silently a no-op.)
+  3. **A leader is held for their part's window**, not for the whole class: someone leading only the last half hour is free before it.
+  4. **At most six parts, each at least five minutes** (`schedule.parts_too_many`, `schedule.part_too_short`).
+  5. **A class with no studio has no roster** (DEC-276 G1: another studio's roster is not used): a part's leader there is `null` (the slot's owner leads) or the practitioner owner; any other person is refused until shared leading exists.
+- Impacted Docs: `docs/domain/invariants.md` (INV-SCH-017), `docs/domain/aggregates.md`, `docs/domain/events.md`.
+- Next Action: #7345 layers — 1 (merged, #8899) carries items 3–5; 2 carries item 2 and the events; 3 carries item 1; 4 the closing tests and the DEC-229 status line. Not decided and left refused: dividing a NEW length among several parts, and the DEC-383 per-instructor exclusion constraint, which holds the instructor for the whole slot range and would block part 0's leader outside their part once it lands.

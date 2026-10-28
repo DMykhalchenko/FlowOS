@@ -102,30 +102,104 @@ public sealed class ScheduleSlotPartsTests
         Assert.Equal("schedule.parts_disagree_with_slot", KeyOf(() => Create([new SlotPart(0, "yoga", null, 90)], instructor: leader)));
     }
 
-    // While parts are stored, part 0 IS the class's discipline and leader and the minutes ARE its length: an edit that moves one of the three alone is refused.
+    // While parts are stored, part 0 IS the class's discipline and leader: an edit of either writes both, so the two never disagree.
     [Fact]
-    public void WithStoredParts_ChangingTheLeaderDisciplineOrLength_IsRefused()
+    public void WithStoredParts_ChangingTheDiscipline_ChangesPartZero_AndNoOtherPart()
     {
-        var leader = StudioInstructorId.New();
-        var slot = Create([new SlotPart(0, "yoga", leader, 90)], instructor: leader);
+        var slot = Create([new SlotPart(0, "yoga", null, 60), new SlotPart(1, "breathwork", null, 30)]);
 
-        Assert.Equal("schedule.parts_edit_unsupported", KeyOf(() => slot.AssignInstructor(StudioInstructorId.New())));
-        Assert.Equal("schedule.parts_edit_unsupported", KeyOf(() => slot.UpdateDetails("Практика", "breathwork", slot.HallId, 10, null, null)));
-        Assert.Equal(
-            "schedule.parts_edit_unsupported",
-            KeyOf(() => slot.UpdateTimeRange(new TimeRange(Start, Start.AddMinutes(60)), Start.AddDays(-1))));
+        slot.UpdateDetails("Практика", "pilates", slot.HallId, 10, null, null);
+
+        Assert.Equal("pilates", slot.Discipline);
+        Assert.Equal(["pilates", "breathwork"], slot.Parts.Select(p => p.Discipline));
     }
 
     [Fact]
-    public void WithStoredParts_ARenameAndAMoveOfTheSameLength_StillWork()
+    public void WithStoredParts_TheDisciplineCannotBeEmptied()
     {
         var slot = Create([new SlotPart(0, "yoga", null, 90)]);
 
-        slot.UpdateDetails("Нова назва", "yoga", slot.HallId, 10, null, null);
-        slot.UpdateTimeRange(new TimeRange(Start.AddDays(1), Start.AddDays(1).AddMinutes(90)), Start.AddDays(-1));
+        Assert.Equal("schedule.discipline_required", KeyOf(() => slot.UpdateDetails("Практика", " ", slot.HallId, 10, null, null)));
+        Assert.Equal("yoga", slot.Parts[0].Discipline);
+    }
 
-        Assert.Equal("Нова назва", slot.Title);
-        Assert.Single(slot.Parts);
+    // One part simply takes a new length; several have no rule for dividing it, so that edit is refused rather than guessed.
+    [Fact]
+    public void ANewLength_IsTakenByASinglePart_AndRefusedForSeveral()
+    {
+        var one = Create([new SlotPart(0, "yoga", null, 90)]);
+        var several = Create([new SlotPart(0, "yoga", null, 60), new SlotPart(1, "breathwork", null, 30)]);
+
+        one.UpdateTimeRange(new TimeRange(Start, Start.AddMinutes(60)), Start.AddDays(-1));
+
+        Assert.Equal(60, one.Parts[0].Minutes);
+        Assert.Equal("schedule.parts_edit_unsupported", KeyOf(() => several.UpdateTimeRange(new TimeRange(Start, Start.AddMinutes(60)), Start.AddDays(-1))));
+    }
+
+    // Owner 2026-10-28: naming a leader fills EVERY part with none; a part already led is not touched.
+    [Fact]
+    public void AssigningAnInstructor_FillsEveryLeaderlessPart_AndLeavesTheLedOnesAlone()
+    {
+        var first = StudioInstructorId.New();
+        var other = StudioInstructorId.New();
+        var slot = Create(
+            [new SlotPart(0, "yoga", null, 30), new SlotPart(1, "breathwork", first, 30), new SlotPart(2, "yoga", null, 30)]);
+
+        slot.AssignInstructor(other);
+
+        Assert.Equal([other, first, other], slot.Parts.Select(p => p.LeaderId!.Value));
+        Assert.Equal(other, slot.InstructorId);
+    }
+
+    [Fact]
+    public void AssigningAnInstructor_WhenEveryPartIsLed_IsRefused_AndRaisesNothing()
+    {
+        var leader = StudioInstructorId.New();
+        var slot = Create([new SlotPart(0, "yoga", leader, 90)], instructor: leader);
+        slot.ClearDomainEvents();
+
+        Assert.Equal("schedule.parts_all_led", KeyOf(() => slot.AssignInstructor(StudioInstructorId.New())));
+        Assert.Empty(slot.DomainEvents);
+        Assert.Equal(leader, slot.InstructorId);
+    }
+
+    [Fact]
+    public void AClaim_FillsTheLeaderlessParts_AndAFullyLedClassIsAlreadyClaimed()
+    {
+        var claimer = StudioInstructorId.New();
+        var slot = Create([new SlotPart(0, "yoga", null, 60), new SlotPart(1, "breathwork", null, 30)]);
+        slot.OpenBooking();
+
+        slot.ClaimByPractitioner(claimer);
+
+        Assert.All(slot.Parts, p => Assert.Equal(claimer, p.LeaderId));
+        Assert.Equal(claimer, slot.InstructorId);
+        Assert.Equal("schedule.slot_already_claimed", KeyOf(() => slot.ClaimByPractitioner(StudioInstructorId.New())));
+    }
+
+    // A class given no parts reads as the one part it always was, for every reader — events included.
+    [Fact]
+    public void AClassWithNoParts_ReadsAsOnePart_AndItsEventsCarryIt()
+    {
+        var leader = StudioInstructorId.New();
+        var slot = Create(parts: null, instructor: leader);
+
+        var part = Assert.Single(slot.EffectiveParts);
+        Assert.Equal(new SlotPart(0, "yoga", leader, 90), part);
+        var created = Assert.IsType<FlowOS.Modules.Scheduling.Domain.Events.ScheduleCreated>(slot.DomainEvents.First(e => e is FlowOS.Modules.Scheduling.Domain.Events.ScheduleCreated));
+        Assert.Equal([part], created.Parts);
+    }
+
+    // Outbox JSON written before the field existed has no `Parts`: it still reads, as null.
+    [Fact]
+    public void AnEventWrittenBeforeTheFieldExisted_StillDeserialises()
+    {
+        const string old = "{\"TenantId\":null,\"SlotId\":{\"Value\":\"00000000-0000-0000-0000-000000000001\"},\"OccurredAtUtc\":\"2026-10-01T10:00:00+00:00\",\"Title\":\"T\",\"StartUtc\":\"2026-10-02T10:00:00+00:00\",\"EndUtc\":\"2026-10-02T11:00:00+00:00\",\"Location\":\"L\",\"Owner\":{\"Kind\":0,\"Id\":\"00000000-0000-0000-0000-000000000002\"},\"Format\":0}";
+
+        var updated = System.Text.Json.JsonSerializer.Deserialize<FlowOS.Modules.Scheduling.Domain.Events.ScheduleUpdated>(old);
+
+        Assert.NotNull(updated);
+        Assert.Null(updated!.Parts);
     }
 
     [Fact]

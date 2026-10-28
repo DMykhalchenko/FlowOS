@@ -27,4 +27,6 @@ public sealed record ScheduleUpdated(
     ClassFormat Format = ClassFormat.InPerson,
     // #7307 — the start the attendees were first told, null until the slot's time first changes while it is open.
     // Trailing with a default so outbox JSON written before this field existed still deserialises.
-    DateTimeOffset? OriginalStart = null);
+    DateTimeOffset? OriginalStart = null,
+    // DEC-229 item 3 (#7345) — same as ScheduleCreated: the class as parts, null in outbox JSON written before the field existed.
+    IReadOnlyList<SlotPart>? Parts = null);

@@ -57,6 +57,22 @@ public sealed class CreateScheduleSlotPartsHandlerTests
         Assert.Equal([0, 1], slot.Parts.Select(p => p.Order));
     }
 
+    // The readers get parts either way: a class given none is the one part its discipline and leader describe.
+    [Fact]
+    public async Task TheDto_CarriesThePartsOfAPartedClass_AndTheOnePartOfAClassWithNone()
+    {
+        var f = await SeedAsync();
+
+        var parted = await f.Handler.HandleAsync(
+            Command(f.Leader.Id, new SlotPartInput("yoga", f.Leader.Id, 60), new SlotPartInput("breathwork", null, 30)), CancellationToken.None);
+        var plain = await f.Handler.HandleAsync(
+            new CreateScheduleSlotCommand(Tenant, "Практика", Start.AddDays(1), End.AddDays(1), 10, "yoga", InstructorId: f.Leader.Id), CancellationToken.None);
+
+        Assert.Equal([("yoga", 60), ("breathwork", 30)], parted.Parts!.Select(p => (p.Discipline, p.Minutes)));
+        var one = Assert.Single(plain.Parts!);
+        Assert.Equal(("yoga", f.Leader.Id.Value, 90), (one.Discipline, one.LeaderId, one.Minutes));
+    }
+
     [Fact]
     public async Task ACommandWithNoParts_IsTodaysCreate()
     {
