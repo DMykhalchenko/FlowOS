@@ -346,7 +346,7 @@
                         @foreach (var ns in nsNew)
                         {
                             var item = ns;
-                            <div class="fd-item" role="listitem">
+                            <div class="fd-item" role="listitem" aria-current="@OpenMark(item)">
                                 <FlowCard Item="@item" OnOpen="@(() => OpenStudent(item))" BeltManaged="true" HideEyebrow="@HideEyebrow" HideStudio="@ClassRowHideStudio" />
                             </div>
                         }
@@ -367,7 +367,7 @@
                             @foreach (var ns in nsDone)
                             {
                                 var item = ns;
-                                <div class="fd-item" role="listitem">
+                                <div class="fd-item" role="listitem" aria-current="@OpenMark(item)">
                                     <FlowCard Item="@item" OnOpen="@(() => OpenStudent(item))" BeltManaged="true" HideEyebrow="@HideEyebrow" HideStudio="@ClassRowHideStudio" />
                                 </div>
                             }
@@ -418,7 +418,7 @@
                                     <span class="fd-day-word">@dayWord</span><span class="fd-day-date">@dayDate</span>
                                 </div>
                             }
-                            <div class="fd-item" role="listitem">
+                            <div class="fd-item" role="listitem" aria-current="@OpenMark(item)">
                                 <FlowCard Item="@item" OnOpen="@(() => OpenPractitioner(item))" BeltManaged="true" HideEyebrow="@HideEyebrow" HideStudio="@ClassRowHideStudio" />
                             </div>
                         }
@@ -458,7 +458,7 @@
                                     <span class="fd-day-word">@dayWord</span><span class="fd-day-date">@dayDate</span>
                                 </div>
                             }
-                            <div class="fd-item" role="listitem">
+                            <div class="fd-item" role="listitem" aria-current="@OpenMark(item)">
                                 @if (item is PractitionerFeedItemDto person)
                                 {
                                     <FlowCard Item="@person" OnOpen="@(() => OpenPractitioner(person))" BeltManaged="true" HideEyebrow="@HideEyebrow" HideStudio="@ClassRowHideStudio" />
@@ -496,7 +496,7 @@
                                 <span class="fd-day-word">@dayWord</span><span class="fd-day-date">@dayDate</span>
                             </div>
                         }
-                        <div class="fd-item" role="listitem" data-fd-now="@(item.SlotId == _nowItemId ? "true" : null)">
+                        <div class="fd-item" role="listitem" data-fd-now="@(item.SlotId == _nowItemId ? "true" : null)" aria-current="@OpenMark(item)">
                             <FlowCard Item="@item" OnOpen="@(() => OpenSpace(item))" BeltManaged="true" HideEyebrow="@HideEyebrow" HideStudio="@ClassRowHideStudio" />
                         </div>
                     }
@@ -598,7 +598,7 @@
                                         <span class="fd-day-word">@dayWord</span><span class="fd-day-date">@dayDate</span>
                                     </div>
                                 }
-                                <div class="fd-item" role="listitem" data-fd-now="@(item.Id == _nowItemId ? "true" : null)">
+                                <div class="fd-item" role="listitem" data-fd-now="@(item.Id == _nowItemId ? "true" : null)" aria-current="@OpenMark(item)">
                                     @if (item is DebtFeedItem debt)
                                     {
                                         <FlowCard Item="@debt" OnOpen="@(PaymentsActionCallback(() => OpenDebt(debt)))" OnAction="@PaymentsRowAction(debt)" BeltManaged="true" HideEyebrow="@HideEyebrow" HideStudio="@ClassRowHideStudio" />
@@ -665,7 +665,7 @@
                                     <span class="fd-day-word">@dayWord</span><span class="fd-day-date">@dayDate</span>
                                 </div>
                             }
-                            <div class="fd-item" role="listitem" data-fd-now="@(item.Achievement.AchievementId == _nowItemId ? "true" : null)">
+                            <div class="fd-item" role="listitem" data-fd-now="@(item.Achievement.AchievementId == _nowItemId ? "true" : null)" aria-current="@OpenMark(item)">
                                 <FlowCard Item="@item" BeltManaged="true" HideEyebrow="@HideEyebrow" HideStudio="@ClassRowHideStudio" />
                             </div>
                         }
@@ -729,7 +729,7 @@
                                     <span class="fd-day-word">@dayWord</span><span class="fd-day-date">@dayDate</span>
                                 </div>
                             }
-                            <div class="fd-item" role="listitem">
+                            <div class="fd-item" role="listitem" aria-current="@OpenMark(item)">
                                 <FlowCard Item="@item" BeltManaged="true" HideEyebrow="@HideEyebrow" HideStudio="@ClassRowHideStudio" />
                             </div>
                             @if (item is TrustSummaryFeedItem { IsOverall: true, Direction: TrustDirection.Weakened })
@@ -778,7 +778,7 @@
                                     <span class="fd-day-word">@dayWord</span><span class="fd-day-date">@dayDate</span>
                                 </div>
                             }
-                            <div class="fd-item" role="listitem" data-fd-now="@(item.Summary.EnrollmentId == _nowItemId ? "true" : null)">
+                            <div class="fd-item" role="listitem" data-fd-now="@(item.Summary.EnrollmentId == _nowItemId ? "true" : null)" aria-current="@OpenMark(item)">
                                 <FlowCard Item="@item" OnOpen="@(() => OpenEnrollment(item))" BeltManaged="true" HideEyebrow="@HideEyebrow" HideStudio="@ClassRowHideStudio" />
                             </div>
                         }
@@ -826,7 +826,7 @@
                                         <span class="fd-day-word">@dayWord</span><span class="fd-day-date">@dayDate</span>
                                     </div>
                                 }
-                                <div class="fd-item" role="listitem" data-fd-now="@(item.Entry.EntryId == _nowItemId ? "true" : null)">
+                                <div class="fd-item" role="listitem" data-fd-now="@(item.Entry.EntryId == _nowItemId ? "true" : null)" aria-current="@OpenMark(item)">
                                     <FlowCard Item="@item" OnOpen="@(() => OpenWaitlistEntry(item))" BeltManaged="true" HideEyebrow="@HideEyebrow" HideStudio="@ClassRowHideStudio" />
                                 </div>
                             }
@@ -986,7 +986,7 @@
                                         <span class="fd-day-word">@dayWord</span><span class="fd-day-date">@dayDate</span>
                                     </div>
                                 }
-                                <div class="fd-item" role="listitem" data-fd-now="@(item.Slot.Id == _nowItemId ? "true" : null)">
+                                <div class="fd-item" role="listitem" data-fd-now="@(item.Slot.Id == _nowItemId ? "true" : null)" aria-current="@OpenMark(item)">
                                     <FlowCard Item="@item" OnOpen="@(() => OpenSlot(item))" BeltManaged="true" HideEyebrow="@HideEyebrow" HideStudio="@ClassRowHideStudio" ClassAlert="@ClassAlertFor(item)" ClassAlertKind="@ClassAlertKindFor(item)" />
                                 </div>
                             }
@@ -1040,7 +1040,7 @@
                                         <span class="fd-day-word">@dayWord</span><span class="fd-day-date">@dayDate</span>
                                     </div>
                                 }
-                                <div class="fd-item" role="listitem" data-fd-now="@(item.Booking.BookingId == _nowItemId ? "true" : null)">
+                                <div class="fd-item" role="listitem" data-fd-now="@(item.Booking.BookingId == _nowItemId ? "true" : null)" aria-current="@OpenMark(item)">
                                     <FlowCard Item="@item" OnOpen="@(() => OpenBooking(item))" BeltManaged="true" HideEyebrow="@HideEyebrow" HideStudio="@ClassRowHideStudio" />
                                 </div>
                             }
@@ -1177,7 +1177,7 @@
                             @* No day markers: the rows carry no time to separate by (HasTime is false). *@
                             @foreach (var item in Visible.OfType<LeasedHallFeedItem>())
                             {
-                                <div class="fd-item" role="listitem" data-fd-now="@(item.Lease.Id == _nowItemId ? "true" : null)">
+                                <div class="fd-item" role="listitem" data-fd-now="@(item.Lease.Id == _nowItemId ? "true" : null)" aria-current="@OpenMark(item)">
                                     <FlowCard Item="@item" OnOpen="@(() => OpenLeasedHall(item))" BeltManaged="true" />
                                 </div>
                             }
@@ -1233,7 +1233,7 @@
                                         <span class="fd-day-word">@dayWord</span><span class="fd-day-date">@dayDate</span>
                                     </div>
                                 }
-                                <div class="fd-item" role="listitem" data-fd-now="@(item.Request.Id == _nowItemId ? "true" : null)">
+                                <div class="fd-item" role="listitem" data-fd-now="@(item.Request.Id == _nowItemId ? "true" : null)" aria-current="@OpenMark(item)">
                                     <FlowCard Item="@item" OnOpen="@(() => OpenSessionInterest(item))" BeltManaged="true" HideEyebrow="@HideEyebrow" HideStudio="@ClassRowHideStudio" />
                                 </div>
                             }
@@ -1271,7 +1271,7 @@
                         <div class="fd" role="list" aria-label="@Localizer["Feed.ViewFavoritesInterest"]" @ref="_drum">
                             @foreach (var item in rows.Cast<SessionInterestFeedItem>())
                             {
-                                <div class="fd-item" role="listitem">
+                                <div class="fd-item" role="listitem" aria-current="@OpenMark(item)">
                                     <FlowCard Item="@item" OnOpen="@(() => OpenSessionInterest(item))" BeltManaged="true" HideEyebrow="@HideEyebrow" HideStudio="@ClassRowHideStudio" />
                                 </div>
                             }
@@ -1324,7 +1324,7 @@
                             @* No day markers: the rows carry no time to separate by (HasTime is false). *@
                             @foreach (var item in Visible.OfType<CollaborationRequestFeedItem>())
                             {
-                                <div class="fd-item" role="listitem">
+                                <div class="fd-item" role="listitem" aria-current="@OpenMark(item)">
                                     <FlowCard Item="@item" OnOpen="@(() => OpenCollaborationRequest(item))" BeltManaged="true" HideEyebrow="@HideEyebrow" HideStudio="@ClassRowHideStudio" />
                                 </div>
                             }
@@ -1390,7 +1390,7 @@
                                 <span class="fd-day-word">@dayWord</span><span class="fd-day-date">@dayDate</span>
                             </div>
                         }
-                        <div class="fd-item" data-fd-now="@(item.Id == _nowItemId ? "true" : null)">
+                        <div class="fd-item" data-fd-now="@(item.Id == _nowItemId ? "true" : null)" aria-current="@OpenMark(item)">
                             <FlowCard Item="@item" OnOpen="@(() => OpenItem(item))" BeltManaged="true" HideEyebrow="@HideEyebrow" HideStudio="@ClassRowHideStudio"
                                       ClassAlert="@ClassAlertFor(item)" ClassAlertKind="@ClassAlertKindFor(item)" Stream="@(_active?.Role == FeedRole.Student)" />
                         </div>
@@ -3731,6 +3731,34 @@
 
         return Task.CompletedTask;
     }
+
+    // Boards TabletSplit / DeskActual (#7320): from 768 the list stays beside the panel, and the row whose detail is open
+    // carries aria-current and a tint. The mark is on the row's wrapper, so every row kind gets it from one place.
+    private string? OpenMark(object item) => IsOpenRow(item) ? "true" : null;
+
+    private bool IsOpenRow(object item) => item switch
+    {
+        FeedEventItemDto e when _selectedSpace is not null && _selectedSpace == e => true,
+        NewStudentFeedItem s => _selectedNewStudent == s,
+        PractitionerFeedItemDto p => _selectedPractitioner == p,
+        PaymentFeedItem p => _selectedPayment == p,
+        DebtFeedItem d => _selectedDebt == d,
+        RentChargeFeedItem r => _selectedRentCharge == r,
+        CreditFeedItem c => _selectedCredit == c,
+        HostLeaseFeedItem h => _selectedHostLease == h,
+        LeasedHallFeedItem l => _selectedLeasedHall == l,
+        CollaborationRequestFeedItem c => _selectedCollaborationRequest == c,
+        SessionInterestFeedItem s => _selectedSessionInterest == s,
+        EnrollmentFeedItem e => _selectedEnrollment == e,
+        BookingFeedItem b => _selectedBooking == b,
+        ClientFeedItem c => _selectedClient == c,
+        SlotFeedItem s => _selectedSlotItem == s,
+        MembershipFeedItem m => _selectedMembership == m,
+        OrderFeedItem o => _selectedOrder == o,
+        WaitlistRowView w => _selectedWaitlist == w,
+        IEventFeedItem g => _selectedSlot == g.Id,
+        _ => false,
+    };
 
     private void ClearSelection()
     {
