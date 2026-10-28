@@ -105,6 +105,12 @@ public sealed class MockupsScenarioTests : IAsyncLifetime
         Assert.Equal(
             2, await CountAsync($"(select distinct c.discipline_key from practitioner.mastery_occurrence_credits c {onTheClass}'{title}') k"));
 
+        // DEC-384 item 3 — the leaders of the parts hold the window of THEIR part: one row per led part (the first roster person leads two parts, the second the last).
+        var roster = await CountAsync($"scheduling.studio_instructors i join platform.tenants t on t.id = i.tenant_id where t.slug = '{MockupsScenario.Slug}'");
+        Assert.Equal(
+            roster >= 2 ? 3 : roster == 1 ? 2 : 0,
+            await CountAsync($"scheduling.slot_leader_windows w join scheduling.schedule_slots s on s.id = w.slot_id where s.title = '{title}'"));
+
         var before = await SnapshotAsync();
 
         await SeedAsync();
@@ -125,7 +131,7 @@ public sealed class MockupsScenarioTests : IAsyncLifetime
         [
             "platform.tenants", "payments.payments", "payments.orders", "shop.orders", "shop.products",
             "leasing.rent_charges", "leasing.host_leases", "booking.waitlist_entries", "booking.bookings",
-            "scheduling.schedule_slots", "attendance.act_occurrences", "practitioner.mastery_occurrence_credits",
+            "scheduling.schedule_slots", "scheduling.slot_leader_windows", "attendance.act_occurrences", "practitioner.mastery_occurrence_credits",
         ];
         var counts = new List<string>();
         foreach (var table in tables)
