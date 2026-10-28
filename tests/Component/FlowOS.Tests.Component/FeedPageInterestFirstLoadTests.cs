@@ -81,14 +81,18 @@ public sealed class FeedPageInterestFirstLoadTests : FlowOSTestContext
         Eventually(() => cut.FindComponent<FeedPage>().Options("view").Contains(InterestLabel));
     }
 
+    // The three orders the restore can land in against the first load, decided by a gate the test holds rather than by sleeping until a clock happens to hit them (#8754):
+    // right after Render (before the load has even started), while the load is in flight, and after it has finished.
+    public enum RestoreOrder { RightAfterRender, WhileTheLoadIsInFlight, AfterTheLoadFinished }
+
     [Theory]
-    [InlineData(0)]
-    [InlineData(30)]
-    [InlineData(90)]
-    [InlineData(120)]
-    public void HostAndTeacher_TeacherRestoredWhileTheFirstLoadIsInFlight_StillShowsTheInterestSegment(int restoreAfterMs)
+    [InlineData(RestoreOrder.RightAfterRender)]
+    [InlineData(RestoreOrder.WhileTheLoadIsInFlight)]
+    [InlineData(RestoreOrder.AfterTheLoadFinished)]
+    public void HostAndTeacher_TeacherRestoredWhileTheFirstLoadIsInFlight_StillShowsTheInterestSegment(RestoreOrder order)
     {
-        Services.AddScoped<IActiveFeedStore>(_ => new PolicyFeedStore(TimeSpan.FromMilliseconds(60)));
+        var store = new PolicyFeedStore(gated: true);
+        Services.AddScoped<IActiveFeedStore>(_ => store);
         Services.AddSingleton<IFeedAssistProvider>(Substitute.For<IFeedAssistProvider>());
         Services.AddSingleton<IStudentClient>(Substitute.For<IStudentClient>());
         var facets = Services.GetRequiredService<ActiveFacetState>();
@@ -105,11 +109,31 @@ public sealed class FeedPageInterestFirstLoadTests : FlowOSTestContext
             .Add(p => p.Value, Task.FromResult(new AuthenticationState(user)))
             .AddChildContent<FeedPage>());
 
-        Thread.Sleep(restoreAfterMs);
-        cut.InvokeAsync(() => facets.SetFacet(AppFacet.Teacher));
+        switch (order)
+        {
+            case RestoreOrder.RightAfterRender:
+                cut.InvokeAsync(() => facets.SetFacet(AppFacet.Teacher));
+                store.Open();
+                break;
+            case RestoreOrder.WhileTheLoadIsInFlight:
+                Eventually(() => store.Entered > 0);
+                Assert.True(store.InFlight > 0); // the order under test was reached, not assumed: the first load is still held at the gate
+                cut.InvokeAsync(() => facets.SetFacet(AppFacet.Teacher));
+                store.Open();
+                break;
+            case RestoreOrder.AfterTheLoadFinished:
+                Eventually(() => store.Entered > 0);
+                store.Open();
+                Eventually(() => store.InFlight == 0);
+                Assert.True(store.Entered > 0); // and here the first load has finished before the restore lands
+                cut.InvokeAsync(() => facets.SetFacet(AppFacet.Teacher));
+                break;
+        }
 
         Eventually(() => cut.FindComponent<FeedPage>().Options("view").Contains(InterestLabel));
-        Thread.Sleep(400);
+        // «Still shows» once the page has settled: every load the store was asked for has finished, so nothing later can take the segment away.
+        Eventually(() => store.InFlight == 0);
+        cut.InvokeAsync(() => { });
         Assert.Contains(InterestLabel, cut.FindComponent<FeedPage>().Options("view"));
     }
 
@@ -135,10 +159,22 @@ public sealed class FeedPageInterestFirstLoadTests : FlowOSTestContext
         Assert.True(condition());
     }
 
-    private sealed class PolicyFeedStore(TimeSpan? latency = null) : IActiveFeedStore
+    // A store whose group load can be held at a gate: `Entered` counts loads that have started, `InFlight` those not yet finished, and `Open()` lets every
+    // held and later load through. Un-gated (the default) it answers at once, as the other tests in this file expect.
+    private sealed class PolicyFeedStore(bool gated = false) : IActiveFeedStore
     {
         private static readonly Func<DateTimeOffset, DateTimeOffset, Task<IReadOnlyList<IEventFeedItem>>> Empty =
             (_, _) => Task.FromResult<IReadOnlyList<IEventFeedItem>>([]);
+
+        private readonly TaskCompletionSource _gate = new(TaskCreationOptions.RunContinuationsAsynchronously);
+        private int _entered;
+        private int _inFlight;
+
+        public int Entered => Volatile.Read(ref _entered);
+
+        public int InFlight => Volatile.Read(ref _inFlight);
+
+        public void Open() => _gate.TrySetResult();
 
         public Func<DateTimeOffset, DateTimeOffset, Task<IReadOnlyList<IEventFeedItem>>> GetLoader(PlatformActorId actorId) => Empty;
 
@@ -147,9 +183,18 @@ public sealed class FeedPageInterestFirstLoadTests : FlowOSTestContext
 
         public async Task<IReadOnlyList<FeedGroup>> GetGroupsAsync(PlatformActorId actorId, TenantId? tenantId, IReadOnlyCollection<string> roles)
         {
-            if (latency is { } delay)
-                await Task.Delay(delay);
-            return [.. FeedGroupPolicy.Resolve(roles).Select(Bind)];
+            Interlocked.Increment(ref _inFlight);
+            Interlocked.Increment(ref _entered);
+            try
+            {
+                if (gated)
+                    await _gate.Task;
+                return [.. FeedGroupPolicy.Resolve(roles).Select(Bind)];
+            }
+            finally
+            {
+                Interlocked.Decrement(ref _inFlight);
+            }
         }
 
         private static FeedGroup Bind(FeedGroupDescriptor d) => new(d.Id, d.LabelKey, d.AllowsCreate, d.Role, Empty,

@@ -79,6 +79,26 @@ public sealed class GetCommitmentFeedHandlersTests
         Assert.Equal("Venue-less Flow", Assert.Single(result).Title);
     }
 
+    // #8538 — a draft of a REQUEST to a foreign studio (DEC-373) is not a commitment: «Календар» draws it from the author's request list (#8266), and a
+    // second row here showed it twice. The ordinary draft beside it is the positive half — it IS still a commitment, so the filter drops the request and nothing else.
+    [Fact]
+    public async Task TeacherCommitments_ARequestDraft_IsNotACommitment_AnOrdinaryDraftStaysOne()
+    {
+        var practitioner = new PlatformActorId(Guid.NewGuid());
+        var range = new TimeRange(Now.AddDays(2), Now.AddDays(2).AddHours(1));
+        var ordinaryDraft = ScheduleSlot.CreateHistoricalFixture(null, "My own draft", range, 10, "Hatha", null, ownedBy: SlotOwner.Practitioner(practitioner));
+        var requestDraft = ScheduleSlot.CreateHostingRequestDraft(practitioner, Studio, "Request to a studio", range);
+
+        var slots = new FakeScheduleSlotRepository();
+        await slots.AddAsync(ordinaryDraft, CancellationToken.None);
+        await slots.AddAsync(requestDraft, CancellationToken.None);
+
+        var handler = new GetTeacherCommitmentsHandler(new FakeStudioInstructorRepository(), slots);
+        var result = await handler.HandleAsync(new GetTeacherCommitmentsQuery(practitioner, From, To), CancellationToken.None);
+
+        Assert.Equal("My own draft", Assert.Single(result).Title);
+    }
+
     // A cancelled owned slot is not a live commitment, matching the instructor-led case above.
     [Fact]
     public async Task TeacherCommitments_CancelledOwnedSlot_Excluded()

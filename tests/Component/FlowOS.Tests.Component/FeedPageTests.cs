@@ -532,7 +532,8 @@ public sealed class FeedPageTests : FlowOSTestContext
     [Fact]
     public async Task WhileThePersistedPeriodIsUnread_NoRowsArePainted()
     {
-        Services.AddScoped<IActiveFeedStore>(_ => new TimeAxisFeedStore());
+        var store = new TimeAxisFeedStore();
+        Services.AddScoped<IActiveFeedStore>(_ => store);
         Services.AddSingleton<IFeedAssistProvider>(new NullFeedAssistProvider());
         Services.AddSingleton<IStudentClient>(new NullStudentClient());
         var feedPrefs = JSInterop.SetupModule($"./js/feed-prefs.js?v={AssetVersion.Current}");
@@ -546,9 +547,10 @@ public sealed class FeedPageTests : FlowOSTestContext
             .Add(p => p.Value, Task.FromResult(new AuthenticationState(user)))
             .AddChildContent<FeedPage>());
 
-        // The store answers at once, so the rows are LOADED and would be visible if nothing held them.
-        // A window is the only way to observe "never painted" — there is no event to wait for.
-        await Task.Delay(300);
+        // The store answers at once, so the rows are LOADED and would be visible if nothing held them. "Loaded" is an event the store can report: wait for the page to have asked for the rows
+        // (a poll with a ceiling, not a fixed window), then let the dispatcher finish what it queued behind that load, and only then look (#8754).
+        Assert.True(SpinWait.SpinUntil(() => store.Loads > 0, TimeSpan.FromSeconds(10)));
+        await cut.InvokeAsync(() => { });
         Assert.Empty(cut.FindAll(".fd-item"));
 
         getPeriod.SetResult(new() { [FeedGroupPolicy.ActualId] = "Week" });
@@ -1318,6 +1320,11 @@ public sealed class FeedPageTests : FlowOSTestContext
     {
         public const string NowTitle = "Nearest Now";
 
+        private int _loads;
+
+        /// <summary>How many times the page has asked the cell's group for its rows — the event a test can wait for instead of a window.</summary>
+        public int Loads => Volatile.Read(ref _loads);
+
         public Func<DateTimeOffset, DateTimeOffset, Task<IReadOnlyList<IEventFeedItem>>> GetLoader(PlatformActorId actorId)
             => (_, _) => Task.FromResult(Items());
 
@@ -1329,7 +1336,11 @@ public sealed class FeedPageTests : FlowOSTestContext
             PlatformActorId actorId, TenantId? tenantId, IReadOnlyCollection<string> roles)
             => Task.FromResult<IReadOnlyList<FeedGroup>>([
             new FeedGroup(FeedGroupPolicy.ActualId, "Feed.GroupActual", AllowsCreate: false, FeedRole.Student,
-                (_, _) => Task.FromResult(Items())),
+                (_, _) =>
+                {
+                    Interlocked.Increment(ref _loads);
+                    return Task.FromResult(Items());
+                }),
         ]);
 
         private static IReadOnlyList<IEventFeedItem> Items()
