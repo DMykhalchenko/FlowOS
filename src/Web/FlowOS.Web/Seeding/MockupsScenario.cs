@@ -565,14 +565,21 @@ internal sealed class MockupsScenario : ISeedScenario
             .ConfigureAwait(false);
         await DemoPeople.DrainOutboxAsync(services, watermark, cancellationToken).ConfigureAwait(false);
 
-        // The late cancellation reaches its charge through an outbox handler; the ledger's «late cancellation» row exists only once it has (#8908).
-        var lateCharge = charges[2].Id;
+        // The late cancellation reaches its charge through an outbox handler; the ledger's «late cancellation» row exists only once it has (#8908). One charge of the lease
+        // is cancelled — which one is not this step's to assume (the charges are ordered by when they were recorded, and nothing here proves that is the order of the classes).
         await DemoPeople.WaitForProjectionAsync(
             services,
             async sp => (await sp.GetRequiredService<IRentChargeRepository>().ListForLeaseAsync(tenantId, lease.Id, cancellationToken).ConfigureAwait(false))
-                .Any(c => c.Id == lateCharge && c.Status == RentChargeStatus.Cancelled),
+                .Any(c => c.Status == RentChargeStatus.Cancelled),
             "Mockups seed: the late cancellation did not reach its rent charge",
-            cancellationToken).ConfigureAwait(false);
+            cancellationToken,
+            describeState: async sp =>
+            {
+                var statuses = (await sp.GetRequiredService<IRentChargeRepository>().ListForLeaseAsync(tenantId, lease.Id, cancellationToken).ConfigureAwait(false))
+                    .OrderBy(c => c.RecordedAt).Select(c => c.Status.ToString());
+                var pending = await DemoPeople.DescribeUnhandledOutboxAsync(sp, watermark, cancellationToken).ConfigureAwait(false);
+                return $"charges [{string.Join(", ", statuses)}]; unhandled outbox rows after the watermark: {pending}";
+            }).ConfigureAwait(false);
     }
 
     // The queue (W2-08): a class of three that is full, with three people waiting. A booked person then cancels, and
