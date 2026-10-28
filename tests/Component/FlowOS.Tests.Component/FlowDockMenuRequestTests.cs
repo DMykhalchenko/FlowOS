@@ -98,4 +98,23 @@ public sealed class FlowDockMenuRequestTests : FlowOSTestContext
         Assert.Empty(shell.FindAll(".dp--me"));
         Assert.EndsWith("/me/feed?tab=x", Nav.Uri);
     }
+
+    // The guard that keeps the dock's sheet open across the location change its own key causes must not outlive that sheet: closed, the next navigation is an
+    // ordinary one, and an ordinary navigation closes a menu.
+    [Fact]
+    public void TheDocksSheet_ClosedByItsKey_DoesNotSwallowTheNextNavigation()
+    {
+        var shell = ShellAfterTheAvatarsRequest();
+        shell.Find(".dk-key--menu").Click();
+        Assert.Single(shell.FindAll(".dp"));
+
+        shell.Find(".dk-key--menu").Click();
+        Assert.Empty(shell.FindAll(".dp"));
+
+        shell.Find(".dk-key--menu").Click();
+        Assert.Single(shell.FindAll(".dp"));
+        Nav.NavigateTo("/calendar");
+
+        Assert.Empty(shell.FindAll(".dp"));
+    }
 }

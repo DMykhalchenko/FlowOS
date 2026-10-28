@@ -246,6 +246,7 @@
             return;
         _menuOpen = false;
         _personRequested = false;
+        _keepOpenOnRequestCleared = false;   // the sheet it guarded is gone: a navigation that follows is an ordinary one
         _refocusMenu = true;
         if (FlowRail.MenuRequested(Nav))
             Nav.NavigateTo(FlowRail.WithoutMenuRequest(Nav), replace: true);
