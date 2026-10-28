@@ -242,6 +242,7 @@ Event rules:
 - Producer Context: Scheduling
 - Consumer Contexts: Booking, Analytics; Integrations (Google Calendar sync, #4397 tree — not yet wired); Leasing (rent raiser, #4647)
 - Required Data: TenantId, ScheduleSlotId, OccurredAtUtc, Capacity, Title, StartUtc, EndUtc, Location, HallId, Owner
+- Class parts (#7345, DEC-229 item 3): also carries `Parts` (`SlotPart(Order, Discipline, LeaderId?, Minutes)` list; null in rows written before it existed). A class given no parts carries the one part its discipline and leader describe, so a consumer never branches on "has parts". Additive: consumers that ignore it are unchanged.
 - Online classes (#6978, DEC-163): also carries `Format` (`ClassFormat`, by ordinal on the outbox wire; absent in rows written before it existed → `InPerson`). It NEVER carries the meeting link — a consumer that needs it re-reads through the guarded join-link query.
 - Tenant Requirements: TenantId nullable (DEC-109) — null for a venue-less (street/outdoor/pop-up,
   DEC-107) slot, alongside a null `HallId`; non-null for every studio-hosted slot as before. A
@@ -275,6 +276,7 @@ Event rules:
 - Consumer Contexts: Booking, Notifications, Analytics; Integrations (calendar sync, #4438); Telegram
   (studio group announcement, #4530)
 - Required Data: TenantId, ScheduleSlotId, OccurredAtUtc, Title, StartUtc, EndUtc, Location, Owner
+- Class parts (#7345): also carries `Parts`, as `ScheduleCreated` does (the current list, null in rows written before it existed).
 - Online classes (#6978): also carries `Format`, never the meeting link.
 - Tenant Requirements: TenantId nullable (DEC-109) — same venue-less case as `ScheduleCreated`.
 - Idempotency Considerations: use monotonic version

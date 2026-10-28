@@ -32,4 +32,7 @@ public sealed record ScheduleCreated(
     SlotOwner Owner,
     // #6978 — the format only, NEVER the link (see SlotMeetingLinkChanged). Trailing with a default so outbox
     // JSON written before this field existed still deserialises as InPerson.
-    ClassFormat Format = ClassFormat.InPerson);
+    ClassFormat Format = ClassFormat.InPerson,
+    // DEC-229 item 3 (#7345) — the class as parts (a class with none given carries the one part its discipline and leader describe). Trailing with a default so outbox JSON
+    // written before this field existed still deserialises, as null.
+    IReadOnlyList<SlotPart>? Parts = null);
