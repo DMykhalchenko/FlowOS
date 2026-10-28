@@ -364,10 +364,12 @@ public sealed class ScheduleSlot : IHasDomainEvents, INullableTenantOwned
         // #6978 / DEC-163 slice 5b — MaterialiseSlots is this door's caller, and an online template's
         // occurrences are online. The flag is the same pair Create takes; nothing else passes it here.
         ClassFormat format = ClassFormat.InPerson,
-        string? meetingLink = null)
+        string? meetingLink = null,
+        // DEC-229 item 3 (#7345) — a seed producer of a class of several parts that already happened; null = no parts given.
+        IReadOnlyList<SlotPart>? parts = null)
         // #7421/#7423 — a historical fixture names no organiser (derived from the owner) and carries the
         // default terms (OnSite + None); no seed producer sets either.
-        => CreateCore(tenantId, title, timeRange, capacity, discipline, hallId, instructorId, recurrenceGroupId, hallCapacity, priceKopecks, description, coverImageUrl, eventType, location, ownedBy, organisedBy: null, geoLocation, byInvitation: false, format, meetingLink, paymentTerms: null);
+        => CreateCore(tenantId, title, timeRange, capacity, discipline, hallId, instructorId, recurrenceGroupId, hallCapacity, priceKopecks, description, coverImageUrl, eventType, location, ownedBy, organisedBy: null, geoLocation, byInvitation: false, format, meetingLink, paymentTerms: null, parts: parts);
 
     private static ScheduleSlot CreateCore(
         TenantId? tenantId,

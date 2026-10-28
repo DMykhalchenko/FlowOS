@@ -151,7 +151,7 @@ public class SeedingTests
     // gain it (the mockup wave must not appear on a stand's demo database).
     [Fact]
     public void SeedProfile_Mockups_SelectsOnlyItsOwnScenario()
-        => Assert.Equal(["mockups-v31", "mockups-operator-v31"], SeedProfile.ScenariosFor("mockups"));
+        => Assert.Equal(["mockups-v31", "mockups-operator-v31", "mockups-class-parts-v1"], SeedProfile.ScenariosFor("mockups"));
 
     [Theory]
     [InlineData("demo")]

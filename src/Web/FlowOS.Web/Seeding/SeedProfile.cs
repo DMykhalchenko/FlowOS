@@ -66,7 +66,7 @@ internal static class SeedProfile
         // #7289 — the data the v3.1 mockup wave (docs/ui/redesign/mockup-wave-1.md) is drawn on. Its own profile so
         // `demo` stays exactly what it was: deterministic names and dates relative to this week, no rubbish rows,
         // and no Hybrid or paused class (neither exists in the domain yet).
-        "mockups" => ["mockups-v31", "mockups-operator-v31"],
+        "mockups" => ["mockups-v31", "mockups-operator-v31", "mockups-class-parts-v1"],
         // #2819 — the single-studio REFERENCE («эталон») profile: «Синтез» / its founder,
         // Хатха-йога on a 6-month schedule. Kept separate from "demo" so «Синтез» is never mixed into the
         // demo studios; staging runs this profile, and (#6764) also carries the practitioner-platform
