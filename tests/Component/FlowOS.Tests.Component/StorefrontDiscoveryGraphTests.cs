@@ -402,7 +402,8 @@ public sealed class StorefrontDiscoveryGraphTests : FlowOSTestContext
 
         cut.WaitForAssertion(() =>
         {
-            AssertLinks(LinkList(cut), $"/s/{StudioSlug}/book/{slotId}", "the Sessions edge (#4087)");
+            // #7319 3b-2 — a studio class books in the sheet over this page, so the Sessions edge is the page's own `?book=` address.
+            AssertLinks(LinkList(cut), $"/p/{ActorSlug}?book={slotId}", "the Sessions edge (#4087)");
             AssertLinks(LinkList(cut), $"/s/{StudioSlug}", "the Where-I-teach edge (#4087)");
         });
     }
