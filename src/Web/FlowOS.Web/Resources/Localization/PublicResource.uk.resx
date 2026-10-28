@@ -1839,6 +1839,15 @@
   <data name="SlotStatus.Paused" xml:space="preserve">
     <value>Пауза</value>
   </data>
+  <data name="Slot.MovedBanner" xml:space="preserve">
+    <value>Перенесено · час уточнюється. Записані отримали сповіщення, записи й оплата збережені.</value>
+  </data>
+  <data name="Slot.MovedHint" xml:space="preserve">
+    <value>Обрати новий час можна, наприклад, через тиждень, якщо зал вільний.</value>
+  </data>
+  <data name="SlotStatus.MovedPending" xml:space="preserve">
+    <value>перенесено</value>
+  </data>
   <data name="Slot.Pause" xml:space="preserve">
     <value>Пауза</value>
   </data>
@@ -5306,6 +5315,9 @@
   </data>
   <data name="ClassRow.StateNow" xml:space="preserve">
     <value>зараз</value>
+  </data>
+  <data name="ClassRow.StateMovedPending" xml:space="preserve">
+    <value>перенесено</value>
   </data>
   <data name="ClassRow.StatePaused" xml:space="preserve">
     <value>пауза</value>

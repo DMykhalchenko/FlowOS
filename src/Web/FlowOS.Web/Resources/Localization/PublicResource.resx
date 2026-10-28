@@ -1836,6 +1836,15 @@ If you didn't create this account, you can ignore this message.</value>
   <data name="SlotStatus.Paused" xml:space="preserve">
     <value>Paused</value>
   </data>
+  <data name="Slot.MovedBanner" xml:space="preserve">
+    <value>Moved · the time is to be agreed. The booked have been told; their bookings and payment are kept.</value>
+  </data>
+  <data name="Slot.MovedHint" xml:space="preserve">
+    <value>You can choose the new time, for example a week on, if the hall is free.</value>
+  </data>
+  <data name="SlotStatus.MovedPending" xml:space="preserve">
+    <value>moved</value>
+  </data>
   <data name="Slot.Pause" xml:space="preserve">
     <value>Pause</value>
   </data>
@@ -5303,6 +5312,9 @@ The links work for 24 hours, each of them once. Nothing happens to your account 
   </data>
   <data name="ClassRow.StateNow" xml:space="preserve">
     <value>now</value>
+  </data>
+  <data name="ClassRow.StateMovedPending" xml:space="preserve">
+    <value>moved</value>
   </data>
   <data name="ClassRow.StatePaused" xml:space="preserve">
     <value>paused</value>
