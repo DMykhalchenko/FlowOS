@@ -97,6 +97,9 @@ else
     /// <summary>The day this row sits on carries classes of more than one studio — the only day on which the class row names its studio (#8154). The shipped row keeps its own eyebrow rule.</summary>
     [Parameter] public bool MixedStudios { get; set; }
 
+    /// <summary>The phone list by the boards Calendar / CalendarMonth (Release.Calendar.PhoneBoards): a timed class is the one-line class row whatever Release.Feed.ClassRow says, because the boards draw no other (#8258).</summary>
+    [Parameter] public bool PhoneBoard { get; set; }
+
     private bool _classRow;
     private string _sourceWord = string.Empty;
 
@@ -124,7 +127,7 @@ else
         _photoUrl = string.IsNullOrEmpty(AvatarRef) ? null : $"/media/{AvatarRef}";
         _ariaLabel = Title;
         _classRow = Item is { Kind: FeedItemKind.Schedule, HasTime: true }
-            && ReleaseGate.IsEnabled(FlowOS.BuildingBlocks.Application.Releases.ReleaseFlags.FeedClassRow);
+            && (PhoneBoard || ReleaseGate.IsEnabled(FlowOS.BuildingBlocks.Application.Releases.ReleaseFlags.FeedClassRow));
         _sourceWord = _classRow && ShowsSourceChip
             ? Localizer["Calendar.RoleFollowing"]
             : string.Empty;

@@ -426,7 +426,7 @@
                         {
                             @RequestRowOf(pickedRequests[nextRequest++], false)
                         }
-                        @DayRowOf(item, false, pickedMixes)
+                        @DayRowOf(item, false, pickedMixes, true)
                     }
                     @while (nextRequest < pickedRequests.Count)
                     {
@@ -628,14 +628,25 @@
                         <span class="fcal-week-daynum">@d.DayNum</span>
                     </button>
                     }
+                    @{
+                        var weekMixes = PhoneBoards && FeedEyebrowPolicy.MixesStudios(d.Items.Cast<IEventFeedItem>());
+                    }
                     @foreach (var item in d.Items)
                     {
                         var it = item;
                         <div class="fcal-week-item" data-fcal-week-now="@(it.Id == _weekNowItemId ? "true" : null)">
+                            @if (PhoneBoards)
+                            {
+                                @* #8258 (board Calendar): the phone week lists a day's classes as the one-line row, the same row the month's picked day draws. *@
+                                @DayRowOf(it, false, weekMixes, true, row => SelectWeekDayAndOpen(d.Date, row))
+                            }
+                            else
+                            {
                             @* #6625 — BeltManaged: the drum's own view() timeline owns depth and the single «зараз» focus here,
                                  exactly as in FeedPage. Without it every card renders fc-depth-0 + fc-focus, so all
                                  rows wear the lit «active» title and none reads as past or ordinary. *@
                             <FlowCard Item="@it" BeltManaged="true" ShowSource="@ShowSources" OnOpen="@(() => SelectWeekDayAndOpen(d.Date, it))" />
+                            }
                         </div>
                     }
                 </div>
@@ -1301,10 +1312,11 @@
         <span class="fcal-req-chip">@chip</span>
     };
 
-    private RenderFragment DayRowOf(TItem it, bool hideEyebrow, bool mixedStudios) => __builder =>
+    private RenderFragment DayRowOf(TItem it, bool hideEyebrow, bool mixedStudios, bool phoneBoard = false, Func<TItem, Task>? open = null) => __builder =>
     {
         <div class="@(HighlightId == it.Id ? "fcal-created" : null)" aria-label="@(HighlightId == it.Id ? Localizer["Calendar.Created.Highlighted"].Value : null)">
         <CalendarDayRow Item="@it"
+                        PhoneBoard="@phoneBoard"
                         Element="@it.AccentElement"
                         HasDiscipline="@it.HasDiscipline"
                         Initial="@NameInitials.Of(RowEssence(it))"
@@ -1317,7 +1329,7 @@
                         TypeLabel="@(it.IsIndividual ? Localizer["Feed.EventTypeIndividual"].Value : null)"
                         ShowSource="@ShowSources"
                         Source="@it.CalendarSource"
-                        OnOpen="@(() => SelectItem(it))" />
+                        OnOpen="@(() => (open ?? SelectItem)(it))" />
         </div>
     };
 

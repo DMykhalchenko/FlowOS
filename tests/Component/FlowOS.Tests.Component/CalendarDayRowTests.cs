@@ -53,6 +53,34 @@ public sealed class CalendarDayRowTests : FlowOSTestContext
         Assert.Equal("5/12", cut.Find(".cr-s").TextContent.Trim());
     }
 
+    // #8258 — the phone list by the boards draws the one-line row whatever Release.Feed.ClassRow says: time · name · state, no avatar, no chevron.
+    [Fact]
+    public void OnThePhoneBoard_AClassIsTheOneLineRow_WithTheClassRowFlagOff()
+    {
+        Services.AddSingleton<IReleaseFlagGate>(new OffReleaseFlagGate());
+
+        var cut = Render<CalendarDayRow>(p => p
+            .Add(c => c.Item, ClassItem())
+            .Add(c => c.Title, "Вечірня віньяса")
+            .Add(c => c.PhoneBoard, true)
+            .Add(c => c.OnOpen, EventCallback.Empty));
+
+        Assert.NotEmpty(cut.FindAll(".cr"));
+        Assert.Empty(cut.FindAll(".cdr"));
+        Assert.Empty(cut.FindAll(".cdr-av"));
+        Assert.Equal("Вечірня віньяса", cut.Find(".cr-n").TextContent.Trim());
+        Assert.Equal("5/12", cut.Find(".cr-s").TextContent.Trim());
+    }
+
+    [Fact]
+    public void OffThePhoneBoard_TheFlagOffRow_IsUnchanged()
+    {
+        var cut = RenderHosted(flagOn: false);
+
+        Assert.NotEmpty(cut.FindAll(".cdr-av"));
+        Assert.Empty(cut.FindAll(".cr"));
+    }
+
     [Fact]
     public void WithTheFlagOn_NoItem_KeepsTheShippedRow()
     {

@@ -989,6 +989,26 @@ public sealed class FlowCalendarTests : FlowOSTestContext
         return cut;
     }
 
+    // #8258 (boards Calendar): a class in the phone week's by-day list is the one-line class row — no card, no avatar — and a tap opens the class.
+    [Fact]
+    public async Task PhoneWeek_ByDayList_IsTheOneLineClassRow_AndATapOpensTheClass()
+    {
+        PhoneBoardsOn();
+        TestCalItem? opened = null;
+        var item = MakeItem("Class", StudioToday);
+        var cut = ShowEveryStatus(Render<FlowCalendar<TestCalItem>>(p => p
+            .Add(c => c.Mode, CalendarMode.Week)
+            .Add(c => c.LoadItems, (_, _) => Task.FromResult<IReadOnlyList<TestCalItem>>([item]))
+            .Add(c => c.OnItemSelected, EventCallback.Factory.Create<TestCalItem>(this, picked => opened = picked))));
+        await cut.WaitForStateAsync(() => cut.FindAll(".fcal-week-item .cr").Count > 0);
+
+        Assert.Empty(cut.FindAll(".fcal-week-item .fc-card"));
+        Assert.Empty(cut.FindAll(".fcal-week-item .cdr-av"));
+
+        await cut.InvokeAsync(() => cut.Find(".fcal-week-item .cr").Click());
+        Assert.Equal(item, opened);
+    }
+
     // ── Owner 2026-10-22 (1.6; boards CalendarWeekLoading / -Error / -Empty): the strip of the seven days stays, and ONE of three under it ──
 
     [Fact]
