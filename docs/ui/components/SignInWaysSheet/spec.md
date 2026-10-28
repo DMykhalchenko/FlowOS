@@ -14,11 +14,11 @@ The sheet of ways to sign in that opens **over a public page**. It is not a seco
 | Row | What it does | Drawn when |
 |---|---|---|
 | Ключ доступу | the passkey picker, from the sheet (`data-passkey="sign-in"` with `data-return-url`, handled by `passkey.js`) | always |
-| Telegram | a form POST to `/account/telegram-signin/start` with `ReturnUrl`; the completion returns there | always (the door's own row is unconditional too) |
+| Telegram | a form POST to `/account/telegram-signin/start` with `ReturnUrl`; the completion returns there, a new account too (owner 28.10, #8849: after an action the person returns to where they began) | only when the platform bot is configured (`PlatformTelegramBotOptions.IsConfigured`) |
 | Google | a link to `/account/google-challenge?returnUrl=…` | only when the Google scheme is configured |
 | E-mail | a link to `/account/sign-in?method=email&returnUrl=…` — the e-mail sheet of the door opens at once | always |
 
-A row for a way the host has not configured is not drawn: a row that cannot work is the defect. Under the rows: «Мова й тема — як у вашому пристрої» with the existing `FlowLanguageSwitcher` (`Separated`) — one switch, not a second.
+A row for a way the host has not configured is not drawn (D52-S5 «нет данных — скрыть, не подставлять»): a row that leads to `telegram_unavailable` is a promise without its keeping. Under the rows: «Мова й тема — як у вашому пристрої» with the existing `FlowLanguageSwitcher` (`Separated`) — one switch, not a second.
 
 **Parameters:** `Title`, `Subtitle` (the class being booked), `PersonName` + `PersonPhotoSrc` (the person's card for «В обране» — the name is not declined, D52-E5, so the title never carries it), `ReturnUrl`, `OnClose`.
 

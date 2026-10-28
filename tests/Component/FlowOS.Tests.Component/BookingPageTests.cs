@@ -112,6 +112,16 @@ public sealed class BookingPageTests : FlowOSTestContext
         IsActorSlotInstructorHandler? slotInstructor = null)
     {
         Services.AddSingleton<Microsoft.AspNetCore.Authentication.IAuthenticationSchemeProvider>(new FakeAuthenticationSchemeProvider());
+        Services.AddSingleton<Microsoft.Extensions.Options.IOptions<FlowOS.Modules.Telegram.Application.PlatformTelegramBotOptions>>(
+            Microsoft.Extensions.Options.Options.Create(_botConfigured
+                ? new FlowOS.Modules.Telegram.Application.PlatformTelegramBotOptions
+                {
+                    BotToken = "t",
+                    WebhookToken = "w",
+                    WebhookSecret = "s",
+                    BotUsername = "flowos_bot",
+                }
+                : new FlowOS.Modules.Telegram.Application.PlatformTelegramBotOptions()));
         Services.AddSingleton<IPublicScheduleClient>(new FixedLookupScheduleClient(lookup, napProfile));
         Services.AddScoped<IEventDetailClient>(_ => eventDetail ?? new NoResumeEventDetailClient());
         Services.AddSingleton(payments ?? new ConnectedOptionalPayments());
@@ -311,6 +321,22 @@ public sealed class BookingPageTests : FlowOSTestContext
         Assert.Equal($"/account/sign-in?method=email&returnUrl={Uri.EscapeDataString(back)}", email.GetAttribute("href"));
 
         Assert.NotEmpty(cut.FindAll(".ws-lang"));
+    }
+
+    // D52-S5 «нет даних — приховати, не підставляти» (owner 28.10): a host with no Telegram bot has no Telegram row — it would
+    // lead to `telegram_unavailable`, a promise without its keeping. The sibling test above is the control: with the bot
+    // configured the same sheet draws it, so the absence here is the configuration's doing and not a sheet that drew nothing.
+    [Fact]
+    public void AccountLine_OpensTheWays_WithoutTheTelegramRow_WhenTheBotIsNotConfigured()
+    {
+        _botConfigured = false;
+        var (cut, _) = RenderGuestForm();
+
+        cut.Find(".bk-guest-signin-hint").Click();
+
+        Assert.NotEmpty(cut.FindAll(".ws-row[data-passkey=sign-in]"));
+        Assert.NotEmpty(cut.FindAll("a.ws-row[href*='method=email']"));
+        Assert.Empty(cut.FindAll("form[action='/account/telegram-signin/start']"));
     }
 
     // #6747 — the HTML autofocus attribute is inert on a form drawn after document load, so the page focuses
@@ -564,6 +590,8 @@ public sealed class BookingPageTests : FlowOSTestContext
     private static PublicSlotDetail BookableDetail() => new(
         SlotId, "Hatha Yoga", DateTimeOffset.UtcNow.AddDays(1), DateTimeOffset.UtcNow.AddDays(1).AddHours(1),
         10, 5, "Demo Studio", Tenant, SlotOwner.Studio(Tenant), FullPriceKopecks, Discipline);
+
+    private bool _botConfigured = true;
 
     private (IRenderedComponent<BookingPage> Cut, NavigationManager Nav) RenderGuestForm()
     {
