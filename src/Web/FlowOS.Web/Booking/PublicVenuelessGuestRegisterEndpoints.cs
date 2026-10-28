@@ -54,6 +54,7 @@ public static class PublicVenuelessGuestRegisterEndpoints
         IEventDetailClient eventDetail,
         IFollowClient follow,
         IConfiguration configuration,
+        TimeProvider clock,
         ILoggerFactory loggerFactory,
         [Microsoft.AspNetCore.Mvc.FromForm] VenuelessGuestRegisterRequest request,
         CancellationToken cancellationToken)
@@ -80,7 +81,7 @@ public static class PublicVenuelessGuestRegisterEndpoints
 
         // Re-read here, not trusted from what the browser last saw: this is a separate request, seconds or minutes after the page's own load.
         var slot = await slotRepo.FindByIdAsync(new ScheduleSlotId(request.SlotId), cancellationToken);
-        if (slot is null || !booker.CanBook(slot) || !slot.IsBookableAt(DateTimeOffset.UtcNow))
+        if (slot is null || !booker.CanBook(slot) || !slot.IsBookableAt(clock.GetUtcNow()))
             return Results.Redirect(BookingPageUrl(request.SlotId));
 
         AccountPhoneKey confirmedPhone;

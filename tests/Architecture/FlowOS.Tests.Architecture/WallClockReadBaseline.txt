@@ -562,7 +562,7 @@ tests/Component/FlowOS.Tests.Component/UnclosedOccurrenceReminderServiceTests.cs
 tests/Component/FlowOS.Tests.Component/UnclosedOccurrenceReminderSweeperTests.cs	2
 tests/Component/FlowOS.Tests.Component/UsableMembershipLookupTests.cs	2
 tests/Component/FlowOS.Tests.Component/UsersPageTests.cs	19
-tests/Component/FlowOS.Tests.Component/VenuelessBookingPageTests.cs	13
+tests/Component/FlowOS.Tests.Component/VenuelessBookingPageTests.cs	4
 tests/Component/FlowOS.Tests.Component/WaitlistDetailTests.cs	4
 tests/Component/FlowOS.Tests.Component/WaitlistFeedSourceTests.cs	3
 tests/Component/FlowOS.Tests.Component/WaitlistPromotedNotificationHandlerTests.cs	6
