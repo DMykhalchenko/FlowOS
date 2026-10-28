@@ -173,6 +173,17 @@ public sealed class SlotDraftPersistenceTests : IClassFixture<OutboxFixture>
             Assert.Equal("schedule.slot_not_found", stranger.Message);
         }
 
+        // INV-SCH-020 — a draft is born without a place and a class with no studio cannot be opened without one: the owner gives it one first.
+        await using (var scheduling = Scheduling())
+        {
+            var noPlace = await Assert.ThrowsAsync<InvalidOperationException>(() =>
+                Opener(scheduling).HandleAsync(new OpenSlotForBookingCommand(null, id, teacher), CancellationToken.None));
+            Assert.Equal("schedule.place_required", noPlace.Message);
+        }
+
+        await using (var scheduling = Scheduling())
+            await new SetSlotPlaceHandler(new ScheduleSlotRepository(scheduling)).HandleAsync(new SetSlotPlaceCommand(id, teacher, "Park Shevchenko"), CancellationToken.None);
+
         await using (var scheduling = Scheduling())
             await Opener(scheduling).HandleAsync(new OpenSlotForBookingCommand(null, id, teacher), CancellationToken.None);
 
@@ -181,6 +192,7 @@ public sealed class SlotDraftPersistenceTests : IClassFixture<OutboxFixture>
         Assert.Equal(ScheduleSlotStatus.BookingOpen, stored.Status);
         Assert.Null(stored.TenantId);
         Assert.Equal(SlotOwner.Practitioner(teacher), stored.Owner);
+        Assert.Equal("Park Shevchenko", stored.Location);
     }
 
     // Capacity 30 in a 20-seat hall: the hall's capacity is only known to the open handler, which loads the hall.
