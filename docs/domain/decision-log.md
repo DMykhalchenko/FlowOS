@@ -11809,3 +11809,12 @@ broken one (#4788).
   6. **Past the threshold the class is moved with its bookings and payment kept**, into the state «перенесено, час уточнюється»: the host picks the new time (the hint: «через тиждень, якщо зал вільний»), and the item «Потребує дії · оберіть новий час» is shown. Three hours without an all-clear raises «Потребує дії · відбій не надійшов · Завершити тривогу»; an alarm does not end by itself. Both are behind a board, and the second behind the signal of #7348.
 - Impacted Docs: `docs/domain/invariants.md` (INV-SCH-018, INV-ATT-004).
 - Next Action: #7347 layer 3/4 carried items 1–5. Item 6 is layers 4/6 (the state `MovedPending`, `MoveFromAlarm` / `ChooseNewTime`, the sweeper; INV-SCH-019), 5/6 (the host's surfaces on the boards `ActualMovedPending` and `SlotMovedPending`) and 6/6 (telling the booked). The three-hour «відбій не надійшов» item waits for the signal of #7348.
+
+## DEC-386
+- Title: Грань «Викладачі» ленты — только люди (refines the board ActualPractitioners)
+- Decision: the «Викладачі» facet shows only the teachers' cards; there are no class rows above the cards; a teacher's nearest class is one line inside their card (`NextClassLine`). The owner's answer to «#8239: в грани "Викладачі" сверху 5 строк занятий, ниже карточки. Убираем?» was «Убрать, только карточки».
+- Status: **RATIFIED BY THE OWNER 2026-10-28** — the owner's answer in the team chat (relayed by Danylo).
+- Owner: Danylo
+- Related: #8239, #8957
+- Impacted Docs: `docs/ui/redesign/canvas/` board ActualPractitioners.
+- Next Action: none — #8957 carries the code.
