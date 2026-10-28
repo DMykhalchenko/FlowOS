@@ -149,6 +149,8 @@ public sealed class ScheduleSlot : IHasDomainEvents, INullableTenantOwned
     public DateTimeOffset? OriginalStart { get; private set; }
     // #7309 — when a Paused class is promised to go on; null in every other status. A promise shown to people, not a timer.
     public DateTimeOffset? ResumeAtUtc { get; private set; }
+    // #7347 — when the current alarm began; null in every other status. Kept so a threshold can be measured from it.
+    public DateTimeOffset? AlarmSinceUtc { get; private set; }
     // TRC-ICAL-FEED-001 (#4405) — the iCal feed's LAST-MODIFIED/SEQUENCE fields need a per-slot change
     // marker that nothing on this aggregate previously tracked. Stamped by every mutator via Touch();
     // not a domain command in its own right, so it carries no dedicated event.
@@ -936,7 +938,7 @@ public sealed class ScheduleSlot : IHasDomainEvents, INullableTenantOwned
         CaptureTermsBaseline();
 
         var moved = timeRange != TimeRange;
-        if (moved && Status is ScheduleSlotStatus.BookingOpen or ScheduleSlotStatus.Paused && OriginalStart is null && TimeRange is { } told)
+        if (moved && Status is ScheduleSlotStatus.BookingOpen or ScheduleSlotStatus.Paused or ScheduleSlotStatus.Alarm && OriginalStart is null && TimeRange is { } told)
             OriginalStart = told.StartUtc;
         TimeRange = timeRange;
         if (lengthChanged && Parts.Count == 1)
@@ -1471,10 +1473,17 @@ public sealed class ScheduleSlot : IHasDomainEvents, INullableTenantOwned
         }
 
         // Read BEFORE the overwrite — see ClassCancelled.WasBookingOpen for why it is on the event.
-        var wasBookingOpen = Status is ScheduleSlotStatus.BookingOpen or ScheduleSlotStatus.Paused;
+        var wasBookingOpen = Status is ScheduleSlotStatus.BookingOpen or ScheduleSlotStatus.Paused or ScheduleSlotStatus.Alarm;
+        var alarmSince = AlarmSinceUtc;
         Status = ScheduleSlotStatus.Cancelled;
         ResumeAtUtc = null;
+        AlarmSinceUtc = null;
         Touch(nowUtc);
+
+        // An alarm that ends because the class is cancelled still ends: whoever began counting the class as held on ClassAlarmEntered
+        // must be told it stopped, or the hold outlives the class.
+        if (alarmSince is { } since)
+            AddDomainEvent(new ClassAlarmEnded(TenantId, Id, nowUtc, since));
 
         // A draft that was never opened was never announced (CreationPending), so there is nothing to retract:
         // raising ClassCancelled would tell the calendar, the rent canceller and the studio about a class none of
@@ -1518,6 +1527,39 @@ public sealed class ScheduleSlot : IHasDomainEvents, INullableTenantOwned
         ResumeAtUtc = null;
         Touch(nowUtc);
         AddDomainEvent(new ClassResumed(TenantId, Id, nowUtc));
+    }
+
+    // #7347 / DEC-229 item 5 — an alarm holds a class that is open for booking and not yet over. It changes neither the bookings,
+    // the payment nor the hall, and the class stays listed; like Paused it is not bookable. A second signal for the same alarm is
+    // not an error (a source may repeat itself, an outbox may redeliver), so a class already in Alarm is left as it is.
+    public void EnterAlarm(DateTimeOffset nowUtc)
+    {
+        EnsureNotCancelled();
+
+        if (Status == ScheduleSlotStatus.Alarm)
+            return;
+
+        if (Status != ScheduleSlotStatus.BookingOpen)
+            throw new InvalidOperationException("schedule.slot_not_open_for_alarm");
+
+        if (TimeRange is { } range && nowUtc >= range.EndUtc)
+            throw new InvalidOperationException("schedule.slot_already_ended");
+
+        Status = ScheduleSlotStatus.Alarm;
+        AlarmSinceUtc = nowUtc;
+        Touch(nowUtc);
+        AddDomainEvent(new ClassAlarmEntered(TenantId, Id, nowUtc));
+    }
+
+    public void EndAlarm(DateTimeOffset nowUtc)
+    {
+        if (Status != ScheduleSlotStatus.Alarm || AlarmSinceUtc is not { } since)
+            throw new InvalidOperationException("schedule.slot_not_in_alarm");
+
+        Status = ScheduleSlotStatus.BookingOpen;
+        AlarmSinceUtc = null;
+        Touch(nowUtc);
+        AddDomainEvent(new ClassAlarmEnded(TenantId, Id, nowUtc, since));
     }
 
     private void EnsureNotCancelled()
