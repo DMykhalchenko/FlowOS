@@ -27,7 +27,7 @@ public sealed class FeedFlatDividerCssGuardTests
         // The positive halves, in the same test (verify gate 3): the rows' own lines must be found by the same kind of
         // pattern, or "the feed draws none" is passing because the instrument found nothing.
         Assert.Matches(@"\.cr\s*\{[^}]*border-bottom:\s*1px solid", row);
-        Assert.Matches(@"\.fc-card\s*\{[^}]*border-bottom:\s*1px solid color-mix\(in srgb, var\(--sumi\) 13%", card);
+        Assert.Matches(@"\.fc-card\s*\{[^}]*border-bottom:\s*1px solid var\(--line-row\)", card);
 
         Assert.DoesNotContain(".fd-item::after", feed);
         Assert.DoesNotContain("::after", feed);

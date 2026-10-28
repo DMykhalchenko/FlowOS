@@ -17,7 +17,7 @@
     min-height: 52px;
     padding: 6px 16px;
     box-sizing: border-box;
-    border-bottom: 1px solid color-mix(in srgb, var(--sumi) 13%, transparent);
+    border-bottom: 1px solid var(--line-row);
     color: var(--sumi);
 }
 
