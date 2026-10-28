@@ -513,6 +513,15 @@ This is a source of truth for:
 - Error Code: `schedule.slot_not_open_for_pause`, `schedule.slot_already_paused`, `schedule.slot_already_ended`, `schedule.resume_time_in_past`, `schedule.slot_not_paused`
 - Notes: availability checks exclude only `Cancelled`, so a paused class still holds its hall and instructor.
 
+### INV-SCH-017 — a class is an ordered list of parts that add up to its time
+- Context: Scheduling
+- Aggregate: ScheduleSlot
+- Rule: #7345 / DEC-229 item 3 — `ScheduleSlot.Parts` is an ordered list of `SlotPart(Order, Discipline, LeaderId?, Minutes)`. A list given at creation has between one and six parts (`MaxParts`), the places `0..N-1` in order, a practice and at least five minutes (`MinPartMinutes`) on every part, and minutes that add up to the class's `TimeRange` exactly; part 0 names the same discipline and leader as the slot's own `Discipline` / `InstructorId` (the legacy fields are that part, not a second fact). A class created with no parts has an empty list and reads as the one part those fields describe. While a list is stored, an edit that would change part 0's discipline or leader, or the class's length, alone is refused (`schedule.parts_edit_unsupported`) until the edit paths write parts too; a rename and a move of the same length still work.
+- Events: none new in this layer (`ScheduleCreated` / `ScheduleUpdated` carry the parts additively in #7345 layer 2).
+- Severity: Medium
+- Error Code: `schedule.parts_required`, `schedule.part_order_invalid`, `schedule.part_discipline_required`, `schedule.part_duration_invalid`, `schedule.part_too_short`, `schedule.parts_too_many`, `schedule.parts_duration_mismatch`, `schedule.parts_disagree_with_slot`, `schedule.parts_edit_unsupported`; at the boundary (`CreateScheduleSlotHandler`) `schedule.discipline_unknown`, `schedule.part_leader_not_on_roster`, `schedule.part_leader_requires_studio`, `schedule.instructor_unavailable`
+- Notes: that a part's practice is in the taxonomy and that its leader is on THIS studio's roster are facts the aggregate cannot see, so the handler checks them (a leader is checked for double-booking over THEIR part's window, not the whole class — owner 2026-10-28). A studio-less class (DEC-109) has no roster, so a part's leader there is null («leads the slot's owner»); any other person is refused until shared leading exists (DEC-276 G1). Stored as one jsonb list (`schedule_slots.parts`, default `[]`).
+
 ### INV-SCH-015 — the first time people were told is kept
 - Context: Scheduling
 - Aggregate: ScheduleSlot
