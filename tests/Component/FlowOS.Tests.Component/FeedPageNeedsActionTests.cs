@@ -136,7 +136,9 @@ public sealed class FeedPageNeedsActionTests : FlowOSTestContext
         cut.WaitForAssertion(() => Assert.Equal("Новіша", cut.Find(".na-name").TextContent));
 
         older.SetResult([OpenRow("Старіша")]);
-        await Task.Delay(100);
+        // The page has been awaiting `older` since that read began, so the continuation that would apply it is queued on the dispatcher by the time SetResult returns; an empty InvokeAsync
+        // queues behind it. The order is the dispatcher's, not a clock's (#8754).
+        await cut.InvokeAsync(() => { });
 
         Assert.Equal("Новіша", cut.Find(".na-name").TextContent);
     }

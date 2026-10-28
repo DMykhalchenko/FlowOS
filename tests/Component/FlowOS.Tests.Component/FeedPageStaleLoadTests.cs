@@ -52,15 +52,18 @@ public sealed class FeedPageStaleLoadTests : FlowOSTestContext
             .Add(p => p.Value, Task.FromResult(new AuthenticationState(user)))
             .AddChildContent<FeedPage>());
 
-        cut.WaitForAssertion(() => Assert.Equal(2, cut.Options("view").Length), Wait);
         // `cut` is the CascadingValue wrapper: a render of the child FeedPage does not refresh the wrapper's
-        // DOM snapshot, so its FindAll can hand back handler ids the renderer has already replaced.
+        // DOM snapshot, so its FindAll can hand back handler ids the renderer has already replaced. Every read and click below goes through the child, the first one
+        // included — it used to read the filter through `cut`, and a click on a replaced handler failed the test under load (#8754).
         var page = cut.FindComponent<FeedPage>();
+        cut.WaitForAssertion(() => Assert.Equal(2, page.Options("view").Length), Wait);
         await page.PickAsync("view", 1);
         cut.WaitForAssertion(() => Assert.Contains("Ранкова чернетка", page.Markup), Wait);
 
         slowOpen.SetResult([Slot("Відкритий клас", "BookingOpen", 2)]);
-        await cut.InvokeAsync(() => Task.Delay(100));
+        // The page has been awaiting `slowOpen` since its load began, so the continuation that would apply the stale result is already queued on the renderer's dispatcher by the time SetResult returns. An empty
+        // InvokeAsync queues behind it: when it runs, the stale result has had its turn. The order is the dispatcher's, not a clock's (#8754).
+        await cut.InvokeAsync(() => { });
 
         Assert.Contains("Ранкова чернетка", page.Markup);
         Assert.DoesNotContain("Відкритий клас", page.Markup);
