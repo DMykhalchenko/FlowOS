@@ -53,14 +53,14 @@
     outline-offset: var(--focus-ring-inset);
 }
 
-/* The open row is marked only where the list stands beside its body (≥880px, board DeskSettings). On a phone the
+/* The open row is marked only where the list stands beside its body (≥768px, board DeskSettings). On a phone the
    list is the whole screen, and a default category that no one chose must not look chosen (board Settings). */
 .sgl {
     --sgl-open-ink: var(--sumi);
     --sgl-open-weight: 400;
 }
 
-@media (min-width: 880px) {
+@media (min-width: 768px) {
     .sgl {
         --sgl-open-ink: var(--take-ink);
         --sgl-open-weight: 600;

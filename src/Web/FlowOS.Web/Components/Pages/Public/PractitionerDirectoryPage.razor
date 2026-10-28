@@ -67,7 +67,7 @@
        shares itself whenever the two filters' real content fits, and wraps back to stacked whenever it
        doesn't (390px today; a longer locality list tomorrow), never squeezing either one. *@
     @* #6720 — on a phone the bar sits behind ONE toggle, collapsed by default (spec.md → Filters collapse
-       on a phone). The phone/desktop split is CSS (max-width: 640px): the server does not know the
+       on a phone). The phone/desktop split is CSS (max-width: 599px): the server does not know the
        viewport, so above it the toggle is display:none and the open class is simply ignored. While
        collapsed the toggle names the active filters, so collapsing never hides that a filter is on. *@
     <div id="pd-filters" class="pd-filterbar @(_filtersOpen ? "pd-filterbar--open" : null)">

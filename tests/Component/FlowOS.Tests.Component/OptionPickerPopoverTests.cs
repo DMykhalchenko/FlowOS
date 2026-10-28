@@ -7,7 +7,7 @@ using Microsoft.AspNetCore.Components.Web;
 
 namespace FlowOS.Tests.Component;
 
-// #7658 / D47-L1..L3 — slice A: from 640px the Sheet mode opens a POPOVER under the field, a combobox whose
+// #7658 / D47-L1..L3 — slice A: from 600px the Sheet mode opens a POPOVER under the field, a combobox whose
 // focus stays in the search and whose keyboard cursor (aria-activedescendant) is not the selection. A phone, and a host
 // that cannot answer «desktop», keep the sheet — the 32 call sites do not change.
 public sealed class OptionPickerPopoverTests : FlowOSTestContext

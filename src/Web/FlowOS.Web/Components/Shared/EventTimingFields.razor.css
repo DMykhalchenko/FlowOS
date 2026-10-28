@@ -33,7 +33,7 @@
 
 /* Below 640px FlowFieldRow stacks the row; the second child still carries its 16px left padding, which
    reads as an unexplained indent once the divider is gone. */
-@media (max-width: 639px) {
+@media (max-width: 599px) {
     .etf ::deep .flow-field-two:has(.dtf) .etf-duration {
         padding-left: 0;
     }

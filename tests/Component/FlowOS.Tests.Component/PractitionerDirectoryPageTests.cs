@@ -1239,7 +1239,7 @@ public sealed class PractitionerDirectoryPageTests : FlowOSTestContext
     }
 
     // Collapsed is the default on EVERY load (spec → Filters collapse on a phone); whether that hides
-    // anything is CSS's call (max-width: 640px), so what is asserted here is the state the CSS reads.
+    // anything is CSS's call (max-width: 599px), so what is asserted here is the state the CSS reads.
     [Fact]
     public void FilterBar_StartsCollapsed_AndTheToggleOpensAndClosesIt()
     {

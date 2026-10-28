@@ -362,7 +362,7 @@
 }
 
 /* wide: a comfortable master column, not full-bleed */
-@media (min-width: 880px) {
+@media (min-width: 768px) {
     .pq {
         max-width: 720px;
     }

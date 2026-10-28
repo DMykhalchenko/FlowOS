@@ -67,7 +67,7 @@
    fields (.dtf) stacks to one column below the sm breakpoint and drops the vertical divider. Keyed off
    the row's own content (:has), never a prop — numeric pairs (Місткість/Ціна, Занять/Строк), whose
    values are short, keep the two-up at every width (§4a). */
-@media (max-width: 639px) {
+@media (max-width: 599px) {
     .flow-field-two:has(.dtf) {
         flex-direction: column;
         margin-top: 0;
