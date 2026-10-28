@@ -276,7 +276,8 @@ namespace FlowOS.Modules.Attendance.Infrastructure.Persistence.Migrations
 
                     b.HasIndex("TenantIdOrNull", "SlotId")
                         .IsUnique()
-                        .HasDatabaseName("uq_act_occurrences_tenant_slot");
+                        .HasDatabaseName("uq_act_occurrences_tenant_slot")
+                        .HasFilter("status <> 4");
 
                     NpgsqlIndexBuilderExtensions.AreNullsDistinct(b.HasIndex("TenantIdOrNull", "SlotId"), false);
 

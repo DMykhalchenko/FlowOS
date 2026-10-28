@@ -11802,13 +11802,14 @@ broken one (#4788).
 - Related: #7347, #7286, #7348, DEC-109, DEC-229, DEC-359, DEC-364, DEC-266, INV-SCH-018, INV-ATT-004
 - Decision:
   1. **The rule stays where the space declares it** (the shelter amenity of its place, DEC-359); Scheduling reads it through the BuildingBlocks contract `IShelterRuleQuery`. There is no second store and no new project reference.
-  2. **«Пауза й укриття»** holds the class; **«Продовжуємо на місці»** leaves it as it is; **«Скасовуємо»** cancels it, with no threshold, through the existing cancellation (the refund follows `ClassCancelled`). A studio that declared no shelter keeps the pause.
+  2. **«Пауза й укриття»** holds the class; **«Продовжуємо на місці»** leaves it as it is; **«Скасовуємо»** cancels it, with no threshold, through the existing cancellation (the refund follows `ClassCancelled`). A studio that declared no shelter gets the default rule — «Пауза й укриття», 45 minutes, then the move (owner 2026-10-28, one rule for everyone who set none of their own).
   3. **A class that has begun may be cancelled or moved only as a transition out of an alarm.** A manual cancel or time change of a started class keeps refusing.
   4. **A class with no studio** is held by the default rule — «Пауза й укриття», 45 minutes, in person only; the practitioner ends it by hand; an online class has no alarm. The alarm commands take a null tenant, which reaches only a class with no studio.
   5. **An occurrence opened while its class is in an alarm** is held from the alarm's start.
   6. **Past the threshold the class is moved with its bookings and payment kept**, into the state «перенесено, час уточнюється»: the host picks the new time (the hint: «через тиждень, якщо зал вільний»), and the item «Потребує дії · оберіть новий час» is shown. Three hours without an all-clear raises «Потребує дії · відбій не надійшов · Завершити тривогу»; an alarm does not end by itself. Both are behind a board, and the second behind the signal of #7348.
-- Impacted Docs: `docs/domain/invariants.md` (INV-SCH-018, INV-ATT-004).
-- Next Action: #7347 layer 3/4 carried items 1–5. Item 6 is layers 4/6 (the state `MovedPending`, `MoveFromAlarm` / `ChooseNewTime`, the sweeper; INV-SCH-019), 5/6 (the host's surfaces on the boards `ActualMovedPending` and `SlotMovedPending`) and 6/6 (telling the booked). The three-hour «відбій не надійшов» item waits for the signal of #7348.
+  7. **The occurrence of a class moved after it began is closed with the outcome «перенесено» (`Moved`, owner 2026-10-28)** — not `Abandoned` (the class did not happen) and not the ordinary timeout. Nothing is debited from a membership and the marks of the old time count for nothing. After the host chooses the new time a NEW occurrence opens for it; the slot's occurrence key therefore ignores the Moved one. The enum value is appended (4), written out.
+- Impacted Docs: `docs/domain/invariants.md` (INV-SCH-018, INV-SCH-019, INV-ATT-004, INV-ATT-005).
+- Next Action: #7347 layer 3/4 carried items 1–5. Item 6 and item 7 are layers 4/7 (the state `MovedPending`, `MoveFromAlarm` / `ChooseNewTime`, the sweeper; INV-SCH-019), 5/7 (the default rule for a studio with none, the occurrence closed as `Moved`; INV-ATT-005), 6/7 (the host's surfaces on the merged boards `ActualMovedPending`, `SlotMovedPending`, `DeskSlotMovedPending`) and 7/7 (telling the booked). The three-hour «відбій не надійшов» item waits for the signal of #7348.
 
 ## DEC-386
 - Title: Грань «Викладачі» ленты — только люди (refines the board ActualPractitioners)

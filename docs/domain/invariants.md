@@ -513,6 +513,15 @@ This is a source of truth for:
 - Error Code: `schedule.slot_not_open_for_pause`, `schedule.slot_already_paused`, `schedule.slot_already_ended`, `schedule.resume_time_in_past`, `schedule.slot_not_paused`
 - Notes: availability checks exclude only `Cancelled`, so a paused class still holds its hall and instructor.
 
+### INV-ATT-005 — the occurrence of a class moved after an alarm is closed as Moved, and the new time opens a new one
+- Context: Attendance
+- Aggregate: ActOccurrence
+- Rule: #7347 / DEC-385 item 7 — `MarkMoved(now)` closes an occurrence that is still being run (`Open` or `Closing`) with the outcome `Moved` (= 4, appended after `Abandoned = 3`: the status is persisted by ordinal) and drops its alarm hold. A sealed act is settled and refuses (`act.occurrence_already_sealed`); an abandoned or already moved one is left alone. Nothing is resolved, proved, credited or debited, and the marks of the old time count for nothing; a moved act refuses roster edits (`act.occurrence_moved`). The class's NEW time opens a new occurrence: the unique key over (tenant, slot) is filtered to `status <> 4`, and `FindBySlotAsync` / `FindStatusesBySlotIdsAsync` ignore a Moved row. The move is driven by Scheduling's `ClassMovedPending` through an outbox handler in the composition root; the command is quiet when the class has no occurrence, and quiet for one opened AFTER the move (a redelivery must not close the new time's occurrence).
+- Events: `OccurrenceMoved` (no presence proof, republishes nothing).
+- Severity: Medium
+- Error Code: `act.occurrence_moved`
+- Notes: layer 5/7 of #7347.
+
 ### INV-ATT-004 — a class held by an alarm is not abandoned, and the held time is not the host's closing time
 - Context: Attendance
 - Aggregate: ActOccurrence
@@ -538,7 +547,7 @@ This is a source of truth for:
 - Events: `ClassAlarmEntered`, `ClassAlarmEnded` (carries when the alarm began). FlowOS announces nothing of its own (DEC-266).
 - Severity: Medium
 - Error Code: `schedule.slot_not_open_for_alarm`, `schedule.slot_already_ended`, `schedule.slot_not_in_alarm`, `schedule.slot_not_found` (a lookup that is not the tenant's, or a null tenant on a studio's class)
-- Notes: built in layers 1/3, 2/3 and 3/3 (part) of #7347 (the occurrence side is INV-ATT-004). The space's rule is read through `IShelterRuleQuery` (BuildingBlocks; DEC-359 keeps the rule in the place's shelter amenity, no second store) when an alarm begins (DEC-385): «Пауза й укриття» enters Alarm, «Продовжуємо на місці» leaves the class as it is, «Скасовуємо» enters Alarm and cancels through `CancelFromAlarm` (a started class may be cancelled ONLY as the way out of an alarm; a manual `Cancel` of a started class still refuses with `schedule.slot_already_started`), and the refund follows `ClassCancelled`. A studio that declared no shelter keeps the pause; a class with no studio runs by the default rule (pause, 45 minutes), and `EnterSlotAlarmCommand` / `EndSlotAlarmCommand` take a null tenant that reaches ONLY a class with no studio. An online class has no alarm. Not built yet: the move past the threshold («перенесено, час уточнюється», «Потребує дії · оберіть новий час») and the three-hour «відбій не надійшов» item — both behind a board, the second behind the signal of #7348.
+- Notes: built in layers 1/3, 2/3 and 3/3 (part) of #7347 (the occurrence side is INV-ATT-004). The space's rule is read through `IShelterRuleQuery` (BuildingBlocks; DEC-359 keeps the rule in the place's shelter amenity, no second store) when an alarm begins (DEC-385): «Пауза й укриття» enters Alarm, «Продовжуємо на місці» leaves the class as it is, «Скасовуємо» enters Alarm and cancels through `CancelFromAlarm` (a started class may be cancelled ONLY as the way out of an alarm; a manual `Cancel` of a started class still refuses with `schedule.slot_already_started`), and the refund follows `ClassCancelled`. A space that set no rule of its own (a studio that declared no shelter, a class with no studio) runs by the default rule (pause, 45 minutes), and `EnterSlotAlarmCommand` / `EndSlotAlarmCommand` take a null tenant that reaches ONLY a class with no studio. An online class has no alarm. Not built yet: the move past the threshold («перенесено, час уточнюється», «Потребує дії · оберіть новий час») and the three-hour «відбій не надійшов» item — both behind a board, the second behind the signal of #7348.
 
 ### INV-SCH-019 — a class moved after an alarm keeps its bookings and payment, and waits for the host to choose a time
 - Context: Scheduling
@@ -547,7 +556,7 @@ This is a source of truth for:
 - Events: `ClassAlarmEnded` (the alarm ends because the class is moved, so Attendance releases its hold), `ClassMovedPending` (carries the time it was moved from), then `ScheduleUpdated` on the new time.
 - Severity: Medium
 - Error Code: `schedule.slot_not_in_alarm`, `schedule.slot_not_moved_pending`, `schedule.slot_invalid_time_range`, `schedule.new_time_in_past`, `schedule.moved_class_length_changed`
-- Notes: the threshold is the space's (`IShelterRuleQuery`: only «Пауза й укриття» has one; a studio that declared no shelter has none and keeps the pause; a class with no studio runs by the default, 45 minutes). `AlarmTransferSweeper` (Web) moves classes past it, behind `AlarmTransfer:Enabled` (default off: nothing raises an alarm until #7348). Layer 4/6 of #7347; the host's surfaces (the «Потребує дії» item, the detail, choosing the time) are 5/6, and telling the booked on `ClassMovedPending` / the new time is 6/6.
+- Notes: the threshold is the space's (`IShelterRuleQuery`: only «Пауза й укриття» has one; a space that set no rule of its own — a studio that declared no shelter, and a class with no studio — runs by the default, 45 minutes). `AlarmTransferSweeper` (Web) moves classes past it, behind `AlarmTransfer:Enabled` (default off: nothing raises an alarm until #7348). Layer 4 of 7 of #7347; the occurrence side is INV-ATT-005 (5/7), the host's surfaces (the «Потребує дії» item, the detail, choosing the time) are 6/7, and telling the booked on `ClassMovedPending` / the new time is 7/7.
 
 ### INV-SCH-017 — a class is an ordered list of parts that add up to its time
 - Context: Scheduling

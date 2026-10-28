@@ -252,6 +252,22 @@ public sealed class ActOccurrence : INullableTenantOwned, IHasDomainEvents
         _domainEvents.Add(new OccurrenceAbandoned(Id, SlotId, TenantIdOrNull, reasonCode, now));
     }
 
+    // #7347 / DEC-385 — the class was moved after an alarm: this act, held at the old time, is closed with the outcome Moved. Only a class still being run can be
+    // moved (a sealed act is settled); a second call, and a call on an abandoned act, change nothing. Nothing is resolved, proved, credited or debited, and the hold
+    // of the alarm that ended the class is dropped with it. The new time opens a new occurrence.
+    public void MarkMoved(DateTimeOffset now)
+    {
+        if (Status == OccurrenceStatus.Sealed)
+            throw new InvalidOperationException("act.occurrence_already_sealed");
+
+        if (Status is OccurrenceStatus.Abandoned or OccurrenceStatus.Moved)
+            return;
+
+        Status = OccurrenceStatus.Moved;
+        AlarmHeldSinceUtc = null;
+        _domainEvents.Add(new OccurrenceMoved(Id, SlotId, TenantIdOrNull, now));
+    }
+
     // #8656 — the seal is durable before the visits are drawn, so a failed draw is recorded on the sealed occurrence
     // rather than lost to a log line. A studio-less class (DEC-364) draws nothing, so it can never fail one.
     public void RecordVisitDrawFailed(Guid attendanceId, Guid membershipId, string reasonCode, DateTimeOffset now)
@@ -268,6 +284,9 @@ public sealed class ActOccurrence : INullableTenantOwned, IHasDomainEvents
     {
         if (Status == OccurrenceStatus.Abandoned)
             throw new InvalidOperationException("act.occurrence_abandoned");
+
+        if (Status == OccurrenceStatus.Moved)
+            throw new InvalidOperationException("act.occurrence_moved");
     }
 
     // Teacher is a single-occupant role; repeated call for a different subject is rejected. A Pending
@@ -579,7 +598,7 @@ public sealed class ActOccurrence : INullableTenantOwned, IHasDomainEvents
     /// </summary>
     public bool TrySelfAttestFromOnlineJoin(TrustSubjectRef self, DateTimeOffset now)
     {
-        if (Status is OccurrenceStatus.Sealed or OccurrenceStatus.Abandoned)
+        if (Status is OccurrenceStatus.Sealed or OccurrenceStatus.Abandoned or OccurrenceStatus.Moved)
             return false;
 
         var part = _parts.FirstOrDefault(p => p.Subject == self);

@@ -142,4 +142,42 @@ public sealed class ActOccurrenceAlarmHoldTests
 
         Assert.Null(occurrence.AlarmHeldSinceUtc);
     }
+
+    [Fact]
+    public void MarkMoved_ClosesTheActWithItsOwnOutcome_DropsTheHold_AndRaisesOneEvent()
+    {
+        var occurrence = Open();
+        occurrence.HoldForAlarm(End.AddMinutes(-30));
+
+        occurrence.MarkMoved(End.AddHours(1));
+
+        Assert.Equal(OccurrenceStatus.Moved, occurrence.Status);
+        Assert.Null(occurrence.AlarmHeldSinceUtc);
+        Assert.Single(occurrence.DomainEvents.OfType<FlowOS.Modules.Attendance.Domain.Events.OccurrenceMoved>());
+        Assert.DoesNotContain(occurrence.DomainEvents, e => e is FlowOS.Modules.Attendance.Domain.Events.OccurrenceSealed or FlowOS.Modules.Attendance.Domain.Events.OccurrenceAbandoned);
+    }
+
+    [Fact]
+    public void MarkMoved_Twice_RaisesOnce_AndAnAbandonedActIsLeftAlone()
+    {
+        var occurrence = Open();
+        occurrence.MarkMoved(End);
+        occurrence.MarkMoved(End.AddMinutes(5));
+        Assert.Single(occurrence.DomainEvents.OfType<FlowOS.Modules.Attendance.Domain.Events.OccurrenceMoved>());
+
+        var abandoned = Open();
+        abandoned.Abandon("class_cancelled", End);
+        abandoned.MarkMoved(End);
+        Assert.Equal(OccurrenceStatus.Abandoned, abandoned.Status);
+    }
+
+    [Fact]
+    public void AMovedAct_RefusesFurtherRosterEdits_AndTheValueIsAppendedAsFour()
+    {
+        var occurrence = Open();
+        occurrence.MarkMoved(End);
+
+        Assert.Equal("act.occurrence_moved", Assert.Throws<InvalidOperationException>(() => occurrence.AdvanceToClosing(End.AddHours(1))).Message);
+        Assert.Equal(4, (int)OccurrenceStatus.Moved);
+    }
 }
