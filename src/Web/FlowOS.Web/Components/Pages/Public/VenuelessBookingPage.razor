@@ -28,7 +28,7 @@
 @if (_model is not null && (_state == BookState.Ready || _state == BookState.SignInRequired))
 {
     <div class="vlb-sheet-page">
-        <a class="vlb-sheet-scrim" href="@BackHref" aria-hidden="true" tabindex="-1">
+        <a class="vlb-sheet-scrim" href="@BackHref" aria-label="@Localizer["Detail.Close"]">
             @if (!string.IsNullOrWhiteSpace(_model.CoverImageUrl))
             {
                 <img class="vlb-sheet-photo" src="@_model.CoverImageUrl" alt="" decoding="async" />

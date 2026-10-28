@@ -132,7 +132,7 @@ else if (_state == BookState.SignInRequired)
         <StudioPublicHomePage Slug="@Slug" Embedded="true" PanelOpen="true" />
     }
     <div class="bk-sheet-page" data-track-event="@(_interactive ? "begin_booking" : null)">
-        <a class="bk-sheet-scrim bk-sheet-scrim--over" href="@ScrimHref" aria-hidden="true" tabindex="-1">
+        <a class="bk-sheet-scrim bk-sheet-scrim--over" href="@ScrimHref" aria-label="@Localizer["Detail.Close"]">
         </a>
 
         <section class="bk-sheet" aria-labelledby="bk-sheet-title">
@@ -456,7 +456,7 @@ else
         <StudioPublicHomePage Slug="@Slug" Embedded="true" PanelOpen="true" />
     }
     <div class="bk-sheet-page" data-track-event="@(_interactive ? "begin_booking" : null)">
-        <a class="bk-sheet-scrim bk-sheet-scrim--over" href="@ScrimHref" aria-hidden="true" tabindex="-1">
+        <a class="bk-sheet-scrim bk-sheet-scrim--over" href="@ScrimHref" aria-label="@Localizer["Detail.Close"]">
         </a>
 
         <section class="bk-sheet" aria-labelledby="bk-sheet-title">

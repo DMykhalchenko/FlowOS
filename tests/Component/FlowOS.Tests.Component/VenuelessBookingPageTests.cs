@@ -183,8 +183,9 @@ public sealed class VenuelessBookingPageTests : FlowOSTestContext
         cut.WaitForAssertion(() => Assert.NotEmpty(cut.FindAll(".vlb-sheet-scrim")));
         Assert.Equal("/p/oksana", cut.Find(".vlb-sheet-scrim").GetAttribute("href"));
         Assert.Equal("/p/oksana", cut.Find(".vlb-sheet-close").GetAttribute("href"));
-        // The «×» is the one key in the tab order; the scrim is a pointer target only.
-        Assert.Equal("-1", cut.Find(".vlb-sheet-scrim").GetAttribute("tabindex"));
+        // Below 1024 the «×» is hidden and the scrim is the only way out, so it stays a named, focusable link.
+        Assert.Equal("Close", cut.Find(".vlb-sheet-scrim").GetAttribute("aria-label"));
+        Assert.Null(cut.Find(".vlb-sheet-scrim").GetAttribute("tabindex"));
 
         _eventDetailClient.Model = MakeModel(tenantId: null, DateTimeOffset.UtcNow.AddDays(1));
         var without = RenderPage(signedIn: true);
