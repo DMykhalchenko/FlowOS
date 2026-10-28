@@ -104,6 +104,15 @@ public sealed class BookingPageTests : FlowOSTestContext
     // Ready-state handlers, so NotSupportedException-throwing fakes are enough to prove they're never hit.
     private static readonly StudioNapProfile Nap = new("Demo Studio", "Khreshchatyk 1", "Kyiv", null, null);
 
+    // #7319 3d — the booking page stands over the space's own page (StudioPublicHomePage), whose clients a test of the sheet does not exercise:
+    // a studio that is not there renders its not-found block, which is all these tests need beneath the sheet.
+    private void AddSpacePageServices()
+    {
+        Services.AddSingleton(Substitute.For<IStudioPublicHomeClient>());
+        Services.AddSingleton(Substitute.For<FlowOS.Web.Student.IFollowClient>());
+        Services.AddSingleton(Substitute.For<FlowOS.Web.ContentHub.IPublicContentClient>());
+    }
+
     private (IRenderedComponent<BookingPage> Cut, NavigationManager Nav) RenderWithLookup(
         PublicSlotLookup lookup, ClaimsPrincipal user, string? startUri = null,
         IEventDetailClient? eventDetail = null, IPaymentProviderConnectionsClient? payments = null,
@@ -111,6 +120,7 @@ public sealed class BookingPageTests : FlowOSTestContext
         StudioNapProfile? napProfile = null, bool interactive = true,
         IsActorSlotInstructorHandler? slotInstructor = null)
     {
+        AddSpacePageServices();
         Services.AddSingleton<Microsoft.AspNetCore.Authentication.IAuthenticationSchemeProvider>(new FakeAuthenticationSchemeProvider());
         Services.AddSingleton<Microsoft.Extensions.Options.IOptions<FlowOS.Modules.Telegram.Application.PlatformTelegramBotOptions>>(
             Microsoft.Extensions.Options.Options.Create(_botConfigured
@@ -282,7 +292,8 @@ public sealed class BookingPageTests : FlowOSTestContext
     {
         var (cut, nav) = RenderGuestForm();
 
-        Assert.Contains("Demo Studio", cut.Markup, StringComparison.Ordinal);
+        // The studio's name is the page beneath the sheet now (#7319 3d); the sheet itself names the class.
+        Assert.Contains("Hatha Yoga", cut.Find(".bk-sheet-title").TextContent, StringComparison.Ordinal);
         Assert.Contains(PublicPriceDisplay.Format(FullPriceKopecks), cut.Markup, StringComparison.Ordinal);
         Assert.DoesNotContain("/account/sign-in", nav.Uri);
 
@@ -1089,6 +1100,7 @@ public sealed class BookingPageTests : FlowOSTestContext
         bool individualSession = false, bool membershipCoversIndividual = false,
         bool bookingOpen = true, string? returnHref = null)
     {
+        AddSpacePageServices();
         Services.AddSingleton<IPublicScheduleClient>(new FakePublicScheduleClient());
         Services.AddScoped<IEventDetailClient>(_ => new NoResumeEventDetailClient());
 
@@ -1738,6 +1750,7 @@ public sealed class BookingPageTests : FlowOSTestContext
         Guid bookingId, IEventDetailClient eventDetail, IPaymentProviderConnectionsClient? payments = null,
         long? priceKopecks = FullPriceKopecks, bool interactive = true)
     {
+        AddSpacePageServices();
         var linkedClient = Client.CreateLinked(Tenant, new PlatformActorId(ActorId), "student@example.com");
         var clients = Substitute.For<IClientRepository>();
         clients.FindByLinkedActorAsync(Tenant, Arg.Any<PlatformActorId>(), Arg.Any<CancellationToken>()).Returns(linkedClient);

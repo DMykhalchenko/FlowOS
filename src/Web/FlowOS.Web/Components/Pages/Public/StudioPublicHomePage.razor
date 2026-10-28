@@ -35,6 +35,9 @@
    Read-only over existing projections; no aggregate, no command, no tenant-scoped mutation.
    Canon: docs/ui/pages/s/[Slug]/spec.md (эталон TRC-UI-PUBLIC-PAGE-001). *@
 
+@* #7319 3d — hosted under the booking sheet of `/s/{Slug}/book/{SlotId}`: the booking page owns the title and the head. *@
+@if (!Embedded)
+{
 <PageTitle>@(_home is not null ? _home.Name + Localizer["StudioHome.PageTitleSuffix"] : Localizer["StudioClasses.NotFoundPageTitle"])</PageTitle>
 <HeadContent>
     @if (_home is not null)
@@ -71,6 +74,7 @@
         }
     }
 </HeadContent>
+}
 
 @if (_loading)
 {
@@ -117,7 +121,7 @@ else
     @* #7570 / D36-S1 (board DeskSpacePublic) — from 48rem the page is the shared two-column frame: the photo, the head, the tabs of
        the BUILT sections only, the open tab's panel, «Записатися» and «В обране». A tab is a place in the URL (`?tab=…`), so it works
        before the circuit and can be shared. The phone shell below it is hidden from 48rem, as this frame is below it. *@
-    <PublicDeskFrame Title="@_home.Name"
+    <PublicDeskFrame PanelOpen="@PanelOpen" Title="@_home.Name"
                      PhotoSrc="@HeroPhotoSrc"
                      PhotoPlaceholder="@Localizer["StudioHome.HeroPhotoPlaceholder"]"
                      MarkSrc="@LogoUrl"
@@ -214,7 +218,7 @@ else
         }
     </PublicDeskFrame>
 
-    <div class="sh-shell" data-track-event="@(_interactive ? "view_storefront" : null)">
+    <div class="sh-shell" data-track-event="@(_interactive && !Embedded ? "view_storefront" : null)">
 
         @* #5447 — Про студію: the studio's own sentence about what this place is, between the CTA and
            everything that follows. A visitor arriving from an Instagram bio was answered with a schedule
@@ -329,6 +333,11 @@ else
         FlowOS.Web.Scheduling.StudioConditionDetailText.For(item, Conditions);
 
     [Parameter] public string Slug { get; set; } = string.Empty;
+
+    // #7319 3d (boards SpaceBook / DeskSpaceBook): the page the booking sheet of `/s/{Slug}/book/{SlotId}` stands over — it keeps no title or
+    // head of its own and, from 1024, narrows beside the sheet's panel instead of lying under it.
+    [Parameter] public bool Embedded { get; set; }
+    [Parameter] public bool PanelOpen { get; set; }
 
     // #8390 — the phone sheets are places in the URL (`?sheet=sched&day=2026-10-12`), so they open without the circuit and
     // can be shared; closing one is a link back to the bare page. All of them are in the page, closed ones inert — js/studio-sheets.js
