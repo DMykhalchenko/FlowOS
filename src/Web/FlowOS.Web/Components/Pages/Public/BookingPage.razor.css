@@ -454,14 +454,24 @@
        container's 16px gap (above) already supplies the button-to-hint rhythm, so keeping both stacked
        the two on top of each other. */
     .bk-guest-signin-hint {
+        display: flex;
+        align-items: center;
+        gap: 4px;
+        min-height: 40px;
         margin: 0;
-        text-align: center;
+        padding: 0;
+        border: 0;
+        background: transparent;
+        text-align: left;
         font-family: var(--sans);
         font-size: 13px;
-        color: var(--sumi-3, #897e6c);
+        color: var(--sumi-2);
+        cursor: pointer;
     }
 
-    .bk-guest-signin-hint a { color: var(--take-ink, #4b6132); }
+    .bk-guest-signin-cta { font-weight: 600; color: var(--sumi); }
+
+    .bk-guest-signin-hint:focus-visible { outline: 2px solid var(--sumi); outline-offset: 2px; }
 
     @media (max-width: 480px) {
         .bk-shell { padding: 20px 16px max(20px, env(safe-area-inset-bottom)); }

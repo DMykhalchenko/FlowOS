@@ -111,6 +111,7 @@ public sealed class BookingPageTests : FlowOSTestContext
         StudioNapProfile? napProfile = null, bool interactive = true,
         IsActorSlotInstructorHandler? slotInstructor = null)
     {
+        Services.AddSingleton<Microsoft.AspNetCore.Authentication.IAuthenticationSchemeProvider>(new FakeAuthenticationSchemeProvider());
         Services.AddSingleton<IPublicScheduleClient>(new FixedLookupScheduleClient(lookup, napProfile));
         Services.AddScoped<IEventDetailClient>(_ => eventDetail ?? new NoResumeEventDetailClient());
         Services.AddSingleton(payments ?? new ConnectedOptionalPayments());
@@ -280,10 +281,36 @@ public sealed class BookingPageTests : FlowOSTestContext
         Assert.Empty(cut.FindAll("input[name=email]"));
         Assert.Single(cut.FindAll(".bk-sheet .bk-guest-register button[role=switch][aria-checked=true]"));
 
-        // Sign-in survives as an opt-in escape hatch, not the only path.
-        var href = cut.Find(".bk-guest-signin-hint a").GetAttribute("href");
-        Assert.Contains("/account/sign-in", href, StringComparison.Ordinal);
-        Assert.Contains(Uri.EscapeDataString($"/s/demo-studio/book/{SlotId}"), href, StringComparison.Ordinal);
+        // Sign-in survives as an opt-in escape hatch, not the only path: the quiet line under the fields (D52-S9)
+        // opens the sheet of ways, and nothing of it is on the page before.
+        Assert.Empty(cut.FindAll(".ws-sheet, .ws-rows"));
+        Assert.True(cut.Find(".bk-guest-pair").NextElementSibling!.ClassList.Contains("bk-guest-signin-hint"));
+    }
+
+    // #7319 3a-1 (boards PublicLoginWays, SpaceBook) — the line opens the sheet and EVERY row starts its own way at
+    // once, coming back to this booking: the passkey picker from here, Telegram's own POST, the external Google
+    // challenge, and the e-mail sheet of the sign-in page. A row that opened one page for all four was refused (28.10).
+    [Fact]
+    public void AccountLine_OpensTheWays_EachRowStartingItsOwnWayBackToThisBooking()
+    {
+        var (cut, _) = RenderGuestForm();
+        var back = $"/s/demo-studio/book/{SlotId}";
+
+        cut.Find(".bk-guest-signin-hint").Click();
+
+        var passkey = cut.Find(".ws-row[data-passkey=sign-in]");
+        Assert.Equal(back, passkey.GetAttribute("data-return-url"));
+
+        var telegram = cut.Find("form[action='/account/telegram-signin/start']");
+        Assert.Equal("post", telegram.GetAttribute("method"));
+        Assert.Equal(back, telegram.QuerySelector("input[name=ReturnUrl]")!.GetAttribute("value"));
+
+        // The whole URL, not a fragment of it: a literal `&amp;` in a Blazor attribute is NOT decoded, so the query
+        // read `amp;returnUrl=` and the way back was lost while «method=email» still matched (found live, #7319).
+        var email = cut.Find("a.ws-row[href*='method=email']");
+        Assert.Equal($"/account/sign-in?method=email&returnUrl={Uri.EscapeDataString(back)}", email.GetAttribute("href"));
+
+        Assert.NotEmpty(cut.FindAll(".ws-lang"));
     }
 
     // #6747 — the HTML autofocus attribute is inert on a form drawn after document load, so the page focuses

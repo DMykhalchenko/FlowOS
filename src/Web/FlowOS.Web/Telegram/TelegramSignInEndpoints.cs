@@ -28,6 +28,11 @@ internal static class TelegramSignInEndpoints
     /// to anyone the QR is shown to; this never leaves the browser that minted it.
     internal const string SessionCookie = "flowos-tg-signin";
 
+    /// Where the person was when they chose Telegram (a booking sheet, a follow), so the sign-in that ends on
+    /// another page of this site ends back there (#7319). Optional: the door posts no return address, and then the
+    /// landing is what it always was.
+    internal const string ReturnCookie = "flowos-tg-return";
+
     internal static void MapTelegramSignIn(this IEndpointRouteBuilder app)
     {
         // Rate-limited with its OWN policy, not login's or register's. Three doors, three jobs: login
@@ -104,6 +109,8 @@ internal static class TelegramSignInEndpoints
             IsEssential = true,
             MaxAge = TelegramLinkCode.Lifetime,
         });
+
+        await RememberReturnUrlAsync(ctx, cancellationToken).ConfigureAwait(false);
 
         await OfferTheChatTheyAlreadyHaveAsync(
             ctx, userManager, bindings, telegramSender, sendHandler, dataProtection, loggerFactory, cancellationToken)
@@ -285,9 +292,14 @@ internal static class TelegramSignInEndpoints
         await codes.SaveChangesAsync(cancellationToken).ConfigureAwait(false);
 
         ctx.Response.Cookies.Delete(SessionCookie);
+        var back = TakeReturnUrl(ctx);
         if (row.IsNewAccountRegistration)
             RegistrationIntentCookie.MarkNewAccount(ctx);
         await signInManager.SignInAsync(user, isPersistent: true).ConfigureAwait(false);
+
+        // #7319 — the person chose Telegram from a sheet that has a page to go back to: back they go, new account or not.
+        if (back is not null)
+            return Results.Redirect(back);
 
         // DEC-159 (#6913) — the «secure your account» screen (#5138) is retired: a person who just registered
         // through Telegram goes straight on, like any other sign-in. Their way back in after a lost Telegram account
@@ -302,6 +314,37 @@ internal static class TelegramSignInEndpoints
             && RegistrationIntentCookie.FirstScreen(intent) is { } screen
                 ? screen
                 : FacetRoutes.Feed);
+    }
+
+    // The sign-in door posts no return address; a sheet over a public page does. Same sanitizer as the other
+    // half of the door (a protocol-relative `//host` must never become a redirect), and it runs again on the
+    // way out: the cookie is the browser's, so what comes back is not what was written until it is checked.
+    private static async Task RememberReturnUrlAsync(HttpContext ctx, CancellationToken cancellationToken)
+    {
+        ctx.Response.Cookies.Delete(ReturnCookie);
+        if (!ctx.Request.HasFormContentType)
+            return;
+
+        var form = await ctx.Request.ReadFormAsync(cancellationToken).ConfigureAwait(false);
+        var raw = form["ReturnUrl"].ToString();
+        if (string.IsNullOrWhiteSpace(raw))
+            return;
+
+        ctx.Response.Cookies.Append(ReturnCookie, AccountEndpoints.SanitizeReturnUrl(raw), new CookieOptions
+        {
+            HttpOnly = true,
+            Secure = ctx.Request.IsHttps,
+            SameSite = SameSiteMode.Lax,
+            IsEssential = true,
+            MaxAge = TelegramLinkCode.Lifetime,
+        });
+    }
+
+    private static string? TakeReturnUrl(HttpContext ctx)
+    {
+        var raw = ctx.Request.Cookies[ReturnCookie];
+        ctx.Response.Cookies.Delete(ReturnCookie);
+        return string.IsNullOrWhiteSpace(raw) ? null : AccountEndpoints.SanitizeReturnUrl(raw);
     }
 
     private static string Base64Url(byte[] bytes) =>
