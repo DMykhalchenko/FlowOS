@@ -30,7 +30,7 @@ public sealed class BookingRouteSelectorTests
     {
         var slot = ScheduleSlot.Create(
             tenantId: null, "Solo Session", Range(), 1, "Hatha", hallId: null,
-            ownedBy: SlotOwner.Practitioner(PlatformActorId.New()));
+            location: "Park", ownedBy: SlotOwner.Practitioner(PlatformActorId.New()));
 
         var route = BookingRouteSelector.For(slot);
 

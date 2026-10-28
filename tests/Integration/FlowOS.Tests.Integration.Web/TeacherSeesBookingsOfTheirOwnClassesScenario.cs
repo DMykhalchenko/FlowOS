@@ -116,7 +116,7 @@ public sealed class TeacherSeesBookingsOfTheirOwnClassesScenario
     {
         var start = _world.Clock.Tomorrow(hour).AddDays(daysAhead);
         return ScheduleSlot.Create(tenant, title, new TimeRange(start, start.AddHours(1)), capacity: 10,
-            discipline: "hatha-yoga", hallId: hall, instructorId: instructor, ownedBy: owner);
+            discipline: "hatha-yoga", hallId: hall, instructorId: instructor, location: tenant is null ? "Park" : null, ownedBy: owner);
     }
 
     private BookingAggregate InStudio(TenantId studio, ScheduleSlot slot, DateTimeOffset? requestedAt = null) =>

@@ -132,7 +132,7 @@ public sealed class VenuelessBookingEndpointTests : IAsyncLifetime
         var start = DateTimeOffset.UtcNow.AddDays(1);
         var slot = ScheduleSlot.Create(
             tenantId: null, "Venueless Yoga", new TimeRange(start, start.AddHours(1)),
-            capacity: 5, discipline: "hatha-yoga", hallId: null,
+            capacity: 5, discipline: "hatha-yoga", hallId: null, location: "Park",
             ownedBy: FlowOS.Modules.Scheduling.Domain.ValueObjects.SlotOwner.Practitioner(
                 new FlowOS.BuildingBlocks.Domain.Platform.PlatformActorId(Guid.NewGuid())));
         slot.OpenBooking();

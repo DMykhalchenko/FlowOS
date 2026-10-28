@@ -130,7 +130,7 @@ public sealed class ParticipantBooksAVenuelessEventScenario
         var start = _world.Clock.Tomorrow(10);
         var slot = ScheduleSlot.Create(
             tenantId: null, "Йога у парку", new TimeRange(start, start.AddHours(1)),
-            capacity: 5, discipline: "hatha-yoga", hallId: null,
+            capacity: 5, discipline: "hatha-yoga", hallId: null, location: "Park",
             ownedBy: FlowOS.Modules.Scheduling.Domain.ValueObjects.SlotOwner.Practitioner(hostActor));
         slot.OpenBooking();
 
