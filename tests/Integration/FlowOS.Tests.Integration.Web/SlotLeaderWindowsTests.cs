@@ -197,4 +197,33 @@ public sealed class SlotLeaderWindowsTests : IAsyncLifetime
 
         Assert.Equal(projected, await WindowsAsync());
     }
+
+    // The guard's EARLY read goes through the repository's LINQ, not through the constraint: it must TRANSLATE (the first version compared `w.SlotId == s.Id.Value`, which EF
+    // cannot, and every create of a class with a leader failed on it) and it must answer by the person's windows, not the class's whole time.
+    [Fact]
+    public async Task TheEarlyRead_AnswersByTheWindowOfAPart_NotByTheWholeClass()
+    {
+        var tenant = TenantId.New();
+        var person = StudioInstructorId.New();
+        var other = StudioInstructorId.New();
+        var parted = Slot(tenant, Start, 90, other, [new SlotPart(0, "yoga", other, 60), new SlotPart(1, "breathwork", person, 30)]);
+        await SaveAsync(parted);
+
+        await using var ctx = new SchedulingDbContext(_options);
+        var repository = new ScheduleSlotRepository(ctx);
+
+        async Task<int> HeldAsync(DateTimeOffset from, DateTimeOffset to, StudioInstructorId who)
+            => (await repository.GetOverlappingAsync(tenant, from, to, hallId: null, who, excludeSlotId: null, CancellationToken.None)).Count;
+
+        // The person leads only the last 30 minutes: the first hour is free, the last half hour and any range touching it is held.
+        Assert.Equal(0, await HeldAsync(Start, Start.AddMinutes(60), person));
+        Assert.Equal(1, await HeldAsync(Start.AddMinutes(60), Start.AddMinutes(90), person));
+        Assert.Equal(1, await HeldAsync(Start.AddMinutes(45), Start.AddMinutes(75), person));
+        // The leader of part 0 is held for the first hour only.
+        Assert.Equal(1, await HeldAsync(Start, Start.AddMinutes(30), other));
+        Assert.Equal(0, await HeldAsync(Start.AddMinutes(60), Start.AddMinutes(90), other));
+        // Nobody else, and nobody in another studio.
+        Assert.Equal(0, await HeldAsync(Start, Start.AddMinutes(90), StudioInstructorId.New()));
+        Assert.Empty(await repository.GetOverlappingAsync(TenantId.New(), Start, Start.AddMinutes(90), null, person, null, CancellationToken.None));
+    }
 }
