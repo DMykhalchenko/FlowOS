@@ -135,7 +135,7 @@ else
         }
     </PublicDeskFrame>
     
-    @* #7319 3a-2 (board PublicLoginFollow, D52-S10, D19-R4): a guest's «В обране» opens the sheet of ways to sign in,
+    @* #7319 3a-2 (board PublicLoginFollow, D52-S10; the pattern of D19-R4, purchase → sign-in → payment): a guest's «В обране» opens the sheet of ways to sign in,
        titled by the action; the person is a card under the title, not a declined name in it (D52-E5). Every way comes
        back to `?follow=1`, which finishes the follow once the visitor is signed in. *@
     @if (_signInOpen)
@@ -464,7 +464,7 @@ else
             StateHasChanged();
         }
 
-        // D19-R4 — an action that needs an account leads into sign-in and finishes after it: the visitor comes back
+        // D52-S10 (the pattern of D19-R4: purchase → sign-in → payment) — an action that needs an account leads into sign-in and finishes after it: the visitor comes back
         // here with `follow=1`, now signed in, and the teacher is already in «Обраному». Only on the interactive pass
         // (the prerender must not act), once, and the marker is dropped so a reload does not repeat it.
         //
