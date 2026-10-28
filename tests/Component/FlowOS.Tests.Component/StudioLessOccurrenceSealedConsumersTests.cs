@@ -73,7 +73,7 @@ public sealed class StudioLessOccurrenceSealedConsumersTests
     public async Task Mastery_IsCreditedForAClassWithNoStudio_ToEveryPresentPerson()
     {
         var occurrence = SealedWithNoStudio();
-        _mastery.HasCreditedOccurrenceAsync(Arg.Any<PlatformActorId>(), Arg.Any<MasteryOccurrenceRef>(), Arg.Any<CancellationToken>()).Returns(false);
+        _mastery.HasCreditedOccurrenceAsync(Arg.Any<PlatformActorId>(), Arg.Any<MasteryOccurrenceRef>(), Arg.Any<string>(), Arg.Any<CancellationToken>()).Returns(false);
 
         await new OccurrenceSealedMasteryHandler(Services(), NullLogger<OccurrenceSealedMasteryHandler>.Instance)
             .HandleAsync(Message(occurrence), CancellationToken.None);

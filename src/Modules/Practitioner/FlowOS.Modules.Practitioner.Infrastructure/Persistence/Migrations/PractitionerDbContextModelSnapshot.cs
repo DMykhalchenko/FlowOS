@@ -593,6 +593,12 @@ namespace FlowOS.Modules.Practitioner.Infrastructure.Persistence.Migrations
                         .HasColumnType("timestamp with time zone")
                         .HasColumnName("counted_at");
 
+                    b.Property<string>("DisciplineKey")
+                        .IsRequired()
+                        .HasMaxLength(100)
+                        .HasColumnType("character varying(100)")
+                        .HasColumnName("discipline_key");
+
                     b.Property<string>("DisciplineName")
                         .IsRequired()
                         .HasMaxLength(100)
@@ -605,9 +611,9 @@ namespace FlowOS.Modules.Practitioner.Infrastructure.Persistence.Migrations
 
                     b.HasKey("Id");
 
-                    b.HasIndex("ActorId", "OccurrenceRef")
+                    b.HasIndex("ActorId", "OccurrenceRef", "DisciplineKey")
                         .IsUnique()
-                        .HasDatabaseName("ix_mastery_occurrence_credits_actor_occurrence");
+                        .HasDatabaseName("ix_mastery_occurrence_credits_actor_occurrence_discipline");
 
                     b.ToTable("mastery_occurrence_credits", "practitioner");
                 });
