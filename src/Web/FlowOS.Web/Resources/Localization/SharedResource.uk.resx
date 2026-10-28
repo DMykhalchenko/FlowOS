@@ -2253,6 +2253,36 @@ Email: {Email}
   <data name="Email.booking.class_moved_online.Body.Templated" xml:space="preserve">
     <value>Заняття «{ClassName}» {When} тепер онлайн. Посилання з’явиться на сторінці заняття незадовго до початку. Якщо це вам не підходить, ви можете відмовитися до початку — у FlowOS.</value>
   </data>
+  <data name="Email.booking.class_moved_pending.Subject" xml:space="preserve">
+    <value>Ваше заняття перенесено</value>
+  </data>
+  <data name="Email.booking.class_moved_pending.Body" xml:space="preserve">
+    <value>Заняття, на яке ви записані, перенесено, новий час уточнюється. Ваш запис і оплата збережені. Ми повідомимо новий час, щойно його оберуть; якщо чекати не хочете, ви можете відмовитися від заняття у FlowOS.</value>
+  </data>
+  <data name="Email.booking.class_moved_pending.Body.Templated" xml:space="preserve">
+    <value>Заняття «{ClassName}», {When}, перенесено, новий час уточнюється. Ваш запис і оплата збережені. Ми повідомимо новий час, щойно його оберуть; якщо чекати не хочете, ви можете відмовитися від заняття у FlowOS.</value>
+  </data>
+  <data name="Email.booking.class_new_time.Subject" xml:space="preserve">
+    <value>У вашого заняття новий час</value>
+  </data>
+  <data name="Email.booking.class_new_time.Body" xml:space="preserve">
+    <value>У заняття, на яке ви записані, новий час. Ваш запис і оплата збережені. Якщо новий час вам не підходить, ви можете відмовитися від заняття до початку — у FlowOS.</value>
+  </data>
+  <data name="Email.booking.class_new_time.Body.Templated" xml:space="preserve">
+    <value>Заняття «{ClassName}» тепер {When}. Ваш запис і оплата збережені. Якщо новий час вам не підходить, ви можете відмовитися від заняття до початку — у FlowOS.</value>
+  </data>
+  <data name="Notifications.Type.ClassMovedPending" xml:space="preserve">
+    <value>Заняття, на яке ви записані, перенесено</value>
+  </data>
+  <data name="Notifications.Type.ClassMovedPending.Templated" xml:space="preserve">
+    <value>Заняття «{ClassName}» перенесено</value>
+  </data>
+  <data name="Notifications.Type.ClassNewTime" xml:space="preserve">
+    <value>У заняття, на яке ви записані, новий час</value>
+  </data>
+  <data name="Notifications.Type.ClassNewTime.Templated" xml:space="preserve">
+    <value>Заняття «{ClassName}» тепер {When}</value>
+  </data>
   <data name="Email.booking.terms_changed.Subject" xml:space="preserve">
     <value>Зміни в занятті «{ClassName}»</value>
   </data>

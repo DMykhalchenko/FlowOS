@@ -56,6 +56,8 @@ internal static class EmailLetterMoodMap
         // #7902 — the class the reader booked in a hall is now online: something moved in what they hold, and the CTA (the class page, where the way in
         // and the way out both are) is the point of the letter, which is why it is Movement and not ЗАВЕРШЕНО.
         [ClassMovedOnlineNotificationHandler.TemplateKey] = EmailLetterMood.Movement,
+        [ClassMovedPendingNotificationHandler.TemplateKey] = EmailLetterMood.Movement,
+        [ClassNewTimeChosenNotificationHandler.TemplateKey] = EmailLetterMood.Movement,
         [ClassTermsChangedNotificationHandler.TemplateKey] = EmailLetterMood.Movement,
         [ConversionNotificationTemplateKeys.LeadCaptured] = EmailLetterMood.Movement,
         [FeedbackNotificationTemplateKeys.SubmissionCaptured] = EmailLetterMood.Movement,

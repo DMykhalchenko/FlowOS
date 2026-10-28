@@ -813,6 +813,9 @@ builder.Services.AddScoped<IOutboxEventHandler, BookingHostCancellationNotificat
 builder.Services.AddScoped<IOutboxEventHandler, FlowOS.Web.Notifications.BookingParticipantCancellationNotificationHandler>();
 // #7902 — the people booked into a class that was moved online are told (ScheduleUpdated reaches no person).
 builder.Services.AddScoped<IOutboxEventHandler, FlowOS.Web.Notifications.ClassMovedOnlineNotificationHandler>();
+builder.Services.AddScoped<FlowOS.Web.Notifications.ClassMoveBookedNotifier>();
+builder.Services.AddScoped<IOutboxEventHandler, FlowOS.Web.Notifications.ClassMovedPendingNotificationHandler>();
+builder.Services.AddScoped<IOutboxEventHandler, FlowOS.Web.Notifications.ClassNewTimeChosenNotificationHandler>();
 // #8129 — the time, place or price of a class changed: every person booked before the change is told once per channel (in-app + e-mail).
 builder.Services.AddScoped<IOutboxEventHandler, FlowOS.Web.Notifications.ClassTermsChangedNotificationHandler>();
 // #6126 — the notification half of epic #6122: a host-added walk-in (linked or DEC-057 surrogate) who

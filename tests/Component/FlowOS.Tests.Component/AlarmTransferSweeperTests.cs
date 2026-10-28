@@ -24,7 +24,7 @@ public sealed class AlarmTransferSweeperTests
     {
         var slot = ScheduleSlot.Create(
             tenant, "Yoga", new TimeRange(Now.AddHours(1), Now.AddHours(2)), 8, "Hatha", null,
-            ownedBy: tenant is null ? SlotOwner.Practitioner(PlatformActorId.New()) : null);
+            ownedBy: tenant is null ? SlotOwner.Practitioner(PlatformActorId.New()) : null, location: tenant is null ? "вул. Хрещатик 1" : null);
         slot.OpenBooking();
         slot.EnterAlarm(AlarmAt);
         return slot;
