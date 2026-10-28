@@ -273,8 +273,9 @@
 }
 
 .pub-desk-fav:disabled {
+    border: var(--disabled-border);
+    color: var(--sumi-3);
     cursor: default;
-    opacity: .6;
 }
 
 .pub-desk-name-link {

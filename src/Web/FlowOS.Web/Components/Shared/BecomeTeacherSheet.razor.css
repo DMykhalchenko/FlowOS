@@ -210,7 +210,9 @@
 }
 
 .bt-confirm:disabled {
-    opacity: 0.5;
+    border: var(--disabled-border);
+    background: transparent;
+    color: var(--sumi-3);
     cursor: default;
 }
 

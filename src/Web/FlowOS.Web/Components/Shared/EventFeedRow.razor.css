@@ -14,5 +14,6 @@
 .efr-sw.on::before { background: var(--take-lo); }
 .efr-sw.on .knob { left: 23px; background: var(--take); }
 .efr-sw:disabled { cursor: default; }
-.efr-sw:disabled:not(.on) { opacity: .6; }
+.efr-sw:disabled:not(.on)::before { background: transparent; border: var(--disabled-border); box-sizing: border-box; }
+.efr-sw:disabled:not(.on) .knob { background: var(--sumi-3); }
 .efr-sw:focus-visible { outline: var(--focus-ring); outline-offset: var(--focus-ring-inset); }

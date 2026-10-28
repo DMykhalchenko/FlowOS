@@ -510,7 +510,8 @@ a.ev-hero-studio:focus-visible,
 .ev-row-text { display: flex; flex-direction: column; gap: 2px; }
 .ev-row-title { font-size: 15px; font-weight: 600; color: var(--sumi); }
 .ev-row-hint { font-size: 12.5px; color: var(--sumi-3); }
-.ev-row-link:disabled { opacity: .5; cursor: default; }
+.ev-row-link:disabled { cursor: default; }
+.ev-row-link:disabled .ev-row-title { color: var(--sumi-3); }
 .ev-row-link:focus-visible { outline: var(--focus-ring); outline-offset: var(--focus-ring-inset); }
 @media (hover: hover) {
     .ev-row-link:hover:not(:disabled) .ev-row-title { text-decoration: underline; }
@@ -524,7 +525,7 @@ a.ev-hero-studio:focus-visible,
     font-family: var(--sans);
 }
 .ev-paymethod[aria-checked="true"] { border-color: var(--take-ink); box-shadow: inset 0 0 0 1px var(--take-ink); }
-.ev-paymethod:disabled { opacity: .5; cursor: default; }
+.ev-paymethod:disabled { border: var(--disabled-border); color: var(--sumi-3); cursor: default; }
 .ev-paymethod:focus-visible { outline: var(--focus-ring); outline-offset: var(--focus-ring-inset); }
 @media (hover: hover) {
     .ev-paymethod:hover:not(:disabled):not([aria-checked="true"]) { background: var(--paper-2); }

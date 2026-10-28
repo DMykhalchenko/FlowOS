@@ -37,8 +37,12 @@
 }
 
 .ogp-thumb:disabled {
-    opacity: .6;
+    border: var(--disabled-border);
     cursor: default;
+}
+
+.ogp-thumb:disabled img {
+    filter: grayscale(1);
 }
 
 .ogp-thumb:focus-visible {

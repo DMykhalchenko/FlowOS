@@ -222,7 +222,20 @@
 
 .fu-zoom-range:disabled {
     cursor: default;
-    opacity: .4;
+}
+
+.fu-zoom-range:disabled::-webkit-slider-thumb {
+    background: var(--sumi-3);
+    cursor: default;
+}
+
+.fu-zoom-range:disabled::-moz-range-thumb {
+    background: var(--sumi-3);
+    cursor: default;
+}
+
+.fu-zoom-range:disabled::-moz-range-progress {
+    background: var(--line-1);
 }
 
 .fu-crop-acts {

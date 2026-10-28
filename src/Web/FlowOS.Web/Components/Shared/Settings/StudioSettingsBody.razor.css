@@ -299,7 +299,9 @@
 
 .ssb-sw.on::before { background: var(--take-lo); }
 .ssb-sw.on .knob { left: 23px; background: var(--take); }
-.ssb-sw:disabled { cursor: default; opacity: .6; }
+.ssb-sw:disabled { cursor: default; }
+.ssb-sw:disabled:not(.on)::before { background: transparent; border: var(--disabled-border); box-sizing: border-box; }
+.ssb-sw:disabled:not(.on) .knob { background: var(--sumi-3); }
 
 /* ── Section subtitle (#2648) ──
    This replaces the guide PANEL, which was a tonal card revealed by the dock's «Довідка» key. Both are

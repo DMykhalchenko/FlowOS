@@ -77,4 +77,5 @@
 .bks-sw.on::before { background: var(--take-lo); }
 .bks-sw.on .knob { left: 23px; background: var(--take); }
 .bks-sw:disabled { cursor: default; }
-.bks-sw:disabled:not(.on) { opacity: .6; }
+.bks-sw:disabled:not(.on)::before { background: transparent; border: var(--disabled-border); box-sizing: border-box; }
+.bks-sw:disabled:not(.on) .knob { background: var(--sumi-3); }
