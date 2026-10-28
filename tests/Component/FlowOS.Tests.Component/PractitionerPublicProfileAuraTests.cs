@@ -435,6 +435,16 @@ public sealed class PractitionerPublicProfileAuraTests : FlowOSTestContext
         Assert.Equal($"/events/{_schedule.Sessions[1].SlotId}/book", rows[1].GetAttribute("href"));
     }
 
+    // #7319 3b-3 — the page narrows beside the panel only while a sheet stands over it (control: no `book`, no panel class).
+    [Fact]
+    public void TheDeskFrame_NarrowsBesideThePanelOnlyWhileASheetStands()
+    {
+        AddSession("synteza", null, 1);
+        var cut = RenderSessions();
+
+        Assert.Empty(cut.FindAll(".pub-desk--panel"));
+    }
+
     // A class this person does not teach names no sheet: the address is ignored, the page stands as it does without it.
     [Fact]
     public void AnAddressNamingAClassThePersonDoesNotTeach_ShowsNoSheet()

@@ -722,4 +722,71 @@
 .bk-sheet-scrim--over { background: transparent; }
 
 /* #7319 3b-2 — a guest's confirmation has no address of its own to continue on (no cookie, no account), so over `/p` it covers the page as a sheet-coloured page. */
-.bk-over-page { position: fixed; inset: 0; z-index: 60; overflow-x: hidden; overflow-y: auto; background: var(--sheet-grad); }
+.bk-over-page { position: fixed; inset: 0; z-index: 60; overflow-y: auto; background: var(--sheet-grad); }
+
+/* #7319 3b-3 — from 1024 the sheet is the glass panel of the Desk boards (DeskSpaceBook, DeskSpaceBookSignedIn; D52-L2): 440 wide, 16 px from the
+   edge, radius 28, no handle, a «×» in its corner, the keys at its foot. Over `/p` the page beside it narrows (PublicDeskFrame); on `/s` the scrim's
+   photo is the left of the screen. */
+.bk-sheet-close { display: none; }
+
+@media (min-width: 64rem) {
+    .bk-sheet-page { align-items: stretch; justify-content: flex-start; }
+
+    .bk-sheet-scrim:not(.bk-sheet-scrim--over) { right: 456px; }
+
+    /* Over `/p` the page beside the panel stays clear and live (D52-L2: it narrows, it is not dimmed); the «×» closes. */
+    .bk-sheet-scrim--over { display: none; }
+
+    .bk-sheet-page { pointer-events: none; }
+
+    .bk-sheet,
+    .bk-sheet-scrim { pointer-events: auto; }
+
+    .bk-sheet {
+        position: fixed;
+        top: 16px;
+        right: 16px;
+        bottom: 16px;
+        width: 440px;
+        max-width: none;
+        max-height: none;
+        padding: 24px;
+        border: 1px solid var(--panel-glass-border);
+        border-radius: 28px;
+        background: var(--panel-glass);
+        -webkit-backdrop-filter: var(--panel-glass-blur);
+        backdrop-filter: var(--panel-glass-blur);
+        display: flex;
+        flex-direction: column;
+    }
+
+    .bk-sheet-grip { display: none; }
+
+    .bk-sheet-title { margin-right: 48px; }
+
+    .bk-sheet-close {
+        position: absolute;
+        top: 18px;
+        right: 18px;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        width: 36px;
+        height: 36px;
+        border: 1px solid var(--line-1);
+        border-radius: 50%;
+        color: var(--sumi);
+        font-size: 18px;
+        line-height: 1;
+        text-decoration: none;
+    }
+
+    .bk-sheet .bk-guest-form { flex: 1; }
+
+    /* The keys at the foot of the panel: the consent line, when there is one, stands directly above the action (DeskSpaceBook). */
+    .bk-sheet .bk-consent-line { order: 1; margin-top: auto; }
+
+    .bk-sheet .bk-confirm-btn { order: 2; margin-top: auto; }
+
+    .bk-sheet .bk-guest-form:has(.bk-consent-line) .bk-confirm-btn { margin-top: 12px; }
+}

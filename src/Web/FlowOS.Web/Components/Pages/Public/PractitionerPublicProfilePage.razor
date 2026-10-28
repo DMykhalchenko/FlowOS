@@ -72,7 +72,7 @@ else
        (PublicDeskFrame, built for /s in #8718): the photo, the head, the tabs of the BUILT sections, the open tab's panel and «Записатися» /
        «В обране» at the foot. A tab is a place in the URL (`?tab=sched|about|gallery|contact`). The phone page below is hidden from 48rem, as this
        frame is below it. *@
-    <PublicDeskFrame Title="@Profile.DisplayName"
+    <PublicDeskFrame PanelOpen="@(BookSession is not null)" Title="@Profile.DisplayName"
                      PhotoSrc="@HeroPhotoSrc"
                      PhotoPlaceholder="@Localizer["PractitionerPublic.HeroPhotoPlaceholder"]"
                      MarkSrc="@(_avatarRef is null ? null : $"/media/{_avatarRef}")"
