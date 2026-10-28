@@ -88,8 +88,10 @@ Two events, both written out in full here so the consumer Task does not invent t
 |---|---|
 | `TenantId` | the space |
 | `State` | `Active` / `Cleared` |
-| `StartedAtUtc` | when this alarm episode began (the episode is the space plus that moment, as in DEC-273) |
+| `StartedAtUtc` | when the source says this alarm began (its `ObservedAtUtc` of the first `Active`); used to order and dedupe signals and for tracing. **It is not the banner's episode key** — see below |
 | `SourceEventId` | carried through for tracing |
+
+**The episode (DEC-273) is «slot + the moment it began»**, not the space plus a moment: the banner is hidden per class, and a class's moment is the `EnteredAtUtc` of its own `ClassAlarmEntered` (Task #7347, layer 1), which is when *that class* was held, not when the space's alarm began. Two classes of one space can have different moments inside one source alarm. So the banner reads the class event; `SpaceAlarmChanged.StartedAtUtc` stays a source-side fact and the consumer must not use it as the banner mark.
 
 Both are `sealed record` domain events (code conventions). Because Scheduling must not reference Integrations, the `SpaceAlarmChanged` contract type has to live in a shared project (BuildingBlocks), and the Scheduling handler is an `IOutboxEventHandler` registered for it. Where exactly that type sits is for the consumer Task to settle against the architecture tests; this note fixes the fields, not the namespace.
 
@@ -98,7 +100,7 @@ Both are `sealed record` domain events (code conventions). Because Scheduling mu
 The consumer (Task #7347, not this one) does, on `SpaceAlarmChanged { Active }`:
 
 1. Read the space's rule through the BuildingBlocks port that Platform implements (`ShelterAlarmOutcome`, threshold, note).
-2. For each class of that tenant that is running or about to start in the alarm window, `EnterAlarm` — for **all three** outcomes, since «Продовжуємо на місці» also shows the banner.
+2. For each class of that tenant that is running or about to start in the alarm window, `EnterAlarm` — for **all three** outcomes, since «Продовжуємо на місці» also shows the banner. **The consumer must skip, not fail, on a class the aggregate refuses:** `EnterAlarm` accepts only a class open for booking that has not ended, and throws `schedule.slot_not_open_for_alarm` for a draft or a paused class and `schedule.slot_already_ended` for a finished one; an exception inside an outbox handler becomes a retry or a dead letter, so one such class would stall the whole space. A class already in `Alarm` is a no-op by design (a repeated signal is not an error). Whether a **paused** class under an alarm should change state is a question for the owner (today a pause stays a pause).
 3. `PauseAndShelter`: if the alarm outlasts the threshold, the class becomes «перенесено, час уточнюється» and an action item reaches the host («Потребує дії · оберіть новий час», with the hint «той самий час через тиждень, якщо зал вільний»). Bookings and payments stay.
 4. `Cancel`: the class is cancelled as a transition out of `Alarm`.
 5. On `Cleared`: `EndAlarm` for classes still in the episode.
@@ -131,7 +133,7 @@ When built, the feature is gated by a default-off release flag (working name `Re
 |---|---|---|
 | 1 | Which provider, and is its commercial-use licence acceptable? (Needs the confirmation pass above.) | the adapter |
 | 2 | Does an alarm in a containing oblast or raion count for a space in a hromada, or only the narrowest unit that contains the space? | region mapping, false pauses |
-| 3 | Should an alarm with no `Cleared` for a long time (how long?) be treated as unknown and offered to the host to end manually? | stuck-in-`Alarm` classes |
+| 3 | Should an alarm with no `Cleared` for a long time (how long?) be treated as unknown and offered to the host to end manually? Not only a source policy: with layer 1 of #7347 the only exits from `Alarm` are `EndAlarm` and `Cancel`, so until the threshold-and-move rule of layer 3 exists a missed `Cleared` leaves a class in `Alarm` indefinitely, and a maximum duration is also the safety net for that layer. | stuck-in-`Alarm` classes, layer 3 of #7347 |
 | 4 | Confirm DEC-266 wins over the "notifications" sentence of DEC-229 item 7. | consumer behaviour |
 | 5 | Who may press the manual «Тривога» / «Відбій» — the owner of the space, any administrator, or the platform operator? | the manual path |
 
