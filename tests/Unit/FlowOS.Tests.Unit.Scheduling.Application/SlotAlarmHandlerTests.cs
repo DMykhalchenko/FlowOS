@@ -1,3 +1,4 @@
+using FlowOS.BuildingBlocks.Domain.Platform;
 using FlowOS.BuildingBlocks.Domain.Tenancy;
 using FlowOS.Modules.Scheduling.Application.Commands;
 using FlowOS.Modules.Scheduling.Domain.Entities;
@@ -56,5 +57,50 @@ public sealed class SlotAlarmHandlerTests
 
         Assert.Equal("schedule.slot_not_found", ex.Message);
         Assert.Equal(ScheduleSlotStatus.Alarm, slot.Status);
+    }
+
+    private static async Task<(FakeScheduleSlotRepository Repo, ScheduleSlot Slot)> OpenStudioLessClassAsync()
+    {
+        var repo = new FakeScheduleSlotRepository();
+        var slot = ScheduleSlot.Create(null, "Практика", new TimeRange(Now.AddHours(1), Now.AddHours(2)), 8, "Hatha", null, ownedBy: SlotOwner.Practitioner(PlatformActorId.New()));
+        slot.OpenBooking();
+        await repo.AddAsync(slot, CancellationToken.None);
+        return (repo, slot);
+    }
+
+    [Fact]
+    public async Task AClassWithNoStudio_EntersAndEndsAnAlarm_ByANullTenant()
+    {
+        var (repo, slot) = await OpenStudioLessClassAsync();
+
+        var held = await new EnterSlotAlarmHandler(repo).HandleAsync(new EnterSlotAlarmCommand(null, slot.Id), CancellationToken.None);
+        Assert.Equal("Alarm", held.Status);
+
+        var open = await new EndSlotAlarmHandler(repo).HandleAsync(new EndSlotAlarmCommand(null, slot.Id), CancellationToken.None);
+        Assert.Equal("BookingOpen", open.Status);
+    }
+
+    [Fact]
+    public async Task ANullTenant_NeverReachesAStudiosClass()
+    {
+        var (repo, slot) = await OpenClassAsync();
+
+        var ex = await Assert.ThrowsAsync<InvalidOperationException>(() =>
+            new EnterSlotAlarmHandler(repo).HandleAsync(new EnterSlotAlarmCommand(null, slot.Id), CancellationToken.None));
+
+        Assert.Equal("schedule.slot_not_found", ex.Message);
+        Assert.Equal(ScheduleSlotStatus.BookingOpen, slot.Status);
+    }
+
+    [Fact]
+    public async Task AStudiosTenant_NeverReachesAClassWithNoStudio()
+    {
+        var (repo, slot) = await OpenStudioLessClassAsync();
+
+        var ex = await Assert.ThrowsAsync<InvalidOperationException>(() =>
+            new EnterSlotAlarmHandler(repo).HandleAsync(new EnterSlotAlarmCommand(Studio, slot.Id), CancellationToken.None));
+
+        Assert.Equal("schedule.slot_not_found", ex.Message);
+        Assert.Equal(ScheduleSlotStatus.BookingOpen, slot.Status);
     }
 }
