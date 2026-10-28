@@ -99,6 +99,9 @@ public sealed class ScheduleSlot : IHasDomainEvents, INullableTenantOwned
     // InstructorId already describe. While the list is non-empty, part 0 IS the slot's Discipline and InstructorId, so the
     // mutators that would let the two drift refuse instead (schedule.parts_edit_unsupported) until the edit paths learn parts.
     public IReadOnlyList<SlotPart> Parts { get; private set; } = [];
+    // DEC-229 item 3 — the owner's bounds (2026-10-28): a class has at most six parts and no part is shorter than five minutes.
+    public const int MaxParts = 6;
+    public const int MinPartMinutes = 5;
     // Studio drop-in price for this class, in raw kopecks (the platform's Money storage convention);
     // null = no price set, 0 = free class. Money is used only at the Web boundary for UAH conversion.
     public long? PriceKopecks { get; private set; }
@@ -471,6 +474,9 @@ public sealed class ScheduleSlot : IHasDomainEvents, INullableTenantOwned
         if (parts.Count == 0)
             throw new InvalidOperationException("schedule.parts_required");
 
+        if (parts.Count > MaxParts)
+            throw new InvalidOperationException("schedule.parts_too_many");
+
         var resolved = new List<SlotPart>(parts.Count);
         for (var i = 0; i < parts.Count; i++)
         {
@@ -484,6 +490,9 @@ public sealed class ScheduleSlot : IHasDomainEvents, INullableTenantOwned
 
             if (part.Minutes <= 0)
                 throw new InvalidOperationException("schedule.part_duration_invalid");
+
+            if (part.Minutes < MinPartMinutes)
+                throw new InvalidOperationException("schedule.part_too_short");
 
             resolved.Add(part with { Discipline = part.Discipline.Trim() });
         }

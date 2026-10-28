@@ -69,6 +69,25 @@ public sealed class ScheduleSlotPartsTests
     public void APartWithNoMinutes_IsRefused(int minutes)
         => Assert.Equal("schedule.part_duration_invalid", KeyOf(() => Create([new SlotPart(0, "yoga", null, minutes), new SlotPart(1, "breathwork", null, 90 - minutes)])));
 
+    // Owner 2026-10-28: at most six parts, none shorter than five minutes.
+    [Fact]
+    public void SevenParts_AreRefused_SixAreNot()
+    {
+        var range = new TimeRange(Start, Start.AddMinutes(70));
+        SlotPart[] Of(int count) => Enumerable.Range(0, count).Select(i => new SlotPart(i, "yoga", null, 70 / count)).ToArray();
+
+        Assert.Equal("schedule.parts_too_many", KeyOf(() => Create([.. Enumerable.Range(0, 7).Select(i => new SlotPart(i, "yoga", null, 10))], range: range)));
+        Assert.Equal(6, Create([.. Enumerable.Range(0, 6).Select(i => new SlotPart(i, "yoga", null, i == 0 ? 20 : 10))], range: range).Parts.Count);
+        Assert.Equal(7, Of(7).Length);
+    }
+
+    [Fact]
+    public void APartShorterThanFiveMinutes_IsRefused_FiveIsNot()
+    {
+        Assert.Equal("schedule.part_too_short", KeyOf(() => Create([new SlotPart(0, "yoga", null, 86), new SlotPart(1, "breathwork", null, 4)])));
+        Assert.Equal(2, Create([new SlotPart(0, "yoga", null, 85), new SlotPart(1, "breathwork", null, 5)]).Parts.Count);
+    }
+
     [Fact]
     public void APartWithoutAPractice_IsRefused()
         => Assert.Equal("schedule.part_discipline_required", KeyOf(() => Create([new SlotPart(0, "yoga", null, 60), new SlotPart(1, " ", null, 30)])));

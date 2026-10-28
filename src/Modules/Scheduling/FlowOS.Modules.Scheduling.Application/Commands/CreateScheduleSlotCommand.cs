@@ -182,7 +182,8 @@ public sealed class CreateScheduleSlotHandler
             if (command.HallId is not null)
                 throw new InvalidOperationException("schedule.online_class_has_no_venue");
 
-            if (command.InstructorId is not null)
+            // A class with parts checks each leader against THEIR part's window below, not the whole class (DEC-229 item 3, owner 2026-10-28).
+            if (command.InstructorId is not null && parts is null)
                 await SlotAvailabilityGuard.EnsureAvailableAsync(
                     _repository, onlineTenantId, command.StartUtc, command.EndUtc, hallId: null, command.InstructorId,
                     excludeSlotId: null, cancellationToken).ConfigureAwait(false);
@@ -195,7 +196,7 @@ public sealed class CreateScheduleSlotHandler
 
             // #3352 — refuse a hall/instructor already committed to another overlapping, non-cancelled class.
             await SlotAvailabilityGuard.EnsureAvailableAsync(
-                _repository, tenantId, command.StartUtc, command.EndUtc, hall.Id, command.InstructorId,
+                _repository, tenantId, command.StartUtc, command.EndUtc, hall.Id, parts is null ? command.InstructorId : null,
                 excludeSlotId: null, cancellationToken).ConfigureAwait(false);
 
             owner ??= await ResolveOwnerAsync(command, tenantId, hall.Id, cancellationToken).ConfigureAwait(false);
@@ -211,12 +212,22 @@ public sealed class CreateScheduleSlotHandler
             owner ??= SlotOwner.Practitioner(command.CreatedByActorId!.Value);
         }
 
-        // DEC-229 item 3 — a leader of a later part is committed for the class like the first one is: the same whole-class check, once per other person.
+        // DEC-229 item 3 (owner 2026-10-28) — a leader is committed for the window of THEIR part, not for the whole class: someone who leads only the
+        // last half hour is free before it. The hall was checked for the whole class above, so the window check names the person alone.
         if (parts is not null && command.TenantId is { } partsTenant)
-            foreach (var leader in parts.Select(p => p.LeaderId).Where(l => l.HasValue && l != command.InstructorId).Select(l => l!.Value).Distinct())
-                await SlotAvailabilityGuard.EnsureAvailableAsync(
-                    _repository, partsTenant, command.StartUtc, command.EndUtc, hall?.Id, leader,
-                    excludeSlotId: null, cancellationToken).ConfigureAwait(false);
+        {
+            var windowStart = command.StartUtc;
+            foreach (var part in parts)
+            {
+                var windowEnd = windowStart.AddMinutes(part.Minutes);
+                if (part.LeaderId is { } leader)
+                    await SlotAvailabilityGuard.EnsureAvailableAsync(
+                        _repository, partsTenant, windowStart, windowEnd, hallId: null, leader,
+                        excludeSlotId: null, cancellationToken).ConfigureAwait(false);
+
+                windowStart = windowEnd;
+            }
+        }
 
         var slot = ScheduleSlot.Create(
             command.TenantId,

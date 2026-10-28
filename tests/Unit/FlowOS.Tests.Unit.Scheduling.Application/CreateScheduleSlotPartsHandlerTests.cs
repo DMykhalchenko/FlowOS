@@ -142,4 +142,51 @@ public sealed class CreateScheduleSlotPartsHandlerTests
 
         Assert.Equal("schedule.instructor_unavailable", clash);
     }
+
+    // Owner 2026-10-28: a leader is committed for the window of THEIR part. Someone who leads only the last half hour of one class is free for the first hour of another.
+    [Fact]
+    public async Task ALeaderBusyOnlyInsideAnotherPartsWindow_IsFreeBeforeIt_AndRefusedInsideIt()
+    {
+        var f = await SeedAsync();
+        var second = StudioInstructor.Create(Tenant, "Олена");
+        await f.Roster.AddAsync(second, CancellationToken.None);
+        var otherHall = Hall.Create(Tenant, "Другий зал", 100);
+        await f.Halls.AddAsync(otherHall, CancellationToken.None);
+
+        // The other class takes the second leader for the last half hour of our window only.
+        await f.Handler.HandleAsync(
+            new CreateScheduleSlotCommand(Tenant, "Інше", Start.AddMinutes(60), End, 10, "yoga", HallId: otherHall.Id, InstructorId: second.Id),
+            CancellationToken.None);
+
+        // Leading the FIRST 60 minutes: free.
+        var free = await f.Handler.HandleAsync(
+            Command(second.Id, new SlotPartInput("yoga", second.Id, 60), new SlotPartInput("breathwork", f.Leader.Id, 30)), CancellationToken.None);
+        Assert.NotEqual(Guid.Empty, free.Id);
+
+        // Leading the LAST 30 minutes: refused, the person is in the other class then (another hall and another first leader, so the person is the only clash).
+        var third = StudioInstructor.Create(Tenant, "Ірина");
+        await f.Roster.AddAsync(third, CancellationToken.None);
+        var thirdHall = Hall.Create(Tenant, "Третій зал", 100);
+        await f.Halls.AddAsync(thirdHall, CancellationToken.None);
+
+        var key = await KeyOfAsync(() => f.Handler.HandleAsync(
+            Command(third.Id, new SlotPartInput("yoga", third.Id, 60), new SlotPartInput("breathwork", second.Id, 30)) with { HallId = thirdHall.Id },
+            CancellationToken.None));
+        Assert.Equal("schedule.instructor_unavailable", key);
+    }
+
+    // A class with no studio has no roster: nobody but «the owner leads» (a null leader) is named.
+    [Fact]
+    public async Task AStudiolessClass_NamesNoLeaderOtherThanTheOwner()
+    {
+        var f = await SeedAsync();
+        var actor = FlowOS.BuildingBlocks.Domain.Platform.PlatformActorId.New();
+        var studiolessLeader = StudioInstructorId.New();
+
+        Assert.Equal(
+            "schedule.part_leader_requires_studio",
+            await KeyOfAsync(() => f.Handler.HandleAsync(
+                new CreateScheduleSlotCommand(null, "Практика", Start, End, 10, "yoga", CreatedByActorId: actor, Parts: [new SlotPartInput("yoga", studiolessLeader, 90)]),
+                CancellationToken.None)));
+    }
 }
