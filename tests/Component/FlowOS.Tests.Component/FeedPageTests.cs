@@ -561,7 +561,7 @@ public sealed class FeedPageTests : FlowOSTestContext
 
     // #6172 (review) — the search counted over the cell's WHOLE window, so the row it promised must not be
     // hidden again by a period chosen for browsing: under a text filter the period is not applied, and its
-    // control leaves the plate for as long as the filter stands.
+    // control stays in the filter muted, with its reason, for as long as the filter stands (board FeedFanSearching).
     [Fact]
     public void AFilterFromTheHeaderSearch_ReadsTheWholeWindow_EvenUnderANarrowedPeriod()
     {
@@ -583,7 +583,14 @@ public sealed class FeedPageTests : FlowOSTestContext
         cut.WaitForAssertion(() => Assert.Single(cut.FindAll(".fd-item")));
         Assert.Contains("Recent Past", cut.Markup);
         Assert.NotEmpty(cut.FindAll(".ff"));
-        Assert.False(cut.Offers("period"));
+
+        // FeedFanSearching (#8171, layer 2): the period stays in the filter, muted with its reason in words, and it is not an action. The positive halves
+        // are in the same test: the pill is found, it is disabled, and it names the reason — so "muted" is not passing because the pill is simply absent.
+        Assert.True(cut.Offers("period"));
+        var pill = cut.Find(".ff-row .ff-pill[data-category='period']");
+        Assert.True(pill.HasAttribute("disabled"));
+        Assert.NotEmpty(pill.QuerySelectorAll(".ff-pill-v"));
+        Assert.Empty(cut.FindAll(".ff-row .ff-pill.ff-lit[data-category='period']"));
     }
 
     // #6172 — period-filtered-empty: a cell with ONLY past rows under a narrowed period must not read as

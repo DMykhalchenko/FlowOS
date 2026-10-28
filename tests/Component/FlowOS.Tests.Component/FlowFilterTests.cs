@@ -30,6 +30,26 @@ public sealed class FlowFilterTests : FlowOSTestContext
         new("period", "Період", "clock", FilterCategoryKind.Single,
             [new("today", "Сьогодні"), new("week", "Тиждень"), new("all", "Усе")], selected, DefaultKey: "all", Help: "Період запамʼятовується для цієї стрічки на цьому пристрої.");
 
+    // FeedFanSearching (#8171, layer 2): a category that cannot be changed right now stays in the fan, muted, with its reason in the place of its value. It is no action
+    // and no narrowing — even though a period was picked before the search, the badge does not count it.
+    [Fact]
+    public void AnUnavailableCategory_IsDisabledAndNamesItsReason_AndIsNoNarrowing()
+    {
+        var muted = Period("week") with { Unavailable = "пошук читає все" };
+        var cut = RenderFilter([Search("ран"), muted]);
+
+        Assert.Equal("1", cut.Find(".ff-badge").TextContent.Trim());
+        cut.Find(".ff-fab").Click();
+
+        var item = cut.FindAll(".ff-cat")[1];
+        Assert.True(item.HasAttribute("disabled"));
+        Assert.Equal("Період · пошук читає все", item.GetAttribute("aria-label"));
+        Assert.Equal("Період · пошук читає все", cut.FindAll(".ff-fan-label")[1].TextContent.Replace("\u00A0", " ").Trim());
+        Assert.Contains("ff-off", cut.FindAll(".ff-fan-label")[1].ClassList);
+        Assert.False(cut.FindAll(".ff-cat")[0].HasAttribute("disabled"));
+        Assert.DoesNotContain("ff-lit", item.ClassList);
+    }
+
     [Fact]
     public void ASingleWithADefault_NamesItsDefaultAtRest_WithoutBeingANarrowing()
     {
@@ -263,6 +283,20 @@ public sealed class FlowFilterTests : FlowOSTestContext
         cut.Find(".ff").KeyDown(new Microsoft.AspNetCore.Components.Web.KeyboardEventArgs { Key = "ArrowUp" });
 
         Assert.Equal(2, cut.FindAll(".ff-cat").Count);
+    }
+
+    // The fan runs bottom → top: Пошук, Період, Вид. While a search is applied Період is disabled and sits mid-fan, so an arrow from Пошук must step past it to Вид — the positive half is that
+    // Вид IS reached; the negative half is that an arrow with nothing enabled beyond it goes nowhere.
+    [Fact]
+    public void TheArrows_StepPastAnUnavailableCategory_AndStopAtTheEnds()
+    {
+        FilterCategory[] fan = [Search("ран"), Period() with { Unavailable = "пошук читає все" }, Hall()];
+
+        Assert.Equal(2, FilterCategories.Step(fan, 0, 1));
+        Assert.Equal(0, FilterCategories.Step(fan, 2, -1));
+        Assert.Null(FilterCategories.Step(fan, 2, 1));
+        Assert.Null(FilterCategories.Step([Search(), Period() with { Unavailable = "x" }], 0, 1));
+        Assert.Equal(1, FilterCategories.Step([Search(), Period()], 0, 1));
     }
 
     [Fact]

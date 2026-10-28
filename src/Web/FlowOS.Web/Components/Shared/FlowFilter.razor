@@ -16,9 +16,9 @@
             {
                 var id = category.Id;
                 <div class="ff-fan-item">
-                    <span class="ff-fan-label">@category.Label@if (FanValue(category) is { Length: > 0 } fanValue){<text> · </text><em>@fanValue</em>}</span>
+                    <span class="@(category.Unavailable is null ? "ff-fan-label" : "ff-fan-label ff-off")">@category.Label@if (FanValue(category) is { Length: > 0 } fanValue){<text> · </text><em>@fanValue</em>}</span>
                     <button type="button" role="menuitem" class="@(category.IsNarrowed ? "ff-cat ff-lit" : "ff-cat")"
-                            aria-label="@CategoryName(category)" @onclick="@(() => OpenCard(id))"
+                            disabled="@(category.Unavailable is not null)" aria-label="@CategoryName(category)" @onclick="@(() => OpenCard(id))"
                             @onfocus="@(() => _focused = id)" @ref="_catButtons[id]">
                         <FlowIcon Name="@category.Icon" Size="22" />
                     </button>
@@ -57,7 +57,7 @@
             var id = category.Id;
             var open = _popId == id;
             <div class="@(i >= 3 && i >= Categories.Count - 2 ? "ff-slot ff-slot--end" : "ff-slot")">
-                <button type="button" class="@(category.IsNarrowed ? "ff-pill ff-lit" : "ff-pill")" data-category="@id" aria-label="@CategoryName(category)"
+                <button type="button" class="@(category.IsNarrowed ? "ff-pill ff-lit" : "ff-pill")" data-category="@id" disabled="@(category.Unavailable is not null)" aria-label="@CategoryName(category)"
                         aria-haspopup="dialog" aria-expanded="@(open ? "true" : "false")" @onclick="@(() => TogglePopover(id))" @ref="_pills[id]">
                     @if (category.Kind == FilterCategoryKind.Search)
                     {
@@ -187,7 +187,8 @@
 
     // What the fan writes after a category's name: its value when narrowed, and for a category that always has one (a single with a default — «Період · Усе») its default too.
     private static string FanValue(FilterCategory c) =>
-        !c.IsNarrowed ? c.DefaultLabel ?? string.Empty
+        c.Unavailable is not null ? c.Unavailable
+        : !c.IsNarrowed ? c.DefaultLabel ?? string.Empty
         : c.Kind == FilterCategoryKind.Multi && c.Selected.Count > 1 ? c.Selected.Count.ToString() : c.ValueText;
 
     private string CategoryName(FilterCategory c) => FanValue(c) is { Length: > 0 } value ? $"{c.Label} · {value}" : c.Label;
@@ -269,9 +270,9 @@
         if (step == 0 || _focused is null)
             return;
         var at = Categories.ToList().FindIndex(c => c.Id == _focused);
-        if (at < 0 || at + step < 0 || at + step >= Categories.Count)
+        if (at < 0 || FilterCategories.Step(Categories, at, step) is not { } next)
             return;
-        var target = Categories[at + step].Id;
+        var target = Categories[next].Id;
         if (_catButtons.TryGetValue(target, out var button))
             await FocusAsync(button);
     }

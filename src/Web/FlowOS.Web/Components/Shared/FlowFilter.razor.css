@@ -107,6 +107,28 @@
     color: var(--sumi-2);
 }
 
+.ff-fan-label.ff-off {
+    border: var(--disabled-border);
+    background: transparent;
+    -webkit-backdrop-filter: none;
+    backdrop-filter: none;
+    color: var(--sumi-3);
+}
+
+.ff-fan-label.ff-off em {
+    color: var(--sumi-3);
+}
+
+.ff-cat:disabled {
+    border: var(--disabled-border);
+    background: transparent;
+    -webkit-backdrop-filter: none;
+    backdrop-filter: none;
+    box-shadow: none;
+    color: var(--sumi-3);
+    cursor: default;
+}
+
 .ff-cat {
     width: 48px;
     height: 48px;
@@ -275,6 +297,16 @@ body:has(.hrs) .ff-phone {
     content: "";
     position: absolute;
     inset: -4px 0;
+}
+
+.ff-pill:disabled {
+    border: var(--disabled-border);
+    color: var(--sumi-3);
+    cursor: default;
+}
+
+.ff-pill:disabled .ff-pill-v {
+    color: var(--sumi-3);
 }
 
 .ff-pill-v {
