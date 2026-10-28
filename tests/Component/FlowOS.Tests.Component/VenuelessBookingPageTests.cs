@@ -135,6 +135,22 @@ public sealed class VenuelessBookingPageTests : FlowOSTestContext
         Assert.Empty(without.FindAll(".vlb-sheet-place"));
     }
 
+    // #7319 3e (EventBook, owner 28.10): the price is a line under the place when one is set, and absent when none is.
+    [Fact]
+    public void Price_IsALineUnderThePlace_OnlyWhenOneIsSet()
+    {
+        _eventDetailClient.Model = MakeModel(tenantId: null, DateTimeOffset.UtcNow.AddDays(1)) with { PriceKopecks = 35000 };
+        var cut = RenderPage(signedIn: true);
+        cut.WaitForAssertion(() => Assert.Single(cut.FindAll(".vlb-sheet-price")));
+        Assert.Contains("350", cut.Find(".vlb-sheet-price").TextContent);
+        Assert.Contains("pay in person", cut.Find(".vlb-sheet-price").TextContent);
+
+        _eventDetailClient.Model = MakeModel(tenantId: null, DateTimeOffset.UtcNow.AddDays(1));
+        var without = RenderPage(signedIn: true);
+        without.WaitForAssertion(() => Assert.NotEmpty(without.FindAll(".vlb-sheet-title")));
+        Assert.Empty(without.FindAll(".vlb-sheet-price"));
+    }
+
     [Fact]
     public void FullClass_ShowsTheFullLine_AndNoConfirm()
     {
@@ -146,6 +162,18 @@ public sealed class VenuelessBookingPageTests : FlowOSTestContext
         Assert.Empty(cut.FindAll(".vlb-btn"));
     }
 
+    // A full class is stated first, for a guest as for a signed-in visitor: nobody is invited to sign in for a seat that is not there.
+    [Fact]
+    public void FullClass_ForAGuest_SaysFull_NotTheSignInLine()
+    {
+        _eventDetailClient.Model = MakeModel(tenantId: null, DateTimeOffset.UtcNow.AddDays(1), booked: 10);
+
+        var cut = RenderPage(signedIn: false);
+
+        cut.WaitForAssertion(() => Assert.NotEmpty(cut.FindAll(".vlb-sheet-full")));
+        Assert.Empty(cut.FindAll(".vlb-signin-hint"));
+    }
+
     // The scrim and the «×» lead back to the teacher's page when she has one, else the catalogue.
     [Fact]
     public void ScrimAndClose_LeadToTheTeachersPage_ElseTheCatalogue()
@@ -155,6 +183,9 @@ public sealed class VenuelessBookingPageTests : FlowOSTestContext
         cut.WaitForAssertion(() => Assert.NotEmpty(cut.FindAll(".vlb-sheet-scrim")));
         Assert.Equal("/p/oksana", cut.Find(".vlb-sheet-scrim").GetAttribute("href"));
         Assert.Equal("/p/oksana", cut.Find(".vlb-sheet-close").GetAttribute("href"));
+        // Below 1024 the «×» is hidden and the scrim is the only way out, so it stays a named, focusable link.
+        Assert.Equal("Close", cut.Find(".vlb-sheet-scrim").GetAttribute("aria-label"));
+        Assert.Null(cut.Find(".vlb-sheet-scrim").GetAttribute("tabindex"));
 
         _eventDetailClient.Model = MakeModel(tenantId: null, DateTimeOffset.UtcNow.AddDays(1));
         var without = RenderPage(signedIn: true);

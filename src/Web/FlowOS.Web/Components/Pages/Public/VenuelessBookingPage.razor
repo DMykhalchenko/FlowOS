@@ -57,21 +57,27 @@
                 {<text> · <a href="@route" target="_blank" rel="noopener noreferrer">@Localizer["VenuelessBooking.Route"]</a></text>}</p>
             }
 
+            @* #7319 3e (EventBook, owner 28.10): the price, when one is set — the class is paid at the place, there is no payment step here. *@
+            @if (_model.PriceKopecks is > 0 and var kopecks)
+            {
+                <p class="vlb-sheet-price">@Localizer["VenuelessBooking.PriceAtPlace", PublicPriceDisplay.Format(kopecks)]</p>
+            }
+
             @if (!string.IsNullOrWhiteSpace(_message))
             {
                 <p class="@MessageClass" role="status">@_message</p>
             }
 
             <div class="vlb-sheet-keys">
-                @if (_state == BookState.SignInRequired)
+                @if (_model.IsFull)
+                {
+                    <p class="vlb-sheet-full">@Localizer["Feed.Full"]</p>
+                }
+                else if (_state == BookState.SignInRequired)
                 {
                     <button type="button" class="vlb-signin-hint" @onclick="@(() => _waysOpen = true)">
                         @Localizer["Booking.Guest.HaveAccount"] <span class="vlb-signin-cta">@Localizer["Booking.Guest.SignInShort"] ›</span>
                     </button>
-                }
-                else if (_model.IsFull)
-                {
-                    <p class="vlb-sheet-full">@Localizer["Feed.Full"]</p>
                 }
                 else
                 {

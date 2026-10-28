@@ -4675,6 +4675,9 @@
   <data name="VenuelessBooking.Confirm" xml:space="preserve">
     <value>Записатися</value>
   </data>
+  <data name="VenuelessBooking.PriceAtPlace" xml:space="preserve">
+    <value>{0} · оплата на місці</value>
+  </data>
   <data name="VenuelessBooking.Route" xml:space="preserve">
     <value>Маршрут</value>
   </data>
