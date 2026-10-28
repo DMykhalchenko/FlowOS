@@ -136,6 +136,7 @@ public static class DomainErrorFields
         [DomainErrorCodes.Schedule.OnlineClassHasNoVenue] = Names.General,
         [DomainErrorCodes.Schedule.HybridClassRequiresPlace] = Names.General,
         [DomainErrorCodes.Schedule.PlaceRequired] = Names.General,
+        [DomainErrorCodes.Schedule.SlotHasAVenue] = Names.General,
         [DomainErrorCodes.Schedule.SlotAlreadyPaused] = Names.General,
         [DomainErrorCodes.Schedule.SlotNotOpenForPause] = Names.General,
         [DomainErrorCodes.Schedule.SlotNotPaused] = Names.General,
