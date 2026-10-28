@@ -26,6 +26,7 @@
 @using FlowOS.Web.Leasing
 @inject FlowOS.Web.Scheduling.StudioTime StudioTime
 @inject IScheduleAdminClient ScheduleClient
+@inject ISlotPlaceClient SlotPlaceClient
 @inject IStudioInstructorClient InstructorClient
 @inject FlowOS.Web.Billing.ISubscriptionBillingClient Billing
 @inject IPaymentProviderConnectionsClient Payments
@@ -1365,9 +1366,22 @@ else
     // Two states the tenant-scoped draft command cannot carry, mapped deliberately (both DRAFT-acceptable — the aggregate's
     // full invariants run only when the draft is opened): Hybrid collapses to ClassFormat.Online (it carries the meeting
     // link; the Hybrid domain #7308 is not built), and an off-site address (Place=Elsewhere) has no field on the draft
-    // command (venue-less is a separate surface) — a draft of an off-site class saves without it.
+    // command — it is given to the draft through SetSlotPlace right after (SaveDraftPlaceAsync, #8950).
     private static HostingRequestDraft RequestDraftOf(EventWizardModel wizard, DateTimeOffset startUtc, DateTimeOffset endUtc, ClassFormat format, string? meetingLink, long? priceKopecks, string? description) =>
         new(wizard.Title.Trim(), startUtc, endUtc, wizard.Seats, string.IsNullOrWhiteSpace(wizard.Discipline) ? null : wizard.Discipline.Trim(), priceKopecks, description, format, meetingLink, wizard.TermsForSave());
+
+    // INV-SCH-020 (#8950, layer 4): a draft of the teacher's own off-site class keeps the address she typed under «Інше місце». The draft command has no field for it
+    // (a draft is not yet a class), so it is given through SetSlotPlace right after the draft exists — without it the draft saved with no place and could not be opened
+    // for booking. Only a class with no studio, in person, at «Інше місце» with an address; a rented hall is placed when the draft is published (PlaceDraftInLeasedHall).
+    private async Task SaveDraftPlaceAsync(EventWizardModel wizard, PlatformActorId? actor, IEnumerable<Guid> draftIds)
+    {
+        if (actor is not { } owner || !wizard.IsSelf || wizard.IsOnline || wizard.Place != EventPlace.Elsewhere || string.IsNullOrWhiteSpace(wizard.Address))
+            return;
+
+        var address = wizard.Address.Trim();
+        foreach (var id in draftIds)
+            await SlotPlaceClient.SetPlaceAsync(new ScheduleSlotId(id), owner, address, null, CancellationToken.None);
+    }
 
     private async Task SaveWizardDraftCoreAsync(EventWizardModel wizard)
     {
@@ -1418,19 +1432,21 @@ else
                 else if (wizard.SeriesUntil is { } untilDate)
                     untilUtc = StudioTime.EndOfDayExclusive(untilDate.ToDateTime(TimeOnly.MinValue));
 
-                await ScheduleClient.CreateSlotSeriesDraftAsync(
+                var seriesIds = await ScheduleClient.CreateSlotSeriesDraftAsync(
                     wizard.IsSelf ? null : _tenantId.Value, wizard.Title.Trim(), actor, startUtc, endUtc, frequency, untilUtc, occurrenceCount, wizard.Seats,
                     string.IsNullOrWhiteSpace(wizard.Discipline) ? null : wizard.Discipline.Trim(), wizard.IsSelf ? null : hallId, wizard.InstructorId, priceKopecks, description, format, meetingLink,
                     CancellationToken.None, paymentTerms: wizard.TermsForSave());
+                await SaveDraftPlaceAsync(wizard, actor, seriesIds);
                 _afterSave = wizard.IsSelf ? "/calendar" : "/admin/schedule";
                 return;
             }
 
             // «Особисто» (#7431, D21-O2): a draft of the teacher's own class has no tenant — the owner is the teacher, whom the draft command names.
-            await ScheduleClient.CreateSlotDraftAsync(
+            var draftId = await ScheduleClient.CreateSlotDraftAsync(
                 wizard.IsSelf ? null : _tenantId.Value, wizard.Title.Trim(), actor, startUtc, endUtc, wizard.Seats,
                 discipline: string.IsNullOrWhiteSpace(wizard.Discipline) ? null : wizard.Discipline.Trim(), wizard.IsSelf ? null : hallId, wizard.InstructorId, priceKopecks, description, format, meetingLink,
                 CancellationToken.None, paymentTerms: wizard.TermsForSave());
+            await SaveDraftPlaceAsync(wizard, actor, [draftId]);
 
             _afterSave = wizard.IsSelf ? "/calendar" : "/admin/schedule";
         }
