@@ -12,6 +12,9 @@ board comparison is the step most often left to the end or left out. Three modes
   (default)       PreToolUse(Edit|Write|NotebookEdit). A `src/Web/**` UI file (.razor, .razor.css,
                   .css, .js) is refused until the session opened a board the index names for the
                   route or component it belongs to, or sent the `нет доски:` line for it.
+  --bash-gate     PreToolUse(Bash). The default gate sees Edit/Write only, so a `python3`/`sed -i`/`tee`/
+                  redirect/`cp`/`mv` write under `src/Web/**` passed it untouched (#8889). A Bash command
+                  that writes a UI file by a literal path gets the same verdict as an Edit of it.
   --pr-gate       PreToolUse(Bash). `flowos issue finish` / `flowos pr open` for a branch that
                   touches such a file is refused unless the body carries a `Board:` line and a
                   `Table:` line per touched route that matches the live #8226 row. A token-wide change names its
@@ -259,6 +262,63 @@ def edit_main(payload, root):
 
 
 # ---------------------------------------------------------------------------
+# Mode 2b — the same gate for a write made through Bash (#8889)
+# ---------------------------------------------------------------------------
+
+_UI_PATH = re.compile(
+    r"""(?<![\w./-])((?:[\w./~-]*/)?src/Web/[^\s'"`;|&<>()]+?(?:\.razor\.css|\.razor|\.css|\.js))(?![\w.-])"""
+)
+_WRITE_MARKERS = re.compile(
+    r"\bsed\b[^|;&\n]*\s-[A-Za-z]*i|\bperl\b[^|;&\n]*\s-[A-Za-z]*i|\btee\b|\b(?:cp|mv|install|rsync)\b"
+    r"|\.write_text\(|\.write_bytes\(|\.write\(|open\([^)]*['\"](?:w|a|x|r\+)b?['\"]|\bwriteFile(?:Sync)?\b"
+    r"|\bSet-Content\b|\bOut-File\b|\bAdd-Content\b"
+)
+_REDIRECT_TO = re.compile(r"(?<![0-9&])>>?\s*['\"]?([^\s'\"`;|&<>()]+)")
+
+
+def bash_write_targets(command):
+    """UI files under src/Web a Bash command writes by a literal path (heuristic, see the hooks rule)."""
+    targets = []
+    redirected = {m.group(1) for m in _REDIRECT_TO.finditer(command)}
+    writes = bool(_WRITE_MARKERS.search(command))
+    for m in _UI_PATH.finditer(command):
+        path = m.group(1)
+        if (writes or path in redirected) and is_ui_file(path) and path not in targets:
+            targets.append(path)
+    return targets
+
+
+def bash_main(payload, root):
+    command = (payload.get("tool_input") or {}).get("command")
+    if not isinstance(command, str):
+        return 0
+    targets = bash_write_targets(command)
+    if not targets:
+        return 0
+    if os.environ.get(OVERRIDE_ENV) == "1" or re.match(
+        rf"^\s*{OVERRIDE_ENV}=1\s", command
+    ):
+        log_override(f"bash {command[:80]}")
+        return 0
+    index = parse_index(root)
+    if index is None:
+        return 0
+    state = load_state(str(payload.get("session_id") or ""))
+    cwd = str(payload.get("cwd") or root)
+    for fp in targets:
+        rel = os.path.relpath(fp, root) if os.path.isabs(fp) else fp
+        if not os.path.isabs(fp) and not os.path.exists(os.path.join(root, rel)):
+            rel = os.path.relpath(os.path.join(cwd, fp), root)
+        message = edit_verdict(root, rel, "", state, index)
+        if message:
+            sys.stderr.write(
+                message + " (a write through Bash is gated like an Edit, #8889)\n"
+            )
+            return 2
+    return 0
+
+
+# ---------------------------------------------------------------------------
 # Mode 3 — the PR gate
 # ---------------------------------------------------------------------------
 
@@ -474,6 +534,8 @@ def main(argv=None):
         return 0
     if mode == "--pr-gate":
         return pr_main(payload, root)
+    if mode == "--bash-gate":
+        return bash_main(payload, root)
     return edit_main(payload, root)
 
 

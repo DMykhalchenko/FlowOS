@@ -219,6 +219,10 @@
             "type": "command",
             "if": "Bash(flowos *)",
             "command": "$CLAUDE_PROJECT_DIR/.claude/hooks/board-gate.sh --pr-gate"
+          },
+          {
+            "type": "command",
+            "command": "$CLAUDE_PROJECT_DIR/.claude/hooks/board-gate.sh --bash-gate"
           }
         ]
       },

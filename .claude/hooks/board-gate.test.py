@@ -186,6 +186,80 @@ def run():
             edit("n2", signout).returncode == 2,
         )
 
+        # --- Bash writes (#8889)
+        def bash(session, command):
+            return hook(
+                "--bash-gate",
+                {
+                    "session_id": session,
+                    "cwd": root,
+                    "tool_name": "Bash",
+                    "tool_input": {"command": command},
+                },
+            )
+
+        target = f"{WEB}/SettingsPage.razor"
+        for label, cmd in {
+            "python3 -I open(..., 'w')": f"python3 -I -c \"open('{target}','w').write('x')\"",
+            "python3 write_text": f"python3 -c \"import pathlib; pathlib.Path('{target}').write_text('x')\"",
+            "sed -i": f"sed -i 's/a/b/' {target}",
+            "tee": f"echo x | tee {target}",
+            "redirect >": f"echo x > {target}",
+            "redirect >>": f"echo x >> {target}",
+            "cp into the tree": f"cp /tmp/new.razor {target}",
+            "heredoc redirect": f"cat > {target} <<'EOF'\n@page \"/settings\"\nEOF",
+        }.items():
+            r = bash("b1", cmd)
+            check(
+                f"Bash write ({label}), board not opened → blocked", r.returncode == 2
+            )
+        r = bash("b1", f"sed -i 's/a/b/' {target}")
+        check(
+            "Bash block carries the same board message as the Edit path",
+            "Settings.html" in r.stderr and "approved board" in r.stderr,
+        )
+        check(
+            "Bash write to a scoped .razor.css resolves through its sibling",
+            bash("b1", f"sed -i 's/a/b/' {WEB}/SettingsPage.razor.css").returncode == 2,
+        )
+        check(
+            "Bash write OUTSIDE src/Web → passes",
+            bash("b1", "sed -i 's/a/b/' docs/x.css").returncode == 0
+            and bash("b1", "echo x > .tmp/out.txt").returncode == 0,
+        )
+        check(
+            "Bash write to a non-UI .cs under src/Web → passes",
+            bash("b1", "sed -i 's/a/b/' src/Web/FlowOS.Web/Program.cs").returncode == 0,
+        )
+        check(
+            "Bash READ of a UI file → passes",
+            bash("b1", f"cat {target}").returncode == 0
+            and bash("b1", f"grep -n page {target}").returncode == 0
+            and bash("b1", f"sed -n 1,5p {target}").returncode == 0,
+        )
+        check(
+            "Bash write to an unindexed UI file → passes (index gap is not a wedge)",
+            bash("b1", f"sed -i 's/a/b/' {WEB}/Unlisted.razor").returncode == 0,
+        )
+        read("b2", "docs/ui/redesign/canvas/Settings.html")
+        check(
+            "after opening the board, the same Bash write → allowed",
+            bash("b2", f"sed -i 's/a/b/' {target}").returncode == 0,
+        )
+        check(
+            "a Bash write is gated per session",
+            bash("b3", f"sed -i 's/a/b/' {target}").returncode == 2,
+        )
+        check(
+            "leading FLOWOS_BOARD_GATE_OFF=1 → allowed",
+            bash("b4", f"FLOWOS_BOARD_GATE_OFF=1 sed -i 's/a/b/' {target}").returncode
+            == 0,
+        )
+        check(
+            "«нет доски» row gates a Bash write too",
+            bash("b5", f"sed -i 's/a/b/' {signout}").returncode == 2,
+        )
+
         # --- override
         r = edit("o1", page)
         check("control: blocked without override", r.returncode == 2)
