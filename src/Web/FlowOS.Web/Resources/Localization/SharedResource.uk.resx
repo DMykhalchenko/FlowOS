@@ -73,6 +73,9 @@
   <data name="Common.Guide" xml:space="preserve">
     <value>Довідка</value>
   </data>
+  <data name="Panel.Actions" xml:space="preserve">
+    <value>Дії</value>
+  </data>
   <data name="Common.Language" xml:space="preserve">
     <value>Мова</value>
   </data>

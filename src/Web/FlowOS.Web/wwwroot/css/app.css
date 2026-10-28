@@ -2191,3 +2191,12 @@ html.lp-menu-open { overflow: hidden; }
    not have; the panel's class is outside the component's scoped CSS, so the reserve is given back here. Wide screens pad
    the window by a fixed 20px 24px and do not read the variable. */
 .fsh-sheet.ws-sheet { --dock-fade-h: 0px; }
+
+/* #7320 (board TabletSplit, D52-L6) — from 768 to 1023 px the keys of an open detail are a bar at the foot of its panel (FlowPanelActions), so the
+   contextual dock and its fade are not drawn while that bar is. The bar lives in FlowMasterDetail's sheet pane; the dock is a sibling shell element,
+   hence the global selector. */
+@media (min-width: 768px) and (max-width: 1023.98px) {
+    body:has(.fpa) :is(.dock-wrap.has-context, .dock-fade) {
+        display: none;
+    }
+}

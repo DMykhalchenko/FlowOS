@@ -40,7 +40,7 @@ public sealed class GetTeacherFeedHandler
         var slots = (await _slots
             .GetOwnedOrLedInWindowAsync(query.TeacherActorId, instructorIds, query.From, query.To, cancellationToken)
             .ConfigureAwait(false))
-            .Where(s => s.Status is ScheduleSlotStatus.BookingOpen or ScheduleSlotStatus.Paused)
+            .Where(s => s.Status is ScheduleSlotStatus.BookingOpen or ScheduleSlotStatus.Paused or ScheduleSlotStatus.Alarm)
             .ToList();
 
         var instructorMap = instructors.ToDictionary(i => i.Id);

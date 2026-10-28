@@ -166,4 +166,20 @@
         flex: 0 0 384px;
         margin: 12px 12px 12px 0;
     }
+
+    /* With the keys' bar at its foot (FlowPanelActions) the pane is a column, so the bar sits at the bottom of a short detail and sticks under a long one;
+       the dock's reserve goes — the dock is not drawn while the bar is (app.css). */
+    .fmd-detail:has(> .fpa) {
+        display: flex;
+        flex-direction: column;
+        padding-bottom: 0;
+    }
+
+    /* A column gives an item with auto side margins its content's width, not the pane's (a detail root centred with margin-inline:auto collapsed to a narrow strip) — so each child
+       takes the pane's width explicitly and keeps its own max-width and auto margins, as it did as a block. The children are another component's root, hence ::deep. */
+    .fmd-detail:has(> .fpa) ::deep > :not(.fpa) {
+        flex-shrink: 0;
+        width: 100%;
+        box-sizing: border-box;
+    }
 }

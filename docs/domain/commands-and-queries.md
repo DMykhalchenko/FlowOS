@@ -977,6 +977,15 @@ For `Tenant -> Client -> Class/Schedule -> Booking -> Attendance -> Notification
 - Events Produced: `ClassPaused` (with the resume time), `ClassResumed`. Resume time passing raises nothing: it is a promise shown to people, not a timer.
 - Error Codes: `schedule.slot_not_found`, `schedule.class_cancelled`, `schedule.slot_not_open_for_pause`, `schedule.slot_already_paused`, `schedule.slot_already_ended`, `schedule.resume_time_in_past`, `schedule.slot_not_paused`
 
+### EnterSlotAlarm / EndSlotAlarm
+- Owning Context: Scheduling
+- Aggregate: ScheduleSlot
+- Purpose: #7347 / DEC-229 item 5 — the system (the alarm source, a later task) holds a class and lets it go. No person calls these.
+- Preconditions: EnterAlarm — the slot is `BookingOpen` (a draft, a paused or a cancelled class is refused) and has not ended; a class already in `Alarm` is a no-op. EndAlarm — the slot is in `Alarm`. The lookup is scoped to the tenant; a slot of another tenant, or one with no studio, answers `schedule.slot_not_found`.
+- State Transition: `BookingOpen -> Alarm (AlarmSinceUtc set) -> BookingOpen (AlarmSinceUtc cleared)`; `Alarm -> Cancelled` is the ordinary cancel.
+- Events Produced: `ClassAlarmEntered`, `ClassAlarmEnded`.
+- Error Codes: `schedule.slot_not_found`, `schedule.class_cancelled`, `schedule.slot_not_open_for_alarm`, `schedule.slot_already_ended`, `schedule.slot_not_in_alarm`
+
 ### RequestBooking
 - Owning Context: Booking
 - Aggregate: Booking

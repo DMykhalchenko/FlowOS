@@ -9,7 +9,7 @@ namespace FlowOS.Tests.Component;
 public sealed class FlowMasterDetailTabletWidthCssGuardTests
 {
     private static readonly Regex Tablet = new(
-        @"@media\s*\(min-width:\s*768px\)\s*and\s*\(max-width:\s*1023\.98px\)\s*\{\s*\.fmd-detail\s*\{\s*flex:\s*0 0 384px;\s*margin:\s*12px 12px 12px 0;\s*\}\s*\}");
+        @"@media\s*\(min-width:\s*768px\)\s*and\s*\(max-width:\s*1023\.98px\)\s*\{\s*\.fmd-detail\s*\{\s*flex:\s*0 0 384px;\s*margin:\s*12px 12px 12px 0;\s*\}");
 
     [Fact]
     public void TabletBand_HoldsThePanelAt384px_AndTheDesktopRuleIsOutsideIt()
@@ -29,6 +29,27 @@ public sealed class FlowMasterDetailTabletWidthCssGuardTests
         Assert.Matches(new Regex(@"@media\s*\(min-width:\s*768px\)\s*and\s*\(max-width:\s*1023\.98px\)\s*\{\s*\.me-shell:has\(\.fmd-detail-open\)\s*\{\s*max-width:\s*none;\s*margin-inline:\s*0;\s*grid-template-columns:\s*minmax\(0,\s*1fr\)\s*396px;"), css);
         // The control: the desktop grid keeps min(520px …) in the plain ≥768 block.
         Assert.Matches(new Regex(@"@media\s*\(min-width:\s*768px\)\s*\{\s*\.me-shell:has\(\.fmd-detail-open\)\s*\{\s*display:\s*grid;\s*grid-template-columns:\s*minmax\(0,\s*1fr\)\s*min\(520px"), css);
+    }
+
+    // The bar replaces the dock in the band, not beside it: while a `.fpa` is in the page the contextual dock and its fade are not drawn there,
+    // and the bar itself is drawn only in that band.
+    [Fact]
+    public void TheDockStepsAsideForTheBar_OnlyOnTheTabletBand()
+    {
+        var app = File.ReadAllText(System.IO.Path.Combine(Root(), "src", "Web", "FlowOS.Web", "wwwroot", "css", "app.css"));
+        Assert.Matches(new Regex(@"@media\s*\(min-width:\s*768px\)\s*and\s*\(max-width:\s*1023\.98px\)\s*\{\s*body:has\(\.fpa\)\s*:is\(\.dock-wrap\.has-context,\s*\.dock-fade\)\s*\{\s*display:\s*none;"), app);
+
+        var bar = Read("Shared", "FlowPanelActions.razor.css");
+        Assert.Matches(new Regex(@"^\s*\.fpa\s*\{\s*display:\s*none;", RegexOptions.Multiline), bar);
+        Assert.Matches(new Regex(@"@media\s*\(min-width:\s*768px\)\s*and\s*\(max-width:\s*1023\.98px\)\s*\{\s*\.fpa\s*\{\s*display:\s*flex;"), bar);
+    }
+
+    private static string Root()
+    {
+        var dir = AppContext.BaseDirectory;
+        while (dir is not null && !File.Exists(Path.Combine(dir, "FlowOS.sln")))
+            dir = Directory.GetParent(dir)?.FullName;
+        return dir!;
     }
 
     private static string Read() => Read("Shared", "FlowMasterDetail.razor.css");

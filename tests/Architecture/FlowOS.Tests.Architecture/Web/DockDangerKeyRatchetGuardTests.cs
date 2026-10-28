@@ -36,7 +36,12 @@ public sealed class DockDangerKeyRatchetGuardTests
     /// (the reply of 2026-10-15 (b)). It is named here, not left in the baseline, so the exemption has a reason where a reader will look for one.
     /// </summary>
     private static readonly HashSet<string> RendererFiles =
-        new(StringComparer.Ordinal) { "src/Web/FlowOS.Web/Components/Shared/FlowDock.razor" };
+        new(StringComparer.Ordinal)
+        {
+            "src/Web/FlowOS.Web/Components/Shared/FlowDock.razor",
+            // #7320 — the same keys drawn as a bar at the foot of a detail panel on 768–1023 (FlowPanelActions): it maps the kind to a class and arms nothing.
+            "src/Web/FlowOS.Web/Components/Shared/FlowPanelActions.razor",
+        };
 
     private static readonly Regex BlockComments =
         new(@"/\*.*?\*/|@\*.*?\*@", RegexOptions.Compiled | RegexOptions.Singleline);

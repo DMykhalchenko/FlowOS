@@ -190,6 +190,17 @@ public sealed class CreateScheduleSlotHandler
 
             owner ??= SlotOwner.Studio(onlineTenantId);
         }
+        else if (command.TenantId is { } placeTenantId && command.HallId is null && NamesAddress(command))
+        {
+            // DEC-229 item 4 — a studio's class at an address, with no hall: no space is resolved, so no hall double-booking or
+            // rental closure applies (both are hall-scoped). Only a named instructor can still double-book.
+            if (command.InstructorId is not null && parts is null)
+                await SlotAvailabilityGuard.EnsureAvailableAsync(
+                    _repository, placeTenantId, command.StartUtc, command.EndUtc, hallId: null, command.InstructorId,
+                    excludeSlotId: null, cancellationToken).ConfigureAwait(false);
+
+            owner ??= SlotOwner.Studio(placeTenantId);
+        }
         else if (command.TenantId is { } tenantId)
         {
             hall = await ResolveSpaceAsync(tenantId, command.HallId, cancellationToken).ConfigureAwait(false);
@@ -261,42 +272,18 @@ public sealed class CreateScheduleSlotHandler
         return ScheduleSlotDto.From(slot);
     }
 
-    // DEC-229 item 3 (#7345) — the boundary half of the parts rules: every part's practice belongs to the taxonomy (like the class's own does) and every
-    // named leader is on THIS studio's roster. The aggregate checks the shape (order, minutes, sum, part 0 = the class); it cannot see the taxonomy or the roster.
-    // A roster entry belongs to one studio, so a class with no studio names no leader; a handler built with no roster fails closed rather than skipping the rule.
-    private async Task<IReadOnlyList<SlotPart>?> ResolvePartsAsync(CreateScheduleSlotCommand command, CancellationToken cancellationToken)
-    {
-        if (command.Parts is not { } given)
-            return null;
-
-        var parts = new List<SlotPart>(given.Count);
-        for (var i = 0; i < given.Count; i++)
-        {
-            var part = given[i];
-
-            if (!string.IsNullOrWhiteSpace(part.Discipline) && !_taxonomy.TryGetElement(part.Discipline, out _))
-                throw new InvalidOperationException("schedule.discipline_unknown");
-
-            if (part.LeaderId is { } leader)
-            {
-                if (command.TenantId is not { } tenantId)
-                    throw new InvalidOperationException("schedule.part_leader_requires_studio");
-
-                if (_roster is null || await _roster.FindAsync(leader, tenantId, cancellationToken).ConfigureAwait(false) is null)
-                    throw new InvalidOperationException("schedule.part_leader_not_on_roster");
-            }
-
-            parts.Add(new SlotPart(i, part.Discipline, part.LeaderId, part.Minutes));
-        }
-
-        return parts;
-    }
+    // DEC-229 item 3 (#7345) — the boundary half of the parts rules (taxonomy, roster); see SlotPartsResolver.
+    private Task<IReadOnlyList<SlotPart>?> ResolvePartsAsync(CreateScheduleSlotCommand command, CancellationToken cancellationToken)
+        => SlotPartsResolver.ResolveAsync(command.Parts, command.TenantId, _taxonomy, _roster, cancellationToken);
 
     // DEC-094 rule 2 (#4626) — see HostLeaseOwnership for the shared rule; CreateSlotSeriesCommand
     // resolves the same way, once, for the whole series.
     private Task<SlotOwner?> ResolveOwnerAsync(
         CreateScheduleSlotCommand command, TenantId tenantId, HallId hallId, CancellationToken cancellationToken)
         => HostLeaseOwnership.ResolveAsync(_grants, tenantId, hallId, command.CreatedByActorId, cancellationToken);
+
+    private static bool NamesAddress(CreateScheduleSlotCommand command) =>
+        command.GeoLocation is not null || !string.IsNullOrWhiteSpace(command.Location);
 
     // The named space, or the studio's own. A studio always has at least one (created with it, #2534) —
     // if it somehow has none, say so plainly rather than silently creating a class that happens nowhere.
@@ -334,19 +321,25 @@ public sealed record CreateHistoricalScheduleSlotCommand(
     StudioInstructorId? InstructorId = null,
     long? PriceKopecks = null,
     string? Description = null,
-    string? CoverImageUrl = null);
+    string? CoverImageUrl = null,
+    // DEC-229 item 3 / DEC-384 (#7345) — the class as parts, as CreateScheduleSlotCommand.Parts; null = a class with no parts given. A seed producer of a class that already happened.
+    IReadOnlyList<SlotPartInput>? Parts = null);
 
 public sealed class CreateHistoricalScheduleSlotHandler
 {
     private readonly IScheduleSlotRepository _repository;
     private readonly IHallRepository _halls;
     private readonly IDisciplineTaxonomyReader _taxonomy;
+    private readonly IStudioInstructorRepository? _roster;
 
-    public CreateHistoricalScheduleSlotHandler(IScheduleSlotRepository repository, IHallRepository halls, IDisciplineTaxonomyReader taxonomy)
+    // `roster` is optional so the existing construction sites keep compiling; a class with parts and no roster to check them against fails closed.
+    public CreateHistoricalScheduleSlotHandler(
+        IScheduleSlotRepository repository, IHallRepository halls, IDisciplineTaxonomyReader taxonomy, IStudioInstructorRepository? roster = null)
     {
         _repository = repository;
         _halls = halls;
         _taxonomy = taxonomy;
+        _roster = roster;
     }
 
     public async Task<ScheduleSlotDto> HandleAsync(
@@ -375,6 +368,8 @@ public sealed class CreateHistoricalScheduleSlotHandler
             hall = spaces.Count > 0 ? spaces[0] : throw new InvalidOperationException("schedule.studio_has_no_space");
         }
 
+        var parts = await SlotPartsResolver.ResolveAsync(command.Parts, tenantId, _taxonomy, _roster, cancellationToken).ConfigureAwait(false);
+
         var slot = ScheduleSlot.CreateHistoricalFixture(
             tenantId,
             command.Title,
@@ -387,7 +382,8 @@ public sealed class CreateHistoricalScheduleSlotHandler
             priceKopecks: command.PriceKopecks,
             description: command.Description,
             coverImageUrl: command.CoverImageUrl,
-            location: hall.Name);
+            location: hall.Name,
+            parts: parts);
 
         await _repository.AddAsync(slot, cancellationToken).ConfigureAwait(false);
         await _repository.SaveChangesAsync(cancellationToken).ConfigureAwait(false);
