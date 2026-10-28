@@ -2964,6 +2964,9 @@
                                    .ThenByDescending(i => i is PractitionerFeedItemDto { HasUpcoming: true })
                                    .ThenBy(i => i.FeedTime)]
                         : [.. items.OrderBy(i => i.FeedTime)];
+            // #8239 (board ActualPractitioners) — a person's card carries their nearest class as one line, read in the studio's frame; set once here, so every
+            // cell that draws people (the teachers, the followed people of «Обране») says it the same way.
+            _items = [.. _items.Select(i => i is PractitionerFeedItemDto { HasUpcoming: true } person ? NextClassLineOf(person) : i)];
             // Only the role gate lives here; whether the DISPLAYED rows span two days is decided per list in
             // DayLabel, so a period narrowed to one day carries no divider (#6862).
             _dayMarkers = FeedDayMarkerRule.HasTimelineAxis(_active.Role);
@@ -3273,6 +3276,11 @@
 
         return _dayLabelSpans ? FeedDayMarkerRule.DayLabel(_dayLabelFeed, i, StudioTime) : null;
     }
+
+    private PractitionerFeedItemDto NextClassLineOf(PractitionerFeedItemDto item) =>
+        item.HasUpcoming
+            ? item with { NextClassLine = PractitionerNextClassLine.Format(item.Classes[0], StudioTime, Localizer["Calendar.Today"].Value, Localizer["Calendar.Tomorrow"].Value) }
+            : item;
 
     private void OpenItem(IEventFeedItem item)
     {

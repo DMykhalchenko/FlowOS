@@ -187,6 +187,11 @@
     white-space: nowrap;
 }
 
+/* #8239 (board ActualPractitioners) — the nearest class of a person is the card's one line, in the accent; «Поки без занять» stays quiet. */
+.fc-practice-name--next {
+    color: var(--take-ink);
+}
+
 .fc-loc {
     display: flex;
     align-items: center;
