@@ -127,6 +127,42 @@ public sealed class PractitionerPublicProfileAuraTests : FlowOSTestContext
         cut.WaitForAssertion(() => Assert.Equal("/media/g.first", cut.Find(".pub-hero-photo").GetAttribute("src")));
     }
 
+    // #7319 layer 1 (D13-P1, D19-S5) — one dot per photo, the main photo first and current; a tap shows another.
+    [Fact]
+    public void HeroPager_HasOneDotPerPhoto_MainFirst_AndATapChangesThePhoto()
+    {
+        _client.Profile = MakeProfile("slug", "Vinyasa", "wood") with
+        {
+            GalleryRefs = ["g.first", "g.chosen", "g.third"],
+            DefaultGalleryRef = "g.chosen",
+        };
+
+        var cut = Render<PractitionerPublicProfilePage>(p => p.Add(c => c.Slug, "slug"));
+
+        cut.WaitForAssertion(() => Assert.Equal(3, cut.FindAll(".pub-hero-dot").Count));
+        Assert.Equal("tablist", cut.Find(".pub-hero-dots").GetAttribute("role"));
+        Assert.Equal("true", cut.FindAll(".pub-hero-dot")[0].GetAttribute("aria-selected"));
+        Assert.Equal("/media/g.chosen", cut.Find(".pub-hero-photo").GetAttribute("src"));
+
+        cut.FindAll(".pub-hero-dot")[2].Click();
+
+        Assert.Equal("/media/g.third", cut.Find(".pub-hero-photo").GetAttribute("src"));
+        Assert.Equal("true", cut.FindAll(".pub-hero-dot")[2].GetAttribute("aria-selected"));
+        Assert.Equal("false", cut.FindAll(".pub-hero-dot")[0].GetAttribute("aria-selected"));
+    }
+
+    // One photo (or none) is not a pager: the board draws dots only where there is somewhere to go.
+    [Fact]
+    public void HeroPager_IsAbsent_WithASinglePhoto()
+    {
+        _client.Profile = MakeProfile("slug", "Vinyasa", "wood") with { GalleryRefs = ["g.only"] };
+
+        var cut = Render<PractitionerPublicProfilePage>(p => p.Add(c => c.Slug, "slug"));
+
+        cut.WaitForAssertion(() => Assert.Equal("/media/g.only", cut.Find(".pub-hero-photo").GetAttribute("src")));
+        Assert.Empty(cut.FindAll(".pub-hero-dots"));
+    }
+
     // The board's empty-photo state: a placeholder, never an <img> with nothing behind it. The person's own
     // avatar is no longer drawn on the page (the board has none) but still feeds the share card (og:image).
     [Fact]

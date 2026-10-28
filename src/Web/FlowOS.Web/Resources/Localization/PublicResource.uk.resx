@@ -5988,6 +5988,12 @@
   <data name="PractitionerPublic.HeroPhotoPlaceholder" xml:space="preserve">
     <value>Фото викладача · головне</value>
   </data>
+  <data name="PractitionerPublic.HeroPhotosAria" xml:space="preserve">
+    <value>Фото</value>
+  </data>
+  <data name="PractitionerPublic.HeroPhotoDotAria" xml:space="preserve">
+    <value>Фото {0} з {1}</value>
+  </data>
   <data name="PractitionerPublic.HeroSectionsAria" xml:space="preserve">
     <value>Розділи профілю</value>
   </data>

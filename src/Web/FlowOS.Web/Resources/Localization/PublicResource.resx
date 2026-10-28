@@ -5985,6 +5985,12 @@ The links work for 24 hours, each of them once. Nothing happens to your account 
   <data name="PractitionerPublic.HeroPhotoPlaceholder" xml:space="preserve">
     <value>Teacher photo · main</value>
   </data>
+  <data name="PractitionerPublic.HeroPhotosAria" xml:space="preserve">
+    <value>Photos</value>
+  </data>
+  <data name="PractitionerPublic.HeroPhotoDotAria" xml:space="preserve">
+    <value>Photo {0} of {1}</value>
+  </data>
   <data name="PractitionerPublic.HeroSectionsAria" xml:space="preserve">
     <value>Profile sections</value>
   </data>

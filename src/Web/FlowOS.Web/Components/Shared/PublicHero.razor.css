@@ -166,6 +166,42 @@
     bottom: 112px;
 }
 
+/* Board PublicProfile: 6 px gap, 18 × 4 for the current photo, 6 × 4 for the rest. The bar is the button itself;
+   its ::after widens the hit area to 44 px tall and half the gap on each side, so neighbours meet without overlap. */
+.pub-hero-dots {
+    display: flex;
+    justify-content: center;
+    gap: 6px;
+    margin-bottom: 14px;
+}
+
+.pub-hero-dot {
+    position: relative;
+    width: 6px;
+    height: 4px;
+    padding: 0;
+    border: 0;
+    border-radius: 2px;
+    background: color-mix(in srgb, var(--cover-ink) 45%, transparent);
+    cursor: pointer;
+}
+
+.pub-hero-dot::after {
+    content: "";
+    position: absolute;
+    inset: -20px -3px;
+}
+
+.pub-hero-dot[aria-selected="true"] {
+    width: 18px;
+    background: var(--cover-ink);
+}
+
+.pub-hero-dot:focus-visible {
+    outline: 2px solid var(--cover-ink);
+    outline-offset: 3px;
+}
+
 .pub-hero-eyebrow {
     display: flex;
     flex-wrap: wrap;
