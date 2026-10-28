@@ -141,7 +141,7 @@ public sealed class AddEventParticipantOnVenuelessBookingConfirmedHandlerTests
         var start = DateTimeOffset.UtcNow.AddDays(1);
         return ScheduleSlot.Create(
             tenantId: null, "Вуличне заняття", new TimeRange(start, start.AddHours(1)), 10, "Hatha",
-            hallId: null, ownedBy: SlotOwner.Practitioner(teacher));
+            hallId: null, location: "Park", ownedBy: SlotOwner.Practitioner(teacher));
     }
 
     private OutboxMessage Message(PlatformActorId participant) =>
