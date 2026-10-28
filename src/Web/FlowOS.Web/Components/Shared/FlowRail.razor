@@ -68,8 +68,16 @@
     [
         (FeedGroupPolicy.StudioId, "Rail.Overview", FeedGroupPolicy.StudioId),
         (FeedGroupPolicy.ClientsId, "Rail.Students", FeedGroupPolicy.ClientsId),
+        (FeedGroupPolicy.NewStudentsId, "Rail.Students", FeedGroupPolicy.NewStudentsId),
         (FeedGroupPolicy.HostLeasesId, "Rail.Halls", FeedGroupPolicy.StudioRelationsId),
         (FeedGroupPolicy.ProductsId, "Rail.Shop", string.Empty),
+    ];
+
+    // «Учні» is two groups: a host's clients and a teacher's own students (FlowRail spec: «у преподавателя: Огляд, Учні», owner 2026-10-22). Roles never mix, so a person
+    // holds one of them; if both were ever held the rail still shows one «Учні», the host's.
+    internal static IReadOnlyList<(string Group, string Key, string IconId)> BusinessFor(ISet<string> held) =>
+    [
+        .. Business.Where(b => held.Contains(b.Group) && !(b.Group == FeedGroupPolicy.NewStudentsId && held.Contains(FeedGroupPolicy.ClientsId))),
     ];
 
     private IReadOnlyList<RailItem> _items = [];
@@ -131,7 +139,7 @@
 
         _items =
         [
-            .. Business.Where(b => held.Contains(b.Group)).Select(b => new RailItem(
+            .. BusinessFor(held).Select(b => new RailItem(
                 b.Group,
                 Localizer[b.Key].Value,
                 $"/me/feed?group={b.Group}",

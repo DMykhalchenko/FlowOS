@@ -3,6 +3,7 @@ using System.Security.Claims;
 using FlowOS.BuildingBlocks.Application.Releases;
 using FlowOS.Web.Components;
 using FlowOS.Web.Components.Layout;
+using FlowOS.Web.Feed;
 using Microsoft.AspNetCore.Components;
 using Microsoft.AspNetCore.Components.Authorization;
 using Microsoft.Extensions.DependencyInjection;
@@ -109,5 +110,39 @@ public sealed class FlowRailTests : FlowOSTestContext
 
         nav.NavigateTo("/calendar");
         cut.WaitForAssertion(() => Assert.Empty(cut.FindAll("#launcher-sheet")));
+    }
+    // FlowRail spec «Which items a person sees»: a space shows Огляд · Учні · Зали · Магазин, a teacher without a space shows «Учні» (their own students are the `new-students` group, not the
+    // host's `clients`), a student none. #8927: the teacher's «Учні» was missing because only `clients` was mapped.
+    [Fact]
+    public void ASpacesRail_HoldsOverviewStudentsHallsAndShop_InTheOwnersOrder()
+    {
+        var items = FlowOS.Web.Components.Shared.FlowRail.BusinessFor(new HashSet<string>
+            { FeedGroupPolicy.ProductsId, FeedGroupPolicy.ClientsId, FeedGroupPolicy.StudioId, FeedGroupPolicy.HostLeasesId });
+
+        Assert.Equal(["Rail.Overview", "Rail.Students", "Rail.Halls", "Rail.Shop"], items.Select(i => i.Key));
+    }
+
+    [Fact]
+    public void ATeachersRail_HoldsStudents_FromTheirOwnGroup()
+    {
+        var items = FlowOS.Web.Components.Shared.FlowRail.BusinessFor(new HashSet<string> { FeedGroupPolicy.NewStudentsId, FeedGroupPolicy.ScheduleId });
+
+        var students = Assert.Single(items);
+        Assert.Equal(("Rail.Students", FeedGroupPolicy.NewStudentsId), (students.Key, students.Group));
+    }
+
+    [Fact]
+    public void AStudentsRail_HoldsNoBusinessItem()
+    {
+        Assert.Empty(FlowOS.Web.Components.Shared.FlowRail.BusinessFor(new HashSet<string> { FeedGroupPolicy.ActualId }));
+    }
+
+    [Fact]
+    public void APersonHoldingBothStudentGroups_GetsOneStudentsItem_TheHosts()
+    {
+        var items = FlowOS.Web.Components.Shared.FlowRail.BusinessFor(new HashSet<string> { FeedGroupPolicy.ClientsId, FeedGroupPolicy.NewStudentsId });
+
+        var students = Assert.Single(items);
+        Assert.Equal(FeedGroupPolicy.ClientsId, students.Group);
     }
 }

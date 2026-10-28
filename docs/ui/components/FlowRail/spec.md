@@ -25,7 +25,7 @@ An item shows only to the person whose role opens that group (the same source th
 | Role | Items after «Календар» | Group (`?group=`) | Source |
 |---|---|---|---|
 | Space (host) | Огляд · Учні · Зали · Магазин | `studio` · `clients` · `host-leases` · `products` | `NavRules`: «для простору: Огляд, Учні, Зали, Магазин»; the owner, 2026-10-22: «верно» |
-| Teacher (no space) | the first sections of the «Меню» blocks — «Огляд», «Учні» | by the same mapping, those the role opens | owner 2026-10-22: «у преподавателя: Огляд, Учні» |
+| Teacher (no space) | the first sections of the «Меню» blocks — «Огляд», «Учні» | by the same mapping, those the role opens: «Учні» is the teacher's own `new-students` group (the host's is `clients`; a person holding both sees one, the host's), «Огляд» has no group yet (below) — #8927 | owner 2026-10-22: «у преподавателя: Огляд, Учні» |
 | Student | none — Актуальне · Календар · Меню only | — | owner 2026-10-22: the student's sections («Навчання», «Обране», «Мої викладачі») are items of «Меню» |
 
 «Оплати», «Розклад» and «Абонементи» are **not** in the rail: they are the tabs of one space (`FlowFeedGroupBar`), reached through «Меню → Мої простори».
