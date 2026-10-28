@@ -230,9 +230,7 @@ Use this template when defining or refining any query:
 - GetAttendanceByBooking
 
 ### Typical errors
-- `attendance.already_marked`
-- `attendance.record_not_found`
-- `attendance.invalid_transition`
+- `attendance.invalid_state_transition` (the opposite outcome of an already-marked record; marking the same outcome again is an idempotent no-op, not an error)
 
 ---
 
@@ -1126,8 +1124,6 @@ For `Tenant -> Client -> Class/Schedule -> Booking -> Attendance -> Notification
   - `membership.expired`
   - `membership.frozen`
   - `membership.visits_exhausted`
-  - `attendance.record_not_found`
-  - `attendance.invalid_status`
   - `tenant.mismatch_scope`
 - Side Effects / Integrations:
   - none required in first slice.

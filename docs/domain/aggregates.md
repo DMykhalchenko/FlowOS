@@ -309,19 +309,17 @@ Scope is pragmatic DDD for a modular monolith with tenant-aware behavior.
 
 ## Attendance
 
-### Aggregate: AttendanceRecord
-- Purpose: actual participation outcome tracking.
+### Aggregate: AttendanceRecord — frozen, read-only legacy archive (DEC-145)
+- Purpose: the binary present / no-show outcome of one booking. **No live model.** The live model of participation is `ActOccurrence` / `ParticipantPart` (below); `AttendanceRecord` has no production writer or reader and stays only as the entity and table that `AttendanceRecordEmptinessProbe` reads for the platform-admin Users page.
 - Invariants:
-  - attendance cannot be marked inconsistently for same session policy
-  - no-show and present states are mutually exclusive terminal outcomes by policy
-- Behaviors:
-  - mark attendance
-  - record no-show
-  - correct/remove attendance
+  - marking is idempotent: marking a `Present` record `Present`, or a `NoShow` record `NoShow`, is a no-op that returns `false` and raises nothing (INV-ATT-001)
+  - `Present` and `NoShow` are mutually exclusive terminal outcomes: marking the opposite outcome is refused with `attendance.invalid_state_transition` (INV-ATT-002)
+- Behaviors (present in code, with no production caller):
+  - `Create`, `MarkPresent`, `MarkNoShow`
+  - there is no correct/remove behavior
 - Events:
-  - AttendanceMarked
-  - NoShowRecorded
-  - AttendanceRemoved
+  - `AttendanceMarked` (raised by `MarkPresent` and `MarkNoShow`, with the resulting status)
+  - `NoShowRecorded`, `AttendanceRemoved` and `AttendanceCorrected` do **not exist**: a no-show is an `AttendanceMarked` whose status is `NoShow`, and nothing removes or corrects a record
 
 ### Aggregate: ActOccurrence — scope (DEC-364, #7393)
 - `INullableTenantOwned` (DEC-364, slice (b) of #7393, #7930): stored as `TenantIdOrNull`, unique per (slot, tenant) with the key `NULLS NOT DISTINCT`; the `TenantId` view throws for an occurrence with no tenant. Built so that an independent teacher's class (a slot with no tenant, #4952) can get an occurrence. Its events and consumers are null-aware (slices (c), (d1)), and since slice (d) `ClassLifecycleSweeper` opens one for a venue-less practitioner-owned slot, **behind the default-off release flag `Release.Attendance.StudioLessOccurrence`** (until it is flipped the slot is skipped as before): the host part is the teacher themself (Pending until confirmed), the teacher conducts, there is no studio host to resolve. A consumer that needs a tenant skips it — the timeout seals it without visit consumption or a closed notification, the unclosed reminder does not fire — and its attendance is never written into a tenant CRM (INV-REL-002). The migration that made the column nullable refuses to roll back while such a row exists. The records of presence are the occurrence's own parts; no `AttendanceRecord` is born from it (DEC-145, DEC-364 4a). The other behaviours of the aggregate are described in `docs/architecture/domain/act-and-presence-blueprint.md`.

@@ -62,9 +62,9 @@ Purpose: define inter-context relationships, contracts, and boundary-safe data e
 ## Attendance -> Gamification
 - Direction: Attendance (upstream behavior fact) -> Gamification (downstream)
 - Contract type: Published Language
-- Events exchanged: AttendanceMarked, AttendanceCorrected
+- Events exchanged: AttendanceMarked
 - Data allowed across boundary: ClientId, SlotId, attendance status/timestamp, TenantId
-- Data forbidden across boundary: attendance module internal correction workflow details
+- Data forbidden across boundary: attendance module internals
 
 ## CRM -> Notifications
 - Direction: CRM (upstream trigger source) -> Notifications (downstream)

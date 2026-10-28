@@ -538,14 +538,8 @@ the latter.
 - Tenant Requirements: TenantId required (a studio-less class draws nothing, so it cannot fail a draw)
 - Idempotency Considerations: the alert is keyed on AttendanceId, so a redelivery does not send twice
 
-### AttendanceRemoved
-- Classification: Integration Event
-- Description: Previously marked attendance reversed/removed.
-- Producer Context: Attendance
-- Consumer Contexts: Memberships, Gamification, Analytics
-- Required Data: TenantId, AttendanceId, RemovedAtUtc, ReasonCode
-- Tenant Requirements: TenantId required
-- Idempotency Considerations: one active removal per attendance revision
+### Attendance events that were designed and do not exist
+`AttendanceRemoved`, `NoShowRecorded` and `AttendanceCorrected` were drafted for a live, correctable `AttendanceRecord`. `AttendanceRecord` is a frozen read-only archive (DEC-145) and no code defines or raises any of the three: a no-show is an `AttendanceMarked` whose status is `NoShow`, and nothing removes or corrects a record. The live participation events are those of `ActOccurrence` (`ActOccurrenceOpened`, `ParticipantMarkedPresent`, `PartNotFulfilled`, `OccurrenceSealed`).
 
 ### VisitConsumed
 - Classification: Integration Event
@@ -555,15 +549,6 @@ the latter.
 - Required Data: TenantId, MembershipId, AttendanceId, BookingId, RemainingVisitsAfter, OccurredAt
 - Tenant Requirements: TenantId required
 - Idempotency Considerations: dedupe key is `AttendanceId` alone — `Membership.TryConsumeVisit` returns false for an attendance it already holds, and the unique index on `attendance_id` refuses the same attendance on any membership (an attendance id is a globally unique Guid, so the key needs no tenant or membership part)
-
-### NoShowRecorded
-- Classification: Domain Event
-- Description: Expected attendance marked as no-show.
-- Producer Context: Attendance
-- Consumer Contexts: Notifications, Analytics, Gamification
-- Required Data: TenantId, AttendanceId, ClientId, SlotId, RecordedAtUtc
-- Tenant Requirements: TenantId required
-- Idempotency Considerations: one no-show finalization per attendance record
 
 ## Relationships
 

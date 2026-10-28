@@ -100,7 +100,7 @@ spec's OPEN-K2 ("pre-defined contract").
 **A missing participant = recorded non-fulfilment of a known contract**, not a
 key-assembly mystery. When the occurrence is sealed and a contracted part never
 assembled, that is a typed fact on the occurrence (`PartNotFulfilled`). A no-show
-teacher records `act.part_not_fulfilled` against that role; affected participants
+teacher records `PartNotFulfilled` against that role; affected participants
 *may* optionally move trust. The system records the contract fact; it never
 auto-penalises (invariant 3 / DEC-023).
 
@@ -365,7 +365,6 @@ Typed errors (`InvalidOperationException`, dot-namespaced, prefix `act.`):
 | `act.role_already_taken` | a single-occupant role (Host/Teacher) already filled |
 | `act.student_student_edge_forbidden` | **no student↔student edge** (EDGE-001 / K5) |
 | `act.edge_nature_mismatch` | signal on an edge not matching its nature (e.g. Host on a knowledge edge) |
-| `act.witness_cannot_be_self` | Host-anchor / witness subject equals the participant |
 | `act.presence_key_not_assembled` | issuing a signal before the act occurred |
 | `act.occurrence_already_sealed` | mutation after seal |
 | `act.occurrence_already_open` | duplicate occurrence per slot |
