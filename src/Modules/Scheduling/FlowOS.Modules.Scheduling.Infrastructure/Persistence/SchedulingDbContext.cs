@@ -25,6 +25,67 @@ public sealed class SchedulingDbContext : DbContext
     public DbSet<PractitionerAvailability> PractitionerAvailabilities => Set<PractitionerAvailability>();
     public DbSet<PersonOccurrenceRelation> PersonOccurrenceRelations => Set<PersonOccurrenceRelation>();
     public DbSet<LeasedHostGrant> LeasedHostGrants => Set<LeasedHostGrant>();
+    internal DbSet<SlotLeaderWindow> SlotLeaderWindows => Set<SlotLeaderWindow>();
+
+    // DEC-384 item 3 / #7345 — the leader windows are a projection of the slots saved in this unit of work, rewritten in the SAME transaction: the old rows of
+    // every added, changed or removed slot are deleted first, then the rows of the slots that stay are inserted with the slot itself. The exclusion constraint on
+    // the table (ex_slot_leader_windows_no_overlap) is the floor under SlotAvailabilityGuard, as the slot-level instructor constraint was before it.
+    public override async Task<int> SaveChangesAsync(bool acceptAllChangesOnSuccess, CancellationToken cancellationToken = default)
+    {
+        var touched = ChangeTracker.Entries<ScheduleSlot>()
+            .Where(e => e.State is EntityState.Added or EntityState.Modified or EntityState.Deleted)
+            .ToList();
+
+        if (touched.Count == 0)
+            return await base.SaveChangesAsync(acceptAllChangesOnSuccess, cancellationToken).ConfigureAwait(false);
+
+        // The caller may already hold a transaction (the hall lock opens one); then the delete below and the save are inside it. Otherwise this one is.
+        await using var ownTransaction = Database.CurrentTransaction is null
+            ? await Database.BeginTransactionAsync(cancellationToken).ConfigureAwait(false)
+            : null;
+
+        foreach (var entry in touched.Where(e => e.State is EntityState.Modified or EntityState.Deleted))
+        {
+            var slotId = entry.Entity.Id.Value;
+            await Database.ExecuteSqlInterpolatedAsync(
+                $"DELETE FROM scheduling.slot_leader_windows WHERE slot_id = {slotId}", cancellationToken).ConfigureAwait(false);
+        }
+
+        foreach (var entry in touched.Where(e => e.State is EntityState.Added or EntityState.Modified))
+            SlotLeaderWindows.AddRange(LeaderWindowsOf(entry.Entity));
+
+        var saved = await base.SaveChangesAsync(acceptAllChangesOnSuccess, cancellationToken).ConfigureAwait(false);
+
+        if (ownTransaction is not null)
+            await ownTransaction.CommitAsync(cancellationToken).ConfigureAwait(false);
+
+        return saved;
+    }
+
+    // One row per part that has a leader, over that part's window; nothing for a cancelled class, a class with no studio, or a class with no time yet.
+    internal static IEnumerable<SlotLeaderWindow> LeaderWindowsOf(ScheduleSlot slot)
+    {
+        if (slot.Status == ScheduleSlotStatus.Cancelled || slot.TenantId is not { } tenant || slot.TimeRange is not { } range)
+            yield break;
+
+        var start = range.StartUtc;
+        foreach (var part in slot.EffectiveParts)
+        {
+            var end = start.AddMinutes(part.Minutes);
+            if (part.LeaderId is { } leader)
+                yield return new SlotLeaderWindow
+                {
+                    SlotId = slot.Id.Value,
+                    PartOrder = part.Order,
+                    TenantId = tenant.Value,
+                    InstructorId = leader.Value,
+                    StartUtc = start,
+                    EndUtc = end,
+                };
+
+            start = end;
+        }
+    }
 
     protected override void OnModelCreating(ModelBuilder builder)
     {
@@ -34,6 +95,20 @@ public sealed class SchedulingDbContext : DbContext
 
         // ADR-0029 / #8795 — the exclusion constraints of ScheduleSlot (hall, instructor) need GiST over plain equality types.
         builder.HasPostgresExtension("btree_gist");
+
+        builder.Entity<SlotLeaderWindow>(b =>
+        {
+            b.ToTable("slot_leader_windows", "scheduling");
+            b.HasKey(w => new { w.SlotId, w.PartOrder });
+            b.Property(w => w.SlotId).HasColumnName("slot_id");
+            b.Property(w => w.PartOrder).HasColumnName("part_order");
+            b.Property(w => w.TenantId).HasColumnName("tenant_id");
+            b.Property(w => w.InstructorId).HasColumnName("instructor_id");
+            b.Property(w => w.StartUtc).HasColumnName("start_utc");
+            b.Property(w => w.EndUtc).HasColumnName("end_utc");
+            // The exclusion constraint ex_slot_leader_windows_no_overlap is SQL in the migration (EF has no model for it), like the slots' hall one.
+            b.HasIndex(w => new { w.TenantId, w.InstructorId }).HasDatabaseName("ix_slot_leader_windows_tenant_instructor");
+        });
 
         builder.Entity<ScheduleSlot>(b =>
         {
