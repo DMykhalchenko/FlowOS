@@ -247,6 +247,10 @@ public sealed class ScheduleSlotRepository : IScheduleSlotRepository
         StudioInstructorId? instructorId,
         ScheduleSlotId? excludeSlotId,
         CancellationToken cancellationToken)
+    {
+        // The person's id as the plain Guid the window rows hold, read once so the query below compares a column with a parameter.
+        var leaderId = instructorId?.Value;
+
         // #4952 — hallId can be null for a tenant-owned, venue-less (off-site) slot. That is NOT the
         // same gap SlotAvailabilityGuard skips for a fully tenant-less slot (this method is only ever
         // called with a real tenantId — the caller already returned early otherwise): two off-site
@@ -254,7 +258,7 @@ public sealed class ScheduleSlotRepository : IScheduleSlotRepository
         // to conflict on, so the third arm below treats "neither named" itself as the matching signal,
         // rather than letting the hall/instructor OR collapse to false and pass every such pair as
         // non-overlapping.
-        => await _db.ScheduleSlots
+        return await _db.ScheduleSlots
                     .Where(s =>
                         s.TenantId == tenantId &&
                         s.Status != ScheduleSlotStatus.Cancelled &&
@@ -264,11 +268,12 @@ public sealed class ScheduleSlotRepository : IScheduleSlotRepository
                             // DEC-384 item 3 — a person is committed for the window of THEIR part (one row per led part, one row for a class of one part), not for the
                             // whole class: the answer comes from the leader windows, the same table the exclusion constraint guards.
                             || (instructorId.HasValue && _db.SlotLeaderWindows.Any(w =>
-                                w.SlotId == s.Id.Value && w.InstructorId == instructorId.Value.Value && w.StartUtc < endUtc && w.EndUtc > startUtc))
+                                w.SlotId == s.Id && w.TenantId == tenantId.Value && w.InstructorId == leaderId && w.StartUtc < endUtc && w.EndUtc > startUtc))
                             || (!hallId.HasValue && !instructorId.HasValue && s.HallId == null && s.InstructorId == null)) &&
                         (excludeSlotId == null || s.Id != excludeSlotId))
                     .ToListAsync(cancellationToken)
                     .ConfigureAwait(false);
+    }
 
     public async Task<IReadOnlyList<ScheduleSlot>> ListHostingRequestDraftsAsync(PlatformActorId ownerActorId, CancellationToken cancellationToken)
         => await _db.ScheduleSlots
