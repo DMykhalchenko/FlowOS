@@ -2280,6 +2280,36 @@ Submitted: {SubmittedAt}</value>
   <data name="Email.booking.class_moved_online.Body.Templated" xml:space="preserve">
     <value>{ClassName} on {When} is now online. The way in shows on the class page shortly before it starts. If that does not suit you, you can leave it before it starts — in FlowOS.</value>
   </data>
+  <data name="Email.booking.class_moved_pending.Subject" xml:space="preserve">
+    <value>Your class has been moved</value>
+  </data>
+  <data name="Email.booking.class_moved_pending.Body" xml:space="preserve">
+    <value>A class you booked has been moved and its new time is to be agreed. Your booking and payment are kept. We will tell you the new time as soon as it is chosen; if you would rather not wait, you can leave the class in FlowOS.</value>
+  </data>
+  <data name="Email.booking.class_moved_pending.Body.Templated" xml:space="preserve">
+    <value>{ClassName}, {When}, has been moved and its new time is to be agreed. Your booking and payment are kept. We will tell you the new time as soon as it is chosen; if you would rather not wait, you can leave the class in FlowOS.</value>
+  </data>
+  <data name="Email.booking.class_new_time.Subject" xml:space="preserve">
+    <value>Your class has a new time</value>
+  </data>
+  <data name="Email.booking.class_new_time.Body" xml:space="preserve">
+    <value>A class you booked has a new time. Your booking and payment are kept. If the new time does not suit you, you can leave the class before it starts — in FlowOS.</value>
+  </data>
+  <data name="Email.booking.class_new_time.Body.Templated" xml:space="preserve">
+    <value>{ClassName} is now on {When}. Your booking and payment are kept. If the new time does not suit you, you can leave the class before it starts — in FlowOS.</value>
+  </data>
+  <data name="Notifications.Type.ClassMovedPending" xml:space="preserve">
+    <value>A class you booked has been moved</value>
+  </data>
+  <data name="Notifications.Type.ClassMovedPending.Templated" xml:space="preserve">
+    <value>{ClassName} has been moved</value>
+  </data>
+  <data name="Notifications.Type.ClassNewTime" xml:space="preserve">
+    <value>A class you booked has a new time</value>
+  </data>
+  <data name="Notifications.Type.ClassNewTime.Templated" xml:space="preserve">
+    <value>{ClassName} is now on {When}</value>
+  </data>
   <data name="Email.booking.terms_changed.Subject" xml:space="preserve">
     <value>Changes to “{ClassName}”</value>
   </data>

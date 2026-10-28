@@ -389,6 +389,7 @@ builder.Services.AddScoped<IClientMembershipsClient, ClientMembershipsClient>();
 builder.Services.AddScoped<IClientAwaitingPaymentClient, ClientAwaitingPaymentClient>();
 builder.Services.AddScoped<IScheduleAdminClient, ScheduleAdminClient>();
 builder.Services.AddScoped<FlowOS.Web.Scheduling.IMovedClassClient, FlowOS.Web.Scheduling.MovedClassClient>();
+builder.Services.AddScoped<ISlotPlaceClient, SlotPlaceClient>();
 builder.Services.AddScoped<IStudioInstructorClient, StudioInstructorClient>();
 builder.Services.AddScoped<IPublicScheduleClient, PublicScheduleClient>();
 builder.Services.AddScoped<IStudioPublicHomeClient, StudioPublicHomeClient>();
@@ -814,6 +815,9 @@ builder.Services.AddScoped<IOutboxEventHandler, BookingHostCancellationNotificat
 builder.Services.AddScoped<IOutboxEventHandler, FlowOS.Web.Notifications.BookingParticipantCancellationNotificationHandler>();
 // #7902 — the people booked into a class that was moved online are told (ScheduleUpdated reaches no person).
 builder.Services.AddScoped<IOutboxEventHandler, FlowOS.Web.Notifications.ClassMovedOnlineNotificationHandler>();
+builder.Services.AddScoped<FlowOS.Web.Notifications.ClassMoveBookedNotifier>();
+builder.Services.AddScoped<IOutboxEventHandler, FlowOS.Web.Notifications.ClassMovedPendingNotificationHandler>();
+builder.Services.AddScoped<IOutboxEventHandler, FlowOS.Web.Notifications.ClassNewTimeChosenNotificationHandler>();
 // #8129 — the time, place or price of a class changed: every person booked before the change is told once per channel (in-app + e-mail).
 builder.Services.AddScoped<IOutboxEventHandler, FlowOS.Web.Notifications.ClassTermsChangedNotificationHandler>();
 // #6126 — the notification half of epic #6122: a host-added walk-in (linked or DEC-057 surrogate) who

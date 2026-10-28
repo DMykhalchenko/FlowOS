@@ -33,6 +33,8 @@ internal sealed class EmailTemplateResolver : IEmailTemplateResolver
         // this field is display-only, and this template does not need to restate where it was sent.
         ["booking.participant_cancelled"] = ["ClassName", "When", "Where"],
         ["booking.class_moved_online"] = ["ClassName", "When"],
+        ["booking.class_moved_pending"] = ["ClassName", "When"],
+        ["booking.class_new_time"] = ["ClassName", "When"],
         // #8129 — the subject names the class; the body says when and what changed.
         ["booking.terms_changed"] = ["ClassName", "When", "Changes"],
         ["booking.host_notified"] = ["Name", "ClassName"],

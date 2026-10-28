@@ -1266,6 +1266,39 @@ public sealed class ScheduleSlot : IHasDomainEvents, INullableTenantOwned
         }
     }
 
+    // INV-SCH-020 (#8950, layer 2) — the place of a class that already exists. Location and GeoLocation had no writer after construction except
+    // MoveOnline, so a class created without an address (a draft, or one made before the rule) could never be given one. Only a class with no studio:
+    // a studio's class has the studio as its venue (and a request to a foreign studio takes the studio's hall, not an address), an online class has no
+    // venue at all (INV-SCH-010). A place must remain after the call — this cannot clear one. TenantId, Owner and the bookings do not change; the
+    // calendar is told the location moved. The same place again is a no-op, so a retry is safe. `nowUtc` is passed, not read.
+    public void SetPlace(string? location, GeoCoordinates? geoLocation, DateTimeOffset nowUtc)
+    {
+        EnsureNotCancelled();
+
+        if (Format == ClassFormat.Online)
+            throw new InvalidOperationException("schedule.online_class_has_no_venue");
+
+        if (TenantId.HasValue || IsHostingRequestDraft)
+            throw new InvalidOperationException("schedule.slot_has_a_venue");
+
+        var address = string.IsNullOrWhiteSpace(location) ? null : location.Trim();
+        if (address is null && geoLocation is null)
+            throw new InvalidOperationException("schedule.place_required");
+
+        if (address == Location && geoLocation == GeoLocation)
+            return;
+
+        Location = address;
+        GeoLocation = geoLocation;
+        Touch(nowUtc);
+
+        if (!CreationPending && TimeRange is { } range)
+        {
+            AddDomainEvent(new ScheduleUpdated(
+                TenantId, Id, nowUtc, Title, range.StartUtc, range.EndUtc, ResolveLocation(Location), Owner, Format, Parts: EffectiveParts));
+        }
+    }
+
     // #6978 — the join window as a pure rule. Says only whether the link MAY be shown now; whether this
     // viewer is a confirmed participant is Booking's fact and is composed in the Web layer (Scheduling
     // cannot reference Booking). The host and instructor read the link through the edit read instead,
