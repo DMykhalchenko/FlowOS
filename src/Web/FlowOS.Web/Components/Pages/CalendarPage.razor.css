@@ -34,10 +34,10 @@
    grid takes the flexible wide pane and EventDetail becomes the fixed one, so the grid keeps real width
    (~600px master − 288px day-panel ≈ 312px of grid). Scoped to the calendar via ::deep — the global
    FlowMasterDetail law is unchanged for its list→detail callers. */
-@media (min-width: 880px) {
+@media (min-width: 768px) {
     /* #3333 — bind .fmd to the shell's (bounded, overflow:hidden) height so the detail pane's own
        overflow-y:auto engages. The narrow sheet self-binds via .fmd--sheet.fmd-detail-open{height:100%}
-       (max-width:879 only); on wide nothing set .fmd's height, so it grew to its CONTENT height and a
+       (max-width:767 only); on wide nothing set .fmd's height, so it grew to its CONTENT height and a
        detail taller than the viewport (a past class with its roster + «Заняття вже відбулося» footer) was
        clipped by .cal-shell's overflow:hidden with no way to scroll to it. With a real height the pane
        scrolls, and its --dock-fade-h reserve (FlowMasterDetail.razor.css) lands the last row above the dock. */

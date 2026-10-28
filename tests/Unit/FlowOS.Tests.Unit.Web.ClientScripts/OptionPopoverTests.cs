@@ -208,13 +208,13 @@ public sealed class OptionPopoverTests
     }
 
     [Fact]
-    public void IsDesktop_AsksTheSheetsOwn640pxLine()
+    public void IsDesktop_AsksTheSheetsOwn600pxLine()
     {
         var js = Load();
         js.Execute("var asked = ''; window.matchMedia = function (q) { asked = q; return { matches: true }; };");
 
         Assert.True(js.Evaluate("isDesktop()").AsBoolean());
-        Assert.Equal("(min-width: 640px)", js.Evaluate("asked").AsString());
+        Assert.Equal("(min-width: 600px)", js.Evaluate("asked").AsString());
 
         js.Execute("window.matchMedia = function () { return { matches: false }; };");
         Assert.False(js.Evaluate("isDesktop()").AsBoolean());

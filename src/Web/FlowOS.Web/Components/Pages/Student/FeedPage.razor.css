@@ -61,10 +61,10 @@
     padding-block-start: var(--space-2);
 }
 
-/* 880–1023 px, and ≥1024 with the rail flag off (no rail, the header and the dock): the shell is a column of 720 px, centred. 880px matches FlowMasterDetail.razor.css's own sheet↔split-pane
+/* 768–1023 px, and ≥1024 with the rail flag off (no rail, the header and the dock): the shell is a column of 720 px, centred. 768px matches FlowMasterDetail.razor.css's own sheet↔split-pane
    breakpoint (#2419). From 1024 px WITH the rail (Release.Shell.DesktopRail) this rule does not apply: the body runs from the rail to the right edge with a 24 px gutter and no centring (D46-N6, owner
    2026-10-22) — the override is the one block in MainLayout.razor.css, with the audit of every other max-width (docs/ui/redesign/audit-max-width-2026-10-22.md). It goes with the flag. */
-@media (min-width: 880px) {
+@media (min-width: 768px) {
     .me-shell {
         max-width: 720px;
         margin-inline: auto;
@@ -169,7 +169,7 @@
    (FeedPage.razor.css's own .fd-pay/.fd-ct rule below). That wrapper is `.fmd-master`'s flex item now,
    same problem one level down: with no flex-grow of its own it stays content-sized, so .fd inside it
    (already `flex: 1 1 auto`) never gets the leftover space to grow into. `.fmd-master`'s own internal
-   direction is unconditionally column (above), independent of the `.fmd` row/column switch at 880px,
+   direction is unconditionally column (above), independent of the `.fmd` row/column switch at 768px,
    so — unlike `.fmd-master` itself — this needs no width-scoped carve-out. */
 .me-shell ::deep .fd-pay,
 .me-shell ::deep .fd-ct {
@@ -177,18 +177,18 @@
     min-height: 0;
 }
 
-/* Only below 880px does .fmd-master need its OWN flex-grow: .fmd is a COLUMN there, so growth is a
-   main-axis property .fmd-master must opt into. At ≥880px .fmd is a ROW (FlowMasterDetail.razor.css)
+/* Only below 768px does .fmd-master need its OWN flex-grow: .fmd is a COLUMN there, so growth is a
+   main-axis property .fmd-master must opt into. At ≥768px .fmd is a ROW (FlowMasterDetail.razor.css)
    with align-items:stretch — the master already stretches on the CROSS axis for free, and giving it
    flex-grow there too would fight the master-detail split's own fixed-340px/1-1-auto contract
    (#2419) the moment a detail is open. */
-@media (max-width: 879px) {
+@media (max-width: 767px) {
     .me-shell ::deep .fmd-master {
         flex: 1 1 auto;
     }
 }
 
-/* FlowMasterDetail.razor.css's own `.fmd.fmd-detail-open > .fmd-master { display: block; }` (≥880px)
+/* FlowMasterDetail.razor.css's own `.fmd.fmd-detail-open > .fmd-master { display: block; }` (≥768px)
    outranks the plain flex-column rule above by specificity — its three classes plus its own scope
    attribute (4) beat this file's two classes plus scope (3) — and wins regardless of stylesheet order,
    so opening ANY feed item on a wide screen silently reverts .fmd-master to block, taking .fd's (and
@@ -207,7 +207,7 @@
    header warns this component is built to NEST (a create-menu drill-in, #2467), and a selector like
    this one reaching past the outer instance into a hypothetical inner one is exactly that bug's shape.
    If this page ever nests a second `<FlowMasterDetail>`, revisit this selector before relying on it. */
-@media (min-width: 880px) {
+@media (min-width: 768px) {
     .me-shell.me-feed ::deep .fmd.fmd-detail-open > .fmd-master {
         display: flex;
     }
@@ -463,7 +463,7 @@ details.fd-ns-welcomed > .fd-ns { margin-top: 4px; }
 
 /* Desktop, a detail open (boards DeskSpace, Actual): the head and the search stay in the list column; the panel is fixed beside them and runs the full height.
    .fmd gives up its box so its master joins the shell's grid under the head. The children are other components' roots, so they are named under ::deep. */
-@media (min-width: 880px) {
+@media (min-width: 768px) {
     .me-shell:has(.fmd-detail-open) {
         display: grid;
         grid-template-columns: minmax(0, 1fr) min(520px, calc(100% - 356px));

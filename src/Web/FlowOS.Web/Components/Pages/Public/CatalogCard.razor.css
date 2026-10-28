@@ -183,7 +183,7 @@
 }
 
 /* D36-P4: on a phone the card keeps ONE nearest row. */
-@media (width <= 640px) {
+@media (width <= 599px) {
     .cc-row--more {
         display: none;
     }

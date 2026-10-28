@@ -62,6 +62,19 @@ public sealed class AttendanceDbContext : DbContext
              .HasConversion(id => id.Value, raw => new SlotId(raw))
              .HasColumnName("slot_id");
             b.Property(o => o.Discipline).HasColumnName("discipline").HasMaxLength(120);
+            // DEC-384 / #7345 — the practices of the class's parts, as a jsonb list; '[]' is "just Discipline" (every row before this column). Whole-list jsonb with a
+            // value comparer, the shape Scheduling's Hall.DisciplinesWelcomed took: a converted collection without one is compared by reference.
+            var practiced = b.Property(o => o.PracticedDisciplines)
+             .HasColumnName("practiced_disciplines")
+             .HasColumnType("jsonb")
+             .HasConversion(
+                 list => System.Text.Json.JsonSerializer.Serialize(list, (System.Text.Json.JsonSerializerOptions?)null),
+                 json => System.Text.Json.JsonSerializer.Deserialize<string[]>(json, (System.Text.Json.JsonSerializerOptions?)null) ?? Array.Empty<string>())
+             .HasDefaultValueSql("'[]'::jsonb");
+            practiced.Metadata.SetValueComparer(new Microsoft.EntityFrameworkCore.ChangeTracking.ValueComparer<IReadOnlyList<string>>(
+                (a, c) => a != null && c != null && a.SequenceEqual(c),
+                v => v.Aggregate(0, (h, d) => HashCode.Combine(h, d.GetHashCode())),
+                v => (IReadOnlyList<string>)v.ToList()));
             b.Property(o => o.Status).HasColumnName("status");
             b.Property(o => o.OpenedAt).HasColumnName("opened_at");
             b.Property(o => o.SealedAt).HasColumnName("sealed_at");

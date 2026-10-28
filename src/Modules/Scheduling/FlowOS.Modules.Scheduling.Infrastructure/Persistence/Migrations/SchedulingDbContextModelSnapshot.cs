@@ -458,6 +458,13 @@ namespace FlowOS.Modules.Scheduling.Infrastructure.Persistence.Migrations
                         .HasColumnType("timestamp with time zone")
                         .HasColumnName("original_start_utc");
 
+                    b.Property<string>("Parts")
+                        .IsRequired()
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("jsonb")
+                        .HasColumnName("parts")
+                        .HasDefaultValueSql("'[]'::jsonb");
+
                     b.Property<long?>("PriceKopecks")
                         .HasColumnType("bigint")
                         .HasColumnName("price_kopecks");

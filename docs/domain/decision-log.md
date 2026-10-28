@@ -11775,3 +11775,20 @@ broken one (#4788).
   5. **An architecture guard** lists aggregates that are read-modify-write and declare no protection, with an allowlist that only shrinks.
 - Impacted Docs: `docs/adr/0029-one-concurrency-mechanism-per-kind-of-invariant.md`, `docs/adr/README.md`, `docs/architecture/data-access.md` (to name the rule when layer 1 lands).
 - Next Action: five stacked layers filed under #8594 (ADR-0029 → Layers); layer 3 needs the owner to run the overlap precondition on production — production was not queried.
+
+## DEC-384
+- Title: Class parts — the bounds, who leads a part, where it is checked, and how mastery and trust count them (refines DEC-229 item 3)
+- Status: **RATIFIED BY THE OWNER 2026-10-28** — the owner's answers in the team chat to the open questions of #7345.
+- Owner: Danylo
+- Related: #7345, #7286, #7317, DEC-109, DEC-226, DEC-229, DEC-276 (G1), INV-SCH-017
+- Decision:
+  1. **Mastery counts each practice of the class once per occurrence.** Attending a class of several parts credits every DISTINCT discipline of its parts, one credit each: two parts of one practice («віньяса 30 + віньяса 30») are one visit of віньяса, different practices count once each. The occurrence remembers the practices as they stood when it opened (`ActOccurrence.PracticedDisciplines`), so a later edit of the slot changes nothing credited. The mastery dedup key becomes (actor, occurrence, discipline).
+  2. **Naming a leader fills every part that has none.** `AssignInstructor` / `ClaimByPractitioner` put the person on each leaderless part; a part already led is left alone. (Not in the ruling, decided here as its direct consequence: with every part led, `AssignInstructor` is refused, `schedule.parts_all_led`, not silently a no-op.)
+  3. **A leader is held for their part's window**, not for the whole class: someone leading only the last half hour is free before it.
+  4. **At most six parts, each at least five minutes** (`schedule.parts_too_many`, `schedule.part_too_short`).
+  5. **A class with no studio has no roster** (DEC-276 G1: another studio's roster is not used): a part's leader there is `null` (the slot's owner leads) or the practitioner owner; any other person is refused until shared leading exists.
+  6. **The trust edge is born of presence, not of the schedule (owner 2026-10-28, afternoon).** Only the person who actually led gets the edge: a leader who was absent gets none, and when the leader was replaced on the spot the edge goes to the one marked present. This supersedes the morning wording «the edge goes to the leader of that part», and keeps today's rule (acting side = present Teacher/Host participants).
+  7. **A leader with no platform account** (a roster entry only) gets no edge; the student's mastery is still credited. The edge is not restored retroactively when an account appears.
+  8. **The Host edge (space → student) is one per occurrence;** parts do not multiply it.
+- Impacted Docs: `docs/domain/invariants.md` (INV-SCH-017), `docs/domain/aggregates.md`, `docs/domain/events.md`.
+- Next Action: #7345 layers — 1 (merged, #8899) carries items 3–5 (limits, window, studio-less); 2 carries item 2 (naming a leader) and the events; 3a the occurrence remembering the practices; 3b item 1 (mastery per distinct practice, the widened key); 4 the tests that lock items 6–8 (the edge rules need no code: the handler already builds edges from the present participants) and the DEC-229 status line. Not decided and left refused: dividing a NEW length among several parts, and the DEC-383 per-instructor exclusion constraint, which holds the instructor for the whole slot range and would block part 0's leader outside their part once it lands.

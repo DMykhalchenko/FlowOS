@@ -300,7 +300,7 @@
 }
 
 /* wide: a comfortable master column, not full-bleed */
-@media (min-width: 880px) {
+@media (min-width: 768px) {
     .fb {
         max-width: 720px;
     }

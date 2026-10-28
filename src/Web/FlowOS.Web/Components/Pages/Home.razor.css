@@ -78,7 +78,7 @@ p { margin: 0; }
     text-align: center;
 }
 /* #7688 — the first screen by boards LandingPhoneHero / LandingHero (W20-07 / W20-01). Phone first: a single
-   column, the wordmark 84px tall, the slogan 34px, two stacked keys, the three roles as a list of rows. From 880px
+   column, the wordmark 84px tall, the slogan 34px, two stacked keys, the three roles as a list of rows. From 768px
    (the page's own desktop break) the wordmark is 150px, the slogan 64px, the keys sit side by side and the roles
    are three cards. The wordmark is another component's markup, so its height is reached with ::deep from the span the page owns
    (one class more than the tier's own rule, so it wins). */
@@ -508,7 +508,7 @@ p { margin: 0; }
 /* The public footer and its styles moved to LandingLayout (#6975, page-canon §8). */
 
 /* ── Responsive ── */
-@media (min-width: 880px) {
+@media (min-width: 768px) {
     .lp-hero { padding: 56px 0 24px; }
     .lp-hero-mark ::deep .flow-wordmark { height: 150px; }
     .lp-hero h1 { margin-top: 34px; }

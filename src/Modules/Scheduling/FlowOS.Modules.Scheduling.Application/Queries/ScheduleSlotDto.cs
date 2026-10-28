@@ -42,7 +42,9 @@ public sealed record ScheduleSlotDto(
     // #7307 — see ScheduleSlot.OriginalStart.
     DateTimeOffset? OriginalStart = null,
     // #7309 — when a Paused class goes on; null otherwise (D13-R3 «Пауза · продовжимо о …»).
-    DateTimeOffset? ResumeAtUtc = null)
+    DateTimeOffset? ResumeAtUtc = null,
+    // DEC-229 item 3 (#7345) — the class as parts; a class given none carries the one part its discipline and leader describe, so a reader never has to branch.
+    IReadOnlyList<SlotPartDto>? Parts = null)
 {
     public static ScheduleSlotDto From(ScheduleSlot slot) => new(
         slot.Id.Value,
@@ -63,5 +65,9 @@ public sealed record ScheduleSlotDto(
         Format: slot.Format.ToString(),
         MovedOnlineAtUtc: slot.MovedOnlineAtUtc,
         OriginalStart: slot.OriginalStart,
-        ResumeAtUtc: slot.ResumeAtUtc);
+        ResumeAtUtc: slot.ResumeAtUtc,
+        Parts: [.. slot.EffectiveParts.Select(p => new SlotPartDto(p.Order, p.Discipline, p.LeaderId?.Value, p.Minutes))]);
 }
+
+// One part of a class as the readers see it; the leader is the roster entry's id.
+public sealed record SlotPartDto(int Order, string Discipline, Guid? LeaderId, int Minutes);

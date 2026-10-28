@@ -36,7 +36,7 @@ export function attach(el, dotNet) {
     const onTouchCancel = () => { armed = false; };
     // From 640px a sheet is a centred dialog with no swipe (component-canon §4d), so a mouse drag there is
     // a text selection, not a dismissal.
-    const phone = () => window.matchMedia('(max-width: 639px)').matches;
+    const phone = () => window.matchMedia('(max-width: 599px)').matches;
     const onPointerDown = e => { if (e.pointerType === 'mouse' && phone()) start(e.clientX, e.clientY); };
     const onPointerUp = e => { if (e.pointerType === 'mouse' && phone()) end(e.clientX, e.clientY); };
 

@@ -34,8 +34,8 @@ public sealed class DesktopBodyWidthGuardTests
     {
         var feed = Css("src", "Web", "FlowOS.Web", "Components", "Pages", "Student", "FeedPage.razor.css");
 
-        // The 720 px centred column is declared under 880 px+ without any `.flow-shell--rail` ancestor, so the override above is the only thing that can take it away: its presence is asserted by the first test.
-        Assert.Matches(@"@media \(min-width: 880px\)\s*\{\s*\.me-shell\s*\{\s*max-width:\s*720px;\s*margin-inline:\s*auto;", feed);
+        // The 720 px centred column is declared under 768 px+ without any `.flow-shell--rail` ancestor, so the override above is the only thing that can take it away: its presence is asserted by the first test.
+        Assert.Matches(@"@media \(min-width: 768px\)\s*\{\s*\.me-shell\s*\{\s*max-width:\s*720px;\s*margin-inline:\s*auto;", feed);
         Assert.DoesNotContain(".flow-shell--rail", feed);
     }
 
