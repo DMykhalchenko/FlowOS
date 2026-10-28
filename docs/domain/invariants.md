@@ -513,6 +513,15 @@ This is a source of truth for:
 - Error Code: `schedule.slot_not_open_for_pause`, `schedule.slot_already_paused`, `schedule.slot_already_ended`, `schedule.resume_time_in_past`, `schedule.slot_not_paused`
 - Notes: availability checks exclude only `Cancelled`, so a paused class still holds its hall and instructor.
 
+### INV-ATT-003 — an occurrence remembers the practices of the class's parts as they stood when it opened
+- Context: Attendance
+- Aggregate: ActOccurrence
+- Rule: #7345 / DEC-384 item 1 — `ActOccurrence.PracticedDisciplines` is the distinct practices (trimmed, case-insensitive) of the class's parts, part 0's first, fixed at `Open()` / `OpenOnSchedule()` like `Discipline` and `Conductor`: a later edit of the slot does not change what the occurrence credits. The first practice is `Discipline` (a list that opens with another is refused, `act.practiced_disciplines_disagree`). A class of one practice stores the EMPTY list, so an ordinary class is byte-identical to before; `CreditedDisciplines` reads the empty list as just `Discipline`, and as nothing when the slot named no practice.
+- Events: none new (`OccurrenceSealed` is re-read by its consumers).
+- Severity: Medium
+- Error Code: `act.practiced_disciplines_disagree`
+- Notes: persisted as one jsonb list (`act_occurrences.practiced_disciplines`, default `[]`). Crediting mastery from it is #7345 layer 3b; layer 3a only remembers.
+
 ### INV-SCH-017 — a class is an ordered list of parts that add up to its time
 - Context: Scheduling
 - Aggregate: ScheduleSlot

@@ -30,7 +30,9 @@ public sealed record OpenActOccurrenceCommand(
     // #8065 (DEC-233 item 1) — expected students who already went into the online room through FlowOS, with when.
     // OnlineJoined was consumed before this occurrence existed and declined quietly, so the open lays their
     // self-attestation instead; a subject that is not an expected student is ignored.
-    IReadOnlyDictionary<TrustSubjectRef, DateTimeOffset>? OnlineJoins = null);
+    IReadOnlyDictionary<TrustSubjectRef, DateTimeOffset>? OnlineJoins = null,
+    // DEC-384 / #7345 — the practices of the class's parts, part 0's first; null for a class of one practice. See ActOccurrence.PracticedDisciplines.
+    IReadOnlyList<string>? PracticedDisciplines = null);
 
 public sealed record OpenActOccurrenceResult(Guid OccurrenceId);
 
@@ -47,8 +49,8 @@ public sealed class OpenActOccurrenceHandler
             throw new InvalidOperationException("act.occurrence_already_open");
 
         var occurrence = command.HostPresent
-            ? ActOccurrence.Open(command.TenantId, command.SlotId, command.HostSubject, command.ExpectedEndAt, command.Discipline, command.Conductor)
-            : ActOccurrence.OpenOnSchedule(command.TenantId, command.SlotId, command.HostSubject, command.ExpectedEndAt, command.Discipline, command.Conductor);
+            ? ActOccurrence.Open(command.TenantId, command.SlotId, command.HostSubject, command.ExpectedEndAt, command.Discipline, command.Conductor, command.PracticedDisciplines)
+            : ActOccurrence.OpenOnSchedule(command.TenantId, command.SlotId, command.HostSubject, command.ExpectedEndAt, command.Discipline, command.Conductor, command.PracticedDisciplines);
 
         if (command.ExpectedTeacher is { } teacher)
             occurrence.ExpectPart(ActRole.Teacher, teacher);

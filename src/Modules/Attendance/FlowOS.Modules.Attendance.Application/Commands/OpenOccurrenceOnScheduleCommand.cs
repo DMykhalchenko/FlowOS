@@ -25,7 +25,9 @@ public sealed record OpenOccurrenceOnScheduleCommand(
     TrustSubjectRef? ExpectedTeacher = null,
     IReadOnlyList<TrustSubjectRef>? ExpectedStudents = null,
     // DEC-147 (#6362) — see OpenActOccurrenceCommand.Conductor.
-    TrustSubjectRef? Conductor = null);
+    TrustSubjectRef? Conductor = null,
+    // DEC-384 / #7345 — the practices of the class's parts, part 0's first; null for a class of one practice. See ActOccurrence.PracticedDisciplines.
+    IReadOnlyList<string>? PracticedDisciplines = null);
 
 public sealed record OpenOccurrenceOnScheduleResult(Guid OccurrenceId, bool AlreadyOpen);
 
@@ -43,7 +45,8 @@ public sealed class OpenOccurrenceOnScheduleHandler
             return new OpenOccurrenceOnScheduleResult(existing.Id.Value, AlreadyOpen: true);
 
         var occurrence = ActOccurrence.OpenOnSchedule(
-            command.TenantId, command.SlotId, command.HostSubject, command.ExpectedEndAt, command.Discipline, command.Conductor);
+            command.TenantId, command.SlotId, command.HostSubject, command.ExpectedEndAt, command.Discipline, command.Conductor,
+            command.PracticedDisciplines);
 
         if (command.ExpectedTeacher is { } teacher)
             occurrence.ExpectPart(ActRole.Teacher, teacher);

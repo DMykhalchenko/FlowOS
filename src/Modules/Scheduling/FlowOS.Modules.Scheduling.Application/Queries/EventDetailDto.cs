@@ -48,4 +48,6 @@ public sealed record EventDetailDto(
     // #7307 — the start the attendees were first told, when the class has been moved (D13-R5); null otherwise.
     DateTimeOffset? OriginalStart = null,
     // #7309 — when a Paused class goes on; null otherwise (D13-R3 «Пауза · продовжимо о …»).
-    DateTimeOffset? ResumeAtUtc = null);
+    DateTimeOffset? ResumeAtUtc = null,
+    // DEC-384 / #7345 — the practices of the class's parts, part 0's first; null for a class of one practice. What an occurrence opened by hand remembers (Attendance).
+    IReadOnlyList<string>? PartDisciplines = null);

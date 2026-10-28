@@ -91,7 +91,8 @@ public sealed class ClassLifecycleSweeper
                 var teacher = TrustSubjectRef.From(new PlatformActorId(slot.Owner.Id));
                 await _open.HandleAsync(
                     new OpenOccurrenceOnScheduleCommand(
-                        null, slotId, teacher, slot.ScheduledRange.EndUtc, slot.Discipline, Conductor: teacher),
+                        null, slotId, teacher, slot.ScheduledRange.EndUtc, slot.Discipline, Conductor: teacher,
+                        PracticedDisciplines: PartDisciplines(slot)),
                     cancellationToken).ConfigureAwait(false);
                 opened++;
                 continue;
@@ -126,11 +127,17 @@ public sealed class ClassLifecycleSweeper
             await _open.HandleAsync(
                 new OpenOccurrenceOnScheduleCommand(
                     slotTenantId, slotId, TrustSubjectRef.From(host.Value), slot.ScheduledRange.EndUtc, slot.Discipline,
-                    Conductor: conductor is { } c ? TrustSubjectRef.From(c) : null),
+                    Conductor: conductor is { } c ? TrustSubjectRef.From(c) : null,
+                    PracticedDisciplines: PartDisciplines(slot)),
                 cancellationToken).ConfigureAwait(false);
             opened++;
         }
 
         return opened;
     }
+
+    // DEC-384 / #7345 — the practices of the class's parts as they stand at the moment the occurrence opens (the slot is read fresh here, so a later edit of it changes
+    // nothing). A class of one practice sends null: nothing is stored for it and it credits exactly what it always did.
+    private static IReadOnlyList<string>? PartDisciplines(FlowOS.Modules.Scheduling.Domain.Entities.ScheduleSlot slot)
+        => slot.EffectiveParts.Count > 1 ? [.. slot.EffectiveParts.Select(p => p.Discipline)] : null;
 }
