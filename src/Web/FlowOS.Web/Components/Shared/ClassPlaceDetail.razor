@@ -41,6 +41,7 @@
         @* D41 — the reason a key is disabled is said in words, one line above the dock. *@
         <p class="cps-reason" role="status">@Shared["ClassPlace.Reason"]</p>
     }
+    <FlowPanelActions Wide="true" />
 </div>
 
 @code {
@@ -107,7 +108,8 @@
             new(Shared["Common.Save"].Value, "check", EventCallback.Factory.Create(this, SaveAsync), DockKeyKind.Primary, Enabled: !_busy && CanSave),
         };
 
-        var context = new DockContext(OnSave: EventCallback.Empty, SaveLabel: string.Empty, OnClose: () => { }, CloseLabel: string.Empty, Keys: keys);
+        // The panel of a wide screen carries «Закрити · Зберегти» at its foot (board DeskActionClassPlace: no dock).
+        var context = new DockContext(OnSave: EventCallback.Empty, SaveLabel: string.Empty, OnClose: () => { }, CloseLabel: string.Empty, Keys: keys, HiddenOnDesktop: true);
         if (_dockToken != 0)
             Dock.Replace(_dockToken, context);
         else

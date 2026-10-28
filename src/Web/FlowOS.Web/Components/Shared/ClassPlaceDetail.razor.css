@@ -1,6 +1,14 @@
 /* SPDX-License-Identifier: Apache-2.0 */
 /* INV-SCH-020 (#8950) — boards ActionClassPlace / DeskActionClassPlace: the class in a hairline row, one sentence, one field. Tokens only. */
 .cps { display: flex; flex-direction: column; gap: 12px; padding: 8px 24px 96px; }
+/* From 1024 the panel carries «Закрити · Зберегти» at its foot (board DeskActionClassPlace, as DeskActionNoDraw: 20 px from the edges of the panel): the bar is laid at the bottom of the panel,
+   and the detail keeps room for it. */
+@media (min-width: 1024px) {
+    .cps { padding-bottom: 100px; }
+
+    .cps ::deep .fpa--wide { position: absolute; left: 20px; right: 20px; bottom: 20px; margin: 0; }
+}
+
 .cps-title { margin: 0; font: 600 26px/1.1 var(--display); color: var(--sumi); }
 .cps-class { margin: -6px 0 0; font-size: 15px; color: var(--sumi-2); }
 .cps-facts { margin: 0; border-top: 1px solid var(--line-1); }

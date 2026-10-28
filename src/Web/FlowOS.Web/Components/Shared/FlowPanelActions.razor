@@ -13,7 +13,7 @@
 
 @if (Dock.ContextActive && Dock.Current!.Keys is { Count: > 0 } keys)
 {
-    <div class="fpa" role="toolbar" aria-label="@Localizer["Panel.Actions"]">
+    <div class="fpa @(Wide ? "fpa--wide" : null)" role="toolbar" aria-label="@Localizer["Panel.Actions"]">
         @for (var i = 0; i < keys.Count; i++)
         {
             var key = keys[i];
@@ -30,6 +30,9 @@
 }
 
 @code {
+    /// <summary>Also drawn from 1024 px: a detail that carries its keys at the foot of its panel on a wide screen (board DeskActionClassPlace) renders its own bar.</summary>
+    [Parameter] public bool Wide { get; set; }
+
     protected override void OnInitialized() => Dock.Changed += OnDockChanged;
 
     private void OnDockChanged() => _ = InvokeAsync(StateHasChanged);
