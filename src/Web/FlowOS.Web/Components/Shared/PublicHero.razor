@@ -7,9 +7,9 @@
 
    Not here (no board for the state): the photo pager, the guest sign-in sheet, the 1440 px layout. *@
 <section class="pub-hero-screen@(SectionsLayout == PublicHeroSectionsLayout.Row ? " pub-hero-screen--tiles" : "")" aria-label="@Title">
-    @if (PhotoSrc is not null)
+    @if (CurrentPhoto is { } photo)
     {
-        <img class="pub-hero-photo" src="@PhotoSrc" alt="" />
+        <img class="pub-hero-photo" src="@photo" alt="" />
     }
     else
     {
@@ -55,6 +55,19 @@
     </nav>
 
     <div class="pub-hero-id">
+        @if (Photos.Count > 1)
+        {
+            @* Board PublicProfile (D13-P1, D19-S5): the dots stand at the foot of the photo, above the eyebrow and the name. *@
+            <div class="pub-hero-dots" role="tablist" aria-label="@PhotosLabel">
+                @for (var i = 0; i < Photos.Count; i++)
+                {
+                    var index = i;
+                    <button type="button" class="pub-hero-dot" role="tab" aria-selected="@(index == _photo ? "true" : "false")"
+                            aria-label="@string.Format(System.Globalization.CultureInfo.CurrentCulture, PhotoDotLabel, index + 1, Photos.Count)"
+                            @onclick="() => _photo = index"></button>
+                }
+            </div>
+        }
         <div class="pub-hero-eyebrow">
             @for (var i = 0; i < Eyebrow.Count; i++)
             {
@@ -106,10 +119,23 @@
 </section>
 
 @code {
+    private int _photo;
+
+    private string? CurrentPhoto => Photos.Count > 0 ? Photos[Math.Min(_photo, Photos.Count - 1)] : PhotoSrc;
+
     [Parameter, EditorRequired] public string Title { get; set; } = "";
 
     // A media URL ("/media/{key}"); null renders the board's empty-photo state.
     [Parameter] public string? PhotoSrc { get; set; }
+
+    // The photo pager: the media URLs in the order shown, the first being the profile's main photo. Dots appear
+    // from two photos on; with one or none the page is the single-photo hero it was (PhotoSrc).
+    [Parameter] public IReadOnlyList<string> Photos { get; set; } = [];
+
+    [Parameter] public string PhotosLabel { get; set; } = "";
+
+    // «Фото {0} з {1}» — the accessible name of one dot.
+    [Parameter] public string PhotoDotLabel { get; set; } = "{0}/{1}";
 
     [Parameter] public string PhotoPlaceholder { get; set; } = "";
 

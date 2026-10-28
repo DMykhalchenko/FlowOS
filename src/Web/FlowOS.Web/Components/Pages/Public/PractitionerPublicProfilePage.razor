@@ -141,10 +141,13 @@ else
            photo (DefaultGalleryRef, else the first of the gallery), «Поділитися» in the transparent header (D19-S5:
            the page is opened by a link, there is no list to return to), section buttons that jump to the regions
            below, and a pill that books the SOONEST session (#5495, now in the hero instead of a sticky dock).
-           Not on this slice (no board for the state): the photo pager, the guest sign-in sheet, the 1440 px layout,
-           the «Онлайн і на Подолі» line (no data source). *@
+           The photo pager is the dots of the board (#7319 layer 1); the guest booking sheet is layer 3. Not here (no
+           data source): the «Онлайн і на Подолі» line. *@
         <PublicHero Title="@Profile.DisplayName"
                     PhotoSrc="@HeroPhotoSrc"
+                    Photos="@HeroPhotos"
+                    PhotosLabel="@Localizer["PractitionerPublic.HeroPhotosAria"]"
+                    PhotoDotLabel="@Localizer["PractitionerPublic.HeroPhotoDotAria"]"
                     PhotoPlaceholder="@Localizer["PractitionerPublic.HeroPhotoPlaceholder"]"
                     ShareLabel="@Localizer["PractitionerPublic.HeroShareAria"]"
                     ShareIcon="@(_justCopied ? "check" : "share")"
@@ -526,6 +529,18 @@ else
             var refs = Profile.GalleryRefs;
             var chosen = Profile.DefaultGalleryRef is { } d && refs.Contains(d) ? d : refs.FirstOrDefault();
             return chosen is null ? null : $"/media/{chosen}";
+        }
+    }
+
+    // The pager (D13-P1, D19-S5): the main photo first, then the rest of the gallery in its own order.
+    private IReadOnlyList<string> HeroPhotos
+    {
+        get
+        {
+            if (Profile is null) return [];
+            var refs = Profile.GalleryRefs;
+            var main = Profile.DefaultGalleryRef is { } d && refs.Contains(d) ? d : refs.FirstOrDefault();
+            return main is null ? [] : [$"/media/{main}", .. refs.Where(r => r != main).Select(r => $"/media/{r}")];
         }
     }
 
