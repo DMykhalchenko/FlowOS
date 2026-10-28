@@ -311,17 +311,23 @@ public sealed class FeedPageClientsTests : FlowOSTestContext
 
     // #8286 step 6a — the narrowing of the table (D27-S7): each option names how many of the WHOLE roster it holds, and the rows follow the pick.
     [Fact]
-    public void TheNoAccountFilter_CountsTheRoster_AndNarrowsTheRowsToThosePeople()
+    public async Task TheNoAccountFilter_CountsTheRoster_AndNarrowsTheRowsToThosePeople()
     {
         var guest = Client("Ірина", "Мельник");
         var member = Client("Анна", "Шевчук") with { LinkedActorId = Guid.NewGuid() };
         var cut = RenderFeed([Item(guest), Item(member)]);
         cut.WaitForAssertion(() => Assert.Equal(2, cut.FindAll(".ct-row").Count));
 
-        cut.Find(".ff-row .ff-pill[data-category=clientflags]").Click();
-        var option = cut.FindAll(".ff-pop .ff-option, .ff-pop .ff-chip").Single(o => o.TextContent.Contains("No account"));
-        Assert.Contains("· 1", option.TextContent);
-        option.Click();
+        // `cut` is the CascadingValue wrapper: a render of the child FeedPage does not refresh the wrapper's DOM snapshot, so a click found through it can land on a handler the renderer has
+        // already replaced (UnknownEventHandlerId, seen on CI as a 45 s failure — #8754). Each find-and-click is ONE dispatch on the child's own tree.
+        var page = cut.FindComponent<FeedPage>();
+        await page.InvokeAsync(() => page.Find(".ff-row .ff-pill[data-category=clientflags]").Click());
+        await page.InvokeAsync(() =>
+        {
+            var option = page.FindAll(".ff-pop .ff-option, .ff-pop .ff-chip").Single(o => o.TextContent.Contains("No account"));
+            Assert.Contains("· 1", option.TextContent);
+            option.Click();
+        });
 
         cut.WaitForAssertion(() => Assert.Single(cut.FindAll(".ct-row")));
         Assert.Contains("Ірина", cut.Find(".ct-row").TextContent);
