@@ -85,7 +85,7 @@ else
                      TabsLabel="@Localizer["PractitionerPublic.HeroSectionsAria"]"
                      Tabs="DeskTabs"
                      BookTitle="@(NextSession is null ? null : Localizer["PractitionerPublic.HeroBook"].Value)"
-                     BookHref="@NextSession?.BookingHref"
+                     BookHref="@NextSession?.BookingHrefOver(Slug)"
                      BookWhen="@HeroBookWhen"
                      ShowFavorite="@(_canFollow || _guestCanFollow)"
                      FavoriteLabel="@(_isFollowing ? Localizer["PractitionerPublic.HeroFavorited"] : Localizer["PractitionerPublic.HeroFavorite"])"
@@ -130,7 +130,7 @@ else
                 </ul>
                 break;
             default:
-                <PractitionerDeskSchedule Sessions="_sessions" Note="@DeskTrialNote" />
+                <PractitionerDeskSchedule Sessions="_sessions" ProfileSlug="@Slug" Note="@DeskTrialNote" />
                 break;
         }
     </PublicDeskFrame>
@@ -145,6 +145,14 @@ else
                          PersonPhotoSrc="@(_avatarRef is null ? null : $"/media/{_avatarRef}")"
                          ReturnUrl="@FollowReturnPath"
                          OnClose="@(() => _signInOpen = false)" />
+    }
+
+    @* #7319 3b-2 (board SpaceBookSignedIn / SpaceBook, D52-S3): a studio class books in the sheet over this page — the
+       booking page itself, embedded, with the scrim leading back here. The payment, the confirmation and the return from
+       the provider stay on `/s/{studio}/book/{id}`. An address naming a class this person does not teach shows no sheet. *@
+    @if (BookSession is { TenantSlug: { } bookStudio })
+    {
+        <BookingPage Slug="@bookStudio" SlotId="@BookSession.SlotId" ReturnHref="@($"/p/{Uri.EscapeDataString(Slug)}")" />
     }
 
     <div class="pub-shell" data-track-event="@(_interactive ? "view_storefront" : null)">
@@ -169,7 +177,7 @@ else
                     Eyebrow="HeroEyebrow"
                     Meta="@HeroMeta"
                     Followers="@HeroFollowers"
-                    BookHref="@NextSession?.BookingHref"
+                    BookHref="@NextSession?.BookingHrefOver(Slug)"
                     BookTitle="@Localizer["PractitionerPublic.HeroBook"]"
                     BookWhen="@HeroBookWhen"
                     ShowFavorite="@(_canFollow || _guestCanFollow)"
@@ -258,7 +266,7 @@ else
                     @foreach (var session in VisibleSessions)
                     {
                         <li>
-                            <a class="pub-session-row" href="@session.BookingHref">
+                            <a class="pub-session-row" href="@session.BookingHrefOver(Slug)">
                                 @* #6756 — title and studio each start their own line on the left; when and how much
                                    stack on the right (spec → Session row #6756). *@
                                 <span class="pub-session-info">
@@ -676,6 +684,12 @@ else
 
     // #7319 3a-2 — the address every sign-in way of the sheet returns to; `follow=1` is what finishes the follow afterwards.
     [SupplyParameterFromQuery(Name = "follow")] public string? Follow { get; set; }
+
+    // #7319 3b-2 — the class whose booking sheet stands over the page.
+    [SupplyParameterFromQuery(Name = "book")] public Guid? Book { get; set; }
+
+    private FlowOS.Web.Scheduling.PublicPractitionerSessionDto? BookSession =>
+        Book is { } slotId ? _sessions.FirstOrDefault(s => s.SlotId == slotId) : null;
 
     // «Про мене» holds the practitioner's own words and where they teach; the pages they publish stand beside them.
     private bool HasAboutTab => Profile is not null && (!string.IsNullOrWhiteSpace(Profile.Bio) || _studios.Count > 0 || _pages.Count > 0);

@@ -1087,7 +1087,7 @@ public sealed class BookingPageTests : FlowOSTestContext
         bool providerConnected = true, Exception? tenantStatusThrows = null,
         IPaymentProviderConnectionsClient? paymentsClient = null,
         bool individualSession = false, bool membershipCoversIndividual = false,
-        bool bookingOpen = true)
+        bool bookingOpen = true, string? returnHref = null)
     {
         Services.AddSingleton<IPublicScheduleClient>(new FakePublicScheduleClient());
         Services.AddScoped<IEventDetailClient>(_ => new NoResumeEventDetailClient());
@@ -1197,7 +1197,8 @@ public sealed class BookingPageTests : FlowOSTestContext
             .Add(p => p.Value, Task.FromResult(new AuthenticationState(StudentUser())))
             .AddChildContent<BookingPage>(cps => cps
                 .Add(p => p.Slug, "demo-studio")
-                .Add(p => p.SlotId, SlotId)));
+                .Add(p => p.SlotId, SlotId)
+                .Add(p => p.ReturnHref, returnHref)));
 
         cut.WaitForAssertion(() => Assert.Contains("bk-confirm-btn", cut.Markup));
         return cut.FindComponent<BookingPage>();
@@ -1356,6 +1357,29 @@ public sealed class BookingPageTests : FlowOSTestContext
         Assert.Empty(cut.FindAll("input"));
         Assert.Equal("/s/demo-studio/classes", cut.Find(".bk-sheet-scrim").GetAttribute("href"));
         Assert.Contains("Hatha Yoga", cut.Find(".bk-sheet-title").TextContent, StringComparison.Ordinal);
+    }
+
+    // #7319 3b-2 — embedded over `/p`, the scrim leads back to that page and the page above keeps the head.
+    [Fact]
+    public void EmbeddedOverAPage_TheScrimLeadsBackThere_AndTheSheetKeepsNoHeadOfItsOwn()
+    {
+        var cut = RenderReady(trialPolicy: null, returnHref: "/p/ada");
+
+        Assert.Equal("/p/ada", cut.Find(".bk-sheet-scrim").GetAttribute("href"));
+        Assert.NotEmpty(cut.FindAll(".bk-sheet"));
+    }
+
+    // #7319 3b-2 — the seat made over `/p` is confirmed on the booking page's own address, carrying the booking.
+    [Fact]
+    public void EmbeddedOverAPage_AfterTheBooking_ContinuesOnTheBookingPagesOwnAddress()
+    {
+        JSInterop.Mode = Bunit.JSRuntimeMode.Loose;
+        var cut = RenderReady(trialPolicy: null, returnHref: "/p/ada");
+        cut.FindAll(".bk-pay-way:not(.bk-pay-way--muted)")[1].Click();   // «На місці»: no checkout to open
+        cut.Find(".bk-confirm-btn").Click();
+
+        var nav = Services.GetRequiredService<NavigationManager>();
+        cut.WaitForAssertion(() => Assert.StartsWith($"http://localhost/s/demo-studio/book/{SlotId}?booked=", nav.Uri, StringComparison.Ordinal));
     }
 
     [Fact]

@@ -717,3 +717,9 @@
 .bk-pay-way--muted { min-height: 62px; color: var(--sumi-3); cursor: default; }
 
 .bk-pay-way--muted .bk-pay-way-dot { border-style: dashed; }
+
+/* #7319 3b-2 — over `/p/{slug}` the page beneath IS the scene: the scrim only dims and blurs it, with no photo or studio name of its own. */
+.bk-sheet-scrim--over { background: transparent; }
+
+/* #7319 3b-2 — a guest's confirmation has no address of its own to continue on (no cookie, no account), so over `/p` it covers the page as a sheet-coloured page. */
+.bk-over-page { position: fixed; inset: 0; z-index: 60; overflow-y: auto; background: var(--sheet-grad); }
