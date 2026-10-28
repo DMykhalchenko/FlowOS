@@ -42,7 +42,7 @@ public sealed class MovedClassActionItemTests : IDisposable
     {
         var slot = ScheduleSlot.Create(
             tenant, "Yoga", new TimeRange(Start, Start.AddHours(1)), 8, "Hatha", null,
-            ownedBy: tenant is null ? SlotOwner.Practitioner(owner ?? PlatformActorId.New()) : null);
+            ownedBy: tenant is null ? SlotOwner.Practitioner(owner ?? PlatformActorId.New()) : null, location: tenant is null ? "вул. Хрещатик 1" : null);
         slot.OpenBooking();
         if (moved)
         {

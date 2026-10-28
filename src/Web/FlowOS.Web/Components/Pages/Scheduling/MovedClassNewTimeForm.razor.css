@@ -1,3 +1,4 @@
+/* SPDX-License-Identifier: Apache-2.0 */
 /* #7347 (boards EditWhenMoved, EditWhenMovedBusy) — the step «Коли» of the edit form for a class moved after an alarm: the heading, the step, and the reason a key is disabled. */
 .mcn-form {
     display: flex;
@@ -17,7 +18,7 @@
 
 .mcn-title {
     margin: 0;
-    font-family: var(--serif);
+    font-family: var(--display);
     font-size: 24px;
     font-weight: 600;
 }
