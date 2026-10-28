@@ -68,7 +68,7 @@ span.au-fact { color: var(--sumi-2); }
 .au-sk i:last-child { width: 85%; }
 
 /* ≥ tablet the four filters share one line; under 640px they stack. */
-@media (min-width: 720px) {
+@media (min-width: 768px) {
     .au-filters { grid-template-columns: 1.3fr 1fr 1fr 1fr; gap: 0 16px; align-items: end; }
     .au-go { grid-column: 1 / -1; }
 }

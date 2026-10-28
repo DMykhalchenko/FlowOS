@@ -190,7 +190,7 @@
     line-height: 1.45;
 }
 
-@media (min-width: 900px) {
+@media (min-width: 1024px) {
     .pr {
         padding: 40px 56px 80px;
     }

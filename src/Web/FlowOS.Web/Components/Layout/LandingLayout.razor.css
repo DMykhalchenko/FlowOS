@@ -171,7 +171,7 @@
     .lp-nav-inner ::deep .lp-nav-back { margin: 0 -4px 0 -8px; }
 }
 
-@media (min-width: 900px) {
+@media (min-width: 1024px) {
     .lp-nav-inner { min-height: 76px; padding: 0 56px; gap: 30px; }
     .lp-nav-inner ::deep .lp-nav-back { margin: 0 -18px 0 -14px; }
     .lp-nav-links { display: flex; }

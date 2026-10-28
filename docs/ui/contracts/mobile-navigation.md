@@ -30,7 +30,7 @@ variant), **bottom navigation** (4 items + "More" hides half the destinations).
 
 | Width | Layout |
 |---|---|
-| ≥ 760px (desktop/tablet) | Current full sidebar: 248px labelled vertical nav (`grid-template-columns: 248px minmax(0,1fr)`). Unchanged. |
+| ≥ 768px (desktop/tablet) | Current full sidebar: 248px labelled vertical nav (`grid-template-columns: 248px minmax(0,1fr)`). Unchanged. |
 | < 760px (mobile) | Two-layer: fixed icon **rail** + overlay **drawer**. The main content fills the remaining width (`minmax(0, 1fr)` — see #642). No page-level horizontal scroll. |
 
 ## Rail (mobile, always visible)
