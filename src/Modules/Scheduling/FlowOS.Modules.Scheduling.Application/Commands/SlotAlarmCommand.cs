@@ -66,15 +66,13 @@ public sealed class EnterSlotAlarmHandler
         return ScheduleSlotDto.From(slot);
     }
 
-    // A studio that declared no shelter keeps the pause (null); a class with no studio runs by the default rule (owner 2026-10-28).
+    // A space that set no rule of its own — a studio that declared no shelter, and a class with no studio — runs by the default rule (owner 2026-10-28).
     private async Task<ShelterRule?> RuleAsync(TenantId? tenantId, CancellationToken cancellationToken)
     {
         if (_rules is null)
             return null;
 
-        return tenantId is { } tenant
-            ? await _rules.FindAsync(tenant, cancellationToken).ConfigureAwait(false)
-            : _rules.DefaultForStudioLessClass;
+        return (tenantId is { } tenant ? await _rules.FindAsync(tenant, cancellationToken).ConfigureAwait(false) : null) ?? _rules.DefaultRule;
     }
 }
 

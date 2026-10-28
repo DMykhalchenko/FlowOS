@@ -22,5 +22,6 @@ public enum OccurrenceStatus
     Open = 0,
     Sealed = 1,
     Closing = 2,
-    Abandoned = 3
+    Abandoned = 3,
+    Moved = 4
 }

@@ -59,3 +59,30 @@ public sealed class ReleaseOccurrenceOnClassAlarmEndedHandler : IOutboxEventHand
 
     private sealed record GuidValue(Guid Value);
 }
+
+// #7347 / DEC-385 — Scheduling raises ClassMovedPending when a class is moved after an alarm; Attendance closes the act held at the old time with the outcome
+// Moved. Idempotent and quiet when the class has no occurrence, or only the new time's.
+public sealed class MarkOccurrenceMovedOnClassMovedPendingHandler : IOutboxEventHandler
+{
+    private readonly MarkOccurrenceMovedHandler _moved;
+
+    public MarkOccurrenceMovedOnClassMovedPendingHandler(MarkOccurrenceMovedHandler moved) => _moved = moved;
+
+    public string EventType => typeof(FlowOS.Modules.Scheduling.Domain.Events.ClassMovedPending).FullName!;
+
+    public async Task HandleAsync(OutboxMessage message, CancellationToken cancellationToken)
+    {
+        var payload = JsonSerializer.Deserialize<MovedPayload>(message.Payload);
+        if (payload?.SlotId is null)
+            throw new InvalidOperationException("outbox.class_moved_pending_unreadable");
+
+        await _moved.HandleAsync(
+                new MarkOccurrenceMovedCommand(payload.TenantId is { } t ? new TenantId(t.Value) : null, new SlotId(payload.SlotId.Value), payload.MovedAtUtc),
+                cancellationToken)
+            .ConfigureAwait(false);
+    }
+
+    private sealed record MovedPayload(GuidValue? TenantId, GuidValue? SlotId, DateTimeOffset MovedAtUtc);
+
+    private sealed record GuidValue(Guid Value);
+}

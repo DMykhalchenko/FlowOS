@@ -64,6 +64,7 @@ public static class AttendanceInfrastructureExtensions
         services.AddScoped<SealActOccurrenceHandler>();
         services.AddScoped<TimeoutSealActOccurrenceHandler>();
         services.AddScoped<HoldOccurrenceForAlarmHandler>();
+        services.AddScoped<MarkOccurrenceMovedHandler>();
         services.AddScoped<ReleaseOccurrenceFromAlarmHandler>();
         services.AddScoped<SettleTrustLedgerEdgesHandler>();
         services.AddScoped<MarkLedgerEdgesComposedHandler>();

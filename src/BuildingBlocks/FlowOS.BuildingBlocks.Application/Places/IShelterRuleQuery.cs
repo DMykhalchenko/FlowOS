@@ -18,9 +18,9 @@ public sealed record ShelterRule(ShelterRuleOutcome Outcome, int? TransferAfterM
 
 public interface IShelterRuleQuery
 {
-    // The rule of this STUDIO's place, or null when it declared no shelter (the caller then falls back to the default rule of a class with no studio).
+    // The rule of this STUDIO's place, or null when it declared no shelter (the caller then runs by DefaultRule).
     Task<ShelterRule?> FindAsync(TenantId tenant, CancellationToken cancellationToken);
 
-    // The rule an in-person class with no studio runs by: «Пауза й укриття», 45 minutes (owner 2026-10-28).
-    ShelterRule DefaultForStudioLessClass { get; }
+    // The rule of everyone who set none of their own — a studio that declared no shelter, and a class with no studio: «Пауза й укриття», 45 minutes (owner 2026-10-28).
+    ShelterRule DefaultRule { get; }
 }

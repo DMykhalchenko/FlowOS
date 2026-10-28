@@ -57,6 +57,6 @@ public sealed class ShelterRuleQueryTests
     {
         var query = new ShelterRuleQuery(Substitute.For<IPlaceCharacteristicsRepository>());
 
-        Assert.Equal(new ShelterRule(ShelterRuleOutcome.PauseAndShelter, 45), query.DefaultForStudioLessClass);
+        Assert.Equal(new ShelterRule(ShelterRuleOutcome.PauseAndShelter, 45), query.DefaultRule);
     }
 }

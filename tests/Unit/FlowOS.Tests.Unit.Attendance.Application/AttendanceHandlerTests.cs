@@ -60,11 +60,11 @@ internal sealed class FakeActOccurrenceRepository : IActOccurrenceRepository
     public Task<ActOccurrence?> FindAsync(ActOccurrenceId id, TenantId? tenantId, CancellationToken ct)
         => Task.FromResult(_store.FirstOrDefault(o => o.Id == id && o.TenantIdOrNull == tenantId));
     public Task<ActOccurrence?> FindBySlotAsync(SlotId slotId, TenantId? tenantId, CancellationToken ct)
-        => Task.FromResult(_store.FirstOrDefault(o => o.SlotId == slotId && o.TenantIdOrNull == tenantId));
+        => Task.FromResult(_store.FirstOrDefault(o => o.SlotId == slotId && o.TenantIdOrNull == tenantId && o.Status != OccurrenceStatus.Moved));
     public Task<IReadOnlyDictionary<Guid, OccurrenceStatus>> FindStatusesBySlotIdsAsync(
         IReadOnlyCollection<SlotId> slotIds, TenantId tenantId, CancellationToken ct)
         => Task.FromResult<IReadOnlyDictionary<Guid, OccurrenceStatus>>(_store
-            .Where(o => o.TenantId == tenantId && slotIds.Contains(o.SlotId))
+            .Where(o => o.TenantId == tenantId && slotIds.Contains(o.SlotId) && o.Status != OccurrenceStatus.Moved)
             .ToDictionary(o => o.SlotId.Value, o => o.Status));
     public Task<ActOccurrence?> FindByPartAsync(ParticipantPartId partId, TenantId tenantId, CancellationToken ct)
         => Task.FromResult(_store.FirstOrDefault(o => o.TenantId == tenantId && o.Parts.Any(p => p.Id == partId)));
@@ -170,7 +170,7 @@ internal sealed class FakeActOccurrenceRepository : IActOccurrenceRepository
             RivalCommitsBeforeInsert = null;
             _store.Add(rival());
         }
-        if (_store.Any(o => o.SlotId == occurrence.SlotId && o.TenantIdOrNull == occurrence.TenantIdOrNull))
+        if (_store.Any(o => o.SlotId == occurrence.SlotId && o.TenantIdOrNull == occurrence.TenantIdOrNull && o.Status != OccurrenceStatus.Moved))
             return Task.FromResult(false);
         _store.Add(occurrence);
         return Task.FromResult(true);
