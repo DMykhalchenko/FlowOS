@@ -30,4 +30,9 @@ public enum ActionItemType
     // time. Opened by ClassMovedPending, closed by the new time (ClassNewTimeChosen) or by the class being cancelled. No deadline: nothing lapses, the
     // class waits. Addressed to the space, or — for a class with no studio — to the practitioner who owns it.
     MovedClass,
+
+    // «Додайте адресу заняття» (INV-SCH-020, #8950): an in-person class with no studio was made before the rule and has no place, and its owner has to give it one.
+    // Opened by the clock for such a class (not by an event: it exists already), closed by ClassPlaceSet or by the class being cancelled. No deadline. Addressed to
+    // the practitioner who owns it — a class with no studio has no space.
+    ClassPlace,
 }

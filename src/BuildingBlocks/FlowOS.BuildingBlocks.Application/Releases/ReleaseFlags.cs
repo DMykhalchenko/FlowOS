@@ -187,5 +187,15 @@ public static class ReleaseFlags
         purpose: "A booking of a practitioner's class in a studio's hall belongs to the student's actor under the hall's tenant (#7480, DEC-276). Dark until every "
             + "call point routes by the slot's owner and the flow is verified on staging; then the old per-call-point tenant condition goes with the flag.");
 
-    public static readonly IReadOnlyList<ReleaseFlag> All = [ReleaseNotifications, BookingEmbedWidget, SchedulingEventWizard, SchedulingEventWizardSelf, AttendanceStudioLessOccurrence, SpacesPremisesWizard, LeasingFindHall, FeedClassRow, NotificationsClassTermsChanged, CalendarPhoneBoards, CalendarFollowerDetail, ShellDesktopRail, ShellMenuBoard, CalendarMyRequests, ConversionOwnerRequest, BookingRouteByOwner];
+    /// <summary>«Додайте адресу заняття» (INV-SCH-020, #8950): the item that asks a practitioner for the place of an in-person class with no studio made before the
+    /// rule. The clock opens it (layer 3); its row in «Потребує дії» and the wizard's «Де» step that takes the place are layer 4, by the boards. It merges dark so
+    /// the feed never draws an item that the board has not yet given a row.</summary>
+    public static readonly ReleaseFlag SchedulingClassPlaceItem = new(
+        name: "Release.Scheduling.ClassPlaceItem",
+        owner: "DMykhalchenko",
+        removalDeadline: new DateOnly(2027, 1, 31),
+        purpose: "The item «Додайте адресу заняття» for a class with no studio and no place (#8950, INV-SCH-020). Dark until its row and the place field are built "
+            + "by the boards (layer 4) and verified on staging; then the flag goes.");
+
+    public static readonly IReadOnlyList<ReleaseFlag> All = [ReleaseNotifications, BookingEmbedWidget, SchedulingEventWizard, SchedulingEventWizardSelf, SchedulingClassPlaceItem, AttendanceStudioLessOccurrence, SpacesPremisesWizard, LeasingFindHall, FeedClassRow, NotificationsClassTermsChanged, CalendarPhoneBoards, CalendarFollowerDetail, ShellDesktopRail, ShellMenuBoard, CalendarMyRequests, ConversionOwnerRequest, BookingRouteByOwner];
 }
