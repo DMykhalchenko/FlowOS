@@ -545,3 +545,5 @@ Tally over the 25 rows: 16 delete (the eyebrow row covers three keys), 2 retitle
 - `workspace/spec.md` quotes an upcoming-widget empty line that resx no longer has.
 
 **One reset control (#8765).** The summary line's «Скинути», the period line's «Усе» and every narrowed-empty action are [`ResetLink`](../../../components/ResetLink/spec.md) — the board's underlined 13/600 take-ink, not a per-state button.
+
+**The «Викладачі» facet shows people only (#8239, owner 2026-10-28; board `ActualPractitioners`).** A teacher is a person row with the nearest class as one line («сьогодні, 19:00 · Вечірня віньяса») or «Поки без занять»; no class rows, no seat meters, no clock on the card. This reverses #2696, which drew a teacher with an upcoming class as that class. Order (soonest class first, the unscheduled after) and the period picker (#6198) are unchanged. Card rules: `docs/ui/components/FlowCard/spec.md` → *A person's card*.
