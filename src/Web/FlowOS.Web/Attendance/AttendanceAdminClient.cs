@@ -192,7 +192,8 @@ public sealed class AttendanceAdminClient : IAttendanceAdminClient
                     tenant, new SlotId(slotId), hostSubject, detail.EndUtc, detail.Discipline, expectedTeacher, expectedStudents,
                     Conductor: conductor is { } c ? TrustSubjectRef.From(new PlatformActorId(c)) : null,
                     HostPresent: openerIsHost,
-                    OnlineJoins: onlineJoins),
+                    OnlineJoins: onlineJoins,
+                    PracticedDisciplines: detail.PartDisciplines),
                 cancellationToken).ConfigureAwait(false);
 
             return OpenOccurrenceResult.Opened(result.OccurrenceId);
