@@ -510,6 +510,14 @@ builder.Services.AddSingleton<
 builder.Services.AddScoped<FlowOS.Web.Attendance.ITenantHostResolver, FlowOS.Web.Attendance.IdentityTenantHostResolver>();
 builder.Services.AddScoped<FlowOS.Web.Attendance.ITenantHostLister, FlowOS.Web.Attendance.IdentityTenantHostResolver>();
 builder.Services.AddScoped<FlowOS.Web.Attendance.ClassLifecycleSweeper>();
+// #7347 — moves a class whose alarm outlasted the space's threshold. Behind AlarmTransferOptions.Enabled (default OFF): nothing raises an alarm until #7348.
+builder.Services.Configure<FlowOS.Web.Scheduling.AlarmTransferOptions>(
+    builder.Configuration.GetSection(FlowOS.Web.Scheduling.AlarmTransferOptions.SectionName));
+builder.Services.AddScoped<FlowOS.Web.Scheduling.AlarmTransferSweeper>();
+builder.Services.AddHeartbeatWorker<FlowOS.Web.Scheduling.AlarmTransferService>(
+    "scheduling-alarm-transfer",
+    sp => sp.GetRequiredService<IOptions<FlowOS.Web.Scheduling.AlarmTransferOptions>>().Value.PollInterval);
+
 // The interval is resolved from options, not from a literal here: ClassLifecycleOptions.PollInterval is
 // configurable, and a staleness threshold derived from the default would be wrong wherever it is overridden.
 builder.Services.AddHeartbeatWorker<FlowOS.Web.Attendance.ClassLifecycleService>(

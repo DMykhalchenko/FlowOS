@@ -1468,7 +1468,8 @@ public sealed class ScheduleSlot : IHasDomainEvents, INullableTenantOwned
     {
         ArgumentException.ThrowIfNullOrWhiteSpace(reasonCode);
 
-        if (TimeRange is { } range && nowUtc >= range.StartUtc)
+        // A moved class has no time to have started: the time it had is the one it was moved from (DEC-385), so the host may still cancel it.
+        if (Status != ScheduleSlotStatus.MovedPending && TimeRange is { } range && nowUtc >= range.StartUtc)
         {
             throw new InvalidOperationException("schedule.slot_already_started");
         }
@@ -1492,7 +1493,7 @@ public sealed class ScheduleSlot : IHasDomainEvents, INullableTenantOwned
     {
 
         // Read BEFORE the overwrite — see ClassCancelled.WasBookingOpen for why it is on the event.
-        var wasBookingOpen = Status is ScheduleSlotStatus.BookingOpen or ScheduleSlotStatus.Paused or ScheduleSlotStatus.Alarm;
+        var wasBookingOpen = Status is ScheduleSlotStatus.BookingOpen or ScheduleSlotStatus.Paused or ScheduleSlotStatus.Alarm or ScheduleSlotStatus.MovedPending;
         var alarmSince = AlarmSinceUtc;
         Status = ScheduleSlotStatus.Cancelled;
         ResumeAtUtc = null;
@@ -1580,6 +1581,47 @@ public sealed class ScheduleSlot : IHasDomainEvents, INullableTenantOwned
         AlarmSinceUtc = null;
         Touch(nowUtc);
         AddDomainEvent(new ClassAlarmEnded(TenantId, Id, nowUtc, since));
+    }
+
+    // #7347 / DEC-385 item 6 — an alarm that outlasted the space's threshold moves the class: it leaves Alarm for MovedPending, keeping its bookings, its payment and
+    // its hall, and waits for the host to choose the new time. The time it had is remembered as OriginalStart (D13-R5), so the booked are told what it was.
+    public void MoveFromAlarm(DateTimeOffset nowUtc)
+    {
+        if (Status != ScheduleSlotStatus.Alarm || AlarmSinceUtc is not { } since)
+            throw new InvalidOperationException("schedule.slot_not_in_alarm");
+
+        var was = TimeRange?.StartUtc ?? nowUtc;
+        OriginalStart ??= was;
+        Status = ScheduleSlotStatus.MovedPending;
+        ResumeAtUtc = null;
+        AlarmSinceUtc = null;
+        Touch(nowUtc);
+        AddDomainEvent(new ClassAlarmEnded(TenantId, Id, nowUtc, since));
+        AddDomainEvent(new ClassMovedPending(TenantId, Id, nowUtc, was));
+    }
+
+    // The host's choice of a new time for a moved class: the class is open for booking again, at the same length (a change of length would break the sum of its
+    // parts, as in UpdateTimeRange), and ScheduleUpdated tells the calendar the way any other move does.
+    public void ChooseNewTime(TimeRange timeRange, DateTimeOffset nowUtc, string? location = null)
+    {
+        if (Status != ScheduleSlotStatus.MovedPending)
+            throw new InvalidOperationException("schedule.slot_not_moved_pending");
+
+        if (!timeRange.IsValid())
+            throw new InvalidOperationException("schedule.slot_invalid_time_range");
+
+        if (timeRange.StartUtc <= nowUtc)
+            throw new InvalidOperationException("schedule.new_time_in_past");
+
+        if (TimeRange is { } kept && timeRange.EndUtc - timeRange.StartUtc != kept.EndUtc - kept.StartUtc)
+            throw new InvalidOperationException("schedule.moved_class_length_changed");
+
+        TimeRange = timeRange;
+        Status = ScheduleSlotStatus.BookingOpen;
+        Touch(nowUtc);
+        AddDomainEvent(new ScheduleUpdated(
+            TenantId, Id, nowUtc, Title, timeRange.StartUtc, timeRange.EndUtc, ResolveLocation(location), Owner, Format,
+            OriginalStart, EffectiveParts));
     }
 
     private void EnsureNotCancelled()

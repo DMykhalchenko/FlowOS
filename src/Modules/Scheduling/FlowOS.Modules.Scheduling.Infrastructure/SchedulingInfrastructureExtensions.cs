@@ -28,6 +28,8 @@ public static class SchedulingInfrastructureExtensions
             .ConfigureWarnings(w => w.Ignore(RelationalEventId.PendingModelChangesWarning)));
 
         services.AddScoped<IScheduleSlotRepository, ScheduleSlotRepository>();
+        // #7347 — the alarm sweep reads the classes in an alarm across tenants; the same scoped repository answers both.
+        services.AddScoped<IAlarmedSlotReader>(sp => (ScheduleSlotRepository)sp.GetRequiredService<IScheduleSlotRepository>());
         services.AddScoped<ISlotHostingRequestRepository, SlotHostingRequestRepository>();
         services.AddScoped<IScheduleSlotTitleLookup, ScheduleSlotTitleLookup>();
         services.AddScoped<ISlotHostingRequestTitleLookup, SlotHostingRequestTitleLookup>();
@@ -58,6 +60,8 @@ public static class SchedulingInfrastructureExtensions
         services.AddScoped<CancelSlotHandler>();
         services.AddScoped<PauseSlotHandler>();
         services.AddScoped<EnterSlotAlarmHandler>();
+        services.AddScoped<MoveAlarmedSlotHandler>();
+        services.AddScoped<ChooseNewTimeHandler>();
         services.AddScoped<EndSlotAlarmHandler>();
         services.AddScoped<ResumeSlotHandler>();
         services.AddScoped<UpdateScheduleSlotHandler>();

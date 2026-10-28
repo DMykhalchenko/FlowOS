@@ -195,4 +195,78 @@ public sealed class SlotAlarmHandlerTests
 
         Assert.Equal("schedule.slot_not_in_alarm", Assert.Throws<InvalidOperationException>(() => slot.CancelFromAlarm("alarm", Midway)).Message);
     }
+
+    private static async Task<(FakeScheduleSlotRepository Repo, ScheduleSlot Slot)> MovedClassAsync()
+    {
+        var (repo, slot) = await OpenClassAsync();
+        await HandlerFor(repo, new ShelterRule(ShelterRuleOutcome.PauseAndShelter, 45))
+            .HandleAsync(new EnterSlotAlarmCommand(Studio, slot.Id), CancellationToken.None);
+        await new MoveAlarmedSlotHandler(repo, new FixedClock(Midway.AddMinutes(50)))
+            .HandleAsync(new MoveAlarmedSlotCommand(Studio, slot.Id), CancellationToken.None);
+        return (repo, slot);
+    }
+
+    [Fact]
+    public async Task AnAlarmedClass_IsMoved_KeepingItsTime_AsTheOriginalStart_AndEndingTheAlarm()
+    {
+        var (_, slot) = await MovedClassAsync();
+
+        Assert.Equal(ScheduleSlotStatus.MovedPending, slot.Status);
+        Assert.Null(slot.AlarmSinceUtc);
+        Assert.Equal(Now.AddHours(1), slot.OriginalStart);
+        Assert.Contains(slot.DomainEvents, e => e is FlowOS.Modules.Scheduling.Domain.Events.ClassAlarmEnded);
+        Assert.Contains(slot.DomainEvents, e => e is FlowOS.Modules.Scheduling.Domain.Events.ClassMovedPending);
+    }
+
+    [Fact]
+    public async Task OnlyAClassInAlarm_CanBeMoved()
+    {
+        var (repo, slot) = await OpenClassAsync();
+
+        var ex = await Assert.ThrowsAsync<InvalidOperationException>(() =>
+            new MoveAlarmedSlotHandler(repo, new FixedClock(Midway)).HandleAsync(new MoveAlarmedSlotCommand(Studio, slot.Id), CancellationToken.None));
+
+        Assert.Equal("schedule.slot_not_in_alarm", ex.Message);
+    }
+
+    [Fact]
+    public async Task ChoosingANewTime_OpensTheClassForBookingAgain_AtTheSameLength()
+    {
+        var (repo, slot) = await MovedClassAsync();
+        var later = Midway.AddDays(7);
+
+        var result = await new ChooseNewTimeHandler(repo, new FixedClock(Midway.AddHours(1)))
+            .HandleAsync(new ChooseNewTimeCommand(Studio, slot.Id, new TimeRange(later, later.AddHours(1))), CancellationToken.None);
+
+        Assert.Equal("BookingOpen", result.Status);
+        Assert.Equal(later, slot.TimeRange!.Value.StartUtc);
+        Assert.Contains(slot.DomainEvents, e => e is FlowOS.Modules.Scheduling.Domain.Events.ScheduleUpdated);
+    }
+
+    [Fact]
+    public async Task TheNewTime_MustBeAhead_AndKeepTheLength_AndTheClassMustBeMoved()
+    {
+        var (repo, slot) = await MovedClassAsync();
+        var handler = new ChooseNewTimeHandler(repo, new FixedClock(Midway.AddHours(1)));
+        var later = Midway.AddDays(7);
+
+        Assert.Equal("schedule.new_time_in_past", (await Assert.ThrowsAsync<InvalidOperationException>(() =>
+            handler.HandleAsync(new ChooseNewTimeCommand(Studio, slot.Id, new TimeRange(Midway, Midway.AddHours(1))), CancellationToken.None))).Message);
+        Assert.Equal("schedule.moved_class_length_changed", (await Assert.ThrowsAsync<InvalidOperationException>(() =>
+            handler.HandleAsync(new ChooseNewTimeCommand(Studio, slot.Id, new TimeRange(later, later.AddHours(2))), CancellationToken.None))).Message);
+
+        var (repo2, open) = await OpenClassAsync();
+        Assert.Equal("schedule.slot_not_moved_pending", (await Assert.ThrowsAsync<InvalidOperationException>(() =>
+            new ChooseNewTimeHandler(repo2, new FixedClock(Midway)).HandleAsync(new ChooseNewTimeCommand(Studio, open.Id, new TimeRange(later, later.AddHours(1))), CancellationToken.None))).Message);
+    }
+
+    [Fact]
+    public async Task AMovedClass_CanStillBeCancelled_ByTheHost()
+    {
+        var (_, slot) = await MovedClassAsync();
+
+        slot.Cancel("manual", Midway.AddHours(2));
+
+        Assert.Equal(ScheduleSlotStatus.Cancelled, slot.Status);
+    }
 }
