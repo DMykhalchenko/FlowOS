@@ -88,7 +88,7 @@ public sealed class BecomeTeacherSheetTests : FlowOSTestContext
         cut.WaitForAssertion(() => Assert.Contains("This address is already taken.", cut.Find(".bt-msg--err").TextContent));
         cut.InvokeAsync(() => cut.Find(".bt-suggest").Click());
 
-        Assert.Equal("olena-koval-kyiv", Hidden(cut, "slug"));
+        cut.WaitForAssertion(() => Assert.Equal("olena-koval-kyiv", Hidden(cut, "slug")));
     }
 
     [Fact]
