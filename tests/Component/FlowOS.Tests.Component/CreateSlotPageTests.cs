@@ -44,6 +44,7 @@ namespace FlowOS.Tests.Component;
 public sealed class CreateSlotPageTests : FlowOSTestContext
 {
     private readonly FakeScheduleAdminClient _scheduleClient = new();
+    private readonly RecordingSlotPlaceClient _placeClient = new();
     private readonly FakeBookingAdminClient _bookingClient = new();
     private readonly FakeCrmAdminClient _crmClient = new();
     private readonly FakePractitionerClient _practitionerClient = new();
@@ -56,6 +57,7 @@ public sealed class CreateSlotPageTests : FlowOSTestContext
         // FlowClientPicker → FlowEntityPicker → FlowDataGrid renders through Radzen.
         Services.AddRadzenComponents();
         Services.AddSingleton<IScheduleAdminClient>(_scheduleClient);
+        Services.AddSingleton<ISlotPlaceClient>(_placeClient);
         Services.AddSingleton<IBookingAdminClient>(_bookingClient);
         Services.AddSingleton<ICrmAdminClient>(_crmClient);
         Services.AddSingleton<IPractitionerClient>(_practitionerClient);
@@ -2258,6 +2260,66 @@ public sealed class CreateSlotPageTests : FlowOSTestContext
         Assert.False(_scheduleClient.SeriesDraftCalled);
     }
 
+    // INV-SCH-020 (#8950, layer 4) — a draft of the teacher's own off-site class used to save WITHOUT the address she typed under «Інше місце» (the draft command has
+    // no field for it), so opening it for booking later was refused with schedule.place_required. The address is now given to the draft right after it exists.
+    [Fact]
+    public async Task EventWizardSelf_DraftAtAnotherPlace_KeepsTheAddress()
+    {
+        var (cut, host, actor) = RenderWizardAs();
+        var model = SelfModel();
+        model.SetPlace(EventPlace.Elsewhere);
+        model.Address = "  Park Shevchenko, by the fountain ";
+
+        await cut.InvokeAsync(() => host.OnSaveDraft.InvokeAsync(model));
+
+        var call = Assert.Single(_placeClient.Calls);
+        Assert.Equal("Park Shevchenko, by the fountain", call.Location);
+        Assert.Equal(new PlatformActorId(actor), call.Actor);
+        Assert.Null(call.Geo);
+    }
+
+    [Fact]
+    public async Task EventWizardSelf_DraftOfASeriesAtAnotherPlace_GivesEveryOccurrenceTheAddress()
+    {
+        var (cut, host, _) = RenderWizardAs();
+        var model = SelfModel(repeat: EventRepeat.Weekly);
+        model.SetPlace(EventPlace.Elsewhere);
+        model.Address = "Park Shevchenko";
+
+        await cut.InvokeAsync(() => host.OnSaveDraft.InvokeAsync(model));
+
+        Assert.True(_scheduleClient.SeriesDraftCalled);
+        Assert.Single(_placeClient.Calls);
+        Assert.Equal("Park Shevchenko", _placeClient.Calls[0].Location);
+    }
+
+    [Fact]
+    public async Task EventWizardSelf_DraftWithNoAddressYet_IsStillSaved_AndSetsNoPlace()
+    {
+        var (cut, host, _) = RenderWizardAs();
+        var model = SelfModel();
+        model.SetPlace(EventPlace.Elsewhere);
+        model.Address = "   ";
+
+        await cut.InvokeAsync(() => host.OnSaveDraft.InvokeAsync(model));
+
+        Assert.True(_scheduleClient.DraftCalled);
+        Assert.Empty(_placeClient.Calls);
+    }
+
+    [Fact]
+    public async Task EventWizardSelf_DraftInARentedHall_SetsNoAddress()
+    {
+        var (cut, host, _) = RenderWizardAs();
+        var model = SelfModel();
+        model.SetPlace(EventPlace.InStudio);
+        model.SetRental(Guid.NewGuid(), Guid.NewGuid());
+
+        await cut.InvokeAsync(() => host.OnSaveDraft.InvokeAsync(model));
+
+        Assert.Empty(_placeClient.Calls);
+    }
+
     // #8529 — the draft used to be saved with discipline: null, so a class whose discipline was chosen in the wizard was opened later
     // from its sheet and refused with schedule.discipline_required. A draft keeps what was chosen; an empty field stays null (a draft may lack it).
     [Theory]
@@ -3481,6 +3543,18 @@ public sealed class CreateSlotPageTests : FlowOSTestContext
 
         public Task DeleteAsync(TenantId tenantId, Guid instructorId, CancellationToken cancellationToken)
             => throw new NotSupportedException();
+    }
+
+    private sealed class RecordingSlotPlaceClient : ISlotPlaceClient
+    {
+        public List<(ScheduleSlotId SlotId, PlatformActorId Actor, string? Location, FlowOS.BuildingBlocks.Domain.Geo.GeoCoordinates? Geo)> Calls { get; } = [];
+
+        public Task<ScheduleSlotDto> SetPlaceAsync(
+            ScheduleSlotId slotId, PlatformActorId requestingActorId, string? location, FlowOS.BuildingBlocks.Domain.Geo.GeoCoordinates? geoLocation, CancellationToken cancellationToken)
+        {
+            Calls.Add((slotId, requestingActorId, location, geoLocation));
+            return Task.FromResult<ScheduleSlotDto>(null!);
+        }
     }
 
     private sealed class FakeScheduleAdminClient : IScheduleAdminClient
