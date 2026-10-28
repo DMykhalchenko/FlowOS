@@ -551,3 +551,15 @@ details.fd-ns-welcomed > .fd-ns { margin-top: 4px; }
         color: var(--sumi-2);
     }
 }
+
+/* Boards TabletSplit / DeskActual (#7320): from 768 the list stays beside the panel and the row whose detail is open is tinted —
+   the ink at 7 %, radius 12, bled 12 px past the column so the text does not move (margin −12 / padding 12). The mark is
+   aria-current on the row wrapper (FeedPage.razor OpenMark). Light value as drawn; the dark theme follows the ink token. */
+@media (min-width: 768px) {
+    .fd-item[aria-current="true"] {
+        margin-inline: -12px;
+        padding-inline: 12px;
+        border-radius: 12px;
+        background: color-mix(in srgb, var(--sumi) 7%, transparent);
+    }
+}
