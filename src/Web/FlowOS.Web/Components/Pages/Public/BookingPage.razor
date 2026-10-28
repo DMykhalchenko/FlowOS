@@ -440,89 +440,133 @@ else if (_state == BookState.PayRedirect && _checkout is not null)
 }
 else
 {
-    <div class="bk-shell" data-track-event="@(_interactive ? "begin_booking" : null)">
-        <a class="bk-back-link" href="/s/@Slug/classes">@Localizer["Booking.BackToClasses"]</a>
+    @* #7319 3b-1 — SpaceBookSignedIn (D52-S11, D19-R3): a signed-in visitor books in the same sheet the guest does, without
+       the name, the phone, the account line or the consent line — the account already knows them. The ways come from
+       the studio's own terms (Карткою / На місці as the payment policy allows, Перше заняття when the trial applies,
+       Абонемент muted with its reason), and the button names its consequence. The payment itself still hands off to
+       the provider and the confirmation / return stay on this page. *@
+    <div class="bk-sheet-page" data-track-event="@(_interactive ? "begin_booking" : null)">
+        <a class="bk-sheet-scrim" href="/s/@Slug/classes" aria-label="@Localizer["Booking.BackToClasses"]">
+            @if (!string.IsNullOrWhiteSpace(Slot.ImageUrl))
+            {
+                <img class="bk-sheet-photo" src="@Slot.ImageUrl" alt="" decoding="async" />
+            }
+            <span class="bk-sheet-studio">@Slot.StudioName</span>
+        </a>
 
-        <div class="bk-slot-card">
-            @SlotCover
-            @SlotPeople
-            <div class="bk-slot-title">@Slot.Title</div>
-            @SlotFacts
-            @* #6888 — one line under the price: the route link at the left, the trial offer badge at the right.
-               #3269 — the badge: free-trial offer for an eligible newcomer — free-trial offer for an eligible newcomer; outlined badge, mirrors EventDetail (#3259).
-               #3767 — a Discounted-mode trial gets its own wording: "free trial" is false the moment the
-               policy is Discounted, and pairing that label with the correct (discounted) price below would
-               still read as a contradiction. *@
-            @SlotAux(_trial.TrialApplies)
-            @DescriptionBlock
-        </div>
+        <section class="bk-sheet" aria-labelledby="bk-sheet-title">
+            <div class="bk-sheet-grip" aria-hidden="true"></div>
+            <h1 class="bk-sheet-title" id="bk-sheet-title">@Slot.Title</h1>
+            @if (Slot.InstructorName is { } readyTeacher && !string.IsNullOrWhiteSpace(readyTeacher))
+            {
+                <p class="bk-sheet-sub bk-slot-teacher">@readyTeacher</p>
+            }
+            <div class="bk-sheet-when">
+                <span class="bk-sheet-time">@StudioTime.ToDisplay(Slot.StartUtc).ToString("HH:mm") – @StudioTime.ToDisplay(Slot.EndUtc).ToString("HH:mm")</span>
+                <span class="bk-sheet-date">@StudioTime.ToDisplay(Slot.StartUtc).ToString("ddd, d MMM", System.Globalization.CultureInfo.CurrentUICulture)</span>
+            </div>
 
-        @* #4022 — a usable membership settles the class before any pay-timing question is worth asking:
-           the price shown and the pay-method choice offered were both untrue for a member, and Confirm with
-           neither pay button pressed silently did nothing (CanConfirm required a choice from BookingPayFlow.Choice
-           that this viewer was never going to need). Stated plainly instead of just hiding the step, mirroring
-           the trial badge above. *@
-        @* #7408 — the free first class was unavailable after the OTP (DEC-240 item 3): the booking was NOT
-           made at full price, and this states why, above the price + Confirm below — the reconcile is
-           explicit, never a silent charge. Suppressed when a membership covers the class, so it never
-           contradicts the covers note below (code review #7408). *@
-        @if (PriceChanged && !_hasMembership)
-        {
-            <p class="bk-price-changed" role="status">@Localizer["Booking.PriceChangedNote"]</p>
-        }
-        @if (_hasMembership)
-        {
-            <p class="bk-membership-covers">@Localizer["Booking.MembershipCovers"]</p>
-        }
-        else if (_membershipNotCovering)
-        {
-            <p class="bk-membership-not-covering" role="note">@Localizer["Booking.MembershipNotCovering"]</p>
-        }
-        @* #2950/#5451 — payment-timing step. Off / no online provider both collapse to StudioOnly, but a
-           priced class still states its price here — the confirm screen is the commitment, and a card one
-           click earlier already showed this amount. Optional → the student also picks. Required → online
-           prepay only, no pay-at-studio option. A free class (IsPriced false) shows nothing, unchanged. *@
-        @if (ShowPayStep)
-        {
-            <div class="bk-pay-step">
-                @if (PayFlow == BookingPayFlow.Choice)
+            <div class="bk-guest-form">
+                @* #7408 — the free first class was unavailable after the OTP (DEC-240 item 3): the booking was NOT
+                   made at full price, and this states why, above the ways — the reconcile is explicit, never a
+                   silent charge. Suppressed when a membership covers the class, so it never contradicts the row. *@
+                @if (PriceChanged && !_hasMembership)
                 {
-                    <div class="bk-pay-options" role="radiogroup" aria-label="@Localizer["Booking.PayHow"]">
-                        <button type="button" role="radio" aria-checked="@(_payChoice == PayChoice.Online)"
-                                class="bk-pay-opt @(_payChoice == PayChoice.Online ? "is-selected" : "")"
-                                @onclick="@(() => _payChoice = PayChoice.Online)">@Localizer["Booking.PayOnline"]</button>
-                        <button type="button" role="radio" aria-checked="@(_payChoice == PayChoice.Studio)"
-                                class="bk-pay-opt @(_payChoice == PayChoice.Studio ? "is-selected" : "")"
-                                @onclick="@(() => _payChoice = PayChoice.Studio)">@Localizer["Booking.PayAtStudio"]</button>
+                    <p class="bk-price-changed" role="status">@Localizer["Booking.PriceChangedNote"]</p>
+                }
+                @* #3767 — a Discounted-mode trial is not «безкоштовно»: the badge says what the amount below is. *@
+                @if (_trial.TrialApplies && _trial.IsDiscounted && !_hasMembership)
+                {
+                    <p class="bk-price-changed"><span class="bk-trial-badge">@Localizer["Detail.DiscountedTrialBadge"]</span></p>
+                }
+
+                @if (ShowWays)
+                {
+                    @* #4022 — a usable membership settles the class before any pay-timing question is worth asking.
+                       #2950/#5451 — otherwise the studio's payment policy decides which of Карткою / На місці exist;
+                       a way that is the only one is shown chosen, so Confirm is never a silent pick (#5567). *@
+                    <div class="bk-sheet-label" id="bk-way-label">@Localizer["Booking.Way.Label"]</div>
+                    <div class="bk-pay-ways" role="radiogroup" aria-labelledby="bk-way-label">
+                        @if (_hasMembership)
+                        {
+                            <button type="button" role="radio" aria-checked="true" class="bk-pay-way is-selected">
+                                <span class="bk-pay-way-dot" aria-hidden="true"></span>
+                                <span class="bk-pay-way-name">@Localizer["Booking.Way.Membership"]</span>
+                                <span class="bk-pay-way-amount bk-pay-way-amount--free">@Localizer["Booking.Way.MembershipCovers"]</span>
+                            </button>
+                        }
+                        else if (FreeTrialApplies)
+                        {
+                            <button type="button" role="radio" aria-checked="true" class="bk-pay-way is-selected">
+                                <span class="bk-pay-way-dot" aria-hidden="true"></span>
+                                <span class="bk-pay-way-name">@Localizer["Booking.Way.FirstFree"]</span>
+                                <span class="bk-pay-way-amount bk-pay-way-amount--free">@Localizer["Booking.Way.FirstFreeAmount"]</span>
+                            </button>
+                        }
+                        else
+                        {
+                            @if (PayFlow is BookingPayFlow.Choice or BookingPayFlow.OnlineRequired)
+                            {
+                                var cardOn = PayFlow == BookingPayFlow.OnlineRequired || _payChoice == PayChoice.Online;
+                                <button type="button" role="radio" aria-checked="@(cardOn ? "true" : "false")"
+                                        class="bk-pay-way @(cardOn ? "is-selected" : "")"
+                                        @onclick="@(() => _payChoice = PayChoice.Online)">
+                                    <span class="bk-pay-way-dot" aria-hidden="true"></span>
+                                    <span class="bk-pay-way-text">
+                                        <span class="bk-pay-way-name">@Localizer["Booking.Way.Card"]</span>
+                                        @if (PayFlow == BookingPayFlow.OnlineRequired)
+                                        {
+                                            <span class="bk-pay-way-why">@Localizer["Booking.PrepayRequired"]</span>
+                                        }
+                                    </span>
+                                    <span class="bk-pay-way-amount">@PriceDisplay</span>
+                                </button>
+                            }
+                            @if (PayFlow is BookingPayFlow.Choice or BookingPayFlow.StudioOnly)
+                            {
+                                var onSiteOn = PayFlow == BookingPayFlow.StudioOnly || _payChoice == PayChoice.Studio;
+                                <button type="button" role="radio" aria-checked="@(onSiteOn ? "true" : "false")"
+                                        class="bk-pay-way @(onSiteOn ? "is-selected" : "")"
+                                        @onclick="@(() => _payChoice = PayChoice.Studio)">
+                                    <span class="bk-pay-way-dot" aria-hidden="true"></span>
+                                    <span class="bk-pay-way-text">
+                                        <span class="bk-pay-way-name">@Localizer["Booking.Way.OnSite"]</span>
+                                        @if (PayUnavailableReason == BookingPayUnavailableReason.NoProvider)
+                                        {
+                                            <span class="bk-pay-way-why">@Localizer["Booking.PayInPersonNote"]</span>
+                                        }
+                                    </span>
+                                    <span class="bk-pay-way-amount">@PriceDisplay</span>
+                                </button>
+                            }
+                        }
+                        @if (!_hasMembership)
+                        {
+                            @* #6815 — a membership that excludes this individual session is stated, never offered. *@
+                            <button type="button" role="radio" aria-checked="false" aria-disabled="true" class="bk-pay-way bk-pay-way--muted">
+                                <span class="bk-pay-way-dot" aria-hidden="true"></span>
+                                <span class="bk-pay-way-text">
+                                    <span class="bk-pay-way-name">@Localizer["Booking.Way.Membership"]</span>
+                                    <span class="bk-pay-way-why">@Localizer[_membershipNotCovering ? "Booking.Way.MembershipNotCovering" : "Booking.Way.MembershipNone"]</span>
+                                </span>
+                                <span class="bk-pay-way-amount">—</span>
+                            </button>
+                        }
                     </div>
                 }
-                else if (PayFlow == BookingPayFlow.OnlineRequired)
-                {
-                    <p class="bk-pay-required">@Localizer["Booking.PrepayRequired"]</p>
-                }
-                else if (PayUnavailableReason == BookingPayUnavailableReason.NoProvider)
-                {
-                    @* #5571 — the collapse to StudioOnly has a genuine cause here (no online rail on this
-                       class's OWNER — which DEC-094 rule 2 can resolve to a hall-leasing practitioner, not
-                       this studio), not the owner's deliberate PolicyOff choice. Before this branch the price
-                       line rendered with no controls beneath it and no sub-block at all, indistinguishable
-                       from a stuck page: a priced class with a live "Підтвердити запис" button and nothing
-                       explaining how the amount above will actually be paid. *@
-                    <p class="bk-pay-required">@Localizer["Booking.PayInPersonNote"]</p>
-                }
-            </div>
-        }
 
-        @if (_errorKey is not null)
-        {
-            <div class="bk-error-box" role="alert">
-                <p>@ErrorMessage</p>
-            </div>
-        }
+                @if (_errorKey is not null)
+                {
+                    <div class="bk-error-box" role="alert">
+                        <p>@ErrorMessage</p>
+                    </div>
+                }
 
-        <button class="bk-confirm-btn" disabled="@(_isSubmitting || !CanConfirm)" @onclick="ConfirmAsync">
-            @(_isSubmitting ? Localizer["Booking.Submitting"] : ConfirmLabel)
-        </button>
+                <button class="bk-confirm-btn" disabled="@(_isSubmitting || !CanConfirm)" @onclick="ConfirmAsync">
+                    @(_isSubmitting ? Localizer["Booking.Submitting"] : ConfirmLabel)
+                </button>
+            </div>
+        </section>
     </div>
 }
 
@@ -848,11 +892,12 @@ else
 
     private bool IsPriced => Slot?.PriceKopecks is > 0;
 
-    // The pay step holds only the CONTROLS now — the amount moved onto the card's facts line (#6746) — so it
-    // renders only when there is a choice, a prepay rule or the pay-in-person note to show.
-    private bool ShowPayStep => IsPriced && !_hasMembership
-        && (PayFlow is BookingPayFlow.Choice or BookingPayFlow.OnlineRequired
-            || PayUnavailableReason == BookingPayUnavailableReason.NoProvider);
+    // The ways list renders when there is something to choose or to state: a priced class, or a membership
+    // that covers one. A free class shows no ways at all (D19-R3: the sheet then holds only the button).
+    private bool ShowWays => IsPriced || _hasMembership;
+
+    // #3643 — a Free-mode trial is never charged; it is the one way, and it is shown chosen.
+    private bool FreeTrialApplies => IsPriced && _trial.TrialApplies && !_trial.IsDiscounted;
 
     private int Booked => Slot is null ? 0 : Math.Max(0, Slot.Capacity - Slot.Available);
     private bool IsFull => Slot is { Capacity: > 0 } && Slot.Available <= 0;
@@ -892,13 +937,15 @@ else
 
     // Confirm is gated only where a choice is genuinely required: the Optional flow must not let Confirm
     // act before the student has picked online-or-studio (#2950). Every other flow has a single action.
-    private bool CanConfirm => PayFlow != BookingPayFlow.Choice || _payChoice != PayChoice.None;
+    private bool CanConfirm => FreeTrialApplies || PayFlow != BookingPayFlow.Choice || _payChoice != PayChoice.None;
 
     private string ConfirmLabel => PayFlow switch
     {
+        _ when !IsPriced || _hasMembership => Localizer["Booking.Sheet.Book"],
+        _ when FreeTrialApplies => Localizer["Booking.Sheet.BookFree"],
         BookingPayFlow.OnlineRequired => Localizer["Booking.PayAndBook"],
         BookingPayFlow.Choice when _payChoice == PayChoice.Online => Localizer["Booking.PayAndBook"],
-        _ => Localizer["Booking.Confirm"],
+        _ => Localizer["Booking.Sheet.BookPaid", PriceDisplay],
     };
 
     // #2982 — each branch is a DIFFERENT thing to tell the student, so none of them may be collapsed

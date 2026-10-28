@@ -340,52 +340,6 @@
 
     .bk-success-box .bk-slot-card { width: 100%; text-align: left; }
 
-    /* #2950 — booking payment-timing step */
-    .bk-pay-step { margin: 18px 0 4px; }
-
-    .bk-pay-options { display: flex; gap: 10px; }
-
-    .bk-pay-opt {
-        flex: 1;
-        padding: 12px 14px;
-        border: 1.5px solid var(--line-1, rgba(42,38,32,.1));
-        border-radius: 12px;
-        background: transparent;
-        font-family: var(--sans);
-        font-size: 14px;
-        color: var(--sumi, #2a2620);
-        cursor: pointer;
-    }
-
-    .bk-pay-opt.is-selected {
-        border-color: var(--take, #5e7a3f);
-        background: var(--take-lo, rgba(94,122,63,.06));
-        color: var(--take-ink, #4b6132);
-    }
-
-    .bk-pay-required {
-        margin: 0;
-        font-family: var(--sans);
-        font-size: 14px;
-        color: var(--sumi-3, #897e6c);
-    }
-
-    /* #4022 — a settled fact, not an action or a warning: same quiet tone as .bk-pay-required, which is
-       exactly what this replaces for a member (no choice left to make). */
-    .bk-membership-covers {
-        margin: 18px 0 4px;
-        font-family: var(--sans);
-        font-size: 14px;
-        color: var(--take-ink, #4b6132);
-    }
-
-    .bk-membership-not-covering {
-        margin: 18px 0 4px;
-        font-family: var(--sans);
-        font-size: 14px;
-        color: var(--sumi-2, #574f43);
-    }
-
     .bk-pay-prompt {
         margin: 16px 0;
         font-family: var(--sans);
@@ -753,3 +707,13 @@
 @media (hover: hover) {
     .bk-sheet .bk-confirm-btn:hover:not(:disabled) { background: var(--take-hi); }
 }
+
+/* #7319 3b-1 — SpaceBookSignedIn (D52-S11): a way that does not apply to this class stays in the list, muted, with the
+   reason beneath its name (D14-P2) — never hidden, never selectable. */
+.bk-pay-way-text { display: flex; flex: 1; flex-direction: column; min-width: 0; }
+
+.bk-pay-way-why { font-size: 12px; color: var(--sumi-3); }
+
+.bk-pay-way--muted { min-height: 62px; color: var(--sumi-3); cursor: default; }
+
+.bk-pay-way--muted .bk-pay-way-dot { border-style: dashed; }

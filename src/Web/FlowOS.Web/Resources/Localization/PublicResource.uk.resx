@@ -861,15 +861,6 @@
   <data name="Booking.Submitting" xml:space="preserve">
     <value>Записуємо…</value>
   </data>
-  <data name="Booking.PayHow" xml:space="preserve">
-    <value>Спосіб оплати</value>
-  </data>
-  <data name="Booking.PayOnline" xml:space="preserve">
-    <value>Оплатити онлайн</value>
-  </data>
-  <data name="Booking.PayAtStudio" xml:space="preserve">
-    <value>Оплата на місці</value>
-  </data>
   <data name="Booking.PrepayRequired" xml:space="preserve">
     <value>Це заняття потребує онлайн-передоплати.</value>
   </data>
@@ -912,14 +903,26 @@
   <data name="Booking.Way.Membership" xml:space="preserve">
     <value>Абонемент</value>
   </data>
+  <data name="Booking.Way.Card" xml:space="preserve">
+    <value>Карткою</value>
+  </data>
+  <data name="Booking.Way.OnSite" xml:space="preserve">
+    <value>На місці</value>
+  </data>
+  <data name="Booking.Way.MembershipCovers" xml:space="preserve">
+    <value>за абонементом</value>
+  </data>
+  <data name="Booking.Way.MembershipNotCovering" xml:space="preserve">
+    <value>не діє на це заняття</value>
+  </data>
+  <data name="Booking.Way.MembershipNone" xml:space="preserve">
+    <value>немає активного абонемента</value>
+  </data>
   <data name="Booking.ConsentLine" xml:space="preserve">
     <value>Записуючись, ви погоджуєтесь з &lt;a href="{0}"&gt;умовами FlowOS&lt;/a&gt; і &lt;a href="{1}"&gt;політикою приватності&lt;/a&gt;. Простір бачить ваші імʼя й телефон.</value>
   </data>
   <data name="Booking.PriceChangedNote" xml:space="preserve">
     <value>Безкоштовне перше заняття вам недоступне — ось ціна цього заняття.</value>
-  </data>
-  <data name="Booking.MembershipCovers" xml:space="preserve">
-    <value>Ваш активний абонемент покриває це заняття — оплата не потрібна.</value>
   </data>
   <data name="Booking.SignInPrompt" xml:space="preserve">
     <value>Увійдіть, щоб забронювати це місце.</value>
@@ -971,9 +974,6 @@
   </data>
   <data name="Booking.PayRefused.PayAtStudio" xml:space="preserve">
     <value>Вас записано. Онлайн-оплату відкрити не вдалося — оплатіть у просторі.</value>
-  </data>
-  <data name="Booking.Confirm" xml:space="preserve">
-    <value>Підтвердити запис</value>
   </data>
   <data name="Booking.Error.ClassFull" xml:space="preserve">
     <value>Це заняття вже заповнене.</value>
@@ -4832,9 +4832,6 @@
     <value>Місце</value>
   </data>
   <data name="Detail.MembershipNotCovering" xml:space="preserve">
-    <value>Ваш абонемент не покриває індивідуальні заняття — це заняття оплачується окремо.</value>
-  </data>
-  <data name="Booking.MembershipNotCovering" xml:space="preserve">
     <value>Ваш абонемент не покриває індивідуальні заняття — це заняття оплачується окремо.</value>
   </data>
   <data name="Detail.FactParticipant" xml:space="preserve">
