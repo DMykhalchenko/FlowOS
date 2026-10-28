@@ -74,8 +74,9 @@ at all (#4005).
   `OccurrenceSealed` — the first outbox consumer any Attendance event has ever had. Every *present*
   participant is credited whatever their role: the teacher practised the class they ran, the student
   practised the class they attended.
-- **Idempotent on the occurrence.** Outbox delivery is at-least-once, so each credit is a
-  `MasteryOccurrenceCredit` row behind a **unique index on (actor, occurrence)**. The guarantee is the
+- **Idempotent on the occurrence and the practice.** A class of several parts credits each DISTINCT practice of its parts once (DEC-384: «віньяса 30 + віньяса 30» is one visit of
+  віньяса). Outbox delivery is at-least-once, so each credit is a
+  `MasteryOccurrenceCredit` row behind a **unique index on (actor, occurrence, practice)**. The guarantee is the
   index, not a read that precedes the write: two concurrent deliveries can both observe "not yet
   credited", and only the database can refuse the second. Without it, a redelivered event silently
   inflates a persisted number nothing can recompute.

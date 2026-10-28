@@ -64,12 +64,15 @@ internal sealed class MasteryOccurrenceCreditConfiguration : IEntityTypeConfigur
          .HasColumnName("occurrence_ref");
 
         b.Property(x => x.DisciplineName).HasColumnName("discipline_name").HasMaxLength(100);
+        // DEC-384 — the practice folded to one spelling; part of the dedup key, so a class of several parts can credit each practice once.
+        b.Property(x => x.DisciplineKey).HasColumnName("discipline_key").HasMaxLength(100);
         b.Property(x => x.CountedAt).HasColumnName("counted_at");
 
         // THE idempotency guarantee for "+1 per completed event". Two concurrent deliveries of the same
-        // OccurrenceSealed can both read "not yet credited"; only this index refuses the second.
-        b.HasIndex(nameof(MasteryOccurrenceCredit.ActorId), nameof(MasteryOccurrenceCredit.OccurrenceRef))
+        // OccurrenceSealed can both read "not yet credited"; only this index refuses the second. Per practice (DEC-384): one occurrence of
+        // several parts credits each distinct practice once.
+        b.HasIndex(nameof(MasteryOccurrenceCredit.ActorId), nameof(MasteryOccurrenceCredit.OccurrenceRef), nameof(MasteryOccurrenceCredit.DisciplineKey))
          .IsUnique()
-         .HasDatabaseName("ix_mastery_occurrence_credits_actor_occurrence");
+         .HasDatabaseName("ix_mastery_occurrence_credits_actor_occurrence_discipline");
     }
 }

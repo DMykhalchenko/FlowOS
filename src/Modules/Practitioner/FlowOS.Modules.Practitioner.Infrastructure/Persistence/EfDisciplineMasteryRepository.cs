@@ -44,10 +44,14 @@ internal sealed class EfDisciplineMasteryRepository : IDisciplineMasteryReposito
     public Task<bool> HasCreditedOccurrenceAsync(
         PlatformActorId actorId,
         MasteryOccurrenceRef occurrenceRef,
+        string disciplineName,
         CancellationToken cancellationToken)
-        => _db.MasteryOccurrenceCredits
+    {
+        var key = MasteryOccurrenceCredit.KeyOf(disciplineName);
+        return _db.MasteryOccurrenceCredits
             .AsNoTracking()
-            .AnyAsync(c => c.ActorId == actorId && c.OccurrenceRef == occurrenceRef, cancellationToken);
+            .AnyAsync(c => c.ActorId == actorId && c.OccurrenceRef == occurrenceRef && c.DisciplineKey == key, cancellationToken);
+    }
 
     public Task AddOccurrenceCreditAsync(MasteryOccurrenceCredit credit, CancellationToken cancellationToken)
     {
