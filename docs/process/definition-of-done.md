@@ -11,7 +11,7 @@ A task is done only when:
 - tenant boundaries are respected
 - module boundaries are respected
 - the design source was read before the code was written, and named in `Design sources reviewed:` on the issue and the PR — the module class diagram for `domain:*` work, the canon spec for `domain:ui` work — or that field says `N/A` with a reason (AGENTS.md → Architecture Rules; `flowos issue get <N>` injects whichever applies)
-- every item of the issue's definition of done is met in the PR that closes it, or sits in a named layer that is its own PR — no «not done» / «not measured» / «separate change» paragraph in a PR body, comment or final message stands in for an item, and no issue is opened for a leftover of the same task (AGENTS.md → *A task is finished by its PR, or by layers decided up front*)
+- every item of the issue's definition of done is met in the PR that closes it, or sits in a named layer of the issue's PR stack (one issue, a stack of PRs — never child issues cut for size) — no «not done» / «not measured» / «separate change» paragraph in a PR body, comment or final message stands in for an item, and no issue is opened for a leftover of the same task (AGENTS.md → *A task is finished by its PR, or by layers decided up front*)
 - no unrelated refactoring is included
 - documentation is updated when architecture or behavior changes
 - security-sensitive behavior is not weakened

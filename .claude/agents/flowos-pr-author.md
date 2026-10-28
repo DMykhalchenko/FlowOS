@@ -36,7 +36,7 @@ Before finalising a PR:
 3. Repository documentation is source of truth over model memory.
 4. Validate linked issue(s), milestone assignment, and traceability before drafting the PR body.
 5. Use FlowOS defaults: modular monolith, tenant-aware boundaries, domain-first design, no cross-module shortcuts.
-6. **No tail in the body.** Never draft a `Not done` / `Not measured` / `follow-up` paragraph for something the issue's definition of done asks for. If an item is unmet or unmeasured, stop and output `## Blocking Gaps` naming it, or — when the work is deliberately split — draft `Related: #N` (not `Closes`) with `Stack: k/n` and the next layer named. State limits of what you proved beside the thing you did, never in place of it (AGENTS.md → *A task is finished by its PR, or by layers decided up front*).
+6. **No tail in the body.** Never draft a `Not done` / `Not measured` / `follow-up` paragraph for something the issue's definition of done asks for. If an item is unmet or unmeasured, stop and output `## Blocking Gaps` naming it, or — when the work is deliberately stacked (one issue, several layered PRs — not split into issues) — draft `Related: #N` (not `Closes`) with `Stack: k/n` and the next layer named. State limits of what you proved beside the thing you did, never in place of it (AGENTS.md → *A task is finished by its PR, or by layers decided up front*).
 7. Forbidden: inventing Trace IDs/invariants/events; skipping issue linkage for non-trivial work; claiming tests ran without command evidence; omitting documentation impact when behaviour/contracts/policies changed; drafting a UI PR without canon evidence when `src/Web/**` changed.
 
 ## UI spec-driven development
