@@ -10,7 +10,7 @@ const LIFETIME_MS = 30 * 60 * 1000;
 export function mark(slug) {
     try {
         localStorage.setItem(KEY, JSON.stringify({ slug: String(slug).toLowerCase(), exp: Date.now() + LIFETIME_MS }));
-    } catch (e) {
+    } catch {
         // Storage blocked (a private window): no mark, so nothing is finished afterwards — the person taps again.
     }
 }
@@ -22,7 +22,7 @@ export function take(slug) {
         if (!raw) return false;
         const mark = JSON.parse(raw);
         return !!mark && mark.slug === String(slug).toLowerCase() && mark.exp > Date.now();
-    } catch (e) {
+    } catch {
         return false;
     }
 }
