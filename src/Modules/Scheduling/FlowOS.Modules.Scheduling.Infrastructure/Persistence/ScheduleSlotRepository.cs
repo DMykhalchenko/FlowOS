@@ -261,7 +261,10 @@ public sealed class ScheduleSlotRepository : IScheduleSlotRepository
                         s.TimeRange!.Value.StartUtc < endUtc &&
                         s.TimeRange!.Value.EndUtc > startUtc &&
                         ((hallId.HasValue && s.HallId == hallId)
-                            || (instructorId.HasValue && s.InstructorId == instructorId)
+                            // DEC-384 item 3 — a person is committed for the window of THEIR part (one row per led part, one row for a class of one part), not for the
+                            // whole class: the answer comes from the leader windows, the same table the exclusion constraint guards.
+                            || (instructorId.HasValue && _db.SlotLeaderWindows.Any(w =>
+                                w.SlotId == s.Id.Value && w.InstructorId == instructorId.Value.Value && w.StartUtc < endUtc && w.EndUtc > startUtc))
                             || (!hallId.HasValue && !instructorId.HasValue && s.HallId == null && s.InstructorId == null)) &&
                         (excludeSlotId == null || s.Id != excludeSlotId))
                     .ToListAsync(cancellationToken)
@@ -326,12 +329,13 @@ public sealed class ScheduleSlotRepository : IScheduleSlotRepository
             throw pg.ConstraintName switch
             {
                 HallNoOverlapConstraint => new InvalidOperationException(DomainErrorCodes.Schedule.HallUnavailable, ex),
-                InstructorNoOverlapConstraint => new InvalidOperationException(DomainErrorCodes.Schedule.InstructorUnavailable, ex),
+                InstructorWindowNoOverlapConstraint => new InvalidOperationException(DomainErrorCodes.Schedule.InstructorUnavailable, ex),
                 _ => ex,
             };
         }
     }
 
     public const string HallNoOverlapConstraint = "ex_schedule_slots_hall_no_overlap";
-    public const string InstructorNoOverlapConstraint = "ex_schedule_slots_instructor_no_overlap";
+    // DEC-384 item 3 — replaces ex_schedule_slots_instructor_no_overlap, which held the person for the whole slot; this one holds them for the window of their part.
+    public const string InstructorWindowNoOverlapConstraint = "ex_slot_leader_windows_no_overlap";
 }

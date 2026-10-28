@@ -84,6 +84,14 @@ All on PG 16.14, two sessions, 1 s between check and write. The harness is a scr
    venue-less slot (null tenant, #4952) stays outside — a null tenant never equals itself — so that known gap is not closed here and is not made worse.
    `SlotAvailabilityGuard` stays: it gives the nice error early; the constraint is the floor.
 
+   **Amended by DEC-384 item 3 (#7345, owner 2026-10-28): the INSTRUCTOR constraint no longer sits on `schedule_slots`.** A class is now a list of parts, and a person is
+   committed for the window of THEIR part, not for the whole class (a leader of only the last half hour is free before it). The instructor exclusion moved to
+   `scheduling.slot_leader_windows` — one row per led part, one row for a class of one part — with
+   `ex_slot_leader_windows_no_overlap EXCLUDE USING gist (tenant_id WITH =, instructor_id WITH =, tstzrange(start_utc, end_utc) WITH &&)`; the rows are a projection of
+   `ScheduleSlot.EffectiveParts`, rewritten with the slot in one transaction by `SchedulingDbContext.SaveChangesAsync`, so a cancelled class, a class with no studio or no
+   leader has no row and conflicts with nobody. `ex_schedule_slots_instructor_no_overlap` is dropped in the same migration (the rule has one mechanism, not two); the hall
+   constraint stays on the slot. 23P01 on the new constraint is translated to `schedule.instructor_unavailable` by its name, as before.
+
 5. **One shared hall lock key.** The key string currently private to Leasing (`hall-rental:{tenant}:{hall}`) moves to a named helper in
    `BuildingBlocks` and is taken by **both** the Leasing confirmation and the Scheduling slot writes that name a hall. An exclusion constraint
    cannot span `leasing` and `scheduling` tables, so the lock is what holds row 8; the constraint holds row 6.
