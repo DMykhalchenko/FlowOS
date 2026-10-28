@@ -41,7 +41,7 @@ public sealed class AlarmTransferSweeperTests
 
         var rules = Substitute.For<IShelterRuleQuery>();
         rules.FindAsync(Arg.Any<TenantId>(), Arg.Any<CancellationToken>()).Returns(studioRule);
-        rules.DefaultForStudioLessClass.Returns(new ShelterRule(ShelterRuleOutcome.PauseAndShelter, 45));
+        rules.DefaultRule.Returns(new ShelterRule(ShelterRuleOutcome.PauseAndShelter, 45));
 
         return new AlarmTransferSweeper(
             reader, rules, new MoveAlarmedSlotHandler(repository), Options.Create(new AlarmTransferOptions { Enabled = enabled }),
@@ -71,12 +71,14 @@ public sealed class AlarmTransferSweeperTests
     }
 
     [Fact]
-    public async Task AStudioThatDeclaredNoShelter_HasNoThreshold_AndKeepsThePause()
+    public async Task AStudioThatSetNoRule_RunsByTheDefault45Minutes()
     {
         var slot = AlarmedClass(Studio);
+        var sweeper = SweeperFor(slot, null);
 
-        Assert.Equal(0, await SweeperFor(slot, null).SweepAsync(AlarmAt.AddDays(3), CancellationToken.None));
-        Assert.Equal(ScheduleSlotStatus.Alarm, slot.Status);
+        Assert.Equal(0, await sweeper.SweepAsync(AlarmAt.AddMinutes(44), CancellationToken.None));
+        Assert.Equal(1, await sweeper.SweepAsync(AlarmAt.AddMinutes(46), CancellationToken.None));
+        Assert.Equal(ScheduleSlotStatus.MovedPending, slot.Status);
     }
 
     [Fact]

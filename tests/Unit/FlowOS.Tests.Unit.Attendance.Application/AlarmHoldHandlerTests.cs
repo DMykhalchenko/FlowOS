@@ -106,4 +106,44 @@ public sealed class AlarmHoldHandlerTests
         Assert.Null(occurrence.AlarmHeldSinceUtc);
         Assert.Equal(1, await OverdueAtAsync(repo, End.AddDays(30)));
     }
+
+    [Fact]
+    public async Task AMovedClass_ClosesItsOccurrenceAsMoved_AndTheNewTimeOpensANewOne()
+    {
+        var (repo, occurrence) = await OpenAsync();
+        var moved = new MarkOccurrenceMovedHandler(repo);
+
+        await moved.HandleAsync(new MarkOccurrenceMovedCommand(Tenant, occurrence.SlotId, occurrence.OpenedAt.AddHours(1)), CancellationToken.None);
+
+        Assert.Equal(OccurrenceStatus.Moved, occurrence.Status);
+        Assert.Null(await repo.FindBySlotAsync(occurrence.SlotId, Tenant, CancellationToken.None));
+
+        await new OpenActOccurrenceHandler(repo).HandleAsync(
+            new OpenActOccurrenceCommand(Tenant, occurrence.SlotId, TrustSubjectRef.From(PlatformActorId.New()), End.AddDays(7)), CancellationToken.None);
+        Assert.NotNull(await repo.FindBySlotAsync(occurrence.SlotId, Tenant, CancellationToken.None));
+    }
+
+    [Fact]
+    public async Task ARedeliveredMove_DoesNotCloseTheOccurrenceOfTheNewTime()
+    {
+        var (repo, old) = await OpenAsync();
+        var movedAt = old.OpenedAt;
+        var moved = new MarkOccurrenceMovedHandler(repo);
+        await moved.HandleAsync(new MarkOccurrenceMovedCommand(Tenant, old.SlotId, movedAt), CancellationToken.None);
+        await Task.Delay(5);
+        await new OpenActOccurrenceHandler(repo).HandleAsync(
+            new OpenActOccurrenceCommand(Tenant, old.SlotId, TrustSubjectRef.From(PlatformActorId.New()), End.AddDays(7)), CancellationToken.None);
+
+        await moved.HandleAsync(new MarkOccurrenceMovedCommand(Tenant, old.SlotId, movedAt), CancellationToken.None);
+
+        Assert.Equal(OccurrenceStatus.Open, (await repo.FindBySlotAsync(old.SlotId, Tenant, CancellationToken.None))!.Status);
+    }
+
+    [Fact]
+    public async Task AMove_WithNoOccurrence_IsQuiet()
+    {
+        var repo = new FakeActOccurrenceRepository();
+
+        await new MarkOccurrenceMovedHandler(repo).HandleAsync(new MarkOccurrenceMovedCommand(Tenant, SlotId.New(), End), CancellationToken.None);
+    }
 }

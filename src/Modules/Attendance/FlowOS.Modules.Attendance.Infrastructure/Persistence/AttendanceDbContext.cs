@@ -163,9 +163,11 @@ public sealed class AttendanceDbContext : DbContext
             b.HasIndex(nameof(ActOccurrence.TenantIdOrNull)).HasDatabaseName("ix_act_occurrences_tenant_id");
             // DEC-364 — a unique index treats NULLs as distinct, so for a studio-less class a second sweep or a redelivery would open a second
             // occurrence for the same slot. NULLS NOT DISTINCT makes the pair (NULL, slot) unique too (the second use after ActionItem).
+            // #7347 / DEC-385 — a class moved after an alarm closes its occurrence as Moved (4) and opens a NEW one at the new time, so the key ignores the closed one.
             b.HasIndex(nameof(ActOccurrence.TenantIdOrNull), nameof(ActOccurrence.SlotId))
              .IsUnique()
              .AreNullsDistinct(false)
+             .HasFilter("status <> 4")
              .HasDatabaseName("uq_act_occurrences_tenant_slot");
         });
 

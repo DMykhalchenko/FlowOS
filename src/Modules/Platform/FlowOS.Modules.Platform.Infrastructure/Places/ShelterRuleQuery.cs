@@ -12,7 +12,7 @@ public sealed class ShelterRuleQuery : IShelterRuleQuery
 
     public ShelterRuleQuery(IPlaceCharacteristicsRepository repository) => _repository = repository;
 
-    public ShelterRule DefaultForStudioLessClass { get; } =
+    public ShelterRule DefaultRule { get; } =
         new(ShelterRuleOutcome.PauseAndShelter, PlaceAmenity.DefaultTransferAfterMinutes);
 
     public async Task<ShelterRule?> FindAsync(TenantId tenant, CancellationToken cancellationToken)

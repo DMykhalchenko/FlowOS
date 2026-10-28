@@ -115,7 +115,7 @@ public sealed class SlotAlarmHandlerTests
     {
         public Task<ShelterRule?> FindAsync(TenantId tenant, CancellationToken cancellationToken) => Task.FromResult(studioRule);
 
-        public ShelterRule DefaultForStudioLessClass { get; } = new(ShelterRuleOutcome.PauseAndShelter, 45);
+        public ShelterRule DefaultRule { get; } = new(ShelterRuleOutcome.PauseAndShelter, 45);
     }
 
     // The class began half an hour ago: a manual cancel refuses, which is why the alarm rule has its own way out.

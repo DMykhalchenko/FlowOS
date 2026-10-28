@@ -40,7 +40,7 @@ public sealed class ActOccurrenceRepository : IActOccurrenceRepository
 
     public Task<ActOccurrence?> FindBySlotAsync(SlotId slotId, TenantId? tenantId, CancellationToken cancellationToken)
         => Aggregates
-            .Where(o => o.SlotId == slotId && o.TenantIdOrNull == tenantId)
+            .Where(o => o.SlotId == slotId && o.TenantIdOrNull == tenantId && o.Status != OccurrenceStatus.Moved)
             .OrderBy(o => o.Id)
             .FirstOrDefaultAsync(cancellationToken);
 
@@ -63,7 +63,7 @@ public sealed class ActOccurrenceRepository : IActOccurrenceRepository
         if (slotIds.Count == 0) return new Dictionary<Guid, OccurrenceStatus>();
 
         var rows = await _db.ActOccurrences
-            .Where(o => o.TenantIdOrNull == tenantId && slotIds.Contains(o.SlotId))
+            .Where(o => o.TenantIdOrNull == tenantId && slotIds.Contains(o.SlotId) && o.Status != OccurrenceStatus.Moved)
             .Select(o => new { o.SlotId, o.Status })
             .ToListAsync(cancellationToken)
             .ConfigureAwait(false);

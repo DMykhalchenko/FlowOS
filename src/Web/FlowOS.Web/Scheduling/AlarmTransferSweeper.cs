@@ -40,9 +40,7 @@ public sealed class AlarmTransferSweeper
             if (slot.AlarmSinceUtc is not { } since)
                 continue;
 
-            var rule = slot.TenantId is { } tenant
-                ? await _rules.FindAsync(tenant, cancellationToken).ConfigureAwait(false)
-                : _rules.DefaultForStudioLessClass;
+            var rule = (slot.TenantId is { } tenant ? await _rules.FindAsync(tenant, cancellationToken).ConfigureAwait(false) : null) ?? _rules.DefaultRule;
             if (rule is not { Outcome: ShelterRuleOutcome.PauseAndShelter, TransferAfterMinutes: { } minutes } || now < since.AddMinutes(minutes))
                 continue;
 
