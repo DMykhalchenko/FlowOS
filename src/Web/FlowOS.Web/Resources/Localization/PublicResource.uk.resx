@@ -6759,4 +6759,28 @@
   <data name="Calendar.Created.Highlighted" xml:space="preserve">
     <value>Нове заняття</value>
   </data>
+  <data name="SignInWays.Passkey" xml:space="preserve">
+    <value>Ключ доступу</value>
+  </data>
+  <data name="SignInWays.PasskeyHint" xml:space="preserve">
+    <value>вхід за Face ID або відбитком</value>
+  </data>
+  <data name="SignInWays.TelegramHint" xml:space="preserve">
+    <value>підтвердіть вхід у боті FlowOS</value>
+  </data>
+  <data name="SignInWays.GoogleHint" xml:space="preserve">
+    <value>обліковий запис Google</value>
+  </data>
+  <data name="SignInWays.EmailHint" xml:space="preserve">
+    <value>пошта й пароль</value>
+  </data>
+  <data name="SignInWays.DeviceLanguage" xml:space="preserve">
+    <value>Мова й тема — як у вашому пристрої</value>
+  </data>
+  <data name="Booking.Guest.SignInShort" xml:space="preserve">
+    <value>Увійти</value>
+  </data>
+  <data name="Booking.Ways.Title" xml:space="preserve">
+    <value>Увійти</value>
+  </data>
 </root>

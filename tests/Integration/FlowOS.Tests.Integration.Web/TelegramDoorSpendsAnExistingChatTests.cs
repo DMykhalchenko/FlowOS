@@ -255,6 +255,46 @@ public sealed class TelegramDoorSpendsAnExistingChatTests : IClassFixture<Telegr
         return match.Value;
     }
 
+    // #7319 3a-1 — the «Telegram» row of the sheet over a public page posts where the person was, and the start
+    // keeps it in a cookie so that the completion can send them back there (the door itself posts none).
+    [Fact]
+    public async Task AReturnUrl_IsRememberedInACookie_ForTheCompletionToUse()
+    {
+        using var client = NewClient();
+        var response = await PostAsync(client, TelegramStart, ("ReturnUrl", "/s/demo/book/abc"));
+
+        Assert.Equal(HttpStatusCode.Redirect, response.StatusCode);
+        Assert.Contains(SetCookies(response), c => c.StartsWith("flowos-tg-return=%2Fs%2Fdemo%2Fbook%2Fabc;", StringComparison.Ordinal));
+    }
+
+    // The control: the door's own post carries no return address, and then no cookie holds a value — an expired
+    // header that clears a stale one is not a remembered address.
+    [Fact]
+    public async Task WithoutAReturnUrl_NothingIsRemembered()
+    {
+        using var client = NewClient();
+        var response = await PostAsync(client, TelegramStart, ("PhoneNumber", "+380671235199"));
+
+        Assert.Equal(HttpStatusCode.Redirect, response.StatusCode);
+        Assert.DoesNotContain(SetCookies(response), c => c.StartsWith("flowos-tg-return=", StringComparison.Ordinal) && !c.StartsWith("flowos-tg-return=;", StringComparison.Ordinal));
+        Assert.Contains(SetCookies(response), c => c.StartsWith("flowos-tg-signin=", StringComparison.Ordinal));
+    }
+
+    // A protocol-relative address resolves off-site; the cookie must hold the sanitizer's answer, never the input.
+    [Fact]
+    public async Task AnOffSiteReturnUrl_IsNeverRemembered()
+    {
+        using var client = NewClient();
+        var response = await PostAsync(client, TelegramStart, ("ReturnUrl", "//evil.example/take"));
+
+        var cookies = SetCookies(response);
+        Assert.DoesNotContain(cookies, c => c.Contains("evil", StringComparison.Ordinal));
+        Assert.Contains(cookies, c => c.StartsWith("flowos-tg-return=%2Fme%2Ffeed;", StringComparison.Ordinal));
+    }
+
+    private static IReadOnlyList<string> SetCookies(HttpResponseMessage response) =>
+        response.Headers.TryGetValues("Set-Cookie", out var values) ? values.ToList() : [];
+
     /// Each test arrives from its own address — this door carries its OWN rate-limit policy
     /// (`telegram-signin`), and a suite sharing one caller would start measuring the limiter.
     private HttpClient NewClient()

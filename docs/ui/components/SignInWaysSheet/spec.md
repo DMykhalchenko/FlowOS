@@ -1,0 +1,25 @@
+# SignInWaysSheet — spec
+
+Board: `canvas/PublicLoginWays.html` («Вже є акаунт?»), `canvas/PublicLoginFollow.html` («В обране» гостем, layer 3a-2) — via `docs/ui/redesign/board-index.md`; D52-S9, D52-S10.
+
+| field | value |
+|---|---|
+| **Type** | `SignInWaysSheet` |
+| **Source** | `src/Web/FlowOS.Web/Components/Shared/SignInWaysSheet.razor` (+ `.razor.css`, and one rule in `wwwroot/css/app.css`) |
+| **Built on** | `FlowSheet` — swipe, Esc and the scrim close it; there is no «Назад» (D52-E2) |
+| **Status** | #7319 layer 3a-1 |
+
+The sheet of ways to sign in that opens **over a public page**. It is not a second sign-in page: every row starts its own way at once and ends back at `ReturnUrl`, a path of this site.
+
+| Row | What it does | Drawn when |
+|---|---|---|
+| Ключ доступу | the passkey picker, from the sheet (`data-passkey="sign-in"` with `data-return-url`, handled by `passkey.js`) | always |
+| Telegram | a form POST to `/account/telegram-signin/start` with `ReturnUrl`; the completion returns there, a new account too (owner 28.10, #8849: after an action the person returns to where they began) | only when the platform bot is configured (`PlatformTelegramBotOptions.IsConfigured`) |
+| Google | a link to `/account/google-challenge?returnUrl=…` | only when the Google scheme is configured |
+| E-mail | a link to `/account/sign-in?method=email&returnUrl=…` — the e-mail sheet of the door opens at once | always |
+
+A row for a way the host has not configured is not drawn (D52-S5 «нет данных — скрыть, не подставлять»): a row that leads to `telegram_unavailable` is a promise without its keeping. Under the rows: «Мова й тема — як у вашому пристрої» with the existing `FlowLanguageSwitcher` (`Separated`) — one switch, not a second.
+
+**Parameters:** `Title`, `Subtitle` (the class being booked), `PersonName` + `PersonPhotoSrc` (the person's card for «В обране» — the name is not declined, D52-E5, so the title never carries it), `ReturnUrl`, `OnClose`.
+
+**Limits.** The passkey row cannot be driven end to end in a headless browser (no authenticator); its trigger and return address are asserted, the ceremony is `passkey.js`'s own. The Telegram completion returning to `ReturnUrl` needs the bot and is verified through the start's cookie (integration test), not through a real confirmation.

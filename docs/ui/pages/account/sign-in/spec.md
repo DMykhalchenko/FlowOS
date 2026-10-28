@@ -1,5 +1,7 @@
 # Sign-in / Register (`/account/sign-in`) — page spec
 
+> **#7319 3a-1 (board `PublicLoginWays`, D52-S9):** the door takes a hint `?method=email` — the e-mail sheet is already open on arrival, as when the «E-mail» row of the sheet over a public page ([`SignInWaysSheet`](../../../components/SignInWaysSheet/spec.md)) names its way; every other value is ignored. A Telegram sign-in started from such a sheet carries `ReturnUrl` in the start POST; the start keeps the sanitised address in the cookie `flowos-tg-return` and the completion redirects to it (a new account too), instead of to «Актуальне». The door's own start posts none, and then the landing is what it was.
+
 > **D36 (DEC-310, owner 2026-10-13):** on the desktop the door is a two-column card — the wordmark and the slogan on the left, «Вхід або реєстрація» on the right.
 
 > **D33 (DEC-294, owner 2026-10-13):** the e-mail screen is «Вхід або реєстрація»; sign-in by an unknown e-mail answers `invalid` as before, an account is created only in the registration request.

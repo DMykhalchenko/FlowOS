@@ -1,0 +1,123 @@
+/* SPDX-License-Identifier: Apache-2.0 */
+/* SignInWaysSheet — boards PublicLoginWays / PublicLoginFollow (#7319 3a-1). The sheet itself (grip, gradient,
+   scrim, swipe) is FlowSheet's; this is its body: the title, the person's card, four rows, the language line. */
+
+.ws-title {
+    margin: 0;
+    font-family: var(--display);
+    font-size: 24px;
+    font-weight: 600;
+    line-height: 1.1;
+    color: var(--sumi);
+}
+
+.ws-sub {
+    margin: 6px 0 0;
+    font-family: var(--sans);
+    font-size: 13px;
+    color: var(--sumi-2);
+}
+
+.ws-person {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    min-height: 60px;
+    margin-top: 12px;
+    border-top: 1px solid var(--line-soft);
+    color: var(--sumi);
+}
+
+.ws-person-name {
+    flex: 1 1 0;
+    min-width: 0;
+    font-family: var(--sans);
+    font-size: 16px;
+}
+
+.ws-rows {
+    margin-top: 12px;
+    border-top: 1px solid var(--line-soft);
+}
+
+.ws-person + .ws-rows {
+    margin-top: 0;
+}
+
+.ws-form {
+    margin: 0;
+}
+
+.ws-row {
+    display: flex;
+    align-items: center;
+    gap: 14px;
+    width: 100%;
+    min-height: 60px;
+    padding: 0;
+    border: 0;
+    border-bottom: 1px solid var(--line-soft);
+    background: transparent;
+    font: inherit;
+    color: var(--sumi);
+    text-align: left;
+    text-decoration: none;
+    cursor: pointer;
+}
+
+.ws-row:focus-visible {
+    outline: 2px solid var(--sumi);
+    outline-offset: -2px;
+}
+
+.ws-row-ic {
+    flex-shrink: 0;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    width: 40px;
+    height: 40px;
+    box-sizing: border-box;
+    border: 1.5px solid color-mix(in srgb, var(--sumi) 45%, transparent);
+    border-radius: 20px;
+}
+
+.ws-row-g {
+    font-size: 18px;
+    font-weight: 700;
+}
+
+.ws-row-tx {
+    flex: 1 1 0;
+    min-width: 0;
+}
+
+.ws-row-name {
+    display: block;
+    font-size: 16px;
+    font-weight: 600;
+}
+
+.ws-row-hint {
+    display: block;
+    font-size: 13px;
+    color: var(--sumi-2);
+}
+
+.ws-row > ::deep svg:last-child {
+    flex-shrink: 0;
+    color: var(--sumi-2);
+}
+
+.ws-lang {
+    display: flex;
+    align-items: center;
+    gap: 4px;
+    margin-top: 8px;
+    font-size: 13px;
+    color: var(--sumi-2);
+}
+
+.ws-lang-tx {
+    flex: 1 1 0;
+}

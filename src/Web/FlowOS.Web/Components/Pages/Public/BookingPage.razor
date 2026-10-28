@@ -200,6 +200,12 @@ else if (_state == BookState.SignInRequired)
                                        Autocomplete="tel" Required="true" @bind-Value="_guestPhone" />
                     </div>
 
+                    @* #7319 (D52-S9, boards SpaceBook / PublicLogin): the quiet line stands under the fields and opens the sheet
+                       of ways to sign in — each one starts at once and comes back to this sheet. *@
+                    <button type="button" class="bk-guest-signin-hint" @onclick="@(() => _waysOpen = true)">
+                        @Localizer["Booking.Guest.HaveAccount"] <span class="bk-guest-signin-cta">@Localizer["Booking.Guest.SignInShort"] ›</span>
+                    </button>
+
                     <div class="bk-guest-register">
                         <span class="bk-guest-register-tx">
                             <span class="bk-guest-register-name">@Localizer["Booking.Guest.Account"]</span>
@@ -214,10 +220,6 @@ else if (_state == BookState.SignInRequired)
                         @(_guestSending ? Localizer["Booking.Submitting"] : SheetActionLabel)
                     </button>
                     @GuestConsentLine
-
-                    <p class="bk-guest-signin-hint">
-                        @Localizer["Booking.Guest.HaveAccount"] <a href="@SignInUrl">@Localizer["Booking.SignInCta"]</a>
-                    </p>
                 </div>
             }
             else if (_guestStanding == FlowOS.Web.Booking.PublicBookingPhoneStanding.SignIn || _guestRegister)
@@ -269,6 +271,13 @@ else if (_state == BookState.SignInRequired)
                 </div>
             }
         </section>
+
+        @if (_waysOpen)
+        {
+            @* #7319 3a-1 (boards PublicLoginWays, SpaceBook): every way starts at once and returns to THIS booking. *@
+            <SignInWaysSheet Title="@Localizer["Booking.Ways.Title"]" Subtitle="@WaysSubtitle" ReturnUrl="@BookingPath"
+                             OnClose="@(() => _waysOpen = false)" />
+        }
     </div>
 }
 else if (_state == BookState.GuestConfirmed)
@@ -708,7 +717,16 @@ else
 
     // #5030 — the returnUrl this route sends an anonymous visitor to sign in with, and the same string
     // OnParametersSetAsync used to build inline before the SignInRequired state existed to render it.
-    private string SignInUrl => $"/account/sign-in?returnUrl={Uri.EscapeDataString($"/s/{Slug}/book/{SlotId}")}";
+    private string BookingPath => $"/s/{Slug}/book/{SlotId}";
+
+    private string SignInUrl => $"/account/sign-in?returnUrl={Uri.EscapeDataString(BookingPath)}";
+
+    // The line under the sheet's title: the class being booked and when, as the board writes it.
+    private string WaysSubtitle => Slot is null
+        ? string.Empty
+        : $"{Slot.Title} · {StudioTime.ToDisplay(Slot.StartUtc).ToString("ddd, d MMM · HH:mm", System.Globalization.CultureInfo.CurrentUICulture)}";
+
+    private bool _waysOpen;
 
     private BookState _state = BookState.Loading;
     private bool _isSubmitting;
