@@ -9350,6 +9350,7 @@ broken one (#4788).
 ## DEC-229
 - Title: Premises descriptor, conditions, class parts, place, alarm — the domain additions of D16 (§6 items 5–11)
 - Status: **RATIFIED BY THE OWNER 2026-10-12** — `decisions-D16-premises-hoteling.md` §6 items 6–12 (v2.1); owner answers of the same day.
+- Built: item 3 (class parts) by #7345 in seven layers — the parts and their guards (#8899), the edits and the events (#8900), the practices an occurrence remembers (#8902), mastery per practice (#8906), the leader windows (#8910, repaired in #8914), the seed scenario (#8918); the owner's rulings of 2026-10-28 that refine it are DEC-384.
 - Owner: Danylo
 - Related: #7286, #7325, #7308, #7309, DEC-107, DEC-109, DEC-163, DEC-220, DEC-227
 - Decision:
