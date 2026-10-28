@@ -330,6 +330,10 @@ public static class PlatformInfrastructureExtensions
         services.AddScoped<FlowOS.BuildingBlocks.Application.Entitlements.IPlanQuotaQuery,
             FlowOS.Modules.Platform.Infrastructure.Subscriptions.PlanQuotaQuery>();
 
+        // #7347 / DEC-359 — the shelter rule of a place, read by Scheduling through the BuildingBlocks contract; the rule itself stays in the place's amenities.
+        services.AddScoped<FlowOS.BuildingBlocks.Application.Places.IShelterRuleQuery,
+            FlowOS.Modules.Platform.Infrastructure.Places.ShelterRuleQuery>();
+
         // #5423 — which accounts are the platform's own, for every surface that lists people.
         services.AddScoped<FlowOS.BuildingBlocks.Application.Platform.IInternalActorDirectory,
             FlowOS.Modules.Platform.Infrastructure.Identity.InternalActorDirectory>();

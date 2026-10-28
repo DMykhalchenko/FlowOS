@@ -50,4 +50,6 @@ public sealed record EventDetailDto(
     // #7309 — when a Paused class goes on; null otherwise (D13-R3 «Пауза · продовжимо о …»).
     DateTimeOffset? ResumeAtUtc = null,
     // DEC-384 / #7345 — the practices of the class's parts, part 0's first; null for a class of one practice. What an occurrence opened by hand remembers (Attendance).
-    IReadOnlyList<string>? PartDisciplines = null);
+    IReadOnlyList<string>? PartDisciplines = null,
+    // #7347 — when an alarm that is going on began; null otherwise. What an occurrence opened during it is held from.
+    DateTimeOffset? AlarmSinceUtc = null);

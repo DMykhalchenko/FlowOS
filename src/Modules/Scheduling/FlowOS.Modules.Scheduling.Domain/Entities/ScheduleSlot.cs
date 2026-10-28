@@ -1473,6 +1473,24 @@ public sealed class ScheduleSlot : IHasDomainEvents, INullableTenantOwned
             throw new InvalidOperationException("schedule.slot_already_started");
         }
 
+        CancelCore(reasonCode, nowUtc);
+    }
+
+    // #7347 / DEC-359 — the space's rule for an alarm is «Скасовуємо»: a class that has begun may be cancelled, but ONLY as the way out of an alarm. A
+    // manual Cancel of a started class still refuses; this is not a second way for a person to do it, it is what the alarm rule does.
+    public void CancelFromAlarm(string reasonCode, DateTimeOffset nowUtc)
+    {
+        ArgumentException.ThrowIfNullOrWhiteSpace(reasonCode);
+
+        if (Status != ScheduleSlotStatus.Alarm)
+            throw new InvalidOperationException("schedule.slot_not_in_alarm");
+
+        CancelCore(reasonCode, nowUtc);
+    }
+
+    private void CancelCore(string reasonCode, DateTimeOffset nowUtc)
+    {
+
         // Read BEFORE the overwrite — see ClassCancelled.WasBookingOpen for why it is on the event.
         var wasBookingOpen = Status is ScheduleSlotStatus.BookingOpen or ScheduleSlotStatus.Paused or ScheduleSlotStatus.Alarm;
         var alarmSince = AlarmSinceUtc;

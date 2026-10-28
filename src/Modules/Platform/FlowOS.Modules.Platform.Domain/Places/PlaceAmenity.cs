@@ -8,6 +8,7 @@ namespace FlowOS.Modules.Platform.Domain.Places;
 // the shelter is inside the building (owner 2026-10-15, DEC-359).
 public sealed record PlaceAmenity
 {
+    public const string ShelterKey = "safety.shelter";
     public const int MaxKeyLength = 64;
     public const int MaxTextLength = 120;
     public const int MaxNoteLength = 300;
