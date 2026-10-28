@@ -337,7 +337,7 @@
 /* From 1024 the sheet is the glass panel of the Desk boards (D52-L2), as the booking sheet of a studio class is: 440 wide, 16 px from the edge,
    radius 28, no handle, a «×» in its corner, the keys at its foot. The scrim's photo is the left of the screen. */
 @media (min-width: 64rem) {
-    .vlb-sheet-page { align-items: stretch; justify-content: flex-start; }
+    .vlb-sheet-page { align-items: stretch; justify-content: flex-start; background: var(--sheet-grad); }
 
     .vlb-sheet-scrim { right: 456px; }
 
