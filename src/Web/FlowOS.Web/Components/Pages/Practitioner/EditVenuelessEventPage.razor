@@ -7,6 +7,7 @@
 @using FlowOS.BuildingBlocks.Domain.Monetary
 @using FlowOS.BuildingBlocks.Domain.Platform
 @using FlowOS.Modules.Scheduling.Application.Queries
+@using FlowOS.Web.Components.Pages.Scheduling
 @using FlowOS.Web.Localization
 @using FlowOS.Web.Practitioner
 @using FlowOS.Web.Scheduling
@@ -28,7 +29,12 @@
    spec.md → "Why a NEW page". Адреса renders READ-ONLY (#6538): booked participants travel to it, so
    it is locked once saved; it is shown only for a slot that has one stored (slots predating
    ScheduleSlot.Location have none, and get no empty disabled field). *@
-@if (_notFound)
+@if (NewTimeMode && _actorId is { } newTimeActor)
+{
+    @* #7347 / DEC-385 (boards EditWhenMoved, EditWhenMovedBusy) — «Обрати новий час» of a class with no studio that was moved after an alarm: this form in its date-and-time mode. *@
+    <MovedClassNewTimeForm ActorId="newTimeActor" SlotId="SlotId" OnDone="@(() => Navigation.NavigateTo("/calendar"))" OnBack="@(() => Navigation.NavigateTo("/calendar"))" />
+}
+else if (_notFound)
 {
     <div class="flow-state-panel">@Localizer["EditVenuelessEvent.NotFound"]</div>
 }
@@ -135,6 +141,11 @@ else if (_model is not null)
     private SlotEditDto? _model;
     private bool _notFound;
     private PlatformActorId? _actorId;
+
+    // #7347 — /practitioner/events/{SlotId}/edit?newTime=1: the date-and-time mode that chooses the new time of a class moved after an alarm.
+    [SupplyParameterFromQuery(Name = "newTime")] public bool NewTime { get; set; }
+
+    private bool NewTimeMode => NewTime;
 
     private readonly EditVenuelessEventModel _formModel = new();
     private EditContext _editContext = null!;

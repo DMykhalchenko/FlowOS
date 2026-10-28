@@ -23,3 +23,15 @@
 }
 .wzw-date:focus-visible { outline: var(--focus-ring); outline-offset: 2px; }
 .wzw-err { margin: 0; font-size: 12px; color: var(--ouchre-ink); }
+
+/* #7347 (boards EditWhenMoved, EditWhenMovedBusy) — the hint under the date row of a moved class: green when its hall is free a week on, terracotta when it is not. */
+.wzw-hint {
+    margin: 0;
+    font-size: 13px;
+    font-weight: 600;
+    color: var(--take-ink);
+}
+
+.wzw-hint--busy {
+    color: var(--ouchre-ink);
+}

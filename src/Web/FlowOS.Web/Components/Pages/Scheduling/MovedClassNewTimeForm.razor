@@ -1,0 +1,169 @@
+@* SPDX-License-Identifier: Apache-2.0 *@
+@using System.Globalization
+@using FlowOS.BuildingBlocks.Domain.Platform
+@using FlowOS.BuildingBlocks.Domain.Tenancy
+@using FlowOS.Modules.Scheduling.Application.Queries
+@using FlowOS.Web.Localization
+@using FlowOS.Web.Scheduling
+@implements IDisposable
+@inject IMovedClassClient Client
+@inject FlowOS.Web.Scheduling.StudioTime StudioTime
+@inject ShellDockState Dock
+@inject ShellNotices Notices
+@inject IStringLocalizer<SharedResource> Shared
+@inject IStringLocalizer<PublicResource> Public
+@inject ILogger<MovedClassNewTimeForm> Logger
+
+@* #7347 / DEC-385 (owner 2026-10-28; boards EditWhenMoved, EditWhenMovedBusy) — the form «Змінити» in its date-and-time mode, opened by «Обрати новий час» for a class that was moved
+   after an alarm. It is the step «Коли» of the edit form and nothing else: the date opens filled «через тиждень, той самий час» when the hall is free, and empty with «зал
+   зайнятий через тиждень» when it is not; the length is the class's own (read only) and no repeat is offered. The dock is «Назад · Обрати»; «Обрати» saves the choice
+   (ChooseNewTime), the class returns to booking at that time and its people are told. *@
+
+<div class="mcn-form">
+    @if (_suggestion is null)
+    {
+        @if (_loadFailed)
+        {
+            <p class="mcn-notice" role="alert">@Shared["Moved.NewTime.NotFound"]</p>
+        }
+    }
+    else
+    {
+        <div class="mcn-head">
+            <span class="mcn-eyebrow">@string.Format(Shared["Moved.NewTime.Eyebrow"].Value, _suggestion.Title)</span>
+            <span class="mcn-was">@string.Format(Shared["Moved.NewTime.Was"].Value, StudioTime.ToDisplay(_suggestion.WasStartUtc).ToString("ddd, d MMM · HH:mm", CultureInfo.CurrentUICulture))</span>
+        </div>
+        <h1 class="mcn-title">@Shared["Moved.NewTime.When"]</h1>
+
+        <EventWizardWhenStep Model="_model" Today="_today" NewTimeOnly="true" NoSelection="@(!_dateChosen)" Hint="@Hint" HintBusy="@(!_suggestion.Free && !_dateChosen)"
+                             OnChanged="OnChanged" />
+
+        @if (_notice is not null)
+        {
+            <p class="mcn-notice" role="alert">@_notice</p>
+        }
+        @if (!_dateChosen && !_busy)
+        {
+            @* D41 — the reason a key is disabled is said in words, one line above the dock. *@
+            <p class="mcn-reason" role="status">@Shared["Moved.NewTime.ChooseReason"]</p>
+        }
+    }
+</div>
+
+@code {
+    // A studio's class carries its tenant; a class with no studio carries none and the practitioner who owns it.
+    [Parameter] public TenantId? TenantId { get; set; }
+
+    [Parameter] public PlatformActorId? ActorId { get; set; }
+
+    [Parameter, EditorRequired] public Guid SlotId { get; set; }
+
+    // The time was saved; the host goes back to where they came from.
+    [Parameter] public EventCallback OnDone { get; set; }
+
+    [Parameter] public EventCallback OnBack { get; set; }
+
+    private NewTimeSuggestionDto? _suggestion;
+    private EventWizardModel _model = new();
+    private DateOnly _today;
+    private bool _dateChosen;
+    private bool _busy;
+    private bool _loadFailed;
+    private string? _notice;
+    private int _dockToken;
+
+    private string? Hint => _suggestion is null
+        ? null
+        : _suggestion.Free ? Shared["Moved.NewTime.HintFree"].Value : Shared["Moved.NewTime.HintBusy"].Value;
+
+    protected override async Task OnInitializedAsync()
+    {
+        _today = DateOnly.FromDateTime(StudioTime.Today);
+        RefreshDock();
+        try
+        {
+            _suggestion = await Client.SuggestNewTimeAsync(TenantId, SlotId, ActorId, CancellationToken.None);
+        }
+        catch (InvalidOperationException)
+        {
+            // «No such class» and «not yours» are one answer, and a class that is not waiting for a time has nothing to choose.
+            _loadFailed = true;
+            return;
+        }
+
+        var start = StudioTime.ToDisplay(_suggestion.StartUtc);
+        _model = new EventWizardModel
+        {
+            Date = DateOnly.FromDateTime(start.DateTime),
+            Start = TimeOnly.FromDateTime(start.DateTime),
+            DurationMinutes = (int)Math.Round((_suggestion.EndUtc - _suggestion.StartUtc).TotalMinutes),
+        };
+        // A free hall: the suggested date is chosen. A busy one: the date is empty until the host picks another.
+        _dateChosen = _suggestion.Free;
+        RefreshDock();
+    }
+
+    private void OnChanged()
+    {
+        _dateChosen = true;
+        _notice = null;
+        RefreshDock();
+    }
+
+    private bool CanChoose => !_busy && _suggestion is not null && _dateChosen;
+
+    private void RefreshDock()
+    {
+        _dockToken = Dock.Enter(new DockContext(
+            OnSave: EventCallback.Empty, SaveLabel: string.Empty,
+            OnClose: () => { }, CloseLabel: string.Empty,
+            Keys:
+            [
+                DockKey.Exit(Public, EventCallback.Factory.Create(this, GoBackAsync)),
+                new DockKey(Shared["Moved.NewTime.Choose"].Value, "check", EventCallback.Factory.Create(this, ChooseAsync), DockKeyKind.Primary, Enabled: CanChoose),
+            ]));
+    }
+
+    private async Task GoBackAsync()
+    {
+        if (!_busy)
+            await OnBack.InvokeAsync();
+    }
+
+    private async Task ChooseAsync()
+    {
+        if (!CanChoose || _suggestion is null)
+            return;
+
+        _busy = true;
+        _notice = null;
+        RefreshDock();
+        StateHasChanged();
+
+        var length = _suggestion.EndUtc - _suggestion.StartUtc;
+        var startUtc = StudioTime.FromWallClock(_model.StartLocal);
+        try
+        {
+            await Client.ChooseNewTimeAsync(TenantId, SlotId, startUtc, startUtc + length, ActorId, CancellationToken.None);
+            Notices.Announce(Shared["Moved.NewTime.Done"].Value);
+            _busy = false;
+            await OnDone.InvokeAsync();
+            return;
+        }
+        catch (InvalidOperationException ex)
+        {
+            _notice = DomainErrorLocalizer.Localize(ex.Message);
+        }
+        catch (Exception ex)
+        {
+            Logger.LogError(ex, "Choosing the new time of slot {SlotId} failed", SlotId);
+            _notice = Shared["Common.UnexpectedError"];
+        }
+
+        _busy = false;
+        RefreshDock();
+        StateHasChanged();
+    }
+
+    public void Dispose() => Dock.Exit(_dockToken);
+}

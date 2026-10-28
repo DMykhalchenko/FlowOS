@@ -1,0 +1,39 @@
+/* #7347 (boards EditWhenMoved, EditWhenMovedBusy) — the step «Коли» of the edit form for a class moved after an alarm: the heading, the step, and the reason a key is disabled. */
+.mcn-form {
+    display: flex;
+    flex-direction: column;
+    gap: 14px;
+    padding: 16px 20px calc(var(--dock-h) + 24px);
+}
+
+.mcn-head {
+    display: flex;
+    justify-content: space-between;
+    gap: 12px;
+    font-size: 13px;
+    font-weight: 600;
+    color: var(--sumi-2);
+}
+
+.mcn-title {
+    margin: 0;
+    font-family: var(--serif);
+    font-size: 24px;
+    font-weight: 600;
+}
+
+.mcn-notice {
+    margin: 0;
+    font-size: 14px;
+    font-weight: 600;
+    color: var(--ouchre-ink);
+}
+
+/* One line above the dock, centred (D41): why «Обрати» is not pressable. */
+.mcn-reason {
+    margin: 0;
+    text-align: center;
+    font-size: 12px;
+    font-weight: 600;
+    color: var(--sumi-2);
+}

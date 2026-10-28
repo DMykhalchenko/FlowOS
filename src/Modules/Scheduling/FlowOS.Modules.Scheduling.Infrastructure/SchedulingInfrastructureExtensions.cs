@@ -62,6 +62,7 @@ public static class SchedulingInfrastructureExtensions
         services.AddScoped<EnterSlotAlarmHandler>();
         services.AddScoped<MoveAlarmedSlotHandler>();
         services.AddScoped<ChooseNewTimeHandler>();
+        services.AddScoped<SuggestNewTimeHandler>();
         services.AddScoped<EndSlotAlarmHandler>();
         services.AddScoped<ResumeSlotHandler>();
         services.AddScoped<UpdateScheduleSlotHandler>();

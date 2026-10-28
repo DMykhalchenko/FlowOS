@@ -1845,6 +1845,9 @@ If you didn't create this account, you can ignore this message.</value>
   <data name="SlotStatus.MovedPending" xml:space="preserve">
     <value>moved</value>
   </data>
+  <data name="Moved.NewTime.Key" xml:space="preserve">
+    <value>Choose a new time</value>
+  </data>
   <data name="Slot.Pause" xml:space="preserve">
     <value>Pause</value>
   </data>

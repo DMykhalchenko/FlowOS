@@ -53,6 +53,10 @@ public sealed class ChooseNewTimeHandler
             .FindAsync(_repository, command.TenantId, command.SlotId, command.RequestingActorId, cancellationToken)
             .ConfigureAwait(false);
 
+        // The hall and the instructor must be free at the new time, as for any edit of a class's time (#3352).
+        await SlotAvailabilityGuard.EnsureAvailableAsync(
+            _repository, slot.TenantId, command.TimeRange.StartUtc, command.TimeRange.EndUtc, slot.HallId, slot.InstructorId, slot.Id, cancellationToken).ConfigureAwait(false);
+
         slot.ChooseNewTime(command.TimeRange, _clock.GetUtcNow());
 
         await _repository.SaveChangesAsync(cancellationToken).ConfigureAwait(false);

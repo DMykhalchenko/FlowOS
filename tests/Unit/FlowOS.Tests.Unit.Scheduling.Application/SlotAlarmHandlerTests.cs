@@ -3,6 +3,7 @@ using FlowOS.BuildingBlocks.Domain.Online;
 using FlowOS.BuildingBlocks.Domain.Platform;
 using FlowOS.BuildingBlocks.Domain.Tenancy;
 using FlowOS.Modules.Scheduling.Application.Commands;
+using FlowOS.Modules.Scheduling.Application.Queries;
 using FlowOS.Modules.Scheduling.Domain.Entities;
 using FlowOS.Modules.Scheduling.Domain.ValueObjects;
 using Xunit;
@@ -268,5 +269,64 @@ public sealed class SlotAlarmHandlerTests
         slot.Cancel("manual", Midway.AddHours(2));
 
         Assert.Equal(ScheduleSlotStatus.Cancelled, slot.Status);
+    }
+
+    // The host's choice of a time is held to the hall and the instructor, like any edit of a class's time; the form opens with «a week on, the same time» and says
+    // whether that time is free.
+    [Fact]
+    public async Task TheSuggestion_IsAWeekOn_TheSameTime_TheSameLength_AndFreeWhenNothingTakesIt()
+    {
+        var (repo, slot) = await MovedClassAsync();
+
+        var suggestion = await new SuggestNewTimeHandler(repo).HandleAsync(new SuggestNewTimeQuery(Studio, slot.Id, Midway), CancellationToken.None);
+
+        Assert.Equal(Now.AddHours(1).AddDays(7), suggestion.StartUtc);
+        Assert.Equal(Now.AddHours(2).AddDays(7), suggestion.EndUtc);
+        Assert.True(suggestion.Free);
+    }
+
+    [Fact]
+    public async Task TheSuggestion_IsNotFree_WhenTheHallIsTakenThen_AndChoosingThatTimeIsRefused()
+    {
+        var hall = HallId.New();
+        var repo = new FakeScheduleSlotRepository();
+        var moved = ScheduleSlot.Create(Studio, "Yoga", new TimeRange(Now.AddHours(1), Now.AddHours(2)), 8, "Hatha", hall);
+        moved.OpenBooking();
+        await repo.AddAsync(moved, CancellationToken.None);
+        var other = ScheduleSlot.Create(Studio, "Pilates", new TimeRange(Now.AddHours(1).AddDays(7), Now.AddHours(2).AddDays(7)), 8, "Mat", hall);
+        other.OpenBooking();
+        await repo.AddAsync(other, CancellationToken.None);
+        await HandlerFor(repo, new ShelterRule(ShelterRuleOutcome.PauseAndShelter, 45)).HandleAsync(new EnterSlotAlarmCommand(Studio, moved.Id), CancellationToken.None);
+        await new MoveAlarmedSlotHandler(repo, new FixedClock(Midway.AddMinutes(50))).HandleAsync(new MoveAlarmedSlotCommand(Studio, moved.Id), CancellationToken.None);
+
+        var suggestion = await new SuggestNewTimeHandler(repo).HandleAsync(new SuggestNewTimeQuery(Studio, moved.Id, Midway), CancellationToken.None);
+        Assert.False(suggestion.Free);
+
+        var ex = await Assert.ThrowsAsync<InvalidOperationException>(() =>
+            new ChooseNewTimeHandler(repo, new FixedClock(Midway.AddHours(1)))
+                .HandleAsync(new ChooseNewTimeCommand(Studio, moved.Id, new TimeRange(suggestion.StartUtc, suggestion.EndUtc)), CancellationToken.None));
+        Assert.Equal("schedule.hall_unavailable", ex.Message);
+        Assert.Equal(ScheduleSlotStatus.MovedPending, moved.Status);
+    }
+
+    [Fact]
+    public async Task TheSuggestion_StepsOnAWeekAtATime_UntilItIsAhead()
+    {
+        var (repo, slot) = await MovedClassAsync();
+
+        var suggestion = await new SuggestNewTimeHandler(repo).HandleAsync(new SuggestNewTimeQuery(Studio, slot.Id, Now.AddDays(20)), CancellationToken.None);
+
+        Assert.Equal(Now.AddHours(1).AddDays(21), suggestion.StartUtc);
+    }
+
+    [Fact]
+    public async Task OnlyAMovedClass_HasASuggestion()
+    {
+        var (repo, slot) = await OpenClassAsync();
+
+        var ex = await Assert.ThrowsAsync<InvalidOperationException>(() =>
+            new SuggestNewTimeHandler(repo).HandleAsync(new SuggestNewTimeQuery(Studio, slot.Id, Midway), CancellationToken.None));
+
+        Assert.Equal("schedule.slot_not_moved_pending", ex.Message);
     }
 }

@@ -2499,6 +2499,33 @@ Email: {Email}
   <data name="Wizard.Who.ErrTeacher" xml:space="preserve">
     <value>Оберіть викладача</value>
   </data>
+  <data name="Moved.NewTime.Eyebrow" xml:space="preserve">
+    <value>Новий час · {0}</value>
+  </data>
+  <data name="Moved.NewTime.Was" xml:space="preserve">
+    <value>було {0}</value>
+  </data>
+  <data name="Moved.NewTime.When" xml:space="preserve">
+    <value>Коли</value>
+  </data>
+  <data name="Moved.NewTime.HintFree" xml:space="preserve">
+    <value>Через тиждень, той самий час: зал вільний.</value>
+  </data>
+  <data name="Moved.NewTime.HintBusy" xml:space="preserve">
+    <value>Зал зайнятий через тиждень. Оберіть іншу дату.</value>
+  </data>
+  <data name="Moved.NewTime.Choose" xml:space="preserve">
+    <value>Обрати</value>
+  </data>
+  <data name="Moved.NewTime.ChooseReason" xml:space="preserve">
+    <value>Оберіть дату</value>
+  </data>
+  <data name="Moved.NewTime.Done" xml:space="preserve">
+    <value>Новий час обрано</value>
+  </data>
+  <data name="Moved.NewTime.NotFound" xml:space="preserve">
+    <value>Це заняття не чекає на новий час.</value>
+  </data>
   <data name="Wizard.When.Date" xml:space="preserve">
     <value>Дата</value>
   </data>
