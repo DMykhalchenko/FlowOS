@@ -51,7 +51,7 @@ public sealed class ClassTermsChangedNotificationHandlerTests
 
     private ScheduleSlot Venueless(PlatformActorId owner)
     {
-        var slot = ScheduleSlot.Create(null, "Онлайн-практика", new TimeRange(Start, Start.AddHours(1)), 10, "yoga", null, ownedBy: SlotOwner.Practitioner(owner), priceKopecks: 30000);
+        var slot = ScheduleSlot.Create(null, "Онлайн-практика", new TimeRange(Start, Start.AddHours(1)), 10, "yoga", null, location: "Park", ownedBy: SlotOwner.Practitioner(owner), priceKopecks: 30000);
         slot.OpenBooking(silent: true);
         return slot;
     }

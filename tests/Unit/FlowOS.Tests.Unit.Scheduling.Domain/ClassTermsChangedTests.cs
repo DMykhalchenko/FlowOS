@@ -201,7 +201,7 @@ public sealed class ClassTermsChangedTests
     [Fact]
     public void AVenuelessClass_CarriesANullTenantOnTheEvent()
     {
-        var slot = ScheduleSlot.Create(null, "Online", Range, 10, "Hatha", null, ownedBy: SlotOwner.Practitioner(FlowOS.BuildingBlocks.Domain.Platform.PlatformActorId.New()), priceKopecks: 30000);
+        var slot = ScheduleSlot.Create(null, "Online", Range, 10, "Hatha", null, location: "Park", ownedBy: SlotOwner.Practitioner(FlowOS.BuildingBlocks.Domain.Platform.PlatformActorId.New()), priceKopecks: 30000);
         slot.OpenBooking(silent: true, nowUtc: Now);
         slot.ClearDomainEvents();
 

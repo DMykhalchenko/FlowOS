@@ -19,7 +19,7 @@ public sealed class PauseSlotHandlerTests
         var range = new TimeRange(Now.AddHours(1), Now.AddHours(2));
         var slot = tenant is { } t
             ? ScheduleSlot.Create(t, "Yoga", range, 8, "Hatha", HallId.New())
-            : ScheduleSlot.Create(null, "Yoga", range, 8, "Hatha", null, ownedBy: SlotOwner.Practitioner(owner!.Value));
+            : ScheduleSlot.Create(null, "Yoga", range, 8, "Hatha", null, location: "Park", ownedBy: SlotOwner.Practitioner(owner!.Value));
         slot.OpenBooking();
         await repo.AddAsync(slot, CancellationToken.None);
         return (repo, slot);

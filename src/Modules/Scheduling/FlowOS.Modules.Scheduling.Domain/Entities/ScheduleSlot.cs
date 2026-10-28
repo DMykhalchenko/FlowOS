@@ -372,7 +372,7 @@ public sealed class ScheduleSlot : IHasDomainEvents, INullableTenantOwned
         IReadOnlyList<SlotPart>? parts = null)
         // #7421/#7423 — a historical fixture names no organiser (derived from the owner) and carries the
         // default terms (OnSite + None); no seed producer sets either.
-        => CreateCore(tenantId, title, timeRange, capacity, discipline, hallId, instructorId, recurrenceGroupId, hallCapacity, priceKopecks, description, coverImageUrl, eventType, location, ownedBy, organisedBy: null, geoLocation, byInvitation: false, format, meetingLink, paymentTerms: null, parts: parts);
+        => CreateCore(tenantId, title, timeRange, capacity, discipline, hallId, instructorId, recurrenceGroupId, hallCapacity, priceKopecks, description, coverImageUrl, eventType, location, ownedBy, organisedBy: null, geoLocation, byInvitation: false, format, meetingLink, paymentTerms: null, parts: parts, requirePlace: false);
 
     private static ScheduleSlot CreateCore(
         TenantId? tenantId,
@@ -397,7 +397,8 @@ public sealed class ScheduleSlot : IHasDomainEvents, INullableTenantOwned
         string? meetingLink,
         PaymentTerms? paymentTerms,
         bool allowHostStudioOrganiser = false,
-        IReadOnlyList<SlotPart>? parts = null)
+        IReadOnlyList<SlotPart>? parts = null,
+        bool requirePlace = true)
     {
         if (string.IsNullOrWhiteSpace(title))
             throw new InvalidOperationException("schedule.slot_title_required");
@@ -463,6 +464,10 @@ public sealed class ScheduleSlot : IHasDomainEvents, INullableTenantOwned
         var resolvedTerms = paymentTerms ?? PaymentTerms.Default;
         resolvedTerms.EnsureValid();
         EnsureDiscountMatchesPrice(priceKopecks, resolvedTerms);
+
+        // INV-SCH-020 — requirePlace is false only for CreateHistoricalFixture (seed data predating the rule).
+        if (requirePlace)
+            EnsureInPersonHasPlace(tenantId, format, geoLocation, location);
 
         var slot = new ScheduleSlot(ScheduleSlotId.New(), tenantId, resolvedOwner, resolvedOrganizer, title.Trim(), timeRange, capacity, instructorId, recurrenceGroupId, hallId, normalizedDiscipline, priceKopecks, normalizedDescription, normalizedCoverImageUrl, eventType, geoLocation, string.IsNullOrWhiteSpace(location) ? null : location.Trim(), byInvitation, format, link, resolvedTerms);
         slot.Parts = resolvedParts;
@@ -1177,6 +1182,15 @@ public sealed class ScheduleSlot : IHasDomainEvents, INullableTenantOwned
         return FlowOS.BuildingBlocks.Domain.Online.MeetingLink.Create(meetingLink);
     }
 
+    // INV-SCH-020 (#8950, owner 2026-10-28) — an in-person class with no studio names its place. Without one it is created without error and
+    // every reader of a location string (ResolveLocation, ScheduleCreated, the iCal no-location convention) takes it for «Online». A studio's
+    // class has the studio as its venue; an online class has no venue (INV-SCH-010); a hybrid class has its own rule (INV-SCH-008).
+    private static void EnsureInPersonHasPlace(TenantId? tenantId, ClassFormat format, GeoCoordinates? geoLocation, string? location)
+    {
+        if (format == ClassFormat.InPerson && !tenantId.HasValue && geoLocation is null && string.IsNullOrWhiteSpace(location))
+            throw new InvalidOperationException("schedule.place_required");
+    }
+
     // INV-SCH-011 — the format is not editable. The Application layer hands over what the edit form posted
     // so a differing value is refused with a typed key instead of being silently ignored.
     public void EnsureFormatUnchanged(ClassFormat requested)
@@ -1421,6 +1435,11 @@ public sealed class ScheduleSlot : IHasDomainEvents, INullableTenantOwned
         // #7308 — a hybrid draft may be born without its place; it cannot be opened without one.
         if (Format == ClassFormat.Hybrid && HallId is null && GeoLocation is null && string.IsNullOrWhiteSpace(Location))
             throw new InvalidOperationException("schedule.hybrid_class_requires_place");
+
+        // INV-SCH-020 — a draft is born without its place; a class with no studio cannot be opened without one. Only a draft is checked
+        // here: a class created whole passed EnsureInPersonHasPlace when it was made.
+        if (CreationPending)
+            EnsureInPersonHasPlace(TenantId, Format, GeoLocation, Location);
 
         if (TimeRange is not { } range || !range.IsValid())
             throw new InvalidOperationException("schedule.slot_invalid_time_range");

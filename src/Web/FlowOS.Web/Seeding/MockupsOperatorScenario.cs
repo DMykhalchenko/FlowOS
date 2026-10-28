@@ -75,6 +75,6 @@ internal sealed class MockupsOperatorScenario : ISeedScenario
             .HandleAsync(new CreateScheduleSlotCommand(
                 TenantId: null, VenuelessClassTitle, start, start.AddMinutes(60), Capacity: 10, "Hatha",
                 PriceKopecks: 25000, Description: "Заняття ведучої без студії — його редагує /practitioner/events/{id}/edit.",
-                CreatedByActorId: new PlatformActorId(teacher.Id)), cancellationToken).ConfigureAwait(false);
+                CreatedByActorId: new PlatformActorId(teacher.Id), Location: "Київ, парк «Шевченка»"), cancellationToken).ConfigureAwait(false);
     }
 }

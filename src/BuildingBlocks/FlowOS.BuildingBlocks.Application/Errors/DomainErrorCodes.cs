@@ -84,6 +84,8 @@ public static class DomainErrorCodes
         public const string MeetingLinkRequiresOnline = "schedule.meeting_link_requires_online";
         public const string OnlineClassHasNoVenue = "schedule.online_class_has_no_venue";
         public const string HybridClassRequiresPlace = "schedule.hybrid_class_requires_place";
+        // #8950 / INV-SCH-020 — an in-person class with no studio names its place.
+        public const string PlaceRequired = "schedule.place_required";
         // #7309 / DEC-182 — pausing a class by hand.
         public const string SlotAlreadyPaused = "schedule.slot_already_paused";
         public const string SlotNotOpenForPause = "schedule.slot_not_open_for_pause";

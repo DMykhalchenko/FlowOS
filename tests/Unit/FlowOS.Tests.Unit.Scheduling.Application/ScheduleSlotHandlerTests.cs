@@ -771,7 +771,7 @@ public sealed class ScheduleSlotHandlerTests
     {
         var repo = new FakeScheduleSlotRepository();
         var actorId = new PlatformActorId(Guid.NewGuid());
-        var slot = ScheduleSlot.Create(null, DefaultTitle, new(Now.AddHours(1), Now.AddHours(2)), 5, "Hatha", null, ownedBy: SlotOwner.Practitioner(actorId));
+        var slot = ScheduleSlot.Create(null, DefaultTitle, new(Now.AddHours(1), Now.AddHours(2)), 5, "Hatha", null, location: "Park", ownedBy: SlotOwner.Practitioner(actorId));
         await repo.AddAsync(slot, CancellationToken.None);
 
         var handler = new CancelSlotHandler(repo);
@@ -785,7 +785,7 @@ public sealed class ScheduleSlotHandlerTests
     public async Task CancelSlot_VenuelessSlot_WrongActor_Throws_AndDoesNotCancel()
     {
         var repo = new FakeScheduleSlotRepository();
-        var slot = ScheduleSlot.Create(null, DefaultTitle, new(Now.AddHours(1), Now.AddHours(2)), 5, "Hatha", null, ownedBy: SlotOwner.Practitioner(new PlatformActorId(Guid.NewGuid())));
+        var slot = ScheduleSlot.Create(null, DefaultTitle, new(Now.AddHours(1), Now.AddHours(2)), 5, "Hatha", null, location: "Park", ownedBy: SlotOwner.Practitioner(new PlatformActorId(Guid.NewGuid())));
         await repo.AddAsync(slot, CancellationToken.None);
         var handler = new CancelSlotHandler(repo);
 
@@ -968,7 +968,7 @@ public sealed class ScheduleSlotHandlerTests
     {
         var repo = new FakeScheduleSlotRepository();
         var actorId = new PlatformActorId(Guid.NewGuid());
-        var slot = ScheduleSlot.Create(null, DefaultTitle, new(Now.AddDays(1), Now.AddDays(1).AddHours(1)), 5, "Yin", null, priceKopecks: 10000, ownedBy: SlotOwner.Practitioner(actorId));
+        var slot = ScheduleSlot.Create(null, DefaultTitle, new(Now.AddDays(1), Now.AddDays(1).AddHours(1)), 5, "Yin", null, location: "Park", priceKopecks: 10000, ownedBy: SlotOwner.Practitioner(actorId));
         await repo.AddAsync(slot, CancellationToken.None);
         var handler = new UpdateScheduleSlotHandler(repo, new FakeHallRepository(), new FakeStudioInstructorRepository(), new FakePractitionerAvailabilityRepository(), new FakeDisciplineTaxonomyReader());
 
@@ -994,7 +994,7 @@ public sealed class ScheduleSlotHandlerTests
     public async Task UpdateSlot_VenuelessSlot_WrongActor_Throws_AndDoesNotChange()
     {
         var repo = new FakeScheduleSlotRepository();
-        var slot = ScheduleSlot.Create(null, DefaultTitle, new(Now.AddDays(1), Now.AddDays(1).AddHours(1)), 5, "Yin", null, ownedBy: SlotOwner.Practitioner(new PlatformActorId(Guid.NewGuid())));
+        var slot = ScheduleSlot.Create(null, DefaultTitle, new(Now.AddDays(1), Now.AddDays(1).AddHours(1)), 5, "Yin", null, location: "Park", ownedBy: SlotOwner.Practitioner(new PlatformActorId(Guid.NewGuid())));
         await repo.AddAsync(slot, CancellationToken.None);
         var handler = new UpdateScheduleSlotHandler(repo, new FakeHallRepository(), new FakeStudioInstructorRepository(), new FakePractitionerAvailabilityRepository(), new FakeDisciplineTaxonomyReader());
 
@@ -1014,7 +1014,7 @@ public sealed class ScheduleSlotHandlerTests
     {
         var repo = new FakeScheduleSlotRepository();
         var actorId = new PlatformActorId(Guid.NewGuid());
-        var slot = ScheduleSlot.Create(null, DefaultTitle, new(Now.AddDays(1), Now.AddDays(1).AddHours(1)), 5, "Yin", null, ownedBy: SlotOwner.Practitioner(actorId));
+        var slot = ScheduleSlot.Create(null, DefaultTitle, new(Now.AddDays(1), Now.AddDays(1).AddHours(1)), 5, "Yin", null, location: "Park", ownedBy: SlotOwner.Practitioner(actorId));
         await repo.AddAsync(slot, CancellationToken.None);
         var handler = new UpdateScheduleSlotHandler(repo, new FakeHallRepository(), new FakeStudioInstructorRepository(), new FakePractitionerAvailabilityRepository(), new FakeDisciplineTaxonomyReader());
 
@@ -1367,7 +1367,7 @@ public sealed class ScheduleSlotHandlerTests
     {
         var repo = new FakeScheduleSlotRepository();
         var actorId = new PlatformActorId(Guid.NewGuid());
-        var slot = ScheduleSlot.Create(null, DefaultTitle, new(Now, Later), 7, "Yin", null, priceKopecks: 15000, ownedBy: SlotOwner.Practitioner(actorId));
+        var slot = ScheduleSlot.Create(null, DefaultTitle, new(Now, Later), 7, "Yin", null, location: "Park", priceKopecks: 15000, ownedBy: SlotOwner.Practitioner(actorId));
         await repo.AddAsync(slot, CancellationToken.None);
         var handler = new GetSlotForEditHandler(repo);
 
@@ -1384,7 +1384,7 @@ public sealed class ScheduleSlotHandlerTests
     public async Task GetSlotForEdit_VenuelessSlot_WrongActor_ReturnsNull()
     {
         var repo = new FakeScheduleSlotRepository();
-        var slot = ScheduleSlot.Create(null, DefaultTitle, new(Now, Later), 5, "Hatha", null, ownedBy: SlotOwner.Practitioner(new PlatformActorId(Guid.NewGuid())));
+        var slot = ScheduleSlot.Create(null, DefaultTitle, new(Now, Later), 5, "Hatha", null, location: "Park", ownedBy: SlotOwner.Practitioner(new PlatformActorId(Guid.NewGuid())));
         await repo.AddAsync(slot, CancellationToken.None);
         var handler = new GetSlotForEditHandler(repo);
 
@@ -1397,7 +1397,7 @@ public sealed class ScheduleSlotHandlerTests
     public async Task GetSlotForEdit_VenuelessSlot_NoRequestingActor_ReturnsNull()
     {
         var repo = new FakeScheduleSlotRepository();
-        var slot = ScheduleSlot.Create(null, DefaultTitle, new(Now, Later), 5, "Hatha", null, ownedBy: SlotOwner.Practitioner(new PlatformActorId(Guid.NewGuid())));
+        var slot = ScheduleSlot.Create(null, DefaultTitle, new(Now, Later), 5, "Hatha", null, location: "Park", ownedBy: SlotOwner.Practitioner(new PlatformActorId(Guid.NewGuid())));
         await repo.AddAsync(slot, CancellationToken.None);
         var handler = new GetSlotForEditHandler(repo);
 

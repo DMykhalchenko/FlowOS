@@ -49,7 +49,7 @@ public sealed class DiscardOwnDraftHandlerTests
     {
         var repo = new FakeScheduleSlotRepository();
         var start = DateTimeOffset.UtcNow.AddDays(3);
-        var slot = ScheduleSlot.Create(null, "Відкрите", new TimeRange(start, start.AddHours(1)), 10, "Hatha", null, ownedBy: SlotOwner.Practitioner(Teacher));
+        var slot = ScheduleSlot.Create(null, "Відкрите", new TimeRange(start, start.AddHours(1)), 10, "Hatha", null, location: "Park", ownedBy: SlotOwner.Practitioner(Teacher));
         slot.OpenBooking();
         await repo.AddAsync(slot, CancellationToken.None);
 

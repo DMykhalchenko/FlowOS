@@ -39,7 +39,7 @@ public sealed class SlotOrganizerTests
 
         var slot = ScheduleSlot.Create(
             tenantId: null, "Solo Session", ValidRange(), 1, "Hatha", hallId: null,
-            organisedBy: SlotOrganizer.Self(actor));
+            location: "Park", organisedBy: SlotOrganizer.Self(actor));
 
         Assert.Equal(SlotOwner.Practitioner(actor), slot.Owner);
         Assert.Equal(SlotOrganizer.Self(actor), slot.Organizer);

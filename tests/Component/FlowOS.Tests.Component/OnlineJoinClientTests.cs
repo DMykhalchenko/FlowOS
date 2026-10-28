@@ -328,7 +328,7 @@ public sealed class OnlineJoinClientTests
     public async Task GetRoomAsync_ForAnInPersonClass_IsNull()
     {
         var owner = PlatformActorId.New();
-        var inPerson = ScheduleSlot.Create(null, "Yoga", new(Start, Start.AddHours(1)), 12, "Hatha", null, ownedBy: SlotOwner.Practitioner(owner));
+        var inPerson = ScheduleSlot.Create(null, "Yoga", new(Start, Start.AddHours(1)), 12, "Hatha", null, location: "Park", ownedBy: SlotOwner.Practitioner(owner));
         _slots.FindByIdAsync(inPerson.Id, Arg.Any<CancellationToken>()).Returns(inPerson);
 
         Assert.Null(await ClientAt(InWindow).GetRoomAsync(inPerson.Id.Value, owner, CancellationToken.None));

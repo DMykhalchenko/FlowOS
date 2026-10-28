@@ -1072,7 +1072,7 @@ public sealed class ScheduleSlotTests
 
         var slot = ScheduleSlot.Create(
             null, "Street Yoga", ValidRange(), 10, "Hatha", null,
-            ownedBy: SlotOwner.Practitioner(actorId));
+            location: "Park", ownedBy: SlotOwner.Practitioner(actorId));
 
         Assert.Null(slot.TenantId);
         Assert.Null(slot.HallId);
@@ -1117,7 +1117,7 @@ public sealed class ScheduleSlotTests
         var actorId = new PlatformActorId(Guid.NewGuid());
         var slot = ScheduleSlot.Create(
             null, "Street Yoga", ValidRange(), 10, "Hatha", null,
-            ownedBy: SlotOwner.Practitioner(actorId));
+            location: "Park", ownedBy: SlotOwner.Practitioner(actorId));
 
         slot.UpdateDetails("Street Yoga — Winter", "Hatha", hallId: null, capacity: 12, priceKopecks: 20000, hallCapacity: null);
 
@@ -1135,7 +1135,7 @@ public sealed class ScheduleSlotTests
         var actorId = new PlatformActorId(Guid.NewGuid());
         var slot = ScheduleSlot.Create(
             null, "Street Yoga", ValidRange(), 10, "Hatha", null,
-            ownedBy: SlotOwner.Practitioner(actorId));
+            location: "Park", ownedBy: SlotOwner.Practitioner(actorId));
 
         var ex = Assert.Throws<InvalidOperationException>(() =>
             slot.UpdateDetails("Street Yoga", "Hatha", hallId: HallId.New(), capacity: 10, priceKopecks: null, hallCapacity: null));
