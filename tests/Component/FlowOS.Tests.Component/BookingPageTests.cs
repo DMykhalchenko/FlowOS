@@ -587,6 +587,26 @@ public sealed class BookingPageTests : FlowOSTestContext
         Assert.Contains(Uri.EscapeDataString($"/s/demo-studio/book/{SlotId}"), href, StringComparison.Ordinal);
     }
 
+    // #7319 3b-1 — the pre-booking page is a sheet now (SpaceBookSignedIn) and no longer carries the class card;
+    // the card is still drawn in the states that confirm or refuse (here: the class's own teacher), so the facts,
+    // the people rows and the cover are asserted there.
+    private (IRenderedComponent<BookingPage> Cut, NavigationManager Nav) RenderCard(PublicSlotDetail detail, StudioNapProfile? nap = null)
+    {
+        var instructor = FlowOS.Modules.Scheduling.Domain.Entities.StudioInstructor.Create(Tenant, "Olena");
+        instructor.LinkActor(new PlatformActorId(ActorId));
+        var start = DateTimeOffset.UtcNow.AddDays(1);
+        var slot = FlowOS.Modules.Scheduling.Domain.Entities.ScheduleSlot.CreateHistoricalFixture(
+            Tenant, "Hatha Yoga", new TimeRange(start, start.AddHours(1)), 10, Discipline, HallId.New(), instructor.Id);
+        var slots = Substitute.For<IScheduleSlotRepository>();
+        slots.FindByIdAsync(Arg.Any<ScheduleSlotId>(), Arg.Any<CancellationToken>()).Returns(slot);
+        var instructors = Substitute.For<IStudioInstructorRepository>();
+        instructors.GetByIdsAsync(Arg.Any<IReadOnlyList<StudioInstructorId>>(), Arg.Any<CancellationToken>())
+            .Returns([instructor]);
+        return RenderWithLookup(
+            new PublicSlotLookup(detail, AlreadyStarted: false), StudentUser(), napProfile: nap,
+            slotInstructor: new IsActorSlotInstructorHandler(slots, instructors));
+    }
+
     private static PublicSlotDetail BookableDetail() => new(
         SlotId, "Hatha Yoga", DateTimeOffset.UtcNow.AddDays(1), DateTimeOffset.UtcNow.AddDays(1).AddHours(1),
         10, 5, "Demo Studio", Tenant, SlotOwner.Studio(Tenant), FullPriceKopecks, Discipline);
@@ -624,7 +644,7 @@ public sealed class BookingPageTests : FlowOSTestContext
             SlotId, "Hatha Yoga", DateTimeOffset.UtcNow.AddDays(1), DateTimeOffset.UtcNow.AddDays(1).AddHours(1),
             10, 5, "Demo Studio", Tenant, SlotOwner.Studio(Tenant), FullPriceKopecks, Discipline,
             Description: "A gentle morning practice for all levels.");
-        var (cut, _) = RenderWithLookup(new PublicSlotLookup(detail, AlreadyStarted: false), StudentUser());
+        var (cut, _) = RenderCard(detail);
 
         cut.WaitForAssertion(() => Assert.Single(cut.FindAll(".bk-slot-desc")));
         Assert.Equal("A gentle morning practice for all levels.", cut.Find(".bk-slot-desc").TextContent);
@@ -637,33 +657,9 @@ public sealed class BookingPageTests : FlowOSTestContext
         var detail = new PublicSlotDetail(
             SlotId, "Hatha Yoga", DateTimeOffset.UtcNow.AddDays(1), DateTimeOffset.UtcNow.AddDays(1).AddHours(1),
             10, 5, "Demo Studio", Tenant, SlotOwner.Studio(Tenant), FullPriceKopecks, Discipline, Format: "Online");
-        var (cut, _) = RenderWithLookup(new PublicSlotLookup(detail, AlreadyStarted: false), StudentUser());
+        var (cut, _) = RenderCard(detail);
 
         cut.WaitForAssertion(() => Assert.Contains("Online", cut.Find(".fef").TextContent, StringComparison.Ordinal));
-    }
-
-    // The control is the in-person case below: the same studio address DOES offer a route, so the empty result is the online rule.
-    [Fact]
-    public void OnlineClass_OffersNoRouteToTheStudio()
-    {
-        var detail = new PublicSlotDetail(
-            SlotId, "Hatha Yoga", DateTimeOffset.UtcNow.AddDays(1), DateTimeOffset.UtcNow.AddDays(1).AddHours(1),
-            10, 5, "Demo Studio", Tenant, SlotOwner.Studio(Tenant), FullPriceKopecks, Discipline, Format: "Online");
-        var (cut, _) = RenderWithLookup(new PublicSlotLookup(detail, AlreadyStarted: false), StudentUser(), napProfile: Nap);
-
-        cut.WaitForAssertion(() => Assert.Contains("Online", cut.Find(".fef").TextContent, StringComparison.Ordinal));
-        Assert.Empty(cut.FindAll(".bk-slot-directions"));
-    }
-
-    [Fact]
-    public void InPersonClass_OffersARouteToTheStudio()
-    {
-        var detail = new PublicSlotDetail(
-            SlotId, "Hatha Yoga", DateTimeOffset.UtcNow.AddDays(1), DateTimeOffset.UtcNow.AddDays(1).AddHours(1),
-            10, 5, "Demo Studio", Tenant, SlotOwner.Studio(Tenant), FullPriceKopecks, Discipline);
-        var (cut, _) = RenderWithLookup(new PublicSlotLookup(detail, AlreadyStarted: false), StudentUser(), napProfile: Nap);
-
-        cut.WaitForAssertion(() => Assert.Single(cut.FindAll(".bk-slot-directions")));
     }
 
     [Fact]
@@ -672,7 +668,7 @@ public sealed class BookingPageTests : FlowOSTestContext
         var detail = new PublicSlotDetail(
             SlotId, "Hatha Yoga", DateTimeOffset.UtcNow.AddDays(1), DateTimeOffset.UtcNow.AddDays(1).AddHours(1),
             10, 5, "Demo Studio", Tenant, SlotOwner.Studio(Tenant), FullPriceKopecks, Discipline);
-        var (cut, _) = RenderWithLookup(new PublicSlotLookup(detail, AlreadyStarted: false), StudentUser());
+        var (cut, _) = RenderCard(detail);
 
         cut.WaitForAssertion(() => Assert.Contains("Hatha Yoga", cut.Markup, StringComparison.Ordinal));
         Assert.DoesNotContain("Online", cut.Find(".fef").TextContent, StringComparison.Ordinal);
@@ -716,7 +712,7 @@ public sealed class BookingPageTests : FlowOSTestContext
             SlotId, "Hatha Yoga", DateTimeOffset.UtcNow.AddDays(1), DateTimeOffset.UtcNow.AddDays(1).AddHours(1),
             10, 5, "Demo Studio", Tenant, SlotOwner.Studio(Tenant), FullPriceKopecks, Discipline,
             InstructorName: "Ada Lovelace", InstructorProfileSlug: "ada-lovelace");
-        var (cut, _) = RenderWithLookup(new PublicSlotLookup(detail, AlreadyStarted: false), StudentUser());
+        var (cut, _) = RenderCard(detail);
 
         cut.WaitForAssertion(() => Assert.Single(cut.FindAll(".bk-slot-teacher")));
         var link = cut.Find(".bk-slot-teacher a");
@@ -764,7 +760,7 @@ public sealed class BookingPageTests : FlowOSTestContext
             SlotId, "Hatha Yoga", DateTimeOffset.UtcNow.AddDays(1), DateTimeOffset.UtcNow.AddDays(1).AddHours(1),
             10, 5, "Demo Studio", Tenant, SlotOwner.Studio(Tenant), FullPriceKopecks, Discipline,
             InstructorName: "Ada Lovelace", InstructorAvatarUrl: "/media/ada-face", StudioLogoUrl: "/media/studio-mark");
-        var (cut, _) = RenderWithLookup(new PublicSlotLookup(detail, AlreadyStarted: false), StudentUser());
+        var (cut, _) = RenderCard(detail);
 
         cut.WaitForAssertion(() => Assert.Equal(2, cut.FindAll(".bk-person").Count));
         Assert.Contains("/media/ada-face", cut.Find(".bk-person:not(.bk-person--sub)").InnerHtml, StringComparison.Ordinal);
@@ -781,7 +777,7 @@ public sealed class BookingPageTests : FlowOSTestContext
             SlotId, "Hatha Yoga", DateTimeOffset.UtcNow.AddDays(1), DateTimeOffset.UtcNow.AddDays(1).AddHours(1),
             10, 5, "Demo Studio", Tenant, SlotOwner.Studio(Tenant), FullPriceKopecks, Discipline,
             InstructorName: "Ada Lovelace");
-        var (cut, _) = RenderWithLookup(new PublicSlotLookup(detail, AlreadyStarted: false), StudentUser());
+        var (cut, _) = RenderCard(detail);
 
         cut.WaitForAssertion(() => Assert.Equal(2, cut.FindAll(".bk-person").Count));
         Assert.Equal("D", cut.Find(".bk-person--sub .bk-face-initial").TextContent.Trim());
@@ -797,7 +793,7 @@ public sealed class BookingPageTests : FlowOSTestContext
         var detail = new PublicSlotDetail(
             SlotId, "Hatha Yoga", DateTimeOffset.UtcNow.AddDays(1), DateTimeOffset.UtcNow.AddDays(1).AddHours(1),
             12, 11, "Demo Studio", Tenant, SlotOwner.Studio(Tenant), FullPriceKopecks, Discipline);
-        var (cut, _) = RenderWithLookup(new PublicSlotLookup(detail, AlreadyStarted: false), StudentUser());
+        var (cut, _) = RenderCard(detail);
 
         cut.WaitForAssertion(() => Assert.Equal(6, cut.FindAll(".ffd-dot").Count));
         Assert.Single(cut.FindAll(".ffd-dot--on"));
@@ -815,7 +811,7 @@ public sealed class BookingPageTests : FlowOSTestContext
         var detail = new PublicSlotDetail(
             SlotId, "Hatha Yoga", DateTimeOffset.UtcNow.AddDays(1), DateTimeOffset.UtcNow.AddDays(1).AddHours(1),
             12, 0, "Demo Studio", Tenant, SlotOwner.Studio(Tenant), FullPriceKopecks, Discipline);
-        var (cut, _) = RenderWithLookup(new PublicSlotLookup(detail, AlreadyStarted: false), StudentUser());
+        var (cut, _) = RenderCard(detail);
 
         cut.WaitForAssertion(() => Assert.Single(cut.FindAll(".ffd-full")));
         Assert.Empty(cut.FindAll(".ffd-dot"));
@@ -829,7 +825,7 @@ public sealed class BookingPageTests : FlowOSTestContext
         var detail = new PublicSlotDetail(
             SlotId, "Hatha Yoga", DateTimeOffset.UtcNow.AddDays(1), DateTimeOffset.UtcNow.AddDays(1).AddHours(1),
             12, 6, "Demo Studio", Tenant, SlotOwner.Studio(Tenant), FullPriceKopecks, Discipline);
-        var (cut, _) = RenderWithLookup(new PublicSlotLookup(detail, AlreadyStarted: false), StudentUser());
+        var (cut, _) = RenderCard(detail);
 
         cut.WaitForAssertion(() => Assert.Single(cut.FindAll(".fef-price")));
         Assert.Empty(cut.FindAll(".fef-row--fill .fef-price"));
@@ -848,7 +844,7 @@ public sealed class BookingPageTests : FlowOSTestContext
         var detail = new PublicSlotDetail(
             SlotId, "Hatha Yoga", start, start.AddMinutes(90),
             12, 6, "Demo Studio", Tenant, SlotOwner.Studio(Tenant), FullPriceKopecks, Discipline);
-        var (cut, _) = RenderWithLookup(new PublicSlotLookup(detail, AlreadyStarted: false), StudentUser());
+        var (cut, _) = RenderCard(detail);
 
         cut.WaitForAssertion(() => Assert.Equal(4, cut.FindAll(".fef-row").Count));   // start, duration, fill, price
         Assert.Single(cut.FindAll(".fef-when-time"));
@@ -865,7 +861,7 @@ public sealed class BookingPageTests : FlowOSTestContext
             SlotId, "Hatha Yoga", DateTimeOffset.UtcNow.AddDays(1), DateTimeOffset.UtcNow.AddDays(1).AddHours(1),
             12, 11, "Demo Studio", Tenant, SlotOwner.Studio(Tenant), FullPriceKopecks, Discipline,
             Description: "A slow flow.");
-        var (cut, _) = RenderWithLookup(new PublicSlotLookup(detail, AlreadyStarted: false), StudentUser(), napProfile: Nap);
+        var (cut, _) = RenderCard(detail, Nap);
 
         cut.WaitForAssertion(() => Assert.Equal(4, cut.FindAll(".fef > .fef-row").Count));
         var fill = cut.Find(".fef-row--fill");
@@ -879,36 +875,7 @@ public sealed class BookingPageTests : FlowOSTestContext
         var order = card.Children.Select(e => e.ClassName!.Split(' ')[0]).ToList();
         var group = order.IndexOf("fef");
         Assert.True(group >= 0);
-        Assert.True(group < order.IndexOf("bk-slot-aux"));
-        Assert.True(order.IndexOf("bk-slot-aux") < order.IndexOf("bk-slot-desc"));   // #6888 — the directions line sits under the price, the description follows
-    }
-
-    // #6825 — the directions link comes AFTER the fact group, in the pre-booking state and the confirmed ones alike,
-    // and is still absent when the studio has no usable address.
-    [Fact]
-    public void Directions_FollowTheFactGroup_AndAreAbsentWithoutAnAddress()
-    {
-        var detail = new PublicSlotDetail(
-            SlotId, "Hatha Yoga", DateTimeOffset.UtcNow.AddDays(1), DateTimeOffset.UtcNow.AddDays(1).AddHours(1),
-            12, 6, "Demo Studio", Tenant, SlotOwner.Studio(Tenant), FullPriceKopecks, Discipline);
-
-        var (withAddress, _) = RenderWithLookup(new PublicSlotLookup(detail, AlreadyStarted: false), StudentUser(), napProfile: Nap);
-        withAddress.WaitForAssertion(() => Assert.Single(withAddress.FindAll(".bk-slot-directions")));
-        var children = withAddress.Find(".bk-slot-card").Children.Select(e => e.ClassName!.Split(' ')[0]).ToList();
-        Assert.True(children.IndexOf("fef") < children.IndexOf("bk-slot-aux"));
-        Assert.Single(withAddress.FindAll(".bk-slot-aux > .bk-slot-directions"));
-    }
-
-    [Fact]
-    public void Directions_AreAbsent_WhenTheStudioHasNoUsableAddress()
-    {
-        var detail = new PublicSlotDetail(
-            SlotId, "Hatha Yoga", DateTimeOffset.UtcNow.AddDays(1), DateTimeOffset.UtcNow.AddDays(1).AddHours(1),
-            12, 6, "Demo Studio", Tenant, SlotOwner.Studio(Tenant), FullPriceKopecks, Discipline);
-
-        var (cut, _) = RenderWithLookup(new PublicSlotLookup(detail, AlreadyStarted: false), StudentUser(), napProfile: new StudioNapProfile("Demo Studio", null, null, null, null));
-        cut.WaitForAssertion(() => Assert.NotEmpty(cut.FindAll(".fef")));
-        Assert.Empty(cut.FindAll(".bk-slot-directions"));
+        Assert.True(group < order.IndexOf("bk-slot-desc"));
     }
 
     // #5445 — the cover reached only this page's og:image, so a link shared into a messenger rendered a
@@ -920,7 +887,7 @@ public sealed class BookingPageTests : FlowOSTestContext
         var detail = new PublicSlotDetail(
             SlotId, "Hatha Yoga", DateTimeOffset.UtcNow.AddDays(1), DateTimeOffset.UtcNow.AddDays(1).AddHours(1),
             10, 5, "Demo Studio", Tenant, SlotOwner.Studio(Tenant), FullPriceKopecks, Discipline, "/media/cover-1");
-        var (cut, _) = RenderWithLookup(new PublicSlotLookup(detail, AlreadyStarted: false), StudentUser());
+        var (cut, _) = RenderCard(detail);
 
         cut.WaitForAssertion(() => Assert.Single(cut.FindAll(".bk-slot-cover")));
         var img = cut.Find(".bk-slot-cover img");
@@ -938,7 +905,7 @@ public sealed class BookingPageTests : FlowOSTestContext
         var detail = new PublicSlotDetail(
             SlotId, "Hatha Yoga", DateTimeOffset.UtcNow.AddDays(1), DateTimeOffset.UtcNow.AddDays(1).AddHours(1),
             10, 5, "Demo Studio", Tenant, SlotOwner.Studio(Tenant), FullPriceKopecks, Discipline);
-        var (cut, _) = RenderWithLookup(new PublicSlotLookup(detail, AlreadyStarted: false), StudentUser());
+        var (cut, _) = RenderCard(detail);
 
         cut.WaitForAssertion(() => Assert.Single(cut.FindAll(".bk-slot-card")));
         Assert.Empty(cut.FindAll(".bk-slot-cover"));
@@ -978,7 +945,7 @@ public sealed class BookingPageTests : FlowOSTestContext
             .Returns<Task<ResolvedProviderCredential>>(_ => throw new InvalidOperationException("payment.provider_not_connected"));
 
         var cut = RenderReady(trialPolicy: null, credentialResolver: resolver);
-        cut.FindAll(".bk-pay-opt")[0].Click();
+        cut.Find(".bk-pay-way:not(.bk-pay-way--muted)").Click();
         cut.Find(".bk-confirm-btn").Click();
 
         // The seat is held and the refusal is about the money — the student is told they are booked.
@@ -1001,7 +968,7 @@ public sealed class BookingPageTests : FlowOSTestContext
         Services.AddSingleton<ILoggerProvider>(log);
 
         var cut = RenderReady(trialPolicy: null, tenantStatusThrows: new InvalidOperationException("tenant.suspended"));
-        cut.FindAll(".bk-pay-opt")[0].Click();
+        cut.Find(".bk-pay-way:not(.bk-pay-way--muted)").Click();
         cut.Find(".bk-confirm-btn").Click();
 
         cut.WaitForAssertion(() => Assert.NotEmpty(cut.FindAll(".bk-error-box")));
@@ -1026,7 +993,7 @@ public sealed class BookingPageTests : FlowOSTestContext
         Services.AddSingleton<ILoggerProvider>(log);
 
         var cut = RenderReady(trialPolicy: null, tenantStatusThrows: new InvalidOperationException("some.code_with_no_copy"));
-        cut.FindAll(".bk-pay-opt")[0].Click();
+        cut.Find(".bk-pay-way:not(.bk-pay-way--muted)").Click();
         cut.Find(".bk-confirm-btn").Click();
 
         cut.WaitForAssertion(() => Assert.NotEmpty(cut.FindAll(".bk-error-box")));
@@ -1057,7 +1024,7 @@ public sealed class BookingPageTests : FlowOSTestContext
         Services.AddSingleton<ILoggerProvider>(log);
 
         var cut = RenderReady(trialPolicy: null, tenantStatusThrows: new InvalidOperationException(key));
-        cut.FindAll(".bk-pay-opt")[0].Click();
+        cut.Find(".bk-pay-way:not(.bk-pay-way--muted)").Click();
         cut.Find(".bk-confirm-btn").Click();
 
         cut.WaitForAssertion(() => Assert.NotEmpty(cut.FindAll(".bk-error-box")));
@@ -1084,7 +1051,7 @@ public sealed class BookingPageTests : FlowOSTestContext
         Services.AddSingleton<ILoggerProvider>(log);
 
         var cut = RenderReady(trialPolicy: null, bookingOpen: false);
-        cut.FindAll(".bk-pay-opt")[0].Click();
+        cut.Find(".bk-pay-way:not(.bk-pay-way--muted)").Click();
         cut.Find(".bk-confirm-btn").Click();
 
         cut.WaitForAssertion(() => Assert.NotEmpty(cut.FindAll(".bk-error-box")));
@@ -1255,7 +1222,7 @@ public sealed class BookingPageTests : FlowOSTestContext
         JSInterop.Mode = Bunit.JSRuntimeMode.Loose;
 
         var cut = RenderReady(trialPolicy: null, credentialResolver: resolver);
-        cut.FindAll(".bk-pay-opt")[0].Click();
+        cut.Find(".bk-pay-way:not(.bk-pay-way--muted)").Click();
         cut.Find(".bk-confirm-btn").Click();
 
         cut.WaitForAssertion(() => Assert.NotEmpty(cut.FindAll(".bk-success-box")));
@@ -1292,8 +1259,8 @@ public sealed class BookingPageTests : FlowOSTestContext
 
         // The rendered form is exactly what a stale Off snapshot produces: no pay-choice controls, a plain
         // "Confirm booking" label — matching what the student actually saw before pressing it.
-        Assert.Empty(cut.FindAll(".bk-pay-opt"));
-        Assert.Empty(cut.FindAll(".bk-pay-required"));
+        Assert.Single(cut.FindAll(".bk-pay-way:not(.bk-pay-way--muted)"));
+        Assert.DoesNotContain("By card", cut.Markup, StringComparison.Ordinal);
 
         cut.Find(".bk-confirm-btn").Click();
 
@@ -1322,7 +1289,7 @@ public sealed class BookingPageTests : FlowOSTestContext
             policyAfterChange: PaymentTimingPolicy.Optional, connectedAfterChange: true);
         var cut = RenderReady(trialPolicy: null, paymentsClient: payments);
 
-        Assert.Empty(cut.FindAll(".bk-pay-opt"));
+        Assert.Single(cut.FindAll(".bk-pay-way:not(.bk-pay-way--muted)"));
         cut.Find(".bk-confirm-btn").Click();
 
         cut.WaitForAssertion(() => Assert.NotEmpty(cut.FindAll(".bk-error-box")));
@@ -1330,7 +1297,7 @@ public sealed class BookingPageTests : FlowOSTestContext
         // stale render never offered — so the student can actually answer it and try again.
         Assert.Empty(cut.FindAll(".bk-success-box"));
         Assert.NotEmpty(cut.FindAll(".bk-confirm-btn"));
-        Assert.Equal(2, cut.FindAll(".bk-pay-opt").Count);
+        Assert.Equal(2, cut.FindAll(".bk-pay-way:not(.bk-pay-way--muted)").Count);
     }
 
     // A studio that connected Monobank (not LiqPay) still has an online rail (PaymentProviderRail.IsOnline)
@@ -1344,7 +1311,7 @@ public sealed class BookingPageTests : FlowOSTestContext
 
         // Two radio options render only when BookingPayFlow.Choice was resolved, i.e. an online provider
         // was recognised as connected — a StudioOnly flow (the bug) renders no radiogroup at all.
-        Assert.Equal(2, cut.FindAll(".bk-pay-opt").Count);
+        Assert.Equal(2, cut.FindAll(".bk-pay-way:not(.bk-pay-way--muted)").Count);
     }
 
     [Fact]
@@ -1369,17 +1336,56 @@ public sealed class BookingPageTests : FlowOSTestContext
         Assert.DoesNotContain(cut.FindAll(".bk-trial-badge"), b => b.TextContent.Trim() == "Free trial");
     }
 
-    // #6888 — the badge sits on the line directly under the price, after the route link (CSS right-aligns it at its natural width).
+    // #7319 3b-1 — the badge stands inside the sheet, above the ways, once.
     [Fact]
-    public void TrialBadge_SitsOnTheAuxLine_UnderThePrice()
+    public void TrialBadge_StandsOnceInsideTheSheet()
     {
         var policy = TenantTrialPolicy.Create(Tenant, enabled: true, TrialPricingMode.Discounted, DiscountedPriceKopecks, DateTimeOffset.UtcNow);
 
         var cut = RenderReady(policy);
 
-        var children = cut.Find(".bk-slot-card").Children.Select(e => e.ClassName!.Split(' ')[0]).ToList();
-        Assert.True(children.IndexOf("fef") < children.IndexOf("bk-slot-aux"));
-        Assert.Single(cut.FindAll(".bk-slot-aux > .bk-trial-badge"));
+        Assert.Single(cut.FindAll(".bk-sheet .bk-trial-badge"));
+    }
+
+    // #7319 3b-1 (SpaceBookSignedIn, D52-S11) — the signed-in sheet names its consequence and asks nothing the account knows.
+    [Fact]
+    public void SignedInSheet_AsksForNoNameOrPhone_AndTheScrimLeadsBackToTheClasses()
+    {
+        var cut = RenderReady(trialPolicy: null);
+
+        Assert.Empty(cut.FindAll("input"));
+        Assert.Equal("/s/demo-studio/classes", cut.Find(".bk-sheet-scrim").GetAttribute("href"));
+        Assert.Contains("Hatha Yoga", cut.Find(".bk-sheet-title").TextContent, StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public void SignedInSheet_WithAChoiceOfWays_ChoosesNothingForTheVisitor_UntilTheyPick()
+    {
+        var cut = RenderReady(trialPolicy: null);
+
+        Assert.Empty(cut.FindAll(".bk-pay-way.is-selected"));
+        Assert.True(cut.Find(".bk-confirm-btn").HasAttribute("disabled"));
+
+        cut.Find(".bk-pay-way:not(.bk-pay-way--muted)").Click();
+
+        Assert.Single(cut.FindAll(".bk-pay-way.is-selected"));
+        Assert.False(cut.Find(".bk-confirm-btn").HasAttribute("disabled"));
+        Assert.Contains("Book & pay", cut.Find(".bk-confirm-btn").TextContent, StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public void SignedInSheet_FreeFirstClass_IsTheOnlyWayShownChosen_AndTheButtonSaysFree()
+    {
+        var policy = TenantTrialPolicy.Create(Tenant, enabled: true, TrialPricingMode.Free, null, DateTimeOffset.UtcNow);
+
+        var cut = RenderReady(policy);
+
+        var chosen = Assert.Single(cut.FindAll(".bk-pay-way.is-selected"));
+        Assert.Contains("First class", chosen.TextContent, StringComparison.Ordinal);
+        Assert.Contains("free", chosen.TextContent, StringComparison.Ordinal);
+        Assert.Equal(2, cut.FindAll(".bk-pay-way").Count);   // the first class, and the membership row, muted
+        Assert.False(cut.Find(".bk-confirm-btn").HasAttribute("disabled"));
+        Assert.Contains("Book for free", cut.Find(".bk-confirm-btn").TextContent, StringComparison.Ordinal);
     }
 
     // Control: no trial policy at all — the page must still show the class's own full price, unchanged
@@ -1401,10 +1407,11 @@ public sealed class BookingPageTests : FlowOSTestContext
     {
         var cut = RenderReady(trialPolicy: null, hasMembership: true);
 
-        Assert.Contains("Your active membership covers this class", cut.Markup, StringComparison.Ordinal);
-        Assert.Empty(cut.FindAll(".fef-price"));
-        Assert.Empty(cut.FindAll(".bk-pay-options"));
-        Assert.Empty(cut.FindAll(".bk-pay-required"));
+        var way = Assert.Single(cut.FindAll(".bk-pay-way"));
+        Assert.Contains("Membership", way.TextContent, StringComparison.Ordinal);
+        Assert.Contains("covered", way.TextContent, StringComparison.Ordinal);
+        Assert.Equal("true", way.GetAttribute("aria-checked"));
+        Assert.DoesNotContain("350", cut.Find(".bk-sheet").TextContent, StringComparison.Ordinal);
     }
 
     // #6815 — a membership that excludes individual sessions is never offered for one (#6812), so the page
@@ -1414,9 +1421,10 @@ public sealed class BookingPageTests : FlowOSTestContext
     {
         var cut = RenderReady(trialPolicy: null, hasMembership: true, individualSession: true);
 
-        Assert.Contains("doesn't cover individual sessions", cut.Find(".bk-membership-not-covering").TextContent, StringComparison.Ordinal);
-        Assert.DoesNotContain("Your active membership covers this class", cut.Markup, StringComparison.Ordinal);
-        Assert.NotEmpty(cut.FindAll(".bk-pay-options"));
+        var muted = cut.Find(".bk-pay-way--muted");
+        Assert.Contains("doesn’t apply to this class", muted.TextContent, StringComparison.Ordinal);
+        Assert.Equal("true", muted.GetAttribute("aria-disabled"));
+        Assert.NotEmpty(cut.FindAll(".bk-pay-way:not(.bk-pay-way--muted)"));
     }
 
     // Controls — each condition of the note, varied one at a time: a covering plan, a group class, no membership.
@@ -1425,8 +1433,8 @@ public sealed class BookingPageTests : FlowOSTestContext
     {
         var cut = RenderReady(trialPolicy: null, hasMembership: true, individualSession: true, membershipCoversIndividual: true);
 
-        Assert.Contains("Your active membership covers this class", cut.Markup, StringComparison.Ordinal);
-        Assert.Empty(cut.FindAll(".bk-membership-not-covering"));
+        Assert.Contains("covered", cut.Find(".bk-pay-way").TextContent, StringComparison.Ordinal);
+        Assert.Empty(cut.FindAll(".bk-pay-way--muted"));
     }
 
     [Fact]
@@ -1434,7 +1442,7 @@ public sealed class BookingPageTests : FlowOSTestContext
     {
         var cut = RenderReady(trialPolicy: null, hasMembership: true);
 
-        Assert.Empty(cut.FindAll(".bk-membership-not-covering"));
+        Assert.Empty(cut.FindAll(".bk-pay-way--muted"));
     }
 
     [Fact]
@@ -1442,7 +1450,9 @@ public sealed class BookingPageTests : FlowOSTestContext
     {
         var cut = RenderReady(trialPolicy: null, hasMembership: false, individualSession: true);
 
-        Assert.Empty(cut.FindAll(".bk-membership-not-covering"));
+        var muted = cut.Find(".bk-pay-way--muted");
+        Assert.Contains("no active membership", muted.TextContent, StringComparison.Ordinal);
+        Assert.DoesNotContain("doesn’t apply", muted.TextContent, StringComparison.Ordinal);
     }
 
     // Control: without a usable membership, the price/pay-choice step still renders as before — this fix
@@ -1452,13 +1462,13 @@ public sealed class BookingPageTests : FlowOSTestContext
     {
         var cut = RenderReady(trialPolicy: null, hasMembership: false);
 
-        Assert.DoesNotContain("Your active membership covers this class", cut.Markup, StringComparison.Ordinal);
-        Assert.NotEmpty(cut.FindAll(".fef-price"));
-        Assert.NotEmpty(cut.FindAll(".bk-pay-options"));
+        Assert.DoesNotContain("covered", cut.Find(".bk-sheet").TextContent, StringComparison.Ordinal);
+        Assert.Equal(2, cut.FindAll(".bk-pay-way:not(.bk-pay-way--muted)").Count);
+        Assert.Contains("350\u00A0₴", cut.Find(".bk-pay-way-amount").TextContent, StringComparison.Ordinal);
     }
 
     // The other half of the reported defect: Confirm must not require a pay-method choice a member was
-    // never going to make — CanConfirm must be true immediately, with no .bk-pay-opt clicked.
+    // never going to make — CanConfirm must be true immediately, with no way clicked.
     [Fact]
     public void UsableMembership_ConfirmIsEnabledWithoutPickingAPayMethod()
     {
@@ -1489,7 +1499,7 @@ public sealed class BookingPageTests : FlowOSTestContext
     // #5571 — the price is no longer the WHOLE story: before that fix, this exact fixture (priced,
     // NoProvider) rendered the price with no pay-choice controls AND no explanation beneath it — the
     // reported bug (a practitioner-owned class in a rail-connected studio looks identical to a broken
-    // page). `.bk-pay-required` now carries the explanatory note for this reason too, same element the
+    // page). `.bk-pay-way-why` now carries the explanatory note for this reason too, same element the
     // OnlineRequired branch already used — asserted via `PayInPersonNote`'s own text, not the CSS class
     // alone, so a future reason sharing that class cannot pass this test by accident.
     [Fact]
@@ -1497,10 +1507,9 @@ public sealed class BookingPageTests : FlowOSTestContext
     {
         var cut = RenderReady(trialPolicy: null, providerConnected: false);
 
-        Assert.NotEmpty(cut.FindAll(".fef-price"));
         Assert.Contains("350\u00A0₴", cut.Markup);
-        Assert.Empty(cut.FindAll(".bk-pay-options"));
-        Assert.Contains("pay in person", cut.Find(".bk-pay-required").TextContent, StringComparison.OrdinalIgnoreCase);
+        Assert.Single(cut.FindAll(".bk-pay-way:not(.bk-pay-way--muted)"));
+        Assert.Contains("pay in person", cut.Find(".bk-pay-way-why").TextContent, StringComparison.OrdinalIgnoreCase);
     }
 
     // Confirm needs no pay-method choice under StudioOnly — same as the membership case, but here because

@@ -119,7 +119,7 @@ public sealed class PractitionerPublicProfileAuraTests : FlowOSTestContext
         return module;
     }
 
-    // #7319 3a-2 (board PublicLoginFollow, D52-S10, D19-R4) — the button is drawn on the board for everyone, a guest
+    // #7319 3a-2 (board PublicLoginFollow, D52-S10; the pattern of D19-R4, purchase → sign-in → payment) — the button is drawn on the board for everyone, a guest
     // included; its tap leaves the mark and opens the sheet of ways titled by the ACTION, with the person on a card (the
     // name is not declined, D52-E5), and every way returns to `?follow=1`. Nothing of the sheet is on the page before the tap.
     [Fact]
@@ -143,7 +143,7 @@ public sealed class PractitionerPublicProfileAuraTests : FlowOSTestContext
         Assert.Empty(_follow.Sets);
     }
 
-    // D19-R4 — the action finishes after sign-in: the visitor returns with `follow=1`, now signed in, and the browser still
+    // D52-S10 — the action finishes after sign-in: the visitor returns with `follow=1`, now signed in, and the browser still
     // holds the mark of his tap; the teacher is followed and the marker is dropped so a reload does not repeat it.
     [Fact]
     public void ReturningSignedIn_WithTheMarkerAndTheTapsMark_FinishesTheFollow_AndDropsTheMarker()
