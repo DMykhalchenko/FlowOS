@@ -9324,7 +9324,7 @@ broken one (#4788).
 - Related: #7286, #7325, #7316, DEC-201, DEC-224, DEC-229
 - Decision:
   1. **A1.** In the class sheet: «у приміщенні» badges (generator · shower) and the line «Поруч: укриття 150 м · метро 400 м».
-  2. **A2. During an alarm:** a terracotta banner above the feed («Тривога · 12:20 — Пауза · укриття 150 м» + «Маршрут»); the class is in the state «тривога» with the line «Тривога · продовжимо після відбою»; the booked get a notification with the route to the shelter.
+  2. **A2. During an alarm:** a terracotta banner above the feed («Тривога · 12:20 — Пауза · укриття 150 м» + «Маршрут»); the class is in the state «тривога» with the line «Тривога · продовжимо після відбою»; the booked get a notification with the route to the shelter. *(Superseded by DEC-266, owner 2026-10-28: the notification sentence; the banner stays quiet, the route is its line.)*
 - Domain (DEC-229): the alarm is a state distinct from a pause (`ScheduleSlotStatus.Alarm = 4`); the source of alarms is a separate integration Task; nothing is implemented by this decision.
 - Impacted Docs: `docs/ui/component-canon.md` §4d/§6 (the row state), `docs/ui/page-canon.md` §1 (banners layer).
 - Next Action: the Feature «Умови й тривога в шторці та в стрічці»; blocked by the alarm Tasks (P2).
@@ -9361,6 +9361,7 @@ broken one (#4788).
   5. **`AlarmPolicy` of the premises** (Pause / Continue / Cancel; a threshold → a move with the payment kept) and the slot status **`Alarm = 4`**, appended after `Paused = 3` (#7309); the enum is persisted by ordinal.
   6. **Attendance guard (owner ruling):** a class paused by an alarm does **not** go to `Abandoned` through `OccurrenceTimeoutPolicy`; an acceptance criterion of the alarm Task.
   7. **The external alarm source** is a separate integration Task; **nothing is implemented** here. An «alarm in the region» event will pause the affected classes, move them by the threshold and send notifications (the booked get the route, DEC-227).
+     - **Superseded in part by DEC-266 (owner 2026-10-28):** the sentence that the booked get «notifications» with the route. An alarm is a quiet banner and sends no notification; the notification of the new time after a move stays.
   8. **Auth: nothing to build** — phone and passkey exist (DEC-223).
   9. **One address per space (owner 2026-10-18, #7359 Q1).** The halls of one studio share the studio's address, shelter and conditions: a `Hall` has no address, coordinates, locality, shelter or amenities of its own, and those live on the `Tenant` and on `PlaceCharacteristics` (one per tenant, item 2). A second hall therefore takes the address, shelter and terms of its space, and the premises wizard asks it only step 1 («Ваше приміщення») and step 5 («Умови оренди»). A different address is a different space (a different `Tenant`), never a second hall with its own address. Guarded by `HallAddressInvariantTests`.
 - Impacted Docs: `docs/domain/place-characteristics-schema.md`, `docs/domain/aggregates.md`, `docs/domain/events.md`, `docs/ui/pages/practitioner/venues/spec.md`.
