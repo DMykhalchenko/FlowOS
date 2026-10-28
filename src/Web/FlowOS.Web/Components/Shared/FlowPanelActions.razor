@@ -1,0 +1,52 @@
+@* SPDX-License-Identifier: Apache-2.0 *@
+@* FlowPanelActions — the contextual dock keys of an open detail, drawn as a glass bar at the foot of its panel (#7320;
+   board TabletSplit, D52-L6). From 768 to 1023 px the panel stands beside the list and the keys belong to it, not to a dock
+   centred under both: the bar takes the keys the detail already handed to the dock (ShellDockState.Current.Keys) and the
+   dock is not drawn in that band while the bar is (app.css). One mechanism for every detail — a detail does not draw its
+   own bar; the ones that do (ClientDetail, #8286, from 1024) keep theirs. The Close · Guide · Save triple of an editor is
+   not a panel's action and stays in the dock. Below 768 the panel is a sheet and the dock stays. *@
+@using FlowOS.Web.Localization
+@using Microsoft.Extensions.Localization
+@inject ShellDockState Dock
+@inject IStringLocalizer<SharedResource> Localizer
+@implements IDisposable
+
+@if (Dock.ContextActive && Dock.Current!.Keys is { Count: > 0 } keys)
+{
+    <div class="fpa" role="toolbar" aria-label="@Localizer["Panel.Actions"]">
+        @for (var i = 0; i < keys.Count; i++)
+        {
+            var key = keys[i];
+            if (i > 0)
+            {
+                <span class="fpa-sep" aria-hidden="true"></span>
+            }
+            <button type="button"
+                    class="fpa-key @KeyClass(key)"
+                    title="@key.Title" data-dock-role="@key.Role"
+                    disabled="@(!key.Enabled)" @onclick="@(() => HandleKey(key))">@key.Label</button>
+        }
+    </div>
+}
+
+@code {
+    protected override void OnInitialized() => Dock.Changed += OnDockChanged;
+
+    private void OnDockChanged() => _ = InvokeAsync(StateHasChanged);
+
+    private static async Task HandleKey(DockKey key)
+    {
+        if (key.Enabled)
+            await key.OnClick.InvokeAsync();
+    }
+
+    // Prim = the lit take key; Danger = ouchre; Default = quiet — the same three tones as the dock's keys.
+    private static string KeyClass(DockKey key) => key.Kind switch
+    {
+        DockKeyKind.Primary => "fpa-key--take",
+        DockKeyKind.Danger => "fpa-key--danger",
+        _ => "",
+    };
+
+    public void Dispose() => Dock.Changed -= OnDockChanged;
+}

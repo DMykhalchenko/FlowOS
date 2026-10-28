@@ -73,6 +73,9 @@
   <data name="Common.Guide" xml:space="preserve">
     <value>Guide</value>
   </data>
+  <data name="Panel.Actions" xml:space="preserve">
+    <value>Actions</value>
+  </data>
   <data name="Common.Language" xml:space="preserve">
     <value>Language</value>
   </data>
