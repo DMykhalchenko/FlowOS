@@ -2985,6 +2985,9 @@ Email: {Email}
   <data name="Actual.Actions.Verb.Join" xml:space="preserve">
     <value>Приєднатися</value>
   </data>
+  <data name="Actual.Actions.Verb.PickTime" xml:space="preserve">
+    <value>Обрати новий час</value>
+  </data>
   <data name="Actual.Actions.Verb.Open" xml:space="preserve">
     <value>Відкрити</value>
   </data>

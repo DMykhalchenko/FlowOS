@@ -120,7 +120,8 @@
     color: var(--sumi-2);
 }
 
-.cr-s--paused {
+.cr-s--paused,
+.cr-s--movedpending {
     color: var(--ouchre-ink);
 }
 

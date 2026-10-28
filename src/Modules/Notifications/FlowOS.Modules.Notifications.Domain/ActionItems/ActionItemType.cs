@@ -25,4 +25,9 @@ public enum ActionItemType
     // has to answer «Підтвердити / Відхилити». Opened by SlotHostingRequestSent while the request is still Pending,
     // closed by its confirmation/decline/cancellation, and by the lapse of its deadline (the class start).
     SlotHostingRequest,
+
+    // «Обрати новий час» (D52-R15, DEC-385, #7347): a class was moved after an alarm outlasted its space's threshold and the host has to choose the new
+    // time. Opened by ClassMovedPending, closed by the new time (ClassNewTimeChosen) or by the class being cancelled. No deadline: nothing lapses, the
+    // class waits. Addressed to the space, or — for a class with no studio — to the practitioner who owns it.
+    MovedClass,
 }

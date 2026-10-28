@@ -51,7 +51,9 @@ public sealed record FeedEventItemDto(
     // #8147 — see IEventFeedItem.ViewerQueuePlace.
     int? QueuePlace = null,
     // #8163 / C7 — see IEventFeedItem.CalendarRole.
-    CalendarEventRole? Role = null) : IEventFeedItem
+    CalendarEventRole? Role = null,
+    // #7347 — see IEventFeedItem.IsMovedPending.
+    bool MovedPending = false) : IEventFeedItem
 {
     Guid IFeedItem.Id => SlotId;
     DateTimeOffset IFeedItem.FeedTime => StartUtc;
@@ -67,6 +69,7 @@ public sealed record FeedEventItemDto(
     FlowOS.BuildingBlocks.Domain.Online.ClassFormat IEventFeedItem.ClassFormat => Format;
     DateTimeOffset? IEventFeedItem.OriginalStartUtc => OriginalStart;
     DateTimeOffset? IEventFeedItem.ResumeAtUtc => ResumeAt;
+    bool IEventFeedItem.IsMovedPending => MovedPending;
     bool IEventFeedItem.IsCancelled => Cancelled;
     bool IEventFeedItem.IsDraft => Draft;
     int? IEventFeedItem.QueueCount => QueueCount;

@@ -21,6 +21,8 @@ public enum ClassRowStateKind
     Missed,
     AttendedCount,
     Ended,
+    // #7347 — a class moved after an alarm, waiting for its host to choose the new time (DEC-385).
+    MovedPending,
 }
 
 public enum ClassRowMark
@@ -116,7 +118,7 @@ public static class ClassRowPolicy
             TimeStruck: moved || cancelled,
             TitleStruck: cancelled,
             // D13-R5: a past or cancelled row is muted unless an alert asks someone to act.
-            Muted: (ended || cancelled) && alert == ClassRowAlertKind.None);
+            Muted: (ended || cancelled) && alert == ClassRowAlertKind.None && state != ClassRowStateKind.MovedPending);
     }
 
     // The one state, by priority (D13-R3): a cancelled or draft class says so; an ended one speaks of the viewer's own part or the host's count; otherwise
@@ -127,6 +129,10 @@ public static class ClassRowPolicy
             return (ClassRowStateKind.Cancelled, 0, 0);
         if (item.IsDraft)
             return (ClassRowStateKind.Draft, 0, 0);
+
+        // The time it had is behind it, yet it did not end: it is waiting for a new one (board ActualMovedPending, DEC-385).
+        if (item.IsMovedPending)
+            return (ClassRowStateKind.MovedPending, 0, 0);
 
         if (ended)
         {

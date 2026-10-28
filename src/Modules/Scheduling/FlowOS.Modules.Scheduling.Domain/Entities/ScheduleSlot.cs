@@ -1635,12 +1635,14 @@ public sealed class ScheduleSlot : IHasDomainEvents, INullableTenantOwned
         if (TimeRange is { } kept && timeRange.EndUtc - timeRange.StartUtc != kept.EndUtc - kept.StartUtc)
             throw new InvalidOperationException("schedule.moved_class_length_changed");
 
+        var was = TimeRange?.StartUtc ?? OriginalStart ?? nowUtc;
         TimeRange = timeRange;
         Status = ScheduleSlotStatus.BookingOpen;
         Touch(nowUtc);
         AddDomainEvent(new ScheduleUpdated(
             TenantId, Id, nowUtc, Title, timeRange.StartUtc, timeRange.EndUtc, ResolveLocation(location), Owner, Format,
             OriginalStart, EffectiveParts));
+        AddDomainEvent(new ClassNewTimeChosen(TenantId, Id, nowUtc, was, timeRange.StartUtc, timeRange.EndUtc));
     }
 
     private void EnsureNotCancelled()

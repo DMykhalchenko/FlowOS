@@ -32,7 +32,7 @@ public sealed class GetHostFeedHandler
         // One query either way. The paused-inclusive read takes every slot of the window and keeps the two statuses, bounded like the open read (start < to).
         var slots = query.IncludePaused
             ? (await _slots.GetInWindowAsync(query.TenantId, query.From, query.To, cancellationToken).ConfigureAwait(false))
-                .Where(s => s.Status is ScheduleSlotStatus.BookingOpen or ScheduleSlotStatus.Paused or ScheduleSlotStatus.Alarm && s.ScheduledRange.StartUtc < query.To)
+                .Where(s => s.Status is ScheduleSlotStatus.BookingOpen or ScheduleSlotStatus.Paused or ScheduleSlotStatus.Alarm or ScheduleSlotStatus.MovedPending && s.ScheduledRange.StartUtc < query.To)
                 .ToList()
             : await _slots.GetBookingOpenByDateRangeAsync(query.TenantId, query.From, query.To, cancellationToken).ConfigureAwait(false);
 

@@ -133,6 +133,15 @@ else
             var priceKopecks = _hostDetail?.PriceKopecks;
             var showBadges = TimeStateShown || _isUnavailable || !string.IsNullOrEmpty(StatusLabel);
         }
+        @* #7347 (boards SlotMovedPending, DeskSlotMovedPending; DEC-385) — the class was moved after an alarm and waits for its host to choose the new time: its
+           bookings and payment are kept, the booked have been told, and the hint says when a hall that is free could take it. *@
+        @if (IsMovedPending)
+        {
+            <div class="sld-moved" role="status">
+                <span>@Localizer["Slot.MovedBanner"]</span>
+                <span class="sld-moved-hint">@Localizer["Slot.MovedHint"]</span>
+            </div>
+        }
         @if (hasTeacher)
         {
             <header class="sld-hero">
@@ -308,6 +317,7 @@ else
     private bool IsDraft => Slot.Status == nameof(ScheduleSlotStatus.Draft);
     private bool IsCancelled => Slot.Status == nameof(ScheduleSlotStatus.Cancelled);
     private bool IsPaused => Slot.Status == nameof(ScheduleSlotStatus.Paused);
+    private bool IsMovedPending => Slot.Status == nameof(ScheduleSlotStatus.MovedPending);
 
     // #6721 — the badge row's time-state, and the terminal rule (DetailSheet/spec.md → sheet grammar §6): a sheet
     // whose subject has ended or been cancelled keeps exactly ONE badge at full ink and greys the rest. A cancelled
