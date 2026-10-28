@@ -45,7 +45,9 @@
     pointer-events: none;
     transform-origin: left top;
     transition: top .25s ease, font-size .25s ease, color .25s ease;
-    white-space: nowrap;
+    /* #8905 — at rest the label is the field's prompt and may be a sentence: it wraps inside the field, never past its right edge. */
+    right: 0;
+    white-space: normal;
 }
 
 /* Label floats when focused or filled */
@@ -54,6 +56,10 @@
     top: 2px;
     font-size: var(--text-xs, 11px);
     color: var(--sumi-3);
+    /* Floated, it is a one-line caption in the 18 px above the input: it never wraps down onto the text, it is cut with an ellipsis. */
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
 }
 
 .lfa-input:focus ~ .lfa-label {
