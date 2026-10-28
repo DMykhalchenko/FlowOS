@@ -144,6 +144,35 @@ public sealed class ScheduleSlotSetPlaceTests
     }
 
     [Fact]
+    public void AnOpenClass_RaisesClassPlaceSet_AndADraftDoesNot()
+    {
+        var open = OpenClass();
+        var draft = Draft();
+
+        open.SetPlace("Hydropark", null, Today);
+        draft.SetPlace("Hydropark", null, Today);
+
+        Assert.Equal(open.Id, Assert.Single(open.DomainEvents.OfType<ClassPlaceSet>()).SlotId);
+        Assert.Empty(draft.DomainEvents.OfType<ClassPlaceSet>());
+    }
+
+    [Fact]
+    public void AClassWithNoStudioAndNoPlace_HasNoAlarm_UntilItHasOne()
+    {
+        var slot = ScheduleSlot.CreateHistoricalFixture(
+            null, "Street Yoga", Range, 10, "Hatha", null, ownedBy: SlotOwner.Practitioner(Teacher));
+        slot.OpenBooking(nowUtc: Today);
+        var during = Range.StartUtc.AddMinutes(10);
+
+        var ex = Assert.Throws<InvalidOperationException>(() => slot.EnterAlarm(during));
+        slot.SetPlace("Park", null, during);
+        slot.EnterAlarm(during);
+
+        Assert.Equal("schedule.alarm_requires_place", ex.Message);
+        Assert.Equal(ScheduleSlotStatus.Alarm, slot.Status);
+    }
+
+    [Fact]
     public void EditingTheDetails_CannotClearThePlace()
     {
         var slot = OpenClass();

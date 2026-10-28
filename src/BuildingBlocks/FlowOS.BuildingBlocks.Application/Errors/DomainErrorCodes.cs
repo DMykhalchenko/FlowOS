@@ -87,6 +87,7 @@ public static class DomainErrorCodes
         // #8950 / INV-SCH-020 — an in-person class with no studio names its place.
         public const string PlaceRequired = "schedule.place_required";
         public const string SlotHasAVenue = "schedule.slot_has_a_venue";
+        public const string AlarmRequiresPlace = "schedule.alarm_requires_place";
         // #7309 / DEC-182 — pausing a class by hand.
         public const string SlotAlreadyPaused = "schedule.slot_already_paused";
         public const string SlotNotOpenForPause = "schedule.slot_not_open_for_pause";

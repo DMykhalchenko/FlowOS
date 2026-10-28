@@ -1296,6 +1296,7 @@ public sealed class ScheduleSlot : IHasDomainEvents, INullableTenantOwned
         {
             AddDomainEvent(new ScheduleUpdated(
                 TenantId, Id, nowUtc, Title, range.StartUtc, range.EndUtc, ResolveLocation(Location), Owner, Format, Parts: EffectiveParts));
+            AddDomainEvent(new ClassPlaceSet(TenantId, Id, nowUtc));
         }
     }
 
@@ -1617,6 +1618,10 @@ public sealed class ScheduleSlot : IHasDomainEvents, INullableTenantOwned
 
         if (TimeRange is { } range && nowUtc >= range.EndUtc)
             throw new InvalidOperationException("schedule.slot_already_ended");
+
+        // INV-SCH-020 / DEC-385 item 8 — an alarm is a fact about a place; a class with no studio and no place has none to be in an alarm.
+        if (Format == ClassFormat.InPerson && !TenantId.HasValue && GeoLocation is null && string.IsNullOrWhiteSpace(Location))
+            throw new InvalidOperationException("schedule.alarm_requires_place");
 
         Status = ScheduleSlotStatus.Alarm;
         AlarmSinceUtc = nowUtc;
