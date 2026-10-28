@@ -42,7 +42,7 @@ public sealed class SlotLeaderWindowsTests : IAsyncLifetime
     private static ScheduleSlot Slot(TenantId? tenant, DateTimeOffset start, int minutes, StudioInstructorId? leader, IReadOnlyList<SlotPart>? parts = null, HallId? hall = null) =>
         ScheduleSlot.Create(
             tenant, "Практика", new TimeRange(start, start.AddMinutes(minutes)), 10, "yoga", tenant is null ? null : hall ?? HallId.New(), leader,
-            ownedBy: tenant is null ? SlotOwner.Practitioner(PlatformActorId.New()) : null, parts: parts);
+            location: tenant is null ? "Park" : null, ownedBy: tenant is null ? SlotOwner.Practitioner(PlatformActorId.New()) : null, parts: parts);
 
     private async Task SaveAsync(params ScheduleSlot[] slots)
     {

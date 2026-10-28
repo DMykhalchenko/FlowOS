@@ -1047,7 +1047,7 @@ public sealed class EventDetailClientTests
     {
         var slot = ScheduleSlot.Create(
             tenantId: null, "Особисте заняття", new TimeRange(DateTimeOffset.UtcNow.AddDays(1), DateTimeOffset.UtcNow.AddDays(1).AddHours(1)), capacity, "Vinyasa", hallId: null,
-            priceKopecks: priceKopecks, location: location, ownedBy: SlotOwner.Practitioner(ownerActorId));
+            priceKopecks: priceKopecks, location: location ?? "Park", ownedBy: SlotOwner.Practitioner(ownerActorId));
         slot.OpenBooking();
         SetId(slot, slotId);
         return slot;

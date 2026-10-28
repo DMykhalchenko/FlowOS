@@ -50,7 +50,7 @@ public sealed class ClassCardAccessTests
     {
         var slot = ScheduleSlot.Create(
             owner is { Kind: SlotOwnerKind.Practitioner } ? null : tenant ?? Studio, "Вечірня віньяса", new TimeRange(Start, Start.AddHours(1)), byInvitation ? 1 : 10, "Yoga", hall,
-            eventType: byInvitation ? ScheduleEventType.Individual : ScheduleEventType.Class, ownedBy: owner, byInvitation: byInvitation);
+            eventType: byInvitation ? ScheduleEventType.Individual : ScheduleEventType.Class, location: owner is { Kind: SlotOwnerKind.Practitioner } ? "Park" : null, ownedBy: owner, byInvitation: byInvitation);
         if (open)
             slot.OpenBooking();
         _slots.FindByIdAsync(slot.Id, Arg.Any<CancellationToken>()).Returns(slot);
