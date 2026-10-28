@@ -89,6 +89,22 @@ public sealed class CreateScheduleSlotAtAddressTests
         Assert.Equal("вул. Хрещатик 1", slot.Location);
     }
 
+    // DEC-163 — the room link never travels in an event or a shared DTO; a hybrid class at an address is no exception.
+    [Fact]
+    public async Task AHybridClass_AtAnAddress_NeverCarriesItsLinkInTheDtoOrTheEvents()
+    {
+        var (repo, handler) = await SeedAsync();
+        const string link = "https://meet.google.com/abc-defg-hij";
+
+        var dto = await handler.HandleAsync(
+            new CreateScheduleSlotCommand(Tenant, "Гібрид", Start, End, 10, "yoga", Location: "вул. Хрещатик 1", Format: ClassFormat.Hybrid, MeetingLink: link),
+            CancellationToken.None);
+
+        var slot = await repo.FindAsync(new ScheduleSlotId(dto.Id), Tenant, CancellationToken.None);
+        Assert.DoesNotContain(link, System.Text.Json.JsonSerializer.Serialize(dto));
+        Assert.All(slot!.DomainEvents, e => Assert.DoesNotContain(link, System.Text.Json.JsonSerializer.Serialize(e, e.GetType())));
+    }
+
     [Fact]
     public async Task AnOnlineClass_WithAnAddress_IsStillRefused()
     {
