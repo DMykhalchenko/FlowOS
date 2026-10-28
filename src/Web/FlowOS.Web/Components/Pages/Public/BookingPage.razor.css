@@ -758,6 +758,9 @@
         text-decoration: none;
     }
 
+    /* The «×» is 36 px to the eye and 44 px to a finger (the touch floor): the hit area reaches 4 px past its ring. */
+    .bk-sheet-close::after { content: ""; position: absolute; inset: -4px; }
+
     .bk-sheet .bk-guest-form { flex: 1; }
 
     /* The keys at the foot of the panel: the consent line, when there is one, stands directly above the action (DeskSpaceBook). */

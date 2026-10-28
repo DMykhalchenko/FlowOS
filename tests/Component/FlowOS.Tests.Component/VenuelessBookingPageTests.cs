@@ -135,6 +135,22 @@ public sealed class VenuelessBookingPageTests : FlowOSTestContext
         Assert.Empty(without.FindAll(".vlb-sheet-place"));
     }
 
+    // #7319 3e (EventBook, owner 28.10): the price is a line under the place when one is set, and absent when none is.
+    [Fact]
+    public void Price_IsALineUnderThePlace_OnlyWhenOneIsSet()
+    {
+        _eventDetailClient.Model = MakeModel(tenantId: null, DateTimeOffset.UtcNow.AddDays(1)) with { PriceKopecks = 35000 };
+        var cut = RenderPage(signedIn: true);
+        cut.WaitForAssertion(() => Assert.Single(cut.FindAll(".vlb-sheet-price")));
+        Assert.Contains("350", cut.Find(".vlb-sheet-price").TextContent);
+        Assert.Contains("pay in person", cut.Find(".vlb-sheet-price").TextContent);
+
+        _eventDetailClient.Model = MakeModel(tenantId: null, DateTimeOffset.UtcNow.AddDays(1));
+        var without = RenderPage(signedIn: true);
+        without.WaitForAssertion(() => Assert.NotEmpty(without.FindAll(".vlb-sheet-title")));
+        Assert.Empty(without.FindAll(".vlb-sheet-price"));
+    }
+
     [Fact]
     public void FullClass_ShowsTheFullLine_AndNoConfirm()
     {

@@ -57,6 +57,12 @@
                 {<text> · <a href="@route" target="_blank" rel="noopener noreferrer">@Localizer["VenuelessBooking.Route"]</a></text>}</p>
             }
 
+            @* #7319 3e (EventBook, owner 28.10): the price, when one is set — the class is paid at the place, there is no payment step here. *@
+            @if (_model.PriceKopecks is > 0 and var kopecks)
+            {
+                <p class="vlb-sheet-price">@Localizer["VenuelessBooking.PriceAtPlace", PublicPriceDisplay.Format(kopecks)]</p>
+            }
+
             @if (!string.IsNullOrWhiteSpace(_message))
             {
                 <p class="@MessageClass" role="status">@_message</p>

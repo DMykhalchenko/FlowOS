@@ -278,6 +278,13 @@
 
 .vlb-sheet-place a { color: var(--sumi); font-weight: 600; }
 
+.vlb-sheet-price {
+    margin: 4px 0 0;
+    font-family: var(--sans);
+    font-size: 15px;
+    color: var(--sumi-2);
+}
+
 .vlb-sheet-keys {
     display: flex;
     flex-direction: column;
@@ -378,6 +385,9 @@
         line-height: 1;
         text-decoration: none;
     }
+
+    /* The «×» is 36 px to the eye and 44 px to a finger (the touch floor): the hit area reaches 4 px past its ring. */
+    .vlb-sheet-close::after { content: ""; position: absolute; inset: -4px; }
 
     .vlb-sheet-keys { margin-top: auto; }
 }
