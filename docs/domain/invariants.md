@@ -513,6 +513,15 @@ This is a source of truth for:
 - Error Code: `schedule.slot_not_open_for_pause`, `schedule.slot_already_paused`, `schedule.slot_already_ended`, `schedule.resume_time_in_past`, `schedule.slot_not_paused`
 - Notes: availability checks exclude only `Cancelled`, so a paused class still holds its hall and instructor.
 
+### INV-ATT-004 — a class held by an alarm is not abandoned, and the held time is not the host's closing time
+- Context: Attendance
+- Aggregate: ActOccurrence
+- Rule: #7347 / DEC-229 item 6 — `HoldForAlarm(since)` is allowed on an `Open` or `Closing` occurrence and records `AlarmHeldSinceUtc`; a second hold is a no-op, and so is a hold that is not newer than the latest release seen (`AlarmLastReleasedAtUtc`: outbox delivery is at-least-once and an «ended» can be handled before its «entered», and a hold that stuck would exclude the occurrence from the timeout for good). `ReleaseFromAlarm(ended)` records `AlarmLastReleasedAtUtc`, adds to `AlarmHeldTotal` only the part of the hold that lies AFTER `ExpectedEndAt` (the host's closing window opens when the class ends, so an alarm inside the class took none of it) and clears the hold; a release with nothing held adds no time, so a redelivery counts it once. The timeout sweep (`FindOpenPastGraceAsync`, shared by `OccurrenceTimeoutService` and the unclosed-class reminder sweeper) never returns a held occurrence and measures the grace from `ExpectedEndAt + AlarmHeldTotal` (owner 2026-10-28: the alarm does not eat the closing time). A sealed or abandoned occurrence is never held.
+- Events: none raised by Attendance; it reacts to Scheduling's `ClassAlarmEntered` / `ClassAlarmEnded` through two outbox handlers in the composition root.
+- Severity: Medium
+- Error Code: none (both commands are quiet when the class has no occurrence yet: an alarm can begin before it opens)
+- Notes: known gap, carried by layer 3/3 of #7347 — an occurrence that OPENS while its class is already in an alarm starts without the hold (the hold event found nothing to hold). It matters only for an alarm that outlasts the class by more than a day; layer 3 closes it by letting the opening path pass the alarm's start.
+
 ### INV-ATT-003 — an occurrence remembers the practices of the class's parts as they stood when it opened
 - Context: Attendance
 - Aggregate: ActOccurrence
@@ -525,11 +534,11 @@ This is a source of truth for:
 ### INV-SCH-018 — an alarm holds a class; it is a state, not a pause
 - Context: Scheduling
 - Aggregate: ScheduleSlot
-- Rule: #7347 / DEC-229 item 5 — `EnterAlarm(now)` is allowed only on a `BookingOpen` class that has not ended; it sets `Status = Alarm` (= 4, appended after `Paused = 3`: the status is persisted by ordinal) and `AlarmSinceUtc`. A class already in `Alarm` is left as it is and raises nothing (an alarm source may repeat itself, an outbox may redeliver). `EndAlarm(now)` is allowed only on a class in `Alarm`, returns it to `BookingOpen` and clears `AlarmSinceUtc`. An alarm changes neither the bookings, the payment nor the hall; the class stays listed and is not bookable. A `Paused` class cannot enter an alarm, and `Pause` / `Resume` refuse a class in `Alarm`. `Cancel` works on it (`ClassCancelled.WasBookingOpen` is true, the alarm is cleared and `ClassAlarmEnded` is raised so a consumer that began holding the class on `ClassAlarmEntered` is told it stopped).
+- Rule: #7347 / DEC-229 item 5 — `EnterAlarm(now)` is allowed only on a `BookingOpen` or `Paused` class that has not ended (an alarm overrides a pause, owner 2026-10-28: the pause's `ResumeAtUtc` is kept through the alarm); it sets `Status = Alarm` (= 4, appended after `Paused = 3`: the status is persisted by ordinal) and `AlarmSinceUtc`. A class already in `Alarm` is left as it is and raises nothing (an alarm source may repeat itself, an outbox may redeliver). `EndAlarm(now)` is allowed only on a class in `Alarm`, clears `AlarmSinceUtc` and returns it to `Paused` when a `ResumeAtUtc` was kept, otherwise to `BookingOpen`. An alarm changes neither the bookings, the payment nor the hall; the class stays listed and is not bookable. `Pause` / `Resume` refuse a class in `Alarm`. `Cancel` works on it (`ClassCancelled.WasBookingOpen` is true, the alarm is cleared and `ClassAlarmEnded` is raised so a consumer that began holding the class on `ClassAlarmEntered` is told it stopped).
 - Events: `ClassAlarmEntered`, `ClassAlarmEnded` (carries when the alarm began). FlowOS announces nothing of its own (DEC-266).
 - Severity: Medium
 - Error Code: `schedule.slot_not_open_for_alarm`, `schedule.slot_already_ended`, `schedule.slot_not_in_alarm`
-- Notes: built in layer 1/3 of #7347. Not built yet: the alarm rule and its threshold (DEC-359 keeps them in Platform, read through a port), the move or cancel past the threshold, and Attendance not abandoning a class in `Alarm`.
+- Notes: built in layers 1/3 and 2/3 of #7347 (the occurrence side is INV-ATT-004). Not built yet: the alarm rule and its threshold (DEC-359 keeps them in Platform, read through a port), the move or cancel past the threshold, and an alarm for a class with no studio.
 
 ### INV-SCH-017 — a class is an ordered list of parts that add up to its time
 - Context: Scheduling

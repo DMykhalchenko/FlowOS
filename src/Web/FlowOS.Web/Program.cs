@@ -895,6 +895,8 @@ builder.Services.AddScoped<IOutboxEventHandler, FlowOS.Web.Leasing.RentChargeOnH
 builder.Services.AddScoped<IOutboxEventHandler, FlowOS.Web.Booking.ReleaseSeatOnPaymentExpiryHandler>();
 // #6591 — a cancelled class cancels its bookings, which is what fires the refund and the participant notice.
 builder.Services.AddScoped<IOutboxEventHandler, FlowOS.Web.Booking.CancelBookingsOnClassCancelledHandler>();
+builder.Services.AddScoped<IOutboxEventHandler, FlowOS.Web.Attendance.HoldOccurrenceOnClassAlarmEnteredHandler>();
+builder.Services.AddScoped<IOutboxEventHandler, FlowOS.Web.Attendance.ReleaseOccurrenceOnClassAlarmEndedHandler>();
 // #8668 — and its queue closes, so the expiry sweep never re-offers a seat of a class that will not happen.
 builder.Services.AddScoped<IOutboxEventHandler, FlowOS.Web.Booking.CloseWaitlistOnClassCancelledHandler>();
 // #8667 — a client who books a slot directly leaves its queue, so the next seat is not offered to someone who holds one.

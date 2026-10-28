@@ -981,10 +981,19 @@ For `Tenant -> Client -> Class/Schedule -> Booking -> Attendance -> Notification
 - Owning Context: Scheduling
 - Aggregate: ScheduleSlot
 - Purpose: #7347 / DEC-229 item 5 — the system (the alarm source, a later task) holds a class and lets it go. No person calls these.
-- Preconditions: EnterAlarm — the slot is `BookingOpen` (a draft, a paused or a cancelled class is refused) and has not ended; a class already in `Alarm` is a no-op. EndAlarm — the slot is in `Alarm`. The lookup is scoped to the tenant; a slot of another tenant, or one with no studio, answers `schedule.slot_not_found`.
-- State Transition: `BookingOpen -> Alarm (AlarmSinceUtc set) -> BookingOpen (AlarmSinceUtc cleared)`; `Alarm -> Cancelled` is the ordinary cancel.
+- Preconditions: EnterAlarm — the slot is `BookingOpen` or `Paused` (a draft or a cancelled class is refused) and has not ended; a class already in `Alarm` is a no-op. EndAlarm — the slot is in `Alarm`. The lookup is scoped to the tenant; a slot of another tenant, or one with no studio, answers `schedule.slot_not_found`.
+- State Transition: `BookingOpen -> Alarm (AlarmSinceUtc set) -> BookingOpen (AlarmSinceUtc cleared)`; over a pause: `Paused -> Alarm (ResumeAtUtc kept) -> Paused`; `Alarm -> Cancelled` is the ordinary cancel.
 - Events Produced: `ClassAlarmEntered`, `ClassAlarmEnded`.
 - Error Codes: `schedule.slot_not_found`, `schedule.class_cancelled`, `schedule.slot_not_open_for_alarm`, `schedule.slot_already_ended`, `schedule.slot_not_in_alarm`
+
+### HoldOccurrenceForAlarm / ReleaseOccurrenceFromAlarm
+- Owning Context: Attendance
+- Aggregate: ActOccurrence
+- Purpose: #7347 / DEC-229 item 6 — the class's alarm began / ended; the occurrence stops counting the timeout while held and adds the held time to its grace on release.
+- Preconditions: none that can fail — an occurrence that does not exist yet, one that is sealed or abandoned, a second hold and a second release are all quiet no-ops. The lookup is by slot and tenant (a studio-less class has a null tenant).
+- State Transition: `AlarmHeldSinceUtc` set on hold; on release `AlarmLastReleasedAtUtc` is recorded, `AlarmHeldTotal` grows by the part of the hold after `ExpectedEndAt`, and the hold is cleared. The status does not change.
+- Events Produced: none. Called by the composition root's two outbox handlers on `ClassAlarmEntered` / `ClassAlarmEnded`; a user cannot reach them.
+- Error Codes: `act.occurrence_conflict` (retried; another writer committed the same occurrence first)
 
 ### RequestBooking
 - Owning Context: Booking

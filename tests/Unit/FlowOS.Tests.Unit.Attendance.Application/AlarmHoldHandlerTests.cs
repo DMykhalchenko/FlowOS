@@ -1,0 +1,85 @@
+using FlowOS.BuildingBlocks.Domain.Platform;
+using FlowOS.BuildingBlocks.Domain.Tenancy;
+using FlowOS.Modules.Attendance.Application.Commands;
+using FlowOS.Modules.Attendance.Domain.Entities;
+using FlowOS.Modules.Attendance.Domain.ValueObjects;
+using Xunit;
+
+namespace FlowOS.Tests.Unit.Attendance.Application;
+
+// #7347 / DEC-229 item 6 — the timeout sweep leaves a class held by an alarm alone, and once the alarm ends it measures the grace from the end of the class
+// PLUS the time it was held (owner 2026-10-28). The fake repository mirrors the real query exactly, so the real one is proved in the integration suite.
+public sealed class AlarmHoldHandlerTests
+{
+    private static readonly TenantId Tenant = TenantId.New();
+    private static readonly DateTimeOffset End = new(2099, 6, 1, 12, 0, 0, TimeSpan.Zero);
+
+    private static async Task<(FakeActOccurrenceRepository Repo, ActOccurrence Occurrence)> OpenAsync(TenantId? tenant = null)
+    {
+        var repo = new FakeActOccurrenceRepository();
+        var occurrence = ActOccurrence.Open(tenant ?? Tenant, SlotId.New(), TrustSubjectRef.From(PlatformActorId.New()), End);
+        await repo.AddAsync(occurrence, CancellationToken.None);
+        return (repo, occurrence);
+    }
+
+    private static async Task<int> OverdueAtAsync(FakeActOccurrenceRepository repo, DateTimeOffset cutoff)
+        => (await repo.FindOpenPastGraceAsync(cutoff, CancellationToken.None)).Count;
+
+    [Fact]
+    public async Task AHeldClass_IsNeverOverdue_HoweverLateTheCutoff()
+    {
+        var (repo, occurrence) = await OpenAsync();
+        Assert.Equal(1, await OverdueAtAsync(repo, End.AddDays(30)));
+
+        await new HoldOccurrenceForAlarmHandler(repo).HandleAsync(new HoldOccurrenceForAlarmCommand(Tenant, occurrence.SlotId, End), CancellationToken.None);
+
+        Assert.Equal(0, await OverdueAtAsync(repo, End.AddDays(30)));
+    }
+
+    [Fact]
+    public async Task AfterTheAlarmEnds_TheGraceStartsFromTheEndOfTheClassPlusTheTimeItWasHeld()
+    {
+        var (repo, occurrence) = await OpenAsync();
+        await new HoldOccurrenceForAlarmHandler(repo).HandleAsync(new HoldOccurrenceForAlarmCommand(Tenant, occurrence.SlotId, End), CancellationToken.None);
+
+        await new ReleaseOccurrenceFromAlarmHandler(repo).HandleAsync(new ReleaseOccurrenceFromAlarmCommand(Tenant, occurrence.SlotId, End.AddHours(2)), CancellationToken.None);
+
+        Assert.Equal(0, await OverdueAtAsync(repo, End.AddHours(2).AddTicks(-1)));
+        Assert.Equal(1, await OverdueAtAsync(repo, End.AddHours(2)));
+    }
+
+    [Fact]
+    public async Task ARedeliveredEnd_DoesNotCountTheHeldTimeTwice()
+    {
+        var (repo, occurrence) = await OpenAsync();
+        await new HoldOccurrenceForAlarmHandler(repo).HandleAsync(new HoldOccurrenceForAlarmCommand(Tenant, occurrence.SlotId, End), CancellationToken.None);
+        var release = new ReleaseOccurrenceFromAlarmHandler(repo);
+        var command = new ReleaseOccurrenceFromAlarmCommand(Tenant, occurrence.SlotId, End.AddHours(2));
+
+        await release.HandleAsync(command, CancellationToken.None);
+        await release.HandleAsync(command, CancellationToken.None);
+
+        Assert.Equal(TimeSpan.FromHours(2), occurrence.AlarmHeldTotal);
+    }
+
+    [Fact]
+    public async Task AClassThatNeverOpened_IsNotAnError_ForEitherSignal()
+    {
+        var repo = new FakeActOccurrenceRepository();
+
+        await new HoldOccurrenceForAlarmHandler(repo).HandleAsync(new HoldOccurrenceForAlarmCommand(Tenant, SlotId.New(), End), CancellationToken.None);
+        await new ReleaseOccurrenceFromAlarmHandler(repo).HandleAsync(new ReleaseOccurrenceFromAlarmCommand(Tenant, SlotId.New(), End), CancellationToken.None);
+    }
+
+    [Fact]
+    public async Task AnAlarmOfOneTenant_DoesNotHoldAnotherTenantsClass()
+    {
+        var (repo, occurrence) = await OpenAsync();
+
+        await new HoldOccurrenceForAlarmHandler(repo).HandleAsync(
+            new HoldOccurrenceForAlarmCommand(TenantId.New(), occurrence.SlotId, End), CancellationToken.None);
+
+        Assert.Null(occurrence.AlarmHeldSinceUtc);
+        Assert.Equal(1, await OverdueAtAsync(repo, End.AddDays(30)));
+    }
+}

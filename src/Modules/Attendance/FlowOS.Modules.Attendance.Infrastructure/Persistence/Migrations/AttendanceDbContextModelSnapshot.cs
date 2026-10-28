@@ -208,6 +208,20 @@ namespace FlowOS.Modules.Attendance.Infrastructure.Persistence.Migrations
                         .HasColumnType("uuid")
                         .HasColumnName("id");
 
+                    b.Property<DateTimeOffset?>("AlarmHeldSinceUtc")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("alarm_held_since_utc");
+
+                    b.Property<TimeSpan>("AlarmHeldTotal")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("interval")
+                        .HasDefaultValue(new TimeSpan(0, 0, 0, 0, 0))
+                        .HasColumnName("alarm_held_total");
+
+                    b.Property<DateTimeOffset?>("AlarmLastReleasedAtUtc")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("alarm_last_released_at_utc");
+
                     b.Property<string>("Conductor")
                         .HasMaxLength(64)
                         .HasColumnType("character varying(64)")

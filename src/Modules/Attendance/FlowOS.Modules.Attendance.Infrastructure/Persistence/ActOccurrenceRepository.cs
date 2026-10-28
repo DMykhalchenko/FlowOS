@@ -255,13 +255,17 @@ public sealed class ActOccurrenceRepository : IActOccurrenceRepository
     // ExpectedEndAt, and under clock-driven opening (#3142) OpenedAt is the moment the SWEEP opened the
     // class — which can be long after it ended — so anchoring on it would delay or skip the timeout.
     // ExpectedEndAt <= cutoff now reads literally as DEC-059's "slot end-time + grace has passed."
+    //
+    // #7347 — a class held by an alarm never comes back from here (AlarmHeldSinceUtc is set), and one whose alarm has ended is measured from
+    // ExpectedEndAt plus the time it was held. The unclosed-class reminder sweeper reads this same query, so its escalation stays in step.
     // Closing is swept alongside Open: a class that reached its end (advanced to Closing) but was never
     // sealed must still time out, or it blocks the reflection inbox exactly as a stuck Open one would.
     public async Task<IReadOnlyList<OpenOccurrenceRef>> FindOpenPastGraceAsync(DateTimeOffset cutoff, CancellationToken cancellationToken)
     {
         var rows = await _db.ActOccurrences
             .Where(o => (o.Status == OccurrenceStatus.Open || o.Status == OccurrenceStatus.Closing)
-                && o.ExpectedEndAt <= cutoff)
+                && o.AlarmHeldSinceUtc == null
+                && o.ExpectedEndAt + o.AlarmHeldTotal <= cutoff)
             .Select(o => new { o.Id, o.TenantIdOrNull })
             .ToListAsync(cancellationToken)
             .ConfigureAwait(false);

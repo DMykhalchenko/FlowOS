@@ -87,14 +87,43 @@ public sealed class ScheduleSlotAlarmTests
     }
 
     [Fact]
-    public void EnterAlarm_APausedClass_IsRefused()
+    public void EnterAlarm_APausedClass_OverridesThePause_AndKeepsItsResumeTime()
+    {
+        var slot = OpenClass();
+        var resumeAt = Now.AddMinutes(30);
+        slot.Pause(resumeAt, Now);
+        slot.ClearDomainEvents();
+
+        slot.EnterAlarm(Now.AddMinutes(1));
+
+        Assert.Equal(ScheduleSlotStatus.Alarm, slot.Status);
+        Assert.Equal(resumeAt, slot.ResumeAtUtc);
+        Assert.IsType<ClassAlarmEntered>(Assert.Single(slot.DomainEvents));
+    }
+
+    [Fact]
+    public void EndAlarm_OverAPause_GivesThePauseBack_WithTheSameResumeTime()
+    {
+        var slot = OpenClass();
+        var resumeAt = Now.AddMinutes(30);
+        slot.Pause(resumeAt, Now);
+        slot.EnterAlarm(Now.AddMinutes(1));
+
+        slot.EndAlarm(Now.AddMinutes(10));
+
+        Assert.Equal(ScheduleSlotStatus.Paused, slot.Status);
+        Assert.Equal(resumeAt, slot.ResumeAtUtc);
+        Assert.Null(slot.AlarmSinceUtc);
+    }
+
+    [Fact]
+    public void Resume_AClassInAnAlarmOverAPause_IsRefused_TheAlarmMustEndFirst()
     {
         var slot = OpenClass();
         slot.Pause(Now.AddMinutes(30), Now);
+        slot.EnterAlarm(Now.AddMinutes(1));
 
-        var ex = Assert.Throws<InvalidOperationException>(() => slot.EnterAlarm(Now));
-
-        Assert.Equal("schedule.slot_not_open_for_alarm", ex.Message);
+        Assert.Equal("schedule.slot_not_paused", Assert.Throws<InvalidOperationException>(() => slot.Resume(Now.AddMinutes(2))).Message);
     }
 
     [Fact]

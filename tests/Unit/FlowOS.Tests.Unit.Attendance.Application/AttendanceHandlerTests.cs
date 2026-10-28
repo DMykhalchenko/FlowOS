@@ -147,7 +147,8 @@ internal sealed class FakeActOccurrenceRepository : IActOccurrenceRepository
     public Task<IReadOnlyList<OpenOccurrenceRef>> FindOpenPastGraceAsync(DateTimeOffset cutoff, CancellationToken ct)
         => Task.FromResult<IReadOnlyList<OpenOccurrenceRef>>(_store
             .Where(o => (o.Status == OccurrenceStatus.Open || o.Status == OccurrenceStatus.Closing)
-                && o.ExpectedEndAt <= cutoff)
+                && o.AlarmHeldSinceUtc is null
+                && o.ExpectedEndAt + o.AlarmHeldTotal <= cutoff)
             .Select(o => new OpenOccurrenceRef(o.Id.Value, o.TenantId.Value))
             .ToList());
     // #6092, DEC-137 §4 — mirrors the real repository query exactly: Open/Closing only.
