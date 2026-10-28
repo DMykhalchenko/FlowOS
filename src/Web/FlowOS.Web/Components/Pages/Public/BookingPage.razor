@@ -140,6 +140,7 @@ else if (_state == BookState.SignInRequired)
 
         <section class="bk-sheet" aria-labelledby="bk-sheet-title">
             <div class="bk-sheet-grip" aria-hidden="true"></div>
+            <a class="bk-sheet-close" href="@ScrimHref" aria-label="@Localizer["Detail.Close"]">×</a>
             <h1 class="bk-sheet-title" id="bk-sheet-title">@Slot.Title</h1>
             @if (Slot.InstructorName is { } sheetTeacher && !string.IsNullOrWhiteSpace(sheetTeacher))
             {
@@ -466,6 +467,7 @@ else
 
         <section class="bk-sheet" aria-labelledby="bk-sheet-title">
             <div class="bk-sheet-grip" aria-hidden="true"></div>
+            <a class="bk-sheet-close" href="@ScrimHref" aria-label="@Localizer["Detail.Close"]">×</a>
             <h1 class="bk-sheet-title" id="bk-sheet-title">@Slot.Title</h1>
             @if (Slot.InstructorName is { } readyTeacher && !string.IsNullOrWhiteSpace(readyTeacher))
             {

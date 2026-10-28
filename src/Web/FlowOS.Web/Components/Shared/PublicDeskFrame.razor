@@ -4,7 +4,7 @@
    Shared by /s/{slug} and /p/{slug}, which differ in WHAT the head says and WHICH tabs exist, not in the frame. Like PublicHero it
    takes plain values for everything it styles, and only the panel (ChildContent) is the page's own markup, styled by the page.
    Drawn from 48rem; below that the page's phone front door (PublicHero) is the screen. *@
-<div class="pub-desk@(AlsoPhone ? " pub-desk--page" : "")">
+<div class="@RootClass">
     <div class="pub-desk-photo">
         @if (PhotoSrc is not null)
         {
@@ -128,6 +128,12 @@
     // and the wordmark drop out and the main column is the page, drawn at the phone board's sizes. False (the front door's frame) keeps
     // the frame hidden below 48rem, where the page's own phone shell is the screen.
     [Parameter] public bool AlsoPhone { get; set; }
+
+    // #7319 3b-3 (D52-L2, boards DeskSpaceBook / DeskSpaceBookSignedIn) — a panel stands at the right edge, so from 1024 the page narrows beside it
+    // instead of lying under it.
+    [Parameter] public bool PanelOpen { get; set; }
+
+    private string RootClass => "pub-desk" + (AlsoPhone ? " pub-desk--page" : "") + (PanelOpen ? " pub-desk--panel" : "");
 
     // A media URL ("/media/{key}"); null draws the board's empty-photo state.
     [Parameter] public string? PhotoSrc { get; set; }
