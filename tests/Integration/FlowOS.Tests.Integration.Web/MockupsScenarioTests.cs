@@ -91,6 +91,26 @@ public sealed class MockupsScenarioTests : IAsyncLifetime
         Assert.Equal([2], ownAmenities);
         Assert.All(emptyStudio, declared => Assert.Equal(0, declared));
 
+        // DEC-384 / #7345 — the class of three parts that already happened (Vinyasa 30 · Vinyasa 30 · Meditation 30), conducted through the real handlers: the occurrence remembers
+        // the two DISTINCT practices, every person present is credited once per practice (so twice, not three times).
+        var title = MockupsClassPartsScenario.ClassTitle;
+        const string onTheClass = "join attendance.act_occurrences o on o.id = c.occurrence_ref join scheduling.schedule_slots s on s.id = o.slot_id where s.title = ";
+        var partCounts = await ColumnAsync($"select jsonb_array_length(parts) from scheduling.schedule_slots where title = '{title}'");
+        Assert.Equal([3], partCounts);
+        Assert.Equal(1, await CountAsync(
+            $"attendance.act_occurrences o join scheduling.schedule_slots s on s.id = o.slot_id where s.title = '{title}' and o.practiced_disciplines = '[\"Vinyasa\", \"Meditation\"]'::jsonb"));
+        var creditsPerPerson = await ColumnAsync($"select count(*)::int from practitioner.mastery_occurrence_credits c {onTheClass}'{title}' group by c.actor_id");
+        Assert.Equal(4, creditsPerPerson.Length);
+        Assert.All(creditsPerPerson, credits => Assert.Equal(2, credits));
+        Assert.Equal(
+            2, await CountAsync($"(select distinct c.discipline_key from practitioner.mastery_occurrence_credits c {onTheClass}'{title}') k"));
+
+        // DEC-384 item 3 — the leaders of the parts hold the window of THEIR part: one row per led part (the first roster person leads two parts, the second the last).
+        var roster = await CountAsync($"scheduling.studio_instructors i join platform.tenants t on t.id = i.tenant_id where t.slug = '{MockupsScenario.Slug}'");
+        Assert.Equal(
+            roster >= 2 ? 3 : roster == 1 ? 2 : 0,
+            await CountAsync($"scheduling.slot_leader_windows w join scheduling.schedule_slots s on s.id = w.slot_id where s.title = '{title}'"));
+
         var before = await SnapshotAsync();
 
         await SeedAsync();
@@ -102,6 +122,7 @@ public sealed class MockupsScenarioTests : IAsyncLifetime
     {
         await using var scope = _factory.Services.CreateAsyncScope();
         await new MockupsScenario().SeedAsync(scope.ServiceProvider, CancellationToken.None);
+        await new MockupsClassPartsScenario().SeedAsync(scope.ServiceProvider, CancellationToken.None);
     }
 
     private async Task<string> SnapshotAsync()
@@ -110,7 +131,7 @@ public sealed class MockupsScenarioTests : IAsyncLifetime
         [
             "platform.tenants", "payments.payments", "payments.orders", "shop.orders", "shop.products",
             "leasing.rent_charges", "leasing.host_leases", "booking.waitlist_entries", "booking.bookings",
-            "scheduling.schedule_slots",
+            "scheduling.schedule_slots", "scheduling.slot_leader_windows", "attendance.act_occurrences", "practitioner.mastery_occurrence_credits",
         ];
         var counts = new List<string>();
         foreach (var table in tables)

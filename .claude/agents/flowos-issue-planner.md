@@ -27,6 +27,10 @@ Load these only when the issue type requires it:
 
 Do not load architecture documentation unless the issue type explicitly requires it.
 
+## Size is a stack, not more issues
+
+Do not cut an issue into smaller issues because it is large, and do not plan one PR per fragment. A Feature/Task that does not fit one reviewable PR stays **one issue** and names its layers in the body (the stack plan: layer → the definition-of-done items it carries), to be delivered with `flowos issue start <N> --stack <layers>`. Child issues are for genuinely separate work with its own reason, never for PR size (AGENTS.md → *A task is finished by its PR, or by a stack of PRs decided up front*).
+
 ## UI spec-driven development
 
 Before scoping a UI issue, Read `.claude/skills/frontend-ux/SKILL.md` directly (you don't have the
