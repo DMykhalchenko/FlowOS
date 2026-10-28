@@ -880,30 +880,31 @@ This is a source of truth for:
 ### INV-PAY-001
 - Context: Payments
 - Aggregate: Payment
-- Rule: Payment state transitions must follow the valid state machine: `Pending → Succeeded | Accepted | Failed | Canceled`; `Succeeded | Accepted → Refunded`. `Accept()` is only permitted from `Pending`. `MarkRefunded(reason, now)` is permitted from `Succeeded` or `Accepted`; a mandatory non-empty reason is required.
+- Rule: Payment state transitions must follow the state machine of `PaymentStatus` (`Pending`, `Completed`, `Failed`, `Refunded`, `Accepted`, `RefundOwed`, `Expired`, `RefundFailed`). From `Pending`: `MarkCompleted` / `MarkCompletedByMonobank` / `MarkPosChargeCompleted` → `Completed`; `MarkFailed` / `MarkFailedByMonobank` / `MarkPosChargeFailed` → `Failed`; `Accept()` (the host recorded an offline receipt) → `Accepted`, and only from `Pending`; `Expire()` (no callback arrived and the in-flight window ran out) → `Expired`. A provider settlement that arrives for a row that is already `Failed` (`MarkCompletedByMonobankAfterFailure`, `MarkCompletedByLiqPayAfterFailure`) → `RefundOwed`, not `Completed`: money moved on a row that was reported failed. An `Expired` row is a presumption about an abandoned checkout, not a statement that no money moved, so a late callback still settles it (`Payment.IsSettleable`). `Completed | Accepted` → `RefundOwed` (`MarkRefundOwed`, with a reason from a closed set, INV-PAY-038). `Completed | Accepted | RefundOwed` → `Refunded` (`MarkRefunded(reason, now)`, `MarkRefundedManually`, `MarkReversedByProvider`); `MarkRefunded` takes a mandatory non-empty reason. A `Refund`-kind attempt row has its own lifecycle (INV-PAY-028): `Pending → Completed` (`MarkRefundConfirmed`) or `→ RefundFailed` (`MarkRefundRejected`, an explicit provider rejection only; an ambiguous outcome stays `Pending`). The states `Succeeded` and `Canceled` do not exist.
 - Severity: Critical
-- Error Code: `payment.invalid_transition` (transition violations) / `payment.refund_requires_completed` (refund from invalid state)
+- Error Code: `payment.invalid_transition` (a transition from a state that does not allow it) / `payment.refund_requires_completed` (a refund from a state other than `Completed`, `Accepted` or `RefundOwed`) / `payment.refund_owed_requires_completed` (`RefundOwed` from anything but `Completed` or `Accepted`)
 
 ### INV-PAY-002
 - Context: Payments
 - Aggregate: Payment
-- Rule: Callback/webhook must pass signature validation before state mutation.
+- Rule: Callback/webhook must pass signature validation before state mutation. LiqPay: `ProcessLiqPayCallbackHandler` verifies the signature before it touches the payment; Monobank: `ProcessMonobankCallbackHandler` does the same, and a callback whose payee's credential cannot be resolved is held (INV-PAY-021) and verified at replay, never applied on trust.
 - Severity: Critical
-- Error Code: `integration.liqpay.signature_invalid`
+- Error Code: `payment.invalid_signature` (LiqPay) / `payment.monobank_invalid_signature` (Monobank). The key this entry used to name, `integration.liqpay.signature_invalid`, is not thrown by any code.
 
 ### INV-PAY-003
 - Context: Payments
 - Aggregate: Payment
-- Rule: Duplicate webhook processing must be idempotent.
+- Rule: Duplicate webhook processing must be idempotent: a callback for a row that is no longer settleable (`Payment.IsSettleable`) returns early without mutating it, and the `xmin`-backed optimistic concurrency of `Payment` (INV-PAY-037) decides two concurrent deliveries.
 - Severity: Critical
-- Error Code: `payment.already_processed`
+- Error Code: n/a — a silent no-op, not an error. The key this entry used to name, `payment.already_processed`, is not thrown by any code.
 
 ### INV-PAY-004
 - Context: Payments
 - Aggregate: Payment
 - Rule: Client->Studio payments must remain separated from Studio->Platform billing.
 - Severity: Critical
-- Error Code: `payment.domain_separation_violation`
+- Error Code: n/a — structural. The separation is the project graph: no Payments project (`Domain`, `Application`, `Infrastructure`) references a Platform project, and platform billing (`Subscriptions`) lives in the Platform module. The key this entry used to name, `payment.domain_separation_violation`, is not thrown by any code.
+- Note: no architecture test names Payments for this rule today: `ProjectDependencyRulesTests.M1Module_DoesNotReferenceSiblingModules` runs over Attendance, Booking, CRM, Notifications, Scheduling and Telegram only, so a new Payments → Platform reference would not fail a test.
 
 ### INV-PAY-005
 - Context: Payments
@@ -914,22 +915,22 @@ This is a source of truth for:
 
 ### INV-PAY-006
 - Context: Payments
-- Aggregate: StoredPaymentMethod (target — DEC-067, not yet implemented, #2296)
+- Aggregate: StoredPaymentMethod (enforced — DEC-067, #2296; `ProviderToken.ToString()` is redacted and the `StoredPaymentMethod*` events carry no token)
 - Rule: ProviderToken must never be exposed through queries, DTOs, audit logs, exception messages, or domain events (mirrors INV-INT-003).
 - Severity: Critical
-- Error Code: `payment_method.token_exposure_forbidden`
+- Error Code: n/a — structural (a redacted `ToString()` and events that carry no token; nothing is thrown). The key this entry used to name, `payment_method.token_exposure_forbidden`, is not thrown by any code. Covered by `ProviderTokenExposureTests`.
 
 ### INV-PAY-007
 - Context: Payments
-- Aggregate: StoredPaymentMethod (target — DEC-067, not yet implemented, #2296)
+- Aggregate: StoredPaymentMethod (enforced — DEC-067, #2296; `StoredPaymentMethodRepository` scopes every read by tenant and client)
 - Rule: A stored method belongs to exactly one (TenantId, PaymentClientId) pair; cross-tenant or cross-client read/mutate is forbidden.
 - Severity: Critical
-- Error Code: `tenant.isolation_violation`
+- Error Code: n/a — structural (predicate scoping in the repository; `tenant.isolation_violation` is not thrown here). Covered by `StoredPaymentMethodTenantIsolationTests`.
 
 ### INV-PAY-008
 - Context: Payments
-- Aggregate: StoredPaymentMethod (target — DEC-067, not yet implemented, #2296)
-- Rule: Revoking an already-Revoked stored method is a safe idempotent no-op, not an error (mirrors DisconnectExternalProvider).
+- Aggregate: StoredPaymentMethod (enforced — DEC-067, #2296; `StoredPaymentMethod.Revoke`)
+- Rule: Revoking an already-Revoked stored method is a safe idempotent no-op, not an error (mirrors DisconnectExternalProvider). Covered by `StoredPaymentMethodTests`.
 - Severity: Medium
 - Error Code: n/a (no-op, not an error)
 
@@ -946,7 +947,7 @@ This is a source of truth for:
 - Aggregate: PaymentProviderConnection (domain implemented — #2344; re-affirmed at the credential-resolution call-site boundary — `IPaymentProviderCredentialResolver`, #2346)
 - Rule: The raw provider credential (monobank X-Token / LiqPay private key) must never be persisted, logged, or exposed via query, DTO, or domain event in plaintext — only an opaque, encrypted `ProviderCredential.CipherText` reference may be stored, and its `ToString()` is redacted (mirrors INV-PAY-006 / INV-INT-003).
 - Severity: Critical
-- Error Code: `payment.credential_exposure_forbidden`
+- Error Code: n/a — structural (`ProviderCredential.ToString()` is redacted and the value is stored only as ciphertext through `ICredentialEncryptionService`; nothing is thrown). The key this entry used to name, `payment.credential_exposure_forbidden`, is not thrown by any code. Covered by `PaymentProviderConnectionTests` and `CredentialPurposeCompatibilityTests`.
 
 ### INV-PAY-011
 - Context: Payments
@@ -1098,6 +1099,93 @@ This is a source of truth for:
 - Severity: Critical
 - Error Code: `payment.invalid_transition` (charge transition on a Refund row), `payment.refund_requires_completed` (the charge never settled, or is not a `Charge`/`Cash`), `payment.refund_amount_invalid` (amount above the charge's own)
 - Note: Without it a refund attempt's id fed to a charge callback (`POST /payments/mono-terminal/callback/{tenantId}/{paymentId}` selects by provider and token only) settled the refund as a charge: `PaymentCompleted` (money received) instead of `PaymentRefundConfirmed`, with the original charge left `RefundOwed`. `ConfirmTerminalChargeHandler` answers `NotApplicable` for a Refund row before it asks the bank. The aggregate cannot see the ledger, so what the charge has ALREADY returned (the sum over earlier refund rows) is still the handlers' bound (`SettleRefundHandler`, `StartMonobankTerminalRefundHandler`, `RecordRefundHandler`, via `RefundLedger`).
+
+### INV-PAY-029
+- Context: Payments (enforced in the handlers — `SettleRefundHandler`, `StartMonobankTerminalRefundHandler`, `RecordRefundHandler`; AUD-PAYM U01)
+- Aggregate: Payment
+- Rule: A refund may not exceed what is still refundable of the charge it targets: the charge's amount less the refunds already recorded against it. The factories (`Payment.CreateRefundAttempt`, `Payment.CreateRecordedRefund`) bound the amount by the charge's own amount only; the remaining-refundable check lives in the handlers, so a new caller of a factory must repeat it (INV-PAY-028 covers the amount above the charge's own).
+- Severity: Critical
+- Error Code: `payment.refund_amount_invalid`
+- Note: Covered by `SettleRefundHandlerTests` and `RecordRefundHandlerTests`.
+
+### INV-PAY-030
+- Context: Payments (enforced — partial unique index `uq_payments_pending_refund`, plus a fast path in `SettleRefundHandler`; AUD-PAYM U02)
+- Aggregate: Payment
+- Rule: At most one `Pending` refund attempt per order. The index is the authoritative guard; the fast path only answers the common case early.
+- Severity: High
+- Error Code: `payment.refund_already_pending` — thrown by the fast paths in `SettleRefundHandler` and `StartMonobankTerminalRefundHandler`, and by `PaymentRepository.SaveChangesAsync`, which translates a violation of `uq_payments_pending_refund` into the same key, so the loser of a race gets the documented key rather than a raw database exception.
+- Note: Covered by `SettleRefundHandlerTests` and `RefundIdempotencyIndexTests`.
+
+### INV-PAY-031
+- Context: Payments (enforced — `Order`, called by `GenerateLiqPayCheckoutHandler`, `CreateMonobankInvoiceHandler`, `InitiatePosChargeHandler`; a desk cash receipt has its own check in `RecordOfflinePaymentHandler`; AUD-PAYM U03)
+- Aggregate: Order
+- Rule: A charge may not exceed what is still owed on the order, and an order that is already settled takes no further charge.
+- Severity: Critical
+- Error Code: `payment.order_already_settled` (nothing owed), `payment.amount_exceeds_outstanding` (more than is owed)
+
+### INV-PAY-032
+- Context: Payments (enforced — `Order.Create`; AUD-PAYM U04)
+- Aggregate: Order
+- Rule: An order has a payee, never a default, and a **studio** payee is the order's own tenant (DEC-094): an order owed to another studio is refused. A **practitioner** payee is unconstrained by design — a platform actor has no tenant (DEC-011), and being paid while teaching in someone else's space is what hoteling is.
+- Severity: Critical
+- Error Code: `payment.order_payee_missing`, `payment.order_payee_foreign_studio`
+- Note: Covered by `OrderTests`.
+
+### INV-PAY-033
+- Context: Payments (enforced — `Order`; AUD-PAYM U05)
+- Aggregate: Order
+- Rule: An order that has settled rows cannot be voided.
+- Severity: High
+- Error Code: `payment.order_has_settlements`
+- Note: Covered by `OrderTests`.
+
+### INV-PAY-034
+- Context: Payments (enforced — `Payment.Create`; AUD-PAYM U06)
+- Aggregate: Payment
+- Rule: A zero amount is allowed only for a settlement kind that moves no money; every other kind needs a positive amount.
+- Severity: High
+- Error Code: `payment.amount_invalid`
+- Note: Covered by `PaymentSettlementKindTests`.
+
+### INV-PAY-035
+- Context: Payments (enforced — `Payment.Accept`; AUD-PAYM U07)
+- Aggregate: Payment
+- Rule: A `Refund`-kind row cannot be `Accept`ed: acceptance records a receipt, and a refund sends money out (the other transitions a refund row refuses are INV-PAY-028).
+- Severity: High
+- Error Code: `payment.refund_not_acceptable`
+- Note: Covered by `PaymentRefundAttemptTests`.
+
+### INV-PAY-036
+- Context: Payments (enforced — `ProviderReportedAmount`, `Application/Commands`; AUD-PAYM U08)
+- Aggregate: Payment
+- Rule: When the amount a provider reports for a settled charge differs from the amount the row expected, the row is flagged `RefundOwed` with the reason `payment.amount_mismatch` rather than completed as if it matched.
+- Severity: Critical
+- Error Code: n/a — the key is a **reason** recorded on the `RefundOwed` transition (a member of the closed set of INV-PAY-038), not something thrown.
+- Note: Covered by `PaymentApplicationTests`.
+
+### INV-PAY-037
+- Context: Payments (enforced — `PaymentsDbContext` maps `Payment.Version` to `xmin` as the row version; `PaymentRepository`; AUD-PAYM U09)
+- Aggregate: Payment
+- Rule: Two writers of one `Payment` do not both win: the row carries Postgres's `xmin` as an optimistic-concurrency token, and the loser is refused rather than overwriting the winner. This is what makes duplicate webhook processing safe (INV-PAY-003).
+- Severity: Critical
+- Error Code: `payment.concurrent_modification`
+- Note: Covered by `PaymentConcurrencyRaceTests`.
+
+### INV-PAY-038
+- Context: Payments (enforced — `Payment.MarkRefundOwed`; AUD-PAYM U10)
+- Aggregate: Payment
+- Rule: The reason a payment is flagged `RefundOwed` is a member of a closed set; an unrecognised reason is refused, and replaying the transition on a row that is already `RefundOwed` is a no-op.
+- Severity: High
+- Error Code: `payment.refund_owed_reason_not_recognised`
+- Note: Covered by `PaymentRefundOwedReasonTests`.
+
+### INV-PAY-039
+- Context: Payments (enforced — unique index on the active stored method per (tenant, client, provider, token hash) and `StoredPaymentMethodRepository`; AUD-PAYM U11)
+- Aggregate: StoredPaymentMethod
+- Rule: There is at most one `Active` stored method per (tenant, client, provider, token hash): saving the same token again is idempotent and does not create a second `Active` row.
+- Severity: Medium
+- Error Code: n/a — idempotent, not an error.
+- Note: Covered by `StoredPaymentMethodHandlerTests`.
 
 ---
 
