@@ -691,8 +691,8 @@
 
 /* The board's main action is a solid, full-width pill (SpaceBook: 56px) — component-canon §4 allows a confirm inside a
    sheet. It stretches across the form's flex column rather than setting a width, so it is a sheet's confirm and not a
-   page-level bar. Label and fill are the canon pair: --ink-on-take on --take-dark. Scoped to the sheet so the
-   signed-in states keep the tinted pill. */
+   page-level bar. Label and fill are the canon pair: --ink-on-take on --take-dark. Scoped to the sheet, so the
+   confirmation and refusal states keep the tinted pill. */
 .bk-sheet .bk-confirm-btn {
     align-self: stretch;
     height: 56px;
