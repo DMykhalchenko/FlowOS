@@ -329,6 +329,6 @@
     .lp-mark:hover { opacity: 1; }
 }
 
-@media (min-width: 880px) {
+@media (min-width: 768px) {
     .lp-footer-group .lp-link { min-height: 0; display: inline-flex; }
 }

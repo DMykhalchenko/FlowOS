@@ -8,7 +8,7 @@ const guards = new WeakMap();
 
 // The same 640px line the sheet's own swipe/backdrop rules use (component-canon §4d).
 export function isDesktop() {
-    return window.matchMedia?.('(min-width: 640px)').matches === true;
+    return window.matchMedia?.('(min-width: 600px)').matches === true;
 }
 
 // A Blazor handler cannot cancel a default per key (the decision would arrive after the browser had acted), so the

@@ -261,7 +261,7 @@
 }
 
 /* A form column, not the page width (§4a: never full-bleed inputs on desktop). */
-@media (min-width: 880px) {
+@media (min-width: 768px) {
     .le-editor {
         max-width: 640px;
     }
@@ -269,7 +269,7 @@
 
 /* iOS auto-zooms an input whose text is under 16px, which yanks the viewport mid-edit. The mockup's
    15px/13px is a desktop figure; on a phone the field text wins over the type scale. */
-@media (max-width: 640px) {
+@media (max-width: 599px) {
     .le-fld-in,
     .le-fld-area {
         font-size: 16px;

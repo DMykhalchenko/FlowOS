@@ -2,7 +2,7 @@
 /* One landing role screen — boards LandingPhone{Teacher,Space,Student} (390) / Landing{Teacher,Space,Student} (1440), D35
    W20-02…04, owner 2026-10-24. The numbers are the boards' own, measured on them: phone heading 32/1.05, lede 14/1.45,
    a block = gap 12, a 22px glyph, a 15/700 title, a 13/1.4 text 2px under it; desktop heading 54/1.02, lede 18/1.5, the six
-   blocks in two columns (gap 32) from 880px, a block = a 26px glyph, a 17/700 title, a 14/1.45 text 3px under it, padding 13;
+   blocks in two columns (gap 32) from 768px, a block = a 26px glyph, a 17/700 title, a 14/1.45 text 3px under it, padding 13;
    from 1100px the screen is as wide as the board (1312px of content, 64px sides) and holds the blocks and a 300px phone,
    gap 44; the key is 48px, padding 0 32, the board's own pair `--cta-fill` / `--cta-ink`. The phone has no key and no
    product screen (the board has none). No colour literal: the tokens are the page's. */
@@ -69,7 +69,7 @@
 .lrs-action { display: none; }
 .lrs-screen { display: none; }
 
-@media (min-width: 880px) {
+@media (min-width: 768px) {
     .lrs { padding: 46px 0 40px; }
     .lrs-title { margin-top: 10px; font-size: 54px; line-height: 1.02; }
     .lrs-lede { margin-top: 12px; font-size: 18px; line-height: 1.5; }

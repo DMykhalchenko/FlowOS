@@ -511,7 +511,7 @@ select.sb-fld-in {
    name broke across three lines and the status line split mid-date. Below 640px the keys take their
    own line instead, which keeps both 44px targets and gives the label the full column. One key alone
    never needed this, which is why the rule arrives with the second one (#4575). */
-@media (max-width: 639px) {
+@media (max-width: 599px) {
     .sb-row {
         flex-direction: column;
         align-items: stretch;
@@ -524,7 +524,7 @@ select.sb-fld-in {
 }
 
 /* wide: a comfortable master column, not full-bleed */
-@media (min-width: 880px) {
+@media (min-width: 768px) {
     .sb {
         max-width: 720px;
     }
