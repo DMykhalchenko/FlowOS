@@ -522,6 +522,15 @@ This is a source of truth for:
 - Error Code: `act.practiced_disciplines_disagree`
 - Notes: persisted as one jsonb list (`act_occurrences.practiced_disciplines`, default `[]`). Crediting mastery from it is #7345 layer 3b; layer 3a only remembers.
 
+### INV-SCH-018 — an alarm holds a class; it is a state, not a pause
+- Context: Scheduling
+- Aggregate: ScheduleSlot
+- Rule: #7347 / DEC-229 item 5 — `EnterAlarm(now)` is allowed only on a `BookingOpen` class that has not ended; it sets `Status = Alarm` (= 4, appended after `Paused = 3`: the status is persisted by ordinal) and `AlarmSinceUtc`. A class already in `Alarm` is left as it is and raises nothing (an alarm source may repeat itself, an outbox may redeliver). `EndAlarm(now)` is allowed only on a class in `Alarm`, returns it to `BookingOpen` and clears `AlarmSinceUtc`. An alarm changes neither the bookings, the payment nor the hall; the class stays listed and is not bookable. A `Paused` class cannot enter an alarm, and `Pause` / `Resume` refuse a class in `Alarm`. `Cancel` works on it (`ClassCancelled.WasBookingOpen` is true, the alarm is cleared and `ClassAlarmEnded` is raised so a consumer that began holding the class on `ClassAlarmEntered` is told it stopped).
+- Events: `ClassAlarmEntered`, `ClassAlarmEnded` (carries when the alarm began). FlowOS announces nothing of its own (DEC-266).
+- Severity: Medium
+- Error Code: `schedule.slot_not_open_for_alarm`, `schedule.slot_already_ended`, `schedule.slot_not_in_alarm`
+- Notes: built in layer 1/3 of #7347. Not built yet: the alarm rule and its threshold (DEC-359 keeps them in Platform, read through a port), the move or cancel past the threshold, and Attendance not abandoning a class in `Alarm`.
+
 ### INV-SCH-017 — a class is an ordered list of parts that add up to its time
 - Context: Scheduling
 - Aggregate: ScheduleSlot

@@ -7,5 +7,7 @@ public enum ScheduleSlotStatus
     BookingOpen = 1,
     Cancelled = 2,
     // #7309 / DEC-182 — a BookingOpen class the host stopped by hand; appended, the status is persisted by ordinal.
-    Paused = 3
+    Paused = 3,
+    // #7347 / DEC-229 item 5 — a running class held by an alarm; a state of its own, not a pause. Appended, persisted by ordinal.
+    Alarm = 4
 }

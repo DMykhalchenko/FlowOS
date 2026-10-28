@@ -89,6 +89,9 @@ public static class DomainErrorCodes
         public const string SlotNotOpenForPause = "schedule.slot_not_open_for_pause";
         public const string SlotNotPaused = "schedule.slot_not_paused";
         public const string ResumeTimeInPast = "schedule.resume_time_in_past";
+        // #7347 / DEC-229 — an alarm holding a class.
+        public const string SlotNotOpenForAlarm = "schedule.slot_not_open_for_alarm";
+        public const string SlotNotInAlarm = "schedule.slot_not_in_alarm";
         public const string FormatLocked = "schedule.format_locked";
         public const string SlotAlreadyEnded = "schedule.slot_already_ended";
         public const string SlotAlreadyStarted = "schedule.slot_already_started";
