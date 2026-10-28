@@ -63,8 +63,9 @@
                 {
                     var index = i;
                     <button type="button" class="pub-hero-dot" role="tab" aria-selected="@(index == _photo ? "true" : "false")"
+                            tabindex="@(index == _photo ? 0 : -1)"
                             aria-label="@string.Format(System.Globalization.CultureInfo.CurrentCulture, PhotoDotLabel, index + 1, Photos.Count)"
-                            @onclick="() => _photo = index"></button>
+                            @ref="_dots[index]" @onclick="() => _photo = index" @onkeydown="OnDotKeyDown"></button>
                 }
             </div>
         }
@@ -121,7 +122,39 @@
 @code {
     private int _photo;
 
+    private string? _firstPhoto;
+
+    private ElementReference[] _dots = [];
+
     private string? CurrentPhoto => Photos.Count > 0 ? Photos[Math.Min(_photo, Photos.Count - 1)] : PhotoSrc;
+
+    // The page component is reused when the route moves from one profile to another: a new first photo is a new
+    // pager, so it starts on its main photo instead of on the previous person's index.
+    protected override void OnParametersSet()
+    {
+        if (_dots.Length != Photos.Count) _dots = new ElementReference[Photos.Count];
+        var first = Photos.Count > 0 ? Photos[0] : null;
+        if (first == _firstPhoto) return;
+        _firstPhoto = first;
+        _photo = 0;
+    }
+
+    // role="tab" promises the arrow keys of a tablist (roving tabindex above): ← / → move between photos, Home / End jump.
+    private async Task OnDotKeyDown(KeyboardEventArgs e)
+    {
+        var last = Photos.Count - 1;
+        var next = e.Key switch
+        {
+            "ArrowRight" => Math.Min(_photo + 1, last),
+            "ArrowLeft" => Math.Max(_photo - 1, 0),
+            "Home" => 0,
+            "End" => last,
+            _ => _photo,
+        };
+        if (next == _photo) return;
+        _photo = next;
+        await _dots[next].FocusAsync();
+    }
 
     [Parameter, EditorRequired] public string Title { get; set; } = "";
 
