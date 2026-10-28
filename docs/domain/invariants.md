@@ -675,9 +675,9 @@ This is a source of truth for:
 ### INV-ATT-001
 - Context: Attendance
 - Aggregate: AttendanceRecord
-- Rule: Attendance cannot be marked inconsistently for same booking/session policy.
+- Rule: Marking attendance is idempotent for the same booking: marking a `Present` record `Present`, or a `NoShow` record `NoShow`, is a no-op (`MarkPresent` / `MarkNoShow` return `false` and raise no event). It is not an error. The opposite outcome is the conflict of INV-ATT-002. `AttendanceRecord` is a frozen read-only legacy archive (DEC-145); the live participation model is `ActOccurrence` (INV-ACT-*).
 - Severity: High
-- Error Code: `attendance.already_marked`
+- Error Code: n/a — idempotent no-op. The key this entry used to name, `attendance.already_marked`, is not thrown by any code.
 
 ### INV-ATT-002
 - Context: Attendance

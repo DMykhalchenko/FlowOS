@@ -12,8 +12,9 @@ namespace FlowOS.Modules.Attendance.Domain.Entities;
 // One occurrence per ScheduleSlot; consistency boundary for presence-key assembly and
 // the role-in-act independence invariant (EDGE-001). INullableTenantOwned (DEC-364) — the act
 // usually happens inside a studio and is income-relevant to the Host (DEC-039), but an independent
-// teacher's class has no studio and so no tenant (#4952). Nothing opens such an occurrence yet: the
-// aggregate only gained the shape (slice 2 of #7393); the events and the sweeper follow.
+// teacher's class has no studio and so no tenant (#4952). ClassLifecycleSweeper opens such an occurrence for a
+// venue-less practitioner-owned slot, behind the default-off release flag Release.Attendance.StudioLessOccurrence;
+// the events and readers are null-tenant-aware (#7393).
 public sealed class ActOccurrence : INullableTenantOwned, IHasDomainEvents
 {
     // Reflection stays meaningful only while the act is fresh; after this window the inbox
@@ -716,8 +717,9 @@ public sealed class ActOccurrence : INullableTenantOwned, IHasDomainEvents
            ?? throw new InvalidOperationException("act.no_expected_part_for_subject");
 
     // DEC-059 — pre-populates an expected role before the participant checks in (roster
-    // pre-population — Open()/RecordTeacherPresent/RecordStudentPresent don't call this yet; that
-    // wiring is #2278's job). Gives Seal()'s pending-part guard and the timeout path something real.
+    // pre-population, #2278). Open()/RecordTeacherPresent/RecordStudentPresent do not call it themselves; the
+    // commands that open an occurrence do (OpenActOccurrenceCommand, OpenOccurrenceOnScheduleCommand). Gives
+    // Seal()'s pending-part guard and the timeout path something real.
     public void ExpectPart(ActRole role, TrustSubjectRef? subject = null)
     {
         EnsureOpen();

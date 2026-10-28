@@ -72,7 +72,7 @@ public interface ISealedVisitConsumptionPort
     /// that here the cost is money rather than an empty table.</para>
     ///
     /// <para>Why no path redraws: the host path cannot repeat, because <c>Seal()</c> throws
-    /// <c>act.occurrence_already_sealed</c> (<c>ActOccurrence.cs:320</c>) and the seal is durable before
+    /// <c>act.occurrence_already_sealed</c> (<c>ActOccurrence.Seal()</c>) and the seal is durable before
     /// this is ever called — so pressing the button again fails BEFORE consumption. The timeout sweep
     /// cannot pick it up either, because <c>FindOpenPastGraceAsync</c> selects only OPEN occurrences and
     /// a sealed one never returns.</para>
