@@ -192,6 +192,7 @@ Scope is pragmatic DDD for a modular monolith with tenant-aware behavior.
   - ClassCancelled
   - ClassPaused / ClassResumed (#7309)
   - ClassAlarmEntered / ClassAlarmEnded (#7347)
+  - ClassMovedPending (#7347, DEC-385)
 - Value objects:
   - `MeetingLink` (BuildingBlocks `Online`) — an online class's validated https room URL on a slot
     (DEC-163). Shown only to a confirmed participant inside the join window and to host staff; never on

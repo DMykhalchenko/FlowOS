@@ -18,7 +18,7 @@ It extends `InputBase<string?>`, so it is a **real form field**: inside an `Edit
 
 | parameter | type | notes |
 |---|---|---|
-| `Label` | `string` *(required)* | The floating label. |
+| `Label` | `string` *(required)* | The floating label. At rest it is the field's prompt and may be a sentence: it wraps inside the field and never passes its right edge; floated, it is a one-line caption above the input, cut with an ellipsis (#8905 — on /settings at 800–900 px the field is 295 px, the bio sentence 438 px). |
 | `Placeholder` | `string?` | Optional hint, visible only while the field is empty and focused (the resting label holds the line until then). Null keeps the plain floating label (#7141). |
 | `Name` | `string?` | Form field name. |
 | `Rows` | `int` = `4` | Visible rows. |

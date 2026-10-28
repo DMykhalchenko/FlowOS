@@ -11794,3 +11794,18 @@ broken one (#4788).
   8. **The Host edge (space → student) is one per occurrence;** parts do not multiply it.
 - Impacted Docs: `docs/domain/invariants.md` (INV-SCH-017), `docs/domain/aggregates.md`, `docs/domain/events.md`.
 - Next Action: #7345 layers — 1 (merged, #8899) carries items 3–5 (limits, window, studio-less); 2 carries item 2 (naming a leader) and the events; 3a the occurrence remembering the practices; 3b item 1 (mastery per distinct practice, the widened key); 4 the tests that lock items 6–8 (the edge rules need no code: the handler already builds edges from the present participants) and the DEC-229 status line. Not decided and left refused: dividing a NEW length among several parts, and the DEC-383 per-instructor exclusion constraint, which holds the instructor for the whole slot range and would block part 0's leader outside their part once it lands.
+
+## DEC-385
+- Title: The alarm rule is applied when an alarm begins, and an alarm reaches a class with no studio (refines DEC-229 item 5, DEC-359)
+- Status: **RATIFIED BY THE OWNER 2026-10-28** — the owner's answers in the team chat to the open questions of #7347.
+- Owner: Danylo
+- Related: #7347, #7286, #7348, DEC-109, DEC-229, DEC-359, DEC-364, DEC-266, INV-SCH-018, INV-ATT-004
+- Decision:
+  1. **The rule stays where the space declares it** (the shelter amenity of its place, DEC-359); Scheduling reads it through the BuildingBlocks contract `IShelterRuleQuery`. There is no second store and no new project reference.
+  2. **«Пауза й укриття»** holds the class; **«Продовжуємо на місці»** leaves it as it is; **«Скасовуємо»** cancels it, with no threshold, through the existing cancellation (the refund follows `ClassCancelled`). A studio that declared no shelter keeps the pause.
+  3. **A class that has begun may be cancelled or moved only as a transition out of an alarm.** A manual cancel or time change of a started class keeps refusing.
+  4. **A class with no studio** is held by the default rule — «Пауза й укриття», 45 minutes, in person only; the practitioner ends it by hand; an online class has no alarm. The alarm commands take a null tenant, which reaches only a class with no studio.
+  5. **An occurrence opened while its class is in an alarm** is held from the alarm's start.
+  6. **Past the threshold the class is moved with its bookings and payment kept**, into the state «перенесено, час уточнюється»: the host picks the new time (the hint: «через тиждень, якщо зал вільний»), and the item «Потребує дії · оберіть новий час» is shown. Three hours without an all-clear raises «Потребує дії · відбій не надійшов · Завершити тривогу»; an alarm does not end by itself. Both are behind a board, and the second behind the signal of #7348.
+- Impacted Docs: `docs/domain/invariants.md` (INV-SCH-018, INV-ATT-004).
+- Next Action: #7347 layer 3/4 carried items 1–5. Item 6 is layers 4/6 (the state `MovedPending`, `MoveFromAlarm` / `ChooseNewTime`, the sweeper; INV-SCH-019), 5/6 (the host's surfaces on the boards `ActualMovedPending` and `SlotMovedPending`) and 6/6 (telling the booked). The three-hour «відбій не надійшов» item waits for the signal of #7348.

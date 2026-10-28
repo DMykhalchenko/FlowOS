@@ -48,3 +48,7 @@ When the context eyebrow is identical on every row of the cell's loaded set (two
 **#6845 —** the right column's order (status above time, `StatusTone`) and the person-focus bookings row are specified under [FlowFeedItem → *The right column's order, and a status that has a tone*](../FlowFeedItem/spec.md).
 
 **#6846 —** a row whose essence is a figure (the «Оплати» amount) is specified under [FlowFeedItem → *A figure as the essence*](../FlowFeedItem/spec.md).
+
+## A person's card — the teachers (#8239)
+
+A practitioner in the «Викладачі» facet (and the followed people of «Обране») is drawn as a **person**, never as the class they teach next (owner 2026-10-28; board `ActualPractitioners`; this reverses #2696): the disciplines are the eyebrow, the name is the essence line, and the sub-line is the nearest class as one line — «сьогодні, 19:00 · Вечірня віньяса» in the accent (`.fc-practice-name--next`, `--take-ink`) — or «Поки без занять», quiet, when there is none. A person's card draws **no clock** and **no seat meter**, and it is never the one-line class row of `Release.Feed.ClassRow` (`FlowCard._personRow`). The item's `FeedTime`/`HasTime` still carry the next class so the order and the period picker do not change; the day word is the studio's (`PractitionerNextClassLine`).

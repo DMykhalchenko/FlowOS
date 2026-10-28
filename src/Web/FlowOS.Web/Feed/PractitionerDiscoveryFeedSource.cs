@@ -374,7 +374,10 @@ public sealed record PractitionerFeedItemDto(
     // #6420 — this practitioner's upcoming classes AT THIS STUDIO ONLY, a subset of Classes (which is
     // cross-studio, #6316) — the relationship region renders this, never the unscoped list. Empty on
     // the student's Discover, which has no studio to scope to.
-    IReadOnlyList<PractitionerClassDto>? StudioClasses = null) : IEventFeedItem
+    IReadOnlyList<PractitionerClassDto>? StudioClasses = null,
+    // #8239 (board ActualPractitioners) — the card's one line for the nearest class, «сьогодні, 19:00 · Вечірня віньяса». Set by the feed page, which knows the
+    // studio's clock and its words (PractitionerNextClassLine); null until then, and the class title stands in.
+    string? NextClassLine = null) : IEventFeedItem
 {
     // Records constructed with `[]`/null collection literals still need a non-null instance the view
     // can enumerate without a null-check at every call site — same posture as Classes/Disciplines above.
@@ -397,10 +400,9 @@ public sealed record PractitionerFeedItemDto(
     // FlowCard puts InstructorName on the essence line and Title on the sub-line below it, so Title
     // carries what this person has for you — not their name again. Search still finds them by name:
     // FeedPage's predicate covers InstructorName and StudioName (the disciplines) as well as Title.
-    // #2696 — with an upcoming class, the row's essence line IS the class title (InstructorName
-    // below is null for exactly this case, so FlowCard's own teacher-or-title fallback picks it up).
-    // With none, Title falls back to the person-summary sub-line («Поки без занять») as before.
-    string IFeedItem.Title => HasUpcoming ? Classes[0].Title : (SubLine ?? "");
+    // #8239 (owner 2026-10-28, board ActualPractitioners) — the row is the PERSON, always: the name is the essence line and the sub-line is the nearest class
+    // as one line, or «Поки без занять» when there is none. (#2696 had drawn a teacher with a class as the class itself; that is reversed.)
+    string IFeedItem.Title => HasUpcoming ? (NextClassLine ?? Classes[0].Title) : (SubLine ?? "");
 
     // The row's own presentation time is the next class. A practitioner with none has NO time — and
     // says so rather than inventing one (#2512): HasTime is false and the card prints no clock. The
@@ -414,10 +416,8 @@ public sealed record PractitionerFeedItemDto(
 
     DateTimeOffset IEventFeedItem.StartUtc => NextClassUtc ?? ProfileCreatedUtc;
     DateTimeOffset IEventFeedItem.EndUtc => NextClassUtc ?? ProfileCreatedUtc;
-    // Null exactly when there's an upcoming class — FlowCard's essence line falls back to Title
-    // (the class name) instead of the teacher's name (#2696: the row is now the event, not the
-    // person). With no class, the teacher's name IS the essence, same as before #2696.
-    string? IEventFeedItem.InstructorName => HasUpcoming ? null : DisplayName;
+    // The person's name is the essence line whether or not they have a class (#8239; before it, #2696 swapped it for the class title).
+    string? IEventFeedItem.InstructorName => DisplayName;
     string? IEventFeedItem.InstructorPhotoUrl => AvatarRef;
     // #5318 — NOT bounded here (Zenbook's review on PR #5324). `.fc-studio` already carries
     // `white-space: nowrap; overflow: hidden; text-overflow: ellipsis`, so this can never render as a
@@ -426,10 +426,11 @@ public sealed record PractitionerFeedItemDto(
     // (`i.StudioName.Contains(_query, ...)`), so truncating it here would have silently broken search
     // for a discipline past position 10 on a grandfathered profile. The actual bug is in
     // PractitionerDetail.razor's `.prd-hero-ctx`, which has no such guard.
-    string IEventFeedItem.StudioName => HasUpcoming ? Classes[0].StudioName : string.Join(" · ", Disciplines);
+    string IEventFeedItem.StudioName => string.Join(" · ", Disciplines);
     string? IEventFeedItem.Location => City;
-    int IEventFeedItem.CapacityTotal => HasUpcoming ? Classes[0].CapacityTotal : 0;
-    int? IEventFeedItem.CapacityBooked => HasUpcoming ? Classes[0].CapacityBooked : null;
+    // A person has no seats (#8239): the places of their class are the class's, on its own page.
+    int IEventFeedItem.CapacityTotal => 0;
+    int? IEventFeedItem.CapacityBooked => null;
     Guid? IEventFeedItem.BookingId => null;
 
     // #6420 — the row's status-axis slot (component-canon, FlowCard's fc-status-label, #6108): the

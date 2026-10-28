@@ -10,7 +10,7 @@ public sealed class PractitionerFeedItemTests
     private static PractitionerFeedItemDto Row(params PractitionerClassDto[] classes) => new(
         Guid.NewGuid(), "Олена", AvatarRef: null, Disciplines: ["Hatha", "Vinyasa"], Element: "Wood",
         City: "Київ", Classes: classes, ProfileCreatedUtc: DateTimeOffset.UtcNow.AddDays(-30),
-        // #2696 — null once there's an upcoming class (the row shows the class itself, no sub-line).
+        // null once there's an upcoming class: the card's line is then the class (#8239, NextClassLine / the class title).
         SubLine: classes.Length > 0 ? null : "Поки без занять");
 
     private static PractitionerClassDto Class(DateTimeOffset start, string studioName = "Студія Ранок", int capacityTotal = 10, int capacityBooked = 4) =>
@@ -49,18 +49,35 @@ public sealed class PractitionerFeedItemTests
         Assert.Equal(later, row.NextClassUtc);
     }
 
-    // #2696 (owner ruling, live on staging) — with an upcoming class, the row IS that class: the
-    // essence line is the class title (InstructorName is null so FlowCard's teacher-or-title
-    // fallback picks Title up), the eyebrow is the class's own studio, not the practice list.
+    // #8239 (owner 2026-10-28, board ActualPractitioners) — the row is the PERSON whether or not they have a class: the name is the essence line, the eyebrow is
+    // their disciplines, and the sub-line is the nearest class. This reverses #2696, which drew a teacher with a class as the class itself.
     [Fact]
-    public void WithAnUpcomingClass_TheCardsEssenceLineIsTheClass_NotThePerson()
+    public void WithAnUpcomingClass_TheCardStaysThePerson_AndTheClassIsItsOneLine()
     {
         var row = (IEventFeedItem)Row(Class(DateTimeOffset.UtcNow.AddDays(2), studioName: "Студія Хвиля"));
 
-        Assert.Null(row.InstructorName);
+        Assert.Equal("Олена", row.InstructorName);
+        Assert.Equal("Hatha · Vinyasa", row.StudioName);
         Assert.Equal("Ранкова Хатха", row.Title);
-        Assert.Equal("Студія Хвиля", row.StudioName);
         Assert.Equal("Київ", row.Location);
+    }
+
+    [Fact]
+    public void WithAnUpcomingClass_ThePagesLineIsTheCardsSubLine()
+    {
+        var row = Row(Class(new DateTimeOffset(2099, 6, 2, 7, 0, 0, TimeSpan.Zero))) with { NextClassLine = "завтра, 09:00 · Ранкова Хатха" };
+
+        Assert.Equal("завтра, 09:00 · Ранкова Хатха", ((IEventFeedItem)row).Title);
+        Assert.Equal("Олена", ((IEventFeedItem)row).InstructorName);
+    }
+
+    // The line is set only for a person who has a class: «Поки без занять» is not replaced by a stale one.
+    [Fact]
+    public void WithNoUpcomingClass_ALineSetByThePageChangesNothing()
+    {
+        var row = Row() with { NextClassLine = "сьогодні, 19:00 · Хатха" };
+
+        Assert.Equal("Поки без занять", ((IEventFeedItem)row).Title);
     }
 
     // The no-upcoming-class row keeps #2519's original person-focused shape: the person's own name
@@ -75,16 +92,15 @@ public sealed class PractitionerFeedItemTests
         Assert.Equal("Hatha · Vinyasa", row.StudioName);
     }
 
-    // The class carries its own real capacity/fill now (#2696) — no longer hardcoded to "a person
-    // has no capacity".
+    // A person has no seats (#8239): the class's places are on the class's own page, and the card draws no meter on a human being, with a class or without one.
     [Fact]
-    public void WithAnUpcomingClass_TheCardShowsThatClasssCapacityAndFill()
+    public void WithAnUpcomingClass_APersonStillCarriesNoCapacity()
     {
         var row = (IEventFeedItem)Row(Class(DateTimeOffset.UtcNow.AddDays(2), capacityTotal: 12, capacityBooked: 9));
 
-        Assert.Equal(12, row.CapacityTotal);
-        Assert.Equal(9, row.CapacityBooked);
-        Assert.Null(row.BookingId); // still not a booking the viewer holds
+        Assert.Equal(0, row.CapacityTotal);
+        Assert.Null(row.CapacityBooked);
+        Assert.Null(row.BookingId);
     }
 
     // With no upcoming class there is nothing to show capacity FOR — the card must not draw occupancy

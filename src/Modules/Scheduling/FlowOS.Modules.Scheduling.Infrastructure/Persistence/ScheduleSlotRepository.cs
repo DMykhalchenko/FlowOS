@@ -11,7 +11,7 @@ using Npgsql;
 
 namespace FlowOS.Modules.Scheduling.Infrastructure.Persistence;
 
-public sealed class ScheduleSlotRepository : IScheduleSlotRepository
+public sealed class ScheduleSlotRepository : IScheduleSlotRepository, IAlarmedSlotReader
 {
     private readonly SchedulingDbContext _db;
 
@@ -25,6 +25,12 @@ public sealed class ScheduleSlotRepository : IScheduleSlotRepository
     public Task<ScheduleSlot?> FindAsync(ScheduleSlotId id, TenantId tenantId, CancellationToken cancellationToken)
         => _db.ScheduleSlots
               .FirstOrDefaultAsync(s => s.Id == id && s.TenantId == tenantId, cancellationToken);
+
+    public async Task<IReadOnlyList<ScheduleSlot>> GetInAlarmAsync(CancellationToken cancellationToken)
+        => await _db.ScheduleSlots
+                    .Where(s => s.Status == ScheduleSlotStatus.Alarm)
+                    .ToListAsync(cancellationToken)
+                    .ConfigureAwait(false);
 
     public Task<ScheduleSlot?> FindByIdAsync(ScheduleSlotId id, CancellationToken cancellationToken)
         => _db.ScheduleSlots.FirstOrDefaultAsync(s => s.Id == id, cancellationToken);

@@ -79,6 +79,7 @@ public sealed class GetEventDetailHandler
             slot.Format.ToString(),
             slot.OriginalStart,
             slot.ResumeAtUtc,
-            slot.EffectiveParts.Count > 1 ? [.. slot.EffectiveParts.Select(p => p.Discipline)] : null);
+            slot.EffectiveParts.Count > 1 ? [.. slot.EffectiveParts.Select(p => p.Discipline)] : null,
+            slot.AlarmSinceUtc);
     }
 }

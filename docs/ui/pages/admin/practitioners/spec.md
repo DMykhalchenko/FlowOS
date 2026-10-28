@@ -30,7 +30,7 @@ So the possibility existed, the intent existed, and there was no road between th
 ## Behaviour
 
 - One row per practitioner matching the studio's welcomed disciplines, deduped: a practitioner who teaches two of them is one person, not two rows.
-- The row is the practitioner's soonest upcoming class, when they have one (`FlowCard`; #2696, owner ruling live on staging 2026-07-13, shared with the student's Discover — same `PractitionerDiscoveryFeedSource`): the class's studio as the eyebrow, its title as the essence line, real time + fill on the right. A practitioner with no upcoming class keeps the original person-summary row instead — name as the essence line, disciplines as the eyebrow, «Поки без занять» as the sub-line, **no clock** (`IFeedItem.HasTime`, #2512).
+- The row is the person, with or without a class (#8239, owner 2026-10-28, board `ActualPractitioners`; this reverses #2696): the disciplines as the eyebrow, the name as the essence line, and the nearest class as one sub-line («сьогодні, 19:00 · Вечірня віньяса») or «Поки без занять» — **no clock** and no seat meter on a person's card (`FlowCard`; `PractitionerDiscoveryFeedSource` carries the class, `PractitionerNextClassLine` words it).
 - Tap opens `PractitionerDetail` — the same sheet the student's Discover opens. Only the dock's next-move differs, which is exactly what a contextual dock is for.
 - **The dock says what the domain allows.** No live standing → «Запросити». Already invited / working together / paused → the standing is **shown, disabled** («Запрошено» · «Співпрацюєте» · «На паузі»). A key that would be refused is never offered — that is the defect #2520 shipped from the other direction.
 - A domain refusal is **shown in the sheet**, not swallowed (#2487/#2492).

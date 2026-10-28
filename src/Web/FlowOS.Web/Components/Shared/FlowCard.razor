@@ -56,7 +56,7 @@ else
             <div class="fc-practice">
                 @if (_hasPractice)
                 {
-                    <span class="fc-practice-name">@Item.Title</span>
+                    <span class="fc-practice-name@(_personRow && Item.HasTime ? " fc-practice-name--next" : "")">@Item.Title</span>
                 }
                 @if (!string.IsNullOrEmpty(Item.Location))
                 {
@@ -96,7 +96,7 @@ else
                does not occur and conclude), so nothing below already occupies it. *@
             <span class="fc-status-label@(StatusToneClass)">@Item.StatusSuffix</span>
         }
-        @if (Item.HasTime)
+        @if (Item.HasTime && !_personRow)
         {
             <span class="fc-rtime">@_startTime</span>
         }
@@ -235,7 +235,10 @@ else
 
     [Parameter] public FlowOS.Web.Feed.ClassRowAlertKind ClassAlertKind { get; set; } = FlowOS.Web.Feed.ClassRowAlertKind.MarkAttendance;
 
-    private bool _classRow => Item.Kind == FeedItemKind.Schedule && Item.HasTime
+    // #8239 — a person with an upcoming class is not a class: their card keeps the person's name and carries the class as one line (board ActualPractitioners).
+    private bool _personRow => Item is FlowOS.Web.Feed.PractitionerFeedItemDto;
+
+    private bool _classRow => Item.Kind == FeedItemKind.Schedule && Item.HasTime && !_personRow
         && ReleaseGate.IsEnabled(FlowOS.BuildingBlocks.Application.Releases.ReleaseFlags.FeedClassRow);
 
     private string _initial = "?";
