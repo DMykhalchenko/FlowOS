@@ -107,7 +107,7 @@
                            Value="@(card.Selected.FirstOrDefault() ?? string.Empty)" ValueChanged="@(v => ApplyAsync(card.Id, string.IsNullOrWhiteSpace(v) ? [] : [v!.Trim()]))" />
             @if (OnSearchAll.HasDelegate)
             {
-                <button type="button" class="ff-card-link" @onclick="@(() => OnSearchAll.InvokeAsync(card.Selected.FirstOrDefault()))">@Localizer["Filter.SearchAll"]</button>
+                <button type="button" class="ff-card-link" @onclick="@(() => SearchAllAsync(card.Selected.FirstOrDefault()))">@Localizer["Filter.SearchAll"]</button>
             }
             <a class="ff-card-link" href="/practitioners">@Localizer["Filter.SearchCatalogue"]</a>
             <p class="ff-card-help">@Localizer["Filter.SearchHelp"]</p>
@@ -222,6 +222,14 @@
         _cardId = null;
         _refocus = _layer == Layer.Rest;
         return Task.CompletedTask;
+    }
+
+    // The result sheet is the surface's own, so the card steps back first — a sheet is never opened over a sheet (D41-V3).
+    private async Task SearchAllAsync(string? query)
+    {
+        await CloseAsync();
+        await ClosePopover();
+        await OnSearchAll.InvokeAsync(query);
     }
 
     private Task CloseAsync()

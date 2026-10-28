@@ -593,6 +593,51 @@ public sealed class FeedPageTests : FlowOSTestContext
         Assert.Empty(cut.FindAll(".ff-row .ff-pill.ff-lit[data-category='period']"));
     }
 
+    // FeedSearchAll (#8171, layer 3): «Шукати в усіх стрічках →» in the «Пошук» card opens the result sheet — the rows that match across the ring, grouped by cell with a count — and a hit leads into
+    // its cell already filtered. The positive halves are in the same test: the link is found, the sheet appears only after the click, and it names the cell and the row.
+    [Fact]
+    public void SearchAll_OpensTheResultSheet_AndAGroupLeadsIntoItsCellFiltered()
+    {
+        Services.AddScoped<IActiveFeedStore>(_ => new TimeAxisFeedStore());
+        Services.AddScoped<CrossFeedSearch>();
+        Services.AddSingleton<IFeedAssistProvider>(new NullFeedAssistProvider());
+        Services.AddSingleton<IStudentClient>(new NullStudentClient());
+        var feedPrefs = JSInterop.SetupModule($"./js/feed-prefs.js?v={AssetVersion.Current}");
+        feedPrefs.Setup<Dictionary<string, string>>("getPeriods").SetResult(new());
+        feedPrefs.SetupVoid("setPeriod", _ => true).SetVoidResult();
+        // The sheet panel imports its swipe and focus modules (declared once in the context WITHOUT a result, which hangs the first real attach).
+        foreach (var module in new[] { "sheet-swipe", "sheet-focus" })
+        {
+            var sheet = JSInterop.SetupModule($"./js/{module}.js?v={AssetVersion.Current}");
+            sheet.SetupVoid("attach", _ => true).SetVoidResult();
+            sheet.SetupVoid("detach", _ => true).SetVoidResult();
+        }
+        var nav = Services.GetRequiredService<NavigationManager>();
+        nav.NavigateTo(nav.GetUriWithQueryParameter("q", "Recent Past"));
+
+        var user = new ClaimsPrincipal(new ClaimsIdentity(
+            [new Claim(FlowClaimTypes.PlatformActorId, Guid.NewGuid().ToString())], "test"));
+        var cut = Render<CascadingValue<Task<AuthenticationState>>>(parameters => parameters
+            .Add(p => p.Value, Task.FromResult(new AuthenticationState(user)))
+            .AddChildContent<FeedPage>());
+        cut.WaitForAssertion(() => Assert.Single(cut.FindAll(".fd-item")));
+        Assert.Empty(cut.FindAll(".cfr-grp"));
+
+        cut.Find(".ff-row .ff-pill[data-category='q']").Click();
+        cut.Find("button.ff-card-link").Click();
+
+        cut.WaitForAssertion(() => Assert.NotEmpty(cut.FindAll(".cfr-grp")));
+        Assert.Empty(cut.FindAll(".ff-pop"));
+        Assert.Contains("Recent Past", cut.Find(".cfr-hit .cfr-t").TextContent);
+
+        cut.Find(".cfr-grp").Click();
+
+        var target = new Uri(nav.Uri);
+        Assert.Equal("/me/feed", target.AbsolutePath);
+        Assert.Contains($"group={FeedGroupPolicy.ActualId}", target.Query);
+        Assert.Contains("q=Recent%20Past", target.Query);
+    }
+
     // #6172 — period-filtered-empty: a cell with ONLY past rows under a narrowed period must not read as
     // true-empty (page-canon §6a, #2500/#2724). Distinct message + an inline action that restores «Усе»,
     // reusing that segment's own label.
