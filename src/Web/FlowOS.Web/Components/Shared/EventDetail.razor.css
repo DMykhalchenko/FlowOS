@@ -18,7 +18,7 @@
    ran flush to the pane's right edge (measured: the price touched it). Mirror the 24px on the right here — at
    EventDetail's level, so the pane, and StudentDetail / SpaceDetail / PaymentDetail inside it, are untouched.
    The narrow sheet is symmetric (16px both sides) and needs nothing. */
-@media (min-width: 880px) {
+@media (min-width: 768px) {
     .ev-shell { padding-right: 24px; }
 }
 

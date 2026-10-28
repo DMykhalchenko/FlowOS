@@ -38,7 +38,7 @@
     gap: var(--space-4, 16px);
 }
 
-@media (min-width: 640px) {
+@media (min-width: 600px) {
     /* Owner review (2026-09-14): Опис and Обкладинка should fill the row EQUALLY on web, not a
        fixed-160px photo beside a flexed textarea — corrected from the first pass, which favoured the
        textarea's width over the photo's. */
@@ -159,7 +159,7 @@
    child's — `.flow-field:last-child` still carries its unconditional 16px left padding (that rule
    applies at every width, not gated by the datetime collapse), which reads as an unexplained indent
    once the divider it used to sit beside is gone. */
-@media (max-width: 639px) {
+@media (max-width: 599px) {
     ::deep .flow-field-two:has(.dtf) .cs-duration {
         padding-left: 0;
     }

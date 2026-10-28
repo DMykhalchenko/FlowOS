@@ -424,7 +424,7 @@ device across a desk or counter. Today's one caller is `/admin/payments/checkout
   dark-on-light in both themes (§ the checkout spec's own QR paragraph) stays that way inside the overlay —
   the overlay's own chrome (background, close key) follows the app theme; the content it wraps does not
   inherit that decision from the overlay.
-- **Dismissal is §4d's contract**: swipe-down on a phone, the scrim / backdrop tap, and — from 640px — Escape. There is no × in the overlay. Nothing to confirm or discard on the way out.
+- **Dismissal is §4d's contract**: swipe-down on a phone, the scrim / backdrop tap, and — from 600px — Escape. There is no × in the overlay. Nothing to confirm or discard on the way out.
 
 ### 4a-event. Event form — control order, organiser, Pro lock, all-at-once validation (#7170, #7208)
 > **D13 (DEC-204) — the form is a five-step wizard** (1 Що за заняття · 2 Коли · 3 Де · 4 Хто й скільки · 5 Перевірка); header «Нове заняття · крок N з 5», a five-segment progress (a tap jumps), step title Cormorant 24. **Dock:** step 1 «Скасувати · Чернетка · Далі»; steps 2–4 «Назад · Чернетка · Далі»; step 5 «Назад · Чернетка · Створити». **Edit is the same wizard**, opened on the overview: dock «Скасувати · Зберегти»; «Змінити» opens a step: «Назад · Зберегти»; no progress and no «Чернетка». The control order of #7170 maps to the steps — the page spec's step table (`pages/admin/schedule/new/spec.md` → *Wizard*) is the authority on which row sits in which step. «Організатор» is a **pick row** opening the sheet «Хто організовує» (**D21-O1, DEC-249 — supersedes** the "underlined segment again" that D13 wrote here, and the two-segment `FlowSegmented`); the underlined segment is for 2–4 short options (format, duration, repeat, payment, place). From 1024: three columns — steps list · fields · live card preview. Format «Онлайн + офлайн» and «Пауза» stay conditional on DEC-196 / DEC-192.
@@ -475,8 +475,8 @@ Platform sheets a text key inside the body. A person learns one gesture per shee
 
 | Form factor | Closes by | Never |
 |---|---|---|
-| **Phone (< 640px, bottom sheet)** | **swipe-down** (≥ 60px, started with the sheet scrolled to its top) **and a tap on the scrim outside the sheet** (Escape too, for a keyboard) | a ×, a header close button, a body «Закрити»/«Скасувати» text key, **a dock «Закрити» key** |
-| **From 640px (a centred dialog that remains — a confirm, a picker; no swipe)** | **a click on the backdrop** and **Escape** | a ×, a header close button, a dock «Закрити» key |
+| **Phone (< 600px, bottom sheet)** | **swipe-down** (≥ 60px, started with the sheet scrolled to its top) **and a tap on the scrim outside the sheet** (Escape too, for a keyboard) | a ×, a header close button, a body «Закрити»/«Скасувати» text key, **a dock «Закрити» key** |
+| **From 600px (a centred dialog that remains — a confirm, a picker; no swipe)** | **a click on the backdrop** and **Escape** | a ×, a header close button, a dock «Закрити» key |
 
 - **No dock «Закрити» key (owner ruling 2026-10-02, reversing the first cut of #6831).** A phone has the
   swipe and the outside tap, and a wide screen does not get a sheet at all — a detail there is the

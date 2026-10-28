@@ -232,6 +232,8 @@ Scope is pragmatic DDD for a modular monolith with tenant-aware behavior.
     Persisted as strings + a smallint (no event carries it; Payments/Booking read it fresh off the slot, the
     same discipline `PriceKopecks` follows — the trial charge of #7424 reads `slot.PaymentTerms` in Web).
 
+- **Parts (#7345, DEC-229 item 3).** `Parts` is the class as an ordered list of `SlotPart(Order, Discipline, LeaderId?, Minutes)` whose minutes add up to the `TimeRange`; part 0 is the slot's own `Discipline` / `InstructorId`. Empty means no parts were given and reads as that one part. Invariant: INV-SCH-017. Persisted as one jsonb list (`parts`).
+
 ### Aggregate: PractitionerAvailability
 - Purpose: one practitioner's cross-studio Unavailable calendar (#4479, epic #4431 Feature 1) — gives
   Scheduling a first-class Availability concept #4401's pull-sync can write to.

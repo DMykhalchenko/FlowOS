@@ -61,7 +61,7 @@
     white-space: nowrap;
     text-overflow: ellipsis;
 }
-@media (max-width: 640px) {
+@media (max-width: 599px) {
     .pd-filters-toggle {
         display: flex;
     }

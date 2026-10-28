@@ -68,7 +68,7 @@
 /* WIDE — a floating window above the dock, in the dock's language: the --paper plane (see NARROW for
    why not --paper-1), --r-xl all round, a --line-1 edge instead of a shadow (TRC-UI-LIGHTNESS-001) —
    on --paper over a dimmed --paper page, the tone alone does not draw the window's boundary. Centred over the dock, 16px above it, exactly
-   as wide as the grid. 880px is FlowMasterDetail's own narrow/wide line.
+   as wide as the grid. 768px is FlowMasterDetail's own narrow/wide line.
    Centring is `left/right: 0` + `margin-inline: auto` on the fixed, fit-content box — NOT a transform.
    `ls-window-in` used to carry the -50% X offset itself (`animation-fill-mode: both` makes an
    animation's own transform win over the rule's static one for as long as the animation is in
@@ -77,7 +77,7 @@
    frame — an intermediate paint of a mid-flight restart could land on any interpolated value, and one
    observed case showed no -50% at all (#6383). The margin-auto technique needs no transform, so the
    animation is free to move only on Y. */
-@media (min-width: 880px) {
+@media (min-width: 768px) {
     .ls-scrim {
         background: var(--scrim);
     }

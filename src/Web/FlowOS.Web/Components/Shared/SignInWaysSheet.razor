@@ -8,11 +8,15 @@
      • Google — the external challenge the page's own link goes to, without the page;
      • E-mail — the sign-in page with its e-mail sheet already open (`?method=email`): its two fields are not a
        link and cannot be reproduced without making this a second sign-in page.
-   A way the host has not configured is not drawn: a row that cannot work is the defect. Closing is FlowSheet's — swipe,
+   A way the host has not configured (Telegram without its bot, Google without its scheme) is not drawn — D52-S5, «нет
+   данных — скрыть, не подставлять»: a row that leads to `telegram_unavailable` is a promise without its keeping. Closing is FlowSheet's — swipe,
    Esc, the scrim — and there is no «Назад» (D52-E2). *@
 @using Microsoft.AspNetCore.Authentication
 @using FlowOS.Web.Account
+@using FlowOS.Modules.Telegram.Application
+@using Microsoft.Extensions.Options
 @inject IAuthenticationSchemeProvider SchemeProvider
+@inject IOptions<PlatformTelegramBotOptions> BotOptions
 @inject IStringLocalizer<PublicResource> Localizer
 
 <FlowSheet Label="@Title" LabelledBy="ws-title" OnClose="OnClose" CssClass="ws-sheet" HidesDock="true">
@@ -40,17 +44,20 @@
             <FlowIcon Name="chevron-right" Size="16" Decorative="true" />
         </button>
 
-        <form method="post" action="/account/telegram-signin/start" class="ws-form">
-            <input type="hidden" name="ReturnUrl" value="@ReturnUrl" />
-            <button type="submit" class="ws-row">
-                <span class="ws-row-ic"><FlowIcon Name="telegram" Size="20" Decorative="true" /></span>
-                <span class="ws-row-tx">
-                    <span class="ws-row-name">Telegram</span>
-                    <span class="ws-row-hint">@Localizer["SignInWays.TelegramHint"]</span>
-                </span>
-                <FlowIcon Name="chevron-right" Size="16" Decorative="true" />
-            </button>
-        </form>
+        @if (BotOptions.Value.IsConfigured)
+        {
+            <form method="post" action="/account/telegram-signin/start" class="ws-form">
+                <input type="hidden" name="ReturnUrl" value="@ReturnUrl" />
+                <button type="submit" class="ws-row">
+                    <span class="ws-row-ic"><FlowIcon Name="telegram" Size="20" Decorative="true" /></span>
+                    <span class="ws-row-tx">
+                        <span class="ws-row-name">Telegram</span>
+                        <span class="ws-row-hint">@Localizer["SignInWays.TelegramHint"]</span>
+                    </span>
+                    <FlowIcon Name="chevron-right" Size="16" Decorative="true" />
+                </button>
+            </form>
+        }
 
         @if (_googleConfigured)
         {

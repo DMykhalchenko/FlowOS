@@ -94,12 +94,12 @@ public sealed class FeedBottomFadeGeometryTests : IClassFixture<PlaywrightFixtur
         AssertGapWithinReservedClearance(gapToDock, reservedClearancePx, fdBottom, dockTop);
     }
 
-    // #6241 follow-up — the ≥880px override that keeps `.fmd-master` a flex column while a detail is
-    // open (FeedPage.razor.css, `@media (min-width: 880px) { .me-shell.me-feed ::deep
+    // #6241 follow-up — the ≥768px override that keeps `.fmd-master` a flex column while a detail is
+    // open (FeedPage.razor.css, `@media (min-width: 768px) { .me-shell.me-feed ::deep
     // .fmd.fmd-detail-open > .fmd-master { display: flex; } }`) wins today only by out-specificity-ing
     // FlowMasterDetail.razor.css's own `display: block` rule for the same state. That is a fight the
     // NEXT edit to either file could silently re-lose, and the test above never opens a detail pane at
-    // all (IPhone15 is under the 880px breakpoint besides), so it cannot catch a regression here.
+    // all (IPhone15 is under the 768px breakpoint besides), so it cannot catch a regression here.
     [SkippableFact]
     public async Task FeedDrum_WithADetailOpenOnDesktop_MasterPaneStaysAFlexColumn()
     {

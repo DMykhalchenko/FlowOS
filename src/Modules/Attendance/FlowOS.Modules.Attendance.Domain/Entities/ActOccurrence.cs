@@ -50,6 +50,19 @@ public sealed class ActOccurrence : INullableTenantOwned, IHasDomainEvents
     // GetDisciplinePracticeDistributionQuery for the aura's per-discipline weighting; null when the
     // slot had no discipline set.
     public string? Discipline { get; private set; }
+    // DEC-384 / #7345 — the practices of the class's parts, fixed at Open() like Discipline (a later edit of the slot must not change what
+    // this occurrence credited): the distinct disciplines in the order of the parts, the first being Discipline. EMPTY for a class of one
+    // practice (every occurrence before this existed, and every one-part class), which is read through CreditedDisciplines as just Discipline,
+    // so nothing stored for an ordinary class differs from before. A plain taxonomy slug each, never a Scheduling type.
+    public IReadOnlyList<string> PracticedDisciplines { get; private set; } = [];
+
+    // What attending this class credits, once each: the practices of its parts, or the one Discipline when it has none, or nothing when the slot named no
+    // practice (mastery is per discipline — there is nothing to guess).
+    [JsonIgnore]
+    public IReadOnlyList<string> CreditedDisciplines =>
+        PracticedDisciplines.Count > 0 ? PracticedDisciplines
+        : string.IsNullOrWhiteSpace(Discipline) ? []
+        : [Discipline];
     public OccurrenceStatus Status { get; private set; } = OccurrenceStatus.Open;
     // DEC-059 — OccurrenceTimeoutService's 24h grace window is measured from here (an approximation of
     // "slot end-time + 24h" that keeps the timeout self-contained within Attendance; Attendance never
@@ -80,13 +93,38 @@ public sealed class ActOccurrence : INullableTenantOwned, IHasDomainEvents
 
     private ActOccurrence() { }
 
+    // The distinct practices of the class's parts (trimmed, case-insensitive), part 0's first. A class of one practice stores nothing (the empty list is
+    // "just Discipline"), so an ordinary class is byte-identical to before. The first practice IS Discipline — the slot's own discipline is part 0's — and a list
+    // that opens with another is a caller who lost one of them.
+    private static IReadOnlyList<string> NormalizePracticed(string? discipline, IReadOnlyList<string>? practiced)
+    {
+        if (practiced is null)
+            return [];
+
+        var distinct = practiced
+            .Where(d => !string.IsNullOrWhiteSpace(d))
+            .Select(d => d.Trim())
+            .Distinct(StringComparer.OrdinalIgnoreCase)
+            .ToList();
+
+        if (distinct.Count == 0)
+            return [];
+
+        if (!string.Equals(distinct[0], discipline?.Trim(), StringComparison.OrdinalIgnoreCase))
+            throw new InvalidOperationException("act.practiced_disciplines_disagree");
+
+        return distinct.Count == 1 ? [] : distinct;
+    }
+
     private ActOccurrence(
-        ActOccurrenceId id, TenantId? tenantId, SlotId slotId, DateTimeOffset expectedEndAt, string? discipline, TrustSubjectRef? conductor)
+        ActOccurrenceId id, TenantId? tenantId, SlotId slotId, DateTimeOffset expectedEndAt, string? discipline, TrustSubjectRef? conductor,
+        IReadOnlyList<string>? practicedDisciplines)
     {
         Id = id;
         TenantIdOrNull = tenantId;
         SlotId = slotId;
         Discipline = discipline;
+        PracticedDisciplines = NormalizePracticed(discipline, practicedDisciplines);
         ExpectedEndAt = expectedEndAt;
         Conductor = conductor;
         OpenedAt = DateTimeOffset.UtcNow;
@@ -102,9 +140,9 @@ public sealed class ActOccurrence : INullableTenantOwned, IHasDomainEvents
     // cheapest possible review.
     public static ActOccurrence Open(
         TenantId? tenantId, SlotId slotId, TrustSubjectRef hostSubject, DateTimeOffset expectedEndAt, string? discipline = null,
-        TrustSubjectRef? conductor = null)
+        TrustSubjectRef? conductor = null, IReadOnlyList<string>? practicedDisciplines = null)
     {
-        var occurrence = new ActOccurrence(ActOccurrenceId.New(), tenantId, slotId, expectedEndAt, discipline, conductor);
+        var occurrence = new ActOccurrence(ActOccurrenceId.New(), tenantId, slotId, expectedEndAt, discipline, conductor, practicedDisciplines);
         occurrence._parts.Add(ParticipantPart.Create(
             ParticipantPartId.New(), ActRole.Host, hostSubject, CommitKind.HostAnchor, hostSubject));
         occurrence._domainEvents.Add(new ActOccurrenceOpened(occurrence.Id, slotId, tenantId, expectedEndAt, DateTimeOffset.UtcNow, conductor));
@@ -123,9 +161,9 @@ public sealed class ActOccurrence : INullableTenantOwned, IHasDomainEvents
     // is no proof the host was in the room either, so the host's part rests Pending exactly as it does here.
     public static ActOccurrence OpenOnSchedule(
         TenantId? tenantId, SlotId slotId, TrustSubjectRef hostSubject, DateTimeOffset expectedEndAt, string? discipline = null,
-        TrustSubjectRef? conductor = null)
+        TrustSubjectRef? conductor = null, IReadOnlyList<string>? practicedDisciplines = null)
     {
-        var occurrence = new ActOccurrence(ActOccurrenceId.New(), tenantId, slotId, expectedEndAt, discipline, conductor);
+        var occurrence = new ActOccurrence(ActOccurrenceId.New(), tenantId, slotId, expectedEndAt, discipline, conductor, practicedDisciplines);
         occurrence._parts.Add(ParticipantPart.CreatePending(
             ParticipantPartId.New(), ActRole.Host, hostSubject, CommitKind.HostAnchor));
         occurrence._domainEvents.Add(new ActOccurrenceOpened(occurrence.Id, slotId, tenantId, expectedEndAt, DateTimeOffset.UtcNow, conductor));
