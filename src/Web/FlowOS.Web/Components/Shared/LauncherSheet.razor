@@ -49,7 +49,7 @@
            (boards MenuOwner, MenuTeacher, MenuStudent): the places, or — when the header avatar asked for it (`?menu=me`) — the person alone (boards MeOwner, MeOwnerPhoto, MeStudent). A sheet closes by swipe,
            scrim, Escape; it has no «Назад». *@
         <span class="ls-grab" aria-hidden="true"></span>
-        <div class="@("dp" + (_highlightMe ? " dp--me" : string.Empty))">
+        <div class="@("dp" + (PersonRequested ? " dp--me" : string.Empty))">
             <div class="dp-search"><MenuSearch /></div>
             <div class="dp-body">
                 <div class="dp-places">
@@ -236,8 +236,9 @@ else
 
     private static string NotificationsHref => $"{FacetRoutes.Settings}?active=notifications";
 
-    // `?menu=me` (the way a desktop's /me/account lands): the personal block is the one lit.
-    private bool _highlightMe;
+    // #8935 — the header avatar asks for the person alone (`?menu=me`; on a desktop the way /me/account lands): the personal block is the one lit. It is the OWNER's
+    // word, passed in — not read back from the address — because the address outlives the sheet, and a sheet the «Меню» key opens afterwards must show the places.
+    [Parameter] public bool PersonRequested { get; set; }
 
     [CascadingParameter]
     private AccountSurface? Surface { get; set; }
@@ -279,7 +280,6 @@ else
     protected override void OnInitialized()
     {
         _currentUri = Nav.ToBaseRelativePath(Nav.Uri);
-        _highlightMe = QueryHelpers.ParseQuery(new Uri(Nav.Uri).Query).TryGetValue("menu", out var menu) && menu == "me";
         Facets.Changed += OnFacetChanged;
     }
 
