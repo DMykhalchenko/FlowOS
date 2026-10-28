@@ -137,7 +137,7 @@
 }
 @if (MenuOpen)
 {
-    <LauncherSheet OnClose="CloseMenu" />
+    <LauncherSheet OnClose="CloseMenu" PersonRequested="_personRequested" />
 }
 
 @code {
@@ -175,6 +175,7 @@
     {
         // #8497 — a person who has just become a teacher lands with «Меню» up, where the teaching sections are (board BecomeTeacherDone).
         _menuOpen = TeacherWelcome.SlugFrom(Nav) is not null || AsksForMenu;
+        _personRequested = _menuOpen && FlowRail.MenuPersonRequested(Nav);
         Dock.Changed += OnDockChanged;
         // The active key is derived from the current URL; without this the dock never re-renders on
         // SPA navigation and the highlight goes stale (e.g. stays on «Стрічка» after moving to the calendar).
@@ -197,9 +198,24 @@
     // draws the same sheet), so the dock does not raise a second one.
     private bool AsksForMenu => !ReleaseGate.IsEnabled(FlowOS.BuildingBlocks.Application.Releases.ReleaseFlags.ShellDesktopRail) && FlowRail.MenuRequested(Nav);
 
+    // #8935 — what the avatar asked for (the person alone) is the avatar's: the sheet this key opens shows the places.
+    private bool _personRequested;
+
+    // Set when this key takes the avatar's request off the address and opens its own sheet. In a Blazor Server circuit the location change comes back from the
+    // browser LATER, and the handler below would read «no request» as «close the menu» and shut the sheet that was just opened for it.
+    private bool _keepOpenOnRequestCleared;
+
     private void OnLocationChanged(object? sender, LocationChangedEventArgs e) => InvokeAsync(() =>
     {
+        if (_keepOpenOnRequestCleared && !FlowRail.MenuRequested(Nav))
+        {
+            _keepOpenOnRequestCleared = false;
+            StateHasChanged();
+            return;
+        }
+
         _menuOpen = AsksForMenu;
+        _personRequested = _menuOpen && FlowRail.MenuPersonRequested(Nav);
         StateHasChanged();
     });
 
@@ -210,8 +226,18 @@
             CloseMenu();
             return;
         }
-        if (!IsLocked && !SheetUp)
-            _menuOpen = true;
+        if (IsLocked || SheetUp)
+            return;
+
+        // The avatar's sheet may be up already — the rail owns it, from the same address — and asking again for the person would only open a second one. Taking the
+        // request off the address closes that one, and this key shows the places.
+        if (FlowRail.MenuRequested(Nav))
+        {
+            _keepOpenOnRequestCleared = true;
+            Nav.NavigateTo(FlowRail.WithoutMenuRequest(Nav), replace: true);
+        }
+        _personRequested = false;
+        _menuOpen = true;
     }
 
     private void CloseMenu()
@@ -219,7 +245,10 @@
         if (!_menuOpen)
             return;
         _menuOpen = false;
+        _personRequested = false;
         _refocusMenu = true;
+        if (FlowRail.MenuRequested(Nav))
+            Nav.NavigateTo(FlowRail.WithoutMenuRequest(Nav), replace: true);
     }
 
     protected override async Task OnAfterRenderAsync(bool firstRender)

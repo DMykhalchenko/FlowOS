@@ -818,7 +818,7 @@ public sealed class LauncherSheetTests : FlowOSTestContext
 
     // ── D52-N12 / #8861 layer 2 — the desktop «Меню» panel (boards DeskMenuOwner, DeskMenuStudent): places left, the person right ─────────────────────────────────────────────────────────────
 
-    private Action<ComponentParameterCollectionBuilder<CascadingValue<Task<AuthenticationState>>>> PersonIn(string? hostRole, AccountSurface surface, string? email = null)
+    private Action<ComponentParameterCollectionBuilder<CascadingValue<Task<AuthenticationState>>>> PersonIn(string? hostRole, AccountSurface surface, string? email = null, bool personRequested = false)
     {
         Services.AddScoped<IActiveFeedStore>(_ => new PolicyBackedFeedStore());
         JSInterop.Setup<string>("flowosTheme.get").SetResult("light");
@@ -837,7 +837,7 @@ public sealed class LauncherSheetTests : FlowOSTestContext
             .Add(p => p.Value, Task.FromResult(new AuthenticationState(user)))
             .AddChildContent<CascadingValue<AccountSurface>>(c => c
                 .Add(x => x.Value, surface)
-                .AddChildContent<LauncherSheet>());
+                .AddChildContent<LauncherSheet>(s => s.Add(x => x.PersonRequested, personRequested)));
     }
 
     private static AccountSurface PersonSurface(string name, string? publicHref = null, string? photo = null) =>
@@ -905,8 +905,19 @@ public sealed class LauncherSheetTests : FlowOSTestContext
         Assert.Empty(cut.FindAll("a.dp-start"));
     }
 
+    // #8935 — the person alone is what the avatar ASKED for, passed in by whoever opened the sheet; the sheet no longer reads it back from the address.
     [Fact]
-    public void Panel_QueryMenuMe_LightsThePersonalBlock()
+    public void Panel_WhenThePersonWasRequested_LightsThePersonalBlock()
+    {
+        MenuBoardOn();
+        var cut = Render(PersonIn(null, PersonSurface("Олена Коваль"), personRequested: true));
+
+        cut.WaitForAssertion(() => Assert.NotEmpty(cut.FindAll(".dp-card")));
+        Assert.Contains("dp--me", cut.Find(".dp").ClassList);
+    }
+
+    [Fact]
+    public void Panel_OpenedWithoutTheRequest_ShowsThePlaces_EvenIfTheAddressStillCarriesIt()
     {
         MenuBoardOn();
         var parameters = PersonIn(null, PersonSurface("Олена Коваль"));   // registers first: services cannot be added once one has been resolved
@@ -914,6 +925,6 @@ public sealed class LauncherSheetTests : FlowOSTestContext
         var cut = Render(parameters);
 
         cut.WaitForAssertion(() => Assert.NotEmpty(cut.FindAll(".dp-card")));
-        Assert.Contains("dp--me", cut.Find(".dp").ClassList);
+        Assert.DoesNotContain("dp--me", cut.Find(".dp").ClassList);
     }
 }
