@@ -722,7 +722,7 @@
 .bk-sheet-scrim--over { background: transparent; }
 
 /* #7319 3b-2 — a guest's confirmation has no address of its own to continue on (no cookie, no account), so over `/p` it covers the page as a sheet-coloured page. */
-.bk-over-page { position: fixed; inset: 0; z-index: 60; overflow-y: auto; background: var(--sheet-grad); }
+.bk-over-page { position: fixed; inset: 0; z-index: 60; overflow-x: hidden; overflow-y: auto; background: var(--sheet-grad); }
 
 /* #7319 3b-3 — from 1024 the sheet is the glass panel of the Desk boards (DeskSpaceBook, DeskSpaceBookSignedIn; D52-L2): 440 wide, 16 px from the
    edge, radius 28, no handle, a «×» in its corner, the keys at its foot. Over `/p` the page beside it narrows (PublicDeskFrame); on `/s` the scrim's
