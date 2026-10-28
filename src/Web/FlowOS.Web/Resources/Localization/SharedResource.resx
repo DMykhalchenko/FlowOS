@@ -3072,6 +3072,21 @@ Submitted: {SubmittedAt}</value>
   <data name="Actual.Actions.Verb.PickTime" xml:space="preserve">
     <value>Choose a new time</value>
   </data>
+  <data name="Actual.Actions.Verb.AddPlace" xml:space="preserve">
+    <value>Add the address</value>
+  </data>
+  <data name="ClassPlace.Title" xml:space="preserve">
+    <value>Class address</value>
+  </data>
+  <data name="ClassPlace.When" xml:space="preserve">
+    <value>Class</value>
+  </data>
+  <data name="ClassPlace.Why" xml:space="preserve">
+    <value>An in-person class with no studio needs an address: it is how people find the place.</value>
+  </data>
+  <data name="ClassPlace.Reason" xml:space="preserve">
+    <value>Enter an address</value>
+  </data>
   <data name="Actual.Actions.Verb.Open" xml:space="preserve">
     <value>Open</value>
   </data>

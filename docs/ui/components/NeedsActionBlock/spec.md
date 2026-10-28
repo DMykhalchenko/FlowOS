@@ -26,7 +26,7 @@
 
 - The disc is terracotta (`--ouchre-ink`) when the item has a deadline within a day, green (`--take-ink`) for an offer (`TakeSeat`), neutral otherwise (D14-G1).
 - The time is the start of the class, otherwise the deadline; today is the bare time (`08:00`), another day carries its weekday (`пт 10:00`).
-- The pill is `--take-lo` + a 1px `--take` border (D13-L6). The verb follows the type and who holds it: `MarkAttendance` «Відмітити», `RefundOwed` «Повернути», `TakeSeat` «Взяти місце», `PaymentAwaiting` «Оплата», `HallRentalRequest` «Підтвердити», `JoinOnline` «Приєднатися» (the student) / «Відкрити» (a space's holder, D17-O2).
+- The pill is `--take-lo` + a 1px `--take` border (D13-L6). The verb follows the type and who holds it: `MarkAttendance` «Відмітити», `RefundOwed` «Повернути», `TakeSeat` «Взяти місце», `PaymentAwaiting` «Оплата», `HallRentalRequest` «Підтвердити», `JoinOnline` «Приєднатися» (the student) / «Відкрити» (a space's holder, D17-O2), `ClassPlace` «Вказати адресу» (below).
 - A row whose subject is a class is a `<button>`; its hit height is 56px. A row with no class to open is the same layout as a static `<div>` (no hover, no press, no button role) until slice 2 gives it a sheet — it states the action without offering a control that does nothing.
 
 ## States
@@ -69,3 +69,6 @@ The studio's «Потребує дії» carries a row «<час> <назва з
 
 **нет доски:** the choice of a hall when several fit (the board draws one hall), a reason on «Відхилити» (the board has none; the domain keeps «declined»), and the panel on the right from 768 (D14-H6) — the sheet is used at every width for now.
 
+## «Додайте адресу заняття» (#8950, INV-SCH-020 — boards `ActualClassPlace`, `ActionClassPlace`, `DeskActionClassPlace`, ratified in PR #8976)
+
+An in-person class with no studio that predates the rule has no place, and its owner holds a row «<час> <назва заняття> · Вказати адресу» (the item of type `ClassPlace`, addressed to the practitioner). The disc is the **place mark** (`location-pin`, a sixth circle of the D17-L2 dictionary — the owner's decision, PR #8976) and is drawn **urgent** (terracotta) whatever the deadline, as the board draws it. The row **is a control**: it opens the detail [`ClassPlaceDetail`](../ClassPlaceDetail/spec.md), not the class. The item exists only while `Release.Scheduling.ClassPlaceItem` is on; it lapses at the end of the class and closes when the place is set or the class is cancelled.

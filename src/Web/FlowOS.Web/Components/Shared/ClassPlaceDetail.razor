@@ -1,0 +1,149 @@
+@* SPDX-License-Identifier: Apache-2.0 *@
+@using FlowOS.BuildingBlocks.Application.Errors
+@using FlowOS.BuildingBlocks.Domain.Geo
+@using FlowOS.BuildingBlocks.Domain.Platform
+@using FlowOS.Modules.Scheduling.Domain.ValueObjects
+@using FlowOS.Web.Components
+@using FlowOS.Web.Scheduling
+@implements IDisposable
+@inject ShellDockState Dock
+@inject ISlotPlaceClient Places
+@inject IStringLocalizer<SharedResource> Shared
+@inject StudioTime StudioTime
+
+@* «Адреса заняття» (INV-SCH-020, #8950; boards ActionClassPlace / DeskActionClassPlace): the detail the item «Додайте адресу заняття» opens — a sheet on the phone, the panel on the right from 768 (FlowMasterDetail). The class (its name and
+   its time), one plain sentence why an address is asked for, and one field — the address or a landmark, with the map pin the wizard's address line has. The dock is
+   «Закрити · Зберегти»; «Зберегти» waits for an address or a point, and the reason is said in words one line above the dock (D41). «Закрити» leaves the item open. *@
+<div class="cps" role="region" aria-label="@Shared["ClassPlace.Title"]">
+    <h2 class="cps-title">@Shared["ClassPlace.Title"]</h2>
+    @if (!string.IsNullOrWhiteSpace(Title))
+    {
+        <p class="cps-class">@Title</p>
+    }
+    @if (WhenText is { } when)
+    {
+        <dl class="cps-facts">
+            <div class="cps-row"><dt>@Shared["ClassPlace.When"]</dt><dd>@when</dd></div>
+        </dl>
+    }
+    <p class="cps-why">@Shared["ClassPlace.Why"]</p>
+    <FlowLineField Label="@Shared["Wizard.Where.Address"].Value" Name="class-place-address" Value="@_address" OnLiveInput="OnAddressInput">
+        <Trailing>
+            <AddressMapPicker IconOnly="true" Value="_geo" ValueChanged="OnMapPicked" />
+        </Trailing>
+    </FlowLineField>
+    @if (_notice is not null)
+    {
+        <p class="cps-notice" role="alert">@_notice</p>
+    }
+    @if (!CanSave && !_busy)
+    {
+        @* D41 — the reason a key is disabled is said in words, one line above the dock. *@
+        <p class="cps-reason" role="status">@Shared["ClassPlace.Reason"]</p>
+    }
+</div>
+
+@code {
+    [Parameter, EditorRequired] public PlatformActorId Actor { get; set; }
+
+    [Parameter, EditorRequired] public Guid SlotId { get; set; }
+
+    /// <summary>The class's own name, under the title.</summary>
+    [Parameter] public string? Title { get; set; }
+
+    [Parameter] public DateTimeOffset? StartUtc { get; set; }
+
+    [Parameter] public DateTimeOffset? EndUtc { get; set; }
+
+    [Parameter] public EventCallback OnClose { get; set; }
+
+    /// <summary>The place was saved: the page takes the row off its list and closes the sheet.</summary>
+    [Parameter] public EventCallback OnSaved { get; set; }
+
+    private string _address = string.Empty;
+    private GeoCoordinates? _geo;
+    private bool _busy;
+    private string? _notice;
+    private int _dockToken;
+
+    // The aggregate wants an address or a point, never neither (INV-SCH-020).
+    private bool CanSave => !string.IsNullOrWhiteSpace(_address) || _geo is not null;
+
+    private string? WhenText
+    {
+        get
+        {
+            if (StartUtc is not { } startUtc)
+                return null;
+
+            var start = StudioTime.ToDisplay(startUtc);
+            var culture = System.Globalization.CultureInfo.CurrentCulture;
+            var day = start.ToString("ddd, d MMM", culture);
+            return EndUtc is { } endUtc
+                ? $"{day} · {start.ToString("HH:mm", culture)}–{StudioTime.ToDisplay(endUtc).ToString("HH:mm", culture)}"
+                : $"{day} · {start.ToString("HH:mm", culture)}";
+        }
+    }
+
+    protected override void OnInitialized() => RefreshDock();
+
+    private void OnAddressInput(string? value)
+    {
+        _address = value ?? string.Empty;
+        RefreshDock();
+    }
+
+    private void OnMapPicked(GeoCoordinates point)
+    {
+        _geo = point;
+        RefreshDock();
+    }
+
+    private void RefreshDock()
+    {
+        var keys = new List<DockKey>
+        {
+            new(Shared["Common.Close"].Value, "close", EventCallback.Factory.Create(this, CloseAsync)),
+            new(Shared["Common.Save"].Value, "check", EventCallback.Factory.Create(this, SaveAsync), DockKeyKind.Primary, Enabled: !_busy && CanSave),
+        };
+
+        var context = new DockContext(OnSave: EventCallback.Empty, SaveLabel: string.Empty, OnClose: () => { }, CloseLabel: string.Empty, Keys: keys);
+        if (_dockToken != 0)
+            Dock.Replace(_dockToken, context);
+        else
+            _dockToken = Dock.Enter(context);
+
+        StateHasChanged();
+    }
+
+    private Task CloseAsync() => OnClose.InvokeAsync();
+
+    private async Task SaveAsync()
+    {
+        if (_busy || !CanSave)
+            return;
+
+        _busy = true;
+        _notice = null;
+        RefreshDock();
+        try
+        {
+            await Places.SetPlaceAsync(new ScheduleSlotId(SlotId), Actor, _address, _geo, CancellationToken.None);
+            await OnSaved.InvokeAsync();
+        }
+        catch (InvalidOperationException ex) when (DomainErrorLocalizer.IsDomainErrorCode(ex.Message))
+        {
+            _notice = DomainErrorLocalizer.Localize(ex.Message);
+        }
+        finally
+        {
+            _busy = false;
+            RefreshDock();
+        }
+    }
+
+    public void Dispose()
+    {
+        Dock.Exit(_dockToken);
+    }
+}

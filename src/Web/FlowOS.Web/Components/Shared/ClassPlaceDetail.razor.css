@@ -1,0 +1,14 @@
+/* SPDX-License-Identifier: Apache-2.0 */
+/* INV-SCH-020 (#8950) — boards ActionClassPlace / DeskActionClassPlace: the class in a hairline row, one sentence, one field. Tokens only. */
+.cps { display: flex; flex-direction: column; gap: 12px; padding: 8px 24px 96px; }
+.cps-title { margin: 0; font: 600 26px/1.1 var(--display); color: var(--sumi); }
+.cps-class { margin: -6px 0 0; font-size: 15px; color: var(--sumi-2); }
+.cps-facts { margin: 0; border-top: 1px solid var(--line-1); }
+.cps-row { display: flex; align-items: center; gap: 10px; min-height: 54px; border-bottom: 1px solid var(--line-1); }
+.cps-row dt { flex: none; width: 96px; font-size: 12px; color: var(--sumi-2); }
+.cps-row dd { flex: 1 1 0; min-width: 0; margin: 0; font-size: 15px; color: var(--sumi); }
+.cps-why { margin: 0; font-size: 15px; line-height: 1.4; color: var(--sumi-2); }
+.cps-notice { margin: 0; font-size: 13px; color: var(--sumi-2); }
+
+/* One line above the dock, centred (D41): why «Зберегти» is not pressable. */
+.cps-reason { margin: 0; text-align: center; font-size: 12px; font-weight: 600; color: var(--sumi-2); }
