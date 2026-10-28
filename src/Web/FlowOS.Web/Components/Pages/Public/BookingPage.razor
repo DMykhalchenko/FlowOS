@@ -126,16 +126,13 @@ else if (_state == BookState.SignInRequired)
        phone-then-code flow, drawn as the board draws it. The scrim is the way back to the schedule.
        #6215 — booking needs no ACCOUNT, only a proven phone (#5317's escape, DEC-116/DEC-117); an existing
        account is one link under the button. *@
+    @if (ReturnHref is null)
+    {
+        @* #7319 3d (boards SpaceBook, DeskSpaceBook): the sheet stands over the space's own page — dimmed on a phone, narrowed beside the panel from 1024. *@
+        <StudioPublicHomePage Slug="@Slug" Embedded="true" PanelOpen="true" />
+    }
     <div class="bk-sheet-page" data-track-event="@(_interactive ? "begin_booking" : null)">
-        <a class="bk-sheet-scrim @(ReturnHref is null ? "" : "bk-sheet-scrim--over")" href="@ScrimHref" aria-label="@Localizer["Booking.BackToClasses"]">
-            @if (ReturnHref is null)
-            {
-                @if (!string.IsNullOrWhiteSpace(Slot.ImageUrl))
-                {
-                    <img class="bk-sheet-photo" src="@Slot.ImageUrl" alt="" decoding="async" />
-                }
-                <span class="bk-sheet-studio">@Slot.StudioName</span>
-            }
+        <a class="bk-sheet-scrim bk-sheet-scrim--over" href="@ScrimHref" aria-label="@Localizer["Booking.BackToClasses"]">
         </a>
 
         <section class="bk-sheet" aria-labelledby="bk-sheet-title">
@@ -453,16 +450,13 @@ else
        the studio's own terms (Карткою / На місці as the payment policy allows, Перше заняття when the trial applies,
        Абонемент muted with its reason), and the button names its consequence. The payment itself still hands off to
        the provider and the confirmation / return stay on this page. *@
+    @if (ReturnHref is null)
+    {
+        @* #7319 3d (boards SpaceBook, DeskSpaceBook): the sheet stands over the space's own page — dimmed on a phone, narrowed beside the panel from 1024. *@
+        <StudioPublicHomePage Slug="@Slug" Embedded="true" PanelOpen="true" />
+    }
     <div class="bk-sheet-page" data-track-event="@(_interactive ? "begin_booking" : null)">
-        <a class="bk-sheet-scrim @(ReturnHref is null ? "" : "bk-sheet-scrim--over")" href="@ScrimHref" aria-label="@Localizer["Booking.BackToClasses"]">
-            @if (ReturnHref is null)
-            {
-                @if (!string.IsNullOrWhiteSpace(Slot.ImageUrl))
-                {
-                    <img class="bk-sheet-photo" src="@Slot.ImageUrl" alt="" decoding="async" />
-                }
-                <span class="bk-sheet-studio">@Slot.StudioName</span>
-            }
+        <a class="bk-sheet-scrim bk-sheet-scrim--over" href="@ScrimHref" aria-label="@Localizer["Booking.BackToClasses"]">
         </a>
 
         <section class="bk-sheet" aria-labelledby="bk-sheet-title">
