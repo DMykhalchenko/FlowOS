@@ -291,7 +291,7 @@ Nothing bespoke: no new component enters the closed vocabulary for this page.
 - **Locale:** `FlowLanguageSwitcher` comes from `LandingLayout`'s banner — the page adds nothing and
   must not add a second switcher (AC #4 of #4151 is satisfied by the layout, verified by test).
 - **Responsive:** mobile-first. 390px = one column, free tier first, CTA in the thumb third;
-  ≥900px = the three columns side by side. Touch targets ≥44px; body ≥16px.
+  ≥1024px = the three columns side by side. Touch targets ≥44px; body ≥16px.
 - **Theme:** inherits `<html data-theme>` (`theme.js`) like every public page; the page defines no
   theme carrier of its own (`LandingLayout.razor` lines 6-13).
 - **SEO:** registered in `SEO/SitemapEndpoints.cs`; `<PageTitle>` + `<PublicPageMeta>` (description, canonical without query, `og:*` and the default share card; #8554) copy from

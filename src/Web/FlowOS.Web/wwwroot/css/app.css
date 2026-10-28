@@ -1189,7 +1189,7 @@ a {
 /* ── Tier / trust badge ── */
 
 /* ── Responsive ── */
-@media (max-width: 760px) {
+@media (max-width: 767px) {
     .flow-header {
         gap: var(--space-3);
         padding: var(--space-4);

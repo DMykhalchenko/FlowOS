@@ -56,7 +56,7 @@
 .lt-tool--soon .lt-name { color: var(--sumi-2); }
 .lt-tool--wide-only { display: none; }
 
-@media (min-width: 900px) {
+@media (min-width: 1024px) {
     .lt { padding: 44px 64px 0; }
     .lt-head { display: flex; align-items: flex-end; justify-content: space-between; gap: 24px; }
     .lt-title { margin-top: 10px; font-size: 54px; line-height: 1; }
