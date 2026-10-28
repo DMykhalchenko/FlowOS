@@ -314,7 +314,7 @@
     cursor: pointer;
 }
 
-.vlb-sheet .vlb-btn:disabled { cursor: default; opacity: 1; background: var(--take-lo); color: var(--sumi-3); }
+.vlb-sheet .vlb-btn:disabled { cursor: default; background: var(--take-lo); color: var(--sumi-3); }
 
 @media (hover: hover) {
     .vlb-sheet .vlb-btn:hover:not(:disabled) { background: var(--take-hi); }
