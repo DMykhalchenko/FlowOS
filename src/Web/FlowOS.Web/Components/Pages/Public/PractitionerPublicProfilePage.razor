@@ -138,7 +138,7 @@ else
     @* #7319 3a-2 (board PublicLoginFollow, D52-S10, D19-R4): a guest's «В обране» opens the sheet of ways to sign in,
        titled by the action; the person is a card under the title, not a declined name in it (D52-E5). Every way comes
        back to `?follow=1`, which finishes the follow once the visitor is signed in. *@
-    @if (_signInOpen && Profile is not null)
+    @if (_signInOpen)
     {
         <SignInWaysSheet Title="@Localizer["PractitionerPublic.FollowSheetTitle"]"
                          PersonName="@Profile.DisplayName"
@@ -397,6 +397,7 @@ else
 
     // Share (#2450): native share where the platform offers it, clipboard copy as the fallback.
     private IJSObjectReference? _shareModule;
+    private IJSObjectReference? _intentModule;
     private bool _justCopied;
 
     // #5661 — see StudioClassesPage._interactive: the view_storefront marker renders only once the
@@ -457,24 +458,33 @@ else
 
     protected override async Task OnAfterRenderAsync(bool firstRender)
     {
-        if (!firstRender) return;
-
-        _interactive = true;
+        if (firstRender)
+        {
+            _interactive = true;
+            StateHasChanged();
+        }
 
         // D19-R4 — an action that needs an account leads into sign-in and finishes after it: the visitor comes back
         // here with `follow=1`, now signed in, and the teacher is already in «Обраному». Only on the interactive pass
         // (the prerender must not act), once, and the marker is dropped so a reload does not repeat it.
-        if (!_followResumed && string.Equals(Follow, "1", StringComparison.Ordinal))
-        {
-            _followResumed = true;
-            if (_canFollow && !_isFollowing)
-                await ToggleFollowAsync();
+        //
+        // A link alone never follows anyone: the marker is only the address the way back leads to. The follow needs the
+        // sign of the tap that opened the sheet — a short-lived mark left in this browser (follow-intent.js), read once —
+        // or an address in a mail would make every signed-in visitor a follower (QA, review of #8911). A guest who
+        // arrives with the marker has not signed in yet, so his mark is left for the return that follows.
+        //
+        // NOT on the first render only: the profile and the viewer are resolved in OnParametersSetAsync, and the first
+        // render can come before they are — `_canFollow` is false then, and a once-only look would never act (seen live:
+        // the marker stayed in the address and nothing was followed). It looks after every render until it has acted.
+        if (_followResumed || !_interactive || !_canFollow || !string.Equals(Follow, "1", StringComparison.Ordinal))
+            return;
 
-            if (_canFollow)
-                Nav.NavigateTo($"/p/{Uri.EscapeDataString(Slug)}", replace: true);
-        }
+        _followResumed = true;
+        var tapped = await (await FollowIntentAsync()).InvokeAsync<bool>("take", Slug);
+        if (tapped && !_isFollowing)
+            await ToggleFollowAsync();
 
-        StateHasChanged();
+        Nav.NavigateTo($"/p/{Uri.EscapeDataString(Slug)}", replace: true);
     }
 
     private async Task ResolveFollowStateAsync()
@@ -510,12 +520,16 @@ else
     // catch it and return a result — so this surface is where it has to be caught. On a refusal the follow
     // simply did not happen: `_isFollowing` keeps its old value (it is only advanced after the call returns),
     // the button snaps back to what it was, and the page says so instead of dying.
+    private async Task<IJSObjectReference> FollowIntentAsync() =>
+        _intentModule ??= await JS.InvokeAsync<IJSObjectReference>("import", $"./js/follow-intent.js?v={FlowOS.Web.AssetVersion.Current}");
+
     private string FollowReturnPath => $"/p/{Uri.EscapeDataString(Slug)}?follow=1";
 
     private async Task FavoriteAsync()
     {
         if (_guestCanFollow)
         {
+            await (await FollowIntentAsync()).InvokeVoidAsync("mark", Slug);
             _signInOpen = true;
             return;
         }
@@ -564,8 +578,11 @@ else
 
     public async ValueTask DisposeAsync()
     {
-        if (_shareModule is null) return;
-        await JsInteropTeardown.DisposeQuietlyAsync(() => _shareModule.DisposeAsync());
+        if (_shareModule is not null)
+            await JsInteropTeardown.DisposeQuietlyAsync(() => _shareModule.DisposeAsync());
+
+        if (_intentModule is not null)
+            await JsInteropTeardown.DisposeQuietlyAsync(() => _intentModule.DisposeAsync());
     }
 
     private string? HeroPhotoSrc

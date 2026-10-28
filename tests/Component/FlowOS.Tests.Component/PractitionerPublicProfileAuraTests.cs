@@ -109,33 +109,47 @@ public sealed class PractitionerPublicProfileAuraTests : FlowOSTestContext
     private static ClaimsPrincipal SignedIn(Guid actor) =>
         new(new ClaimsIdentity([new Claim(FlowClaimTypes.PlatformActorId, actor.ToString())], "test"));
 
+    // The sign of the tap (follow-intent.js): the tap leaves a short-lived mark in the browser, the return reads it once.
+    // `taken` is what the page finds when it looks — true only for a browser where THIS visitor tapped.
+    private BunitJSModuleInterop SetupIntent(bool taken)
+    {
+        var module = JSInterop.SetupModule($"./js/follow-intent.js?v={FlowOS.Web.AssetVersion.Current}");
+        module.SetupVoid("mark", _ => true).SetVoidResult();
+        module.Setup<bool>("take", _ => true).SetResult(taken);
+        return module;
+    }
+
     // #7319 3a-2 (board PublicLoginFollow, D52-S10, D19-R4) — the button is drawn on the board for everyone, a guest
-    // included; its tap opens the sheet of ways titled by the ACTION, with the person on a card (the name is not
-    // declined, D52-E5), and every way returns to `?follow=1`. Nothing of the sheet is on the page before the tap.
+    // included; its tap leaves the mark and opens the sheet of ways titled by the ACTION, with the person on a card (the
+    // name is not declined, D52-E5), and every way returns to `?follow=1`. Nothing of the sheet is on the page before the tap.
     [Fact]
-    public void FollowButton_ShownToAGuest_AndItsTapOpensTheSheetTitledByTheAction()
+    public void FollowButton_ShownToAGuest_AndItsTapMarksTheIntent_AndOpensTheSheetTitledByTheAction()
     {
         _client.Profile = MakeProfile("slug", "Vinyasa", "wood");
+        var intent = SetupIntent(taken: false);
 
         var cut = RenderAs(Guest());
 
         cut.WaitForAssertion(() => Assert.NotEmpty(cut.FindAll(".pub-hero-fav")));
         Assert.Empty(cut.FindAll(".ws-rows"));
+        Assert.Empty(intent.Invocations);
 
         cut.Find(".pub-hero-fav").Click();
 
+        Assert.Equal("slug", Assert.Single(intent.Invocations["mark"]).Arguments[0]);
         Assert.Equal("Sign in to add to favourites", cut.Find(".ws-title").TextContent);
         Assert.Equal(_client.Profile!.DisplayName, cut.Find(".ws-person-name").TextContent);
         Assert.Equal("/p/slug?follow=1", cut.Find(".ws-row[data-passkey=sign-in]").GetAttribute("data-return-url"));
         Assert.Empty(_follow.Sets);
     }
 
-    // D19-R4 — the action finishes after sign-in: the visitor returns with `follow=1`, now signed in, and the teacher is
-    // already followed; the marker is dropped so a reload does not repeat it.
+    // D19-R4 — the action finishes after sign-in: the visitor returns with `follow=1`, now signed in, and the browser still
+    // holds the mark of his tap; the teacher is followed and the marker is dropped so a reload does not repeat it.
     [Fact]
-    public void ReturningSignedIn_WithFollowMarker_FinishesTheFollow_AndDropsTheMarker()
+    public void ReturningSignedIn_WithTheMarkerAndTheTapsMark_FinishesTheFollow_AndDropsTheMarker()
     {
         _client.Profile = MakeProfile("slug", "Vinyasa", "wood");
+        SetupIntent(taken: true);
         var viewer = Guid.NewGuid();
 
         var cut = RenderAs(SignedIn(viewer), "?follow=1");
@@ -148,23 +162,62 @@ public sealed class PractitionerPublicProfileAuraTests : FlowOSTestContext
         cut.WaitForAssertion(() => Assert.Equal("http://localhost/p/slug", Services.GetRequiredService<NavigationManager>().Uri));
     }
 
-    // The controls the test above needs: the marker is what acts (without it a signed-in visit follows nothing), and a
-    // resumption never UNfollows — a person already in «Обраному» who comes back with the marker stays there.
+    // QA's review of #8911 — a LINK must never follow anyone. The same signed-in visitor, the same `?follow=1`, but the
+    // browser holds no mark of a tap (the address came in a mail, a chat, a page that is not ours): nothing is followed,
+    // and the marker is dropped all the same. This is the control that gives the test above its meaning.
     [Fact]
-    public void SignedIn_WithoutTheMarker_FollowsNothing()
+    public void ReturningSignedIn_WithTheMarkerButNoTapsMark_FollowsNobody_AndStillDropsTheMarker()
     {
         _client.Profile = MakeProfile("slug", "Vinyasa", "wood");
+        var intent = SetupIntent(taken: false);
+
+        var cut = RenderAs(SignedIn(Guid.NewGuid()), "?follow=1");
+
+        cut.WaitForAssertion(() => Assert.Equal("http://localhost/p/slug", Services.GetRequiredService<NavigationManager>().Uri));
+        Assert.Single(intent.Invocations["take"]);
+        Assert.Empty(_follow.Sets);
+    }
+
+    // Seen live (#7319): the profile and the viewer are resolved after the page's FIRST render, so a resumption that looked
+    // only on the first render found `_canFollow` still false and never acted — the marker stayed in the address and
+    // nothing was followed. Here the profile arrives after the first render; the follow still finishes, once.
+    [Fact]
+    public void ReturningSignedIn_WhenTheProfileArrivesAfterTheFirstRender_StillFinishesTheFollowOnce()
+    {
+        _client.Profile = MakeProfile("slug", "Vinyasa", "wood");
+        _client.Gate = new TaskCompletionSource();
+        var intent = SetupIntent(taken: true);
+
+        var cut = RenderAs(SignedIn(Guid.NewGuid()), "?follow=1");
+        Assert.Empty(_follow.Sets);
+
+        _client.Gate.SetResult();
+
+        cut.WaitForAssertion(() => Assert.Single(_follow.Sets));
+        cut.WaitForAssertion(() => Assert.Equal("http://localhost/p/slug", Services.GetRequiredService<NavigationManager>().Uri));
+        Assert.Single(intent.Invocations["take"]);
+    }
+
+    // Without the marker a signed-in visit looks for nothing and follows nothing — the mark is not even read.
+    [Fact]
+    public void SignedIn_WithoutTheMarker_FollowsNothing_AndReadsNoMark()
+    {
+        _client.Profile = MakeProfile("slug", "Vinyasa", "wood");
+        var intent = SetupIntent(taken: true);
 
         var cut = RenderAs(SignedIn(Guid.NewGuid()));
 
         cut.WaitForAssertion(() => Assert.NotEmpty(cut.FindAll(".pub-hero-fav")));
         Assert.Empty(_follow.Sets);
+        Assert.Empty(intent.Invocations);
     }
 
+    // A resumption never UNfollows: a person already in «Обраному» who comes back with the marker and the mark stays there.
     [Fact]
     public void ReturningSignedIn_AlreadyFollowing_WithTheMarker_DoesNotUnfollow()
     {
         _client.Profile = MakeProfile("slug", "Vinyasa", "wood");
+        SetupIntent(taken: true);
         _follow.Following = true;
 
         var cut = RenderAs(SignedIn(Guid.NewGuid()), "?follow=1");
@@ -174,17 +227,20 @@ public sealed class PractitionerPublicProfileAuraTests : FlowOSTestContext
         Assert.True(_follow.Following);
     }
 
-    // A guest who arrives with the marker (the sign-in was not completed) is a guest still: nothing is followed.
+    // A guest who arrives with the marker (the sign-in was not completed) is a guest still: nothing is followed, and his mark
+    // is not spent — the return that follows a real sign-in will need it.
     [Fact]
-    public void Guest_WithTheMarker_FollowsNothing()
+    public void Guest_WithTheMarker_FollowsNothing_AndSpendsNoMark()
     {
         _client.Profile = MakeProfile("slug", "Vinyasa", "wood");
+        var intent = SetupIntent(taken: true);
 
         var cut = RenderAs(Guest(), "?follow=1");
 
         cut.WaitForAssertion(() => Assert.NotEmpty(cut.FindAll(".pub-hero-fav")));
         Assert.Empty(_follow.Sets);
         Assert.Empty(cut.FindAll(".ws-rows"));
+        Assert.Empty(intent.Invocations);
     }
 
     // #2450 — the Share key must actually do something (native share / clipboard copy), not silently
@@ -896,8 +952,16 @@ public sealed class PractitionerPublicProfileAuraTests : FlowOSTestContext
             => Task.FromResult(true);
         public PublicPractitionerProfileDto? Profile { get; set; }
 
-        public Task<PublicPractitionerProfileDto?> GetPublicProfileBySlugAsync(string slug, CancellationToken ct)
-            => Task.FromResult(Profile);
+        // A test that needs the page's first render to come BEFORE the profile does sets this and releases it later.
+        public TaskCompletionSource? Gate { get; set; }
+
+        public async Task<PublicPractitionerProfileDto?> GetPublicProfileBySlugAsync(string slug, CancellationToken ct)
+        {
+            if (Gate is not null)
+                await Gate.Task;
+
+            return Profile;
+        }
 
         public Task<PractitionerProfileDto?> GetOwnProfileAsync(PlatformActorId actorId, CancellationToken ct)
             => Task.FromResult<PractitionerProfileDto?>(null);
