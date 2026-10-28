@@ -13,6 +13,7 @@ using FlowOS.Modules.CRM.Application.Commands;
 using FlowOS.Modules.Leasing.Application.Commands;
 using FlowOS.Modules.Leasing.Application.Queries;
 using FlowOS.Modules.Leasing.Domain.HostLeases;
+using FlowOS.Modules.Leasing.Domain.RentCharges;
 using FlowOS.Modules.Memberships.Application.Commands;
 using FlowOS.Modules.Memberships.Domain.ValueObjects;
 using FlowOS.Modules.Payments.Application.Commands;
@@ -563,6 +564,15 @@ internal sealed class MockupsScenario : ISeedScenario
             .HandleAsync(new CancelSlotCommand(tenantId, new ScheduleSlotId(slots[2]), "renter.cancelled_late"), cancellationToken)
             .ConfigureAwait(false);
         await DemoPeople.DrainOutboxAsync(services, watermark, cancellationToken).ConfigureAwait(false);
+
+        // The late cancellation reaches its charge through an outbox handler; the ledger's «late cancellation» row exists only once it has (#8908).
+        var lateCharge = charges[2].Id;
+        await DemoPeople.WaitForProjectionAsync(
+            services,
+            async sp => (await sp.GetRequiredService<IRentChargeRepository>().ListForLeaseAsync(tenantId, lease.Id, cancellationToken).ConfigureAwait(false))
+                .Any(c => c.Id == lateCharge && c.Status == RentChargeStatus.Cancelled),
+            "Mockups seed: the late cancellation did not reach its rent charge",
+            cancellationToken).ConfigureAwait(false);
     }
 
     // The queue (W2-08): a class of three that is full, with three people waiting. A booked person then cancels, and

@@ -31,6 +31,7 @@ internal static class DemoPeople
     private const int MaxDrainRounds = 50;
     private const int MaxClaimWaits = 25;
     private static readonly TimeSpan ClaimWait = TimeSpan.FromMilliseconds(200);
+    private static readonly TimeSpan ProjectionTimeout = TimeSpan.FromSeconds(30);
 
     internal readonly record struct Practitioner(PlatformActorId ActorId, PractitionerProfileId ProfileId);
 
@@ -297,6 +298,29 @@ internal static class DemoPeople
             }
 
             pending = remaining;
+        }
+    }
+
+    // DrainOutboxAsync returns once its own rows stop moving, which is not the same as a handler having finished: a row CLAIMED by the host's worker
+    // is waited for only MaxClaimWaits x ClaimWait (5 s), and on a slow node (#8908: a 6-minute boot) the worker is still inside the handler when that
+    // runs out. A step whose result a later read depends on states that result and waits for IT — read through a fresh scope, because the seed's own
+    // context would answer from what it already tracks — and fails loud, naming what never arrived, rather than seeding a ledger that reads wrong.
+    internal static async Task WaitForProjectionAsync(
+        IServiceProvider services, Func<IServiceProvider, Task<bool>> arrived, string failureMessage, CancellationToken cancellationToken, TimeSpan? timeout = null)
+    {
+        var deadline = DateTimeOffset.UtcNow + (timeout ?? ProjectionTimeout);
+        while (true)
+        {
+            await using (var scope = services.CreateAsyncScope())
+            {
+                if (await arrived(scope.ServiceProvider).ConfigureAwait(false))
+                    return;
+            }
+
+            if (DateTimeOffset.UtcNow >= deadline)
+                throw new InvalidOperationException(failureMessage);
+
+            await Task.Delay(ClaimWait, cancellationToken).ConfigureAwait(false);
         }
     }
 
