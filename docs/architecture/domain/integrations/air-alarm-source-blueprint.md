@@ -67,6 +67,18 @@ The space already carries what is needed: `Tenant.Coordinates` (a `GeoCoordinate
 4. A space with no address or coordinates has **no source**: status «не налаштовано», nothing is paused, and the settings row says why.
 5. **Granularity (owner 2026-10-28, by canon): a space is in alarm while the alarm is active in ANY unit that contains it** — oblast, raion or hromada. The narrowest unit never cancels a wider one: safety outweighs a false pause. So the space's state is derived from all containing units, and it clears only when none of them is active. The mapping therefore stores the whole chain of containing units the provider knows, not one id.
 
+## A class with no space: where its region comes from
+
+Owner, team chat 2026-10-28 11:08 (a consequence of his ruling of the same day that an in-person class with no studio gets an alarm):
+
+- **The source is the class's own address** — `ClassPlace` of #7346 (DEC-229 item 4): its coordinates resolve to the units that contain them (oblast · raion · hromada), and the alarm applies when it is active in **any** of them, exactly as for a space.
+- **A city with no coordinates:** the units of the city are taken.
+- **No address at all** (an in-person class with no place): there is no alarm.
+- **An online class:** no alarm.
+- **The practitioner's profile city is not a fallback.** It is the person's place, not the class's, and may differ from it.
+
+**A gap found while checking this, and not yet closed:** the owner's rule «an in-person class with no studio must carry an address» is **not** enforced today. Checked in code on 2026-10-28: the one place rule in `ScheduleSlot` is `schedule.hybrid_class_requires_place` (Hybrid only); an in-person class with no hall, no address and no studio is created without error and is read as «Online» by the places that need a location string (`ResolveLocation`, the created event, the iCal feed's no-location convention). #7346 added the studio-owned address, not this rule. Until it exists, a class with no address silently gets no alarm, which is the safe direction but not a visible one. The rule is a validation on the creation and edit paths of a studio-less in-person class and belongs with the consumer of this note, not here.
+
 ## Event contract
 
 Two events, both written out in full here so the consumer Task does not invent them.
@@ -100,7 +112,7 @@ Both are `sealed record` domain events (code conventions). Because Scheduling mu
 The consumer (Task #7347, not this one) does, on `SpaceAlarmChanged { Active }`:
 
 1. Read the space's rule through the BuildingBlocks port that Platform implements (`ShelterAlarmOutcome`, threshold, note).
-2. For each class of that space that is running or about to start in the alarm window, `EnterAlarm` — for **all three** outcomes, since «Продовжуємо на місці» also shows the banner. **Owner 2026-10-28 (#7347):** the alarm **overrides a pause** — `EnterAlarm` is allowed from `Paused`, and after the all-clear the class returns to `Paused`. The consumer still must skip, not fail, on a class the aggregate refuses: a draft, a cancelled or an already-ended class (`schedule.slot_not_open_for_alarm`, `schedule.slot_already_ended`). An exception inside an outbox handler becomes a retry or a dead letter, so one such class would stall the whole space. A class already in `Alarm` is a no-op by design (a repeated signal is not an error). **A class with no space** (an in-person class at an address, no studio) also gets alarms, by the default rule «Пауза й укриття» with the 45-minute threshold and a banner with no route (the shelter is unknown); the practitioner may end it by hand; an online class gets none. **Not decided, a proposal:** how the signal finds the region of such a class. The mapping above is per space; a class at an address carries its own address and coordinates (#7346), which could be resolved the same way. The owner's ruling names the rule, not the lookup.
+2. For each class of that space that is running or about to start in the alarm window, `EnterAlarm` — for **all three** outcomes, since «Продовжуємо на місці» also shows the banner. **Owner 2026-10-28 (#7347):** the alarm **overrides a pause** — `EnterAlarm` is allowed from `Paused`, and after the all-clear the class returns to `Paused`. The consumer still must skip, not fail, on a class the aggregate refuses: a draft, a cancelled or an already-ended class (`schedule.slot_not_open_for_alarm`, `schedule.slot_already_ended`). An exception inside an outbox handler becomes a retry or a dead letter, so one such class would stall the whole space. A class already in `Alarm` is a no-op by design (a repeated signal is not an error). **A class with no space** (an in-person class at an address, no studio) also gets alarms, by the default rule «Пауза й укриття» with the 45-minute threshold and a banner with no route (the shelter is unknown); the practitioner may end it by hand; an online class gets none. How such a class finds its region is the next section.
 3. `PauseAndShelter`: if the alarm outlasts the threshold, the class becomes «перенесено, час уточнюється» and an action item reaches the host («Потребує дії · оберіть новий час», with the hint «той самий час через тиждень, якщо зал вільний»). Bookings and payments stay.
 4. `Cancel`: the class is cancelled as a transition out of `Alarm`.
 5. On `Cleared`: `EndAlarm` for classes still in the episode.
