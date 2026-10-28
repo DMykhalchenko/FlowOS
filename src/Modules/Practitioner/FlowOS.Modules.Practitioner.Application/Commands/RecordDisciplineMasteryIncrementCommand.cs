@@ -20,11 +20,11 @@ public sealed class RecordDisciplineMasteryIncrementHandler
     {
         var occurrenceRef = MasteryOccurrenceRef.From(command.OccurrenceRef);
 
-        // Outbox delivery is at-least-once, so this WILL sometimes see the same occurrence twice. The read
+        // Outbox delivery is at-least-once, so this WILL sometimes see the same occurrence twice (and a class of several parts credits each of its practices through here, once each). The read
         // is the cheap path that avoids the write; it is NOT the guarantee — two concurrent deliveries can
-        // both land here and both see false. The unique index on (ActorId, OccurrenceRef) refuses the
+        // both land here and both see false. The unique index on (ActorId, OccurrenceRef, DisciplineKey) refuses the
         // second, and the drainer retries the message rather than double-counting.
-        if (await _repository.HasCreditedOccurrenceAsync(command.ActorId, occurrenceRef, cancellationToken).ConfigureAwait(false))
+        if (await _repository.HasCreditedOccurrenceAsync(command.ActorId, occurrenceRef, command.DisciplineName, cancellationToken).ConfigureAwait(false))
             return;
 
         var mastery = await _repository.FindByActorAsync(command.ActorId, cancellationToken).ConfigureAwait(false);

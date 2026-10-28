@@ -76,7 +76,7 @@ public sealed class DisciplineMastery : IPlatformOwned, IHasDomainEvents
     //
     // This does NOT dedupe: outbox delivery is at-least-once, and an in-memory check against the actor's
     // credit history is both unbounded and a race — two concurrent deliveries can both observe "not yet
-    // credited". Dedupe is a MasteryOccurrenceCredit row behind a unique index on (ActorId, OccurrenceRef),
+    // credited". Dedupe is a MasteryOccurrenceCredit row behind a unique index on (ActorId, OccurrenceRef, DisciplineKey),
     // enforced by the database, which is the only layer that can actually refuse the second writer.
     public void RecordCompletedOccurrence(MasteryOccurrenceRef occurrenceRef, string disciplineName, DateTimeOffset at)
     {

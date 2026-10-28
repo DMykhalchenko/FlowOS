@@ -35,7 +35,10 @@ public sealed record ActOccurrenceDto(
     // none, and the mastery consumer skips such an occurrence rather than guessing a discipline.
     string? Discipline = null,
     // DEC-147 (#6362) — who conducts this class; null = no teacher with a platform account, the host conducts.
-    Guid? Conductor = null);
+    Guid? Conductor = null,
+    // DEC-384 / #7345 — what attending credits for mastery, once each: the practices of the class's parts as they stood at Open(), or just Discipline for a class of one
+    // practice (ActOccurrence.CreditedDisciplines). Empty when the slot named no practice.
+    IReadOnlyList<string>? CreditedDisciplines = null);
 
 public sealed class GetActOccurrenceQueryHandler
 {
@@ -55,6 +58,7 @@ public sealed class GetActOccurrenceQueryHandler
             .ToList();
 
         return new ActOccurrenceDto(
-            occurrence.Id.Value, occurrence.Status, occurrence.OpenedAt, occurrence.SealedAt, parts, occurrence.Discipline, occurrence.Conductor?.Opaque);
+            occurrence.Id.Value, occurrence.Status, occurrence.OpenedAt, occurrence.SealedAt, parts, occurrence.Discipline, occurrence.Conductor?.Opaque,
+            occurrence.CreditedDisciplines);
     }
 }

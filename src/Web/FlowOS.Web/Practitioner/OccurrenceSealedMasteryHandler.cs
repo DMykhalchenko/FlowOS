@@ -55,7 +55,10 @@ public sealed class OccurrenceSealedMasteryHandler : IOutboxEventHandler
 
         // A slot authored before the discipline was denormalized onto the occurrence (#2093) carries
         // none. Mastery is per-discipline, so there is nothing to credit and nothing to guess.
-        if (string.IsNullOrWhiteSpace(occurrence.Discipline))
+        // DEC-384 — a class of several parts credits each distinct practice of its parts once (the occurrence remembers them as they stood when it opened); a class of one
+        // practice credits just its discipline, exactly as before.
+        var disciplines = occurrence.CreditedDisciplines ?? (string.IsNullOrWhiteSpace(occurrence.Discipline) ? [] : [occurrence.Discipline]);
+        if (disciplines.Count == 0)
         {
             _logger.LogDebug(
                 "Occurrence {OccurrenceId} sealed with no discipline; no mastery credited.",
@@ -77,15 +80,18 @@ public sealed class OccurrenceSealedMasteryHandler : IOutboxEventHandler
 
         foreach (var subject in credited)
         {
-            // DEC-022 Open Q1 — TrustSubjectRef.Opaque is currently the PlatformActorId value itself
-            // (identity, see TrustReflectionClient). If that question ever resolves to a separately
-            // derived pseudonym, this mapping becomes wrong and must go through the derivation instead.
-            await increment.HandleAsync(
-                new RecordDisciplineMasteryIncrementCommand(
-                    new PlatformActorId(subject),
-                    occurrence.Discipline,
-                    occurrence.OccurrenceId),
-                cancellationToken).ConfigureAwait(false);
+            foreach (var discipline in disciplines)
+            {
+                // DEC-022 Open Q1 — TrustSubjectRef.Opaque is currently the PlatformActorId value itself
+                // (identity, see TrustReflectionClient). If that question ever resolves to a separately
+                // derived pseudonym, this mapping becomes wrong and must go through the derivation instead.
+                await increment.HandleAsync(
+                    new RecordDisciplineMasteryIncrementCommand(
+                        new PlatformActorId(subject),
+                        discipline,
+                        occurrence.OccurrenceId),
+                    cancellationToken).ConfigureAwait(false);
+            }
         }
     }
 

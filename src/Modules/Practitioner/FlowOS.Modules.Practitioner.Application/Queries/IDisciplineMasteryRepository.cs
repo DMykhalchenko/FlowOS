@@ -9,7 +9,8 @@ public interface IDisciplineMasteryRepository
     Task<DisciplineMastery?> FindByActorAsync(PlatformActorId actorId, CancellationToken cancellationToken);
     Task<IReadOnlyList<DisciplineMastery>> FindByActorsAsync(IReadOnlyList<PlatformActorId> actorIds, CancellationToken cancellationToken);
     Task AddAsync(DisciplineMastery mastery, CancellationToken cancellationToken);
-    Task<bool> HasCreditedOccurrenceAsync(PlatformActorId actorId, MasteryOccurrenceRef occurrenceRef, CancellationToken cancellationToken);
+    // DEC-384 — has THIS practice of the occurrence been credited to the actor (an occurrence can credit several practices, once each).
+    Task<bool> HasCreditedOccurrenceAsync(PlatformActorId actorId, MasteryOccurrenceRef occurrenceRef, string disciplineName, CancellationToken cancellationToken);
     Task AddOccurrenceCreditAsync(MasteryOccurrenceCredit credit, CancellationToken cancellationToken);
     Task SaveChangesAsync(CancellationToken cancellationToken);
 }
