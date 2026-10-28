@@ -161,6 +161,27 @@ public sealed class SlotLeaderWindowsTests : IAsyncLifetime
         Assert.Equal(Start.AddDays(1), row.StartUtc);
     }
 
+    // #8928 — one scoped context saves the same class twice (a create, then a change before the scope ends): the windows of the first save are still
+    // tracked, and the second save must replace them, not add an instance with the same key beside them.
+    [Fact]
+    public async Task AClass_SavedTwiceInOneContext_RewritesItsWindows()
+    {
+        var tenant = TenantId.New();
+        var slot = Slot(tenant, Start, 60, StudioInstructorId.New());
+
+        await using (var ctx = new SchedulingDbContext(_options))
+        {
+            ctx.Set<ScheduleSlot>().Add(slot);
+            await ctx.SaveChangesAsync();
+
+            slot.UpdateTimeRange(new TimeRange(Start.AddDays(1), Start.AddDays(1).AddMinutes(60)), Start.AddDays(-1));
+            await ctx.SaveChangesAsync();
+        }
+
+        var row = Assert.Single(await WindowsAsync(slot.Id.Value));
+        Assert.Equal(Start.AddDays(1), row.StartUtc);
+    }
+
     // A class with no studio (#4952) and a class with no leader conflict with nobody: no row.
     [Fact]
     public async Task AClassWithNoStudio_OrNoLeader_HasNoRow()
