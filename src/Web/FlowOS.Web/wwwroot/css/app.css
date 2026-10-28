@@ -864,7 +864,7 @@ a {
     gap: var(--space-4, 16px);
 }
 
-@media (min-width: 640px) {
+@media (min-width: 600px) {
     .op-row {
         flex-direction: row;
     }
@@ -1573,7 +1573,7 @@ a {
    Select column — a real click at 390px landed on nothing because the button was off the visible
    edge. Below the breakpoint each row's cells stack full-width instead, so nothing scrolls and the
    Select button sits in the normal tap flow. */
-@media (max-width: 639px) {
+@media (max-width: 599px) {
     .flow-client-picker .flow-data-grid.rz-data-grid,
     .flow-slot-picker .flow-data-grid.rz-data-grid,
     .flow-product-picker .flow-data-grid.rz-data-grid {
@@ -1957,7 +1957,7 @@ a {
     .cal-shell:has(.fcal-shell--week) > .fmd > .fmd-master { overflow: hidden; }
 }
 
-@media (max-width: 879px) {
+@media (max-width: 767px) {
     .cal-shell:has(.fcal-shell--month) > .fmd > .fmd-master {
         flex: 1 1 auto;
         min-height: 0;

@@ -1,7 +1,7 @@
 /* SPDX-License-Identifier: Apache-2.0 */
 /* Layout law (page-canon §2) — CSS decides the form, never C#.
    Narrow: one column; when an item is open the detail takes the master's place.
-   Wide (≥880px): master-detail — fixed master + flexible detail, tonal fading separator.
+   Wide (≥768px): master-detail — fixed master + flexible detail, tonal fading separator.
 
    EVERY parent→child rule below uses the CHILD combinator (`>`), never a descendant, and that is
    load-bearing: §6b requires this component to NEST (the create-menu is a second-level drill-in inside
@@ -37,7 +37,7 @@
 /* narrow SHEET mode (#2004): the detail is a bottom-sheet that pushes the master up into a top
    band (never an overlay). Master stays, capped + faded; detail fills the rest as a tone-stepped
    sheet with its own scroll. Wide (below) overrides both back to master-detail. */
-@media (max-width: 879px) {
+@media (max-width: 767px) {
     .fmd--sheet.fmd-detail-open {
         height: 100%;
         min-height: 0;
@@ -107,7 +107,7 @@
     }
 }
 
-@media (min-width: 880px) {
+@media (min-width: 768px) {
     .fmd {
         flex-direction: row;
         align-items: stretch;

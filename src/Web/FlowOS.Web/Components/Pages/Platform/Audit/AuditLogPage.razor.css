@@ -72,6 +72,6 @@ span.au-fact { color: var(--sumi-2); }
     .au-filters { grid-template-columns: 1.3fr 1fr 1fr 1fr; gap: 0 16px; align-items: end; }
     .au-go { grid-column: 1 / -1; }
 }
-@media (max-width: 640px) {
+@media (max-width: 599px) {
     .au-en-at { margin-left: 0; flex-basis: 100%; }
 }

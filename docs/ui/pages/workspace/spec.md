@@ -98,9 +98,9 @@ The **Викладання** group carries one more tile, **«Знайти за�
 page that is showing. The page stays mounted underneath, dimmed by a scrim, and nothing navigates.
 While the sheet is up, the dock key is lit and reads «Закрити» with ✕.
 
-**Form — one component, two layouts, decided by a CSS breakpoint (880px, `FlowMasterDetail`'s own),
+**Form — one component, two layouts, decided by a CSS breakpoint (768px, `FlowMasterDetail`'s own),
 never by `if (IsMobile)`:**
-- **Narrow (<880px): a bottom sheet.** Flush to the viewport's left, right and bottom edges; `--paper`
+- **Narrow (<768px): a bottom sheet.** Flush to the viewport's left, right and bottom edges; `--paper`
   plane; `--r-xl` top corners; `1px --line-1` top edge. This is `FlowMasterDetail`'s sheet geometry, on
   the page's own tone rather than its `--paper-2`: the tiles wear the dock's translucent `--dock`, which
   reads as the dock only over `--paper`. On `--paper-2`/`--paper-1` the tiles all but vanished in the
@@ -110,7 +110,7 @@ never by `if (IsMobile)`:**
   leaks to the page underneath). Its bottom padding reserves the pill's footprint, `--dock-h`, plus
   24px. It does not reserve `--dock-fade-h`: the dock hides its fade while the sheet is up, so there is
   no ramp to clear, and the full reserve left an empty ~150px band above the dock (measured at 390px).
-- **Wide (≥880px): a floating window above the dock**, in the dock's own language: the `--paper`
+- **Wide (≥768px): a floating window above the dock**, in the dock's own language: the `--paper`
   plane (for the tiles' sake, as above), `--r-xl` on all four corners, a `1px --line-1` edge and **no
   shadow** (TRC-UI-LIGHTNESS-001). The edge is there because a `--paper` window over the dimmed
   `--paper` page has no tone step to draw its boundary. It is centred

@@ -26,7 +26,7 @@ The **settings surface itself**: a full-width group **ring** over the active cat
 ## Structure
 
 - **Ring** (`FlowRing Variant=Settings`) — the same ring law as the feed (§6a): active centred, neighbours peek, full-width above the split on desktop. `Filled`/`Locked` are carried through as ring-item state.
-- **Master–detail** (`FlowMasterDetail`, `DetailOpen` always true) — **wide (≥ 880px)**: the category list beside the body; **narrow**: ring + body only. A CSS breakpoint, never `if (IsMobile)`.
+- **Master–detail** (`FlowMasterDetail`, `DetailOpen` always true) — **wide (≥ 768px)**: the category list beside the body; **narrow**: ring + body only. A CSS breakpoint, never `if (IsMobile)`.
 - **One tablist, one nav.** The **ring** is the ARIA tablist; the wide master list is a **plain navigation** (`aria-current="page"` on the active row), deliberately *not* a second tablist — two tablists for one selection would be a screen-reader trap.
 - **The wide master list scrolls clear of the dock (#7123).** It reserves `--dock-fade-h` + `--space-4` as bottom padding, like the body does (#3315), so its last rows can always be scrolled above the dock fade whatever the height of the detail beside it.
 - **Locked categories** show inert in both (disabled button, no activation) — a gate is visible, not hidden.

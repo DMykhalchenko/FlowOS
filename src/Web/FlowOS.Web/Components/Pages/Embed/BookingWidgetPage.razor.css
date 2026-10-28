@@ -40,7 +40,7 @@
 }
 
 /* From 640px: the centred dialog component-canon §4d leaves standing — no handle, no swipe. */
-@media (min-width: 640px) {
+@media (min-width: 600px) {
     .bw-sheet {
         top: 50%;
         right: auto;

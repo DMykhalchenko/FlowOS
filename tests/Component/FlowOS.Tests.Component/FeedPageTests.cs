@@ -1679,17 +1679,17 @@ public sealed class FeedPageTests : FlowOSTestContext
     }
 
     // #2419 — .me-shell must not narrow/center before FlowMasterDetail's own sheet↔split-pane
-    // breakpoint (880px, also the value docs/ui/pages/me/feed/spec.md documents); the previous 760px
+    // breakpoint (768px, also the value docs/ui/pages/me/feed/spec.md documents); the previous 760px
     // inset the shell ~120px before the real desktop layout engaged.
     [Fact]
-    public void MeShell_NarrowsAt880_NotEarlier()
+    public void MeShell_NarrowsAt768_NotEarlier()
     {
         var path = Path.Combine(FindRepoRoot(),
             "src", "Web", "FlowOS.Web", "Components", "Pages", "Student", "FeedPage.razor.css");
         Assert.True(File.Exists(path), $"FeedPage.razor.css not found at {path}");
         var css = File.ReadAllText(path);
 
-        Assert.Contains("@media (min-width: 880px)", css);
+        Assert.Contains("@media (min-width: 768px)", css);
         Assert.DoesNotContain("@media (min-width: 760px)", css);
     }
 

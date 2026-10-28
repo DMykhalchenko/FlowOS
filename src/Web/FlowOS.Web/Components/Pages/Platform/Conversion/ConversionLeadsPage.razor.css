@@ -544,7 +544,7 @@
 }
 
 /* ── wide: the list and the glass panel side by side, no 720px cap (D52-L5) ── */
-@media (min-width: 640px) {
+@media (min-width: 600px) {
     .cl-search {
         flex: 0 1 240px;
     }

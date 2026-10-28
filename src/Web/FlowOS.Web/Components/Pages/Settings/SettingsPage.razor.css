@@ -32,7 +32,7 @@
     text-decoration: none;
 }
 
-@media (min-width: 880px) {
+@media (min-width: 768px) {
     .stg-back {
         display: none;
     }
@@ -44,7 +44,7 @@
 
 /* Narrow, nothing asked for: the list is the whole screen. FlowMasterDetail is held open (a wide screen needs a
    detail pane) so the swap is undone here. */
-@media (max-width: 879px) {
+@media (max-width: 767px) {
     .settings-surface.is-list ::deep .fmd.fmd-detail-open > .fmd-detail {
         display: none;
     }

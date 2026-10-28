@@ -99,7 +99,7 @@
     outline-offset: var(--focus-ring-offset);
 }
 
-@media (min-width: 640px) {
+@media (min-width: 600px) {
     .sls-net {
         flex: 0 0 110px;
     }

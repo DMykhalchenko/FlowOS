@@ -407,13 +407,13 @@ block that kept the #6672 router was removed in #8569; the landing ends with the
 
 | Element | Class | Source |
 |---|---|---|
-| Wordmark, centred, 84px phone / 150px from 880px | `.lp-hero-mark` (`FlowWordmark` Splash, height reached with `::deep`) | `FlowWordmark`, no triskelion |
+| Wordmark, centred, 84px phone / 150px from 768px | `.lp-hero-mark` (`FlowWordmark` Splash, height reached with `::deep`) | `FlowWordmark`, no triskelion |
 | Slogan `h1`, 34px / 64px, 500 | `.lp-hero h1` | `Home.HeroTitle` «Твої знання. Твої люди. Твоя Довіра.» |
 | Rule | `.lp-hero-rule` | 80px / 120px |
 | Subtitle: two versions, one shown per width | `.lp-hero-lede-phone` / `.lp-hero-lede-desk` | `Home.HeroLedePhone(+Strong)` / `Home.HeroLede(+Strong)` — D51-L1 |
 | Primary, the board's solid pill (#8453) → teacher registration | `.lp-btn-fill` | `Home.HeroStart` «Почати безкоштовно» (the #6693 note on the suffix is superseded by D35) |
 | Second key, the board's outlined pill (#8453) → learn door | `.lp-btn-glass` | `Home.HeroFind` «Знайти заняття» → `/practitioners?intent=learn` |
-| Three roles: rows on the phone, cards from 880px — a name, a line, «→» (phone) / «Для … →» (desktop); **no role caption** («знання / гостинність / допитливість» are off the boards, owner 2026-10-24) | `.lp-hero-roles` / `.lp-hero-role` | `Home.HeroRole{Teacher,Space,Student}{,Sub,Go}` — the lines are the boards': «Ведіть своїх учнів де завгодно» · «Наповнюйте зали й розклад» · «Знайдіть своє заняття й своїх людей» |
+| Three roles: rows on the phone, cards from 768px — a name, a line, «→» (phone) / «Для … →» (desktop); **no role caption** («знання / гостинність / допитливість» are off the boards, owner 2026-10-24) | `.lp-hero-roles` / `.lp-hero-role` | `Home.HeroRole{Teacher,Space,Student}{,Sub,Go}` — the lines are the boards': «Ведіть своїх учнів де завгодно» · «Наповнюйте зали й розклад» · «Знайдіть своє заняття й своїх людей» |
 
 - The role rows lead to the role's own screen below (`#lp-role-teacher|space|student`, set on `.lrs`).
 - The keys are the boards' pair (#8453); the §3a glass material is retired on the landing.
@@ -432,16 +432,16 @@ things in the boards' words.
 | Element | Class | Source |
 |---|---|---|
 | Eyebrow — the role only («Викладачам» / «Просторам» / «Учням»), 12px, 0.14em, `--take-ink` | `.lrs-eyebrow` | `Home.{Teacher,Space,Student}Eyebrow` |
-| Promise heading, 32px phone / 54px from 880px, 600, display face | `.lrs-title` | `Home.…Title` |
-| Paragraph, 14px phone / 18px from 880px | `.lrs-lede` | `Home.…Lede` |
+| Promise heading, 32px phone / 54px from 768px, 600, display face | `.lrs-title` | `Home.…Title` |
+| Paragraph, 14px phone / 18px from 768px | `.lrs-lede` | `Home.…Lede` |
 | «Що відкривається», 12px / 13px, 2px rule | `.lrs-head` | `Home.RoleOpensHeading` |
-| Six blocks: a glyph, a 15/17px title, a 13/14px text; one column on the phone, two from 880px | `.lrs-block` | `Home.…Block{1…6}{Title,Text}`, the glyph = the nearest of the product's own icons |
+| Six blocks: a glyph, a 15/17px title, a 13/14px text; one column on the phone, two from 768px | `.lrs-block` | `Home.…Block{1…6}{Title,Text}`, the glyph = the nearest of the product's own icons |
 | «· незабаром» after the title — **teacher block 3 «Зал на годину» and space block 2 «Оренда вільних годин» only, at every width** | `.lrs-soon-mark` | `Home.RoleSoon` |
-| One key, 48px, `--cta-fill` / `--cta-ink`, **from 880px** → the role's door (teacher / host registration, the catalogue) | `.lrs-action` | `Home.{Teacher,Space,Student}Cta` |
+| One key, 48px, `--cta-fill` / `--cta-ink`, **from 768px** → the role's door (teacher / host registration, the catalogue) | `.lrs-action` | `Home.{Teacher,Space,Student}Cta` |
 | Product screen in a 290×440 phone, **from 1100px**, `aria-hidden` — «Мої учні» / «Зал «Світло»» / «Сьогодні», sample names | `.lp-phone` | `Home.…Mock*` |
 
 Numbers are the boards' own, measured on them (light theme, 390 and 1440): the blocks are two columns with a 32px gap from
-880px, a block is a 26px glyph and 12px gap with 13px padding (22px glyph and 10px padding on the phone), the text sits 3px
+768px, a block is a 26px glyph and 12px gap with 13px padding (22px glyph and 10px padding on the phone), the text sits 3px
 (2px) under the title; from 1100px the screen is the board's 1312px (64px sides) with the blocks and a 300px column, gap 44.
 `app.css` gives every `p`, `span` and heading a 1.35 line height and −0.01em tracking directly, which the boards do not
 have, so each element of the screen sets its own. The space phone marks «повно» in the danger ink (`lp-phone-meta-full`).
@@ -764,7 +764,7 @@ stated precedence, that document governs; vision.md now carries a note pointing 
    the left naming the barrier of distrust and the recurring "who is this for?" question; a
    vertical three-step "threshold" track on the right (reaches for knowledge → crosses the barrier
    of distrust → becomes someone's Teacher); a three-item instrument row naming visibility /
-   feedback / circulation as what Довіра implements. Two columns ≥880px, stacked on mobile — the
+   feedback / circulation as what Довіра implements. Two columns ≥768px, stacked on mobile — the
    same responsive rule `lp-b3`/`lp-roles` already uses.
 3. **Scope field** (`lp-scope`, **replaces** the `lp-feed` imitation feed panel, #5096; which had
    itself replaced the yoga-only 3D wheel in #3976) — the section's claim is *breadth*: "FlowOS
