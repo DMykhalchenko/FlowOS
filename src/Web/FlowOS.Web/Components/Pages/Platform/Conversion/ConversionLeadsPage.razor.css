@@ -576,7 +576,7 @@
     }
 }
 
-@media (min-width: 1100px) {
+@media (min-width: 1024px) {
     .cl-body {
         display: grid;
         grid-template-columns: minmax(0, 1fr) minmax(340px, 420px);

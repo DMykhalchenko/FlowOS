@@ -438,11 +438,11 @@ things in the boards' words.
 | Six blocks: a glyph, a 15/17px title, a 13/14px text; one column on the phone, two from 768px | `.lrs-block` | `Home.…Block{1…6}{Title,Text}`, the glyph = the nearest of the product's own icons |
 | «· незабаром» after the title — **teacher block 3 «Зал на годину» and space block 2 «Оренда вільних годин» only, at every width** | `.lrs-soon-mark` | `Home.RoleSoon` |
 | One key, 48px, `--cta-fill` / `--cta-ink`, **from 768px** → the role's door (teacher / host registration, the catalogue) | `.lrs-action` | `Home.{Teacher,Space,Student}Cta` |
-| Product screen in a 290×440 phone, **from 1100px**, `aria-hidden` — «Мої учні» / «Зал «Світло»» / «Сьогодні», sample names | `.lp-phone` | `Home.…Mock*` |
+| Product screen in a 290×440 phone, **from 1024px**, `aria-hidden` — «Мої учні» / «Зал «Світло»» / «Сьогодні», sample names | `.lp-phone` | `Home.…Mock*` |
 
 Numbers are the boards' own, measured on them (light theme, 390 and 1440): the blocks are two columns with a 32px gap from
 768px, a block is a 26px glyph and 12px gap with 13px padding (22px glyph and 10px padding on the phone), the text sits 3px
-(2px) under the title; from 1100px the screen is the board's 1312px (64px sides) with the blocks and a 300px column, gap 44.
+(2px) under the title; from 1024px the screen is the board's 1312px (64px sides) with the blocks and a 300px column, gap 44.
 `app.css` gives every `p`, `span` and heading a 1.35 line height and −0.01em tracking directly, which the boards do not
 have, so each element of the screen sets its own. The space phone marks «повно» in the danger ink (`lp-phone-meta-full`).
 

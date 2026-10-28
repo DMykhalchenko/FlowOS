@@ -1189,7 +1189,7 @@ a {
 /* ── Tier / trust badge ── */
 
 /* ── Responsive ── */
-@media (max-width: 760px) {
+@media (max-width: 767px) {
     .flow-header {
         gap: var(--space-3);
         padding: var(--space-4);
@@ -2185,3 +2185,9 @@ input[type="number"] {
 
 /* #7688 — the public bar's phone menu is open: the page behind it does not scroll (js/landing-menu.js sets the class on <html>). */
 html.lp-menu-open { overflow: hidden; }
+
+/* #7319 3a-1 — the sheet of ways to sign in opens over a public page, which has no dock. FlowSheetPanel's phone padding
+   reserves the dock's height (--dock-fade-h), which left a blank band under the rows that the board PublicLoginWays does
+   not have; the panel's class is outside the component's scoped CSS, so the reserve is given back here. Wide screens pad
+   the window by a fixed 20px 24px and do not read the variable. */
+.fsh-sheet.ws-sheet { --dock-fade-h: 0px; }

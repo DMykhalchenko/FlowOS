@@ -52,7 +52,7 @@ panel, D52-L2) with its steps and two keys. No card-fills, no table, no filter p
   and a switch is not a re-query; the search pill narrows the active chip's loaded list. A chip whose set reached the bound of 200 reads «200+», not a count it
   cannot vouch for; a reload that fails part-way leaves every set as it was.
 - **Flat divided rows**, hairline `--line` divider, no card border. A row is a button: it selects the lead the panel shows.
-- **The panel** — at ≥1100 px beside the list, always on, showing the picked lead or else the first row (as the board draws it).
+- **The panel** — at ≥1024 px beside the list, always on, showing the picked lead or else the first row (as the board draws it).
   Below 1100 px the board draws nothing, so the panel is **master–detail**: picking a row replaces the list with the panel
   and a «До лідів» back control top-left; nothing opens by itself on a phone.
 

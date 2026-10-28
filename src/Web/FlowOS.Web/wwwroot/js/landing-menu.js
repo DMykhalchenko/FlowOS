@@ -9,7 +9,7 @@
     'use strict';
 
     var CLOSE_SWIPE = 60; // px of downward travel — the same threshold as studio-sheets.js and sheet-swipe.js (component-canon §4d)
-    var DESKTOP = window.matchMedia ? window.matchMedia('(min-width: 900px)') : null;
+    var DESKTOP = window.matchMedia ? window.matchMedia('(min-width: 1024px)') : null;
 
     function layer() { return document.querySelector('[data-lp-menu]'); }
 

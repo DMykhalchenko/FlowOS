@@ -38,6 +38,25 @@ public sealed class SignInDoorChannelsTests : FlowOSTestContext
     // DEC-152 ruling 1. Asserted on the FORM's action rather than on the label, because the label is
     // what a person reads and the action is what actually happens — #5284 was a door whose key looked
     // right and reached a channel that could not work.
+    // #7319 3a-1 — the «E-mail» row of the sheet over a public page names its way: the e-mail sheet is already open
+    // when the door arrives with `?method=email`. The sibling test below is its control: without the query it is closed.
+    [Fact]
+    public void MethodEmail_OpensTheEmailSheet()
+    {
+        var cut = RenderDoor("?method=email&returnUrl=%2Fs%2Fdemo");
+
+        Assert.NotEmpty(cut.FindAll(".auth-view--sheet"));
+    }
+
+    [Fact]
+    public void WithoutAMethod_TheEmailSheetStaysClosed()
+    {
+        var cut = RenderDoor("?returnUrl=%2Fs%2Fdemo");
+
+        Assert.Empty(cut.FindAll(".auth-view--sheet"));
+        Assert.NotEmpty(cut.FindAll("[data-way=email]"));
+    }
+
     [Fact]
     public void TheConfirmKeyTakesTheSmsBranchWhenConfigured()
     {

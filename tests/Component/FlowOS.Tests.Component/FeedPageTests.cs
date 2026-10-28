@@ -71,6 +71,43 @@ public sealed class FeedPageTests : FlowOSTestContext
         Assert.Equal("Olena Focus", cut.Find(".ev-hero-title").TextContent.Trim());
     }
 
+    // #7320 (boards TabletSplit / DeskActual) — the row whose detail is open is marked aria-current on its wrapper, so the
+    // list can tint it beside the panel; a row that is not open carries no mark, and closing the detail clears it.
+    [Fact]
+    public void OpenRow_IsMarkedAriaCurrent_AndTheMarkClearsWhenTheDetailCloses()
+    {
+        var slotId = Guid.NewGuid();
+        Services.AddScoped<IActiveFeedStore>(_ => new SingleItemFeedStore(slotId));
+        Services.AddSingleton<IFeedAssistProvider>(new NullFeedAssistProvider());
+        Services.AddSingleton<IStudentClient>(new NullStudentClient());
+        Services.AddScoped<FlowOS.Web.Scheduling.IEventDetailClient>(_ => new FakeEventDetailClient());
+        Services.AddScoped<FlowOS.Web.Student.IFollowClient>(_ => new NullFollowClient());
+        Services.AddScoped<FlowOS.Web.Attendance.IAttendanceAdminClient>(_ => new NullAttendanceAdminClient());
+        Services.AddScoped(_ => NSubstitute.Substitute.For<FlowOS.Web.Attendance.IConductorPhoneAddClient>());
+        Services.AddScoped<FlowOS.Web.Attendance.IWalkInPaymentClient>(_ => new NullWalkInPaymentClient());
+
+        var user = new ClaimsPrincipal(new ClaimsIdentity(
+        [
+            new Claim(FlowClaimTypes.PlatformActorId, Guid.NewGuid().ToString()),
+        ], "test"));
+        var authState = Task.FromResult(new AuthenticationState(user));
+
+        var cut = Render<CascadingValue<Task<AuthenticationState>>>(parameters => parameters
+            .Add(p => p.Value, authState)
+            .AddChildContent<FeedPage>());
+
+        cut.WaitForAssertion(() => Assert.Single(cut.FindAll(".fc-card--clickable")));
+        Assert.Empty(cut.FindAll(".fd-item[aria-current]"));
+
+        cut.Find(".fc-card--clickable").Click();
+
+        cut.WaitForAssertion(() => Assert.Single(cut.FindAll(".fd-item[aria-current='true']")));
+        Assert.Single(cut.FindAll(".fd-item"));
+
+        cut.Find(".fmd-detail").KeyDown(new Microsoft.AspNetCore.Components.Web.KeyboardEventArgs { Key = "Escape" });
+        cut.WaitForAssertion(() => Assert.Empty(cut.FindAll(".fd-item[aria-current]")));
+    }
+
     // #6198 — switching feed groups while EventDetail is open left its dock keys («Редагувати»,
     // «Додати запис») showing on the group switched TO, because ExitIfForeign compares only the
     // ROUTE (CurrentPath()) and a group switch never changes it — /me/feed stays /me/feed. EventDetail's

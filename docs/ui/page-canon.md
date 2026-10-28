@@ -40,6 +40,7 @@ The authoritative reference for **how a FlowOS page/screen is assembled** — th
 
 ## 2. The layout law (single, cross-cutting)
 > **D13 (DEC-207) — one breakpoint scale: `<600` phone · `600–767` phone model (column ≤640, sheet 600px centred) · `≥768` list + detail · `≥1024` wide.** The centred-dialog threshold 640 → **600**; the settings wide threshold 880 → **768** (§5b rule 5). From 768 a sheet becomes a **panel on the right**, the list stays visible with the selected row highlighted, and the contextual dock keys become a glass action bar at the bottom of the panel (D13-A2). The wizard is three columns from 1024 (D13-A7).
+> **#7320 — the scale is enforced** (`BreakpointScaleCssGuardTests`). A width condition in a stylesheet or in a `matchMedia` call is **600 / 768 / 1024** (or its complement 599 / 767 / 1023, and the fractional 599.98 / 767.98 / 1023.98), or a **phone value** from the list kept in that test with the reason of each: 375, 380, 400, 420, 480, 540, 560 — all below the 600 px dialog line, so they only ever act on a phone. Moved onto the scale with it: 640 → 600, 880 → 768, 720 → 768, 760 → 767 (max), 900 and 1100 → 1024. A value that is not on the scale needs a row in that list with its reason, or it fails the build.
 
 
 - **Narrow → extra information expands compactly at the BOTTOM** (sheet / layer).

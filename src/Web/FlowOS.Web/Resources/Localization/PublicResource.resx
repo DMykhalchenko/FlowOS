@@ -6756,4 +6756,31 @@ The links work for 24 hours, each of them once. Nothing happens to your account 
   <data name="Calendar.Created.Highlighted" xml:space="preserve">
     <value>New class</value>
   </data>
+  <data name="SignInWays.Passkey" xml:space="preserve">
+    <value>Passkey</value>
+  </data>
+  <data name="SignInWays.PasskeyHint" xml:space="preserve">
+    <value>sign in with Face ID or a fingerprint</value>
+  </data>
+  <data name="SignInWays.TelegramHint" xml:space="preserve">
+    <value>confirm the sign-in in the FlowOS bot</value>
+  </data>
+  <data name="SignInWays.GoogleHint" xml:space="preserve">
+    <value>Google account</value>
+  </data>
+  <data name="SignInWays.EmailHint" xml:space="preserve">
+    <value>email and password</value>
+  </data>
+  <data name="SignInWays.DeviceLanguage" xml:space="preserve">
+    <value>Language and theme — as on your device</value>
+  </data>
+  <data name="Booking.Guest.SignInShort" xml:space="preserve">
+    <value>Sign in</value>
+  </data>
+  <data name="Booking.Ways.Title" xml:space="preserve">
+    <value>Sign in</value>
+  </data>
+  <data name="PractitionerPublic.FollowSheetTitle" xml:space="preserve">
+    <value>Sign in to add to favourites</value>
+  </data>
 </root>
