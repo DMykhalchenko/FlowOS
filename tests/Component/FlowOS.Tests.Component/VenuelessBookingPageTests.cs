@@ -162,6 +162,18 @@ public sealed class VenuelessBookingPageTests : FlowOSTestContext
         Assert.Empty(cut.FindAll(".vlb-btn"));
     }
 
+    // A full class is stated first, for a guest as for a signed-in visitor: nobody is invited to sign in for a seat that is not there.
+    [Fact]
+    public void FullClass_ForAGuest_SaysFull_NotTheSignInLine()
+    {
+        _eventDetailClient.Model = MakeModel(tenantId: null, DateTimeOffset.UtcNow.AddDays(1), booked: 10);
+
+        var cut = RenderPage(signedIn: false);
+
+        cut.WaitForAssertion(() => Assert.NotEmpty(cut.FindAll(".vlb-sheet-full")));
+        Assert.Empty(cut.FindAll(".vlb-signin-hint"));
+    }
+
     // The scrim and the «×» lead back to the teacher's page when she has one, else the catalogue.
     [Fact]
     public void ScrimAndClose_LeadToTheTeachersPage_ElseTheCatalogue()
@@ -171,6 +183,8 @@ public sealed class VenuelessBookingPageTests : FlowOSTestContext
         cut.WaitForAssertion(() => Assert.NotEmpty(cut.FindAll(".vlb-sheet-scrim")));
         Assert.Equal("/p/oksana", cut.Find(".vlb-sheet-scrim").GetAttribute("href"));
         Assert.Equal("/p/oksana", cut.Find(".vlb-sheet-close").GetAttribute("href"));
+        // The «×» is the one key in the tab order; the scrim is a pointer target only.
+        Assert.Equal("-1", cut.Find(".vlb-sheet-scrim").GetAttribute("tabindex"));
 
         _eventDetailClient.Model = MakeModel(tenantId: null, DateTimeOffset.UtcNow.AddDays(1));
         var without = RenderPage(signedIn: true);

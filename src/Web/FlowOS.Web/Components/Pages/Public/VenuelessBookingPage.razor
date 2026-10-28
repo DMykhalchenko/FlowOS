@@ -28,7 +28,7 @@
 @if (_model is not null && (_state == BookState.Ready || _state == BookState.SignInRequired))
 {
     <div class="vlb-sheet-page">
-        <a class="vlb-sheet-scrim" href="@BackHref" aria-label="@Localizer["Detail.Close"]">
+        <a class="vlb-sheet-scrim" href="@BackHref" aria-hidden="true" tabindex="-1">
             @if (!string.IsNullOrWhiteSpace(_model.CoverImageUrl))
             {
                 <img class="vlb-sheet-photo" src="@_model.CoverImageUrl" alt="" decoding="async" />
@@ -69,15 +69,15 @@
             }
 
             <div class="vlb-sheet-keys">
-                @if (_state == BookState.SignInRequired)
+                @if (_model.IsFull)
+                {
+                    <p class="vlb-sheet-full">@Localizer["Feed.Full"]</p>
+                }
+                else if (_state == BookState.SignInRequired)
                 {
                     <button type="button" class="vlb-signin-hint" @onclick="@(() => _waysOpen = true)">
                         @Localizer["Booking.Guest.HaveAccount"] <span class="vlb-signin-cta">@Localizer["Booking.Guest.SignInShort"] ›</span>
                     </button>
-                }
-                else if (_model.IsFull)
-                {
-                    <p class="vlb-sheet-full">@Localizer["Feed.Full"]</p>
                 }
                 else
                 {
