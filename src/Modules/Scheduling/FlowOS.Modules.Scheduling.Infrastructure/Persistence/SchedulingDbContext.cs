@@ -91,6 +91,20 @@ public sealed class SchedulingDbContext : DbContext
                  v => v));
             b.Property(s => s.Location).HasColumnName("location").HasMaxLength(200);
             b.Property(s => s.Discipline).HasColumnName("discipline").HasMaxLength(120);
+            // DEC-229 item 3 (#7345) — the class as parts. Whole-list jsonb, not OwnsMany: SlotPart is a `readonly record struct`
+            // with no identity, replaced as a whole (the shape PractitionerAvailability.Ranges already took). `'[]'` is "no parts
+            // given", which is every slot that existed before this column.
+            var parts = b.Property(s => s.Parts)
+             .HasColumnName("parts")
+             .HasColumnType("jsonb")
+             .HasConversion(
+                 list => JsonSerializer.Serialize(list, (JsonSerializerOptions?)null),
+                 json => DeserializeParts(json))
+             .HasDefaultValueSql("'[]'::jsonb");
+            parts.Metadata.SetValueComparer(new ValueComparer<IReadOnlyList<SlotPart>>(
+                (a, c) => a != null && c != null && a.SequenceEqual(c),
+                v => v.Aggregate(0, (h2, p2) => HashCode.Combine(h2, p2.GetHashCode())),
+                v => (IReadOnlyList<SlotPart>)v.ToList()));
             b.Property(s => s.PriceKopecks).HasColumnName("price_kopecks");
             b.Property(s => s.Description).HasColumnName("description").HasMaxLength(2000);
             b.Property(s => s.CoverImageUrl).HasColumnName("cover_image_url").HasMaxLength(2048);
@@ -388,6 +402,9 @@ public sealed class SchedulingDbContext : DbContext
 
     private static IReadOnlyList<TimeRange> DeserializeRanges(string json)
         => JsonSerializer.Deserialize<TimeRange[]>(json, (JsonSerializerOptions?)null) ?? [];
+
+    private static IReadOnlyList<SlotPart> DeserializeParts(string json)
+        => JsonSerializer.Deserialize<SlotPart[]>(json, (JsonSerializerOptions?)null) ?? [];
 
     private static IReadOnlyList<string> DeserializeDisciplines(string json)
         => JsonSerializer.Deserialize<string[]>(json, (JsonSerializerOptions?)null) ?? [];

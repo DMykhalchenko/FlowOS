@@ -75,7 +75,13 @@ public sealed record CreateScheduleSlotCommand(
     // DEC-250 (#7423) — the payment terms chosen in the wizard (timing + trial offer). Null = the default
     // (OnSite + None), today's behaviour. A studio class's Timing is unread (the studio policy governs); the
     // trial offer is always the slot's.
-    PaymentTerms? PaymentTerms = null);
+    PaymentTerms? PaymentTerms = null,
+    // DEC-229 item 3 (#7345) — the class as an ordered list of parts. Null = no parts given (reads as one part, today's behaviour for
+    // every caller). Part 0 must carry the command's own Discipline and InstructorId; the minutes must add up to the class's length.
+    IReadOnlyList<SlotPartInput>? Parts = null);
+
+// One part of a class as the caller states it; the place in the list is its order.
+public sealed record SlotPartInput(string Discipline, StudioInstructorId? LeaderId, int Minutes);
 
 public sealed class CreateScheduleSlotHandler
 {
@@ -86,9 +92,11 @@ public sealed class CreateScheduleSlotHandler
     private readonly IPlanQuotaQuery? _quota;
     private readonly IScheduleTimeZone? _zone;
     private readonly IHallRentalClosure? _closure;
+    private readonly IStudioInstructorRepository? _roster;
 
     // `pro` is optional only so the ~35 existing construction sites keep compiling; DI always supplies it.
     // An online create with no query FAILS CLOSED (platform.pro_required) rather than skipping the gate.
+    // `roster` is optional for the same reason; a class with parts and no roster to check them against fails closed too.
     public CreateScheduleSlotHandler(
         IScheduleSlotRepository repository,
         IHallRepository halls,
@@ -96,8 +104,10 @@ public sealed class CreateScheduleSlotHandler
         ILeasedHostGrantRepository grants,
         IPlanQuotaQuery? quota = null,
         IScheduleTimeZone? zone = null,
-        IHallRentalClosure? closure = null)
+        IHallRentalClosure? closure = null,
+        IStudioInstructorRepository? roster = null)
     {
+        _roster = roster;
         _closure = closure;
         _repository = repository;
         _halls = halls;
@@ -149,6 +159,8 @@ public sealed class CreateScheduleSlotHandler
         if (!_taxonomy.TryGetElement(command.Discipline, out _))
             throw new InvalidOperationException("schedule.discipline_unknown");
 
+        var parts = await ResolvePartsAsync(command, cancellationToken).ConfigureAwait(false);
+
         // #4952/DEC-109 — a tenant-less slot has no studio hall to resolve and no default owner: the
         // caller must name the practitioner. Validated HERE, before any lookup, so the domain's own
         // schedule.slot_owner_required/venueless_slot_requires_practitioner_owner guards are
@@ -199,6 +211,13 @@ public sealed class CreateScheduleSlotHandler
             owner ??= SlotOwner.Practitioner(command.CreatedByActorId!.Value);
         }
 
+        // DEC-229 item 3 — a leader of a later part is committed for the class like the first one is: the same whole-class check, once per other person.
+        if (parts is not null && command.TenantId is { } partsTenant)
+            foreach (var leader in parts.Select(p => p.LeaderId).Where(l => l.HasValue && l != command.InstructorId).Select(l => l!.Value).Distinct())
+                await SlotAvailabilityGuard.EnsureAvailableAsync(
+                    _repository, partsTenant, command.StartUtc, command.EndUtc, hall?.Id, leader,
+                    excludeSlotId: null, cancellationToken).ConfigureAwait(false);
+
         var slot = ScheduleSlot.Create(
             command.TenantId,
             command.Title,
@@ -219,7 +238,8 @@ public sealed class CreateScheduleSlotHandler
             byInvitation: command.ByInvitation,
             format: command.Format,
             meetingLink: command.MeetingLink,
-            paymentTerms: command.PaymentTerms);
+            paymentTerms: command.PaymentTerms,
+            parts: parts);
 
         if (command.OpenForBooking)
             slot.OpenBooking();
@@ -228,6 +248,37 @@ public sealed class CreateScheduleSlotHandler
         await _repository.SaveChangesAsync(cancellationToken).ConfigureAwait(false);
 
         return ScheduleSlotDto.From(slot);
+    }
+
+    // DEC-229 item 3 (#7345) — the boundary half of the parts rules: every part's practice belongs to the taxonomy (like the class's own does) and every
+    // named leader is on THIS studio's roster. The aggregate checks the shape (order, minutes, sum, part 0 = the class); it cannot see the taxonomy or the roster.
+    // A roster entry belongs to one studio, so a class with no studio names no leader; a handler built with no roster fails closed rather than skipping the rule.
+    private async Task<IReadOnlyList<SlotPart>?> ResolvePartsAsync(CreateScheduleSlotCommand command, CancellationToken cancellationToken)
+    {
+        if (command.Parts is not { } given)
+            return null;
+
+        var parts = new List<SlotPart>(given.Count);
+        for (var i = 0; i < given.Count; i++)
+        {
+            var part = given[i];
+
+            if (!string.IsNullOrWhiteSpace(part.Discipline) && !_taxonomy.TryGetElement(part.Discipline, out _))
+                throw new InvalidOperationException("schedule.discipline_unknown");
+
+            if (part.LeaderId is { } leader)
+            {
+                if (command.TenantId is not { } tenantId)
+                    throw new InvalidOperationException("schedule.part_leader_requires_studio");
+
+                if (_roster is null || await _roster.FindAsync(leader, tenantId, cancellationToken).ConfigureAwait(false) is null)
+                    throw new InvalidOperationException("schedule.part_leader_not_on_roster");
+            }
+
+            parts.Add(new SlotPart(i, part.Discipline, part.LeaderId, part.Minutes));
+        }
+
+        return parts;
     }
 
     // DEC-094 rule 2 (#4626) — see HostLeaseOwnership for the shared rule; CreateSlotSeriesCommand
