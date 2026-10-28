@@ -1395,9 +1395,6 @@
   <data name="Settings.Row.ContentHub" xml:space="preserve">
     <value>Контент-хаб</value>
   </data>
-  <data name="Settings.Row.Appearance" xml:space="preserve">
-    <value>Вигляд</value>
-  </data>
   <data name="AppearanceSettings.Theme" xml:space="preserve">
     <value>Тема</value>
   </data>

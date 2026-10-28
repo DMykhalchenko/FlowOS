@@ -111,9 +111,6 @@ else
         case SettingsTree.Notifications:
             <NotificationsSettingsBody Scope="NotificationsScope.Account" />
             break;
-        case SettingsTree.Appearance:
-            <AppearanceSettingsBody />
-            break;
 
         case SettingsTree.Disciplines:
             <StudentDisciplinesSettingsBody GateActive="@(_gateKind == GateKind.Disciplines)" />
@@ -387,6 +384,12 @@ else
         if (string.Equals(RequestedActive, SettingsDeepLinks.RetiredTrustId, StringComparison.OrdinalIgnoreCase))
         {
             Nav.NavigateTo(SettingsDeepLinks.TrustCellRoute, replace: true);
+            return;
+        }
+
+        if (string.Equals(RequestedActive, SettingsDeepLinks.RetiredAppearanceId, StringComparison.OrdinalIgnoreCase))
+        {
+            Nav.NavigateTo(SettingsDeepLinks.AccountRoute, replace: true);
             return;
         }
 

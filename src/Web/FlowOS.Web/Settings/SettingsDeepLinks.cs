@@ -28,6 +28,11 @@ public static class SettingsDeepLinks
     // all land here, permanently.
     public const string MembershipPlansRoute = Route + "?active=" + SettingsTree.MembershipPlans;
 
+    // «Вигляд» (theme, language, the calendar text switch) is no longer a settings category (#7318, D13-N7, DEC-203): it lives on «Профіль» — the account screen. The old `?active=appearance`
+    // of every legacy route, and `/settings?active=appearance`, land there, permanently.
+    public const string RetiredAppearanceId = "appearance";
+    public const string AccountRoute = "/me/account";
+
     // «Практика» is no longer a settings category either (#6946): the practice qualities are a derived figure that
     // feeds the aura, not something you change. `?active=practice` has no entry on purpose — it resolves to null,
     // so the old link opens `/settings` on its first visible category instead of 404ing.
@@ -47,7 +52,6 @@ public static class SettingsDeepLinks
         ["followers"] = SettingsTree.StudentPeople,
         ["teacherChannel"] = SettingsTree.StudentPeople,
         ["notifications"] = SettingsTree.Notifications,
-        ["appearance"] = SettingsTree.Appearance,
         ["privacy"] = SettingsTree.Privacy,
     };
 
@@ -64,7 +68,6 @@ public static class SettingsDeepLinks
         ["subscription"] = SettingsTree.TeacherSubscription,
         ["publicFeed"] = SettingsTree.PublicFeed,
         ["notifications"] = SettingsTree.Notifications,
-        ["appearance"] = SettingsTree.Appearance,
         ["privacy"] = SettingsTree.Privacy,
     };
 
@@ -72,7 +75,6 @@ public static class SettingsDeepLinks
     {
         ["security"] = SettingsTree.Security,
         ["personalInfo"] = SettingsTree.Profile,
-        ["appearance"] = SettingsTree.Appearance,
         ["privacy"] = SettingsTree.Privacy,
         ["studio"] = SettingsTree.SpaceProfile,
         ["spaces"] = SettingsTree.Rooms,
@@ -113,6 +115,9 @@ public static class SettingsDeepLinks
 
         if (route == LegacyRoute.Practitioner && string.Equals(legacy, RetiredTrustId, StringComparison.OrdinalIgnoreCase))
             return TrustCellRoute;
+
+        if (string.Equals(legacy, RetiredAppearanceId, StringComparison.OrdinalIgnoreCase))
+            return AccountRoute;
 
         var target = Translate(route, legacy);
         var rebuilt = new List<KeyValuePair<string, string?>>();
