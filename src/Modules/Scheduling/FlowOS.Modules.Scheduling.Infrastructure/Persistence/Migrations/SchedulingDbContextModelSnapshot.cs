@@ -754,6 +754,40 @@ namespace FlowOS.Modules.Scheduling.Infrastructure.Persistence.Migrations
 
                     b.ToTable("studio_instructors", "scheduling");
                 });
+
+            modelBuilder.Entity("FlowOS.Modules.Scheduling.Infrastructure.Persistence.SlotLeaderWindow", b =>
+                {
+                    b.Property<Guid>("SlotId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("slot_id");
+
+                    b.Property<int>("PartOrder")
+                        .HasColumnType("integer")
+                        .HasColumnName("part_order");
+
+                    b.Property<DateTimeOffset>("EndUtc")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("end_utc");
+
+                    b.Property<Guid>("InstructorId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("instructor_id");
+
+                    b.Property<DateTimeOffset>("StartUtc")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("start_utc");
+
+                    b.Property<Guid>("TenantId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("tenant_id");
+
+                    b.HasKey("SlotId", "PartOrder");
+
+                    b.HasIndex("TenantId", "InstructorId")
+                        .HasDatabaseName("ix_slot_leader_windows_tenant_instructor");
+
+                    b.ToTable("slot_leader_windows", "scheduling");
+                });
 #pragma warning restore 612, 618
         }
     }

@@ -87,11 +87,11 @@ else
                      BookTitle="@(NextSession is null ? null : Localizer["PractitionerPublic.HeroBook"].Value)"
                      BookHref="@NextSession?.BookingHref"
                      BookWhen="@HeroBookWhen"
-                     ShowFavorite="_canFollow"
+                     ShowFavorite="@(_canFollow || _guestCanFollow)"
                      FavoriteLabel="@(_isFollowing ? Localizer["PractitionerPublic.HeroFavorited"] : Localizer["PractitionerPublic.HeroFavorite"])"
                      Favorited="_isFollowing"
                      FavoriteBusy="_followBusy"
-                     OnFavorite="ToggleFollowAsync"
+                     OnFavorite="FavoriteAsync"
                      Notice="@_followError">
         @switch (SelectedTab)
         {
@@ -135,6 +135,18 @@ else
         }
     </PublicDeskFrame>
     
+    @* #7319 3a-2 (board PublicLoginFollow, D52-S10, D19-R4): a guest's «В обране» opens the sheet of ways to sign in,
+       titled by the action; the person is a card under the title, not a declined name in it (D52-E5). Every way comes
+       back to `?follow=1`, which finishes the follow once the visitor is signed in. *@
+    @if (_signInOpen)
+    {
+        <SignInWaysSheet Title="@Localizer["PractitionerPublic.FollowSheetTitle"]"
+                         PersonName="@Profile.DisplayName"
+                         PersonPhotoSrc="@(_avatarRef is null ? null : $"/media/{_avatarRef}")"
+                         ReturnUrl="@FollowReturnPath"
+                         OnClose="@(() => _signInOpen = false)" />
+    }
+
     <div class="pub-shell" data-track-event="@(_interactive ? "view_storefront" : null)">
 
         @* #8387 (D13-P1…P5, board PublicProfile) — the first screen is PublicHero: the practitioner's chosen main
@@ -160,11 +172,11 @@ else
                     BookHref="@NextSession?.BookingHref"
                     BookTitle="@Localizer["PractitionerPublic.HeroBook"]"
                     BookWhen="@HeroBookWhen"
-                    ShowFavorite="_canFollow"
+                    ShowFavorite="@(_canFollow || _guestCanFollow)"
                     FavoriteLabel="@(_isFollowing ? Localizer["PractitionerPublic.HeroFavorited"] : Localizer["PractitionerPublic.HeroFavorite"])"
                     Favorited="_isFollowing"
                     FavoriteBusy="_followBusy"
-                    OnFavorite="ToggleFollowAsync"
+                    OnFavorite="FavoriteAsync"
                     Notice="@_followError"
                     BrandPrefix="@Localizer["PractitionerPublic.OnFlowOS"]" />
 
@@ -376,12 +388,16 @@ else
     // Follow (#2189): shown only to an authenticated viewer who is not the profile owner.
     private PlatformActorId? _viewerId;
     private bool _canFollow;
+    private bool _guestCanFollow;
+    private bool _signInOpen;
+    private bool _followResumed;
     private bool _isFollowing;
     private bool _followBusy;
     private string? _followError;
 
     // Share (#2450): native share where the platform offers it, clipboard copy as the fallback.
     private IJSObjectReference? _shareModule;
+    private IJSObjectReference? _intentModule;
     private bool _justCopied;
 
     // #5661 — see StudioClassesPage._interactive: the view_storefront marker renders only once the
@@ -440,24 +456,52 @@ else
         await ResolveFollowStateAsync();
     }
 
-    protected override void OnAfterRender(bool firstRender)
+    protected override async Task OnAfterRenderAsync(bool firstRender)
     {
         if (firstRender)
         {
             _interactive = true;
             StateHasChanged();
         }
+
+        // D19-R4 — an action that needs an account leads into sign-in and finishes after it: the visitor comes back
+        // here with `follow=1`, now signed in, and the teacher is already in «Обраному». Only on the interactive pass
+        // (the prerender must not act), once, and the marker is dropped so a reload does not repeat it.
+        //
+        // A link alone never follows anyone: the marker is only the address the way back leads to. The follow needs the
+        // sign of the tap that opened the sheet — a short-lived mark left in this browser (follow-intent.js), read once —
+        // or an address in a mail would make every signed-in visitor a follower (QA, review of #8911). A guest who
+        // arrives with the marker has not signed in yet, so his mark is left for the return that follows.
+        //
+        // NOT on the first render only: the profile and the viewer are resolved in OnParametersSetAsync, and the first
+        // render can come before they are — `_canFollow` is false then, and a once-only look would never act (seen live:
+        // the marker stayed in the address and nothing was followed). It looks after every render until it has acted.
+        if (_followResumed || !_interactive || !_canFollow || !string.Equals(Follow, "1", StringComparison.Ordinal))
+            return;
+
+        _followResumed = true;
+        var tapped = await (await FollowIntentAsync()).InvokeAsync<bool>("take", Slug);
+        if (tapped && !_isFollowing)
+            await ToggleFollowAsync();
+
+        Nav.NavigateTo($"/p/{Uri.EscapeDataString(Slug)}", replace: true);
     }
 
     private async Task ResolveFollowStateAsync()
     {
         _canFollow = false;
+        _guestCanFollow = false;
         _viewerId = null;
         if (Profile is null || AuthState is null) return;
 
         var auth = await AuthState;
         var claim = auth.User.FindFirst(FlowClaimTypes.PlatformActorId)?.Value;
-        if (claim is null || !Guid.TryParse(claim, out var guid)) return;
+        if (claim is null || !Guid.TryParse(claim, out var guid))
+        {
+            // The button is drawn for everyone on the board, a guest included; its tap opens the sign-in sheet.
+            _guestCanFollow = auth.User.Identity?.IsAuthenticated != true;
+            return;
+        }
 
         var viewer = new PlatformActorId(guid);
         // No self-follow: the owner viewing their own public page gets no Follow control.
@@ -476,6 +520,23 @@ else
     // catch it and return a result — so this surface is where it has to be caught. On a refusal the follow
     // simply did not happen: `_isFollowing` keeps its old value (it is only advanced after the call returns),
     // the button snaps back to what it was, and the page says so instead of dying.
+    private async Task<IJSObjectReference> FollowIntentAsync() =>
+        _intentModule ??= await JS.InvokeAsync<IJSObjectReference>("import", $"./js/follow-intent.js?v={FlowOS.Web.AssetVersion.Current}");
+
+    private string FollowReturnPath => $"/p/{Uri.EscapeDataString(Slug)}?follow=1";
+
+    private async Task FavoriteAsync()
+    {
+        if (_guestCanFollow)
+        {
+            await (await FollowIntentAsync()).InvokeVoidAsync("mark", Slug);
+            _signInOpen = true;
+            return;
+        }
+
+        await ToggleFollowAsync();
+    }
+
     private async Task ToggleFollowAsync()
     {
         if (_followBusy || _viewerId is null || Profile is null) return;
@@ -517,8 +578,11 @@ else
 
     public async ValueTask DisposeAsync()
     {
-        if (_shareModule is null) return;
-        await JsInteropTeardown.DisposeQuietlyAsync(() => _shareModule.DisposeAsync());
+        if (_shareModule is not null)
+            await JsInteropTeardown.DisposeQuietlyAsync(() => _shareModule.DisposeAsync());
+
+        if (_intentModule is not null)
+            await JsInteropTeardown.DisposeQuietlyAsync(() => _intentModule.DisposeAsync());
     }
 
     private string? HeroPhotoSrc
@@ -609,6 +673,9 @@ else
     private const string GalleryTab = "gallery";
     private const string ContactTab = "contact";
     [SupplyParameterFromQuery(Name = "tab")] public string? Tab { get; set; }
+
+    // #7319 3a-2 — the address every sign-in way of the sheet returns to; `follow=1` is what finishes the follow afterwards.
+    [SupplyParameterFromQuery(Name = "follow")] public string? Follow { get; set; }
 
     // «Про мене» holds the practitioner's own words and where they teach; the pages they publish stand beside them.
     private bool HasAboutTab => Profile is not null && (!string.IsNullOrWhiteSpace(Profile.Bio) || _studios.Count > 0 || _pages.Count > 0);
