@@ -2140,6 +2140,12 @@ else if (payOptions.Length == 1)
                     keys.Add(new DockKey(Localizer["Detail.Edit"].Value, "edit", EventCallback.Factory.Create(this, OpenVenuelessEditAsync), Enabled: !_busy));
                 }
 
+                // #7347 / DEC-385 — a class moved after an alarm waits for its time: the owner's key is the choice of it (the same form, in its date-and-time mode).
+                if (_ownsVenuelessSlot && _model.Status == "MovedPending")
+                {
+                    keys.Add(new DockKey(Localizer["Moved.NewTime.Key"].Value, "swap", EventCallback.Factory.Create(this, OpenVenuelessNewTimeAsync), DockKeyKind.Primary, Enabled: !_busy));
+                }
+
                 // #8251 (EventTeacher) — «Скасувати» is the board's third key; «Дублювати» (#6608) went inside «Змінити» (EditOverviewClone), so the dock holds Open · Змінити · Скасувати at most.
                 if (_ownsVenuelessSlot && IsDraftClass)
                 {
@@ -2183,6 +2189,12 @@ else if (payOptions.Length == 1)
             if (_canEdit && _model.StartUtc > DateTimeOffset.UtcNow)
             {
                 keys.Add(new DockKey(Localizer["Detail.Edit"].Value, "edit", EventCallback.Factory.Create(this, OpenEditAsync), Enabled: !_busy));
+            }
+
+            // #7347 / DEC-385 — a class moved after an alarm waits for its time: the host's key is the choice of it (the same form, in its date-and-time mode).
+            if (_canEdit && _model.Status == "MovedPending")
+            {
+                keys.Add(new DockKey(Localizer["Moved.NewTime.Key"].Value, "swap", EventCallback.Factory.Create(this, OpenNewTimeAsync), DockKeyKind.Primary, Enabled: !_busy));
             }
 
             // #8251 (EventOwnerDraft) — a draft's dock is «Змінити · Відкрити запис»: nothing else is offered on a class nobody can book.
@@ -2560,6 +2572,20 @@ else if (payOptions.Length == 1)
     // its own sibling page (Part 2 of #6523), not /admin/schedule/{id}/edit — that route is tenant-scoped
     // top to bottom (CreateSlotPage's own _tenantId Forbidden gate) and has no branch for a tenant-less
     // SlotOwner.Practitioner.
+    private Task OpenVenuelessNewTimeAsync()
+    {
+        if (_busy) return Task.CompletedTask;
+        Nav.NavigateTo($"/practitioner/events/{SlotId}/edit?newTime=1");
+        return Task.CompletedTask;
+    }
+
+    private Task OpenNewTimeAsync()
+    {
+        if (_busy) return Task.CompletedTask;
+        Nav.NavigateTo($"/admin/schedule/{SlotId}/edit?newTime=1");
+        return Task.CompletedTask;
+    }
+
     private Task OpenVenuelessEditAsync()
     {
         if (_busy) return Task.CompletedTask;

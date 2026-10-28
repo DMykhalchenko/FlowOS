@@ -17,20 +17,26 @@
             @foreach (var day in EventWizardModel.WeekOf(Today))
             {
                 var d = day;
-                var on = Model.Date == d;
+                var on = !NoSelection && Model.Date == d;
                 <button type="button" role="radio" class="wzw-day @(on ? "wzw-day--on" : "")" aria-checked="@(on ? "true" : "false")"
                         disabled="@(d < Today)" @onclick="() => PickDayAsync(d)">@DayLabel(d)</button>
             }
-            <button type="button" role="radio" class="wzw-day wzw-day--other @(OtherSelected ? "wzw-day--on" : "")" aria-checked="@(OtherSelected ? "true" : "false")"
+            <button type="button" role="radio" class="wzw-day wzw-day--other @(OtherSelected && !NoSelection ? "wzw-day--on" : "")" aria-checked="@(OtherSelected && !NoSelection ? "true" : "false")"
                     @onclick="ToggleOther">@Shared["Wizard.When.OtherDate"]</button>
         </div>
-        @if (_otherOpen || OtherSelected)
+        @if (_otherOpen || (OtherSelected && !NoSelection))
         {
             @* A native date input: on a phone the OS picker is the right control (touch rule), and it works without a bespoke grid. *@
             <input type="date" class="wzw-date" aria-label="@Shared["Wizard.When.OtherDate"]" min="@Today.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture)"
                    value="@Model.Date.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture)" @onchange="OnOtherDateChanged" />
         }
     </div>
+
+    @* #7347 (boards EditWhenMoved, EditWhenMovedBusy) — the class was moved after an alarm: the date row carries the host's hint — a week on when the hall is free, or that it is not. *@
+    @if (!string.IsNullOrEmpty(Hint))
+    {
+        <p class="wzw-hint @(HintBusy ? "wzw-hint--busy" : "")" role="status">@Hint</p>
+    }
 
     <FlowTimeField Label="@Shared["Wizard.When.Start"].Value" Value="@Model.Start.ToString("HH:mm", CultureInfo.InvariantCulture)"
                    ValueChanged="OnStartChanged" MinuteStep="5" />
@@ -44,11 +50,15 @@
             <span class="wzw-label">@Shared["Wizard.When.Duration"]</span>
             <span class="wzw-range">@Range</span>
         </div>
-        <FlowSegmented Items="_durationLabels" AriaLabel="@Shared["Wizard.When.Duration"].Value" ActiveIndex="DurationIndex" ActiveIndexChanged="OnDurationChanged" />
+        @* A moved class keeps its length (the domain refuses another): the range is the whole row. *@
+        @if (!NewTimeOnly)
+        {
+            <FlowSegmented Items="_durationLabels" AriaLabel="@Shared["Wizard.When.Duration"].Value" ActiveIndex="DurationIndex" ActiveIndexChanged="OnDurationChanged" />
+        }
     </div>
 
     @* A request to a studio is ONE class in one window — the studio confirms a class, not a series (D21-O3) — so no repeat is offered for it. *@
-    @if (!Model.IsRequest)
+    @if (!Model.IsRequest && !NewTimeOnly)
     {
         <div class="wzw-group">
             <div class="wzw-head"><span class="wzw-label">@Shared["Wizard.When.Repeat"]</span></div>
@@ -98,6 +108,15 @@
     [Parameter] public IReadOnlyCollection<WhenError> Errors { get; set; } = [];
 
     [Parameter] public EventCallback OnChanged { get; set; }
+
+    // #7347 — the form that chooses the new time of a moved class: no length chips and no repeat; `NoSelection` draws no chosen date (the hall is busy a week on); `Hint` is the line under the date row.
+    [Parameter] public bool NewTimeOnly { get; set; }
+
+    [Parameter] public bool NoSelection { get; set; }
+
+    [Parameter] public string? Hint { get; set; }
+
+    [Parameter] public bool HintBusy { get; set; }
 
     private bool _otherOpen;
     private string[] _durationLabels = [];

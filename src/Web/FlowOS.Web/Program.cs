@@ -388,6 +388,7 @@ builder.Services.AddScoped<IClientCardFactsClient, ClientCardFactsClient>();
 builder.Services.AddScoped<IClientMembershipsClient, ClientMembershipsClient>();
 builder.Services.AddScoped<IClientAwaitingPaymentClient, ClientAwaitingPaymentClient>();
 builder.Services.AddScoped<IScheduleAdminClient, ScheduleAdminClient>();
+builder.Services.AddScoped<FlowOS.Web.Scheduling.IMovedClassClient, FlowOS.Web.Scheduling.MovedClassClient>();
 builder.Services.AddScoped<ISlotPlaceClient, SlotPlaceClient>();
 builder.Services.AddScoped<IStudioInstructorClient, StudioInstructorClient>();
 builder.Services.AddScoped<IPublicScheduleClient, PublicScheduleClient>();

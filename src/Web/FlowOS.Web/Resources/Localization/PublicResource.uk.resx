@@ -1848,6 +1848,9 @@
   <data name="SlotStatus.MovedPending" xml:space="preserve">
     <value>перенесено</value>
   </data>
+  <data name="Moved.NewTime.Key" xml:space="preserve">
+    <value>Обрати новий час</value>
+  </data>
   <data name="Slot.Pause" xml:space="preserve">
     <value>Пауза</value>
   </data>

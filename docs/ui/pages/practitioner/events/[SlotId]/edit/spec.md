@@ -156,3 +156,13 @@ The persisted fields follow the shared order (canon `component-canon.md` §4a-ev
 ## «Дублювати заняття» (#8251)
 
 Board `EditOverviewClone`: the way to a copy lives inside «Змінити» — a row at the foot of the form, «Дублювати заняття / нове з тими ж налаштуваннями» (`EventDuplicateRow`), going to `/practitioner/events/new?from=<SlotId>` without saving this edit. It replaces the dock key on `EventDetail` (kept there only for a class that has begun).
+
+## «Обрати новий час» — the date-and-time mode of the edit form (#7347, DEC-385)
+
+A class moved after an alarm waits for its host to choose the new time (`ScheduleSlotStatus.MovedPending`). By the owner's ruling of 2026-10-28 there is **no second surface for it: this form, in a date-and-time mode** — `?newTime=1` on this route, opened by the key «Обрати новий час» of the class sheet, of `EventDetail` and of the «Потребує дії» item. Boards: `EditWhenMoved` (the hall is free), `EditWhenMovedBusy` (it is not).
+
+- It is the step «Коли» and nothing else (`MovedClassNewTimeForm` over `EventWizardWhenStep` in its `NewTimeOnly` mode): the date strip, the start, and the length as a read-only row — a moved class keeps its length (`schedule.moved_class_length_changed`) — and **no repeat**.
+- The date opens filled **a week on, the same time** (`SuggestNewTimeQuery`: the time the class had plus 7 days, stepped on a week at a time until it is ahead) with the line «Через тиждень, той самий час: зал вільний.» when its hall and instructor are free then; when they are not, **no date is chosen** and the line says «Зал зайнятий через тиждень. Оберіть іншу дату.»
+- The dock is «Назад · Обрати». «Обрати» is disabled until there is a date, in the disabled look of D41 (dashed, no `opacity`) with its reason in words one line above the dock: «Оберіть дату».
+- Saving calls `ChooseNewTime`, which holds the new time to the same hall and instructor check as any edit of a class's time; the class returns to booking at that time, the calendar is told (`ScheduleUpdated`), the booked are told (`booking.class_new_time`) and the host's item closes.
+- A class with no studio opens the same form on the practitioner's route (`/practitioner/events/{SlotId}/edit?newTime=1`), addressed by the owning actor, with no tenant.

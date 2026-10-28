@@ -800,4 +800,22 @@ public sealed class SlotDetailTests : FlowOSTestContext
 
         Assert.Empty(cut.FindAll(".sld-moved"));
     }
+
+    // #7347 / DEC-385 — a moved class has no time to resume or to edit: its primary key is the choice of the new time (the existing form, in a date-and-time mode), and it may still be cancelled.
+    [Fact]
+    public void AMovedPendingClass_OffersTheChoiceOfTheNewTime_NotResumeNorEdit()
+    {
+        UseRecordingClient();
+        var cut = RenderSlot(Slot("MovedPending", includeInPublicFeed: true));
+
+        var dock = Services.GetRequiredService<ShellDockState>();
+        cut.WaitForAssertion(() =>
+        {
+            var labels = dock.AllKeys().Select(k => k.Label).ToList();
+            Assert.Contains("Choose a new time", labels);
+            Assert.Contains("Cancel class", labels);
+            Assert.DoesNotContain("Edit", labels);
+            Assert.DoesNotContain("Resume", labels);
+        });
+    }
 }

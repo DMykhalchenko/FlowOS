@@ -435,6 +435,14 @@ else
             if (NotYetStarted)
                 keys.Add(CancelOpenerKey());
         }
+        else if (IsMovedPending)
+        {
+            // #7347 / DEC-385 (boards SlotMovedPending, DeskSlotMovedPending) — a moved class has no time to resume or edit: its one key is the choice of the new time, the existing form
+            // «Змінити» in a date-and-time mode. The class may still be cancelled, as before.
+            keys.Add(new DockKey(Localizer["Moved.NewTime.Key"].Value, "swap", EventCallback.Factory.Create(this, OpenNewTime), DockKeyKind.Primary, Enabled: !_busy));
+            if (!IsCancelled)
+                keys.Add(CancelOpenerKey());
+        }
         else if (IsPaused)
         {
             if (!Ended)
@@ -477,6 +485,14 @@ else
             OnClose: () => { }, CloseLabel: string.Empty, Keys: keys));
 
     // #3353 — the same plain navigation EventDetail's «Змінити» makes: the edit wizard leaves the sheet entirely (D13-W4).
+    // #7347 — the same form «Змінити», in the date-and-time mode that chooses the new time of a moved class.
+    private Task OpenNewTime()
+    {
+        if (!_busy)
+            Nav.NavigateTo($"/admin/schedule/{Slot.Id}/edit?newTime=1");
+        return Task.CompletedTask;
+    }
+
     private Task OpenEdit()
     {
         if (!_busy)
