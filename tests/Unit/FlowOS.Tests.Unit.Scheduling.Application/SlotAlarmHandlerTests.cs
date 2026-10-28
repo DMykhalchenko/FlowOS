@@ -64,7 +64,7 @@ public sealed class SlotAlarmHandlerTests
     private static async Task<(FakeScheduleSlotRepository Repo, ScheduleSlot Slot)> OpenStudioLessClassAsync()
     {
         var repo = new FakeScheduleSlotRepository();
-        var slot = ScheduleSlot.Create(null, "Практика", new TimeRange(Now.AddHours(1), Now.AddHours(2)), 8, "Hatha", null, ownedBy: SlotOwner.Practitioner(PlatformActorId.New()));
+        var slot = ScheduleSlot.Create(null, "Практика", new TimeRange(Now.AddHours(1), Now.AddHours(2)), 8, "Hatha", null, location: "Park", ownedBy: SlotOwner.Practitioner(PlatformActorId.New()));
         slot.OpenBooking();
         await repo.AddAsync(slot, CancellationToken.None);
         return (repo, slot);

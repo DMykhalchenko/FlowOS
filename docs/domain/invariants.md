@@ -558,6 +558,15 @@ This is a source of truth for:
 - Error Code: `schedule.slot_not_in_alarm`, `schedule.slot_not_moved_pending`, `schedule.slot_invalid_time_range`, `schedule.new_time_in_past`, `schedule.moved_class_length_changed`
 - Notes: the threshold is the space's (`IShelterRuleQuery`: only «Пауза й укриття» has one; a space that set no rule of its own — a studio that declared no shelter, and a class with no studio — runs by the default, 45 minutes). `AlarmTransferSweeper` (Web) moves classes past it, behind `AlarmTransfer:Enabled` (default off: nothing raises an alarm until #7348). Layer 4 of 7 of #7347; the occurrence side is INV-ATT-005 (5/7), the host's surfaces (the «Потребує дії» item, the detail, choosing the time) are 6/7, and telling the booked on `ClassMovedPending` / the new time is 7/7.
 
+### INV-SCH-020 — an in-person class with no studio names its place
+- Context: Scheduling
+- Aggregate: ScheduleSlot
+- Rule: #8950 / DEC-385 item 8 — creating an in-person class (`ClassFormat.InPerson`) with no `TenantId` is refused unless it carries a non-blank address (`Location`) or a point on the map (`GeoLocation`). A draft is born without a place and `OpenBooking` refuses it the same way: only a draft is checked there (`CreationPending`), since a class created whole passed the check when it was made. Not covered: an online class (INV-SCH-010 — the link is the venue), a hybrid class (its own rule, INV-SCH-008), a class that has a studio (the studio is the venue), a draft taken into a studio's hall (`PlaceInLeasedHall` sets the tenant), and `CreateHistoricalFixture` (seed data that predates the rule).
+- Events: none (the class is not created).
+- Severity: Medium
+- Error Code: `schedule.place_required`
+- Notes: layer 1 of 4 of #8950. The paths that create a class are listed in `ScheduleSlotCreationSitesGuardTests` (Architecture): a new call of a `ScheduleSlot` factory fails it until the list says how the new path meets this rule. A draft with no place can be opened only after the place of an existing class can be set (`SetSlotPlaceCommand`, layer 2/4) and the wizard's «Де» step takes it (layer 4/4); until then such a draft is refused on opening.
+
 ### INV-SCH-017 — a class is an ordered list of parts that add up to its time
 - Context: Scheduling
 - Aggregate: ScheduleSlot

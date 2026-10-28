@@ -49,16 +49,12 @@ public sealed class CreateSlotSeriesVenuelessLocationTests
         });
     }
 
-    // Today's behaviour is unchanged for a caller that passes no address.
+    // INV-SCH-020 (#8950) — an in-person series with no studio names its place, like a single class.
     [Fact]
-    public async Task WithNoAddress_TheOccurrencesCarryNone()
+    public async Task WithNoAddress_AndNoPoint_TheSeriesIsRefused()
     {
-        var slots = await CreateAsync(null, null);
+        var ex = await Assert.ThrowsAsync<InvalidOperationException>(() => CreateAsync(null, null));
 
-        Assert.All(slots, s =>
-        {
-            Assert.Null(s.Location);
-            Assert.Null(s.GeoLocation);
-        });
+        Assert.Equal("schedule.place_required", ex.Message);
     }
 }

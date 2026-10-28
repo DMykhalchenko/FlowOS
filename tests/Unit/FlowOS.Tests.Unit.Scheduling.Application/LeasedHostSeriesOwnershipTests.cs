@@ -99,7 +99,7 @@ public sealed class LeasedHostSeriesOwnershipTests
         var dtos = await handler.HandleAsync(
             new CreateSlotSeriesCommand(
                 TenantId: null, "Park Flow", Start, End, 10, RecurrenceFrequency.Weekly, "Hatha",
-                OccurrenceCount: 3, CreatedByActorId: Teacher),
+                OccurrenceCount: 3, CreatedByActorId: Teacher, Location: "Park"),
             CancellationToken.None);
 
         var slots = new List<ScheduleSlot>();

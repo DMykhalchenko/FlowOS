@@ -113,7 +113,7 @@ public sealed class OpenPractitionerDraftTests
     }
 
     [Fact]
-    public async Task AnInPersonVenuelessDraft_NeedsNoQuota_AndOpensForItsOwner()
+    public async Task AnInPersonVenuelessDraft_WithNoPlace_IsRefused_BeforeAnyQuotaIsAsked()
     {
         var repo = new FakeScheduleSlotRepository();
         var start = Monday;
@@ -122,9 +122,11 @@ public sealed class OpenPractitionerDraftTests
         await repo.AddAsync(draft, default);
         var quota = new FakeProEntitlementQuery(freeOnlineClassesPerWeek: 0);
 
-        await Handler(repo, quota).HandleAsync(new OpenSlotForBookingCommand(null, draft.Id, Teacher), default);
+        var ex = await Assert.ThrowsAsync<InvalidOperationException>(() =>
+            Handler(repo, quota).HandleAsync(new OpenSlotForBookingCommand(null, draft.Id, Teacher), default));
 
-        Assert.Equal(ScheduleSlotStatus.BookingOpen, draft.Status);
+        Assert.Equal("schedule.place_required", ex.Message);
+        Assert.Equal(ScheduleSlotStatus.Draft, draft.Status);
         Assert.Empty(quota.ActorsAsked);
     }
 }

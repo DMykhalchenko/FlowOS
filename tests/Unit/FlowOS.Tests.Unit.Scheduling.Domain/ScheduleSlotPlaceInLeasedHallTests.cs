@@ -82,8 +82,9 @@ public sealed class ScheduleSlotPlaceInLeasedHallTests
     public void AnOnlineDraft_AndAnOpenedClass_AreRefused()
     {
         var online = VenuelessDraft(ClassFormat.Online);
-        var opened = VenuelessDraft();
-        opened.OpenBooking(location: "Pop-up place");
+        var opened = ScheduleSlot.Create(
+            null, "Pop-up", new TimeRange(Start, Start.AddHours(1)), 8, "Hatha", null,
+            location: "Pop-up place", ownedBy: SlotOwner.Practitioner(Teacher));
 
         var onlineEx = Assert.Throws<InvalidOperationException>(() => online.PlaceInLeasedHall(TenantId.New(), HallId.New()));
         var openedEx = Assert.Throws<InvalidOperationException>(() => opened.PlaceInLeasedHall(TenantId.New(), HallId.New()));

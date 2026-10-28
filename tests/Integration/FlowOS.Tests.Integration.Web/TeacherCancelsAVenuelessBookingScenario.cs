@@ -29,7 +29,7 @@ public sealed class TeacherCancelsAVenuelessBookingScenario
     {
         var start = _world.Clock.Now.AddDays(3);
         return ScheduleSlot.Create(null, "Йога у парку", new TimeRange(start, start.AddHours(1)), capacity: 10,
-            discipline: "hatha-yoga", hallId: null, ownedBy: SlotOwner.Practitioner(owner));
+            discipline: "hatha-yoga", hallId: null, location: "Park", ownedBy: SlotOwner.Practitioner(owner));
     }
 
     private async Task<BookingAggregate> ABookingOnAsync(ScheduleSlot slot)
