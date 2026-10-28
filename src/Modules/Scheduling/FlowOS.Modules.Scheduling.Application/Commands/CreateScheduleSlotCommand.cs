@@ -190,6 +190,17 @@ public sealed class CreateScheduleSlotHandler
 
             owner ??= SlotOwner.Studio(onlineTenantId);
         }
+        else if (command.TenantId is { } placeTenantId && command.HallId is null && NamesAddress(command))
+        {
+            // DEC-229 item 4 — a studio's class at an address, with no hall: no space is resolved, so no hall double-booking or
+            // rental closure applies (both are hall-scoped). Only a named instructor can still double-book.
+            if (command.InstructorId is not null && parts is null)
+                await SlotAvailabilityGuard.EnsureAvailableAsync(
+                    _repository, placeTenantId, command.StartUtc, command.EndUtc, hallId: null, command.InstructorId,
+                    excludeSlotId: null, cancellationToken).ConfigureAwait(false);
+
+            owner ??= SlotOwner.Studio(placeTenantId);
+        }
         else if (command.TenantId is { } tenantId)
         {
             hall = await ResolveSpaceAsync(tenantId, command.HallId, cancellationToken).ConfigureAwait(false);
@@ -270,6 +281,9 @@ public sealed class CreateScheduleSlotHandler
     private Task<SlotOwner?> ResolveOwnerAsync(
         CreateScheduleSlotCommand command, TenantId tenantId, HallId hallId, CancellationToken cancellationToken)
         => HostLeaseOwnership.ResolveAsync(_grants, tenantId, hallId, command.CreatedByActorId, cancellationToken);
+
+    private static bool NamesAddress(CreateScheduleSlotCommand command) =>
+        command.GeoLocation is not null || !string.IsNullOrWhiteSpace(command.Location);
 
     // The named space, or the studio's own. A studio always has at least one (created with it, #2534) —
     // if it somehow has none, say so plainly rather than silently creating a class that happens nowhere.

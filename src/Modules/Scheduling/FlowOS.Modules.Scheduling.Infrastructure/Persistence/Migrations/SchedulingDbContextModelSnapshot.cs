@@ -373,6 +373,10 @@ namespace FlowOS.Modules.Scheduling.Infrastructure.Persistence.Migrations
                         .HasColumnType("uuid")
                         .HasColumnName("id");
 
+                    b.Property<DateTimeOffset?>("AlarmSinceUtc")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("alarm_since_utc");
+
                     b.Property<bool>("ByInvitation")
                         .ValueGeneratedOnAdd()
                         .HasColumnType("boolean")
