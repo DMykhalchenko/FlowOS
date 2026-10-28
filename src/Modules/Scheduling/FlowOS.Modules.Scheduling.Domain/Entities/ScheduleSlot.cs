@@ -147,7 +147,8 @@ public sealed class ScheduleSlot : IHasDomainEvents, INullableTenantOwned
     // and never overwritten by a later move: «Перенесено на …» strikes through the time people had, not the previous hop.
     // Null on a slot that was never moved, and on a Draft, whose edits tell nobody anything.
     public DateTimeOffset? OriginalStart { get; private set; }
-    // #7309 — when a Paused class is promised to go on; null in every other status. A promise shown to people, not a timer.
+    // #7309 — when a Paused class is promised to go on; null unless the class is Paused or is in an Alarm that began over a pause (#7347: the
+    // promise is kept through the alarm, and its being set is how EndAlarm knows to give the pause back). A promise shown to people, not a timer.
     public DateTimeOffset? ResumeAtUtc { get; private set; }
     // #7347 — when the current alarm began; null in every other status. Kept so a threshold can be measured from it.
     public DateTimeOffset? AlarmSinceUtc { get; private set; }
@@ -1529,9 +1530,10 @@ public sealed class ScheduleSlot : IHasDomainEvents, INullableTenantOwned
         AddDomainEvent(new ClassResumed(TenantId, Id, nowUtc));
     }
 
-    // #7347 / DEC-229 item 5 — an alarm holds a class that is open for booking and not yet over. It changes neither the bookings,
-    // the payment nor the hall, and the class stays listed; like Paused it is not bookable. A second signal for the same alarm is
-    // not an error (a source may repeat itself, an outbox may redeliver), so a class already in Alarm is left as it is.
+    // #7347 / DEC-229 item 5 — an alarm holds a class that is open for booking or paused, and not yet over. It changes neither the bookings,
+    // the payment nor the hall, and the class stays listed; like Paused it is not bookable. An alarm overrides a pause (owner 2026-10-28): the
+    // pause's resume time is kept, so EndAlarm gives the pause back. A second signal for the same alarm is not an error (a source may repeat
+    // itself, an outbox may redeliver), so a class already in Alarm is left as it is.
     public void EnterAlarm(DateTimeOffset nowUtc)
     {
         EnsureNotCancelled();
@@ -1539,7 +1541,7 @@ public sealed class ScheduleSlot : IHasDomainEvents, INullableTenantOwned
         if (Status == ScheduleSlotStatus.Alarm)
             return;
 
-        if (Status != ScheduleSlotStatus.BookingOpen)
+        if (Status is not (ScheduleSlotStatus.BookingOpen or ScheduleSlotStatus.Paused))
             throw new InvalidOperationException("schedule.slot_not_open_for_alarm");
 
         if (TimeRange is { } range && nowUtc >= range.EndUtc)
@@ -1556,7 +1558,7 @@ public sealed class ScheduleSlot : IHasDomainEvents, INullableTenantOwned
         if (Status != ScheduleSlotStatus.Alarm || AlarmSinceUtc is not { } since)
             throw new InvalidOperationException("schedule.slot_not_in_alarm");
 
-        Status = ScheduleSlotStatus.BookingOpen;
+        Status = ResumeAtUtc is null ? ScheduleSlotStatus.BookingOpen : ScheduleSlotStatus.Paused;
         AlarmSinceUtc = null;
         Touch(nowUtc);
         AddDomainEvent(new ClassAlarmEnded(TenantId, Id, nowUtc, since));

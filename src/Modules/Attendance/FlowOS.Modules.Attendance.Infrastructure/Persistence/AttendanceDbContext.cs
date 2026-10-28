@@ -83,6 +83,9 @@ public sealed class AttendanceDbContext : DbContext
             // over" that history holds. It is an approximation, and it only ever applies to rows written
             // before this column existed.
             b.Property(o => o.ExpectedEndAt).HasColumnName("expected_end_at");
+            b.Property(o => o.AlarmHeldSinceUtc).HasColumnName("alarm_held_since_utc");
+            b.Property(o => o.AlarmHeldTotal).HasColumnName("alarm_held_total").HasDefaultValue(TimeSpan.Zero);
+            b.Property(o => o.AlarmLastReleasedAtUtc).HasColumnName("alarm_last_released_at_utc");
             // DEC-147 (#6362) — who conducts the class. Null for rows written before it existed and for a class
             // with no teacher with a platform account: both mean "the host conducts", which is what every
             // existing row did. Same "Kind:Guid" string encoding as ParticipantPart.Subject, for the reason

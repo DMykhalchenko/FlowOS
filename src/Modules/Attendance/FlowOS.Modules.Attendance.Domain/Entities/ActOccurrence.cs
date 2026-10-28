@@ -77,6 +77,17 @@ public sealed class ActOccurrence : INullableTenantOwned, IHasDomainEvents
     // is a different fact from when the class finished.
     public DateTimeOffset ExpectedEndAt { get; private set; }
 
+    // #7347 / DEC-229 item 6 — an alarm holds the class, and the time it holds it is not time the host failed to close it. While held, no timeout
+    // counts (AlarmHeldSinceUtc is set); once released, the held time is added here and the grace is measured from ExpectedEndAt PLUS it
+    // (owner 2026-10-28: the alarm does not eat the closing time). Only the part after ExpectedEndAt counts: the host's closing window opens when the
+    // class ends, so an alarm inside the class took none of it. Plain values, never a Scheduling type, so Attendance still holds no dependency on it.
+    public DateTimeOffset? AlarmHeldSinceUtc { get; private set; }
+    public TimeSpan AlarmHeldTotal { get; private set; }
+
+    // When the latest alarm ended, kept even when nothing was held. Outbox delivery is at-least-once and a failed handler retries on its own, so an
+    // «ended» can be handled before its «entered»; a late hold that is not newer than this is that very alarm, already over, and must not stick.
+    public DateTimeOffset? AlarmLastReleasedAtUtc { get; private set; }
+
     // DEC-147 (#6362) — who conducts this class: the class's teacher as it stood when the occurrence opened.
     // An occurrence opens only once the class has begun (the clock sweep and the conduct key both fire from
     // StartUtc), so the value fixed here IS the teacher at the start, and it does not follow a later change
@@ -193,6 +204,35 @@ public sealed class ActOccurrence : INullableTenantOwned, IHasDomainEvents
 
         Status = OccurrenceStatus.Closing;
         _domainEvents.Add(new OccurrenceClosing(Id, SlotId, TenantIdOrNull, now));
+    }
+
+    // #7347 — only a class still being run can be held: a sealed or abandoned record is closed. A second hold is a no-op (a redelivery), and so is
+    // one for an alarm that has already ended (see AlarmLastReleasedAtUtc).
+    public void HoldForAlarm(DateTimeOffset sinceUtc)
+    {
+        if (Status is not (OccurrenceStatus.Open or OccurrenceStatus.Closing) || AlarmHeldSinceUtc is not null)
+            return;
+
+        if (AlarmLastReleasedAtUtc is { } released && sinceUtc <= released)
+            return;
+
+        AlarmHeldSinceUtc = sinceUtc;
+    }
+
+    // A release with nothing held adds no time, which is what makes a redelivery safe: the held time is added once, on the release that finds the hold.
+    public void ReleaseFromAlarm(DateTimeOffset endedUtc)
+    {
+        if (AlarmLastReleasedAtUtc is not { } last || endedUtc > last)
+            AlarmLastReleasedAtUtc = endedUtc;
+
+        if (AlarmHeldSinceUtc is not { } since)
+            return;
+
+        var counted = endedUtc - (since > ExpectedEndAt ? since : ExpectedEndAt);
+        if (counted > TimeSpan.Zero)
+            AlarmHeldTotal += counted;
+
+        AlarmHeldSinceUtc = null;
     }
 
     // The class did not happen. NOT the same as sealing with nobody present, which asserts the room was
