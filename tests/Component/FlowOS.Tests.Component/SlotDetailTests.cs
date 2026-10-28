@@ -776,4 +776,28 @@ public sealed class SlotDetailTests : FlowOSTestContext
         public Task<ScheduleImportResult> ParseImportAsync(TenantId tenantId, string rawInput, CancellationToken ct) => throw new NotSupportedException();
         public Task<IReadOnlyList<ScheduleImportConfirmRowResult>> ConfirmImportAsync(IReadOnlyList<ScheduleImportConfirmRow> rows, CancellationToken ct) => throw new NotSupportedException();
     }
+
+    // #7347 (boards SlotMovedPending, DeskSlotMovedPending; DEC-385) — a class moved after an alarm shows the banner and its hint; every other state shows none.
+    [Fact]
+    public void AMovedPendingClass_ShowsTheBannerAndTheHint()
+    {
+        UseRecordingClient();
+        var cut = RenderSlot(Slot("MovedPending", includeInPublicFeed: true));
+
+        var banner = cut.Find(".sld-moved");
+        Assert.Contains("Moved · the time is to be agreed", banner.TextContent);
+        Assert.Contains("You can choose the new time", banner.TextContent);
+    }
+
+    [Theory]
+    [InlineData("BookingOpen")]
+    [InlineData("Paused")]
+    [InlineData("Cancelled")]
+    public void AnyOtherState_ShowsNoMovedBanner(string status)
+    {
+        UseRecordingClient();
+        var cut = RenderSlot(Slot(status, includeInPublicFeed: true));
+
+        Assert.Empty(cut.FindAll(".sld-moved"));
+    }
 }

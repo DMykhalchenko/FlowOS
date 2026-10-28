@@ -21,6 +21,7 @@ internal static class ClassRowStateText
         ClassRowStateKind.Missed => localizer["ClassRow.StateMissed"],
         ClassRowStateKind.AttendedCount => string.Format(localizer["ClassRow.StateAttendedCount"].Value, facts.StateFirst),
         ClassRowStateKind.Ended => localizer["ClassRow.StateEnded"],
+        ClassRowStateKind.MovedPending => localizer["ClassRow.StateMovedPending"],
         _ => string.Empty,
     };
 }

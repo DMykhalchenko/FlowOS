@@ -327,4 +327,31 @@ public sealed class ClassRowPolicyTests
         Assert.Equal(ClassFormat.InPerson, FeedSlotMapper.ParseFormat("1")); // a number is not a name: Enum.TryParse would have said Online
         Assert.Equal(ClassFormat.InPerson, FeedSlotMapper.ParseFormat("Online, Hybrid"));
     }
+
+    // #7347 / DEC-385 — a class moved after an alarm keeps its place on the day and says «перенесено» until its host chooses a time; its old time is behind it, but
+    // it did not end, so it is neither «завершено» nor muted.
+    [Fact]
+    public void AMovedPendingClass_SaysMoved_EvenWhenItsOldTimeIsBehindIt_AndIsNotMuted()
+    {
+        var start = Now - TimeSpan.FromHours(3);
+        var item = new FeedEventItemDto(Guid.NewGuid(), "Вечірня віньяса", start, start.AddHours(1), "Студія", "Марія Бондар", MovedPending: true);
+
+        var facts = Facts(item);
+
+        Assert.Equal(ClassRowStateKind.MovedPending, facts.State);
+        Assert.False(facts.Muted);
+        Assert.False(facts.TimeStruck);
+    }
+
+    [Fact]
+    public void AClassThatMerelyEnded_IsStillEnded_AndMuted()
+    {
+        var start = Now - TimeSpan.FromHours(3);
+        var item = new FeedEventItemDto(Guid.NewGuid(), "Вечірня віньяса", start, start.AddHours(1), "Студія", "Марія Бондар");
+
+        var facts = Facts(item);
+
+        Assert.Equal(ClassRowStateKind.Ended, facts.State);
+        Assert.True(facts.Muted);
+    }
 }
