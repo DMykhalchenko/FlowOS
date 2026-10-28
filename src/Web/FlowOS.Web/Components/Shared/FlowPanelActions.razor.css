@@ -1,0 +1,85 @@
+/* SPDX-License-Identifier: Apache-2.0 */
+/* FlowPanelActions — board TabletSplit (D52-L6, #7320): from 768 to 1023 px a glass bar at the foot of the detail panel,
+   60 px high, radius 20, the cream glass of the rail's plate (--header-glass; the board draws the same rgba(248,243,234,.6) blur 18), the keys equal and separated by hairlines, the lit key in the take tone. Sticky at the foot of
+   the pane's own scroll, so a long detail scrolls under it and a short one leaves it at the bottom (the pane is a flex
+   column in this band, FlowMasterDetail.razor.css). Not drawn anywhere else: below 768 the dock carries the keys, from
+   1024 the surface that wants a bar draws its own (ClientDetail). */
+.fpa {
+    display: none;
+}
+
+@media (min-width: 768px) and (max-width: 1023.98px) {
+    .fpa {
+        display: flex;
+        align-items: center;
+        gap: 4px;
+        flex-shrink: 0;
+        position: sticky;
+        bottom: 20px;
+        height: 60px;
+        /* 20 px from each side of the panel; the pane has 24 px of left padding of its own, so the left margin takes it back (−4). */
+        margin: auto 20px 20px -4px;
+        padding: 0 6px;
+        box-sizing: border-box;
+        border-radius: 20px;
+        background: var(--header-glass);
+        backdrop-filter: var(--header-glass-blur);
+        -webkit-backdrop-filter: var(--header-glass-blur);
+        border: 1px solid var(--glass-border);
+    }
+
+    .fpa-key {
+        flex: 1 1 0;
+        min-width: 0;
+        height: 48px;
+        padding: 0 8px;
+        border: 0;
+        border-radius: 14px;
+        background: transparent;
+        color: var(--sumi-3);
+        font: 600 14px/1.15 var(--sans);
+        cursor: pointer;
+        transition: color var(--dur-hover), background var(--dur-hover);
+    }
+
+    .fpa-key:active {
+        background: var(--state-press);
+    }
+
+    .fpa-key:focus-visible {
+        outline: 2px solid var(--sumi);
+        outline-offset: -2px;
+    }
+
+    .fpa-key:disabled {
+        pointer-events: none;
+        color: var(--sumi-3);
+    }
+
+    .fpa-key--take {
+        background: color-mix(in srgb, var(--take) 16%, transparent);
+        color: var(--take-ink);
+        font-weight: 700;
+    }
+
+    .fpa-key--take:disabled {
+        background: transparent;
+    }
+
+    .fpa-key--danger {
+        color: var(--ouchre-ink);
+    }
+
+    .fpa-sep {
+        flex-shrink: 0;
+        width: 1px;
+        height: 24px;
+        background: var(--line-soft);
+    }
+}
+
+@media (hover: hover) and (min-width: 768px) and (max-width: 1023.98px) {
+    .fpa-key:hover:not(:disabled) {
+        color: var(--sumi-2);
+    }
+}
