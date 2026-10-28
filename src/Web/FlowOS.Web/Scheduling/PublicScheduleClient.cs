@@ -109,6 +109,11 @@ public sealed record PublicPractitionerSessionDto(
 {
     // #6676 — a studio-less session books through the slug-less door, a studio one through its storefront.
     public string BookingHref => TenantSlug is null ? $"/events/{SlotId}/book" : $"/s/{TenantSlug}/book/{SlotId}";
+
+    // #7319 3b-2 (D52-S3) — on the practitioner's own page a studio class books in the sheet over that page; the
+    // studio-less door has its own page and keeps its address.
+    public string BookingHrefOver(string profileSlug) =>
+        TenantSlug is null ? BookingHref : $"/p/{Uri.EscapeDataString(profileSlug)}?book={SlotId}";
 }
 
 public interface IPublicScheduleClient

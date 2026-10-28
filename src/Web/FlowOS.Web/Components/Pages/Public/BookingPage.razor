@@ -58,6 +58,9 @@
 @inject FlowOS.Web.Booking.PublicBookingCircuitClientIp CircuitClientIp
 @inject FlowOS.Web.Presentation.IPublicOrigin PublicSite
 
+@* #7319 3b-2 — embedded over `/p`, the page above owns the title and the head. *@
+@if (ReturnHref is null)
+{
 <PageTitle>@(Slot is not null ? Localizer["Booking.PageTitlePrefix"] + Slot.Title : Localizer["Booking.PageTitleDefault"])</PageTitle>
 <HeadContent>
     @if (Slot is not null)
@@ -87,6 +90,7 @@
         <script type="application/ld+json">@((MarkupString)JsonLdSchemas.BreadcrumbList([(Localizer["Booking.BreadcrumbHome"].Value, PublicSite.BaseUri(Nav.BaseUri)), (Slot.StudioName + Localizer["Booking.BreadcrumbClassesSuffix"], studioUrl), (Localizer["Booking.BreadcrumbBookPrefix"] + Slot.Title, eventUrl)]))</script>
     }
 </HeadContent>
+}
 
 @if (_state == BookState.NotFound)
 {
@@ -123,12 +127,15 @@ else if (_state == BookState.SignInRequired)
        #6215 — booking needs no ACCOUNT, only a proven phone (#5317's escape, DEC-116/DEC-117); an existing
        account is one link under the button. *@
     <div class="bk-sheet-page" data-track-event="@(_interactive ? "begin_booking" : null)">
-        <a class="bk-sheet-scrim" href="/s/@Slug/classes" aria-label="@Localizer["Booking.BackToClasses"]">
-            @if (!string.IsNullOrWhiteSpace(Slot.ImageUrl))
+        <a class="bk-sheet-scrim @(ReturnHref is null ? "" : "bk-sheet-scrim--over")" href="@ScrimHref" aria-label="@Localizer["Booking.BackToClasses"]">
+            @if (ReturnHref is null)
             {
-                <img class="bk-sheet-photo" src="@Slot.ImageUrl" alt="" decoding="async" />
+                @if (!string.IsNullOrWhiteSpace(Slot.ImageUrl))
+                {
+                    <img class="bk-sheet-photo" src="@Slot.ImageUrl" alt="" decoding="async" />
+                }
+                <span class="bk-sheet-studio">@Slot.StudioName</span>
             }
-            <span class="bk-sheet-studio">@Slot.StudioName</span>
         </a>
 
         <section class="bk-sheet" aria-labelledby="bk-sheet-title">
@@ -287,7 +294,7 @@ else if (_state == BookState.GuestConfirmed)
        (#2982/#3637 both require an authenticated actor). Pay-at-studio only for this branch — see the
        canon spec's own Discrepancies note for why online prepay is out of THIS task's scope for a guest
        who never got a cookie to resume a checkout with. *@
-    <div class="bk-shell">
+    <div class="bk-shell @(ReturnHref is null ? "" : "bk-over-page")">
         <div class="bk-success-box" data-track-event="@(_interactive ? "complete_booking" : null)" data-track-pay="none">
             <div class="bk-success-icon" aria-hidden="true">✓</div>
             <h1 class="bk-success-title">@Localizer["Booking.Confirmed"]</h1>
@@ -446,12 +453,15 @@ else
        Абонемент muted with its reason), and the button names its consequence. The payment itself still hands off to
        the provider and the confirmation / return stay on this page. *@
     <div class="bk-sheet-page" data-track-event="@(_interactive ? "begin_booking" : null)">
-        <a class="bk-sheet-scrim" href="/s/@Slug/classes" aria-label="@Localizer["Booking.BackToClasses"]">
-            @if (!string.IsNullOrWhiteSpace(Slot.ImageUrl))
+        <a class="bk-sheet-scrim @(ReturnHref is null ? "" : "bk-sheet-scrim--over")" href="@ScrimHref" aria-label="@Localizer["Booking.BackToClasses"]">
+            @if (ReturnHref is null)
             {
-                <img class="bk-sheet-photo" src="@Slot.ImageUrl" alt="" decoding="async" />
+                @if (!string.IsNullOrWhiteSpace(Slot.ImageUrl))
+                {
+                    <img class="bk-sheet-photo" src="@Slot.ImageUrl" alt="" decoding="async" />
+                }
+                <span class="bk-sheet-studio">@Slot.StudioName</span>
             }
-            <span class="bk-sheet-studio">@Slot.StudioName</span>
         </a>
 
         <section class="bk-sheet" aria-labelledby="bk-sheet-title">
@@ -573,6 +583,12 @@ else
 @code {
     [Parameter] public string Slug { get; set; } = "";
     [Parameter] public Guid SlotId { get; set; }
+
+    // #7319 3b-2 — set when the page is embedded as the sheet over `/p/{slug}`: the address the scrim leads back to. The
+    // embedding page owns the title and the head; the payment, the confirmation and the return stay on this page's own address.
+    [Parameter] public string? ReturnHref { get; set; }
+
+    private string ScrimHref => ReturnHref ?? $"/s/{Slug}/classes";
 
     // #2982 — set by the ReturnUrl the checkout was created with, so a student coming back from the
     // hosted checkout lands on a confirmation instead of the bare class list. It names the booking that
@@ -773,6 +789,11 @@ else
     private bool _waysOpen;
 
     private BookState _state = BookState.Loading;
+
+    // #7319 3b-2 — embedded over `/p`, only the sheet states belong to that page; once the visitor holds a seat (or is refused)
+    // the page continues on its own address, where the confirmation, the provider's checkout and its return live.
+    private Guid? _madeBookingId;
+    private bool _leftForOwnPage;
     private bool _isSubmitting;
     private string? _errorKey;
 
@@ -1123,6 +1144,7 @@ else
     protected override async Task OnParametersSetAsync()
     {
         _state = BookState.Loading;
+        _leftForOwnPage = false;
         _errorKey = null;
         _payChoice = PayChoice.None;
         _checkout = null;
@@ -1295,6 +1317,14 @@ else
         {
             _interactive = true;
             StateHasChanged();
+        }
+
+        if (ReturnHref is not null && !_leftForOwnPage
+            && _state is BookState.Success or BookState.PayRedirect or BookState.Returned or BookState.AlreadyBooked
+                or BookState.OwnClass or BookState.AlreadyStarted or BookState.NotFound)
+        {
+            _leftForOwnPage = true;
+            Nav.NavigateTo(_madeBookingId is { } made ? $"{BookingPath}?booked={made}" : BookingPath);
         }
 
         // The HTML autofocus attribute is inert here — honoured only at document load, and this form is drawn
@@ -1569,6 +1599,7 @@ else
                 TrialIsDiscounted: trial.IsDiscounted), CancellationToken.None);
 
             bookingId = booking.Id;
+            _madeBookingId = booking.Id;
 
             // #3643 — a Free trial is never charged (Feature A reuses the StudioOnly no-charge flow, #2981):
             // it takes the same success branch a free/StudioOnly booking does and never reaches the LiqPay

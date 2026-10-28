@@ -377,7 +377,7 @@ public sealed class PractitionerPublicProfileAuraTests : FlowOSTestContext
         cut.WaitForAssertion(() =>
         {
             Assert.NotEmpty(cut.FindAll(".pub-hero-book"));
-            Assert.Equal($"/s/synteza/book/{soonest}", cut.Find(".pub-hero-book").GetAttribute("href"));
+            Assert.Equal($"/p/slug?book={soonest}", cut.Find(".pub-hero-book").GetAttribute("href"));
         });
     }
 
@@ -419,6 +419,32 @@ public sealed class PractitionerPublicProfileAuraTests : FlowOSTestContext
         var cut = Render<PractitionerPublicProfilePage>(p => p.Add(c => c.Slug, "slug"));
         cut.WaitForAssertion(() => Assert.NotEmpty(cut.FindAll(".pub-session-row")));
         return cut;
+    }
+
+    // #7319 3b-2 (D52-S3) — a studio class books in the sheet over this page; the studio-less door keeps its own address.
+    [Fact]
+    public void SessionRows_OfAStudioClassOpenTheSheetOverThePage_AndAStudioLessOneKeepsItsDoor()
+    {
+        AddSession("synteza", null, 1);
+        AddSession(null, null, 2, priceKopecks: null);
+
+        var cut = RenderSessions();
+
+        var rows = cut.FindAll(".pub-session-row");
+        Assert.Equal($"/p/slug?book={_schedule.Sessions[0].SlotId}", rows[0].GetAttribute("href"));
+        Assert.Equal($"/events/{_schedule.Sessions[1].SlotId}/book", rows[1].GetAttribute("href"));
+    }
+
+    // A class this person does not teach names no sheet: the address is ignored, the page stands as it does without it.
+    [Fact]
+    public void AnAddressNamingAClassThePersonDoesNotTeach_ShowsNoSheet()
+    {
+        AddSession("synteza", null, 1);
+        Services.GetRequiredService<Microsoft.AspNetCore.Components.NavigationManager>().NavigateTo($"/p/slug?book={Guid.NewGuid()}");
+
+        var cut = RenderSessions();
+
+        Assert.Empty(cut.FindAll(".bk-sheet-page"));
     }
 
     // #6745 — the offer is said once on the heading line, never per row, when every studio agrees.
@@ -614,7 +640,7 @@ public sealed class PractitionerPublicProfileAuraTests : FlowOSTestContext
         var cut = Render<PractitionerPublicProfilePage>(p => p.Add(c => c.Slug, "slug"));
 
         cut.WaitForAssertion(() =>
-            Assert.Equal($"/s/synteza/book/{soonest}", cut.Find(".pub-hero-book").GetAttribute("href")));
+            Assert.Equal($"/p/slug?book={soonest}", cut.Find(".pub-hero-book").GetAttribute("href")));
     }
 
     private sealed class FakePublicScheduleClient : IPublicScheduleClient
@@ -857,7 +883,7 @@ public sealed class PractitionerPublicProfileAuraTests : FlowOSTestContext
         {
             var rows = cut.FindAll(".pds-row");
             Assert.Equal(2, rows.Count);
-            Assert.Equal($"/s/prostir/book/{paid.SlotId}", rows[0].GetAttribute("href"));
+            Assert.Equal($"/p/slug?book={paid.SlotId}", rows[0].GetAttribute("href"));
             Assert.Equal("Yin вечірня", rows[0].QuerySelector(".pds-title")!.TextContent.Trim());
             Assert.Equal("Простір Йоги", rows[0].QuerySelector(".pds-where")!.TextContent.Trim());
             Assert.Equal("250\u00A0₴", rows[0].QuerySelector(".pds-price")!.TextContent.Trim());
@@ -922,7 +948,7 @@ public sealed class PractitionerPublicProfileAuraTests : FlowOSTestContext
 
         var cut = Render<PractitionerPublicProfilePage>(p => p.Add(c => c.Slug, "slug"));
 
-        cut.WaitForAssertion(() => Assert.Equal($"/s/prostir/book/{first.SlotId}", cut.Find("a.pub-desk-book").GetAttribute("href")));
+        cut.WaitForAssertion(() => Assert.Equal($"/p/slug?book={first.SlotId}", cut.Find("a.pub-desk-book").GetAttribute("href")));
     }
 
     [Fact]

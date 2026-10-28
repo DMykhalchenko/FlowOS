@@ -17,7 +17,7 @@
     <div class="pds-list">
         @foreach (var session in Sessions)
         {
-            <a class="pds-row" href="@session.BookingHref">
+            <a class="pds-row" href="@session.BookingHrefOver(ProfileSlug)">
                 <span class="pds-day">@DayLabel(session.StartUtc)</span>
                 <span class="pds-time">@StudioTime.ToDisplay(session.StartUtc).ToString("HH:mm", CultureInfo.CurrentCulture)</span>
                 <span class="pds-what">
@@ -39,6 +39,7 @@
 
 @code {
     [Parameter, EditorRequired] public IReadOnlyList<PublicPractitionerSessionDto> Sessions { get; set; } = [];
+    [Parameter, EditorRequired] public string ProfileSlug { get; set; } = "";
 
     [Parameter] public string? Note { get; set; }
 
