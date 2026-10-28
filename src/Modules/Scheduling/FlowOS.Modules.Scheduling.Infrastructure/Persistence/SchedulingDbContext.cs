@@ -51,6 +51,12 @@ public sealed class SchedulingDbContext : DbContext
                 $"DELETE FROM scheduling.slot_leader_windows WHERE slot_id = {slotId}", cancellationToken).ConfigureAwait(false);
         }
 
+        // The DELETE above is raw SQL, so rows this context wrote on an earlier save are still tracked and would collide with the new ones on
+        // (slot_id, part_order) — #8928. Detach them first; the table already holds what the DELETE left.
+        var touchedIds = touched.Select(e => e.Entity.Id).ToHashSet();
+        foreach (var stale in ChangeTracker.Entries<SlotLeaderWindow>().Where(e => touchedIds.Contains(e.Entity.SlotId)).ToList())
+            stale.State = EntityState.Detached;
+
         foreach (var entry in touched.Where(e => e.State is EntityState.Added or EntityState.Modified))
             SlotLeaderWindows.AddRange(LeaderWindowsOf(entry.Entity));
 
