@@ -193,7 +193,8 @@ public sealed class AttendanceAdminClient : IAttendanceAdminClient
                     Conductor: conductor is { } c ? TrustSubjectRef.From(new PlatformActorId(c)) : null,
                     HostPresent: openerIsHost,
                     OnlineJoins: onlineJoins,
-                    PracticedDisciplines: detail.PartDisciplines),
+                    PracticedDisciplines: detail.PartDisciplines,
+                    AlarmSinceUtc: detail.AlarmSinceUtc),
                 cancellationToken).ConfigureAwait(false);
 
             return OpenOccurrenceResult.Opened(result.OccurrenceId);

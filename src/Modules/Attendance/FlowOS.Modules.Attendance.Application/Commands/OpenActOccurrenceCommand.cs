@@ -32,7 +32,9 @@ public sealed record OpenActOccurrenceCommand(
     // self-attestation instead; a subject that is not an expected student is ignored.
     IReadOnlyDictionary<TrustSubjectRef, DateTimeOffset>? OnlineJoins = null,
     // DEC-384 / #7345 — the practices of the class's parts, part 0's first; null for a class of one practice. See ActOccurrence.PracticedDisciplines.
-    IReadOnlyList<string>? PracticedDisciplines = null);
+    IReadOnlyList<string>? PracticedDisciplines = null,
+    // #7347 — when the slot's alarm began, if one is going on as the occurrence opens: it is held from that moment, as if it had been open when the alarm began.
+    DateTimeOffset? AlarmSinceUtc = null);
 
 public sealed record OpenActOccurrenceResult(Guid OccurrenceId);
 
@@ -58,6 +60,9 @@ public sealed class OpenActOccurrenceHandler
             occurrence.ExpectPart(ActRole.Student, student);
         foreach (var (subject, joinedAtUtc) in command.OnlineJoins ?? new Dictionary<TrustSubjectRef, DateTimeOffset>())
             occurrence.TrySelfAttestFromOnlineJoin(subject, joinedAtUtc);
+
+        if (command.AlarmSinceUtc is { } alarmSince)
+            occurrence.HoldForAlarm(alarmSince);
 
         // #8658 — the loser of a concurrent open gets the same domain key the sequential second open does.
         if (!await _repository.TryAddAsync(occurrence, cancellationToken).ConfigureAwait(false))

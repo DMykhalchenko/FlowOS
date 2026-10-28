@@ -26,6 +26,30 @@ public sealed class AlarmHoldHandlerTests
         => (await repo.FindOpenPastGraceAsync(cutoff, CancellationToken.None)).Count;
 
     [Fact]
+    public async Task AClassOpenedDuringAnAlarm_IsHeldFromTheAlarmStart_ByTheManualOpen()
+    {
+        var repo = new FakeActOccurrenceRepository();
+        var slot = SlotId.New();
+
+        await new OpenActOccurrenceHandler(repo).HandleAsync(
+            new OpenActOccurrenceCommand(Tenant, slot, TrustSubjectRef.From(PlatformActorId.New()), End, AlarmSinceUtc: End.AddMinutes(-10)), CancellationToken.None);
+
+        Assert.Equal(0, await OverdueAtAsync(repo, End.AddDays(30)));
+    }
+
+    [Fact]
+    public async Task AClassOpenedDuringAnAlarm_IsHeldFromTheAlarmStart_ByTheClockDrivenOpen()
+    {
+        var repo = new FakeActOccurrenceRepository();
+        var slot = SlotId.New();
+
+        await new OpenOccurrenceOnScheduleHandler(repo).HandleAsync(
+            new OpenOccurrenceOnScheduleCommand(Tenant, slot, TrustSubjectRef.From(PlatformActorId.New()), End, AlarmSinceUtc: End.AddMinutes(-10)), CancellationToken.None);
+
+        Assert.Equal(0, await OverdueAtAsync(repo, End.AddDays(30)));
+    }
+
+    [Fact]
     public async Task AHeldClass_IsNeverOverdue_HoweverLateTheCutoff()
     {
         var (repo, occurrence) = await OpenAsync();

@@ -92,7 +92,8 @@ public sealed class ClassLifecycleSweeper
                 await _open.HandleAsync(
                     new OpenOccurrenceOnScheduleCommand(
                         null, slotId, teacher, slot.ScheduledRange.EndUtc, slot.Discipline, Conductor: teacher,
-                        PracticedDisciplines: PartDisciplines(slot)),
+                        PracticedDisciplines: PartDisciplines(slot),
+                        AlarmSinceUtc: slot.AlarmSinceUtc),
                     cancellationToken).ConfigureAwait(false);
                 opened++;
                 continue;
@@ -128,7 +129,8 @@ public sealed class ClassLifecycleSweeper
                 new OpenOccurrenceOnScheduleCommand(
                     slotTenantId, slotId, TrustSubjectRef.From(host.Value), slot.ScheduledRange.EndUtc, slot.Discipline,
                     Conductor: conductor is { } c ? TrustSubjectRef.From(c) : null,
-                    PracticedDisciplines: PartDisciplines(slot)),
+                    PracticedDisciplines: PartDisciplines(slot),
+                    AlarmSinceUtc: slot.AlarmSinceUtc),
                 cancellationToken).ConfigureAwait(false);
             opened++;
         }

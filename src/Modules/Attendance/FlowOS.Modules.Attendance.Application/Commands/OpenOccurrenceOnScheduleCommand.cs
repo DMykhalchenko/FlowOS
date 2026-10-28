@@ -27,7 +27,9 @@ public sealed record OpenOccurrenceOnScheduleCommand(
     // DEC-147 (#6362) — see OpenActOccurrenceCommand.Conductor.
     TrustSubjectRef? Conductor = null,
     // DEC-384 / #7345 — the practices of the class's parts, part 0's first; null for a class of one practice. See ActOccurrence.PracticedDisciplines.
-    IReadOnlyList<string>? PracticedDisciplines = null);
+    IReadOnlyList<string>? PracticedDisciplines = null,
+    // #7347 — see OpenActOccurrenceCommand.AlarmSinceUtc.
+    DateTimeOffset? AlarmSinceUtc = null);
 
 public sealed record OpenOccurrenceOnScheduleResult(Guid OccurrenceId, bool AlreadyOpen);
 
@@ -52,6 +54,9 @@ public sealed class OpenOccurrenceOnScheduleHandler
             occurrence.ExpectPart(ActRole.Teacher, teacher);
         foreach (var student in command.ExpectedStudents ?? [])
             occurrence.ExpectPart(ActRole.Student, student);
+
+        if (command.AlarmSinceUtc is { } alarmSince)
+            occurrence.HoldForAlarm(alarmSince);
 
         if (await _repository.TryAddAsync(occurrence, cancellationToken).ConfigureAwait(false))
             return new OpenOccurrenceOnScheduleResult(occurrence.Id.Value, AlreadyOpen: false);
