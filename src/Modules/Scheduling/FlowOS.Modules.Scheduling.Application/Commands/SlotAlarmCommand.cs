@@ -1,4 +1,6 @@
 // SPDX-License-Identifier: Apache-2.0
+using FlowOS.BuildingBlocks.Application.Places;
+using FlowOS.BuildingBlocks.Domain.Online;
 using FlowOS.BuildingBlocks.Domain.Tenancy;
 using FlowOS.Modules.Scheduling.Application.Queries;
 using FlowOS.Modules.Scheduling.Domain.Entities;
@@ -29,23 +31,50 @@ internal static class SlotAlarmLookup
 
 public sealed class EnterSlotAlarmHandler
 {
+    // The reason a class cancelled by the alarm rule carries; the refund of existing cancellation follows the ClassCancelled event.
+    public const string CancelledByAlarmReason = "alarm";
+
     private readonly IScheduleSlotRepository _repository;
     private readonly TimeProvider _clock;
+    private readonly IShelterRuleQuery? _rules;
 
-    public EnterSlotAlarmHandler(IScheduleSlotRepository repository, TimeProvider? clock = null)
+    public EnterSlotAlarmHandler(IScheduleSlotRepository repository, TimeProvider? clock = null, IShelterRuleQuery? rules = null)
     {
         _repository = repository;
         _clock = clock ?? TimeProvider.System;
+        _rules = rules;
     }
 
     public async Task<ScheduleSlotDto> HandleAsync(EnterSlotAlarmCommand command, CancellationToken cancellationToken)
     {
         var slot = await SlotAlarmLookup.FindAsync(_repository, command.TenantId, command.SlotId, cancellationToken).ConfigureAwait(false);
 
-        slot.EnterAlarm(_clock.GetUtcNow());
+        // DEC-359: an online class has no place to take shelter from, so an alarm does not touch it.
+        if (slot.Format == ClassFormat.Online)
+            return ScheduleSlotDto.From(slot);
+
+        var rule = await RuleAsync(command.TenantId, cancellationToken).ConfigureAwait(false);
+        if (rule?.Outcome == ShelterRuleOutcome.ContinueOnSite)
+            return ScheduleSlotDto.From(slot);
+
+        var now = _clock.GetUtcNow();
+        slot.EnterAlarm(now);
+        if (rule?.Outcome == ShelterRuleOutcome.Cancel)
+            slot.CancelFromAlarm(CancelledByAlarmReason, now);
 
         await _repository.SaveChangesAsync(cancellationToken).ConfigureAwait(false);
         return ScheduleSlotDto.From(slot);
+    }
+
+    // A studio that declared no shelter keeps the pause (null); a class with no studio runs by the default rule (owner 2026-10-28).
+    private async Task<ShelterRule?> RuleAsync(TenantId? tenantId, CancellationToken cancellationToken)
+    {
+        if (_rules is null)
+            return null;
+
+        return tenantId is { } tenant
+            ? await _rules.FindAsync(tenant, cancellationToken).ConfigureAwait(false)
+            : _rules.DefaultForStudioLessClass;
     }
 }
 
