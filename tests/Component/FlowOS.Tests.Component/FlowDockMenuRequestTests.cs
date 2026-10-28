@@ -24,9 +24,6 @@ public sealed class FlowDockMenuRequestTests : FlowOSTestContext
             .AddChildContent<MainLayout>(l => l.Add(c => c.Body, (RenderFragment)(b => b.AddContent(0, "Page body")))));
     }
 
-    private static string Sheets(IRenderedComponent<CascadingValue<Task<AuthenticationState>>> shell) =>
-        $"sheets={shell.FindAll(".dp").Count} personOnly={shell.FindAll(".dp--me").Count}";
-
     private NavigationManager Nav => Services.GetRequiredService<NavigationManager>();
 
     private IRenderedComponent<CascadingValue<Task<AuthenticationState>>> ShellAfterTheAvatarsRequest()
