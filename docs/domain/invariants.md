@@ -1113,7 +1113,7 @@ This is a source of truth for:
 - Aggregate: Payment
 - Rule: At most one `Pending` refund attempt per order. The index is the authoritative guard; the fast path only answers the common case early.
 - Severity: High
-- Error Code: `payment.refund_already_pending` — thrown on the fast path only; a loser of the race reaches the index instead.
+- Error Code: `payment.refund_already_pending` — thrown by the fast paths in `SettleRefundHandler` and `StartMonobankTerminalRefundHandler`, and by `PaymentRepository.SaveChangesAsync`, which translates a violation of `uq_payments_pending_refund` into the same key, so the loser of a race gets the documented key rather than a raw database exception.
 - Note: Covered by `SettleRefundHandlerTests` and `RefundIdempotencyIndexTests`.
 
 ### INV-PAY-031
