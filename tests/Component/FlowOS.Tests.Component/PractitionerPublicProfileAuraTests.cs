@@ -178,6 +178,26 @@ public sealed class PractitionerPublicProfileAuraTests : FlowOSTestContext
         Assert.Empty(_follow.Sets);
     }
 
+    // Seen live (#7319): the profile and the viewer are resolved after the page's FIRST render, so a resumption that looked
+    // only on the first render found `_canFollow` still false and never acted — the marker stayed in the address and
+    // nothing was followed. Here the profile arrives after the first render; the follow still finishes, once.
+    [Fact]
+    public void ReturningSignedIn_WhenTheProfileArrivesAfterTheFirstRender_StillFinishesTheFollowOnce()
+    {
+        _client.Profile = MakeProfile("slug", "Vinyasa", "wood");
+        _client.Gate = new TaskCompletionSource();
+        var intent = SetupIntent(taken: true);
+
+        var cut = RenderAs(SignedIn(Guid.NewGuid()), "?follow=1");
+        Assert.Empty(_follow.Sets);
+
+        _client.Gate.SetResult();
+
+        cut.WaitForAssertion(() => Assert.Single(_follow.Sets));
+        cut.WaitForAssertion(() => Assert.Equal("http://localhost/p/slug", Services.GetRequiredService<NavigationManager>().Uri));
+        Assert.Single(intent.Invocations["take"]);
+    }
+
     // Without the marker a signed-in visit looks for nothing and follows nothing — the mark is not even read.
     [Fact]
     public void SignedIn_WithoutTheMarker_FollowsNothing_AndReadsNoMark()
@@ -932,8 +952,16 @@ public sealed class PractitionerPublicProfileAuraTests : FlowOSTestContext
             => Task.FromResult(true);
         public PublicPractitionerProfileDto? Profile { get; set; }
 
-        public Task<PublicPractitionerProfileDto?> GetPublicProfileBySlugAsync(string slug, CancellationToken ct)
-            => Task.FromResult(Profile);
+        // A test that needs the page's first render to come BEFORE the profile does sets this and releases it later.
+        public TaskCompletionSource? Gate { get; set; }
+
+        public async Task<PublicPractitionerProfileDto?> GetPublicProfileBySlugAsync(string slug, CancellationToken ct)
+        {
+            if (Gate is not null)
+                await Gate.Task;
+
+            return Profile;
+        }
 
         public Task<PractitionerProfileDto?> GetOwnProfileAsync(PlatformActorId actorId, CancellationToken ct)
             => Task.FromResult<PractitionerProfileDto?>(null);

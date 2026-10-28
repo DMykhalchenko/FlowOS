@@ -458,9 +458,11 @@ else
 
     protected override async Task OnAfterRenderAsync(bool firstRender)
     {
-        if (!firstRender) return;
-
-        _interactive = true;
+        if (firstRender)
+        {
+            _interactive = true;
+            StateHasChanged();
+        }
 
         // D19-R4 — an action that needs an account leads into sign-in and finishes after it: the visitor comes back
         // here with `follow=1`, now signed in, and the teacher is already in «Обраному». Only on the interactive pass
@@ -470,17 +472,19 @@ else
         // sign of the tap that opened the sheet — a short-lived mark left in this browser (follow-intent.js), read once —
         // or an address in a mail would make every signed-in visitor a follower (QA, review of #8911). A guest who
         // arrives with the marker has not signed in yet, so his mark is left for the return that follows.
-        if (!_followResumed && string.Equals(Follow, "1", StringComparison.Ordinal) && _canFollow)
-        {
-            _followResumed = true;
-            var tapped = await (await FollowIntentAsync()).InvokeAsync<bool>("take", Slug);
-            if (tapped && !_isFollowing)
-                await ToggleFollowAsync();
+        //
+        // NOT on the first render only: the profile and the viewer are resolved in OnParametersSetAsync, and the first
+        // render can come before they are — `_canFollow` is false then, and a once-only look would never act (seen live:
+        // the marker stayed in the address and nothing was followed). It looks after every render until it has acted.
+        if (_followResumed || !_interactive || !_canFollow || !string.Equals(Follow, "1", StringComparison.Ordinal))
+            return;
 
-            Nav.NavigateTo($"/p/{Uri.EscapeDataString(Slug)}", replace: true);
-        }
+        _followResumed = true;
+        var tapped = await (await FollowIntentAsync()).InvokeAsync<bool>("take", Slug);
+        if (tapped && !_isFollowing)
+            await ToggleFollowAsync();
 
-        StateHasChanged();
+        Nav.NavigateTo($"/p/{Uri.EscapeDataString(Slug)}", replace: true);
     }
 
     private async Task ResolveFollowStateAsync()
