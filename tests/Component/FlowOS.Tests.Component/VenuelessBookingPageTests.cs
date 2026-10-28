@@ -63,19 +63,17 @@ public sealed class VenuelessBookingPageTests : FlowOSTestContext
         cut.WaitForAssertion(() => Assert.Contains("already started", cut.Markup, StringComparison.OrdinalIgnoreCase));
     }
 
+    // #7319 3c-1 (EventBook, D52-S12): a guest meets the sheet with «Вже є акаунт? Увійти ›» and no booking key — the phone-and-code
+    // path of a guest is layer 3c-2.
     [Fact]
-    public void AnonymousVisitor_RendersSignInRequired_WithReturnUrl()
+    public void AnonymousVisitor_MeetsTheSheetWithTheSignInLine_AndNoBookingKey()
     {
         _eventDetailClient.Model = MakeModel(tenantId: null, DateTimeOffset.UtcNow.AddDays(1));
 
         var cut = RenderPage(signedIn: false);
 
-        cut.WaitForAssertion(() =>
-        {
-            var href = cut.Find(".vlb-signin").GetAttribute("href");
-            Assert.StartsWith("/account/sign-in?returnUrl=", href);
-            Assert.Contains(Uri.EscapeDataString($"/events/{_slotId}/book"), href);
-        });
+        cut.WaitForAssertion(() => Assert.NotEmpty(cut.FindAll(".vlb-signin-hint")));
+        Assert.Contains("Sign in", cut.Find(".vlb-signin-hint").TextContent);
         Assert.Empty(cut.FindAll(".vlb-btn"));
     }
 
@@ -94,114 +92,74 @@ public sealed class VenuelessBookingPageTests : FlowOSTestContext
         cut.WaitForAssertion(() => Assert.Contains("booked", cut.Markup, StringComparison.OrdinalIgnoreCase));
     }
 
-    // #6754 - the card follows EventDetail: teacher row with face (initial fallback) + HOST row, start +
-    // duration instead of a range, one fill indicator.
+    // #7319 3c-1 — the sheet states the teacher under the title, and no teacher line when there is none.
     [Fact]
-    public void Teacher_WithoutPhoto_ShowsTheInitial_AndTheHostRow()
+    public void Teacher_IsStatedUnderTheTitle_AndNoTeacherLineWithoutOne()
     {
         _eventDetailClient.Model = MakeModel(tenantId: null, DateTimeOffset.UtcNow.AddDays(1), teacher: "Оксана Мельник");
-
         var cut = RenderPage(signedIn: true);
-
         cut.WaitForAssertion(() => Assert.NotEmpty(cut.FindAll(".vlb-teacher")));
         Assert.Equal("Оксана Мельник", cut.Find(".vlb-teacher").TextContent.Trim());
-        var face = cut.Find(".vlb-person .vlb-face-slot");
-        Assert.Empty(face.QuerySelectorAll("img"));
-        Assert.Contains("О", face.TextContent);
-        Assert.Single(cut.FindAll(".vlb-person--sub .vlb-face-host"));
-    }
 
-    [Fact]
-    public void Teacher_WithPhoto_RendersTheMediaImage()
-    {
-        _eventDetailClient.Model = MakeModel(tenantId: null, DateTimeOffset.UtcNow.AddDays(1), teacher: "Оксана Мельник", avatarRef: "faces/oksana.jpg");
-
-        var cut = RenderPage(signedIn: true);
-
-        cut.WaitForAssertion(() => Assert.Contains("/media/faces/oksana.jpg", cut.Find(".vlb-person .vlb-face-slot").InnerHtml));
-    }
-
-    [Fact]
-    public void NoTeacher_RendersNoTeacherRow_ButTheHostRowStays()
-    {
         _eventDetailClient.Model = MakeModel(tenantId: null, DateTimeOffset.UtcNow.AddDays(1));
-
-        var cut = RenderPage(signedIn: true);
-
-        cut.WaitForAssertion(() => Assert.NotEmpty(cut.FindAll(".vlb-person--sub")));
-        Assert.Empty(cut.FindAll(".vlb-teacher"));
+        var without = RenderPage(signedIn: true);
+        without.WaitForAssertion(() => Assert.NotEmpty(without.FindAll(".vlb-sheet-title")));
+        Assert.Empty(without.FindAll(".vlb-teacher"));
     }
 
+    // D19-R2: the time is a range on the sheet (the board's, unlike the card's start-and-duration).
     [Fact]
-    public void Time_IsAStartAndADuration_NeverARange()
+    public void Time_IsARange_OnTheSheet()
     {
         var start = new DateTimeOffset(2030, 10, 4, 8, 0, 0, TimeSpan.Zero);
         _eventDetailClient.Model = MakeModel(tenantId: null, start);
 
         var cut = RenderPage(signedIn: true);
 
-        cut.WaitForAssertion(() => Assert.NotEmpty(cut.FindAll(".fef-dur")));
-        Assert.Contains("60", cut.Find(".fef-dur").TextContent);
-        Assert.Single(cut.FindAll(".fef-when-time"));
-        Assert.DoesNotContain("–", cut.Find(".fef").TextContent);
+        cut.WaitForAssertion(() => Assert.NotEmpty(cut.FindAll(".vlb-sheet-time")));
+        Assert.Contains("–", cut.Find(".vlb-sheet-time").TextContent);
     }
 
-    // #6888 — «Адреса» is a fact row under «Записані»: a link with the geo icon, the standalone place line is gone;
-    // «Ціна» is the last row on its own line.
     [Fact]
-    public void Address_IsAFactRowUnderTheFill_AsALinkWithTheGeoIcon_AndPriceComesLast()
+    public void Place_IsALineWithItsRoute_AndNoPlaceLineWithoutAnAddress()
     {
-        _eventDetailClient.Model = MakeModel(tenantId: null, DateTimeOffset.UtcNow.AddDays(1)) with { Location = "Парк Шевченка, Київ", PriceKopecks = 15000 };
-
+        _eventDetailClient.Model = MakeModel(tenantId: null, DateTimeOffset.UtcNow.AddDays(1)) with { Location = "Парк Шевченка, Київ" };
         var cut = RenderPage(signedIn: true);
+        cut.WaitForAssertion(() => Assert.Single(cut.FindAll(".vlb-sheet-place")));
+        Assert.Contains("Парк Шевченка", cut.Find(".vlb-sheet-place").TextContent);
+        Assert.Contains("google.com/maps", cut.Find(".vlb-sheet-place a").GetAttribute("href"));
 
-        cut.WaitForAssertion(() => Assert.Single(cut.FindAll(".fef-addr")));
-        var rows = cut.FindAll(".fef > .fef-row");
-        Assert.Equal(5, rows.Count);   // start, duration, fill, address, price
-        Assert.Contains("fef-row--fill", rows[2].ClassName);
-        Assert.Contains("fef-row--addr", rows[3].ClassName);
-        Assert.NotNull(rows[4].QuerySelector(".fef-price"));
-        var link = cut.Find("a.fef-addr");
-        Assert.Contains("google.com/maps", link.GetAttribute("href"));
-        Assert.Contains("Парк Шевченка", link.TextContent);
-        Assert.NotEmpty(link.QuerySelectorAll("svg"));
-        Assert.Empty(cut.FindAll(".vlb-row"));
-    }
-
-    [Fact]
-    public void NoAddress_RendersNoAddressRow()
-    {
         _eventDetailClient.Model = MakeModel(tenantId: null, DateTimeOffset.UtcNow.AddDays(1));
-
-        var cut = RenderPage(signedIn: true);
-
-        cut.WaitForAssertion(() => Assert.NotEmpty(cut.FindAll(".fef")));
-        Assert.Empty(cut.FindAll(".fef-addr"));
+        var without = RenderPage(signedIn: true);
+        without.WaitForAssertion(() => Assert.NotEmpty(without.FindAll(".vlb-sheet-title")));
+        Assert.Empty(without.FindAll(".vlb-sheet-place"));
     }
 
     [Fact]
-    public void PartlyBooked_ShowsSixDotsAndTheRatio()
-    {
-        _eventDetailClient.Model = MakeModel(tenantId: null, DateTimeOffset.UtcNow.AddDays(1));
-
-        var cut = RenderPage(signedIn: true);
-
-        cut.WaitForAssertion(() => Assert.Equal(6, cut.FindAll(".ffd-dot").Count));
-        Assert.Equal(2, cut.FindAll(".ffd-dot--on").Count);
-        Assert.Empty(cut.FindAll(".ffd-full"));
-        Assert.NotEmpty(cut.FindAll(".vlb-btn"));
-    }
-
-    [Fact]
-    public void FullClass_ShowsTheFullTag_InPlaceOfTheDots_AndNoConfirm()
+    public void FullClass_ShowsTheFullLine_AndNoConfirm()
     {
         _eventDetailClient.Model = MakeModel(tenantId: null, DateTimeOffset.UtcNow.AddDays(1), booked: 10);
 
         var cut = RenderPage(signedIn: true);
 
-        cut.WaitForAssertion(() => Assert.Single(cut.FindAll(".ffd-full")));
-        Assert.Empty(cut.FindAll(".ffd-dot"));
+        cut.WaitForAssertion(() => Assert.NotEmpty(cut.FindAll(".vlb-sheet-full")));
         Assert.Empty(cut.FindAll(".vlb-btn"));
+    }
+
+    // The scrim and the «×» lead back to the teacher's page when she has one, else the catalogue.
+    [Fact]
+    public void ScrimAndClose_LeadToTheTeachersPage_ElseTheCatalogue()
+    {
+        _eventDetailClient.Model = MakeModel(tenantId: null, DateTimeOffset.UtcNow.AddDays(1)) with { InstructorProfileSlug = "oksana" };
+        var cut = RenderPage(signedIn: true);
+        cut.WaitForAssertion(() => Assert.NotEmpty(cut.FindAll(".vlb-sheet-scrim")));
+        Assert.Equal("/p/oksana", cut.Find(".vlb-sheet-scrim").GetAttribute("href"));
+        Assert.Equal("/p/oksana", cut.Find(".vlb-sheet-close").GetAttribute("href"));
+
+        _eventDetailClient.Model = MakeModel(tenantId: null, DateTimeOffset.UtcNow.AddDays(1));
+        var without = RenderPage(signedIn: true);
+        without.WaitForAssertion(() => Assert.NotEmpty(without.FindAll(".vlb-sheet-scrim")));
+        Assert.Equal("/discover", without.Find(".vlb-sheet-scrim").GetAttribute("href"));
     }
 
     private static EventDetailViewModel MakeModel(

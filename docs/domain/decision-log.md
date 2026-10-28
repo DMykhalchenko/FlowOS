@@ -11810,3 +11810,12 @@ broken one (#4788).
   7. **The occurrence of a class moved after it began is closed with the outcome «перенесено» (`Moved`, owner 2026-10-28)** — not `Abandoned` (the class did not happen) and not the ordinary timeout. Nothing is debited from a membership and the marks of the old time count for nothing. After the host chooses the new time a NEW occurrence opens for it; the slot's occurrence key therefore ignores the Moved one. The enum value is appended (4), written out.
 - Impacted Docs: `docs/domain/invariants.md` (INV-SCH-018, INV-SCH-019, INV-ATT-004, INV-ATT-005).
 - Next Action: #7347 layer 3/4 carried items 1–5. Item 6 and item 7 are layers 4/7 (the state `MovedPending`, `MoveFromAlarm` / `ChooseNewTime`, the sweeper; INV-SCH-019), 5/7 (the default rule for a studio with none, the occurrence closed as `Moved`; INV-ATT-005), 6/7 (the host's surfaces on the merged boards `ActualMovedPending`, `SlotMovedPending`, `DeskSlotMovedPending`) and 7/7 (telling the booked). The three-hour «відбій не надійшов» item waits for the signal of #7348.
+
+## DEC-386
+- Title: Грань «Викладачі» ленты — только люди (refines the board ActualPractitioners)
+- Decision: the «Викладачі» facet shows only the teachers' cards; there are no class rows above the cards; a teacher's nearest class is one line inside their card (`NextClassLine`). The owner's answer to «#8239: в грани "Викладачі" сверху 5 строк занятий, ниже карточки. Убираем?» was «Убрать, только карточки».
+- Status: **RATIFIED BY THE OWNER 2026-10-28** — the owner's answer in the team chat (relayed by Danylo).
+- Owner: Danylo
+- Related: #8239, #8957
+- Impacted Docs: `docs/ui/redesign/canvas/` board ActualPractitioners.
+- Next Action: none — #8957 carries the code.

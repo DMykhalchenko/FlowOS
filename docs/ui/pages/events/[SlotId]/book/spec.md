@@ -2,6 +2,8 @@
 
 > **D33 (DEC-298, owner 2026-10-13):** the D28 guest form — name, phone, code, «Новини <імʼя викладача>» (off), the consent line; no account switch and no price while the event has no payment.
 
+> **#7319 layer 3c-1 — the sheet (board `EventBook`, D52-S12, D19-R2).** The booking state of this page is the sheet of a studio class, not a card: title, the teacher under it, the time as a range with the weekday, the place with its route («Маршрут»; «Онлайн» for an online class), and one solid action. A signed-in visitor books with no fields («Записатися»; a full class says «Заповнено» and offers no key); a guest meets **«Вже є акаунт? Увійти ›»**, which opens the sheet of ways to sign in and returns to this address. The scrim and the «×» lead back to the teacher's page when she has one, else `/discover`; from 1024 the sheet is the glass panel of the Desk boards (D52-L2, as on `/s/{Slug}/book/{SlotId}`). The not-found, already-started and confirmation states keep the page card. The people pair, the fill dots and the price row of the card are not on the board and are gone from this state; **the price is not shown (the board draws no payment — see «Deliberately not decided: money»)**. **The guest's phone-and-code path (name + phone → code → account → booking) is layer 3c-2**, which also adds the name and phone fields to this sheet.
+
 Trace ID: TRC-004, TRC-005
 
 | field | value |
