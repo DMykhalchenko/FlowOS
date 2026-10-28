@@ -308,7 +308,8 @@ internal static class DemoPeople
     internal static async Task WaitForProjectionAsync(
         IServiceProvider services, Func<IServiceProvider, Task<bool>> arrived, string failureMessage, CancellationToken cancellationToken, TimeSpan? timeout = null)
     {
-        var deadline = DateTimeOffset.UtcNow + (timeout ?? ProjectionTimeout);
+        var budget = timeout ?? ProjectionTimeout;
+        var elapsed = System.Diagnostics.Stopwatch.StartNew();
         while (true)
         {
             await using (var scope = services.CreateAsyncScope())
@@ -317,7 +318,7 @@ internal static class DemoPeople
                     return;
             }
 
-            if (DateTimeOffset.UtcNow >= deadline)
+            if (elapsed.Elapsed >= budget)
                 throw new InvalidOperationException(failureMessage);
 
             await Task.Delay(ClaimWait, cancellationToken).ConfigureAwait(false);
