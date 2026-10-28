@@ -319,7 +319,7 @@ public static class PublicBookingGuestRegisterEndpoints
     // SelfServiceBookingCheckout (see the former for why the batch is global); never fails the booking. A fresh
     // child scope, as both of those take: the request scope's DbContexts already carry the booking's writes, and
     // a handler failing its SaveChanges would otherwise leave its tracked rows in them.
-    private static async Task DrainOutboxAsync(IServiceProvider services, ILogger logger, CancellationToken cancellationToken)
+    internal static async Task DrainOutboxAsync(IServiceProvider services, ILogger logger, CancellationToken cancellationToken)
     {
         await using var scope = services.GetRequiredService<IServiceScopeFactory>().CreateAsyncScope();
         var drainer = scope.ServiceProvider.GetService<OutboxDrainer>();

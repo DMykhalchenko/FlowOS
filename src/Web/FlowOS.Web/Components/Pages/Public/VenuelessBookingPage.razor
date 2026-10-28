@@ -4,6 +4,12 @@
 @attribute [AllowAnonymous]
 @using FlowOS.BuildingBlocks.Application.Errors
 @using FlowOS.BuildingBlocks.Domain.Platform
+@using FlowOS.Modules.Platform.Application.Identity
+@using FlowOS.Modules.Platform.Domain.Identity
+@using FlowOS.Modules.Telegram.Application.Ports
+@using FlowOS.Web.Telegram
+@using Microsoft.AspNetCore.Identity
+@using Microsoft.Extensions.DependencyInjection
 @using FlowOS.Web.Booking
 @using FlowOS.Web.Localization
 @using FlowOS.Web.Payments
@@ -14,6 +20,10 @@
 @inject IStringLocalizer<SharedResource> Shared
 @inject IStringLocalizer<PublicResource> Localizer
 @inject ILogger<VenuelessBookingPage> Logger
+@inject IServiceScopeFactory ScopeFactory
+@inject SendPhoneVerificationCodeHandler SendGuestOtp
+@inject PublicBookingPhoneStandingRateLimiter StandingRateLimiter
+@inject PublicBookingCircuitClientIp CircuitClientIp
 
 <PageTitle>@(_model?.Title ?? Localizer["VenuelessBooking.PageTitle"].Value) — FlowOS</PageTitle>
 
@@ -75,9 +85,65 @@
                 }
                 else if (_state == BookState.SignInRequired)
                 {
-                    <button type="button" class="vlb-signin-hint" @onclick="@(() => _waysOpen = true)">
-                        @Localizer["Booking.Guest.HaveAccount"] <span class="vlb-signin-cta">@Localizer["Booking.Guest.SignInShort"] ›</span>
-                    </button>
+                    @* #7319 3c-2 (EventBook, D52-S12): the guest's own path — name and phone, then the code from the SMS; the account is made at the door
+                       (`/public/events/book/register`), which signs the visitor in, books the seat and brings them back here with `?booked=`. *@
+                    @if (_guestStep == GuestStep.Phone)
+                    {
+                        <div class="vlb-guest">
+                            @if (_guestErrorKey is not null)
+                            {
+                                <div class="vlb-guest-error @(_guestErrorKey == "phone_claim_sent" ? "vlb-guest-error--info" : "")" role="@(_guestErrorKey == "phone_claim_sent" ? "status" : "alert")">
+                                    <p>
+                                        @GuestErrorMessage
+                                        @if (GuestRefusalSignInUrl is { } refusalSignIn)
+                                        {
+                                            @(" ")<a href="@refusalSignIn">@Localizer["Booking.SignInCta"]</a>
+                                        }
+                                    </p>
+                                </div>
+                            }
+                            <div class="vlb-guest-pair">
+                                <FlowLineField Label="@Localizer["Booking.Guest.Name"]" Name="fullname" Type="text"
+                                               Autocomplete="name" MaxLength="200" @bind-Value="_guestFullName" />
+                                <FlowLineField Label="@Localizer["Booking.Guest.Phone"]" Name="phone" Type="tel"
+                                               Autocomplete="tel" Required="true" @bind-Value="_guestPhone" />
+                            </div>
+                            <button type="button" class="vlb-signin-hint" @onclick="@(() => _waysOpen = true)">
+                                @Localizer["Booking.Guest.HaveAccount"] <span class="vlb-signin-cta">@Localizer["Booking.Guest.SignInShort"] ›</span>
+                            </button>
+                            @* Consent by an explicit action (D28): the teacher is followed only when this is on — off by default. *@
+                            <div class="vlb-follow">
+                                <span class="vlb-follow-tx">
+                                    <span class="vlb-follow-name">@Localizer["VenuelessBooking.FollowLabel"]</span>
+                                    <span class="vlb-follow-hint">@Localizer["VenuelessBooking.FollowHint"]</span>
+                                </span>
+                                <button type="button" class="vlb-switch @(_followTeacher ? "is-on" : "")" role="switch"
+                                        aria-checked="@(_followTeacher ? "true" : "false")" aria-label="@Localizer["VenuelessBooking.FollowLabel"]"
+                                        @onclick="@(() => _followTeacher = !_followTeacher)"><span class="vlb-switch-knob" aria-hidden="true"></span></button>
+                            </div>
+                            <button type="button" class="vlb-btn" disabled="@_guestSending" @onclick="SubmitGuestPhoneAsync">
+                                @(_guestSending ? Localizer["Booking.Submitting"] : Localizer["Booking.Sheet.Book"])
+                            </button>
+                            <p class="vlb-consent">@((MarkupString)Localizer["VenuelessBooking.ConsentLine", "/terms", "/privacy", TeacherWord].Value)</p>
+                        </div>
+                    }
+                    else
+                    {
+                        <form method="post" action="/public/events/book/register" class="vlb-guest">
+                            <input type="hidden" name="SlotId" value="@SlotId" />
+                            <input type="hidden" name="PhoneNumber" value="@_guestPhone" />
+                            @* A sign-in posts NO name (an empty one is how the door and this page tell it from a registration); still posted empty — the binder 400s a missing field. *@
+                            <input type="hidden" name="FullName" value="@(_guestStanding == PublicBookingPhoneStanding.SignIn ? string.Empty : _guestFullName)" />
+                            <input type="hidden" name="FollowTeacher" value="@(_followTeacher ? "true" : string.Empty)" />
+
+                            <p class="vlb-code-prompt">@CodeSentPrompt</p>
+                            <FlowLineField Label="@Localizer["Booking.Guest.Code"]" Name="Code" Type="text"
+                                           Autocomplete="one-time-code" inputmode="numeric" MaxLength="6" Required="true"
+                                           @bind-Value="_guestCode" />
+                            <button type="submit" class="vlb-btn">@Localizer["Booking.Guest.Confirm"]</button>
+                            <button type="button" class="vlb-back" @onclick="BackToGuestPhone">@Localizer["Booking.Guest.ChangeNumber"]</button>
+                        </form>
+                    }
                 }
                 else
                 {
@@ -139,6 +205,156 @@ else
     [Inject]
     private FlowOS.Web.Scheduling.StudioTime StudioTime { get; set; } = null!;
 
+    // #7319 3c-2 — the guest's own path: phone → code (a real form POST to the door) → the seat. The door's redirect carries its answer back in the query.
+    private enum GuestStep { Phone, Code }
+
+    private GuestStep _guestStep = GuestStep.Phone;
+    private string? _guestPhone;
+    private string? _guestFullName;
+    private string? _guestCode;
+    private string? _guestErrorKey;
+    private bool _guestSending;
+    private bool _followTeacher;
+    private PublicBookingPhoneStanding? _guestStanding;
+
+    [SupplyParameterFromQuery(Name = "guestPhone")] public string? GuestPhoneQuery { get; set; }
+    [SupplyParameterFromQuery(Name = "guestName")] public string? GuestNameQuery { get; set; }
+    [SupplyParameterFromQuery(Name = "guestError")] public string? GuestErrorQuery { get; set; }
+    [SupplyParameterFromQuery(Name = "guestClaimTo")] public string? GuestClaimToQuery { get; set; }
+    [SupplyParameterFromQuery(Name = "guestFollow")] public string? GuestFollowQuery { get; set; }
+    [SupplyParameterFromQuery(Name = "booked")] public Guid? BookedQuery { get; set; }
+
+    // «{Teacher} бачить ваші імʼя й телефон» — the name as it stands (a nominative the sentence takes), the plain word when the class names none.
+    private string TeacherWord => string.IsNullOrWhiteSpace(_model?.InstructorDisplayName)
+        ? Localizer["VenuelessBooking.TeacherFallback"].Value
+        : _model!.InstructorDisplayName;
+
+    private string CodeSentPrompt => _guestStanding == PublicBookingPhoneStanding.SignIn
+        ? Localizer["Booking.Guest.SignInCodeSentTo", _guestPhone ?? string.Empty]
+        : Localizer["Booking.Guest.CodeSentTo", _guestPhone ?? string.Empty];
+
+    // A standing refusal points at the sign-in page, this class being the way back (as the booking page of a studio class does).
+    private string? GuestRefusalSignInUrl => _guestErrorKey switch
+    {
+        "phone_held_by_another_sign_in" or "phone_split_across_accounts"
+            => $"{SignInUrl}&error={Uri.EscapeDataString(_guestErrorKey)}",
+        "auth.sms_provider_not_configured" or "auth.phone_otp_send_failed" => SignInUrl,
+        _ => null,
+    };
+
+    private string? GuestErrorMessage => _guestErrorKey switch
+    {
+        null => null,
+        "account.phone_key_invalid" => Localizer["Booking.Guest.Error.PhoneInvalid"],
+        "booking.guest_name_required" => Localizer["Booking.Guest.Error.NameRequired"],
+        "otp_code_required" => Localizer["Booking.Guest.Error.OtpCodeRequired"],
+        "auth.sms_provider_not_configured" => Localizer["Booking.Guest.Error.OtpUnavailable"],
+        "auth.phone_otp_send_failed" => Localizer["Booking.Guest.Error.OtpSendFailed"],
+        "auth.phone_otp_not_found" => Localizer["Booking.Guest.Error.OtpNotFound"],
+        "auth.phone_otp_already_used" => Localizer["Booking.Guest.Error.OtpAlreadyUsed"],
+        "auth.phone_otp_expired" => Localizer["Booking.Guest.Error.OtpExpired"],
+        "auth.phone_otp_attempts_exceeded" => Localizer["Booking.Guest.Error.OtpAttemptsExceeded"],
+        "auth.phone_otp_incorrect" => Localizer["Booking.Guest.Error.OtpIncorrect"],
+        "create_failed" => Localizer["Booking.Guest.Error.CreateFailed"],
+        "phone_held_by_another_sign_in" => Localizer["Booking.Guest.Error.PhoneHeldElsewhere"],
+        "phone_split_across_accounts" => Localizer["Booking.Guest.Error.PhoneSplit"],
+        "phone_claim_sent" when ClaimSentTo is { } claimTo => Localizer["Booking.Guest.ClaimSent", claimTo],
+        "guest_rate_limited" => Localizer["Booking.Guest.Error.RateLimited"],
+        _ => DomainErrorLocalizer.Localize(_guestErrorKey),
+    };
+
+    private string? ClaimSentTo => GuestClaimToQuery is { Length: <= 120 } to && BookingPage.MaskedEmailShape.IsMatch(to) ? to : null;
+
+
+    private void BackToGuestPhone()
+    {
+        _guestStep = GuestStep.Phone;
+        _guestStanding = null;
+        _guestCode = null;
+        _guestErrorKey = null;
+    }
+
+    // The same question, the same budget and the same orchestration as the booking page of a studio class: the per-address counter the door spends too
+    // (CircuitClientIp was captured at circuit-open — HttpContext is gone by the time this handler runs), the phone's standing, then the code.
+    private async Task SubmitGuestPhoneAsync()
+    {
+        if (_guestSending) return;
+        _guestErrorKey = null;
+
+        if (!AccountPhoneKey.TryCreate(_guestPhone ?? string.Empty, out var phoneKey))
+        {
+            _guestErrorKey = "account.phone_key_invalid";
+            return;
+        }
+
+        _guestPhone = phoneKey.Value;
+
+        if (!StandingRateLimiter.TryAcquire(CircuitClientIp.Value ?? "unknown"))
+        {
+            _guestErrorKey = "guest_rate_limited";
+            return;
+        }
+
+        _guestSending = true;
+        try
+        {
+            PublicBookingPhoneStanding standing;
+            await using (var scope = ScopeFactory.CreateAsyncScope())
+            {
+                standing = await PublicBookingPhoneStandingLookup.ResolveAsync(
+                    scope.ServiceProvider.GetRequiredService<UserManager<FlowOSUser>>(), phoneKey, CancellationToken.None);
+            }
+
+            // DEC-365: a number held by an email-keyed account, or by two, behaves like a keyed one — the code goes out and the door answers after it.
+            _guestStanding = standing == PublicBookingPhoneStanding.NoAccount ? standing : PublicBookingPhoneStanding.SignIn;
+
+            // A new number needs a name before a code is spent; a sign-in carries none.
+            if (standing == PublicBookingPhoneStanding.NoAccount && !PublicBookingGuestName.TrySplit(_guestFullName, out _, out _))
+            {
+                _guestErrorKey = "booking.guest_name_required";
+                return;
+            }
+
+            await SendCodeToGuestPhoneAsync(phoneKey);
+        }
+        catch (Exception ex)
+        {
+            _guestErrorKey = "guest_unexpected_error";
+            Logger.LogError(ex, "Guest phone standing lookup failed on studio-less slot {SlotId}", SlotId);
+        }
+        finally
+        {
+            _guestSending = false;
+        }
+    }
+
+    private async Task SendCodeToGuestPhoneAsync(AccountPhoneKey phoneKey)
+    {
+        try
+        {
+            await using var scope = ScopeFactory.CreateAsyncScope();
+            var sp = scope.ServiceProvider;
+            await PublicBookingPhoneOtpChannel.SendAsync(
+                phoneKey,
+                SendGuestOtp,
+                sp.GetRequiredService<UserManager<FlowOSUser>>(),
+                sp.GetRequiredService<IPlatformTelegramBindingRepository>(),
+                sp.GetRequiredService<IPlatformTelegramBotSender>(),
+                CancellationToken.None);
+            _guestStep = GuestStep.Code;
+        }
+        catch (InvalidOperationException ex)
+        {
+            _guestErrorKey = ex.Message;
+        }
+        catch (Exception ex)
+        {
+            // Nothing downstream is domain code that throws InvalidOperationException: a transient provider fault must not crash the circuit (#6221).
+            _guestErrorKey = "guest_unexpected_error";
+            Logger.LogError(ex, "Guest OTP send failed on studio-less slot {SlotId}", SlotId);
+        }
+    }
+
     private enum BookState { Loading, Ready, NotFound, AlreadyStarted, SignInRequired, Success }
 
     private BookState _state = BookState.Loading;
@@ -188,7 +404,41 @@ else
         }
 
         var actorId = await GetActorIdAsync();
-        _state = actorId is null ? BookState.SignInRequired : BookState.Ready;
+        if (actorId is null)
+        {
+            RestoreGuestStep();
+            _state = BookState.SignInRequired;
+            return;
+        }
+
+        // The guest door signed the visitor in and booked the seat (`?booked=`), or booked nothing and said why (`?guestError=`).
+        if (BookedQuery is not null)
+        {
+            _state = BookState.Success;
+            return;
+        }
+
+        if (!string.IsNullOrWhiteSpace(GuestErrorQuery))
+        {
+            _isSuccess = false;
+            _message = DomainErrorLocalizer.Localize(GuestErrorQuery);
+        }
+
+        _state = BookState.Ready;
+    }
+
+    // The door's own redirect after a refusal that spent no code, or after one that did (the code is spent, so there is nothing to type again): the
+    // phone step is rebuilt from the query the redirect carried, as the booking page of a studio class rebuilds its own.
+    private void RestoreGuestStep()
+    {
+        if (string.IsNullOrWhiteSpace(GuestPhoneQuery))
+            return;
+
+        _guestPhone = GuestPhoneQuery;
+        _guestFullName = GuestNameQuery;
+        _followTeacher = string.Equals(GuestFollowQuery, "true", StringComparison.Ordinal);
+        _guestErrorKey = string.IsNullOrWhiteSpace(GuestErrorQuery) ? null : GuestErrorQuery;
+        _guestStep = GuestStep.Phone;
     }
 
     private async Task ConfirmAsync()

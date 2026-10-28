@@ -4675,6 +4675,18 @@ If you didn't create this account, you can ignore this message.</value>
   <data name="VenuelessBooking.PriceAtPlace" xml:space="preserve">
     <value>{0} · pay in person</value>
   </data>
+  <data name="VenuelessBooking.FollowLabel" xml:space="preserve">
+    <value>Updates from the teacher</value>
+  </data>
+  <data name="VenuelessBooking.FollowHint" xml:space="preserve">
+    <value>new events and changes</value>
+  </data>
+  <data name="VenuelessBooking.TeacherFallback" xml:space="preserve">
+    <value>The teacher</value>
+  </data>
+  <data name="VenuelessBooking.ConsentLine" xml:space="preserve">
+    <value>We’ll confirm the phone with a code — that creates your FlowOS account. By booking you agree to the &lt;a href="{0}"&gt;FlowOS terms&lt;/a&gt; and the &lt;a href="{1}"&gt;privacy policy&lt;/a&gt;. {2} sees your name and phone.</value>
+  </data>
   <data name="VenuelessBooking.Route" xml:space="preserve">
     <value>Route</value>
   </data>

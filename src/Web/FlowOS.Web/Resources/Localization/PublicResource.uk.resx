@@ -4678,6 +4678,18 @@
   <data name="VenuelessBooking.PriceAtPlace" xml:space="preserve">
     <value>{0} · оплата на місці</value>
   </data>
+  <data name="VenuelessBooking.FollowLabel" xml:space="preserve">
+    <value>Новини викладача</value>
+  </data>
+  <data name="VenuelessBooking.FollowHint" xml:space="preserve">
+    <value>нові події й зміни</value>
+  </data>
+  <data name="VenuelessBooking.TeacherFallback" xml:space="preserve">
+    <value>Викладач</value>
+  </data>
+  <data name="VenuelessBooking.ConsentLine" xml:space="preserve">
+    <value>Підтвердимо телефон кодом — так з’явиться обліковий запис FlowOS. Записуючись, ви погоджуєтесь з &lt;a href="{0}"&gt;умовами FlowOS&lt;/a&gt; і &lt;a href="{1}"&gt;політикою приватності&lt;/a&gt;. {2} бачить ваші ім’я й телефон.</value>
+  </data>
   <data name="VenuelessBooking.Route" xml:space="preserve">
     <value>Маршрут</value>
   </data>

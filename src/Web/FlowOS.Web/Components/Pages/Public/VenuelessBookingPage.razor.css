@@ -338,6 +338,116 @@
 
 .vlb-signin-cta { font-weight: 600; color: var(--sumi); }
 
+/* #7319 3c-2 — the guest's own path in the sheet: name and phone side by side, the sign-in line, the follow switch (off by default), the consent line. */
+.vlb-guest {
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+}
+
+.vlb-guest-pair {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1.2fr);
+    column-gap: 16px;
+}
+
+.vlb-guest-error {
+    padding: 10px 12px;
+    border-radius: 12px;
+    background: var(--rose-lo);
+    border: 1px solid var(--rose-line);
+    color: var(--sumi);
+    font-family: var(--sans);
+    font-size: 14px;
+}
+
+.vlb-guest-error p { margin: 0; }
+
+.vlb-guest-error a { color: inherit; font-weight: 600; }
+
+/* The claim letter is not an error: it keeps the box and loses the red. */
+.vlb-guest-error--info { background: var(--take-lo); border-color: transparent; }
+
+.vlb-follow {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    min-height: 52px;
+    border-bottom: 1px solid var(--line-soft);
+}
+
+.vlb-follow-tx { display: flex; flex-direction: column; min-width: 0; }
+
+.vlb-follow-name { font-family: var(--sans); font-size: 15px; color: var(--sumi); }
+
+.vlb-follow-hint { font-family: var(--sans); font-size: 12px; color: var(--sumi-3); }
+
+.vlb-switch {
+    position: relative;
+    flex-shrink: 0;
+    width: 44px;
+    height: 26px;
+    box-sizing: border-box;
+    padding: 0;
+    border: 1.5px solid var(--sumi-3);
+    border-radius: 13px;
+    background: transparent;
+    cursor: pointer;
+}
+
+.vlb-switch-knob {
+    position: absolute;
+    top: 3px;
+    left: 3px;
+    width: 17px;
+    height: 17px;
+    border-radius: 50%;
+    background: var(--sumi-3);
+    transition: left var(--dur-hover) var(--ease-std);
+}
+
+.vlb-switch.is-on { border-color: var(--take); background: var(--take-lo); }
+
+.vlb-switch.is-on .vlb-switch-knob { left: 20px; background: var(--take); }
+
+.vlb-switch:focus-visible { outline: 2px solid var(--sumi); outline-offset: 2px; }
+
+@media (prefers-reduced-motion: reduce) {
+    .vlb-switch-knob { transition: none; }
+}
+
+.vlb-consent {
+    margin: 0;
+    font-family: var(--sans);
+    font-size: 12px;
+    line-height: 1.4;
+    color: var(--sumi-3);
+    text-align: center;
+}
+
+.vlb-consent a { color: var(--sumi-2); }
+
+.vlb-code-prompt {
+    margin: 0;
+    font-family: var(--sans);
+    font-size: 15px;
+    color: var(--sumi);
+}
+
+.vlb-back {
+    align-self: center;
+    min-height: 40px;
+    padding: 0;
+    border: 0;
+    background: transparent;
+    font-family: var(--sans);
+    font-size: 14px;
+    color: var(--sumi-2);
+    text-decoration: underline;
+    cursor: pointer;
+}
+
 .vlb-signin-hint:focus-visible { outline: 2px solid var(--sumi); outline-offset: 2px; }
 
 /* From 1024 the sheet is the glass panel of the Desk boards (D52-L2), as the booking sheet of a studio class is: 440 wide, 16 px from the edge,

@@ -623,7 +623,7 @@ else
 
     private bool PriceChanged => PriceChangedQuery is not null;
 
-    private static readonly System.Text.RegularExpressions.Regex MaskedEmailShape =
+    internal static readonly System.Text.RegularExpressions.Regex MaskedEmailShape =
         new(@"^[^\s@•]?•••@[A-Za-z0-9.-]{1,100}$", System.Text.RegularExpressions.RegexOptions.CultureInvariant | System.Text.RegularExpressions.RegexOptions.Compiled);
 
     private string? ClaimSentTo => GuestClaimToQuery is { Length: <= 120 } to && MaskedEmailShape.IsMatch(to) ? to : null;

@@ -3,6 +3,7 @@ using System.Security.Claims;
 using FlowOS.BuildingBlocks.Domain.Platform;
 using FlowOS.BuildingBlocks.Domain.Tenancy;
 using FlowOS.Modules.Payments.Application.Commands;
+using FlowOS.Modules.Platform.Application.Identity;
 using FlowOS.Web.Booking;
 using FlowOS.Web.Components;
 using FlowOS.Web.Components.Pages.Public;
@@ -10,7 +11,9 @@ using FlowOS.Web.Payments;
 using FlowOS.Web.Scheduling;
 using Microsoft.AspNetCore.Components;
 using Microsoft.AspNetCore.Components.Authorization;
+using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
+using NSubstitute;
 using Xunit;
 
 namespace FlowOS.Tests.Component;
@@ -29,6 +32,12 @@ public sealed class VenuelessBookingPageTests : FlowOSTestContext
     {
         Services.AddSingleton<IEventDetailClient>(_eventDetailClient);
         Services.AddSingleton<IVenuelessBookingClient>(_bookingClient);
+
+        // #7319 3c-2 — the guest's own path: @inject resolves these at component creation whichever state renders. None is exercised unless a test sends a code.
+        Services.AddScoped(_ => new SendPhoneVerificationCodeHandler(Substitute.For<IPhoneVerificationCodeRepository>(), Substitute.For<ISmsSender>()));
+        Services.AddSingleton(new PublicBookingPhoneStandingRateLimiter(
+            new ConfigurationBuilder().AddInMemoryCollection(new Dictionary<string, string?>()).Build()));
+        Services.AddScoped(_ => new PublicBookingCircuitClientIp());
     }
 
     [Fact]
@@ -63,24 +72,22 @@ public sealed class VenuelessBookingPageTests : FlowOSTestContext
         cut.WaitForAssertion(() => Assert.Contains("already started", cut.Markup, StringComparison.OrdinalIgnoreCase));
     }
 
-    // #7319 3c-1 (EventBook, D52-S12): a guest meets the sheet with «Вже є акаунт? Увійти ›» and no booking key — the phone-and-code
-    // path of a guest is layer 3c-2.
+    // #7319 3c-1 (EventBook, D52-S12): a guest meets the sheet with «Вже є акаунт? Увійти ›» under the fields.
     [Fact]
-    public void AnonymousVisitor_MeetsTheSheetWithTheSignInLine_AndNoBookingKey()
+    public void AnonymousVisitor_MeetsTheSheetWithTheSignInLine()
     {
-        _eventDetailClient.Model = MakeModel(tenantId: null, DateTimeOffset.UtcNow.AddDays(1));
+        _eventDetailClient.Model = MakeModel(tenantId: null, FutureStart);
 
         var cut = RenderPage(signedIn: false);
 
         cut.WaitForAssertion(() => Assert.NotEmpty(cut.FindAll(".vlb-signin-hint")));
         Assert.Contains("Sign in", cut.Find(".vlb-signin-hint").TextContent);
-        Assert.Empty(cut.FindAll(".vlb-btn"));
     }
 
     [Fact]
     public void SignedInVisitor_Confirm_Calls_BookAsync_WithTheSignedInActor()
     {
-        _eventDetailClient.Model = MakeModel(tenantId: null, DateTimeOffset.UtcNow.AddDays(1));
+        _eventDetailClient.Model = MakeModel(tenantId: null, FutureStart);
         var cut = RenderPage(signedIn: true);
         cut.WaitForAssertion(() => Assert.NotEmpty(cut.FindAll(".vlb-btn")));
 
@@ -96,12 +103,12 @@ public sealed class VenuelessBookingPageTests : FlowOSTestContext
     [Fact]
     public void Teacher_IsStatedUnderTheTitle_AndNoTeacherLineWithoutOne()
     {
-        _eventDetailClient.Model = MakeModel(tenantId: null, DateTimeOffset.UtcNow.AddDays(1), teacher: "Оксана Мельник");
+        _eventDetailClient.Model = MakeModel(tenantId: null, FutureStart, teacher: "Оксана Мельник");
         var cut = RenderPage(signedIn: true);
         cut.WaitForAssertion(() => Assert.NotEmpty(cut.FindAll(".vlb-teacher")));
         Assert.Equal("Оксана Мельник", cut.Find(".vlb-teacher").TextContent.Trim());
 
-        _eventDetailClient.Model = MakeModel(tenantId: null, DateTimeOffset.UtcNow.AddDays(1));
+        _eventDetailClient.Model = MakeModel(tenantId: null, FutureStart);
         var without = RenderPage(signedIn: true);
         without.WaitForAssertion(() => Assert.NotEmpty(without.FindAll(".vlb-sheet-title")));
         Assert.Empty(without.FindAll(".vlb-teacher"));
@@ -123,13 +130,13 @@ public sealed class VenuelessBookingPageTests : FlowOSTestContext
     [Fact]
     public void Place_IsALineWithItsRoute_AndNoPlaceLineWithoutAnAddress()
     {
-        _eventDetailClient.Model = MakeModel(tenantId: null, DateTimeOffset.UtcNow.AddDays(1)) with { Location = "Парк Шевченка, Київ" };
+        _eventDetailClient.Model = MakeModel(tenantId: null, FutureStart) with { Location = "Парк Шевченка, Київ" };
         var cut = RenderPage(signedIn: true);
         cut.WaitForAssertion(() => Assert.Single(cut.FindAll(".vlb-sheet-place")));
         Assert.Contains("Парк Шевченка", cut.Find(".vlb-sheet-place").TextContent);
         Assert.Contains("google.com/maps", cut.Find(".vlb-sheet-place a").GetAttribute("href"));
 
-        _eventDetailClient.Model = MakeModel(tenantId: null, DateTimeOffset.UtcNow.AddDays(1));
+        _eventDetailClient.Model = MakeModel(tenantId: null, FutureStart);
         var without = RenderPage(signedIn: true);
         without.WaitForAssertion(() => Assert.NotEmpty(without.FindAll(".vlb-sheet-title")));
         Assert.Empty(without.FindAll(".vlb-sheet-place"));
@@ -139,13 +146,13 @@ public sealed class VenuelessBookingPageTests : FlowOSTestContext
     [Fact]
     public void Price_IsALineUnderThePlace_OnlyWhenOneIsSet()
     {
-        _eventDetailClient.Model = MakeModel(tenantId: null, DateTimeOffset.UtcNow.AddDays(1)) with { PriceKopecks = 35000 };
+        _eventDetailClient.Model = MakeModel(tenantId: null, FutureStart) with { PriceKopecks = 35000 };
         var cut = RenderPage(signedIn: true);
         cut.WaitForAssertion(() => Assert.Single(cut.FindAll(".vlb-sheet-price")));
         Assert.Contains("350", cut.Find(".vlb-sheet-price").TextContent);
         Assert.Contains("pay in person", cut.Find(".vlb-sheet-price").TextContent);
 
-        _eventDetailClient.Model = MakeModel(tenantId: null, DateTimeOffset.UtcNow.AddDays(1));
+        _eventDetailClient.Model = MakeModel(tenantId: null, FutureStart);
         var without = RenderPage(signedIn: true);
         without.WaitForAssertion(() => Assert.NotEmpty(without.FindAll(".vlb-sheet-title")));
         Assert.Empty(without.FindAll(".vlb-sheet-price"));
@@ -154,7 +161,7 @@ public sealed class VenuelessBookingPageTests : FlowOSTestContext
     [Fact]
     public void FullClass_ShowsTheFullLine_AndNoConfirm()
     {
-        _eventDetailClient.Model = MakeModel(tenantId: null, DateTimeOffset.UtcNow.AddDays(1), booked: 10);
+        _eventDetailClient.Model = MakeModel(tenantId: null, FutureStart, booked: 10);
 
         var cut = RenderPage(signedIn: true);
 
@@ -166,7 +173,7 @@ public sealed class VenuelessBookingPageTests : FlowOSTestContext
     [Fact]
     public void FullClass_ForAGuest_SaysFull_NotTheSignInLine()
     {
-        _eventDetailClient.Model = MakeModel(tenantId: null, DateTimeOffset.UtcNow.AddDays(1), booked: 10);
+        _eventDetailClient.Model = MakeModel(tenantId: null, FutureStart, booked: 10);
 
         var cut = RenderPage(signedIn: false);
 
@@ -174,11 +181,86 @@ public sealed class VenuelessBookingPageTests : FlowOSTestContext
         Assert.Empty(cut.FindAll(".vlb-signin-hint"));
     }
 
+    // #7319 3c-2 (EventBook, D52-S12): the guest's own path — name and phone, the sign-in line, the follow switch OFF by default, the consent line naming the
+    // teacher, and one action; the follow is consent by an explicit action (D28).
+    [Fact]
+    public void Guest_MeetsNameAndPhone_TheFollowSwitchOff_TheConsentLineNamingTheTeacher_AndOneAction()
+    {
+        _eventDetailClient.Model = MakeModel(tenantId: null, FutureStart, teacher: "Марія Бондар");
+
+        var cut = RenderPage(signedIn: false);
+
+        cut.WaitForAssertion(() => Assert.NotEmpty(cut.FindAll("input[name=phone]")));
+        Assert.Single(cut.FindAll("input[name=fullname]"));
+        Assert.Equal("false", cut.Find(".vlb-switch").GetAttribute("aria-checked"));
+        Assert.Contains("Марія Бондар", cut.Find(".vlb-consent").TextContent);
+        Assert.Single(cut.FindAll(".vlb-btn"));
+    }
+
+    [Fact]
+    public void FollowSwitch_TurnsOnAndOff_OnATap()
+    {
+        _eventDetailClient.Model = MakeModel(tenantId: null, FutureStart);
+        var cut = RenderPage(signedIn: false);
+        cut.WaitForAssertion(() => Assert.NotEmpty(cut.FindAll(".vlb-switch")));
+
+        cut.Find(".vlb-switch").Click();
+        Assert.Equal("true", cut.Find(".vlb-switch").GetAttribute("aria-checked"));
+
+        cut.Find(".vlb-switch").Click();
+        Assert.Equal("false", cut.Find(".vlb-switch").GetAttribute("aria-checked"));
+    }
+
+    // A phone that is not a phone is refused on the sheet, before any code or standing question.
+    [Fact]
+    public void Guest_WithAPhoneThatIsNotAPhone_SeesTheRefusal_AndStaysOnThePhoneStep()
+    {
+        _eventDetailClient.Model = MakeModel(tenantId: null, FutureStart);
+        var cut = RenderPage(signedIn: false);
+        cut.WaitForAssertion(() => Assert.NotEmpty(cut.FindAll("input[name=phone]")));
+        cut.Find("input[name=phone]").Change("12");
+
+        cut.Find(".vlb-btn").Click();
+
+        cut.WaitForAssertion(() => Assert.NotEmpty(cut.FindAll(".vlb-guest-error")));
+        Assert.NotEmpty(cut.FindAll("input[name=phone]"));
+        Assert.Empty(cut.FindAll("input[name=Code]"));
+    }
+
+    // The door's redirect after a refusal brings the phone, the name, the switch and the reason back onto the sheet.
+    [Fact]
+    public void TheDoorsRedirect_RestoresThePhoneNameSwitchAndReason()
+    {
+        _eventDetailClient.Model = MakeModel(tenantId: null, FutureStart);
+        Services.GetRequiredService<NavigationManager>().NavigateTo(
+            $"/events/{_slotId}/book?guestPhone=%2B380671237099&guestName=Ada&guestError=auth.phone_otp_incorrect&guestFollow=true");
+
+        var cut = RenderPage(signedIn: false);
+
+        cut.WaitForAssertion(() => Assert.NotEmpty(cut.FindAll(".vlb-guest-error")));
+        Assert.Equal("+380671237099", cut.Find("input[name=phone]").GetAttribute("value"));
+        Assert.Equal("Ada", cut.Find("input[name=fullname]").GetAttribute("value"));
+        Assert.Equal("true", cut.Find(".vlb-switch").GetAttribute("aria-checked"));
+    }
+
+    // Back from the door with the seat made: a signed-in visitor on `?booked=` sees the confirmation.
+    [Fact]
+    public void SignedIn_OnTheDoorsBookedRedirect_SeesTheConfirmation()
+    {
+        _eventDetailClient.Model = MakeModel(tenantId: null, FutureStart);
+        Services.GetRequiredService<NavigationManager>().NavigateTo($"/events/{_slotId}/book?booked={Guid.NewGuid()}");
+
+        var cut = RenderPage(signedIn: true);
+
+        cut.WaitForAssertion(() => Assert.NotEmpty(cut.FindAll(".vlb-success")));
+        Assert.Empty(cut.FindAll(".vlb-btn"));
+    }
+
     // The scrim and the «×» lead back to the teacher's page when she has one, else the catalogue.
     [Fact]
     public void ScrimAndClose_LeadToTheTeachersPage_ElseTheCatalogue()
     {
-        _eventDetailClient.Model = MakeModel(tenantId: null, DateTimeOffset.UtcNow.AddDays(1)) with { InstructorProfileSlug = "oksana" };
+        _eventDetailClient.Model = MakeModel(tenantId: null, FutureStart) with { InstructorProfileSlug = "oksana" };
         var cut = RenderPage(signedIn: true);
         cut.WaitForAssertion(() => Assert.NotEmpty(cut.FindAll(".vlb-sheet-scrim")));
         Assert.Equal("/p/oksana", cut.Find(".vlb-sheet-scrim").GetAttribute("href"));
@@ -187,11 +269,14 @@ public sealed class VenuelessBookingPageTests : FlowOSTestContext
         Assert.Equal("Close", cut.Find(".vlb-sheet-scrim").GetAttribute("aria-label"));
         Assert.Null(cut.Find(".vlb-sheet-scrim").GetAttribute("tabindex"));
 
-        _eventDetailClient.Model = MakeModel(tenantId: null, DateTimeOffset.UtcNow.AddDays(1));
+        _eventDetailClient.Model = MakeModel(tenantId: null, FutureStart);
         var without = RenderPage(signedIn: true);
         without.WaitForAssertion(() => Assert.NotEmpty(without.FindAll(".vlb-sheet-scrim")));
         Assert.Equal("/discover", without.Find(".vlb-sheet-scrim").GetAttribute("href"));
     }
+
+    // A date no clock will reach during a run — the page compares it with the real clock, and a test that reads the real clock fails when the clock moves (epic #8540).
+    private static readonly DateTimeOffset FutureStart = new(2099, 6, 1, 9, 0, 0, TimeSpan.Zero);
 
     private static EventDetailViewModel MakeModel(
         Guid? tenantId, DateTimeOffset startUtc, string teacher = "", string? avatarRef = null, int booked = 3) => new(
