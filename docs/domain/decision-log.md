@@ -11808,4 +11808,4 @@ broken one (#4788).
   5. **An occurrence opened while its class is in an alarm** is held from the alarm's start.
   6. **Past the threshold the class is moved with its bookings and payment kept**, into the state «перенесено, час уточнюється»: the host picks the new time (the hint: «через тиждень, якщо зал вільний»), and the item «Потребує дії · оберіть новий час» is shown. Three hours without an all-clear raises «Потребує дії · відбій не надійшов · Завершити тривогу»; an alarm does not end by itself. Both are behind a board, and the second behind the signal of #7348.
 - Impacted Docs: `docs/domain/invariants.md` (INV-SCH-018, INV-ATT-004).
-- Next Action: #7347 layer 3/3 carries items 1–5; item 6 waits for the board and for #7348.
+- Next Action: #7347 layer 3/4 carried items 1–5. Item 6 is layers 4/6 (the state `MovedPending`, `MoveFromAlarm` / `ChooseNewTime`, the sweeper; INV-SCH-019), 5/6 (the host's surfaces on the boards `ActualMovedPending` and `SlotMovedPending`) and 6/6 (telling the booked). The three-hour «відбій не надійшов» item waits for the signal of #7348.
