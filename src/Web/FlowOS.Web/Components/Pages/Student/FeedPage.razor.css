@@ -481,6 +481,17 @@ details.fd-ns-welcomed > .fd-ns { margin-top: 4px; }
     }
 }
 
+/* Board TabletSplit (D52-L6, #7320): with a detail open on 768–1023 the body is the list and a 384 px panel (its column is 396: the panel and its 12 px margin) across the window, the list text at 40 px as the board draws it (16 of its own + 24 here), not the 720 px column
+   above (720 − the list left the panel 352). Without a detail the column stays — the list alone reads better at 720. From 1024 the rule above stands. */
+@media (min-width: 768px) and (max-width: 1023.98px) {
+    .me-shell:has(.fmd-detail-open) {
+        max-width: none;
+        margin-inline: 0;
+        grid-template-columns: minmax(0, 1fr) 396px;
+        padding-inline-start: 24px;
+    }
+}
+
 /* «Учні», board DeskStudents (#8286 7c): the segments are text tabs under the title from 1024 px — the active one in ink with a 2px olive line, the others quiet,
    the count a muted tabular number after the label. Below 1024 px the strip is not drawn and the same axis is the filter's «Вид»; from 1024 px the filter's «Вид» is not drawn. */
 .me-shell ::deep .me-clients-segments {

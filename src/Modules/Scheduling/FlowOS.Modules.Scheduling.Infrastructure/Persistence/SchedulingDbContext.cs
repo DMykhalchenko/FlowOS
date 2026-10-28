@@ -75,7 +75,7 @@ public sealed class SchedulingDbContext : DbContext
             if (part.LeaderId is { } leader)
                 yield return new SlotLeaderWindow
                 {
-                    SlotId = slot.Id.Value,
+                    SlotId = slot.Id,
                     PartOrder = part.Order,
                     TenantId = tenant.Value,
                     InstructorId = leader.Value,
@@ -100,7 +100,7 @@ public sealed class SchedulingDbContext : DbContext
         {
             b.ToTable("slot_leader_windows", "scheduling");
             b.HasKey(w => new { w.SlotId, w.PartOrder });
-            b.Property(w => w.SlotId).HasColumnName("slot_id");
+            b.Property(w => w.SlotId).HasConversion(id => id.Value, raw => new ScheduleSlotId(raw)).HasColumnName("slot_id");
             b.Property(w => w.PartOrder).HasColumnName("part_order");
             b.Property(w => w.TenantId).HasColumnName("tenant_id");
             b.Property(w => w.InstructorId).HasColumnName("instructor_id");

@@ -1,4 +1,6 @@
 // SPDX-License-Identifier: Apache-2.0
+using FlowOS.Modules.Scheduling.Domain.ValueObjects;
+
 namespace FlowOS.Modules.Scheduling.Infrastructure.Persistence;
 
 // DEC-384 item 3 / #7345 — one row per (slot, part) that has a leader: the person and the window of THEIR part, so one exclusion constraint answers
@@ -7,7 +9,8 @@ namespace FlowOS.Modules.Scheduling.Infrastructure.Persistence;
 // a cancelled class, a class with no studio (#4952) and a part with no leader have no row, which is what «conflicts with nobody» means.
 internal sealed class SlotLeaderWindow
 {
-    public Guid SlotId { get; set; }
+    // The slot's own id type, with the slot's own converter, so a query can say `w.SlotId == s.Id` and EF translates it (a `.Value` of the converted id inside a subquery it cannot).
+    public ScheduleSlotId SlotId { get; set; }
 
     public int PartOrder { get; set; }
 
