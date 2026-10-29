@@ -1,0 +1,40 @@
+@* SPDX-License-Identifier: Apache-2.0 *@
+@using System.Globalization
+@inject FlowOS.Web.Scheduling.StudioTime StudioTime
+
+@* #7374 (D17-K1…K4; component-canon §4e) — the ONE place the short-sheet rule is coded. Title and «who / where» with no eyebrow (K1); the time line,
+   one interval and ONE clarification on the right (K2); then the fact rows and an optional choice, given as ChildContent — a row is a ShortSheetRow,
+   urgency is the colour of its value (K3). There is no caption slot on purpose (K4). It draws the body of a sheet or of a step of EventDetail
+   (§6b); the dock is the host's. *@
+<div class="ss" role="group" aria-label="@AriaLabel">
+    <div class="ss-title">@Title</div>
+    @if (!string.IsNullOrWhiteSpace(Who))
+    {
+        <div class="ss-who">@Who</div>
+    }
+
+    <div class="ss-time">
+        <span class="ss-range">@StudioTime.ToDisplay(Start).ToString("HH:mm", CultureInfo.CurrentCulture) – @StudioTime.ToDisplay(End).ToString("HH:mm", CultureInfo.CurrentCulture)</span>
+        <span class="ss-aside">@Aside</span>
+    </div>
+
+    @ChildContent
+</div>
+
+@code {
+    [Parameter, EditorRequired] public string Title { get; set; } = string.Empty;
+
+    /// <summary>The teacher or the space — «who / where». Empty draws no line.</summary>
+    [Parameter] public string? Who { get; set; }
+
+    [Parameter, EditorRequired] public DateTimeOffset Start { get; set; }
+
+    [Parameter, EditorRequired] public DateTimeOffset End { get; set; }
+
+    /// <summary>The single clarification right of the interval: the date, «сьогодні» or «через 12 хв». The duration is never written (D17-K2).</summary>
+    [Parameter, EditorRequired] public string Aside { get; set; } = string.Empty;
+
+    [Parameter] public string? AriaLabel { get; set; }
+
+    [Parameter] public RenderFragment? ChildContent { get; set; }
+}

@@ -3735,14 +3735,14 @@ public sealed class EventDetailPageTests : FlowOSTestContext
         var cut = RenderAsStudent(id);
         var dock = Services.GetRequiredService<ShellDockState>();
         cut.WaitForAssertion(() => Assert.Contains(dock.AllKeys(), k => k.Label == "Join"));
-        Assert.Empty(cut.FindAll(".ejs"));
+        Assert.Empty(cut.FindAll(".ss"));
 
         await cut.InvokeAsync(() => dock.AllKeys().Single(k => k.Label == "Join").OnClick.InvokeAsync());
 
-        var sheet = cut.Find(".ejs");
-        Assert.Equal("Ранкова Hatha", sheet.QuerySelector(".ejs-title")!.TextContent);
-        Assert.Equal("Олена", sheet.QuerySelector(".ejs-who")!.TextContent);
-        Assert.Equal("Zoom", sheet.QuerySelector(".ejs-label")!.TextContent);
+        var sheet = cut.Find(".ss");
+        Assert.Equal("Ранкова Hatha", sheet.QuerySelector(".ss-title")!.TextContent);
+        Assert.Equal("Олена", sheet.QuerySelector(".ss-who")!.TextContent);
+        Assert.Equal("Zoom", sheet.QuerySelector(".ss-label")!.TextContent);
         Assert.DoesNotContain(OnlineRoom, sheet.InnerHtml);
         Assert.Equal(["Back", "Join"], dock.AllKeys().Select(k => k.Label).ToArray());
     }
@@ -3760,11 +3760,11 @@ public sealed class EventDetailPageTests : FlowOSTestContext
         var dock = Services.GetRequiredService<ShellDockState>();
         cut.WaitForAssertion(() => Assert.Contains(dock.AllKeys(), k => k.Label == "Join"));
         await cut.InvokeAsync(() => dock.AllKeys().Single(k => k.Label == "Join").OnClick.InvokeAsync());
-        Assert.NotEmpty(cut.FindAll(".ejs"));
+        Assert.NotEmpty(cut.FindAll(".ss"));
 
         await cut.InvokeAsync(() => dock.AllKeys().Single(k => k.Label == "Back").OnClick.InvokeAsync());
 
-        Assert.Empty(cut.FindAll(".ejs"));
+        Assert.Empty(cut.FindAll(".ss"));
         Assert.Contains(dock.AllKeys(), k => k.Label == "Join");
     }
 
@@ -3795,7 +3795,7 @@ public sealed class EventDetailPageTests : FlowOSTestContext
 
         Assert.Equal(1, _fake!.JoinCommandCalls);
         Assert.Single(activated.Invocations);
-        Assert.Empty(cut.FindAll(".ejs"));
+        Assert.Empty(cut.FindAll(".ss"));
     }
 
     // The sheet's own «Приєднатись» runs the join command (record first, then open) — exactly once.
@@ -3842,7 +3842,7 @@ public sealed class EventDetailPageTests : FlowOSTestContext
 
         await cut.InvokeAsync(() => dock.AllKeys().Single(k => k.Label == "Join").OnClick.InvokeAsync());
 
-        Assert.Empty(cut.FindAll(".ejs"));
+        Assert.Empty(cut.FindAll(".ss"));
         Assert.Empty(activated.Invocations);
         Assert.DoesNotContain(dock.AllKeys(), k => k.Label == "Join");
     }
