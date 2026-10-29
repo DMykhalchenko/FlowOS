@@ -477,29 +477,39 @@
                 }
                 else
                 {
-                    <div class="fd" role="list" aria-label="@Localizer["Feed.GroupFavorites"]" @ref="_drum">
-                        @for (var i = 0; i < rows.Count; i++)
+                    @* Board Favorites (owner 2026-10-22): followed people and spaces as one row each, a section per kind with its count; their classes are in «Календар» (DEC-375). *@
+                    var people = rows.OfType<PractitionerFeedItemDto>().ToList();
+                    var spaces = rows.OfType<DiscoverySlotFeedItemDto>().GroupBy(s => s.StudioSlug).Select(g => g.OrderBy(s => s.StartUtc).First()).ToList();
+                    var others = rows.Where(r => r is not PractitionerFeedItemDto and not DiscoverySlotFeedItemDto).ToList();
+                    <div class="fd fd-fav" role="list" aria-label="@Localizer["Feed.GroupFavorites"]" @ref="_drum">
+                        @if (people.Count > 0)
                         {
-                            var item = rows[i];
-                            @if (DayLabel(rows, i) is { } day)
+                            <div class="fd-fav-head"><span>@Localizer["Feed.Favorites.People"]</span><span>@people.Count</span></div>
+                            @foreach (var person in people)
                             {
-                                var (dayWord, dayDate) = DayParts(rows, i);
-                                <div class="fd-day" role="separator" aria-label="@($"{dayWord}, {dayDate}")">
-                                    <span class="fd-day-word">@dayWord</span><span class="fd-day-date">@dayDate</span>
+                                <div class="fd-item" role="listitem">
+                                    <FavoriteRow Name="@person.DisplayName" Meta="@FavoriteMeta(person.Disciplines, person.City)" Next="@FavoriteNext(person.Classes.Count > 0 ? person.Classes[0].StartUtc : null, person.Classes.Count > 0 ? person.Classes[0].Title : null)" OnOpen="@(() => OpenPractitioner(person))" />
                                 </div>
                             }
+                        }
+                        @if (spaces.Count > 0)
+                        {
+                            <div class="fd-fav-head"><span>@Localizer["Feed.Favorites.Spaces"]</span><span>@spaces.Count</span></div>
+                            @foreach (var space in spaces)
+                            {
+                                <div class="fd-item" role="listitem">
+                                    <FavoriteRow Space="true" Name="@space.StudioName" Meta="@FavoriteMeta([], space.Place)" Next="@FavoriteNext(space.StartUtc, space.Title)" Href="@($"/s/{space.StudioSlug}")" />
+                                </div>
+                            }
+                        }
+                        @foreach (var item in others)
+                        {
                             <div class="fd-item" role="listitem" aria-current="@OpenMark(item)">
-                                @if (item is PractitionerFeedItemDto person)
-                                {
-                                    <FlowCard Item="@person" OnOpen="@(() => OpenPractitioner(person))" BeltManaged="true" HideEyebrow="@HideEyebrow" HideStudio="@ClassRowHideStudio" />
-                                }
-                                else
-                                {
-                                    <FlowCard Item="@item" OnOpen="@(() => OpenItem(item))" BeltManaged="true" HideEyebrow="@HideEyebrow" HideStudio="@ClassRowHideStudio" />
-                                }
+                                <FlowCard Item="@item" OnOpen="@(() => OpenItem(item))" BeltManaged="true" HideEyebrow="@HideEyebrow" HideStudio="@ClassRowHideStudio" />
                             </div>
                         }
                         <FlowFeedCatalogueLink Label="@Localizer["Feed.FindMoreClasses"]" />
+                        <p class="fd-fav-note">@Localizer["Feed.Favorites.CalendarNote"]</p>
                     </div>
                 }
             }
@@ -3504,6 +3514,23 @@
         }
 
         return _dayLabelSpans ? FeedDayMarkerRule.DayLabel(_dayLabelFeed, i, StudioTime) : null;
+    }
+
+    private static string? FavoriteMeta(IReadOnlyList<string> disciplines, string? city)
+    {
+        var parts = new List<string>(2);
+        if (disciplines.Count > 0) parts.Add(string.Join(", ", disciplines));
+        if (!string.IsNullOrWhiteSpace(city)) parts.Add(city);
+        return parts.Count == 0 ? null : string.Join(" · ", parts);
+    }
+
+    private string FavoriteNext(DateTimeOffset? startUtc, string? title)
+    {
+        if (startUtc is not { } start || title is null)
+            return Localizer["Feed.Favorites.NoClassesYet"].Value;
+
+        var when = StudioTime.ToDisplay(start).ToString("ddd HH:mm", System.Globalization.CultureInfo.CurrentUICulture);
+        return Localizer["Feed.Favorites.Next", when, title].Value;
     }
 
     private PractitionerFeedItemDto NextClassLineOf(PractitionerFeedItemDto item) =>

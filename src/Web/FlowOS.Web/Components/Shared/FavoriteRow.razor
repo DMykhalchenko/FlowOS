@@ -1,0 +1,44 @@
+@* SPDX-License-Identifier: Apache-2.0 *@
+@* FavoriteRow — one followed person or space of «Обране» (board Favorites, owner 2026-10-22): a 34px disc (round for a person, rounded square for a space), the name,
+   «disciplines · city», and «наступне: …» / «занять поки немає». A tap opens their page; their classes are not rows here (DEC-375). *@
+
+@if (string.IsNullOrEmpty(Href))
+{
+    <button type="button" class="fav" @onclick="HandleClick" aria-label="@Name">@Content</button>
+}
+else
+{
+    <a class="fav" href="@Href" aria-label="@Name">@Content</a>
+}
+
+@code {
+    [Parameter, EditorRequired] public string Name { get; set; } = default!;
+    [Parameter] public string? Meta { get; set; }
+    [Parameter, EditorRequired] public string Next { get; set; } = default!;
+    [Parameter] public bool Space { get; set; }
+    [Parameter] public string? Href { get; set; }
+    [Parameter] public EventCallback OnOpen { get; set; }
+
+    private RenderFragment Content => __builder =>
+    {
+        <span class="fav-disc @(Space ? "fav-disc--space" : null)" aria-hidden="true">@Initials</span>
+        <span class="fav-text">
+            <span class="fav-name">@Name</span>
+            @if (!string.IsNullOrEmpty(Meta))
+            {
+                <span class="fav-meta">@Meta</span>
+            }
+            <span class="fav-next">@Next</span>
+        </span>
+        <FlowIcon Name="chevron-right" Size="16" />
+    };
+
+    private string Initials => string.Concat(
+        Name.Split(' ', StringSplitOptions.RemoveEmptyEntries).Take(2).Select(w => char.ToUpperInvariant(w[0])));
+
+    private async Task HandleClick()
+    {
+        if (OnOpen.HasDelegate)
+            await OnOpen.InvokeAsync();
+    }
+}

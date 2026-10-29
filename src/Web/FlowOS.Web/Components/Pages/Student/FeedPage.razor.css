@@ -599,3 +599,24 @@ details.fd-ns-welcomed > .fd-ns { margin-top: 4px; }
 ::deep .me-halls-switch .seg-item.seg-on {
     text-shadow: none;
 }
+
+/* Board Favorites: a section head per kind (11/700 caps, --sumi-2, the count on the right) over rows inset 16px; the closing note is 13px --sumi-2. */
+.fd-fav-head {
+    display: flex;
+    justify-content: space-between;
+    margin: 20px 16px 2px;
+    font: 700 11px/1.2 var(--sans);
+    letter-spacing: 0.12em;
+    text-transform: uppercase;
+    color: var(--sumi-2);
+}
+
+.fd-fav .fd-item {
+    padding-inline: 16px;
+}
+
+.fd-fav-note {
+    margin: 14px 16px 0;
+    font-size: 13px;
+    color: var(--sumi-2);
+}
