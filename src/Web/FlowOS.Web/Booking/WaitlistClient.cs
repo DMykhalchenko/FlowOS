@@ -120,7 +120,7 @@ public sealed class WaitlistClient : IWaitlistClient
         // One read per foreign module for the whole window — never one per row.
         var clients = await scope.ServiceProvider
             .GetRequiredService<GetClientsByIdsQueryHandler>()
-            .HandleAsync(new GetClientsByIdsQuery(tenantId, [.. entries.Where(e => e.SubjectKind == BookingSubjectKind.Client).Select(e => e.ClientId).Distinct()]), cancellationToken)
+            .HandleAsync(new GetClientsByIdsQuery(tenantId, [.. entries.Select(e => e.ClientId).Distinct()]), cancellationToken)
             .ConfigureAwait(false);
 
         var slots = await scope.ServiceProvider
@@ -143,7 +143,7 @@ public sealed class WaitlistClient : IWaitlistClient
                     slot?.StartUtc,
                     e.Status, e.Position, e.JoinedAtUtc,
                     slot?.EndUtc,
-                    ActorOf(e, actorIdsById.GetValueOrDefault(e.ClientId)),
+                    actorIdsById.GetValueOrDefault(e.ClientId),
                     e.TenantId);
             })
             .ToList();
@@ -182,6 +182,19 @@ public sealed class WaitlistClient : IWaitlistClient
                 names[c.Id] = $"{c.FirstName} {c.LastName}".Trim();
                 actorIds[c.Id] = c.LinkedActorId;
             }
+        }
+
+        // DEC-282 (#8781) — an entry held by a PlatformActor (a student of this teacher's own class in a hall) is named by their profile, the way a venue-less
+        // booking's subject is (BookingAdminClient.ComposeAsync): it has no CRM client, and the studio whose hall it is never reads this window.
+        var students = sp.GetRequiredService<FlowOS.Web.Student.IStudentClient>();
+        var practitioners = sp.GetRequiredService<FlowOS.Web.Practitioner.IPractitionerClient>();
+        foreach (var actorId in entries.Where(e => e.SubjectKind == BookingSubjectKind.PlatformActor).Select(e => e.ClientId).Distinct())
+        {
+            var (name, _) = await FlowOS.Web.CRM.LinkedClientIdentityResolver
+                .ResolveAsync(students, practitioners, user: null, new PlatformActorId(actorId), cancellationToken)
+                .ConfigureAwait(false);
+            if (!string.IsNullOrWhiteSpace(name))
+                names[actorId] = name;
         }
 
         var slotsById = slots.ToDictionary(s => s.Id);
