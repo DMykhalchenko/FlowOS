@@ -471,8 +471,8 @@ public sealed class StorefrontDiscoveryGraphTests : FlowOSTestContext
         {
             var marks = cut.FindAll(".pub-shell .pub-studio-row .pub-studio-av");
             Assert.Equal(2, marks.Count);
-            Assert.Equal("/media/t.logo123", marks[0].QuerySelector("image")!.GetAttribute("href"));
-            Assert.Null(marks[1].QuerySelector("image"));
+            Assert.Equal("/media/t.logo123", marks[0].QuerySelector("img")!.GetAttribute("src"));
+            Assert.Null(marks[1].QuerySelector("img"));
             Assert.Contains("П", marks[1].TextContent);
         });
     }
