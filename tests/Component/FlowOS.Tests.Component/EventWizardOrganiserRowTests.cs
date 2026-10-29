@@ -80,6 +80,47 @@ public sealed class EventWizardOrganiserRowTests : FlowOSTestContext
         Assert.Equal(["Back", "Choose"], Services.GetRequiredService<ShellDockState>().Current!.Keys!.Select(k => k.Label).ToArray());
     }
 
+    // #9110 — the marks carry the images the studio and the person keep: the studio's logo on the space, the person's own face on «особисто» (media refs are keys, never URLs).
+    [Fact]
+    public void TheMarks_CarryTheStudiosLogo_AndThePersonsFace()
+    {
+        var avatars = Substitute.For<FlowOS.Web.Profile.IPersonAvatarClient>();
+        avatars.GetAsync(Arg.Any<FlowOS.BuildingBlocks.Domain.Platform.PlatformActorId>(), Arg.Any<CancellationToken>()).Returns(Task.FromResult<string?>("face-ref"));
+        Services.RemoveAll<FlowOS.Web.Profile.IPersonAvatarClient>();
+        Services.AddSingleton(avatars);
+        Services.GetRequiredService<FlowOS.Web.Admin.IStudioSettingsClient>()
+            .GetAsync(Arg.Any<FlowOS.BuildingBlocks.Domain.Tenancy.TenantId>(), Arg.Any<CancellationToken>())
+            .Returns(Task.FromResult<FlowOS.Web.Admin.StudioSettingsDto?>(
+                new FlowOS.Web.Admin.StudioSettingsDto("Простір Дихання", null, null, null, null, "Europe/Kyiv", false, false, LogoRef: "logo-ref")));
+
+        var cut = RenderRow(FlowOSRoles.Teacher, tenant: true, studioName: "Простір Дихання", ownName: "Марія Коваленко");
+
+        Assert.Equal("/media/logo-ref", cut.Find(".wzr-row .wza--space img").GetAttribute("src"));
+        cut.Find(".wzr-row").Click();
+        var items = cut.FindAll(".wzc-item");
+        Assert.Equal("/media/face-ref", items[0].QuerySelector(".wza--person img")!.GetAttribute("src"));
+        Assert.Equal("/media/logo-ref", items[1].QuerySelector(".wza--space img")!.GetAttribute("src"));
+    }
+
+    // #9110 — a studio she may ask carries its logo too; with no logo or face the mark keeps the initials.
+    [Fact]
+    public void ARequestRow_CarriesTheAskedStudiosLogo_AndAMarkWithoutAnImageKeepsItsInitials()
+    {
+        Services.AddSingleton<IReleaseFlagGate>(new OnlyReleaseFlagGate(ReleaseFlags.SchedulingEventWizardSelf));
+        Services.GetRequiredService<FlowOS.Web.Scheduling.IHostingRequestClient>()
+            .GetRequestableStudiosAsync(Arg.Any<FlowOS.BuildingBlocks.Domain.Platform.PlatformActorId>(), Arg.Any<CancellationToken>())
+            .Returns(Task.FromResult<IReadOnlyList<FlowOS.Web.Scheduling.RequestableStudio>>([new(Guid.NewGuid(), "Йога-лофт «Тиша»", "asked-logo")]));
+
+        var cut = RenderRow(FlowOSRoles.Teacher, tenant: true, studioName: "Простір Дихання", ownName: "Марія Коваленко");
+
+        cut.Find(".wzr-row").Click();
+        var items = cut.FindAll(".wzc-item");
+        Assert.Equal("/media/asked-logo", items[2].QuerySelector(".wza--space img")!.GetAttribute("src"));
+        Assert.Null(items[1].QuerySelector(".wza--space img"));
+        Assert.Null(items[0].QuerySelector(".wza--person img"));
+        Assert.Contains("ПД", items[1].QuerySelector(".wza--space")!.TextContent);
+    }
+
     // A failed or empty name read must not remove a choice the person has.
     [Fact]
     public void WithoutNames_TheRowStaysUsable_WithTheFallbacks()

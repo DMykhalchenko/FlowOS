@@ -14,6 +14,7 @@
 @inject IStringLocalizer<SharedResource> Shared
 @inject ActiveFacetRoles FacetRoles
 @inject IStudioSettingsClient StudioSettings
+@inject FlowOS.Web.Profile.IPersonAvatarClient PersonAvatars
 @inject IPractitionerClient Practitioners
 @inject IHostingRequestClient HostingRequests
 @inject FlowOS.BuildingBlocks.Application.Releases.IReleaseFlagGate ReleaseGate
@@ -79,14 +80,18 @@
 
         // The names are a courtesy for recognising oneself; a failed read keeps the fallbacks and the row stays usable — hiding it would remove a choice the person has.
         _read = true;
-        var studioName = user.FindFirst(FlowClaimTypes.StudioName)?.Value
-            ?? await TryReadAsync(async () => (await StudioSettings.GetAsync(tenantId, CancellationToken.None))?.Name);
+        var settings = await TryReadAsync(async () => await StudioSettings.GetAsync(tenantId, CancellationToken.None));
+        var studioName = user.FindFirst(FlowClaimTypes.StudioName)?.Value ?? settings?.Name;
         string? ownName = null;
+        string? ownAvatarRef = null;
         if (Guid.TryParse(user.FindFirst(FlowClaimTypes.PlatformActorId)?.Value, out var actorId))
-            ownName = await TryReadAsync(async () => (await Practitioners.GetOwnProfileAsync(new PlatformActorId(actorId), CancellationToken.None))?.DisplayName);
+        {
+            ownName = (await TryReadAsync(async () => await Practitioners.GetOwnProfileAsync(new PlatformActorId(actorId), CancellationToken.None)))?.DisplayName;
+            ownAvatarRef = await TryReadAsync(async () => await PersonAvatars.GetAsync(new PlatformActorId(actorId), CancellationToken.None));
+        }
 
-        _own = new WizardChoice(OwnKey, Named(studioName, "EventMode.StudioFallback"), Shared["Wizard.Organiser.RoleOwnSpace"].Value, WizardAvatar.Space);
-        _self = new WizardChoice(SelfKey, Named(ownName, "EventMode.SelfFallback"), Shared["Wizard.Organiser.RoleSelf"].Value, WizardAvatar.Person);
+        _own = new WizardChoice(OwnKey, Named(studioName, "EventMode.StudioFallback"), Shared["Wizard.Organiser.RoleOwnSpace"].Value, WizardAvatar.Space, MediaUrl(settings?.LogoRef));
+        _self = new WizardChoice(SelfKey, Named(ownName, "EventMode.SelfFallback"), Shared["Wizard.Organiser.RoleSelf"].Value, WizardAvatar.Person, MediaUrl(ownAvatarRef));
         // «за запитом» rows: the studios that may be asked (an Active collaboration and a roster entry linked to her), only while «особисто» stays in the wizard — the request is its sibling.
         _requestable = [];
         if (SelfStaysInWizard && Guid.TryParse(user.FindFirst(FlowClaimTypes.PlatformActorId)?.Value, out var requesterId))
@@ -105,7 +110,7 @@
     }
 
     private WizardChoice RequestChoice(RequestableStudio studio) =>
-        new(RequestPrefix + studio.TenantId, studio.Name, Shared["Wizard.Organiser.RoleRequest"].Value, WizardAvatar.Space);
+        new(RequestPrefix + studio.TenantId, studio.Name, Shared["Wizard.Organiser.RoleRequest"].Value, WizardAvatar.Space, MediaUrl(studio.LogoRef));
 
     private WizardChoice Current =>
         Organiser == EventOrganiser.Self && _self is not null ? _self
@@ -114,7 +119,10 @@
 
     private string Named(string? name, string fallbackKey) => string.IsNullOrWhiteSpace(name) ? Shared[fallbackKey].Value : name.Trim();
 
-    private static async Task<string?> TryReadAsync(Func<Task<string?>> read)
+    // A media ref is an opaque key, never a URL (Tenant.LogoRef); the surface composes `/media/{ref}` itself.
+    private static string? MediaUrl(string? mediaRef) => string.IsNullOrEmpty(mediaRef) ? null : $"/media/{mediaRef}";
+
+    private static async Task<T?> TryReadAsync<T>(Func<Task<T?>> read)
     {
         try
         {
@@ -122,7 +130,7 @@
         }
         catch (Exception)
         {
-            return null;
+            return default;
         }
     }
 
