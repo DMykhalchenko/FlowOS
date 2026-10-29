@@ -129,6 +129,7 @@ internal sealed class StudentCommitmentFeedSource
             Format: FeedSlotMapper.ParseFormat(b.Format),
             OriginalStart: b.OriginalStart,
             ResumeAt: b.ResumeAtUtc,
-            Cancelled: b.SlotCancelled);
+            Cancelled: b.SlotCancelled,
+            InAlarm: b.SlotInAlarm);
     }
 }
