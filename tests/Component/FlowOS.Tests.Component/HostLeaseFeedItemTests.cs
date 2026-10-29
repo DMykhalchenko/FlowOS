@@ -38,6 +38,19 @@ public sealed class HostLeaseFeedItemTests
         Assert.Equal(2, row.Location!.Count(c => c == '·'));
     }
 
+    // #9033 — the FeedHostLeasesCreated board draws a lease as the shared list row, not the old card.
+    [Fact]
+    public void ListRow_GranteeIsTheName_ScopeWindowRateAreTheDetail_AndTheStateIsTheWordOnTheRight()
+    {
+        IEventFeedItem row = Item("Proposed");
+
+        var facts = Assert.IsType<ListRowFacts>(row.ListRow);
+        Assert.Equal("Демо Викладач", facts.Name);
+        Assert.Equal(row.Location, facts.Detail);
+        Assert.Equal(row.StudioName, facts.Amount);
+        Assert.Null(facts.Action);
+    }
+
     private static readonly StudioTime StudioClock = new(new ConfigurationBuilder().Build());
 
     private static HostLeaseFeedItem Item(string status) => new(Lease(status), DateTimeOffset.UtcNow, StudioClock);
