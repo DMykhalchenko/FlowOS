@@ -9,7 +9,7 @@
 | **Layout** | AdminDisciplineGateLayout |
 | **Auth** | auth (gate) · host-only affordance (see *Entry point*) |
 | **Archetype** | **form** (component-canon §4a) — a create surface, batch-shaped. Not a list, not a feed cell. |
-| **Board** | `canvas/ImportSched.html`, `canvas/ImportAsk.html`, `canvas/ImportAskName.html` — via [`board-index.md`](../../../../redesign/board-index.md); the old `mockup.html` was removed (#8174) |
+| **Board** | `canvas/ImportSched.html`, `canvas/ImportSchedTemplate.html`, `canvas/ImportAsk.html`, `canvas/ImportAskName.html` — via [`board-index.md`](../../../../redesign/board-index.md); the old `mockup.html` was removed (#8174) |
 | **Canon** | component-canon §4a (flat line-fields + action dock) · §0 (lines, not boxes) · page-canon §6 (why this is a form and not a cell) · §8 (required states) |
 | **Эталон** | TRC-SHELL-001 |
 | **Status** | authored spec-first for #4338, before any Razor code (AGENTS.md hard gate). |
@@ -89,6 +89,7 @@ whose confirm label is computed now gets it.
   discoverable from the surface — it has to be *stated*, or the feature is unusable:
   **Назва · Дата · Початок · Кінець · Місткість · Дисципліна**, then optional
   **Зал · Викладач · Ціна · Опис**. One greyed example line sits under it in `--sumi-4`.
+- **«Завантажити шаблон .csv»** (#9123, board `ImportSchedTemplate`) is a `flow-btn-link` under the format help and its example line, above the source tabs, so it serves both «Вставити» and «Файл CSV». It downloads one file: the header is the parser's column order (the six required columns, then the four optional), plus one example row. One template for studio and independent teacher alike — the optional columns cover both. A file filled in from it must parse with no column error.
 - **The field is a `FlowTextarea`** (`name="import-raw"`, `Rows="10"`), label «Розклад». Tab,
   semicolon and comma all work and the host is not asked which they have — the parser detects the
   delimiter per line.
