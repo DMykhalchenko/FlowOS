@@ -787,11 +787,11 @@ public sealed class PractitionerDirectoryPageTests : FlowOSTestContext
         Assert.DoesNotContain("·", rows[1].QuerySelector(".cc-eyebrow")!.TextContent.Replace("Directory.Card.Studio", ""));
     }
 
-    // #5490 — a studio row carries its own avatar, squircle-clad (component-canon §6: place, not
-    // person), same shape as the practitioner row's own RowAvatar test above. A logo-less studio must
-    // render the generated initial, never an empty box.
+    // #5490 — a studio row carries its own sign, squircle-clad (component-canon §6: place, not person). #9100 — the sign is a cream
+    // plate, not an avatar: a logo lies on it as a plain image (FlowAvatar's core would show through its transparent pixels as a dark
+    // blot), and a logo-less studio renders the generated initial on the plate, never an empty box.
     [Fact]
-    public void Studios_RowAvatar_WithALogo_RendersThePhoto_WithoutOneRendersTheInitial()
+    public void Studios_RowSign_WithALogo_RendersThePlainLogo_WithoutOneRendersTheInitial()
     {
         _discover.Results = [];
         _studios.Items =
@@ -809,16 +809,16 @@ public sealed class PractitionerDirectoryPageTests : FlowOSTestContext
             Assert.Equal(2, slots.Count);
 
             Assert.Contains("cc-av--sq", slots[0].GetAttribute("class"));
-            var photoSlot = slots[0];
-            var img = photoSlot.QuerySelector("image");
-            Assert.NotNull(img);
-            Assert.Equal("/media/t.logo123", img!.GetAttribute("href"));
-            Assert.Null(photoSlot.QuerySelector("text"));
+            var logo = slots[0].QuerySelector("img.cc-logo");
+            Assert.NotNull(logo);
+            Assert.Equal("/media/t.logo123", logo!.GetAttribute("src"));
+            Assert.Null(slots[0].QuerySelector("svg"));
+            Assert.Null(slots[0].QuerySelector("text"));
 
             Assert.Contains("cc-av--sq", slots[1].GetAttribute("class"));
-            var initialSlot = slots[1];
-            Assert.Null(initialSlot.QuerySelector("image"));
-            Assert.Equal("R", initialSlot.QuerySelector("text")!.TextContent);
+            Assert.Null(slots[1].QuerySelector("img"));
+            Assert.Null(slots[1].QuerySelector("svg"));
+            Assert.Equal("R", slots[1].QuerySelector(".cc-mono")!.TextContent);
         });
     }
 

@@ -243,6 +243,18 @@
     border: 1px solid var(--sumi-4);
 }
 
+/* #9100 — the plate under a logo is cream, not the avatar core: PNG transparency shows paper in both themes. */
+.prd-studio-logo--img {
+    background: var(--cover-sign);
+}
+
+.prd-studio-logo-img {
+    display: block;
+    width: 100%;
+    height: 100%;
+    object-fit: contain;
+}
+
 .prd-studio-title {
     min-width: 0;
     overflow: hidden;
