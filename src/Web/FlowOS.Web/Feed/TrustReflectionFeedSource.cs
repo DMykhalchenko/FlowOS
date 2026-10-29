@@ -160,7 +160,7 @@ internal sealed class TrustReflectionFeedSource
             // The aggregate's own window (48h from ExpectedEndAt) — the same instant SelfAttestAfterSeal
             // and the closing form's GetAsync enforce, so the feed offers the door exactly while the
             // join would be accepted.
-            if (now > occurrence.ExpectedEndAt + ActOccurrence.ReflectionWindow)
+            if (!occurrence.IsReflectionWindowOpen(now))
                 continue;
 
             // Holding a part means (1) already owns this row — a present or self-attestable participant

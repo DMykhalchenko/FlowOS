@@ -4,6 +4,7 @@ using FlowOS.BuildingBlocks.Domain.Tenancy;
 using FlowOS.Modules.Attendance.Domain.Events;
 using FlowOS.Modules.Attendance.Domain.ValueObjects;
 using FlowOS.BuildingBlocks.Domain.Events;
+using System.Linq.Expressions;
 using System.Text.Json.Serialization;
 
 namespace FlowOS.Modules.Attendance.Domain.Entities;
@@ -961,10 +962,17 @@ public sealed class ActOccurrence : INullableTenantOwned, IHasDomainEvents
 
     // Optional per-participant, per-edge signal → drives M6 AppendActEntry via TrustSignalIssued (DEC-044).
     // Persists the issued edge for dedup + the reflection inbox, and is only accepted inside the reflection window (48 h from ExpectedEndAt).
+    //
+    // It asks for a SEALED act, not for an assembled presence key (DEC-043): the key is not evaluated here —
+    // nothing in this method calls IPresenceProof — and the ledger's edge eligibility is still raised at the seal
+    // (EmitEdgeEligibilities), so a signal before the seal would name an edge the ledger was never told is eligible,
+    // and HostResolvePresence can still rewrite presence under an open act. PendingReflectionEdgesFor does not
+    // share the sealed gate (#3089); moving the eligibility to the moment the second end is Present is what would
+    // let this one go too, and is a separate change. The key was `act.presence_key_not_assembled` until #8664.
     public void IssueTrustSignal(TrustSubjectRef signaller, TrustSubjectRef subject, ActRole edgeKind, TrustSentiment sentiment, DateTimeOffset now)
     {
         if (Status != OccurrenceStatus.Sealed)
-            throw new InvalidOperationException("act.presence_key_not_assembled");
+            throw new InvalidOperationException("act.occurrence_not_sealed");
 
         if (!IsReflectionWindowOpen(now))
             throw new InvalidOperationException("act.reflection_window_closed");
@@ -1001,8 +1009,8 @@ public sealed class ActOccurrence : INullableTenantOwned, IHasDomainEvents
     }
 
     // Self-only reflection-inbox projection: the edges this participant may still appraise here —
-    // sealed, inside the reflection window (48 h from ExpectedEndAt), self present, co-participant present, never student↔student
-    // (DEC-042), and not already signalled. Empty when nothing is pending.
+    // inside the reflection window (48 h from ExpectedEndAt, sealed or not — #3089), self present, co-participant present,
+    // never student↔student (DEC-042), and not already signalled. Empty when nothing is pending.
     public IReadOnlyList<ReflectionEdge> PendingReflectionEdgesFor(TrustSubjectRef self, DateTimeOffset now)
     {
         if (!IsReflectionWindowOpen(now))
@@ -1216,7 +1224,7 @@ public sealed class ActOccurrence : INullableTenantOwned, IHasDomainEvents
            && part.Fulfilment == PartFulfilment.Present
            && Status == OccurrenceStatus.Sealed;
 
-    // Single source of truth for the reflection window: sealed and within ReflectionWindow of SealedAt.
+    // Single source of truth for the reflection window: not Abandoned, and within ReflectionWindow of ExpectedEndAt.
     // #3089 — anchored on when the CLASS ENDED, not on when the act was settled.
     //
     // It used to require `Sealed`, and sealing requires EVERY part resolved — so one silent participant
@@ -1228,8 +1236,21 @@ public sealed class ActOccurrence : INullableTenantOwned, IHasDomainEvents
     // after opening, so a seal-anchored window meant the reflection inbox closed at an hour nobody could
     // predict from the class itself. Now it is 48h from the end of the class, always — long enough that an
     // evening class is still reachable two evenings later, which the old 24h-from-seal was not.
-    private bool IsReflectionWindowOpen(DateTimeOffset now)
+    //
+    // Public so a reader outside the aggregate asks it instead of re-deriving the instant (#8664).
+    public bool IsReflectionWindowOpen(DateTimeOffset now)
         => Status != OccurrenceStatus.Abandoned && now <= ExpectedEndAt + ReflectionWindow;
+
+    // The same rule as IsReflectionWindowOpen, as a predicate a store can translate to SQL, so a repository's
+    // pre-filter is this and not a second spelling of the window (#8664: the repository once anchored on
+    // SealedAt and cut an early-sealed class's window by up to the class length). `now <= end + W` is
+    // `end >= now - W`; the subtraction is done once here because an expression tree must not hold the
+    // arithmetic on the column. ActOccurrenceTests pins the two forms to each other at the window's edges.
+    public static Expression<Func<ActOccurrence, bool>> ReflectionWindowOpenAt(DateTimeOffset now)
+    {
+        var windowOpensAfter = now - ReflectionWindow;
+        return o => o.Status != OccurrenceStatus.Abandoned && o.ExpectedEndAt >= windowOpensAfter;
+    }
 
     /// <summary>
     /// DEC-147 — may <paramref name="actor"/> conduct this class. A surface asks this to OFFER a conduct key;
