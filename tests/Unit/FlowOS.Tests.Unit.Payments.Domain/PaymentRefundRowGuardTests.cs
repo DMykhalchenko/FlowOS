@@ -45,6 +45,24 @@ public sealed class PaymentRefundRowGuardTests
     }
 
     [Fact]
+    public void MarkCompletedByMonobank_OnARefundAttempt_IsRefused()
+    {
+        var attempt = RefundAttempt();
+        attempt.AttachMonobankInvoice(new MonobankInvoiceId("inv_refund_row"), "https://pay.monobank.ua/inv_refund_row", Now);
+
+        AssertRefused(attempt, () => attempt.MarkCompletedByMonobank("callback", Now));
+    }
+
+    [Fact]
+    public void MarkFailedByMonobank_OnARefundAttempt_IsRefused()
+    {
+        var attempt = RefundAttempt();
+        attempt.AttachMonobankInvoice(new MonobankInvoiceId("inv_refund_row"), "https://pay.monobank.ua/inv_refund_row", Now);
+
+        AssertRefused(attempt, () => attempt.MarkFailedByMonobank("failure", "callback", Now));
+    }
+
+    [Fact]
     public void MarkCompleted_OnARefundAttempt_IsRefused_BecauseItWouldAnnounceMoneyReceived()
     {
         var attempt = RefundAttempt();
@@ -90,6 +108,7 @@ public sealed class PaymentRefundRowGuardTests
     public void MonobankSettlement_OnARefundAttempt_IsRefused()
     {
         var attempt = RefundAttempt();
+        attempt.AttachMonobankInvoice(new MonobankInvoiceId("inv_refund_row"), "https://pay.monobank.ua/inv_refund_row", Now);
 
         AssertRefused(attempt, () => attempt.MarkCompletedByMonobank("callback", Now));
         AssertRefused(attempt, () => attempt.MarkFailedByMonobank("declined", "callback", Now));
