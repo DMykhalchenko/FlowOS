@@ -129,6 +129,7 @@ public sealed class ClassRosterClientTests
         services.AddSingleton(waitlist);
         services.AddSingleton(slots);
         services.AddSingleton(Substitute.For<IStudioInstructorRepository>());
+        services.AddSingleton(Substitute.For<FlowOS.Web.Profile.IPersonAvatarClient>());
         services.AddSingleton(clients);
         services.AddSingleton(hosts);
         services.AddScoped<GetClassRosterHandler>();
