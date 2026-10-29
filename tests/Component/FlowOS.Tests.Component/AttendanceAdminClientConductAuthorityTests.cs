@@ -150,6 +150,43 @@ public sealed class AttendanceAdminClientConductAuthorityTests
         Assert.False(await h.Client.MayConductAsync(Tenant.Value, occ.SlotId.Value, host.Value, CancellationToken.None));
     }
 
+    // #7351 (D14-T5) — «Усі прийшли» goes through the same conduct gate as every other mark: only the class's conductor.
+    [Fact]
+    public async Task TheHost_CannotMarkEveryonePresent_InAClassTheTeacherConducts()
+    {
+        var host = PlatformActorId.New();
+        var teacher = PlatformActorId.New();
+        var h = new Harness(hosts: [host]);
+        var occ = h.Occurrence(host, conductor: teacher);
+        occ.ExpectPart(ActRole.Student, TrustSubjectRef.From(PlatformActorId.New()));
+
+        var result = await h.Client.MarkAllStudentsPresentAsync(Tenant.Value, occ.Id.Value, host.Value, CancellationToken.None);
+
+        Assert.False(result.IsSuccess);
+        Assert.Equal("act.not_conductor", result.ErrorCode);
+        Assert.DoesNotContain(occ.Parts, p => p.Role == ActRole.Student && p.Fulfilment == PartFulfilment.Present);
+    }
+
+    [Fact]
+    public async Task TheTeacher_MarksEveryPendingStudentPresent_AndPressingTwiceMarksNoOne()
+    {
+        var host = PlatformActorId.New();
+        var teacher = PlatformActorId.New();
+        var h = new Harness(hosts: [host]);
+        var occ = h.Occurrence(host, conductor: teacher);
+        occ.ExpectPart(ActRole.Student, TrustSubjectRef.From(PlatformActorId.New()));
+        occ.ExpectPart(ActRole.Student, TrustSubjectRef.From(PlatformActorId.New()));
+
+        var first = await h.Client.MarkAllStudentsPresentAsync(Tenant.Value, occ.Id.Value, teacher.Value, CancellationToken.None);
+        var second = await h.Client.MarkAllStudentsPresentAsync(Tenant.Value, occ.Id.Value, teacher.Value, CancellationToken.None);
+
+        Assert.True(first.IsSuccess);
+        Assert.Equal(2, first.Marked);
+        Assert.True(second.IsSuccess);
+        Assert.Equal(0, second.Marked);
+        Assert.All(occ.Parts.Where(p => p.Role == ActRole.Student), p => Assert.Equal(PartFulfilment.Present, p.Fulfilment));
+    }
+
     private sealed class Harness
     {
         private readonly List<ActOccurrence> _store = [];
@@ -179,6 +216,7 @@ public sealed class AttendanceAdminClientConductAuthorityTests
                 .AddScoped<FindOccurrenceBySlotQueryHandler>()
                 .AddScoped<GetActOccurrenceQueryHandler>()
                 .AddScoped<RecordStudentPresentHandler>()
+                .AddScoped<MarkAllPresentHandler>()
                 .AddScoped<SealActOccurrenceHandler>()
                 .BuildServiceProvider();
 
