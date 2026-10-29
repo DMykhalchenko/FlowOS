@@ -38,17 +38,21 @@ internal static class GdprEndpoints
             if (!TenantIntegrationAdminEndpoints.TryGetTenantId(user, out var tenantId))
                 return Results.BadRequest(new { error = "tenant.context_required" });
 
+            // #4638 — resolved through the same policy the write side used: a client linked to a platform
+            // actor has its stored methods saved under the ACTOR-kind PaymentClientId, so erasing by the
+            // raw CRM id would silently miss them and the erasure-status endpoint would keep answering
+            // "erased" over a token that still works.
+            //
+            // #9009 — and resolved BEFORE the CRM erase: Client.Erase() clears LinkedActorId, so asked
+            // afterwards the resolver answers the CRM-kind id and both Payments handlers look under an id
+            // nothing was billed under. A retry cannot recover it either, the link being gone for good.
+            var paymentClientId = await payerResolver.ResolveFromCrmClientAsync(tenantId, clientId, ct);
+
             var dto = await handler.HandleAsync(new EraseClientDataCommand(tenantId, new ClientId(clientId)), ct);
 
             // The tokens go after the client, not before: if the CRM erase refuses (no such client), there
             // is nothing to erase in Payments either, and we must not scrub a token on the strength of a
             // request that was about to fail.
-            //
-            // #4638 — resolved through the same policy the write side used: a client linked to a platform
-            // actor has its stored methods saved under the ACTOR-kind PaymentClientId, so erasing by the
-            // raw CRM id would silently miss them and the erasure-status endpoint would keep answering
-            // "erased" over a token that still works.
-            var paymentClientId = await payerResolver.ResolveFromCrmClientAsync(tenantId, clientId, ct);
             var tokensErased = await paymentTokens.HandleAsync(
                 new EraseStoredPaymentTokensCommand(tenantId, paymentClientId), ct);
 
