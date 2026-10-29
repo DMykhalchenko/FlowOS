@@ -360,6 +360,12 @@
     min-height: 560px;
 }
 
+.dp-head {
+    display: flex;
+    align-items: center;
+    margin: 10px 0 0;
+}
+
 .dp-h {
     display: flex;
     align-items: center;
@@ -369,6 +375,10 @@
     font-size: 15px;
     font-weight: 700;
     color: var(--sumi);
+}
+
+.dp-head .dp-h {
+    margin: 0;
 }
 
 .dp-n {
@@ -440,9 +450,7 @@
     margin-top: 4px;
     padding: 2px 8px 4px;
     border-radius: 18px;
-    background: color-mix(in srgb, var(--sumi) 5%, transparent);
-    max-height: 340px;
-    overflow: auto;
+    border: 1px solid color-mix(in srgb, var(--sumi) 13%, transparent);
 }
 
 .dp-space {
@@ -469,17 +477,22 @@
     color: var(--sumi-2);
 }
 
-.dp-space-set {
+.dp-more {
     margin-left: auto;
+    flex-shrink: 0;
     display: flex;
     align-items: center;
     gap: 4px;
     min-height: 36px;
     padding: 0 4px;
+    border: 0;
+    background: none;
+    font: inherit;
     font-size: 13px;
     font-weight: 500;
     color: var(--sumi);
-    text-decoration: none;
+    white-space: nowrap;
+    cursor: pointer;
 }
 
 .dp-create,
@@ -671,7 +684,7 @@
 
 .dp-key:focus-visible,
 .dp-btn:focus-visible,
-.dp-space-set:focus-visible,
+.dp-more:focus-visible,
 .dp-create:focus-visible,
 .dp-start:focus-visible,
 .dp-link:focus-visible {
