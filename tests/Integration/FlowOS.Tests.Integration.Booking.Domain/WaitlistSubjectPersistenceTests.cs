@@ -104,6 +104,91 @@ public sealed class WaitlistSubjectPersistenceTests(SharedPostgresContainer post
         Assert.Empty(mine);
     }
 
+    [Fact]
+    public async Task AnActorsPromotedEntry_RoundTrips_AndIsFoundByItsSubjectAndTenantOnly()
+    {
+        await using (var setup = NewContext())
+            await setup.Database.MigrateAsync();
+        var hall = TenantId.New();
+        var slotId = SlotId.New();
+        var actor = PlatformActorId.New();
+        var freedBooking = BookingId.New();
+        var entry = ActorEntry(hall, slotId, actor, position: 1);
+        entry.TryPromote(membershipValid: true, freedBooking, Start, Now.AddHours(1));
+        await using (var write = NewContext())
+        {
+            write.WaitlistEntries.Add(entry);
+            await write.SaveChangesAsync();
+        }
+
+        await using var read = NewContext();
+        var repository = new WaitlistRepository(read);
+        var found = await repository.FindPromotedAsync(hall, BookingSubject.OfActor(actor), slotId, CancellationToken.None);
+        var asClient = await repository.FindPromotedAsync(hall, BookingSubject.OfClient(new ClientId(actor.Value)), slotId, CancellationToken.None);
+        var inOtherTenant = await repository.FindPromotedAsync(TenantId.New(), BookingSubject.OfActor(actor), slotId, CancellationToken.None);
+        var byBooking = await repository.FindPromotedForBookingAsync(hall, freedBooking, CancellationToken.None);
+
+        Assert.NotNull(found);
+        Assert.Equal(WaitlistStatus.Promoted, found.Status);
+        Assert.Equal(BookingSubjectKind.PlatformActor, found.SubjectKind);
+        Assert.Equal(entry.PromotionExpiresAtUtc, found.PromotionExpiresAtUtc);
+        Assert.Equal(freedBooking, found.PromotedForBookingId);
+        Assert.Null(asClient);
+        Assert.Null(inOtherTenant);
+        Assert.Equal(entry.Id, byBooking!.Id);
+    }
+
+    [Fact]
+    public async Task AnActorsEntry_HasNoClientView_AfterARoundTrip()
+    {
+        await using (var setup = NewContext())
+            await setup.Database.MigrateAsync();
+        var tenantId = TenantId.New();
+        var slotId = SlotId.New();
+        var actor = PlatformActorId.New();
+        await using (var write = NewContext())
+        {
+            write.WaitlistEntries.Add(ActorEntry(tenantId, slotId, actor, position: 1));
+            await write.SaveChangesAsync();
+        }
+
+        await using var read = NewContext();
+        var found = await new WaitlistRepository(read).FindQueuedAsync(tenantId, BookingSubject.OfActor(actor), slotId, CancellationToken.None);
+
+        var ex = Assert.Throws<InvalidOperationException>(() => found!.ClientId);
+        Assert.Equal("booking.client_id_not_applicable_for_platform_subject", ex.Message);
+        Assert.Equal(actor.Value, found!.Subject.AsPlatformActorId().Value);
+    }
+
+    [Fact]
+    public async Task AnActorsEntryClosedWithTheClass_IsRemoved_NotQueued_AndItsPositionIsNotReused()
+    {
+        await using (var setup = NewContext())
+            await setup.Database.MigrateAsync();
+        var tenantId = TenantId.New();
+        var slotId = SlotId.New();
+        var actor = PlatformActorId.New();
+        var entry = ActorEntry(tenantId, slotId, actor, position: 1);
+        entry.CloseBecauseClassCancelled(Now.AddHours(1));
+        await using (var write = NewContext())
+        {
+            write.WaitlistEntries.Add(entry);
+            await write.SaveChangesAsync();
+        }
+
+        await using var read = NewContext();
+        var repository = new WaitlistRepository(read);
+        var queued = await repository.FindQueuedAsync(tenantId, BookingSubject.OfActor(actor), slotId, CancellationToken.None);
+        var stored = await repository.FindAsync(entry.Id, tenantId, CancellationToken.None);
+        var next = await repository.GetNextPositionAsync(tenantId, slotId, CancellationToken.None);
+
+        Assert.Null(queued);
+        Assert.Equal(WaitlistStatus.Removed, stored!.Status);
+        Assert.Equal("class_cancelled", stored.RemovalReasonCode);
+        Assert.Equal(entry.RemovedAtUtc, stored.RemovedAtUtc);
+        Assert.Equal(2, next);
+    }
+
     // D27-G2 — the number the host of a hall gets for a practitioner's class counts every queued entry of the slot (the teacher's students among them) and
     // reads from the slot, so it is the same whoever asks; the host's NAMED window is the tenant's own and never carries another tenant's actor.
     [Fact]
