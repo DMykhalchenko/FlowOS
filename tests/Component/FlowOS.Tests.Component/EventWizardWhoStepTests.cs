@@ -156,10 +156,10 @@ public sealed class EventWizardWhoStepTests : FlowOSTestContext
     [Fact]
     public void SeatsBelowBooked_SaysHowManyAreBooked_AtTheSeats_AndDescribesTheStepper()
     {
-        var start = DateTimeOffset.UtcNow.AddDays(2);
+        var start = new DateTimeOffset(2026, 10, 16, 16, 0, 0, TimeSpan.Zero);
         var opened = EventWizardModel.FromSlot(
             new SlotEditDto(Guid.NewGuid(), "Вечірня віньяса", start, start.AddHours(1), 4, Guid.NewGuid(), "vinyasa", null, "BookingOpen", null, null, Guid.NewGuid()),
-            DateTime.Now.AddDays(2), hallCapacity: 20, bookedCount: 3);
+            new DateTime(2026, 10, 16, 19, 0, 0), hallCapacity: 20, bookedCount: 3);
 
         var cut = Render<EventWizardWhoStep>(p => p
             .Add(x => x.Model, opened)
