@@ -23,6 +23,67 @@ public sealed class OrderTests
         => new(kind, kopecks, status);
 
     [Fact]
+    public void OutstandingKopecks_CountsOnce_AChargeRefundedInFullByACompletedRefundRow()
+    {
+        var charge = PaymentId.New();
+        var order = NewOrder();
+
+        var outstanding = order.OutstandingKopecks(
+        [
+            new(SettlementKind.Charge, 30000, PaymentStatus.Refunded, charge),
+            new(SettlementKind.Refund, 30000, PaymentStatus.Completed, PaymentId.New(), charge),
+        ]);
+
+        Assert.Equal(30000, outstanding);
+    }
+
+    [Fact]
+    public void OutstandingKopecks_StaysAtAmountDue_WhenAPartialRefundIsFollowedByAManualRefunded()
+    {
+        var charge = PaymentId.New();
+        var order = NewOrder();
+
+        var outstanding = order.OutstandingKopecks(
+        [
+            new(SettlementKind.Charge, 30000, PaymentStatus.Refunded, charge),
+            new(SettlementKind.Refund, 10000, PaymentStatus.Completed, PaymentId.New(), charge),
+        ]);
+
+        Assert.Equal(30000, outstanding);
+    }
+
+    [Fact]
+    public void OutstandingKopecks_StillNetsARefundRow_WhoseChargeIsRefundOwed()
+    {
+        var charge = PaymentId.New();
+        var order = NewOrder();
+
+        var outstanding = order.OutstandingKopecks(
+        [
+            new(SettlementKind.Charge, 30000, PaymentStatus.RefundOwed, charge),
+            new(SettlementKind.Refund, 30000, PaymentStatus.Completed, PaymentId.New(), charge),
+        ]);
+
+        Assert.Equal(30000, outstanding);
+    }
+
+    [Fact]
+    public void EnsureChargeable_RefusesAChargeAbovePrice_AfterAFullRefund()
+    {
+        var charge = PaymentId.New();
+        var order = NewOrder();
+        SettlementLine[] lines =
+        [
+            new(SettlementKind.Charge, 30000, PaymentStatus.Refunded, charge),
+            new(SettlementKind.Refund, 30000, PaymentStatus.Completed, PaymentId.New(), charge),
+        ];
+
+        var ex = Assert.Throws<InvalidOperationException>(() => order.EnsureChargeable(60000, lines));
+
+        Assert.Equal("payment.amount_exceeds_outstanding", ex.Message);
+    }
+
+    [Fact]
     public void Create_RaisesOrderCreated_AndStandsForItsFirstSubject()
     {
         var order = NewOrder();

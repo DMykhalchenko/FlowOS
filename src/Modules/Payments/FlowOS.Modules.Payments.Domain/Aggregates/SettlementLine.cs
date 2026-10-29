@@ -1,12 +1,19 @@
 // SPDX-License-Identifier: Apache-2.0
+using FlowOS.Modules.Payments.Domain.ValueObjects;
+
 namespace FlowOS.Modules.Payments.Domain.Aggregates;
 
 // One settlement row's contribution to its order's balance — the shape the aggregate needs, without a
 // reference to the Payment aggregate that produced it.
-public readonly record struct SettlementLine(SettlementKind Kind, long AmountKopecks, PaymentStatus Status)
+public readonly record struct SettlementLine(
+    SettlementKind Kind,
+    long AmountKopecks,
+    PaymentStatus Status,
+    PaymentId? Id = null,
+    PaymentId? RefundOfPaymentId = null)
 {
     public static SettlementLine From(Payment payment)
-        => new(payment.Kind, payment.AmountKopecks, payment.Status);
+        => new(payment.Kind, payment.AmountKopecks, payment.Status, payment.Id, payment.RefundOfPaymentId);
 
     // Money — or a waiver — that has actually landed. Pending/Failed/Expired settle nothing: an attempt
     // in flight is not a payment, and expiry is a presumption about an abandoned checkout rather than a
