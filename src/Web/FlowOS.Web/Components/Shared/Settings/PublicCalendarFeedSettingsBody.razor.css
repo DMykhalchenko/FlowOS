@@ -88,7 +88,7 @@
 
 @media (hover: hover) {
     .pcf-copy:hover {
-        background: var(--paper-2);
+        background: var(--state-hover);
         color: var(--sumi);
     }
 }
@@ -121,6 +121,7 @@
 }
 
 .pcf-row-action {
+    border-radius: var(--r-sm);
     min-height: 44px;
     padding: 6px 4px;
     border: none;
@@ -132,6 +133,7 @@
 
 @media (hover: hover) {
     .pcf-row-action:hover:not(:disabled) {
+        background: var(--state-hover);
         color: var(--sumi);
     }
 }

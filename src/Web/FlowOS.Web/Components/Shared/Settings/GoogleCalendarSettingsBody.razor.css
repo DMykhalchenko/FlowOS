@@ -110,7 +110,7 @@
 
 @media (hover: hover) {
     .gcs-action:hover {
-        color: var(--take-ink);
+        text-decoration-thickness: 2px;
     }
 }
 
