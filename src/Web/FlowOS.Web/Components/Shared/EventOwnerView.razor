@@ -47,7 +47,7 @@
     {
         <h3 class="eov-label"><span>@Localizer["EventFollower.Leads"]</span></h3>
         <div class="eov-row">
-            <span class="eov-face eov-face--leader" aria-hidden="true">@NameInitials.Of(LeaderName)</span>
+            <span class="eov-face eov-face--leader" aria-hidden="true">@Face(LeaderAvatarRef, NameInitials.Of(LeaderName))</span>
             <span class="eov-row-tx">
                 <span class="eov-name">@LeaderName</span>
                 <span class="eov-sub">@Localizer[YouLead ? "EventOwner.YouOwner" : "EventOwner.Leader"]</span>
@@ -72,7 +72,7 @@
         @foreach (var row in Visible)
         {
             <div class="eov-row">
-                <span class="eov-face" aria-hidden="true">@NameInitials.Of(row.Name)</span>
+                <span class="eov-face" aria-hidden="true">@Face(row.FaceRef, NameInitials.Of(row.Name))</span>
                 <span class="eov-row-tx eov-row-tx--pad">
                     <span class="eov-name">
                         @Named(row.Name)@(IsOwn(row) ? $" ({Localizer["EventOwner.You"].Value})" : string.Empty)
@@ -108,7 +108,7 @@
             @foreach (var waiting in Roster.Queue)
             {
                 <div class="eov-row">
-                    <span class="eov-face" aria-hidden="true">@NameInitials.Of(waiting.Name)</span>
+                    <span class="eov-face" aria-hidden="true">@Face(waiting.FaceRef, NameInitials.Of(waiting.Name))</span>
                     <span class="eov-row-tx"><span class="eov-name">@Named(waiting.Name)</span></span>
                     <span class="eov-pay">@waiting.Position</span>
                 </div>
@@ -132,12 +132,25 @@
 </div>
 
 @code {
+    private static RenderFragment Face(string? mediaRef, string initials) => __builder =>
+    {
+        if (!string.IsNullOrEmpty(mediaRef))
+        {
+            <img class="eov-photo" src="@($"/media/{mediaRef}")" alt="" loading="lazy" decoding="async" />
+        }
+        else
+        {
+            @initials
+        }
+    };
+
     private const int CollapsedRows = 3;
 
     [Parameter, EditorRequired] public string Title { get; set; } = string.Empty;
     [Parameter, EditorRequired] public DateTimeOffset StartUtc { get; set; }
     [Parameter, EditorRequired] public DateTimeOffset EndUtc { get; set; }
     [Parameter] public string SpaceName { get; set; } = string.Empty;
+    [Parameter] public string? LeaderAvatarRef { get; set; }
     [Parameter] public string? HallName { get; set; }
     // The person who leads the class: the viewer herself in EventOwnerLeads, someone else in EventOwnerBooked; blank when the class has no leader to name.
     [Parameter] public string LeaderName { get; set; } = string.Empty;

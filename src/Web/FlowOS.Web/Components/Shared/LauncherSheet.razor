@@ -545,7 +545,7 @@ else
                 held = (await FeedStore.GetGroupsAsync(actorId, tenant, [FlowOS.Modules.Platform.Domain.Identity.FlowOSRoles.Student, FlowOS.Modules.Platform.Domain.Identity.FlowOSRoles.Host])).Select(g => g.Id).ToHashSet();
                 counts = await FeedStore.GetRingCountsAsync(actorId, tenant, [.. held]);
             }
-            var name = await SpaceName.GetAsync(tenant, async t => (await StudioSettings.GetAsync(t, CancellationToken.None))?.Name);
+            var name = (await SpaceName.GetAsync(tenant, async t => (await StudioSettings.GetAsync(t, CancellationToken.None)) is { } settings ? new SpaceMark(settings.Name, settings.LogoRef) : null))?.Name;
             // The six chips of board Menu, in its order. A chip is a cell of the Host ring where one exists; two are not: the Host's «Розклад» is the studio cell in its «Усі» view (what the old
             // /admin/schedule redirected to; `schedule` itself is a Teacher cell), and «Магазин» is the Shop category of settings (the catalogue left the feed, #6956). The id stays the chip's
             // class (`mn-chip--schedule`, `--products`), which the stylesheet uses to show it on the desktop.
