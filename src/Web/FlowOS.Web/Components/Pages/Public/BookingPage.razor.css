@@ -72,7 +72,7 @@
 
     .bk-cal-kind { font-size: 13px; color: var(--sumi-3); }
 
-    .bk-cal-row:focus-visible { outline: 2px solid var(--take-ink); outline-offset: 2px; }
+    .bk-cal-row:focus-visible { outline: var(--focus-ring); outline-offset: var(--focus-ring-offset); }
 
     .bk-slot-card {
         display: flex;
