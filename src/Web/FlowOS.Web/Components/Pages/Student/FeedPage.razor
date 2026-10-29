@@ -2157,31 +2157,17 @@
 
     // #8762 (board ActualSoon, DEC-273) — the student's next booked class when it begins within the threshold (60 minutes, the default of DEC-273 K12). ✕ hides that class
     // only: the next one brings the strip back.
-    private const int SoonThresholdMinutes = 60;
-
     private Guid? _soonHidden;
 
-    private FeedEventItemDto? SoonClass
-    {
-        get
-        {
-            if (!ReleaseGate.IsEnabled(FlowOS.BuildingBlocks.Application.Releases.ReleaseFlags.FeedSoonBanner))
-                return null;
-
-            var now = Clock.GetUtcNow();
-            return _items.OfType<FeedEventItemDto>()
-                .Where(i => i.BookingId is not null && !i.Cancelled && !i.Draft && i.SlotId != _soonHidden
-                            && i.StartUtc > now && i.StartUtc - now <= TimeSpan.FromMinutes(SoonThresholdMinutes))
-                .OrderBy(i => i.StartUtc)
-                .FirstOrDefault();
-        }
-    }
+    private FeedEventItemDto? SoonClass => ReleaseGate.IsEnabled(FlowOS.BuildingBlocks.Application.Releases.ReleaseFlags.FeedSoonBanner)
+        ? ActualBannerPolicy.Soon(_items, Clock.GetUtcNow(), _soonHidden)
+        : null;
 
     private Guid? _alarmHidden;
 
-    private FeedEventItemDto? AlarmClass => !ReleaseGate.IsEnabled(FlowOS.BuildingBlocks.Application.Releases.ReleaseFlags.FeedSoonBanner)
-        ? null
-        : _items.OfType<FeedEventItemDto>().Where(i => i.BookingId is not null && i.InAlarm && i.SlotId != _alarmHidden).OrderBy(i => i.StartUtc).FirstOrDefault();
+    private FeedEventItemDto? AlarmClass => ReleaseGate.IsEnabled(FlowOS.BuildingBlocks.Application.Releases.ReleaseFlags.FeedSoonBanner)
+        ? ActualBannerPolicy.Alarm(_items, Clock.GetUtcNow(), _alarmHidden)
+        : null;
 
     private string AlarmLine(FeedEventItemDto alarmed) =>
         string.Format(System.Globalization.CultureInfo.CurrentCulture, Shared["Actual.Alarm.Line"].Value,
@@ -2189,9 +2175,9 @@
 
     // A shelter is a note in the space's declaration, not an address, so the route is a search for one near the class (DEC-359).
     private string? AlarmRoute(FeedEventItemDto alarmed) =>
-        FlowOS.Web.Scheduling.StudioDirections.BuildAddressUrl(
-            string.Format(System.Globalization.CultureInfo.CurrentCulture, Shared["Actual.Alarm.ShelterQuery"].Value,
-                string.IsNullOrWhiteSpace(alarmed.Location) ? alarmed.StudioName : alarmed.Location));
+        ActualBannerPolicy.PlaceText(alarmed) is { } place
+            ? FlowOS.Web.Scheduling.StudioDirections.BuildAddressUrl(string.Format(System.Globalization.CultureInfo.CurrentCulture, Shared["Actual.Alarm.ShelterQuery"].Value, place))
+            : null;
 
     private int SoonMinutes(FeedEventItemDto soon) => Math.Max(1, (int)Math.Ceiling((soon.StartUtc - Clock.GetUtcNow()).TotalMinutes));
 
@@ -2201,8 +2187,7 @@
         return string.IsNullOrWhiteSpace(soon.Location) ? time : $"{time} · {soon.Location}";
     }
 
-    private static string? SoonRoute(FeedEventItemDto soon) =>
-        FlowOS.Web.Scheduling.StudioDirections.BuildAddressUrl(string.IsNullOrWhiteSpace(soon.Location) ? soon.StudioName : soon.Location);
+    private static string? SoonRoute(FeedEventItemDto soon) => FlowOS.Web.Scheduling.StudioDirections.BuildAddressUrl(ActualBannerPolicy.PlaceText(soon));
 
     private bool ClassRowOn => ReleaseGate.IsEnabled(FlowOS.BuildingBlocks.Application.Releases.ReleaseFlags.FeedClassRow);
 
