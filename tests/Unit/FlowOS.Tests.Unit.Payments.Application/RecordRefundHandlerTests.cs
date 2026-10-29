@@ -47,6 +47,23 @@ public sealed class RecordRefundHandlerTests
     private RecordRefundCommand Command(long kopecks) => new(Tenant, _order.Id, kopecks, "returned_by_host", "actor-1");
 
     [Fact]
+    public async Task TakesTheOrderLockBeforeReadingAnything_AndCommitsItsUnitOfWorkAfterTheRefund()
+    {
+        CompletedCharge(50000);
+
+        await Handler().HandleAsync(Command(20000), CancellationToken.None);
+
+        Received.InOrder(() =>
+        {
+            _orders.LockOrderAsync(Tenant, _order.Id, Arg.Any<CancellationToken>());
+            _orders.FindAsync(_order.Id, Tenant, Arg.Any<CancellationToken>());
+            _payments.GetByOrderAsync(_order.Id, Tenant, Arg.Any<CancellationToken>());
+            _payments.SaveChangesAsync(Arg.Any<CancellationToken>());
+            _orders.SaveChangesAsync(Arg.Any<CancellationToken>());
+        });
+    }
+
+    [Fact]
     public async Task RefundingExactlyTheExcess_ClosesTheOverSettlement_WithoutAProviderCall()
     {
         var charge = CompletedCharge(50000);

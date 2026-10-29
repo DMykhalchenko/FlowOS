@@ -14,7 +14,13 @@ public sealed class OrderRepository : IOrderRepository
 
     public OrderRepository(PaymentsDbContext db) => _db = db;
 
-    public async Task LockSubjectAsync(TenantId tenantId, string subjectRef, CancellationToken cancellationToken)
+    public Task LockSubjectAsync(TenantId tenantId, string subjectRef, CancellationToken cancellationToken)
+        => AcquireAdvisoryLockAsync($"order-subject:{tenantId.Value}:{subjectRef}", cancellationToken);
+
+    public Task LockOrderAsync(TenantId tenantId, OrderId orderId, CancellationToken cancellationToken)
+        => AcquireAdvisoryLockAsync($"order:{tenantId.Value}:{orderId.Value}", cancellationToken);
+
+    private async Task AcquireAdvisoryLockAsync(string key, CancellationToken cancellationToken)
     {
         if (!_db.Database.IsNpgsql())
             return;
@@ -23,7 +29,6 @@ public sealed class OrderRepository : IOrderRepository
         if (_db.Database.CurrentTransaction is null)
             _ownedTransaction = await _db.Database.BeginTransactionAsync(cancellationToken).ConfigureAwait(false);
 
-        var key = $"order-subject:{tenantId.Value}:{subjectRef}";
         await _db.Database
             .ExecuteSqlInterpolatedAsync($"SELECT pg_advisory_xact_lock(hashtextextended({key}, 0))", cancellationToken)
             .ConfigureAwait(false);

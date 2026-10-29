@@ -19,6 +19,7 @@
     </PackageReference>
     <PackageReference Include="Testcontainers.PostgreSql" />
     <PackageReference Include="Microsoft.Extensions.Hosting.Abstractions" />
+    <PackageReference Include="NSubstitute" />
   </ItemGroup>
   <ItemGroup>
     <!-- #4236 — SharedPostgresContainer (the reuse-enabled fixture every RequiresContainer project shares). -->

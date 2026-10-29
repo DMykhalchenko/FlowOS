@@ -21,6 +21,12 @@ public interface IOrderRepository
     // per-operation scope ends - which is how the Web layer resolves this repository.
     Task LockSubjectAsync(TenantId tenantId, string subjectRef, CancellationToken cancellationToken) => Task.CompletedTask;
 
+    // #9011 - the same lock, keyed on the order's id for a command that names the order and not its subject (RecordRefundCommand): «what is still
+    // refundable» is read from the ledger and the refund row is written after it, so two refunds of one excess need to take turns. Taken BEFORE any read, so
+    // the order is not first read to learn a subject that a repoint could change between two requests. Same contract as LockSubjectAsync - it opens the unit of
+    // work if there is none, holds until SaveChangesAsync commits, and is a no-op for a provider without it.
+    Task LockOrderAsync(TenantId tenantId, OrderId orderId, CancellationToken cancellationToken) => Task.CompletedTask;
+
     // #3478 — the orders opened inside a window, for the money view that must show what is OWED and not
     // only what was received. Returned whole (settled ones included) because outstanding-ness is DERIVED
     // from the order's settlements (ADR-0017: paid-state is never stored), so it cannot be a WHERE clause
