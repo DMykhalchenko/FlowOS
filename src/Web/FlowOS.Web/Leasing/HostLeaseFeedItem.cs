@@ -55,6 +55,12 @@ public sealed record HostLeaseFeedItem(HostLeaseDto Lease, DateTimeOffset NowUtc
     string? IEventFeedItem.Location =>
         $"{HostLeaseStateFormatter.Scope(Lease)} · {HostLeaseStateFormatter.Window(Lease, StudioTime)} · {HostLeaseStateFormatter.Rate(Lease)}";
 
+    // #9033 — the FeedHostLeasesCreated board: the grantee is the name, the hall · window · rate are the detail, and where the lease stands is the word on the right.
+    ListRowFacts? IEventFeedItem.ListRow => new(
+        ((IFeedItem)this).Title,
+        $"{HostLeaseStateFormatter.Scope(Lease)} · {HostLeaseStateFormatter.Window(Lease, StudioTime)} · {HostLeaseStateFormatter.Rate(Lease)}",
+        HostLeaseStateFormatter.StatusLabel(Lease, NowUtc));
+
     // #6323 — the detail line is not a place, so it is not drawn under a location pin.
     string IEventFeedItem.MetaIcon => "room";
 
