@@ -530,15 +530,15 @@ exits.
 
 Line coverage says a line ran, not that a test would notice if it were wrong. `./dev.ps1 mutate -Module <Module>` runs Stryker.NET against `src/Modules/<Module>/FlowOS.Modules.<Module>.Domain` with `tests/Unit/FlowOS.Tests.Unit.<Module>.Domain`, and writes the JSON and HTML report to `artifacts/mutation/<Module>/`. A surviving mutant is a line, guard or event the tests do not pin; the ones worth acting on are a removed `EnsureOpen()`-style guard, a dropped domain event and a flipped invariant condition.
 
-It is not part of `fast`, `ci` or the daemon pipeline, and nothing blocks on it (#8982, pilot on Attendance: 88.93 % to 90.74 % after fourteen tests, 1m12s per run with `--concurrency 4`). Measured on three domains (#8982, #8992; the maintainer host and a 4-core cloud container gave identical scores):
+It is not part of `fast`, `ci` or the daemon pipeline, and nothing blocks on it (#8982, pilot on Attendance: 88.93 % to 90.74 % after fourteen tests, 1m12s per run with `--concurrency 4`). Measured on three domains (#8982, #8992, #8991, #8671, #8664; the maintainer host and a 4-core cloud container gave identical scores). Attendance rose from 90.74 % and Booking from 74.31 % after their gap tests landed:
 
 | Module | Score | Survivors | NoCoverage | Time (maintainer host) |
 |---|---|---|---|---|
-| Attendance | 98.18 % | 8 | 3 | 69 s |
+| Attendance | 98.20 % | 8 | 3 | 69 s |
 | Payments | 80.55 % | 56 | 58 | 39 s |
-| Booking | 74.31 % | 78 | 43 | 45 s |
+| Booking | 89.38 % | 36 | 14 | 45 s |
 
-The spread is 24 points (Attendance was 90.74 % until its event tests landed, #8991), so one threshold would be arbitrary for all three, and it stays advisory. The survivors worth acting on are the ones in the booking cancellation window (exactly at the refund deadline and at the class start), the waitlist guards and the domain-event writers; the lists are in the comments of #8982 and #8992. The only gate worth considering is a per-module ratchet (a score may not fall below its measured value), and only after those boundary tests exist. Equivalent mutants (a string in an exception message nobody asserts, a `FirstOrDefault` swapped for `First` where the earlier check already guarantees a match) are expected and are not a reason to write a test.
+The spread is 18 points (Payments 80.55 % to Attendance 98.20 %), so one threshold would be arbitrary for all three, and it stays advisory. The survivors worth acting on are now Booking's waitlist (43 of its mutants, waiting for the #8781 waitlist stack, tracked in #8671) and the money invariants of Payments (audit #8608). The only gate worth considering is a per-module ratchet (a score may not fall below its measured value); the boundary tests it needed for Booking and Attendance exist, Payments' do not yet. Equivalent mutants (a string in an exception message nobody asserts, a `FirstOrDefault` swapped for `First` where the earlier check already guarantees a match) are expected and are not a reason to write a test.
 
 ## M0 Blocking vs Advisory
 
