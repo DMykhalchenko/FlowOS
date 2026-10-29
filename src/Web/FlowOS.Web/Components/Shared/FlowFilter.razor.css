@@ -15,8 +15,9 @@
     height: var(--fab-size);
     padding: 0;
     border-radius: 50%;
-    border: 1px solid var(--glass-border);
-    background: var(--dock);
+    border: 1.5px solid var(--glass-border);
+    /* #8760 — the FAB is cream glass on the board (FeedFan), not the dock's warm tone. */
+    background: color-mix(in srgb, var(--paper) 60%, transparent);
     -webkit-backdrop-filter: var(--glass-blur);
     backdrop-filter: var(--glass-blur);
     box-shadow: var(--glass-shadow);
@@ -27,7 +28,11 @@
     cursor: pointer;
 }
 
-.ff-fab.ff-lit,
+.ff-fab.ff-lit {
+    border-color: var(--take);
+    color: var(--take-ink);
+}
+
 .ff-cat.ff-lit {
     box-shadow: 0 0 0 1.5px var(--take), var(--glass-shadow);
 }
@@ -49,16 +54,17 @@
 
 .ff-badge {
     position: absolute;
-    top: -4px;
-    right: -4px;
+    top: -3px;
+    right: -3px;
     min-width: 20px;
     height: 20px;
     padding: 0 5px;
     box-sizing: border-box;
     border-radius: 10px;
-    background: var(--take);
-    color: var(--paper);
-    font: 700 11px/20px var(--sans);
+    border: 1px solid var(--take);
+    background: var(--paper);
+    color: var(--take-ink);
+    font: 600 11px/18px var(--sans);
     text-align: center;
 }
 
@@ -271,6 +277,7 @@ body:has(.hrs) .ff-phone {
         gap: 8px;
         margin: 16px 0 0;
         padding: 0 16px 12px;
+        border-bottom: 1px solid color-mix(in srgb, var(--sumi) 45%, transparent);
     }
 }
 
@@ -315,6 +322,7 @@ body:has(.hrs) .ff-phone {
 }
 
 .ff-pill.ff-lit {
+    border-width: 1.5px;
     border-color: var(--take);
     background: color-mix(in srgb, var(--sumi) 7%, transparent);
     color: var(--take-ink);
@@ -359,9 +367,7 @@ body:has(.hrs) .ff-phone {
     padding: 16px;
     border: 1px solid color-mix(in srgb, var(--sumi) 9%, transparent);
     border-radius: 20px;
-    background: var(--dock);
-    -webkit-backdrop-filter: var(--glass-blur);
-    backdrop-filter: var(--glass-blur);
+    background: var(--sheet-grad);
     box-shadow: 0 12px 32px color-mix(in srgb, var(--sumi) 12%, transparent);
 }
 
