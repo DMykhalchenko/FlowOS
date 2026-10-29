@@ -448,7 +448,13 @@ public sealed class AttendanceAdminClient : IAttendanceAdminClient
         var state = occurrence.Status == OccurrenceStatus.Sealed ? RosterStateKind.Sealed : RosterStateKind.Open;
         var stillUnlinked = unlinkedStudents.Where(u => u.BookingId is not { } b || !mergedBookingIds.Contains(b)).ToList();
         var practitionerInHall = scope.ServiceProvider.GetRequiredService<ActorSlotBooker>().IsActorRouteInHall(detail.Owner, detail.TenantId);
-        return new RosterDto(state, occurrence.OccurrenceId, rows, stillUnlinked, unlinkedTeacherName, practitionerInHall);
+        // One call for the whole list: a face is the person's, and a surrogate (CRM-client) subject has none.
+        var faces = await scope.ServiceProvider.GetRequiredService<FlowOS.Web.Profile.IPersonAvatarClient>()
+            .GetManyAsync([.. rows.Where(r => r.ActorId is not null).Select(r => new PlatformActorId(r.ActorId!.Value)).Distinct()], cancellationToken)
+            .ConfigureAwait(false);
+        var withFaces = rows.Select(r => r.ActorId is { } id && faces.TryGetValue(id, out var face) ? r with { AvatarRef = face } : r).ToList();
+
+        return new RosterDto(state, occurrence.OccurrenceId, withFaces, stillUnlinked, unlinkedTeacherName, practitionerInHall);
     }
 
     public async Task<IReadOnlyDictionary<Guid, OccurrenceStatus>> GetOccurrenceStatusesForSlotsAsync(
@@ -921,7 +927,8 @@ public sealed record RosterRowDto(
     Guid PartId = default,
     bool OwnPaymentRequested = false,
     bool OwnPaymentSettled = false,
-    Guid? BookingId = null)
+    Guid? BookingId = null,
+    string? AvatarRef = null)
 {
     // DEC-148 rule 2 — once the conductor asked a walk-in to pay, money may land on its order at any moment, so
     // the part is not removable (act.walk_in_with_own_payment_not_removable); the surface must not offer a key

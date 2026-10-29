@@ -64,6 +64,21 @@ public sealed class InboxMessagesTabTests : FlowOSTestContext
     }
 
     [Fact]
+    public void ARowWhoseCounterpartHasAPhoto_DrawsItInsteadOfTheInitial()
+    {
+        _client.Rows = [Row(last: Msg("Привіт")) with { CounterpartAvatarRef = "avatars/irina.jpg" }, Row(last: Msg("Привіт"))];
+
+        var cut = RenderTab();
+
+        cut.WaitForAssertion(() =>
+        {
+            var photo = Assert.Single(cut.FindAll(".ib-photo"));
+            Assert.Equal("/media/avatars/irina.jpg", photo.GetAttribute("src"));
+            Assert.Equal(2, cut.FindAll(".ib-avatar").Count);
+        });
+    }
+
+    [Fact]
     public void ARowWithNothingUnread_HasNoDot()
     {
         _client.Rows = [Row(unread: 0, last: Msg("Привіт"))];
