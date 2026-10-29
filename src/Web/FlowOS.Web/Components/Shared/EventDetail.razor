@@ -1279,6 +1279,9 @@
     // True on the deep-link page /me/event/{id}: not a sheet, so it cannot be closed by a swipe and its dock keeps «Назад» where a board would drop it.
     [Parameter] public bool AsPage { get; set; }
 
+    // #8762 (D15-W5) — the step to open into when a swipe key opened the sheet. Read once, after the class has loaded for the slot.
+    [Parameter] public EventDetailIntent Intent { get; set; }
+
     [CascadingParameter]
     private Task<AuthenticationState>? AuthenticationStateTask { get; set; }
 
@@ -1739,7 +1742,22 @@ else if (payOptions.Length == 1)
             _payTiming = null;
             await ResolveIdentityAsync();
             await LoadAsync();
+            await ApplyIntentAsync();
         }
+    }
+
+    // The swipe keys «Оплатити» / «Скасувати запис» open the sheet INTO the step its own dock key opens, under the same guards as that key (the dock's `offerPay` and
+    // CanCancelBooking, and a booking of the viewer's own). When the sheet would not offer the action, it stays on the plain view.
+    private async Task ApplyIntentAsync()
+    {
+        if (Intent == EventDetailIntent.None || _model is null || _myBookingId is null)
+            return;
+
+        var upcoming = _model.StartUtc > CancelClockUtc;
+        if (Intent == EventDetailIntent.Cancel && CanCancelBooking)
+            EnterStep(Step.Cancel);
+        else if (Intent == EventDetailIntent.Pay && upcoming && _paymentState is { OwesPayment: true })
+            await OpenPayFromDock();
     }
 
     protected override async Task OnAfterRenderAsync(bool firstRender)

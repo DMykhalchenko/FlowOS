@@ -3582,4 +3582,10 @@ Submitted: {SubmittedAt}</value>
   <data name="Swipe.Read" xml:space="preserve">
     <value>Read</value>
   </data>
+  <data name="Swipe.Pay" xml:space="preserve">
+    <value>Pay</value>
+  </data>
+  <data name="Swipe.CancelBooking" xml:space="preserve">
+    <value>Cancel booking</value>
+  </data>
 </root>

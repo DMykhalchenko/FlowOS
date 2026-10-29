@@ -3555,4 +3555,10 @@ Email: {Email}
   <data name="Swipe.Read" xml:space="preserve">
     <value>Прочитано</value>
   </data>
+  <data name="Swipe.Pay" xml:space="preserve">
+    <value>Оплатити</value>
+  </data>
+  <data name="Swipe.CancelBooking" xml:space="preserve">
+    <value>Скасувати запис</value>
+  </data>
 </root>
