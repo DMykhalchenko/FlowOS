@@ -365,7 +365,7 @@ Typed errors (`InvalidOperationException`, dot-namespaced, prefix `act.`):
 | `act.role_already_taken` | a single-occupant role (Host/Teacher) already filled |
 | `act.student_student_edge_forbidden` | **no student↔student edge** (EDGE-001 / K5) |
 | `act.edge_nature_mismatch` | signal on an edge not matching its nature (e.g. Host on a knowledge edge) |
-| `act.presence_key_not_assembled` | issuing a signal before the act occurred |
+| `act.occurrence_not_sealed` | issuing a signal (or a post-seal self-attest, join or walk-in corroboration) before the act is sealed; formerly `act.presence_key_not_assembled` for the signal, which named the DEC-043 key rule although no key is evaluated there (#8664) |
 | `act.occurrence_already_sealed` | mutation after seal |
 | `act.occurrence_already_open` | duplicate occurrence per slot |
 | `act.cannot_seal_with_pending_parts` | seal attempted while a part is still `Pending` (DEC-059) — the caller must resolve every part first, or use `TimeoutSealActOccurrenceCommand`, which resolves them to `NotFulfilled` before sealing |

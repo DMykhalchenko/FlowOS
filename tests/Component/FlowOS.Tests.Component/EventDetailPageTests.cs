@@ -405,6 +405,39 @@ public sealed class EventDetailPageTests : FlowOSTestContext
         cut.WaitForAssertion(() => Assert.Contains(DockKeys, k => k.Role == DockRoles.Confirm));
     }
 
+    // #8762 (D15-W4, boards Swipe) — the host's swipe key «Скасувати» opens the sheet INTO the cancel-class step (the confirmation) and cancels nothing by itself.
+    [Fact]
+    public void CancelClassIntent_OnTheHostsClassAhead_OpensTheConfirmStep_AndCancelsNothing()
+    {
+        var id = Guid.NewGuid();
+        var tenantId = Guid.NewGuid();
+        UseClient(new EventDetailViewModel(id, "Ранкова Hatha", Upcoming, Upcoming.AddHours(1), "My Studio", tenantId, "Олена", null, 8, 4, "BookingOpen", null, null));
+        ActivateHostFacet();
+
+        Render<CascadingValue<Task<AuthenticationState>>>(ps => ps
+            .Add(p => p.Value, Task.FromResult(new AuthenticationState(HostUser(Guid.NewGuid(), tenantId))))
+            .AddChildContent<EventDetail>(cps => cps.Add(p => p.SlotId, id).Add(p => p.Intent, EventDetailIntent.CancelClass)));
+
+        Assert.Equal(1, DockKeys.Count(k => k.Role == DockRoles.Confirm));
+        Assert.Empty(_fake!.CancelledClasses);
+    }
+
+    [Fact]
+    public void NoIntent_OnTheHostsClassAhead_OpensNoStep()
+    {
+        var id = Guid.NewGuid();
+        var tenantId = Guid.NewGuid();
+        UseClient(new EventDetailViewModel(id, "Ранкова Hatha", Upcoming, Upcoming.AddHours(1), "My Studio", tenantId, "Олена", null, 8, 4, "BookingOpen", null, null));
+        ActivateHostFacet();
+
+        var cut = Render<CascadingValue<Task<AuthenticationState>>>(ps => ps
+            .Add(p => p.Value, Task.FromResult(new AuthenticationState(HostUser(Guid.NewGuid(), tenantId))))
+            .AddChildContent<EventDetail>(cps => cps.Add(p => p.SlotId, id)));
+
+        cut.WaitForAssertion(() => Assert.Contains(DockKeys, k => k.Role == DockRoles.ConfirmOpener));
+        Assert.DoesNotContain(DockKeys, k => k.Role == DockRoles.Confirm);
+    }
+
     [Fact]
     public async Task HostsCancelKey_OnlyOpensTheStep_IsNotDanger_AndCancelsNothing()
     {

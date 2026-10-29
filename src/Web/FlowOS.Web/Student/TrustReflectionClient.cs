@@ -145,7 +145,7 @@ public sealed class TrustReflectionClient : ITrustReflectionClient
         // SelfAttestAfterSeal enforces. Read here only to decide whether to render the form at all; the
         // aggregate remains the authority and throws act.reflection_window_closed if it is crossed.
         var now = DateTimeOffset.UtcNow;
-        if (now > occurrence.ExpectedEndAt + ActOccurrence.ReflectionWindow)
+        if (!occurrence.IsReflectionWindowOpen(now))
             return null;
 
         var self = TrustSubjectRef.From(new PlatformActorId(selfActor));

@@ -88,11 +88,13 @@ public sealed class ActOccurrenceRepository : IActOccurrenceRepository
 
     public async Task<IReadOnlyList<ActOccurrence>> FindSealedWithinReflectionWindowAsync(TenantId tenantId, TrustSubjectRef self, DateTimeOffset now, CancellationToken cancellationToken)
     {
-        var windowOpensAfter = now - ActOccurrence.ReflectionWindow;
+        // The window is the aggregate's own (ReflectionWindowOpenAt: anchored on ExpectedEndAt, #3089), not a
+        // second spelling of it. Sealed stays a filter of its own: the inbox row names SealedAt and its door
+        // (the closing form, IssueTrustSignal) is sealed-only.
         return await Aggregates
+            .Where(ActOccurrence.ReflectionWindowOpenAt(now))
             .Where(o => o.TenantIdOrNull == tenantId
                 && o.Status == OccurrenceStatus.Sealed
-                && o.SealedAt >= windowOpensAfter
                 && o.Parts.Any(p => p.Fulfilment == PartFulfilment.Present && p.Subject == self))
             .ToListAsync(cancellationToken)
             .ConfigureAwait(false);
@@ -103,15 +105,14 @@ public sealed class ActOccurrenceRepository : IActOccurrenceRepository
     // which EF loads with the aggregate; the pending-edge check reads it to drop acts already answered.
     public async Task<IReadOnlyList<ActOccurrence>> FindSealedWithinReflectionWindowForSubjectAsync(TrustSubjectRef self, DateTimeOffset now, CancellationToken cancellationToken)
     {
-        var windowOpensAfter = now - ActOccurrence.ReflectionWindow;
         return await Aggregates
+            .Where(ActOccurrence.ReflectionWindowOpenAt(now))
             // #3161 — any part for this subject, not only a Present one. A timed-out participant's part is
             // NotFulfilled, and it is self-attestable within the window (IsSelfAttestableBy); filtering to
             // Present here would drop it before the handler could offer the closing-form door. A sealed act
             // has no Pending parts (Seal refuses them), so this is Present or NotFulfilled either way; the
             // handler makes the precise per-act decision (pending edges vs self-attestable vs neither).
             .Where(o => o.Status == OccurrenceStatus.Sealed
-                && o.SealedAt >= windowOpensAfter
                 && o.Parts.Any(p => p.Subject == self))
             .ToListAsync(cancellationToken)
             .ConfigureAwait(false);
