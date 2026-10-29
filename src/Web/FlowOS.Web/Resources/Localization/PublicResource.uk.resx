@@ -6921,4 +6921,7 @@
   <data name="Detail.WhoCame.AllCameFailed" xml:space="preserve">
     <value>Не вдалося відмітити всіх.</value>
   </data>
+  <data name="Home.FooterSlogan" xml:space="preserve">
+    <value>Твої знання. Твої люди. Твоя Довіра.</value>
+  </data>
 </root>

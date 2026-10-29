@@ -6918,4 +6918,7 @@ The links work for 24 hours, each of them once. Nothing happens to your account 
   <data name="Detail.WhoCame.AllCameFailed" xml:space="preserve">
     <value>Everyone could not be marked.</value>
   </data>
+  <data name="Home.FooterSlogan" xml:space="preserve">
+    <value>Your knowledge. Your people. Your Trust.</value>
+  </data>
 </root>
