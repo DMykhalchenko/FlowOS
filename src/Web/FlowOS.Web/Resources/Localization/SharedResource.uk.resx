@@ -3561,4 +3561,16 @@ Email: {Email}
   <data name="Swipe.CancelBooking" xml:space="preserve">
     <value>Скасувати запис</value>
   </data>
+  <data name="Swipe.Mark" xml:space="preserve">
+    <value>Відмітити</value>
+  </data>
+  <data name="Swipe.Publish" xml:space="preserve">
+    <value>Опублікувати</value>
+  </data>
+  <data name="Swipe.CancelClass" xml:space="preserve">
+    <value>Скасувати</value>
+  </data>
+  <data name="Swipe.Resume" xml:space="preserve">
+    <value>Продовжити</value>
+  </data>
 </root>

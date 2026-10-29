@@ -1750,7 +1750,25 @@ else if (payOptions.Length == 1)
     // CanCancelBooking, and a booking of the viewer's own). When the sheet would not offer the action, it stays on the plain view.
     private async Task ApplyIntentAsync()
     {
-        if (Intent == EventDetailIntent.None || _model is null || _myBookingId is null)
+        if (Intent == EventDetailIntent.None || _model is null)
+            return;
+
+        // The host's keys (D15-W4) call the handler of the dock key of the same name, which holds the gate itself (ownership, draft, not begun, not sealed).
+        switch (Intent)
+        {
+            case EventDetailIntent.Conduct:
+                if (CanConductNow)
+                    await OpenConductFromDock();
+                return;
+            case EventDetailIntent.Publish:
+                await OpenDraftAsync();
+                return;
+            case EventDetailIntent.CancelClass:
+                await OpenCancelClass();
+                return;
+        }
+
+        if (_myBookingId is null)
             return;
 
         var upcoming = _model.StartUtc > CancelClockUtc;
@@ -1759,6 +1777,9 @@ else if (payOptions.Length == 1)
         else if (Intent == EventDetailIntent.Pay && upcoming && _paymentState is { OwesPayment: true })
             await OpenPayFromDock();
     }
+
+    // The dock's own gate for «Відмітити»: the roster is for a class that has begun, not cancelled, whose occurrence is not sealed (#6494).
+    private bool CanConductNow => _model is { } m && _canConduct && m.Status != "Cancelled" && CancelClockUtc >= m.StartUtc && !_occurrenceSealed;
 
     protected override async Task OnAfterRenderAsync(bool firstRender)
     {

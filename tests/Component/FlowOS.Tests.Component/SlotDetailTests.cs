@@ -93,6 +93,25 @@ public sealed class SlotDetailTests : FlowOSTestContext
         Guid.NewGuid(), "Vinyasa Flow", Start, Start.AddHours(1), 10, status,
         IncludeInPublicFeed: includeInPublicFeed);
 
+    // #8762 (D15-W4, boards Swipe) — the swipe key «Продовжити» of «Розклад» opens the slot sheet and runs the dock key's own action; no intent runs nothing.
+    [Fact]
+    public void ResumeIntent_OnAPausedClass_ResumesIt_AndNoIntentDoesNot()
+    {
+        var client = UseRecordingClient();
+        var paused = new ScheduleSlotDto(Guid.NewGuid(), "Mobility", Start, Start.AddHours(1), 8, "Paused", ResumeAtUtc: Start.AddMinutes(20));
+
+        var plain = Render<SlotDetail>(ps => ps.Add(p => p.Slot, paused).Add(p => p.TenantId, Guid.NewGuid()).Add(p => p.StatusLabel, "Paused"));
+        plain.WaitForAssertion(() => Assert.Contains("Mobility", plain.Markup));
+        Assert.Empty(client.ResumeCalls);
+
+        Render<SlotDetail>(ps => ps
+            .Add(p => p.Slot, paused)
+            .Add(p => p.TenantId, Guid.NewGuid())
+            .Add(p => p.StatusLabel, "Paused")
+            .Add(p => p.Intent, SlotDetailIntent.Resume))
+            .WaitForAssertion(() => Assert.Equal([paused.Id], client.ResumeCalls));
+    }
+
     [Fact]
     public void IncludedSlot_OffersTheHideKey()
     {

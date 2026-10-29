@@ -258,6 +258,9 @@ else
     [Parameter] public EventCallback OnChanged { get; set; }
     [Parameter] public EventCallback OnClose { get; set; }
 
+    // #8762 (D15-W4) — the action a swipe key of «Розклад» asked for, run once after the sheet opens; the handlers hold their own state gates (a draft, a paused class).
+    [Parameter] public SlotDetailIntent Intent { get; set; }
+
     [CascadingParameter]
     private Task<Microsoft.AspNetCore.Components.Authorization.AuthenticationState>? AuthenticationStateTask { get; set; }
 
@@ -375,6 +378,16 @@ else
         _hostDetail = hostDetailTask.Result;
         (_participantKnown, _participantName) = participantTask.Result;
         StateHasChanged();
+
+        switch (Intent)
+        {
+            case SlotDetailIntent.Publish:
+                await OpenForBookingAsync();
+                break;
+            case SlotDetailIntent.Resume:
+                await ResumeAsync();
+                break;
+        }
     }
 
     // #6767 — null from the client is a REFUSAL, not an empty list (SignUpListClient.GetAsync), and a thrown read is

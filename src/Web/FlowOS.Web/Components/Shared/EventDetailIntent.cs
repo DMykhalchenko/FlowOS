@@ -8,4 +8,8 @@ public enum EventDetailIntent
     None,
     Pay,
     Cancel,
+    // The host's keys (D15-W4): «Відмітити» opens the roster, «Опублікувати» opens booking of a draft, «Скасувати» opens the cancellation of the class.
+    Conduct,
+    Publish,
+    CancelClass,
 }
