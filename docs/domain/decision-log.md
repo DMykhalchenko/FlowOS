@@ -11839,7 +11839,7 @@ broken one (#4788).
   - `PushSubscription` (`ActorId`; DEC-264, #7454) — **drop**. The retired account is kept, disabled; it must hold no live device endpoint. The survivor's own subscriptions are never read.
   - `NotificationRequest` (`RecipientRef = actor:<retired>`) — **leave on purpose**. It is the delivery log of what was sent to the retired account's addresses, not a live inbox, and moving it would re-address a delivered message to a person it was not sent to; fan-out rows of one correlation key would also collide on `ux_notification_requests_inapp_correlation` as soon as two of them land on the survivor. Erasing or aging these rows is the personal-data lifecycle of #8685, not the merge.
   The step is idempotent under at-least-once delivery (ADR-0015): it reads the retired side fresh and a redelivery finds nothing left.
-- Status: **RATIFIED BY THE OWNER 2026-10-26** — agreed in chat, recorded on #8686 (the wording of the reason for `NotificationRequest` is the author's, from the facts above).
+- Status: **RATIFIED BY THE OWNER 2026-10-26** — agreed in chat, recorded on #8686. The reason given for leaving `NotificationRequest` was **confirmed by the owner 2026-10-29** in the team chat (relayed by Danylo).
 - Owner: Danylo
 - Related: #8686, #8594, #8685, AUD-NOTI-006, DEC-137, DEC-264, DEC-361
 - Impacted Docs: `docs/domain/aggregates.md` (ActionItem, PushSubscription), `docs/audit/notifications-audit.md`.
