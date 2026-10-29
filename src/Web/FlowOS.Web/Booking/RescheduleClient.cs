@@ -318,7 +318,9 @@ public sealed class RescheduleClient : IRescheduleClient
             var originalSlot = await sp.GetRequiredService<GetEventDetailHandler>()
                 .HandleAsync(new GetEventDetailQuery(new ScheduleSlotId(original!.SlotId.Value)), cancellationToken)
                 .ConfigureAwait(false);
-            priorListPriceKopecks = originalSlot?.PriceKopecks ?? 0;
+            // A slot that cannot be read (or has no price) says nothing about what the trial was sold against, so the move is taken as one between classes of the SAME price: the order keeps
+            // its amount. Reading it as 0 would add the whole new list price on top of the discounted amount.
+            priorListPriceKopecks = originalSlot?.PriceKopecks ?? detail.PriceKopecks ?? 0;
         }
 
         await RepointOrderToNewBookingAsync(

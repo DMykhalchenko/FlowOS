@@ -235,6 +235,27 @@ public sealed class RescheduleClientTests
         Assert.Equal(15_000, Assert.Single(payments.Orders.Store).AmountDueKopecks);
     }
 
+    // #9044 (review of #9062) — when the original's slot cannot be read, what the trial was sold against is unknown: the order keeps its amount, it does not take the whole new list price on top.
+    [Fact]
+    public async Task Reschedule_OfADiscountedTrial_WhoseOriginalSlotCannotBeRead_KeepsTheDiscountedAmount()
+    {
+        var tenantId = TenantId.New();
+        var actor = new PlatformActorId(Guid.NewGuid());
+        var originalSlot = ScheduleSlotId.New();
+        var newSlot = ScheduleSlotId.New();
+        var originalBookingId = BookingId.New();
+
+        var slots = new FakeSlots(SeedSlot(tenantId, newSlot, priceKopecks: 35_000));
+        var bookings = new FakeBookings(SeedConfirmedDiscountedTrial(tenantId, originalBookingId, originalSlot));
+        var payments = new FakePayments();
+        payments.Seed(tenantId, BookingPaymentOrderId.For(originalBookingId.Value), PaymentStatus.Pending, amountKopecks: 15_000);
+        var client = BuildClient(slots, bookings, new FakeClients(), payments);
+
+        await client.RescheduleAsync(originalSlot.Value, originalBookingId.Value, newSlot.Value, actor, "s@example.com", CancellationToken.None);
+
+        Assert.Equal(15_000, Assert.Single(payments.Orders.Store).AmountDueKopecks);
+    }
+
     // #3447 — the mirror ruling: a paid original moved onto a CHEAPER class must not let the studio keep
     // the difference in silence. An explicit credit line records it.
     [Fact]

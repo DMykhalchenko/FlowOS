@@ -50,6 +50,7 @@
 @inject IStringLocalizer<PublicResource> Localizer
 @inject IJSRuntime JS
 @inject FlowOS.Web.Scheduling.StudioTime StudioTime
+@inject TimeProvider Time
 @inject FlowOS.Web.Booking.UsableMembershipLookup UsableMembership
 @inject FlowOS.Modules.CRM.Application.Queries.IClientRepository Clients
 @inject IServiceScopeFactory ScopeFactory
@@ -327,7 +328,7 @@ else if (_state == BookState.Success)
                 @DirectionsAction
             </div>
             @CalendarAdd
-            <BookedCancelLink SlotId="@SlotId" />
+            <BookedCancelLink SlotId="@SlotId" OnCancelled="OnBookingCancelled" />
             @if (_payRefusalKey is not null)
             {
                 <p class="bk-pay-status" role="status">@PayRefusalMessage</p>
@@ -354,12 +355,33 @@ else if (_state == BookState.AlreadyBooked)
                 @DirectionsAction
             </div>
             @CalendarAdd
-            <BookedCancelLink SlotId="@SlotId" />
+            <BookedCancelLink SlotId="@SlotId" OnCancelled="OnBookingCancelled" />
             @if (_errorKey is not null)
             {
                 <p class="bk-pay-status" role="status">@ErrorMessage</p>
             }
             <a class="bk-back-link" href="/s/@Slug/classes">@Localizer["Booking.Done"]</a>
+        </div>
+    </div>
+}
+else if (_state == BookState.Cancelled)
+{
+    @* #9046 — CancelDone board: the booking is cancelled, and the page says what happens next. The refund line only when
+       money was paid and comes back (the free window); the guest's «Створити обліковий запис» line is not drawn for a
+       signed-in student. *@
+    <div class="bk-shell">
+        <div class="bk-success-box" data-track-pay="none">
+            <h1 class="bk-success-title bk-cancelled-title">@Localizer["Booking.Cancelled.Title"]</h1>
+            <p class="bk-cancelled-what">@Slot!.Title, @CancelledWhen.</p>
+            <div class="bk-cancelled-rows">
+                @if (_cancelled?.RefundKopecks is { } refund)
+                {
+                    <div class="bk-cancelled-row">@Localizer["Booking.Cancelled.Refund", PublicPriceDisplay.Format(refund)]</div>
+                }
+                <div class="bk-cancelled-row">@Localizer["Booking.Cancelled.Seat"]</div>
+                <div class="bk-cancelled-row">@(Slot.InstructorName is { } teacher ? Localizer["Booking.Cancelled.Seen", teacher] : Localizer["Booking.Cancelled.SeenStudio"])</div>
+            </div>
+            <a class="bk-cancelled-cta" href="/s/@Slug/classes">@Localizer["Booking.Cancelled.Other"]</a>
         </div>
     </div>
 }
@@ -404,7 +426,7 @@ else if (_state == BookState.Returned)
                 @DirectionsAction
             </div>
             @CalendarAdd
-            <BookedCancelLink SlotId="@SlotId" />
+            <BookedCancelLink SlotId="@SlotId" OnCancelled="OnBookingCancelled" />
             <p class="bk-pay-status" role="status">
                 @PaymentStatusText
                 @if (OffersPayRetry)
@@ -767,6 +789,27 @@ else
             var dates = Uri.EscapeDataString(
                 $"{Slot!.StartUtc.UtcDateTime.ToString(stamp, System.Globalization.CultureInfo.InvariantCulture)}/{Slot.EndUtc.UtcDateTime.ToString(stamp, System.Globalization.CultureInfo.InvariantCulture)}");
             return $"https://calendar.google.com/calendar/render?action=TEMPLATE&text={Uri.EscapeDataString(Slot.Title)}&dates={dates}&details={Uri.EscapeDataString(Slot.StudioName)}";
+        }
+    }
+
+    private BookingCancelled? _cancelled;
+
+    private void OnBookingCancelled(BookingCancelled cancelled)
+    {
+        _cancelled = cancelled;
+        _state = BookState.Cancelled;
+    }
+
+    // «сьогодні о 19:00» for a class today, «ср, 14 жовт. о 19:00» otherwise — CancelDone's own line under the heading.
+    private string CancelledWhen
+    {
+        get
+        {
+            var local = StudioTime.ToDisplay(Slot!.StartUtc);
+            var time = local.ToString("HH:mm", System.Globalization.CultureInfo.CurrentUICulture);
+            return local.Date == StudioTime.ToDisplay(Time.GetUtcNow()).Date
+                ? Localizer["Booking.Cancelled.WhenToday", time].Value
+                : Localizer["Booking.Cancelled.When", local.ToString("ddd, d MMM", System.Globalization.CultureInfo.CurrentUICulture), time].Value;
         }
     }
 
@@ -2014,6 +2057,6 @@ else
         string? UtmSource, string? UtmMedium, string? UtmCampaign,
         string? UtmTerm, string? UtmContent, string? ReferrerHost);
 
-    private enum BookState { Loading, Ready, NotFound, AlreadyStarted, Success, PayRedirect, Returned, SignInRequired, GuestConfirmed, AlreadyBooked, OwnClass }
+    private enum BookState { Loading, Ready, NotFound, AlreadyStarted, Success, PayRedirect, Returned, SignInRequired, GuestConfirmed, AlreadyBooked, OwnClass, Cancelled }
     private enum PayChoice { None, Online, Studio }
 }

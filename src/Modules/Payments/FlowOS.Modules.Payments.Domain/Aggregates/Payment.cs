@@ -360,6 +360,10 @@ public sealed class Payment : ITenantOwned, IHasDomainEvents
     [ExemptFromMoneyTransitionCoverage("starts a charge; carries no settlement or abandonment status change")]
     public void AttachMonobankInvoice(MonobankInvoiceId invoiceId, string pageUrl, DateTimeOffset now)
     {
+        // A Refund row sends money out and is never collected through an invoice (#9077); the Monobank transitions refuse it too, this keeps it from carrying one at all.
+        if (Kind is SettlementKind.Refund)
+            throw new InvalidOperationException("payment.invoice_attach_requires_charge_kind");
+
         if (Status != PaymentStatus.Pending)
             throw new InvalidOperationException("payment.invalid_transition");
 

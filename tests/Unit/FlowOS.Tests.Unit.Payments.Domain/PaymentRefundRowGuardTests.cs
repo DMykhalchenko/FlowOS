@@ -48,7 +48,6 @@ public sealed class PaymentRefundRowGuardTests
     public void MarkCompletedByMonobank_OnARefundAttempt_IsRefused()
     {
         var attempt = RefundAttempt();
-        attempt.AttachMonobankInvoice(new MonobankInvoiceId("inv_refund_row"), "https://pay.monobank.ua/inv_refund_row", Now);
 
         AssertRefused(attempt, () => attempt.MarkCompletedByMonobank("callback", Now));
     }
@@ -57,9 +56,21 @@ public sealed class PaymentRefundRowGuardTests
     public void MarkFailedByMonobank_OnARefundAttempt_IsRefused()
     {
         var attempt = RefundAttempt();
-        attempt.AttachMonobankInvoice(new MonobankInvoiceId("inv_refund_row"), "https://pay.monobank.ua/inv_refund_row", Now);
 
         AssertRefused(attempt, () => attempt.MarkFailedByMonobank("failure", "callback", Now));
+    }
+
+    [Fact]
+    public void AttachMonobankInvoice_OnARefundAttempt_IsRefusedWithInvoiceAttachRequiresChargeKind()
+    {
+        var attempt = RefundAttempt();
+
+        var ex = Assert.Throws<InvalidOperationException>(() =>
+            attempt.AttachMonobankInvoice(new MonobankInvoiceId("inv_refund_row"), "https://pay.monobank.ua/inv_refund_row", Now));
+
+        Assert.Equal("payment.invoice_attach_requires_charge_kind", ex.Message);
+        Assert.Null(attempt.MonobankInvoiceId);
+        Assert.Empty(attempt.DomainEvents.OfType<MonobankInvoiceCreated>());
     }
 
     [Fact]
@@ -108,7 +119,6 @@ public sealed class PaymentRefundRowGuardTests
     public void MonobankSettlement_OnARefundAttempt_IsRefused()
     {
         var attempt = RefundAttempt();
-        attempt.AttachMonobankInvoice(new MonobankInvoiceId("inv_refund_row"), "https://pay.monobank.ua/inv_refund_row", Now);
 
         AssertRefused(attempt, () => attempt.MarkCompletedByMonobank("callback", Now));
         AssertRefused(attempt, () => attempt.MarkFailedByMonobank("declined", "callback", Now));
