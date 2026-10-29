@@ -371,7 +371,7 @@ else if (_state == BookState.Cancelled)
        signed-in student. *@
     <div class="bk-shell">
         <div class="bk-success-box" data-track-pay="none">
-            <h1 class="bk-success-title">@Localizer["Booking.Cancelled.Title"]</h1>
+            <h1 class="bk-success-title bk-cancelled-title">@Localizer["Booking.Cancelled.Title"]</h1>
             <p class="bk-cancelled-what">@Slot!.Title, @CancelledWhen.</p>
             <div class="bk-cancelled-rows">
                 @if (_cancelled?.RefundKopecks is { } refund)
@@ -381,7 +381,7 @@ else if (_state == BookState.Cancelled)
                 <div class="bk-cancelled-row">@Localizer["Booking.Cancelled.Seat"]</div>
                 <div class="bk-cancelled-row">@(Slot.InstructorName is { } teacher ? Localizer["Booking.Cancelled.Seen", teacher] : Localizer["Booking.Cancelled.SeenStudio"])</div>
             </div>
-            <a class="bk-confirm-btn" href="/s/@Slug/classes">@Localizer["Booking.Cancelled.Other"]</a>
+            <a class="bk-cancelled-cta" href="/s/@Slug/classes">@Localizer["Booking.Cancelled.Other"]</a>
         </div>
     </div>
 }

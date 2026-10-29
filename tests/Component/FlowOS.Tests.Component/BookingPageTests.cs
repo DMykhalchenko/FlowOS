@@ -1744,7 +1744,7 @@ public sealed class BookingPageTests : FlowOSTestContext
         cut.WaitForAssertion(() => Assert.Equal("Booking cancelled", cut.Find(".bk-success-title").TextContent));
         Assert.Equal(2, cut.FindAll(".bk-cancelled-row").Count);
         Assert.Contains("first in the queue", cut.Markup, StringComparison.Ordinal);
-        Assert.EndsWith("/classes", cut.Find("a.bk-confirm-btn").GetAttribute("href"));
+        Assert.EndsWith("/classes", cut.Find("a.bk-cancelled-cta").GetAttribute("href"));
         Assert.Empty(cut.FindAll(".bcl-link"));
     }
 

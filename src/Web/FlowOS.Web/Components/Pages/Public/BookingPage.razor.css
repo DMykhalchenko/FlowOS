@@ -75,6 +75,29 @@
     .bk-cal-row:focus-visible { outline: var(--focus-ring); outline-offset: var(--focus-ring-offset); }
 
     /* #9046 — CancelDone board: the line under the heading, then rows of what happens next. */
+    /* CancelDone: a 32px heading, and the one primary action as the filled 56px pill the sheet's confirm key already is. */
+    .bk-success-title.bk-cancelled-title { font-size: 32px; line-height: 1.08; }
+
+    .bk-cancelled-cta {
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        align-self: stretch;
+        height: 56px;
+        border-radius: 28px;
+        background: var(--cta-fill);
+        color: var(--cta-ink);
+        font-family: var(--sans);
+        font-size: 16px;
+        font-weight: 700;
+        text-decoration: none;
+    }
+
+    .bk-cancelled-cta:focus-visible {
+        outline: var(--focus-ring);
+        outline-offset: var(--focus-ring-offset);
+    }
+
     .bk-cancelled-what {
         margin: 0;
         font-family: var(--sans);
