@@ -2599,6 +2599,12 @@ If you didn't create this account, you can ignore this message.</value>
   <data name="Detail.JoinWaitlist" xml:space="preserve">
     <value>Join the waitlist</value>
   </data>
+  <data name="Detail.LeaveQueue" xml:space="preserve">
+    <value>Leave the queue</value>
+  </data>
+  <data name="Detail.LeftQueue" xml:space="preserve">
+    <value>You left the queue</value>
+  </data>
   <data name="Detail.Reschedule" xml:space="preserve">
     <value>Reschedule</value>
   </data>
@@ -2712,9 +2718,6 @@ If you didn't create this account, you can ignore this message.</value>
   </data>
   <data name="Detail.CancelUnavailable" xml:space="preserve">
     <value>Cancellation is no longer available</value>
-  </data>
-  <data name="Detail.CancelStepAria" xml:space="preserve">
-    <value>Cancel booking</value>
   </data>
   <data name="Detail.CancelReasonPlaceholder" xml:space="preserve">
     <value>Cancellation reason</value>
@@ -2907,9 +2910,6 @@ If you didn't create this account, you can ignore this message.</value>
   </data>
   <data name="Detail.BookingNoPaymentHint" xml:space="preserve">
     <value>Booking requires no payment — presence is the act.</value>
-  </data>
-  <data name="Detail.CancelWarning" xml:space="preserve">
-    <value>Cancelling without a reason may affect trust. Give a reason — it stays on the booking's record.</value>
   </data>
   <data name="Detail.ClassNotStarted" xml:space="preserve">
     <value>The class hasn't started yet.</value>

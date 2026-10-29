@@ -1,0 +1,132 @@
+// SPDX-License-Identifier: Apache-2.0
+using FlowOS.BuildingBlocks.Domain.Tenancy;
+using FlowOS.Modules.Payments.Domain.Aggregates;
+using FlowOS.Modules.Payments.Domain.Events;
+using FlowOS.Modules.Payments.Domain.ValueObjects;
+using Xunit;
+
+namespace FlowOS.Tests.Unit.Payments.Domain;
+
+// #9068 (AUD-PAYM-023/025), layer 2 — the transition guards the mutation run of the second audit found uncovered: the nine
+// `payment.invalid_transition` / `payment.pos_charge_not_initiated` throws, the idempotent return of the two Erase methods
+// and the edges of the expiry range a stored card may carry (INV-PAY-001, INV-PAY-027). Fixed instants, exact keys.
+public sealed class PaymentTransitionGuardTests
+{
+    private static readonly TenantId Tenant = TenantId.New();
+    private static readonly PaymentClientId Client = PaymentClientId.ForCrmClient(Guid.NewGuid());
+    private static readonly DateTimeOffset Now = new(2026, 10, 29, 12, 0, 0, TimeSpan.Zero);
+    private static readonly PosOperationToken Token = new("jwt-operation-token");
+
+    private static Payment Pending() =>
+        Payment.Create(Tenant, OrderId.New(), Client, $"order-{Guid.NewGuid():N}", 50000, "Test payment", provider: PaymentProvider.LiqPay);
+
+    private static Payment Completed()
+    {
+        var payment = Pending();
+        payment.MarkCompleted("callback", Now);
+        return payment;
+    }
+
+    private static Payment RefundAttempt()
+    {
+        var charge = Completed();
+        charge.MarkRefundOwed(RefundOwedReason.BookingCancelled, Now);
+        return Payment.CreateRefundAttempt(Tenant, OrderId.New(), charge, 50000, $"{charge.ProviderOrderRef}:refund:a", "host_settled", Now);
+    }
+
+    private static Payment SettledRefund()
+    {
+        var refund = RefundAttempt();
+        refund.MarkRefundConfirmed(Now);
+        return refund;
+    }
+
+    private static void AssertInvalidTransition(Action transition) =>
+        Assert.Equal("payment.invalid_transition", Assert.Throws<InvalidOperationException>(transition).Message);
+
+    [Fact]
+    public void Accept_OnAPaymentThatIsNoLongerPending_IsRefused() =>
+        AssertInvalidTransition(() => Completed().Accept("cash", Now));
+
+    [Fact]
+    public void MarkFailed_OnAPaymentThatIsNoLongerPending_IsRefused() =>
+        AssertInvalidTransition(() => Completed().MarkFailed("declined", "callback", Now));
+
+    [Fact]
+    public void MarkCompletedByMonobank_OnAPendingPaymentWithNoInvoice_IsRefused() =>
+        AssertInvalidTransition(() => Pending().MarkCompletedByMonobank("callback", Now));
+
+    [Fact]
+    public void MarkFailedByMonobank_OnAPendingPaymentWithNoInvoice_IsRefused() =>
+        AssertInvalidTransition(() => Pending().MarkFailedByMonobank("failure", "callback", Now));
+
+    [Fact]
+    public void MarkCompletedByMonobankAfterFailure_OnAFailedPaymentWithNoInvoice_IsRefused()
+    {
+        var failed = Pending();
+        failed.MarkFailed("declined", "callback", Now);
+
+        AssertInvalidTransition(() => failed.MarkCompletedByMonobankAfterFailure("callback", Now));
+    }
+
+    [Fact]
+    public void MarkPosChargeFailed_BeforeTheTerminalWasHandedTheCharge_IsRefusedWithPosChargeNotInitiated()
+    {
+        var ex = Assert.Throws<InvalidOperationException>(() => Pending().MarkPosChargeFailed("terminal_declined", Now));
+
+        Assert.Equal("payment.pos_charge_not_initiated", ex.Message);
+    }
+
+    [Fact]
+    public void MarkRefundConfirmed_OnARefundThatAlreadySettled_IsRefused() =>
+        AssertInvalidTransition(() => SettledRefund().MarkRefundConfirmed(Now));
+
+    [Fact]
+    public void MarkRefundRejected_OnARefundThatAlreadySettled_IsRefused() =>
+        AssertInvalidTransition(() => SettledRefund().MarkRefundRejected("provider_declined", Now));
+
+    [Fact]
+    public void InitiatePosRefund_OnARefundThatIsNoLongerPending_IsRefused() =>
+        AssertInvalidTransition(() => SettledRefund().InitiatePosRefund(Token, Now));
+
+    [Fact]
+    public void PaymentErase_Repeated_ChangesNothingAndSaysSo()
+    {
+        var payment = Pending();
+
+        Assert.True(payment.Erase(Now));
+        payment.ClearDomainEvents();
+        Assert.False(payment.Erase(Now));
+        Assert.Empty(payment.DomainEvents);
+    }
+
+    [Fact]
+    public void OrderErase_Repeated_ChangesNothingAndSaysSo()
+    {
+        var order = Order.Create(Tenant, ConnectionOwner.Studio(Tenant), Client, "subject-1", 10000, "Хатха-йога", Now);
+
+        Assert.True(order.Erase(Now));
+        order.ClearDomainEvents();
+        Assert.False(order.Erase(Now));
+        Assert.Empty(order.DomainEvents);
+    }
+
+    [Theory]
+    [InlineData(1, 2000, true)]
+    [InlineData(12, 2100, true)]
+    [InlineData(0, 2026, false)]
+    [InlineData(13, 2026, false)]
+    [InlineData(6, 1999, false)]
+    [InlineData(6, 2101, false)]
+    public void Save_AcceptsAnExpiryOnlyInsideItsRange(int month, int year, bool accepted)
+    {
+        StoredPaymentMethod Save() => StoredPaymentMethod.Save(
+            Tenant, Client, PaymentProvider.LiqPay, new ProviderToken("token-1"), "hash-1",
+            new MaskedCardDisplay("Visa", "1902", month, year), Now);
+
+        if (accepted)
+            Assert.Equal(StoredPaymentMethodStatus.Active, Save().Status);
+        else
+            Assert.Equal("payment_method.raw_card_data_forbidden", Assert.Throws<InvalidOperationException>(Save).Message);
+    }
+}

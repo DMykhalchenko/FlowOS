@@ -39,7 +39,7 @@
 
     private async Task UndoAsync(ShellToast toast)
     {
-        Notices.DismissToast(toast);
+        Notices.DismissToast(toast, commit: false);
         try
         {
             await toast.Undo!();

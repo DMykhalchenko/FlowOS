@@ -28,6 +28,7 @@ internal sealed class StudentQueuedFeedSource
                 EndUtc: e.EndUtc,
                 StudioName: e.TenantName,
                 InstructorDisplayName: e.InstructorDisplayName,
-                QueuePlace: e.Place))];
+                QueuePlace: e.Place,
+                QueueEntryId: e.EntryId))];
     }
 }

@@ -3588,6 +3588,12 @@ Submitted: {SubmittedAt}</value>
   <data name="Swipe.CancelBooking" xml:space="preserve">
     <value>Cancel booking</value>
   </data>
+  <data name="Swipe.LeaveQueue" xml:space="preserve">
+    <value>Leave the queue</value>
+  </data>
+  <data name="Queue.Left" xml:space="preserve">
+    <value>You left the queue</value>
+  </data>
   <data name="MyStudents.Title" xml:space="preserve">
     <value>My students</value>
   </data>

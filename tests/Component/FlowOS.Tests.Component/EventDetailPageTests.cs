@@ -54,10 +54,12 @@ public sealed class EventDetailPageTests : FlowOSTestContext
         bool myBookingIsTrial = false, bool hasCalendarConflict = false, bool trialIsDiscounted = false,
         long? trialDiscountedPriceKopecks = null, BookingPaymentState? paymentState = null,
         bool membershipNotCovering = false, FlowOS.Web.Booking.OnlineJoinResult? onlineJoin = null,
-        FlowOS.Web.Booking.OnlineRoomView? onlineRoom = null)
+        FlowOS.Web.Booking.OnlineRoomView? onlineRoom = null, FlowOS.Web.Booking.StudentQueuedEntryDto? myQueueEntry = null, bool leaveQueueThrows = false)
     {
         Services.AddScoped<IEventDetailClient>(_ => _fake = new FakeEventDetailClient(model, myBooking, hasMembership, trialEligible, myBookingIsTrial, hasCalendarConflict, trialIsDiscounted)
         {
+            MyQueueEntry = myQueueEntry,
+            LeaveQueueThrows = leaveQueueThrows,
             TrialDiscountedPriceKopecks = trialDiscountedPriceKopecks,
             PaymentState = paymentState,
             HoldsNonCoveringMembership = membershipNotCovering,
@@ -1802,6 +1804,82 @@ public sealed class EventDetailPageTests : FlowOSTestContext
             Assert.Empty(cut.FindAll(".ffd-dot"));
             Assert.Contains(dock.AllKeys(), k => k.Label == "Записатися");
         });
+    }
+
+    // #8762 layer 9 (board EventQueue, D15-W5): a viewer who already waits for a full class is offered the way OUT, not the join they have already made.
+    [Fact]
+    public void AFullClass_TheViewerAlreadyWaitsFor_OffersToLeaveTheQueue_NotToJoinIt()
+    {
+        InUkrainian(() =>
+        {
+            var id = Guid.NewGuid();
+            var tenantId = Guid.NewGuid();
+            UseClient(
+                new EventDetailViewModel(id, "Вечірня Yin", Upcoming, Upcoming.AddHours(1), "My Studio", tenantId, "Марія", null, 1, 1, "BookingOpen", null, null),
+                myQueueEntry: new FlowOS.Web.Booking.StudentQueuedEntryDto(Guid.NewGuid(), tenantId, "My Studio", id, "Вечірня Yin", Upcoming, Upcoming.AddHours(1), 2));
+
+            var cut = Render<CascadingValue<Task<AuthenticationState>>>(ps => ps
+                .Add(p => p.Value, Task.FromResult(new AuthenticationState(StudentUser(Guid.NewGuid()))))
+                .AddChildContent<EventDetailPage>(cps => cps.Add(p => p.SlotId, id)));
+
+            var dock = Services.GetRequiredService<ShellDockState>();
+            cut.WaitForAssertion(() => Assert.NotNull(dock.Current?.Keys));
+            Assert.Contains(dock.AllKeys(), k => k.Label == "Вийти з черги");
+            Assert.DoesNotContain(dock.AllKeys(), k => k.Label == "Стати в чергу");
+        });
+    }
+
+    // D52-R11: taking the exit shows the toast and drops the key at once, and the command has NOT gone while the toast lives; «Скасувати» gives the key back and never sends it.
+    [Fact]
+    public async Task LeavingTheQueue_HoldsItsCommandForTheToast_AndTheToastsCancelNeverSendsIt()
+    {
+        var id = Guid.NewGuid();
+        var tenantId = Guid.NewGuid();
+        var entry = new FlowOS.Web.Booking.StudentQueuedEntryDto(Guid.NewGuid(), tenantId, "My Studio", id, "Вечірня Yin", Upcoming, Upcoming.AddHours(1), 2);
+        UseClient(new EventDetailViewModel(id, "Вечірня Yin", Upcoming, Upcoming.AddHours(1), "My Studio", tenantId, "Марія", null, 1, 1, "BookingOpen", null, null), myQueueEntry: entry);
+
+        var cut = Render<CascadingValue<Task<AuthenticationState>>>(ps => ps
+            .Add(p => p.Value, Task.FromResult(new AuthenticationState(StudentUser(Guid.NewGuid()))))
+            .AddChildContent<EventDetailPage>(cps => cps.Add(p => p.SlotId, id)));
+        var dock = Services.GetRequiredService<ShellDockState>();
+        cut.WaitForAssertion(() => Assert.Contains(dock.AllKeys(), k => k.IconName == "close"));
+
+        await cut.InvokeAsync(() => dock.AllKeys().First(k => k.IconName == "close").OnClick.InvokeAsync());
+
+        var notices = Services.GetRequiredService<ShellNotices>();
+        Assert.NotNull(notices.Toast);
+        Assert.Empty(_fake!.LeftQueues);
+        Assert.DoesNotContain(dock.AllKeys(), k => k.IconName is "close" or "waitlist");
+
+        var toast = notices.Toast!;
+        notices.DismissToast(toast, commit: false);
+        await cut.InvokeAsync(() => toast.Undo!());
+
+        Assert.Empty(_fake.LeftQueues);
+        Assert.Contains(dock.AllKeys(), k => k.IconName == "close");
+    }
+
+    // A leave that fails must not leave the sheet without its key for good: when the held command ends in an error the sheet is read again, so the person sees they are still in the queue.
+    [Fact]
+    public async Task LeavingTheQueue_WhenTheCommandFails_GivesTheKeyBack()
+    {
+        var id = Guid.NewGuid();
+        var tenantId = Guid.NewGuid();
+        var entry = new FlowOS.Web.Booking.StudentQueuedEntryDto(Guid.NewGuid(), tenantId, "My Studio", id, "Вечірня Yin", Upcoming, Upcoming.AddHours(1), 2);
+        UseClient(new EventDetailViewModel(id, "Вечірня Yin", Upcoming, Upcoming.AddHours(1), "My Studio", tenantId, "Марія", null, 1, 1, "BookingOpen", null, null), myQueueEntry: entry, leaveQueueThrows: true);
+
+        var cut = Render<CascadingValue<Task<AuthenticationState>>>(ps => ps
+            .Add(p => p.Value, Task.FromResult(new AuthenticationState(StudentUser(Guid.NewGuid()))))
+            .AddChildContent<EventDetailPage>(cps => cps.Add(p => p.SlotId, id)));
+        var dock = Services.GetRequiredService<ShellDockState>();
+        cut.WaitForAssertion(() => Assert.Contains(dock.AllKeys(), k => k.IconName == "close"));
+
+        await cut.InvokeAsync(() => dock.AllKeys().First(k => k.IconName == "close").OnClick.InvokeAsync());
+        Assert.DoesNotContain(dock.AllKeys(), k => k.IconName == "close");
+
+        Services.GetRequiredService<ShellNotices>().DismissToast();
+
+        cut.WaitForAssertion(() => Assert.Contains(dock.AllKeys(), k => k.IconName == "close"));
     }
 
     // The control for the two above: the SAME one-seat numbers on a GROUP class keep the meter and the label.
@@ -3687,7 +3765,7 @@ public sealed class EventDetailPageTests : FlowOSTestContext
 
         var cut = RenderAsStudentWithIntent(id, EventDetailIntent.Cancel);
 
-        cut.WaitForAssertion(() => Assert.NotEmpty(cut.FindAll(".ev-cancel-warn")));
+        cut.WaitForAssertion(() => Assert.Contains(Services.GetRequiredService<ShellDockState>().AllKeys(), k => k.Label == "Confirm"));
     }
 
     [Fact]
@@ -3700,7 +3778,7 @@ public sealed class EventDetailPageTests : FlowOSTestContext
         var cut = RenderAsStudentWithIntent(id, EventDetailIntent.Cancel);
 
         cut.WaitForAssertion(() => Assert.NotEmpty(cut.FindAll(".ev-hero, .ev-title, h1, h2")));
-        Assert.Empty(cut.FindAll(".ev-cancel-warn"));
+        Assert.DoesNotContain(Services.GetRequiredService<ShellDockState>().AllKeys(), k => k.Label == "Confirm");
     }
 
     [Fact]
@@ -3714,7 +3792,7 @@ public sealed class EventDetailPageTests : FlowOSTestContext
         var cut = RenderAsStudentWithIntent(id, EventDetailIntent.None);
 
         cut.WaitForAssertion(() => Assert.NotEmpty(cut.FindAll(".ev-hero, .ev-title, h1, h2")));
-        Assert.Empty(cut.FindAll(".ev-cancel-warn"));
+        Assert.DoesNotContain(Services.GetRequiredService<ShellDockState>().AllKeys(), k => k.Label == "Confirm");
     }
 
     private IRenderedComponent<CascadingValue<Task<AuthenticationState>>> RenderAsStudent(Guid slotId) =>
@@ -3998,6 +4076,17 @@ public sealed class EventDetailPageTests : FlowOSTestContext
         public FlowOS.Web.Scheduling.MyParticipantView? MyParticipant { get; set; }
         public Task<FlowOS.Web.Scheduling.MyParticipantView?> GetMyParticipantAsync(PlatformActorId actor, CancellationToken ct) => Task.FromResult(MyParticipant);
         public bool Registered { get; private set; }
+        // #8762 layer 9 — the viewer's own place in the queue, and the entries the viewer left.
+        public FlowOS.Web.Booking.StudentQueuedEntryDto? MyQueueEntry { get; set; }
+        public List<Guid> LeftQueues { get; } = [];
+        public bool LeaveQueueThrows { get; set; }
+        public Task<FlowOS.Web.Booking.StudentQueuedEntryDto?> GetMyQueueEntryAsync(Guid slotId, PlatformActorId actor, CancellationToken ct) => Task.FromResult(MyQueueEntry);
+        public Task<bool> LeaveMyQueueAsync(Guid entryId, PlatformActorId actor, CancellationToken ct)
+        {
+            if (LeaveQueueThrows) throw new InvalidOperationException("db down");
+            LeftQueues.Add(entryId);
+            return Task.FromResult(true);
+        }
         // #6978 — what the guarded join-link read answers, and how often it was asked.
         public FlowOS.Web.Booking.OnlineJoinResult OnlineJoin { get; set; } = FlowOS.Web.Booking.OnlineJoinResult.NotAvailable;
         public int OnlineJoinCalls { get; private set; }
@@ -4110,8 +4199,12 @@ public sealed class EventDetailPageTests : FlowOSTestContext
                 : Task.FromResult(new FlowOS.Web.Booking.TrialEligibility(_trialEligible, false, _trialEligible && _trialIsDiscounted, _trialEligible && _trialIsDiscounted ? TrialDiscountedPriceKopecks : null));
         public Task<(bool IsTrial, bool IsDiscounted)> IsMyBookingTrialAsync(Guid slotId, Guid bookingId, PlatformActorId actor, CancellationToken ct) =>
             Task.FromResult((_myBookingIsTrial, _myBookingIsTrial && _trialIsDiscounted));
+        public List<(Guid BookingId, string ReasonCode)> CancelCalls { get; } = [];
         public Task<CancelOutcome> CancelAsync(Guid slotId, Guid bookingId, string reasonCode, CancellationToken ct)
-            => Task.FromResult(CancelOutcome.Cancelled);
+        {
+            CancelCalls.Add((bookingId, reasonCode));
+            return Task.FromResult(CancelOutcome.Cancelled);
+        }
         public Task<bool> HasUsableMembershipAsync(Guid tenantId, Guid slotId, PlatformActorId actor, CancellationToken ct)
             => Task.FromResult(_hasMembership);
         public Task<BookingPaymentState?> GetBookingPaymentStateAsync(Guid slotId, Guid bookingId, CancellationToken ct)
@@ -5799,11 +5892,9 @@ public sealed class EventDetailPageTests : FlowOSTestContext
         Assert.Empty(cut.FindAll(".ev-notify"));
         Assert.DoesNotContain("Notify the teacher", cut.Markup);
 
-        // Confirm stays disabled until a reason is given (the domain requires one on the record), then
-        // cancelling never claims the teacher was notified.
-        Assert.Contains(dock.AllKeys(), k => k.Label == "Confirm" && !k.Enabled);
-        cut.Find(".ev-reason").Input("Change of plans");
-        cut.WaitForAssertion(() => Assert.Contains(dock.AllKeys(), k => k.Label == "Confirm" && k.Enabled));
+        // Confirm is live at once — the student is asked for no reason (#9045) — and cancelling never claims
+        // the teacher was notified.
+        Assert.Contains(dock.AllKeys(), k => k.Label == "Confirm" && k.Enabled);
 
         await cut.InvokeAsync(() => dock.AllKeys().First(k => k.Label == "Confirm").OnClick.InvokeAsync());
 
@@ -5863,6 +5954,41 @@ public sealed class EventDetailPageTests : FlowOSTestContext
         else
             Assert.Contains(expectedTerms, Assert.Single(terms).TextContent);
         Assert.DoesNotContain("Cancellation closes 24 hours before the class starts", cut.Markup, StringComparison.Ordinal);
+    }
+
+    // #9045 — the boards (DeskBooked, BookedSheet, EventStudent, BookingLink) draw a student's cancel with no
+    // reason field, no blocked key and no trust warning: the confirm key is live at once and the booking is
+    // cancelled under a fixed code, the way a reschedule carries «reschedule».
+    [Fact]
+    public async Task StudentCancel_AsksForNoReason_AndCancelsUnderAFixedCode()
+    {
+        var id = Guid.NewGuid();
+        var booking = Guid.NewGuid();
+        var start = new DateTimeOffset(2099, 1, 1, 10, 0, 0, TimeSpan.Zero);
+        UseClient(new EventDetailViewModel(id, "Ранкова Hatha", start, start.AddHours(1), "My Studio", Guid.Empty, "Олена", null, 8, 4, "BookingOpen", null, null,
+            CancellationWindow: TimeSpan.FromHours(24)),
+            myBooking: booking);
+        var user = new ClaimsPrincipal(new ClaimsIdentity(
+            [new Claim(FlowClaimTypes.PlatformActorId, Guid.NewGuid().ToString())], "test"));
+        var cut = Render<EventDetailPage>(ps => ps
+            .AddCascadingValue(Task.FromResult(new AuthenticationState(user)))
+            .Add(p => p.SlotId, id));
+
+        var dock = Services.GetRequiredService<ShellDockState>();
+        cut.WaitForAssertion(() => Assert.Contains(dock.AllKeys(), k => k.Label == "Cancel booking"));
+        await cut.InvokeAsync(() => dock.AllKeys().Single(k => k.Label == "Cancel booking").OnClick.InvokeAsync());
+
+        // the positive half: the step really is open (its confirm key exists), so the absences below mean something
+        cut.WaitForAssertion(() => Assert.Contains(dock.AllKeys(), k => k.Label == "Confirm"));
+        Assert.Empty(cut.FindAll(".ev-reason"));
+        Assert.Empty(cut.FindAll(".ev-cancel-warn"));
+        Assert.True(dock.AllKeys().Single(k => k.Label == "Confirm").Enabled);
+
+        await cut.InvokeAsync(() => dock.AllKeys().Single(k => k.Label == "Confirm").OnClick.InvokeAsync());
+
+        var call = Assert.Single(_fake!.CancelCalls);
+        Assert.Equal(booking, call.BookingId);
+        Assert.Equal("student_cancelled", call.ReasonCode);
     }
 
     // #4344 — a class that has BEGUN gets no window notice: «The class has finished» / «in progress» already

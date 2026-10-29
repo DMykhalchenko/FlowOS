@@ -42,24 +42,33 @@ public sealed class ShellNotices : IDisposable
     }
 
     // A toast that only says something happened — no action (D52-C8: a created item with nothing to open).
-    public void ShowToast(string text, TimeSpan? lifetime = null) => Show(text, null, null, lifetime);
+    public void ShowToast(string text, TimeSpan? lifetime = null) => Show(text, null, null, null, lifetime);
 
     // One at a time: a new toast replaces the one on screen.
     public void ShowToast(string text, string actionLabel, Func<Task> undo, TimeSpan? lifetime = null)
-        => Show(text, actionLabel, undo, lifetime);
+        => Show(text, actionLabel, undo, null, lifetime);
 
-    private void Show(string text, string? actionLabel, Func<Task>? undo, TimeSpan? lifetime)
+    // D52-R11 (#8762 layer 9): an irreversible step is taken at once ON SCREEN, but the command is held back while the toast lives. It goes when the toast
+    // ends — by its clock, by another toast taking its place, or by the circuit ending (a closed tab must not lose it). «Скасувати» is the one way it does NOT go:
+    // `cancel` gives the screen back, and the command was never sent, so nothing has to be undone in the domain.
+    public void ShowDeferredToast(string text, string actionLabel, Func<Task> commit, Func<Task> cancel, TimeSpan? lifetime = null)
+        => Show(text, actionLabel, cancel, commit, lifetime);
+
+    private void Show(string text, string? actionLabel, Func<Task>? undo, Func<Task>? commit, TimeSpan? lifetime)
     {
         var life = lifetime is { } l && l > TimeSpan.Zero && l < MaxToastLifetime ? l : MaxToastLifetime;
+        ShellToast? replaced;
         lock (_gate)
         {
             StopTimer();
-            var toast = new ShellToast(text, actionLabel, undo);
+            replaced = Toast;
+            var toast = new ShellToast(text, actionLabel, undo, commit);
             Toast = toast;
             _paused = false;
             _remaining = life;
             StartTimer(toast);
         }
+        RunCommit(replaced);
         Changed?.Invoke();
     }
 
@@ -89,22 +98,40 @@ public sealed class ShellNotices : IDisposable
         }
     }
 
-    public void DismissToast(ShellToast? toast = null)
+    // `commit: false` is «Скасувати»: the toast goes and its held command is dropped. Every other way a toast ends sends it.
+    public void DismissToast(ShellToast? toast = null, bool commit = true)
     {
+        ShellToast? ended;
         lock (_gate)
         {
             if (Toast is null || (toast is not null && !ReferenceEquals(toast, Toast)))
                 return;
             StopTimer();
+            ended = Toast;
             Toast = null;
         }
+        if (commit)
+            RunCommit(ended);
         Changed?.Invoke();
     }
 
     public void Dispose()
     {
+        ShellToast? pending;
         lock (_gate)
+        {
             StopTimer();
+            pending = Toast;
+            Toast = null;
+        }
+        RunCommit(pending);
+    }
+
+    // Fire and forget by design: the caller of the toast owns the failure of its own command (the closure says it), and a toast that is going away has nobody to wait for it.
+    private static void RunCommit(ShellToast? toast)
+    {
+        if (toast?.Commit is { } commit)
+            _ = Task.Run(commit);
     }
 
     private void StartTimer(ShellToast toast)
@@ -120,4 +147,4 @@ public sealed class ShellNotices : IDisposable
     }
 }
 
-public sealed record ShellToast(string Text, string? ActionLabel, Func<Task>? Undo);
+public sealed record ShellToast(string Text, string? ActionLabel, Func<Task>? Undo, Func<Task>? Commit = null);

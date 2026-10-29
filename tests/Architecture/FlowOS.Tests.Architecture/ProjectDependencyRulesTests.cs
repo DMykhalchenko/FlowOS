@@ -8,7 +8,7 @@ public sealed class ProjectDependencyRulesTests
 
     private static readonly string[] M1Modules =
     [
-        "Attendance", "Booking", "CRM", "Notifications", "Scheduling", "Telegram"
+        "Attendance", "Booking", "CRM", "Notifications", "Payments", "Scheduling", "Telegram"
     ];
 
     [Fact]
