@@ -142,7 +142,7 @@
 
 @media (hover: hover) {
     .tsb-copy:hover {
-        background: var(--paper-1);
+        background: var(--state-hover);
         color: var(--sumi);
     }
 }
@@ -159,6 +159,7 @@
 
 /* Per-row destructive action — the twin of PublicCalendarFeedSettingsBody's .pcf-row-action. */
 .tsb-row-action {
+    border-radius: var(--r-sm);
     min-height: 44px;
     padding: 6px 4px;
     border: none;
@@ -170,6 +171,7 @@
 
 @media (hover: hover) {
     .tsb-row-action:hover:not(:disabled) {
+        background: var(--state-hover);
         color: var(--sumi);
     }
 }

@@ -12,6 +12,12 @@
     cursor: pointer;
 }
 
+@media (hover: hover) {
+    .reset-link:hover {
+        text-decoration-thickness: 2px;
+    }
+}
+
 .reset-link::after {
     content: "";
     position: absolute;

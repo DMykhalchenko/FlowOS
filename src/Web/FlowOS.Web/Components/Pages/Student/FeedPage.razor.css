@@ -462,6 +462,17 @@ details.fd-ns-welcomed > .fd-ns { margin-top: 4px; }
     text-decoration: none;
 }
 
+@media (hover: hover) {
+    .me-feed-add:hover {
+        background: var(--tint-hover);
+        border: 1.5px solid var(--take);
+    }
+}
+
+.me-feed-add:active {
+    background: var(--tint-press);
+}
+
 .me-feed-add:focus-visible {
     outline: var(--focus-ring);
     outline-offset: var(--focus-ring-offset);

@@ -1925,6 +1925,16 @@ a {
     padding-right: 0;
 }
 
+/* The settings page (#8354) stands in .settings-surface, not .ss, and its own body carries the 16px side inset the board
+   draws — so the shell's side padding, left on, made it 32px on a phone (#9130). Only the sides, and only on a phone: the
+   top keeps its band, and the wide master-detail was laid out against the shell's padding (#8354). */
+@media (max-width: 767px) {
+    .flow-content:has(.settings-surface) {
+        padding-left: 0;
+        padding-right: 0;
+    }
+}
+
 /* The calendar's period+toggle header is sticky (FlowCalendar .fcal-header, #2938) — same law as the
    feed and settings rings: sticky positioning alone only pins it to the top of the STILL-PADDED scroll
    container, so it travelled ~16px through .flow-content's padding-top before settling (#2962). Zero the

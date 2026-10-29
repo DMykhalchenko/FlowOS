@@ -19,3 +19,19 @@
     font: 700 14px var(--sans);
     text-decoration: none;
 }
+
+@media (hover: hover) {
+    .fcl-pill:hover {
+        background: var(--tint-hover);
+        border: 1.5px solid var(--take);
+    }
+}
+
+.fcl-pill:active {
+    background: var(--tint-press);
+}
+
+.fcl-pill:focus-visible {
+    outline: var(--focus-ring);
+    outline-offset: var(--focus-ring-offset);
+}

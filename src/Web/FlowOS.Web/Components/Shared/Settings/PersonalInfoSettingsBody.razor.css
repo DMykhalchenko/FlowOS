@@ -145,8 +145,13 @@
 /* §1a (#4053) — hover is pointer-only; a bare :hover latches on touch. */
 @media (hover: hover) {
     .pinf-avatar-remove:hover {
-        color: var(--sumi);
+        text-decoration-thickness: 2px;
     }
+}
+
+.pinf-avatar-remove:focus-visible {
+    outline: var(--focus-ring);
+    outline-offset: var(--focus-ring-offset);
 }
 
 .pinf-avatar-remove:focus-visible,
@@ -194,11 +199,12 @@
 
 @media (hover: hover) {
     .pinf-url-copy:hover {
+        background: var(--state-hover);
         color: var(--take-ink);
     }
 
     .pinf-url-open:hover {
-        color: var(--sumi);
+        text-decoration-thickness: 2px;
     }
 }
 
