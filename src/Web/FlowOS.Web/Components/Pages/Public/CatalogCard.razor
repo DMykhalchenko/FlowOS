@@ -59,13 +59,13 @@
 
     @if (Rows.Count > 0)
     {
-        <ul class="cc-rows">
+        <ul class="cc-rows @(HasRange ? "cc-rows--range" : null)">
             @foreach (var (row, index) in Rows.Select((r, i) => (r, i)))
             {
                 <li class="cc-row @(index > 0 ? "cc-row--more" : null)">
                     <span class="cc-when">
                         <span class="cc-day">@row.Day</span>
-                        <span class="cc-time">@row.Time</span>
+                        <span class="cc-time @(row.Range ? "cc-time--range" : null)">@row.Time</span>
                     </span>
                     <span class="cc-what">
                         <span class="cc-title">@row.Title</span>
@@ -90,7 +90,7 @@
 </article>
 
 @code {
-    private sealed record CardRow(string Day, string Time, string Title, string Where, string Side, bool Wait);
+    private sealed record CardRow(string Day, string Time, string Title, string Where, string Side, bool Wait, bool Range = false);
 
     [Parameter, EditorRequired] public string Href { get; set; } = string.Empty;
     [Parameter, EditorRequired] public string Name { get; set; } = string.Empty;
@@ -136,6 +136,9 @@
     private IReadOnlyList<CardRow> Rows => _rows ??= BuildRows();
     private IReadOnlyList<CardRow>? _rows;
 
+    // #9032 — a free window reads «12:00–18:00»; a card that carries one gives the whole time column the width for it.
+    private bool HasRange => Rows.Any(r => r.Range);
+
     private CatalogClass? NextClass => Schedule?.Nearest.Count > 0 ? Schedule.Nearest[0] : null;
 
     // «Записатися» books the nearest class; a space that lets halls by the hour has no class to book that way,
@@ -168,7 +171,8 @@
                     ProfileMetaFormatter.Plural(Localizer, "Directory.Card.Hours", (int)Math.Round((window.EndUtc - window.StartUtc).TotalHours))
                         + " · " + Localizer[window.IsEvening ? "Directory.Card.TariffEvening" : "Directory.Card.TariffDay"].Value,
                     PublicPriceDisplay.Format(window.HourPriceKopecks),
-                    Wait: false));
+                    Wait: false,
+                    Range: true));
             }
         }
 
