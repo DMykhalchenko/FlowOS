@@ -8,23 +8,36 @@
    through the settings client's own child scope — ADR-0014); until it is read, or if it cannot be, nothing is drawn. *@
 @if (_name is not null)
 {
-    <p class="sp-plate"><span class="sp-mono" aria-hidden="true">@ShellSpaceNameState.Monogram(_name)</span><span class="sp-name">@_name</span></p>
+    <p class="sp-plate">
+        <span class="sp-mono" aria-hidden="true">
+            @if (_logoRef is not null)
+            {
+                <img class="sp-logo" src="@($"/media/{_logoRef}")" alt="" loading="lazy" decoding="async" />
+            }
+            else
+            {
+                @ShellSpaceNameState.Monogram(_name)
+            }
+        </span><span class="sp-name">@_name</span>
+    </p>
 }
 
 @code {
     [Parameter, EditorRequired] public TenantId Tenant { get; set; }
 
     private string? _name;
+    private string? _logoRef;
 
     protected override async Task OnParametersSetAsync()
     {
         try
         {
-            _name = await SpaceName.GetAsync(Tenant, async t => (await StudioSettings.GetAsync(t, CancellationToken.None))?.Name);
+            var mark = await SpaceName.GetAsync(Tenant, async t => (await StudioSettings.GetAsync(t, CancellationToken.None)) is { } settings ? new SpaceMark(settings.Name, settings.LogoRef) : null);
+            (_name, _logoRef) = (mark?.Name, string.IsNullOrEmpty(mark?.LogoRef) ? null : mark.LogoRef);
         }
         catch (Exception)
         {
-            _name = null;   // a plate that cannot be read is no plate, never a failed screen
+            (_name, _logoRef) = (null, null);   // a plate that cannot be read is no plate, never a failed screen
         }
     }
 }

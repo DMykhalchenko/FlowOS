@@ -16,12 +16,14 @@ else
     [Parameter] public string? Meta { get; set; }
     [Parameter, EditorRequired] public string Next { get; set; } = default!;
     [Parameter] public bool Space { get; set; }
+    // The opaque media key of the person's avatar or the space's logo (never a URL); the initials stay when there is none.
+    [Parameter] public string? MediaRef { get; set; }
     [Parameter] public string? Href { get; set; }
     [Parameter] public EventCallback OnOpen { get; set; }
 
     private RenderFragment Content => __builder =>
     {
-        <span class="fav-disc @(Space ? "fav-disc--space" : null)" aria-hidden="true">@Initials</span>
+        <span class="fav-disc @(Space ? "fav-disc--space" : null)" aria-hidden="true">@if (!string.IsNullOrEmpty(MediaRef)) {<img class="fav-photo" src="@($"/media/{MediaRef}")" alt="" loading="lazy" decoding="async" />} else {@Initials}</span>
         <span class="fav-text">
             <span class="fav-name">@Name</span>
             @if (!string.IsNullOrEmpty(Meta))
