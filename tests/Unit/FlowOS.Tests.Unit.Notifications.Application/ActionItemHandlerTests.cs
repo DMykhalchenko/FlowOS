@@ -386,6 +386,15 @@ public sealed class ActionItemHandlerTests
                 .Take(take)
                 .ToList());
 
+        public Task<IReadOnlyList<ActionItem>> GetByRecipientAcrossTenantsAsync(string recipientRef, CancellationToken cancellationToken) =>
+            Task.FromResult<IReadOnlyList<ActionItem>>([.. _all.Where(a => a.RecipientRef == recipientRef)]);
+
+        public Task RemoveAsync(ActionItem item, CancellationToken cancellationToken)
+        {
+            _all.Remove(item);
+            return Task.CompletedTask;
+        }
+
         public Task SaveChangesAsync(CancellationToken cancellationToken) => Task.CompletedTask;
     }
 }

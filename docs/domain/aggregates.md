@@ -484,7 +484,13 @@ Scope is pragmatic DDD for a modular monolith with tenant-aware behavior.
   - a closed item never reopens: `Done` and `Expired` are terminal, closing twice changes nothing
 - Behaviors:
   - create; resolve (the resolution event arrived); expire (the deadline passed); is visible at a moment (`VisibleFrom` reached and still open)
+  - reassign the recipient — only the account merge does it: the retired account's items move to the survivor, and one the survivor already holds is removed instead (DEC-137 §4, DEC-388)
 - Events: `ActionItemChanged` (#8467) — raised on open, resolve and expire (`Change` = `Opened`/`Resolved`/`Expired`), carrying the recipient ref and no data a screen could render. A Web outbox handler publishes the live signal of the same name (ADR-0026): to the person for an `actor:`/`client:` item, to the studio's tenant scope for a `space:` item.
+
+### Aggregate: PushSubscription
+- Purpose: a person's Web Push subscription for one device (#7454, DEC-264).
+- Scope: `IPlatformOwned` — a `PlatformActorId`, never a tenant.
+- Account merge: **dropped** for the retired account; the survivor's are untouched (DEC-137 §4, DEC-388).
 
 ---
 

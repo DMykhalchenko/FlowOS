@@ -125,6 +125,16 @@ public sealed class ActionItem : INullableTenantOwned, IHasDomainEvents
         return true;
     }
 
+    // The account merge (DEC-137 §4) moves the retired account's item to the survivor. The item is the same fact about the same
+    // subject; only the person it is addressed to changes, so no event is raised — nothing about the item happened.
+    public void ReassignRecipient(string recipientRef)
+    {
+        if (string.IsNullOrWhiteSpace(recipientRef))
+            throw new InvalidOperationException("action_item.recipient_required");
+
+        RecipientRef = recipientRef;
+    }
+
     private void Raise(ActionItemChange change, DateTimeOffset now) =>
         _domainEvents.Add(new ActionItemChanged(TenantId, Id, RecipientRef, change, now));
 }

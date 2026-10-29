@@ -1132,6 +1132,7 @@ builder.Services.AddScoped<IOutboxEventHandler, FlowOS.Web.Attendance.PlatformAc
 // "actor:<guid>" notification-preference rows outright; the survivor's own preferences are left
 // exactly as they were (DEC-137 §4 — the one record type that is neither moved nor conflict-checked).
 builder.Services.AddScoped<IOutboxEventHandler, FlowOS.Web.Notifications.PlatformAccountsMergedNotificationPreferenceHandler>();
+builder.Services.AddScoped<IOutboxEventHandler, FlowOS.Web.Notifications.PlatformAccountsMergedNotificationRecordsHandler>();
 // #6305 — the LearningPaths module's own step of the same merge (DEC-146 ended its exemption): move the
 // retired account's teacher plans, their enrolments' owner snapshot, and its actor-subject enrolments.
 builder.Services.AddScoped<IOutboxEventHandler, FlowOS.Web.LearningPaths.PlatformAccountsMergedLearningPathsHandler>();
