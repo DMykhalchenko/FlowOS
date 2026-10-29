@@ -298,7 +298,7 @@
                 </div>
                 @foreach (var provider in ConfiguredProviders)
                 {
-                    <AssistRow Icon="link"
+                    <AssistRow Variant="Settings" Icon="link"
                                Title="@provider.Name"
                                Detail="@(provider.Enabled ? Localizer["StudioSettings.Enabled"] : Localizer["StudioSettings.Disabled"])">
                         <Trailing>

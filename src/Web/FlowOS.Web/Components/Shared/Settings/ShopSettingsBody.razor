@@ -39,7 +39,7 @@ else if (_error is not null)
 else if (!_isPro)
 {
     <div class="shop-settings-body shop-locked">
-        <AssistRow Icon="lock"
+        <AssistRow Variant="Settings" Icon="lock"
                    Title="@Localizer["Shop.Settings.LockedTitle"]"
                    Detail="@Localizer["Shop.Settings.LockedDetail"]"
                    Href="/admin/settings/billing/plans" />
@@ -48,7 +48,7 @@ else if (!_isPro)
 else
 {
     <div class="shop-settings-body">
-        <AssistRow Icon="plus"
+        <AssistRow Variant="Settings" Icon="plus"
                    Title="@Localizer["Shop.Settings.NewProduct"]"
                    Href="/admin/shop/products/new" />
 
@@ -61,7 +61,7 @@ else
             <div class="shop-list">
                 @foreach (var p in _products)
                 {
-                    <AssistRow Icon="shop"
+                    <AssistRow Variant="Settings" Icon="shop"
                                Title="@p.Name"
                                Detail="@DetailOf(p)"
                                Href="@($"/admin/shop/products/{p.Id}/edit")" />

@@ -12,7 +12,7 @@
        signed in with. Rendered as an action row it lied twice — an `<a href="">` going nowhere, wearing the
        chevron that means «this opens something». An affordance that does nothing is a promise the surface
        cannot keep. *@
-    <div class="asr asr--static asr--fact">
+    <div class="asr asr--static asr--fact@(VariantClass)">
         @Inner()
     </div>
 }
@@ -23,13 +23,13 @@ else if (Submit)
        last is what a facet activation needs — «стати викладачем» hits an endpoint that refreshes the
        auth cookie, which a circuit callback cannot do. type="submit" works pre-interactive, before any
        circuit connects, exactly when that POST must. Mutually exclusive with OnClick — a row is one act. *@
-    <button type="submit" class="asr">
+    <button type="submit" class="asr@(VariantClass)">
         @Inner()
     </button>
 }
 else if (OnClick.HasDelegate)
 {
-    <button type="button" class="asr" @onclick="OnClick" aria-haspopup="@(Menu ? "dialog" : null)">
+    <button type="button" class="asr@(VariantClass)" @onclick="OnClick" aria-haspopup="@(Menu ? "dialog" : null)">
         @Inner()
     </button>
 }
@@ -37,13 +37,13 @@ else if (Trailing is not null && string.IsNullOrEmpty(Href))
 {
     @* Inline-action row (settings): the row itself is static — the interactive part is the Trailing
        control (a «Змінити» button / switch). A non-interactive wrapper keeps the nested control valid. *@
-    <div class="asr asr--static">
+    <div class="asr asr--static@(VariantClass)">
         @Inner()
     </div>
 }
 else
 {
-    <a class="asr" href="@Href">
+    <a class="asr@(VariantClass)" href="@Href">
         @Inner()
     </a>
 }
@@ -90,6 +90,20 @@ else
     /// the person cannot change the thing from this row — if they can, it is not a fact row (spec.md).
     [Parameter] public bool Static { get; set; }
 
+    /// Which board draws this row (#8759): <c>"Settings"</c> — the settings tabs, board `Security` (34px disc, 15px ink
+    /// title, 56px row); <c>"Create"</c> — the «Створити заняття» row, boards `Main` / `FeedNarrowedDark` (40px outlined
+    /// disc, no chevron, because a chevron says «opens something» and this row creates). Null — the feed row, board `Actual`.
+    [Parameter] public string? Variant { get; set; }
+
+    private string VariantClass => Variant switch
+    {
+        "Settings" => " asr--settings",
+        "Create" => " asr--create",
+        _ => string.Empty,
+    };
+
+    private int IconSize => Variant is null ? 26 : 18;
+
     private RenderFragment Inner() =>@<text>
         <span class="asr-av">
             @if (!string.IsNullOrEmpty(ImageSrc))
@@ -102,7 +116,7 @@ else
             }
             else
             {
-                <FlowIcon Name="@Icon" Size="26" />
+                <FlowIcon Name="@Icon" Size="@IconSize" />
             }
         </span>
         <span class="asr-body">
@@ -134,7 +148,7 @@ else
         {
             <span class="asr-trailing">@Trailing</span>
         }
-        else if (!Static)
+        else if (!Static && Variant != "Create")
         {
             <span class="asr-chev" aria-hidden="true"><FlowIcon Name="chevron-right" Size="17" /></span>
         }

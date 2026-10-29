@@ -249,7 +249,7 @@
                a dead end, and kept the same vocabulary in two places. *@
             @if (_active?.AllowsCreate == true)
             {
-                <AssistRow Icon="plus"
+                <AssistRow Icon="plus" Variant="Create"
                            Title="@Localizer["Feed.AddEvent"]"
                            Href="@EventCreateRoute.Href(_tenantId is not null)" />
             }
@@ -313,7 +313,7 @@
                stacking trap §6b now forbids; the law-abiding assist row below is the one create affordance. *@
             @if (_active?.AllowsCreate == true)
             {
-                <AssistRow Icon="plus"
+                <AssistRow Icon="plus" Variant="Create"
                            Title="@Localizer["Feed.AddEvent"]"
                            Href="@EventCreateRoute.Href(_tenantId is not null)" />
             }

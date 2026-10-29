@@ -18,7 +18,7 @@
 @inject IStringLocalizer<AdminResource> Admin
 
 <div class="instructors-settings-body">
-    <AssistRow Icon="plus"
+    <AssistRow Variant="Settings" Icon="plus"
                Title="@Admin["Instructors.Add"]"
                Href="/practitioner/instructors/new" />
 
@@ -63,7 +63,7 @@
 
     @if (!Loading && !Failed)
     {
-        <AssistRow Icon="profile"
+        <AssistRow Variant="Settings" Icon="profile"
                    Title="@Admin["Settings.Instructors.Manage"]"
                    Href="/practitioner/instructors" />
     }
