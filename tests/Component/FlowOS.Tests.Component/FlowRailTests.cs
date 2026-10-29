@@ -53,7 +53,7 @@ public sealed class FlowRailTests : FlowOSTestContext
         var cut = RenderShell(railOn: true);
 
         var keys = cut.Find("nav.frl .frl-top").QuerySelectorAll("a.frl-key--bell").ToList();
-        Assert.Equal(["/me/notifications", "/me/messages"], keys.Select(k => k.GetAttribute("href")).ToArray());
+        Assert.Equal(["/me/notifications", "/me/messages"], keys.Select(k => k.GetAttribute("href") ?? string.Empty).ToArray());
     }
 
     [Fact]
