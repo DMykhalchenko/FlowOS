@@ -78,6 +78,13 @@ internal sealed class FakeBookingRepository : IBookingRepository
         return Task.CompletedTask;
     }
 
-    public Task SaveChangesAsync(CancellationToken cancellationToken) => Task.CompletedTask;
+    public int SaveCount { get; private set; }
+
+    public Task SaveChangesAsync(CancellationToken cancellationToken)
+    {
+        SaveCount++;
+        return Task.CompletedTask;
+    }
+
     public Task<TResult> ExecuteUnderSlotCapacityLockAsync<TResult>(SlotId slotId, Func<CancellationToken, Task<TResult>> work, CancellationToken ct) => work(ct);
 }
