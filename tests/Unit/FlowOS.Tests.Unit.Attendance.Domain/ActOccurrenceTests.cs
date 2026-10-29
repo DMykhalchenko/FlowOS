@@ -485,7 +485,7 @@ public sealed class ActOccurrenceTests
         var occ = ActOccurrence.Open(ATenant(), ASlot(), ASubject(), DateTimeOffset.UtcNow);
 
         var ex = Assert.Throws<InvalidOperationException>(() => occ.IssueTrustSignal(ASubject(), ASubject(), ActRole.Teacher, TrustSentiment.Strengthened, DateTimeOffset.UtcNow));
-        Assert.Equal("act.presence_key_not_assembled", ex.Message);
+        Assert.Equal("act.occurrence_not_sealed", ex.Message);
     }
 
     [Fact]

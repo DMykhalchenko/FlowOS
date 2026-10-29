@@ -73,7 +73,7 @@ internal sealed class FakeActOccurrenceRepository : IActOccurrenceRepository
             .Where(o => o.TenantId == tenantId
                 && o.Status == OccurrenceStatus.Sealed
                 && o.SealedAt is not null
-                && o.SealedAt.Value >= now - ActOccurrence.ReflectionWindow
+                && o.IsReflectionWindowOpen(now)
                 && o.Parts.Any(p => p.Fulfilment == PartFulfilment.Present && p.Subject == self))
             .ToList());
     // #2601 — the same window, across every studio: the person's question has no tenant.
@@ -84,7 +84,7 @@ internal sealed class FakeActOccurrenceRepository : IActOccurrenceRepository
         => Task.FromResult<IReadOnlyList<ActOccurrence>>(_store
             .Where(o => o.Status == OccurrenceStatus.Sealed
                 && o.SealedAt is not null
-                && o.SealedAt.Value >= now - ActOccurrence.ReflectionWindow
+                && o.IsReflectionWindowOpen(now)
                 && o.Parts.Any(p => p.Subject == self))
             .ToList());
 

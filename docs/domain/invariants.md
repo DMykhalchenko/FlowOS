@@ -833,6 +833,20 @@ This is a source of truth for:
 - Severity: High
 - Error Code: `act.subject_already_holds_role`, `act.part_already_exists`, `act.part_already_present`
 
+### INV-ACT-013
+- Context: Attendance — the no-show window (#8664, AUD-ATT-011, DEC-027)
+- Aggregate: none — an **Application** rule, deliberately outside `ActOccurrence`
+- Rule: A roster no-show may be recorded only once `AttendanceWindowPolicy.Default.NoShowWindowDuration` (15 minutes) has passed since the class's scheduled start. `RecordPartNotFulfilledHandler` checks it before it loads the occurrence and refuses with `attendance.window_not_expired`. The rule is not in the aggregate because the aggregate does not hold what it needs: an occurrence knows when the class is expected to END (`ExpectedEndAt`), not when it was scheduled to start (`OpenedAt` is when the roster was opened, which is not the slot's start), and `RecordPartNotFulfilled` takes no clock. The caller supplies `ScheduledStartAt` from the slot. Consequence, stated so it is not rediscovered as a gap: only this entry point is windowed. `HostResolvePresence(…, NotFulfilled, …)` — the conductor's ruling on a part of an open occurrence — and the timeout path (`ResolvePendingPartsAsNotFulfilled`) carry no window; both are the conductor's or the clock's word on an open act, not a first-minutes no-show. Moving the window into the aggregate needs a scheduled-start on the occurrence and a clock on the method, which is a change to the model and not part of #8664.
+- Severity: Medium
+- Error Code: `attendance.window_not_expired`
+
+### INV-ACT-014
+- Context: Attendance — the reflection window, held once (#8664, AUD-ATT-010, #3089)
+- Aggregate: ActOccurrence
+- Rule: The reflection window is **48 hours from `ExpectedEndAt`** (`ActOccurrence.ReflectionWindow`), closed for an `Abandoned` occurrence, and anchored on the end of the class — never on `SealedAt`. The aggregate holds it once: `IsReflectionWindowOpen(now)` is what its own guards ask (`SelfAttestAfterSeal`, `JoinBySelfAttest`, `CorroborateWalkInAfterSeal`, `IssueTrustSignal`, `PendingReflectionEdgesFor`, `IsSelfAttestableBy`, `IsWalkInCorroborableBy`), and `ActOccurrence.ReflectionWindowOpenAt(now)` is the same rule as a predicate a store translates to SQL, so the repository's inbox pre-filters (`FindSealedWithinReflectionWindowAsync`, `…ForSubjectAsync`) use it instead of a second spelling of the window. The two forms are pinned to each other at the window's edges by `ReflectionWindowRuleTests` and, against Postgres, by `ActOccurrenceReflectionWindowQueryTests`. Separately from the window, **issuing** a signal (`IssueTrustSignal`) and listing an act in the inbox still require a `Sealed` occurrence (`act.occurrence_not_sealed`, formerly named `act.presence_key_not_assembled` although no presence key is evaluated there): the ledger's edge eligibility is still raised at the seal and `HostResolvePresence` can still rewrite presence under an open act. `PendingReflectionEdgesFor` offers edges before the seal (#3089) but no surface can act on them until eligibility moves to the moment the second endpoint is Present — #3089's second definition-of-done line, not yet built.
+- Severity: High
+- Error Code: `act.reflection_window_closed`, `act.occurrence_not_sealed`
+
 ---
 
 ## Memberships
