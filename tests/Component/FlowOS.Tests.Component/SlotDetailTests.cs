@@ -265,6 +265,25 @@ public sealed class SlotDetailTests : FlowOSTestContext
     }
 
     [Fact]
+    public void TeacherFace_ShowsThePhoto_WhenTheTeacherKeepsOne()
+    {
+        var detail = new SlotHostDetailDto(Guid.NewGuid(), "Olena", null, null, null, null, TeacherAvatarRef: "face-ref");
+        var cut = RenderWithHostDetail(detail);
+
+        cut.WaitForAssertion(() => Assert.Equal("/media/face-ref", cut.Find(".sld-face image").GetAttribute("href")));
+    }
+
+    [Fact]
+    public void TeacherFace_FallsBackToInitials_WithoutAPhoto()
+    {
+        var detail = new SlotHostDetailDto(Guid.NewGuid(), "Olena", null, null, null, null);
+        var cut = RenderWithHostDetail(detail);
+
+        cut.WaitForAssertion(() => Assert.Equal("Olena", cut.Find(".sld-person h1").TextContent.Trim()));
+        Assert.Empty(cut.FindAll(".sld-face image"));
+    }
+
+    [Fact]
     public void ZeroPrice_RendersFreeLabel_NotAnAmount()
     {
         var detail = new SlotHostDetailDto(Guid.NewGuid(), InstructorDisplayName: null, HallName: null, HallPhotoUrl: null, CoverImageUrl: null, PriceKopecks: 0);

@@ -406,6 +406,12 @@ public sealed class ScheduleAdminClient : IScheduleAdminClient
     {
         await using var scope = _scopeFactory.CreateAsyncScope();
         var handler = scope.ServiceProvider.GetRequiredService<GetSlotHostDetailHandler>();
-        return await handler.HandleAsync(new GetSlotHostDetailQuery(tenantId, new ScheduleSlotId(slotId)), cancellationToken).ConfigureAwait(false);
+        var detail = await handler.HandleAsync(new GetSlotHostDetailQuery(tenantId, new ScheduleSlotId(slotId)), cancellationToken).ConfigureAwait(false);
+        if (detail?.InstructorActorId is not { } actorId)
+            return detail;
+
+        var avatarRef = await scope.ServiceProvider.GetRequiredService<FlowOS.Web.Profile.IPersonAvatarClient>()
+            .GetAsync(new PlatformActorId(actorId), cancellationToken).ConfigureAwait(false);
+        return detail with { TeacherAvatarRef = avatarRef };
     }
 }
