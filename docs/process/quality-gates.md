@@ -530,7 +530,15 @@ exits.
 
 Line coverage says a line ran, not that a test would notice if it were wrong. `./dev.ps1 mutate -Module <Module>` runs Stryker.NET against `src/Modules/<Module>/FlowOS.Modules.<Module>.Domain` with `tests/Unit/FlowOS.Tests.Unit.<Module>.Domain`, and writes the JSON and HTML report to `artifacts/mutation/<Module>/`. A surviving mutant is a line, guard or event the tests do not pin; the ones worth acting on are a removed `EnsureOpen()`-style guard, a dropped domain event and a flipped invariant condition.
 
-It is not part of `fast`, `ci` or the daemon pipeline, and nothing blocks on it (#8982, pilot on Attendance: 88.93 % to 90.74 % after fourteen tests, 1m12s per run with `--concurrency 4`). Promote it to a gate only on the numbers of more than one module. Equivalent mutants (a string in an exception message nobody asserts, a `FirstOrDefault` swapped for `First` where the earlier check already guarantees a match) are expected and are not a reason to write a test.
+It is not part of `fast`, `ci` or the daemon pipeline, and nothing blocks on it (#8982, pilot on Attendance: 88.93 % to 90.74 % after fourteen tests, 1m12s per run with `--concurrency 4`). Measured on three domains (#8982, #8992; the maintainer host and a 4-core cloud container gave identical scores):
+
+| Module | Score | Survivors | NoCoverage | Time (maintainer host) |
+|---|---|---|---|---|
+| Attendance | 90.74 % | 47 | 9 | 71 s |
+| Payments | 80.55 % | 56 | 58 | 39 s |
+| Booking | 74.31 % | 78 | 43 | 45 s |
+
+The spread is 16 points, so one threshold would be arbitrary for all three, and it stays advisory. The survivors worth acting on are the ones in the booking cancellation window (exactly at the refund deadline and at the class start), the waitlist guards and the domain-event writers; the lists are in the comments of #8982 and #8992. The only gate worth considering is a per-module ratchet (a score may not fall below its measured value), and only after those boundary tests exist. Equivalent mutants (a string in an exception message nobody asserts, a `FirstOrDefault` swapped for `First` where the earlier check already guarantees a match) are expected and are not a reason to write a test.
 
 ## M0 Blocking vs Advisory
 
