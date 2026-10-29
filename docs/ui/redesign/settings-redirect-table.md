@@ -37,9 +37,9 @@ Source of the keys: every `?active=` id in `docs/ui/pages/settings/spec.md` (the
 | `space-subscription` | Простір · Підписка і тарифи | Простір · Тариф |
 | `space-notification-defaults` | Простір · Сповіщення студії | Простір · Сповіщення |
 
-## Account items → `/me/account`
+## Account items stay in Settings
 
-`profile`, `security`, `privacy`, `notifications`, `appearance` keep their meaning and open on `/me/account` (the account part of the «Меню» panel; `appearance` already did, #7318). A bare `/settings` and an id nobody knows go there too.
+Settings keeps the group «Акаунт» with three rows: «Профіль і вхід» (`profile`), «Безпека» (`security`) and «Приватність» (`privacy`) (owner, 2026-10-29). Their `?active=` ids keep working as they are. `notifications` and `appearance` are not rows of the list (they live in the avatar sheet and the right part of «Меню», as before) and open on `/me/account`; `appearance` already did (#7318). A bare `/settings` opens «Акаунт» (the list). An id nobody knows goes to `/me/account`.
 
 ## Keys in code that the spec does not list
 
@@ -54,6 +54,8 @@ Source of the keys: every `?active=` id in `docs/ui/pages/settings/spec.md` (the
 | `teacher-people` | `src/**` (1 place) | Викладання, **no tile** | the three «Люди» categories have no row in the list and no tile on a board; see open question 2 |
 
 ## Open questions for the owner
+
+0. **«Сповіщення»** (`notifications`) is an account category the owner did not name among the rows that stay. Proposal: not a row, `/me/account` as before; say if it is a row too.
 
 1. **A person with a role item but without the role.** `?active=space-payments` for someone with no space: «Меню» has no such block. Proposal: `/me/account`, same as an unknown id.
 2. **«Люди»** (`teacher-people` and its two siblings): the spec lists three categories that have no row, and the boards draw no tile. Where do they go: a tile in the block of their role, or `/me/account`?
