@@ -1,12 +1,12 @@
 param(
     [Parameter(Position = 0)]
-    [ValidateSet("fast", "build", "test", "coverage", "integration", "e2e", "ci", "ci-fast", "format", "lint", "security", "setup", "tools", "local", "local-up", "local-down", "demo", "demo-up", "demo-down", "demo-reset", "migration")]
+    [ValidateSet("fast", "build", "test", "coverage", "integration", "e2e", "ci", "ci-fast", "format", "lint", "security", "setup", "tools", "local", "local-up", "local-down", "demo", "demo-up", "demo-down", "demo-reset", "migration", "mutate")]
     [string]$Stage = "fast",
 
     [ValidateSet("Debug", "Release")]
     [string]$Configuration = "Debug",
 
-    # Used only by the "migration" stage.
+    # Used only by the "migration" and "mutate" stages.
     [string]$Module,
     [string]$Name,
 
@@ -731,6 +731,41 @@ function Invoke-Migration {
                 [System.IO.File]::WriteAllBytes($f.FullName, $bytes[3..($bytes.Length - 1)])
                 Write-Host "  Stripped BOM: $($f.Name)" -ForegroundColor DarkGray
             }
+        }
+    }
+}
+
+# Mutation testing of one module's domain tests (#8982). Advisory: it is not part of fast/ci and nothing
+# gates on it. Stryker rewrites the domain code one mutant at a time and re-runs tests/Unit/<Module>.Domain,
+# so a surviving mutant is a line the tests do not pin. Attendance measured 88.9 % in 1m12s on this host.
+function Invoke-Mutation {
+    param(
+        [Parameter(Mandatory = $true)]
+        [string]$Module
+    )
+
+    $domainCsproj = "FlowOS.Modules.$Module.Domain.csproj"
+    $testDir = Join-Path $repoRoot "tests/Unit/FlowOS.Tests.Unit.$Module.Domain"
+    if (-not (Test-Path -LiteralPath (Join-Path $testDir "FlowOS.Tests.Unit.$Module.Domain.csproj"))) {
+        throw "No domain unit-test project found for module '$Module' in $testDir. Pass -Module with the exact module folder name (e.g. Attendance)."
+    }
+
+    $outputDir = Join-Path $repoRoot "artifacts/mutation/$Module"
+    Invoke-Step -Name "Stryker.NET: $Module domain" -Action {
+        & dotnet tool restore
+        if ($LASTEXITCODE -ne 0) {
+            throw "dotnet tool restore failed."
+        }
+
+        Push-Location $testDir
+        try {
+            & dotnet tool run dotnet-stryker --project $domainCsproj --reporter json --reporter html --output $outputDir
+            if ($LASTEXITCODE -ne 0) {
+                throw "Stryker.NET failed."
+            }
+        }
+        finally {
+            Pop-Location
         }
     }
 }
@@ -1800,6 +1835,12 @@ switch ($Stage) {
             throw "Usage: ./dev.ps1 migration -Module <ModuleFolderName> -Name <MigrationName>  (e.g. ./dev.ps1 migration -Module Payments -Name AddPaymentExpiry)"
         }
         Invoke-Migration -Module $Module -MigrationName $Name
+    }
+    "mutate" {
+        if (-not $Module) {
+            throw "Usage: ./dev.ps1 mutate -Module <ModuleFolderName>  (e.g. ./dev.ps1 mutate -Module Attendance)"
+        }
+        Invoke-Mutation -Module $Module
     }
     "security" {
         Invoke-Security
