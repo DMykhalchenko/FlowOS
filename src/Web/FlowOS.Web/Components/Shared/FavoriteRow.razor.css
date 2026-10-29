@@ -1,0 +1,80 @@
+/* SPDX-License-Identifier: Apache-2.0 */
+/* The Favorites board: 76px at least, 34px disc, 16px name, 13px meta and next line in --sumi (the depth-ladder ink floor, canon §6a-ink: hierarchy is size, not a lighter tone), one flat bottom line (--line-row). */
+.fav {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    min-height: 76px;
+    padding-block: 8px;
+    box-sizing: border-box;
+    border-bottom: 1px solid var(--line-row);
+    color: var(--sumi);
+    text-decoration: none;
+    cursor: pointer;
+    appearance: none;
+    width: 100%;
+    margin: 0;
+    padding-inline: 0;
+    border-top: 0;
+    border-inline: 0;
+    background: none;
+    font: inherit;
+    text-align: left;
+}
+
+.fav:focus-visible {
+    outline: var(--focus-ring);
+    outline-offset: var(--focus-ring-inset);
+}
+
+@media (hover: hover) {
+    .fav:hover {
+        border-bottom-color: var(--take);
+    }
+}
+
+.fav:active {
+    border-bottom-color: var(--take);
+}
+
+.fav-disc {
+    flex-shrink: 0;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    width: 34px;
+    height: 34px;
+    box-sizing: border-box;
+    border-radius: 50%;
+    border: 1px solid color-mix(in srgb, var(--sumi) 13%, transparent);
+    background: var(--paper-3);
+    font-size: 12px;
+    font-weight: 700;
+}
+
+.fav-disc--space {
+    border-radius: 8px;
+}
+
+.fav-text {
+    flex: 1 1 0;
+    min-width: 0;
+    display: flex;
+    flex-direction: column;
+}
+
+.fav-name {
+    font-size: 16px;
+}
+
+.fav-meta,
+.fav-next {
+    overflow: hidden;
+    white-space: nowrap;
+    text-overflow: ellipsis;
+    font-size: 13px;
+}
+
+.fav-next {
+    margin-top: 2px;
+}

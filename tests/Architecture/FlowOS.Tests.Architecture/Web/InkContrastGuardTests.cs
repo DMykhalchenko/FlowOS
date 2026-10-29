@@ -191,7 +191,7 @@ public sealed class InkContrastGuardTests
     /// one component — <see cref="LadderWrappers_RenderOnlyTheComponentsTheInkGuardKnows"/> asserts it,
     /// so this list cannot silently fall behind the markup.
     /// </summary>
-    private static readonly string[] LadderComponentStylesheets = ["Components/Shared/FlowCard.razor.css", "Components/Shared/FlowSwipeRow.razor.css"];
+    private static readonly string[] LadderComponentStylesheets = ["Components/Shared/FlowCard.razor.css", "Components/Shared/FlowSwipeRow.razor.css", "Components/Shared/FavoriteRow.razor.css"];
 
     private static readonly Regex TokenDeclaration =
         new(@"^\s*(--[a-z0-9-]+):\s*(#[0-9a-fA-F]{6})\s*;", RegexOptions.Multiline | RegexOptions.Compiled);

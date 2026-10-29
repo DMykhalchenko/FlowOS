@@ -2331,6 +2331,21 @@ If you didn't create this account, you can ignore this message.</value>
   <data name="Feed.FindMoreClasses" xml:space="preserve">
     <value>Find more classes ›</value>
   </data>
+  <data name="Feed.Favorites.People" xml:space="preserve">
+    <value>Teachers</value>
+  </data>
+  <data name="Feed.Favorites.Spaces" xml:space="preserve">
+    <value>Spaces</value>
+  </data>
+  <data name="Feed.Favorites.NoClassesYet" xml:space="preserve">
+    <value>no classes yet</value>
+  </data>
+  <data name="Feed.Favorites.Next" xml:space="preserve">
+    <value>next: {0} · {1}</value>
+  </data>
+  <data name="Feed.Favorites.CalendarNote" xml:space="preserve">
+    <value>All classes of the people you follow are in the Calendar.</value>
+  </data>
   <data name="NotFound.PageTitle" xml:space="preserve">
     <value>Page not found — FlowOS</value>
   </data>

@@ -2334,6 +2334,21 @@
   <data name="Feed.FindMoreClasses" xml:space="preserve">
     <value>Знайти ще заняття ›</value>
   </data>
+  <data name="Feed.Favorites.People" xml:space="preserve">
+    <value>Викладачі</value>
+  </data>
+  <data name="Feed.Favorites.Spaces" xml:space="preserve">
+    <value>Простори</value>
+  </data>
+  <data name="Feed.Favorites.NoClassesYet" xml:space="preserve">
+    <value>занять поки немає</value>
+  </data>
+  <data name="Feed.Favorites.Next" xml:space="preserve">
+    <value>наступне: {0} · {1}</value>
+  </data>
+  <data name="Feed.Favorites.CalendarNote" xml:space="preserve">
+    <value>Усі заняття тих, за ким ви стежите, — у Календарі.</value>
+  </data>
   <data name="NotFound.PageTitle" xml:space="preserve">
     <value>Сторінку не знайдено — FlowOS</value>
   </data>

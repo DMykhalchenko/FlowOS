@@ -762,9 +762,13 @@ public sealed class FeedPageTests : FlowOSTestContext
         {
             // the class-less followed PERSON is present, not dropped — the #2820 fix
             Assert.Contains("Followed Person", cut.Markup);
-            Assert.Contains("Поки без занять", cut.Markup);
-            // and the followed STUDIO's class still renders in the same cell
+            Assert.Contains("Hatha · Київ", cut.Markup);
+            Assert.Contains("no classes yet", cut.Markup);
+            // and the followed STUDIO is one row in the same cell, opening its page, with its next class on the second line
+            Assert.Contains("My Studio", cut.Markup);
+            Assert.Contains("href=\"/s/my-studio\"", cut.Markup);
             Assert.Contains("Studio Class", cut.Markup);
+            Assert.Equal(2, cut.FindAll(".fav").Count);
         });
     }
 
@@ -1327,10 +1331,10 @@ public sealed class FeedPageTests : FlowOSTestContext
             new PractitionerFeedItemDto(
                 Guid.NewGuid(), "Followed Person", AvatarRef: null, Disciplines: ["Hatha"], Element: null,
                 City: "Київ", Classes: [], ProfileCreatedUtc: DateTimeOffset.UtcNow, SubLine: "Поки без занять"),
-            // A followed STUDIO's upcoming class — a plain slot card.
-            new TestEventItem(Guid.NewGuid(), "Studio Class", DateTimeOffset.UtcNow.AddHours(1),
-                DateTimeOffset.UtcNow.AddHours(2), "My Studio", DisciplineElement: null, CapacityTotal: 0,
-                CapacityBooked: null, BookingId: null),
+            // A followed STUDIO's upcoming class — it reaches the cell as a slot and renders as the space's row.
+            new DiscoverySlotFeedItemDto(Guid.NewGuid(), "Studio Class", DateTimeOffset.UtcNow.AddHours(1),
+                DateTimeOffset.UtcNow.AddHours(2), "My Studio", "my-studio", InstructorDisplayName: null,
+                CapacityTotal: 0, AccentElementSlug: null, InstructorElement: null, InstructorAvatarRef: null),
         ];
     }
 
