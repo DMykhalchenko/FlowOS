@@ -38,7 +38,7 @@
     <a class="flow-skip" href="@SkipHref">@PublicLocalizer["PublicHeader.SkipToContent"]</a>
     @if (Rail)
     {
-        <FlowRail Unread="@TotalUnread" />
+        <FlowRail Unread="@_unreadCount" UnreadMessages="@_conversationUnread" />
     }
     <div class="flow-main">
         <header class="flow-header">
@@ -56,19 +56,36 @@
                            logout/language/gear/theme row used to hold standalone is one tap inside
                            FlowAccountMenu (page-canon §1). *@
                         <InboxLiveRefresh OnSignal="RefreshFromSignalAsync" />
+                        @* DEC-389 (#9140): two keys, each with its own count — the envelope «Повідомлення» (unread conversations) and, right of it, the bell «Події»
+                           (unread events). The name of a key carries its count («Події, 3 нових»); the visible badge is aria-hidden so the number is not read twice.
+                           The key of the page that is open is tinted and aria-current (boards Inbox, InboxMsgs). *@
                         <span class="flow-header-badge-wrap">
-                            @* D46-N3 (#7655): the «Вхідні» key is the bell, and its NAME carries the count for a reader
-                               («Вхідні, 3 нових»). The visible badge is aria-hidden so the number is not read twice. *@
-                            <a href="/me/notifications"
-                               class="flow-hact"
-                               aria-label="@InboxName">
-                                <span class="s-crest"><FlowIcon Name="bell" Size="24" /></span>
-                                <span class="flow-hact-lb">@Localizer["Nav.Inbox"]</span>
+                            <a href="/me/messages"
+                               class="flow-hact @(OnMessagesRoute ? "flow-hact--on" : "")"
+                               aria-label="@MessagesName"
+                               aria-current="@(OnMessagesRoute ? "page" : null)">
+                                <span class="s-crest"><FlowIcon Name="mail" Size="24" /></span>
+                                <span class="flow-hact-lb">@Localizer["Nav.Messages"]</span>
                             </a>
-                            @if (TotalUnread > 0)
+                            @if (_conversationUnread > 0)
                             {
                                 <span class="flow-notification-badge" aria-hidden="true">
-                                    @(TotalUnread > 99 ? "99+" : TotalUnread.ToString())
+                                    @(_conversationUnread > 99 ? "99+" : _conversationUnread.ToString())
+                                </span>
+                            }
+                        </span>
+                        <span class="flow-header-badge-wrap">
+                            <a href="/me/notifications"
+                               class="flow-hact @(OnEventsRoute ? "flow-hact--on" : "")"
+                               aria-label="@EventsName"
+                               aria-current="@(OnEventsRoute ? "page" : null)">
+                                <span class="s-crest"><FlowIcon Name="bell" Size="24" /></span>
+                                <span class="flow-hact-lb">@Localizer["Nav.Events"]</span>
+                            </a>
+                            @if (_unreadCount > 0)
+                            {
+                                <span class="flow-notification-badge" aria-hidden="true">
+                                    @(_unreadCount > 99 ? "99+" : _unreadCount.ToString())
                                 </span>
                             }
                         </span>
@@ -125,16 +142,26 @@
     private void RebuildAccountSurface() =>
         _accountSurface = new AccountSurface(_displayName, _avatarInitial, _avatarSrc, _proUpgradeHref, _platformLinks, _facets, _activatable, _activeFacet, _publicProfileHref);
 
-    // The bell counts what «Вхідні» shows: the events (notifications) and the unread conversations, each from its own authority-filtered query.
-    private int TotalUnread => _unreadCount + _conversationUnread;
+    // DEC-389 (#9140): the bell counts the unread events and the envelope the unread conversations, each from its own authority-filtered query.
 
     // On a phone the conversation screen has its own input row at the bottom, so the nav-dock steps aside there (D24-C2).
     private bool OnConversationRoute =>
-        Nav.ToBaseRelativePath(Nav.Uri).StartsWith("me/notifications/c/", StringComparison.OrdinalIgnoreCase);
+        Nav.ToBaseRelativePath(Nav.Uri).StartsWith("me/messages/c/", StringComparison.OrdinalIgnoreCase);
 
-    private string InboxName => TotalUnread > 0
-        ? string.Format(Localizer["Nav.InboxUnread"].Value, TotalUnread)
-        : Localizer["Nav.Inbox"].Value;
+    private string EventsName => _unreadCount > 0
+        ? string.Format(Localizer["Nav.EventsUnread"].Value, _unreadCount)
+        : Localizer["Nav.Events"].Value;
+
+    private string MessagesName => _conversationUnread > 0
+        ? string.Format(Localizer["Nav.MessagesUnread"].Value, _conversationUnread)
+        : Localizer["Nav.Messages"].Value;
+
+    private bool OnEventsRoute => RelativePath.Equals("me/notifications", StringComparison.OrdinalIgnoreCase);
+
+    private bool OnMessagesRoute => RelativePath.Equals("me/messages", StringComparison.OrdinalIgnoreCase)
+        || RelativePath.StartsWith("me/messages/", StringComparison.OrdinalIgnoreCase);
+
+    private string RelativePath => new Uri(Nav.Uri).AbsolutePath.Trim('/');
 
     private string SkipHref => $"{new Uri(Nav.Uri).PathAndQuery}#{MainLandmarkId}";
 
@@ -296,9 +323,9 @@
         // with no Save key — the bio could not be saved. ExitIfForeign keeps a dock this route set itself.
         Dock.ExitIfForeign();
 
-        // Opening the EVENTS tab is what shows the events, so that is what marks them read. The «Повідомлення» tab and a conversation
+        // Opening the events page is what shows the events, so that is what marks them read. A conversation
         // show none of them, and must not clear the count silently.
-        if (_actorId.HasValue && IsEventsTab(e.Location))
+        if (_actorId.HasValue && IsEventsPage(e.Location))
         {
             _ = MarkReadAsync();
         }
@@ -379,6 +406,7 @@
         // without this line it fell into the generic `me/` → Student rule below and silently demoted a
         // Host (or Teacher) who tapped the bell (#2771). Same shared-surface category as settings/feed/event.
         _ when path.StartsWith("me/notifications", StringComparison.OrdinalIgnoreCase) => null,
+        _ when path.StartsWith("me/messages", StringComparison.OrdinalIgnoreCase) => null,
         _ when path.StartsWith("practitioner/profile", StringComparison.OrdinalIgnoreCase) => null,
         // #5743 — the folder's other PractitionerOrHost (shared) pages: VenuesPage/CreateHallPage,
         // CollaborationsPage/InviteCollaborationPage, InstructorsPage/CreateStudioInstructorPage,
@@ -411,15 +439,14 @@
         return SettingsTree.Find(requested) is { } node ? SettingsTree.OwningFacet(node) : null;
     }
 
-    private static bool IsEventsTab(string location)
+    // «Події» is a page of its own now (DEC-389): its route alone — the conversations are /me/messages and never clear the count.
+    private static bool IsEventsPage(string location)
     {
         var uri = new Uri(location, UriKind.RelativeOrAbsolute);
         if (!uri.IsAbsoluteUri)
             uri = new Uri(new Uri("http://localhost"), uri);
 
-        return uri.AbsolutePath.TrimEnd('/').Equals("/me/notifications", StringComparison.OrdinalIgnoreCase)
-            && Microsoft.AspNetCore.WebUtilities.QueryHelpers.ParseQuery(uri.Query).TryGetValue("tab", out var tab)
-            && tab == "events";
+        return uri.AbsolutePath.TrimEnd('/').Equals("/me/notifications", StringComparison.OrdinalIgnoreCase);
     }
 
     private async Task MarkReadAsync()

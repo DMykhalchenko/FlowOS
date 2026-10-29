@@ -196,7 +196,7 @@ public sealed class InboxMessagesTabTests : FlowOSTestContext
         cut.WaitForAssertion(() =>
         {
             var rows = cut.FindAll("a.ib-row");
-            Assert.Equal($"/me/notifications/c/{first.ConversationId}", rows[0].GetAttribute("href"));
+            Assert.Equal($"/me/messages/c/{first.ConversationId}", rows[0].GetAttribute("href"));
             Assert.Null(rows[0].GetAttribute("aria-current"));
             Assert.Equal("true", rows[1].GetAttribute("aria-current"));
         });

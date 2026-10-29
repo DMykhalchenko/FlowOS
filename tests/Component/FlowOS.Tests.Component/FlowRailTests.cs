@@ -46,6 +46,16 @@ public sealed class FlowRailTests : FlowOSTestContext
         Assert.Contains("flow-shell--rail", cut.Find(".flow-shell").ClassList);
     }
 
+    // DEC-389 (#9140, boards DeskInbox / DeskEvents): under the wordmark the rail holds the bell «Події» and, beneath it, the envelope «Повідомлення» — two keys, never one.
+    [Fact]
+    public void RailOn_TheBellOpensTheEvents_AndTheEnvelopeBeneathItOpensTheMessages()
+    {
+        var cut = RenderShell(railOn: true);
+
+        var keys = cut.Find("nav.frl .frl-top").QuerySelectorAll("a.frl-key--bell").ToList();
+        Assert.Equal(["/me/notifications", "/me/messages"], keys.Select(k => k.GetAttribute("href") ?? string.Empty).ToArray());
+    }
+
     [Fact]
     public void RailOff_NoRailIsRendered_AndTheShellKeepsItsHeaderAndDock()
     {

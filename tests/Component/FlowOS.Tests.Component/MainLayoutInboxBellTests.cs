@@ -13,8 +13,8 @@ using NSubstitute;
 
 namespace FlowOS.Tests.Component;
 
-// #7459 (A6, step 4d) — the bell counts what «Вхідні» shows (events + unread conversations), moves on a signal, the events are marked read only
-// when the EVENTS tab is what opens, and on a phone the conversation screen has the screen to itself (the nav-dock steps aside).
+// DEC-389 (#9140; was #7459 A6, step 4d) — the bell counts the unread events and the envelope beside it the unread conversations, each moves on its own
+// signal, the events are marked read only when the events page opens, and on a phone the conversation screen has the screen to itself (the nav-dock steps aside).
 public sealed class MainLayoutInboxBellTests : FlowOSTestContext
 {
     private static readonly Guid Actor = Guid.Parse("11111111-1111-1111-1111-111111111111");
@@ -48,8 +48,11 @@ public sealed class MainLayoutInboxBellTests : FlowOSTestContext
 
     private NavigationManager Nav => Services.GetRequiredService<NavigationManager>();
 
+    private static string BadgeOf(IRenderedComponent<CascadingValue<Task<AuthenticationState>>> cut, string href) =>
+        cut.Find($"a[href='{href}']").ParentElement!.QuerySelector(".flow-notification-badge")?.TextContent.Trim() ?? string.Empty;
+
     [Fact]
-    public void TheBadgeIsTheEventsAndTheUnreadConversationsTogether()
+    public void TheBellCountsTheEvents_AndTheEnvelopeTheUnreadConversations_EachOnItsOwn()
     {
         EventsUnread = 2;
         _conversations.Unread = 3;
@@ -58,9 +61,28 @@ public sealed class MainLayoutInboxBellTests : FlowOSTestContext
 
         cut.WaitForAssertion(() =>
         {
-            Assert.Equal("5", cut.Find(".flow-notification-badge").TextContent.Trim());
-            Assert.Contains("5", cut.Find("a.flow-hact").GetAttribute("aria-label"));
+            Assert.Equal("2", BadgeOf(cut, "/me/notifications"));
+            Assert.Contains("2", cut.Find("a[href='/me/notifications']").GetAttribute("aria-label"));
+            Assert.Equal("3", BadgeOf(cut, "/me/messages"));
+            Assert.Contains("3", cut.Find("a[href='/me/messages']").GetAttribute("aria-label"));
         });
+    }
+
+    [Theory]
+    [InlineData("/me/notifications", "/me/notifications")]
+    [InlineData("/me/messages", "/me/messages")]
+    [InlineData("/me/messages/c/44444444-4444-4444-4444-444444444444", "/me/messages")]
+    public void TheKeyOfTheOpenPageIsCurrent_AndTheOtherIsNot(string path, string current)
+    {
+        Nav.NavigateTo(path);
+
+        var cut = RenderShell();
+
+        foreach (var href in new[] { "/me/notifications", "/me/messages" })
+        {
+            var key = cut.Find($"a[href='{href}']");
+            Assert.Equal(href == current ? "page" : null, key.GetAttribute("aria-current"));
+        }
     }
 
     [Fact]
@@ -92,25 +114,24 @@ public sealed class MainLayoutInboxBellTests : FlowOSTestContext
         await _broker.PublishAsync(
             LiveSignalScope.ForActor(new PlatformActorId(Actor)), new LiveSignal(LiveSignalKind.ConversationMessage, Guid.NewGuid()), CancellationToken.None);
 
-        cut.WaitForAssertion(() => Assert.Equal("4", cut.Find(".flow-notification-badge").TextContent.Trim()));
+        cut.WaitForAssertion(() => Assert.Equal("4", BadgeOf(cut, "/me/messages")));
     }
 
     [Fact]
-    public void OpeningTheEventsTab_MarksTheEventsRead()
+    public void OpeningTheEventsPage_MarksTheEventsRead()
     {
         var cut = RenderShell();
         cut.WaitForAssertion(() => Assert.Contains("Page body", cut.Markup));
 
-        Nav.NavigateTo("/me/notifications?tab=events");
+        Nav.NavigateTo("/me/notifications");
 
         cut.WaitForAssertion(() => _events.Received(1).MarkMyNotificationsReadAsync(Actor, Arg.Any<CancellationToken>()));
     }
 
     [Theory]
-    [InlineData("/me/notifications")]
-    [InlineData("/me/notifications?tab=messages")]
-    [InlineData("/me/notifications/c/44444444-4444-4444-4444-444444444444")]
-    public async Task OpeningTheMessagesTabOrAConversation_DoesNotClearTheEvents(string path)
+    [InlineData("/me/messages")]
+    [InlineData("/me/messages/c/44444444-4444-4444-4444-444444444444")]
+    public async Task OpeningTheMessagesOrAConversation_DoesNotClearTheEvents(string path)
     {
         var cut = RenderShell();
         cut.WaitForAssertion(() => Assert.Contains("Page body", cut.Markup));
@@ -124,7 +145,7 @@ public sealed class MainLayoutInboxBellTests : FlowOSTestContext
     [Fact]
     public void OnTheConversationRoute_TheShellSaysSo_SoThePhoneCanLetTheDockStepAside()
     {
-        Nav.NavigateTo("/me/notifications/c/44444444-4444-4444-4444-444444444444");
+        Nav.NavigateTo("/me/messages/c/44444444-4444-4444-4444-444444444444");
 
         var cut = RenderShell();
 

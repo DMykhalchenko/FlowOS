@@ -1,0 +1,50 @@
+@* SPDX-License-Identifier: Apache-2.0 *@
+@page "/me/messages"
+@page "/me/messages/c/{ConversationId:guid}"
+@page "/me/messages/c/new"
+@attribute [Authorize]
+@inject IStringLocalizer<SharedResource> Localizer
+
+@* DEC-389 (#9140) — the page the envelope key opens: the conversation list, and one conversation beside it (a wide screen) or instead of it
+   (a phone). It was the «Повідомлення» tab of «Вхідні». Boards: InboxMsgs (phone), DeskInbox (1440), TabletInbox (834). Spec: docs/ui/pages/me/messages/spec.md. *@
+<PageTitle>@Localizer["Messages.PageTitle"] — FlowOS</PageTitle>
+
+<div class="ms-shell @(ConversationId is not null || With is not null ? "ms-shell--convo" : "")">
+    <div class="ms-split">
+        <div class="ms-master">
+            <h1 class="ms-title">@Localizer["Messages.Title"]</h1>
+            <InboxMessagesTab @ref="_messagesList" SelectedId="ConversationId" />
+        </div>
+
+        @if (ConversationId is { } conversation)
+        {
+            <div class="ms-detail">
+                <InboxConversation ConversationId="conversation" OnRead="RefreshListAsync" />
+            </div>
+        }
+        else if (With is { } with)
+        {
+            @* «Написати» from a card (#7450 slice 3): a conversation that does not exist yet. `as` is a hint; the client decides. *@
+            <div class="ms-detail">
+                <InboxConversation NewWith="with" NewAs="As" OnRead="RefreshListAsync" />
+            </div>
+        }
+    </div>
+</div>
+
+@code {
+    // Set by the second route: the conversation open beside the list (a wide screen) or instead of it (a phone).
+    [Parameter] public Guid? ConversationId { get; set; }
+
+    // The third route, `/me/messages/c/new?with=&as=`: who is written to, and the space written for (null: as themselves).
+    [SupplyParameterFromQuery(Name = "with")] private Guid? With { get; set; }
+    [SupplyParameterFromQuery(Name = "as")] private Guid? As { get; set; }
+
+    private InboxMessagesTab? _messagesList;
+
+    private async Task RefreshListAsync()
+    {
+        if (_messagesList is not null)
+            await _messagesList.RefreshAsync();
+    }
+}

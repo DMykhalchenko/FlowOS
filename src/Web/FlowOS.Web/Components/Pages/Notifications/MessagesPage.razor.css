@@ -1,0 +1,35 @@
+/* SPDX-License-Identifier: Apache-2.0 */
+.ms-shell {
+    max-width: 560px;
+    margin: 0 auto;
+    padding: 32px 20px max(32px, env(safe-area-inset-bottom));
+    display: flex;
+    flex-direction: column;
+    gap: 16px;
+}
+
+.ms-title {
+    margin: 0;
+    font-family: var(--display);
+    font-size: 22px;
+    font-weight: 600;
+    color: var(--sumi);
+}
+
+@media (max-width: 480px) {
+    .ms-shell { padding: 20px 16px max(20px, env(safe-area-inset-bottom)); }
+}
+
+/* A6 — the conversation beside the list (wide) or instead of it (a phone). */
+.ms-split { display: flex; flex-direction: column; gap: 16px; }
+.ms-master { display: flex; flex-direction: column; gap: 16px; min-width: 0; }
+.ms-detail { min-width: 0; }
+
+/* A phone with a conversation open: the conversation is the screen; the list is one back-step away. */
+.ms-shell--convo .ms-master { display: none; }
+
+@media (min-width: 768px) {
+    .ms-shell--convo { max-width: 1100px; }
+    .ms-shell--convo .ms-split { display: grid; grid-template-columns: minmax(300px, 440px) 1fr; gap: 24px; align-items: start; }
+    .ms-shell--convo .ms-master { display: flex; }
+}

@@ -491,10 +491,10 @@
     <value>Не вдалося зберегти.</value>
   </data>
   <data name="MyNotifications.PageTitle" xml:space="preserve">
-    <value>Вхідні</value>
+    <value>Події</value>
   </data>
   <data name="MyNotifications.Title" xml:space="preserve">
-    <value>Вхідні</value>
+    <value>Події</value>
   </data>
   <data name="MyNotifications.MarkAllRead" xml:space="preserve">
     <value>Позначити все прочитаним</value>
@@ -2070,11 +2070,23 @@ Email: {Email}
   <data name="Notifications.PlatformMessenger.ConfirmDisconnect" xml:space="preserve">
     <value>Так, відключити</value>
   </data>
-  <data name="Nav.Inbox" xml:space="preserve">
-    <value>Вхідні</value>
+  <data name="Nav.Events" xml:space="preserve">
+    <value>Події</value>
   </data>
-  <data name="Nav.InboxUnread" xml:space="preserve">
-    <value>Вхідні, {0} нових</value>
+  <data name="Nav.EventsUnread" xml:space="preserve">
+    <value>Події, {0} нових</value>
+  </data>
+  <data name="Nav.Messages" xml:space="preserve">
+    <value>Повідомлення</value>
+  </data>
+  <data name="Nav.MessagesUnread" xml:space="preserve">
+    <value>Повідомлення, {0} нових</value>
+  </data>
+  <data name="Messages.PageTitle" xml:space="preserve">
+    <value>Повідомлення</value>
+  </data>
+  <data name="Messages.Title" xml:space="preserve">
+    <value>Повідомлення</value>
   </data>
   <data name="Account.PublicProfile" xml:space="preserve">
     <value>Мій публічний профіль</value>
@@ -2108,12 +2120,6 @@ Email: {Email}
   </data>
   <data name="Common.GeneralSubmitError" xml:space="preserve">
     <value>Не вдалося надіслати — спробуйте ще раз.</value>
-  </data>
-  <data name="Inbox.Tab.Messages" xml:space="preserve">
-    <value>Повідомлення</value>
-  </data>
-  <data name="Inbox.Tab.Events" xml:space="preserve">
-    <value>Події</value>
   </data>
   <data name="Inbox.Empty.FromCard" xml:space="preserve">
     <value>написати учневі — з його картки</value>

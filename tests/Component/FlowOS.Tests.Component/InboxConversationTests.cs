@@ -163,7 +163,7 @@ public sealed class InboxConversationTests : FlowOSTestContext
 
         RenderNew(Studio);
 
-        Assert.EndsWith($"/me/notifications/c/{existing}", Services.GetRequiredService<NavigationManager>().Uri, StringComparison.Ordinal);
+        Assert.EndsWith($"/me/messages/c/{existing}", Services.GetRequiredService<NavigationManager>().Uri, StringComparison.Ordinal);
     }
 
     [Fact]
@@ -189,7 +189,7 @@ public sealed class InboxConversationTests : FlowOSTestContext
         cut.Find("textarea.ic-field").Input("Привіт!");
         cut.Find("form.ic-input").Submit();
 
-        cut.WaitForAssertion(() => Assert.EndsWith($"/me/notifications/c/{created}", Services.GetRequiredService<NavigationManager>().Uri, StringComparison.Ordinal));
+        cut.WaitForAssertion(() => Assert.EndsWith($"/me/messages/c/{created}", Services.GetRequiredService<NavigationManager>().Uri, StringComparison.Ordinal));
         Assert.Equal((Studio, Person, "Привіт!"), _client.LastStart);
     }
 

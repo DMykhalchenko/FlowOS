@@ -4030,14 +4030,14 @@
     // key is not wired for the rest, so it is not rendered; there is no fallback channel. The server checks the right and the basis again.
     private EventCallback MessageFromClient(ClientDto client) =>
         client.LinkedActorId is { } person && _tenantId is { } tenant
-            ? EventCallback.Factory.Create(this, () => Nav.NavigateTo($"/me/notifications/c/new?with={person}&as={tenant.Value}"))
+            ? EventCallback.Factory.Create(this, () => Nav.NavigateTo($"/me/messages/c/new?with={person}&as={tenant.Value}"))
             : default;
 
     // «Написати» on a phone row of «Давно не були»: the same conversation the card's key opens; only a person with an account has one.
     private Task MessageFromRow(ClientFeedItem item)
     {
         if (item.Client.LinkedActorId is { } person && _tenantId is { } tenant)
-            Nav.NavigateTo($"/me/notifications/c/new?with={person}&as={tenant.Value}");
+            Nav.NavigateTo($"/me/messages/c/new?with={person}&as={tenant.Value}");
 
         return Task.CompletedTask;
     }

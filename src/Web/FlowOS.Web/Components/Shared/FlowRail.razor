@@ -13,7 +13,7 @@
 @implements IDisposable
 
 @* P0 «Оболочка» (owner 2026-10-21; D46-N5 / DEC-349; board NavRules «desktop rail»): from 1024 px the rail replaces the header and the bottom dock. Top — the wordmark and the bell (no avatar: the person is the right part of the «Меню» panel, D52-N12)
-   (to «Вхідні», with its count). Bottom — Актуальне · Календар · Огляд · Учні · Зали · Магазин · Меню. The business items are the groups the person's roles open (the same source the launcher reads); a student
+   (to «Події», with its count) and the envelope under it (to «Повідомлення», with its own — DEC-389). Bottom — Актуальне · Календар · Огляд · Учні · Зали · Магазин · Меню. The business items are the groups the person's roles open (the same source the launcher reads); a student
    sees Актуальне · Календар · Меню. «Меню» is not a destination: it raises the launcher sheet. Below 1024 the rail is not drawn (CSS), and the header + dock stay. *@
 <nav class="frl" aria-label="@Localizer["Nav.Primary"]">
     <div class="frl-top">
@@ -21,12 +21,22 @@
         <AuthorizeView>
             <Authorized>
                 <span class="frl-bellwrap">
-                    <a class="frl-key frl-key--bell" href="/me/notifications" aria-label="@InboxName">
+                    <a class="frl-key frl-key--bell @(OnEvents ? "is-on" : "")" href="/me/notifications" aria-label="@EventsName" aria-current="@(OnEvents ? "page" : null)">
                         <span class="frl-ico"><FlowIcon Name="bell" Size="22" /></span>
                     </a>
                     @if (Unread > 0)
                     {
                         <span class="frl-badge" aria-hidden="true">@(Unread > 99 ? "99+" : Unread.ToString())</span>
+                    }
+                </span>
+                @* DEC-389 (#9140): the envelope — «Повідомлення», its own count — under the bell (board DeskInbox / DeskEvents). *@
+                <span class="frl-bellwrap">
+                    <a class="frl-key frl-key--bell @(OnMessages ? "is-on" : "")" href="/me/messages" aria-label="@MessagesName" aria-current="@(OnMessages ? "page" : null)">
+                        <span class="frl-ico"><FlowIcon Name="mail" Size="22" /></span>
+                    </a>
+                    @if (UnreadMessages > 0)
+                    {
+                        <span class="frl-badge" aria-hidden="true">@(UnreadMessages > 99 ? "99+" : UnreadMessages.ToString())</span>
                     }
                 </span>
             </Authorized>
@@ -57,7 +67,9 @@
 }
 
 @code {
+    // Unread events (the bell) and unread conversations (the envelope) — each key carries its own count (DEC-389).
     [Parameter] public int Unread { get; set; }
+    [Parameter] public int UnreadMessages { get; set; }
 
     [CascadingParameter] private Task<AuthenticationState>? AuthenticationStateTask { get; set; }
 
@@ -92,7 +104,13 @@
     // Release.Shell.MenuBoard (board DeskMenu): the rail's «Меню» stays «Меню», lit, while its panel is open — the board draws no «Закрити».
     private bool MenuBoard => ReleaseGate.IsEnabled(FlowOS.BuildingBlocks.Application.Releases.ReleaseFlags.ShellMenuBoard);
 
-    private string InboxName => Unread > 0 ? string.Format(Localizer["Nav.InboxUnread"].Value, Unread) : Localizer["Nav.Inbox"].Value;
+    private string EventsName => Unread > 0 ? string.Format(Localizer["Nav.EventsUnread"].Value, Unread) : Localizer["Nav.Events"].Value;
+
+    private string MessagesName => UnreadMessages > 0 ? string.Format(Localizer["Nav.MessagesUnread"].Value, UnreadMessages) : Localizer["Nav.Messages"].Value;
+
+    private bool OnEvents => Path == "me/notifications";
+
+    private bool OnMessages => Path == "me/messages" || Path.StartsWith("me/messages/", StringComparison.Ordinal);
 
     private bool IsActual => Path == FacetRoutes.Feed.Trim('/') && string.IsNullOrEmpty(Group);
 

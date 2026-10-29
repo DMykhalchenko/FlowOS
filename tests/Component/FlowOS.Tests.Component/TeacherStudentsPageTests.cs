@@ -74,7 +74,7 @@ public sealed class TeacherStudentsPageTests : FlowOSTestContext
 
         keys[0].Click();
 
-        Assert.EndsWith($"/me/notifications/c/new?with={open.ActorId.Value}", Services.GetRequiredService<NavigationManager>().Uri);
+        Assert.EndsWith($"/me/messages/c/new?with={open.ActorId.Value}", Services.GetRequiredService<NavigationManager>().Uri);
     }
 
     [Fact]
