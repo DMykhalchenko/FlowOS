@@ -402,10 +402,10 @@ public sealed class EventWizardModelTests
     // judges it: a class already over its seats stays editable, and a class being created has nobody booked.
     private static EventWizardModel Opened(int seats, int booked)
     {
-        var start = DateTimeOffset.UtcNow.AddDays(2);
+        var start = new DateTimeOffset(2026, 10, 16, 16, 0, 0, TimeSpan.Zero);
         var model = EventWizardModel.FromSlot(
             new SlotEditDto(Guid.NewGuid(), "Вечірня віньяса", start, start.AddHours(1), seats, Guid.NewGuid(), "vinyasa", null, "BookingOpen", null, null, Guid.NewGuid()),
-            DateTime.Now.AddDays(2), hallCapacity: 20, bookedCount: booked);
+            new DateTime(2026, 10, 16, 19, 0, 0), hallCapacity: 20, bookedCount: booked);
         return model;
     }
 
