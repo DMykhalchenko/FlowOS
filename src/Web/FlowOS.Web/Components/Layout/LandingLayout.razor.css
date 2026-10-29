@@ -6,6 +6,8 @@
     color: var(--sumi);
     font-family: var(--sans);
     min-height: 100dvh;
+    /* The sticky bar's height with its 1px border (58 + 1, 76 + 1 from 1024px): an anchor stops at this offset, so the section starts right under the bar. */
+    --lp-nav-h: 59px;
 }
 
 /* ── The public banner (#3612) ────────────────────────────────────────────────────────────────
@@ -172,6 +174,7 @@
 }
 
 @media (min-width: 1024px) {
+    .lp-root { --lp-nav-h: 77px; }
     .lp-nav-inner { min-height: 76px; padding: 0 56px; gap: 30px; }
     .lp-nav-inner ::deep .lp-nav-back { margin: 0 -18px 0 -14px; }
     .lp-nav-links { display: flex; }

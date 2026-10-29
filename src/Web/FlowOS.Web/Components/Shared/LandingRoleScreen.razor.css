@@ -6,7 +6,7 @@
    from 1100px the screen is as wide as the board (1312px of content, 64px sides) and holds the blocks and a 300px phone,
    gap 44; the key is 48px, padding 0 32, the board's own pair `--cta-fill` / `--cta-ink`. The phone has no key and no
    product screen (the board has none). No colour literal: the tokens are the page's. */
-.lrs { padding: 12px 0 28px; scroll-margin-top: 100px; }
+.lrs { padding: 12px 0 28px; scroll-margin-top: var(--lp-nav-h); }
 /* The boards set no letter-spacing and no line-height but where they say so; app.css gives every p, span and heading
    1.35 and -0.01em directly, which wraps a line earlier and makes a row taller — so each element here says its own. */
 .lrs-title, .lrs-lede, .lrs-block-title, .lrs-block-text, .lrs-soon-mark { letter-spacing: normal; }

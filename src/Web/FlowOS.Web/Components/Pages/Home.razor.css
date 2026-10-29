@@ -140,7 +140,7 @@ p { margin: 0; }
 }
 .lp-hero-role-go { display: none; }
 .lp-hero-role:focus-visible { outline: var(--focus-ring); outline-offset: 2px; }
-#lp-role-teacher, #lp-role-space, #lp-role-student { scroll-margin-top: 100px; }
+#lp-role-teacher, #lp-role-space, #lp-role-student { scroll-margin-top: var(--lp-nav-h); }
 /* #5859 — the key action and its alternative are distinguished only by colour and by the primary's
    trailing chevron (canon §3 forbids fill, bold and glow, and #4738 already spent the one remaining
    legal lever on that chevron). At 12px apart the two then read as a single pair rather than as a
