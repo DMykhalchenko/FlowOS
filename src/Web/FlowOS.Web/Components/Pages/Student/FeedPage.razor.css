@@ -97,7 +97,7 @@
     justify-content: center;
 }
 
-.me-space-add {
+.me-feed-add.me-space-add {
     display: none;
 }
 
@@ -122,9 +122,15 @@
         justify-content: flex-start;
     }
 
-    .me-space-add {
+    .me-feed-add.me-space-add {
         display: inline-flex;
         margin-top: 0;
+    }
+}
+
+@media (min-width: 1024px) {
+    .me-create-row--phone {
+        display: none;
     }
 }
 

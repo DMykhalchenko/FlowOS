@@ -1824,9 +1824,6 @@ If you didn't create this account, you can ignore this message.</value>
   <data name="Feed.SlotsEmpty" xml:space="preserve">
     <value>No classes in this period.</value>
   </data>
-  <data name="Feed.SlotsNew" xml:space="preserve">
-    <value>New class</value>
-  </data>
   <data name="SlotStatus.Draft" xml:space="preserve">
     <value>Draft</value>
   </data>
@@ -4287,9 +4284,6 @@ If you didn't create this account, you can ignore this message.</value>
   </data>
   <data name="Contacts.NoData" xml:space="preserve">
     <value>Contact details have not been published yet. Requisites will appear here once the owner adds them to configuration.</value>
-  </data>
-  <data name="Feed.SlotsImport" xml:space="preserve">
-    <value>Import a schedule</value>
   </data>
   <data name="Pricing.Payer.Practitioner" xml:space="preserve">
     <value>Practitioner</value>

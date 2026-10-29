@@ -52,6 +52,12 @@ Owner answers of 2026-10-18 11:05 (all «a»): the surface is built exactly so.
 - **Side column and «Правила оренди» (#9047, board `DeskHalls`, owner 2026-10-29).** From 1024 px the view is two columns, 40 px apart: the halls (day row, strips, legend) fill the left, and a 340 px column to the right holds «Запити на оренду» and, under it, the row «Правила оренди» with the studio's rules in one line («вручну · від 1 год»). The row opens the same sheet as on `/practitioner/venues` (`HallRulesSheet`, board `HallRules`); it is absent when the studio never set any rules or the read fails. On the phone (board `Halls`) the column is not beside but below: legend, then the requests, then the row. The width of the left column itself is #9031.
 - **Code.** `SpaceHallsView.razor` + `SpaceHallsClient` (a fresh DI scope per call, ADR-0014); the read is `GetHallOccupancyHandler` with the hall's `RentalTerms.Hours` as the offered hours.
 
+## The first screen of «Розклад» (#8326 — boards `Main`, `DeskSpace`)
+
+- **The space's head.** A Host's «Розклад» is the cell `studio`; the strip «Оплати · Розклад · Абонементи» under the space plate looked only for the Teacher's `schedule`, so a Host opened the cell under a bare title. It now carries the plate and the three tabs, «Розклад» active.
+- **ONE create row.** The cell opens with «Створити заняття» alone. The second row «Імпортувати розклад» is gone (D52-R6, owner 27.10): the import has one entry, the line «Або імпортуйте з таблиці ›» at the foot of the wizard's first step of a new class (`EventWizardWhatStep`, board `EventForm`; not shown when a class is edited). From 1024 px the row is dropped as well — the head carries the key (board `DeskSpace`).
+- **The rows** are `FlowClassRow` under `Release.Feed.ClassRow`, grouped by day with the weekday (`FeedDayMarkerRule`); a cell that spans one day draws no band (the rule is per cell, `ShouldMarkDays`).
+
 ## Discrepancies / backlog
 
 - Two sheets now describe a class: `EventDetail` (the student's view, with booking) and `SlotDetail` (the studio's, with lifecycle). If they should converge, that is the decision above — and it needs its own issue.

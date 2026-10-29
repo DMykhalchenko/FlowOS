@@ -2430,6 +2430,9 @@ Email: {Email}
   <data name="Wizard.What.Bring" xml:space="preserve">
     <value>Що взяти з собою</value>
   </data>
+  <data name="Wizard.What.Import" xml:space="preserve">
+    <value>Або імпортуйте з таблиці ›</value>
+  </data>
   <data name="Wizard.What.ErrTitleRequired" xml:space="preserve">
     <value>Додайте назву</value>
   </data>

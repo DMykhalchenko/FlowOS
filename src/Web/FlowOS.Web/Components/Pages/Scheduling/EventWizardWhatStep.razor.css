@@ -15,3 +15,13 @@
 }
 .wzt-add:focus-visible { outline: var(--focus-ring); outline-offset: 2px; }
 .wzt-fixed { margin: 0; font-size: 16px; color: var(--sumi); }
+
+/* «Або імпортуйте з таблиці ›» — board EventForm: a quiet text line under the fields, not a key. ≥ 44 px hit area. */
+.wzt-import {
+    align-self: flex-start; display: inline-flex; align-items: center; min-height: 44px;
+    font: 15px var(--sans); color: var(--take-ink); text-decoration: none;
+}
+@media (hover: hover) {
+    .wzt-import:hover { text-decoration: underline; text-underline-offset: 3px; }
+}
+.wzt-import:focus-visible { outline: var(--focus-ring); outline-offset: 2px; }

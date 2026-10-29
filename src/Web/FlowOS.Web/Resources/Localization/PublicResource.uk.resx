@@ -1827,9 +1827,6 @@
   <data name="Feed.SlotsEmpty" xml:space="preserve">
     <value>За цей період занять немає.</value>
   </data>
-  <data name="Feed.SlotsNew" xml:space="preserve">
-    <value>Нове заняття</value>
-  </data>
   <data name="SlotStatus.Draft" xml:space="preserve">
     <value>Чернетка</value>
   </data>
@@ -4290,9 +4287,6 @@
   </data>
   <data name="Contacts.NoData" xml:space="preserve">
     <value>Контактні дані ще не опубліковані. Реквізити з’являться тут, щойно ми їх додамо.</value>
-  </data>
-  <data name="Feed.SlotsImport" xml:space="preserve">
-    <value>Імпортувати розклад</value>
   </data>
   <data name="Pricing.Payer.Practitioner" xml:space="preserve">
     <value>Практик</value>

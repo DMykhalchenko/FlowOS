@@ -525,7 +525,7 @@ The inventory covers every always-visible authored sentence on the practitioner 
 | «Замовлення» | `Feed.OrdersPlaceHint` | Оформити замовлення вручну | **Move** «вручну» to the form head |
 | «Абонементи» | `Feed.MembershipsNewHint` | Продати абонемент клієнту | **Delete** |
 | «Розклад» → «Чернетки»/«Усі» | `Feed.SlotsNewHint` | Запланувати одне заняття | **Delete (#7162).** Owner ruling 2026-10-08: an action row keeps no caption; the two rows are told apart by their titles |
-| «Розклад» → «Чернетки»/«Усі» | `Feed.SlotsImportHint` | Вставте таблицю з Google Таблиць, Excel або Telegram | **Move**: the import page already says it (`ImportSchedule.Subtitle`), so this becomes a delete here |
+| «Розклад» → «Чернетки»/«Усі» | `Feed.SlotsImportHint` | Вставте таблицю з Google Таблиць, Excel або Telegram | **Gone (#8326, D52-R6).** The row «Імпортувати розклад» no longer exists; the import is the line «Або імпортуйте з таблиці ›» in the wizard's first step. |
 | «Бронювання» | `Feed.BookingsNewHint` | Записати клієнта на заняття вручну | **Move** «вручну» to the form head |
 | «Клієнти» | `Feed.ClientsNewHint` | Додати клієнта до студії | **Delete** |
 | «Оренда» | `Feed.HostLeasesProposeHint` | Запропонувати практикові час у приміщенні | **Delete (#7162).** Owner ruling 2026-10-08: an action row keeps no caption; the former reason (an offer to someone else (§4b names this row)) belongs to the destination |

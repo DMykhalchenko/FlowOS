@@ -80,7 +80,7 @@
        display serif. The only strip left is the space's three text tabs «Оплати · Розклад · Абонементи» (the cells of ONE space); every other cell is its own screen under its own title. *@
     @if (_actorId is not null && _tabs.Count > 0)
     {
-        @if (SpaceTabs.Count > 1 && SpaceTabs.Any(t => t.Id == _activeId))
+        @if (SpaceHeadShown)
         {
             @* The head of the space (boards Payments, DeskSpace): the plate of the space, the three tabs under it and, from 1024 px, «Створити заняття» at the right of the «Розклад» cell. *@
             <header class="me-space-head">
@@ -254,9 +254,11 @@
                a dead end, and kept the same vocabulary in two places. *@
             @if (_active?.AllowsCreate == true)
             {
-                <AssistRow Icon="plus" Variant="Create"
-                           Title="@Localizer["Feed.AddEvent"]"
-                           Href="@EventCreateRoute.Href(_tenantId is not null)" />
+                <div class="@CreateRowClass">
+                    <AssistRow Icon="plus" Variant="Create"
+                               Title="@CreateRowTitle"
+                               Href="@EventCreateRoute.Href(_tenantId is not null)" />
+                </div>
             }
             @* #2890 — the teacher «Колаборації» working link, re-homed here from the retired «Роль і студії»
                settings category as a persistent teacher-feed assist row (page-canon §1/§6a). Teacher-only
@@ -318,9 +320,11 @@
                stacking trap §6b now forbids; the law-abiding assist row below is the one create affordance. *@
             @if (_active?.AllowsCreate == true)
             {
-                <AssistRow Icon="plus" Variant="Create"
-                           Title="@Localizer["Feed.AddEvent"]"
-                           Href="@EventCreateRoute.Href(_tenantId is not null)" />
+                <div class="@CreateRowClass">
+                    <AssistRow Icon="plus" Variant="Create"
+                               Title="@CreateRowTitle"
+                               Href="@EventCreateRoute.Href(_tenantId is not null)" />
+                </div>
             }
 
             @* #2890 — teacher «Колаборації» assist row (persistent, same as on the empty feed above). *@
@@ -971,16 +975,12 @@
                    row → SlotDetail: «Відкрити запис» (Draft only) and «Скасувати» (danger, reason first)
                    are dock keys there. *@
                 <div class="fd-ct">
-                    <AssistRow Icon="plus"
-                               Title="@Localizer["Feed.SlotsNew"]"
-                               Href="/admin/schedule/new" />
-                    @* #4338 — the bulk alternative, next to the one-at-a-time create. A studio onboarding
-                       already has its schedule in a spreadsheet or a Telegram message; retyping it class by
-                       class is the largest cost of the first day (#4335). It lives here because this cell is
-                       where a host already goes to see and add classes. *@
-                    <AssistRow Icon="import"
-                               Title="@Localizer["Feed.SlotsImport"]"
-                               Href="/admin/schedule/import" />
+                    @* Board Main («Розклад студії»): ONE action row opens the cell. The import of a schedule is not a second row here (D52-R6): it is the line «Або імпортуйте з таблиці ›» at the bottom of the wizard's first step. *@
+                    <div class="@CreateRowClass">
+                        <AssistRow Icon="plus"
+                                   Title="@Localizer["FeedAssist.Create.Title"]"
+                                   Href="/admin/schedule/new" />
+                    </div>
                     @{ var rows = Visible.OfType<SlotFeedItem>().Cast<IEventFeedItem>().ToList(); }
                     @if (rows.Count == 0 && _items.Count > 0 && PeriodNarrowed)
                     {
@@ -1788,10 +1788,19 @@
     private IReadOnlyList<FeedGroup> _groups = [];
     private IReadOnlyList<FlowFeedTab> _tabs = [];
 
-    // The cells of one space (boards Main / NavDesk): Оплати · Розклад · Абонементи, in that order, those the person's role opens.
-    private static readonly string[] SpaceTabIds = [FeedGroupPolicy.PaymentsId, FeedGroupPolicy.ScheduleId, FeedGroupPolicy.MembershipsId];
+    // Board DeskSpace draws «Створити заняття» once, as the head's key; board Main draws it as the first row of the cell. The row is the phone's, so it is dropped from 1024 px where the head carries the key.
+    private bool SpaceHeadShown => _actorId is not null && _tabs.Count > 0 && SpaceTabs.Count > 1 && SpaceTabs.Any(t => t.Id == _activeId);
 
-    private IReadOnlyList<FlowFeedTab> SpaceTabs => [.. SpaceTabIds.Select(id => _tabs.FirstOrDefault(t => t.Id == id)).OfType<FlowFeedTab>()];
+    private string CreateRowClass => SpaceHeadShown && _active?.AllowsCreate == true ? "me-create-row me-create-row--phone" : "me-create-row";
+
+    // Board Main: the Host's «Розклад» opens with «Створити заняття»; the Teacher's own feeds keep «Додати подію».
+    private string CreateRowTitle => _active?.Role == FeedRole.Host ? Localizer["FeedAssist.Create.Title"] : Localizer["Feed.AddEvent"];
+
+    // The cells of one space (boards Main / NavDesk): Оплати · Розклад · Абонементи, in that order, those the person's role opens.
+    // The middle cell is the Host's «Розклад» (StudioId) or the Teacher's (ScheduleId): a person holds one of them, and the space's tabs are the Host's, so the Host's wins.
+    private static readonly string[][] SpaceTabSlots = [[FeedGroupPolicy.PaymentsId], [FeedGroupPolicy.StudioId, FeedGroupPolicy.ScheduleId], [FeedGroupPolicy.MembershipsId]];
+
+    private IReadOnlyList<FlowFeedTab> SpaceTabs => [.. SpaceTabSlots.Select(ids => ids.Select(id => _tabs.FirstOrDefault(t => t.Id == id)).OfType<FlowFeedTab>().FirstOrDefault()).OfType<FlowFeedTab>()];
 
     private string ScreenTitle => _activeId == FeedGroupPolicy.ActualId || _cell is null
         ? Shared["Nav.Actual"].Value

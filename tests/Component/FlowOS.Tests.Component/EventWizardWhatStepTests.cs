@@ -45,6 +45,31 @@ public sealed class EventWizardWhatStepTests : FlowOSTestContext
         Assert.Empty(cut.FindAll(".seg .seg-item"));
     }
 
+    // D52-R6 (board EventForm) — the schedule import has ONE entry: the line under the first step's fields of a NEW class.
+    [Fact]
+    public void ANewClass_OffersTheScheduleImport_BelowTheFields()
+    {
+        var cut = RenderStep();
+
+        Assert.Equal("/admin/schedule/import", cut.Find("a.wzt-import").GetAttribute("href"));
+    }
+
+    [Fact]
+    public void AnEditedClass_OffersNoScheduleImport()
+    {
+        var edited = EventWizardModel.FromSlot(
+            new SlotEditDto(Guid.NewGuid(), "Хатха", new DateTimeOffset(2027, 11, 1, 17, 0, 0, TimeSpan.Zero), new DateTimeOffset(2027, 11, 1, 18, 0, 0, TimeSpan.Zero), 10, Guid.NewGuid(), "hatha", null, "BookingOpen"),
+            new DateTime(2027, 10, 30, 18, 0, 0), hallCapacity: null);
+
+        var cut = Render<EventWizardWhatStep>(p => p
+            .Add(x => x.Model, edited)
+            .Add(x => x.Disciplines, Disciplines)
+            .Add(x => x.Errors, Array.Empty<WhatError>())
+            .Add(x => x.OnChanged, Microsoft.AspNetCore.Components.EventCallback.Factory.Create(this, () => _changes++)));
+
+        Assert.Empty(cut.FindAll("a.wzt-import"));
+    }
+
     [Fact]
     public void TheTypeOffersThreeChoices_WithClassSelectedByDefault()
     {
