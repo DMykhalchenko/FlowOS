@@ -535,10 +535,10 @@ It is not part of `fast`, `ci` or the daemon pipeline, and nothing blocks on it 
 | Module | Score | Survivors | NoCoverage | Time (maintainer host) |
 |---|---|---|---|---|
 | Attendance | 98.20 % | 8 | 3 | 69 s |
-| Payments | 80.55 % | 56 | 58 | 39 s |
+| Payments | 88.44 % | 47 | 21 | 110 s |
 | Booking | 89.38 % | 36 | 14 | 45 s |
 
-The spread is 18 points (Payments 80.55 % to Attendance 98.20 %), so one threshold would be arbitrary for all three, and it stays advisory. The survivors worth acting on are now Booking's waitlist (43 of its mutants, waiting for the #8781 waitlist stack, tracked in #8671) and the money invariants of Payments (audit #8608). The only gate worth considering is a per-module ratchet (a score may not fall below its measured value); the boundary tests it needed for Booking and Attendance exist, Payments' do not yet. Equivalent mutants (a string in an exception message nobody asserts, a `FirstOrDefault` swapped for `First` where the earlier check already guarantees a match) are expected and are not a reason to write a test.
+The spread is 18 points (Payments 80.55 % to Attendance 98.20 %), so one threshold would be arbitrary for all three, and it stays advisory. The survivors worth acting on are now Booking's waitlist (43 of its mutants, waiting for the #8781 waitlist stack, tracked in #8671) and the money invariants of Payments (audit #8608; its score went from 80.55 % to 88.44 % with the tests of #9068, measured 29.10 on the maintainer host, 567 mutants tested). The only gate worth considering is a per-module ratchet (a score may not fall below its measured value); the boundary tests it needed for Booking and Attendance exist, Payments' do not yet. Equivalent mutants (a string in an exception message nobody asserts, a `FirstOrDefault` swapped for `First` where the earlier check already guarantees a match) are expected and are not a reason to write a test.
 
 ## M0 Blocking vs Advisory
 
