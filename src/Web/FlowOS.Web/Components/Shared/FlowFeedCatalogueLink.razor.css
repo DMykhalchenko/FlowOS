@@ -23,7 +23,7 @@
 @media (hover: hover) {
     .fcl-pill:hover {
         background: var(--tint-hover);
-        border: 1.5px solid var(--take);
+        border-color: var(--take);
     }
 }
 

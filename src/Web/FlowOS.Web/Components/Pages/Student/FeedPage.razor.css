@@ -465,7 +465,7 @@ details.fd-ns-welcomed > .fd-ns { margin-top: 4px; }
 @media (hover: hover) {
     .me-feed-add:hover {
         background: var(--tint-hover);
-        border: 1.5px solid var(--take);
+        border-color: var(--take);
     }
 }
 

@@ -149,14 +149,14 @@
     }
 }
 
-.pinf-avatar-remove:focus-visible {
-    outline: var(--focus-ring);
-    outline-offset: var(--focus-ring-offset);
-}
-
 .pinf-avatar-remove:focus-visible,
 .pinf-avatar-remove:active {
     color: var(--sumi);
+}
+
+.pinf-avatar-remove:focus-visible {
+    outline: var(--focus-ring);
+    outline-offset: var(--focus-ring-offset);
 }
 
 .pinf-avatar-remove:disabled {

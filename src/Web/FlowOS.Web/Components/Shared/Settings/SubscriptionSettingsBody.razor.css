@@ -109,7 +109,7 @@
 }
 
 @media (hover: hover) {
-    .sub-assist:hover { background: var(--state-hover); }
+    .sub-assist:hover .sub-assist-t { color: var(--take-ink); }
 }
 .sub-assist:focus-visible {
     outline: var(--focus-ring);
@@ -268,7 +268,7 @@
 @media (hover: hover) {
     /* --ouchre-ink, not --ouchre: the base tone fails WCAG AA as text (AGENTS.md — the -ink twins exist
        because the base fills are not text-safe), and the architecture guard enforces this. */
-    .sub-cancel-link:hover { background: var(--fire-hover); }
+    .sub-cancel-link:hover { text-decoration: underline; }
     .sub-cancel-confirm-key:hover:not(:disabled) { background: var(--state-hover); }
 }
 
