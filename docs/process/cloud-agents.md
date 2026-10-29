@@ -10,6 +10,7 @@ Single source for running Claude Code in an Anthropic-managed cloud VM against t
 |---|---|---|
 | Build and unit tests: `pwsh -c "./dev.ps1 fast"`, `./dev.ps1 test` | yes | yes |
 | Testcontainers suites (inside `./dev.ps1 test`) | yes, once Docker is up | yes |
+| `./dev.ps1 mutate -Module <Module>` (Stryker.NET, advisory) | yes — scores identical to the maintainer host; about 3 minutes for a domain on the 4-core container, against about 70 s locally (#8990–#8992) | yes |
 | `./dev.ps1 ci` | **no** — 9 lint steps need blocked hosts | yes |
 | `flowos`, `. ./scripts/tooling/activate.ps1` | **no** — need the private flowos-ops source and the daemon | yes |
 | `gh issue`, `gh pr` | **no** — GitHub GraphQL is blocked by the cloud proxy (HTTP 403) | yes |
@@ -26,6 +27,9 @@ Single source for running Claude Code in an Anthropic-managed cloud VM against t
 - Postgres and Testcontainers work once Docker is running.
 - Docker Hub rate-limits pulls (HTTP 429), which fails every Testcontainers suite with `failed to resolve reference "docker.io/library/postgres:16-alpine"`. `start-docker.sh` pulls the image named in `tests/FlowOS.Tests.TestKit/SharedPostgresContainer.cs` from `mirror.gcr.io/library/`, retags it and logs the digest. The mirror digest was not compared with the official manifest (Docker Hub was rate-limited), so CI and local runs remain the authority for integration suites.
 
+- Network, measured in the mutation-epic sessions (#8990): `registry.npmjs.org` and `api.nuget.org` answer (npm install 2.7 s, a 33 MB NuGet package in 2.5 s); the NuGet keyword search host (`azuresearch-*.nuget.org`) is blocked by the proxy (CONNECT 403), so a package can be looked up by its exact ID but not searched for.
+- Stryker.NET needs no change to the environment: `dotnet tool restore` brings it from the tool manifest. Booking (74.31 %) and Payments (80.55 %) gave on the container exactly the scores the maintainer host gave.
+
 ## Reading results
 
 - Read a command's exit code from its own log or `$?`, not from a background wrapper: a wrapper reported exit 0 while the log's own `EXIT=1` was the result.
@@ -37,6 +41,27 @@ Single source for running Claude Code in an Anthropic-managed cloud VM against t
 - Do not run `activate.ps1`, `flowos`, `gh issue` or `gh pr`.
 - Do not attach other repositories to the session (`add_repo` or the repository picker). A session works on this repository only.
 - Open no pull requests. A cloud session pushes branches; the maintainer reviews and opens PRs locally with `flowos`.
+
+## Taking the task from the issue
+
+`gh issue` is blocked, but read-only REST is not, so a prompt can name the issue and let the session read its body instead of repeating it: `gh api repos/DMykhalchenko/FlowOS/issues/<N> --jq .body`. The issue then stays the single spec, and the definition of done the session works against is the one the maintainer ticks later. Two limits: the first session that does this should say in its report whether the call worked (the table above says it does; it was not yet tried in a mutation-epic session), and a task whose spec lives only in a chat or a report must still carry it in the prompt.
+
+The session cannot tick the issue or open the pull request, so its report must give the branch name and, per definition-of-done item, what it did and how it checked it. The maintainer cherry-picks the commit onto the branch `flowos issue start <N>` creates, re-measures the one number the task is about, and then runs `flowos issue finish`.
+
+## Prompt skeleton
+
+```text
+Task: FlowOS#<N>. Read it with: gh api repos/DMykhalchenko/FlowOS/issues/<N> --jq .body
+Goal: <one sentence; what the number or the file is that must change>.
+Do not touch: <files or areas another agent holds, if any>.
+Return: the branch name; for each definition-of-done item what you did and how you checked it;
+the numbers before and after; anything you could not run, as "not run".
+
+Read docs/process/cloud-agents.md first. Do not run flowos, activate.ps1, gh issue, gh pr or
+./dev.ps1 ci. Do not attach other repositories. Do not open a pull request: push the branch and
+end with the report. Do not read DateTimeOffset.UtcNow in tests; use fixed instants. A suite that
+could not run is "not run", never green. Read a command's exit code from its own log or $?.
+```
 
 ## Starting a session
 
