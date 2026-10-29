@@ -10,7 +10,19 @@
    what the page shows; the board is canvas/PractitionersPhone.html + canvas/Practitioners.html. The cover is the
    board's dark wash — no photo has a source here yet (spec.md → Catalog cards). *@
 <article class="cc @(IsSpace ? "cc--space" : "cc--person")" aria-labelledby="@NameId">
-    <a class="cc-cover @(HasPhoto ? "cc-cover--photo" : "cc-cover--aura")" href="@Href" tabindex="-1" aria-hidden="true" style="@CoverStyle">
+    <a class="cc-cover" href="@Href" tabindex="-1" aria-hidden="true">
+        @if (HasPhoto)
+        {
+            <img class="cc-photo" src="@CoverSrc" alt="" loading="lazy" decoding="async" />
+        }
+        else
+        {
+            <span class="cc-aura cc-aura--a cc-el--@AuraNames[0]"></span>
+            @if (AuraNames.Count > 1)
+            {
+                <span class="cc-aura cc-aura--b cc-el--@AuraNames[1]"></span>
+            }
+        }
         <span class="cc-head">
             @if (IsSpace)
             {
@@ -99,29 +111,23 @@
 
     private bool HasPhoto => !string.IsNullOrWhiteSpace(CoverSrc);
 
-    private string CoverStyle
+    // The element names of the aura layers, one or two; the CSS gives each its own hue (.cc-el--<element>).
+    private IReadOnlyList<string> AuraNames
     {
         get
         {
-            if (HasPhoto)
-                return $"--cc-photo: url('{CoverSrc!.Replace("'", "%27")}')";
-
             var named = (AuraElements ?? [])
                 .Select(e => e.Trim().ToLowerInvariant())
                 .Where(e => Array.IndexOf(Elements, e) >= 0)
                 .Distinct()
                 .Take(2)
                 .ToList();
-            if (named.Count == 0)
-            {
-                var seed = Name.Aggregate(17, (h, c) => unchecked(h * 31 + c));
-                var first = Math.Abs(seed % Elements.Length);
-                named = [Elements[first], Elements[(first + 2) % Elements.Length]];
-            }
+            if (named.Count > 0)
+                return named;
 
-            return named.Count == 1
-                ? $"--cc-a: var(--cover-{named[0]}); --cc-b: transparent"
-                : $"--cc-a: var(--cover-{named[0]}); --cc-b: var(--cover-{named[1]})";
+            var seed = Name.Aggregate(17, (h, c) => unchecked(h * 31 + c));
+            var first = Math.Abs(seed % Elements.Length);
+            return [Elements[first], Elements[(first + 2) % Elements.Length]];
         }
     }
 

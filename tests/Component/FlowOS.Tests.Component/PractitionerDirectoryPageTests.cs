@@ -1039,12 +1039,12 @@ public sealed class PractitionerDirectoryPageTests : FlowOSTestContext
 
         cut.WaitForAssertion(() => Assert.Equal(2, PractitionerRows(cut).Count));
         var withPhoto = PractitionerRows(cut)[0].QuerySelector("a.cc-cover")!;
-        Assert.Contains("cc-cover--photo", withPhoto.ClassName);
-        Assert.Contains("url('/media/p.photo1')", withPhoto.GetAttribute("style"));
+        Assert.Equal("/media/p.photo1", withPhoto.QuerySelector("img.cc-photo")!.GetAttribute("src"));
+        Assert.Empty(withPhoto.QuerySelectorAll(".cc-aura"));
 
         var aura = PractitionerRows(cut)[1].QuerySelector("a.cc-cover")!;
-        Assert.Contains("cc-cover--aura", aura.ClassName);
-        Assert.Contains("--cc-a: var(--cover-fire)", aura.GetAttribute("style"));
+        Assert.Null(aura.QuerySelector("img.cc-photo"));
+        Assert.NotNull(aura.QuerySelector(".cc-aura--a.cc-el--fire"));
     }
 
     [Fact]
