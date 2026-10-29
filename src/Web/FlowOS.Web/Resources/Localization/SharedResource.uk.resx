@@ -3621,4 +3621,7 @@ Email: {Email}
   <data name="Swipe.Resume" xml:space="preserve">
     <value>Продовжити</value>
   </data>
+  <data name="MyStudents.Write" xml:space="preserve">
+    <value>Написати</value>
+  </data>
 </root>
