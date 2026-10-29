@@ -2236,6 +2236,30 @@ public sealed class PaymentApplicationTests
         Assert.Null(saved.Display.ExpiryMonth);
     }
 
+    // #9009 — a payment whose client was erased has no person to own a card: the token that arrives for it later is dropped.
+    [Fact]
+    public async Task ProcessCallback_ForAnErasedPayment_StoresNoCard()
+    {
+        var repo = new FakePaymentRepository();
+        var sig = new FakeSignatureService();
+        await new GenerateLiqPayCheckoutHandler(repo, Fakes.Orders(), sig, new FakePaymentProviderCredentialResolver(), new FakeProEntitlementQuery(), NullLogger<GenerateLiqPayCheckoutHandler>.Instance).HandleAsync(
+            new GenerateLiqPayCheckoutCommand(Tenant, ConnectionOwner.Studio(Tenant), Client, "order-erased-cb", 10000, "Plan", "https://cb", "https://ret", SaveCard: true),
+            CancellationToken.None);
+        var payment = await repo.FindByProviderOrderRefAsync(Tenant, "order-erased-cb", CancellationToken.None);
+        payment!.Erase(new DateTimeOffset(2026, 10, 29, 12, 0, 0, TimeSpan.Zero));
+
+        var storedMethods = new FakeStoredPaymentMethodRepository();
+        var handler = new ProcessLiqPayCallbackHandler(
+            repo, new FakeOrderRepository(), sig, new FakePaymentProviderCredentialResolver(), new SaveStoredPaymentMethodHandler(storedMethods, new FakeCredentialEncryptionService(), new FakeProviderTokenHasher()), Connections(), NullLogger<ProcessLiqPayCallbackHandler>.Instance);
+        await handler.HandleAsync(
+            new ProcessLiqPayCallbackCommand(
+                Tenant, "data", "sig", "order-erased-cb", "success", null,
+                CardToken: "liqpay-token-erased", CardMask: "473118*50", CardBrand: "visa"),
+            CancellationToken.None);
+
+        Assert.Empty(storedMethods.Store);
+    }
+
     // ── CreateMonobankInvoiceHandler ──────────────────────────────────────
 
     [Fact]
@@ -3309,6 +3333,30 @@ public sealed class PaymentApplicationTests
         // A wallet-only webhook (empty Status) must not have touched the payment's own state.
         var payment = await repo.FindByMonobankInvoiceIdAsync(new MonobankInvoiceId("inv_wallet"), CancellationToken.None);
         Assert.Equal(PaymentStatus.Pending, payment!.Status);
+    }
+
+    [Fact]
+    public async Task ProcessMonobankCallback_WalletCreatedOnAnErasedPayment_StoresNoCard()
+    {
+        var repo = new FakePaymentRepository();
+        var api = new FakeMonobankApiClient { InvoiceId = "inv_wallet_erased" };
+        var orderRepo = new FakeOrderRepository();
+        await new CreateMonobankInvoiceHandler(repo, Fakes.Orders(orderRepo), api, new FakePaymentProviderCredentialResolver(), Connections(), new FakeProEntitlementQuery()).HandleAsync(
+            new CreateMonobankInvoiceCommand(Tenant, Client, "cb-wallet-erased", 10000, "Plan", "https://wh", "https://ret", SaveCard: true),
+            CancellationToken.None);
+
+        (await repo.FindByMonobankInvoiceIdAsync(new MonobankInvoiceId("inv_wallet_erased"), CancellationToken.None))!.Erase(new DateTimeOffset(2026, 10, 29, 12, 0, 0, TimeSpan.Zero));
+
+        var sig = new FakeMonobankSignatureService();
+        var storedMethods = new FakeStoredPaymentMethodRepository();
+        var saveStoredPaymentMethod = new SaveStoredPaymentMethodHandler(storedMethods, new FakeCredentialEncryptionService(), new FakeProviderTokenHasher());
+        await new ProcessMonobankCallbackHandler(repo, orderRepo, new FakePaymentProviderCredentialResolver(), sig, saveStoredPaymentMethod, new FakeQueuedMonobankCallbackRepository(), new FakeCredentialEncryptionService(), NullLogger<ProcessMonobankCallbackHandler>.Instance).HandleAsync(
+            new ProcessMonobankCallbackCommand(
+                "inv_wallet_erased", Status: "", FailureCode: null, RawBody: "{}", XSignBase64: "sig",
+                WalletCardToken: "wallet-token-1", WalletId: "wallet-1", WalletStatus: "created", WalletMaskedPan: "444403******1902"),
+            CancellationToken.None);
+
+        Assert.Empty(storedMethods.Store);
     }
 
     [Theory]
