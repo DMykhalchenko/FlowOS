@@ -2457,6 +2457,9 @@ Submitted: {SubmittedAt}</value>
   <data name="Wizard.What.Bring" xml:space="preserve">
     <value>What to bring</value>
   </data>
+  <data name="Wizard.What.Import" xml:space="preserve">
+    <value>Or import from a spreadsheet ›</value>
+  </data>
   <data name="Wizard.What.ErrTitleRequired" xml:space="preserve">
     <value>Add a name</value>
   </data>
