@@ -73,6 +73,7 @@
         ActionItemType.SlotHostingRequest => "schedule",
         ActionItemType.JoinOnline => "open_in_new",
         ActionItemType.MovedClass => "swap",
+        ActionItemType.ClassPlace => "location-pin",
         _ => "info",
     };
 
@@ -80,6 +81,7 @@
     private string Tone(ActionItemDto item) => item.Type switch
     {
         ActionItemType.TakeSeat => "offer",
+        ActionItemType.ClassPlace => "urgent",
         _ when item.DeadlineUtc is { } deadline && deadline - Time.GetUtcNow() < TimeSpan.FromDays(1) => "urgent",
         _ => "neutral",
     };
@@ -106,6 +108,7 @@
         ActionItemType.JoinOnline when item.ForSpace => Shared["Actual.Actions.Verb.Open"],
         ActionItemType.JoinOnline => Shared["Actual.Actions.Verb.Join"],
         ActionItemType.MovedClass => Shared["Actual.Actions.Verb.PickTime"],
+        ActionItemType.ClassPlace => Shared["Actual.Actions.Verb.AddPlace"],
         _ => Shared["Actual.Actions.Verb.Open"],
     };
 }

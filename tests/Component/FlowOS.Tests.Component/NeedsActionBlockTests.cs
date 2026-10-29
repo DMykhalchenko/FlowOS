@@ -128,6 +128,22 @@ public sealed class NeedsActionBlockTests : FlowOSTestContext
         Assert.Equal(["na-disc--offer", "na-disc--urgent", "na-disc--neutral"], discs);
     }
 
+    // «Додайте адресу заняття» (INV-SCH-020, #8950; board ActualClassPlace): the place-mark circle, the class and the pill «Вказати адресу», urgent as the board draws it even
+    // with the class days away; a control, because it opens the sheet that asks for the address.
+    [Fact]
+    public void AClassPlaceRow_DrawsThePlaceMark_SaysAddTheAddress_AndIsUrgentEvenDaysAhead()
+    {
+        var slot = Guid.NewGuid();
+        var cut = RenderBlock([Row(ActionItemType.ClassPlace, "Хатха-йога", startsAt: Now.AddDays(3), deadline: Now.AddDays(3).AddHours(1), slotId: slot)]);
+
+        var row = cut.Find("[data-action-type='ClassPlace']");
+        Assert.Equal("BUTTON", row.TagName);
+        Assert.Contains("Add the address", row.QuerySelector(".na-pill")!.TextContent);
+        Assert.Contains("Хатха-йога", row.QuerySelector(".na-name")!.TextContent);
+        Assert.Contains("na-disc--urgent", row.QuerySelector(".na-disc")!.ClassName);
+        Assert.NotEmpty(row.QuerySelector(".na-disc")!.QuerySelectorAll("svg"));
+    }
+
     [Fact]
     public void PressingARow_HandsThatRowToTheCaller()
     {
