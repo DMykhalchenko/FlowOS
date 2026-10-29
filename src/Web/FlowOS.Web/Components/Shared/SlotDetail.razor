@@ -146,7 +146,8 @@ else
         {
             <header class="sld-hero">
                 <div class="sld-person">
-                    <span class="sld-face"><FlowAvatar FirstLetter="@NameInitials.Of(teacher)" Size="44" /></span>
+                    <span class="sld-face"><FlowAvatar FirstLetter="@NameInitials.Of(teacher)" Size="44"
+                                                      ImageSrc="@(string.IsNullOrEmpty(_hostDetail?.TeacherAvatarRef) ? null : $"/media/{_hostDetail.TeacherAvatarRef}")" /></span>
                     <div class="sld-person-tx">
                         <h1 class="sld-hero-title">@teacher</h1>
                         <span class="sld-person-cap">@Localizer["Detail.RoleTeacher"]</span>

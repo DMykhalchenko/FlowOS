@@ -16,7 +16,10 @@ public sealed record SlotHostDetailDto(
     string? CoverImageUrl,
     long? PriceKopecks,
     // #7307 — the start the attendees were first told, when the class has been moved (D13-R5); null otherwise.
-    DateTimeOffset? OriginalStart = null)
+    DateTimeOffset? OriginalStart = null,
+    // #9115 — the teacher's linked person, so the Web layer can resolve the face; TeacherAvatarRef is filled there (Media is not Scheduling's).
+    Guid? InstructorActorId = null,
+    string? TeacherAvatarRef = null)
 {
     // #3304 — same fallback EventDetailViewModel.HeroImageUrl uses: a class with no cover of its own is
     // not imageless, it happens in a room, and the room has a photo. Empty only when neither exists.
