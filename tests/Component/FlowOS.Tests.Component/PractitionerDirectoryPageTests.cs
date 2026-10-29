@@ -1581,6 +1581,8 @@ public sealed class PractitionerDirectoryPageTests : FlowOSTestContext
         Assert.Empty(PractitionerRows(cut));
         Assert.Single(cut.FindAll(".cc--space .cc-row"));
         Assert.Contains("Small hall", cut.Find(".cc--space .cc-title").TextContent);
+        Assert.Contains("–", cut.Find(".cc--space .cc-time--range").TextContent);
+        Assert.Single(cut.FindAll(".cc--space .cc-rows--range"));
         Assert.Matches("(?i)free time|вільний час", cut.Find(".cc--space a.cc-key").TextContent);
         Assert.Equal("/s/line", cut.Find(".cc--space a.cc-key").GetAttribute("href"));
     }
