@@ -87,6 +87,28 @@ public sealed class ActOccurrenceMutationGapTests
     }
 
     [Fact]
+    public void AdvanceToClosing_OnASealedOccurrence_IsRefused()
+    {
+        var occurrence = ASealedClass(ASubject(), ASubject());
+
+        var ex = Assert.Throws<InvalidOperationException>(() => occurrence.AdvanceToClosing(ClassEnd));
+
+        Assert.Equal("act.occurrence_already_sealed", ex.Message);
+        Assert.Equal(OccurrenceStatus.Sealed, occurrence.Status);
+    }
+
+    [Fact]
+    public void MarkMoved_OnASealedOccurrence_IsRefused()
+    {
+        var occurrence = ASealedClass(ASubject(), ASubject());
+
+        var ex = Assert.Throws<InvalidOperationException>(() => occurrence.MarkMoved(ClassEnd));
+
+        Assert.Equal("act.occurrence_already_sealed", ex.Message);
+        Assert.Equal(OccurrenceStatus.Sealed, occurrence.Status);
+    }
+
+    [Fact]
     public void Abandon_WithABlankReason_IsRefused()
     {
         var occurrence = AnOpenClass(ASubject());
