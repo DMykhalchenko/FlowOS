@@ -235,7 +235,7 @@ public sealed class WaitlistPromotionThroughTheOutboxTests : IClassFixture<Outbo
         await using var fresh = Bookings();
         var entry = await fresh.WaitlistEntries
             .AsNoTracking()
-            .SingleAsync(w => w.TenantId == _tenant && w.ClientId == client && w.SlotId == slot);
+            .SingleAsync(w => w.TenantId == _tenant && w.SubjectId == client.Value && w.SlotId == slot);
 
         return entry.Status;
     }

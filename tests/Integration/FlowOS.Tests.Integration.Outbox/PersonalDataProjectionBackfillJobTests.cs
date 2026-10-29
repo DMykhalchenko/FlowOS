@@ -93,6 +93,34 @@ public sealed class PersonalDataProjectionBackfillJobTests : IClassFixture<Outbo
         Assert.True(result.ActorsTouched >= 1);
     }
 
+    // DEC-282 (#8781) — a practitioner's student queued as an ACTOR has no client to file the entry under. Reading the entry's ClientId throws for such an
+    // entry, so the job must leave it out rather than fail for every tenant's waitlist behind it; the client entry beside it is still backfilled.
+    [Fact]
+    public async Task WaitlistBackfill_FilesAClientsEntry_AndLeavesAnActorsEntryAlone_WithoutFailing()
+    {
+        var tenant = new TenantId(Guid.NewGuid());
+        var slot = SlotId.New();
+        var start = new DateTimeOffset(2099, 1, 2, 9, 0, 0, TimeSpan.Zero);
+        var now = start.AddDays(-1);
+        var clientEntry = WaitlistEntry.Join(
+            tenant, ClientId.New(), slot, bookerIsSlotInstructor: false, slotAtCapacity: true, duplicateWaitlistEntry: false,
+            slotStatusIsBookingOpen: true, nextPosition: 1, slotStartUtc: start, nowUtc: now, bookerHasActiveBooking: false);
+        var actorEntry = WaitlistEntry.Join(
+            tenant, BookingSubject.OfActor(PlatformActorId.New()), slot, bookerIsSlotInstructor: false, slotAtCapacity: true,
+            duplicateWaitlistEntry: false, slotStatusIsBookingOpen: true, nextPosition: 2, slotStartUtc: start, nowUtc: now,
+            bookerHasActiveBooking: false);
+        await using (var db = BookingDb())
+        {
+            db.WaitlistEntries.AddRange(clientEntry, actorEntry);
+            await db.SaveChangesAsync();
+        }
+
+        await RunJobAsync();
+
+        var record = Assert.Single(await RecordsForAsync(tenant, "booking.waitlist"));
+        Assert.Equal(clientEntry.ClientId.Value, record.SubjectId);
+    }
+
     [Fact]
     public async Task ErasedClient_IsNeverBackfilled()
     {
