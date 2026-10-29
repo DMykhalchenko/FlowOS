@@ -209,8 +209,24 @@ public sealed class Order : ITenantOwned, IHasDomainEvents
     // A voided order reads zero regardless of AmountDueKopecks — voiding IS the statement that the
     // obligation it once named no longer exists (#3684); every caller of this member (checkout-open gate,
     // the host debt feed) must see that without adding its own IsVoided check.
+    //
+    // A Refunded charge already nets to zero, so a Completed Refund row that reverses it must not subtract
+    // again — the pair would otherwise leave the order owing its price twice (#9010).
     public long OutstandingKopecks(IEnumerable<SettlementLine> settlements)
-        => IsVoided ? 0 : AmountDueKopecks - settlements.Sum(s => s.SettledKopecks);
+    {
+        if (IsVoided)
+            return 0;
+
+        var lines = settlements as IReadOnlyCollection<SettlementLine> ?? settlements.ToList();
+        var refundedCharges = lines
+            .Where(l => l is { Status: PaymentStatus.Refunded, Id: not null })
+            .Select(l => l.Id!.Value)
+            .ToHashSet();
+        var settled = lines
+            .Where(l => !(l.Kind is SettlementKind.Refund && l.RefundOfPaymentId is { } target && refundedCharges.Contains(target)))
+            .Sum(l => l.SettledKopecks);
+        return AmountDueKopecks - settled;
+    }
 
     // "Is this paid?" — the derived answer, stored on neither side. Less-or-equal rather than equal so an
     // over-settled order (a comp recorded on top of a charge that then landed) still reads as settled
