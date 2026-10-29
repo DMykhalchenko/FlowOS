@@ -3546,4 +3546,7 @@ Email: {Email}
   <data name="Actual.Alarm.Close" xml:space="preserve">
     <value>Закрити</value>
   </data>
+  <data name="Actual.Alarm.ShelterQuery" xml:space="preserve">
+    <value>{0} укриття</value>
+  </data>
 </root>

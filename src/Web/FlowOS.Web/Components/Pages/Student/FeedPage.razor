@@ -2188,9 +2188,10 @@
             StudioTime.ToDisplay(alarmed.StartUtc).ToString("HH:mm", System.Globalization.CultureInfo.CurrentCulture), alarmed.Title);
 
     // A shelter is a note in the space's declaration, not an address, so the route is a search for one near the class (DEC-359).
-    private static string? AlarmRoute(FeedEventItemDto alarmed) =>
+    private string? AlarmRoute(FeedEventItemDto alarmed) =>
         FlowOS.Web.Scheduling.StudioDirections.BuildAddressUrl(
-            $"{(string.IsNullOrWhiteSpace(alarmed.Location) ? alarmed.StudioName : alarmed.Location)} укриття");
+            string.Format(System.Globalization.CultureInfo.CurrentCulture, Shared["Actual.Alarm.ShelterQuery"].Value,
+                string.IsNullOrWhiteSpace(alarmed.Location) ? alarmed.StudioName : alarmed.Location));
 
     private int SoonMinutes(FeedEventItemDto soon) => Math.Max(1, (int)Math.Ceiling((soon.StartUtc - Clock.GetUtcNow()).TotalMinutes));
 
