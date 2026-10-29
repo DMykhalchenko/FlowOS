@@ -34,10 +34,23 @@ public sealed class MoveBookingSubjectsOnMergeHandlerTests
     public async Task Handle_WhenRetiredAccountHasNoVenuelessBooking_IsANoOp()
     {
         var repository = new FakeBookingRepository();
+        var bystanderAccountId = Guid.NewGuid();
+        var now = new DateTimeOffset(2026, 11, 2, 9, 0, 0, TimeSpan.Zero);
+        var bystander = BookingAggregate.CreateForVenuelessEvent(
+            PlatformActorId.From(bystanderAccountId), Slot, bookerIsSlotInstructor: false,
+            slotStatusIsBookingOpen: true, now.AddHours(1), now);
+        await repository.AddAsync(bystander, CancellationToken.None);
+        var eventsBefore = bystander.DomainEvents.Count;
         var handler = new MoveBookingSubjectsOnMergeHandler(repository);
 
         await handler.HandleAsync(
             new MoveBookingSubjectsOnMergeCommand(SurvivorAccountId, RetiredAccountId), CancellationToken.None);
+
+        Assert.Equal(0, repository.SaveCount);
+        Assert.Equal(bystanderAccountId, bystander.SubjectId);
+        Assert.Equal(eventsBefore, bystander.DomainEvents.Count);
+        Assert.Empty(await repository.FindByActorSubjectAsync(PlatformActorId.From(SurvivorAccountId), CancellationToken.None));
+        Assert.Empty(await repository.FindByActorSubjectAsync(PlatformActorId.From(RetiredAccountId), CancellationToken.None));
     }
 
     [Fact]
