@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: Apache-2.0
 using FlowOS.BuildingBlocks.Domain.Platform;
 using FlowOS.BuildingBlocks.Domain.Tenancy;
+using FlowOS.Modules.Booking.Application.Commands;
 using FlowOS.Modules.Booking.Application.Queries;
 using FlowOS.Modules.Booking.Domain.ValueObjects;
 using FlowOS.Modules.CRM.Application.Queries;
@@ -27,6 +28,9 @@ public interface IStudentWaitlistClient
 {
     // Every queue the person is in, across the studios they belong to, still ahead of «зараз» (a class that has begun is no longer one to wait for), earliest first.
     Task<IReadOnlyList<StudentQueuedEntryDto>> GetQueuedAsync(PlatformActorId actorId, CancellationToken cancellationToken);
+
+    // #8762 layer 9 — leaves one of the person's OWN queues. The entry is looked up among the person's own queued entries first, so an id that is not theirs leaves nothing (false).
+    Task<bool> LeaveAsync(PlatformActorId actorId, Guid entryId, CancellationToken cancellationToken);
 }
 
 // Resolved per operation from a fresh DI child scope (ADR-0014): the feed loads this beside other components on one circuit, and overlapping reads must not share a DbContext.
@@ -90,6 +94,26 @@ public sealed class StudentWaitlistClient : IStudentWaitlistClient
         }
 
         return [.. result.OrderBy(e => e.StartUtc)];
+    }
+
+    public async Task<bool> LeaveAsync(PlatformActorId actorId, Guid entryId, CancellationToken cancellationToken)
+    {
+        var own = await GetQueuedAsync(actorId, cancellationToken).ConfigureAwait(false);
+        if (own.FirstOrDefault(e => e.EntryId == entryId) is not { } entry)
+            return false;
+
+        await using var scope = _scopeFactory.CreateAsyncScope();
+        try
+        {
+            await scope.ServiceProvider.GetRequiredService<LeaveWaitlistHandler>()
+                .HandleAsync(new LeaveWaitlistCommand(new TenantId(entry.TenantId), new WaitlistEntryId(entryId)), cancellationToken)
+                .ConfigureAwait(false);
+            return true;
+        }
+        catch (InvalidOperationException)
+        {
+            return false;
+        }
     }
 
     // A queue stands for a class that exists, is on offer and is still ahead: not cancelled, not a draft, not begun. (A PAUSED class stays: the host stopped it by hand and may resume it.)

@@ -488,6 +488,9 @@ public abstract class FlowOSTestContext : BunitContext
         // FeedPage injects IWaitlistClient for the «Черга» join sheet (#2517); same reason.
         Services.AddScoped<FlowOS.Web.Booking.IWaitlistClient, NullWaitlistClient>();
 
+        // FeedPage injects IStudentWaitlistClient for the «Вийти з черги» swipe (#8762 layer 9); a test that cares registers its own fake after this.
+        Services.AddScoped<FlowOS.Web.Booking.IStudentWaitlistClient, NullStudentWaitlistClient>();
+
         // FeedPage injects ITrustLedgerClient for the «Довіра» cell's opt-in (#6948); a test that cares
         // about the ledger registers its own fake after this.
         Services.AddScoped(_ => NSubstitute.Substitute.For<FlowOS.Web.Practitioner.ITrustLedgerClient>());
@@ -893,6 +896,14 @@ public abstract class FlowOSTestContext : BunitContext
             => Task.FromResult<FlowOS.Modules.CRM.Application.Queries.ClientDto?>(null);
         public Task<IReadOnlyList<(TenantId TenantId, Guid ClientId, string TenantName)>> GetStudiosWhereActorIsClientAsync(Guid actorId, CancellationToken cancellationToken)
             => Task.FromResult<IReadOnlyList<(TenantId TenantId, Guid ClientId, string TenantName)>>([]);
+    }
+
+    private sealed class NullStudentWaitlistClient : FlowOS.Web.Booking.IStudentWaitlistClient
+    {
+        public Task<IReadOnlyList<FlowOS.Web.Booking.StudentQueuedEntryDto>> GetQueuedAsync(FlowOS.BuildingBlocks.Domain.Platform.PlatformActorId actorId, CancellationToken cancellationToken)
+            => Task.FromResult<IReadOnlyList<FlowOS.Web.Booking.StudentQueuedEntryDto>>([]);
+
+        public Task<bool> LeaveAsync(FlowOS.BuildingBlocks.Domain.Platform.PlatformActorId actorId, Guid entryId, CancellationToken cancellationToken) => Task.FromResult(false);
     }
 
     private sealed class NullWaitlistClient : FlowOS.Web.Booking.IWaitlistClient

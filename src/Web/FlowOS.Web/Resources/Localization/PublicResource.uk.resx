@@ -2602,6 +2602,12 @@
   <data name="Detail.JoinWaitlist" xml:space="preserve">
     <value>Стати в чергу</value>
   </data>
+  <data name="Detail.LeaveQueue" xml:space="preserve">
+    <value>Вийти з черги</value>
+  </data>
+  <data name="Detail.LeftQueue" xml:space="preserve">
+    <value>Ви вийшли з черги</value>
+  </data>
   <data name="Detail.Reschedule" xml:space="preserve">
     <value>Перенести</value>
   </data>

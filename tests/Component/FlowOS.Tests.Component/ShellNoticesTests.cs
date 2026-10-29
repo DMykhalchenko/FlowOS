@@ -114,4 +114,70 @@ public sealed class ShellNoticesTests
         Assert.Null(notices.Announcement);
         Assert.Equal(0, notices.AnnouncementVersion);
     }
+    // D52-R11 (#8762 layer 9): the command of an irreversible step is held while its toast lives.
+    private static (Func<Task> Commit, Task Sent, Func<int> Count) Command()
+    {
+        var sent = new TaskCompletionSource();
+        var count = 0;
+        return (() => { Interlocked.Increment(ref count); sent.TrySetResult(); return Task.CompletedTask; }, sent.Task, () => Volatile.Read(ref count));
+    }
+
+    [Fact]
+    public async Task ADeferredToast_SendsItsCommand_WhenItsClockEnds_AndNotBefore()
+    {
+        var notices = Notices();
+        var (commit, sent, count) = Command();
+        notices.ShowDeferredToast("Left", "Cancel", commit, Undo);
+
+        _time.Advance(TimeSpan.FromSeconds(9));
+        Assert.Equal(0, count());
+
+        _time.Advance(TimeSpan.FromSeconds(2));
+        await sent.WaitAsync(TimeSpan.FromSeconds(5));
+        Assert.Equal(1, count());
+    }
+
+    [Fact]
+    public async Task ADeferredToast_CancelledFromItsAction_NeverSendsItsCommand()
+    {
+        var notices = Notices();
+        var (commit, _, count) = Command();
+        var cancelled = false;
+        notices.ShowDeferredToast("Left", "Cancel", commit, () => { cancelled = true; return Task.CompletedTask; });
+        var toast = notices.Toast!;
+
+        notices.DismissToast(toast, commit: false);
+        await toast.Undo!();
+        _time.Advance(TimeSpan.FromSeconds(30));
+        await Task.Delay(100);
+
+        Assert.True(cancelled);
+        Assert.Equal(0, count());
+    }
+
+    [Fact]
+    public async Task ADeferredToast_TakenOverByAnotherToast_SendsItsCommand()
+    {
+        var notices = Notices();
+        var (commit, sent, count) = Command();
+        notices.ShowDeferredToast("Left", "Cancel", commit, Undo);
+
+        notices.ShowToast("Something else");
+
+        await sent.WaitAsync(TimeSpan.FromSeconds(5));
+        Assert.Equal(1, count());
+    }
+
+    [Fact]
+    public async Task ADeferredToast_WhenTheCircuitEnds_SendsItsCommand()
+    {
+        var notices = Notices();
+        var (commit, sent, count) = Command();
+        notices.ShowDeferredToast("Left", "Cancel", commit, Undo);
+
+        notices.Dispose();
+
+        await sent.WaitAsync(TimeSpan.FromSeconds(5));
+        Assert.Equal(1, count());
+    }
 }

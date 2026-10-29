@@ -50,6 +50,8 @@ public sealed record FeedEventItemDto(
     DateTimeOffset? PayBy = null,
     // #8147 — see IEventFeedItem.ViewerQueuePlace.
     int? QueuePlace = null,
+    // #8762 layer 9 — the person's own queue entry behind that row, so the row's «Вийти з черги» swipe can leave it.
+    Guid? QueueEntryId = null,
     // #8163 / C7 — see IEventFeedItem.CalendarRole.
     CalendarEventRole? Role = null,
     // #7347 — see IEventFeedItem.IsMovedPending.
@@ -80,5 +82,6 @@ public sealed record FeedEventItemDto(
     long? IEventFeedItem.PaymentDueKopecks => DueKopecks;
     DateTimeOffset? IEventFeedItem.PayByUtc => PayBy;
     int? IEventFeedItem.ViewerQueuePlace => QueuePlace;
+    Guid? IEventFeedItem.ViewerQueueEntryId => QueueEntryId;
     CalendarEventRole? IEventFeedItem.CalendarRole => Role;
 }
