@@ -318,6 +318,38 @@ public sealed class ScheduleSlotTests
         Assert.Equal("schedule.slot_capacity_exceeds_hall", ex.Message);
     }
 
+    // ── EnsureCapacityCoversBooked (#9039) ────────────────────────────────
+
+    [Fact]
+    public void EnsureCapacityCoversBooked_FewerSeatsThanBooked_Refuses()
+    {
+        var slot = ScheduleSlot.Create(TenantId.New(), "Flow", ValidRange(), 4, "Hatha", Space);
+
+        var ex = Assert.Throws<InvalidOperationException>(() => slot.EnsureCapacityCoversBooked(2, 3));
+
+        Assert.Equal("scheduling.capacity_below_booked", ex.Message);
+    }
+
+    [Theory]
+    [InlineData(3, 3)]
+    [InlineData(5, 3)]
+    [InlineData(1, 0)]
+    public void EnsureCapacityCoversBooked_SeatsEqualToOrAboveBooked_Passes(int seats, int booked)
+    {
+        var slot = ScheduleSlot.Create(TenantId.New(), "Flow", ValidRange(), 4, "Hatha", Space);
+
+        slot.EnsureCapacityCoversBooked(seats, booked);
+    }
+
+    // A class that was saved over its seats before the rule must still take a new title: only a change of the seats is judged.
+    [Fact]
+    public void EnsureCapacityCoversBooked_SeatsUnchanged_PassesEvenWhenAlreadyBelowBooked()
+    {
+        var slot = ScheduleSlot.Create(TenantId.New(), "Flow", ValidRange(), 2, "Hatha", Space);
+
+        slot.EnsureCapacityCoversBooked(2, 3);
+    }
+
     // ── UpdateDetails / UpdateTimeRange (#2173) ───────────────────────────
 
     [Fact]

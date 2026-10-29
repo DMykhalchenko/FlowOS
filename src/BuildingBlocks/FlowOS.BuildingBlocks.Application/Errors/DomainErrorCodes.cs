@@ -105,6 +105,7 @@ public static class DomainErrorCodes
         public const string SlotNotOpenForClaim = "schedule.slot_not_open_for_claim";
         public const string SlotAlreadyClaimed = "schedule.slot_already_claimed";
         public const string SlotCapacityExceedsHall = "schedule.slot_capacity_exceeds_hall";
+        public const string CapacityBelowBooked = "scheduling.capacity_below_booked";
         public const string PriceNegative = "schedule.price_negative";
         public const string DisciplineRequired = "schedule.discipline_required";
         public const string RecurrenceFrequencyInvalid = "schedule.recurrence_frequency_invalid";

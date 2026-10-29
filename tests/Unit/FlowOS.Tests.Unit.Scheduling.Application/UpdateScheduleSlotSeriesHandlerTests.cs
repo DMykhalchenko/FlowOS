@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: Apache-2.0
 using FlowOS.BuildingBlocks.Domain.Tenancy;
 using FlowOS.Modules.Scheduling.Application.Commands;
+using FlowOS.Modules.Scheduling.Application.Queries;
 using FlowOS.Modules.Scheduling.Domain.Entities;
 using FlowOS.Modules.Scheduling.Domain.ValueObjects;
 using Xunit;
@@ -40,7 +41,7 @@ public sealed class UpdateScheduleSlotSeriesHandlerTests
         UpdateScheduleSlotSeriesHandler Handler,
         UpdateScheduleSlotHandler Single);
 
-    private static async Task<Rig> RigAsync(Guid? groupId = null, (int Month, int Day, int Hour, int Minute)[]? locals = null, DateTimeOffset? today = null)
+    private static async Task<Rig> RigAsync(Guid? groupId = null, (int Month, int Day, int Hour, int Minute)[]? locals = null, DateTimeOffset? today = null, ISlotBookedCountReader? bookedCounts = null)
     {
         var repo = new FakeScheduleSlotRepository();
         var halls = new FakeHallRepository();
@@ -59,14 +60,33 @@ public sealed class UpdateScheduleSlotSeriesHandlerTests
         }
 
         var clock = new FixedClock(today ?? Today);
-        var single = new UpdateScheduleSlotHandler(repo, halls, new FakeStudioInstructorRepository(), new FakePractitionerAvailabilityRepository(), new FakeDisciplineTaxonomyReader(), clock);
+        var single = new UpdateScheduleSlotHandler(repo, halls, new FakeStudioInstructorRepository(), new FakePractitionerAvailabilityRepository(), new FakeDisciplineTaxonomyReader(), clock, bookedCounts: bookedCounts);
         return new Rig(repo, halls, hall, series, new UpdateScheduleSlotSeriesHandler(single, repo, new KyivZone(), clock), single);
     }
 
-    private static UpdateScheduleSlotCommand Edit(Rig rig, ScheduleSlot anchor, string title, DateTimeOffset? start = null, long? price = null)
+    private static UpdateScheduleSlotCommand Edit(Rig rig, ScheduleSlot anchor, string title, DateTimeOffset? start = null, long? price = null, int seats = 10)
     {
         var from = start ?? anchor.TimeRange!.Value.StartUtc;
-        return new UpdateScheduleSlotCommand(Tenant, anchor.Id, title, from, from.AddHours(1), 10, "Hatha", HallId: rig.Hall.Id, PriceKopecks: price, EventType: ScheduleEventType.Series);
+        return new UpdateScheduleSlotCommand(Tenant, anchor.Id, title, from, from.AddHours(1), seats, "Hatha", HallId: rig.Hall.Id, PriceKopecks: price, EventType: ScheduleEventType.Series);
+    }
+
+    // #9039 — each following class has its own bookings, so one count carried on the command could not judge them all: the reader is asked per class, and the one that cannot
+    // take the smaller room is named as a conflict while the others follow.
+    [Fact]
+    public async Task FewerSeats_RefusesOnlyTheFollowingClassWhoseBookedCountDoesNotFit()
+    {
+        var reader = new FakeSlotBookedCountReader();
+        var rig = await RigAsync(bookedCounts: reader);
+        reader.Booked(rig.Series[1].Id, 2).Booked(rig.Series[2].Id, 7).Booked(rig.Series[3].Id, 4);
+
+        var result = await rig.Handler.HandleAsync(new UpdateScheduleSlotSeriesCommand(Edit(rig, rig.Series[1], "Hatha", seats: 5)), CancellationToken.None);
+
+        Assert.Equal(5, rig.Series[1].Capacity);
+        Assert.Equal(10, rig.Series[2].Capacity);
+        Assert.Equal(5, rig.Series[3].Capacity);
+        var conflict = Assert.Single(result.Conflicts);
+        Assert.Equal(rig.Series[2].Id, conflict.SlotId);
+        Assert.Equal("scheduling.capacity_below_booked", conflict.ReasonKey);
     }
 
     [Fact]
