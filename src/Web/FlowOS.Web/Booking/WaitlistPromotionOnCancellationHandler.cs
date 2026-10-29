@@ -65,10 +65,9 @@ public sealed class WaitlistPromotionOnCancellationHandler : IOutboxEventHandler
             return;
         }
 
-        // #7480 — a practitioner's class in a studio's hall: the booking is the student's actor under the hall's tenant. The waitlist is
-        // the studio's own, keyed by CRM clients, and a seat in the practitioner's class is not the studio's to offer.
-        if (payload.Subject is { Kind: FlowOS.Modules.Booking.Domain.ValueObjects.BookingSubjectKind.PlatformActor })
-            return;
+        // #7480 / DEC-282 (#8781) — a practitioner's class in a studio's hall: the cancelled booking is the student's actor under the hall's tenant,
+        // and so is every entry of that class's queue (an actor subject under the same tenant). The freed seat is offered to the next of THAT
+        // queue, exactly as for a client — the venue-less case above has no tenant and so no queue.
 
         // #6591 — the class itself is cancelled, so there is no seat to offer anyone: promoting from the
         // waitlist here would invite a person to a class that will never happen.

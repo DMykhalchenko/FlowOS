@@ -31,6 +31,16 @@ public sealed class WaitlistRepository : IWaitlistRepository
                   e.Status == WaitlistStatus.Queued,
               cancellationToken);
 
+    public Task<WaitlistEntry?> FindPromotedAsync(TenantId tenantId, BookingSubject subject, SlotId slotId, CancellationToken cancellationToken)
+        => _db.WaitlistEntries
+              .FirstOrDefaultAsync(e =>
+                  e.TenantId == tenantId &&
+                  e.SubjectKind == subject.Kind &&
+                  e.SubjectId == subject.Id &&
+                  e.SlotId == slotId &&
+                  e.Status == WaitlistStatus.Promoted,
+              cancellationToken);
+
     public Task<WaitlistEntry?> FindPromotedForBookingAsync(
         TenantId tenantId, BookingId cancelledBookingId, CancellationToken cancellationToken)
         => _db.WaitlistEntries

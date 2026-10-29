@@ -28,7 +28,7 @@ internal sealed class WaitlistPromotedActionItemHandler : ActionItemOutboxHandle
         await _create.HandleAsync(
             new CreateActionItemCommand(
                 domainEvent.TenantId,
-                ActionItemRecipient.From(RecipientRef.ForClient(domainEvent.ClientId.Value)),
+                ActionItemRecipient.From(WaitlistRecipient.Of(domainEvent.SubjectKind, domainEvent.ClientId.Value)),
                 ActionItemType.TakeSeat,
                 ActionItemSubjectKind.Slot,
                 domainEvent.SlotId.Value,
