@@ -117,9 +117,19 @@ public sealed class FlowRailTests : FlowOSTestContext
     public void ASpacesRail_HoldsOverviewStudentsHallsAndShop_InTheOwnersOrder()
     {
         var items = FlowOS.Web.Components.Shared.FlowRail.BusinessFor(new HashSet<string>
-            { FeedGroupPolicy.ProductsId, FeedGroupPolicy.ClientsId, FeedGroupPolicy.StudioId, FeedGroupPolicy.HostLeasesId });
+            { FeedGroupPolicy.ClientsId, FeedGroupPolicy.StudioId, FeedGroupPolicy.HostLeasesId });
 
         Assert.Equal(["Rail.Overview", "Rail.Students", "Rail.Halls", "Rail.Shop"], items.Select(i => i.Key));
+    }
+
+    // The feed no longer emits `products` (#6956): a held set that carries it is not what FeedStore returns, so the shop must come from the space alone.
+    [Fact]
+    public void ASpacesShop_ComesFromHoldingTheSpace_NotFromAProductsGroup()
+    {
+        var withoutSpace = FlowOS.Web.Components.Shared.FlowRail.BusinessFor(new HashSet<string> { FeedGroupPolicy.ProductsId });
+
+        Assert.Empty(withoutSpace);
+        Assert.DoesNotContain(FlowOS.Web.Components.Shared.FlowRail.BusinessFor(new HashSet<string> { FeedGroupPolicy.NewStudentsId }), i => i.Key == "Rail.Shop");
     }
 
     [Fact]
