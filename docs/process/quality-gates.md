@@ -534,11 +534,11 @@ It is not part of `fast`, `ci` or the daemon pipeline, and nothing blocks on it 
 
 | Module | Score | Survivors | NoCoverage | Time (maintainer host) |
 |---|---|---|---|---|
-| Attendance | 90.74 % | 47 | 9 | 71 s |
+| Attendance | 98.18 % | 8 | 3 | 69 s |
 | Payments | 80.55 % | 56 | 58 | 39 s |
 | Booking | 74.31 % | 78 | 43 | 45 s |
 
-The spread is 16 points, so one threshold would be arbitrary for all three, and it stays advisory. The survivors worth acting on are the ones in the booking cancellation window (exactly at the refund deadline and at the class start), the waitlist guards and the domain-event writers; the lists are in the comments of #8982 and #8992. The only gate worth considering is a per-module ratchet (a score may not fall below its measured value), and only after those boundary tests exist. Equivalent mutants (a string in an exception message nobody asserts, a `FirstOrDefault` swapped for `First` where the earlier check already guarantees a match) are expected and are not a reason to write a test.
+The spread is 24 points (Attendance was 90.74 % until its event tests landed, #8991), so one threshold would be arbitrary for all three, and it stays advisory. The survivors worth acting on are the ones in the booking cancellation window (exactly at the refund deadline and at the class start), the waitlist guards and the domain-event writers; the lists are in the comments of #8982 and #8992. The only gate worth considering is a per-module ratchet (a score may not fall below its measured value), and only after those boundary tests exist. Equivalent mutants (a string in an exception message nobody asserts, a `FirstOrDefault` swapped for `First` where the earlier check already guarantees a match) are expected and are not a reason to write a test.
 
 ## M0 Blocking vs Advisory
 
