@@ -2535,6 +2535,9 @@ Submitted: {SubmittedAt}</value>
   <data name="Wizard.Who.ErrSeats" xml:space="preserve">
     <value>At least one seat</value>
   </data>
+  <data name="Wizard.Who.ErrSeatsBelowBooked" xml:space="preserve">
+    <value>Already {0} booked — capacity cannot be lower</value>
+  </data>
   <data name="Wizard.Who.Price" xml:space="preserve">
     <value>Price, ₴</value>
   </data>

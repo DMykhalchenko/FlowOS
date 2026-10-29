@@ -33,7 +33,7 @@
     {
         <div class="wzo-group">
             <div class="wzo-head"><span class="wzo-label">@Shared["Wizard.Who.Seats"]</span></div>
-            <div class="wzo-stepper">
+            <div class="wzo-stepper" aria-describedby="@(Has(WhoError.SeatsBelowBooked) ? "wzo-seats-err" : null)">
                 <button type="button" class="wzo-stepper-btn" aria-label="@Shared["Common.Decrease"].Value"
                         disabled="@(Model.Seats <= 1)" @onclick="Decrement">−</button>
                 <span class="wzo-stepper-value" aria-live="polite">@Model.Seats</span>
@@ -47,6 +47,11 @@
             @if (Has(WhoError.SeatsInvalid))
             {
                 <p class="wzo-err" role="alert">@Shared["Wizard.Who.ErrSeats"]</p>
+            }
+            @if (Has(WhoError.SeatsBelowBooked))
+            {
+                @* D45-V2, board EventSeatsBelowBooked: the mark and the words, the number is the booked count (no names). *@
+                <p id="wzo-seats-err" class="wzo-err wzo-err--field" role="alert"><span class="wzo-err-mark" aria-hidden="true"><FlowIcon Name="error" Size="14" /></span><span>@string.Format(Shared["Wizard.Who.ErrSeatsBelowBooked"].Value, Model.BookedCount)</span></p>
             }
         </div>
     }

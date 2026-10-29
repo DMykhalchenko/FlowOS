@@ -398,6 +398,47 @@ public sealed class EventWizardModelTests
         Assert.DoesNotContain(WhoError.TeacherRequired, model.ValidateWho());
     }
 
+    // #9039 (board EventSeatsBelowBooked) — the domain refuses fewer seats than people booked; the step says it at the field first. Only a CHANGE of the seats is judged, as the domain
+    // judges it: a class already over its seats stays editable, and a class being created has nobody booked.
+    private static EventWizardModel Opened(int seats, int booked)
+    {
+        var start = DateTimeOffset.UtcNow.AddDays(2);
+        var model = EventWizardModel.FromSlot(
+            new SlotEditDto(Guid.NewGuid(), "Вечірня віньяса", start, start.AddHours(1), seats, Guid.NewGuid(), "vinyasa", null, "BookingOpen", null, null, Guid.NewGuid()),
+            DateTime.Now.AddDays(2), hallCapacity: 20, bookedCount: booked);
+        return model;
+    }
+
+    [Fact]
+    public void Step4_Editing_FewerSeatsThanBooked_IsRefused_AndEqualIsNot()
+    {
+        var model = Opened(seats: 4, booked: 3);
+
+        model.Seats = 2;
+        Assert.Equal([WhoError.SeatsBelowBooked], model.ValidateWho());
+
+        model.Seats = 3;
+        Assert.Empty(model.ValidateWho());
+    }
+
+    [Fact]
+    public void Step4_Editing_SeatsLeftAsTheyWere_AreNotJudged_EvenWhenAlreadyBelowBooked()
+    {
+        var model = Opened(seats: 2, booked: 3);
+
+        Assert.Empty(model.ValidateWho());
+    }
+
+    [Fact]
+    public void Step4_ANewClass_HasNobodyBooked_SoNoSeatCountIsBelowIt()
+    {
+        var model = Valid();
+        model.InstructorId = Guid.NewGuid();
+        model.Seats = 1;
+
+        Assert.Empty(model.ValidateWho());
+    }
+
     [Fact]
     public void Step4_NeedsAtLeastOneSeat_AndANonNegativePrice()
     {

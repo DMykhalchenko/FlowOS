@@ -2508,6 +2508,9 @@ Email: {Email}
   <data name="Wizard.Who.ErrSeats" xml:space="preserve">
     <value>Щонайменше одне місце</value>
   </data>
+  <data name="Wizard.Who.ErrSeatsBelowBooked" xml:space="preserve">
+    <value>Записано вже {0} — місткість не може бути меншою</value>
+  </data>
   <data name="Wizard.Who.Price" xml:space="preserve">
     <value>Ціна, ₴</value>
   </data>

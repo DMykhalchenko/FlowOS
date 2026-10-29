@@ -2010,15 +2010,16 @@ else
 
         SeedFormFrom(slot, forClone: false);
 
+        // #9039 — read before the wizard's model is built: its «Хто й скільки» step names this number when the seats are set below it.
+        var availability = await ScheduleClient.GetAvailabilityAsync(tenantId, SlotId, CancellationToken.None);
+
         if (WizardFlagOn && EventWizardModel.CanEdit(slot))
         {
             var hallCapacity = slot.HallId is { } heldHall ? _halls.FirstOrDefault(h => h.Id == heldHall)?.Capacity : null;
-            _editWizardModel = EventWizardModel.FromSlot(slot, StudioTime.ToDisplay(slot.StartUtc).DateTime, hallCapacity);
+            _editWizardModel = EventWizardModel.FromSlot(slot, StudioTime.ToDisplay(slot.StartUtc).DateTime, hallCapacity, availability?.BookedCount ?? 0);
         }
 
         _editDecided = true;
-
-        var availability = await ScheduleClient.GetAvailabilityAsync(tenantId, SlotId, CancellationToken.None);
         _bookedCount = availability?.BookedCount;
     }
 
