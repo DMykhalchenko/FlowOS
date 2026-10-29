@@ -6,7 +6,7 @@
 |---|---|
 | **Route** | `/practitioner/venues` |
 | **Page file** | `src/Web/FlowOS.Web/Components/Pages/Practitioner/VenuesPage.razor` |
-| **Layout** | `PractitionerGateLayout` (folder default) |
+| **Layout** | `MainLayout` — the page declares its own `@layout`, outside the folder's `PractitionerGateLayout` discipline gate (#9075: hosting a place is not teaching) |
 | **Auth** | auth (gate) — `AuthorizationPolicies.Practitioner` |
 | **Archetype** | Tenant-Mobile / Tenant-Desktop — card list + bottom-sheet form; at desktop width the list reflows into a responsive grid (page-canon §8 "Tenant-Desktop for a self-contained list/record surface", #4970) — no master-detail, no invented detail pane |
 | **Board** | `canvas/Venues.html`, `canvas/VenuesEmpty.html`, `canvas/DeskVenues.html`, `canvas/HallRules.html`, `canvas/HallEvening.html`, `canvas/HallDay.html`, `canvas/AmenEdit.html`, `canvas/AmenDetail.html`, `canvas/AmenCustom.html`, `canvas/AmenTaxonomy.html` — via [`board-index.md`](../../../redesign/board-index.md); the old `mockup.html` was removed (#8174) |
