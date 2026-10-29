@@ -67,7 +67,7 @@
                             <div class="dp-keys">@foreach (var key in _menu.TeachKeys) { @Key(key) }</div>
                             @if (_menu.Space is null)
                             {
-                                <a class="dp-create" href="/onboarding/host" @onclick="CloseAsync"><FlowIcon Name="add" Size="16" Decorative="true" />@Shared["Menu.CreateSpace"]</a>
+                                <a class="dp-create" href="/onboarding/host" @onclick="NavigateAsync"><FlowIcon Name="add" Size="16" Decorative="true" />@Shared["Menu.CreateSpace"]</a>
                             }
                         </section>
                     }
@@ -79,11 +79,11 @@
                                 <div class="dp-space">
                                     <div class="dp-space-head">
                                         <span class="dp-space-name">@sp.Name</span>@if (sp.Role is not null){<span class="dp-space-role">@sp.Role</span>}
-                                        <a class="dp-space-set" href="@sp.SettingsHref" @onclick="CloseAsync">@Shared["Menu.SpaceSettings"]<FlowIcon Name="chevron-right" Size="14" Decorative="true" /></a>
+                                        <a class="dp-space-set" href="@sp.SettingsHref" @onclick="NavigateAsync">@Shared["Menu.SpaceSettings"]<FlowIcon Name="chevron-right" Size="14" Decorative="true" /></a>
                                     </div>
                                     <div class="dp-keys">@foreach (var key in sp.Keys) { @Key(key) }</div>
                                 </div>
-                                <a class="dp-create" href="/onboarding/host" @onclick="CloseAsync"><FlowIcon Name="add" Size="16" Decorative="true" />@Shared["Menu.CreateSpace"]</a>
+                                <a class="dp-create" href="/onboarding/host" @onclick="NavigateAsync"><FlowIcon Name="add" Size="16" Decorative="true" />@Shared["Menu.CreateSpace"]</a>
                             </div>
                         </section>
                     }
@@ -92,8 +92,8 @@
                         @* «Почати» for one who neither teaches nor owns a space (D52-N2): the two doors, each a row. *@
                         <section class="dp-grp" aria-labelledby="dp-h-start">
                             <h2 id="dp-h-start" class="dp-h">@Shared["Menu.Start"]</h2>
-                            <a class="dp-start" href="/activate" @onclick="CloseAsync"><FlowIcon Name="teacher-profile" Size="20" Decorative="true" /><span>@Shared["Menu.BecomeTeacher"]</span><FlowIcon Name="chevron-right" Size="16" Decorative="true" /></a>
-                            <a class="dp-start" href="/onboarding/host" @onclick="CloseAsync"><FlowIcon Name="add" Size="20" Decorative="true" /><span>@Shared["Menu.CreateSpace"]</span><FlowIcon Name="chevron-right" Size="16" Decorative="true" /></a>
+                            <a class="dp-start" href="/activate" @onclick="NavigateAsync"><FlowIcon Name="teacher-profile" Size="20" Decorative="true" /><span>@Shared["Menu.BecomeTeacher"]</span><FlowIcon Name="chevron-right" Size="16" Decorative="true" /></a>
+                            <a class="dp-start" href="/onboarding/host" @onclick="NavigateAsync"><FlowIcon Name="add" Size="20" Decorative="true" /><span>@Shared["Menu.CreateSpace"]</span><FlowIcon Name="chevron-right" Size="16" Decorative="true" /></a>
                         </section>
                     }
                 </div>
@@ -110,17 +110,17 @@
                                 <img class="dp-photo" src="@me.PhotoSrc" alt="" />
                             }
                             <nav class="dp-btns" aria-label="@Shared["Menu.Personal"]">
-                                <a class="dp-btn" href="@NotificationsHref" aria-label="@Shared["Account.Notifications"]" title="@Shared["Account.Notifications"]" @onclick="CloseAsync"><FlowIcon Name="bell" Size="20" Decorative="true" /></a>
+                                <a class="dp-btn" href="@NotificationsHref" aria-label="@Shared["Account.Notifications"]" title="@Shared["Account.Notifications"]" @onclick="NavigateAsync"><FlowIcon Name="bell" Size="20" Decorative="true" /></a>
                                 <span class="dp-btn dp-btn--ctl"><FlowThemeSwitch /></span>
                                 <span class="dp-btn dp-btn--ctl"><FlowLanguageSwitcher /></span>
-                                <a class="dp-btn" href="@FacetRoutes.Settings" aria-label="@Shared["Nav.Settings"]" title="@Shared["Nav.Settings"]" @onclick="CloseAsync"><FlowIcon Name="settings" Size="20" Decorative="true" /></a>
+                                <a class="dp-btn" href="@FacetRoutes.Settings" aria-label="@Shared["Nav.Settings"]" title="@Shared["Nav.Settings"]" @onclick="NavigateAsync"><FlowIcon Name="settings" Size="20" Decorative="true" /></a>
                             </nav>
                             <div class="dp-id">
                                 <p class="dp-eyebrow">@me.Eyebrow</p>
                                 <p class="dp-name">@me.Name</p>
                                 @if (me.PublicHref is { } publicHref)
                                 {
-                                    <a class="dp-link" href="@publicHref" @onclick="CloseAsync">@PublicLinkText(publicHref)<FlowIcon Name="share" Size="14" Decorative="true" /></a>
+                                    <a class="dp-link" href="@publicHref" @onclick="NavigateAsync">@PublicLinkText(publicHref)<FlowIcon Name="share" Size="14" Decorative="true" /></a>
                                 }
                                 else if (me.Email is { Length: > 0 } email)
                                 {
@@ -167,7 +167,7 @@ else
                             var current = IsCurrent(tile.Href, _currentUri);
                             <a class="ws-tile @(current ? "is-current" : "")" role="listitem" href="@tile.Href"
                                aria-current="@(current ? "page" : null)"
-                               @onclick="CloseAsync"
+                               @onclick="NavigateAsync"
                                data-track-click="workspace_tile_open"
                                data-track-click-facet="@_activeFacetName"
                                data-track-click-tile="@tile.IconId">
@@ -240,12 +240,16 @@ else
     // word, passed in — not read back from the address — because the address outlives the sheet, and a sheet the «Меню» key opens afterwards must show the places.
     [Parameter] public bool PersonRequested { get; set; }
 
+    // A link of the panel closes it by navigating, so the host must not also rewrite the address (CloseMenu strips `?menu=`
+    // with NavigateTo, which would overrule the link: Settings from the avatar's panel landed on the feed, #9026).
+    [Parameter] public EventCallback OnNavigate { get; set; }
+
     [CascadingParameter]
     private AccountSurface? Surface { get; set; }
 
     private string PublicLinkText(string href) => $"{Nav.ToAbsoluteUri(href).Authority}{href}";
 
-    private RenderFragment Key(MenuKey key) => @<a class="dp-key" href="@key.Href" @onclick="CloseAsync">
+    private RenderFragment Key(MenuKey key) => @<a class="dp-key" href="@key.Href" @onclick="NavigateAsync">
         <span class="dp-ico" aria-hidden="true">
             @if (key.Icon.StartsWith("flow:", StringComparison.Ordinal))
             {
@@ -308,6 +312,19 @@ else
 
     // Every close path (scrim, Escape, swipe, a tile) lands here once; the dock may also close the
     // sheet itself, which simply disposes this component.
+    private async Task NavigateAsync()
+    {
+        if (!OnNavigate.HasDelegate)
+        {
+            await CloseAsync();
+            return;
+        }
+        if (_closing)
+            return;
+        _closing = true;
+        await OnNavigate.InvokeAsync();
+    }
+
     private async Task CloseAsync()
     {
         if (_closing)

@@ -818,7 +818,8 @@ public sealed class LauncherSheetTests : FlowOSTestContext
 
     // ── D52-N12 / #8861 layer 2 — the desktop «Меню» panel (boards DeskMenuOwner, DeskMenuStudent): places left, the person right ─────────────────────────────────────────────────────────────
 
-    private Action<ComponentParameterCollectionBuilder<CascadingValue<Task<AuthenticationState>>>> PersonIn(string? hostRole, AccountSurface surface, string? email = null, bool personRequested = false)
+    private Action<ComponentParameterCollectionBuilder<CascadingValue<Task<AuthenticationState>>>> PersonIn(string? hostRole, AccountSurface surface, string? email = null, bool personRequested = false,
+        Action<ComponentParameterCollectionBuilder<LauncherSheet>>? sheet = null)
     {
         Services.AddScoped<IActiveFeedStore>(_ => new PolicyBackedFeedStore());
         JSInterop.Setup<string>("flowosTheme.get").SetResult("light");
@@ -837,7 +838,11 @@ public sealed class LauncherSheetTests : FlowOSTestContext
             .Add(p => p.Value, Task.FromResult(new AuthenticationState(user)))
             .AddChildContent<CascadingValue<AccountSurface>>(c => c
                 .Add(x => x.Value, surface)
-                .AddChildContent<LauncherSheet>(s => s.Add(x => x.PersonRequested, personRequested)));
+                .AddChildContent<LauncherSheet>(s =>
+                {
+                    s.Add(x => x.PersonRequested, personRequested);
+                    sheet?.Invoke(s);
+                }));
     }
 
     private static AccountSurface PersonSurface(string name, string? publicHref = null, string? photo = null) =>
@@ -871,6 +876,41 @@ public sealed class LauncherSheetTests : FlowOSTestContext
         Assert.Equal("/img/olena.jpg", cut.Find("img.dp-photo").GetAttribute("src"));
         Assert.Equal("/p/olena-koval", cut.Find("a.dp-link").GetAttribute("href"));
         Assert.Empty(cut.FindAll(".dp-mail"));
+    }
+
+    // #9026 — a link of the panel is already navigating, so the host must hear "navigate", not "close": its close path rewrites the address (it takes `?menu=` off), and that rewrite overruled the link.
+    [Fact]
+    public void Panel_ALink_RaisesOnNavigate_NotOnClose_AndTheScrimStillRaisesOnClose()
+    {
+        MenuBoardOn();
+        var closed = 0;
+        var navigated = 0;
+        var cut = Render(PersonIn(null, PersonSurface("Олена Коваль"), personRequested: true, sheet: s => s
+            .Add(x => x.OnClose, EventCallback.Factory.Create(this, () => closed++))
+            .Add(x => x.OnNavigate, EventCallback.Factory.Create(this, () => navigated++))));
+        cut.WaitForAssertion(() => Assert.NotEmpty(cut.FindAll(".dp-btns a.dp-btn")));
+
+        cut.Find(".dp-btns a.dp-btn[href='/settings']").Click();
+
+        Assert.Equal(1, navigated);
+        Assert.Equal(0, closed);
+    }
+
+    [Fact]
+    public void Panel_TheScrim_RaisesOnClose_NotOnNavigate()
+    {
+        MenuBoardOn();
+        var closed = 0;
+        var navigated = 0;
+        var cut = Render(PersonIn(null, PersonSurface("Олена Коваль"), personRequested: true, sheet: s => s
+            .Add(x => x.OnClose, EventCallback.Factory.Create(this, () => closed++))
+            .Add(x => x.OnNavigate, EventCallback.Factory.Create(this, () => navigated++))));
+        cut.WaitForAssertion(() => Assert.NotEmpty(cut.FindAll(".dp-btns a.dp-btn")));
+
+        cut.Find(".ls-scrim--menu").Click();
+
+        Assert.Equal(1, closed);
+        Assert.Equal(0, navigated);
     }
 
     [Fact]
