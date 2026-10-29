@@ -2236,6 +2236,30 @@ public sealed class PaymentApplicationTests
         Assert.Null(saved.Display.ExpiryMonth);
     }
 
+    // #9009 — a payment whose client was erased has no person to own a card: the token that arrives for it later is dropped.
+    [Fact]
+    public async Task ProcessCallback_ForAnErasedPayment_StoresNoCard()
+    {
+        var repo = new FakePaymentRepository();
+        var sig = new FakeSignatureService();
+        await new GenerateLiqPayCheckoutHandler(repo, Fakes.Orders(), sig, new FakePaymentProviderCredentialResolver(), new FakeProEntitlementQuery(), NullLogger<GenerateLiqPayCheckoutHandler>.Instance).HandleAsync(
+            new GenerateLiqPayCheckoutCommand(Tenant, ConnectionOwner.Studio(Tenant), Client, "order-erased-cb", 10000, "Plan", "https://cb", "https://ret", SaveCard: true),
+            CancellationToken.None);
+        var payment = await repo.FindByProviderOrderRefAsync(Tenant, "order-erased-cb", CancellationToken.None);
+        payment!.Erase(DateTimeOffset.UtcNow);
+
+        var storedMethods = new FakeStoredPaymentMethodRepository();
+        var handler = new ProcessLiqPayCallbackHandler(
+            repo, new FakeOrderRepository(), sig, new FakePaymentProviderCredentialResolver(), new SaveStoredPaymentMethodHandler(storedMethods, new FakeCredentialEncryptionService(), new FakeProviderTokenHasher()), Connections(), NullLogger<ProcessLiqPayCallbackHandler>.Instance);
+        await handler.HandleAsync(
+            new ProcessLiqPayCallbackCommand(
+                Tenant, "data", "sig", "order-erased-cb", "success", null,
+                CardToken: "liqpay-token-erased", CardMask: "473118*50", CardBrand: "visa"),
+            CancellationToken.None);
+
+        Assert.Empty(storedMethods.Store);
+    }
+
     // ── CreateMonobankInvoiceHandler ──────────────────────────────────────
 
     [Fact]

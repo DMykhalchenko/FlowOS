@@ -39,6 +39,17 @@ public sealed class PaymentEraseTests
     }
 
     [Fact]
+    public void IsClientErased_IsFalseUntilTheRowIsErased_ThenTrue()
+    {
+        var payment = Refunded();
+        Assert.False(payment.IsClientErased);
+
+        payment.Erase(Now);
+
+        Assert.True(payment.IsClientErased);
+    }
+
+    [Fact]
     public void Erase_KeepsTheLedgerRowAsItWas()
     {
         var payment = Refunded();
