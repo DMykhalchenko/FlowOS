@@ -109,4 +109,13 @@
   <data name="LocationRequired" xml:space="preserve">
     <value>Address is required.</value>
   </data>
+  <data name="HallNameMaxLength" xml:space="preserve">
+    <value>Name must be 120 characters or fewer.</value>
+  </data>
+  <data name="DisplayNameRequired" xml:space="preserve">
+    <value>Enter a name.</value>
+  </data>
+  <data name="DisplayNameMaxLength" xml:space="preserve">
+    <value>Name must be 120 characters or fewer.</value>
+  </data>
 </root>
