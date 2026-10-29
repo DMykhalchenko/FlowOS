@@ -44,7 +44,7 @@ public sealed class RecordRefundHandlerTests
 
     private RecordRefundHandler Handler() => new(_payments, _orders);
 
-    private RecordRefundCommand Command(long kopecks) => new(Tenant, _order.Id, kopecks, "returned_by_host", "actor-1");
+    private RecordRefundCommand Command(long kopecks) => new(Tenant, ConnectionOwner.Studio(Tenant), _order.Id, kopecks, "returned_by_host", "actor-1");
 
     [Fact]
     public async Task TakesTheOrderLockBeforeReadingAnything_AndCommitsItsUnitOfWorkAfterTheRefund()
@@ -155,7 +155,7 @@ public sealed class RecordRefundHandlerTests
     public async Task AnUnknownOrder_IsRefused()
     {
         var ex = await Assert.ThrowsAsync<InvalidOperationException>(
-            () => Handler().HandleAsync(new RecordRefundCommand(Tenant, OrderId.New(), 100, "r", "a"), CancellationToken.None));
+            () => Handler().HandleAsync(new RecordRefundCommand(Tenant, ConnectionOwner.Studio(Tenant), OrderId.New(), 100, "r", "a"), CancellationToken.None));
 
         Assert.Equal("payment.order_not_found", ex.Message);
     }

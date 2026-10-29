@@ -264,7 +264,7 @@ public sealed class WalkInPaymentClient : IWalkInPaymentClient
             var payer = await PayerAsync(sp, context, cancellationToken).ConfigureAwait(false);
             await sp.GetRequiredService<RecordOfflinePaymentHandler>().HandleAsync(
                 new RecordOfflinePaymentCommand(
-                    tenant, payer, orderRef, amountKopecks, detail.Title, CashMethod,
+                    tenant, detail.Owner.ToPayee(), payer, orderRef, amountKopecks, detail.Title, CashMethod,
                     await DisplayNameAsync(sp, context, cancellationToken).ConfigureAwait(false)),
                 cancellationToken).ConfigureAwait(false);
         }

@@ -2336,7 +2336,7 @@ public sealed class PaymentApplicationTests
 
         var refusal = await Assert.ThrowsAsync<InvalidOperationException>(() =>
             handler.HandleAsync(
-                new RecordOfflinePaymentCommand(Tenant, Client, "cash-race", 10000, "Class", "cash"),
+                new RecordOfflinePaymentCommand(Tenant, ConnectionOwner.Studio(Tenant), Client, "cash-race", 10000, "Class", "cash"),
                 CancellationToken.None));
 
         Assert.Equal(DomainErrorCodes.Payment.OrderAlreadyRecorded, refusal.Message);
@@ -3794,11 +3794,12 @@ public sealed class PaymentApplicationTests
     public async Task AcceptPayment_HappyPath_MarksAccepted()
     {
         var repo = new FakePaymentRepository();
-        await APendingLiqPayPaymentAsync(repo, new FakeSignatureService(), "order-accept-happy");
+        var orders = new FakeOrderRepository();
+        await APendingLiqPayPaymentAsync(repo, new FakeSignatureService(), "order-accept-happy", orders);
         var payment = await repo.FindByProviderOrderRefAsync(Tenant, "order-accept-happy", CancellationToken.None);
 
-        await new AcceptPaymentHandler(repo).HandleAsync(
-            new AcceptPaymentCommand(Tenant, payment!.Id, "cash"), CancellationToken.None);
+        await new AcceptPaymentHandler(repo, orders).HandleAsync(
+            new AcceptPaymentCommand(Tenant, ConnectionOwner.Studio(Tenant), payment!.Id, "cash"), CancellationToken.None);
 
         Assert.Equal(PaymentStatus.Accepted, payment.Status);
     }
@@ -3811,14 +3812,15 @@ public sealed class PaymentApplicationTests
     public async Task AcceptPayment_LosesConcurrencyRace_ThrowsConcurrentModification()
     {
         var repo = new FakePaymentRepository();
-        await APendingLiqPayPaymentAsync(repo, new FakeSignatureService(), "order-accept-race");
+        var orders = new FakeOrderRepository();
+        await APendingLiqPayPaymentAsync(repo, new FakeSignatureService(), "order-accept-race", orders);
         var payment = await repo.FindByProviderOrderRefAsync(Tenant, "order-accept-race", CancellationToken.None);
 
         repo.NextSaveLosesTheConcurrencyRace = true;
 
         var ex = await Assert.ThrowsAsync<InvalidOperationException>(() =>
-            new AcceptPaymentHandler(repo).HandleAsync(
-                new AcceptPaymentCommand(Tenant, payment!.Id, "cash"), CancellationToken.None));
+            new AcceptPaymentHandler(repo, orders).HandleAsync(
+                new AcceptPaymentCommand(Tenant, ConnectionOwner.Studio(Tenant), payment!.Id, "cash"), CancellationToken.None));
 
         Assert.Equal(DomainErrorCodes.Payment.ConcurrentModification, ex.Message);
     }
@@ -3829,15 +3831,16 @@ public sealed class PaymentApplicationTests
     public async Task RefundPayment_LosesConcurrencyRace_ThrowsConcurrentModification()
     {
         var repo = new FakePaymentRepository();
-        await APendingLiqPayPaymentAsync(repo, new FakeSignatureService(), "order-refund-race");
+        var orders = new FakeOrderRepository();
+        await APendingLiqPayPaymentAsync(repo, new FakeSignatureService(), "order-refund-race", orders);
         var payment = await repo.FindByProviderOrderRefAsync(Tenant, "order-refund-race", CancellationToken.None);
         payment!.MarkCompleted("{}", DateTimeOffset.UtcNow);
 
         repo.NextSaveLosesTheConcurrencyRace = true;
 
         var ex = await Assert.ThrowsAsync<InvalidOperationException>(() =>
-            new RefundPaymentHandler(repo).HandleAsync(
-                new RefundPaymentCommand(Tenant, payment.Id, "goodwill", "host-1", "manual-ref-1"), CancellationToken.None));
+            new RefundPaymentHandler(repo, orders).HandleAsync(
+                new RefundPaymentCommand(Tenant, ConnectionOwner.Studio(Tenant), payment.Id, "goodwill", "host-1", "manual-ref-1"), CancellationToken.None));
 
         Assert.Equal(DomainErrorCodes.Payment.ConcurrentModification, ex.Message);
     }
@@ -4387,7 +4390,7 @@ file static class DeskFixture
     }
 
     public static Task<PaymentId> Cash(TenantId tenant, PaymentClientId client, RecordOfflinePaymentHandler handler, long kopecks) =>
-        handler.HandleAsync(new RecordOfflinePaymentCommand(tenant, client, Subject, kopecks, "Class", "cash"), CancellationToken.None);
+        handler.HandleAsync(new RecordOfflinePaymentCommand(tenant, ConnectionOwner.Studio(tenant), client, Subject, kopecks, "Class", "cash"), CancellationToken.None);
 
     public static async Task<long> Outstanding(TenantId tenant, FakePaymentRepository payments, Order order) =>
         order.OutstandingKopecks((await payments.GetByOrderAsync(order.Id, tenant, CancellationToken.None)).Select(SettlementLine.From));

@@ -185,7 +185,7 @@ public sealed class BookingSettlesToTheEventOwnerTests
             .Returns(Task.FromResult(new RefundResult(RefundOutcome.ConfirmedSuccess)));
 
         await new SettleRefundHandler(payments, orders, new RefundProviderRegistry([provider])).HandleAsync(
-            new SettleRefundCommand(Venue, charge.Id, AmountKopecks: null, "host_settled"), CancellationToken.None);
+            new SettleRefundCommand(Venue, practitioner, charge.Id, AmountKopecks: null, "host_settled"), CancellationToken.None);
 
         await provider.Received(1).RefundAsync(
             Arg.Is<RefundReference>(r => r.Payee == practitioner && r.ChargeOrderRef == charge.ProviderOrderRef),

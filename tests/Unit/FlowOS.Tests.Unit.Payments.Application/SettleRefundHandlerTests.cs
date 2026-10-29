@@ -144,7 +144,7 @@ public sealed class SettleRefundHandlerTests
 
         var handler = new SettleRefundHandler(payments, Orders(order), Registry(provider));
         var attempt = await handler.HandleAsync(
-            new SettleRefundCommand(Tenant, original.Id, AmountKopecks: null, "host_settled"), CancellationToken.None);
+            new SettleRefundCommand(Tenant, ConnectionOwner.Studio(Tenant), original.Id, AmountKopecks: null, "host_settled"), CancellationToken.None);
 
         Assert.Equal(PaymentStatus.Completed, attempt.Status);
         Assert.Equal(SettlementKind.Refund, attempt.Kind);
@@ -188,7 +188,7 @@ public sealed class SettleRefundHandlerTests
 
         var handler = new SettleRefundHandler(payments, Orders(order), Registry(provider));
         var attempt = await handler.HandleAsync(
-            new SettleRefundCommand(Tenant, original.Id, AmountKopecks: null, "host_settled"), CancellationToken.None);
+            new SettleRefundCommand(Tenant, ConnectionOwner.Studio(Tenant), original.Id, AmountKopecks: null, "host_settled"), CancellationToken.None);
 
         // #5064 — a mutation test proved the two status assertions alone are vacuous: the fake's FindAsync
         // returns the SAME instances the first attempt already mutated, so they read right even with the
@@ -223,7 +223,7 @@ public sealed class SettleRefundHandlerTests
 
         var handler = new SettleRefundHandler(payments, Orders(order), Registry(provider));
         var attempt = await handler.HandleAsync(
-            new SettleRefundCommand(Tenant, original.Id, AmountKopecks: null, "host_settled"), CancellationToken.None);
+            new SettleRefundCommand(Tenant, ConnectionOwner.Studio(Tenant), original.Id, AmountKopecks: null, "host_settled"), CancellationToken.None);
 
         Assert.Equal(PaymentStatus.RefundFailed, attempt.Status);
         Assert.Equal(PaymentStatus.RefundOwed, original.Status);
@@ -249,7 +249,7 @@ public sealed class SettleRefundHandlerTests
 
         var handler = new SettleRefundHandler(payments, Orders(order), Registry(provider));
         var attempt = await handler.HandleAsync(
-            new SettleRefundCommand(Tenant, original.Id, AmountKopecks: null, "host_settled"), CancellationToken.None);
+            new SettleRefundCommand(Tenant, ConnectionOwner.Studio(Tenant), original.Id, AmountKopecks: null, "host_settled"), CancellationToken.None);
 
         Assert.Equal(PaymentStatus.Pending, attempt.Status);
         Assert.Equal(PaymentStatus.RefundOwed, original.Status);
@@ -274,7 +274,7 @@ public sealed class SettleRefundHandlerTests
         var handler = new SettleRefundHandler(payments, Orders(order), Registry(provider));
 
         var error = await Assert.ThrowsAsync<InvalidOperationException>(() => handler.HandleAsync(
-            new SettleRefundCommand(Tenant, original.Id, AmountKopecks: null, "host_settled"), CancellationToken.None));
+            new SettleRefundCommand(Tenant, ConnectionOwner.Studio(Tenant), original.Id, AmountKopecks: null, "host_settled"), CancellationToken.None));
         Assert.Equal("payment.refund_already_pending", error.Message);
     }
 
@@ -292,7 +292,7 @@ public sealed class SettleRefundHandlerTests
         var handler = new SettleRefundHandler(payments, Orders(order), Registry(provider));
 
         var error = await Assert.ThrowsAsync<InvalidOperationException>(() => handler.HandleAsync(
-            new SettleRefundCommand(Tenant, original.Id, AmountKopecks: null, "host_settled"), CancellationToken.None));
+            new SettleRefundCommand(Tenant, ConnectionOwner.Studio(Tenant), original.Id, AmountKopecks: null, "host_settled"), CancellationToken.None));
         Assert.Equal("payment.refund_requires_refund_owed", error.Message);
     }
 }

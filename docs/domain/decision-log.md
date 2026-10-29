@@ -3759,6 +3759,7 @@ new ruling — K4 remains open in `trust-mechanism-spec.md` and is not resolved 
 ## DEC-094
 - Title: Hoteling — the practitioner is the customer, the studio rents space, and the event's owner takes the money
 - Status: Decided
+- Supplemented: **Supplemented by the owner ruling on #9066 (2026-10-29, INV-PAY-040):** money that belongs to a payee is moved only by that payee — a venue's admin cannot accept, record or refund a guest practitioner's order, and the studio's payment and debt lists show only the orders the studio is the payee of.
 - Supplemented: **Supplemented by DEC-276 (D27-G2):** the student of a slot a practitioner owns is the practitioner's data; the host of the hall is shown only a number.
 - Supplemented: **Supplemented by DEC-274 (D26-K5):** the cancellation window of a booking is the slot owner's — a studio's `Tenant.CancellationWindowHours`, a teacher's `PractitionerProfile.CancellationWindowHours`.
 - Refined: **Refined by DEC-250 (D21-K3):** the timing policy stays with the venue's desk for a studio class; a venue-less class carries its own `Prepay | OnSite`.

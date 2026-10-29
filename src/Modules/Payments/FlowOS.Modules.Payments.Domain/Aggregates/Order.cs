@@ -228,6 +228,17 @@ public sealed class Order : ITenantOwned, IHasDomainEvents
         return AmountDueKopecks - settled;
     }
 
+    // INV-PAY-040 (#9066, DEC-094 rule 1/6) — the owner of the money moves it. A hoteling practitioner's order
+    // carries their own Payee while Order.TenantId names the venue, so "holds this order's TenantId" is the
+    // venue's claim, not the payee's; accepting, recording or refunding runs through the payee's rail and
+    // credential, and the venue's admin has no standing over it.
+    [ExemptFromMoneyTransitionCoverage("authorisation guard over the acting party; changes no money state")]
+    public void EnsureActedOnBy(ConnectionOwner actingParty)
+    {
+        if (actingParty != Payee)
+            throw new InvalidOperationException("payment.actor_not_payee");
+    }
+
     // "Is this paid?" — the derived answer, stored on neither side. Less-or-equal rather than equal so an
     // over-settled order (a comp recorded on top of a charge that then landed) still reads as settled
     // instead of as a debt.

@@ -11,18 +11,28 @@ namespace FlowOS.Modules.Payments.Application.Commands;
 // SettleRefundCommand, which calls the real IRefundProvider. ActorId and ProviderTransactionReference are
 // required so the attestation is auditable, per Payment.MarkRefundedManually.
 public sealed record RefundPaymentCommand(
-    TenantId TenantId, PaymentId PaymentId, string Reason, string ActorId, string ProviderTransactionReference);
+    TenantId TenantId, ConnectionOwner ActingParty, PaymentId PaymentId, string Reason, string ActorId, string ProviderTransactionReference);
 
 public sealed class RefundPaymentHandler
 {
     private readonly IPaymentRepository _repository;
+    private readonly IOrderRepository _orders;
 
-    public RefundPaymentHandler(IPaymentRepository repository) => _repository = repository;
+    public RefundPaymentHandler(IPaymentRepository repository, IOrderRepository orders)
+    {
+        _repository = repository;
+        _orders = orders;
+    }
 
     public async Task HandleAsync(RefundPaymentCommand command, CancellationToken cancellationToken)
     {
         var payment = await _repository.FindAsync(command.PaymentId, command.TenantId, cancellationToken).ConfigureAwait(false)
             ?? throw new InvalidOperationException("payment.not_found");
+
+        // INV-PAY-040 (#9066) — only the payee attests a refund of its own money.
+        var order = await _orders.FindAsync(payment.OrderId, command.TenantId, cancellationToken).ConfigureAwait(false)
+            ?? throw new InvalidOperationException(DomainErrorCodes.Payment.OrderNotFoundForRefund);
+        order.EnsureActedOnBy(command.ActingParty);
 
         payment.MarkRefundedManually(command.Reason, command.ActorId, command.ProviderTransactionReference, DateTimeOffset.UtcNow);
 

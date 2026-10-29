@@ -104,7 +104,7 @@ public sealed class RefundRailRoutingTests
         var env = await EnvAsync(PaymentProvider.Monobank);
 
         await env.Handler.HandleAsync(
-            new SettleRefundCommand(Tenant, env.Original.Id, AmountKopecks: null, "host_settled"), CancellationToken.None);
+            new SettleRefundCommand(Tenant, ConnectionOwner.Studio(Tenant), env.Original.Id, AmountKopecks: null, "host_settled"), CancellationToken.None);
 
         await env.Monobank.Received(1).RefundAsync(
             Arg.Is<RefundReference>(r => r.ChargeOrderRef == env.Original.ProviderOrderRef), 10000, Arg.Any<CancellationToken>());
@@ -117,7 +117,7 @@ public sealed class RefundRailRoutingTests
         var env = await EnvAsync(PaymentProvider.LiqPay);
 
         await env.Handler.HandleAsync(
-            new SettleRefundCommand(Tenant, env.Original.Id, AmountKopecks: null, "host_settled"), CancellationToken.None);
+            new SettleRefundCommand(Tenant, ConnectionOwner.Studio(Tenant), env.Original.Id, AmountKopecks: null, "host_settled"), CancellationToken.None);
 
         await env.LiqPay.Received(1).RefundAsync(
             Arg.Is<RefundReference>(r => r.ChargeOrderRef == env.Original.ProviderOrderRef), 10000, Arg.Any<CancellationToken>());
@@ -135,7 +135,7 @@ public sealed class RefundRailRoutingTests
 
         var error = await Assert.ThrowsAsync<InvalidOperationException>(() =>
             env.Handler.HandleAsync(
-                new SettleRefundCommand(Tenant, env.Original.Id, AmountKopecks: null, "host_settled"), CancellationToken.None));
+                new SettleRefundCommand(Tenant, ConnectionOwner.Studio(Tenant), env.Original.Id, AmountKopecks: null, "host_settled"), CancellationToken.None));
 
         Assert.Equal("payment.refund_provider_unsupported", error.Message);
         await env.LiqPay.DidNotReceiveWithAnyArgs().RefundAsync(default!, default, default);

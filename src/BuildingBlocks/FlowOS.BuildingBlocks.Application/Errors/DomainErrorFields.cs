@@ -318,6 +318,7 @@ public static class DomainErrorFields
         [DomainErrorCodes.Payment.RefundAmountInvalid] = Names.Amount,
         [DomainErrorCodes.Payment.OrderNotOverSettled] = Names.General,
         [DomainErrorCodes.Payment.OrderNotFoundForRefund] = Names.General,
+        [DomainErrorCodes.Payment.ActorNotPayee] = Names.General,
         [DomainErrorCodes.Payment.LiqPayNotConfigured] = Names.General,
         [DomainErrorCodes.Payment.LiqPayDemoCredential] = Names.General,
         [DomainErrorCodes.Payment.MonobankNotConfigured] = Names.General,

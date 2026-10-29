@@ -48,7 +48,9 @@ public sealed class OrderRepository : IOrderRepository
     public async Task<IReadOnlyList<Order>> GetByTenantInWindowAsync(
         TenantId tenantId, DateTimeOffset from, DateTimeOffset to, CancellationToken cancellationToken)
         => await _db.Orders
-            .Where(o => o.TenantId == tenantId && o.CreatedAt >= from && o.CreatedAt <= to)
+            // INV-PAY-040 (#9066) — a practitioner's order under this venue's tenant is not the venue's debt to record.
+            .Where(o => o.TenantId == tenantId && o.CreatedAt >= from && o.CreatedAt <= to
+                        && o.Payee.Kind == ConnectionOwnerKind.Studio && o.Payee.Id == tenantId.Value)
             .OrderByDescending(o => o.CreatedAt)
             .ToListAsync(cancellationToken)
             .ConfigureAwait(false);

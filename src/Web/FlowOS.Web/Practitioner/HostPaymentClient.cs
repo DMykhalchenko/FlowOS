@@ -338,6 +338,7 @@ public sealed class HostPaymentClient : IHostPaymentClient
         var id = await handler.HandleAsync(
             new RecordOfflinePaymentCommand(
                 new TenantId(tenantId),
+                ConnectionOwner.Studio(new TenantId(tenantId)),
                 PaymentClientId.ForCrmClient(clientId),
                 orderId,
                 amountKopecks,
@@ -404,7 +405,7 @@ public sealed class HostPaymentClient : IHostPaymentClient
     {
         await using var scope = _scopeFactory.CreateAsyncScope();
         var handler = scope.ServiceProvider.GetRequiredService<AcceptPaymentHandler>();
-        await handler.HandleAsync(new AcceptPaymentCommand(new TenantId(tenantId), new PaymentId(paymentId), method), cancellationToken).ConfigureAwait(false);
+        await handler.HandleAsync(new AcceptPaymentCommand(new TenantId(tenantId), ConnectionOwner.Studio(new TenantId(tenantId)), new PaymentId(paymentId), method), cancellationToken).ConfigureAwait(false);
     }
 
     public async Task RefundManuallyAsync(Guid tenantId, Guid paymentId, string reason, string actorId,
@@ -413,7 +414,7 @@ public sealed class HostPaymentClient : IHostPaymentClient
         await using var scope = _scopeFactory.CreateAsyncScope();
         var handler = scope.ServiceProvider.GetRequiredService<RefundPaymentHandler>();
         await handler.HandleAsync(
-            new RefundPaymentCommand(new TenantId(tenantId), new PaymentId(paymentId), reason, actorId, providerTransactionReference),
+            new RefundPaymentCommand(new TenantId(tenantId), ConnectionOwner.Studio(new TenantId(tenantId)), new PaymentId(paymentId), reason, actorId, providerTransactionReference),
             cancellationToken).ConfigureAwait(false);
     }
 
@@ -423,7 +424,7 @@ public sealed class HostPaymentClient : IHostPaymentClient
         await using var scope = _scopeFactory.CreateAsyncScope();
         var handler = scope.ServiceProvider.GetRequiredService<SettleRefundHandler>();
         var attempt = await handler.HandleAsync(
-            new SettleRefundCommand(new TenantId(tenantId), new PaymentId(paymentId), amountKopecks, reason),
+            new SettleRefundCommand(new TenantId(tenantId), ConnectionOwner.Studio(new TenantId(tenantId)), new PaymentId(paymentId), amountKopecks, reason),
             cancellationToken).ConfigureAwait(false);
 
         return attempt.Status switch
@@ -447,7 +448,7 @@ public sealed class HostPaymentClient : IHostPaymentClient
         await using var scope = _scopeFactory.CreateAsyncScope();
         var handler = scope.ServiceProvider.GetRequiredService<RecordRefundHandler>();
         await handler.HandleAsync(
-            new RecordRefundCommand(new TenantId(tenantId), new OrderId(orderId), amountKopecks, reason, actorId),
+            new RecordRefundCommand(new TenantId(tenantId), ConnectionOwner.Studio(new TenantId(tenantId)), new OrderId(orderId), amountKopecks, reason, actorId),
             cancellationToken).ConfigureAwait(false);
     }
 
