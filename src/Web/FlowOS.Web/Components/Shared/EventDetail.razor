@@ -1753,7 +1753,7 @@ else if (payOptions.Length == 1)
         if (Intent == EventDetailIntent.None || _model is null || _myBookingId is null)
             return;
 
-        var upcoming = _model.StartUtc > DateTimeOffset.UtcNow;
+        var upcoming = _model.StartUtc > CancelClockUtc;
         if (Intent == EventDetailIntent.Cancel && CanCancelBooking)
             EnterStep(Step.Cancel);
         else if (Intent == EventDetailIntent.Pay && upcoming && _paymentState is { OwesPayment: true })
