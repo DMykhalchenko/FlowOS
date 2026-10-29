@@ -1,0 +1,71 @@
+/* SPDX-License-Identifier: Apache-2.0 */
+/* Board ActualAlarm: a quiet paper card, radius 16, the title 15/600 with a 32px ✕, one line of state and a 34px take pill. */
+.alarm {
+    margin: 12px 16px 0;
+    padding: 10px 6px 12px 14px;
+    border: 1px solid var(--line-1);
+    border-radius: 16px;
+    background: var(--paper);
+    color: var(--sumi);
+}
+
+.alarm-head {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+}
+
+.alarm-title {
+    flex: 1 1 0;
+    font-size: 15px;
+    font-weight: 600;
+}
+
+.alarm-hide {
+    flex-shrink: 0;
+    width: 44px;
+    height: 32px;
+    border: none;
+    background: none;
+    font-size: 16px;
+    color: var(--sumi-3);
+    cursor: pointer;
+}
+
+.alarm-body {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    margin-top: 2px;
+    padding-right: 8px;
+}
+
+.alarm-line {
+    flex: 1 1 0;
+    min-width: 0;
+    font-size: 13px;
+    color: var(--sumi-2);
+}
+
+.alarm-route {
+    flex-shrink: 0;
+    display: inline-flex;
+    align-items: center;
+    height: 34px;
+    padding: 0 14px;
+    border: 1px solid var(--take);
+    border-radius: 17px;
+    background: var(--take-lo);
+    box-sizing: border-box;
+    font-size: 13px;
+    font-weight: 700;
+    color: var(--take-ink);
+    text-decoration: none;
+    white-space: nowrap;
+}
+
+.alarm-hide:focus-visible,
+.alarm-route:focus-visible {
+    outline: var(--focus-ring);
+    outline-offset: 2px;
+}

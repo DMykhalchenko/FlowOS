@@ -18,3 +18,4 @@ Release.Conversion.OwnerRequest
 Release.Booking.RouteByOwner
 Release.Scheduling.ClassPlaceItem
 Release.Attendance.WhoCameSheet
+Release.Feed.SoonBanner
