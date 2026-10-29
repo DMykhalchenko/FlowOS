@@ -2246,7 +2246,7 @@ public sealed class PaymentApplicationTests
             new GenerateLiqPayCheckoutCommand(Tenant, ConnectionOwner.Studio(Tenant), Client, "order-erased-cb", 10000, "Plan", "https://cb", "https://ret", SaveCard: true),
             CancellationToken.None);
         var payment = await repo.FindByProviderOrderRefAsync(Tenant, "order-erased-cb", CancellationToken.None);
-        payment!.Erase(DateTimeOffset.UtcNow);
+        payment!.Erase(new DateTimeOffset(2026, 10, 29, 12, 0, 0, TimeSpan.Zero));
 
         var storedMethods = new FakeStoredPaymentMethodRepository();
         var handler = new ProcessLiqPayCallbackHandler(
@@ -3333,6 +3333,30 @@ public sealed class PaymentApplicationTests
         // A wallet-only webhook (empty Status) must not have touched the payment's own state.
         var payment = await repo.FindByMonobankInvoiceIdAsync(new MonobankInvoiceId("inv_wallet"), CancellationToken.None);
         Assert.Equal(PaymentStatus.Pending, payment!.Status);
+    }
+
+    [Fact]
+    public async Task ProcessMonobankCallback_WalletCreatedOnAnErasedPayment_StoresNoCard()
+    {
+        var repo = new FakePaymentRepository();
+        var api = new FakeMonobankApiClient { InvoiceId = "inv_wallet_erased" };
+        var orderRepo = new FakeOrderRepository();
+        await new CreateMonobankInvoiceHandler(repo, Fakes.Orders(orderRepo), api, new FakePaymentProviderCredentialResolver(), Connections(), new FakeProEntitlementQuery()).HandleAsync(
+            new CreateMonobankInvoiceCommand(Tenant, Client, "cb-wallet-erased", 10000, "Plan", "https://wh", "https://ret", SaveCard: true),
+            CancellationToken.None);
+
+        (await repo.FindByMonobankInvoiceIdAsync(new MonobankInvoiceId("inv_wallet_erased"), CancellationToken.None))!.Erase(new DateTimeOffset(2026, 10, 29, 12, 0, 0, TimeSpan.Zero));
+
+        var sig = new FakeMonobankSignatureService();
+        var storedMethods = new FakeStoredPaymentMethodRepository();
+        var saveStoredPaymentMethod = new SaveStoredPaymentMethodHandler(storedMethods, new FakeCredentialEncryptionService(), new FakeProviderTokenHasher());
+        await new ProcessMonobankCallbackHandler(repo, orderRepo, new FakePaymentProviderCredentialResolver(), sig, saveStoredPaymentMethod, new FakeQueuedMonobankCallbackRepository(), new FakeCredentialEncryptionService(), NullLogger<ProcessMonobankCallbackHandler>.Instance).HandleAsync(
+            new ProcessMonobankCallbackCommand(
+                "inv_wallet_erased", Status: "", FailureCode: null, RawBody: "{}", XSignBase64: "sig",
+                WalletCardToken: "wallet-token-1", WalletId: "wallet-1", WalletStatus: "created", WalletMaskedPan: "444403******1902"),
+            CancellationToken.None);
+
+        Assert.Empty(storedMethods.Store);
     }
 
     [Theory]
