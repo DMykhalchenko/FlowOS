@@ -73,7 +73,9 @@ public sealed class WaitlistPromotedNotificationHandler : IOutboxEventHandler
                     new TenantId(payload.TenantId.Value),
                     NotificationChannel.Telegram,
                     TelegramTemplateKeys.WaitlistPromoted,
-                    $"client:{payload.ClientId.Value}",
+                    payload.SubjectKind == FlowOS.Modules.Booking.Domain.ValueObjects.BookingSubjectKind.PlatformActor
+                        ? $"actor:{payload.ClientId.Value}"
+                        : $"client:{payload.ClientId.Value}",
                     payload.EntryId.Value.ToString(),
                     parameters,
                     IsRequeue: message.WasRequeued),
@@ -111,7 +113,8 @@ public sealed class WaitlistPromotedNotificationHandler : IOutboxEventHandler
         GuidValue ClientId,
         GuidValue SlotId,
         DateTimeOffset OccurredAtUtc,
-        DateTimeOffset PromotionExpiresAtUtc);
+        DateTimeOffset PromotionExpiresAtUtc,
+        FlowOS.Modules.Booking.Domain.ValueObjects.BookingSubjectKind SubjectKind = FlowOS.Modules.Booking.Domain.ValueObjects.BookingSubjectKind.Client);
 
     private sealed record GuidValue(Guid Value);
 }

@@ -29,7 +29,7 @@ internal sealed class WaitlistPromotionAcceptedActionItemHandler : ActionItemOut
                 ActionItemSubjectKind.Slot,
                 domainEvent.SlotId.Value,
                 _time.GetUtcNow(),
-                RecipientRef: RecipientRef.ForClient(domainEvent.ClientId.Value).ToString()),
+                RecipientRef: WaitlistRecipient.Of(domainEvent.SubjectKind, domainEvent.ClientId.Value).ToString()),
             cancellationToken).ConfigureAwait(false);
     }
 }

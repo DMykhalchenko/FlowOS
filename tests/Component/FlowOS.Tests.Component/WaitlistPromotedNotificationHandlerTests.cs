@@ -56,7 +56,7 @@ public sealed class WaitlistPromotedNotificationHandlerTests
     }
 
     private static OutboxMessage AWaitlistPromotedMessage(
-        TenantId tenantId, Guid entryId, Guid clientId, DateTimeOffset promotionExpiresAtUtc, Guid? slotId = null) =>
+        TenantId tenantId, Guid entryId, Guid clientId, DateTimeOffset promotionExpiresAtUtc, Guid? slotId = null, int subjectKind = 0) =>
         OutboxMessage.For(
             tenantId,
             "FlowOS.Modules.Booking.Domain.Events.WaitlistPromoted",
@@ -68,6 +68,7 @@ public sealed class WaitlistPromotedNotificationHandlerTests
                 SlotId = new { Value = slotId ?? Guid.NewGuid() },
                 OccurredAtUtc = DateTimeOffset.UtcNow,
                 PromotionExpiresAtUtc = promotionExpiresAtUtc,
+                SubjectKind = subjectKind,
             }),
             DateTimeOffset.UtcNow);
 
@@ -125,6 +126,20 @@ public sealed class WaitlistPromotedNotificationHandlerTests
         var attempt = Assert.Single(attempted);
         Assert.Equal(NotificationChannel.Telegram, attempt.Channel);
         Assert.Equal($"client:{clientId}", attempt.RecipientRef);
+    }
+
+    // DEC-282 (#8781) — the seat offered to a practitioner's student goes to the PERSON ("actor:"), not to a CRM client they do not have.
+    [Fact]
+    public async Task HandleAsync_RequestsTelegram_ForTheWaitlistedActor_NotAClient()
+    {
+        var actorId = Guid.NewGuid();
+        var (handler, attempted) = Build(_ => true);
+
+        await handler.HandleAsync(
+            AWaitlistPromotedMessage(TenantId.New(), Guid.NewGuid(), actorId, new DateTimeOffset(2030, 1, 5, 11, 0, 0, TimeSpan.Zero), subjectKind: 1),
+            CancellationToken.None);
+
+        Assert.Equal($"actor:{actorId}", Assert.Single(attempted).RecipientRef);
     }
 
     [Fact]

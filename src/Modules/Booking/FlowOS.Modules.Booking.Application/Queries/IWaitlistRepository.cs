@@ -16,6 +16,11 @@ public interface IWaitlistRepository
         => subject.Kind == BookingSubjectKind.Client
             ? FindQueuedAsync(tenantId, subject.AsClientId(), slotId, cancellationToken)
             : throw new NotSupportedException("FindQueuedAsync(BookingSubject) must be implemented for a PlatformActor subject.");
+    // DEC-282 (#8781) — the subject's entry that holds an OFFER (Promoted) for the slot, if any: an actor who books the seat they were offered is the
+    // acceptance, and nothing else finds that entry. No default, for the reason FindQueuedAsync(BookingSubject) has none.
+    Task<WaitlistEntry?> FindPromotedAsync(TenantId tenantId, BookingSubject subject, SlotId slotId, CancellationToken cancellationToken)
+        => throw new NotSupportedException("FindPromotedAsync(BookingSubject) must be implemented.");
+
     Task<IReadOnlyList<WaitlistEntry>> GetQueuedBySlotAsync(TenantId tenantId, SlotId slotId, CancellationToken cancellationToken);
 
     // The entry already promoted for this cancelled booking, if any — one freed seat is answered once

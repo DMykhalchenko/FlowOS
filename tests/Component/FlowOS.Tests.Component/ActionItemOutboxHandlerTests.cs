@@ -238,6 +238,51 @@ public sealed class ActionItemOutboxHandlerTests : IDisposable
         Assert.Equal(Now.AddHours(2), item.DeadlineUtc);
     }
 
+    // DEC-282 (#8781) — a seat offered to a practitioner's student (an actor under the hall's tenant) is addressed to the ACTOR: the event's ClientId
+    // is the wire name of their id and SubjectKind says whose it is. Addressed to a client it would reach nobody.
+    [Fact]
+    public async Task APromotedActor_GetsTheirTakeSeatItem_AddressedToTheActor_AndTheAnswerClosesOnlyTheirs()
+    {
+        var actor = Guid.NewGuid();
+        var other = Guid.NewGuid();
+        var slot = BookingSlotId.New();
+        var promoted = new WaitlistPromotedActionItemHandler(Create(), _time);
+        await SendAsync(promoted, new WaitlistPromoted(Studio, WaitlistEntryId.New(), new BookingClientId(actor), slot, Now, Now.AddHours(2), BookingSubjectKind.PlatformActor));
+        await SendAsync(promoted, new WaitlistPromoted(Studio, WaitlistEntryId.New(), new BookingClientId(other), slot, Now, Now.AddHours(2), BookingSubjectKind.PlatformActor));
+
+        Assert.All(await AllAsync(), item => Assert.True(RecipientRef.TryParse(item.RecipientRef, out var r) && r.IsActor));
+
+        await SendAsync(
+            new WaitlistPromotionAcceptedActionItemHandler(Resolve(), _time),
+            new WaitlistPromotionAccepted(Studio, WaitlistEntryId.New(), new BookingClientId(actor), slot, Now, BookingSubjectKind.PlatformActor));
+
+        var all = await AllAsync();
+        Assert.Equal(ActionItemStatus.Done, all.Single(i => i.RecipientRef == RecipientRef.ForActor(actor).ToString()).Status);
+        Assert.True(all.Single(i => i.RecipientRef == RecipientRef.ForActor(other).ToString()).IsOpen);
+    }
+
+    [Fact]
+    public async Task AnActorsLapsedOffer_ExpiresTheirItem_AndADeclineClosesIt()
+    {
+        var lapsed = Guid.NewGuid();
+        var declined = Guid.NewGuid();
+        var slot = BookingSlotId.New();
+        var promoted = new WaitlistPromotedActionItemHandler(Create(), _time);
+        foreach (var actor in new[] { lapsed, declined })
+            await SendAsync(promoted, new WaitlistPromoted(Studio, WaitlistEntryId.New(), new BookingClientId(actor), slot, Now, Now.AddHours(2), BookingSubjectKind.PlatformActor));
+
+        await SendAsync(
+            new WaitlistPromotionExpiredActionItemHandler(Resolve(), _time),
+            new WaitlistPromotionExpired(Studio, WaitlistEntryId.New(), new BookingClientId(lapsed), slot, BookingBookingId.New(), Now, BookingSubjectKind.PlatformActor));
+        await SendAsync(
+            new WaitlistPromotionDeclinedActionItemHandler(Resolve(), _time),
+            new WaitlistPromotionDeclined(Studio, WaitlistEntryId.New(), new BookingClientId(declined), slot, BookingBookingId.New(), Now, BookingSubjectKind.PlatformActor));
+
+        var all = await AllAsync();
+        Assert.Equal(ActionItemStatus.Expired, all.Single(i => i.RecipientRef == RecipientRef.ForActor(lapsed).ToString()).Status);
+        Assert.Equal(ActionItemStatus.Done, all.Single(i => i.RecipientRef == RecipientRef.ForActor(declined).ToString()).Status);
+    }
+
     [Fact]
     public async Task TheSameSlotOfferedToTwoClients_IsTwoItems_AndOneExpiringClosesOnlyTheirs_AsExpired()
     {

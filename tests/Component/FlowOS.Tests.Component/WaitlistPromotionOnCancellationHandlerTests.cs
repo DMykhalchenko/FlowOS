@@ -1,4 +1,5 @@
 using System.Text.Json;
+using FlowOS.BuildingBlocks.Domain.Platform;
 using FlowOS.BuildingBlocks.Domain.Tenancy;
 using FlowOS.BuildingBlocks.Infrastructure.Outbox;
 using FlowOS.Modules.Booking.Application.Commands;
@@ -107,7 +108,7 @@ public sealed class WaitlistPromotionOnCancellationHandlerTests
     }
 
     private WaitlistPromotionOnCancellationHandler Build(
-        int capacity, int confirmed, WaitlistEntry[] queue, out IWaitlistRepository waitlist)
+        int capacity, int confirmed, WaitlistEntry[] queue, out IWaitlistRepository waitlist, BookingSubject[]? holdersOfASeat = null)
     {
         var slot = ScheduleSlot.Create(
             _tenant, "Ранкова практика",
@@ -121,6 +122,9 @@ public sealed class WaitlistPromotionOnCancellationHandlerTests
         var bookings = Substitute.For<IBookingRepository>();
         bookings.CountConfirmedForSlotAsync(Arg.Any<TenantId>(), Arg.Any<SlotId>(), Arg.Any<CancellationToken>())
                 .Returns(confirmed);
+
+        foreach (var holder in holdersOfASeat ?? [])
+            bookings.HasActiveBookingForSlotAsync(Arg.Any<TenantId>(), holder, Arg.Any<SlotId>(), Arg.Any<CancellationToken>()).Returns(true);
 
         waitlist = Substitute.For<IWaitlistRepository>();
         waitlist.GetQueuedBySlotAsync(Arg.Any<TenantId>(), Arg.Any<SlotId>(), Arg.Any<CancellationToken>())
@@ -181,23 +185,64 @@ public sealed class WaitlistPromotionOnCancellationHandlerTests
         await waitlist.DidNotReceiveWithAnyArgs().TrySavePromotionAsync(default!, default);
     }
 
-    // #7480 — a practitioner's class in a studio's hall: the cancellation carries the hall's tenant and the student's actor. The
-    // waitlist is the studio's own (CRM clients), so a seat in the practitioner's class is not offered from it.
+    // #7480 / DEC-282 (#8781) — a practitioner's class in a studio's hall: the cancellation carries the hall's tenant and the student's actor, and
+    // the class's queue is a queue of actors under that same tenant. The freed seat is offered to the first of THEM — before this the handler
+    // returned early and nobody waiting for a practitioner's class was ever offered a seat.
     [Fact]
-    public async Task RentedHallCancellation_PromotesNobody_AndDoesNotThrow()
+    public async Task RentedHallCancellation_OffersTheSeatToTheFirstActorInTheQueue()
     {
-        var waiting = WaitlistEntry.Join(_tenant, ClientId.New(), _slot, bookerIsSlotInstructor: false, slotAtCapacity: true, duplicateWaitlistEntry: false, slotStatusIsBookingOpen: true, nextPosition: 1, slotStartUtc: new DateTimeOffset(2030, 1, 6, 9, 0, 0, TimeSpan.Zero), nowUtc: new DateTimeOffset(2030, 1, 5, 9, 0, 0, TimeSpan.Zero), bookerHasActiveBooking: false);
-        var handler = Build(capacity: 10, confirmed: 9, queue: [waiting], out var waitlist);
-        var rented = OutboxMessage.For(
+        var first = ActorEntry(PlatformActorId.New(), position: 1);
+        var second = ActorEntry(PlatformActorId.New(), position: 2);
+        var handler = Build(capacity: 10, confirmed: 9, queue: [first, second], out var waitlist);
+
+        await handler.HandleAsync(RentedHallCancellation(), CancellationToken.None);
+
+        Assert.Equal(WaitlistStatus.Promoted, first.Status);
+        Assert.Equal(WaitlistStatus.Queued, second.Status);
+        Assert.Equal(BookingSubjectKind.PlatformActor, first.SubjectKind);
+        await waitlist.Received(1).TrySavePromotionAsync(first, Arg.Any<CancellationToken>());
+    }
+
+    // A replay of the same hall cancellation answers the seat once, as for a client (#2575): the second actor is not offered a seat already offered.
+    [Fact]
+    public async Task RentedHallCancellation_Replayed_PromotesNobodyElse()
+    {
+        var first = ActorEntry(PlatformActorId.New(), position: 1);
+        var second = ActorEntry(PlatformActorId.New(), position: 2);
+        var handler = Build(capacity: 10, confirmed: 9, queue: [first, second], out var waitlist);
+
+        await handler.HandleAsync(RentedHallCancellation(), CancellationToken.None);
+        await handler.HandleAsync(RentedHallCancellation(), CancellationToken.None);
+
+        Assert.Equal(WaitlistStatus.Promoted, first.Status);
+        Assert.Equal(WaitlistStatus.Queued, second.Status);
+        await waitlist.Received(1).TrySavePromotionAsync(Arg.Any<WaitlistEntry>(), Arg.Any<CancellationToken>());
+    }
+
+    // An actor who already holds a seat in the class is passed over, exactly as a client is (#8667).
+    [Fact]
+    public async Task RentedHallCancellation_SkipsAnActorWhoAlreadyHoldsASeat()
+    {
+        var holder = PlatformActorId.New();
+        var held = ActorEntry(holder, position: 1);
+        var next = ActorEntry(PlatformActorId.New(), position: 2);
+        var handler = Build(capacity: 10, confirmed: 9, queue: [held, next], out _, holdersOfASeat: [BookingSubject.OfActor(holder)]);
+
+        await handler.HandleAsync(RentedHallCancellation(), CancellationToken.None);
+
+        Assert.Equal(WaitlistStatus.Queued, held.Status);
+        Assert.Equal(WaitlistStatus.Promoted, next.Status);
+    }
+
+    // The studio's own class is unchanged: a client's cancellation promotes the first CLIENT in the queue (CancellingABooking_PromotesTheFirstPersonWaiting above).
+    private WaitlistEntry ActorEntry(PlatformActorId actor, int position) =>
+        WaitlistEntry.Join(_tenant, BookingSubject.OfActor(actor), _slot, bookerIsSlotInstructor: false, slotAtCapacity: true, duplicateWaitlistEntry: false, slotStatusIsBookingOpen: true, nextPosition: position, slotStartUtc: new DateTimeOffset(2030, 1, 6, 9, 0, 0, TimeSpan.Zero), nowUtc: new DateTimeOffset(2030, 1, 5, 9, 0, 0, TimeSpan.Zero), bookerHasActiveBooking: false);
+
+    private OutboxMessage RentedHallCancellation() =>
+        OutboxMessage.For(
             _tenant,
             "FlowOS.Modules.Booking.Domain.Events.BookingCancelled",
             JsonSerializer.Serialize(new FlowOS.Modules.Booking.Domain.Events.BookingCancelled(
-                _tenant, FlowOS.Modules.Booking.Domain.ValueObjects.BookingId.New(), FlowOS.Modules.Booking.Domain.ValueObjects.BookingSubject.OfActor(FlowOS.BuildingBlocks.Domain.Platform.PlatformActorId.New()), _slot, new DateTimeOffset(2030, 1, 5, 9, 0, 0, TimeSpan.Zero), "client_request")),
+                _tenant, CancelledBooking, BookingSubject.OfActor(PlatformActorId.New()), _slot, new DateTimeOffset(2030, 1, 5, 9, 0, 0, TimeSpan.Zero), "client_request")),
             new DateTimeOffset(2030, 1, 5, 9, 0, 0, TimeSpan.Zero));
-
-        await handler.HandleAsync(rented, CancellationToken.None);
-
-        Assert.Equal(WaitlistStatus.Queued, waiting.Status);
-        await waitlist.DidNotReceiveWithAnyArgs().TrySavePromotionAsync(default!, default);
-    }
 }
