@@ -65,6 +65,50 @@ public sealed class ImportSchedulePageTests : FlowOSTestContext
     }
 
     [Fact]
+    public void PasteStep_OffersTheTemplateAsADownload_WhoseHeaderIsTheParserColumnOrder()
+    {
+        var cut = RenderPage();
+
+        var link = cut.Find("a.imp-template");
+        Assert.Equal(ScheduleImportTemplate.FileName, link.GetAttribute("download"));
+
+        var href = link.GetAttribute("href")!;
+        const string prefix = "data:text/csv;charset=utf-8;base64,";
+        Assert.StartsWith(prefix, href);
+        var text = System.Text.Encoding.UTF8.GetString(Convert.FromBase64String(href[prefix.Length..]));
+        var lines = text.TrimStart('\uFEFF').Split("\r\n", StringSplitOptions.RemoveEmptyEntries);
+
+        Assert.Equal(2, lines.Length);
+        Assert.Equal("Title;Date;Start;End;Capacity;Discipline;Hall;Instructor;Price;Description", lines[0]);
+    }
+
+    [Fact]
+    public async Task Template_FilledInFromTheDownload_ParsesWithoutAColumnError()
+    {
+        var halls = Substitute.For<IHallRepository>();
+        halls.GetByTenantAsync(Arg.Any<TenantId>(), Arg.Any<CancellationToken>()).Returns(new List<Hall>());
+        var instructors = Substitute.For<IStudioInstructorRepository>();
+        instructors.GetByTenantAsync(Arg.Any<TenantId>(), Arg.Any<CancellationToken>()).Returns(new List<StudioInstructor>());
+        var taxonomy = Substitute.For<IDisciplineTaxonomyReader>();
+        taxonomy.TryGetElement("hatha", out Arg.Any<string>()!).Returns(call =>
+        {
+            call[1] = "Fire";
+            return true;
+        });
+
+        var csv = ScheduleImportTemplate.Build(
+            "Title · Date · Start · End · Capacity · Discipline", "Hall · Instructor · Price · Description",
+            "Morning hatha · 02.09.2026 · 08:00 · 09:30 · 12 · hatha · Sakura · Margo · 350");
+
+        var result = await new ParseScheduleImportHandler(halls, instructors, taxonomy)
+            .HandleAsync(new ParseScheduleImportCommand(new TenantId(TenantGuid), csv), CancellationToken.None);
+
+        Assert.Equal(2, result.Rows.Count);
+        Assert.True(result.Rows[0].IsSkippedHeader);
+        Assert.NotNull(result.Rows[1].Draft);
+    }
+
+    [Fact]
     public void Review_RendersARowForEveryInputLine_IncludingTheOnesThatDidNotParse()
     {
         _schedule.ParseResult = new ScheduleImportResult(

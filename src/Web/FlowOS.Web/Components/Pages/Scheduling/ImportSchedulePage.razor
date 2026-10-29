@@ -75,6 +75,9 @@
                 <span class="imp-help-ex">@Localizer["ImportSchedule.FormatExample"]</span>
             </p>
 
+            @* #9123 — board ImportSchedTemplate: one template, the parser's column order plus one example row. *@
+            <a class="flow-btn-link imp-template" href="@TemplateHref" download="@ScheduleImportTemplate.FileName">@Localizer["ImportSchedule.DownloadTemplate"]</a>
+
             <FlowTextarea Label="@Localizer["ImportSchedule.RawLabel"]"
                           Name="import-raw"
                           Rows="6"
@@ -246,6 +249,9 @@
     private const long MaxCsvBytes = 1 * 1024 * 1024;
 
     private enum ImportStep { Paste, Review, Result }
+
+    private string TemplateHref => ScheduleImportTemplate.ToDataUri(ScheduleImportTemplate.Build(
+        Localizer["ImportSchedule.FormatRequired"], Localizer["ImportSchedule.FormatOptional"], Localizer["ImportSchedule.FormatExample"]));
 
     private ImportStep _step = ImportStep.Paste;
     private TenantId? _tenantId;
