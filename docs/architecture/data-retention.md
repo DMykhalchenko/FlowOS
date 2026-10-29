@@ -310,3 +310,11 @@ this PR is the ruling. It governs the Notifications module only.
 **Implementation** is layered in #8685: this ruling (1/3); the `PrivacyRequestCompleted` consumer with its
 anonymise/erase methods, integration-tested on PostgreSQL including two recipients of one fan-out (2/3); the
 retention sweep and the scrub of rows about an erased client (3/3).
+
+**How layer 3 finds the rows about a client (the author's mechanism, for the owner's review).** A row addressed to a host that names a CRM
+client has the host as recipient, and Notifications may not ask CRM or Booking which bookings were the client's. So the four handlers that put
+a client's name into `Name` (`booking.host_notified`, `payment.host_received`, `payment.host_refund_owed`, over-settled order) also write
+`SubjectClientId`, and `NotificationsClientErasureHandler` (on `ClientDataErased`) scrubs the rows of that tenant that carry it: `Name`
+becomes a dash (a template that requires `Name` must still render for a mail in flight), `Note` and the marker are removed. **A limit, stated
+once:** rows written before the key existed carry none, so they are not found by the scrub; they leave with the 12-month sweep. The
+`SessionInterestRequested` and `CollaborationRecommended` rows name a platform actor, not a CRM client, and are outside `ClientDataErased`.

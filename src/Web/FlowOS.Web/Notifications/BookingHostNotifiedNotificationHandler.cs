@@ -173,7 +173,10 @@ public sealed class BookingHostNotifiedNotificationHandler : IOutboxEventHandler
         var parameters = new Dictionary<string, string> { [NotificationParameterKeys.TargetRoute] = target };
 
         if (client is not null && !client.IsErased)
+        {
             parameters["Name"] = $"{client.FirstName} {client.LastName}".Trim();
+            parameters[NotificationParameterKeys.SubjectClientId] = client.Id.Value.ToString();
+        }
 
         if (!string.IsNullOrWhiteSpace(slot?.Title))
             parameters["ClassName"] = slot.Title;
