@@ -14,8 +14,8 @@ public sealed class TeacherStudentsPageTests : FlowOSTestContext
 {
     private static readonly DateTimeOffset Now = new(2026, 10, 29, 12, 0, 0, TimeSpan.Zero);
 
-    private static PersonRowDto Row(string name, int daysSince, int? daysSinceLastAct, int acts = 5) =>
-        new(new PlatformActorId(Guid.NewGuid()), name, null, PersonRelation.Client, false, false, true,
+    private static PersonRowDto Row(string name, int daysSince, int? daysSinceLastAct, int acts = 5, bool channelOpen = true) =>
+        new(new PlatformActorId(Guid.NewGuid()), name, null, PersonRelation.Client, false, false, channelOpen,
             Now.AddDays(-daysSince), daysSinceLastAct is { } d ? Now.AddDays(-d) : null, acts, []);
 
     [Fact]
@@ -57,6 +57,24 @@ public sealed class TeacherStudentsPageTests : FlowOSTestContext
         cut.Find(".cs-stat--gone").Click();
 
         Assert.Equal(["Old Gone"], cut.FindAll(".ts-name").Select(n => n.TextContent));
+    }
+
+    // #8762 (D15-W4, board Swipe) — «Написати» is a swipe key where the student has opened the channel, and it opens the new conversation with that person.
+    [Fact]
+    public void TheSwipeKeyWrites_OnlyToAStudentWhoseChannelIsOpen()
+    {
+        var open = Row("Open One", 90, 1);
+        var closed = Row("Closed Two", 90, 2, channelOpen: false);
+        var cut = RenderPage([open, closed]);
+
+        cut.WaitForAssertion(() => Assert.Equal(2, cut.FindAll("[data-testid=my-student-row]").Count));
+        var keys = cut.FindAll("[data-testid=my-student-row] .fsr-key");
+        Assert.Single(keys);
+        Assert.Equal("Write", keys[0].TextContent);
+
+        keys[0].Click();
+
+        Assert.EndsWith($"/me/notifications/c/new?with={open.ActorId.Value}", Services.GetRequiredService<NavigationManager>().Uri);
     }
 
     [Fact]

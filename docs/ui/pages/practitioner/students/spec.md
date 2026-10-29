@@ -16,7 +16,8 @@ The teacher's own list of students — the people who come to THEM, whichever st
 - **«Підписники»:** the people who follow the teacher — names only (the same lens, `Followers`).
 - **Empty:** «Учнів ще немає» with the three ways a person becomes one, and «Запросити учня» (→ `/practitioner/students/invite`).
 - **Dock (phone):** «Назад · Запросити».
+- **Swipe (phone, D15-W4, `Swipe`):** a student who has opened the channel to the teacher swipes to «Написати» → `/me/notifications/c/new?with=<person>`; the conversation keeps its own rules about who may write.
 
-**Not built yet (the board draws them):** the source tag «Де ходить» (особисто · оренда · онлайн · студія), the plan and package on the row, «Чекає оплату», «Контакт розкрито» and the desktop table (`DeskMyStudents`), the swipe «Написати».
+**Not built yet (the board draws them):** the source tag «Де ходить» (особисто · оренда · онлайн · студія), the plan and package on the row, «Чекає оплату», «Контакт розкрито» and the desktop table (`DeskMyStudents`).
 
 **Door:** the page is reached by its address only until the Menu board is redrawn. `MenuTeacher` draws «Напрями · Сторінка · Виплати · Тариф» under «Викладання» and no «Мої учні», and a key is not added to the launcher without the board (AGENTS.md → *Before any UI change*).

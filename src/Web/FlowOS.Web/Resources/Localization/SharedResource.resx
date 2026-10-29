@@ -3648,4 +3648,7 @@ Submitted: {SubmittedAt}</value>
   <data name="Swipe.Resume" xml:space="preserve">
     <value>Resume</value>
   </data>
+  <data name="MyStudents.Write" xml:space="preserve">
+    <value>Write</value>
+  </data>
 </root>

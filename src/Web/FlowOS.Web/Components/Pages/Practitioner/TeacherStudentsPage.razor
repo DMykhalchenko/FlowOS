@@ -75,16 +75,20 @@
             <ul class="ts-list" aria-label="@Shared["MyStudents.Title"]">
                 @foreach (var row in Visible)
                 {
-                    <li class="ts-row" data-testid="my-student-row">
-                        <span class="ts-disc" aria-hidden="true">@Initials(row)</span>
-                        <span class="ts-what">
-                            <span class="ts-name">@NameOf(row)</span>
-                            @if (row.ActCount == 0)
-                            {
-                                <span class="ts-sub">@Shared["MyStudents.NotYet"]</span>
-                            }
-                        </span>
-                        <span class="ts-last">@LastVisit(row)</span>
+                    <li data-testid="my-student-row">
+                        <FlowSwipeRow Keys="SwipeKeys(row)">
+                            <div class="ts-row">
+                                <span class="ts-disc" aria-hidden="true">@Initials(row)</span>
+                                <span class="ts-what">
+                                    <span class="ts-name">@NameOf(row)</span>
+                                    @if (row.ActCount == 0)
+                                    {
+                                        <span class="ts-sub">@Shared["MyStudents.NotYet"]</span>
+                                    }
+                                </span>
+                                <span class="ts-last">@LastVisit(row)</span>
+                            </div>
+                        </FlowSwipeRow>
                     </li>
                 }
             </ul>
@@ -170,6 +174,13 @@
                 new DockKey(Shared["MyStudents.Invite"].Value, "add", EventCallback.Factory.Create(this, () => Navigation.NavigateTo("/practitioner/students/invite")), DockKeyKind.Primary),
             ]));
     }
+
+    // D15-W4 (boards Swipe, #8762): «Написати» — the same door as a studio's «Учні». It is offered where the student has opened the channel to this teacher; the conversation itself
+    // keeps its own rules about who may write.
+    private IReadOnlyList<FlowSwipeKey> SwipeKeys(PersonRowDto row) =>
+        row.ChannelOpen
+            ? [new FlowSwipeKey(Shared["MyStudents.Write"], FlowSwipeTone.Positive, EventCallback.Factory.Create(this, () => Navigation.NavigateTo($"/me/notifications/c/new?with={row.ActorId.Value}")))]
+            : [];
 
     private Task SelectTab(string id)
     {
