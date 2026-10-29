@@ -192,6 +192,19 @@ public sealed class OrderOnBookingConfirmedHandlerTests
         await orders.Received(1).SaveChangesAsync(Arg.Any<CancellationToken>());
     }
 
+    // #9042 — the studio's fixed first-class price never exceeds the class it discounts.
+    [Fact]
+    public async Task DiscountedTrialBooking_OnAClassCheaperThanTheDiscountedPrice_IsBilledAtTheClassPrice()
+    {
+        var orders = OrderRepository();
+        var trialPolicies = TrialPolicyRepository(enabled: true, TrialPricingMode.Discounted, discountedPriceKopecks: 15000);
+
+        await Handler(orders, PricedSlot(10000), trialPolicies: trialPolicies)
+            .HandleAsync(Message(isTrial: true, isDiscountedTrial: true), CancellationToken.None);
+
+        Assert.Equal(10000, Captured(orders).AmountDueKopecks);
+    }
+
     [Fact]
     public async Task FreeTrialBooking_InTheSameRun_StillGetsAZeroDebtOrder()
     {

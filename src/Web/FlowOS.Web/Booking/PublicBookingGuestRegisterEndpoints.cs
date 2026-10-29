@@ -224,7 +224,6 @@ public static class PublicBookingGuestRegisterEndpoints
             // lookup lands the same graceful guestError redirect the booking's own refusal does (code review
             // #7408); the domain re-guards an unentitled trial regardless (Booking.Create).
             bool trialRequested = false, hasPriorInDiscipline = false, trialDiscounted = false;
-            var isPriced = slot.PriceKopecks is > 0;
 
             // The chosen way arrives as a string (see BookingGuestRegisterRequest). Empty/absent/unparsed → null,
             // which the switch's default case reads as a SignIn's auto-resolve.
@@ -257,7 +256,7 @@ public static class PublicBookingGuestRegisterEndpoints
                         // An explicit trial request: a lapsed right reconciles to the full price on Ready rather
                         // than booking at it (?priceChanged=1), and a membership does not override the pick here.
                         var firstFreeTrial = await trialEligibility.ResolveAsync(
-                            slot.TenantId, crmClientId.Value, slot.Discipline, isPriced, cancellationToken);
+                            slot.TenantId, crmClientId.Value, slot.Discipline, slot.PriceKopecks, cancellationToken);
                         if (!firstFreeTrial.TrialApplies)
                             return Results.Redirect($"{BookingPageUrl(request.Slug, request.SlotId)}?priceChanged=1");
                         (trialRequested, hasPriorInDiscipline, trialDiscounted) =
@@ -268,7 +267,7 @@ public static class PublicBookingGuestRegisterEndpoints
                 default: // null — a SignIn (existing account): auto-resolve the trial (membership read above).
                     {
                         var autoTrial = await trialEligibility.ResolveAsync(
-                            slot.TenantId, crmClientId.Value, slot.Discipline, isPriced, cancellationToken);
+                            slot.TenantId, crmClientId.Value, slot.Discipline, slot.PriceKopecks, cancellationToken);
                         (trialRequested, hasPriorInDiscipline, trialDiscounted) =
                             (autoTrial.TrialApplies, autoTrial.HasPriorInDiscipline, autoTrial.IsDiscounted);
                         break;

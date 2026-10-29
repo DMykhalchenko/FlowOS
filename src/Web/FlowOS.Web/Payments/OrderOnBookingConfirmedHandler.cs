@@ -137,7 +137,9 @@ public sealed class OrderOnBookingConfirmedHandler : IOutboxEventHandler
             var policy = await _trialPolicies.FindByTenantAsync(tenantId, cancellationToken).ConfigureAwait(false);
             if (policy is { Enabled: true, Mode: TrialPricingMode.Discounted, DiscountedPriceKopecks: { } discountedPriceKopecks } && discountedPriceKopecks > 0)
             {
-                amountDueKopecks = discountedPriceKopecks;
+                // #9042 — a discount never costs more than the class itself: the studio's fixed first-class price is
+                // capped by the price read off the slot, the same cap the booking page showed.
+                amountDueKopecks = slotForOwner?.PriceKopecks is { } classPrice and > 0 ? Math.Min(discountedPriceKopecks, classPrice) : discountedPriceKopecks;
                 description = "Trial class (discounted)";
             }
         }
