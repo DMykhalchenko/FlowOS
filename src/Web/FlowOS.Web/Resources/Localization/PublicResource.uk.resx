@@ -2719,6 +2719,27 @@
   <data name="Detail.Pay" xml:space="preserve">
     <value>Оплатити</value>
   </data>
+  <data name="Detail.PayWay.Aria" xml:space="preserve">
+    <value>Спосіб оплати</value>
+  </data>
+  <data name="Detail.PayWay.Heading" xml:space="preserve">
+    <value>Оплатити</value>
+  </data>
+  <data name="Detail.PayWay.Card" xml:space="preserve">
+    <value>Карткою</value>
+  </data>
+  <data name="Detail.PayWay.OnSite" xml:space="preserve">
+    <value>На місці</value>
+  </data>
+  <data name="Detail.PayWay.Membership" xml:space="preserve">
+    <value>Абонемент</value>
+  </data>
+  <data name="Detail.PayWay.NoMembership" xml:space="preserve">
+    <value>немає активного абонемента</value>
+  </data>
+  <data name="Detail.PayWay.By" xml:space="preserve">
+    <value>до {0}</value>
+  </data>
   <data name="Detail.PayStepAria" xml:space="preserve">
     <value>Оплата</value>
   </data>

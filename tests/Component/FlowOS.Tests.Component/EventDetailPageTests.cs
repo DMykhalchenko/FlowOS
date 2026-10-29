@@ -3735,14 +3735,14 @@ public sealed class EventDetailPageTests : FlowOSTestContext
         var cut = RenderAsStudent(id);
         var dock = Services.GetRequiredService<ShellDockState>();
         cut.WaitForAssertion(() => Assert.Contains(dock.AllKeys(), k => k.Label == "Join"));
-        Assert.Empty(cut.FindAll(".ejs"));
+        Assert.Empty(cut.FindAll(".shs"));
 
         await cut.InvokeAsync(() => dock.AllKeys().Single(k => k.Label == "Join").OnClick.InvokeAsync());
 
-        var sheet = cut.Find(".ejs");
-        Assert.Equal("Ранкова Hatha", sheet.QuerySelector(".ejs-title")!.TextContent);
-        Assert.Equal("Олена", sheet.QuerySelector(".ejs-who")!.TextContent);
-        Assert.Equal("Zoom", sheet.QuerySelector(".ejs-label")!.TextContent);
+        var sheet = cut.Find(".shs");
+        Assert.Equal("Ранкова Hatha", sheet.QuerySelector(".shs-title")!.TextContent);
+        Assert.Equal("Олена", sheet.QuerySelector(".shs-who")!.TextContent);
+        Assert.Equal("Zoom", sheet.QuerySelector(".shs-label")!.TextContent);
         Assert.DoesNotContain(OnlineRoom, sheet.InnerHtml);
         Assert.Equal(["Back", "Join"], dock.AllKeys().Select(k => k.Label).ToArray());
     }
@@ -3760,11 +3760,11 @@ public sealed class EventDetailPageTests : FlowOSTestContext
         var dock = Services.GetRequiredService<ShellDockState>();
         cut.WaitForAssertion(() => Assert.Contains(dock.AllKeys(), k => k.Label == "Join"));
         await cut.InvokeAsync(() => dock.AllKeys().Single(k => k.Label == "Join").OnClick.InvokeAsync());
-        Assert.NotEmpty(cut.FindAll(".ejs"));
+        Assert.NotEmpty(cut.FindAll(".shs"));
 
         await cut.InvokeAsync(() => dock.AllKeys().Single(k => k.Label == "Back").OnClick.InvokeAsync());
 
-        Assert.Empty(cut.FindAll(".ejs"));
+        Assert.Empty(cut.FindAll(".shs"));
         Assert.Contains(dock.AllKeys(), k => k.Label == "Join");
     }
 
@@ -3795,7 +3795,7 @@ public sealed class EventDetailPageTests : FlowOSTestContext
 
         Assert.Equal(1, _fake!.JoinCommandCalls);
         Assert.Single(activated.Invocations);
-        Assert.Empty(cut.FindAll(".ejs"));
+        Assert.Empty(cut.FindAll(".shs"));
     }
 
     // The sheet's own «Приєднатись» runs the join command (record first, then open) — exactly once.
@@ -3842,7 +3842,7 @@ public sealed class EventDetailPageTests : FlowOSTestContext
 
         await cut.InvokeAsync(() => dock.AllKeys().Single(k => k.Label == "Join").OnClick.InvokeAsync());
 
-        Assert.Empty(cut.FindAll(".ejs"));
+        Assert.Empty(cut.FindAll(".shs"));
         Assert.Empty(activated.Invocations);
         Assert.DoesNotContain(dock.AllKeys(), k => k.Label == "Join");
     }
@@ -5898,6 +5898,13 @@ public sealed class EventDetailPageTests : FlowOSTestContext
 
         await cut.InvokeAsync(() => dock.AllKeys().First(k => k.Label == PayKeyLabel).OnClick.InvokeAsync());
 
+        // #7352 — the key opens the sheet of ways first; nothing is charged until the sum key confirms «Карткою».
+        cut.WaitForAssertion(() => Assert.Equal(3, cut.FindAll(".pw-way").Count));
+        Assert.Equal("true", cut.FindAll(".pw-way")[0].GetAttribute("aria-checked"));
+        Assert.Equal("true", cut.FindAll(".pw-way")[2].GetAttribute("aria-disabled"));
+        Assert.False(client.PaymentInitiated);
+        await cut.InvokeAsync(() => dock.AllKeys().First(k => k.Label.StartsWith(PayKeyLabel + " ", StringComparison.Ordinal)).OnClick.InvokeAsync());
+
         cut.WaitForAssertion(() => Assert.True(client.PaymentInitiated));
         Assert.Contains("encoded-data", cut.Markup);
         Assert.Contains("https://www.liqpay.ua/api/3/checkout", cut.Markup);
@@ -6038,6 +6045,8 @@ public sealed class EventDetailPageTests : FlowOSTestContext
         cut.WaitForAssertion(() => Assert.NotNull(dock.Current?.Keys));
 
         await cut.InvokeAsync(() => dock.AllKeys().First(k => k.Label == PayKeyLabel).OnClick.InvokeAsync());
+        cut.WaitForAssertion(() => Assert.NotEmpty(cut.FindAll(".pw-way")));
+        await cut.InvokeAsync(() => dock.AllKeys().First(k => k.Label.StartsWith(PayKeyLabel + " ", StringComparison.Ordinal)).OnClick.InvokeAsync());
 
         cut.WaitForAssertion(() => Assert.Contains("ev-notice", cut.Markup));
         // The remedy is named, and no LiqPay form was rendered for a checkout that never existed.

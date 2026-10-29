@@ -565,6 +565,12 @@ A slot with `Format = Online` (`EventDetailViewModel.Format`, from `EventDetailD
 
 **Mockup:** `./mockup.html` → *5c · inside the join window*, *5e · the «Приєднатись» short sheet*, *5f · the host's «Іде зараз · онлайн»*, *5d · before the join window*.
 
+## Short sheets — the shape, and the payment sheet (#7374, #7352; component-canon §4e, board `Pay`)
+
+- **One shape, coded once.** `ShortSheet` (+ `ShortSheetRow`) is the only place D17-K1…K4 live: the title and «who / where» with no eyebrow, the time line (Cormorant 32, one clarification on the right), fact rows whose value colour is the urgency, no caption slot. «Приєднатися» (`EventJoinStep`) and the payment sheet (`PayWaySheet`) are built on it. Its class prefix is `shs-` — `ss-` belongs to `SettingsShell`, and `.flow-content:has(.ss)` in `app.css` strips the page gutter, so a second `.ss` would silently do that to this page.
+- **A short sheet is the whole screen while it is open.** The class body above it (header, place, price, status) is not drawn — the sheet states the title, who and when itself, so nothing is written twice (D17-K4). Driven by `ShortSheetOpen` (`ev-shell--short`).
+- **The payment sheet** opens from the dock key «Оплатити» (and the `Pay` intent). A fact row «Оплатити · до пт» (terracotta) only when the order carries a pay-by deadline (#7323, `BookingPaymentState.PayByUtc`); then the ways as a radio list with the sum on the right — «Карткою» (default), «На місці», and «Абонемент». A way that cannot be used stays in the list, muted, with its reason in place of the sum («немає активного абонемента»); it cannot be picked. The sum is in the dock key — «Назад · Оплатити 350 ₴». «Карткою» goes on to the hosted checkout step; «На місці» keeps the seat and closes the step. A membership cannot be applied to a booking that already exists, so «Абонемент» is muted with the reason when none is held, and is not offered when one is (it covers a booking when it is made). The «не діє на майстер-класи» reason waits for the applicability rule.
+
 ## Accessibility
 
 Hero is an `<h1>`; capacity meter is `role="progressbar"` with `aria-valuenow/max`; sheets are `role="dialog"` with `aria-label`; the booked banner and notices are `role="status"`, errors `role="alert"`. Follow toggles expose `aria-pressed`.

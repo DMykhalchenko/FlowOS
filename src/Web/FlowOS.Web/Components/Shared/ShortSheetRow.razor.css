@@ -1,0 +1,6 @@
+/* SPDX-License-Identifier: Apache-2.0 */
+.shs-row { display: flex; align-items: center; justify-content: space-between; gap: 12px; min-height: 48px; border-bottom: 1px solid var(--line); }
+.shs-label { font-size: 16px; color: var(--sumi); }
+.shs-value { font-size: 14px; color: var(--sumi-3); }
+.shs-value--paid { color: var(--take-ink); }
+.shs-value--awaiting { color: var(--ouchre-ink); }

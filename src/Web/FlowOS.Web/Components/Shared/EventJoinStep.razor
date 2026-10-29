@@ -5,30 +5,13 @@
 @inject FlowOS.Web.Scheduling.StudioTime StudioTime
 @inject IStringLocalizer<PublicResource> Localizer
 
-@* #7376 (D17-O3, O4; component-canon §4e) — «Приєднатися»: the short-sheet body, drawn as a STEP of EventDetail (§6b — a step lives in the
-   component's own body, never a nested sheet). Title and «who»; the time line with ONE clarification on the right (the countdown while it is
-   under the person's threshold, «сьогодні», or the date); one fact row «platform · payment». No captions (D17-K4) — the link is never shown
-   and never written here; the platform name is all the viewer learns about it. The dock («Назад · Приєднатись») is EventDetail's. *@
-<div class="ejs" role="group" aria-label="@Localizer["Detail.JoinStepAria"]">
-    <div class="ejs-title">@Title</div>
-    @if (!string.IsNullOrWhiteSpace(Who))
-    {
-        <div class="ejs-who">@Who</div>
-    }
-
-    <div class="ejs-time">
-        <span class="ejs-range">@StudioTime.ToDisplay(Start).ToString("HH:mm", CultureInfo.CurrentCulture) – @StudioTime.ToDisplay(End).ToString("HH:mm", CultureInfo.CurrentCulture)</span>
-        <span class="ejs-aside">@Aside</span>
-    </div>
-
-    <div class="ejs-row">
-        <span class="ejs-label">@PlatformName</span>
-        @if (!string.IsNullOrWhiteSpace(PaymentLabel))
-        {
-            <span class="ejs-value ejs-value--@PaymentModifier">@PaymentLabel</span>
-        }
-    </div>
-</div>
+@* #7376 (D17-O3, O4; component-canon §4e) — «Приєднатися»: a short sheet (ShortSheet, #7374) drawn as a STEP of EventDetail (§6b — a step lives in the
+   component's own body, never a nested sheet). The time line carries ONE clarification (the countdown while it is under the person's threshold,
+   «сьогодні», or the date); one fact row «platform · payment». No captions (D17-K4) — the link is never shown and never written here; the
+   platform name is all the viewer learns about it. The dock («Назад · Приєднатись») is EventDetail's. *@
+<ShortSheet Title="@Title" Who="@Who" Start="@Start" End="@End" Aside="@Aside" AriaLabel="@Localizer["Detail.JoinStepAria"]">
+    <ShortSheetRow Label="@PlatformName" Value="@PaymentLabel" Tone="@PaymentModifier" />
+</ShortSheet>
 
 @code {
     /// <summary>The personal threshold for showing the countdown (D17-O4). 30 minutes until the setting exists (the preference is a separate task).</summary>
