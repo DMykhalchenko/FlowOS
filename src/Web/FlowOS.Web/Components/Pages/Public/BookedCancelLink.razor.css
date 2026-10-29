@@ -1,0 +1,23 @@
+/* SPDX-License-Identifier: Apache-2.0 */
+/* #9046 — BookingLink board: a quiet rose-ink line under the calendar rows, 44px hit area. */
+.bcl-link {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    min-height: 44px;
+    margin-top: 8px;
+    font-family: var(--sans);
+    font-size: 14px;
+    font-weight: 600;
+    color: var(--rose-ink);
+    text-decoration: none;
+}
+
+@media (hover: hover) {
+    .bcl-link:hover { text-decoration: underline; }
+}
+
+.bcl-link:focus-visible {
+    outline: var(--focus-ring);
+    outline-offset: var(--focus-ring-offset);
+}

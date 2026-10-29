@@ -252,6 +252,13 @@ public sealed class RescheduleClient : IRescheduleClient
             .FindForAsync(tenantId, crmClientId, newSlotId, cancellationToken)
             .ConfigureAwait(false);
 
+        // #9044 — a move is the same booking at another time, so a trial stays the trial it was: «перше заняття» is not spent twice and its price does not
+        // become the class's list price. Only the facts of the booking being moved are read; whether a NEWCOMER may claim a trial is not asked again.
+        var original = await sp.GetRequiredService<IBookingRepository>()
+            .FindAsync(new BookingId(originalBookingId), tenantId, cancellationToken)
+            .ConfigureAwait(false);
+        var movesATrial = original is { IsTrial: true };
+
         BookingDto created;
         try
         {
@@ -271,7 +278,9 @@ public sealed class RescheduleClient : IRescheduleClient
                         // #4343 — the status half of IsBookableAt for the reschedule TARGET slot: a student
                         // must not be able to "move" onto a class that is Cancelled or still a Draft.
                         SlotStatusIsBookingOpen: detail.Status == nameof(FlowOS.Modules.Scheduling.Domain.Entities.ScheduleSlotStatus.BookingOpen),
-                        MembershipId: membershipId),
+                        MembershipId: membershipId,
+                        TrialRequested: movesATrial,
+                        TrialIsDiscounted: original is { IsDiscountedTrial: true }),
                     cancellationToken)
                 .ConfigureAwait(false);
         }
@@ -302,8 +311,18 @@ public sealed class RescheduleClient : IRescheduleClient
         // reasoning as before: a repoint failure must never turn an otherwise-successful reschedule into a
         // failure, so the worst case stays "pay key wrongly offered", never "reschedule silently didn't
         // happen".
+        // #9044 — a trial's order moves by the difference of the two list prices, so the same price owes the same amount.
+        long? priorListPriceKopecks = null;
+        if (movesATrial)
+        {
+            var originalSlot = await sp.GetRequiredService<GetEventDetailHandler>()
+                .HandleAsync(new GetEventDetailQuery(new ScheduleSlotId(original!.SlotId.Value)), cancellationToken)
+                .ConfigureAwait(false);
+            priorListPriceKopecks = originalSlot?.PriceKopecks ?? 0;
+        }
+
         await RepointOrderToNewBookingAsync(
-                sp, tenantId, originalBookingId, created.Id, detail.PriceKopecks ?? 0, detail.Title, cancellationToken)
+                sp, tenantId, originalBookingId, created.Id, detail.PriceKopecks ?? 0, detail.Title, priorListPriceKopecks, cancellationToken)
             .ConfigureAwait(false);
 
         return RescheduleOutcome.Rescheduled;
@@ -322,7 +341,7 @@ public sealed class RescheduleClient : IRescheduleClient
     // booking.
     private async Task RepointOrderToNewBookingAsync(
         IServiceProvider sp, TenantId tenantId, Guid originalBookingId, Guid newBookingId,
-        long newPriceKopecks, string newTitle, CancellationToken cancellationToken)
+        long newPriceKopecks, string newTitle, long? priorListPriceKopecks, CancellationToken cancellationToken)
     {
         try
         {
@@ -335,7 +354,8 @@ public sealed class RescheduleClient : IRescheduleClient
                     BookingPaymentOrderId.For(originalBookingId),
                     BookingPaymentOrderId.For(newBookingId),
                     newPriceKopecks,
-                    newTitle),
+                    newTitle,
+                    priorListPriceKopecks),
                 cancellationToken).ConfigureAwait(false);
         }
         catch (InvalidOperationException ex)

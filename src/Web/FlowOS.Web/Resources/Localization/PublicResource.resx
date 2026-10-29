@@ -867,6 +867,9 @@ If you didn't create this account, you can ignore this message.</value>
   <data name="Booking.Done" xml:space="preserve">
     <value>Done</value>
   </data>
+  <data name="Booking.CancelFreeUntil" xml:space="preserve">
+    <value>Cancel booking · free until {0}</value>
+  </data>
   <data name="Booking.Loading" xml:space="preserve">
     <value>Loading…</value>
   </data>
