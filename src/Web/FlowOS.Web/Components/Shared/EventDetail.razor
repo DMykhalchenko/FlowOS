@@ -457,20 +457,13 @@
             <p class="ev-notice" role="status">@_notice</p>
         }
 
-        @* #2494 — the cancel reason is an INPUT, so it lives in this sheet's own BODY as a step, and the dock
-           confirms. It used to be a nested .ev-scrim/.ev-sheet surface — a sheet inside a sheet — which
-           FlowMasterDetail's detail pane (position:fixed; z-index:1, a new stacking context) buried UNDER the
-           nav-dock: visible, dimmed, unreachable. The law now forbids it (component-canon §6b); moving the
-           input into the body removes the third layer by construction rather than by fighting z-index.
-           The pay-timing choice that used to be a second step here is now inline above (owner review
-           2026-09-30). *@
+        @* #9045 — the student's cancel asks nothing: the boards (DeskBooked, BookedSheet, EventStudent,
+           BookingLink) draw only the window caption above and the dock's «Назад» / confirm keys, so the step
+           has no body of its own. The pay-timing choice that used to be a second step here is now inline
+           above (owner review 2026-09-30). *@
         @if (_step == Step.Cancel)
         {
-            <div class="ev-step" role="group" aria-label="@Localizer["Detail.CancelStepAria"]" @ref="_stepRef">
-                <p class="ev-cancel-warn">@Localizer["Detail.CancelWarning"]</p>
-                <input class="ev-reason" type="text" maxlength="200" placeholder="@Localizer["Detail.CancelReasonPlaceholder"]"
-                       value="@_cancelReason" @oninput="OnReasonInput" />
-            </div>
+            <div @ref="_stepRef"></div>
         }
 
         @* #8251 (EventOwner / EventTeacher) — the host's «Скасувати»: the confirmation is a step of this sheet (D41-F6a), the reason is its required step, and FlowConfirmStep owns the dock
@@ -1666,7 +1659,9 @@ else if (payOptions.Length == 1)
         _busy = false;
         RefreshDock(); StateHasChanged();
     }
-    private string _cancelReason = string.Empty;
+    // The booking domain wants a reason code on every cancellation; the student is not asked for one (#9045), so
+    // theirs is a fixed code, the way a reschedule carries «reschedule».
+    private const string StudentCancelReasonCode = "student_cancelled";
 
     // #2847 — reschedule step state: the tenant's candidate slots to move to, and the one picked.
     private IReadOnlyList<AvailableSlotDto> _rescheduleCandidates = [];
@@ -2189,7 +2184,7 @@ else if (payOptions.Length == 1)
             else
             {
                 keys.Add(new DockKey(Localizer["Detail.Confirm"].Value, "check", EventCallback.Factory.Create(this, ConfirmCancel), DockKeyKind.Danger,
-                    Enabled: !string.IsNullOrWhiteSpace(_cancelReason) && !_busy));
+                    Enabled: !_busy));
             }
 
             _dockToken = Dock.Enter(new DockContext(
@@ -2922,10 +2917,6 @@ else if (payOptions.Length == 1)
     {
         _notice = null;
         _payTiming = null;
-        if (step == Step.Cancel)
-        {
-            _cancelReason = string.Empty;
-        }
         _step = step;
         RefreshDock();
         StateHasChanged();
@@ -3641,12 +3632,6 @@ else if (payOptions.Length == 1)
         RefreshDock();
     }
 
-    private void OnReasonInput(ChangeEventArgs e)
-    {
-        _cancelReason = e.Value?.ToString() ?? string.Empty;
-        RefreshDock();
-    }
-
     // The dock's «Записатися» key books with the timing chosen in the body (owner review 2026-09-30).
     private async Task ConfirmBookingAsync()
     {
@@ -4077,11 +4062,11 @@ else if (payOptions.Length == 1)
 
     private async Task ConfirmCancel()
     {
-        if (_myBookingId is null || string.IsNullOrWhiteSpace(_cancelReason)) return;
+        if (_myBookingId is null) return;
         _step = Step.None;
         _busy = true;
         RefreshDock(); StateHasChanged();
-        var outcome = await Client.CancelAsync(SlotId, _myBookingId.Value, _cancelReason.Trim(), CancellationToken.None);
+        var outcome = await Client.CancelAsync(SlotId, _myBookingId.Value, StudentCancelReasonCode, CancellationToken.None);
         _busy = false;
         _notice = outcome switch
         {
