@@ -36,7 +36,7 @@
 
     <h3 class="efv-label">@Localizer["EventFollower.Leads"]</h3>
     <div class="efv-row">
-        <span class="efv-face" aria-hidden="true">@Initials</span>
+        <span class="efv-face" aria-hidden="true">@if (!string.IsNullOrEmpty(TeacherAvatarRef)) {<img class="efv-photo" src="@($"/media/{TeacherAvatarRef}")" alt="" loading="lazy" decoding="async" />} else {@Initials}</span>
         <span class="efv-row-tx">@TeacherName</span>
         @if (!string.IsNullOrEmpty(TeacherProfileSlug))
         {
@@ -80,6 +80,7 @@
     [Parameter] public string? AddressLine { get; set; }
     [Parameter] public string? RouteHref { get; set; }
     [Parameter, EditorRequired] public string TeacherName { get; set; } = string.Empty;
+    [Parameter] public string? TeacherAvatarRef { get; set; }
     [Parameter] public string? TeacherProfileSlug { get; set; }
 
     // Only whether there is room — a follower is never told how many are booked.
