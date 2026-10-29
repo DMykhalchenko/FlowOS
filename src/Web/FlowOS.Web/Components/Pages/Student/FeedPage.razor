@@ -183,6 +183,12 @@
             <NeedsActionBlock Rows="NeedsActionRows" OnOpen="OpenActionAsync" />
         }
 
+        @* Bug #9021 (board ActualHostUnpaidSheet) — the sheet of an unpaid booking: «Нагадати» and «Прийняти оплату». *@
+        @if (_unpaidBooking is { } unpaid && _actorId is { } unpaidActor)
+        {
+            <UnpaidBookingSheet Row="unpaid" Actor="unpaidActor" OnClose="CloseUnpaidBooking" OnAcceptPayment="AcceptUnpaidPayment" />
+        }
+
         @* #7431 S6d — «Підтвердити заняття»: the studio's answer to a teacher's request (board HostingRequest). The studio is the item's own tenant, the answer is the account's to give. *@
         @if (_hostingRequest is { } asked && asked.Item.TenantId is { } askedStudio)
         {
@@ -1442,7 +1448,7 @@
             }
             else if (_selectedSlot is { } slot)
             {
-                <EventDetail SlotId="slot" Intent="_selectedIntent" OnClose="ClearSelection" OnBookingChanged="ReloadActiveAsync" />
+                <EventDetail SlotId="slot" Intent="_selectedIntent" IntentBookingId="_selectedIntentBooking" OnClose="ClearSelection" OnBookingChanged="ReloadActiveAsync" />
             }
             else if (_selectedNewStudent is { } ns)
             {
@@ -2935,6 +2941,8 @@
         // «Додайте адресу заняття» (INV-SCH-020, #8950; board ActionClassPlace) opens its own sheet, not the class: the one thing asked is the address.
         if (row is { SlotId: not null, Item.Type: FlowOS.Modules.Notifications.Domain.ActionItems.ActionItemType.ClassPlace })
             _selectedClassPlace = row;
+        else if (row is { SlotId: not null, Item: { Type: FlowOS.Modules.Notifications.Domain.ActionItems.ActionItemType.PaymentAwaiting, TenantId: not null } })
+            _unpaidBooking = row;
         else if (row.SlotId is { } slotId)
             OpenClassFromDetail(slotId);
         else if (row is { RequestId: not null, Item.TenantId: not null })
@@ -3791,10 +3799,27 @@
         ClearSelection();
         _selectedSlot = slotId;
         _selectedIntent = intent;
+        _selectedIntentBooking = null;
     }
 
     // #8762 — the step a swipe key asked the class sheet to open into; cleared with the selection.
     private EventDetailIntent _selectedIntent;
+    private Guid? _selectedIntentBooking;
+
+    // The host's row «Нагадати» (board ActualHostUnpaid): the sheet of the unpaid booking — «Нагадати» and «Прийняти оплату» (D52-R16). «Прийняти оплату» hands over to the class sheet at its pay step.
+    private FlowOS.Web.Notifications.ActionItems.ActionItemRow? _unpaidBooking;
+
+    private void CloseUnpaidBooking() => _unpaidBooking = null;
+
+    private void AcceptUnpaidPayment()
+    {
+        if (_unpaidBooking is not { SlotId: { } slotId } row)
+            return;
+
+        _unpaidBooking = null;
+        OpenClassFromDetail(slotId, EventDetailIntent.AcceptPayment);
+        _selectedIntentBooking = row.Item.SubjectId;
+    }
 
     // The client card and the contact are the STUDIO's CRM record: shown only while wearing that studio's
     // own facet. On the Teacher facet a row may be another studio's client, and a teacher who leads a class

@@ -100,6 +100,12 @@ public sealed class ActionItemsClientTests
             Task.FromResult<IReadOnlyDictionary<Guid, string>>(hallIds.Where(names.ContainsKey).ToDictionary(id => id, id => names[id]));
     }
 
+    private sealed class Starts(IReadOnlyDictionary<ScheduleSlotId, DateTimeOffset> starts) : IScheduleSlotStartLookup
+    {
+        public Task<IReadOnlyDictionary<ScheduleSlotId, DateTimeOffset>> GetStartsAsync(IReadOnlyCollection<ScheduleSlotId> ids, CancellationToken cancellationToken) =>
+            Task.FromResult<IReadOnlyDictionary<ScheduleSlotId, DateTimeOffset>>(ids.Where(starts.ContainsKey).ToDictionary(id => id, id => starts[id]));
+    }
+
     private sealed class FixedTime(DateTimeOffset now) : TimeProvider
     {
         public override DateTimeOffset GetUtcNow() => now;
@@ -114,7 +120,8 @@ public sealed class ActionItemsClientTests
         IReadOnlyList<ActionItem> items, IReadOnlyList<TenantId> spaces,
         IReadOnlyDictionary<ScheduleSlotId, string>? titles = null, IReadOnlyDictionary<ActOccurrenceId, Guid>? occurrences = null,
         Bookings? bookings = null, IReadOnlyDictionary<PaymentId, string>? paymentSubjects = null,
-        IReadOnlyDictionary<HallRentalRequestId, Guid>? requestHalls = null, IReadOnlyDictionary<Guid, string>? hallNames = null)
+        IReadOnlyDictionary<HallRentalRequestId, Guid>? requestHalls = null, IReadOnlyDictionary<Guid, string>? hallNames = null,
+        IReadOnlyDictionary<ScheduleSlotId, DateTimeOffset>? starts = null)
     {
         var clients = Substitute.For<IClientRepository>();
         clients.GetByLinkedActorAcrossTenantsAsync(Arg.Any<PlatformActorId>(), Arg.Any<CancellationToken>()).Returns(Task.FromResult<IReadOnlyList<Client>>([]));
@@ -135,6 +142,10 @@ public sealed class ActionItemsClientTests
             .AddScoped(_ => clients)
             .AddScoped(_ => authority)
             .AddScoped<IScheduleSlotTitleLookup>(_ => titleLookup)
+            .AddScoped<IScheduleSlotStartLookup>(_ => new Starts(starts ?? new Dictionary<ScheduleSlotId, DateTimeOffset>()))
+            .AddScoped(_ => Substitute.For<FlowOS.Modules.Payments.Application.Queries.IOrderRepository>())
+            .AddScoped(_ => Substitute.For<FlowOS.Modules.Payments.Application.Queries.IPaymentRepository>())
+            .AddScoped<FlowOS.Modules.CRM.Application.Queries.GetClientQueryHandler>()
             .AddScoped<IActOccurrenceSlotLookup>(_ => occurrenceLookup)
             .AddScoped<IBookingSlotLookup>(_ => bookings ?? new Bookings(new Dictionary<BookingId, Guid>()))
             .AddScoped<IPaymentOrderSubjectLookup>(_ => new PaymentSubjects(paymentSubjects ?? new Dictionary<PaymentId, string>()))
@@ -144,6 +155,38 @@ public sealed class ActionItemsClientTests
 
         return (new ActionItemsClient(provider.GetRequiredService<IServiceScopeFactory>(), new FixedTime(Now)), titleLookup, occurrenceLookup);
     }
+
+    // Bug #9021 (D52-R16) — the row of an unpaid booking begins with the time of the CLASS, not the pay-by deadline: the item the client hands over carries the class's start.
+    [Fact]
+    public async Task AnUnpaidBooking_CarriesTheStartOfItsClass_NotOnlyTheDeadline()
+    {
+        var booking = Guid.NewGuid();
+        var slot = Guid.NewGuid();
+        var classStart = Now.AddHours(5);
+        var item = ActionItem.Create(
+            new TenantId(Guid.NewGuid()), ActionItemRecipient.From(RecipientRef.ForActor(Actor)), ActionItemType.PaymentAwaiting, ActionItemSubjectKind.Booking, booking,
+            visibleFromUtc: Now.AddHours(-1), now: Now.AddHours(-2), deadlineUtc: Now.AddHours(4), classStartsAtUtc: null);
+        var (client, _, _) = Arrange(
+            [item], [], new Dictionary<ScheduleSlotId, string> { [new ScheduleSlotId(slot)] = "Хатха" },
+            bookings: new Bookings(new Dictionary<BookingId, Guid> { [new BookingId(booking)] = slot }),
+            starts: new Dictionary<ScheduleSlotId, DateTimeOffset> { [new ScheduleSlotId(slot)] = classStart });
+
+        var row = Assert.Single(await client.GetOpenAsync(Actor, CancellationToken.None));
+
+        Assert.Equal(classStart, row.Item.ClassStartsAtUtc);
+        Assert.Equal(Now.AddHours(4), row.Item.DeadlineUtc);
+        Assert.Equal("Хатха", row.Title);
+    }
+
+    [Theory]
+    [InlineData("Ірина", "Шевчук", "Ірина Ш.")]
+    [InlineData("Ірина", "", "Ірина")]
+    [InlineData(" Ірина ", " шевчук", "Ірина Ш.")]
+    public void ShortName_IsTheNameAndTheInitialOfTheSurname(string first, string last, string expected) =>
+        Assert.Equal(expected, ActionItemsClient.ShortName(first, last));
+
+    [Fact]
+    public void ShortName_WithoutAName_IsNull() => Assert.Null(ActionItemsClient.ShortName(" ", "Шевчук"));
 
     [Fact]
     public async Task ASlotItem_CarriesTheClassNameAndItsSlot()

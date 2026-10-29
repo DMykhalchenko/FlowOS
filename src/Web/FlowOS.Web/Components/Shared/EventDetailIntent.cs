@@ -12,4 +12,6 @@ public enum EventDetailIntent
     Conduct,
     Publish,
     CancelClass,
+    // «Прийняти оплату» of an unpaid booking (the host's row «Нагадати», board ActualHostUnpaidSheet): the sheet opens at the pay step of the booking named by IntentBookingId.
+    AcceptPayment,
 }

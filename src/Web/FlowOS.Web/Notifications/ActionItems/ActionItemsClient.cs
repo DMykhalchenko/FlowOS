@@ -5,11 +5,13 @@ using FlowOS.BuildingBlocks.Domain.Tenancy;
 using FlowOS.Modules.Attendance.Application.Queries;
 using FlowOS.Modules.Attendance.Domain.ValueObjects;
 using FlowOS.Modules.Booking.Application.Queries;
+using FlowOS.Modules.CRM.Application.Queries;
 using FlowOS.Modules.Leasing.Application.Queries;
 using FlowOS.Modules.Leasing.Domain.Rentals;
 using FlowOS.Modules.Notifications.Application.Queries;
 using FlowOS.Modules.Notifications.Domain.ActionItems;
 using FlowOS.Modules.Payments.Application.Queries;
+using FlowOS.Modules.Payments.Domain.Aggregates;
 using FlowOS.Modules.Payments.Domain.ValueObjects;
 using FlowOS.Modules.Scheduling.Application.Queries;
 using FlowOS.Modules.Scheduling.Domain.ValueObjects;
@@ -22,7 +24,8 @@ namespace FlowOS.Web.Notifications.ActionItems;
 // subject's state (INV of #7349), so the name is read here, at display time.
 // `Pill` — what the row's tinted pill says when it is not the item type's short verb: the student's own unpaid booking says the sum («350 ₴», board ActualStudent), a #8215 projection.
 // `RequestId` — the hosting request a «Підтвердити заняття» row is about (D21-K1, #7431 S6d): that row opens the studio's sheet, not a class.
-public sealed record ActionItemRow(ActionItemDto Item, string? Title, Guid? SlotId, string? Pill = null, Guid? RequestId = null);
+// PayerName — «Ірина Ш.» and OwedKopecks — what is still owed, only on an unpaid booking (PaymentAwaiting): the host's row names WHO has not paid, its sheet says how much (bug #9021).
+public sealed record ActionItemRow(ActionItemDto Item, string? Title, Guid? SlotId, string? Pill = null, Guid? RequestId = null, string? PayerName = null, long? OwedKopecks = null);
 
 // «Потребує дії» (D14-H1, #7311): the open items the person can act on now. The list is the screen's single source —
 // the badge of «Вхідні» counts through the same handler, so the number and the list cannot disagree (D24-Q14).
@@ -72,8 +75,15 @@ public sealed class ActionItemsClient : IActionItemsClient
             .ConfigureAwait(false);
         var hallNameOf = await ResolveHallNamesAsync(sp, items, cancellationToken).ConfigureAwait(false);
         var requestTitleOf = await ResolveRequestTitlesAsync(sp, items, cancellationToken).ConfigureAwait(false);
+        var unpaid = items.Where(i => i is { Type: ActionItemType.PaymentAwaiting, SubjectKind: ActionItemSubjectKind.Booking }).ToList();
+        var starts = unpaid.Count == 0
+            ? new Dictionary<ScheduleSlotId, DateTimeOffset>()
+            : (await sp.GetRequiredService<IScheduleSlotStartLookup>()
+                .GetStartsAsync([.. unpaid.Where(i => slotOf.ContainsKey(i.Id)).Select(i => new ScheduleSlotId(slotOf[i.Id])).Distinct()], cancellationToken)
+                .ConfigureAwait(false)).ToDictionary(p => p.Key, p => p.Value);
+        var payerOf = await ResolvePayersAsync(sp, unpaid, cancellationToken).ConfigureAwait(false);
 
-        return [.. items.Select(item => RowOf(item, slotOf, titles, hallNameOf, requestTitleOf))];
+        return [.. items.Select(item => RowOf(item, slotOf, titles, hallNameOf, requestTitleOf, starts, payerOf))];
     }
 
     // The class (slot id) each item is about, for the subjects that lead to one — ONE batched read per module:
@@ -172,12 +182,69 @@ public sealed class ActionItemsClient : IActionItemsClient
         return result;
     }
 
+    private sealed record Payer(string? Name, long? OwedKopecks);
+
+    // The payer of each unpaid booking, as the studio's own client card names them, and what is still owed on its order: the order of the booking says who owes (a CRM client; a
+    // payer that is only an account has no card here and is left unnamed, never guessed). Sequential — the scope shares one DbContext.
+    private static async Task<Dictionary<Guid, Payer>> ResolvePayersAsync(
+        IServiceProvider sp, IReadOnlyList<ActionItemDto> unpaid, CancellationToken cancellationToken)
+    {
+        var result = new Dictionary<Guid, Payer>();
+        if (unpaid.Count == 0)
+            return result;
+
+        var orders = sp.GetRequiredService<IOrderRepository>();
+        var payments = sp.GetRequiredService<IPaymentRepository>();
+        var clients = sp.GetRequiredService<GetClientQueryHandler>();
+        var clientRepository = sp.GetRequiredService<IClientRepository>();
+        foreach (var item in unpaid.Where(i => i.TenantId is not null))
+        {
+            var tenant = new TenantId(item.TenantId!.Value);
+            var order = await orders.FindBySubjectRefAsync(tenant, BookingPaymentOrderId.For(item.SubjectId), cancellationToken).ConfigureAwait(false);
+            if (order is null)
+                continue;
+
+            var settlements = await payments.GetByOrderAsync(order.Id, tenant, cancellationToken).ConfigureAwait(false);
+            var owed = order.OutstandingKopecks(settlements.Select(SettlementLine.From));
+
+            // A booking made by the student themselves is paid by their ACCOUNT; the studio's card of that person is the client linked to it in this space.
+            string? name = null;
+            if (order.ClientId.AsCrmClientId is { } crmId)
+            {
+                var client = await clients.HandleAsync(new GetClientQuery(tenant, new FlowOS.Modules.CRM.Domain.ValueObjects.ClientId(crmId)), cancellationToken).ConfigureAwait(false);
+                if (client is { IsErased: false })
+                    name = ShortName(client.FirstName, client.LastName);
+            }
+            else if (order.ClientId.AsPlatformActorId is { } payerActor)
+            {
+                var linked = await clientRepository.GetByLinkedActorAcrossTenantsAsync(payerActor, cancellationToken).ConfigureAwait(false);
+                if (linked.FirstOrDefault(c => c.TenantId == tenant && !c.IsErased) is { } card)
+                    name = ShortName(card.FirstName, card.LastName);
+            }
+
+            result[item.Id] = new Payer(name, owed > 0 ? owed : null);
+        }
+
+        return result;
+    }
+
+    // «Ірина Ш.»: the name and the first letter of the surname.
+    internal static string? ShortName(string? first, string? last)
+    {
+        var f = first?.Trim();
+        var l = last?.Trim();
+        return string.IsNullOrEmpty(f) ? null : string.IsNullOrEmpty(l) ? f : $"{f} {char.ToUpperInvariant(l[0])}.";
+    }
+
     private static ActionItemRow RowOf(
         ActionItemDto item, Dictionary<Guid, Guid> slotOf, IReadOnlyDictionary<ScheduleSlotId, string> titles, Dictionary<Guid, string> hallNameOf,
-        Dictionary<Guid, string> requestTitleOf) =>
+        Dictionary<Guid, string> requestTitleOf, IReadOnlyDictionary<ScheduleSlotId, DateTimeOffset> starts, Dictionary<Guid, Payer> payerOf) =>
         item.SubjectKind == ActionItemSubjectKind.SlotHostingRequest
             ? new ActionItemRow(item, requestTitleOf.GetValueOrDefault(item.Id), null, RequestId: item.SubjectId)
             : slotOf.TryGetValue(item.Id, out var slotId) && titles.TryGetValue(new ScheduleSlotId(slotId), out var title)
-                ? new ActionItemRow(item, title, slotId)
+                ? new ActionItemRow(
+                    // The time at the start of an unpaid booking's row is the time of the CLASS; the deadline is in the caption.
+                    item.Type == ActionItemType.PaymentAwaiting && starts.TryGetValue(new ScheduleSlotId(slotId), out var start) ? item with { ClassStartsAtUtc = start } : item,
+                    title, slotId, PayerName: payerOf.GetValueOrDefault(item.Id)?.Name, OwedKopecks: payerOf.GetValueOrDefault(item.Id)?.OwedKopecks)
                 : new ActionItemRow(item, hallNameOf.GetValueOrDefault(item.Id), null);
 }

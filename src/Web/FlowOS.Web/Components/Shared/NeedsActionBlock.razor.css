@@ -95,6 +95,35 @@
     color: var(--sumi);
 }
 
+/* Board ActualHostUnpaid: the time and the name on the first line, the caption of two lines at most under it. */
+.na-what--caption {
+    flex-direction: column;
+    align-items: stretch;
+    gap: 2px;
+}
+
+.na-line {
+    display: flex;
+    align-items: baseline;
+    gap: 8px;
+    min-width: 0;
+}
+
+.na-caption {
+    display: -webkit-box;
+    -webkit-line-clamp: 2;
+    -webkit-box-orient: vertical;
+    overflow: hidden;
+    font-size: 13px;
+    line-height: 1.25;
+    color: var(--sumi-2);
+}
+
+.na-glyph {
+    font-size: 13px;
+    font-weight: 700;
+}
+
 .na-name {
     min-width: 0;
     overflow: hidden;

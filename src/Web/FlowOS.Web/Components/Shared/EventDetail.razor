@@ -1291,6 +1291,9 @@
     // #8762 (D15-W5) — the step to open into when a swipe key opened the sheet. Read once, after the class has loaded for the slot.
     [Parameter] public EventDetailIntent Intent { get; set; }
 
+    // The booking an intent is about (AcceptPayment).
+    [Parameter] public Guid? IntentBookingId { get; set; }
+
     [CascadingParameter]
     private Task<AuthenticationState>? AuthenticationStateTask { get; set; }
 
@@ -1774,6 +1777,10 @@ else if (payOptions.Length == 1)
                 return;
             case EventDetailIntent.CancelClass:
                 await OpenCancelClass();
+                return;
+            case EventDetailIntent.AcceptPayment:
+                if (_canEdit && IntentBookingId is { } bookingId)
+                    await OpenBookingPaymentAsync(bookingId);
                 return;
         }
 
@@ -3263,6 +3270,18 @@ else if (payOptions.Length == 1)
         _payFromRoster = true;
         _step = Step.AddByPhone;
         await BeginPaymentAsync(FlowOS.Web.Attendance.ClassPaymentSubject.WalkIn(row.PartId));
+    }
+
+    // The pay step of ONE booking of this class, reached from the host's row «Потребує дії» (not from the roster): the same phase 3 as the roster's «Оплата», with the booking as its subject.
+    private async Task OpenBookingPaymentAsync(Guid bookingId)
+    {
+        ResetPhoneAdd();
+        _phoneAddReturnStep = Step.None;
+        _phoneAddPhase = PhoneAddPhase.Added;
+        _phoneAddAddedName = string.Empty;
+        _payFromRoster = true;
+        _step = Step.AddByPhone;
+        await BeginPaymentAsync(FlowOS.Web.Attendance.ClassPaymentSubject.Booking(bookingId));
     }
 
     private long? PayAmountKopecks => FlowOS.Web.Payments.AdminMoneyDisplay.TryParsePositiveKopecks(_payAmountText);
