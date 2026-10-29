@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: Apache-2.0
 using Bunit;
 using FlowOS.BuildingBlocks.Domain.Tenancy;
+using FlowOS.Modules.Leasing.Application.Queries;
 using FlowOS.Web.Components.Shared;
 using FlowOS.Web.Leasing;
 using Microsoft.Extensions.DependencyInjection;
@@ -220,5 +221,67 @@ public sealed class SpaceHallsViewTests : FlowOSTestContext
 
         cut.WaitForAssertion(() => Assert.Contains("Could not confirm", cut.Find(".sh-req-error").TextContent));
         Assert.DoesNotContain("boom", cut.Markup);
+    }
+
+    // #9047 (board DeskHalls) — the side column: the requests and the row «Правила оренди» beside the halls (from 1024 px), after the legend on the phone.
+    private static RentalTermsDto Rules(string confirmation = "Manual", int minimumMinutes = 60) => new(
+        null, true, 30_000, 40_000, new TimeOnly(18, 0), 22 * 60, false, confirmation, 24, [], [], true, minimumMinutes);
+
+    private IRenderedComponent<SpaceHallsView> RenderWithRules(RentalTermsDto? rules, FakeSpaceHallsClient? client = null)
+    {
+        Services.AddSingleton<IRentalTermsClient>(new PremisesWizardHostTests.FakeRentalTermsClient { StudioRow = rules });
+        return RenderView(client ?? new FakeSpaceHallsClient(TwoHalls(), [Request("Maria B.", 18)]));
+    }
+
+    [Fact]
+    public void TheHalls_AndTheSideColumn_StandInTwoColumns_TheRequestsAndRulesOnlyInTheSide()
+    {
+        var cut = RenderWithRules(Rules());
+
+        cut.WaitForAssertion(() => Assert.Single(cut.FindAll(".sh-side .sh-req")));
+        Assert.Equal(2, cut.FindAll(".sh-main .sh-hall").Count);
+        Assert.Single(cut.FindAll(".sh-main .sh-legend"));
+        Assert.Empty(cut.FindAll(".sh-main .sh-reqs"));
+        Assert.Single(cut.FindAll(".sh-side .sh-rules"));
+    }
+
+    [Fact]
+    public void TheRulesRow_NamesTheRules_AndSaysHowARequestIsConfirmedAndTheShortestRental()
+    {
+        var cut = RenderWithRules(Rules());
+
+        cut.WaitForAssertion(() => Assert.Single(cut.FindAll(".sh-rules")));
+        Assert.Equal("Rental rules", cut.Find(".sh-rules-lbl").TextContent.Trim());
+        Assert.Equal("manual · from 1 h", cut.Find(".sh-rules-val").TextContent.Trim());
+    }
+
+    [Fact]
+    public void TheRulesRow_StaysWhenNoRequestWaits()
+    {
+        var cut = RenderWithRules(Rules("Auto", 30), new FakeSpaceHallsClient(TwoHalls()));
+
+        cut.WaitForAssertion(() => Assert.Single(cut.FindAll(".sh-rules")));
+        Assert.Empty(cut.FindAll(".sh-reqs"));
+        Assert.Equal("automatic · from 30 min", cut.Find(".sh-rules-val").TextContent.Trim());
+    }
+
+    [Fact]
+    public void WithNoRulesRowOfTheStudio_ThereIsNoRulesRow()
+    {
+        var cut = RenderWithRules(null);
+
+        cut.WaitForAssertion(() => Assert.Equal(2, cut.FindAll(".sh-hall").Count));
+        Assert.Empty(cut.FindAll(".sh-rules"));
+    }
+
+    [Fact]
+    public void TappingTheRulesRow_OpensTheSheetOfTheRules()
+    {
+        var cut = RenderWithRules(Rules());
+        cut.WaitForAssertion(() => Assert.Single(cut.FindAll(".sh-rules")));
+
+        cut.Find(".sh-rules").Click();
+
+        Assert.NotEmpty(cut.FindComponents<FlowOS.Web.Components.Pages.Practitioner.HallRulesSheet>());
     }
 }

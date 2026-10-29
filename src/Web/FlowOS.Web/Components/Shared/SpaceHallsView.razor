@@ -2,17 +2,22 @@
 @using System.Globalization
 @using FlowOS.BuildingBlocks.Application.Errors
 @using FlowOS.BuildingBlocks.Domain.Tenancy
+@using FlowOS.Modules.Leasing.Application.Queries
+@using FlowOS.Web.Components.Pages.Practitioner
 @using FlowOS.Web.Leasing
 @using FlowOS.Web.Localization
 @inject ISpaceHallsClient Halls
+@inject IRentalTermsClient RentalTerms
 @inject IStringLocalizer<SharedResource> Localizer
+@inject IStringLocalizer<AdminResource> AdminLocalizer
 @inject ILogger<SpaceHallsView> Logger
 
 @* #7360 slice 2 — «Зали» inside the space's «Розклад» (D16-R2, board docs/ui/redesign/canvas/Halls.html, spec docs/ui/pages/admin/schedule/spec.md).
    Under each weekday how many hours are free over ALL halls (Q3); per hall a strip 07–22 — free tint, rented take, own schedule ink3, an hour not offered an
    empty cell (Q6); the hour and evening price on the right, or «Не здається» for a hall that is not for rent (Q7). No labels on the strip: details are the
    next slice («День зала», Q5). Slice 3 adds the block «Запити на оренду» (D16-R3): the requests that still wait for the studio, each with «Підтвердити» through the
-   hall-rental command. Under automatic confirmation there is none, so the block is simply absent. *@
+   hall-rental command. Under automatic confirmation there is none, so the block is simply absent. #9047 (board DeskHalls): from 1024 px the requests and the row «Правила оренди»
+   (the sheet of /practitioner/venues, one row for every hall) stand in a 340 px column to the right of the halls; on the phone (board Halls) they follow the legend. *@
 <section class="sh" aria-label="@Localizer["Halls.Mode.Halls"]">
     @if (_state == ViewState.Loading)
     {
@@ -28,6 +33,8 @@
     }
     else if (_overview is { } overview)
     {
+        <div class="sh-layout">
+        <div class="sh-main">
         <div class="sh-days" role="group" aria-label="@Localizer["Halls.Days"]">
             @foreach (var date in overview.Dates)
             {
@@ -67,32 +74,52 @@
             </div>
         }
 
-        @if (_requests.Count > 0)
-        {
-            <section class="sh-reqs" aria-label="@Localizer["Halls.Requests"]">
-                <h3 class="sh-reqs-title">@Localizer["Halls.Requests"] <span class="sh-reqs-count">@_requests.Count</span></h3>
-                @foreach (var request in _requests)
-                {
-                    <div class="sh-req">
-                        <div class="sh-req-main">
-                            <span class="sh-req-when">@request.StartLocal.ToString("ddd HH:mm", CultureInfo.CurrentCulture)–@request.EndLocal.ToString("HH:mm", CultureInfo.CurrentCulture)</span>
-                            <span class="sh-req-who">@(request.RequesterName ?? Localizer["Halls.RequesterUnknown"].Value) · @request.HallName</span>
-                        </div>
-                        <button type="button" class="sh-req-confirm" disabled="@(_confirming is not null)" @onclick="() => ConfirmAsync(request)">@Localizer["Halls.Confirm"]</button>
-                    </div>
-                    @if (_refused.TryGetValue(request.RequestId, out var refusal))
-                    {
-                        <p class="sh-req-error" role="alert">@refusal</p>
-                    }
-                }
-            </section>
-        }
-
         <div class="sh-legend" aria-hidden="true">
             <span class="sh-key"><i class="sh-cell sh-cell--free"></i>@Localizer["Halls.Free"]</span>
             <span class="sh-key"><i class="sh-cell sh-cell--rented"></i>@Localizer["Halls.Rented"]</span>
             <span class="sh-key"><i class="sh-cell sh-cell--own"></i>@Localizer["Halls.Own"]</span>
         </div>
+        </div>
+
+        <div class="sh-side">
+            @if (_requests.Count > 0)
+            {
+                <section class="sh-reqs" aria-label="@Localizer["Halls.Requests"]">
+                    <h3 class="sh-reqs-title">@Localizer["Halls.Requests"] <span class="sh-reqs-count">@_requests.Count</span></h3>
+                    @foreach (var request in _requests)
+                    {
+                        <div class="sh-req">
+                            <div class="sh-req-main">
+                                <span class="sh-req-when">@request.StartLocal.ToString("ddd HH:mm", CultureInfo.CurrentCulture)–@request.EndLocal.ToString("HH:mm", CultureInfo.CurrentCulture)</span>
+                                <span class="sh-req-who">@(request.RequesterName ?? Localizer["Halls.RequesterUnknown"].Value) · @request.HallName</span>
+                            </div>
+                            <button type="button" class="sh-req-confirm" disabled="@(_confirming is not null)" @onclick="() => ConfirmAsync(request)">@Localizer["Halls.Confirm"]</button>
+                        </div>
+                        @if (_refused.TryGetValue(request.RequestId, out var refusal))
+                        {
+                            <p class="sh-req-error" role="alert">@refusal</p>
+                        }
+                    }
+                </section>
+            }
+
+            @if (_rules is { } rules)
+            {
+                <button type="button" class="sh-rules" name="open-rules" @onclick="() => _rulesOpen = true">
+                    <span class="sh-rules-txt">
+                        <span class="sh-rules-lbl">@AdminLocalizer["Venues.Rules.Row"]</span>
+                        <span class="sh-rules-val">@HallRulesFormat.Summary(AdminLocalizer, rules.Confirmation, rules.MinimumMinutes)</span>
+                    </span>
+                    <FlowIcon Name="chevron-right" Size="16" />
+                </button>
+            }
+        </div>
+        </div>
+
+        @if (_rulesOpen && _rules is { } openRules)
+        {
+            <HallRulesSheet TenantGuid="Tenant.Value" Row="openRules" OnSaved="OnRulesSaved" OnClose="CloseRules" />
+        }
     }
 </section>
 
@@ -105,6 +132,8 @@
     private ViewState _state = ViewState.Loading;
     private SpaceHallsOverview? _overview;
     private IReadOnlyList<HallRequestRow> _requests = [];
+    private RentalTermsDto? _rules;
+    private bool _rulesOpen;
     private Guid? _confirming;
     private readonly Dictionary<Guid, string> _refused = [];
     private DateOnly _selected;
@@ -129,11 +158,14 @@
         {
             var overview = await Halls.GetAsync(tenant, CancellationToken.None);
             var requests = await Halls.PendingRequestsAsync(tenant, CancellationToken.None);
+            var rules = await ReadRulesAsync(tenant);
             if (generation != _generation)
                 return;
 
             _overview = overview;
             _requests = requests;
+            _rules = rules;
+            _rulesOpen = false;
             _refused.Clear();
             _loadedFor = tenant;
             _selected = overview.Dates.Count > 0 ? overview.Dates[0] : default;
@@ -148,6 +180,24 @@
             _state = ViewState.Error;
         }
     }
+
+    // A failed read leaves the row off the page rather than failing the halls: the rules are a row beside them, not what the view is for.
+    private async Task<RentalTermsDto?> ReadRulesAsync(TenantId tenant)
+    {
+        try
+        {
+            return await RentalTerms.GetAsync(tenant, null, CancellationToken.None);
+        }
+        catch (Exception ex)
+        {
+            Logger.LogWarning(ex, "Loading the rental rules of {Tenant} failed", tenant);
+            return null;
+        }
+    }
+
+    private void OnRulesSaved(RentalTermsDto saved) => _rules = saved;
+
+    private void CloseRules() => _rulesOpen = false;
 
     private void Select(DateOnly date) => _selected = date;
 
