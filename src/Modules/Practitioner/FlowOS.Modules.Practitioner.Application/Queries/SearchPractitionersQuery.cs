@@ -1,5 +1,6 @@
 // SPDX-License-Identifier: Apache-2.0
 using FlowOS.BuildingBlocks.Domain.Contact;
+using FlowOS.Modules.Practitioner.Domain.Aggregates;
 using FlowOS.Modules.Practitioner.Domain.ValueObjects;
 
 namespace FlowOS.Modules.Practitioner.Application.Queries;
@@ -30,7 +31,10 @@ public sealed record PractitionerSearchResultReadModel(
     // #7572 — the same two self-declared head facts PublicPractitionerProfileDto carries, so a catalog card
     // reads what the head of /p reads. Trailing and defaulted: the positional test fakes stay valid.
     string? City = null,
-    int? PracticeSinceYear = null);
+    int? PracticeSinceYear = null,
+    // #9108 — the card cover's main photo: the same pick the /p hero makes (the default gallery photo when it is
+    // still in the gallery, else the first one). Null = no photo, the cover is the discipline aura (DEC-177).
+    string? MainPhotoRef = null);
 
 public sealed record DisciplineSearchItemDto(string Name, string Element);
 
@@ -62,7 +66,13 @@ public sealed class SearchPractitionersHandler
                     .ToList(),
                 p.ActorId.Value,
                 p.Location?.City,
-                p.PracticeSince?.Year))
+                p.PracticeSince?.Year,
+                MainPhotoOf(p)))
             .ToList();
     }
+
+    private static string? MainPhotoOf(PractitionerProfile profile)
+        => profile.DefaultGalleryItem is { } chosen && profile.Gallery.Any(g => g.Key == chosen.Key)
+            ? chosen.Key
+            : profile.Gallery.FirstOrDefault().Key;
 }

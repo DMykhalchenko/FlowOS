@@ -10,7 +10,7 @@
    what the page shows; the board is canvas/PractitionersPhone.html + canvas/Practitioners.html. The cover is the
    board's dark wash — no photo has a source here yet (spec.md → Catalog cards). *@
 <article class="cc @(IsSpace ? "cc--space" : "cc--person")" aria-labelledby="@NameId">
-    <a class="cc-cover" href="@Href" tabindex="-1" aria-hidden="true">
+    <a class="cc-cover @(HasPhoto ? "cc-cover--photo" : "cc-cover--aura")" href="@Href" tabindex="-1" aria-hidden="true" style="@CoverStyle">
         <span class="cc-head">
             @if (IsSpace)
             {
@@ -85,9 +85,45 @@
     [Parameter] public bool IsSpace { get; set; }
     [Parameter] public string Initials { get; set; } = string.Empty;
     [Parameter] public string? ImageSrc { get; set; }
+
+    // #9108 (DEC-177) — the cover is the main photo under the scrim; without one it is the aura of the subject's
+    // disciplines. AuraElements are the element names of those disciplines (any case); with none the aura takes a
+    // stable tint derived from the name — never a neutral default (component-canon §6 → accent shape).
+    [Parameter] public string? CoverSrc { get; set; }
+    [Parameter] public IReadOnlyList<string>? AuraElements { get; set; }
     [Parameter] public string Eyebrow { get; set; } = string.Empty;
     [Parameter] public string? Line { get; set; }
     [Parameter] public CatalogSubjectSchedule? Schedule { get; set; }
+
+    private static readonly string[] Elements = ["wood", "fire", "earth", "metal", "water"];
+
+    private bool HasPhoto => !string.IsNullOrWhiteSpace(CoverSrc);
+
+    private string CoverStyle
+    {
+        get
+        {
+            if (HasPhoto)
+                return $"--cc-photo: url('{CoverSrc!.Replace("'", "%27")}')";
+
+            var named = (AuraElements ?? [])
+                .Select(e => e.Trim().ToLowerInvariant())
+                .Where(e => Array.IndexOf(Elements, e) >= 0)
+                .Distinct()
+                .Take(2)
+                .ToList();
+            if (named.Count == 0)
+            {
+                var seed = Name.Aggregate(17, (h, c) => unchecked(h * 31 + c));
+                var first = Math.Abs(seed % Elements.Length);
+                named = [Elements[first], Elements[(first + 2) % Elements.Length]];
+            }
+
+            return named.Count == 1
+                ? $"--cc-a: var(--cover-{named[0]}); --cc-b: transparent"
+                : $"--cc-a: var(--cover-{named[0]}); --cc-b: var(--cover-{named[1]})";
+        }
+    }
 
     private string NameId => "cc-" + Href.Trim('/').Replace('/', '-');
 

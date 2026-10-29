@@ -853,6 +853,13 @@
     --cover-2: #6d5f49;
     --cover-3: #3b342a;
     --cover-4: #221e18;
+    /* #9108 — the discipline aura on the cover: the five element hues at their dark-theme values, fixed in both themes
+       like the rest of the cover family (the scrim above them is dark in both). */
+    --cover-wood: #8ba566;
+    --cover-fire: #ca6e54;
+    --cover-earth: #cf9f54;
+    --cover-metal: #b0aaa0;
+    --cover-water: #6a86a0;
     --cover-sign: #f4eee4;
     --cover-sign-ink: #2a2620;
     /* #8387 — the same dark-in-both-themes family under a full-screen hero photo (PublicHero): the bases the

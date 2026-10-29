@@ -1,3 +1,4 @@
+using FlowOS.BuildingBlocks.Domain.Media;
 using FlowOS.BuildingBlocks.Domain.Platform;
 using FlowOS.Modules.Practitioner.Application.Commands;
 using FlowOS.Modules.Practitioner.Application.Queries;
@@ -25,6 +26,32 @@ public sealed class SearchPractitionersHandlerTests
             .HandleAsync(new ActivatePractitionerProfileCommand(profileId), CancellationToken.None);
 
         return profileId;
+    }
+
+    // #9108 — the catalog card's cover photo is the one the /p hero shows: the default gallery photo while it is still in
+    // the gallery, else the first one, else none (the cover is then the discipline aura).
+    [Fact]
+    public async Task MainPhotoRef_IsTheDefaultGalleryPhoto_ElseTheFirst_ElseNull()
+    {
+        var repo = new FakePractitionerProfileRepository();
+        var none = await CreateActiveProfileAsync(repo, "None");
+        var first = await CreateActiveProfileAsync(repo, "First");
+        var chosen = await CreateActiveProfileAsync(repo, "Chosen");
+
+        var withFirst = (await repo.FindAsync(first, CancellationToken.None))!;
+        withFirst.AddGalleryItem(MediaRef.From("a.1"));
+        withFirst.AddGalleryItem(MediaRef.From("a.2"));
+        var withChosen = (await repo.FindAsync(chosen, CancellationToken.None))!;
+        withChosen.AddGalleryItem(MediaRef.From("b.1"));
+        withChosen.AddGalleryItem(MediaRef.From("b.2"));
+        withChosen.SetDefaultGalleryItem(MediaRef.From("b.2"));
+
+        var results = await new SearchPractitionersHandler(repo)
+            .HandleAsync(new SearchPractitionersQuery(null, null), CancellationToken.None);
+
+        Assert.Null(results.Single(r => r.DisplayName == "None").MainPhotoRef);
+        Assert.Equal("a.1", results.Single(r => r.DisplayName == "First").MainPhotoRef);
+        Assert.Equal("b.2", results.Single(r => r.DisplayName == "Chosen").MainPhotoRef);
     }
 
     // #6675 — the directory's name search: a case-insensitive substring of the display name, trimmed.
