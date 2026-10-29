@@ -6831,6 +6831,9 @@ The links work for 24 hours, each of them once. Nothing happens to your account 
   <data name="Detail.WalkInPay.Share" xml:space="preserve">
     <value>Share the link</value>
   </data>
+  <data name="Detail.CancelledEyebrow" xml:space="preserve">
+    <value>Cancelled</value>
+  </data>
   <data name="Detail.DraftEyebrow" xml:space="preserve">
     <value>Draft · only you see it</value>
   </data>
