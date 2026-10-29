@@ -75,12 +75,12 @@ internal sealed class DiscoveryFeedSource
         var taxonomy = scope.ServiceProvider.GetRequiredService<IDisciplineTaxonomyReader>();
 
         // #4952 — a venue-less slot has no tenant/studio to resolve.
-        var tenantInfo = new Dictionary<Guid, (string Name, string Slug, string? City)>();
+        var tenantInfo = new Dictionary<Guid, (string Name, string Slug, string? City, string? LogoRef)>();
         foreach (var tenantId in slots.Where(s => s.TenantId.HasValue).Select(s => s.TenantId!.Value).Distinct())
         {
             var tenant = await tenants.FindAsync(new TenantId(tenantId), cancellationToken).ConfigureAwait(false);
             if (tenant is not null)
-                tenantInfo[tenantId] = (tenant.Name, tenant.Slug, tenant.AddressLocality);
+                tenantInfo[tenantId] = (tenant.Name, tenant.Slug, tenant.AddressLocality, tenant.LogoRef);
         }
 
         // #2530 — where the class happens. Location was hardcoded null here, so every discovered class
@@ -133,9 +133,9 @@ internal sealed class DiscoveryFeedSource
         return slots
             .Select(s =>
             {
-                var (name, slug, city) = s.TenantId is { } dtid
-                    ? tenantInfo.GetValueOrDefault(dtid, (string.Empty, string.Empty, (string?)null))
-                    : (string.Empty, string.Empty, (string?)null);
+                var (name, slug, city, logoRef) = s.TenantId is { } dtid
+                    ? tenantInfo.GetValueOrDefault(dtid, (string.Empty, string.Empty, (string?)null, (string?)null))
+                    : (string.Empty, string.Empty, (string?)null, (string?)null);
                 var (instructorElement, avatarRef) = s.InstructorActorId is { } aid
                     ? teacherInfo.GetValueOrDefault(aid)
                     : default;
@@ -164,7 +164,8 @@ internal sealed class DiscoveryFeedSource
                     FeedSlotMapper.Place(s.HallId, hallNames, city, s.Format == nameof(FlowOS.BuildingBlocks.Domain.Online.ClassFormat.Online)),
                     isGuest,
                     InstructorActorId: s.InstructorActorId,
-                    IsIndividual: s.EventType == nameof(FlowOS.Modules.Scheduling.Domain.Entities.ScheduleEventType.Individual));
+                    IsIndividual: s.EventType == nameof(FlowOS.Modules.Scheduling.Domain.Entities.ScheduleEventType.Individual),
+                    StudioLogoRef: logoRef);
             })
             .ToList();
     }
@@ -203,7 +204,9 @@ public sealed record DiscoverySlotFeedItemDto(
     // #6962 — see IEventFeedItem.CalendarSource.
     CalendarEventSource CalendarSource = CalendarEventSource.Own,
     // 22m / DEC-377 — see IEventFeedItem.CalendarRole: stamped CalendarEventRole.Following for the calendar's «Стежу»; null everywhere else.
-    CalendarEventRole? Role = null) : IEventFeedItem
+    CalendarEventRole? Role = null,
+    // The studio's own mark (Tenant.LogoRef, an opaque media key): «Обране» draws it on the space's row. Not part of IEventFeedItem — the class row's face is the teacher's (#5699).
+    string? StudioLogoRef = null) : IEventFeedItem
 {
     Guid IFeedItem.Id => SlotId;
     DateTimeOffset IFeedItem.FeedTime => StartUtc;

@@ -133,6 +133,13 @@
     background: var(--paper-2);
     font: 700 12px/1 var(--sans);
     color: var(--sumi);
+    overflow: hidden;
+}
+
+.eov-photo {
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
 }
 
 .eov-face--leader {

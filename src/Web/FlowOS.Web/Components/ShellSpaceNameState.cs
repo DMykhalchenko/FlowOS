@@ -3,25 +3,25 @@ using FlowOS.BuildingBlocks.Domain.Tenancy;
 
 namespace FlowOS.Web.Components;
 
-// The name of the person's space for the «Меню» card (board Menu), read ONCE per circuit rather than on every opening of the sheet (owner 2026-10-22, answer 3). Scoped, so it lives as long as the
+// The name and the logo of the person's space — the «Меню» card (board Menu) and the plate above a space screen — read ONCE per circuit rather than on every opening of the sheet (owner 2026-10-22, answer 3). Scoped, so it lives as long as the
 // live connection; the client it reads through opens its own child scope per call (ADR-0014), so this class holds no DbContext. `Invalidate` is for the day a rename is saved from the UI —
 // no Web path renames a space today, so nothing calls it yet.
 public sealed class ShellSpaceNameState
 {
     private TenantId? _tenant;
-    private string? _name;
+    private SpaceMark? _mark;
 
-    public async Task<string?> GetAsync(TenantId tenantId, Func<TenantId, Task<string?>> read)
+    public async Task<SpaceMark?> GetAsync(TenantId tenantId, Func<TenantId, Task<SpaceMark?>> read)
     {
-        if (_tenant == tenantId && _name is not null)
-            return _name;
+        if (_tenant == tenantId && _mark is not null)
+            return _mark;
 
-        _name = await read(tenantId).ConfigureAwait(false);
+        _mark = await read(tenantId).ConfigureAwait(false);
         _tenant = tenantId;
-        return _name;
+        return _mark;
     }
 
-    public void Invalidate() => (_tenant, _name) = (null, null);
+    public void Invalidate() => (_tenant, _mark) = (null, null);
 
     // The monogram of the board: the first letters of the first two WORDS of the name — a word has a letter or a digit in it, so a separator standing alone («Демо-стенд · перевірка») is not the second word.
     public static string Monogram(string name)
@@ -35,3 +35,6 @@ public sealed class ShellSpaceNameState
         };
     }
 }
+
+// LogoRef is the opaque media key of Tenant.LogoRef, never a URL — the surface composes `/media/{ref}` itself.
+public sealed record SpaceMark(string Name, string? LogoRef);

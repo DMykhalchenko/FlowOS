@@ -3540,17 +3540,47 @@ Submitted: {SubmittedAt}</value>
   <data name="Menu.PlansTile" xml:space="preserve">
     <value>Plans</value>
   </data>
+  <data name="Menu.ShowAll" xml:space="preserve">
+    <value>Show all</value>
+  </data>
+  <data name="Menu.Collapse" xml:space="preserve">
+    <value>Collapse</value>
+  </data>
+  <data name="Menu.TeachersTile" xml:space="preserve">
+    <value>Teachers</value>
+  </data>
+  <data name="Menu.DisciplinesTile" xml:space="preserve">
+    <value>Disciplines</value>
+  </data>
+  <data name="Menu.ClassesTile" xml:space="preserve">
+    <value>Classes</value>
+  </data>
+  <data name="Menu.PagesTile" xml:space="preserve">
+    <value>Pages</value>
+  </data>
+  <data name="Menu.PremisesTile" xml:space="preserve">
+    <value>Premises</value>
+  </data>
+  <data name="Menu.ProfileTile" xml:space="preserve">
+    <value>Profile</value>
+  </data>
+  <data name="Menu.IntegrationsTile" xml:space="preserve">
+    <value>Integrations</value>
+  </data>
+  <data name="Menu.NotificationsTile" xml:space="preserve">
+    <value>Notifications</value>
+  </data>
+  <data name="Menu.GoogleCalendarTile" xml:space="preserve">
+    <value>Google Calendar</value>
+  </data>
+  <data name="Menu.PublicFeedTile" xml:space="preserve">
+    <value>Public feed</value>
+  </data>
   <data name="Menu.DirectionsTile" xml:space="preserve">
     <value>Directions</value>
   </data>
-  <data name="Menu.PageTile" xml:space="preserve">
-    <value>Page</value>
-  </data>
   <data name="Menu.Tariff" xml:space="preserve">
     <value>Plan</value>
-  </data>
-  <data name="Menu.SpaceSettings" xml:space="preserve">
-    <value>Settings</value>
   </data>
   <data name="Menu.SpacesTitle" xml:space="preserve">
     <value>Spaces</value>

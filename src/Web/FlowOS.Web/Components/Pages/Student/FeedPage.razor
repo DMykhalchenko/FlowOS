@@ -488,7 +488,7 @@
                             @foreach (var person in people)
                             {
                                 <div class="fd-item" role="listitem">
-                                    <FavoriteRow Name="@person.DisplayName" Meta="@FavoriteMeta(person.Disciplines, person.City)" Next="@FavoriteNext(person.Classes.Count > 0 ? person.Classes[0].StartUtc : null, person.Classes.Count > 0 ? person.Classes[0].Title : null)" OnOpen="@(() => OpenPractitioner(person))" />
+                                    <FavoriteRow Name="@person.DisplayName" MediaRef="@person.AvatarRef" Meta="@FavoriteMeta(person.Disciplines, person.City)" Next="@FavoriteNext(person.Classes.Count > 0 ? person.Classes[0].StartUtc : null, person.Classes.Count > 0 ? person.Classes[0].Title : null)" OnOpen="@(() => OpenPractitioner(person))" />
                                 </div>
                             }
                         }
@@ -498,7 +498,7 @@
                             @foreach (var space in spaces)
                             {
                                 <div class="fd-item" role="listitem">
-                                    <FavoriteRow Space="true" Name="@space.StudioName" Meta="@FavoriteMeta([], space.Place)" Next="@FavoriteNext(space.StartUtc, space.Title)" Href="@($"/s/{space.StudioSlug}")" />
+                                    <FavoriteRow Space="true" Name="@space.StudioName" MediaRef="@space.StudioLogoRef" Meta="@FavoriteMeta([], space.Place)" Next="@FavoriteNext(space.StartUtc, space.Title)" Href="@($"/s/{space.StudioSlug}")" />
                                 </div>
                             }
                         }

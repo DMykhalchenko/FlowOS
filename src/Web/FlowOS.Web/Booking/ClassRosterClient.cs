@@ -52,9 +52,11 @@ public sealed record ClassRosterRow(
     Guid BookingId, Guid ClientId, string Name, bool FirstTime, string Status, string? Note,
     BookingPaymentMark Payment, string? Source,
     // What this person paid, in kopecks — the leader's and the space's field alike («оплата кожного»); 0 unless Payment is Paid.
-    long PaidKopecks = 0);
+    long PaidKopecks = 0,
+    // The person's own face (FlowOSUser.AvatarRef, an opaque media key) when the client is linked to an account that has one.
+    string? FaceRef = null);
 
-public sealed record ClassRosterQueueRow(int Position, Guid ClientId, string Name);
+public sealed record ClassRosterQueueRow(int Position, Guid ClientId, string Name, string? FaceRef = null);
 
 public sealed record ClassRosterView(
     ClassRosterRole Role,
@@ -122,9 +124,12 @@ public sealed class ClassRosterClient : IClassRosterClient
             .Distinct()
             .Select(id => new CrmClientId(id))
             .ToList();
-        var names = (await sp.GetRequiredService<IClientRepository>()
+        var clients = (await sp.GetRequiredService<IClientRepository>()
                 .GetByIdsAsync(tenant, clientIds, cancellationToken).ConfigureAwait(false))
-            .ToDictionary(c => c.Id.Value, c => c.IsErased ? string.Empty : $"{c.FirstName} {c.LastName}".Trim());
+            .ToDictionary(c => c.Id.Value);
+        var names = clients.ToDictionary(c => c.Key, c => c.Value.IsErased ? string.Empty : $"{c.Value.FirstName} {c.Value.LastName}".Trim());
+        var faces = await sp.GetRequiredService<FlowOS.Web.Profile.IPersonAvatarClient>()
+            .GetManyAsync([.. clients.Values.Where(c => !c.IsErased && c.LinkedActorId is not null).Select(c => c.LinkedActorId!.Value).Distinct()], cancellationToken).ConfigureAwait(false);
 
         // «вперше» = no other non-cancelled booking of this client in this studio on a class that has ALREADY
         // started and started earlier than this one. A booking for next week is not a visit, so two future
@@ -168,6 +173,7 @@ public sealed class ClassRosterClient : IClassRosterClient
         }
 
         string NameOf(Guid clientId) => names.GetValueOrDefault(clientId, string.Empty);
+        string? FaceOf(Guid clientId) => clients.TryGetValue(clientId, out var c) && !c.IsErased && c.LinkedActorId is { } actor ? faces.GetValueOrDefault(actor.Value) : null;
 
         var rows = roster.Entries
             .Select(e => new ClassRosterRow(
@@ -179,12 +185,13 @@ public sealed class ClassRosterClient : IClassRosterClient
                 notes.GetValueOrDefault(e.BookingId.Value),
                 marks[e.BookingId.Value].Mark,
                 role.OwnsSpace() ? e.Source : null,
-                marks[e.BookingId.Value].Mark == BookingPaymentMark.Paid ? marks[e.BookingId.Value].Kopecks : 0))
+                marks[e.BookingId.Value].Mark == BookingPaymentMark.Paid ? marks[e.BookingId.Value].Kopecks : 0,
+                FaceOf(e.ClientId.Value)))
             .ToList();
 
         var queue = roster.Queue
             .OrderBy(q => q.Position)
-            .Select(q => new ClassRosterQueueRow(q.Position, q.ClientId, NameOf(q.ClientId)))
+            .Select(q => new ClassRosterQueueRow(q.Position, q.ClientId, NameOf(q.ClientId), FaceOf(q.ClientId)))
             .ToList();
 
         var paidKopecks = role.OwnsSpace()
