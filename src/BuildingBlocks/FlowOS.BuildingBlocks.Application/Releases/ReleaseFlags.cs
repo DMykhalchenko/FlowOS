@@ -197,5 +197,13 @@ public static class ReleaseFlags
         purpose: "The item «Додайте адресу заняття» for a class with no studio and no place (#8950, INV-SCH-020). Dark until its row and the place field are built "
             + "by the boards (layer 4) and verified on staging; then the flag goes.");
 
-    public static readonly IReadOnlyList<ReleaseFlag> All = [ReleaseNotifications, BookingEmbedWidget, SchedulingEventWizard, SchedulingEventWizardSelf, SchedulingClassPlaceItem, AttendanceStudioLessOccurrence, SpacesPremisesWizard, LeasingFindHall, FeedClassRow, NotificationsClassTermsChanged, CalendarPhoneBoards, CalendarFollowerDetail, ShellDesktopRail, ShellMenuBoard, CalendarMyRequests, ConversionOwnerRequest, BookingRouteByOwner];
+    /// <summary>«Хто прийшов» (DEC-211, #7351): the roster of a class as the sheet of D14 — a switch per student, the payment mark and «Прийняти», and the dock «Назад · Усі прийшли · Готово».
+    /// Dark until the sheet is verified on staging; then the old list of buttons goes with the flag.</summary>
+    public static readonly ReleaseFlag AttendanceWhoCameSheet = new(
+        name: "Release.Attendance.WhoCameSheet",
+        owner: "DMykhalchenko",
+        removalDeadline: new DateOnly(2027, 1, 31),
+        purpose: "The sheet «Хто прийшов» in place of the roster's Present/Absent buttons (#7351, DEC-211). Dark until it is verified on staging; then the old rows go with the flag.");
+
+    public static readonly IReadOnlyList<ReleaseFlag> All = [ReleaseNotifications, BookingEmbedWidget, SchedulingEventWizard, SchedulingEventWizardSelf, SchedulingClassPlaceItem, AttendanceStudioLessOccurrence, AttendanceWhoCameSheet, SpacesPremisesWizard, LeasingFindHall, FeedClassRow, NotificationsClassTermsChanged, CalendarPhoneBoards, CalendarFollowerDetail, ShellDesktopRail, ShellMenuBoard, CalendarMyRequests, ConversionOwnerRequest, BookingRouteByOwner];
 }

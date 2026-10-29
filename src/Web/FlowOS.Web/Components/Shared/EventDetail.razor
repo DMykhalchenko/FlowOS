@@ -1090,9 +1090,19 @@
                             </div>
                         </div>
                     }
+                    @if (WhoCameSheet)
+                    {
+                        <WhoCameList Rows="@WhoCameRows" Payments="@_rosterPayments" NameOf="RosterRowName" Busy="@_conductBusy"
+                                     Locked="@(_roster.State == FlowOS.Web.Attendance.RosterStateKind.Sealed)"
+                                     OnToggle="ToggleWhoCameAsync" OnAccept="AcceptWhoCameAsync" />
+                    }
                     <ul class="ev-roster">
                         @foreach (var row in _roster.Rows)
                         {
+                            if (WhoCameSheet && IsWhoCameRow(row))
+                            {
+                                continue;
+                            }
                             <li class="ev-roster-row">
                                 @* #3932 — a walk-in whose CRM record does not resolve keeps its row and its
                                    name-substitute, exactly as #3126's unresolvable booking does: the part is
@@ -2007,7 +2017,16 @@ else if (payOptions.Length == 1)
                 if (_room is not null && JoinLinkRevealed)
                     keys.Add(new DockKey(Localizer["Detail.OpenRoom"].Value, "open_in_new", EventCallback.Factory.Create(this, ActivateJoinLinkAsync), Enabled: !_busy));
 
-                if (_roster is not null && _roster.State != FlowOS.Web.Attendance.RosterStateKind.Sealed)
+                if (WhoCameSheet && _roster is not null && _roster.State != FlowOS.Web.Attendance.RosterStateKind.Sealed)
+                {
+                    // Board Attend: «Назад · Усі прийшли · Готово». «Готово» leaves the sheet; once no student waits for an answer the middle key is
+                    // the class's own «Завершити» (the seal), so the roster can still be closed from here.
+                    keys.Add(AnyStudentPending
+                        ? new DockKey(Localizer["Detail.WhoCame.AllCame"].Value, "check", EventCallback.Factory.Create(this, MarkEveryoneCameAsync), Enabled: !_conductBusy)
+                        : new DockKey(Localizer["Detail.FinishClass"].Value, "check", EventCallback.Factory.Create(this, SealFromConductAsync), Enabled: !_conductBusy));
+                    keys.Add(new DockKey(Localizer["Detail.WhoCame.Done"].Value, "check", EventCallback.Factory.Create(this, BackFromStep), DockKeyKind.Primary, Enabled: !_conductBusy));
+                }
+                else if (_roster is not null && _roster.State != FlowOS.Web.Attendance.RosterStateKind.Sealed)
                 {
                     keys.Add(new DockKey(Localizer["Detail.FinishClass"].Value, "check", EventCallback.Factory.Create(this, SealFromConductAsync),
                         DockKeyKind.Primary, Enabled: !_conductBusy));
@@ -3586,8 +3605,9 @@ else if (payOptions.Length == 1)
             ? await Client.GetOnlineRoomAsync(SlotId, roomViewer, CancellationToken.None)
             : null;
         // #6362 PR 4b — what each walk-in who was asked to pay still owes, for «Очікує оплату» / «Оплата».
+        // #7351 — the sheet «Хто прийшов» draws the unpaid line under every present student, booked or not, so it asks for all of them.
         var walkInParts = _roster?.Rows
-            .Where(r => r.CommitKind == FlowOS.Modules.Attendance.Domain.ValueObjects.CommitKind.WalkIn && r.PartId != Guid.Empty)
+            .Where(r => r.PartId != Guid.Empty && (WhoCameSheet ? IsWhoCameRow(r) : r.CommitKind == FlowOS.Modules.Attendance.Domain.ValueObjects.CommitKind.WalkIn))
             .Select(r => r.PartId).ToList() ?? [];
         _rosterPayments = _actor is { } viewer && walkInParts.Count > 0
             ? await WalkInPayment.GetRosterAsync(SlotId, walkInParts, viewer, CancellationToken.None)
@@ -3622,6 +3642,61 @@ else if (payOptions.Length == 1)
         await LoadRosterAsync();
         // #8467 — a mark closes the person's «mark attendance» item; the feed behind the sheet re-reads its open actions.
         if (result.IsSuccess)
+            await OnBookingChanged.InvokeAsync();
+    }
+
+    // #7351 (DEC-211) — «Хто прийшов»: the flag, the rows it draws (the students; the host's and the teacher's own parts keep the old rows) and its three actions.
+    private bool WhoCameSheet => ReleaseGate.IsEnabled(FlowOS.BuildingBlocks.Application.Releases.ReleaseFlags.AttendanceWhoCameSheet);
+
+    private static bool IsWhoCameRow(FlowOS.Web.Attendance.RosterRowDto row)
+        => row.Role == FlowOS.Modules.Attendance.Domain.ValueObjects.ActRole.Student && row.ActorId is not null;
+
+    private IReadOnlyList<FlowOS.Web.Attendance.RosterRowDto> WhoCameRows => _roster?.Rows.Where(IsWhoCameRow).ToList() ?? [];
+
+    private bool AnyStudentPending => WhoCameRows.Any(r => r.Fulfilment == FlowOS.Modules.Attendance.Domain.ValueObjects.PartFulfilment.Pending);
+
+    private async Task ToggleWhoCameAsync(FlowOS.Web.Attendance.RosterRowDto row)
+    {
+        if (row.Fulfilment == FlowOS.Modules.Attendance.Domain.ValueObjects.PartFulfilment.Present)
+        {
+            await RetractWalkInAsync(row);
+            await OnBookingChanged.InvokeAsync();
+            return;
+        }
+
+        if (row.Fulfilment == FlowOS.Modules.Attendance.Domain.ValueObjects.PartFulfilment.Pending)
+            await MarkPresentAsync(row);
+    }
+
+    // «Прийняти»: the desk marker (DEC-071/072) for what the row's order still owes, bound to the booking when the student holds one.
+    private async Task AcceptWhoCameAsync(FlowOS.Web.Attendance.RosterRowDto row)
+    {
+        if (_conductBusy || _actor is not { } viewer || !_rosterPayments.Owed.TryGetValue(row.PartId, out var owed) || owed <= 0) return;
+        _conductBusy = true;
+        _notice = null;
+        StateHasChanged();
+        var subject = row.BookingId is { } bookingId
+            ? FlowOS.Web.Attendance.ClassPaymentSubject.Booking(bookingId)
+            : FlowOS.Web.Attendance.ClassPaymentSubject.WalkIn(row.PartId);
+        var state = await WalkInPayment.RecordCashAsync(SlotId, subject, viewer, owed, CancellationToken.None);
+        _conductBusy = false;
+        if (state.Kind == FlowOS.Web.Attendance.WalkInPaymentKind.Refused)
+            _notice = Localizer["Detail.WhoCame.AcceptFailed"];
+        await LoadRosterAsync();
+    }
+
+    private async Task MarkEveryoneCameAsync()
+    {
+        if (_model is null || _actor is null || _conductBusy || _roster?.OccurrenceId is not { } occurrenceId) return;
+        _conductBusy = true;
+        _notice = null;
+        StateHasChanged();
+        var result = await AttendanceClient.MarkAllStudentsPresentAsync(_model.TenantId!.Value, occurrenceId, _actor.Value.Value, CancellationToken.None);
+        _conductBusy = false;
+        if (!result.IsSuccess)
+            _notice = Localizer["Detail.WhoCame.AllCameFailed"];
+        await LoadRosterAsync();
+        if (result.IsSuccess && result.Marked > 0)
             await OnBookingChanged.InvokeAsync();
     }
 
