@@ -81,6 +81,7 @@ is added or removed, so read the files when the two differ.
 | `Release.Scheduling.EventWizard` | on | off |
 | `Release.Scheduling.EventWizardSelf` | on | off — built in slices (#7431), on the owner's word when «Веде», «Де», the terms and their lock are done |
 | `Release.Scheduling.ClassPlaceItem` | on (owner rule 2026-10-18, everything behind a flag is on at staging) — `true` in `appsettings.Staging.json`; the flowos-ops `release-flags.txt` line follows | off — the item «Додайте адресу заняття» (#8950, INV-SCH-020) has its row in layer 4, by the board; the owner says when |
+| `Release.Attendance.WhoCameSheet` | on (owner rule 2026-10-18) — `true` in `appsettings.Staging.json`; the flowos-ops `release-flags.txt` line follows | off — the sheet «Хто прийшов» (#7351, DEC-211) replaces the roster's Present/Absent buttons; the owner says when |
 | `Release.Attendance.StudioLessOccurrence` | on, once the fail-closed mail holds (below) | off; **a run with the owner's mailbox is a condition for production** |
 | `Release.Spaces.PremisesWizard` | on | off |
 | `Release.Leasing.FindHall` | on | off; to production **after #8008 and on the owner's word** |

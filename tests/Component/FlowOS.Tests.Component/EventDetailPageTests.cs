@@ -5200,8 +5200,15 @@ public sealed class EventDetailPageTests : FlowOSTestContext
             return Task.FromResult(NextCheckout);
         }
 
+        public FlowOS.Web.Attendance.ClassPaymentSubject? CashSubject { get; private set; }
+        public long? CashAmount { get; private set; }
+
         public Task<FlowOS.Web.Attendance.WalkInPaymentState> RecordCashAsync(Guid slotId, FlowOS.Web.Attendance.ClassPaymentSubject subject, PlatformActorId actor, long amountKopecks, CancellationToken cancellationToken)
-            => Task.FromResult(new FlowOS.Web.Attendance.WalkInPaymentState(FlowOS.Web.Attendance.WalkInPaymentKind.Settled));
+        {
+            CashSubject = subject;
+            CashAmount = amountKopecks;
+            return Task.FromResult(new FlowOS.Web.Attendance.WalkInPaymentState(FlowOS.Web.Attendance.WalkInPaymentKind.Settled));
+        }
 
         // #6424 — the terminal charge's own scripted start result and status-poll sequence, the same
         // dequeue-per-call shape PaymentDetailTests' FakePaymentClient.StatusSequence uses (#6441).
@@ -5394,6 +5401,104 @@ public sealed class EventDetailPageTests : FlowOSTestContext
 
         Assert.Equal(1, _attendanceClient.RecordStudentPresentCalls);
         cut.WaitForAssertion(() => Assert.Contains("could not be marked present", cut.Markup));
+    }
+
+    // #7351 (DEC-211) — «Хто прийшов», behind Release.Attendance.WhoCameSheet. Off: the old buttons, as above. On: a switch per student, the counter, the dock.
+    private void WhoCameFlag(bool on)
+        => Services.AddSingleton<FlowOS.BuildingBlocks.Application.Releases.IReleaseFlagGate>(
+            on ? new OnlyReleaseFlagGate(FlowOS.BuildingBlocks.Application.Releases.ReleaseFlags.AttendanceWhoCameSheet) : new OffReleaseFlagGate());
+
+    private (Guid Id, Guid Tenant, Guid Student) WhoCameClass(FlowOS.Modules.Attendance.Domain.ValueObjects.PartFulfilment fulfilment, Guid? bookingId = null)
+    {
+        var id = Guid.NewGuid();
+        var tenantId = Guid.NewGuid();
+        UseClient(new EventDetailViewModel(id, "Ранкова Hatha", Start, Start.AddHours(1), "My Studio", tenantId, "Олена", null, 8, 4, "BookingOpen", null, null));
+        var student = Guid.NewGuid();
+        _attendanceClient.NextRoster = new(FlowOS.Web.Attendance.RosterStateKind.Open, Guid.NewGuid(),
+        [
+            new(FlowOS.Modules.Attendance.Domain.ValueObjects.ActRole.Student, student, "Марта Дорошенко", fulfilment, PartId: Guid.NewGuid(), BookingId: bookingId),
+        ], []);
+        return (id, tenantId, student);
+    }
+
+    [Fact]
+    public void WhoCame_FlagOff_KeepsTheOldButtons()
+    {
+        WhoCameFlag(false);
+        var (id, tenantId, _) = WhoCameClass(FlowOS.Modules.Attendance.Domain.ValueObjects.PartFulfilment.Pending);
+
+        var cut = OpenConductSheet(id, tenantId);
+
+        cut.WaitForAssertion(() => Assert.Contains("Марта Дорошенко", cut.Markup));
+        Assert.Empty(cut.FindAll(".wcl"));
+        Assert.Contains(cut.FindAll("button"), b => b.TextContent.Contains("Present"));
+    }
+
+    [Fact]
+    public async Task WhoCame_FlagOn_ASwitchMarksThePending_AndTheCounterReadsTheRoster()
+    {
+        WhoCameFlag(true);
+        var (id, tenantId, _) = WhoCameClass(FlowOS.Modules.Attendance.Domain.ValueObjects.PartFulfilment.Pending);
+
+        var cut = OpenConductSheet(id, tenantId);
+
+        cut.WaitForAssertion(() => Assert.Contains("Марта Дорошенко", cut.Markup));
+        Assert.Equal("0 of 1", cut.Find(".wcl-count").TextContent.Trim());
+        Assert.DoesNotContain(cut.FindAll("button"), b => b.TextContent.Contains("Present"));
+        await cut.InvokeAsync(() => cut.Find(".wcl-sw").Click());
+        Assert.Equal(1, _attendanceClient.RecordStudentPresentCalls);
+    }
+
+    [Fact]
+    public async Task WhoCame_FlagOn_APresentStudentWhoOwes_ShowsTheAmount_AndAcceptRecordsCashOnTheBooking()
+    {
+        WhoCameFlag(true);
+        var booking = Guid.NewGuid();
+        var (id, tenantId, _) = WhoCameClass(FlowOS.Modules.Attendance.Domain.ValueObjects.PartFulfilment.Present, booking);
+        var part = _attendanceClient.NextRoster!.Rows[0].PartId;
+        var pay = new FakeWalkInPaymentClient { Roster = new FlowOS.Web.Attendance.WalkInRosterPayments(true, new Dictionary<Guid, long> { [part] = 25000 }) };
+        Services.AddScoped<FlowOS.Web.Attendance.IWalkInPaymentClient>(_ => pay);
+
+        var cut = OpenConductSheet(id, tenantId);
+
+        cut.WaitForAssertion(() => Assert.Contains("unpaid", cut.Find(".wcl-owed").TextContent));
+        await cut.InvokeAsync(() => cut.Find(".wcl-accept").Click());
+        Assert.Equal(FlowOS.Web.Attendance.ClassPaymentSubject.Booking(booking), pay.CashSubject);
+        Assert.Equal(25000, pay.CashAmount);
+    }
+
+    [Fact]
+    public void WhoCame_FlagOn_APendingStudentWhoOwes_ShowsNoUnpaidLine_BeforeTheyCame()
+    {
+        WhoCameFlag(true);
+        var (id, tenantId, _) = WhoCameClass(FlowOS.Modules.Attendance.Domain.ValueObjects.PartFulfilment.Pending, Guid.NewGuid());
+        var part = _attendanceClient.NextRoster!.Rows[0].PartId;
+        Services.AddScoped<FlowOS.Web.Attendance.IWalkInPaymentClient>(_ => new FakeWalkInPaymentClient
+        {
+            Roster = new FlowOS.Web.Attendance.WalkInRosterPayments(true, new Dictionary<Guid, long> { [part] = 25000 }),
+        });
+
+        var cut = OpenConductSheet(id, tenantId);
+
+        cut.WaitForAssertion(() => Assert.Contains("Марта Дорошенко", cut.Markup));
+        Assert.Empty(cut.FindAll(".wcl-owed"));
+    }
+
+    [Fact]
+    public async Task WhoCame_FlagOn_TheDockKeyEveryoneCame_MarksAll_AndDoneLeavesTheSheet()
+    {
+        WhoCameFlag(true);
+        var (id, tenantId, _) = WhoCameClass(FlowOS.Modules.Attendance.Domain.ValueObjects.PartFulfilment.Pending);
+
+        var cut = OpenConductSheet(id, tenantId);
+        var dock = Services.GetRequiredService<ShellDockState>();
+        cut.WaitForAssertion(() => Assert.Contains(dock.AllKeys(), k => k.Label == "Everyone came"));
+
+        await cut.InvokeAsync(() => dock.AllKeys().First(k => k.Label == "Everyone came").OnClick.InvokeAsync());
+        Assert.Equal(1, _attendanceClient.MarkAllPresentCalls);
+
+        await cut.InvokeAsync(() => dock.AllKeys().First(k => k.Label == "Done").OnClick.InvokeAsync());
+        cut.WaitForAssertion(() => Assert.Empty(cut.FindAll(".wcl")));
     }
 
     [Fact]

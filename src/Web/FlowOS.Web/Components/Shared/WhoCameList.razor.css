@@ -1,0 +1,26 @@
+/* SPDX-License-Identifier: Apache-2.0 */
+/* #7351 — board Attend: hairline rows, the switch of the sheet's other rows, the unpaid line under a present student. Tokens only. */
+.wcl { display: flex; flex-direction: column; gap: 4px; }
+.wcl-head { display: flex; align-items: baseline; justify-content: space-between; gap: 12px; }
+.wcl-title { margin: 0; font: 600 26px/1.1 var(--display); color: var(--sumi); }
+.wcl-count { font-size: 15px; color: var(--sumi-2); }
+.wcl-count b { font-size: 22px; color: var(--sumi); }
+.wcl-list { list-style: none; margin: 8px 0 0; padding: 0; border-top: 1px solid var(--line-1); }
+.wcl-row { border-bottom: 1px solid var(--line-1); }
+.wcl-line { display: flex; align-items: center; gap: 12px; min-height: 56px; }
+.wcl-avatar { flex: none; width: 34px; height: 34px; border-radius: 50%; border: 1.5px solid var(--line-1); display: flex; align-items: center; justify-content: center; font-size: 13px; font-weight: 700; color: var(--sumi); }
+.wcl-name { flex: 1 1 0; min-width: 0; font-size: 16px; color: var(--sumi); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.wcl-paid { flex: none; font-size: 14px; font-weight: 700; color: var(--take-ink); }
+.wcl-sw { position: relative; width: 44px; height: 44px; flex: none; border: none; background: transparent; padding: 0; cursor: pointer; }
+.wcl-sw::before { content: ''; position: absolute; left: 2px; top: 11px; width: 40px; height: 22px; border-radius: 100px; background: var(--paper-deep); transition: background var(--dur-settle) var(--ease-std); }
+.wcl-sw .knob { position: absolute; top: 14px; left: 5px; width: 16px; height: 16px; border-radius: 50%; background: var(--sumi-4); transition: left var(--dur-settle) var(--ease-std), background var(--dur-settle) var(--ease-std); }
+.wcl-sw.on::before { background: var(--take-lo); }
+.wcl-sw.on .knob { left: 23px; background: var(--take); }
+.wcl-sw:disabled { cursor: default; }
+.wcl-sw:disabled::before { background: var(--line-1); }
+.wcl-sw:disabled .knob { background: var(--sumi-4); }
+.wcl-sw:focus-visible, .wcl-accept:focus-visible { outline: var(--focus-ring); outline-offset: var(--focus-ring-offset); }
+.wcl-owed { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 0 0 10px 46px; }
+.wcl-owed-text { font-size: 14px; font-weight: 600; color: var(--sumi-2); }
+.wcl-accept { min-height: 44px; padding: 0 16px; border: 1.5px solid var(--sumi); border-radius: 100px; background: transparent; font: inherit; font-size: 14px; font-weight: 600; color: var(--sumi); cursor: pointer; }
+.wcl-accept:disabled { border-color: var(--line-1); color: var(--sumi-3); cursor: default; }
