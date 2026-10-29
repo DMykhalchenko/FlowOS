@@ -613,7 +613,7 @@
                                 }
                                 @if (i >= asking.Count && DayLabel(history, i - asking.Count) is { } day)
                                 {
-                                    var (dayWord, dayDate) = DayParts(rows, i);
+                                    var (dayWord, dayDate) = DayParts(history, i - asking.Count);
                                     <div class="fd-day" role="separator" aria-label="@($"{dayWord}, {dayDate}")">
                                         <span class="fd-day-word">@dayWord</span><span class="fd-day-date">@dayDate</span>
                                     </div>

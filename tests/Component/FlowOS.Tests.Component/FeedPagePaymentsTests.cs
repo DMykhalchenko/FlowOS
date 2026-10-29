@@ -321,6 +321,23 @@ public sealed class FeedPagePaymentsTests : FlowOSTestContext
         Assert.Empty(cut.FindAll(".lr-pill"));
     }
 
+    // #9028 — the day dividers are asked for the history rows only, so a row that asks for a move above them must not shift the index the divider reads.
+    [Fact]
+    public void PaymentsGroup_WithARowThatAsks_DrawsTheDividersOfTheDaysBelowItAtTheirOwnDates()
+    {
+        using var culture = UiCultureScope.Use("uk");
+        var store = new PaymentsOnlyFeedStore([
+            Debt("Хатха-йога", 25000),
+            Item("Vinyasa drop-in", 15000, "Completed", ListRowDay),
+            Item("Pilates", 12000, "Completed", ListRowDay.AddDays(-2))]);
+
+        var cut = RenderFeed(store, new FakePaymentClient());
+
+        Assert.NotEmpty(cut.FindAll("[data-testid=needs-action-group]"));
+        var dates = cut.FindAll(".fd-day .fd-day-date").Select(e => e.TextContent.Trim()).ToList();
+        Assert.Equal(["27 жовтня", "25 жовтня"], dates);
+    }
+
     [Fact]
     public void TappingRemind_AsksThePayerOnce_AndSaysSo()
     {
