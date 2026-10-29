@@ -3033,9 +3033,6 @@ Email: {Email}
   <data name="Actual.Actions.Verb.TakeSeat" xml:space="preserve">
     <value>Взяти місце</value>
   </data>
-  <data name="Actual.Actions.Verb.Payment" xml:space="preserve">
-    <value>Оплата</value>
-  </data>
   <data name="Actual.Actions.Verb.Confirm" xml:space="preserve">
     <value>Підтвердити</value>
   </data>
@@ -3623,5 +3620,41 @@ Email: {Email}
   </data>
   <data name="MyStudents.Write" xml:space="preserve">
     <value>Написати</value>
+  </data>
+  <data name="Actual.Actions.Verb.Remind" xml:space="preserve">
+    <value>Нагадати</value>
+  </data>
+  <data name="Actual.Actions.Unpaid" xml:space="preserve">
+    <value>не оплачено</value>
+  </data>
+  <data name="Actual.Actions.UnpaidUntil" xml:space="preserve">
+    <value>не оплачено, до {0}</value>
+  </data>
+  <data name="UnpaidBooking.Title" xml:space="preserve">
+    <value>Не оплачено</value>
+  </data>
+  <data name="UnpaidBooking.Unnamed" xml:space="preserve">
+    <value>Невідомо</value>
+  </data>
+  <data name="UnpaidBooking.Sub" xml:space="preserve">
+    <value>запис не оплачено</value>
+  </data>
+  <data name="UnpaidBooking.When" xml:space="preserve">
+    <value>Заняття</value>
+  </data>
+  <data name="UnpaidBooking.What" xml:space="preserve">
+    <value>Що</value>
+  </data>
+  <data name="UnpaidBooking.Owed" xml:space="preserve">
+    <value>До сплати</value>
+  </data>
+  <data name="UnpaidBooking.PayBy" xml:space="preserve">
+    <value>Оплатити до</value>
+  </data>
+  <data name="UnpaidBooking.Reminders" xml:space="preserve">
+    <value>Нагадування</value>
+  </data>
+  <data name="UnpaidBooking.RemindersRule" xml:space="preserve">
+    <value>не частіше за раз на добу</value>
   </data>
 </root>

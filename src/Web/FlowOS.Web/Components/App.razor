@@ -152,6 +152,9 @@
         @* #8850 — the «‹» of the public headers: shown only when there is somewhere to go back to inside FlowOS. Delegated and inert on any page
            without a `[data-pub-back]`; plain script for the same reason as the ones above. *@
         <script src="js/public-back.js?v=@FlowOS.Web.AssetVersion.Current"></script>
+        @* #9025 — a tab of a public desk frame replaces its history entry, so Back leaves the page instead of walking the tabs. Delegated and inert
+           on any page without a `.pub-desk-tab`; plain script for the same reason as the ones above. *@
+        <script src="js/public-tabs.js?v=@FlowOS.Web.AssetVersion.Current"></script>
         <script src="js/app.js?v=@FlowOS.Web.AssetVersion.Current"></script>
         @* #3839 — app-shell service worker registration; must load after the scripts it shell-caches. *@
         <script src="js/sw-register.js?v=@FlowOS.Web.AssetVersion.Current"></script>

@@ -1,0 +1,120 @@
+@* SPDX-License-Identifier: Apache-2.0 *@
+@using FlowOS.BuildingBlocks.Application.Errors
+@using FlowOS.BuildingBlocks.Domain.Platform
+@using FlowOS.Web.Components
+@using FlowOS.Web.Localization
+@using FlowOS.Web.Notifications.ActionItems
+@using FlowOS.Web.Payments
+@using FlowOS.Web.Practitioner
+@using FlowOS.Web.Scheduling
+@implements IDisposable
+@inject ShellDockState Dock
+@inject IHostPaymentClient Payments
+@inject IStringLocalizer<SharedResource> Shared
+@inject IStringLocalizer<PublicResource> Public
+@inject StudioTime StudioTime
+
+@* The sheet of the host's row «Потребує дії» for an unpaid booking (boards ActualHostUnpaid / ActualHostUnpaidSheet, D52-R16, bug #9021): who has not paid, for which class, how much and
+   until when; the dock is «Назад · Нагадати · Прийняти оплату». «Нагадати» asks the payer once (RemindToPay: the 24-hour limit and the refusals are the domain's) and answers in place;
+   «Прийняти оплату» hands over to the class sheet at its pay step (D52-P1: QR monobank / cash). *@
+<FlowSheet OnClose="CloseAsync" Label="@Shared["UnpaidBooking.Title"].Value">
+    <div class="ubs">
+        <p class="ubs-who"><span class="ubs-name">@(string.IsNullOrWhiteSpace(Row.PayerName) ? Shared["UnpaidBooking.Unnamed"].Value : Row.PayerName)</span> <span class="ubs-sub">@Shared["UnpaidBooking.Sub"]</span></p>
+        <dl class="ubs-facts">
+            @if (Row.Item.ClassStartsAtUtc is { } start)
+            {
+                <div class="ubs-row"><dt>@Shared["UnpaidBooking.When"]</dt><dd>@WhenText(start)</dd></div>
+            }
+            <div class="ubs-row"><dt>@Shared["UnpaidBooking.What"]</dt><dd>@Row.Title</dd></div>
+            @if (Row.OwedKopecks is { } owed)
+            {
+                <div class="ubs-row"><dt>@Shared["UnpaidBooking.Owed"]</dt><dd>@Money(owed)</dd></div>
+            }
+            @if (Row.Item.DeadlineUtc is { } deadline)
+            {
+                <div class="ubs-row"><dt>@Shared["UnpaidBooking.PayBy"]</dt><dd>@StudioTime.ToDisplay(deadline).ToString("HH:mm", System.Globalization.CultureInfo.CurrentCulture)</dd></div>
+            }
+            <div class="ubs-row"><dt>@Shared["UnpaidBooking.Reminders"]</dt><dd>@Shared["UnpaidBooking.RemindersRule"]</dd></div>
+        </dl>
+        @if (_notice is not null)
+        {
+            <p class="ubs-notice" role="status">@_notice</p>
+        }
+    </div>
+</FlowSheet>
+
+@code {
+    [Parameter, EditorRequired] public ActionItemRow Row { get; set; } = default!;
+
+    [Parameter, EditorRequired] public PlatformActorId Actor { get; set; }
+
+    [Parameter] public EventCallback OnClose { get; set; }
+
+    /// <summary>«Прийняти оплату»: the page closes this sheet and opens the class sheet at its pay step.</summary>
+    [Parameter] public EventCallback OnAcceptPayment { get; set; }
+
+    private bool _busy;
+    private string? _notice;
+    private int _dockToken;
+
+    protected override void OnInitialized() => RefreshDock();
+
+    private static string Money(long kopecks) =>
+        (kopecks / 100m).ToString(kopecks % 100 == 0 ? "N0" : "N2", System.Globalization.CultureInfo.GetCultureInfo("uk-UA")) + " ₴";
+
+    private string WhenText(DateTimeOffset start)
+    {
+        var local = StudioTime.ToDisplay(start);
+        var culture = System.Globalization.CultureInfo.CurrentCulture;
+        var day = local.Date == StudioTime.Today ? Shared["MyStudents.Today"].Value : local.ToString("ddd, d MMM", culture);
+        return $"{day} · {local.ToString("HH:mm", culture)}";
+    }
+
+    private void RefreshDock()
+    {
+        var keys = new List<DockKey>
+        {
+            DockKey.Exit(Public, EventCallback.Factory.Create(this, CloseAsync)),
+            new(Shared["Actual.Actions.Verb.Remind"].Value, "send", EventCallback.Factory.Create(this, RemindAsync), Enabled: !_busy),
+            new(Public["Detail.PayAccept"].Value, "check", EventCallback.Factory.Create(this, AcceptAsync), DockKeyKind.Primary, Enabled: !_busy),
+        };
+
+        var context = new DockContext(OnSave: EventCallback.Empty, SaveLabel: string.Empty, OnClose: () => { }, CloseLabel: string.Empty, Keys: keys);
+        if (_dockToken != 0)
+            Dock.Replace(_dockToken, context);
+        else
+            _dockToken = Dock.EnterOver(context);
+
+        StateHasChanged();
+    }
+
+    private Task CloseAsync() => OnClose.InvokeAsync();
+
+    private Task AcceptAsync() => OnAcceptPayment.InvokeAsync();
+
+    private async Task RemindAsync()
+    {
+        if (_busy || Row.Item.TenantId is not { } tenant)
+            return;
+
+        _busy = true;
+        _notice = null;
+        RefreshDock();
+        try
+        {
+            await Payments.RemindAsync(tenant, BookingPaymentOrderId.For(Row.Item.SubjectId), Actor, CancellationToken.None);
+            _notice = Shared["Feed.RowAction.RemindSent"];
+        }
+        catch (InvalidOperationException ex) when (DomainErrorLocalizer.IsDomainErrorCode(ex.Message))
+        {
+            _notice = DomainErrorLocalizer.Localize(ex.Message);
+        }
+        finally
+        {
+            _busy = false;
+            RefreshDock();
+        }
+    }
+
+    public void Dispose() => Dock.Exit(_dockToken);
+}
