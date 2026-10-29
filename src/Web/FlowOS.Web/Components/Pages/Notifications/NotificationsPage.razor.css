@@ -73,7 +73,8 @@
     position: relative;
 }
 
-.mn-card + .mn-card::before {
+.mn-card + .mn-card::before,
+.mn-list ::deep .fsr + .fsr .mn-card::before {
     content: '';
     position: absolute;
     top: 0;

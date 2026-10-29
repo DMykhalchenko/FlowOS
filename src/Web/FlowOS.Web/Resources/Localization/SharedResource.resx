@@ -3576,4 +3576,10 @@ Submitted: {SubmittedAt}</value>
   <data name="Actual.Alarm.ShelterQuery" xml:space="preserve">
     <value>{0} shelter</value>
   </data>
+  <data name="Swipe.Actions" xml:space="preserve">
+    <value>Actions</value>
+  </data>
+  <data name="Swipe.Read" xml:space="preserve">
+    <value>Read</value>
+  </data>
 </root>

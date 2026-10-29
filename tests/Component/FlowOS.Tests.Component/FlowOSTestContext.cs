@@ -208,6 +208,11 @@ public abstract class FlowOSTestContext : BunitContext
         flowRing.SetupVoid("attach", _ => true);
         flowRing.SetupVoid("detach", _ => true);
 
+        // #8762 — FlowSwipeRow imports js/flow-swipe-row.js for the drag of a row's keys; a page that carries swipe rows (the inbox) renders in this suite without asserting on it.
+        var swipeRow = JSInterop.SetupModule($"./js/flow-swipe-row.js?v={FlowOS.Web.AssetVersion.Current}");
+        swipeRow.SetupVoid("attach", _ => true);
+        swipeRow.SetupVoid("detach", _ => true);
+
         // TS-001 — OptionPicker imports js/opt-overflow.js for its Inline mode's chip-overflow probe
         // (component-canon §0a). Same reasoning as flow-ring.js above: registered once here rather than
         // per test class, since OptionPicker is the choice-control primitive and renders across most of
