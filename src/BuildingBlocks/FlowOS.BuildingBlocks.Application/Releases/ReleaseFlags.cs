@@ -205,5 +205,13 @@ public static class ReleaseFlags
         removalDeadline: new DateOnly(2027, 1, 31),
         purpose: "The sheet «Хто прийшов» in place of the roster's Present/Absent buttons (#7351, DEC-211). Dark until it is verified on staging; then the old rows go with the flag.");
 
-    public static readonly IReadOnlyList<ReleaseFlag> All = [ReleaseNotifications, BookingEmbedWidget, SchedulingEventWizard, SchedulingEventWizardSelf, SchedulingClassPlaceItem, AttendanceStudioLessOccurrence, AttendanceWhoCameSheet, SpacesPremisesWizard, LeasingFindHall, FeedClassRow, NotificationsClassTermsChanged, CalendarPhoneBoards, CalendarFollowerDetail, ShellDesktopRail, ShellMenuBoard, CalendarMyRequests, ConversionOwnerRequest, BookingRouteByOwner];
+    /// <summary>«Скоро» (DEC-273, #8762): the strip at the top of «Актуальне» for the student's next booked class when it starts within the threshold — minutes left, the name,
+    /// the time and the hall, «Маршрут» and ✕. Dark until it is verified on staging; then the flag goes.</summary>
+    public static readonly ReleaseFlag FeedSoonBanner = new(
+        name: "Release.Feed.SoonBanner",
+        owner: "DMykhalchenko",
+        removalDeadline: new DateOnly(2027, 3, 31),
+        purpose: "The «Скоро» strip of the board ActualSoon at the top of «Актуальне» (#8762, DEC-273). Dark until it is verified on staging.");
+
+    public static readonly IReadOnlyList<ReleaseFlag> All = [ReleaseNotifications, BookingEmbedWidget, SchedulingEventWizard, SchedulingEventWizardSelf, SchedulingClassPlaceItem, AttendanceStudioLessOccurrence, AttendanceWhoCameSheet, SpacesPremisesWizard, LeasingFindHall, FeedClassRow, NotificationsClassTermsChanged, CalendarPhoneBoards, CalendarFollowerDetail, ShellDesktopRail, ShellMenuBoard, CalendarMyRequests, ConversionOwnerRequest, BookingRouteByOwner, FeedSoonBanner];
 }

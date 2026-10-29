@@ -60,6 +60,7 @@
 @inject FlowOS.Web.Scheduling.StudioTime StudioTime
 @inject FlowOS.BuildingBlocks.Domain.Taxonomy.IDisciplineTaxonomyReader Taxonomy
 @inject FlowOS.BuildingBlocks.Application.Releases.IReleaseFlagGate ReleaseGate
+@inject TimeProvider Clock
 @implements IAsyncDisposable
 
 <PageTitle>@Localizer["Feed.PageTitle"]</PageTitle>
@@ -166,6 +167,12 @@
     {
         @* The ear is mounted whenever the cell is lit, not only after a first read succeeded: a failed first read recovers on the next signal. *@
         <FlowOS.Web.Components.Layout.InboxLiveRefresh OnSignal="RefreshActionsAsync" />
+        @* #8762 (board ActualSoon, DEC-273) — the strip of the next booked class, above «Потребує дії». *@
+        @if (SoonClass is { } soon)
+        {
+            <ActualSoonBanner Minutes="SoonMinutes(soon)" Title="@soon.Title" Sub="@SoonSub(soon)" RouteUrl="@SoonRoute(soon)"
+                              OnOpen="() => OpenClassFromDetail(soon.SlotId)" OnHide="() => _soonHidden = soon.SlotId" />
+        }
         @if (_actionsLoaded)
         {
             <NeedsActionBlock Rows="NeedsActionRows" OnOpen="OpenActionAsync" />
@@ -2142,6 +2149,39 @@
 
     // The slots whose class has an open «mark attendance» item, built once per read — a row asks a set, it does not scan the items on every render.
     private HashSet<Guid> _attendanceSlots = [];
+
+    // #8762 (board ActualSoon, DEC-273) — the student's next booked class when it begins within the threshold (60 minutes, the default of DEC-273 K12). ✕ hides that class
+    // only: the next one brings the strip back.
+    private const int SoonThresholdMinutes = 60;
+
+    private Guid? _soonHidden;
+
+    private FeedEventItemDto? SoonClass
+    {
+        get
+        {
+            if (!ReleaseGate.IsEnabled(FlowOS.BuildingBlocks.Application.Releases.ReleaseFlags.FeedSoonBanner))
+                return null;
+
+            var now = Clock.GetUtcNow();
+            return _items.OfType<FeedEventItemDto>()
+                .Where(i => i.BookingId is not null && !i.Cancelled && !i.Draft && i.SlotId != _soonHidden
+                            && i.StartUtc > now && i.StartUtc - now <= TimeSpan.FromMinutes(SoonThresholdMinutes))
+                .OrderBy(i => i.StartUtc)
+                .FirstOrDefault();
+        }
+    }
+
+    private int SoonMinutes(FeedEventItemDto soon) => Math.Max(1, (int)Math.Ceiling((soon.StartUtc - Clock.GetUtcNow()).TotalMinutes));
+
+    private string SoonSub(FeedEventItemDto soon)
+    {
+        var time = StudioTime.ToDisplay(soon.StartUtc).ToString("HH:mm", System.Globalization.CultureInfo.CurrentCulture);
+        return string.IsNullOrWhiteSpace(soon.Location) ? time : $"{time} · {soon.Location}";
+    }
+
+    private static string? SoonRoute(FeedEventItemDto soon) =>
+        FlowOS.Web.Scheduling.StudioDirections.BuildAddressUrl(string.IsNullOrWhiteSpace(soon.Location) ? soon.StudioName : soon.Location);
 
     private bool ClassRowOn => ReleaseGate.IsEnabled(FlowOS.BuildingBlocks.Application.Releases.ReleaseFlags.FeedClassRow);
 

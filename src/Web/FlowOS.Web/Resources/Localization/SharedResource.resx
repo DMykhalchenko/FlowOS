@@ -3552,4 +3552,13 @@ Submitted: {SubmittedAt}</value>
   <data name="Menu.ThemeButton" xml:space="preserve">
     <value>Theme</value>
   </data>
+  <data name="Actual.Soon.Minutes" xml:space="preserve">
+    <value>min</value>
+  </data>
+  <data name="Actual.Soon.Route" xml:space="preserve">
+    <value>Route</value>
+  </data>
+  <data name="Actual.Soon.Hide" xml:space="preserve">
+    <value>Hide</value>
+  </data>
 </root>
