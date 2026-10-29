@@ -396,7 +396,7 @@ tests/Component/FlowOS.Tests.Component/FollowedFeedSourcesGuestInstructorTests.c
 tests/Component/FlowOS.Tests.Component/FollowedPeopleFeedSourceTests.cs	2
 tests/Component/FlowOS.Tests.Component/GoogleCalendarSettingsBodyTests.cs	6
 tests/Component/FlowOS.Tests.Component/HostLeaseDetailTests.cs	4
-tests/Component/FlowOS.Tests.Component/HostLeaseFeedItemTests.cs	3
+tests/Component/FlowOS.Tests.Component/HostLeaseFeedItemTests.cs	2
 tests/Component/FlowOS.Tests.Component/HostLeaseProposedNotificationHandlerTests.cs	4
 tests/Component/FlowOS.Tests.Component/HostLeasesFeedSourceTests.cs	4
 tests/Component/FlowOS.Tests.Component/HostReachability.cs	1
@@ -416,7 +416,7 @@ tests/Component/FlowOS.Tests.Component/LearningPathDetailTests.cs	2
 tests/Component/FlowOS.Tests.Component/LearningPathFeedRowTests.cs	1
 tests/Component/FlowOS.Tests.Component/LearningPathStepContentTests.cs	1
 tests/Component/FlowOS.Tests.Component/LearningPathsSettingsBodyTests.cs	1
-tests/Component/FlowOS.Tests.Component/LeasedHallFeedItemTests.cs	4
+tests/Component/FlowOS.Tests.Component/LeasedHallFeedItemTests.cs	3
 tests/Component/FlowOS.Tests.Component/LeasedHallsFeedSourceTests.cs	1
 tests/Component/FlowOS.Tests.Component/LeasedHostGrantProjectionHandlerTests.cs	10
 tests/Component/FlowOS.Tests.Component/LegalDocumentAuthoringPageTests.cs	7
