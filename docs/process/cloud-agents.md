@@ -33,7 +33,7 @@ Single source for running Claude Code in an Anthropic-managed cloud VM against t
 ## Reading results
 
 - Read a command's exit code from its own log or `$?`, not from a background wrapper: a wrapper reported exit 0 while the log's own `EXIT=1` was the result.
-- Do not read `DateTimeOffset.UtcNow` in new tests (`WallClockReadGuardTests`, TIME-003); use fixed instants.
+- Do not read `DateTimeOffset.UtcNow` in new tests (`WallClockReadGuardTests`, TIME-003); use fixed instants. A fixed date in a test is reliable only when the code under test takes every instant as a parameter and reads no clock; the owner has asked twice in review whether such dates are reliable (#8995, #9002), so the report proves it up front. One fixed anchor per test class, every other instant as an offset from it. Where the aggregate stamps the real clock itself, assert that the value is set (`Assert.NotEqual(default, x)`), never that it is later than a date: a date floor fails on a clock set before it. In the report, per test class, name the `UtcNow` / `DateTime.Now` search you ran over the production code the test calls and its result.
 - An integration project that could not run is "not run", never "green", and the PR Validation section says so.
 
 ## Prohibitions
@@ -59,8 +59,12 @@ the numbers before and after; anything you could not run, as "not run".
 
 Read docs/process/cloud-agents.md first. Do not run flowos, activate.ps1, gh issue, gh pr or
 ./dev.ps1 ci. Do not attach other repositories. Do not open a pull request: push the branch and
-end with the report. Do not read DateTimeOffset.UtcNow in tests; use fixed instants. A suite that
-could not run is "not run", never green. Read a command's exit code from its own log or $?.
+end with the report. Do not read DateTimeOffset.UtcNow in tests; use fixed instants, passed in as
+parameters, one anchor per test class and the rest as offsets; never compare a value to a date, and
+assert a real-clock stamp as "not default". In the report, per test class, give the UtcNow /
+DateTime.Now search you ran over the production code it calls and the result, so the reviewer need
+not ask whether the dates are reliable. A suite that could not run is "not run", never green.
+Read a command's exit code from its own log or $?.
 ```
 
 ## Starting a session
