@@ -187,6 +187,7 @@ public abstract class FlowOSTestContext : BunitContext
 
         // #7360 — «Зали» in the studio cell reads this; the default is a space with no halls, so no switch appears. A test of the halls registers its own after this.
         Services.AddSingleton<FlowOS.Web.Leasing.ISpaceHallsClient>(new FakeSpaceHallsClient());
+        Services.AddSingleton<FlowOS.Web.Leasing.IRentalTermsClient>(new PremisesWizardHostTests.FakeRentalTermsClient());
 
         // #7373 — the wizard host reads the weekly online limit and keeps what was typed across «Активувати Pro»; the default answer is a Pro owner. A test of the limit registers its own after this.
         Services.AddSingleton<FlowOS.Web.Scheduling.IOnlineWeekQuotaClient>(new FakeOnlineWeekQuotaClient());

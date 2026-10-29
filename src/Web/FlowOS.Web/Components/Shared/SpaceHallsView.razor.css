@@ -8,6 +8,17 @@
     padding: 4px 16px max(24px, env(safe-area-inset-bottom));
 }
 
+/* #9047, board DeskHalls: from 1024 px the requests and the row «Правила оренди» stand in a 340 px column to the right of the halls, 40 px apart; below it (board Halls) they follow the legend. */
+.sh-layout { display: block; }
+.sh-main { min-width: 0; }
+.sh-side { min-width: 0; }
+
+@media (min-width: 1024px) {
+    .sh-layout { display: flex; align-items: flex-start; gap: 40px; }
+    .sh-main { flex: 1 1 0; }
+    .sh-side { flex: none; width: 340px; }
+}
+
 .sh-days {
     display: grid;
     grid-template-columns: repeat(7, 1fr);
@@ -86,6 +97,26 @@
 .sh-req-confirm:disabled { cursor: default; color: var(--sumi-3); }
 .sh-req-confirm:focus-visible { outline: var(--focus-ring); outline-offset: 2px; }
 .sh-req-error { margin: 0; padding: 6px 0 10px; font-size: 13px; color: var(--sumi-2); border-bottom: 1px solid var(--line); }
+
+.sh-rules {
+    width: 100%;
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    min-height: 56px;
+    padding: 0;
+    border: 0;
+    border-bottom: 1px solid var(--line);
+    background: transparent;
+    font: inherit;
+    color: var(--sumi);
+    text-align: left;
+    cursor: pointer;
+}
+.sh-rules-txt { flex: 1 1 0; min-width: 0; }
+.sh-rules-lbl { display: block; font-size: 15px; font-weight: 600; }
+.sh-rules-val { display: block; margin-top: 2px; font-size: 13px; color: var(--sumi-3); }
+.sh-rules:focus-visible { outline: var(--focus-ring); outline-offset: var(--focus-ring-offset); }
 
 .sh-legend { display: flex; flex-wrap: wrap; gap: 4px 16px; padding-top: 12px; font-size: 12px; color: var(--sumi-3); }
 .sh-key { display: inline-flex; align-items: center; gap: 6px; }
