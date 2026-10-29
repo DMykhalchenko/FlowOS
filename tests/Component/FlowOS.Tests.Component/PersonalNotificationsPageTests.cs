@@ -638,9 +638,8 @@ public sealed class PersonalNotificationsPageTests : FlowOSTestContext
             LiveBroker, new FixedAuthStateProvider(authState),
             Microsoft.Extensions.Logging.Abstractions.NullLogger<FlowOS.Web.LiveSignals.CircuitLiveSignals>.Instance));
 
-        // This suite is about «Події», the notification list; «Вхідні» opens on «Повідомлення» (#7459), so it asks for the tab the
-        // way a link does.
-        Services.GetRequiredService<NavigationManager>().NavigateTo("/me/notifications?tab=events");
+        // This suite is about «Події», the notification list: the page the bell opens (DEC-389, #9140).
+        Services.GetRequiredService<NavigationManager>().NavigateTo("/me/notifications");
 
         return Render<CascadingValue<Task<AuthenticationState>>>(parameters => parameters
             .Add(p => p.Value, authState)

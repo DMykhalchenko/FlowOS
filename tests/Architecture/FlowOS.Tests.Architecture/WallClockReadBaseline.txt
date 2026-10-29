@@ -404,7 +404,6 @@ tests/Component/FlowOS.Tests.Component/HostingRequestClientTests.cs	3
 tests/Component/FlowOS.Tests.Component/InboxChangedOnNotificationRequestedHandlerTests.cs	2
 tests/Component/FlowOS.Tests.Component/InboxConversationTests.cs	10
 tests/Component/FlowOS.Tests.Component/InboxMessagesTabTests.cs	2
-tests/Component/FlowOS.Tests.Component/InboxTabsPageTests.cs	2
 tests/Component/FlowOS.Tests.Component/IndividualSessionSurfacesTests.cs	1
 tests/Component/FlowOS.Tests.Component/IntegrationsOperabilityAdminClientTests.cs	3
 tests/Component/FlowOS.Tests.Component/IntegrationsOperabilityPageTests.cs	4

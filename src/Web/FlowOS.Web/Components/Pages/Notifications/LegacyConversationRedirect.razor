@@ -1,0 +1,18 @@
+@* SPDX-License-Identifier: Apache-2.0 *@
+@page "/me/notifications/c/{ConversationId:guid}"
+@page "/me/notifications/c/new"
+@attribute [Authorize]
+@inject NavigationManager Nav
+
+@* DEC-389 (#9140) — the conversations left «Вхідні» for /me/messages. A link in a letter, a push or a messenger still names the old route, so it lands on the
+   same conversation (the query — `with`, `as` — is kept). Replace-navigation: the old address is not left in the history. *@
+@code {
+    [Parameter] public Guid? ConversationId { get; set; }
+
+    protected override void OnInitialized()
+    {
+        var query = new Uri(Nav.Uri).Query;
+        var target = ConversationId is { } id ? $"/me/messages/c/{id}" : "/me/messages/c/new";
+        Nav.NavigateTo(target + query, replace: true);
+    }
+}

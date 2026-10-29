@@ -1,7 +1,5 @@
 @* SPDX-License-Identifier: Apache-2.0 *@
 @page "/me/notifications"
-@page "/me/notifications/c/{ConversationId:guid}"
-@page "/me/notifications/c/new"
 @attribute [Authorize]
 @inherits FlowOS.Web.LiveSignals.LiveComponentBase
 @using System.Globalization
@@ -19,16 +17,14 @@
 
 <PageTitle>@Localizer["MyNotifications.PageTitle"] — FlowOS</PageTitle>
 
-<div class="mn-shell @(ConversationId is not null || With is not null ? "mn-shell--convo" : "")">
-    <div class="mn-split">
-    <div class="mn-master">
+<div class="mn-shell">
     <header class="mn-header">
         <h1 class="mn-title">@Localizer["MyNotifications.Title"]</h1>
         @* #4760 — the predicate is "something is still unread", not "the list is non-empty". Marking all
            read leaves every row in place and changes only a weight and a dot, so a button that stayed lit
            afterwards was the page's loudest statement that nothing had happened — the action worked, and
            was reported as doing nothing. Its disappearance is the confirmation. *@
-        @if (_tab == InboxTab.Events && State == PageState.Ready && _notifications.Any(n => !n.IsRead))
+        @if (State == PageState.Ready && _notifications.Any(n => !n.IsRead))
         {
             <button class="mn-mark-all" @onclick="MarkAllReadAsync" disabled="@_isMarkingRead">
                 @Localizer["MyNotifications.MarkAllRead"]
@@ -36,32 +32,6 @@
         }
     </header>
 
-    @* D24-I1 — two tabs. The unread count is in the title of each tab («Повідомлення» conversations, «Події» events) and is not shown at zero (D29-E6); both panels stay
-       mounted so the count keeps living while «Події» is open — the hidden one is only not shown. *@
-    <div class="mn-tabs" role="tablist" aria-label="@Localizer["MyNotifications.Title"]" @onkeydown="OnTabKeyDown">
-        <button type="button" role="tab" id="mn-tab-messages" class="mn-tab" aria-selected="@(_tab == InboxTab.Messages ? "true" : "false")"
-                tabindex="@(_tab == InboxTab.Messages ? 0 : -1)" @ref="_messagesTab"
-                aria-controls="mn-panel-messages" @onclick="() => SelectTab(InboxTab.Messages)">
-            @Localizer["Inbox.Tab.Messages"]@if (_unreadConversations > 0)
-            {
-                <span class="mn-tab-count"> · @_unreadConversations</span>
-            }
-        </button>
-        <button type="button" role="tab" id="mn-tab-events" class="mn-tab" aria-selected="@(_tab == InboxTab.Events ? "true" : "false")"
-                tabindex="@(_tab == InboxTab.Events ? 0 : -1)" @ref="_eventsTab"
-                aria-controls="mn-panel-events" @onclick="() => SelectTab(InboxTab.Events)">
-            @Localizer["Inbox.Tab.Events"]@if (UnreadEvents > 0)
-            {
-                <span class="mn-tab-count"> · @UnreadEvents</span>
-            }
-        </button>
-    </div>
-
-    <div id="mn-panel-messages" role="tabpanel" aria-labelledby="mn-tab-messages" hidden="@(_tab != InboxTab.Messages)">
-        <InboxMessagesTab @ref="_messagesList" SelectedId="ConversationId" OnUnreadChanged="OnUnreadChanged" />
-    </div>
-
-    <div id="mn-panel-events" role="tabpanel" aria-labelledby="mn-tab-events" hidden="@(_tab != InboxTab.Events)">
     @if (State == PageState.Loading)
     {
         <p class="mn-empty" aria-busy="true">@Localizer["MyNotifications.Loading"]</p>
@@ -151,52 +121,11 @@
             </div>
         }
     }
-    </div>
-    </div>
-
-    @if (ConversationId is { } conversation)
-    {
-        <div class="mn-detail">
-            <InboxConversation ConversationId="conversation" OnRead="RefreshListAsync" />
-        </div>
-    }
-    else if (With is { } with)
-    {
-        @* «Написати» from a card (#7450 slice 3): a conversation that does not exist yet. `as` is a hint; the client decides. *@
-        <div class="mn-detail">
-            <InboxConversation NewWith="with" NewAs="As" OnRead="RefreshListAsync" />
-        </div>
-    }
-    </div>
 </div>
 
 @code {
     [CascadingParameter]
     private Task<AuthenticationState>? AuthenticationStateTask { get; set; }
-
-    // `?tab=events` opens «Події» (a push or a link can name it); anything else is «Повідомлення» — the default is an open question
-    // in the spec, and the simpler of its two answers is what is built.
-    [SupplyParameterFromQuery(Name = "tab")]
-    private string? TabQuery { get; set; }
-
-    // Set by the second route: the conversation open beside the list (a wide screen) or instead of it (a phone).
-    [Parameter] public Guid? ConversationId { get; set; }
-
-    // The third route, `/me/notifications/c/new?with=&as=`: who is written to, and the space written for (null: as themselves).
-    [SupplyParameterFromQuery(Name = "with")] private Guid? With { get; set; }
-    [SupplyParameterFromQuery(Name = "as")] private Guid? As { get; set; }
-
-    private InboxMessagesTab? _messagesList;
-
-    private async Task RefreshListAsync()
-    {
-        if (_messagesList is not null)
-            await _messagesList.RefreshAsync();
-    }
-
-    private InboxTab _tab = InboxTab.Messages;
-    private int _unreadConversations;
-    private int UnreadEvents => State == PageState.Ready ? _notifications.Count(n => !n.IsRead) : 0;
 
     private IReadOnlyList<NotificationDto> _notifications = [];
     private IReadOnlyList<DayGroup> _grouped = [];
@@ -214,45 +143,6 @@
     //
     // Identity is enough, and it is the only thing that was ever needed: the client resolves every ref this
     // person is addressed by, in every studio that addresses them.
-    protected override void OnParametersSet()
-    {
-        // An open conversation is always on «Повідомлення» — the events tab has no detail to show.
-        _tab = ConversationId is null && With is null && string.Equals(TabQuery, "events", StringComparison.OrdinalIgnoreCase) ? InboxTab.Events : InboxTab.Messages;
-    }
-
-    // The ARIA tabs pattern: one tab is in the tab order, the arrows move between them (and Home/End jump), the selected tab follows focus.
-    private ElementReference _messagesTab;
-    private ElementReference _eventsTab;
-
-    private async Task OnTabKeyDown(KeyboardEventArgs e)
-    {
-        InboxTab? target = e.Key switch
-        {
-            "ArrowRight" or "ArrowLeft" => _tab == InboxTab.Messages ? InboxTab.Events : InboxTab.Messages,
-            "Home" => InboxTab.Messages,
-            "End" => InboxTab.Events,
-            _ => null,
-        };
-
-        if (target is not { } next)
-            return;
-
-        SelectTab(next);
-        await (next == InboxTab.Messages ? _messagesTab : _eventsTab).FocusAsync();
-    }
-
-    private void SelectTab(InboxTab tab)
-    {
-        _tab = tab;
-        Nav.NavigateTo(Nav.GetUriWithQueryParameter("tab", tab == InboxTab.Events ? "events" : null), replace: true);
-    }
-
-    private void OnUnreadChanged(int count)
-    {
-        _unreadConversations = count;
-        StateHasChanged();
-    }
-
     protected override async Task OnInitializedAsync()
     {
         var user = await GetUserAsync();
@@ -443,12 +333,6 @@
     }
 
     private sealed record DayGroup(string Label, IReadOnlyList<NotificationDto> Items);
-
-    private enum InboxTab
-    {
-        Messages,
-        Events
-    }
 
     private enum PageState
     {

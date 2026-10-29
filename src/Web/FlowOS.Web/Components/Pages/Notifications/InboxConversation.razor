@@ -1,6 +1,6 @@
 @* SPDX-License-Identifier: Apache-2.0 *@
 @* #7459 (A6) — one conversation: who with and in what relation, the stream (day separators, bubbles, the author of every message written for
-   a space), and the input that replaces the dock (D24-C1, C2). Spec: docs/ui/pages/me/notifications/spec.md, «The conversation».
+   a space), and the input that replaces the dock (D24-C1, C2). Spec: docs/ui/pages/me/messages/spec.md, «The conversation».
    It reads and writes through IConversationsClient only; whether this person may act as a space is decided there, not here. *@
 @inherits FlowOS.Web.LiveSignals.LiveComponentBase
 @using System.Diagnostics
@@ -32,12 +32,12 @@
     {
         @* «Not found» and «not yours» are one answer (INV-PRIV-003): nothing here says whether the conversation exists. *@
         <FlowEmptyState Icon="inbox" Message="@Localizer["Inbox.Convo.NotFound"]" />
-        <a class="ic-back-link" href="/me/notifications">@Localizer["Inbox.Convo.Back"]</a>
+        <a class="ic-back-link" href="/me/messages">@Localizer["Inbox.Convo.Back"]</a>
     }
     else if (_thread is { } thread)
     {
         <header class="ic-head">
-            <a class="ic-back" href="/me/notifications" aria-label="@Localizer["Inbox.Convo.Back"]">‹</a>
+            <a class="ic-back" href="/me/messages" aria-label="@Localizer["Inbox.Convo.Back"]">‹</a>
             <span class="ic-avatar @(thread.Header.CounterpartKind == ConversationCounterpartKind.Space ? "ic-avatar--space" : "")" aria-hidden="true">@if (!string.IsNullOrEmpty(thread.Header.CounterpartAvatarRef)) {<img class="ic-photo" src="@($"/media/{thread.Header.CounterpartAvatarRef}")" alt="" />} else {@Initials(thread.Header)}</span>
             <span class="ic-who">
                 <span class="ic-name">@NameOf(thread.Header)</span>
@@ -252,7 +252,7 @@
             switch (result.Kind)
             {
                 case ConversationsResultKind.Success when result.Value!.ExistingConversationId is { } existing:
-                    Nav.NavigateTo($"/me/notifications/c/{existing}", replace: true);
+                    Nav.NavigateTo($"/me/messages/c/{existing}", replace: true);
                     break;
                 case ConversationsResultKind.Success:
                     var view = result.Value!;
@@ -293,7 +293,7 @@
             {
                 case ConversationsResultKind.Success:
                     _draft = string.Empty;
-                    Nav.NavigateTo($"/me/notifications/c/{result.Value}", replace: true);
+                    Nav.NavigateTo($"/me/messages/c/{result.Value}", replace: true);
                     break;
                 case ConversationsResultKind.Refused:
                     _refusal = result.Message is { } key && DomainErrorLocalizer.TryLocalize(key, out var words) ? words : Localizer["Inbox.Convo.SendFailed"].Value;

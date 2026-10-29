@@ -8,18 +8,18 @@
 
 | field | value |
 |---|---|
-| **Route** | `/me/notifications` — the inbox (two tabs) · `/me/notifications/c/{conversationId}` — one conversation (route chosen by the owner, 2026-10-17, #7459) · `/me/notifications/c/new?with={personId}&as={spaceId}` — a conversation that does not exist yet (route accepted by the owner, 2026-10-17 20:10, #7450 slice 3) |
+| **Route** | `/me/notifications` — the events list («Події»), nothing else. `/me/notifications/c/{conversationId}` and `/me/notifications/c/new` are **redirects** to `/me/messages/c/…` (DEC-389; `LegacyConversationRedirect.razor`) — [`../messages/spec.md`](../messages/spec.md) |
 | **Page file** | `src/Web/FlowOS.Web/Components/Pages/Notifications/NotificationsPage.razor` |
 | **Layout** | MainLayout (root `_Imports.razor`, no override) — despite the `/me/` prefix this is **not** a `StudentMeLayout` page: no `.me-tabs` strip, no facet-specific chrome. It lives in `docs/ui/pages/me/` only because the *URL path* starts with `/me/`, matching every other `docs/ui/pages/**` directory (path-based); `docs/ui/sitemap.md` groups it under "Top-level authenticated — MainLayout" (layout-based) alongside `/calendar` and `/discover` — the two grouping schemes disagree here on purpose, do not "fix" the sitemap placement to match the folder. |
 | **Auth** | auth (base `[Authorize]`, no policy) |
-| **Archetype** | Bell/inbox — a personal notification list, not a Feed (§ below) and not a Settings ring tab. |
-| **Board** | `canvas/InboxMsgs.html`, `canvas/Inbox.html`, `canvas/Convo.html`, `canvas/ConvoTpl.html`, `canvas/Reply.html`, `canvas/Broadcast.html`, `canvas/InboxDark.html`, `canvas/DeskInbox.html`, `canvas/InboxMsgsEmpty.html`, `canvas/SwipeInbox.html`, `canvas/SwipeConvos.html` — via [`board-index.md`](../../../redesign/board-index.md); the old `mockup.html` was removed (#8174) |
+| **Archetype** | Bell — a personal notification list, not a Feed (§ below) and not a Settings ring tab. |
+| **Board** | `canvas/Inbox.html`, `canvas/InboxDark.html`, `canvas/InboxEmpty.html`, `canvas/Reply.html`, `canvas/SwipeInbox.html`, `canvas/DeskEvents.html` — via [`board-index.md`](../../../redesign/board-index.md); the old `mockup.html` was removed (#8174) |
 | **Эталон** | N/A |
-| **Status** | «Події» (the notification list below) shipped; **«Повідомлення» and the conversation specified 2026-10-17 for A6 (#7459), not yet built** — the sections «Вхідні after D24» and «The conversation» are the spec, spec-first |
+| **Status** | built (the events page; DEC-389, #9140). The conversations are `/me/messages` |
 
 ## Purpose
 
-The envelope icon in `MainLayout.razor`'s top-bar (`<a href="/me/notifications">`, `FlowIcon Name="inbox"` — was `bell` until #7181; `bell` now means only an alert/notification type in settings rows, and the empty state follows the header) opens the current actor's own notification list — `RecipientRef`-filtered, not the tenant-wide admin queue (`/admin/notifications`, a different page entirely). Shipped via #1964 ("Notifications: personal in-app surface"), whose own acceptance criteria explicitly call for "a non-admin-gated route/page" — a standalone page was the deliberate, ratified shape, not an oversight.
+The **bell** in `MainLayout.razor`'s top-bar (`<a href="/me/notifications">`, `FlowIcon Name="bell"`; in the desktop rail, under the wordmark and the avatar) opens the current actor's own notification list — `RecipientRef`-filtered, not the tenant-wide admin queue (`/admin/notifications`, a different page entirely). Shipped via #1964 ("Notifications: personal in-app surface"), whose own acceptance criteria explicitly call for "a non-admin-gated route/page" — a standalone page was the deliberate, ratified shape, not an oversight.
 
 **Why a standalone page and not a Стрічка feed group.** `page-canon.md:77` states the general architectural principle that domain modules (CRM, Bookings, Payments, Memberships, Notifications) are "projection providers into the feed — not standalone table screens." Notifications *is* one of the modules named there — but the principle describes *domain events* (a booking confirmed, a membership expiring) projecting into Стрічка as actionable next-move items; it does not require the *notification-delivery-record inbox itself* to be presented as a feed. A bell → dedicated inbox is the standard, distinct pattern from an activity feed (the inbox is a record of *what was sent to you*, not *what needs your attention now*), and #1964's acceptance criteria ratify it explicitly. Not a discrepancy.
 

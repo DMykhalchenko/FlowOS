@@ -10,15 +10,17 @@ using Microsoft.Extensions.DependencyInjection;
 
 namespace FlowOS.Tests.Component;
 
-// #7459 (A6) — the two tabs of «Вхідні»: it opens on «Повідомлення», `?tab=events` opens «Події», the unread number is in the title of
-// «Повідомлення» and absent at zero (D29-E6), and it keeps counting while «Події» is open (both panels are mounted).
-public sealed class InboxTabsPageTests : FlowOSTestContext
+// DEC-389 (#9140) — «Вхідні» and its two tabs are gone: the bell opens «Події» (/me/notifications), the envelope opens «Повідомлення» (/me/messages), and a link to
+// the old conversation routes lands on the new ones. The counts of the two keys are the shell's (MainLayoutInboxBellTests); these are the pages.
+public sealed class InboxSplitPagesTests : FlowOSTestContext
 {
     private static readonly Guid Actor = Guid.Parse("11111111-1111-1111-1111-111111111111");
 
+    private static readonly DateTimeOffset Moment = new(2026, 10, 29, 12, 0, 0, TimeSpan.Zero);
+
     private readonly CountingClient _conversations = new();
 
-    public InboxTabsPageTests()
+    public InboxSplitPagesTests()
     {
         Services.AddSingleton<IConversationsClient>(_conversations);
         Services.AddSingleton<IPersonalNotificationsClient>(new OneUnreadNotification());
@@ -26,140 +28,95 @@ public sealed class InboxTabsPageTests : FlowOSTestContext
 
     private static ConversationRow Row(int unread) => new(
         Guid.NewGuid(), ConversationCounterpartKind.Person, Guid.NewGuid(), "Ірина Мороз", ConversationRelation.None, null, null,
-        DateTimeOffset.UtcNow, unread, false, null);
+        Moment, unread, false, null);
 
-    private IRenderedComponent<CascadingValue<Task<AuthenticationState>>> RenderPage(string? query = null)
+    private IRenderedComponent<CascadingValue<Task<AuthenticationState>>> RenderPage<TPage>(Action<ComponentParameterCollectionBuilder<TPage>>? parameters = null)
+        where TPage : IComponent
     {
         var user = new ClaimsPrincipal(new ClaimsIdentity(
             [new Claim(ClaimTypes.Name, "Student"), new Claim("platform_actor_id", Actor.ToString())], "test"));
-        if (query is not null)
-            Services.GetRequiredService<NavigationManager>().NavigateTo($"/me/notifications?{query}");
 
         return Render<CascadingValue<Task<AuthenticationState>>>(p => p
             .Add(x => x.Value, Task.FromResult(new AuthenticationState(user)))
-            .AddChildContent<NotificationsPage>());
+            .AddChildContent<TPage>(parameters ?? (_ => { })));
     }
 
-    private static bool IsShown(IRenderedComponent<CascadingValue<Task<AuthenticationState>>> cut, string panelId) =>
-        cut.Find($"#{panelId}").GetAttribute("hidden") is null;
+    private NavigationManager Nav => Services.GetRequiredService<NavigationManager>();
 
     [Fact]
-    public void ItOpensOnMessages_AndNamesTheInboxAsTheTitle()
+    public void TheEventsPage_IsTitledEvents_AndHasNoTabsAndNoConversations()
     {
-        var cut = RenderPage();
+        _conversations.Rows = [Row(2)];
 
-        Assert.Equal("Inbox", cut.Find("h1").TextContent);
-        Assert.True(IsShown(cut, "mn-panel-messages"));
-        Assert.False(IsShown(cut, "mn-panel-events"));
-        Assert.Equal("true", cut.Find("#mn-tab-messages").GetAttribute("aria-selected"));
-        Assert.Equal("false", cut.Find("#mn-tab-events").GetAttribute("aria-selected"));
-    }
+        var cut = RenderPage<NotificationsPage>();
 
-    [Fact]
-    public void ATabQueryOfEvents_OpensTheEventsTab()
-    {
-        var cut = RenderPage("tab=events");
-
-        Assert.True(IsShown(cut, "mn-panel-events"));
-        Assert.False(IsShown(cut, "mn-panel-messages"));
-        Assert.Equal("true", cut.Find("#mn-tab-events").GetAttribute("aria-selected"));
+        Assert.Equal("Events", cut.Find("h1").TextContent);
+        Assert.Empty(cut.FindAll("[role=tablist]"));
+        Assert.Empty(cut.FindAll(".ib-row"));
+        cut.WaitForAssertion(() => Assert.Single(cut.FindAll(".mn-card")));
     }
 
     [Fact]
-    public void ClickingATab_SwitchesThePanel_AndTheUrlFollows()
+    public void MarkAllRead_IsOnTheEventsPage_WhileSomethingIsUnread()
     {
-        var cut = RenderPage();
-        var nav = Services.GetRequiredService<NavigationManager>();
+        var cut = RenderPage<NotificationsPage>();
 
-        cut.Find("#mn-tab-events").Click();
-
-        Assert.True(IsShown(cut, "mn-panel-events"));
-        Assert.Contains("tab=events", nav.Uri);
-
-        cut.Find("#mn-tab-messages").Click();
-
-        Assert.True(IsShown(cut, "mn-panel-messages"));
-        Assert.DoesNotContain("tab=", nav.Uri);
+        cut.WaitForAssertion(() => Assert.Single(cut.FindAll("button.mn-mark-all")));
     }
 
     [Fact]
-    public void TheUnreadNumberIsInTheTabTitle_CountingConversations_AndStaysWhileEventsIsOpen()
+    public void TheMessagesPage_IsTitledMessages_ListsTheConversations_AndHasNoTabs()
     {
-        _conversations.Rows = [Row(4), Row(1), Row(0)];
+        _conversations.Rows = [Row(4), Row(0)];
 
-        var cut = RenderPage("tab=events");
+        var cut = RenderPage<MessagesPage>();
 
-        cut.WaitForAssertion(() => Assert.Contains("· 2", cut.Find("#mn-tab-messages").TextContent));
+        Assert.Equal("Messages", cut.Find("h1").TextContent);
+        Assert.Empty(cut.FindAll("[role=tablist]"));
+        Assert.Empty(cut.FindAll("button.mn-mark-all"));
+        cut.WaitForAssertion(() => Assert.Equal(2, cut.FindAll(".ib-row").Count));
     }
 
     [Fact]
-    public void AtZeroUnread_NoNumberIsShown()
+    public void AnOpenConversation_IsMarkedOnTheShell_SoAPhoneShowsItInsteadOfTheList()
     {
-        _conversations.Rows = [Row(0)];
+        var conversation = Guid.NewGuid();
+        Nav.NavigateTo($"/me/messages/c/{conversation}");
 
-        var cut = RenderPage();
+        var cut = RenderPage<MessagesPage>(p => p.Add(x => x.ConversationId, conversation));
 
-        cut.WaitForAssertion(() => Assert.Single(cut.FindAll(".ib-row")));
-        Assert.Empty(cut.FindAll("#mn-tab-messages .mn-tab-count"));
-        Assert.Equal("Messages", cut.Find("#mn-tab-messages").TextContent.Trim());
+        Assert.Contains("ms-shell--convo", cut.Find(".ms-shell").ClassName);
     }
 
     [Fact]
-    public void TheEventsTabCarriesItsOwnUnreadNumber_CountingUnreadEvents()
+    public void ABareMessagesList_DoesNotCarryTheConversationMark()
     {
-        var cut = RenderPage();
+        var cut = RenderPage<MessagesPage>();
 
-        cut.WaitForAssertion(() => Assert.Contains("· 1", cut.Find("#mn-tab-events").TextContent));
+        Assert.DoesNotContain("ms-shell--convo", cut.Find(".ms-shell").ClassName);
     }
 
     [Fact]
-    public void AtZeroUnreadEvents_TheEventsTabShowsNoNumber()
+    public void TheOldConversationRoute_LandsOnTheNewOne()
     {
-        Services.AddSingleton<IPersonalNotificationsClient>(new NoNotifications());
+        var conversation = Guid.NewGuid();
+        Nav.NavigateTo($"/me/notifications/c/{conversation}");
 
-        var cut = RenderPage();
+        RenderPage<LegacyConversationRedirect>(p => p.Add(x => x.ConversationId, conversation));
 
-        cut.WaitForAssertion(() => Assert.Equal("Events", cut.Find("#mn-tab-events").TextContent.Trim()));
+        Assert.EndsWith($"/me/messages/c/{conversation}", Nav.Uri, StringComparison.Ordinal);
     }
 
     [Fact]
-    public void MarkAllRead_BelongsToTheEventsTab_NotToTheMessages()
+    public void TheOldNewConversationRoute_LandsOnTheNewOne_WithTheQueryKept()
     {
-        var onMessages = RenderPage();
-        Assert.Empty(onMessages.FindAll("button.mn-mark-all"));
+        var person = Guid.NewGuid();
+        var space = Guid.NewGuid();
+        Nav.NavigateTo($"/me/notifications/c/new?with={person}&as={space}");
 
-        var onEvents = RenderPage("tab=events");
-        Assert.Single(onEvents.FindAll("button.mn-mark-all"));
-    }
+        RenderPage<LegacyConversationRedirect>();
 
-    [Fact]
-    public void OnlyTheSelectedTabIsInTheTabOrder_AndTheArrowsMoveBetweenThem()
-    {
-        var cut = RenderPage();
-        Assert.Equal("0", cut.Find("#mn-tab-messages").GetAttribute("tabindex"));
-        Assert.Equal("-1", cut.Find("#mn-tab-events").GetAttribute("tabindex"));
-
-        cut.Find("[role=tablist]").KeyDown(new Microsoft.AspNetCore.Components.Web.KeyboardEventArgs { Key = "ArrowRight" });
-
-        Assert.True(IsShown(cut, "mn-panel-events"));
-        Assert.Equal("-1", cut.Find("#mn-tab-messages").GetAttribute("tabindex"));
-        Assert.Equal("0", cut.Find("#mn-tab-events").GetAttribute("tabindex"));
-
-        cut.Find("[role=tablist]").KeyDown(new Microsoft.AspNetCore.Components.Web.KeyboardEventArgs { Key = "Home" });
-        Assert.True(IsShown(cut, "mn-panel-messages"));
-
-        cut.Find("[role=tablist]").KeyDown(new Microsoft.AspNetCore.Components.Web.KeyboardEventArgs { Key = "End" });
-        Assert.True(IsShown(cut, "mn-panel-events"));
-    }
-
-    [Fact]
-    public void AKeyThatIsNotATabKey_ChangesNothing()
-    {
-        var cut = RenderPage();
-
-        cut.Find("[role=tablist]").KeyDown(new Microsoft.AspNetCore.Components.Web.KeyboardEventArgs { Key = "a" });
-
-        Assert.True(IsShown(cut, "mn-panel-messages"));
+        Assert.EndsWith($"/me/messages/c/new?with={person}&as={space}", Nav.Uri, StringComparison.Ordinal);
     }
 
     private sealed class CountingClient : IConversationsClient
@@ -193,7 +150,7 @@ public sealed class InboxTabsPageTests : FlowOSTestContext
         public Task<NotificationsAdminResult<IReadOnlyList<NotificationDto>>> GetMyNotificationsAsync(Guid actorId, CancellationToken cancellationToken) =>
             Task.FromResult(NotificationsAdminResult<IReadOnlyList<NotificationDto>>.Success(
             [
-                new NotificationDto(Guid.NewGuid(), NotificationChannel.Email.ToString(), "booking.confirmed", $"actor:{actorId}", "booking:1", "Requested", DateTimeOffset.UtcNow, IsRead: false)
+                new NotificationDto(Guid.NewGuid(), NotificationChannel.Email.ToString(), "booking.confirmed", $"actor:{actorId}", "booking:1", "Requested", Moment, IsRead: false)
             ]));
 
         public Task<NotificationsAdminResult<int>> GetMyUnreadCountAsync(Guid actorId, CancellationToken cancellationToken) =>

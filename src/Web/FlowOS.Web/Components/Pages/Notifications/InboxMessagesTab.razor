@@ -1,5 +1,5 @@
 @* SPDX-License-Identifier: Apache-2.0 *@
-@* #7459 (A6) — the «Повідомлення» tab of «Вхідні»: one row per conversation (D24-I2). Spec: docs/ui/pages/me/notifications/spec.md,
+@* #7459 (A6) — the conversation list of /me/messages (was the «Повідомлення» tab of «Вхідні» until DEC-389, #9140): one row per conversation (D24-I2). Spec: docs/ui/pages/me/messages/spec.md,
    «Вхідні after D24». It reads through IConversationsClient, which already decided whose conversations these are (the person's, and
    each space they may act for — never taken on the caller's word) and returns the counterpart's NAME, never an id. *@
 @inherits FlowOS.Web.LiveSignals.LiveComponentBase
@@ -137,7 +137,7 @@ else
         StateHasChanged();
     }
 
-    private static string RouteOf(ConversationRow row) => $"/me/notifications/c/{row.ConversationId}";
+    private static string RouteOf(ConversationRow row) => $"/me/messages/c/{row.ConversationId}";
 
     // A person with no profile name has none to show; the screen says so in words and never prints an id (§8).
     private string NameOf(ConversationRow row) =>

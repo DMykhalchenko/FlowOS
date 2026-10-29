@@ -1,6 +1,6 @@
 /* SPDX-License-Identifier: Apache-2.0 */
 .mn-shell {
-    max-width: 560px;
+    max-width: 640px;
     margin: 0 auto;
     padding: 32px 20px max(32px, env(safe-area-inset-bottom));
     display: flex;
@@ -205,48 +205,4 @@
 
 @media (max-width: 480px) {
     .mn-shell { padding: 20px 16px max(20px, env(safe-area-inset-bottom)); }
-}
-
-/* D24-I1 — the two tabs of «Вхідні». */
-.mn-tabs {
-    display: flex;
-    gap: 20px;
-    border-bottom: 1px solid var(--line);
-}
-
-.mn-tab {
-    position: relative;
-    padding: 10px 0;
-    min-height: 44px;
-    background: none;
-    border: 0;
-    font: 600 15px/1 var(--sans);
-    color: var(--sumi-3);
-    cursor: pointer;
-}
-.mn-tab[aria-selected="true"] { color: var(--sumi); }
-.mn-tab[aria-selected="true"]::after {
-    content: '';
-    position: absolute;
-    left: 0;
-    right: 0;
-    bottom: -1px;
-    height: 2px;
-    background: var(--take);
-}
-.mn-tab:focus-visible { outline: var(--focus-ring); outline-offset: 2px; }
-.mn-tab-count { color: var(--take-ink); }
-
-/* A6 — the conversation beside the list (wide) or instead of it (a phone). */
-.mn-split { display: flex; flex-direction: column; gap: 16px; }
-.mn-master { display: flex; flex-direction: column; gap: 16px; min-width: 0; }
-.mn-detail { min-width: 0; }
-
-/* A phone with a conversation open: the conversation is the screen; the list and the tabs are one back-step away. */
-.mn-shell--convo .mn-master { display: none; }
-
-@media (min-width: 768px) {
-    .mn-shell--convo { max-width: 1100px; }
-    .mn-shell--convo .mn-split { display: grid; grid-template-columns: minmax(300px, 440px) 1fr; gap: 24px; align-items: start; }
-    .mn-shell--convo .mn-master { display: flex; }
 }

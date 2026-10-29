@@ -35,19 +35,21 @@ public sealed class MainLayoutTests : FlowOSTestContext
         Assert.Contains("dock-wrap", cut.Markup);
     }
 
-    // Owner 2026-10-21 (21d §3, 21f §4, 21i §2; boards NavPhoneHost, NavPhoneStudent, NavRules): the header holds THREE things — the wordmark, the bell and the avatar. No role chip (the role is a category of
-    // the filter) and no search lens (so is the search). The positive half is in the same test: the three are found, so «nothing else» means something.
+    // Owner 2026-10-21 (21d §3, 21f §4, 21i §2; boards NavPhoneHost, NavPhoneStudent, NavRules): the header holds the wordmark, the bell and the avatar (and, since DEC-389, the envelope). No role chip (the role is a category of
+    // the filter) and no search lens (so is the search). The positive half is in the same test: the four are found, so «nothing else» means something.
+    // DEC-389 (#9140): the envelope «Повідомлення» joined the bell «Події» (the page «Вхідні» is gone), so the header holds FOUR things.
     [Fact]
-    public void Header_HoldsTheWordmark_TheBell_AndTheAvatar_AndNothingElse()
+    public void Header_HoldsTheWordmark_TheEnvelope_TheBell_AndTheAvatar_AndNothingElse()
     {
         var cut = RenderShell();
         var header = cut.Find("header.flow-header");
 
         Assert.NotNull(header.QuerySelector("a.flow-brand"));          // the wordmark
-        Assert.NotNull(header.QuerySelector("a.flow-hact"));           // the bell
+        Assert.NotNull(header.QuerySelector("a.flow-hact[href='/me/messages']"));       // the envelope
+        Assert.NotNull(header.QuerySelector("a.flow-hact[href='/me/notifications']"));  // the bell
         Assert.NotNull(header.QuerySelector("a.fam-trigger"));         // the avatar
         Assert.Empty(header.QuerySelectorAll("button, input, form"));  // no chip, no lens, no switch of any kind
-        Assert.Equal(3, header.QuerySelectorAll("a").Length);
+        Assert.Equal(4, header.QuerySelectorAll("a").Length);
     }
 
     // page-canon §1 (#2609): the top-bar right cluster is bell + one account trigger now — language/theme/sign-out/

@@ -43,6 +43,7 @@ public sealed class MainLayoutActiveFacetTests : FlowOSTestContext
     // facet, or a Host/Teacher who taps the bell is silently demoted (it fell into the generic me/→Student
     // rule). Same cross-facet category as settings/feed/event.
     [InlineData("me/notifications", null)]
+    [InlineData("me/messages", null)]
     // #5404 — reached from FlowAccountMenu's «Зворотній зв'язок» row on EVERY facet's header; resolves
     // via the "me/feed" prefix arm above ("me/feed" is a literal prefix of "me/feedback", documented on
     // that arm) rather than a separate one, same shared-surface category as settings/feed/event/notifications.

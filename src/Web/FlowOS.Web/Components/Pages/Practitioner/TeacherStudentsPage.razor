@@ -179,7 +179,7 @@
     // keeps its own rules about who may write.
     private IReadOnlyList<FlowSwipeKey> SwipeKeys(PersonRowDto row) =>
         row.ChannelOpen
-            ? [new FlowSwipeKey(Shared["MyStudents.Write"], FlowSwipeTone.Positive, EventCallback.Factory.Create(this, () => Navigation.NavigateTo($"/me/notifications/c/new?with={row.ActorId.Value}")))]
+            ? [new FlowSwipeKey(Shared["MyStudents.Write"], FlowSwipeTone.Positive, EventCallback.Factory.Create(this, () => Navigation.NavigateTo($"/me/messages/c/new?with={row.ActorId.Value}")))]
             : [];
 
     private Task SelectTab(string id)

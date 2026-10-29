@@ -109,6 +109,11 @@
     background: var(--state-press);
 }
 
+.flow-hact--on {
+    color: var(--take-ink);
+    background: var(--take-lo);
+}
+
 .flow-hact-lb {
     display: none;
 }
