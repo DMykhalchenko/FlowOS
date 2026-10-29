@@ -48,7 +48,8 @@ public sealed class IcalSlotRendererTests
     [Fact]
     public void Render_CarriesNoPriceOrBookerField()
     {
-        var ics = IcalSlotRenderer.Render(Slot());
+        // DTSTAMP is the wall clock at render time, so its digits can spell any number — leave it out.
+        var ics = string.Join("\r\n", IcalSlotRenderer.Render(Slot()).Split("\r\n").Where(l => !l.StartsWith("DTSTAMP:")));
 
         Assert.DoesNotContain("350", ics);
         Assert.DoesNotContain("ATTENDEE", ics);
