@@ -36,6 +36,11 @@ public sealed class RecordRefundHandler
 
     public async Task<Payment> HandleAsync(RecordRefundCommand command, CancellationToken cancellationToken)
     {
+        // INV-PAY-029 (refund <= what is still refundable) is a decision over the whole ledger of the order, so ADR-0029 puts it under an advisory lock, not a
+        // constraint or a row version: there is no single row to collide or version, and the refund row is born Completed, outside uq_payments_pending_refund.
+        // Taken before the first read, so a second request for the same excess waits here and then finds the first one's refund in the ledger (#9011).
+        await _orders.LockOrderAsync(command.TenantId, command.OrderId, cancellationToken).ConfigureAwait(false);
+
         var order = await _orders.FindAsync(command.OrderId, command.TenantId, cancellationToken).ConfigureAwait(false)
             ?? throw new InvalidOperationException(DomainErrorCodes.Payment.OrderNotFoundForRefund);
 
@@ -64,6 +69,10 @@ public sealed class RecordRefundHandler
 
         await _payments.AddAsync(refund, cancellationToken).ConfigureAwait(false);
         await _payments.SaveChangesAsync(cancellationToken).ConfigureAwait(false);
+
+        // The lock's unit of work is committed by the order repository's save (both repositories share the scope's context); without this the refund
+        // row would be written inside a transaction nobody commits.
+        await _orders.SaveChangesAsync(cancellationToken).ConfigureAwait(false);
         return refund;
     }
 }
