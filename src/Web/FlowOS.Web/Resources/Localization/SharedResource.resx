@@ -3060,9 +3060,6 @@ Submitted: {SubmittedAt}</value>
   <data name="Actual.Actions.Verb.TakeSeat" xml:space="preserve">
     <value>Take the seat</value>
   </data>
-  <data name="Actual.Actions.Verb.Payment" xml:space="preserve">
-    <value>Pay</value>
-  </data>
   <data name="Actual.Actions.Verb.Confirm" xml:space="preserve">
     <value>Confirm</value>
   </data>
@@ -3650,5 +3647,41 @@ Submitted: {SubmittedAt}</value>
   </data>
   <data name="MyStudents.Write" xml:space="preserve">
     <value>Write</value>
+  </data>
+  <data name="Actual.Actions.Verb.Remind" xml:space="preserve">
+    <value>Remind</value>
+  </data>
+  <data name="Actual.Actions.Unpaid" xml:space="preserve">
+    <value>not paid</value>
+  </data>
+  <data name="Actual.Actions.UnpaidUntil" xml:space="preserve">
+    <value>not paid, by {0}</value>
+  </data>
+  <data name="UnpaidBooking.Title" xml:space="preserve">
+    <value>Unpaid booking</value>
+  </data>
+  <data name="UnpaidBooking.Unnamed" xml:space="preserve">
+    <value>Unknown</value>
+  </data>
+  <data name="UnpaidBooking.Sub" xml:space="preserve">
+    <value>has not paid for the booking</value>
+  </data>
+  <data name="UnpaidBooking.When" xml:space="preserve">
+    <value>Class</value>
+  </data>
+  <data name="UnpaidBooking.What" xml:space="preserve">
+    <value>What</value>
+  </data>
+  <data name="UnpaidBooking.Owed" xml:space="preserve">
+    <value>Owed</value>
+  </data>
+  <data name="UnpaidBooking.PayBy" xml:space="preserve">
+    <value>Pay by</value>
+  </data>
+  <data name="UnpaidBooking.Reminders" xml:space="preserve">
+    <value>Reminders</value>
+  </data>
+  <data name="UnpaidBooking.RemindersRule" xml:space="preserve">
+    <value>once a day at most</value>
   </data>
 </root>

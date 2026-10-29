@@ -47,14 +47,41 @@
 
 @code {
     private RenderFragment Inner(ActionItemRow row) =>@<text>
-        <span class="na-disc na-disc--@Tone(row.Item)" aria-hidden="true"><FlowIcon Name="@Icon(row.Item.Type)" Size="18" /></span>
-        <span class="na-what">
-            <span class="na-when">@When(row.Item)</span>
-            @if (!string.IsNullOrEmpty(row.Title))
+        <span class="na-disc na-disc--@Tone(row.Item)" aria-hidden="true">
+            @if (row.Item.Type == ActionItemType.PaymentAwaiting)
             {
-                <span class="na-name">@row.Title</span>
+                @* D17-L2 / DEC-208: the word of money on a disc is ₴, not a card — a card reads as a payment that arrived (bug #9021). *@
+                <span class="na-glyph">₴</span>
+            }
+            else
+            {
+                <FlowIcon Name="@Icon(row.Item.Type)" Size="18" />
             }
         </span>
+        @if (Caption(row) is { } caption)
+        {
+            @* An unpaid booking (board ActualHostUnpaid, D52-R16): the time of the CLASS and its name, then who has not paid and until when. The caption wraps; it does not cut the deadline. *@
+            <span class="na-what na-what--caption">
+                <span class="na-line">
+                    <span class="na-when">@When(row.Item)</span>
+                    @if (!string.IsNullOrEmpty(row.Title))
+                    {
+                        <span class="na-name">@row.Title</span>
+                    }
+                </span>
+                <span class="na-caption">@caption</span>
+            </span>
+        }
+        else
+        {
+            <span class="na-what">
+                <span class="na-when">@When(row.Item)</span>
+                @if (!string.IsNullOrEmpty(row.Title))
+                {
+                    <span class="na-name">@row.Title</span>
+                }
+            </span>
+        }
         <span class="na-pill">@(row.Pill ?? Verb(row.Item))</span>
     </text>;
 
@@ -68,7 +95,6 @@
         ActionItemType.MarkAttendance => "check",
         ActionItemType.RefundOwed => "refund",
         ActionItemType.TakeSeat => "spots",
-        ActionItemType.PaymentAwaiting => "payment",
         ActionItemType.HallRentalRequest => "room",
         ActionItemType.SlotHostingRequest => "schedule",
         ActionItemType.JoinOnline => "open_in_new",
@@ -97,12 +123,25 @@
         return local.ToString(sameDay ? "HH:mm" : "ddd HH:mm", System.Globalization.CultureInfo.CurrentCulture);
     }
 
+    // «Ірина Ш. · не оплачено, до 14:30» — the payer (when the studio knows who) and the deadline (when the studio set one); only an unpaid booking has one. The space before the time
+    // is a non-breaking one (in the string), so «до 14:30» does not part at the end of a line.
+    private string? Caption(ActionItemRow row)
+    {
+        if (row.Item.Type != ActionItemType.PaymentAwaiting)
+            return null;
+
+        var state = row.Item.DeadlineUtc is { } deadline
+            ? string.Format(System.Globalization.CultureInfo.CurrentCulture, Shared["Actual.Actions.UnpaidUntil"].Value, StudioTime.ToDisplay(deadline).ToString("HH:mm", System.Globalization.CultureInfo.CurrentCulture))
+            : Shared["Actual.Actions.Unpaid"].Value;
+        return string.IsNullOrWhiteSpace(row.PayerName) ? state : $"{row.PayerName} · {state}";
+    }
+
     private string Verb(ActionItemDto item) => item.Type switch
     {
         ActionItemType.MarkAttendance => Shared["Actual.Actions.Verb.Mark"],
         ActionItemType.RefundOwed => Shared["Actual.Actions.Verb.Refund"],
         ActionItemType.TakeSeat => Shared["Actual.Actions.Verb.TakeSeat"],
-        ActionItemType.PaymentAwaiting => Shared["Actual.Actions.Verb.Payment"],
+        ActionItemType.PaymentAwaiting => Shared["Actual.Actions.Verb.Remind"],
         ActionItemType.HallRentalRequest => Shared["Actual.Actions.Verb.Confirm"],
         ActionItemType.SlotHostingRequest => Shared["Actual.Actions.Verb.Confirm"],
         ActionItemType.JoinOnline when item.ForSpace => Shared["Actual.Actions.Verb.Open"],

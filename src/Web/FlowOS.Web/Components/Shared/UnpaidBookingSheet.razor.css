@@ -1,0 +1,11 @@
+/* SPDX-License-Identifier: Apache-2.0 */
+/* Board ActualHostUnpaidSheet (D52-R16): who has not paid, the class in hairline rows. Tokens only. */
+.ubs { display: flex; flex-direction: column; gap: 12px; padding: 8px 24px 96px; }
+.ubs-who { margin: 0; font: 500 22px/1.25 var(--display); color: var(--sumi); }
+.ubs-name { font-weight: 600; }
+.ubs-sub { font-weight: 400; color: var(--sumi-2); }
+.ubs-facts { margin: 0; }
+.ubs-row { display: flex; align-items: baseline; justify-content: space-between; gap: 12px; min-height: 48px; padding: 10px 0; border-bottom: 1px solid var(--line-1); }
+.ubs-row dt { flex: none; font-size: 12px; color: var(--sumi-2); }
+.ubs-row dd { margin: 0; text-align: right; font-size: 15px; color: var(--sumi); }
+.ubs-notice { margin: 0; font-size: 13px; color: var(--sumi-2); }

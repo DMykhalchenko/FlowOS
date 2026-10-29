@@ -94,13 +94,37 @@ public sealed class NeedsActionBlockTests : FlowOSTestContext
         Assert.Single(row.QuerySelectorAll(".na-what"));
     }
 
+    // Bug #9021 (board ActualHostUnpaid, D52-R16) — an unpaid booking reads as what it is: the ₴ disc, the time of the CLASS first, «who · not paid, by HH:mm» as the caption, the pill «Remind».
+    [Fact]
+    public void AnUnpaidBooking_ShowsTheClassTime_TheCaptionWithThePayerAndTheDeadline_AndRemind()
+    {
+        var classStart = Now.AddHours(3);
+        var row = Row(ActionItemType.PaymentAwaiting, "Хатха для початківців", startsAt: classStart, deadline: Now.AddHours(2), slotId: Guid.NewGuid()) with { PayerName = "Ірина Ш." };
+        var cut = RenderBlock([row]);
+
+        Assert.Equal("₴", cut.Find(".na-disc .na-glyph").TextContent);
+        Assert.Empty(cut.FindAll(".na-disc svg"));
+        Assert.EndsWith("18:00", cut.Find(".na-when").TextContent);   // the studio zone: Kyiv, UTC+3 on that date; another day carries its weekday
+        Assert.Equal("Хатха для початківців", cut.Find(".na-name").TextContent);
+        Assert.Equal("Ірина Ш. · not paid, by\u00a017:00", cut.Find(".na-caption").TextContent);
+        Assert.Equal("Remind", cut.Find(".na-pill").TextContent);
+    }
+
+    [Fact]
+    public void AnUnpaidBooking_WithoutADeadlineOrAPayer_SaysOnlyThatItIsNotPaid()
+    {
+        var cut = RenderBlock([Row(ActionItemType.PaymentAwaiting, "Хатха", startsAt: Now.AddHours(3), slotId: Guid.NewGuid())]);
+
+        Assert.Equal("not paid", cut.Find(".na-caption").TextContent);
+    }
+
     [Fact]
     public void Row_WithoutATitle_ShowsTheVerbAlone()
     {
         var cut = RenderBlock([Row(ActionItemType.PaymentAwaiting, null, deadline: Now.AddDays(3))]);
 
         Assert.Empty(cut.FindAll(".na-name"));
-        Assert.Equal("Pay", cut.Find(".na-pill").TextContent);
+        Assert.Equal("Remind", cut.Find(".na-pill").TextContent);
     }
 
     [Theory]
