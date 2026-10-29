@@ -130,6 +130,7 @@ internal sealed class StudentCommitmentFeedSource
             OriginalStart: b.OriginalStart,
             ResumeAt: b.ResumeAtUtc,
             Cancelled: b.SlotCancelled,
-            InAlarm: b.SlotInAlarm);
+            InAlarm: b.SlotInAlarm,
+            StudioAddress: b.StudioAddress);
     }
 }

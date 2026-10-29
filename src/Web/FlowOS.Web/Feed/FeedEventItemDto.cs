@@ -55,7 +55,9 @@ public sealed record FeedEventItemDto(
     // #7347 — see IEventFeedItem.IsMovedPending.
     bool MovedPending = false,
     // #8762 — the class is in an alarm now (ScheduleSlotStatus.Alarm); the strip of board ActualAlarm reads it. No row state of its own.
-    bool InAlarm = false) : IEventFeedItem
+    bool InAlarm = false,
+    // #8762 — the studio's address as one line (the student's own booking only), the destination of the strip's and the card's «Маршрут».
+    string? StudioAddress = null) : IEventFeedItem
 {
     Guid IFeedItem.Id => SlotId;
     DateTimeOffset IFeedItem.FeedTime => StartUtc;

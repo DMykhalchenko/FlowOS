@@ -213,6 +213,11 @@ public abstract class FlowOSTestContext : BunitContext
         swipeRow.SetupVoid("attach", _ => true);
         swipeRow.SetupVoid("detach", _ => true);
 
+        // #8762 — FeedPage reads the closed banners (js/banner-dismissed.js) once per circuit; nothing is closed in a fresh test.
+        var bannerDismissed = JSInterop.SetupModule($"./js/banner-dismissed.js?v={FlowOS.Web.AssetVersion.Current}");
+        bannerDismissed.Setup<string[]>("getHidden").SetResult([]);
+        bannerDismissed.SetupVoid("hide", _ => true);
+
         // TS-001 — OptionPicker imports js/opt-overflow.js for its Inline mode's chip-overflow probe
         // (component-canon §0a). Same reasoning as flow-ring.js above: registered once here rather than
         // per test class, since OptionPicker is the choice-control primitive and renders across most of

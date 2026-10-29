@@ -5,13 +5,15 @@ namespace FlowOS.Tests.Component;
 
 public sealed class ActualBannerPolicyTests
 {
+    private static readonly IReadOnlySet<Guid> NoneHidden = new HashSet<Guid>();
+
     private static readonly DateTimeOffset Now = new(2026, 10, 29, 12, 0, 0, TimeSpan.Zero);
 
     private static FeedEventItemDto Item(
         string title, DateTimeOffset start, bool booked = true, bool cancelled = false, bool inAlarm = false, bool movedPending = false,
-        ClassFormat format = ClassFormat.InPerson, string? location = "Світлий зал", string studio = "Студія", Guid? slot = null) =>
-        new(slot ?? Guid.NewGuid(), title, start, start.AddHours(1), studio, "Teacher", BookingId: booked ? Guid.NewGuid() : null, Location: location,
-            Format: format, Cancelled: cancelled, InAlarm: inAlarm, MovedPending: movedPending);
+        ClassFormat format = ClassFormat.InPerson, string? location = "Світлий зал", string? address = "вул. Сагайдачного, 12, Київ", Guid? slot = null) =>
+        new(slot ?? Guid.NewGuid(), title, start, start.AddHours(1), "Студія", "Teacher", BookingId: booked ? Guid.NewGuid() : null, Location: location,
+            Format: format, Cancelled: cancelled, InAlarm: inAlarm, MovedPending: movedPending, StudioAddress: address);
 
     [Fact]
     public void Soon_IsTheNearestBookedClassWithinTheThreshold()
@@ -19,20 +21,20 @@ public sealed class ActualBannerPolicyTests
         var near = Item("Near", Now.AddMinutes(20));
         var far = Item("Far", Now.AddMinutes(40));
 
-        Assert.Same(near, ActualBannerPolicy.Soon([far, near], Now, null));
+        Assert.Same(near, ActualBannerPolicy.Soon([far, near], Now, NoneHidden));
     }
 
     [Fact]
     public void Soon_IgnoresBeyondTheThreshold_PastAndUnbooked()
     {
-        Assert.Null(ActualBannerPolicy.Soon([Item("Late", Now.AddMinutes(61)), Item("Past", Now.AddMinutes(-1)), Item("NotBooked", Now.AddMinutes(10), booked: false)], Now, null));
+        Assert.Null(ActualBannerPolicy.Soon([Item("Late", Now.AddMinutes(61)), Item("Past", Now.AddMinutes(-1)), Item("NotBooked", Now.AddMinutes(10), booked: false)], Now, NoneHidden));
     }
 
     [Fact]
     public void Soon_IgnoresCancelledMovedAndAlarmedClasses()
     {
         Assert.Null(ActualBannerPolicy.Soon(
-            [Item("C", Now.AddMinutes(10), cancelled: true), Item("M", Now.AddMinutes(10), movedPending: true), Item("A", Now.AddMinutes(10), inAlarm: true)], Now, null));
+            [Item("C", Now.AddMinutes(10), cancelled: true), Item("M", Now.AddMinutes(10), movedPending: true), Item("A", Now.AddMinutes(10), inAlarm: true)], Now, NoneHidden));
     }
 
     [Fact]
@@ -41,7 +43,7 @@ public sealed class ActualBannerPolicyTests
         var hidden = Item("Hidden", Now.AddMinutes(10));
         var next = Item("Next", Now.AddMinutes(30));
 
-        Assert.Same(next, ActualBannerPolicy.Soon([hidden, next], Now, hidden.SlotId));
+        Assert.Same(next, ActualBannerPolicy.Soon([hidden, next], Now, new HashSet<Guid> { hidden.SlotId }));
     }
 
     [Fact]
@@ -49,17 +51,25 @@ public sealed class ActualBannerPolicyTests
     {
         var running = Item("Running", Now.AddMinutes(-10), inAlarm: true);
 
-        Assert.Same(running, ActualBannerPolicy.Alarm([running, Item("Plain", Now.AddMinutes(-10))], Now, null));
-        Assert.Null(ActualBannerPolicy.Alarm([Item("Over", Now.AddHours(-3), inAlarm: true)], Now, null));
-        Assert.Null(ActualBannerPolicy.Alarm([running], Now, running.SlotId));
+        Assert.Same(running, ActualBannerPolicy.Alarm([running, Item("Plain", Now.AddMinutes(-10))], Now, NoneHidden));
+        Assert.Null(ActualBannerPolicy.Alarm([Item("Over", Now.AddHours(-3), inAlarm: true)], Now, NoneHidden));
+        Assert.Null(ActualBannerPolicy.Alarm([running], Now, new HashSet<Guid> { running.SlotId }));
     }
 
     [Fact]
-    public void PlaceText_IsTheHall_ThenTheStudio_AndNothingForAnOnlineClassOrABlankPlace()
+    public void PlaceText_IsTheStudiosAddress_NeverTheHall_AndNothingForAnOnlineClassOrAStudioWithoutOne()
     {
-        Assert.Equal("Світлий зал", ActualBannerPolicy.PlaceText(Item("A", Now)));
-        Assert.Equal("Студія", ActualBannerPolicy.PlaceText(Item("A", Now, location: null)));
+        Assert.Equal("вул. Сагайдачного, 12, Київ", ActualBannerPolicy.PlaceText(Item("A", Now)));
+        Assert.Null(ActualBannerPolicy.PlaceText(Item("A", Now, address: null)));
+        Assert.Null(ActualBannerPolicy.PlaceText(Item("A", Now, address: " ")));
         Assert.Null(ActualBannerPolicy.PlaceText(Item("A", Now, format: ClassFormat.Online)));
-        Assert.Null(ActualBannerPolicy.PlaceText(Item("A", Now, location: " ", studio: " ")));
+    }
+
+    [Fact]
+    public void AddressLine_JoinsStreetAndCity_AndIsNullWithNeither()
+    {
+        Assert.Equal("вул. А, 1, Київ", FlowOS.Web.Booking.StudentBookingClient.AddressLine("вул. А, 1", "Київ"));
+        Assert.Equal("Київ", FlowOS.Web.Booking.StudentBookingClient.AddressLine(null, " Київ "));
+        Assert.Null(FlowOS.Web.Booking.StudentBookingClient.AddressLine(" ", null));
     }
 }
