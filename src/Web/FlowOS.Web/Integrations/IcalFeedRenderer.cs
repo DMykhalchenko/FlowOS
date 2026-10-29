@@ -16,7 +16,7 @@ namespace FlowOS.Web.Integrations;
 // them past GetPublishedSessionsForFeedHandler in the first place.
 internal static class IcalFeedRenderer
 {
-    private const string DateTimeFormat = "yyyyMMdd'T'HHmmss'Z'";
+    internal const string DateTimeFormat = "yyyyMMdd'T'HHmmss'Z'";
 
     internal static string Render(
         string calendarName,
@@ -65,7 +65,7 @@ internal static class IcalFeedRenderer
     // RFC 5545 §3.1 line folding: a content line longer than 75 octets is split with a CRLF followed by
     // a single leading space, which readers must strip back out. DESCRIPTION is the only field long
     // enough (up to 2000 chars, schedule.slot_description_too_long) to ever need this in practice.
-    private static void WriteLine(StringBuilder sb, string content)
+    internal static void WriteLine(StringBuilder sb, string content)
     {
         var bytes = Encoding.UTF8.GetByteCount(content);
         if (bytes <= 75)
@@ -90,7 +90,7 @@ internal static class IcalFeedRenderer
     }
 
     // RFC 5545 §3.3.11: backslash, semicolon, comma and newline are the four characters TEXT must escape.
-    private static string Escape(string value) => value
+    internal static string Escape(string value) => value
         .Replace("\\", "\\\\")
         .Replace(";", "\\;")
         .Replace(",", "\\,")

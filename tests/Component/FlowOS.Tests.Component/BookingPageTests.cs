@@ -1685,6 +1685,23 @@ public sealed class BookingPageTests : FlowOSTestContext
         Assert.Empty(cut.FindAll("[data-track-event]"));
     }
 
+    // #9046 — Booked board: the confirmation offers the booking to a calendar and closes with «Done», not a
+    // bare link back to the list.
+    [Fact]
+    public void SignedInAndAlreadyBooked_OffersTheCalendar_AndClosesWithDone()
+    {
+        var (cut, _) = RenderWithLookup(
+            PricedLookup(), StudentUser(), eventDetail: OwnedBookingEventDetail(Guid.NewGuid(), owes: false),
+            payments: new DisconnectedOptionalPayments());
+
+        cut.WaitForAssertion(() => Assert.Equal(3, cut.FindAll(".bk-cal-row").Count));
+        var rows = cut.FindAll(".bk-cal-row");
+        Assert.StartsWith("https://calendar.google.com/calendar/render?action=TEMPLATE", rows[0].GetAttribute("href"));
+        Assert.EndsWith($"/book/{SlotId}/calendar.ics", rows[1].GetAttribute("href"));
+        Assert.Equal(rows[1].GetAttribute("href"), rows[2].GetAttribute("href"));
+        Assert.Equal("Done", cut.Find(".bk-back-link").TextContent.Trim());
+    }
+
     // The control for the test above: the same visitor with no booking still gets the form and its key.
     [Fact]
     public void SignedInWithNoBooking_StillGetsTheConfirmKey()

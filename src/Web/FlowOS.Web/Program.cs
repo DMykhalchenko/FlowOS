@@ -1762,6 +1762,7 @@ app.MapPractitionerScheduleEndpoints();
 app.MapPractitionerGoogleCalendarConnectEndpoints();
 app.MapSitemapEndpoints();
 app.MapIcalFeedEndpoints();
+app.MapIcalSlotEndpoints();
 app.MapRobotsTxtEndpoint();
 FlowOS.Web.SEO.IndexNow.IndexNowKeyEndpoints.MapIndexNowKeyEndpoint(app);
 app.MapTelegramWebhookEndpoints();

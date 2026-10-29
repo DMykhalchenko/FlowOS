@@ -326,11 +326,12 @@ else if (_state == BookState.Success)
                 @DescriptionBlock
                 @DirectionsAction
             </div>
+            @CalendarAdd
             @if (_payRefusalKey is not null)
             {
                 <p class="bk-pay-status" role="status">@PayRefusalMessage</p>
             }
-            <a class="bk-back-link" href="/s/@Slug/classes">@Localizer["Booking.BackToClasses"]</a>
+            <a class="bk-back-link" href="/s/@Slug/classes">@Localizer["Booking.Done"]</a>
         </div>
     </div>
 }
@@ -351,11 +352,12 @@ else if (_state == BookState.AlreadyBooked)
                 @DescriptionBlock
                 @DirectionsAction
             </div>
+            @CalendarAdd
             @if (_errorKey is not null)
             {
                 <p class="bk-pay-status" role="status">@ErrorMessage</p>
             }
-            <a class="bk-back-link" href="/s/@Slug/classes">@Localizer["Booking.BackToClasses"]</a>
+            <a class="bk-back-link" href="/s/@Slug/classes">@Localizer["Booking.Done"]</a>
         </div>
     </div>
 }
@@ -399,6 +401,7 @@ else if (_state == BookState.Returned)
                 @DescriptionBlock
                 @DirectionsAction
             </div>
+            @CalendarAdd
             <p class="bk-pay-status" role="status">
                 @PaymentStatusText
                 @if (OffersPayRetry)
@@ -406,7 +409,7 @@ else if (_state == BookState.Returned)
                     @(" ")<a class="bk-pay-retry" href="@PayRetryUrl">@Localizer["Booking.Pay.RetryLink"]</a>
                 }
             </p>
-            <a class="bk-back-link" href="/s/@Slug/classes">@Localizer["Booking.BackToClasses"]</a>
+            <a class="bk-back-link" href="/s/@Slug/classes">@Localizer["Booking.Done"]</a>
         </div>
     </div>
 }
@@ -724,6 +727,45 @@ else
             <FlowEventFacts StartUtc="@Slot.StartUtc" EndUtc="@Slot.EndUtc" ShowFill="false" Online="@Slot.IsOnline" />
         }
     </text>;
+
+    // #9046 — Booked board: the booked class offered to the calendar the student already uses. Google takes
+    // the event in the URL; Apple and Outlook take the one-event .ics (IcalSlotEndpoints), as the board's
+    // «.ics» marks say.
+    private RenderFragment CalendarAdd => @<text>
+        @if (Slot is not null)
+        {
+            <div class="bk-cal">
+                <div class="bk-cal-caption">@Localizer["Booking.AddToCalendar"]</div>
+                <a class="bk-cal-row" href="@GoogleCalendarUrl" target="_blank" rel="noopener noreferrer">
+                    <span class="bk-cal-name">@Localizer["Booking.Calendar.Google"]</span>
+                    <FlowIcon Name="chevron-right" Size="16" />
+                </a>
+                <a class="bk-cal-row" href="@IcsUrl" download>
+                    <span class="bk-cal-name">@Localizer["Booking.Calendar.Apple"]</span>
+                    <span class="bk-cal-kind">.ics</span>
+                    <FlowIcon Name="chevron-right" Size="16" />
+                </a>
+                <a class="bk-cal-row" href="@IcsUrl" download>
+                    <span class="bk-cal-name">@Localizer["Booking.Calendar.Outlook"]</span>
+                    <span class="bk-cal-kind">.ics</span>
+                    <FlowIcon Name="chevron-right" Size="16" />
+                </a>
+            </div>
+        }
+    </text>;
+
+    private string IcsUrl => $"/s/{Slug}/book/{SlotId}/calendar.ics";
+
+    private string GoogleCalendarUrl
+    {
+        get
+        {
+            const string stamp = "yyyyMMdd'T'HHmmss'Z'";
+            var dates = Uri.EscapeDataString(
+                $"{Slot!.StartUtc.UtcDateTime.ToString(stamp, System.Globalization.CultureInfo.InvariantCulture)}/{Slot.EndUtc.UtcDateTime.ToString(stamp, System.Globalization.CultureInfo.InvariantCulture)}");
+            return $"https://calendar.google.com/calendar/render?action=TEMPLATE&text={Uri.EscapeDataString(Slot.Title)}&dates={dates}&details={Uri.EscapeDataString(Slot.StudioName)}";
+        }
+    }
 
     private RenderFragment SlotFacts => @<text>
         @if (Slot is not null)
