@@ -3561,7 +3561,6 @@ Email: {Email}
   <data name="Swipe.CancelBooking" xml:space="preserve">
     <value>Скасувати запис</value>
   </data>
-<<<<<<< HEAD
   <data name="MyStudents.Title" xml:space="preserve">
     <value>Мої учні</value>
   </data>
@@ -3609,7 +3608,7 @@ Email: {Email}
   </data>
   <data name="MyStudents.Yesterday" xml:space="preserve">
     <value>учора</value>
-=======
+  </data>
   <data name="Swipe.Mark" xml:space="preserve">
     <value>Відмітити</value>
   </data>
@@ -3621,6 +3620,5 @@ Email: {Email}
   </data>
   <data name="Swipe.Resume" xml:space="preserve">
     <value>Продовжити</value>
->>>>>>> origin/main
   </data>
 </root>
