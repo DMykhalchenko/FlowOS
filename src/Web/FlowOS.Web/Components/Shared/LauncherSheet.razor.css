@@ -731,12 +731,21 @@
         display: none;
     }
 
+    /* Board DeskMenuOwner: the panel sits on the rail's edge — 108px from the left (12 + the rail's 84 + 12), 12px from the bottom — not centred like the generic sheet (#9126). */
     .ls-sheet--menu {
-        z-index: 28;
+        left: 108px;
+        right: auto;
+        margin-inline: 0;
+        bottom: 12px;
+        max-width: calc(100% - 120px);
+        max-height: calc(100% - 24px);
+        border-radius: 28px;
+        z-index: 33;
     }
 
+    /* Above the page's own controls (FlowFilter's row is 31), below the rail (34): the board stacks scrim 7 · panel 8 · rail 9. */
     .ls-scrim--menu {
-        z-index: 27;
+        z-index: 32;
     }
 
     .dp-me,
