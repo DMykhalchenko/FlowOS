@@ -66,6 +66,7 @@ public sealed class UpdateScheduleSlotHandler
     private readonly IDisciplineTaxonomyReader _taxonomy;
     private readonly TimeProvider _clock;
     private readonly IHallRentalClosure? _closure;
+    private readonly ISlotBookedCountReader? _bookedCounts;
 
     public UpdateScheduleSlotHandler(
         IScheduleSlotRepository repository,
@@ -74,9 +75,11 @@ public sealed class UpdateScheduleSlotHandler
         IPractitionerAvailabilityRepository availability,
         IDisciplineTaxonomyReader taxonomy,
         TimeProvider? clock = null,
-        IHallRentalClosure? closure = null)
+        IHallRentalClosure? closure = null,
+        ISlotBookedCountReader? bookedCounts = null)
     {
         _closure = closure;
+        _bookedCounts = bookedCounts;
         _repository = repository;
         _halls = halls;
         _instructors = instructors;
@@ -193,6 +196,10 @@ public sealed class UpdateScheduleSlotHandler
         var leavingIndividual = retypeTo is not null && slot.EventType == ScheduleEventType.Individual;
         if (leavingIndividual)
             slot.SetEventType(retypeTo!.Value);
+
+        // #9039 — before anything is written, and only when the seats actually change (the count is a read of another module).
+        if (_bookedCounts is not null && command.Capacity != slot.Capacity)
+            slot.EnsureCapacityCoversBooked(command.Capacity, await _bookedCounts.CountAsync(slot.Id, cancellationToken).ConfigureAwait(false));
 
         slot.UpdateDetails(command.Title, command.Discipline, hall?.Id, command.Capacity, command.PriceKopecks, hall?.Capacity, command.Description, hall?.Name);
         slot.SetCoverImage(command.CoverImageUrl);

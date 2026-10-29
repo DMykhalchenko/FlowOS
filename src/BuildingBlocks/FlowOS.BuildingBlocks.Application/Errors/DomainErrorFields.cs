@@ -153,6 +153,7 @@ public static class DomainErrorFields
         [DomainErrorCodes.Schedule.SlotNotOpenForClaim] = Names.General,
         [DomainErrorCodes.Schedule.SlotAlreadyClaimed] = Names.General,
         [DomainErrorCodes.Schedule.SlotCapacityExceedsHall] = Names.Capacity,
+        [DomainErrorCodes.Schedule.CapacityBelowBooked] = Names.Capacity,
         [DomainErrorCodes.Schedule.PriceNegative] = Names.Price,
         [DomainErrorCodes.Schedule.DisciplineRequired] = Names.Disciplines,
         [DomainErrorCodes.Schedule.RecurrenceFrequencyInvalid] = Names.Recurrence,

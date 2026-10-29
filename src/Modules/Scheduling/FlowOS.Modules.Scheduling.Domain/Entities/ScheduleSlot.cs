@@ -1442,6 +1442,14 @@ public sealed class ScheduleSlot : IHasDomainEvents, INullableTenantOwned
             AddDomainEvent(new BookingOpened(TenantId, Id, DateTimeOffset.UtcNow, Capacity!.Value));
     }
 
+    // #9039 — fewer seats than people already booked would read "3 of 2". Scheduling holds no booking state (DEC-250 K4), so the count is a fact the edit handler brings in through
+    // ISlotBookedCountReader. Only a CHANGE is judged: a class already over its seats (saved before this rule) must still take a new title.
+    public void EnsureCapacityCoversBooked(int newCapacity, int bookedCount)
+    {
+        if (newCapacity != Capacity && newCapacity < bookedCount)
+            throw new InvalidOperationException("scheduling.capacity_below_booked");
+    }
+
     // D21-P2 (owner 2026-10-21): the first-lesson offer is a discount on a PRICE. It is a rule about the PAIR, so an edit that changes both is checked once, after both (ConcludeEdit),
     // and the edit handler asks it beforehand with the values it is about to apply, so a refusal leaves the tracked class untouched. A class with none (no price, or 0) has nothing to take it from, so an offer on it — Free or a percent — is
     // refused rather than stored and silently meaning nothing at booking.

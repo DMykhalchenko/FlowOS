@@ -438,6 +438,57 @@ public sealed class ScheduleSlotHandlerTests
         Assert.Equal("Retitled", dto.Title);
     }
 
+    // ── UpdateScheduleSlotHandler · seats against the booked count (#9039) ──
+
+    private static async Task<(UpdateScheduleSlotHandler Handler, ScheduleSlot Slot, FakeSlotBookedCountReader Reader)> BookedRigAsync(int seats, int booked)
+    {
+        var repo = new FakeScheduleSlotRepository();
+        var halls = new FakeHallRepository();
+        var hall = Hall.Create(Tenant, "Studio A", 20);
+        await halls.AddAsync(hall, CancellationToken.None);
+        var slot = ScheduleSlot.Create(Tenant, "Flow", new TimeRange(Now.AddDays(1), Now.AddDays(1).AddHours(1)), seats, "Hatha", hall.Id);
+        await repo.AddAsync(slot, CancellationToken.None);
+        var reader = new FakeSlotBookedCountReader().Booked(slot.Id, booked);
+        var handler = new UpdateScheduleSlotHandler(repo, halls, new FakeStudioInstructorRepository(), new FakePractitionerAvailabilityRepository(), new FakeDisciplineTaxonomyReader(), bookedCounts: reader);
+        return (handler, slot, reader);
+    }
+
+    private static UpdateScheduleSlotCommand EditSeats(ScheduleSlot slot, int seats, string title = "Flow")
+        => new(Tenant, slot.Id, title, Now.AddDays(1), Now.AddDays(1).AddHours(1), seats, "Hatha", HallId: slot.HallId);
+
+    [Fact]
+    public async Task UpdateSlot_FewerSeatsThanBooked_IsRefused_AndTheClassKeepsItsSeats()
+    {
+        var (handler, slot, _) = await BookedRigAsync(seats: 4, booked: 3);
+
+        var ex = await Assert.ThrowsAsync<InvalidOperationException>(() => handler.HandleAsync(EditSeats(slot, 2), CancellationToken.None));
+
+        Assert.Equal("scheduling.capacity_below_booked", ex.Message);
+        Assert.Equal(4, slot.Capacity);
+    }
+
+    [Fact]
+    public async Task UpdateSlot_SeatsEqualToBooked_Saves()
+    {
+        var (handler, slot, _) = await BookedRigAsync(seats: 4, booked: 3);
+
+        var dto = await handler.HandleAsync(EditSeats(slot, 3), CancellationToken.None);
+
+        Assert.Equal(3, dto.Capacity);
+    }
+
+    // The count is a read of another module: an edit that leaves the seats alone does not pay for it, and a class already over its seats can still be retitled.
+    [Fact]
+    public async Task UpdateSlot_SeatsUnchanged_DoesNotAskForTheBookedCount_AndSaves()
+    {
+        var (handler, slot, reader) = await BookedRigAsync(seats: 2, booked: 3);
+
+        var dto = await handler.HandleAsync(EditSeats(slot, 2, title: "Retitled"), CancellationToken.None);
+
+        Assert.Equal("Retitled", dto.Title);
+        Assert.Equal(0, reader.Asked);
+    }
+
     // ── CreateSlotSeriesHandler (#2171) ──────────────────────────────────
 
     // #2093
