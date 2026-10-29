@@ -140,7 +140,7 @@ public sealed class ProcessLiqPayCallbackHandler
         // concurrent writer had already settled the row, this early, unplanned save would throw
         // DbUpdateConcurrencyException with nothing here to catch it, crashing the handler before it ever
         // reaches the retry logic below.
-        if (command.Status is "success" or "sandbox" && !string.IsNullOrWhiteSpace(command.CardToken))
+        if (!payment.IsClientErased && command.Status is "success" or "sandbox" && !string.IsNullOrWhiteSpace(command.CardToken))
         {
             var display = ParseCardMask(command.CardMask, command.CardBrand);
             await _saveStoredPaymentMethod.HandleAsync(

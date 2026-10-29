@@ -126,7 +126,7 @@ public sealed class ProcessMonobankCallbackHandler
         // still Unchanged, means that save can only ever fail for ITS OWN reason (the unique-token
         // violation TryAddAsync already handles), never for payment's.
         var isWalletCreation = MonobankCallbackApplier.IsWalletCreation(command.WalletStatus, command.WalletCardToken);
-        if (MonobankCallbackApplier.ShouldStoreCard(command.WalletStatus, command.WalletCardToken, command.Status))
+        if (!payment.IsClientErased && MonobankCallbackApplier.ShouldStoreCard(command.WalletStatus, command.WalletCardToken, command.Status))
         {
             var display = MonobankCallbackApplier.ParseMaskedPan(command.WalletMaskedPan);
             await _saveStoredPaymentMethod.HandleAsync(

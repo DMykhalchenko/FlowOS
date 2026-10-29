@@ -709,6 +709,10 @@ public sealed class Payment : ITenantOwned, IHasDomainEvents
         _events.Add(new PaymentClientRepointedOnMerge(TenantId, Id, previous, newClientId, now));
     }
 
+    // #9009 — an erased payment's payer is the placeholder derived from its own id, so a card token that arrives
+    // for it later (a callback or a reconcile) has no person to belong to and must not be stored.
+    public bool IsClientErased => ClientId == ClientId.AnonymisedFor(Id.Value);
+
     // #8697 — anonymise in place: the settlement stays (amount, kind, status, provider references, every
     // timestamp) because it is the studio's ledger; the client, the free text that can name them, the raw
     // provider payload and the host-typed refund reason go. RefundActorId is the host's id and FailureCode a

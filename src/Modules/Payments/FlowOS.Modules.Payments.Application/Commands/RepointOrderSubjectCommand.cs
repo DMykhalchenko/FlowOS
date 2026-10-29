@@ -21,9 +21,16 @@ namespace FlowOS.Modules.Payments.Application.Commands;
 // re-deriving a fresh id from the reschedule actor, which could silently rebill the credit under a
 // different identity space than the order it corrects, mid-lifecycle. The order already knows who it
 // bills; nothing else needs to say it again.
+//
+// #9044 — a booking sold on special terms (a discounted trial) keeps them through a move. The caller says the
+// LIST price the order's old subject had (PriorSubjectListPriceKopecks); the order then moves by the DIFFERENCE
+// of the two list prices instead of being restated to the new list price, so a move to a class at the same
+// price owes the same amount and only a class at another price changes it. Null keeps the restate-to-list
+// behaviour every other caller relies on.
 public sealed record RepointOrderSubjectCommand(
     TenantId TenantId, string FromSubjectRef, string ToSubjectRef,
-    long NewAmountDueKopecks, string NewDescription);
+    long NewAmountDueKopecks, string NewDescription,
+    long? PriorSubjectListPriceKopecks = null);
 
 public sealed class RepointOrderSubjectHandler
 {
@@ -55,7 +62,10 @@ public sealed class RepointOrderSubjectHandler
         var wasSettled = order.IsSettled(lines);
 
         var now = DateTimeOffset.UtcNow;
-        var result = order.RepointSubject(command.ToSubjectRef, command.NewAmountDueKopecks, command.NewDescription, now);
+        var newAmountDue = command.PriorSubjectListPriceKopecks is { } priorList
+            ? Math.Max(0, order.AmountDueKopecks + command.NewAmountDueKopecks - priorList)
+            : command.NewAmountDueKopecks;
+        var result = order.RepointSubject(command.ToSubjectRef, newAmountDue, command.NewDescription, now);
 
         // A cheaper class after the order was already settled: the drop is money the studio is holding
         // for a class the student no longer owes the full amount for. Record it — an unsettled order
