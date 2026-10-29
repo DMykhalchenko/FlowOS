@@ -341,6 +341,41 @@ public sealed class EventWizardModel
         return model;
     }
 
+    // #9040 — «Дублювати заняття»: the wizard's state for a NEW class made from an existing one. The settings travel (what it is, where, who leads, seats, price, how long, at what time of day
+    // and its feed choice); the DAY does not — a copy on the original's own day and hall would clash with it — so the date is the nearest day on which its time is still ahead, and the person
+    // picks another on «Коли». Nothing that marks an EDIT travels (the originals the edit compares against, the series, the booked count), and neither does the meeting link (DEC-163, as for FromSlot) nor the cover (a clone never carries it, as on the flat form).
+    public static EventWizardModel AsCopyOf(SlotEditDto slot, StudioTime studio, DateTimeOffset nowUtc, int? hallCapacity)
+    {
+        var online = slot.Format == ClassFormat.Online;
+
+        // The class's time of day travels, so the day must be one on which it is still ahead: the next free hour's day, or the day after when that time has already gone today
+        // (a copy that opened on «Початок уже минув» would be refused at its second step).
+        var timeOfDay = TimeOnly.FromDateTime(studio.ToDisplay(slot.StartUtc).DateTime);
+        var day = CreateDefault(studio, nowUtc).Date;
+        if (day.ToDateTime(timeOfDay) <= studio.ToDisplay(nowUtc).DateTime)
+            day = day.AddDays(1);
+
+        var model = new EventWizardModel
+        {
+            Title = slot.Title,
+            Description = slot.Description ?? string.Empty,
+            Discipline = slot.Discipline ?? string.Empty,
+            Format = online ? EventFormat.Online : EventFormat.Offline,
+            Place = EventPlace.InStudio,
+            HallId = online ? null : slot.HallId,
+            HallCapacity = online ? null : hallCapacity,
+            InstructorId = slot.InstructorId,
+            Seats = slot.Capacity,
+            Price = slot.PriceKopecks is { } kopecks ? Money.FromKopecks(kopecks).Uah : 0m,
+            Date = day,
+            Start = timeOfDay,
+            DurationMinutes = (int)Math.Round((slot.EndUtc - slot.StartUtc).TotalMinutes),
+            IncludeInPublicFeed = slot.IncludeInPublicFeed,
+        };
+        model._type = Enum.TryParse<EventType>(slot.EventType, ignoreCase: true, out var type) ? type : EventType.Class;
+        return model;
+    }
+
     // #8266 c — the teacher's draft of a request, reopened from «Календар». The wizard's state for it, and the step it opens on: «Перевірка» when the draft is complete, otherwise the first step
     // that lacks something a request cannot be sent without (the discipline, the time, the seats), so a default the person never chose is not sent as if she had. `startLocal`/`endLocal` are the
     // draft's times in the STUDIO's wall clock (the caller converts, as for FromSlot); null for a draft saved before it was given a time. Hybrid was saved as Online (the draft door has no Hybrid).

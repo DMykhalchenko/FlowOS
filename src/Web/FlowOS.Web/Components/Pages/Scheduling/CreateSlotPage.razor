@@ -25,6 +25,7 @@
 @using FlowOS.Modules.Payments.Domain.ValueObjects
 @using FlowOS.Web.Leasing
 @inject FlowOS.Web.Scheduling.StudioTime StudioTime
+@inject TimeProvider Clock
 @inject IScheduleAdminClient ScheduleClient
 @inject ISlotPlaceClient SlotPlaceClient
 @inject IStudioInstructorClient InstructorClient
@@ -63,6 +64,10 @@ else if (EditWizardDecisionPending)
 {
     @* An edit with the flag on does not yet know which form it opens (the class is still loading), so it draws neither — the flat form would flash. *@
 }
+else if (CloneDecisionPending)
+{
+    @* #9040 — the class a copy is made from has not been read yet; neither the wizard nor the flat form may flash first. *@
+}
 else if (ResumeDecisionPending)
 {
     @* #8266 c — a reopened draft of a request has not been read yet; neither a blank wizard nor the flat form may flash first. *@
@@ -75,7 +80,7 @@ else if (UseWizard && !_requiresSpaceOnboarding)
     {
         <p class="@MessageClass" role="alert">@_message</p>
     }
-    <EventWizardHost OwnerTenant="_tenantId" Halls="_halls" Rentals="_rentals" Instructors="_instructors" Disciplines="_wizardDisciplines" Existing="_editWizardModel" Resume="_resumeModel" ResumeStep="_resumeStep" StudioTrialPolicy="@(_payContextLoaded && !_payContextFailed && _trialPolicyEnabled)" PrepayAvailable="@(_payContextLoaded && !_payContextFailed && _personalPayProviderConnected)" OwnName="@_ownName" OnAddInstructor="@(_isHost && _tenantId is not null ? EventCallback.Factory.Create(this, () => _addInstructorOpen = true) : default)" InstructorToSelect="_wizardInstructorToSelect" OnSaveDraft="SaveWizardDraftAsync" OnPublish="SaveWizardPublishAsync" OnSave="RequestWizardSaveAsync" OnDuplicate="@(IsEdit ? EventCallback.Factory.Create(this, DuplicateClass) : default)" />
+    <EventWizardHost @key="(SlotId, CloneSourceId, ResumeDraftId)" OwnerTenant="_tenantId" Halls="_halls" Rentals="_rentals" Instructors="_instructors" Disciplines="_wizardDisciplines" Existing="_editWizardModel" Resume="@(_resumeModel ?? _cloneModel)" ResumeStep="_resumeStep" StudioTrialPolicy="@(_payContextLoaded && !_payContextFailed && _trialPolicyEnabled)" PrepayAvailable="@(_payContextLoaded && !_payContextFailed && _personalPayProviderConnected)" OwnName="@_ownName" OnAddInstructor="@(_isHost && _tenantId is not null ? EventCallback.Factory.Create(this, () => _addInstructorOpen = true) : default)" InstructorToSelect="_wizardInstructorToSelect" OnSaveDraft="SaveWizardDraftAsync" OnPublish="SaveWizardPublishAsync" OnSave="RequestWizardSaveAsync" OnDuplicate="@(IsEdit ? EventCallback.Factory.Create(this, DuplicateClass) : default)" />
     @if (_addInstructorOpen && _tenantId is { } wizardAddInstructorTenant)
     {
         <QuickAddInstructorSheet TenantId="wizardAddInstructorTenant" OnCreated="OnInstructorAdded" OnClose="@(() => { _addInstructorOpen = false; })" />
@@ -661,7 +666,40 @@ else
 
 @code {
     // Create always; an edit only once its class is loaded and the wizard can hold it (EventWizardModel.CanEdit) — a series, an off-site class and a clone stay on the flat form.
-    private bool UseWizard => WizardFlagOn && (IsEdit ? _editWizardModel is not null : CloneSourceId is null);
+    private bool UseWizard => WizardFlagOn && (IsEdit ? _editWizardModel is not null : CloneSourceId is null || _cloneModel is not null);
+
+    // #9040 — /admin/schedule/{id}/edit, /admin/schedule/new?from= and ?draft= are one component: a move between them (the edit's «Дублювати заняття») keeps this instance, so what one of them
+    // loaded would otherwise answer for the next — the copy opened as «Зміна заняття», on the original's own day. A change of the route's identity forgets what was read.
+    private (Guid Slot, Guid? From, Guid? Draft)? _routeIdentity;
+
+    private void ForgetTheLastClassWhenTheRouteChanged()
+    {
+        var identity = (SlotId, CloneSourceId, ResumeDraftId);
+        if (_routeIdentity is { } seen && seen != identity)
+        {
+            _editLoaded = false;
+            _editDecided = false;
+            _editWizardModel = null;
+            _cloneLoaded = false;
+            _cloneDecided = false;
+            _cloneModel = null;
+            _resumeLoaded = false;
+            _resumeDecided = false;
+            _resumeModel = null;
+            _resumedDraft = null;
+            _resumeStep = 1;
+        }
+
+        _routeIdentity = identity;
+    }
+
+    // #9040 — «Дублювати заняття» with the wizard on: the copy opens in the wizard like any new class (a series, an off-site class stay on the flat form, as for an edit). Until the source is read
+    // the page draws neither form, so the flat one does not flash.
+    private bool CloneDecisionPending => !IsEdit && WizardFlagOn && _tenantId is not null && CloneSourceId is not null && !_cloneDecided;
+
+    private bool _cloneDecided;
+
+    private EventWizardModel? _cloneModel;
 
     private bool WizardFlagOn => ReleaseGate.IsEnabled(FlowOS.BuildingBlocks.Application.Releases.ReleaseFlags.SchedulingEventWizard);
 
@@ -1836,6 +1874,7 @@ else
 
     protected override async Task OnParametersSetAsync()
     {
+        ForgetTheLastClassWhenTheRouteChanged();
         _tenantId = await ResolveTenantAsync();
         State = _tenantId is null ? CreateSlotState.Forbidden : CreateSlotState.Ready;
 
@@ -2030,6 +2069,7 @@ else
     {
         _cloneLoaded = true;
         var slot = await ScheduleClient.GetSlotForEditAsync(tenantId, sourceId, CancellationToken.None);
+        _cloneDecided = true;
         if (slot is null)
         {
             _isSuccess = false;
@@ -2039,6 +2079,13 @@ else
 
         SeedFormFrom(slot, forClone: true);
         _calendarBadge = Localizer["CreateSlot.CloneBadge", slot.Title];
+
+        // #9040 — with the wizard on, the copy opens in it like any new class; one the wizard cannot hold (off-site, no hall) stays on the flat form, as for an edit.
+        if (WizardFlagOn && EventWizardModel.CanEdit(slot))
+        {
+            var hallCapacity = slot.HallId is { } sourceHall ? _halls.FirstOrDefault(h => h.Id == sourceHall)?.Capacity : null;
+            _cloneModel = EventWizardModel.AsCopyOf(slot, StudioTime, Clock.GetUtcNow(), hallCapacity);
+        }
     }
 
     // The fields edit and clone share. They differ in three places only: a clone proposes a NEW date (never

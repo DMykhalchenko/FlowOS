@@ -1911,6 +1911,46 @@ public sealed class CreateSlotPageTests : FlowOSTestContext
         Assert.Empty(cut.FindAll(".wiz"));
     }
 
+    // #9040 — a copy of a class the wizard can hold opens in the wizard, like a new class, with the class's settings carried over; it is a CREATE (a draft key, no «Change class»).
+    [Fact]
+    public void EventWizardFlag_On_ACloneOfAHallClass_OpensTheWizardAsANewClass_WithTheFieldsCarriedOver()
+    {
+        WizardFlagOn();
+        var id = Guid.NewGuid();
+        _scheduleClient.SlotForEdit = EditableSlot(id, FakeScheduleAdminClient.DefaultSpaceId);
+        Services.GetRequiredService<NavigationManager>().NavigateTo($"/admin/schedule/new?from={id}");
+
+        var cut = RenderPage();
+        var dock = Services.GetRequiredService<ShellDockState>();
+
+        cut.WaitForAssertion(() => Assert.NotEmpty(cut.FindAll(".wiz")));
+        Assert.Empty(cut.FindAll("form"));
+        cut.WaitForAssertion(() => Assert.NotNull(dock.Current?.Keys));
+        Assert.Contains(dock.Current!.Keys!, k => k.IconName == "draft");
+        Assert.Contains("Ранкова хатха", cut.Markup);
+        Assert.NotEqual("Change class", cut.Find(".wiz-eyebrow").TextContent.Trim());
+    }
+
+    // #9040 — the edit's «Дублювати заняття» moves from /admin/schedule/{id}/edit to /new?from= WITHOUT a new component: what the edit loaded must not answer for the copy, which opened as
+    // «Зміна заняття» on the original's own day.
+    [Fact]
+    public void EventWizardFlag_On_FromAnEditsDuplicate_TheCopyOpensAsANewClass_NotAsTheEdit()
+    {
+        WizardFlagOn();
+        var id = Guid.NewGuid();
+        _scheduleClient.SlotForEdit = EditableSlot(id, FakeScheduleAdminClient.DefaultSpaceId);
+
+        var cut = RenderEditPage(id);
+        cut.WaitForAssertion(() => Assert.Equal("Change class", cut.Find(".wiz-eyebrow").TextContent.Trim()));
+
+        Services.GetRequiredService<NavigationManager>().NavigateTo($"/admin/schedule/new?from={id}");
+        cut.FindComponent<CreateSlotPage>().Render(ps => ps.Add(p => p.SlotId, Guid.Empty));
+
+        cut.WaitForAssertion(() => Assert.NotEqual("Change class", cut.Find(".wiz-eyebrow").TextContent.Trim()));
+        var dock = Services.GetRequiredService<ShellDockState>();
+        cut.WaitForAssertion(() => Assert.Contains(dock.Current!.Keys!, k => k.IconName == "draft"));
+    }
+
     private void WizardFlagOn() => Services.AddSingleton<FlowOS.BuildingBlocks.Application.Releases.IReleaseFlagGate>(
         new OnlyReleaseFlagGate(FlowOS.BuildingBlocks.Application.Releases.ReleaseFlags.SchedulingEventWizard));
 
