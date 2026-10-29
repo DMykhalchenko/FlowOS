@@ -183,4 +183,53 @@ public sealed class RepointOrderSubjectHandlerTests
             .Where(p => p.Kind == SettlementKind.CreditOwed);
         Assert.Single(credits);
     }
+    // #9044 — a discounted trial (list 350, owes 150) moved to a class at the SAME list price still owes 150: the order moves by the difference of the list
+    // prices, it is not restated to the new list price.
+    [Fact]
+    public async Task Repoint_OfADiscountedTrial_ToTheSameListPrice_KeepsTheDiscountedAmount()
+    {
+        var orders = new SeedableOrderRepository();
+        var order = SeedOrder(orders, "booking-a", amountDueKopecks: 15_000);
+
+        await new RepointOrderSubjectHandler(orders, new SeedablePaymentRepository())
+            .HandleAsync(Command("booking-a", "booking-b", 35_000) with { PriorSubjectListPriceKopecks = 35_000 }, CancellationToken.None);
+
+        Assert.Equal(15_000, order.AmountDueKopecks);
+    }
+
+    [Fact]
+    public async Task Repoint_OfADiscountedTrial_ToAPricierClass_AddsOnlyTheListPriceDifference()
+    {
+        var orders = new SeedableOrderRepository();
+        var order = SeedOrder(orders, "booking-a", amountDueKopecks: 15_000);
+
+        await new RepointOrderSubjectHandler(orders, new SeedablePaymentRepository())
+            .HandleAsync(Command("booking-a", "booking-b", 45_000) with { PriorSubjectListPriceKopecks = 35_000 }, CancellationToken.None);
+
+        Assert.Equal(25_000, order.AmountDueKopecks);
+    }
+
+    [Fact]
+    public async Task Repoint_OfADiscountedTrial_ToACheaperClass_NeverOwesLessThanNothing()
+    {
+        var orders = new SeedableOrderRepository();
+        var order = SeedOrder(orders, "booking-a", amountDueKopecks: 15_000);
+
+        await new RepointOrderSubjectHandler(orders, new SeedablePaymentRepository())
+            .HandleAsync(Command("booking-a", "booking-b", 10_000) with { PriorSubjectListPriceKopecks = 35_000 }, CancellationToken.None);
+
+        Assert.Equal(0, order.AmountDueKopecks);
+    }
+
+    [Fact]
+    public async Task Repoint_WithoutAPriorListPrice_StillRestatesToTheNewListPrice()
+    {
+        var orders = new SeedableOrderRepository();
+        var order = SeedOrder(orders, "booking-a", amountDueKopecks: 15_000);
+
+        await new RepointOrderSubjectHandler(orders, new SeedablePaymentRepository())
+            .HandleAsync(Command("booking-a", "booking-b", 35_000), CancellationToken.None);
+
+        Assert.Equal(35_000, order.AmountDueKopecks);
+    }
 }

@@ -208,6 +208,33 @@ public sealed class RescheduleClientTests
         Assert.Equal(5_000, status.OutstandingKopecks);
     }
 
+    // #9044 — a discounted trial (list 350, owes 150) moved to a class at the same list price is still the trial and still owes 150: the move is the same
+    // booking at another time, not a new sale at the class's list price.
+    [Fact]
+    public async Task Reschedule_OfADiscountedTrial_ToTheSameListPrice_StaysATrial_AndKeepsTheDiscountedAmount()
+    {
+        var tenantId = TenantId.New();
+        var actor = new PlatformActorId(Guid.NewGuid());
+        var originalSlot = ScheduleSlotId.New();
+        var newSlot = ScheduleSlotId.New();
+        var originalBookingId = BookingId.New();
+
+        var slots = new FakeSlots(SeedSlot(tenantId, originalSlot, priceKopecks: 35_000), SeedSlot(tenantId, newSlot, priceKopecks: 35_000));
+        var bookings = new FakeBookings(SeedConfirmedDiscountedTrial(tenantId, originalBookingId, originalSlot));
+        var payments = new FakePayments();
+        payments.Seed(tenantId, BookingPaymentOrderId.For(originalBookingId.Value), PaymentStatus.Pending, amountKopecks: 15_000);
+        var client = BuildClient(slots, bookings, new FakeClients(), payments);
+
+        var outcome = await client.RescheduleAsync(
+            originalSlot.Value, originalBookingId.Value, newSlot.Value, actor, "s@example.com", CancellationToken.None);
+
+        Assert.Equal(RescheduleOutcome.Rescheduled, outcome);
+        var moved = Assert.Single(bookings.Added);
+        Assert.True(moved.IsTrial);
+        Assert.True(moved.IsDiscountedTrial);
+        Assert.Equal(15_000, Assert.Single(payments.Orders.Store).AmountDueKopecks);
+    }
+
     // #3447 — the mirror ruling: a paid original moved onto a CHEAPER class must not let the studio keep
     // the difference in silence. An explicit credit line records it.
     [Fact]
@@ -493,6 +520,15 @@ public sealed class RescheduleClientTests
             slot.OpenBooking();
         typeof(ScheduleSlot).GetProperty(nameof(ScheduleSlot.Id))!.SetValue(slot, slotId);
         return slot;
+    }
+
+    private static Booking SeedConfirmedDiscountedTrial(TenantId tenantId, BookingId bookingId, ScheduleSlotId slotId)
+    {
+        var booking = Booking.Create(tenantId, new BookingClientId(Guid.NewGuid()), new BookingSlotId(slotId.Value), tenantSuspended: false, bookerIsSlotInstructor: false, slotStatusIsBookingOpen: true, slotStartUtc: new DateTimeOffset(2026, 1, 13, 9, 0, 0, TimeSpan.Zero), nowUtc: new DateTimeOffset(2026, 1, 12, 8, 0, 0, TimeSpan.Zero), trialRequested: true, trialIsDiscounted: true);
+        booking.Confirm(remainingCapacity: 5, duplicateActiveBooking: false, new DateTimeOffset(2026, 1, 12, 9, 0, 0, TimeSpan.Zero));
+        typeof(Booking).GetProperty(nameof(Booking.Id))!.SetValue(booking, bookingId);
+        booking.ClearDomainEvents();
+        return booking;
     }
 
     private static Booking SeedConfirmed(TenantId tenantId, BookingId bookingId, ScheduleSlotId slotId)
