@@ -2083,12 +2083,19 @@ else if (payOptions.Length == 1)
 
                 if (WhoCameSheet && _roster is not null && _roster.State != FlowOS.Web.Attendance.RosterStateKind.Sealed)
                 {
-                    // Board Attend: «Назад · Усі прийшли · Готово». «Готово» leaves the sheet; once no student waits for an answer the middle key is
-                    // the class's own «Завершити» (the seal), so the roster can still be closed from here.
-                    keys.Add(AnyStudentPending
-                        ? new DockKey(Localizer["Detail.WhoCame.AllCame"].Value, "check", EventCallback.Factory.Create(this, MarkEveryoneCameAsync), Enabled: !_conductBusy)
-                        : new DockKey(Localizer["Detail.FinishClass"].Value, "check", EventCallback.Factory.Create(this, SealFromConductAsync), Enabled: !_conductBusy));
-                    keys.Add(new DockKey(Localizer["Detail.WhoCame.Done"].Value, "check", EventCallback.Factory.Create(this, BackFromStep), DockKeyKind.Primary, Enabled: !_conductBusy));
+                    if (AnyStudentPending)
+                    {
+                        // Board Attend: «Назад · Усі прийшли · Готово». «Готово» leaves the sheet.
+                        keys.Add(new DockKey(Localizer["Detail.WhoCame.AllCame"].Value, "check", EventCallback.Factory.Create(this, MarkEveryoneCameAsync), Enabled: !_conductBusy));
+                        keys.Add(new DockKey(Localizer["Detail.WhoCame.Done"].Value, "check", EventCallback.Factory.Create(this, BackFromStep), DockKeyKind.Primary, Enabled: !_conductBusy));
+                    }
+                    else
+                    {
+                        // #9104, board AttendAllCame (PR #9127): once nobody waits for an answer the dock is one key, the class's own «Завершити» (the seal).
+                        // «Готово» only left the sheet and read as a second way to finish; «Назад» goes too (D52-E2) — the sheet closes by swipe, scrim or Esc.
+                        keys.RemoveAt(0);
+                        keys.Add(new DockKey(Localizer["Detail.FinishClass"].Value, "check", EventCallback.Factory.Create(this, SealFromConductAsync), DockKeyKind.Primary, Enabled: !_conductBusy));
+                    }
                 }
                 else if (_roster is not null && _roster.State != FlowOS.Web.Attendance.RosterStateKind.Sealed)
                 {

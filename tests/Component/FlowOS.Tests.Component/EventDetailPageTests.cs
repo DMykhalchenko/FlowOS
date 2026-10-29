@@ -5724,6 +5724,34 @@ public sealed class EventDetailPageTests : FlowOSTestContext
     }
 
     [Fact]
+    public void WhoCame_FlagOn_EveryoneMarked_TheDockIsTheOneKeyThatSealsTheClass()
+    {
+        WhoCameFlag(true);
+        var (id, tenantId, _) = WhoCameClass(FlowOS.Modules.Attendance.Domain.ValueObjects.PartFulfilment.Present);
+
+        var cut = OpenConductSheet(id, tenantId);
+        var dock = Services.GetRequiredService<ShellDockState>();
+
+        cut.WaitForAssertion(() => Assert.Contains("Марта Дорошенко", cut.Markup));
+        var key = Assert.Single(dock.AllKeys());
+        Assert.Equal("Finish the class", key.Label);
+        Assert.Equal(DockKeyKind.Primary, key.Kind);
+    }
+
+    [Fact]
+    public void WhoCame_FlagOn_SomeoneStillPending_TheDockKeepsBackEveryoneCameAndDone()
+    {
+        WhoCameFlag(true);
+        var (id, tenantId, _) = WhoCameClass(FlowOS.Modules.Attendance.Domain.ValueObjects.PartFulfilment.Pending);
+
+        var cut = OpenConductSheet(id, tenantId);
+        var dock = Services.GetRequiredService<ShellDockState>();
+
+        cut.WaitForAssertion(() => Assert.Contains("Марта Дорошенко", cut.Markup));
+        Assert.Equal(["Back", "Everyone came", "Done"], dock.AllKeys().Select(k => k.Label).ToArray());
+    }
+
+    [Fact]
     public async Task ConductSheet_MarkAbsent_CallsRecordPartNotFulfilled()
     {
         var id = Guid.NewGuid();
