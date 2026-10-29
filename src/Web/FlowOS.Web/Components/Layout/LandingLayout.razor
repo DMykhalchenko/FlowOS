@@ -113,6 +113,7 @@
             <a class="lp-brand" href="/" aria-label="@Localizer["Home.HomeAriaLabel"]">
                 <FlowWordmark Size="FlowWordmarkSize.Nav" />
             </a>
+            <p class="lp-footer-slogan">@Localizer["Home.FooterSlogan"]</p>
             @* #5096 — 15 flat links become four labelled clusters, in a fixed order. The two
                `data-coming-soon` placeholders ("Наша теза", "Відкритий код") are REMOVED, not
                regrouped: #4911 had already demoted them to non-interactive spans because a link that
@@ -121,7 +122,11 @@
                members are places you can go. They return as real links when their pages exist. *@
             <div class="lp-footer-links">
                 <nav class="lp-footer-group" aria-label="@Localizer["Home.FooterGroupProduct"]">
-                    <p class="lp-label lp-label--nav">@Localizer["Home.FooterGroupProduct"]</p>
+                    <button type="button" class="lp-footer-toggle" aria-expanded="false" aria-controls="lp-footer-product" data-lp-footer-toggle>
+                        <span class="lp-label lp-label--nav">@Localizer["Home.FooterGroupProduct"]</span>
+                        <svg class="lp-footer-chevron" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.1" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 9l6 6 6-6"></path></svg>
+                    </button>
+                    <div class="lp-footer-panel" id="lp-footer-product">
                     @* #6975 — on the shared layout the footer reaches an AUTHENTICATED visitor on a
                        public page (mid-booking, say); sign-in and register are nonsense to them, gated
                        exactly as the header's key is (page-canon §8 — "offered neither sign-in nor
@@ -137,11 +142,17 @@
                        only on `/` (Home.razor), so a same-page fragment is a dead anchor on every other
                        public page the footer now renders on — the non-destination the footer forbids. *@
                     <a class="lp-link" href="/#lp-faq-title">@Localizer["Home.Faq"]</a>
+                    </div>
                 </nav>
                 <nav class="lp-footer-group" aria-label="@Localizer["Home.FooterGroupCommunity"]">
-                    <p class="lp-label lp-label--nav">@Localizer["Home.FooterGroupCommunity"]</p>
+                    <button type="button" class="lp-footer-toggle" aria-expanded="false" aria-controls="lp-footer-community" data-lp-footer-toggle>
+                        <span class="lp-label lp-label--nav">@Localizer["Home.FooterGroupCommunity"]</span>
+                        <svg class="lp-footer-chevron" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.1" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 9l6 6 6-6"></path></svg>
+                    </button>
+                    <div class="lp-footer-panel" id="lp-footer-community">
                     <a class="lp-link" href="/practitioners">@Localizer["Home.Practitioners"]</a>
                     <a class="lp-link" href="/bring-flowos">@Localizer["Home.BringToCity"]</a>
+                    </div>
                 </nav>
                 @* Legal access points (#3540) — privacy-consent-legal-ux.md → "Public footer and the
                    account area link to the current Terms and Privacy Policy." #4160 added the
@@ -150,19 +161,28 @@
                    (component-canon §12), and consent is why it exists. CSP-safe — consent.js binds
                    [data-cc-open] via a delegated listener, no inline handler. *@
                 <nav class="lp-footer-group" aria-label="@Localizer["Home.FooterGroupLegal"]">
-                    <p class="lp-label lp-label--nav">@Localizer["Home.FooterGroupLegal"]</p>
+                    <button type="button" class="lp-footer-toggle" aria-expanded="false" aria-controls="lp-footer-legal" data-lp-footer-toggle>
+                        <span class="lp-label lp-label--nav">@Localizer["Home.FooterGroupLegal"]</span>
+                        <svg class="lp-footer-chevron" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.1" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 9l6 6 6-6"></path></svg>
+                    </button>
+                    <div class="lp-footer-panel" id="lp-footer-legal">
                     <a class="lp-link" href="/privacy">@Localizer["Legal.Privacy.Title"]</a>
                     <a class="lp-link" href="/terms">@Localizer["Legal.Terms.Title"]</a>
                     <a class="lp-link" href="/offer">@Localizer["Legal.Offer.Title"]</a>
                     <a class="lp-link" href="/refund-policy">@Localizer["Legal.RefundPolicy.Title"]</a>
                     <button type="button" class="lp-link" data-cc-open>@Localizer["Consent.ManagerTitle"]</button>
+                    </div>
                 </nav>
                 @* #4161 — the seller-requisites page the acquirer review expects. #4153 — the public
                    feedback form. Their own cluster (#5096): two items, deliberately, because this is
                    what a visitor scans for when they want a human, and items 6-7 of a seven-item legal
                    list is where that need went to die. *@
                 <nav class="lp-footer-group" aria-label="@Localizer["Home.FooterGroupContact"]">
-                    <p class="lp-label lp-label--nav">@Localizer["Home.FooterGroupContact"]</p>
+                    <button type="button" class="lp-footer-toggle" aria-expanded="false" aria-controls="lp-footer-contact" data-lp-footer-toggle>
+                        <span class="lp-label lp-label--nav">@Localizer["Home.FooterGroupContact"]</span>
+                        <svg class="lp-footer-chevron" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.1" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 9l6 6 6-6"></path></svg>
+                    </button>
+                    <div class="lp-footer-panel" id="lp-footer-contact">
                     <a class="lp-link" href="/contacts">@Localizer["Contacts.Title"]</a>
                     <a class="lp-link" href="/feedback">@Localizer["Feedback.Title"]</a>
                     @* #5617 — FlowOS's own accounts, in the Contacts cluster because they are another way to
@@ -176,6 +196,7 @@
                     {
                         <a class="lp-link" href="@url" target="_blank" rel="noopener noreferrer me">@label</a>
                     }
+                    </div>
                 </nav>
             </div>
             @* #5021 — LiqPay merchant requirement #9: their own brand mark on any site that processes

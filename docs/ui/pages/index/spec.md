@@ -1438,3 +1438,12 @@ Boards: `LandingHero` (1440), `LandingPhoneHero` (390), `LandingPhoneMenu` (390,
 - **Signed in:** the key is the home icon (`/me/feed`), as before (#6696).
 - **Known gaps:** the language switcher keeps its component's «EN | UA» order where the boards write «UA · EN»; the sheet has five items until «Напрями» exists.
 
+
+## Footer — the phone's link groups are an accordion (#9105)
+
+Boards: `LandingPhoneFooter` (all four groups collapsed) and `LandingPhoneFooterOpen` (one group open), ratified in PR #9125. The footer is layout chrome (`LandingLayout`), so this holds on every public page.
+
+- **Below 768px** the four groups (Продукт · Спільнота · Правова інформація · Контакти) are an accordion, **collapsed by default**. Each heading is a real `<button>` (`aria-expanded`, `aria-controls` the group's panel), a 52px row with a chevron; the groups open and close independently, several may be open. The slogan «Твої знання. Твої люди. Твоя Довіра.» (`Home.FooterSlogan`) sits under the wordmark.
+- **From 768px** the footer is the row it was: every panel is shown, the headings are plain labels, the toggles are `aria-expanded="true"` and out of the tab order, and a click does nothing. The slogan is not drawn there.
+- **State** lives in `aria-expanded`, flipped by `wwwroot/js/landing-footer.js` (delegated, plain script like `landing-menu.js`: the public pages are static SSR); the CSS reads the same attribute. The script re-applies the wide state after the circuit's first render replaces the elements.
+- Not drawn, because they follow config or sign-in rather than the board: the signed-in «Продукт» (no sign-in/register links), the configured social links in «Контакти», the LiqPay mark.

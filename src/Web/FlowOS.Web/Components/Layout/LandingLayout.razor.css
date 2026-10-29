@@ -335,3 +335,32 @@
 @media (min-width: 768px) {
     .lp-footer-group .lp-link { min-height: 0; display: inline-flex; }
 }
+
+/* #9105 — the phone footer (boards LandingPhoneFooter / LandingPhoneFooterOpen): the four link groups are an accordion, collapsed by default;
+   from 768px the groups are the row they always were and the toggle is only the heading. The state is `aria-expanded` on the toggle
+   (js/landing-footer.js flips it), so the CSS and the screen reader read the same fact. */
+.lp-footer-slogan { display: none; }
+.lp-footer-toggle { display: contents; }
+.lp-footer-panel { display: flex; flex-direction: column; gap: 8px; }
+@media (min-width: 768px) {
+    .lp-footer-toggle .lp-label { align-self: flex-start; }
+}
+.lp-footer-chevron { display: none; }
+
+@media (max-width: 767.98px) {
+    .lp-footer-inner { flex-direction: column; align-items: stretch; gap: 0; }
+    .lp-footer-slogan { display: block; margin: 10px 0 14px; font-size: var(--text-sm); color: var(--sumi-3); }
+    .lp-footer-links { flex-direction: column; flex-wrap: nowrap; gap: 0; width: 100%; }
+    .lp-footer-group { min-width: 0; gap: 0; border-top: 1px solid var(--line-1); }
+    .lp-footer-toggle {
+        display: flex; align-items: center; justify-content: space-between; width: 100%; min-height: 52px;
+        padding: 0; border: 0; background: none; font: inherit; cursor: pointer;
+    }
+    .lp-footer-toggle .lp-label--nav { letter-spacing: 0.14em; font-weight: 700; color: var(--take-ink); }
+    .lp-footer-toggle:focus-visible { outline: 2px solid var(--sumi); outline-offset: -2px; }
+    .lp-footer-chevron { display: block; flex-shrink: 0; color: var(--sumi-3); transition: transform var(--dur-hover) var(--ease-std); }
+    .lp-footer-toggle[aria-expanded="true"] .lp-footer-chevron { transform: rotate(180deg); }
+    .lp-footer-toggle[aria-expanded="false"] + .lp-footer-panel { display: none; }
+    .lp-footer-panel { gap: 0; padding-bottom: 8px; }
+    .lp-footer-links { border-bottom: 1px solid var(--line-1); margin-bottom: 14px; }
+}

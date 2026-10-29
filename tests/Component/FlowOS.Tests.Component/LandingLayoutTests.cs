@@ -380,6 +380,30 @@ public sealed class LandingLayoutTests : FlowOSTestContext
         }
     }
 
+    // #9105 — on a phone the four groups are an accordion, collapsed by default (boards LandingPhoneFooter / LandingPhoneFooterOpen). The state is
+    // `aria-expanded` on a real button, and each button names the panel it controls, so a screen reader and the CSS read the same fact.
+    [Fact]
+    public void Footer_EachGroupIsACollapsedToggle_ThatControlsItsOwnPanelOfLinks()
+    {
+        var cut = RenderLayout(authenticated: false);
+
+        var groups = cut.FindAll(".lp-footer-links .lp-footer-group");
+        Assert.Equal(4, groups.Count);
+        Assert.All(groups, g =>
+        {
+            var toggle = g.QuerySelector("button.lp-footer-toggle[data-lp-footer-toggle]");
+            Assert.NotNull(toggle);
+            Assert.Equal("false", toggle.GetAttribute("aria-expanded"));
+
+            var panel = g.QuerySelector("#" + toggle.GetAttribute("aria-controls"));
+            Assert.NotNull(panel);
+            Assert.Contains("lp-footer-panel", panel.ClassName);
+            Assert.NotEmpty(panel.QuerySelectorAll(".lp-link"));
+            Assert.Empty(toggle.QuerySelectorAll(".lp-link"));
+        });
+        Assert.Equal(4, groups.Select(g => g.QuerySelector("button")!.GetAttribute("aria-controls")).Distinct().Count());
+    }
+
     // #6975 / page-canon §8 — the footer now reaches authenticated visitors on public pages, so (like
     // the header key) it offers them neither sign-in nor register, while keeping everything else.
     [Fact]
