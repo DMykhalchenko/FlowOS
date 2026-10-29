@@ -18,7 +18,7 @@ Retention guidance for:
 ## Recommended Retention (Initial)
 
 - Audit logs: 24 months (or longer if contract/compliance requires)
-- Notification logs: 6-12 months
+- Notification logs: 12 months for `notification_requests` (owner, 2026-10-29 — see [*Notifications ruling (#8685)*](#notifications-ruling-8685))
 - Payment records: 60+ months (based on legal/accounting needs)
 - Booking/attendance history: 24-36 months
 - Analytics events: 12-24 months aggregated strategy
@@ -242,8 +242,11 @@ per-tenant tombstone actor) minted once in `BuildingBlocks`.
 | Payments | `Order` | Anonymise, retain ledger | Ruled in [*Payments ruling (#8697)*](#payments-ruling-8697) below: `ClientId` → a per-row placeholder (not the shared sentinel), `ClientDisplayName` cleared, free-text `Description` scrubbed; the ledger stays. |
 | Payments | `Payment` | Anonymise, retain ledger | Ruled in [*Payments ruling (#8697)*](#payments-ruling-8697) below: same shape as `Order`, plus `CallbackData` redacted and `RefundReason` cleared. |
 | Payments | `StoredPaymentMethod` | Already ships (precedent) | `EraseToken()` clears the charge-capable `ProviderToken` and revokes, while keeping `TokenHash`/`Display`/timestamps as an audit trail. This is the model the rest of the table follows; ruled unchanged in [*Payments ruling (#8697)*](#payments-ruling-8697). |
-| Notifications | `NotificationRequest` | Anonymise | Holds no raw contact info once delivery is over (`RecipientRef` is an internal pointer) — only the pointer re-identifies. **One exception, in flight only:** a completed-deletion confirmation carries the subject's captured address until it is sent or permanently fails (ruling above), so an erasure pass must also drop `Parameters[RecipientAddress]` on any row still awaiting delivery. Replace `RecipientRef` with the sentinel, clear `ProviderMessageId` (provider-side correlator); keep channel/template/status/timestamps/`FailureCode` for delivery debugging. |
+| Notifications | `NotificationRequest` | Anonymise in place | Ruled in [*Notifications ruling (#8685)*](#notifications-ruling-8685) below: `RecipientRef` becomes a per-row placeholder (not the shared sentinel), `Parameters` is scrubbed of third-party names and free text, `RecipientAddress` and `ProviderMessageId` are cleared. The old claim that the row «holds no raw contact info once delivery is over» was wrong about `Parameters`, which carries names and notes. |
 | Notifications | `NotificationPreference` / `PlatformNotificationPreference` / `PlatformQuietHours` / `PlatformDigestPreference` | Erase | Live configuration, not shared history — nothing else depends on it surviving. |
+| Notifications | `PushSubscription` | Erase | Ruled in [*Notifications ruling (#8685)*](#notifications-ruling-8685) below: a device endpoint of a person who no longer exists is deleted with the account. |
+| Notifications | `ActionItem` | Erase | Ruled in [*Notifications ruling (#8685)*](#notifications-ruling-8685) below (proposal): a to-do addressed to a person who no longer exists is nobody else's history. |
+| Notifications | `TenantNotificationDefaults` | N/A | A studio's own configuration; holds no person. |
 | Gamification | `PointTransaction`, `RewardGrant`, `Achievement` | Anonymise (erase also defensible) | No cross-person dependency found — every row is single-actor (the client's own ledger), unlike the trust signals above, which actually live in Attendance's `IssuedTrustSignal`, not here. Anonymise only if tenant-level aggregate analytics (total points issued, achievement counts) rely on historical rows surviving; otherwise straight erase is equally correct. **Owner should pick one** — this is the one row in the table without a forcing reason either way. |
 | Gamification | `Reward` / `AchievementType` | N/A | Tenant-defined catalog, not personal data. |
 
@@ -285,3 +288,25 @@ tests (2/3); `ErasePaymentRecordsForClientHandler`, run by `POST /admin/gdpr/era
 client has rows in every studio it ever paid in) and **erases only the requesting studio's**. The outbox
 decision of row 5 is applied by leaving the log alone: no historic event is rewritten, and the events the
 erasure raises (`OrderClientErased`, `PaymentClientErased`) carry a tenant, a row id and a time, nothing else.
+
+### Notifications ruling (#8685)
+
+Answers the open half of the Notifications rows above (AUD-NOTI-004, -005, -007). The owner's answers of
+2026-10-26 and 2026-10-29 (agreed in chat, recorded on the issue) are marked **owner**; anything beyond them
+is a **proposal** that this document's approving review ratifies or amends — the owner's approving review on
+this PR is the ruling. It governs the Notifications module only.
+
+| # | Question | Ruling |
+|---|---|---|
+| 1 | `NotificationRequest` — erase or anonymise | **Anonymise in place (owner).** The row is a delivery log other records point at; deleting it would also lose the delivery evidence. |
+| 2 | The placeholder for `RecipientRef` | **A per-row placeholder, never one shared value (owner).** A shared value collides with `ux_notification_requests_inapp_correlation` (tenant, recipient, correlation key, template; `NULLS NOT DISTINCT`, no status filter), with `ux_notification_requests_pending_correlation` and — for `ActionItem` — with `ux_action_items_recipient_type_subject`, as soon as two recipients of one fan-out (a release note: one in-app row per person, same correlation key) are erased. Proposal for the shape: `erased:<row id>`, the row's own id, so no two rows can ever share it; the code layer verifies that `RecipientRef.TryParse` and the dispatch workers treat it as undeliverable. |
+| 3 | `NotificationRequest.Parameters` | **Scrubbed (proposal).** It holds third-party names and free text (`Name`, `Note`: host-facing booking, payment, session-interest and collaboration notifications). On the erasure of the *recipient* the whole `Parameters` is cleared; on the erasure of a *subject* (a CRM client, `ClientDataErased`) the subject's `Name` and `Note` are removed from rows addressed to others, keeping the rest. `RecipientAddress` and `ProviderMessageId` are cleared as in the draft table. Kept: channel, template, status, timestamps, `FailureCode`. |
+| 4 | `PushSubscription` | **Erased with the account (owner).** A device endpoint is a live address of a person; it is deleted, not anonymised. |
+| 5 | `ActionItem` | **Erased (proposal).** An open or closed to-do addressed to the erased person is nobody else's history; delete, so nothing keyed on the person is left to collide on the unique key. |
+| 6 | `TenantNotificationDefaults` | **N/A.** A studio's configuration; no person. |
+| 7 | Retention of `notification_requests` | **12 months (owner, 2026-10-29)**, the upper end of the 6–12 recommendation of line 21, swept by a hosted worker in bounded batches. A row older than that is deleted, not anonymised: by then its only use, delivery debugging, is over. |
+| 8 | Idempotency and delivery | **The consumer is at-least-once safe (proposal).** `PrivacyRequestCompleted` / `AccountDeletion` is delivered through the outbox (ADR-0015); the handler reads the person's rows fresh and a redelivery finds nothing left. |
+
+**Implementation** is layered in #8685: this ruling (1/3); the `PrivacyRequestCompleted` consumer with its
+anonymise/erase methods, integration-tested on PostgreSQL including two recipients of one fan-out (2/3); the
+retention sweep and the scrub of rows about an erased client (3/3).
