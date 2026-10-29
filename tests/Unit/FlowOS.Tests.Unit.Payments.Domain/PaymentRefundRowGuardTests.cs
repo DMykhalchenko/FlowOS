@@ -44,10 +44,16 @@ public sealed class PaymentRefundRowGuardTests
         Assert.Empty(attempt.DomainEvents.OfType<PosChargeFailed>());
     }
 
+    // A Refund row can no longer be given an invoice (#9077), so the way to reach the check that matters in the Monobank transitions — the row's KIND, not the
+    // missing invoice — is to set the invoice below the guard. Without it, removing RequireChargeKind would still be refused, by the missing-invoice check with the same key.
+    private static void GiveInvoiceBelowTheGuard(Payment payment) =>
+        typeof(Payment).GetProperty(nameof(Payment.MonobankInvoiceId))!.SetValue(payment, new MonobankInvoiceId("inv_refund_row"));
+
     [Fact]
     public void MarkCompletedByMonobank_OnARefundAttempt_IsRefused()
     {
         var attempt = RefundAttempt();
+        GiveInvoiceBelowTheGuard(attempt);
 
         AssertRefused(attempt, () => attempt.MarkCompletedByMonobank("callback", Now));
     }
@@ -56,6 +62,7 @@ public sealed class PaymentRefundRowGuardTests
     public void MarkFailedByMonobank_OnARefundAttempt_IsRefused()
     {
         var attempt = RefundAttempt();
+        GiveInvoiceBelowTheGuard(attempt);
 
         AssertRefused(attempt, () => attempt.MarkFailedByMonobank("failure", "callback", Now));
     }
@@ -119,6 +126,7 @@ public sealed class PaymentRefundRowGuardTests
     public void MonobankSettlement_OnARefundAttempt_IsRefused()
     {
         var attempt = RefundAttempt();
+        GiveInvoiceBelowTheGuard(attempt);
 
         AssertRefused(attempt, () => attempt.MarkCompletedByMonobank("callback", Now));
         AssertRefused(attempt, () => attempt.MarkFailedByMonobank("declined", "callback", Now));
