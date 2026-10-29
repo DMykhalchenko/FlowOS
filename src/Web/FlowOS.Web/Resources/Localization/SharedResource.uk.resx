@@ -3507,17 +3507,47 @@ Email: {Email}
   <data name="Menu.PlansTile" xml:space="preserve">
     <value>Плани</value>
   </data>
+  <data name="Menu.ShowAll" xml:space="preserve">
+    <value>Показати все</value>
+  </data>
+  <data name="Menu.Collapse" xml:space="preserve">
+    <value>Згорнути</value>
+  </data>
+  <data name="Menu.TeachersTile" xml:space="preserve">
+    <value>Викладачі</value>
+  </data>
+  <data name="Menu.DisciplinesTile" xml:space="preserve">
+    <value>Дисципліни</value>
+  </data>
+  <data name="Menu.ClassesTile" xml:space="preserve">
+    <value>Заняття</value>
+  </data>
+  <data name="Menu.PagesTile" xml:space="preserve">
+    <value>Сторінки</value>
+  </data>
+  <data name="Menu.PremisesTile" xml:space="preserve">
+    <value>Приміщення</value>
+  </data>
+  <data name="Menu.ProfileTile" xml:space="preserve">
+    <value>Профіль</value>
+  </data>
+  <data name="Menu.IntegrationsTile" xml:space="preserve">
+    <value>Інтеграції</value>
+  </data>
+  <data name="Menu.NotificationsTile" xml:space="preserve">
+    <value>Сповіщення</value>
+  </data>
+  <data name="Menu.GoogleCalendarTile" xml:space="preserve">
+    <value>Google Календар</value>
+  </data>
+  <data name="Menu.PublicFeedTile" xml:space="preserve">
+    <value>Публічний фід</value>
+  </data>
   <data name="Menu.DirectionsTile" xml:space="preserve">
     <value>Напрями</value>
   </data>
-  <data name="Menu.PageTile" xml:space="preserve">
-    <value>Сторінка</value>
-  </data>
   <data name="Menu.Tariff" xml:space="preserve">
     <value>Тариф</value>
-  </data>
-  <data name="Menu.SpaceSettings" xml:space="preserve">
-    <value>Налаштування</value>
   </data>
   <data name="Menu.SpacesTitle" xml:space="preserve">
     <value>Простори</value>
