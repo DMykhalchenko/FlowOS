@@ -3352,6 +3352,9 @@
   <data name="ImportSchedule.UploadCsv" xml:space="preserve">
     <value>Завантажити .csv</value>
   </data>
+  <data name="ImportSchedule.DownloadTemplate" xml:space="preserve">
+    <value>Завантажити шаблон .csv</value>
+  </data>
   <data name="ImportSchedule.FileTooLarge" xml:space="preserve">
     <value>Файл більший за 1 МБ. Вставте рядки текстом або розділіть файл.</value>
   </data>

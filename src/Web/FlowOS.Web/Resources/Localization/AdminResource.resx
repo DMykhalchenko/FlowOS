@@ -3352,6 +3352,9 @@
   <data name="ImportSchedule.UploadCsv" xml:space="preserve">
     <value>Upload a .csv</value>
   </data>
+  <data name="ImportSchedule.DownloadTemplate" xml:space="preserve">
+    <value>Download a .csv template</value>
+  </data>
   <data name="ImportSchedule.FileTooLarge" xml:space="preserve">
     <value>That file is larger than 1 MB. Paste the rows instead, or split the file.</value>
   </data>
