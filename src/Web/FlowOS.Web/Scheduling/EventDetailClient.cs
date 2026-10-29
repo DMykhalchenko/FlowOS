@@ -838,10 +838,9 @@ public sealed class EventDetailClient : IEventDetailClient
 
         var tenantId = RequireTenantId(detail);
 
-        // #7480 — a waitlist for a practitioner's class in this studio's hall is not built; joining it would queue the person as a studio
-        // Client. Refused rather than minted.
-        if (sp.GetRequiredService<ActorSlotBooker>().IsActorRouteInHall(detail.Owner, detail.TenantId))
-            return RegisterOutcome.Failed;
+        // #7480 / DEC-282 (#8781) — a practitioner's class in this studio's hall is queued for as the person's own actor under the hall's tenant,
+        // never as a studio Client: no CRM record is minted for them and the host sees a number (D27-G2). Flag off, it is queued as before.
+        var actorRoute = sp.GetRequiredService<ActorSlotBooker>().IsActorRouteInHall(detail.Owner, detail.TenantId);
 
         // #3745 — the launch gate: joining a waitlist is a commitment the studio makes to a person, the
         // same class of thing #3671/#3672/#3684/#3655 are still not ready to honour before 28.08.
@@ -869,13 +868,18 @@ public sealed class EventDetailClient : IEventDetailClient
         if (phoneUnverifiedAndGated)
             return RegisterOutcome.PhoneNotConfirmed;
 
-        if (await TryResolveClientAsync(sp, tenantId, actor, cancellationToken).ConfigureAwait(false) is not { } crmClientId)
+        BookingSubject subject;
+        if (actorRoute)
+            subject = BookingSubject.OfActor(actor);
+        else if (await TryResolveClientAsync(sp, tenantId, actor, cancellationToken).ConfigureAwait(false) is { } crmClientId)
+            subject = BookingSubject.OfClient(new ClientId(crmClientId.Value));
+        else
             return RegisterOutcome.Failed;
 
         try
         {
             await sp.GetRequiredService<JoinWaitlistHandler>().HandleAsync(
-                new JoinWaitlistCommand(tenantId, new ClientId(crmClientId.Value), new SlotId(slotId), detail.Capacity, detail.StartUtc,
+                new JoinWaitlistCommand(tenantId, subject, new SlotId(slotId), detail.Capacity, detail.StartUtc,
                     // #4350 — same expression as RegisterAsync's SlotStatusIsBookingOpen above: this path
                     // asked nothing either, so a Cancelled or Draft slot's waitlist accepted entries silently.
                     SlotStatusIsBookingOpen: detail.Status == nameof(FlowOS.Modules.Scheduling.Domain.Entities.ScheduleSlotStatus.BookingOpen),

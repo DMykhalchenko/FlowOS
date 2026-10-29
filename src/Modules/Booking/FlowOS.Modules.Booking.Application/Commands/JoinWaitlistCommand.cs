@@ -8,7 +8,8 @@ namespace FlowOS.Modules.Booking.Application.Commands;
 
 public sealed record JoinWaitlistCommand(
     TenantId TenantId,
-    ClientId ClientId,
+    // DEC-282 (#8781) — who queues: a studio's client, or a person's PlatformActor under the hall's tenant (a practitioner's class in a hall).
+    BookingSubject Subject,
     SlotId SlotId,
     int SlotCapacity,
     // #3067 — REQUIRED and positional; see CreateBookingCommand.SlotStartUtc for why it carries no default.
@@ -27,7 +28,20 @@ public sealed record JoinWaitlistCommand(
     // #5317 — see WaitlistEntry.Join's bookerHasVerifiedPhone.
     bool BookerHasVerifiedPhone = false,
     // #6767 — see WaitlistEntry.Join's slotIsIndividual.
-    bool SlotIsIndividual = false);
+    bool SlotIsIndividual = false)
+{
+    public JoinWaitlistCommand(
+        TenantId TenantId, ClientId ClientId, SlotId SlotId, int SlotCapacity, DateTimeOffset SlotStartUtc,
+        bool SlotStatusIsBookingOpen, bool BookerIsSlotInstructor, bool TenantBookingClosed = false,
+        bool BookerEmailNotConfirmed = false, bool BookerPhoneNotConfirmed = false, bool BookerHasVerifiedPhone = false,
+        bool SlotIsIndividual = false)
+        : this(
+            TenantId, BookingSubject.OfClient(ClientId), SlotId, SlotCapacity, SlotStartUtc, SlotStatusIsBookingOpen,
+            BookerIsSlotInstructor, TenantBookingClosed, BookerEmailNotConfirmed, BookerPhoneNotConfirmed,
+            BookerHasVerifiedPhone, SlotIsIndividual)
+    {
+    }
+}
 
 public sealed class JoinWaitlistHandler
 {
@@ -56,11 +70,11 @@ public sealed class JoinWaitlistHandler
         var slotAtCapacity = confirmedCount >= command.SlotCapacity;
 
         var hasActiveBooking = await _bookings
-            .HasActiveBookingForSlotAsync(command.TenantId, command.ClientId, command.SlotId, cancellationToken)
+            .HasActiveBookingForSlotAsync(command.TenantId, command.Subject, command.SlotId, cancellationToken)
             .ConfigureAwait(false);
 
         var duplicate = await _waitlist
-            .FindQueuedAsync(command.TenantId, command.ClientId, command.SlotId, cancellationToken)
+            .FindQueuedAsync(command.TenantId, command.Subject, command.SlotId, cancellationToken)
             .ConfigureAwait(false);
 
         var nextPosition = await _waitlist
@@ -68,7 +82,7 @@ public sealed class JoinWaitlistHandler
             .ConfigureAwait(false);
 
         var entry = WaitlistEntry.Join(
-            command.TenantId, command.ClientId, command.SlotId, command.BookerIsSlotInstructor,
+            command.TenantId, command.Subject, command.SlotId, command.BookerIsSlotInstructor,
             slotAtCapacity, duplicate is not null, command.SlotStatusIsBookingOpen, nextPosition,
             command.SlotStartUtc, _clock.GetUtcNow(), hasActiveBooking, command.TenantBookingClosed, command.BookerEmailNotConfirmed, command.BookerPhoneNotConfirmed,
             command.BookerHasVerifiedPhone, command.SlotIsIndividual);

@@ -33,6 +33,13 @@ public interface IBookingRepository
     // in the class's discipline.
     Task<IReadOnlyList<SlotId>> GetConfirmedSlotIdsByClientAsync(TenantId tenantId, ClientId clientId, CancellationToken cancellationToken);
     Task<bool> HasActiveBookingForSlotAsync(TenantId tenantId, ClientId clientId, SlotId slotId, CancellationToken cancellationToken);
+
+    // DEC-282 (#8781) — the same question for a waitlist subject: an actor's booking under the hall's tenant (DEC-276) is matched by kind as well, so a client
+    // and an actor never answer for one another.
+    Task<bool> HasActiveBookingForSlotAsync(TenantId tenantId, BookingSubject subject, SlotId slotId, CancellationToken cancellationToken)
+        => subject.Kind == BookingSubjectKind.Client
+            ? HasActiveBookingForSlotAsync(tenantId, subject.AsClientId(), slotId, cancellationToken)
+            : throw new NotSupportedException("HasActiveBookingForSlotAsync(BookingSubject) must be implemented for a PlatformActor subject.");
     Task<int> CountConfirmedForSlotAsync(TenantId tenantId, SlotId slotId, CancellationToken cancellationToken);
 
     // #5159 — the venue-less (PlatformActor-subject) counterpart to HasActiveBookingForSlotAsync. No

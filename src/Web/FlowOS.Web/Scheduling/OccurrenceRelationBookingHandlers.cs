@@ -143,7 +143,11 @@ public abstract class WaitlistOccurrenceRelationHandler : IOccurrenceRelationEve
             ?? throw new InvalidOperationException("outbox.waitlist_event_unreadable");
 
         var tenant = new TenantId(payload.TenantId.Value);
-        if (await _actors.OfClientAsync(tenant, payload.ClientId.Value, cancellationToken).ConfigureAwait(false) is not { } person)
+        // DEC-282 (#8781) — an actor in a practitioner's queue IS the person; there is no CRM client to resolve them through.
+        var resolved = payload.SubjectKind == FlowOS.Modules.Booking.Domain.ValueObjects.BookingSubjectKind.PlatformActor
+            ? PlatformActorId.From(payload.ClientId.Value)
+            : await _actors.OfClientAsync(tenant, payload.ClientId.Value, cancellationToken).ConfigureAwait(false);
+        if (resolved is not { } person)
             return;
 
         var queued = (await _waitlist.FindAsync(new WaitlistEntryId(payload.EntryId.Value), tenant, cancellationToken).ConfigureAwait(false))?.Status == WaitlistStatus.Queued;
@@ -155,7 +159,9 @@ public abstract class WaitlistOccurrenceRelationHandler : IOccurrenceRelationEve
             await _relations.HandleAsync(new ClearOccurrenceRelationCommand(person, slot, OccurrenceRelationFlags.Waitlisted), cancellationToken).ConfigureAwait(false);
     }
 
-    private sealed record WaitlistPayload(GuidValue TenantId, GuidValue EntryId, GuidValue ClientId, GuidValue SlotId);
+    private sealed record WaitlistPayload(
+        GuidValue TenantId, GuidValue EntryId, GuidValue ClientId, GuidValue SlotId,
+        FlowOS.Modules.Booking.Domain.ValueObjects.BookingSubjectKind SubjectKind = FlowOS.Modules.Booking.Domain.ValueObjects.BookingSubjectKind.Client);
 
     private sealed record GuidValue(Guid Value);
 }

@@ -64,7 +64,7 @@ public sealed class WaitlistJoinReproTests(SharedPostgresContainer postgres) : I
 
         await using var ctx = new BookingDbContext(Options());
         var queued = await ctx.WaitlistEntries
-            .CountAsync(e => e.TenantId == tenantId && e.SlotId == slotId && e.ClientId == clientId && e.Status == WaitlistStatus.Queued);
+            .CountAsync(e => e.TenantId == tenantId && e.SlotId == slotId && e.SubjectId == clientId.Value && e.Status == WaitlistStatus.Queued);
         Assert.True(queued == 1, $"queued entries: {queued}; outcomes: {string.Join(" | ", outcomes)}");
     }
 

@@ -19,10 +19,14 @@ public sealed class WaitlistRepository : IWaitlistRepository
               .FirstOrDefaultAsync(e => e.Id == id && e.TenantId == tenantId, cancellationToken);
 
     public Task<WaitlistEntry?> FindQueuedAsync(TenantId tenantId, ClientId clientId, SlotId slotId, CancellationToken cancellationToken)
+        => FindQueuedAsync(tenantId, BookingSubject.OfClient(clientId), slotId, cancellationToken);
+
+    public Task<WaitlistEntry?> FindQueuedAsync(TenantId tenantId, BookingSubject subject, SlotId slotId, CancellationToken cancellationToken)
         => _db.WaitlistEntries
               .FirstOrDefaultAsync(e =>
                   e.TenantId == tenantId &&
-                  e.ClientId == clientId &&
+                  e.SubjectKind == subject.Kind &&
+                  e.SubjectId == subject.Id &&
                   e.SlotId == slotId &&
                   e.Status == WaitlistStatus.Queued,
               cancellationToken);
@@ -50,9 +54,9 @@ public sealed class WaitlistRepository : IWaitlistRepository
         if (clientIds.Count == 0)
             return [];
 
-        var ids = clientIds.Distinct().ToList();
+        var ids = clientIds.Select(c => c.Value).Distinct().ToList();
         return await _db.WaitlistEntries
-            .Where(e => ids.Contains(e.ClientId) && e.Status == WaitlistStatus.Queued)
+            .Where(e => e.SubjectKind == BookingSubjectKind.Client && ids.Contains(e.SubjectId) && e.Status == WaitlistStatus.Queued)
             .OrderBy(e => e.JoinedAtUtc)
             .ToListAsync(cancellationToken)
             .ConfigureAwait(false);
