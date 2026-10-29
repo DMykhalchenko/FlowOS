@@ -56,6 +56,44 @@ public sealed class SettingsPageTeacherFacetTests : FlowOSTestContext
         Services.AddSingleton<IAuthenticationSchemeProvider>(new FakeAuthenticationSchemeProvider());
     }
 
+    // #9134 — with Release.Shell.MenuBoard on, the role groups are buttons of «Меню»: the list holds «Акаунт» only, a role category opens by its address, and «‹ Назад» leads back to «Меню».
+    private void MenuBoardOn() =>
+        Services.AddSingleton<FlowOS.BuildingBlocks.Application.Releases.IReleaseFlagGate>(
+            new OnlyReleaseFlagGate(FlowOS.BuildingBlocks.Application.Releases.ReleaseFlags.ShellMenuBoard));
+
+    [Fact]
+    public void MenuBoardOn_ARoleCategory_HasNoRow_OpensByItsAddress_AndGoesBackToTheMenu()
+    {
+        MenuBoardOn();
+        var cut = RenderPage(activeQuery: "teach-disciplines");
+
+        cut.WaitForAssertion(() => Assert.Single(cut.FindAll(".dms-panel")));
+        Assert.Equal("/me/feed?menu=1", cut.Find(".stg-back").GetAttribute("href"));
+        Assert.Empty(cut.FindAll(".sgl-row[href='/settings?active=teach-disciplines']"));
+    }
+
+    [Fact]
+    public void MenuBoardOn_TheListHoldsTheAccountRowsOnly()
+    {
+        MenuBoardOn();
+        var cut = RenderPage(activeQuery: "teach-disciplines");
+
+        cut.WaitForAssertion(() => Assert.Single(cut.FindAll(".sgl")));
+        Assert.Equal(["/settings?active=profile", "/settings?active=security", "/settings?active=privacy", "/me/whats-new"],
+            cut.FindAll(".sgl-row").Select(r => r.GetAttribute("href")!).ToArray());
+        Assert.Single(cut.FindAll(".sgl-heading"));
+    }
+
+    [Fact]
+    public void MenuBoardOff_TheListKeepsTheRoleRows_AndBackGoesToTheList()
+    {
+        var cut = RenderPage(activeQuery: "teach-disciplines");
+
+        cut.WaitForAssertion(() => Assert.Single(cut.FindAll(".dms-panel")));
+        Assert.Equal("/settings", cut.Find(".stg-back").GetAttribute("href"));
+        Assert.NotEmpty(cut.FindAll(".sgl-row[href='/settings?active=teacher-bookings']"));         // the positive half of the two above
+    }
+
     [Fact]
     public void NoActiveHardGate_DefaultsToSecurityCategory()
     {
@@ -97,17 +135,21 @@ public sealed class SettingsPageTeacherFacetTests : FlowOSTestContext
         Assert.Contains("active=teach-disciplines", nav.Uri);
     }
 
-    // #2184, #9134 — Платіжна система/Підписка are gated to independent practitioners; the unified tree still has them as two
-    // categories (teacher-payments / teacher-subscription), but the list no longer carries a row for them: a button of «Меню» opens
-    // each, and «‹ Назад» leads back to «Меню», not to the list.
+    // #2184 — Платіжна система/Підписка are gated to independent practitioners; the unified tree shows them as two
+    // categories, «Налаштування платежів» and «Підписка і тарифи» (teacher-payments / teacher-subscription).
     [Fact]
-    public void ARoleCategory_OpensFromTheMenu_AndGoesBackToTheMenu()
+    public void Independent_ShowsThePaymentsAndSubscriptionCategories()
     {
-        var cut = RenderPage(activeQuery: "teach-disciplines");
+        var cut = RenderPage();
 
-        cut.WaitForAssertion(() => Assert.NotEmpty(cut.FindAll(".stg-back")));
-        Assert.Equal("/me/feed?menu=1", cut.Find(".stg-back").GetAttribute("href"));
-        Assert.Empty(cut.FindAll(".sgl-row[href='/settings?active=teach-disciplines']"));          // no row of its own: a button of «Меню» opens it
+        cut.WaitForAssertion(() =>
+        {
+            var rows = cut.FindAll(".sgl-row").Select(r => r.TextContent.Trim()).ToList();
+            Assert.Contains("Payouts", rows);
+            Assert.Contains("Plan", rows);
+        });
+        // «Інтеграції» merges Google Calendar and the public feed; the feed is the independent teacher's alone.
+        cut.Find(".sgl-row[href='/settings?active=google-calendar']");
     }
 
     [Fact]
@@ -118,10 +160,10 @@ public sealed class SettingsPageTeacherFacetTests : FlowOSTestContext
         var cut = RenderPage();
 
         cut.WaitForAssertion(() => Assert.Single(cut.FindAll(".sgl")));
-        var hrefs = cut.FindAll(".sgl-row").Select(r => r.GetAttribute("href")).ToList();
-        Assert.DoesNotContain("/settings?active=teacher-payments", hrefs);
-        Assert.DoesNotContain("/settings?active=teacher-subscription", hrefs);
-        Assert.Contains("/settings?active=profile", hrefs);            // the positive half: the list is there, and holds the account
+        var rows = cut.FindAll(".sgl-row").Select(r => r.TextContent.Trim()).ToList();
+        Assert.DoesNotContain("Payouts", rows);
+        Assert.DoesNotContain("Plan", rows);
+        Assert.Contains("Integrations", rows);
     }
 
     [Fact]

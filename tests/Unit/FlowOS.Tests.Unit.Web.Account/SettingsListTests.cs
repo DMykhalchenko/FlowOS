@@ -64,6 +64,21 @@ public sealed class SettingsListTests
         Assert.Equal(id, SettingsTree.Resolve(id, context));
     }
 
+    // With Release.Shell.MenuBoard off nothing replaces the rows, so the list is the one the boards drew before #9134.
+    [Fact]
+    public void WithTheMenuBoardOff_TheListKeepsTheRoleRows_AndHasNoSecurityOrPrivacyRow()
+    {
+        var context = new SettingsTreeContext(AppFacet.Host, true, true, HoldsTeacher: true, HoldsHost: true);
+
+        var rows = SettingsList.VisibleFor(context, menuOwnsRoles: false).Select(r => r.Id).ToList();
+
+        Assert.Contains("payment-methods", rows);
+        Assert.Contains("teacher-bookings", rows);
+        Assert.Contains("space-profile", rows);
+        Assert.DoesNotContain(SettingsTree.Security, rows);
+        Assert.DoesNotContain(SettingsTree.Privacy, rows);
+    }
+
     [Fact]
     public void Stack_OpensIntegrationsWithTelegramAndMessenger_AndNothingElseStacks()
     {

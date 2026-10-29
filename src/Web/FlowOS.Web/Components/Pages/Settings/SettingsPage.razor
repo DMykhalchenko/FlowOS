@@ -25,6 +25,7 @@
 @inject NavigationManager Nav
 @inject IStringLocalizer<PublicResource> Localizer
 @inject IStringLocalizer<AdminResource> Admin
+@inject FlowOS.BuildingBlocks.Application.Releases.IReleaseFlagGate ReleaseGate
 @implements IDisposable
 
 @* The ONE settings surface (docs/ui/pages/settings/spec.md, epic #6941; #6951) — it replaced the three per-facet
@@ -84,7 +85,10 @@ else
     private bool BackToSecurity => _activeIds.Count == 1 && _activeIds[0] == SettingsTree.Privacy;
 
     // A role's category was opened from a button of «Меню» (#9134), so «‹ Назад» goes back to it; an account category goes back to the list.
-    private bool FromMenu => _activeIds.Count > 0 && SettingsTree.Find(_activeIds[0]) is { Section: not SettingsSection.Account };
+    // The role groups are buttons of «Меню» only while Release.Shell.MenuBoard is on; with it off the list keeps their rows and «Назад» goes to the list, as before.
+    private bool MenuOwnsRoles => ReleaseGate.IsEnabled(FlowOS.BuildingBlocks.Application.Releases.ReleaseFlags.ShellMenuBoard);
+
+    private bool FromMenu => MenuOwnsRoles && _activeIds.Count > 0 && SettingsTree.Find(_activeIds[0]) is { Section: not SettingsSection.Account };
 
     private string BackHref => BackToSecurity ? "/settings?active=" + SettingsTree.Security : FromMenu ? FacetRoutes.Feed + "?menu=1" : "/settings";
 
@@ -411,8 +415,8 @@ else
 
     private void RefreshCategories()
     {
-        var rows = SettingsList.VisibleFor(_context);
-        var openRow = SettingsList.Find(_active, _context);
+        var rows = SettingsList.VisibleFor(_context, MenuOwnsRoles);
+        var openRow = SettingsList.Find(_active, _context, MenuOwnsRoles);
         _activeIds = _gateCategory is not null ? [_active] : openRow is { } row ? SettingsList.VisibleCategories(row, _context) : SettingsList.Stack(_active, _context);
 
         var space = string.IsNullOrWhiteSpace(_spaceName)
