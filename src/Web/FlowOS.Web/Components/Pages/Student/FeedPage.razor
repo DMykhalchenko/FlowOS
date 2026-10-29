@@ -1405,8 +1405,10 @@
                             </div>
                         }
                         <div class="fd-item" data-fd-now="@(item.Id == _nowItemId ? "true" : null)" aria-current="@OpenMark(item)">
-                            <FlowCard Item="@item" OnOpen="@(() => OpenItem(item))" BeltManaged="true" HideEyebrow="@HideEyebrow" HideStudio="@ClassRowHideStudio"
-                                      ClassAlert="@ClassAlertFor(item)" ClassAlertKind="@ClassAlertKindFor(item)" Stream="@(_active?.Role == FeedRole.Student)" />
+                            <FlowSwipeRow Keys="StudentSwipeKeys(item)">
+                                <FlowCard Item="@item" OnOpen="@(() => OpenItem(item))" BeltManaged="true" HideEyebrow="@HideEyebrow" HideStudio="@ClassRowHideStudio"
+                                          ClassAlert="@ClassAlertFor(item)" ClassAlertKind="@ClassAlertKindFor(item)" Stream="@(_active?.Role == FeedRole.Student)" />
+                            </FlowSwipeRow>
                         </div>
                     }
                     @if (nowAt == rows.Count && nowAt > 0)
@@ -1440,7 +1442,7 @@
             }
             else if (_selectedSlot is { } slot)
             {
-                <EventDetail SlotId="slot" OnClose="ClearSelection" OnBookingChanged="ReloadActiveAsync" />
+                <EventDetail SlotId="slot" Intent="_selectedIntent" OnClose="ClearSelection" OnBookingChanged="ReloadActiveAsync" />
             }
             else if (_selectedNewStudent is { } ns)
             {
@@ -2221,6 +2223,22 @@
     private string? ClassAlertFor(IEventFeedItem item) => ClassAlertOf(item).Text;
 
     private ClassRowAlertKind ClassAlertKindFor(IEventFeedItem item) => ClassAlertOf(item).Kind;
+
+    // D15-W5 (boards SwipeStudent, #8762): the viewer's own upcoming booking swipes to «Оплатити · Скасувати запис» when it is unpaid, to «Скасувати запис» when it is paid. Both keys open
+    // the class sheet INTO the step its own dock key opens (EventDetailIntent), so the money and the cancellation are confirmed there (W1, W2). A row that already carries its
+    // unpaid pill gets no «Оплатити» (W6). «Вийти з черги» is not built: the sheet has no way out of a queue to open into.
+    private IReadOnlyList<FlowSwipeKey> StudentSwipeKeys(IEventFeedItem item)
+    {
+        if (item is not FeedEventItemDto { BookingId: not null, Cancelled: false } booked || booked.StartUtc <= Clock.GetUtcNow())
+            return [];
+
+        var keys = new List<FlowSwipeKey>(2);
+        if (booked.PaymentMark == BookingPaymentMark.AwaitingPayment && ClassAlertKindFor(item) != ClassRowAlertKind.Unpaid)
+            keys.Add(new FlowSwipeKey(Shared["Swipe.Pay"], FlowSwipeTone.Positive, EventCallback.Factory.Create(this, () => OpenClassFromDetail(booked.SlotId, EventDetailIntent.Pay))));
+
+        keys.Add(new FlowSwipeKey(Shared["Swipe.CancelBooking"], FlowSwipeTone.Destructive, EventCallback.Factory.Create(this, () => OpenClassFromDetail(booked.SlotId, EventDetailIntent.Cancel))));
+        return keys;
+    }
 
     // S2b (#8171): every feed cell carries the filter — a cell is never left without «Пошук», «Період» or «Вид». A fan on a phone, a row of categories from 768.
     private bool ShowsFilter => _actorId is not null && !HallsShown;
@@ -3704,11 +3722,17 @@
     // #6314 — the booking sheet's class and client rows; #6328 — the lease sheet's class rows, on either side.
     // Each REPLACES the sheet rather than stacking on it (family law: a detail never opens a sheet of its
     // own), exactly as tapping that row in its own cell would — so «Назад» from there returns to the list.
-    private void OpenClassFromDetail(Guid slotId)
+    private void OpenClassFromDetail(Guid slotId) => OpenClassFromDetail(slotId, EventDetailIntent.None);
+
+    private void OpenClassFromDetail(Guid slotId, EventDetailIntent intent)
     {
         ClearSelection();
         _selectedSlot = slotId;
+        _selectedIntent = intent;
     }
+
+    // #8762 — the step a swipe key asked the class sheet to open into; cleared with the selection.
+    private EventDetailIntent _selectedIntent;
 
     // The client card and the contact are the STUDIO's CRM record: shown only while wearing that studio's
     // own facet. On the Teacher facet a row may be another studio's client, and a teacher who leads a class
@@ -3838,6 +3862,7 @@
 
     private void ClearSelection()
     {
+        _selectedIntent = EventDetailIntent.None;
         _selectedBooking = null;
         _selectedSlotItem = null;
         _selectedMembership = null;

@@ -1,3 +1,4 @@
+using FlowOS.Web.Components.Shared;
 using FlowOS.BuildingBlocks.Domain.Online;
 using System.Security.Claims;
 using Bunit;
@@ -3614,6 +3615,52 @@ public sealed class EventDetailPageTests : FlowOSTestContext
     private static EventDetailViewModel OnlineModel(Guid id, string format = "Online") =>
         new(id, "Ранкова Hatha", Upcoming, Upcoming.AddHours(1), "My Studio", Guid.NewGuid(), "Олена", null, 8, 4, "BookingOpen", null, null,
             Format: format);
+
+    private IRenderedComponent<CascadingValue<Task<AuthenticationState>>> RenderAsStudentWithIntent(Guid slotId, EventDetailIntent intent) =>
+        Render<CascadingValue<Task<AuthenticationState>>>(ps => ps
+            .Add(p => p.Value, Task.FromResult(new AuthenticationState(StudentUser(Guid.NewGuid()))))
+            .AddChildContent<EventDetail>(cps => cps.Add(p => p.SlotId, slotId).Add(p => p.Intent, intent)));
+
+    // #8762 (D15-W5, boards SwipeStudent) — a swipe key opens the sheet INTO the step its own dock key opens, under the same guards.
+    [Fact]
+    public void CancelIntent_OnABookedUpcomingClass_OpensTheCancelStep()
+    {
+        var id = Guid.NewGuid();
+        UseClient(new EventDetailViewModel(id, "Ранкова Hatha", Upcoming, Upcoming.AddHours(1), "My Studio", Guid.Empty, "Олена", null, 8, 4, "BookingOpen", null, 25000),
+            myBooking: Guid.NewGuid());
+        UseTransfer([]);
+
+        var cut = RenderAsStudentWithIntent(id, EventDetailIntent.Cancel);
+
+        cut.WaitForAssertion(() => Assert.NotEmpty(cut.FindAll(".ev-cancel-warn")));
+    }
+
+    [Fact]
+    public void CancelIntent_WithoutABooking_StaysOnThePlainView()
+    {
+        var id = Guid.NewGuid();
+        UseClient(new EventDetailViewModel(id, "Ранкова Hatha", Upcoming, Upcoming.AddHours(1), "My Studio", Guid.Empty, "Олена", null, 8, 4, "BookingOpen", null, 25000));
+        UseTransfer([]);
+
+        var cut = RenderAsStudentWithIntent(id, EventDetailIntent.Cancel);
+
+        cut.WaitForAssertion(() => Assert.NotEmpty(cut.FindAll(".ev-hero, .ev-title, h1, h2")));
+        Assert.Empty(cut.FindAll(".ev-cancel-warn"));
+    }
+
+    [Fact]
+    public void NoIntent_OnABookedUpcomingClass_StaysOnThePlainView()
+    {
+        var id = Guid.NewGuid();
+        UseClient(new EventDetailViewModel(id, "Ранкова Hatha", Upcoming, Upcoming.AddHours(1), "My Studio", Guid.Empty, "Олена", null, 8, 4, "BookingOpen", null, 25000),
+            myBooking: Guid.NewGuid());
+        UseTransfer([]);
+
+        var cut = RenderAsStudentWithIntent(id, EventDetailIntent.None);
+
+        cut.WaitForAssertion(() => Assert.NotEmpty(cut.FindAll(".ev-hero, .ev-title, h1, h2")));
+        Assert.Empty(cut.FindAll(".ev-cancel-warn"));
+    }
 
     private IRenderedComponent<CascadingValue<Task<AuthenticationState>>> RenderAsStudent(Guid slotId) =>
         Render<CascadingValue<Task<AuthenticationState>>>(ps => ps
