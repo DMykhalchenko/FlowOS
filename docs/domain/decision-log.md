@@ -6903,6 +6903,7 @@ broken one (#4788).
 ## DEC-137
 - Title: A duplicate-identity repair is a MERGE into the phone-keyed account — it never picks a survivor by
   operator choice, moves the person's records, and cannot be undone
+- Amended: **§4 amended by DEC-388 (#8686):** the scope table now names `ActionItem` (move), `PushSubscription` (drop) and `NotificationRequest` (left on purpose).
 - Status: Decided — the three rulings marked **[owner]** were given on #6005 (2026-09-21); items 4–7
 - Supplemented: **Supplemented by DEC-301 (D34-K-F3):** the repair of accounts is the named exception to «the operator sees aggregates only»: one person outside a privacy request, with a mandatory reason and an audit entry.
   (marked *proposal*) were drafted for review and confirmed by the owner with «Ок» the same day
@@ -11830,3 +11831,16 @@ broken one (#4788).
 - Related: #3639, #9065, #8608
 - Impacted Docs: `docs/domain/invariants.md` (INV-PAY-025), `docs/domain/events.md` (the Expired row of «Потребує дії»).
 - Next Action: none — #9065 carries the code.
+
+## DEC-388
+- Title: Account merge (DEC-137 §4) — a retired account's ActionItems move, its PushSubscriptions are dropped, its NotificationRequests stay
+- Decision: DEC-137 §4's scope table named only «notification preferences». Three person-keyed Notifications record types were missing (AUD-NOTI-006), each now ruled:
+  - `ActionItem` (`RecipientRef = actor:<retired>`; DEC-361) — **move** to `actor:<survivor>`, open and closed alike, in every tenant and in none. A retired item whose `(tenant, type, subject kind, subject)` the survivor already holds is **removed**, not moved: the survivor's own item is the same fact, and a second copy would break `ux_action_items_recipient_type_subject`. No `ActionItemChanged` is raised — the item itself did not change.
+  - `PushSubscription` (`ActorId`; DEC-264, #7454) — **drop**. The retired account is kept, disabled; it must hold no live device endpoint. The survivor's own subscriptions are never read.
+  - `NotificationRequest` (`RecipientRef = actor:<retired>`) — **leave on purpose**. It is the delivery log of what was sent to the retired account's addresses, not a live inbox, and moving it would re-address a delivered message to a person it was not sent to; fan-out rows of one correlation key would also collide on `ux_notification_requests_inapp_correlation` as soon as two of them land on the survivor. Erasing or aging these rows is the personal-data lifecycle of #8685, not the merge.
+  The step is idempotent under at-least-once delivery (ADR-0015): it reads the retired side fresh and a redelivery finds nothing left.
+- Status: **RATIFIED BY THE OWNER 2026-10-26** — agreed in chat, recorded on #8686 (the wording of the reason for `NotificationRequest` is the author's, from the facts above).
+- Owner: Danylo
+- Related: #8686, #8594, #8685, AUD-NOTI-006, DEC-137, DEC-264, DEC-361
+- Impacted Docs: `docs/domain/aggregates.md` (ActionItem, PushSubscription), `docs/audit/notifications-audit.md`.
+- Next Action: none — #8686 carries the code (`MoveNotificationRecordsOnMergeHandler`).

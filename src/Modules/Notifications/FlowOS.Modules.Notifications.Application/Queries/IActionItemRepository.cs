@@ -34,5 +34,11 @@ public interface IActionItemRepository
     // Open items whose deadline has passed, oldest deadline first. Tracked.
     Task<IReadOnlyList<ActionItem>> GetDueForExpiryAsync(DateTimeOffset now, int take, CancellationToken cancellationToken);
 
+    // Every item addressed to this recipient, in every tenant and in none, whatever its status. Tracked: the account merge moves or
+    // removes them and saves.
+    Task<IReadOnlyList<ActionItem>> GetByRecipientAcrossTenantsAsync(string recipientRef, CancellationToken cancellationToken);
+
+    Task RemoveAsync(ActionItem item, CancellationToken cancellationToken);
+
     Task SaveChangesAsync(CancellationToken cancellationToken);
 }

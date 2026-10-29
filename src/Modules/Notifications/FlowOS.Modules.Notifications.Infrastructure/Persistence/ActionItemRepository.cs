@@ -84,6 +84,18 @@ public sealed class ActionItemRepository : IActionItemRepository
             .ToListAsync(cancellationToken)
             .ConfigureAwait(false);
 
+    public async Task<IReadOnlyList<ActionItem>> GetByRecipientAcrossTenantsAsync(string recipientRef, CancellationToken cancellationToken)
+        => await _db.ActionItems
+            .Where(a => a.RecipientRef == recipientRef)
+            .ToListAsync(cancellationToken)
+            .ConfigureAwait(false);
+
+    public Task RemoveAsync(ActionItem item, CancellationToken cancellationToken)
+    {
+        _db.ActionItems.Remove(item);
+        return Task.CompletedTask;
+    }
+
     public Task SaveChangesAsync(CancellationToken cancellationToken)
         => _db.SaveChangesAsync(cancellationToken);
 }
