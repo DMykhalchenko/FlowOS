@@ -29,7 +29,7 @@ public sealed class EventJoinStepTests : FlowOSTestContext
     {
         var cut = Render(TimeSpan.FromMinutes(11.2));
 
-        Assert.Equal("in 12 min", cut.Find(".ss-aside").TextContent);
+        Assert.Equal("in 12 min", cut.Find(".shs-aside").TextContent);
     }
 
     [Fact]
@@ -37,7 +37,7 @@ public sealed class EventJoinStepTests : FlowOSTestContext
     {
         var cut = Render(TimeSpan.FromMinutes(90));
 
-        Assert.Equal("today", cut.Find(".ss-aside").TextContent);
+        Assert.Equal("today", cut.Find(".shs-aside").TextContent);
     }
 
     [Fact]
@@ -45,7 +45,7 @@ public sealed class EventJoinStepTests : FlowOSTestContext
     {
         var cut = Render(TimeSpan.FromMinutes(5), threshold: TimeSpan.Zero);
 
-        Assert.Equal("today", cut.Find(".ss-aside").TextContent);
+        Assert.Equal("today", cut.Find(".shs-aside").TextContent);
     }
 
     [Fact]
@@ -53,8 +53,8 @@ public sealed class EventJoinStepTests : FlowOSTestContext
     {
         var cut = Render(TimeSpan.FromMinutes(-10));
 
-        Assert.NotEqual("today", cut.Find(".ss-aside").TextContent);
-        Assert.DoesNotContain("min", cut.Find(".ss-aside").TextContent);
+        Assert.NotEqual("today", cut.Find(".shs-aside").TextContent);
+        Assert.DoesNotContain("min", cut.Find(".shs-aside").TextContent);
     }
 
     [Theory]
@@ -64,12 +64,12 @@ public sealed class EventJoinStepTests : FlowOSTestContext
     [InlineData(MeetingProvider.YouTube, "YouTube")]
     [InlineData(MeetingProvider.Other, "Online")]
     public void ThePlatformRow_NamesTheRecognisedPlatform_AndOtherReadsOnline(MeetingProvider provider, string expected) =>
-        Assert.Equal(expected, Render(TimeSpan.FromHours(1), provider: provider).Find(".ss-label").TextContent);
+        Assert.Equal(expected, Render(TimeSpan.FromHours(1), provider: provider).Find(".shs-label").TextContent);
 
     [Fact]
     public void NoProvider_ReadsOnline()
     {
-        Assert.Equal("Online", Render(TimeSpan.FromHours(1), provider: null).Find(".ss-label").TextContent);
+        Assert.Equal("Online", Render(TimeSpan.FromHours(1), provider: null).Find(".shs-label").TextContent);
     }
 
     [Fact]
@@ -78,7 +78,7 @@ public sealed class EventJoinStepTests : FlowOSTestContext
         var withPayment = Render(TimeSpan.FromHours(1), payment: "Not paid", modifier: "awaiting");
         var without = Render(TimeSpan.FromHours(1));
 
-        Assert.Equal("Not paid", withPayment.Find(".ss-value--awaiting").TextContent);
-        Assert.Empty(without.FindAll(".ss-value"));
+        Assert.Equal("Not paid", withPayment.Find(".shs-value--awaiting").TextContent);
+        Assert.Empty(without.FindAll(".shs-value"));
     }
 }

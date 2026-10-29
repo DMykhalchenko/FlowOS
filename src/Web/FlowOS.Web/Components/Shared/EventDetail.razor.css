@@ -894,3 +894,6 @@ a.ev-hero-studio:focus-visible,
 .ev-room-num { flex: 1; display: flex; flex-direction: column; align-items: center; gap: 2px; }
 .ev-room-n { font: 600 32px/1.1 var(--sans); color: var(--sumi); }
 .ev-room-l { font-size: 13px; color: var(--sumi-3); }
+
+/* #7374 — while a short sheet is the open step, only the sheet is drawn (D17-K4: nothing it says is written twice). */
+.ev-shell--short > :not(.ev-short) { display: none; }

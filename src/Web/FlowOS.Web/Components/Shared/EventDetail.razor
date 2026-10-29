@@ -53,7 +53,7 @@
 @implements IAsyncDisposable
 @inject FlowOS.Web.Presentation.IPublicOrigin PublicSite
 
-<div class="ev-shell">
+<div class="@(ShortSheetOpen ? "ev-shell ev-shell--short" : "ev-shell")">
     @if (_state == ViewState.Loading)
     {
         @* Each block reserves the height it will have (#2477's zero-jump rule): the people rows (a 44px teacher
@@ -503,7 +503,7 @@
            first and only then opens the room (ActivateJoinLinkAsync). The link is never drawn — only the platform's name. *@
         @if (_step == Step.Join)
         {
-            <div @ref="_stepRef">
+            <div class="ev-short" @ref="_stepRef">
                 <EventJoinStep Title="@_model.Title" Who="@(string.IsNullOrWhiteSpace(_model.InstructorDisplayName) ? _model.StudioName : _model.InstructorDisplayName)"
                                Start="@_model.StartUtc" End="@_model.EndUtc" Now="@DateTimeOffset.UtcNow" Provider="@_join.Provider"
                                PaymentLabel="@JoinPaymentLabel" PaymentModifier="@JoinPaymentModifier" />
@@ -516,7 +516,7 @@
         @if (_step == Step.Pay && _payChoosing)
         {
             @* #7352 (board Pay) — the ways of paying as a short sheet; the dock key «Оплатити <sum>» takes the picked way to the checkout below. *@
-            <div @ref="_stepRef">
+            <div class="ev-short" @ref="_stepRef">
                 <PayWaySheet Title="@_model.Title" Who="@(string.IsNullOrWhiteSpace(_model.InstructorDisplayName) ? _model.StudioName : _model.InstructorDisplayName)"
                              Start="@_model.StartUtc" End="@_model.EndUtc" Aside="@PayAside" PayByText="@PayByText"
                              Ways="@PayWays" Selected="@_payWay" SelectedChanged="@SelectPayWay" />
@@ -3482,6 +3482,10 @@ else if (payOptions.Length == 1)
     // drop the half that says the seat is held. A refusal below still overwrites it, which is right — that
     // notice is the more urgent of the two.
     private bool _payChoosing;
+
+    // A short sheet (§4e) carries the title, who and when itself, so while one is the open step the class body above it is not drawn — a fact the
+    // sheet states is never written twice (D17-K4).
+    private bool ShortSheetOpen => _step == Step.Join || (_step == Step.Pay && _payChoosing);
     private PayWaySheet.PayWayKey _payWay = PayWaySheet.PayWayKey.Card;
 
     private long PayDueKopecks => _paymentState?.OrderAmountDueKopecks ?? _paymentState?.PriceKopecks ?? _model?.PriceKopecks ?? 0;

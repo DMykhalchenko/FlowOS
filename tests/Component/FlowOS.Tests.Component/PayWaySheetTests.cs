@@ -31,7 +31,7 @@ public sealed class PayWaySheetTests : FlowOSTestContext
     [Fact]
     public void WithADeadline_TheFactRowIsDrawnInTheAwaitingTone()
     {
-        var value = Render("до пт").Find(".ss-value--awaiting");
+        var value = Render("до пт").Find(".shs-value--awaiting");
 
         Assert.Equal("до пт", value.TextContent);
     }
@@ -39,7 +39,7 @@ public sealed class PayWaySheetTests : FlowOSTestContext
     [Fact]
     public void WithoutADeadline_NoFactRowIsDrawn()
     {
-        Assert.Empty(Render(null).FindAll(".ss-row"));
+        Assert.Empty(Render(null).FindAll(".shs-row"));
     }
 
     [Fact]

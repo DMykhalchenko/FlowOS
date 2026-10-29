@@ -1,11 +1,11 @@
 @* SPDX-License-Identifier: Apache-2.0 *@
 
 @* #7374 (D17-K3) — one fact per row, «name · value». The urgency is the colour of the value (Tone), never a caption under the row. *@
-<div class="ss-row">
-    <span class="ss-label">@Label</span>
+<div class="shs-row">
+    <span class="shs-label">@Label</span>
     @if (!string.IsNullOrWhiteSpace(Value))
     {
-        <span class="ss-value ss-value--@Tone">@Value</span>
+        <span class="shs-value shs-value--@Tone">@Value</span>
     }
 </div>
 
