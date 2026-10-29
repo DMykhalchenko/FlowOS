@@ -1,0 +1,28 @@
+@* SPDX-License-Identifier: Apache-2.0 *@
+@* «Повітряна тривога» (board ActualAlarm, D22-A1, D24-A1, DEC-266, #8762): a QUIET card at the top of «Актуальне» — the state of the booked class and a way to the shelter.
+   FlowOS does not announce an alarm: no push, no sound. ✕ closes it, and it does not come back until the next alarm. *@
+@inject IStringLocalizer<SharedResource> Shared
+
+<div class="alarm" role="status" data-testid="alarm-banner">
+    <div class="alarm-head">
+        <span class="alarm-title">@Shared["Actual.Alarm.Title"]</span>
+        <button type="button" class="alarm-hide" aria-label="@Shared["Actual.Alarm.Close"]" @onclick="OnHide">✕</button>
+    </div>
+    <div class="alarm-body">
+        <span class="alarm-line">@Line</span>
+        @if (RouteUrl is not null)
+        {
+            <a class="alarm-route" href="@RouteUrl" target="_blank" rel="noopener noreferrer">@Shared["Actual.Alarm.Route"]</a>
+        }
+    </div>
+</div>
+
+@code {
+    /// «19:00 Вечірня віньяса — на паузі» — composed by the page.
+    [Parameter, EditorRequired] public string Line { get; set; } = string.Empty;
+
+    /// A way to the shelter, or null when the class has no address to search from (the pill is then not drawn).
+    [Parameter] public string? RouteUrl { get; set; }
+
+    [Parameter] public EventCallback OnHide { get; set; }
+}

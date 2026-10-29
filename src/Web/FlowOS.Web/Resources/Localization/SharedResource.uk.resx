@@ -3534,4 +3534,16 @@ Email: {Email}
   <data name="Actual.Soon.Hide" xml:space="preserve">
     <value>Сховати</value>
   </data>
+  <data name="Actual.Alarm.Title" xml:space="preserve">
+    <value>Повітряна тривога</value>
+  </data>
+  <data name="Actual.Alarm.Line" xml:space="preserve">
+    <value>{0} {1} — на паузі</value>
+  </data>
+  <data name="Actual.Alarm.Route" xml:space="preserve">
+    <value>Маршрут до укриття</value>
+  </data>
+  <data name="Actual.Alarm.Close" xml:space="preserve">
+    <value>Закрити</value>
+  </data>
 </root>

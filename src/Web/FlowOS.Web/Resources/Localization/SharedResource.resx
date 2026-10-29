@@ -3561,4 +3561,16 @@ Submitted: {SubmittedAt}</value>
   <data name="Actual.Soon.Hide" xml:space="preserve">
     <value>Hide</value>
   </data>
+  <data name="Actual.Alarm.Title" xml:space="preserve">
+    <value>Air-raid alert</value>
+  </data>
+  <data name="Actual.Alarm.Line" xml:space="preserve">
+    <value>{0} {1} — paused</value>
+  </data>
+  <data name="Actual.Alarm.Route" xml:space="preserve">
+    <value>Route to a shelter</value>
+  </data>
+  <data name="Actual.Alarm.Close" xml:space="preserve">
+    <value>Close</value>
+  </data>
 </root>

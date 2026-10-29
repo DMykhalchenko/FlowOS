@@ -167,6 +167,11 @@
     {
         @* The ear is mounted whenever the cell is lit, not only after a first read succeeded: a failed first read recovers on the next signal. *@
         <FlowOS.Web.Components.Layout.InboxLiveRefresh OnSignal="RefreshActionsAsync" />
+        @* #8762 (board ActualAlarm, DEC-266) — a quiet card while a booked class is in an alarm; the «Скоро» strip stands below it. *@
+        @if (AlarmClass is { } alarmed)
+        {
+            <ActualAlarmBanner Line="@AlarmLine(alarmed)" RouteUrl="@AlarmRoute(alarmed)" OnHide="() => _alarmHidden = alarmed.SlotId" />
+        }
         @* #8762 (board ActualSoon, DEC-273) — the strip of the next booked class, above «Потребує дії». *@
         @if (SoonClass is { } soon)
         {
@@ -2171,6 +2176,21 @@
                 .FirstOrDefault();
         }
     }
+
+    private Guid? _alarmHidden;
+
+    private FeedEventItemDto? AlarmClass => !ReleaseGate.IsEnabled(FlowOS.BuildingBlocks.Application.Releases.ReleaseFlags.FeedSoonBanner)
+        ? null
+        : _items.OfType<FeedEventItemDto>().Where(i => i.BookingId is not null && i.InAlarm && i.SlotId != _alarmHidden).OrderBy(i => i.StartUtc).FirstOrDefault();
+
+    private string AlarmLine(FeedEventItemDto alarmed) =>
+        string.Format(System.Globalization.CultureInfo.CurrentCulture, Shared["Actual.Alarm.Line"].Value,
+            StudioTime.ToDisplay(alarmed.StartUtc).ToString("HH:mm", System.Globalization.CultureInfo.CurrentCulture), alarmed.Title);
+
+    // A shelter is a note in the space's declaration, not an address, so the route is a search for one near the class (DEC-359).
+    private static string? AlarmRoute(FeedEventItemDto alarmed) =>
+        FlowOS.Web.Scheduling.StudioDirections.BuildAddressUrl(
+            $"{(string.IsNullOrWhiteSpace(alarmed.Location) ? alarmed.StudioName : alarmed.Location)} укриття");
 
     private int SoonMinutes(FeedEventItemDto soon) => Math.Max(1, (int)Math.Ceiling((soon.StartUtc - Clock.GetUtcNow()).TotalMinutes));
 
