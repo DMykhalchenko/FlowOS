@@ -13,6 +13,8 @@ Final bodies for the issues the second audit (`docs/audit/payments-audit.md`, au
 | N7 | Payments: domain test gaps, second pass | Task · S3 · P2 | AUD-PAYM-023, 025 | — |
 | N8 | Payments: docs and small guards left by the second audit | Task · S3 · P3 | AUD-PAYM-024, 026, 027, 028 | — |
 
+**Created on 2026-10-29:** N1 is #9009, N2 is #9010, N3 is #9011 (bugs, from the bodies below). N4 to N8 are not created: N4 and N5 wait for the owner's decisions, N7 for the approval of Stage 4.
+
 Branches: reproductions on `fix/payments-repro-tests-8608` (tests carry `[Trait("KnownDefect", "AUD-PAYM-NNN")]`; the implementing PR takes them and drops the trait, as the Notifications audit did); the audit text on `chore/audit-payments-8608`. N7 is the Stage 4 slice and waits for the decisions at STOP 1.
 
 ---
