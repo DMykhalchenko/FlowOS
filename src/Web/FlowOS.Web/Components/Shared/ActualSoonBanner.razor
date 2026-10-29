@@ -1,0 +1,38 @@
+@* SPDX-License-Identifier: Apache-2.0 *@
+@* «Скоро» (board ActualSoon, DEC-273, #8762): the strip at the top of «Актуальне» for the student's next booked class when it starts within the threshold — the minutes
+   left, the name, the time and the hall, «Маршрут» and ✕. ✕ hides it until the next event (DEC-273); the page decides which class and when it goes. *@
+@inject IStringLocalizer<SharedResource> Shared
+
+<div class="soon" role="status" data-testid="soon-banner">
+    <button type="button" class="soon-main" @onclick="OnOpen">
+        <span class="soon-count" aria-hidden="true">
+            <span class="soon-num">@Minutes</span>
+            <span class="soon-unit">@Shared["Actual.Soon.Minutes"]</span>
+        </span>
+        <span class="soon-what">
+            <span class="soon-title">@Title</span>
+            <span class="soon-sub">@Sub</span>
+        </span>
+    </button>
+    @if (RouteUrl is not null)
+    {
+        <a class="soon-route" href="@RouteUrl" target="_blank" rel="noopener noreferrer">@Shared["Actual.Soon.Route"]</a>
+    }
+    <button type="button" class="soon-hide" aria-label="@Shared["Actual.Soon.Hide"]" @onclick="OnHide">✕</button>
+</div>
+
+@code {
+    [Parameter, EditorRequired] public int Minutes { get; set; }
+
+    [Parameter, EditorRequired] public string Title { get; set; } = string.Empty;
+
+    /// «19:00 · Світлий зал» — the page composes it, because the hall may be missing.
+    [Parameter, EditorRequired] public string Sub { get; set; } = string.Empty;
+
+    /// A directions link, or null when the class has no address to route to (the pill is then not drawn).
+    [Parameter] public string? RouteUrl { get; set; }
+
+    [Parameter] public EventCallback OnOpen { get; set; }
+
+    [Parameter] public EventCallback OnHide { get; set; }
+}

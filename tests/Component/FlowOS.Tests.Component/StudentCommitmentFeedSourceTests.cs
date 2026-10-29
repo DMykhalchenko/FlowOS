@@ -71,6 +71,19 @@ public sealed class StudentCommitmentFeedSourceTests
     }
 
     [Fact]
+    public async Task AClassInAnAlarm_ReachesTheStudentsRow_AndAPlainOneDoesNot()
+    {
+        var alarmed = Booking("Vinyasa", Now.AddMinutes(-10), "Confirmed") with { SlotInAlarm = true };
+        var plain = Booking("Hatha", Now.AddDays(1), "Confirmed");
+        var source = new StudentCommitmentFeedSource(new FakeBookingClient { Upcoming = [alarmed, plain] }, new FakeAttendanceProjectionClient(), Avatars(), PaymentMarks());
+
+        var items = (await source.GetAsync(new PlatformActorId(Guid.NewGuid()), Now.AddDays(-7), Now.AddDays(7))).Cast<FeedEventItemDto>().ToList();
+
+        Assert.True(items.Single(i => i.Title == "Vinyasa").InAlarm);
+        Assert.False(items.Single(i => i.Title == "Hatha").InAlarm);
+    }
+
+    [Fact]
     public async Task APlainBooking_CarriesNoSlotFacts()
     {
         var source = new StudentCommitmentFeedSource(new FakeBookingClient { Upcoming = [Booking("Plain", Now.AddDays(1), "Confirmed")] }, new FakeAttendanceProjectionClient(), Avatars(), PaymentMarks());

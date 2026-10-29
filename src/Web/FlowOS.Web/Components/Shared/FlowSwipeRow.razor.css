@@ -1,0 +1,75 @@
+/* SPDX-License-Identifier: Apache-2.0 */
+/* Boards Swipe* (D15-W2): the keys are tinted tiles, radius 14, 4px apart, the row slides left over them. Touch only, < 768. */
+.fsr {
+    position: relative;
+}
+
+.fsr-keys {
+    display: none;
+}
+
+@media (max-width: 767.98px) and (hover: none) {
+    .fsr {
+        overflow: hidden;
+    }
+
+    .fsr-keys {
+        position: absolute;
+        top: 0;
+        right: 0;
+        bottom: 0;
+        display: flex;
+        gap: 4px;
+        padding: 6px 0 6px 4px;
+        box-sizing: border-box;
+        visibility: hidden;
+    }
+
+    .fsr[data-open] .fsr-keys,
+    .fsr[data-dragging] .fsr-keys {
+        visibility: visible;
+    }
+
+    .fsr-key {
+        width: 84px;
+        height: 100%;
+        padding: 0 6px;
+        border: 0;
+        border-radius: 14px;
+        font: inherit;
+        font-size: 13px;
+        font-weight: 700;
+        line-height: 1.2;
+        cursor: pointer;
+    }
+
+    .fsr-key--take {
+        background: var(--take-lo);
+        color: var(--take-ink);
+    }
+
+    .fsr-key--ouchre {
+        background: color-mix(in srgb, var(--ouchre-ink) 16%, transparent);
+        color: var(--ouchre-ink);
+    }
+
+    .fsr-key:focus-visible {
+        outline: var(--focus-ring);
+        outline-offset: -2px;
+    }
+
+    .fsr-face {
+        position: relative;
+        background: transparent;
+        transition: transform var(--dur-panel) var(--ease-out);
+    }
+
+    .fsr[data-open] .fsr-face,
+    .fsr[data-dragging] .fsr-face {
+        background: var(--paper);
+    }
+
+    .fsr[data-dragging] .fsr-face {
+        transition: none;
+    }
+}

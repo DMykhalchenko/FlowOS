@@ -53,7 +53,9 @@ public sealed record FeedEventItemDto(
     // #8163 / C7 — see IEventFeedItem.CalendarRole.
     CalendarEventRole? Role = null,
     // #7347 — see IEventFeedItem.IsMovedPending.
-    bool MovedPending = false) : IEventFeedItem
+    bool MovedPending = false,
+    // #8762 — the class is in an alarm now (ScheduleSlotStatus.Alarm); the strip of board ActualAlarm reads it. No row state of its own.
+    bool InAlarm = false) : IEventFeedItem
 {
     Guid IFeedItem.Id => SlotId;
     DateTimeOffset IFeedItem.FeedTime => StartUtc;

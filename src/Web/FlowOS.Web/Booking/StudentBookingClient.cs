@@ -38,7 +38,9 @@ public sealed record EnrichedBookingDto(
     string Format = "InPerson",
     DateTimeOffset? OriginalStart = null,
     DateTimeOffset? ResumeAtUtc = null,
-    bool SlotCancelled = false);
+    bool SlotCancelled = false,
+    // #8762 — the CLASS is in an alarm now; the strip of board ActualAlarm reads it.
+    bool SlotInAlarm = false);
 
 public interface IStudentBookingClient
 {
@@ -192,7 +194,8 @@ public sealed class StudentBookingClient : IStudentBookingClient
                 Format: slot?.Format.ToString() ?? "InPerson",
                 OriginalStart: slot?.OriginalStart,
                 ResumeAtUtc: slot?.ResumeAtUtc,
-                SlotCancelled: slot?.Status == ScheduleSlotStatus.Cancelled));
+                SlotCancelled: slot?.Status == ScheduleSlotStatus.Cancelled,
+                SlotInAlarm: slot?.Status == ScheduleSlotStatus.Alarm));
         }
         return result;
     }

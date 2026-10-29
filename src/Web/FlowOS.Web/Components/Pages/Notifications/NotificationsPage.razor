@@ -83,6 +83,7 @@
                 @foreach (var n in group.Items)
                 {
                     var notification = n;
+                    <FlowSwipeRow Keys="SwipeKeysFor(notification)">
                     <div class="mn-card @(notification.IsRead ? "mn-card--read" : "")">
                         <button type="button" class="mn-card-open" @onclick="() => OnOpenAsync(notification)">
                             <span class="mn-card-header">
@@ -142,6 +143,7 @@
                             </button>
                         }
                     </div>
+                    </FlowSwipeRow>
                 }
             </div>
         }
@@ -337,6 +339,11 @@
         if (target is not null)
             Nav.NavigateTo(target);
     }
+
+    // D15-W6 (boards SwipeInbox, #8762): an unread event row swipes to «Прочитано» — the same action as the dot beside it. «Сховати» of the board is not built: a notification has
+    // no hidden state yet.
+    private IReadOnlyList<FlowSwipeKey> SwipeKeysFor(NotificationDto n) =>
+        n.IsRead ? [] : [new FlowSwipeKey(Localizer["Swipe.Read"], FlowSwipeTone.Positive, EventCallback.Factory.Create(this, () => MarkReadOnlyAsync(n)))];
 
     // The explicit per-item control: mark read without navigating.
     private Task MarkReadOnlyAsync(NotificationDto n) => MarkReadInternalAsync(n);
