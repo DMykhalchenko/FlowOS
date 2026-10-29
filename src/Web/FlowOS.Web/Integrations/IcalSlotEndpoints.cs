@@ -18,6 +18,7 @@ internal static class IcalSlotEndpoints
         string slug,
         Guid slotId,
         IPublicScheduleClient schedule,
+        TimeProvider time,
         CancellationToken ct)
     {
         var lookup = await schedule.GetSlotDetailAsync(slug, slotId, ct).ConfigureAwait(false);
@@ -25,7 +26,7 @@ internal static class IcalSlotEndpoints
             return Results.NotFound();
 
         return Results.File(
-            System.Text.Encoding.UTF8.GetBytes(IcalSlotRenderer.Render(slot)),
+            System.Text.Encoding.UTF8.GetBytes(IcalSlotRenderer.Render(slot, time.GetUtcNow())),
             "text/calendar; charset=utf-8",
             $"flowos-{slotId}.ics");
     }
