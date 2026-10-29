@@ -1,0 +1,43 @@
+@* SPDX-License-Identifier: Apache-2.0 *@
+@using FlowOS.Web.Localization
+@using FlowOS.Web.Scheduling
+@inject IEventDetailClient EventDetail
+@inject StudioTime StudioTime
+@inject TimeProvider Time
+@inject IStringLocalizer<PublicResource> Localizer
+
+@* #9046 — BookingLink board: the confirmation says how long the booking can be cancelled for free. Cancelling
+   itself lives on /me/event/{SlotId}, where the reason the student owes is asked for; this is the way there. *@
+@if (_label is not null)
+{
+    <a class="bcl-link" href="/me/event/@SlotId">@_label</a>
+}
+
+@code {
+    [Parameter, EditorRequired] public Guid SlotId { get; set; }
+
+    private string? _label;
+
+    protected override async Task OnParametersSetAsync()
+    {
+        var detail = await EventDetail.GetAsync(SlotId, CancellationToken.None);
+        if (detail is null)
+            return;
+
+        var now = Time.GetUtcNow();
+        if (detail.StartUtc <= now)
+            return;
+
+        var freeUntil = detail.StartUtc - detail.CancellationWindow;
+        if (now >= freeUntil)
+        {
+            _label = Localizer["Detail.CancelBookingNoRefund"].Value;
+            return;
+        }
+
+        var local = StudioTime.ToDisplay(freeUntil);
+        var sameDay = local.Date == StudioTime.ToDisplay(now).Date;
+        var when = local.ToString(sameDay ? "HH:mm" : "d MMM, HH:mm", System.Globalization.CultureInfo.CurrentUICulture);
+        _label = Localizer["Booking.CancelFreeUntil", when].Value;
+    }
+}

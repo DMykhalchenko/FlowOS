@@ -327,6 +327,7 @@ else if (_state == BookState.Success)
                 @DirectionsAction
             </div>
             @CalendarAdd
+            <BookedCancelLink SlotId="@SlotId" />
             @if (_payRefusalKey is not null)
             {
                 <p class="bk-pay-status" role="status">@PayRefusalMessage</p>
@@ -353,6 +354,7 @@ else if (_state == BookState.AlreadyBooked)
                 @DirectionsAction
             </div>
             @CalendarAdd
+            <BookedCancelLink SlotId="@SlotId" />
             @if (_errorKey is not null)
             {
                 <p class="bk-pay-status" role="status">@ErrorMessage</p>
@@ -402,6 +404,7 @@ else if (_state == BookState.Returned)
                 @DirectionsAction
             </div>
             @CalendarAdd
+            <BookedCancelLink SlotId="@SlotId" />
             <p class="bk-pay-status" role="status">
                 @PaymentStatusText
                 @if (OffersPayRetry)

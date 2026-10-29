@@ -1702,6 +1702,60 @@ public sealed class BookingPageTests : FlowOSTestContext
         Assert.Equal("Done", cut.Find(".bk-back-link").TextContent.Trim());
     }
 
+    // #9046 — BookingLink board: the confirmation names how long the booking can be cancelled for free, and the
+    // line leads to the page where cancelling (with its reason) lives.
+    [Fact]
+    public void SignedInAndAlreadyBooked_NamesTheFreeCancelWindow_AndLinksToTheEventPage()
+    {
+        var eventDetail = OwnedBookingEventDetail(Guid.NewGuid(), owes: false);
+        var start = new DateTimeOffset(2099, 1, 1, 10, 0, 0, TimeSpan.Zero);
+        eventDetail.GetAsync(SlotId, Arg.Any<CancellationToken>()).Returns(new EventDetailViewModel(
+            SlotId, "Hatha Yoga", start, start.AddHours(1), "Demo Studio", Guid.NewGuid(), "Teacher", null, 10, 5,
+            "BookingOpen", null, null, CancellationWindow: TimeSpan.FromHours(4)));
+
+        var (cut, _) = RenderWithLookup(PricedLookup(), StudentUser(), eventDetail: eventDetail,
+            payments: new DisconnectedOptionalPayments());
+
+        cut.WaitForAssertion(() => Assert.NotEmpty(cut.FindAll(".bcl-link")));
+        var link = cut.Find(".bcl-link");
+        Assert.Equal($"/me/event/{SlotId}", link.GetAttribute("href"));
+        Assert.StartsWith("Cancel booking · free until", link.TextContent);
+    }
+
+    // After the window the line says the cancellation comes without a refund.
+    [Fact]
+    public void SignedInAndAlreadyBooked_PastTheFreeWindow_SaysTheCancellationHasNoRefund()
+    {
+        var eventDetail = OwnedBookingEventDetail(Guid.NewGuid(), owes: false);
+        var soon = new DateTimeOffset(2099, 1, 1, 10, 0, 0, TimeSpan.Zero);
+        eventDetail.GetAsync(SlotId, Arg.Any<CancellationToken>()).Returns(new EventDetailViewModel(
+            SlotId, "Hatha Yoga", soon, soon.AddHours(1), "Demo Studio", Guid.NewGuid(), "Teacher", null, 10, 5,
+            "BookingOpen", null, null, CancellationWindow: TimeSpan.FromDays(36500)));
+
+        var (cut, _) = RenderWithLookup(PricedLookup(), StudentUser(), eventDetail: eventDetail,
+            payments: new DisconnectedOptionalPayments());
+
+        cut.WaitForAssertion(() => Assert.Equal("Cancel without a refund", cut.Find(".bcl-link").TextContent));
+    }
+
+    // For a class that has already started there is no line at all — the positive half is the calendar rows
+    // beside it, so a page that never rendered cannot pass.
+    [Fact]
+    public void SignedInAndAlreadyBooked_ForAClassThatStarted_OffersNoCancelLine()
+    {
+        var eventDetail = OwnedBookingEventDetail(Guid.NewGuid(), owes: false);
+        var past = new DateTimeOffset(2020, 1, 1, 10, 0, 0, TimeSpan.Zero);
+        eventDetail.GetAsync(SlotId, Arg.Any<CancellationToken>()).Returns(new EventDetailViewModel(
+            SlotId, "Hatha Yoga", past, past.AddHours(1), "Demo Studio", Guid.NewGuid(), "Teacher", null, 10, 5,
+            "BookingOpen", null, null, CancellationWindow: TimeSpan.FromHours(4)));
+
+        var (cut, _) = RenderWithLookup(PricedLookup(), StudentUser(), eventDetail: eventDetail,
+            payments: new DisconnectedOptionalPayments());
+
+        cut.WaitForAssertion(() => Assert.NotEmpty(cut.FindAll(".bk-cal-row")));
+        Assert.Empty(cut.FindAll(".bcl-link"));
+    }
+
     // The control for the test above: the same visitor with no booking still gets the form and its key.
     [Fact]
     public void SignedInWithNoBooking_StillGetsTheConfirmKey()
@@ -1831,7 +1885,7 @@ public sealed class BookingPageTests : FlowOSTestContext
         public TimeSpan CancellationWindow => TimeSpan.FromHours(24);
 
         public Task<EventDetailViewModel?> GetAsync(Guid slotId, CancellationToken cancellationToken)
-            => throw new NotSupportedException();
+            => Task.FromResult<EventDetailViewModel?>(null);
         public Task<RegisterOutcome> RegisterAsync(Guid slotId, PlatformActorId actor, string email, BookingPayTiming timing, CancellationToken cancellationToken)
             => throw new NotSupportedException();
         public Task<bool> HasUsableMembershipAsync(Guid tenantId, Guid slotId, PlatformActorId actor, CancellationToken cancellationToken)
