@@ -336,10 +336,6 @@ namespace FlowOS.Modules.Booking.Infrastructure.Persistence.Migrations
                         .HasColumnType("uuid")
                         .HasColumnName("id");
 
-                    b.Property<Guid>("ClientId")
-                        .HasColumnType("uuid")
-                        .HasColumnName("client_id");
-
                     b.Property<DateTimeOffset>("JoinedAtUtc")
                         .HasColumnType("timestamp with time zone")
                         .HasColumnName("joined_at_utc");
@@ -376,14 +372,21 @@ namespace FlowOS.Modules.Booking.Infrastructure.Persistence.Migrations
                         .HasColumnType("integer")
                         .HasColumnName("status");
 
+                    b.Property<Guid>("SubjectId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("subject_id");
+
+                    b.Property<string>("SubjectKind")
+                        .IsRequired()
+                        .HasMaxLength(32)
+                        .HasColumnType("character varying(32)")
+                        .HasColumnName("subject_kind");
+
                     b.Property<Guid>("TenantId")
                         .HasColumnType("uuid")
                         .HasColumnName("tenant_id");
 
                     b.HasKey("Id");
-
-                    b.HasIndex("TenantId", "ClientId")
-                        .HasDatabaseName("ix_waitlist_entries_tenant_client");
 
                     b.HasIndex("TenantId", "PromotedForBookingId")
                         .IsUnique()
@@ -392,14 +395,17 @@ namespace FlowOS.Modules.Booking.Infrastructure.Persistence.Migrations
                     b.HasIndex("TenantId", "SlotId")
                         .HasDatabaseName("ix_waitlist_entries_tenant_slot");
 
-                    b.HasIndex("TenantId", "SlotId", "ClientId")
-                        .IsUnique()
-                        .HasDatabaseName("ux_waitlist_entries_queued_client_slot")
-                        .HasFilter("status = 0");
+                    b.HasIndex("TenantId", "SubjectId")
+                        .HasDatabaseName("ix_waitlist_entries_tenant_client");
 
                     b.HasIndex("TenantId", "SlotId", "Position")
                         .IsUnique()
                         .HasDatabaseName("ux_waitlist_entries_slot_position");
+
+                    b.HasIndex("TenantId", "SlotId", "SubjectId")
+                        .IsUnique()
+                        .HasDatabaseName("ux_waitlist_entries_queued_client_slot")
+                        .HasFilter("status = 0");
 
                     b.ToTable("waitlist_entries", "booking");
                 });

@@ -76,13 +76,15 @@ public sealed class PromoteFromWaitlistHandler
                 continue;
 
             var alreadyBooked = await _bookings
-                .HasActiveBookingForSlotAsync(command.TenantId, entry.ClientId, command.SlotId, cancellationToken)
+                .HasActiveBookingForSlotAsync(command.TenantId, entry.Subject, command.SlotId, cancellationToken)
                 .ConfigureAwait(false);
 
             if (alreadyBooked)
                 continue;
 
+            // DEC-282 (#8781) — an actor has no studio membership to be eligible on: a practitioner's class is not covered by one.
             var membershipValid = _membershipValidation is null
+                || entry.SubjectKind == FlowOS.Modules.Booking.Domain.ValueObjects.BookingSubjectKind.PlatformActor
                 || await _membershipValidation.IsEligibleForPromotionAsync(command.TenantId, entry.ClientId.Value, cancellationToken)
                     .ConfigureAwait(false);
 

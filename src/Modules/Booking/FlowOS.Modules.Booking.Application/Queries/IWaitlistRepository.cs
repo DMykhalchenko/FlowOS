@@ -9,6 +9,13 @@ public interface IWaitlistRepository
 {
     Task<WaitlistEntry?> FindAsync(WaitlistEntryId id, TenantId tenantId, CancellationToken cancellationToken);
     Task<WaitlistEntry?> FindQueuedAsync(TenantId tenantId, ClientId clientId, SlotId slotId, CancellationToken cancellationToken);
+
+    // DEC-282 (#8781) — the same lookup for either subject. A client's is the lookup above; an actor's has no default on purpose: a double that
+    // is asked about an actor without implementing this fails loudly instead of answering «nobody queued».
+    Task<WaitlistEntry?> FindQueuedAsync(TenantId tenantId, BookingSubject subject, SlotId slotId, CancellationToken cancellationToken)
+        => subject.Kind == BookingSubjectKind.Client
+            ? FindQueuedAsync(tenantId, subject.AsClientId(), slotId, cancellationToken)
+            : throw new NotSupportedException("FindQueuedAsync(BookingSubject) must be implemented for a PlatformActor subject.");
     Task<IReadOnlyList<WaitlistEntry>> GetQueuedBySlotAsync(TenantId tenantId, SlotId slotId, CancellationToken cancellationToken);
 
     // The entry already promoted for this cancelled booking, if any — one freed seat is answered once

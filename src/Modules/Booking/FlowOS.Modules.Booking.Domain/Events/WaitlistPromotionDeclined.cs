@@ -13,10 +13,15 @@ public sealed record WaitlistPromotionDeclined(
     ClientId ClientId,
     SlotId SlotId,
     BookingId FreedBookingId,
-    DateTimeOffset OccurredAtUtc) : ICarriesPersonalData
+    DateTimeOffset OccurredAtUtc,
+    BookingSubjectKind SubjectKind = BookingSubjectKind.Client) : ICarriesPersonalData
 {
+    // DEC-282 (#8781) — `ClientId` is the wire shape of the subject's id and is kept so a payload already in the outbox still reads;
+    // for a PlatformActor subject it carries the ACTOR's id and `SubjectKind` says so. Trails and defaults to Client: every
+    // payload written before the column existed was a client's.
+
     public void Describe(IPersonalDataWriter writer) =>
-        writer.About(PersonalDataSubject.Client(TenantId, ClientId.Value), "booking.waitlist")
+        writer.About(new BookingSubject(SubjectKind, ClientId.Value).ToPersonalDataSubject(TenantId), "booking.waitlist")
               .Field("entry_id", EntryId.Value.ToString())
               .Field("slot_id", SlotId.Value.ToString())
               .Field("status", "PromotionDeclined")

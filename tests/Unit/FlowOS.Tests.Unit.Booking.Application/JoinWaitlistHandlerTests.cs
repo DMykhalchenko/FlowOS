@@ -20,6 +20,9 @@ public sealed class JoinWaitlistHandlerTests
     private static readonly TenantId Tenant = TenantId.New();
     private static readonly SlotId Slot = new(Guid.NewGuid());
 
+    // The handler reads the real clock, so a start this far ahead is always upcoming without the test reading one.
+    private static readonly DateTimeOffset FarStart = new(2099, 1, 2, 9, 0, 0, TimeSpan.Zero);
+
     [Fact]
     public async Task Join_WhenTheClassHasAlreadyStarted_IsRefused()
     {
@@ -122,9 +125,85 @@ public sealed class JoinWaitlistHandlerTests
         Assert.Equal("booking.duplicate_active_booking", ex.Message);
     }
 
-    private static JoinWaitlistHandler HandlerOver(int confirmedForSlot)
+    // DEC-282 (#8781) — a person queues for a practitioner's class in a hall as their own actor: the entry is the hall's tenant's, its
+    // subject is the PlatformActor, and no studio client exists anywhere in the path.
+    [Fact]
+    public async Task Join_AsAnActor_QueuesTheActorUnderTheHallsTenant()
     {
-        var bookings = new FakeBookingRepository();
+        var handler = HandlerOver(confirmedForSlot: 5, out var waitlist, out _);
+        var actor = FlowOS.BuildingBlocks.Domain.Platform.PlatformActorId.New();
+
+        var dto = await handler.HandleAsync(
+            new JoinWaitlistCommand(Tenant, BookingSubject.OfActor(actor), Slot, SlotCapacity: 5,
+                SlotStartUtc: FarStart, SlotStatusIsBookingOpen: true, BookerIsSlotInstructor: false),
+            CancellationToken.None);
+
+        var entry = Assert.Single(waitlist.Entries);
+        Assert.Equal(BookingSubjectKind.PlatformActor, entry.SubjectKind);
+        Assert.Equal(actor.Value, entry.SubjectId);
+        Assert.Equal(Tenant, entry.TenantId);
+        Assert.Equal(1, dto.Position);
+        Assert.Equal(BookingSubjectKind.PlatformActor, dto.SubjectKind);
+        Assert.Equal(actor.Value, dto.ClientId);
+    }
+
+    [Fact]
+    public async Task Join_AsAnActor_TwiceForTheSameClass_IsRefusedAsADuplicate()
+    {
+        var handler = HandlerOver(confirmedForSlot: 5);
+        var command = new JoinWaitlistCommand(Tenant, BookingSubject.OfActor(FlowOS.BuildingBlocks.Domain.Platform.PlatformActorId.New()), Slot,
+            SlotCapacity: 5, SlotStartUtc: FarStart, SlotStatusIsBookingOpen: true, BookerIsSlotInstructor: false);
+        await handler.HandleAsync(command, CancellationToken.None);
+
+        var ex = await Assert.ThrowsAsync<InvalidOperationException>(() => handler.HandleAsync(command, CancellationToken.None));
+
+        Assert.Equal("booking.duplicate_waitlist_entry", ex.Message);
+    }
+
+    // The actor who already holds a seat in the class (booked as an actor under the hall's tenant) has no business in its queue — the same
+    // refusal a client gets, found through the actor's own booking rather than a CRM client's.
+    [Fact]
+    public async Task Join_AsAnActor_WhoHoldsASeatInTheClass_IsRefused()
+    {
+        var handler = HandlerOver(confirmedForSlot: 0, out _, out var bookings);
+        var actor = FlowOS.BuildingBlocks.Domain.Platform.PlatformActorId.New();
+        var held = BookingAggregate.CreateForActorOnTenantSlot(
+            actor, Tenant, Slot, slotOwnerIsPractitioner: true, bookerIsSlotInstructor: false, slotStatusIsBookingOpen: true,
+            slotStartUtc: FarStart, nowUtc: FarStart.AddDays(-1));
+        await bookings.AddAsync(held, CancellationToken.None);
+
+        var ex = await Assert.ThrowsAsync<InvalidOperationException>(() => handler.HandleAsync(
+            new JoinWaitlistCommand(Tenant, BookingSubject.OfActor(actor), Slot, SlotCapacity: 0,
+                SlotStartUtc: FarStart, SlotStatusIsBookingOpen: true, BookerIsSlotInstructor: false),
+            CancellationToken.None));
+
+        Assert.Equal("booking.duplicate_active_booking", ex.Message);
+    }
+
+    // A client and an actor never answer for one another: an actor id that happens to equal a queued client's id is not a duplicate.
+    [Fact]
+    public async Task Join_AClientAndAnActorOfTheSameId_AreTwoDifferentPeople()
+    {
+        var handler = HandlerOver(confirmedForSlot: 5, out var waitlist, out _);
+        var id = Guid.NewGuid();
+        await handler.HandleAsync(
+            new JoinWaitlistCommand(Tenant, new ClientId(id), Slot, SlotCapacity: 5, SlotStartUtc: FarStart,
+                SlotStatusIsBookingOpen: true, BookerIsSlotInstructor: false),
+            CancellationToken.None);
+
+        await handler.HandleAsync(
+            new JoinWaitlistCommand(Tenant, BookingSubject.OfActor(FlowOS.BuildingBlocks.Domain.Platform.PlatformActorId.From(id)), Slot,
+                SlotCapacity: 5, SlotStartUtc: FarStart, SlotStatusIsBookingOpen: true, BookerIsSlotInstructor: false),
+            CancellationToken.None);
+
+        Assert.Equal(2, waitlist.Entries.Count);
+    }
+
+    private static JoinWaitlistHandler HandlerOver(int confirmedForSlot) => HandlerOver(confirmedForSlot, out _, out _);
+
+    private static JoinWaitlistHandler HandlerOver(int confirmedForSlot, out FakeJoinWaitlist waitlist, out FakeBookingRepository bookings)
+    {
+        bookings = new FakeBookingRepository();
         for (var i = 0; i < confirmedForSlot; i++)
         {
             var booking = BookingAggregate.Create(
@@ -135,7 +214,8 @@ public sealed class JoinWaitlistHandlerTests
             bookings.AddAsync(booking, CancellationToken.None).GetAwaiter().GetResult();
         }
 
-        return new JoinWaitlistHandler(new FakeJoinWaitlist(), bookings);
+        waitlist = new FakeJoinWaitlist();
+        return new JoinWaitlistHandler(waitlist, bookings);
     }
 
     // Minimal: only the three members JoinWaitlistHandler actually calls are implemented. The rest throw,
@@ -147,7 +227,13 @@ public sealed class JoinWaitlistHandlerTests
         private readonly List<WaitlistEntry> _entries = [];
 
         public Task<WaitlistEntry?> FindQueuedAsync(TenantId tenantId, ClientId clientId, SlotId slotId, CancellationToken ct)
-            => Task.FromResult<WaitlistEntry?>(null);
+            => FindQueuedAsync(tenantId, BookingSubject.OfClient(clientId), slotId, ct);
+
+        public Task<WaitlistEntry?> FindQueuedAsync(TenantId tenantId, BookingSubject subject, SlotId slotId, CancellationToken ct)
+            => Task.FromResult(_entries.FirstOrDefault(e =>
+                e.TenantId == tenantId && e.Subject == subject && e.SlotId == slotId && e.Status == WaitlistStatus.Queued));
+
+        public IReadOnlyList<WaitlistEntry> Entries => _entries;
 
         public Task<int> GetNextPositionAsync(TenantId tenantId, SlotId slotId, CancellationToken ct)
             => Task.FromResult(_entries.Count + 1);

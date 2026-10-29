@@ -292,6 +292,7 @@ Scope is pragmatic DDD for a modular monolith with tenant-aware behavior.
 - Invariants:
   - one active waitlist entry per client-slot policy
   - one `Queued` entry per client and slot, and a distinct position per entry of a slot, enforced by the slot capacity lock in `JoinWaitlistHandler` and by unique indexes (`booking.duplicate_waitlist_entry`, INV-BKG-009, #8654)
+  - the person who waits is a **subject**, `(SubjectKind, SubjectId)` as on `Booking`: a studio's CRM client, or — for a practitioner's class in a studio's hall — the person's `PlatformActor` under the hall's tenant, with no studio client (DEC-282 D28-T2, DEC-276, #8781). `ClientId` stays as the view every tenant-scoped reader uses and throws for an actor entry; the six events carry `SubjectKind` (default `Client`, so a payload written before it reads as a client's)
   - promotion order is first-in-first-out by `Position` (INV-BKG-005, DEC-002); there is no configurable rule
   - a client with an active booking for the slot does not join its queue (`booking.duplicate_active_booking`, INV-BKG-007, #8667)
   - promotion skips a queued client who holds an active booking for the slot, and a `Queued` entry is removed (`booked_directly`) when its client's booking is confirmed (INV-BKG-007, #8667)

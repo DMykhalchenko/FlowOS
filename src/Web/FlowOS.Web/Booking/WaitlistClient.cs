@@ -100,6 +100,11 @@ public sealed class WaitlistClient : IWaitlistClient
             .ConfigureAwait(false);
     }
 
+    // DEC-282 (#8781) — an actor's entry names no CRM client: its id IS the person's, so the face resolves from it directly and no name is read
+    // from a client that does not exist. The host's «only a number» view of such a row is the next layer's.
+    private static Guid? ActorOf(WaitlistDto entry, Guid? linkedActorOfClient) =>
+        entry.SubjectKind == BookingSubjectKind.PlatformActor ? entry.ClientId : linkedActorOfClient;
+
     public async Task<IReadOnlyList<WaitlistRowView>> GetInWindowAsync(
         TenantId tenantId, DateTimeOffset from, DateTimeOffset to, CancellationToken cancellationToken)
     {
@@ -115,7 +120,7 @@ public sealed class WaitlistClient : IWaitlistClient
         // One read per foreign module for the whole window — never one per row.
         var clients = await scope.ServiceProvider
             .GetRequiredService<GetClientsByIdsQueryHandler>()
-            .HandleAsync(new GetClientsByIdsQuery(tenantId, [.. entries.Select(e => e.ClientId).Distinct()]), cancellationToken)
+            .HandleAsync(new GetClientsByIdsQuery(tenantId, [.. entries.Where(e => e.SubjectKind == BookingSubjectKind.Client).Select(e => e.ClientId).Distinct()]), cancellationToken)
             .ConfigureAwait(false);
 
         var slots = await scope.ServiceProvider
@@ -138,7 +143,7 @@ public sealed class WaitlistClient : IWaitlistClient
                     slot?.StartUtc,
                     e.Status, e.Position, e.JoinedAtUtc,
                     slot?.EndUtc,
-                    actorIdsById.GetValueOrDefault(e.ClientId),
+                    ActorOf(e, actorIdsById.GetValueOrDefault(e.ClientId)),
                     e.TenantId);
             })
             .ToList();
@@ -170,7 +175,7 @@ public sealed class WaitlistClient : IWaitlistClient
         foreach (var studio in entries.GroupBy(e => e.TenantId))
         {
             var clients = await crm
-                .HandleAsync(new GetClientsByIdsQuery(new TenantId(studio.Key), [.. studio.Select(e => e.ClientId).Distinct()]), cancellationToken)
+                .HandleAsync(new GetClientsByIdsQuery(new TenantId(studio.Key), [.. studio.Where(e => e.SubjectKind == BookingSubjectKind.Client).Select(e => e.ClientId).Distinct()]), cancellationToken)
                 .ConfigureAwait(false);
             foreach (var c in clients)
             {
@@ -192,7 +197,7 @@ public sealed class WaitlistClient : IWaitlistClient
                     slot?.StartUtc,
                     e.Status, e.Position, e.JoinedAtUtc,
                     slot?.EndUtc,
-                    actorIds.GetValueOrDefault(e.ClientId),
+                    ActorOf(e, actorIds.GetValueOrDefault(e.ClientId)),
                     e.TenantId);
             })
             .ToList();

@@ -1,4 +1,5 @@
 // SPDX-License-Identifier: Apache-2.0
+using System.Text.Json.Serialization;
 using FlowOS.BuildingBlocks.Domain.Tenancy;
 using FlowOS.Modules.Booking.Domain.Events;
 using FlowOS.Modules.Booking.Domain.ValueObjects;
@@ -12,7 +13,17 @@ public sealed class WaitlistEntry : ITenantOwned, IHasDomainEvents
 
     public WaitlistEntryId Id { get; private set; }
     public TenantId TenantId { get; private set; }
-    public ClientId ClientId { get; private set; }
+    // DEC-282 (#8781) — who waits: a studio's CRM client, or — for a practitioner's class in a hall — the person's PlatformActor under the
+    // hall's tenant, with no studio client. Stored as (kind, id) the way Booking stores its subject; `ClientId` is the backward-compatible view
+    // every tenant-scoped consumer reads, and it throws for an actor entry rather than invent a client.
+    public BookingSubjectKind SubjectKind { get; private set; }
+    public Guid SubjectId { get; private set; }
+
+    [JsonIgnore]
+    public BookingSubject Subject => new(SubjectKind, SubjectId);
+
+    [JsonIgnore]
+    public ClientId ClientId => Subject.AsClientId();
     public SlotId SlotId { get; private set; }
     public WaitlistStatus Status { get; private set; }
     public int Position { get; private set; }
@@ -77,12 +88,13 @@ public sealed class WaitlistEntry : ITenantOwned, IHasDomainEvents
     private WaitlistEntry() { }
 
     private WaitlistEntry(
-        WaitlistEntryId id, TenantId tenantId, ClientId clientId,
+        WaitlistEntryId id, TenantId tenantId, BookingSubject subject,
         SlotId slotId, int position, DateTimeOffset joinedAtUtc)
     {
         Id = id;
         TenantId = tenantId;
-        ClientId = clientId;
+        SubjectKind = subject.Kind;
+        SubjectId = subject.Id;
         SlotId = slotId;
         Position = position;
         JoinedAtUtc = joinedAtUtc;
@@ -116,6 +128,25 @@ public sealed class WaitlistEntry : ITenantOwned, IHasDomainEvents
     // queue for (and be promoted into) their own full class with no domain-level refusal at all.
     public static WaitlistEntry Join(
         TenantId tenantId, ClientId clientId, SlotId slotId, bool bookerIsSlotInstructor,
+        bool slotAtCapacity, bool duplicateWaitlistEntry, bool slotStatusIsBookingOpen, int nextPosition,
+        DateTimeOffset slotStartUtc, DateTimeOffset nowUtc, bool bookerHasActiveBooking, bool tenantBookingClosed = false,
+        bool bookerEmailNotConfirmed = false, bool bookerPhoneNotConfirmed = false,
+        bool bookerHasVerifiedPhone = false, bool slotIsIndividual = false)
+    {
+        // The delegate below asks again; this call is here because InstructorSelfParticipationGuardTests holds EVERY public slot-participation factory to
+        // the guard itself — a guard that exempted «thin overloads» would be the hole the next overload falls through (#6379).
+        SlotParticipationGuard.EnsureBookerIsNotSlotInstructor(bookerIsSlotInstructor);
+
+        return Join(
+            tenantId, BookingSubject.OfClient(clientId), slotId, bookerIsSlotInstructor, slotAtCapacity, duplicateWaitlistEntry,
+            slotStatusIsBookingOpen, nextPosition, slotStartUtc, nowUtc, bookerHasActiveBooking, tenantBookingClosed,
+            bookerEmailNotConfirmed, bookerPhoneNotConfirmed, bookerHasVerifiedPhone, slotIsIndividual);
+    }
+
+    // DEC-282 (#8781) — the same guards for either subject. A PlatformActor joins a queue of the hall's tenant (DEC-276): the tenant is the
+    // place's, the person is not its client.
+    public static WaitlistEntry Join(
+        TenantId tenantId, BookingSubject subject, SlotId slotId, bool bookerIsSlotInstructor,
         bool slotAtCapacity, bool duplicateWaitlistEntry, bool slotStatusIsBookingOpen, int nextPosition,
         DateTimeOffset slotStartUtc, DateTimeOffset nowUtc, bool bookerHasActiveBooking, bool tenantBookingClosed = false,
         bool bookerEmailNotConfirmed = false, bool bookerPhoneNotConfirmed = false,
@@ -168,9 +199,9 @@ public sealed class WaitlistEntry : ITenantOwned, IHasDomainEvents
             throw new InvalidOperationException("booking.class_already_started");
 
         var entry = new WaitlistEntry(
-            WaitlistEntryId.New(), tenantId, clientId, slotId, nextPosition, nowUtc);
+            WaitlistEntryId.New(), tenantId, subject, slotId, nextPosition, nowUtc);
         entry._domainEvents.Add(new WaitlistEntryCreated(
-            tenantId, entry.Id, clientId, slotId, nextPosition, nowUtc));
+            tenantId, entry.Id, new ClientId(subject.Id), slotId, nextPosition, nowUtc, subject.Kind));
         return entry;
     }
 
@@ -196,7 +227,7 @@ public sealed class WaitlistEntry : ITenantOwned, IHasDomainEvents
         PromotedAtUtc = nowUtc;
         PromotionExpiresAtUtc = nowUtc + WindowFor(nowUtc, slotStartUtc);
         PromotedForBookingId = promotedForBookingId;
-        _domainEvents.Add(new WaitlistPromoted(TenantId, Id, ClientId, SlotId, nowUtc, PromotionExpiresAtUtc!.Value));
+        _domainEvents.Add(new WaitlistPromoted(TenantId, Id, new ClientId(SubjectId), SlotId, nowUtc, PromotionExpiresAtUtc!.Value, SubjectKind));
         return true;
     }
 
@@ -228,7 +259,7 @@ public sealed class WaitlistEntry : ITenantOwned, IHasDomainEvents
         PromotionExpiresAtUtc = null;
         PromotedForBookingId = null;
 
-        _domainEvents.Add(new WaitlistPromotionExpired(TenantId, Id, ClientId, SlotId, seat, now));
+        _domainEvents.Add(new WaitlistPromotionExpired(TenantId, Id, new ClientId(SubjectId), SlotId, seat, now, SubjectKind));
         return seat;
     }
 
@@ -247,7 +278,7 @@ public sealed class WaitlistEntry : ITenantOwned, IHasDomainEvents
         Status = WaitlistStatus.Accepted;
         PromotionExpiresAtUtc = null;
 
-        _domainEvents.Add(new WaitlistPromotionAccepted(TenantId, Id, ClientId, SlotId, now));
+        _domainEvents.Add(new WaitlistPromotionAccepted(TenantId, Id, new ClientId(SubjectId), SlotId, now, SubjectKind));
     }
 
     // #7322 — the promoted client refuses the seat. Decided: an explicit «no» is not a missed message, so the
@@ -268,7 +299,7 @@ public sealed class WaitlistEntry : ITenantOwned, IHasDomainEvents
         PromotionExpiresAtUtc = null;
         PromotedForBookingId = null;
 
-        _domainEvents.Add(new WaitlistPromotionDeclined(TenantId, Id, ClientId, SlotId, seat, now));
+        _domainEvents.Add(new WaitlistPromotionDeclined(TenantId, Id, new ClientId(SubjectId), SlotId, seat, now, SubjectKind));
         return seat;
     }
 
@@ -287,7 +318,7 @@ public sealed class WaitlistEntry : ITenantOwned, IHasDomainEvents
         PromotionExpiresAtUtc = null;
         PromotedForBookingId = null;
 
-        _domainEvents.Add(new WaitlistEntryRemoved(TenantId, Id, ClientId, SlotId, BookingCancellationReasons.ClassCancelled, now));
+        _domainEvents.Add(new WaitlistEntryRemoved(TenantId, Id, new ClientId(SubjectId), SlotId, BookingCancellationReasons.ClassCancelled, now, SubjectKind));
     }
 
     public void Remove(string reasonCode, DateTimeOffset nowUtc)
@@ -301,6 +332,6 @@ public sealed class WaitlistEntry : ITenantOwned, IHasDomainEvents
         RemovedAtUtc = nowUtc;
         RemovalReasonCode = reasonCode;
 
-        _domainEvents.Add(new WaitlistEntryRemoved(TenantId, Id, ClientId, SlotId, reasonCode, nowUtc));
+        _domainEvents.Add(new WaitlistEntryRemoved(TenantId, Id, new ClientId(SubjectId), SlotId, reasonCode, nowUtc, SubjectKind));
     }
 }
