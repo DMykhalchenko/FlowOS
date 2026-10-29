@@ -250,13 +250,13 @@ states, the epilogue and the URL keeps holding unless this section says otherwis
 **Switcher.** `Усі · Викладачі · Простори` (`role="tablist"`, the board's pill). `?feed=` is absent for «Усі» (the default, the canonical
 URL), `teachers` or `studios`; `?feed=studios` keeps meaning what it meant. A cell carries a count on the board (171 / 77), and since #8389 the page draws it: «Викладачі» and «Простори» show the total of their list for the **city alone**, read by `IDiscoverClient.CountPractitionersAsync` and `IPublicStudioDirectoryClient.CountListableStudiosAsync` — the same reads the lists use, unwindowed, so the number and the list cannot differ. **No number is drawn** when a chip is on (it narrows the window already read), when the name search, a discipline or an amenity narrows a list, or when the read fails (D52-S5: no data → hide); «Усі» carries none, as on the board. A number that means «loaded so far» is never drawn.
 
-**Card = the head of `/p` or `/s`** (D36-P2/P3): a dark cover, a round avatar (teacher) or a square sign (space) over it, the eyebrow
+**Card = the head of `/p` or `/s`** (D36-P2/P3): a cover — the **main photo under a scrim**, or **the discipline aura without one** (#9108, DEC-177; boards `PractitionersPhone`/`Practitioners` = photo, `…Aura` = no photo, `…Dark`/`…AuraDark` = the dark theme), a round avatar (teacher) or a square sign (space) over it, the eyebrow
 (`Викладач · місто · N років` / `Студія · район`), the name, the disciplines, then **up to two nearest classes** and the key row
 («Записатися — найближче …» + «Сторінка →»). A card shows only what the page shows — no catalog-only fields. Data comes from the head
 of the page itself: city and years from the practitioner profile (#7572), the locality from the tenant, the classes from
 `IPublicScheduleClient.GetCatalogScheduleAsync` — **one batch read for the whole window** (#7573), never one per card.
 
-**Not drawn yet (no source, so no pixel — each is its own issue):** the cover photo (the cover is the board's dark wash), the follower and
+**Not drawn yet (no source, so no pixel — each is its own issue):** the main photo in the catalog public data (until it lands the cover is the aura — #9108, same DTO as the profile hero, layers of #7319), the follower and
 class counts in the head (D36-P4 hides them on the phone anyway), the place line («Онлайн і на Подолі»), the space type, and the
 conditions line (D19-S3 — «показывается, когда появится публичный read model»; there is none).
 
