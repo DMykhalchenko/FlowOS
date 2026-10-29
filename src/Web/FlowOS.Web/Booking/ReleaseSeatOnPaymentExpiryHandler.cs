@@ -15,14 +15,13 @@ public sealed class ReleaseSeatOnPaymentExpiryHandler : SeatReleaseOnPaymentAban
 {
     public ReleaseSeatOnPaymentExpiryHandler(
         GetPaymentTimingPolicyQueryHandler timingPolicy,
-        GetPaymentExpirySeatPolicyQueryHandler seatPolicy,
         IBookingRepository bookings,
         GetSlotsByIdsQueryHandler slots,
         CancelBookingHandler cancel,
         IOrderRepository orders,
         IPaymentRepository payments,
         ILogger<ReleaseSeatOnPaymentExpiryHandler> logger)
-        : base(timingPolicy, seatPolicy, bookings, slots, cancel, orders, payments, logger)
+        : base(timingPolicy, bookings, slots, cancel, orders, payments, logger)
     {
     }
 

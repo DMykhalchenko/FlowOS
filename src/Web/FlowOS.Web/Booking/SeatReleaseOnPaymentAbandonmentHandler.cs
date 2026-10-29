@@ -50,13 +50,10 @@ namespace FlowOS.Web.Booking;
 /// <para>Seat release is a TENANT POLICY question, not a mechanical one — owner ruling 2026-08-05 (#3639):
 /// <list type="bullet">
 /// <item>Off / Optional: an unpaid booking is a legal state (the student may pay at the studio). A failed
-/// or expired ONLINE attempt is just "not paying by card" and must never cost the seat, under any
-/// <c>ExpirySeatPolicy</c>.</item>
-/// <item>Required + <c>ReleaseOnExpiry</c> (the default): the only case these handlers act on.</item>
-/// <item>Required + <c>HoldUntilClassStart</c> / <c>NotifyHostOnly</c>: deliberately NOT implemented — the
-/// ruling describes them, but "hold until no-show" and "notify the host" are their own delivery mechanisms
-/// with no existing analogue to reuse, and no tenant runs Required today. Left as a no-op rather than
-/// guessed at.</item>
+/// or expired ONLINE attempt is just "not paying by card" and must never cost the seat.</item>
+/// <item>Required: the seat is released (the only case these handlers act on). The ruling's two other seat
+/// policies, hold until class start and notify the host, were removed by the owner on 29.10 (#9065): nothing
+/// could set them and nothing implemented them.</item>
 /// </list></para>
 ///
 /// <para>Lives in Web, on the event, rather than inside the Payments handlers, for the same reason
@@ -66,7 +63,6 @@ namespace FlowOS.Web.Booking;
 public abstract class SeatReleaseOnPaymentAbandonmentHandler : IOutboxEventHandler
 {
     private readonly GetPaymentTimingPolicyQueryHandler _timingPolicy;
-    private readonly GetPaymentExpirySeatPolicyQueryHandler _seatPolicy;
     private readonly IBookingRepository _bookings;
     private readonly GetSlotsByIdsQueryHandler _slots;
     private readonly CancelBookingHandler _cancel;
@@ -76,7 +72,6 @@ public abstract class SeatReleaseOnPaymentAbandonmentHandler : IOutboxEventHandl
 
     protected SeatReleaseOnPaymentAbandonmentHandler(
         GetPaymentTimingPolicyQueryHandler timingPolicy,
-        GetPaymentExpirySeatPolicyQueryHandler seatPolicy,
         IBookingRepository bookings,
         GetSlotsByIdsQueryHandler slots,
         CancelBookingHandler cancel,
@@ -85,7 +80,6 @@ public abstract class SeatReleaseOnPaymentAbandonmentHandler : IOutboxEventHandl
         ILogger logger)
     {
         _timingPolicy = timingPolicy;
-        _seatPolicy = seatPolicy;
         _bookings = bookings;
         _slots = slots;
         _cancel = cancel;
@@ -116,12 +110,6 @@ public abstract class SeatReleaseOnPaymentAbandonmentHandler : IOutboxEventHandl
             .HandleAsync(new GetPaymentTimingPolicyQuery(tenantId), cancellationToken)
             .ConfigureAwait(false);
         if (timing != PaymentTimingPolicy.Required)
-            return;
-
-        var seatPolicy = await _seatPolicy
-            .HandleAsync(new GetPaymentExpirySeatPolicyQuery(tenantId), cancellationToken)
-            .ConfigureAwait(false);
-        if (seatPolicy != PaymentExpirySeatPolicy.ReleaseOnExpiry)
             return;
 
         var booking = await _bookings

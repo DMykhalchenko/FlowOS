@@ -11820,3 +11820,12 @@ broken one (#4788).
 - Related: #8239, #8957
 - Impacted Docs: `docs/ui/redesign/canvas/` board ActualPractitioners.
 - Next Action: none — #8957 carries the code.
+
+## DEC-387
+- Title: Payments — only «release the seat» remains of the expired-payment seat policies (narrows #3639)
+- Decision: of the three `PaymentExpirySeatPolicy` values ruled in #3639 (`ReleaseOnExpiry`, `HoldUntilClassStart`, `NotifyHostOnly`) only `ReleaseOnExpiry` stays — it is what the system does. `HoldUntilClassStart` (1) and `NotifyHostOnly` (2) are removed: nothing could set them (`SetPaymentTimingPolicyHandler` never took the value) and no handler implemented them. The column `expiry_seat_policy` is persisted by ordinal, so `ReleaseOnExpiry` keeps 0 and the numbers 1 and 2 are not reused. The setter, the held-seat branch of `OrderPayBy` (INV-PAY-025) and the seat-policy query are removed with them. Measured before removal (read-only): staging 2 rows and prod 1 row, all 0.
+- Status: **RATIFIED BY THE OWNER 2026-10-29** — the owner's answer in the team chat (relayed by Danylo).
+- Owner: Danylo
+- Related: #3639, #9065, #8608
+- Impacted Docs: `docs/domain/invariants.md` (INV-PAY-025), `docs/domain/events.md` (the Expired row of «Потребує дії»).
+- Next Action: none — #9065 carries the code.
