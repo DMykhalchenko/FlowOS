@@ -10,7 +10,7 @@ namespace FlowOS.Web.Integrations;
 // field exists on PublicSlotDetail, so none can reach the document.
 internal static class IcalSlotRenderer
 {
-    internal static string Render(PublicSlotDetail slot)
+    internal static string Render(PublicSlotDetail slot, DateTimeOffset now)
     {
         var sb = new StringBuilder();
         IcalFeedRenderer.WriteLine(sb, "BEGIN:VCALENDAR");
@@ -20,7 +20,7 @@ internal static class IcalSlotRenderer
         IcalFeedRenderer.WriteLine(sb, "METHOD:PUBLISH");
         IcalFeedRenderer.WriteLine(sb, "BEGIN:VEVENT");
         IcalFeedRenderer.WriteLine(sb, $"UID:flowos-{slot.Id}@flowos.local");
-        IcalFeedRenderer.WriteLine(sb, $"DTSTAMP:{DateTimeOffset.UtcNow.UtcDateTime.ToString(IcalFeedRenderer.DateTimeFormat, CultureInfo.InvariantCulture)}");
+        IcalFeedRenderer.WriteLine(sb, $"DTSTAMP:{now.UtcDateTime.ToString(IcalFeedRenderer.DateTimeFormat, CultureInfo.InvariantCulture)}");
         IcalFeedRenderer.WriteLine(sb, $"DTSTART:{slot.StartUtc.UtcDateTime.ToString(IcalFeedRenderer.DateTimeFormat, CultureInfo.InvariantCulture)}");
         IcalFeedRenderer.WriteLine(sb, $"DTEND:{slot.EndUtc.UtcDateTime.ToString(IcalFeedRenderer.DateTimeFormat, CultureInfo.InvariantCulture)}");
         IcalFeedRenderer.WriteLine(sb, $"SUMMARY:{IcalFeedRenderer.Escape(slot.Title)}");

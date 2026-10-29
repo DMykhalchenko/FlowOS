@@ -10,6 +10,7 @@ namespace FlowOS.Tests.Component;
 public sealed class IcalSlotRendererTests
 {
     private static readonly DateTimeOffset Start = new(2026, 10, 14, 16, 0, 0, TimeSpan.Zero);
+    private static readonly DateTimeOffset Now = new(2026, 10, 13, 9, 30, 0, TimeSpan.Zero);
     private static readonly TenantId Tenant = TenantId.New();
 
     private static PublicSlotDetail Slot(string format = "InPerson", string? instructor = "Марія Бондар") =>
@@ -19,18 +20,19 @@ public sealed class IcalSlotRendererTests
     [Fact]
     public void Render_WritesOneEvent_WithTheClassTimesInUtc()
     {
-        var ics = IcalSlotRenderer.Render(Slot());
+        var ics = IcalSlotRenderer.Render(Slot(), Now);
 
         Assert.Equal(1, ics.Split("BEGIN:VEVENT").Length - 1);
         Assert.Contains("DTSTART:20261014T160000Z", ics);
         Assert.Contains("DTEND:20261014T171500Z", ics);
+        Assert.Contains("DTSTAMP:20261013T093000Z", ics);
         Assert.Contains("STATUS:CONFIRMED", ics);
     }
 
     [Fact]
     public void Render_NamesTheStudioAsTheLocation_AndTheTeacherInTheDescription()
     {
-        var ics = IcalSlotRenderer.Render(Slot());
+        var ics = IcalSlotRenderer.Render(Slot(), Now);
 
         Assert.Contains("LOCATION:Простір Дихання", ics);
         Assert.Contains("DESCRIPTION:Марія Бондар · Простір Дихання", ics);
@@ -39,7 +41,7 @@ public sealed class IcalSlotRendererTests
     [Fact]
     public void Render_SaysOnlineForAnOnlineClass_AndCarriesNoLink()
     {
-        var ics = IcalSlotRenderer.Render(Slot("Online"));
+        var ics = IcalSlotRenderer.Render(Slot("Online"), Now);
 
         Assert.Contains("LOCATION:Online", ics);
         Assert.DoesNotContain("http", ics);
@@ -48,8 +50,7 @@ public sealed class IcalSlotRendererTests
     [Fact]
     public void Render_CarriesNoPriceOrBookerField()
     {
-        // DTSTAMP is the wall clock at render time, so its digits can spell any number — leave it out.
-        var ics = string.Join("\r\n", IcalSlotRenderer.Render(Slot()).Split("\r\n").Where(l => !l.StartsWith("DTSTAMP:")));
+        var ics = IcalSlotRenderer.Render(Slot(), Now);
 
         Assert.DoesNotContain("350", ics);
         Assert.DoesNotContain("ATTENDEE", ics);
