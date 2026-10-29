@@ -345,11 +345,14 @@ internal static class PersonalDataProjectionBackfillJob
         var actors = new HashSet<(Guid Tenant, Guid Client)>();
         var written = 0;
 
+        // DEC-282 (#8781) — this section files an entry under its CLIENT. An actor's entry (a practitioner's class in a hall) cannot exist before
+        // the column that carries it, so there is nothing of theirs to backfill; `ClientId` is a computed view EF cannot project, SubjectId is the column.
         var candidates = await booking.WaitlistEntries
+            .Where(e => e.SubjectKind == FlowOS.Modules.Booking.Domain.ValueObjects.BookingSubjectKind.Client)
             .Select(e => new
             {
                 e.TenantId,
-                ClientId = e.ClientId.Value,
+                ClientId = e.SubjectId,
                 EntryId = e.Id.Value,
                 SlotId = e.SlotId.Value,
                 e.Status,
