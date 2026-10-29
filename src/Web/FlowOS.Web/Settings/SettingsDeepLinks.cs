@@ -36,6 +36,27 @@ public static class SettingsDeepLinks
     // «Практика» is no longer a settings category either (#6946): the practice qualities are a derived figure that
     // feeds the aura, not something you change. `?active=practice` has no entry on purpose — it resolves to null,
     // so the old link opens `/settings` on its first visible category instead of 404ing.
+    // #9134 — the role groups left the settings list for «Меню»; a category keeps its `?active=<id>`, and these old or merged ids land on the one that now carries their body (docs/ui/redesign/settings-redirect-table.md).
+    public const string ProfileEditRoute = "/practitioner/profile/edit?active=gallery";
+
+    // A route an old id leaves `/settings` for: the gallery stays on the practitioner's profile editor (#6958), the practice qualities are gone (#6946).
+    public static string? RouteFor(string? active) => active?.ToLowerInvariant() switch
+    {
+        "gallery" => ProfileEditRoute,
+        "practice" => AccountRoute,
+        _ => null,
+    };
+
+    // The category an old id means for THIS person: `leaders` is the space's «Викладачі», `google` the teacher's calendar, and `payments` / `subscription` — whose id does not say whose — follow the space a person holds.
+    public static string? Alias(string? active, SettingsTreeContext context) => active?.ToLowerInvariant() switch
+    {
+        "leaders" => SettingsTree.Facilitators,
+        "google" => SettingsTree.GoogleCalendar,
+        "payments" => context.ShowsSpace ? SettingsTree.SpacePayments : SettingsTree.TeacherPayments,
+        "subscription" => context.ShowsSpace ? SettingsTree.SpaceSubscription : SettingsTree.TeacherSubscription,
+        _ => null,
+    };
+
     public enum LegacyRoute
     {
         Student,

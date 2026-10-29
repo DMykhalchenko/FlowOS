@@ -11,8 +11,8 @@ public sealed record SettingsListRow(
     IReadOnlyList<string> CategoryIds,
     string? Route = null);
 
-// The list the boards draw. A category with no row here (notifications, appearance, security, the teacher's people,
-// pages and disciplines …) keeps its `?active=<id>` — it lives in the avatar sheet or in «Меню» on the boards.
+// The list the boards draw (Settings, DeskSettings; #9134): only «Акаунт» is left. The role groups «Учень», «Викладач» and «Простір · Синтез» moved into the «Меню» blocks of their roles
+// (LauncherSheet), so every category of theirs has no row here and keeps its `?active=<id>` — a button of «Меню» opens it, with «‹ Назад» to «Меню».
 public static class SettingsList
 {
     public const string WhatsNew = "whats-new";
@@ -20,29 +20,19 @@ public static class SettingsList
     private static readonly SettingsListRow[] All =
     [
         new("profile", SettingsSection.Account, "Settings.List.Profile", [SettingsTree.Profile]),
+        new(SettingsTree.Security, SettingsSection.Account, "Disciplines.SectionSecurity", [SettingsTree.Security]),
+        new(SettingsTree.Privacy, SettingsSection.Account, "SecuritySettings.SectionPrivacy", [SettingsTree.Privacy]),
         new(WhatsNew, SettingsSection.Account, "Settings.List.WhatsNew", [], Route: "/me/whats-new"),
-
-        new("payment-methods", SettingsSection.Student, "Settings.List.PaymentMethods", [SettingsTree.PaymentMethods]),
-
-        new("teacher-bookings", SettingsSection.Teacher, "Settings.List.TeacherBookings", [SettingsTree.TeacherBookings]),
-        new("teacher-payments", SettingsSection.Teacher, "Settings.List.TeacherPayments", [SettingsTree.TeacherPayments]),
-        new("learning-paths", SettingsSection.Teacher, "Settings.List.LearningPaths", [SettingsTree.LearningPaths]),
-        new("teacher-integrations", SettingsSection.Teacher, "Settings.List.Integrations", [SettingsTree.GoogleCalendar, SettingsTree.PublicFeed]),
-        new("teacher-subscription", SettingsSection.Teacher, "Settings.List.TeacherSubscription", [SettingsTree.TeacherSubscription]),
-
-        new("space-profile", SettingsSection.Space, "Settings.List.SpaceProfile", [SettingsTree.SpaceProfile, SettingsTree.SpacePages]),
-        new("space-disciplines", SettingsSection.Space, "Settings.List.SpaceDisciplines", [SettingsTree.SpaceDisciplines]),
-        new("space-bookings", SettingsSection.Space, "Settings.List.SpaceBookings", [SettingsTree.SpaceBookings]),
-        new("membership-plans", SettingsSection.Space, "Settings.List.MembershipPlans", [SettingsTree.MembershipPlans]),
-        new("space-learning-paths", SettingsSection.Space, "Settings.List.LearningPaths", [SettingsTree.SpaceLearningPaths]),
-        new("facilitators", SettingsSection.Space, "Settings.List.Facilitators", [SettingsTree.Facilitators]),
-        new("rooms", SettingsSection.Space, "Settings.List.Rooms", [SettingsTree.Rooms]),
-        new("shop", SettingsSection.Space, "Settings.List.Shop", [SettingsTree.Shop]),
-        new("space-payments", SettingsSection.Space, "Settings.List.SpacePayments", [SettingsTree.SpacePayments]),
-        new("space-integrations", SettingsSection.Space, "Settings.List.Integrations", [SettingsTree.Integrations, SettingsTree.Telegram, SettingsTree.Messenger]),
-        new("space-notification-defaults", SettingsSection.Space, "Settings.List.SpaceNotificationDefaults", [SettingsTree.SpaceNotificationDefaults]),
-        new("space-subscription", SettingsSection.Space, "Settings.List.SpaceSubscription", [SettingsTree.SpaceSubscription]),
     ];
+
+    // The one category the «Меню» button «Інтеграції» opens with its siblings: Telegram and Messenger have no button of their own, so they stack under it (board Integrations), as the merged row did.
+    private static readonly string[] SpaceIntegrations = [SettingsTree.Integrations, SettingsTree.Telegram, SettingsTree.Messenger];
+
+    // The categories one body renders: the stack a category belongs to, or the category alone.
+    public static IReadOnlyList<string> Stack(string categoryId, SettingsTreeContext context) =>
+        SpaceIntegrations.Contains(categoryId, StringComparer.OrdinalIgnoreCase)
+            ? [.. SpaceIntegrations.Where(id => SettingsTree.Find(id) is { } node && SettingsTree.IsVisible(node, context))]
+            : [categoryId];
 
     public static IReadOnlyList<SettingsListRow> Every => All;
 

@@ -55,11 +55,12 @@ public sealed class SettingsPageGatesTests : FlowOSTestContext
         var cut = RenderPage();
 
         cut.WaitForAssertion(() => Assert.NotEmpty(cut.FindAll(".sgl-row")));
-        // The requested category did not open; the one that releases the gate did. «Безпека» has no row of its own
-        // (board Security opens from the profile row), so the gate shuts every row.
+        // The requested category did not open; the one that releases the gate did. «Безпека» has its own row since #9134, and the gate
+        // keeps it open while it shuts every other row.
         cut.WaitForAssertion(() => Assert.Single(cut.FindComponents<SecuritySettingsBody>()));
         Assert.Empty(cut.FindComponents<NotificationsSettingsBody>());
-        Assert.Equal(cut.FindAll(".sgl-row").Count, cut.FindAll(".sgl-row.is-locked").Count);
+        Assert.NotEmpty(cut.FindAll(".sgl-row.is-locked"));
+        Assert.Equal(cut.FindAll(".sgl-row").Count - 1, cut.FindAll(".sgl-row.is-locked").Count);
         Assert.Empty(cut.FindAll(".stg-back"));
     }
 

@@ -87,7 +87,7 @@ public sealed class SettingsPageHostFacetTests : FlowOSTestContext
         // #2064 — the redundant «Вигляд» (theme+language) category was removed from the host ring at the time
         // and is back under Акаунт in the unified tree; it renders only when chosen, never alongside another.
         cut.WaitForAssertion(() => Assert.Single(cut.FindAll(".sgl")), Liveness);
-        Assert.NotEmpty(cut.FindAll(".sgl-row.is-active"));
+        Assert.NotEmpty(cut.FindAll(".stg-back"));                     // the space's profile opens from «Меню» now: no list row is lit, the body is
         Assert.DoesNotContain("appearance-settings-body", cut.Markup);
     }
 
@@ -141,7 +141,7 @@ public sealed class SettingsPageHostFacetTests : FlowOSTestContext
         // its OWN category drum + dock), inside the settings drum's OWN ring — two tab strips
         // stacked. The disciplines body must own only the picker (DisciplineChips), not a second drum.
         var cut = RenderPage(activeQuery: "space-disciplines");
-        cut.WaitForAssertion(() => Assert.NotEmpty(cut.FindAll(".sgl-row.is-active")), Liveness);
+        cut.WaitForAssertion(() => Assert.NotEmpty(cut.FindAll(".stg-back")), Liveness);
 
         Assert.Single(cut.FindAll(".sgl"));
         Assert.Empty(cut.FindAll(".disc-gate"));
@@ -273,7 +273,7 @@ public sealed class SettingsPageHostFacetTests : FlowOSTestContext
 
         var sections = cut.FindAll(".sgl-heading").Select(s => s.TextContent).ToList();
         Assert.Contains("Account", sections);
-        Assert.Contains("Space · Studio", sections); // FakeStudioSettingsClient.Name = "Studio"
+        Assert.DoesNotContain("Space · Studio", sections);              // #9134: the space's group moved into «Меню»
     }
 
     // #3978 — a host inside the disciplines hard gate is forced onto «disciplines» whatever `active=`

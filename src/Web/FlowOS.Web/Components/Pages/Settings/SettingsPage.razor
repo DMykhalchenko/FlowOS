@@ -6,6 +6,7 @@
 @using FlowOS.BuildingBlocks.Domain.Platform
 @using FlowOS.BuildingBlocks.Domain.Tenancy
 @using FlowOS.Web.Admin
+@using FlowOS.Web.Components
 @using FlowOS.Web.Components.Shared.Settings
 @using FlowOS.Web.People
 @using FlowOS.Web.Practitioner
@@ -82,7 +83,10 @@ else
 @code {
     private bool BackToSecurity => _activeIds.Count == 1 && _activeIds[0] == SettingsTree.Privacy;
 
-    private string BackHref => BackToSecurity ? "/settings?active=" + SettingsTree.Security : "/settings";
+    // A role's category was opened from a button of «Меню» (#9134), so «‹ Назад» goes back to it; an account category goes back to the list.
+    private bool FromMenu => _activeIds.Count > 0 && SettingsTree.Find(_activeIds[0]) is { Section: not SettingsSection.Account };
+
+    private string BackHref => BackToSecurity ? "/settings?active=" + SettingsTree.Security : FromMenu ? FacetRoutes.Feed + "?menu=1" : "/settings";
 
     private string BackLabel => BackToSecurity ? Localizer["Disciplines.SectionSecurity"].Value : Localizer["Detail.Back"].Value;
 
@@ -393,8 +397,15 @@ else
             return;
         }
 
-        _active = _gateCategory ?? SettingsTree.Resolve(RequestedActive, _context);
-        _listOnly = _gateCategory is null && !SettingsTree.IsVisibleRequest(RequestedActive, _context);
+        if (SettingsDeepLinks.RouteFor(RequestedActive) is { } route)
+        {
+            Nav.NavigateTo(route, replace: true);
+            return;
+        }
+
+        var requested = SettingsDeepLinks.Alias(RequestedActive, _context) ?? RequestedActive;
+        _active = _gateCategory ?? SettingsTree.Resolve(requested, _context);
+        _listOnly = _gateCategory is null && !SettingsTree.IsVisibleRequest(requested, _context);
         RefreshCategories();
     }
 
@@ -402,7 +413,7 @@ else
     {
         var rows = SettingsList.VisibleFor(_context);
         var openRow = SettingsList.Find(_active, _context);
-        _activeIds = openRow is { } row && _gateCategory is null ? SettingsList.VisibleCategories(row, _context) : [_active];
+        _activeIds = _gateCategory is not null ? [_active] : openRow is { } row ? SettingsList.VisibleCategories(row, _context) : SettingsList.Stack(_active, _context);
 
         var space = string.IsNullOrWhiteSpace(_spaceName)
             ? Localizer["Settings.SectionStudio"].Value
