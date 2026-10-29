@@ -4,8 +4,8 @@ using Xunit;
 
 namespace FlowOS.Tests.Unit.Web.Account;
 
-// #8354 — the /settings list the boards Settings / DeskSettings draw. The list is a view over the tree, not a second
-// tree: a row only ever opens categories the tree already has, and a category with no row is still reachable.
+// #8354, #9134 — the /settings list the boards Settings / DeskSettings draw. The list is a view over the tree, not a second tree: a row only ever opens categories the tree
+// already has, and a category with no row is still reachable. Since #9134 the list holds «Акаунт» only: the role groups moved into the «Меню» blocks.
 public sealed class SettingsListTests
 {
     private static SettingsTreeContext Context(AppFacet facet, bool independent = false, bool hasSpace = false) =>
@@ -34,54 +34,59 @@ public sealed class SettingsListTests
         Assert.Equal(ids.Count, ids.Distinct(StringComparer.OrdinalIgnoreCase).Count());
     }
 
-    [Fact]
-    public void Student_SeesAccountAndStudentRows_Only()
+    [Theory]
+    [InlineData(AppFacet.Student, false)]
+    [InlineData(AppFacet.Teacher, false)]
+    [InlineData(AppFacet.Host, true)]
+    public void EveryoneSeesTheAccountRows_AndNothingOfTheRoleGroups(AppFacet facet, bool hasSpace)
     {
-        var rows = SettingsList.VisibleFor(Context(AppFacet.Student));
+        var context = new SettingsTreeContext(facet, true, hasSpace, HoldsTeacher: true, HoldsHost: hasSpace);
 
-        Assert.All(rows, r => Assert.True(r.Section is SettingsSection.Account or SettingsSection.Student));
-        Assert.Contains(rows, r => r.Id == "profile");
-        Assert.Contains(rows, r => r.Id == "payment-methods");
+        var rows = SettingsList.VisibleFor(context);
+
+        Assert.All(rows, r => Assert.Equal(SettingsSection.Account, r.Section));
+        Assert.Equal(["profile", SettingsTree.Security, SettingsTree.Privacy, SettingsList.WhatsNew], rows.Select(r => r.Id));
+    }
+
+    [Theory]
+    [InlineData(SettingsTree.PaymentMethods)]
+    [InlineData(SettingsTree.Disciplines)]
+    [InlineData(SettingsTree.TeacherBookings)]
+    [InlineData(SettingsTree.TeachDisciplines)]
+    [InlineData(SettingsTree.SpaceProfile)]
+    [InlineData(SettingsTree.Rooms)]
+    [InlineData(SettingsTree.Facilitators)]
+    public void ARoleCategory_HasNoRow_ButStaysInTheTree(string id)
+    {
+        var context = new SettingsTreeContext(AppFacet.Host, true, true, HoldsTeacher: true, HoldsHost: true);
+
+        Assert.Null(SettingsList.Find(id, context));
+        Assert.Equal(id, SettingsTree.Resolve(id, context));
+    }
+
+    // With Release.Shell.MenuBoard off nothing replaces the rows, so the list is the one the boards drew before #9134.
+    [Fact]
+    public void WithTheMenuBoardOff_TheListKeepsTheRoleRows_AndHasNoSecurityOrPrivacyRow()
+    {
+        var context = new SettingsTreeContext(AppFacet.Host, true, true, HoldsTeacher: true, HoldsHost: true);
+
+        var rows = SettingsList.VisibleFor(context, menuOwnsRoles: false).Select(r => r.Id).ToList();
+
+        Assert.Contains("payment-methods", rows);
+        Assert.Contains("teacher-bookings", rows);
+        Assert.Contains("space-profile", rows);
+        Assert.DoesNotContain(SettingsTree.Security, rows);
+        Assert.DoesNotContain(SettingsTree.Privacy, rows);
     }
 
     [Fact]
-    public void Host_WithoutASpace_HasNoSpaceRows()
+    public void Stack_OpensIntegrationsWithTelegramAndMessenger_AndNothingElseStacks()
     {
-        Assert.DoesNotContain(SettingsList.VisibleFor(Context(AppFacet.Host)), r => r.Section == SettingsSection.Space);
-        Assert.Contains(SettingsList.VisibleFor(Context(AppFacet.Host, hasSpace: true)), r => r.Section == SettingsSection.Space);
-    }
+        var context = Context(AppFacet.Host, hasSpace: true);
 
-    [Fact]
-    public void TeacherWhoAlsoHosts_GetsTheTeacherAndSpaceRows_OnTheTeacherFacet()
-    {
-        var rows = SettingsList.VisibleFor(new SettingsTreeContext(AppFacet.Teacher, HasSpace: true, HoldsTeacher: true, HoldsHost: true));
-
-        Assert.Contains(rows, r => r.Section == SettingsSection.Teacher);
-        Assert.Contains(rows, r => r.Section == SettingsSection.Space);
-    }
-
-    [Fact]
-    public void StudioEmployedTeacher_HasNoPayoutsOrPlanRow_AndTheIndependentOneHasBoth()
-    {
-        var employed = SettingsList.VisibleFor(Context(AppFacet.Teacher)).Select(r => r.Id).ToList();
-        var independent = SettingsList.VisibleFor(Context(AppFacet.Teacher, independent: true)).Select(r => r.Id).ToList();
-
-        Assert.DoesNotContain("teacher-payments", employed);
-        Assert.DoesNotContain("teacher-subscription", employed);
-        Assert.Contains("teacher-payments", independent);
-        Assert.Contains("teacher-subscription", independent);
-    }
-
-    [Fact]
-    public void MergedRow_OpensItsFirstVisibleCategory_AndStacksTheVisibleOnes()
-    {
-        var employed = SettingsList.VisibleFor(Context(AppFacet.Teacher)).Single(r => r.Id == "teacher-integrations");
-        var independent = SettingsList.VisibleFor(Context(AppFacet.Teacher, independent: true)).Single(r => r.Id == "teacher-integrations");
-
-        Assert.Equal([SettingsTree.GoogleCalendar], SettingsList.VisibleCategories(employed, Context(AppFacet.Teacher)));
-        Assert.Equal(
-            [SettingsTree.GoogleCalendar, SettingsTree.PublicFeed],
-            SettingsList.VisibleCategories(independent, Context(AppFacet.Teacher, independent: true)));
+        Assert.Equal([SettingsTree.Integrations, SettingsTree.Telegram, SettingsTree.Messenger], SettingsList.Stack(SettingsTree.Integrations, context));
+        Assert.Equal([SettingsTree.Integrations, SettingsTree.Telegram, SettingsTree.Messenger], SettingsList.Stack(SettingsTree.Telegram, context));
+        Assert.Equal([SettingsTree.Shop], SettingsList.Stack(SettingsTree.Shop, context));
     }
 
     [Fact]
@@ -89,7 +94,7 @@ public sealed class SettingsListTests
     {
         var context = Context(AppFacet.Host, hasSpace: true);
 
-        Assert.Equal("space-integrations", SettingsList.Find(SettingsTree.Telegram, context)?.Id);
+        Assert.Equal(SettingsTree.Security, SettingsList.Find(SettingsTree.Security, context)?.Id);
         Assert.Null(SettingsList.Find(SettingsTree.Notifications, context));
     }
 
@@ -101,4 +106,30 @@ public sealed class SettingsListTests
         Assert.Equal("/me/whats-new", row.Route);
         Assert.Empty(row.CategoryIds);
     }
+
+    // The ids of the redirect table (docs/ui/redesign/settings-redirect-table.md) that are not categories of their own.
+    [Theory]
+    [InlineData("leaders", SettingsTree.Facilitators)]
+    [InlineData("google", SettingsTree.GoogleCalendar)]
+    public void OldIds_AliasToTheCategoryThatCarriesTheirBody(string old, string expected) =>
+        Assert.Equal(expected, SettingsDeepLinks.Alias(old, Context(AppFacet.Host, hasSpace: true)));
+
+    [Theory]
+    [InlineData("payments", true, SettingsTree.SpacePayments)]
+    [InlineData("payments", false, SettingsTree.TeacherPayments)]
+    [InlineData("subscription", true, SettingsTree.SpaceSubscription)]
+    [InlineData("subscription", false, SettingsTree.TeacherSubscription)]
+    public void PaymentsAndSubscription_FollowTheSpaceAPersonHolds(string old, bool hasSpace, string expected)
+    {
+        var context = new SettingsTreeContext(AppFacet.Host, false, hasSpace, HoldsHost: hasSpace);
+
+        Assert.Equal(expected, SettingsDeepLinks.Alias(old, context));
+    }
+
+    [Theory]
+    [InlineData("gallery", "/practitioner/profile/edit?active=gallery")]
+    [InlineData("practice", "/me/account")]
+    [InlineData("shop", null)]
+    public void SomeOldIds_LeaveSettingsForARoute(string old, string? route) =>
+        Assert.Equal(route, SettingsDeepLinks.RouteFor(old));
 }

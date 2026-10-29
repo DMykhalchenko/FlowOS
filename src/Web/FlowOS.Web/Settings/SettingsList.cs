@@ -11,25 +11,36 @@ public sealed record SettingsListRow(
     IReadOnlyList<string> CategoryIds,
     string? Route = null);
 
-// The list the boards draw. A category with no row here (notifications, appearance, security, the teacher's people,
-// pages and disciplines …) keeps its `?active=<id>` — it lives in the avatar sheet or in «Меню» on the boards.
+// The list the boards draw (Settings, DeskSettings; #8354, #9134). With `Release.Shell.MenuBoard` on, only «Акаунт» is left: the role groups «Учень», «Викладач» and «Простір · Синтез» are buttons of the
+// «Меню» blocks (LauncherSheet), so a category of theirs has no row and keeps its `?active=<id>`. With the flag off — production until the owner promotes it — the list keeps the role rows, because the buttons
+// that replace them are not there to open those categories.
 public static class SettingsList
 {
     public const string WhatsNew = "whats-new";
 
-    private static readonly SettingsListRow[] All =
+    private static readonly SettingsListRow[] AccountRows =
     [
         new("profile", SettingsSection.Account, "Settings.List.Profile", [SettingsTree.Profile]),
         new(WhatsNew, SettingsSection.Account, "Settings.List.WhatsNew", [], Route: "/me/whats-new"),
+    ];
 
+    // The account categories the boards give a row of their own once «Меню» owns the role groups (boards Settings, DeskSettings, #9134).
+    private static readonly SettingsListRow[] MenuBoardAccountRows =
+    [
+        new("profile", SettingsSection.Account, "Settings.List.Profile", [SettingsTree.Profile]),
+        new(SettingsTree.Security, SettingsSection.Account, "Disciplines.SectionSecurity", [SettingsTree.Security]),
+        new(SettingsTree.Privacy, SettingsSection.Account, "SecuritySettings.SectionPrivacy", [SettingsTree.Privacy]),
+        new(WhatsNew, SettingsSection.Account, "Settings.List.WhatsNew", [], Route: "/me/whats-new"),
+    ];
+
+    private static readonly SettingsListRow[] RoleRows =
+    [
         new("payment-methods", SettingsSection.Student, "Settings.List.PaymentMethods", [SettingsTree.PaymentMethods]),
-
         new("teacher-bookings", SettingsSection.Teacher, "Settings.List.TeacherBookings", [SettingsTree.TeacherBookings]),
         new("teacher-payments", SettingsSection.Teacher, "Settings.List.TeacherPayments", [SettingsTree.TeacherPayments]),
         new("learning-paths", SettingsSection.Teacher, "Settings.List.LearningPaths", [SettingsTree.LearningPaths]),
         new("teacher-integrations", SettingsSection.Teacher, "Settings.List.Integrations", [SettingsTree.GoogleCalendar, SettingsTree.PublicFeed]),
         new("teacher-subscription", SettingsSection.Teacher, "Settings.List.TeacherSubscription", [SettingsTree.TeacherSubscription]),
-
         new("space-profile", SettingsSection.Space, "Settings.List.SpaceProfile", [SettingsTree.SpaceProfile, SettingsTree.SpacePages]),
         new("space-disciplines", SettingsSection.Space, "Settings.List.SpaceDisciplines", [SettingsTree.SpaceDisciplines]),
         new("space-bookings", SettingsSection.Space, "Settings.List.SpaceBookings", [SettingsTree.SpaceBookings]),
@@ -44,7 +55,20 @@ public static class SettingsList
         new("space-subscription", SettingsSection.Space, "Settings.List.SpaceSubscription", [SettingsTree.SpaceSubscription]),
     ];
 
-    public static IReadOnlyList<SettingsListRow> Every => All;
+    private static readonly SettingsListRow[] All = [.. AccountRows, .. RoleRows];
+
+    // The one category the «Меню» button «Інтеграції» opens with its siblings: Telegram and Messenger have no button of their own, so they stack under it (board Integrations), as the merged row did.
+    private static readonly string[] SpaceIntegrations = [SettingsTree.Integrations, SettingsTree.Telegram, SettingsTree.Messenger];
+
+    // The categories one body renders when no row names it: the stack a category belongs to, or the category alone.
+    public static IReadOnlyList<string> Stack(string categoryId, SettingsTreeContext context) =>
+        SpaceIntegrations.Contains(categoryId, StringComparer.OrdinalIgnoreCase)
+            ? [.. SpaceIntegrations.Where(id => SettingsTree.Find(id) is { } node && SettingsTree.IsVisible(node, context))]
+            : [categoryId];
+
+    private static IReadOnlyList<SettingsListRow> Rows(bool menuOwnsRoles) => menuOwnsRoles ? MenuBoardAccountRows : All;
+
+    public static IReadOnlyList<SettingsListRow> Every => [.. All, .. MenuBoardAccountRows.Where(r => All.All(a => a.Id != r.Id))];
 
     // The categories a row opens that this person may see, in the row's own order. A route row has none.
     public static IReadOnlyList<string> VisibleCategories(SettingsListRow row, SettingsTreeContext context) =>
@@ -58,15 +82,15 @@ public static class SettingsList
 
     // A row shows when its section is visible for the person and (for a category row) at least one of its
     // categories is. The route row has no category and follows its section.
-    public static IReadOnlyList<SettingsListRow> VisibleFor(SettingsTreeContext context) =>
+    public static IReadOnlyList<SettingsListRow> VisibleFor(SettingsTreeContext context, bool menuOwnsRoles = true) =>
     [
-        .. All.Where(row => IsSectionVisible(row.Section, context)
+        .. Rows(menuOwnsRoles).Where(row => IsSectionVisible(row.Section, context)
             && (row.Route is not null || VisibleCategories(row, context).Count > 0)),
     ];
 
     // The row whose body is showing `categoryId` — null for a category the list has no row for.
-    public static SettingsListRow? Find(string categoryId, SettingsTreeContext context) =>
-        VisibleFor(context).FirstOrDefault(row => VisibleCategories(row, context).Contains(categoryId, StringComparer.OrdinalIgnoreCase));
+    public static SettingsListRow? Find(string categoryId, SettingsTreeContext context, bool menuOwnsRoles = true) =>
+        VisibleFor(context, menuOwnsRoles).FirstOrDefault(row => VisibleCategories(row, context).Contains(categoryId, StringComparer.OrdinalIgnoreCase));
 
     private static bool IsSectionVisible(SettingsSection section, SettingsTreeContext context) => section switch
     {

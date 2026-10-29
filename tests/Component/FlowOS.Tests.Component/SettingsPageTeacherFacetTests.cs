@@ -56,6 +56,44 @@ public sealed class SettingsPageTeacherFacetTests : FlowOSTestContext
         Services.AddSingleton<IAuthenticationSchemeProvider>(new FakeAuthenticationSchemeProvider());
     }
 
+    // #9134 — with Release.Shell.MenuBoard on, the role groups are buttons of «Меню»: the list holds «Акаунт» only, a role category opens by its address, and «‹ Назад» leads back to «Меню».
+    private void MenuBoardOn() =>
+        Services.AddSingleton<FlowOS.BuildingBlocks.Application.Releases.IReleaseFlagGate>(
+            new OnlyReleaseFlagGate(FlowOS.BuildingBlocks.Application.Releases.ReleaseFlags.ShellMenuBoard));
+
+    [Fact]
+    public void MenuBoardOn_ARoleCategory_HasNoRow_OpensByItsAddress_AndGoesBackToTheMenu()
+    {
+        MenuBoardOn();
+        var cut = RenderPage(activeQuery: "teach-disciplines");
+
+        cut.WaitForAssertion(() => Assert.Single(cut.FindAll(".dms-panel")));
+        Assert.Equal("/me/feed?menu=1", cut.Find(".stg-back").GetAttribute("href"));
+        Assert.Empty(cut.FindAll(".sgl-row[href='/settings?active=teach-disciplines']"));
+    }
+
+    [Fact]
+    public void MenuBoardOn_TheListHoldsTheAccountRowsOnly()
+    {
+        MenuBoardOn();
+        var cut = RenderPage(activeQuery: "teach-disciplines");
+
+        cut.WaitForAssertion(() => Assert.Single(cut.FindAll(".sgl")));
+        Assert.Equal(["/settings?active=profile", "/settings?active=security", "/settings?active=privacy", "/me/whats-new"],
+            cut.FindAll(".sgl-row").Select(r => r.GetAttribute("href")!).ToArray());
+        Assert.Single(cut.FindAll(".sgl-heading"));
+    }
+
+    [Fact]
+    public void MenuBoardOff_TheListKeepsTheRoleRows_AndBackGoesToTheList()
+    {
+        var cut = RenderPage(activeQuery: "teach-disciplines");
+
+        cut.WaitForAssertion(() => Assert.Single(cut.FindAll(".dms-panel")));
+        Assert.Equal("/settings", cut.Find(".stg-back").GetAttribute("href"));
+        Assert.NotEmpty(cut.FindAll(".sgl-row[href='/settings?active=teacher-bookings']"));         // the positive half of the two above
+    }
+
     [Fact]
     public void NoActiveHardGate_DefaultsToSecurityCategory()
     {
