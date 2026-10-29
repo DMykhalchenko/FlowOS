@@ -1009,8 +1009,8 @@ public sealed class ActOccurrence : INullableTenantOwned, IHasDomainEvents
     }
 
     // Self-only reflection-inbox projection: the edges this participant may still appraise here —
-    // inside the reflection window (48 h from ExpectedEndAt, sealed or not — #3089), self present, co-participant present,
-    // never student↔student (DEC-042), and not already signalled. Empty when nothing is pending.
+    // inside the reflection window (48 h from ExpectedEndAt, sealed or not — #3089), self present, co-participant present
+    // with a platform account (DEC-057), never student↔student (DEC-042), and not already signalled. Empty when nothing is pending.
     public IReadOnlyList<ReflectionEdge> PendingReflectionEdgesFor(TrustSubjectRef self, DateTimeOffset now)
     {
         if (!IsReflectionWindowOpen(now))
@@ -1024,6 +1024,9 @@ public sealed class ActOccurrence : INullableTenantOwned, IHasDomainEvents
         foreach (var part in _parts)
         {
             if (!part.Subject.HasValue || part.Fulfilment != PartFulfilment.Present || part.Subject.Value == self)
+                continue;
+            // DEC-057 — a tenant-local surrogate has no platform account to receive trust; IssueTrustSignal would refuse it.
+            if (!part.Subject.Value.IsPlatformRooted)
                 continue;
             if (selfPart.Role == ActRole.Student && part.Role == ActRole.Student)
                 continue;
