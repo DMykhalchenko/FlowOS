@@ -6,6 +6,8 @@
 .wzo-head { display: flex; justify-content: space-between; align-items: baseline; gap: 12px; }
 .wzo-label { font-size: 10px; text-transform: uppercase; letter-spacing: .06em; color: var(--sumi-3); }
 .wzo-err { margin: 0; font-size: 12px; color: var(--ouchre-ink); }
+.wzo-err--field { display: flex; align-items: flex-start; gap: 6px; font-size: 13px; line-height: 1.35; color: var(--rose-ink); }
+.wzo-err-mark { flex: none; display: inline-flex; padding-top: 1px; }
 .wzo-hint { margin: 0; font-size: 13px; color: var(--sumi-2); }
 .wzo-fact { margin: 0; font-size: 15px; color: var(--sumi); }
 

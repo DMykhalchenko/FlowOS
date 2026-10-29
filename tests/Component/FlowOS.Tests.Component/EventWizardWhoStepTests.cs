@@ -152,6 +152,25 @@ public sealed class EventWizardWhoStepTests : FlowOSTestContext
         Assert.Equal(150m, _model.Price);
     }
 
+    // #9039 (board EventSeatsBelowBooked) — the line names the booked count, nothing else, and the stepper is described by it.
+    [Fact]
+    public void SeatsBelowBooked_SaysHowManyAreBooked_AtTheSeats_AndDescribesTheStepper()
+    {
+        var start = DateTimeOffset.UtcNow.AddDays(2);
+        var opened = EventWizardModel.FromSlot(
+            new SlotEditDto(Guid.NewGuid(), "Вечірня віньяса", start, start.AddHours(1), 4, Guid.NewGuid(), "vinyasa", null, "BookingOpen", null, null, Guid.NewGuid()),
+            DateTime.Now.AddDays(2), hallCapacity: 20, bookedCount: 3);
+
+        var cut = Render<EventWizardWhoStep>(p => p
+            .Add(x => x.Model, opened)
+            .Add(x => x.Errors, [WhoError.SeatsBelowBooked])
+            .Add(x => x.OnChanged, EventCallback.Factory.Create(this, () => _changes++)));
+
+        Assert.Equal("Already 3 booked — capacity cannot be lower", cut.Find("#wzo-seats-err").TextContent.Trim());
+        Assert.Equal("wzo-seats-err", cut.Find(".wzo-stepper").GetAttribute("aria-describedby"));
+        Assert.Empty(RenderStep().FindAll("#wzo-seats-err"));
+    }
+
     [Fact]
     public void TheErrors_RenderWhenRefused()
     {

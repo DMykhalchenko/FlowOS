@@ -96,6 +96,7 @@ public enum WhoError
     SeatsInvalid,
     PriceNegative,
     TrialPercentInvalid,
+    SeatsBelowBooked,
 }
 
 // #7317 — the state of the event wizard. It grows one step at a time: each step moves the fields it touches here from the flat form, and the rules that
@@ -261,6 +262,12 @@ public sealed class EventWizardModel
 
     public bool OriginalIncludeInPublicFeed { get; private init; } = true;
 
+    // #9039 (board EventSeatsBelowBooked) — how many people are booked into the class being edited, and the seats it was opened with. Seats below that count are refused by the domain
+    // (scheduling.capacity_below_booked); the step says so at the field first. Only a CHANGE is judged, as the domain judges it: a class already over its seats may still be edited.
+    public int BookedCount { get; private init; }
+
+    public int? OriginalSeats { get; private init; }
+
     public bool InSeries => FollowingInSeries is not null;
 
     // The cover the class already has, carried to the update unchanged: the wizard has no cover field yet, and an update that sent none would clear it.
@@ -302,7 +309,7 @@ public sealed class EventWizardModel
     // The wizard's state for an existing class. `startLocal` is the class's start in the STUDIO's wall clock (the caller converts, as for CreateDefault);
     // `hallCapacity` is its hall's capacity when known. Two things are deliberately NOT here: the meeting link (DEC-163 — it never travels in a shared DTO;
     // the update command reads «no link» as «keep the current one») and the cover (carried through as a URL, see CoverImageUrl).
-    public static EventWizardModel FromSlot(SlotEditDto slot, DateTime startLocal, int? hallCapacity)
+    public static EventWizardModel FromSlot(SlotEditDto slot, DateTime startLocal, int? hallCapacity, int bookedCount = 0)
     {
         var online = slot.Format == ClassFormat.Online;
         var model = new EventWizardModel
@@ -317,6 +324,8 @@ public sealed class EventWizardModel
             HallCapacity = online ? null : hallCapacity,
             InstructorId = slot.InstructorId,
             Seats = slot.Capacity,
+            OriginalSeats = slot.Capacity,
+            BookedCount = bookedCount,
             Price = slot.PriceKopecks is { } kopecks ? Money.FromKopecks(kopecks).Uah : 0m,
             Date = DateOnly.FromDateTime(startLocal),
             Start = TimeOnly.FromDateTime(startLocal),
@@ -489,6 +498,8 @@ public sealed class EventWizardModel
             errors.Add(WhoError.TeacherRequired);
         if (Seats < 1 || (IsOffline && Place == EventPlace.InStudio && HallCapacity is { } cap && Seats > cap))
             errors.Add(WhoError.SeatsInvalid);
+        if (IsEditing && !IsIndividual && Seats != OriginalSeats && Seats < BookedCount)
+            errors.Add(WhoError.SeatsBelowBooked);
         if (Price < 0)
             errors.Add(WhoError.PriceNegative);
         if (IsPersonal && Price > 0 && Trial == EventTrial.Custom && CustomTrialPercent is not (>= 1 and <= 99))
