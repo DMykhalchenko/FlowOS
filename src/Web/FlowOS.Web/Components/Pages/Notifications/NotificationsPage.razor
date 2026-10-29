@@ -36,7 +36,7 @@
         }
     </header>
 
-    @* D24-I1 — two tabs. The unread count is in the title of «Повідомлення» and is not shown at zero (D29-E6); both panels stay
+    @* D24-I1 — two tabs. The unread count is in the title of each tab («Повідомлення» conversations, «Події» events) and is not shown at zero (D29-E6); both panels stay
        mounted so the count keeps living while «Події» is open — the hidden one is only not shown. *@
     <div class="mn-tabs" role="tablist" aria-label="@Localizer["MyNotifications.Title"]" @onkeydown="OnTabKeyDown">
         <button type="button" role="tab" id="mn-tab-messages" class="mn-tab" aria-selected="@(_tab == InboxTab.Messages ? "true" : "false")"
@@ -50,7 +50,10 @@
         <button type="button" role="tab" id="mn-tab-events" class="mn-tab" aria-selected="@(_tab == InboxTab.Events ? "true" : "false")"
                 tabindex="@(_tab == InboxTab.Events ? 0 : -1)" @ref="_eventsTab"
                 aria-controls="mn-panel-events" @onclick="() => SelectTab(InboxTab.Events)">
-            @Localizer["Inbox.Tab.Events"]
+            @Localizer["Inbox.Tab.Events"]@if (UnreadEvents > 0)
+            {
+                <span class="mn-tab-count"> · @UnreadEvents</span>
+            }
         </button>
     </div>
 
@@ -193,6 +196,7 @@
 
     private InboxTab _tab = InboxTab.Messages;
     private int _unreadConversations;
+    private int UnreadEvents => State == PageState.Ready ? _notifications.Count(n => !n.IsRead) : 0;
 
     private IReadOnlyList<NotificationDto> _notifications = [];
     private IReadOnlyList<DayGroup> _grouped = [];

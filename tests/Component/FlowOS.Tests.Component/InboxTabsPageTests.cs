@@ -100,8 +100,26 @@ public sealed class InboxTabsPageTests : FlowOSTestContext
         var cut = RenderPage();
 
         cut.WaitForAssertion(() => Assert.Single(cut.FindAll(".ib-row")));
-        Assert.Empty(cut.FindAll(".mn-tab-count"));
+        Assert.Empty(cut.FindAll("#mn-tab-messages .mn-tab-count"));
         Assert.Equal("Messages", cut.Find("#mn-tab-messages").TextContent.Trim());
+    }
+
+    [Fact]
+    public void TheEventsTabCarriesItsOwnUnreadNumber_CountingUnreadEvents()
+    {
+        var cut = RenderPage();
+
+        cut.WaitForAssertion(() => Assert.Contains("· 1", cut.Find("#mn-tab-events").TextContent));
+    }
+
+    [Fact]
+    public void AtZeroUnreadEvents_TheEventsTabShowsNoNumber()
+    {
+        Services.AddSingleton<IPersonalNotificationsClient>(new NoNotifications());
+
+        var cut = RenderPage();
+
+        cut.WaitForAssertion(() => Assert.Equal("Events", cut.Find("#mn-tab-events").TextContent.Trim()));
     }
 
     [Fact]
@@ -180,6 +198,21 @@ public sealed class InboxTabsPageTests : FlowOSTestContext
 
         public Task<NotificationsAdminResult<int>> GetMyUnreadCountAsync(Guid actorId, CancellationToken cancellationToken) =>
             Task.FromResult(NotificationsAdminResult<int>.Success(1));
+
+        public Task<NotificationsAdminResult<bool>> MarkMyNotificationsReadAsync(Guid actorId, CancellationToken cancellationToken) =>
+            Task.FromResult(NotificationsAdminResult<bool>.Success(true));
+
+        public Task<NotificationsAdminResult<bool>> MarkOneReadAsync(Guid actorId, Guid notificationId, CancellationToken cancellationToken) =>
+            Task.FromResult(NotificationsAdminResult<bool>.Success(true));
+    }
+
+    private sealed class NoNotifications : IPersonalNotificationsClient
+    {
+        public Task<NotificationsAdminResult<IReadOnlyList<NotificationDto>>> GetMyNotificationsAsync(Guid actorId, CancellationToken cancellationToken) =>
+            Task.FromResult(NotificationsAdminResult<IReadOnlyList<NotificationDto>>.Success([]));
+
+        public Task<NotificationsAdminResult<int>> GetMyUnreadCountAsync(Guid actorId, CancellationToken cancellationToken) =>
+            Task.FromResult(NotificationsAdminResult<int>.Success(0));
 
         public Task<NotificationsAdminResult<bool>> MarkMyNotificationsReadAsync(Guid actorId, CancellationToken cancellationToken) =>
             Task.FromResult(NotificationsAdminResult<bool>.Success(true));
