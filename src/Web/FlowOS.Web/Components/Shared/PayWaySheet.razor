@@ -1,0 +1,65 @@
+@* SPDX-License-Identifier: Apache-2.0 *@
+@using FlowOS.Web.Localization
+@inject IStringLocalizer<PublicResource> Localizer
+
+@* #7352 (D14-P1…P3, DEC-212, D17-K5; board Pay) — the student's payment as a short sheet (ShortSheet, #7374): title, who, the time line, ONE fact row
+   «Оплатити · до пт» whose value is terracotta (drawn only when a pay-by deadline exists, #7323), then the ways as a radio list with the sum on
+   the right. A way that cannot be used stays in the list, muted, with one phrase of why. The sum is in the dock key and the cancellation terms
+   stay in the class sheet, so neither is written here. The dock («Назад · Оплатити 450 ₴») is EventDetail's. *@
+<ShortSheet Title="@Title" Who="@Who" Start="@Start" End="@End" Aside="@Aside" AriaLabel="@Localizer["Detail.PayWay.Aria"]">
+    @if (PayByText is not null)
+    {
+        <ShortSheetRow Label="@Localizer["Detail.PayWay.Heading"].Value" Value="@PayByText" Tone="awaiting" />
+    }
+    <div class="pw-ways" role="radiogroup" aria-label="@Localizer["Detail.PayWay.Aria"]">
+        @foreach (var way in Ways)
+        {
+            var choice = way;
+            <button type="button" role="radio" class="pw-way" aria-checked="@(choice.Key == Selected ? "true" : "false")"
+                    aria-disabled="@(choice.UnavailableReason is null ? "false" : "true")"
+                    @onclick="@(() => Pick(choice))">
+                <span class="pw-dot" aria-hidden="true"></span>
+                <span class="pw-name">
+                    @choice.Label
+                    @if (choice.UnavailableReason is not null)
+                    {
+                        <span class="pw-reason">@choice.UnavailableReason</span>
+                    }
+                </span>
+                @if (choice.UnavailableReason is null)
+                {
+                    <span class="pw-sum">@choice.AmountText</span>
+                }
+            </button>
+        }
+    </div>
+</ShortSheet>
+
+@code {
+    /// <summary>One way to pay. <see cref="UnavailableReason"/> non-null mutes the row and replaces the sum with the reason (D14-P2).</summary>
+    public sealed record PayWay(PayWayKey Key, string Label, string AmountText, string? UnavailableReason = null);
+
+    public enum PayWayKey { Card, OnSite, Membership }
+
+    [Parameter, EditorRequired] public string Title { get; set; } = string.Empty;
+
+    [Parameter] public string? Who { get; set; }
+
+    [Parameter, EditorRequired] public DateTimeOffset Start { get; set; }
+
+    [Parameter, EditorRequired] public DateTimeOffset End { get; set; }
+
+    [Parameter, EditorRequired] public string Aside { get; set; } = string.Empty;
+
+    /// <summary>«до пт» — null when the booking carries no pay-by deadline, and then the row is not drawn at all.</summary>
+    [Parameter] public string? PayByText { get; set; }
+
+    [Parameter, EditorRequired] public IReadOnlyList<PayWay> Ways { get; set; } = [];
+
+    [Parameter] public PayWayKey Selected { get; set; }
+
+    [Parameter] public EventCallback<PayWayKey> SelectedChanged { get; set; }
+
+    private Task Pick(PayWay way) =>
+        way.UnavailableReason is null ? SelectedChanged.InvokeAsync(way.Key) : Task.CompletedTask;
+}

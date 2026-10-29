@@ -5898,6 +5898,13 @@ public sealed class EventDetailPageTests : FlowOSTestContext
 
         await cut.InvokeAsync(() => dock.AllKeys().First(k => k.Label == PayKeyLabel).OnClick.InvokeAsync());
 
+        // #7352 — the key opens the sheet of ways first; nothing is charged until the sum key confirms «Карткою».
+        cut.WaitForAssertion(() => Assert.Equal(3, cut.FindAll(".pw-way").Count));
+        Assert.Equal("true", cut.FindAll(".pw-way")[0].GetAttribute("aria-checked"));
+        Assert.Equal("true", cut.FindAll(".pw-way")[2].GetAttribute("aria-disabled"));
+        Assert.False(client.PaymentInitiated);
+        await cut.InvokeAsync(() => dock.AllKeys().First(k => k.Label.StartsWith(PayKeyLabel + " ", StringComparison.Ordinal)).OnClick.InvokeAsync());
+
         cut.WaitForAssertion(() => Assert.True(client.PaymentInitiated));
         Assert.Contains("encoded-data", cut.Markup);
         Assert.Contains("https://www.liqpay.ua/api/3/checkout", cut.Markup);
@@ -6038,6 +6045,8 @@ public sealed class EventDetailPageTests : FlowOSTestContext
         cut.WaitForAssertion(() => Assert.NotNull(dock.Current?.Keys));
 
         await cut.InvokeAsync(() => dock.AllKeys().First(k => k.Label == PayKeyLabel).OnClick.InvokeAsync());
+        cut.WaitForAssertion(() => Assert.NotEmpty(cut.FindAll(".pw-way")));
+        await cut.InvokeAsync(() => dock.AllKeys().First(k => k.Label.StartsWith(PayKeyLabel + " ", StringComparison.Ordinal)).OnClick.InvokeAsync());
 
         cut.WaitForAssertion(() => Assert.Contains("ev-notice", cut.Markup));
         // The remedy is named, and no LiqPay form was rendered for a checkout that never existed.

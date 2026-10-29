@@ -513,7 +513,16 @@
         @* #3402 — the payment step. Not a nested sheet (component-canon §6b): a scriptless native form POST
            to LiqPay's hosted checkout, same CSP-safe pattern as BookingPage.razor's PayRedirect state. No
            dock confirm key — the form's own submit button IS the confirm action. *@
-        @if (_step == Step.Pay)
+        @if (_step == Step.Pay && _payChoosing)
+        {
+            @* #7352 (board Pay) — the ways of paying as a short sheet; the dock key «Оплатити <sum>» takes the picked way to the checkout below. *@
+            <div @ref="_stepRef">
+                <PayWaySheet Title="@_model.Title" Who="@(string.IsNullOrWhiteSpace(_model.InstructorDisplayName) ? _model.StudioName : _model.InstructorDisplayName)"
+                             Start="@_model.StartUtc" End="@_model.EndUtc" Aside="@PayAside" PayByText="@PayByText"
+                             Ways="@PayWays" Selected="@_payWay" SelectedChanged="@SelectPayWay" />
+            </div>
+        }
+        else if (_step == Step.Pay)
         {
             <div class="ev-step" role="group" aria-label="@Localizer["Detail.PayStepAria"]" @ref="_stepRef">
                 @if (_payLoading)
@@ -1775,7 +1784,7 @@ else if (payOptions.Length == 1)
         if (Intent == EventDetailIntent.Cancel && CanCancelBooking)
             EnterStep(Step.Cancel);
         else if (Intent == EventDetailIntent.Pay && upcoming && _paymentState is { OwesPayment: true })
-            await OpenPayFromDock();
+            OpenPayWay();
     }
 
     // The dock's own gate for «Відмітити»: the roster is for a class that has begun, not cancelled, whose occurrence is not sealed (#6494).
@@ -2083,6 +2092,12 @@ else if (payOptions.Length == 1)
                 if (JoinLinkRevealed)
                     keys.Add(new DockKey(Localizer["Detail.Join"].Value, "open_in_new", EventCallback.Factory.Create(this, ActivateJoinLinkAsync), DockKeyKind.Primary, Enabled: !_busy));
             }
+            else if (_step == Step.Pay && _payChoosing)
+            {
+                // #7352 — the sum is in the key (board Pay); the way picked in the body decides where it leads.
+                keys.Add(new DockKey($"{Localizer["Detail.Pay"].Value} {PublicPriceDisplay.Format(PayDueKopecks)}", "check",
+                    EventCallback.Factory.Create(this, ConfirmPayWayAsync), DockKeyKind.Primary, Enabled: !_busy));
+            }
             else if (_step == Step.Pay)
             {
                 // #3402 — the LiqPay checkout is a real HTML form POSTing to a third-party host, so ITS OWN
@@ -2364,7 +2379,7 @@ else if (payOptions.Length == 1)
                     // the verb only". The pay STEP in the body still names the sum — it is the last
                     // surface before the provider, and sending someone to pay without saying how much is
                     // a different defect from this one.
-                    keys.Add(new DockKey(Localizer["Detail.Pay"].Value, "check", EventCallback.Factory.Create(this, () => OpenPayFromDock()), DockKeyKind.Primary, Enabled: !_busy));
+                    keys.Add(new DockKey(Localizer["Detail.Pay"].Value, "check", EventCallback.Factory.Create(this, OpenPayWay), DockKeyKind.Primary, Enabled: !_busy));
                 }
 
                 if (cancelBookingKey is not null)
@@ -3466,6 +3481,82 @@ else if (payOptions.Length == 1)
     // pay step are then two halves of one answer («ви записані» + «ось рахунок»), and clearing it would
     // drop the half that says the seat is held. A refusal below still overwrites it, which is right — that
     // notice is the more urgent of the two.
+    private bool _payChoosing;
+    private PayWaySheet.PayWayKey _payWay = PayWaySheet.PayWayKey.Card;
+
+    private long PayDueKopecks => _paymentState?.OrderAmountDueKopecks ?? _paymentState?.PriceKopecks ?? _model?.PriceKopecks ?? 0;
+
+    private string PayAside
+    {
+        get
+        {
+            var start = StudioTime.ToDisplay(_model!.StartUtc);
+            return start.Date == StudioTime.Today
+                ? Localizer["Detail.JoinToday"].Value
+                : start.ToString("ddd, d MMM", System.Globalization.CultureInfo.CurrentCulture);
+        }
+    }
+
+    // The deadline row exists only when the booking carries one (#7323): «до пт», or the time when it falls today.
+    private string? PayByText => _paymentState?.PayByUtc is { } due
+        ? string.Format(System.Globalization.CultureInfo.CurrentCulture, Localizer["Detail.PayWay.By"].Value,
+            StudioTime.ToDisplay(due).Date == StudioTime.Today
+                ? StudioTime.ToDisplay(due).ToString("HH:mm", System.Globalization.CultureInfo.CurrentCulture)
+                : StudioTime.ToDisplay(due).ToString("ddd", System.Globalization.CultureInfo.CurrentCulture))
+        : null;
+
+    // A membership cannot be applied to a booking that already exists, so with none held the row stays in the list muted and says so;
+    // with one held it is not offered here at all (it covers a booking when it is made, §PayTimings).
+    private IReadOnlyList<PayWaySheet.PayWay> PayWays
+    {
+        get
+        {
+            var sum = PublicPriceDisplay.Format(PayDueKopecks);
+            var ways = new List<PayWaySheet.PayWay>
+            {
+                new(PayWaySheet.PayWayKey.Card, Localizer["Detail.PayWay.Card"].Value, sum),
+                new(PayWaySheet.PayWayKey.OnSite, Localizer["Detail.PayWay.OnSite"].Value, sum),
+            };
+            if (!_hasMembership)
+                ways.Add(new(PayWaySheet.PayWayKey.Membership, Localizer["Detail.PayWay.Membership"].Value, sum, Localizer["Detail.PayWay.NoMembership"].Value));
+            return ways;
+        }
+    }
+
+    private void OpenPayWay()
+    {
+        if (_busy || _model is null || _myBookingId is null || _actor is null) return;
+        _notice = null;
+        _checkout = null;
+        _payWay = PayWaySheet.PayWayKey.Card;
+        _payChoosing = true;
+        _step = Step.Pay;
+        RefreshDock();
+        StateHasChanged();
+    }
+
+    private void SelectPayWay(PayWaySheet.PayWayKey way)
+    {
+        _payWay = way;
+        StateHasChanged();
+    }
+
+    // «Карткою» goes on to the hosted checkout. «На місці» keeps the seat and leaves the payment for the studio, so the step simply closes.
+    private async Task ConfirmPayWayAsync()
+    {
+        if (_payWay == PayWaySheet.PayWayKey.Card)
+        {
+            _payChoosing = false;
+            await OpenPayFromDock();
+            return;
+        }
+
+        _payChoosing = false;
+        _step = Step.None;
+        RefreshDock();
+        StateHasChanged();
+    }
+
     private async Task OpenPayFromDock(bool keepNotice = false)
     {
         if (_busy || _model is null || _myBookingId is null || _actor is null) return;
@@ -3476,6 +3567,7 @@ else if (payOptions.Length == 1)
         if (!keepNotice)
             _notice = null;
         _checkout = null;
+        _payChoosing = false;
         _payLoading = true;
         _step = Step.Pay;
         RefreshDock();

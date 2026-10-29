@@ -2716,6 +2716,27 @@ If you didn't create this account, you can ignore this message.</value>
   <data name="Detail.Pay" xml:space="preserve">
     <value>Pay</value>
   </data>
+  <data name="Detail.PayWay.Aria" xml:space="preserve">
+    <value>Payment method</value>
+  </data>
+  <data name="Detail.PayWay.Heading" xml:space="preserve">
+    <value>Pay</value>
+  </data>
+  <data name="Detail.PayWay.Card" xml:space="preserve">
+    <value>By card</value>
+  </data>
+  <data name="Detail.PayWay.OnSite" xml:space="preserve">
+    <value>On site</value>
+  </data>
+  <data name="Detail.PayWay.Membership" xml:space="preserve">
+    <value>Membership</value>
+  </data>
+  <data name="Detail.PayWay.NoMembership" xml:space="preserve">
+    <value>no active membership</value>
+  </data>
+  <data name="Detail.PayWay.By" xml:space="preserve">
+    <value>by {0}</value>
+  </data>
   <data name="Detail.PayStepAria" xml:space="preserve">
     <value>Payment</value>
   </data>
