@@ -41,6 +41,7 @@
 @inject IStringLocalizer<PublicResource> Localizer
 @inject IStringLocalizer<FlowOS.Web.Localization.StudioConditionsResource> PlaceWords
 @inject ShellDockState Dock
+@inject ShellNotices Notices
 @inject NavigationManager Nav
 @inject ActiveFacetRoles FacetRoles
 @inject FlowOS.Web.Scheduling.StudioTime StudioTime
@@ -1306,6 +1307,9 @@
     // booking is known here (_myBookingId), a queue place is remembered from the join; and while a step of the sheet is open (confirming a booking, paying) the step's own body is
     // the old one — the follower view yields to it and comes back when the step is left.
     private bool _joinedQueue;
+    // #8762 layer 9 — the viewer's OWN place in this class's queue (null = they do not wait for it), and «Вийти з черги» taken but not yet sent (D52-R11: the command waits for the toast).
+    private FlowOS.Web.Booking.StudentQueuedEntryDto? _myQueueEntry;
+    private bool _queueExitPending;
     // Boards EventOwnerLeads / EventOwnerBooked: the roster of a class the viewer owns the space of and either leads (`_ownerYouLead`) or is booked on; null for any other viewer, and while
     // the flag is off. In the second combination the viewer's own booking is cancelled from the band under the title, so the dock keeps the host's three keys.
     private FlowOS.Web.Booking.ClassRosterView? _ownerRoster;
@@ -1902,6 +1906,9 @@ else if (payOptions.Length == 1)
             var bookingId = model?.TenantId is not null && _actor is not null
                 ? await Client.GetMyBookingIdAsync(SlotId, _actor.Value, CancellationToken.None)
                 : null;
+            var queueEntry = model?.TenantId is not null && _actor is not null && bookingId is null
+                ? await Client.GetMyQueueEntryAsync(SlotId, _actor.Value, CancellationToken.None)
+                : null;
             // #6978 / DEC-163 — asked only for an ONLINE class, and only of a viewer who holds a booking or runs it;
             // the client is the authority and answers one undifferentiated NotAvailable to anyone else. Read on
             // every load (cancel and reschedule reload), never cached, so a cancelled booking loses the key.
@@ -1972,6 +1979,7 @@ else if (payOptions.Length == 1)
             _ownerRoster = null;
             _model = model;
             _myBookingId = bookingId;
+            _myQueueEntry = _queueExitPending ? null : queueEntry;
             _join = join;
             _paymentState = paymentState;
             _trialEligible = trial.TrialApplies;
@@ -2425,6 +2433,14 @@ else if (payOptions.Length == 1)
             {
                 // no booking key — the participant row says why
             }
+            // #8762 layer 9 (board EventQueue, D15-W5): a person who already waits has no «Стати в чергу» — their key is the way out. Taken, it leaves the sheet with no key
+            // until the toast ends: the command has not gone yet (D52-R11), and offering the join again would put them in a queue they are leaving.
+            else if (_model.IsFull && _queueExitPending)
+            {
+                // no key — the exit is on its toast
+            }
+            else if (_model.IsFull && _myQueueEntry is not null)
+                keys.Add(new DockKey(Localizer["Detail.LeaveQueue"].Value, "close", EventCallback.Factory.Create(this, LeaveQueueAsync), Enabled: !_busy));
             else if (_model.IsFull)
                 keys.Add(new DockKey(Localizer["Detail.JoinWaitlist"].Value, "waitlist", EventCallback.Factory.Create(this, OnWaitlist), DockKeyKind.Primary, Enabled: !_busy));
             else
@@ -4044,6 +4060,49 @@ else if (payOptions.Length == 1)
         BookingPaymentMark.Refunded => Localizer["Feed.PaymentRefunded"],
         _ => string.Empty,
     };
+
+    // D52-R11 (#8762 layer 9): the way out of a queue is taken at once, with no dialog; «Скасувати» on the toast gives the place back because the command never left. It goes when
+    // the toast ends. Commit and cancel run later and elsewhere, so they hold only the client and the ids, never this component.
+    private async Task LeaveQueueAsync()
+    {
+        if (_busy || _actor is not { } actor || _myQueueEntry is not { } entry) return;
+        _queueExitPending = true;
+        _myQueueEntry = null;
+        RefreshDock(); StateHasChanged();
+
+        var client = Client;
+        var changed = OnBookingChanged;
+        Notices.ShowDeferredToast(
+            Localizer["Detail.LeftQueue"].Value,
+            Localizer["Detail.Cancel"].Value,
+            commit: async () =>
+            {
+                await client.LeaveMyQueueAsync(entry.EntryId, actor, CancellationToken.None);
+                try
+                {
+                    await InvokeAsync(async () =>
+                    {
+                        _queueExitPending = false;
+                        await LoadAsync();
+                        await changed.InvokeAsync();
+                    });
+                }
+                catch (ObjectDisposedException)
+                {
+                    // the circuit ended first: the command has gone, and there is no sheet left to refresh
+                }
+            },
+            cancel: async () =>
+            {
+                await InvokeAsync(() =>
+                {
+                    _queueExitPending = false;
+                    _myQueueEntry = entry;
+                    RefreshDock();
+                    StateHasChanged();
+                });
+            });
+    }
 
     private string JoinedQueue()
     {

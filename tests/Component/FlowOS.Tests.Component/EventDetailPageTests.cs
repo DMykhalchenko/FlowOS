@@ -54,10 +54,11 @@ public sealed class EventDetailPageTests : FlowOSTestContext
         bool myBookingIsTrial = false, bool hasCalendarConflict = false, bool trialIsDiscounted = false,
         long? trialDiscountedPriceKopecks = null, BookingPaymentState? paymentState = null,
         bool membershipNotCovering = false, FlowOS.Web.Booking.OnlineJoinResult? onlineJoin = null,
-        FlowOS.Web.Booking.OnlineRoomView? onlineRoom = null)
+        FlowOS.Web.Booking.OnlineRoomView? onlineRoom = null, FlowOS.Web.Booking.StudentQueuedEntryDto? myQueueEntry = null)
     {
         Services.AddScoped<IEventDetailClient>(_ => _fake = new FakeEventDetailClient(model, myBooking, hasMembership, trialEligible, myBookingIsTrial, hasCalendarConflict, trialIsDiscounted)
         {
+            MyQueueEntry = myQueueEntry,
             TrialDiscountedPriceKopecks = trialDiscountedPriceKopecks,
             PaymentState = paymentState,
             HoldsNonCoveringMembership = membershipNotCovering,
@@ -1802,6 +1803,59 @@ public sealed class EventDetailPageTests : FlowOSTestContext
             Assert.Empty(cut.FindAll(".ffd-dot"));
             Assert.Contains(dock.AllKeys(), k => k.Label == "Записатися");
         });
+    }
+
+    // #8762 layer 9 (board EventQueue, D15-W5): a viewer who already waits for a full class is offered the way OUT, not the join they have already made.
+    [Fact]
+    public void AFullClass_TheViewerAlreadyWaitsFor_OffersToLeaveTheQueue_NotToJoinIt()
+    {
+        InUkrainian(() =>
+        {
+            var id = Guid.NewGuid();
+            var tenantId = Guid.NewGuid();
+            UseClient(
+                new EventDetailViewModel(id, "Вечірня Yin", Upcoming, Upcoming.AddHours(1), "My Studio", tenantId, "Марія", null, 1, 1, "BookingOpen", null, null),
+                myQueueEntry: new FlowOS.Web.Booking.StudentQueuedEntryDto(Guid.NewGuid(), tenantId, "My Studio", id, "Вечірня Yin", Upcoming, Upcoming.AddHours(1), 2));
+
+            var cut = Render<CascadingValue<Task<AuthenticationState>>>(ps => ps
+                .Add(p => p.Value, Task.FromResult(new AuthenticationState(StudentUser(Guid.NewGuid()))))
+                .AddChildContent<EventDetailPage>(cps => cps.Add(p => p.SlotId, id)));
+
+            var dock = Services.GetRequiredService<ShellDockState>();
+            cut.WaitForAssertion(() => Assert.NotNull(dock.Current?.Keys));
+            Assert.Contains(dock.AllKeys(), k => k.Label == "Вийти з черги");
+            Assert.DoesNotContain(dock.AllKeys(), k => k.Label == "Стати в чергу");
+        });
+    }
+
+    // D52-R11: taking the exit shows the toast and drops the key at once, and the command has NOT gone while the toast lives; «Скасувати» gives the key back and never sends it.
+    [Fact]
+    public async Task LeavingTheQueue_HoldsItsCommandForTheToast_AndTheToastsCancelNeverSendsIt()
+    {
+        var id = Guid.NewGuid();
+        var tenantId = Guid.NewGuid();
+        var entry = new FlowOS.Web.Booking.StudentQueuedEntryDto(Guid.NewGuid(), tenantId, "My Studio", id, "Вечірня Yin", Upcoming, Upcoming.AddHours(1), 2);
+        UseClient(new EventDetailViewModel(id, "Вечірня Yin", Upcoming, Upcoming.AddHours(1), "My Studio", tenantId, "Марія", null, 1, 1, "BookingOpen", null, null), myQueueEntry: entry);
+
+        var cut = Render<CascadingValue<Task<AuthenticationState>>>(ps => ps
+            .Add(p => p.Value, Task.FromResult(new AuthenticationState(StudentUser(Guid.NewGuid()))))
+            .AddChildContent<EventDetailPage>(cps => cps.Add(p => p.SlotId, id)));
+        var dock = Services.GetRequiredService<ShellDockState>();
+        cut.WaitForAssertion(() => Assert.Contains(dock.AllKeys(), k => k.IconName == "close"));
+
+        await cut.InvokeAsync(() => dock.AllKeys().First(k => k.IconName == "close").OnClick.InvokeAsync());
+
+        var notices = Services.GetRequiredService<ShellNotices>();
+        Assert.NotNull(notices.Toast);
+        Assert.Empty(_fake!.LeftQueues);
+        Assert.DoesNotContain(dock.AllKeys(), k => k.IconName is "close" or "waitlist");
+
+        var toast = notices.Toast!;
+        notices.DismissToast(toast, commit: false);
+        await cut.InvokeAsync(() => toast.Undo!());
+
+        Assert.Empty(_fake.LeftQueues);
+        Assert.Contains(dock.AllKeys(), k => k.IconName == "close");
     }
 
     // The control for the two above: the SAME one-seat numbers on a GROUP class keep the meter and the label.
@@ -3998,6 +4052,11 @@ public sealed class EventDetailPageTests : FlowOSTestContext
         public FlowOS.Web.Scheduling.MyParticipantView? MyParticipant { get; set; }
         public Task<FlowOS.Web.Scheduling.MyParticipantView?> GetMyParticipantAsync(PlatformActorId actor, CancellationToken ct) => Task.FromResult(MyParticipant);
         public bool Registered { get; private set; }
+        // #8762 layer 9 — the viewer's own place in the queue, and the entries the viewer left.
+        public FlowOS.Web.Booking.StudentQueuedEntryDto? MyQueueEntry { get; set; }
+        public List<Guid> LeftQueues { get; } = [];
+        public Task<FlowOS.Web.Booking.StudentQueuedEntryDto?> GetMyQueueEntryAsync(Guid slotId, PlatformActorId actor, CancellationToken ct) => Task.FromResult(MyQueueEntry);
+        public Task<bool> LeaveMyQueueAsync(Guid entryId, PlatformActorId actor, CancellationToken ct) { LeftQueues.Add(entryId); return Task.FromResult(true); }
         // #6978 — what the guarded join-link read answers, and how often it was asked.
         public FlowOS.Web.Booking.OnlineJoinResult OnlineJoin { get; set; } = FlowOS.Web.Booking.OnlineJoinResult.NotAvailable;
         public int OnlineJoinCalls { get; private set; }

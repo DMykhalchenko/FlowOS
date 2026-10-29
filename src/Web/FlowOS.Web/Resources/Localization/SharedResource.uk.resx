@@ -3561,6 +3561,12 @@ Email: {Email}
   <data name="Swipe.CancelBooking" xml:space="preserve">
     <value>Скасувати запис</value>
   </data>
+  <data name="Swipe.LeaveQueue" xml:space="preserve">
+    <value>Вийти з черги</value>
+  </data>
+  <data name="Queue.Left" xml:space="preserve">
+    <value>Ви вийшли з черги</value>
+  </data>
   <data name="MyStudents.Title" xml:space="preserve">
     <value>Мої учні</value>
   </data>

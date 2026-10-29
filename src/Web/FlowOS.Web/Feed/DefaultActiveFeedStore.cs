@@ -728,12 +728,12 @@ internal sealed class DefaultActiveFeedStore : IActiveFeedStore
         var queuedBySlot = commitments
             .Where(c => c.ViewerQueuePlace is > 0)
             .GroupBy(c => c.Id)
-            .ToDictionary(g => g.Key, g => g.First().ViewerQueuePlace!.Value);
+            .ToDictionary(g => g.Key, g => (Place: g.First().ViewerQueuePlace!.Value, EntryId: g.First().ViewerQueueEntryId));
         var trackedSlots = tracked.Select(t => t.Id).ToHashSet();
 
         var merged = tracked.Select(t =>
             bookedBySlot.TryGetValue(t.Id, out var bookingId) ? AsBooked(t, bookingId)
-            : queuedBySlot.TryGetValue(t.Id, out var place) ? AsQueued(t, place)
+            : queuedBySlot.TryGetValue(t.Id, out var queued) ? AsQueued(t, queued.Place, queued.EntryId)
             : t);
         var ownOnly = commitments.Where(c => !trackedSlots.Contains(c.Id));
         return merged.Concat(ownOnly).DistinctBy(i => i.Id).ToList();
@@ -778,7 +778,7 @@ internal sealed class DefaultActiveFeedStore : IActiveFeedStore
         DisciplineElement: tracked.AccentElement);
 
     // #8147 — a tracked (open-slot) item as one the person waits for: the same projection, with their place in the line and no booking.
-    private static FeedEventItemDto AsQueued(IEventFeedItem tracked, int place) => new(
+    private static FeedEventItemDto AsQueued(IEventFeedItem tracked, int place, Guid? entryId) => new(
         SlotId: tracked.Id,
         Title: tracked.Title,
         StartUtc: tracked.StartUtc,
@@ -790,7 +790,8 @@ internal sealed class DefaultActiveFeedStore : IActiveFeedStore
         InstructorPhotoUrl: tracked.InstructorPhotoUrl,
         Location: tracked.Location,
         DisciplineElement: tracked.AccentElement,
-        QueuePlace: place);
+        QueuePlace: place,
+        QueueEntryId: entryId);
 
     // «Обране» (#2412) — one lens over everything the student follows: the followed teachers' AND followed
     // studios' upcoming public slots, merged and deduped by slot (a slot reachable via both a followed

@@ -2596,6 +2596,12 @@ If you didn't create this account, you can ignore this message.</value>
   <data name="Detail.JoinWaitlist" xml:space="preserve">
     <value>Join the waitlist</value>
   </data>
+  <data name="Detail.LeaveQueue" xml:space="preserve">
+    <value>Leave the queue</value>
+  </data>
+  <data name="Detail.LeftQueue" xml:space="preserve">
+    <value>You left the queue</value>
+  </data>
   <data name="Detail.Reschedule" xml:space="preserve">
     <value>Reschedule</value>
   </data>

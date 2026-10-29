@@ -42,6 +42,7 @@
 @inject IPaymentProviderConnectionsClient PaymentConnections
 @inject INotificationsAdminClient NotificationsClient
 @inject IWaitlistClient WaitlistClient
+@inject FlowOS.Web.Booking.IStudentWaitlistClient StudentWaitlist
 @inject FlowOS.Web.Notifications.ActionItems.IActionItemsClient ActionItemsClient
 @inject FlowOS.Web.Notifications.ActionItems.IClassMoneyClient ClassMoneyClient
 @inject ITrustLedgerClient TrustLedger
@@ -2289,11 +2290,49 @@
         return keys;
     }
 
+    // The row goes now and the command goes when the toast ends (D52-R11). Commit and cancel run later and elsewhere, so they hold the client and the ids, not the row.
+    private Task LeaveQueueFromRow(Guid slotId, Guid entryId, PlatformActorId actor)
+    {
+        _leavingQueue.Add(slotId);
+        StateHasChanged();
+
+        var waitlist = StudentWaitlist;
+        Notices.ShowDeferredToast(
+            Shared["Queue.Left"].Value,
+            Shared["Common.Cancel"].Value,
+            commit: async () =>
+            {
+                await waitlist.LeaveAsync(actor, entryId, CancellationToken.None);
+                try
+                {
+                    await InvokeAsync(async () =>
+                    {
+                        _leavingQueue.Remove(slotId);
+                        await LoadActiveAsync();
+                    });
+                }
+                catch (ObjectDisposedException)
+                {
+                    // the circuit ended first: the command has gone, and there is no screen left to refresh
+                }
+            },
+            cancel: () => InvokeAsync(() =>
+            {
+                _leavingQueue.Remove(slotId);
+                StateHasChanged();
+            }));
+        return Task.CompletedTask;
+    }
+
     // D15-W5 (boards SwipeStudent, #8762): the viewer's own upcoming booking swipes to «Оплатити · Скасувати запис» when it is unpaid, to «Скасувати запис» when it is paid. Both keys open
     // the class sheet INTO the step its own dock key opens (EventDetailIntent), so the money and the cancellation are confirmed there (W1, W2). A row that already carries its
     // unpaid pill gets no «Оплатити» (W6). «Вийти з черги» is not built: the sheet has no way out of a queue to open into.
     private IReadOnlyList<FlowSwipeKey> StudentSwipeKeys(IEventFeedItem item)
     {
+        // D15-W5 (board SwipeMap, #8762 layer 9): the class the person WAITS for swipes to «Вийти з черги» — taken at once, with no dialog, and given back by the toast (D52-R11).
+        if (item is FeedEventItemDto { BookingId: null, QueueEntryId: { } entryId } waiting && _actorId is { } waitingActor && waiting.StartUtc > Clock.GetUtcNow())
+            return [new FlowSwipeKey(Shared["Swipe.LeaveQueue"], FlowSwipeTone.Destructive, EventCallback.Factory.Create(this, () => LeaveQueueFromRow(waiting.SlotId, entryId, waitingActor)))];
+
         if (item is not FeedEventItemDto { BookingId: not null, Cancelled: false } booked || booked.StartUtc <= Clock.GetUtcNow())
             return [];
 
@@ -2456,14 +2495,21 @@
     // predicate, FeedFilter) and, on a timeline cell, the period scope (#6172) — a second, independent
     // predicate over the same set; order between the two doesn't matter
     // (docs/ui/pages/me/feed/spec.md → *The «зараз» marker*).
+    // #8762 layer 9 (D52-R11): a queue the person has left is gone from the list at once, while its command still waits for the toast; «Скасувати» brings the row back untouched.
+    private readonly HashSet<Guid> _leavingQueue = [];
+
+    private IReadOnlyList<IEventFeedItem> ItemsNow =>
+        _leavingQueue.Count == 0 ? _items : [.. _items.Where(i => !(i.ViewerQueuePlace is > 0 && _leavingQueue.Contains(i.Id)))];
+
     private IReadOnlyList<IEventFeedItem> Visible
     {
         get
         {
+            var items = ItemsNow;
             if (string.IsNullOrWhiteSpace(_query) && !PeriodNarrowed && !DisciplineNarrowed && SegmentOfActiveView is null && !ClientsNarrowed)
-                return _items;
+                return items;
 
-            IEnumerable<IEventFeedItem> rows = _items;
+            IEnumerable<IEventFeedItem> rows = items;
 
             if (SegmentOfActiveView is { } segment)
                 rows = rows.Where(i => i is ClientFeedItem c && c.Segment == segment);

@@ -54,5 +54,7 @@ public sealed class StudentQueuedFeedSourceTests
     private sealed class FakeWaitlist(IReadOnlyList<StudentQueuedEntryDto> entries) : IStudentWaitlistClient
     {
         public Task<IReadOnlyList<StudentQueuedEntryDto>> GetQueuedAsync(PlatformActorId actorId, CancellationToken cancellationToken) => Task.FromResult(entries);
+
+        public Task<bool> LeaveAsync(PlatformActorId actorId, Guid entryId, CancellationToken cancellationToken) => Task.FromResult(entries.Any(e => e.EntryId == entryId));
     }
 }
