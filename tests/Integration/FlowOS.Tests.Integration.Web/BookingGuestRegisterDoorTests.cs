@@ -194,7 +194,7 @@ public sealed class BookingGuestRegisterDoorTests : IClassFixture<BookingPhoneOt
     // one. It must BIND (the regression on #8042 was a model-binding 400 on the [FromForm] PaymentWay member)
     // and reach the slot lookup exactly as the empty-way SignIn shape above does — proving both shapes bind.
     // No slot in this harness → the bare booking page, so the code is not spent and the booking half (where
-    // the way MAPS to a booking) is not reached; that per-way mapping is #8044's Postgres harness.
+    // the way MAPS to a booking) is not reached; that per-way mapping is BookingGuestRegisterDoorPaymentWayTests (#8044, Postgres).
     [Fact]
     public async Task ANewNumber_WithAName_AndAChosenWay_BindsAndReachesTheSlotLookup()
     {

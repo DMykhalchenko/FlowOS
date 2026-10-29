@@ -1,0 +1,441 @@
+// SPDX-License-Identifier: Apache-2.0
+using System.Net;
+using System.Net.Http.Json;
+using System.Text.RegularExpressions;
+using FlowOS.BuildingBlocks.Domain.Platform;
+using FlowOS.BuildingBlocks.Domain.Tenancy;
+using FlowOS.Modules.Booking.Domain.ValueObjects;
+using FlowOS.Modules.Booking.Infrastructure.Persistence;
+using FlowOS.Modules.CRM.Application.Commands;
+using FlowOS.Modules.Memberships.Domain.Aggregates;
+using FlowOS.Modules.Memberships.Domain.ValueObjects;
+using FlowOS.Modules.Memberships.Infrastructure.Persistence;
+using FlowOS.Modules.Payments.Application.Queries;
+using FlowOS.Modules.Payments.Domain.Aggregates;
+using FlowOS.Modules.Payments.Domain.ValueObjects;
+using FlowOS.Modules.Payments.Infrastructure.Persistence;
+using FlowOS.Modules.Platform.Application.Identity;
+using FlowOS.Modules.Platform.Domain.Identity;
+using FlowOS.Modules.Relationships.Infrastructure.Persistence;
+using FlowOS.Modules.Scheduling.Application.Queries;
+using FlowOS.Modules.Scheduling.Domain.Entities;
+using FlowOS.Modules.Scheduling.Domain.ValueObjects;
+using FlowOS.Modules.Scheduling.Infrastructure.Persistence;
+using FlowOS.Modules.Telegram.Application.Ports;
+using FlowOS.Tests.TestKit;
+using FlowOS.Web.Booking;
+using FlowOS.Web.Scheduling;
+using FlowOS.Web.Telegram;
+using Microsoft.AspNetCore.Identity;
+using Microsoft.AspNetCore.Mvc.Testing;
+using Microsoft.EntityFrameworkCore;
+using Microsoft.Extensions.DependencyInjection;
+using Microsoft.Extensions.DependencyInjection.Extensions;
+using Xunit;
+using BookingAggregate = FlowOS.Modules.Booking.Domain.Entities.Booking;
+using ClientOrigin = FlowOS.Modules.CRM.Domain.ValueObjects.ClientOrigin;
+
+namespace FlowOS.Tests.Integration.Web;
+
+/// <summary>
+/// #8044 (follow-up to #7408) — the register door's payment-WAY → <c>CreateBookingCommand</c> mapping, exercised end to end against Postgres.
+/// <see cref="BookingGuestRegisterDoorTests"/> substitutes a slot lookup that finds no full detail, so every test there returns before the door's
+/// booking half — where the way-switch lives. Here the lookup returns a real <see cref="PublicSlotDetail"/>, and the studio's trial policy, the
+/// guest's confirmed history and their memberships are real rows, so each branch of the switch is reachable and its result is read off the stored
+/// <c>Booking</c> (or off the redirect, for the two ways that end without one).
+/// </summary>
+/// <remarks>
+/// Time: the host's <see cref="TimeProvider"/> is replaced by a clock fixed at <see cref="Anchor"/>, and every instant a test seeds is an offset from
+/// it — the class start, the membership window, the prior class and the time its booking was made. So "tomorrow", "today" (the membership day) and
+/// "the class has not started" mean the same thing on every run, and no test reads the wall clock.
+/// </remarks>
+[Trait("Category", "RequiresContainer")]
+[Collection(ScenarioCollection.Name)]
+public sealed class BookingGuestRegisterDoorPaymentWayTests : IAsyncLifetime, IDisposable
+{
+    // One anchor for the class; midday UTC so the studio's calendar day (Europe/Kyiv, UTC+2/+3) is the same date as the UTC one.
+    private static readonly DateTimeOffset Anchor = new(2030, 3, 4, 10, 0, 0, TimeSpan.Zero);
+
+    private const string Slug = "way-studio";
+    private const string Discipline = "yoga";
+    private const long PriceKopecks = 25_000;
+
+    private static int _phoneSeed = 1000;
+
+    private readonly ScenarioWorld _world;
+    private readonly CapturingSmsSender _sms = new();
+    private readonly TenantId _tenant = TenantId.New();
+    private readonly FixedSlotScheduleClient _schedule = new();
+    private readonly GuestDoorWayWebFactory _app;
+
+    private Guid _slotId;
+
+    public BookingGuestRegisterDoorPaymentWayTests(ScenarioWorld world)
+    {
+        _world = world;
+        _app = new GuestDoorWayWebFactory(world.ConnectionString, _schedule, new FixedClock(Anchor), _sms);
+    }
+
+    // A new guest's account is given a student profile (Relationships), and the linked-client lookup reads it for an existing one — a schema the shared
+    // scenario world does not migrate. Done once per world: the migration is idempotent and the database is shared by every class in the collection.
+    //
+    // The class under test is a real group class in the studio's Scheduling schema, not only a PublicSlotDetail: the door asks the format of the slot it
+    // books (SlotFormatLookup reads a missing slot as an individual session — fail-closed — which a group-only membership does not cover), so a class
+    // that exists only in the double would be refused every membership for a reason that is the harness's, not the door's.
+    public async Task InitializeAsync()
+    {
+        await RelationshipsSchema.EnsureAsync(_world.ConnectionString);
+
+        var start = Anchor.AddDays(2);
+        await using var schedulingDb = new SchedulingDbContext(_world.OptionsFor<SchedulingDbContext>());
+        var slot = ScheduleSlot.CreateHistoricalFixture(
+            _tenant, "Hatha", new TimeRange(start, start.AddHours(1)), capacity: 10, Discipline, hallId: null, priceKopecks: PriceKopecks);
+        var slots = new ScheduleSlotRepository(schedulingDb);
+        await slots.AddAsync(slot, CancellationToken.None);
+        await slots.SaveChangesAsync(CancellationToken.None);
+
+        _slotId = slot.Id.Value;
+        _schedule.Detail = new PublicSlotDetail(
+            _slotId, "Hatha", start, start.AddHours(1), 10, 10, "Way Studio", _tenant, SlotOwner.Studio(_tenant), PriceKopecks, Discipline);
+    }
+
+    public Task DisposeAsync() => Task.CompletedTask;
+
+    public void Dispose() => _app.Dispose();
+
+    // «Перше заняття · безкоштовно», the guest has never been to this discipline: the right holds, so the class is booked AS a trial — and a usable
+    // membership does not override that explicit pick (owner, 2026-10-18), so none is drawn.
+    [Fact]
+    public async Task FirstFree_WhenTheTrialRightHolds_BooksATrial()
+    {
+        await SeedTrialPolicyAsync();
+        var key = NewPhone();
+        using var client = NewClient();
+        var code = await SendCodeAsync(client, key);
+
+        var response = await PostRegisterAsync(client, key, fullName: "Ada", code, PaymentChoice.FirstFree);
+
+        var booking = Assert.Single(await BookingsAsync());
+        Assert.Equal($"/s/{Slug}/book/{_slotId}?booked={booking.Id.Value}", response.Headers.Location!.OriginalString);
+        Assert.Equal(FlowOS.Modules.Booking.Domain.Entities.BookingStatus.Confirmed, booking.Status);
+        Assert.True(booking.IsTrial);
+        Assert.False(booking.IsDiscountedTrial);
+        Assert.Null(booking.MembershipId);
+    }
+
+    [Fact]
+    public async Task FirstFree_WithAUsableMembership_StillBooksATrial_AndDrawsNoMembership()
+    {
+        await SeedTrialPolicyAsync();
+        var key = NewPhone();
+        var clientId = await GivenAnAccountWithALinkedClientAsync(key);
+        await SeedMembershipAsync(clientId);
+        using var client = NewClient();
+        var code = await SendCodeAsync(client, key);
+
+        await PostRegisterAsync(client, key, fullName: null, code, PaymentChoice.FirstFree);
+
+        var booking = Assert.Single(await BookingsAsync());
+        Assert.True(booking.IsTrial);
+        Assert.Null(booking.MembershipId);
+    }
+
+    // The right is gone (a confirmed class in this discipline already): nothing is booked and the guest — already signed in by now — lands on the page
+    // that shows the full price, flagged ?priceChanged=1 (DEC-240 item 3), instead of being charged it silently.
+    [Fact]
+    public async Task FirstFree_WhenTheTrialRightIsGone_BooksNothing_AndRedirectsWithPriceChanged()
+    {
+        await SeedTrialPolicyAsync();
+        var key = NewPhone();
+        var clientId = await GivenAnAccountWithALinkedClientAsync(key);
+        await SeedConfirmedClassInTheDisciplineAsync(clientId);
+        using var client = NewClient();
+        var code = await SendCodeAsync(client, key);
+
+        var response = await PostRegisterAsync(client, key, fullName: null, code, PaymentChoice.FirstFree);
+
+        Assert.Equal(HttpStatusCode.Redirect, response.StatusCode);
+        Assert.Equal($"/s/{Slug}/book/{_slotId}?priceChanged=1", response.Headers.Location!.OriginalString);
+        Assert.Empty(await BookingsAsync());
+        Assert.True(SignsTheVisitorIn(response));
+    }
+
+    // «Разово» for a guest with no membership: pay per class — NOT a trial, although this studio offers one to this very guest. (The signed-in
+    // auto-resolve would have made it a trial; the pick is what decides.)
+    [Fact]
+    public async Task Single_WithNoMembership_BooksPayPerClass_NotATrial()
+    {
+        await SeedTrialPolicyAsync();
+        var key = NewPhone();
+        using var client = NewClient();
+        var code = await SendCodeAsync(client, key);
+
+        var response = await PostRegisterAsync(client, key, fullName: "Ada", code, PaymentChoice.Single);
+
+        var booking = Assert.Single(await BookingsAsync());
+        Assert.Equal($"/s/{Slug}/book/{_slotId}?booked={booking.Id.Value}", response.Headers.Location!.OriginalString);
+        Assert.False(booking.IsTrial);
+        Assert.Null(booking.MembershipId);
+    }
+
+    // The same pick for a member: the membership they already hold covers the class, so they are never charged for what they already paid for.
+    [Fact]
+    public async Task Single_WithAUsableMembership_IsCoveredByIt()
+    {
+        await SeedTrialPolicyAsync();
+        var key = NewPhone();
+        var clientId = await GivenAnAccountWithALinkedClientAsync(key);
+        var membershipId = await SeedMembershipAsync(clientId);
+        using var client = NewClient();
+        var code = await SendCodeAsync(client, key);
+
+        await PostRegisterAsync(client, key, fullName: null, code, PaymentChoice.Single);
+
+        var booking = Assert.Single(await BookingsAsync());
+        Assert.False(booking.IsTrial);
+        Assert.Equal(membershipId, booking.MembershipId);
+    }
+
+    // «Абонемент» with a membership that is usable today: booked, and it is THAT membership the booking remembers (not a trial, though one is offered).
+    [Fact]
+    public async Task Membership_WhenOneExists_BooksWithThatMembership()
+    {
+        await SeedTrialPolicyAsync();
+        var key = NewPhone();
+        var clientId = await GivenAnAccountWithALinkedClientAsync(key);
+        var membershipId = await SeedMembershipAsync(clientId);
+        using var client = NewClient();
+        var code = await SendCodeAsync(client, key);
+
+        var response = await PostRegisterAsync(client, key, fullName: null, code, PaymentChoice.Membership);
+
+        var booking = Assert.Single(await BookingsAsync());
+        Assert.Equal($"/s/{Slug}/book/{_slotId}?booked={booking.Id.Value}", response.Headers.Location!.OriginalString);
+        Assert.Equal(membershipId, booking.MembershipId);
+        Assert.False(booking.IsTrial);
+    }
+
+    // «Абонемент» for a guest with none: no class is booked; the visitor — already signed in — is handed to the studio's plans (/s/{Slug}).
+    [Fact]
+    public async Task Membership_WhenNoneExists_BooksNothing_AndRedirectsToTheStudiosPlans()
+    {
+        await SeedTrialPolicyAsync();
+        var key = NewPhone();
+        using var client = NewClient();
+        var code = await SendCodeAsync(client, key);
+
+        var response = await PostRegisterAsync(client, key, fullName: "Ada", code, PaymentChoice.Membership);
+
+        Assert.Equal(HttpStatusCode.Redirect, response.StatusCode);
+        Assert.Equal($"/s/{Slug}", response.Headers.Location!.OriginalString);
+        Assert.Empty(await BookingsAsync());
+        Assert.True(SignsTheVisitorIn(response));
+    }
+
+    // ── the world ────────────────────────────────────────────────────────────────────────────────────
+
+    // The studio offers a free first class to newcomers in each discipline.
+    private async Task SeedTrialPolicyAsync()
+    {
+        await using var db = new PaymentsDbContext(_world.OptionsFor<PaymentsDbContext>());
+        var policies = new TenantTrialPolicyRepository(db);
+        await policies.AddAsync(TenantTrialPolicy.Create(_tenant, enabled: true, TrialPricingMode.Free, discountedPriceKopecks: null, Anchor), CancellationToken.None);
+        await policies.SaveChangesAsync(CancellationToken.None);
+    }
+
+    // A phone-keyed account (the door reads it as a SignIn) and the studio's CRM client for it, resolved exactly as the door resolves it — so the
+    // client the test seeds a membership or a history for is the client the door then books.
+    private async Task<Guid> GivenAnAccountWithALinkedClientAsync(AccountPhoneKey key)
+    {
+        await using var scope = _app.Services.CreateAsyncScope();
+        var users = scope.ServiceProvider.GetRequiredService<UserManager<FlowOSUser>>();
+        var user = FlowOSUser.CreatePlatformUser(key);
+        var created = await users.CreateAsync(user);
+        Assert.True(created.Succeeded, string.Join("|", created.Errors.Select(e => e.Description)));
+
+        var command = await scope.ServiceProvider.GetRequiredService<ILinkedClientCommandLookup>()
+            .ForAsync(_tenant, PlatformActorId.From(user.Id), ClientOrigin.Booking, CancellationToken.None);
+        var clientId = await scope.ServiceProvider.GetRequiredService<ResolveOrCreateLinkedClientHandler>()
+            .HandleAsync(command, CancellationToken.None);
+        return clientId.Value;
+    }
+
+    // Valid on the anchor's day (it began ten days before, ends twenty after), with visits left.
+    private async Task<Guid> SeedMembershipAsync(Guid clientId)
+    {
+        await using var db = new MembershipsDbContext(_world.OptionsFor<MembershipsDbContext>());
+        var membership = Membership.Create(
+            _tenant, new MembershipClientId(clientId), "Абонемент 8", visits: 8,
+            validFrom: Anchor.AddDays(-10), validUntil: Anchor.AddDays(20), purchasedAt: Anchor.AddDays(-10));
+        var memberships = new MembershipRepository(db);
+        await memberships.AddAsync(membership, CancellationToken.None);
+        await memberships.SaveChangesAsync(CancellationToken.None);
+        return membership.Id.Value;
+    }
+
+    // A class in the same discipline a week before the anchor, booked and confirmed a week before that — so this guest is no newcomer to it. The
+    // slot is a historical fixture (the one door that takes a past start) and the booking is made at its own `now`, so neither reads the clock.
+    private async Task SeedConfirmedClassInTheDisciplineAsync(Guid clientId)
+    {
+        var priorStart = Anchor.AddDays(-7);
+        var bookedAt = Anchor.AddDays(-14);
+
+        await using var schedulingDb = new SchedulingDbContext(_world.OptionsFor<SchedulingDbContext>());
+        var slot = ScheduleSlot.CreateHistoricalFixture(
+            _tenant, "Hatha (prior)", new TimeRange(priorStart, priorStart.AddHours(1)), capacity: 10, Discipline, hallId: null);
+        var slots = new ScheduleSlotRepository(schedulingDb);
+        await slots.AddAsync(slot, CancellationToken.None);
+        await slots.SaveChangesAsync(CancellationToken.None);
+
+        await using var bookingDb = new BookingDbContext(_world.OptionsFor<BookingDbContext>());
+        var booking = BookingAggregate.Create(
+            _tenant, new ClientId(clientId), new SlotId(slot.Id.Value), tenantSuspended: false, bookerIsSlotInstructor: false,
+            slotStatusIsBookingOpen: true, priorStart, bookedAt);
+        booking.Confirm(remainingCapacity: 9, duplicateActiveBooking: false, bookedAt);
+        var bookings = new BookingRepository(bookingDb);
+        await bookings.AddAsync(booking, CancellationToken.None);
+        await bookings.SaveChangesAsync(CancellationToken.None);
+    }
+
+    // What the door stored for the class under test (the seeded prior class is another slot, so it never counts here).
+    private async Task<List<BookingAggregate>> BookingsAsync()
+    {
+        await using var db = new BookingDbContext(_world.OptionsFor<BookingDbContext>());
+        var slotId = new SlotId(_slotId);
+        return await db.Bookings.AsNoTracking().Where(b => b.TenantIdOrNull == _tenant && b.SlotId == slotId).ToListAsync();
+    }
+
+    private static bool SignsTheVisitorIn(HttpResponseMessage response) =>
+        response.Headers.TryGetValues("Set-Cookie", out var cookies)
+        && cookies.Any(c => c.Contains(".AspNetCore.Identity.Application", StringComparison.Ordinal));
+
+    private static AccountPhoneKey NewPhone() => AccountPhoneKey.Create($"+38067124{Interlocked.Increment(ref _phoneSeed):D4}");
+
+    // Every field is posted, empty rather than omitted, exactly as the page posts them: the form binder 400s a form that omits one.
+    private Task<HttpResponseMessage> PostRegisterAsync(
+        HttpClient client, AccountPhoneKey key, string? fullName, string code, PaymentChoice paymentWay) =>
+        client.PostAsync("/public/book/register", new FormUrlEncodedContent(new Dictionary<string, string>
+        {
+            ["Slug"] = Slug,
+            ["SlotId"] = _slotId.ToString(),
+            ["PhoneNumber"] = key.Value,
+            ["FullName"] = fullName ?? string.Empty,
+            ["Email"] = string.Empty,
+            ["Code"] = code,
+            ["PaymentWay"] = paymentWay.ToString(),
+        }));
+
+    private async Task<string> SendCodeAsync(HttpClient client, AccountPhoneKey key)
+    {
+        var send = await client.PostAsJsonAsync("/public/book/phone-otp/send", new { PhoneNumber = key.Value });
+        Assert.Equal(HttpStatusCode.OK, send.StatusCode);
+
+        var message = Assert.Single(_sms.Sent, m => m.To == key.Value);
+        var match = Regex.Match(message.Text, @"\d{4,8}");
+        Assert.True(match.Success, $"No code found in the message body: {message.Text}");
+        return match.Value;
+    }
+
+    // The door is IP-partitioned; a fresh address per client keeps the suite from 429-ing itself.
+    private HttpClient NewClient()
+    {
+        var client = _app.CreateClient(new WebApplicationFactoryClientOptions { AllowAutoRedirect = false });
+        client.DefaultRequestHeaders.Add("CF-Connecting-IP", $"198.51.102.{Interlocked.Increment(ref _callerSeed) % 250 + 1}");
+        return client;
+    }
+
+    private static int _callerSeed;
+}
+
+internal static class RelationshipsSchema
+{
+    private static readonly SemaphoreSlim Gate = new(1, 1);
+    private static readonly HashSet<string> Migrated = [];
+
+    // The history table is pinned to `public`, as RelationshipsInfrastructureExtensions pins it in the host.
+    public static async Task EnsureAsync(string connectionString)
+    {
+        await Gate.WaitAsync();
+        try
+        {
+            if (!Migrated.Add(connectionString))
+                return;
+
+            await using var db = new RelationshipsDbContext(
+                new DbContextOptionsBuilder<RelationshipsDbContext>()
+                    .UseNpgsql(connectionString, npgsql => npgsql.MigrationsHistoryTable("__EFMigrationsHistory", "public"))
+                    .Options);
+            await db.Database.MigrateAsync();
+        }
+        finally
+        {
+            Gate.Release();
+        }
+    }
+}
+
+// A slot lookup that FINDS the class: a real PublicSlotDetail, so the door gets past the slot lookup into its booking half. Everything else the
+// door's host might ask of the schedule client is out of scope here and throws, so a test that starts relying on it fails loudly.
+internal sealed class FixedSlotScheduleClient : IPublicScheduleClient
+{
+    public PublicSlotDetail? Detail { get; set; }
+
+    public Task<PublicSlotLookup> GetSlotDetailAsync(string tenantSlug, Guid slotId, CancellationToken cancellationToken) =>
+        Task.FromResult(new PublicSlotLookup(Detail is { } detail && detail.Id == slotId ? detail : null, AlreadyStarted: false));
+
+    public Task<(string? StudioName, IReadOnlyList<PublicClassSlot> Slots, TrialClassPolicyResult Trial)> GetPublicCalendarAsync(
+        string tenantSlug, DateTimeOffset from, DateTimeOffset to, CancellationToken cancellationToken)
+        => throw new NotSupportedException();
+
+    public Task<(string? StudioName, IReadOnlyList<AvailableSlotDto> Slots)> GetPublicClassesAsync(
+        string tenantSlug, CancellationToken cancellationToken)
+        => throw new NotSupportedException();
+
+    public Task<StudioNapProfile?> GetStudioNapProfileAsync(string tenantSlug, CancellationToken cancellationToken)
+        => throw new NotSupportedException();
+
+    public Task<string?> GetStudioFeedSubscribeUrlAsync(string tenantSlug, string webhookBaseUrl, CancellationToken cancellationToken)
+        => throw new NotSupportedException();
+
+    public Task<IReadOnlyList<PublicPractitionerSessionDto>> GetUpcomingClassesByInstructorAsync(
+        Guid instructorActorId, CancellationToken cancellationToken)
+        => throw new NotSupportedException();
+
+    public Task<CatalogSchedule> GetCatalogScheduleAsync(CatalogScheduleRequest request, CancellationToken cancellationToken)
+        => throw new NotSupportedException();
+}
+
+// Wall-clock reads answer with one instant; timers and timestamps stay the system's.
+internal sealed class FixedClock(DateTimeOffset now) : TimeProvider
+{
+    public override DateTimeOffset GetUtcNow() => now;
+}
+
+// The real Postgres host with every module's context at the scenario database, the slot lookup and the clock substituted, and the three outbound
+// channels the code door touches captured (the Telegram binding table is not part of the scenario schema, so its repository is the in-memory fake).
+internal sealed class GuestDoorWayWebFactory(
+    string connectionString, IPublicScheduleClient schedule, TimeProvider clock, CapturingSmsSender sms) : FlowOSWebFactory(connectionString)
+{
+    protected override void ConfigureContexts(IServiceCollection services)
+    {
+        RepointEveryRegisteredContext(services);
+
+        services.RemoveAll<IPublicScheduleClient>();
+        services.AddSingleton(schedule);
+
+        services.RemoveAll<TimeProvider>();
+        services.AddSingleton(clock);
+
+        services.RemoveAll<ISmsSender>();
+        services.AddSingleton<ISmsSender>(sms);
+
+        services.RemoveAll<FlowOS.Modules.Notifications.Application.IEmailSender>();
+        services.AddSingleton<FlowOS.Modules.Notifications.Application.IEmailSender>(new CapturingEmailSender());
+
+        services.RemoveAll<IPlatformTelegramBotSender>();
+        services.AddSingleton<IPlatformTelegramBotSender>(new CapturingTelegramBotSender { IsConfigured = false });
+
+        services.RemoveAll<IPlatformTelegramBindingRepository>();
+        services.AddSingleton<IPlatformTelegramBindingRepository>(new FakePlatformTelegramBindingRepository());
+    }
+}
