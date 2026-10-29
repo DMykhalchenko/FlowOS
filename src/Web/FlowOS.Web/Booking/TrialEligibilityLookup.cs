@@ -35,11 +35,11 @@ public sealed class TrialEligibilityLookup
     }
 
     public async Task<TrialEligibility> ResolveAsync(
-        TenantId tenantId, Guid clientId, string? slotDiscipline, bool slotPriced, CancellationToken cancellationToken)
+        TenantId tenantId, Guid clientId, string? slotDiscipline, long? slotPriceKopecks, CancellationToken cancellationToken)
     {
         // A trial only means anything on a PRICED class in a KNOWN discipline: a free class is already free,
         // and per-discipline newcomer eligibility is undefined without a discipline.
-        if (!slotPriced || string.IsNullOrEmpty(slotDiscipline))
+        if (slotPriceKopecks is not > 0 || string.IsNullOrEmpty(slotDiscipline))
             return TrialEligibility.None;
 
         var policy = await _policy
@@ -76,11 +76,14 @@ public sealed class TrialEligibilityLookup
         // Booking.Create refuses outright (trial.discounted_flag_without_trial) — the booking failed with no
         // explanation. A returning student is not a trial claim of any mode, discounted or otherwise.
         var trialApplies = !hasPrior;
+        // #9042 — a discount never costs more than the full price: the studio's fixed first-class price is
+        // capped by THIS class's price, so a class cheaper than that figure is not "discounted" upward.
+        var discountedPrice = policy.DiscountedPriceKopecks is { } fixedPrice ? Math.Min(fixedPrice, slotPriceKopecks.Value) : (long?)null;
         return new TrialEligibility(
             TrialApplies: trialApplies,
             HasPriorInDiscipline: hasPrior,
             IsDiscounted: trialApplies && policy.Mode == TrialPricingMode.Discounted,
-            DiscountedPriceKopecks: trialApplies && policy.Mode == TrialPricingMode.Discounted ? policy.DiscountedPriceKopecks : null);
+            DiscountedPriceKopecks: trialApplies && policy.Mode == TrialPricingMode.Discounted ? discountedPrice : null);
     }
 }
 

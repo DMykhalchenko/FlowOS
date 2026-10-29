@@ -1572,7 +1572,7 @@ else
 
         var client = await Clients.FindByLinkedActorAsync(Slot.TenantId, new PlatformActorId(actorGuid), CancellationToken.None);
         return await TrialEligibility.ResolveAsync(
-            Slot.TenantId, client?.Id.Value ?? Guid.Empty, Slot.Discipline, slotPriced: true, CancellationToken.None);
+            Slot.TenantId, client?.Id.Value ?? Guid.Empty, Slot.Discipline, Slot.PriceKopecks, CancellationToken.None);
     }
 
     private async Task ConfirmAsync()
@@ -1662,7 +1662,7 @@ else
             // that discipline books and pays normally. Resolved before the command so the marker rides the
             // booking and the charge is skipped in the same breath.
             var trial = await TrialEligibility.ResolveAsync(
-                Slot.TenantId, crmClientId.Value, Slot.Discipline, IsPriced, CancellationToken.None);
+                Slot.TenantId, crmClientId.Value, Slot.Discipline, Slot.PriceKopecks, CancellationToken.None);
 
             var booking = await BookingHandler.HandleAsync(new CreateBookingCommand(
                 Slot.TenantId, new ClientId(crmClientId.Value), new SlotId(SlotId),
@@ -1951,7 +1951,7 @@ else
                 CancellationToken.None);
             var membershipId = await UsableMembership.FindForAsync(Slot.TenantId, crmClientId.Value, SlotId, CancellationToken.None);
             var trial = await TrialEligibility.ResolveAsync(
-                Slot.TenantId, crmClientId.Value, Slot.Discipline, IsPriced, CancellationToken.None);
+                Slot.TenantId, crmClientId.Value, Slot.Discipline, Slot.PriceKopecks, CancellationToken.None);
 
             await BookingHandler.HandleAsync(new CreateBookingCommand(
                 Slot.TenantId, new ClientId(crmClientId.Value), new SlotId(SlotId),
