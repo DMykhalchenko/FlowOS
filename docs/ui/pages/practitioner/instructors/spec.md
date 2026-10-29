@@ -6,6 +6,8 @@ Board: `canvas/Leaders.html`, `canvas/LeaderSheet.html`, `canvas/LeaderRemove.ht
 
 Trace ID: TRC-UI-PRACTITIONER-INSTRUCTORS-001
 
+**Layout (#9075, owner 2026-10-29).** This page and `/practitioner/instructors/new` declare `@layout MainLayout`, outside the folder's `PractitionerGateLayout` — the discipline gate belongs to the teaching pages only. Hosting a place is not teaching (`docs/ui/pages/onboarding/host/spec.md`), so a space host with no discipline chosen opens the roster instead of being sent to `/settings?active=teach-disciplines`. `/practitioner/venues` and `/practitioner/venues/new` follow the same rule. Guard: `SpacePagesSkipDisciplineGateTests`.
+
 ## Purpose
 
 **The teachers a studio owns** — a «студійний інструктор» is a teacher *without* a platform account, just a
