@@ -461,6 +461,8 @@ builder.Services.AddHeartbeatWorker<FlowOS.Web.Relationships.CollaborationRecomm
     "relationships-collaboration-recommendation-expiry", FlowOS.Web.Relationships.CollaborationRecommendationExpiryWorker.SweepInterval);
 builder.Services.AddHeartbeatWorker<FlowOS.Web.Relationships.TeacherInvitationRetentionWorker>(
     "relationships-teacher-invitation-retention", FlowOS.Web.Relationships.TeacherInvitationRetentionWorker.SweepInterval);
+builder.Services.AddHeartbeatWorker<FlowOS.Web.Notifications.NotificationRetentionWorker>(
+    "notifications-retention", FlowOS.Web.Notifications.NotificationRetentionWorker.SweepInterval);
 builder.Services.AddScoped<ICollaborationClient, CollaborationClient>();
 builder.Services.AddScoped<FlowOS.Web.Leasing.IRentChargeClient, FlowOS.Web.Leasing.RentChargeClient>();
 builder.Services.AddScoped<FlowOS.Web.Leasing.IHostLeaseClient, FlowOS.Web.Leasing.HostLeaseClient>();
@@ -1061,6 +1063,7 @@ builder.Services.AddScoped<IOutboxEventHandler, FlowOS.Web.Booking.BookingStuden
 // #7845 — a deleted account takes its messages: the texts are redacted and the threads become read-only (D24-Q7, D38-D1).
 builder.Services.AddScoped<IOutboxEventHandler, FlowOS.Web.Conversations.ConversationsAccountErasureHandler>();
 builder.Services.AddScoped<IOutboxEventHandler, FlowOS.Web.Notifications.NotificationsAccountErasureHandler>();
+builder.Services.AddScoped<IOutboxEventHandler, FlowOS.Web.Notifications.NotificationsClientErasureHandler>();
 builder.Services.AddScoped<IOutboxEventHandler, FlowOS.Web.Relationships.CollaborationInvitedSupersedeRecommendationsHandler>();
 builder.Services.AddScoped<IOutboxEventHandler, FlowOS.Web.Relationships.CollaborationActivatedSupersedeRecommendationsHandler>();
 // #4666 — the same event, filtered the same way, for the data-export archive: an erasure collects it right

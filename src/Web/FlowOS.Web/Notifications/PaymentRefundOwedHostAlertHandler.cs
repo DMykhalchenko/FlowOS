@@ -145,6 +145,9 @@ public abstract class PaymentRefundOwedHostAlertHandler : IOutboxEventHandler
             ["Price"] = PublicPriceDisplay.Format(payment.AmountKopecks),
         };
 
+        if (payment.ClientId.AsCrmClientId is { } crmClientId)
+            parameters[NotificationParameterKeys.SubjectClientId] = crmClientId.ToString();
+
         if (!string.IsNullOrWhiteSpace(payment.ClientDisplayName))
         {
             parameters["Name"] = payment.ClientDisplayName;
