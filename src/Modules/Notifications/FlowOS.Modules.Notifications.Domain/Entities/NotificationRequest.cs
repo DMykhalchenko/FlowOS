@@ -272,6 +272,32 @@ public sealed class NotificationRequest : INullableTenantOwned, IHasDomainEvents
                 .ToDictionary(pair => pair.Key, pair => pair.Value)
             : parameters ?? ImmutableDictionary<string, string>.Empty;
 
+    public const string ErasedRecipientPrefix = "erased:";
+
+    // Delivery is still ahead: a dispatcher will read RecipientRef and the captured address, so erasing them now would turn the
+    // deletion-confirmation mail of the very request that triggered the erasure into a failure. An in-app row has no dispatcher.
+    public bool IsDeliveryInFlight =>
+        Channel != NotificationChannel.InApp
+        && (Status == NotificationDeliveryStatus.Requested || (Status == NotificationDeliveryStatus.Failed && WillRetry));
+
+    // #8685, data-retention.md → Notifications ruling: anonymise in place. The recipient becomes a placeholder that belongs to THIS
+    // row alone (never one shared value: it would collide with ux_notification_requests_inapp_correlation as soon as two erased
+    // recipients shared a fan-out), and everything that can name a person goes — the parameters (names, notes, the captured address)
+    // and the provider's correlator. Channel, template, status, timestamps and FailureCode stay for delivery debugging.
+    // False when the row is already erased or its delivery is still in flight, so a redelivery of the erasure changes nothing.
+    public bool Anonymise()
+    {
+        if (IsErased || IsDeliveryInFlight)
+            return false;
+
+        RecipientRef = ErasedRecipientPrefix + Id.Value;
+        Parameters = ImmutableDictionary<string, string>.Empty;
+        ProviderMessageId = null;
+        return true;
+    }
+
+    public bool IsErased => RecipientRef.StartsWith(ErasedRecipientPrefix, StringComparison.Ordinal);
+
     public void MarkRead(DateTimeOffset readAtUtc)
     {
         if (IsRead) return;

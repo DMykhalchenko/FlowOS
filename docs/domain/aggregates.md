@@ -468,6 +468,7 @@ Scope is pragmatic DDD for a modular monolith with tenant-aware behavior.
   - request notification
   - prepare payload
   - mark sent/failed/retried
+  - anonymise (a deleted account, #8685): the recipient becomes `erased:<own id>`, the parameters and the provider correlator are cleared; a row whose delivery is still in flight is left alone; idempotent
 - Events:
   - NotificationRequested
   - NotificationSent
