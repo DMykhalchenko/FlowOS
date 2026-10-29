@@ -38,11 +38,20 @@ public sealed class PaymentRepository : IPaymentRepository
     // The window is over CreatedAt — when the payment entered the operator's world. A settled payment's
     // own outcome time (AcceptedAt/FailedAt/RefundedAt) can fall outside the window its creation sits in,
     // and the feed's axis is «when did this reach me», not «when did it finish».
+    //
+    // INV-PAY-040 (#9066) — only the payments of orders THIS studio is the payee of. A hoteling practitioner's
+    // order carries the venue's TenantId but is the practitioner's money, which the venue cannot act on, so
+    // listing it would offer keys the handlers refuse; the practitioner reads it through the payee-keyed
+    // window instead.
     public async Task<IReadOnlyList<Payment>> GetByTenantInWindowAsync(
         TenantId tenantId, DateTimeOffset from, DateTimeOffset to, CancellationToken cancellationToken)
-        => await _db.Payments
-            .Where(p => p.TenantId == tenantId && p.CreatedAt >= from && p.CreatedAt <= to)
-            .OrderByDescending(p => p.CreatedAt)
+        => await (from payment in _db.Payments
+                  join order in _db.Orders on payment.OrderId equals order.Id
+                  where payment.TenantId == tenantId && payment.CreatedAt >= @from && payment.CreatedAt <= to
+                     && order.Payee.Kind == ConnectionOwnerKind.Studio
+                     && order.Payee.Id == tenantId.Value
+                  orderby payment.CreatedAt descending
+                  select payment)
             .ToListAsync(cancellationToken);
 
     public Task<int> CountByTenantAsync(TenantId tenantId, PaymentStatus? status, CancellationToken cancellationToken)

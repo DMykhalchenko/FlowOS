@@ -494,14 +494,14 @@ internal sealed class MockupsScenario : ISeedScenario
         var record = services.GetRequiredService<RecordOfflinePaymentHandler>();
         async Task<PaymentId> CashAsync(ShopOrderDto order) =>
             await record.HandleAsync(new RecordOfflinePaymentCommand(
-                    tenantId, PaymentClientId.ForCrmClient(order.ClientId), ShopOrderPaymentOrderId.For(order.Id),
+                    tenantId, ConnectionOwner.Studio(tenantId), PaymentClientId.ForCrmClient(order.ClientId), ShopOrderPaymentOrderId.For(order.Id),
                     order.TotalKopecks, "Оплата замовлення", "cash"), cancellationToken).ConfigureAwait(false);
 
         await CashAsync(paid).ConfigureAwait(false);
         var refundedPayment = await CashAsync(refunded).ConfigureAwait(false);
         await services.GetRequiredService<RefundPaymentHandler>()
             .HandleAsync(new RefundPaymentCommand(
-                tenantId, refundedPayment, "Повернення: не підійшов розмір", "seed", "mockups-refund-1"), cancellationToken)
+                tenantId, ConnectionOwner.Studio(tenantId), refundedPayment, "Повернення: не підійшов розмір", "seed", "mockups-refund-1"), cancellationToken)
             .ConfigureAwait(false);
 
         // A payment attempt that has not settled: the row exists, nothing has been accepted.

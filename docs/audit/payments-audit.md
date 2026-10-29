@@ -103,7 +103,7 @@ Status: covered · enforced-untested · not-enforced · undocumented-enforced ·
 | U2 | stored card token erased on request | `StoredPaymentMethod.cs:95-104`, `EraseStoredPaymentTokensCommand.cs:28-49` | none | `EraseStoredPaymentTokensHandlerTests` | undocumented-enforced (DEC-067 only) |
 | U3 | a studio can choose what an expired online payment does to the seat | `TenantPaymentPolicy.cs:49-53` (`SetExpirySeatPolicy`) — **zero callers** | none | none (Domain mutants at `:29,44,50` NoCoverage) | not-enforced (**020**) |
 | U4 | a recorded refund cannot exceed the order's excess, under concurrency | `RecordRefundCommand.cs:46-66`: read, check, insert; no lock, no constraint | `payment.refund_amount_invalid` / `payment.order_not_over_settled` (sequential only) | `RecordRefundHandlerTests` (sequential); repro for the race | not-enforced (**019**) |
-| U5 | the party who may act on money is the order's payee | `HostPaymentClient.cs:424` and siblings pass `tenantId` + `paymentId` only; `TeacherPaymentClient.cs:23-27` says no actor-scoped rule exists | none | none | ambiguous (**021**) |
+| U5 | the party who may act on money is the order's payee | `HostPaymentClient.cs:424` and siblings pass `tenantId` + `paymentId` only; `TeacherPaymentClient.cs:23-27` says no actor-scoped rule exists | `payment.actor_not_payee` (INV-PAY-040, #9066) | `PayeeAuthorizationTests` | decided: payee only; fixed in #9066 (**021**) |
 | U6 | an erasure reaches every row billed under the erased person | `GdprEndpoints.cs:41-58` | none | none (no test names the endpoint) | not-enforced for a client linked to an account (**017**) |
 
 ## 4. Findings

@@ -20,11 +20,9 @@ namespace FlowOS.Web.Practitioner;
 // from it. Reopening DEC-107 to cover the fully-venue-less case is its own, larger design question.
 //
 // Deliberately READ-ONLY: no Accept/Refund/RecordOffline/RecordComp. Two reasons, not one — see the
-// domain review on #6293. First, no actor-scoped authorization rule exists yet: AcceptPaymentHandler/
-// RefundPaymentHandler/SettleRefundHandler all check only "does the caller hold this order's
-// TenantId", which is exactly the studio's own admin check — a guest teacher hoteling there has no
-// such claim, and building "the acting party is this order's Payee, OR an admin of its TenantId" is
-// real new domain work, not UI wiring. Second, and independently: FeedPage's own ambient TenantId is
+// domain review on #6293. First, the actor-scoped rule now exists (INV-PAY-040, #9066: the acting party
+// of Accept/Refund/RecordOffline must be the order's Payee, so the venue's admin is refused), but this
+// client does not yet pass the practitioner as the acting party — wiring it is UI work. Second, and independently: FeedPage's own ambient TenantId is
 // per-PAGE, one value for the whole session, while a payee-scoped list's rows each carry their OWN,
 // possibly-different TenantId (one row per studio hotelled at) — the existing PaymentDetail/DebtDetail/
 // CreditDetail sheets take a single TenantId parameter and have nothing to plug a per-row one into.

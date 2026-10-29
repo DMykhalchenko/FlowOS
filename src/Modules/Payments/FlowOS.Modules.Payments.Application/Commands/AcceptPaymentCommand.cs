@@ -2,22 +2,30 @@
 using FlowOS.BuildingBlocks.Application.Errors;
 using FlowOS.BuildingBlocks.Domain.Tenancy;
 using FlowOS.Modules.Payments.Application.Queries;
+using FlowOS.Modules.Payments.Domain.Aggregates;
 using FlowOS.Modules.Payments.Domain.ValueObjects;
 
 namespace FlowOS.Modules.Payments.Application.Commands;
 
-public sealed record AcceptPaymentCommand(TenantId TenantId, PaymentId PaymentId, string Method);
+public sealed record AcceptPaymentCommand(TenantId TenantId, ConnectionOwner ActingParty, PaymentId PaymentId, string Method);
 
 public sealed class AcceptPaymentHandler
 {
     private readonly IPaymentRepository _repository;
+    private readonly IOrderRepository _orders;
 
-    public AcceptPaymentHandler(IPaymentRepository repository) => _repository = repository;
+    public AcceptPaymentHandler(IPaymentRepository repository, IOrderRepository orders)
+    {
+        _repository = repository;
+        _orders = orders;
+    }
 
     public async Task HandleAsync(AcceptPaymentCommand command, CancellationToken cancellationToken)
     {
         var payment = await _repository.FindAsync(command.PaymentId, command.TenantId, cancellationToken).ConfigureAwait(false)
             ?? throw new InvalidOperationException("payment.not_found");
+
+        await EnsureActedOnByPayeeAsync(payment, command, cancellationToken).ConfigureAwait(false);
 
         payment.Accept(command.Method, DateTimeOffset.UtcNow);
 
@@ -28,5 +36,13 @@ public sealed class AcceptPaymentHandler
         // full context on — surfaced instead, so the UI can ask them to refresh and look again.
         if (!await _repository.TrySaveConcurrentlyAsync(payment, cancellationToken).ConfigureAwait(false))
             throw new InvalidOperationException(DomainErrorCodes.Payment.ConcurrentModification);
+    }
+
+    // INV-PAY-040 (#9066) — enforced where the money moves, not in the Web client that happens to call it.
+    private async Task EnsureActedOnByPayeeAsync(Payment payment, AcceptPaymentCommand command, CancellationToken cancellationToken)
+    {
+        var order = await _orders.FindAsync(payment.OrderId, command.TenantId, cancellationToken).ConfigureAwait(false)
+            ?? throw new InvalidOperationException(DomainErrorCodes.Payment.OrderNotFoundForRefund);
+        order.EnsureActedOnBy(command.ActingParty);
     }
 }

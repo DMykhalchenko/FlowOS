@@ -367,6 +367,9 @@ public static class DomainErrorCodes
         public const string RefundAmountInvalid = "payment.refund_amount_invalid";
         public const string OrderNotOverSettled = "payment.order_not_over_settled";
         public const string OrderNotFoundForRefund = "payment.order_not_found";
+        // INV-PAY-040 (#9066) — money that belongs to a payee is moved by that payee: the acting party of an
+        // accept, a record or a refund is not the order's Payee.
+        public const string ActorNotPayee = "payment.actor_not_payee";
         public const string LiqPayNotConfigured = "payment.liqpay_not_configured";
         // #3881 — a demo tenant's deliberately fake LiqPay credential. Distinct from "not configured":
         // this studio is not misconfigured and nobody should reconnect anything, so the copy that asks an

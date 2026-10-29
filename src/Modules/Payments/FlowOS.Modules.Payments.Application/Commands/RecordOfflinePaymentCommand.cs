@@ -13,6 +13,7 @@ namespace FlowOS.Modules.Payments.Application.Commands;
 // already been received at the time of recording.
 public sealed record RecordOfflinePaymentCommand(
     TenantId TenantId,
+    ConnectionOwner ActingParty,
     PaymentClientId ClientId,
     string OrderId,
     long AmountKopecks,
@@ -34,12 +35,14 @@ public sealed class RecordOfflinePaymentHandler
     public async Task<PaymentId> HandleAsync(RecordOfflinePaymentCommand command, CancellationToken cancellationToken)
     {
         var order = await _orders
-            // #4544 — an existing order keeps the payee it was created with, so cash taken at the desk
-            // for a practitioner's class still settles THEIR obligation. Studio(...) applies only when this
-            // receipt is the first thing to name the order at all, which is a host recording a collection
-            // of the venue's own (DEC-094 rule 3 — money at the studio is the free path).
-            .EnsureAsync(command.TenantId, ConnectionOwner.Studio(command.TenantId), command.ClientId, command.OrderId, command.AmountKopecks, command.Description, cancellationToken, command.ClientDisplayName)
+            // #4544 — an existing order keeps the payee it was created with, so cash taken for a practitioner's
+            // class settles THEIR obligation. The acting party names the payee only when this receipt is the
+            // first thing to name the order at all (DEC-094 rule 3 — money at the studio is the free path);
+            // against an existing order INV-PAY-040 (#9066) below refuses anyone who is not its payee.
+            .EnsureAsync(command.TenantId, command.ActingParty, command.ClientId, command.OrderId, command.AmountKopecks, command.Description, cancellationToken, command.ClientDisplayName)
             .ConfigureAwait(false);
+
+        order.EnsureActedOnBy(command.ActingParty);
 
         var providerOrderRef = await ProviderOrderRefAsync(command, order, cancellationToken).ConfigureAwait(false);
 

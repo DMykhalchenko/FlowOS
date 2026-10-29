@@ -69,7 +69,7 @@ public sealed class AuditConstraintTranslationReproTests(SharedPostgresContainer
         var handler = new SettleRefundHandler(new PaymentRepository(ctx), new OrderRepository(ctx), registry);
 
         var ex = await Assert.ThrowsAsync<InvalidOperationException>(() =>
-            handler.HandleAsync(new SettleRefundCommand(tenant, original.Id, null, "host_settled"), CancellationToken.None));
+            handler.HandleAsync(new SettleRefundCommand(tenant, ConnectionOwner.Studio(tenant), original.Id, null, "host_settled"), CancellationToken.None));
 
         Assert.Equal("payment.refund_already_pending", ex.Message);
     }

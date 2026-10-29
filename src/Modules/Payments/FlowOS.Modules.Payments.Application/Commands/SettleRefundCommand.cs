@@ -12,6 +12,7 @@ namespace FlowOS.Modules.Payments.Application.Commands;
 // RefundPaymentCommand (which stays the manual/no-provider-call path, ruling #5).
 public sealed record SettleRefundCommand(
     TenantId TenantId,
+    ConnectionOwner ActingParty,
     PaymentId OriginalPaymentId,
     // Null = the original row's full remaining refundable amount.
     long? AmountKopecks,
@@ -34,6 +35,12 @@ public sealed class SettleRefundHandler
     {
         var original = await _payments.FindAsync(command.OriginalPaymentId, command.TenantId, cancellationToken).ConfigureAwait(false)
             ?? throw new InvalidOperationException("payment.not_found");
+
+        // INV-PAY-040 (#9066) — checked before any row is written: the refund goes out through the payee's
+        // credential, so only the payee may ask for it.
+        var order = await _orders.FindAsync(original.OrderId, command.TenantId, cancellationToken).ConfigureAwait(false)
+            ?? throw new InvalidOperationException("payment.order_not_found");
+        order.EnsureActedOnBy(command.ActingParty);
 
         if (original.Status is not PaymentStatus.RefundOwed)
             throw new InvalidOperationException("payment.refund_requires_refund_owed");
@@ -84,9 +91,6 @@ public sealed class SettleRefundHandler
         await _payments.SaveChangesAsync(cancellationToken).ConfigureAwait(false);
 
         // #4544 — through the order's payee, the party the charge itself ran through (DEC-094 rule 1).
-        var order = await _orders.FindAsync(original.OrderId, command.TenantId, cancellationToken).ConfigureAwait(false)
-            ?? throw new InvalidOperationException("payment.order_not_found");
-
         // #5057 — the rail picks the field it needs off this rather than being handed LiqPay's. The invoice
         // id is read from the ORIGINAL charge (a refund row never carries one, deliberately: two rows
         // sharing an invoice id would break FindByMonobankInvoiceIdAsync, which the callback path uses to

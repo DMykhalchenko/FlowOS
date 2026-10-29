@@ -1264,6 +1264,14 @@ This is a source of truth for:
 - Error Code: n/a — idempotent, not an error.
 - Note: Covered by `StoredPaymentMethodHandlerTests`.
 
+### INV-PAY-040
+- Context: Payments (enforced — `Order.EnsureActedOnBy`, called by `AcceptPaymentHandler`, `RefundPaymentHandler`, `SettleRefundHandler`, `RecordRefundHandler` and `RecordOfflinePaymentHandler`; AUD-PAYM-021, #9066, DEC-094 rule 1/6)
+- Aggregate: Order
+- Rule: Money is accepted, recorded and refunded only by the party it belongs to: the command's acting party (`ConnectionOwner`) must equal the order's `Payee`. A venue's admin acts on orders whose payee is that studio and on nothing else; an order whose payee is a hoteling practitioner (it carries the venue's `TenantId` but is the practitioner's money, moved through the practitioner's merchant credential) is acted on by that practitioner. The studio's payment and debt windows list only the orders the studio is the payee of. The check runs before any row is written or any provider is called.
+- Severity: High
+- Error Code: `payment.actor_not_payee`
+- Note: Covered by `PayeeAuthorizationTests` (venue admin, payee and a third party, per command).
+
 ---
 
 ## Notifications

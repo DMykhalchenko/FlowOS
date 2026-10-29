@@ -18,6 +18,7 @@ namespace FlowOS.Modules.Payments.Application.Commands;
 // sum with no per-payment breakdown, so a refund before and after the payout are different cases.
 public sealed record RecordRefundCommand(
     TenantId TenantId,
+    ConnectionOwner ActingParty,
     OrderId OrderId,
     long AmountKopecks,
     string Reason,
@@ -43,6 +44,9 @@ public sealed class RecordRefundHandler
 
         var order = await _orders.FindAsync(command.OrderId, command.TenantId, cancellationToken).ConfigureAwait(false)
             ?? throw new InvalidOperationException(DomainErrorCodes.Payment.OrderNotFoundForRefund);
+
+        // INV-PAY-040 (#9066) — only the payee records the return of its own money.
+        order.EnsureActedOnBy(command.ActingParty);
 
         var settlements = await _payments.GetByOrderAsync(command.OrderId, command.TenantId, cancellationToken).ConfigureAwait(false);
 

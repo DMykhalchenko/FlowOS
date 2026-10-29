@@ -78,7 +78,7 @@ public sealed class RecordRefundRaceAuditReproTests(SharedPostgresContainer post
     public async Task RecordRefund_LosingTheRaceForTheSameExcess_IsRefused_AndTheExcessIsReturnedOnce()
     {
         var (tenant, order) = await OverSettledOrderAsync();
-        var command = new RecordRefundCommand(tenant, order.Id, 10000, "returned at the desk", "host-8608");
+        var command = new RecordRefundCommand(tenant, ConnectionOwner.Studio(tenant), order.Id, 10000, "returned at the desk", "host-8608");
 
         var firstAtInsert = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
         var releaseFirst = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
@@ -156,7 +156,7 @@ public sealed class RecordRefundRaceAuditReproTests(SharedPostgresContainer post
     public async Task RecordRefund_AskedTwiceInSequence_RefusesTheSecond()
     {
         var (tenant, order) = await OverSettledOrderAsync();
-        var command = new RecordRefundCommand(tenant, order.Id, 10000, "returned at the desk", "host-8608");
+        var command = new RecordRefundCommand(tenant, ConnectionOwner.Studio(tenant), order.Id, 10000, "returned at the desk", "host-8608");
 
         async Task AskAsync()
         {
