@@ -7102,4 +7102,16 @@
   <data name="ClientCard.LearningDone" xml:space="preserve">
     <value>пройдено</value>
   </data>
+  <data name="Payments.RefundSheet.Title" xml:space="preserve">
+    <value>Повернути кошти?</value>
+  </data>
+  <data name="Payments.RefundSheet.Amount" xml:space="preserve">
+    <value>Сума</value>
+  </data>
+  <data name="Payments.RefundSheet.Confirm" xml:space="preserve">
+    <value>Повернути {0}</value>
+  </data>
+  <data name="Payments.RefundSheet.Retry" xml:space="preserve">
+    <value>Спробувати ще раз</value>
+  </data>
 </root>

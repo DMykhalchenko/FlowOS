@@ -86,7 +86,7 @@ public sealed class GenerateLiqPayCheckoutHandler
             _logger.LogWarning(
                 "Payments: payee {PayeeKind}:{PayeeId} (tenant {TenantId}) has a Connected LiqPay connection with no public key in its stored credential — refusing checkout",
                 payee.Kind, payee.Id, command.TenantId.Value);
-            throw new InvalidOperationException("payment.liqpay_public_key_missing");
+            throw new InvalidOperationException(DomainErrorCodes.Payment.LiqPayPublicKeyMissing);
         }
 
         // #3881 — and refuses a DEMO tenant's declared placeholder here, for the same reason and one step

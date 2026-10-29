@@ -7102,4 +7102,16 @@
   <data name="ClientCard.LearningDone" xml:space="preserve">
     <value>completed</value>
   </data>
+  <data name="Payments.RefundSheet.Title" xml:space="preserve">
+    <value>Refund the money?</value>
+  </data>
+  <data name="Payments.RefundSheet.Amount" xml:space="preserve">
+    <value>Amount</value>
+  </data>
+  <data name="Payments.RefundSheet.Confirm" xml:space="preserve">
+    <value>Refund {0}</value>
+  </data>
+  <data name="Payments.RefundSheet.Retry" xml:space="preserve">
+    <value>Try again</value>
+  </data>
 </root>

@@ -376,6 +376,32 @@ public sealed class FeedPagePaymentsTests : FlowOSTestContext
         cut.WaitForAssertion(() => Assert.Single(cut.FindComponents<PaymentDetail>()));
     }
 
+    // #9022 — the swipe key «Повернути» is on a payment that owes a refund, and its sheet (not the payment's own) opens from it.
+    [Fact]
+    public void RefundOwedRow_CarriesTheSwipeKey_AndItOpensTheRefundSheet()
+    {
+        using var culture = UiCultureScope.Use("uk");
+        var owed = Item("Абонемент 8 занять", 30000, "RefundOwed", ListRowDay);
+        var cut = RenderFeed(new PaymentsOnlyFeedStore([owed]), new FakePaymentClient());
+
+        var key = Assert.Single(cut.FindAll(".fsr-key"));
+        Assert.Equal("Повернути", key.TextContent.Trim());
+        Assert.Contains("fsr-key--ouchre", key.ClassName);
+
+        key.Click();
+
+        cut.WaitForAssertion(() => Assert.Single(cut.FindComponents<RefundSheet>()));
+        Assert.Empty(cut.FindComponents<PaymentDetail>());
+    }
+
+    [Fact]
+    public void PendingPaymentRow_HasNoSwipeKey_ARefundIsNotOwedOnIt()
+    {
+        var cut = RenderFeed(new PaymentsOnlyFeedStore([Item("Vinyasa drop-in", 15000)]), new FakePaymentClient());
+
+        Assert.Empty(cut.FindAll(".fsr-key"));
+    }
+
     [Fact]
     public void PaymentsGroup_RendersPendingPayments_ViaFlowCard()
     {

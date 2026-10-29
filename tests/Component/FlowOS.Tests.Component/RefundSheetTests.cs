@@ -1,0 +1,87 @@
+using Bunit;
+using Xunit;
+using FlowOS.Modules.Payments.Application.Queries;
+using FlowOS.Web.Components.Shared;
+using FlowOS.Web.Localization;
+using FlowOS.Web.Practitioner;
+using Microsoft.Extensions.DependencyInjection;
+using NSubstitute;
+
+namespace FlowOS.Tests.Component;
+
+// #9022 — «Повернути» on a payment that owes a refund opens this sheet; it asks the provider through SettleRefundAsync and shows a refusal in place.
+public sealed class RefundSheetTests : FlowOSTestContext
+{
+    private static readonly Guid TenantGuid = Guid.NewGuid();
+    private static readonly DateTimeOffset Moment = new(2026, 10, 29, 12, 0, 0, TimeSpan.Zero);
+
+    private static PaymentDto Owed() => new(
+        Guid.NewGuid(), $"order-{Guid.NewGuid():N}", Guid.Empty, 25000,
+        "Мобільність", "RefundOwed", Moment,
+        null, null, null, "Ірина Мороз", null, null, null, "booking.cancelled", Moment, "Charge");
+
+    private IRenderedComponent<RefundSheet> RenderSheet(IHostPaymentClient client, PaymentDto payment, Action? onSettled = null)
+    {
+        Services.AddScoped(_ => client);
+        return Render<RefundSheet>(p => p
+            .Add(c => c.Payment, payment)
+            .Add(c => c.TenantId, TenantGuid)
+            .Add(c => c.OnSettled, () => onSettled?.Invoke())
+            .Add(c => c.OnClose, () => { }));
+    }
+
+    [Fact]
+    public void ShowsTheAmountAndWhoItIsFor()
+    {
+        var cut = RenderSheet(Substitute.For<IHostPaymentClient>(), Owed());
+
+        Assert.Contains("Ірина Мороз · Мобільність", cut.Markup);
+        Assert.Contains("250", cut.Find(".rs-amount").TextContent);
+    }
+
+    [Fact]
+    public async Task Confirm_AsksTheProviderForTheFullAmount_ThenRaisesOnSettled()
+    {
+        var settled = false;
+        var payment = Owed();
+        var client = Substitute.For<IHostPaymentClient>();
+        client.SettleRefundAsync(TenantGuid, payment.Id, null, Arg.Any<string>(), Arg.Any<CancellationToken>())
+            .Returns(HostSettleRefundResult.Confirmed);
+        var cut = RenderSheet(client, payment, () => settled = true);
+
+        await cut.Find("[data-testid=refund-sheet-confirm]").ClickAsync(new());
+
+        await client.Received(1).SettleRefundAsync(TenantGuid, payment.Id, null, Arg.Any<string>(), Arg.Any<CancellationToken>());
+        Assert.True(settled);
+    }
+
+    [Fact]
+    public async Task Refusal_IsShownInTheSheet_TheButtonRemainsAsRetry_AndOnSettledIsNotRaised()
+    {
+        var settled = false;
+        var client = Substitute.For<IHostPaymentClient>();
+        client.SettleRefundAsync(Arg.Any<Guid>(), Arg.Any<Guid>(), Arg.Any<long?>(), Arg.Any<string>(), Arg.Any<CancellationToken>())
+            .Returns(HostSettleRefundResult.Rejected);
+        var cut = RenderSheet(client, Owed(), () => settled = true);
+
+        await cut.Find("[data-testid=refund-sheet-confirm]").ClickAsync(new());
+
+        Assert.Equal(AdminText.Get("Payments.RefundRejected"), cut.Find("[data-testid=refund-sheet-notice]").TextContent.Trim());
+        Assert.Equal(AdminText.Get("Payments.RefundSheet.Retry"), cut.Find("[data-testid=refund-sheet-confirm]").TextContent.Trim());
+        Assert.False(settled);
+    }
+
+    [Fact]
+    public async Task DomainRefusal_IsLocalisedInTheSheet()
+    {
+        var client = Substitute.For<IHostPaymentClient>();
+        client.SettleRefundAsync(Arg.Any<Guid>(), Arg.Any<Guid>(), Arg.Any<long?>(), Arg.Any<string>(), Arg.Any<CancellationToken>())
+            .Returns<HostSettleRefundResult>(_ => throw new InvalidOperationException("payment.refund_requires_refund_owed"));
+        var cut = RenderSheet(client, Owed());
+
+        await cut.Find("[data-testid=refund-sheet-confirm]").ClickAsync(new());
+
+        Assert.NotEmpty(cut.Find("[data-testid=refund-sheet-notice]").TextContent.Trim());
+        Assert.DoesNotContain("payment.refund_requires_refund_owed", cut.Markup);
+    }
+}

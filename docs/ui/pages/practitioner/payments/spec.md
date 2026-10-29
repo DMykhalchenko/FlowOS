@@ -46,6 +46,10 @@ See page-canon §6 "Practitioner orphan-route resolutions" for the full per-rout
 | mutation in-flight | Sheet's confirm button shows "…" and disables |
 | mutation failure (domain) | `pay-notice` inline `role="alert"` inside the open sheet (unchanged from the retired page) |
 
+## Swipe «Повернути» (#9022)
+
+Boards: `SwipePayments` (the key on a row), `RefundSheet`, `RefundSheetRefused` (D52-R17). A payment row that **owes a refund** (`RefundOwed`) carries one swipe key, «Повернути» — destructive, so terracotta and always through a sheet (D15-W2). The sheet (`RefundSheet.razor`, on `FlowSheet`) shows the amount and the method and asks the real provider through `SettleRefundHandler` for the full remaining amount; it closes by swipe, scrim or Esc, with no «Назад». A provider refusal, an unconfirmed answer or a domain refusal is shown in the sheet itself and the button becomes «Спробувати ще раз»; only a confirmed refund closes it and moves the row to *Refunded*. A row in any other status has no key (the handler accepts only `RefundOwed`), and the Teacher cell is read-only. «Чек» is not on the board: the key returns when a receipt exists (D52-R17). The same refund is still reachable from `PaymentDetail`, as the swipe is only an accelerator (D15-W1).
+
 ## Discrepancies / backlog
 
 - ~~**Refund sheet is unreachable from this page**~~ — **resolved by removal (#2326)**, not by wiring it up: confirmed `GetPendingPaymentsForHost` (this feed group's source) only ever returns `PaymentStatus.Pending` payments, so an accepted/completed payment — Refund's precondition — never appears in this list. The dead sheet markup/state was not carried into `FeedPage.razor`'s extraction.
