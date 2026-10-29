@@ -296,6 +296,23 @@ public sealed class NotificationRequest : INullableTenantOwned, IHasDomainEvents
         return true;
     }
 
+    // #8685 - the erasure of a SUBJECT (a CRM client) as against a recipient: the row stays addressed to the host, but the client's name
+    // and any free text they wrote go. The name becomes a dash rather than disappearing, because a template that lists `Name` among its
+    // required keys would otherwise fail the delivery of a mail that is still in flight. False when the row is not about this client
+    // (or already scrubbed), so a redelivery changes nothing.
+    public bool ScrubSubject(Guid clientId)
+    {
+        if (Parameters is null
+            || !Parameters.TryGetValue(NotificationParameterKeys.SubjectClientId, out var subject)
+            || !string.Equals(subject, clientId.ToString(), StringComparison.OrdinalIgnoreCase))
+            return false;
+
+        Parameters = Parameters
+            .Where(pair => pair.Key is not (NotificationParameterKeys.SubjectClientId or "Note"))
+            .ToDictionary(pair => pair.Key, pair => pair.Key == "Name" ? "—" : pair.Value);
+        return true;
+    }
+
     public bool IsErased => RecipientRef.StartsWith(ErasedRecipientPrefix, StringComparison.Ordinal);
 
     public void MarkRead(DateTimeOffset readAtUtc)

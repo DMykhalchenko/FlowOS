@@ -574,3 +574,22 @@ details.fd-ns-welcomed > .fd-ns { margin-top: 4px; }
         background: color-mix(in srgb, var(--sumi) 7%, transparent);
     }
 }
+
+/* #8760 — «Заняття · Зали» (board Halls): two equal halves on a baseline, the active one marked by the 2px take line
+   FlowSegmented already slides under it — no glow on the label. The class was named in the markup and defined nowhere,
+   so the control shrank to its content. */
+::deep .me-halls-switch {
+    display: flex;
+    width: 100%;
+    border-bottom: 1px solid var(--line-row);
+}
+
+::deep .me-halls-switch .seg-item {
+    flex: 1 1 0;
+    font-size: 14px;
+    font-weight: 600;
+}
+
+::deep .me-halls-switch .seg-item.seg-on {
+    text-shadow: none;
+}

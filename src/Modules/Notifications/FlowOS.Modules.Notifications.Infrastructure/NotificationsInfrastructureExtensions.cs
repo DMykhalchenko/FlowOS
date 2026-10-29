@@ -56,6 +56,8 @@ public static class NotificationsInfrastructureExtensions
         services.AddScoped<MoveNotificationRecordsOnMergeHandler>();
         services.AddScoped<INotificationErasureStore, NotificationErasureStore>();
         services.AddScoped<ErasePersonNotificationsHandler>();
+        services.AddScoped<ScrubClientSubjectNotificationsHandler>();
+        services.AddScoped<PurgeExpiredNotificationsHandler>();
         services.AddScoped<SetPlatformNotificationPreferenceHandler>();
         services.AddScoped<GetNotificationPreferencesQueryHandler>();
         services.AddScoped<GetNotificationsByRecipientQueryHandler>();

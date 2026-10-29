@@ -152,6 +152,9 @@ public abstract class OverSettledOrderHostAlertHandler : IOutboxEventHandler
             ["Price"] = PublicPriceDisplay.Format(creditKopecks),
         };
 
+        if (order.ClientId.AsCrmClientId is { } crmClientId)
+            parameters[NotificationParameterKeys.SubjectClientId] = crmClientId.ToString();
+
         var displayName = settlements
             .Select(s => s.ClientDisplayName)
             .FirstOrDefault(n => !string.IsNullOrWhiteSpace(n));

@@ -51,6 +51,13 @@ public static class NotificationParameterKeys
     /// <summary>See <see cref="SenderIsTeacher"/>.</summary>
     public const string SenderName = "SenderName";
 
+    /// <summary>
+    /// #8685 - the CRM client a notification addressed to somebody ELSE (the host) is about, set by the handlers that put that client's name
+    /// into <c>Name</c>. It is what lets the erasure of the client (<c>ClientDataErased</c>) find those rows: the recipient is the host, so a
+    /// scan by recipient never reaches them. Rows written before this key existed carry none and age out with the retention sweep.
+    /// </summary>
+    public const string SubjectClientId = "SubjectClientId";
+
     /// <summary>#7454 / DEC-264 D22-P4 — the Web-Push <c>tag</c>: the <c>ActionItemId</c> a handler carries, so a newer push about the SAME action
     /// REPLACES the old one on the device and the service worker can close it once the action is resolved. Absent, the payload tags by the
     /// notification's correlation key, which already identifies one fact.</summary>
