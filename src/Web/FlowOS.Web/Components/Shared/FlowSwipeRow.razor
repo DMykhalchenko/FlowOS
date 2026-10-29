@@ -1,0 +1,63 @@
+@* SPDX-License-Identifier: Apache-2.0 *@
+@* FlowSwipeRow — the swipe keys of a row (boards Swipe*, SwipeMap; D15-W1…W7, #8762). A swipe is only an accelerator: the same action is always in the row's sheet or panel (W1).
+   Left only, at most two keys, the positive one first and the destructive one in terracotta (W2); one row open at a time and a tap outside closes it (W3). Phone and touch only
+   (< 768): on a desktop the keys never show. The drag runs wholly in js/flow-swipe-row.js — no per-move round-trip — and it starts only after a horizontal threshold on the row
+   itself, so the page's day strip and the feed ring keep their own gestures (W7). The keys are real buttons, read by a screen reader as the group «Дії». *@
+@implements IAsyncDisposable
+@inject IJSRuntime JS
+@inject ILogger<FlowSwipeRow> Logger
+@inject IStringLocalizer<SharedResource> Shared
+
+<div class="fsr" @ref="_root" data-fsr>
+    @if (_keys.Count > 0)
+    {
+        <div class="fsr-keys" role="group" aria-label="@Shared["Swipe.Actions"]">
+            @foreach (var key in _keys)
+            {
+                <button type="button" class="fsr-key @ToneClass(key)" @onclick="key.OnClick">@key.Label</button>
+            }
+        </div>
+    }
+    <div class="fsr-face">@ChildContent</div>
+</div>
+
+@code {
+    private const int MaxKeys = 2;
+
+    private ElementReference _root;
+    private IJSObjectReference? _module;
+    private List<FlowSwipeKey> _keys = [];
+    private bool _attached;
+
+    [Parameter] public RenderFragment? ChildContent { get; set; }
+
+    /// <summary>The keys behind the row, positive first; more than two are cut off (D15-W1). Empty = a plain row.</summary>
+    [Parameter] public IReadOnlyList<FlowSwipeKey> Keys { get; set; } = [];
+
+    // The tile colour of a key (D15-W2): the take tint for a positive action, terracotta for one that cannot be undone.
+    private static string ToneClass(FlowSwipeKey key) => key.Tone == FlowSwipeTone.Destructive ? "fsr-key--ouchre" : "fsr-key--take";
+
+    protected override void OnParametersSet() => _keys = [.. Keys.Take(MaxKeys)];
+
+    protected override async Task OnAfterRenderAsync(bool firstRender)
+    {
+        if (_keys.Count == 0 || _attached)
+            return;
+
+        _attached = true;
+        _module = await OptionalJsModule.ImportAsync(JS, "flow-swipe-row", Logger);
+        await OptionalJsModule.InvokeVoidAsync(_module, Logger, "attach", _root);
+    }
+
+    public async ValueTask DisposeAsync()
+    {
+        if (_module is null)
+            return;
+
+        await JsInteropTeardown.DisposeQuietlyAsync(async () =>
+        {
+            await _module.InvokeVoidAsync("detach", _root);
+            await _module.DisposeAsync();
+        });
+    }
+}

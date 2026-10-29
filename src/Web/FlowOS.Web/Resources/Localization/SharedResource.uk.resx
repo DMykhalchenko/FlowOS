@@ -3549,4 +3549,10 @@ Email: {Email}
   <data name="Actual.Alarm.ShelterQuery" xml:space="preserve">
     <value>{0} укриття</value>
   </data>
+  <data name="Swipe.Actions" xml:space="preserve">
+    <value>Дії</value>
+  </data>
+  <data name="Swipe.Read" xml:space="preserve">
+    <value>Прочитано</value>
+  </data>
 </root>
