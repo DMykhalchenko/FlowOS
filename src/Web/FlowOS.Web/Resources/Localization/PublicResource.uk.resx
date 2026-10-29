@@ -2713,9 +2713,6 @@
   <data name="Detail.CancelUnavailable" xml:space="preserve">
     <value>Скасування вже недоступне</value>
   </data>
-  <data name="Detail.CancelStepAria" xml:space="preserve">
-    <value>Скасувати запис</value>
-  </data>
   <data name="Detail.CancelReasonPlaceholder" xml:space="preserve">
     <value>Причина скасування</value>
   </data>
@@ -2907,9 +2904,6 @@
   </data>
   <data name="Detail.BookingNoPaymentHint" xml:space="preserve">
     <value>Оплата не потрібна — достатньо прийти.</value>
-  </data>
-  <data name="Detail.CancelWarning" xml:space="preserve">
-    <value>Скасування без причини може вплинути на довіру. Вкажіть причину — вона зберігається в записі про бронювання.</value>
   </data>
   <data name="Detail.ClassNotStarted" xml:space="preserve">
     <value>Заняття ще не розпочато.</value>

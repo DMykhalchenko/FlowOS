@@ -3687,7 +3687,7 @@ public sealed class EventDetailPageTests : FlowOSTestContext
 
         var cut = RenderAsStudentWithIntent(id, EventDetailIntent.Cancel);
 
-        cut.WaitForAssertion(() => Assert.NotEmpty(cut.FindAll(".ev-cancel-warn")));
+        cut.WaitForAssertion(() => Assert.Contains(Services.GetRequiredService<ShellDockState>().AllKeys(), k => k.Label == "Confirm"));
     }
 
     [Fact]
@@ -3700,7 +3700,7 @@ public sealed class EventDetailPageTests : FlowOSTestContext
         var cut = RenderAsStudentWithIntent(id, EventDetailIntent.Cancel);
 
         cut.WaitForAssertion(() => Assert.NotEmpty(cut.FindAll(".ev-hero, .ev-title, h1, h2")));
-        Assert.Empty(cut.FindAll(".ev-cancel-warn"));
+        Assert.DoesNotContain(Services.GetRequiredService<ShellDockState>().AllKeys(), k => k.Label == "Confirm");
     }
 
     [Fact]
@@ -3714,7 +3714,7 @@ public sealed class EventDetailPageTests : FlowOSTestContext
         var cut = RenderAsStudentWithIntent(id, EventDetailIntent.None);
 
         cut.WaitForAssertion(() => Assert.NotEmpty(cut.FindAll(".ev-hero, .ev-title, h1, h2")));
-        Assert.Empty(cut.FindAll(".ev-cancel-warn"));
+        Assert.DoesNotContain(Services.GetRequiredService<ShellDockState>().AllKeys(), k => k.Label == "Confirm");
     }
 
     private IRenderedComponent<CascadingValue<Task<AuthenticationState>>> RenderAsStudent(Guid slotId) =>
@@ -4110,8 +4110,12 @@ public sealed class EventDetailPageTests : FlowOSTestContext
                 : Task.FromResult(new FlowOS.Web.Booking.TrialEligibility(_trialEligible, false, _trialEligible && _trialIsDiscounted, _trialEligible && _trialIsDiscounted ? TrialDiscountedPriceKopecks : null));
         public Task<(bool IsTrial, bool IsDiscounted)> IsMyBookingTrialAsync(Guid slotId, Guid bookingId, PlatformActorId actor, CancellationToken ct) =>
             Task.FromResult((_myBookingIsTrial, _myBookingIsTrial && _trialIsDiscounted));
+        public List<(Guid BookingId, string ReasonCode)> CancelCalls { get; } = [];
         public Task<CancelOutcome> CancelAsync(Guid slotId, Guid bookingId, string reasonCode, CancellationToken ct)
-            => Task.FromResult(CancelOutcome.Cancelled);
+        {
+            CancelCalls.Add((bookingId, reasonCode));
+            return Task.FromResult(CancelOutcome.Cancelled);
+        }
         public Task<bool> HasUsableMembershipAsync(Guid tenantId, Guid slotId, PlatformActorId actor, CancellationToken ct)
             => Task.FromResult(_hasMembership);
         public Task<BookingPaymentState?> GetBookingPaymentStateAsync(Guid slotId, Guid bookingId, CancellationToken ct)
@@ -5799,11 +5803,9 @@ public sealed class EventDetailPageTests : FlowOSTestContext
         Assert.Empty(cut.FindAll(".ev-notify"));
         Assert.DoesNotContain("Notify the teacher", cut.Markup);
 
-        // Confirm stays disabled until a reason is given (the domain requires one on the record), then
-        // cancelling never claims the teacher was notified.
-        Assert.Contains(dock.AllKeys(), k => k.Label == "Confirm" && !k.Enabled);
-        cut.Find(".ev-reason").Input("Change of plans");
-        cut.WaitForAssertion(() => Assert.Contains(dock.AllKeys(), k => k.Label == "Confirm" && k.Enabled));
+        // Confirm is live at once — the student is asked for no reason (#9045) — and cancelling never claims
+        // the teacher was notified.
+        Assert.Contains(dock.AllKeys(), k => k.Label == "Confirm" && k.Enabled);
 
         await cut.InvokeAsync(() => dock.AllKeys().First(k => k.Label == "Confirm").OnClick.InvokeAsync());
 
@@ -5863,6 +5865,41 @@ public sealed class EventDetailPageTests : FlowOSTestContext
         else
             Assert.Contains(expectedTerms, Assert.Single(terms).TextContent);
         Assert.DoesNotContain("Cancellation closes 24 hours before the class starts", cut.Markup, StringComparison.Ordinal);
+    }
+
+    // #9045 — the boards (DeskBooked, BookedSheet, EventStudent, BookingLink) draw a student's cancel with no
+    // reason field, no blocked key and no trust warning: the confirm key is live at once and the booking is
+    // cancelled under a fixed code, the way a reschedule carries «reschedule».
+    [Fact]
+    public async Task StudentCancel_AsksForNoReason_AndCancelsUnderAFixedCode()
+    {
+        var id = Guid.NewGuid();
+        var booking = Guid.NewGuid();
+        var start = new DateTimeOffset(2099, 1, 1, 10, 0, 0, TimeSpan.Zero);
+        UseClient(new EventDetailViewModel(id, "Ранкова Hatha", start, start.AddHours(1), "My Studio", Guid.Empty, "Олена", null, 8, 4, "BookingOpen", null, null,
+            CancellationWindow: TimeSpan.FromHours(24)),
+            myBooking: booking);
+        var user = new ClaimsPrincipal(new ClaimsIdentity(
+            [new Claim(FlowClaimTypes.PlatformActorId, Guid.NewGuid().ToString())], "test"));
+        var cut = Render<EventDetailPage>(ps => ps
+            .AddCascadingValue(Task.FromResult(new AuthenticationState(user)))
+            .Add(p => p.SlotId, id));
+
+        var dock = Services.GetRequiredService<ShellDockState>();
+        cut.WaitForAssertion(() => Assert.Contains(dock.AllKeys(), k => k.Label == "Cancel booking"));
+        await cut.InvokeAsync(() => dock.AllKeys().Single(k => k.Label == "Cancel booking").OnClick.InvokeAsync());
+
+        // the positive half: the step really is open (its confirm key exists), so the absences below mean something
+        cut.WaitForAssertion(() => Assert.Contains(dock.AllKeys(), k => k.Label == "Confirm"));
+        Assert.Empty(cut.FindAll(".ev-reason"));
+        Assert.Empty(cut.FindAll(".ev-cancel-warn"));
+        Assert.True(dock.AllKeys().Single(k => k.Label == "Confirm").Enabled);
+
+        await cut.InvokeAsync(() => dock.AllKeys().Single(k => k.Label == "Confirm").OnClick.InvokeAsync());
+
+        var call = Assert.Single(_fake!.CancelCalls);
+        Assert.Equal(booking, call.BookingId);
+        Assert.Equal("student_cancelled", call.ReasonCode);
     }
 
     // #4344 — a class that has BEGUN gets no window notice: «The class has finished» / «in progress» already
