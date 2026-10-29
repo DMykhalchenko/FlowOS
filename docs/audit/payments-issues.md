@@ -1,56 +1,118 @@
-# Payments audit — issue bodies (issue #8608)
+# Payments audit — issue bodies, second pass (issue #8608)
 
-Final bodies for the issues the audit in `docs/audit/payments-audit.md` proposes, ready to create locally (`flowos issue create` — cloud sessions cannot run it). Common fields: parent relation `#8594`; milestone `M5 - Practitioner Platform`; project `FlowOS Roadmap`; `Design sources reviewed:` names what the audit read. **Priorities are proposals; Danylo decides.** Status words (Verified / Refuted / Unverified) are defined in `payments-audit.md` §3b. Priority changes after STOP 1: I2 split, payout half raised to P1 because the value reaches the DTO and UI untruncated (`payments-audit.md` §3a); card half stays P2 because every caller truncates first. Eleven issues below cover all 16 findings; I5 (AUD-PAYM-006) is a Task that must not be started before the owner's erasure ruling.
+Final bodies for the issues the second audit (`docs/audit/payments-audit.md`, audited commit `1052f68`) proposes, ready to create locally (`flowos issue create` — cloud sessions cannot run it). Common fields: parent relation `#8594`; milestone `M5 - Practitioner Platform`; project `FlowOS Roadmap`; `Design sources reviewed:` names what the audit read. **Priorities are proposals; Danylo decides.** The first pass's issues are #8692–#8697, #8699 and #8700, all closed; #8701 (AUD-PAYM-010, 011), #8702 (012, 013) and #8703 (015) are still open and are **not** repeated here.
 
-| # | Title | Type · Sev · Pri | Covers |
-|---|---|---|---|
-| I1 | Payments: a Refund-kind settlement row must refuse money-in transitions and oversized amounts | Bug · S2 · P2 | AUD-PAYM-001, 002 |
-| I2a | Payments: the payout destination accepts a full IBAN (shown untruncated in the settings UI) | Bug · S2 · **P1** | AUD-PAYM-003 |
-| I2b | Payments: `MaskedCardDisplay` accepts a full card number as `Last4` | Bug · S2 · P2 | AUD-PAYM-004 |
-| I3 | Payments: a terminal `QueuedMonobankCallback` keeps the encrypted callback body (card token) | Bug · S2 · P2 | AUD-PAYM-005 |
-| I4 | Payments: losing a unique-index race surfaces as a raw `DbUpdateException` | Bug · S2 · P2 | AUD-PAYM-007, 008 |
-| I5 | Payments: erasure of `Payment` / `Order` personal data — **blocked: owner ruling** | Task · P1 | AUD-PAYM-006 |
-| I6 | Payments: domain test gaps | Task · P2 | M06, M21, U10, AUD-PAYM-014 |
-| I7 | Payments: docs drift in `invariants.md` | Task · P3 | AUD-PAYM-009 |
-| I8 | Payments: conventions — domain argument errors as keys, explicit enum values, LiqPay `Last4` naming | Task · P3 | AUD-PAYM-010, 011, 016 |
-| I9 | Payments: record the provider-reported amount; decide currency and LiqPay `sandbox` | Task · P3 | AUD-PAYM-012, 013 |
+| # | Title | Type · Sev · Pri | Covers | Reproduction |
+|---|---|---|---|---|
+| N1 | Payments: the GDPR erase endpoint misses a client linked to an account | Bug · S1 · P1 | AUD-PAYM-017 (+ 029) | `PaymentsErasureEndpointAuditReproTests` |
+| N2 | Payments: a fully refunded charge is counted twice in the order balance | Bug · S1 · P1 | AUD-PAYM-018 | `OrderLedgerAuditReproTests`, `SettleRefundLedgerAuditReproTests` |
+| N3 | Payments: two requests can record the same returned excess twice | Bug · S2 · P2 | AUD-PAYM-019 | `RecordRefundRaceAuditReproTests` |
+| N4 | Payments: the studio's seat-on-expiry policy can never be set | Task · S2 · P2 (decision) | AUD-PAYM-020 | none (absence) |
+| N5 | Payments: who may act on money that belongs to a practitioner? | Task · S2 · P2 (owner decision) | AUD-PAYM-021 | none |
+| N6 | Payments: scrub payout displays stored before the format check | Task · S2 · P2 (unverified) | AUD-PAYM-022 | none |
+| N7 | Payments: domain test gaps, second pass | Task · S3 · P2 | AUD-PAYM-023, 025 | — |
+| N8 | Payments: docs and small guards left by the second audit | Task · S3 · P3 | AUD-PAYM-024, 026, 027, 028 | — |
 
-AUD-PAYM-015 (the finished `ClientKindClassificationBackfillJob`) is **I10**, the last entry. Its "finished" half is Unverified: it needs a database read (`audit.md` AUD-PAYM-015).
+Branches: reproductions on `fix/payments-repro-tests-8608` (tests carry `[Trait("KnownDefect", "AUD-PAYM-NNN")]`; the implementing PR takes them and drops the trait, as the Notifications audit did); the audit text on `chore/audit-payments-8608`. N7 is the Stage 4 slice and waits for the decisions at STOP 1.
 
 ---
 
-## I1 — Payments: a Refund-kind settlement row must refuse money-in transitions and oversized amounts
+## N1 — Payments: the GDPR erase endpoint misses a client linked to an account
 
-**Type:** Bug · **Priority:** P2 · **Severity:** S2
+**Type:** Bug · **Priority:** P1 · **Severity:** S1 · **Status:** Verified (reproduced)
 
 ### Priority
-P2
+P1
 
 ### Severity
-S2 — an aggregate guard missing on a money path; latent until #6530 ships.
+S1 — breaks the privacy invariant #2369 and #8697 exist for: after an "erased" answer a stored card token is still chargeable and the ledger still names the person.
 
 ### Environment
-Domain layer; no deployment needed to reproduce.
+Web composition (`POST /admin/gdpr/erase/{clientId}`) over CRM and Payments.
 
 ### Module/feature
-Payments — `Payment` (settlement ledger, ADR-0017, DEC-069-A).
+Payments erasure, driven from Web (`GdprEndpoints`, `PaymentPayerResolver`).
 
 ### Affected issue / relation (optional)
-Parent #8594. Related: #5084 (the `Accept` guard this extends), #6530 (T2P refund desk entry point), #3419.
+Parent #8594. Related: #2369, #4638, #8697.
 
 ### Steps to reproduce
-1. Create a Completed `Charge`, `MarkRefundOwed`, then `Payment.CreateRefundAttempt(...)`.
-2. Call `attempt.MarkCompleted("cb", now)` (or `MarkFailed`, or after `InitiatePosRefund` call `MarkPosChargeCompleted`).
-3. Call `Payment.CreateRefundAttempt(tenant, order, charge, charge.AmountKopecks + 1, …)`, and call it against a charge that is still `Pending`.
-4. Call `Payment.CreateRecordedRefund(…, charge.AmountKopecks + 1, …)`.
+1. A student has an account (platform actor) and is a CRM client of the studio linked to it; they have a saved card and a paid booking. Payments bills them under the **actor-kind** `PaymentClientId` (`PaymentPayerResolver.cs:36-38`).
+2. The studio admin calls `POST /admin/gdpr/erase/{clientId}`.
+3. Read the stored method and the order/payment rows.
 
-`tests/Unit/FlowOS.Tests.Unit.Payments.Domain/AuditReproductionTests.cs` on branch `fix/payments-repro-tests-8608` has six tests for these steps (`Trait Finding=AUD-PAYM-001/002`).
+Reproduction: `tests/Component/FlowOS.Tests.Component/PaymentsErasureEndpointAuditReproTests.cs`, `EraseEndpoint_ForAClientLinkedToAnAccount_…` on `fix/payments-repro-tests-8608` (runs the real endpoint delegate; control `…ForAClientWithNoAccount_…` passes).
 
 ### Expected behavior
-A Refund-kind row accepts only the refund lifecycle (`MarkRefundConfirmed`, `MarkRefundRejected`, `InitiatePosRefund`), as `Accept` already does (`Payment.cs:293`). A refund row is refused (`payment.refund_amount_invalid` / `payment.refund_requires_completed`) when it exceeds what the charge it reverses can still return, or when the charge never settled.
+The card token is erased and the orders and payments of the person are anonymised, whatever id they are billed under.
 
 ### Actual behavior
-All six calls succeed. `MarkCompleted` on a refund attempt raises `PaymentCompleted` (money received) instead of `PaymentRefundConfirmed`. `ConfirmTerminalChargeHandler` (`ConfirmTerminalChargeCommand.cs:73`) selects by provider and token only and sits behind `POST /payments/mono-terminal/callback/{tenantId}/{paymentId}`, so once `StartMonobankTerminalRefundHandler` is wired a refund attempt's id fed to that route settles the refund as a charge and leaves the original charge `RefundOwed`. The refund-amount bound exists only in the handlers (`SettleRefundCommand.cs:50-54`, `StartMonobankTerminalRefundCommand.cs:86-90`, `RecordRefundCommand.cs:46-60`).
+The endpoint erases the CRM client first (`GdprEndpoints.cs:41`, saved at `EraseClientDataCommand.cs:21`); `Client.Erase()` sets `LinkedActorId = null` (`Client.cs:407`); only then does it ask the resolver which id to erase (`GdprEndpoints.cs:51`), and the resolver reads the field it has just cleared (`PaymentPayerResolver.cs:36-38`) and answers the CRM-kind id. Both Payments handlers look under an id nothing was billed under. The response is 200 with `paymentTokensErased: 0`, `paymentOrdersErased: 0`, `paymentsErased: 0`, and `erasure-status` answers `isErased: true`. A second call cannot recover: the client is already erased, so the link is still gone.
+
+**Suggested fix.** Resolve the payer id before the CRM erase and use it for both Payments handlers; or erase under both the actor-kind and the CRM-kind id. Decide what the endpoint does for a client already erased with the link lost (rows may already be unreachable by id; a one-off check on staging counts how many).
+
+**Check in the same change (AUD-PAYM-029, unverified):** a wallet-token save after the erasure (`ProcessMonobankCallbackCommand.cs:133-135`, `ReconcileMonobankInvoicesCommand.cs:466-469`) uses `payment.ClientId`, which is by then the per-row placeholder, so a chargeable token could be stored under an id no erasure looks for. Decide whether a payment of an erased client may store a card.
+
+### Target milestone
+M5 - Practitioner Platform
+
+### Project
+FlowOS Roadmap
+
+### Tenant context (if applicable)
+Tenant-scoped: the handler already erases only the requesting studio's rows (`ErasePaymentRecordsForClientCommand.cs`).
+
+### Trace IDs
+AUD-PAYM-017, AUD-PAYM-029; DEC-067
+
+### Broken Invariant
+No `INV-PAY` entry covers erasure (AUD-PAYM-024); the rule is DEC-067 and `data-retention.md` → *Payments ruling (#8697)*.
+
+### Regression Test Needed
+Yes — the reproduction moves into the fix PR and must pass; add the already-erased retry case.
+
+### Design sources reviewed
+Design sources reviewed: `docs/architecture/data-retention.md` (*The open ruling*, *Payments ruling (#8697)*), `GdprEndpoints.cs`, `PaymentPayerResolver.cs`, `Client.cs`, `EraseClientDataCommand.cs`, `ErasePaymentRecordsForClientCommand.cs` (read for this audit).
+
+---
+
+## N2 — Payments: a fully refunded charge is counted twice in the order balance
+
+**Type:** Bug · **Priority:** P1 · **Severity:** S1 · **Status:** Verified (reproduced twice); needs a modelling decision
+
+### Priority
+P1
+
+### Severity
+S1 — breaks INV-PAY-017 (paid-state is derived from the balance) and lets the overcharge guard of INV-PAY-031 accept twice the price.
+
+### Environment
+Domain layer (`SettlementLine`, `Order`) and the refund handlers; no deployment needed to reproduce.
+
+### Module/feature
+Payments — order balance after a provider refund.
+
+### Affected issue / relation (optional)
+Parent #8594. Related: #3419 / DEC-069-A ruling #1, #5880 (the overcharge guard).
+
+### Steps to reproduce
+1. A paid order (due 10000): the charge is `Completed`; the booking is cancelled and `PaymentRefundOwedOnBookingCancellationHandler` marks the charge `RefundOwed` and leaves the order standing, because money had settled (`:83`, `:117`).
+2. The host settles the refund through the provider (`SettleRefundHandler`, full amount): a `Refund` row is `Completed` and the charge is flipped to `Refunded` (`SettleRefundCommand.cs:165`; the same pair is written by `ReconcileStuckRefundsCommand.cs:257` and `ConfirmMonobankTerminalRefundCommand.cs:127`).
+3. Read `order.OutstandingKopecks(rows)`.
+
+Reproductions: `OrderLedgerAuditReproTests` (domain) and `SettleRefundLedgerAuditReproTests.AfterTheHostRefundsTheWholeCharge_…` (through the real handler), `fix/payments-repro-tests-8608`; three controls pass.
+
+### Expected behavior
+A client who paid 10000 and was refunded 10000 has net 0 settled, so the order owes its amount due once: 10000.
+
+### Actual behavior
+20000. `SettlementLine.SettledKopecks` gives a `Refunded` row 0 (`SettlementLine.cs:17-21`, "a Refunded row nets to zero") **and** a Completed `Refund` row `-amount` (`:25`); the pair subtracts the refund from a balance the charge has already stopped contributing to. Measured: `[Charge Refunded 30000, Refund Completed 30000]` → 60000, `[Charge RefundOwed 30000, Refund Completed 30000]` → 30000, `[Charge Refunded 30000]` alone (the manual path) → 30000. Consequences: `GetOutstandingOrdersInWindowQuery.cs:70` lists the order as a debt of twice its price, and `Order.EnsureChargeable` (`Order.cs:226-233`) accepts a charge of 60000 against a 30000 order. Not checked: whether the Web debt list filters orders of cancelled bookings.
+
+**Options for the owner / `flowos-domain-designer`.**
+(a) A `Refunded` charge that has a Completed refund row keeps contributing its amount (the refund row then nets it to zero). Needs `SettlementLine` to know the charge has a refund row, or the handlers to leave the charge `RefundOwed`.
+(b) A `Refund` row stops subtracting once the charge it reverses is `Refunded` (needs `RefundOfPaymentId` and the target's status on the line).
+(c) Stop flipping the charge to `Refunded` when a refund row exists; `Refunded` stays for the manual and reversed-by-provider paths. This changes what the host's money view shows for a refunded payment.
+Recommendation: (b) or (c) after reading how `Refunded` is consumed by the feeds and the consumer census (`PaymentOutcomeConsumerCensusTests`); (a) touches the most readers.
 
 ### Target milestone
 M5 - Practitioner Platform
@@ -62,179 +124,48 @@ FlowOS Roadmap
 Tenant-scoped aggregates; no isolation change.
 
 ### Trace IDs
-AUD-PAYM-001, AUD-PAYM-002; INV-PAY-001, INV-PAY-017
+AUD-PAYM-018; INV-PAY-017, INV-PAY-031
 
 ### Broken Invariant
-INV-PAY-001 (state machine) for Refund-kind rows; the unnumbered "refund ≤ paid" rule (matrix U01).
+INV-PAY-017 (derived paid-state) for a fully refunded charge; INV-PAY-031 (charge ≤ outstanding) as a consequence.
 
 ### Regression Test Needed
-Yes — the six reproductions move into the fix PR and must pass; add one for `ConfirmTerminalChargeHandler` returning `NotApplicable` on a Refund row.
+Yes — the reproductions move into the fix PR; add a case per handler that writes the pair (`ReconcileStuckRefunds`, `ConfirmMonobankTerminalRefund`) and the existing `OrderTests.cs:137-182` lines the combined case never had.
 
 ### Design sources reviewed
-Design sources reviewed: `docs/domain/invariants.md` (INV-PAY-001/017), ADR-0017, DEC-069-A comments in `Payment.cs`; `Payment.cs`, `ConfirmTerminalChargeCommand.cs`, `PaymentEndpoints.cs`, `PaymentRepository.cs` (read for this audit).
+Design sources reviewed: `docs/domain/invariants.md` (INV-PAY-017/028/029/031), ADR-0017, DEC-069-A comments in `Payment.cs` and `SettlementLine.cs`; `SettleRefundCommand.cs`, `ConfirmMonobankTerminalRefundCommand.cs`, `PaymentRefundOwedOnBookingCancellationHandler.cs`, `GetOutstandingOrdersInWindowQuery.cs` (read for this audit).
 
 ---
 
-## I2a — Payments: the payout destination accepts a full IBAN (shown untruncated in the settings UI)
+## N3 — Payments: two requests can record the same returned excess twice
 
-**Type:** Bug · **Priority:** P1 (raised at STOP 1: the value reaches DTO and UI untruncated) · **Severity:** S2 · **Status:** Verified (reproduced, exposure traced)
-
-### Priority
-P1
-
-### Severity
-S2 — INV-PAY-015 (High) rests on naming only.
-
-### Environment
-Domain layer plus the settings page (`PaymentsSettingsBody.razor`).
-
-### Module/feature
-Payments — `PaymentProviderConnection.PayoutDestination`.
-
-### Affected issue / relation (optional)
-Parent #8594. Related: #2344.
-
-### Steps to reproduce
-`PaymentProviderConnection.Connect(owner, provider, credential, new PayoutDestination("UA213223130000026007233566001", "ФОП Іванов І.І."), …)` — or type the same into the payout field on the payments settings page. Reproduction: `Connect_WithAFullIbanAsThePayoutDisplay_IsRefused` (branch `fix/payments-repro-tests-8608`).
-
-### Expected behavior
-Only a value in the positive format below is stored; anything else throws `payment.payout_destination_invalid` (key exists: `PaymentProviderConnection.cs:163-167`).
-
-**Proposed format** (rejects by construction, no "digit run" heuristics):
-
-```
-display  := [label SP] mask [SP] last4 [SP "·" SP note]
-label    := 2–16 letters                      (IBAN, Картка, Card)
-mask     := 2–8 of "•" or "*"
-last4    := exactly 4 ASCII digits (use [0-9], not \d: .NET \d matches other scripts)
-note     := 1–64 of letters, space, ".", "'", "-"   (no digits)
-regex    := ^(?:\p{L}{2,16} )?[•*]{2,8} ?[0-9]{4}(?: · [\p{L} .'\-]{1,64})?$
-```
-
-Net effect: the whole string contains exactly one digit run, of exactly four digits, always preceded by mask characters. Length limit stays 128.
-
-| Input | Result | Why |
-|---|---|---|
-| `IBAN •• 4821` | accept | label, mask, last4 |
-| `IBAN •• 4821 · ФОП Іванов І.І.` | accept | the INV-PAY-015 example |
-| `Картка •••• 1902` | accept | |
-| `** 4821` | accept | label is optional |
-| `UA213223130000026007233566001` | reject | no mask, 27 digits |
-| `UA21 3223 3130 0002 6007 2335 66` | reject | spaced IBAN: no mask, digit groups |
-| `UA21 3223 •• 4821` | reject | digits before the mask |
-| `IBAN •• 26007233566001` | reject | more than four digits after the mask |
-| `IBAN •• 482` | reject | fewer than four digits |
-| `IBAN •• 4821 · UA213223130000026007233566001` | reject | digits in the note |
-| `4111 1111 1111 1111` | reject | no mask |
-| `IBAN 4821` | reject | no mask characters |
-| *(empty)* | reject | existing rule |
-
-Consequences to settle in the PR: the demo seeds `IBAN •• 0000 · Demo S10` (`Seeding/DemoTrialClassScenario.cs:194`) and `IBAN •• 0000 · Демо-стенд` (`DemoBookableStandScenario.cs:273`) — the first has digits in the note and must be changed (e.g. `Demo S`); existing stored rows that do not match need a read-only count on staging first and, if any exist, a one-off scrub. **Open:** `RecipientDisplayName` (free text, 256) can also carry an IBAN; business names legitimately contain digits, so no format is proposed — the maintainer decides whether to cap it or leave it.
-
-### Actual behavior
-Accepted. The path to the screen, all untruncated: UI input (`PaymentsSettingsBody.razor:122-123,249-250`) → `PaymentProviderConnectionsClient.cs:275` → column `payout_masked_account_display` (`PaymentsDbContext.cs:54`) → `PaymentProviderConnectionDto.cs:23` → rendered at `PaymentsSettingsBody.razor:112,239,647`. Not in events (`PayoutDestinationUpdated` has no display field) and not in logs.
-
-### Target milestone
-M5 - Practitioner Platform
-
-### Project
-FlowOS Roadmap
-
-### Tenant context (if applicable)
-Connection owner may be a practitioner (no tenant).
-
-### Trace IDs
-AUD-PAYM-003; INV-PAY-015
-
-### Broken Invariant
-INV-PAY-015
-
-### Regression Test Needed
-Yes — the reproduction plus one test per row of the table above.
-
-### Design sources reviewed
-Design sources reviewed: `docs/domain/invariants.md` INV-PAY-015; `PaymentProviderConnection.cs`, `PaymentProviderConnectionsClient.cs`, `PaymentsSettingsBody.razor`, `PaymentProviderConnectionDto.cs`, events (read for this audit). UI copy for the field is a `src/Web/**` change only if a hint is added — then the board gate applies.
-
----
-
-## I2b — Payments: `MaskedCardDisplay` accepts a full card number as `Last4`
-
-**Type:** Bug · **Priority:** P2 · **Severity:** S2 · **Status:** Verified (reproduced); active exposure Refuted
-
-### Priority
-P2 — stays P2: every caller truncates before the aggregate (`MonobankCallbackApplier.cs:58`, `ProcessLiqPayCallbackCommand.cs:269`), the event carries no display, nothing logs it (`payments-audit.md` §3a).
-
-### Severity
-S2
-
-### Environment
-Domain layer.
-
-### Module/feature
-Payments — `StoredPaymentMethod`, INV-PAY-005 (Critical).
-
-### Affected issue / relation (optional)
-Parent #8594. Related: #2296, DEC-067.
-
-### Steps to reproduce
-`StoredPaymentMethod.Save(…, new MaskedCardDisplay("visa", "4111111111111111", 12, 2030), …)`. Reproduction: `Save_WithAFullCardNumberAsLast4_IsRefused`.
-
-### Expected behavior
-`Last4` is exactly four characters and `Brand`/expiry are in range, else the documented key (`payment_method.raw_card_data_forbidden`, or the key chosen in I7). Note the callers' own output must pass: LiqPay's two-character suffix and the `"0000"` placeholder (see I8) — decide the rule together.
-
-### Actual behavior
-Accepted. Only `display_last4 varchar(4)` (`PaymentsDbContext.cs:270`) stops it, as an unhandled `DbUpdateException`.
-
-### Target milestone
-M5 - Practitioner Platform
-
-### Project
-FlowOS Roadmap
-
-### Tenant context (if applicable)
-Tenant-scoped.
-
-### Trace IDs
-AUD-PAYM-004; INV-PAY-005
-
-### Broken Invariant
-INV-PAY-005
-
-### Regression Test Needed
-Yes
-
-### Design sources reviewed
-Design sources reviewed: `invariants.md` INV-PAY-005; `StoredPaymentMethod.cs`, `MaskedCardDisplay.cs`, both callback parsers (read for this audit).
-
----
-
-## I3 — Payments: a terminal `QueuedMonobankCallback` keeps the encrypted callback body (card token)
-
-**Type:** Bug · **Priority:** P2 · **Severity:** S2
+**Type:** Bug · **Priority:** P2 · **Severity:** S2 · **Status:** Verified (reproduced)
 
 ### Priority
 P2
 
 ### Severity
-S2
+S2 — "refund ≤ paid" is not race-safe on the recorded-refund path; the ledger then says the studio returned twice what it did.
 
 ### Environment
-Domain layer; observable in any database after a held callback resolves.
+PostgreSQL; two concurrent requests (a double tap, two hosts).
 
 ### Module/feature
-Payments — `QueuedMonobankCallback` (INV-PAY-021, #5887).
+Payments — `RecordRefundHandler` («повернути надлишок»).
 
 ### Affected issue / relation (optional)
-Parent #8594. Related: data-retention ruling (I5).
+Parent #8594. Related: #5883, #7329 (the lock `RemindToPay` takes for the same shape).
 
 ### Steps to reproduce
-Build a `QueuedMonobankCallback.Received(…, isWalletCallback: true, rawBodyCipherText: "…", …)` and call `MarkReplayed`, `MarkExpired` or `MarkVerificationFailed`. Reproduction: `ATerminalQueuedCallback_NoLongerHoldsTheCiphertextOfItsBody` (3 cases).
+An order due 10000 collected twice (over-settled by 10000). Two `RecordRefundCommand`s for 10000 reach the handler together; the second reads the ledger before the first has inserted. Reproduction: `RecordRefundRaceAuditReproTests.RecordRefund_LosingTheRaceForTheSameExcess_…` (Testcontainers; the rival commits between the handler's read and its insert); control `…AskedTwiceInSequence_RefusesTheSecond` passes.
 
 ### Expected behavior
-Once a row is terminal nothing can replay it, so it holds no ciphertext: `RawBodyCipherText` (and `XSignBase64`) are cleared in the transition. The erasure pass reaches the table too.
+The second request is refused (`payment.order_not_over_settled` or `payment.refund_amount_invalid`); the excess is recorded as returned once.
 
 ### Actual behavior
-Status and `ResolvedAt` change; the ciphertext of a body that can carry the wallet card token stays in `payments.queued_monobank_callbacks` indefinitely (`QueuedMonobankCallback.cs:81-110`; the repository has no delete and no job clears it). `MaxAge` bounds retries, not retention.
+Both succeed: 20000 kopecks recorded as returned against an excess of 10000. `RecordRefundCommand.cs:42-66` reads, checks and inserts with no lock; the refund row is born Completed (`Payment.cs:198`), so the partial unique index on Pending refunds (`20260801160734_AddPaymentRefundLedgerColumns.cs:75-77`) does not see it. `RemindToPayHandler` takes `IOrderRepository.LockSubjectAsync` before reading (`RemindToPayCommand.cs:35`); this handler does not.
+
+**Suggested fix.** Take the same per-order advisory lock before the read (smallest); or add a constraint that a recorded refund cannot exceed the order's excess. Check `StartMonobankTerminalRefundHandler`/`SettleRefundHandler` are covered by the Pending index (they are, per INV-PAY-030).
 
 ### Target milestone
 M5 - Practitioner Platform
@@ -243,130 +174,36 @@ M5 - Practitioner Platform
 FlowOS Roadmap
 
 ### Tenant context (if applicable)
-Tenant-scoped; ciphertext is keyed to the order's payee.
+Tenant-scoped; the lock is keyed on (tenant, subject).
 
 ### Trace IDs
-AUD-PAYM-005; INV-PAY-021, INV-PAY-010
+AUD-PAYM-019; INV-PAY-029
 
 ### Broken Invariant
-None violated as written; the retention the INV-PAY-021 note ("bounded … aged out") implies is not delivered.
+INV-PAY-029 (refund ≤ what is still refundable) under concurrency.
 
 ### Regression Test Needed
-Yes — the reproduction, plus the first direct domain tests of the aggregate (see I6).
+Yes — the reproduction moves into the fix PR and must pass.
 
 ### Design sources reviewed
-Design sources reviewed: `invariants.md` INV-PAY-021, `data-retention.md`; `QueuedMonobankCallback.cs`, `QueuedMonobankCallbackRepository.cs`, `ReconcileMonobankInvoicesCommand.cs:365-` (read for this audit).
+Design sources reviewed: `docs/domain/invariants.md` (INV-PAY-026/029/030), `RecordRefundCommand.cs`, `RemindToPayCommand.cs`, `Payment.cs` (`CreateRecordedRefund`), the migration that creates `uq_payments_pending_refund` (read for this audit).
 
 ---
 
-## I4 — Payments: losing a unique-index race surfaces as a raw `DbUpdateException`
+## N4 — Payments: the studio's seat-on-expiry policy can never be set
 
-**Type:** Bug · **Priority:** P2 · **Severity:** S2
-
-### Priority
-P2
-
-### Severity
-S2 — an ordinary double-tap becomes an unhandled 500; same class as #4612 / #4671.
-
-### Environment
-PostgreSQL (Testcontainers reproduces it).
-
-### Module/feature
-Payments — `SettleRefundHandler`, `StartMonobankTerminalRefundHandler`, `ConnectPaymentProviderHandler`.
-
-### Affected issue / relation (optional)
-Parent #8594. Related: #4612, #4671, INV-PAY-009.
-
-### Steps to reproduce
-Run `AuditConstraintTranslationReproTests` (`tests/Integration/FlowOS.Tests.Integration.Payments.Domain`, branch `fix/payments-repro-tests-8608`, needs Docker). Each test writes the competing row from a second context between the handler's read-side check and its insert, so the race is deterministic.
-
-### Expected behavior
-`SettleRefund` loses → `InvalidOperationException("payment.refund_already_pending")`. `ConnectPaymentProvider` loses → `payment.provider_already_connected`.
-
-### Actual behavior
-`DbUpdateException` ← `PostgresException 23505` on `uq_payments_pending_refund` and on `uq_payment_provider_connections_owner_provider`. The inserts (`SettleRefundCommand.cs:84`, `StartMonobankTerminalRefundCommand.cs:124`, `ConnectPaymentProviderCommand.cs:45`) have no catch, and `PaymentRepository.TrySaveChangesAsync` answers only for `uq_payments_tenant_order_id` (`:281-286`). Secondary (not reproduced): `PaymentProviderConnection` has no concurrency token, so two concurrent `Reconnect`s lose a `CredentialVersion` increment.
-
-### Target milestone
-M5 - Practitioner Platform
-
-### Project
-FlowOS Roadmap
-
-### Tenant context (if applicable)
-n/a
-
-### Trace IDs
-AUD-PAYM-007, AUD-PAYM-008; INV-PAY-009
-
-### Broken Invariant
-INV-PAY-009 (documented key not delivered on the race)
-
-### Regression Test Needed
-Yes — the two integration reproductions move into the fix PR.
-
-### Design sources reviewed
-Design sources reviewed: `invariants.md` INV-PAY-009; the migrations that create both indexes; `SettleRefundCommand.cs`, `ConnectPaymentProviderCommand.cs`, `PaymentRepository.cs` (read for this audit).
-
----
-
-## I5 — Payments: erasure of `Payment` / `Order` personal data — blocked: owner ruling
-
-**Type:** Task · **Priority:** P1 · **Status:** BLOCKED — owner ruling (Danylo's to give; not yet available) · Finding status: Unverified (see audit §3b)
-
-### Parent relation
-#8594 (Epic). Blocked by the owner's ruling in `docs/architecture/data-retention.md` ("The open ruling — erase vs anonymise, per module", draft #3878). **Do not start, and do not write erasure code, before the ruling is merged.**
-
-### Task objective
-Implement the Payments half of the ruling once it exists. The decision it must make, entity by entity — answer each with **erase**, **anonymise (keep the row)** or **keep unchanged**, and name what must survive for accounting:
-
-1. **`Order`** — `ClientId` (→ sentinel, or erase?), `ClientDisplayName`, `Description` (class title; free text). Candidate survivors: `AmountDueKopecks`, `CreatedAt`, `PayByUtc`, `Payee`, `SubjectRefs` (opaque booking keys), `VoidedAt`/`VoidReason`.
-2. **`Payment`** — `ClientId`, `ClientDisplayName`, `Description`, `CallbackData` (a raw provider payload; may carry card mask and payer metadata: redact fields, or delete the payload?), `RefundReason` (free text typed by a host), `RefundActorId` (the host's id, not the client's), `FailureCode`. Candidate survivors: `AmountKopecks`, `Kind`, `Status`, `Provider`, `ProviderOrderRef`, `RefundProviderTransactionReference`, all timestamps, `AcceptedMethod`.
-3. **`StoredPaymentMethod`** — after `EraseToken` today `TokenHash` (deterministic SHA-256 of the card token) and `Display` (last4, expiry) remain. Keep as audit trail, or clear?
-4. **`QueuedMonobankCallback`** — hard-delete the client's rows (no accounting value is claimed)? (needs I3 first)
-5. **Outbox events** already written (`PaymentCreated` carries `ClientId` and `Description`) — leave the immutable log as is, or rewrite/purge payloads for an erased client?
-6. **Retention floor** — the legal minimum period the ledger rows must be kept (owner/legal to state; the audit does not assert a figure) and whether anonymise-now, delete-after-period is wanted.
-7. **Sentinel** — one reserved global id or a per-tenant tombstone (already an open question in the same document).
-
-Verified, so the ruling need not worry about it: replacing `ClientId` with a shared sentinel collides with no unique key (the only client-bearing unique index, `uq_stored_payment_methods_active_token`, is filtered to Active and `EraseToken` revokes first).
-
-### Definition of done for this task
-- [ ] The ruling, answering 1–7, is merged in `data-retention.md`
-- [ ] `Order`/`Payment` erase methods (idempotent; events without personal data) and a handler wired into the erasure pass beside `EraseStoredPaymentTokensHandler`
-- [ ] Tests: idempotency, ledger arithmetic unchanged after erasure (`OutstandingKopecks` before = after), two erased clients of one tenant collide with nothing
-- [ ] Decision on historic outbox events recorded and applied
-
-### Target milestone
-M5 - Practitioner Platform
-
-### Project
-FlowOS Roadmap
-
-### Trace IDs
-AUD-PAYM-006; TRC-PRIVACY (data-retention)
-
-### Design sources reviewed
-Design sources reviewed: `docs/architecture/data-retention.md` (draft ruling table), `Payment.cs`, `Order.cs`, `StoredPaymentMethod.cs`, `PaymentsDbContext.cs`, migrations with indexes (read for this audit).
-
-### Command/Query Scope
-`ErasePaymentRecordsForClient` (command, new); no new queries.
-
----
-
-## I6 — Payments: domain test gaps
-
-**Type:** Task · **Priority:** P2 · **Status:** done on branch `task/payments-test-gaps-8608` (no PR; two commits, `./dev.ps1 fast` and `./dev.ps1 test` green at HEAD — see `payments-audit.md` §6). Remaining for the PR: review, and the `Verified` mutation results below.
+**Type:** Task · **Priority:** P2 · **Severity:** S2 · **Status:** Verified (caller search with a control); needs a decision
 
 ### Parent relation
 #8594 (Epic).
 
 ### Task objective
-Close the `enforced-untested` rows and the hygiene findings of the Payments audit (this is the Stage 4 slice): direct domain tests for `QueuedMonobankCallback` (M21), `ProviderToken` redaction (M06), `payment.refund_owed_reason_not_recognised` (U10) and `EraseStoredPaymentTokensHandler`; assert the exact key in the five Domain test files that assert none (`PaymentClientIdTests`, `PaymentExpiryTests`, `PaymentFailureLapseTests`, `PaymentProviderConnectionTests`, `StoredPaymentMethodTests`).
+`PaymentExpirySeatPolicy` has three values (owner ruling #3639: `ReleaseOnExpiry`, `HoldUntilClassStart`, `NotifyHostOnly`) and INV-PAY-025 defines a different pay-by deadline for the held-seat values, but nothing can set a value other than the default. `SetPaymentTimingPolicyHandler` creates the policy without it (`SetPaymentTimingPolicyCommand.cs:24`) and never updates it; `TenantPaymentPolicy.SetExpirySeatPolicy` (`:49-53`) has no caller in `src` or `tests`; the column (`PaymentsDbContext.cs:336`) has no other writer. Every studio therefore releases an unpaid seat on expiry, and the held-seat branches (`OrderPayBy.cs:34`, `SeatReleaseOnPaymentAbandonmentHandler.cs:124`) are unreachable in production. Decide: expose the setting (a command, a field on the payments settings tab — a board is needed first, `AGENTS.md` → board-index gate) or remove `HoldUntilClassStart`/`NotifyHostOnly`, the setter and the INV-PAY-025 text that depends on them.
 
 ### Definition of done for this task
-- [x] One test per row above, synchronous (the handler test uses one hand-written fake), asserting the exact key where it exists in code
-- [x] Each new guard test seen failing once with the guard temporarily removed (§6 table)
-- [x] No production code changes
+- [ ] Owner decision recorded on this issue (expose or remove)
+- [ ] If exposed: a command that sets the value with its test, and the settings control drawn on a board and built from it; if removed: the enum values, the setter, the branches and the invariant text, with an ordinal-safe handling of any stored value (the column is persisted by ordinal)
+- [ ] `TenantPaymentPolicy` has a Domain test for whichever setters remain (its three mutants are NoCoverage)
 
 ### Target milestone
 M5 - Practitioner Platform
@@ -375,60 +212,124 @@ M5 - Practitioner Platform
 FlowOS Roadmap
 
 ### Trace IDs
-AUD-PAYM-014; INV-PAY-006, INV-PAY-021
+AUD-PAYM-020; INV-PAY-025
 
 ### Design sources reviewed
-Design sources reviewed: `docs/audit/payments-audit.md` (matrix M06, M21, U10); the named test files.
+Design sources reviewed: `docs/domain/invariants.md` (INV-PAY-025), `TenantPaymentPolicy.cs`, `SetPaymentTimingPolicyCommand.cs`, `OrderPayBy.cs`, `SeatReleaseOnPaymentAbandonmentHandler.cs`, `PaymentsDbContext.cs`; grep for every writer of `ExpirySeatPolicy` / `expiry_seat_policy` in `src` and `scripts`. Not read: `docs/ui` (whether a board for this control exists).
+
+### Command/Query Scope
+`SetPaymentTimingPolicyCommand` (or a sibling); `GetPaymentExpirySeatPolicyQuery`.
+
+---
+
+## N5 — Payments: who may act on money that belongs to a practitioner?
+
+**Type:** Task · **Priority:** P2 · **Severity:** S2 · **Status:** Ambiguous (owner decision); not reproduced
+
+### Parent relation
+#8594 (Epic).
+
+### Task objective
+Accept, manual refund and provider refund are authorised by the studio alone: `HostPaymentClient` passes `(tenantId, paymentId)` (`HostPaymentClient.cs:424` and neighbours), the studio's payment list returns every payment of the tenant including orders whose `Payee` is a hoteling practitioner (`PaymentRepository.cs:41-46`, `GetTenantPaymentsInWindowQuery.cs:37`), and the refund then runs through the payee's rail (`SettleRefundCommand.cs:99`) — the practitioner's merchant credential. `TeacherPaymentClient.cs:23-27` records that "no actor-scoped authorization rule exists yet". Decide whether the venue's admin may accept, record and refund money whose payee is a guest practitioner; if not, the handlers need the acting party and a rule (the payee, or an admin of the payee's tenant), with the studio's list limited accordingly.
+
+### Definition of done for this task
+- [ ] Owner decision recorded on this issue
+- [ ] If restricted: the rule as an invariant (`INV-PAY-040`), enforced where the money moves (Application, not only the Web client), with tests for the venue admin, the payee and a third party
+
+### Target milestone
+M5 - Practitioner Platform
+
+### Project
+FlowOS Roadmap
+
+### Trace IDs
+AUD-PAYM-021; DEC-094
+
+### Design sources reviewed
+Design sources reviewed: `HostPaymentClient.cs`, `TeacherPaymentClient.cs`, `SettleRefundCommand.cs`, `PaymentRepository.cs`, `GetTenantPaymentsInWindowQuery.cs`; DEC-094 as quoted in the code comments. Not read: the decision log entry itself.
+
+### Command/Query Scope
+`AcceptPaymentCommand`, `RefundPaymentCommand`, `SettleRefundCommand`, `RecordRefundCommand`, `RecordOfflinePaymentCommand`.
+
+---
+
+## N6 — Payments: scrub payout displays stored before the format check
+
+**Type:** Task · **Priority:** P2 · **Severity:** S2 · **Status:** Unverified (needs a data read)
+
+### Parent relation
+#8594 (Epic).
+
+### Task objective
+#8693 made the payout display a positive format, but it is checked only when a value is written (`PaymentProviderConnection.cs:163-167`). No migration touched `payout_masked_account_display` after the one that created the column, so a full IBAN stored before the fix is still there, and the first audit traced it to the settings page untruncated (`PaymentsSettingsBody.razor:112,239`, not re-read in the second). Count the rows that do not match `PayoutDestination.IsValidDisplay` on staging; a production read is the owner's call (`AGENTS.md` → *Production*). Scrub them with a one-off migration if any exist. `RecipientDisplayName` (free text) is still unconstrained; decide whether to cap it.
+
+### Definition of done for this task
+- [ ] A read-only count on staging, reported on this issue (the audit could not run it)
+- [ ] If non-zero: a one-off migration (or Web startup task, like the other backfills) that replaces a non-matching value with a masked form, and a test over seeded legacy rows
+- [ ] Decision on `RecipientDisplayName`
+
+### Target milestone
+M5 - Practitioner Platform
+
+### Project
+FlowOS Roadmap
+
+### Trace IDs
+AUD-PAYM-022; INV-PAY-015
+
+### Design sources reviewed
+Design sources reviewed: `PayoutDestination.cs`, `PaymentProviderConnection.cs`, the Payments migration list; `docs/audit` first pass §3a (exposure trace, not re-measured).
+
+### Command/Query Scope
+`UpdatePayoutDestinationCommand`, `ConnectPaymentProviderCommand`; a one-off scrub.
+
+---
+
+## N7 — Payments: domain test gaps, second pass
+
+**Type:** Task · **Priority:** P2 · **Severity:** S3 · **Status:** Proposed (Stage 4 target; waits for STOP 1 decisions)
+
+### Parent relation
+#8594 (Epic).
+
+### Task objective
+Close the `enforced-untested` rows the second audit found, with domain-level synchronous tests and exact keys, no production code: M04 (add Payments to `ProjectDependencyRulesTests.M1Modules`, `:11`); M28 (`RequireChargeKind` on `MarkCompletedByMonobank` and `MarkFailedByMonobank`); `Order.EnsureChargeable` at the aggregate (both keys); `SettlementLine` — a `CreditOwed` row never contributes; the full-amount boundary of `CreateRecordedRefund` (`Payment.cs:187`); `MarkRefundedManually` (guard, key, event); the nine `payment.invalid_transition`/`payment.pos_charge_not_initiated` throws named in the audit §6; the keys `payment.refund_owed_requires_completed` and `payment.stored_method_not_found`; the idempotent return of `Order.Erase`/`Payment.Erase`; the expiry bounds of `StoredPaymentMethod`. Each new guard test is seen failing once with its guard removed.
+
+### Definition of done for this task
+- [ ] One test per item above, synchronous, fixed instants (no `DateTimeOffset.UtcNow`), exact keys where the key exists
+- [ ] Each guard test seen failing with the guard temporarily removed, then restored
+- [ ] `./dev.ps1 fast` and `./dev.ps1 test` green; the mutation score re-measured and written to `docs/process/quality-gates.md` if the Payments row there exists
+
+### Target milestone
+M5 - Practitioner Platform
+
+### Project
+FlowOS Roadmap
+
+### Trace IDs
+AUD-PAYM-023, AUD-PAYM-025; INV-PAY-001, INV-PAY-004, INV-PAY-017, INV-PAY-028, INV-PAY-031
+
+### Design sources reviewed
+Design sources reviewed: `docs/audit/payments-audit.md` (matrix M04, M28, M31; §6 mutation survivors).
 
 ### Command/Query Scope
 tests only
 
 ---
 
-## I7 — Payments: docs drift in `invariants.md`
+## N8 — Payments: docs and small guards left by the second audit
 
-**Type:** Task · **Priority:** P3
-
-### Parent relation
-#8594 (Epic).
-
-### Task objective
-Bring the Payments section of `docs/domain/invariants.md` in line with the code: INV-PAY-001 states (`Succeeded`/`Canceled` do not exist; add `RefundOwed`, `Expired`, `RefundFailed` and the Refund-kind lifecycle); replace the keys no code throws (`payment.already_processed`, `integration.liqpay.signature_invalid`, `payment.domain_separation_violation`, `payment_method.*`, `payment.credential_exposure_forbidden`) with the real ones or mark the invariant structural; drop the "target — not yet implemented" on INV-PAY-005..008; add the eleven enforced-but-unnamed rules (matrix U01–U11). Coordinate with I1–I3 so the keys named there are the ones written.
-
-### Definition of done for this task
-- [ ] Every `Error Code:` in the Payments section is thrown somewhere in `src`, or the entry says it is structural
-- [ ] U01–U11 each have an entry or a stated reason not to
-
-### Target milestone
-M5 - Practitioner Platform
-
-### Project
-FlowOS Roadmap
-
-### Trace IDs
-AUD-PAYM-009
-
-### Design sources reviewed
-Design sources reviewed: `docs/audit/payments-audit.md` section 2.
-
-### Command/Query Scope
-docs only
-
----
-
-## I8 — Payments: conventions — domain argument errors as keys, explicit enum values
-
-**Type:** Task · **Priority:** P3
+**Type:** Task · **Priority:** P3 · **Severity:** S3
 
 ### Parent relation
 #8594 (Epic).
 
 ### Task objective
-(a) Replace `ArgumentException.ThrowIfNullOrWhiteSpace` / `ThrowIfNull` in the Payments Domain (28 + 2 sites, plus the handler guards at `StartMonobankTerminalRefundCommand.cs:59-60`) with `InvalidOperationException` and a dot-namespaced key, as AGENTS.md requires — or record the exception for pure programmer-error guards. (b) AUD-PAYM-016: LiqPay's parser stores a two-character suffix in `Last4` and both parsers store the placeholder `"0000"` for a missing mask, which renders as a real-looking `•••• 0000` (`ProcessLiqPayCallbackCommand.cs:262-269`, `MonobankCallbackApplier.cs:56`) — rename the field or store what the provider gave, and show nothing for unknown. (c) Write `StoredPaymentMethodStatus` values out (`Active = 0`, `Revoked = 1`) and make the two migration filters (`status = 0`) read as that.
+(a) AUD-PAYM-024: `docs/architecture/data-retention.md` still presents *The open ruling* as a blocker for Payments although *Payments ruling (#8697)* is ruled and shipped — say which rows are ruled; add `INV-PAY-040` (erasure of a client's `Order`/`Payment` rows) and an entry for `StoredPaymentMethod.EraseToken`; fix INV-PAY-013's error code (`tenant.isolation_violation` is not thrown). (b) AUD-PAYM-026: take a `TimeProvider` in `Payment.Create` and the Application handlers that read `DateTimeOffset.UtcNow` (start with the refund and expiry paths), as `ErasePaymentRecordsForClientHandler` already does. (c) AUD-PAYM-027: restrict `MaskedCardDisplay.Brand` to the `CardBrand` values. (d) AUD-PAYM-028: add a row version to `PaymentProviderConnection`.
 
 ### Definition of done for this task
-- [ ] Decision on (a) recorded; if changed, every key is localised or deliberately not user-facing
-- [ ] (b) done with no migration-snapshot diff
+- [ ] (a) docs only; (b)–(d) each with a test (the `Brand` and row-version ones fail before the change)
+- [ ] No behaviour change outside the four items
 
 ### Target milestone
 M5 - Practitioner Platform
@@ -437,72 +338,10 @@ M5 - Practitioner Platform
 FlowOS Roadmap
 
 ### Trace IDs
-AUD-PAYM-010, AUD-PAYM-011, AUD-PAYM-016
+AUD-PAYM-024, AUD-PAYM-026, AUD-PAYM-027, AUD-PAYM-028
 
 ### Design sources reviewed
-Design sources reviewed: `AGENTS.md` (Development Rules, Code Conventions); `StoredPaymentMethodStatus.cs`, migration `20260827214725_PaymentClientIdKind.cs`.
+Design sources reviewed: `docs/architecture/data-retention.md`, `docs/domain/invariants.md` (Payments section), `Payment.cs`, `StoredPaymentMethod.cs`, `PaymentsDbContext.cs`.
 
 ### Command/Query Scope
-n/a (refactor)
-
----
-
-## I9 — Payments: record the provider-reported amount; decide currency and LiqPay `sandbox`
-
-**Type:** Task · **Priority:** P3
-
-### Parent relation
-#8594 (Epic).
-
-### Task objective
-Decisions first, code second. (1) `ProviderReportedAmount.Flag` logs the reported amount and flags `RefundOwed(amount_mismatch)` on the minted one; decide whether to store the reported amount so a refund cannot exceed what was received. (2) Decide whether LiqPay `sandbox` may settle a non-demo tenant's order (`ProcessLiqPayCallbackCommand.cs:143,203,214`). (3) Decide whether `Order`/`Payment` need a currency (UAH is implied at `MonobankApiClient.cs:30`, `LiqPayCheckoutPayload.cs:41`, `ConfirmTerminalChargeCommand.cs:136`). Items (1) and (2) are unverified at runtime.
-
-### Definition of done for this task
-- [ ] Each of the three has a recorded decision (DEC entry or "no change")
-- [ ] Code and tests for each decision that says "change"
-
-### Target milestone
-M5 - Practitioner Platform
-
-### Project
-FlowOS Roadmap
-
-### Trace IDs
-AUD-PAYM-012, AUD-PAYM-013
-
-### Design sources reviewed
-Design sources reviewed: `ProviderReportedAmount.cs`, `ProcessLiqPayCallbackCommand.cs`, `MonobankApiClient.cs`, `LiqPayCheckoutPayload.cs`, `ConfirmTerminalChargeCommand.cs` (read for this audit).
-
-### Command/Query Scope
-`ProcessLiqPayCallback`, `ProcessMonobankCallback`, `MarkPosChargeCompleted` (only if (1) changes)
-
----
-
-## I10 — Payments: delete `ClientKindClassificationBackfillJob` if it has finished its job
-
-**Type:** Task · **Priority:** P3
-
-### Parent relation
-#8594 (Epic). Related: #4644 (closed), #8602.
-
-### Task objective
-The job's own header says "Remove once every resolvable PaymentClientId row has been reclassified — tracked in #4644"; #4644 is closed and the job still runs on every boot (`Program.cs:1492`), injecting `PaymentsDbContext` into a Web class and reading `crm.clients` with raw SQL. Check the reconciliation log line on staging and production data (read-only), then delete the job and its test, or record why it stays.
-
-### Definition of done for this task
-- [ ] The job's last-run reclassified count is read (staging, then production via Grafana) and recorded in the PR
-- [ ] Job, its call in `Program.cs` and `ClientKindClassificationBackfillJobTests` removed — or a note on #4644 / the code explaining why not
-
-### Target milestone
-M5 - Practitioner Platform
-
-### Project
-FlowOS Roadmap
-
-### Trace IDs
-AUD-PAYM-015
-
-### Design sources reviewed
-Design sources reviewed: `ClientKindClassificationBackfillJob.cs`, `Program.cs:1492`.
-
-### Command/Query Scope
-n/a (removal)
+none (docs + domain guards)
