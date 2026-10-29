@@ -170,13 +170,13 @@
         @* #8762 (board ActualAlarm, DEC-266) — a quiet card while a booked class is in an alarm; the «Скоро» strip stands below it. *@
         @if (AlarmClass is { } alarmed)
         {
-            <ActualAlarmBanner Line="@AlarmLine(alarmed)" RouteUrl="@AlarmRoute(alarmed)" OnHide="() => _alarmHidden = alarmed.SlotId" />
+            <ActualAlarmBanner Line="@AlarmLine(alarmed)" RouteUrl="@AlarmRoute(alarmed)" OnHide="() => HideBannerAsync(true, alarmed.SlotId)" />
         }
         @* #8762 (board ActualSoon, DEC-273) — the strip of the next booked class, above «Потребує дії». *@
         @if (SoonClass is { } soon)
         {
             <ActualSoonBanner Minutes="SoonMinutes(soon)" Title="@soon.Title" Sub="@SoonSub(soon)" RouteUrl="@SoonRoute(soon)"
-                              OnOpen="() => OpenClassFromDetail(soon.SlotId)" OnHide="() => _soonHidden = soon.SlotId" />
+                              OnOpen="() => OpenClassFromDetail(soon.SlotId)" OnHide="() => HideBannerAsync(false, soon.SlotId)" />
         }
         @if (_actionsLoaded)
         {
@@ -2159,13 +2159,15 @@
 
     // #8762 (board ActualSoon, DEC-273) — the student's next booked class when it begins within the threshold (60 minutes, the default of DEC-273 K12). ✕ hides that class
     // only: the next one brings the strip back.
-    private Guid? _soonHidden;
+    // ✕ is kept per class in the browser (js/banner-dismissed.js, DEC-273): read once per circuit, written at each ✕. Without storage a closed banner shows again.
+    private readonly HashSet<Guid> _soonHidden = [];
+    private readonly HashSet<Guid> _alarmHidden = [];
+    private IJSObjectReference? _bannerModule;
 
     private FeedEventItemDto? SoonClass => ReleaseGate.IsEnabled(FlowOS.BuildingBlocks.Application.Releases.ReleaseFlags.FeedSoonBanner)
         ? ActualBannerPolicy.Soon(_items, Clock.GetUtcNow(), _soonHidden)
         : null;
 
-    private Guid? _alarmHidden;
 
     private FeedEventItemDto? AlarmClass => ReleaseGate.IsEnabled(FlowOS.BuildingBlocks.Application.Releases.ReleaseFlags.FeedSoonBanner)
         ? ActualBannerPolicy.Alarm(_items, Clock.GetUtcNow(), _alarmHidden)
@@ -2180,6 +2182,36 @@
         ActualBannerPolicy.PlaceText(alarmed) is { } place
             ? FlowOS.Web.Scheduling.StudioDirections.BuildAddressUrl(string.Format(System.Globalization.CultureInfo.CurrentCulture, Shared["Actual.Alarm.ShelterQuery"].Value, place))
             : null;
+
+    private async Task HideBannerAsync(bool alarm, Guid slotId)
+    {
+        (alarm ? _alarmHidden : _soonHidden).Add(slotId);
+        if (_bannerModule is not null)
+            await OptionalJsModule.InvokeVoidAsync(_bannerModule, Logger, "hide", $"{(alarm ? "alarm" : "soon")}:{slotId}");
+    }
+
+    private async Task LoadHiddenBannersAsync()
+    {
+        _bannerModule ??= await OptionalJsModule.ImportAsync(JS, "banner-dismissed", Logger);
+        if (_bannerModule is null)
+            return;
+
+        try
+        {
+            foreach (var key in await _bannerModule.InvokeAsync<string[]>("getHidden"))
+            {
+                var parts = key.Split(':', 2);
+                if (parts.Length == 2 && Guid.TryParse(parts[1], out var id))
+                    (parts[0] == "alarm" ? _alarmHidden : _soonHidden).Add(id);
+            }
+        }
+        catch (JSException)
+        {
+        }
+        catch (Exception ex) when (ex is JSDisconnectedException or OperationCanceledException)
+        {
+        }
+    }
 
     private int SoonMinutes(FeedEventItemDto soon) => Math.Max(1, (int)Math.Ceiling((soon.StartUtc - Clock.GetUtcNow()).TotalMinutes));
 
@@ -2698,6 +2730,8 @@
             await JsInteropTeardown.DisposeQuietlyAsync(() => _feedPrefsModule.DisposeAsync());
         if (_shareModule is not null)
             await JsInteropTeardown.DisposeQuietlyAsync(() => _shareModule.DisposeAsync());
+        if (_bannerModule is not null)
+            await JsInteropTeardown.DisposeQuietlyAsync(() => _bannerModule.DisposeAsync());
     }
 
     private async Task ActivateAsync(string id)
@@ -3285,6 +3319,7 @@
         {
             _ = KeepActionsCurrentAsync();
             await LoadPeriodPreferenceAsync();
+            await LoadHiddenBannersAsync();
         }
 
         if (!_centrePending || _nowItemId is null || _feedState != FeedState.Loaded)

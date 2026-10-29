@@ -40,7 +40,9 @@ public sealed record EnrichedBookingDto(
     DateTimeOffset? ResumeAtUtc = null,
     bool SlotCancelled = false,
     // #8762 — the CLASS is in an alarm now; the strip of board ActualAlarm reads it.
-    bool SlotInAlarm = false);
+    bool SlotInAlarm = false,
+    // #8762 (answer 13) — the studio's street address and city as one line, the destination of «Маршрут»; null when the studio has not given one.
+    string? StudioAddress = null);
 
 public interface IStudentBookingClient
 {
@@ -107,6 +109,14 @@ public sealed class StudentBookingClient : IStudentBookingClient
             .ToList();
     }
 
+    // «вул. Сагайдачного, 12, Київ»; a studio with only a city gives the city, one with neither gives null — nothing to route to.
+    internal static string? AddressLine(string? street, string? locality)
+    {
+        var parts = new[] { street, locality }.Where(p => !string.IsNullOrWhiteSpace(p)).Select(p => p!.Trim());
+        var line = string.Join(", ", parts);
+        return line.Length == 0 ? null : line;
+    }
+
     private async Task<List<EnrichedBookingDto>> EnrichAsync(PlatformActorId actorId, CancellationToken cancellationToken)
     {
         // One child scope for the whole operation — its reads run sequentially on ITS OWN DbContext, off the
@@ -160,6 +170,7 @@ public sealed class StudentBookingClient : IStudentBookingClient
             : (await instructors.GetByIdsAsync(instructorIds, cancellationToken).ConfigureAwait(false))
                 .ToDictionary(i => i.Id);
 
+        var tenantAddresses = new Dictionary<Guid, string?>();
         var result = new List<EnrichedBookingDto>(deduped.Count);
         foreach (var b in deduped)
         {
@@ -169,6 +180,7 @@ public sealed class StudentBookingClient : IStudentBookingClient
                 var tenant = await tenants.FindAsync(tenantId, cancellationToken).ConfigureAwait(false);
                 tenantName = tenant?.Name ?? string.Empty;
                 tenantNames[b.TenantId] = tenantName;
+                tenantAddresses[b.TenantId] = AddressLine(tenant?.StreetAddress, tenant?.AddressLocality);
             }
 
             var slot = slotsById[b.SlotId];
@@ -195,7 +207,8 @@ public sealed class StudentBookingClient : IStudentBookingClient
                 OriginalStart: slot?.OriginalStart,
                 ResumeAtUtc: slot?.ResumeAtUtc,
                 SlotCancelled: slot?.Status == ScheduleSlotStatus.Cancelled,
-                SlotInAlarm: slot?.Status == ScheduleSlotStatus.Alarm));
+                SlotInAlarm: slot?.Status == ScheduleSlotStatus.Alarm,
+                StudioAddress: tenantAddresses.GetValueOrDefault(b.TenantId)));
         }
         return result;
     }
