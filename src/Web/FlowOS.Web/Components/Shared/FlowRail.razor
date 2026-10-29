@@ -53,7 +53,7 @@
 </nav>
 @if (_menuOpen)
 {
-    <LauncherSheet OnClose="CloseMenu" PersonRequested="_personRequested" />
+    <LauncherSheet OnClose="CloseMenu" OnNavigate="CloseMenuForNavigation" PersonRequested="_personRequested" />
 }
 
 @code {
@@ -171,6 +171,13 @@
         }
         _personRequested = false;
         _menuOpen = true;
+    }
+
+    // The panel closed by a link of its own: the link is already navigating, so the address is not touched.
+    private void CloseMenuForNavigation()
+    {
+        _menuOpen = false;
+        _personRequested = false;
     }
 
     // The request outlives the panel unless it is taken off the address: a later opening would be asked for the person again.
