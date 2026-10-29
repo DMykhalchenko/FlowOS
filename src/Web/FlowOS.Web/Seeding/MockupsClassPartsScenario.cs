@@ -29,6 +29,27 @@ internal sealed class MockupsClassPartsScenario : ISeedScenario
 {
     internal const string ClassTitle = "Віньяса і медитація: три частини";
 
+    internal static readonly TimeSpan ClassLength = TimeSpan.FromMinutes(90);
+
+    // The reflection window is 48 hours (ActOccurrence.ReflectionWindow); the search stays well inside it.
+    private const int MaxStepsBack = 48;
+    private static readonly TimeSpan Step = TimeSpan.FromMinutes(30);
+
+    // The latest end at or before `latestEnd`, on the half-hour grid, whose window [end - length, end] overlaps none of `busy`.
+    internal static DateTimeOffset LatestFreeEnd(DateTimeOffset latestEnd, TimeSpan length, IEnumerable<(DateTimeOffset StartUtc, DateTimeOffset EndUtc)> busy)
+    {
+        var taken = busy.ToList();
+        for (var i = 0; i <= MaxStepsBack; i++)
+        {
+            var end = latestEnd - i * Step;
+            var start = end - length;
+            if (!taken.Any(t => t.StartUtc < end && t.EndUtc > start))
+                return end;
+        }
+
+        throw new InvalidOperationException("seed.class_parts_no_free_window");
+    }
+
     public string Name => "mockups-class-parts-v1";
 
     public async Task SeedAsync(IServiceProvider services, CancellationToken cancellationToken)
@@ -58,11 +79,18 @@ internal sealed class MockupsClassPartsScenario : ISeedScenario
         StudioInstructorId? second = roster.Count > 1 ? roster[1].Id : null;
 
         // A class that already happened: ended an hour ago, so the act sits inside the reflection window like the other conducted classes of the seeds.
+        // The handler checks no availability and the hall has an exclusion constraint, while MockupsScenario fills the halls on the clock of the week: at some hours
+        // «an hour ago» lands on one of its classes. So the hall is named here (the one the handler would take) and the class moves back until its window is free.
+        var halls = await services.GetRequiredService<IHallRepository>().GetByTenantAsync(tenantId, cancellationToken).ConfigureAwait(false);
+        var hall = halls.Count > 0 ? halls[0] : throw new InvalidOperationException("schedule.studio_has_no_space");
         var now = services.GetRequiredService<TimeProvider>().GetUtcNow();
-        var end = now.AddHours(-1);
+        var busy = existing
+            .Where(s => s.HallId == hall.Id && s.TimeRange is not null)
+            .Select(s => (s.TimeRange!.Value.StartUtc, s.TimeRange!.Value.EndUtc));
+        var end = LatestFreeEnd(now.AddHours(-1), ClassLength, busy);
         var slot = await services.GetRequiredService<CreateHistoricalScheduleSlotHandler>()
             .HandleAsync(new CreateHistoricalScheduleSlotCommand(
-                tenantId, ClassTitle, end.AddMinutes(-90), end, 8, "Vinyasa", InstructorId: first,
+                tenantId, ClassTitle, end - ClassLength, end, 8, "Vinyasa", HallId: hall.Id, InstructorId: first,
                 Parts:
                 [
                     new SlotPartInput("Vinyasa", first, 30),
