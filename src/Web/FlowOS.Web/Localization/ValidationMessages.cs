@@ -32,5 +32,8 @@ public static class ValidationMessages
     public static string ValidityDaysRequired => Rm.GetString(nameof(ValidityDaysRequired), CultureInfo.CurrentUICulture)!;
     public static string NameMaxLength => Rm.GetString(nameof(NameMaxLength), CultureInfo.CurrentUICulture)!;
     public static string StockRequired => Rm.GetString(nameof(StockRequired), CultureInfo.CurrentUICulture)!;
+    public static string HallNameMaxLength => Rm.GetString(nameof(HallNameMaxLength), CultureInfo.CurrentUICulture)!;
+    public static string DisplayNameRequired => Rm.GetString(nameof(DisplayNameRequired), CultureInfo.CurrentUICulture)!;
+    public static string DisplayNameMaxLength => Rm.GetString(nameof(DisplayNameMaxLength), CultureInfo.CurrentUICulture)!;
     public static string LocationRequired => Rm.GetString(nameof(LocationRequired), CultureInfo.CurrentUICulture)!;
 }

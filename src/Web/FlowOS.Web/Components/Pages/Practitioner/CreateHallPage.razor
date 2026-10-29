@@ -195,7 +195,7 @@
     private sealed class CreateHallModel
     {
         [Required(ErrorMessageResourceType = typeof(ValidationMessages), ErrorMessageResourceName = nameof(ValidationMessages.NameRequired))]
-        [MaxLength(120)]
+        [MaxLength(120, ErrorMessageResourceType = typeof(ValidationMessages), ErrorMessageResourceName = nameof(ValidationMessages.HallNameMaxLength))]
         public string? Name { get; set; }
 
         [Required(ErrorMessageResourceType = typeof(ValidationMessages), ErrorMessageResourceName = nameof(ValidationMessages.CapacityRequired))]

@@ -109,4 +109,13 @@
   <data name="LocationRequired" xml:space="preserve">
     <value>Вкажіть адресу.</value>
   </data>
+  <data name="HallNameMaxLength" xml:space="preserve">
+    <value>Назва має містити не більше ніж 120 символів.</value>
+  </data>
+  <data name="DisplayNameRequired" xml:space="preserve">
+    <value>Вкажіть ім’я.</value>
+  </data>
+  <data name="DisplayNameMaxLength" xml:space="preserve">
+    <value>Ім’я має містити не більше ніж 120 символів.</value>
+  </data>
 </root>

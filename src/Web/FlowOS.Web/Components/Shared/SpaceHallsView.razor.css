@@ -1,9 +1,10 @@
 /* SPDX-License-Identifier: Apache-2.0 */
-/* Issue 7360 slice 2 — «Зали» inside «Розклад» (board W4-01). Lines and tone, not cards (component-canon §0 law 3): hairline-separated blocks in one mobile-width
-   column. The strip is 15 equal hour cells 07–22; an hour not offered is an empty cell, never a fourth colour (owner Q6). */
+/* Issue 7360 slice 2 — «Зали» inside «Розклад» (board W4-01). Lines and tone, not cards (component-canon §0 law 3): hairline-separated blocks filling the feed column like «Заняття» (owner, #9031: no cap, no centring). The strip is 15 equal hour cells 07–22; an hour not offered is an empty cell, never a fourth colour (owner Q6). */
 .sh {
-    max-width: 560px;
-    margin: 0 auto;
+    /* The page shell is a flex column: an auto margin on a flex item switches stretch off and the block shrank to its content (283 px), centred (#9031).
+       The block fills the column like «Заняття», so it carries no auto margin and no max-width; the width is explicit so a margin added later cannot bring that back. */
+    width: 100%;
+    box-sizing: border-box;
     padding: 4px 16px max(24px, env(safe-area-inset-bottom));
 }
 
