@@ -1,23 +1,38 @@
 /* SPDX-License-Identifier: Apache-2.0 */
-/* #9046 — BookingLink board: a quiet rose-ink line under the calendar rows, 44px hit area. */
+/* #9046 — BookingLink board: a quiet rose-ink line under the calendar rows, 44px hit area. It is a <button>
+   (it changes state, it goes nowhere), so it resets the UA's grey fill the way button.bk-back-link does. */
 .bcl-link {
     display: flex;
     align-items: center;
     justify-content: center;
+    width: 100%;
     min-height: 44px;
     margin-top: 8px;
+    padding: 0 8px;
+    background: none;
+    border: 0;
     font-family: var(--sans);
     font-size: 14px;
     font-weight: 600;
     color: var(--rose-ink);
-    text-decoration: none;
+    cursor: pointer;
 }
 
+.bcl-link:disabled { color: var(--sumi-3); cursor: default; }
+
 @media (hover: hover) {
-    .bcl-link:hover { text-decoration: underline; }
+    .bcl-link:hover:not(:disabled) { text-decoration: underline; }
 }
 
 .bcl-link:focus-visible {
     outline: var(--focus-ring);
     outline-offset: var(--focus-ring-offset);
+}
+
+.bcl-failure {
+    margin: 4px 0 0;
+    text-align: center;
+    font-family: var(--sans);
+    font-size: 13px;
+    color: var(--rose-ink);
 }

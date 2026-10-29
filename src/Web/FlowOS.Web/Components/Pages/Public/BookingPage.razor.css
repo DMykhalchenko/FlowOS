@@ -74,6 +74,31 @@
 
     .bk-cal-row:focus-visible { outline: var(--focus-ring); outline-offset: var(--focus-ring-offset); }
 
+    /* #9046 — CancelDone board: the line under the heading, then rows of what happens next. */
+    .bk-cancelled-what {
+        margin: 0;
+        font-family: var(--sans);
+        font-size: 16px;
+        line-height: 1.45;
+        color: var(--sumi-2);
+        text-align: center;
+    }
+
+    .bk-cancelled-rows {
+        width: 100%;
+        margin: 18px 0 20px;
+        border-top: 1px solid var(--line-soft);
+        text-align: left;
+    }
+
+    .bk-cancelled-row {
+        padding: 11px 0;
+        border-bottom: 1px solid var(--line-soft);
+        font-family: var(--sans);
+        font-size: 15px;
+        line-height: 1.38;
+    }
+
     .bk-slot-card {
         display: flex;
         flex-direction: column;

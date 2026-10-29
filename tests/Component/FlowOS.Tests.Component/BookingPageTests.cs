@@ -1702,10 +1702,10 @@ public sealed class BookingPageTests : FlowOSTestContext
         Assert.Equal("Done", cut.Find(".bk-back-link").TextContent.Trim());
     }
 
-    // #9046 — BookingLink board: the confirmation names how long the booking can be cancelled for free, and the
-    // line leads to the page where cancelling (with its reason) lives.
+    // #9046 — BookingLink board: the confirmation names how long the booking can be cancelled for free, and the line
+    // is the cancel itself (one tap, no reason — owner ruling 2026-10-29).
     [Fact]
-    public void SignedInAndAlreadyBooked_NamesTheFreeCancelWindow_AndLinksToTheEventPage()
+    public void SignedInAndAlreadyBooked_NamesTheFreeCancelWindow_OnTheCancelLine()
     {
         var eventDetail = OwnedBookingEventDetail(Guid.NewGuid(), owes: false);
         var start = new DateTimeOffset(2099, 1, 1, 10, 0, 0, TimeSpan.Zero);
@@ -1717,9 +1717,60 @@ public sealed class BookingPageTests : FlowOSTestContext
             payments: new DisconnectedOptionalPayments());
 
         cut.WaitForAssertion(() => Assert.NotEmpty(cut.FindAll(".bcl-link")));
-        var link = cut.Find(".bcl-link");
-        Assert.Equal($"/me/event/{SlotId}", link.GetAttribute("href"));
-        Assert.StartsWith("Cancel booking · free until", link.TextContent);
+        var line = cut.Find(".bcl-link");
+        Assert.Equal("button", line.TagName.ToLowerInvariant());
+        Assert.StartsWith("Cancel booking · free until", line.TextContent);
+    }
+
+    // The tap cancels under the fixed student code, and the page answers with CancelDone: «Booking cancelled», what
+    // happens next, and the way back to the other classes. Nothing was paid, so there is no refund line.
+    [Fact]
+    public void TappingTheCancelLine_CancelsTheBooking_AndDrawsCancelDone()
+    {
+        var bookingId = Guid.NewGuid();
+        var eventDetail = OwnedBookingEventDetail(bookingId, owes: false);
+        var start = new DateTimeOffset(2099, 1, 1, 10, 0, 0, TimeSpan.Zero);
+        eventDetail.GetAsync(SlotId, Arg.Any<CancellationToken>()).Returns(new EventDetailViewModel(
+            SlotId, "Hatha Yoga", start, start.AddHours(1), "Demo Studio", Guid.NewGuid(), "Teacher", null, 10, 5,
+            "BookingOpen", null, null, CancellationWindow: TimeSpan.FromHours(4)));
+        eventDetail.CancelAsync(SlotId, bookingId, "student_cancelled", Arg.Any<CancellationToken>())
+            .Returns(CancelOutcome.Cancelled);
+        var (cut, _) = RenderWithLookup(PricedLookup(), StudentUser(), eventDetail: eventDetail,
+            payments: new DisconnectedOptionalPayments());
+        cut.WaitForAssertion(() => Assert.NotEmpty(cut.FindAll(".bcl-link")));
+
+        cut.Find(".bcl-link").Click();
+
+        cut.WaitForAssertion(() => Assert.Equal("Booking cancelled", cut.Find(".bk-success-title").TextContent));
+        Assert.Equal(2, cut.FindAll(".bk-cancelled-row").Count);
+        Assert.Contains("first in the queue", cut.Markup, StringComparison.Ordinal);
+        Assert.EndsWith("/classes", cut.Find("a.bk-confirm-btn").GetAttribute("href"));
+        Assert.Empty(cut.FindAll(".bcl-link"));
+    }
+
+    // A booking that was paid and is cancelled inside the free window also says what comes back.
+    [Fact]
+    public void TappingTheCancelLine_OnAPaidBooking_StatesTheRefund()
+    {
+        var bookingId = Guid.NewGuid();
+        var eventDetail = OwnedBookingEventDetail(bookingId, owes: false);
+        eventDetail.GetBookingPaymentStateAsync(SlotId, bookingId, Arg.Any<CancellationToken>())
+            .Returns(new BookingPaymentState(BookingPayFlow.Choice, FullPriceKopecks, CanPay: false, HasOutstandingDebt: false,
+                Mark: FlowOS.Web.Components.Shared.BookingPaymentMark.Paid, OrderAmountDueKopecks: 15000));
+        var start = new DateTimeOffset(2099, 1, 1, 10, 0, 0, TimeSpan.Zero);
+        eventDetail.GetAsync(SlotId, Arg.Any<CancellationToken>()).Returns(new EventDetailViewModel(
+            SlotId, "Hatha Yoga", start, start.AddHours(1), "Demo Studio", Guid.NewGuid(), "Teacher", null, 10, 5,
+            "BookingOpen", null, null, CancellationWindow: TimeSpan.FromHours(4)));
+        eventDetail.CancelAsync(SlotId, bookingId, "student_cancelled", Arg.Any<CancellationToken>())
+            .Returns(CancelOutcome.Cancelled);
+        var (cut, _) = RenderWithLookup(PricedLookup(), StudentUser(), eventDetail: eventDetail,
+            payments: new DisconnectedOptionalPayments());
+        cut.WaitForAssertion(() => Assert.NotEmpty(cut.FindAll(".bcl-link")));
+
+        cut.Find(".bcl-link").Click();
+
+        cut.WaitForAssertion(() => Assert.Equal(3, cut.FindAll(".bk-cancelled-row").Count));
+        Assert.Contains("Refunding 150", cut.Find(".bk-cancelled-row").TextContent, StringComparison.Ordinal);
     }
 
     // After the window the line says the cancellation comes without a refund.

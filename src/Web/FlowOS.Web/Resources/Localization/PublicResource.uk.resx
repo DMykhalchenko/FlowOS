@@ -870,6 +870,30 @@
   <data name="Booking.CancelFreeUntil" xml:space="preserve">
     <value>Скасувати запис · безкоштовно до {0}</value>
   </data>
+  <data name="Booking.Cancelled.Title" xml:space="preserve">
+    <value>Запис скасовано</value>
+  </data>
+  <data name="Booking.Cancelled.WhenToday" xml:space="preserve">
+    <value>сьогодні о {0}</value>
+  </data>
+  <data name="Booking.Cancelled.When" xml:space="preserve">
+    <value>{0} о {1}</value>
+  </data>
+  <data name="Booking.Cancelled.Refund" xml:space="preserve">
+    <value>Повертаємо {0} — гроші прийдуть за 1–3 банківські дні</value>
+  </data>
+  <data name="Booking.Cancelled.Seat" xml:space="preserve">
+    <value>Місце пропонуємо першому в черзі</value>
+  </data>
+  <data name="Booking.Cancelled.Seen" xml:space="preserve">
+    <value>{0} і простір бачать скасування</value>
+  </data>
+  <data name="Booking.Cancelled.SeenStudio" xml:space="preserve">
+    <value>Простір бачить скасування</value>
+  </data>
+  <data name="Booking.Cancelled.Other" xml:space="preserve">
+    <value>Інші заняття</value>
+  </data>
   <data name="Booking.Loading" xml:space="preserve">
     <value>Завантаження…</value>
   </data>
