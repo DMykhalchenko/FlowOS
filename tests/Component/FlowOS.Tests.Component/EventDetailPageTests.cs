@@ -4115,6 +4115,16 @@ public sealed class EventDetailPageTests : FlowOSTestContext
             return Task.FromResult(NextActionResult);
         }
 
+        public int MarkAllPresentCalls { get; private set; }
+
+        public FlowOS.Web.Attendance.MarkAllPresentResult NextMarkAllResult { get; set; } = FlowOS.Web.Attendance.MarkAllPresentResult.Success(0);
+
+        public Task<FlowOS.Web.Attendance.MarkAllPresentResult> MarkAllStudentsPresentAsync(Guid tenantId, Guid occurrenceId, Guid recordedByActorId, CancellationToken ct)
+        {
+            MarkAllPresentCalls++;
+            return Task.FromResult(NextMarkAllResult);
+        }
+
         public int ConfirmOwnPresenceCalls { get; private set; }
         public int DeclineOwnPresenceCalls { get; private set; }
 

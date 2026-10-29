@@ -56,6 +56,10 @@ public interface IAttendanceAdminClient
     Task<RosterActionResult> RecordStudentPresentAsync(Guid tenantId, Guid occurrenceId, Guid studentActorId, Guid recordedByActorId, CancellationToken cancellationToken);
     Task<RosterActionResult> RecordTeacherPresentAsync(Guid tenantId, Guid occurrenceId, Guid teacherActorId, Guid recordedByActorId, CancellationToken cancellationToken);
 
+    // #7351 (D14-T5) — «Усі прийшли»: every student still waiting for an answer is marked present in one transaction. Only the conductor may (act.not_conductor);
+    // zero marked is an answer, not an error, so pressing the key twice is safe.
+    Task<MarkAllPresentResult> MarkAllStudentsPresentAsync(Guid tenantId, Guid occurrenceId, Guid recordedByActorId, CancellationToken cancellationToken);
+
     // #8237 — the viewer's OWN part (the host's, when the clock or the teacher opened the class and so laid it Pending): «I was there» / «I was not». Self-attestation, never the host
     // ruling on themselves; authorization is having an expected part in the occurrence, not a tenant claim (#2595).
     Task<RosterActionResult> ConfirmOwnPresenceAsync(Guid tenantId, Guid occurrenceId, Guid actorId, CancellationToken cancellationToken);
@@ -486,6 +490,29 @@ public sealed class AttendanceAdminClient : IAttendanceAdminClient
         catch (InvalidOperationException ex) when (DomainErrorLocalizer.IsDomainErrorCode(ex.Message))
         {
             return RosterActionResult.Failed(ex.Message);
+        }
+    }
+
+    public async Task<MarkAllPresentResult> MarkAllStudentsPresentAsync(
+        Guid tenantId, Guid occurrenceId, Guid recordedByActorId, CancellationToken cancellationToken)
+    {
+        await using var scope = _scopeFactory.CreateAsyncScope();
+        if (!await MayConductOccurrenceAsync(scope.ServiceProvider, new TenantId(tenantId), occurrenceId, new PlatformActorId(recordedByActorId), cancellationToken).ConfigureAwait(false))
+            return MarkAllPresentResult.Failed("act.not_conductor");
+
+        try
+        {
+            var marked = await scope.ServiceProvider.GetRequiredService<MarkAllPresentHandler>().HandleAsync(
+                new MarkAllPresentCommand(
+                    new TenantId(tenantId),
+                    new ActOccurrenceId(occurrenceId),
+                    TrustSubjectRef.From(new PlatformActorId(recordedByActorId))),
+                cancellationToken).ConfigureAwait(false);
+            return MarkAllPresentResult.Success(marked);
+        }
+        catch (InvalidOperationException ex) when (DomainErrorLocalizer.IsDomainErrorCode(ex.Message))
+        {
+            return MarkAllPresentResult.Failed(ex.Message);
         }
     }
 
@@ -935,6 +962,12 @@ public sealed record RosterActionResult(bool IsSuccess, string? ErrorCode = null
 {
     public static RosterActionResult Success() => new(true);
     public static RosterActionResult Failed(string errorCode) => new(false, errorCode);
+}
+
+public sealed record MarkAllPresentResult(bool IsSuccess, int Marked = 0, string? ErrorCode = null)
+{
+    public static MarkAllPresentResult Success(int marked) => new(true, marked);
+    public static MarkAllPresentResult Failed(string errorCode) => new(false, 0, errorCode);
 }
 
 // #6365 — carries the newly-created anonymous visitor's ClientId, assigned display label and (after the
