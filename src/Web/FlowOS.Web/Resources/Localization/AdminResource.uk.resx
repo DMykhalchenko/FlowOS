@@ -4315,6 +4315,9 @@
   <data name="State.HostLease.Free" xml:space="preserve">
     <value>безкоштовно</value>
   </data>
+  <data name="State.HostLease.Until" xml:space="preserve">
+    <value>до {0}</value>
+  </data>
   <data name="State.PractitionerFallback" xml:space="preserve">
     <value>Практик</value>
   </data>

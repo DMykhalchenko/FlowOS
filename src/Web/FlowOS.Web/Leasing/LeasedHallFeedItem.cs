@@ -55,7 +55,7 @@ public sealed record LeasedHallFeedItem(HostLeaseDto Lease, DateTimeOffset NowUt
     bool IEventFeedItem.StudioNameIsEntityName => false;
 
     string? IEventFeedItem.Location =>
-        $"{HostLeaseStateFormatter.Scope(Lease)} · {HostLeaseStateFormatter.Window(Lease, StudioTime)} · {HostLeaseStateFormatter.Rate(Lease)}";
+        $"{HostLeaseStateFormatter.Scope(Lease)} · {HostLeaseStateFormatter.Until(Lease, StudioTime, NowUtc)} · {HostLeaseStateFormatter.Rate(Lease)}";
 
     // #6323 — the detail line is not a place, so it is not drawn under a location pin.
     string IEventFeedItem.MetaIcon => "room";

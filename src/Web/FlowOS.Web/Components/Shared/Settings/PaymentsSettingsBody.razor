@@ -337,7 +337,7 @@ else
                pattern. The masked credential fields are ABSENT rather than rendered disabled: a dead
                password input invites pasting a live merchant secret into a control that cannot save
                it. The real refusal lives in PaymentProviderConnectionsClient.ConnectAsync. *@
-            <AssistRow Icon="lock"
+            <AssistRow Variant="Settings" Icon="lock"
                        Title="@Shared["PaymentsSettings.ProLockedTitle"]"
                        Detail="@Shared["PaymentsSettings.ProLockedDetail"]"
                        Href="@UpgradeHref" />
