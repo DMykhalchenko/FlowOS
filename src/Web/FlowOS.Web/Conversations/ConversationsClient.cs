@@ -37,7 +37,8 @@ public sealed record ConversationRow(
     DateTimeOffset? LastMessageAt,
     int UnreadCount,
     bool IsReadOnly,
-    ConversationLastMessage? Last);
+    ConversationLastMessage? Last,
+    string? CounterpartAvatarRef = null);
 
 public sealed record ConversationMessage(
     Guid Id, Guid AuthorActorId, string? AuthorName, bool IsMine, bool FromMySide, Guid? WrittenForSpaceId, string? WrittenForSpaceName,
@@ -416,7 +417,8 @@ public sealed class ConversationsClient : IConversationsClient
             id.Value, kind, counterpart.Id, name, relation,
             acting.IsSpace ? acting.Id : null,
             acting.IsSpace ? await names.SpaceAsync(new TenantId(acting.Id)).ConfigureAwait(false) : null,
-            lastAt, unread, readOnly, last);
+            lastAt, unread, readOnly, last,
+            await names.FaceAsync(counterpart).ConfigureAwait(false));
     }
 
     // The token is the (SentAt, Id) cursor of the oldest message shown, opaque to the page.
@@ -443,6 +445,22 @@ public sealed class ConversationsClient : IConversationsClient
     {
         private readonly Dictionary<Guid, string?> _people = [];
         private readonly Dictionary<Guid, string?> _spaces = [];
+        private readonly Dictionary<Guid, string?> _faces = [];
+
+        // The photo of a person, or the logo of a space; null when it has none and the initial stands in.
+        public async Task<string?> FaceAsync(ConversationParty party)
+        {
+            if (_faces.TryGetValue(party.Id, out var known))
+                return known;
+
+            string? face;
+            if (party.IsSpace)
+                face = (await sp.GetRequiredService<ITenantRepository>().FindAsync(new TenantId(party.Id), cancellationToken).ConfigureAwait(false))?.LogoRef;
+            else
+                face = await sp.GetRequiredService<FlowOS.Web.Profile.IPersonAvatarClient>().GetAsync(new PlatformActorId(party.Id), cancellationToken).ConfigureAwait(false);
+
+            return _faces[party.Id] = string.IsNullOrEmpty(face) ? null : face;
+        }
 
         // A person's display name is their own profile's (FlowOSUser carries none — the account key is the phone, DEC-126): the
         // student profile first, the practitioner profile as the fallback, as the other surfaces do. Null when neither has one.

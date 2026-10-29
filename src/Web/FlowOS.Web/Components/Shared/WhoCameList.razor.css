@@ -8,6 +8,13 @@
 .wcl-list { list-style: none; margin: 8px 0 0; padding: 0; border-top: 1px solid var(--line-1); }
 .wcl-row { border-bottom: 1px solid var(--line-1); }
 .wcl-line { display: flex; align-items: center; gap: 12px; min-height: 56px; }
+.wcl-photo {
+    width: 100%;
+    height: 100%;
+    border-radius: 50%;
+    object-fit: cover;
+}
+
 .wcl-avatar { flex: none; width: 34px; height: 34px; border-radius: 50%; border: 1.5px solid var(--line-1); display: flex; align-items: center; justify-content: center; font-size: 13px; font-weight: 700; color: var(--sumi); }
 .wcl-name { flex: 1 1 0; min-width: 0; font-size: 16px; color: var(--sumi); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .wcl-paid { flex: none; font-size: 14px; font-weight: 700; color: var(--take-ink); }

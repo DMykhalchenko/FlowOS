@@ -21,6 +21,13 @@
     .ib-row:hover:not(.ib-row--selected) { background: var(--take-lo); }
 }
 
+.ib-photo {
+    width: 100%;
+    height: 100%;
+    border-radius: 50%;
+    object-fit: cover;
+}
+
 .ib-avatar {
     width: 44px;
     height: 44px;

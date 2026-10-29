@@ -171,6 +171,7 @@ public sealed class AttendanceAdminClientWalkInRosterTests
                 .AddSingleton(instructors)
                 .AddSingleton(Substitute.For<IHallRepository>())
                 .AddSingleton(Substitute.For<IStudentClient>())
+                .AddSingleton(Substitute.For<FlowOS.Web.Profile.IPersonAvatarClient>())
                 .AddSingleton(new ActorSlotBooker(null!, null!, RouteByOwner))
                 .AddScoped<GetEventDetailHandler>()
                 .AddScoped<FindOccurrenceBySlotQueryHandler>()

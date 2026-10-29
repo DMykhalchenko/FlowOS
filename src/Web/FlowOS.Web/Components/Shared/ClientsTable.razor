@@ -30,7 +30,7 @@
         var c = item;
         var noAccount = c.Client.LinkedActorId is null;
         <button type="button" class="@("ct-row" + (c.Client.Id == CreatedId ? " ct-row--created" : string.Empty))" role="listitem" @onclick="@(() => OnOpen.InvokeAsync(c))">
-            <span class="@("ct-av" + (noAccount ? " ct-av--none" : string.Empty))" aria-hidden="true">@Initials(c.DisplayName)</span>
+            <span class="@("ct-av" + (noAccount ? " ct-av--none" : string.Empty))" aria-hidden="true">@if (!string.IsNullOrEmpty(c.FaceRef)) {<img class="ct-photo" src="@($"/media/{c.FaceRef}")" alt="" loading="lazy" />} else {@Initials(c.DisplayName)}</span>
             <span class="ct-who">
                 <span class="ct-name">@c.DisplayName</span>
                 @if (noAccount)
@@ -74,7 +74,7 @@
                 var c = item;
                 <div class="cp-row cp-row--gone">
                     <button type="button" class="cp-open" @onclick="@(() => OnOpen.InvokeAsync(c))">
-                        <span class="@("cp-av" + (c.Client.LinkedActorId is null ? " cp-av--none" : string.Empty))" aria-hidden="true">@Initials(c.DisplayName)</span>
+                        <span class="@("cp-av" + (c.Client.LinkedActorId is null ? " cp-av--none" : string.Empty))" aria-hidden="true">@if (!string.IsNullOrEmpty(c.FaceRef)) {<img class="cp-photo" src="@($"/media/{c.FaceRef}")" alt="" loading="lazy" />} else {@Initials(c.DisplayName)}</span>
                         <span class="cp-who"><span class="cp-name">@c.DisplayName</span><span class="cp-days">@DaysText(c.Visits!.LastVisitUtc)</span></span>
                     </button>
                     @if (OnMessage.HasDelegate && c.Client.LinkedActorId is not null)
@@ -95,7 +95,7 @@
                 var c = item;
                 var noAccount = c.Client.LinkedActorId is null;
                 <button type="button" class="@("cp-row cp-open" + (c.Client.Id == CreatedId ? " cp-row--created" : string.Empty))" @onclick="@(() => OnOpen.InvokeAsync(c))">
-                    <span class="@("cp-av" + (noAccount ? " cp-av--none" : string.Empty))" aria-hidden="true">@Initials(c.DisplayName)</span>
+                    <span class="@("cp-av" + (noAccount ? " cp-av--none" : string.Empty))" aria-hidden="true">@if (!string.IsNullOrEmpty(c.FaceRef)) {<img class="cp-photo" src="@($"/media/{c.FaceRef}")" alt="" loading="lazy" />} else {@Initials(c.DisplayName)}</span>
                     <span class="cp-who"><span class="cp-name">@c.DisplayName</span>@if (noAccount){<span class="cp-tag">@Localizer["Feed.ClientsInvite"]</span>}else if (c.IsNewRelationship){<span class="cp-tag">@Localizer["Feed.ClientsNewState"]</span>}</span>
                     @if (c.Membership is { } membership)
                     {

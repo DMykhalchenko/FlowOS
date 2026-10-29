@@ -22,7 +22,7 @@
         @if (_identity is { } who)
         {
             <div class="fb-who">
-                <span class="fb-avatar" aria-hidden="true">@Initial(who.DisplayName)</span>
+                <span class="fb-avatar" aria-hidden="true">@if (!string.IsNullOrEmpty(who.AvatarRef)) {<img class="fb-photo" src="@($"/media/{who.AvatarRef}")" alt="" />} else {@Initial(who.DisplayName)}</span>
                 <span class="fb-who-text">
                     <span class="fb-who-label">@Localizer["Forbidden.SignedInAs"]</span>
                     <span class="fb-who-name">@who.DisplayName@if (who.PhoneMasked is not null) {<text> · @who.PhoneMasked</text>}</span>

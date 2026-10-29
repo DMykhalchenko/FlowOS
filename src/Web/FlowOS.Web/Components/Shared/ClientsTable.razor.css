@@ -54,6 +54,14 @@
     outline-offset: var(--focus-ring-inset);
 }
 
+.ct-photo,
+.cp-photo {
+    width: 100%;
+    height: 100%;
+    border-radius: 50%;
+    object-fit: cover;
+}
+
 .ct-av {
     display: inline-grid;
     place-items: center;

@@ -10,7 +10,7 @@ namespace FlowOS.Web.Errors;
 // D32-E2 (DEC-292, #7529) — «кем вы вошли» on /error/403: a person who hits a page they cannot open must be able
 // to tell whether it is the wrong ACCOUNT. The name and the masked phone are enough to recognise your own
 // account and nothing else — the phone goes through PhoneMask, never whole.
-public sealed record SignedInIdentity(string DisplayName, string? PhoneMasked);
+public sealed record SignedInIdentity(string DisplayName, string? PhoneMasked, string? AvatarRef = null);
 
 public interface IErrorPageIdentityClient
 {
@@ -39,12 +39,15 @@ public sealed class ErrorPageIdentityClient : IErrorPageIdentityClient
         var profile = await sp.GetRequiredService<IStudentClient>()
             .GetOwnProfileAsync(new PlatformActorId(userId), cancellationToken).ConfigureAwait(false);
 
+        var avatarRef = await sp.GetRequiredService<FlowOS.Web.Profile.IPersonAvatarClient>()
+            .GetAsync(new PlatformActorId(userId), cancellationToken).ConfigureAwait(false);
+
         var phone = string.IsNullOrWhiteSpace(user.PhoneNumber) ? null : PhoneMask.Phone(user.PhoneNumber);
         var name = profile?.DisplayName;
         if (string.IsNullOrWhiteSpace(name) || IsOwnPhone(name, user.PhoneNumber))
-            return phone is null ? null : new SignedInIdentity(phone, null);
+            return phone is null ? null : new SignedInIdentity(phone, null, avatarRef);
 
-        return new SignedInIdentity(name, phone);
+        return new SignedInIdentity(name, phone, avatarRef);
     }
 
     // The phone sign-up path stores the whole number as the profile's display name until the person sets a real one

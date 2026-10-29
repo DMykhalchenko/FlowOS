@@ -56,7 +56,17 @@ public sealed class ErrorPageIdentityClientTests
         Assert.Equal("+380671112233", identity.DisplayName);
     }
 
-    private static async Task<SignedInIdentity?> GetAsync(string profileName)
+    [Fact]
+    public async Task APersonWithAPhoto_CarriesItsMediaRef_AndOneWithoutCarriesNone()
+    {
+        var withPhoto = await GetAsync("Олена Коваль", "avatars/olena.jpg");
+        var without = await GetAsync("Олена Коваль");
+
+        Assert.Equal("avatars/olena.jpg", withPhoto!.AvatarRef);
+        Assert.Null(without!.AvatarRef);
+    }
+
+    private static async Task<SignedInIdentity?> GetAsync(string profileName, string? avatarRef = null)
     {
         var user = FlowOSUser.CreatePlatformUser(AccountPhoneKey.Create(Phone));
         var users = Substitute.For<UserManager<FlowOSUser>>(
@@ -67,9 +77,13 @@ public sealed class ErrorPageIdentityClientTests
         students.GetOwnProfileAsync(new PlatformActorId(user.Id), Arg.Any<CancellationToken>())
             .Returns(new StudentProfileDto(Guid.NewGuid(), user.Id, profileName, "Active", [], false, null, new DateTimeOffset(2026, 10, 26, 12, 0, 0, TimeSpan.Zero)));
 
+        var avatars = Substitute.For<FlowOS.Web.Profile.IPersonAvatarClient>();
+        avatars.GetAsync(new PlatformActorId(user.Id), Arg.Any<CancellationToken>()).Returns(avatarRef);
+
         var factory = new ServiceCollection()
             .AddScoped(_ => users)
             .AddScoped(_ => students)
+            .AddScoped(_ => avatars)
             .BuildServiceProvider()
             .GetRequiredService<IServiceScopeFactory>();
 

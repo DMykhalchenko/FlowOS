@@ -18,7 +18,7 @@
             var name = NameOf(row);
             <li class="wcl-row" data-part="@row.PartId">
                 <div class="wcl-line">
-                    <span class="wcl-avatar" aria-hidden="true">@Initial(name)</span>
+                    <span class="wcl-avatar" aria-hidden="true">@if (!string.IsNullOrEmpty(row.AvatarRef)) {<img class="wcl-photo" src="@($"/media/{row.AvatarRef}")" alt="" loading="lazy" />} else {@Initial(name)}</span>
                     <span class="wcl-name">@name</span>
                     @if (IsSettled(row))
                     {

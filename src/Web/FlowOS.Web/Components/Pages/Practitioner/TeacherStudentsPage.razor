@@ -46,7 +46,7 @@
                     @foreach (var row in _followerRows)
                     {
                         <li class="ts-row">
-                            <span class="ts-disc" aria-hidden="true">@Initials(row)</span>
+                            <span class="ts-disc" aria-hidden="true">@if (!string.IsNullOrEmpty(row.AvatarUrl)) {<img class="ts-photo" src="@row.AvatarUrl" alt="" loading="lazy" />} else {@Initials(row)}</span>
                             <span class="ts-what"><span class="ts-name">@NameOf(row)</span></span>
                         </li>
                     }
@@ -78,7 +78,7 @@
                     <li data-testid="my-student-row">
                         <FlowSwipeRow Keys="SwipeKeys(row)">
                             <div class="ts-row">
-                                <span class="ts-disc" aria-hidden="true">@Initials(row)</span>
+                                <span class="ts-disc" aria-hidden="true">@if (!string.IsNullOrEmpty(row.AvatarUrl)) {<img class="ts-photo" src="@row.AvatarUrl" alt="" loading="lazy" />} else {@Initials(row)}</span>
                                 <span class="ts-what">
                                     <span class="ts-name">@NameOf(row)</span>
                                     @if (row.ActCount == 0)
