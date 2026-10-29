@@ -526,6 +526,12 @@ exits.
 - Docker compatibility is allowed where needed, but quality gates and docs must avoid Docker-only assumptions.
 - Container-related smoke checks must be runnable with Podman-compatible commands/configuration.
 
+## Mutation testing (advisory)
+
+Line coverage says a line ran, not that a test would notice if it were wrong. `./dev.ps1 mutate -Module <Module>` runs Stryker.NET against `src/Modules/<Module>/FlowOS.Modules.<Module>.Domain` with `tests/Unit/FlowOS.Tests.Unit.<Module>.Domain`, and writes the JSON and HTML report to `artifacts/mutation/<Module>/`. A surviving mutant is a line, guard or event the tests do not pin; the ones worth acting on are a removed `EnsureOpen()`-style guard, a dropped domain event and a flipped invariant condition.
+
+It is not part of `fast`, `ci` or the daemon pipeline, and nothing blocks on it (#8982, pilot on Attendance: 88.93 % to 90.08 % after twelve tests, 1m12s per run with `--concurrency 4`). Promote it to a gate only on the numbers of more than one module. Equivalent mutants (a string in an exception message nobody asserts, a `FirstOrDefault` swapped for `First` where the earlier check already guarantees a match) are expected and are not a reason to write a test.
+
 ## M0 Blocking vs Advisory
 
 Blocking in M0:
