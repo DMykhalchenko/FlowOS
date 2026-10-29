@@ -239,6 +239,11 @@
                 {
                     <p class="ev-draft-eyebrow">@Localizer["Detail.DraftEyebrow"]</p>
                 }
+                @* #9041 (EventOwnerCancelled) — a class the host cancelled says so first; every action the domain refuses on it is already gone from the dock. *@
+                @if (IsCancelledClass)
+                {
+                    <p class="ev-cancelled-eyebrow" role="status">@Localizer["Detail.CancelledEyebrow"]</p>
+                }
                 @* #6705 — «Переглянути» (#6696) sits on the title row, right-aligned top (owner review 2026-09-30). *@
                 @* #8251 — a draft has no public page to look at: students do not see it. *@
                 @{ var publicViewHref = _step == Step.None && !IsDraftClass ? PublicViewHref : null; }
@@ -2331,7 +2336,8 @@ else if (payOptions.Length == 1)
             // #6608 — «Дублювати» went inside «Змінити» (EditOverviewClone), but «Змінити» is withheld once the class has begun, and copying a class that already happened is the main use of the
             // copy. The boards draw neither «Змінити» nor «Дублювати» for a class that has begun (EventOwnerStarted), so it stays a dock key exactly where there is no «Змінити» to hold it, and only
             // while the dock has a place: нет доски, reported on #8251 as `EventDetail · дублювання минулого заняття`.
-            if (_canEdit && _model.StartUtc <= DateTimeOffset.UtcNow && keys.Count - 1 < DockContext.MaxKeys)
+            // #9041 (EventOwnerCancelled) — a cancelled class is as past as a begun one for this: «Змінити», «Скасувати» and «Написати всім» are gone, and the copy is the one key left.
+            if (_canEdit && (_model.StartUtc <= DateTimeOffset.UtcNow || IsCancelledClass) && keys.Count - 1 < DockContext.MaxKeys)
             {
                 keys.Add(new DockKey(Localizer["Detail.Clone"].Value, "recurring", EventCallback.Factory.Create(this, OpenCloneAsync), Enabled: !_busy));
             }
@@ -2559,6 +2565,9 @@ else if (payOptions.Length == 1)
 
     // #8251 (EventOwnerDraft) — a draft is a class that is not published: only its owner sees it, nobody can book it and there is nobody to write to.
     private bool IsDraftClass => _model is { Status: "Draft" };
+
+    // #9041 — the class was cancelled by its host (EventOwnerCancelled): the page says so and the dock keeps «Дублювати» only.
+    private bool IsCancelledClass => _model is { Status: "Cancelled" };
 
     // #6608 — «Дублювати» opens the CREATE form prefilled from this class. The link carries only the source
     // id; the create page re-reads it through the same tenant/ownership-scoped query edit uses, so nothing is

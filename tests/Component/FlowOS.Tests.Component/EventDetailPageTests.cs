@@ -562,6 +562,33 @@ public sealed class EventDetailPageTests : FlowOSTestContext
         Assert.Equal(["Message those booked", "Run the class", "Duplicate"], DockKeys.Select(k => k.Label));
     }
 
+    // #9041 (EventOwnerCancelled) — the host's page of a class the host cancelled says «Cancelled» first, and the dock keeps the copy only: «Змінити», «Скасувати»
+    // and «Написати всім» are what the domain refuses on it (EnsureNotCancelled, #7451).
+    [Fact]
+    public void HostOfACancelledClass_SeesTheCancelledEyebrow_AndTheDockIsTheDuplicateOnly()
+    {
+        var id = Guid.NewGuid();
+        var tenantId = Guid.NewGuid();
+        UseClient(new EventDetailViewModel(id, "Ранкова Hatha", Upcoming, Upcoming.AddHours(1), "My Studio", tenantId, "Олена", null, 8, 0, "Cancelled", null, null));
+        ActivateHostFacet();
+        var cut = Render<CascadingValue<Task<AuthenticationState>>>(ps => ps
+            .Add(p => p.Value, Task.FromResult(new AuthenticationState(HostUser(Guid.NewGuid(), tenantId))))
+            .AddChildContent<EventDetailPage>(cps => cps.Add(p => p.SlotId, id)));
+
+        cut.WaitForAssertion(() => Assert.Contains(DockKeys, k => k.Label == "Duplicate"));
+        Assert.Equal("Cancelled", cut.Find(".ev-cancelled-eyebrow").TextContent.Trim());
+        Assert.Equal(["Duplicate"], DockKeys.Select(k => k.Label));
+    }
+
+    [Fact]
+    public void HostOfALiveClass_SeesNoCancelledEyebrow()
+    {
+        var cut = RenderHostOfAClassAhead(Guid.NewGuid(), Guid.NewGuid());
+
+        cut.WaitForAssertion(() => Assert.Contains(DockKeys, k => k.Label == "Edit"));
+        Assert.Empty(cut.FindAll(".ev-cancelled-eyebrow"));
+    }
+
     // ── #8251 (EventOwnerDraft) — a draft: «Чернетка · бачите лише ви», the dashed plate, and the dock «Змінити · Відкрити запис»; nothing to write to, no booking list, no «Скасувати».
     private IRenderedComponent<CascadingValue<Task<AuthenticationState>>> RenderHostOfADraft(Guid id, Guid tenantId)
     {
