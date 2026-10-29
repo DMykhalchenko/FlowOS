@@ -3635,6 +3635,7 @@ Submitted: {SubmittedAt}</value>
   </data>
   <data name="MyStudents.Yesterday" xml:space="preserve">
     <value>yesterday</value>
+  </data>
   <data name="Swipe.Mark" xml:space="preserve">
     <value>Mark</value>
   </data>
