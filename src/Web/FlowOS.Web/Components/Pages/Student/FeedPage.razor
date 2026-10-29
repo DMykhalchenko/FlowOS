@@ -2302,12 +2302,25 @@
             Shared["Common.Cancel"].Value,
             commit: async () =>
             {
-                await waitlist.LeaveAsync(actor, entryId, CancellationToken.None);
+                // A refused or failed leave must not leave the row hidden for good: the feed is read again either way, so it shows the truth, and a failure is said.
+                var failed = false;
+                try
+                {
+                    await waitlist.LeaveAsync(actor, entryId, CancellationToken.None);
+                }
+                catch (Exception ex)
+                {
+                    failed = true;
+                    Logger.LogError(ex, "Leaving queue entry {EntryId} failed", entryId);
+                }
+
                 try
                 {
                     await InvokeAsync(async () =>
                     {
                         _leavingQueue.Remove(slotId);
+                        if (failed)
+                            Notices.Announce(Shared["Common.UnexpectedError"].Value);
                         await LoadActiveAsync();
                     });
                 }

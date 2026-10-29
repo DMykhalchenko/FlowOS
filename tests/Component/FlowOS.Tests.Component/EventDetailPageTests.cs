@@ -54,11 +54,12 @@ public sealed class EventDetailPageTests : FlowOSTestContext
         bool myBookingIsTrial = false, bool hasCalendarConflict = false, bool trialIsDiscounted = false,
         long? trialDiscountedPriceKopecks = null, BookingPaymentState? paymentState = null,
         bool membershipNotCovering = false, FlowOS.Web.Booking.OnlineJoinResult? onlineJoin = null,
-        FlowOS.Web.Booking.OnlineRoomView? onlineRoom = null, FlowOS.Web.Booking.StudentQueuedEntryDto? myQueueEntry = null)
+        FlowOS.Web.Booking.OnlineRoomView? onlineRoom = null, FlowOS.Web.Booking.StudentQueuedEntryDto? myQueueEntry = null, bool leaveQueueThrows = false)
     {
         Services.AddScoped<IEventDetailClient>(_ => _fake = new FakeEventDetailClient(model, myBooking, hasMembership, trialEligible, myBookingIsTrial, hasCalendarConflict, trialIsDiscounted)
         {
             MyQueueEntry = myQueueEntry,
+            LeaveQueueThrows = leaveQueueThrows,
             TrialDiscountedPriceKopecks = trialDiscountedPriceKopecks,
             PaymentState = paymentState,
             HoldsNonCoveringMembership = membershipNotCovering,
@@ -1856,6 +1857,29 @@ public sealed class EventDetailPageTests : FlowOSTestContext
 
         Assert.Empty(_fake.LeftQueues);
         Assert.Contains(dock.AllKeys(), k => k.IconName == "close");
+    }
+
+    // A leave that fails must not leave the sheet without its key for good: when the held command ends in an error the sheet is read again, so the person sees they are still in the queue.
+    [Fact]
+    public async Task LeavingTheQueue_WhenTheCommandFails_GivesTheKeyBack()
+    {
+        var id = Guid.NewGuid();
+        var tenantId = Guid.NewGuid();
+        var entry = new FlowOS.Web.Booking.StudentQueuedEntryDto(Guid.NewGuid(), tenantId, "My Studio", id, "Вечірня Yin", Upcoming, Upcoming.AddHours(1), 2);
+        UseClient(new EventDetailViewModel(id, "Вечірня Yin", Upcoming, Upcoming.AddHours(1), "My Studio", tenantId, "Марія", null, 1, 1, "BookingOpen", null, null), myQueueEntry: entry, leaveQueueThrows: true);
+
+        var cut = Render<CascadingValue<Task<AuthenticationState>>>(ps => ps
+            .Add(p => p.Value, Task.FromResult(new AuthenticationState(StudentUser(Guid.NewGuid()))))
+            .AddChildContent<EventDetailPage>(cps => cps.Add(p => p.SlotId, id)));
+        var dock = Services.GetRequiredService<ShellDockState>();
+        cut.WaitForAssertion(() => Assert.Contains(dock.AllKeys(), k => k.IconName == "close"));
+
+        await cut.InvokeAsync(() => dock.AllKeys().First(k => k.IconName == "close").OnClick.InvokeAsync());
+        Assert.DoesNotContain(dock.AllKeys(), k => k.IconName == "close");
+
+        Services.GetRequiredService<ShellNotices>().DismissToast();
+
+        cut.WaitForAssertion(() => Assert.Contains(dock.AllKeys(), k => k.IconName == "close"));
     }
 
     // The control for the two above: the SAME one-seat numbers on a GROUP class keep the meter and the label.
@@ -4055,8 +4079,14 @@ public sealed class EventDetailPageTests : FlowOSTestContext
         // #8762 layer 9 — the viewer's own place in the queue, and the entries the viewer left.
         public FlowOS.Web.Booking.StudentQueuedEntryDto? MyQueueEntry { get; set; }
         public List<Guid> LeftQueues { get; } = [];
+        public bool LeaveQueueThrows { get; set; }
         public Task<FlowOS.Web.Booking.StudentQueuedEntryDto?> GetMyQueueEntryAsync(Guid slotId, PlatformActorId actor, CancellationToken ct) => Task.FromResult(MyQueueEntry);
-        public Task<bool> LeaveMyQueueAsync(Guid entryId, PlatformActorId actor, CancellationToken ct) { LeftQueues.Add(entryId); return Task.FromResult(true); }
+        public Task<bool> LeaveMyQueueAsync(Guid entryId, PlatformActorId actor, CancellationToken ct)
+        {
+            if (LeaveQueueThrows) throw new InvalidOperationException("db down");
+            LeftQueues.Add(entryId);
+            return Task.FromResult(true);
+        }
         // #6978 — what the guarded join-link read answers, and how often it was asked.
         public FlowOS.Web.Booking.OnlineJoinResult OnlineJoin { get; set; } = FlowOS.Web.Booking.OnlineJoinResult.NotAvailable;
         public int OnlineJoinCalls { get; private set; }

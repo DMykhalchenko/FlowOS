@@ -42,6 +42,7 @@
 @inject IStringLocalizer<FlowOS.Web.Localization.StudioConditionsResource> PlaceWords
 @inject ShellDockState Dock
 @inject ShellNotices Notices
+@inject ILogger<EventDetail> Logger
 @inject NavigationManager Nav
 @inject ActiveFacetRoles FacetRoles
 @inject FlowOS.Web.Scheduling.StudioTime StudioTime
@@ -4077,12 +4078,25 @@ else if (payOptions.Length == 1)
             Localizer["Detail.Cancel"].Value,
             commit: async () =>
             {
-                await client.LeaveMyQueueAsync(entry.EntryId, actor, CancellationToken.None);
+                // A refused or failed leave must not leave the sheet without its key for good: the sheet is read again either way, so it shows the truth, and a failure is said.
+                var failed = false;
+                try
+                {
+                    await client.LeaveMyQueueAsync(entry.EntryId, actor, CancellationToken.None);
+                }
+                catch (Exception ex)
+                {
+                    failed = true;
+                    Logger.LogError(ex, "Leaving queue entry {EntryId} failed", entry.EntryId);
+                }
+
                 try
                 {
                     await InvokeAsync(async () =>
                     {
                         _queueExitPending = false;
+                        if (failed)
+                            Notices.Announce(Localizer["Detail.ActionFailed"].Value);
                         await LoadAsync();
                         await changed.InvokeAsync();
                     });
