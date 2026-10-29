@@ -3561,6 +3561,54 @@ Email: {Email}
   <data name="Swipe.CancelBooking" xml:space="preserve">
     <value>Скасувати запис</value>
   </data>
+  <data name="MyStudents.Title" xml:space="preserve">
+    <value>Мої учні</value>
+  </data>
+  <data name="MyStudents.TabStudents" xml:space="preserve">
+    <value>Учні</value>
+  </data>
+  <data name="MyStudents.TabFollowers" xml:space="preserve">
+    <value>Підписники</value>
+  </data>
+  <data name="MyStudents.Followers" xml:space="preserve">
+    <value>Підписники</value>
+  </data>
+  <data name="MyStudents.FollowersEmpty" xml:space="preserve">
+    <value>Поки ніхто не підписаний</value>
+  </data>
+  <data name="MyStudents.EmptyTitle" xml:space="preserve">
+    <value>Учнів ще немає</value>
+  </data>
+  <data name="MyStudents.EmptyText" xml:space="preserve">
+    <value>Тут будуть люди, які ходять саме до вас. Учні студій, де ви ведете, теж зʼявляться — з тегом студії.</value>
+  </data>
+  <data name="MyStudents.Way1" xml:space="preserve">
+    <value>Записалися на ваше заняття — особисто, онлайн чи в орендованому залі</value>
+  </data>
+  <data name="MyStudents.Way2" xml:space="preserve">
+    <value>Прийняли ваше запрошення</value>
+  </data>
+  <data name="MyStudents.Way3" xml:space="preserve">
+    <value>Прийшли на ваше заняття в студії — лише імʼя</value>
+  </data>
+  <data name="MyStudents.Invite" xml:space="preserve">
+    <value>Запросити учня</value>
+  </data>
+  <data name="MyStudents.Order" xml:space="preserve">
+    <value>Усі · за останнім візитом</value>
+  </data>
+  <data name="MyStudents.NotYet" xml:space="preserve">
+    <value>запрошення · ще не був</value>
+  </data>
+  <data name="MyStudents.Unnamed" xml:space="preserve">
+    <value>Невідомо</value>
+  </data>
+  <data name="MyStudents.Today" xml:space="preserve">
+    <value>сьогодні</value>
+  </data>
+  <data name="MyStudents.Yesterday" xml:space="preserve">
+    <value>учора</value>
+  </data>
   <data name="Swipe.Mark" xml:space="preserve">
     <value>Відмітити</value>
   </data>

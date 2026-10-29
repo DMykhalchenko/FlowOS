@@ -1,0 +1,218 @@
+@* SPDX-License-Identifier: Apache-2.0 *@
+@page "/practitioner/students"
+@attribute [Authorize(Policy = AuthorizationPolicies.Practitioner)]
+@using FlowOS.BuildingBlocks.Domain.Platform
+@using FlowOS.Web.CRM
+@using FlowOS.Web.People
+@implements IDisposable
+@inject IPeopleClient PeopleClient
+@inject NavigationManager Navigation
+@inject ShellDockState Dock
+@inject TimeProvider Clock
+@inject FlowOS.Web.Scheduling.StudioTime StudioTime
+@inject IStringLocalizer<SharedResource> Shared
+@inject IStringLocalizer<PublicResource> Localizer
+@inject ILogger<TeacherStudentsPage> Logger
+
+<PageTitle>@Shared["MyStudents.Title"] — FlowOS</PageTitle>
+
+@* «Мої учні» (boards MyStudents / MyStudentsEmpty, D27-T1, #8762; spec docs/ui/pages/practitioner/students/spec.md): the teacher's own list — the people who come to THEM, read from the
+   teacher lens of «Люди» (actor-scoped, PEOPLE-001). Three numerals narrow it by attendance (D27-K5); «Підписники» is the people who follow. *@
+<main class="ts">
+    <h1 class="ts-title">@Shared["MyStudents.Title"]</h1>
+
+    @if (_state == LoadState.Failed)
+    {
+        <p class="flow-inline-message flow-inline-message-error" role="alert">@Shared["Common.UnexpectedError"]</p>
+    }
+    else if (_state == LoadState.Loading)
+    {
+        <p class="ts-quiet" role="status">@Shared["Common.Loading"]</p>
+    }
+    else
+    {
+        <FlowFeedGroupBar Class="ts-tabs" ShowZeroCounts="true" Tabs="Tabs" ActiveId="@(_followers ? FollowersTab : StudentsTab)"
+                          OnActivate="SelectTab" AriaLabel="@Shared["MyStudents.Title"]" />
+
+        @if (_followers)
+        {
+            @if (_followerRows.Count == 0)
+            {
+                <p class="ts-quiet">@Shared["MyStudents.FollowersEmpty"]</p>
+            }
+            else
+            {
+                <ul class="ts-list" aria-label="@Shared["MyStudents.Followers"]">
+                    @foreach (var row in _followerRows)
+                    {
+                        <li class="ts-row">
+                            <span class="ts-disc" aria-hidden="true">@Initials(row)</span>
+                            <span class="ts-what"><span class="ts-name">@NameOf(row)</span></span>
+                        </li>
+                    }
+                </ul>
+            }
+        }
+        else if (_students.Count == 0)
+        {
+            <section class="ts-empty" data-testid="my-students-empty">
+                <h2 class="ts-empty-title">@Shared["MyStudents.EmptyTitle"]</h2>
+                <p class="ts-quiet">@Shared["MyStudents.EmptyText"]</p>
+                <ol class="ts-ways">
+                    <li>@Shared["MyStudents.Way1"]</li>
+                    <li>@Shared["MyStudents.Way2"]</li>
+                    <li>@Shared["MyStudents.Way3"]</li>
+                </ol>
+                <a class="ts-invite" href="/practitioner/students/invite">@Shared["MyStudents.Invite"]</a>
+            </section>
+        }
+        else
+        {
+            @* From 1024 px the same axis is a strip of text tabs under the title (board DeskMyStudents); the numerals above are the phone's face of it. *@
+            <FlowFeedGroupBar Class="ts-seg-strip" ShowZeroCounts="true" Tabs="StripTabs" ActiveId="@_view" OnActivate="SelectSegment" AriaLabel="@Localizer["Feed.ClientsSegments"]" />
+            <ClientsStats Tabs="SegmentTabs" ActiveId="@_view" ResetId="@TeacherStudentSegments.All" OnActivate="SelectSegment" AriaLabel="@Localizer["Feed.ClientsSegments"]" />
+            <p class="ts-order">@Shared["MyStudents.Order"]<span class="ts-order-n">@Visible.Count</span></p>
+            <ul class="ts-list" aria-label="@Shared["MyStudents.Title"]">
+                @foreach (var row in Visible)
+                {
+                    <li class="ts-row" data-testid="my-student-row">
+                        <span class="ts-disc" aria-hidden="true">@Initials(row)</span>
+                        <span class="ts-what">
+                            <span class="ts-name">@NameOf(row)</span>
+                            @if (row.ActCount == 0)
+                            {
+                                <span class="ts-sub">@Shared["MyStudents.NotYet"]</span>
+                            }
+                        </span>
+                        <span class="ts-last">@LastVisit(row)</span>
+                    </li>
+                }
+            </ul>
+        }
+    }
+</main>
+
+@code {
+    private const string StudentsTab = "students";
+    private const string FollowersTab = "followers";
+
+    private enum LoadState { Loading, Loaded, Failed }
+
+    private LoadState _state = LoadState.Loading;
+    private IReadOnlyList<PersonRowDto> _students = [];
+    private IReadOnlyList<PersonRowDto> _followerRows = [];
+    private PeopleCountsDto _counts = new(0, 0, 0, 0, 0);
+    private string _view = TeacherStudentSegments.All;
+    private bool _followers;
+    private int _dockToken;
+
+    [CascadingParameter] private Task<AuthenticationState>? AuthenticationStateTask { get; set; }
+
+    private DateTimeOffset Now => Clock.GetUtcNow();
+
+    // Newest visit first; a person who has not attended yet closes the list.
+    private IReadOnlyList<PersonRowDto> Visible =>
+        [.. TeacherStudentSegments.Narrow(_students, _view, Now).OrderByDescending(r => r.LastActAt ?? DateTimeOffset.MinValue)];
+
+    private IReadOnlyList<FlowFeedTab> Tabs =>
+    [
+        new(StudentsTab, Shared["MyStudents.TabStudents"].Value, _counts.Clients),
+        new(FollowersTab, Shared["MyStudents.TabFollowers"].Value, _counts.Followers),
+    ];
+
+    private IReadOnlyList<FlowFeedTab> SegmentTabs =>
+    [
+        new(TeacherStudentSegments.Walking, Localizer["Feed.ViewClientsWalking"].Value, Count(ClientSegment.Walking)),
+        new(TeacherStudentSegments.New, Localizer["Feed.ViewClientsNew"].Value, Count(ClientSegment.New)),
+        new(TeacherStudentSegments.Gone, Localizer["Feed.ViewClientsGone"].Value, Count(ClientSegment.Gone)),
+    ];
+
+    private IReadOnlyList<FlowFeedTab> StripTabs =>
+        [.. SegmentTabs, new(TeacherStudentSegments.All, Localizer["Feed.ViewClientsAll"].Value, _students.Count)];
+
+    private int Count(ClientSegment segment) => _students.Count(r => TeacherStudentSegments.Of(r, Now) == segment);
+
+    protected override async Task OnInitializedAsync()
+    {
+        try
+        {
+            if (await ActorIdAsync() is not { } teacherId)
+            {
+                _state = LoadState.Failed;
+                return;
+            }
+
+            var students = await PeopleClient.GetTeacherPeopleAsync(teacherId, new PeopleQuery(PeopleRelationFilter.Clients, PeopleStateFilter.All, 0, 500), CancellationToken.None);
+            var followers = await PeopleClient.GetTeacherPeopleAsync(teacherId, new PeopleQuery(PeopleRelationFilter.Followers, PeopleStateFilter.All, 0, 500), CancellationToken.None);
+            _students = students.Rows;
+            _followerRows = followers.Rows;
+            _counts = students.Counts;
+            _state = LoadState.Loaded;
+        }
+        catch (Exception ex)
+        {
+            Logger.LogError(ex, "Reading the teacher's students failed");
+            _state = LoadState.Failed;
+        }
+
+        EnterDock();
+    }
+
+    private void EnterDock()
+    {
+        Dock.Exit(_dockToken);
+        _dockToken = Dock.Enter(new DockContext(
+            OnSave: EventCallback.Empty, SaveLabel: string.Empty,
+            OnClose: () => { }, CloseLabel: string.Empty,
+            Keys:
+            [
+                new DockKey(Shared["Common.Back"].Value, "back-arrow", EventCallback.Factory.Create(this, () => Navigation.NavigateTo("/me/feed"))),
+                new DockKey(Shared["MyStudents.Invite"].Value, "add", EventCallback.Factory.Create(this, () => Navigation.NavigateTo("/practitioner/students/invite")), DockKeyKind.Primary),
+            ]));
+    }
+
+    private Task SelectTab(string id)
+    {
+        _followers = id == FollowersTab;
+        return Task.CompletedTask;
+    }
+
+    private Task SelectSegment(string id)
+    {
+        _view = id;
+        return Task.CompletedTask;
+    }
+
+    private string NameOf(PersonRowDto row) => string.IsNullOrWhiteSpace(row.DisplayName) ? Shared["MyStudents.Unnamed"].Value : row.DisplayName;
+
+    private string Initials(PersonRowDto row)
+    {
+        var parts = NameOf(row).Split(' ', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries);
+        return string.Concat(parts.Take(2).Select(p => char.ToUpperInvariant(p[0])));
+    }
+
+    // Today and yesterday in words, the rest as «пн, 12 жовт.» in the studio's time.
+    private string LastVisit(PersonRowDto row)
+    {
+        if (row.ActCount == 0 || row.LastActAt is not { } last)
+            return "—";
+
+        var day = StudioTime.ToDisplay(last).Date;
+        var today = StudioTime.Today;
+        return day == today ? Shared["MyStudents.Today"].Value
+            : day == today.AddDays(-1) ? Shared["MyStudents.Yesterday"].Value
+            : day.ToString("ddd, d MMM", System.Globalization.CultureInfo.CurrentCulture);
+    }
+
+    private async Task<PlatformActorId?> ActorIdAsync()
+    {
+        if (AuthenticationStateTask is null)
+            return null;
+
+        var state = await AuthenticationStateTask;
+        var value = state.User.FindFirst(FlowClaimTypes.PlatformActorId)?.Value;
+        return value is not null && Guid.TryParse(value, out var guid) ? new PlatformActorId(guid) : null;
+    }
+
+    public void Dispose() => Dock.Exit(_dockToken);
+}

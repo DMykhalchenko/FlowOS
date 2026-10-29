@@ -1,0 +1,22 @@
+# My students (`/practitioner/students`) — page spec
+
+| field | value |
+|---|---|
+| **Route** | `/practitioner/students` |
+| **Page file** | `src/Web/FlowOS.Web/Components/Pages/Practitioner/TeacherStudentsPage.razor` |
+| **Layout** | `PractitionerGateLayout` (folder default) |
+| **Auth** | auth (gate) — `AuthorizationPolicies.Practitioner` |
+| **Board** | `canvas/MyStudents.html`, `canvas/MyStudentsEmpty.html`, `canvas/DeskMyStudents.html` — via [`board-index.md`](../../../redesign/board-index.md) |
+| **Decision** | D27-T1 (DEC-276/277): «Мої учні» is an item of Меню → Викладання, tabs «Учні · Підписники» |
+
+The teacher's own list of students — the people who come to THEM, whichever studio or hall the class is in — read from the teacher lens of `IPeopleClient` (`GetTeacherPeopleAsync`, actor-scoped, no tenant: PEOPLE-001).
+
+- **Segments (D27-K5, D27-S3):** three numerals under the title — «Ходять · Нові · Зникли» — counted from the first visit with the one constant `ClientSegments.Threshold` (30 days); a person who never attended is in none and is found under «Усі». Pressing a numeral narrows the list; pressing the open one returns to «Усі».
+- **Rows:** a disc with the initials, the name, a quiet second line («запрошення · ще не був» for someone who has not attended), and the last visit on the right. Order: the last visit, newest first.
+- **«Підписники»:** the people who follow the teacher — names only (the same lens, `Followers`).
+- **Empty:** «Учнів ще немає» with the three ways a person becomes one, and «Запросити учня» (→ `/practitioner/students/invite`).
+- **Dock (phone):** «Назад · Запросити».
+
+**Not built yet (the board draws them):** the source tag «Де ходить» (особисто · оренда · онлайн · студія), the plan and package on the row, «Чекає оплату», «Контакт розкрито» and the desktop table (`DeskMyStudents`), the swipe «Написати».
+
+**Door:** the page is reached by its address only until the Menu board is redrawn. `MenuTeacher` draws «Напрями · Сторінка · Виплати · Тариф» under «Викладання» and no «Мої учні», and a key is not added to the launcher without the board (AGENTS.md → *Before any UI change*).
