@@ -101,4 +101,37 @@ public sealed class AssistRowTests : FlowOSTestContext
         Assert.NotNull(cut.Find(".asr-chev"));
         Assert.Empty(cut.FindAll(".asr-trailing"));
     }
+
+    // #8759 — the row is drawn by the board that owns its surface: Security for settings, Main for «Створити».
+    [Fact]
+    public void SettingsVariant_CarriesTheSettingsClass_AndTheSmallIcon()
+    {
+        var cut = Render<AssistRow>(p => p
+            .Add(x => x.Icon, "phone")
+            .Add(x => x.Title, "Телефон")
+            .Add(x => x.Variant, "Settings")
+            .Add(x => x.Href, "/x"));
+
+        Assert.Contains("asr--settings", cut.Find(".asr").ClassList);
+        Assert.Equal("18", cut.Find(".asr-av svg").GetAttribute("width"));
+    }
+
+    [Fact]
+    public void CreateVariant_HasNoChevron_ButARowWithoutAVariantStillDoes()
+    {
+        var create = Render<AssistRow>(p => p
+            .Add(x => x.Icon, "plus")
+            .Add(x => x.Title, "Створити заняття")
+            .Add(x => x.Variant, "Create")
+            .Add(x => x.Href, "/x"));
+        var plain = Render<AssistRow>(p => p
+            .Add(x => x.Icon, "plus")
+            .Add(x => x.Title, "Додати")
+            .Add(x => x.Href, "/x"));
+
+        Assert.Contains("asr--create", create.Find(".asr").ClassList);
+        Assert.Empty(create.FindAll(".asr-chev"));
+        Assert.NotNull(plain.Find(".asr-chev"));
+        Assert.Equal("26", plain.Find(".asr-av svg").GetAttribute("width"));
+    }
 }

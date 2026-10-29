@@ -9,6 +9,7 @@
     @foreach (var card in Cards)
     {
         <AssistRow Icon="@card.Icon"
+                   Variant="@(card.Icon == "add" ? "Create" : null)"
                    Context="@card.Context"
                    Title="@card.Title"
                    Href="@card.Href" />

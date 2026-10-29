@@ -66,7 +66,7 @@
 
         <div class="sec-list">
             @* ── телефон: the account KEY (DEC-116) — changed, never removed ── *@
-            <AssistRow Icon="phone"
+            <AssistRow Variant="Settings" Icon="phone"
                        Title="@Localizer["SecuritySettings.Phone"]"
                        Detail="@PhoneDetail">
                 <TitleAddon>
@@ -95,7 +95,7 @@
                 }
                 else if (_passkeys.Count == 0)
                 {
-                    <AssistRow Icon="key"
+                    <AssistRow Variant="Settings" Icon="key"
                                Title="@Localizer["SecuritySettings.PasskeyUnnamed"]"
                                Detail="@Localizer["SecuritySettings.NotAdded"]">
                         <Trailing>
@@ -110,7 +110,7 @@
                 {
                     @foreach (var passkey in _passkeys)
                     {
-                        <AssistRow Icon="key"
+                        <AssistRow Variant="Settings" Icon="key"
                                    Title="@Localizer["SecuritySettings.PasskeyUnnamed"]"
                                    Detail="@PasskeyDetail(passkey)">
                             <Trailing>
@@ -124,7 +124,7 @@
                     }
                     @* A second key: the boards draw one row per key and no way to add another (нет доски) — kept as
                        a row of its own rather than lost. *@
-                    <AssistRow Icon="plus"
+                    <AssistRow Variant="Settings" Icon="plus"
                                Title="@Localizer["SecuritySettings.PasskeyAdd"]">
                         <Trailing>
                             <button type="button" class="sec-act" hidden
@@ -140,7 +140,7 @@
                rather than a dead link, unless a binding already stands and can be released (#5876). ── *@
             @if (_hasActivePlatformTelegramBinding)
             {
-                <AssistRow Icon="telegram"
+                <AssistRow Variant="Settings" Icon="telegram"
                            Title="Telegram"
                            Detail="@Localizer["SecuritySettings.Connected"]">
                     <Trailing>
@@ -153,7 +153,7 @@
             }
             else if (PhoneVerification.IsAvailable)
             {
-                <AssistRow Icon="telegram"
+                <AssistRow Variant="Settings" Icon="telegram"
                            Title="Telegram"
                            Detail="@Localizer["SecuritySettings.NotConnected"]">
                     <Trailing>
@@ -165,7 +165,7 @@
             }
 
             @* ── Google · Facebook: a provider with no scheme registered shows «недоступно зараз» and no action (#3842) ── *@
-            <AssistRow Icon="link" Title="Google" Detail="@ProviderDetail(googleLinked, _googleConfigured)">
+            <AssistRow Variant="Settings" Icon="link" Title="Google" Detail="@ProviderDetail(googleLinked, _googleConfigured)">
                 <Trailing>
                     @if (googleLinked)
                     {
@@ -186,7 +186,7 @@
                 </Trailing>
             </AssistRow>
 
-            <AssistRow Icon="facebook" Title="Facebook" Detail="@ProviderDetail(facebookLinked, _facebookConfigured)">
+            <AssistRow Variant="Settings" Icon="facebook" Title="Facebook" Detail="@ProviderDetail(facebookLinked, _facebookConfigured)">
                 <Trailing>
                     @if (facebookLinked)
                     {
@@ -208,7 +208,7 @@
             </AssistRow>
 
             @* ── e-mail і пароль: the address, its confirmed state, and the sheet that changes it ── *@
-            <AssistRow Icon="mail"
+            <AssistRow Variant="Settings" Icon="mail"
                        Title="@Localizer["SecuritySettings.EmailAndPassword"]"
                        Detail="@(string.IsNullOrWhiteSpace(_email) ? Localizer["SecuritySettings.NotAdded"].Value : _email)">
                 <TitleAddon>
@@ -251,7 +251,7 @@
 
 @* «Приватність» (board Privacy) is its own screen, /settings?active=privacy — cookie · копія даних · видалення. *@
 <div class="sec-list sec-privacy">
-    <AssistRow Icon="lock"
+    <AssistRow Variant="Settings" Icon="lock"
                Title="@Localizer["SecuritySettings.SectionPrivacy"]"
                Detail="@Localizer["SecuritySettings.PrivacyDetail"]"
                Href="@("/settings?active=" + SettingsTree.Privacy)" />

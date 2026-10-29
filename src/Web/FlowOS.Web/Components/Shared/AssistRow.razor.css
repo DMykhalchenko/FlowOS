@@ -149,3 +149,38 @@
     overflow: visible;
     text-overflow: clip;
 }
+
+/* #8759 — the settings row, board `Security`: a 34px ringed disc, a 15px ink title, a 56px row on the flat
+   `.13` line. The action is the caller's own text control in `Trailing` (14px / 600), not a take-coloured
+   title — so the title is ink here. The feed row (board `Actual`, 36px disc) is a separate task. */
+.asr--settings {
+    gap: 12px;
+    min-height: 56px;
+    padding-block: 8px;
+    border-bottom-color: var(--line-row);
+}
+
+.asr--settings .asr-av {
+    width: 34px;
+    height: 34px;
+    border-color: color-mix(in srgb, var(--sumi) 45%, transparent);
+    color: var(--sumi);
+}
+
+.asr--settings .asr-title {
+    font-size: 15px;
+    color: var(--sumi);
+}
+
+/* #8759 — the «Створити заняття» row, boards `Main` / `FeedNarrowedDark`: a 40px disc with a 1px take
+   outline and a plus, a take title, no chevron (a chevron says «opens something»; this row creates). */
+.asr--create {
+    padding-block: 4px 12px;
+    border-bottom-color: var(--line-row);
+}
+
+.asr--create .asr-av {
+    width: 40px;
+    height: 40px;
+    border-width: 1px;
+}

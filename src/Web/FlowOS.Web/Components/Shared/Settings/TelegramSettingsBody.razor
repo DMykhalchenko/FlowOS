@@ -149,7 +149,7 @@ else
                 <div class="tsb-rows">
                     @foreach (var channel in _channels)
                     {
-                        <AssistRow Icon="telegram" Title="@ChannelTitle(channel)" Detail="@ChannelDetail(channel)">
+                        <AssistRow Variant="Settings" Icon="telegram" Title="@ChannelTitle(channel)" Detail="@ChannelDetail(channel)">
                             <Trailing>
                                 <button type="button" class="tsb-row-action destructive" disabled="@IsRevoking(channel.Id)" @onclick="@(() => OpenRevokeConfirm(channel))">
                                     @(IsRevoking(channel.Id) ? Localizer["TelegramSettings.Revoking"] : Localizer["TelegramSettings.Revoke"])

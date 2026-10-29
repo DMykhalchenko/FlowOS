@@ -24,7 +24,7 @@
 @inject IStringLocalizer<AdminResource> Admin
 
 <div class="membership-plans-settings-body">
-    <AssistRow Icon="plus"
+    <AssistRow Variant="Settings" Icon="plus"
                Title="@Localizer["Feed.MembershipPlansCreate"]"
                Href="/admin/memberships/plans/new" />
 
@@ -48,7 +48,7 @@
             @foreach (var plan in _plans)
             {
                 <div role="listitem">
-                    <AssistRow Icon="membership"
+                    <AssistRow Variant="Settings" Icon="membership"
                                Context="@(plan.IsActive ? null : Localizer["MembershipPlan.Withdrawn"].Value)"
                                Title="@plan.Name"
                                Detail="@Describe(plan)"
