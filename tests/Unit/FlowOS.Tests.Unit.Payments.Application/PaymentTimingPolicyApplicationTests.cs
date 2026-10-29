@@ -63,29 +63,3 @@ public sealed class PaymentTimingPolicyApplicationTests
     private static Task<PaymentTimingPolicy> Read(ITenantPaymentPolicyRepository repo)
         => new GetPaymentTimingPolicyQueryHandler(repo).HandleAsync(new GetPaymentTimingPolicyQuery(Tenant), CancellationToken.None);
 }
-
-// #3639 — the payment-expiry seat policy: a second, independent field on the same aggregate. Default
-// ReleaseOnExpiry (owner ruling 2026-08-05), not Off — a studio that never touches this setting still
-// gets the seat released once it opts into Required prepay, because the alternative (silently holding
-// a seat forever) is the bug this field exists to fix.
-//
-// Read-only for now (Get, no Set): this PR adds no admin surface to configure the policy, only
-// ReleaseSeatOnPaymentExpiryHandler consumes it. A Set command/handler and its tests land together
-// with a settings surface for this field, not five months before one (caught in review — an unwired
-// Set handler was written, tripped OrphanedHandlerGuardTests, and simply unregistering it would have
-// left the exact dead-code-that-misleads-a-future-reader problem #2559 exists to prevent).
-public sealed class PaymentExpirySeatPolicyApplicationTests
-{
-    private static readonly TenantId Tenant = TenantId.New();
-
-    [Fact]
-    public async Task Get_NoRow_DefaultsToReleaseOnExpiry()
-    {
-        var repo = new FakeTenantPaymentPolicyRepository();
-
-        var policy = await new GetPaymentExpirySeatPolicyQueryHandler(repo)
-            .HandleAsync(new GetPaymentExpirySeatPolicyQuery(Tenant), CancellationToken.None);
-
-        Assert.Equal(PaymentExpirySeatPolicy.ReleaseOnExpiry, policy);
-    }
-}

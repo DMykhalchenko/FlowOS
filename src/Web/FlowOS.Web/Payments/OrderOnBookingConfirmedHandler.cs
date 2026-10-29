@@ -166,7 +166,6 @@ public sealed class OrderOnBookingConfirmedHandler : IOutboxEventHandler
             var paymentPolicy = await _paymentPolicies.FindByTenantAsync(tenantId, cancellationToken).ConfigureAwait(false);
             payByUtc = OrderPayBy.For(
                 paymentPolicy?.TimingPolicy ?? PaymentTimingPolicy.Off,
-                paymentPolicy?.ExpirySeatPolicy ?? PaymentExpirySeatPolicy.ReleaseOnExpiry,
                 amountDueKopecks, classRange.StartUtc, DateTimeOffset.UtcNow);
         }
 

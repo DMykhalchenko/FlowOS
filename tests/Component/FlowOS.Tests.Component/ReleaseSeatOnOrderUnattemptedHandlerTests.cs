@@ -54,7 +54,7 @@ public sealed class ReleaseSeatOnOrderUnattemptedHandlerTests
         var booking = ConfirmedBooking();
         var bookings = BookingRepository(booking);
 
-        await Handler(bookings, PaymentTimingPolicy.Required, PaymentExpirySeatPolicy.ReleaseOnExpiry)
+        await Handler(bookings, PaymentTimingPolicy.Required)
             .HandleAsync(Message(), CancellationToken.None);
 
         Assert.Equal(BookingStatus.Cancelled, booking.Status);
@@ -72,20 +72,7 @@ public sealed class ReleaseSeatOnOrderUnattemptedHandlerTests
     {
         var bookings = BookingRepository(ConfirmedBooking());
 
-        await Handler(bookings, timing, PaymentExpirySeatPolicy.ReleaseOnExpiry)
-            .HandleAsync(Message(), CancellationToken.None);
-
-        await bookings.DidNotReceive().SaveChangesAsync(Arg.Any<CancellationToken>());
-    }
-
-    [Theory]
-    [InlineData(PaymentExpirySeatPolicy.HoldUntilClassStart)]
-    [InlineData(PaymentExpirySeatPolicy.NotifyHostOnly)]
-    public async Task RequiredPolicy_NonReleaseSeatPolicy_DoesNotRelease(PaymentExpirySeatPolicy seatPolicy)
-    {
-        var bookings = BookingRepository(ConfirmedBooking());
-
-        await Handler(bookings, PaymentTimingPolicy.Required, seatPolicy)
+        await Handler(bookings, timing)
             .HandleAsync(Message(), CancellationToken.None);
 
         await bookings.DidNotReceive().SaveChangesAsync(Arg.Any<CancellationToken>());
@@ -104,7 +91,7 @@ public sealed class ReleaseSeatOnOrderUnattemptedHandlerTests
 
         Assert.Contains(_order.Id.Value.ToString(), payload);
 
-        await Handler(bookings, PaymentTimingPolicy.Required, PaymentExpirySeatPolicy.ReleaseOnExpiry)
+        await Handler(bookings, PaymentTimingPolicy.Required)
             .HandleAsync(OutboxMessage.For(_tenant, EventType, payload, DateTimeOffset.UtcNow), CancellationToken.None);
 
         Assert.Equal(BookingStatus.Cancelled, booking.Status);
@@ -119,7 +106,7 @@ public sealed class ReleaseSeatOnOrderUnattemptedHandlerTests
         var payload = JsonSerializer.Serialize(new OrderAbandonedWithoutAttempt(
             _tenant, _order.Id, MembershipPurchaseOrderId.For(Guid.NewGuid()), DateTimeOffset.UtcNow));
 
-        await Handler(bookings, PaymentTimingPolicy.Required, PaymentExpirySeatPolicy.ReleaseOnExpiry)
+        await Handler(bookings, PaymentTimingPolicy.Required)
             .HandleAsync(OutboxMessage.For(_tenant, EventType, payload, DateTimeOffset.UtcNow), CancellationToken.None);
 
         await bookings.DidNotReceive().SaveChangesAsync(Arg.Any<CancellationToken>());
@@ -136,7 +123,7 @@ public sealed class ReleaseSeatOnOrderUnattemptedHandlerTests
             "desk-" + Guid.NewGuid(), OrderKopecks, "Ранкова практика", SettlementKind.Cash);
         cash.MarkCompleted("{}", DateTimeOffset.UtcNow);
 
-        await Handler(bookings, PaymentTimingPolicy.Required, PaymentExpirySeatPolicy.ReleaseOnExpiry, cash)
+        await Handler(bookings, PaymentTimingPolicy.Required, cash)
             .HandleAsync(Message(), CancellationToken.None);
 
         await bookings.DidNotReceive().SaveChangesAsync(Arg.Any<CancellationToken>());
@@ -151,7 +138,7 @@ public sealed class ReleaseSeatOnOrderUnattemptedHandlerTests
         var pending = Payment.Create(_tenant, _order.Id, PaymentClientId.ForCrmClient(_clientId),
             BookingPaymentOrderId.For(_bookingId), OrderKopecks, "Ранкова практика", provider: PaymentProvider.LiqPay);
 
-        await Handler(bookings, PaymentTimingPolicy.Required, PaymentExpirySeatPolicy.ReleaseOnExpiry, pending)
+        await Handler(bookings, PaymentTimingPolicy.Required, pending)
             .HandleAsync(Message(), CancellationToken.None);
 
         Assert.Equal(PaymentStatus.Pending, pending.Status);
@@ -170,7 +157,7 @@ public sealed class ReleaseSeatOnOrderUnattemptedHandlerTests
             BookingPaymentOrderId.For(_bookingId), OrderKopecks, "Ранкова практика", provider: PaymentProvider.LiqPay);
         refused.MarkFailed("{}", "card_declined", DateTimeOffset.UtcNow);
 
-        await Handler(bookings, PaymentTimingPolicy.Required, PaymentExpirySeatPolicy.ReleaseOnExpiry, refused)
+        await Handler(bookings, PaymentTimingPolicy.Required, refused)
             .HandleAsync(Message(), CancellationToken.None);
 
         await bookings.DidNotReceive().SaveChangesAsync(Arg.Any<CancellationToken>());
@@ -186,7 +173,7 @@ public sealed class ReleaseSeatOnOrderUnattemptedHandlerTests
         var booking = ConfirmedBooking();
         var bookings = BookingRepository(booking);
 
-        await Handler(bookings, PaymentTimingPolicy.Required, PaymentExpirySeatPolicy.ReleaseOnExpiry,
+        await Handler(bookings, PaymentTimingPolicy.Required,
                 classStartUtc: DateTimeOffset.UtcNow.AddDays(-30))
             .HandleAsync(Message(), CancellationToken.None);
 
@@ -202,7 +189,7 @@ public sealed class ReleaseSeatOnOrderUnattemptedHandlerTests
         booking.Cancel(DateTimeOffset.UtcNow, DateTimeOffset.UtcNow.AddDays(1), TimeSpan.Zero, "client_request");
         var bookings = BookingRepository(booking);
 
-        await Handler(bookings, PaymentTimingPolicy.Required, PaymentExpirySeatPolicy.ReleaseOnExpiry)
+        await Handler(bookings, PaymentTimingPolicy.Required)
             .HandleAsync(Message(), CancellationToken.None);
 
         await bookings.DidNotReceive().SaveChangesAsync(Arg.Any<CancellationToken>());
@@ -229,17 +216,17 @@ public sealed class ReleaseSeatOnOrderUnattemptedHandlerTests
     }
 
     private ReleaseSeatOnOrderUnattemptedHandler Handler(
-        IBookingRepository bookings, PaymentTimingPolicy timing, PaymentExpirySeatPolicy seatPolicy,
+        IBookingRepository bookings, PaymentTimingPolicy timing,
         params Payment[] attempts)
-        => Handler(bookings, timing, seatPolicy, DateTimeOffset.UtcNow.AddDays(1), attempts);
+        => Handler(bookings, timing, DateTimeOffset.UtcNow.AddDays(1), attempts);
 
     private ReleaseSeatOnOrderUnattemptedHandler Handler(
-        IBookingRepository bookings, PaymentTimingPolicy timing, PaymentExpirySeatPolicy seatPolicy,
+        IBookingRepository bookings, PaymentTimingPolicy timing,
         DateTimeOffset classStartUtc, params Payment[] attempts)
     {
         var policies = Substitute.For<ITenantPaymentPolicyRepository>();
         policies.FindByTenantAsync(_tenant, Arg.Any<CancellationToken>())
-            .Returns(TenantPaymentPolicy.Create(_tenant, timing, DateTimeOffset.UtcNow, seatPolicy));
+            .Returns(TenantPaymentPolicy.Create(_tenant, timing, DateTimeOffset.UtcNow));
 
         // CreateHistoricalFixture rather than Create, and for both cases rather than only the past one:
         // Create refuses a start in the past (#3351 left this door open for exactly the fixture that has to
@@ -262,7 +249,6 @@ public sealed class ReleaseSeatOnOrderUnattemptedHandlerTests
 
         var handler = new ReleaseSeatOnOrderUnattemptedHandler(
             new GetPaymentTimingPolicyQueryHandler(policies),
-            new GetPaymentExpirySeatPolicyQueryHandler(policies),
             bookings,
             new GetSlotsByIdsQueryHandler(slots),
             new CancelBookingHandler(bookings),

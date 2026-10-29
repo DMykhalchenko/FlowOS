@@ -65,14 +65,13 @@ public sealed class ReleaseSeatOnOrderUnattemptedHandler : SeatReleaseOnPaymentA
 {
     public ReleaseSeatOnOrderUnattemptedHandler(
         GetPaymentTimingPolicyQueryHandler timingPolicy,
-        GetPaymentExpirySeatPolicyQueryHandler seatPolicy,
         IBookingRepository bookings,
         GetSlotsByIdsQueryHandler slots,
         CancelBookingHandler cancel,
         IOrderRepository orders,
         IPaymentRepository payments,
         ILogger<ReleaseSeatOnOrderUnattemptedHandler> logger)
-        : base(timingPolicy, seatPolicy, bookings, slots, cancel, orders, payments, logger)
+        : base(timingPolicy, bookings, slots, cancel, orders, payments, logger)
     {
     }
 

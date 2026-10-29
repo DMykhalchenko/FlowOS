@@ -56,7 +56,7 @@ public sealed class ReleaseSeatOnPaymentExpiryHandlerTests
         var booking = ConfirmedBooking();
         var bookings = BookingRepository(booking);
 
-        await Handler(bookings, PaymentTimingPolicy.Required, PaymentExpirySeatPolicy.ReleaseOnExpiry)
+        await Handler(bookings, PaymentTimingPolicy.Required)
             .HandleAsync(Message(), CancellationToken.None);
 
         Assert.Equal(BookingStatus.Cancelled, booking.Status);
@@ -74,20 +74,7 @@ public sealed class ReleaseSeatOnPaymentExpiryHandlerTests
     {
         var bookings = BookingRepository(ConfirmedBooking());
 
-        await Handler(bookings, timing, PaymentExpirySeatPolicy.ReleaseOnExpiry)
-            .HandleAsync(Message(), CancellationToken.None);
-
-        await bookings.DidNotReceive().SaveChangesAsync(Arg.Any<CancellationToken>());
-    }
-
-    [Theory]
-    [InlineData(PaymentExpirySeatPolicy.HoldUntilClassStart)]
-    [InlineData(PaymentExpirySeatPolicy.NotifyHostOnly)]
-    public async Task RequiredPolicy_NonReleaseSeatPolicy_DoesNotCancel(PaymentExpirySeatPolicy seatPolicy)
-    {
-        var bookings = BookingRepository(ConfirmedBooking());
-
-        await Handler(bookings, PaymentTimingPolicy.Required, seatPolicy)
+        await Handler(bookings, timing)
             .HandleAsync(Message(), CancellationToken.None);
 
         await bookings.DidNotReceive().SaveChangesAsync(Arg.Any<CancellationToken>());
@@ -102,7 +89,7 @@ public sealed class ReleaseSeatOnPaymentExpiryHandlerTests
         booking.Cancel(DateTimeOffset.UtcNow, booking.ConfirmedAtUtc!.Value.AddDays(1), TimeSpan.Zero, "client_request");
         var bookings = BookingRepository(booking);
 
-        await Handler(bookings, PaymentTimingPolicy.Required, PaymentExpirySeatPolicy.ReleaseOnExpiry)
+        await Handler(bookings, PaymentTimingPolicy.Required)
             .HandleAsync(Message(), CancellationToken.None);
 
         // The Cancel() above was a direct domain call, never persisted — the handler must not call
@@ -117,7 +104,7 @@ public sealed class ReleaseSeatOnPaymentExpiryHandlerTests
     {
         var bookings = BookingRepository(ConfirmedBooking());
 
-        await Handler(bookings, PaymentTimingPolicy.Required, PaymentExpirySeatPolicy.ReleaseOnExpiry)
+        await Handler(bookings, PaymentTimingPolicy.Required)
             .HandleAsync(Message(orderId: "membership-" + Guid.NewGuid()), CancellationToken.None);
 
         await bookings.DidNotReceive().SaveChangesAsync(Arg.Any<CancellationToken>());
@@ -135,7 +122,7 @@ public sealed class ReleaseSeatOnPaymentExpiryHandlerTests
         var bookings = BookingRepository(booking);
         var retryRef = LiqPayAttemptReference.NewRetryRef(BookingPaymentOrderId.For(_bookingId));
 
-        await Handler(bookings, PaymentTimingPolicy.Required, PaymentExpirySeatPolicy.ReleaseOnExpiry)
+        await Handler(bookings, PaymentTimingPolicy.Required)
             .HandleAsync(Message(orderId: retryRef), CancellationToken.None);
 
         Assert.Equal(BookingStatus.Cancelled, booking.Status);
@@ -151,7 +138,7 @@ public sealed class ReleaseSeatOnPaymentExpiryHandlerTests
         var bookings = BookingRepository(ConfirmedBooking());
         var retryRef = LiqPayAttemptReference.NewRetryRef(MembershipPurchaseOrderId.For(Guid.NewGuid()));
 
-        await Handler(bookings, PaymentTimingPolicy.Required, PaymentExpirySeatPolicy.ReleaseOnExpiry)
+        await Handler(bookings, PaymentTimingPolicy.Required)
             .HandleAsync(Message(orderId: retryRef), CancellationToken.None);
 
         await bookings.DidNotReceive().SaveChangesAsync(Arg.Any<CancellationToken>());
@@ -170,7 +157,7 @@ public sealed class ReleaseSeatOnPaymentExpiryHandlerTests
         var booking = ConfirmedBooking();
         var bookings = BookingRepository(booking);
 
-        await AbandonmentHandler(eventType, bookings, PaymentTimingPolicy.Required, PaymentExpirySeatPolicy.ReleaseOnExpiry)
+        await AbandonmentHandler(eventType, bookings, PaymentTimingPolicy.Required)
             .HandleAsync(OutboxMessage.For(_tenant, eventType, payload, DateTimeOffset.UtcNow), CancellationToken.None);
 
         Assert.Equal(BookingStatus.Cancelled, booking.Status);
@@ -187,7 +174,7 @@ public sealed class ReleaseSeatOnPaymentExpiryHandlerTests
     {
         var bookings = BookingRepository(ConfirmedBooking());
 
-        await AbandonmentHandler(eventType, bookings, PaymentTimingPolicy.Optional, PaymentExpirySeatPolicy.ReleaseOnExpiry)
+        await AbandonmentHandler(eventType, bookings, PaymentTimingPolicy.Optional)
             .HandleAsync(OutboxMessage.For(_tenant, eventType, payload, DateTimeOffset.UtcNow), CancellationToken.None);
 
         await bookings.DidNotReceive().SaveChangesAsync(Arg.Any<CancellationToken>());
@@ -206,7 +193,7 @@ public sealed class ReleaseSeatOnPaymentExpiryHandlerTests
         var payload = JsonSerializer.Serialize(new PaymentAbandonmentLapsed(
             _tenant, PaymentId.New(), retryRef, DateTimeOffset.UtcNow, PaymentProvider.LiqPay));
 
-        await AbandonmentHandler(eventType, bookings, PaymentTimingPolicy.Required, PaymentExpirySeatPolicy.ReleaseOnExpiry)
+        await AbandonmentHandler(eventType, bookings, PaymentTimingPolicy.Required)
             .HandleAsync(OutboxMessage.For(_tenant, eventType, payload, DateTimeOffset.UtcNow), CancellationToken.None);
 
         Assert.Equal(BookingStatus.Cancelled, booking.Status);
@@ -225,7 +212,7 @@ public sealed class ReleaseSeatOnPaymentExpiryHandlerTests
             _tenant, PaymentId.New(), MembershipPurchaseOrderId.For(Guid.NewGuid()), DateTimeOffset.UtcNow,
             PaymentProvider.LiqPay));
 
-        await AbandonmentHandler(eventType, bookings, PaymentTimingPolicy.Required, PaymentExpirySeatPolicy.ReleaseOnExpiry)
+        await AbandonmentHandler(eventType, bookings, PaymentTimingPolicy.Required)
             .HandleAsync(OutboxMessage.For(_tenant, eventType, payload, DateTimeOffset.UtcNow), CancellationToken.None);
 
         await bookings.DidNotReceive().SaveChangesAsync(Arg.Any<CancellationToken>());
@@ -248,7 +235,7 @@ public sealed class ReleaseSeatOnPaymentExpiryHandlerTests
             "desk-" + Guid.NewGuid(), OrderKopecks, "Ранкова практика", SettlementKind.Cash);
         cash.MarkCompleted("{}", DateTimeOffset.UtcNow);
 
-        await AbandonmentHandler(eventType, bookings, PaymentTimingPolicy.Required, PaymentExpirySeatPolicy.ReleaseOnExpiry, cash)
+        await AbandonmentHandler(eventType, bookings, PaymentTimingPolicy.Required, cash)
             .HandleAsync(OutboxMessage.For(_tenant, eventType, payload, DateTimeOffset.UtcNow), CancellationToken.None);
 
         await bookings.DidNotReceive().SaveChangesAsync(Arg.Any<CancellationToken>());
@@ -271,7 +258,7 @@ public sealed class ReleaseSeatOnPaymentExpiryHandlerTests
             LiqPayAttemptReference.NewRetryRef(BookingPaymentOrderId.For(_bookingId)), OrderKopecks,
             "Ранкова практика", provider: PaymentProvider.LiqPay);
 
-        await AbandonmentHandler(eventType, bookings, PaymentTimingPolicy.Required, PaymentExpirySeatPolicy.ReleaseOnExpiry, retry)
+        await AbandonmentHandler(eventType, bookings, PaymentTimingPolicy.Required, retry)
             .HandleAsync(OutboxMessage.For(_tenant, eventType, payload, DateTimeOffset.UtcNow), CancellationToken.None);
 
         Assert.Equal(PaymentStatus.Pending, retry.Status);
@@ -320,19 +307,19 @@ public sealed class ReleaseSeatOnPaymentExpiryHandlerTests
     /// that constructed the handler directly would pass even if Program.cs pointed that event elsewhere.
     /// </summary>
     private SeatReleaseOnPaymentAbandonmentHandler AbandonmentHandler(
-        string eventType, IBookingRepository bookings, PaymentTimingPolicy timing, PaymentExpirySeatPolicy seatPolicy,
+        string eventType, IBookingRepository bookings, PaymentTimingPolicy timing,
         params Payment[] attempts)
     {
-        var (timingHandler, seatHandler, slots, cancel) = Dependencies(bookings, timing, seatPolicy);
+        var (timingHandler, slots, cancel) = Dependencies(bookings, timing);
         var (orders, payments) = MoneySide(attempts);
 
         SeatReleaseOnPaymentAbandonmentHandler handler = eventType switch
         {
             "FlowOS.Modules.Payments.Domain.Events.PaymentExpired" =>
-                new ReleaseSeatOnPaymentExpiryHandler(timingHandler, seatHandler, bookings, slots, cancel, orders, payments,
+                new ReleaseSeatOnPaymentExpiryHandler(timingHandler, bookings, slots, cancel, orders, payments,
                     NullLogger<ReleaseSeatOnPaymentExpiryHandler>.Instance),
             "FlowOS.Modules.Payments.Domain.Events.PaymentAbandonmentLapsed" =>
-                new ReleaseSeatOnAbandonmentLapseHandler(timingHandler, seatHandler, bookings, slots, cancel, orders, payments,
+                new ReleaseSeatOnAbandonmentLapseHandler(timingHandler, bookings, slots, cancel, orders, payments,
                     NullLogger<ReleaseSeatOnAbandonmentLapseHandler>.Instance),
             _ => throw new InvalidOperationException($"test.no_seat_release_handler_for_{eventType}"),
         };
@@ -342,24 +329,23 @@ public sealed class ReleaseSeatOnPaymentExpiryHandlerTests
     }
 
     private ReleaseSeatOnPaymentExpiryHandler Handler(
-        IBookingRepository bookings, PaymentTimingPolicy timing, PaymentExpirySeatPolicy seatPolicy)
+        IBookingRepository bookings, PaymentTimingPolicy timing)
     {
-        var (timingHandler, seatHandler, slots, cancel) = Dependencies(bookings, timing, seatPolicy);
+        var (timingHandler, slots, cancel) = Dependencies(bookings, timing);
 
         var (orders, payments) = MoneySide();
 
         return new ReleaseSeatOnPaymentExpiryHandler(
-            timingHandler, seatHandler, bookings, slots, cancel, orders, payments,
+            timingHandler, bookings, slots, cancel, orders, payments,
             NullLogger<ReleaseSeatOnPaymentExpiryHandler>.Instance);
     }
 
-    private (GetPaymentTimingPolicyQueryHandler, GetPaymentExpirySeatPolicyQueryHandler,
-        GetSlotsByIdsQueryHandler, CancelBookingHandler) Dependencies(
-        IBookingRepository bookings, PaymentTimingPolicy timing, PaymentExpirySeatPolicy seatPolicy)
+    private (GetPaymentTimingPolicyQueryHandler, GetSlotsByIdsQueryHandler, CancelBookingHandler) Dependencies(
+        IBookingRepository bookings, PaymentTimingPolicy timing)
     {
         var policies = Substitute.For<ITenantPaymentPolicyRepository>();
         policies.FindByTenantAsync(_tenant, Arg.Any<CancellationToken>())
-            .Returns(TenantPaymentPolicy.Create(_tenant, timing, DateTimeOffset.UtcNow, seatPolicy));
+            .Returns(TenantPaymentPolicy.Create(_tenant, timing, DateTimeOffset.UtcNow));
 
         var start = DateTimeOffset.UtcNow.AddDays(1);
         var slot = FlowOS.Modules.Scheduling.Domain.Entities.ScheduleSlot.Create(
@@ -372,7 +358,6 @@ public sealed class ReleaseSeatOnPaymentExpiryHandlerTests
 
         return (
             new GetPaymentTimingPolicyQueryHandler(policies),
-            new GetPaymentExpirySeatPolicyQueryHandler(policies),
             new GetSlotsByIdsQueryHandler(slots),
             new CancelBookingHandler(bookings));
     }

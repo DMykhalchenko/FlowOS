@@ -23,14 +23,13 @@ public sealed class ReleaseSeatOnAbandonmentLapseHandler : SeatReleaseOnPaymentA
 {
     public ReleaseSeatOnAbandonmentLapseHandler(
         GetPaymentTimingPolicyQueryHandler timingPolicy,
-        GetPaymentExpirySeatPolicyQueryHandler seatPolicy,
         IBookingRepository bookings,
         GetSlotsByIdsQueryHandler slots,
         CancelBookingHandler cancel,
         IOrderRepository orders,
         IPaymentRepository payments,
         ILogger<ReleaseSeatOnAbandonmentLapseHandler> logger)
-        : base(timingPolicy, seatPolicy, bookings, slots, cancel, orders, payments, logger)
+        : base(timingPolicy, bookings, slots, cancel, orders, payments, logger)
     {
     }
 

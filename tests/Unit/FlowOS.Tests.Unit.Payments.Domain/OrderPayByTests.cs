@@ -42,51 +42,33 @@ public sealed class OrderPayByTests
     public void Required_WithReleaseOnExpiry_IsThirtyMinutesBeforeTheStart()
         => Assert.Equal(
             ClassStart.AddMinutes(-30),
-            OrderPayBy.For(PaymentTimingPolicy.Required, PaymentExpirySeatPolicy.ReleaseOnExpiry, 25000, ClassStart, Now));
-
-    [Theory]
-    [InlineData(PaymentExpirySeatPolicy.HoldUntilClassStart)]
-    [InlineData(PaymentExpirySeatPolicy.NotifyHostOnly)]
-    public void Required_WithTheSeatHeld_IsTheClassStart(PaymentExpirySeatPolicy seatPolicy)
-        => Assert.Equal(ClassStart, OrderPayBy.For(PaymentTimingPolicy.Required, seatPolicy, 25000, ClassStart, Now));
-
-    // A deadline that is already past is never raised: with less than 30 minutes left it falls back to the start.
-    [Theory]
-    [InlineData(29)]
-    [InlineData(30)]
-    [InlineData(1)]
-    public void Required_WithReleaseOnExpiry_AClassStartingWithinThirtyMinutes_FallsBackToTheStart(int minutesAhead)
-    {
-        var soon = Now.AddMinutes(minutesAhead);
-
-        Assert.Equal(soon, OrderPayBy.For(PaymentTimingPolicy.Required, PaymentExpirySeatPolicy.ReleaseOnExpiry, 25000, soon, Now));
-    }
+            OrderPayBy.For(PaymentTimingPolicy.Required, 25000, ClassStart, Now));
 
     [Fact]
     public void Required_WithReleaseOnExpiry_AClassThirtyOneMinutesAhead_IsOneMinuteAway()
     {
         var start = Now.AddMinutes(31);
 
-        Assert.Equal(Now.AddMinutes(1), OrderPayBy.For(PaymentTimingPolicy.Required, PaymentExpirySeatPolicy.ReleaseOnExpiry, 25000, start, Now));
+        Assert.Equal(Now.AddMinutes(1), OrderPayBy.For(PaymentTimingPolicy.Required, 25000, start, Now));
     }
 
     [Theory]
     [InlineData(PaymentTimingPolicy.Off)]
     [InlineData(PaymentTimingPolicy.Optional)]
     public void OffAndOptional_HaveNoDeadline(PaymentTimingPolicy policy)
-        => Assert.Null(OrderPayBy.For(policy, PaymentExpirySeatPolicy.ReleaseOnExpiry, 25000, ClassStart, Now));
+        => Assert.Null(OrderPayBy.For(policy, 25000, ClassStart, Now));
 
     [Theory]
     [InlineData(0)]
     [InlineData(-1)]
     public void NothingOwed_HasNoDeadline(long amount)
-        => Assert.Null(OrderPayBy.For(PaymentTimingPolicy.Required, PaymentExpirySeatPolicy.ReleaseOnExpiry, amount, ClassStart, Now));
+        => Assert.Null(OrderPayBy.For(PaymentTimingPolicy.Required, amount, ClassStart, Now));
 
     [Fact]
     public void AClassThatHasStarted_HasNoDeadline()
     {
-        Assert.Null(OrderPayBy.For(PaymentTimingPolicy.Required, PaymentExpirySeatPolicy.ReleaseOnExpiry, 25000, Now, Now));
-        Assert.Null(OrderPayBy.For(PaymentTimingPolicy.Required, PaymentExpirySeatPolicy.ReleaseOnExpiry, 25000, Now.AddMinutes(-1), Now));
+        Assert.Null(OrderPayBy.For(PaymentTimingPolicy.Required, 25000, Now, Now));
+        Assert.Null(OrderPayBy.For(PaymentTimingPolicy.Required, 25000, Now.AddMinutes(-1), Now));
     }
 
     [Fact]
