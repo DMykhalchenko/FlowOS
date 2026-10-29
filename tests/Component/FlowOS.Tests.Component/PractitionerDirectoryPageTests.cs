@@ -1025,6 +1025,28 @@ public sealed class PractitionerDirectoryPageTests : FlowOSTestContext
         Assert.Empty(card.QuerySelectorAll("a a"));
     }
 
+    // #9108 (DEC-177) — the cover is the main photo under the scrim; without one, the aura of the card's disciplines.
+    [Fact]
+    public void TeacherCard_CoverIsThePhotoWhenThereIsOne_ElseTheDisciplineAura()
+    {
+        _discover.Results =
+        [
+            Result("Olena Kravets", "olena-kravets", ("Vinyasa", "Wood"), ("Qigong", "Water")) with { MainPhotoRef = "p.photo1" },
+            Result("Andriy Bondar", "andriy-bondar", ("Qigong", "Fire")),
+        ];
+
+        var cut = RenderPage();
+
+        cut.WaitForAssertion(() => Assert.Equal(2, PractitionerRows(cut).Count));
+        var withPhoto = PractitionerRows(cut)[0].QuerySelector("a.cc-cover")!;
+        Assert.Contains("cc-cover--photo", withPhoto.ClassName);
+        Assert.Contains("url('/media/p.photo1')", withPhoto.GetAttribute("style"));
+
+        var aura = PractitionerRows(cut)[1].QuerySelector("a.cc-cover")!;
+        Assert.Contains("cc-cover--aura", aura.ClassName);
+        Assert.Contains("--cc-a: var(--cover-fire)", aura.GetAttribute("style"));
+    }
+
     [Fact]
     public void SpaceCard_LinksItsCoverAndItsPageKey_ToTheFrontDoor()
     {

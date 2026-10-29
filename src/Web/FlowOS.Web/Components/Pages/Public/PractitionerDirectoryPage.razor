@@ -251,6 +251,8 @@
                     {
                         <CatalogCard Href="@($"/p/{teacher.ProfileSlug}")" Name="@teacher.DisplayName"
                                      Initials="@NameInitials.Of(teacher.DisplayName)" ImageSrc="@AvatarSrc(teacher.ActorId)"
+                                     CoverSrc="@(string.IsNullOrEmpty(teacher.MainPhotoRef) ? null : $"/media/{teacher.MainPhotoRef}")"
+                                     AuraElements="@teacher.Disciplines.Select(x => x.Element).ToList()"
                                      Eyebrow="@TeacherEyebrow(teacher)" Line="@TeacherLine(teacher)" Schedule="@card.Schedule" />
                     }
                     else if (card.Studio is { } studio)

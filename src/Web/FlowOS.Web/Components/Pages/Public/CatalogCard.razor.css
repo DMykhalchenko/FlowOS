@@ -18,15 +18,23 @@
     padding: 14px 18px;
     color: var(--cover-ink);
     text-decoration: none;
-    background:
-        linear-gradient(var(--cover-clear) 25%, var(--cover-shade) 100%),
-        radial-gradient(120% 90% at 60% 35%, var(--cover-1) 0%, var(--cover-2) 38%, var(--cover-3) 72%, var(--cover-4) 100%);
 }
 
-.cc--space .cc-cover {
+/* #9108 (DEC-177) — the cover: the main photo under the scrim, or the aura of the disciplines (--cc-a / --cc-b are
+   element hues) over a dark base. The scrim is the top layer in both, so the head's text holds AA either way. */
+.cc-cover--photo {
     background:
         linear-gradient(var(--cover-clear) 25%, var(--cover-shade) 100%),
-        radial-gradient(120% 90% at 35% 40%, var(--cover-1) 0%, var(--cover-2) 38%, var(--cover-3) 72%, var(--cover-4) 100%);
+        var(--cc-photo) center / cover no-repeat,
+        var(--cover-3);
+}
+
+.cc-cover--aura {
+    background:
+        linear-gradient(var(--cover-clear) 25%, var(--cover-shade) 100%),
+        radial-gradient(70% 90% at 30% 40%, color-mix(in srgb, var(--cc-a) 78%, transparent) 0%, color-mix(in srgb, var(--cc-a) 34%, transparent) 45%, transparent 80%),
+        radial-gradient(60% 80% at 68% 30%, color-mix(in srgb, var(--cc-b) 50%, transparent) 0%, transparent 75%),
+        linear-gradient(rgb(52 46 36), rgb(36 32 25));
 }
 
 .cc-head {
