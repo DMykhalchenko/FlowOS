@@ -2266,7 +2266,7 @@ else if (payOptions.Length == 1)
 
             // #3353 — «Змінити» on the dock (component-canon §6b's contextual-key pattern). Same ownership gate (_canEdit) and the same time gate (#3297 —
             // the domain refuses editing a started slot, so the key must not offer an action the aggregate rejects).
-            if (_canEdit && _model.StartUtc > DateTimeOffset.UtcNow)
+            if (_canEdit && _model.Status != "Cancelled" && _model.StartUtc > DateTimeOffset.UtcNow)
             {
                 keys.Add(new DockKey(Localizer["Detail.Edit"].Value, "edit", EventCallback.Factory.Create(this, OpenEditAsync), Enabled: !_busy));
             }
@@ -2594,7 +2594,7 @@ else if (payOptions.Length == 1)
     }
 
     // #6125 — a pre-class add-participant door, the ownership + not-yet-begun gates the dock key had; OpenAddParticipantFromDock re-checks both.
-    private bool CanAddParticipant => _model is { TenantId: not null } && _canEdit && !IsDraftClass && _model.StartUtc > DateTimeOffset.UtcNow;
+    private bool CanAddParticipant => _model is { TenantId: not null } && _canEdit && !IsDraftClass && _model.Status != "Cancelled" && _model.StartUtc > DateTimeOffset.UtcNow;
 
     // #2847 / #8251 — the move row of a booked student: a FUTURE booking only, and only while no step owns the body.
     private bool CanRescheduleBooking =>

@@ -965,6 +965,28 @@ public sealed class EventDetailPageTests : FlowOSTestContext
         Assert.DoesNotContain(dock.AllKeys(), k => k.Label == "Message those booked");
     }
 
+    // #9041 — the aggregate refuses an edit of a cancelled class (EnsureNotCancelled), so neither «Змінити» nor «+ Додати» may be offered on one.
+    [Fact]
+    public void ACancelledClass_OffersNeitherEdit_NorAddingABooking()
+    {
+        var cut = RenderHostEvent(Guid.NewGuid(), Guid.NewGuid(), Upcoming, status: "Cancelled");
+        var dock = Services.GetRequiredService<ShellDockState>();
+
+        cut.WaitForAssertion(() => Assert.NotNull(dock.Current?.Keys));
+        Assert.DoesNotContain(dock.AllKeys(), k => k.Label == "Edit");
+        Assert.Empty(cut.FindAll(".ev-signup-add"));
+    }
+
+    [Fact]
+    public void ALiveClass_OffersEdit_AndAddingABooking()
+    {
+        var cut = RenderHostEvent(Guid.NewGuid(), Guid.NewGuid(), Upcoming);
+        var dock = Services.GetRequiredService<ShellDockState>();
+
+        cut.WaitForAssertion(() => Assert.Contains(dock.AllKeys(), k => k.Label == "Edit"));
+        Assert.NotEmpty(cut.FindAll(".ev-signup-add"));
+    }
+
     [Fact]
     public async Task WriteToBookedKey_OpensTheStep_CountsWhoWillGetIt_AndTheDockSendsOnlyOnceThereIsText()
     {
