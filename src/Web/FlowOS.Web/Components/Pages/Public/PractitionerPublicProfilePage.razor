@@ -744,10 +744,16 @@ else
                             @* #6756 — the studio's own logo, squircle-clad (component-canon §6: a place, not a
                                person), generated initial when it has none — the /practitioners studio row's
                                idiom (#5490). *@
-                            <span class="pub-studio-av" aria-hidden="true">
-                                <FlowAvatar FirstLetter="@NameInitials.Of(studio.TenantName)"
-                                            ImageSrc="@(string.IsNullOrEmpty(studio.TenantLogoRef) ? null : $"/media/{studio.TenantLogoRef}")"
-                                            Size="36" />
+                            @* #9100 — a logo lies on the plate itself; FlowAvatar's core would show through its transparent pixels. *@
+                            <span class="pub-studio-av @(string.IsNullOrEmpty(studio.TenantLogoRef) ? null : "pub-studio-av--img")" aria-hidden="true">
+                                @if (string.IsNullOrEmpty(studio.TenantLogoRef))
+                                {
+                                    <FlowAvatar FirstLetter="@NameInitials.Of(studio.TenantName)" Size="36" />
+                                }
+                                else
+                                {
+                                    <img class="pub-studio-av-img" src="@($"/media/{studio.TenantLogoRef}")" alt="" loading="lazy" decoding="async" />
+                                }
                             </span>
                             <span class="pub-studio-title">@studio.TenantName</span>
                             <span class="pub-studio-chevron" aria-hidden="true">›</span>

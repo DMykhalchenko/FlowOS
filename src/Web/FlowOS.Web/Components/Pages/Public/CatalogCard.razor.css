@@ -48,6 +48,21 @@
     background: var(--cover-sign);
     color: var(--cover-sign-ink);
     overflow: hidden;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+}
+
+/* #9100 — the logo lies on the plate as it is: PNG transparency shows the cream, never an avatar core. */
+.cc-logo {
+    display: block;
+    width: 100%;
+    height: 100%;
+    object-fit: contain;
+}
+
+.cc-mono {
+    font: 700 18px/1 var(--display);
 }
 
 .cc-id {

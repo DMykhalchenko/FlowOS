@@ -12,9 +12,27 @@
 <article class="cc @(IsSpace ? "cc--space" : "cc--person")" aria-labelledby="@NameId">
     <a class="cc-cover" href="@Href" tabindex="-1" aria-hidden="true">
         <span class="cc-head">
-            <span class="cc-av @(IsSpace ? "cc-av--sq" : null)">
-                <FlowAvatar FirstLetter="@Initials" ImageSrc="@ImageSrc" Size="44" />
-            </span>
+            @if (IsSpace)
+            {
+                @* #9100 — a space's sign is a cream plate, not an avatar: FlowAvatar draws a core (--paper-1, dark in the dark theme) under a
+                   photo, and a logo with transparent pixels showed it as a black blot. A logo lies on the plate itself; with none, the initials. *@
+                <span class="cc-av cc-av--sq">
+                    @if (!string.IsNullOrWhiteSpace(ImageSrc))
+                    {
+                        <img class="cc-logo" src="@ImageSrc" alt="" loading="lazy" decoding="async" />
+                    }
+                    else
+                    {
+                        <span class="cc-mono">@Initials</span>
+                    }
+                </span>
+            }
+            else
+            {
+                <span class="cc-av">
+                    <FlowAvatar FirstLetter="@Initials" ImageSrc="@ImageSrc" Size="44" />
+                </span>
+            }
             <span class="cc-id">
                 <span class="cc-eyebrow">@Eyebrow</span>
                 <span class="cc-name">@Name</span>
