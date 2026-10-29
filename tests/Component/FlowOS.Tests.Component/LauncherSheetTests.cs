@@ -556,12 +556,12 @@ public sealed class LauncherSheetTests : FlowOSTestContext
         Services.AddSingleton<FlowOS.BuildingBlocks.Application.Releases.IReleaseFlagGate>(
             new OnlyReleaseFlagGate(FlowOS.BuildingBlocks.Application.Releases.ReleaseFlags.ShellMenuBoard));
 
-    private void GivenSpaceNamed(string name)
+    private void GivenSpaceNamed(string name, string? logoRef = null)
     {
         var client = NSubstitute.Substitute.For<FlowOS.Web.Admin.IStudioSettingsClient>();
         NSubstitute.SubstituteExtensions.Returns(
             client.GetAsync(NSubstitute.Arg.Any<TenantId>(), NSubstitute.Arg.Any<CancellationToken>()),
-            Task.FromResult<FlowOS.Web.Admin.StudioSettingsDto?>(new FlowOS.Web.Admin.StudioSettingsDto(name, null, null, null, null, "Europe/Kyiv", false, false)));
+            Task.FromResult<FlowOS.Web.Admin.StudioSettingsDto?>(new FlowOS.Web.Admin.StudioSettingsDto(name, null, null, null, null, "Europe/Kyiv", false, false, LogoRef: logoRef)));
         Services.AddSingleton(client);
     }
 
@@ -623,7 +623,7 @@ public sealed class LauncherSheetTests : FlowOSTestContext
         Services.GetRequiredService<ActiveFacetState>().SetFacet(facet);
         var cut = Render(parameters);
 
-        cut.WaitForAssertion(() => Assert.Equal("Простір Дихання", cut.Find(".dp-space-name").TextContent.Trim()));
+        cut.WaitForAssertion(() => Assert.Equal("Простір Дихання", cut.Find(".dp-space-mark").GetAttribute("aria-label")));
         Assert.Equal("owner", cut.Find(".dp-space-role").TextContent.Trim());
         Assert.Contains("/me/feed?group=payments", cut.FindAll(".dp-space .dp-key").Select(a => a.GetAttribute("href")));
         Assert.Empty(cut.FindAll("a.dp-start"));
@@ -706,6 +706,35 @@ public sealed class LauncherSheetTests : FlowOSTestContext
 
         cut.WaitForAssertion(() => Assert.NotEmpty(cut.FindAll("section[aria-labelledby='dp-h-learning'] .dp-key")));
         Assert.All(cut.FindAll(".dp-more"), toggle => Assert.Equal("false", toggle.GetAttribute("aria-expanded")));
+    }
+
+    // #9147 — the head of a space block is the space's mark, not its name: the logo when the space has one, the monogram when it has not; the name is the mark's title and label.
+    [Fact]
+    public void MenuBoard_ASpaceWithoutALogo_ShowsItsMonogram_AndNoNameText()
+    {
+        MenuBoardOn();
+        GivenSpaceNamed("Простір Дихання");
+        var cut = Render(TeacherOrHost(FlowOS.Modules.Platform.Domain.Identity.FlowOSRoles.Host));
+
+        cut.WaitForAssertion(() => Assert.NotEmpty(cut.FindAll(".dp-space-mark")));
+        var mark = cut.Find(".dp-space-mark");
+        Assert.Equal("ПД", mark.TextContent.Trim());
+        Assert.Empty(mark.QuerySelectorAll("img"));
+        Assert.Equal("Простір Дихання", mark.GetAttribute("title"));
+        Assert.DoesNotContain("Простір Дихання", cut.Find(".dp-space-head").TextContent);          // the name is not drawn as text any more
+    }
+
+    [Fact]
+    public void MenuBoard_ASpaceWithALogo_ShowsTheImage_NotTheMonogram()
+    {
+        MenuBoardOn();
+        GivenSpaceNamed("Простір Дихання", logoRef: "logos/pd.png");
+        var cut = Render(TeacherOrHost(FlowOS.Modules.Platform.Domain.Identity.FlowOSRoles.Host));
+
+        cut.WaitForAssertion(() => Assert.NotEmpty(cut.FindAll(".dp-space-mark img.dp-space-logo")));
+        Assert.Equal("/media/logos/pd.png", cut.Find(".dp-space-mark img.dp-space-logo").GetAttribute("src"));
+        Assert.DoesNotContain("ПД", cut.Find(".dp-space-mark").TextContent);                        // the positive half is the image above; the monogram is its fallback only
+        Assert.Equal("Простір Дихання", cut.Find(".dp-space-mark").GetAttribute("aria-label"));
     }
 
     [Fact]
@@ -998,7 +1027,7 @@ public sealed class LauncherSheetTests : FlowOSTestContext
         GivenSpaceNamed("Простір Дихання");
         var cut = Render(PersonIn(FlowOS.Modules.Platform.Domain.Identity.FlowOSRoles.Host, PersonSurface("Олена Коваль")));
 
-        cut.WaitForAssertion(() => Assert.Equal("Простір Дихання", cut.Find(".dp-space-name").TextContent.Trim()));
+        cut.WaitForAssertion(() => Assert.Equal("Простір Дихання", cut.Find(".dp-space-mark").GetAttribute("aria-label")));
         Assert.Empty(cut.FindAll("a.dp-space-set"));
         cut.Find(".dp-space .dp-more").Click();
         var hrefs = cut.FindAll(".dp-space .dp-key").Select(a => a.GetAttribute("href")!).ToArray();
