@@ -1,3 +1,4 @@
+using System.Globalization;
 using FlowOS.Web.Components.Shared;
 using FlowOS.Web.Leasing;
 using FlowOS.Web.Scheduling;
@@ -11,22 +12,45 @@ namespace FlowOS.Tests.Component;
 // venue offered it one).
 public sealed class HostLeaseFeedItemTests
 {
-    // #6327 — the window must read on the STUDIO's clock, not the host process's. Built as the studio's
-    // midnight expressed in UTC (Kyiv is +3 in September, so 21:00Z the previous day), NOT from
-    // DateTimeKind.Local: a row built with `.LocalDateTime` renders this correctly on a developer machine
-    // in Kyiv and one day EARLY on every deployed container, which runs UTC — a fixture built from local
-    // midnight cannot tell the two apart.
+    // #6327 / #9033 — the window's last day reads on the STUDIO's clock, not the host process's. The end is chosen so the two zones disagree
+    // on the date (22:29:59Z is already 1 October in Kyiv, still 30 September in UTC — what every deployed container runs): a fixture whose
+    // zones agree cannot tell the two apart.
     [Fact]
-    public void DetailLine_WindowReadsOnTheStudioClock_NotTheHostProcessClock()
+    public void DetailLine_UntilReadsOnTheStudioClock_NotTheHostProcessClock()
     {
-        var from = new DateTimeOffset(2026, 8, 31, 21, 0, 0, TimeSpan.Zero);
-        var toExclusive = new DateTimeOffset(2026, 9, 30, 21, 0, 0, TimeSpan.Zero);
+        var toExclusive = new DateTimeOffset(2026, 9, 30, 22, 30, 0, TimeSpan.Zero);
         IEventFeedItem row = new HostLeaseFeedItem(
-            Lease("Proposed") with { EffectiveFromUtc = from, EffectiveToUtc = toExclusive },
-            DateTimeOffset.UtcNow,
+            Lease("Proposed") with { EffectiveToUtc = toExclusive },
+            new DateTimeOffset(2026, 9, 1, 9, 0, 0, TimeSpan.Zero),
             StudioClock);
 
-        Assert.Contains("01.09.2026 – 30.09.2026", row.Location);
+        Assert.Contains("до 1 жовтня", InUkrainian(() => row.Location));
+    }
+
+    // #9033 — the boards write «до 31 грудня» and add the year only when it is not the current one.
+    [Fact]
+    public void DetailLine_UntilCarriesTheYear_OnlyWhenItIsNotTheCurrentOne()
+    {
+        var lease = Lease("Active") with { EffectiveToUtc = new DateTimeOffset(2026, 12, 31, 22, 0, 0, TimeSpan.Zero) };
+        IEventFeedItem sameYear = new HostLeaseFeedItem(lease, new DateTimeOffset(2026, 10, 29, 9, 0, 0, TimeSpan.Zero), StudioClock);
+        IEventFeedItem nextYear = new HostLeaseFeedItem(lease, new DateTimeOffset(2025, 10, 29, 9, 0, 0, TimeSpan.Zero), StudioClock);
+
+        Assert.Contains("до 31 грудня ·", InUkrainian(() => sameYear.Location));
+        Assert.Contains("до 31 грудня 2026 ·", InUkrainian(() => nextYear.Location));
+    }
+
+    private static string? InUkrainian(Func<string?> read)
+    {
+        var (culture, uiCulture) = (CultureInfo.CurrentCulture, CultureInfo.CurrentUICulture);
+        try
+        {
+            CultureInfo.CurrentCulture = CultureInfo.CurrentUICulture = new CultureInfo("uk-UA");
+            return read();
+        }
+        finally
+        {
+            (CultureInfo.CurrentCulture, CultureInfo.CurrentUICulture) = (culture, uiCulture);
+        }
     }
 
     [Fact]
