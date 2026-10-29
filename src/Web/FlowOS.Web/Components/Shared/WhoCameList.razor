@@ -1,0 +1,71 @@
+@* SPDX-License-Identifier: Apache-2.0 *@
+@using FlowOS.Modules.Attendance.Domain.ValueObjects
+@using FlowOS.Web.Attendance
+@using FlowOS.Web.Payments
+@inject IStringLocalizer<PublicResource> Localizer
+
+@* «Хто прийшов» (DEC-211, #7351; board Attend): the students of a class, one row each — avatar, name, the payment mark, the «присутня» switch — and under a present row that has not paid
+   «250 ₴ не оплачено» with «Прийняти». The counter «4 з 6» follows the switches. «вперше» is not drawn: no read says it yet, and a mark whose data does not exist stays off the row (the issue). *@
+<section class="wcl" aria-label="@Localizer["Detail.WhoCame.Title"]">
+    <header class="wcl-head">
+        <h3 class="wcl-title">@Localizer["Detail.WhoCame.Title"]</h3>
+        <span class="wcl-count" role="status"><b>@PresentCount</b> @Localizer["Detail.WhoCame.Of"] @Rows.Count</span>
+    </header>
+    <ul class="wcl-list">
+        @foreach (var row in Rows)
+        {
+            var present = row.Fulfilment == PartFulfilment.Present;
+            var name = NameOf(row);
+            <li class="wcl-row" data-part="@row.PartId">
+                <div class="wcl-line">
+                    <span class="wcl-avatar" aria-hidden="true">@Initial(name)</span>
+                    <span class="wcl-name">@name</span>
+                    @if (IsSettled(row))
+                    {
+                        <span class="wcl-paid" title="@Localizer["Detail.WhoCame.Paid"]" aria-label="@Localizer["Detail.WhoCame.Paid"]">₴</span>
+                    }
+                    <button type="button" class="wcl-sw @(present ? "on" : "")" role="switch" aria-checked="@(present ? "true" : "false")"
+                            aria-label="@string.Format(Localizer["Detail.WhoCame.SwitchAria"].Value, name)"
+                            disabled="@(Busy || Locked || row.ActorId is null || row.Fulfilment == PartFulfilment.NotFulfilled)" @onclick="@(() => OnToggle.InvokeAsync(row))">
+                        <span class="knob" aria-hidden="true"></span>
+                    </button>
+                </div>
+                @if (present && OwedOf(row) is { } owed)
+                {
+                    <div class="wcl-owed">
+                        <span class="wcl-owed-text">@string.Format(Localizer["Detail.WhoCame.Unpaid"].Value, AdminMoneyDisplay.Format(owed))</span>
+                        <button type="button" class="wcl-accept" disabled="@(Busy || Locked)" @onclick="@(() => OnAccept.InvokeAsync(row))">@Localizer["Detail.WhoCame.Accept"]</button>
+                    </div>
+                }
+            </li>
+        }
+    </ul>
+</section>
+
+@code {
+    [Parameter, EditorRequired] public IReadOnlyList<RosterRowDto> Rows { get; set; } = [];
+
+    [Parameter] public WalkInRosterPayments Payments { get; set; } = WalkInRosterPayments.None;
+
+    [Parameter, EditorRequired] public Func<RosterRowDto, string> NameOf { get; set; } = r => r.DisplayName;
+
+    /// <summary>A mark is being written, or the class is sealed: the switches wait.</summary>
+    [Parameter] public bool Busy { get; set; }
+
+    [Parameter] public bool Locked { get; set; }
+
+    [Parameter] public EventCallback<RosterRowDto> OnToggle { get; set; }
+
+    [Parameter] public EventCallback<RosterRowDto> OnAccept { get; set; }
+
+    private int PresentCount => Rows.Count(r => r.Fulfilment == PartFulfilment.Present);
+
+    // What the row's order still owes, when the class is priced and an order exists; nothing otherwise (no amount is invented).
+    private long? OwedOf(RosterRowDto row)
+        => Payments.IsPriced && Payments.Owed.TryGetValue(row.PartId, out var owed) && owed > 0 ? owed : null;
+
+    private bool IsSettled(RosterRowDto row)
+        => Payments.IsPriced && Payments.Owed.TryGetValue(row.PartId, out var owed) && owed == 0;
+
+    private static string Initial(string name) => string.IsNullOrWhiteSpace(name) ? "·" : name.Trim()[..1].ToUpperInvariant();
+}

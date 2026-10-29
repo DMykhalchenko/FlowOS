@@ -6816,4 +6816,34 @@
   <data name="PractitionerPublic.FollowSheetTitle" xml:space="preserve">
     <value>Увійдіть, щоб додати в обране</value>
   </data>
+  <data name="Detail.WhoCame.Title" xml:space="preserve">
+    <value>Хто прийшов</value>
+  </data>
+  <data name="Detail.WhoCame.Of" xml:space="preserve">
+    <value>з</value>
+  </data>
+  <data name="Detail.WhoCame.Paid" xml:space="preserve">
+    <value>Оплачено</value>
+  </data>
+  <data name="Detail.WhoCame.SwitchAria" xml:space="preserve">
+    <value>{0}: присутня</value>
+  </data>
+  <data name="Detail.WhoCame.Unpaid" xml:space="preserve">
+    <value>{0} не оплачено</value>
+  </data>
+  <data name="Detail.WhoCame.Accept" xml:space="preserve">
+    <value>Прийняти</value>
+  </data>
+  <data name="Detail.WhoCame.AllCame" xml:space="preserve">
+    <value>Усі прийшли</value>
+  </data>
+  <data name="Detail.WhoCame.Done" xml:space="preserve">
+    <value>Готово</value>
+  </data>
+  <data name="Detail.WhoCame.AcceptFailed" xml:space="preserve">
+    <value>Не вдалося прийняти оплату.</value>
+  </data>
+  <data name="Detail.WhoCame.AllCameFailed" xml:space="preserve">
+    <value>Не вдалося відмітити всіх.</value>
+  </data>
 </root>

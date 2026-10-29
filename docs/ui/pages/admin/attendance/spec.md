@@ -2,7 +2,7 @@
 
 Board: `canvas/Attend.html`, `canvas/AttendDark.html` — via `docs/ui/redesign/board-index.md`; the old `mockup.html` was removed (#8174).
 
-> **D14 (DEC-211, owner 2026-10-12):** the mark flow is the sheet **«Хто прийшов»** (opened from «0 / N відмітити →» in the slot sheet and from the «Відмітити» action): rows with the «присутня» switch, the alert «250 ₴ не оплачено» + «Прийняти», «+ Прийшла без запису», dock «Назад · Усі прийшли · Готово». A walk-in creates a confirmed booking, the mark and, when needed, the on-the-spot payment in one action. **Not yet in code** (domain Tasks: `MarkAllPresent`, walk-in with booking and payment).
+> **D14 (DEC-211, owner 2026-10-12):** the mark flow is the sheet **«Хто прийшов»** (opened from «0 / N відмітити →» in the slot sheet and from the «Відмітити» action): rows with the «присутня» switch, the alert «250 ₴ не оплачено» + «Прийняти», «+ Прийшла без запису», dock «Назад · Усі прийшли · Готово». A walk-in creates a confirmed booking, the mark and, when needed, the on-the-spot payment in one action. **In code (#7351) behind `Release.Attendance.WhoCameSheet`:** `WhoCameList` inside the class roster of `EventDetail` — a switch per student, the counter «N з M», the payment mark and, under a present student whose order still owes, «250 ₴ не оплачено» + «Прийняти» (cash on the booking); the dock is «Назад · Усі прийшли · Готово» (once no student waits for an answer the middle key is the class's own «Завершити», so the roster can still be closed). «вперше» is not drawn: no read says it yet. A student already ruled «не з'явився» has a disabled switch — the aggregate does not re-mark an absence.
 
 | field | value |
 |---|---|
