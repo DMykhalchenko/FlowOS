@@ -578,7 +578,20 @@ internal sealed class MockupsScenario : ISeedScenario
                 var statuses = (await sp.GetRequiredService<IRentChargeRepository>().ListForLeaseAsync(tenantId, lease.Id, cancellationToken).ConfigureAwait(false))
                     .OrderBy(c => c.RecordedAt).Select(c => c.Status.ToString());
                 var pending = await DemoPeople.DescribeUnhandledOutboxAsync(sp, watermark, cancellationToken).ConfigureAwait(false);
-                return $"charges [{string.Join(", ", statuses)}]; unhandled outbox rows after the watermark: {pending}";
+
+                // The class-cancelled handler leaves a charge Due on four paths: no charge found for the slot, a charge no longer Due, a slot it cannot read
+                // (it cancels then), or terms whose free-cancel window the cancellation fell outside. These facts say which one this was (#8942).
+                var cancelledSlotId = slots[2];
+                var occurrenceCharge = await sp.GetRequiredService<IRentChargeRepository>()
+                    .FindByOccurrenceAsync(tenantId, FlowOS.Web.Leasing.OccurrenceRef.ForSlot(cancelledSlotId), cancellationToken).ConfigureAwait(false);
+                var cancelledSlot = await sp.GetRequiredService<FlowOS.Modules.Scheduling.Application.Queries.IScheduleSlotRepository>()
+                    .FindAsync(new ScheduleSlotId(cancelledSlotId), tenantId, cancellationToken).ConfigureAwait(false);
+                var terms = await sp.GetRequiredService<IRentalTermsRepository>().ResolveAsync(tenantId, hall.Value, cancellationToken).ConfigureAwait(false);
+                var start = cancelledSlot?.TimeRange is { } range ? range.StartUtc.ToString("O") : "unreadable";
+                var now = sp.GetRequiredService<TimeProvider>().GetUtcNow().ToString("O");
+                var termsText = terms is null ? "none" : $"freeCancelHours={terms.FreeCancelHours}";
+                return $"charges [{string.Join(", ", statuses)}]; unhandled outbox rows after the watermark: {pending}; "
+                    + $"charge of the cancelled slot: {(occurrenceCharge is null ? "none" : occurrenceCharge.Status.ToString())}; slot start {start}, now {now}; rental terms: {termsText}";
             }).ConfigureAwait(false);
     }
 
