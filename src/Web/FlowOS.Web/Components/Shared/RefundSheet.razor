@@ -1,0 +1,99 @@
+@* SPDX-License-Identifier: Apache-2.0 *@
+@* RefundSheet — «Повернути кошти?» (boards RefundSheet, RefundSheetRefused; D15-W2: a destructive swipe key always goes through a sheet, #9022).
+   The amount and the method, one terracotta button. It asks the real provider through SettleRefundHandler (a payment already owing a refund); a refusal or an unknown
+   answer is shown in the sheet itself and the button stays, as «Спробувати ще раз». The sheet closes by FlowSheet's own means — no «Назад», no ×. *@
+@using FlowOS.BuildingBlocks.Application.Errors
+@using FlowOS.Web.Localization
+@using FlowOS.Web.Payments
+@using FlowOS.Web.Practitioner
+@using FlowOS.Modules.Payments.Application.Queries
+@inject IHostPaymentClient PaymentClient
+@inject IStringLocalizer<AdminResource> AdminLocalizer
+@inject IStringLocalizer<SharedResource> Shared
+@inject ILogger<RefundSheet> Logger
+
+<FlowSheet OnClose="OnClose" Label="@AdminLocalizer["Payments.RefundSheet.Title"]" LabelledBy="rs-title">
+    <div class="rs-body">
+        <h2 id="rs-title" class="rs-title">@AdminLocalizer["Payments.RefundSheet.Title"]</h2>
+        <p class="rs-who">@Who</p>
+        <dl class="rs-facts">
+            <div class="rs-fact">
+                <dt>@AdminLocalizer["Payments.RefundSheet.Amount"]</dt>
+                <dd class="rs-amount">@AdminMoneyDisplay.Format(Payment.AmountKopecks)</dd>
+            </div>
+            @if (PaymentRecordFormatter.Method(Payment.AcceptedMethod, Payment.Provider) is { } method)
+            {
+                <div class="rs-fact">
+                    <dt>@AdminLocalizer["Payments.MethodLabel"]</dt>
+                    <dd>@method</dd>
+                </div>
+            }
+        </dl>
+        @if (_notice is not null)
+        {
+            <p class="rs-notice" role="alert" data-testid="refund-sheet-notice">@_notice</p>
+        }
+        <button type="button" class="rs-confirm" @onclick="SettleAsync" disabled="@_busy" data-testid="refund-sheet-confirm">
+            @(_notice is null ? AdminLocalizer["Payments.RefundSheet.Confirm", AdminMoneyDisplay.Format(Payment.AmountKopecks)] : AdminLocalizer["Payments.RefundSheet.Retry"])
+        </button>
+    </div>
+</FlowSheet>
+
+@code {
+    private const string SettleReason = "host_settled";
+
+    private bool _busy;
+    private string? _notice;
+
+    [Parameter, EditorRequired] public PaymentDto Payment { get; set; } = default!;
+
+    [Parameter, EditorRequired] public Guid TenantId { get; set; }
+
+    /// <summary>The provider confirmed the refund; the owner closes the sheet and reloads its row.</summary>
+    [Parameter] public EventCallback OnSettled { get; set; }
+
+    [Parameter, EditorRequired] public EventCallback OnClose { get; set; }
+
+    private string Who => string.IsNullOrWhiteSpace(Payment.ClientDisplayName)
+        ? Payment.Description
+        : $"{Payment.ClientDisplayName} · {Payment.Description}";
+
+    private async Task SettleAsync()
+    {
+        if (_busy)
+            return;
+
+        _busy = true;
+        _notice = null;
+
+        try
+        {
+            var result = await PaymentClient.SettleRefundAsync(TenantId, Payment.Id, amountKopecks: null, SettleReason, CancellationToken.None);
+            _busy = false;
+
+            switch (result)
+            {
+                case HostSettleRefundResult.Confirmed:
+                    await OnSettled.InvokeAsync();
+                    return;
+                case HostSettleRefundResult.Rejected:
+                    _notice = AdminLocalizer["Payments.RefundRejected"];
+                    break;
+                case HostSettleRefundResult.AwaitingVerification:
+                    _notice = AdminLocalizer["Payments.RefundAwaitingVerification"];
+                    break;
+            }
+        }
+        catch (InvalidOperationException ex)
+        {
+            _busy = false;
+            _notice = DomainErrorLocalizer.Localize(ex.Message);
+        }
+        catch (Exception ex)
+        {
+            _busy = false;
+            Logger.LogError(ex, "Refunding payment {PaymentId} from the swipe sheet failed", Payment.Id);
+            _notice = Shared["Common.UnexpectedError"];
+        }
+    }
+}

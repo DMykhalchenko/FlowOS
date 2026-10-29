@@ -365,6 +365,9 @@ public static class DomainErrorCodes
         public const string InvalidTransition = "payment.invalid_transition";
         public const string RefundRequiresCompleted = "payment.refund_requires_completed";
         public const string RefundAmountInvalid = "payment.refund_amount_invalid";
+        public const string RefundRequiresRefundOwed = "payment.refund_requires_refund_owed";
+        public const string RefundAlreadyPending = "payment.refund_already_pending";
+        public const string LiqPayPublicKeyMissing = "payment.liqpay_public_key_missing";
         public const string OrderNotOverSettled = "payment.order_not_over_settled";
         public const string OrderNotFoundForRefund = "payment.order_not_found";
         // INV-PAY-040 (#9066) — money that belongs to a payee is moved by that payee: the acting party of an

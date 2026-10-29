@@ -43,7 +43,7 @@ public sealed class SettleRefundHandler
         order.EnsureActedOnBy(command.ActingParty);
 
         if (original.Status is not PaymentStatus.RefundOwed)
-            throw new InvalidOperationException("payment.refund_requires_refund_owed");
+            throw new InvalidOperationException(DomainErrorCodes.Payment.RefundRequiresRefundOwed);
 
         var settlements = await _payments.GetByOrderAsync(original.OrderId, command.TenantId, cancellationToken).ConfigureAwait(false);
 
@@ -51,7 +51,7 @@ public sealed class SettleRefundHandler
         // (uq_payments_pending_refund) is the authoritative one; this is the friendly-error fast path
         // that avoids round-tripping to the provider only to fail on insert.
         if (settlements.Any(p => p.Kind is SettlementKind.Refund && p.Status is PaymentStatus.Pending))
-            throw new InvalidOperationException("payment.refund_already_pending");
+            throw new InvalidOperationException(DomainErrorCodes.Payment.RefundAlreadyPending);
 
         // Ruling #1 — "remaining" is derived from the ledger, never stored (see RefundLedger).
         var alreadyRefunded = RefundLedger.AlreadyRefunded(original, settlements);

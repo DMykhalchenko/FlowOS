@@ -3666,4 +3666,7 @@ Email: {Email}
   <data name="UnpaidBooking.RemindersRule" xml:space="preserve">
     <value>не частіше за раз на добу</value>
   </data>
+  <data name="Swipe.Refund" xml:space="preserve">
+    <value>Повернути</value>
+  </data>
 </root>
