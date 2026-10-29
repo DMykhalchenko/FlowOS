@@ -84,8 +84,15 @@ internal sealed class MockupsClassPartsScenario : ISeedScenario
         var halls = await services.GetRequiredService<IHallRepository>().GetByTenantAsync(tenantId, cancellationToken).ConfigureAwait(false);
         var hall = halls.Count > 0 ? halls[0] : throw new InvalidOperationException("schedule.studio_has_no_space");
         var now = services.GetRequiredService<TimeProvider>().GetUtcNow();
-        var busy = existing
-            .Where(s => s.HallId == hall.Id && s.TimeRange is not null)
+        // The hall is not the only thing the class needs free: a leader is committed for the window of their part, and the table that guards it (ex_slot_leader_windows_no_overlap)
+        // refuses a second class of the same person at that hour wherever it is held. So «busy» is whatever the repository itself counts as overlapping for the hall OR a leader.
+        var searchFrom = now.AddHours(-1) - TimeSpan.FromMinutes(MaxStepsBack * Step.TotalMinutes) - ClassLength;
+        var clashing = (await slots.GetOverlappingAsync(tenantId, searchFrom, now, hall.Id, first, null, cancellationToken).ConfigureAwait(false))
+            .Concat(second is null
+                ? []
+                : await slots.GetOverlappingAsync(tenantId, searchFrom, now, null, second, null, cancellationToken).ConfigureAwait(false));
+        var busy = clashing
+            .Where(s => s.TimeRange is not null)
             .Select(s => (s.TimeRange!.Value.StartUtc, s.TimeRange!.Value.EndUtc));
         var end = LatestFreeEnd(now.AddHours(-1), ClassLength, busy);
         var slot = await services.GetRequiredService<CreateHistoricalScheduleSlotHandler>()

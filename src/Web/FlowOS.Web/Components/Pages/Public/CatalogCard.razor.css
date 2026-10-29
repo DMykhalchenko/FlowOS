@@ -20,21 +20,57 @@
     text-decoration: none;
 }
 
-/* #9108 (DEC-177) — the cover: the main photo under the scrim, or the aura of the disciplines (--cc-a / --cc-b are
-   element hues) over a dark base. The scrim is the top layer in both, so the head's text holds AA either way. */
-.cc-cover--photo {
-    background:
-        linear-gradient(var(--cover-clear) 25%, var(--cover-shade) 100%),
-        var(--cc-photo) center / cover no-repeat,
-        var(--cover-3);
+/* #9108 (DEC-177) — the cover: the main photo under the scrim, or the aura of the disciplines (one hue layer per
+   element, .cc-el--<element>) over a dark base. The scrim is the top layer in both, so the head's text holds AA
+   either way. */
+.cc-cover {
+    background: linear-gradient(var(--cover-3), var(--cover-4));
+    overflow: hidden;
 }
 
-.cc-cover--aura {
-    background:
-        linear-gradient(var(--cover-clear) 25%, var(--cover-shade) 100%),
-        radial-gradient(70% 90% at 30% 40%, color-mix(in srgb, var(--cc-a) 78%, transparent) 0%, color-mix(in srgb, var(--cc-a) 34%, transparent) 45%, transparent 80%),
-        radial-gradient(60% 80% at 68% 30%, color-mix(in srgb, var(--cc-b) 50%, transparent) 0%, transparent 75%),
-        linear-gradient(rgb(52 46 36), rgb(36 32 25));
+.cc-cover::after {
+    content: "";
+    position: absolute;
+    inset: 0;
+    background: linear-gradient(var(--cover-clear) 25%, var(--cover-shade) 100%);
+    pointer-events: none;
+}
+
+.cc-photo {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+}
+
+.cc-aura {
+    position: absolute;
+    inset: 0;
+    pointer-events: none;
+}
+
+/* The hue is the layer's fill and a radial mask shapes it — a mask, not a gradient of the hue, so no token is painted as ink. */
+.cc-aura--a {
+    -webkit-mask-image: radial-gradient(70% 90% at 30% 40%, color-mix(in srgb, black 78%, transparent) 0%, color-mix(in srgb, black 34%, transparent) 45%, transparent 80%);
+    mask-image: radial-gradient(70% 90% at 30% 40%, color-mix(in srgb, black 78%, transparent) 0%, color-mix(in srgb, black 34%, transparent) 45%, transparent 80%);
+}
+
+.cc-aura--b {
+    -webkit-mask-image: radial-gradient(60% 80% at 68% 30%, color-mix(in srgb, black 50%, transparent) 0%, transparent 75%);
+    mask-image: radial-gradient(60% 80% at 68% 30%, color-mix(in srgb, black 50%, transparent) 0%, transparent 75%);
+}
+
+.cc-el--wood { background-color: var(--cover-wood); }
+.cc-el--fire { background-color: var(--cover-fire); }
+.cc-el--earth { background-color: var(--cover-earth); }
+.cc-el--metal { background-color: var(--cover-metal); }
+.cc-el--water { background-color: var(--cover-water); }
+
+.cc-head,
+.cc-line {
+    position: relative;
+    z-index: 1;
 }
 
 .cc-head {
