@@ -852,6 +852,21 @@
   <data name="Booking.BackToClasses" xml:space="preserve">
     <value>← Назад до занять</value>
   </data>
+  <data name="Booking.AddToCalendar" xml:space="preserve">
+    <value>Додати в календар</value>
+  </data>
+  <data name="Booking.Calendar.Google" xml:space="preserve">
+    <value>Google Календар</value>
+  </data>
+  <data name="Booking.Calendar.Apple" xml:space="preserve">
+    <value>Apple Календар</value>
+  </data>
+  <data name="Booking.Calendar.Outlook" xml:space="preserve">
+    <value>Outlook</value>
+  </data>
+  <data name="Booking.Done" xml:space="preserve">
+    <value>Готово</value>
+  </data>
   <data name="Booking.Loading" xml:space="preserve">
     <value>Завантаження…</value>
   </data>
