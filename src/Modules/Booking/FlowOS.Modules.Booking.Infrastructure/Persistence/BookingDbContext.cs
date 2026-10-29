@@ -152,9 +152,12 @@ public sealed class BookingDbContext : DbContext
             b.Property(x => x.TenantId)
              .HasConversion(id => id.Value, raw => new TenantId(raw))
              .HasColumnName("tenant_id");
-            b.Property(x => x.ClientId)
-             .HasConversion(id => id.Value, raw => new ClientId(raw))
-             .HasColumnName("client_id");
+            // DEC-282 (#8781) — (kind, id) like bookings.subject_*: a waiting person is a studio's client or a PlatformActor under the hall's tenant.
+            // Kind is a string, as on bookings; every row before the column was a client's, which is what the migration's default states.
+            b.Property(x => x.SubjectKind).HasColumnName("subject_kind").HasConversion<string>().HasMaxLength(32);
+            b.Property(x => x.SubjectId).HasColumnName("subject_id");
+            b.Ignore(x => x.Subject);
+            b.Ignore(x => x.ClientId);
             b.Property(x => x.SlotId)
              .HasConversion(id => id.Value, raw => new SlotId(raw))
              .HasColumnName("slot_id");
@@ -182,7 +185,7 @@ public sealed class BookingDbContext : DbContext
             // race reaches the database and is refused here. The filter is WaitlistStatus.Queued = 0
             // (persisted by ordinal); position is unique across every status because GetNextPositionAsync
             // counts removed and promoted entries too, so a position is never reused within a slot.
-            b.HasIndex(x => new { x.TenantId, x.SlotId, x.ClientId })
+            b.HasIndex(x => new { x.TenantId, x.SlotId, x.SubjectId })
              .HasDatabaseName("ux_waitlist_entries_queued_client_slot")
              .IsUnique()
              .HasFilter("status = 0");
@@ -194,7 +197,7 @@ public sealed class BookingDbContext : DbContext
 
             b.HasIndex(nameof(WaitlistEntry.TenantId), nameof(WaitlistEntry.SlotId))
              .HasDatabaseName("ix_waitlist_entries_tenant_slot");
-            b.HasIndex(nameof(WaitlistEntry.TenantId), nameof(WaitlistEntry.ClientId))
+            b.HasIndex(nameof(WaitlistEntry.TenantId), nameof(WaitlistEntry.SubjectId))
              .HasDatabaseName("ix_waitlist_entries_tenant_client");
         });
     }

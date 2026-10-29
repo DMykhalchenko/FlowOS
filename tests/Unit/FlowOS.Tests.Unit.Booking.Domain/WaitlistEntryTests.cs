@@ -416,4 +416,86 @@ public sealed class WaitlistEntryTests
 
         Assert.Equal("booking.slot_not_open_for_booking", ex.Message);
     }
+    private static WaitlistEntry JoinAsActor(FlowOS.BuildingBlocks.Domain.Platform.PlatformActorId actor, TenantId tenantId, DateTimeOffset now) =>
+        WaitlistEntry.Join(
+            tenantId, BookingSubject.OfActor(actor), SlotId.New(), bookerIsSlotInstructor: false, slotAtCapacity: true,
+            duplicateWaitlistEntry: false, slotStatusIsBookingOpen: true, nextPosition: 3, slotStartUtc: now.AddDays(1), nowUtc: now,
+            bookerHasActiveBooking: false);
+
+    // DEC-282 (#8781) — an actor waits for a practitioner's class in a hall; the entry is the hall's tenant's and names no client.
+    [Fact]
+    public void Join_AsAnActor_RecordsTheActorAsTheSubject_AndHasNoClient()
+    {
+        var actor = FlowOS.BuildingBlocks.Domain.Platform.PlatformActorId.New();
+        var tenantId = TenantId.New();
+
+        var entry = JoinAsActor(actor, tenantId, new DateTimeOffset(2099, 1, 1, 9, 0, 0, TimeSpan.Zero));
+
+        Assert.Equal(BookingSubjectKind.PlatformActor, entry.SubjectKind);
+        Assert.Equal(actor.Value, entry.SubjectId);
+        Assert.Equal(tenantId, entry.TenantId);
+        Assert.Equal(3, entry.Position);
+        Assert.Equal(WaitlistStatus.Queued, entry.Status);
+        Assert.Equal("booking.client_id_not_applicable_for_platform_subject",
+            Assert.Throws<InvalidOperationException>(() => entry.ClientId).Message);
+    }
+
+    [Fact]
+    public void Join_AsAClient_StaysAClientSubject()
+    {
+        var (tenantId, clientId, slotId) = Ids();
+
+        var entry = WaitlistEntry.Join(tenantId, clientId, slotId, bookerIsSlotInstructor: false, slotAtCapacity: true, duplicateWaitlistEntry: false, slotStatusIsBookingOpen: true, nextPosition: 1, slotStartUtc: new DateTimeOffset(2099, 1, 2, 9, 0, 0, TimeSpan.Zero), nowUtc: new DateTimeOffset(2099, 1, 1, 9, 0, 0, TimeSpan.Zero), bookerHasActiveBooking: false);
+
+        Assert.Equal(BookingSubjectKind.Client, entry.SubjectKind);
+        Assert.Equal(clientId, entry.ClientId);
+        Assert.Equal(BookingSubject.OfClient(clientId), entry.Subject);
+    }
+
+    // The entry's events say whose they are, so a consumer never resolves an actor's id through the CRM: every event of the entry's life carries the kind.
+    [Fact]
+    public void AnActorsEntry_EveryEventCarriesTheActorKind()
+    {
+        var actor = FlowOS.BuildingBlocks.Domain.Platform.PlatformActorId.New();
+        var now = new DateTimeOffset(2099, 1, 1, 9, 0, 0, TimeSpan.Zero);
+        var entry = JoinAsActor(actor, TenantId.New(), now);
+
+        Assert.True(entry.TryPromote(true, BookingId.New(), now.AddDays(1), now.AddHours(1)));
+        entry.ExpirePromotion(now.AddDays(1));
+        entry.TryPromote(true, BookingId.New(), now.AddDays(2), now.AddHours(2));
+        entry.AcceptPromotion(now.AddHours(2));
+
+        var created = Assert.Single(entry.DomainEvents.OfType<WaitlistEntryCreated>());
+        Assert.Equal(BookingSubjectKind.PlatformActor, created.SubjectKind);
+        Assert.Equal(actor.Value, created.ClientId.Value);
+        Assert.All(entry.DomainEvents.OfType<WaitlistPromoted>(), e => Assert.Equal(BookingSubjectKind.PlatformActor, e.SubjectKind));
+        Assert.Equal(BookingSubjectKind.PlatformActor, Assert.Single(entry.DomainEvents.OfType<WaitlistPromotionExpired>()).SubjectKind);
+        Assert.Equal(BookingSubjectKind.PlatformActor, Assert.Single(entry.DomainEvents.OfType<WaitlistPromotionAccepted>()).SubjectKind);
+    }
+
+    [Fact]
+    public void AnActorsEntry_Decline_AndLeave_CarryTheActorKind()
+    {
+        var actor = FlowOS.BuildingBlocks.Domain.Platform.PlatformActorId.New();
+        var now = new DateTimeOffset(2099, 1, 1, 9, 0, 0, TimeSpan.Zero);
+        var declined = JoinAsActor(actor, TenantId.New(), now);
+        declined.TryPromote(true, BookingId.New(), now.AddDays(1), now.AddHours(1));
+        declined.DeclinePromotion(now.AddHours(2));
+        var left = JoinAsActor(actor, TenantId.New(), now);
+        left.Remove("left", now.AddHours(1));
+
+        Assert.Equal(BookingSubjectKind.PlatformActor, Assert.Single(declined.DomainEvents.OfType<WaitlistPromotionDeclined>()).SubjectKind);
+        Assert.Equal(BookingSubjectKind.PlatformActor, Assert.Single(left.DomainEvents.OfType<WaitlistEntryRemoved>()).SubjectKind);
+    }
+
+    // An event of a client written before the kind existed has no kind at all, and must read as a client's: the default is the old meaning.
+    [Fact]
+    public void AClientsEvent_DefaultsToTheClientKind()
+    {
+        var (tenantId, clientId, slotId) = Ids();
+
+        var entry = WaitlistEntry.Join(tenantId, clientId, slotId, bookerIsSlotInstructor: false, slotAtCapacity: true, duplicateWaitlistEntry: false, slotStatusIsBookingOpen: true, nextPosition: 1, slotStartUtc: new DateTimeOffset(2099, 1, 2, 9, 0, 0, TimeSpan.Zero), nowUtc: new DateTimeOffset(2099, 1, 1, 9, 0, 0, TimeSpan.Zero), bookerHasActiveBooking: false);
+
+        Assert.Equal(BookingSubjectKind.Client, Assert.Single(entry.DomainEvents.OfType<WaitlistEntryCreated>()).SubjectKind);
+    }
 }

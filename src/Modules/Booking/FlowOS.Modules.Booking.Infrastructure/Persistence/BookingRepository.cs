@@ -79,6 +79,15 @@ public sealed class BookingRepository : IBookingRepository
               && b.Status != Domain.Entities.BookingStatus.Cancelled,
             cancellationToken);
 
+    public Task<bool> HasActiveBookingForSlotAsync(TenantId tenantId, Domain.ValueObjects.BookingSubject subject, SlotId slotId, CancellationToken cancellationToken)
+        => _db.Bookings.AnyAsync(
+            b => b.TenantIdOrNull == tenantId
+              && b.SubjectKind == subject.Kind
+              && b.SubjectId == subject.Id
+              && b.SlotId == slotId
+              && b.Status != Domain.Entities.BookingStatus.Cancelled,
+            cancellationToken);
+
     public Task<int> CountConfirmedForSlotAsync(TenantId tenantId, SlotId slotId, CancellationToken cancellationToken)
         => _db.Bookings.CountAsync(
             b => b.TenantIdOrNull == tenantId

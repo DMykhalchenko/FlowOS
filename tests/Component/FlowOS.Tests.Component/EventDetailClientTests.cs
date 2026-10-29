@@ -144,6 +144,87 @@ public sealed class EventDetailClientTests
         Assert.Equal(tenantId, booking.TenantIdOrNull);
     }
 
+    // DEC-282 (#8781) — a practitioner's FULL class in this studio's hall (flag on): the person queues as their own actor under the hall's tenant,
+    // the studio's CRM is never touched, and the entry names no client. Before this the call answered Failed.
+    [Fact]
+    public async Task JoinWaitlistAsync_APractitionersClassInTheHall_QueuesTheActor_NoStudioClient()
+    {
+        var actorId = new PlatformActorId(Guid.NewGuid());
+        var tenantId = TenantId.New();
+        var (slots, slotId) = HallClassSlots(tenantId);
+        var clients = new FakeClientRepository();
+        var queued = new List<WaitlistEntry>();
+        var waitlist = RecordingWaitlist(queued);
+
+        var client = BuildClient(slots, clients, new FakeBookingRepository { ConfirmedCountForSlot = 10 }, new FakeNotificationRepository(),
+            extraServices: services => HallRoute(services, slots, new FakeBookingRepository { ConfirmedCountForSlot = 10 }, waitlist, flagOn: true));
+
+        var outcome = await client.JoinWaitlistAsync(slotId.Value, actorId, "student@example.com", CancellationToken.None);
+
+        Assert.Equal(RegisterOutcome.Waitlisted, outcome);
+        Assert.Empty(clients.Added);
+        var entry = Assert.Single(queued);
+        Assert.Equal(FlowOS.Modules.Booking.Domain.ValueObjects.BookingSubjectKind.PlatformActor, entry.SubjectKind);
+        Assert.Equal(actorId.Value, entry.SubjectId);
+        Assert.Equal(tenantId, entry.TenantId);
+    }
+
+    // The same class with the flag off is a studio-client queue exactly as it was: a CRM client is resolved and the entry is theirs.
+    [Fact]
+    public async Task JoinWaitlistAsync_APractitionersClassInTheHall_FlagOff_QueuesAStudioClient()
+    {
+        var actorId = new PlatformActorId(Guid.NewGuid());
+        var tenantId = TenantId.New();
+        var (slots, slotId) = HallClassSlots(tenantId);
+        var clients = new FakeClientRepository();
+        var queued = new List<WaitlistEntry>();
+        var waitlist = RecordingWaitlist(queued);
+
+        var client = BuildClient(slots, clients, new FakeBookingRepository { ConfirmedCountForSlot = 10 }, new FakeNotificationRepository(),
+            extraServices: services => HallRoute(services, slots, new FakeBookingRepository { ConfirmedCountForSlot = 10 }, waitlist, flagOn: false));
+
+        var outcome = await client.JoinWaitlistAsync(slotId.Value, actorId, "student@example.com", CancellationToken.None);
+
+        Assert.Equal(RegisterOutcome.Waitlisted, outcome);
+        Assert.Single(clients.Added);
+        Assert.Equal(FlowOS.Modules.Booking.Domain.ValueObjects.BookingSubjectKind.Client, Assert.Single(queued).SubjectKind);
+    }
+
+    private static (FakeScheduleSlotRepository Slots, ScheduleSlotId SlotId) HallClassSlots(TenantId tenantId)
+    {
+        var slotId = ScheduleSlotId.New();
+        var start = new DateTimeOffset(2030, 1, 7, 10, 0, 0, TimeSpan.Zero);
+        var slot = ScheduleSlot.CreateHistoricalFixture(
+            tenantId, "Hatha", new TimeRange(start, start.AddHours(1)), 10, "Hatha", HallId.New(),
+            ownedBy: SlotOwner.Practitioner(PlatformActorId.New()));
+        slot.OpenBooking(nowUtc: new DateTimeOffset(2030, 1, 5, 9, 0, 0, TimeSpan.Zero));
+        SetId(slot, slotId);
+        return (new FakeScheduleSlotRepository(slot), slotId);
+    }
+
+    private static IWaitlistRepository RecordingWaitlist(List<WaitlistEntry> queued)
+    {
+        var waitlist = Substitute.For<IWaitlistRepository>();
+        waitlist.FindQueuedAsync(Arg.Any<TenantId>(), Arg.Any<FlowOS.Modules.Booking.Domain.ValueObjects.BookingSubject>(),
+                Arg.Any<FlowOS.Modules.Booking.Domain.ValueObjects.SlotId>(), Arg.Any<CancellationToken>())
+            .Returns(Task.FromResult<WaitlistEntry?>(null));
+        waitlist.GetNextPositionAsync(Arg.Any<TenantId>(), Arg.Any<FlowOS.Modules.Booking.Domain.ValueObjects.SlotId>(), Arg.Any<CancellationToken>())
+            .Returns(Task.FromResult(1));
+        waitlist.AddAsync(Arg.Do<WaitlistEntry>(queued.Add), Arg.Any<CancellationToken>()).Returns(Task.CompletedTask);
+        waitlist.SaveChangesAsync(Arg.Any<CancellationToken>()).Returns(Task.CompletedTask);
+        return waitlist;
+    }
+
+    private static void HallRoute(
+        ServiceCollection services, FakeScheduleSlotRepository slots, FakeBookingRepository bookings, IWaitlistRepository waitlist, bool flagOn)
+    {
+        var flags = Substitute.For<FlowOS.BuildingBlocks.Application.Releases.IReleaseFlagGate>();
+        flags.IsEnabled(FlowOS.BuildingBlocks.Application.Releases.ReleaseFlags.BookingRouteByOwner).Returns(flagOn);
+        services.AddScoped<IScheduleSlotRepository>(_ => slots);
+        services.AddScoped(_ => new FlowOS.Web.Booking.ActorSlotBooker(null!, null!, flags));
+        services.AddScoped<JoinWaitlistHandler>(_ => new JoinWaitlistHandler(waitlist, bookings));
+    }
+
     private sealed class FixedClock : TimeProvider
     {
         public override DateTimeOffset GetUtcNow() => new(2030, 1, 5, 9, 0, 0, TimeSpan.Zero);
@@ -1435,6 +1516,7 @@ public sealed class EventDetailClientTests
         public Task<int> CountConfirmedByClientAsync(TenantId tenantId, BookingClientId clientId, CancellationToken ct) => throw new NotSupportedException();
         public Task<IReadOnlyList<BookingSlotId>> GetConfirmedSlotIdsByClientAsync(TenantId tenantId, BookingClientId clientId, CancellationToken ct) => Task.FromResult<IReadOnlyList<BookingSlotId>>([]);
         public Task<bool> HasActiveBookingForSlotAsync(TenantId tenantId, BookingClientId clientId, BookingSlotId slotId, CancellationToken ct) => Task.FromResult(false);
+        public Task<bool> HasActiveBookingForSlotAsync(TenantId tenantId, FlowOS.Modules.Booking.Domain.ValueObjects.BookingSubject subject, BookingSlotId slotId, CancellationToken ct) => Task.FromResult(false);
         public Task<IReadOnlyDictionary<BookingSlotId, int>> CountConfirmedForSlotsAsync(IReadOnlyCollection<BookingSlotId> slotIds, CancellationToken ct)
             => Task.FromResult<IReadOnlyDictionary<BookingSlotId, int>>(slotIds.ToDictionary(s => s, _ => ConfirmedCountForSlot));
         public Task<int> CountConfirmedForSlotAsync(TenantId tenantId, BookingSlotId slotId, CancellationToken ct) => Task.FromResult(ConfirmedCountForSlot);

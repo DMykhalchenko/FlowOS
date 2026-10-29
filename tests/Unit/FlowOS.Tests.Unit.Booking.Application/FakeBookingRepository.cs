@@ -42,6 +42,11 @@ internal sealed class FakeBookingRepository : IBookingRepository
             b.TenantId == tenantId && b.ClientId == clientId && b.SlotId == slotId
             && b.Status != BookingStatus.Cancelled));
 
+    public Task<bool> HasActiveBookingForSlotAsync(TenantId tenantId, BookingSubject subject, SlotId slotId, CancellationToken cancellationToken)
+        => Task.FromResult(_store.Any(b =>
+            b.TenantIdOrNull == tenantId && b.Subject == subject && b.SlotId == slotId
+            && b.Status != BookingStatus.Cancelled));
+
     public Task<int> CountConfirmedForSlotAsync(TenantId tenantId, SlotId slotId, CancellationToken cancellationToken)
         => Task.FromResult(_store.Count(b =>
             b.TenantId == tenantId && b.SlotId == slotId && b.Status == BookingStatus.Confirmed));
