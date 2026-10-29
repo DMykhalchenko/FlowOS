@@ -28,7 +28,9 @@ namespace FlowOS.Tests.Integration.Outbox;
 public sealed class WaitlistActorPromotionThroughTheOutboxTests : IClassFixture<OutboxFixture>
 {
     private static readonly TimeSpan CancellationWindow = TimeSpan.FromHours(2);
-    private static readonly DateTimeOffset ClassStartUtc = DateTimeOffset.UtcNow.AddHours(6);
+    // Fixed instants: the handlers read the real clock, so a class this far ahead is always upcoming, and no test reads a clock of its own.
+    private static readonly DateTimeOffset ClassStartUtc = new(2099, 1, 2, 9, 0, 0, TimeSpan.Zero);
+    private static readonly DateTimeOffset Earlier = ClassStartUtc.AddDays(-30);
 
     private readonly OutboxFixture _db;
     private readonly DomainEventOutboxInterceptor _interceptor = new(TimeProvider.System);
@@ -55,7 +57,7 @@ public sealed class WaitlistActorPromotionThroughTheOutboxTests : IClassFixture<
         await using (var db = Bookings())
         {
             var booking = await db.Bookings.SingleAsync(b => b.Id == cancelled);
-            booking.Cancel(DateTimeOffset.UtcNow, ClassStartUtc, CancellationWindow, "client_request");
+            booking.Cancel(Earlier, ClassStartUtc, CancellationWindow, "client_request");
             await db.SaveChangesAsync();
         }
 
@@ -78,7 +80,7 @@ public sealed class WaitlistActorPromotionThroughTheOutboxTests : IClassFixture<
         await using (var db = Bookings())
         {
             var booking = await db.Bookings.SingleAsync(b => b.Id == cancelled);
-            booking.Cancel(DateTimeOffset.UtcNow, ClassStartUtc, CancellationWindow, "client_request");
+            booking.Cancel(Earlier, ClassStartUtc, CancellationWindow, "client_request");
             await db.SaveChangesAsync();
         }
 
@@ -90,8 +92,8 @@ public sealed class WaitlistActorPromotionThroughTheOutboxTests : IClassFixture<
         {
             var booking = BookingAggregate.CreateForActorOnTenantSlot(
                 first, _hall, slotId, slotOwnerIsPractitioner: true, bookerIsSlotInstructor: false, slotStatusIsBookingOpen: true,
-                slotStartUtc: ClassStartUtc, nowUtc: DateTimeOffset.UtcNow);
-            booking.Confirm(remainingCapacity: 1, duplicateActiveBooking: false, DateTimeOffset.UtcNow);
+                slotStartUtc: ClassStartUtc, nowUtc: Earlier);
+            booking.Confirm(remainingCapacity: 1, duplicateActiveBooking: false, Earlier);
             db.Bookings.Add(booking);
             await db.SaveChangesAsync();
         }
@@ -125,8 +127,8 @@ public sealed class WaitlistActorPromotionThroughTheOutboxTests : IClassFixture<
             {
                 var booking = BookingAggregate.CreateForActorOnTenantSlot(
                     PlatformActorId.New(), _hall, slotId, slotOwnerIsPractitioner: true, bookerIsSlotInstructor: false, slotStatusIsBookingOpen: true,
-                    slotStartUtc: ClassStartUtc, nowUtc: DateTimeOffset.UtcNow);
-                booking.Confirm(remainingCapacity: capacity - seat, duplicateActiveBooking: false, DateTimeOffset.UtcNow);
+                    slotStartUtc: ClassStartUtc, nowUtc: Earlier);
+                booking.Confirm(remainingCapacity: capacity - seat, duplicateActiveBooking: false, Earlier);
                 db.Bookings.Add(booking);
                 if (seat == 0)
                     toCancel = booking.Id;
@@ -138,7 +140,7 @@ public sealed class WaitlistActorPromotionThroughTheOutboxTests : IClassFixture<
                 db.WaitlistEntries.Add(WaitlistEntry.Join(
                     _hall, BookingSubject.OfActor(actor), slotId, bookerIsSlotInstructor: false, slotAtCapacity: true,
                     duplicateWaitlistEntry: false, slotStatusIsBookingOpen: true, nextPosition: position++, slotStartUtc: ClassStartUtc,
-                    nowUtc: DateTimeOffset.UtcNow, bookerHasActiveBooking: false));
+                    nowUtc: Earlier, bookerHasActiveBooking: false));
             }
 
             await db.SaveChangesAsync();
