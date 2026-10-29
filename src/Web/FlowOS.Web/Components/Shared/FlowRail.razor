@@ -75,10 +75,16 @@
 
     // «Учні» is two groups: a host's clients and a teacher's own students (FlowRail spec: «у преподавателя: Огляд, Учні», owner 2026-10-22). Roles never mix, so a person
     // holds one of them; if both were ever held the rail still shows one «Учні», the host's.
+    // «Магазин» is not a feed group any more (#6956 retired `products`, so FeedStore never returns it) — a space's shop is the settings `shop` category. It belongs to whoever holds the space
+    // (`studio`), the same rule as the launcher's owner panel; reading it from `held` left the rail without it for every host (#8927).
     internal static IReadOnlyList<(string Group, string Key, string IconId)> BusinessFor(ISet<string> held) =>
     [
-        .. Business.Where(b => held.Contains(b.Group) && !(b.Group == FeedGroupPolicy.NewStudentsId && held.Contains(FeedGroupPolicy.ClientsId))),
+        .. Business.Where(b => (b.Group == FeedGroupPolicy.ProductsId ? held.Contains(FeedGroupPolicy.StudioId) : held.Contains(b.Group))
+            && !(b.Group == FeedGroupPolicy.NewStudentsId && held.Contains(FeedGroupPolicy.ClientsId))),
     ];
+
+    private static string HrefFor(string group) =>
+        group == FeedGroupPolicy.ProductsId ? $"{FacetRoutes.Settings}?active={FlowOS.Web.Settings.SettingsTree.Shop}" : $"/me/feed?group={group}";
 
     private IReadOnlyList<RailItem> _items = [];
     private bool _menuOpen;
@@ -143,7 +149,7 @@
             .. BusinessFor(held).Select(b => new RailItem(
                 b.Group,
                 Localizer[b.Key].Value,
-                $"/me/feed?group={b.Group}",
+                HrefFor(b.Group),
                 b.IconId.Length > 0 ? WorkspaceTileIcons.For(b.IconId) : (MarkupString)ShopIcon)),
         ];
     }
