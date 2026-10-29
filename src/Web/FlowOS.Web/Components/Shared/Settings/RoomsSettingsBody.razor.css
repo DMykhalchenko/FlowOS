@@ -29,7 +29,7 @@
 @media (hover: hover) {
     .rm-card:hover {
         border-color: var(--line-1);
-        background: color-mix(in srgb, var(--sumi) 4%, var(--paper-1));
+        background: var(--state-hover);
     }
 }
 

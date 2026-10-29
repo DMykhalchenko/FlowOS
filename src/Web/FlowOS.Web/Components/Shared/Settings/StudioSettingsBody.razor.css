@@ -218,9 +218,9 @@
 }
 
 @media (hover: hover) {
-    .ssb-opt:hover { background: var(--paper-2); color: var(--sumi); }
+    .ssb-opt:hover { background: var(--state-hover); color: var(--sumi); }
 }
-.ssb-opt:focus-visible { outline: var(--focus-ring); outline-offset: var(--focus-ring-inset); background: var(--paper-2); }
+.ssb-opt:focus-visible { outline: var(--focus-ring); outline-offset: var(--focus-ring-inset); background: var(--state-hover); }
 .ssb-opt.sel { color: var(--take-ink); font-weight: 600; }
 .ssb-opt .tick { color: var(--take-ink); }
 
@@ -421,11 +421,13 @@
    a touch device actually gets. */
 @media (hover: hover) {
     .ssb-logo-remove:hover {
-        color: var(--sumi);
+        text-decoration-thickness: 2px;
     }
 }
 
 .ssb-logo-remove:focus-visible {
+    outline: var(--focus-ring);
+    outline-offset: var(--focus-ring-offset);
     color: var(--sumi);
 }
 
@@ -541,8 +543,8 @@
 
 /* §1a (#4053) — hover is pointer-only; a bare :hover latches on touch. */
 @media (hover: hover) {
-    .ssb-url-copy:hover { color: var(--take-ink); }
-    .ssb-url-open:hover { color: var(--sumi); }
+    .ssb-url-copy:hover { background: var(--state-hover); color: var(--take-ink); }
+    .ssb-url-open:hover { text-decoration-thickness: 2px; }
 }
 
 .ssb-url-copy:focus-visible,

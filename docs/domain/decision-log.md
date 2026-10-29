@@ -11844,3 +11844,18 @@ broken one (#4788).
 - Related: #8686, #8594, #8685, AUD-NOTI-006, DEC-137, DEC-264, DEC-361
 - Impacted Docs: `docs/domain/aggregates.md` (ActionItem, PushSubscription), `docs/audit/notifications-audit.md`.
 - Next Action: none — #8686 carries the code (`MoveNotificationRecordsOnMergeHandler`).
+
+## DEC-389
+- Title: «Вхідні» is removed — the bell opens «Події», a new envelope key beside it opens «Повідомлення» (#9140)
+- Decision:
+  1. **The page «Вхідні» and its two tabs are gone.** `/me/notifications` is the events list only («Події»); the conversations move to their own page, `/me/messages` (`/me/messages/c/{id}`, `/me/messages/c/new`).
+  2. **Two keys, each with its own count.** The bell («Події», unread events) and, beside it, an envelope («Повідомлення», unread conversations): left of the bell in the phone header, under the bell in the desktop rail. The current page's key is tinted and `aria-current`. A count of zero shows no badge. The name of a key carries its count («Повідомлення, 2 нових»).
+  3. **The old conversation routes redirect** (`/me/notifications/c/{id}`, `/me/notifications/c/new`) so links in letters, pushes and messengers keep working.
+  4. **Reverses D46-N3 (2026-10-13)**, which merged events and conversations under one bell because an envelope «does not fit» when both land in one inbox; with two pages each key has one meaning.
+  5. *(Author's design, for the owner to look at.)* The envelope glyph is the existing `mail` from the icon set (D33-I). The tab counter of D24-R17-2 becomes the envelope's badge. The channel line «Вхідні та Потребує дії» in `NotifSettings` and `QuietHours` now reads «Події та Потребує дії». The envelope is drawn on every board that carries the bell (a mechanical insertion, 340 boards), and the 2 unread conversations on the messages boards are example data.
+- Status: **OWNER REQUEST 2026-10-29 (team chat) — the boards are PENDING the owner's approving review on the docs PR of #9140.**
+- Priority: P2
+- Owner: Danylo
+- Related: D46-N3, D24-I1, D24-R17-2, DEC-262, DEC-286, DEC-349, #7459, #9140
+- Impacted Docs: `docs/ui/pages/me/notifications/spec.md`, `docs/ui/pages/me/messages/spec.md`, `docs/ui/redesign/board-index.md`, `docs/ui/redesign/decisions-D46-navigation.md`, `docs/ui/sitemap.md`.
+- Next Action: layer 2 of #9140 — the code, the redirects, the tests.

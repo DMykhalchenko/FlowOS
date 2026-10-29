@@ -22,6 +22,14 @@
     border-bottom: none;
 }
 
+/* The feed row law (FlowCard, #8757): a row answers a pointer with its own bottom line taking `--take`, never a
+   fill — the same signal as every other row of the feed. A static row has no pointer, so no hover. */
+@media (hover: hover) {
+    .asr:not(.asr--static):hover {
+        border-bottom-color: var(--take);
+    }
+}
+
 .asr:active {
     background: var(--state-press);
 }
