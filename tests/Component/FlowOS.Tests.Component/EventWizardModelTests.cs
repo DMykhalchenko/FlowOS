@@ -505,6 +505,47 @@ public sealed class EventWizardModelTests
         Guid.NewGuid(), "Ранкова хатха", SlotStart, SlotStart.AddMinutes(75), 12, hall, "hatha", price, "BookingOpen", "Опис", "/media/cover.jpg",
         Guid.NewGuid(), eventType, Format: format);
 
+    // #9040 — «Дублювати»: the settings of the class travel into a NEW class; its day, its cover and everything that marks an edit do not.
+    [Fact]
+    public void AsCopyOf_CarriesTheSettingsOfTheClass_ButNotItsDayNorAnythingThatMarksAnEdit()
+    {
+        var kyiv = new StudioTime(new Microsoft.Extensions.Configuration.ConfigurationBuilder().Build());
+        var hall = Guid.NewGuid();
+        var dto = Slot(hall: hall, eventType: "Masterclass", price: 25000) with { InSeries = true, FollowingCount = 3 };
+        var now = new DateTimeOffset(2026, 11, 2, 9, 0, 0, TimeSpan.Zero);
+
+        var copy = EventWizardModel.AsCopyOf(dto, kyiv, now, hallCapacity: 20);
+
+        Assert.False(copy.IsEditing);
+        Assert.Equal("Ранкова хатха", copy.Title);
+        Assert.Equal("Опис", copy.Description);
+        Assert.Equal(hall, copy.HallId);
+        Assert.Equal(20, copy.HallCapacity);
+        Assert.Equal(12, copy.Seats);
+        Assert.Equal(250m, copy.Price);
+        Assert.Equal(75, copy.DurationMinutes);
+        Assert.Equal(EventType.Masterclass, copy.Type);
+        Assert.Equal(TimeOnly.FromDateTime(kyiv.ToDisplay(SlotStart).DateTime), copy.Start);
+        Assert.Equal(new DateOnly(2026, 11, 2), copy.Date);                               // the class's 12:00 is still ahead on the day the clock is at, never the original's own day
+        Assert.Null(copy.CoverImageUrl);
+        Assert.Null(copy.OriginalStartLocal);
+        Assert.Null(copy.FollowingInSeries);                                              // a copy of one class of a series is one class
+        Assert.Equal(0, copy.BookedCount);
+    }
+
+    // #9040 — the time of day travels, so a copy opened after that time has passed today lands on tomorrow, not on «Початок уже минув».
+    [Fact]
+    public void AsCopyOf_WhenTheTimeOfDayHasPassedToday_LandsOnTheNextDay()
+    {
+        var kyiv = new StudioTime(new Microsoft.Extensions.Configuration.ConfigurationBuilder().Build());
+        var now = new DateTimeOffset(2026, 11, 2, 15, 0, 0, TimeSpan.Zero);   // 17:00 in Kyiv; the class began at 12:00
+
+        var copy = EventWizardModel.AsCopyOf(Slot(hall: Guid.NewGuid()), kyiv, now, hallCapacity: 20);
+
+        Assert.Equal(new DateOnly(2026, 11, 3), copy.Date);
+        Assert.Equal(new TimeOnly(12, 0), copy.Start);
+    }
+
     [Fact]
     public void FromSlot_CarriesEveryFieldTheWizardEdits_AndTheCoverItDoesNot()
     {
