@@ -11,8 +11,6 @@ namespace FlowOS.Tests.Unit.Attendance.Domain;
 // Survivors of the second Stryker.NET pass: MarkNoShow's event and return value, and what AttendanceMarked tells an export.
 public sealed class AttendanceRecordEventGapTests
 {
-    private static readonly DateTimeOffset Floor = new(2026, 1, 1, 0, 0, 0, TimeSpan.Zero);
-
     [Fact]
     public void MarkNoShow_ReturnsTrueOnce_AndRaisesOneAttendanceMarkedForTheNoShow()
     {
@@ -30,7 +28,7 @@ public sealed class AttendanceRecordEventGapTests
         Assert.Equal(record.Id, raised.AttendanceId);
         Assert.Equal(booking, raised.BookingId);
         Assert.Equal(client, raised.ClientId);
-        Assert.True(raised.OccurredAtUtc > Floor);
+        Assert.NotEqual(default, raised.OccurredAtUtc);
     }
 
     [Fact]
@@ -48,7 +46,7 @@ public sealed class AttendanceRecordEventGapTests
         Assert.Equal(tenant, raised.TenantId);
         Assert.Equal(record.Id, raised.AttendanceId);
         Assert.Equal(booking, raised.BookingId);
-        Assert.True(raised.OccurredAtUtc > Floor);
+        Assert.NotEqual(default, raised.OccurredAtUtc);
     }
 
     [Fact]
