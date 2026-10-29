@@ -1,4 +1,8 @@
 @* SPDX-License-Identifier: Apache-2.0 *@
+@using System.Security.Claims
+@using FlowOS.BuildingBlocks.Domain.Platform
+@using FlowOS.Web.Components.Shared
+@using FlowOS.Web.Errors
 @using FlowOS.Web.Localization
 @using FlowOS.Web.Scheduling
 @inject IEventDetailClient EventDetail
@@ -6,17 +10,31 @@
 @inject TimeProvider Time
 @inject IStringLocalizer<PublicResource> Localizer
 
-@* #9046 — BookingLink board: the confirmation says how long the booking can be cancelled for free. Cancelling
-   itself lives on /me/event/{SlotId}, where the reason the student owes is asked for; this is the way there. *@
+@* #9046 — BookingLink board: the confirmation says how long the booking can be cancelled for free, and the line is the
+   cancel itself: one tap, no reason asked (owner ruling 2026-10-29, as #9045 for /me/event), and the page then draws
+   CancelDone. *@
 @if (_label is not null)
 {
-    <a class="bcl-link" href="/me/event/@SlotId">@_label</a>
+    <button type="button" class="bcl-link" disabled="@_busy" @onclick="CancelAsync">@_label</button>
+    @if (_failure is not null)
+    {
+        <p class="bcl-failure" role="status">@_failure</p>
+    }
 }
 
 @code {
+    // The booking domain wants a reason code on every cancellation; the student is not asked for one, so theirs is a fixed code.
+    private const string StudentCancelReasonCode = "student_cancelled";
+
     [Parameter, EditorRequired] public Guid SlotId { get; set; }
 
+    [Parameter] public EventCallback<BookingCancelled> OnCancelled { get; set; }
+
+    [CascadingParameter] private Task<AuthenticationState>? AuthenticationStateTask { get; set; }
+
     private string? _label;
+    private string? _failure;
+    private bool _busy;
 
     protected override async Task OnParametersSetAsync()
     {
@@ -39,5 +57,65 @@
         var sameDay = local.Date == StudioTime.ToDisplay(now).Date;
         var when = local.ToString(sameDay ? "HH:mm" : "d MMM, HH:mm", System.Globalization.CultureInfo.CurrentUICulture);
         _label = Localizer["Booking.CancelFreeUntil", when].Value;
+    }
+
+    private async Task CancelAsync()
+    {
+        if (_busy || AuthenticationStateTask is null)
+            return;
+
+        _busy = true;
+        _failure = null;
+        try
+        {
+            var auth = await AuthenticationStateTask;
+            var actorRaw = auth.User.FindFirst("platform_actor_id")?.Value
+                ?? auth.User.FindFirst(ClaimTypes.NameIdentifier)?.Value;
+            if (actorRaw is null || !Guid.TryParse(actorRaw, out var actorGuid))
+            {
+                _failure = Localizer["Detail.CancelFailed"].Value;
+                return;
+            }
+
+            var bookingId = await EventDetail.GetMyBookingIdAsync(SlotId, new PlatformActorId(actorGuid), CancellationToken.None);
+            if (bookingId is not { } booking)
+            {
+                _failure = Localizer["Detail.CancelFailed"].Value;
+                return;
+            }
+
+            // What was paid, read BEFORE the cancel: afterwards the order no longer says it.
+            var payment = await EventDetail.GetBookingPaymentStateAsync(SlotId, booking, CancellationToken.None);
+            var paidKopecks = payment is { Mark: BookingPaymentMark.Paid } ? payment.OrderAmountDueKopecks ?? payment.PriceKopecks : (long?)null;
+
+            // A circuit has no middleware behind it: a domain refusal thrown here would take the page with it.
+            var (outcome, rejection) = await DomainAction.TryAsync(
+                () => EventDetail.CancelAsync(SlotId, booking, StudentCancelReasonCode, CancellationToken.None));
+            if (rejection is not null)
+            {
+                _failure = rejection.IsKnown ? rejection.Message : Localizer["Detail.CancelFailed"].Value;
+                return;
+            }
+
+            switch (outcome)
+            {
+                case CancelOutcome.Cancelled:
+                    await OnCancelled.InvokeAsync(new BookingCancelled(outcome, paidKopecks));
+                    break;
+                case CancelOutcome.CancelledWithoutRefund:
+                    await OnCancelled.InvokeAsync(new BookingCancelled(outcome, null));
+                    break;
+                case CancelOutcome.ClassStarted:
+                    _failure = Localizer["Detail.CancelWindowClosed"].Value;
+                    break;
+                default:
+                    _failure = Localizer["Detail.CancelFailed"].Value;
+                    break;
+            }
+        }
+        finally
+        {
+            _busy = false;
+        }
     }
 }
