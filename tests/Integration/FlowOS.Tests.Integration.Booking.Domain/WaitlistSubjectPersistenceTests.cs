@@ -104,6 +104,37 @@ public sealed class WaitlistSubjectPersistenceTests(SharedPostgresContainer post
         Assert.Empty(mine);
     }
 
+    // D27-G2 — the number the host of a hall gets for a practitioner's class counts every queued entry of the slot (the teacher's students among them) and
+    // reads from the slot, so it is the same whoever asks; the host's NAMED window is the tenant's own and never carries another tenant's actor.
+    [Fact]
+    public async Task AnActorsEntry_CountsForTheSlot_AndIsNeverInAnotherTenantsWindow()
+    {
+        await using (var setup = NewContext())
+            await setup.Database.MigrateAsync();
+        var hall = TenantId.New();
+        var otherStudio = TenantId.New();
+        var slotId = SlotId.New();
+        await using (var write = NewContext())
+        {
+            write.WaitlistEntries.Add(ActorEntry(hall, slotId, PlatformActorId.New(), position: 1));
+            write.WaitlistEntries.Add(ActorEntry(hall, slotId, PlatformActorId.New(), position: 2));
+            await write.SaveChangesAsync();
+        }
+
+        await using var read = NewContext();
+        var repository = new WaitlistRepository(read);
+        var forSlot = await repository.GetBySlotIdsAsync([slotId], CancellationToken.None);
+        var inHallWindow = await repository.GetInWindowAsync(hall, Now.AddDays(-1), Now.AddDays(1), CancellationToken.None);
+        var inOtherWindow = await repository.GetInWindowAsync(otherStudio, Now.AddDays(-1), Now.AddDays(1), CancellationToken.None);
+        var hostSees = await new FlowOS.Modules.Booking.Application.Queries.GetTenantWaitlistInWindowQueryHandler(repository)
+            .HandleAsync(new FlowOS.Modules.Booking.Application.Queries.GetTenantWaitlistInWindowQuery(hall, Now.AddDays(-1), Now.AddDays(1)), CancellationToken.None);
+
+        Assert.Equal(2, forSlot.Count(e => e.Status == WaitlistStatus.Queued));
+        Assert.Equal(2, inHallWindow.Count);
+        Assert.Empty(inOtherWindow);
+        Assert.Empty(hostSees);
+    }
+
     [Fact]
     public async Task TheMigration_ReadsEveryExistingRowAsAClientsEntry()
     {

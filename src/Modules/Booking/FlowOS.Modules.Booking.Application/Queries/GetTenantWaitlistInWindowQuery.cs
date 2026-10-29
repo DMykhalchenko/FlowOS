@@ -1,5 +1,6 @@
 // SPDX-License-Identifier: Apache-2.0
 using FlowOS.BuildingBlocks.Domain.Tenancy;
+using FlowOS.Modules.Booking.Domain.ValueObjects;
 
 namespace FlowOS.Modules.Booking.Application.Queries;
 
@@ -23,6 +24,9 @@ public sealed class GetTenantWaitlistInWindowQueryHandler
             .GetInWindowAsync(query.TenantId, query.From, query.To, cancellationToken)
             .ConfigureAwait(false);
 
-        return entries.Select(WaitlistDto.From).ToList();
+        // DEC-282 (#8781) / D27-G2 — the HOST of a hall sees a number for a practitioner's class in it, never the people: an actor's entry is the
+        // practitioner's to read (GetWaitlistForSlotsQuery, scoped by the teacher's own slots), not this tenant window's. The number the host gets
+        // is the feed's «+N», which counts every queued entry of the slot without naming any.
+        return entries.Where(e => e.SubjectKind == BookingSubjectKind.Client).Select(WaitlistDto.From).ToList();
     }
 }
