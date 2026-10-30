@@ -221,8 +221,8 @@ public static class ReleaseFlags
         name: "Release.Account.TelegramSignIn",
         owner: "DMykhalchenko",
         removalDeadline: new DateOnly(2027, 3, 31),
-        purpose: "Sign-in through the platform Telegram bot and its webhook monitor (#9152). Dark in production — the bot token is refused (401) and the bot is not needed; "
-            + "on at staging.");
+        purpose: "Sign-in through the platform Telegram bot and its webhook monitor (#9152). Dark in production and at staging — the bot is not needed (production token also refused, 401); "
+            + "the owner turns it on when the bot is wanted again.");
 
     public static readonly IReadOnlyList<ReleaseFlag> All = [ReleaseNotifications, BookingEmbedWidget, SchedulingEventWizard, SchedulingEventWizardSelf, SchedulingClassPlaceItem, AttendanceStudioLessOccurrence, AttendanceWhoCameSheet, SpacesPremisesWizard, LeasingFindHall, FeedClassRow, NotificationsClassTermsChanged, CalendarPhoneBoards, CalendarFollowerDetail, ShellDesktopRail, ShellMenuBoard, CalendarMyRequests, ConversionOwnerRequest, BookingRouteByOwner, FeedSoonBanner, AccountTelegramSignIn];
 }
