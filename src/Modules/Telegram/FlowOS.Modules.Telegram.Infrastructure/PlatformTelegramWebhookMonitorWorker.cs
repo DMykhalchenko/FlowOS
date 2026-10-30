@@ -1,4 +1,5 @@
 // SPDX-License-Identifier: Apache-2.0
+using FlowOS.BuildingBlocks.Application.Releases;
 using FlowOS.BuildingBlocks.Infrastructure.Workers;
 using Microsoft.Extensions.Diagnostics.HealthChecks;
 using Microsoft.Extensions.Logging;
@@ -27,14 +28,17 @@ internal sealed class PlatformTelegramWebhookMonitorWorker : PeriodicWorker
     internal static readonly TimeSpan MonitorInterval = TimeSpan.FromMinutes(3);
 
     private readonly HealthCheckService _healthCheckService;
+    private readonly IReleaseFlagGate _releaseFlags;
 
     public PlatformTelegramWebhookMonitorWorker(
         WorkerHeartbeatContext heartbeat,
         HealthCheckService healthCheckService,
+        IReleaseFlagGate releaseFlags,
         ILogger<PlatformTelegramWebhookMonitorWorker> logger)
         : base(heartbeat, logger)
     {
         _healthCheckService = healthCheckService;
+        _releaseFlags = releaseFlags;
     }
 
     protected override Task ExecuteTickAsync(CancellationToken cancellationToken)
@@ -44,6 +48,10 @@ internal sealed class PlatformTelegramWebhookMonitorWorker : PeriodicWorker
     /// the base class's own timer (already covered generically by <c>PeriodicWorkerTests</c>).
     internal async Task RunTickAsync(CancellationToken cancellationToken)
     {
+        // The platform bot is hidden (#9152): a token Telegram refuses is then not a failure of anything a person can reach.
+        if (!_releaseFlags.IsEnabled(ReleaseFlags.AccountTelegramSignIn))
+            return;
+
         var report = await _healthCheckService.CheckHealthAsync(
             registration => registration.Name == PlatformTelegramWebhookHealthCheck.CheckName,
             cancellationToken);

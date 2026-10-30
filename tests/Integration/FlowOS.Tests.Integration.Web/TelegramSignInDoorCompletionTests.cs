@@ -634,6 +634,7 @@ public sealed class TelegramSignInDoorWebFactory : WebApplicationFactory<Program
             FakeConfiguration.Concat(new Dictionary<string, string?>
             {
                 ["Telegram:PlatformBot:BotToken"] = "test-token",
+                ["Release:Account:TelegramSignIn"] = "true",
                 ["Telegram:PlatformBot:WebhookToken"] = "test-webhook",
                 ["Telegram:PlatformBot:WebhookSecret"] = "test-secret",
                 ["Telegram:PlatformBot:BotUsername"] = "flowos_test_bot",

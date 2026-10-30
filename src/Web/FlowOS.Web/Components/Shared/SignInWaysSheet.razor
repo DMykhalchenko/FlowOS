@@ -17,6 +17,7 @@
 @using Microsoft.Extensions.Options
 @inject IAuthenticationSchemeProvider SchemeProvider
 @inject IOptions<PlatformTelegramBotOptions> BotOptions
+@inject FlowOS.BuildingBlocks.Application.Releases.IReleaseFlagGate ReleaseGate
 @inject IStringLocalizer<PublicResource> Localizer
 
 <FlowSheet Label="@Title" LabelledBy="ws-title" OnClose="OnClose" CssClass="ws-sheet" HidesDock="true">
@@ -44,7 +45,7 @@
             <FlowIcon Name="chevron-right" Size="16" Decorative="true" />
         </button>
 
-        @if (BotOptions.Value.IsConfigured)
+        @if (BotOptions.Value.IsConfigured && ReleaseGate.IsEnabled(FlowOS.BuildingBlocks.Application.Releases.ReleaseFlags.AccountTelegramSignIn))
         {
             <form method="post" action="/account/telegram-signin/start" class="ws-form">
                 <input type="hidden" name="ReturnUrl" value="@ReturnUrl" />

@@ -20,6 +20,7 @@
 @inject IStringLocalizer<SharedResource> Shared
 @inject IStringLocalizer<PublicResource> Localizer
 @inject ISmsChannelAvailability SmsChannel
+@inject FlowOS.BuildingBlocks.Application.Releases.IReleaseFlagGate ReleaseGate
 @inject IPublicScheduleClient PublicSchedule
 @inject StudioTime StudioTime
 @inject ILogger<SignInPage> Logger
@@ -180,7 +181,7 @@
                through the server's `telegram_unavailable` redirect (#5286). *@
             @* `formnovalidate`: Telegram vouches for the number itself (the typed one is ignored), so the
                number field's `required` must not block it — on the open door this row is tapped first. *@
-            @if (SmsChannel.IsConfigured)
+            @if (SmsChannel.IsConfigured && ReleaseGate.IsEnabled(FlowOS.BuildingBlocks.Application.Releases.ReleaseFlags.AccountTelegramSignIn))
             {
                 <button type="submit" form="af" formaction="/account/telegram-signin/start" formnovalidate class="auth-prov">
                     <svg class="auth-prov-ic" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="12" fill="#26A5E4"/><path fill="#fff" d="M9.036 15.803l-.396 5.568c.567 0 .812-.244 1.108-.537l2.66-2.545 5.513 4.037c1.01.556 1.73.263 1.99-.936l3.606-16.918.001-.001c.305-1.428-.516-1.987-1.5-1.62L1.116 9.402c-1.397.545-1.376 1.328-.238 1.683l5.44 1.698L18.85 5.297c.58-.38 1.108-.17.673.21"/></svg>

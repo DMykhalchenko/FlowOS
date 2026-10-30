@@ -19,3 +19,4 @@ Release.Booking.RouteByOwner
 Release.Scheduling.ClassPlaceItem
 Release.Attendance.WhoCameSheet
 Release.Feed.SoonBanner
+Release.Account.TelegramSignIn

@@ -1,4 +1,6 @@
 using System.Diagnostics.Metrics;
+using FlowOS.BuildingBlocks.Application.Releases;
+using FlowOS.BuildingBlocks.Infrastructure.Releases;
 using FlowOS.BuildingBlocks.Infrastructure.Workers;
 using FlowOS.Modules.Telegram.Application;
 using FlowOS.Modules.Telegram.Infrastructure;
@@ -30,7 +32,7 @@ public sealed class PlatformTelegramWebhookMonitorWorkerTests : IDisposable
     private readonly IMemoryCache _cache = new MemoryCache(new MemoryCacheOptions());
     private readonly WorkerHeartbeatRegistry _registry = new(TimeProvider.System, new DummyMeterFactory());
 
-    private PlatformTelegramWebhookMonitorWorker BuildWorker(Func<string, ITelegramBotClient> botClientFactory)
+    private PlatformTelegramWebhookMonitorWorker BuildWorker(Func<string, ITelegramBotClient> botClientFactory, bool signInFlagOn = true)
     {
         var registration = new WorkerHeartbeatRegistration(
             typeof(PlatformTelegramWebhookMonitorWorker),
@@ -43,6 +45,7 @@ public sealed class PlatformTelegramWebhookMonitorWorkerTests : IDisposable
 
         var configuration = new ConfigurationManager();
         configuration["Telegram:WebhookBaseUrl"] = "https://flowos.in.ua";
+        configuration[ReleaseFlags.AccountTelegramSignIn.ConfigKey] = signInFlagOn ? "true" : "false";
 
         var services = new ServiceCollection();
         services.AddLogging();
@@ -61,7 +64,7 @@ public sealed class PlatformTelegramWebhookMonitorWorkerTests : IDisposable
         var provider = services.BuildServiceProvider();
 
         return new PlatformTelegramWebhookMonitorWorker(
-            heartbeat, provider.GetRequiredService<HealthCheckService>(), NullLogger<PlatformTelegramWebhookMonitorWorker>.Instance);
+            heartbeat, provider.GetRequiredService<HealthCheckService>(), new ReleaseFlagGate(configuration), NullLogger<PlatformTelegramWebhookMonitorWorker>.Instance);
     }
 
     [Fact]
@@ -92,6 +95,22 @@ public sealed class PlatformTelegramWebhookMonitorWorkerTests : IDisposable
         var ex = await Assert.ThrowsAsync<InvalidOperationException>(
             () => worker.RunTickAsync(CancellationToken.None));
         Assert.Contains("not registered", ex.Message, StringComparison.OrdinalIgnoreCase);
+    }
+
+    /// #9152 — the bot is hidden behind the flag, so a token Telegram refuses must not write an Error every tick: with the flag off
+    /// the worker does not even ask Telegram.
+    [Fact]
+    public async Task A_tick_does_not_call_telegram_when_the_sign_in_flag_is_off()
+    {
+        var botClient = Substitute.For<ITelegramBotClient>();
+        botClient.SendRequest<WebhookInfo>(Arg.Any<IRequest<WebhookInfo>>(), Arg.Any<CancellationToken>())
+            .Returns<WebhookInfo>(_ => throw new InvalidOperationException("Unauthorized"));
+
+        var worker = BuildWorker(_ => botClient, signInFlagOn: false);
+
+        await worker.RunTickAsync(CancellationToken.None);
+
+        await botClient.DidNotReceiveWithAnyArgs().SendRequest<WebhookInfo>(default!, default);
     }
 
     public void Dispose()

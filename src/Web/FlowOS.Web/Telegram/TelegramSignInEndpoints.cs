@@ -2,6 +2,7 @@
 using System.Globalization;
 using System.Security.Cryptography;
 using System.Text;
+using FlowOS.BuildingBlocks.Application.Releases;
 using FlowOS.BuildingBlocks.Domain.Platform;
 using FlowOS.Modules.Platform.Application.Identity;
 using FlowOS.Modules.Platform.Domain.Identity;
@@ -72,6 +73,7 @@ internal static class TelegramSignInEndpoints
         UserManager<FlowOSUser> userManager,
         IPlatformTelegramBindingRepository bindings,
         IPlatformTelegramBotSender telegramSender,
+        IReleaseFlagGate releaseFlags,
         SendPhoneVerificationCodeHandler sendHandler,
         IDataProtectionProvider dataProtection,
         ILoggerFactory loggerFactory,
@@ -79,7 +81,7 @@ internal static class TelegramSignInEndpoints
         CancellationToken cancellationToken)
     {
         var bot = options.Value;
-        if (!bot.IsConfigured)
+        if (!bot.IsConfigured || !releaseFlags.IsEnabled(ReleaseFlags.AccountTelegramSignIn))
             return Results.Redirect("/account/sign-in?error=telegram_unavailable");
 
         // Two independent secrets. The code is public by design — it is carried in a link the person is
