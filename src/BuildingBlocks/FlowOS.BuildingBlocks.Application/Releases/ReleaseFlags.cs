@@ -213,5 +213,16 @@ public static class ReleaseFlags
         removalDeadline: new DateOnly(2027, 3, 31),
         purpose: "The «Скоро» strip of the board ActualSoon at the top of «Актуальне» (#8762, DEC-273). Dark until it is verified on staging.");
 
-    public static readonly IReadOnlyList<ReleaseFlag> All = [ReleaseNotifications, BookingEmbedWidget, SchedulingEventWizard, SchedulingEventWizardSelf, SchedulingClassPlaceItem, AttendanceStudioLessOccurrence, AttendanceWhoCameSheet, SpacesPremisesWizard, LeasingFindHall, FeedClassRow, NotificationsClassTermsChanged, CalendarPhoneBoards, CalendarFollowerDetail, ShellDesktopRail, ShellMenuBoard, CalendarMyRequests, ConversionOwnerRequest, BookingRouteByOwner, FeedSoonBanner];
+    /// <summary>Sign-in through the platform Telegram bot (#9152, owner 2026-10-30: the bot is not needed): the Telegram row of the sign-in door and of the «Інші способи» sheet, and the
+    /// start of the Telegram sign-in. It is also what the platform-webhook monitor answers to — with the flag off the monitor does not call Telegram, so a bot whose token Telegram
+    /// refuses does not write an Error every three minutes. The way is hidden the way a way the host has not configured is (D52-S5); nothing is deleted. Flipped on by the owner
+    /// when the bot is wanted again; deleted with the Telegram sign-in if it is not.</summary>
+    public static readonly ReleaseFlag AccountTelegramSignIn = new(
+        name: "Release.Account.TelegramSignIn",
+        owner: "DMykhalchenko",
+        removalDeadline: new DateOnly(2027, 3, 31),
+        purpose: "Sign-in through the platform Telegram bot and its webhook monitor (#9152). Dark in production — the bot token is refused (401) and the bot is not needed; "
+            + "on at staging.");
+
+    public static readonly IReadOnlyList<ReleaseFlag> All = [ReleaseNotifications, BookingEmbedWidget, SchedulingEventWizard, SchedulingEventWizardSelf, SchedulingClassPlaceItem, AttendanceStudioLessOccurrence, AttendanceWhoCameSheet, SpacesPremisesWizard, LeasingFindHall, FeedClassRow, NotificationsClassTermsChanged, CalendarPhoneBoards, CalendarFollowerDetail, ShellDesktopRail, ShellMenuBoard, CalendarMyRequests, ConversionOwnerRequest, BookingRouteByOwner, FeedSoonBanner, AccountTelegramSignIn];
 }

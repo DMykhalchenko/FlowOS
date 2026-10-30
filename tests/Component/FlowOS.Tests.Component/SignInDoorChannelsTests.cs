@@ -1,4 +1,5 @@
 using System.Linq;
+using FlowOS.BuildingBlocks.Application.Releases;
 using FlowOS.Web.Components.Pages.Account;
 using Microsoft.AspNetCore.Authentication;
 using Microsoft.AspNetCore.Components;
@@ -20,7 +21,7 @@ namespace FlowOS.Tests.Component;
 // cannot pass this suite.
 public sealed class SignInDoorChannelsTests : FlowOSTestContext
 {
-    private IRenderedComponent<SignInPage> RenderDoor(string query = "", bool smsConfigured = true)
+    private IRenderedComponent<SignInPage> RenderDoor(string query = "", bool smsConfigured = true, bool telegramSignInOn = true)
     {
         Services.AddSingleton<IAuthenticationSchemeProvider>(new FakeAuthenticationSchemeProvider());
 
@@ -28,6 +29,9 @@ public sealed class SignInDoorChannelsTests : FlowOSTestContext
         // it is this decision's own default channel.
         Services.AddSingleton<FlowOS.Modules.Platform.Application.Identity.ISmsChannelAvailability>(
             new FakeSmsChannelAvailability(smsConfigured));
+
+        Services.AddSingleton<IReleaseFlagGate>(
+            telegramSignInOn ? new OnlyReleaseFlagGate(ReleaseFlags.AccountTelegramSignIn) : new OffReleaseFlagGate());
 
         Services.GetRequiredService<NavigationManager>()
             .NavigateTo($"http://localhost/account/sign-in{query}");
@@ -105,6 +109,16 @@ public sealed class SignInDoorChannelsTests : FlowOSTestContext
         Assert.Contains("Telegram", telegramRow.TextContent);
         // The number field is `required` and Telegram ignores the number, so an empty field must not block it.
         Assert.True(telegramRow.HasAttribute("formnovalidate"));
+    }
+
+    // #9152 — the bot is not needed, so the row is hidden behind the flag the way a way the host has not configured is (D52-S5). Its control is the test above:
+    // with the flag on the same door, the same SMS configuration, offers the row.
+    [Fact]
+    public void TelegramRowIsAbsentWhenTheSignInFlagIsOff()
+    {
+        var cut = RenderDoor(telegramSignInOn: false);
+
+        Assert.Empty(cut.FindAll(".auth-ways button[formaction='/account/telegram-signin/start']"));
     }
 
     // The row must not offer the SAME destination the door's own primary key already posts to — that
