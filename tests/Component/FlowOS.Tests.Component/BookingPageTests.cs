@@ -121,6 +121,9 @@ public sealed class BookingPageTests : FlowOSTestContext
         IsActorSlotInstructorHandler? slotInstructor = null)
     {
         AddSpacePageServices();
+        // #9152 — the Telegram row of the sheet of ways is behind this flag; the tests of that row are the lit path (last registration wins).
+        Services.AddSingleton<FlowOS.BuildingBlocks.Application.Releases.IReleaseFlagGate>(
+            new OnlyReleaseFlagGate(FlowOS.BuildingBlocks.Application.Releases.ReleaseFlags.AccountTelegramSignIn));
         Services.AddSingleton<Microsoft.AspNetCore.Authentication.IAuthenticationSchemeProvider>(new FakeAuthenticationSchemeProvider());
         Services.AddSingleton<Microsoft.Extensions.Options.IOptions<FlowOS.Modules.Telegram.Application.PlatformTelegramBotOptions>>(
             Microsoft.Extensions.Options.Options.Create(_botConfigured
