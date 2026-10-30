@@ -130,6 +130,10 @@ public static class NotificationTaxonomy
         // closing form, #3144). A prompt to reflect, not a receipt of your own action, so Operational
         // (opt-out-able) at Normal urgency — quiet hours may defer it and a digest may batch it.
         ["attendance.class.closed"] = new(NotificationCategory.Operational, NotificationPriority.Normal),
+        // #9161 / DEC-390 — a person told that the conductor added or withdrew their mark on a class that had already closed. Neither is a
+        // receipt of the recipient's own action, so Operational (opt-out-able) at Normal urgency, like attendance.class.closed above.
+        ["attendance.participant_added_after_close"] = new(NotificationCategory.Operational, NotificationPriority.Normal),
+        ["attendance.participant_removed_after_close"] = new(NotificationCategory.Operational, NotificationPriority.Normal),
 
         // #5624 — a class that ended but was never closed reminds the teacher (2h), then teacher+host
         // (24h, escalation) before OccurrenceTimeoutService silently resolves it. A prompt to act, not a

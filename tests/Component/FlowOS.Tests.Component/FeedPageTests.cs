@@ -1647,6 +1647,12 @@ public sealed class FeedPageTests : FlowOSTestContext
             => throw new NotSupportedException();
         public Task<FlowOS.Web.Attendance.RosterActionResult> AddWalkInAsync(Guid tenantId, Guid occurrenceId, Guid studentActorId, Guid recordedByActorId, CancellationToken ct)
             => throw new NotSupportedException();
+        public Task<FlowOS.Web.Attendance.RosterActionResult> RemoveWalkInAfterSealAsync(Guid tenantId, Guid occurrenceId, Guid studentActorId, Guid byActorId, CancellationToken ct)
+            => Task.FromResult(FlowOS.Web.Attendance.RosterActionResult.Success());
+        public Task<FlowOS.Web.Attendance.RosterActionResult> AddWalkInAfterSealAsync(Guid tenantId, Guid occurrenceId, Guid studentActorId, Guid byActorId, CancellationToken ct)
+            => Task.FromResult(FlowOS.Web.Attendance.RosterActionResult.Success());
+        public Task<FlowOS.Web.Attendance.RosterActionResult> CorrectPresenceAfterSealAsync(Guid tenantId, Guid occurrenceId, Guid studentActorId, bool present, Guid byActorId, CancellationToken ct)
+            => Task.FromResult(FlowOS.Web.Attendance.RosterActionResult.Success());
         public Task<FlowOS.Web.Attendance.RosterActionResult> RetractPresenceAsync(Guid tenantId, Guid occurrenceId, Guid studentActorId, Guid ruledByActorId, CancellationToken ct)
             => Task.FromResult(FlowOS.Web.Attendance.RosterActionResult.Success());
         public Task<FlowOS.Web.Attendance.RosterActionResult> RemoveWalkInAsync(Guid tenantId, Guid occurrenceId, Guid studentActorId, Guid removedByActorId, CancellationToken ct)

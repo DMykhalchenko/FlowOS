@@ -4384,6 +4384,12 @@ public sealed class EventDetailPageTests : FlowOSTestContext
         }
 
         public int RetractCalls { get; private set; }
+        public Task<FlowOS.Web.Attendance.RosterActionResult> RemoveWalkInAfterSealAsync(Guid tenantId, Guid occurrenceId, Guid studentActorId, Guid byActorId, CancellationToken ct)
+            => Task.FromResult(FlowOS.Web.Attendance.RosterActionResult.Success());
+        public Task<FlowOS.Web.Attendance.RosterActionResult> AddWalkInAfterSealAsync(Guid tenantId, Guid occurrenceId, Guid studentActorId, Guid byActorId, CancellationToken ct)
+            => Task.FromResult(FlowOS.Web.Attendance.RosterActionResult.Success());
+        public Task<FlowOS.Web.Attendance.RosterActionResult> CorrectPresenceAfterSealAsync(Guid tenantId, Guid occurrenceId, Guid studentActorId, bool present, Guid byActorId, CancellationToken ct)
+            => Task.FromResult(FlowOS.Web.Attendance.RosterActionResult.Success());
         public Task<FlowOS.Web.Attendance.RosterActionResult> RetractPresenceAsync(Guid tenantId, Guid occurrenceId, Guid studentActorId, Guid ruledByActorId, CancellationToken ct)
         {
             RetractCalls++;

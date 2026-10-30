@@ -3756,4 +3756,22 @@ Submitted: {SubmittedAt}</value>
   <data name="Swipe.Refund" xml:space="preserve">
     <value>Refund</value>
   </data>
+  <data name="Notifications.Type.ParticipantAddedAfterClose" xml:space="preserve">
+    <value>You were marked at a class</value>
+  </data>
+  <data name="Notifications.Type.ParticipantRemovedAfterClose" xml:space="preserve">
+    <value>Your mark at a class was withdrawn</value>
+  </data>
+  <data name="Email.attendance.participant_added_after_close.Subject" xml:space="preserve">
+    <value>You were marked at a class</value>
+  </data>
+  <data name="Email.attendance.participant_added_after_close.Body" xml:space="preserve">
+    <value>The organiser added your attendance at a class that had already closed. The details are in FlowOS.</value>
+  </data>
+  <data name="Email.attendance.participant_removed_after_close.Subject" xml:space="preserve">
+    <value>Your mark at a class was withdrawn</value>
+  </data>
+  <data name="Email.attendance.participant_removed_after_close.Body" xml:space="preserve">
+    <value>The organiser withdrew your attendance mark at a class that had already closed. The details are in FlowOS.</value>
+  </data>
 </root>

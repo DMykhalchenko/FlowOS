@@ -60,6 +60,10 @@ public static class AttendanceInfrastructureExtensions
         services.AddScoped<JoinBySelfAttestHandler>();
         services.AddScoped<CorroborateWalkInAfterSealHandler>();
         services.AddScoped<HostResolvePresenceHandler>();
+        // DEC-390 (#9161) — the corrections of a sealed roster; AttendanceAdminClient is their caller.
+        services.AddScoped<RemoveWalkInAfterSealHandler>();
+        services.AddScoped<AddWalkInAfterSealHandler>();
+        services.AddScoped<CorrectPresenceAfterSealHandler>();
         services.AddScoped<RecordPartNotFulfilledHandler>();
         services.AddScoped<SealActOccurrenceHandler>();
         services.AddScoped<TimeoutSealActOccurrenceHandler>();
