@@ -70,6 +70,27 @@
   <data name="Common.Crop.Title" xml:space="preserve">
     <value>Обрізати зображення</value>
   </data>
+  <data name="Common.Crop.Rotate" xml:space="preserve">
+    <value>Повернути</value>
+  </data>
+  <data name="Common.Crop.Flip" xml:space="preserve">
+    <value>Віддзеркалити</value>
+  </data>
+  <data name="Common.Crop.Ratios" xml:space="preserve">
+    <value>Пропорції рамки</value>
+  </data>
+  <data name="Common.Crop.RatioFree" xml:space="preserve">
+    <value>Вільно</value>
+  </data>
+  <data name="Common.Crop.HintTouch" xml:space="preserve">
+    <value>Масштаб змінює і щипок двома пальцями.</value>
+  </data>
+  <data name="Common.Crop.HintKeys" xml:space="preserve">
+    <value>Стрілки зсувають фото, а плюс і мінус змінюють масштаб. Масштаб змінює і колесо миші.</value>
+  </data>
+  <data name="Common.Crop.Stage" xml:space="preserve">
+    <value>Рамка кадрування. Стрілки зсувають фото, плюс і мінус змінюють масштаб.</value>
+  </data>
   <data name="Common.Guide" xml:space="preserve">
     <value>Довідка</value>
   </data>

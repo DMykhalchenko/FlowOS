@@ -73,7 +73,73 @@
         };
     }
 
-    var api = { clamp: clamp, cover: cover, zoomCeiling: zoomCeiling, frame: frame, sourceRect: sourceRect };
+    // #9156 — rotate and flip. The photo is turned by a quarter turn COUNTER-clockwise per step, and the
+    // mirror is applied AFTER the turn, in the oriented picture, so "flip" always means left-right as the
+    // person sees it. Orientation is carried as (rot, flip) and applied to the ORIGINAL pixels once, never
+    // cumulatively on an already-turned copy, so a lossy re-encode is paid at most once.
+    function orient(NW, NH, rot) {
+        return ((rot % 4) + 4) % 2 === 1 ? { NW: NH, NH: NW } : { NW: NW, NH: NH };
+    }
+
+    // Canvas 2D matrix [x' = a·x + c·y + e, y' = b·x + d·y + f] taking source pixels to the oriented
+    // picture, plus that picture's size.
+    function orientMatrix(NW, NH, rot, flip) {
+        var k = ((rot % 4) + 4) % 4;
+        var m;
+        if (k === 0) m = { a: 1, b: 0, c: 0, d: 1, e: 0, f: 0, W: NW, H: NH };
+        else if (k === 1) m = { a: 0, b: -1, c: 1, d: 0, e: 0, f: NW, W: NH, H: NW };
+        else if (k === 2) m = { a: -1, b: 0, c: 0, d: -1, e: NW, f: NH, W: NW, H: NH };
+        else m = { a: 0, b: 1, c: -1, d: 0, e: NH, f: 0, W: NH, H: NW };
+        if (flip) { m.a = -m.a; m.c = -m.c; m.e = m.W - m.e; }
+        return m;
+    }
+
+    // Where the focal point lands after one quarter turn counter-clockwise, and after a mirror — so the
+    // part of the photo the person was looking at stays in view when the picture turns under the frame.
+    function rotateFocal(cx, cy) { return { cx: cy, cy: 1 - cx }; }
+    function flipFocal(cx, cy) { return { cx: 1 - cx, cy: cy }; }
+
+    // Wheel: a multiplier for the zoom, smooth across a notched wheel and a trackpad alike. `deltaMode` 1
+    // is lines, which Firefox reports for a notched wheel.
+    function wheelFactor(deltaY, deltaMode) {
+        var dy = (deltaMode === 1 ? deltaY * 16 : deltaY);
+        return Math.exp(-clamp(isFinite(dy) ? dy : 0, -400, 400) * 0.002);
+    }
+
+    // Pinch: the zoom follows the ratio of the finger spread now to the spread when the pinch began.
+    function pinchZoom(z0, d0, d1) {
+        return d0 > 0 && isFinite(d1) ? z0 * (d1 / d0) : z0;
+    }
+
+    // Keyboard: arrows move the photo (a fraction of the image, 10x with Shift), plus and minus zoom it.
+    // The focal point moves OPPOSITE to the arrow, because the photo follows it — ArrowLeft brings the part
+    // on the photo's right into frame. Returns null for a key that means nothing here.
+    function keyStep(key, shift) {
+        var step = shift ? 0.1 : 0.02;
+        switch (key) {
+            case 'ArrowLeft': return { dx: step, dy: 0, zoom: 1 };
+            case 'ArrowRight': return { dx: -step, dy: 0, zoom: 1 };
+            case 'ArrowUp': return { dx: 0, dy: step, zoom: 1 };
+            case 'ArrowDown': return { dx: 0, dy: -step, zoom: 1 };
+            case '+': case '=': return { dx: 0, dy: 0, zoom: 1.1 };
+            case '-': case '_': return { dx: 0, dy: 0, zoom: 1 / 1.1 };
+            default: return null;
+        }
+    }
+
+    // `Free` frame: dragging a corner (sx, sy = -1 for the left/top edge, +1 for the right/bottom one)
+    // changes the frame's proportion. The stage keeps its width — the sheet owns that — so the answer is
+    // the aspect the dragged box would have, held between 1:3 and 3:1 so the frame cannot collapse.
+    function frameRatio(W, H, dx, dy, sx, sy) {
+        var w = Math.max(1, W + sx * dx), h = Math.max(1, H + sy * dy);
+        return clamp(w / h, 1 / 3, 3);
+    }
+
+    var api = {
+        clamp: clamp, cover: cover, zoomCeiling: zoomCeiling, frame: frame, sourceRect: sourceRect,
+        orient: orient, orientMatrix: orientMatrix, rotateFocal: rotateFocal, flipFocal: flipFocal,
+        wheelFactor: wheelFactor, pinchZoom: pinchZoom, keyStep: keyStep, frameRatio: frameRatio
+    };
 
     root.flowosCropGeometry = api;
     // Present for a CommonJS host (a future node runner); harmless in the browser and in Jint, neither of

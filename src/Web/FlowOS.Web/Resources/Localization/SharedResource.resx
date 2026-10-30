@@ -70,6 +70,27 @@
   <data name="Common.Crop.Title" xml:space="preserve">
     <value>Crop image</value>
   </data>
+  <data name="Common.Crop.Rotate" xml:space="preserve">
+    <value>Rotate</value>
+  </data>
+  <data name="Common.Crop.Flip" xml:space="preserve">
+    <value>Flip</value>
+  </data>
+  <data name="Common.Crop.Ratios" xml:space="preserve">
+    <value>Frame proportions</value>
+  </data>
+  <data name="Common.Crop.RatioFree" xml:space="preserve">
+    <value>Free</value>
+  </data>
+  <data name="Common.Crop.HintTouch" xml:space="preserve">
+    <value>Pinching with two fingers zooms too.</value>
+  </data>
+  <data name="Common.Crop.HintKeys" xml:space="preserve">
+    <value>The arrow keys move the photo and plus and minus zoom it. The mouse wheel zooms too.</value>
+  </data>
+  <data name="Common.Crop.Stage" xml:space="preserve">
+    <value>Frame. The arrow keys move the photo, plus and minus zoom it.</value>
+  </data>
   <data name="Common.Guide" xml:space="preserve">
     <value>Guide</value>
   </data>
