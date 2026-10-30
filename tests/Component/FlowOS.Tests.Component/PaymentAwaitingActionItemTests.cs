@@ -167,6 +167,19 @@ public sealed class PaymentAwaitingActionItemTests : IDisposable
         Assert.Equal(ActionItemStatus.Done, Assert.Single(await AllAsync()).Status);
     }
 
+    [Fact]
+    public async Task APosChargeCompleted_ClosesTheItem()
+    {
+        var order = await SeedOrderAsync(30000);
+        await OpenAsync(order);
+        await AcceptAsync(order, 30000, BookingPaymentOrderId.For(_booking));
+
+        await SendAsync(new PosChargeCompletedPaymentAwaitingActionItemHandler(Resolver()),
+            new PosChargeCompleted(Studio, PaymentId.New(), BookingPaymentOrderId.For(_booking), Now));
+
+        Assert.Equal(ActionItemStatus.Done, Assert.Single(await AllAsync()).Status);
+    }
+
     // A deposit is money that landed, and still not the whole of what is owed.
     [Fact]
     public async Task APartPayment_LeavesTheItemOpen()
