@@ -116,6 +116,7 @@
     overflow: hidden;
     border-radius: 8px;
     background: var(--paper, #f5efe1);
+    margin-inline: auto; /* `fit` in app.js narrows a tall frame; centred, never pushed to one side */
     cursor: move;
     touch-action: none; /* the stage owns the gesture; without this the page pans instead of the photo */
 }
@@ -267,4 +268,103 @@
 .fu-crop-acts .fu-trigger:disabled {
     cursor: default;
     color: var(--sumi-3);
+}
+
+/* #9156 — rotate and flip, the ratio presets of `Free`, and the hints. Boards UploadCrop* / DeskUploadCrop*. */
+.fu-crop:focus-visible {
+    outline: var(--focus-ring);
+    outline-offset: var(--focus-ring-offset);
+}
+
+.fu-crop-handle {
+    position: absolute;
+    width: 20px;
+    height: 20px;
+    box-sizing: border-box;
+    border-radius: 50%;
+    background: white; /* light in both themes, as on the boards: it sits ON the photo, not on the sheet */
+    border: 2px solid var(--take);
+    cursor: nwse-resize;
+}
+
+.fu-crop-handle[data-corner="tl"] { left: 6px; top: 6px; }
+.fu-crop-handle[data-corner="tr"] { right: 6px; top: 6px; cursor: nesw-resize; }
+.fu-crop-handle[data-corner="bl"] { left: 6px; bottom: 6px; cursor: nesw-resize; }
+.fu-crop-handle[data-corner="br"] { right: 6px; bottom: 6px; }
+
+.fu-crop-tools,
+.fu-ratios {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 10px;
+    margin-top: 12px;
+}
+
+.fu-ratios {
+    gap: 8px;
+    margin-top: 10px;
+}
+
+.fu-crop-tool,
+.fu-ratio {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    border: 1px solid var(--line-1);
+    background: transparent;
+    color: var(--sumi);
+    font-family: var(--sans);
+    font-size: .8125rem;
+    cursor: pointer;
+}
+
+.fu-crop-tool {
+    min-height: 44px;
+    padding: 0 16px 0 12px;
+    border-radius: 22px;
+    font-weight: 600;
+}
+
+.fu-ratio {
+    min-height: 36px;
+    padding: 0 14px;
+    border-radius: 18px;
+    font-weight: 700;
+}
+
+.fu-ratio[aria-pressed="true"] {
+    background: var(--take-lo);
+    border-color: var(--take);
+    color: var(--take-ink);
+}
+
+.fu-crop-tool:focus-visible,
+.fu-ratio:focus-visible {
+    outline: var(--focus-ring);
+    outline-offset: var(--focus-ring-offset);
+}
+
+.fu-crop-hint {
+    margin: 8px 0 0;
+    color: var(--sumi-2);
+    font-size: .75rem;
+    line-height: 1.35;
+}
+
+/* A phone has fingers and no keyboard; a desktop the reverse. The hint that cannot apply is not shown. */
+.fu-crop-hint--keys { display: none; }
+
+@media (pointer: fine) {
+    .fu-crop-hint--touch { display: none; }
+    .fu-crop-hint--keys { display: block; }
+}
+
+/* The Cancel key exists on the 1440 px panel only; a phone sheet closes by swipe, scrim or Escape. */
+.fu-crop-cancel {
+    display: none;
+    order: -1; /* after Готово in the DOM so the first `.fu-trigger` stays the confirm key; before it on screen */
+}
+
+@media (min-width: 1024px) {
+    .fu-crop-cancel { display: inline-flex; }
 }

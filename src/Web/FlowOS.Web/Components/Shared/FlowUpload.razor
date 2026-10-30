@@ -66,13 +66,42 @@
         <FlowSheet Label="@CropText" OnClose="CancelCropAsync" OnOpened="PaintCropAsync">
             @* #3072 — the stage IS the destination frame: the photo moves BEHIND it. Nothing is drawn on
                top of the photo, because the person is positioning it, not selecting a region of it. *@
-            <div class="fu-crop" id="@_stageId" data-aspect="@CropAspect">
+            <div class="fu-crop" id="@_stageId" data-aspect="@CropAspect" data-no-swipe tabindex="0" role="group" aria-label="@StageText">
                 <img class="fu-crop-img" alt="" draggable="false" />
                 @if (CropShape == Shared.CropShape.Square)
                 {
                     <div class="fu-crop-mask" aria-hidden="true"></div>
                 }
+                @if (CropShape == Shared.CropShape.Free)
+                {
+                    @foreach (var corner in Corners)
+                    {
+                        <span class="fu-crop-handle" data-corner="@corner" aria-hidden="true"></span>
+                    }
+                }
             </div>
+            @* #9156 — rotate and flip act on the picked photo in the browser; nothing here talks to the server,
+               so the original still never crosses the wire. Delegated listeners in app.js (no inline handler). *@
+            <div class="fu-crop-tools">
+                <button type="button" class="fu-crop-tool" data-action="rotate" data-stage="@_stageId" aria-label="@RotateText">
+                    <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 12a8 8 0 1 0 2.6-5.9"></path><path d="M4 4.5V9h4.5"></path></svg>
+                    <span>@RotateText</span>
+                </button>
+                <button type="button" class="fu-crop-tool" data-action="flip" data-stage="@_stageId" aria-label="@FlipText">
+                    <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3v18"></path><path d="M9 7 4 17h5z"></path><path d="M15 7l5 10h-5z"></path></svg>
+                    <span>@FlipText</span>
+                </button>
+            </div>
+            @if (CropShape == Shared.CropShape.Free)
+            {
+                <div class="fu-ratios" role="group" aria-label="@RatiosText" data-stage="@_stageId">
+                    <button type="button" class="fu-ratio" data-ratio="free" data-stage="@_stageId" aria-pressed="true">@RatioFreeText</button>
+                    @foreach (var (name, label, value) in RatioPresets)
+                    {
+                        <button type="button" class="fu-ratio" data-ratio="@name" data-value="@value" data-stage="@_stageId" aria-pressed="false">@label</button>
+                    }
+                </div>
+            }
             <div class="fu-zoom">
                 <label class="fu-zoom-cap" for="@_zoomId">@ZoomText</label>
                 @* Opens at the floor — `cover` — so the photo starts at the most the frame can show and
@@ -80,9 +109,16 @@
                 <input type="range" class="fu-zoom-range" id="@_zoomId" data-stage="@_stageId"
                        min="0" max="100" value="0" step="1" aria-label="@ZoomText" />
             </div>
+            <p class="fu-crop-hint fu-crop-hint--touch">@HintTouchText</p>
+            <p class="fu-crop-hint fu-crop-hint--keys">@HintKeysText</p>
             <div class="fu-crop-acts">
                 <button type="button" class="fu-trigger" @onclick="ConfirmCropAsync" disabled="@_applying">
                     <span class="fu-label">@ConfirmText</span>
+                </button>
+                @* Desktop only (board DeskUploadCrop*): the 1440 px panel carries its own actions. On a phone the
+                   sheet closes by swipe, scrim or Escape and has no Cancel (D52-E2). *@
+                <button type="button" class="fu-trigger fu-crop-cancel" @onclick="CancelCropAsync">
+                    <span class="fu-label">@Loc["Common.Cancel"]</span>
                 </button>
             </div>
         </FlowSheet>
@@ -167,6 +203,23 @@
     private string ConfirmText => ConfirmLabel ?? Loc["Common.Crop.Confirm"];
     private string CropText => CropLabel ?? Loc["Common.Crop.Title"];
     private string ZoomText => ZoomLabel ?? Loc["Common.Crop.Zoom"];
+    private string RotateText => Loc["Common.Crop.Rotate"];
+    private string FlipText => Loc["Common.Crop.Flip"];
+    private string RatiosText => Loc["Common.Crop.Ratios"];
+    private string RatioFreeText => Loc["Common.Crop.RatioFree"];
+    private string HintTouchText => Loc["Common.Crop.HintTouch"];
+    private string HintKeysText => Loc["Common.Crop.HintKeys"];
+    private string StageText => Loc["Common.Crop.Stage"];
+
+    private static readonly string[] Corners = ["tl", "tr", "bl", "br"];
+
+    // `Free`'s proportion presets: the label, and the width / height the script applies to the frame.
+    private static readonly (string Name, string Label, string Value)[] RatioPresets =
+    [
+        ("1-1", "1:1", "1"),
+        ("4-3", "4:3", (4d / 3d).ToString("R", System.Globalization.CultureInfo.InvariantCulture)),
+        ("16-9", "16:9", (16d / 9d).ToString("R", System.Globalization.CultureInfo.InvariantCulture))
+    ];
 
     /// The shape's aspect, in ONE place (#3072). It used to live in four that nothing linked: a doc
     /// comment on the enum, a CSS class derived by `ToString().ToLowerInvariant()`, hardcoded ratios in

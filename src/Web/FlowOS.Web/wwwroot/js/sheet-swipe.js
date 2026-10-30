@@ -20,7 +20,9 @@ export function attach(el, dotNet) {
 
     let x0 = 0, y0 = 0, armed = false;
 
-    const start = (x, y) => { armed = el.scrollTop <= 0; x0 = x; y0 = y; };
+    // A gesture that starts on a surface which owns its own drag (the crop stage pans a photo) is that
+    // surface's, never a dismissal — panning the photo down must not close the editor.
+    const start = (x, y, target) => { armed = el.scrollTop <= 0 && !(target && target.closest && target.closest('[data-no-swipe]')); x0 = x; y0 = y; };
     const end = (x, y) => {
         if (!armed) return;
         armed = false;
@@ -31,13 +33,13 @@ export function attach(el, dotNet) {
         Promise.resolve(dotNet.invokeMethodAsync('SwipeClose')).catch(() => { });
     };
 
-    const onTouchStart = e => { const t = e.touches[0]; if (t) start(t.clientX, t.clientY); };
+    const onTouchStart = e => { const t = e.touches[0]; if (t) start(t.clientX, t.clientY, e.target); };
     const onTouchEnd = e => { const t = e.changedTouches[0]; if (t) end(t.clientX, t.clientY); };
     const onTouchCancel = () => { armed = false; };
     // From 640px a sheet is a centred dialog with no swipe (component-canon §4d), so a mouse drag there is
     // a text selection, not a dismissal.
     const phone = () => window.matchMedia('(max-width: 599px)').matches;
-    const onPointerDown = e => { if (e.pointerType === 'mouse' && phone()) start(e.clientX, e.clientY); };
+    const onPointerDown = e => { if (e.pointerType === 'mouse' && phone()) start(e.clientX, e.clientY, e.target); };
     const onPointerUp = e => { if (e.pointerType === 'mouse' && phone()) end(e.clientX, e.clientY); };
 
     el.addEventListener('touchstart', onTouchStart, { passive: true });

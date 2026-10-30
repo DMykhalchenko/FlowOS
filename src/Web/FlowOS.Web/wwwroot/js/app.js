@@ -75,6 +75,12 @@ window.flowosCrop = (function () {
     var drag = null;
     var geometry = window.flowosCropGeometry;
 
+    // #9156 — what the picked photo is, per stage: the decoded ORIGINAL and how it is turned. The display
+    // image is derived from these; `apply` draws from the original, so a turn costs no extra encode.
+    var photos = {};
+    var pointers = {};
+    var pinch = null;
+
     function imgOf(stage) { return stage.querySelector('.fu-crop-img'); }
     function num(stage, key, def) { var v = parseFloat(stage.dataset[key]); return isFinite(v) ? v : def; }
 
@@ -125,6 +131,85 @@ window.flowosCrop = (function () {
         m.img.style.top = g.top + 'px';
     }
 
+    function orientationOf(stage) {
+        var st = photos[stage.id];
+        return st ? { rot: st.rot, flip: st.flip } : { rot: 0, flip: false };
+    }
+
+    // The ORIENTED photo drawn onto a fresh canvas — the original pixels, turned once.
+    function orientedCanvas(stage) {
+        var st = photos[stage.id];
+        var m = geometry.orientMatrix(st.orig.naturalWidth, st.orig.naturalHeight, st.rot, st.flip);
+        var canvas = document.createElement('canvas');
+        canvas.width = m.W;
+        canvas.height = m.H;
+        var ctx = canvas.getContext('2d');
+        ctx.setTransform(m.a, m.b, m.c, m.d, m.e, m.f);
+        ctx.drawImage(st.orig, 0, 0);
+        return canvas;
+    }
+
+    // `Free` takes the proportion the person chose, or the oriented photo's own until they choose.
+    function applyAspect(stage, img) {
+        var ratio = parseFloat(stage.dataset.ratio);
+        stage.style.aspectRatio = isFinite(ratio) && ratio > 0
+            ? String(ratio)
+            : (stage.dataset.aspect || (img.naturalWidth + ' / ' + img.naturalHeight));
+        fit(stage);
+    }
+
+    // A tall frame (a portrait photo, or a photo turned onto its side) would push the keys below the fold.
+    // The frame keeps its proportion and gives up WIDTH instead, centred; the stage is measured by what is
+    // on screen everywhere else, so nothing downstream needs to know.
+    function fit(stage) {
+        var parts = String(stage.style.aspectRatio).split('/');
+        var r = parseFloat(parts[0]) / (parts.length > 1 ? parseFloat(parts[1]) : 1);
+        stage.style.width = '';
+        // What a full-width block gets, measured with the width cleared: the parent's padding is not room.
+        var room = stage.getBoundingClientRect().width;
+        if (!isFinite(r) || r <= 0 || room === 0) return;
+        stage.style.width = Math.min(room, window.innerHeight * 0.46 * r) + 'px';
+    }
+
+    function markRatio(stage, name) {
+        var group = document.querySelector('.fu-ratios[data-stage="' + stage.id + '"]');
+        if (group === null) return;
+        group.querySelectorAll('.fu-ratio').forEach(function (b) {
+            b.setAttribute('aria-pressed', b.dataset.ratio === name ? 'true' : 'false');
+        });
+    }
+
+    // Turn or mirror the photo. The focal point is carried through so the part the person was looking at
+    // stays under the frame; the display image is re-rendered from the original.
+    function reorient(stage, action) {
+        var st = photos[stage.id];
+        var img = imgOf(stage);
+        if (!st || !img || stage.dataset.ready !== '1') return;
+
+        var f = { cx: num(stage, 'cx', 0.5), cy: num(stage, 'cy', 0.5) };
+        if (action === 'rotate') { st.rot = (st.rot + 1) % 4; f = geometry.rotateFocal(f.cx, f.cy); }
+        else { st.flip = !st.flip; f = geometry.flipFocal(f.cx, f.cy); }
+        stage.dataset.cx = f.cx;
+        stage.dataset.cy = f.cy;
+
+        var canvas = st.rot === 0 && !st.flip ? null : orientedCanvas(stage);
+        stage.dataset.ready = '';
+        img.onload = function () {
+            stage.dataset.ready = '1';
+            // A proportion the person chose survives the turn; "as the photo is" follows the new shape.
+            if (!stage.dataset.ratio) applyAspect(stage, img);
+            layout(stage);
+            syncRange(stage);
+        };
+        img.src = st.rot === 0 && !st.flip ? st.src : canvas.toDataURL(st.mime, 0.92);
+    }
+
+    function setZoom(stage, z) {
+        stage.dataset.z = z;
+        layout(stage);
+        syncRange(stage);
+    }
+
     function rangeFor(stage) {
         return document.querySelector('.fu-zoom-range[data-stage="' + stage.id + '"]');
     }
@@ -148,13 +233,60 @@ window.flowosCrop = (function () {
         var stage = e.target.closest('.fu-crop');
         if (stage === null || stage.dataset.ready !== '1') return;
 
-        drag = { stage: stage, x: e.clientX, y: e.clientY, cx: num(stage, 'cx', 0.5), cy: num(stage, 'cy', 0.5) };
+        stage.focus({ preventScroll: true });
+        pointers[e.pointerId] = { x: e.clientX, y: e.clientY };
         stage.setPointerCapture(e.pointerId);
         e.preventDefault();
+
+        var ids = Object.keys(pointers);
+        if (ids.length === 2) {
+            // A second finger turns the pan into a pinch; the pan is dropped so the two do not fight.
+            drag = null;
+            var a = pointers[ids[0]], b = pointers[ids[1]];
+            pinch = { stage: stage, d0: Math.hypot(a.x - b.x, a.y - b.y), z0: num(stage, 'z', 1) };
+            return;
+        }
+
+        var handle = e.target.closest('.fu-crop-handle');
+        if (handle !== null) {
+            var box = stage.getBoundingClientRect();
+            drag = {
+                stage: stage, frame: true, x: e.clientX, y: e.clientY, W: box.width, H: box.height,
+                sx: handle.dataset.corner.indexOf('r') >= 0 ? 1 : -1,
+                sy: handle.dataset.corner.indexOf('b') >= 0 ? 1 : -1
+            };
+            return;
+        }
+
+        drag = { stage: stage, x: e.clientX, y: e.clientY, cx: num(stage, 'cx', 0.5), cy: num(stage, 'cy', 0.5) };
     });
 
     document.addEventListener('pointermove', function (e) {
+        if (pointers[e.pointerId]) pointers[e.pointerId] = { x: e.clientX, y: e.clientY };
+
+        if (pinch !== null) {
+            var ids = Object.keys(pointers);
+            if (ids.length >= 2) {
+                var a = pointers[ids[0]], b = pointers[ids[1]];
+                setZoom(pinch.stage, geometry.pinchZoom(pinch.z0, pinch.d0, Math.hypot(a.x - b.x, a.y - b.y)));
+                e.preventDefault();
+            }
+            return;
+        }
+
         if (drag === null) return;
+
+        if (drag.frame) {
+            // Dragging a corner of a `Free` frame changes its proportion; the stage keeps its width.
+            drag.stage.dataset.ratio = geometry.frameRatio(drag.W, drag.H, e.clientX - drag.x, e.clientY - drag.y, drag.sx, drag.sy);
+            drag.stage.style.aspectRatio = drag.stage.dataset.ratio;
+            fit(drag.stage);
+            markRatio(drag.stage, 'free');
+            layout(drag.stage);
+            syncRange(drag.stage);
+            e.preventDefault();
+            return;
+        }
 
         var img = imgOf(drag.stage);
         if (!img || !img.offsetWidth) return;
@@ -167,8 +299,60 @@ window.flowosCrop = (function () {
         e.preventDefault();
     });
 
-    document.addEventListener('pointerup', function () { drag = null; });
-    document.addEventListener('pointercancel', function () { drag = null; });
+    function release(e) {
+        delete pointers[e.pointerId];
+        drag = null;
+        if (Object.keys(pointers).length < 2) pinch = null;
+    }
+    document.addEventListener('pointerup', release);
+    document.addEventListener('pointercancel', release);
+
+    // The wheel zooms the photo under the pointer's stage, not the page.
+    document.addEventListener('wheel', function (e) {
+        var stage = e.target.closest ? e.target.closest('.fu-crop') : null;
+        if (stage === null || stage.dataset.ready !== '1') return;
+
+        e.preventDefault();
+        setZoom(stage, num(stage, 'z', 1) * geometry.wheelFactor(e.deltaY, e.deltaMode));
+    }, { passive: false });
+
+    // Keyboard: arrows move the photo, plus and minus zoom it.
+    document.addEventListener('keydown', function (e) {
+        var stage = e.target.closest ? e.target.closest('.fu-crop') : null;
+        if (stage === null || stage.dataset.ready !== '1') return;
+
+        var step = geometry.keyStep(e.key, e.shiftKey);
+        if (step === null) return;
+
+        e.preventDefault();
+        stage.dataset.cx = num(stage, 'cx', 0.5) + step.dx;
+        stage.dataset.cy = num(stage, 'cy', 0.5) + step.dy;
+        stage.dataset.z = num(stage, 'z', 1) * step.zoom;
+        layout(stage);
+        syncRange(stage);
+    });
+
+    // Rotate, flip and the ratio presets. Delegated, like the rest: no inline handler (CSP), and no round
+    // trip to the server — a turn is JS-only, so the original still never crosses the wire.
+    document.addEventListener('click', function (e) {
+        var btn = e.target.closest ? e.target.closest('.fu-crop-tool, .fu-ratio') : null;
+        if (btn === null) return;
+
+        var stage = document.getElementById(btn.dataset.stage || '');
+        if (stage === null) return;
+
+        if (btn.classList.contains('fu-crop-tool')) { reorient(stage, btn.dataset.action); return; }
+
+        var img = imgOf(stage);
+        if (!img || stage.dataset.ready !== '1') return;
+
+        var name = btn.dataset.ratio;
+        stage.dataset.ratio = name === 'free' ? '' : btn.dataset.value;
+        applyAspect(stage, img);
+        markRatio(stage, name);
+        layout(stage);
+        syncRange(stage);
+    });
 
     document.addEventListener('input', function (e) {
         var range = e.target.closest('.fu-zoom-range');
@@ -200,6 +384,7 @@ window.flowosCrop = (function () {
         requestAnimationFrame(function () {
             pendingResize = false;
             if (active === null) return;
+            fit(active);
             layout(active);
             syncRange(active);
         });
@@ -225,6 +410,9 @@ window.flowosCrop = (function () {
             stage.dataset.cx = 0.5;
             stage.dataset.cy = 0.5;
             stage.dataset.z = 1;
+            stage.dataset.ratio = '';
+            markRatio(stage, 'free');
+            delete photos[stage.id];
 
             var reader = new FileReader();
             reader.onload = function () {
@@ -235,14 +423,25 @@ window.flowosCrop = (function () {
                     // PREVIOUS photo's ratio — otherwise a second pick in the same editor kept the first
                     // one's frame until the new image decoded.
                     stage.style.aspectRatio = stage.dataset.aspect || (img.naturalWidth + ' / ' + img.naturalHeight);
+                    fit(stage);
 
+                    // Later turns re-render from the ORIGINAL, a second decoded copy: the display image is
+                    // replaced on every turn and could not be its own source.
+                    var type = /^data:image\/(png|webp)/.exec(reader.result);
+                    photos[stage.id] = {
+                        orig: orig, src: reader.result, rot: 0, flip: false,
+                        mime: type === null ? 'image/jpeg' : 'image/' + type[1]
+                    };
                     stage.dataset.ready = '1';
                     active = stage;
                     layout(stage);
                     syncRange(stage);
                 };
                 img.onerror = function () { stage.dataset.ready = 'error'; };
-                img.src = reader.result;
+                var orig = new Image();
+                orig.onerror = img.onerror;
+                orig.onload = function () { img.src = reader.result; };
+                orig.src = reader.result;
             };
             reader.onerror = function () { stage.dataset.ready = 'error'; };
             reader.readAsDataURL(input.files[0]);
@@ -278,7 +477,10 @@ window.flowosCrop = (function () {
             var canvas = document.createElement('canvas');
             canvas.width = Math.max(1, Math.round(sw));
             canvas.height = Math.max(1, Math.round(sh));
-            canvas.getContext('2d').drawImage(img, sx, sy, sw, sh, 0, 0, canvas.width, canvas.height);
+            // A turned photo is drawn from the oriented ORIGINAL, not from the re-encoded display copy.
+            var o = orientationOf(stage);
+            var from = o.rot === 0 && !o.flip ? img : orientedCanvas(stage);
+            canvas.getContext('2d').drawImage(from, sx, sy, sw, sh, 0, 0, canvas.width, canvas.height);
 
             // Re-encode to the SAME allowlisted type the server accepts. Handing back a type the server
             // refuses would reproduce #2651 one layer deeper, where the error is harder to trace.

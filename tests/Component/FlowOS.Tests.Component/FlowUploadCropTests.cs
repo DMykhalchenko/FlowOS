@@ -69,7 +69,94 @@ public sealed class FlowUploadCropTests : FlowOSTestContext
 
         Assert.Equal("SECTION", cut.Find(".fsh-sheet").TagName.ToUpperInvariant());
         Assert.Empty(cut.FindAll(".fu-ghost"));
-        Assert.Single(cut.FindAll(".fu-crop-acts button"));
+        // The confirm key and the 1440 px panel's Cancel (hidden below 1024 px by CSS, #9156): never a ghost.
+        Assert.Equal(2, cut.FindAll(".fu-crop-acts button").Count);
+        Assert.Contains("fu-crop-cancel", cut.FindAll(".fu-crop-acts button")[1].ClassName!);
+    }
+
+    // #9156 — rotate and flip are buttons the script answers; nothing in the markup posts to the server, so
+    // the original photo has no way to cross the circuit. The buttons carry the stage they act on and a
+    // localized aria label; the ratio presets belong to `Free` alone.
+    [Fact]
+    public void TheCropSheet_OffersRotateAndFlip_AsLabelledButtonsBoundToTheStage()
+    {
+        var cut = RenderWithCrop(_ => { });
+        Pick(cut);
+
+        var stageId = cut.Find(".fu-crop").Id;
+        var tools = cut.FindAll(".fu-crop-tool");
+
+        Assert.Equal(["rotate", "flip"], tools.Select(t => t.GetAttribute("data-action")));
+        Assert.All(tools, t =>
+        {
+            Assert.Equal(stageId, t.GetAttribute("data-stage"));
+            Assert.False(string.IsNullOrWhiteSpace(t.GetAttribute("aria-label")));
+            Assert.Equal("button", t.GetAttribute("type"));
+        });
+        Assert.Empty(cut.FindAll(".fu-ratios"));
+        Assert.Empty(cut.FindAll(".fu-crop-handle"));
+    }
+
+    [Fact]
+    public void TheStage_IsKeyboardReachable_AndSaysWhichKeysItAnswers()
+    {
+        var cut = RenderWithCrop(_ => { });
+        Pick(cut);
+
+        var stage = cut.Find(".fu-crop");
+
+        Assert.Equal("0", stage.GetAttribute("tabindex"));
+        Assert.False(string.IsNullOrWhiteSpace(stage.GetAttribute("aria-label")));
+    }
+
+    [Fact]
+    public void Free_AddsTheRatioPresetsAndCornerHandles_ThatSquareAndWideDoNot()
+    {
+        var cut = Render<FlowUpload>(p => p
+            .Add(c => c.Label, "Додати фото")
+            .Add(c => c.CropShape, CropShape.Free)
+            .Add(c => c.OnCropped, _ => { }));
+        Pick(cut);
+
+        var presets = cut.FindAll(".fu-ratio");
+
+        Assert.Equal(["free", "1-1", "4-3", "16-9"], presets.Select(b => b.GetAttribute("data-ratio")));
+        Assert.Equal("true", presets[0].GetAttribute("aria-pressed"));
+        Assert.Equal(4, cut.FindAll(".fu-crop-handle").Count);
+    }
+
+    // A rotate is the browser's business: pressing it must not raise OnCropped, and what the caller then
+    // receives on confirm is still exactly the cropped bytes (the `OnCropped` contract is unchanged).
+    [Fact]
+    public void Rotating_DeliversNothing_AndConfirmStillDeliversTheCroppedBytes()
+    {
+        var received = new List<CroppedImage>();
+        var cut = RenderWithCrop(received.Add);
+        Pick(cut);
+
+        // No Blazor handler is bound: the turn is answered by a delegated script listener, so there is no
+        // circuit message for the photo to ride on.
+        Assert.Throws<Bunit.MissingEventHandlerException>(() => cut.Find(".fu-crop-tool[data-action=rotate]").Click());
+        Assert.Throws<Bunit.MissingEventHandlerException>(() => cut.Find(".fu-crop-tool[data-action=flip]").Click());
+        Assert.Empty(received);
+
+        cut.Find(".fu-crop-acts .fu-trigger").Click();
+
+        var only = Assert.Single(received);
+        Assert.Equal(Convert.FromBase64String(CroppedBase64), only.Bytes);
+    }
+
+    [Fact]
+    public void TheDesktopCancel_ClosesTheEditor_AndDeliversNothing()
+    {
+        var cropped = 0;
+        var cut = RenderWithCrop(_ => cropped++);
+        Pick(cut);
+
+        cut.Find(".fu-crop-cancel").Click();
+
+        Assert.Empty(cut.FindAll(".fsh-sheet"));
+        Assert.Equal(0, cropped);
     }
 
     [Fact]
