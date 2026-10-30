@@ -11859,3 +11859,20 @@ broken one (#4788).
 - Related: D46-N3, D24-I1, D24-R17-2, DEC-262, DEC-286, DEC-349, #7459, #9140
 - Impacted Docs: `docs/ui/pages/me/notifications/spec.md`, `docs/ui/pages/me/messages/spec.md`, `docs/ui/redesign/board-index.md`, `docs/ui/redesign/decisions-D46-navigation.md`, `docs/ui/sitemap.md`.
 - Next Action: layer 2 of #9140 — the code, the redirects, the tests.
+
+## DEC-390
+- Title: The conductor and the owner may correct the roster of a sealed class within 48 hours, until trust has moved (#9161)
+- Decision:
+  1. **A sealed occurrence's roster is correctable** by the conductor (`IsConductor`) and by the owner of the studio the class belongs to (owner 2026-10-30, «и владелец тоже»). A class with no studio is corrected by its practitioner. Three corrections: remove a person added by mistake, add a person who was missed, flip a mistaken presence mark.
+  2. **The window is 48 hours from the seal** (owner 2026-10-30, «48ч достаточно»), the same length as the reflection window (`ActOccurrence.ReflectionWindow`). After it the roster is final and the refusal is `act.correction_window_closed`.
+  3. **A person whose trust has moved cannot be edited** (owner 2026-10-30: «если человек изменил или ему изменили доверие, редактировать его нельзя»). Read as: a part is locked once a trust signal was issued BY the person or ABOUT the person, or the person attested their own presence (`SelfAttestedAt`). Nothing is compensated or deleted, so the ledger stays append-only (DEC-017) and no compensating-entry machinery is built. The refusal is `act.correction_trust_moved`. The part stays as it was; if the mark was wrong, the person's own word or an issued signal is the fact, not the host's.
+  4. **A person who drew a membership visit, or has asked for or settled an own payment, is blocked with a reason** (owner 2026-10-30, «блокировать с причиной»), never refunded or restored automatically. The host sees the reason in words («У людини списано візит абонемента» / «Оплату вже запитано»); the refusals are `act.correction_visit_drawn` and `act.walk_in_with_own_payment_not_removable` (DEC-148 rule 2, unchanged).
+  5. **A person may be added by phone** (owner 2026-10-30, «можно по телефону»): the same walk-in path as before the seal, with the same account-or-phone resolution of the add sheet. A person added after the seal is a walk-in part marked present by the host; trust edges follow the ordinary rules for a host-marked walk-in (dormant until the person corroborates, #3254).
+  6. **Both people are told** (owner 2026-10-30, «уведомлять»): an added person gets the same notice as a walk-in marked present; a removed person is told that the mark was withdrawn, and any open item that named the class is closed.
+  7. **The Host part is not changed** after the seal (`act.host_part_not_rulable_by_teacher` stands). Not asked of the owner; this keeps the pre-seal rule and is open to correction.
+  8. **Everything is behind the default-off flag** `Release.Attendance.SealedRosterCorrection` until the surfaces are on a ratified board.
+- Status: **RATIFIED BY THE OWNER 2026-10-30** for items 1–6 — the owner's answers in this session to the open questions of #9161. Items 3's wording and 7 are the author's reading, for the owner to look at.
+- Owner: Danylo
+- Related: #9161, #3241, #3254, DEC-017, DEC-043, DEC-137, DEC-148
+- Impacted Docs: `docs/domain/invariants.md` (new INV-ATT keys), `docs/ui/redesign/board-index.md`, the EventDetail spec.
+- Next Action: layer 1/4 of #9161 draws the board of the correction; layers 2–4 build the domain, the application side and the surface.
