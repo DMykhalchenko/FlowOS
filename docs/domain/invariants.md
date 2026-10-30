@@ -847,6 +847,13 @@ This is a source of truth for:
 - Severity: High
 - Error Code: `act.reflection_window_closed`, `act.occurrence_not_sealed`
 
+### INV-ACT-015
+- Context: Attendance — correcting the roster of a sealed class (#9161, DEC-390)
+- Aggregate: ActOccurrence
+- Rule: A sealed roster is correctable only through `RemoveWalkInPartAfterSeal`, `AddWalkInAfterSeal` and `HostResolvePresenceAfterSeal`; the pre-seal methods keep refusing a sealed record (`act.occurrence_already_sealed`). A correction needs a `Sealed` occurrence (`act.occurrence_not_sealed`; `Abandoned` and `Moved` keep their own refusals), the window of INV-ACT-014 (`act.correction_window_closed`) and the conductor or the studio owner (`act.not_conductor`; the owner is the composing layer's answer, `actingAsStudioOwner`). Only a student part is corrected (`act.correction_only_for_students`), and only a walk-in is removed (`act.only_walk_in_removable`). A part whose trust has moved is refused (`act.correction_trust_moved`): its own attestation, a signal issued by or about it, a composed ledger edge, or a Present part that is not the dormant host-marked walk-in the seal withheld edges from. A Present part with a membership is refused (`act.correction_visit_drawn`), and one whose own payment was asked or settled keeps `act.walk_in_with_own_payment_not_removable` (DEC-148 rule 2). Nothing is compensated or deleted in the ledger (DEC-017). Events: `ParticipantRemovedAfterSeal`, `OccurrencePresenceCorrected`, and `ParticipantMarkedPresent` for an added or flipped-to-present person; both new events carry the tenant, null for a class with no studio.
+- Severity: High
+- Error Code: `act.correction_window_closed`, `act.correction_trust_moved`, `act.correction_visit_drawn`, `act.correction_only_for_students`, `act.only_walk_in_removable`, `act.not_conductor`
+
 ---
 
 ## Memberships

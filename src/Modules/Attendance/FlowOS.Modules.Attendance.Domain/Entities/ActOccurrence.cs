@@ -467,6 +467,113 @@ public sealed class ActOccurrence : INullableTenantOwned, IHasDomainEvents
         _domainEvents.Add(new WalkInPartRemoved(Id, subject, removedBy, DateTimeOffset.UtcNow));
     }
 
+    // DEC-390 (#9161) — the roster of a SEALED class is correctable, inside the reflection window and only while no trust has moved
+    // for the person. Three corrections, each an explicit post-seal twin of its pre-seal method rather than a relaxed EnsureOpen: the
+    // pre-seal paths stay refusing a sealed record, and a caller that means to correct says so by name.
+    //
+    // Who: the conductor, or the owner of the studio — `actingAsStudioOwner` is the composing layer's answer to a question about
+    // Identity roles this aggregate cannot see (the same split as IsConductor's host fallback).
+    // When: inside IsReflectionWindowOpen — one window for the whole sealed record, anchored on the end of the class (#8664).
+    public void RemoveWalkInPartAfterSeal(TrustSubjectRef subject, TrustSubjectRef removedBy, bool actingAsStudioOwner, DateTimeOffset now)
+    {
+        EnsureMayCorrect(removedBy, actingAsStudioOwner, now);
+
+        var part = OwnPartOf(subject);
+        if (part.Role != ActRole.Student || part.CommitKind != CommitKind.WalkIn)
+            throw new InvalidOperationException("act.only_walk_in_removable");
+
+        EnsureCorrectable(part);
+
+        _parts.Remove(part);
+        _domainEvents.Add(new ParticipantRemovedAfterSeal(Id, TenantIdOrNull, subject, removedBy, now));
+    }
+
+    // A person missed at the class, added afterwards: a host-marked walk-in, asleep for reflections and for the ledger until the person
+    // corroborates it themselves (#3254, #6366), so adding one raises no trust edge here.
+    public void AddWalkInAfterSeal(TrustSubjectRef student, TrustSubjectRef addedBy, bool actingAsStudioOwner, IPresenceProof proof, DateTimeOffset now, Guid? membershipId = null)
+    {
+        EnsureMayCorrect(addedBy, actingAsStudioOwner, now);
+        if (!student.IsPlatformRooted)
+            throw new InvalidOperationException("act.walk_in_requires_platform_subject");
+        EnsureSubjectNotInDifferentRole(student, ActRole.Student);
+
+        var part = _parts.FirstOrDefault(p => p.Role == ActRole.Student && p.Subject == student);
+        if (part is null)
+        {
+            part = ParticipantPart.Create(ParticipantPartId.New(), ActRole.Student, student, CommitKind.WalkIn, addedBy, membershipId);
+            LayPart(part);
+            _domainEvents.Add(new ParticipantMarkedPresent(Id, ActRole.Student, student, part.CommitKind, now));
+            return;
+        }
+
+        // An existing part is a booking or an earlier walk-in: marking it present is a flip, with the flip's own guards.
+        if (part.Fulfilment == PartFulfilment.Present)
+            return;
+
+        HostResolvePresenceAfterSeal(student, PartFulfilment.Present, addedBy, actingAsStudioOwner, proof, now);
+    }
+
+    public void HostResolvePresenceAfterSeal(
+        TrustSubjectRef subject, PartFulfilment resolution, TrustSubjectRef by, bool actingAsStudioOwner, IPresenceProof proof, DateTimeOffset now)
+    {
+        if (resolution == PartFulfilment.Pending)
+            throw new InvalidOperationException("act.cannot_resolve_to_pending");
+
+        EnsureMayCorrect(by, actingAsStudioOwner, now);
+        var part = OwnPartOf(subject);
+        if (part.Role != ActRole.Student)
+            throw new InvalidOperationException("act.correction_only_for_students");
+        if (part.Fulfilment == resolution)
+            return;
+
+        EnsureCorrectable(part);
+
+        var was = part.Fulfilment;
+        var wasAssembled = proof.TryAssemble(this) is PresenceProofResult.Assembled;
+        part.HostResolve(resolution, by);
+        _domainEvents.Add(new OccurrencePresenceCorrected(Id, TenantIdOrNull, part.Role, subject, by, was, resolution, now));
+
+        // Present again is a presence the seal never saw: the person is told like any marked-present walk-in, and a part that is not
+        // the dormant host-marked kind gets the trust edges the seal would have raised for it.
+        if (resolution == PartFulfilment.Present)
+        {
+            _domainEvents.Add(new ParticipantMarkedPresent(Id, part.Role, subject, part.CommitKind, now));
+            if (!IsUncorroboratedHostMarkedWalkIn(part))
+                RaiseEligibilitiesAfterPostSealPresence(part, wasAssembled, proof);
+        }
+    }
+
+    private void EnsureMayCorrect(TrustSubjectRef actor, bool actingAsStudioOwner, DateTimeOffset now)
+    {
+        EnsureNotAbandoned();
+        if (Status != OccurrenceStatus.Sealed)
+            throw new InvalidOperationException("act.occurrence_not_sealed");
+        if (!IsReflectionWindowOpen(now))
+            throw new InvalidOperationException("act.correction_window_closed");
+        if (!actingAsStudioOwner)
+            EnsureConductor(actor);
+    }
+
+    // The three refusals of DEC-390 items 3 and 4, in the order a host can act on them. «Trust has moved» is read from the record, not
+    // from the person: their own attestation, a signal issued by or about them, a composed ledger edge, or — because the seal raised its
+    // edges at the close — a Present part that is not the dormant host-marked walk-in the seal withheld them from.
+    private void EnsureCorrectable(ParticipantPart part)
+    {
+        var subject = part.Subject;
+        if (part.SelfAttestedAt.HasValue
+            || (subject is { } s
+                && (_issuedSignals.Any(x => x.Signaller == s || x.Subject == s)
+                    || _composedLedgerEdges.Any(e => e.From == s || e.To == s)))
+            || (part.Fulfilment == PartFulfilment.Present && !IsUncorroboratedHostMarkedWalkIn(part)))
+            throw new InvalidOperationException("act.correction_trust_moved");
+
+        if (part.Fulfilment == PartFulfilment.Present && part.MembershipId.HasValue)
+            throw new InvalidOperationException("act.correction_visit_drawn");
+
+        if (part.OwnPaymentRequestedAt.HasValue || part.OwnPaymentSettledAt.HasValue)
+            throw new InvalidOperationException("act.walk_in_with_own_payment_not_removable");
+    }
+
     /// <summary>
     /// DEC-148 rule 2 — the conductor asks this walk-in to pay for the class. Laid BEFORE any checkout is minted,
     /// so no money can move for a part that does not carry it; from here on the part is not hard-removable
@@ -1214,8 +1321,8 @@ public sealed class ActOccurrence : INullableTenantOwned, IHasDomainEvents
     // DEC-148 rule 2 — the second way out: the walk-in's own provider-settled payment for this class, together
     // with the conductor's Present mark standing when the occurrence sealed. Both halves, never one: payment
     // alone is intent, and the mark alone is the very word this rule distrusts. A sealed part is not edited
-    // afterwards by the conductor (EnsureOpen), so a HostMarked Present part on a Sealed occurrence IS the
-    // mark as it stood at the close. Present is asked explicitly: HostMarked is also the evidence of a walk-in
+    // afterwards by the conductor except through the DEC-390 corrections, which refuse a part whose trust has moved, so a HostMarked
+    // Present part on a Sealed occurrence IS the mark as it stood at the close or one added later in the window. Present is asked explicitly: HostMarked is also the evidence of a walk-in
     // the conductor ruled absent, and paying does not make an absence a presence.
     private bool IsUncorroboratedHostMarkedWalkIn(ParticipantPart part)
         => part.CommitKind == CommitKind.WalkIn
