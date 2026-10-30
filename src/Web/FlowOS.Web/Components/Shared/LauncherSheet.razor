@@ -78,7 +78,7 @@
                             <div class="dp-spaces">
                                 <div class="dp-space">
                                     <div class="dp-space-head">
-                                        <span class="dp-space-name">@sp.Name</span>@if (sp.Role is not null){<span class="dp-space-role">@sp.Role</span>}
+                                        <span class="dp-space-mark" role="img" aria-label="@sp.Name" title="@sp.Name">@if (!string.IsNullOrEmpty(sp.LogoRef)) {<img class="dp-space-logo" src="@($"/media/{sp.LogoRef}")" alt="" loading="lazy" decoding="async" />} else {@ShellSpaceNameState.Monogram(sp.Name)}</span>@if (sp.Role is not null){<span class="dp-space-role">@sp.Role</span>}
                                         @MoreToggle(SpaceBlock, sp.Keys.Count)
                                     </div>
                                     @KeyGrid(SpaceBlock, sp.Keys)
@@ -235,7 +235,8 @@ else
 
     private sealed record MenuKey(string Icon, string Label, string Href, int? Count = null);
 
-    private sealed record MenuSpace(string Name, IReadOnlyList<MenuKey> Keys, string? Role = null);
+    // The head of a space block is its mark — the logo when the space has one, its monogram otherwise (boards MenuOwner…, DeskMenuOwner…, #9147); the name is the mark's title and label, not text.
+    private sealed record MenuSpace(string Name, string? LogoRef, IReadOnlyList<MenuKey> Keys, string? Role = null);
 
     // The right part of the panel: the person as the practitioner page draws them (photo or an initial, role · city, name, the public link — or the e-mail for one with no public page).
     private sealed record MenuPerson(string Name, string Initial, string? PhotoSrc, string Eyebrow, string? PublicHref, string? Email);
@@ -545,7 +546,7 @@ else
                 held = (await FeedStore.GetGroupsAsync(actorId, tenant, [FlowOS.Modules.Platform.Domain.Identity.FlowOSRoles.Student, FlowOS.Modules.Platform.Domain.Identity.FlowOSRoles.Host])).Select(g => g.Id).ToHashSet();
                 counts = await FeedStore.GetRingCountsAsync(actorId, tenant, [.. held]);
             }
-            var name = (await SpaceName.GetAsync(tenant, async t => (await StudioSettings.GetAsync(t, CancellationToken.None)) is { } settings ? new SpaceMark(settings.Name, settings.LogoRef) : null))?.Name;
+            var mark = await SpaceName.GetAsync(tenant, async t => (await StudioSettings.GetAsync(t, CancellationToken.None)) is { } settings ? new SpaceMark(settings.Name, settings.LogoRef) : null);
             // The six chips of board Menu, in its order. A chip is a cell of the Host ring where one exists; two are not: the Host's «Розклад» is the studio cell in its «Усі» view (what the old
             // /admin/schedule redirected to; `schedule` itself is a Teacher cell), and «Магазин» is the Shop category of settings (the catalogue left the feed, #6956). The id stays the chip's
             // class (`mn-chip--schedule`, `--products`), which the stylesheet uses to show it on the desktop.
@@ -580,7 +581,8 @@ else
             keys.Add(new(PlugIcon, Shared["Menu.IntegrationsTile"].Value, Setting(FlowOS.Web.Settings.SettingsTree.Integrations)));
             keys.Add(new(BellIcon, Shared["Menu.NotificationsTile"].Value, Setting(FlowOS.Web.Settings.SettingsTree.SpaceNotificationDefaults)));
             space = new(
-                name ?? Shared["Menu.Spaces"].Value,
+                mark?.Name ?? Shared["Menu.Spaces"].Value,
+                string.IsNullOrEmpty(mark?.LogoRef) ? null : mark.LogoRef,
                 keys,
                 Shared["Menu.Owner"].Value);
         }
