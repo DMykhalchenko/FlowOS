@@ -755,6 +755,7 @@ builder.Services.AddScoped<IOutboxEventHandler, FlowOS.Web.Notifications.ActionI
 builder.Services.AddScoped<FlowOS.Web.Notifications.ActionItems.PaymentAwaitingResolver>();
 builder.Services.AddScoped<IOutboxEventHandler, FlowOS.Web.Notifications.ActionItems.OrderCreatedPaymentAwaitingActionItemHandler>();
 builder.Services.AddScoped<IOutboxEventHandler, FlowOS.Web.Notifications.ActionItems.PaymentCompletedPaymentAwaitingActionItemHandler>();
+builder.Services.AddScoped<IOutboxEventHandler, FlowOS.Web.Notifications.ActionItems.MonobankPaymentCompletedPaymentAwaitingActionItemHandler>();
 builder.Services.AddScoped<IOutboxEventHandler, FlowOS.Web.Notifications.ActionItems.PaymentAcceptedPaymentAwaitingActionItemHandler>();
 builder.Services.AddScoped<IOutboxEventHandler, FlowOS.Web.Notifications.ActionItems.OrderVoidedPaymentAwaitingActionItemHandler>();
 

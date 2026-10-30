@@ -153,6 +153,20 @@ public sealed class PaymentAwaitingActionItemTests : IDisposable
         Assert.Equal(ActionItemStatus.Done, Assert.Single(await AllAsync()).Status);
     }
 
+    // #9159 - the online path: Payment.MarkCompletedByMonobank raises MonobankPaymentCompleted, not PaymentCompleted.
+    [Fact]
+    public async Task AMonobankPaymentCompleted_ClosesTheItem()
+    {
+        var order = await SeedOrderAsync(30000);
+        await OpenAsync(order);
+        await AcceptAsync(order, 30000, BookingPaymentOrderId.For(_booking));
+
+        await SendAsync(new MonobankPaymentCompletedPaymentAwaitingActionItemHandler(Resolver()),
+            new MonobankPaymentCompleted(Studio, PaymentId.New(), BookingPaymentOrderId.For(_booking), new MonobankInvoiceId("2610304utLnbUsxJm59v"), Now));
+
+        Assert.Equal(ActionItemStatus.Done, Assert.Single(await AllAsync()).Status);
+    }
+
     // A deposit is money that landed, and still not the whole of what is owed.
     [Fact]
     public async Task APartPayment_LeavesTheItemOpen()
