@@ -130,6 +130,14 @@ A fifth copy would have re-derived them again. **One control, so the traps are s
 | `TriggerContent` | `RenderFragment?` (#2933) | replaces the `+ label` chrome **inside** the same `<label for>`. Set by the avatar, whose trigger is the photo. Null = the text trigger |
 | `TriggerClass` | `string?` (#2933) | the class on that label when `TriggerContent` is set, so the surface owns the trigger's shape. Reach it from the caller's scoped CSS with `::deep` — it is rendered by *this* component, so a plain scoped rule matches nothing (#2821) |
 
+### Crop controls (#9156, boards `UploadCrop*` and `DeskUploadCrop*`)
+
+- **Rotate and flip.** «Повернути» turns the photo 90° counter-clockwise, «Віддзеркалити» mirrors it left to right. Both are applied to the output bytes, and the frame stays where it is.
+- **Free frame.** `CropShape.Free` has an adjustable frame (drag a corner) and four ratio presets: Вільно, 1:1, 4:3, 16:9. `Square` and `Wide` keep their fixed ratio and show no presets.
+- **Zoom.** The slider stays. A two-finger pinch and the mouse wheel change the same scale. The arrow keys move the photo, plus and minus zoom it; the controls carry aria labels.
+- **Phone** is the sheet with the one dock key «Готово». **1440 px** is a dialog with «Скасувати» and «Готово» inside the panel (no floating dock).
+- The arithmetic is pure functions in `crop-geometry.js`; only the cropped bytes cross the wire, as before.
+
 ### Why cropping needs its own callback
 
 `OnUpload` hands the caller an `InputFileChangeEventArgs` — the *picked file*. After a crop there is no
