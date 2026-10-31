@@ -1,6 +1,7 @@
 @* SPDX-License-Identifier: Apache-2.0 *@
 @typeparam TValue
 @inject IJSRuntime JS
+@inject ILogger<OptionPicker<TValue>> Logger
 @implements IAsyncDisposable
 
 @* OptionPicker<TValue> — TS-001 (owner-ratified 2026-09-17, supersedes component-canon §2/§3's
@@ -362,6 +363,7 @@
     private string _query = string.Empty;
     private ElementReference _inlineRef;
     private IJSObjectReference? _module;
+    private bool _moduleTried;
     private bool ClearableEffective => Clearable ?? !Required;
 
     // #6727 — what the reader counts is radios on screen, so the Clearable "no selection" radio is one
@@ -677,9 +679,15 @@
 
         if (EffectiveMode != PickerMode.Inline) return;
 
-        _module ??= await JS.InvokeAsync<IJSObjectReference>(
-            "import", $"./js/opt-overflow.js?v={FlowOS.Web.AssetVersion.Current}");
-        await _module.InvokeVoidAsync("observe", _inlineRef);
+        // #9173 — the overflow fade is decoration: a failed import (a stale asset after a deploy, Safari's «Importing a module
+        // script failed») leaves a working picker, not a dead circuit. Tried once, so a missing module is not re-fetched every render.
+        if (!_moduleTried)
+        {
+            _moduleTried = true;
+            _module = await OptionalJsModule.ImportAsync(JS, "opt-overflow", Logger);
+        }
+
+        await OptionalJsModule.InvokeVoidAsync(_module, Logger, "observe", _inlineRef);
     }
 
     // The trigger's own ArrowDown must not scroll the page (the browser decides before .NET hears the key); the search

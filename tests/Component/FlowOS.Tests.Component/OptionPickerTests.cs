@@ -1,3 +1,4 @@
+using Microsoft.Extensions.DependencyInjection;
 using FlowOS.Web.Components.Shared;
 
 namespace FlowOS.Tests.Component;
@@ -149,6 +150,23 @@ public sealed class OptionPickerTests : FlowOSTestContext
         Assert.Equal(ThreeOptions[1].Value, picked);
     }
 
+    // #9173 — prod: «Importing a module script failed» from the inline overflow import escaped OnAfterRenderAsync and
+    // killed the circuit. The overflow fade is decoration; the picker must render and keep working without it.
+    [Fact]
+    public void OptionPicker_Inline_KeepsWorking_WhenItsOverflowScriptFailsToLoad()
+    {
+        Services.AddSingleton<Microsoft.JSInterop.IJSRuntime>(new BrowserThatCannotLoadScripts());
+        Guid? picked = null;
+
+        var cut = Render<OptionPicker<Guid?>>(p => p
+            .Add(x => x.Options, ThreeOptions)
+            .Add(x => x.Value, (Guid?)null)
+            .Add(x => x.ValueChanged, v => picked = v));
+        cut.FindAll(".opt-inline .opt-chip").Single(c => c.TextContent.Contains(ThreeOptions[1].Label)).Click();
+
+        Assert.Equal(ThreeOptions[1].Value, picked);
+    }
+
     // The same tie as OptionPicker_InlineContainerClass_HasARuleInAppCss, for the class that switches
     // the language: a renamed class would silently fall back to chips with a stray line element.
     [Fact]
@@ -164,5 +182,14 @@ public sealed class OptionPickerTests : FlowOSTestContext
 
         Assert.Contains("\n.opt-inline.opt-seg {", css);
         Assert.Contains("\n.opt-seg-line {", css);
+    }
+
+    private sealed class BrowserThatCannotLoadScripts : Microsoft.JSInterop.IJSRuntime
+    {
+        public ValueTask<TValue> InvokeAsync<TValue>(string identifier, object?[]? args) =>
+            throw new Microsoft.JSInterop.JSException("Importing a module script failed.");
+
+        public ValueTask<TValue> InvokeAsync<TValue>(string identifier, CancellationToken cancellationToken, object?[]? args) =>
+            throw new Microsoft.JSInterop.JSException("Importing a module script failed.");
     }
 }

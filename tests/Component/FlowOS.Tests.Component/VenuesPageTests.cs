@@ -302,6 +302,27 @@ public sealed class VenuesPageTests : FlowOSTestContext
         cut.WaitForAssertion(() => Assert.Equal(expected, cut.Find(".ven-card-cap").TextContent));
     }
 
+    // #9173 — prod NRE at VenuesPage.razor:248: the delete sheet's content is drawn by FlowSheetHost, which can render the
+    // fragment it holds after the page has cleared the hall. The fragment must carry the hall it was opened for.
+    [Fact]
+    public async Task TheDeleteSheetsContent_StillRenders_AfterThePageClearedTheHall()
+    {
+        var host = Services.GetRequiredService<SheetHostState>();
+        host.Attach();
+        _client.GetHallsAsync(_tenant, Arg.Any<CancellationToken>())
+            .Returns(Task.FromResult<IReadOnlyList<HallView>>([Hall("Light")]));
+        var cut = RenderPage();
+        cut.WaitForAssertion(() => Assert.Single(cut.FindAll(".ven-card")));
+
+        cut.FindAll(".ven-card-btn")[1].Click();
+        var sheet = Assert.Single(host.Entries);
+        await cut.InvokeAsync(sheet.OnClose);
+
+        var content = Render(sheet.Content);
+
+        Assert.Contains("Light", content.Find(".ven-sheet-title").TextContent);
+    }
+
     private sealed class RecordingLoggerProvider : ILoggerProvider
     {
         public List<(LogLevel Level, string Message, Exception? Exception)> Records { get; } = [];

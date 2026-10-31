@@ -240,12 +240,13 @@
     </FlowSheet>
 }
 
-@* Delete confirmation *@
-@if (_deleteHall is not null)
+@* Delete confirmation. The sheet's content is drawn by FlowSheetHost, not here, and the host can render it
+   after the field is cleared — so the content reads the hall captured for this render, never the field (#9173). *@
+@if (_deleteHall is { } deleteHall)
 {
     <FlowSheet Label="@Localizer["Venues.DeleteHall"]" OnClose="CloseDeleteAsync">
     <div class="ven-sheet">
-        <div class="ven-sheet-title">@Localizer["Venues.DeleteConfirm", _deleteHall.Name]</div>
+        <div class="ven-sheet-title">@Localizer["Venues.DeleteConfirm", deleteHall.Name]</div>
         <p class="ven-sheet-body">@Localizer["Venues.DeleteBody"]</p>
 
         @if (_notice is not null)
