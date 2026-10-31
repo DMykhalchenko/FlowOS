@@ -1259,19 +1259,17 @@
                         }
                         @* #6362 — the picker's «only people with an account» is no longer a dead end: a person
                            without one joins through their own code and leaves with one. A class that is over takes only a person who already has an
-                           account (DEC-390 item 5 adds a student part, not a guest). *@
-                        @if (_roster.State == FlowOS.Web.Attendance.RosterStateKind.Open)
-                        {
+                           account or by phone (DEC-390 item 5 adds a student part, not a guest). *@
                         <button type="button" class="ev-phone-line" disabled="@_conductBusy" @onclick="@(() => OpenPhoneAdd(Step.Conduct))">
                             <FlowIcon Name="phone" Size="18" /> @Localizer["Detail.PhoneAdd.Line"]
                         </button>
-                        @* #6365 — a third door, for someone who wants neither: DEC-057's surrogate visitor, no data at all. *@
-                        @if (!_roster.PractitionerClassInHall)
+                        @* #6365 — a third door, for someone who wants neither: DEC-057's surrogate visitor, no data at all. Not for a class that is over: the
+                           visitor's subject is not a platform actor, which the correction refuses (act.walk_in_requires_platform_subject). *@
+                        @if (!_roster.PractitionerClassInHall && _roster.State == FlowOS.Web.Attendance.RosterStateKind.Open)
                         {
                             <button type="button" class="ev-phone-line" disabled="@_conductBusy" @onclick="@(() => OpenVisitorAdd(Step.Conduct))">
                                 <FlowIcon Name="person" Size="18" /> @Localizer["Detail.VisitorAdd.Line"]
                             </button>
-                        }
                         }
                     }
                     @if (_roster.State == FlowOS.Web.Attendance.RosterStateKind.Sealed)
@@ -2119,8 +2117,10 @@ else if (payOptions.Length == 1)
                         keys.Add(new DockKey(Localizer["Detail.Correct.Edit"].Value, "edit", EventCallback.Factory.Create(this, StartCorrection), DockKeyKind.Primary, Enabled: !_conductBusy));
                     else
                     {
-                        if (!_roster!.PractitionerClassInHall)
-                            keys.Add(new DockKey(Localizer["Detail.Correct.Add"].Value, "plus", EventCallback.Factory.Create(this, OpenWalkInPicker), Enabled: !_conductBusy));
+                        // The picker needs a client list a practitioner's class in a hall does not have (DEC-276): there the key goes to the phone door.
+                        keys.Add(new DockKey(Localizer["Detail.Correct.Add"].Value, "plus",
+                            _roster!.PractitionerClassInHall ? EventCallback.Factory.Create(this, () => OpenPhoneAdd(Step.Conduct)) : EventCallback.Factory.Create(this, OpenWalkInPicker),
+                            Enabled: !_conductBusy));
                         keys.Add(new DockKey(Localizer["Detail.WhoCame.Done"].Value, "check", EventCallback.Factory.Create(this, StopCorrection), DockKeyKind.Primary, Enabled: !_conductBusy));
                     }
                 }
