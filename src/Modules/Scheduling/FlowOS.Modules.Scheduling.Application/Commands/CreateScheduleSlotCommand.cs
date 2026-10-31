@@ -31,6 +31,8 @@ public sealed record CreateScheduleSlotCommand(
     StudioInstructorId? InstructorId = null,
     long? PriceKopecks = null,
     string? Description = null,
+    // #7476 — see ScheduleSlot.WhatToBring; blank = none.
+    string? WhatToBring = null,
     // The class cover image URL (#2095): the Web host uploads the file via MediaUploadService first
     // (same shape as Hall.PhotoUrl) and carries only the resulting URL here.
     string? CoverImageUrl = null,
@@ -262,6 +264,8 @@ public sealed class CreateScheduleSlotHandler
             meetingLink: command.MeetingLink,
             paymentTerms: command.PaymentTerms,
             parts: parts);
+
+        slot.SetWhatToBring(command.WhatToBring);
 
         if (command.OpenForBooking)
             slot.OpenBooking();

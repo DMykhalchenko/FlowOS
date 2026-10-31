@@ -505,6 +505,11 @@ namespace FlowOS.Modules.Scheduling.Infrastructure.Persistence.Migrations
                         .HasColumnType("timestamp with time zone")
                         .HasColumnName("updated_at");
 
+                    b.Property<string>("WhatToBring")
+                        .HasMaxLength(200)
+                        .HasColumnType("character varying(200)")
+                        .HasColumnName("what_to_bring");
+
                     b.ComplexProperty(typeof(Dictionary<string, object>), "Organizer", "FlowOS.Modules.Scheduling.Domain.Entities.ScheduleSlot.Organizer#SlotOrganizer", b1 =>
                         {
                             b1.IsRequired();

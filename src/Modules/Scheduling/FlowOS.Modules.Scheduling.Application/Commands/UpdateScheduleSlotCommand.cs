@@ -55,7 +55,9 @@ public sealed record UpdateScheduleSlotCommand(
     // that locks them, so the post-booking lock cannot be silently bypassed by forgetting a flag (the
     // compiler names every call site, the way #2507 made `discipline` required). Null = leave terms
     // unchanged; the handler calls SetPaymentTerms, which refuses a real change once HasBookings is true.
-    (PaymentTerms Terms, bool HasBookings)? PaymentTerms = null);
+    (PaymentTerms Terms, bool HasBookings)? PaymentTerms = null,
+    // #7476 — null = leave the current text; blank = clear it; otherwise replace it. Silent: an edit after bookings notifies nobody.
+    string? WhatToBring = null);
 
 public sealed class UpdateScheduleSlotHandler
 {
@@ -203,6 +205,8 @@ public sealed class UpdateScheduleSlotHandler
 
         slot.UpdateDetails(command.Title, command.Discipline, hall?.Id, command.Capacity, command.PriceKopecks, hall?.Capacity, command.Description, hall?.Name);
         slot.SetCoverImage(command.CoverImageUrl);
+        if (command.WhatToBring is not null)
+            slot.SetWhatToBring(command.WhatToBring);
 
         if (command.MeetingLink is { } link && slot.MeetingLink?.Value != link.Trim())
             slot.SetMeetingLink(link, _clock.GetUtcNow());

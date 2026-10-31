@@ -48,6 +48,7 @@ public static class BookingInfrastructureExtensions
         services.AddScoped<GetClassRosterHandler>();
         services.AddScoped<EraseStudentNotesHandler>();
         services.AddScoped<CancelVenuelessBookingHandler>();
+        services.AddScoped<CancelOwnVenuelessBookingHandler>();
         // #7368 — records an online join on the booking so OnlineJoined is published.
         services.AddScoped<MarkBookingOnlineJoinedHandler>();
         services.AddScoped<CancelBookingsForCancelledSlotHandler>();

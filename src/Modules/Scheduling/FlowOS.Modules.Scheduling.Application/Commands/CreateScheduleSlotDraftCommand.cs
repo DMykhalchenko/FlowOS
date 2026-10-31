@@ -25,6 +25,8 @@ public sealed record CreateScheduleSlotDraftCommand(
     string? Description = null,
     ClassFormat Format = ClassFormat.InPerson,
     string? MeetingLink = null,
+    // #7476 — see ScheduleSlot.WhatToBring; blank = none.
+    string? WhatToBring = null,
     // DEC-249 item 6 (#7421) — the organiser chosen at wizard step 1. Authoritative for the owner when set;
     // `HostStudio` is refused (a hosting request, DEC-249 D21-K1). Null keeps the pre-#7421 behaviour.
     SlotOrganizer? Organizer = null,
@@ -93,6 +95,7 @@ public sealed class CreateScheduleSlotDraftHandler
             command.MeetingLink,
             organisedBy: command.Organizer,
             paymentTerms: command.PaymentTerms);
+        slot.SetWhatToBring(command.WhatToBring);
 
         await _repository.AddAsync(slot, cancellationToken).ConfigureAwait(false);
         await _repository.SaveChangesAsync(cancellationToken).ConfigureAwait(false);

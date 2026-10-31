@@ -38,7 +38,9 @@ public sealed record SlotEditDto(
     bool InSeries = false,
     int FollowingCount = 0,
     // #8251 (EditOverviewFeed) — whether the class is shown in the space's feed and on its page, so «Змінити» can show the switch it is set by.
-    bool IncludeInPublicFeed = true)
+    bool IncludeInPublicFeed = true,
+    // #7476 — the edit form carries it forward.
+    string? WhatToBring = null)
 {
     public static SlotEditDto From(ScheduleSlot slot) => new(
         slot.Id.Value,
@@ -58,5 +60,6 @@ public sealed record SlotEditDto(
         slot.GeoLocation,
         slot.Format,
         slot.RecurrenceGroupId is not null,
-        IncludeInPublicFeed: slot.IncludeInPublicFeed);
+        IncludeInPublicFeed: slot.IncludeInPublicFeed,
+        WhatToBring: slot.WhatToBring);
 }
