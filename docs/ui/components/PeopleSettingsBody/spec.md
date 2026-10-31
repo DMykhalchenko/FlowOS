@@ -1,6 +1,7 @@
 # PeopleSettingsBody — spec
 
 > **D28 (DEC-283, owner 2026-10-13):** the student's lens is replaced by «Мої викладачі» (Меню → Моє); «Люди» stays for a teacher and a space.
+> **#7501:** the student lens (the **Student** row of *Lenses*, its header consent block and its teacher rows with «Закрити доступ») is retired when «Мої викладачі» ships — the new surface is specified in [`TeacherContactConsent`](../TeacherContactConsent/spec.md) → «Мої викладачі». The global consent control moves with it; the teacher and space lenses are unchanged.
 
 | field | value |
 |---|---|
