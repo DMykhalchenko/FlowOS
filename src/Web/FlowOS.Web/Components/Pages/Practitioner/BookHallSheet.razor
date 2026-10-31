@@ -17,14 +17,8 @@
    The sum is TEXT — «Залу напряму» — because the platform takes no payment: rent is recorded and paid to the hall directly (DEC-221). *@
 <FlowSheet Label="@Hall.HallName" OnClose="OnClose">
     <div class="bh-sheet">
-        <div class="bh-title">@Hall.HallName</div>
-        <div class="bh-where">@Hall.SpaceName · @FoundHallText.Distance(Hall.DistanceKm, Localizer["FindHall.Metres"].Value, Localizer["FindHall.Kilometres"].Value, CultureInfo.CurrentCulture)</div>
-
-        <div class="bh-time">
-            <span class="bh-time-range">@TimeRange</span>
-            <span class="bh-time-date">@StudioTime.ToDisplay(Start).ToString("ddd, d MMM", CultureInfo.CurrentCulture)</span>
-        </div>
-
+        <ShortSheet Title="@Hall.HallName" Who="@Who" Start="@Start" End="@Start.AddHours(Hours)" Aside="@StudioTime.ToDisplay(Start).ToString("ddd, d MMM", CultureInfo.CurrentCulture)"
+                    AriaLabel="@Hall.HallName">
         <div class="bh-row">
             <span class="bh-label" id="bh-hours-label">@Localizer["FindHall.Duration"]</span>
             <div class="bh-seg" role="radiogroup" aria-labelledby="bh-hours-label">
@@ -38,15 +32,9 @@
             </div>
         </div>
 
-        <div class="bh-row">
-            <span class="bh-label">@Localizer["FindHall.Sheet.Direct"]</span>
-            <span class="bh-value">@SumText</span>
-        </div>
-
-        <div class="bh-row">
-            <span class="bh-label">@Localizer["FindHall.Sheet.Confirmation"]</span>
-            <span class="bh-value">@(Hall.Confirmation == ConfirmationMode.Auto ? Localizer["FindHall.Sheet.Auto"] : Localizer["FindHall.Sheet.Manual"])</span>
-        </div>
+            <ShortSheetRow Label="@Localizer["FindHall.Sheet.Direct"].Value" Value="@SumText" />
+            <ShortSheetRow Label="@Localizer["FindHall.Sheet.Confirmation"].Value" Value="@(Hall.Confirmation == ConfirmationMode.Auto ? Localizer["FindHall.Sheet.Auto"].Value : Localizer["FindHall.Sheet.Manual"].Value)" />
+        </ShortSheet>
 
         @* «Зайнято» only while nothing has been asked: once a request is made the hour is NOT free any more, and saying so beside «Зал заброньовано» would contradict it. *@
         @if (Gone && _outcome is null)
@@ -103,8 +91,7 @@
     private HallRentalOutcome? _outcome;
     private bool _busy;
 
-    private string TimeRange =>
-        $"{StudioTime.ToDisplay(Start):HH:mm} – {StudioTime.ToDisplay(Start.AddHours(Hours)):HH:mm}";
+    private string Who => $"{Hall.SpaceName} · {FoundHallText.Distance(Hall.DistanceKm, Localizer["FindHall.Metres"].Value, Localizer["FindHall.Kilometres"].Value, CultureInfo.CurrentCulture)}";
 
     private string SumText => Hall.FreeForSearcher
         ? Localizer["FindHall.Free"].Value

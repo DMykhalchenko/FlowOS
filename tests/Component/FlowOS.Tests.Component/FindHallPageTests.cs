@@ -288,11 +288,11 @@ public sealed class FindHallPageTests : FlowOSTestContext
 
         await cut.InvokeAsync(() => cut.Find(".fh-item-btn").Click());
 
-        cut.WaitForAssertion(() => Assert.Contains("900", cut.FindAll(".bh-value")[0].TextContent));
-        Assert.Equal("18:00 – 19:00", cut.Find(".bh-time-range").TextContent.Trim());
-        Assert.Contains("Камерний зал", cut.Find(".bh-title").TextContent);
+        cut.WaitForAssertion(() => Assert.Contains("900", cut.FindAll(".shs-value")[0].TextContent));
+        Assert.Equal("18:00 – 19:00", cut.Find(".shs-range").TextContent.Trim());
+        Assert.Contains("Камерний зал", cut.Find(".shs-title").TextContent);
         Assert.Equal(FreeStart, _rent.Quoted.Last().StartUtc);
-        Assert.Equal(N("автоматично", "automatic"), cut.FindAll(".bh-value")[1].TextContent.Trim());
+        Assert.Equal(N("автоматично", "automatic"), cut.FindAll(".shs-value")[1].TextContent.Trim());
     }
 
     [Fact]
@@ -305,7 +305,7 @@ public sealed class FindHallPageTests : FlowOSTestContext
 
         await cut.InvokeAsync(() => cut.Find(".fh-item-btn").Click());
 
-        Assert.Equal(N("безкоштовно", "free"), cut.FindAll(".bh-value")[0].TextContent.Trim());
+        Assert.Equal(N("безкоштовно", "free"), cut.FindAll(".shs-value")[0].TextContent.Trim());
         Assert.Empty(_rent.Quoted);
     }
 
@@ -416,13 +416,13 @@ public sealed class FindHallPageTests : FlowOSTestContext
 
         _client.Result = [Hall("Зал", "Студія", 1, 30000, free: false)];
         await cut.InvokeAsync(() => cut.FindAll("[aria-labelledby='bh-hours-label'] .bh-seg-opt")[1].Click());
-        cut.WaitForAssertion(() => Assert.Contains("222", cut.FindAll(".bh-value")[0].TextContent));
+        cut.WaitForAssertion(() => Assert.Contains("222", cut.FindAll(".shs-value")[0].TextContent));
 
         late.SetResult();
         await Task.Delay(150);
 
-        Assert.Contains("222", cut.FindAll(".bh-value")[0].TextContent);
-        Assert.DoesNotContain("111", cut.FindAll(".bh-value")[0].TextContent);
+        Assert.Contains("222", cut.FindAll(".shs-value")[0].TextContent);
+        Assert.DoesNotContain("111", cut.FindAll(".shs-value")[0].TextContent);
     }
 
     // The page names an amenity by the viewer's culture; the test host's culture is not what the assertion is about.
