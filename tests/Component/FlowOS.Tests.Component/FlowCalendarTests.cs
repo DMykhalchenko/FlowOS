@@ -581,13 +581,13 @@ public sealed class FlowCalendarTests : FlowOSTestContext
     private async Task<IRenderedComponent<FlowCalendar<TestCalItem>>> RenderPhoneMonth(bool creator, params TestCalItem[] items)
     {
         PhoneBoardsOn();
-        var cut = Render<FlowCalendar<TestCalItem>>(p =>
+        var cut = ShowEveryStatus(Render<FlowCalendar<TestCalItem>>(p =>
         {
             p.Add(c => c.Mode, CalendarMode.Month)
              .Add(c => c.LoadItems, (_, _) => Task.FromResult<IReadOnlyList<TestCalItem>>(items));
             if (creator)
                 p.Add(c => c.Role, CalendarRole.Creator).Add(c => c.CreateHref, "/admin/schedule/new");
-        });
+        }));
         await cut.WaitForStateAsync(() => cut.FindAll(".fcal-bydays").Count > 0);
         await cut.InvokeAsync(() => cut.Instance.PhoneWidth(true));
         return cut;
@@ -1174,7 +1174,10 @@ public sealed class FlowCalendarTests : FlowOSTestContext
     private static TestCalItem OnTodayAt(string title, int hour, CalendarEventRole? role = null)
     {
         var d = StudioToday;
-        var start = new DateTimeOffset(d.Year, d.Month, d.Day, hour, 0, 0, TimeSpan.Zero).AddDays(2);
+        // Two days off today, on the side that stays inside the month on screen: «+2» at the end of a month
+        // lands in the next one, which the month grid does not draw.
+        var offset = d.Day + 2 <= DateTime.DaysInMonth(d.Year, d.Month) ? 2 : -2;
+        var start = new DateTimeOffset(d.Year, d.Month, d.Day, hour, 0, 0, TimeSpan.Zero).AddDays(offset);
         return MakeItem(title, DateOnly.FromDateTime(start.UtcDateTime)) with { StartUtc = start, EndUtc = start.AddHours(1), RoleValue = role };
     }
 
@@ -1204,10 +1207,10 @@ public sealed class FlowCalendarTests : FlowOSTestContext
     {
         var opened = new List<string>();
         var item = OnTodayAt("Opened", 8);
-        var cut = Render<FlowCalendar<TestCalItem>>(p => p
+        var cut = ShowEveryStatus(Render<FlowCalendar<TestCalItem>>(p => p
             .Add(c => c.Mode, CalendarMode.Month)
             .Add(c => c.OnItemSelected, EventCallback.Factory.Create<TestCalItem>(this, i => opened.Add(i.Title)))
-            .Add(c => c.LoadItems, (_, _) => Task.FromResult<IReadOnlyList<TestCalItem>>([item])));
+            .Add(c => c.LoadItems, (_, _) => Task.FromResult<IReadOnlyList<TestCalItem>>([item]))));
         await cut.WaitForStateAsync(() => cut.FindAll(".fcal-ev").Count > 0);
 
         await cut.InvokeAsync(() => cut.Find(".fcal-ev").Click());
