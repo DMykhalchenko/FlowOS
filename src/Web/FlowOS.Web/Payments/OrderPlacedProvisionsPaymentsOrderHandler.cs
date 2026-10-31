@@ -73,16 +73,25 @@ public sealed class OrderPlacedProvisionsPaymentsOrderHandler : IOutboxEventHand
 
         // Idempotent under at-least-once delivery: EnsureAsync keys on the subject reference and returns
         // the existing order untouched, so a replay writes nothing rather than a second debt.
-        await _provisioner.EnsureAsync(
-            tenantId,
-            payee,
-            payer,
-            ShopOrderPaymentOrderId.For(payload.OrderId.Value),
-            payload.TotalKopecks,
-            description,
-            cancellationToken).ConfigureAwait(false);
+        // #9172 — EnsureAsync takes the subject lock and the save commits it; a drain batch shares this scope, so release it on failure.
+        try
+        {
+            await _provisioner.EnsureAsync(
+                tenantId,
+                payee,
+                payer,
+                ShopOrderPaymentOrderId.For(payload.OrderId.Value),
+                payload.TotalKopecks,
+                description,
+                cancellationToken).ConfigureAwait(false);
 
-        await _paymentsOrders.SaveChangesAsync(cancellationToken).ConfigureAwait(false);
+            await _paymentsOrders.SaveChangesAsync(cancellationToken).ConfigureAwait(false);
+        }
+        catch
+        {
+            await _paymentsOrders.AbandonUnitOfWorkAsync().ConfigureAwait(false);
+            throw;
+        }
 
         _logger.LogInformation(
             "Order provisioned for placed shop order {OrderId}: {AmountKopecks} kopecks owed.",

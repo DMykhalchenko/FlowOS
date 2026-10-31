@@ -47,6 +47,19 @@ public sealed class OrderPlacedProvisionsPaymentsOrderHandlerTests
         await payments.Received(1).SaveChangesAsync(Arg.Any<CancellationToken>());
     }
 
+    // #9172 — a drain batch shares this scope: a failed save abandons the unit (lock released, unsaved order dropped) before it fails.
+    [Fact]
+    public async Task AFailedSave_AbandonsTheUnitOfWork_AndStillFails()
+    {
+        var payments = PaymentsOrderRepository();
+        payments.SaveChangesAsync(Arg.Any<CancellationToken>()).Returns(Task.FromException(new InvalidOperationException("save failed")));
+
+        await Assert.ThrowsAsync<InvalidOperationException>(() =>
+            Handler(payments, APlacedOrder(("Килимок для йоги", 1, 45000))).HandleAsync(Message(45000), CancellationToken.None));
+
+        await payments.Received(1).AbandonUnitOfWorkAsync();
+    }
+
     [Fact]
     public async Task SingleLineItem_NamesTheProductInTheDescription()
     {

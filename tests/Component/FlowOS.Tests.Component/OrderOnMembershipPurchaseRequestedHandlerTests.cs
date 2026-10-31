@@ -43,6 +43,19 @@ public sealed class OrderOnMembershipPurchaseRequestedHandlerTests
         await orders.Received(1).SaveChangesAsync(Arg.Any<CancellationToken>());
     }
 
+    // #9172 — a drain batch shares this scope: a failed save abandons the unit (lock released, unsaved order dropped) before it fails.
+    [Fact]
+    public async Task AFailedSave_AbandonsTheUnitOfWork_AndStillFails()
+    {
+        var orders = OrderRepository();
+        orders.SaveChangesAsync(Arg.Any<CancellationToken>()).Returns(Task.FromException(new InvalidOperationException("save failed")));
+
+        await Assert.ThrowsAsync<InvalidOperationException>(() =>
+            Handler(orders).HandleAsync(Message(Purchase("Абонемент", 50000)), CancellationToken.None));
+
+        await orders.Received(1).AbandonUnitOfWorkAsync();
+    }
+
     // There is deliberately NO free-plan test here, and the absence is the finding. The first draft of this
     // suite asserted the #3656 zero-debt tombstone the booking side needs — and it failed, because
     // MembershipPlan.EnsureSellable refuses priceKopecks <= 0 (membership.plan_price_invalid) and names

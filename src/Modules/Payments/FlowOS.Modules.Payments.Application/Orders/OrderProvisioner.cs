@@ -31,6 +31,13 @@ public sealed class OrderProvisioner
         long amountDueKopecks, string description, CancellationToken cancellationToken, string? clientDisplayName = null,
         DateTimeOffset? payByUtc = null)
     {
+        // #9172 — find-then-insert raced: a guest paying straight after booking (the invoice) and the outbox's
+        // OrderOnBookingConfirmedHandler each found no order and each inserted one, 3–200 ms apart, four times on
+        // prod; the payment settled one and the other read as owed. The lock serialises the two: the second waits
+        // for the first to commit, then finds its order. It is held until the caller's save, whichever repository
+        // makes it (PaymentsDbContext owns it), so the order and its settlement still land in one transaction.
+        await _orders.LockSubjectAsync(tenantId, subjectRef, cancellationToken).ConfigureAwait(false);
+
         // An existing order is returned AS IT STANDS — the amount due is fixed when the order is created
         // and a later settlement attempt does not restate it. Changing what is owed is a decision, not a
         // side effect of opening a second attempt against it.

@@ -77,20 +77,29 @@ public sealed class OrderOnMembershipPurchaseRequestedHandler : IOutboxEventHand
         //
         // Idempotent under at-least-once delivery: EnsureAsync keys on the subject reference and returns
         // the existing order untouched, so a replay writes nothing rather than a second debt.
-        await _provisioner.EnsureAsync(
-            tenantId,
-            // #4544 — a membership is sold BY THE STUDIO: it is a plan on the studio's own catalogue,
-            // redeemable across its classes whoever teaches them, so the venue is the payee and this is
-            // not the hoteling case (DEC-094 rule 1 is about the owner of an EVENT).
-            ConnectionOwner.Studio(tenantId),
-            payer,
-            MembershipPurchaseOrderId.For(payload.PurchaseId.Value),
-            payload.PriceKopecks,
-            payload.PlanName,
-            cancellationToken,
-            clientDisplayName).ConfigureAwait(false);
+        // #9172 — EnsureAsync takes the subject lock and the save commits it; a drain batch shares this scope, so release it on failure.
+        try
+        {
+            await _provisioner.EnsureAsync(
+                tenantId,
+                // #4544 — a membership is sold BY THE STUDIO: it is a plan on the studio's own catalogue,
+                // redeemable across its classes whoever teaches them, so the venue is the payee and this is
+                // not the hoteling case (DEC-094 rule 1 is about the owner of an EVENT).
+                ConnectionOwner.Studio(tenantId),
+                payer,
+                MembershipPurchaseOrderId.For(payload.PurchaseId.Value),
+                payload.PriceKopecks,
+                payload.PlanName,
+                cancellationToken,
+                clientDisplayName).ConfigureAwait(false);
 
-        await _orders.SaveChangesAsync(cancellationToken).ConfigureAwait(false);
+            await _orders.SaveChangesAsync(cancellationToken).ConfigureAwait(false);
+        }
+        catch
+        {
+            await _orders.AbandonUnitOfWorkAsync().ConfigureAwait(false);
+            throw;
+        }
 
         _logger.LogInformation(
             "Order provisioned for membership purchase {PurchaseId} of plan {PlanId}: {AmountKopecks} kopecks owed.",

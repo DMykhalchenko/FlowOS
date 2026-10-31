@@ -10,7 +10,113 @@ namespace FlowOS.Modules.Payments.Infrastructure.Persistence;
 
 public sealed class PaymentsDbContext : DbContext
 {
+    // #9172 — a transaction this context opened only to hold an advisory lock. It belongs to the CONTEXT, not to the repository that took
+    // the lock, because the save that ends the unit of work may come through any repository on it: OrderProvisioner locks through
+    // IOrderRepository, five of its seven callers then save through IPaymentRepository. Owned by OrderRepository, the transaction was
+    // committed by nobody on those paths and rolled back at scope end, taking the order and the payment with it.
+    private Microsoft.EntityFrameworkCore.Storage.IDbContextTransaction? _lockTransaction;
+
     public PaymentsDbContext(DbContextOptions<PaymentsDbContext> options) : base(options) { }
+
+    // Held until this context's next save commits or fails, or until AbandonUnitOfWorkAsync; uses the caller's transaction when one is open.
+    internal async Task AcquireAdvisoryLockAsync(string key, CancellationToken cancellationToken)
+    {
+        if (!Database.IsNpgsql())
+            return;
+
+        if (Database.CurrentTransaction is null)
+            _lockTransaction = await Database.BeginTransactionAsync(cancellationToken).ConfigureAwait(false);
+
+        await Database
+            .ExecuteSqlInterpolatedAsync($"SELECT pg_advisory_xact_lock(hashtextextended({key}, 0))", cancellationToken)
+            .ConfigureAwait(false);
+    }
+
+    // A unit of work abandoned between the lock and the save (a refusal, a provider error) must not leave the lock held for the rest of a
+    // long-lived scope — an outbox drain batch shares one scope across every message. Its tracked entities go too: an order Added and never
+    // saved would otherwise be written by the next handler's save in the batch, outside any lock — the duplicate this lock exists to stop.
+    internal async Task AbandonUnitOfWorkAsync()
+    {
+        await RollbackLockAsync().ConfigureAwait(false);
+        ChangeTracker.Clear();
+    }
+
+    private async Task RollbackLockAsync()
+    {
+        if (_lockTransaction is not { } transaction)
+            return;
+
+        _lockTransaction = null;
+        await transaction.RollbackAsync(CancellationToken.None).ConfigureAwait(false);
+        await transaction.DisposeAsync().ConfigureAwait(false);
+    }
+
+    // With a lock held, the changes are accepted only once the commit has landed: accepted first, a commit that then failed would leave the
+    // tracker saying «saved» about rows the database rolled back. The commit itself is not cancellable — the rows are already written.
+    public override async Task<int> SaveChangesAsync(bool acceptAllChangesOnSuccess, CancellationToken cancellationToken = default)
+    {
+        if (_lockTransaction is not { } transaction)
+            return await base.SaveChangesAsync(acceptAllChangesOnSuccess, cancellationToken).ConfigureAwait(false);
+
+        int written;
+        try
+        {
+            written = await base.SaveChangesAsync(acceptAllChangesOnSuccess: false, cancellationToken).ConfigureAwait(false);
+        }
+        catch
+        {
+            await RollbackLockAsync().ConfigureAwait(false);
+            throw;
+        }
+
+        _lockTransaction = null;
+        try
+        {
+            await transaction.CommitAsync(CancellationToken.None).ConfigureAwait(false);
+        }
+        finally
+        {
+            await transaction.DisposeAsync().ConfigureAwait(false);
+        }
+
+        if (acceptAllChangesOnSuccess)
+            ChangeTracker.AcceptAllChanges();
+        return written;
+    }
+
+    // The synchronous save keeps the same contract, so no caller can write inside a lock transaction that nothing then commits.
+    public override int SaveChanges(bool acceptAllChangesOnSuccess)
+    {
+        if (_lockTransaction is not { } transaction)
+            return base.SaveChanges(acceptAllChangesOnSuccess);
+
+        int written;
+        try
+        {
+            written = base.SaveChanges(acceptAllChangesOnSuccess: false);
+        }
+        catch
+        {
+            _lockTransaction = null;
+            transaction.Rollback();
+            transaction.Dispose();
+            throw;
+        }
+
+        _lockTransaction = null;
+        try
+        {
+            transaction.Commit();
+        }
+        finally
+        {
+            transaction.Dispose();
+        }
+
+        if (acceptAllChangesOnSuccess)
+            ChangeTracker.AcceptAllChanges();
+        return written;
+    }
 
     public DbSet<Order> Orders => Set<Order>();
     public DbSet<Payment> Payments => Set<Payment>();

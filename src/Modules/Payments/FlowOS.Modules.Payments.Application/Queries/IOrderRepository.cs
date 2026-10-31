@@ -27,6 +27,11 @@ public interface IOrderRepository
     // work if there is none, holds until SaveChangesAsync commits, and is a no-op for a provider without it.
     Task LockOrderAsync(TenantId tenantId, OrderId orderId, CancellationToken cancellationToken) => Task.CompletedTask;
 
+    // #9172 - the locks above are committed by the NEXT save on the scope, whichever repository makes it. A caller whose scope outlives one
+    // unit of work (an outbox handler: one drain batch shares a scope) and that can throw between the lock and the save calls this on the way
+    // out: the lock is released and what the unit tracked is dropped, so neither the lock nor an unsaved order reaches the batch's next save.
+    Task AbandonUnitOfWorkAsync() => Task.CompletedTask;
+
     // #3478 — the orders opened inside a window, for the money view that must show what is OWED and not
     // only what was received. Returned whole (settled ones included) because outstanding-ness is DERIVED
     // from the order's settlements (ADR-0017: paid-state is never stored), so it cannot be a WHERE clause
