@@ -398,6 +398,7 @@ builder.Services.AddScoped<FlowOS.Web.Platform.IPublicStudioDirectoryClient, Flo
 builder.Services.AddScoped<FlowOS.Web.Platform.INearbyStudioDirectoryClient, FlowOS.Web.Platform.NearbyStudioDirectoryClient>();
 builder.Services.AddScoped<IStudentBookingClient, StudentBookingClient>();
 builder.Services.AddScoped<IStudentWaitlistClient, StudentWaitlistClient>();
+builder.Services.AddScoped<WaitlistSeatOfferer>();
 builder.Services.AddScoped<IBookingAdminClient, BookingAdminClient>();
 // #5622 — the event card's "did you pay for this" mark; a lighter read than EventDetailClient's
 // GetBookingPaymentStateAsync (no slot reload per row).
