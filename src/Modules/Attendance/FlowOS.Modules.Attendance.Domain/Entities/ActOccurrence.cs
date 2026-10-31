@@ -559,20 +559,35 @@ public sealed class ActOccurrence : INullableTenantOwned, IHasDomainEvents
     // edges at the close — a Present part that is not the dormant host-marked walk-in the seal withheld them from.
     private void EnsureCorrectable(ParticipantPart part)
     {
+        if (CorrectionLockOf(part) is { } refusal)
+            throw new InvalidOperationException(refusal);
+    }
+
+    /// <summary>
+    /// Why this part of a sealed record cannot be corrected — the error key <see cref="EnsureCorrectable"/> would throw — or null when it can.
+    /// The same question, asked without throwing, so a surface offers a key only where the aggregate will answer it.
+    /// </summary>
+    public string? CorrectionLockOf(ParticipantPart part)
+    {
         var subject = part.Subject;
         if (part.SelfAttestedAt.HasValue
             || (subject is { } s
                 && (_issuedSignals.Any(x => x.Signaller == s || x.Subject == s)
                     || _composedLedgerEdges.Any(e => e.From == s || e.To == s)))
             || (part.Fulfilment == PartFulfilment.Present && !IsUncorroboratedHostMarkedWalkIn(part)))
-            throw new InvalidOperationException("act.correction_trust_moved");
+            return "act.correction_trust_moved";
 
         if (part.Fulfilment == PartFulfilment.Present && part.MembershipId.HasValue)
-            throw new InvalidOperationException("act.correction_visit_drawn");
+            return "act.correction_visit_drawn";
 
         if (part.OwnPaymentRequestedAt.HasValue || part.OwnPaymentSettledAt.HasValue)
-            throw new InvalidOperationException("act.walk_in_with_own_payment_not_removable");
+            return "act.walk_in_with_own_payment_not_removable";
+
+        return null;
     }
+
+    /// <summary>The last moment a sealed record can be corrected: one reflection window after the class ended.</summary>
+    public DateTimeOffset CorrectionWindowEndsAt => ExpectedEndAt + ReflectionWindow;
 
     /// <summary>
     /// DEC-148 rule 2 — the conductor asks this walk-in to pay for the class. Laid BEFORE any checkout is minted,

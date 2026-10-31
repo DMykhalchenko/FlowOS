@@ -31,3 +31,20 @@
 .wcl-owed-text { font-size: 14px; font-weight: 600; color: var(--sumi-2); }
 .wcl-accept { min-height: 44px; padding: 0 16px; border: 1.5px solid var(--sumi); border-radius: 100px; background: transparent; font: inherit; font-size: 14px; font-weight: 600; color: var(--sumi); cursor: pointer; }
 .wcl-accept:disabled { border-color: var(--line-1); color: var(--sumi-3); cursor: default; }
+
+/* DEC-390 (boards AttendSealed, DeskAttendSealed): the list of a class that is over. A row the record allows is fixed; a locked one keeps a dashed switch and says why. */
+.wcl-tag { flex: none; padding: 2px 8px; border-radius: 100px; background: var(--take-lo); color: var(--take-ink); font-size: 11px; font-weight: 700; }
+.wcl-sw--lock::before { background: transparent; border: 1px dashed var(--sumi-4); }
+.wcl-reason { margin: 0; padding: 0 0 10px 46px; font-size: 13px; line-height: 1.35; color: var(--sumi-2); }
+.wcl-act { flex: none; min-height: 44px; padding: 0 4px; border: none; background: transparent; font: inherit; font-size: 14px; font-weight: 700; color: var(--sumi); text-decoration: underline; cursor: pointer; }
+.wcl-act:disabled { color: var(--sumi-3); cursor: default; }
+.wcl-act:focus-visible { outline: var(--focus-ring); outline-offset: var(--focus-ring-offset); }
+.wcl-act--flip, .wcl-chip { display: none; }
+.wcl-chip { flex: none; padding: 3px 10px; border: 1px dashed var(--sumi-4); border-radius: 12px; font-size: 12.5px; color: var(--sumi-2); }
+@media (min-width: 1024px) {
+    .wcl-sw--fix { display: none; }
+    .wcl-act--flip { display: inline-block; }
+    .wcl-chip { display: inline-block; }
+    .wcl-sw--lock { display: none; }
+    .wcl-reason { display: none; }
+}

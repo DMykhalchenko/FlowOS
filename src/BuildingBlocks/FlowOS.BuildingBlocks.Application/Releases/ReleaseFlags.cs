@@ -205,6 +205,15 @@ public static class ReleaseFlags
         removalDeadline: new DateOnly(2027, 1, 31),
         purpose: "The sheet «Хто прийшов» in place of the roster's Present/Absent buttons (#7351, DEC-211). Dark until it is verified on staging; then the old rows go with the flag.");
 
+    /// <summary>Correcting the roster of a class that is over (DEC-390, #9161): inside 48 hours of its end the host, the conductor or the studio owner removes a person added by mistake,
+    /// adds one who was missed, and flips a wrong mark, on the boards AttendSealed. The domain, the handlers and the letters are merged and have no door without this flag.
+    /// Dark until it is verified on staging with the real action.</summary>
+    public static readonly ReleaseFlag AttendanceSealedRosterCorrection = new(
+        name: "Release.Attendance.SealedRosterCorrection",
+        owner: "DMykhalchenko",
+        removalDeadline: new DateOnly(2027, 1, 31),
+        purpose: "The door to correcting the list of a class that is over (#9161, DEC-390). Dark until it is verified on staging with the real action; then the flag goes.");
+
     /// <summary>«Скоро» (DEC-273, #8762): the strip at the top of «Актуальне» for the student's next booked class when it starts within the threshold — minutes left, the name,
     /// the time and the hall, «Маршрут» and ✕. Dark until it is verified on staging; then the flag goes.</summary>
     public static readonly ReleaseFlag FeedSoonBanner = new(
@@ -224,5 +233,5 @@ public static class ReleaseFlags
         purpose: "Sign-in through the platform Telegram bot and its webhook monitor (#9152). Dark in production and at staging — the bot is not needed (production token also refused, 401); "
             + "the owner turns it on when the bot is wanted again.");
 
-    public static readonly IReadOnlyList<ReleaseFlag> All = [ReleaseNotifications, BookingEmbedWidget, SchedulingEventWizard, SchedulingEventWizardSelf, SchedulingClassPlaceItem, AttendanceStudioLessOccurrence, AttendanceWhoCameSheet, SpacesPremisesWizard, LeasingFindHall, FeedClassRow, NotificationsClassTermsChanged, CalendarPhoneBoards, CalendarFollowerDetail, ShellDesktopRail, ShellMenuBoard, CalendarMyRequests, ConversionOwnerRequest, BookingRouteByOwner, FeedSoonBanner, AccountTelegramSignIn];
+    public static readonly IReadOnlyList<ReleaseFlag> All = [ReleaseNotifications, BookingEmbedWidget, SchedulingEventWizard, SchedulingEventWizardSelf, SchedulingClassPlaceItem, AttendanceStudioLessOccurrence, AttendanceWhoCameSheet, AttendanceSealedRosterCorrection, SpacesPremisesWizard, LeasingFindHall, FeedClassRow, NotificationsClassTermsChanged, CalendarPhoneBoards, CalendarFollowerDetail, ShellDesktopRail, ShellMenuBoard, CalendarMyRequests, ConversionOwnerRequest, BookingRouteByOwner, FeedSoonBanner, AccountTelegramSignIn];
 }

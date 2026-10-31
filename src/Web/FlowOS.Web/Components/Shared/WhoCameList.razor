@@ -16,20 +16,47 @@
         {
             var present = row.Fulfilment == PartFulfilment.Present;
             var name = NameOf(row);
-            <li class="wcl-row" data-part="@row.PartId">
+            // DEC-390 (boards AttendSealed): on a class that is over, a row is either corrected, or says why it cannot be.
+            var lockKey = Correcting ? row.CorrectionLock : null;
+            var editable = Correcting && row.CorrectionLock is null && row.ActorId is not null;
+            var removable = editable && row.IsRemovableWalkIn;
+            <li class="wcl-row @(lockKey is not null ? "wcl-row--lock" : "")" data-part="@row.PartId">
                 <div class="wcl-line">
                     <span class="wcl-avatar" aria-hidden="true">@if (!string.IsNullOrEmpty(row.AvatarRef)) {<img class="wcl-photo" src="@($"/media/{row.AvatarRef}")" alt="" loading="lazy" />} else {@Initial(name)}</span>
                     <span class="wcl-name">@name</span>
+                    @if (Correcting && row.CommitKind == CommitKind.WalkIn && row.BookingId is null)
+                    {
+                        <span class="wcl-tag">@Localizer["Detail.RosterWalkIn"]</span>
+                    }
                     @if (IsSettled(row))
                     {
                         <span class="wcl-paid" title="@Localizer["Detail.WhoCame.Paid"]" aria-label="@Localizer["Detail.WhoCame.Paid"]">₴</span>
                     }
-                    <button type="button" class="wcl-sw @(present ? "on" : "")" role="switch" aria-checked="@(present ? "true" : "false")"
-                            aria-label="@string.Format(Localizer["Detail.WhoCame.SwitchAria"].Value, name)"
-                            disabled="@(Busy || Locked || row.ActorId is null || row.Fulfilment == PartFulfilment.NotFulfilled)" @onclick="@(() => OnToggle.InvokeAsync(row))">
-                        <span class="knob" aria-hidden="true"></span>
-                    </button>
+                    @if (removable)
+                    {
+                        <button type="button" class="wcl-act wcl-act--remove" disabled="@Busy" @onclick="@(() => OnRemove.InvokeAsync(row))">@Localizer["Detail.RosterRemoveWalkIn"]</button>
+                    }
+                    else
+                    {
+                        <button type="button" class="wcl-sw @(present ? "on" : "") @(lockKey is not null ? "wcl-sw--lock" : "") @(editable ? "wcl-sw--fix" : "")" role="switch" aria-checked="@(present ? "true" : "false")"
+                                aria-label="@string.Format(Localizer["Detail.WhoCame.SwitchAria"].Value, name)"
+                                disabled="@(Busy || (Locked && !editable) || row.ActorId is null || (row.Fulfilment == PartFulfilment.NotFulfilled && !editable))" @onclick="@(() => OnToggle.InvokeAsync(row))">
+                            <span class="knob" aria-hidden="true"></span>
+                        </button>
+                        @if (editable)
+                        {
+                            <button type="button" class="wcl-act wcl-act--flip" disabled="@Busy" @onclick="@(() => OnToggle.InvokeAsync(row))">@(present ? Localizer["Detail.Correct.MarkAbsent"] : Localizer["Detail.Correct.MarkPresent"])</button>
+                        }
+                    }
+                    @if (lockKey is not null)
+                    {
+                        <span class="wcl-chip">@Localizer[$"Detail.Correct.Chip.{LockName(lockKey)}"]</span>
+                    }
                 </div>
+                @if (lockKey is not null)
+                {
+                    <p class="wcl-reason" role="note">@Localizer[$"Detail.Correct.Lock.{LockName(lockKey)}"]</p>
+                }
                 @if (present && OwedOf(row) is { } owed)
                 {
                     <div class="wcl-owed">
@@ -54,6 +81,11 @@
 
     [Parameter] public bool Locked { get; set; }
 
+    /// <summary>DEC-390 — the class is over and its list can still be fixed: rows the record allows are editable, the others say why not.</summary>
+    [Parameter] public bool Correcting { get; set; }
+
+    [Parameter] public EventCallback<RosterRowDto> OnRemove { get; set; }
+
     [Parameter] public EventCallback<RosterRowDto> OnToggle { get; set; }
 
     [Parameter] public EventCallback<RosterRowDto> OnAccept { get; set; }
@@ -66,6 +98,14 @@
 
     private bool IsSettled(RosterRowDto row)
         => Payments.IsPriced && Payments.Owed.TryGetValue(row.PartId, out var owed) && owed == 0;
+
+    // act.correction_trust_moved → TrustMoved; the three keys the aggregate refuses a correction with (DEC-390 items 3 and 4).
+    private static string LockName(string key) => key switch
+    {
+        "act.correction_visit_drawn" => "VisitDrawn",
+        "act.walk_in_with_own_payment_not_removable" => "Payment",
+        _ => "TrustMoved",
+    };
 
     private static string Initial(string name) => string.IsNullOrWhiteSpace(name) ? "·" : name.Trim()[..1].ToUpperInvariant();
 }

@@ -227,6 +227,28 @@ public sealed class ActOccurrenceSealedRosterCorrectionTests
         Assert.Contains(occ.DomainEvents.OfType<TrustEdgeEligibilityRaised>(), e => e.From == booker);
     }
 
+    // The same question the refusals ask, without throwing — what a surface reads to offer a key only where the aggregate will answer it.
+    [Fact]
+    public void CorrectionLockOf_NamesTheReasonEachRefusalWouldThrow_AndIsNullWhereACorrectionIsAllowed()
+    {
+        var (occ, _, teacher) = AClassWithTeacher(TenantId.New());
+        var walkIn = ASubject();
+        var drawn = ASubject();
+        var booker = ASubject();
+        occ.RecordStudentPresent(walkIn, teacher, CommitKind.WalkIn);
+        occ.ExpectPart(ActRole.Student, booker);
+        occ.HostResolvePresence(booker, PartFulfilment.Present, teacher, ClassEnd);
+        occ.Seal(teacher, Assembled);
+        occ.AddWalkInAfterSeal(drawn, teacher, false, Assembled, InsideWindow, membershipId: Guid.NewGuid());
+
+        string? LockOf(TrustSubjectRef who) => occ.CorrectionLockOf(occ.Parts.Single(p => p.Subject == who));
+
+        Assert.Null(LockOf(walkIn));
+        Assert.Equal("act.correction_trust_moved", LockOf(booker));
+        Assert.Equal("act.correction_visit_drawn", LockOf(drawn));
+        Assert.Equal(occ.ExpectedEndAt + ActOccurrence.ReflectionWindow, occ.CorrectionWindowEndsAt);
+    }
+
     [Fact]
     public void HostResolvePresenceAfterSeal_OnAPresentBooker_IsRefused_BecauseTheSealRaisedTheirEdges()
     {

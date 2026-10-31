@@ -400,7 +400,8 @@ public sealed class AttendanceAdminClient : IAttendanceAdminClient
                 part?.PartId ?? default,
                 part?.OwnPaymentRequested ?? false,
                 part?.OwnPaymentSettled ?? false,
-                BookingId: student.BookingId));
+                BookingId: student.BookingId,
+                CorrectionLock: part?.CorrectionLock));
         }
 
         // #3932 — the walk-ins. Every student part the loop above did NOT cover, which is exactly the set of
@@ -449,7 +450,7 @@ public sealed class AttendanceAdminClient : IAttendanceAdminClient
                 mergedBookingIds.Add(bookingId.Value);
 
             rows.Add(new RosterRowDto(ActRole.Student, actorId, displayName, part.Fulfilment, part.CommitKind, part.SelfAttested,
-                part.PartId, part.OwnPaymentRequested, part.OwnPaymentSettled, bookingId));
+                part.PartId, part.OwnPaymentRequested, part.OwnPaymentSettled, bookingId, CorrectionLock: part.CorrectionLock));
         }
 
         var state = occurrence.Status == OccurrenceStatus.Sealed ? RosterStateKind.Sealed : RosterStateKind.Open;
@@ -461,7 +462,7 @@ public sealed class AttendanceAdminClient : IAttendanceAdminClient
             .ConfigureAwait(false);
         var withFaces = rows.Select(r => r.ActorId is { } id && faces.TryGetValue(id, out var face) ? r with { AvatarRef = face } : r).ToList();
 
-        return new RosterDto(state, occurrence.OccurrenceId, withFaces, stillUnlinked, unlinkedTeacherName, practitionerInHall);
+        return new RosterDto(state, occurrence.OccurrenceId, withFaces, stillUnlinked, unlinkedTeacherName, practitionerInHall, occurrence.CorrectionWindowEndsAt);
     }
 
     public async Task<IReadOnlyDictionary<Guid, OccurrenceStatus>> GetOccurrenceStatusesForSlotsAsync(
@@ -1001,7 +1002,9 @@ public sealed record RosterDto(
     IReadOnlyList<RosterRowDto> Rows,
     IReadOnlyList<UnlinkedParticipantDto> UnlinkedStudents,
     string? UnlinkedTeacherName = null,
-    bool PractitionerClassInHall = false);
+    bool PractitionerClassInHall = false,
+    // DEC-390 — a sealed class's last moment for fixing the list; null while the class is not sealed.
+    DateTimeOffset? CorrectionWindowEndsAt = null);
 
 public enum RosterStateKind { NotOpen, Open, Sealed }
 
@@ -1023,7 +1026,9 @@ public sealed record RosterRowDto(
     bool OwnPaymentRequested = false,
     bool OwnPaymentSettled = false,
     Guid? BookingId = null,
-    string? AvatarRef = null)
+    string? AvatarRef = null,
+    // DEC-390 — the act.* key saying why a sealed class's row cannot be corrected; null when it can (or the class is not sealed).
+    string? CorrectionLock = null)
 {
     // DEC-148 rule 2 — once the conductor asked a walk-in to pay, money may land on its order at any moment, so
     // the part is not removable (act.walk_in_with_own_payment_not_removable); the surface must not offer a key

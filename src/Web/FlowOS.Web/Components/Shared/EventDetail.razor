@@ -1103,9 +1103,14 @@
                     }
                     @if (WhoCameSheet)
                     {
+                        @* DEC-390, board AttendSealed: the line under the title says until when the list can be fixed. *@
+                        @if (SealedCorrection)
+                        {
+                            <p class="ev-notice" role="status">@CorrectionNote()</p>
+                        }
                         <WhoCameList Rows="@WhoCameRows" Payments="@_rosterPayments" NameOf="RosterRowName" Busy="@_conductBusy"
-                                     Locked="@(_roster.State == FlowOS.Web.Attendance.RosterStateKind.Sealed)"
-                                     OnToggle="ToggleWhoCameAsync" OnAccept="AcceptWhoCameAsync" />
+                                     Locked="@(_roster.State == FlowOS.Web.Attendance.RosterStateKind.Sealed)" Correcting="@CorrectionEditing"
+                                     OnToggle="ToggleWhoCameAsync" OnAccept="AcceptWhoCameAsync" OnRemove="RemoveWalkInAfterSealAsync" />
                     }
                     <ul class="ev-roster">
                         @foreach (var row in _roster.Rows)
@@ -1205,7 +1210,7 @@
                     @* #3932 (#3241 slice c) — adding a walk-in. BELOW the list: the host reads who was
                        expected first and adds who wasn't second. Disclosed inline in this body, never a
                        nested sheet — no step in this component is one (component-canon §6b, #2488/#2494). *@
-                    @if (_roster.State == FlowOS.Web.Attendance.RosterStateKind.Open)
+                    @if (_roster.State == FlowOS.Web.Attendance.RosterStateKind.Open || CorrectionEditing)
                     {
                         @* #8780 (AttendAddPractitioner) — a practitioner's class in a hall has no client list to search (D27-G1,
                            DEC-276): the only door is the phone and the code, and no guest without data. *@
@@ -1213,7 +1218,7 @@
                         {
                         @if (!_walkInOpen)
                         {
-                            <button type="button" class="ev-walkin-toggle" disabled="@_conductBusy" @onclick="OpenWalkInPicker">@Localizer["Detail.RosterAddWalkIn"]</button>
+                            <button type="button" class="ev-walkin-toggle" disabled="@_conductBusy" @onclick="OpenWalkInPicker">@(CorrectionEditing ? Localizer["Detail.Correct.AddPerson"] : Localizer["Detail.RosterAddWalkIn"])</button>
                         }
                         else
                         {
@@ -1253,7 +1258,10 @@
                         }
                         }
                         @* #6362 — the picker's «only people with an account» is no longer a dead end: a person
-                           without one joins through their own code and leaves with one. *@
+                           without one joins through their own code and leaves with one. A class that is over takes only a person who already has an
+                           account (DEC-390 item 5 adds a student part, not a guest). *@
+                        @if (_roster.State == FlowOS.Web.Attendance.RosterStateKind.Open)
+                        {
                         <button type="button" class="ev-phone-line" disabled="@_conductBusy" @onclick="@(() => OpenPhoneAdd(Step.Conduct))">
                             <FlowIcon Name="phone" Size="18" /> @Localizer["Detail.PhoneAdd.Line"]
                         </button>
@@ -1264,10 +1272,14 @@
                                 <FlowIcon Name="person" Size="18" /> @Localizer["Detail.VisitorAdd.Line"]
                             </button>
                         }
+                        }
                     }
                     @if (_roster.State == FlowOS.Web.Attendance.RosterStateKind.Sealed)
                     {
-                        <p class="ev-notice" role="status">@Localizer["Detail.ClassFinished"]</p>
+                        @if (!SealedCorrection)
+                        {
+                            <p class="ev-notice" role="status">@Localizer["Detail.ClassFinished"]</p>
+                        }
                     }
                 }
             </div>
@@ -2099,6 +2111,19 @@ else if (payOptions.Length == 1)
                         keys.Add(new DockKey(Localizer["Detail.FinishClass"].Value, "check", EventCallback.Factory.Create(this, SealFromConductAsync), DockKeyKind.Primary, Enabled: !_conductBusy));
                     }
                 }
+                else if (SealedCorrection)
+                {
+                    // One key opens every correction (owner, 2026-10-31): the list of a class that is over is read as it stands until «Редагувати» is pressed;
+                    // then the rows, «Прибрати» and the add door appear, and «Готово» puts it back to reading.
+                    if (!_correctionEditing)
+                        keys.Add(new DockKey(Localizer["Detail.Correct.Edit"].Value, "edit", EventCallback.Factory.Create(this, StartCorrection), DockKeyKind.Primary, Enabled: !_conductBusy));
+                    else
+                    {
+                        if (!_roster!.PractitionerClassInHall)
+                            keys.Add(new DockKey(Localizer["Detail.Correct.Add"].Value, "plus", EventCallback.Factory.Create(this, OpenWalkInPicker), Enabled: !_conductBusy));
+                        keys.Add(new DockKey(Localizer["Detail.WhoCame.Done"].Value, "check", EventCallback.Factory.Create(this, StopCorrection), DockKeyKind.Primary, Enabled: !_conductBusy));
+                    }
+                }
                 else if (_roster is not null && _roster.State != FlowOS.Web.Attendance.RosterStateKind.Sealed)
                 {
                     keys.Add(new DockKey(Localizer["Detail.FinishClass"].Value, "check", EventCallback.Factory.Create(this, SealFromConductAsync),
@@ -2315,6 +2340,10 @@ else if (payOptions.Length == 1)
                 // class simply has no conduct key (the marks are the «Хто прийшов» rows of the body).
                 if (!_occurrenceSealed)
                     keys.Add(new DockKey(Localizer["Detail.Conduct"].Value, "attendance", EventCallback.Factory.Create(this, OpenConductFromDock), Enabled: !_busy));
+                // DEC-390 (#9161): inside 48 hours of its end a sealed class has the key back, under the name of what it now does. The roster read
+                // names the exact window; this only decides whether to offer the door (the slot's own end, before the alarm's hold).
+                else if (CorrectionDoorOpen)
+                    keys.Add(new DockKey(Localizer["Detail.Correct.Open"].Value, "attendance", EventCallback.Factory.Create(this, OpenConductFromDock), Enabled: !_busy));
             }
 
             // #3298 — «Хто записався» no longer has a dock key: the list auto-loads inline in the body for
@@ -3725,6 +3754,7 @@ else if (payOptions.Length == 1)
         if (_busy || _model is null || _actor is null || !_canConduct) return;
 
         _step = Step.Conduct;
+        _correctionEditing = false;
         _notice = null;
         _conductLoading = true;
         RefreshDock();
@@ -3829,8 +3859,87 @@ else if (payOptions.Length == 1)
 
     private bool AnyStudentPending => WhoCameRows.Any(r => r.Fulfilment == FlowOS.Modules.Attendance.Domain.ValueObjects.PartFulfilment.Pending);
 
+    private bool _correctionEditing;
+
+    private bool CorrectionEditing => SealedCorrection && _correctionEditing;
+
+    private void StartCorrection()
+    {
+        _correctionEditing = true;
+        RefreshDock();
+    }
+
+    private void StopCorrection()
+    {
+        _correctionEditing = false;
+        CloseWalkInPicker();
+        RefreshDock();
+    }
+
+    private bool CorrectionDoorOpen => _occurrenceSealed && _canConduct && WhoCameSheet && _model is { } m
+        && ReleaseGate.IsEnabled(FlowOS.BuildingBlocks.Application.Releases.ReleaseFlags.AttendanceSealedRosterCorrection)
+        && CancelClockUtc <= m.EndUtc + FlowOS.Modules.Attendance.Domain.Entities.ActOccurrence.ReflectionWindow;
+
+    // DEC-390 — the door to fixing the list of a class that is over: the flag, a viewer who conducts it, and the window the roster read named still open.
+    // The sheet is where the boards draw it, so it rides on the sheet. The aggregate decides again on every key.
+    private bool SealedCorrection => WhoCameSheet && _canConduct
+        && ReleaseGate.IsEnabled(FlowOS.BuildingBlocks.Application.Releases.ReleaseFlags.AttendanceSealedRosterCorrection)
+        && _roster is { State: FlowOS.Web.Attendance.RosterStateKind.Sealed, CorrectionWindowEndsAt: { } windowEnd }
+        && CancelClockUtc <= windowEnd;
+
+    // «Заняття закрито. Список можна виправити до четверга, 14:20.»
+    private string CorrectionNote()
+    {
+        var until = StudioTime.ToDisplay(_roster!.CorrectionWindowEndsAt!.Value);
+        return string.Format(Localizer["Detail.Correct.Note"].Value, Localizer[$"Detail.Correct.Day.{(int)until.DayOfWeek}"].Value, until.ToString("HH:mm"));
+    }
+
+    private string CorrectionFailure(string? code) => code switch
+    {
+        "act.correction_window_closed" => Localizer["Detail.Correct.WindowClosed"],
+        "act.correction_trust_moved" => Localizer["Detail.Correct.Lock.TrustMoved"],
+        "act.correction_visit_drawn" => Localizer["Detail.Correct.Lock.VisitDrawn"],
+        "act.walk_in_with_own_payment_not_removable" => Localizer["Detail.Correct.Lock.Payment"],
+        _ => Localizer["Detail.Correct.Failed"],
+    };
+
+    private async Task RemoveWalkInAfterSealAsync(FlowOS.Web.Attendance.RosterRowDto row)
+    {
+        if (_model is null || _actor is null || _conductBusy || row.ActorId is not { } actorId || _roster?.OccurrenceId is not { } occurrenceId) return;
+        _conductBusy = true;
+        _notice = null;
+        StateHasChanged();
+        var result = await AttendanceClient.RemoveWalkInAfterSealAsync(_model.TenantId!.Value, occurrenceId, actorId, _actor.Value.Value, CancellationToken.None);
+        _conductBusy = false;
+        if (!result.IsSuccess)
+            _notice = CorrectionFailure(result.ErrorCode);
+        await LoadRosterAsync();
+        await OnBookingChanged.InvokeAsync();
+    }
+
+    private async Task CorrectPresenceAfterSealAsync(FlowOS.Web.Attendance.RosterRowDto row, bool present)
+    {
+        if (_model is null || _actor is null || _conductBusy || row.ActorId is not { } actorId || _roster?.OccurrenceId is not { } occurrenceId) return;
+        _conductBusy = true;
+        _notice = null;
+        StateHasChanged();
+        var result = await AttendanceClient.CorrectPresenceAfterSealAsync(_model.TenantId!.Value, occurrenceId, actorId, present, _actor.Value.Value, CancellationToken.None);
+        _conductBusy = false;
+        if (!result.IsSuccess)
+            _notice = CorrectionFailure(result.ErrorCode);
+        await LoadRosterAsync();
+        await OnBookingChanged.InvokeAsync();
+    }
+
     private async Task ToggleWhoCameAsync(FlowOS.Web.Attendance.RosterRowDto row)
     {
+        if (_roster?.State == FlowOS.Web.Attendance.RosterStateKind.Sealed)
+        {
+            if (CorrectionEditing)
+                await CorrectPresenceAfterSealAsync(row, present: row.Fulfilment != FlowOS.Modules.Attendance.Domain.ValueObjects.PartFulfilment.Present);
+            return;
+        }
+
         if (row.Fulfilment == FlowOS.Modules.Attendance.Domain.ValueObjects.PartFulfilment.Present)
         {
             await RetractWalkInAsync(row);
@@ -4004,11 +4113,13 @@ else if (payOptions.Length == 1)
         // contradicts the row the host just watched appear (review finding).
         _notice = null;
         StateHasChanged();
-        var result = await AttendanceClient.AddWalkInAsync(
-            _model.TenantId!.Value, occurrenceId, candidate.ActorId, _actor.Value.Value, CancellationToken.None);
+        var sealedRecord = _roster.State == FlowOS.Web.Attendance.RosterStateKind.Sealed;
+        var result = sealedRecord
+            ? await AttendanceClient.AddWalkInAfterSealAsync(_model.TenantId!.Value, occurrenceId, candidate.ActorId, _actor.Value.Value, CancellationToken.None)
+            : await AttendanceClient.AddWalkInAsync(_model.TenantId!.Value, occurrenceId, candidate.ActorId, _actor.Value.Value, CancellationToken.None);
         _conductBusy = false;
         if (!result.IsSuccess)
-            _notice = Localizer["Detail.RosterWalkInAddFailed"];
+            _notice = sealedRecord ? CorrectionFailure(result.ErrorCode) : Localizer["Detail.RosterWalkInAddFailed"];
         else
             CloseWalkInPicker();
         await LoadRosterAsync();
