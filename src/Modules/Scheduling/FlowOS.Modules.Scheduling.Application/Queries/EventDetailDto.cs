@@ -52,4 +52,6 @@ public sealed record EventDetailDto(
     // DEC-384 / #7345 — the practices of the class's parts, part 0's first; null for a class of one practice. What an occurrence opened by hand remembers (Attendance).
     IReadOnlyList<string>? PartDisciplines = null,
     // #7347 — when an alarm that is going on began; null otherwise. What an occurrence opened during it is held from.
-    DateTimeOffset? AlarmSinceUtc = null);
+    DateTimeOffset? AlarmSinceUtc = null,
+    // #7476 — what to bring; null = nothing. Shown in the booked-class sheet.
+    string? WhatToBring = null);

@@ -115,6 +115,9 @@ public sealed class ScheduleSlot : IHasDomainEvents, INullableTenantOwned
     public long? PriceKopecks { get; private set; }
     // A longer class blurb (#2247); null = no description. Distinct from Title (short label).
     public string? Description { get; private set; }
+    // #7476 / DEC-274 item 5 — what to bring, at most WhatToBringMaxLength characters; null = nothing to bring. Shown in the booked-class sheet and on the back of the pass, never on the lock screen.
+    public const int WhatToBringMaxLength = 200;
+    public string? WhatToBring { get; private set; }
     // #2095 — the class cover image, a media URL returned by FlowOS.Media.MediaUploadService (same
     // upload-then-store-URL shape as Hall.PhotoUrl); null = no image, rendered as the hero's empty state.
     public string? CoverImageUrl { get; private set; }
@@ -1359,6 +1362,16 @@ public sealed class ScheduleSlot : IHasDomainEvents, INullableTenantOwned
     // of UpdateDetails: the create/edit form uploads the file first, then carries only the resulting URL
     // here — the same upload-then-store-URL shape as Hall.PhotoUrl. Null/whitespace clears the image
     // (empty state), matching how a blank Опис clears the description.
+    // #7476 — set, replace or clear (blank = clear). Raises NO event, on purpose: an edit after bookings does not notify (DEC-274 item 5), and UpdateDetails' change check does not see it.
+    public void SetWhatToBring(string? text)
+    {
+        var normalized = string.IsNullOrWhiteSpace(text) ? null : text.Trim();
+        if (normalized is { Length: > WhatToBringMaxLength })
+            throw new InvalidOperationException("schedule.what_to_bring_too_long");
+
+        WhatToBring = normalized;
+    }
+
     public void SetCoverImage(string? coverImageUrl)
     {
         EnsureNotCancelled();

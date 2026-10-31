@@ -29,7 +29,9 @@ public sealed record CreateSlotSeriesDraftCommand(
     string? Description = null,
     ClassFormat Format = ClassFormat.InPerson,
     string? MeetingLink = null,
-    PaymentTerms? PaymentTerms = null);
+    PaymentTerms? PaymentTerms = null,
+    // #7476 — copied into every occurrence of the series.
+    string? WhatToBring = null);
 
 public sealed class CreateSlotSeriesDraftHandler
 {
@@ -88,10 +90,12 @@ public sealed class CreateSlotSeriesDraftHandler
             if (command.UntilUtc is DateTimeOffset u && start > u)
                 break;
 
-            slots.Add(ScheduleSlot.CreateDraft(
+            var draft = ScheduleSlot.CreateDraft(
                 command.TenantId, command.Title, owner, new TimeRange(start, start + duration), command.Capacity, command.Discipline,
                 command.HallId, command.InstructorId, command.PriceKopecks, command.Description, command.Format, command.MeetingLink,
-                paymentTerms: command.PaymentTerms, recurrenceGroupId: groupId));
+                paymentTerms: command.PaymentTerms, recurrenceGroupId: groupId);
+            draft.SetWhatToBring(command.WhatToBring);
+            slots.Add(draft);
         }
 
         foreach (var slot in slots)
