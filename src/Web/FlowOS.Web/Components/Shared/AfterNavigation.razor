@@ -1,0 +1,33 @@
+@* SPDX-License-Identifier: Apache-2.0 *@
+@* #9178 — shows or drops its content one dispatcher turn AFTER the parameter that decides it changed, never inside it. For content that holds
+   [SupplyParameterFromQuery] components and comes and goes with the address: SupplyParameterFromQueryValueProvider walks its subscribers in
+   OnLocationChanged, and in .NET 10 a subscriber that UNsubscribes during that walk (a component disposed by the re-render it causes) is removed
+   from the set being enumerated — «Collection was modified», the navigation fails (prod 2026-10-31, /p/{slug}?book=). Subscribing is buffered
+   by the framework; disposing is not, so the content is kept for the rest of that turn.
+
+   The caller passes the fragment from a LOCAL captured in its own render, never a live property: while the content is being dropped, the
+   fragment of the last shown render is drawn once more and must still describe what was shown. *@
+@_content
+
+@code {
+    [Parameter] public bool When { get; set; }
+
+    [Parameter] public RenderFragment? ChildContent { get; set; }
+
+    private bool _shown;
+    private RenderFragment? _content;
+
+    protected override async Task OnParametersSetAsync()
+    {
+        if (When == _shown)
+        {
+            if (_shown)
+                _content = ChildContent;
+            return;
+        }
+
+        await Task.Yield();
+        _shown = When;
+        _content = When ? ChildContent : null;
+    }
+}
