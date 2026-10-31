@@ -34,6 +34,8 @@ public sealed record CreateSlotSeriesCommand(
     HallId? HallId = null,
     long? PriceKopecks = null,
     string? Description = null,
+    // #7476 — copied into every occurrence of the series.
+    string? WhatToBring = null,
     // #2095 — the class cover image URL; every generated occurrence shares the one image.
     string? CoverImageUrl = null,
     // #3659 (owner ruling, variant 3) — same unconditional default as CreateScheduleSlotCommand: every
@@ -224,6 +226,7 @@ public sealed class CreateSlotSeriesHandler
                 meetingLink: command.MeetingLink,
                 paymentTerms: command.PaymentTerms);
 
+            slot.SetWhatToBring(command.WhatToBring);
             slots.Add(slot);
         }
 
