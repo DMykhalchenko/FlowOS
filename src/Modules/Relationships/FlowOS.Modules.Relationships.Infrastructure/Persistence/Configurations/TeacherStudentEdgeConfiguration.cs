@@ -31,6 +31,8 @@ internal sealed class TeacherStudentEdgeConfiguration : IEntityTypeConfiguration
         // for this student?"; defaults true so every pre-existing row (opened before this column
         // existed) reads as an open, unrevoked channel rather than silently gating delivery shut.
         b.Property(e => e.IsChannelOpen).HasColumnName("is_channel_open").HasDefaultValue(true);
+        b.Property(e => e.PhoneDisclosureOverride).HasColumnName("phone_disclosure_override");
+        b.Property(e => e.EmailDisclosureOverride).HasColumnName("email_disclosure_override");
         b.Property(e => e.EstablishedAt).HasColumnName("established_at");
 
         b.HasIndex(nameof(TeacherStudentEdge.TeacherId), nameof(TeacherStudentEdge.StudentId))

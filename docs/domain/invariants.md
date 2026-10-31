@@ -256,6 +256,11 @@ This is a source of truth for:
   `RelationshipChannelRevoked` still has zero consumers anywhere in `src/`, so this invariant is
   currently enforced by absence (the guard) rather than by a real consumer honoring it. DEC-124 records
   the minimal contract the eventual consumer must honor.
+  DEC-283 (#7500): the contact a teacher may read is gated on `IsChannelOpen` FIRST, then on the student's
+  global disclosure, then on the per-edge override (`PhoneDisclosureOverride` / `EmailDisclosureOverride`,
+  null = inherit); an override can narrow what is shown but never widen past the global value
+  (`TeacherStudentEdge.CanSeeContact`, `GetStudentContactForTeacherHandler`). The override cannot be set on a
+  closed channel (`relationships.channel_closed`).
 
 ### INV-REL-008
 - Context: Relationships

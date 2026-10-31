@@ -21,6 +21,13 @@ public sealed class TeacherStudentEdge : IPlatformOwned, IHasDomainEvents
     public PlatformActorId StudentId { get; private set; }
     public bool IsTrusted { get; private set; }
     public bool IsChannelOpen { get; private set; }
+
+    // DEC-283 (D28-M2, K10) — a per-edge override on top of StudentProfile.DisclosedTeacherPhone / Email:
+    // null inherits the student's global value (every edge that existed before this column does), true / false
+    // is the student's choice for THIS teacher. An override can only narrow or restore what the global setting
+    // holds: with no global contact there is nothing to show, whatever the override says.
+    public bool? PhoneDisclosureOverride { get; private set; }
+    public bool? EmailDisclosureOverride { get; private set; }
     public DateTimeOffset EstablishedAt { get; private set; }
 
     public IReadOnlyCollection<object> DomainEvents => _domainEvents.AsReadOnly();
@@ -67,6 +74,45 @@ public sealed class TeacherStudentEdge : IPlatformOwned, IHasDomainEvents
 
         IsChannelOpen = false;
         _domainEvents.Add(new RelationshipChannelRevoked(Id, TeacherId, StudentId, DateTimeOffset.UtcNow));
+    }
+
+    // DEC-283 — the student's choice of whether THIS teacher sees one contact channel (null = inherit the
+    // global setting). Refused on a closed channel: IsChannelOpen = false is terminal (INV-REL-007) and the
+    // contact is hidden regardless, so a choice recorded there could never be observed. Idempotent, and raises
+    // the event only when the stored value changes.
+    public void SetContactDisclosureOverride(TeacherContactDisclosureKind channel, bool? show, DateTimeOffset now)
+    {
+        if (channel is not (TeacherContactDisclosureKind.Phone or TeacherContactDisclosureKind.Email))
+            throw new InvalidOperationException("relationships.contact_disclosure_channel_invalid");
+
+        if (!IsChannelOpen)
+            throw new InvalidOperationException("relationships.channel_closed");
+
+        var current = channel == TeacherContactDisclosureKind.Phone ? PhoneDisclosureOverride : EmailDisclosureOverride;
+        if (current == show) return;
+
+        if (channel == TeacherContactDisclosureKind.Phone)
+            PhoneDisclosureOverride = show;
+        else
+            EmailDisclosureOverride = show;
+
+        _domainEvents.Add(new EdgeContactDisclosureSet(Id, TeacherId, StudentId, channel, show, now));
+    }
+
+    // Whether this teacher may see the channel, given whether the student's global setting holds a value for it.
+    // The gate comes first: a closed channel shows nothing, whatever either setting says.
+    public bool CanSeeContact(TeacherContactDisclosureKind channel, bool globallyDisclosed)
+    {
+        if (!IsChannelOpen) return false;
+
+        var overrideValue = channel switch
+        {
+            TeacherContactDisclosureKind.Phone => PhoneDisclosureOverride,
+            TeacherContactDisclosureKind.Email => EmailDisclosureOverride,
+            _ => throw new InvalidOperationException("relationships.contact_disclosure_channel_invalid"),
+        };
+
+        return globallyDisclosed && overrideValue != false;
     }
 
     // Private teacher-space marking — DEC-035: no public showcase, no trust weight.
