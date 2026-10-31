@@ -72,11 +72,8 @@ public sealed class RecordRefundHandler
             $"{original.ProviderOrderRef}:refund:{Guid.NewGuid():N}", command.Reason, command.ActorId, DateTimeOffset.UtcNow);
 
         await _payments.AddAsync(refund, cancellationToken).ConfigureAwait(false);
+        // The context commits the order lock with this save, whichever repository makes it (#9172).
         await _payments.SaveChangesAsync(cancellationToken).ConfigureAwait(false);
-
-        // The lock's unit of work is committed by the order repository's save (both repositories share the scope's context); without this the refund
-        // row would be written inside a transaction nobody commits.
-        await _orders.SaveChangesAsync(cancellationToken).ConfigureAwait(false);
         return refund;
     }
 }

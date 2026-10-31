@@ -10,29 +10,16 @@ namespace FlowOS.Modules.Payments.Infrastructure.Persistence;
 public sealed class OrderRepository : IOrderRepository
 {
     private readonly PaymentsDbContext _db;
-    private Microsoft.EntityFrameworkCore.Storage.IDbContextTransaction? _ownedTransaction;
 
     public OrderRepository(PaymentsDbContext db) => _db = db;
 
     public Task LockSubjectAsync(TenantId tenantId, string subjectRef, CancellationToken cancellationToken)
-        => AcquireAdvisoryLockAsync($"order-subject:{tenantId.Value}:{subjectRef}", cancellationToken);
+        => _db.AcquireAdvisoryLockAsync($"order-subject:{tenantId.Value}:{subjectRef}", cancellationToken);
 
     public Task LockOrderAsync(TenantId tenantId, OrderId orderId, CancellationToken cancellationToken)
-        => AcquireAdvisoryLockAsync($"order:{tenantId.Value}:{orderId.Value}", cancellationToken);
+        => _db.AcquireAdvisoryLockAsync($"order:{tenantId.Value}:{orderId.Value}", cancellationToken);
 
-    private async Task AcquireAdvisoryLockAsync(string key, CancellationToken cancellationToken)
-    {
-        if (!_db.Database.IsNpgsql())
-            return;
-
-        // The lock lives as long as a transaction, so one must exist: use the caller's, or open one that SaveChangesAsync commits.
-        if (_db.Database.CurrentTransaction is null)
-            _ownedTransaction = await _db.Database.BeginTransactionAsync(cancellationToken).ConfigureAwait(false);
-
-        await _db.Database
-            .ExecuteSqlInterpolatedAsync($"SELECT pg_advisory_xact_lock(hashtextextended({key}, 0))", cancellationToken)
-            .ConfigureAwait(false);
-    }
+    public Task AbandonUnitOfWorkAsync() => _db.AbandonUnitOfWorkAsync();
 
     public Task<Order?> FindAsync(OrderId id, TenantId tenantId, CancellationToken cancellationToken)
         => _db.Orders.FirstOrDefaultAsync(o => o.Id == id && o.TenantId == tenantId, cancellationToken);
@@ -129,15 +116,6 @@ public sealed class OrderRepository : IOrderRepository
         return Task.CompletedTask;
     }
 
-    public async Task SaveChangesAsync(CancellationToken cancellationToken)
-    {
-        await _db.SaveChangesAsync(cancellationToken).ConfigureAwait(false);
-
-        if (_ownedTransaction is not null)
-        {
-            await _ownedTransaction.CommitAsync(cancellationToken).ConfigureAwait(false);
-            await _ownedTransaction.DisposeAsync().ConfigureAwait(false);
-            _ownedTransaction = null;
-        }
-    }
+    // The context commits a lock this repository took (#9172) — whichever repository's save ends the unit of work.
+    public Task SaveChangesAsync(CancellationToken cancellationToken) => _db.SaveChangesAsync(cancellationToken);
 }

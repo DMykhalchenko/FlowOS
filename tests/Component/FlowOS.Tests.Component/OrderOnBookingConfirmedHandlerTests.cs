@@ -123,6 +123,37 @@ public sealed class OrderOnBookingConfirmedHandlerTests
         await orders.Received(1).SaveChangesAsync(Arg.Any<CancellationToken>());
     }
 
+    // #9172 — the handler races the guest's own invoice for the same booking: it takes the subject lock before looking for the order.
+    [Fact]
+    public async Task PricedBooking_TakesTheSubjectLock_BeforeLookingForTheOrder()
+    {
+        var orders = OrderRepository();
+
+        await Handler(orders, PricedSlot(25000)).HandleAsync(Message(), CancellationToken.None);
+
+        var subject = BookingPaymentOrderId.For(_bookingId);
+        Received.InOrder(() =>
+        {
+            orders.LockSubjectAsync(_tenant, subject, Arg.Any<CancellationToken>());
+            orders.FindBySubjectRefAsync(_tenant, subject, Arg.Any<CancellationToken>());
+            orders.SaveChangesAsync(Arg.Any<CancellationToken>());
+        });
+        await orders.DidNotReceive().AbandonUnitOfWorkAsync();
+    }
+
+    // #9172 — one drain batch shares this scope: a failed save abandons the unit (lock released, the unsaved order dropped) before the
+    // failure reaches the drainer, so the next message's handler neither waits on the lock nor writes this order outside it.
+    [Fact]
+    public async Task AFailedSave_AbandonsTheUnitOfWork_AndStillFails()
+    {
+        var orders = OrderRepository();
+        orders.SaveChangesAsync(Arg.Any<CancellationToken>()).Returns(Task.FromException(new InvalidOperationException("save failed")));
+
+        await Assert.ThrowsAsync<InvalidOperationException>(() => Handler(orders, PricedSlot(25000)).HandleAsync(Message(), CancellationToken.None));
+
+        await orders.Received(1).AbandonUnitOfWorkAsync();
+    }
+
     // #3656 — a membership already paid for this visit, once, when it was bought, so this booking owes
     // ZERO — but zero is not the same as NO ORDER AT ALL. A tombstone order must exist, or a later caller
     // (GenerateLiqPayCheckoutHandler, a monobank invoice) that finds no row under this subject ref will

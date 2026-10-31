@@ -46,8 +46,10 @@ public sealed class RecordRefundHandlerTests
 
     private RecordRefundCommand Command(long kopecks) => new(Tenant, ConnectionOwner.Studio(Tenant), _order.Id, kopecks, "returned_by_host", "actor-1");
 
+    // #9172 — the lock is committed by the context with whichever repository's save ends the unit of work (OrderProvisionRaceTests proves it on
+    // Postgres), so the refund's own save is the commit; the separate order-repository save #9011 needed is gone.
     [Fact]
-    public async Task TakesTheOrderLockBeforeReadingAnything_AndCommitsItsUnitOfWorkAfterTheRefund()
+    public async Task TakesTheOrderLockBeforeReadingAnything_AndCommitsItsUnitOfWorkWithTheRefund()
     {
         CompletedCharge(50000);
 
@@ -59,7 +61,6 @@ public sealed class RecordRefundHandlerTests
             _orders.FindAsync(_order.Id, Tenant, Arg.Any<CancellationToken>());
             _payments.GetByOrderAsync(_order.Id, Tenant, Arg.Any<CancellationToken>());
             _payments.SaveChangesAsync(Arg.Any<CancellationToken>());
-            _orders.SaveChangesAsync(Arg.Any<CancellationToken>());
         });
     }
 

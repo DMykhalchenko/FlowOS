@@ -173,18 +173,28 @@ public sealed class OrderOnBookingConfirmedHandler : IOutboxEventHandler
 
         // Idempotent under at-least-once delivery: EnsureAsync keys on the subject reference and returns
         // the existing order untouched, so a replay writes nothing rather than a second debt.
-        await _provisioner.EnsureAsync(
-            tenantId,
-            payee,
-            payer,
-            BookingPaymentOrderId.For(payload.BookingId.Value),
-            amountDueKopecks,
-            description,
-            cancellationToken,
-            clientDisplayName,
-            payByUtc).ConfigureAwait(false);
+        // #9172 — EnsureAsync takes the subject lock and the save commits it; a drain batch shares this scope across messages, so a
+        // failure in between must release it here rather than leave the next handlers' writes inside its transaction.
+        try
+        {
+            await _provisioner.EnsureAsync(
+                tenantId,
+                payee,
+                payer,
+                BookingPaymentOrderId.For(payload.BookingId.Value),
+                amountDueKopecks,
+                description,
+                cancellationToken,
+                clientDisplayName,
+                payByUtc).ConfigureAwait(false);
 
-        await _orders.SaveChangesAsync(cancellationToken).ConfigureAwait(false);
+            await _orders.SaveChangesAsync(cancellationToken).ConfigureAwait(false);
+        }
+        catch
+        {
+            await _orders.AbandonUnitOfWorkAsync().ConfigureAwait(false);
+            throw;
+        }
 
         _logger.LogInformation(
             "Order provisioned for confirmed booking {BookingId} on slot {SlotId}: {AmountKopecks} kopecks owed.",
