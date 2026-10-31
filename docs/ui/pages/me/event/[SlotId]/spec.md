@@ -2,6 +2,11 @@
 
 > **D26 (DEC-274, DEC-275, owner 2026-10-13):** the sheet of a booked class — «Де», «Що взяти», «У календар · У Wallet»; after the window «Скасувати без повернення» (the window is the slot owner's); it exists for a slot with no studio too.
 
+**The sheet of a booked class (D26-B1/B2/K4/K6, #7479).** Phone: `BookedSheet` (inside the free-cancellation window) and `BookedSheetLate` (after it); 1440: `DeskBooked`. Rows, top to bottom: title · «Записано · хто · де» · the time with «через N хв» · «Де» (the address with its refinement, «Маршрут») · «Що взяти» (the slot's `WhatToBring`, #7476; the row is absent when it is empty) · «Скасувати» · «У календар» and «У Wallet» side by side.
+- **«Скасувати»** reads the slot OWNER's window (DEC-274 item 3, #7475) — one value for the line and the key. Inside it: «безкоштовно до HH:mm», the dock key «Скасувати запис». After it: «без повернення оплати» with «вікно минуло о HH:mm · місце піде першому в черзі», and the dock's only key «Скасувати без повернення» (danger colour). No «Назад» in the dock: a sheet closes by swipe, scrim or Esc (D52-E2). A class that has begun offers no cancel.
+- **«У календар»** opens the block of D21-C1. **«У Wallet»** is shown by platform (iOS Apple, Android Google, desktop both) and is inert, with a plain refusal, until the Wallet task exists (D26-K6).
+- The sheet exists for a slot with no studio: the place is the slot's own address, the window the teacher's.
+
 | field | value |
 |---|---|
 | **Route** | `/me/event/{SlotId:guid}` |
@@ -9,7 +14,7 @@
 | **Layout** | StudentMeLayout (`Student/_Imports.razor`) |
 | **Auth** | auth (base `[Authorize]`, no policy) |
 | **Archetype** | Tenant-Mobile / Tenant-Desktop |
-| **Board** | `canvas/Detail.html`, `canvas/EventStudent.html`, `canvas/EventQueue.html`, `canvas/EventMoveReceive.html`, `canvas/DeskBooked.html`, `canvas/Pay.html`, `canvas/TakeSeat.html`, `canvas/SubstStudent.html` — via [`board-index.md`](../../../../redesign/board-index.md); the old `mockup.html` was removed (#8174) |
+| **Board** | `canvas/Detail.html`, `canvas/EventStudent.html`, `canvas/EventQueue.html`, `canvas/EventMoveReceive.html`, `canvas/DeskBooked.html`, `canvas/BookedSheet.html`, `canvas/BookedSheetLate.html`, `canvas/Pay.html`, `canvas/TakeSeat.html`, `canvas/SubstStudent.html` — via [`board-index.md`](../../../../redesign/board-index.md); the old `mockup.html` was removed (#8174) |
 | **Эталон** | `./mockup.html` *(ratified; canon: page-canon §8a "Event detail + registration"; supersedes the retired `event-detail` reference mockup)* |
 | **Status** | scaffolded — spec pending → this pass |
 
