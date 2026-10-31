@@ -5,6 +5,7 @@
 
 @using FlowOS.BuildingBlocks.Domain.Platform
 @using FlowOS.Modules.Relationships.Domain.ValueObjects
+@using FlowOS.Web.Errors
 @using FlowOS.Web.People
 @using FlowOS.Web.Components
 @implements IDisposable
@@ -186,20 +187,16 @@
         if (_studentId is not { } student || _busy) return;
         _busy = true;
         _error = null;
-        try
-        {
-            // The switch stores an override only; turning it back on returns the channel to the global setting (null), not a forced «yes».
-            await Client.SetDisclosureAsync(student, teacher.ActorId, channel, currentlyVisible ? false : null, CancellationToken.None);
+
+        // The switch stores an override only; turning it back on returns the channel to the global setting (null), not a forced «yes».
+        var rejection = await DomainAction.TryAsync(() =>
+            Client.SetDisclosureAsync(student, teacher.ActorId, channel, currentlyVisible ? false : null, CancellationToken.None));
+        if (rejection is null)
             await LoadAsync();
-        }
-        catch (Exception ex) when (ex is not OperationCanceledException)
-        {
-            _error = Localizer["MyTeachers.WriteFailed"];
-        }
-        finally
-        {
-            _busy = false;
-        }
+        else
+            _error = RejectionText(rejection);
+
+        _busy = false;
     }
 
     private async Task RemoveAsync(MyTeacherRowDto teacher)
@@ -207,21 +204,22 @@
         if (_studentId is not { } student || _busy) return;
         _busy = true;
         _error = null;
-        try
+
+        var rejection = await DomainAction.TryAsync(() => Client.RemoveAsync(student, teacher.ActorId, CancellationToken.None));
+        if (rejection is null)
         {
-            await Client.RemoveAsync(student, teacher.ActorId, CancellationToken.None);
             await LoadAsync();
             await CloseAsync();
         }
-        catch (Exception ex) when (ex is not OperationCanceledException)
-        {
-            _error = Localizer["MyTeachers.WriteFailed"];
-        }
-        finally
-        {
-            _busy = false;
-        }
+        else
+            _error = RejectionText(rejection);
+
+        _busy = false;
     }
+
+    // A code with no translated sentence is never shown: the surface says it in its own words.
+    private string RejectionText(DomainRejection rejection) =>
+        rejection.IsKnown ? rejection.Message : Localizer["MyTeachers.WriteFailed"];
 
     private RenderFragment ChannelRow(MyTeacherRowDto teacher, TeacherContactDisclosureKind channel, string? value, bool visible, string titleKey, bool canCall = false) =>
         @<div class="mt-switch-row" data-channel="@channel">
