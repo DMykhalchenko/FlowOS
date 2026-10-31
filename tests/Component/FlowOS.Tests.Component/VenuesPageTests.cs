@@ -305,7 +305,7 @@ public sealed class VenuesPageTests : FlowOSTestContext
     // #9173 — prod NRE at VenuesPage.razor:248: the delete sheet's content is drawn by FlowSheetHost, which can render the
     // fragment it holds after the page has cleared the hall. The fragment must carry the hall it was opened for.
     [Fact]
-    public void TheDeleteSheetsContent_StillRenders_AfterThePageClearedTheHall()
+    public async Task TheDeleteSheetsContent_StillRenders_AfterThePageClearedTheHall()
     {
         var host = Services.GetRequiredService<SheetHostState>();
         host.Attach();
@@ -316,7 +316,7 @@ public sealed class VenuesPageTests : FlowOSTestContext
 
         cut.FindAll(".ven-card-btn")[1].Click();
         var sheet = Assert.Single(host.Entries);
-        cut.InvokeAsync(sheet.OnClose).GetAwaiter().GetResult();
+        await cut.InvokeAsync(sheet.OnClose);
 
         var content = Render(sheet.Content);
 
