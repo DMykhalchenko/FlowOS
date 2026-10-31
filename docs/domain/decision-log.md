@@ -7932,6 +7932,7 @@ broken one (#4788).
 - Status: Decided
 - Supplemented: **Supplemented by DEC-291 (D32-I2):** the invitation screen says that the phone is closed until the person opens it.
 - Refined: **Refined by DEC-283 (D28-M2, K10):** the disclosure is an override per edge on top of the global setting; an existing edge inherits the global value.
+- Refined: **Superseded in part by DEC-391 (#7501):** item 2 — the source is the account's own phone and e-mail, accepted at sign-up and on by default.
 - Supplemented: **Supplemented by DEC-271 (D25-S2, K4):** on the student card «Подзвонити» is shown only when the phone is disclosed; `mailto:` is not shown.
 - Supplemented: **Supplemented by DEC-262 (D24-K2):** a disclosed contact is one of two bases of the right to write inside the service (the other is the channel right of `TeacherStudentEdge`).
 - Priority: P3
@@ -8436,6 +8437,7 @@ broken one (#4788).
 ## DEC-169
 - Title: DEC-153 point 2 refined — the account phone or e-mail may fill the disclosure field, but only by the student's explicit action, and disclosing stays a separate choice
 - Status: **RATIFIED BY THE OWNER 2026-10-07** — «телефон и email из «Безпека» принадлежат ученику и могут быть источником», disclosure stays an explicit choice (#7118).
+- Refined: **Superseded in part by DEC-391 (#7501):** the stored copy and the one-time «Взяти з профілю» retire; the account value is read directly.
 - Owner: Danylo
 - Related: #7118, #6941 (epic), #6560, DEC-153, DEC-162, `docs/ui/components/TeacherContactConsent/spec.md`
 - Context: DEC-153 point 2 said the source is the student's own consent, «not the account», and `TeacherContactConsent` therefore made a student re-type a number that «Безпека» already holds. The number belongs to the student; typing it again protects nobody and is the step students drop.
@@ -8450,6 +8452,7 @@ broken one (#4788).
 ## DEC-170
 - Title: DEC-153 point 2 refined again — a student may disclose phone and e-mail together, each independently; the single `TeacherContactDisclosureKind` choice becomes derived
 - Status: **RATIFIED BY THE OWNER 2026-10-08** — «оба независимо» on #7152 open question 1 (session chat).
+- Refined: **Superseded by DEC-391 (#7501):** the two fields give way to a switch beside the phone and the e-mail in «Безпека».
 - Owner: Danylo
 - Related: #7152, #6941 (epic), #6560, #7118, DEC-153, DEC-169, `docs/ui/components/TeacherContactConsent/spec.md`, `docs/ui/components/PeopleSettingsBody/spec.md`
 - Context: DEC-153 piece 1 modelled the consent as ONE choice (`None` / `Phone` / `Email`), mutually exclusive by construction, and a `FlowSegmented` picked it. The owner's review of the student's teachers page removes the segmented control and shows both inputs at once, so a student can have both a phone and an e-mail filled. A single exclusive kind cannot represent that.
@@ -11876,3 +11879,19 @@ broken one (#4788).
 - Related: #9161, #3241, #3254, DEC-017, DEC-043, DEC-137, DEC-148
 - Impacted Docs: `docs/domain/invariants.md` (INV-ACT-015), `docs/ui/redesign/board-index.md`, the EventDetail spec.
 - Next Action: layer 1/4 of #9161 draws the board of the correction; layers 2–4 build the domain, the application side and the surface.
+
+## DEC-391
+- Title: A teacher's view of a student's contact is accepted at sign-up, on by default, and switched per channel beside the phone and the e-mail (#7501)
+- Decision:
+  1. **Accepted at sign-up, with no checkbox** (owner 2026-11-01, «консент должен приниматься при регистрации, и по умолчанию быть включенным»; the owner chose a notice line over a pre-ticked box). The sign-up screen carries one line under the primary action: teachers the person books with will see their phone and e-mail, and it can be changed in settings. Signing up is the acceptance.
+  2. **On by default, per channel**, for a new account: the phone and the e-mail are each visible to a teacher who holds an open link (`TeacherStudentEdge.IsChannelOpen`). The gate and the audit of DEC-153 items 1 and 3 are unchanged, and so is the per-teacher override over the global value (DEC-283 item 2): a student can still switch a channel off for one teacher.
+  3. **The source is the account itself.** What a teacher sees is the account's phone and e-mail from «Безпека», read when it is shown. The stored copy (`StudentProfile.DisclosedTeacherPhone` / `DisclosedTeacherEmail`) retires: there is one value, and a later edit in «Безпека» changes what teachers see. This replaces «not linked, a later edit does not change what teachers see» (DEC-169 item 2) and «not from the account» (DEC-153 item 2).
+  4. **Two switches, beside the values.** In «Безпека», on the phone row and on the e-mail row, a «Показувати викладачам» switch. A channel the account does not have shows no switch. This replaces the two fields of `TeacherContactConsent` (DEC-170): there is nothing to type and nothing to copy.
+  5. **Existing accounts stay as they are** (owner 2026-11-01, «зберегти як є»): a channel the student had disclosed is switched on, a channel with no stored copy is switched off. Nobody is disclosed anything they did not open.
+  6. **Risk recorded, not resolved.** A consent that is on by default is weaker than an opt-in one under GDPR and similar rules (an unticked box is the safe form). The owner chose the notice line knowing this; if legal advice (the pre-launch legal consult, epic #1402) says otherwise, items 1, 2 and 5 are what change, and nothing in items 3 and 4 depends on them.
+- Status: **RATIFIED BY THE OWNER 2026-11-01** for items 1, 2 and 5 — the owner's answers in this session; items 3 and 4 are the author's reading of «в настройках, там где телефон и емейл, переключатели скрывать/показывать», for the owner to look at.
+- Owner: Danylo
+- Related: #7501, #7500, DEC-153, DEC-169, DEC-170, DEC-283, INV-REL-007
+- Refines: DEC-153 (**Superseded in part:** item 2, the source); DEC-169 (**Superseded in part:** items 1–3); DEC-170 (**Superseded:** the two fields).
+- Impacted Docs: `docs/ui/components/TeacherContactConsent/spec.md`, `docs/ui/components/PeopleSettingsBody/spec.md`, the sign-up and «Безпека» specs, `docs/ui/redesign/board-index.md`.
+- Next Action: layer 2 of #7501 draws the boards (the sign-up line, the two switches in «Безпека»); the next layers build the domain, the read and the surfaces. The global control and the student lens of «Люди» retire in the last one.
