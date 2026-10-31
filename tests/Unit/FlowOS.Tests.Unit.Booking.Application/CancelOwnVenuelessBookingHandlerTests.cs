@@ -10,13 +10,19 @@ namespace FlowOS.Tests.Unit.Booking.Application;
 // #7475 — a participant cancels their own booking on a class with no studio; the window is the owner's.
 public sealed class CancelOwnVenuelessBookingHandlerTests
 {
-    private static readonly DateTimeOffset ClassStart = DateTimeOffset.UtcNow.AddHours(10);
+    private static readonly DateTimeOffset Now = new(2030, 6, 1, 8, 0, 0, TimeSpan.Zero);
+    private static readonly DateTimeOffset ClassStart = Now.AddHours(10);
+
+    private sealed class FixedClock : TimeProvider
+    {
+        public override DateTimeOffset GetUtcNow() => Now;
+    }
 
     private static async Task<(FakeBookingRepository Repo, BookingAggregate Booking)> ASeededBookingAsync()
     {
         var repo = new FakeBookingRepository();
         var booking = BookingAggregate.CreateForVenuelessEvent(PlatformActorId.New(), SlotId.New(),
-            bookerIsSlotInstructor: false, slotStatusIsBookingOpen: true, slotStartUtc: ClassStart, nowUtc: DateTimeOffset.UtcNow);
+            bookerIsSlotInstructor: false, slotStatusIsBookingOpen: true, slotStartUtc: ClassStart, nowUtc: Now);
         await repo.AddAsync(booking, CancellationToken.None);
         return (repo, booking);
     }
@@ -29,7 +35,7 @@ public sealed class CancelOwnVenuelessBookingHandlerTests
     {
         var (repo, booking) = await ASeededBookingAsync();
 
-        var kept = await new CancelOwnVenuelessBookingHandler(repo)
+        var kept = await new CancelOwnVenuelessBookingHandler(repo, new FixedClock())
             .HandleAsync(Command(booking, TimeSpan.FromHours(2)), CancellationToken.None);
 
         Assert.False(kept);
@@ -41,7 +47,7 @@ public sealed class CancelOwnVenuelessBookingHandlerTests
     {
         var (repo, booking) = await ASeededBookingAsync();
 
-        var kept = await new CancelOwnVenuelessBookingHandler(repo)
+        var kept = await new CancelOwnVenuelessBookingHandler(repo, new FixedClock())
             .HandleAsync(Command(booking, TimeSpan.FromHours(24)), CancellationToken.None);
 
         Assert.True(kept);
@@ -53,7 +59,7 @@ public sealed class CancelOwnVenuelessBookingHandlerTests
     {
         var (repo, booking) = await ASeededBookingAsync();
 
-        var ex = await Assert.ThrowsAsync<InvalidOperationException>(() => new CancelOwnVenuelessBookingHandler(repo)
+        var ex = await Assert.ThrowsAsync<InvalidOperationException>(() => new CancelOwnVenuelessBookingHandler(repo, new FixedClock())
             .HandleAsync(Command(booking, TimeSpan.FromHours(2)) with { SlotId = SlotId.New() }, CancellationToken.None));
 
         Assert.Equal("booking.not_found", ex.Message);
