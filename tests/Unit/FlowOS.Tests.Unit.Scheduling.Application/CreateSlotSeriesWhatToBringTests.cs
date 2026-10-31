@@ -11,7 +11,7 @@ namespace FlowOS.Tests.Unit.Scheduling.Application;
 // #7476 — the text is copied into every occurrence of a series, a drafted one included.
 public sealed class CreateSlotSeriesWhatToBringTests
 {
-    private static readonly DateTimeOffset Start = DateTimeOffset.UtcNow.AddDays(3);
+    private static readonly DateTimeOffset Start = new(2099, 6, 1, 9, 0, 0, TimeSpan.Zero);
 
     [Fact]
     public async Task EveryOccurrenceOfASeries_CarriesTheText()
