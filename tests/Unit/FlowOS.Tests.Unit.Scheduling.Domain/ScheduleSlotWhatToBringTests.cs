@@ -10,7 +10,7 @@ public sealed class ScheduleSlotWhatToBringTests
 {
     private static ScheduleSlot AnOpenSlot()
     {
-        var start = DateTimeOffset.UtcNow.AddDays(3);
+        var start = new DateTimeOffset(2099, 6, 1, 9, 0, 0, TimeSpan.Zero);
         var slot = ScheduleSlot.Create(TenantId.New(), "Morning Yoga", new TimeRange(start, start.AddHours(1)), 10, "Hatha", HallId.New());
         slot.OpenBooking();
         slot.ClearDomainEvents();
