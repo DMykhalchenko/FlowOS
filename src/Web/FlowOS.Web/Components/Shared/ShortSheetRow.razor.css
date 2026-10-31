@@ -4,3 +4,7 @@
 .shs-value { font-size: 14px; color: var(--sumi-3); }
 .shs-value--paid { color: var(--take-ink); }
 .shs-value--awaiting { color: var(--ouchre-ink); }
+
+.shs-row--choice { width: 100%; padding: 0; background: none; border: 0; border-bottom: 1px solid var(--line); font-family: var(--sans); text-align: left; cursor: pointer; color: inherit; }
+.shs-choice-end { display: inline-flex; align-items: center; gap: 8px; color: var(--sumi-3); }
+.shs-row--choice:focus-visible { outline: var(--focus-ring); outline-offset: var(--focus-ring-offset); }

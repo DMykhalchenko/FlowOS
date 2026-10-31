@@ -227,6 +227,17 @@ public interface IEventDetailClient
     Task<bool> LeaveMyQueueAsync(Guid entryId, PlatformActorId actor, CancellationToken cancellationToken)
         => Task.FromResult(false);
 
+    // #7353 layer 2 (board TakeSeat) — the seat OFFERED to the viewer for this class, the answer to it, and the booking's half of «Взяти місце».
+    // Defaults (no offer, nothing answered) so a client that knows nothing of offers — and every existing test double — draws no sheet.
+    Task<FlowOS.Web.Booking.StudentSeatOfferDto?> GetMyOfferAsync(Guid slotId, PlatformActorId actor, CancellationToken cancellationToken)
+        => Task.FromResult<FlowOS.Web.Booking.StudentSeatOfferDto?>(null);
+
+    Task<bool> AcceptMyOfferAsync(Guid slotId, Guid entryId, PlatformActorId actor, CancellationToken cancellationToken)
+        => Task.FromResult(false);
+
+    Task<bool> DeclineMyOfferAsync(Guid slotId, Guid entryId, PlatformActorId actor, CancellationToken cancellationToken)
+        => Task.FromResult(false);
+
     // #6978 / DEC-163 — the guarded join-link read for an ONLINE class. A default (NotAvailable) so a client that
     // knows nothing about online classes — and every existing test double — still draws no key and no line.
     Task<FlowOS.Web.Booking.OnlineJoinResult> GetOnlineJoinAsync(Guid slotId, PlatformActorId actor, CancellationToken cancellationToken)
@@ -929,6 +940,27 @@ public sealed class EventDetailClient : IEventDetailClient
         var queued = await scope.ServiceProvider.GetRequiredService<FlowOS.Web.Booking.IStudentWaitlistClient>()
             .GetQueuedAsync(actor, cancellationToken).ConfigureAwait(false);
         return queued.FirstOrDefault(e => e.SlotId == slotId);
+    }
+
+    public async Task<FlowOS.Web.Booking.StudentSeatOfferDto?> GetMyOfferAsync(Guid slotId, PlatformActorId actor, CancellationToken cancellationToken)
+    {
+        await using var scope = _scopeFactory.CreateAsyncScope();
+        return await scope.ServiceProvider.GetRequiredService<FlowOS.Web.Booking.IStudentWaitlistClient>()
+            .GetOfferAsync(actor, slotId, cancellationToken).ConfigureAwait(false);
+    }
+
+    public async Task<bool> AcceptMyOfferAsync(Guid slotId, Guid entryId, PlatformActorId actor, CancellationToken cancellationToken)
+    {
+        await using var scope = _scopeFactory.CreateAsyncScope();
+        return await scope.ServiceProvider.GetRequiredService<FlowOS.Web.Booking.IStudentWaitlistClient>()
+            .AcceptOfferAsync(actor, slotId, entryId, cancellationToken).ConfigureAwait(false);
+    }
+
+    public async Task<bool> DeclineMyOfferAsync(Guid slotId, Guid entryId, PlatformActorId actor, CancellationToken cancellationToken)
+    {
+        await using var scope = _scopeFactory.CreateAsyncScope();
+        return await scope.ServiceProvider.GetRequiredService<FlowOS.Web.Booking.IStudentWaitlistClient>()
+            .DeclineOfferAsync(actor, slotId, entryId, cancellationToken).ConfigureAwait(false);
     }
 
     public async Task<bool> LeaveMyQueueAsync(Guid entryId, PlatformActorId actor, CancellationToken cancellationToken)

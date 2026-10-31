@@ -512,6 +512,39 @@
             </div>
         }
 
+        @* #7353 layer 2 (board TakeSeat) — «Взяти місце»: the seat held for the person, as a short sheet on ShortSheet (#7374). Title, who, the time, ONE fact row — how long the seat is held,
+           green (D17-K3) — and the «Оплата» choice row, which opens the list of ways (the payment sheet's own PayWaySheet). The dock is «Назад · Відмовитись · Взяти місце»;
+           the offer is not repeated in a caption (D17-K4). *@
+        @if (_step == Step.TakeSeat && _offerWaysOpen)
+        {
+            <div class="ev-short" @ref="_stepRef">
+                <PayWaySheet Title="@_model.Title" Who="@(string.IsNullOrWhiteSpace(_model.InstructorDisplayName) ? _model.StudioName : _model.InstructorDisplayName)"
+                             Start="@_model.StartUtc" End="@_model.EndUtc" Aside="@PayAside" PayByText="@null"
+                             Ways="@OfferWays" Selected="@OfferSelectedWay" SelectedChanged="@SelectOfferWay" />
+            </div>
+        }
+        else if (_step == Step.TakeSeat && _offer is not null)
+        {
+            <div class="ev-short" @ref="_stepRef">
+                <ShortSheet Title="@_model.Title" Who="@(string.IsNullOrWhiteSpace(_model.InstructorDisplayName) ? _model.StudioName : _model.InstructorDisplayName)"
+                            Start="@_model.StartUtc" End="@_model.EndUtc" Aside="@PayAside" AriaLabel="@Localizer["Detail.TakeSeat.Aria"]">
+                    <ShortSheetRow Label="@Localizer["Detail.TakeSeat.Held"].Value" Value="@OfferUntilText" Tone="paid" />
+                    @if (OfferPayChoice is { } choice)
+                    {
+                        @* A tap-through only when there is a real choice; with one way it is a fact, like the other rows. *@
+                        @if (PayTimings.Length > 1)
+                        {
+                            <ShortSheetRow Label="@Localizer["Detail.TakeSeat.Pay"].Value" Value="@choice" OnClick="@OpenOfferWays" />
+                        }
+                        else
+                        {
+                            <ShortSheetRow Label="@Localizer["Detail.TakeSeat.Pay"].Value" Value="@choice" />
+                        }
+                    }
+                </ShortSheet>
+            </div>
+        }
+
         @* #3402 — the payment step. Not a nested sheet (component-canon §6b): a scriptless native form POST
            to LiqPay's hosted checkout, same CSP-safe pattern as BookingPage.razor's PayRedirect state. No
            dock confirm key — the form's own submit button IS the confirm action. *@
@@ -1321,6 +1354,11 @@
     // #8762 layer 9 — the viewer's OWN place in this class's queue (null = they do not wait for it), and «Вийти з черги» taken but not yet sent (D52-R11: the command waits for the toast).
     private FlowOS.Web.Booking.StudentQueuedEntryDto? _myQueueEntry;
     private bool _queueExitPending;
+    // #7353 layer 2 (board TakeSeat) — the seat OFFERED to the viewer for this class (null = none). While it stands and the class can be booked, the short sheet «Взяти місце» is the
+    // way the page opens; «Назад» leaves it for the ordinary class sheet (_offerDismissed keeps a reload from opening it again), and the «Оплата» row opens the list of ways (_offerWaysOpen).
+    private FlowOS.Web.Booking.StudentSeatOfferDto? _offer;
+    private bool _offerDismissed;
+    private bool _offerWaysOpen;
     // Boards EventOwnerLeads / EventOwnerBooked: the roster of a class the viewer owns the space of and either leads (`_ownerYouLead`) or is booked on; null for any other viewer, and while
     // the flag is off. In the second combination the viewer's own booking is cancelled from the band under the title, so the dock keeps the host's three keys.
     private FlowOS.Web.Booking.ClassRosterView? _ownerRoster;
@@ -1502,7 +1540,7 @@ else if (payOptions.Length == 1)
 
     // #2494 — the detail has STEPS in its own body, not nested sheets. The dock morphs to the step (the
     // same mechanism it already uses for item-open), so nothing is ever rendered over the detail.
-    private enum Step { None, Cancel, Conduct, Reschedule, Pay, AddParticipant, Transfer, AddByPhone, WriteToBooked, Join, CancelClass }
+    private enum Step { None, Cancel, Conduct, Reschedule, Pay, AddParticipant, Transfer, AddByPhone, WriteToBooked, Join, CancelClass, TakeSeat }
     private Step _step = Step.None;
     private BookingPayTiming? _payTiming;
 
@@ -1922,6 +1960,9 @@ else if (payOptions.Length == 1)
             var queueEntry = model?.TenantId is not null && _actor is not null && bookingId is null
                 ? await Client.GetMyQueueEntryAsync(SlotId, _actor.Value, CancellationToken.None)
                 : null;
+            var offer = model?.TenantId is not null && _actor is not null && bookingId is null
+                ? await Client.GetMyOfferAsync(SlotId, _actor.Value, CancellationToken.None)
+                : null;
             // #6978 / DEC-163 — asked only for an ONLINE class, and only of a viewer who holds a booking or runs it;
             // the client is the authority and answers one undifferentiated NotAvailable to anyone else. Read on
             // every load (cancel and reschedule reload), never cached, so a cancelled booking loses the key.
@@ -1993,6 +2034,7 @@ else if (payOptions.Length == 1)
             _model = model;
             _myBookingId = bookingId;
             _myQueueEntry = _queueExitPending ? null : queueEntry;
+            _offer = offer;
             _join = join;
             _paymentState = paymentState;
             _trialEligible = trial.TrialApplies;
@@ -2027,6 +2069,10 @@ else if (payOptions.Length == 1)
             // After RecomputeIdentityDerived: it reads _ownsThisClass.
             await ResolvePayChoiceAsync();
             if (gen != _gen) return; // a newer load superseded this one
+
+            // #7353 layer 2 — a person who holds an offer for a class they can book is shown the offer first (board TakeSeat); everyone else, and anyone who has stepped back from it, sees the class.
+            if (_offer is not null && CanBookNow && !_offerDismissed && _step == Step.None)
+                _step = Step.TakeSeat;
 
             // #3298 — the sign-up list auto-loads inline for the audience that may see it (host of this
             // tenant / the class's instructor), no dock key. Gated by _canSeeSignUps so an ordinary student
@@ -2135,6 +2181,15 @@ else if (payOptions.Length == 1)
                 // A move, not a destructive act — Primary, and enabled only once a new slot is picked.
                 keys.Add(new DockKey(Localizer["Detail.RescheduleHere"].Value, "schedule", EventCallback.Factory.Create(this, ConfirmReschedule), DockKeyKind.Primary,
                     Enabled: _selectedNewSlotId is not null && !_busy));
+            }
+            else if (_step == Step.TakeSeat)
+            {
+                // #7353 layer 2 (board TakeSeat): «Назад · Відмовитись · Взяти місце». While the list of ways is open the dock is «Назад» alone, which closes the list.
+                if (!_offerWaysOpen)
+                {
+                    keys.Add(new DockKey(Localizer["Detail.TakeSeat.Decline"].Value, "close", EventCallback.Factory.Create(this, DeclineOfferAsync), Enabled: !_busy));
+                    keys.Add(new DockKey(Localizer["Detail.TakeSeat.Take"].Value, "check", EventCallback.Factory.Create(this, TakeSeatAsync), DockKeyKind.Primary, Enabled: !_busy));
+                }
             }
             else if (_step == Step.Join)
             {
@@ -2988,6 +3043,19 @@ else if (payOptions.Length == 1)
 
     private async Task BackFromStep()
     {
+        // #7353 layer 2 — «Назад» from the list of ways returns to the sheet; from the sheet it leaves it for the class, and a reload does not open it again.
+        if (_step == Step.TakeSeat && _offerWaysOpen)
+        {
+            _offerWaysOpen = false;
+            RefreshDock();
+            StateHasChanged();
+            return;
+        }
+
+        if (_step == Step.TakeSeat)
+            _offerDismissed = true;
+
+
         // #6362 — the phone step returns to the door it was opened from: the roster (reloaded, so the person
         // just added is on it) or, before the class, the default view whose sign-up list shows them.
         if (_step == Step.AddByPhone)
@@ -3559,7 +3627,7 @@ else if (payOptions.Length == 1)
 
     // A short sheet (§4e) carries the title, who and when itself, so while one is the open step the class body above it is not drawn — a fact the
     // sheet states is never written twice (D17-K4).
-    private bool ShortSheetOpen => _step == Step.Join || (_step == Step.Pay && _payChoosing);
+    private bool ShortSheetOpen => _step == Step.Join || _step == Step.TakeSeat || (_step == Step.Pay && _payChoosing);
     private PayWaySheet.PayWayKey _payWay = PayWaySheet.PayWayKey.Card;
 
     private long PayDueKopecks => _paymentState?.OrderAmountDueKopecks ?? _paymentState?.PriceKopecks ?? _model?.PriceKopecks ?? 0;
@@ -3599,6 +3667,85 @@ else if (payOptions.Length == 1)
                 ways.Add(new(PayWaySheet.PayWayKey.Membership, Localizer["Detail.PayWay.Membership"].Value, sum, Localizer["Detail.PayWay.NoMembership"].Value));
             return ways;
         }
+    }
+
+    // ── #7353 layer 2 (board TakeSeat) ──────────────────────────────────────────────────────────────
+    // «Взяти місце» is the ordinary booking (a promotion holds no seat) followed by answering the offer, so the expiry job does not hand the same seat on. The booking goes first:
+    // were the answer first and the booking refused, the person would lose an offer they had not used.
+    private string OfferUntilText
+    {
+        get
+        {
+            var until = StudioTime.ToDisplay(_offer!.ExpiresAtUtc);
+            var time = until.ToString("HH:mm", System.Globalization.CultureInfo.CurrentCulture);
+            return string.Format(System.Globalization.CultureInfo.CurrentCulture, Localizer["Detail.TakeSeat.Until"].Value,
+                until.Date == StudioTime.Today ? time : $"{until.ToString("ddd", System.Globalization.CultureInfo.CurrentCulture)} {time}");
+        }
+    }
+
+    // The row exists only when there is something to say about paying: the way the booking will be settled, as the class sheet's own selection reads. A free class has no row.
+    private string? OfferPayChoice => PayTimings.Length == 0 ? null : PayTimings.First(t => t.Timing == SelectedPayTiming).Label;
+
+    private IReadOnlyList<PayWaySheet.PayWay> OfferWays
+    {
+        get
+        {
+            var sum = PublicPriceDisplay.Format(_model?.PriceKopecks ?? 0);
+            return [.. PayTimings.Select(t => new PayWaySheet.PayWay(OfferWayKey(t.Timing), t.Label, sum))];
+        }
+    }
+
+    private static PayWaySheet.PayWayKey OfferWayKey(BookingPayTiming timing) => timing switch
+    {
+        BookingPayTiming.PayNow => PayWaySheet.PayWayKey.Card,
+        BookingPayTiming.FromMembership => PayWaySheet.PayWayKey.Membership,
+        _ => PayWaySheet.PayWayKey.OnSite,
+    };
+
+    private PayWaySheet.PayWayKey OfferSelectedWay => OfferWayKey(SelectedPayTiming ?? BookingPayTiming.PayAfter);
+
+    private void SelectOfferWay(PayWaySheet.PayWayKey way)
+    {
+        var picked = PayTimings.Where(t => OfferWayKey(t.Timing) == way).Select(t => (BookingPayTiming?)t.Timing).FirstOrDefault();
+        _payTiming = picked ?? _payTiming;
+        _offerWaysOpen = false;
+        RefreshDock();
+        StateHasChanged();
+    }
+
+    private void OpenOfferWays()
+    {
+        if (_busy || PayTimings.Length < 2) return;
+        _offerWaysOpen = true;
+        RefreshDock();
+        StateHasChanged();
+    }
+
+    private async Task TakeSeatAsync()
+    {
+        if (_busy || _offer is not { } offer || _actor is not { } actor) return;
+        await BookFromDockAsync();
+        // ConfirmBookingAsync reloads the page; a booking that stands is what makes the offer taken. A refusal leaves the offer open.
+        if (_myBookingId is not null)
+            await Client.AcceptMyOfferAsync(SlotId, offer.EntryId, actor, CancellationToken.None);
+    }
+
+    private async Task DeclineOfferAsync()
+    {
+        if (_busy || _offer is not { } offer || _actor is not { } actor) return;
+        _busy = true;
+        _notice = null;
+        RefreshDock();
+        StateHasChanged();
+        var declined = await Client.DeclineMyOfferAsync(SlotId, offer.EntryId, actor, CancellationToken.None);
+        _busy = false;
+        _offerDismissed = true;
+        _offerWaysOpen = false;
+        _step = Step.None;
+        if (!declined)
+            _notice = Localizer["Detail.TakeSeat.DeclineFailed"];
+        await LoadAsync();
+        await OnBookingChanged.InvokeAsync();
     }
 
     private void OpenPayWay()
