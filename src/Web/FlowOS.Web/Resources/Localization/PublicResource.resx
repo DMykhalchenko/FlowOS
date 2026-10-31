@@ -6987,4 +6987,34 @@ The links work for 24 hours, each of them once. Nothing happens to your account 
   <data name="Detail.Correct.Edit" xml:space="preserve">
     <value>Edit</value>
   </data>
+  <data name="Booking.Guest.PersonalLink" xml:space="preserve">
+    <value>Your personal link — it can cancel the booking, so do not forward it:</value>
+  </data>
+  <data name="BookingLink.PageTitle" xml:space="preserve">
+    <value>Your booking</value>
+  </data>
+  <data name="BookingLink.Eyebrow" xml:space="preserve">
+    <value>Your booking</value>
+  </data>
+  <data name="BookingLink.Today" xml:space="preserve">
+    <value>Today</value>
+  </data>
+  <data name="BookingLink.InDays" xml:space="preserve">
+    <value>in {0} d</value>
+  </data>
+  <data name="BookingLink.InHours" xml:space="preserve">
+    <value>in {0} h {1} min</value>
+  </data>
+  <data name="BookingLink.PayOnSite" xml:space="preserve">
+    <value>Pay on site · {0}</value>
+  </data>
+  <data name="BookingLink.Note" xml:space="preserve">
+    <value>This link is personal — it is on the “Booked” screen and in your calendar. It can cancel the booking, so do not forward it.</value>
+  </data>
+  <data name="BookingLink.NotFound.Title" xml:space="preserve">
+    <value>Booking not found</value>
+  </data>
+  <data name="BookingLink.NotFound.Text" xml:space="preserve">
+    <value>This link does not work. Check that it was copied in full.</value>
+  </data>
 </root>

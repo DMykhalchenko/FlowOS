@@ -72,6 +72,10 @@ internal static class SitemapPolicy
             // link the event's own owning practitioner shares directly, never an address a stranger
             // arrives at by browsing. Same shape exactly — ephemeral (the slot passes), sign-in walled
             // at the point of confirming.
+            // #9046 layer 3 — a guest's personal booking link. A bearer secret that can cancel the booking: it must
+            // never be advertised, and the page is noindex.
+            ["/b/{Token}"] =
+                "A personal bearer link to one booking. It cancels the booking, so it is never advertised.",
             ["/events/{SlotId:guid}/book"] =
                 "A conversion point for one venue-less slot. The address is ephemeral (the slot "
                 + "passes), and confirming needs an account.",

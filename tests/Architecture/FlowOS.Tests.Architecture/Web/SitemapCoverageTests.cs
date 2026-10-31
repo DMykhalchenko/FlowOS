@@ -132,6 +132,9 @@ public sealed class SitemapCoverageTests
         // #6523 Part 3 — the venue-less counterpart of /s/{Slug}/book/{SlotId} above, same reasoning: a
         // conversion point reached only via a link the event's own owning practitioner shares directly,
         // never a landing page a search result should send anyone to. robots.txt disallows /events/*/book/.
+        // #9046 layer 3 — a guest's personal booking link. A bearer secret that cancels the booking: never advertised, noindex,
+        // robots.txt disallows /b/.
+        ["/b/{Token}"] = "a personal bearer link, not a landing page — noindex, robots.txt disallows /b/",
         ["/events/{SlotId:guid}/book"] = "conversion point, not a landing page — robots.txt disallows /events/*/book/",
     };
 

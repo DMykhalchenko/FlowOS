@@ -22,6 +22,11 @@ public sealed class BookingRepository : IBookingRepository
     // cannot turn a C# getter into SQL. Every method here already takes a TenantId (or is explicitly
     // cross-tenant), so filtering the nullable column against a non-null value is exactly the
     // tenant-scoped query it always was; a venue-less booking's null TenantIdOrNull never matches.
+    // #9046 layer 3 — cross-tenant BY DESIGN: the caller holds a bearer token, which carries no tenant. The hash is the
+    // whole key; the booking found names its own tenant for everything after.
+    public Task<BookingAggregate?> FindByPersonalLinkHashAsync(string tokenHash, CancellationToken cancellationToken)
+        => _db.Bookings.FirstOrDefaultAsync(b => b.PersonalLinkHash == tokenHash, cancellationToken);
+
     public Task<BookingAggregate?> FindAsync(BookingId id, TenantId tenantId, CancellationToken cancellationToken)
         => _db.Bookings.FirstOrDefaultAsync(b => b.Id == id && b.TenantIdOrNull == tenantId, cancellationToken);
 

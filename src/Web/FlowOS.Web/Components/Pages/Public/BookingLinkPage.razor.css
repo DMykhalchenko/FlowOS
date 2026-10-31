@@ -1,0 +1,73 @@
+/* SPDX-License-Identifier: Apache-2.0 */
+/* #9046 layer 3 — BookingLink board: a quiet column, a 32px serif title, rows of a 15px line over a 13px grey one. */
+.bkl-shell {
+    max-width: 420px;
+    margin: 0 auto;
+    padding: 14px 24px max(30px, env(safe-area-inset-bottom));
+    display: flex;
+    flex-direction: column;
+}
+
+.bkl-eyebrow {
+    margin-top: 22px;
+    font-family: var(--sans);
+    font-size: 11px;
+    font-weight: 700;
+    letter-spacing: 0.12em;
+    text-transform: uppercase;
+    color: var(--sumi-2);
+}
+
+.bkl-title {
+    margin: 4px 0 0;
+    font-family: var(--display);
+    font-weight: 600;
+    font-size: 32px;
+    line-height: 1.08;
+}
+
+.bkl-row {
+    display: flex;
+    flex-direction: column;
+    margin-top: 16px;
+}
+
+.bkl-main { font-family: var(--sans); font-size: 15px; }
+
+.bkl-sub,
+.bkl-muted { font-family: var(--sans); font-size: 13px; color: var(--sumi-2); }
+
+.bkl-muted { margin: 12px 0 0; line-height: 1.45; }
+
+.bkl-note {
+    margin: 12px 0 0;
+    font-family: var(--sans);
+    font-size: 13px;
+    line-height: 1.45;
+    color: var(--sumi-2);
+}
+
+.bkl-calendar,
+.bkl-cta {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    margin-top: 24px;
+    height: 52px;
+    border-radius: 26px;
+    box-sizing: border-box;
+    font-family: var(--sans);
+    font-size: 15px;
+    font-weight: 600;
+    text-decoration: none;
+}
+
+.bkl-calendar { border: 1px solid var(--sumi-3); color: var(--sumi); }
+
+.bkl-cta { background: var(--cta-fill); color: var(--cta-ink); }
+
+.bkl-calendar:focus-visible,
+.bkl-cta:focus-visible {
+    outline: var(--focus-ring);
+    outline-offset: var(--focus-ring-offset);
+}

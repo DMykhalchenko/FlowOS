@@ -1,0 +1,137 @@
+@* SPDX-License-Identifier: Apache-2.0 *@
+@page "/b/{Token}"
+@layout LandingLayout
+@attribute [AllowAnonymous]
+@using FlowOS.Web.Booking
+@using FlowOS.Web.Localization
+@using FlowOS.Web.Payments
+@using FlowOS.Web.Scheduling
+@inject IBookingPersonalLinkClient PersonalLink
+@inject IEventDetailClient EventDetail
+@inject StudioTime StudioTime
+@inject TimeProvider Time
+@inject IStringLocalizer<PublicResource> Localizer
+
+<PageTitle>@Localizer["BookingLink.PageTitle"] — FlowOS</PageTitle>
+<HeadContent>
+    @* The address is a secret that cancels the booking: no crawler, no referrer, no cache. *@
+    <meta name="robots" content="noindex, nofollow" />
+    <meta name="referrer" content="no-referrer" />
+</HeadContent>
+
+@* #9046 layer 3 — BookingLink board: the booking of a guest who has no account, reached by its personal link. The class, when,
+   where, who teaches, what is owed, the calendar and the one-tap cancel. Not drawn: «Оплачено … картка •• 4417» and «Квитанція»
+   (a guest pays at the studio, so there is no card or receipt), and the Telegram clause of the note (no guest is bound to the bot). *@
+@if (_loading)
+{
+    <div class="bkl-shell"><p class="bkl-muted" role="status">@Localizer["Booking.Loading"]</p></div>
+}
+else if (_slot is null)
+{
+    <div class="bkl-shell">
+        <h1 class="bkl-title">@Localizer["BookingLink.NotFound.Title"]</h1>
+        <p class="bkl-muted">@Localizer["BookingLink.NotFound.Text"]</p>
+    </div>
+}
+else if (_cancelled)
+{
+    <div class="bkl-shell">
+        <h1 class="bkl-title">@Localizer["Booking.Cancelled.Title"]</h1>
+        <p class="bkl-muted">@_slot.Title, @WhenLine.</p>
+        <p class="bkl-muted">@Localizer["Booking.Cancelled.Seat"]</p>
+        @if (_slot.StudioSlug is { } slug)
+        {
+            <a class="bkl-cta" href="/s/@slug/classes">@Localizer["Booking.Cancelled.Other"]</a>
+        }
+    </div>
+}
+else
+{
+    <div class="bkl-shell">
+        <div class="bkl-eyebrow">@Localizer["BookingLink.Eyebrow"]</div>
+        <h1 class="bkl-title">@_slot.Title</h1>
+
+        <div class="bkl-row">
+            <span class="bkl-main">@WhenLine</span>
+            @if (UntilStart is { } until)
+            {
+                <span class="bkl-sub">@until</span>
+            }
+        </div>
+        <div class="bkl-row">
+            <span class="bkl-main">@PlaceLine</span>
+            @if (AddressLine is { } address)
+            {
+                <span class="bkl-sub">@address</span>
+            }
+        </div>
+        @if (!string.IsNullOrWhiteSpace(_slot.InstructorDisplayName))
+        {
+            <div class="bkl-row"><span class="bkl-main">@_slot.InstructorDisplayName</span></div>
+        }
+        @if (_slot.PriceKopecks is > 0)
+        {
+            <div class="bkl-row"><span class="bkl-main">@Localizer["BookingLink.PayOnSite", PublicPriceDisplay.Format(_slot.PriceKopecks.Value)]</span></div>
+        }
+
+        <p class="bkl-note">@Localizer["BookingLink.Note"]</p>
+
+        @if (_slot.StudioSlug is { } studioSlug)
+        {
+            <a class="bkl-calendar" href="/s/@studioSlug/book/@_slot.SlotId/calendar.ics?b=@Token" download>@Localizer["Booking.AddToCalendar"]</a>
+        }
+        <BookedCancelLink SlotId="@_slot.SlotId" Token="@Token" OnCancelled="OnCancelled" />
+    </div>
+}
+
+@code {
+    [Parameter] public string Token { get; set; } = string.Empty;
+
+    private EventDetailViewModel? _slot;
+    private bool _loading = true;
+    private bool _cancelled;
+
+    protected override async Task OnParametersSetAsync()
+    {
+        _loading = true;
+        _slot = null;
+        var booking = await PersonalLink.FindAsync(Token, CancellationToken.None);
+        _cancelled = booking is { IsCancelled: true };
+        if (booking is not null)
+            _slot = await EventDetail.GetAsync(booking.SlotId, CancellationToken.None);
+        _loading = false;
+    }
+
+    private void OnCancelled(BookingCancelled _) => _cancelled = true;
+
+    private string WhenLine
+    {
+        get
+        {
+            var start = StudioTime.ToDisplay(_slot!.StartUtc);
+            var end = StudioTime.ToDisplay(_slot.EndUtc);
+            var culture = System.Globalization.CultureInfo.CurrentUICulture;
+            var day = start.Date == StudioTime.ToDisplay(Time.GetUtcNow()).Date
+                ? Localizer["BookingLink.Today"].Value
+                : start.ToString("ddd, d MMM", culture);
+            return $"{day}, {start.ToString("HH:mm", culture)}–{end.ToString("HH:mm", culture)}";
+        }
+    }
+
+    private string? UntilStart
+    {
+        get
+        {
+            var left = _slot!.StartUtc - Time.GetUtcNow();
+            if (left <= TimeSpan.Zero)
+                return null;
+            return left.TotalHours >= 24
+                ? Localizer["BookingLink.InDays", (int)left.TotalDays].Value
+                : Localizer["BookingLink.InHours", (int)left.TotalHours, left.Minutes].Value;
+        }
+    }
+
+    private string PlaceLine => string.IsNullOrWhiteSpace(_slot!.HallName) ? _slot.StudioName : $"{_slot.StudioName} · {_slot.HallName}";
+
+    private string? AddressLine => string.IsNullOrWhiteSpace(_slot!.StreetAddress) ? null : _slot.StreetAddress;
+}

@@ -34,6 +34,7 @@ internal static class RobotsTxtEndpoints
             Disallow: /s/*/book/
             Disallow: /s/*/buy/
             Disallow: /events/*/book/
+            Disallow: /b/
 
             Sitemap: {baseUrl}/sitemap.xml
             """;

@@ -851,3 +851,21 @@
 
     .bk-sheet .bk-guest-form:has(.bk-consent-line) .bk-confirm-btn { margin-top: 12px; }
 }
+
+    /* #9046 layer 3 — the guest's personal link, quietly under the cancel line. */
+    .bk-link-note {
+        margin: 12px 0 0;
+        font-family: var(--sans);
+        font-size: 13px;
+        line-height: 1.45;
+        color: var(--sumi-2);
+        text-align: left;
+        overflow-wrap: anywhere;
+    }
+
+    .bk-link-url { color: var(--take-ink); }
+
+    .bk-link-url:focus-visible {
+        outline: var(--focus-ring);
+        outline-offset: var(--focus-ring-offset);
+    }

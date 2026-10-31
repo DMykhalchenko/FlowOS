@@ -6990,4 +6990,34 @@
   <data name="Detail.Correct.Edit" xml:space="preserve">
     <value>Редагувати</value>
   </data>
+  <data name="Booking.Guest.PersonalLink" xml:space="preserve">
+    <value>Ваше особисте посилання — за ним можна скасувати запис, тож не пересилайте його:</value>
+  </data>
+  <data name="BookingLink.PageTitle" xml:space="preserve">
+    <value>Запис за посиланням</value>
+  </data>
+  <data name="BookingLink.Eyebrow" xml:space="preserve">
+    <value>Ваш запис</value>
+  </data>
+  <data name="BookingLink.Today" xml:space="preserve">
+    <value>Сьогодні</value>
+  </data>
+  <data name="BookingLink.InDays" xml:space="preserve">
+    <value>через {0} дн</value>
+  </data>
+  <data name="BookingLink.InHours" xml:space="preserve">
+    <value>за {0} год {1} хв</value>
+  </data>
+  <data name="BookingLink.PayOnSite" xml:space="preserve">
+    <value>Оплата на місці · {0}</value>
+  </data>
+  <data name="BookingLink.Note" xml:space="preserve">
+    <value>Посилання особисте — воно на екрані «Записано» і в календарі. За ним можна скасувати запис, тож не пересилайте його.</value>
+  </data>
+  <data name="BookingLink.NotFound.Title" xml:space="preserve">
+    <value>Запис не знайдено</value>
+  </data>
+  <data name="BookingLink.NotFound.Text" xml:space="preserve">
+    <value>Посилання не діє. Перевірте, що воно скопійоване повністю.</value>
+  </data>
 </root>

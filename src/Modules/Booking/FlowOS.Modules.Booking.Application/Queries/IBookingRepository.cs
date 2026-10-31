@@ -71,6 +71,10 @@ public interface IBookingRepository
     // with no such booking are absent.
     Task<IReadOnlyDictionary<ClientId, IReadOnlyList<SlotId>>> GetActiveSlotIdsByClientsAsync(
         TenantId tenantId, IReadOnlyCollection<ClientId> clientIds, CancellationToken cancellationToken);
+    // #9046 layer 3 — a guest's booking found by the hash of its personal link token (see BookingPersonalLink). Default
+    // member so the many test fakes stay unchanged; only the real repository answers.
+    Task<BookingAggregate?> FindByPersonalLinkHashAsync(string tokenHash, CancellationToken cancellationToken)
+        => throw new NotSupportedException("FindByPersonalLinkHashAsync must be implemented by the real repository.");
     Task AddAsync(BookingAggregate booking, CancellationToken cancellationToken);
     Task SaveChangesAsync(CancellationToken cancellationToken);
 

@@ -1,4 +1,6 @@
 // SPDX-License-Identifier: Apache-2.0
+using FlowOS.Web.Booking;
+using FlowOS.Web.Presentation;
 using FlowOS.Web.Scheduling;
 
 namespace FlowOS.Web.Integrations;
@@ -17,7 +19,11 @@ internal static class IcalSlotEndpoints
     private static async Task<IResult> HandleAsync(
         string slug,
         Guid slotId,
+        string? b,
+        HttpContext http,
         IPublicScheduleClient schedule,
+        IBookingPersonalLinkClient personalLinks,
+        IPublicOrigin origin,
         TimeProvider time,
         CancellationToken ct)
     {
@@ -25,8 +31,18 @@ internal static class IcalSlotEndpoints
         if (lookup.Detail is not { } slot)
             return Results.NotFound();
 
+        // The guest's personal link rides along only for a token that names a booking of THIS class: the endpoint is anonymous, and
+        // a link taken from the query unchecked would let anyone put an address of their choosing into a calendar file.
+        string? personalLink = null;
+        if (!string.IsNullOrEmpty(b)
+            && await personalLinks.FindAsync(b, ct).ConfigureAwait(false) is { IsCancelled: false } booking
+            && booking.SlotId == slotId)
+        {
+            personalLink = $"{origin.Origin($"{http.Request.Scheme}://{http.Request.Host}/")}/b/{b}";
+        }
+
         return Results.File(
-            System.Text.Encoding.UTF8.GetBytes(IcalSlotRenderer.Render(slot, time.GetUtcNow())),
+            System.Text.Encoding.UTF8.GetBytes(IcalSlotRenderer.Render(slot, time.GetUtcNow(), personalLink)),
             "text/calendar; charset=utf-8",
             $"flowos-{slotId}.ics");
     }

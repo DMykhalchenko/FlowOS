@@ -106,6 +106,12 @@ public sealed class BookingDbContext : DbContext
             // genuinely had none. Personal data — carried by BookingStudentNoteSet into the export, cleared by
             // the erasure handlers, and read by no query the space or another student reaches.
             b.Property(x => x.StudentNote).HasColumnName("student_note").HasMaxLength(BookingAggregate.MaxStudentNoteLength);
+            // #9046 layer 3 — SHA-256 hex of the personal link token; unique so a lookup by token finds one booking.
+            b.Property(x => x.PersonalLinkHash).HasColumnName("personal_link_hash").HasMaxLength(BookingAggregate.PersonalLinkHashLength);
+            b.HasIndex(x => x.PersonalLinkHash)
+             .HasDatabaseName("ux_bookings_personal_link_hash")
+             .IsUnique()
+             .HasFilter("personal_link_hash IS NOT NULL");
             b.Ignore(x => x.DomainEvents);
             // Computed, backward-compatible views (see the property comments above) — not real state,
             // same reasoning as DomainEvents above. TenantIdOrNull and Subject are what EF persists.

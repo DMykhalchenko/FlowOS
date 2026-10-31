@@ -10,7 +10,7 @@ namespace FlowOS.Web.Integrations;
 // field exists on PublicSlotDetail, so none can reach the document.
 internal static class IcalSlotRenderer
 {
-    internal static string Render(PublicSlotDetail slot, DateTimeOffset now)
+    internal static string Render(PublicSlotDetail slot, DateTimeOffset now, string? personalLinkUrl = null)
     {
         var sb = new StringBuilder();
         IcalFeedRenderer.WriteLine(sb, "BEGIN:VCALENDAR");
@@ -25,7 +25,10 @@ internal static class IcalSlotRenderer
         IcalFeedRenderer.WriteLine(sb, $"DTEND:{slot.EndUtc.UtcDateTime.ToString(IcalFeedRenderer.DateTimeFormat, CultureInfo.InvariantCulture)}");
         IcalFeedRenderer.WriteLine(sb, $"SUMMARY:{IcalFeedRenderer.Escape(slot.Title)}");
         IcalFeedRenderer.WriteLine(sb, $"LOCATION:{IcalFeedRenderer.Escape(slot.Format == "Online" ? "Online" : slot.StudioName)}");
-        IcalFeedRenderer.WriteLine(sb, $"DESCRIPTION:{IcalFeedRenderer.Escape(slot.InstructorName is null ? slot.StudioName : $"{slot.InstructorName} · {slot.StudioName}")}");
+        var description = slot.InstructorName is null ? slot.StudioName : $"{slot.InstructorName} · {slot.StudioName}";
+        IcalFeedRenderer.WriteLine(sb, $"DESCRIPTION:{IcalFeedRenderer.Escape(personalLinkUrl is null ? description : $"{description}\n{personalLinkUrl}")}");
+        if (personalLinkUrl is not null)
+            IcalFeedRenderer.WriteLine(sb, $"URL:{personalLinkUrl}");
         IcalFeedRenderer.WriteLine(sb, "STATUS:CONFIRMED");
         IcalFeedRenderer.WriteLine(sb, "END:VEVENT");
         IcalFeedRenderer.WriteLine(sb, "END:VCALENDAR");
