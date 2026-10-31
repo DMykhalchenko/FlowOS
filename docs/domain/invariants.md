@@ -773,7 +773,7 @@ This is a source of truth for:
 ### INV-ACT-004
 - Context: Attendance — conduct (DEC-147, proposed)
 - Aggregate: ActOccurrence
-- Rule: When a conductor is named (`Conductor` — the class's teacher at the start, with a platform account), every conduct write — `RecordStudentPresent`, `RecordTeacherPresent`, `RecordPartNotFulfilled`, `HostResolvePresence`, `RemoveWalkInPart`, `Seal(sealedBy, …)` — refuses any other actor, the host included. With none named the aggregate refuses nobody and the Web client restricts conduct to a Host of the studio. The participant's own acts and the clock's `SealOnTimeout` are not conduct.
+- Rule: When a conductor is named (`Conductor` — the class's teacher at the start, with a platform account), every conduct write — the nine that call `EnsureConductor`: `RecordTeacherPresent`, `RecordStudentPresent`, `RecordAllStudentsPresent`, `AttachConfirmedWalkIn`, `RemoveWalkInPart`, `RecordOwnPaymentRequested`, `RecordPartNotFulfilled`, `HostResolvePresence` and `Seal(sealedBy, …)` — refuses any other actor, the host included. The corrections of a sealed roster are the same rule with the studio owner added (INV-ACT-015). With none named the aggregate refuses nobody and the Web client restricts conduct to a Host of the studio. The participant's own acts and the clock's `SealOnTimeout` are not conduct.
 - Severity: Critical
 - Error Code: `act.not_conductor`
 
@@ -853,6 +853,54 @@ This is a source of truth for:
 - Rule: A sealed roster is correctable only through `RemoveWalkInPartAfterSeal`, `AddWalkInAfterSeal` and `HostResolvePresenceAfterSeal`; the pre-seal methods keep refusing a sealed record (`act.occurrence_already_sealed`). A correction needs a `Sealed` occurrence (`act.occurrence_not_sealed`; `Abandoned` and `Moved` keep their own refusals), the window of INV-ACT-014 (`act.correction_window_closed`) and the conductor or the studio owner (`act.not_conductor`; the owner is the composing layer's answer, `actingAsStudioOwner`). Only a student part is corrected (`act.correction_only_for_students`), and only a walk-in is removed (`act.only_walk_in_removable`). A part whose trust has moved is refused (`act.correction_trust_moved`): its own attestation, a signal issued by or about it, a composed ledger edge, or a Present part that is not the dormant host-marked walk-in the seal withheld edges from. A Present part with a membership is refused (`act.correction_visit_drawn`), and one whose own payment was asked or settled keeps `act.walk_in_with_own_payment_not_removable` (DEC-148 rule 2). Nothing is compensated or deleted in the ledger (DEC-017). Events: `ParticipantRemovedAfterSeal`, `OccurrencePresenceCorrected`, and `ParticipantMarkedPresent` for an added or flipped-to-present person; both new events carry the tenant, null for a class with no studio.
 - Severity: High
 - Error Code: `act.correction_window_closed`, `act.correction_trust_moved`, `act.correction_visit_drawn`, `act.correction_only_for_students`, `act.only_walk_in_removable`, `act.not_conductor`
+
+### INV-ACT-016
+- Context: Attendance — the life of an occurrence (#8665, AUD-ATT-013)
+- Aggregate: ActOccurrence
+- Rule: An occurrence moves Open → Closing → Sealed, or is Abandoned, and each step refuses what does not belong to it. An `Abandoned` occurrence accepts no write that goes through `EnsureNotAbandoned` (`act.occurrence_abandoned`). `AdvanceToClosing` is refused before the class is expected to end (`act.occurrence_not_yet_closing`; `IsClosing(now)` is `Open` and `now ≥ ExpectedEndAt`) and is a no-op on a `Closing` one. `Seal` is refused while any part is still `Pending` (`act.cannot_seal_with_pending_parts`, DEC-059); the clock's timeout seal first closes the pending parts as `NotFulfilled` so that it can seal. A host's ruling is `Present` or `NotFulfilled`, never `Pending` (`act.cannot_resolve_to_pending`, on `HostResolvePresence` and `HostResolvePresenceAfterSeal`). A command that is given an occurrence id that names no occurrence says `act.occurrence_not_found` (thrown by the Application handlers, not by the aggregate).
+- Severity: High
+- Error Code: `act.occurrence_abandoned`, `act.occurrence_not_yet_closing`, `act.cannot_seal_with_pending_parts`, `act.cannot_resolve_to_pending`, `act.occurrence_not_found`
+- Notes: written from the code of #8665, where the audit (AUD-ATT-013) found these five thrown and in no invariant. `act.occurrence_already_sealed` is named by INV-ACT-015 and `act.reflection_window_closed` by INV-ACT-014.
+
+### INV-ACT-017
+- Context: Attendance — who may speak about a part (#8665, AUD-ATT-013)
+- Aggregate: ActOccurrence
+- Rule: A person is heard about a part only if the occurrence expects them. A subject with no part in the occurrence has nothing to speak about: `OwnPartOf` refuses it (`act.no_expected_part_for_subject`), and so do the writes that look a student part up by subject (`RemoveWalkInPart`) or by part id (`WalkInPart`, which answers with its own key, `act.part_not_found`, so that a lookup by id is never told «no part for this subject»). Someone who is already `Present` cannot self-attest again after the seal (`act.already_present`). The teacher's role has one occupant: `RecordTeacherPresent` refuses a second, different subject when another already holds the role `Present` (`act.role_already_taken`; recording the same teacher again is not refused).
+- Severity: High
+- Error Code: `act.no_expected_part_for_subject`, `act.part_not_found`, `act.already_present`, `act.role_already_taken`
+- Notes: `ConfirmOwnPresence`, `DeclineOwnPresence`, `SelfAttestAfterSeal`, `CorroborateWalkInAfterSeal` and `HostResolvePresence` read the part through `OwnPartOf`, so a stranger is refused before any evidence is looked at; the comment on `SelfAttestAfterSeal` names `JoinBySelfAttest` as what the caller does with that refusal. The comment above `EnsureSingleOccupantRoleNotTaken` says «Host and Teacher», but its only call site is the teacher's — the host's role is not guarded by it.
+
+### INV-ACT-018
+- Context: Attendance — the reflection signal (#8665, AUD-ATT-013; DEC-042)
+- Aggregate: ActOccurrence
+- Rule: `IssueTrustSignal` is a reflection between two people who were both there. The signaller and the subject must each hold a `Present` part (`act.signaller_not_participant`, `act.subject_not_participant`); the subject must be platform-rooted (INV-ACT-003); two students never signal one another (`act.student_student_edge_forbidden`, the hard anti-gaming rule of DEC-042); the edge must match the subject's role — a Teacher is signalled as knowledge, a Host as space (`act.edge_nature_mismatch`); and one (signaller, subject, edge) is signalled once (`act.trust_signal_already_issued`), because reflection is a single judgement and not a tally. The occurrence must be `Sealed` (`act.occurrence_not_sealed`) and the window of INV-ACT-014 open before any of this is asked.
+- Severity: High
+- Error Code: `act.signaller_not_participant`, `act.subject_not_participant`, `act.student_student_edge_forbidden`, `act.edge_nature_mismatch`, `act.trust_signal_already_issued`
+- Notes: the guards run in this order in the aggregate: sealed, window, signaller, subject, platform-rooted, student–student, nature, repeat.
+
+### INV-ACT-019
+- Context: Attendance — the dormant walk-in (#8665, AUD-ATT-013; DEC-148)
+- Aggregate: ActOccurrence
+- Rule: Two refusals keep INV-ACT-007 honest. A walk-in that has already corroborated itself (`SelfAttestedAt` is set) cannot be removed by the host — corroboration is exactly what woke its trust edge, and removing it would destroy the person's own word about a class they attended (`act.corroborated_walk_in_not_removable`). And `CorroborateWalkInAfterSeal` wakes only the dormant case — a `Present` part that `IsUncorroboratedHostMarkedWalkIn` (a walk-in whose evidence is still `HostMarked` and that its own settled payment has not already woken); a booked part, a part whose evidence is no longer the host's mark, one the host ruled absent, or one its own payment woke has nothing to wake there (`act.not_uncorroborated_host_marked_walkin`).
+- Severity: High
+- Error Code: `act.corroborated_walk_in_not_removable`, `act.not_uncorroborated_host_marked_walkin`
+- Notes: a walk-in with its own payment has its own refusal, `act.walk_in_with_own_payment_not_removable` (INV-ACT-007).
+
+### INV-ACT-020
+- Context: Attendance — merging two identities (#8665, AUD-ATT-013)
+- Aggregate: ActOccurrence
+- Rule: When two accounts are merged, `ReassignParticipantSubject` moves the retired subject's parts to the survivor on an occurrence that is neither sealed nor abandoned (`EnsureOpen`) — unless the survivor already holds a part there, in which case it refuses (`act.participant_conflict_on_merge`) rather than leave one person with two parts, which INV-ACT-012 forbids. `RecordedBy` and the `Conductor` follow the survivor too, so that nobody is left unable to conduct a class.
+- Severity: High
+- Error Code: `act.participant_conflict_on_merge`
+- Notes: the caller is `ReassignAttendanceParticipantSubjectsOnMergeCommand`.
+
+### INV-ACT-021
+- Context: Attendance — a class with no studio (#8665, AUD-ATT-013; DEC-364)
+- Aggregate: ActOccurrence
+- Rule: An occurrence of a studio-less class has no tenant (`TenantIdOrNull` is null). The backward-compatible `TenantId` view does not return a default for it: it throws, so that a consumer that has not been made null-aware fails visibly instead of writing under the wrong tenant. The uniqueness of such an occurrence per slot is INV-ACT-011.
+- Severity: High
+- Error Code: `attendance.tenant_id_not_applicable_for_studioless_occurrence`
+- Notes: a studio-less occurrence is opened only behind the default-off release flag `Release.Attendance.StudioLessOccurrence`; every reader of `TenantId` is a place to check when that flag is lit.
 
 ---
 
