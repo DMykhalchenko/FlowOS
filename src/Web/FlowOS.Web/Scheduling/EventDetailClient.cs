@@ -340,6 +340,25 @@ public sealed class EventDetailClient : IEventDetailClient
             ? new TenantId(tenantId)
             : throw new InvalidOperationException("booking.venue_less_slot_not_yet_bookable");
 
+    // #7475 (DEC-274 item 3, DEC-094) — the cancellation window is the slot OWNER's: a practitioner's own setting
+    // for a slot with no studio and for a class they rent a hall for, the studio's for a studio's own slot.
+    // The same value gates the key and prints «безкоштовно до HH:mm», so the sheet and CancelAsync both read it here.
+    private static async Task<TimeSpan> OwnerCancellationWindowAsync(
+        IServiceProvider sp, EventDetailDto detail, int? studioHours, CancellationToken cancellationToken)
+    {
+        if (detail.Owner.Kind == SlotOwnerKind.Practitioner)
+        {
+            var profile = await sp.GetRequiredService<IPractitionerProfileRepository>()
+                .FindByActorAsync(new PlatformActorId(detail.Owner.Id), cancellationToken).ConfigureAwait(false);
+            return TimeSpan.FromHours(profile?.CancellationWindowHours ?? PractitionerProfile.DefaultCancellationWindowHours);
+        }
+
+        var hours = studioHours
+            ?? await sp.GetRequiredService<ITenantStatusQuery>()
+                .GetCancellationWindowHoursAsync(RequireTenantId(detail), cancellationToken).ConfigureAwait(false);
+        return TimeSpan.FromHours(hours);
+    }
+
     public async Task<EventDetailViewModel?> GetAsync(Guid slotId, CancellationToken cancellationToken)
     {
         await using var scope = _scopeFactory.CreateAsyncScope();
@@ -411,7 +430,7 @@ public sealed class EventDetailClient : IEventDetailClient
                 BookingOpensAtUtc: null,
                 StudioSlug: null,
                 InstructorProfileSlug: venuelessInstructorProfileSlug,
-                CancellationWindow: default,
+                CancellationWindow: await OwnerCancellationWindowAsync(sp, detail, null, cancellationToken).ConfigureAwait(false),
                 // DEC-094 rule 1 — WHO owns the event; a Practitioner-kind owner is the only kind a
                 // null-tenant slot can carry (DEC-109). This is the signal EventDetail.razor uses to
                 // recognise "the viewer owns this" with no InstructorActorId to key on (a venue-less
@@ -464,7 +483,7 @@ public sealed class EventDetailClient : IEventDetailClient
             studioSlug, instructorProfileSlug,
             // #5621 — the studio's own setting; a missing tenant (should not happen, see above) falls back
             // to the same default a newly-created Tenant starts at.
-            TimeSpan.FromHours(tenant?.CancellationWindowHours ?? Tenant.DefaultCancellationWindowHours),
+            await OwnerCancellationWindowAsync(sp, detail, tenant?.CancellationWindowHours ?? Tenant.DefaultCancellationWindowHours, cancellationToken).ConfigureAwait(false),
             StudioLogoRef: tenant?.LogoRef,
             TeacherAvatarRef: await TeacherAvatarAsync(sp, detail.InstructorActorId, cancellationToken).ConfigureAwait(false),
             EventType: detail.EventType,
@@ -1036,18 +1055,26 @@ public sealed class EventDetailClient : IEventDetailClient
         if (detail is null)
             return CancelOutcome.Failed;
 
-        var tenantId = RequireTenantId(detail);
-        var cancellationWindowHours = await sp.GetRequiredService<ITenantStatusQuery>()
-            .GetCancellationWindowHoursAsync(tenantId, cancellationToken).ConfigureAwait(false);
+        var cancellationWindow = await OwnerCancellationWindowAsync(sp, detail, null, cancellationToken).ConfigureAwait(false);
 
         try
         {
+            if (detail.TenantId is null)
+            {
+                var keptPayment = await sp.GetRequiredService<CancelOwnVenuelessBookingHandler>().HandleAsync(
+                    new CancelOwnVenuelessBookingCommand(
+                        new BookingId(bookingId), new SlotId(slotId), detail.StartUtc, cancellationWindow, reasonCode,
+                        AllowAfterWindowWithoutRefund: true),
+                    cancellationToken).ConfigureAwait(false);
+                return keptPayment ? CancelOutcome.CancelledWithoutRefund : CancelOutcome.Cancelled;
+            }
+
             var cancelled = await sp.GetRequiredService<CancelBookingHandler>().HandleAsync(
                 new CancelBookingCommand(
-                    tenantId,
+                    RequireTenantId(detail),
                     new BookingId(bookingId),
                     detail.StartUtc,
-                    TimeSpan.FromHours(cancellationWindowHours),
+                    cancellationWindow,
                     reasonCode,
                     AllowAfterWindowWithoutRefund: true),
                 cancellationToken).ConfigureAwait(false);
