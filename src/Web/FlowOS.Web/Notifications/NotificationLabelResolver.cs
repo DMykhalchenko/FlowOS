@@ -36,6 +36,8 @@ internal sealed class NotificationLabelResolver : INotificationLabelResolver
             ["booking.confirmed"] = "Notifications.Type.BookingConfirmed",
             ["telegram.waitlist.promoted"] = "Notifications.Type.WaitlistPromoted",
             ["attendance.class.closed"] = "Notifications.Type.ClassClosed",
+            ["attendance.participant_added_after_close"] = "Notifications.Type.ParticipantAddedAfterClose",
+            ["attendance.participant_removed_after_close"] = "Notifications.Type.ParticipantRemovedAfterClose",
             // #5624 — the studio-side counterpart: a class that ended but was never closed.
             ["attendance.occurrence_needs_closing"] = "Notifications.Type.OccurrenceNeedsClosing",
             ["attendance.occurrence_needs_closing_escalation"] = "Notifications.Type.OccurrenceNeedsClosingEscalation",

@@ -3729,4 +3729,22 @@ Email: {Email}
   <data name="Swipe.Refund" xml:space="preserve">
     <value>Повернути</value>
   </data>
+  <data name="Notifications.Type.ParticipantAddedAfterClose" xml:space="preserve">
+    <value>Вас відмічено на занятті</value>
+  </data>
+  <data name="Notifications.Type.ParticipantRemovedAfterClose" xml:space="preserve">
+    <value>Відмітку на занятті прибрано</value>
+  </data>
+  <data name="Email.attendance.participant_added_after_close.Subject" xml:space="preserve">
+    <value>Вас відмічено на занятті</value>
+  </data>
+  <data name="Email.attendance.participant_added_after_close.Body" xml:space="preserve">
+    <value>Організатор додав вашу відмітку про присутність на занятті, яке вже завершилося. Подробиці — у FlowOS.</value>
+  </data>
+  <data name="Email.attendance.participant_removed_after_close.Subject" xml:space="preserve">
+    <value>Відмітку на занятті прибрано</value>
+  </data>
+  <data name="Email.attendance.participant_removed_after_close.Body" xml:space="preserve">
+    <value>Організатор прибрав вашу відмітку про присутність на занятті, яке вже завершилося. Подробиці — у FlowOS.</value>
+  </data>
 </root>

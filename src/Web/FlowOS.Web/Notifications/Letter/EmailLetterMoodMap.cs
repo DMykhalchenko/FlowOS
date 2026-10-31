@@ -77,6 +77,8 @@ internal static class EmailLetterMoodMap
         [PrivacyNotificationTemplateKeys.ExportReady] = EmailLetterMood.Window,
         ["telegram.waitlist.promoted"] = EmailLetterMood.Window,
         ["attendance.class.closed"] = EmailLetterMood.Window,
+        ["attendance.participant_added_after_close"] = EmailLetterMood.Settled,
+        ["attendance.participant_removed_after_close"] = EmailLetterMood.Settled,
         ["collaboration.invited"] = EmailLetterMood.Window,
         // #5953 — a hall offered for a window you must answer within, and the letter's whole point is the
         // CTA back to the cell where the answer is given. ВІКНО for the same reason its mirror

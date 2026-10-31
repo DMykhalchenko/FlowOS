@@ -82,6 +82,13 @@ public interface IAttendanceAdminClient
     // confirmed with their own code keeps that word on the part, and the contradiction is raised (PresenceDisputed).
     Task<RosterActionResult> RetractPresenceAsync(Guid tenantId, Guid occurrenceId, Guid studentActorId, Guid ruledByActorId, CancellationToken cancellationToken);
 
+    // DEC-390 (#9161) — the corrections of a SEALED roster, inside the 48-hour window and only for a person whose trust has not moved. The conductor
+    // may, and so may a host of the studio (the owner's own answer, 2026-10-30). The person is told by letter, here and only here: marking people
+    // before the close is never announced. No flag is read here — the surface that offers these keys is behind Release.Attendance.SealedRosterCorrection.
+    Task<RosterActionResult> RemoveWalkInAfterSealAsync(Guid tenantId, Guid occurrenceId, Guid studentActorId, Guid byActorId, CancellationToken cancellationToken);
+    Task<RosterActionResult> AddWalkInAfterSealAsync(Guid tenantId, Guid occurrenceId, Guid studentActorId, Guid byActorId, CancellationToken cancellationToken);
+    Task<RosterActionResult> CorrectPresenceAfterSealAsync(Guid tenantId, Guid occurrenceId, Guid studentActorId, bool present, Guid byActorId, CancellationToken cancellationToken);
+
     // #6365 — a visitor who gives no personal data at all: no phone, no account, not even a name. Creates
     // a tenant-local, contact-less CRM client (CrmAdminClient.CreateAnonymousVisitorAsync) and attaches it
     // as a walk-in via DEC-057's surrogate TrustSubjectRef.From(TenantId, ClientId) — the same suppressed-
@@ -754,6 +761,94 @@ public sealed class AttendanceAdminClient : IAttendanceAdminClient
                     PartFulfilment.NotFulfilled,
                     TrustSubjectRef.From(new PlatformActorId(ruledByActorId))),
                 cancellationToken).ConfigureAwait(false);
+            return RosterActionResult.Success();
+        }
+        catch (InvalidOperationException ex) when (DomainErrorLocalizer.IsDomainErrorCode(ex.Message))
+        {
+            return RosterActionResult.Failed(ex.Message);
+        }
+    }
+
+    // DEC-390 — who may correct a sealed roster: the conductor, or a host of the studio. The aggregate enforces the conductor half itself;
+    // the host half is a fact about Identity roles it cannot see, so it is answered here and passed in.
+    private static async Task<(bool May, bool AsOwner)> MayCorrectSealedAsync(
+        IServiceProvider sp, TenantId tenant, Guid occurrenceId, PlatformActorId actor, CancellationToken cancellationToken)
+    {
+        if (await MayConductOccurrenceAsync(sp, tenant, occurrenceId, actor, cancellationToken).ConfigureAwait(false))
+            return (true, false);
+
+        return await sp.GetRequiredService<ITenantHostResolver>().IsHostOfTenantAsync(tenant, actor, cancellationToken).ConfigureAwait(false)
+            ? (true, true)
+            : (false, false);
+    }
+
+    public async Task<RosterActionResult> RemoveWalkInAfterSealAsync(
+        Guid tenantId, Guid occurrenceId, Guid studentActorId, Guid byActorId, CancellationToken cancellationToken)
+    {
+        await using var scope = _scopeFactory.CreateAsyncScope();
+        var tenant = new TenantId(tenantId);
+        var (may, asOwner) = await MayCorrectSealedAsync(scope.ServiceProvider, tenant, occurrenceId, new PlatformActorId(byActorId), cancellationToken).ConfigureAwait(false);
+        if (!may)
+            return RosterActionResult.Failed("act.not_conductor");
+        var subject = await ResolveWalkInSubjectAsync(scope.ServiceProvider, tenant, occurrenceId, studentActorId, cancellationToken).ConfigureAwait(false);
+
+        try
+        {
+            await scope.ServiceProvider.GetRequiredService<RemoveWalkInAfterSealHandler>().HandleAsync(
+                new RemoveWalkInAfterSealCommand(tenant, new ActOccurrenceId(occurrenceId), subject, TrustSubjectRef.From(new PlatformActorId(byActorId)), asOwner),
+                cancellationToken).ConfigureAwait(false);
+            return RosterActionResult.Success();
+        }
+        catch (InvalidOperationException ex) when (DomainErrorLocalizer.IsDomainErrorCode(ex.Message))
+        {
+            return RosterActionResult.Failed(ex.Message);
+        }
+    }
+
+    public async Task<RosterActionResult> AddWalkInAfterSealAsync(
+        Guid tenantId, Guid occurrenceId, Guid studentActorId, Guid byActorId, CancellationToken cancellationToken)
+    {
+        await using var scope = _scopeFactory.CreateAsyncScope();
+        var tenant = new TenantId(tenantId);
+        var (may, asOwner) = await MayCorrectSealedAsync(scope.ServiceProvider, tenant, occurrenceId, new PlatformActorId(byActorId), cancellationToken).ConfigureAwait(false);
+        if (!may)
+            return RosterActionResult.Failed("act.not_conductor");
+
+        try
+        {
+            var result = await scope.ServiceProvider.GetRequiredService<AddWalkInAfterSealHandler>().HandleAsync(
+                new AddWalkInAfterSealCommand(
+                    tenant, new ActOccurrenceId(occurrenceId),
+                    TrustSubjectRef.From(new PlatformActorId(studentActorId)), TrustSubjectRef.From(new PlatformActorId(byActorId)), asOwner),
+                cancellationToken).ConfigureAwait(false);
+            await TrustEligibilityLedgerComposer.ComposeAsync(scope.ServiceProvider, tenant, result.RaisedEligibilities, cancellationToken).ConfigureAwait(false);
+            return RosterActionResult.Success();
+        }
+        catch (InvalidOperationException ex) when (DomainErrorLocalizer.IsDomainErrorCode(ex.Message))
+        {
+            return RosterActionResult.Failed(ex.Message);
+        }
+    }
+
+    public async Task<RosterActionResult> CorrectPresenceAfterSealAsync(
+        Guid tenantId, Guid occurrenceId, Guid studentActorId, bool present, Guid byActorId, CancellationToken cancellationToken)
+    {
+        await using var scope = _scopeFactory.CreateAsyncScope();
+        var tenant = new TenantId(tenantId);
+        var (may, asOwner) = await MayCorrectSealedAsync(scope.ServiceProvider, tenant, occurrenceId, new PlatformActorId(byActorId), cancellationToken).ConfigureAwait(false);
+        if (!may)
+            return RosterActionResult.Failed("act.not_conductor");
+        var subject = await ResolveWalkInSubjectAsync(scope.ServiceProvider, tenant, occurrenceId, studentActorId, cancellationToken).ConfigureAwait(false);
+
+        try
+        {
+            var result = await scope.ServiceProvider.GetRequiredService<CorrectPresenceAfterSealHandler>().HandleAsync(
+                new CorrectPresenceAfterSealCommand(
+                    tenant, new ActOccurrenceId(occurrenceId), subject,
+                    present ? PartFulfilment.Present : PartFulfilment.NotFulfilled,
+                    TrustSubjectRef.From(new PlatformActorId(byActorId)), asOwner),
+                cancellationToken).ConfigureAwait(false);
+            await TrustEligibilityLedgerComposer.ComposeAsync(scope.ServiceProvider, tenant, result.RaisedEligibilities, cancellationToken).ConfigureAwait(false);
             return RosterActionResult.Success();
         }
         catch (InvalidOperationException ex) when (DomainErrorLocalizer.IsDomainErrorCode(ex.Message))
