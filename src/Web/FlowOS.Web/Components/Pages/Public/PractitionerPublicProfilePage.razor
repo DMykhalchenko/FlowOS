@@ -150,10 +150,14 @@ else
     @* #7319 3b-2 (board SpaceBookSignedIn / SpaceBook, D52-S3): a studio class books in the sheet over this page — the
        booking page itself, embedded, with the scrim leading back here. The payment, the confirmation and the return from
        the provider stay on `/s/{studio}/book/{id}`. An address naming a class this person does not teach shows no sheet. *@
-    @if (BookSession is { TenantSlug: { } bookStudio })
-    {
-        <BookingPage Slug="@bookStudio" SlotId="@BookSession.SlotId" ReturnHref="@($"/p/{Uri.EscapeDataString(Slug)}")" />
-    }
+    @* #9178 — BookingPage reads the address itself, so it comes and goes after the navigation that decides it, not inside it (AfterNavigation). *@
+    var bookSession = BookSession;
+    <AfterNavigation When="@(bookSession is { TenantSlug: not null })">
+        @if (bookSession is { TenantSlug: { } bookStudio })
+        {
+            <BookingPage Slug="@bookStudio" SlotId="@bookSession.SlotId" ReturnHref="@($"/p/{Uri.EscapeDataString(Slug)}")" />
+        }
+    </AfterNavigation>
 
     <div class="pub-shell" data-track-event="@(_interactive ? "view_storefront" : null)">
 
