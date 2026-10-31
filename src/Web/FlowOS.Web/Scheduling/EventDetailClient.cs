@@ -350,13 +350,13 @@ public sealed class EventDetailClient : IEventDetailClient
         {
             var profile = await sp.GetRequiredService<IPractitionerProfileRepository>()
                 .FindByActorAsync(new PlatformActorId(detail.Owner.Id), cancellationToken).ConfigureAwait(false);
-            return TimeSpan.FromHours(profile?.CancellationWindowHours ?? PractitionerProfile.DefaultCancellationWindowHours);
+            return SlotOwnerCancellationWindow.Resolve(detail.Owner.Kind, profile?.CancellationWindowHours, studioHours: null);
         }
 
         var hours = studioHours
             ?? await sp.GetRequiredService<ITenantStatusQuery>()
                 .GetCancellationWindowHoursAsync(RequireTenantId(detail), cancellationToken).ConfigureAwait(false);
-        return TimeSpan.FromHours(hours);
+        return SlotOwnerCancellationWindow.Resolve(detail.Owner.Kind, practitionerHours: null, hours);
     }
 
     public async Task<EventDetailViewModel?> GetAsync(Guid slotId, CancellationToken cancellationToken)
