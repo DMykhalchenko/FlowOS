@@ -38,6 +38,23 @@ public sealed class IcalSlotRendererTests
         Assert.Contains("DESCRIPTION:Марія Бондар · Простір Дихання", ics);
     }
 
+    // #9046 layer 3 — a guest's personal link goes into the file only when the caller states one.
+    [Fact]
+    public void Render_WithAPersonalLink_CarriesItAsTheUrlAndInTheDescription()
+    {
+        var ics = IcalSlotRenderer.Render(Slot(), Now, "https://flowos.in.ua/b/tok");
+
+        Assert.Contains("URL:https://flowos.in.ua/b/tok", ics);
+        Assert.Contains("https://flowos.in.ua/b/tok", ics);
+        Assert.Contains("DESCRIPTION:Марія Бондар · Простір Дихання\\n", ics);
+    }
+
+    [Fact]
+    public void Render_WithoutAPersonalLink_CarriesNoUrl()
+    {
+        Assert.DoesNotContain("URL:", IcalSlotRenderer.Render(Slot(), Now));
+    }
+
     [Fact]
     public void Render_SaysOnlineForAnOnlineClass_AndCarriesNoLink()
     {

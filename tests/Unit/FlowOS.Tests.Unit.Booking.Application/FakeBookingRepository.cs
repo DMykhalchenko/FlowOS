@@ -11,6 +11,9 @@ internal sealed class FakeBookingRepository : IBookingRepository
 {
     private readonly List<BookingAggregate> _store = [];
 
+    public Task<BookingAggregate?> FindByPersonalLinkHashAsync(string tokenHash, CancellationToken cancellationToken)
+        => Task.FromResult(_store.FirstOrDefault(b => b.PersonalLinkHash == tokenHash));
+
     public Task<BookingAggregate?> FindAsync(BookingId id, TenantId tenantId, CancellationToken cancellationToken)
         => Task.FromResult(_store.FirstOrDefault(b => b.Id == id && b.TenantId == tenantId));
 

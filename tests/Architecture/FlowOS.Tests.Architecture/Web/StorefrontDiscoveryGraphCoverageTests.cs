@@ -98,6 +98,7 @@ public sealed class StorefrontDiscoveryGraphCoverageTests
         // exist with no tenant, #2719) — there is no public practitioner profile this page could even
         // link onward to. It belongs to a practitioner rather than a studio, but the practitioner has no
         // public storefront page of their own linked from here, so there is no onward edge to record.
+        ["BookingLinkPage.razor"] = "/b/{token} — a guest's personal booking link (#9046): a secret reached only from the confirmation, the calendar file or a forwarded message; never browsed into, noindex",
         ["VenuelessBookingPage.razor"] = "/events/{id}/book — reached only via a shared link, never browsed into; no public profile to hand the visitor onward to (see comment)",
     };
 

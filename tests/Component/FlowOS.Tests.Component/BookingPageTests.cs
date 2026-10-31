@@ -111,6 +111,7 @@ public sealed class BookingPageTests : FlowOSTestContext
         Services.AddSingleton(Substitute.For<IStudioPublicHomeClient>());
         Services.AddSingleton(Substitute.For<FlowOS.Web.Student.IFollowClient>());
         Services.AddSingleton(Substitute.For<FlowOS.Web.ContentHub.IPublicContentClient>());
+        Services.AddScoped<IBookingPersonalLinkClient>(_ => new FakePersonalLinkClient());
     }
 
     private (IRenderedComponent<BookingPage> Cut, NavigationManager Nav) RenderWithLookup(

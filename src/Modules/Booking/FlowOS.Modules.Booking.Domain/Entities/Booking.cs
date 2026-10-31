@@ -110,6 +110,13 @@ public sealed class Booking : INullableTenantOwned, IHasDomainEvents
 
     public const int MaxStudentNoteLength = 500;
 
+    // #9046 layer 3 — the SHA-256 (lowercase hex) of the booking's personal link token, for a guest who has no
+    // account to prove the booking is theirs. Only the hash is kept: the token is a bearer secret that cancels
+    // the booking, so a database read must not yield a working link. Null until a link is issued.
+    public const int PersonalLinkHashLength = 64;
+
+    public string? PersonalLinkHash { get; private set; }
+
     // #7675 / DEC-355 item 11 — what the student writes at the booking, for the LEADER of the class and nobody
     // else. A new thing: NOT the CRM `Client.PrivateNote` (the studio's own note about a client), which is not
     // shown in a class roster and is not this. Personal data: it is described into the export by
@@ -514,6 +521,24 @@ public sealed class Booking : INullableTenantOwned, IHasDomainEvents
         var typed = !BookingCancellationReasons.IsSystemCode(reason);
         AddEvent(new BookingCancelled(
             TenantIdOrNull, Id, Subject, SlotId, nowUtc, typed ? BookingCancellationReasons.Other : reason, withoutRefund, typed ? reason : null));
+    }
+
+    // #9046 layer 3 — keeps the hash of a freshly minted token; a second issue replaces it, so a link that was
+    // shown on a screen the person no longer holds can be superseded. A cancelled booking has nothing left to
+    // authorise.
+    public void IssuePersonalLink(string tokenHash)
+    {
+        if (tokenHash is not { Length: PersonalLinkHashLength })
+        {
+            throw new InvalidOperationException("booking.personal_link_hash_invalid");
+        }
+
+        if (Status == BookingStatus.Cancelled)
+        {
+            throw new InvalidOperationException("booking.personal_link_requires_active");
+        }
+
+        PersonalLinkHash = tokenHash;
     }
 
     // #6591 — the class itself was cancelled by whoever runs it, so the participant's own cancellation

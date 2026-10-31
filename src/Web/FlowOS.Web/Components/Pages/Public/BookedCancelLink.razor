@@ -2,10 +2,12 @@
 @using System.Security.Claims
 @using FlowOS.BuildingBlocks.Domain.Platform
 @using FlowOS.Web.Components.Shared
+@using FlowOS.Web.Booking
 @using FlowOS.Web.Errors
 @using FlowOS.Web.Localization
 @using FlowOS.Web.Scheduling
 @inject IEventDetailClient EventDetail
+@inject IBookingPersonalLinkClient PersonalLink
 @inject StudioTime StudioTime
 @inject TimeProvider Time
 @inject IStringLocalizer<PublicResource> Localizer
@@ -27,6 +29,10 @@
     private const string StudentCancelReasonCode = "student_cancelled";
 
     [Parameter, EditorRequired] public Guid SlotId { get; set; }
+
+    // A guest has no account to prove the booking is theirs: the personal link's token does (#9046 layer 3). With it the
+    // cancel goes through the token; without it, through the signed-in actor.
+    [Parameter] public string? Token { get; set; }
 
     [Parameter] public EventCallback<BookingCancelled> OnCancelled { get; set; }
 
@@ -61,49 +67,29 @@
 
     private async Task CancelAsync()
     {
-        if (_busy || AuthenticationStateTask is null)
+        if (_busy || (Token is null && AuthenticationStateTask is null))
             return;
 
         _busy = true;
         _failure = null;
         try
         {
-            var auth = await AuthenticationStateTask;
-            var actorRaw = auth.User.FindFirst("platform_actor_id")?.Value
-                ?? auth.User.FindFirst(ClaimTypes.NameIdentifier)?.Value;
-            if (actorRaw is null || !Guid.TryParse(actorRaw, out var actorGuid))
+            var (outcome, rejection, paidKopecks) = Token is { } token
+                ? await CancelByTokenAsync(token)
+                : await CancelAsActorAsync();
+            if (rejection is not null || outcome is null)
             {
-                _failure = Localizer["Detail.CancelFailed"].Value;
+                _failure = rejection is { IsKnown: true } ? rejection.Message : Localizer["Detail.CancelFailed"].Value;
                 return;
             }
 
-            var bookingId = await EventDetail.GetMyBookingIdAsync(SlotId, new PlatformActorId(actorGuid), CancellationToken.None);
-            if (bookingId is not { } booking)
-            {
-                _failure = Localizer["Detail.CancelFailed"].Value;
-                return;
-            }
-
-            // What was paid, read BEFORE the cancel: afterwards the order no longer says it.
-            var payment = await EventDetail.GetBookingPaymentStateAsync(SlotId, booking, CancellationToken.None);
-            var paidKopecks = payment is { Mark: BookingPaymentMark.Paid } ? payment.OrderAmountDueKopecks ?? payment.PriceKopecks : (long?)null;
-
-            // A circuit has no middleware behind it: a domain refusal thrown here would take the page with it.
-            var (outcome, rejection) = await DomainAction.TryAsync(
-                () => EventDetail.CancelAsync(SlotId, booking, StudentCancelReasonCode, CancellationToken.None));
-            if (rejection is not null)
-            {
-                _failure = rejection.IsKnown ? rejection.Message : Localizer["Detail.CancelFailed"].Value;
-                return;
-            }
-
-            switch (outcome)
+            switch (outcome.Value)
             {
                 case CancelOutcome.Cancelled:
-                    await OnCancelled.InvokeAsync(new BookingCancelled(outcome, paidKopecks));
+                    await OnCancelled.InvokeAsync(new BookingCancelled(outcome.Value, paidKopecks));
                     break;
                 case CancelOutcome.CancelledWithoutRefund:
-                    await OnCancelled.InvokeAsync(new BookingCancelled(outcome, null));
+                    await OnCancelled.InvokeAsync(new BookingCancelled(outcome.Value, null));
                     break;
                 case CancelOutcome.ClassStarted:
                     _failure = Localizer["Detail.CancelWindowClosed"].Value;
@@ -117,5 +103,35 @@
         {
             _busy = false;
         }
+    }
+
+    private async Task<(CancelOutcome? Outcome, DomainRejection? Rejection, long? PaidKopecks)> CancelByTokenAsync(string token)
+    {
+        // A guest pays at the studio, so there is no online payment to read or return.
+        var (outcome, rejection) = await DomainAction.TryAsync(
+            () => PersonalLink.CancelAsync(token, StudentCancelReasonCode, CancellationToken.None));
+        return (outcome, rejection, null);
+    }
+
+    private async Task<(CancelOutcome? Outcome, DomainRejection? Rejection, long? PaidKopecks)> CancelAsActorAsync()
+    {
+        var auth = await AuthenticationStateTask!;
+        var actorRaw = auth.User.FindFirst("platform_actor_id")?.Value
+            ?? auth.User.FindFirst(ClaimTypes.NameIdentifier)?.Value;
+        if (actorRaw is null || !Guid.TryParse(actorRaw, out var actorGuid))
+            return (null, null, null);
+
+        var bookingId = await EventDetail.GetMyBookingIdAsync(SlotId, new PlatformActorId(actorGuid), CancellationToken.None);
+        if (bookingId is not { } booking)
+            return (null, null, null);
+
+        // What was paid, read BEFORE the cancel: afterwards the order no longer says it.
+        var payment = await EventDetail.GetBookingPaymentStateAsync(SlotId, booking, CancellationToken.None);
+        var paidKopecks = payment is { Mark: BookingPaymentMark.Paid } ? payment.OrderAmountDueKopecks ?? payment.PriceKopecks : (long?)null;
+
+        // A circuit has no middleware behind it: a domain refusal thrown here would take the page with it.
+        var (outcome, rejection) = await DomainAction.TryAsync(
+            () => EventDetail.CancelAsync(SlotId, booking, StudentCancelReasonCode, CancellationToken.None));
+        return (outcome, rejection, paidKopecks);
     }
 }

@@ -58,6 +58,7 @@
 @inject FlowOS.Web.Booking.PublicBookingPhoneStandingRateLimiter StandingRateLimiter
 @inject FlowOS.Web.Booking.PublicBookingCircuitClientIp CircuitClientIp
 @inject FlowOS.Web.Presentation.IPublicOrigin PublicSite
+@inject FlowOS.Web.Booking.IBookingPersonalLinkClient PersonalLink
 
 @* #7319 3b-2 — embedded over `/p`, the page above owns the title and the head. *@
 @if (ReturnHref is null)
@@ -309,7 +310,19 @@ else if (_state == BookState.GuestConfirmed)
             {
                 <p class="bk-pay-status" role="status">@Localizer["Booking.Guest.PayAtStudio"]</p>
             }
-            <a class="bk-back-link" href="/s/@Slug/classes">@Localizer["Booking.BackToClasses"]</a>
+            @if (_guestLinkToken is not null)
+            {
+                @* #9046 layer 3 — BookingLink board: a guest holds no account, so the calendar and the cancel are offered here and
+                   behind a personal link. The link is a secret that cancels the booking; the note says so. *@
+                @CalendarAdd
+                <BookedCancelLink SlotId="@SlotId" Token="@_guestLinkToken" OnCancelled="OnBookingCancelled" />
+                <p class="bk-link-note">@Localizer["Booking.Guest.PersonalLink"] <a class="bk-link-url" href="@PersonalLinkPath" rel="noreferrer">@PersonalLinkPath</a></p>
+                <a class="bk-back-link" href="/s/@Slug/classes">@Localizer["Booking.Done"]</a>
+            }
+            else
+            {
+                <a class="bk-back-link" href="/s/@Slug/classes">@Localizer["Booking.BackToClasses"]</a>
+            }
         </div>
     </div>
 }
@@ -779,7 +792,28 @@ else
         }
     </text>;
 
-    private string IcsUrl => $"/s/{Slug}/book/{SlotId}/calendar.ics";
+    // #9046 layer 3 — a guest has no account, so the booking is theirs by this token alone (BookingPersonalLink). Null if
+    // issuing failed: the confirmation then simply draws no cancel line, rather than refusing a booking that stands.
+    private string? _guestLinkToken;
+
+    private async Task<string?> IssueGuestLinkAsync(Guid bookingId)
+    {
+        try
+        {
+            return await PersonalLink.IssueAsync(Slot!.TenantId.Value, bookingId, CancellationToken.None);
+        }
+        catch (Exception ex)
+        {
+            Logger.LogError(ex, "Could not issue the personal link of guest booking {BookingId}", bookingId);
+            return null;
+        }
+    }
+
+    private string PersonalLinkPath => $"/b/{_guestLinkToken}";
+
+    private string IcsUrl => _guestLinkToken is { } token
+        ? $"/s/{Slug}/book/{SlotId}/calendar.ics?b={token}"
+        : $"/s/{Slug}/book/{SlotId}/calendar.ics";
 
     private string GoogleCalendarUrl
     {
@@ -1953,7 +1987,7 @@ else
             var trial = await TrialEligibility.ResolveAsync(
                 Slot.TenantId, crmClientId.Value, Slot.Discipline, Slot.PriceKopecks, CancellationToken.None);
 
-            await BookingHandler.HandleAsync(new CreateBookingCommand(
+            var guestBooking = await BookingHandler.HandleAsync(new CreateBookingCommand(
                 Slot.TenantId, new ClientId(crmClientId.Value), new SlotId(SlotId),
                 Slot.Capacity, suspended, bookerIsSlotInstructor, Slot.StartUtc,
                 SlotStatusIsBookingOpen: true,
@@ -1969,6 +2003,7 @@ else
                 BookerEmailNotConfirmed: true,
                 BookerHasVerifiedPhone: true), CancellationToken.None);
 
+            _guestLinkToken = await IssueGuestLinkAsync(guestBooking.Id);
             _state = BookState.GuestConfirmed;
         }
         catch (InvalidOperationException ex)

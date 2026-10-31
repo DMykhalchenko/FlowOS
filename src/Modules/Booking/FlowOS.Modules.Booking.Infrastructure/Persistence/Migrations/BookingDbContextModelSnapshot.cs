@@ -240,6 +240,11 @@ namespace FlowOS.Modules.Booking.Infrastructure.Persistence.Migrations
                         .HasColumnType("timestamp with time zone")
                         .HasColumnName("online_joined_at_utc");
 
+                    b.Property<string>("PersonalLinkHash")
+                        .HasMaxLength(64)
+                        .HasColumnType("character varying(64)")
+                        .HasColumnName("personal_link_hash");
+
                     b.Property<DateTimeOffset>("RequestedAtUtc")
                         .HasColumnType("timestamp with time zone")
                         .HasColumnName("requested_at_utc");
@@ -278,6 +283,11 @@ namespace FlowOS.Modules.Booking.Infrastructure.Persistence.Migrations
                         .HasColumnName("tenant_id");
 
                     b.HasKey("Id");
+
+                    b.HasIndex("PersonalLinkHash")
+                        .IsUnique()
+                        .HasDatabaseName("ux_bookings_personal_link_hash")
+                        .HasFilter("personal_link_hash IS NOT NULL");
 
                     b.HasIndex("TenantIdOrNull")
                         .HasDatabaseName("ix_bookings_tenant_id");

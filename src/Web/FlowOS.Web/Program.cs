@@ -418,6 +418,7 @@ builder.Services.AddScoped<FlowOS.Web.Booking.ActorPhoneConfirmationLookup>();
 // DEC-133 (#5894) — the CRM client a booking resolves is built from the account, not from claims.
 builder.Services.AddScoped<FlowOS.Web.Booking.ILinkedClientCommandLookup, FlowOS.Web.Booking.LinkedClientCommandLookup>();
 builder.Services.AddScoped<FlowOS.Web.Scheduling.IEventDetailClient, FlowOS.Web.Scheduling.EventDetailClient>();
+builder.Services.AddScoped<FlowOS.Web.Booking.IBookingPersonalLinkClient, FlowOS.Web.Booking.BookingPersonalLinkClient>();
 // #6523 Part 3 — the Blazor-Server-side counterpart of VenuelessBookingEndpoints.cs's own minimal-API route.
 builder.Services.AddScoped<FlowOS.Web.Booking.IVenuelessBookingClient, FlowOS.Web.Booking.VenuelessBookingClient>();
 builder.Services.AddScoped<FlowOS.Web.Booking.ActorSlotBooker>();
