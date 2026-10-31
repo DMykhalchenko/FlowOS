@@ -4384,12 +4384,22 @@ public sealed class EventDetailPageTests : FlowOSTestContext
         }
 
         public int RetractCalls { get; private set; }
+        public List<(string Call, Guid Student, bool? Present)> AfterSealCalls { get; } = [];
         public Task<FlowOS.Web.Attendance.RosterActionResult> RemoveWalkInAfterSealAsync(Guid tenantId, Guid occurrenceId, Guid studentActorId, Guid byActorId, CancellationToken ct)
-            => Task.FromResult(FlowOS.Web.Attendance.RosterActionResult.Success());
+        {
+            AfterSealCalls.Add(("remove", studentActorId, null));
+            return Task.FromResult(FlowOS.Web.Attendance.RosterActionResult.Success());
+        }
         public Task<FlowOS.Web.Attendance.RosterActionResult> AddWalkInAfterSealAsync(Guid tenantId, Guid occurrenceId, Guid studentActorId, Guid byActorId, CancellationToken ct)
-            => Task.FromResult(FlowOS.Web.Attendance.RosterActionResult.Success());
+        {
+            AfterSealCalls.Add(("add", studentActorId, null));
+            return Task.FromResult(FlowOS.Web.Attendance.RosterActionResult.Success());
+        }
         public Task<FlowOS.Web.Attendance.RosterActionResult> CorrectPresenceAfterSealAsync(Guid tenantId, Guid occurrenceId, Guid studentActorId, bool present, Guid byActorId, CancellationToken ct)
-            => Task.FromResult(FlowOS.Web.Attendance.RosterActionResult.Success());
+        {
+            AfterSealCalls.Add(("flip", studentActorId, present));
+            return Task.FromResult(FlowOS.Web.Attendance.RosterActionResult.Success());
+        }
         public Task<FlowOS.Web.Attendance.RosterActionResult> RetractPresenceAsync(Guid tenantId, Guid occurrenceId, Guid studentActorId, Guid ruledByActorId, CancellationToken ct)
         {
             RetractCalls++;
@@ -5647,6 +5657,88 @@ public sealed class EventDetailPageTests : FlowOSTestContext
             new(FlowOS.Modules.Attendance.Domain.ValueObjects.ActRole.Student, student, "Марта Дорошенко", fulfilment, PartId: Guid.NewGuid(), BookingId: bookingId),
         ], []);
         return (id, tenantId, student);
+    }
+
+    // DEC-390 (#9161, boards AttendSealed) — the list of a class that is over, behind Release.Attendance.SealedRosterCorrection.
+    private static readonly DateTimeOffset WindowOpenUntil = new(2099, 1, 1, 12, 0, 0, TimeSpan.Zero);
+
+    private (Guid Id, Guid Tenant, Guid Fixable, Guid Walkin, Guid Locked) SealedCorrectionClass(bool flag, DateTimeOffset windowEnds)
+    {
+        Services.AddSingleton<FlowOS.BuildingBlocks.Application.Releases.IReleaseFlagGate>(
+            flag ? new OnlyReleaseFlagGate(FlowOS.BuildingBlocks.Application.Releases.ReleaseFlags.AttendanceWhoCameSheet,
+                                           FlowOS.BuildingBlocks.Application.Releases.ReleaseFlags.AttendanceSealedRosterCorrection)
+                 : new OnlyReleaseFlagGate(FlowOS.BuildingBlocks.Application.Releases.ReleaseFlags.AttendanceWhoCameSheet));
+        var id = Guid.NewGuid();
+        var tenantId = Guid.NewGuid();
+        UseClient(new EventDetailViewModel(id, "Ранкова Hatha", Start, Start.AddHours(1), "My Studio", tenantId, "Олена", null, 8, 4, "BookingOpen", null, null));
+        var (fixable, walkin, locked) = (Guid.NewGuid(), Guid.NewGuid(), Guid.NewGuid());
+        var present = FlowOS.Modules.Attendance.Domain.ValueObjects.PartFulfilment.Present;
+        _attendanceClient.NextRoster = new(FlowOS.Web.Attendance.RosterStateKind.Sealed, Guid.NewGuid(),
+        [
+            new(FlowOS.Modules.Attendance.Domain.ValueObjects.ActRole.Student, fixable, "Анна Шевчук", present, PartId: Guid.NewGuid()),
+            new(FlowOS.Modules.Attendance.Domain.ValueObjects.ActRole.Student, walkin, "Ірина Мороз", present, FlowOS.Modules.Attendance.Domain.ValueObjects.CommitKind.WalkIn, PartId: Guid.NewGuid()),
+            new(FlowOS.Modules.Attendance.Domain.ValueObjects.ActRole.Student, locked, "Тетяна Гнатюк", present, PartId: Guid.NewGuid(), CorrectionLock: "act.correction_trust_moved"),
+        ], [], CorrectionWindowEndsAt: windowEnds);
+        return (id, tenantId, fixable, walkin, locked);
+    }
+
+    [Fact]
+    public void SealedCorrection_FlagOff_TheListOfAClassThatIsOverStaysLocked()
+    {
+        var (id, tenantId, _, _, _) = SealedCorrectionClass(false, WindowOpenUntil);
+
+        var cut = OpenConductSheet(id, tenantId);
+
+        cut.WaitForAssertion(() => Assert.Contains("Анна Шевчук", cut.Markup));
+        Assert.Empty(cut.FindAll(".wcl-act"));
+        Assert.All(cut.FindAll(".wcl-sw"), sw => Assert.True(sw.HasAttribute("disabled")));
+    }
+
+    [Fact]
+    public void SealedCorrection_WindowClosed_TheListStaysLocked_EvenWithTheFlagOn()
+    {
+        var (id, tenantId, _, _, _) = SealedCorrectionClass(true, new DateTimeOffset(2000, 1, 1, 0, 0, 0, TimeSpan.Zero));
+
+        var cut = OpenConductSheet(id, tenantId);
+
+        cut.WaitForAssertion(() => Assert.Contains("Анна Шевчук", cut.Markup));
+        Assert.Empty(cut.FindAll(".wcl-act"));
+        Assert.DoesNotContain("can be corrected until", cut.Markup);
+    }
+
+    [Fact]
+    public void SealedCorrection_FlagOn_SaysUntilWhen_NamesTheReasonOfALockedRow_AndOffersKeysOnlyWhereTheRecordAllows()
+    {
+        var (id, tenantId, _, _, locked) = SealedCorrectionClass(true, WindowOpenUntil);
+
+        var cut = OpenConductSheet(id, tenantId);
+
+        cut.WaitForAssertion(() => Assert.Contains("can be corrected until", cut.Find(".ev-notice").TextContent));
+        var lockedRow = cut.Find($".wcl-row--lock");
+        Assert.Contains("Тетяна Гнатюк", lockedRow.TextContent);
+        Assert.Contains("Trust has already changed", lockedRow.QuerySelector(".wcl-reason")!.TextContent);
+        Assert.True(lockedRow.QuerySelector(".wcl-sw")!.HasAttribute("disabled"));
+        Assert.Empty(lockedRow.QuerySelectorAll(".wcl-act"));
+        Assert.Single(cut.FindAll(".wcl-act--remove"));
+        Assert.NotEqual(Guid.Empty, locked);
+    }
+
+    [Fact]
+    public async Task SealedCorrection_FlagOn_ASwitchFlipsThePresence_AndRemoveTakesTheWalkInOut_AndTheDockAdds()
+    {
+        var (id, tenantId, fixable, walkin, _) = SealedCorrectionClass(true, WindowOpenUntil);
+
+        var cut = OpenConductSheet(id, tenantId);
+        cut.WaitForAssertion(() => Assert.Contains("Анна Шевчук", cut.Markup));
+
+        await cut.InvokeAsync(() => cut.Find("[data-part] .wcl-sw:not([disabled])").Click());
+        Assert.Equal(("flip", fixable, (bool?)false), _attendanceClient.AfterSealCalls.Single());
+
+        await cut.InvokeAsync(() => cut.Find(".wcl-act--remove").Click());
+        Assert.Equal(("remove", walkin, (bool?)null), _attendanceClient.AfterSealCalls[1]);
+
+        var dock = Services.GetRequiredService<ShellDockState>();
+        Assert.Equal(["Back", "Add"], dock.AllKeys().Select(k => k.Label).ToArray());
     }
 
     [Fact]

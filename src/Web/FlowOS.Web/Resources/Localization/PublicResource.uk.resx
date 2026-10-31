@@ -6924,4 +6924,67 @@
   <data name="Home.FooterSlogan" xml:space="preserve">
     <value>Твої знання. Твої люди. Твоя Довіра.</value>
   </data>
+  <data name="Detail.Correct.Note" xml:space="preserve">
+    <value>Заняття закрито. Список можна виправити до {0}, {1}.</value>
+  </data>
+  <data name="Detail.Correct.Day.0" xml:space="preserve">
+    <value>неділі</value>
+  </data>
+  <data name="Detail.Correct.Day.1" xml:space="preserve">
+    <value>понеділка</value>
+  </data>
+  <data name="Detail.Correct.Day.2" xml:space="preserve">
+    <value>вівторка</value>
+  </data>
+  <data name="Detail.Correct.Day.3" xml:space="preserve">
+    <value>середи</value>
+  </data>
+  <data name="Detail.Correct.Day.4" xml:space="preserve">
+    <value>четверга</value>
+  </data>
+  <data name="Detail.Correct.Day.5" xml:space="preserve">
+    <value>п’ятниці</value>
+  </data>
+  <data name="Detail.Correct.Day.6" xml:space="preserve">
+    <value>суботи</value>
+  </data>
+  <data name="Detail.Correct.MarkAbsent" xml:space="preserve">
+    <value>Позначити, що не була</value>
+  </data>
+  <data name="Detail.Correct.MarkPresent" xml:space="preserve">
+    <value>Позначити, що була</value>
+  </data>
+  <data name="Detail.Correct.Lock.TrustMoved" xml:space="preserve">
+    <value>Довіру вже змінено, тому відмітку не можна виправити.</value>
+  </data>
+  <data name="Detail.Correct.Lock.VisitDrawn" xml:space="preserve">
+    <value>З абонемента вже списано візит, тому відмітку не можна виправити.</value>
+  </data>
+  <data name="Detail.Correct.Lock.Payment" xml:space="preserve">
+    <value>Для цієї людини вже запитано оплату, тому відмітку не можна виправити.</value>
+  </data>
+  <data name="Detail.Correct.Chip.TrustMoved" xml:space="preserve">
+    <value>Довіру вже змінено</value>
+  </data>
+  <data name="Detail.Correct.Chip.VisitDrawn" xml:space="preserve">
+    <value>З абонемента списано візит</value>
+  </data>
+  <data name="Detail.Correct.Chip.Payment" xml:space="preserve">
+    <value>Оплату вже запитано</value>
+  </data>
+  <data name="Detail.Correct.WindowClosed" xml:space="preserve">
+    <value>Час на виправлення списку минув.</value>
+  </data>
+  <data name="Detail.Correct.Failed" xml:space="preserve">
+    <value>Не вдалося виправити список. Спробуйте ще раз.</value>
+  </data>
+  <data name="Detail.Correct.Add" xml:space="preserve">
+    <value>Додати</value>
+  </data>
+  <data name="Detail.Correct.Open" xml:space="preserve">
+    <value>Виправити список</value>
+  </data>
+  <data name="Detail.Correct.AddPerson" xml:space="preserve">
+    <value>+ Додати людину</value>
+  </data>
 </root>

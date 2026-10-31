@@ -18,5 +18,6 @@ Release.Conversion.OwnerRequest
 Release.Booking.RouteByOwner
 Release.Scheduling.ClassPlaceItem
 Release.Attendance.WhoCameSheet
+Release.Attendance.SealedRosterCorrection
 Release.Feed.SoonBanner
 Release.Account.TelegramSignIn

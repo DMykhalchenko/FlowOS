@@ -6921,4 +6921,67 @@ The links work for 24 hours, each of them once. Nothing happens to your account 
   <data name="Home.FooterSlogan" xml:space="preserve">
     <value>Your knowledge. Your people. Your Trust.</value>
   </data>
+  <data name="Detail.Correct.Note" xml:space="preserve">
+    <value>The class is closed. The list can be corrected until {0}, {1}.</value>
+  </data>
+  <data name="Detail.Correct.Day.0" xml:space="preserve">
+    <value>Sunday</value>
+  </data>
+  <data name="Detail.Correct.Day.1" xml:space="preserve">
+    <value>Monday</value>
+  </data>
+  <data name="Detail.Correct.Day.2" xml:space="preserve">
+    <value>Tuesday</value>
+  </data>
+  <data name="Detail.Correct.Day.3" xml:space="preserve">
+    <value>Wednesday</value>
+  </data>
+  <data name="Detail.Correct.Day.4" xml:space="preserve">
+    <value>Thursday</value>
+  </data>
+  <data name="Detail.Correct.Day.5" xml:space="preserve">
+    <value>Friday</value>
+  </data>
+  <data name="Detail.Correct.Day.6" xml:space="preserve">
+    <value>Saturday</value>
+  </data>
+  <data name="Detail.Correct.MarkAbsent" xml:space="preserve">
+    <value>Mark as not there</value>
+  </data>
+  <data name="Detail.Correct.MarkPresent" xml:space="preserve">
+    <value>Mark as there</value>
+  </data>
+  <data name="Detail.Correct.Lock.TrustMoved" xml:space="preserve">
+    <value>Trust has already changed, so this mark cannot be corrected.</value>
+  </data>
+  <data name="Detail.Correct.Lock.VisitDrawn" xml:space="preserve">
+    <value>A visit has already been drawn from the membership, so this mark cannot be corrected.</value>
+  </data>
+  <data name="Detail.Correct.Lock.Payment" xml:space="preserve">
+    <value>Payment has already been asked of this person, so this mark cannot be corrected.</value>
+  </data>
+  <data name="Detail.Correct.Chip.TrustMoved" xml:space="preserve">
+    <value>Trust already changed</value>
+  </data>
+  <data name="Detail.Correct.Chip.VisitDrawn" xml:space="preserve">
+    <value>Visit drawn from membership</value>
+  </data>
+  <data name="Detail.Correct.Chip.Payment" xml:space="preserve">
+    <value>Payment already asked</value>
+  </data>
+  <data name="Detail.Correct.WindowClosed" xml:space="preserve">
+    <value>The time to correct the list has passed.</value>
+  </data>
+  <data name="Detail.Correct.Failed" xml:space="preserve">
+    <value>The list could not be corrected. Try again.</value>
+  </data>
+  <data name="Detail.Correct.Add" xml:space="preserve">
+    <value>Add</value>
+  </data>
+  <data name="Detail.Correct.Open" xml:space="preserve">
+    <value>Correct the list</value>
+  </data>
+  <data name="Detail.Correct.AddPerson" xml:space="preserve">
+    <value>+ Add a person</value>
+  </data>
 </root>

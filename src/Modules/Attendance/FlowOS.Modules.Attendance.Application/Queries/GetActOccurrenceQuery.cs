@@ -23,7 +23,9 @@ public sealed record GetActOccurrenceQuery(TenantId? TenantId, ActOccurrenceId O
 // resolution for a surrogate row, matching nothing the aggregate actually holds).
 public sealed record ParticipantPartDto(
     ActRole Role, Guid? Subject, PartFulfilment Fulfilment, CommitKind CommitKind, bool SelfAttested = false,
-    Guid PartId = default, bool OwnPaymentRequested = false, bool OwnPaymentSettled = false, bool IsPlatformRooted = true);
+    Guid PartId = default, bool OwnPaymentRequested = false, bool OwnPaymentSettled = false, bool IsPlatformRooted = true,
+    // DEC-390 — why a sealed record's part cannot be corrected (the act.* key), null when it can. Always null on a class that is not sealed.
+    string? CorrectionLock = null);
 
 public sealed record ActOccurrenceDto(
     Guid OccurrenceId,
@@ -38,7 +40,9 @@ public sealed record ActOccurrenceDto(
     Guid? Conductor = null,
     // DEC-384 / #7345 — what attending credits for mastery, once each: the practices of the class's parts as they stood at Open(), or just Discipline for a class of one
     // practice (ActOccurrence.CreditedDisciplines). Empty when the slot named no practice.
-    IReadOnlyList<string>? CreditedDisciplines = null);
+    IReadOnlyList<string>? CreditedDisciplines = null,
+    // DEC-390 — the end of the correction window of a sealed record; null for a class that is not sealed.
+    DateTimeOffset? CorrectionWindowEndsAt = null);
 
 public sealed class GetActOccurrenceQueryHandler
 {
@@ -52,13 +56,15 @@ public sealed class GetActOccurrenceQueryHandler
         if (occurrence is null)
             return null;
 
+        var sealedRecord = occurrence.Status == OccurrenceStatus.Sealed;
         var parts = occurrence.Parts
             .Select(p => new ParticipantPartDto(p.Role, p.Subject?.Opaque, p.Fulfilment, p.CommitKind, p.SelfAttestedAt.HasValue,
-                p.Id.Value, p.OwnPaymentRequestedAt.HasValue, p.OwnPaymentSettledAt.HasValue, p.Subject?.IsPlatformRooted ?? true))
+                p.Id.Value, p.OwnPaymentRequestedAt.HasValue, p.OwnPaymentSettledAt.HasValue, p.Subject?.IsPlatformRooted ?? true,
+                sealedRecord ? occurrence.CorrectionLockOf(p) : null))
             .ToList();
 
         return new ActOccurrenceDto(
             occurrence.Id.Value, occurrence.Status, occurrence.OpenedAt, occurrence.SealedAt, parts, occurrence.Discipline, occurrence.Conductor?.Opaque,
-            occurrence.CreditedDisciplines);
+            occurrence.CreditedDisciplines, sealedRecord ? occurrence.CorrectionWindowEndsAt : null);
     }
 }
