@@ -267,8 +267,7 @@ public sealed class OrphanedHandlerGuardTests
         ["GetOwnerRewardRulesQueryHandler"] = "#7401 — the owner's rule screen is the first caller",
         ["DeclineHallRentalHandler"] = "#7360 — the host's «Зали і Запити на оренду» screen is the first caller (#7337 built the handler)",
         ["CancelHallRentalHandler"] = "#7389 — the one-operation cancel of a rental (the class first, then HallRentalCancelled) is the first caller (#7337 built the handler)",
-        ["AcceptWaitlistPromotionHandler"] = "#7353 — the «Взяти місце» sheet that takes the held seat is not yet built (this task, #7322, is its blocker)",
-        ["DeclineWaitlistPromotionHandler"] = "#7353 — the «Взяти місце» sheet that refuses the held seat is not yet built (this task, #7322, is its blocker)",
+        ["AcceptWaitlistPromotionHandler"] = "#7353 layer 2/2 — the «Взяти місце» sheet that takes the held seat calls it; layer 1 (StudentWaitlistClient) carries the refusal and the read of the offer",
         // #7422 — the SlotHostingRequest command layer, landed ahead of the «Організатор»-row surfaces that call it
         // (DEC-249 D21-K1). The teacher's «Надіслати студії» send and the studio's «Потребує дії» confirm/decline/
         // cancel actions are #7431, whose canon spec+mockup is the hard gate before the Web client (ADR-0014) is
