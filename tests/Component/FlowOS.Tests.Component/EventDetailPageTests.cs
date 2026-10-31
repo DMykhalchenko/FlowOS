@@ -4390,7 +4390,7 @@ public sealed class EventDetailPageTests : FlowOSTestContext
             AfterSealCalls.Add(("remove", studentActorId, null));
             return Task.FromResult(FlowOS.Web.Attendance.RosterActionResult.Success());
         }
-        public Task<FlowOS.Web.Attendance.RosterActionResult> AddWalkInAfterSealAsync(Guid tenantId, Guid occurrenceId, Guid studentActorId, Guid byActorId, CancellationToken ct)
+        public Task<FlowOS.Web.Attendance.RosterActionResult> AddWalkInAfterSealAsync(Guid tenantId, Guid occurrenceId, Guid studentActorId, Guid byActorId, CancellationToken ct, Guid? membershipId = null)
         {
             AfterSealCalls.Add(("add", studentActorId, null));
             return Task.FromResult(FlowOS.Web.Attendance.RosterActionResult.Success());
@@ -5748,6 +5748,25 @@ public sealed class EventDetailPageTests : FlowOSTestContext
         await cut.InvokeAsync(() => dock.AllKeys().First(k => k.Label == "Done").OnClick.InvokeAsync());
         Assert.Empty(cut.FindAll(".wcl-act"));
         Assert.Equal(["Back", "Edit"], dock.AllKeys().Select(k => k.Label).ToArray());
+    }
+
+    // DEC-390 item 5: a person is added to a closed list by phone as well — and only that; the anonymous visitor has no account to correct.
+    [Fact]
+    public async Task SealedCorrection_FlagOn_TheAddDoorsAreTheAccountSearchAndThePhone_NotTheAnonymousVisitor_AndOnlyWhileEditing()
+    {
+        var (id, tenantId, _, _, _) = SealedCorrectionClass(true, WindowOpenUntil);
+
+        var cut = OpenConductSheet(id, tenantId);
+        cut.WaitForAssertion(() => Assert.Contains("Анна Шевчук", cut.Markup));
+        Assert.Empty(cut.FindAll(".ev-phone-line"));
+
+        var dock = Services.GetRequiredService<ShellDockState>();
+        await cut.InvokeAsync(() => dock.AllKeys().First(k => k.Label == "Edit").OnClick.InvokeAsync());
+
+        var doors = cut.FindAll(".ev-phone-line");
+        Assert.Single(doors);
+        Assert.Contains("phone", doors[0].InnerHtml, StringComparison.OrdinalIgnoreCase);
+        Assert.NotEmpty(cut.FindAll(".ev-walkin-toggle"));
     }
 
     [Fact]

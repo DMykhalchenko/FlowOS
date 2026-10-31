@@ -1649,7 +1649,7 @@ public sealed class FeedPageTests : FlowOSTestContext
             => throw new NotSupportedException();
         public Task<FlowOS.Web.Attendance.RosterActionResult> RemoveWalkInAfterSealAsync(Guid tenantId, Guid occurrenceId, Guid studentActorId, Guid byActorId, CancellationToken ct)
             => Task.FromResult(FlowOS.Web.Attendance.RosterActionResult.Success());
-        public Task<FlowOS.Web.Attendance.RosterActionResult> AddWalkInAfterSealAsync(Guid tenantId, Guid occurrenceId, Guid studentActorId, Guid byActorId, CancellationToken ct)
+        public Task<FlowOS.Web.Attendance.RosterActionResult> AddWalkInAfterSealAsync(Guid tenantId, Guid occurrenceId, Guid studentActorId, Guid byActorId, CancellationToken ct, Guid? membershipId = null)
             => Task.FromResult(FlowOS.Web.Attendance.RosterActionResult.Success());
         public Task<FlowOS.Web.Attendance.RosterActionResult> CorrectPresenceAfterSealAsync(Guid tenantId, Guid occurrenceId, Guid studentActorId, bool present, Guid byActorId, CancellationToken ct)
             => Task.FromResult(FlowOS.Web.Attendance.RosterActionResult.Success());

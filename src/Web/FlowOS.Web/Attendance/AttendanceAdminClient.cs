@@ -86,7 +86,8 @@ public interface IAttendanceAdminClient
     // may, and so may a host of the studio (the owner's own answer, 2026-10-30). The person is told by letter, here and only here: marking people
     // before the close is never announced. No flag is read here — the surface that offers these keys is behind Release.Attendance.SealedRosterCorrection.
     Task<RosterActionResult> RemoveWalkInAfterSealAsync(Guid tenantId, Guid occurrenceId, Guid studentActorId, Guid byActorId, CancellationToken cancellationToken);
-    Task<RosterActionResult> AddWalkInAfterSealAsync(Guid tenantId, Guid occurrenceId, Guid studentActorId, Guid byActorId, CancellationToken cancellationToken);
+    // membershipId — the membership the person's visit is to be drawn from, resolved by a caller that has it (the phone door, #6398); the picker's add carries none, as the open roster's does.
+    Task<RosterActionResult> AddWalkInAfterSealAsync(Guid tenantId, Guid occurrenceId, Guid studentActorId, Guid byActorId, CancellationToken cancellationToken, Guid? membershipId = null);
     Task<RosterActionResult> CorrectPresenceAfterSealAsync(Guid tenantId, Guid occurrenceId, Guid studentActorId, bool present, Guid byActorId, CancellationToken cancellationToken);
 
     // #6365 — a visitor who gives no personal data at all: no phone, no account, not even a name. Creates
@@ -807,7 +808,7 @@ public sealed class AttendanceAdminClient : IAttendanceAdminClient
     }
 
     public async Task<RosterActionResult> AddWalkInAfterSealAsync(
-        Guid tenantId, Guid occurrenceId, Guid studentActorId, Guid byActorId, CancellationToken cancellationToken)
+        Guid tenantId, Guid occurrenceId, Guid studentActorId, Guid byActorId, CancellationToken cancellationToken, Guid? membershipId = null)
     {
         await using var scope = _scopeFactory.CreateAsyncScope();
         var tenant = new TenantId(tenantId);
@@ -820,7 +821,7 @@ public sealed class AttendanceAdminClient : IAttendanceAdminClient
             var result = await scope.ServiceProvider.GetRequiredService<AddWalkInAfterSealHandler>().HandleAsync(
                 new AddWalkInAfterSealCommand(
                     tenant, new ActOccurrenceId(occurrenceId),
-                    TrustSubjectRef.From(new PlatformActorId(studentActorId)), TrustSubjectRef.From(new PlatformActorId(byActorId)), asOwner),
+                    TrustSubjectRef.From(new PlatformActorId(studentActorId)), TrustSubjectRef.From(new PlatformActorId(byActorId)), asOwner, membershipId),
                 cancellationToken).ConfigureAwait(false);
             await TrustEligibilityLedgerComposer.ComposeAsync(scope.ServiceProvider, tenant, result.RaisedEligibilities, cancellationToken).ConfigureAwait(false);
             return RosterActionResult.Success();

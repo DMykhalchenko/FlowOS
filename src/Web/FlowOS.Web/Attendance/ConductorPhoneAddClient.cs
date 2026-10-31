@@ -292,17 +292,29 @@ public sealed class ConductorPhoneAddClient : IConductorPhoneAddClient
             : await sp.GetRequiredService<UsableMembershipLookup>()
                 .FindForAsync(tenant, client.Id.Value, detail.SlotId, cancellationToken).ConfigureAwait(false);
 
-        try
+        // DEC-390 item 5 (#9161): a class that is already sealed takes the person through the correction path — the same window, the same
+        // conductor-or-owner check, the same letter — never AttachConfirmedWalkIn, which is the open class's door.
+        if (occurrence?.Status == OccurrenceStatus.Sealed)
         {
-            await sp.GetRequiredService<AttachConfirmedWalkInHandler>().HandleAsync(
-                new AttachConfirmedWalkInCommand(
-                    tenant, new ActOccurrenceId(occurrenceId.Value), TrustSubjectRef.From(person), TrustSubjectRef.From(actor), confirmedAt,
-                    membershipId),
-                cancellationToken).ConfigureAwait(false);
+            var added = await _attendance.AddWalkInAfterSealAsync(
+                tenant.Value, occurrenceId.Value, person.Value, actor.Value, cancellationToken, membershipId).ConfigureAwait(false);
+            if (!added.IsSuccess)
+                return PhoneAddConfirmResult.Refused(added.ErrorCode ?? "act.not_conductor");
         }
-        catch (InvalidOperationException ex) when (FlowOS.BuildingBlocks.Application.Errors.DomainErrorLocalizer.IsDomainErrorCode(ex.Message))
+        else
         {
-            return PhoneAddConfirmResult.Refused(ex.Message);
+            try
+            {
+                await sp.GetRequiredService<AttachConfirmedWalkInHandler>().HandleAsync(
+                    new AttachConfirmedWalkInCommand(
+                        tenant, new ActOccurrenceId(occurrenceId.Value), TrustSubjectRef.From(person), TrustSubjectRef.From(actor), confirmedAt,
+                        membershipId),
+                    cancellationToken).ConfigureAwait(false);
+            }
+            catch (InvalidOperationException ex) when (FlowOS.BuildingBlocks.Application.Errors.DomainErrorLocalizer.IsDomainErrorCode(ex.Message))
+            {
+                return PhoneAddConfirmResult.Refused(ex.Message);
+            }
         }
 
         // Re-read after the attach: the part it laid (or found) is what the payment phase keys the order by. A booked
