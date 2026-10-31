@@ -540,6 +540,24 @@ the latter.
 - Tenant Requirements: TenantId required (a studio-less class draws nothing, so it cannot fail a draw)
 - Idempotency Considerations: the alert is keyed on AttendanceId, so a redelivery does not send twice
 
+### ParticipantRemovedAfterSeal
+- Classification: Domain Event
+- Description: The conductor or the studio owner removed a walk-in added by mistake from the roster of a sealed class, inside its 48-hour correction window (DEC-390, INV-ACT-015, #9161). The part is deleted; nothing in the trust ledger is compensated, because a part that could be removed had moved no trust.
+- Producer Context: Attendance (`ActOccurrence.RemoveWalkInPartAfterSeal`)
+- Consumer Contexts: none by outbox. The person is told by `RosterCorrectionNotificationAdapter` from the application handler (best-effort email to their own account, only for a class that is already closed).
+- Required Data: OccurrenceId, TenantId (null for a class with no studio, DEC-364), Subject, RemovedBy, OccurredAtUtc
+- Tenant Requirements: TenantId required for a studio class; null for a studio-less one
+- Idempotency Considerations: a second removal finds no part and is refused (`act.no_expected_part_for_subject`), so the event is raised once
+
+### OccurrencePresenceCorrected
+- Classification: Domain Event
+- Description: The conductor or the studio owner flipped a student's presence on a sealed class — Present to NotFulfilled or back — inside the correction window (DEC-390, INV-ACT-015, #9161). A flip to Present also raises `ParticipantMarkedPresent` and the trust-edge eligibilities of a non-dormant part, which the web client composes into the ledger as the seal does (#4378).
+- Producer Context: Attendance (`ActOccurrence.HostResolvePresenceAfterSeal`; `AddWalkInAfterSeal` raises it only when it flips an existing part — a brand-new walk-in raises `ParticipantMarkedPresent` alone)
+- Consumer Contexts: none by outbox. The added person is told by `RosterCorrectionNotificationAdapter`; a visit is drawn through `ISealedVisitConsumptionPort` for a studio class.
+- Required Data: OccurrenceId, TenantId (nullable), Role, Subject, By, Was, Now, OccurredAtUtc
+- Tenant Requirements: TenantId required for a studio class; null for a studio-less one
+- Idempotency Considerations: setting the state a part already has raises nothing
+
 ### Attendance events that were designed and do not exist
 `AttendanceRemoved`, `NoShowRecorded` and `AttendanceCorrected` were drafted for a live, correctable `AttendanceRecord`. `AttendanceRecord` is a frozen read-only archive (DEC-145) and no code defines or raises any of the three: a no-show is an `AttendanceMarked` whose status is `NoShow`, and nothing removes or corrects a record. The live participation events are those of `ActOccurrence` (`ActOccurrenceOpened`, `ParticipantMarkedPresent`, `PartNotFulfilled`, `OccurrenceSealed`).
 
