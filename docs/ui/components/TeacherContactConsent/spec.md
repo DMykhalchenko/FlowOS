@@ -8,7 +8,7 @@
 | **Source** | `src/Web/FlowOS.Web/Components/Shared/Settings/TeacherContactConsent.razor` |
 | **Host** | the header block of the student lens of [`PeopleSettingsBody`](../PeopleSettingsBody/spec.md) (owner ruling 5, DEC-162) |
 | **Issue** | #6560 (DEC-153 piece 1) · moved out of `TeacherChannelSettingsBody` by #6950 · #7118 · #7152 (DEC-170) |
-| **Status** | shipped; «Взяти з профілю» added by #7118 (DEC-169); both channels at once, inline take/remove by #7152 (DEC-170) |
+| **Status** | the global consent control shipped; «Взяти з профілю» added by #7118 (DEC-169); both channels at once, inline take/remove by #7152 (DEC-170) · «Мої викладачі» (per-edge sheet and removal): #7501, on top of #7500 |
 
 The grammar below is carried over **verbatim** from the retired `TeacherChannelSettingsBody` spec (the file was
 deleted when «Доступ вчителів» became part of «Люди»; this section is the part of it that was not about the list).
@@ -48,6 +48,48 @@ when they do" reads as the same subject, not a second, unrelated setting bolted 
 | **One disclosed** | that field filled, its button reads «Видалити»; the other field untouched |
 | **Both disclosed** | both fields filled, both buttons read «Видалити» |
 | **Save error** | inline `flow-inline-message-error` above the fields; the failing field reverts to its last-saved value |
+
+## «Мої викладачі» — the per-teacher surface (DEC-283, #7501)
+
+The global control above stays: it is what a teacher the student has not yet decided about inherits. DEC-283 adds the place where the student decides **per teacher**, and moves the student's list of teachers out of «Люди» (the student lens of [`PeopleSettingsBody`](../PeopleSettingsBody/spec.md) is retired when #7501 ships; «Люди» stays for a teacher and a space).
+
+**Boards** (the only visual source; index: `board-index.md` → `TeacherContactConsent`): list `MyTeachers` / `DeskMyTeachers`; empty `MyTeachersEmpty` / `DeskMyTeachersEmpty`; the sheet `TeacherShare` / `DeskTeacherShare`; the confirmation `TeacherShareRemove` / `DeskTeacherShareRemove`. On 1440 the list is on the left and the sheet's content is a panel on the right; on 390 it is a sheet. A sheet is a URL place (R5) and has no «Назад» key (D52-E2).
+
+**Reached at** Меню → Моє → «Мої викладачі».
+
+### The list
+
+- **Teachers** — one row per `TeacherStudentEdge` with `IsChannelOpen` (`GetTeachersWithOpenChannelForStudentQuery`). Under the name what is visible, from the effective disclosure (`GetStudentContactForTeacherHandler`, #7500): «бачить телефон» / «бачить email» / «бачить телефон і email» / «лише повідомлення у FlowOS». A row opens the sheet.
+- **Spaces** — read-only, one row per space where a `Client` exists for the person; under the name «імʼя й телефон із запису · власник і адміністратори» (DEC-032, D27). No sheet, no action: erasure of data at a space is a request for erasure, not here (D28-M4).
+- **A rented slot shows the teacher, not the space** (DEC-276): a booking on a slot owned by a practitioner creates the teacher's edge and no `Client` at the host space, so the space is not listed for it.
+- **Footnote** — «Викладачі бачать лише те, що ви відкрили. Простір отримує імʼя й телефон, коли ви записуєтесь на його заняття.»
+
+### The sheet «Що бачить <ім'я>»
+
+- **Телефон** and **Email** — two switches, each `SetEdgeContactDisclosureCommand(channel, show)` (#7500). A switch is **on** when the teacher sees that channel; a channel the student never disclosed globally is shown off and cannot be turned on from here (an override only narrows; **no board draws this state — it is drawn before code**). Turning a switch back to the global value stores `null`.
+- **Повідомлення у FlowOS — «завжди»**, not a control: the right to write follows the link (DEC-262), not a disclosure.
+- **Instant apply** per switch, no Save button (page-canon §5a); a refused write reverts the switch and shows `flow-inline-message-error`.
+- **«Прибрати з моїх викладачів»** opens the confirmation. On a closed channel the teacher is no longer in the list, so the sheet is unreachable.
+
+### The confirmation
+
+Title «Прибрати <ім'я>?»; text «<ім'я> не бачитиме контакт і не зможе писати. Записи лишаються. Повернути звʼязок — лише новим записом або її запрошенням.»; the red action «Прибрати з моїх викладачів» and «Скасувати». **It is irreversible and says so** (INV-REL-007: `IsChannelOpen = false` is terminal): the action is `RevokeRelationshipChannelHandler`, the edge row stays, the bookings stay. After it the sheet closes and the row leaves the list.
+
+### Empty (D29-E5, DEC-286)
+
+Title «Поки нікого»; one line: a teacher appears here after a booking or an accepted invitation, and the phone is not visible until the student opens it; two numbered ways; one action «Знайти заняття». The empty state is not a hint to disclose.
+
+### States
+
+| State | Handling |
+|---|---|
+| **Loading** | the list's skeleton rows; the sheet is not offered |
+| **List** | teachers, then spaces; counts in the section headers |
+| **Sheet** | the teacher's two switches; one write in flight disables only that switch |
+| **Write refused** | the switch returns to its stored value, inline error |
+| **Confirm** | the removal text; «Скасувати» and Esc close it with no change |
+| **Removed** | the row leaves the list; no toast that promises a way back |
+| **Empty** | per D29-E5 above |
 
 ## Not built in this task
 
