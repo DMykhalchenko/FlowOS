@@ -159,7 +159,7 @@ public sealed class EventDetailPageTests : FlowOSTestContext
         await cut.InvokeAsync(() => dock.AllKeys().Single(k => k.Label == "Take the seat").OnClick.InvokeAsync());
 
         cut.WaitForAssertion(() => Assert.Equal([entry], _fake!.AcceptedOffers));
-        Assert.True(_fake.Registered);
+        Assert.True(_fake!.Registered);
         Assert.Empty(cut.FindAll(".shs-title"));
     }
 
@@ -172,8 +172,8 @@ public sealed class EventDetailPageTests : FlowOSTestContext
 
         await cut.InvokeAsync(() => dock.AllKeys().Single(k => k.Label == "Take the seat").OnClick.InvokeAsync());
 
-        cut.WaitForAssertion(() => Assert.True(_fake.Registered));
-        Assert.Empty(_fake.AcceptedOffers);
+        cut.WaitForAssertion(() => Assert.True(_fake!.Registered));
+        Assert.Empty(_fake!.AcceptedOffers);
     }
 
     [Fact]
@@ -187,7 +187,7 @@ public sealed class EventDetailPageTests : FlowOSTestContext
 
         cut.WaitForAssertion(() => Assert.Equal([entry], _fake!.DeclinedOffers));
         Assert.Empty(cut.FindAll(".shs-title"));
-        Assert.False(_fake.Registered);
+        Assert.False(_fake!.Registered);
     }
 
     [Fact]
@@ -245,7 +245,7 @@ public sealed class EventDetailPageTests : FlowOSTestContext
         Assert.NotEmpty(cut.FindAll(".shs-title"));
         await cut.InvokeAsync(() => Services.GetRequiredService<ShellDockState>().AllKeys().Single(k => k.Label == "Take the seat").OnClick.InvokeAsync());
         cut.WaitForAssertion(() => Assert.True(_fake!.Registered));
-        Assert.Equal(BookingPayTiming.PayAfter, _fake.RegisteredTiming);
+        Assert.Equal(BookingPayTiming.PayAfter, _fake!.RegisteredTiming);
     }
 
     [Fact]
