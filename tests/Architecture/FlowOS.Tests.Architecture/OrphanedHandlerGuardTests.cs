@@ -87,6 +87,10 @@ public sealed class OrphanedHandlerGuardTests
     // first reading would have thrown away an open Feature's application layer, tests and all.
     private static readonly Dictionary<string, string> KnownOrphans = new(StringComparer.Ordinal)
     {
+        // #7500: the per-edge contact disclosure — the write is reached by the «Що бачить <ім'я>» sheet and the
+        // read by StudentDetail's gated, audited contact read; both surfaces are other issues' work.
+        ["GetStudentContactForTeacherHandler"] = "#6562 — StudentDetail reach glyphs call it and record the audit",
+        ["SetEdgeContactDisclosureHandler"] = "#7501 — the «Що бачить <ім'я>» sheet calls it",
         // ── #2559, the original nineteen ──────────────────────────────────────────────────────────────
         // PromoteFromWaitlistHandler came OFF this list when it was wired: BookingCancelled now says which
         // seat freed up, and WaitlistPromotionOnCancellationHandler answers it. RevokeTelegramBindingHandler

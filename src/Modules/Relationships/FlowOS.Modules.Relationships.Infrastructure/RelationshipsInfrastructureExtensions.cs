@@ -33,6 +33,8 @@ public static class RelationshipsInfrastructureExtensions
         services.AddScoped<ICollaborationRecommendationRepository, EfCollaborationRecommendationRepository>();
 
         services.AddScoped<ProvisionStudentProfileHandler>();
+        services.AddScoped<SetEdgeContactDisclosureHandler>();
+        services.AddScoped<GetStudentContactForTeacherHandler>();
         services.AddScoped<ActivateStudentFacetHandler>();
         services.AddScoped<SetStudentDisciplinePreferencesHandler>();
         services.AddScoped<SetStudentLocationHandler>();

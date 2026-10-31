@@ -548,6 +548,10 @@ namespace FlowOS.Modules.Relationships.Infrastructure.Persistence.Migrations
                         .HasColumnType("uuid")
                         .HasColumnName("id");
 
+                    b.Property<bool?>("EmailDisclosureOverride")
+                        .HasColumnType("boolean")
+                        .HasColumnName("email_disclosure_override");
+
                     b.Property<DateTimeOffset>("EstablishedAt")
                         .HasColumnType("timestamp with time zone")
                         .HasColumnName("established_at");
@@ -563,6 +567,10 @@ namespace FlowOS.Modules.Relationships.Infrastructure.Persistence.Migrations
                         .HasColumnType("boolean")
                         .HasDefaultValue(false)
                         .HasColumnName("is_trusted");
+
+                    b.Property<bool?>("PhoneDisclosureOverride")
+                        .HasColumnType("boolean")
+                        .HasColumnName("phone_disclosure_override");
 
                     b.Property<Guid>("StudentId")
                         .HasColumnType("uuid")
