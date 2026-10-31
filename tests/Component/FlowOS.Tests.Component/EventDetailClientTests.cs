@@ -819,7 +819,8 @@ public sealed class EventDetailClientTests
         Assert.Null(detail.StudioSlug);
         Assert.False(detail.IsBookingOpen);
         Assert.Null(detail.BookingOpensAtUtc);
-        Assert.Equal(default, detail.CancellationWindow);
+        // #7475 — the window is the OWNER's even with no studio: the practitioner's, here the default (the fake profile stores none).
+        Assert.Equal(TimeSpan.FromHours(FlowOS.Modules.Practitioner.Domain.Aggregates.PractitionerProfile.DefaultCancellationWindowHours), detail.CancellationWindow);
         Assert.Equal(ownerActorId.Value, detail.OwnerActorId);
         // #6613 — the participant learns where to go and who they meet: the typed address rides through,
         // and the teacher is the owning practitioner (a venue-less slot has no StudioInstructor row).

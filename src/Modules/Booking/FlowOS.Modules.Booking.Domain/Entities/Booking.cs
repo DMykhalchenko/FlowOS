@@ -651,6 +651,23 @@ public sealed class Booking : INullableTenantOwned, IHasDomainEvents
         Cancel(nowUtc, classStartUtc, cancellationWindow, reasonCode, allowAfterWindowWithoutRefund);
     }
 
+    // #7475 — the participant's own cancellation of a booking with no studio. Cancel is tenant-agnostic; what
+    // this adds is the refusal of a studio booking, which has its own handler keyed by tenant.
+    public void CancelAsVenuelessParticipant(
+        DateTimeOffset nowUtc,
+        DateTimeOffset classStartUtc,
+        TimeSpan cancellationWindow,
+        string reasonCode,
+        bool allowAfterWindowWithoutRefund = false)
+    {
+        if (SubjectKind != BookingSubjectKind.PlatformActor)
+        {
+            throw new InvalidOperationException("booking.not_venueless");
+        }
+
+        Cancel(nowUtc, classStartUtc, cancellationWindow, reasonCode, allowAfterWindowWithoutRefund);
+    }
+
     // #7368 (DEC-232 item 3) — the person went into the online class through FlowOS. The window check
     // (−30 min … +2 h) and the host/participant distinction live in Scheduling (OnlineJoinDecision) and are
     // composed in Web before this is reached; Booking cannot see Scheduling, so it does not re-check them.
