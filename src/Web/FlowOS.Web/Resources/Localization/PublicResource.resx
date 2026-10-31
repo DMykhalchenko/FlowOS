@@ -7017,4 +7017,25 @@ The links work for 24 hours, each of them once. Nothing happens to your account 
   <data name="BookingLink.NotFound.Text" xml:space="preserve">
     <value>This link does not work. Check that it was copied in full.</value>
   </data>
+  <data name="Detail.TakeSeat.Aria" xml:space="preserve">
+    <value>A seat for you</value>
+  </data>
+  <data name="Detail.TakeSeat.Held" xml:space="preserve">
+    <value>We are holding the seat</value>
+  </data>
+  <data name="Detail.TakeSeat.Until" xml:space="preserve">
+    <value>until {0}</value>
+  </data>
+  <data name="Detail.TakeSeat.Pay" xml:space="preserve">
+    <value>Payment</value>
+  </data>
+  <data name="Detail.TakeSeat.Decline" xml:space="preserve">
+    <value>Decline</value>
+  </data>
+  <data name="Detail.TakeSeat.Take" xml:space="preserve">
+    <value>Take the seat</value>
+  </data>
+  <data name="Detail.TakeSeat.DeclineFailed" xml:space="preserve">
+    <value>Could not decline the seat. Try again.</value>
+  </data>
 </root>

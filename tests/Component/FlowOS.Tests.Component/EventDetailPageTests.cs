@@ -54,11 +54,12 @@ public sealed class EventDetailPageTests : FlowOSTestContext
         bool myBookingIsTrial = false, bool hasCalendarConflict = false, bool trialIsDiscounted = false,
         long? trialDiscountedPriceKopecks = null, BookingPaymentState? paymentState = null,
         bool membershipNotCovering = false, FlowOS.Web.Booking.OnlineJoinResult? onlineJoin = null,
-        FlowOS.Web.Booking.OnlineRoomView? onlineRoom = null, FlowOS.Web.Booking.StudentQueuedEntryDto? myQueueEntry = null, bool leaveQueueThrows = false)
+        FlowOS.Web.Booking.OnlineRoomView? onlineRoom = null, FlowOS.Web.Booking.StudentQueuedEntryDto? myQueueEntry = null, bool leaveQueueThrows = false, FlowOS.Web.Booking.StudentSeatOfferDto? myOffer = null)
     {
         Services.AddScoped<IEventDetailClient>(_ => _fake = new FakeEventDetailClient(model, myBooking, hasMembership, trialEligible, myBookingIsTrial, hasCalendarConflict, trialIsDiscounted)
         {
             MyQueueEntry = myQueueEntry,
+            MyOffer = myOffer,
             LeaveQueueThrows = leaveQueueThrows,
             TrialDiscountedPriceKopecks = trialDiscountedPriceKopecks,
             PaymentState = paymentState,
@@ -107,6 +108,163 @@ public sealed class EventDetailPageTests : FlowOSTestContext
         var dock = Services.GetRequiredService<ShellDockState>();
         cut.WaitForAssertion(() => Assert.NotNull(dock.Current?.Keys));
         Assert.Contains(dock.AllKeys(), k => k.Label == "Book");
+    }
+
+    // ── #7353 layer 2 (board TakeSeat) — «Взяти місце» ────────────────────────────────────────────
+    private static FlowOS.Web.Booking.StudentSeatOfferDto AnOffer(Guid slotId, Guid tenantId) =>
+        new(Guid.NewGuid(), tenantId, slotId, Upcoming.AddHours(-20));
+
+    private (IRenderedComponent<CascadingValue<Task<AuthenticationState>>> Cut, Guid Offer) RenderOffered(
+        long? price = 35_000, bool registerFails = false, bool classStarted = false, bool hasMembership = false)
+    {
+        var id = Guid.NewGuid();
+        var tenantId = Guid.NewGuid();
+        var offer = AnOffer(id, tenantId);
+        var start = classStarted ? new DateTimeOffset(2020, 1, 1, 10, 0, 0, TimeSpan.Zero) : Upcoming;
+        UseClient(new EventDetailViewModel(id, "Mat Pilates", start, start.AddHours(1), "My Studio", tenantId, "Катерина", null, 8, 4, "BookingOpen", null, price),
+            hasMembership: hasMembership, myOffer: offer);
+        // The client is resolved when the page renders, so what the booking will answer is set after it.
+        var cut = RenderAs(id, StudentUser(Guid.NewGuid()));
+        if (registerFails)
+            _fake!.RegisterResult = RegisterOutcome.Failed;
+        else
+            _fake!.BookingIdAfterRegister = Guid.NewGuid();
+        return (cut, offer.EntryId);
+    }
+
+    [Fact]
+    public void AnOfferedSeat_OpensAsTheShortSheet_WithTheHoldAsOneGreenRow_AndTheThreeKeys()
+    {
+        var (cut, _) = RenderOffered();
+
+        cut.WaitForAssertion(() => Assert.NotEmpty(cut.FindAll(".shs")));
+        Assert.Equal("Mat Pilates", cut.Find(".shs-title").TextContent.Trim());
+        Assert.Equal("Катерина", cut.Find(".shs-who").TextContent.Trim());
+        var held = cut.FindAll(".shs-row").First(r => r.TextContent.Contains("holding the seat"));
+        Assert.Contains("shs-value--paid", held.InnerHtml);
+        Assert.StartsWith("until", held.QuerySelector(".shs-value")!.TextContent.Trim());
+        var dock = Services.GetRequiredService<ShellDockState>();
+        cut.WaitForAssertion(() => Assert.Equal(["Back", "Decline", "Take the seat"], dock.AllKeys().Select(k => k.Label).ToArray()));
+        Assert.Equal(DockKeyKind.Default, dock.AllKeys().Single(k => k.Label == "Decline").Kind);
+        Assert.Equal(DockKeyKind.Primary, dock.AllKeys().Single(k => k.Label == "Take the seat").Kind);
+    }
+
+    [Fact]
+    public async Task TakingTheSeat_BooksTheClass_AndThenAnswersTheOffer()
+    {
+        var (cut, entry) = RenderOffered();
+        var dock = Services.GetRequiredService<ShellDockState>();
+        cut.WaitForAssertion(() => Assert.Contains(dock.AllKeys(), k => k.Label == "Take the seat"));
+
+        await cut.InvokeAsync(() => dock.AllKeys().Single(k => k.Label == "Take the seat").OnClick.InvokeAsync());
+
+        cut.WaitForAssertion(() => Assert.Equal([entry], _fake!.AcceptedOffers));
+        Assert.True(_fake.Registered);
+        Assert.Empty(cut.FindAll(".shs-title"));
+    }
+
+    [Fact]
+    public async Task TakingTheSeat_WhenTheBookingIsRefused_LeavesTheOfferUnanswered()
+    {
+        var (cut, _) = RenderOffered(registerFails: true);
+        var dock = Services.GetRequiredService<ShellDockState>();
+        cut.WaitForAssertion(() => Assert.Contains(dock.AllKeys(), k => k.Label == "Take the seat"));
+
+        await cut.InvokeAsync(() => dock.AllKeys().Single(k => k.Label == "Take the seat").OnClick.InvokeAsync());
+
+        cut.WaitForAssertion(() => Assert.True(_fake.Registered));
+        Assert.Empty(_fake.AcceptedOffers);
+    }
+
+    [Fact]
+    public async Task Declining_AnswersTheOffer_AndLeavesTheSheet()
+    {
+        var (cut, entry) = RenderOffered();
+        var dock = Services.GetRequiredService<ShellDockState>();
+        cut.WaitForAssertion(() => Assert.Contains(dock.AllKeys(), k => k.Label == "Decline"));
+
+        await cut.InvokeAsync(() => dock.AllKeys().Single(k => k.Label == "Decline").OnClick.InvokeAsync());
+
+        cut.WaitForAssertion(() => Assert.Equal([entry], _fake!.DeclinedOffers));
+        Assert.Empty(cut.FindAll(".shs-title"));
+        Assert.False(_fake.Registered);
+    }
+
+    [Fact]
+    public async Task Back_LeavesTheSheetForTheClass_AndAReloadDoesNotOpenItAgain()
+    {
+        var (cut, _) = RenderOffered();
+        var dock = Services.GetRequiredService<ShellDockState>();
+        cut.WaitForAssertion(() => Assert.Contains(dock.AllKeys(), k => k.Label == "Take the seat"));
+
+        await cut.InvokeAsync(() => dock.AllKeys().Single(k => k.Label == "Back").OnClick.InvokeAsync());
+
+        cut.WaitForAssertion(() => Assert.Contains(dock.AllKeys(), k => k.Label == "Book"));
+        Assert.Empty(cut.FindAll(".shs-title"));
+        Assert.Empty(_fake!.DeclinedOffers);
+        Assert.Empty(_fake.AcceptedOffers);
+    }
+
+    [Fact]
+    public void WithNoOffer_TheClassOpensAsBefore()
+    {
+        var id = Guid.NewGuid();
+        var tenantId = Guid.NewGuid();
+        UseClient(new EventDetailViewModel(id, "Mat Pilates", Upcoming, Upcoming.AddHours(1), "My Studio", tenantId, "Катерина", null, 8, 4, "BookingOpen", null, 35_000));
+
+        var cut = RenderAs(id, StudentUser(Guid.NewGuid()));
+
+        cut.WaitForAssertion(() => Assert.Contains(Services.GetRequiredService<ShellDockState>().AllKeys(), k => k.Label == "Book"));
+        Assert.Empty(cut.FindAll(".shs-title"));
+    }
+
+    [Fact]
+    public void AnOfferForAClassThatHasBegun_IsNotShown()
+    {
+        var (cut, _) = RenderOffered(classStarted: true);
+
+        cut.WaitForAssertion(() => Assert.NotEmpty(cut.FindAll(".ev-hero-title")));
+        Assert.Empty(cut.FindAll(".shs-title"));
+    }
+
+    [Fact]
+    public async Task ThePayRow_OpensTheListOfWays_AndAPickComesBackToTheSheet()
+    {
+        var (cut, _) = RenderOffered();
+        cut.WaitForAssertion(() => Assert.NotEmpty(cut.FindAll(".shs-row--choice")));
+
+        cut.Find(".shs-row--choice").Click();
+
+        cut.WaitForAssertion(() => Assert.Equal(2, cut.FindAll(".pw-way").Count));
+        var dock = Services.GetRequiredService<ShellDockState>();
+        Assert.Equal(["Back"], dock.AllKeys().Select(k => k.Label).ToArray());
+
+        cut.FindAll(".pw-way")[1].Click();
+
+        cut.WaitForAssertion(() => Assert.Empty(cut.FindAll(".pw-way")));
+        Assert.NotEmpty(cut.FindAll(".shs-title"));
+        await cut.InvokeAsync(() => Services.GetRequiredService<ShellDockState>().AllKeys().Single(k => k.Label == "Take the seat").OnClick.InvokeAsync());
+        cut.WaitForAssertion(() => Assert.True(_fake!.Registered));
+        Assert.Equal(BookingPayTiming.PayAfter, _fake.RegisteredTiming);
+    }
+
+    [Fact]
+    public void WithOnlyOneWayToPay_TheRowIsAFact_NotAChoice()
+    {
+        var (cut, _) = RenderOffered(hasMembership: true);
+
+        cut.WaitForAssertion(() => Assert.NotEmpty(cut.FindAll(".shs-title")));
+        Assert.Contains(cut.FindAll(".shs-row"), r => r.TextContent.Contains("Payment"));
+        Assert.Empty(cut.FindAll(".shs-row--choice"));
+    }
+
+    [Fact]
+    public void AFreeClass_HasNoPayRow()
+    {
+        var (cut, _) = RenderOffered(price: null);
+
+        cut.WaitForAssertion(() => Assert.NotEmpty(cut.FindAll(".shs-title")));
+        Assert.Empty(cut.FindAll(".shs-row--choice"));
     }
 
     // ── #2523 — you cannot attend the thing you are RUNNING ───────────────────────────────────────
@@ -4107,6 +4265,22 @@ public sealed class EventDetailPageTests : FlowOSTestContext
         public FlowOS.Web.Booking.StudentQueuedEntryDto? MyQueueEntry { get; set; }
         public List<Guid> LeftQueues { get; } = [];
         public bool LeaveQueueThrows { get; set; }
+        // #7353 layer 2 — the seat offered to the viewer, and what the sheet did with it.
+        public FlowOS.Web.Booking.StudentSeatOfferDto? MyOffer { get; set; }
+        public List<Guid> AcceptedOffers { get; } = [];
+        public List<Guid> DeclinedOffers { get; } = [];
+        public Task<FlowOS.Web.Booking.StudentSeatOfferDto?> GetMyOfferAsync(Guid slotId, PlatformActorId actor, CancellationToken ct)
+            => Task.FromResult(MyOffer is { } offer && !AcceptedOffers.Contains(offer.EntryId) && !DeclinedOffers.Contains(offer.EntryId) ? offer : null);
+        public Task<bool> AcceptMyOfferAsync(Guid slotId, Guid entryId, PlatformActorId actor, CancellationToken ct)
+        {
+            AcceptedOffers.Add(entryId);
+            return Task.FromResult(true);
+        }
+        public Task<bool> DeclineMyOfferAsync(Guid slotId, Guid entryId, PlatformActorId actor, CancellationToken ct)
+        {
+            DeclinedOffers.Add(entryId);
+            return Task.FromResult(true);
+        }
         public Task<FlowOS.Web.Booking.StudentQueuedEntryDto?> GetMyQueueEntryAsync(Guid slotId, PlatformActorId actor, CancellationToken ct) => Task.FromResult(MyQueueEntry);
         public Task<bool> LeaveMyQueueAsync(Guid entryId, PlatformActorId actor, CancellationToken ct)
         {

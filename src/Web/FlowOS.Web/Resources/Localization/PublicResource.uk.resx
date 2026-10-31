@@ -7020,4 +7020,25 @@
   <data name="BookingLink.NotFound.Text" xml:space="preserve">
     <value>Посилання не діє. Перевірте, що воно скопійоване повністю.</value>
   </data>
+  <data name="Detail.TakeSeat.Aria" xml:space="preserve">
+    <value>Місце для вас</value>
+  </data>
+  <data name="Detail.TakeSeat.Held" xml:space="preserve">
+    <value>Місце тримаємо</value>
+  </data>
+  <data name="Detail.TakeSeat.Until" xml:space="preserve">
+    <value>до {0}</value>
+  </data>
+  <data name="Detail.TakeSeat.Pay" xml:space="preserve">
+    <value>Оплата</value>
+  </data>
+  <data name="Detail.TakeSeat.Decline" xml:space="preserve">
+    <value>Відмовитись</value>
+  </data>
+  <data name="Detail.TakeSeat.Take" xml:space="preserve">
+    <value>Взяти місце</value>
+  </data>
+  <data name="Detail.TakeSeat.DeclineFailed" xml:space="preserve">
+    <value>Не вдалося відмовитись від місця. Спробуйте ще раз.</value>
+  </data>
 </root>

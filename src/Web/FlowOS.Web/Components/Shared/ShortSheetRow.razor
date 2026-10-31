@@ -1,13 +1,30 @@
 @* SPDX-License-Identifier: Apache-2.0 *@
 
 @* #7374 (D17-K3) — one fact per row, «name · value». The urgency is the colour of the value (Tone), never a caption under the row. *@
-<div class="shs-row">
-    <span class="shs-label">@Label</span>
-    @if (!string.IsNullOrWhiteSpace(Value))
-    {
-        <span class="shs-value shs-value--@Tone">@Value</span>
-    }
-</div>
+@if (OnClick.HasDelegate)
+{
+    @* A row that opens the list it names (the «Оплата · Абонемент ›» choice, board TakeSeat) is a <button>: it changes what the sheet shows, it goes nowhere. *@
+    <button type="button" class="shs-row shs-row--choice" @onclick="OnClick">
+        <span class="shs-label">@Label</span>
+        <span class="shs-choice-end">
+            @if (!string.IsNullOrWhiteSpace(Value))
+            {
+                <span class="shs-value shs-value--@Tone">@Value</span>
+            }
+            <FlowIcon Name="chevron-right" Size="16" Decorative="true" />
+        </span>
+    </button>
+}
+else
+{
+    <div class="shs-row">
+        <span class="shs-label">@Label</span>
+        @if (!string.IsNullOrWhiteSpace(Value))
+        {
+            <span class="shs-value shs-value--@Tone">@Value</span>
+        }
+    </div>
+}
 
 @code {
     [Parameter, EditorRequired] public string Label { get; set; } = string.Empty;
@@ -16,4 +33,7 @@
 
     /// <summary><c>paid</c> (green), <c>awaiting</c> (terracotta) or <c>neutral</c>.</summary>
     [Parameter] public string Tone { get; set; } = "neutral";
+
+    /// <summary>When set the row is a choice: tapping it opens the list the row names.</summary>
+    [Parameter] public EventCallback OnClick { get; set; }
 }

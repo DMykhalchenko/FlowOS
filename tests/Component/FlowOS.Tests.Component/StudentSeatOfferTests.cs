@@ -81,6 +81,7 @@ public sealed class StudentSeatOfferTests
             .AddSingleton(new GetClassAvailabilityQueryHandler(slots))
             .AddSingleton(new PromoteFromWaitlistHandler(waitlist, bookings, clock: clock))
             .AddSingleton(new DeclineWaitlistPromotionHandler(waitlist))
+            .AddSingleton(new AcceptWaitlistPromotionHandler(waitlist))
             .AddSingleton<WaitlistSeatOfferer>()
             .AddLogging()
             .BuildServiceProvider();
@@ -172,5 +173,49 @@ public sealed class StudentSeatOfferTests
         var again = await world.Client.DeclineOfferAsync(Actor, Slot.Value, world.Mine.Id.Value, CancellationToken.None);
 
         Assert.False(again);
+    }
+
+    // «Взяти місце»: the booking is made elsewhere (a promotion holds no seat); this answers the offer so the expiry job does not hand the same seat on.
+    [Fact]
+    public async Task Accepting_ClosesTheEntry_AndDoesNotPromoteTheNextPerson()
+    {
+        var world = Build();
+
+        var accepted = await world.Client.AcceptOfferAsync(Actor, Slot.Value, world.Mine.Id.Value, CancellationToken.None);
+
+        Assert.True(accepted);
+        Assert.Equal(WaitlistStatus.Accepted, world.Mine.Status);
+        Assert.Equal(WaitlistStatus.Queued, world.Next.Status);
+    }
+
+    [Fact]
+    public async Task Accepting_AnEntryThatIsNotTheirs_ClosesNothing()
+    {
+        var world = Build();
+
+        var accepted = await world.Client.AcceptOfferAsync(Actor, Slot.Value, world.Next.Id.Value, CancellationToken.None);
+
+        Assert.False(accepted);
+        Assert.Equal(WaitlistStatus.Promoted, world.Mine.Status);
+    }
+
+    [Fact]
+    public async Task Accepting_AnOfferThatHasRunOut_IsRefused()
+    {
+        var world = Build(clockAfterPromotion: TimeSpan.FromHours(3));
+
+        var accepted = await world.Client.AcceptOfferAsync(Actor, Slot.Value, world.Mine.Id.Value, CancellationToken.None);
+
+        Assert.False(accepted);
+        Assert.Equal(WaitlistStatus.Promoted, world.Mine.Status);
+    }
+
+    [Fact]
+    public async Task Accepting_Twice_IsRefusedTheSecondTime()
+    {
+        var world = Build();
+        await world.Client.AcceptOfferAsync(Actor, Slot.Value, world.Mine.Id.Value, CancellationToken.None);
+
+        Assert.False(await world.Client.AcceptOfferAsync(Actor, Slot.Value, world.Mine.Id.Value, CancellationToken.None));
     }
 }

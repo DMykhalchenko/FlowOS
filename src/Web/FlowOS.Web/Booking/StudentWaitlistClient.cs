@@ -46,6 +46,12 @@ public interface IStudentWaitlistClient
     // theirs refuses nothing (false); the freed seat is offered to the next person in the queue.
     Task<bool> DeclineOfferAsync(PlatformActorId actorId, Guid slotId, Guid entryId, CancellationToken cancellationToken)
         => Task.FromResult(false);
+
+    // #7353 layer 2 — «Взяти місце»: the person took the offered seat (they booked the class), so the offer is answered. A promotion holds no seat, so the
+    // booking itself is made elsewhere; this closes the entry (AcceptWaitlistPromotionHandler) so the expiry job does not return it to the queue and
+    // offer the same seat again. False when the offer is not theirs, has run out, or was already answered.
+    Task<bool> AcceptOfferAsync(PlatformActorId actorId, Guid slotId, Guid entryId, CancellationToken cancellationToken)
+        => Task.FromResult(false);
 }
 
 // Resolved per operation from a fresh DI child scope (ADR-0014): the feed loads this beside other components on one circuit, and overlapping reads must not share a DbContext.
@@ -183,6 +189,26 @@ public sealed class StudentWaitlistClient : IStudentWaitlistClient
         }
 
         return true;
+    }
+
+    public async Task<bool> AcceptOfferAsync(PlatformActorId actorId, Guid slotId, Guid entryId, CancellationToken cancellationToken)
+    {
+        if (await GetOfferAsync(actorId, slotId, cancellationToken).ConfigureAwait(false) is not { } offer || offer.EntryId != entryId)
+            return false;
+
+        await using var scope = _scopeFactory.CreateAsyncScope();
+        var sp = scope.ServiceProvider;
+        try
+        {
+            await sp.GetRequiredService<AcceptWaitlistPromotionHandler>()
+                .HandleAsync(new AcceptWaitlistPromotionCommand(new TenantId(offer.TenantId), new WaitlistEntryId(entryId), sp.GetRequiredService<TimeProvider>().GetUtcNow()), cancellationToken)
+                .ConfigureAwait(false);
+            return true;
+        }
+        catch (InvalidOperationException)
+        {
+            return false;
+        }
     }
 
     // A queue stands for a class that exists, is on offer and is still ahead: not cancelled, not a draft, not begun. (A PAUSED class stays: the host stopped it by hand and may resume it.)
