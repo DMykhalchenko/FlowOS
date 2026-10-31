@@ -356,7 +356,7 @@ Trace ID: TRC-UI-BOARD-INDEX-001 · Задача #8174 (под #7960) · Осн�
 | `CookieConsent` | [`CookieBanner`](canvas/CookieBanner.html) | — | — | — | [spec](../components/CookieConsent/spec.md) | — |
 | `InstallPrompt` | [`InstallApp`](canvas/InstallApp.html) | — | — | — | [spec](../components/InstallPrompt/spec.md) | — |
 | `PasskeyPrompt` | [`Security`](canvas/Security.html) | — | — | — | [spec](../components/PasskeyPrompt/spec.md) | — |
-| `TeacherContactConsent` | [`TeacherShare`](canvas/TeacherShare.html), [`MyTeachers`](canvas/MyTeachers.html) | — | — | DEC-153 | [spec](../components/TeacherContactConsent/spec.md) | — |
+| `TeacherContactConsent` | [`TeacherShare`](canvas/TeacherShare.html), [`TeacherShareRemove`](canvas/TeacherShareRemove.html), [`MyTeachers`](canvas/MyTeachers.html) | [`DeskMyTeachers`](canvas/DeskMyTeachers.html), [`DeskTeacherShare`](canvas/DeskTeacherShare.html), [`DeskTeacherShareRemove`](canvas/DeskTeacherShareRemove.html) | [`MyTeachersEmpty`](canvas/MyTeachersEmpty.html), [`DeskMyTeachersEmpty`](canvas/DeskMyTeachersEmpty.html) | DEC-153, D28 (DEC-283) | [spec](../components/TeacherContactConsent/spec.md) | «Мої викладачі» (#7501): список, лист «Що бачить <ім'я>» (Телефон, Email, повідомлення «завжди»), підтвердження «Прибрати з моїх викладачів»; на 1440 — список ліворуч, панель праворуч; `TeacherShareRemove`, `Desk*` — нарисовані до коду #7501 |
 | `Gallery` | **нет доски** | — | — | — | [spec](../components/Gallery/spec.md) | — |
 | `SocialLinks` | [`PublicProfile`](canvas/PublicProfile.html) | [`DeskPublic`](canvas/DeskPublic.html) | — | D36 | [spec](../components/SocialLinks/spec.md) | — |
 | `SocialLinksSettings` | [`Settings`](canvas/Settings.html) | — | — | — | [spec](../components/SocialLinksSettings/spec.md) | — |
