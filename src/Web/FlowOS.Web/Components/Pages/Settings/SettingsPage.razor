@@ -127,8 +127,8 @@ else
             <StoredPaymentMethodsBody />
             break;
         case SettingsTree.StudentPeople:
-            @* #6950 — «Люди», the student lens: teachers with an open channel only (#7056), consent above. *@
-            <PeopleSettingsBody Lens="PeopleLens.Student" />
+            @* #7501 (DEC-283) — «Мої викладачі»: the student's teachers and spaces, what each sees, the one-way removal. It replaced the student lens of «Люди». *@
+            <MyTeachersSettingsBody />
             break;
 
         case SettingsTree.TeachDisciplines:
