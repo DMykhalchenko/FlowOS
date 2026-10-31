@@ -7,7 +7,7 @@
 | **Type** | `TeacherContactConsent` |
 | **Source** | `src/Web/FlowOS.Web/Components/Shared/Settings/TeacherContactConsent.razor` |
 | **Host** | the header block of the student lens of [`PeopleSettingsBody`](../PeopleSettingsBody/spec.md) (owner ruling 5, DEC-162) |
-| **Issue** | #6560 (DEC-153 piece 1) · moved out of `TeacherChannelSettingsBody` by #6950 · #7118 · #7152 (DEC-170) |
+| **Issue** | #6560 (DEC-153 piece 1) · moved out of `TeacherChannelSettingsBody` by #6950 · #7118 · #7152 (DEC-170) · «Мої викладачі» (per-teacher sheet, removal): #7501 on top of #7500 |
 | **Status** | the global consent control shipped; «Взяти з профілю» added by #7118 (DEC-169); both channels at once, inline take/remove by #7152 (DEC-170) · «Мої викладачі» (per-edge sheet and removal): #7501, on top of #7500 |
 
 The grammar below is carried over **verbatim** from the retired `TeacherChannelSettingsBody` spec (the file was
