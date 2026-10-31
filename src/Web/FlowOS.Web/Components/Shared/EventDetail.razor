@@ -1109,7 +1109,7 @@
                             <p class="ev-notice" role="status">@CorrectionNote()</p>
                         }
                         <WhoCameList Rows="@WhoCameRows" Payments="@_rosterPayments" NameOf="RosterRowName" Busy="@_conductBusy"
-                                     Locked="@(_roster.State == FlowOS.Web.Attendance.RosterStateKind.Sealed)" Correcting="@SealedCorrection"
+                                     Locked="@(_roster.State == FlowOS.Web.Attendance.RosterStateKind.Sealed)" Correcting="@CorrectionEditing"
                                      OnToggle="ToggleWhoCameAsync" OnAccept="AcceptWhoCameAsync" OnRemove="RemoveWalkInAfterSealAsync" />
                     }
                     <ul class="ev-roster">
@@ -1210,7 +1210,7 @@
                     @* #3932 (#3241 slice c) — adding a walk-in. BELOW the list: the host reads who was
                        expected first and adds who wasn't second. Disclosed inline in this body, never a
                        nested sheet — no step in this component is one (component-canon §6b, #2488/#2494). *@
-                    @if (_roster.State == FlowOS.Web.Attendance.RosterStateKind.Open || SealedCorrection)
+                    @if (_roster.State == FlowOS.Web.Attendance.RosterStateKind.Open || CorrectionEditing)
                     {
                         @* #8780 (AttendAddPractitioner) — a practitioner's class in a hall has no client list to search (D27-G1,
                            DEC-276): the only door is the phone and the code, and no guest without data. *@
@@ -1218,7 +1218,7 @@
                         {
                         @if (!_walkInOpen)
                         {
-                            <button type="button" class="ev-walkin-toggle" disabled="@_conductBusy" @onclick="OpenWalkInPicker">@(SealedCorrection ? Localizer["Detail.Correct.AddPerson"] : Localizer["Detail.RosterAddWalkIn"])</button>
+                            <button type="button" class="ev-walkin-toggle" disabled="@_conductBusy" @onclick="OpenWalkInPicker">@(CorrectionEditing ? Localizer["Detail.Correct.AddPerson"] : Localizer["Detail.RosterAddWalkIn"])</button>
                         }
                         else
                         {
@@ -2111,10 +2111,18 @@ else if (payOptions.Length == 1)
                         keys.Add(new DockKey(Localizer["Detail.FinishClass"].Value, "check", EventCallback.Factory.Create(this, SealFromConductAsync), DockKeyKind.Primary, Enabled: !_conductBusy));
                     }
                 }
-                else if (SealedCorrection && !_roster!.PractitionerClassInHall)
+                else if (SealedCorrection)
                 {
-                    // Board AttendSealed: «Назад · Додати» — «Назад» is the sheet's own first key; «Додати» opens the same search the list ends with.
-                    keys.Add(new DockKey(Localizer["Detail.Correct.Add"].Value, "plus", EventCallback.Factory.Create(this, OpenWalkInPicker), DockKeyKind.Primary, Enabled: !_conductBusy));
+                    // One key opens every correction (owner, 2026-10-31): the list of a class that is over is read as it stands until «Редагувати» is pressed;
+                    // then the rows, «Прибрати» and the add door appear, and «Готово» puts it back to reading.
+                    if (!_correctionEditing)
+                        keys.Add(new DockKey(Localizer["Detail.Correct.Edit"].Value, "edit", EventCallback.Factory.Create(this, StartCorrection), DockKeyKind.Primary, Enabled: !_conductBusy));
+                    else
+                    {
+                        if (!_roster!.PractitionerClassInHall)
+                            keys.Add(new DockKey(Localizer["Detail.Correct.Add"].Value, "plus", EventCallback.Factory.Create(this, OpenWalkInPicker), Enabled: !_conductBusy));
+                        keys.Add(new DockKey(Localizer["Detail.WhoCame.Done"].Value, "check", EventCallback.Factory.Create(this, StopCorrection), DockKeyKind.Primary, Enabled: !_conductBusy));
+                    }
                 }
                 else if (_roster is not null && _roster.State != FlowOS.Web.Attendance.RosterStateKind.Sealed)
                 {
@@ -3746,6 +3754,7 @@ else if (payOptions.Length == 1)
         if (_busy || _model is null || _actor is null || !_canConduct) return;
 
         _step = Step.Conduct;
+        _correctionEditing = false;
         _notice = null;
         _conductLoading = true;
         RefreshDock();
@@ -3850,6 +3859,23 @@ else if (payOptions.Length == 1)
 
     private bool AnyStudentPending => WhoCameRows.Any(r => r.Fulfilment == FlowOS.Modules.Attendance.Domain.ValueObjects.PartFulfilment.Pending);
 
+    private bool _correctionEditing;
+
+    private bool CorrectionEditing => SealedCorrection && _correctionEditing;
+
+    private void StartCorrection()
+    {
+        _correctionEditing = true;
+        RefreshDock();
+    }
+
+    private void StopCorrection()
+    {
+        _correctionEditing = false;
+        CloseWalkInPicker();
+        RefreshDock();
+    }
+
     private bool CorrectionDoorOpen => _occurrenceSealed && _canConduct && WhoCameSheet && _model is { } m
         && ReleaseGate.IsEnabled(FlowOS.BuildingBlocks.Application.Releases.ReleaseFlags.AttendanceSealedRosterCorrection)
         && CancelClockUtc <= m.EndUtc + FlowOS.Modules.Attendance.Domain.Entities.ActOccurrence.ReflectionWindow;
@@ -3909,7 +3935,7 @@ else if (payOptions.Length == 1)
     {
         if (_roster?.State == FlowOS.Web.Attendance.RosterStateKind.Sealed)
         {
-            if (SealedCorrection)
+            if (CorrectionEditing)
                 await CorrectPresenceAfterSealAsync(row, present: row.Fulfilment != FlowOS.Modules.Attendance.Domain.ValueObjects.PartFulfilment.Present);
             return;
         }

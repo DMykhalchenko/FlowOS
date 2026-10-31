@@ -5707,13 +5707,17 @@ public sealed class EventDetailPageTests : FlowOSTestContext
     }
 
     [Fact]
-    public void SealedCorrection_FlagOn_SaysUntilWhen_NamesTheReasonOfALockedRow_AndOffersKeysOnlyWhereTheRecordAllows()
+    public async Task SealedCorrection_FlagOn_ReadsFirst_AndOneEditKeyOpensTheKeys_ThatNameTheReasonOfALockedRow()
     {
         var (id, tenantId, _, _, locked) = SealedCorrectionClass(true, WindowOpenUntil);
 
         var cut = OpenConductSheet(id, tenantId);
 
         cut.WaitForAssertion(() => Assert.Contains("can be corrected until", cut.Find(".ev-notice").TextContent));
+        var dock = Services.GetRequiredService<ShellDockState>();
+        Assert.Empty(cut.FindAll(".wcl-act"));
+        Assert.Equal(["Back", "Edit"], dock.AllKeys().Select(k => k.Label).ToArray());
+        await cut.InvokeAsync(() => dock.AllKeys().First(k => k.Label == "Edit").OnClick.InvokeAsync());
         var lockedRow = cut.Find($".wcl-row--lock");
         Assert.Contains("Тетяна Гнатюк", lockedRow.TextContent);
         Assert.Contains("Trust has already changed", lockedRow.QuerySelector(".wcl-reason")!.TextContent);
@@ -5730,6 +5734,8 @@ public sealed class EventDetailPageTests : FlowOSTestContext
 
         var cut = OpenConductSheet(id, tenantId);
         cut.WaitForAssertion(() => Assert.Contains("Анна Шевчук", cut.Markup));
+        var dock = Services.GetRequiredService<ShellDockState>();
+        await cut.InvokeAsync(() => dock.AllKeys().First(k => k.Label == "Edit").OnClick.InvokeAsync());
 
         await cut.InvokeAsync(() => cut.Find("[data-part] .wcl-sw:not([disabled])").Click());
         Assert.Equal(("flip", fixable, (bool?)false), _attendanceClient.AfterSealCalls.Single());
@@ -5737,8 +5743,11 @@ public sealed class EventDetailPageTests : FlowOSTestContext
         await cut.InvokeAsync(() => cut.Find(".wcl-act--remove").Click());
         Assert.Equal(("remove", walkin, (bool?)null), _attendanceClient.AfterSealCalls[1]);
 
-        var dock = Services.GetRequiredService<ShellDockState>();
-        Assert.Equal(["Back", "Add"], dock.AllKeys().Select(k => k.Label).ToArray());
+        Assert.Equal(["Back", "Add", "Done"], dock.AllKeys().Select(k => k.Label).ToArray());
+
+        await cut.InvokeAsync(() => dock.AllKeys().First(k => k.Label == "Done").OnClick.InvokeAsync());
+        Assert.Empty(cut.FindAll(".wcl-act"));
+        Assert.Equal(["Back", "Edit"], dock.AllKeys().Select(k => k.Label).ToArray());
     }
 
     [Fact]

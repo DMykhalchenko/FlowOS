@@ -6982,9 +6982,12 @@
     <value>Додати</value>
   </data>
   <data name="Detail.Correct.Open" xml:space="preserve">
-    <value>Виправити список</value>
+    <value>Хто прийшов</value>
   </data>
   <data name="Detail.Correct.AddPerson" xml:space="preserve">
     <value>+ Додати людину</value>
+  </data>
+  <data name="Detail.Correct.Edit" xml:space="preserve">
+    <value>Редагувати</value>
   </data>
 </root>

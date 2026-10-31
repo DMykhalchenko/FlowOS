@@ -6979,9 +6979,12 @@ The links work for 24 hours, each of them once. Nothing happens to your account 
     <value>Add</value>
   </data>
   <data name="Detail.Correct.Open" xml:space="preserve">
-    <value>Correct the list</value>
+    <value>Who came</value>
   </data>
   <data name="Detail.Correct.AddPerson" xml:space="preserve">
     <value>+ Add a person</value>
+  </data>
+  <data name="Detail.Correct.Edit" xml:space="preserve">
+    <value>Edit</value>
   </data>
 </root>
