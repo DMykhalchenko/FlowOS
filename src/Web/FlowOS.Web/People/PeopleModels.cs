@@ -118,3 +118,6 @@ public enum PersonSource
 }
 
 public sealed record PeoplePageDto(IReadOnlyList<PersonRowDto> Rows, int Total, PeopleCountsDto Counts);
+
+// DEC-392: «Наступне» on the card of a teacher's student.
+public sealed record StudentNextClass(DateTimeOffset StartUtc, string Title);

@@ -3876,4 +3876,7 @@ Email: {Email}
   <data name="MyStudentCard.Learning" xml:space="preserve">
     <value>Навчання</value>
   </data>
+  <data name="MyStudentCard.Next" xml:space="preserve">
+    <value>Наступне</value>
+  </data>
 </root>
