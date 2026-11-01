@@ -160,6 +160,9 @@
   <data name="ClientDetail.ReactivateErrorBody" xml:space="preserve">
     <value>Could not reactivate this client. Please try again.</value>
   </data>
+  <data name="ClientDetail.NoteForbiddenBody" xml:space="preserve">
+    <value>Only the owner and administrators of the space can see and change the note.</value>
+  </data>
   <data name="ClientDetail.NoteErrorBody" xml:space="preserve">
     <value>Could not save the note. Please try again.</value>
   </data>

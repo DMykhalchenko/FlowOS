@@ -257,55 +257,72 @@ public sealed class CrmClientDetailTests : FlowOSTestContext
         Assert.Equal(shown, cut.FindAll(".cc-status").Count == 1);
     }
 
-    // #4789 — a channel gets a contact action only when the platform holds affirmative proof of it.
-    [Fact]
-    public void EmailRendersAsMailtoLink_WhenConfirmed()
-    {
-        var cut = Render<CrmClientDetail>(p => p.Add(c => c.Card, MakeCard("Active", isErased: false, isEmailConfirmed: true)));
-
-        Assert.Equal("mailto:maria@example.com", cut.Find("a.cc-line-link").GetAttribute("href"));
-    }
-
-    [Fact]
-    public void EmailRendersAsPlainText_WhenNotConfirmed()
-    {
-        var cut = Render<CrmClientDetail>(p => p.Add(c => c.Card, MakeCard("Active", isErased: false, isEmailConfirmed: false)));
-
-        Assert.Empty(cut.FindAll("a.cc-line-link"));
-        Assert.Contains("maria@example.com", cut.Markup);
-    }
-
-    // #5232 — owner ruling, 2026-09-06: tel: renders whenever a phone number exists, regardless of verification (most clients are walk-ins with no account to verify against).
-    // DEC-271 narrows it to a DISCLOSED phone, but that model is not built for a client of a space, so the section stays until it is.
+    // #7470 (DEC-271, D25-S2/K4) — an e-mail is never shown and never a mailto:, whatever the platform knows about it.
     [Theory]
     [InlineData(true)]
     [InlineData(false)]
-    [InlineData(null)]
-    public void PhoneRendersAsTelLink_WhateverItsVerification(bool? verified)
+    public void TheCard_NeverShowsAnEmail_OrAMailtoLink(bool confirmed)
     {
-        var cut = Render<CrmClientDetail>(p => p.Add(c => c.Card, MakeCard("Active", isErased: false, phone: "+380501234567", isPhoneVerified: verified)));
+        var cut = Render<CrmClientDetail>(p => p.Add(c => c.Card, MakeCard("Active", isErased: false, isEmailConfirmed: confirmed)));
 
-        Assert.Equal("tel:+380501234567", cut.Find("a.cc-line-link[href^='tel:']").GetAttribute("href"));
+        Assert.DoesNotContain("maria@example.com", cut.Markup);
+        Assert.Empty(cut.FindAll("a[href^='mailto:']"));
+        Assert.Empty(cut.FindAll(".cc-section"));
+    }
+
+    // A person with no account (StudentCardNoAccount): the number the space typed itself is the space's own to call.
+    [Fact]
+    public void APersonWithNoAccount_IsCalledOnTheNumberTheSpaceHolds()
+    {
+        var cut = Render<CrmClientDetail>(p => p.Add(c => c.Card, MakeCard("Active", isErased: false, phone: "+380501234567")));
+
+        Assert.Equal("tel:+380501234567", cut.Find("a[data-action='call']").GetAttribute("href"));
     }
 
     [Fact]
-    public void PhoneRowDoesNotRender_WhenAbsent()
+    public void NoNumber_NoCallKey()
     {
         var cut = Render<CrmClientDetail>(p => p.Add(c => c.Card, MakeCard("Active", isErased: false, phone: null)));
 
         Assert.Empty(cut.FindAll("a[href^='tel:']"));
     }
 
-    // #7961 — Telegram mirrors notifications: the row states the fact and does nothing.
-    [Fact]
-    public void TelegramRow_IsAFactNotAnAction_AndAbsentWhenNotConnected()
+    // StudentCard vs StudentCardNoContact: for a person with an account the key follows the disclosure, not the number the space holds.
+    [Theory]
+    [InlineData(true, true)]
+    [InlineData(false, false)]
+    [InlineData(null, false)]
+    public void APersonWithAnAccount_IsCalledOnlyWhenThePhoneIsDisclosed(bool? disclosed, bool shown)
     {
-        var connected = Render<CrmClientDetail>(p => p.Add(c => c.Card, MakeCard("Active", isErased: false, isTelegramConnected: true)));
-        var line = connected.FindAll(".cc-line").Single(r => r.TextContent.Contains("Telegram"));
-        Assert.Empty(line.QuerySelectorAll("button, a"));
+        var facts = new ClientCardFacts(null, null, null, disclosed);
+        var cut = Render<CrmClientDetail>(p => p
+            .Add(c => c.Card, MakeCard("Active", isErased: false, phone: "+380501234567", isLinked: true))
+            .Add(c => c.Facts, facts));
 
-        var notConnected = Render<CrmClientDetail>(p => p.Add(c => c.Card, MakeCard("Active", isErased: false, isTelegramConnected: false)));
-        Assert.DoesNotContain("Telegram", notConnected.Markup);
+        Assert.Equal(shown, cut.FindAll("a[href^='tel:']").Count == 1);
+    }
+
+    [Fact]
+    public void TheCallKey_StandsBesideTheMessageKey_NotInsteadOfIt()
+    {
+        var cut = Render<CrmClientDetail>(p => p
+            .Add(c => c.Card, MakeCard("Active", isErased: false, phone: "+380501234567"))
+            .Add(c => c.OnMessageClick, EventCallback.Factory.Create(this, () => { })));
+
+        var actions = cut.Find(".cc-actions");
+        Assert.Single(actions.QuerySelectorAll("button.cc-pill--primary"));
+        Assert.Single(actions.QuerySelectorAll("a[data-action='call']"));
+    }
+
+    // D25-S4: the note is the owner's and the administrators'; for anyone else the block is not drawn at all.
+    [Fact]
+    public void TheNote_IsAbsent_WhenTheViewerIsNotOwnerOrAdministrator()
+    {
+        var visible = Render<CrmClientDetail>(p => p.Add(c => c.Card, MakeCard("Active", isErased: false)));
+        var hidden = Render<CrmClientDetail>(p => p.Add(c => c.Card, MakeCard("Active", isErased: false)).Add(c => c.NoteVisible, false));
+
+        Assert.NotEmpty(visible.FindAll(".cc-note"));
+        Assert.Empty(hidden.FindAll(".cc-note"));
     }
 
     [Fact]
@@ -366,7 +383,7 @@ public sealed class CrmClientDetailTests : FlowOSTestContext
     private static ClientCardModel MakeCard(
         string status, bool isErased, IReadOnlyList<MembershipDto>? memberships = null,
         string? phone = null, bool isEmailConfirmed = false, bool? isPhoneVerified = null,
-        bool isTelegramConnected = false) => new(
+        bool isTelegramConnected = false, bool isLinked = false) => new(
         Id: Guid.NewGuid(),
         FirstName: "Марія",
         LastName: "К.",
@@ -374,7 +391,7 @@ public sealed class CrmClientDetailTests : FlowOSTestContext
         Phone: phone,
         Status: status,
         IsErased: isErased,
-        IsLinked: false,
+        IsLinked: isLinked,
         IsEmailConfirmed: isEmailConfirmed,
         IsPhoneVerified: isPhoneVerified,
         IsTelegramConnected: isTelegramConnected,
