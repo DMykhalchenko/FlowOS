@@ -3672,6 +3672,9 @@ Email: {Email}
   <data name="MyStudents.SourceStudioBare" xml:space="preserve">
     <value>студія</value>
   </data>
+  <data name="MyStudents.Plan" xml:space="preserve">
+    <value>план {0} з {1}</value>
+  </data>
   <data name="MyStudents.Title" xml:space="preserve">
     <value>Мої учні</value>
   </data>

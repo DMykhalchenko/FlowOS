@@ -57,10 +57,12 @@ public sealed class TeacherStudentsPageTests : FlowOSTestContext
             Row("Rented Hall", 90, 2) with { Source = PersonSource.Rental, PlaceName = "Поділ" },
             Row("Online One", 90, 3) with { Source = PersonSource.Online },
             Row("Own Place", 90, 4) with { Source = PersonSource.InPerson },
-            Row("Unknown", 90, 5)]);
+            Row("Unknown", 90, 5),
+            Row("With Plan", 90, 6) with { Source = PersonSource.InPerson, Plan = new PlanProgress(3, 8) },
+            Row("Plan Only", 90, 7) with { Plan = new PlanProgress(0, 4) }]);
 
-        cut.WaitForAssertion(() => Assert.Equal(5, cut.FindAll("[data-testid=my-student-row]").Count));
-        Assert.Equal(["Тиша · studio", "rental · Поділ", "online", "in person"], cut.FindAll("[data-testid=my-student-source]").Select(t => t.TextContent));
+        cut.WaitForAssertion(() => Assert.Equal(7, cut.FindAll("[data-testid=my-student-row]").Count));
+        Assert.Equal(["Тиша · studio", "rental · Поділ", "online", "in person", "in person · plan 3 of 8", "plan 0 of 4"], cut.FindAll("[data-testid=my-student-source]").Select(t => t.TextContent));
     }
 
     [Theory]
