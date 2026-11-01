@@ -7059,11 +7059,23 @@ The links work for 24 hours, each of them once. Nothing happens to your account 
   <data name="Detail.Booked.CancelNoRefundSince" xml:space="preserve">
     <value>the window closed at {0} · the seat goes to the first in the queue</value>
   </data>
-  <data name="Detail.Booked.Calendar" xml:space="preserve">
+  <data name="Detail.Booked.SaveAs" xml:space="preserve">
+    <value>Save as</value>
+  </data>
+  <data name="Detail.Booked.SaveAsCalendar" xml:space="preserve">
     <value>Add to calendar</value>
   </data>
-  <data name="Detail.Booked.Wallet" xml:space="preserve">
+  <data name="Detail.Booked.SaveAsCalendar.Sub" xml:space="preserve">
+    <value>Google, Apple, Outlook</value>
+  </data>
+  <data name="Detail.Booked.SaveAsCalendar.Lead" xml:space="preserve">
+    <value>Add to calendar</value>
+  </data>
+  <data name="Detail.Booked.SaveAsWallet" xml:space="preserve">
     <value>Add to Wallet</value>
+  </data>
+  <data name="Detail.Booked.SaveAsWallet.Sub" xml:space="preserve">
+    <value>The pass updates itself if the time, place or teacher changes.</value>
   </data>
   <data name="Detail.Booked.WalletSoon" xml:space="preserve">
     <value>The Wallet pass is not available yet. You can add the class to your calendar.</value>
