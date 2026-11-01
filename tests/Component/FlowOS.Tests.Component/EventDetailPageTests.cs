@@ -6363,6 +6363,21 @@ public sealed class EventDetailPageTests : FlowOSTestContext
         Assert.DoesNotContain("free until", row);
     }
 
+    // #7479 — a person who holds a booking on a class with no studio can cancel it from the sheet: the dock offers the key (it offered none, a dead end).
+    [Fact]
+    public void BookedClass_WithNoStudio_OffersTheCancelKeyOnTheDock()
+    {
+        var id = Guid.NewGuid();
+        var start = Upcoming;
+        var cut = RenderBooked(new EventDetailViewModel(id, "Гітара вдома", start, start.AddHours(1), string.Empty, null, "Олена", null, 1, 1, "BookingOpen", null, null,
+            CancellationWindow: TimeSpan.FromHours(4), Location: "Хрещатик, 1"));
+
+        var dock = Services.GetRequiredService<ShellDockState>();
+        cut.WaitForAssertion(() => Assert.NotNull(dock.Current?.Keys));
+        Assert.Contains(dock.AllKeys(), k => k.Label == "Cancel booking");
+        Assert.DoesNotContain(dock.AllKeys(), k => k.Label == "Back");
+    }
+
     // A slot with no studio has no tenant at all, and the same sheet stands (#7479): the place is its own typed address.
     [Fact]
     public void BookedClass_WithNoStudio_StillShowsItsAddressAndTheWindow()

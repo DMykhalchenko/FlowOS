@@ -1125,6 +1125,66 @@ public sealed class EventDetailClientTests
 
     // #6523 — a venue-less slot (DEC-107/109): no tenant, no hall, SlotOwner.Practitioner(actorId) —
     // the only owner kind a null-tenant slot may carry.
+    // #7479 — the booked sheet of a class with no studio: the three reads the page makes for a person who HOLDS a booking used to throw
+    // (booking.venue_less_slot_not_yet_bookable) and the page landed on «Не вдалося завантажити заняття».
+    private static (EventDetailClient Client, ScheduleSlotId SlotId, PlatformActorId Student, FlowOS.Modules.Booking.Domain.Entities.Booking Booking) VenuelessBookedFixture()
+    {
+        var owner = new PlatformActorId(Guid.NewGuid());
+        var student = new PlatformActorId(Guid.NewGuid());
+        var slotId = ScheduleSlotId.New();
+        var slots = new FakeScheduleSlotRepository(SeedVenuelessSlot(owner, slotId));
+        var start = new DateTimeOffset(2099, 6, 1, 9, 0, 0, TimeSpan.Zero);
+        var booking = FlowOS.Modules.Booking.Domain.Entities.Booking.CreateForVenuelessEvent(student,
+            new FlowOS.Modules.Booking.Domain.ValueObjects.SlotId(slotId.Value), bookerIsSlotInstructor: false, slotStatusIsBookingOpen: true,
+            slotStartUtc: start, nowUtc: start.AddDays(-30));
+        booking.Confirm(remainingCapacity: 5, duplicateActiveBooking: false, nowUtc: start.AddDays(-30));
+        var bookings = Substitute.For<IBookingRepository>();
+        bookings.FindByActorSubjectAsync(student, Arg.Any<CancellationToken>())
+            .Returns(Task.FromResult<IReadOnlyList<FlowOS.Modules.Booking.Domain.Entities.Booking>>([booking]));
+        var client = BuildClient(slots, new FakeClientRepository(), bookings, new FakeNotificationRepository());
+        return (client, slotId, student, booking);
+    }
+
+    [Fact]
+    public async Task GetMyBookingIdAsync_VenuelessSlot_FindsThePersonsOwnBooking()
+    {
+        var (client, slotId, student, booking) = VenuelessBookedFixture();
+
+        var id = await client.GetMyBookingIdAsync(slotId.Value, student, CancellationToken.None);
+
+        Assert.Equal(booking.Id.Value, id);
+    }
+
+    [Fact]
+    public async Task GetMyBookingIdAsync_VenuelessSlot_SomeoneElseHoldsNone()
+    {
+        var (client, slotId, _, _) = VenuelessBookedFixture();
+
+        var id = await client.GetMyBookingIdAsync(slotId.Value, new PlatformActorId(Guid.NewGuid()), CancellationToken.None);
+
+        Assert.Null(id);
+    }
+
+    [Fact]
+    public async Task GetBookingPaymentStateAsync_VenuelessSlot_DrawsNoPaymentState_AndDoesNotThrow()
+    {
+        var (client, slotId, _, booking) = VenuelessBookedFixture();
+
+        var state = await client.GetBookingPaymentStateAsync(slotId.Value, booking.Id.Value, CancellationToken.None);
+
+        Assert.Null(state);
+    }
+
+    [Fact]
+    public async Task IsMyBookingTrialAsync_VenuelessSlot_IsNotATrial_AndDoesNotThrow()
+    {
+        var (client, slotId, student, booking) = VenuelessBookedFixture();
+
+        var trial = await client.IsMyBookingTrialAsync(slotId.Value, booking.Id.Value, student, CancellationToken.None);
+
+        Assert.Equal((false, false), trial);
+    }
+
     private static ScheduleSlot SeedVenuelessSlot(PlatformActorId ownerActorId, ScheduleSlotId slotId, int capacity = 10, long? priceKopecks = null, string? location = null)
     {
         var slot = ScheduleSlot.Create(

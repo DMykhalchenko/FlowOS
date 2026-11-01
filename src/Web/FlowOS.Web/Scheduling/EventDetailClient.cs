@@ -1053,7 +1053,8 @@ public sealed class EventDetailClient : IEventDetailClient
     {
         var detail = await sp.GetRequiredService<GetEventDetailHandler>()
             .HandleAsync(new GetEventDetailQuery(new ScheduleSlotId(slotId)), cancellationToken).ConfigureAwait(false);
-        return detail is null ? null : RequireTenantId(detail);
+        // A slot with no studio has no tenant: answered as "none" (every caller already treats that as nothing to read), not thrown (#7479).
+        return detail?.TenantId is { } tenant ? new TenantId(tenant) : null;
     }
 
     public async Task<CancelOutcome> CancelAsync(Guid slotId, Guid bookingId, string reasonCode, CancellationToken cancellationToken)
@@ -1178,6 +1179,10 @@ public sealed class EventDetailClient : IEventDetailClient
         var detail = await sp.GetRequiredService<GetEventDetailHandler>()
             .HandleAsync(new GetEventDetailQuery(new ScheduleSlotId(slotId)), cancellationToken).ConfigureAwait(false);
         if (detail is null)
+            return null;
+
+        // #7479 — a class with no studio has no order to read here: money for it does not run through a studio's payments, so the page draws no payment state.
+        if (detail.TenantId is null)
             return null;
 
         var tenantId = RequireTenantId(detail);

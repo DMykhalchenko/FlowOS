@@ -2453,8 +2453,16 @@ else if (payOptions.Length == 1)
                     keys.Add(new DockKey(Localizer["Detail.Clone"].Value, "recurring", EventCallback.Factory.Create(this, OpenVenuelessCloneAsync), Enabled: !_busy));
                 }
 
+                // #7479 — the person who HOLDS a booking on a class with no studio cancels it from the sheet, on the owner's window (#7475), the destructive key
+                // last as in the studio dock below; without it the booked sheet of such a class was a dead end.
+                var holdsVenuelessBooking = !_ownsVenuelessSlot && _myBookingId is not null && CanCancelBooking;
+                if (holdsVenuelessBooking)
+                {
+                    keys.Add(new DockKey(Localizer[CancelIsWithoutRefund ? "Detail.CancelBookingNoRefund" : "Detail.CancelBooking"].Value, "cancel", EventCallback.Factory.Create(this, OpenCancelFromDock), DockKeyKind.Danger, Enabled: !_busy));
+                }
+
                 // The board draws this dock without «Назад»: the sheet closes by swipe or a tap on the scrim (21f §2).
-                if (_ownsVenuelessSlot && keys.Count > 1)
+                if ((_ownsVenuelessSlot || holdsVenuelessBooking) && keys.Count > 1)
                     keys.RemoveAt(0);
 
                 _dockToken = Dock.Enter(new DockContext(
