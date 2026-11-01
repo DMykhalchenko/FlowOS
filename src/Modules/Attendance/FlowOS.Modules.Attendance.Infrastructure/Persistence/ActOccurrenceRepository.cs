@@ -240,6 +240,22 @@ public sealed class ActOccurrenceRepository : IActOccurrenceRepository
             .ToList();
     }
 
+    public async Task<IReadOnlyList<Guid>> ListAttendedSlotIdsBySubjectInTenantAsync(TenantId tenantId, TrustSubjectRef subject, CancellationToken cancellationToken)
+    {
+        var rows = await _db.ActOccurrences
+            .AsNoTracking()
+            .Where(o => o.TenantIdOrNull == tenantId
+                && o.Status == OccurrenceStatus.Sealed
+                && o.Parts.Any(p => p.Subject == subject
+                    && p.Fulfilment == PartFulfilment.Present
+                    && p.Role == ActRole.Student))
+            .Select(o => o.SlotId)
+            .ToListAsync(cancellationToken)
+            .ConfigureAwait(false);
+
+        return rows.Select(s => s.Value).Distinct().ToList();
+    }
+
     // Newest sealed occurrences the subject conducted as Teacher or Host. Mirrors CountConducted.
     public async Task<IReadOnlyList<SealedOccurrenceRef>> ListConductedBySubjectAsync(TrustSubjectRef subject, int limit, CancellationToken cancellationToken)
     {

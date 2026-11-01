@@ -80,6 +80,11 @@ public interface IActOccurrenceRepository
     // CountConductedBySubjectsAsync), so the caller filters the rows against its own clients instead.
     Task<IReadOnlyList<StudentVisitRef>> ListStudentVisitsInTenantAsync(TenantId tenantId, CancellationToken cancellationToken);
 
+    // #9277 — the slots of THIS tenant's sealed occurrences where this one subject was Present as a Student. One
+    // subject per call (an equality on Parts.Subject translates; an IN list does not — see above), so a caller that
+    // knows a person under two subjects asks twice and merges by slot.
+    Task<IReadOnlyList<Guid>> ListAttendedSlotIdsBySubjectInTenantAsync(TenantId tenantId, TrustSubjectRef subject, CancellationToken cancellationToken);
+
     // #6092, DEC-137 §4 — every still-open (Open or Closing, never Sealed/Abandoned) occurrence where
     // this subject holds a part, for the account-merge re-point. No TenantId filter, same reasoning as
     // CountConductedBySubjectAsync: a person is not owned by a studio. Returns full mutable aggregates

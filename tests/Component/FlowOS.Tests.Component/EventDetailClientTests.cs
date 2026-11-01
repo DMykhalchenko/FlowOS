@@ -1293,7 +1293,10 @@ public sealed class EventDetailClientTests
             .Returns((FlowOS.Modules.Payments.Domain.Aggregates.TenantTrialPolicy?)null);
         return new FlowOS.Web.Booking.TrialEligibilityLookup(
             new FlowOS.Modules.Payments.Application.Queries.GetTrialClassPolicyQueryHandler(policies),
-            bookings, slots);
+            bookings, slots,
+            new FlowOS.Modules.Attendance.Application.Queries.GetAttendedSlotIdsBySubjectInTenantQueryHandler(
+                Substitute.For<FlowOS.Modules.Attendance.Application.Queries.IActOccurrenceRepository>()),
+            Substitute.For<FlowOS.Modules.CRM.Application.Queries.IClientRepository>());
     }
 
     // #4787 — stands in for UserManager<FlowOSUser> the same way FakeUserManager does in

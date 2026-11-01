@@ -144,7 +144,7 @@ public sealed class BookingPageTests : FlowOSTestContext
         var policies = Substitute.For<ITenantTrialPolicyRepository>();
         var bookings = Substitute.For<IBookingRepository>();
         var slots = Substitute.For<IScheduleSlotRepository>();
-        Services.AddScoped(_ => new TrialEligibilityLookup(new GetTrialClassPolicyQueryHandler(policies), bookings, slots));
+        Services.AddScoped(_ => new TrialEligibilityLookup(new GetTrialClassPolicyQueryHandler(policies), bookings, slots, new FlowOS.Modules.Attendance.Application.Queries.GetAttendedSlotIdsBySubjectInTenantQueryHandler(Substitute.For<FlowOS.Modules.Attendance.Application.Queries.IActOccurrenceRepository>()), Substitute.For<FlowOS.Modules.CRM.Application.Queries.IClientRepository>()));
 
         var clients = clientRepository ?? Substitute.For<IClientRepository>();
         Services.AddScoped(_ => clients);
@@ -1160,7 +1160,7 @@ public sealed class BookingPageTests : FlowOSTestContext
                 Arg.Any<TenantId>(), Arg.Any<FlowOS.Modules.Booking.Domain.ValueObjects.ClientId>(), Arg.Any<CancellationToken>())
             .Returns([]);
         var slots = Substitute.For<IScheduleSlotRepository>();
-        Services.AddScoped(_ => new TrialEligibilityLookup(new GetTrialClassPolicyQueryHandler(policies), bookings, slots));
+        Services.AddScoped(_ => new TrialEligibilityLookup(new GetTrialClassPolicyQueryHandler(policies), bookings, slots, new FlowOS.Modules.Attendance.Application.Queries.GetAttendedSlotIdsBySubjectInTenantQueryHandler(Substitute.For<FlowOS.Modules.Attendance.Application.Queries.IActOccurrenceRepository>()), Substitute.For<FlowOS.Modules.CRM.Application.Queries.IClientRepository>()));
 
         var clients = Substitute.For<IClientRepository>();
         // #4022 — a member is a returning client this actor is already linked to; FindByLinkedActorAsync is

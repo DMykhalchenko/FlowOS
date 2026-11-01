@@ -1,11 +1,16 @@
 // SPDX-License-Identifier: Apache-2.0
+using FlowOS.BuildingBlocks.Domain.Platform;
 using FlowOS.BuildingBlocks.Domain.Tenancy;
+using FlowOS.Modules.Attendance.Application.Queries;
+using FlowOS.Modules.Attendance.Domain.ValueObjects;
+using FlowOS.Modules.CRM.Application.Queries;
 using FlowOS.Modules.Booking.Application.Queries;
 using FlowOS.Modules.Booking.Domain.ValueObjects;
 using FlowOS.Modules.Payments.Application.Queries;
 using FlowOS.Modules.Payments.Domain.ValueObjects;
 using FlowOS.Modules.Scheduling.Application.Queries;
 using FlowOS.Modules.Scheduling.Domain.ValueObjects;
+using AttendanceClientId = FlowOS.Modules.Attendance.Domain.ValueObjects.ClientId;
 
 namespace FlowOS.Web.Booking;
 
@@ -13,9 +18,9 @@ namespace FlowOS.Web.Booking;
 /// have a prior confirmed booking in the class's discipline".
 ///
 /// <para>Composed in the host because the decision spans three modules that must not reference each other:
-/// the studio's trial policy (Payments), the client's confirmed booking history (Booking), and each slot's
+/// the studio's trial policy (Payments), the client's confirmed booking history (Booking) and attended classes (Attendance), and each slot's
 /// discipline (Scheduling). <c>Booking.Create</c> takes the two raw facts and re-guards them; this class
-/// resolves them, exactly as <see cref="UsableMembershipLookup"/> composes the membership decision (#1904).</para>
+/// resolves them (a prior class is a confirmed booking OR an attendance, #9277), exactly as <see cref="UsableMembershipLookup"/> composes the membership decision (#1904).</para>
 ///
 /// <para>Tenant-scoped by design (Feature A; cross-studio identity is Feature C). Only a PRICED class in a
 /// KNOWN discipline under an ENABLED Free-mode policy can be a trial. A returning student in that discipline
@@ -26,12 +31,18 @@ public sealed class TrialEligibilityLookup
     private readonly GetTrialClassPolicyQueryHandler _policy;
     private readonly IBookingRepository _bookings;
     private readonly IScheduleSlotRepository _slots;
+    private readonly GetAttendedSlotIdsBySubjectInTenantQueryHandler _attended;
+    private readonly IClientRepository _clients;
 
-    public TrialEligibilityLookup(GetTrialClassPolicyQueryHandler policy, IBookingRepository bookings, IScheduleSlotRepository slots)
+    public TrialEligibilityLookup(
+        GetTrialClassPolicyQueryHandler policy, IBookingRepository bookings, IScheduleSlotRepository slots,
+        GetAttendedSlotIdsBySubjectInTenantQueryHandler attended, IClientRepository clients)
     {
         _policy = policy;
         _bookings = bookings;
         _slots = slots;
+        _attended = attended;
+        _clients = clients;
     }
 
     public async Task<TrialEligibility> ResolveAsync(
@@ -51,15 +62,21 @@ public sealed class TrialEligibilityLookup
         if (!policy.Enabled)
             return TrialEligibility.None;
 
-        var confirmedSlotIds = await _bookings
-            .GetConfirmedSlotIdsByClientAsync(tenantId, new ClientId(clientId), cancellationToken)
-            .ConfigureAwait(false);
+        // #9277 — a prior class is a CONFIRMED BOOKING or an ATTENDANCE. A student the studio taught in person and
+        // took cash from holds the second and never the first (the studio marked her present at the door), so
+        // counting bookings alone read her as a newcomer and charged her the first-class price.
+        var priorSlotIds = (await _bookings
+            .GetConfirmedSlotIdsByClientAsync(tenantId, new Modules.Booking.Domain.ValueObjects.ClientId(clientId), cancellationToken)
+            .ConfigureAwait(false))
+            .Select(s => s.Value)
+            .ToList();
+        priorSlotIds.AddRange(await AttendedSlotIdsAsync(tenantId, clientId, cancellationToken).ConfigureAwait(false));
 
         var hasPrior = false;
-        if (confirmedSlotIds.Count > 0)
+        if (priorSlotIds.Count > 0)
         {
             var slots = await _slots
-                .GetByIdsAsync(tenantId, confirmedSlotIds.Select(s => new ScheduleSlotId(s.Value)).ToList(), cancellationToken)
+                .GetByIdsAsync(tenantId, priorSlotIds.Distinct().Select(id => new ScheduleSlotId(id)).ToList(), cancellationToken)
                 .ConfigureAwait(false);
             hasPrior = slots.Any(s => s.Discipline == slotDiscipline);
         }
@@ -84,6 +101,30 @@ public sealed class TrialEligibilityLookup
             HasPriorInDiscipline: hasPrior,
             IsDiscounted: trialApplies && policy.Mode == TrialPricingMode.Discounted,
             DiscountedPriceKopecks: trialApplies && policy.Mode == TrialPricingMode.Discounted ? discountedPrice : null);
+    }
+
+    // Attendance records a person under up to TWO subjects: the platform account they are linked to, and DEC-057's
+    // tenant-local surrogate keyed by their client id (a walk-in recorded before they had an account, or one who
+    // never gets one). Both are asked, one at a time on purpose — every handler in the scope shares one DbContext.
+    private async Task<List<Guid>> AttendedSlotIdsAsync(TenantId tenantId, Guid clientId, CancellationToken cancellationToken)
+    {
+        var attended = new List<Guid>();
+        if (clientId == Guid.Empty)
+            return attended;
+
+        attended.AddRange(await _attended
+            .HandleAsync(new GetAttendedSlotIdsBySubjectInTenantQuery(tenantId, TrustSubjectRef.From(tenantId, new AttendanceClientId(clientId))), cancellationToken)
+            .ConfigureAwait(false));
+
+        var client = await _clients.FindAsync(new Modules.CRM.Domain.ValueObjects.ClientId(clientId), tenantId, cancellationToken).ConfigureAwait(false);
+        if (client?.LinkedActorId is { } actorId)
+        {
+            attended.AddRange(await _attended
+                .HandleAsync(new GetAttendedSlotIdsBySubjectInTenantQuery(tenantId, TrustSubjectRef.From(actorId)), cancellationToken)
+                .ConfigureAwait(false));
+        }
+
+        return attended;
     }
 }
 
