@@ -8,6 +8,8 @@ namespace FlowOS.Tests.Unit.Scheduling.Domain;
 
 public sealed class StudioInstructorTests
 {
+    private static readonly DateTimeOffset Now = new(2026, 11, 1, 12, 0, 0, TimeSpan.Zero);
+
     [Theory]
     [InlineData("")]
     [InlineData("   ")]
@@ -193,5 +195,137 @@ public sealed class StudioInstructorTests
         instructor.LinkActor(PlatformActorId.New());
 
         instructor.EnsureCanOrganise();
+    }
+
+    [Fact]
+    public void UpdateDetails_NormalisesNameAndPhone_AndRaisesUpdated()
+    {
+        var instructor = StudioInstructor.Create(TenantId.New(), "Дар'я");
+        instructor.ClearDomainEvents();
+
+        instructor.UpdateDetails("  Дарина  ", "+380 67 123 45 67", Now);
+
+        Assert.Equal("Дарина", instructor.DisplayName);
+        Assert.Equal("+380671234567", instructor.Phone);
+        Assert.IsType<StudioInstructorUpdated>(Assert.Single(instructor.DomainEvents));
+    }
+
+    [Fact]
+    public void UpdateDetails_WithoutPhone_ClearsIt()
+    {
+        var instructor = StudioInstructor.Create(TenantId.New(), "Дар'я");
+        instructor.UpdateDetails("Дар'я", "+380671234567", Now);
+
+        instructor.UpdateDetails("Дар'я", null, Now);
+
+        Assert.Null(instructor.Phone);
+    }
+
+    [Theory]
+    [InlineData("12")]
+    [InlineData("not a phone")]
+    public void UpdateDetails_WithInvalidPhone_Throws(string phone)
+    {
+        var instructor = StudioInstructor.Create(TenantId.New(), "Дар'я");
+
+        var ex = Assert.Throws<InvalidOperationException>(() => instructor.UpdateDetails("Дар'я", phone, Now));
+
+        Assert.Equal("scheduling.instructor_phone_invalid", ex.Message);
+    }
+
+    [Fact]
+    public void UpdateDetails_WhenLinked_Throws()
+    {
+        var instructor = StudioInstructor.Create(TenantId.New(), "Дар'я");
+        instructor.LinkActor(PlatformActorId.New());
+
+        var ex = Assert.Throws<InvalidOperationException>(() => instructor.UpdateDetails("Інше", null, Now));
+
+        Assert.Equal("scheduling.instructor_linked_not_editable", ex.Message);
+    }
+
+    [Fact]
+    public void UpdateDetails_WhenArchived_Throws()
+    {
+        var instructor = StudioInstructor.Create(TenantId.New(), "Дар'я");
+        instructor.Archive(Now);
+
+        var ex = Assert.Throws<InvalidOperationException>(() => instructor.UpdateDetails("Інше", null, Now));
+
+        Assert.Equal("scheduling.instructor_archived", ex.Message);
+    }
+
+    [Fact]
+    public void Archive_DeletesThePhone_KeepsTheName_AndRaisesArchived()
+    {
+        var instructor = StudioInstructor.Create(TenantId.New(), "Дар'я");
+        instructor.UpdateDetails("Дар'я", "+380671234567", Now);
+        instructor.ClearDomainEvents();
+
+        instructor.Archive(Now);
+
+        Assert.True(instructor.IsArchived);
+        Assert.Null(instructor.Phone);
+        Assert.Equal("Дар'я", instructor.DisplayName);
+        Assert.IsType<StudioInstructorArchived>(Assert.Single(instructor.DomainEvents));
+    }
+
+    [Fact]
+    public void Archive_WhenLinked_Throws()
+    {
+        var instructor = StudioInstructor.Create(TenantId.New(), "Дар'я");
+        instructor.LinkActor(PlatformActorId.New());
+
+        var ex = Assert.Throws<InvalidOperationException>(() => instructor.Archive(Now));
+
+        Assert.Equal("scheduling.instructor_archive_requires_unlinked", ex.Message);
+    }
+
+    [Fact]
+    public void Archive_Twice_Throws()
+    {
+        var instructor = StudioInstructor.Create(TenantId.New(), "Дар'я");
+        instructor.Archive(Now);
+
+        var ex = Assert.Throws<InvalidOperationException>(() => instructor.Archive(Now));
+
+        Assert.Equal("scheduling.instructor_already_archived", ex.Message);
+    }
+
+    [Fact]
+    public void Anonymise_ReplacesTheName_AndRaisesAnonymised()
+    {
+        var instructor = StudioInstructor.Create(TenantId.New(), "Дар'я", "/media/a");
+        instructor.Archive(Now);
+        instructor.ClearDomainEvents();
+
+        instructor.Anonymise(Now);
+
+        Assert.Equal(StudioInstructor.AnonymisedDisplayName, instructor.DisplayName);
+        Assert.Null(instructor.AvatarUrl);
+        Assert.True(instructor.IsAnonymised);
+        Assert.IsType<StudioInstructorAnonymised>(Assert.Single(instructor.DomainEvents));
+    }
+
+    [Fact]
+    public void Anonymise_WhenNotArchived_Throws()
+    {
+        var instructor = StudioInstructor.Create(TenantId.New(), "Дар'я");
+
+        var ex = Assert.Throws<InvalidOperationException>(() => instructor.Anonymise(Now));
+
+        Assert.Equal("scheduling.instructor_anonymise_requires_archived", ex.Message);
+    }
+
+    [Fact]
+    public void Anonymise_Twice_Throws()
+    {
+        var instructor = StudioInstructor.Create(TenantId.New(), "Дар'я");
+        instructor.Archive(Now);
+        instructor.Anonymise(Now);
+
+        var ex = Assert.Throws<InvalidOperationException>(() => instructor.Anonymise(Now));
+
+        Assert.Equal("scheduling.instructor_already_anonymised", ex.Message);
     }
 }

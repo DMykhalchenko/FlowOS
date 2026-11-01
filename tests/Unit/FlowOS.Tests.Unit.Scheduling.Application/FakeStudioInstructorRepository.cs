@@ -15,7 +15,7 @@ internal sealed class FakeStudioInstructorRepository : IStudioInstructorReposito
 
     public Task<IReadOnlyList<StudioInstructor>> GetByTenantAsync(TenantId tenantId, CancellationToken cancellationToken)
         => Task.FromResult<IReadOnlyList<StudioInstructor>>(
-            _store.Where(i => i.TenantId == tenantId).OrderBy(i => i.DisplayName).ToList());
+            _store.Where(i => i.TenantId == tenantId && !i.IsArchived).OrderBy(i => i.DisplayName).ToList());
 
     public Task<IReadOnlyList<StudioInstructor>> GetByLinkedActorIdsAsync(
         IReadOnlyList<PlatformActorId> actorIds, CancellationToken cancellationToken)

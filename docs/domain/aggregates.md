@@ -190,6 +190,16 @@ Scope is pragmatic DDD for a modular monolith with tenant-aware behavior.
 
 ## Scheduling
 
+### Aggregate: StudioInstructor (#7436, DEC-258)
+- Purpose: a leader of the space's classes; with no `LinkedActorId` an «інструктор» (a name and an optional phone), with one a «викладач» whose profile is the person's own (DEC-032).
+- Invariants:
+  - `UpdateDetails` edits name and phone of an **unlinked, unarchived** row only (`scheduling.instructor_linked_not_editable`, `scheduling.instructor_archived`); the phone is stored in the canonical `AccountPhoneKey` form (`scheduling.instructor_phone_invalid`)
+  - `Archive` is an archive, not a delete: `IsArchived` removes the row from the roster and from the choice of a leader, the **phone is deleted**, the name stays so past classes keep it; refused for a linked row. The check «no future classes» is the application's (`ArchiveStudioInstructorHandler` → `InstructorHasFutureClassesException.Count`; the replacement is `ReplaceLeader`, DEC-255)
+  - `Anonymise` replaces the name (and the avatar) with `—` at the person's request; only an archived row
+  - hard delete (`MarkDeleted`, #4750) stays only for an unlinked row no slot references
+- Events: StudioInstructorCreated, StudioInstructorUpdated, StudioInstructorArchived, StudioInstructorAnonymised, StudioInstructorDeleted, InstructorActorLinked / InstructorActorUnlinked. None carries the phone, so the event stream and the personal-data projection hold no second copy of it.
+- Personal data (D23-K4): the phone is held on the row (`studio_instructors.phone`) while the instructor is active and is read for an export on request through `StudioInstructorDto.Phone`; the export of a person with no account has no `PlatformActorId` to file under (`PersonalDataSubject` is Client or Actor), so it is assembled for the request by the operator path, not by the projection.
+
 ### Aggregate: Schedule
 - Purpose: own schedule slots and publication lifecycle.
 - Invariants:

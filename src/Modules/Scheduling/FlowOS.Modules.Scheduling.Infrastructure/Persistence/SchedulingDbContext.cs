@@ -396,6 +396,9 @@ public sealed class SchedulingDbContext : DbContext
                  raw => raw.HasValue ? new PlatformActorId(raw.Value) : (PlatformActorId?)null)
              .HasColumnName("linked_actor_id");
             b.Property(i => i.AvatarUrl).HasColumnName("avatar_url").HasMaxLength(2048);
+            b.Property(i => i.Phone).HasColumnName("phone").HasMaxLength(32);
+            b.Property(i => i.IsArchived).HasColumnName("is_archived").HasDefaultValue(false);
+            b.Property(i => i.IsAnonymised).HasColumnName("is_anonymised").HasDefaultValue(false);
 
             b.Ignore(i => i.DomainEvents);
 

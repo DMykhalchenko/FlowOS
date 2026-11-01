@@ -263,6 +263,9 @@ public sealed class OrphanedHandlerGuardTests
         // the commit that wires that client. A deferral with a name, not a verdict.
         ["CreateRewardRuleHandler"] = "#7401 — the owner's rule screen «за що → що» (W8-06) is the first caller; the owner comes from the session, never a request field",
         ["UpdateRewardRuleHandler"] = "#7401 — the owner's rule screen is the first caller",
+        ["UpdateStudioInstructorHandler"] = "#7443 — the leader's sheet in settings «Ведучі» is the first caller (#7436 built the command layer)",
+        ["ArchiveStudioInstructorHandler"] = "#7443 — «Прибрати з простору» in the leader's sheet is the first caller (#7436 built the command layer)",
+        ["AnonymiseStudioInstructorHandler"] = "#7443 — the leader's sheet is the first caller; anonymising is at the person's request (#7436 built the command layer)",
         ["DeactivateRewardRuleHandler"] = "#7401 — the owner's rule screen is the first caller",
         ["GetOwnerRewardRulesQueryHandler"] = "#7401 — the owner's rule screen is the first caller",
         ["DeclineHallRentalHandler"] = "#7360 — the host's «Зали і Запити на оренду» screen is the first caller (#7337 built the handler)",

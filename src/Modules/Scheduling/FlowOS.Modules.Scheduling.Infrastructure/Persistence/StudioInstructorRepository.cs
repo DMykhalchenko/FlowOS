@@ -20,7 +20,7 @@ public sealed class StudioInstructorRepository : IStudioInstructorRepository
 
     public async Task<IReadOnlyList<StudioInstructor>> GetByTenantAsync(TenantId tenantId, CancellationToken cancellationToken)
         => await _db.StudioInstructors
-                    .Where(i => i.TenantId == tenantId)
+                    .Where(i => i.TenantId == tenantId && !i.IsArchived)
                     .OrderBy(i => i.DisplayName)
                     .ToListAsync(cancellationToken)
                     .ConfigureAwait(false);
