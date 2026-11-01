@@ -11,16 +11,8 @@ namespace FlowOS.Tests.Unit.Relationships.Domain;
 // DEC-283 (D28-M2, K10) — a per-edge override over the student's global disclosure.
 public sealed class EdgeContactDisclosureTests
 {
-    private const string Phone = "+380501234567";
-    private const string Email = "student@example.com";
-
-    private static StudentProfile ProfileWithBoth(PlatformActorId student)
-    {
-        var profile = StudentProfile.Provision(student, "Student");
-        profile.SetTeacherContactDisclosure(TeacherContactDisclosureKind.Phone, Phone);
-        profile.SetTeacherContactDisclosure(TeacherContactDisclosureKind.Email, Email);
-        return profile;
-    }
+    // A new profile shares both channels (DEC-391); the values are the account's and are not this module's.
+    private static StudentProfile ProfileWithBoth(PlatformActorId student) => StudentProfile.Provision(student, "Student");
 
     private static async Task<(GetStudentContactForTeacherHandler Read, FakeEdgeRepository Edges, SetEdgeContactDisclosureHandler Write)>
         Arrange(PlatformActorId student, params PlatformActorId[] teachers)
@@ -126,10 +118,10 @@ public sealed class EdgeContactDisclosureTests
 
         var forHidden = await read.HandleAsync(new GetStudentContactForTeacherQuery(hidden, student), CancellationToken.None);
         var forShown = await read.HandleAsync(new GetStudentContactForTeacherQuery(shown, student), CancellationToken.None);
-        Assert.Null(forHidden.Phone);
-        Assert.Equal(Email, forHidden.Email);
-        Assert.Equal(Phone, forShown.Phone);
-        Assert.Equal(Email, forShown.Email);
+        Assert.False(forHidden.Phone);
+        Assert.True(forHidden.Email);
+        Assert.True(forShown.Phone);
+        Assert.True(forShown.Email);
     }
 
     [Fact]

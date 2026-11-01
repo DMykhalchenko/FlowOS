@@ -14,7 +14,9 @@ public sealed record StudentProfileDto(
     DateTimeOffset CreatedAtUtc,
     string TeacherContactDisclosureKind = "None",
     string? DisclosedTeacherPhone = null,
-    string? DisclosedTeacherEmail = null)
+    string? DisclosedTeacherEmail = null,
+    bool ShareContactPhone = false,
+    bool ShareContactEmail = false)
 {
     public bool IsOnboardingComplete => DisciplinePreferences.Count > 0;
 
@@ -29,5 +31,7 @@ public sealed record StudentProfileDto(
         profile.CreatedAtUtc,
         profile.TeacherContactDisclosureKind.ToString(),
         profile.DisclosedTeacherPhone?.Value,
-        profile.DisclosedTeacherEmail?.Value);
+        profile.DisclosedTeacherEmail?.Value,
+        profile.ShareContactPhone,
+        profile.ShareContactEmail);
 }

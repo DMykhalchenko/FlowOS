@@ -32,6 +32,12 @@ public sealed class StudentProfile : IPlatformOwned, IHasDomainEvents
     public PhoneNumber? DisclosedTeacherPhone { get; private set; }
     public Email? DisclosedTeacherEmail { get; private set; }
 
+    // DEC-391 — the student's choice of whether teachers with an OPEN channel see the account's own phone / e-mail. On for
+    // a new profile (accepted at sign-up); an existing profile keeps what it had disclosed. The VALUE is the account's, read
+    // where it is shown — these flags hold only the choice, so a later edit in «Безпека» changes what teachers see.
+    public bool ShareContactPhone { get; private set; }
+    public bool ShareContactEmail { get; private set; }
+
     // Source for derived practice-time ("практикує N років") on the hero — set once at creation.
     public DateTimeOffset CreatedAtUtc { get; private set; }
 
@@ -56,7 +62,11 @@ public sealed class StudentProfile : IPlatformOwned, IHasDomainEvents
     {
         var name = NormalizeDisplayName(displayName);
 
-        var profile = new StudentProfile(StudentProfileId.New(), actorId, name);
+        var profile = new StudentProfile(StudentProfileId.New(), actorId, name)
+        {
+            ShareContactPhone = true,
+            ShareContactEmail = true,
+        };
         profile.CreatedAtUtc = DateTimeOffset.UtcNow;
         profile.AddDomainEvent(new StudentProfileProvisioned(actorId, profile.Id, name, DateTimeOffset.UtcNow));
         return profile;
@@ -151,6 +161,27 @@ public sealed class StudentProfile : IPlatformOwned, IHasDomainEvents
         }
 
         AddDomainEvent(new StudentTeacherContactDisclosureSet(ActorId, Id, TeacherContactDisclosureKind, DateTimeOffset.UtcNow));
+    }
+
+    // DEC-391 — one switch per channel beside the phone / e-mail in «Безпека». Idempotent, and raises the event only when the
+    // stored value changes. The per-teacher override (TeacherStudentEdge) can only narrow what this allows, never widen it.
+    public void SetContactShared(TeacherContactDisclosureKind channel, bool shared, DateTimeOffset now)
+    {
+        switch (channel)
+        {
+            case TeacherContactDisclosureKind.Phone:
+                if (ShareContactPhone == shared) return;
+                ShareContactPhone = shared;
+                break;
+            case TeacherContactDisclosureKind.Email:
+                if (ShareContactEmail == shared) return;
+                ShareContactEmail = shared;
+                break;
+            default:
+                throw new InvalidOperationException("student.teacher_contact_kind_invalid");
+        }
+
+        AddDomainEvent(new StudentContactSharingSet(ActorId, Id, channel, shared, now));
     }
 
     public void Suspend(string reasonCode)
