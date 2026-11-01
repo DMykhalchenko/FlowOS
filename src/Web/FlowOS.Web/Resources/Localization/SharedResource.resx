@@ -3774,6 +3774,9 @@ Submitted: {SubmittedAt}</value>
   <data name="MyStudents.Way3" xml:space="preserve">
     <value>Came to your class in a studio — name only</value>
   </data>
+  <data name="MyStudents.InviteDock" xml:space="preserve">
+    <value>Invite</value>
+  </data>
   <data name="MyStudents.Invite" xml:space="preserve">
     <value>Invite a student</value>
   </data>
@@ -3869,5 +3872,29 @@ Submitted: {SubmittedAt}</value>
   </data>
   <data name="Sms.practitioner.instructor_invited" xml:space="preserve">
     <value>{0}, you have been invited to FlowOS as a leader. Accept the invitation: {1}</value>
+  </data>
+  <data name="MyStudentCard.Write" xml:space="preserve">
+    <value>Write</value>
+  </data>
+  <data name="MyStudentCard.Visits" xml:space="preserve">
+    <value>Visits</value>
+  </data>
+  <data name="MyStudentCard.VisitsValue" xml:space="preserve">
+    <value>{0} · last {1}</value>
+  </data>
+  <data name="MyStudentCard.Never" xml:space="preserve">
+    <value>not yet</value>
+  </data>
+  <data name="MyStudentCard.Since" xml:space="preserve">
+    <value>since {0}</value>
+  </data>
+  <data name="MyStudentCard.ContactShared" xml:space="preserve">
+    <value>contact shared</value>
+  </data>
+  <data name="MyStudentCard.Back" xml:space="preserve">
+    <value>Teaching · My students</value>
+  </data>
+  <data name="MyStudentCard.NotFound" xml:space="preserve">
+    <value>This student is not in your list</value>
   </data>
 </root>

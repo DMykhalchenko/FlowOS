@@ -65,6 +65,15 @@ public sealed class TeacherStudentsPageTests : FlowOSTestContext
         Assert.Equal(["Тиша · studio", "rental · Поділ", "online", "in person", "in person · plan 3 of 8", "plan 0 of 4"], cut.FindAll("[data-testid=my-student-source]").Select(t => t.TextContent));
     }
 
+    [Fact]
+    public void ARowOpensTheCardOfThatStudent()
+    {
+        var student = Row("Marta", 90, 1);
+        var cut = RenderPage([student]);
+
+        cut.WaitForAssertion(() => Assert.Equal($"/practitioner/students/{student.ActorId.Value}", cut.Find("[data-testid=my-student-open]").GetAttribute("href")));
+    }
+
     [Theory]
     [InlineData(SlotOwnerKind.Studio, true, ClassFormat.InPerson, PersonSource.Studio)]
     [InlineData(SlotOwnerKind.Practitioner, true, ClassFormat.InPerson, PersonSource.Rental)]

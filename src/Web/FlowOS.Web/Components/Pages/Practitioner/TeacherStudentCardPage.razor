@@ -1,0 +1,154 @@
+@* SPDX-License-Identifier: Apache-2.0 *@
+@page "/practitioner/students/{PersonId:guid}"
+@attribute [Authorize(Policy = AuthorizationPolicies.Practitioner)]
+@using FlowOS.BuildingBlocks.Domain.Platform
+@using FlowOS.Web.People
+@implements IDisposable
+@inject IPeopleClient PeopleClient
+@inject NavigationManager Navigation
+@inject ShellDockState Dock
+@inject FlowOS.Web.Scheduling.StudioTime StudioTime
+@inject IStringLocalizer<SharedResource> Shared
+@inject ILogger<TeacherStudentCardPage> Logger
+
+<PageTitle>@Shared["MyStudents.Title"] — FlowOS</PageTitle>
+
+@* «Мій учень — картка» (board MyStudentCard, D52-E3; #9279 layer 1): the teacher's own student — the name, where they come from, since when, «Написати», and the visits. Read from the
+   same teacher lens as the list (PEOPLE-001); a phone number never rides on a row (PEOPLE-002), so «Подзвонити» waits for its own read. *@
+<main class="tc">
+    <a class="tc-back" href="/practitioner/students">@Shared["MyStudentCard.Back"]</a>
+
+    @if (_state == LoadState.Failed)
+    {
+        <p class="flow-inline-message flow-inline-message-error" role="alert">@Shared["Common.UnexpectedError"]</p>
+    }
+    else if (_state == LoadState.Loading)
+    {
+        <p class="tc-quiet" role="status">@Shared["Common.Loading"]</p>
+    }
+    else if (_row is not { } row)
+    {
+        <p class="tc-quiet" role="status" data-testid="my-student-card-missing">@Shared["MyStudentCard.NotFound"]</p>
+    }
+    else
+    {
+        <div class="tc-head">
+            <span class="tc-disc" aria-hidden="true">@if (!string.IsNullOrEmpty(row.AvatarUrl)) {<img class="tc-photo" src="@row.AvatarUrl" alt="" loading="lazy" />} else {@Initials(row)}</span>
+            <span class="tc-who">
+                <h1 class="tc-name" data-testid="my-student-card-name">@NameOf(row)</h1>
+                @if (SubLine(row) is { Length: > 0 } sub)
+                {
+                    <span class="tc-sub" data-testid="my-student-card-sub">@sub</span>
+                }
+            </span>
+        </div>
+
+        @if (row.ChannelOpen)
+        {
+            <div class="tc-acts">
+                <a class="tc-act tc-act--primary" href="/me/messages/c/new?with=@row.ActorId.Value" data-testid="my-student-card-write">@Shared["MyStudentCard.Write"]</a>
+            </div>
+        }
+
+        <div class="tc-line" data-testid="my-student-card-visits">
+            <span class="tc-line-k">@Shared["MyStudentCard.Visits"]</span>
+            <span class="tc-line-v">@VisitsText(row)</span>
+        </div>
+    }
+</main>
+
+@code {
+    [Parameter] public Guid PersonId { get; set; }
+
+    [CascadingParameter] private Task<AuthenticationState>? AuthenticationStateTask { get; set; }
+
+    private enum LoadState { Loading, Loaded, Failed }
+
+    private LoadState _state = LoadState.Loading;
+    private PersonRowDto? _row;
+    private int _dockToken;
+
+    protected override async Task OnInitializedAsync()
+    {
+        try
+        {
+            if (await ActorIdAsync() is not { } teacherId)
+            {
+                _state = LoadState.Failed;
+                return;
+            }
+
+            var page = await PeopleClient.GetTeacherPeopleAsync(teacherId, new PeopleQuery(PeopleRelationFilter.Clients, PeopleStateFilter.All, 0, 500), CancellationToken.None);
+            _row = page.Rows.FirstOrDefault(r => r.ActorId.Value == PersonId);
+            _state = LoadState.Loaded;
+        }
+        catch (Exception ex)
+        {
+            Logger.LogError(ex, "Reading the teacher's student failed");
+            _state = LoadState.Failed;
+        }
+
+        _dockToken = Dock.Enter(new DockContext(
+            OnSave: EventCallback.Empty, SaveLabel: string.Empty,
+            OnClose: () => { }, CloseLabel: string.Empty,
+            Keys: [new DockKey(Shared["Common.Back"].Value, "back-arrow", EventCallback.Factory.Create(this, () => Navigation.NavigateTo("/practitioner/students")))]));
+    }
+
+    private string NameOf(PersonRowDto row) => string.IsNullOrWhiteSpace(row.DisplayName) ? Shared["MyStudents.Unnamed"].Value : row.DisplayName;
+
+    private string Initials(PersonRowDto row)
+    {
+        var parts = NameOf(row).Split(' ', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries);
+        return string.Concat(parts.Take(2).Select(p => char.ToUpperInvariant(p[0])));
+    }
+
+    // Board: «особисто · з березня · телефон розкрито» — where they come from, since when, whether the contact is open.
+    private string SubLine(PersonRowDto row)
+    {
+        var parts = new List<string>();
+        if (row.ActCount > 0 && Source(row) is { } source)
+            parts.Add(source);
+        if (row.Since is { } since)
+            parts.Add(string.Format(Shared["MyStudentCard.Since"].Value, MonthOf(StudioTime.ToDisplay(since))));
+        if (row.ContactShared)
+            parts.Add(Shared["MyStudentCard.ContactShared"].Value);
+        return string.Join(" · ", parts);
+    }
+
+    // «з березня»: the month in the genitive, which only the day-and-month pattern gives.
+    private static string MonthOf(DateTimeOffset when) => when.ToString("d MMMM", System.Globalization.CultureInfo.CurrentCulture).Split(' ', 2)[^1];
+
+    private string? Source(PersonRowDto row) => row.Source switch
+    {
+        PersonSource.InPerson => Shared["MyStudents.SourceInPerson"].Value,
+        PersonSource.Online => Shared["MyStudents.SourceOnline"].Value,
+        PersonSource.Rental => row.PlaceName is { Length: > 0 } hall ? string.Format(Shared["MyStudents.SourceRental"].Value, hall) : Shared["MyStudents.SourceRentalBare"].Value,
+        PersonSource.Studio => row.PlaceName is { Length: > 0 } studio ? string.Format(Shared["MyStudents.StudioTag"].Value, studio) : Shared["MyStudents.SourceStudioBare"].Value,
+        _ => null,
+    };
+
+    private string VisitsText(PersonRowDto row)
+    {
+        if (row.ActCount == 0 || row.LastActAt is not { } last)
+            return Shared["MyStudentCard.Never"].Value;
+
+        var day = StudioTime.ToDisplay(last).Date;
+        var today = StudioTime.Today;
+        var when = day == today ? Shared["MyStudents.Today"].Value
+            : day == today.AddDays(-1) ? Shared["MyStudents.Yesterday"].Value
+            : day.ToString("ddd, d MMM", System.Globalization.CultureInfo.CurrentCulture);
+        return string.Format(Shared["MyStudentCard.VisitsValue"].Value, row.ActCount, when);
+    }
+
+    private async Task<PlatformActorId?> ActorIdAsync()
+    {
+        if (AuthenticationStateTask is null)
+            return null;
+
+        var state = await AuthenticationStateTask;
+        var value = state.User.FindFirst(FlowClaimTypes.PlatformActorId)?.Value;
+        return value is not null && Guid.TryParse(value, out var guid) ? new PlatformActorId(guid) : null;
+    }
+
+    public void Dispose() => Dock.Exit(_dockToken);
+}
