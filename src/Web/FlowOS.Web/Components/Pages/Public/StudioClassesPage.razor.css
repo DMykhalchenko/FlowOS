@@ -27,11 +27,35 @@
 
     /* The lede and the address under the frame's head (SpaceClasses: «Найближчі заняття» 15/600, the address 13 under it; the desktop boards
        put both on one line). --sumi-2, not --sumi-3 (#3438): 2.96:1 on light paper is under AA for 13px text. */
+    /* #9250 — board SpaceClasses (phone): the lede and the first-class note share a row, the address and the route link share
+       the next, and the other links stand under them. .cls-studio-links is `display: contents`, so its links are cells of this grid. */
     .cls-lede-block {
-        display: flex;
-        flex-direction: column;
-        gap: 2px;
+        display: grid;
+        grid-template-columns: minmax(0, 1fr) auto;
+        align-items: center;
+        gap: 4px 12px;
         margin-top: 10px;
+    }
+
+    .cls-lede-block .cls-lede { grid-column: 1; grid-row: 1; white-space: nowrap; }
+    .cls-lede-block .cls-trial-line { grid-column: 2; grid-row: 1; }
+    .cls-lede-block .cls-address { grid-column: 1; grid-row: 2; }
+    .cls-lede-block .cls-studio-links { display: contents; }
+    .cls-lede-block .cls-studio-links .cls-studio-link { grid-column: 1 / -1; justify-self: start; }
+    .cls-lede-block .cls-studio-links .cls-studio-link--directions { grid-column: 2; grid-row: 2; justify-self: end; white-space: nowrap; }
+
+    /* Board SpaceClasses: on a phone the note is an info badge, not a pill — a tinted tag, no outline, a smaller radius than any
+       button on the page, so it does not read as something to press. */
+    @media (max-width: 767.98px) {
+        .cls-lede-block .cls-trial-line {
+            height: 24px;
+            margin: 0;
+            padding: 0 8px;
+            border: 0;
+            border-radius: 6px;
+            background: color-mix(in srgb, var(--take) 18%, transparent);
+            font-size: 12px;
+        }
     }
 
     .cls-lede {
@@ -468,6 +492,9 @@
         }
 
         .cls-address::before { content: " · "; }
+
+        .cls-lede-block .cls-studio-links { display: flex; }
+        .cls-lede-block .cls-trial-line { display: flex; width: fit-content; }
 
         .cls-studio-links { gap: 4px 20px; font-size: 14px; }
 

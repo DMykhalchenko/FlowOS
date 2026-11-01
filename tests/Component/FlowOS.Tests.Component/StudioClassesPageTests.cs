@@ -51,6 +51,23 @@ public sealed class StudioClassesPageTests : FlowOSTestContext
         Assert.Contains("google.com/maps/dir", links[0].GetAttribute("href"));
     }
 
+    // #9250 — board SpaceClasses: the first-class note is a non-interactive element in the lede block (the title row on a phone), and the
+    // route link is the one marked for the address row.
+    [Fact]
+    public void FirstClassNote_IsAnInfoElementInTheLedeBlock_AndTheRouteLinkIsMarked()
+    {
+        var nap = new StudioNapProfile("Demo Studio", "12 Khreshchatyk St", "Kyiv", null, "https://maps.google.com/?cid=1");
+        Services.AddSingleton<IPublicScheduleClient>(new FakePublicScheduleClient(
+            [Slot(OpenId, 10, 3, PublicClassStatus.Open)], nap: nap,
+            trial: new TrialClassPolicyResult(Enabled: true, TrialPricingMode.Free, DiscountedPriceKopecks: null)));
+        var cut = Render<StudioClassesPage>(p => p.Add(c => c.Slug, "demo-studio"));
+
+        cut.WaitForAssertion(() => Assert.Single(cut.FindAll(".cls-lede-block > p.cls-trial-line")));
+        Assert.Empty(cut.FindAll(".cls-trial-line a, .cls-trial-line button"));
+        Assert.Single(cut.FindAll("a.cls-studio-link--directions"));
+        Assert.Contains("google.com/maps/dir", cut.Find("a.cls-studio-link--directions").GetAttribute("href"));
+    }
+
     // The map is under the days on both boards, not above the filters.
     [Fact]
     public void Map_SitsUnderTheDays()
