@@ -100,6 +100,12 @@ The **domain** names are English and do not change (`Studio`, `Hall`, `Tenant`, 
 - Must not be confused with: Instructor assignment (operational role inside a session).
 - Example: "StudioCollaboration between Maria K. and Zen Studio is Active, Monday/Wednesday/Friday 08:00."
 
+## InstructorInvitation
+- Meaning: an invitation, by a phone number, of a person without an account to become the account behind an existing instructor placeholder (`StudioInstructor`). It travels as a link in an SMS, or as a link the host copies when the stand has no SMS key.
+- Context: Practitioner.
+- Related terms: StudioCollaboration, Instructor, StudioInstructor.
+- Must not be confused with: the client invitation (CRM, turns a client into a student) or the teacher's personal invitation (Relationships) — three disjoint token spaces behind `/invite/{token}`.
+
 ## TeacherPublicPage
 - Meaning: the teacher's own branded public booking page, hosted at their FlowOS slug. Independent of any studio's public website. Clients book directly with the teacher.
 - Context: Teacher, Website / Public Experience.

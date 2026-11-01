@@ -53,6 +53,7 @@ public static class PractitionerInfrastructureExtensions
         services.AddScoped<ITrustLedgerRepository, EfTrustLedgerRepository>();
         services.AddScoped<IDisciplineMasteryRepository, EfDisciplineMasteryRepository>();
         services.AddScoped<IStudioCollaborationRepository, EfStudioCollaborationRepository>();
+        services.AddScoped<IInstructorInvitationRepository, EfInstructorInvitationRepository>();
         services.AddScoped<IHostFacetRepository, EfHostFacetRepository>();
         services.AddScoped<IPractitionerFeedTokenRepository, EfPractitionerFeedTokenRepository>();
         services.TryAddSingleton<IFeedTokenGenerator, FeedTokenGeneratorAdapter>();
@@ -148,6 +149,10 @@ public static class PractitionerInfrastructureExtensions
         services.AddScoped<RecordHostFacetConfirmationHandler>();
 
         services.AddScoped<InviteCollaborationHandler>();
+        services.AddScoped<InviteInstructorByPhoneHandler>();
+        services.AddScoped<RevokeInstructorInvitationHandler>();
+        services.AddScoped<AcceptInstructorInvitationHandler>();
+        services.AddScoped<GetInstructorInvitationPreviewHandler>();
         services.AddScoped<AcceptCollaborationHandler>();
         services.AddScoped<DeclineCollaborationHandler>();
         services.AddScoped<WithdrawCollaborationHandler>();

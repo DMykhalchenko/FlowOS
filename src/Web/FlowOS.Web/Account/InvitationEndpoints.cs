@@ -5,6 +5,8 @@ using FlowOS.Modules.CRM.Application.Commands;
 using FlowOS.Modules.CRM.Application.Queries;
 using FlowOS.Modules.Platform.Application.Tenants;
 using FlowOS.Modules.Platform.Domain.Identity;
+using FlowOS.Modules.Practitioner.Application.Queries;
+using FlowOS.Web.Practitioner;
 using FlowOS.Modules.Relationships.Application.Commands;
 using FlowOS.Modules.Relationships.Application.Queries;
 using FlowOS.Web.Relationships;
@@ -38,6 +40,7 @@ internal static class InvitationEndpoints
         RoleManager<FlowOSRole> roleManager,
         ActivateStudentFacetHandler activateStudent,
         ITeacherStudentInvitationClient teacherInvitations,
+        IInstructorInvitationClient instructorInvitations,
         GetInvitationByTokenQuery invitations,
         AcceptClientInvitationHandler accept,
         ITenantRepository tenants,
@@ -53,6 +56,11 @@ internal static class InvitationEndpoints
         var landing = await teacherInvitations.PreviewAsync(token, ct);
         if (landing.State != TeacherInvitationPreviewState.NotFound)
             return await HandleTeacherInvite(token, landing, ctx, userManager, roleManager, activateStudent, teacherInvitations, ct);
+
+        // #7437 — an instructor's invitation by phone: a third token space, disjoint from the other two.
+        var instructor = await instructorInvitations.PreviewAsync(token, ct);
+        if (instructor.State != InstructorInvitationPreviewState.NotFound)
+            return await HandleInstructorInvite(token, instructor, ctx, userManager, instructorInvitations, tenants, ct);
 
         var preview = await invitations.HandleAsync(token, ct);
 
@@ -80,6 +88,48 @@ internal static class InvitationEndpoints
         {
             var phone = user is { PhoneNumberConfirmed: true } ? user.PhoneNumber : null;
             await accept.HandleAsync(new AcceptClientInvitationCommand(token, PlatformActorId.From(user.Id), phone), ct);
+        }
+        catch (InvalidOperationException ex)
+        {
+            return Results.Redirect(AuthScreen(error: ex.Message));
+        }
+
+        return Results.Redirect("/me/feed");
+    }
+
+    private static async Task<IResult> HandleInstructorInvite(
+        string token,
+        InstructorInvitationPreview preview,
+        HttpContext ctx,
+        UserManager<FlowOSUser> userManager,
+        IInstructorInvitationClient instructorInvitations,
+        ITenantRepository tenants,
+        CancellationToken ct)
+    {
+        switch (preview.State)
+        {
+            case InstructorInvitationPreviewState.Expired:
+                return Results.Redirect(AuthScreen(error: "practitioner.instructor_invitation_expired"));
+            case InstructorInvitationPreviewState.Revoked:
+                return Results.Redirect(AuthScreen(error: "practitioner.instructor_invitation_revoked"));
+        }
+
+        var user = await userManager.GetUserAsync(ctx.User);
+        if (user is null)
+        {
+            if (preview.State == InstructorInvitationPreviewState.Accepted)
+                return Results.Redirect(AuthScreen(error: "practitioner.instructor_invitation_already_accepted"));
+
+            var studio = preview.TenantId is { } tenantId ? await tenants.FindAsync(tenantId, ct) : null;
+            var qs = $"mode=register&invite={Uri.EscapeDataString(token)}"
+                   + $"&invited={Uri.EscapeDataString(preview.InviteeName)}"
+                   + $"&studio={Uri.EscapeDataString(studio?.Name ?? string.Empty)}";
+            return Results.Redirect($"/account/sign-in?{qs}");
+        }
+
+        try
+        {
+            await instructorInvitations.AcceptAsync(token, PlatformActorId.From(user.Id), ct);
         }
         catch (InvalidOperationException ex)
         {

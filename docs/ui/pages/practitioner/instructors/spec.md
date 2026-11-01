@@ -169,6 +169,14 @@ and useful thing to create (assignable to a slot today) even before anyone is li
   «Простори» → `/practitioner/venues` before, which told the user that adding a teacher was a step of
   editing a room.
 
+- **Invitation by phone (#7437, DEC-258 D23-L3/K6) — backend only.** `IInstructorInvitationClient`
+  (`InviteAsync` / `RevokeAsync` / `PreviewAsync` / `AcceptAsync`) is what the leader's sheet of #7443 calls for
+  «Запросити до FlowOS». `InviteAsync` always returns the link: with an SMS key the text goes out and
+  `ErrorCode` is `null`; without one (staging) `ErrorCode` is `practitioner.instructor_invitation_sms_unavailable`
+  and the sheet shows the copyable link beside the explicit error, never a silent failure. A repeat reuses the
+  open invitation and replaces its token. The link is `/invite/{token}`, a third token space beside the client and
+  the teacher invitations. No UI lands in this change; the board and states belong to #7443.
+
 ## Required states (page-canon §8)
 
 | State | Rendering |

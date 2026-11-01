@@ -470,6 +470,8 @@ builder.Services.AddHeartbeatWorker<FlowOS.Web.Relationships.TeacherInvitationRe
 builder.Services.AddHeartbeatWorker<FlowOS.Web.Notifications.NotificationRetentionWorker>(
     "notifications-retention", FlowOS.Web.Notifications.NotificationRetentionWorker.SweepInterval);
 builder.Services.AddScoped<ICollaborationClient, CollaborationClient>();
+builder.Services.AddScoped<IInstructorInvitationClient, InstructorInvitationClient>();
+builder.Services.AddScoped<FlowOS.Modules.Practitioner.Application.Commands.IInstructorInvitationDelivery, InstructorInvitationDelivery>();
 builder.Services.AddScoped<FlowOS.Web.Leasing.IRentChargeClient, FlowOS.Web.Leasing.RentChargeClient>();
 builder.Services.AddScoped<FlowOS.Web.Leasing.IHostLeaseClient, FlowOS.Web.Leasing.HostLeaseClient>();
 builder.Services.AddScoped<FlowOS.Web.Leasing.IRentalTermsClient, FlowOS.Web.Leasing.RentalTermsClient>();
