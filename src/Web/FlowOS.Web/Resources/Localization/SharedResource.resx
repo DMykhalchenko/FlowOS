@@ -3699,6 +3699,9 @@ Submitted: {SubmittedAt}</value>
   <data name="MyStudents.SourceStudioBare" xml:space="preserve">
     <value>studio</value>
   </data>
+  <data name="MyStudents.Plan" xml:space="preserve">
+    <value>plan {0} of {1}</value>
+  </data>
   <data name="MyStudents.Title" xml:space="preserve">
     <value>My students</value>
   </data>

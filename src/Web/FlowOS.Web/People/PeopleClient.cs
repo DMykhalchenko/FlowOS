@@ -10,6 +10,9 @@ using FlowOS.Modules.CRM.Application.Queries;
 using FlowOS.Modules.CRM.Domain.ValueObjects;
 using FlowOS.Modules.Memberships.Application.Queries;
 using FlowOS.Modules.Memberships.Domain.ValueObjects;
+using FlowOS.Modules.LearningPaths.Application.Queries;
+using FlowOS.Modules.LearningPaths.Domain.Aggregates;
+using FlowOS.Modules.LearningPaths.Domain.ValueObjects;
 using FlowOS.Modules.Relationships.Application.Commands;
 using FlowOS.Modules.Platform.Application.Tenants;
 using FlowOS.Modules.Relationships.Application.Queries;
@@ -264,7 +267,8 @@ public sealed class PeopleClient : IPeopleClient
             .GetBlockedByActorAsync(teacherId, cancellationToken).ConfigureAwait(false);
 
         var rows = Compose(clients, students, followers, blocked);
-        return await WithSourcesAsync(sp, rows, clients, cancellationToken).ConfigureAwait(false);
+        rows = await WithSourcesAsync(sp, rows, clients, cancellationToken).ConfigureAwait(false);
+        return await WithPlansAsync(sp, teacherId, rows, cancellationToken).ConfigureAwait(false);
     }
 
     // D27-T2/T3, DEC-278: where a person comes to the teacher is not on the chain row. The occurrence of the latest act says which class it was, the class says whose it is and
@@ -293,6 +297,26 @@ public sealed class PeopleClient : IPeopleClient
             var place = origin.TenantId is { } venue ? names.GetValueOrDefault(venue) : null;
             return r with { Source = SourceOf(origin), PlaceName = string.IsNullOrWhiteSpace(place) ? null : place };
         })];
+    }
+
+    // D27-T6, DEC-276 G1: only the teacher's OWN plan — a plan whose owner is this practitioner and whose subject is the person as a platform actor. A studio's plan the person follows is the studio's data
+    // and is not read here. The latest active enrolment decides the numbers.
+    private static async Task<IReadOnlyList<PersonRowDto>> WithPlansAsync(
+        IServiceProvider sp, PlatformActorId teacherId, IReadOnlyList<PersonRowDto> rows, CancellationToken cancellationToken)
+    {
+        var people = rows.Where(r => r.ActorId != default).Select(r => EnrollmentSubject.OfActor(r.ActorId)).ToList();
+        if (people.Count == 0)
+            return rows;
+
+        var enrollments = await sp.GetRequiredService<GetEnrollmentsForSubjectsQueryHandler>()
+            .HandleAsync(new GetEnrollmentsForSubjectsQuery(people), cancellationToken).ConfigureAwait(false);
+        var own = PlanOwner.Practitioner(teacherId);
+        var latest = enrollments
+            .Where(e => e.PlanOwner == own && e.Status == nameof(EnrollmentStatus.Active))
+            .GroupBy(e => e.Subject.Id)
+            .ToDictionary(g => g.Key, g => g.OrderByDescending(e => e.EnrolledAt).First());
+
+        return [.. rows.Select(r => latest.TryGetValue(r.ActorId.Value, out var e) ? r with { Plan = new PlanProgress(e.RequiredComplete, e.RequiredTotal) } : r)];
     }
 
     internal static PersonSource SourceOf(SlotOrigin origin) => origin switch
