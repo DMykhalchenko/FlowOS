@@ -120,7 +120,8 @@ public sealed class FlowUploadCropTests : FlowOSTestContext
 
         var presets = cut.FindAll(".fu-ratio");
 
-        Assert.Equal(["free", "1-1", "4-3", "16-9"], presets.Select(b => b.GetAttribute("data-ratio")));
+        Assert.Equal(["free", "1-1", "4-3", "3-4", "16-9"], presets.Select(b => b.GetAttribute("data-ratio")));
+        Assert.Equal("0.75", presets.Single(b => b.GetAttribute("data-ratio") == "3-4").GetAttribute("data-value"));
         Assert.Equal("true", presets[0].GetAttribute("aria-pressed"));
         Assert.Equal(4, cut.FindAll(".fu-crop-handle").Count);
     }

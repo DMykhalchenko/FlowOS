@@ -213,11 +213,13 @@
 
     private static readonly string[] Corners = ["tl", "tr", "bl", "br"];
 
-    // `Free`'s proportion presets: the label, and the width / height the script applies to the frame.
+    // `Free`'s proportion presets: the label, and the width / height the script applies to the frame. «3:4» is the portrait frame of the hero photo (#7319, DEC-177): the first photo
+    // of the gallery is the hero, so a portrait is something the person frames here, not a shape of its own.
     private static readonly (string Name, string Label, string Value)[] RatioPresets =
     [
         ("1-1", "1:1", "1"),
         ("4-3", "4:3", (4d / 3d).ToString("R", System.Globalization.CultureInfo.InvariantCulture)),
+        ("3-4", "3:4", (3d / 4d).ToString("R", System.Globalization.CultureInfo.InvariantCulture)),
         ("16-9", "16:9", (16d / 9d).ToString("R", System.Globalization.CultureInfo.InvariantCulture))
     ];
 
