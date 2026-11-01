@@ -7062,11 +7062,23 @@
   <data name="Detail.Booked.CancelNoRefundSince" xml:space="preserve">
     <value>вікно минуло о {0} · місце піде першому в черзі</value>
   </data>
-  <data name="Detail.Booked.Calendar" xml:space="preserve">
-    <value>У календар</value>
+  <data name="Detail.Booked.SaveAs" xml:space="preserve">
+    <value>Зберегти як</value>
   </data>
-  <data name="Detail.Booked.Wallet" xml:space="preserve">
-    <value>У Wallet</value>
+  <data name="Detail.Booked.SaveAsCalendar" xml:space="preserve">
+    <value>Запис у календар</value>
+  </data>
+  <data name="Detail.Booked.SaveAsCalendar.Sub" xml:space="preserve">
+    <value>Google, Apple, Outlook</value>
+  </data>
+  <data name="Detail.Booked.SaveAsCalendar.Lead" xml:space="preserve">
+    <value>Додати в календар</value>
+  </data>
+  <data name="Detail.Booked.SaveAsWallet" xml:space="preserve">
+    <value>Запис у валлет</value>
+  </data>
+  <data name="Detail.Booked.SaveAsWallet.Sub" xml:space="preserve">
+    <value>Пропуск оновлюється сам, якщо зміниться час, місце чи ведучий.</value>
   </data>
   <data name="Detail.Booked.WalletSoon" xml:space="preserve">
     <value>Пропуск у Wallet поки недоступний. Заняття можна додати в календар.</value>
