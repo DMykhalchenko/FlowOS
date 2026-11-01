@@ -203,9 +203,9 @@
 
             var students = await PeopleClient.GetTeacherPeopleAsync(teacherId, new PeopleQuery(PeopleRelationFilter.Clients, PeopleStateFilter.All, 0, 500), CancellationToken.None);
             var followers = await PeopleClient.GetTeacherPeopleAsync(teacherId, new PeopleQuery(PeopleRelationFilter.Followers, PeopleStateFilter.All, 0, 500), CancellationToken.None);
-            _students = students.Rows;
+            _students = [.. students.Rows.Where(TeacherStudentSegments.IsKnown)];
             _followerRows = followers.Rows;
-            _counts = students.Counts;
+            _counts = students.Counts with { Clients = _students.Count };
             _state = LoadState.Loaded;
         }
         catch (Exception ex)

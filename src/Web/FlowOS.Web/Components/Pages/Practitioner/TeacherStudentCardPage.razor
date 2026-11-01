@@ -79,7 +79,7 @@
             }
 
             var page = await PeopleClient.GetTeacherPeopleAsync(teacherId, new PeopleQuery(PeopleRelationFilter.Clients, PeopleStateFilter.All, 0, 500), CancellationToken.None);
-            _row = page.Rows.FirstOrDefault(r => r.ActorId.Value == PersonId);
+            _row = page.Rows.FirstOrDefault(r => r.ActorId.Value == PersonId && TeacherStudentSegments.IsKnown(r));
             _state = LoadState.Loaded;
         }
         catch (Exception ex)
