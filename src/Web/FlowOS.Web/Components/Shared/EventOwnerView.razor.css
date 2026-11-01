@@ -37,6 +37,14 @@
     color: var(--sumi-2);
 }
 
+/* #9212 — the class description, body copy under the date line (boards EventOwner, EventOwnerLeads, EventFollower). */
+.eov-desc {
+    margin: 8px 0 0;
+    font: var(--text-sm)/1.55 var(--sans);
+    color: var(--sumi-2);
+    white-space: pre-line;
+}
+
 .eov-strip {
     display: grid;
     grid-template-columns: repeat(4, 1fr);

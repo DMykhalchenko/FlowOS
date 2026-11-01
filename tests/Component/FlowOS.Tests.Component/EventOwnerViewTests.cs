@@ -56,6 +56,25 @@ public sealed class EventOwnerViewTests : FlowOSTestContext
         }
     }
 
+    // #9212 — boards EventOwner / EventOwnerLeads: the class description sits under the date line, and a class without one draws no paragraph.
+    [Theory]
+    [InlineData("Повільна практика на розтяжку й дихання.", true)]
+    [InlineData(null, false)]
+    public void TheClassDescription_IsShownUnderTheDate_OnlyWhenThereIsOne(string? description, bool shown)
+    {
+        var cut = Render<EventOwnerView>(p => p
+            .Add(c => c.Title, "Вечірня віньяса")
+            .Add(c => c.StartUtc, Start).Add(c => c.EndUtc, Start.AddHours(1))
+            .Add(c => c.SpaceName, "Простір Дихання").Add(c => c.LeaderName, "Олена Коваль")
+            .Add(c => c.Description, description)
+            .Add(c => c.Roster, Roster([Row("Ірина Шевчук", BookingPaymentMark.Paid)]))
+            .Add(c => c.OnAdd, EventCallback.Empty));
+
+        Assert.Equal(shown, cut.FindAll(".eov-desc").Count == 1);
+        if (shown)
+            Assert.Equal(description, cut.Find(".eov-desc").TextContent);
+    }
+
     [Fact]
     public void TheStrip_SaysBookedPaidQueuedAndTheSum()
     {

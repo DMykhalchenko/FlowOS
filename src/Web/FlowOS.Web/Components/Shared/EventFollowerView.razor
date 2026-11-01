@@ -14,6 +14,10 @@
         <span class="efv-dot" aria-hidden="true"></span>@Title
     </h2>
     <p class="efv-when">@WhenText</p>
+    @if (!string.IsNullOrEmpty(Description))
+    {
+        <p class="efv-desc">@Description</p>
+    }
 
     @if (!string.IsNullOrWhiteSpace(Place))
     {
@@ -75,6 +79,7 @@
     // «Space · Hall» or the typed address of a venue-less event; null when there is none to say.
     [Parameter] public string? Place { get; set; }
     [Parameter] public string SpaceName { get; set; } = string.Empty;
+    [Parameter] public string? Description { get; set; }
 
     // The public address of the space («вул. Ярославів Вал, 8 · до укриття 3 хв») and the route to it — the facts `/s/{Slug}` shows. Either may be absent; neither is invented.
     [Parameter] public string? AddressLine { get; set; }

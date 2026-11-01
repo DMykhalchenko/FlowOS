@@ -38,6 +38,14 @@
     color: var(--sumi-2);
 }
 
+/* #9212 — the class description, body copy under the date line (boards EventOwner, EventOwnerLeads, EventFollower). */
+.efv-desc {
+    margin: 8px 0 0;
+    font: var(--text-sm)/1.55 var(--sans);
+    color: var(--sumi-2);
+    white-space: pre-line;
+}
+
 .efv-label {
     margin: 14px 0 0;
     padding-bottom: 5px;
