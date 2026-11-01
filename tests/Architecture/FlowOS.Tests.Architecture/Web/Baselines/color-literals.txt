@@ -62,6 +62,5 @@ src/Web/FlowOS.Web/Components/Shared/Settings/RoomsSettingsBody.razor.css	1
 src/Web/FlowOS.Web/Components/Shared/Settings/ShopSettingsBody.razor.css	1
 src/Web/FlowOS.Web/Components/Shared/Settings/StoredPaymentMethodsBody.razor.css	1
 src/Web/FlowOS.Web/Components/Shared/Settings/StudioSettingsBody.razor.css	2
-src/Web/FlowOS.Web/Components/Shared/Settings/TeacherContactConsent.razor.css	5
 src/Web/FlowOS.Web/Components/Shared/Settings/TenantNotificationDefaultsBody.razor.css	3
 src/Web/FlowOS.Web/wwwroot/css/app.css	59

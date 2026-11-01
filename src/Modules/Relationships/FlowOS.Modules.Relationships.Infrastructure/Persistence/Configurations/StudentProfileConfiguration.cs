@@ -57,22 +57,6 @@ internal sealed class StudentProfileConfiguration : IEntityTypeConfiguration<Stu
          .HasColumnName("onboarding_skipped")
          .HasDefaultValue(false);
 
-        b.Ignore(x => x.TeacherContactDisclosureKind);
-
-        b.Property(x => x.DisclosedTeacherPhone)
-         .HasConversion(
-             phone => phone.HasValue ? phone.Value.Value : null,
-             raw => string.IsNullOrWhiteSpace(raw) ? null : PhoneNumber.Create(raw))
-         .HasColumnName("disclosed_teacher_phone")
-         .HasMaxLength(16);
-
-        b.Property(x => x.DisclosedTeacherEmail)
-         .HasConversion(
-             email => email.HasValue ? email.Value.Value : null,
-             raw => string.IsNullOrWhiteSpace(raw) ? null : Email.Create(raw))
-         .HasColumnName("disclosed_teacher_email")
-         .HasMaxLength(320);
-
         // DEC-391 — the choice per channel; the value is the account's, read where it is shown.
         b.Property(p => p.ShareContactPhone).HasColumnName("share_contact_phone").IsRequired();
         b.Property(p => p.ShareContactEmail).HasColumnName("share_contact_email").IsRequired();

@@ -60,7 +60,6 @@ public enum PersonAction
 public enum PeopleLens
 {
     Teacher,
-    Student,
     // Keyed by the active TenantId, never by a person (PEOPLE-001): the studio's CRM clients and a follower count.
     Space,
 }

@@ -425,16 +425,6 @@ namespace FlowOS.Modules.Relationships.Infrastructure.Persistence.Migrations
                         .HasColumnName("discipline_preferences")
                         .HasDefaultValueSql("'[]'::jsonb");
 
-                    b.Property<string>("DisclosedTeacherEmail")
-                        .HasMaxLength(320)
-                        .HasColumnType("character varying(320)")
-                        .HasColumnName("disclosed_teacher_email");
-
-                    b.Property<string>("DisclosedTeacherPhone")
-                        .HasMaxLength(16)
-                        .HasColumnType("character varying(16)")
-                        .HasColumnName("disclosed_teacher_phone");
-
                     b.Property<string>("DisplayName")
                         .IsRequired()
                         .HasMaxLength(200)
