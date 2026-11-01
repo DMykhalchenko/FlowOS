@@ -1,27 +1,21 @@
 @* SPDX-License-Identifier: Apache-2.0 *@
-@* «Викладачі» category body (docs/ui/components/InstructorsSettingsBody/spec.md; epic #6941, #7061) — the space's
-   instructors as a card grid with one «Додати» action. It replaces the single link-out row of #4764 and follows the
-   same shape as RoomsSettingsBody (#7063): page-canon §8 (#4970) names InstructorsPage in the card-grid family.
-
-   Delete, end-collaboration, vouch and the pending-requests block stay on /practitioner/instructors — they are
-   confirm-dialog actions that do not fit the flat line-row law (component-canon §6a) — so this body only reads and
-   links, and the cards are not links: the roster has no per-instructor detail to open.
-
-   Reads through IStudioInstructorClient, which resolves its handler from an IServiceScopeFactory child scope
-   (ADR-0014), so this body never races a sibling body on the circuit's DbContext (#2453). *@
+@* «Ведучі» category body (docs/ui/components/InstructorsSettingsBody/spec.md → Redesign #7443; boards Leaders / LeadersCreated; DEC-258 D23-L1).
+   Two groups: «Викладачі» (a person with an account, plus an invited person who has not answered yet) and «Інструктори»
+   (no account — a dashed circle). Rows read only in this layer; the leader's sheet and the removal are the next layers of the
+   #7443 stack. Reads through IStudioInstructorClient / IInstructorInvitationClient, each from its own child scope (ADR-0014),
+   so this body never races a sibling on the circuit's DbContext (#2453). *@
 
 @using FlowOS.BuildingBlocks.Domain.Tenancy
 @inherits TenantCatalogBody
 @using FlowOS.Modules.Scheduling.Application.Queries
+@using FlowOS.Web.Practitioner
+@using FlowOS.Web.Profile
 @using FlowOS.Web.Scheduling
 @inject IStudioInstructorClient Instructors
+@inject IInstructorInvitationClient Invitations
 @inject IStringLocalizer<AdminResource> Admin
 
 <div class="instructors-settings-body">
-    <AssistRow Variant="Settings" Icon="plus"
-               Title="@Admin["Instructors.Add"]"
-               Href="/practitioner/instructors/new" />
-
     @if (Loading)
     {
         <div aria-busy="true">
@@ -32,59 +26,105 @@
     {
         <FlowErrorState Title="@Admin["Settings.Instructors.LoadError"]" OnRetry="LoadAsync" />
     }
-    else if (_instructors.Count == 0)
-    {
-        <p class="in-empty">@Admin["Settings.Instructors.Empty"]</p>
-    }
     else
     {
-        <div class="in-grid" role="list" aria-label="@Admin["Instructors.Title"]">
-            @foreach (var instructor in _instructors)
-            {
-                <article class="in-card" role="listitem">
-                    @if (instructor.AvatarUrl is not null)
-                    {
-                        <img class="in-avatar" src="@instructor.AvatarUrl" alt="" loading="lazy" />
-                    }
-                    else
-                    {
-                        <span class="in-avatar in-avatar--placeholder" aria-hidden="true">
-                            <FlowIcon Name="profile" Size="22" />
-                        </span>
-                    }
-                    <span class="in-body">
-                        <span class="in-caption">@Caption(instructor)</span>
-                        <span class="in-name">@instructor.DisplayName</span>
-                    </span>
-                </article>
-            }
-        </div>
-    }
+        @if (_teachers.Count == 0 && _instructors.Count == 0)
+        {
+            <p class="ld-empty">@Admin["Settings.Instructors.Empty"]</p>
+        }
 
-    @if (!Loading && !Failed)
-    {
-        <AssistRow Variant="Settings" Icon="profile"
-                   Title="@Admin["Settings.Instructors.Manage"]"
-                   Href="/practitioner/instructors" />
+        @RenderGroup("Settings.Leaders.Teachers", _teachers)
+        @RenderGroup("Settings.Leaders.Instructors", _instructors)
+
+        <a class="ld-add" href="/practitioner/instructors/new">@Admin["Settings.Leaders.AddInstructor"]</a>
     }
 </div>
 
 @code {
-    private IReadOnlyList<StudioInstructorDto> _instructors = [];
+    private IReadOnlyList<StudioLeaderDto> _teachers = [];
+    private IReadOnlyList<StudioLeaderDto> _instructors = [];
+    private IReadOnlySet<Guid> _pending = new HashSet<Guid>();
 
-    protected override string LoadFailureMessage => "Loading instructors for the settings body failed.";
+    protected override string LoadFailureMessage => "Loading leaders for the settings body failed.";
 
     protected override async Task<Action> FetchAsync(TenantId? tenant)
     {
-        if (tenant is not { } id) return () => _instructors = [];
+        if (tenant is not { } id)
+            return () => { _teachers = []; _instructors = []; _pending = new HashSet<Guid>(); };
 
-        var instructors = await Instructors.GetInstructorsAsync(id, CancellationToken.None);
-        return () => _instructors = [.. instructors.OrderBy(i => i.DisplayName, StringComparer.CurrentCultureIgnoreCase)];
+        var leadersTask = Instructors.GetLeadersAsync(id, CancellationToken.None);
+        var pendingTask = Invitations.GetPendingTargetsAsync(id, CancellationToken.None);
+        await Task.WhenAll(leadersTask, pendingTask);
+        var leaders = await leadersTask;
+        var pending = await pendingTask;
+
+        // An invited person who has not answered yet stays in «Інструктори» as a row but is listed with the teachers (board Leaders).
+        var teachers = leaders.Where(l => l.IsTeacher || pending.Contains(l.Id));
+        var instructors = leaders.Where(l => !l.IsTeacher && !pending.Contains(l.Id));
+        return () =>
+        {
+            _pending = pending;
+            _teachers = Sorted(teachers);
+            _instructors = Sorted(instructors);
+        };
     }
 
-    // LinkedActorId is what a live collaboration put there and ending one takes away (DEC-031/DEC-032).
-    private string Caption(StudioInstructorDto instructor) =>
-        instructor.LinkedActorId is null
-            ? Admin["Settings.Instructors.Unlinked"]
-            : Admin["Settings.Instructors.Linked"];
+    private static IReadOnlyList<StudioLeaderDto> Sorted(IEnumerable<StudioLeaderDto> leaders) =>
+        [.. leaders.OrderBy(l => l.DisplayName, StringComparer.CurrentCultureIgnoreCase)];
+
+    private RenderFragment RenderGroup(string titleKey, IReadOnlyList<StudioLeaderDto> leaders) => __builder =>
+    {
+        if (leaders.Count == 0) return;
+
+        <section class="ld-group">
+            <h3 class="ld-eyebrow"><span>@Admin[titleKey]</span><span>@leaders.Count</span></h3>
+            <ul class="ld-list">
+                @foreach (var leader in leaders)
+                {
+                    var pending = !leader.IsTeacher && _pending.Contains(leader.Id);
+                    <li class="ld-row">
+                        @if (leader.AvatarUrl is not null)
+                        {
+                            <img class="ld-avatar" src="@leader.AvatarUrl" alt="" loading="lazy" />
+                        }
+                        else
+                        {
+                            <span class="@(leader.IsTeacher ? "ld-avatar" : "ld-avatar ld-avatar--dashed")" aria-hidden="true">@Initials(leader.DisplayName)</span>
+                        }
+                        <span class="ld-body">
+                            <span class="ld-name">@leader.DisplayName</span>
+                            <span class="ld-caption">@Caption(leader, pending)</span>
+                        </span>
+                        @if (pending)
+                        {
+                            <span class="ld-state">@Admin["Settings.Leaders.InvitationPending"]</span>
+                        }
+                    </li>
+                }
+            </ul>
+        </section>
+    };
+
+    private string Caption(StudioLeaderDto leader, bool pending)
+    {
+        if (pending)
+            return Admin["Settings.Leaders.InvitationSent"];
+
+        var parts = new List<string>();
+        if (leader.FutureClasses > 0)
+            parts.Add(ProfileMetaFormatter.Plural(Admin, "Settings.Leaders.Led", leader.FutureClasses));
+        else if (leader.Disciplines.Count > 0)
+            parts.Add(string.Join(", ", leader.Disciplines));
+
+        if (leader.ShowOnPublicPage)
+            parts.Add(Admin["Settings.Leaders.OnPage"]);
+
+        return string.Join(" · ", parts);
+    }
+
+    private static string Initials(string name)
+    {
+        var words = name.Split(' ', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries);
+        return words.Length == 0 ? "" : string.Concat(words.Take(2).Select(w => char.ToUpperInvariant(w[0])));
+    }
 }

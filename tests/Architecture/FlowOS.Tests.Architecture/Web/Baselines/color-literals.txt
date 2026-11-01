@@ -51,7 +51,6 @@ src/Web/FlowOS.Web/Components/Shared/PlaceSuggestField.razor.css	1
 src/Web/FlowOS.Web/Components/Shared/Profile.razor.css	8
 src/Web/FlowOS.Web/Components/Shared/SeoPreviewCard.razor.css	2
 src/Web/FlowOS.Web/Components/Shared/Settings/BookingWidgetSettings.razor.css	2
-src/Web/FlowOS.Web/Components/Shared/Settings/InstructorsSettingsBody.razor.css	1
 src/Web/FlowOS.Web/Components/Shared/Settings/MembershipPlansSettingsBody.razor.css	1
 src/Web/FlowOS.Web/Components/Shared/Settings/NewAccountGateBody.razor.css	3
 src/Web/FlowOS.Web/Components/Shared/Settings/NotificationsSettingsBody.razor.css	18

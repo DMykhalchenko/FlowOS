@@ -3622,6 +3622,7 @@ public sealed class CreateSlotPageTests : FlowOSTestContext
         public Task<StudioInstructorDto> CreateAsync(TenantId tenantId, string displayName, string? avatarUrl, CancellationToken cancellationToken)
             => Task.FromResult(new StudioInstructorDto(Guid.NewGuid(), displayName, null, avatarUrl));
 
+        public Task<IReadOnlyList<FlowOS.Modules.Scheduling.Application.Queries.StudioLeaderDto>> GetLeadersAsync(TenantId tenantId, CancellationToken ct) => throw new NotSupportedException();
         public Task<IReadOnlyList<StudioInstructorDto>> GetInstructorsAsync(TenantId tenantId, CancellationToken cancellationToken)
             => Task.FromResult<IReadOnlyList<StudioInstructorDto>>(NoInstructors
                 ? []

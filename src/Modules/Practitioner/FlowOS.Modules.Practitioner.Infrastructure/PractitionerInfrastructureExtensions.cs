@@ -150,6 +150,7 @@ public static class PractitionerInfrastructureExtensions
 
         services.AddScoped<InviteCollaborationHandler>();
         services.AddScoped<InviteInstructorByPhoneHandler>();
+        services.AddScoped<GetPendingInstructorInvitationsHandler>();
         services.AddScoped<RevokeInstructorInvitationHandler>();
         services.AddScoped<AcceptInstructorInvitationHandler>();
         services.AddScoped<GetInstructorInvitationPreviewHandler>();

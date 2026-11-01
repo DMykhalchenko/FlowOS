@@ -142,10 +142,10 @@ public sealed class SettingsPageHostFacetTests : FlowOSTestContext
             Liveness);
     }
 
-    // #4764 — instructors get their own category; since #7061 it is a card grid with the way to add one and a link to
-    // the roster, where the delete / end / vouch actions stay.
+    // #4764 — instructors get their own category; since #7443 it is the «Ведучі» list with «+ Додати інструктора» at the
+    // bottom (the board has no «Керувати» row — edit and removal move into the leader's sheet).
     [Fact]
-    public void DeepLink_ActiveInstructors_RendersTheAddRowAndTheLinkToTheRoster()
+    public void DeepLink_ActiveInstructors_RendersTheAddInstructorLink()
     {
         var cut = RenderPage(activeQuery: "facilitators");
         cut.WaitForAssertion(
@@ -153,7 +153,6 @@ public sealed class SettingsPageHostFacetTests : FlowOSTestContext
             {
                 var hrefs = cut.FindAll("a").Select(a => a.GetAttribute("href")).ToList();
                 Assert.Contains("/practitioner/instructors/new", hrefs);
-                Assert.Contains("/practitioner/instructors", hrefs);
             },
             Liveness);
     }

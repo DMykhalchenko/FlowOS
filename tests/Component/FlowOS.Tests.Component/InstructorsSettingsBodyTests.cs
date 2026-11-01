@@ -2,6 +2,7 @@ using Bunit;
 using FlowOS.BuildingBlocks.Domain.Tenancy;
 using FlowOS.Modules.Scheduling.Application.Queries;
 using FlowOS.Web.Components.Shared.Settings;
+using FlowOS.Web.Practitioner;
 using FlowOS.Web.Scheduling;
 using Microsoft.Extensions.DependencyInjection;
 using NSubstitute;
@@ -10,123 +11,142 @@ using Xunit;
 
 namespace FlowOS.Tests.Component;
 
-// #7061 — «Простір → Викладачі»: the instructors as a card grid under one add row, replacing the single link-out row
-// of #4764. Delete, end-collaboration and vouch keep their own route, so the body lists and links and saves nothing.
+// #7443 / DEC-258 D23-L1 — «Ведучі»: teachers and instructors in two groups, an invited person who has not answered in the
+// teachers' group as «запрошення надіслано · чекає», and «+ Додати інструктора» at the bottom.
 public sealed class InstructorsSettingsBodyTests : FlowOSTestContext
 {
     private readonly TenantId _tenant = TenantId.New();
     private readonly IStudioInstructorClient _client = Substitute.For<IStudioInstructorClient>();
+    private readonly IInstructorInvitationClient _invitations = Substitute.For<IInstructorInvitationClient>();
 
-    public InstructorsSettingsBodyTests() => Services.AddSingleton(_client);
+    public InstructorsSettingsBodyTests()
+    {
+        Services.AddSingleton(_client);
+        Services.AddSingleton(_invitations);
+        _invitations.GetPendingTargetsAsync(_tenant, Arg.Any<CancellationToken>()).Returns(new HashSet<Guid>());
+    }
 
-    private static StudioInstructorDto Instructor(string name, Guid? linkedActorId = null, string? avatarUrl = null) =>
-        new(Guid.NewGuid(), name, linkedActorId, avatarUrl);
+    private static StudioLeaderDto Leader(
+        string name, Guid? linkedActorId = null, string? avatarUrl = null, int future = 0, bool onPage = false, params string[] disciplines) =>
+        new(Guid.NewGuid(), name, linkedActorId, avatarUrl, null, onPage, future, disciplines);
 
-    private void Returns(params StudioInstructorDto[] instructors) =>
-        _client.GetInstructorsAsync(_tenant, Arg.Any<CancellationToken>()).Returns(instructors);
+    private void Returns(params StudioLeaderDto[] leaders) =>
+        _client.GetLeadersAsync(_tenant, Arg.Any<CancellationToken>()).Returns(leaders);
 
     private IRenderedComponent<InstructorsSettingsBody> RenderBody() =>
         Render<InstructorsSettingsBody>(p => p.Add(c => c.Tenant, _tenant));
 
+    private static List<string> Groups(IRenderedComponent<InstructorsSettingsBody> cut) =>
+        cut.FindAll(".ld-eyebrow").Select(e => e.QuerySelector("span")!.TextContent).ToList();
+
     [Fact]
-    public void AddRow_LinksToTheNewInstructorForm_EvenWhenThereAreNoInstructors()
+    public void EmptyRoster_ShowsOneSentence_AndTheAddLink()
     {
         Returns();
 
         var cut = RenderBody();
 
-        cut.WaitForAssertion(() => Assert.NotEmpty(cut.FindAll(".in-empty")));
-        Assert.Equal("/practitioner/instructors/new", cut.FindAll("a.asr")[0].GetAttribute("href"));
-    }
-
-    // One call to action: the roster page's «Додати» CTA under its empty state is not copied here. The «Керувати» row
-    // stays, though — pending collaboration requests are answered on the roster and are not listed here, so an empty
-    // list must still lead there.
-    [Fact]
-    public void EmptyState_AddsNoSecondCallToAction_ButStillLinksToTheRoster()
-    {
-        Returns();
-
-        var cut = RenderBody();
-
-        cut.WaitForAssertion(() => Assert.NotEmpty(cut.FindAll(".in-empty")));
-        Assert.Empty(cut.FindAll(".in-empty a, .in-empty button"));
-        Assert.Empty(cut.FindAll(".in-card"));
-        var hrefs = cut.FindAll("a.asr").Select(a => a.GetAttribute("href")).ToList();
-        Assert.Equal(["/practitioner/instructors/new", "/practitioner/instructors"], hrefs);
-    }
-
-    // The roster has no per-instructor detail, so a card with a target would promise one; the actions that exist
-    // (delete, end, vouch) live behind the one «Керувати» row.
-    [Fact]
-    public void Cards_AreNotLinks_AndTheManageRowLinksToTheRoster()
-    {
-        Returns(Instructor("Olena"));
-
-        var cut = RenderBody();
-
-        cut.WaitForAssertion(() => Assert.Single(cut.FindAll(".in-card")));
-        Assert.Empty(cut.FindAll(".in-card a"));
-        var hrefs = cut.FindAll("a.asr").Select(a => a.GetAttribute("href")).ToList();
-        Assert.Equal(["/practitioner/instructors/new", "/practitioner/instructors"], hrefs);
+        cut.WaitForAssertion(() => Assert.NotEmpty(cut.FindAll(".ld-empty")));
+        Assert.Empty(cut.FindAll(".ld-group"));
+        Assert.Equal("/practitioner/instructors/new", cut.Find("a.ld-add").GetAttribute("href"));
     }
 
     [Fact]
-    public void Caption_SaysWhetherTheInstructorHasAProfile()
+    public void TeachersAndInstructors_AreSplitIntoTwoGroups_WithTheirCounts()
     {
-        Returns(Instructor("Linked", linkedActorId: Guid.NewGuid()), Instructor("Placeholder"));
+        Returns(Leader("Maria", Guid.NewGuid()), Leader("Ostap"), Leader("Iryna"));
 
         var cut = RenderBody();
 
-        cut.WaitForAssertion(() => Assert.Equal(2, cut.FindAll(".in-card").Count));
-        var captions = cut.FindAll(".in-card")
-            .ToDictionary(c => c.QuerySelector(".in-name")!.TextContent, c => c.QuerySelector(".in-caption")!.TextContent);
-        Assert.Equal("Collaboration", captions["Linked"]);
-        Assert.Equal("No profile", captions["Placeholder"]);
+        cut.WaitForAssertion(() => Assert.Equal(2, cut.FindAll(".ld-group").Count));
+        Assert.Equal(["Teachers", "Instructors"], Groups(cut));
+        var counts = cut.FindAll(".ld-eyebrow").Select(e => e.QuerySelectorAll("span")[1].TextContent).ToList();
+        Assert.Equal(["1", "2"], counts);
     }
 
     [Fact]
-    public void Cards_AreOrderedByName()
+    public void AnInstructorHasADashedCircle_ATeacherDoesNot()
     {
-        Returns(Instructor("Tetiana"), Instructor("Anna"), Instructor("Maryna"));
+        Returns(Leader("Maria", Guid.NewGuid()), Leader("Ostap"));
 
         var cut = RenderBody();
 
-        cut.WaitForAssertion(() => Assert.Equal(3, cut.FindAll(".in-card").Count));
-        var names = cut.FindAll(".in-name").Select(n => n.TextContent).ToList();
-        Assert.Equal(["Anna", "Maryna", "Tetiana"], names);
+        cut.WaitForAssertion(() => Assert.Equal(2, cut.FindAll(".ld-row").Count));
+        Assert.Single(cut.FindAll(".ld-avatar--dashed"));
+        Assert.Equal("OSTAP"[..1], cut.Find(".ld-avatar--dashed").TextContent[..1]);
     }
 
     [Fact]
-    public void Avatar_RendersWhenSet_AndAPlaceholderTileWhenNot()
+    public void AnInvitedPerson_IsListedWithTheTeachers_AsInvitationSentAndWaiting()
     {
-        Returns(Instructor("With", avatarUrl: "/media/a.jpg"), Instructor("Without"));
+        var anna = Leader("Anna");
+        Returns(anna, Leader("Ostap"));
+        _invitations.GetPendingTargetsAsync(_tenant, Arg.Any<CancellationToken>()).Returns(new HashSet<Guid> { anna.Id });
 
         var cut = RenderBody();
 
-        cut.WaitForAssertion(() => Assert.Equal(2, cut.FindAll(".in-card").Count));
-        Assert.Equal("/media/a.jpg", Assert.Single(cut.FindAll("img.in-avatar")).GetAttribute("src"));
-        Assert.Single(cut.FindAll(".in-avatar--placeholder"));
+        cut.WaitForAssertion(() => Assert.Equal(2, cut.FindAll(".ld-group").Count));
+        var teacherRow = cut.FindAll(".ld-group")[0].QuerySelector(".ld-row")!;
+        Assert.Equal("Anna", teacherRow.QuerySelector(".ld-name")!.TextContent);
+        Assert.Equal("invitation sent", teacherRow.QuerySelector(".ld-caption")!.TextContent);
+        Assert.Equal("waiting", teacherRow.QuerySelector(".ld-state")!.TextContent);
+    }
+
+    [Fact]
+    public void Caption_NamesTheClassesTheLeaderStillLeads_AndThePage()
+    {
+        Returns(Leader("Ostap", future: 3, onPage: true), Leader("Iryna", disciplines: ["yoga-nidra"]));
+
+        var cut = RenderBody();
+
+        cut.WaitForAssertion(() => Assert.Equal(2, cut.FindAll(".ld-row").Count));
+        var captions = cut.FindAll(".ld-row")
+            .ToDictionary(r => r.QuerySelector(".ld-name")!.TextContent, r => r.QuerySelector(".ld-caption")!.TextContent);
+        Assert.Equal("leads 3 classes · on the page", captions["Ostap"]);
+        Assert.Equal("yoga-nidra", captions["Iryna"]);
+    }
+
+    [Fact]
+    public void Rows_AreOrderedByName_WithinAGroup()
+    {
+        Returns(Leader("Tetiana"), Leader("Anna"), Leader("Maryna"));
+
+        var cut = RenderBody();
+
+        cut.WaitForAssertion(() => Assert.Equal(3, cut.FindAll(".ld-row").Count));
+        Assert.Equal(["Anna", "Maryna", "Tetiana"], cut.FindAll(".ld-name").Select(n => n.TextContent).ToList());
+    }
+
+    [Fact]
+    public void Avatar_RendersWhenSet_AndInitialsWhenNot()
+    {
+        Returns(Leader("With Photo", avatarUrl: "/media/a.jpg"), Leader("Without Photo"));
+
+        var cut = RenderBody();
+
+        cut.WaitForAssertion(() => Assert.Equal(2, cut.FindAll(".ld-row").Count));
+        Assert.Equal("/media/a.jpg", Assert.Single(cut.FindAll("img.ld-avatar")).GetAttribute("src"));
+        Assert.Equal("WP", cut.Find("span.ld-avatar").TextContent);
     }
 
     [Fact]
     public void LoadFailure_ShowsRetry_AndDoesNotPretendTheListIsEmpty()
     {
-        _client.GetInstructorsAsync(_tenant, Arg.Any<CancellationToken>())
-            .ThrowsAsync(new InvalidOperationException("boom"));
+        _client.GetLeadersAsync(_tenant, Arg.Any<CancellationToken>()).ThrowsAsync(new InvalidOperationException("boom"));
 
         var cut = RenderBody();
 
         cut.WaitForAssertion(() => Assert.Contains("Could not load instructors", cut.Markup));
-        Assert.Empty(cut.FindAll(".in-empty"));
+        Assert.Empty(cut.FindAll(".ld-empty"));
     }
 
     [Fact]
-    public void WithoutATenant_NeverQueriesTheClient()
+    public void WithoutATenant_NeverQueriesTheClients()
     {
         var cut = Render<InstructorsSettingsBody>();
 
-        Assert.Empty(cut.FindAll(".in-card"));
-        _client.DidNotReceiveWithAnyArgs().GetInstructorsAsync(default, default);
+        Assert.Empty(cut.FindAll(".ld-row"));
+        _client.DidNotReceiveWithAnyArgs().GetLeadersAsync(default, default);
+        _invitations.DidNotReceiveWithAnyArgs().GetPendingTargetsAsync(default, default);
     }
 }

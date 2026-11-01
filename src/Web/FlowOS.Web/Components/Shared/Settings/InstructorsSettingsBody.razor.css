@@ -1,76 +1,104 @@
 /* SPDX-License-Identifier: Apache-2.0 */
-/* «Викладачі» catalogue body (#7061) — a card grid of the space's instructors under one add row (page-canon §8,
-   #4970). One column on a phone, auto-fill from 260px up; the cards are not links, so they carry no hover or focus
-   state — the two AssistRows keep their own. */
+/* «Ведучі» list (board Leaders / LeadersCreated, DEC-258 D23-L1; #7443). One column on a phone and in the settings pane:
+   a muted eyebrow with the count, then 60px rows with a hairline under each. A teacher's circle is filled, an
+   instructor's is dashed (no account). */
 
 .instructors-settings-body {
     display: flex;
     flex-direction: column;
-    gap: var(--space-3, 12px);
 }
 
-.in-grid {
-    display: grid;
-    grid-template-columns: repeat(auto-fill, minmax(260px, 1fr));
-    gap: var(--space-3, 12px);
+.ld-group {
+    display: flex;
+    flex-direction: column;
 }
 
-.in-card {
+.ld-eyebrow {
+    display: flex;
+    justify-content: space-between;
+    margin: 20px 0 2px;
+    font: 700 11px/1.2 var(--sans);
+    letter-spacing: 0.12em;
+    text-transform: uppercase;
+    color: var(--sumi-3);
+}
+
+.ld-list {
+    margin: 0;
+    padding: 0;
+    list-style: none;
+}
+
+.ld-row {
     display: flex;
     align-items: center;
     gap: 12px;
-    min-width: 0;
-    padding: 12px 14px;
-    background: var(--paper-1);
-    border: 1px solid var(--line);
-    border-radius: var(--r-md);
+    min-height: 60px;
+    border-bottom: 1px solid var(--line-row);
+    color: var(--sumi);
 }
 
-.in-avatar {
+.ld-avatar {
     flex: none;
-    width: 44px;
-    height: 44px;
-    border-radius: 50%;
-    object-fit: cover;
-}
-
-.in-avatar--placeholder {
+    box-sizing: border-box;
     display: flex;
     align-items: center;
     justify-content: center;
-    background: var(--paper-2, var(--paper));
-    color: var(--sumi-3);
+    width: 34px;
+    height: 34px;
+    border-radius: 50%;
+    background: var(--take-hi);
+    color: var(--ink-on-take);
+    font: 700 12px/1 var(--sans);
+    object-fit: cover;
 }
 
-.in-body {
+.ld-avatar--dashed {
+    background: transparent;
+    border: 1.5px dashed var(--sumi-3);
+    color: var(--sumi-2, var(--sumi));
+}
+
+.ld-body {
+    flex: 1 1 0;
+    min-width: 0;
     display: flex;
     flex-direction: column;
-    gap: 2px;
-    min-width: 0;
 }
 
-.in-caption {
-    font-size: 12px;
+.ld-name {
+    font: 400 16px/1.3 var(--sans);
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+}
+
+.ld-caption {
+    font: 400 13px/1.3 var(--sans);
     color: var(--sumi-3);
     white-space: nowrap;
     overflow: hidden;
     text-overflow: ellipsis;
 }
 
-.in-name {
-    font: 600 15px/1.2 var(--sans);
-    color: var(--sumi);
-    white-space: nowrap;
-    overflow: hidden;
-    text-overflow: ellipsis;
+.ld-state {
+    flex: none;
+    font: 400 13px/1.3 var(--sans);
+    color: var(--sumi-3);
 }
 
-.in-empty {
+.ld-add {
+    display: flex;
+    align-items: center;
+    min-height: 48px;
+    font: 600 14px/1.2 var(--sans);
+    color: var(--take-ink, var(--take));
+    text-decoration: none;
+}
+
+.ld-empty {
     margin: 0;
     padding: 14px 0 0;
-    border-top: 1px solid var(--line);
-    font-family: var(--sans);
-    font-size: var(--text-sm, 13px);
-    line-height: 1.5;
-    color: var(--sumi-3, #897e6c);
+    font: 400 13px/1.5 var(--sans);
+    color: var(--sumi-3);
 }

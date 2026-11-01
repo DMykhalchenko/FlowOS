@@ -18,6 +18,14 @@ internal sealed class EfInstructorInvitationRepository : IInstructorInvitationRe
     public Task<InstructorInvitation?> FindByTokenAsync(InstructorInvitationToken token, CancellationToken cancellationToken)
         => _db.InstructorInvitations.FirstOrDefaultAsync(i => i.Token == token, cancellationToken);
 
+    public async Task<IReadOnlyList<Guid>> GetPendingTargetsAsync(TenantId tenantId, DateTimeOffset nowUtc, CancellationToken cancellationToken)
+        => await _db.InstructorInvitations
+            .Where(i => i.TenantId == tenantId && i.Status == InstructorInvitationStatus.Pending && i.ExpiresAt > nowUtc)
+            .Select(i => i.TargetStudioInstructorId)
+            .Distinct()
+            .ToListAsync(cancellationToken)
+            .ConfigureAwait(false);
+
     public Task<InstructorInvitation?> FindOpenByTargetAsync(
         TenantId tenantId, Guid targetStudioInstructorId, CancellationToken cancellationToken)
         => _db.InstructorInvitations

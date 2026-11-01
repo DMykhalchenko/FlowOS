@@ -265,7 +265,6 @@ public sealed class OrphanedHandlerGuardTests
         ["UpdateRewardRuleHandler"] = "#7401 — the owner's rule screen is the first caller",
         ["SetStudioInstructorShowOnPublicPageHandler"] = "#7443 — the leader's sheet (layer 3 of the stack) is the first caller",
         ["ReplaceInstructorOnFutureClassesHandler"] = "#7443 — «Замінити на N заняттях» in the removal sheet (layer 4 of the stack) is the first caller",
-        ["GetStudioLeadersHandler"] = "#7443 — the leaders list (layer 2 of the stack) is the first caller",
         ["UpdateStudioInstructorHandler"] = "#7443 — the leader's sheet in settings «Ведучі» is the first caller (#7436 built the command layer)",
         ["ArchiveStudioInstructorHandler"] = "#7443 — «Прибрати з простору» in the leader's sheet is the first caller (#7436 built the command layer)",
         ["AnonymiseStudioInstructorHandler"] = "#7443 — the leader's sheet is the first caller; anonymising is at the person's request (#7436 built the command layer)",

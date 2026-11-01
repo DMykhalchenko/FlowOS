@@ -19,6 +19,9 @@ public interface IStudioInstructorClient
     // #3261 — the tenant's roster, for the create/edit class form's required teacher select.
     Task<IReadOnlyList<StudioInstructorDto>> GetInstructorsAsync(TenantId tenantId, CancellationToken cancellationToken);
 
+    // #7443 — the leaders list of the space: the roster with what each still leads (DEC-258 D23-L1).
+    Task<IReadOnlyList<StudioLeaderDto>> GetLeadersAsync(TenantId tenantId, CancellationToken cancellationToken);
+
     // #4750 — the scoped exception to DEC #3335's no-delete stance: removes an unlinked, unreferenced
     // placeholder row. Throws (surfaced by the roster as an error toast) when the row is linked or still
     // referenced by a ScheduleSlot.
@@ -55,6 +58,13 @@ public sealed class StudioInstructorClient : IStudioInstructorClient
         await using var scope = _scopeFactory.CreateAsyncScope();
         var handler = scope.ServiceProvider.GetRequiredService<GetStudioInstructorsHandler>();
         return await handler.HandleAsync(new GetStudioInstructorsQuery(tenantId), cancellationToken).ConfigureAwait(false);
+    }
+
+    public async Task<IReadOnlyList<StudioLeaderDto>> GetLeadersAsync(TenantId tenantId, CancellationToken cancellationToken)
+    {
+        await using var scope = _scopeFactory.CreateAsyncScope();
+        var handler = scope.ServiceProvider.GetRequiredService<GetStudioLeadersHandler>();
+        return await handler.HandleAsync(new GetStudioLeadersQuery(tenantId), cancellationToken).ConfigureAwait(false);
     }
 
     public async Task DeleteAsync(TenantId tenantId, Guid instructorId, CancellationToken cancellationToken)
