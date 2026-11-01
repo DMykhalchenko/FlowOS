@@ -268,6 +268,11 @@ public static class PublicBookingGuestRegisterEndpoints
                     {
                         var autoTrial = await trialEligibility.ResolveAsync(
                             slot.TenantId, crmClientId.Value, slot.Discipline, slot.PriceKopecks, cancellationToken);
+                        // #9277 — the form this visitor signed in from showed the class's own price, and a sign-in names no
+                        // payment way. A discounted first class is a DIFFERENT charge from the one shown, so it is not booked
+                        // here on the visitor's silence: the signed-in page shows the price and the ways, and asks.
+                        if (autoTrial is { TrialApplies: true, IsDiscounted: true })
+                            return Results.Redirect($"{BookingPageUrl(request.Slug, request.SlotId)}?priceChanged=1");
                         (trialRequested, hasPriorInDiscipline, trialDiscounted) =
                             (autoTrial.TrialApplies, autoTrial.HasPriorInDiscipline, autoTrial.IsDiscounted);
                         break;

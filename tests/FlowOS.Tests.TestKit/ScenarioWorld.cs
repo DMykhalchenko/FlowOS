@@ -1,3 +1,4 @@
+using FlowOS.Modules.Attendance.Infrastructure.Persistence;
 using FlowOS.Modules.Booking.Infrastructure.Persistence;
 using FlowOS.Modules.Compliance.Infrastructure.Persistence;
 using FlowOS.Modules.ContentHub.Infrastructure.Persistence;
@@ -110,6 +111,9 @@ public sealed class ScenarioWorld : IAsyncLifetime, IAsyncDisposable
         // #7528 — the /invite/{token} page asks the teacher-invitation space first, so a public sweep reaches its tables;
         // "public" mirrors RelationshipsInfrastructureExtensions' own MigrationsHistoryTable.
         await MigrateAsync<RelationshipsDbContext>(connectionString, o => new RelationshipsDbContext(o), "public").ConfigureAwait(false);
+        // #9277 — the newcomer decision (TrialEligibilityLookup) reads what a person attended, so every public booking path reaches
+        // these tables; "attendance" mirrors AttendanceInfrastructureExtensions' own MigrationsHistoryTable.
+        await MigrateAsync<AttendanceDbContext>(connectionString, o => new AttendanceDbContext(o), "attendance").ConfigureAwait(false);
         await MigrateAsync<ContentHubDbContext>(connectionString, o => new ContentHubDbContext(o), "public").ConfigureAwait(false);
         // ContentHubInfrastructureExtensions pins ContentHubPlatformDbContext to its own history TABLE, not
         // just its own schema — the two-arg schema-only overload below cannot express that, hence the

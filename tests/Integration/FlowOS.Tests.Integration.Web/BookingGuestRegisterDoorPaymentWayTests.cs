@@ -160,6 +160,44 @@ public sealed class BookingGuestRegisterDoorPaymentWayTests : IAsyncLifetime, ID
         Assert.True(SignsTheVisitorIn(response));
     }
 
+    // #9277 — a SIGN-IN names no payment way, and the form it came from showed the class's own price. Under a Discounted policy the account has never
+    // been to this discipline, so the auto-resolve would book the first-class price: a different charge from the one shown. Nothing is booked; the
+    // signed-in page shows that price and asks.
+    [Fact]
+    public async Task SignIn_UnderADiscountedPolicy_ForANewcomer_BooksNothing_AndRedirectsWithPriceChanged()
+    {
+        await SeedTrialPolicyAsync(TrialPricingMode.Discounted, discountedPriceKopecks: 10_000);
+        var key = NewPhone();
+        await GivenAnAccountWithALinkedClientAsync(key);
+        using var client = NewClient();
+        var code = await SendCodeAsync(client, key);
+
+        var response = await PostRegisterAsync(client, key, fullName: null, code, paymentWay: null);
+
+        Assert.Equal(HttpStatusCode.Redirect, response.StatusCode);
+        Assert.Equal($"/s/{Slug}/book/{_slotId}?priceChanged=1", response.Headers.Location!.OriginalString);
+        Assert.Empty(await BookingsAsync());
+        Assert.True(SignsTheVisitorIn(response));
+    }
+
+    // The same sign-in for a student the studio has taught (a class in the discipline) books at the class's own price, as the form showed.
+    [Fact]
+    public async Task SignIn_UnderADiscountedPolicy_ForAReturningStudent_BooksAtTheFullPrice()
+    {
+        await SeedTrialPolicyAsync(TrialPricingMode.Discounted, discountedPriceKopecks: 10_000);
+        var key = NewPhone();
+        var clientId = await GivenAnAccountWithALinkedClientAsync(key);
+        await SeedConfirmedClassInTheDisciplineAsync(clientId);
+        using var client = NewClient();
+        var code = await SendCodeAsync(client, key);
+
+        await PostRegisterAsync(client, key, fullName: null, code, paymentWay: null);
+
+        var booking = Assert.Single(await BookingsAsync());
+        Assert.False(booking.IsTrial);
+        Assert.False(booking.IsDiscountedTrial);
+    }
+
     // «Разово» for a guest with no membership: pay per class — NOT a trial, although this studio offers one to this very guest. (The signed-in
     // auto-resolve would have made it a trial; the pick is what decides.)
     [Fact]
@@ -235,11 +273,11 @@ public sealed class BookingGuestRegisterDoorPaymentWayTests : IAsyncLifetime, ID
     // ── the world ────────────────────────────────────────────────────────────────────────────────────
 
     // The studio offers a free first class to newcomers in each discipline.
-    private async Task SeedTrialPolicyAsync()
+    private async Task SeedTrialPolicyAsync(TrialPricingMode mode = TrialPricingMode.Free, long? discountedPriceKopecks = null)
     {
         await using var db = new PaymentsDbContext(_world.OptionsFor<PaymentsDbContext>());
         var policies = new TenantTrialPolicyRepository(db);
-        await policies.AddAsync(TenantTrialPolicy.Create(_tenant, enabled: true, TrialPricingMode.Free, discountedPriceKopecks: null, Anchor), CancellationToken.None);
+        await policies.AddAsync(TenantTrialPolicy.Create(_tenant, enabled: true, mode, discountedPriceKopecks, Anchor), CancellationToken.None);
         await policies.SaveChangesAsync(CancellationToken.None);
     }
 
@@ -313,7 +351,7 @@ public sealed class BookingGuestRegisterDoorPaymentWayTests : IAsyncLifetime, ID
 
     // Every field is posted, empty rather than omitted, exactly as the page posts them: the form binder 400s a form that omits one.
     private Task<HttpResponseMessage> PostRegisterAsync(
-        HttpClient client, AccountPhoneKey key, string? fullName, string code, PaymentChoice paymentWay) =>
+        HttpClient client, AccountPhoneKey key, string? fullName, string code, PaymentChoice? paymentWay) =>
         client.PostAsync("/public/book/register", new FormUrlEncodedContent(new Dictionary<string, string>
         {
             ["Slug"] = Slug,
@@ -322,7 +360,7 @@ public sealed class BookingGuestRegisterDoorPaymentWayTests : IAsyncLifetime, ID
             ["FullName"] = fullName ?? string.Empty,
             ["Email"] = string.Empty,
             ["Code"] = code,
-            ["PaymentWay"] = paymentWay.ToString(),
+            ["PaymentWay"] = paymentWay?.ToString() ?? string.Empty,
         }));
 
     private async Task<string> SendCodeAsync(HttpClient client, AccountPhoneKey key)
