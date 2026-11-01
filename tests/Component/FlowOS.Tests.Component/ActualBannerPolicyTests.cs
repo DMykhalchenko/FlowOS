@@ -47,6 +47,18 @@ public sealed class ActualBannerPolicyTests
     }
 
     [Fact]
+    public void JoinIsOpen_OnlyForAnOnlineClass_FromTheDomainsUnlockLead()
+    {
+        var lead = FlowOS.Modules.Scheduling.Domain.Entities.ScheduleSlot.MeetingLinkUnlockLead;
+        var online = Item("Online", Now.AddMinutes(45), format: ClassFormat.Online);
+
+        Assert.Equal(online.StartUtc - lead, ActualBannerPolicy.JoinOpensAt(online));
+        Assert.False(ActualBannerPolicy.JoinIsOpen(online, online.StartUtc - lead - TimeSpan.FromSeconds(1)));
+        Assert.True(ActualBannerPolicy.JoinIsOpen(online, online.StartUtc - lead));
+        Assert.False(ActualBannerPolicy.JoinIsOpen(Item("InPerson", Now.AddMinutes(5)), Now));
+    }
+
+    [Fact]
     public void Alarm_IsABookedClassInAnAlarmThatHasNotEnded()
     {
         var running = Item("Running", Now.AddMinutes(-10), inAlarm: true);

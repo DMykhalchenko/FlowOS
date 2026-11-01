@@ -404,6 +404,15 @@ The Host's «Розклад» (`studio`), on a phone, is the first cell to carry
 
 Every feed cell carries the filter (but the halls view): a fan on a phone, a **row of pills above the list from 768** with a popover per category and «Скинути» ([`FlowFilter`](../../../components/FlowFilter/spec.md) → *S2b*; boards `FeedFan`, `FeedCard`, `Wide`, `DeskSpace`). The plate's period scope, sub-view axis and period key and the old period line are gone from the feed; the header search and «Прочитати все» stay until their boards.
 
+## The «Скоро» strip of «Актуальне» (DEC-273, D26-C1…C3, D26-K2; #8762, #7478; boards `ActualSoon`, `ActualSoonOnline`, `ActualSoonOnlineWait`, `DeskActualSoon`)
+
+A tinted strip above «Потребує дії», for the person's own next booked class that begins within the threshold (60 minutes; the personal threshold is #7371). Behind `Release.Feed.SoonBanner`. A tap opens the booked-class sheet; ✕ «Сховати» hides that class only, and the next one brings the strip back.
+
+- **In person** (`ActualSoon`): the minutes, the class, «time · hall», «Маршрут» (only when the studio gave an address).
+- **Online, join window open** (`ActualSoonOnline`): «Приєднатися» takes the place of «Маршрут» and opens the class sheet, where the link is revealed. The title may wrap to two lines.
+- **Online, before the window** (`ActualSoonOnlineWait`, D26-K2): no pill and no link, a third line «Приєднатися відкриється о HH:mm». The window is the domain's (`ScheduleSlot.MeetingLinkUnlockLead`, 30 minutes, INV-SCH-012) — the same one the class sheet reveals its link by — so the strip and the sheet cannot disagree. (The «Приєднатися» row of «Потребує дії» appears 15 minutes before the start, `JoinOnline` item `VisibleLead`; that is its own rule.)
+- **1440 px** (`DeskActualSoon`): the same strip above «Потребує дії» in the left column.
+
 ## Item-open detail — master-detail / bottom-sheet (#2004, #2130)
 
 Mockup: `./item-open.mockup.html`. Canon: page-canon §2 (layout law), component-canon §6b (`FlowMasterDetail`: narrow→bottom-sheet / wide→master-detail, one component per form-factor, CSS breakpoint never `if(IsMobile)`), §6 (feed row law — the scroll-driven flat list, no 3D, #2382).

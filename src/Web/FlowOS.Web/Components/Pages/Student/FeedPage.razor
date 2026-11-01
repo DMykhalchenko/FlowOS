@@ -182,6 +182,7 @@
         @if (SoonClass is { } soon)
         {
             <ActualSoonBanner Minutes="SoonMinutes(soon)" Title="@soon.Title" Sub="@SoonSub(soon)" RouteUrl="@SoonRoute(soon)"
+                              JoinOpen="ActualBannerPolicy.JoinIsOpen(soon, Clock.GetUtcNow())" JoinOpensLine="@SoonJoinOpensLine(soon)"
                               OnOpen="() => OpenClassFromDetail(soon.SlotId)" OnHide="() => HideBannerAsync(false, soon.SlotId)" />
         }
         @if (_actionsLoaded)
@@ -2249,8 +2250,18 @@
     private string SoonSub(FeedEventItemDto soon)
     {
         var time = StudioTime.ToDisplay(soon.StartUtc).ToString("HH:mm", System.Globalization.CultureInfo.CurrentCulture);
+        if (ActualBannerPolicy.IsOnline(soon))
+            return $"{time} · {Shared["Actual.Soon.Online"].Value}";
+
         return string.IsNullOrWhiteSpace(soon.Location) ? time : $"{time} · {soon.Location}";
     }
+
+    // Before the join window an online class names the time it opens and no link (D26-K2).
+    private string? SoonJoinOpensLine(FeedEventItemDto soon) =>
+        ActualBannerPolicy.IsOnline(soon) && !ActualBannerPolicy.JoinIsOpen(soon, Clock.GetUtcNow())
+            ? string.Format(System.Globalization.CultureInfo.CurrentCulture, Shared["Actual.Soon.JoinOpensAt"].Value,
+                StudioTime.ToDisplay(ActualBannerPolicy.JoinOpensAt(soon)).ToString("HH:mm", System.Globalization.CultureInfo.CurrentCulture))
+            : null;
 
     private static string? SoonRoute(FeedEventItemDto soon) => FlowOS.Web.Scheduling.StudioDirections.BuildAddressUrl(ActualBannerPolicy.PlaceText(soon));
 

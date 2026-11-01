@@ -10,11 +10,19 @@
             <span class="soon-unit">@Shared["Actual.Soon.Minutes"]</span>
         </span>
         <span class="soon-what">
-            <span class="soon-title">@Title</span>
+            <span class="soon-title@(JoinOpen ? " soon-title--wrap" : null)">@Title</span>
             <span class="soon-sub">@Sub</span>
+            @if (JoinOpensLine is not null)
+            {
+                <span class="soon-sub soon-wait">@JoinOpensLine</span>
+            }
         </span>
     </button>
-    @if (RouteUrl is not null)
+    @if (JoinOpen)
+    {
+        <button type="button" class="soon-route soon-join" @onclick="OnOpen">@Shared["Actual.Soon.Join"]</button>
+    }
+    else if (RouteUrl is not null)
     {
         <a class="soon-route" href="@RouteUrl" target="_blank" rel="noopener noreferrer">@Shared["Actual.Soon.Route"]</a>
     }
@@ -31,6 +39,12 @@
 
     /// A directions link, or null when the class has no address to route to (the pill is then not drawn).
     [Parameter] public string? RouteUrl { get; set; }
+
+    /// An online class inside its join window (board ActualSoonOnline, #7478): «Приєднатися» takes the place of «Маршрут» and opens the class sheet, where the link is revealed.
+    [Parameter] public bool JoinOpen { get; set; }
+
+    /// An online class before its join window (board ActualSoonOnlineWait, D26-K2): «Приєднатися відкриється о HH:mm», a line and not a link; there is no pill.
+    [Parameter] public string? JoinOpensLine { get; set; }
 
     [Parameter] public EventCallback OnOpen { get; set; }
 
