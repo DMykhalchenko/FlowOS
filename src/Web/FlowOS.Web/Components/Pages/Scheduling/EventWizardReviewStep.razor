@@ -30,10 +30,17 @@
     {
         <EventFeedRow @bind-Value="Model.IncludeInPublicFeed" />
     }
-    <p class="wzr-note">@(Model.IsEditing ? Shared["Wizard.Review.EditNote"] : Model.IsRequest ? Shared["Wizard.Review.RequestNote"] : Shared["Wizard.Review.Note"])</p>
+    @if (!IsDraft)
+    {
+        <p class="wzr-note">@(Model.IsEditing ? Shared["Wizard.Review.EditNote"] : Model.IsRequest ? Shared["Wizard.Review.RequestNote"] : Shared["Wizard.Review.Note"])</p>
+    }
     @if (Model.IsEditing && OnDuplicate.HasDelegate)
     {
         <EventDuplicateRow OnClick="OnDuplicate" />
+    }
+    @if (Model.IsEditing && OnDeleteDraft.HasDelegate)
+    {
+        <EventDeleteDraftRow OnClick="OnDeleteDraft" />
     }
 </div>
 
@@ -62,6 +69,11 @@
 
     // «Дублювати заняття» (#8251): drawn only while editing an existing class and only when the page gave something to do about it.
     [Parameter] public EventCallback OnDuplicate { get; set; }
+
+    // #9204 (board EditOverviewDraft) — the class being edited is a DRAFT: nobody booked it, so the note about notifying the booked is not drawn, and «Видалити чернетку» is offered.
+    [Parameter] public EventCallback OnDeleteDraft { get; set; }
+
+    [Parameter] public bool IsDraft { get; set; }
 
     private static readonly CultureInfo Inv = CultureInfo.InvariantCulture;
 
