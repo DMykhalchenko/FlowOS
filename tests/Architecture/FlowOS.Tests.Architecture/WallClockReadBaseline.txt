@@ -296,7 +296,7 @@ tests/Component/FlowOS.Tests.Component/BookingConfirmedNotificationHandlerTests.
 tests/Component/FlowOS.Tests.Component/BookingDetailTests.cs	20
 tests/Component/FlowOS.Tests.Component/BookingHostCancellationNotificationHandlerTests.cs	7
 tests/Component/FlowOS.Tests.Component/BookingHostNotifiedNotificationHandlerTests.cs	7
-tests/Component/FlowOS.Tests.Component/BookingPageTests.cs	55
+tests/Component/FlowOS.Tests.Component/BookingPageTests.cs	53
 tests/Component/FlowOS.Tests.Component/BookingParticipantCancellationNotificationHandlerTests.cs	7
 tests/Component/FlowOS.Tests.Component/BookingPaymentFlowResolverTests.cs	2
 tests/Component/FlowOS.Tests.Component/BookingStudentNoteClientTests.cs	3

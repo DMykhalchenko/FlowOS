@@ -655,10 +655,7 @@ public sealed class BookingPageTests : FlowOSTestContext
     [Fact]
     public void Description_RendersInFull_BelowTheStudioName()
     {
-        var detail = new PublicSlotDetail(
-            SlotId, "Hatha Yoga", DateTimeOffset.UtcNow.AddDays(1), DateTimeOffset.UtcNow.AddDays(1).AddHours(1),
-            10, 5, "Demo Studio", Tenant, SlotOwner.Studio(Tenant), FullPriceKopecks, Discipline,
-            Description: "A gentle morning practice for all levels.");
+        var detail = BookableDetail() with { Description = "A gentle morning practice for all levels." };
         var (cut, _) = RenderCard(detail);
 
         cut.WaitForAssertion(() => Assert.Single(cut.FindAll(".bk-slot-desc")));
@@ -693,10 +690,7 @@ public sealed class BookingPageTests : FlowOSTestContext
     [Fact]
     public void Description_ShowsInTheGuestSheet_UnderTheTimeRow()
     {
-        var detail = new PublicSlotDetail(
-            SlotId, "Hatha Yoga", DateTimeOffset.UtcNow.AddDays(1), DateTimeOffset.UtcNow.AddDays(1).AddHours(1),
-            10, 5, "Demo Studio", Tenant, SlotOwner.Studio(Tenant), FullPriceKopecks, Discipline,
-            Description: "A gentle morning practice for all levels.");
+        var detail = BookableDetail() with { Description = "A gentle morning practice for all levels." };
         var (cut, _) = RenderWithLookup(new PublicSlotLookup(detail, AlreadyStarted: false), AnonymousUser());
 
         cut.WaitForAssertion(() => Assert.Single(cut.FindAll(".bk-sheet .bk-slot-desc")));
@@ -707,10 +701,7 @@ public sealed class BookingPageTests : FlowOSTestContext
     [Fact]
     public void Description_ShowsInTheSignedInSheet_UnderTheTimeRow()
     {
-        var detail = new PublicSlotDetail(
-            SlotId, "Hatha Yoga", DateTimeOffset.UtcNow.AddDays(1), DateTimeOffset.UtcNow.AddDays(1).AddHours(1),
-            10, 5, "Demo Studio", Tenant, SlotOwner.Studio(Tenant), FullPriceKopecks, Discipline,
-            Description: "A gentle morning practice for all levels.");
+        var detail = BookableDetail() with { Description = "A gentle morning practice for all levels." };
         var (cut, _) = RenderWithLookup(new PublicSlotLookup(detail, AlreadyStarted: false), StudentUser());
 
         cut.WaitForAssertion(() => Assert.Single(cut.FindAll(".bk-sheet .bk-slot-desc")));
