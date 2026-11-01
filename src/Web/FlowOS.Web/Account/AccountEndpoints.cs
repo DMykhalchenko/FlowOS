@@ -14,6 +14,7 @@ using FlowOS.Modules.Platform.Domain.Tenants;
 using FlowOS.Modules.Platform.Infrastructure.Identity;
 using FlowOS.Modules.Practitioner.Application.Commands;
 using FlowOS.Modules.Practitioner.Application.Queries;
+using FlowOS.Web.Practitioner;
 using FlowOS.Modules.Relationships.Application.Commands;
 using FlowOS.Modules.Relationships.Application.Queries;
 using FlowOS.Modules.Scheduling.Application.Commands;
@@ -512,6 +513,7 @@ public static class AccountEndpoints
         ActivateStudentFacetHandler activateStudent,
         AcceptClientInvitationHandler acceptInvitation,
         ITeacherStudentInvitationClient teacherInvitations,
+        IInstructorInvitationClient instructorInvitations,
         VerifyPhoneVerificationCodeHandler verifyHandler,
         IDataProtectionProvider dataProtection,
         IPhoneClaimService phoneClaims,
@@ -687,6 +689,9 @@ public static class AccountEndpoints
                 var landing = await teacherInvitations.PreviewAsync(pending.InviteToken!, ct);
                 if (landing.State != TeacherInvitationPreviewState.NotFound)
                     await teacherInvitations.AcceptAsync(pending.InviteToken!, actorId, ct);
+                else if ((await instructorInvitations.PreviewAsync(pending.InviteToken!, ct)).State
+                         != InstructorInvitationPreviewState.NotFound)
+                    await instructorInvitations.AcceptAsync(pending.InviteToken!, actorId, ct);
                 else
                     await acceptInvitation.HandleAsync(
                         new AcceptClientInvitationCommand(pending.InviteToken!, actorId, phoneKey.Value), ct);

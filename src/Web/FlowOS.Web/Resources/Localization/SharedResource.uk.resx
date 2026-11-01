@@ -3777,4 +3777,7 @@ Email: {Email}
   <data name="Email.attendance.participant_removed_after_close.Body" xml:space="preserve">
     <value>Організатор прибрав вашу відмітку про присутність на занятті, яке вже завершилося. Подробиці — у FlowOS.</value>
   </data>
+  <data name="Sms.practitioner.instructor_invited" xml:space="preserve">
+    <value>{0}, вас запрошено до FlowOS як ведучого. Прийняти запрошення: {1}</value>
+  </data>
 </root>

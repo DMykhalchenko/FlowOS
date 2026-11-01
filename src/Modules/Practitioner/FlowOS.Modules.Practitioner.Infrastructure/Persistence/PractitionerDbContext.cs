@@ -3,6 +3,7 @@ using FlowOS.BuildingBlocks.Domain.Platform;
 using FlowOS.BuildingBlocks.Domain.Tenancy;
 using FlowOS.Modules.Practitioner.Domain.Aggregates;
 using FlowOS.Modules.Practitioner.Domain.Collaborations;
+using FlowOS.Modules.Practitioner.Domain.Invitations;
 using FlowOS.Modules.Practitioner.Domain.Feeds;
 using FlowOS.Modules.Practitioner.Domain.HostFacet;
 using FlowOS.Modules.Practitioner.Domain.Integrations;
@@ -27,6 +28,7 @@ public sealed class PractitionerDbContext : DbContext
     public DbSet<DisciplineMastery> DisciplineMasteries => Set<DisciplineMastery>();
     public DbSet<MasteryOccurrenceCredit> MasteryOccurrenceCredits => Set<MasteryOccurrenceCredit>();
     public DbSet<StudioCollaboration> StudioCollaborations => Set<StudioCollaboration>();
+    public DbSet<InstructorInvitation> InstructorInvitations => Set<InstructorInvitation>();
     public DbSet<HostFacetActivation> HostFacetActivations => Set<HostFacetActivation>();
     public DbSet<PractitionerIntegration> PractitionerIntegrations => Set<PractitionerIntegration>();
     public DbSet<PractitionerFeedToken> PractitionerFeedTokens => Set<PractitionerFeedToken>();
@@ -43,6 +45,7 @@ public sealed class PractitionerDbContext : DbContext
         builder.ApplyConfiguration(new DisciplineMasteryConfiguration());
         builder.ApplyConfiguration(new MasteryOccurrenceCreditConfiguration());
         builder.ApplyConfiguration(new StudioCollaborationConfiguration());
+        builder.ApplyConfiguration(new InstructorInvitationConfiguration());
         builder.ApplyConfiguration(new HostFacetConfiguration());
         builder.ApplyConfiguration(new PractitionerIntegrationConfiguration());
         builder.ApplyConfiguration(new PractitionerFeedTokenConfiguration());

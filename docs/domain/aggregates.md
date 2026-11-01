@@ -134,6 +134,22 @@ Scope is pragmatic DDD for a modular monolith with tenant-aware behavior.
   - StudioCollaborationPaused
   - StudioCollaborationEnded
 
+### Aggregate: InstructorInvitation
+- Purpose: invite a person WITHOUT an account to become the account behind a `StudioInstructor` placeholder, by a phone number (DEC-258 D23-L3 / D23-K6, #7437). `StudioCollaboration` designates a placeholder only for a person who already has a practitioner profile; this is the other door.
+- Scope: tenant-owned (`ITenantOwned`). Carries the placeholder's id as an opaque `Guid` (Practitioner cannot reference Scheduling), the canonical phone (`AccountPhoneKey`), the placeholder's name at issue time, a 256-bit URL-safe token and an expiry (14 days).
+- Invariants:
+  - the phone must be a valid `AccountPhoneKey`; the target and the name are required
+  - only a `Pending`, unexpired invitation can be accepted; an accepted invitation can be neither revoked nor repeated
+  - a repeat replaces the token, so a link already sent stops working
+  - at most one open (not accepted) invitation per placeholder per tenant — a repeat reuses the row
+- State machine: `Pending → Accepted | Revoked` (a revoked or lapsed one can be repeated back to `Pending`); expiry is read from the clock, never stored.
+- Behaviors: issue · repeat (`Reissue`) · accept · revoke. Delivery is not part of the aggregate: `InviteInstructorByPhoneHandler` persists the invitation first and then asks `IInstructorInvitationDelivery` (Web, over `ISmsSender`); with no SMS key it returns the typed error `practitioner.instructor_invitation_sms_unavailable` together with the token, so the host can copy the link (D23-K6).
+- Acceptance: `AcceptInstructorInvitationHandler` spends the invitation, creates a draft practitioner profile when the person has none, and opens and accepts a `StudioCollaboration` that carries `TargetStudioInstructorId`. The existing `CollaborationActivated` roster handler then links the account to the placeholder, so the classes it holds stay with the person (DEC-032, DEC-254 item 5).
+- Domain events:
+  - InstructorInvited
+  - InstructorInvitationAccepted
+  - InstructorInvitationRevoked
+
 ---
 
 ## CRM

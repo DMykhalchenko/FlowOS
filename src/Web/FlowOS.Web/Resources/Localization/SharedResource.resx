@@ -3804,4 +3804,7 @@ Submitted: {SubmittedAt}</value>
   <data name="Email.attendance.participant_removed_after_close.Body" xml:space="preserve">
     <value>The organiser withdrew your attendance mark at a class that had already closed. The details are in FlowOS.</value>
   </data>
+  <data name="Sms.practitioner.instructor_invited" xml:space="preserve">
+    <value>{0}, you have been invited to FlowOS as a leader. Accept the invitation: {1}</value>
+  </data>
 </root>
