@@ -3768,6 +3768,9 @@ Submitted: {SubmittedAt}</value>
   <data name="UnpaidBooking.RemindersRule" xml:space="preserve">
     <value>once a day at most</value>
   </data>
+  <data name="UnpaidBooking.Dismiss" xml:space="preserve">
+    <value>Clear</value>
+  </data>
   <data name="Swipe.Refund" xml:space="preserve">
     <value>Refund</value>
   </data>
