@@ -85,6 +85,10 @@
                                     {
                                         <span class="ts-sub">@Shared["MyStudents.NotYet"]</span>
                                     }
+                                    else if (row.StudioName is { Length: > 0 } studio)
+                                    {
+                                        <span class="ts-sub" data-testid="my-student-studio">@string.Format(Shared["MyStudents.StudioTag"].Value, studio)</span>
+                                    }
                                 </span>
                                 <span class="ts-last">@LastVisit(row)</span>
                             </div>

@@ -21,6 +21,9 @@ public interface IActOccurrenceRepository
     // to have been PRESENT in the act (PendingReflectionEdgesFor refuses otherwise). Presence, not
     // tenancy, is what authorises a reflection.
     Task<TenantId?> FindTenantOfAsync(ActOccurrenceId id, CancellationToken cancellationToken);
+
+    // The tenants of many occurrences in one read, for a display that names the studio of a class (#7488). An occurrence that does not exist, or has no studio, is absent from the result.
+    Task<IReadOnlyDictionary<Guid, TenantId>> FindTenantsOfAsync(IReadOnlyCollection<Guid> occurrenceIds, CancellationToken cancellationToken);
     Task<ActOccurrence?> FindBySlotAsync(SlotId slotId, TenantId? tenantId, CancellationToken cancellationToken);
 
     // #6460 — batch twin of FindBySlotAsync for a picker that must know many slots' roster state at once
