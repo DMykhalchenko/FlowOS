@@ -3747,6 +3747,9 @@ Email: {Email}
   <data name="MyStudents.Way3" xml:space="preserve">
     <value>Прийшли на ваше заняття в студії — лише імʼя</value>
   </data>
+  <data name="MyStudents.InviteDock" xml:space="preserve">
+    <value>Запросити</value>
+  </data>
   <data name="MyStudents.Invite" xml:space="preserve">
     <value>Запросити учня</value>
   </data>
@@ -3842,5 +3845,29 @@ Email: {Email}
   </data>
   <data name="Sms.practitioner.instructor_invited" xml:space="preserve">
     <value>{0}, вас запрошено до FlowOS як ведучого. Прийняти запрошення: {1}</value>
+  </data>
+  <data name="MyStudentCard.Write" xml:space="preserve">
+    <value>Написати</value>
+  </data>
+  <data name="MyStudentCard.Visits" xml:space="preserve">
+    <value>Відвідування</value>
+  </data>
+  <data name="MyStudentCard.VisitsValue" xml:space="preserve">
+    <value>{0} · останнє {1}</value>
+  </data>
+  <data name="MyStudentCard.Never" xml:space="preserve">
+    <value>ще не був</value>
+  </data>
+  <data name="MyStudentCard.Since" xml:space="preserve">
+    <value>з {0}</value>
+  </data>
+  <data name="MyStudentCard.ContactShared" xml:space="preserve">
+    <value>контакт розкрито</value>
+  </data>
+  <data name="MyStudentCard.Back" xml:space="preserve">
+    <value>Викладання · Мої учні</value>
+  </data>
+  <data name="MyStudentCard.NotFound" xml:space="preserve">
+    <value>Цього учня немає у вашому списку</value>
   </data>
 </root>

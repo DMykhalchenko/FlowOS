@@ -89,7 +89,7 @@
                 {
                     <li data-testid="my-student-row">
                         <FlowSwipeRow Keys="SwipeKeys(row)">
-                            <div class="ts-row">
+                            <a class="ts-row" href="@CardHref(row)" data-testid="my-student-open">
                                 <span class="ts-disc" aria-hidden="true">@if (!string.IsNullOrEmpty(row.AvatarUrl)) {<img class="ts-photo" src="@row.AvatarUrl" alt="" loading="lazy" />} else {@Initials(row)}</span>
                                 <span class="ts-what">
                                     <span class="ts-name">@NameOf(row)</span>
@@ -113,7 +113,7 @@
                                 <span class="ts-col ts-col-contact">@(row.ContactShared ? Shared["MyStudents.ContactShared"].Value : Shared["MyStudents.ContactNotShared"].Value)</span>
                                 <span class="ts-last">@LastVisit(row)</span>
                                 <span class="ts-col ts-col-n">@row.ActCount</span>
-                            </div>
+                            </a>
                         </FlowSwipeRow>
                     </li>
                 }
@@ -226,7 +226,7 @@
             Keys:
             [
                 new DockKey(Shared["Common.Back"].Value, "back-arrow", EventCallback.Factory.Create(this, () => Navigation.NavigateTo("/me/feed"))),
-                new DockKey(Shared["MyStudents.Invite"].Value, "add", EventCallback.Factory.Create(this, () => Navigation.NavigateTo("/practitioner/students/invite")), DockKeyKind.Primary),
+                new DockKey(Shared["MyStudents.InviteDock"].Value, "add", EventCallback.Factory.Create(this, () => Navigation.NavigateTo("/practitioner/students/invite")), DockKeyKind.Primary),
             ]));
     }
 
@@ -248,6 +248,8 @@
         _view = id;
         return Task.CompletedTask;
     }
+
+    private static string CardHref(PersonRowDto row) => $"/practitioner/students/{row.ActorId.Value}";
 
     private string NameOf(PersonRowDto row) => string.IsNullOrWhiteSpace(row.DisplayName) ? Shared["MyStudents.Unnamed"].Value : row.DisplayName;
 

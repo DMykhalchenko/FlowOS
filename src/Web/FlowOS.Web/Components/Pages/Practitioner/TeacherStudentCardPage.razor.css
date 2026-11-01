@@ -1,0 +1,128 @@
+/* SPDX-License-Identifier: Apache-2.0 */
+/* «Мій учень — картка» (board MyStudentCard): the way back, a 56px disc with the name and its line, «Написати», then 52px lines. */
+.tc {
+    padding: 10px 16px 120px;
+}
+
+.tc-back {
+    display: flex;
+    align-items: center;
+    min-height: 44px;
+    font-size: 11px;
+    font-weight: 700;
+    letter-spacing: 0.12em;
+    text-transform: uppercase;
+    text-decoration: none;
+    color: var(--sumi-3);
+}
+
+.tc-quiet {
+    margin: 12px 0;
+    font-size: 14px;
+    color: var(--sumi-3);
+}
+
+.tc-head {
+    display: flex;
+    align-items: center;
+    gap: 14px;
+    margin-top: 8px;
+}
+
+.tc-disc {
+    flex-shrink: 0;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    width: 56px;
+    height: 56px;
+    border: 1.5px solid var(--take);
+    border-radius: 50%;
+    box-sizing: border-box;
+    font-size: 18px;
+    font-weight: 700;
+    color: var(--take-ink);
+}
+
+.tc-photo {
+    width: 100%;
+    height: 100%;
+    border-radius: 50%;
+    object-fit: cover;
+}
+
+.tc-who {
+    flex: 1 1 0;
+    min-width: 0;
+}
+
+.tc-name {
+    margin: 0;
+    font-family: var(--display);
+    font-size: 26px;
+    font-weight: 600;
+    line-height: 1.1;
+    color: var(--sumi);
+    overflow-wrap: anywhere;
+}
+
+.tc-sub {
+    display: block;
+    font-size: 13px;
+    color: var(--sumi-3);
+}
+
+.tc-acts {
+    display: flex;
+    gap: 8px;
+    margin-top: 12px;
+}
+
+.tc-act {
+    flex: 1 1 0;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    min-height: 44px;
+    border: 1px solid var(--line-row);
+    border-radius: 22px;
+    font-size: 14px;
+    font-weight: 700;
+    color: var(--sumi);
+    text-decoration: none;
+}
+
+.tc-act--primary {
+    border-color: var(--take);
+    color: var(--take-ink);
+}
+
+.tc-line {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    min-height: 52px;
+    margin-top: 4px;
+    border-bottom: 1px solid var(--line-row);
+}
+
+.tc-line-k {
+    flex-shrink: 0;
+    width: 92px;
+    font-size: 12px;
+    color: var(--sumi-3);
+}
+
+.tc-line-v {
+    flex: 1 1 0;
+    min-width: 0;
+    font-size: 15px;
+    color: var(--sumi);
+}
+
+@media (min-width: 1024px) {
+    .tc {
+        max-width: 640px;
+        margin: 0 auto;
+    }
+}
