@@ -68,6 +68,7 @@ public sealed class EmptinessProbeRegistryCoverageTests
         ["FlowOS.Modules.Leasing.Domain.HostLeases.HostLease"] = "Leasing.HostLease",
         ["FlowOS.Modules.Leasing.Domain.Rentals.HallRentalRequest"] = "Leasing.HallRentalRequest",
         ["FlowOS.Modules.Scheduling.Domain.Entities.SlotHostingRequest"] = "Scheduling.SlotHostingRequest",
+        ["FlowOS.Modules.Scheduling.Domain.Entities.SubstitutionRequest"] = "Scheduling.SubstitutionRequest",
         ["FlowOS.Modules.Conversations.Domain.Aggregates.Message"] = "Conversations.Message",
         ["FlowOS.Modules.Messenger.Domain.Entities.MessengerIdentityBinding"] = "Messenger.MessengerIdentityBinding",
         ["FlowOS.Modules.Messenger.Domain.Entities.MessengerLinkCode"] = "Messenger.MessengerLinkCode",

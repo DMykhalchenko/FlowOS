@@ -118,6 +118,7 @@ public static class SchedulingInfrastructureExtensions
         services.AddScoped<IEmptinessProbe, LeasedHostGrantEmptinessProbe>();
         services.AddScoped<IEmptinessProbe, StudioInstructorEmptinessProbe>();
         services.AddScoped<IEmptinessProbe, SlotHostingRequestEmptinessProbe>();
+        services.AddScoped<IEmptinessProbe, SubstitutionRequestEmptinessProbe>();
 
         return services;
     }

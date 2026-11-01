@@ -146,6 +146,11 @@ public sealed class ScheduleSlot : IHasDomainEvents, INullableTenantOwned
     // DEC-236 item 5 / #7385 — set by MoveOnline, null on a class that was online from the start (or never moved). A booking made BEFORE this
     // instant was made for a hall; one made after knew. Booking cannot see this module, so the caller reads it here and hands it over.
     public DateTimeOffset? MovedOnlineAtUtc { get; private set; }
+    // DEC-255 D21-S6 (#7427) — who was FIRST assigned to lead, kept by ReplaceLeader and never overwritten by a later replacement (as OriginalStart is for the
+    // time). Null on a class whose leader was never replaced. InstructorId stays the ACTUAL leader: presence, the trust signal and mastery go to it.
+    public StudioInstructorId? OriginalLeaderId { get; private set; }
+    // The feed's «заміна» mark: the class is led by someone other than who was first assigned.
+    public bool LeaderReplaced => OriginalLeaderId is { } original && InstructorId != original;
     // #7307 (DEC-201 D13-R5) — the start the attendees were FIRST told, kept when a BookingOpen slot's time first changes
     // and never overwritten by a later move: «Перенесено на …» strikes through the time people had, not the previous hop.
     // Null on a slot that was never moved, and on a Draft, whose edits tell nobody anything.
@@ -863,6 +868,42 @@ public sealed class ScheduleSlot : IHasDomainEvents, INullableTenantOwned
 
         Touch();
         AddDomainEvent(new SlotInstructorAssigned(TenantId, Id, instructorId, DateTimeOffset.UtcNow));
+    }
+
+    // DEC-255 D21-K9 (#7427) — replaces the leader of a class that has not begun. AssignInstructor stays the way to put someone into a leaderless class; this is for a
+    // class that HAS a leader, and it remembers who was first assigned. A class with parts changes the parts the replaced leader led; parts led by anyone else keep
+    // their leader. A series is the caller's loop over its future occurrences, one call (and one SlotLeaderReplaced) each. After the occurrence is open the Teacher
+    // part is moved in Attendance instead (D21-K9), so a class that has begun is refused here.
+    public void ReplaceLeader(StudioInstructorId newLeader, DateTimeOffset nowUtc)
+    {
+        EnsureNotCancelled();
+
+        if (Status is not (ScheduleSlotStatus.BookingOpen or ScheduleSlotStatus.Paused or ScheduleSlotStatus.Alarm))
+            throw new InvalidOperationException("schedule.slot_not_replaceable");
+
+        if (TimeRange is not { } range || range.StartUtc <= nowUtc)
+            throw new InvalidOperationException("schedule.class_already_started");
+
+        var previous = InstructorId ?? throw new InvalidOperationException("schedule.no_leader_to_replace");
+
+        if (newLeader == previous)
+            throw new InvalidOperationException("schedule.leader_unchanged");
+
+        if (Parts.Count > 0)
+        {
+            Parts = [.. Parts.Select(p => p.LeaderId == previous ? p with { LeaderId = newLeader } : p)];
+            InstructorId = Parts[0].LeaderId;
+        }
+        else
+        {
+            InstructorId = newLeader;
+        }
+
+        OriginalLeaderId ??= previous;
+
+        Touch();
+        AddDomainEvent(new SlotLeaderReplaced(TenantId, Id, OriginalLeaderId.Value, previous, newLeader, nowUtc));
+        AddDomainEvent(new SlotInstructorAssigned(TenantId, Id, newLeader, nowUtc));
     }
 
     // #2805 — a slot is bookable only while it is open AND has not yet begun. ScheduleSlotStatus has no
