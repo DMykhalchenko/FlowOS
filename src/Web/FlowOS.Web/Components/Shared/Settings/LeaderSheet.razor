@@ -1,0 +1,198 @@
+@* SPDX-License-Identifier: Apache-2.0 *@
+@* The leader's sheet of «Ведучі» (board LeaderSheet / LeadersCreated; DEC-258 D23-L2, L3, L5; #7443). Three modes in one sheet:
+   - create («+ Додати інструктора»): «Імʼя», «Телефон», «Додати»;
+   - an instructor (no account): «Імʼя» and «Телефон» edited with «Зберегти», «Веде» read only, «Показувати на сторінці»,
+     «Запросити до FlowOS» (SMS, with a copyable link when the stand has no SMS key — D23-K6);
+   - a teacher (an account): read only — the host does not edit a person's profile (D23-L5).
+   Writes go through IStudioInstructorClient / IInstructorInvitationClient, each from its own child scope (ADR-0014). *@
+
+@using FlowOS.BuildingBlocks.Application.Errors
+@using FlowOS.BuildingBlocks.Domain.Tenancy
+@using FlowOS.Modules.Practitioner.Application.Commands
+@using FlowOS.Modules.Scheduling.Application.Queries
+@using FlowOS.Web.Practitioner
+@using FlowOS.Web.Profile
+@using FlowOS.Web.Scheduling
+@inject IStudioInstructorClient Instructors
+@inject IInstructorInvitationClient Invitations
+@inject NavigationManager Navigation
+@inject IStringLocalizer<AdminResource> Admin
+@inject IStringLocalizer<SharedResource> Shared
+@inject ILogger<LeaderSheet> Logger
+
+<FlowSheet Label="@Title" OnClose="OnClose">
+    <div class="ls-sheet">
+        <div class="ls-title">@Title</div>
+        <p class="ls-sub">@Subtitle</p>
+
+        @if (Editable)
+        {
+            <FlowLineField Label="@Admin["Settings.Leaders.Name"]" Name="leader-name" @bind-Value="_name" Required="true" MaxLength="120" />
+            <FlowLineField Label="@Admin["Settings.Leaders.Phone"]" Name="leader-phone" Type="tel" Autocomplete="tel" @bind-Value="_phone" Optional="true" />
+        }
+
+        @if (Leader is not null)
+        {
+            <div class="ls-row">
+                <span class="ls-row-title">@Admin["Settings.Leaders.Leads"]</span>
+                <span class="ls-row-val">@LeadsText()</span>
+            </div>
+        }
+
+        @if (Leader is not null && !Leader.IsTeacher)
+        {
+            <div class="ls-row">
+                <span class="ls-row-title">@Admin["Settings.Leaders.ShowOnPage"]</span>
+                <button type="button" class="ls-sw @(_show ? "on" : "")" name="leader-show" role="switch"
+                        aria-checked="@(_show ? "true" : "false")" aria-label="@Admin["Settings.Leaders.ShowOnPage"]"
+                        disabled="@_busy" @onclick="ToggleShowAsync">
+                    <span class="knob" aria-hidden="true"></span>
+                </button>
+            </div>
+
+            <div class="ls-row">
+                <span class="ls-row-title">@Admin["Settings.Leaders.InviteToFlowOS"]</span>
+                <button type="button" class="ls-pill" name="leader-invite" disabled="@(_busy || string.IsNullOrWhiteSpace(_phone))" @onclick="InviteAsync">
+                    @Admin["Settings.Leaders.Invite"]
+                </button>
+            </div>
+
+            @if (string.IsNullOrWhiteSpace(_phone))
+            {
+                <p class="ls-hint">@Admin["Settings.Leaders.InviteNeedsPhone"]</p>
+            }
+
+            @if (_link is not null)
+            {
+                <div class="ls-link" role="status">
+                    <p class="ls-link-note">@(_linkNote ?? Admin["Settings.Leaders.InviteSent"].Value)</p>
+                    <span class="ls-link-url" name="leader-invite-link">@_link</span>
+                    <button type="button" class="ls-pill" name="leader-copy-link" data-copy="@_link" data-copied="@Admin["Settings.Leaders.Copied"]">@Admin["Settings.Leaders.Copy"]</button>
+                </div>
+            }
+        }
+
+        @if (_message is not null)
+        {
+            <p class="ls-message" role="alert">@_message</p>
+        }
+
+        @if (Editable)
+        {
+            <FlowPlate Class="ls-dock">
+                <button type="button" class="ls-btn" name="leader-save" disabled="@(_busy || string.IsNullOrWhiteSpace(_name))" @onclick="SaveAsync">
+                    <span>@(_busy ? "…" : (Leader is null ? Admin["Settings.Leaders.Add"] : Admin["Settings.Leaders.Save"]))</span>
+                </button>
+            </FlowPlate>
+        }
+    </div>
+</FlowSheet>
+
+@code {
+    [Parameter, EditorRequired] public TenantId TenantId { get; set; }
+
+    /// <summary>The leader being shown; null is the create mode.</summary>
+    [Parameter] public StudioLeaderDto? Leader { get; set; }
+
+    /// <summary>Raised after anything was written, so the list behind the sheet reloads.</summary>
+    [Parameter, EditorRequired] public EventCallback OnChanged { get; set; }
+
+    [Parameter, EditorRequired] public EventCallback OnClose { get; set; }
+
+    private string _name = string.Empty;
+    private string? _phone;
+    private bool _show;
+    private bool _busy;
+    private string? _message;
+    private string? _link;
+    private string? _linkNote;
+
+    private bool Editable => Leader is null || !Leader.IsTeacher;
+
+    private string Title => Leader?.DisplayName ?? Admin["Settings.Leaders.AddTitle"].Value;
+
+    private string Subtitle => Leader switch
+    {
+        null => Admin["Settings.Leaders.AddSub"],
+        { IsTeacher: true } => Admin["Settings.Leaders.TeacherSub"],
+        _ => Admin["Settings.Leaders.InstructorSub"],
+    };
+
+    protected override void OnInitialized()
+    {
+        _name = Leader?.DisplayName ?? string.Empty;
+        _phone = Leader?.Phone;
+        _show = Leader?.ShowOnPublicPage ?? false;
+    }
+
+    private string LeadsText()
+    {
+        var parts = new List<string>();
+        if (Leader!.Disciplines.Count > 0)
+            parts.Add(string.Join(", ", Leader.Disciplines));
+        parts.Add(ProfileMetaFormatter.Plural(Admin, "Settings.Leaders.Classes", Leader.FutureClasses));
+        return string.Join(" · ", parts);
+    }
+
+    private async Task SaveAsync()
+    {
+        if (string.IsNullOrWhiteSpace(_name)) return;
+
+        await RunAsync(async () =>
+        {
+            if (Leader is null)
+                await Instructors.CreateWithPhoneAsync(TenantId, _name.Trim(), _phone, CancellationToken.None);
+            else
+                await Instructors.UpdateAsync(TenantId, Leader.Id, _name.Trim(), _phone, CancellationToken.None);
+
+            await OnChanged.InvokeAsync();
+            await OnClose.InvokeAsync();
+        });
+    }
+
+    private Task ToggleShowAsync() => RunAsync(async () =>
+    {
+        var next = !_show;
+        await Instructors.SetShowOnPublicPageAsync(TenantId, Leader!.Id, next, CancellationToken.None);
+        _show = next;
+        await OnChanged.InvokeAsync();
+    });
+
+    // The invitation uses the phone as typed in the sheet, saved first so the invitation and the row never disagree.
+    private Task InviteAsync() => RunAsync(async () =>
+    {
+        await Instructors.UpdateAsync(TenantId, Leader!.Id, _name.Trim(), _phone, CancellationToken.None);
+
+        var linkBase = Navigation.ToAbsoluteUri("/invite/").ToString();
+        var issued = await Invitations.InviteAsync(TenantId, Leader.Id, _name.Trim(), _phone!, linkBase, CancellationToken.None);
+
+        _link = linkBase + issued.Token;
+        _linkNote = issued.ErrorCode is null
+            ? Admin["Settings.Leaders.InviteSent"]
+            : Admin["Settings.Leaders.InviteNoSms"];
+        await OnChanged.InvokeAsync();
+    });
+
+    private async Task RunAsync(Func<Task> action)
+    {
+        _busy = true;
+        _message = null;
+        try
+        {
+            await action();
+        }
+        catch (InvalidOperationException ex)
+        {
+            _message = DomainErrorLocalizer.Localize(ex.Message);
+        }
+        catch (Exception ex)
+        {
+            Logger.LogError(ex, "The leader's sheet failed for tenant {TenantId}", TenantId);
+            _message = Shared["Common.UnexpectedError"];
+        }
+        finally
+        {
+            _busy = false;
+        }
+    }
+}

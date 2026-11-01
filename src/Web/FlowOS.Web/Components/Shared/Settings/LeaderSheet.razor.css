@@ -1,0 +1,128 @@
+/* SPDX-License-Identifier: Apache-2.0 */
+/* The leader's sheet (board LeaderSheet, #7443): a title, the line under it, then rows of 52px with a hairline. The switch is the
+   sheet-wide one (HallRulesSheet), the pill is the tinted action of component-canon D15-T1. */
+
+.ls-sheet {
+    display: flex;
+    flex-direction: column;
+    gap: 2px;
+}
+
+.ls-title {
+    font: 600 26px/1.1 var(--display);
+    color: var(--sumi);
+}
+
+.ls-sub {
+    margin: 2px 0 6px;
+    font: 400 15px/1.3 var(--sans);
+    color: var(--sumi-2);
+}
+
+.ls-row {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    min-height: 52px;
+    border-bottom: 1px solid var(--line-row);
+}
+
+.ls-row-title {
+    flex: 1 1 0;
+    font: 400 15px/1.3 var(--sans);
+    color: var(--sumi);
+}
+
+.ls-row-val {
+    font: 700 15px/1.3 var(--sans);
+    color: var(--sumi);
+    text-align: right;
+}
+
+.ls-sw { position: relative; width: 44px; height: 44px; flex: none; border: none; background: transparent; padding: 0; cursor: pointer; }
+.ls-sw::before { content: ''; position: absolute; left: 2px; top: 11px; width: 40px; height: 22px; border-radius: 100px; background: var(--paper-deep); transition: background var(--dur-settle) var(--ease-std); }
+.ls-sw .knob { position: absolute; top: 14px; left: 5px; width: 16px; height: 16px; border-radius: 50%; background: var(--sumi-4); transition: left var(--dur-settle) var(--ease-std), background var(--dur-settle) var(--ease-std); }
+.ls-sw.on::before { background: var(--take-lo); }
+.ls-sw.on .knob { left: 23px; background: var(--take); }
+.ls-sw:focus-visible { outline: var(--focus-ring); outline-offset: var(--focus-ring-offset); }
+
+.ls-pill {
+    flex: none;
+    height: 34px;
+    padding: 0 14px;
+    border: 1px solid var(--take);
+    border-radius: 17px;
+    background: var(--take-lo);
+    font: 700 13px/1 var(--sans);
+    color: var(--take-ink);
+    cursor: pointer;
+}
+
+.ls-pill:disabled {
+    border-style: dashed;
+    background: transparent;
+    color: var(--sumi-3);
+    cursor: default;
+}
+
+.ls-pill:focus-visible { outline: var(--focus-ring); outline-offset: var(--focus-ring-offset); }
+
+.ls-hint,
+.ls-link-note {
+    margin: 4px 0 0;
+    font: 400 13px/1.4 var(--sans);
+    color: var(--sumi-3);
+}
+
+.ls-link {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 8px;
+    padding: 6px 0;
+}
+
+.ls-link-note {
+    flex: 1 1 100%;
+}
+
+.ls-link-url {
+    flex: 1 1 0;
+    min-width: 0;
+    font: 400 13px/1.3 var(--sans);
+    color: var(--sumi);
+    overflow-wrap: anywhere;
+}
+
+.ls-message {
+    margin: 8px 0 0;
+    font: 400 13px/1.4 var(--sans);
+    color: var(--rose-ink);
+}
+
+.ls-sheet ::deep .ls-dock {
+    display: flex;
+    justify-content: flex-end;
+    padding: var(--space-3) 0 var(--space-1);
+    margin-top: var(--space-2);
+}
+
+.ls-btn {
+    height: 44px;
+    padding: 0 22px;
+    border: none;
+    border-radius: var(--r-pill);
+    background: var(--take);
+    color: var(--ink-on-take);
+    font: 700 15px/1 var(--sans);
+    cursor: pointer;
+}
+
+.ls-btn:disabled {
+    border: 1px dashed var(--sumi-3);
+    background: transparent;
+    color: var(--sumi-3);
+    cursor: default;
+}
+
+.ls-btn:focus-visible { outline: var(--focus-ring); outline-offset: var(--focus-ring-offset); }

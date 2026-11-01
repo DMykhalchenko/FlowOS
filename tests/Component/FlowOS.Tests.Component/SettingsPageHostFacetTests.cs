@@ -145,14 +145,13 @@ public sealed class SettingsPageHostFacetTests : FlowOSTestContext
     // #4764 — instructors get their own category; since #7443 it is the «Ведучі» list with «+ Додати інструктора» at the
     // bottom (the board has no «Керувати» row — edit and removal move into the leader's sheet).
     [Fact]
-    public void DeepLink_ActiveInstructors_RendersTheAddInstructorLink()
+    public void DeepLink_ActiveInstructors_RendersTheAddInstructorButton()
     {
         var cut = RenderPage(activeQuery: "facilitators");
         cut.WaitForAssertion(
             () =>
             {
-                var hrefs = cut.FindAll("a").Select(a => a.GetAttribute("href")).ToList();
-                Assert.Contains("/practitioner/instructors/new", hrefs);
+                Assert.NotEmpty(cut.FindAll("button[name=leader-add]"));
             },
             Liveness);
     }

@@ -1230,6 +1230,9 @@ public abstract class FlowOSTestContext : BunitContext
             => throw new NotSupportedException();
 
         public Task<IReadOnlyList<FlowOS.Modules.Scheduling.Application.Queries.StudioLeaderDto>> GetLeadersAsync(TenantId tenantId, CancellationToken ct) => Task.FromResult<IReadOnlyList<FlowOS.Modules.Scheduling.Application.Queries.StudioLeaderDto>>([]);
+        public Task<StudioInstructorDto> CreateWithPhoneAsync(TenantId tenantId, string displayName, string? phone, CancellationToken ct) => throw new NotSupportedException();
+        public Task UpdateAsync(TenantId tenantId, Guid instructorId, string displayName, string? phone, CancellationToken ct) => throw new NotSupportedException();
+        public Task SetShowOnPublicPageAsync(TenantId tenantId, Guid instructorId, bool show, CancellationToken ct) => throw new NotSupportedException();
         public Task<IReadOnlyList<StudioInstructorDto>> GetInstructorsAsync(TenantId tenantId, CancellationToken cancellationToken)
             => Task.FromResult<IReadOnlyList<StudioInstructorDto>>([]);
 

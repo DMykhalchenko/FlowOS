@@ -1660,6 +1660,66 @@
   <data name="Settings.Leaders.AddInstructor" xml:space="preserve">
     <value>+ Add an instructor</value>
   </data>
+  <data name="Settings.Leaders.Name" xml:space="preserve">
+    <value>Name</value>
+  </data>
+  <data name="Settings.Leaders.Phone" xml:space="preserve">
+    <value>Phone</value>
+  </data>
+  <data name="Settings.Leaders.Leads" xml:space="preserve">
+    <value>Leads</value>
+  </data>
+  <data name="Settings.Leaders.ShowOnPage" xml:space="preserve">
+    <value>Show on the page</value>
+  </data>
+  <data name="Settings.Leaders.InviteToFlowOS" xml:space="preserve">
+    <value>Invite to FlowOS</value>
+  </data>
+  <data name="Settings.Leaders.Invite" xml:space="preserve">
+    <value>Invite</value>
+  </data>
+  <data name="Settings.Leaders.InviteNeedsPhone" xml:space="preserve">
+    <value>Add a phone to send an invitation.</value>
+  </data>
+  <data name="Settings.Leaders.InviteSent" xml:space="preserve">
+    <value>The invitation was sent by SMS. The link is below if you want to send it yourself.</value>
+  </data>
+  <data name="Settings.Leaders.InviteNoSms" xml:space="preserve">
+    <value>SMS is not set up on this stand — the invitation was not sent. Copy the link and send it yourself.</value>
+  </data>
+  <data name="Settings.Leaders.Copy" xml:space="preserve">
+    <value>Copy</value>
+  </data>
+  <data name="Settings.Leaders.Copied" xml:space="preserve">
+    <value>Copied</value>
+  </data>
+  <data name="Settings.Leaders.Add" xml:space="preserve">
+    <value>Add</value>
+  </data>
+  <data name="Settings.Leaders.Save" xml:space="preserve">
+    <value>Save</value>
+  </data>
+  <data name="Settings.Leaders.AddTitle" xml:space="preserve">
+    <value>New instructor</value>
+  </data>
+  <data name="Settings.Leaders.AddSub" xml:space="preserve">
+    <value>A leader without an account</value>
+  </data>
+  <data name="Settings.Leaders.TeacherSub" xml:space="preserve">
+    <value>Teacher · has an account</value>
+  </data>
+  <data name="Settings.Leaders.InstructorSub" xml:space="preserve">
+    <value>Instructor · no account</value>
+  </data>
+  <data name="Settings.Leaders.Classes.One" xml:space="preserve">
+    <value>{0} class</value>
+  </data>
+  <data name="Settings.Leaders.Classes.Few" xml:space="preserve">
+    <value>{0} classes</value>
+  </data>
+  <data name="Settings.Leaders.Classes.Many" xml:space="preserve">
+    <value>{0} classes</value>
+  </data>
   <data name="Settings.TelegramLabel" xml:space="preserve">
     <value>Telegram Bot</value>
   </data>

@@ -1660,6 +1660,66 @@
   <data name="Settings.Leaders.AddInstructor" xml:space="preserve">
     <value>+ Додати інструктора</value>
   </data>
+  <data name="Settings.Leaders.Name" xml:space="preserve">
+    <value>Імʼя</value>
+  </data>
+  <data name="Settings.Leaders.Phone" xml:space="preserve">
+    <value>Телефон</value>
+  </data>
+  <data name="Settings.Leaders.Leads" xml:space="preserve">
+    <value>Веде</value>
+  </data>
+  <data name="Settings.Leaders.ShowOnPage" xml:space="preserve">
+    <value>Показувати на сторінці</value>
+  </data>
+  <data name="Settings.Leaders.InviteToFlowOS" xml:space="preserve">
+    <value>Запросити до FlowOS</value>
+  </data>
+  <data name="Settings.Leaders.Invite" xml:space="preserve">
+    <value>Запросити</value>
+  </data>
+  <data name="Settings.Leaders.InviteNeedsPhone" xml:space="preserve">
+    <value>Додайте телефон, щоб надіслати запрошення.</value>
+  </data>
+  <data name="Settings.Leaders.InviteSent" xml:space="preserve">
+    <value>Запрошення надіслано SMS. Нижче посилання, якщо хочете надіслати його самі.</value>
+  </data>
+  <data name="Settings.Leaders.InviteNoSms" xml:space="preserve">
+    <value>SMS на цьому стенді не налаштовано — запрошення не надіслано. Скопіюйте посилання й надішліть самі.</value>
+  </data>
+  <data name="Settings.Leaders.Copy" xml:space="preserve">
+    <value>Скопіювати</value>
+  </data>
+  <data name="Settings.Leaders.Copied" xml:space="preserve">
+    <value>Скопійовано</value>
+  </data>
+  <data name="Settings.Leaders.Add" xml:space="preserve">
+    <value>Додати</value>
+  </data>
+  <data name="Settings.Leaders.Save" xml:space="preserve">
+    <value>Зберегти</value>
+  </data>
+  <data name="Settings.Leaders.AddTitle" xml:space="preserve">
+    <value>Новий інструктор</value>
+  </data>
+  <data name="Settings.Leaders.AddSub" xml:space="preserve">
+    <value>Ведучий без облікового запису</value>
+  </data>
+  <data name="Settings.Leaders.TeacherSub" xml:space="preserve">
+    <value>Викладач · має обліковий запис</value>
+  </data>
+  <data name="Settings.Leaders.InstructorSub" xml:space="preserve">
+    <value>Інструктор · без облікового запису</value>
+  </data>
+  <data name="Settings.Leaders.Classes.One" xml:space="preserve">
+    <value>{0} заняття</value>
+  </data>
+  <data name="Settings.Leaders.Classes.Few" xml:space="preserve">
+    <value>{0} заняття</value>
+  </data>
+  <data name="Settings.Leaders.Classes.Many" xml:space="preserve">
+    <value>{0} занять</value>
+  </data>
   <data name="Settings.TelegramLabel" xml:space="preserve">
     <value>Telegram-бот</value>
   </data>
