@@ -22,10 +22,10 @@ public sealed class TeacherStudentEdge : IPlatformOwned, IHasDomainEvents
     public bool IsTrusted { get; private set; }
     public bool IsChannelOpen { get; private set; }
 
-    // DEC-283 (D28-M2, K10) — a per-edge override on top of StudentProfile.DisclosedTeacherPhone / Email:
-    // null inherits the student's global value (every edge that existed before this column does), true / false
-    // is the student's choice for THIS teacher. An override can only narrow or restore what the global setting
-    // holds: with no global contact there is nothing to show, whatever the override says.
+    // DEC-283 (D28-M2, K10) — a per-edge override on top of StudentProfile.ShareContactPhone / ShareContactEmail (DEC-391):
+    // null inherits the student's global switch (every edge that existed before this column does), true / false
+    // is the student's choice for THIS teacher. An override can only narrow or restore what the global switch
+    // allows: with the channel not shared there is nothing to show, whatever the override says.
     public bool? PhoneDisclosureOverride { get; private set; }
     public bool? EmailDisclosureOverride { get; private set; }
     public DateTimeOffset EstablishedAt { get; private set; }
