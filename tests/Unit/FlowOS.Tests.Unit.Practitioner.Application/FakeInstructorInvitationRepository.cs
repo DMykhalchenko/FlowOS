@@ -22,6 +22,13 @@ internal sealed class FakeInstructorInvitationRepository : IInstructorInvitation
             && i.TargetStudioInstructorId == targetStudioInstructorId
             && i.Status != InstructorInvitationStatus.Accepted));
 
+    public Task<IReadOnlyList<Guid>> GetPendingTargetsAsync(TenantId tenantId, DateTimeOffset nowUtc, CancellationToken cancellationToken)
+        => Task.FromResult<IReadOnlyList<Guid>>(_store
+            .Where(i => i.TenantId == tenantId && i.Status == InstructorInvitationStatus.Pending && i.ExpiresAt > nowUtc)
+            .Select(i => i.TargetStudioInstructorId)
+            .Distinct()
+            .ToList());
+
     public Task AddAsync(InstructorInvitation invitation, CancellationToken cancellationToken)
     {
         _store.Add(invitation);

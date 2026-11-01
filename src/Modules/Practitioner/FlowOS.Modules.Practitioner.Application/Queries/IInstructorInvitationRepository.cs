@@ -16,6 +16,9 @@ public interface IInstructorInvitationRepository
     // rows, so "the invitation" of an instructor is always a single answer.
     Task<InstructorInvitation?> FindOpenByTargetAsync(TenantId tenantId, Guid targetStudioInstructorId, CancellationToken cancellationToken);
 
+    // #7443 — the placeholders with an invitation still waiting for an answer (pending and not expired): the «запрошення надіслано · чекає» line of the leaders list.
+    Task<IReadOnlyList<Guid>> GetPendingTargetsAsync(TenantId tenantId, DateTimeOffset nowUtc, CancellationToken cancellationToken);
+
     Task AddAsync(InstructorInvitation invitation, CancellationToken cancellationToken);
     Task SaveChangesAsync(CancellationToken cancellationToken);
 }

@@ -1633,6 +1633,33 @@
   <data name="Settings.Instructors.Manage" xml:space="preserve">
     <value>Керувати викладачами</value>
   </data>
+  <data name="Settings.Leaders.Teachers" xml:space="preserve">
+    <value>Викладачі</value>
+  </data>
+  <data name="Settings.Leaders.Instructors" xml:space="preserve">
+    <value>Інструктори</value>
+  </data>
+  <data name="Settings.Leaders.Led.One" xml:space="preserve">
+    <value>веде {0} заняття</value>
+  </data>
+  <data name="Settings.Leaders.Led.Few" xml:space="preserve">
+    <value>веде {0} заняття</value>
+  </data>
+  <data name="Settings.Leaders.Led.Many" xml:space="preserve">
+    <value>веде {0} занять</value>
+  </data>
+  <data name="Settings.Leaders.InvitationSent" xml:space="preserve">
+    <value>запрошення надіслано</value>
+  </data>
+  <data name="Settings.Leaders.InvitationPending" xml:space="preserve">
+    <value>чекає</value>
+  </data>
+  <data name="Settings.Leaders.OnPage" xml:space="preserve">
+    <value>на сторінці</value>
+  </data>
+  <data name="Settings.Leaders.AddInstructor" xml:space="preserve">
+    <value>+ Додати інструктора</value>
+  </data>
   <data name="Settings.TelegramLabel" xml:space="preserve">
     <value>Telegram-бот</value>
   </data>

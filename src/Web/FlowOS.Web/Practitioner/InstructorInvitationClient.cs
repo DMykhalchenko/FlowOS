@@ -17,6 +17,9 @@ public interface IInstructorInvitationClient
         TenantId tenantId, Guid targetStudioInstructorId, string inviteeName, string phone, string inviteLinkBase,
         CancellationToken cancellationToken);
 
+    // #7443 — the instructors (StudioInstructor ids) with an invitation still waiting for an answer.
+    Task<IReadOnlySet<Guid>> GetPendingTargetsAsync(TenantId tenantId, CancellationToken cancellationToken);
+
     Task RevokeAsync(TenantId tenantId, InstructorInvitationId invitationId, CancellationToken cancellationToken);
 
     Task<InstructorInvitationPreview> PreviewAsync(string token, CancellationToken cancellationToken);
@@ -40,6 +43,15 @@ internal sealed class InstructorInvitationClient : IInstructorInvitationClient
                 new InviteInstructorByPhoneCommand(tenantId, targetStudioInstructorId, inviteeName, phone, inviteLinkBase),
                 cancellationToken)
             .ConfigureAwait(false);
+    }
+
+    public async Task<IReadOnlySet<Guid>> GetPendingTargetsAsync(TenantId tenantId, CancellationToken cancellationToken)
+    {
+        await using var scope = _scopeFactory.CreateAsyncScope();
+        var targets = await scope.ServiceProvider.GetRequiredService<GetPendingInstructorInvitationsHandler>()
+            .HandleAsync(new GetPendingInstructorInvitationsQuery(tenantId), cancellationToken)
+            .ConfigureAwait(false);
+        return targets.ToHashSet();
     }
 
     public async Task RevokeAsync(TenantId tenantId, InstructorInvitationId invitationId, CancellationToken cancellationToken)

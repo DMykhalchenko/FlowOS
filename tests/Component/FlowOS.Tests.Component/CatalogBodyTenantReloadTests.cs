@@ -113,17 +113,18 @@ public sealed class CatalogBodyTenantReloadTests : FlowOSTestContext
     {
         var client = Substitute.For<IStudioInstructorClient>();
         Services.AddSingleton(client);
-        client.GetInstructorsAsync(_first, Arg.Any<CancellationToken>()).ThrowsAsync(new InvalidOperationException("boom"));
-        client.GetInstructorsAsync(_second, Arg.Any<CancellationToken>()).Returns(Array.Empty<StudioInstructorDto>());
+        Services.AddSingleton(Substitute.For<FlowOS.Web.Practitioner.IInstructorInvitationClient>());
+        client.GetLeadersAsync(_first, Arg.Any<CancellationToken>()).ThrowsAsync(new InvalidOperationException("boom"));
+        client.GetLeadersAsync(_second, Arg.Any<CancellationToken>()).Returns(Array.Empty<StudioLeaderDto>());
 
         var cut = Render<InstructorsSettingsBody>();
-        client.DidNotReceiveWithAnyArgs().GetInstructorsAsync(default, default);
+        client.DidNotReceiveWithAnyArgs().GetLeadersAsync(default, default);
 
         cut.Render(p => p.Add(c => c.Tenant, _first));
         cut.WaitForAssertion(() => Assert.Contains(_log.Exceptions, e => e.Message == "boom"));
 
         cut.Render(p => p.Add(c => c.Tenant, _second));
-        cut.WaitForAssertion(() => client.Received(1).GetInstructorsAsync(_second, Arg.Any<CancellationToken>()));
+        cut.WaitForAssertion(() => client.Received(1).GetLeadersAsync(_second, Arg.Any<CancellationToken>()));
     }
 
     private sealed class RecordingProvider : ILoggerProvider

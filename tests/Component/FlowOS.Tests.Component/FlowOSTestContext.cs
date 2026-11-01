@@ -446,6 +446,7 @@ public abstract class FlowOSTestContext : BunitContext
         // placeholders. Default: empty roster, matching the rest of this file's convention — a test
         // about the picker itself registers its own fake.
         Services.AddScoped<IStudioInstructorClient, NullStudioInstructorClient>();
+        Services.AddScoped(_ => NSubstitute.Substitute.For<FlowOS.Web.Practitioner.IInstructorInvitationClient>());
         // #3111 — EventDetail injects this, and EventDetail renders in many suites. A default that
         // REFUSES (null = no standing) is the safe one: a test that means to show the step registers its
         // own fake deliberately, rather than the step appearing everywhere by default.
@@ -1228,6 +1229,7 @@ public abstract class FlowOSTestContext : BunitContext
         public Task<StudioInstructorDto> CreateAsync(TenantId tenantId, string displayName, string? avatarUrl, CancellationToken cancellationToken)
             => throw new NotSupportedException();
 
+        public Task<IReadOnlyList<FlowOS.Modules.Scheduling.Application.Queries.StudioLeaderDto>> GetLeadersAsync(TenantId tenantId, CancellationToken ct) => Task.FromResult<IReadOnlyList<FlowOS.Modules.Scheduling.Application.Queries.StudioLeaderDto>>([]);
         public Task<IReadOnlyList<StudioInstructorDto>> GetInstructorsAsync(TenantId tenantId, CancellationToken cancellationToken)
             => Task.FromResult<IReadOnlyList<StudioInstructorDto>>([]);
 

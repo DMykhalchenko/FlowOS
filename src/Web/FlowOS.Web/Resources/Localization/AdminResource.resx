@@ -1633,6 +1633,33 @@
   <data name="Settings.Instructors.Manage" xml:space="preserve">
     <value>Manage instructors</value>
   </data>
+  <data name="Settings.Leaders.Teachers" xml:space="preserve">
+    <value>Teachers</value>
+  </data>
+  <data name="Settings.Leaders.Instructors" xml:space="preserve">
+    <value>Instructors</value>
+  </data>
+  <data name="Settings.Leaders.Led.One" xml:space="preserve">
+    <value>leads {0} class</value>
+  </data>
+  <data name="Settings.Leaders.Led.Few" xml:space="preserve">
+    <value>leads {0} classes</value>
+  </data>
+  <data name="Settings.Leaders.Led.Many" xml:space="preserve">
+    <value>leads {0} classes</value>
+  </data>
+  <data name="Settings.Leaders.InvitationSent" xml:space="preserve">
+    <value>invitation sent</value>
+  </data>
+  <data name="Settings.Leaders.InvitationPending" xml:space="preserve">
+    <value>waiting</value>
+  </data>
+  <data name="Settings.Leaders.OnPage" xml:space="preserve">
+    <value>on the page</value>
+  </data>
+  <data name="Settings.Leaders.AddInstructor" xml:space="preserve">
+    <value>+ Add an instructor</value>
+  </data>
   <data name="Settings.TelegramLabel" xml:space="preserve">
     <value>Telegram Bot</value>
   </data>
