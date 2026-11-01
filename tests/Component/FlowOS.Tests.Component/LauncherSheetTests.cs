@@ -595,7 +595,7 @@ public sealed class LauncherSheetTests : FlowOSTestContext
 
         cut.WaitForAssertion(() => Assert.NotEmpty(cut.FindAll("#dp-h-teaching")));
         var hrefs = cut.FindAll("section[aria-labelledby='dp-h-teaching'] .dp-key").Select(a => a.GetAttribute("href")!).ToArray();
-        Assert.Equal(["/practitioner/payments", "/settings?active=teacher-bookings", "/settings?active=teach-disciplines", "/settings?active=pages"], hrefs);
+        Assert.Equal(["/practitioner/students", "/practitioner/payments", "/settings?active=teacher-bookings", "/settings?active=teach-disciplines"], hrefs);
         Assert.Equal("/onboarding/host", cut.Find("section[aria-labelledby='dp-h-teaching'] a.dp-create").GetAttribute("href"));
         Assert.Empty(cut.FindAll("a.dp-start"));                              // «Почати» disappears when the person teaches
     }
@@ -693,7 +693,7 @@ public sealed class LauncherSheetTests : FlowOSTestContext
         cut.Find("section[aria-labelledby='dp-h-teaching'] .dp-more").Click();
 
         var hrefs = cut.FindAll("section[aria-labelledby='dp-h-teaching'] .dp-key").Select(a => a.GetAttribute("href")!).ToArray();
-        Assert.Equal(["/practitioner/payments", "/settings?active=teacher-bookings", "/settings?active=teach-disciplines", "/settings?active=pages",
+        Assert.Equal(["/practitioner/students", "/practitioner/payments", "/settings?active=teacher-bookings", "/settings?active=teach-disciplines", "/settings?active=pages",
             "/settings?active=learning-paths", "/settings?active=google-calendar", "/settings?active=public-feed", "/settings?active=teacher-notifications", "/settings?active=teacher-subscription"], hrefs);
     }
 
