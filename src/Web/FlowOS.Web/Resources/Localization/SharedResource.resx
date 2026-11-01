@@ -3714,6 +3714,21 @@ Submitted: {SubmittedAt}</value>
   <data name="MyStudents.ColVisits" xml:space="preserve">
     <value>Visits</value>
   </data>
+  <data name="MyStudents.ColContact" xml:space="preserve">
+    <value>Contact</value>
+  </data>
+  <data name="MyStudents.FlagContact" xml:space="preserve">
+    <value>Contact shared</value>
+  </data>
+  <data name="MyStudents.FlagAwaiting" xml:space="preserve">
+    <value>Awaiting payment</value>
+  </data>
+  <data name="MyStudents.ContactShared" xml:space="preserve">
+    <value>shared</value>
+  </data>
+  <data name="MyStudents.ContactNotShared" xml:space="preserve">
+    <value>not shared</value>
+  </data>
   <data name="MyStudents.Title" xml:space="preserve">
     <value>My students</value>
   </data>

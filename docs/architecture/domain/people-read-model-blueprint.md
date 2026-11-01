@@ -96,6 +96,8 @@ Row sources:
   reverse.
 - **PEOPLE-002 no contact data in rows.** Contact appears only through the gated
   `StudentDetail` read (DEC-153: channel open, student consent, audited).
+- **PEOPLE-005 «Контакт розкрито» (#7489, owner 2026-11-01).** A row of the teacher lens says the contact is shared when the student shared it with THIS teacher under DEC-153 / DEC-283 (the edge override) and the channel is open — `GetStudentContactForTeacherQuery` answers a non-empty permission. An open channel with nothing shared is «не розкрито». The row carries the fact, never the value (PEOPLE-002).
+- **PEOPLE-006 «Чекає оплату» (#7489, owner 2026-11-01).** The teacher holds an unpaid order of this person for a class the teacher OWNS (DEC-276 G2: personally, online, or in a rented hall). It is read from the orders whose payee is the practitioner; a studio's class is the studio's payee and its debt is studio data (G1), so it is never in this list.
 - **PEOPLE-003 names per source.** DEC-097 ruling 1: do not share `StudentProfile` with the
   chain label. The row takes the name from its own source.
 - **PEOPLE-004 every action delegates to the owning handler.** The list never mutates acts,

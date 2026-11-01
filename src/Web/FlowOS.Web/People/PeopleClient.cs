@@ -13,6 +13,8 @@ using FlowOS.Modules.Memberships.Domain.ValueObjects;
 using FlowOS.Modules.LearningPaths.Application.Queries;
 using FlowOS.Modules.LearningPaths.Domain.Aggregates;
 using FlowOS.Modules.LearningPaths.Domain.ValueObjects;
+using FlowOS.Modules.Payments.Application.Queries;
+using FlowOS.Modules.Payments.Domain.ValueObjects;
 using FlowOS.Modules.Relationships.Application.Commands;
 using FlowOS.Modules.Platform.Application.Tenants;
 using FlowOS.Modules.Relationships.Application.Queries;
@@ -268,7 +270,9 @@ public sealed class PeopleClient : IPeopleClient
 
         var rows = Compose(clients, students, followers, blocked);
         rows = await WithSourcesAsync(sp, rows, clients, cancellationToken).ConfigureAwait(false);
-        return await WithPlansAsync(sp, teacherId, rows, cancellationToken).ConfigureAwait(false);
+        rows = await WithPlansAsync(sp, teacherId, rows, cancellationToken).ConfigureAwait(false);
+        rows = await WithContactSharedAsync(sp, teacherId, rows, cancellationToken).ConfigureAwait(false);
+        return await WithAwaitingPaymentAsync(sp, teacherId, rows, cancellationToken).ConfigureAwait(false);
     }
 
     // D27-T2/T3, DEC-278: where a person comes to the teacher is not on the chain row. The occurrence of the latest act says which class it was, the class says whose it is and
@@ -317,6 +321,34 @@ public sealed class PeopleClient : IPeopleClient
             .ToDictionary(g => g.Key, g => g.OrderByDescending(e => e.EnrolledAt).First());
 
         return [.. rows.Select(r => latest.TryGetValue(r.ActorId.Value, out var e) ? r with { Plan = new PlanProgress(e.RequiredComplete, e.RequiredTotal) } : r)];
+    }
+
+    // PEOPLE-005. Only a person whose channel is open can have shared anything, so the permission read runs for those rows alone.
+    private static async Task<IReadOnlyList<PersonRowDto>> WithContactSharedAsync(
+        IServiceProvider sp, PlatformActorId teacherId, IReadOnlyList<PersonRowDto> rows, CancellationToken cancellationToken)
+    {
+        var handler = sp.GetRequiredService<GetStudentContactForTeacherHandler>();
+        var result = new List<PersonRowDto>(rows.Count);
+        foreach (var row in rows)
+        {
+            var shared = row.ChannelOpen && row.ActorId != default
+                && !(await handler.HandleAsync(new GetStudentContactForTeacherQuery(teacherId, row.ActorId), cancellationToken).ConfigureAwait(false)).IsEmpty;
+            result.Add(shared ? row with { ContactShared = true } : row);
+        }
+
+        return result;
+    }
+
+    // PEOPLE-006. The payee-scoped read holds exactly the orders owed to this practitioner — the classes they own, in a hall of their own, a rented one or online; a studio's class is the studio's payee
+    // and is not in it. An order whose payer is a person with an account names them as a platform actor.
+    private static async Task<IReadOnlyList<PersonRowDto>> WithAwaitingPaymentAsync(
+        IServiceProvider sp, PlatformActorId teacherId, IReadOnlyList<PersonRowDto> rows, CancellationToken cancellationToken)
+    {
+        var debts = await sp.GetRequiredService<GetOutstandingOrdersByPayeeInWindowQueryHandler>()
+            .HandleAsync(new GetOutstandingOrdersByPayeeInWindowQuery(ConnectionOwner.Practitioner(teacherId), new DateTimeOffset(2000, 1, 1, 0, 0, 0, TimeSpan.Zero), new DateTimeOffset(2100, 1, 1, 0, 0, 0, TimeSpan.Zero)), cancellationToken).ConfigureAwait(false);
+        var owing = debts.Where(d => d.ClientKind == PaymentClientKind.PlatformActor).Select(d => d.ClientId).ToHashSet();
+
+        return owing.Count == 0 ? rows : [.. rows.Select(r => owing.Contains(r.ActorId.Value) ? r with { AwaitingPayment = true } : r)];
     }
 
     internal static PersonSource SourceOf(SlotOrigin origin) => origin switch

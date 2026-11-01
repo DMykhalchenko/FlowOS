@@ -95,7 +95,11 @@ public sealed record PersonRowDto(
     PersonSource? Source = null,
     string? PlaceName = null,
     // Teacher lens only (#7489, D27-T6): the progress of the person in the teacher's OWN active learning plan — required steps done of all. Null when they are in none.
-    PlanProgress? Plan = null)
+    PlanProgress? Plan = null,
+    // Teacher lens only (#7489, PEOPLE-005): the person shared a contact with THIS teacher under DEC-153/DEC-283 and the channel is open. An open channel without a shared contact is not it. The value never rides on the row (PEOPLE-002).
+    bool ContactShared = false,
+    // Teacher lens only (#7489, PEOPLE-006): the teacher holds an unpaid order of this person for a class the teacher owns (DEC-276 G2) — never a studio's class (G1).
+    bool AwaitingPayment = false)
 {
     // What the list and its busy-set identify a row by.
     public Guid Key => ClientId ?? ActorId.Value;
