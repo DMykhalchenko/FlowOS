@@ -1032,6 +1032,9 @@
   <data name="Booking.Error.Generic" xml:space="preserve">
     <value>Щось пішло не так. Спробуйте ще раз.</value>
   </data>
+  <data name="Booking.Error.TrialOfferChanged" xml:space="preserve">
+    <value>Поки сторінка була відкрита, пропозиція на перше заняття змінилася. Перевірте спосіб оплати й підтвердьте ще раз.</value>
+  </data>
   <data name="Booking.Error.PaymentTermsChanged" xml:space="preserve">
     <value>Поки сторінка була відкрита, умови оплати змінилися. Оберіть спосіб оплати й підтвердьте ще раз.</value>
   </data>

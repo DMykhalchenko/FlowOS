@@ -1121,7 +1121,7 @@ public sealed class BookingPageTests : FlowOSTestContext
         bool providerConnected = true, Exception? tenantStatusThrows = null,
         IPaymentProviderConnectionsClient? paymentsClient = null,
         bool individualSession = false, bool membershipCoversIndividual = false,
-        bool bookingOpen = true, string? returnHref = null)
+        bool bookingOpen = true, string? returnHref = null, bool changesAtConfirm = false, TenantTrialPolicy? trialPolicyAtConfirm = null)
     {
         AddSpacePageServices();
         Services.AddSingleton<IPublicScheduleClient>(new FakePublicScheduleClient());
@@ -1155,6 +1155,8 @@ public sealed class BookingPageTests : FlowOSTestContext
 
         var policies = Substitute.For<ITenantTrialPolicyRepository>();
         policies.FindByTenantAsync(Arg.Any<TenantId>(), Arg.Any<CancellationToken>()).Returns(trialPolicy);
+        if (changesAtConfirm)
+            policies.FindByTenantAsync(Arg.Any<TenantId>(), Arg.Any<CancellationToken>()).Returns(trialPolicy, trialPolicyAtConfirm);
         var bookings = Substitute.For<IBookingRepository>();
         bookings.GetConfirmedSlotIdsByClientAsync(
                 Arg.Any<TenantId>(), Arg.Any<FlowOS.Modules.Booking.Domain.ValueObjects.ClientId>(), Arg.Any<CancellationToken>())
@@ -1444,7 +1446,7 @@ public sealed class BookingPageTests : FlowOSTestContext
     }
 
     [Fact]
-    public void SignedInSheet_FreeFirstClass_IsTheOnlyWayShownChosen_AndTheButtonSaysFree()
+    public void SignedInSheet_FreeFirstClass_IsChosenByDefault_BesideTheWaysToPay_AndTheButtonSaysFree()
     {
         var policy = TenantTrialPolicy.Create(Tenant, enabled: true, TrialPricingMode.Free, null, DateTimeOffset.UtcNow);
 
@@ -1453,9 +1455,55 @@ public sealed class BookingPageTests : FlowOSTestContext
         var chosen = Assert.Single(cut.FindAll(".bk-pay-way.is-selected"));
         Assert.Contains("First class", chosen.TextContent, StringComparison.Ordinal);
         Assert.Contains("free", chosen.TextContent, StringComparison.Ordinal);
-        Assert.Equal(2, cut.FindAll(".bk-pay-way").Count);   // the first class, and the membership row, muted
+        Assert.Equal(4, cut.FindAll(".bk-pay-way").Count);   // the first class, card, on site, and the membership row, muted
         Assert.False(cut.Find(".bk-confirm-btn").HasAttribute("disabled"));
         Assert.Contains("Book for free", cut.Find(".bk-confirm-btn").TextContent, StringComparison.Ordinal);
+    }
+
+    // #9277 (SpaceBookSignedIn, D52-S11) — the first class is a way, not a verdict: choosing to pay books an ordinary class at the full price.
+    [Fact]
+    public async Task SignedInSheet_ChoosingToPay_InsteadOfTheFirstClass_ChoosesThatWayAtTheFullPrice()
+    {
+        var policy = TenantTrialPolicy.Create(Tenant, enabled: true, TrialPricingMode.Free, null, DateTimeOffset.UtcNow);
+        var cut = RenderReady(policy);
+
+        await cut.FindAll(".bk-pay-way").Single(w => w.TextContent.Contains("By card", StringComparison.Ordinal)).ClickAsync(new());
+
+        var chosen = Assert.Single(cut.FindAll(".bk-pay-way.is-selected"));
+        Assert.Contains("By card", chosen.TextContent, StringComparison.Ordinal);
+        Assert.DoesNotContain("Book for free", cut.Find(".bk-confirm-btn").TextContent, StringComparison.Ordinal);
+        Assert.Contains("350\u00A0₴", cut.Find(".bk-confirm-btn").TextContent + chosen.TextContent, StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public async Task SignedInSheet_ChoosingTheFirstClassAgain_TakesTheChoiceBack()
+    {
+        var policy = TenantTrialPolicy.Create(Tenant, enabled: true, TrialPricingMode.Free, null, DateTimeOffset.UtcNow);
+        var cut = RenderReady(policy);
+        await cut.FindAll(".bk-pay-way").Single(w => w.TextContent.Contains("In person", StringComparison.Ordinal)).ClickAsync(new());
+
+        await cut.FindAll(".bk-pay-way").First().ClickAsync(new());
+
+        var chosen = Assert.Single(cut.FindAll(".bk-pay-way.is-selected"));
+        Assert.Contains("First class", chosen.TextContent, StringComparison.Ordinal);
+        Assert.Contains("Book for free", cut.Find(".bk-confirm-btn").TextContent, StringComparison.Ordinal);
+    }
+
+    // #9277 — the offer the student ticked is gone by the time they confirm (they were a returning student after all, or the studio switched the
+    // policy off): nothing is booked on the old reading, the sheet says so and shows what holds now.
+    [Fact]
+    public async Task SignedInSheet_WhenTheFirstClassOfferChangedBeforeConfirm_BooksNothing_AndWarns()
+    {
+        var policy = TenantTrialPolicy.Create(Tenant, enabled: true, TrialPricingMode.Free, null, DateTimeOffset.UtcNow);
+        JSInterop.Mode = Bunit.JSRuntimeMode.Loose;
+        var cut = RenderReady(policy, changesAtConfirm: true, trialPolicyAtConfirm: null);
+
+        await cut.Find(".bk-confirm-btn").ClickAsync(new());
+
+        cut.WaitForAssertion(() => Assert.NotEmpty(cut.FindAll(".bk-error-box")));
+        var box = cut.Find(".bk-error-box");
+        Assert.Contains("first-class offer changed", box.TextContent, StringComparison.Ordinal);
+        Assert.Empty(cut.FindAll(".bk-pay-way").Where(w => w.TextContent.Contains("First class", StringComparison.Ordinal)));
     }
 
     // Control: no trial policy at all — the page must still show the class's own full price, unchanged

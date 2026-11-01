@@ -544,22 +544,24 @@ else
                                 <span class="bk-pay-way-amount bk-pay-way-amount--free">@Localizer["Booking.Way.MembershipCovers"]</span>
                             </button>
                         }
-                        else if (FreeTrialApplies)
-                        {
-                            <button type="button" role="radio" aria-checked="true" class="bk-pay-way is-selected">
-                                <span class="bk-pay-way-dot" aria-hidden="true"></span>
-                                <span class="bk-pay-way-name">@Localizer["Booking.Way.FirstFree"]</span>
-                                <span class="bk-pay-way-amount bk-pay-way-amount--free">@Localizer["Booking.Way.FirstFreeAmount"]</span>
-                            </button>
-                        }
                         else
                         {
+                            @if (TrialOffered)
+                            {
+                                <button type="button" role="radio" aria-checked="@(FreeTrialApplies ? "true" : "false")"
+                                        class="bk-pay-way @(FreeTrialApplies ? "is-selected" : "")"
+                                        @onclick="@(() => _declineTrial = false)">
+                                    <span class="bk-pay-way-dot" aria-hidden="true"></span>
+                                    <span class="bk-pay-way-name">@Localizer["Booking.Way.FirstFree"]</span>
+                                    <span class="bk-pay-way-amount bk-pay-way-amount--free">@Localizer["Booking.Way.FirstFreeAmount"]</span>
+                                </button>
+                            }
                             @if (PayFlow is BookingPayFlow.Choice or BookingPayFlow.OnlineRequired)
                             {
-                                var cardOn = PayFlow == BookingPayFlow.OnlineRequired || _payChoice == PayChoice.Online;
+                                var cardOn = !FreeTrialApplies && (PayFlow == BookingPayFlow.OnlineRequired || _payChoice == PayChoice.Online);
                                 <button type="button" role="radio" aria-checked="@(cardOn ? "true" : "false")"
                                         class="bk-pay-way @(cardOn ? "is-selected" : "")"
-                                        @onclick="@(() => _payChoice = PayChoice.Online)">
+                                        @onclick="@(() => { _declineTrial = true; _payChoice = PayChoice.Online; })">
                                     <span class="bk-pay-way-dot" aria-hidden="true"></span>
                                     <span class="bk-pay-way-text">
                                         <span class="bk-pay-way-name">@Localizer["Booking.Way.Card"]</span>
@@ -573,10 +575,10 @@ else
                             }
                             @if (PayFlow is BookingPayFlow.Choice or BookingPayFlow.StudioOnly)
                             {
-                                var onSiteOn = PayFlow == BookingPayFlow.StudioOnly || _payChoice == PayChoice.Studio;
+                                var onSiteOn = !FreeTrialApplies && (PayFlow == BookingPayFlow.StudioOnly || _payChoice == PayChoice.Studio);
                                 <button type="button" role="radio" aria-checked="@(onSiteOn ? "true" : "false")"
                                         class="bk-pay-way @(onSiteOn ? "is-selected" : "")"
-                                        @onclick="@(() => _payChoice = PayChoice.Studio)">
+                                        @onclick="@(() => { _declineTrial = true; _payChoice = PayChoice.Studio; })">
                                     <span class="bk-pay-way-dot" aria-hidden="true"></span>
                                     <span class="bk-pay-way-text">
                                         <span class="bk-pay-way-name">@Localizer["Booking.Way.OnSite"]</span>
@@ -1038,7 +1040,14 @@ else
     private bool ShowWays => IsPriced || _hasMembership;
 
     // #3643 — a Free-mode trial is never charged; it is the one way, and it is shown chosen.
-    private bool FreeTrialApplies => IsPriced && _trial.TrialApplies && !_trial.IsDiscounted;
+    private bool FreeTrialApplies => IsPriced && TrialChosen && !_trial.IsDiscounted;
+
+    // #9277 (D52-S11, board SpaceBookSignedIn) — the first class is one way among the others, chosen by default and
+    // declinable: a student who wants to pay for this class ticks «Карткою» / «На місці» instead, and then books it as
+    // an ordinary class, not as a trial. Only a Free-mode offer is declinable here; a Discounted one stays a price.
+    private bool _declineTrial;
+    private bool TrialOffered => IsPriced && _trial.TrialApplies && !_trial.IsDiscounted && !_hasMembership;
+    private bool TrialChosen => _trial.TrialApplies && !(_declineTrial && TrialOffered);
 
     private int Booked => Slot is null ? 0 : Math.Max(0, Slot.Capacity - Slot.Available);
     private bool IsFull => Slot is { Capacity: > 0 } && Slot.Available <= 0;
@@ -1048,7 +1057,7 @@ else
     // #3767 — a Discounted-mode trial claim is priced off the SAME TrialEligibility read used to charge it
     // (ConfirmAsync), never off Slot.PriceKopecks: showing the slot's full price here while the order is
     // billed at the discounted one is exactly the defect this fixes.
-    private long? EffectivePriceKopecks => _trial.IsDiscounted ? _trial.DiscountedPriceKopecks : Slot?.PriceKopecks;
+    private long? EffectivePriceKopecks => TrialChosen && _trial.IsDiscounted ? _trial.DiscountedPriceKopecks : Slot?.PriceKopecks;
     private string PriceDisplay => EffectivePriceKopecks is { } k
         ? PublicPriceDisplay.Format(k)
         : string.Empty;
@@ -1151,6 +1160,8 @@ else
         // (not the page-load snapshot); when that now requires a choice this student was never shown,
         // this says so instead of guessing one for them.
         "booking.payment_terms_changed" => Localizer["Booking.Error.PaymentTermsChanged"],
+        // #9277 — the first-class offer (or its discount) is not what the sheet showed when the student chose.
+        "booking.trial_offer_changed" => Localizer["Booking.Error.TrialOfferChanged"],
         // #6987 — thrown directly on the visitor create/submit path (Booking.cs): a slot that closed or a
         // class that started between page-load and submit, or an unconfirmed email/phone. These were
         // unmapped, so the visitor got the generic system-fault copy and RefusalIsUnexplained tripped the
@@ -1267,6 +1278,7 @@ else
         _leftForOwnPage = false;
         _errorKey = null;
         _payChoice = PayChoice.None;
+        _declineTrial = false;
         _checkout = null;
 
         var lookup = await Schedule.GetSlotDetailAsync(Slug, SlotId, CancellationToken.None);
@@ -1699,6 +1711,22 @@ else
             // booking and the charge is skipped in the same breath.
             var trial = await TrialEligibility.ResolveAsync(
                 Slot.TenantId, crmClientId.Value, Slot.Discipline, Slot.PriceKopecks, CancellationToken.None);
+
+            // #9277 — the way the student ticked is the way that is booked. If the right to the first class (or the
+            // discount) is not what the sheet showed when it was ticked, nothing is booked on the old reading: the sheet
+            // is redrawn with the answer that holds now and says so, and the student confirms again.
+            if (trial.TrialApplies != _trial.TrialApplies || trial.IsDiscounted != _trial.IsDiscounted)
+            {
+                _trial = trial;
+                _declineTrial = false;
+                _isSubmitting = false;
+                _errorKey = "booking.trial_offer_changed";
+                return;
+            }
+
+            // A declined offer is an ordinary class: the trial facts do not ride the booking and the full price is due.
+            if (_declineTrial && TrialOffered)
+                trial = FlowOS.Web.Booking.TrialEligibility.None with { HasPriorInDiscipline = trial.HasPriorInDiscipline };
 
             var booking = await BookingHandler.HandleAsync(new CreateBookingCommand(
                 Slot.TenantId, new ClientId(crmClientId.Value), new SlotId(SlotId),

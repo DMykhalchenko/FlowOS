@@ -1032,6 +1032,9 @@ If you didn't create this account, you can ignore this message.</value>
   <data name="Booking.Error.Generic" xml:space="preserve">
     <value>Something went wrong. Please try again.</value>
   </data>
+  <data name="Booking.Error.TrialOfferChanged" xml:space="preserve">
+    <value>The first-class offer changed while this page was open. Check the way to pay and confirm again.</value>
+  </data>
   <data name="Booking.Error.PaymentTermsChanged" xml:space="preserve">
     <value>Payment options changed while this page was open. Choose how to pay, then confirm again.</value>
   </data>
