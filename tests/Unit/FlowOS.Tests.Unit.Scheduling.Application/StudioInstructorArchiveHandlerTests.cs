@@ -14,7 +14,7 @@ public sealed class StudioInstructorArchiveHandlerTests
 
     private readonly FakeStudioInstructorRepository _instructors = new();
     private readonly FakeScheduleSlotRepository _slots = new();
-    private readonly MutableClock _clock = new(new DateTimeOffset(2026, 11, 1, 12, 0, 0, TimeSpan.Zero));
+    private readonly MutableClock _clock = new(new DateTimeOffset(2099, 5, 1, 12, 0, 0, TimeSpan.Zero));
     private readonly TenantId _tenant = TenantId.New();
 
     private ArchiveStudioInstructorHandler Archive => new(_instructors, _slots, _clock);
@@ -27,9 +27,16 @@ public sealed class StudioInstructorArchiveHandlerTests
     }
 
     private Task AddSlotAsync(StudioInstructor instructor, DateTimeOffset start)
-        => _slots.AddAsync(
-            ScheduleSlot.CreateHistoricalFixture(_tenant, "Morning Flow", new(start, start.AddHours(1)), 10, "Hatha", Space, instructor.Id),
-            CancellationToken.None);
+    {
+        var range = new TimeRange(start, start.AddHours(1));
+        var future = start > _clock.GetUtcNow();
+        var slot = future
+            ? ScheduleSlot.Create(_tenant, "Morning Flow", range, 10, "Hatha", Space, instructor.Id)
+            : ScheduleSlot.CreateHistoricalFixture(_tenant, "Morning Flow", range, 10, "Hatha", Space, instructor.Id);
+        if (future)
+            slot.OpenBooking();
+        return _slots.AddAsync(slot, CancellationToken.None);
+    }
 
     [Fact]
     public async Task HandleAsync_WithFutureClasses_ThrowsNamingTheCount()

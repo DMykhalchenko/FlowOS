@@ -77,7 +77,11 @@ public interface IScheduleSlotRepository
     // #4750 — the scoped-delete guard: refuse removing a StudioInstructor still referenced by a slot,
     // so InstructorId never orphans. Any status counts (a Cancelled slot still names its instructor).
     Task<bool> ExistsForInstructorAsync(TenantId tenantId, StudioInstructorId instructorId, CancellationToken cancellationToken);
-    // #7436 / DEC-258 D23-L4 — the classes an archive would orphan: not cancelled, not yet ended at fromUtc (a running class and an undated draft count), led by this instructor. The archive is refused while there are any.
+    // #7436 / DEC-258 D23-L4 — the classes an archive would orphan: open for booking, paused or on alarm, and starting after fromUtc — exactly the classes ScheduleSlot.ReplaceLeader can hand over (a draft is nobody's class; a class that has begun is Attendance's) — led by this instructor. The archive is refused while there are any.
+    // #7443 — the classes themselves (tracked), for handing them to another leader in one unit of work.
+    Task<IReadOnlyList<ScheduleSlot>> GetFutureForInstructorAsync(TenantId tenantId, StudioInstructorId instructorId, DateTimeOffset fromUtc, CancellationToken cancellationToken);
+    // #7443 — what each leader of the tenant still leads (the «веде N занять» line of the leaders list): one entry per instructor with at least one class.
+    Task<IReadOnlyList<InstructorLedSummary>> GetFutureLedSummaryAsync(TenantId tenantId, DateTimeOffset fromUtc, CancellationToken cancellationToken);
     Task<int> CountFutureForInstructorAsync(TenantId tenantId, StudioInstructorId instructorId, DateTimeOffset fromUtc, CancellationToken cancellationToken);
     // #7341 / DEC-222 — the owner's non-cancelled ONLINE classes whose start falls in [fromUtc, toUtc): what the weekly online quota counts.
     // Any status but Cancelled counts, a Draft too: a draft is a class its owner has already decided to hold.

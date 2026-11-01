@@ -19,9 +19,20 @@ internal sealed class FakeScheduleSlotRepository : IScheduleSlotRepository
     public Task<bool> ExistsForInstructorAsync(TenantId tenantId, StudioInstructorId instructorId, CancellationToken cancellationToken)
         => Task.FromResult(_store.Any(s => s.TenantId == tenantId && s.InstructorId == instructorId));
 
+    public Task<IReadOnlyList<ScheduleSlot>> GetFutureForInstructorAsync(TenantId tenantId, StudioInstructorId instructorId, DateTimeOffset fromUtc, CancellationToken cancellationToken)
+        => Task.FromResult<IReadOnlyList<ScheduleSlot>>(_store.Where(s => s.TenantId == tenantId && s.InstructorId == instructorId
+            && s.Status is ScheduleSlotStatus.BookingOpen or ScheduleSlotStatus.Paused or ScheduleSlotStatus.Alarm && s.TimeRange is { } r && r.StartUtc > fromUtc).ToList());
+
+    public Task<IReadOnlyList<InstructorLedSummary>> GetFutureLedSummaryAsync(TenantId tenantId, DateTimeOffset fromUtc, CancellationToken cancellationToken)
+        => Task.FromResult<IReadOnlyList<InstructorLedSummary>>(_store
+            .Where(s => s.TenantId == tenantId && s.InstructorId is not null && s.Status is ScheduleSlotStatus.BookingOpen or ScheduleSlotStatus.Paused or ScheduleSlotStatus.Alarm && s.TimeRange is { } r && r.StartUtc > fromUtc)
+            .GroupBy(s => s.InstructorId!.Value)
+            .Select(g => new InstructorLedSummary(g.Key, g.Count(), g.Select(s => s.Discipline).Where(d => !string.IsNullOrWhiteSpace(d)).Select(d => d!).Distinct().ToList()))
+            .ToList());
+
     public Task<int> CountFutureForInstructorAsync(TenantId tenantId, StudioInstructorId instructorId, DateTimeOffset fromUtc, CancellationToken cancellationToken)
         => Task.FromResult(_store.Count(s => s.TenantId == tenantId && s.InstructorId == instructorId
-            && s.Status != ScheduleSlotStatus.Cancelled && (s.TimeRange is not { } r || r.EndUtc > fromUtc)));
+            && s.Status is ScheduleSlotStatus.BookingOpen or ScheduleSlotStatus.Paused or ScheduleSlotStatus.Alarm && s.TimeRange is { } r && r.StartUtc > fromUtc));
 
     // Status-agnostic window, matching the real repository (any status — the caller filters). Used by
     // the public class-calendar read (#2846), which returns BookingOpen + Cancelled and drops Draft.
