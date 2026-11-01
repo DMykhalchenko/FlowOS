@@ -14,9 +14,9 @@ public enum InstructorInvitationPreviewState
 }
 
 public sealed record InstructorInvitationPreview(
-    InstructorInvitationPreviewState State, string InviteeName, TenantId? TenantId)
+    InstructorInvitationPreviewState State, string InviteeName, TenantId? TenantId, DateTimeOffset? ExpiresAt)
 {
-    public static readonly InstructorInvitationPreview NotFound = new(InstructorInvitationPreviewState.NotFound, string.Empty, null);
+    public static readonly InstructorInvitationPreview NotFound = new(InstructorInvitationPreviewState.NotFound, string.Empty, null, null);
 }
 
 // What the landing needs before anybody is signed in: whether the token is real, and in which state. The
@@ -49,6 +49,6 @@ public sealed class GetInstructorInvitationPreviewHandler
             _ => InstructorInvitationPreviewState.Pending,
         };
 
-        return new InstructorInvitationPreview(state, invitation.InviteeName, invitation.TenantId);
+        return new InstructorInvitationPreview(state, invitation.InviteeName, invitation.TenantId, invitation.ExpiresAt);
     }
 }
