@@ -202,3 +202,7 @@ and useful thing to create (assignable to a slot today) even before anyone is li
   a row: `StudioInstructor.LinkedActorId` is what a live collaboration put there (DEC-031/DEC-032), and
   ending is what takes it away (#4390). Ruling: DEC-128.
 - Closes the visibility gap in #3335. Entry points: create-success landing + the Venues «Інструктори» link.
+
+## Update #7443 (DEC-258)
+
+Edit, archive and the invitation of a leader live in the settings category «Ведучі» (`InstructorsSettingsBody`, see its spec — *Redesign #7443*). This route keeps the pending collaboration requests; the per-row hard delete (#4750) is superseded there by the archive (hard delete stays only for a row no class references).
