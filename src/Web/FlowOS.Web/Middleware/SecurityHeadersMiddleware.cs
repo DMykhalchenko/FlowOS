@@ -32,7 +32,10 @@ internal sealed class SecurityHeadersMiddleware
     // the legacy image pixel, so analytics needs the script directive (load gtm.js/gtag.js) + the
     // fetch/beacon directive (collect) only.
     private const string GtmScriptSrc = "https://www.googletagmanager.com";
-    private const string GtmConnectSrc = "https://*.google-analytics.com https://*.googletagmanager.com https://*.analytics.google.com";
+    // A `*.host` source does NOT match the bare host, and GA4 posts its hits to the bare ones
+    // (analytics.google.com/g/collect, and www.google.com/g/collect once ad_storage is granted) —
+    // without them the browser drops every collect request and the stream reads "no data received".
+    private const string GtmConnectSrc = "https://*.google-analytics.com https://*.googletagmanager.com https://*.analytics.google.com https://analytics.google.com https://www.google.com";
 
     // #3518 — the embedded studio-location map is a Maps Embed API IFRAME (google.com/maps/embed/...), not
     // a script; the CSP directive it needs is frame-src, not script-src. Added to the policy ONLY when a
