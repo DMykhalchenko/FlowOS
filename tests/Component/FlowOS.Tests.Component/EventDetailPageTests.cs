@@ -6342,7 +6342,7 @@ public sealed class EventDetailPageTests : FlowOSTestContext
         return cut;
     }
 
-    // #7479 / D26 — the facts of a booked class: «Де» with «Маршрут», «Що взяти», the window, «У календар · У Wallet».
+    // #7479 / D26 — the facts of a booked class: «Де» with «Маршрут», «Що взяти», the window.
     [Fact]
     public void BookedClass_ShowsWhereWhatToBringAndTheCancelWindow()
     {
@@ -6449,16 +6449,29 @@ public sealed class EventDetailPageTests : FlowOSTestContext
         Assert.Contains("free until", cut.Find("[data-testid='ev-booked-cancel']").TextContent);
     }
 
+    // #9239 (BookedSheetSaveAs) — «У календар» / «У Wallet» are no longer pills of the body: the dock carries ONE key «Зберегти як», before the destructive one, and it opens two options.
     [Fact]
-    public void BookedClass_CalendarOpensItsRows_AndWalletRefusesPlainly()
+    public async Task BookedClass_SaveAsKeyOpensTwoOptions_CalendarListsRows_AndWalletRefusesPlainly()
     {
         var id = Guid.NewGuid();
         var start = Upcoming;
         var cut = RenderBooked(new EventDetailViewModel(id, "Вечірня віньяса", start, start.AddHours(1), "Простір Дихання", Guid.NewGuid(), "Марія", null, 8, 4, "BookingOpen", null, null,
             CancellationWindow: TimeSpan.FromHours(4)));
-        Assert.Empty(cut.FindAll(".ev-bcal"));
 
-        cut.FindAll("button.ev-bbtn")[0].Click();
+        Assert.Empty(cut.FindAll(".ev-bactions"));
+        Assert.Empty(cut.FindAll("button.ev-bbtn"));
+        Assert.Empty(cut.FindAll(".ev-bcal"));
+        var dock = Services.GetRequiredService<ShellDockState>();
+        cut.WaitForAssertion(() => Assert.Contains(dock.AllKeys(), k => k.Label == "Save as"));
+        var keys = dock.AllKeys().ToList();
+        Assert.Equal(DockKeyKind.Danger, keys[^1].Kind);
+        Assert.Equal("Save as", keys[^2].Label);
+        Assert.Empty(cut.FindAll("[data-testid='ev-saveas']"));
+
+        await cut.InvokeAsync(() => keys[^2].OnClick.InvokeAsync());
+        Assert.Equal(2, cut.FindAll("button.ev-saveas-opt").Count);
+
+        cut.Find("[data-testid='ev-saveas-calendar']").Click();
         Assert.Equal(3, cut.FindAll("a.ev-bcal-row").Count);
         Assert.Contains("calendar.google.com", cut.FindAll("a.ev-bcal-row")[0].GetAttribute("href"));
         var icsHref = cut.FindAll("a.ev-bcal-row")[1].GetAttribute("href")!;
@@ -6474,8 +6487,9 @@ public sealed class EventDetailPageTests : FlowOSTestContext
         Assert.Contains("END:VEVENT", lines);
         Assert.Equal("END:VCALENDAR", lines[^1]);
 
-        cut.FindAll("button.ev-bbtn")[1].Click();
-        Assert.Contains("not available yet", cut.Find(".ev-booked p.ev-terms[role='status']").TextContent);
+        await cut.InvokeAsync(() => dock.AllKeys().Single(k => k.Label == "Save as").OnClick.InvokeAsync());
+        cut.Find("[data-testid='ev-saveas-wallet']").Click();
+        Assert.Contains("not available yet", cut.Find(".ev-saveas p.ev-terms[role='status']").TextContent);
     }
 
     // #9045 — the boards (DeskBooked, BookedSheet, EventStudent, BookingLink) draw a student's cancel with no

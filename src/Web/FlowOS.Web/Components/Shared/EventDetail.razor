@@ -428,7 +428,7 @@
         }
         @if (BookedFactsShown)
         {
-            @* #7479 / D26 (BookedSheet, BookedSheetLate, DeskBooked) — the booked class's facts: «Де» with «Маршрут», «Що взяти», «Скасувати» with its two states, and the pair «У календар · У Wallet». *@
+            @* #7479 / D26 (BookedSheet, BookedSheetLate, DeskBooked) — the booked class's facts: «Де» with «Маршрут», «Що взяти», «Скасувати» with its two states. «Зберегти як» (calendar, Wallet) is a key of the dock and opens SaveAsSheet (#9239, BookedSheetSaveAs). *@
             <div class="ev-booked" data-testid="ev-booked-facts">
                 @if (BookedAddress is { } bookedAddress)
                 {
@@ -462,14 +462,6 @@
                         }
                     </span>
                 </div>
-                <div class="ev-bactions">
-                    <button type="button" class="ev-bbtn" aria-expanded="@_calendarOpen" @onclick="ToggleCalendar">@Localizer["Detail.Booked.Calendar"]</button>
-                    <button type="button" class="ev-bbtn" @onclick="ShowWalletRefusal">@Localizer["Detail.Booked.Wallet"]</button>
-                </div>
-                @if (_walletRefused)
-                {
-                    <p class="ev-terms" role="status">@Localizer["Detail.Booked.WalletSoon"]</p>
-                }
                 @if (BookedTeacherName is { } leadName)
                 {
                     <div class="ev-bfact" data-testid="ev-booked-leads">
@@ -495,19 +487,44 @@
                         </span>
                     </div>
                 }
-                @if (_calendarOpen)
-                {
-                    <div class="ev-bcal">
-                        <a class="ev-bcal-row" href="@GoogleCalendarHref" target="_blank" rel="noopener noreferrer">@Localizer["Booking.Calendar.Google"]</a>
-                        <a class="ev-bcal-row" href="@IcsHref" download="flowos-class.ics">@Localizer["Booking.Calendar.Apple"]<span class="ev-bcal-kind">.ics</span></a>
-                        <a class="ev-bcal-row" href="@IcsHref" download="flowos-class.ics">@Localizer["Booking.Calendar.Outlook"]<span class="ev-bcal-kind">.ics</span></a>
-                    </div>
-                }
             </div>
         }
         else if (ShowCancelTerms)
         {
             <p class="ev-terms">@CancelTermsText</p>
+        }
+        @if (_saveAs != SaveAsView.Closed && BookedFactsShown)
+        {
+            @* #9239 (BookedSheetSaveAs, BookedSheetSaveAsCalendar, BookedSheetWallet, DeskBookedSaveAs*) — the dock key «Зберегти як» opens ONE FlowSheet with two options: the calendar list (Google / Apple / Outlook, #7235) and the Wallet pass (D26-K6: no pass yet, it says so). *@
+            <FlowSheet OnClose="CloseSaveAs" Label="@Localizer["Detail.Booked.SaveAs"]" LabelledBy="ev-saveas-title">
+                <div class="ev-saveas" data-testid="ev-saveas">
+                    <h2 id="ev-saveas-title" class="ev-saveas-title">@Localizer["Detail.Booked.SaveAs"]</h2>
+                    @if (_saveAs == SaveAsView.Calendar)
+                    {
+                        <p class="ev-saveas-lead">@Localizer["Detail.Booked.SaveAsCalendar.Lead"]</p>
+                        <div class="ev-bcal">
+                            <a class="ev-bcal-row" href="@GoogleCalendarHref" target="_blank" rel="noopener noreferrer">@Localizer["Booking.Calendar.Google"]</a>
+                            <a class="ev-bcal-row" href="@IcsHref" download="flowos-class.ics">@Localizer["Booking.Calendar.Apple"]<span class="ev-bcal-kind">.ics</span></a>
+                            <a class="ev-bcal-row" href="@IcsHref" download="flowos-class.ics">@Localizer["Booking.Calendar.Outlook"]<span class="ev-bcal-kind">.ics</span></a>
+                        </div>
+                    }
+                    else
+                    {
+                        <button type="button" class="ev-saveas-opt" data-testid="ev-saveas-calendar" @onclick="ChooseCalendar">
+                            <span class="ev-saveas-opt-text"><span>@Localizer["Detail.Booked.SaveAsCalendar"]</span><span class="ev-saveas-opt-sub">@Localizer["Detail.Booked.SaveAsCalendar.Sub"]</span></span>
+                            <FlowIcon Name="chevron-right" Size="16" />
+                        </button>
+                        <button type="button" class="ev-saveas-opt" data-testid="ev-saveas-wallet" aria-pressed="@_walletRefused" @onclick="ShowWalletRefusal">
+                            <span class="ev-saveas-opt-text"><span>@Localizer["Detail.Booked.SaveAsWallet"]</span>@if (!_walletRefused){<span class="ev-saveas-opt-sub">@Localizer["Detail.Booked.SaveAsWallet.Sub"]</span>}</span>
+                            <FlowIcon Name="chevron-right" Size="16" />
+                        </button>
+                        @if (_walletRefused)
+                        {
+                            <p class="ev-terms" role="status">@Localizer["Detail.Booked.WalletSoon"]</p>
+                        }
+                    }
+                </div>
+            </FlowSheet>
         }
         @* #8251 (EventStudentUnpaid) — «Перенести на інше заняття» is a ROW of the body, not a key on the dock (the board's dock is «Сплатити · Скасувати запис»): a move, so it opens the reschedule step. *@
         @if (CanRescheduleBooking)
@@ -1704,11 +1721,25 @@ else if (payOptions.Length == 1)
         return local.Date == StudioTime.ToDisplay(_model!.StartUtc).Date ? local.ToString("HH:mm") : local.ToString("d MMM, HH:mm");
     }
 
-    private bool _calendarOpen;
+    private enum SaveAsView { Closed, Options, Calendar }
+    private SaveAsView _saveAs;
     private bool _walletRefused;
-    private void ToggleCalendar() => _calendarOpen = !_calendarOpen;
-    // D26-K6: «У Wallet» is inert until the Wallet task exists; it says so plainly instead of doing nothing.
+    private void OpenSaveAs()
+    {
+        _walletRefused = false;
+        _saveAs = SaveAsView.Options;
+    }
+    private void CloseSaveAs()
+    {
+        _saveAs = SaveAsView.Closed;
+        _walletRefused = false;
+    }
+    private void ChooseCalendar() => _saveAs = SaveAsView.Calendar;
+    // D26-K6: «Запис у валлет» is inert until the Wallet task exists; it says so plainly instead of doing nothing.
     private void ShowWalletRefusal() => _walletRefused = true;
+
+    // #9239 — one key for the two things that save the booking elsewhere and do not change it; the dock's order is Зберегти як · Скасувати запис (BookedSheet, BookedSheetLate).
+    private DockKey SaveAsKey() => new(Localizer["Detail.Booked.SaveAs"].Value, "download", EventCallback.Factory.Create(this, OpenSaveAs));
 
     private string GoogleCalendarHref
     {
@@ -2575,6 +2606,8 @@ else if (payOptions.Length == 1)
                 var holdsVenuelessBooking = !_ownsVenuelessSlot && _myBookingId is not null && CanCancelBooking;
                 if (holdsVenuelessBooking)
                 {
+                    if (BookedFactsShown)
+                        keys.Add(SaveAsKey());
                     keys.Add(CancelBookingDockKey()!);
                 }
 
@@ -2726,6 +2759,11 @@ else if (payOptions.Length == 1)
                     // a different defect from this one.
                     keys.Add(new DockKey(Localizer["Detail.Pay"].Value, "check", EventCallback.Factory.Create(this, OpenPayWay), DockKeyKind.Primary, Enabled: !_busy));
                 }
+
+                // #9239 — «Зберегти як» sits before the destructive key. Not while the booking owes payment: EventStudentUnpaid draws «Сплатити · Скасувати запис» («У календар» leaves the
+                // dock while payment is the action that matters), and the dock never grows past three keys.
+                if (BookedFactsShown && !offerPay && keys.Count <= (cancelBookingKey is null ? 3 : 2))
+                    keys.Add(SaveAsKey());
 
                 if (cancelBookingKey is not null)
                     keys.Add(cancelBookingKey);
