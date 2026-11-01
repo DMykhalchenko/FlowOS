@@ -25,7 +25,7 @@ public interface ITeacherStudentInvitationClient
 }
 
 // TeacherName is what the invitee is shown on the sign-in banner; empty when the teacher has no profile name.
-public sealed record TeacherInvitationLanding(TeacherInvitationPreviewState State, string TeacherName, string InviteeName);
+public sealed record TeacherInvitationLanding(TeacherInvitationPreviewState State, string TeacherName, string InviteeName, DateTimeOffset? ExpiresAt = null);
 
 // SCOPE ISOLATION (ADR-0014, #2453) — every operation resolves its handler from a fresh DI child scope.
 public sealed class TeacherStudentInvitationClient : ITeacherStudentInvitationClient
@@ -83,7 +83,7 @@ public sealed class TeacherStudentInvitationClient : ITeacherStudentInvitationCl
             .GetOwnProfileAsync(teacherId, cancellationToken)
             .ConfigureAwait(false);
 
-        return new TeacherInvitationLanding(preview.State, profile?.DisplayName ?? string.Empty, preview.InviteeName ?? string.Empty);
+        return new TeacherInvitationLanding(preview.State, profile?.DisplayName ?? string.Empty, preview.InviteeName ?? string.Empty, preview.ExpiresAt);
     }
 
     public async Task AcceptAsync(string token, PlatformActorId actorId, CancellationToken cancellationToken)

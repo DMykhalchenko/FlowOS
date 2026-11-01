@@ -1,0 +1,15 @@
+@* SPDX-License-Identifier: Apache-2.0 *@
+@* The inviter's identity row of boards Invite / InstructorInvite / InstructorInviteDone: the initial in a round key and
+   the name beside it. Nothing is drawn for an inviter with no name — an empty circle would be a face with nobody
+   behind it. *@
+@if (Name.Length > 0)
+{
+    <div class="invite-identity">
+        <span class="invite-avatar" aria-hidden="true">@char.ToUpperInvariant(Name[0])</span>
+        <span class="invite-identity-name">@Name</span>
+    </div>
+}
+
+@code {
+    [Parameter, EditorRequired] public string Name { get; set; } = string.Empty;
+}

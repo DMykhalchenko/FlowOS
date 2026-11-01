@@ -141,6 +141,7 @@ public sealed class TeacherStudentInvitationHandlerTests
         var live = await preview.HandleAsync(new PreviewTeacherStudentInvitationQuery(token), CancellationToken.None);
         Assert.Equal(TeacherInvitationPreviewState.Acceptable, live.State);
         Assert.Equal("Оля", live.InviteeName);
+        Assert.NotNull(live.ExpiresAt);
 
         Assert.Equal(TeacherInvitationPreviewState.NotFound,
             (await preview.HandleAsync(new PreviewTeacherStudentInvitationQuery(new("nope")), CancellationToken.None)).State);

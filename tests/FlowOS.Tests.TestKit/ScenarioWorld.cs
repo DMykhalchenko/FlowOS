@@ -7,6 +7,7 @@ using FlowOS.Modules.Notifications.Infrastructure.Persistence;
 using FlowOS.Modules.Payments.Infrastructure.Persistence;
 using FlowOS.Modules.Platform.Infrastructure.Persistence;
 using FlowOS.Modules.Practitioner.Infrastructure.Persistence;
+using FlowOS.Modules.Relationships.Infrastructure.Persistence;
 using FlowOS.Modules.Scheduling.Infrastructure.Persistence;
 using Microsoft.EntityFrameworkCore;
 using Xunit;
@@ -106,6 +107,9 @@ public sealed class ScenarioWorld : IAsyncLifetime, IAsyncDisposable
         // pins MigrationsHistoryTable to public); the history schema is not a free choice, see below.
         await MigrateAsync<MembershipsDbContext>(connectionString, o => new MembershipsDbContext(o), "public").ConfigureAwait(false);
         await MigrateAsync<NotificationsDbContext>(connectionString, o => new NotificationsDbContext(o), "notifications").ConfigureAwait(false);
+        // #7528 — the /invite/{token} page asks the teacher-invitation space first, so a public sweep reaches its tables;
+        // "public" mirrors RelationshipsInfrastructureExtensions' own MigrationsHistoryTable.
+        await MigrateAsync<RelationshipsDbContext>(connectionString, o => new RelationshipsDbContext(o), "public").ConfigureAwait(false);
         await MigrateAsync<ContentHubDbContext>(connectionString, o => new ContentHubDbContext(o), "public").ConfigureAwait(false);
         // ContentHubInfrastructureExtensions pins ContentHubPlatformDbContext to its own history TABLE, not
         // just its own schema — the two-arg schema-only overload below cannot express that, hence the

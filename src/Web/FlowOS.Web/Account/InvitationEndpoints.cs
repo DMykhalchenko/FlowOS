@@ -68,7 +68,8 @@ internal static class InvitationEndpoints
                     break;
                 case InvitationKind.Instructor:
                     await instructorInvitations.AcceptAsync(token, PlatformActorId.From(user.Id), ct);
-                    break;
+                    // Boards InstructorInviteDone: the page tells the instructor where the classes went.
+                    return Results.Redirect($"{Page(token)}?accepted=true");
                 default:
                     var phone = user is { PhoneNumberConfirmed: true } ? user.PhoneNumber : null;
                     await accept.HandleAsync(new AcceptClientInvitationCommand(token, PlatformActorId.From(user.Id), phone), ct);

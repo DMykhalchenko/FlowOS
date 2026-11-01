@@ -18,7 +18,8 @@ public enum TeacherInvitationPreviewState
 public sealed record TeacherInvitationPreview(
     TeacherInvitationPreviewState State,
     PlatformActorId? TeacherId,
-    string? InviteeName);
+    string? InviteeName,
+    DateTimeOffset? ExpiresAt = null);
 
 public sealed record PreviewTeacherStudentInvitationQuery(TeacherInvitationToken Token);
 
@@ -42,6 +43,6 @@ public sealed class PreviewTeacherStudentInvitationHandler
             _ => TeacherInvitationPreviewState.Acceptable,
         };
 
-        return new TeacherInvitationPreview(state, invitation.TeacherId, invitation.InviteeName);
+        return new TeacherInvitationPreview(state, invitation.TeacherId, invitation.InviteeName, invitation.ExpiresAt);
     }
 }

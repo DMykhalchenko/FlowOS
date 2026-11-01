@@ -3361,8 +3361,20 @@
   <data name="Invite.Accept" xml:space="preserve">
     <value>Прийняти · увійти телефоном</value>
   </data>
+  <data name="Invite.AcceptSignedIn" xml:space="preserve">
+    <value>Прийняти</value>
+  </data>
   <data name="Invite.NotNow" xml:space="preserve">
     <value>Не зараз</value>
+  </data>
+  <data name="Invite.Done.Title" xml:space="preserve">
+    <value>Ви в просторі «{0}»</value>
+  </data>
+  <data name="Invite.Done.Line" xml:space="preserve">
+    <value>Заняття, які вам призначили, — у вашому Календарі.</value>
+  </data>
+  <data name="Invite.Done.Open" xml:space="preserve">
+    <value>Відкрити Календар</value>
   </data>
   <data name="Invite.Gone.Title" xml:space="preserve">
     <value>Посилання застаріло</value>

@@ -72,3 +72,9 @@
     color: var(--sumi-2);
     text-decoration: none;
 }
+
+/* The done sentence is 15/1.4 on the board, a step above the 13px footnote. */
+.invite-note--lead {
+    font-size: 15px;
+    line-height: 1.4;
+}
