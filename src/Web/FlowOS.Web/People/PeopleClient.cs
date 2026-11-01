@@ -5,6 +5,8 @@ using FlowOS.BuildingBlocks.Domain.Online;
 using FlowOS.BuildingBlocks.Domain.Platform;
 using FlowOS.BuildingBlocks.Domain.Tenancy;
 using FlowOS.Modules.Attendance.Application.Queries;
+using FlowOS.Modules.Booking.Application.Queries;
+using FlowOS.Modules.Booking.Domain.Entities;
 using FlowOS.Modules.Compliance.Application.Commands;
 using FlowOS.Modules.Platform.Domain.Identity;
 using Microsoft.AspNetCore.Identity;
@@ -51,6 +53,9 @@ public interface IPeopleClient
 
     // DEC-153 / DEC-271: the phone a student has disclosed to THIS teacher, for «Подзвонити» on the card; null when the channel is closed, nothing is disclosed, or the account has no phone.
     // A read that returns a phone writes the platform disclosure record in the same call; a refusal writes nothing.
+    // DEC-392: the soonest class the teacher owns and the student is booked on; null when there is none.
+    Task<StudentNextClass?> GetTeacherStudentNextClassAsync(PlatformActorId teacherId, PlatformActorId studentId, DateTimeOffset now, CancellationToken cancellationToken);
+
     Task<string?> GetTeacherStudentPhoneAsync(PlatformActorId teacherId, PlatformActorId studentId, CancellationToken cancellationToken);
 }
 
@@ -190,6 +195,20 @@ public sealed class PeopleClient : IPeopleClient
             .ConfigureAwait(false);
         var rows = ComposeSpace(window, memberships, faces);
         return new PeoplePageDto(rows, total, new PeopleCountsDto(total, 0, followers, 0, 0));
+    }
+
+    public async Task<StudentNextClass?> GetTeacherStudentNextClassAsync(PlatformActorId teacherId, PlatformActorId studentId, DateTimeOffset now, CancellationToken cancellationToken)
+    {
+        await using var scope = _scopeFactory.CreateAsyncScope();
+        var sp = scope.ServiceProvider;
+
+        var bookings = await sp.GetRequiredService<IBookingRepository>().FindByActorSubjectAsync(studentId, cancellationToken).ConfigureAwait(false);
+        var slotIds = bookings.Where(b => b.Status != BookingStatus.Cancelled).Select(b => b.SlotId.Value).ToList();
+        var next = await sp.GetRequiredService<IOwnedUpcomingClassReader>().GetSoonestAsync(teacherId, slotIds, now, cancellationToken).ConfigureAwait(false);
+        if (next is null)
+            return null;
+
+        return new StudentNextClass(next.StartUtc, next.Title);
     }
 
     public async Task<string?> GetTeacherStudentPhoneAsync(PlatformActorId teacherId, PlatformActorId studentId, CancellationToken cancellationToken)

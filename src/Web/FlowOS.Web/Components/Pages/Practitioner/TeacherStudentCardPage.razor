@@ -8,6 +8,7 @@
 @inject NavigationManager Navigation
 @inject ShellDockState Dock
 @inject FlowOS.Web.Scheduling.StudioTime StudioTime
+@inject TimeProvider Clock
 @inject IStringLocalizer<SharedResource> Shared
 @inject ILogger<TeacherStudentCardPage> Logger
 
@@ -62,6 +63,14 @@
             <span class="tc-line-v">@VisitsText(row)</span>
         </div>
 
+        @if (_next is { } next)
+        {
+            <div class="tc-line" data-testid="my-student-card-next">
+                <span class="tc-line-k">@Shared["MyStudentCard.Next"]</span>
+                <span class="tc-line-v">@NextText(next)</span>
+            </div>
+        }
+
         @if (row.Plan is { } plan)
         {
             <div class="tc-line" data-testid="my-student-card-plan">
@@ -82,6 +91,7 @@
     private LoadState _state = LoadState.Loading;
     private PersonRowDto? _row;
     private string? _phone;
+    private StudentNextClass? _next;
     private int _dockToken;
 
     protected override async Task OnInitializedAsync()
@@ -96,6 +106,8 @@
 
             var page = await PeopleClient.GetTeacherPeopleAsync(teacherId, new PeopleQuery(PeopleRelationFilter.Clients, PeopleStateFilter.All, 0, 500), CancellationToken.None);
             _row = page.Rows.FirstOrDefault(r => r.ActorId.Value == PersonId && TeacherStudentSegments.IsKnown(r));
+            if (_row is not null)
+                _next = await PeopleClient.GetTeacherStudentNextClassAsync(teacherId, _row.ActorId, Clock.GetUtcNow(), CancellationToken.None);
             if (_row is { ContactShared: true })
                 _phone = await PeopleClient.GetTeacherStudentPhoneAsync(teacherId, _row.ActorId, CancellationToken.None);
             _state = LoadState.Loaded;
@@ -151,6 +163,10 @@
         var progress = string.Format(Shared["MyStudents.Plan"].Value, plan.Done, plan.Total);
         return string.IsNullOrWhiteSpace(plan.Title) ? progress : plan.Title + " · " + progress;
     }
+
+    // «ср, 19:00 · Вечірня віньяса», in the studio's time.
+    private string NextText(StudentNextClass next) =>
+        StudioTime.ToDisplay(next.StartUtc).ToString("ddd, HH:mm", System.Globalization.CultureInfo.CurrentCulture) + " · " + next.Title;
 
     private string VisitsText(PersonRowDto row)
     {

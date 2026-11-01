@@ -11896,3 +11896,19 @@ broken one (#4788).
 - Refines: DEC-153 (**Superseded in part:** item 2, the source); DEC-169 (**Superseded in part:** items 1–3); DEC-170 (**Superseded:** the two fields).
 - Impacted Docs: `docs/ui/components/TeacherContactConsent/spec.md`, `docs/ui/components/PeopleSettingsBody/spec.md`, the sign-up and «Безпека» specs, `docs/ui/redesign/board-index.md`.
 - Next Action: layer 2 of #7501 draws the boards (the sign-up line, the two switches in «Безпека»); the next layers build the domain, the read and the surfaces. The global control and the student lens of «Люди» retire in the last one.
+
+## DEC-392
+- Title: «Наступне» on the card of a teacher's student is the soonest class the teacher OWNS and the student is booked on (D27-G1, G2, K1, K8; #9279)
+- Status: Decided (owner, session chat, 2026-11-02: «да, подходит» to the wording below)
+- Owner: Danylo
+- Related: #9279, DEC-276, DEC-153, DEC-271, board `MyStudentCard`
+- Supplemented: **Supplements DEC-276** — applies D27-G1/G2/K1/K8 to one more read; changes none of its decisions.
+- Decision:
+  1. **«Наступне» is the soonest class** that has not begun, is not cancelled and is not a draft, and for which both hold: the owner of the slot (`SlotOwner`) is this teacher (`Practitioner`), and the student has a live booking (requested or confirmed) on it whose subject is the student's `PlatformActor`.
+  2. **The place does not matter:** in person, online and a rented hall (K1: the booking keeps the tenant of the place) count alike, and so does a class the owner leads «особисто» in their own hall (K8).
+  3. **A studio's class does not count** even when the teacher leads it — its data is the studio's (G1); it is on the teacher's schedule, not on the card of a person.
+  4. **A booking with no account** (a studio's guest, a CRM `Client` subject) is not read: it has no `PlatformActor`.
+  5. **Shape:** time and title — «ср, 19:00 · Вечірня віньяса», as on the board (no hall). Read once when the card opens, never by the list.
+- Consequences: Scheduling gets `IOwnedUpcomingClassReader` — slots by id, across tenants, filtered by the practitioner owner; the ids come from the student's own bookings (the same precondition as `ISlotOriginReader`), never from a request.
+- Impacted Docs: `docs/ui/pages/practitioner/students/spec.md`.
+- Next Action: the reader, the card line, tests.

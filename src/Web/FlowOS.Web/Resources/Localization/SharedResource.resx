@@ -3903,4 +3903,7 @@ Submitted: {SubmittedAt}</value>
   <data name="MyStudentCard.Learning" xml:space="preserve">
     <value>Learning</value>
   </data>
+  <data name="MyStudentCard.Next" xml:space="preserve">
+    <value>Next</value>
+  </data>
 </root>
