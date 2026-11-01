@@ -46,6 +46,9 @@ public sealed class EventDetailPageTests : FlowOSTestContext
     // drift into the past the way a fixed date does. No test asserts on the rendered date.
     private static readonly DateTimeOffset Upcoming = DateTimeOffset.UtcNow.AddDays(7);
 
+    // A class that has long begun: the booked sheet's head and facts (#8301) are for a class ahead, so the student's own row is still drawn here.
+    private static readonly DateTimeOffset StartedClass = new(2020, 1, 1, 10, 0, 0, TimeSpan.Zero);
+
     private readonly FakeAttendanceAdminClient _attendanceClient = new();
     private FakeEventDetailClient? _fake;
 
@@ -2974,7 +2977,7 @@ public sealed class EventDetailPageTests : FlowOSTestContext
     {
         var id = Guid.NewGuid();
         var client = new FakeEventDetailClient(
-            new EventDetailViewModel(id, "Ранкова Hatha", Upcoming, Upcoming.AddHours(1), "My Studio", Guid.NewGuid(), "Олена", null, 8, 4, "BookingOpen", null, 25000),
+            new EventDetailViewModel(id, "Ранкова Hatha", StartedClass, StartedClass.AddHours(1), "My Studio", Guid.NewGuid(), "Олена", null, 8, 4, "BookingOpen", null, 25000),
             myBooking: Guid.NewGuid())
         {
             MyParticipant = new FlowOS.Web.Scheduling.MyParticipantView("", null),
@@ -3832,7 +3835,7 @@ public sealed class EventDetailPageTests : FlowOSTestContext
 
         var cut = RenderAsStudent(id);
 
-        cut.WaitForAssertion(() => Assert.NotEmpty(cut.FindAll(".ev-hero")));
+        cut.WaitForAssertion(() => Assert.NotEmpty(cut.FindAll("[data-testid='ev-booked-head']")));   // #8301 — the booked head, not the follower view
         Assert.Empty(cut.FindAll(".efv"));
         Assert.Equal(1, access.Calls);   // the positive half: the stored relation WAS read and did say «follow only»; the booking is what overruled it
     }
@@ -4004,7 +4007,7 @@ public sealed class EventDetailPageTests : FlowOSTestContext
         Assert.Equal("true", link.GetAttribute("aria-hidden"));
         // The link is an attribute of the hidden anchor and appears as TEXT nowhere.
         Assert.DoesNotContain(OnlineRoom, cut.Markup.Replace($"href=\"{OnlineRoom}\"", string.Empty));
-        Assert.Contains(cut.FindAll(".fef-row"), r => r.TextContent.Contains("Place") && r.TextContent.Contains("Online"));
+        Assert.Contains("Online", cut.Find("[data-testid='ev-booked-facts']").TextContent);   // #8301 — «Де · Онлайн» on the booked sheet
     }
 
     // #7376 (D17-O3) — a participant's «Приєднатись» opens the short sheet FIRST; the link is neither drawn nor sent by it.
@@ -6363,6 +6366,43 @@ public sealed class EventDetailPageTests : FlowOSTestContext
         Assert.DoesNotContain("free until", row);
     }
 
+    // #8301 / D26 — the booked student's head is the CLASS (EventStudentBooked): its title, «Записано · учитель · місце», the time range and the count to it.
+    [Fact]
+    public void BookedClass_HeadIsTheClass_WithTheTimeRangeAndTheCountdown()
+    {
+        var id = Guid.NewGuid();
+        var cut = RenderBooked(new EventDetailViewModel(id, "Вечірня віньяса", Upcoming, Upcoming.AddMinutes(75), "Простір Дихання", Guid.NewGuid(), "Марія Бондар", Guid.NewGuid(), 12, 9, "BookingOpen", null, null,
+            CancellationWindow: TimeSpan.FromHours(4)));
+
+        var head = cut.Find("[data-testid='ev-booked-head']");
+        Assert.Equal("Вечірня віньяса", head.QuerySelector("h1")!.TextContent.Trim());
+        Assert.Equal("Booked · Марія Бондар · Простір Дихання", head.QuerySelector(".ev-bhead-sub")!.TextContent.Trim());
+        Assert.Matches(@"^\d\d:\d\d – \d\d:\d\d$", head.QuerySelector(".ev-btime-range")!.TextContent.Trim());
+        Assert.StartsWith("in ", head.QuerySelector(".ev-btime-in")!.TextContent.Trim());
+        Assert.NotEmpty(head.QuerySelectorAll(".ev-bhead-date"));   // the class is days ahead: the day is named
+        Assert.Empty(cut.FindAll(".ev-status-pill--ok"));            // the board draws no «Ви записані» pill
+        Assert.Empty(cut.FindAll(".ev-signup-row"));                 // nor the «Ви» block
+        Assert.Empty(cut.FindAll(".ev-hero"));                       // the teacher is not the head any more
+    }
+
+    [Fact]
+    public void BookedClass_ShowsWhoLeadsWithAWriteLink_AndWhoElseIsBooked()
+    {
+        var id = Guid.NewGuid();
+        var teacher = Guid.NewGuid();
+        var cut = RenderBooked(new EventDetailViewModel(id, "Вечірня віньяса", Upcoming, Upcoming.AddHours(1), "Простір Дихання", Guid.NewGuid(), "Марія Бондар", teacher, 12, 9, "BookingOpen", null, null,
+            CancellationWindow: TimeSpan.FromHours(4)));
+
+        var leads = cut.Find("[data-testid='ev-booked-leads']");
+        Assert.Contains("Марія Бондар", leads.TextContent);
+        Assert.Equal($"/me/messages/c/new?with={teacher}", leads.QuerySelector("a.ev-bfact-route")!.GetAttribute("href"));
+
+        var others = cut.Find("[data-testid='ev-booked-others']").TextContent;
+        Assert.Contains("9 of 12 booked", others);
+        Assert.Contains("3 seats left", others);
+        Assert.Contains("not shown", others);
+    }
+
     // A slot with no studio has no tenant at all, and the same sheet stands (#7479): the place is its own typed address.
     [Fact]
     public void BookedClass_WithNoStudio_StillShowsItsAddressAndTheWindow()
@@ -6571,7 +6611,7 @@ public sealed class EventDetailPageTests : FlowOSTestContext
         cut.WaitForAssertion(() => Assert.Contains("ev-payment-label--membership", cut.Markup));
         // #5803 — PublicPriceDisplay's shape ("250 ₴"), not the internal "250.00 UAH" this row
         // regressed to: found live next to this exact «Абонемент» mark.
-        Assert.Contains("250\u00A0₴", cut.Markup);
+        Assert.DoesNotContain("250\u00A0₴", cut.Markup);   // #8301 — the booked sheet (BookedSheet) draws no price; only a debt shows one
         Assert.DoesNotContain("UAH", cut.Markup);
     }
 
@@ -6865,7 +6905,7 @@ public sealed class EventDetailPageTests : FlowOSTestContext
 
         var status = cut.WaitForElement(".ev-status");
         Assert.Contains("ev-payment-label--awaiting", status.InnerHtml);
-        Assert.Equal(2, status.QuerySelectorAll(".ev-status-pill").Length);                  // #6705 — two badges: booked + the mark, no «·» separator
+        Assert.Single(status.QuerySelectorAll(".ev-status-pill"));                  // #8301 — only the mark: the board draws no «Ви записані» pill
         Assert.DoesNotContain("·", status.TextContent);
         // The mark is NOT in the price column any more, and the filled banner / notice are gone.
         Assert.Empty(cut.FindAll(".ev-row--price .ev-payment-label"));
@@ -6883,7 +6923,7 @@ public sealed class EventDetailPageTests : FlowOSTestContext
     {
         var id = Guid.NewGuid();
         var client = new FakeEventDetailClient(
-            new EventDetailViewModel(id, "Ранкова Hatha", Upcoming, Upcoming.AddHours(1), "My Studio", Guid.NewGuid(), "Олена", null, 8, 4, "BookingOpen", null, 25000),
+            new EventDetailViewModel(id, "Ранкова Hatha", StartedClass, StartedClass.AddHours(1), "My Studio", Guid.NewGuid(), "Олена", null, 8, 4, "BookingOpen", null, 25000),
             myBooking: Guid.NewGuid())
         {
             MyParticipant = new FlowOS.Web.Scheduling.MyParticipantView("Ірина Бондар", "faces/me.png"),

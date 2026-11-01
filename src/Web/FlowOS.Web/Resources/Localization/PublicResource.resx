@@ -7077,4 +7077,37 @@ The links work for 24 hours, each of them once. Nothing happens to your account 
   <data name="NewAccount.TeachersSee" xml:space="preserve">
     <value>Teachers you book with will see your phone and e-mail; you can change this in settings.</value>
   </data>
+  <data name="Detail.Booked.Booked" xml:space="preserve">
+    <value>Booked</value>
+  </data>
+  <data name="Detail.Booked.InMinutes" xml:space="preserve">
+    <value>in {0} min</value>
+  </data>
+  <data name="Detail.Booked.InHours" xml:space="preserve">
+    <value>in {0} h</value>
+  </data>
+  <data name="Detail.Booked.Leads" xml:space="preserve">
+    <value>Leads</value>
+  </data>
+  <data name="Detail.Booked.Write" xml:space="preserve">
+    <value>Write</value>
+  </data>
+  <data name="Detail.Booked.Others" xml:space="preserve">
+    <value>Who else</value>
+  </data>
+  <data name="Detail.Booked.OthersCount" xml:space="preserve">
+    <value>{0} of {1} booked</value>
+  </data>
+  <data name="Detail.Booked.OthersNote" xml:space="preserve">
+    <value>Other students' names are not shown.</value>
+  </data>
+  <data name="Detail.Booked.SeatsLeft.One" xml:space="preserve">
+    <value>{0} seat left</value>
+  </data>
+  <data name="Detail.Booked.SeatsLeft.Few" xml:space="preserve">
+    <value>{0} seats left</value>
+  </data>
+  <data name="Detail.Booked.SeatsLeft.Many" xml:space="preserve">
+    <value>{0} seats left</value>
+  </data>
 </root>
