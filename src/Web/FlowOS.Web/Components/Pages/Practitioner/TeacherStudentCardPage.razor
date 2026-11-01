@@ -43,10 +43,17 @@
             </span>
         </div>
 
-        @if (row.ChannelOpen)
+        @if (row.ChannelOpen || _phone is not null)
         {
             <div class="tc-acts">
-                <a class="tc-act tc-act--primary" href="/me/messages/c/new?with=@row.ActorId.Value" data-testid="my-student-card-write">@Shared["MyStudentCard.Write"]</a>
+                @if (row.ChannelOpen)
+                {
+                    <a class="tc-act tc-act--primary" href="/me/messages/c/new?with=@row.ActorId.Value" data-testid="my-student-card-write">@Shared["MyStudentCard.Write"]</a>
+                }
+                @if (_phone is not null)
+                {
+                    <a class="tc-act" href="tel:@_phone" data-testid="my-student-card-call">@Shared["MyStudentCard.Call"]</a>
+                }
             </div>
         }
 
@@ -66,6 +73,7 @@
 
     private LoadState _state = LoadState.Loading;
     private PersonRowDto? _row;
+    private string? _phone;
     private int _dockToken;
 
     protected override async Task OnInitializedAsync()
@@ -80,6 +88,8 @@
 
             var page = await PeopleClient.GetTeacherPeopleAsync(teacherId, new PeopleQuery(PeopleRelationFilter.Clients, PeopleStateFilter.All, 0, 500), CancellationToken.None);
             _row = page.Rows.FirstOrDefault(r => r.ActorId.Value == PersonId && TeacherStudentSegments.IsKnown(r));
+            if (_row is { ContactShared: true })
+                _phone = await PeopleClient.GetTeacherStudentPhoneAsync(teacherId, _row.ActorId, CancellationToken.None);
             _state = LoadState.Loaded;
         }
         catch (Exception ex)

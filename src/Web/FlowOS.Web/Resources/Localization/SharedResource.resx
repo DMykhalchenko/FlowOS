@@ -3787,7 +3787,7 @@ Submitted: {SubmittedAt}</value>
     <value>invited · has not been yet</value>
   </data>
   <data name="MyStudents.Unnamed" xml:space="preserve">
-    <value>Unknown</value>
+    <value>No name</value>
   </data>
   <data name="MyStudents.Today" xml:space="preserve">
     <value>today</value>
@@ -3896,5 +3896,8 @@ Submitted: {SubmittedAt}</value>
   </data>
   <data name="MyStudentCard.NotFound" xml:space="preserve">
     <value>This student is not in your list</value>
+  </data>
+  <data name="MyStudentCard.Call" xml:space="preserve">
+    <value>Call</value>
   </data>
 </root>

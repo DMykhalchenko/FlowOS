@@ -3760,7 +3760,7 @@ Email: {Email}
     <value>запрошення · ще не був</value>
   </data>
   <data name="MyStudents.Unnamed" xml:space="preserve">
-    <value>Невідомо</value>
+    <value>Без імені</value>
   </data>
   <data name="MyStudents.Today" xml:space="preserve">
     <value>сьогодні</value>
@@ -3869,5 +3869,8 @@ Email: {Email}
   </data>
   <data name="MyStudentCard.NotFound" xml:space="preserve">
     <value>Цього учня немає у вашому списку</value>
+  </data>
+  <data name="MyStudentCard.Call" xml:space="preserve">
+    <value>Подзвонити</value>
   </data>
 </root>

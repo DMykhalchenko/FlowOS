@@ -17,10 +17,10 @@ public sealed class TeacherStudentCardPageTests : FlowOSTestContext
         new(new PlatformActorId(Guid.NewGuid()), "Olena Koval", null, PersonRelation.Client, false, false, channelOpen,
             Now.AddDays(-200), Now.AddDays(-1), acts, [], Source: PersonSource.InPerson, ContactShared: true);
 
-    private IRenderedComponent<CascadingValue<Task<AuthenticationState>>> RenderCard(IReadOnlyList<PersonRowDto> students, Guid personId)
+    private IRenderedComponent<CascadingValue<Task<AuthenticationState>>> RenderCard(IReadOnlyList<PersonRowDto> students, Guid personId, string? phone = null)
     {
         Services.AddSingleton<TimeProvider>(new FixedClock(Now));
-        Services.AddScoped<IPeopleClient>(_ => new FakePeople(students));
+        Services.AddScoped<IPeopleClient>(_ => new FakePeople(students, phone));
         var user = new ClaimsPrincipal(new ClaimsIdentity([new Claim(FlowOS.Web.Components.FlowClaimTypes.PlatformActorId, Guid.NewGuid().ToString())], "test"));
         return Render<CascadingValue<Task<AuthenticationState>>>(ps => ps
             .Add(p => p.Value, Task.FromResult(new AuthenticationState(user)))
@@ -58,6 +58,23 @@ public sealed class TeacherStudentCardPageTests : FlowOSTestContext
     }
 
     [Fact]
+    public void ADisclosedPhoneGivesACallDoor()
+    {
+        var shared = Row(channelOpen: true) with { ContactShared = true };
+        var withPhone = RenderCard([shared], shared.ActorId.Value, "+380671231245");
+        withPhone.WaitForAssertion(() => Assert.Equal("tel:+380671231245", withPhone.Find("[data-testid=my-student-card-call]").GetAttribute("href")));
+    }
+
+    [Fact]
+    public void WithoutADisclosedPhoneThereIsNoCallDoor()
+    {
+        var closed = Row(channelOpen: true);
+        var without = RenderCard([closed], closed.ActorId.Value);
+        without.WaitForAssertion(() => Assert.NotEmpty(without.FindAll("[data-testid=my-student-card-name]")));
+        Assert.Empty(without.FindAll("[data-testid=my-student-card-call]"));
+    }
+
+    [Fact]
     public void ANamelessPersonWithNoOpenContactHasNoCard()
     {
         var nameless = Row(true) with { DisplayName = "", ContactShared = false };
@@ -66,10 +83,12 @@ public sealed class TeacherStudentCardPageTests : FlowOSTestContext
         cut.WaitForAssertion(() => Assert.NotEmpty(cut.FindAll("[data-testid=my-student-card-missing]")));
     }
 
-    private sealed class FakePeople(IReadOnlyList<PersonRowDto> students) : IPeopleClient
+    private sealed class FakePeople(IReadOnlyList<PersonRowDto> students, string? phone) : IPeopleClient
     {
         public Task<PeoplePageDto> GetTeacherPeopleAsync(PlatformActorId teacherId, PeopleQuery query, CancellationToken cancellationToken) =>
             Task.FromResult(new PeoplePageDto(students, students.Count, new PeopleCountsDto(students.Count, 0, 0, 0, 0)));
+
+        public Task<string?> GetTeacherStudentPhoneAsync(PlatformActorId teacherId, PlatformActorId studentId, CancellationToken cancellationToken) => Task.FromResult(phone);
 
         public Task<PeoplePageDto> GetStudentPeopleAsync(PlatformActorId studentId, PeopleQuery query, CancellationToken cancellationToken) => throw new NotSupportedException();
 

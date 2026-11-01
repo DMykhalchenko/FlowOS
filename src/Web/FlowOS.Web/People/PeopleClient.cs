@@ -5,6 +5,9 @@ using FlowOS.BuildingBlocks.Domain.Online;
 using FlowOS.BuildingBlocks.Domain.Platform;
 using FlowOS.BuildingBlocks.Domain.Tenancy;
 using FlowOS.Modules.Attendance.Application.Queries;
+using FlowOS.Modules.Compliance.Application.Commands;
+using FlowOS.Modules.Platform.Domain.Identity;
+using Microsoft.AspNetCore.Identity;
 using FlowOS.Modules.CRM.Application.Commands;
 using FlowOS.Modules.CRM.Application.Queries;
 using FlowOS.Modules.CRM.Domain.ValueObjects;
@@ -45,6 +48,10 @@ public interface IPeopleClient
     Task<PeoplePageDto> GetSpacePeopleAsync(TenantId tenantId, PeopleQuery query, CancellationToken cancellationToken);
 
     Task ExecuteSpaceActionAsync(TenantId tenantId, Guid clientId, PersonAction action, CancellationToken cancellationToken);
+
+    // DEC-153 / DEC-271: the phone a student has disclosed to THIS teacher, for «Подзвонити» on the card; null when the channel is closed, nothing is disclosed, or the account has no phone.
+    // A read that returns a phone writes the platform disclosure record in the same call; a refusal writes nothing.
+    Task<string?> GetTeacherStudentPhoneAsync(PlatformActorId teacherId, PlatformActorId studentId, CancellationToken cancellationToken);
 }
 
 // SCOPE ISOLATION (ADR-0014, #2453) — every operation resolves its handlers from a fresh DI child scope, like
@@ -183,6 +190,25 @@ public sealed class PeopleClient : IPeopleClient
             .ConfigureAwait(false);
         var rows = ComposeSpace(window, memberships, faces);
         return new PeoplePageDto(rows, total, new PeopleCountsDto(total, 0, followers, 0, 0));
+    }
+
+    public async Task<string?> GetTeacherStudentPhoneAsync(PlatformActorId teacherId, PlatformActorId studentId, CancellationToken cancellationToken)
+    {
+        await using var scope = _scopeFactory.CreateAsyncScope();
+        var sp = scope.ServiceProvider;
+
+        var permission = await sp.GetRequiredService<GetStudentContactForTeacherHandler>()
+            .HandleAsync(new GetStudentContactForTeacherQuery(teacherId, studentId), cancellationToken).ConfigureAwait(false);
+        if (!permission.Phone)
+            return null;
+
+        var account = await sp.GetRequiredService<UserManager<FlowOSUser>>().FindByIdAsync(studentId.Value.ToString()).ConfigureAwait(false);
+        if (string.IsNullOrWhiteSpace(account?.PhoneNumber))
+            return null;
+
+        await sp.GetRequiredService<RecordPlatformContactDisclosureHandler>()
+            .HandleAsync(new RecordPlatformContactDisclosureCommand(teacherId, studentId), cancellationToken).ConfigureAwait(false);
+        return account.PhoneNumber;
     }
 
     public async Task ExecuteSpaceActionAsync(TenantId tenantId, Guid clientId, PersonAction action, CancellationToken cancellationToken)
