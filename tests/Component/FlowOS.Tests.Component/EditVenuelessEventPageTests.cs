@@ -31,6 +31,8 @@ namespace FlowOS.Tests.Component;
 // confirm step calling CancelVenuelessSlotAsync.
 public sealed class EditVenuelessEventPageTests : FlowOSTestContext
 {
+    private static readonly DateTimeOffset DraftStartUtc = new(2099, 1, 2, 9, 0, 0, TimeSpan.Zero);
+
     private readonly FakeScheduleAdminClient _scheduleClient = new();
     private readonly FakePractitionerClient _practitionerClient = new();
     private readonly Guid _actorId = Guid.NewGuid();
@@ -48,7 +50,7 @@ public sealed class EditVenuelessEventPageTests : FlowOSTestContext
     [Fact]
     public async Task ADraft_OffersDeletion_AsAConfirmationStep_AndDeletesUnderTheOwner()
     {
-        _scheduleClient.SlotForEdit = new SlotEditDto(_slotId, "Ранкова практика", DateTimeOffset.UtcNow.AddDays(1), DateTimeOffset.UtcNow.AddDays(1).AddHours(1), 8, null, "Hatha", null, "Draft");
+        _scheduleClient.SlotForEdit = new SlotEditDto(_slotId, "Ранкова практика", DraftStartUtc, DraftStartUtc.AddHours(1), 8, null, "Hatha", null, "Draft");
 
         var cut = RenderPage();
         cut.WaitForAssertion(() => Assert.NotEmpty(cut.FindAll(".edd")));
@@ -71,7 +73,7 @@ public sealed class EditVenuelessEventPageTests : FlowOSTestContext
     [Fact]
     public void AnOpenedClass_OffersNoDeletion()
     {
-        _scheduleClient.SlotForEdit = new SlotEditDto(_slotId, "Ранкова практика", DateTimeOffset.UtcNow.AddDays(1), DateTimeOffset.UtcNow.AddDays(1).AddHours(1), 8, null, "Hatha", null, "BookingOpen");
+        _scheduleClient.SlotForEdit = new SlotEditDto(_slotId, "Ранкова практика", DraftStartUtc, DraftStartUtc.AddHours(1), 8, null, "Hatha", null, "BookingOpen");
 
         var cut = RenderPage();
 
@@ -94,7 +96,7 @@ public sealed class EditVenuelessEventPageTests : FlowOSTestContext
     [Fact]
     public void ExistingSlot_RendersBookingLink()
     {
-        _scheduleClient.SlotForEdit = new SlotEditDto(_slotId, "Ранкова практика", DateTimeOffset.UtcNow.AddDays(1), DateTimeOffset.UtcNow.AddDays(1).AddHours(1), 8, null, "Hatha", null, "BookingOpen");
+        _scheduleClient.SlotForEdit = new SlotEditDto(_slotId, "Ранкова практика", DraftStartUtc, DraftStartUtc.AddHours(1), 8, null, "Hatha", null, "BookingOpen");
 
         var cut = RenderPage();
 
@@ -131,7 +133,7 @@ public sealed class EditVenuelessEventPageTests : FlowOSTestContext
     [Fact]
     public void ExistingSlot_WithoutLocation_RendersNoAddressField()
     {
-        _scheduleClient.SlotForEdit = new SlotEditDto(_slotId, "Ранкова практика", DateTimeOffset.UtcNow.AddDays(1), DateTimeOffset.UtcNow.AddDays(1).AddHours(1), 8, null, "Hatha", null, "BookingOpen");
+        _scheduleClient.SlotForEdit = new SlotEditDto(_slotId, "Ранкова практика", DraftStartUtc, DraftStartUtc.AddHours(1), 8, null, "Hatha", null, "BookingOpen");
 
         var cut = RenderPage();
 
@@ -155,7 +157,7 @@ public sealed class EditVenuelessEventPageTests : FlowOSTestContext
     [Fact]
     public void Save_Calls_UpdateVenuelessSlot_WithTheSignedInActor()
     {
-        _scheduleClient.SlotForEdit = new SlotEditDto(_slotId, "Ранкова практика", DateTimeOffset.UtcNow.AddDays(1), DateTimeOffset.UtcNow.AddDays(1).AddHours(1), 8, null, "Hatha", null, "BookingOpen");
+        _scheduleClient.SlotForEdit = new SlotEditDto(_slotId, "Ранкова практика", DraftStartUtc, DraftStartUtc.AddHours(1), 8, null, "Hatha", null, "BookingOpen");
         var cut = RenderPage();
         cut.WaitForAssertion(() => Assert.NotEmpty(cut.FindAll("h1.flow-create-title")));
 
@@ -176,7 +178,7 @@ public sealed class EditVenuelessEventPageTests : FlowOSTestContext
     [Fact]
     public async Task CancelConfirm_ThenConfirm_Calls_CancelVenuelessSlot_WithTheSignedInActor()
     {
-        _scheduleClient.SlotForEdit = new SlotEditDto(_slotId, "Ранкова практика", DateTimeOffset.UtcNow.AddDays(1), DateTimeOffset.UtcNow.AddDays(1).AddHours(1), 8, null, "Hatha", null, "BookingOpen");
+        _scheduleClient.SlotForEdit = new SlotEditDto(_slotId, "Ранкова практика", DraftStartUtc, DraftStartUtc.AddHours(1), 8, null, "Hatha", null, "BookingOpen");
         var cut = RenderPage();
         var dock = Services.GetRequiredService<ShellDockState>();
         cut.WaitForAssertion(() => Assert.NotNull(dock.Current?.Keys));
