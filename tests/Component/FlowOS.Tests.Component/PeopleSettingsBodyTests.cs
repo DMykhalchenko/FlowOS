@@ -567,6 +567,9 @@ public sealed class PeopleSettingsBodyTests : FlowOSTestContext
             return Task.FromResult(new PeoplePageDto(Rows, Total ?? Rows.Count, Counts));
         }
 
+        public Task<string?> GetTeacherStudentPhoneAsync(PlatformActorId teacherId, PlatformActorId studentId, CancellationToken cancellationToken) => Task.FromResult<string?>(null);
+
+
         public Task ExecuteSpaceActionAsync(TenantId tenantId, Guid clientId, PersonAction action, CancellationToken cancellationToken)
         {
             SpaceActions.Add((clientId, action));
