@@ -23,6 +23,8 @@ public sealed class StudioInstructor : ITenantOwned, IHasDomainEvents
     // DEC-258 D23-K3 — an archived instructor leaves the lists and the choice of a leader; past classes keep the name.
     public bool IsArchived { get; private set; }
     public bool IsAnonymised { get; private set; }
+    // DEC-254 D21-N3 / DEC-258 D23-L2 — the host turns an instructor on for «Викладачі» of the public page; off by default (DEC-238 item 9). Reading it is #7406.
+    public bool ShowOnPublicPage { get; private set; }
 
     public const string AnonymisedDisplayName = "—";
 
@@ -81,6 +83,17 @@ public sealed class StudioInstructor : ITenantOwned, IHasDomainEvents
         AddDomainEvent(new StudioInstructorUpdated(TenantId, Id, nowUtc));
     }
 
+    public void SetShowOnPublicPage(bool show, DateTimeOffset nowUtc)
+    {
+        EnsureEditable();
+
+        if (ShowOnPublicPage == show)
+            return;
+
+        ShowOnPublicPage = show;
+        AddDomainEvent(new StudioInstructorUpdated(TenantId, Id, nowUtc));
+    }
+
     // DEC-258 D23-L4 — an archive, not a hard delete. The caller (application layer) has already refused while future classes remain: that is a cross-aggregate
     // read. The phone is deleted here; the name stays so past classes keep it.
     public void Archive(DateTimeOffset nowUtc)
@@ -92,6 +105,7 @@ public sealed class StudioInstructor : ITenantOwned, IHasDomainEvents
             throw new InvalidOperationException("scheduling.instructor_already_archived");
 
         IsArchived = true;
+        ShowOnPublicPage = false;
         Phone = null;
         AddDomainEvent(new StudioInstructorArchived(TenantId, Id, nowUtc));
     }

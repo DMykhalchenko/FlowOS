@@ -399,6 +399,7 @@ public sealed class SchedulingDbContext : DbContext
             b.Property(i => i.Phone).HasColumnName("phone").HasMaxLength(32);
             b.Property(i => i.IsArchived).HasColumnName("is_archived").HasDefaultValue(false);
             b.Property(i => i.IsAnonymised).HasColumnName("is_anonymised").HasDefaultValue(false);
+            b.Property(i => i.ShowOnPublicPage).HasColumnName("show_on_public_page").HasDefaultValue(false);
 
             b.Ignore(i => i.DomainEvents);
 

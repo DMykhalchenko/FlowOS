@@ -87,6 +87,9 @@ public static class SchedulingInfrastructureExtensions
         services.AddScoped<UpdateStudioInstructorHandler>();
         services.AddScoped<ArchiveStudioInstructorHandler>();
         services.AddScoped<AnonymiseStudioInstructorHandler>();
+        services.AddScoped<SetStudioInstructorShowOnPublicPageHandler>();
+        services.AddScoped<ReplaceInstructorOnFutureClassesHandler>();
+        services.AddScoped<GetStudioLeadersHandler>();
         services.AddScoped<LinkInstructorActorHandler>();
         services.AddScoped<GetTenantScheduleQueryHandler>();
         services.AddScoped<GetSlotsByIdsQueryHandler>();

@@ -38,12 +38,41 @@ public sealed class ScheduleSlotRepository : IScheduleSlotRepository, IAlarmedSl
     public Task<bool> ExistsForInstructorAsync(TenantId tenantId, StudioInstructorId instructorId, CancellationToken cancellationToken)
         => _db.ScheduleSlots.AnyAsync(s => s.TenantId == tenantId && s.InstructorId == instructorId, cancellationToken);
 
+    public async Task<IReadOnlyList<ScheduleSlot>> GetFutureForInstructorAsync(TenantId tenantId, StudioInstructorId instructorId, DateTimeOffset fromUtc, CancellationToken cancellationToken)
+        => await _db.ScheduleSlots
+            .Where(s => s.TenantId == tenantId
+                && s.InstructorId == instructorId
+                && (s.Status == ScheduleSlotStatus.BookingOpen || s.Status == ScheduleSlotStatus.Paused || s.Status == ScheduleSlotStatus.Alarm)
+                && s.TimeRange != null && s.TimeRange.Value.StartUtc > fromUtc)
+            .ToListAsync(cancellationToken)
+            .ConfigureAwait(false);
+
+    public async Task<IReadOnlyList<InstructorLedSummary>> GetFutureLedSummaryAsync(TenantId tenantId, DateTimeOffset fromUtc, CancellationToken cancellationToken)
+    {
+        var slots = await _db.ScheduleSlots
+            .Where(s => s.TenantId == tenantId
+                && s.InstructorId != null
+                && (s.Status == ScheduleSlotStatus.BookingOpen || s.Status == ScheduleSlotStatus.Paused || s.Status == ScheduleSlotStatus.Alarm)
+                && s.TimeRange != null
+                && s.TimeRange.Value.StartUtc > fromUtc)
+            .ToListAsync(cancellationToken)
+            .ConfigureAwait(false);
+
+        return slots
+            .GroupBy(s => s.InstructorId!.Value)
+            .Select(g => new InstructorLedSummary(
+                g.Key,
+                g.Count(),
+                g.Select(s => s.Discipline).Where(d => !string.IsNullOrWhiteSpace(d)).Select(d => d!).Distinct().ToList()))
+            .ToList();
+    }
+
     public Task<int> CountFutureForInstructorAsync(TenantId tenantId, StudioInstructorId instructorId, DateTimeOffset fromUtc, CancellationToken cancellationToken)
         => _db.ScheduleSlots.CountAsync(
             s => s.TenantId == tenantId
               && s.InstructorId == instructorId
-              && s.Status != ScheduleSlotStatus.Cancelled
-              && (s.TimeRange == null || s.TimeRange.Value.EndUtc > fromUtc),
+              && (s.Status == ScheduleSlotStatus.BookingOpen || s.Status == ScheduleSlotStatus.Paused || s.Status == ScheduleSlotStatus.Alarm)
+              && s.TimeRange != null && s.TimeRange.Value.StartUtc > fromUtc,
             cancellationToken);
 
     public async Task<IReadOnlyList<ScheduleSlot>> GetByTenantAsync(TenantId tenantId, int skip, int take, CancellationToken cancellationToken)

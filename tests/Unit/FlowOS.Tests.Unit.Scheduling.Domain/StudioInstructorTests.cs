@@ -328,4 +328,50 @@ public sealed class StudioInstructorTests
 
         Assert.Equal("scheduling.instructor_already_anonymised", ex.Message);
     }
+
+    [Fact]
+    public void SetShowOnPublicPage_IsOffByDefault_AndTogglesWithAnEvent()
+    {
+        var instructor = StudioInstructor.Create(TenantId.New(), "Дар'я");
+        Assert.False(instructor.ShowOnPublicPage);
+        instructor.ClearDomainEvents();
+
+        instructor.SetShowOnPublicPage(true, Now);
+
+        Assert.True(instructor.ShowOnPublicPage);
+        Assert.IsType<StudioInstructorUpdated>(Assert.Single(instructor.DomainEvents));
+    }
+
+    [Fact]
+    public void SetShowOnPublicPage_ToTheSameValue_RaisesNothing()
+    {
+        var instructor = StudioInstructor.Create(TenantId.New(), "Дар'я");
+        instructor.ClearDomainEvents();
+
+        instructor.SetShowOnPublicPage(false, Now);
+
+        Assert.Empty(instructor.DomainEvents);
+    }
+
+    [Fact]
+    public void SetShowOnPublicPage_WhenLinked_Throws()
+    {
+        var instructor = StudioInstructor.Create(TenantId.New(), "Дар'я");
+        instructor.LinkActor(PlatformActorId.New());
+
+        var ex = Assert.Throws<InvalidOperationException>(() => instructor.SetShowOnPublicPage(true, Now));
+
+        Assert.Equal("scheduling.instructor_linked_not_editable", ex.Message);
+    }
+
+    [Fact]
+    public void Archive_TurnsTheShowFlagOff()
+    {
+        var instructor = StudioInstructor.Create(TenantId.New(), "Дар'я");
+        instructor.SetShowOnPublicPage(true, Now);
+
+        instructor.Archive(Now);
+
+        Assert.False(instructor.ShowOnPublicPage);
+    }
 }

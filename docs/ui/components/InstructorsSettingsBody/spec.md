@@ -4,8 +4,8 @@
 |---|---|
 | **Type** | `InstructorsSettingsBody` |
 | **Source** | `src/Web/FlowOS.Web/Components/Shared/Settings/InstructorsSettingsBody.razor` |
-| **Status** | **live (#7061, epic #6941)** — replaces the single link-out `AssistRow` of #4764. |
-| **Board** | `canvas/Leaders.html`, `canvas/LeaderSheet.html` — via [`board-index.md`](../../redesign/board-index.md); the old `mockup.html` was removed (#8174) |
+| **Status** | **live (#7061, epic #6941); reshaped by #7443 (DEC-258, D23-L1…L5)** — the card grid below is superseded by the list «Ведучі» + the leader's sheet; see *Redesign #7443*. |
+| **Board** | `canvas/Leaders.html`, `canvas/LeaderSheet.html`, `canvas/LeaderRemove.html`, `canvas/LeadersCreated.html` — via [`board-index.md`](../../redesign/board-index.md); the old `mockup.html` was removed (#8174) |
 | **Canon** | `docs/ui/pages/settings/spec.md` (the «Викладачі» row, id `facilitators`) · page-canon §8 «Tenant-Desktop for a self-contained list/record surface» (#4970 — card grid; `InstructorsPage` is named in it) · page-canon §5b (layout law) · `docs/ui/pages/practitioner/instructors/spec.md` (the management route) · sibling: [`RoomsSettingsBody`](../RoomsSettingsBody/spec.md) (#7063) |
 
 The settings category «Викладачі» (`?active=facilitators`, Space section, Host). It shows **who teaches
@@ -71,3 +71,24 @@ The caption is the only thing that differs; text carries the state, not colour (
 - No hover-only affordance; cards have no interactive state, the two rows keep `AssistRow`'s focus ring.
 
 **Loading (#7074).** Loads in `OnParametersSetAsync`, once per `Tenant` value (a late or changed Tenant reloads; a same-Tenant re-render does not). A thrown load is logged (warning + exception) and shown as the retry error state, never as an empty list. The reload block is the shared `TenantCatalogBody` base (#7112).
+
+## Redesign #7443 — «Ведучі» (DEC-258, D23-L1…L5) — supersedes *Who is shown* and *Structure*
+
+The category is **«Ведучі»** (the board header; D23 §2). The card grid, the read-only cards and the «Керувати» link-out are replaced by a **list** and a **sheet**; `/practitioner/instructors` is no longer the place for edit and removal (the route stays for the pending-requests block, #5505).
+
+**List** (`Leaders`, `LeadersCreated`):
+
+1. Group **«Викладачі»** (count): a person **with** an account (`LinkedActorId` set) — avatar, name, caption «веде N занять» (owner: «власниця · веде N занять»). A person invited and not yet accepted: «запрошення надіслано» + the pill «чекає».
+2. Group **«Інструктори»** (count): **without** an account — a **dashed circle** with the initials, name, the disciplines line («звукотерапія · на сторінці» when `ShowOnPublicPage`), the action «Запросити». A row opens the sheet; «Запросити» opens the sheet at the invitation.
+3. At the bottom «+ Додати інструктора» (name, optional phone) → the new instructor appears in the list with the state «Створено» (`LeadersCreated`).
+4. Archived instructors are not listed. Order inside a group: alphabetical.
+
+**Sheet of an instructor** (`LeaderSheet`): «Імʼя» and «Телефон» (editable, `UpdateStudioInstructor`, «Зберегти» in the dock); «Веде» read-only (disciplines · N занять); «Показувати на сторінці» (off by default, `ShowOnPublicPage`, DEC-238 item 9); «Запросити до FlowOS» (SMS to the phone, a copyable link as the fallback without an SMS key — D23-K6); «Прибрати з простору» in red.
+
+**Teacher (D23-L5):** a person with an account is **not edited** by the host — the sheet shows the name and «Веде» read-only and only «Прибрати з простору» (ends the `StudioCollaboration`, the same order for future classes).
+
+**Removal** (`LeaderRemove`, D23-L4/K5): «Прибрати {Name}?» · «Зникне зі списку ведучих і з вибору в занятті». Rows: «Майбутні заняття — N · потрібна заміна», «Минулі заняття — лишаються в історії», «Телефон — буде видалено». While N > 0 the main button is «Замінити на N заняттях»: it opens the choice of a replacement among the **instructors** (a teacher is asked, not assigned — `RequestSubstitution`, #7428) and calls `ReplaceLeader` for each future class (a class the replacement cannot take is reported, not skipped silently). When N = 0 the main button is «Прибрати» → `ArchiveStudioInstructor`. A person asks to be forgotten in the history → `AnonymiseStudioInstructor` (the operator path today; no button on the board).
+
+**States:** loading `FlowSkeleton`; empty group — the group is omitted (the add row stays); error `FlowErrorState` with retry; sheet saving/validation per the sheet law (component-canon §6a). 390 px is the board; at ≥ 1024 px the list is the same column inside the settings pane and the sheet opens as the side sheet (`DeskSettings`).
+
+**Reads/writes** through `IStudioInstructorClient` (fresh child scope, ADR-0014): the leaders read model (list with led-class counts and the pending invitation), `UpdateStudioInstructor`, `ArchiveStudioInstructor`, `SetInstructorShowOnPublicPage`, the bulk replacement, and `IInstructorInvitationClient.InviteAsync` for the invitation.
