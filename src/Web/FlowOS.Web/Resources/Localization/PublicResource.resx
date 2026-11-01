@@ -3316,6 +3316,75 @@ If you didn't create this account, you can ignore this message.</value>
   <data name="Auth.Invite.LinkedElsewhere" xml:space="preserve">
     <value>This studio's record is already linked to another account.</value>
   </data>
+  <data name="Invite.PageTitle" xml:space="preserve">
+    <value>Invitation</value>
+  </data>
+  <data name="Invite.TeacherTitle" xml:space="preserve">
+    <value>{0} invites you to be a student</value>
+  </data>
+  <data name="Invite.TeacherTitleNoName" xml:space="preserve">
+    <value>You are invited to be a student</value>
+  </data>
+  <data name="Invite.SpaceTitle" xml:space="preserve">
+    <value>{0} invites you to FlowOS</value>
+  </data>
+  <data name="Invite.SpaceTitleNoName" xml:space="preserve">
+    <value>You are invited to FlowOS</value>
+  </data>
+  <data name="Invite.ForInvitee" xml:space="preserve">
+    <value>Invitation for {0}</value>
+  </data>
+  <data name="Invite.Teacher.Calendar" xml:space="preserve">
+    <value>Their classes are in your Calendar, booking takes two taps</value>
+  </data>
+  <data name="Invite.Teacher.Write" xml:space="preserve">
+    <value>You can message each other in FlowOS</value>
+  </data>
+  <data name="Invite.Teacher.Phone" xml:space="preserve">
+    <value>The teacher does not see your phone until you open it yourself</value>
+  </data>
+  <data name="Invite.Space.Assigned" xml:space="preserve">
+    <value>Classes already assigned to you stay yours</value>
+  </data>
+  <data name="Invite.Space.Calendar" xml:space="preserve">
+    <value>Your classes in this space are in your Calendar</value>
+  </data>
+  <data name="Invite.OnlyOnce" xml:space="preserve">
+    <value>The invitation can be accepted once.</value>
+  </data>
+  <data name="Invite.ValidUntil" xml:space="preserve">
+    <value>The invitation is valid until {0}. It can be accepted once.</value>
+  </data>
+  <data name="Invite.Accept" xml:space="preserve">
+    <value>Accept · sign in with your phone</value>
+  </data>
+  <data name="Invite.NotNow" xml:space="preserve">
+    <value>Not now</value>
+  </data>
+  <data name="Invite.Gone.Title" xml:space="preserve">
+    <value>The link has expired</value>
+  </data>
+  <data name="Invite.Gone.Why" xml:space="preserve">
+    <value>Why it does not work</value>
+  </data>
+  <data name="Invite.Gone.Expired" xml:space="preserve">
+    <value>it has expired</value>
+  </data>
+  <data name="Invite.Gone.Revoked" xml:space="preserve">
+    <value>the invitation was withdrawn</value>
+  </data>
+  <data name="Invite.Gone.Accepted" xml:space="preserve">
+    <value>the invitation was already accepted</value>
+  </data>
+  <data name="Invite.Gone.Unknown" xml:space="preserve">
+    <value>the link was not recognised</value>
+  </data>
+  <data name="Invite.Gone.SignIn" xml:space="preserve">
+    <value>Sign in with your phone</value>
+  </data>
+  <data name="Invite.Gone.RateLimited" xml:space="preserve">
+    <value>Too many invitations were opened from this connection. Try again in a few minutes.</value>
+  </data>
   <data name="SecuritySettings.DisplayName" xml:space="preserve">
     <value>Display name</value>
   </data>
