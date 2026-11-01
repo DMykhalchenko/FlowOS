@@ -7041,4 +7041,34 @@
   <data name="Detail.TakeSeat.DeclineFailed" xml:space="preserve">
     <value>Не вдалося відмовитись від місця. Спробуйте ще раз.</value>
   </data>
+  <data name="Detail.Booked.Where" xml:space="preserve">
+    <value>Де</value>
+  </data>
+  <data name="Detail.Booked.Route" xml:space="preserve">
+    <value>Маршрут</value>
+  </data>
+  <data name="Detail.Booked.Bring" xml:space="preserve">
+    <value>Що взяти</value>
+  </data>
+  <data name="Detail.Booked.Cancel" xml:space="preserve">
+    <value>Скасувати</value>
+  </data>
+  <data name="Detail.Booked.CancelFree" xml:space="preserve">
+    <value>безкоштовно до {0}</value>
+  </data>
+  <data name="Detail.Booked.CancelNoRefund" xml:space="preserve">
+    <value>без повернення оплати</value>
+  </data>
+  <data name="Detail.Booked.CancelNoRefundSince" xml:space="preserve">
+    <value>вікно минуло о {0} · місце піде першому в черзі</value>
+  </data>
+  <data name="Detail.Booked.Calendar" xml:space="preserve">
+    <value>У календар</value>
+  </data>
+  <data name="Detail.Booked.Wallet" xml:space="preserve">
+    <value>У Wallet</value>
+  </data>
+  <data name="Detail.Booked.WalletSoon" xml:space="preserve">
+    <value>Пропуск у Wallet поки недоступний. Заняття можна додати в календар.</value>
+  </data>
 </root>

@@ -4386,14 +4386,11 @@ public sealed class EventDetailPageTests : FlowOSTestContext
         public Task<bool> IsDemoSpaceAsync(Guid slotId, CancellationToken ct) => Task.FromResult(DemoSpace);
         public Task<RegisterOutcome> JoinWaitlistAsync(Guid slotId, PlatformActorId actor, string email, CancellationToken ct)
             => Task.FromResult(RegisterOutcome.Waitlisted);
-        // #6523 — mirrors the real EventDetailClient's own RequireTenantId guard: both methods genuinely
-        // need a tenant (#4952's own scope note) and throw on a venue-less slot. Without this, a fake
-        // that answered benignly regardless of TenantId could never catch LoadAsync calling either
-        // unconditionally again — which is exactly the regression this issue's own fix found live.
+        // #6523 — GetTrialEligibilityAsync below mirrors the real client's own RequireTenantId guard: a venue-less slot has no
+        // trial, and a fake that answered benignly regardless of TenantId could never catch LoadAsync calling it unconditionally.
+        // #7479 — GetMyBookingIdAsync no longer throws for one: a person's own actor booking of a slot with no studio is found.
         public Task<Guid?> GetMyBookingIdAsync(Guid slotId, PlatformActorId actor, CancellationToken ct) =>
-            _model?.TenantId is null
-                ? throw new InvalidOperationException("booking.venue_less_slot_not_yet_bookable")
-                : Task.FromResult(Registered && BookingIdAfterRegister is { } booked ? booked : _myBooking);
+            Task.FromResult(Registered && BookingIdAfterRegister is { } booked ? booked : _myBooking);
         public Task<FlowOS.Web.Booking.TrialEligibility> GetTrialEligibilityAsync(Guid slotId, PlatformActorId actor, CancellationToken ct) =>
             _model?.TenantId is null
                 ? throw new InvalidOperationException("booking.venue_less_slot_not_yet_bookable")
@@ -6267,7 +6264,7 @@ public sealed class EventDetailPageTests : FlowOSTestContext
     // whose dock does carry the key when the rule allows it.
     [Theory]
     // control — comfortably outside the 24h window: the key MUST be there
-    [InlineData(72, true, "Free cancellation until")]
+    [InlineData(72, true, "free until")]
     // inside the window but not yet started — DEC-274 item 2 (#7474): the key stays, worded «без повернення»,
     // and the terms line says when the window closed
     [InlineData(20, true, "no refund")]
@@ -6303,12 +6300,98 @@ public sealed class EventDetailPageTests : FlowOSTestContext
         // The window is stated ONCE, by the terms line — «free until …» while open, «no longer available» once it has
         // closed — from the same value that gates the key. A class that has begun states neither (the time-state
         // badge already says why). The older «window closed» banner is gone.
-        var terms = cut.FindAll(".ev-terms");
+        // #7479 — a booked class states it in the «Скасувати» row of its facts (BookedSheet / BookedSheetLate).
+        var cancelRow = cut.FindAll("[data-testid='ev-booked-cancel']");
         if (expectedTerms is null)
-            Assert.Empty(terms);
+            Assert.Empty(cancelRow);
         else
-            Assert.Contains(expectedTerms, Assert.Single(terms).TextContent);
+            Assert.Contains(expectedTerms, Assert.Single(cancelRow).TextContent);
         Assert.DoesNotContain("Cancellation closes 24 hours before the class starts", cut.Markup, StringComparison.Ordinal);
+    }
+
+    private IRenderedComponent<EventDetailPage> RenderBooked(EventDetailViewModel model)
+    {
+        UseClient(model, myBooking: Guid.NewGuid());
+        var user = new ClaimsPrincipal(new ClaimsIdentity(
+            [new Claim(FlowClaimTypes.PlatformActorId, Guid.NewGuid().ToString())], "test"));
+        var cut = Render<EventDetailPage>(ps => ps
+            .AddCascadingValue(Task.FromResult(new AuthenticationState(user)))
+            .Add(p => p.SlotId, model.SlotId));
+        cut.WaitForAssertion(() => Assert.NotEmpty(cut.FindAll("[data-testid='ev-booked-facts']")));
+        return cut;
+    }
+
+    // #7479 / D26 — the facts of a booked class: «Де» with «Маршрут», «Що взяти», the window, «У календар · У Wallet».
+    [Fact]
+    public void BookedClass_ShowsWhereWhatToBringAndTheCancelWindow()
+    {
+        var id = Guid.NewGuid();
+        var start = Upcoming;
+        var cut = RenderBooked(new EventDetailViewModel(id, "Вечірня віньяса", start, start.AddHours(1), "Простір Дихання", Guid.NewGuid(), "Марія", null, 8, 4, "BookingOpen", null, null,
+            CancellationWindow: TimeSpan.FromHours(4), StreetAddress: "Сагайдачного, 12", AddressLocality: "Київ", WhatToBring: "килимок, вода"));
+
+        var facts = cut.Find("[data-testid='ev-booked-facts']");
+        Assert.Contains("Сагайдачного, 12", facts.TextContent);
+        Assert.Contains("килимок, вода", cut.Find("[data-testid='ev-bring']").TextContent);
+        Assert.Contains("free until", cut.Find("[data-testid='ev-booked-cancel']").TextContent);
+        Assert.NotEmpty(cut.FindAll("a.ev-bfact-route"));
+    }
+
+    [Fact]
+    public void BookedClass_WithNothingToBring_HasNoBringRow()
+    {
+        var id = Guid.NewGuid();
+        var start = Upcoming;
+        var cut = RenderBooked(new EventDetailViewModel(id, "Вечірня віньяса", start, start.AddHours(1), "Простір Дихання", Guid.NewGuid(), "Марія", null, 8, 4, "BookingOpen", null, null,
+            CancellationWindow: TimeSpan.FromHours(4)));
+
+        Assert.Empty(cut.FindAll("[data-testid='ev-bring']"));
+    }
+
+    // The window closed but the class has not begun: the line says so and gives the time the window closed (BookedSheetLate).
+    [Fact]
+    public void BookedClass_AfterTheWindow_SaysNoRefundAndWhenTheWindowClosed()
+    {
+        var id = Guid.NewGuid();
+        var start = Upcoming;
+        var cut = RenderBooked(new EventDetailViewModel(id, "Вечірня віньяса", start, start.AddHours(1), "Простір Дихання", Guid.NewGuid(), "Марія", null, 8, 4, "BookingOpen", null, null,
+            CancellationWindow: TimeSpan.FromDays(8)));
+
+        var row = cut.Find("[data-testid='ev-booked-cancel']").TextContent;
+        Assert.Contains("no refund", row);
+        Assert.Contains("the window closed at", row);
+        Assert.DoesNotContain("free until", row);
+    }
+
+    // A slot with no studio has no tenant at all, and the same sheet stands (#7479): the place is its own typed address.
+    [Fact]
+    public void BookedClass_WithNoStudio_StillShowsItsAddressAndTheWindow()
+    {
+        var id = Guid.NewGuid();
+        var start = Upcoming;
+        var cut = RenderBooked(new EventDetailViewModel(id, "Гітара вдома", start, start.AddHours(1), string.Empty, null, "Олена", null, 1, 1, "BookingOpen", null, null,
+            CancellationWindow: TimeSpan.FromHours(4), Location: "Хрещатик, 1", WhatToBring: "гітару"));
+
+        Assert.Contains("Хрещатик, 1", cut.Find("[data-testid='ev-booked-facts']").TextContent);
+        Assert.Contains("free until", cut.Find("[data-testid='ev-booked-cancel']").TextContent);
+    }
+
+    [Fact]
+    public void BookedClass_CalendarOpensItsRows_AndWalletRefusesPlainly()
+    {
+        var id = Guid.NewGuid();
+        var start = Upcoming;
+        var cut = RenderBooked(new EventDetailViewModel(id, "Вечірня віньяса", start, start.AddHours(1), "Простір Дихання", Guid.NewGuid(), "Марія", null, 8, 4, "BookingOpen", null, null,
+            CancellationWindow: TimeSpan.FromHours(4)));
+        Assert.Empty(cut.FindAll(".ev-bcal"));
+
+        cut.FindAll("button.ev-bbtn")[0].Click();
+        Assert.Equal(3, cut.FindAll("a.ev-bcal-row").Count);
+        Assert.Contains("calendar.google.com", cut.FindAll("a.ev-bcal-row")[0].GetAttribute("href"));
+        Assert.StartsWith("data:text/calendar", cut.FindAll("a.ev-bcal-row")[1].GetAttribute("href"));
+
+        cut.FindAll("button.ev-bbtn")[1].Click();
+        Assert.Contains("not available yet", cut.Find(".ev-booked p.ev-terms[role='status']").TextContent);
     }
 
     // #9045 — the boards (DeskBooked, BookedSheet, EventStudent, BookingLink) draw a student's cancel with no

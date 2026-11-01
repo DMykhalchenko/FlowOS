@@ -897,3 +897,30 @@ a.ev-hero-studio:focus-visible,
 
 /* #7374 — while a short sheet is the open step, only the sheet is drawn (D17-K4: nothing it says is written twice). */
 .ev-shell--short > :not(.ev-short) { display: none; }
+
+/* #7479 / D26 (BookedSheet, BookedSheetLate, DeskBooked) — the facts of a booked class: label 96px at the left, the value beside it, hairlines between; «У календар · У Wallet» side by side. */
+.ev-booked { margin-top: var(--space-3); }
+.ev-bfact {
+    display: flex; align-items: center; gap: 10px; min-height: 54px; padding: 6px 0;
+    border-bottom: 1px solid var(--line-1); font-family: var(--sans);
+}
+.ev-bfact-label { width: 96px; flex-shrink: 0; font-size: 12px; color: var(--sumi-3); }
+.ev-bfact-value { flex: 1 1 0; min-width: 0; display: flex; flex-direction: column; gap: 2px; font-size: 15px; color: var(--sumi); overflow-wrap: anywhere; }
+.ev-bfact-late { font-weight: 600; color: var(--ouchre-ink); }
+.ev-bfact-sub { font-size: 12px; color: var(--sumi-3); }
+.ev-bfact-route {
+    flex-shrink: 0; min-height: 34px; padding: 0 14px; display: inline-flex; align-items: center; border-radius: 17px;
+    border: 1px solid var(--take); background: var(--take-lo); color: var(--take-ink); font-size: 13px; font-weight: 700; text-decoration: none;
+}
+.ev-bfact-route:focus-visible, .ev-bbtn:focus-visible, .ev-bcal-row:focus-visible { outline: var(--focus-ring); outline-offset: var(--focus-ring-offset); }
+.ev-bactions { display: flex; gap: 8px; margin-top: var(--space-3); }
+.ev-bbtn {
+    flex: 1 1 0; min-height: 40px; border-radius: 20px; border: 1px solid var(--line-1); background: transparent;
+    font: 700 14px var(--sans); color: var(--sumi); cursor: pointer;
+}
+.ev-bcal { display: flex; flex-direction: column; margin-top: var(--space-2); }
+.ev-bcal-row {
+    display: flex; align-items: center; justify-content: space-between; min-height: 48px; border-bottom: 1px solid var(--line-1);
+    font-size: 15px; color: var(--sumi); text-decoration: none;
+}
+.ev-bcal-kind { font-size: 13px; color: var(--sumi-3); }

@@ -398,7 +398,61 @@
         {
             <a class="ev-join-link" href="@_join.Link!.Value.Value" target="_blank" rel="noopener noreferrer" @ref="_joinLinkRef" tabindex="-1" aria-hidden="true">@Localizer["Detail.Join"]</a>
         }
-        @if (ShowCancelTerms)
+        @if (BookedFactsShown)
+        {
+            @* #7479 / D26 (BookedSheet, BookedSheetLate, DeskBooked) — the booked class's facts: «Де» with «Маршрут», «Що взяти», «Скасувати» with its two states, and the pair «У календар · У Wallet». *@
+            <div class="ev-booked" data-testid="ev-booked-facts">
+                @if (BookedAddress is { } bookedAddress)
+                {
+                    <div class="ev-bfact">
+                        <span class="ev-bfact-label">@Localizer["Detail.Booked.Where"]</span>
+                        <span class="ev-bfact-value">@bookedAddress</span>
+                        @if (BookedRouteHref is { } routeHref)
+                        {
+                            <a class="ev-bfact-route" href="@routeHref" target="_blank" rel="noopener noreferrer">@Localizer["Detail.Booked.Route"]</a>
+                        }
+                    </div>
+                }
+                @if (!string.IsNullOrWhiteSpace(_model.WhatToBring))
+                {
+                    <div class="ev-bfact">
+                        <span class="ev-bfact-label">@Localizer["Detail.Booked.Bring"]</span>
+                        <span class="ev-bfact-value" data-testid="ev-bring">@_model.WhatToBring</span>
+                    </div>
+                }
+                <div class="ev-bfact" data-testid="ev-booked-cancel">
+                    <span class="ev-bfact-label">@Localizer["Detail.Booked.Cancel"]</span>
+                    <span class="ev-bfact-value">
+                        @if (CancelIsWithoutRefund)
+                        {
+                            <span class="ev-bfact-late">@Localizer["Detail.Booked.CancelNoRefund"]</span>
+                            <span class="ev-bfact-sub">@Localizer["Detail.Booked.CancelNoRefundSince", CancelWindowClosedAt]</span>
+                        }
+                        else
+                        {
+                            @Localizer["Detail.Booked.CancelFree", CancelFreeUntil]
+                        }
+                    </span>
+                </div>
+                <div class="ev-bactions">
+                    <button type="button" class="ev-bbtn" aria-expanded="@_calendarOpen" @onclick="ToggleCalendar">@Localizer["Detail.Booked.Calendar"]</button>
+                    <button type="button" class="ev-bbtn" @onclick="ShowWalletRefusal">@Localizer["Detail.Booked.Wallet"]</button>
+                </div>
+                @if (_walletRefused)
+                {
+                    <p class="ev-terms" role="status">@Localizer["Detail.Booked.WalletSoon"]</p>
+                }
+                @if (_calendarOpen)
+                {
+                    <div class="ev-bcal">
+                        <a class="ev-bcal-row" href="@GoogleCalendarHref" target="_blank" rel="noopener noreferrer">@Localizer["Booking.Calendar.Google"]</a>
+                        <a class="ev-bcal-row" href="@IcsHref" download="flowos-class.ics">@Localizer["Booking.Calendar.Apple"]<span class="ev-bcal-kind">.ics</span></a>
+                        <a class="ev-bcal-row" href="@IcsHref" download="flowos-class.ics">@Localizer["Booking.Calendar.Outlook"]<span class="ev-bcal-kind">.ics</span></a>
+                    </div>
+                }
+            </div>
+        }
+        else if (ShowCancelTerms)
         {
             <p class="ev-terms">@CancelTermsText</p>
         }
@@ -1516,6 +1570,63 @@ else if (payOptions.Length == 1)
     // from the start onward.
     private static DateTimeOffset CancelClockUtc => DateTimeOffset.UtcNow;
 
+    // #7479 — the booked sheet's facts: the viewer holds a booking on a class that has not begun, and no step of the sheet is open.
+    private bool BookedFactsShown =>
+        _model is not null && _myBookingId is not null && _step == Step.None && !IsDraftClass && CancelClockUtc < _model.StartUtc;
+
+    private string? BookedAddress => _model is null || _model.IsOnline ? null : FollowerAddress;
+    private string? BookedRouteHref => StudioDirections.BuildAddressUrl(BookedAddress);
+
+    // The same value that gates the key (CancellationWindow, the slot OWNER's — #7475): the line and the key cannot drift.
+    private string CancelFreeUntil => FormatCancelMoment(_model!.StartUtc - _model.CancellationWindow);
+    private string CancelWindowClosedAt => StudioTime.ToDisplay(_model!.StartUtc - _model.CancellationWindow).ToString("HH:mm");
+
+    private string FormatCancelMoment(DateTimeOffset utc)
+    {
+        var local = StudioTime.ToDisplay(utc);
+        return local.Date == StudioTime.ToDisplay(_model!.StartUtc).Date ? local.ToString("HH:mm") : local.ToString("d MMM, HH:mm");
+    }
+
+    private bool _calendarOpen;
+    private bool _walletRefused;
+    private void ToggleCalendar() => _calendarOpen = !_calendarOpen;
+    // D26-K6: «У Wallet» is inert until the Wallet task exists; it says so plainly instead of doing nothing.
+    private void ShowWalletRefusal() => _walletRefused = true;
+
+    private string GoogleCalendarHref
+    {
+        get
+        {
+            const string stamp = "yyyyMMdd'T'HHmmss'Z'";
+            var ci = System.Globalization.CultureInfo.InvariantCulture;
+            var dates = Uri.EscapeDataString($"{_model!.StartUtc.UtcDateTime.ToString(stamp, ci)}/{_model.EndUtc.UtcDateTime.ToString(stamp, ci)}");
+            return $"https://calendar.google.com/calendar/render?action=TEMPLATE&text={Uri.EscapeDataString(_model.Title)}&dates={dates}&location={Uri.EscapeDataString(BookedAddress ?? string.Empty)}";
+        }
+    }
+
+    // One-event .ics built from what the sheet already shows. The studio endpoint (IcalSlotEndpoints) is keyed by a studio slug, which a slot with no studio does not have.
+    private string IcsHref
+    {
+        get
+        {
+            const string stamp = "yyyyMMdd'T'HHmmss'Z'";
+            var ci = System.Globalization.CultureInfo.InvariantCulture;
+            var body = string.Join("\r\n",
+                "BEGIN:VCALENDAR", "VERSION:2.0", "PRODID:-//FlowOS//EN", "BEGIN:VEVENT",
+                $"UID:{_model!.SlotId}@flowos",
+                $"DTSTAMP:{_model.StartUtc.UtcDateTime.ToString(stamp, ci)}",
+                $"DTSTART:{_model.StartUtc.UtcDateTime.ToString(stamp, ci)}",
+                $"DTEND:{_model.EndUtc.UtcDateTime.ToString(stamp, ci)}",
+                $"SUMMARY:{IcsEscape(_model.Title)}",
+                $"LOCATION:{IcsEscape(BookedAddress ?? string.Empty)}",
+                "END:VEVENT", "END:VCALENDAR", string.Empty);
+            return "data:text/calendar;charset=utf-8," + Uri.EscapeDataString(body);
+        }
+    }
+
+    private static string IcsEscape(string text) =>
+        text.Replace("\\", "\\\\").Replace(";", "\\;").Replace(",", "\\,").Replace("\r", string.Empty).Replace("\n", "\\n");
+
     private bool CanCancelBooking =>
         _model is not null && CancelClockUtc < _model.StartUtc;
 
@@ -1954,7 +2065,8 @@ else if (payOptions.Length == 1)
             // by this method's own broad catch below and landing back on the generic ViewState.Error this
             // issue exists to fix. Neither applies to a venue-less slot's own viewer today: no booking
             // flow reaches this slot yet (Part 3 of #6523 books through a separate, tenant-free door).
-            var bookingId = model?.TenantId is not null && _actor is not null
+            // #7479 — the booking lookup, unlike the two below, now answers for a slot with no studio too (a person's own actor booking).
+            var bookingId = model is not null && _actor is not null
                 ? await Client.GetMyBookingIdAsync(SlotId, _actor.Value, CancellationToken.None)
                 : null;
             var queueEntry = model?.TenantId is not null && _actor is not null && bookingId is null

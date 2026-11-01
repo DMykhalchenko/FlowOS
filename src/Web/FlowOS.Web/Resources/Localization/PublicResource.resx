@@ -7038,4 +7038,34 @@ The links work for 24 hours, each of them once. Nothing happens to your account 
   <data name="Detail.TakeSeat.DeclineFailed" xml:space="preserve">
     <value>Could not decline the seat. Try again.</value>
   </data>
+  <data name="Detail.Booked.Where" xml:space="preserve">
+    <value>Where</value>
+  </data>
+  <data name="Detail.Booked.Route" xml:space="preserve">
+    <value>Route</value>
+  </data>
+  <data name="Detail.Booked.Bring" xml:space="preserve">
+    <value>What to bring</value>
+  </data>
+  <data name="Detail.Booked.Cancel" xml:space="preserve">
+    <value>Cancel</value>
+  </data>
+  <data name="Detail.Booked.CancelFree" xml:space="preserve">
+    <value>free until {0}</value>
+  </data>
+  <data name="Detail.Booked.CancelNoRefund" xml:space="preserve">
+    <value>no refund</value>
+  </data>
+  <data name="Detail.Booked.CancelNoRefundSince" xml:space="preserve">
+    <value>the window closed at {0} · the seat goes to the first in the queue</value>
+  </data>
+  <data name="Detail.Booked.Calendar" xml:space="preserve">
+    <value>Add to calendar</value>
+  </data>
+  <data name="Detail.Booked.Wallet" xml:space="preserve">
+    <value>Add to Wallet</value>
+  </data>
+  <data name="Detail.Booked.WalletSoon" xml:space="preserve">
+    <value>The Wallet pass is not available yet. You can add the class to your calendar.</value>
+  </data>
 </root>

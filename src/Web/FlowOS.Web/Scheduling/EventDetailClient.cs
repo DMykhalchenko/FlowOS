@@ -103,7 +103,9 @@ public sealed record EventDetailViewModel(
     // EventFollower (owner, 2026-10-22): the PUBLIC address of the space and the walk to its shelter — the same facts `/s/{Slug}` shows. Null when the space declared none, or on a venue-less slot.
     string? StreetAddress = null,
     string? AddressLocality = null,
-    int? ShelterMinutes = null)
+    int? ShelterMinutes = null,
+    // #7476 / #7479 — what to bring, from the slot; null = nothing.
+    string? WhatToBring = null)
 {
     public bool IsOnline => Format == nameof(FlowOS.BuildingBlocks.Domain.Online.ClassFormat.Online);
 
@@ -438,7 +440,8 @@ public sealed class EventDetailClient : IEventDetailClient
                 OwnerActorId: detail.Owner.Kind == SlotOwnerKind.Practitioner ? detail.Owner.Id : null,
                 Location: detail.Location,
                 TeacherAvatarRef: await TeacherAvatarAsync(sp, venuelessTeacherActorId, cancellationToken).ConfigureAwait(false),
-                EventType: detail.EventType);
+                EventType: detail.EventType,
+                WhatToBring: detail.WhatToBring);
         }
 
         var tenantId = RequireTenantId(detail);
@@ -492,7 +495,8 @@ public sealed class EventDetailClient : IEventDetailClient
             ConditionsTotal: conditions.Total,
             StreetAddress: tenant?.StreetAddress,
             AddressLocality: tenant?.AddressLocality,
-            ShelterMinutes: conditions.ShelterMinutes);
+            ShelterMinutes: conditions.ShelterMinutes,
+            WhatToBring: detail.WhatToBring);
     }
 
     // The strip is an enrichment: a place that declared nothing, or a host without the handler, is no strip —
@@ -999,6 +1003,14 @@ public sealed class EventDetailClient : IEventDetailClient
             .ConfigureAwait(false);
         if (detail is null)
             return null;
+
+        // #7479 — a slot with no studio is booked by the person's own actor, with no CRM client to look through.
+        if (detail.TenantId is null)
+        {
+            var own = await sp.GetRequiredService<IBookingRepository>()
+                .FindByActorSubjectAsync(actor, cancellationToken).ConfigureAwait(false);
+            return own.FirstOrDefault(b => b.SlotId == new SlotId(slotId) && b.Status == BookingStatus.Confirmed)?.Id.Value;
+        }
 
         var tenantId = RequireTenantId(detail);
         var client = await sp.GetRequiredService<IClientRepository>().FindByLinkedActorAsync(tenantId, actor, cancellationToken).ConfigureAwait(false);
