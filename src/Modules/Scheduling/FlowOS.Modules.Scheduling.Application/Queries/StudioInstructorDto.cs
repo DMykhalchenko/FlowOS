@@ -3,11 +3,12 @@ using FlowOS.Modules.Scheduling.Domain.Entities;
 
 namespace FlowOS.Modules.Scheduling.Application.Queries;
 
-public sealed record StudioInstructorDto(Guid Id, string DisplayName, Guid? LinkedActorId, string? AvatarUrl = null)
+public sealed record StudioInstructorDto(Guid Id, string DisplayName, Guid? LinkedActorId, string? AvatarUrl = null, string? Phone = null)
 {
     public static StudioInstructorDto From(StudioInstructor instructor) => new(
         instructor.Id.Value,
         instructor.DisplayName,
         instructor.LinkedActorId?.Value,
-        instructor.AvatarUrl);
+        instructor.AvatarUrl,
+        instructor.Phone);
 }
