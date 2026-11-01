@@ -297,7 +297,12 @@
     }.Where(a => a.Callback.HasDelegate).ToList();
 
     // «Учень · ходить з березня»: the first attended class names the month (a person who never came has no «з»); another year carries its year.
-    private string Eyebrow
+    // The contact status follows after a «·» when the card knows it (a person with an account): «телефон розкрито» / «контакт не розкрито» (D25-S1).
+    private string Eyebrow => Facts?.PhoneDisclosed is { } disclosed
+        ? $"{EyebrowBase} · {Localizer[disclosed ? "ClientCard.ContactDisclosed" : "ClientCard.ContactNotDisclosed"].Value}"
+        : EyebrowBase;
+
+    private string EyebrowBase
     {
         get
         {

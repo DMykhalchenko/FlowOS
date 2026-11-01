@@ -11,7 +11,9 @@ public sealed record ClientLastPayment(long Kopecks, DateTimeOffset AtUtc);
 // The plan the person is enrolled in. Step is the one they are on (completed + 1, never past Total); a finished plan says so instead.
 public sealed record ClientLearning(string PlanTitle, int Step, int Total, bool IsCompleted);
 
-public sealed record ClientCardFacts(ClientNextClass? Next, ClientLastPayment? LastPayment, ClientLearning? Learning)
+// The head's contact status (D25-S1, DEC-153): whether the VIEWER can reach this person by phone. NULL for a person with no account — the board draws no
+// status there («без облікового запису · додано вручну»). It answers a permission, never a number: the value is read by the call key, behind its audit (#6562).
+public sealed record ClientCardFacts(ClientNextClass? Next, ClientLastPayment? LastPayment, ClientLearning? Learning, bool? PhoneDisclosed = null)
 {
     public static readonly ClientCardFacts None = new(null, null, null);
 }

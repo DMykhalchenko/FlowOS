@@ -109,6 +109,22 @@ public sealed class CrmClientDetailTests : FlowOSTestContext
         Assert.Empty(without.FindAll("[data-row=learning]"));
     }
 
+    // D25-S1 / DEC-153: the contact status follows the eyebrow when the person has an account; a person with none gets no status.
+    [Fact]
+    public void TheEyebrow_CarriesTheContactStatus_OnlyForAPersonWithAnAccount()
+    {
+        InCulture("uk", () =>
+        {
+            var disclosed = Render<CrmClientDetail>(p => p.Add(c => c.Card, MakeCard("Active", false)).Add(c => c.Facts, new ClientCardFacts(null, null, null, true)));
+            var closed = Render<CrmClientDetail>(p => p.Add(c => c.Card, MakeCard("Active", false)).Add(c => c.Facts, new ClientCardFacts(null, null, null, false)));
+            var noAccount = Render<CrmClientDetail>(p => p.Add(c => c.Card, MakeCard("Active", false)).Add(c => c.Facts, ClientCardFacts.None));
+
+            Assert.Equal("Учень · телефон розкрито", disclosed.Find(".cc-eyebrow").TextContent.Trim());
+            Assert.Equal("Учень · контакт не розкрито", closed.Find(".cc-eyebrow").TextContent.Trim());
+            Assert.Equal("Учень", noAccount.Find(".cc-eyebrow").TextContent.Trim());
+        });
+    }
+
     // «Учень · ходить з березня»: the first attended class names the month; no visit, no «з».
     [Fact]
     public void TheEyebrow_NamesTheMonthOfTheFirstVisit_AndIsPlainForSomeoneWhoNeverCame()

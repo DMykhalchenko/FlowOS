@@ -229,6 +229,12 @@
   <data name="ClientCard.StatsAria" xml:space="preserve">
     <value>Client statistics</value>
   </data>
+  <data name="ClientCard.ContactDisclosed" xml:space="preserve">
+    <value>Phone disclosed</value>
+  </data>
+  <data name="ClientCard.ContactNotDisclosed" xml:space="preserve">
+    <value>Contact not disclosed</value>
+  </data>
   <data name="ClientCard.Eyebrow" xml:space="preserve">
     <value>Student</value>
   </data>
