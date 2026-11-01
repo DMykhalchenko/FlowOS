@@ -151,7 +151,7 @@ public sealed class SecurityHeadersMiddlewareTests
 
         var csp = context.Response.Headers["Content-Security-Policy"].ToString();
         Assert.Contains("script-src 'self' https://www.googletagmanager.com;", csp);
-        Assert.Contains("connect-src 'self' https://*.google-analytics.com https://*.googletagmanager.com https://*.analytics.google.com;", csp);
+        Assert.Contains("connect-src 'self' https://*.google-analytics.com https://*.googletagmanager.com https://*.analytics.google.com https://analytics.google.com https://www.google.com;", csp);
         // ADR-0011: media stays non-extractable — the image directive is never widened for analytics.
         Assert.Contains("img-src 'self' data:;", csp);
         Assert.DoesNotContain("googletagmanager.com https://*.google-analytics.com data", csp);
