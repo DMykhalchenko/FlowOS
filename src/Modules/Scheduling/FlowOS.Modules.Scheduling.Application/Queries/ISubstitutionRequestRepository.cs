@@ -1,0 +1,26 @@
+// SPDX-License-Identifier: Apache-2.0
+using FlowOS.BuildingBlocks.Domain.Platform;
+using FlowOS.BuildingBlocks.Domain.Tenancy;
+using FlowOS.Modules.Scheduling.Domain.Entities;
+using FlowOS.Modules.Scheduling.Domain.ValueObjects;
+
+namespace FlowOS.Modules.Scheduling.Application.Queries;
+
+// DEC-255 D21-S3. The studio's side is tenant-scoped; the asked teacher's list crosses tenants by construction (she may be asked by several studios).
+public interface ISubstitutionRequestRepository
+{
+    Task<SubstitutionRequest?> FindAsync(TenantId studioTenant, SubstitutionRequestId id, CancellationToken cancellationToken);
+
+    // The one live request about a class, if there is one — what makes asking twice impossible while an answer is awaited.
+    Task<SubstitutionRequest?> FindPendingForSlotAsync(TenantId studioTenant, ScheduleSlotId slotId, CancellationToken cancellationToken);
+
+    // The asked teacher's own list. The one read with no tenant predicate: its callers are the teacher's OWN screen only, and the actor comes from the session.
+    Task<IReadOnlyList<SubstitutionRequest>> ListForAskedActorAsync(PlatformActorId actorId, CancellationToken cancellationToken);
+
+    // The sweeper's batch: Pending requests past their deadline, oldest first, bounded. Cross-tenant by design.
+    Task<IReadOnlyList<SubstitutionRequest>> GetDuePendingAsync(DateTimeOffset now, int batchSize, CancellationToken cancellationToken);
+
+    Task AddAsync(SubstitutionRequest request, CancellationToken cancellationToken);
+
+    Task SaveChangesAsync(CancellationToken cancellationToken);
+}

@@ -31,6 +31,7 @@ public static class SchedulingInfrastructureExtensions
         // #7347 — the alarm sweep reads the classes in an alarm across tenants; the same scoped repository answers both.
         services.AddScoped<IAlarmedSlotReader>(sp => (ScheduleSlotRepository)sp.GetRequiredService<IScheduleSlotRepository>());
         services.AddScoped<ISlotHostingRequestRepository, SlotHostingRequestRepository>();
+        services.AddScoped<ISubstitutionRequestRepository, SubstitutionRequestRepository>();
         services.AddScoped<IScheduleSlotTitleLookup, ScheduleSlotTitleLookup>();
         services.AddScoped<IScheduleSlotStartLookup, ScheduleSlotStartLookup>();
         services.AddScoped<IScheduleSlotEndLookup, ScheduleSlotEndLookup>();
@@ -55,6 +56,12 @@ public static class SchedulingInfrastructureExtensions
         services.AddScoped<ReviseHostingRequestDraftHandler>();
         services.AddScoped<CancelSlotHostingRequestHandler>();
         services.AddScoped<ExpireDueSlotHostingRequestsHandler>();
+        services.AddScoped<ReplaceLeaderHandler>();
+        services.AddScoped<RequestSubstitutionHandler>();
+        services.AddScoped<AcceptSubstitutionHandler>();
+        services.AddScoped<DeclineSubstitutionHandler>();
+        services.AddScoped<CancelSubstitutionHandler>();
+        services.AddScoped<ExpireDueSubstitutionRequestsHandler>();
         services.AddScoped<SetSlotMeetingLinkHandler>();
         services.AddScoped<CreateHistoricalScheduleSlotHandler>();
         services.AddScoped<CreateSlotSeriesHandler>();
