@@ -1,4 +1,9 @@
+using FlowOS.BuildingBlocks.Domain.Platform;
 using FlowOS.BuildingBlocks.Domain.Tenancy;
+using FlowOS.Modules.Attendance.Application.Queries;
+using FlowOS.Modules.Attendance.Domain.ValueObjects;
+using FlowOS.Modules.CRM.Application.Queries;
+using Client_ = FlowOS.Modules.CRM.Domain.Aggregates.Client;
 using FlowOS.Modules.Booking.Application.Queries;
 using FlowOS.Modules.Payments.Application.Queries;
 using FlowOS.Modules.Payments.Domain.Aggregates;
@@ -9,6 +14,7 @@ using FlowOS.Modules.Scheduling.Domain.ValueObjects;
 using FlowOS.Web.Booking;
 using NSubstitute;
 using Xunit;
+using AttendanceClientId = FlowOS.Modules.Attendance.Domain.ValueObjects.ClientId;
 using BookingClientId = FlowOS.Modules.Booking.Domain.ValueObjects.ClientId;
 using BookingSlotId = FlowOS.Modules.Booking.Domain.ValueObjects.SlotId;
 
@@ -35,7 +41,10 @@ public sealed class TrialEligibilityLookupTests
     private static TrialEligibilityLookup Build(
         TenantTrialPolicy? policy,
         IReadOnlyList<BookingSlotId>? confirmedSlotIds = null,
-        IReadOnlyList<ScheduleSlot>? confirmedSlots = null)
+        IReadOnlyList<ScheduleSlot>? confirmedSlots = null,
+        IReadOnlyList<Guid>? attendedAsSurrogate = null,
+        IReadOnlyList<Guid>? attendedAsAccount = null,
+        PlatformActorId? linkedActor = null)
     {
         var policies = Substitute.For<ITenantTrialPolicyRepository>();
         policies.FindByTenantAsync(Arg.Any<TenantId>(), Arg.Any<CancellationToken>()).Returns(policy);
@@ -48,7 +57,18 @@ public sealed class TrialEligibilityLookupTests
         slots.GetByIdsAsync(Arg.Any<TenantId>(), Arg.Any<IReadOnlyCollection<ScheduleSlotId>>(), Arg.Any<CancellationToken>())
             .Returns(confirmedSlots ?? []);
 
-        return new TrialEligibilityLookup(new GetTrialClassPolicyQueryHandler(policies), bookings, slots);
+        var occurrences = Substitute.For<IActOccurrenceRepository>();
+        occurrences.ListAttendedSlotIdsBySubjectInTenantAsync(Arg.Any<TenantId>(), Arg.Any<TrustSubjectRef>(), Arg.Any<CancellationToken>())
+            .Returns(call => call.ArgAt<TrustSubjectRef>(1) == TrustSubjectRef.From(Tenant, new AttendanceClientId(Client))
+                ? attendedAsSurrogate ?? []
+                : attendedAsAccount ?? []);
+
+        var clients = Substitute.For<IClientRepository>();
+        clients.FindAsync(Arg.Any<Modules.CRM.Domain.ValueObjects.ClientId>(), Arg.Any<TenantId>(), Arg.Any<CancellationToken>())
+            .Returns(linkedActor is { } actor ? Client_.CreateLinked(Tenant, actor, "anna@example.com") : null);
+
+        return new TrialEligibilityLookup(
+            new GetTrialClassPolicyQueryHandler(policies), bookings, slots, new GetAttendedSlotIdsBySubjectInTenantQueryHandler(occurrences), clients);
     }
 
     [Fact]
@@ -73,6 +93,55 @@ public sealed class TrialEligibilityLookupTests
         // Must NOT be a trial: a returning student books and pays normally, no exception.
         Assert.False(result.TrialApplies);
         Assert.True(result.HasPriorInDiscipline);
+    }
+
+    [Fact]
+    public async Task ReturningStudentWithAttendanceAndNoBooking_IsNotATrial_ByTheirTenantLocalSubject()
+    {
+        var result = await Build(
+                FreeEnabled(),
+                confirmedSlots: [SlotIn(Discipline)],
+                attendedAsSurrogate: [Guid.NewGuid()])
+            .ResolveAsync(Tenant, Client, Discipline, slotPriceKopecks: 10_000, CancellationToken.None);
+
+        Assert.False(result.TrialApplies);
+        Assert.True(result.HasPriorInDiscipline);
+    }
+
+    [Fact]
+    public async Task ReturningStudentWithAttendanceAndNoBooking_IsNotATrial_ByTheirLinkedAccount()
+    {
+        var result = await Build(
+                FreeEnabled(),
+                confirmedSlots: [SlotIn(Discipline)],
+                attendedAsAccount: [Guid.NewGuid()],
+                linkedActor: new PlatformActorId(Guid.NewGuid()))
+            .ResolveAsync(Tenant, Client, Discipline, slotPriceKopecks: 10_000, CancellationToken.None);
+
+        Assert.False(result.TrialApplies);
+        Assert.True(result.HasPriorInDiscipline);
+    }
+
+    [Fact]
+    public async Task ReturningStudentWithAttendance_DiscountedPolicy_IsNotOfferedTheFirstClassPrice()
+    {
+        var discounted = TenantTrialPolicy.Create(Tenant, enabled: true, TrialPricingMode.Discounted, 30_000, new DateTimeOffset(2026, 11, 1, 9, 0, 0, TimeSpan.Zero));
+
+        var result = await Build(discounted, confirmedSlots: [SlotIn(Discipline)], attendedAsSurrogate: [Guid.NewGuid()])
+            .ResolveAsync(Tenant, Client, Discipline, slotPriceKopecks: 50_000, CancellationToken.None);
+
+        Assert.False(result.TrialApplies);
+        Assert.False(result.IsDiscounted);
+        Assert.Null(result.DiscountedPriceKopecks);
+    }
+
+    [Fact]
+    public async Task AttendanceInADifferentDiscipline_StillANewcomerHere()
+    {
+        var result = await Build(FreeEnabled(), confirmedSlots: [SlotIn("pilates")], attendedAsSurrogate: [Guid.NewGuid()])
+            .ResolveAsync(Tenant, Client, Discipline, slotPriceKopecks: 10_000, CancellationToken.None);
+
+        Assert.True(result.TrialApplies);
     }
 
     [Fact]

@@ -139,6 +139,13 @@ internal sealed class FakeActOccurrenceRepository : IActOccurrenceRepository
                 .Where(p => p.Role == ActRole.Student && p.Fulfilment == PartFulfilment.Present && p.Subject.HasValue)
                 .Select(p => new StudentVisitRef(p.Subject!.Value, o.SlotId.Value)))
             .ToList());
+    public Task<IReadOnlyList<Guid>> ListAttendedSlotIdsBySubjectInTenantAsync(TenantId tenantId, TrustSubjectRef subject, CancellationToken ct)
+        => Task.FromResult<IReadOnlyList<Guid>>(_store
+            .Where(o => o.TenantIdOrNull == tenantId && o.Status == OccurrenceStatus.Sealed
+                && o.Parts.Any(p => p.Subject == subject && p.Fulfilment == PartFulfilment.Present && p.Role == ActRole.Student))
+            .Select(o => o.SlotId.Value)
+            .Distinct()
+            .ToList());
     public Task<IReadOnlyList<SealedOccurrenceRef>> ListConductedBySubjectAsync(TrustSubjectRef subject, int limit, CancellationToken ct)
         => Task.FromResult<IReadOnlyList<SealedOccurrenceRef>>(_store
             .Where(o => o.Status == OccurrenceStatus.Sealed
