@@ -23,7 +23,7 @@ using BookingSlotId = FlowOS.Modules.Booking.Domain.ValueObjects.SlotId;
 namespace FlowOS.Tests.Component;
 
 // #3704 — the decisions behind /s/{Slug} (#3629). The client answers two questions the page cannot ask
-// again: WHO is owed a page at all, and WHICH five classes a stranger sees first. Both are invisible in a
+// again: WHO is owed a page at all, and WHICH classes a stranger sees (every one of the window, #9278). Both are invisible in a
 // rendered card — a page that quietly stopped showing classes, or one that showed a suspended studio,
 // renders without error either way.
 //
@@ -95,10 +95,11 @@ public sealed class StudioPublicHomeClientTests
         await harness.Tenants.ReceivedWithAnyArgs(1).FindBySlugAsync(default!, default);
     }
 
-    // Seeded out of order on purpose: a client that simply took the repository's first five would pass an
-    // ordered fixture and ship a front door whose «nearest classes» are not the nearest.
+    // Seeded out of order on purpose: a client that returned the repository's order would pass an ordered fixture.
+    // #9278 — and every class of the window comes through: the seven-day strip reads its days from this list, so a
+    // cap at five emptied every day after the fifth class.
     [Fact]
-    public async Task Upcoming_TakesTheFiveNearestByStart_InAscendingOrder_AndDropsTheRest()
+    public async Task Upcoming_CarriesEveryClassOfTheWindow_ByStartAscending()
     {
         var tenant = ActiveTenant();
         var now = DateTimeOffset.UtcNow;
@@ -111,10 +112,8 @@ public sealed class StudioPublicHomeClientTests
 
         Assert.NotNull(page);
         var shown = page.UpcomingSlots.Select(s => s.StartUtc).ToList();
-        Assert.Equal(5, shown.Count);
-        Assert.Equal(new[] { 1, 2, 3, 4, 5 }.Select(h => now.AddHours(h)), shown);
-        Assert.DoesNotContain(now.AddHours(6), shown);
-        Assert.DoesNotContain(now.AddHours(7), shown);
+        Assert.Equal(7, shown.Count);
+        Assert.Equal(new[] { 1, 2, 3, 4, 5, 6, 7 }.Select(h => now.AddHours(h)), shown);
     }
 
     // The window is the same fourteen days /s/{Slug}/classes draws from — the front door and the class list

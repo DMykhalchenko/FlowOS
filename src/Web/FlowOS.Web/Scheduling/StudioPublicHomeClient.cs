@@ -185,10 +185,6 @@ public interface IStudioPublicHomeClient
 
 public sealed class StudioPublicHomeClient : IStudioPublicHomeClient
 {
-    // How many schedule rows the front door shows. The full list is what `/s/{Slug}/classes` is for —
-    // duplicating it here would give the visitor two schedules that can disagree (spec → Page regions).
-    private const int UpcomingSlotLimit = 5;
-
     // The window the "nearest" rows are drawn from. Same 14 days GetPublicClassesAsync uses, so the front
     // door and the class list cannot disagree about what "open right now" means.
     private static readonly TimeSpan UpcomingWindow = TimeSpan.FromDays(14);
@@ -295,7 +291,9 @@ public sealed class StudioPublicHomeClient : IStudioPublicHomeClient
             .Distinct()
             .ToList();
 
-        var shownSlots = slots.OrderBy(s => s.StartUtc).Take(UpcomingSlotLimit).ToList();
+        // #9278 — no row cap: the seven-day strip and the «Розклад» count read their days from this list, so a cap at five
+        // left every day after the fifth class empty. The full list stays on /s/{Slug}/classes; here the window bounds it.
+        var shownSlots = slots.OrderBy(s => s.StartUtc).ToList();
 
         var practitionerOwnerIds = shownSlots
             .Where(s => s.InstructorName is null && s.PractitionerOwnerId is not null)
