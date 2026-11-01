@@ -5,14 +5,18 @@ using FlowOS.Modules.Scheduling.Domain.Entities;
 
 namespace FlowOS.Modules.Scheduling.Application.Commands;
 
-public sealed record CreateStudioInstructorCommand(TenantId TenantId, string DisplayName, string? AvatarUrl = null);
+public sealed record CreateStudioInstructorCommand(TenantId TenantId, string DisplayName, string? AvatarUrl = null, string? Phone = null);
 
 public sealed class CreateStudioInstructorHandler
 {
     private readonly IStudioInstructorRepository _repository;
+    private readonly TimeProvider _clock;
 
-    public CreateStudioInstructorHandler(IStudioInstructorRepository repository)
-        => _repository = repository;
+    public CreateStudioInstructorHandler(IStudioInstructorRepository repository, TimeProvider? clock = null)
+    {
+        _repository = repository;
+        _clock = clock ?? TimeProvider.System;
+    }
 
     public async Task<StudioInstructorDto> HandleAsync(
         CreateStudioInstructorCommand command,
@@ -33,6 +37,10 @@ public sealed class CreateStudioInstructorHandler
             throw new InvalidOperationException("scheduling.instructor_duplicate_placeholder_name");
 
         var instructor = StudioInstructor.Create(command.TenantId, command.DisplayName, command.AvatarUrl);
+
+        // DEC-258 D21-N2: «+ Додати інструктора» takes a name and an optional phone.
+        if (!string.IsNullOrWhiteSpace(command.Phone))
+            instructor.UpdateDetails(instructor.DisplayName, command.Phone, _clock.GetUtcNow());
 
         await _repository.AddAsync(instructor, cancellationToken).ConfigureAwait(false);
         await _repository.SaveChangesAsync(cancellationToken).ConfigureAwait(false);

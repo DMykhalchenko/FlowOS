@@ -24,6 +24,8 @@ public sealed class InstructorsSettingsBodyTests : FlowOSTestContext
         Services.AddSingleton(_client);
         Services.AddSingleton(_invitations);
         _invitations.GetPendingTargetsAsync(_tenant, Arg.Any<CancellationToken>()).Returns(new HashSet<Guid>());
+        foreach (var module in new[] { "sheet-swipe", "sheet-focus" })
+            JSInterop.SetupModule($"./js/{module}.js?v={FlowOS.Web.AssetVersion.Current}").Mode = Bunit.JSRuntimeMode.Loose;
     }
 
     private static StudioLeaderDto Leader(
@@ -40,7 +42,7 @@ public sealed class InstructorsSettingsBodyTests : FlowOSTestContext
         cut.FindAll(".ld-eyebrow").Select(e => e.QuerySelector("span")!.TextContent).ToList();
 
     [Fact]
-    public void EmptyRoster_ShowsOneSentence_AndTheAddLink()
+    public void EmptyRoster_ShowsOneSentence_AndTheAddButton()
     {
         Returns();
 
@@ -48,7 +50,7 @@ public sealed class InstructorsSettingsBodyTests : FlowOSTestContext
 
         cut.WaitForAssertion(() => Assert.NotEmpty(cut.FindAll(".ld-empty")));
         Assert.Empty(cut.FindAll(".ld-group"));
-        Assert.Equal("/practitioner/instructors/new", cut.Find("a.ld-add").GetAttribute("href"));
+        Assert.NotNull(cut.Find("button.ld-add"));
     }
 
     [Fact]
@@ -148,5 +150,129 @@ public sealed class InstructorsSettingsBodyTests : FlowOSTestContext
         Assert.Empty(cut.FindAll(".ld-row"));
         _client.DidNotReceiveWithAnyArgs().GetLeadersAsync(default, default);
         _invitations.DidNotReceiveWithAnyArgs().GetPendingTargetsAsync(default, default);
+    }
+
+    private static void Open(IRenderedComponent<InstructorsSettingsBody> cut, string name) =>
+        cut.FindAll(".ld-row").Single(r => r.QuerySelector(".ld-name")!.TextContent == name).QuerySelector("button.ld-main")!.Click();
+
+    [Fact]
+    public void ARow_OpensTheLeadersSheet_WithTheNameAndPhoneToEdit()
+    {
+        var ostap = Leader("Ostap") with { Phone = "+380671234567" };
+        Returns(ostap);
+
+        var cut = RenderBody();
+        cut.WaitForAssertion(() => Assert.Single(cut.FindAll(".ld-row")));
+        Open(cut, "Ostap");
+
+        var sheet = cut.WaitForElement(".ls-sheet");
+        Assert.Contains("Instructor · no account", sheet.TextContent);
+        Assert.Equal("Ostap", cut.Find("input[name=leader-name]").GetAttribute("value"));
+        Assert.Equal("+380671234567", cut.Find("input[name=leader-phone]").GetAttribute("value"));
+    }
+
+    [Fact]
+    public void SavingTheSheet_UpdatesTheInstructor_AndReloadsTheList()
+    {
+        var ostap = Leader("Ostap");
+        Returns(ostap);
+        var cut = RenderBody();
+        cut.WaitForAssertion(() => Assert.Single(cut.FindAll(".ld-row")));
+        Open(cut, "Ostap");
+        cut.WaitForElement(".ls-sheet");
+
+        cut.Find("input[name=leader-name]").Change("Ostap H.");
+        cut.Find("input[name=leader-phone]").Change("+380671112233");
+        cut.Find("button[name=leader-save]").Click();
+
+        cut.WaitForAssertion(() => _client.Received(1).UpdateAsync(_tenant, ostap.Id, "Ostap H.", "+380671112233", Arg.Any<CancellationToken>()));
+        cut.WaitForAssertion(() => Assert.Empty(cut.FindAll(".ls-sheet")));
+        _client.Received(2).GetLeadersAsync(_tenant, Arg.Any<CancellationToken>());
+    }
+
+    [Fact]
+    public void ATeacherSheet_IsReadOnly_NoFieldsNoSaveNoInvite()
+    {
+        Returns(Leader("Maria", Guid.NewGuid()));
+        var cut = RenderBody();
+        cut.WaitForAssertion(() => Assert.Single(cut.FindAll(".ld-row")));
+        Open(cut, "Maria");
+
+        cut.WaitForElement(".ls-sheet");
+        Assert.Contains("Teacher · has an account", cut.Find(".ls-sheet").TextContent);
+        Assert.Empty(cut.FindAll("input[name=leader-name]"));
+        Assert.Empty(cut.FindAll("button[name=leader-save]"));
+        Assert.Empty(cut.FindAll("button[name=leader-invite]"));
+    }
+
+    [Fact]
+    public void TheShowSwitch_WritesThroughTheClient()
+    {
+        var ostap = Leader("Ostap");
+        Returns(ostap);
+        var cut = RenderBody();
+        cut.WaitForAssertion(() => Assert.Single(cut.FindAll(".ld-row")));
+        Open(cut, "Ostap");
+        cut.WaitForElement(".ls-sheet");
+
+        cut.Find("button[name=leader-show]").Click();
+
+        cut.WaitForAssertion(() => _client.Received(1).SetShowOnPublicPageAsync(_tenant, ostap.Id, true, Arg.Any<CancellationToken>()));
+        cut.WaitForAssertion(() => Assert.Equal("true", cut.Find("button[name=leader-show]").GetAttribute("aria-checked")));
+    }
+
+    [Fact]
+    public void Invite_ShowsTheLink_AndSaysSoWhenSmsIsNotConfigured()
+    {
+        var ostap = Leader("Ostap") with { Phone = "+380671234567" };
+        Returns(ostap);
+        _invitations.InviteAsync(_tenant, ostap.Id, "Ostap", "+380671234567", Arg.Any<string>(), Arg.Any<CancellationToken>())
+            .Returns(new FlowOS.Modules.Practitioner.Application.Commands.InstructorInvitationIssued(
+                FlowOS.Modules.Practitioner.Domain.Invitations.InstructorInvitationId.New(), "tok123", new DateTimeOffset(2099, 5, 15, 0, 0, 0, TimeSpan.Zero),
+                FlowOS.Modules.Practitioner.Application.Commands.InstructorInvitationDeliveryOutcome.SmsNotConfigured,
+                FlowOS.Modules.Practitioner.Application.Commands.InstructorInvitationIssued.SmsUnavailable));
+        var cut = RenderBody();
+        cut.WaitForAssertion(() => Assert.Single(cut.FindAll(".ld-row")));
+        Open(cut, "Ostap");
+        cut.WaitForElement(".ls-sheet");
+
+        cut.Find("button[name=leader-invite]").Click();
+
+        cut.WaitForAssertion(() => Assert.EndsWith("/invite/tok123", cut.Find(".ls-link-url").TextContent));
+        Assert.Contains("SMS is not set up", cut.Find(".ls-link-note").TextContent);
+        Assert.Equal(cut.Find(".ls-link-url").TextContent, cut.Find("button[name=leader-copy-link]").GetAttribute("data-copy"));
+    }
+
+    [Fact]
+    public void TheAddButton_OpensTheCreateSheet_AndCreatesWithNameAndPhone()
+    {
+        Returns();
+        var cut = RenderBody();
+        cut.WaitForAssertion(() => Assert.NotNull(cut.Find("button.ld-add")));
+
+        cut.Find("button.ld-add").Click();
+        cut.WaitForElement(".ls-sheet");
+        cut.Find("input[name=leader-name]").Change("Sofia");
+        cut.Find("input[name=leader-phone]").Change("+380501112233");
+        cut.Find("button[name=leader-save]").Click();
+
+        cut.WaitForAssertion(() => _client.Received(1).CreateWithPhoneAsync(_tenant, "Sofia", "+380501112233", Arg.Any<CancellationToken>()));
+    }
+
+    [Fact]
+    public void ADomainRefusal_IsShownInTheSheet_NotSwallowed()
+    {
+        Returns(Leader("Ostap"));
+        _client.UpdateAsync(_tenant, Arg.Any<Guid>(), Arg.Any<string>(), Arg.Any<string?>(), Arg.Any<CancellationToken>())
+            .ThrowsAsync(new InvalidOperationException("scheduling.instructor_phone_invalid"));
+        var cut = RenderBody();
+        cut.WaitForAssertion(() => Assert.Single(cut.FindAll(".ld-row")));
+        Open(cut, "Ostap");
+        cut.WaitForElement(".ls-sheet");
+
+        cut.Find("button[name=leader-save]").Click();
+
+        cut.WaitForAssertion(() => Assert.NotEmpty(cut.FindAll(".ls-message")));
+        Assert.NotEmpty(cut.FindAll(".ls-sheet"));
     }
 }

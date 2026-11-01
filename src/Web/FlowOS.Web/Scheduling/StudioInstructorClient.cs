@@ -16,6 +16,14 @@ public interface IStudioInstructorClient
 {
     Task<StudioInstructorDto> CreateAsync(TenantId tenantId, string displayName, string? avatarUrl, CancellationToken cancellationToken);
 
+    // #7443 — «+ Додати інструктора» (D21-N2): a name and an optional phone.
+    Task<StudioInstructorDto> CreateWithPhoneAsync(TenantId tenantId, string displayName, string? phone, CancellationToken cancellationToken);
+
+    // #7443 — the leader's sheet: «Імʼя», «Телефон» and «Показувати на сторінці» (D23-L2).
+    Task UpdateAsync(TenantId tenantId, Guid instructorId, string displayName, string? phone, CancellationToken cancellationToken);
+
+    Task SetShowOnPublicPageAsync(TenantId tenantId, Guid instructorId, bool show, CancellationToken cancellationToken);
+
     // #3261 — the tenant's roster, for the create/edit class form's required teacher select.
     Task<IReadOnlyList<StudioInstructorDto>> GetInstructorsAsync(TenantId tenantId, CancellationToken cancellationToken);
 
@@ -51,6 +59,29 @@ public sealed class StudioInstructorClient : IStudioInstructorClient
         await using var scope = _scopeFactory.CreateAsyncScope();
         var handler = scope.ServiceProvider.GetRequiredService<CreateStudioInstructorHandler>();
         return await handler.HandleAsync(new CreateStudioInstructorCommand(tenantId, displayName, avatarUrl), cancellationToken).ConfigureAwait(false);
+    }
+
+    public async Task<StudioInstructorDto> CreateWithPhoneAsync(TenantId tenantId, string displayName, string? phone, CancellationToken cancellationToken)
+    {
+        await using var scope = _scopeFactory.CreateAsyncScope();
+        var handler = scope.ServiceProvider.GetRequiredService<CreateStudioInstructorHandler>();
+        return await handler.HandleAsync(new CreateStudioInstructorCommand(tenantId, displayName, null, phone), cancellationToken).ConfigureAwait(false);
+    }
+
+    public async Task UpdateAsync(TenantId tenantId, Guid instructorId, string displayName, string? phone, CancellationToken cancellationToken)
+    {
+        await using var scope = _scopeFactory.CreateAsyncScope();
+        var handler = scope.ServiceProvider.GetRequiredService<UpdateStudioInstructorHandler>();
+        await handler.HandleAsync(
+            new UpdateStudioInstructorCommand(tenantId, new StudioInstructorId(instructorId), displayName, phone), cancellationToken).ConfigureAwait(false);
+    }
+
+    public async Task SetShowOnPublicPageAsync(TenantId tenantId, Guid instructorId, bool show, CancellationToken cancellationToken)
+    {
+        await using var scope = _scopeFactory.CreateAsyncScope();
+        var handler = scope.ServiceProvider.GetRequiredService<SetStudioInstructorShowOnPublicPageHandler>();
+        await handler.HandleAsync(
+            new SetStudioInstructorShowOnPublicPageCommand(tenantId, new StudioInstructorId(instructorId), show), cancellationToken).ConfigureAwait(false);
     }
 
     public async Task<IReadOnlyList<StudioInstructorDto>> GetInstructorsAsync(TenantId tenantId, CancellationToken cancellationToken)

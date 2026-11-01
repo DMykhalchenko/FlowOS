@@ -36,7 +36,12 @@
         @RenderGroup("Settings.Leaders.Teachers", _teachers)
         @RenderGroup("Settings.Leaders.Instructors", _instructors)
 
-        <a class="ld-add" href="/practitioner/instructors/new">@Admin["Settings.Leaders.AddInstructor"]</a>
+        <button type="button" class="ld-add" name="leader-add" @onclick="OpenCreate">@Admin["Settings.Leaders.AddInstructor"]</button>
+    }
+
+    @if (_sheetOpen && Tenant is { } tenant)
+    {
+        <LeaderSheet TenantId="tenant" Leader="_sheetLeader" OnChanged="LoadAsync" OnClose="CloseSheet" />
     }
 </div>
 
@@ -44,6 +49,22 @@
     private IReadOnlyList<StudioLeaderDto> _teachers = [];
     private IReadOnlyList<StudioLeaderDto> _instructors = [];
     private IReadOnlySet<Guid> _pending = new HashSet<Guid>();
+    private bool _sheetOpen;
+    private StudioLeaderDto? _sheetLeader;
+
+    private void OpenLeader(StudioLeaderDto leader)
+    {
+        _sheetLeader = leader;
+        _sheetOpen = true;
+    }
+
+    private void OpenCreate()
+    {
+        _sheetLeader = null;
+        _sheetOpen = true;
+    }
+
+    private void CloseSheet() => _sheetOpen = false;
 
     protected override string LoadFailureMessage => "Loading leaders for the settings body failed.";
 
@@ -83,21 +104,27 @@
                 {
                     var pending = !leader.IsTeacher && _pending.Contains(leader.Id);
                     <li class="ld-row">
-                        @if (leader.AvatarUrl is not null)
-                        {
-                            <img class="ld-avatar" src="@leader.AvatarUrl" alt="" loading="lazy" />
-                        }
-                        else
-                        {
-                            <span class="@(leader.IsTeacher ? "ld-avatar" : "ld-avatar ld-avatar--dashed")" aria-hidden="true">@Initials(leader.DisplayName)</span>
-                        }
-                        <span class="ld-body">
-                            <span class="ld-name">@leader.DisplayName</span>
-                            <span class="ld-caption">@Caption(leader, pending)</span>
-                        </span>
+                        <button type="button" class="ld-main" name="leader-open" @onclick="() => OpenLeader(leader)">
+                            @if (leader.AvatarUrl is not null)
+                            {
+                                <img class="ld-avatar" src="@leader.AvatarUrl" alt="" loading="lazy" />
+                            }
+                            else
+                            {
+                                <span class="@(leader.IsTeacher ? "ld-avatar" : "ld-avatar ld-avatar--dashed")" aria-hidden="true">@Initials(leader.DisplayName)</span>
+                            }
+                            <span class="ld-body">
+                                <span class="ld-name">@leader.DisplayName</span>
+                                <span class="ld-caption">@Caption(leader, pending)</span>
+                            </span>
+                        </button>
                         @if (pending)
                         {
                             <span class="ld-state">@Admin["Settings.Leaders.InvitationPending"]</span>
+                        }
+                        else if (!leader.IsTeacher)
+                        {
+                            <button type="button" class="ld-pill" name="leader-invite-row" @onclick="() => OpenLeader(leader)">@Admin["Settings.Leaders.Invite"]</button>
                         }
                     </li>
                 }
