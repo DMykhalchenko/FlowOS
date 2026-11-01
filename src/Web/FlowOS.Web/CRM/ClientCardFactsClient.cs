@@ -7,9 +7,12 @@ using FlowOS.Modules.LearningPaths.Application.Queries;
 using FlowOS.Modules.LearningPaths.Domain.Aggregates;
 using FlowOS.Modules.LearningPaths.Domain.ValueObjects;
 using FlowOS.Modules.Payments.Application.Queries;
+using FlowOS.Modules.Platform.Domain.Identity;
+using FlowOS.Modules.Relationships.Application.Queries;
 using FlowOS.Modules.Payments.Domain.Aggregates;
 using FlowOS.Modules.Payments.Domain.ValueObjects;
 using FlowOS.Modules.Scheduling.Application.Queries;
+using Microsoft.AspNetCore.Identity;
 using Microsoft.Extensions.DependencyInjection;
 using BookingClientId = FlowOS.Modules.Booking.Domain.ValueObjects.ClientId;
 
@@ -17,7 +20,7 @@ namespace FlowOS.Web.CRM;
 
 public interface IClientCardFactsClient
 {
-    Task<ClientCardFacts> GetAsync(TenantId tenantId, ClientDto client, CancellationToken cancellationToken);
+    Task<ClientCardFacts> GetAsync(TenantId tenantId, ClientDto client, PlatformActorId? viewer, CancellationToken cancellationToken);
 }
 
 // SCOPE-ISOLATED (ADR-0014), like ClientVisitsClient: the card loads beside other reads on the circuit's DbContext. Sequential on purpose — the scope shares one.
@@ -41,7 +44,7 @@ public sealed class ClientCardFactsClient : IClientCardFactsClient
         _time = time;
     }
 
-    public async Task<ClientCardFacts> GetAsync(TenantId tenantId, ClientDto client, CancellationToken cancellationToken)
+    public async Task<ClientCardFacts> GetAsync(TenantId tenantId, ClientDto client, PlatformActorId? viewer, CancellationToken cancellationToken)
     {
         await using var scope = _scopeFactory.CreateAsyncScope();
         var sp = scope.ServiceProvider;
@@ -49,7 +52,13 @@ public sealed class ClientCardFactsClient : IClientCardFactsClient
         var next = await Safe(() => NextClassAsync(sp, tenantId, client, cancellationToken));
         var payment = await Safe(() => LastPaymentAsync(sp, tenantId, client, cancellationToken));
         var learning = client.LinkedActorId is null ? null : await Safe(() => LearningAsync(sp, tenantId, client, cancellationToken));
-        return new ClientCardFacts(next, payment, learning);
+        var phone = client.LinkedActorId switch
+        {
+            null => (bool?)null,
+            _ when viewer is null => false,
+            { } linked => await SafeValue(() => PhoneDisclosedAsync(sp, viewer.Value, new PlatformActorId(linked))),
+        };
+        return new ClientCardFacts(next, payment, learning, phone);
     }
 
     private async Task<ClientNextClass?> NextClassAsync(IServiceProvider sp, TenantId tenantId, ClientDto client, CancellationToken ct)
@@ -113,6 +122,33 @@ public sealed class ClientCardFactsClient : IClientCardFactsClient
 
         var done = current.Status == nameof(EnrollmentStatus.Completed);
         return new ClientLearning(path.Title, Math.Min(current.CompletedSteps + 1, current.TotalSteps), current.TotalSteps, done);
+    }
+
+    // «телефон розкрито»: the student shares the phone, the viewer holds an OPEN edge to them (and this edge's override leaves it on), and the account HAS a phone —
+    // the same three conditions the student's own «Мої викладачі» sheet uses. Reading a permission is not a disclosure, so nothing is audited here (DEC-153 item 3
+    // audits a read that RETURNS a contact). A viewer with no edge to the person sees «контакт не розкрито»: never a wider answer than the student gave.
+    private static async Task<bool> PhoneDisclosedAsync(IServiceProvider sp, PlatformActorId viewer, PlatformActorId student)
+    {
+        var permission = await sp.GetRequiredService<GetStudentContactForTeacherHandler>()
+            .HandleAsync(new GetStudentContactForTeacherQuery(viewer, student), CancellationToken.None).ConfigureAwait(false);
+        if (!permission.Phone)
+            return false;
+
+        var account = await sp.GetRequiredService<UserManager<FlowOSUser>>().FindByIdAsync(student.Value.ToString()).ConfigureAwait(false);
+        return !string.IsNullOrWhiteSpace(account?.PhoneNumber);
+    }
+
+    // A failed permission read is «не розкрито», never a thrown card and never a guessed «розкрито».
+    private static async Task<bool?> SafeValue(Func<Task<bool>> read)
+    {
+        try
+        {
+            return await read().ConfigureAwait(false);
+        }
+        catch (Exception ex) when (ex is not OperationCanceledException)
+        {
+            return false;
+        }
     }
 
     private static async Task<T?> Safe<T>(Func<Task<T?>> read) where T : class

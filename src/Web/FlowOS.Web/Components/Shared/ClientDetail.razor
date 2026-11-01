@@ -1,4 +1,5 @@
 @* SPDX-License-Identifier: Apache-2.0 *@
+@using FlowOS.BuildingBlocks.Domain.Platform
 @using FlowOS.BuildingBlocks.Domain.Tenancy
 @using FlowOS.Web.CRM
 @using FlowOS.Web.Localization
@@ -7,6 +8,7 @@
 @inject IClientCardFactsClient ClientFacts
 @inject ShellDockState Dock
 @inject NavigationManager Nav
+@inject AuthenticationStateProvider AuthState
 @inject IStringLocalizer<PublicResource> Localizer
 @inject IStringLocalizer<AdminResource> Admin
 @inject IStringLocalizer<SharedResource> Shared
@@ -211,7 +213,9 @@
             _startedAt = client.RelationshipStartedAt;
             var summaries = await ClientVisits.GetSummariesAsync(new TenantId(TenantId), [client], CancellationToken.None);
             _visits = summaries.TryGetValue(client.Id, out var summary) ? summary : null;
-            _facts = await ClientFacts.GetAsync(new TenantId(TenantId), client, CancellationToken.None);
+            var user = (await AuthState.GetAuthenticationStateAsync()).User;
+            PlatformActorId? viewer = Guid.TryParse(user.FindFirst(System.Security.Claims.ClaimTypes.NameIdentifier)?.Value, out var viewerId) ? new PlatformActorId(viewerId) : null;
+            _facts = await ClientFacts.GetAsync(new TenantId(TenantId), client, viewer, CancellationToken.None);
         }
         catch (Exception ex) when (ex is not OperationCanceledException)
         {
