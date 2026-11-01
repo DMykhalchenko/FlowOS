@@ -115,7 +115,7 @@ else
                 <p class="cls-studio-links">
                     @if (DirectionsUrl is { } directionsUrl)
                     {
-                        <a class="cls-studio-link" href="@directionsUrl" target="_blank" rel="noopener noreferrer">@Localizer["StudioClasses.Directions"]</a>
+                        <a class="cls-studio-link cls-studio-link--directions" href="@directionsUrl" target="_blank" rel="noopener noreferrer">@Localizer["StudioClasses.Directions"]</a>
                     }
                     @if (_nap?.GoogleBusinessProfileUrl is not null)
                     {
@@ -129,6 +129,12 @@ else
                     }
                 </p>
             }
+            @* #9250 — board SpaceClasses: the note shares the lede's row on a phone, so it lives in the lede block; from 48rem the
+               block is plain flow and the note stands under the links as before (DeskSpaceClasses). *@
+            @if (_trial.Enabled && _view == PublicCalendarView.Agenda)
+            {
+                <p class="cls-trial-line">@TrialSummary()</p>
+            }
         </div>
 
         @* #3745 — the launch gate: classes ARE open (this page's own Status derivation is untouched), but the tenant is not yet
@@ -141,11 +147,6 @@ else
 
         @* #5594 — owner ruling 2026-09-14: the trial offer is a STUDIO fact, stated once instead of repeated on every card (canon §
            Trial offer mark). The boards put it under the header in the list and beside the period in the week and the month. *@
-        @if (_trial.Enabled && _view == PublicCalendarView.Agenda)
-        {
-            <p class="cls-trial-line">@TrialSummary()</p>
-        }
-
         @* #5454 — the filter row, present in EVERY view (unlike the switcher beside it, which is desktop-only): filters are not hidden on
            mobile, since agenda-on-mobile is exactly the surface a second-teacher schedule needs narrowing on. Built from distinct values
            in the CURRENTLY LOADED window; a dimension with only one distinct value renders no trigger (canon § Filters). *@
