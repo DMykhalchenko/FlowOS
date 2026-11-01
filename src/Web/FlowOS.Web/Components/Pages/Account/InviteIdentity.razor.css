@@ -1,0 +1,28 @@
+/* SPDX-License-Identifier: Apache-2.0 */
+/* Boards InstructorInvite / InstructorInviteDone: the inviter's initial in a round key, the name beside it. */
+.invite-identity {
+    margin-top: 8px;
+    display: flex;
+    align-items: center;
+    gap: 14px;
+}
+
+.invite-avatar {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    flex-shrink: 0;
+    width: 64px;
+    height: 64px;
+    border-radius: 50%;
+    background: color-mix(in srgb, var(--take) 70%, var(--paper-1));
+    font-family: var(--display);
+    font-size: 30px;
+    font-weight: 600;
+}
+
+.invite-identity-name {
+    font-family: var(--sans);
+    font-size: 17px;
+    font-weight: 700;
+}

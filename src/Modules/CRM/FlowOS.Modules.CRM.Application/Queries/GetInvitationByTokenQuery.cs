@@ -13,7 +13,8 @@ public sealed record InvitationPreview(
     Guid ClientId,
     string FirstName,
     bool CanBeAccepted,
-    string Reason);
+    string Reason,
+    DateTimeOffset ExpiresAt);
 
 public sealed class GetInvitationByTokenQuery
 {
@@ -59,6 +60,7 @@ public sealed class GetInvitationByTokenQuery
             client.Id.Value,
             client.FirstName,
             invitation.CanBeAccepted(now),
-            reason);
+            reason,
+            invitation.ExpiresAt);
     }
 }

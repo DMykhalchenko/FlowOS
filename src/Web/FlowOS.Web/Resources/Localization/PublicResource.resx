@@ -3358,8 +3358,20 @@ If you didn't create this account, you can ignore this message.</value>
   <data name="Invite.Accept" xml:space="preserve">
     <value>Accept · sign in with your phone</value>
   </data>
+  <data name="Invite.AcceptSignedIn" xml:space="preserve">
+    <value>Accept</value>
+  </data>
   <data name="Invite.NotNow" xml:space="preserve">
     <value>Not now</value>
+  </data>
+  <data name="Invite.Done.Title" xml:space="preserve">
+    <value>You are in the space “{0}”</value>
+  </data>
+  <data name="Invite.Done.Line" xml:space="preserve">
+    <value>The classes assigned to you are in your Calendar.</value>
+  </data>
+  <data name="Invite.Done.Open" xml:space="preserve">
+    <value>Open Calendar</value>
   </data>
   <data name="Invite.Gone.Title" xml:space="preserve">
     <value>The link has expired</value>

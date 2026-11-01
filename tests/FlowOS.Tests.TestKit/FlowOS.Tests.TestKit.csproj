@@ -26,6 +26,7 @@
     <ProjectReference Include="..\..\src\Modules\Payments\FlowOS.Modules.Payments.Infrastructure\FlowOS.Modules.Payments.Infrastructure.csproj" />
     <ProjectReference Include="..\..\src\Modules\Compliance\FlowOS.Modules.Compliance.Infrastructure\FlowOS.Modules.Compliance.Infrastructure.csproj" />
     <ProjectReference Include="..\..\src\Modules\Notifications\FlowOS.Modules.Notifications.Infrastructure\FlowOS.Modules.Notifications.Infrastructure.csproj" />
+    <ProjectReference Include="..\..\src\Modules\Relationships\FlowOS.Modules.Relationships.Infrastructure\FlowOS.Modules.Relationships.Infrastructure.csproj" />
     <ProjectReference Include="..\..\src\Modules\ContentHub\FlowOS.Modules.ContentHub.Infrastructure\FlowOS.Modules.ContentHub.Infrastructure.csproj" />
   </ItemGroup>
   <ItemGroup>

@@ -16,9 +16,27 @@
 @* Boards Invite / InstructorInvite (a link that opens) and LinkExpired (one that does not), #7528. The link is
    opened by someone nobody has met, so everything shown is read back from the invitation and nothing from the
    query: the token only LOOKS the invitation up. *@
-@if (_landing is { State: InvitationState.Pending } landing)
+@if (_landing is { Kind: InvitationKind.Instructor, State: InvitationState.Accepted } done && Accepted && _signedIn)
+{
+    @* Boards InstructorInviteDone / DeskInstructorInviteDone: the instructor has just accepted and is told where the
+       classes went. Shown only to a signed-in visitor arriving with ?accepted=1 — the same link opened cold by anyone
+       else is, correctly, «вже прийнято». *@
+    <div class="invite-form">
+        <InviteIdentity Name="@done.InviterName" />
+        <h1 class="invite-title">@Localizer["Invite.Done.Title", done.InviterName]</h1>
+        <p class="invite-note invite-note--lead">@Localizer["Invite.Done.Line"]</p>
+
+        <div class="auth-util">
+            <AuthLangTheme />
+        </div>
+
+        <AuthSubmit Href="/calendar" Label="@Localizer["Invite.Done.Open"]" />
+    </div>
+}
+else if (_landing is { State: InvitationState.Pending } landing)
 {
     <div class="invite-form">
+        <InviteIdentity Name="@landing.InviterName" />
         <h1 class="invite-title">@Title(landing)</h1>
 
         @if (landing.Kind != InvitationKind.Teacher && landing.InviteeName.Length > 0)
@@ -41,7 +59,7 @@
             <AuthLangTheme />
         </div>
 
-        <AuthSubmit Form="invite-accept" Label="@Localizer["Invite.Accept"]" />
+        <AuthSubmit Form="invite-accept" Label="@Localizer[_signedIn ? "Invite.AcceptSignedIn" : "Invite.Accept"]" />
         <p class="auth-back"><a href="/">@Localizer["Invite.NotNow"]</a></p>
     </div>
 }
@@ -73,10 +91,16 @@ else
 @code {
     [Parameter] public string Token { get; set; } = string.Empty;
 
+    [SupplyParameterFromQuery(Name = "accepted")]
+    public bool Accepted { get; set; }
+
+    [CascadingParameter] private Task<AuthenticationState>? AuthState { get; set; }
+
     [CascadingParameter] private HttpContext? Http { get; set; }
 
     private InvitationLanding? _landing;
     private bool _rateLimited;
+    private bool _signedIn;
 
     private string AcceptUrl => $"/invite/{Uri.EscapeDataString(Token)}/accept";
 
@@ -98,6 +122,7 @@ else
         }
 
         _landing = await Landings.ResolveAsync(Token, Http?.RequestAborted ?? CancellationToken.None);
+        _signedIn = AuthState is not null && (await AuthState).User.Identity?.IsAuthenticated == true;
     }
 
     private string Title(InvitationLanding landing)

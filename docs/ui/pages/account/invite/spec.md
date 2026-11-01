@@ -31,10 +31,10 @@ The spaces are disjoint; the page asks them in this order and the first that kno
 
 ## The validity date
 
-The board `Invite` says «Запрошення діє до 20 жовтня.». The date is the invitation's own `ExpiresAt`, shown
-in the visitor's locale as day and month. `InstructorInvitationPreview` carries `ExpiresAt` (added in this
-layer, owner: «add during implementation»); an invitation whose preview has none says only «Запрошення
-можна прийняти один раз.», as the board `InstructorInvite` does.
+The board `Invite` says «Запрошення діє до 20 жовтня.». The date is the invitation's own `ExpiresAt`, shown in the
+visitor's locale as day and month, for all three kinds: `InstructorInvitationPreview` (layer 1), `TeacherInvitationPreview`
+and the CRM `InvitationPreview` carry it. A preview without one says only «Запрошення можна прийняти один раз.», as the
+board `InstructorInvite` does.
 
 ## The four reasons
 
@@ -53,14 +53,24 @@ source gets `relationships.invitation_rate_limited`.
 
 ## Behaviour
 
-- **Anonymous** — the primary key «Прийняти · увійти телефоном» carries the token into registration
+- **Anonymous** — the primary key «Прийняти · увійти телефоном» (issue #7528: «Прийняти» when signed in) carries the token into registration
   (`/account/sign-in?mode=register&invite=…`); the invitation is spent the moment the account exists.
 - **Signed in** — the same key accepts now; no second account is made. A teacher's invitation first
   activates the Student facet (#6666).
 - «Не зараз» leaves the page and spends nothing.
+- **The inviter's identity row** (boards `Invite`, `InstructorInvite`, `…Done`): a 64px round key with the inviter's
+  initial and the name beside it, above the title. An inviter with no name draws no row.
+
+## The instructor's done state
+
+After a signed-in visitor accepts an instructor's invitation the endpoint redirects to `/invite/{token}?accepted=true`
+(boards `InstructorInviteDone` / `DeskInstructorInviteDone`): the identity row, «Ви в просторі «{space}»», the line
+«Заняття, які вам призначили, — у вашому Календарі.» and one key «Відкрити Календар» to `/calendar`. It is shown only
+to a signed-in visitor on an Accepted instructor invitation; the same link opened cold, or signed out, is the
+«запрошення вже прийнято» reason. The teacher and studio kinds still go to `/me/feed`.
 
 ## Layers of #7528
 
 1. This spec and `ExpiresAt` on the preview.
 2. `InvitePage.razor` for the client and teacher invitations and the four reasons.
-3. The instructor's invitation on the same page.
+3. The identity row and the instructor's done state (boards `…Done`, desktop).

@@ -66,7 +66,7 @@ public sealed class InvitationLandingResolver
                 TeacherInvitationPreviewState.Accepted => InvitationState.Accepted,
                 _ => InvitationState.Pending,
             };
-            return new InvitationLanding(InvitationKind.Teacher, state, teacher.TeacherName, teacher.InviteeName, null);
+            return new InvitationLanding(InvitationKind.Teacher, state, teacher.TeacherName, teacher.InviteeName, teacher.ExpiresAt);
         }
 
         var instructor = await _instructorInvitations.PreviewAsync(token, cancellationToken);
@@ -95,6 +95,6 @@ public sealed class InvitationLandingResolver
             _ => InvitationState.Pending,
         };
         var tenant = await _tenants.FindAsync(preview.TenantId, cancellationToken);
-        return new InvitationLanding(InvitationKind.Studio, studioState, tenant?.Name ?? string.Empty, preview.FirstName, null);
+        return new InvitationLanding(InvitationKind.Studio, studioState, tenant?.Name ?? string.Empty, preview.FirstName, preview.ExpiresAt);
     }
 }
