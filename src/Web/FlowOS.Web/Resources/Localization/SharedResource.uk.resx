@@ -3690,6 +3690,18 @@ Email: {Email}
   <data name="MyStudents.Plan" xml:space="preserve">
     <value>план {0} з {1}</value>
   </data>
+  <data name="MyStudents.ColStudent" xml:space="preserve">
+    <value>Учень</value>
+  </data>
+  <data name="MyStudents.ColWhere" xml:space="preserve">
+    <value>Де ходить</value>
+  </data>
+  <data name="MyStudents.ColLast" xml:space="preserve">
+    <value>Останнє</value>
+  </data>
+  <data name="MyStudents.ColVisits" xml:space="preserve">
+    <value>Відв.</value>
+  </data>
   <data name="MyStudents.Title" xml:space="preserve">
     <value>Мої учні</value>
   </data>

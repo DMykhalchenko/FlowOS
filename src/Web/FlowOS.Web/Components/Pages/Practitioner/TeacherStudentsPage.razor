@@ -72,6 +72,13 @@
             <FlowFeedGroupBar Class="ts-seg-strip" ShowZeroCounts="true" Tabs="StripTabs" ActiveId="@_view" OnActivate="SelectSegment" AriaLabel="@Localizer["Feed.ClientsSegments"]" />
             <ClientsStats Tabs="SegmentTabs" ActiveId="@_view" ResetId="@TeacherStudentSegments.All" OnActivate="SelectSegment" AriaLabel="@Localizer["Feed.ClientsSegments"]" />
             <p class="ts-order">@Shared["MyStudents.Order"]<span class="ts-order-n">@Visible.Count</span></p>
+            @* From 1024 px the rows are a table (board DeskMyStudents): Учень · Де ходить · Останнє · Відв. *@
+            <div class="ts-cols" aria-hidden="true">
+                <span class="ts-cols-who">@Shared["MyStudents.ColStudent"]</span>
+                <span>@Shared["MyStudents.ColWhere"]</span>
+                <span>@Shared["MyStudents.ColLast"]</span>
+                <span class="ts-cols-n">@Shared["MyStudents.ColVisits"]</span>
+            </div>
             <ul class="ts-list" aria-label="@Shared["MyStudents.Title"]">
                 @foreach (var row in Visible)
                 {
@@ -85,12 +92,21 @@
                                     {
                                         <span class="ts-sub">@Shared["MyStudents.NotYet"]</span>
                                     }
-                                    else if (SourceLine(row) is { } source)
+                                    else
                                     {
-                                        <span class="ts-sub" data-testid="my-student-source">@source</span>
+                                        @if (SourceLine(row) is { } source)
+                                        {
+                                            <span class="ts-sub ts-sub--phone" data-testid="my-student-source">@source</span>
+                                        }
+                                        @if (row.Plan is { } plan)
+                                        {
+                                            <span class="ts-sub ts-sub--desk">@string.Format(Shared["MyStudents.Plan"].Value, plan.Done, plan.Total)</span>
+                                        }
                                     }
                                 </span>
+                                <span class="ts-col ts-col-where">@(row.ActCount == 0 ? null : SourceOnly(row))</span>
                                 <span class="ts-last">@LastVisit(row)</span>
+                                <span class="ts-col ts-col-n">@row.ActCount</span>
                             </div>
                         </FlowSwipeRow>
                     </li>
