@@ -3327,6 +3327,9 @@ Email: {Email}
   <data name="Menu.PublicPage" xml:space="preserve">
     <value>Публічна сторінка</value>
   </data>
+  <data name="Menu.MyStudents" xml:space="preserve">
+    <value>Мої учні</value>
+  </data>
   <data name="Menu.Payouts" xml:space="preserve">
     <value>Виплати</value>
   </data>

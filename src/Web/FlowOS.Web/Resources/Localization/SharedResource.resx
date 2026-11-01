@@ -3354,6 +3354,9 @@ Submitted: {SubmittedAt}</value>
   <data name="Menu.PublicPage" xml:space="preserve">
     <value>Public page</value>
   </data>
+  <data name="Menu.MyStudents" xml:space="preserve">
+    <value>My students</value>
+  </data>
   <data name="Menu.Payouts" xml:space="preserve">
     <value>Payouts</value>
   </data>

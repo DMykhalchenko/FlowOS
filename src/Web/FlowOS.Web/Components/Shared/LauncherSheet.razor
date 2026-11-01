@@ -591,11 +591,12 @@ else
         var teaches = practitionerSlug is not null || roles.Contains(FlowOS.Modules.Platform.Domain.Identity.FlowOSRoles.Teacher);
         var start = space is null && !teaches;
 
-        // «Викладання» of the panel (#9134): «Виплати · Заняття · Напрями · Сторінки» shown, the rest of the old «Викладач» group of Settings under «Показати все». The teacher's own «Публічний фід» and «Тариф»
+        // «Викладання» of the panel (#9134, #7489): «Мої учні · Виплати · Заняття · Напрями» shown (boards MenuTeacher / DeskMenuTeacher), «Сторінки», the rest of the old «Викладач» group of Settings under «Показати все». The teacher's own «Публічний фід» and «Тариф»
         // are for one with no space of their own (a host's plan is the space's, in its own group).
         List<MenuKey> teachKeys = [];
         if (practitionerSlug is not null)
         {
+            teachKeys.Add(new(FlowOS.Web.Feed.FeedGroupPolicy.ClientsId, Shared["Menu.MyStudents"].Value, "/practitioner/students"));
             teachKeys.Add(new(PaymentIcon, Shared["Menu.Payouts"].Value, "/practitioner/payments"));
             teachKeys.Add(new(ClassIcon, Shared["Menu.ClassesTile"].Value, Setting(FlowOS.Web.Settings.SettingsTree.TeacherBookings)));
             teachKeys.Add(new(GuideIcon, Shared["Menu.DirectionsTile"].Value, Setting(FlowOS.Web.Settings.SettingsTree.TeachDisciplines)));
