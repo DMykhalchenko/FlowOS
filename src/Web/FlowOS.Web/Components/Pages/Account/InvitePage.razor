@@ -1,0 +1,122 @@
+@* SPDX-License-Identifier: Apache-2.0 *@
+@page "/invite/{Token}"
+@layout AccountLayout
+@attribute [AllowAnonymous]
+@using System.Globalization
+@using FlowOS.Web.Account
+@using FlowOS.Web.Localization
+@using FlowOS.Web.Security
+@using FlowOS.Web.Relationships
+@inject IStringLocalizer<PublicResource> Localizer
+@inject InvitationLandingResolver Landings
+@inject TeacherInvitationRateLimiter RateLimiter
+
+<PageTitle>@Localizer[_landing is { State: InvitationState.Pending } ? "Invite.PageTitle" : "Invite.Gone.Title"] — FlowOS</PageTitle>
+
+@* Boards Invite / InstructorInvite (a link that opens) and LinkExpired (one that does not), #7528. The link is
+   opened by someone nobody has met, so everything shown is read back from the invitation and nothing from the
+   query: the token only LOOKS the invitation up. *@
+@if (_landing is { State: InvitationState.Pending } landing)
+{
+    <div class="invite-form">
+        <h1 class="invite-title">@Title(landing)</h1>
+
+        @if (landing.Kind != InvitationKind.Teacher && landing.InviteeName.Length > 0)
+        {
+            <p class="invite-for">@Localizer["Invite.ForInvitee", landing.InviteeName]</p>
+        }
+
+        <ul class="invite-points">
+            @foreach (var line in Points(landing))
+            {
+                <li>@Localizer[line]</li>
+            }
+        </ul>
+
+        <p class="invite-note">@(landing.ExpiresAt is { } until ? Localizer["Invite.ValidUntil", Until(until)] : Localizer["Invite.OnlyOnce"])</p>
+
+        <form id="invite-accept" method="post" action="@AcceptUrl" hidden></form>
+
+        <div class="auth-util">
+            <AuthLangTheme />
+        </div>
+
+        <AuthSubmit Form="invite-accept" Label="@Localizer["Invite.Accept"]" />
+        <p class="auth-back"><a href="/">@Localizer["Invite.NotNow"]</a></p>
+    </div>
+}
+else
+{
+    <div class="invite-form">
+        <h1 class="invite-title">@Localizer["Invite.Gone.Title"]</h1>
+
+        @if (_rateLimited)
+        {
+            <div class="invite-error" role="alert">@Localizer["Invite.Gone.RateLimited"]</div>
+        }
+        else
+        {
+            <div class="invite-why">
+                <span>@Localizer["Invite.Gone.Why"]</span>
+                <strong role="status">@Localizer[ReasonKey]</strong>
+            </div>
+        }
+
+        <div class="auth-util">
+            <AuthLangTheme />
+        </div>
+
+        <AuthSubmit Href="/account/sign-in" Label="@Localizer["Invite.Gone.SignIn"]" />
+    </div>
+}
+
+@code {
+    [Parameter] public string Token { get; set; } = string.Empty;
+
+    [CascadingParameter] private HttpContext? Http { get; set; }
+
+    private InvitationLanding? _landing;
+    private bool _rateLimited;
+
+    private string AcceptUrl => $"/invite/{Uri.EscapeDataString(Token)}/accept";
+
+    private string ReasonKey => _landing?.State switch
+    {
+        InvitationState.Expired => "Invite.Gone.Expired",
+        InvitationState.Revoked => "Invite.Gone.Revoked",
+        InvitationState.Accepted => "Invite.Gone.Accepted",
+        _ => "Invite.Gone.Unknown",
+    };
+
+    protected override async Task OnInitializedAsync()
+    {
+        // #6663 — before any token lookup: a refused source learns nothing about whether a token exists.
+        if (Http is not null && !RateLimiter.TryAcquireLookup(SecurityExtensions.ResolveClientIp(Http)))
+        {
+            _rateLimited = true;
+            return;
+        }
+
+        _landing = await Landings.ResolveAsync(Token, Http?.RequestAborted ?? CancellationToken.None);
+    }
+
+    private string Title(InvitationLanding landing)
+    {
+        var named = landing.InviterName.Length > 0;
+        return landing.Kind switch
+        {
+            InvitationKind.Teacher => named ? Localizer["Invite.TeacherTitle", landing.InviterName] : Localizer["Invite.TeacherTitleNoName"],
+            _ => named ? Localizer["Invite.SpaceTitle", landing.InviterName] : Localizer["Invite.SpaceTitleNoName"],
+        };
+    }
+
+    private static string[] Points(InvitationLanding landing) => landing.Kind switch
+    {
+        InvitationKind.Teacher => ["Invite.Teacher.Calendar", "Invite.Teacher.Write", "Invite.Teacher.Phone"],
+        InvitationKind.Instructor => ["Invite.Space.Assigned", "Invite.Space.Calendar"],
+        _ => ["Invite.Space.Calendar"],
+    };
+
+    private static string Until(DateTimeOffset until)
+        => until.ToString("d MMMM", CultureInfo.CurrentUICulture);
+}

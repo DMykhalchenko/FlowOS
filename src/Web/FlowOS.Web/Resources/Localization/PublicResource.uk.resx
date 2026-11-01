@@ -3319,6 +3319,75 @@
   <data name="Auth.Invite.LinkedElsewhere" xml:space="preserve">
     <value>Запис цього простору вже пов’язаний з іншим акаунтом.</value>
   </data>
+  <data name="Invite.PageTitle" xml:space="preserve">
+    <value>Запрошення</value>
+  </data>
+  <data name="Invite.TeacherTitle" xml:space="preserve">
+    <value>{0} запрошує вас у свої учні</value>
+  </data>
+  <data name="Invite.TeacherTitleNoName" xml:space="preserve">
+    <value>Вас запрошують стати учнем</value>
+  </data>
+  <data name="Invite.SpaceTitle" xml:space="preserve">
+    <value>{0} запрошує вас до FlowOS</value>
+  </data>
+  <data name="Invite.SpaceTitleNoName" xml:space="preserve">
+    <value>Вас запрошують до FlowOS</value>
+  </data>
+  <data name="Invite.ForInvitee" xml:space="preserve">
+    <value>Запрошення для {0}</value>
+  </data>
+  <data name="Invite.Teacher.Calendar" xml:space="preserve">
+    <value>Її заняття — у вашому Календарі, запис у два дотики</value>
+  </data>
+  <data name="Invite.Teacher.Write" xml:space="preserve">
+    <value>Можете писати одне одному у FlowOS</value>
+  </data>
+  <data name="Invite.Teacher.Phone" xml:space="preserve">
+    <value>Ваш телефон викладач не бачить, доки ви самі не відкриєте</value>
+  </data>
+  <data name="Invite.Space.Assigned" xml:space="preserve">
+    <value>Заняття, які вам уже призначили, лишаються за вами</value>
+  </data>
+  <data name="Invite.Space.Calendar" xml:space="preserve">
+    <value>Ваші заняття в цьому просторі — у вашому Календарі</value>
+  </data>
+  <data name="Invite.OnlyOnce" xml:space="preserve">
+    <value>Запрошення можна прийняти один раз.</value>
+  </data>
+  <data name="Invite.ValidUntil" xml:space="preserve">
+    <value>Запрошення діє до {0}. Його можна прийняти один раз.</value>
+  </data>
+  <data name="Invite.Accept" xml:space="preserve">
+    <value>Прийняти · увійти телефоном</value>
+  </data>
+  <data name="Invite.NotNow" xml:space="preserve">
+    <value>Не зараз</value>
+  </data>
+  <data name="Invite.Gone.Title" xml:space="preserve">
+    <value>Посилання застаріло</value>
+  </data>
+  <data name="Invite.Gone.Why" xml:space="preserve">
+    <value>Чому не діє</value>
+  </data>
+  <data name="Invite.Gone.Expired" xml:space="preserve">
+    <value>строк дії минув</value>
+  </data>
+  <data name="Invite.Gone.Revoked" xml:space="preserve">
+    <value>запрошення відкликано</value>
+  </data>
+  <data name="Invite.Gone.Accepted" xml:space="preserve">
+    <value>запрошення вже прийнято</value>
+  </data>
+  <data name="Invite.Gone.Unknown" xml:space="preserve">
+    <value>посилання не розпізнано</value>
+  </data>
+  <data name="Invite.Gone.SignIn" xml:space="preserve">
+    <value>Увійти телефоном</value>
+  </data>
+  <data name="Invite.Gone.RateLimited" xml:space="preserve">
+    <value>З цього підключення відкрито забагато запрошень. Спробуйте за кілька хвилин.</value>
+  </data>
   <data name="SecuritySettings.DisplayName" xml:space="preserve">
     <value>Ім’я</value>
   </data>

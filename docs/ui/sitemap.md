@@ -81,6 +81,7 @@ with no generator is a second source of truth that only ever gets less true.
 | `/account/forgot-password` | `Account/ForgotPasswordPage.razor` | `page` | anon |
 | `/account/reset-password` | `Account/ResetPasswordPage.razor` | `page` | anon |
 | `/account/verify-email` | `Account/VerifyEmailPage.razor` | `page` | anon |
+| `/invite/{Token}` | `Account/InvitePage.razor` | `page` | anon — the page behind an invitation link, three token kinds and four reasons (#7528). Spec: `docs/ui/pages/account/invite/spec.md` |
 | `/account/phone-claim` | `Account/PhoneClaimPage.razor` | `page` | anon — the two links of the phone-claim letter (DEC-365, #7378); the token is the credential, nothing changes on GET. Spec: `docs/ui/pages/account/phone-claim/spec.md` |
 | `/account/complete-facebook-signup-form` | `Account/CompleteFacebookSignupPage.razor` | `page` | anon |
 | `/account/complete-phone-signup-form` | `Account/CompletePhoneSignupPage.razor` | `page` | anon — the phone-registration counterpart of the Facebook completion form below |

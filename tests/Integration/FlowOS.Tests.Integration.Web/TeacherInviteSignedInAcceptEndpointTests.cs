@@ -15,7 +15,7 @@ namespace FlowOS.Tests.Integration.Web;
 /// #6666 — the register path runs ActivateStudentFacetCommand before spending a teacher's invitation
 /// (#6652); the signed-in path only opened the edge. An account with no StudentProfile (teacher-only or
 /// legacy) therefore became somebody's student without a Student facet. Drives the real
-/// <c>/invite/{token}</c> endpoint, because a test asserting the handler alone would stay green while the
+/// <c>/invite/{token}/accept</c> endpoint, because a test asserting the handler alone would stay green while the
 /// door stayed as it was.
 /// </summary>
 public sealed class TeacherInviteSignedInAcceptEndpointTests(ActivateTeacherWebFactory factory)
@@ -74,7 +74,7 @@ public sealed class TeacherInviteSignedInAcceptEndpointTests(ActivateTeacherWebF
     private async Task<HttpResponseMessage> SendInviteAsync(string token, Guid userId)
     {
         using var client = _factory.CreateClient(new WebApplicationFactoryClientOptions { AllowAutoRedirect = false });
-        var request = new HttpRequestMessage(HttpMethod.Get, $"/invite/{Uri.EscapeDataString(token)}");
+        var request = new HttpRequestMessage(HttpMethod.Post, $"/invite/{Uri.EscapeDataString(token)}/accept");
         request.Headers.Add(SeededUserAuthHandler.UserIdHeader, userId.ToString());
         return await client.SendAsync(request);
     }

@@ -74,6 +74,10 @@ public sealed class SitemapCoverageTests
         // review would settle that question by accident, in the direction that is harder to undo — a URL
         // in a search index outlives the decision that put it there. If #3727 resolves by keeping the
         // page public with a read path, move this entry to Indexed.
+        // #7528 — the page behind an invitation link. The token is a credential sent to one person, and a
+        // search result for it would expose an invitation; every state of it is meant to be reached only by link.
+        ["/invite/{Token}"] = "a personal invitation link, reachable only by the person it was sent to",
+
         ["/bring-flowos"] = "public status unresolved pending #3727; not advertised until it is",
 
         // #7250, ADR-0024 — the booking widget's framed page. It is not a destination: it exists to be shown

@@ -1,0 +1,74 @@
+/* SPDX-License-Identifier: Apache-2.0 */
+/* Boards Invite / InstructorInvite / LinkExpired (#7528): flat lines under a serif title, the key in flow. */
+.invite-form {
+    display: flex;
+    flex-direction: column;
+    gap: 14px;
+}
+
+.invite-title {
+    margin: 0;
+}
+
+.invite-for,
+.invite-note {
+    margin: 0;
+    font-family: var(--sans);
+    font-size: 13px;
+    line-height: 1.45;
+    color: var(--sumi-2);
+}
+
+.invite-points {
+    list-style: none;
+    margin: 4px 0 0;
+    padding: 0;
+    border-top: 1px solid var(--line-1);
+}
+
+.invite-points li {
+    padding: 11px 0;
+    font-family: var(--sans);
+    font-size: 15px;
+    line-height: 1.38;
+    border-bottom: 1px solid var(--line-soft);
+}
+
+.invite-why {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px;
+    min-height: 52px;
+    font-family: var(--sans);
+    font-size: 15px;
+    border-bottom: 1px solid var(--line-soft);
+}
+
+.invite-why strong {
+    text-align: right;
+    font-weight: 600;
+    color: var(--rose-ink);
+}
+
+.invite-error {
+    padding: 10px 14px;
+    border-radius: 6px;
+    background: var(--field-error-bg);
+    border: var(--field-error);
+    color: var(--rose-ink);
+    font-family: var(--sans);
+    font-size: 13px;
+}
+
+.auth-back a {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    min-height: 44px;
+    font-family: var(--sans);
+    font-size: 14px;
+    font-weight: 600;
+    color: var(--sumi-2);
+    text-decoration: none;
+}
