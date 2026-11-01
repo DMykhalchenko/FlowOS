@@ -426,131 +426,6 @@ public sealed class PeopleSettingsBodyTests : FlowOSTestContext
     // ---- the student lens ------------------------------------------------------------------------------------
 
     [Fact]
-    public void StudentLens_HasNoFilterRowAndNoCounters_TeachersOnly()
-    {
-        _client.Counts = new PeopleCountsDto(0, 0, 3, 0, 1, Teachers: 2);
-        _client.Rows = [Row("Анна Л.", PersonRelation.TeacherWithChannel, actions: [PersonAction.RevokeChannel])];
-
-        var cut = RenderBody(PeopleLens.Student);
-
-        cut.WaitForAssertion(() => Assert.Contains("Анна Л.", Text(cut)));
-        var text = Text(cut);
-        Assert.All(cut.FindAll(".seg-item"), b => Assert.NotNull(b.Closest(".tcc-consent")));
-        Assert.DoesNotContain("Followers", text);
-        Assert.DoesNotContain("Blocked", text);
-        Assert.DoesNotContain("Teachers 2", text);
-        Assert.DoesNotContain("Clients", text);
-        Assert.DoesNotContain("Students", text);
-        Assert.DoesNotContain("Hidden", text);
-        Assert.DoesNotContain("Invite a student", text);
-    }
-
-    [Fact]
-    public void StudentLens_RowMenu_OffersOnlyCloseChannel()
-    {
-        _client.Rows = [Row("Анна Л.", PersonRelation.TeacherWithChannel, actions: [PersonAction.RevokeChannel])];
-
-        var cut = RenderBody(PeopleLens.Student);
-        cut.WaitForAssertion(() => Assert.Single(cut.FindAll(".ppl-more")));
-        cut.Find(".ppl-more").Click();
-
-        cut.WaitForAssertion(() => Assert.Single(cut.FindAll(".ppl-acts button.flow-button")));
-    }
-
-    [Fact]
-    public void StudentLens_Empty_IsOneShortLine_WithNoExplanation()
-    {
-        var cut = RenderBody(PeopleLens.Student);
-
-        cut.WaitForAssertion(() => Assert.Contains("No teachers you have a link with", Text(cut)));
-        Assert.Empty(cut.FindAll(".ppl-empty-hint"));
-        Assert.Empty(cut.FindAll(".ppl-caption"));
-    }
-
-    [Fact]
-    public void StudentLens_TeacherWithPhoto_ShowsThePhoto_AndOneWithoutKeepsTheIcon()
-    {
-        _client.Rows =
-        [
-            Row("Анна Л.", PersonRelation.TeacherWithChannel, channelOpen: true, avatarUrl: "/avatars/anna.jpg"),
-            Row("Денис В.", PersonRelation.TeacherWithChannel, channelOpen: true),
-        ];
-
-        var cut = RenderBody(PeopleLens.Student);
-
-        cut.WaitForAssertion(() => Assert.Equal("/avatars/anna.jpg", cut.Find("img.asr-av-img").GetAttribute("src")));
-        Assert.Single(cut.FindAll("img.asr-av-img"));
-        Assert.Equal(2, cut.FindAll(".asr-av").Count);
-    }
-
-    [Fact]
-    public void StudentLens_TeacherList_IsCaptioned()
-    {
-        _client.Rows = [Row("Анна Л.", PersonRelation.TeacherWithChannel, channelOpen: true, actions: [PersonAction.RevokeChannel])];
-
-        var cut = RenderBody(PeopleLens.Student);
-
-        cut.WaitForAssertion(() => Assert.Equal("Teachers you have a link with", cut.Find(".ppl-caption").TextContent.Trim()));
-    }
-
-    [Fact]
-    public void StudentLens_TeacherCard_CarriesTheChannelIndicator_AndNoRelationLine()
-    {
-        _client.Rows = [Row("Анна Л.", PersonRelation.TeacherWithChannel, channelOpen: true, actions: [PersonAction.RevokeChannel])];
-
-        var cut = RenderBody(PeopleLens.Student);
-
-        cut.WaitForAssertion(() => Assert.Equal("Can write to you", cut.Find(".ppl-ch").TextContent.Trim()));
-        Assert.DoesNotContain("Teacher ·", Text(cut));
-        Assert.Single(cut.FindAll(".ppl-more"));
-    }
-
-    [Fact]
-    public void StudentLens_StartsOnTeachers_AndQueriesWithThatRelation()
-    {
-        var cut = RenderBody(PeopleLens.Student);
-
-        cut.WaitForAssertion(() => Assert.Equal(PeopleRelationFilter.Teachers, Assert.Single(_client.Queries).Relation));
-    }
-
-    [Fact]
-    public void StudentLens_HasTheContactConsentAboveTheList()
-    {
-        var cut = RenderBody(PeopleLens.Student);
-
-        cut.WaitForAssertion(() => Assert.NotEmpty(cut.FindAll(".tcc-consent")));
-    }
-
-    [Fact]
-    public void TeacherLens_HasNoContactConsent()
-    {
-        var cut = RenderBody();
-
-        cut.WaitForAssertion(() => Assert.Contains("No clients yet", Text(cut)));
-        Assert.Empty(cut.FindAll(".tcc-consent"));
-    }
-
-    [Fact]
-    public void StudentLens_CloseChannel_ConfirmsInTheSameRegion_ThenRunsTheStudentAction()
-    {
-        var teacher = new PlatformActorId(Guid.NewGuid());
-        _client.Rows = [Row("Анна Л.", PersonRelation.TeacherWithChannel, id: teacher, actions: [PersonAction.RevokeChannel])];
-
-        var cut = RenderBody(PeopleLens.Student);
-        cut.WaitForAssertion(() => Assert.Single(cut.FindAll(".ppl-more")));
-        cut.Find(".ppl-more").Click();
-        cut.WaitForAssertion(() => cut.Find(".ppl-acts button.flow-button").Click());
-
-        cut.WaitForAssertion(() => Assert.Contains("Close access to your contacts?", Text(cut)));
-        Assert.Empty(_client.StudentActions);
-
-        cut.FindAll(".ppl-confirm-row button").Last().Click();
-
-        cut.WaitForAssertion(() => Assert.Equal((teacher, PersonAction.RevokeChannel), Assert.Single(_client.StudentActions)));
-        Assert.Empty(_client.Actions);
-    }
-
-    [Fact]
     public void SpaceLens_ListsClients_WithIndicatorsAndNoStateFilter()
     {
         var linked = new PlatformActorId(Guid.NewGuid());
@@ -682,7 +557,6 @@ public sealed class PeopleSettingsBodyTests : FlowOSTestContext
         public PeopleCountsDto Counts { get; set; } = new(0, 0, 0, 0, 0);
         public List<PeopleQuery> Queries { get; } = [];
         public List<(PlatformActorId Person, PersonAction Action)> Actions { get; } = [];
-        public List<(PlatformActorId Person, PersonAction Action)> StudentActions { get; } = [];
         public Exception? FailWith { get; set; }
         public List<(PeopleLens Lens, PeopleQuery Query)> SpaceTenantQueries { get; } = [];
         public List<(Guid ClientId, PersonAction Action)> SpaceActions { get; } = [];
@@ -705,19 +579,10 @@ public sealed class PeopleSettingsBodyTests : FlowOSTestContext
             return Task.FromResult(new PeoplePageDto(Rows, Total ?? Rows.Count, Counts));
         }
 
-        public Task<PeoplePageDto> GetStudentPeopleAsync(PlatformActorId studentId, PeopleQuery query, CancellationToken cancellationToken)
-            => GetTeacherPeopleAsync(studentId, query, cancellationToken);
-
         public Task ExecuteTeacherActionAsync(PlatformActorId teacherId, PlatformActorId personId, PersonAction action, CancellationToken cancellationToken)
         {
             if (FailWith is not null) throw FailWith;
             Actions.Add((personId, action));
-            return Task.CompletedTask;
-        }
-
-        public Task ExecuteStudentActionAsync(PlatformActorId studentId, PlatformActorId personId, PersonAction action, CancellationToken cancellationToken)
-        {
-            StudentActions.Add((personId, action));
             return Task.CompletedTask;
         }
     }

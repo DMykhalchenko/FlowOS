@@ -1,57 +1,41 @@
 # TeacherContactConsent — spec
 
-> **D28 (DEC-283, owner 2026-10-13):** the disclosure is an override per edge on top of the global setting («Що бачить <ім'я>»).
+> **DEC-391 (owner, 2026-11-01):** the contact a teacher sees is accepted at sign-up, on by default, and read from the account itself; two switches beside the phone and the e-mail in «Безпека» turn it off, and «Мої викладачі» (DEC-283) narrows it per teacher. The old control — two fields, «Взяти з профілю», one stored copy — is retired (#7501).
 
 | field | value |
 |---|---|
-| **Type** | `TeacherContactConsent` |
-| **Source** | `src/Web/FlowOS.Web/Components/Shared/Settings/TeacherContactConsent.razor` |
-| **Host** | the header block of the student lens of [`PeopleSettingsBody`](../PeopleSettingsBody/spec.md) (owner ruling 5, DEC-162) |
-| **Issue** | #6560 (DEC-153 piece 1) · moved out of `TeacherChannelSettingsBody` by #6950 · #7118 · #7152 (DEC-170) · «Мої викладачі» (per-teacher sheet, removal): #7501 on top of #7500 |
-| **Status** | the global consent control shipped; «Взяти з профілю» added by #7118 (DEC-169); both channels at once, inline take/remove by #7152 (DEC-170) · «Мої викладачі» (per-edge sheet and removal): #7501, on top of #7500 |
+| **Type** | a family of surfaces, no longer one component: «Мої викладачі» (`MyTeachersSettingsBody`), the switches in «Безпека» (`SecuritySettingsBody`), the sentence on the name step (`NewAccountGateBody`) |
+| **Source** | `src/Web/FlowOS.Web/Components/Shared/Settings/MyTeachersSettingsBody.razor`, `SecuritySettingsBody.razor`, `NewAccountGateBody.razor` |
+| **Issue** | #6560 (DEC-153 piece 1, the retired control) · #7118 · #7152 · «Мої викладачі» and the switches: #7501 on top of #7500 |
+| **Status** | shipped by #7501 (layers 1–6). The file keeps its name because boards, decisions and the board index cite it |
 
-The grammar below is carried over **verbatim** from the retired `TeacherChannelSettingsBody` spec (the file was
-deleted when «Доступ вчителів» became part of «Люди»; this section is the part of it that was not about the list).
-Class prefix is `tcc-` (was `tcs-`).
+## What a teacher sees, and who decides
 
-## Student's own contact-disclosure consent (DEC-153 piece 1, #6560)
+DEC-153 gates a teacher's read of a student's contact on the edge's `IsChannelOpen` and on the student's own choice of WHAT is shown. DEC-391 settles the second half:
 
-DEC-153 gates a teacher's read of a student's contact on TWO things: the edge's own
-`IsChannelOpen` (the safety valve above) AND a separate, explicit choice by the student of WHAT
-to disclose. This section is that second half — the consent control only. **Nothing here renders
-a contact to a teacher** — that is `StudentDetail`'s own gated read (#6562), a different task that
-depends on this one and on the platform disclosure audit (#6561).
+| Layer | Who decides | Where | Stored as |
+|---|---|---|---|
+| The account's own phone / e-mail | the student | «Безпека» → the phone and e-mail rows | the account (`FlowOSUser`) — the only copy |
+| Whether teachers see a channel at all | the student, once per channel | «Безпека» → «Показувати викладачам» under each row | `StudentProfile.ShareContactPhone` / `ShareContactEmail`; **on for a new profile**, an existing one keeps what it had disclosed |
+| Whether ONE teacher sees a channel | the student, per teacher | «Мої викладачі» → the sheet «Що бачить <ім'я>» | `TeacherStudentEdge.PhoneDisclosureOverride` / `EmailDisclosureOverride` (null = inherit); can only narrow |
+| Whether the link exists | the student | «Мої викладачі» → «Прибрати з моїх викладачів» | `TeacherStudentEdge.IsChannelOpen` (one-way, INV-REL-007) |
 
-**Sourced from the account only by an explicit action** (DEC-153 decision #2 as refined by DEC-169, #7118): the phone/email the student signed in with (`SecuritySettingsBody`'s own row) is never itself disclosable — having one discloses nothing. «Взяти з профілю» copies the account value into the field **once**; the usual commit (blur/change) is what saves it. The two are not linked: a later edit in «Безпека» does not change what teachers see. Social links are not a source.
+The read (`GetStudentContactForTeacherHandler`) answers with **permissions**, in this order: open channel, then the student's flag, then the per-teacher override. The value is the account's, read by the caller and only for a permitted channel; an audit record (`PlatformContactDisclosure`) is written by that caller when a contact is returned (#6562).
 
-**Placement — the top of this category, above the teacher list.** The choice is per-STUDENT, not
-per-teacher-edge (every teacher who currently holds channel-right sees the same disclosed contact,
-or none) — a single control belongs above a list keyed by something else, not inside a row of it.
-This category is also where the fact "some teachers can reach me" already lives, so "what they see
-when they do" reads as the same subject, not a second, unrelated setting bolted on.
+## «Безпека» — «Показувати викладачам» (DEC-391 item 4)
 
-**Both channels, independently (#7152, DEC-170).** The control is two flat line-fields, always shown — **Номер телефону** and **Email** — with no segmented control (the owner's review: a mode switch hid one of two things the student can plainly fill). Each field discloses on its own: filling one never clears the other, and the student may disclose neither, one or both.
+Boards `SecurityFull` (both on) and `SecurityFullShareOff` (phone off). A sub-row under the **Телефон** row and under the **E-mail** row, indented to the row's text: the label and a switch. Instant apply (page-canon §5a) through `IContactSharingClient` → `SetStudentContactSharingCommand`; a refused write leaves the switch where it was and shows `flow-inline-message-error`.
 
-- **Fields** — two `FlowLineField`s (`Type="tel"` / `"email"`), pre-filled from `DisclosedTeacherPhone` / `DisclosedTeacherEmail`. Both are rendered whatever the stored state is; there is no "None" state to pick.
-- **Inline action (`tcc-take`)** — one text button in the field's `Trailing` slot, 44 px hit area, per field:
-  - field **empty** and the account holds a value for it (phone ← `FlowOSUser.PhoneNumber`, e-mail ← `FlowOSUser.Email`) → «Взяти з профілю» copies it in and saves through the same path as typing;
-  - field **has a value** → the button becomes «Видалити» (`TeacherChannel.ContactRemove`) and clears that field, saved through the same path as saving it empty. No confirm dialog: it narrows what teachers see and the student can type it back;
-  - field empty and no account value → no button (absent, not disabled).
-- **Save** — instant-apply on each field's blur/change and on the inline action (mirrors `PersonalInfoSettingsBody`'s per-row autosave law, page-canon §5a: no page-level Save button). Routed through `IStudentClient.SetTeacherContactDisclosureAsync(channel, raw)` → `StudentProfile.SetTeacherContactDisclosure`; a blank value clears that channel only. A refused write (`student.teacher_contact_phone_invalid` / `_email_invalid`) surfaces inline, `flow-inline-message-error`, and the field reverts to the last-saved value (`@key`-bump, as `PersonalInfoSettingsBody` does on a refused display-name write).
-- **No hint line.** The sentence «Показується лише вчителям з відкритим доступом до вас.» (`TeacherChannel.ContactHint`) is removed, with the segmented-control keys (`ContactAria`, `ContactNone`, `ContactPhone`, `ContactEmail`) — the scope is what the list below demonstrates.
+- **No switch** for a channel the account does not have, and none for a person who has never been a student (no `StudentProfile`): there is nobody to show it to.
+- **Off** means no teacher sees that channel, whatever a per-teacher override says; the value stays on the account.
 
-### States
+## Sign-up — one sentence (DEC-391 item 1)
 
-| State | Handling |
-|---|---|
-| **Nothing disclosed (default)** | both fields empty; each offers «Взяти з профілю» when the account has the matching value |
-| **One disclosed** | that field filled, its button reads «Видалити»; the other field untouched |
-| **Both disclosed** | both fields filled, both buttons read «Видалити» |
-| **Save error** | inline `flow-inline-message-error` above the fields; the failing field reverts to its last-saved value |
+Board `SignUpName`. On the name step (`NewAccountGateBody`): «Викладачі, з якими ви запишетесь, бачитимуть ваш телефон і email; це можна змінити в налаштуваннях.» No checkbox — signing up is the acceptance. **Known limit:** only the phone sign-up passes this step; a sign-up through Google, Facebook or Telegram and the guest registration on a booking page do not show it yet (no board draws it there). A profile created on any path is on by default.
 
 ## «Мої викладачі» — the per-teacher surface (DEC-283, #7501)
 
-The global control above stays: it is what a teacher the student has not yet decided about inherits. DEC-283 adds the place where the student decides **per teacher**, and moves the student's list of teachers out of «Люди» (the student lens of [`PeopleSettingsBody`](../PeopleSettingsBody/spec.md) is retired when #7501 ships; «Люди» stays for a teacher and a space).
+The student's global choice (above) is what a teacher the student has not yet decided about inherits. DEC-283 adds the place where the student decides **per teacher**, and DEC-283 moved the student's list of teachers out of «Люди» (its student lens is gone; «Люди» stays for a teacher and a space).
 
 **Boards** (the only visual source; index: `board-index.md` → `TeacherContactConsent`): list `MyTeachers` / `DeskMyTeachers`; empty `MyTeachersEmpty` / `DeskMyTeachersEmpty`; the sheet `TeacherShare` / `DeskTeacherShare`; the confirmation `TeacherShareRemove` / `DeskTeacherShareRemove`. On 1440 the list is on the left and the sheet's content is a panel on the right; on 390 it is a sheet. A sheet is a URL place (R5) and has no «Назад» key (D52-E2).
 
@@ -91,17 +75,11 @@ Title «Поки нікого»; one line: a teacher appears here after a bookin
 | **Removed** | the row leaves the list; no toast that promises a way back |
 | **Empty** | per D29-E5 above |
 
-## Not built in this task
+## Not built
 
-- A restore/"re-open channel" action — the domain has no such command (see *Domain grounding* above);
-  inventing one here would assert a product decision this issue does not make.
-- Telling the teacher their channel-right was revoked (`RelationshipChannelRevoked` has no consumer;
-  DEC-123 point 3's own delivery-pipeline question, addressed by a separate DEC rather than by this
-  surface — see `docs/domain/decision-log.md`).
-- Sorting, filtering, or paging the teacher list (no DoD requirement; the query returns the full set).
-- **Rendering the disclosed contact to a teacher** — `StudentDetail`'s tel/mailto reach glyphs are
-  #6562, a separate task blocked on this one and on the platform-scoped disclosure audit (#6561, DEC-153
-  piece 2). This task ships the consent state and its student-facing control only.
-- Auditing a read of the disclosed contact — that is `PlatformContactDisclosure` (#6561, Compliance
-  module), not this surface. Setting or clearing a consent is not itself a "read" and writes nothing
-  there.
+- A restore / «re-open the link» action — the domain has no such command (INV-REL-007 makes a closed channel terminal).
+- Telling the teacher their link was removed (`RelationshipChannelRevoked` has no consumer; DEC-123 point 3).
+- Sorting, filtering or paging the teacher list.
+- **Rendering the contact to a teacher** (`StudentDetail`'s tel / mailto glyphs) and its audit — #6562 and `PlatformContactDisclosure` (#6561, Compliance).
+- The sentence on the Google / Facebook / Telegram sign-ups and on the booking-page registration (no board).
+- A 1440 board for «Безпека» and for the name step (`DeskSettings` has no body).

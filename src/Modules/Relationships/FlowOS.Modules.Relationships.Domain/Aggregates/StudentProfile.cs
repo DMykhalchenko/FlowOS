@@ -19,19 +19,6 @@ public sealed class StudentProfile : IPlatformOwned, IHasDomainEvents
     public IReadOnlyList<string> DisciplinePreferences { get; private set; } = [];
     public Location? Location { get; private set; }
 
-    // DEC-153 piece 1 — the student's own choice of what teachers with an OPEN channel may see
-    // (TeacherStudentEdge.IsChannelOpen). Deliberately NOT sourced from the account's own phone/email
-    // (DEC-153 decision #2): an account contact that exists is not thereby disclosable.
-    public TeacherContactDisclosureKind TeacherContactDisclosureKind => (DisclosedTeacherPhone.HasValue, DisclosedTeacherEmail.HasValue) switch
-    {
-        (true, true) => TeacherContactDisclosureKind.Both,
-        (true, false) => TeacherContactDisclosureKind.Phone,
-        (false, true) => TeacherContactDisclosureKind.Email,
-        _ => TeacherContactDisclosureKind.None,
-    };
-    public PhoneNumber? DisclosedTeacherPhone { get; private set; }
-    public Email? DisclosedTeacherEmail { get; private set; }
-
     // DEC-391 — the student's choice of whether teachers with an OPEN channel see the account's own phone / e-mail. On for
     // a new profile (accepted at sign-up); an existing profile keeps what it had disclosed. The VALUE is the account's, read
     // where it is shown — these flags hold only the choice, so a later edit in «Безпека» changes what teachers see.
@@ -123,44 +110,6 @@ public sealed class StudentProfile : IPlatformOwned, IHasDomainEvents
     {
         Location = location;
         AddDomainEvent(new StudentLocationSet(ActorId, Id, location.City, DateTimeOffset.UtcNow));
-    }
-
-    // DEC-170 — each channel is independent: Phone/Email set that one channel (a blank value clears it, an
-    // invalid one is refused) and never touch the other; None clears both. Both is a result, not an argument.
-    // Idempotent and always raises the event, since a caller's retry should observe its own write succeed
-    // (mirrors TeacherStudentEdge.RevokeChannel).
-    public void SetTeacherContactDisclosure(TeacherContactDisclosureKind channel, string? rawValue)
-    {
-        switch (channel)
-        {
-            case TeacherContactDisclosureKind.None:
-                DisclosedTeacherPhone = null;
-                DisclosedTeacherEmail = null;
-                break;
-
-            case TeacherContactDisclosureKind.Phone:
-                if (string.IsNullOrWhiteSpace(rawValue))
-                    DisclosedTeacherPhone = null;
-                else if (PhoneNumber.TryCreate(rawValue, out var phone))
-                    DisclosedTeacherPhone = phone;
-                else
-                    throw new InvalidOperationException("student.teacher_contact_phone_invalid");
-                break;
-
-            case TeacherContactDisclosureKind.Email:
-                if (string.IsNullOrWhiteSpace(rawValue))
-                    DisclosedTeacherEmail = null;
-                else if (Email.TryCreate(rawValue, out var email))
-                    DisclosedTeacherEmail = email;
-                else
-                    throw new InvalidOperationException("student.teacher_contact_email_invalid");
-                break;
-
-            default:
-                throw new InvalidOperationException("student.teacher_contact_kind_invalid");
-        }
-
-        AddDomainEvent(new StudentTeacherContactDisclosureSet(ActorId, Id, TeacherContactDisclosureKind, DateTimeOffset.UtcNow));
     }
 
     // DEC-391 — one switch per channel beside the phone / e-mail in «Безпека». Idempotent, and raises the event only when the

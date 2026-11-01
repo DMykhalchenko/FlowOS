@@ -1,10 +1,9 @@
 // SPDX-License-Identifier: Apache-2.0
 namespace FlowOS.Modules.Relationships.Domain.ValueObjects;
 
-// DEC-153 piece 1, DEC-170 — what a student currently discloses, DERIVED from which of the two stored
-// contacts is set (no longer persisted). As an argument to SetTeacherContactDisclosure it names the
-// channel being written (Phone/Email) or None to clear both; Both is only ever a result. Numbers stay
-// explicit and append-only: the enum was persisted by ordinal until DEC-170.
+// The channel a contact switch or an override names (DEC-391, DEC-283): Phone or Email. None and Both are not channels — an argument
+// that names them is refused — and stay in the enum only because stored numbers and callers still use the type. Numbers stay explicit
+// and append-only (the enum was persisted by ordinal until DEC-170).
 public enum TeacherContactDisclosureKind
 {
     None = 0,

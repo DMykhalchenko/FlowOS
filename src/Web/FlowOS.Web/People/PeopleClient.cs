@@ -24,16 +24,11 @@ public interface IPeopleClient
 {
     Task<PeoplePageDto> GetTeacherPeopleAsync(PlatformActorId teacherId, PeopleQuery query, CancellationToken cancellationToken);
 
-    // The student lens: teachers with channel-right on the viewer's edge, and the people who follow the viewer.
-    // Keyed only by the acting student's PlatformActorId (PEOPLE-001).
-    Task<PeoplePageDto> GetStudentPeopleAsync(PlatformActorId studentId, PeopleQuery query, CancellationToken cancellationToken);
 
     // PEOPLE-004: every action delegates to the handler of the aggregate that owns the row. Before it does, the
     // action is checked against what the server currently allows for that person; anything else is refused with
     // people.action_not_available.
     Task ExecuteTeacherActionAsync(PlatformActorId teacherId, PlatformActorId personId, PersonAction action, CancellationToken cancellationToken);
-
-    Task ExecuteStudentActionAsync(PlatformActorId studentId, PlatformActorId personId, PersonAction action, CancellationToken cancellationToken);
 
     // The space lens: the studio's CRM clients (paged) and how many people follow it. Followers are a count only —
     // whether the studio may see WHO follows it is #7024 — so that filter returns no rows.
@@ -53,9 +48,6 @@ public sealed class PeopleClient : IPeopleClient
 
     public Task<PeoplePageDto> GetTeacherPeopleAsync(PlatformActorId teacherId, PeopleQuery query, CancellationToken cancellationToken)
         => GetPageAsync(teacherId, query, LoadComposedAsync, cancellationToken);
-
-    public Task<PeoplePageDto> GetStudentPeopleAsync(PlatformActorId studentId, PeopleQuery query, CancellationToken cancellationToken)
-        => GetPageAsync(studentId, query, LoadStudentComposedAsync, cancellationToken);
 
     private async Task<PeoplePageDto> GetPageAsync(
         PlatformActorId actorId, PeopleQuery query,
@@ -87,9 +79,6 @@ public sealed class PeopleClient : IPeopleClient
 
     public Task ExecuteTeacherActionAsync(PlatformActorId teacherId, PlatformActorId personId, PersonAction action, CancellationToken cancellationToken)
         => ExecuteAsync(teacherId, personId, action, LoadComposedAsync, cancellationToken);
-
-    public Task ExecuteStudentActionAsync(PlatformActorId studentId, PlatformActorId personId, PersonAction action, CancellationToken cancellationToken)
-        => ExecuteAsync(studentId, personId, action, LoadStudentComposedAsync, cancellationToken);
 
     private async Task ExecuteAsync(
         PlatformActorId actorId, PlatformActorId personId, PersonAction action,
@@ -253,22 +242,6 @@ public sealed class PeopleClient : IPeopleClient
             IsUnlinked: c.LinkedActorId is null,
             MembershipPlan: memberships is not null && memberships.TryGetValue(c.Id, out var m) ? m.PlanName : null,
             MembershipUntil: memberships is not null && memberships.TryGetValue(c.Id, out var mu) ? DateOnly.FromDateTime(mu.ValidUntil.UtcDateTime) : null))];
-
-    // The student lens: teachers who still hold channel-right on the viewer's edge, and nobody else (#7056) — a
-    // student's followers and blocks are not read, so no teacher-seat action can ever be computed for the viewer.
-    // PEOPLE-003: a teacher takes the Practitioner profile's name.
-    private static async Task<IReadOnlyList<PersonRowDto>> LoadStudentComposedAsync(
-        IServiceProvider sp, PlatformActorId studentId, CancellationToken cancellationToken)
-    {
-        var teachers = await sp.GetRequiredService<GetTeachersWithOpenChannelForStudentHandler>()
-            .HandleAsync(new GetTeachersWithOpenChannelForStudentQuery(studentId), cancellationToken).ConfigureAwait(false);
-
-        return ComposeStudent(teachers);
-    }
-
-    internal static IReadOnlyList<PersonRowDto> ComposeStudent(IReadOnlyList<PlatformActorId> teachersWithChannel) =>
-        [.. teachersWithChannel.DistinctBy(t => t.Value).Select(t =>
-            new Accumulator(t) { Relations = PersonRelation.TeacherWithChannel, ChannelOpen = true }.ToRow())];
 
     private static async Task<IReadOnlyList<PersonRowDto>> LoadComposedAsync(
         IServiceProvider sp, PlatformActorId teacherId, CancellationToken cancellationToken)
