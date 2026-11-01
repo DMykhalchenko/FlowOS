@@ -125,7 +125,7 @@ public sealed class TrialEligibilityLookupTests
     [Fact]
     public async Task ReturningStudentWithAttendance_DiscountedPolicy_IsNotOfferedTheFirstClassPrice()
     {
-        var discounted = TenantTrialPolicy.Create(Tenant, enabled: true, TrialPricingMode.Discounted, 30_000, DateTimeOffset.UtcNow);
+        var discounted = TenantTrialPolicy.Create(Tenant, enabled: true, TrialPricingMode.Discounted, 30_000, new DateTimeOffset(2026, 11, 1, 9, 0, 0, TimeSpan.Zero));
 
         var result = await Build(discounted, confirmedSlots: [SlotIn(Discipline)], attendedAsSurrogate: [Guid.NewGuid()])
             .ResolveAsync(Tenant, Client, Discipline, slotPriceKopecks: 50_000, CancellationToken.None);
