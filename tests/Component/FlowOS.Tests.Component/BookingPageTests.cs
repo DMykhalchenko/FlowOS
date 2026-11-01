@@ -1448,7 +1448,7 @@ public sealed class BookingPageTests : FlowOSTestContext
     [Fact]
     public void SignedInSheet_FreeFirstClass_IsChosenByDefault_BesideTheWaysToPay_AndTheButtonSaysFree()
     {
-        var policy = TenantTrialPolicy.Create(Tenant, enabled: true, TrialPricingMode.Free, null, DateTimeOffset.UtcNow);
+        var policy = TenantTrialPolicy.Create(Tenant, enabled: true, TrialPricingMode.Free, null, new DateTimeOffset(2026, 11, 1, 9, 0, 0, TimeSpan.Zero));
 
         var cut = RenderReady(policy);
 
@@ -1464,7 +1464,7 @@ public sealed class BookingPageTests : FlowOSTestContext
     [Fact]
     public async Task SignedInSheet_ChoosingToPay_InsteadOfTheFirstClass_ChoosesThatWayAtTheFullPrice()
     {
-        var policy = TenantTrialPolicy.Create(Tenant, enabled: true, TrialPricingMode.Free, null, DateTimeOffset.UtcNow);
+        var policy = TenantTrialPolicy.Create(Tenant, enabled: true, TrialPricingMode.Free, null, new DateTimeOffset(2026, 11, 1, 9, 0, 0, TimeSpan.Zero));
         var cut = RenderReady(policy);
 
         await cut.FindAll(".bk-pay-way").Single(w => w.TextContent.Contains("By card", StringComparison.Ordinal)).ClickAsync(new());
@@ -1478,7 +1478,7 @@ public sealed class BookingPageTests : FlowOSTestContext
     [Fact]
     public async Task SignedInSheet_ChoosingTheFirstClassAgain_TakesTheChoiceBack()
     {
-        var policy = TenantTrialPolicy.Create(Tenant, enabled: true, TrialPricingMode.Free, null, DateTimeOffset.UtcNow);
+        var policy = TenantTrialPolicy.Create(Tenant, enabled: true, TrialPricingMode.Free, null, new DateTimeOffset(2026, 11, 1, 9, 0, 0, TimeSpan.Zero));
         var cut = RenderReady(policy);
         await cut.FindAll(".bk-pay-way").Single(w => w.TextContent.Contains("In person", StringComparison.Ordinal)).ClickAsync(new());
 
@@ -1494,7 +1494,7 @@ public sealed class BookingPageTests : FlowOSTestContext
     [Fact]
     public async Task SignedInSheet_WhenTheFirstClassOfferChangedBeforeConfirm_BooksNothing_AndWarns()
     {
-        var policy = TenantTrialPolicy.Create(Tenant, enabled: true, TrialPricingMode.Free, null, DateTimeOffset.UtcNow);
+        var policy = TenantTrialPolicy.Create(Tenant, enabled: true, TrialPricingMode.Free, null, new DateTimeOffset(2026, 11, 1, 9, 0, 0, TimeSpan.Zero));
         JSInterop.Mode = Bunit.JSRuntimeMode.Loose;
         var cut = RenderReady(policy, changesAtConfirm: true, trialPolicyAtConfirm: null);
 
