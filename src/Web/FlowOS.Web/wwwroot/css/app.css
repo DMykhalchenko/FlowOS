@@ -207,6 +207,25 @@ body:has(.lp-root) {
     }
 }
 
+/* #9232 — one scroll per surface, for EVERY modal layer over a flowing page (LandingLayout un-locks the document above): a FlowSheet
+   (`.fsh-scrim`, any width), the burger menu, the venue-less booking page, and the booking sheet over `/p` and `/s` below 64rem — from
+   64rem the page beside that panel stays live on purpose (D52-L2). The shell pages already hold the document at overflow:hidden, so
+   this changes nothing there. After the #9035 rule so it wins the tie against `body:has(.lp-root)`. */
+html:has(body .fsh-scrim), body:has(.fsh-scrim),
+html:has(body .lp-menu[data-open="true"]), body:has(.lp-menu[data-open="true"]),
+html:has(body .vlb-sheet-page), body:has(.vlb-sheet-page),
+html:has(body .bk-over-page), body:has(.bk-over-page) {
+    overflow: hidden;
+    overscroll-behavior: none;
+}
+
+@media (max-width: 63.99rem) {
+    html:has(body .bk-sheet-page), body:has(.bk-sheet-page) {
+        overflow: hidden;
+        overscroll-behavior: none;
+    }
+}
+
 /* #7250, ADR-0024 — the booking widget's framed page (.bw-root) renders inside another site's page: the
    document itself is transparent, so the host page shows through around the scrim and the sheet. Here
    for the reason given above — scoped CSS cannot reach html/body. */
