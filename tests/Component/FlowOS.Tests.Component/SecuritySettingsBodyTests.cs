@@ -1,5 +1,8 @@
 using Microsoft.AspNetCore.Components;
+using FlowOS.BuildingBlocks.Domain.Platform;
 using FlowOS.Modules.Platform.Domain.Identity;
+using FlowOS.Modules.Relationships.Domain.ValueObjects;
+using FlowOS.Web.Student;
 using FlowOS.Web.Components;
 using FlowOS.Web.Components.Shared.Settings;
 using FlowOS.Web.Seeding;
@@ -621,6 +624,103 @@ public sealed class SecuritySettingsBodyTests : FlowOSTestContext
     // #7116 — null = the store cannot hold a passkey at all (UserManager throws NotSupportedException, the
     // _passkeysSupported=false branch); a list = a passkey-capable store holding exactly those rows.
     private IList<UserPasskeyInfo>? _fakePasskeys;
+
+    // DEC-391 — boards SecurityFull / SecurityFullShareOff: a «Показувати викладачам» switch under the phone and under the e-mail.
+    [Fact]
+    public void WithoutAStudentProfile_NoSharingSwitchIsDrawn()
+    {
+        WireUp(UserWithPhone(), []);
+
+        var cut = RenderBody();
+
+        cut.WaitForAssertion(() => Assert.NotEmpty(cut.FindAll(".sec-methods .asr")));
+        Assert.Empty(cut.FindAll(".sec-share"));
+    }
+
+    [Fact]
+    public void WithAProfile_ThePhoneAndTheEmailEachGetASwitch_OnByDefault()
+    {
+        WireUp(UserWithPhone(), []);
+        var sharing = new FakeContactSharing(new ContactSharingDto(true, true, true));
+        Services.AddSingleton<IContactSharingClient>(sharing);
+
+        var cut = RenderBody();
+
+        cut.WaitForAssertion(() =>
+        {
+            var rows = cut.FindAll(".sec-share");
+            Assert.Equal(2, rows.Count);
+            Assert.All(rows, r => Assert.Equal("true", r.QuerySelector("button[role=switch]")!.GetAttribute("aria-checked")));
+            Assert.Equal(["Phone", "Email"], rows.Select(r => r.GetAttribute("data-channel")).ToArray());
+            Assert.All(rows, r => Assert.Equal("Show to teachers", r.QuerySelector(".sec-share-title")!.TextContent.Trim()));
+        });
+    }
+
+    [Fact]
+    public void AChannelTheAccountLacks_ShowsNoSwitch()
+    {
+        var user = UserWithoutPhone();
+        user.Email = "someone@studio.test";
+        WireUp(user, []);
+        Services.AddSingleton<IContactSharingClient>(new FakeContactSharing(new ContactSharingDto(true, true, true)));
+
+        var cut = RenderBody();
+
+        cut.WaitForAssertion(() => Assert.Equal(["Email"], cut.FindAll(".sec-share").Select(r => r.GetAttribute("data-channel")).ToArray()));
+    }
+
+    [Fact]
+    public void ClickingTheSwitch_StoresTheOppositeChoiceForThatChannel_AndReadsItBack()
+    {
+        WireUp(UserWithPhone(), []);
+        var sharing = new FakeContactSharing(new ContactSharingDto(true, true, true));
+        Services.AddSingleton<IContactSharingClient>(sharing);
+        var cut = RenderBody();
+        cut.WaitForAssertion(() => Assert.Equal(2, cut.FindAll(".sec-share").Count));
+
+        cut.Find(".sec-share[data-channel=Phone] button[role=switch]").Click();
+
+        cut.WaitForAssertion(() =>
+        {
+            Assert.Equal((TeacherContactDisclosureKind.Phone, false), Assert.Single(sharing.Writes));
+            Assert.Equal("false", cut.Find(".sec-share[data-channel=Phone] button[role=switch]").GetAttribute("aria-checked"));
+            Assert.Equal("true", cut.Find(".sec-share[data-channel=Email] button[role=switch]").GetAttribute("aria-checked"));
+        });
+    }
+
+    [Fact]
+    public void ARefusedWrite_KeepsTheSwitchWhereItWas_AndSaysSo()
+    {
+        WireUp(UserWithPhone(), []);
+        Services.AddSingleton<IContactSharingClient>(new FakeContactSharing(new ContactSharingDto(true, true, true)) { Refuse = true });
+        var cut = RenderBody();
+        cut.WaitForAssertion(() => Assert.Equal(2, cut.FindAll(".sec-share").Count));
+
+        cut.Find(".sec-share[data-channel=Phone] button[role=switch]").Click();
+
+        cut.WaitForAssertion(() =>
+        {
+            Assert.NotEmpty(cut.FindAll(".flow-inline-message-error"));
+            Assert.Equal("true", cut.Find(".sec-share[data-channel=Phone] button[role=switch]").GetAttribute("aria-checked"));
+        });
+    }
+
+    private sealed class FakeContactSharing(ContactSharingDto state) : IContactSharingClient
+    {
+        public bool Refuse { get; init; }
+        public List<(TeacherContactDisclosureKind Channel, bool Shared)> Writes { get; } = [];
+        private ContactSharingDto _state = state;
+
+        public Task<ContactSharingDto> GetAsync(PlatformActorId actorId, CancellationToken cancellationToken) => Task.FromResult(_state);
+
+        public Task SetAsync(PlatformActorId actorId, TeacherContactDisclosureKind channel, bool shared, CancellationToken cancellationToken)
+        {
+            if (Refuse) throw new InvalidOperationException("student.profile_not_found");
+            Writes.Add((channel, shared));
+            _state = channel == TeacherContactDisclosureKind.Phone ? _state with { Phone = shared } : _state with { Email = shared };
+            return Task.CompletedTask;
+        }
+    }
 
     private void WireUp(
         FlowOSUser? user,

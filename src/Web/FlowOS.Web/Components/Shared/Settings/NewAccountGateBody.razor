@@ -41,6 +41,10 @@
         <p class="gate-hint">@Localizer["NewAccount.RecoveryEmailHint"]</p>
     </form>
 
+    @* DEC-391 — signing up is the acceptance: teachers the person books with see the account's phone and e-mail unless it is switched off in «Безпека».
+       One sentence, no checkbox (board SignUpName). *@
+    <p class="gate-hint gate-teachers" data-notice="teachers-see">@Localizer["NewAccount.TeachersSee"]</p>
+
     @* The confirm key is NOT drawn here. It is entered into the shell dock (ShellDockState), which is
        the same dock the disciplines gate uses — drawing a second fixed dock puts it on top of the nav
        dock's own pixels, which is exactly what the first version of this page did. *@

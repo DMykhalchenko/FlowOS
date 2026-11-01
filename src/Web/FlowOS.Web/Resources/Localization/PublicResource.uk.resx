@@ -7071,4 +7071,13 @@
   <data name="Detail.Booked.WalletSoon" xml:space="preserve">
     <value>Пропуск у Wallet поки недоступний. Заняття можна додати в календар.</value>
   </data>
+  <data name="SecuritySettings.ShowToTeachers" xml:space="preserve">
+    <value>Показувати викладачам</value>
+  </data>
+  <data name="SecuritySettings.ShareFailed" xml:space="preserve">
+    <value>Не вдалося зберегти. Спробуйте ще раз.</value>
+  </data>
+  <data name="NewAccount.TeachersSee" xml:space="preserve">
+    <value>Викладачі, з якими ви запишетесь, бачитимуть ваш телефон і email; це можна змінити в налаштуваннях.</value>
+  </data>
 </root>
