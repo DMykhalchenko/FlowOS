@@ -183,12 +183,16 @@ public sealed class FeedPageNeedsActionTests : FlowOSTestContext
 
         public Task<IReadOnlyList<ActionItemRow>> GetOpenAsync(Guid actorId, CancellationToken cancellationToken)
             => steps[Math.Min(Calls++, steps.Length - 1)]();
+
+        public Task<bool> DismissAsync(Guid actorId, Guid itemId, CancellationToken cancellationToken) => Task.FromResult(false);
     }
 
     private sealed class StubActionItems(IReadOnlyList<ActionItemRow> rows) : IActionItemsClient
     {
         public Task<IReadOnlyList<ActionItemRow>> GetOpenAsync(Guid actorId, CancellationToken cancellationToken)
             => Task.FromResult(rows);
+
+        public Task<bool> DismissAsync(Guid actorId, Guid itemId, CancellationToken cancellationToken) => Task.FromResult(false);
     }
 
     // One empty cell of the requested id: the block's presence depends on WHICH cell is lit, not on what its rows are.

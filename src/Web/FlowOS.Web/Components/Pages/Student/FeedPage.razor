@@ -192,7 +192,7 @@
         @* Bug #9021 (board ActualHostUnpaidSheet) — the sheet of an unpaid booking: «Нагадати» and «Прийняти оплату». *@
         @if (_unpaidBooking is { } unpaid && _actorId is { } unpaidActor)
         {
-            <UnpaidBookingSheet Row="unpaid" Actor="unpaidActor" OnClose="CloseUnpaidBooking" OnAcceptPayment="AcceptUnpaidPayment" />
+            <UnpaidBookingSheet Row="unpaid" Actor="unpaidActor" OnClose="CloseUnpaidBooking" OnAcceptPayment="AcceptUnpaidPayment" OnDismissed="UnpaidBookingDismissed" />
         }
 
         @* #7431 S6d — «Підтвердити заняття»: the studio's answer to a teacher's request (board HostingRequest). The studio is the item's own tenant, the answer is the account's to give. *@
@@ -3910,6 +3910,13 @@
     private FlowOS.Web.Notifications.ActionItems.ActionItemRow? _unpaidBooking;
 
     private void CloseUnpaidBooking() => _unpaidBooking = null;
+
+    private void UnpaidBookingDismissed()
+    {
+        var dismissed = _unpaidBooking?.Item.Id;
+        _unpaidBooking = null;
+        _actionRows = [.. _actionRows.Where(r => r.Item.Id != dismissed)];
+    }
 
     private void AcceptUnpaidPayment()
     {

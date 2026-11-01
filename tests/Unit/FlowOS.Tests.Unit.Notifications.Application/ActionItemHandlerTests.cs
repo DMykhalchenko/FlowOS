@@ -308,6 +308,55 @@ public sealed class ActionItemHandlerTests
         Assert.Empty(await OpenAsync(ReaderOf(PlatformActorId.New())));
     }
 
+    private DismissActionItemHandler Dismisser() =>
+        new(new GetOpenActionsQueryHandler(_items, new ActionItemAudience(_spaces)), new ResolveActionItemsHandler(_items));
+
+    private Task CreateUnpaidAsync(TenantId space, Guid booking) =>
+        CreateAsync(new CreateActionItemCommand(
+            space, ActionItemRecipient.ForSpace(space), ActionItemType.PaymentAwaiting, ActionItemSubjectKind.Booking, booking, Now, null, null, Now));
+
+    [Fact]
+    public async Task Dismiss_ClosesAnUnpaidBookingsItemAsExpired_ForASpaceAdministrator()
+    {
+        var booking = Guid.NewGuid();
+        _spaces.Allow(Teacher, Space);
+        await CreateUnpaidAsync(Space, booking);
+        var reader = ReaderOf(Teacher, Space);
+        var item = Assert.Single(await OpenAsync(reader));
+
+        Assert.True(await Dismisser().HandleAsync(new DismissActionItemCommand(reader, item.Id, Now), default));
+
+        Assert.Empty(await OpenAsync(reader));
+        Assert.Equal(ActionItemStatus.Expired, Assert.Single(_items.All).Status);
+    }
+
+    [Fact]
+    public async Task Dismiss_RefusesAnItemOfAnotherSpace_AndLeavesItOpen()
+    {
+        var other = TenantId.New();
+        await CreateUnpaidAsync(other, Guid.NewGuid());
+        var stranger = PlatformActorId.New();
+        var strangersReader = ReaderOf(stranger);
+        var theirs = Assert.Single(_items.All);
+
+        Assert.False(await Dismisser().HandleAsync(new DismissActionItemCommand(strangersReader, theirs.Id.Value, Now), default));
+
+        Assert.True(Assert.Single(_items.All).IsOpen);
+    }
+
+    [Fact]
+    public async Task Dismiss_RefusesAnyOtherItemType()
+    {
+        _spaces.Allow(Teacher, Space);
+        await CreateAsync(Mark(Space, ActionItemRecipient.ForSpace(Space)));
+        var reader = ReaderOf(Teacher, Space);
+        var item = Assert.Single(await OpenAsync(reader));
+
+        Assert.False(await Dismisser().HandleAsync(new DismissActionItemCommand(reader, item.Id, Now), default));
+
+        Assert.True(Assert.Single(_items.All).IsOpen);
+    }
+
     private sealed class FakeSpaces : ISpaceAuthority
     {
         private readonly HashSet<(Guid, Guid)> _allowed = [];

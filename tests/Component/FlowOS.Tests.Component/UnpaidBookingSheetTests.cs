@@ -15,7 +15,7 @@ using Xunit;
 namespace FlowOS.Tests.Component;
 
 // Bug #9021 (boards ActualHostUnpaid / ActualHostUnpaidSheet, D52-R16): the sheet of the host's row of an unpaid booking — who has not paid, the class, how much and until when; the dock
-// «Back · Remind · Take payment». (The test context runs the default resource, so the words assert the English values.)
+// «Clear · Remind · Take payment» (no «Back»: a sheet closes by swipe or scrim, D52-E2; #9210). (The test context runs the default resource, so the words assert the English values.)
 public sealed class UnpaidBookingSheetTests : FlowOSTestContext
 {
     private static readonly DateTimeOffset Now = new(2026, 10, 29, 12, 0, 0, TimeSpan.Zero);
@@ -24,6 +24,9 @@ public sealed class UnpaidBookingSheetTests : FlowOSTestContext
     private static readonly Guid Booking = Guid.NewGuid();
 
     private readonly IHostPaymentClient _payments = Substitute.For<IHostPaymentClient>();
+    private readonly IActionItemsClient _items = Substitute.For<IActionItemsClient>();
+    private ActionItemRow _row = Row();
+    private int _dismissed;
     private int _closed;
     private int _accepted;
 
@@ -35,11 +38,13 @@ public sealed class UnpaidBookingSheetTests : FlowOSTestContext
     private IRenderedComponent<UnpaidBookingSheet> RenderSheet()
     {
         Services.AddScoped(_ => _payments);
+        Services.AddScoped(_ => _items);
         return Render<UnpaidBookingSheet>(p => p
-            .Add(x => x.Row, Row())
+            .Add(x => x.Row, _row)
             .Add(x => x.Actor, Actor)
             .Add(x => x.OnClose, EventCallback.Factory.Create(this, () => _closed++))
-            .Add(x => x.OnAcceptPayment, EventCallback.Factory.Create(this, () => _accepted++)));
+            .Add(x => x.OnAcceptPayment, EventCallback.Factory.Create(this, () => _accepted++))
+            .Add(x => x.OnDismissed, EventCallback.Factory.Create(this, () => _dismissed++)));
     }
 
     private string[] DockLabels() => [.. Services.GetRequiredService<ShellDockState>().Current!.Keys!.Select(k => k.Label)];
@@ -47,14 +52,14 @@ public sealed class UnpaidBookingSheetTests : FlowOSTestContext
     private DockKey DockKeyOf(string label) => Services.GetRequiredService<ShellDockState>().Current!.Keys!.Single(k => k.Label == label);
 
     [Fact]
-    public void ItSaysWhoHasNotPaid_ForWhichClass_HowMuch_AndTheDockIsBackRemindTakePayment()
+    public void ItSaysWhoHasNotPaid_ForWhichClass_HowMuch_AndTheDockIsClearRemindTakePayment()
     {
         var cut = RenderSheet();
 
         Assert.Contains("Ірина Ш.", cut.Find(".ubs-who").TextContent);
         Assert.Contains("Хатха для початківців", cut.Markup);
         Assert.Contains("300 ₴", cut.Markup);
-        Assert.Equal(["Back", "Remind", "Take payment"], DockLabels());
+        Assert.Equal(["Clear", "Remind", "Take payment"], DockLabels());
     }
 
     [Fact]
@@ -69,15 +74,41 @@ public sealed class UnpaidBookingSheetTests : FlowOSTestContext
     }
 
     [Fact]
-    public async Task TakePayment_HandsOverToTheClassSheet_AndBackClosesWithoutDoingAnything()
+    public async Task TakePayment_HandsOverToTheClassSheet_WithoutClearingOrRemindingAnything()
     {
         var cut = RenderSheet();
 
         await cut.InvokeAsync(DockKeyOf("Take payment").OnClick.InvokeAsync);
         Assert.Equal(1, _accepted);
 
-        await cut.InvokeAsync(DockKeyOf("Back").OnClick.InvokeAsync);
-        Assert.Equal(1, _closed);
+        Assert.Equal(0, _closed);
+        Assert.Equal(0, _dismissed);
+        await _items.DidNotReceive().DismissAsync(Arg.Any<Guid>(), Arg.Any<Guid>(), Arg.Any<CancellationToken>());
         await _payments.DidNotReceive().RemindAsync(Arg.Any<Guid>(), Arg.Any<string>(), Arg.Any<PlatformActorId>(), Arg.Any<CancellationToken>());
+    }
+
+    [Fact]
+    public async Task Clear_DismissesTheItemWithoutAPayment_AndTellsThePage()
+    {
+        _items.DismissAsync(Actor.Value, _row.Item.Id, Arg.Any<CancellationToken>()).Returns(true);
+        var cut = RenderSheet();
+
+        await cut.InvokeAsync(DockKeyOf("Clear").OnClick.InvokeAsync);
+
+        await _items.Received(1).DismissAsync(Actor.Value, _row.Item.Id, Arg.Any<CancellationToken>());
+        Assert.Equal(1, _dismissed);
+        Assert.Equal(0, _accepted);
+        await _payments.DidNotReceive().RemindAsync(Arg.Any<Guid>(), Arg.Any<string>(), Arg.Any<PlatformActorId>(), Arg.Any<CancellationToken>());
+    }
+
+    [Fact]
+    public async Task Clear_WhenTheItemWasNotClosed_LeavesThePageAlone()
+    {
+        _items.DismissAsync(Arg.Any<Guid>(), Arg.Any<Guid>(), Arg.Any<CancellationToken>()).Returns(false);
+        var cut = RenderSheet();
+
+        await cut.InvokeAsync(DockKeyOf("Clear").OnClick.InvokeAsync);
+
+        Assert.Equal(0, _dismissed);
     }
 }
