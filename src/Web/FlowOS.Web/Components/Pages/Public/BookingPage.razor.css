@@ -624,6 +624,12 @@
     border-bottom: 1px solid var(--line-soft);
 }
 
+/* #9212 — SpaceBook: the class description under the time row, 14px / 1.55 as on EventFollower. */
+.bk-sheet .bk-slot-desc {
+    margin: 12px 0 0;
+    line-height: 1.55;
+}
+
 .bk-sheet-time {
     font-family: var(--display);
     font-size: 32px;

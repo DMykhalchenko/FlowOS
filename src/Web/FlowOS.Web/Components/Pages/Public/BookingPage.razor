@@ -149,6 +149,7 @@ else if (_state == BookState.SignInRequired)
                 <span class="bk-sheet-time">@StudioTime.ToDisplay(Slot.StartUtc).ToString("HH:mm") – @StudioTime.ToDisplay(Slot.EndUtc).ToString("HH:mm")</span>
                 <span class="bk-sheet-date">@StudioTime.ToDisplay(Slot.StartUtc).ToString("ddd, d MMM", System.Globalization.CultureInfo.CurrentUICulture)</span>
             </div>
+            @DescriptionBlock
 
             @if (_guestErrorKey is not null)
             {
@@ -512,6 +513,7 @@ else
                 <span class="bk-sheet-time">@StudioTime.ToDisplay(Slot.StartUtc).ToString("HH:mm") – @StudioTime.ToDisplay(Slot.EndUtc).ToString("HH:mm")</span>
                 <span class="bk-sheet-date">@StudioTime.ToDisplay(Slot.StartUtc).ToString("ddd, d MMM", System.Globalization.CultureInfo.CurrentUICulture)</span>
             </div>
+            @DescriptionBlock
 
             <div class="bk-guest-form">
                 @* #7408 — the free first class was unavailable after the OTP (DEC-240 item 3): the booking was NOT

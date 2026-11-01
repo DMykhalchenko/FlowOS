@@ -689,6 +689,34 @@ public sealed class BookingPageTests : FlowOSTestContext
         Assert.DoesNotContain("Online", cut.Find(".fef").TextContent, StringComparison.Ordinal);
     }
 
+    // #9212 — the booking sheet (SpaceBook / SpaceBookSignedIn) carries the class's description under the time row.
+    [Fact]
+    public void Description_ShowsInTheGuestSheet_UnderTheTimeRow()
+    {
+        var detail = new PublicSlotDetail(
+            SlotId, "Hatha Yoga", DateTimeOffset.UtcNow.AddDays(1), DateTimeOffset.UtcNow.AddDays(1).AddHours(1),
+            10, 5, "Demo Studio", Tenant, SlotOwner.Studio(Tenant), FullPriceKopecks, Discipline,
+            Description: "A gentle morning practice for all levels.");
+        var (cut, _) = RenderWithLookup(new PublicSlotLookup(detail, AlreadyStarted: false), AnonymousUser());
+
+        cut.WaitForAssertion(() => Assert.Single(cut.FindAll(".bk-sheet .bk-slot-desc")));
+        Assert.Equal("A gentle morning practice for all levels.", cut.Find(".bk-sheet .bk-slot-desc").TextContent);
+        Assert.Equal("bk-sheet-when", cut.Find(".bk-sheet .bk-slot-desc").PreviousElementSibling!.ClassName);
+    }
+
+    [Fact]
+    public void Description_ShowsInTheSignedInSheet_UnderTheTimeRow()
+    {
+        var detail = new PublicSlotDetail(
+            SlotId, "Hatha Yoga", DateTimeOffset.UtcNow.AddDays(1), DateTimeOffset.UtcNow.AddDays(1).AddHours(1),
+            10, 5, "Demo Studio", Tenant, SlotOwner.Studio(Tenant), FullPriceKopecks, Discipline,
+            Description: "A gentle morning practice for all levels.");
+        var (cut, _) = RenderWithLookup(new PublicSlotLookup(detail, AlreadyStarted: false), StudentUser());
+
+        cut.WaitForAssertion(() => Assert.Single(cut.FindAll(".bk-sheet .bk-slot-desc")));
+        Assert.Equal("bk-sheet-when", cut.Find(".bk-sheet .bk-slot-desc").PreviousElementSibling!.ClassName);
+    }
+
     [Fact]
     public void NoDescription_RendersNoBlock()
     {
