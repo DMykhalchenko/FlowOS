@@ -3657,6 +3657,21 @@ Email: {Email}
   <data name="MyStudents.StudioTag" xml:space="preserve">
     <value>{0} · студія</value>
   </data>
+  <data name="MyStudents.SourceInPerson" xml:space="preserve">
+    <value>особисто</value>
+  </data>
+  <data name="MyStudents.SourceOnline" xml:space="preserve">
+    <value>онлайн</value>
+  </data>
+  <data name="MyStudents.SourceRental" xml:space="preserve">
+    <value>оренда · {0}</value>
+  </data>
+  <data name="MyStudents.SourceRentalBare" xml:space="preserve">
+    <value>оренда</value>
+  </data>
+  <data name="MyStudents.SourceStudioBare" xml:space="preserve">
+    <value>студія</value>
+  </data>
   <data name="MyStudents.Title" xml:space="preserve">
     <value>Мої учні</value>
   </data>
