@@ -862,7 +862,7 @@ public abstract class FlowOSTestContext : BunitContext
     private sealed class NullClientCardFactsClient : FlowOS.Web.CRM.IClientCardFactsClient
     {
         public Task<FlowOS.Web.CRM.ClientCardFacts> GetAsync(
-            FlowOS.BuildingBlocks.Domain.Tenancy.TenantId tenantId, FlowOS.Modules.CRM.Application.Queries.ClientDto client, CancellationToken cancellationToken)
+            FlowOS.BuildingBlocks.Domain.Tenancy.TenantId tenantId, FlowOS.Modules.CRM.Application.Queries.ClientDto client, FlowOS.BuildingBlocks.Domain.Platform.PlatformActorId? viewer, CancellationToken cancellationToken)
             => Task.FromResult(FlowOS.Web.CRM.ClientCardFacts.None);
     }
 

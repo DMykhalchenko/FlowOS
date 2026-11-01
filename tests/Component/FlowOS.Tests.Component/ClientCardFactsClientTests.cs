@@ -9,10 +9,15 @@ using FlowOS.Modules.LearningPaths.Domain.ValueObjects;
 using FlowOS.Modules.Payments.Application.Queries;
 using FlowOS.Modules.Payments.Domain.Aggregates;
 using FlowOS.Modules.Payments.Domain.ValueObjects;
+using FlowOS.Modules.Platform.Domain.Identity;
+using FlowOS.Modules.Relationships.Application.Queries;
+using FlowOS.Modules.Relationships.Domain.Aggregates;
+using FlowOS.Modules.Relationships.Domain.ValueObjects;
 using FlowOS.Modules.Scheduling.Application.Queries;
 using FlowOS.Modules.Scheduling.Domain.Entities;
 using FlowOS.Modules.Scheduling.Domain.ValueObjects;
 using FlowOS.Web.CRM;
+using Microsoft.AspNetCore.Identity;
 using Microsoft.Extensions.DependencyInjection;
 using NSubstitute;
 using Xunit;
@@ -41,7 +46,7 @@ public sealed class ClientCardFactsClientTests
         cancelled.Cancel("host", Now);
 
         var facts = await Reader(client, bookedSlots: [past, later, soonest, cancelled], halls: new() { [hall] = "Камерний зал" })
-            .GetAsync(Tenant, client, CancellationToken.None);
+            .GetAsync(Tenant, client, null, CancellationToken.None);
 
         Assert.Equal(soonest.ScheduledRange.StartUtc, facts.Next!.StartUtc);
         Assert.Equal("Камерний зал", facts.Next.HallName);
@@ -52,7 +57,7 @@ public sealed class ClientCardFactsClientTests
     {
         var client = Client(null);
 
-        var facts = await Reader(client, bookedSlots: [Slot(Now.AddDays(-3))]).GetAsync(Tenant, client, CancellationToken.None);
+        var facts = await Reader(client, bookedSlots: [Slot(Now.AddDays(-3))]).GetAsync(Tenant, client, null, CancellationToken.None);
 
         Assert.Null(facts.Next);
     }
@@ -69,7 +74,7 @@ public sealed class ClientCardFactsClientTests
         var pending = Payment.Create(Tenant, OrderId.New(), PaymentClientId.ForCrmClient(client.Id), "p-pending", 50_000, "x");
 
         var facts = await Reader(client, crmPayments: [older, pending], actorPayments: [latest, elsewhere])
-            .GetAsync(Tenant, client, CancellationToken.None);
+            .GetAsync(Tenant, client, null, CancellationToken.None);
 
         Assert.Equal(120_000, facts.LastPayment!.Kopecks);
         Assert.Equal(Now.AddDays(-4), facts.LastPayment.AtUtc);
@@ -81,7 +86,7 @@ public sealed class ClientCardFactsClientTests
         var client = Client(null);
         var pending = Payment.Create(Tenant, OrderId.New(), PaymentClientId.ForCrmClient(client.Id), "p-pending", 50_000, "x");
 
-        var facts = await Reader(client, crmPayments: [pending]).GetAsync(Tenant, client, CancellationToken.None);
+        var facts = await Reader(client, crmPayments: [pending]).GetAsync(Tenant, client, null, CancellationToken.None);
 
         Assert.Null(facts.LastPayment);
     }
@@ -96,7 +101,7 @@ public sealed class ClientCardFactsClientTests
         foreach (var step in path.Steps.Take(3))
             enrollment.MarkStepComplete(step.Id, Now.AddDays(-10));
 
-        var facts = await Reader(client, path: path, enrollments: [enrollment]).GetAsync(Tenant, client, CancellationToken.None);
+        var facts = await Reader(client, path: path, enrollments: [enrollment]).GetAsync(Tenant, client, null, CancellationToken.None);
 
         Assert.Equal("Основи віньяси", facts.Learning!.PlanTitle);
         Assert.Equal(4, facts.Learning.Step);
@@ -111,7 +116,7 @@ public sealed class ClientCardFactsClientTests
         var path = Path(steps: 2);
         var enrollment = Enrollment.Enrol(path, EnrollmentSubject.OfClient(client.Id), Now.AddDays(-20));
 
-        var facts = await Reader(client, path: path, enrollments: [enrollment]).GetAsync(Tenant, client, CancellationToken.None);
+        var facts = await Reader(client, path: path, enrollments: [enrollment]).GetAsync(Tenant, client, null, CancellationToken.None);
 
         Assert.Null(facts.Learning);
     }
@@ -124,7 +129,7 @@ public sealed class ClientCardFactsClientTests
         var enrollment = Enrollment.Enrol(path, EnrollmentSubject.OfClient(client.Id), Now.AddDays(-20));
         enrollment.Withdraw(Now.AddDays(-5));
 
-        var facts = await Reader(client, path: path, enrollments: [enrollment]).GetAsync(Tenant, client, CancellationToken.None);
+        var facts = await Reader(client, path: path, enrollments: [enrollment]).GetAsync(Tenant, client, null, CancellationToken.None);
 
         Assert.Null(facts.Learning);
     }
@@ -136,10 +141,86 @@ public sealed class ClientCardFactsClientTests
         var client = Client(null);
         var reader = Reader(client, crmPayments: [Accepted(Tenant, PaymentClientId.ForCrmClient(client.Id), 45_000, Now.AddDays(-2))], bookingsThrow: true);
 
-        var facts = await reader.GetAsync(Tenant, client, CancellationToken.None);
+        var facts = await reader.GetAsync(Tenant, client, null, CancellationToken.None);
 
         Assert.Null(facts.Next);
         Assert.Equal(45_000, facts.LastPayment!.Kopecks);
+    }
+
+    // The head's contact status (D25-S1, DEC-153): «телефон розкрито» needs the viewer's OPEN edge, the student sharing the phone, and a phone on the account.
+    [Fact]
+    public async Task PhoneDisclosed_IsTrue_WhenTheViewerHoldsAnOpenEdge_TheStudentSharesAndHasAPhone()
+    {
+        var student = PlatformActorId.New();
+        var viewer = PlatformActorId.New();
+        var client = Client(student);
+
+        var facts = await Reader(client, edge: TeacherStudentEdge.Open(viewer, student), profile: StudentProfile.Provision(student, "Анна"), accountPhone: "+380501112233")
+            .GetAsync(Tenant, client, viewer, CancellationToken.None);
+
+        Assert.True(facts.PhoneDisclosed);
+    }
+
+    [Fact]
+    public async Task PhoneDisclosed_IsFalse_WhenTheViewerHasNoEdgeToThePerson()
+    {
+        var student = PlatformActorId.New();
+        var client = Client(student);
+
+        var facts = await Reader(client, profile: StudentProfile.Provision(student, "Анна"), accountPhone: "+380501112233")
+            .GetAsync(Tenant, client, PlatformActorId.New(), CancellationToken.None);
+
+        Assert.False(facts.PhoneDisclosed);
+    }
+
+    [Fact]
+    public async Task PhoneDisclosed_IsFalse_WhenTheStudentStoppedSharingThePhone()
+    {
+        var student = PlatformActorId.New();
+        var viewer = PlatformActorId.New();
+        var client = Client(student);
+        var profile = StudentProfile.Provision(student, "Анна");
+        profile.SetContactShared(TeacherContactDisclosureKind.Phone, false, Now);
+
+        var facts = await Reader(client, edge: TeacherStudentEdge.Open(viewer, student), profile: profile, accountPhone: "+380501112233")
+            .GetAsync(Tenant, client, viewer, CancellationToken.None);
+
+        Assert.False(facts.PhoneDisclosed);
+    }
+
+    [Fact]
+    public async Task PhoneDisclosed_IsFalse_WhenTheAccountHasNoPhone()
+    {
+        var student = PlatformActorId.New();
+        var viewer = PlatformActorId.New();
+        var client = Client(student);
+
+        var facts = await Reader(client, edge: TeacherStudentEdge.Open(viewer, student), profile: StudentProfile.Provision(student, "Анна"), accountPhone: null)
+            .GetAsync(Tenant, client, viewer, CancellationToken.None);
+
+        Assert.False(facts.PhoneDisclosed);
+    }
+
+    // A person with no account has no disclosure to speak of: no status at all, not «не розкрито».
+    [Fact]
+    public async Task PhoneDisclosed_IsAbsent_ForAPersonWithNoAccount()
+    {
+        var client = Client(null);
+
+        var facts = await Reader(client).GetAsync(Tenant, client, PlatformActorId.New(), CancellationToken.None);
+
+        Assert.Null(facts.PhoneDisclosed);
+    }
+
+    // A signed-out or actor-less viewer cannot hold an edge.
+    [Fact]
+    public async Task PhoneDisclosed_IsFalse_WhenThereIsNoViewer()
+    {
+        var client = Client(PlatformActorId.New());
+
+        var facts = await Reader(client).GetAsync(Tenant, client, null, CancellationToken.None);
+
+        Assert.False(facts.PhoneDisclosed);
     }
 
     private static ClientDto Client(PlatformActorId? linkedActor) =>
@@ -177,7 +258,10 @@ public sealed class ClientCardFactsClientTests
         IReadOnlyList<Payment>? actorPayments = null,
         LearningPath? path = null,
         IReadOnlyList<Enrollment>? enrollments = null,
-        bool bookingsThrow = false)
+        bool bookingsThrow = false,
+        TeacherStudentEdge? edge = null,
+        StudentProfile? profile = null,
+        string? accountPhone = null)
     {
         var bookings = Substitute.For<IBookingRepository>();
         var booked = bookedSlots ?? [];
@@ -208,7 +292,18 @@ public sealed class ClientCardFactsClientTests
         var pathRepo = Substitute.For<ILearningPathRepository>();
         pathRepo.FindAsync(Arg.Any<LearningPathId>(), PlanOwner.Studio(Tenant), Arg.Any<CancellationToken>()).Returns(path);
 
+        var edges = Substitute.For<IEdgeRepository>();
+        edges.FindTeacherEdgeAsync(Arg.Any<PlatformActorId>(), Arg.Any<PlatformActorId>(), Arg.Any<CancellationToken>()).Returns(edge);
+        var profiles = Substitute.For<IStudentProfileRepository>();
+        profiles.FindByActorAsync(Arg.Any<PlatformActorId>(), Arg.Any<CancellationToken>()).Returns(profile);
+        var users = Substitute.For<UserManager<FlowOSUser>>(Substitute.For<IUserStore<FlowOSUser>>(), null, null, null, null, null, null, null, null);
+        users.FindByIdAsync(Arg.Any<string>()).Returns(Account(accountPhone));
+
         var services = new ServiceCollection();
+        services.AddSingleton(edges);
+        services.AddSingleton(profiles);
+        services.AddSingleton(users);
+        services.AddScoped<GetStudentContactForTeacherHandler>();
         services.AddSingleton(bookings);
         services.AddSingleton(slots);
         services.AddSingleton(hallNames);
@@ -220,6 +315,16 @@ public sealed class ClientCardFactsClientTests
 
         return new ClientCardFactsClient(
             services.BuildServiceProvider().GetRequiredService<IServiceScopeFactory>(), new FixedTime(Now));
+    }
+
+    // An account's phone is a validated AccountPhoneKey; «no phone» is the same account after the number was released (#7378).
+    private static FlowOSUser Account(string? phone)
+    {
+        Assert.True(AccountPhoneKey.TryCreate("+380501112233", out var key));
+        var user = FlowOSUser.CreatePlatformUser(key);
+        if (phone is null)
+            user.ReleaseClaimedPhone(key);
+        return user;
     }
 
     private sealed class FixedTime(DateTimeOffset now) : TimeProvider
