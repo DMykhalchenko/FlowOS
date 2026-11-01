@@ -2,6 +2,7 @@
 @page "/practitioner/students/{PersonId:guid}"
 @attribute [Authorize(Policy = AuthorizationPolicies.Practitioner)]
 @using FlowOS.BuildingBlocks.Domain.Platform
+@using FlowOS.Modules.Relationships.Domain.Aggregates
 @using FlowOS.Web.People
 @implements IDisposable
 @inject IPeopleClient PeopleClient
@@ -71,6 +72,15 @@
             </div>
         }
 
+        <label class="tc-note">
+            @Shared["MyStudentCard.Note"]
+            <textarea class="tc-note-field" rows="2" maxlength="@TeacherClientProfile.NoteMaxLength" @bind="_note" @bind:event="onchange" @bind:after="SaveNoteAsync" data-testid="my-student-card-note"></textarea>
+        </label>
+        @if (_noteFailed)
+        {
+            <p class="flow-inline-message flow-inline-message-error" role="alert" data-testid="my-student-card-note-error">@Shared["Common.UnexpectedError"]</p>
+        }
+
         @if (row.Plan is { } plan)
         {
             <div class="tc-line" data-testid="my-student-card-plan">
@@ -92,6 +102,9 @@
     private PersonRowDto? _row;
     private string? _phone;
     private StudentNextClass? _next;
+    private string? _note;
+    private bool _noteFailed;
+    private PlatformActorId? _teacher;
     private int _dockToken;
 
     protected override async Task OnInitializedAsync()
@@ -106,6 +119,9 @@
 
             var page = await PeopleClient.GetTeacherPeopleAsync(teacherId, new PeopleQuery(PeopleRelationFilter.Clients, PeopleStateFilter.All, 0, 500), CancellationToken.None);
             _row = page.Rows.FirstOrDefault(r => r.ActorId.Value == PersonId && TeacherStudentSegments.IsKnown(r));
+            _teacher = teacherId;
+            if (_row is not null)
+                _note = await PeopleClient.GetTeacherStudentNoteAsync(teacherId, _row.ActorId, CancellationToken.None);
             if (_row is not null)
                 _next = await PeopleClient.GetTeacherStudentNextClassAsync(teacherId, _row.ActorId, Clock.GetUtcNow(), CancellationToken.None);
             if (_row is { ContactShared: true })
@@ -122,6 +138,24 @@
             OnSave: EventCallback.Empty, SaveLabel: string.Empty,
             OnClose: () => { }, CloseLabel: string.Empty,
             Keys: [new DockKey(Shared["Common.Back"].Value, "back-arrow", EventCallback.Factory.Create(this, () => Navigation.NavigateTo("/practitioner/students")))]));
+    }
+
+    // The note saves where it is left, as every inline field of the app does (the dock of this card has no «Зберегти»).
+    private async Task SaveNoteAsync()
+    {
+        if (_row is null || _teacher is not { } teacher)
+            return;
+
+        try
+        {
+            await PeopleClient.SetTeacherStudentNoteAsync(teacher, _row.ActorId, _note, CancellationToken.None);
+            _noteFailed = false;
+        }
+        catch (Exception ex)
+        {
+            Logger.LogError(ex, "Saving the teacher's note failed");
+            _noteFailed = true;
+        }
     }
 
     private string NameOf(PersonRowDto row) => string.IsNullOrWhiteSpace(row.DisplayName) ? Shared["MyStudents.Unnamed"].Value : row.DisplayName;

@@ -23,6 +23,8 @@ public sealed class TeacherClientProfile : IPlatformOwned, IHasDomainEvents
     // Cleared, never repopulated, on ClientDataErased (INV-REL-004).
     public string? DisplayLabel { get; private set; }
     public bool Hidden { get; private set; }
+    // DEC-393 — the teacher's own private note about this person: read and written by the teacher alone, never by the person, a studio or an administrator. Cleared on erasure (INV-REL-004).
+    public string? Note { get; private set; }
     public DateTimeOffset CreatedAtUtc { get; private set; }
 
     public IReadOnlyCollection<object> DomainEvents => _domainEvents.AsReadOnly();
@@ -59,6 +61,19 @@ public sealed class TeacherClientProfile : IPlatformOwned, IHasDomainEvents
     public void ScrubOnClientDataErased()
     {
         DisplayLabel = null;
+        Note = null;
+    }
+
+    public const int NoteMaxLength = 2000;
+
+    // An empty note is no note; trailing blanks are not content.
+    public void SetNote(string? note)
+    {
+        var trimmed = string.IsNullOrWhiteSpace(note) ? null : note.Trim();
+        if (trimmed is { Length: > NoteMaxLength })
+            throw new InvalidOperationException("relationships.note_too_long");
+
+        Note = trimmed;
     }
 
     // Owner ruling Q4 — per-client only, teacher's own view, never touches a TeacherClientAct row.

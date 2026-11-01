@@ -77,4 +77,39 @@ public sealed class TeacherClientProfileTests
 
         Assert.Empty(profile.DomainEvents);
     }
+
+    [Fact]
+    public void SetNote_KeepsATrimmedNote_AndAnEmptyOneClearsIt()
+    {
+        var profile = TeacherClientProfile.ProvisionOnFirstContact(AnActor(), AnActor(), null, new DateTimeOffset(2026, 11, 1, 12, 0, 0, TimeSpan.Zero));
+
+        profile.SetNote("  Любить ранкові заняття.  ");
+        Assert.Equal("Любить ранкові заняття.", profile.Note);
+
+        profile.SetNote("   ");
+        Assert.Null(profile.Note);
+    }
+
+    [Fact]
+    public void SetNote_RefusesANoteOverTheLimit()
+    {
+        var profile = TeacherClientProfile.ProvisionOnFirstContact(AnActor(), AnActor(), null, new DateTimeOffset(2026, 11, 1, 12, 0, 0, TimeSpan.Zero));
+
+        var ex = Assert.Throws<InvalidOperationException>(() => profile.SetNote(new string('a', TeacherClientProfile.NoteMaxLength + 1)));
+
+        Assert.Equal("relationships.note_too_long", ex.Message);
+        Assert.Null(profile.Note);
+    }
+
+    [Fact]
+    public void ScrubOnClientDataErased_ClearsTheNote()
+    {
+        var profile = TeacherClientProfile.ProvisionOnFirstContact(AnActor(), AnActor(), "Оля", new DateTimeOffset(2026, 11, 1, 12, 0, 0, TimeSpan.Zero));
+        profile.SetNote("private");
+
+        profile.ScrubOnClientDataErased();
+
+        Assert.Null(profile.Note);
+        Assert.Null(profile.DisplayLabel);
+    }
 }

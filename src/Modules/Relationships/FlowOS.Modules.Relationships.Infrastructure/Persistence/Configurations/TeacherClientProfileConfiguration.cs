@@ -27,6 +27,7 @@ internal sealed class TeacherClientProfileConfiguration : IEntityTypeConfigurati
          .HasColumnName("client_actor_id");
 
         b.Property(p => p.DisplayLabel).HasColumnName("display_label").HasMaxLength(200);
+        b.Property(p => p.Note).HasColumnName("note").HasMaxLength(TeacherClientProfile.NoteMaxLength);
         b.Property(p => p.Hidden).HasColumnName("hidden").HasDefaultValue(false);
         b.Property(p => p.CreatedAtUtc).HasColumnName("created_at_utc");
 

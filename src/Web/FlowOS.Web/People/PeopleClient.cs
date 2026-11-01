@@ -56,6 +56,11 @@ public interface IPeopleClient
     // DEC-392: the soonest class the teacher owns and the student is booked on; null when there is none.
     Task<StudentNextClass?> GetTeacherStudentNextClassAsync(PlatformActorId teacherId, PlatformActorId studentId, DateTimeOffset now, CancellationToken cancellationToken);
 
+    // DEC-393: the teacher's private note about a person in their list; read and written by the teacher alone. A write for someone who is not in the teacher's list is refused.
+    Task<string?> GetTeacherStudentNoteAsync(PlatformActorId teacherId, PlatformActorId studentId, CancellationToken cancellationToken);
+
+    Task SetTeacherStudentNoteAsync(PlatformActorId teacherId, PlatformActorId studentId, string? note, CancellationToken cancellationToken);
+
     Task<string?> GetTeacherStudentPhoneAsync(PlatformActorId teacherId, PlatformActorId studentId, CancellationToken cancellationToken);
 }
 
@@ -209,6 +214,27 @@ public sealed class PeopleClient : IPeopleClient
             return null;
 
         return new StudentNextClass(next.StartUtc, next.Title);
+    }
+
+    public async Task<string?> GetTeacherStudentNoteAsync(PlatformActorId teacherId, PlatformActorId studentId, CancellationToken cancellationToken)
+    {
+        await using var scope = _scopeFactory.CreateAsyncScope();
+        return await scope.ServiceProvider.GetRequiredService<GetTeacherClientNoteHandler>()
+            .HandleAsync(new GetTeacherClientNoteQuery(teacherId, studentId), cancellationToken).ConfigureAwait(false);
+    }
+
+    public async Task SetTeacherStudentNoteAsync(PlatformActorId teacherId, PlatformActorId studentId, string? note, CancellationToken cancellationToken)
+    {
+        await using var scope = _scopeFactory.CreateAsyncScope();
+        var sp = scope.ServiceProvider;
+
+        // Like every teacher action on a person (PEOPLE-004): only someone who is in this teacher's list.
+        var inList = (await LoadComposedAsync(sp, teacherId, cancellationToken).ConfigureAwait(false)).Any(p => p.ActorId == studentId && p.Relations.HasFlag(PersonRelation.Client));
+        if (!inList)
+            throw new InvalidOperationException(DomainErrorCodes.People.ActionNotAvailable);
+
+        await sp.GetRequiredService<SetTeacherClientNoteHandler>()
+            .HandleAsync(new SetTeacherClientNoteCommand(teacherId, studentId, note), cancellationToken).ConfigureAwait(false);
     }
 
     public async Task<string?> GetTeacherStudentPhoneAsync(PlatformActorId teacherId, PlatformActorId studentId, CancellationToken cancellationToken)
