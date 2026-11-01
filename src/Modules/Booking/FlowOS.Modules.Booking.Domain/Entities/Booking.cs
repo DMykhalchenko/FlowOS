@@ -592,15 +592,29 @@ public sealed class Booking : INullableTenantOwned, IHasDomainEvents
     // class starts. Booking cannot see Scheduling, so the caller reports when the slot was moved (`null` = it never was) and the aggregate decides — the
     // split Cancel makes for the class start. Idempotent: outbox and double-tap deliveries are at least once.
     public void CancelBecauseClassMovedOnline(DateTimeOffset nowUtc, DateTimeOffset classStartUtc, DateTimeOffset? slotMovedOnlineAtUtc)
+        => CancelBecauseHostChangedTheClass(
+            nowUtc, classStartUtc, slotMovedOnlineAtUtc, BookingCancellationReasons.MovedOnline,
+            "booking.class_not_moved_online", "booking.booked_after_class_moved_online");
+
+    // DEC-255 D21-S5/K10 / #7427 — the second member of the family «заняття змінено хостом»: the leader the student booked with was replaced. Same rules as
+    // CancelBecauseClassMovedOnline — only a booking made BEFORE the change (someone who booked after knew who leads), only while it stands, only before the class
+    // starts, idempotent — under a reason code consumers can tell apart. The caller reports when the slot's leader was last replaced (`null` = never).
+    public void CancelBecauseLeaderReplaced(DateTimeOffset nowUtc, DateTimeOffset classStartUtc, DateTimeOffset? slotLeaderReplacedAtUtc)
+        => CancelBecauseHostChangedTheClass(
+            nowUtc, classStartUtc, slotLeaderReplacedAtUtc, BookingCancellationReasons.LeaderReplaced,
+            "booking.class_leader_not_replaced", "booking.booked_after_leader_replaced");
+
+    private void CancelBecauseHostChangedTheClass(
+        DateTimeOffset nowUtc, DateTimeOffset classStartUtc, DateTimeOffset? changedAtUtc, string reasonCode, string notChangedKey, string bookedAfterKey)
     {
         if (Status == BookingStatus.Cancelled)
         {
             return;
         }
 
-        if (slotMovedOnlineAtUtc is not { } movedAt)
+        if (changedAtUtc is not { } changedAt)
         {
-            throw new InvalidOperationException("booking.class_not_moved_online");
+            throw new InvalidOperationException(notChangedKey);
         }
 
         if (Status != BookingStatus.Confirmed)
@@ -608,9 +622,9 @@ public sealed class Booking : INullableTenantOwned, IHasDomainEvents
             throw new InvalidOperationException("booking.invalid_transition");
         }
 
-        if (RequestedAtUtc >= movedAt)
+        if (RequestedAtUtc >= changedAt)
         {
-            throw new InvalidOperationException("booking.booked_after_class_moved_online");
+            throw new InvalidOperationException(bookedAfterKey);
         }
 
         if (nowUtc >= classStartUtc)
@@ -620,8 +634,8 @@ public sealed class Booking : INullableTenantOwned, IHasDomainEvents
 
         Status = BookingStatus.Cancelled;
         CancelledAtUtc = nowUtc;
-        CancellationReasonCode = BookingCancellationReasons.MovedOnline;
-        AddEvent(new BookingCancelled(TenantIdOrNull, Id, Subject, SlotId, nowUtc, BookingCancellationReasons.MovedOnline));
+        CancellationReasonCode = reasonCode;
+        AddEvent(new BookingCancelled(TenantIdOrNull, Id, Subject, SlotId, nowUtc, reasonCode));
     }
 
     // #6311 — the venue-less counterpart of Cancel: a booking with no studio has nobody to cancel it but

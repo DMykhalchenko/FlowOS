@@ -207,6 +207,8 @@ public static class DomainErrorCodes
         // DEC-236 item 5 (#7385) — leaving a class that was moved online.
         public const string ClassNotMovedOnline = "booking.class_not_moved_online";
         public const string BookedAfterClassMovedOnline = "booking.booked_after_class_moved_online";
+        public const string ClassLeaderNotReplaced = "booking.class_leader_not_replaced";
+        public const string BookedAfterLeaderReplaced = "booking.booked_after_leader_replaced";
         public const string NotFound = "booking.not_found";
         public const string StudentNoteTooLong = "booking.student_note_too_long";
         public const string StudentNoteNotAllowed = "booking.student_note_not_allowed";

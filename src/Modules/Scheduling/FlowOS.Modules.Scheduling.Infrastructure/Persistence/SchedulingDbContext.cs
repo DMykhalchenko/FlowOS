@@ -20,6 +20,7 @@ public sealed class SchedulingDbContext : DbContext
 
     public DbSet<ScheduleSlot> ScheduleSlots => Set<ScheduleSlot>();
     public DbSet<SlotHostingRequest> SlotHostingRequests => Set<SlotHostingRequest>();
+    public DbSet<SubstitutionRequest> SubstitutionRequests => Set<SubstitutionRequest>();
     public DbSet<StudioInstructor> StudioInstructors => Set<StudioInstructor>();
     public DbSet<Hall> Halls => Set<Hall>();
     public DbSet<PractitionerAvailability> PractitionerAvailabilities => Set<PractitionerAvailability>();
@@ -147,6 +148,13 @@ public sealed class SchedulingDbContext : DbContext
                  id => id.HasValue ? id.Value.Value : (Guid?)null,
                  raw => raw.HasValue ? new StudioInstructorId(raw.Value) : (StudioInstructorId?)null)
              .HasColumnName("instructor_id");
+            // DEC-255 D21-S6 (#7427) — who was first assigned to lead; null on a class whose leader was never replaced.
+            b.Property(s => s.OriginalLeaderId)
+             .HasConversion(
+                 id => id.HasValue ? id.Value.Value : (Guid?)null,
+                 raw => raw.HasValue ? new StudioInstructorId(raw.Value) : (StudioInstructorId?)null)
+             .HasColumnName("original_leader_id");
+            b.Property(s => s.LeaderReplacedAtUtc).HasColumnName("leader_replaced_at_utc");
             b.Property(s => s.RecurrenceGroupId).HasColumnName("recurrence_group_id");
             // #2534/#4952 — a tenant-owned slot usually has a space; a venue-less (DEC-107/DEC-109) or
             // off-site slot has none.
@@ -328,6 +336,47 @@ public sealed class SchedulingDbContext : DbContext
             // The teacher's own cross-tenant list (ListForRequesterAsync) and the sweeper's due query
             // (Status + ResponseDeadlineUtc) are the two reads that do not lead with the tenant.
             b.HasIndex(nameof(SlotHostingRequest.RequesterActorId)).HasDatabaseName("ix_slot_hosting_requests_requester");
+        });
+
+        // DEC-255 D21-S3/S4 (#7427) — a host's request to a teacher to take over a class or the rest of a series. Tenant-owned by the studio; the asked
+        // teacher is a platform actor that travels as a PlatformActorId, never a foreign key. Enums are STRINGS.
+        builder.Entity<SubstitutionRequest>(b =>
+        {
+            b.ToTable("substitution_requests", "scheduling");
+            b.HasKey(r => r.Id);
+            b.Property(r => r.Id)
+             .HasConversion(id => id.Value, raw => new SubstitutionRequestId(raw))
+             .HasColumnName("id");
+            b.Property(r => r.TenantId)
+             .HasConversion(id => id.Value, raw => new TenantId(raw))
+             .HasColumnName("tenant_id");
+            b.Property(r => r.SlotId)
+             .HasConversion(id => id.Value, raw => new ScheduleSlotId(raw))
+             .HasColumnName("slot_id");
+            b.Property(r => r.Scope).HasColumnName("scope").HasConversion<string>().HasMaxLength(16);
+            b.Property(r => r.RecurrenceGroupId).HasColumnName("recurrence_group_id");
+            b.Property(r => r.NewLeaderId)
+             .HasConversion(id => id.Value, raw => new StudioInstructorId(raw))
+             .HasColumnName("new_leader_id");
+            b.Property(r => r.RequestedActorId)
+             .HasConversion(id => id.Value, raw => new PlatformActorId(raw))
+             .HasColumnName("requested_actor_id");
+            b.Property(r => r.RequestedByActorId)
+             .HasConversion(id => id.Value, raw => new PlatformActorId(raw))
+             .HasColumnName("requested_by_actor_id");
+            b.Property(r => r.Status).HasColumnName("status").HasConversion<string>().HasMaxLength(16);
+            b.Property(r => r.ResponseDeadlineUtc).HasColumnName("response_deadline_utc");
+            b.Property(r => r.RequestedAt).HasColumnName("requested_at");
+            b.Property(r => r.DecidedAt).HasColumnName("decided_at");
+            // The teacher's answer and the expiry sweeper race for one Pending row (ADR-0029): the loser must retry against the winner's state, not overwrite it.
+            b.Property<uint>("Version").HasColumnName("xmin").IsRowVersion();
+
+            b.Ignore(r => r.DomainEvents);
+
+            b.HasIndex(nameof(SubstitutionRequest.TenantId)).HasDatabaseName("ix_substitution_requests_tenant_id");
+            // The asked teacher's own cross-tenant list and the sweeper's due query (Status + ResponseDeadlineUtc) do not lead with the tenant.
+            b.HasIndex(nameof(SubstitutionRequest.RequestedActorId)).HasDatabaseName("ix_substitution_requests_requested_actor");
+            b.HasIndex(nameof(SubstitutionRequest.SlotId), nameof(SubstitutionRequest.Status)).HasDatabaseName("ix_substitution_requests_slot_status");
         });
 
         builder.Entity<StudioInstructor>(b =>

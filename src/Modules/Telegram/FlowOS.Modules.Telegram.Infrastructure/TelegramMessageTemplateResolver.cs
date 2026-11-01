@@ -15,6 +15,7 @@ internal sealed class TelegramMessageTemplateResolver : ITelegramMessageTemplate
         [TelegramTemplateKeys.BookingHostSeatReleased] = ["Name", "ClassName"],
         [TelegramTemplateKeys.BookingParticipantCancelled] = ["ClassName"],
         [TelegramTemplateKeys.ClassMovedOnline] = ["ClassName", "When"],
+        [TelegramTemplateKeys.LeaderReplaced] = ["ClassName", "When", "Leader", "PreviousLeader"],
         [TelegramTemplateKeys.AttendanceHostRegisteredParticipant] = ["Name", "ClassName"],
         [TelegramTemplateKeys.PaymentHostReceived] = ["Name", "Price"],
         // #5886 — the refund-owed twin of the entry directly above.
@@ -169,6 +170,13 @@ internal sealed class TelegramMessageTemplateResolver : ITelegramMessageTemplate
             ["uk"] = "Заняття, на яке ви записані, тепер онлайн. До початку ви можете від нього відмовитися.",
             ["uk-UA"] = "Заняття, на яке ви записані, тепер онлайн. До початку ви можете від нього відмовитися.",
         },
+        // #7427 — the leader of a class a person booked was replaced (the plain form, when the request lacks the class).
+        [TelegramTemplateKeys.LeaderReplaced] = new()
+        {
+            ["en"] = "The leader of a class you booked has changed. You can leave it before it starts.",
+            ["uk"] = "У заняття, на яке ви записані, змінився ведучий. До початку ви можете від нього відмовитися.",
+            ["uk-UA"] = "У заняття, на яке ви записані, змінився ведучий. До початку ви можете від нього відмовитися.",
+        },
         // #6126 — the roster analogue of the two entries above: a host added a walk-in with a phone number.
         [TelegramTemplateKeys.AttendanceHostRegisteredParticipant] = new()
         {
@@ -294,6 +302,12 @@ internal sealed class TelegramMessageTemplateResolver : ITelegramMessageTemplate
             ["en"] = "{ClassName} on {When} is now online. The way in shows on the class page shortly before it starts; you can leave it before then.",
             ["uk"] = "Заняття «{ClassName}» {When} тепер онлайн. Посилання з’явиться на сторінці заняття незадовго до початку; до цього ви можете відмовитися.",
             ["uk-UA"] = "Заняття «{ClassName}» {When} тепер онлайн. Посилання з’явиться на сторінці заняття незадовго до початку; до цього ви можете відмовитися.",
+        },
+        [TelegramTemplateKeys.LeaderReplaced] = new()
+        {
+            ["en"] = "{ClassName} on {When} is led by {Leader} instead of {PreviousLeader}. You can leave it before it starts.",
+            ["uk"] = "Заняття «{ClassName}» {When}: веде {Leader} · замість {PreviousLeader}. До початку ви можете відмовитися.",
+            ["uk-UA"] = "Заняття «{ClassName}» {When}: веде {Leader} · замість {PreviousLeader}. До початку ви можете відмовитися.",
         },
         [TelegramTemplateKeys.AttendanceHostRegisteredParticipant] = new()
         {

@@ -12,4 +12,5 @@ public enum ActionItemSubjectKind
     Message,
     HallRentalRequest,
     SlotHostingRequest,
+    SubstitutionRequest,
 }
