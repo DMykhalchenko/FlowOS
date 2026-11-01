@@ -379,6 +379,9 @@ public sealed class ActionItemHandlerTests
                             && (recipientRef is null || a.RecipientRef == recipientRef))
                 .ToList());
 
+        public Task<IReadOnlyList<Guid>> GetOpenSubjectIdsAsync(ActionItemType type, ActionItemSubjectKind subjectKind, CancellationToken cancellationToken) =>
+            Task.FromResult<IReadOnlyList<Guid>>(_all.Where(a => a.IsOpen && a.Type == type && a.SubjectKind == subjectKind).Select(a => a.SubjectId).Distinct().ToList());
+
         public Task<IReadOnlyList<ActionItem>> GetDueForExpiryAsync(DateTimeOffset now, int take, CancellationToken cancellationToken) =>
             Task.FromResult<IReadOnlyList<ActionItem>>(_all
                 .Where(a => a.IsOpen && a.DeadlineUtc is { } d && d <= now)
