@@ -651,7 +651,7 @@ public sealed class SecuritySettingsBodyTests : FlowOSTestContext
             var rows = cut.FindAll(".sec-share");
             Assert.Equal(2, rows.Count);
             Assert.All(rows, r => Assert.Equal("true", r.QuerySelector("button[role=switch]")!.GetAttribute("aria-checked")));
-            Assert.Equal(["Phone", "Email"], rows.Select(r => r.GetAttribute("data-channel")).ToArray());
+            Assert.Equal(["Phone", "Email"], rows.Select(r => r.GetAttribute("data-channel")!).ToArray());
             Assert.All(rows, r => Assert.Equal("Show to teachers", r.QuerySelector(".sec-share-title")!.TextContent.Trim()));
         });
     }
@@ -666,7 +666,7 @@ public sealed class SecuritySettingsBodyTests : FlowOSTestContext
 
         var cut = RenderBody();
 
-        cut.WaitForAssertion(() => Assert.Equal(["Email"], cut.FindAll(".sec-share").Select(r => r.GetAttribute("data-channel")).ToArray()));
+        cut.WaitForAssertion(() => Assert.Equal(["Email"], cut.FindAll(".sec-share").Select(r => r.GetAttribute("data-channel")!).ToArray()));
     }
 
     [Fact]
