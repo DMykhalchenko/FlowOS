@@ -42,6 +42,7 @@ public static class TelegramTemplateKeys
     public const string BookingParticipantCancelled = "telegram.booking.participant_cancelled";
     // #7902 — told to everyone booked into a class that was moved from a hall to online.
     public const string ClassMovedOnline = "telegram.booking.class_moved_online";
+    public const string LeaderReplaced = "telegram.booking.leader_replaced";
     // #6126 — the roster analogue of the two booking-host keys above: a host-added walk-in with a phone
     // number, told to the studio side.
     public const string AttendanceHostRegisteredParticipant = "telegram.attendance.host_registered_participant";

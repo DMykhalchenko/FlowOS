@@ -14,7 +14,7 @@ using Npgsql.EntityFrameworkCore.PostgreSQL.Metadata;
 namespace FlowOS.Modules.Scheduling.Infrastructure.Persistence.Migrations
 {
     [DbContext(typeof(SchedulingDbContext))]
-    [Migration("20261101161402_AddSubstitutionRequests")]
+    [Migration("20261101162314_AddSubstitutionRequests")]
     partial class AddSubstitutionRequests
     {
         /// <inheritdoc />
@@ -442,6 +442,10 @@ namespace FlowOS.Modules.Scheduling.Infrastructure.Persistence.Migrations
                     b.Property<Guid?>("InstructorId")
                         .HasColumnType("uuid")
                         .HasColumnName("instructor_id");
+
+                    b.Property<DateTimeOffset?>("LeaderReplacedAtUtc")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("leader_replaced_at_utc");
 
                     b.Property<string>("Location")
                         .HasMaxLength(200)

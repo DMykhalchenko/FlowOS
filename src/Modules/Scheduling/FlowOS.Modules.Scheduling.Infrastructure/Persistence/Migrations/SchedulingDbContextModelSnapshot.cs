@@ -440,6 +440,10 @@ namespace FlowOS.Modules.Scheduling.Infrastructure.Persistence.Migrations
                         .HasColumnType("uuid")
                         .HasColumnName("instructor_id");
 
+                    b.Property<DateTimeOffset?>("LeaderReplacedAtUtc")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("leader_replaced_at_utc");
+
                     b.Property<string>("Location")
                         .HasMaxLength(200)
                         .HasColumnType("character varying(200)")

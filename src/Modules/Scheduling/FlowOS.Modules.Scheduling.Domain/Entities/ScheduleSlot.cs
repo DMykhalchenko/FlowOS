@@ -149,6 +149,9 @@ public sealed class ScheduleSlot : IHasDomainEvents, INullableTenantOwned
     // DEC-255 D21-S6 (#7427) — who was FIRST assigned to lead, kept by ReplaceLeader and never overwritten by a later replacement (as OriginalStart is for the
     // time). Null on a class whose leader was never replaced. InstructorId stays the ACTUAL leader: presence, the trust signal and mastery go to it.
     public StudioInstructorId? OriginalLeaderId { get; private set; }
+    // DEC-255 D21-S5/K10 (#7427) — when the leader was LAST replaced; null on a class whose leader never was. A booking made BEFORE this instant was made for another leader and may be
+    // cancelled free (the family «заняття змінено хостом», like MovedOnlineAtUtc). Booking cannot see this module, so the caller reads it here and hands it over.
+    public DateTimeOffset? LeaderReplacedAtUtc { get; private set; }
     // The feed's «заміна» mark: the class is led by someone other than who was first assigned.
     public bool LeaderReplaced => OriginalLeaderId is { } original && InstructorId != original;
     // #7307 (DEC-201 D13-R5) — the start the attendees were FIRST told, kept when a BookingOpen slot's time first changes
@@ -900,6 +903,7 @@ public sealed class ScheduleSlot : IHasDomainEvents, INullableTenantOwned
         }
 
         OriginalLeaderId ??= previous;
+        LeaderReplacedAtUtc = nowUtc;
 
         Touch();
         AddDomainEvent(new SlotLeaderReplaced(TenantId, Id, OriginalLeaderId.Value, previous, newLeader, nowUtc));

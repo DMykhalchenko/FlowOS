@@ -36,6 +36,7 @@ public sealed class ScheduleSlotReplaceLeaderTests
         Assert.Equal(olena, slot.InstructorId);
         Assert.Equal(maria, slot.OriginalLeaderId);
         Assert.True(slot.LeaderReplaced);
+        Assert.Equal(Now, slot.LeaderReplacedAtUtc);
         var replaced = Assert.Single(slot.DomainEvents.OfType<SlotLeaderReplaced>());
         Assert.Equal((maria, maria, olena), (replaced.OriginalLeaderId, replaced.PreviousLeaderId, replaced.NewLeaderId));
         Assert.Single(slot.DomainEvents.OfType<SlotInstructorAssigned>());

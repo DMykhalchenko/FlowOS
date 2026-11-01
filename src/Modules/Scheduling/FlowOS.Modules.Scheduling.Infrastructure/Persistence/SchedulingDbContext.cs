@@ -154,6 +154,7 @@ public sealed class SchedulingDbContext : DbContext
                  id => id.HasValue ? id.Value.Value : (Guid?)null,
                  raw => raw.HasValue ? new StudioInstructorId(raw.Value) : (StudioInstructorId?)null)
              .HasColumnName("original_leader_id");
+            b.Property(s => s.LeaderReplacedAtUtc).HasColumnName("leader_replaced_at_utc");
             b.Property(s => s.RecurrenceGroupId).HasColumnName("recurrence_group_id");
             // #2534/#4952 — a tenant-owned slot usually has a space; a venue-less (DEC-107/DEC-109) or
             // off-site slot has none.

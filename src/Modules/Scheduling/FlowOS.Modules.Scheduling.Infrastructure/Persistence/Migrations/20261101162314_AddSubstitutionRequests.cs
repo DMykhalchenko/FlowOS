@@ -12,6 +12,13 @@ namespace FlowOS.Modules.Scheduling.Infrastructure.Persistence.Migrations
         /// <inheritdoc />
         protected override void Up(MigrationBuilder migrationBuilder)
         {
+            migrationBuilder.AddColumn<DateTimeOffset>(
+                name: "leader_replaced_at_utc",
+                schema: "scheduling",
+                table: "schedule_slots",
+                type: "timestamp with time zone",
+                nullable: true);
+
             migrationBuilder.AddColumn<Guid>(
                 name: "original_leader_id",
                 schema: "scheduling",
@@ -68,6 +75,11 @@ namespace FlowOS.Modules.Scheduling.Infrastructure.Persistence.Migrations
             migrationBuilder.DropTable(
                 name: "substitution_requests",
                 schema: "scheduling");
+
+            migrationBuilder.DropColumn(
+                name: "leader_replaced_at_utc",
+                schema: "scheduling",
+                table: "schedule_slots");
 
             migrationBuilder.DropColumn(
                 name: "original_leader_id",
