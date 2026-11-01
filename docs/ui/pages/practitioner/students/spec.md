@@ -13,6 +13,7 @@ The teacher's own list of students — the people who come to THEM, whichever st
 
 - **Segments (D27-K5, D27-S3):** three numerals under the title — «Ходять · Нові · Зникли» — counted from the first visit with the one constant `ClientSegments.Threshold` (30 days); a person who never attended is in none and is found under «Усі». Pressing a numeral narrows the list; pressing the open one returns to «Усі».
 - **Rows:** a disc with the initials, the name, a quiet second line («запрошення · ще не був» for someone who has not attended), and the last visit on the right. Order: the last visit, newest first.
+- **Who is listed (#9279, owner ruling 2026-11-01):** a person with no name of their own and no contact opened to this teacher is not listed at all, in the list, the counts and the card — nothing to show on the row, nothing to do with it (`TeacherStudentSegments.IsKnown`). A person with a name, or with an opened contact, is listed. Showing the opened contact where the name is empty needs a new read (a contact never rides on a row, PEOPLE-002) and is not built.
 - **«Підписники»:** the people who follow the teacher — names only (the same lens, `Followers`).
 - **Empty:** «Учнів ще немає» with the three ways a person becomes one, and «Запросити учня» (→ `/practitioner/students/invite`).
 - **Dock (phone):** «Назад · Запросити».

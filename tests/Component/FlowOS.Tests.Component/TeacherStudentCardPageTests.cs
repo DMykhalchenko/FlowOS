@@ -57,6 +57,15 @@ public sealed class TeacherStudentCardPageTests : FlowOSTestContext
         Assert.Empty(cut.FindAll("[data-testid=my-student-card-name]"));
     }
 
+    [Fact]
+    public void ANamelessPersonWithNoOpenContactHasNoCard()
+    {
+        var nameless = Row(true) with { DisplayName = "", ContactShared = false };
+        var cut = RenderCard([nameless], nameless.ActorId.Value);
+
+        cut.WaitForAssertion(() => Assert.NotEmpty(cut.FindAll("[data-testid=my-student-card-missing]")));
+    }
+
     private sealed class FakePeople(IReadOnlyList<PersonRowDto> students) : IPeopleClient
     {
         public Task<PeoplePageDto> GetTeacherPeopleAsync(PlatformActorId teacherId, PeopleQuery query, CancellationToken cancellationToken) =>

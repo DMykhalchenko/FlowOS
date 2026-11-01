@@ -12,6 +12,10 @@ public static class TeacherStudentSegments
             ? ClientSegments.Of(new ClientVisitSummary(since, last, row.ActCount), now)
             : null;
 
+    // #9279: a person the teacher can neither name nor reach is not a student in their list — there is nothing to show on the row and nothing to do with it. A name from the person's own profile,
+    // or a contact they opened to this teacher, is enough; a studio's client who came to the studio's class stays in the studio's list, not here.
+    public static bool IsKnown(PersonRowDto row) => row.ContactShared || !string.IsNullOrWhiteSpace(row.DisplayName);
+
     // Pressing a numeral narrows to its segment; «all» is the whole list.
     public static IReadOnlyList<PersonRowDto> Narrow(IReadOnlyList<PersonRowDto> rows, string view, DateTimeOffset now) =>
         view switch
