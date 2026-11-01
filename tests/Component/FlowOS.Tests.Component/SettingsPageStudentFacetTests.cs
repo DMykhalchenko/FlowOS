@@ -81,7 +81,7 @@ public sealed class SettingsPageStudentFacetTests : FlowOSTestContext
         var markup = File.ReadAllText(Path.Combine(
             FindRepoRoot(), "src", "Web", "FlowOS.Web", "Components", "Pages", "Settings", "SettingsPage.razor"));
 
-        var onParametersSetIdx = markup.IndexOf("protected override void OnParametersSet()", StringComparison.Ordinal);
+        var onParametersSetIdx = markup.IndexOf("protected override async Task OnParametersSetAsync()", StringComparison.Ordinal);
         Assert.True(onParametersSetIdx >= 0,
             "OnParametersSet must exist — it runs on every navigation (including the first), unlike " +
             "OnInitialized which runs only once per component instance.");
