@@ -7080,4 +7080,37 @@
   <data name="NewAccount.TeachersSee" xml:space="preserve">
     <value>Викладачі, з якими ви запишетесь, бачитимуть ваш телефон і email; це можна змінити в налаштуваннях.</value>
   </data>
+  <data name="Detail.Booked.Booked" xml:space="preserve">
+    <value>Записано</value>
+  </data>
+  <data name="Detail.Booked.InMinutes" xml:space="preserve">
+    <value>через {0} хв</value>
+  </data>
+  <data name="Detail.Booked.InHours" xml:space="preserve">
+    <value>через {0} год</value>
+  </data>
+  <data name="Detail.Booked.Leads" xml:space="preserve">
+    <value>Веде</value>
+  </data>
+  <data name="Detail.Booked.Write" xml:space="preserve">
+    <value>Написати</value>
+  </data>
+  <data name="Detail.Booked.Others" xml:space="preserve">
+    <value>Хто ще</value>
+  </data>
+  <data name="Detail.Booked.OthersCount" xml:space="preserve">
+    <value>Записано {0} з {1}</value>
+  </data>
+  <data name="Detail.Booked.OthersNote" xml:space="preserve">
+    <value>Імен інших учнів не показуємо.</value>
+  </data>
+  <data name="Detail.Booked.SeatsLeft.One" xml:space="preserve">
+    <value>ще {0} місце</value>
+  </data>
+  <data name="Detail.Booked.SeatsLeft.Few" xml:space="preserve">
+    <value>ще {0} місця</value>
+  </data>
+  <data name="Detail.Booked.SeatsLeft.Many" xml:space="preserve">
+    <value>ще {0} місць</value>
+  </data>
 </root>

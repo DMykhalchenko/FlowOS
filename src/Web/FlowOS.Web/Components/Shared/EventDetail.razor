@@ -142,6 +142,25 @@
            (44px face, the <h1>); the STUDIO the quieter one (14px name, at most two lines). No follow control
            here — it lives on /p/{slug} and /s/{slug}. A venue-less slot (#6523, TenantId null) has no studio,
            so its second row is a HOST row: the role-host icon plus one line. *@
+        @if (BookedHeadShown)
+        {
+            @* #8301 / D26 (EventStudentBooked, BookedSheet, DeskEventStudentBooked) — the booked student's head is the CLASS: its title, «Записано · учитель · місце», the time range
+               with the count to it. The teacher is not the head here (EventStudent drew it so before the owner chose, 2026-11-01). *@
+            <header class="ev-bhead" data-testid="ev-booked-head">
+                <h1 class="ev-bhead-title">@_model.Title</h1>
+                <p class="ev-bhead-sub">@BookedSubline</p>
+                <div class="ev-btime">
+                    <span class="ev-btime-range">@BookedTimeRange</span>
+                    <span class="ev-btime-in">@BookedCountdown</span>
+                </div>
+                @if (BookedDateLine is { } dateLine)
+                {
+                    <p class="ev-bhead-date">@dateLine</p>
+                }
+            </header>
+        }
+        else
+        {
         <header class="ev-hero">
             @if (_what is not null)
             {
@@ -300,6 +319,7 @@
         {
             <p class="ev-desc">@_model.Description</p>
         }
+        }
 
         @* #8251 (EventOwnerDraft) — the dashed plate: booking is closed and students do not see the class. *@
         @if (IsDraftClass && _step == Step.None)
@@ -313,17 +333,20 @@
            show (a host on their own class sees none). *@
         var payOptions = _step == Step.None && CanBookNow ? PayTimings : [];
         var selectedTiming = SelectedPayTiming;
-        var showStatus = _myBookingId is not null && _step != Step.Pay;
-        @if (_model.PriceKopecks is { } || showStatus || payOptions.Length > 0 || ShowCancelTerms || JoinOpensLineShown || JoinLinkRevealed)
+        var showStatus = _myBookingId is not null && _step != Step.Pay && (!BookedHeadShown || _paymentState is { Mark: not BookingPaymentMark.None });
+        @if ((_model.PriceKopecks is { } && !BookedHeadShown) || showStatus || payOptions.Length > 0 || ShowCancelTerms || JoinOpensLineShown || JoinLinkRevealed || BookedFactsShown)
         {
-            <hr class="ev-sdiv" />
+            @if (!BookedHeadShown)
+            {
+                <hr class="ev-sdiv" />
+            }
         <div class="@(TimeStateEnded ? "ev-group ev-group--past" : "ev-group")">
             @* Price (#2245) — surfaced from ScheduleSlot.PriceKopecks: null = no amount shown, 0 = free
                class, >0 = the UAH amount (#5803 — PublicPriceDisplay, the visitor-facing shape this
                price also carries on the public class card and booking page, never Money.ToDisplay's
                internal/admin form). Booking never requires payment (presence is the act), so this is
                the class's stated price, not a paywall. The discount badge shares the row (revision 4). *@
-            @if (_model.PriceKopecks is { })
+            @if (_model.PriceKopecks is { } && (!BookedHeadShown || _paymentState is { OwesPayment: true }))
             {
                 <div class="ev-row ev-row--price">
                     @* Revision 4 (owner review 2026-09-30) — the label «Вартість» and the discount badge share ONE level
@@ -371,7 +394,10 @@
                 @if (showStatus)
                 {
                     <span class="ev-status" role="status">
-                        <span class="ev-status-pill ev-status-pill--ok"><FlowIcon Name="check" Size="12" /> @Localizer["Detail.YouAreBooked"]</span>
+                        @if (!BookedHeadShown)
+                        {
+                            <span class="ev-status-pill ev-status-pill--ok"><FlowIcon Name="check" Size="12" /> @Localizer["Detail.YouAreBooked"]</span>
+                        }
                         @if (_paymentState is { Mark: not BookingPaymentMark.None } paid)
                         {
                             <span class="ev-status-pill ev-payment-label ev-payment-label--@PaymentMarkModifier(paid.Mark)">@PaymentMarkLabel(paid.Mark)</span>
@@ -441,6 +467,31 @@
                 @if (_walletRefused)
                 {
                     <p class="ev-terms" role="status">@Localizer["Detail.Booked.WalletSoon"]</p>
+                }
+                @if (BookedTeacherName is { } leadName)
+                {
+                    <div class="ev-bfact" data-testid="ev-booked-leads">
+                        <span class="ev-bfact-label">@Localizer["Detail.Booked.Leads"]</span>
+                        <span class="ev-bfact-value ev-bfact-who">
+                            <span class="ev-face-slot ev-face-slot--row"><span class="ev-face"><FlowAvatar FirstLetter="@NameInitials.Of(leadName)" Size="32"
+                                                                                        ImageSrc="@(string.IsNullOrEmpty(_model.TeacherAvatarRef) ? null : $"/media/{_model.TeacherAvatarRef}")" /></span></span>
+                            <span class="ev-bfact-name">@leadName</span>
+                        </span>
+                        @if (BookedWriteHref is { } writeHref)
+                        {
+                            <a class="ev-bfact-route" href="@writeHref">@Localizer["Detail.Booked.Write"]</a>
+                        }
+                    </div>
+                }
+                @if (!_model.IsIndividual && _model.Capacity > 0)
+                {
+                    <div class="ev-bfact" data-testid="ev-booked-others">
+                        <span class="ev-bfact-label">@Localizer["Detail.Booked.Others"]</span>
+                        <span class="ev-bfact-value">
+                            @BookedOthersLine
+                            <span class="ev-bfact-sub">@Localizer["Detail.Booked.OthersNote"]</span>
+                        </span>
+                    </div>
                 }
                 @if (_calendarOpen)
                 {
@@ -1033,7 +1084,7 @@
            list above is for host/teacher only; this region is drawn for a viewer who holds a confirmed booking and
            is not that audience. It comes from the viewer's own profile, so it discloses no other client and no
            contact, and it follows `_myBookingId` — it appears on «Записатися» and goes on «Скасувати». *@
-        @if (_myParticipant is { } me && !_canSeeSignUps && _myBookingId is not null && _step == Step.None)
+        @if (_myParticipant is { } me && !_canSeeSignUps && _myBookingId is not null && _step == Step.None && !BookedHeadShown)
         {
             <div class="ev-step" role="group" aria-label="@Localizer["Detail.MyRowAria"]">
                 <p class="ev-signup-label">@Localizer["Detail.MyRowLabel"]</p>
@@ -1581,8 +1632,65 @@ else if (payOptions.Length == 1)
             ? new DockKey(Localizer[CancelIsWithoutRefund ? "Detail.CancelBookingNoRefund" : "Detail.CancelBooking"].Value, "cancel", EventCallback.Factory.Create(this, OpenCancelFromDock), DockKeyKind.Danger, Enabled: !_busy)
             : null;
 
-    private string? BookedAddress => _model is null || _model.IsOnline ? null : FollowerAddress;
-    private string? BookedRouteHref => StudioDirections.BuildAddressUrl(BookedAddress);
+    // #8301 — the booked student's head: the class, not the teacher.
+    private bool BookedHeadShown => BookedFactsShown && !OwnerViewShown && !FollowerViewShown;
+
+    private string? BookedTeacherName =>
+        _model is null || string.IsNullOrWhiteSpace(_model.InstructorDisplayName) ? null : _model.InstructorDisplayName;
+
+    private string BookedSubline =>
+        string.Join(" · ", new[] { Localizer["Detail.Booked.Booked"].Value, BookedTeacherName, string.IsNullOrWhiteSpace(_model!.StudioName) ? null : _model.StudioName }
+            .Where(part => !string.IsNullOrWhiteSpace(part)));
+
+    private string BookedTimeRange =>
+        $"{StudioTime.ToDisplay(_model!.StartUtc):HH:mm} – {StudioTime.ToDisplay(_model.EndUtc):HH:mm}";
+
+    // «через 45 хв» · «через 3 год» · «через 2 дні»: the count to the start, floored, in the unit that reads best.
+    private string BookedCountdown
+    {
+        get
+        {
+            var left = _model!.StartUtc - CancelClockUtc;
+            if (left < TimeSpan.FromMinutes(1))
+                return Localizer["Detail.Booked.InMinutes", 1].Value;
+            if (left < TimeSpan.FromHours(1))
+                return Localizer["Detail.Booked.InMinutes", (int)left.TotalMinutes].Value;
+            if (left < TimeSpan.FromHours(24))
+                return Localizer["Detail.Booked.InHours", (int)Math.Round(left.TotalHours, MidpointRounding.AwayFromZero)].Value;
+            return FlowOS.Web.Profile.ProfileMetaFormatter.Plural(Localizer, "EventFollower.InDays", (int)left.TotalDays);
+        }
+    }
+
+    // The day is named only when it is not today: the board draws the time alone for a class that starts soon.
+    private string? BookedDateLine
+    {
+        get
+        {
+            var start = StudioTime.ToDisplay(_model!.StartUtc);
+            return start.Date == StudioTime.ToDisplay(CancelClockUtc).Date ? null : start.ToString("dddd, d MMMM");
+        }
+    }
+
+    // «Написати» opens a new conversation with the teacher, as the card of «Мої учні» does. Absent when the teacher has no account to write to, or is the viewer.
+    private string? BookedWriteHref =>
+        (_model?.InstructorActorId ?? _model?.OwnerActorId) is { } teacher && teacher != _actor?.Value
+            ? $"/me/messages/c/new?with={teacher}"
+            : null;
+
+    private string BookedOthersLine
+    {
+        get
+        {
+            var line = Localizer["Detail.Booked.OthersCount", _model!.Booked, _model.Capacity].Value;
+            return _model.Remaining > 0
+                ? $"{line} · {FlowOS.Web.Profile.ProfileMetaFormatter.Plural(Localizer, "Detail.Booked.SeatsLeft", _model.Remaining)}"
+                : line;
+        }
+    }
+
+    // An online class has no address to walk to: its place is the word «Онлайн», with no «Маршрут» (the join strip carries the way in).
+    private string? BookedAddress => _model is null ? null : _model.IsOnline ? Localizer["Detail.FactOnline"].Value : FollowerAddress;
+    private string? BookedRouteHref => _model is null || _model.IsOnline ? null : StudioDirections.BuildAddressUrl(BookedAddress);
 
     // The same value that gates the key (CancellationWindow, the slot OWNER's — #7475): the line and the key cannot drift.
     private string CancelFreeUntil => FormatCancelMoment(_model!.StartUtc - _model.CancellationWindow);
