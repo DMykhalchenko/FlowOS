@@ -76,6 +76,16 @@ public sealed class ActionItemRepository : IActionItemRepository
             .ToListAsync(cancellationToken)
             .ConfigureAwait(false);
 
+    public async Task<IReadOnlyList<Guid>> GetOpenSubjectIdsAsync(
+        ActionItemType type, ActionItemSubjectKind subjectKind, CancellationToken cancellationToken)
+        => await _db.ActionItems
+            .AsNoTracking()
+            .Where(a => a.Type == type && a.SubjectKind == subjectKind && a.Status == ActionItemStatus.Open)
+            .Select(a => a.SubjectId)
+            .Distinct()
+            .ToListAsync(cancellationToken)
+            .ConfigureAwait(false);
+
     public async Task<IReadOnlyList<ActionItem>> GetDueForExpiryAsync(DateTimeOffset now, int take, CancellationToken cancellationToken)
         => await _db.ActionItems
             .Where(a => a.Status == ActionItemStatus.Open && a.DeadlineUtc != null && a.DeadlineUtc <= now)
