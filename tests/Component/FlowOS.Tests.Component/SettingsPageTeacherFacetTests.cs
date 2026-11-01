@@ -268,8 +268,6 @@ public sealed class SettingsPageTeacherFacetTests : FlowOSTestContext
         public Task<FlowOS.Modules.Relationships.Application.Queries.StudentProfileDto> SetDisplayNameAsync(PlatformActorId actorId, string displayName, CancellationToken cancellationToken)
             => throw new NotSupportedException();
 
-        public Task<FlowOS.Modules.Relationships.Application.Queries.StudentProfileDto> SetTeacherContactDisclosureAsync(PlatformActorId actorId, FlowOS.Modules.Relationships.Domain.ValueObjects.TeacherContactDisclosureKind kind, string? rawValue, CancellationToken cancellationToken)
-            => throw new NotSupportedException();
 
         public Task<IReadOnlyList<FlowOS.Web.Student.StudentFeedItemDto>> GetFeedAsync(PlatformActorId actorId, DateTimeOffset from, DateTimeOffset to, CancellationToken cancellationToken)
             => throw new NotSupportedException();

@@ -157,7 +157,7 @@ src/Modules/Relationships/FlowOS.Modules.Relationships.Application/Queries/GetPe
 src/Modules/Relationships/FlowOS.Modules.Relationships.Application/Queries/PreviewTeacherStudentInvitationQuery.cs	1
 src/Modules/Relationships/FlowOS.Modules.Relationships.Domain/Aggregates/FollowBlock.cs	2
 src/Modules/Relationships/FlowOS.Modules.Relationships.Domain/Aggregates/FollowEdge.cs	2
-src/Modules/Relationships/FlowOS.Modules.Relationships.Domain/Aggregates/StudentProfile.cs	6
+src/Modules/Relationships/FlowOS.Modules.Relationships.Domain/Aggregates/StudentProfile.cs	5
 src/Modules/Relationships/FlowOS.Modules.Relationships.Domain/Aggregates/TeacherStudentEdge.cs	3
 src/Modules/Scheduling/FlowOS.Modules.Scheduling.Application/Commands/CancelSlotCommand.cs	1
 src/Modules/Scheduling/FlowOS.Modules.Scheduling.Application/Commands/HostLeaseOwnership.cs	1
@@ -548,7 +548,6 @@ tests/Component/FlowOS.Tests.Component/SubscriptionDetailPageTests.cs	8
 tests/Component/FlowOS.Tests.Component/SubscriptionLedgerPageTests.cs	1
 tests/Component/FlowOS.Tests.Component/SubscriptionSettingsBodyTests.cs	1
 tests/Component/FlowOS.Tests.Component/SubscriptionSubjectNotificationHandlerTests.cs	1
-tests/Component/FlowOS.Tests.Component/TeacherContactConsentTests.cs	1
 tests/Component/FlowOS.Tests.Component/TeacherFeedSourceScopeIsolationTests.cs	2
 tests/Component/FlowOS.Tests.Component/TelegramBookingAdapterTests.cs	2
 tests/Component/FlowOS.Tests.Component/TelegramSettingsBodyTests.cs	3

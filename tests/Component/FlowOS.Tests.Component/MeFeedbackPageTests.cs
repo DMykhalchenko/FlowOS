@@ -124,8 +124,6 @@ public sealed class MeFeedbackPageTests : FlowOSTestContext
         public Task<StudentProfileDto> SetDisplayNameAsync(PlatformActorId actorId, string displayNameArg, CancellationToken cancellationToken)
             => throw new NotSupportedException();
 
-        public Task<StudentProfileDto> SetTeacherContactDisclosureAsync(PlatformActorId actorId, TeacherContactDisclosureKind kind, string? rawValue, CancellationToken cancellationToken)
-            => throw new NotSupportedException();
         public Task<IReadOnlyList<StudentFeedItemDto>> GetFeedAsync(PlatformActorId actorId, DateTimeOffset from, DateTimeOffset to, CancellationToken cancellationToken)
             => throw new NotSupportedException();
     }
@@ -146,8 +144,6 @@ public sealed class MeFeedbackPageTests : FlowOSTestContext
         public Task<StudentProfileDto> SetDisplayNameAsync(PlatformActorId actorId, string displayName, CancellationToken cancellationToken)
             => throw new NotSupportedException();
 
-        public Task<StudentProfileDto> SetTeacherContactDisclosureAsync(PlatformActorId actorId, TeacherContactDisclosureKind kind, string? rawValue, CancellationToken cancellationToken)
-            => throw new NotSupportedException();
         public Task<IReadOnlyList<StudentFeedItemDto>> GetFeedAsync(PlatformActorId actorId, DateTimeOffset from, DateTimeOffset to, CancellationToken cancellationToken)
             => throw new NotSupportedException();
     }

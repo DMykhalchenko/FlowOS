@@ -7068,4 +7068,13 @@ The links work for 24 hours, each of them once. Nothing happens to your account 
   <data name="Detail.Booked.WalletSoon" xml:space="preserve">
     <value>The Wallet pass is not available yet. You can add the class to your calendar.</value>
   </data>
+  <data name="SecuritySettings.ShowToTeachers" xml:space="preserve">
+    <value>Show to teachers</value>
+  </data>
+  <data name="SecuritySettings.ShareFailed" xml:space="preserve">
+    <value>Could not save. Try again.</value>
+  </data>
+  <data name="NewAccount.TeachersSee" xml:space="preserve">
+    <value>Teachers you book with will see your phone and e-mail; you can change this in settings.</value>
+  </data>
 </root>

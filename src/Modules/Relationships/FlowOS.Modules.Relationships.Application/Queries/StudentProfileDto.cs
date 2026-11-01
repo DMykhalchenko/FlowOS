@@ -12,9 +12,6 @@ public sealed record StudentProfileDto(
     bool OnboardingSkipped,
     string? Location,
     DateTimeOffset CreatedAtUtc,
-    string TeacherContactDisclosureKind = "None",
-    string? DisclosedTeacherPhone = null,
-    string? DisclosedTeacherEmail = null,
     bool ShareContactPhone = false,
     bool ShareContactEmail = false)
 {
@@ -29,9 +26,6 @@ public sealed record StudentProfileDto(
         profile.OnboardingSkipped,
         profile.Location?.City,
         profile.CreatedAtUtc,
-        profile.TeacherContactDisclosureKind.ToString(),
-        profile.DisclosedTeacherPhone?.Value,
-        profile.DisclosedTeacherEmail?.Value,
         profile.ShareContactPhone,
         profile.ShareContactEmail);
 }

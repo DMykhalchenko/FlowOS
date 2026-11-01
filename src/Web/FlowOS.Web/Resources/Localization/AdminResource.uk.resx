@@ -3958,18 +3958,6 @@
   <data name="SubscriptionDetail.Sheet.ErrGeneric" xml:space="preserve">
     <value>Не вдалося виконати дію.</value>
   </data>
-  <data name="TeacherChannel.ContactPhoneLabel" xml:space="preserve">
-    <value>Номер телефону</value>
-  </data>
-  <data name="TeacherChannel.ContactEmailLabel" xml:space="preserve">
-    <value>Email</value>
-  </data>
-  <data name="TeacherChannel.ContactRemove" xml:space="preserve">
-    <value>Видалити</value>
-  </data>
-  <data name="TeacherChannel.ContactTake" xml:space="preserve">
-    <value>Взяти з профілю</value>
-  </data>
   <data name="ClientRelationships.ContactsSinceFallback.One" xml:space="preserve">
     <value>{0} контакт з {1}</value>
   </data>
@@ -6529,9 +6517,6 @@
   <data name="People.Detail.SinceLast" xml:space="preserve">
     <value>У вас з {0} · востаннє {1}</value>
   </data>
-  <data name="People.Ind.ChannelOpen" xml:space="preserve">
-    <value>Може писати вам</value>
-  </data>
   <data name="People.Badge.ChannelOpen" xml:space="preserve">
     <value>Можете звʼязатися</value>
   </data>
@@ -6594,9 +6579,6 @@
   </data>
   <data name="People.Filter.Teachers" xml:space="preserve">
     <value>Вчителі</value>
-  </data>
-  <data name="People.Teachers.Caption" xml:space="preserve">
-    <value>Викладачі, з якими встановлено зв'язок</value>
   </data>
   <data name="People.Empty.Teachers.Title" xml:space="preserve">
     <value>Немає викладачів, з якими встановлено зв'язок</value>

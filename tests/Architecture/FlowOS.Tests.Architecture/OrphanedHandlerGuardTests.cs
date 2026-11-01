@@ -87,8 +87,6 @@ public sealed class OrphanedHandlerGuardTests
     // first reading would have thrown away an open Feature's application layer, tests and all.
     private static readonly Dictionary<string, string> KnownOrphans = new(StringComparer.Ordinal)
     {
-        // #7501 layer 4 (DEC-391): the switch beside the phone / e-mail in «Безпека» is layer 5 of its stack.
-        ["SetStudentContactSharingHandler"] = "#7501 — layer 5 of 6: the «Показувати викладачам» switches in «Безпека» call it",
         // ── #2559, the original nineteen ──────────────────────────────────────────────────────────────
         // PromoteFromWaitlistHandler came OFF this list when it was wired: BookingCancelled now says which
         // seat freed up, and WaitlistPromotionOnCancellationHandler answers it. RevokeTelegramBindingHandler

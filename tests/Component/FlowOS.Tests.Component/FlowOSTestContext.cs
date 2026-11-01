@@ -435,6 +435,12 @@ public abstract class FlowOSTestContext : BunitContext
         Services.AddScoped<FlowOS.Web.Student.StudentOnboardingState>();
         Services.AddSingleton(NSubstitute.Substitute.For<FlowOS.Web.Student.IStudentClient>());
         Services.AddSingleton(NSubstitute.Substitute.For<FlowOS.Web.Student.IAccountContactClient>());
+        // DEC-391: no student profile by default — «Безпека» then draws no «Показувати викладачам» switch; a test that needs one registers its own.
+        var sharing = NSubstitute.Substitute.For<FlowOS.Web.Student.IContactSharingClient>();
+        NSubstitute.SubstituteExtensions.Returns(
+            sharing.GetAsync(NSubstitute.Arg.Any<FlowOS.BuildingBlocks.Domain.Platform.PlatformActorId>(), NSubstitute.Arg.Any<CancellationToken>()),
+            Task.FromResult(new FlowOS.Web.Student.ContactSharingDto(false, false, false)));
+        Services.AddSingleton(sharing);
         Services.AddSingleton(NSubstitute.Substitute.For<FlowOS.Web.Admin.IStudioSettingsClient>());
         // #4468 — PractitionerDetail's invite-time picker injects this to load the roster's unlinked
         // placeholders. Default: empty roster, matching the rest of this file's convention — a test

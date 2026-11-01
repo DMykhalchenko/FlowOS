@@ -23,40 +23,33 @@
 @inject IStringLocalizer<AdminResource> Localizer
 
 <div class="ppl">
-    @if (Lens == PeopleLens.Student)
-    {
-        @* Per-STUDENT, not per-row, so it sits above the list (owner ruling 5, DEC-162). *@
-        <TeacherContactConsent />
-    }
-    @if (Lens != PeopleLens.Student)
-    {
-        <div class="ppl-filter">
-            @if (Lens == PeopleLens.Teacher)
-            {
-                @* The feed's period key (FlowFeedToolbar, #6382 B), mirrored in this component's scoped CSS: it opens the
-                   second control in the SAME slot and is lit while it is narrowing the list. *@
-                <button type="button" class="@(_state == PeopleStateFilter.All ? "ppl-filter-key" : "ppl-filter-key is-narrowed")"
-                        @onclick="ToggleFilter" aria-expanded="@(_filterOpen ? "true" : "false")"
-                        aria-label="@FilterKeyLabel" title="@FilterKeyLabel">
-                    <FlowIcon Name="filter" Size="20" />
-                </button>
-            }
-            @if (_filterOpen && Lens == PeopleLens.Teacher)
-            {
-                <FlowSegmented Class="ppl-state" Items="@StateItems"
-                               ActiveIndex="@Array.IndexOf(StateOrder, _state)"
-                               ActiveIndexChanged="OnStateChangedAsync"
-                               AriaLabel="@Localizer["People.Aria.State"]" />
-            }
-            else
-            {
-                <FlowSegmented Items="@RelationItems"
-                               ActiveIndex="@(_state == PeopleStateFilter.All ? Array.IndexOf(RelationOrder, _relation) : -1)"
-                               ActiveIndexChanged="OnRelationChangedAsync"
-                               AriaLabel="@Localizer["People.Aria.Relation"]" />
-            }
-        </div>
-    }
+    <div class="ppl-filter">
+        @if (Lens == PeopleLens.Teacher)
+        {
+            @* The feed's period key (FlowFeedToolbar, #6382 B), mirrored in this component's scoped CSS: it opens the
+               second control in the SAME slot and is lit while it is narrowing the list. *@
+            <button type="button" class="@(_state == PeopleStateFilter.All ? "ppl-filter-key" : "ppl-filter-key is-narrowed")"
+                    @onclick="ToggleFilter" aria-expanded="@(_filterOpen ? "true" : "false")"
+                    aria-label="@FilterKeyLabel" title="@FilterKeyLabel">
+                <FlowIcon Name="filter" Size="20" />
+            </button>
+        }
+        @if (_filterOpen && Lens == PeopleLens.Teacher)
+        {
+            <FlowSegmented Class="ppl-state" Items="@StateItems"
+                           ActiveIndex="@Array.IndexOf(StateOrder, _state)"
+                           ActiveIndexChanged="OnStateChangedAsync"
+                           AriaLabel="@Localizer["People.Aria.State"]" />
+        }
+        else
+        {
+            <FlowSegmented Items="@RelationItems"
+                           ActiveIndex="@(_state == PeopleStateFilter.All ? Array.IndexOf(RelationOrder, _relation) : -1)"
+                           ActiveIndexChanged="OnRelationChangedAsync"
+                           AriaLabel="@Localizer["People.Aria.Relation"]" />
+        }
+    </div>
+
 
     @if (Lens == PeopleLens.Teacher)
     {
@@ -91,24 +84,18 @@
     {
         <div class="ppl-empty-state">
             <p class="ppl-muted">@EmptyTitle()</p>
-            @if (Lens != PeopleLens.Student)
-            {
-                <p class="ppl-muted ppl-empty-hint">@EmptyHint()</p>
-            }
+            <p class="ppl-muted ppl-empty-hint">@EmptyHint()</p>
+        
         </div>
     }
     else
     {
-        @if (Lens == PeopleLens.Student)
-        {
-            <p class="ppl-caption">@Localizer["People.Teachers.Caption"]</p>
-        }
         <div class="ppl-list">
             @foreach (var p in _rows)
             {
                 var row = p;
                 <div class="ppl-item">
-                    <AssistRow Variant="Settings" Icon="@IconOf(row)" ImageSrc="@row.AvatarUrl" Initial="@InitialOf(row)" Context="@(Lens == PeopleLens.Student ? null : MembershipOf(row))"
+                    <AssistRow Variant="Settings" Icon="@IconOf(row)" ImageSrc="@row.AvatarUrl" Initial="@InitialOf(row)" Context="@MembershipOf(row)"
                                Title="@TitleOf(row)" DetailContent="@DetailOf(row)">
                         <Trailing>
                             @if (row.Actions.Count > 0)
@@ -202,7 +189,6 @@
     // (#7056): its one relation is the starting point, and a student has nothing to hide or block here.
     private PeopleRelationFilter[] RelationOrder => Lens switch
     {
-        PeopleLens.Student => [PeopleRelationFilter.Teachers],
         PeopleLens.Space => [PeopleRelationFilter.Clients, PeopleRelationFilter.Followers],
         _ => [PeopleRelationFilter.Clients, PeopleRelationFilter.Students, PeopleRelationFilter.Followers],
     };
@@ -268,7 +254,6 @@
             var page = Lens switch
             {
                 PeopleLens.Space => await PeopleClient.GetSpacePeopleAsync(Tenant!.Value, query, CancellationToken.None),
-                PeopleLens.Student => await PeopleClient.GetStudentPeopleAsync(_teacherId!.Value, query, CancellationToken.None),
                 _ => await PeopleClient.GetTeacherPeopleAsync(_teacherId!.Value, query, CancellationToken.None),
             };
             if (ticket != _loadTicket) return;
@@ -377,9 +362,6 @@
                 case PeopleLens.Space:
                     await PeopleClient.ExecuteSpaceActionAsync(Tenant!.Value, p.ClientId!.Value, action, CancellationToken.None);
                     break;
-                case PeopleLens.Student:
-                    await PeopleClient.ExecuteStudentActionAsync(_teacherId!.Value, p.ActorId, action, CancellationToken.None);
-                    break;
                 default:
                     await PeopleClient.ExecuteTeacherActionAsync(_teacherId!.Value, p.ActorId, action, CancellationToken.None);
                     break;
@@ -448,9 +430,7 @@
     // PEOPLE-002: no contact data here, only the relationship's own facts. The student's teacher card carries its one
     // state as an indicator (dot + words, the «Сповіщення» channel-row shape); every other row is the line that says
     // since when the person is in the teacher's life, then the badges that say what they are.
-    private RenderFragment? DetailOf(PersonRowDto p) => Lens == PeopleLens.Student
-        ? (p.ChannelOpen ? ChannelOpenIndicator : null)
-        : @<text>
+    private RenderFragment? DetailOf(PersonRowDto p) => @<text>
             @if (SinceOf(p) is { } since)
             {
                 <span class="ppl-since">@since</span>
@@ -504,8 +484,6 @@
         p.MembershipPlan is not null && p.MembershipUntil is { } until
             ? Localizer["People.Ind.Membership", p.MembershipPlan, Format(until.ToDateTime(TimeOnly.MinValue))].Value
             : null;
-
-    private RenderFragment ChannelOpenIndicator => @<span class="ppl-ch ppl-ch-active">@Localizer["People.Ind.ChannelOpen"]</span>;
 
     // Non-breaking spaces: a date is one unit, so a long «since … last …» line wraps between dates and never strands
     // a year on a line of its own.

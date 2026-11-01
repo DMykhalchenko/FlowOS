@@ -80,31 +80,6 @@ public sealed class PeopleClientComposeTests
     // ---- student lens ----------------------------------------------------------------------------------------
 
     [Fact]
-    public void Student_TeacherWithChannel_OffersCloseChannel_AndNothingTeacherSided()
-    {
-        var row = Assert.Single(PeopleClient.ComposeStudent([NewId()]));
-
-        Assert.Equal(PersonRelation.TeacherWithChannel, row.Relations);
-        Assert.Equal([PersonAction.RevokeChannel], row.Actions);
-        Assert.DoesNotContain(PersonAction.Hide, row.Actions);
-        Assert.DoesNotContain(PersonAction.SeverStudent, row.Actions);
-    }
-
-    [Fact]
-    public void Student_RepeatedTeacher_IsOneRow()
-    {
-        var t = NewId();
-
-        Assert.Single(PeopleClient.ComposeStudent([t, t]));
-    }
-
-    [Fact]
-    public void Student_NoTeachers_YieldsNoRows_NeverAFollowerOrBlockedRow()
-    {
-        Assert.Empty(PeopleClient.ComposeStudent([]));
-    }
-
-    [Fact]
     public void DistinctPeople_AreDistinctRows()
     {
         var rows = PeopleClient.Compose([Client(NewId()), Client(NewId())], [new RecentStudentEdge(NewId(), T1, false)], [NewId()], []);
