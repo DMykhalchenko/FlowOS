@@ -2280,6 +2280,21 @@ Email: {Email}
   <data name="Email.booking.class_moved_online.Body.Templated" xml:space="preserve">
     <value>Заняття «{ClassName}» {When} тепер онлайн. Посилання з’явиться на сторінці заняття незадовго до початку. Якщо це вам не підходить, ви можете відмовитися до початку — у FlowOS.</value>
   </data>
+  <data name="Notifications.Type.LeaderReplaced" xml:space="preserve">
+    <value>У заняття, на яке ви записані, змінився ведучий</value>
+  </data>
+  <data name="Notifications.Type.LeaderReplaced.Templated" xml:space="preserve">
+    <value>Веде {Leader} · замість {PreviousLeader}</value>
+  </data>
+  <data name="Email.booking.leader_replaced.Subject" xml:space="preserve">
+    <value>У вашого заняття змінився ведучий</value>
+  </data>
+  <data name="Email.booking.leader_replaced.Body" xml:space="preserve">
+    <value>У заняття, на яке ви записані, змінився ведучий. Якщо це вам не підходить, ви можете відмовитися до початку — у FlowOS.</value>
+  </data>
+  <data name="Email.booking.leader_replaced.Body.Templated" xml:space="preserve">
+    <value>Заняття «{ClassName}» {When}: веде {Leader} · замість {PreviousLeader}. Якщо це вам не підходить, ви можете відмовитися до початку — у FlowOS.</value>
+  </data>
   <data name="Email.booking.class_moved_pending.Subject" xml:space="preserve">
     <value>Ваше заняття перенесено</value>
   </data>

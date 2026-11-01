@@ -357,6 +357,57 @@ the latter.
 - Idempotency Considerations: one notification per booking and channel, keyed on the booking id — a redelivery is refused as a duplicate by Notifications' own dedup and is not an error. A booking made after the move knew what it was (`RequestedAtUtc` at or after the event's moment) and is not told; a cancelled or unconfirmed one has nothing to be told about.
 - Wording: the notice **promises no refund**. A booking paid by a membership has no money to return, and the consumer that restores its visit does not exist yet; the refund of a paid booking happens on the cancel path (#7385), not in this text.
 
+### SlotLeaderReplaced
+- Classification: Domain Event
+- Description: The leader of a class that has not begun was replaced — `ScheduleSlot.ReplaceLeader` (#7427, DEC-255 D21-K9). Raised once per class, so a series replacement raises one per future occurrence it changed, each carrying that class's own `OriginalLeaderId`. `SlotInstructorAssigned` is raised beside it so the practitioner calendar sync follows the new leader.
+- Producer Context: Scheduling
+- Consumer Contexts: Notifications (Web `SlotLeaderReplacedNotificationHandler` — every person holding a CONFIRMED booking made BEFORE the change is told once «Веде X · замість Y» and that they may leave before the class starts; Web `SlotLeaderReplacedActionItemHandler` — closes the host's «Потрібна заміна» for the class). Wallet pass update (DEC-275 D26-K10) is a declared dependency: no Wallet consumer exists yet, and this event is its trigger when one does.
+- Required Data: TenantId, SlotId, OriginalLeaderId (who was FIRST assigned, kept across further replacements), PreviousLeaderId (who led until now), NewLeaderId, OccurredAtUtc
+- Tenant Requirements: TenantId nullable like every class event (DEC-109); the consumers do nothing for a class with no studio, which has no roster to name the leaders from.
+- Allowed only until the class starts and only for a class that has a leader (otherwise `AssignInstructor`). Free-cancel: a booking made before `ScheduleSlot.LeaderReplacedAtUtc` may be cancelled outside the window under the reason `leader_replaced` (`Booking.CancelBecauseLeaderReplaced`), the second member of the family «заняття змінено хостом» (DEC-255 D21-K10) beside `moved_online`.
+- Idempotency Considerations: one notification per booking and channel, keyed on the booking id. A booking made at or after the event's moment knew who leads and is not told.
+
+### SubstitutionRequested
+- Classification: Domain Event
+- Description: A host asked a TEACHER (a roster instructor linked to a platform actor) to take over a class or the rest of its series — `SubstitutionRequest.Request` (#7427, DEC-255 D21-S3). The class does not change until she accepts. An instructor without an account is assigned at once (`ReplaceLeaderHandler`) and has no request.
+- Producer Context: Scheduling
+- Consumer Contexts: Notifications (Web `SubstitutionRequestedActionItemHandler` — «Марія просить замінити» in the asked teacher's «Потребує дії» with the response deadline; it also closes the host's «Потрібна заміна» for the class)
+- Required Data: RequestId, TenantId, SlotId, Scope (`ThisClass` / `WholeSeries`), RequestedActorId, RequestedByActorId, ResponseDeadlineUtc, OccurredAt
+- Tenant Requirements: tenant-owned by the studio; the asked teacher travels as a `PlatformActorId`, never a foreign key.
+- One Pending request per class (`substitution.already_pending`). The deadline defaults to the class start and may be shorter, never later.
+
+### SubstitutionAccepted
+- Classification: Domain Event
+- Description: The asked teacher accepted. The same unit of work changes the leader of the class — or of every following class of the series — through `ScheduleSlot.ReplaceLeader`, so the request is Accepted iff the leader changed.
+- Producer Context: Scheduling
+- Consumer Contexts: Notifications (Web `SubstitutionAcceptedActionItemHandler` — closes her item)
+- Required Data: RequestId, TenantId, SlotId, RequestedActorId, RequestedByActorId, OccurredAt
+- Tenant Requirements: TenantId required.
+
+### SubstitutionDeclined
+- Classification: Domain Event
+- Description: The asked teacher declined (DEC-255 D21-S4); the class stays with the host.
+- Producer Context: Scheduling
+- Consumer Contexts: Notifications (Web `SubstitutionDeclinedActionItemHandler` — closes her item and opens the host's «Потрібна заміна» for the class: ask another, or cancel)
+- Required Data: RequestId, TenantId, SlotId, RequestedActorId, RequestedByActorId, OccurredAt
+- Tenant Requirements: TenantId required.
+
+### SubstitutionExpired
+- Classification: Domain Event
+- Description: A Pending request passed its response deadline — driven by `SubstitutionRequestExpirySweeper` (DEC-255 D21-K11); idempotent, a request that is not Pending or not yet due raises nothing. A late answer is refused (`substitution.deadline_passed`) even before the sweeper runs.
+- Producer Context: Scheduling
+- Consumer Contexts: Notifications (Web `SubstitutionExpiredActionItemHandler` — closes her item as expired and opens the host's «Потрібна заміна»)
+- Required Data: RequestId, TenantId, SlotId, RequestedActorId, RequestedByActorId, OccurredAt
+- Tenant Requirements: TenantId required; the sweeper is cross-tenant by design.
+
+### SubstitutionCancelled
+- Classification: Domain Event
+- Description: The host withdrew a Pending request (to ask another teacher), or assigned an instructor to the same class meanwhile. Only the requester may cancel.
+- Producer Context: Scheduling
+- Consumer Contexts: Notifications (Web `SubstitutionCancelledActionItemHandler` — closes her item)
+- Required Data: RequestId, TenantId, SlotId, RequestedActorId, OccurredAt
+- Tenant Requirements: TenantId required.
+
 ### ClassCancelled
 - Classification: Domain Event
 - Description: Scheduled class cancelled.

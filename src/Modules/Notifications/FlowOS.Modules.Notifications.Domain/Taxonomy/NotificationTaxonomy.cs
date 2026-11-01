@@ -44,6 +44,9 @@ public static class NotificationTaxonomy
         // #7902 — the class a person booked in a hall is now online. Transactional like the cancellation beside it: a person cannot be allowed to opt
         // out of hearing that what they booked is no longer what they booked, or they turn up to a room that is empty.
         ["booking.class_moved_online"] = new(NotificationCategory.Transactional, NotificationPriority.Normal),
+        // #7427 / DEC-255 D21-S5 — the leader of a class a person booked was replaced: who they will practise with is part of what they booked, and the notice is what lets them
+        // leave free, so it cannot be opted out of.
+        ["booking.leader_replaced"] = new(NotificationCategory.Transactional, NotificationPriority.Normal),
         // #7347 / DEC-385 — the class a person booked was moved after an alarm, and later got its new time: what they booked is not what it was, so neither notice can be opted out of.
         ["booking.class_moved_pending"] = new(NotificationCategory.Transactional, NotificationPriority.Normal),
         ["booking.class_new_time"] = new(NotificationCategory.Transactional, NotificationPriority.Normal),
