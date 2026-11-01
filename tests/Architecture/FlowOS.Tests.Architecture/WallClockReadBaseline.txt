@@ -338,7 +338,7 @@ tests/Component/FlowOS.Tests.Component/DiscoveryFeedSourceGuestInstructorTests.c
 tests/Component/FlowOS.Tests.Component/DiscoverySlotFeedItemAccentSeparationTests.cs	2
 tests/Component/FlowOS.Tests.Component/EditContentPageTests.cs	4
 tests/Component/FlowOS.Tests.Component/EditPlatformContentPageTests.cs	3
-tests/Component/FlowOS.Tests.Component/EditVenuelessEventPageTests.cs	16
+tests/Component/FlowOS.Tests.Component/EditVenuelessEventPageTests.cs	8
 tests/Component/FlowOS.Tests.Component/EnrolSheetTests.cs	3
 tests/Component/FlowOS.Tests.Component/EnrollmentClientTeacherEnrolTests.cs	1
 tests/Component/FlowOS.Tests.Component/EnrollmentDetailTests.cs	16
