@@ -61,6 +61,14 @@
             <span class="tc-line-k">@Shared["MyStudentCard.Visits"]</span>
             <span class="tc-line-v">@VisitsText(row)</span>
         </div>
+
+        @if (row.Plan is { } plan)
+        {
+            <div class="tc-line" data-testid="my-student-card-plan">
+                <span class="tc-line-k">@Shared["MyStudentCard.Learning"]</span>
+                <span class="tc-line-v">@PlanText(plan)</span>
+            </div>
+        }
     }
 </main>
 
@@ -136,6 +144,13 @@
         PersonSource.Studio => row.PlaceName is { Length: > 0 } studio ? string.Format(Shared["MyStudents.StudioTag"].Value, studio) : Shared["MyStudents.SourceStudioBare"].Value,
         _ => null,
     };
+
+    // «Основи віньяси · 4 з 8»; the plan's name is left out when it could not be read.
+    private string PlanText(PlanProgress plan)
+    {
+        var progress = string.Format(Shared["MyStudents.Plan"].Value, plan.Done, plan.Total);
+        return string.IsNullOrWhiteSpace(plan.Title) ? progress : plan.Title + " · " + progress;
+    }
 
     private string VisitsText(PersonRowDto row)
     {

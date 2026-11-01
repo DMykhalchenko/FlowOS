@@ -66,6 +66,25 @@ public sealed class TeacherStudentCardPageTests : FlowOSTestContext
     }
 
     [Fact]
+    public void ThePlanLineNamesThePlanAndTheProgress_AndIsAbsentWithoutAPlan()
+    {
+        var student = Row(channelOpen: true) with { Plan = new PlanProgress(4, 8, "Основи віньяси") };
+        var cut = RenderCard([student], student.ActorId.Value);
+
+        cut.WaitForAssertion(() => Assert.Equal("Основи віньяси · plan 4 of 8", cut.Find("[data-testid=my-student-card-plan] .tc-line-v").TextContent));
+    }
+
+    [Fact]
+    public void WithoutAPlanThereIsNoPlanLine()
+    {
+        var student = Row(channelOpen: true);
+        var cut = RenderCard([student], student.ActorId.Value);
+
+        cut.WaitForAssertion(() => Assert.NotEmpty(cut.FindAll("[data-testid=my-student-card-name]")));
+        Assert.Empty(cut.FindAll("[data-testid=my-student-card-plan]"));
+    }
+
+    [Fact]
     public void WithoutADisclosedPhoneThereIsNoCallDoor()
     {
         var closed = Row(channelOpen: true);

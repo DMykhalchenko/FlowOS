@@ -105,7 +105,8 @@ public sealed record PersonRowDto(
     public Guid Key => ClientId ?? ActorId.Value;
 }
 
-public readonly record struct PlanProgress(int Done, int Total);
+// Title: the plan's own name, read for the card's «Навчання» line (board MyStudentCard); null when the plan could not be read.
+public readonly record struct PlanProgress(int Done, int Total, string? Title = null);
 
 // D27-T2: the sources of a person in «Мої учні». The invitation is not here — a pending one is not listed, and an accepted one is a student like any other.
 public enum PersonSource
