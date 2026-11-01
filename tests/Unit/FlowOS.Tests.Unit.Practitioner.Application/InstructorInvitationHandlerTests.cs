@@ -212,6 +212,7 @@ public sealed class InstructorInvitationHandlerTests
         Assert.Equal(InstructorInvitationPreviewState.Pending, pending.State);
         Assert.Equal("Olena", pending.InviteeName);
         Assert.Equal(Tenant, pending.TenantId);
+        Assert.Equal(issued.ExpiresAt, pending.ExpiresAt);
 
         await new RevokeInstructorInvitationHandler(_invitations)
             .HandleAsync(new RevokeInstructorInvitationCommand(Tenant, issued.InvitationId), CancellationToken.None);
