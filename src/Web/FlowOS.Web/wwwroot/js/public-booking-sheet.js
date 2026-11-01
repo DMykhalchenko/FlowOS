@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: Apache-2.0
-// #9246 (boards SpaceBook, SpaceBookSignedIn; D52-E2, board-authoring §5) — the booking sheet over `/p/{slug}?book=<slot>` is a place in the URL,
+// #9246, #9247 (boards SpaceBook, SpaceBookSignedIn; D52-E2, board-authoring §5) — the booking sheet over `/p/{slug}?book=<slot>` is a place in the URL,
 // and its open, its switch to another class and its close are plain links, each of which writes a history entry. Open, close, open another,
 // close... left one entry apiece, so Back walked every sheet state the visitor had been through before it reached the page they came from.
 //
@@ -29,6 +29,15 @@
         }
     }
 
+    function closeTo(href) {
+        if (ownsEntry) {
+            ownsEntry = false;
+            window.history.back();
+        } else {
+            replaceWith(href);
+        }
+    }
+
     function bookLink(link) {
         if (link.target && link.target !== '_self') return false;
         if (link.hasAttribute('download') || link.origin !== window.location.origin) return false;
@@ -44,12 +53,7 @@
             if (link.origin !== window.location.origin) return;
             e.preventDefault();
             e.stopImmediatePropagation();
-            if (ownsEntry) {
-                ownsEntry = false;
-                window.history.back();
-            } else {
-                replaceWith(link.href);
-            }
+            closeTo(link.href);
             return;
         }
 
@@ -62,6 +66,44 @@
             ownsEntry = true;
         }
     }, true);
+
+    // #9247 — a swipe down closes the sheet (board-authoring §5, D52-E2: «swipe, scrim, Esc or system back»). Nothing wired it: the sheet is drawn by the
+    // circuit, and sheet-swipe.js is a Blazor module BookingPage never imported. The recogniser is the one of studio-sheets.js — a dominantly-downward drag
+    // of CLOSE_SWIPE that STARTED with the sheet scrolled to the top, acted on the MOVE and not the lift, because an in-app browser takes such a drag for
+    // the page behind and ends it in `touchcancel` (#9203). It closes through the same path as the scrim, so history behaves the same.
+    var CLOSE_SWIPE = 60;
+    var armed = false, x0 = 0, y0 = 0;
+
+    function touchSheet(target) {
+        return target instanceof Element ? target.closest('.bk-sheet-page .bk-sheet') : null;
+    }
+
+    function dismiss() {
+        var scrim = document.querySelector('.bk-sheet-page a.bk-sheet-scrim[href]');
+        if (scrim) closeTo(scrim.href);
+    }
+
+    document.addEventListener('touchstart', function (e) {
+        var sheet = touchSheet(e.target);
+        var t = e.touches[0];
+        armed = !!sheet && !!t && sheet.scrollTop <= 0 && !e.target.closest('[data-no-swipe]');
+        if (t) { x0 = t.clientX; y0 = t.clientY; }
+    }, { passive: true });
+
+    document.addEventListener('touchmove', function (e) {
+        if (!armed) return;
+        var t = e.touches[0];
+        if (!t) return;
+        var dx = t.clientX - x0, dy = t.clientY - y0;
+        if (dy > 0 && Math.abs(dy) > Math.abs(dx) && e.cancelable) e.preventDefault();
+        if (dy >= CLOSE_SWIPE && Math.abs(dy) > Math.abs(dx)) {
+            armed = false;
+            dismiss();
+        }
+    }, { passive: false });
+
+    document.addEventListener('touchend', function () { armed = false; }, { passive: true });
+    document.addEventListener('touchcancel', function () { armed = false; }, { passive: true });
 
     window.addEventListener('popstate', function () { ownsEntry = false; });
 })();

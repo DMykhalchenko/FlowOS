@@ -32,6 +32,18 @@ public sealed class PublicBookingSheetScriptGuardTests
     }
 
     [Fact]
+    public void ASwipeDown_ClosesThroughTheScrimPath_OnTheMove()
+    {
+        var script = Script;
+
+        Assert.Contains("'touchmove'", script);
+        Assert.Contains("'touchcancel'", script);
+        Assert.Contains("sheet.scrollTop <= 0", script);
+        Assert.Contains("closeTo(scrim.href)", script);
+        Assert.Contains("CLOSE_SWIPE = 60", script);
+    }
+
+    [Fact]
     public void AClickThatAsksForSomethingElse_IsLeftToTheBrowser()
     {
         Assert.Matches(new Regex(@"e\.defaultPrevented \|\| e\.button !== 0 \|\| e\.metaKey \|\| e\.ctrlKey \|\| e\.shiftKey \|\| e\.altKey"), Script);
