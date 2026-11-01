@@ -6388,7 +6388,18 @@ public sealed class EventDetailPageTests : FlowOSTestContext
         cut.FindAll("button.ev-bbtn")[0].Click();
         Assert.Equal(3, cut.FindAll("a.ev-bcal-row").Count);
         Assert.Contains("calendar.google.com", cut.FindAll("a.ev-bcal-row")[0].GetAttribute("href"));
-        Assert.StartsWith("data:text/calendar", cut.FindAll("a.ev-bcal-row")[1].GetAttribute("href"));
+        var icsHref = cut.FindAll("a.ev-bcal-row")[1].GetAttribute("href")!;
+        Assert.StartsWith("data:text/calendar;charset=utf-8,", icsHref);
+
+        // What a calendar app receives: one event with the class's title, its times in UTC and its address.
+        var ics = Uri.UnescapeDataString(icsHref["data:text/calendar;charset=utf-8,".Length..]);
+        var lines = ics.Split("\r\n", StringSplitOptions.RemoveEmptyEntries);
+        Assert.Equal(["BEGIN:VCALENDAR", "VERSION:2.0"], lines[..2]);
+        Assert.Contains("SUMMARY:Вечірня віньяса", lines);
+        Assert.Contains($"DTSTART:{Upcoming.UtcDateTime:yyyyMMdd'T'HHmmss'Z'}", lines);
+        Assert.Contains($"DTEND:{Upcoming.AddHours(1).UtcDateTime:yyyyMMdd'T'HHmmss'Z'}", lines);
+        Assert.Contains("END:VEVENT", lines);
+        Assert.Equal("END:VCALENDAR", lines[^1]);
 
         cut.FindAll("button.ev-bbtn")[1].Click();
         Assert.Contains("not available yet", cut.Find(".ev-booked p.ev-terms[role='status']").TextContent);
