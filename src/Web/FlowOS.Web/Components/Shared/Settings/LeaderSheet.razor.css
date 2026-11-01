@@ -126,3 +126,18 @@
 }
 
 .ls-btn:focus-visible { outline: var(--focus-ring); outline-offset: var(--focus-ring-offset); }
+
+.ls-remove {
+    display: flex;
+    align-items: center;
+    min-height: 52px;
+    padding: 0;
+    border: none;
+    background: transparent;
+    font: 600 15px/1.2 var(--sans);
+    color: var(--rose-ink);
+    text-align: left;
+    cursor: pointer;
+}
+
+.ls-remove:focus-visible { outline: var(--focus-ring); outline-offset: var(--focus-ring-offset); }

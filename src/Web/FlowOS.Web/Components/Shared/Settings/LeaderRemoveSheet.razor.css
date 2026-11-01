@@ -1,0 +1,134 @@
+/* SPDX-License-Identifier: Apache-2.0 */
+/* The removal sheet (board LeaderRemove, #7443): title, one line under it, three 52px rows; a red value says the classes still need a replacement.
+   The dock is «Назад» and the main key. Disabled follows D41-S4 (dashed border, muted ink). */
+
+.lr-sheet {
+    display: flex;
+    flex-direction: column;
+    gap: 2px;
+}
+
+.lr-title {
+    font: 600 26px/1.1 var(--display);
+    color: var(--sumi);
+}
+
+.lr-sub {
+    margin: 2px 0 6px;
+    font: 400 15px/1.3 var(--sans);
+    color: var(--sumi-2);
+}
+
+.lr-row {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    min-height: 52px;
+    border-bottom: 1px solid var(--line-row);
+}
+
+.lr-row-title {
+    flex: 1 1 0;
+    font: 400 15px/1.3 var(--sans);
+    color: var(--sumi);
+}
+
+.lr-row-val {
+    font: 700 15px/1.3 var(--sans);
+    color: var(--sumi);
+    text-align: right;
+}
+
+.lr-row-val--bad {
+    color: var(--rose-ink);
+}
+
+.lr-list {
+    margin: 0;
+    padding: 0;
+    list-style: none;
+}
+
+.lr-pick {
+    display: flex;
+    flex-direction: column;
+    align-items: flex-start;
+    width: 100%;
+    min-height: 56px;
+    padding: 8px 0;
+    border: none;
+    border-bottom: 1px solid var(--line-row);
+    background: transparent;
+    font: inherit;
+    color: var(--sumi);
+    text-align: left;
+    cursor: pointer;
+}
+
+.lr-pick:focus-visible { outline: var(--focus-ring); outline-offset: var(--focus-ring-offset); }
+
+.lr-pick:disabled {
+    color: var(--sumi-3);
+    cursor: default;
+}
+
+.lr-pick-name { font: 400 16px/1.3 var(--sans); }
+
+.lr-pick-sub { font: 400 13px/1.3 var(--sans); color: var(--sumi-3); }
+
+.lr-hint {
+    margin: 8px 0 0;
+    font: 400 14px/1.4 var(--sans);
+    color: var(--sumi-3);
+}
+
+.lr-message {
+    margin: 8px 0 0;
+    font: 400 13px/1.4 var(--sans);
+    color: var(--rose-ink);
+}
+
+.lr-sheet ::deep .lr-dock {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: var(--space-3);
+    padding: var(--space-3) 0 var(--space-1);
+    margin-top: var(--space-2);
+}
+
+.lr-back {
+    height: 44px;
+    padding: 0 8px;
+    border: none;
+    background: transparent;
+    font: 600 15px/1 var(--sans);
+    color: var(--sumi-2);
+    cursor: pointer;
+}
+
+.lr-btn {
+    height: 44px;
+    padding: 0 22px;
+    border: none;
+    border-radius: var(--r-pill);
+    background: var(--take);
+    color: var(--ink-on-take);
+    font: 700 15px/1 var(--sans);
+    cursor: pointer;
+}
+
+.lr-btn--danger {
+    background: var(--rose-ink);
+    color: var(--paper);
+}
+
+.lr-btn:disabled {
+    border: 1px dashed var(--sumi-3);
+    background: transparent;
+    color: var(--sumi-3);
+    cursor: default;
+}
+
+.lr-back:focus-visible,
+.lr-btn:focus-visible { outline: var(--focus-ring); outline-offset: var(--focus-ring-offset); }
