@@ -107,6 +107,30 @@ public sealed class SettingsPageHostFacetTests : FlowOSTestContext
         cut.WaitForAssertion(() => Assert.Contains("Business", cut.Markup), Liveness);
     }
 
+    // #9236 — prod: «Collection was modified» in SupplyParameterFromQueryValueProvider.OnLocationChanged on /settings?active=. The category bodies hold
+    // [SupplyParameterFromQuery]; one disposed INSIDE the navigation turn (the provider's walk) breaks the navigation. So the swap must come after it.
+    [Fact]
+    public async Task ChangingActive_SwapsTheCategoryBody_AfterTheNavigationTurn_NotInsideIt()
+    {
+        var cut = RenderPage(activeQuery: "telegram");
+        cut.WaitForAssertion(() => Assert.Contains("BotFather", cut.Markup), Liveness);
+
+        var nav = Services.GetRequiredService<NavigationManager>();
+        string? insideTheTurn = null;
+        await cut.InvokeAsync(() =>
+        {
+            nav.NavigateTo("/settings?active=space-profile");
+            insideTheTurn = cut.Markup;
+        });
+
+        Assert.Contains("BotFather", insideTheTurn!);
+        cut.WaitForAssertion(() =>
+        {
+            Assert.Contains("Business", cut.Markup);
+            Assert.DoesNotContain("BotFather", cut.Markup);
+        }, Liveness);
+    }
+
     // #2564 — space authoring moved out of the calendar into settings + the host wizard. Since #7063 the category is
     // the «Приміщення» card grid (RoomsSettingsBody); what it must still carry is the way to create a hall.
     [Fact]

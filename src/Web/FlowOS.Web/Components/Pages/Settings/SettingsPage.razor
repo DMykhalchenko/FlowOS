@@ -259,6 +259,7 @@ else
     public string? MessengerResult { get; set; }
 
     private bool _initialized;
+    private bool _disposed;
     private AppFacet _facet = AppFacet.Student;
     private SettingsTreeContext _context = new(AppFacet.Student);
     private TenantId? _tenantId;
@@ -293,9 +294,17 @@ else
 
     // #3379 — OnInitialized runs once per instance, but the router reuses it across a query-only navigation, so
     // anything keyed on the query (the active category) is derived here on every navigation.
-    protected override void OnParametersSet()
+    //
+    // #9236 — and one dispatcher turn AFTER the notification, never inside it: the category bodies carry [SupplyParameterFromQuery], and swapping
+    // them while SupplyParameterFromQueryValueProvider walks its subscribers in OnLocationChanged disposes one mid-walk — in .NET 10 an
+    // unsubscribe is not buffered, «Collection was modified», the navigation fails (prod 2026-11-01, /settings?active=security; same class as #9178).
+    protected override async Task OnParametersSetAsync()
     {
-        if (_initialized)
+        if (!_initialized)
+            return;
+
+        await Task.Yield();
+        if (!_disposed)
             Apply();
     }
 
@@ -490,6 +499,7 @@ else
 
     public void Dispose()
     {
+        _disposed = true;
         ActiveFacet.Changed -= OnFacetChanged;
         if (_ownsShellGate)
             ShellGate.SetHardGate(false);
