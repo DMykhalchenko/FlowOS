@@ -89,7 +89,9 @@ public sealed record PersonRowDto(
     bool IsUnlinked = false,
     // Space lens only (#7058): the membership the client would draw on today, as «план» and its last valid day.
     string? MembershipPlan = null,
-    DateOnly? MembershipUntil = null)
+    DateOnly? MembershipUntil = null,
+    // Teacher lens only (#7488, DEC-278): the name of the studio of the person's latest class with the teacher, read at display by the occurrence reference. Null for a class with no studio.
+    string? StudioName = null)
 {
     // What the list and its busy-set identify a row by.
     public Guid Key => ClientId ?? ActorId.Value;

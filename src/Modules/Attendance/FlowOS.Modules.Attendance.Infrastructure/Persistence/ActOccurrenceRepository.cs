@@ -86,6 +86,21 @@ public sealed class ActOccurrenceRepository : IActOccurrenceRepository
         return tenantId;
     }
 
+    public async Task<IReadOnlyDictionary<Guid, TenantId>> FindTenantsOfAsync(IReadOnlyCollection<Guid> occurrenceIds, CancellationToken cancellationToken)
+    {
+        if (occurrenceIds.Count == 0)
+            return new Dictionary<Guid, TenantId>();
+
+        var ids = occurrenceIds.Select(i => new ActOccurrenceId(i)).ToList();
+        var rows = await _db.ActOccurrences
+            .Where(o => ids.Contains(o.Id) && o.TenantIdOrNull != null)
+            .Select(o => new { o.Id, o.TenantIdOrNull })
+            .ToListAsync(cancellationToken)
+            .ConfigureAwait(false);
+
+        return rows.ToDictionary(r => r.Id.Value, r => r.TenantIdOrNull!.Value);
+    }
+
     public async Task<IReadOnlyList<ActOccurrence>> FindSealedWithinReflectionWindowAsync(TenantId tenantId, TrustSubjectRef self, DateTimeOffset now, CancellationToken cancellationToken)
     {
         // The window is the aggregate's own (ReflectionWindowOpenAt: anchored on ExpectedEndAt, #3089), not a

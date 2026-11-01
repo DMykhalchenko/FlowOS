@@ -56,6 +56,14 @@ public sealed class EfTeacherClientRepository : ITeacherClientRepository
             return [];
 
         var clientIds = acts.Select(a => a.ClientActorId).ToList();
+        var lastOccurrences = (await _db.TeacherClientActs
+                .Where(a => a.TeacherId == teacherId)
+                .OrderByDescending(a => a.OccurredAtUtc)
+                .Select(a => new { a.ClientActorId, a.OccurrenceRef })
+                .ToListAsync(cancellationToken)
+                .ConfigureAwait(false))
+            .GroupBy(a => a.ClientActorId)
+            .ToDictionary(g => g.Key, g => g.First().OccurrenceRef);
         var profiles = await _db.TeacherClientProfiles
             .Where(p => p.TeacherId == teacherId && clientIds.Contains(p.ClientActorId))
             .ToDictionaryAsync(p => p.ClientActorId, cancellationToken)
@@ -71,7 +79,8 @@ public sealed class EfTeacherClientRepository : ITeacherClientRepository
                     profile?.Hidden ?? false,
                     a.RelationshipStartedAt,
                     a.LastActAt,
-                    a.ActCount);
+                    a.ActCount,
+                    lastOccurrences.GetValueOrDefault(a.ClientActorId));
             })
             .ToList()
             .AsReadOnly();

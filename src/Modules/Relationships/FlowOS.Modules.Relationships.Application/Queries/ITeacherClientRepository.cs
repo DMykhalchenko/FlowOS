@@ -10,7 +10,9 @@ public sealed record ClientRelationshipSummary(
     bool Hidden,
     DateTimeOffset RelationshipStartedAt,
     DateTimeOffset LastActAt,
-    int ActCount);
+    int ActCount,
+    // The occurrence of the latest act. The chain row carries no tenant (INV-REL-003/005); a reader that wants the studio of a class resolves it from this reference at display (DEC-278).
+    Guid? LastOccurrenceRef = null);
 
 public interface ITeacherClientRepository
 {

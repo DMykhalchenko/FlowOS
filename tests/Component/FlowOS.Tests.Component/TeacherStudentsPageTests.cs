@@ -47,6 +47,15 @@ public sealed class TeacherStudentsPageTests : FlowOSTestContext
     }
 
     [Fact]
+    public void ARowShowsTheStudioOfItsLatestClass_AndAClassWithNoStudioShowsNoTag()
+    {
+        var cut = RenderPage([Row("In Studio", 90, 1) with { StudioName = "Тиша" }, Row("On Their Own", 90, 2)]);
+
+        cut.WaitForAssertion(() => Assert.Equal(2, cut.FindAll("[data-testid=my-student-row]").Count));
+        Assert.Equal(["Тиша · studio"], cut.FindAll("[data-testid=my-student-studio]").Select(t => t.TextContent));
+    }
+
+    [Fact]
     public void TheListIsNewestVisitFirst_AndPressingANumeralNarrowsIt()
     {
         var cut = RenderPage([Row("Old Gone", 120, 60), Row("Recent One", 90, 1), Row("Fresh Two", 10, 5)]);

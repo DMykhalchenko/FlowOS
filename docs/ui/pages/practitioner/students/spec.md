@@ -18,6 +18,8 @@ The teacher's own list of students — the people who come to THEM, whichever st
 - **Dock (phone):** «Назад · Запросити».
 - **Swipe (phone, D15-W4, `Swipe`):** a student who has opened the channel to the teacher swipes to «Написати» → `/me/notifications/c/new?with=<person>`; the conversation keeps its own rules about who may write.
 
-**Not built yet (the board draws them):** the source tag «Де ходить» (особисто · оренда · онлайн · студія), the plan and package on the row, «Чекає оплату», «Контакт розкрито» and the desktop table (`DeskMyStudents`).
+**Studio tag (#7488, DEC-278):** a row whose latest class with the teacher was in a studio shows «<Студія> · студія» under the name, read at display — `ClientRelationshipSummary.LastOccurrenceRef` → Attendance `GetOccurrenceTenantsQuery` → the tenant name. `TeacherClientAct` carries no tenant and does not change (INV-REL-003/005); a class with no studio shows no tag.
+
+**Not built yet (the board draws them):** the rest of the source tag «Де ходить» (особисто · оренда · онлайн), the plan and package on the row, «Чекає оплату», «Контакт розкрито» and the desktop table (`DeskMyStudents`).
 
 **Door:** «Мої учні» is the FIRST tile of «Викладання» in the Menu (D27-T1, DEC-278, #7489; boards `MenuTeacher`, `MenuOwner`, `DeskMenuTeacher`, `DeskMenuOwner`, `DeskMenuOwnerPhoto`, light and dark): «Мої учні · Виплати · Заняття · Напрями» are shown and «Сторінки» goes under «Показати все». The tile leads to `/practitioner/students`. The launcher key follows only after the board PR is merged (AGENTS.md → *Before any UI change*).

@@ -3,12 +3,14 @@ using FlowOS.BuildingBlocks.Application.Errors;
 using FlowOS.BuildingBlocks.Application.Pagination;
 using FlowOS.BuildingBlocks.Domain.Platform;
 using FlowOS.BuildingBlocks.Domain.Tenancy;
+using FlowOS.Modules.Attendance.Application.Queries;
 using FlowOS.Modules.CRM.Application.Commands;
 using FlowOS.Modules.CRM.Application.Queries;
 using FlowOS.Modules.CRM.Domain.ValueObjects;
 using FlowOS.Modules.Memberships.Application.Queries;
 using FlowOS.Modules.Memberships.Domain.ValueObjects;
 using FlowOS.Modules.Relationships.Application.Commands;
+using FlowOS.Modules.Platform.Application.Tenants;
 using FlowOS.Modules.Relationships.Application.Queries;
 using FlowOS.Web.Practitioner;
 using FlowOS.Web.Scheduling;
@@ -258,7 +260,29 @@ public sealed class PeopleClient : IPeopleClient
         var blocked = await sp.GetRequiredService<IEdgeRepository>()
             .GetBlockedByActorAsync(teacherId, cancellationToken).ConfigureAwait(false);
 
-        return Compose(clients, students, followers, blocked);
+        var rows = Compose(clients, students, followers, blocked);
+        return await WithStudioNamesAsync(sp, rows, clients, cancellationToken).ConfigureAwait(false);
+    }
+
+    // DEC-278 / D27-T3: the studio tag is not on the chain row; the occurrence of the latest act says which tenant it was in, and the tenant says its name.
+    private static async Task<IReadOnlyList<PersonRowDto>> WithStudioNamesAsync(
+        IServiceProvider sp, IReadOnlyList<PersonRowDto> rows, IReadOnlyList<ClientRelationshipSummary> clients, CancellationToken cancellationToken)
+    {
+        var lastRefs = clients.Where(c => c.LastOccurrenceRef is not null).ToDictionary(c => c.ClientActorId.Value, c => c.LastOccurrenceRef!.Value);
+        if (lastRefs.Count == 0)
+            return rows;
+
+        var tenantOf = await sp.GetRequiredService<GetOccurrenceTenantsQueryHandler>()
+            .HandleAsync(new GetOccurrenceTenantsQuery([.. lastRefs.Values.Distinct()]), cancellationToken).ConfigureAwait(false);
+        var tenants = sp.GetRequiredService<ITenantRepository>();
+        var names = new Dictionary<TenantId, string?>();
+        foreach (var tenant in tenantOf.Values.Distinct())
+            names[tenant] = (await tenants.FindAsync(tenant, cancellationToken).ConfigureAwait(false))?.Name;
+
+        return [.. rows.Select(r => lastRefs.TryGetValue(r.ActorId.Value, out var occurrence)
+            && tenantOf.TryGetValue(occurrence, out var tenantId) && names.GetValueOrDefault(tenantId) is { Length: > 0 } studio
+                ? r with { StudioName = studio }
+                : r)];
     }
 
     // One row per PlatformActorId (a person both client and student of the same teacher is ONE row with two

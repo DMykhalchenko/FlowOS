@@ -3681,6 +3681,9 @@ Submitted: {SubmittedAt}</value>
   <data name="Queue.Left" xml:space="preserve">
     <value>You left the queue</value>
   </data>
+  <data name="MyStudents.StudioTag" xml:space="preserve">
+    <value>{0} · studio</value>
+  </data>
   <data name="MyStudents.Title" xml:space="preserve">
     <value>My students</value>
   </data>
