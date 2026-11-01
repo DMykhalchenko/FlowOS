@@ -6,6 +6,7 @@
 @inject ICrmAdminClient Crm
 @inject IClientVisitsClient ClientVisits
 @inject IClientCardFactsClient ClientFacts
+@inject IClientNoteAccess NoteAccess
 @inject ShellDockState Dock
 @inject NavigationManager Nav
 @inject AuthenticationStateProvider AuthState
@@ -54,7 +55,7 @@
         }
 
         <CrmClientDetail Card="@_card"
-                         Visits="@_visits" Facts="@_facts" Origin="@_origin" RelationshipStartedAt="@_startedAt"
+                         Visits="@_visits" Facts="@_facts" NoteVisible="@_noteVisible" Origin="@_origin" RelationshipStartedAt="@_startedAt"
                          OnMessageClick="@OnMessageClick"
                          OnEditClick="@(_card.IsErased || _editing || _askingInactivate ? default : EventCallback.Factory.Create(this, ToggleEdit))"
                          OnInviteClick="@(CanInvite ? EventCallback.Factory.Create(this, InviteAsync) : default)"
@@ -137,6 +138,8 @@
     // #8286 — the rest of what the card says: the attendance, and how and when the person came onto the list. A read that fails leaves them empty (no row, no block), never the card.
     private ClientVisitSummary? _visits;
     private ClientCardFacts? _facts;
+    // DEC-271 / D25-S4: the note is the owner's and the administrators' — read from the space's authority, never assumed from the page the card sits on.
+    private bool _noteVisible;
     private string? _origin;
     private DateTimeOffset? _startedAt;
     private bool _loading = true;
@@ -198,10 +201,21 @@
     {
         _visits = null;
         _facts = null;
+        _noteVisible = false;
         _origin = null;
         _startedAt = null;
         if (_card is null)
             return;
+
+        try
+        {
+            // First and on its own: the note's permission does not depend on the other reads succeeding.
+            _noteVisible = await NoteAccess.CanAccessAsync(new TenantId(TenantId), await ViewerAsync(), CancellationToken.None);
+        }
+        catch (Exception ex) when (ex is not OperationCanceledException)
+        {
+            _noteVisible = false;
+        }
 
         try
         {
@@ -213,8 +227,7 @@
             _startedAt = client.RelationshipStartedAt;
             var summaries = await ClientVisits.GetSummariesAsync(new TenantId(TenantId), [client], CancellationToken.None);
             _visits = summaries.TryGetValue(client.Id, out var summary) ? summary : null;
-            var user = (await AuthState.GetAuthenticationStateAsync()).User;
-            PlatformActorId? viewer = Guid.TryParse(user.FindFirst(System.Security.Claims.ClaimTypes.NameIdentifier)?.Value, out var viewerId) ? new PlatformActorId(viewerId) : null;
+            var viewer = await ViewerAsync();
             _facts = await ClientFacts.GetAsync(new TenantId(TenantId), client, viewer, CancellationToken.None);
         }
         catch (Exception ex) when (ex is not OperationCanceledException)
@@ -415,10 +428,20 @@
     // (component-canon §4a) — so this navigates rather than growing a second form inside the sheet.
     private void OpenMembership() => Nav.NavigateTo($"/admin/memberships/new?clientId={ClientId}");
 
+    private async Task<PlatformActorId?> ViewerAsync()
+    {
+        var user = (await AuthState.GetAuthenticationStateAsync()).User;
+        return Guid.TryParse(user.FindFirst(System.Security.Claims.ClaimTypes.NameIdentifier)?.Value, out var viewerId) ? new PlatformActorId(viewerId) : null;
+    }
+
     private async Task<string?> SaveNoteAsync(string? note)
     {
         try
         {
+            // A refusal, not a hidden button: the permission is asked again at the moment of the write.
+            if (!await NoteAccess.CanAccessAsync(new TenantId(TenantId), await ViewerAsync(), CancellationToken.None))
+                return Admin["ClientDetail.NoteForbiddenBody"];
+
             await Crm.SetClientNoteAsync(new TenantId(TenantId), ClientId, note, CancellationToken.None);
             await LoadAsync();
             await OnChanged.InvokeAsync();

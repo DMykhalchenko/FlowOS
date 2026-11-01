@@ -42,16 +42,21 @@
 
     @* StudentCardNoAccount: a client with no FlowOS account has nobody to message (D24-K3), so «Запросити в FlowOS» stands where «Написати» would.
        The host wires OnInviteClick only where the invitation is possible (#2168). Every key renders only when wired — never a dead button (#2067). *@
-    @if (OnInviteClick.HasDelegate || OnMessageClick.HasDelegate)
+    @if (OnInviteClick.HasDelegate || OnMessageClick.HasDelegate || CallNumber is not null)
     {
         <div class="cc-actions" role="toolbar" aria-label="@Localizer["ClientCard.PlateAria"]">
             @if (OnInviteClick.HasDelegate)
             {
                 <button type="button" class="cc-pill cc-pill--primary" @onclick="@(async () => await OnInviteClick.InvokeAsync())">@Localizer["ClientCard.ActionInvite"]</button>
             }
-            else
+            else if (OnMessageClick.HasDelegate)
             {
                 <button type="button" class="cc-pill cc-pill--primary" @onclick="@(async () => await OnMessageClick.InvokeAsync())">@Localizer["ClientCard.ActionMessage"]</button>
+            }
+            @* «Подзвонити» (D25-S2/K4): the one reach key beside «Написати»; no number to call → no key, never a disabled one. No e-mail, no mailto: anywhere on the card. *@
+            @if (CallNumber is { } number)
+            {
+                <a class="cc-pill" href="tel:@number" data-action="call">@Localizer["ClientCard.ActionCall"]</a>
             }
         </div>
     }
@@ -139,48 +144,9 @@
         </div>
     }
 
-    @* Контакт section — #4789: email stays gated on verification (mailto: only when IsEmailConfirmed) and
-       Telegram stays gated on a connected binding, each still "no action at all, never disabled, never
-       an invite" per the 2026-08-30 owner ruling (docs/ui/components/CrmClientDetail/spec.md).
-       Phone is different since #5232 (owner ruling, 2026-09-06): a client's phone number is captured on
-       Client regardless of any linked platform account, so tel: renders whenever a phone exists, independent of IsPhoneVerified.
-       DEC-271 narrows «Подзвонити» to a DISCLOSED phone, but the disclosure model (DEC-153) is not built for a client of a space,
-       so this section stays until it is — removing it would take away the only way to reach a walk-in. *@
-    <div class="cc-section">
-        <span class="cc-section-label">@Localizer["ClientCard.SectionContact"]</span>
-        @* DEC-133 (#5894) — a client booked by phone alone has no email; no row, like the phone row below. *@
-        @if (!string.IsNullOrWhiteSpace(Card.Email))
-        {
-            <div class="cc-line">
-                <FlowIcon Name="mail" Size="16" />
-                @if (Card.IsEmailConfirmed)
-                {
-                    <a class="cc-line-val cc-line-link" href="mailto:@Card.Email" aria-label="@Localizer["ClientCard.ActionEmail"]">@Card.Email</a>
-                }
-                else
-                {
-                    <span class="cc-line-val">@Card.Email</span>
-                }
-            </div>
-        }
-        @if (!string.IsNullOrWhiteSpace(Card.Phone))
-        {
-            <div class="cc-line">
-                <FlowIcon Name="phone" Size="16" />
-                <a class="cc-line-val cc-line-link" href="tel:@Card.Phone" aria-label="@Localizer["ClientCard.ActionCall"]">@Card.Phone</a>
-            </div>
-        }
-        @* #7961 — Telegram mirrors notifications (D22-M1): the row states the fact and does nothing; the card's one action is «Написати». *@
-        @if (Card.IsTelegramConnected)
-        {
-            <div class="cc-line">
-                <FlowIcon Name="send" Size="16" />
-                <span class="cc-line-val">Telegram</span>
-            </div>
-        }
-    </div>
-
-    @* The note: the owner and the administrators see it (DEC-271). Studio-only. *@
+    @* The note: the owner and the administrators see it (DEC-271); for anyone else the block is not drawn. *@
+    @if (NoteVisible)
+    {
     <div class="cc-note">
         <span class="cc-note-label"><FlowIcon Name="lock" Size="13" Decorative="true" />@Localizer["ClientCard.NoteLabel"]</span>
         @if (_editingNote)
@@ -225,6 +191,7 @@
             </div>
         }
     </div>
+    }
 
     @* The foot of the panel on a wide screen (CSS shows it from 1024px; below it the dock carries «Назад · Записати»): «Ще · Записати на заняття».
        «Ще» discloses what used to be the plate's other keys INLINE above the bar — never a sheet over this panel (component-canon §6b). *@
@@ -273,9 +240,17 @@
     [Parameter] public ClientVisitSummary? Visits { get; set; }
     // #8286 layer 7b — «Наступне», «Оплати», «Навчання»; null (or a null part) = that row is absent.
     [Parameter] public ClientCardFacts? Facts { get; set; }
+    // #7470 (D25-S4) — the note is for the owner and the administrators of the space; the host answers it from the space's authority. Defaults to true so a host that does not ask keeps the card as it was.
+    [Parameter] public bool NoteVisible { get; set; } = true;
     // #8286 — the origin and the day the relationship began, for «Звідки в списку». Null origin = unknown = no block.
     [Parameter] public string? Origin { get; set; }
     [Parameter] public DateTimeOffset? RelationshipStartedAt { get; set; }
+
+    // «Подзвонити»: a person with an account is called only when the phone is disclosed (DEC-153); a person without one has only the number the space typed itself.
+    private string? CallNumber =>
+        Card is { IsErased: false, Phone: { } phone } && !string.IsNullOrWhiteSpace(phone) && (Card.IsLinked ? Facts?.PhoneDisclosed == true : true)
+            ? phone.Trim()
+            : null;
 
     private string _initial = "?";
     private bool _editingNote;

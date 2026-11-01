@@ -25,6 +25,37 @@ public sealed class ClientDetailTests : FlowOSTestContext
     public ClientDetailTests()
     {
         Services.AddScoped<ICrmAdminClient>(_ => _crmClient);
+        Services.AddSingleton<Microsoft.AspNetCore.Components.Authorization.AuthenticationStateProvider>(new SignedInOwner());
+    }
+
+    // DEC-271 / D25-S4: the note belongs to the owner and the administrators; the host asks the space's authority and draws nothing for anyone else.
+    [Fact]
+    public void TheNote_IsDrawn_ForTheOwnerOrAnAdministrator()
+    {
+        var clientId = Guid.NewGuid();
+        _crmClient.Card = MakeCard(clientId, email: null, phone: "+380501234567");
+
+        var cut = Render<ClientDetail>(p => p.Add(c => c.ClientId, clientId).Add(c => c.TenantId, Guid.NewGuid()));
+
+        Assert.NotEmpty(cut.FindAll(".cc-note"));
+    }
+
+    [Fact]
+    public void TheNote_IsNotDrawn_ForAnyoneElse()
+    {
+        var clientId = Guid.NewGuid();
+        _crmClient.Card = MakeCard(clientId, email: null, phone: "+380501234567");
+        Services.AddScoped<IClientNoteAccess, DenyingNoteAccess>();
+
+        var cut = Render<ClientDetail>(p => p.Add(c => c.ClientId, clientId).Add(c => c.TenantId, Guid.NewGuid()));
+
+        Assert.Empty(cut.FindAll(".cc-note"));
+    }
+
+    private sealed class DenyingNoteAccess : IClientNoteAccess
+    {
+        public Task<bool> CanAccessAsync(TenantId space, FlowOS.BuildingBlocks.Domain.Platform.PlatformActorId? viewer, CancellationToken cancellationToken)
+            => Task.FromResult(false);
     }
 
     [Fact]

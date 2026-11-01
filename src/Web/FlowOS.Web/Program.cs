@@ -386,6 +386,7 @@ builder.Services.AddScoped<IRescheduleClient, RescheduleClient>();
 builder.Services.AddScoped<ICrmAdminClient, CrmAdminClient>();
 builder.Services.AddScoped<IClientVisitsClient, ClientVisitsClient>();
 builder.Services.AddScoped<IClientCardFactsClient, ClientCardFactsClient>();
+builder.Services.AddScoped<IClientNoteAccess, ClientNoteAccess>();
 builder.Services.AddScoped<IClientMembershipsClient, ClientMembershipsClient>();
 builder.Services.AddScoped<IClientAwaitingPaymentClient, ClientAwaitingPaymentClient>();
 builder.Services.AddScoped<IScheduleAdminClient, ScheduleAdminClient>();

@@ -160,6 +160,9 @@
   <data name="ClientDetail.ReactivateErrorBody" xml:space="preserve">
     <value>Не вдалося активувати клієнта. Спробуйте ще раз.</value>
   </data>
+  <data name="ClientDetail.NoteForbiddenBody" xml:space="preserve">
+    <value>Нотатку бачать і змінюють лише власник і адміністратори простору.</value>
+  </data>
   <data name="ClientDetail.NoteErrorBody" xml:space="preserve">
     <value>Не вдалося зберегти нотатку. Спробуйте ще раз.</value>
   </data>
