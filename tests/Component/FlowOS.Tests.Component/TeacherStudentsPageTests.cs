@@ -75,6 +75,22 @@ public sealed class TeacherStudentsPageTests : FlowOSTestContext
         Assert.Equal(expected, PeopleClient.SourceOf(new SlotOrigin(owner, hasVenue ? Guid.NewGuid() : null, format)));
 
     [Fact]
+    public void TheTwoFiltersNarrowTheList_AndPressingTheOpenOneReturnsToAll()
+    {
+        var cut = RenderPage([Row("Shared One", 90, 1) with { ContactShared = true }, Row("Owes One", 90, 2) with { AwaitingPayment = true }, Row("Plain One", 90, 3)]);
+
+        cut.WaitForAssertion(() => Assert.Equal(3, cut.FindAll("[data-testid=my-student-row]").Count));
+        cut.Find("[data-testid=my-students-flag-contact]").Click();
+        Assert.Equal(["Shared One"], cut.FindAll(".ts-name").Select(n => n.TextContent));
+
+        cut.Find("[data-testid=my-students-flag-awaiting]").Click();
+        Assert.Equal(["Owes One"], cut.FindAll(".ts-name").Select(n => n.TextContent));
+
+        cut.Find("[data-testid=my-students-flag-awaiting]").Click();
+        Assert.Equal(3, cut.FindAll("[data-testid=my-student-row]").Count);
+    }
+
+    [Fact]
     public void TheListIsNewestVisitFirst_AndPressingANumeralNarrowsIt()
     {
         var cut = RenderPage([Row("Old Gone", 120, 60), Row("Recent One", 90, 1), Row("Fresh Two", 10, 5)]);

@@ -3702,6 +3702,21 @@ Email: {Email}
   <data name="MyStudents.ColVisits" xml:space="preserve">
     <value>Відв.</value>
   </data>
+  <data name="MyStudents.ColContact" xml:space="preserve">
+    <value>Контакт</value>
+  </data>
+  <data name="MyStudents.FlagContact" xml:space="preserve">
+    <value>Контакт розкрито</value>
+  </data>
+  <data name="MyStudents.FlagAwaiting" xml:space="preserve">
+    <value>Чекає оплату</value>
+  </data>
+  <data name="MyStudents.ContactShared" xml:space="preserve">
+    <value>розкрито</value>
+  </data>
+  <data name="MyStudents.ContactNotShared" xml:space="preserve">
+    <value>не розкрито</value>
+  </data>
   <data name="MyStudents.Title" xml:space="preserve">
     <value>Мої учні</value>
   </data>

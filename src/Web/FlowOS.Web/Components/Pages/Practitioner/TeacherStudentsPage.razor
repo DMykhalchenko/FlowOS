@@ -73,9 +73,14 @@
             <ClientsStats Tabs="SegmentTabs" ActiveId="@_view" ResetId="@TeacherStudentSegments.All" OnActivate="SelectSegment" AriaLabel="@Localizer["Feed.ClientsSegments"]" />
             <p class="ts-order">@Shared["MyStudents.Order"]<span class="ts-order-n">@Visible.Count</span></p>
             @* From 1024 px the rows are a table (board DeskMyStudents): Учень · Де ходить · Останнє · Відв. *@
+            <div class="ts-flags">
+                <button type="button" class="ts-flag" aria-pressed="@(_flag == ContactFlag ? "true" : "false")" @onclick="() => ToggleFlag(ContactFlag)" data-testid="my-students-flag-contact">@Shared["MyStudents.FlagContact"] <span class="ts-flag-n">@_students.Count(r => r.ContactShared)</span></button>
+                <button type="button" class="ts-flag" aria-pressed="@(_flag == AwaitingFlag ? "true" : "false")" @onclick="() => ToggleFlag(AwaitingFlag)" data-testid="my-students-flag-awaiting">@Shared["MyStudents.FlagAwaiting"] <span class="ts-flag-n">@_students.Count(r => r.AwaitingPayment)</span></button>
+            </div>
             <div class="ts-cols" aria-hidden="true">
                 <span class="ts-cols-who">@Shared["MyStudents.ColStudent"]</span>
                 <span>@Shared["MyStudents.ColWhere"]</span>
+                <span>@Shared["MyStudents.ColContact"]</span>
                 <span>@Shared["MyStudents.ColLast"]</span>
                 <span class="ts-cols-n">@Shared["MyStudents.ColVisits"]</span>
             </div>
@@ -105,6 +110,7 @@
                                     }
                                 </span>
                                 <span class="ts-col ts-col-where">@(row.ActCount == 0 ? null : SourceOnly(row))</span>
+                                <span class="ts-col ts-col-contact">@(row.ContactShared ? Shared["MyStudents.ContactShared"].Value : Shared["MyStudents.ContactNotShared"].Value)</span>
                                 <span class="ts-last">@LastVisit(row)</span>
                                 <span class="ts-col ts-col-n">@row.ActCount</span>
                             </div>
@@ -156,7 +162,16 @@
 
     // Newest visit first; a person who has not attended yet closes the list.
     private IReadOnlyList<PersonRowDto> Visible =>
-        [.. TeacherStudentSegments.Narrow(_students, _view, Now).OrderByDescending(r => r.LastActAt ?? DateTimeOffset.MinValue)];
+        [.. TeacherStudentSegments.Narrow(_students, _view, Now)
+            .Where(r => _flag switch { ContactFlag => r.ContactShared, AwaitingFlag => r.AwaitingPayment, _ => true })
+            .OrderByDescending(r => r.LastActAt ?? DateTimeOffset.MinValue)];
+
+    // The two filters of the desktop table (board DeskMyStudents): who shared a contact, and who owes. Pressing the open one returns to the whole list.
+    private const string ContactFlag = "contact";
+    private const string AwaitingFlag = "awaiting";
+    private string? _flag;
+
+    private void ToggleFlag(string flag) => _flag = _flag == flag ? null : flag;
 
     private IReadOnlyList<FlowFeedTab> Tabs =>
     [
