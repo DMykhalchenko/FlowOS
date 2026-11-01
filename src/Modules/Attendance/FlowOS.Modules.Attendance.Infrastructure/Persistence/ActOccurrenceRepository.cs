@@ -86,19 +86,19 @@ public sealed class ActOccurrenceRepository : IActOccurrenceRepository
         return tenantId;
     }
 
-    public async Task<IReadOnlyDictionary<Guid, TenantId>> FindTenantsOfAsync(IReadOnlyCollection<Guid> occurrenceIds, CancellationToken cancellationToken)
+    public async Task<IReadOnlyDictionary<Guid, Guid>> FindSlotsOfAsync(IReadOnlyCollection<Guid> occurrenceIds, CancellationToken cancellationToken)
     {
         if (occurrenceIds.Count == 0)
-            return new Dictionary<Guid, TenantId>();
+            return new Dictionary<Guid, Guid>();
 
         var ids = occurrenceIds.Select(i => new ActOccurrenceId(i)).ToList();
         var rows = await _db.ActOccurrences
-            .Where(o => ids.Contains(o.Id) && o.TenantIdOrNull != null)
-            .Select(o => new { o.Id, o.TenantIdOrNull })
+            .Where(o => ids.Contains(o.Id))
+            .Select(o => new { o.Id, o.SlotId })
             .ToListAsync(cancellationToken)
             .ConfigureAwait(false);
 
-        return rows.ToDictionary(r => r.Id.Value, r => r.TenantIdOrNull!.Value);
+        return rows.ToDictionary(r => r.Id.Value, r => r.SlotId.Value);
     }
 
     public async Task<IReadOnlyList<ActOccurrence>> FindSealedWithinReflectionWindowAsync(TenantId tenantId, TrustSubjectRef self, DateTimeOffset now, CancellationToken cancellationToken)

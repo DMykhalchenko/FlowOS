@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: Apache-2.0
 using FlowOS.BuildingBlocks.Application.Errors;
 using FlowOS.BuildingBlocks.Application.Pagination;
+using FlowOS.BuildingBlocks.Domain.Online;
 using FlowOS.BuildingBlocks.Domain.Platform;
 using FlowOS.BuildingBlocks.Domain.Tenancy;
 using FlowOS.Modules.Attendance.Application.Queries;
@@ -9,9 +10,14 @@ using FlowOS.Modules.CRM.Application.Queries;
 using FlowOS.Modules.CRM.Domain.ValueObjects;
 using FlowOS.Modules.Memberships.Application.Queries;
 using FlowOS.Modules.Memberships.Domain.ValueObjects;
+using FlowOS.Modules.LearningPaths.Application.Queries;
+using FlowOS.Modules.LearningPaths.Domain.Aggregates;
+using FlowOS.Modules.LearningPaths.Domain.ValueObjects;
 using FlowOS.Modules.Relationships.Application.Commands;
 using FlowOS.Modules.Platform.Application.Tenants;
 using FlowOS.Modules.Relationships.Application.Queries;
+using FlowOS.Modules.Scheduling.Application.Queries;
+using FlowOS.Modules.Scheduling.Domain.ValueObjects;
 using FlowOS.Web.Practitioner;
 using FlowOS.Web.Scheduling;
 using FlowOS.Web.Profile;
@@ -261,29 +267,65 @@ public sealed class PeopleClient : IPeopleClient
             .GetBlockedByActorAsync(teacherId, cancellationToken).ConfigureAwait(false);
 
         var rows = Compose(clients, students, followers, blocked);
-        return await WithStudioNamesAsync(sp, rows, clients, cancellationToken).ConfigureAwait(false);
+        rows = await WithSourcesAsync(sp, rows, clients, cancellationToken).ConfigureAwait(false);
+        return await WithPlansAsync(sp, teacherId, rows, cancellationToken).ConfigureAwait(false);
     }
 
-    // DEC-278 / D27-T3: the studio tag is not on the chain row; the occurrence of the latest act says which tenant it was in, and the tenant says its name.
-    private static async Task<IReadOnlyList<PersonRowDto>> WithStudioNamesAsync(
+    // D27-T2/T3, DEC-278: where a person comes to the teacher is not on the chain row. The occurrence of the latest act says which class it was, the class says whose it is and
+    // where, and the tenant of the venue says its name. A class the teacher rents a hall for is «оренда», not the hall's «студія».
+    private static async Task<IReadOnlyList<PersonRowDto>> WithSourcesAsync(
         IServiceProvider sp, IReadOnlyList<PersonRowDto> rows, IReadOnlyList<ClientRelationshipSummary> clients, CancellationToken cancellationToken)
     {
         var lastRefs = clients.Where(c => c.LastOccurrenceRef is not null).ToDictionary(c => c.ClientActorId.Value, c => c.LastOccurrenceRef!.Value);
         if (lastRefs.Count == 0)
             return rows;
 
-        var tenantOf = await sp.GetRequiredService<GetOccurrenceTenantsQueryHandler>()
-            .HandleAsync(new GetOccurrenceTenantsQuery([.. lastRefs.Values.Distinct()]), cancellationToken).ConfigureAwait(false);
+        var slotOf = await sp.GetRequiredService<GetOccurrenceSlotsQueryHandler>()
+            .HandleAsync(new GetOccurrenceSlotsQuery([.. lastRefs.Values.Distinct()]), cancellationToken).ConfigureAwait(false);
+        var origins = await sp.GetRequiredService<ISlotOriginReader>()
+            .GetOriginsAsync([.. slotOf.Values.Distinct()], cancellationToken).ConfigureAwait(false);
         var tenants = sp.GetRequiredService<ITenantRepository>();
-        var names = new Dictionary<TenantId, string?>();
-        foreach (var tenant in tenantOf.Values.Distinct())
-            names[tenant] = (await tenants.FindAsync(tenant, cancellationToken).ConfigureAwait(false))?.Name;
+        var names = new Dictionary<Guid, string?>();
+        foreach (var tenant in origins.Values.Select(o => o.TenantId).OfType<Guid>().Distinct())
+            names[tenant] = (await tenants.FindAsync(new TenantId(tenant), cancellationToken).ConfigureAwait(false))?.Name;
 
-        return [.. rows.Select(r => lastRefs.TryGetValue(r.ActorId.Value, out var occurrence)
-            && tenantOf.TryGetValue(occurrence, out var tenantId) && names.GetValueOrDefault(tenantId) is { Length: > 0 } studio
-                ? r with { StudioName = studio }
-                : r)];
+        return [.. rows.Select(r =>
+        {
+            if (!lastRefs.TryGetValue(r.ActorId.Value, out var occurrence) || !slotOf.TryGetValue(occurrence, out var slot) || !origins.TryGetValue(slot, out var origin))
+                return r;
+
+            var place = origin.TenantId is { } venue ? names.GetValueOrDefault(venue) : null;
+            return r with { Source = SourceOf(origin), PlaceName = string.IsNullOrWhiteSpace(place) ? null : place };
+        })];
     }
+
+    // D27-T6, DEC-276 G1: only the teacher's OWN plan — a plan whose owner is this practitioner and whose subject is the person as a platform actor. A studio's plan the person follows is the studio's data
+    // and is not read here. The latest active enrolment decides the numbers.
+    private static async Task<IReadOnlyList<PersonRowDto>> WithPlansAsync(
+        IServiceProvider sp, PlatformActorId teacherId, IReadOnlyList<PersonRowDto> rows, CancellationToken cancellationToken)
+    {
+        var people = rows.Where(r => r.ActorId != default).Select(r => EnrollmentSubject.OfActor(r.ActorId)).ToList();
+        if (people.Count == 0)
+            return rows;
+
+        var enrollments = await sp.GetRequiredService<GetEnrollmentsForSubjectsQueryHandler>()
+            .HandleAsync(new GetEnrollmentsForSubjectsQuery(people), cancellationToken).ConfigureAwait(false);
+        var own = PlanOwner.Practitioner(teacherId);
+        var latest = enrollments
+            .Where(e => e.PlanOwner == own && e.Status == nameof(EnrollmentStatus.Active))
+            .GroupBy(e => e.Subject.Id)
+            .ToDictionary(g => g.Key, g => g.OrderByDescending(e => e.EnrolledAt).First());
+
+        return [.. rows.Select(r => latest.TryGetValue(r.ActorId.Value, out var e) ? r with { Plan = new PlanProgress(e.RequiredComplete, e.RequiredTotal) } : r)];
+    }
+
+    internal static PersonSource SourceOf(SlotOrigin origin) => origin switch
+    {
+        { OwnerKind: SlotOwnerKind.Studio } => PersonSource.Studio,
+        { TenantId: not null } => PersonSource.Rental,
+        { Format: ClassFormat.Online } => PersonSource.Online,
+        _ => PersonSource.InPerson,
+    };
 
     // One row per PlatformActorId (a person both client and student of the same teacher is ONE row with two
     // relation flags, merged in the view only — DEC-097 ruling 5). A FollowBlock whose FollowEdge is gone

@@ -85,9 +85,9 @@
                                     {
                                         <span class="ts-sub">@Shared["MyStudents.NotYet"]</span>
                                     }
-                                    else if (row.StudioName is { Length: > 0 } studio)
+                                    else if (SourceLine(row) is { } source)
                                     {
-                                        <span class="ts-sub" data-testid="my-student-studio">@string.Format(Shared["MyStudents.StudioTag"].Value, studio)</span>
+                                        <span class="ts-sub" data-testid="my-student-source">@source</span>
                                     }
                                 </span>
                                 <span class="ts-last">@LastVisit(row)</span>
@@ -101,6 +101,26 @@
 </main>
 
 @code {
+    // D27-T2: where the person comes to the teacher — «особисто», «онлайн», «оренда · <зал>» or «<Студія> · студія»; nothing when the class could not be read.
+    private string? SourceLine(PersonRowDto row)
+    {
+        var source = SourceOnly(row);
+        if (row.Plan is not { } plan)
+            return source;
+
+        var progress = string.Format(Shared["MyStudents.Plan"].Value, plan.Done, plan.Total);
+        return source is null ? progress : source + " · " + progress;
+    }
+
+    private string? SourceOnly(PersonRowDto row) => row.Source switch
+    {
+        PersonSource.InPerson => Shared["MyStudents.SourceInPerson"].Value,
+        PersonSource.Online => Shared["MyStudents.SourceOnline"].Value,
+        PersonSource.Rental => row.PlaceName is { Length: > 0 } hall ? string.Format(Shared["MyStudents.SourceRental"].Value, hall) : Shared["MyStudents.SourceRentalBare"].Value,
+        PersonSource.Studio => row.PlaceName is { Length: > 0 } studio ? string.Format(Shared["MyStudents.StudioTag"].Value, studio) : Shared["MyStudents.SourceStudioBare"].Value,
+        _ => null,
+    };
+
     private const string StudentsTab = "students";
     private const string FollowersTab = "followers";
 
