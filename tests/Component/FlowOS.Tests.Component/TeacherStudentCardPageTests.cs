@@ -17,10 +17,12 @@ public sealed class TeacherStudentCardPageTests : FlowOSTestContext
         new(new PlatformActorId(Guid.NewGuid()), "Olena Koval", null, PersonRelation.Client, false, false, channelOpen,
             Now.AddDays(-200), Now.AddDays(-1), acts, [], Source: PersonSource.InPerson, ContactShared: true);
 
-    private IRenderedComponent<CascadingValue<Task<AuthenticationState>>> RenderCard(IReadOnlyList<PersonRowDto> students, Guid personId, string? phone = null, StudentNextClass? next = null)
+    private FakePeople _people = default!;
+
+    private IRenderedComponent<CascadingValue<Task<AuthenticationState>>> RenderCard(IReadOnlyList<PersonRowDto> students, Guid personId, string? phone = null, StudentNextClass? next = null, string? note = null)
     {
         Services.AddSingleton<TimeProvider>(new FixedClock(Now));
-        Services.AddScoped<IPeopleClient>(_ => new FakePeople(students, phone, next));
+        Services.AddScoped<IPeopleClient>(_ => _people = new FakePeople(students, phone, next, note));
         var user = new ClaimsPrincipal(new ClaimsIdentity([new Claim(FlowOS.Web.Components.FlowClaimTypes.PlatformActorId, Guid.NewGuid().ToString())], "test"));
         return Render<CascadingValue<Task<AuthenticationState>>>(ps => ps
             .Add(p => p.Value, Task.FromResult(new AuthenticationState(user)))
@@ -93,6 +95,18 @@ public sealed class TeacherStudentCardPageTests : FlowOSTestContext
     }
 
     [Fact]
+    public void TheNoteShowsWhatWasSaved_AndLeavingTheFieldSavesIt()
+    {
+        var student = Row(channelOpen: true);
+        var cut = RenderCard([student], student.ActorId.Value, note: "Любить ранкові заняття.");
+
+        cut.WaitForAssertion(() => Assert.Equal("Любить ранкові заняття.", cut.Find("[data-testid=my-student-card-note]").GetAttribute("value")));
+        cut.Find("[data-testid=my-student-card-note]").Change("Місце біля вікна");
+
+        Assert.Equal("Місце біля вікна", _people.SavedNote);
+    }
+
+    [Fact]
     public void WithoutAPlanThereIsNoPlanLine()
     {
         var student = Row(channelOpen: true);
@@ -120,12 +134,22 @@ public sealed class TeacherStudentCardPageTests : FlowOSTestContext
         cut.WaitForAssertion(() => Assert.NotEmpty(cut.FindAll("[data-testid=my-student-card-missing]")));
     }
 
-    private sealed class FakePeople(IReadOnlyList<PersonRowDto> students, string? phone, StudentNextClass? next) : IPeopleClient
+    private sealed class FakePeople(IReadOnlyList<PersonRowDto> students, string? phone, StudentNextClass? next, string? note) : IPeopleClient
     {
         public Task<PeoplePageDto> GetTeacherPeopleAsync(PlatformActorId teacherId, PeopleQuery query, CancellationToken cancellationToken) =>
             Task.FromResult(new PeoplePageDto(students, students.Count, new PeopleCountsDto(students.Count, 0, 0, 0, 0)));
 
         public Task<StudentNextClass?> GetTeacherStudentNextClassAsync(PlatformActorId teacherId, PlatformActorId studentId, DateTimeOffset now, CancellationToken cancellationToken) => Task.FromResult(next);
+
+        public string? SavedNote { get; private set; }
+
+        public Task<string?> GetTeacherStudentNoteAsync(PlatformActorId teacherId, PlatformActorId studentId, CancellationToken cancellationToken) => Task.FromResult(note);
+
+        public Task SetTeacherStudentNoteAsync(PlatformActorId teacherId, PlatformActorId studentId, string? value, CancellationToken cancellationToken)
+        {
+            SavedNote = value;
+            return Task.CompletedTask;
+        }
 
         public Task<string?> GetTeacherStudentPhoneAsync(PlatformActorId teacherId, PlatformActorId studentId, CancellationToken cancellationToken) => Task.FromResult(phone);
 

@@ -62,6 +62,8 @@ public static class RelationshipsInfrastructureExtensions
         services.AddScoped<UnblockFollowerHandler>();
         services.AddScoped<AppendTeacherClientActHandler>();
         services.AddScoped<SetTeacherClientVisibilityHandler>();
+        services.AddScoped<SetTeacherClientNoteHandler>();
+        services.AddScoped<GetTeacherClientNoteHandler>();
         services.AddScoped<GetClientRelationshipsForTeacherHandler>();
         // #6232 — session-interest requests. RequestSessionInterestHandler also needs IPractitionerExistenceProbe,
         // which the Practitioner module registers; the Web host composes the two.

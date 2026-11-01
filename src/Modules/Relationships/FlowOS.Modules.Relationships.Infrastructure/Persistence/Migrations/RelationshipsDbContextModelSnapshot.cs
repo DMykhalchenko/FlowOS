@@ -527,6 +527,11 @@ namespace FlowOS.Modules.Relationships.Infrastructure.Persistence.Migrations
                         .HasDefaultValue(false)
                         .HasColumnName("hidden");
 
+                    b.Property<string>("Note")
+                        .HasMaxLength(2000)
+                        .HasColumnType("character varying(2000)")
+                        .HasColumnName("note");
+
                     b.Property<Guid>("TeacherId")
                         .HasColumnType("uuid")
                         .HasColumnName("teacher_actor_id");

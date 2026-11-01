@@ -11912,3 +11912,19 @@ broken one (#4788).
 - Consequences: Scheduling gets `IOwnedUpcomingClassReader` — slots by id, across tenants, filtered by the practitioner owner; the ids come from the student's own bookings (the same precondition as `ISlotOriginReader`), never from a request.
 - Impacted Docs: `docs/ui/pages/practitioner/students/spec.md`.
 - Next Action: the reader, the card line, tests.
+
+## DEC-393
+- Title: The teacher's note about a student is private to the teacher and lives on the teacher's own profile row of that person (D52-E3, `MyStudentCard`; #9279)
+- Status: Decided (owner, session chat, 2026-11-02: «давай как предложил» — the note and the edit sheet were proposed as the next slice; the board `MyStudentCard` ratified 2026-10-22 draws «Нотатка · бачите лише ви»)
+- Owner: Danylo
+- Related: #9279, DEC-097, DEC-276, INV-REL-004, board `MyStudentCard`
+- Supplemented: **Supplements DEC-097** — `TeacherClientProfile` is already the teacher-facing, per-client mutable state a `TeacherClientAct` row must not carry; the note is one more such field.
+- Decision:
+  1. **Where.** `TeacherClientProfile.Note` (nullable, ≤ 2000 characters, trimmed; an empty note is no note). One note per (teacher, person); the studio's note on a CRM client is another owner's data and a different record (D27-G1) — the two are never merged or shown together.
+  2. **Who reads and writes.** The teacher alone. Neither the person, nor a studio, nor an administrator.
+  3. **Who may have one.** A person in the teacher's list. A person with an accepted invitation and no act yet has no profile row, so the first note provisions it (no label).
+  4. **Erasure.** `ScrubOnClientDataErased` clears the note with the label (INV-REL-004).
+  5. **Saving.** The card has no «Зберегти»: the note saves where it is left, like an inline field.
+- Consequences: a column `relationships.teacher_client_profiles.note`; `SetTeacherClientNoteHandler` / `GetTeacherClientNoteHandler`; a Web read/write that refuses a person who is not in the teacher's list (PEOPLE-004).
+- Impacted Docs: `docs/ui/pages/practitioner/students/spec.md`, `docs/architecture/privacy-and-compliance.md` (nothing changes: no contact data is involved).
+- Next Action: «Змінити» for a teacher's student and «Записати на план» wait for their boards.

@@ -126,3 +126,30 @@
         margin: 0 auto;
     }
 }
+
+.tc-note {
+    display: block;
+    margin-top: 12px;
+    font-size: 12px;
+    color: var(--sumi-3);
+}
+
+.tc-note-field {
+    display: block;
+    width: 100%;
+    margin-top: 4px;
+    padding: 10px 12px;
+    border: 1px solid var(--line-row);
+    border-radius: 14px;
+    background: transparent;
+    box-sizing: border-box;
+    font-family: inherit;
+    font-size: 16px;
+    color: var(--sumi);
+    resize: none;
+}
+
+.tc-note-field:focus-visible {
+    outline: 2px solid var(--focus-ring);
+    outline-offset: 2px;
+}
