@@ -1,0 +1,73 @@
+/* SPDX-License-Identifier: Apache-2.0 */
+/* «Мої викладачі» (#7501) — values from the boards MyTeachers, MyTeachersEmpty, TeacherShare, TeacherShareRemove (+ Desk*). */
+
+.mt { padding: 14px 0 0; }
+
+.mt-eyebrow { font-size: 11px; font-weight: 700; letter-spacing: .12em; text-transform: uppercase; color: var(--sumi-3); }
+.mt-title { margin: 6px 0 0; font-family: var(--display); font-weight: 600; font-size: 24px; line-height: 1.1; color: var(--sumi); }
+.mt-sub { margin: 2px 0 0; font-size: 15px; color: var(--sumi-2); }
+.mt-muted { margin: 12px 0 0; font-size: 14px; color: var(--sumi-3); }
+
+.mt-head { margin: 20px 0 2px; display: flex; justify-content: space-between; font-size: 11px; font-weight: 700; letter-spacing: .12em; text-transform: uppercase; color: var(--sumi-3); }
+
+.mt-row { display: flex; align-items: center; gap: 12px; width: 100%; min-height: 62px; padding: 0; border: 0; border-bottom: 1px solid var(--line-1); background: none; color: var(--sumi); text-align: left; font: inherit; cursor: pointer; }
+.mt-row--static { cursor: default; }
+.mt-row:focus-visible { outline: var(--focus-ring); outline-offset: -2px; }
+@media (hover: hover) { .mt-row:not(.mt-row--static):hover { background: var(--state-hover); } }
+
+.mt-avatar { width: 34px; height: 34px; flex: none; border-radius: 17px; background: var(--take-lo); color: var(--sumi); display: flex; align-items: center; justify-content: center; font-size: 12px; font-weight: 700; }
+.mt-avatar--space { border-radius: 9px; background: var(--paper-deep); }
+.mt-main { flex: 1 1 0; min-width: 0; display: flex; flex-direction: column; }
+.mt-name { font-size: 16px; }
+.mt-visible { font-size: 13px; color: var(--sumi-3); }
+.mt-visible--on { color: var(--take-ink); }
+
+.mt-foot { margin: 12px 0 0; font-size: 13px; line-height: 1.4; color: var(--sumi-3); }
+
+.mt-empty { margin-top: 26px; }
+.mt-empty-title { margin: 0; font-family: var(--display); font-size: 26px; font-weight: 600; line-height: 1.15; color: var(--sumi); }
+.mt-empty-line { margin: 6px 0 12px; font-size: 15px; line-height: 1.4; color: var(--sumi-2); }
+.mt-steps { margin: 0; padding: 0; list-style: none; border-top: 1px solid var(--sumi-3); }
+.mt-steps li { display: flex; gap: 12px; padding: 10px 0; border-bottom: 1px solid var(--line-1); font-size: 15px; line-height: 1.35; }
+.mt-step-n { width: 24px; height: 24px; flex: none; border-radius: 12px; border: 1.5px solid var(--take); color: var(--take-ink); box-sizing: border-box; display: flex; align-items: center; justify-content: center; font-size: 12px; font-weight: 700; }
+.mt-action { display: inline-flex; align-items: center; height: 44px; margin-top: 16px; padding: 0 18px; border-radius: 22px; background: var(--take-lo); border: 1px solid var(--take); font-size: 14px; font-weight: 700; color: var(--take-ink); text-decoration: none; }
+.mt-action:focus-visible { outline: var(--focus-ring); outline-offset: var(--focus-ring-offset); }
+
+/* The sheet and its confirmation (TeacherShare, TeacherShareRemove). */
+.mt-sheet { padding: 4px 0 24px; }
+.mt-sheet-title { margin: 0; font-family: var(--display); font-weight: 600; font-size: 26px; line-height: 1.1; color: var(--sumi); }
+.mt-sheet-body { margin: 8px 0 0; font-size: 15px; line-height: 1.4; color: var(--sumi-2); }
+.mt-section { margin: 14px 0 2px; font-size: 11px; font-weight: 700; letter-spacing: .12em; text-transform: uppercase; color: var(--sumi-3); }
+
+.mt-switch-row { display: flex; align-items: center; gap: 12px; min-height: 52px; border-bottom: 1px solid var(--line-1); }
+.mt-switch-main { flex: 1 1 0; min-width: 0; display: flex; flex-direction: column; }
+.mt-switch-title { flex: 1 1 0; font-size: 15px; color: var(--sumi); }
+.mt-switch-main .mt-switch-title { flex: none; }
+.mt-switch-value { font-size: 12px; color: var(--sumi-3); }
+.mt-always { font-size: 14px; font-weight: 600; color: var(--sumi-2); }
+
+.mt-sw { position: relative; width: 44px; height: 44px; flex: none; border: none; background: transparent; padding: 0; cursor: pointer; }
+.mt-sw::before { content: ''; position: absolute; left: 2px; top: 11px; width: 40px; height: 22px; border-radius: 100px; background: var(--paper-deep); transition: background var(--dur-settle) var(--ease-std); }
+.mt-sw .knob { position: absolute; top: 14px; left: 5px; width: 16px; height: 16px; border-radius: 50%; background: var(--sumi-4); transition: left var(--dur-settle) var(--ease-std), background var(--dur-settle) var(--ease-std); }
+.mt-sw.on::before { background: var(--take-lo); }
+.mt-sw.on .knob { left: 23px; background: var(--take); }
+.mt-sw:focus-visible { outline: var(--focus-ring); outline-offset: var(--focus-ring-offset); }
+/* Disabled never uses opacity (D41): a dashed rim, and the reason sits beside it in words. */
+.mt-sw:disabled { cursor: default; }
+.mt-sw:disabled::before { background: transparent; border: var(--disabled-border); box-sizing: border-box; }
+.mt-sw:disabled .knob { background: var(--sumi-4); }
+
+.mt-remove-link, .mt-text-key { display: inline-flex; align-items: center; min-height: 44px; padding: 0; border: 0; background: none; font: inherit; font-size: 15px; font-weight: 600; cursor: pointer; }
+.mt-remove-link { margin-top: 14px; color: var(--rose-ink); }
+.mt-text-key { color: var(--sumi); }
+.mt-remove-link:focus-visible, .mt-text-key:focus-visible { outline: var(--focus-ring); outline-offset: var(--focus-ring-offset); }
+
+.mt-danger { margin-top: 22px; width: 100%; height: 48px; border-radius: 24px; border: 1px solid var(--rose-ink); background: var(--rose-lo); font: inherit; font-size: 15px; font-weight: 700; color: var(--rose-ink); cursor: pointer; }
+.mt-danger:disabled { cursor: default; border: var(--disabled-border); background: transparent; color: var(--sumi-3); }
+.mt-danger:focus-visible { outline: var(--focus-ring); outline-offset: var(--focus-ring-offset); }
+.mt-cancel { display: flex; justify-content: center; width: 100%; margin-top: 8px; }
+
+@media (min-width: 1024px) {
+    .mt-title { font-size: 30px; }
+    .mt { max-width: 540px; }
+}

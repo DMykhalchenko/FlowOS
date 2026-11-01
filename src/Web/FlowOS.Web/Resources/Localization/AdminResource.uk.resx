@@ -7117,4 +7117,91 @@
   <data name="Payments.RefundSheet.Retry" xml:space="preserve">
     <value>Спробувати ще раз</value>
   </data>
+  <data name="MyTeachers.Eyebrow" xml:space="preserve">
+    <value>Моє</value>
+  </data>
+  <data name="MyTeachers.Title" xml:space="preserve">
+    <value>Мої викладачі</value>
+  </data>
+  <data name="MyTeachers.Subtitle" xml:space="preserve">
+    <value>Хто бачить ваш контакт</value>
+  </data>
+  <data name="MyTeachers.Teachers" xml:space="preserve">
+    <value>Викладачі</value>
+  </data>
+  <data name="MyTeachers.Spaces" xml:space="preserve">
+    <value>Простори</value>
+  </data>
+  <data name="MyTeachers.Row.Phone" xml:space="preserve">
+    <value>бачить телефон</value>
+  </data>
+  <data name="MyTeachers.Row.Email" xml:space="preserve">
+    <value>бачить email</value>
+  </data>
+  <data name="MyTeachers.Row.Both" xml:space="preserve">
+    <value>бачить телефон і email</value>
+  </data>
+  <data name="MyTeachers.Row.MessagesOnly" xml:space="preserve">
+    <value>лише повідомлення у FlowOS</value>
+  </data>
+  <data name="MyTeachers.SpaceSees" xml:space="preserve">
+    <value>імʼя й телефон із запису · власник і адміністратори</value>
+  </data>
+  <data name="MyTeachers.Footnote" xml:space="preserve">
+    <value>Викладачі бачать лише те, що ви відкрили. Простір отримує імʼя й телефон, коли ви записуєтесь на його заняття.</value>
+  </data>
+  <data name="MyTeachers.LoadFailed" xml:space="preserve">
+    <value>Не вдалося завантажити список.</value>
+  </data>
+  <data name="MyTeachers.Retry" xml:space="preserve">
+    <value>Спробувати ще раз</value>
+  </data>
+  <data name="MyTeachers.WriteFailed" xml:space="preserve">
+    <value>Не вдалося зберегти. Спробуйте ще раз.</value>
+  </data>
+  <data name="MyTeachers.Sheet.Sees" xml:space="preserve">
+    <value>Що бачить {0}</value>
+  </data>
+  <data name="MyTeachers.Sheet.Phone" xml:space="preserve">
+    <value>Телефон</value>
+  </data>
+  <data name="MyTeachers.Sheet.Email" xml:space="preserve">
+    <value>Email</value>
+  </data>
+  <data name="MyTeachers.Sheet.CanReach" xml:space="preserve">
+    <value>може подзвонити</value>
+  </data>
+  <data name="MyTeachers.Sheet.Messages" xml:space="preserve">
+    <value>Повідомлення у FlowOS</value>
+  </data>
+  <data name="MyTeachers.Sheet.Always" xml:space="preserve">
+    <value>завжди</value>
+  </data>
+  <data name="MyTeachers.Remove.Title" xml:space="preserve">
+    <value>Прибрати з моїх викладачів?</value>
+  </data>
+  <data name="MyTeachers.Remove.Body" xml:space="preserve">
+    <value>{0} не бачитиме контакт і не зможе писати. Записи лишаються. Повернути звʼязок — лише новим записом або її запрошенням.</value>
+  </data>
+  <data name="MyTeachers.Remove.Action" xml:space="preserve">
+    <value>Прибрати з моїх викладачів</value>
+  </data>
+  <data name="MyTeachers.Remove.Cancel" xml:space="preserve">
+    <value>Скасувати</value>
+  </data>
+  <data name="MyTeachers.Empty.Title" xml:space="preserve">
+    <value>Поки нікого</value>
+  </data>
+  <data name="MyTeachers.Empty.Line" xml:space="preserve">
+    <value>Викладач зʼявиться тут, коли ви запишетесь на його заняття або приймете запрошення. Ваш телефон він не бачить, доки ви не відкриєте.</value>
+  </data>
+  <data name="MyTeachers.Empty.Step1" xml:space="preserve">
+    <value>Знайдіть заняття в «Календар» або на сторінці простору</value>
+  </data>
+  <data name="MyTeachers.Empty.Step2" xml:space="preserve">
+    <value>Після запису тут можна вирішити, що бачить викладач</value>
+  </data>
+  <data name="MyTeachers.Empty.Action" xml:space="preserve">
+    <value>Знайти заняття</value>
+  </data>
 </root>

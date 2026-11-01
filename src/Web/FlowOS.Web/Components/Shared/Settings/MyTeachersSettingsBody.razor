@@ -1,0 +1,274 @@
+@* SPDX-License-Identifier: Apache-2.0 *@
+@* «Мої викладачі» (#7501, DEC-283, D28-M1…M4, D29-E5) — the student's own view of who sees what. Boards: MyTeachers / MyTeachersEmpty
+   (list), TeacherShare («Що бачить <ім'я>»), TeacherShareRemove (the one-way confirmation), and their Desk* twins; spec:
+   TeacherContactConsent → «Мої викладачі». The sheet and the confirmation are URL places (R5): ?teacher=<id>[&remove=1]. *@
+
+@using FlowOS.BuildingBlocks.Domain.Platform
+@using FlowOS.Modules.Relationships.Domain.ValueObjects
+@using FlowOS.Web.Errors
+@using FlowOS.Web.People
+@using FlowOS.Web.Components
+@implements IDisposable
+@inject IMyTeachersClient Client
+@inject NavigationManager Nav
+@inject IStringLocalizer<AdminResource> Localizer
+@inject IStringLocalizer<SharedResource> Shared
+
+<div class="mt">
+    <div class="mt-eyebrow">@Localizer["MyTeachers.Eyebrow"]</div>
+    <h1 class="mt-title">@Localizer["MyTeachers.Title"]</h1>
+    <p class="mt-sub">@Localizer["MyTeachers.Subtitle"]</p>
+
+    @if (_loading)
+    {
+        <p class="mt-muted" aria-busy="true">@Shared["Common.Loading"]</p>
+    }
+    else if (_failed)
+    {
+        <p class="mt-muted" role="alert">@Localizer["MyTeachers.LoadFailed"]</p>
+        <button type="button" class="mt-text-key" data-action="retry" @onclick="LoadAsync">@Localizer["MyTeachers.Retry"]</button>
+    }
+    else if (_data is { Teachers.Count: 0, Spaces.Count: 0 })
+    {
+        @* D29-E1/E5: a title, one line, numbered ways, one action. Local until FlowEmptyState gains Title and Steps (#7507). *@
+        <section class="mt-empty" aria-label="@Localizer["MyTeachers.Empty.Title"]">
+            <h2 class="mt-empty-title">@Localizer["MyTeachers.Empty.Title"]</h2>
+            <p class="mt-empty-line">@Localizer["MyTeachers.Empty.Line"]</p>
+            <ol class="mt-steps">
+                <li><span class="mt-step-n" aria-hidden="true">1</span><span>@Localizer["MyTeachers.Empty.Step1"]</span></li>
+                <li><span class="mt-step-n" aria-hidden="true">2</span><span>@Localizer["MyTeachers.Empty.Step2"]</span></li>
+            </ol>
+            <a class="mt-action" href="/calendar">@Localizer["MyTeachers.Empty.Action"]</a>
+        </section>
+    }
+    else if (_data is not null)
+    {
+        @if (_data.Teachers.Count > 0)
+        {
+            <div class="mt-head"><span>@Localizer["MyTeachers.Teachers"]</span><span>@_data.Teachers.Count</span></div>
+            @foreach (var teacher in _data.Teachers)
+            {
+                <button type="button" class="mt-row" data-teacher="@teacher.ActorId.Value" @onclick="() => Open(teacher.ActorId)">
+                    <span class="mt-avatar" aria-hidden="true">@Initials(teacher.DisplayName)</span>
+                    <span class="mt-main">
+                        <span class="mt-name">@teacher.DisplayName</span>
+                        <span class="@(teacher.PhoneVisible || teacher.EmailVisible ? "mt-visible mt-visible--on" : "mt-visible")">@Visibility(teacher)</span>
+                    </span>
+                    <FlowIcon Name="chevron-right" Size="16" />
+                </button>
+            }
+        }
+
+        @if (_data.Spaces.Count > 0)
+        {
+            <div class="mt-head"><span>@Localizer["MyTeachers.Spaces"]</span><span>@_data.Spaces.Count</span></div>
+            @foreach (var space in _data.Spaces)
+            {
+                <div class="mt-row mt-row--static" data-space="@space.TenantId">
+                    <span class="mt-avatar mt-avatar--space" aria-hidden="true">@Initials(space.Name)</span>
+                    <span class="mt-main">
+                        <span class="mt-name">@space.Name</span>
+                        <span class="mt-visible">@Localizer["MyTeachers.SpaceSees"]</span>
+                    </span>
+                </div>
+            }
+        }
+
+        <p class="mt-foot">@Localizer["MyTeachers.Footnote"]</p>
+    }
+</div>
+
+@if (Selected is { } teacherRow)
+{
+    @if (Removing)
+    {
+        <FlowSheet OnClose="CloseAsync" Label="@Localizer["MyTeachers.Remove.Title"]">
+            <div class="mt-sheet" data-sheet="remove">
+                <h2 class="mt-sheet-title">@Localizer["MyTeachers.Remove.Title"]</h2>
+                <p class="mt-sheet-body">@Localizer["MyTeachers.Remove.Body", FirstName(teacherRow.DisplayName)]</p>
+                @if (!string.IsNullOrEmpty(_error))
+                {
+                    <p class="flow-inline-message flow-inline-message-error" role="alert">@_error</p>
+                }
+                <button type="button" class="mt-danger" data-action="confirm-remove" disabled="@_busy" @onclick="() => RemoveAsync(teacherRow)">@Localizer["MyTeachers.Remove.Action"]</button>
+                <button type="button" class="mt-text-key mt-cancel" data-action="cancel-remove" @onclick="CloseAsync">@Localizer["MyTeachers.Remove.Cancel"]</button>
+            </div>
+        </FlowSheet>
+    }
+    else
+    {
+        <FlowSheet OnClose="CloseAsync" Label="@teacherRow.DisplayName">
+            <div class="mt-sheet" data-sheet="share">
+                <h2 class="mt-sheet-title">@teacherRow.DisplayName</h2>
+                <div class="mt-section">@Localizer["MyTeachers.Sheet.Sees", FirstName(teacherRow.DisplayName)]</div>
+                @if (!string.IsNullOrEmpty(_error))
+                {
+                    <p class="flow-inline-message flow-inline-message-error" role="alert">@_error</p>
+                }
+                @ChannelRow(teacherRow, TeacherContactDisclosureKind.Phone, teacherRow.DisclosedPhone is null ? null : MaskPhone(teacherRow.DisclosedPhone), teacherRow.PhoneVisible, "MyTeachers.Sheet.Phone", canCall: true)
+                @ChannelRow(teacherRow, TeacherContactDisclosureKind.Email, teacherRow.DisclosedEmail, teacherRow.EmailVisible, "MyTeachers.Sheet.Email")
+                <div class="mt-switch-row">
+                    <span class="mt-switch-title">@Localizer["MyTeachers.Sheet.Messages"]</span>
+                    <span class="mt-always">@Localizer["MyTeachers.Sheet.Always"]</span>
+                </div>
+                <button type="button" class="mt-remove-link" data-action="open-remove" @onclick="OpenRemove">@Localizer["MyTeachers.Remove.Action"]</button>
+            </div>
+        </FlowSheet>
+    }
+}
+
+@code {
+    [CascadingParameter]
+    private Task<AuthenticationState>? AuthenticationStateTask { get; set; }
+
+    [SupplyParameterFromQuery(Name = "teacher")]
+    private Guid? TeacherParam { get; set; }
+
+    [SupplyParameterFromQuery(Name = "remove")]
+    private string? RemoveParam { get; set; }
+
+    private PlatformActorId? _studentId;
+    private MyTeachersDto? _data;
+    private bool _loading = true;
+    private bool _failed;
+    private bool _busy;
+    private string? _error;
+
+    private bool Removing => RemoveParam == "1";
+
+    private MyTeacherRowDto? Selected =>
+        TeacherParam is { } id ? _data?.Teachers.FirstOrDefault(t => t.ActorId.Value == id) : null;
+
+    protected override async Task OnInitializedAsync()
+    {
+        Nav.LocationChanged += OnLocationChanged;
+        _studentId = await GetActorIdAsync();
+        await LoadAsync();
+    }
+
+    private void OnLocationChanged(object? sender, Microsoft.AspNetCore.Components.Routing.LocationChangedEventArgs e) =>
+        _ = InvokeAsync(StateHasChanged);
+
+    private async Task LoadAsync()
+    {
+        // Only the first read hides the list: a re-read after a write must not blank it, or the switch the person just touched flickers away.
+        _loading = _data is null;
+        _failed = false;
+        try
+        {
+            if (_studentId is { } id)
+                _data = await Client.GetAsync(id, CancellationToken.None);
+            else
+                _data = new MyTeachersDto([], []);
+        }
+        catch (Exception ex) when (ex is not OperationCanceledException)
+        {
+            _failed = true;
+        }
+
+        _loading = false;
+    }
+
+    private void Open(PlatformActorId teacher) =>
+        Nav.NavigateTo(Nav.GetUriWithQueryParameters(new Dictionary<string, object?> { ["teacher"] = teacher.Value, ["remove"] = null }));
+
+    private void OpenRemove() =>
+        Nav.NavigateTo(Nav.GetUriWithQueryParameter("remove", "1"));
+
+    private Task CloseAsync()
+    {
+        _error = null;
+        Nav.NavigateTo(Nav.GetUriWithQueryParameters(new Dictionary<string, object?> { ["teacher"] = null, ["remove"] = null }));
+        return Task.CompletedTask;
+    }
+
+    private async Task ToggleAsync(MyTeacherRowDto teacher, TeacherContactDisclosureKind channel, bool currentlyVisible)
+    {
+        if (_studentId is not { } student || _busy) return;
+        _busy = true;
+        _error = null;
+
+        // The switch stores an override only; turning it back on returns the channel to the global setting (null), not a forced «yes».
+        var rejection = await DomainAction.TryAsync(() =>
+            Client.SetDisclosureAsync(student, teacher.ActorId, channel, currentlyVisible ? false : null, CancellationToken.None));
+        if (rejection is null)
+            await LoadAsync();
+        else
+            _error = RejectionText(rejection);
+
+        _busy = false;
+    }
+
+    private async Task RemoveAsync(MyTeacherRowDto teacher)
+    {
+        if (_studentId is not { } student || _busy) return;
+        _busy = true;
+        _error = null;
+
+        var rejection = await DomainAction.TryAsync(() => Client.RemoveAsync(student, teacher.ActorId, CancellationToken.None));
+        if (rejection is null)
+        {
+            await LoadAsync();
+            await CloseAsync();
+        }
+        else
+            _error = RejectionText(rejection);
+
+        _busy = false;
+    }
+
+    // A code with no translated sentence is never shown: the surface says it in its own words.
+    private string RejectionText(DomainRejection rejection) =>
+        rejection.IsKnown ? rejection.Message : Localizer["MyTeachers.WriteFailed"];
+
+    private RenderFragment ChannelRow(MyTeacherRowDto teacher, TeacherContactDisclosureKind channel, string? value, bool visible, string titleKey, bool canCall = false) =>
+        @<div class="mt-switch-row" data-channel="@channel">
+            <span class="mt-switch-main">
+                <span class="mt-switch-title">@Localizer[titleKey]</span>
+                @if (!string.IsNullOrEmpty(value))
+                {
+                    <span class="mt-switch-value">@value@(visible && canCall ? " · " + Localizer["MyTeachers.Sheet.CanReach"] : "")</span>
+                }
+            </span>
+            <button type="button" class="@(visible ? "mt-sw on" : "mt-sw")" role="switch" aria-checked="@(visible ? "true" : "false")"
+                    aria-label="@Localizer[titleKey]" disabled="@(_busy || string.IsNullOrEmpty(value))"
+                    @onclick="() => ToggleAsync(teacher, channel, visible)">
+                <span class="knob" aria-hidden="true"></span>
+            </button>
+        </div>;
+
+    private string Visibility(MyTeacherRowDto t) => (t.PhoneVisible, t.EmailVisible) switch
+    {
+        (true, true) => Localizer["MyTeachers.Row.Both"],
+        (true, false) => Localizer["MyTeachers.Row.Phone"],
+        (false, true) => Localizer["MyTeachers.Row.Email"],
+        _ => Localizer["MyTeachers.Row.MessagesOnly"],
+    };
+
+    // +380671234567 → «+380 67 ••• 12 45». The student's own number, shown to the student; a value that is not E.164-shaped is shown as it is.
+    internal static string MaskPhone(string phone)
+    {
+        var digits = new string(phone.Where(char.IsDigit).ToArray());
+        return phone.StartsWith('+') && digits.Length == 12
+            ? $"+{digits[..3]} {digits[3..5]} ••• {digits[8..10]} {digits[10..12]}"
+            : phone;
+    }
+
+    private static string FirstName(string displayName) => displayName.Split(' ', StringSplitOptions.RemoveEmptyEntries).FirstOrDefault() ?? displayName;
+
+    private static string Initials(string name)
+    {
+        var parts = name.Split(' ', StringSplitOptions.RemoveEmptyEntries);
+        return string.Concat(parts.Where(p => char.IsLetter(p[0])).Take(2).Select(p => char.ToUpperInvariant(p[0])));
+    }
+
+    private async Task<PlatformActorId?> GetActorIdAsync()
+    {
+        if (AuthenticationStateTask is null) return null;
+        var state = await AuthenticationStateTask;
+        var value = state.User.FindFirst(FlowClaimTypes.PlatformActorId)?.Value;
+        return value is not null && Guid.TryParse(value, out var guid) ? new PlatformActorId(guid) : null;
+    }
+
+    public void Dispose() => Nav.LocationChanged -= OnLocationChanged;
+}
