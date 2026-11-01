@@ -3873,4 +3873,7 @@ Email: {Email}
   <data name="MyStudentCard.Call" xml:space="preserve">
     <value>Подзвонити</value>
   </data>
+  <data name="MyStudentCard.Learning" xml:space="preserve">
+    <value>Навчання</value>
+  </data>
 </root>
