@@ -9780,6 +9780,7 @@ broken one (#4788).
 - Title: Leader replacement — the request to a teacher, the assignment of an instructor, the original leader, the free cancel (D21 S1–S6, K9–K11)
 - Status: **RATIFIED BY THE OWNER 2026-10-13** — `decisions-D21-wizard-plus.md` D21-S1…S6 and §9 (K9, K10, K11).
 - Supplemented: **Supplemented by DEC-275 (D26-W3, K10):** `SlotLeaderReplaced` updates the Wallet pass.
+- Supplemented: **Built in #7427 (2026-11-01, confirmed by the owner):** `SubstitutionRequest` also has `Cancelled` (the host withdraws a Pending request to ask another teacher, D21-S4 — two live requests for one class would be a wrong state); the host's item after `Declined`/`Expired` is the `ActionItemType.LeaderNeeded` (subject: the class), beside `SubstitutionRequest` (the asked teacher). Both enums are persisted as strings. The student's free cancel (`leader_replaced`) is surfaced by #7432 (board `SubstStudent`); the Wallet pass update by #7232; moving the Teacher part after the open (D21-K9) is #7428.
 - Owner: Danylo
 - Related: #7286, #7402, #7416, #7385, #7349, #7345, DEC-031, DEC-057, DEC-147, DEC-201, DEC-209, DEC-236, DEC-237, DEC-254
 - Decision:
@@ -9792,7 +9793,7 @@ broken one (#4788).
   7. **D21-K9. When a replacement is allowed.** Until the class starts it is a Scheduling operation (`ReplaceLeader(slot | series, newLeader)`). After the occurrence is open (the conductor is fixed at the start, DEC-147) a separate command moves the **Teacher part** in Attendance, **only the host**; mastery is already credited to every Present part.
   8. **Domain (§7 item 5b).** `ReplaceLeader`, `OriginalLeader`, `SubstitutionRequest {Pending → Accepted / Declined / Expired}`, the event `SlotLeaderReplaced` → a notification to the booked and the free-cancel reason. Today `ScheduleSlot.AssignInstructor` (DEC-031) exists with no request, no deadline, no original leader, no series scope and no notification; `SlotInstructorAssigned` is consumed only by the practitioner calendar sync.
 - Refines: DEC-031 (**Refined:** the substitution gets a request, an original leader and a series scope); DEC-147 (**Supplemented:** the moving of a part after the open); DEC-236 and DEC-237 (**Supplemented:** the free-cancel reason is a family).
-- Impacted Docs: `docs/ui/redesign/briefs/A-41-detail-sheets.md`, `docs/ui/redesign/briefs/A-10-feed.md`; `docs/ui/page-canon.md` §5; `docs/domain/events.md` (when the Task lands).
+- Impacted Docs: `docs/ui/redesign/briefs/A-41-detail-sheets.md`, `docs/ui/redesign/briefs/A-10-feed.md`; `docs/ui/page-canon.md` §5; `docs/domain/events.md` (landed with #7427).
 - Next Action: Task «Scheduling: `ReplaceLeader`, `OriginalLeader`, `SubstitutionRequest`»; Task «Attendance: moving the leader part after the open»; extend #7385 and #7349.
 
 ## DEC-256
