@@ -146,7 +146,7 @@
     .ts-flag {
         min-height: 32px;
         padding: 0 12px;
-        border: 1px solid var(--line-bd);
+        border: 1px solid var(--line-row);
         border-radius: 16px;
         background: transparent;
         font: inherit;
