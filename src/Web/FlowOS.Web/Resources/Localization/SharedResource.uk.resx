@@ -2358,6 +2358,9 @@ Email: {Email}
   <data name="Wizard.Event.Eyebrow" xml:space="preserve">
     <value>Нове заняття</value>
   </data>
+  <data name="Wizard.Event.EyebrowDraft" xml:space="preserve">
+    <value>Чернетка · бачите лише ви</value>
+  </data>
   <data name="Wizard.Event.EyebrowEdit" xml:space="preserve">
     <value>Зміна заняття</value>
   </data>
@@ -3365,6 +3368,18 @@ Email: {Email}
   </data>
   <data name="EventEdit.DuplicateHint" xml:space="preserve">
     <value>нове з тими ж налаштуваннями</value>
+  </data>
+  <data name="EventEdit.DeleteDraft" xml:space="preserve">
+    <value>Видалити чернетку</value>
+  </data>
+  <data name="EventEdit.DeleteDraftHint" xml:space="preserve">
+    <value>зникне назавжди, учні її не бачили</value>
+  </data>
+  <data name="EventEdit.DeleteDraftQuestion" xml:space="preserve">
+    <value>Видалити чернетку?</value>
+  </data>
+  <data name="EventEdit.DeleteDraftConsequences" xml:space="preserve">
+    <value>Чернетку бачите лише ви. Після видалення її не повернути.</value>
   </data>
   <data name="PrivacySettings.Section" xml:space="preserve">
     <value>Дані</value>

@@ -2385,6 +2385,9 @@ Submitted: {SubmittedAt}</value>
   <data name="Wizard.Event.Eyebrow" xml:space="preserve">
     <value>New class</value>
   </data>
+  <data name="Wizard.Event.EyebrowDraft" xml:space="preserve">
+    <value>Draft · only you see it</value>
+  </data>
   <data name="Wizard.Event.EyebrowEdit" xml:space="preserve">
     <value>Change class</value>
   </data>
@@ -3392,6 +3395,18 @@ Submitted: {SubmittedAt}</value>
   </data>
   <data name="EventEdit.DuplicateHint" xml:space="preserve">
     <value>a new one with the same settings</value>
+  </data>
+  <data name="EventEdit.DeleteDraft" xml:space="preserve">
+    <value>Delete draft</value>
+  </data>
+  <data name="EventEdit.DeleteDraftHint" xml:space="preserve">
+    <value>gone for good, students never saw it</value>
+  </data>
+  <data name="EventEdit.DeleteDraftQuestion" xml:space="preserve">
+    <value>Delete the draft?</value>
+  </data>
+  <data name="EventEdit.DeleteDraftConsequences" xml:space="preserve">
+    <value>Only you can see a draft. Once deleted it cannot be brought back.</value>
   </data>
   <data name="PrivacySettings.Section" xml:space="preserve">
     <value>Data</value>

@@ -43,6 +43,42 @@ public sealed class EditVenuelessEventPageTests : FlowOSTestContext
         _practitionerClient.OwnProfile = MakeProfile([("Hatha", "Water")]);
     }
 
+    // #9204 (boards EditOverviewDraft, ConfirmDeleteDraft) — a personal draft is deleted from its edit: the row sits under «Дублювати», the confirmation takes the form's place, and a yes deletes under the
+    // owning practitioner (no tenant) and returns to the calendar. An opened class offers no such row.
+    [Fact]
+    public async Task ADraft_OffersDeletion_AsAConfirmationStep_AndDeletesUnderTheOwner()
+    {
+        _scheduleClient.SlotForEdit = new SlotEditDto(_slotId, "Ранкова практика", DateTimeOffset.UtcNow.AddDays(1), DateTimeOffset.UtcNow.AddDays(1).AddHours(1), 8, null, "Hatha", null, "Draft");
+
+        var cut = RenderPage();
+        cut.WaitForAssertion(() => Assert.NotEmpty(cut.FindAll(".edd")));
+
+        cut.Find(".edd").Click();
+        cut.WaitForAssertion(() => Assert.NotEmpty(cut.FindAll(".fcs")));
+        Assert.Empty(cut.FindAll("form"));
+        var dock = Services.GetRequiredService<ShellDockState>();
+        cut.WaitForAssertion(() => Assert.Contains(dock.Current!.Keys!, k => k.Role == DockRoles.Confirm));
+        await cut.InvokeAsync(dock.Current!.Keys!.Single(k => k.Role == DockRoles.Confirm).OnClick.InvokeAsync);
+
+        cut.WaitForAssertion(() => Assert.Single(_scheduleClient.DeletedDrafts));
+        var deleted = _scheduleClient.DeletedDrafts.Single();
+        Assert.Equal(_slotId, deleted.Slot);
+        Assert.Null(deleted.Tenant);
+        Assert.Equal(_actorId, deleted.Actor!.Value.Value);
+        Assert.EndsWith("/calendar", Services.GetRequiredService<NavigationManager>().Uri);
+    }
+
+    [Fact]
+    public void AnOpenedClass_OffersNoDeletion()
+    {
+        _scheduleClient.SlotForEdit = new SlotEditDto(_slotId, "Ранкова практика", DateTimeOffset.UtcNow.AddDays(1), DateTimeOffset.UtcNow.AddDays(1).AddHours(1), 8, null, "Hatha", null, "BookingOpen");
+
+        var cut = RenderPage();
+
+        cut.WaitForAssertion(() => Assert.NotEmpty(cut.FindAll("form")));
+        Assert.Empty(cut.FindAll(".edd"));
+    }
+
     [Fact]
     public void NullSlot_RendersNotFound_NoForm()
     {
@@ -283,6 +319,12 @@ public sealed class EditVenuelessEventPageTests : FlowOSTestContext
         public Task<IReadOnlyList<ScheduleSlotDto>> CreateSlotSeriesAsync(TenantId tenantId, string title, DateTimeOffset startUtc, DateTimeOffset endUtc, int capacity, RecurrenceFrequency frequency, DateTimeOffset? untilUtc, int? occurrenceCount, Guid? hallId, string discipline, Guid? instructorId, long? priceKopecks, string? description, string? coverImageUrl, CancellationToken cancellationToken, bool openForBooking = true, PlatformActorId? createdByActorId = null, ClassFormat format = ClassFormat.InPerson, string? meetingLink = null) => throw new NotSupportedException();
         public Task<ScheduleSlotDto> OpenOwnSlotAsync(FlowOS.BuildingBlocks.Domain.Platform.PlatformActorId actorId, Guid slotId, CancellationToken ct) => throw new NotSupportedException();
         public Task DiscardOwnDraftAsync(FlowOS.BuildingBlocks.Domain.Platform.PlatformActorId actorId, Guid slotId, CancellationToken ct) => throw new NotSupportedException();
+        public List<(TenantId? Tenant, PlatformActorId? Actor, Guid Slot)> DeletedDrafts { get; } = [];
+        public Task DeleteDraftAsync(TenantId? tenantId, PlatformActorId? actorId, Guid slotId, CancellationToken ct)
+        {
+            DeletedDrafts.Add((tenantId, actorId, slotId));
+            return Task.CompletedTask;
+        }
         public Task<ScheduleSlotDto> PlaceDraftInLeasedHallAsync(FlowOS.BuildingBlocks.Domain.Platform.PlatformActorId actorId, Guid slotId, FlowOS.BuildingBlocks.Domain.Tenancy.TenantId studioTenantId, Guid hallId, CancellationToken ct) => throw new NotSupportedException();
         public Task<ScheduleSlotDto> OpenSlotAsync(TenantId tenantId, Guid slotId, CancellationToken cancellationToken) => throw new NotSupportedException();
         public Task<ScheduleSlotDto> CancelSlotAsync(TenantId tenantId, Guid slotId, string reasonCode, CancellationToken cancellationToken) => throw new NotSupportedException();
