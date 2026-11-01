@@ -1625,6 +1625,13 @@ else if (payOptions.Length == 1)
     private bool BookedFactsShown =>
         _model is not null && _myBookingId is not null && _step == Step.None && !IsDraftClass && CancelClockUtc < _model.StartUtc;
 
+    // The person's own cancellation of the booking, as ONE key for both docks (a studio class and a class with no studio): worded «без повернення» once the window has
+    // passed (D26-K4), null when the class has begun. Kept in one place so the old confirmation shape (DockKeyKind.Danger, D41-F6a) is not spread any further.
+    private DockKey? CancelBookingDockKey() =>
+        CanCancelBooking
+            ? new DockKey(Localizer[CancelIsWithoutRefund ? "Detail.CancelBookingNoRefund" : "Detail.CancelBooking"].Value, "cancel", EventCallback.Factory.Create(this, OpenCancelFromDock), DockKeyKind.Danger, Enabled: !_busy)
+            : null;
+
     // #8301 — the booked student's head: the class, not the teacher.
     private bool BookedHeadShown => BookedFactsShown && !OwnerViewShown && !FollowerViewShown;
 
@@ -2566,7 +2573,7 @@ else if (payOptions.Length == 1)
                 var holdsVenuelessBooking = !_ownsVenuelessSlot && _myBookingId is not null && CanCancelBooking;
                 if (holdsVenuelessBooking)
                 {
-                    keys.Add(new DockKey(Localizer[CancelIsWithoutRefund ? "Detail.CancelBookingNoRefund" : "Detail.CancelBooking"].Value, "cancel", EventCallback.Factory.Create(this, OpenCancelFromDock), DockKeyKind.Danger, Enabled: !_busy));
+                    keys.Add(CancelBookingDockKey()!);
                 }
 
                 // The board draws this dock without «Назад»: the sheet closes by swipe or a tap on the scrim (21f §2).
@@ -2679,9 +2686,7 @@ else if (payOptions.Length == 1)
                 // CancelAsync issues read the same value and cannot drift.
                 //
                 // #8251 (EventStudent) — the board draws «У календар · Скасувати запис»: the destructive key LAST, so it is added at the end of this block.
-                var cancelBookingKey = CanCancelBooking
-                    ? new DockKey(Localizer[CancelIsWithoutRefund ? "Detail.CancelBookingNoRefund" : "Detail.CancelBooking"].Value, "cancel", EventCallback.Factory.Create(this, OpenCancelFromDock), DockKeyKind.Danger, Enabled: !_busy)
-                    : null;
+                var cancelBookingKey = CancelBookingDockKey();
                 // #2847 — «Перенести» is a move, not a destructive act, shown only for a FUTURE booking (Cancel refuses
                 // a class that has already begun, so a move on a started class would offer what the aggregate
                 // refuses — keys = the guards). #8251 (EventStudentUnpaid): it is no longer a dock key but a row of
