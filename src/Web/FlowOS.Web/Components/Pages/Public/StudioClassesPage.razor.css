@@ -329,7 +329,9 @@
         font-weight: 600;
     }
 
-    .cls-filter-trigger svg {
+    /* #9202 — the chevron is a MarkupString, so Blazor never stamps it with this component's scope
+       attribute; without ::deep the rule compiles to `svg[b-…]` and matches nothing at all. */
+    .cls-filter-trigger ::deep svg {
         width: 14px;
         height: 14px;
         stroke: var(--sumi-2);
@@ -338,7 +340,7 @@
         transition: transform .15s;
     }
 
-    .cls-filter-trigger.cls-filter-open svg {
+    .cls-filter-trigger.cls-filter-open ::deep svg {
         transform: rotate(180deg);
     }
 
