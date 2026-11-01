@@ -32,6 +32,7 @@ public static class NotificationsInfrastructureExtensions
         services.AddScoped<CreateActionItemHandler>();
         services.AddScoped<ResolveActionItemsHandler>();
         services.AddScoped<ExpireDueActionItemsHandler>();
+        services.AddScoped<DismissActionItemHandler>();
         services.AddScoped<GetOpenActionsQueryHandler>();
         services.AddScoped<GetOpenActionCountQueryHandler>();
         services.AddScoped<GetClosedActionsQueryHandler>();

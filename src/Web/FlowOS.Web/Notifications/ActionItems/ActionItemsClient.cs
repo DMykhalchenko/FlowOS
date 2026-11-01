@@ -8,6 +8,7 @@ using FlowOS.Modules.Booking.Application.Queries;
 using FlowOS.Modules.CRM.Application.Queries;
 using FlowOS.Modules.Leasing.Application.Queries;
 using FlowOS.Modules.Leasing.Domain.Rentals;
+using FlowOS.Modules.Notifications.Application.Commands;
 using FlowOS.Modules.Notifications.Application.Queries;
 using FlowOS.Modules.Notifications.Domain.ActionItems;
 using FlowOS.Modules.Payments.Application.Queries;
@@ -32,6 +33,9 @@ public sealed record ActionItemRow(ActionItemDto Item, string? Title, Guid? Slot
 public interface IActionItemsClient
 {
     Task<IReadOnlyList<ActionItemRow>> GetOpenAsync(Guid actorId, CancellationToken cancellationToken);
+
+    /// <summary>«Прибрати» on the sheet of an unpaid booking (#9210): the host clears the item without taking a payment. False when the person cannot see that item.</summary>
+    Task<bool> DismissAsync(Guid actorId, Guid itemId, CancellationToken cancellationToken);
 }
 
 // Resolved per operation from a fresh scope (ADR-0014): the feed and the shell header read on the same circuit, and
@@ -84,6 +88,20 @@ public sealed class ActionItemsClient : IActionItemsClient
         var payerOf = await ResolvePayersAsync(sp, unpaid, cancellationToken).ConfigureAwait(false);
 
         return [.. items.Select(item => RowOf(item, slotOf, titles, hallNameOf, requestTitleOf, starts, payerOf))];
+    }
+
+    public async Task<bool> DismissAsync(Guid actorId, Guid itemId, CancellationToken cancellationToken)
+    {
+        await using var scope = _scopeFactory.CreateAsyncScope();
+        var sp = scope.ServiceProvider;
+        var actor = new PlatformActorId(actorId);
+
+        var refs = await PersonalNotificationsClient.ResolveRecipientRefsAsync(sp, actorId, cancellationToken).ConfigureAwait(false);
+        var spaces = await sp.GetRequiredService<ISpaceAuthority>().GetSpacesOfAsync(actor, cancellationToken).ConfigureAwait(false);
+
+        return await sp.GetRequiredService<DismissActionItemHandler>()
+            .HandleAsync(new DismissActionItemCommand(new ActionItemReader(actor, refs, spaces), itemId, _time.GetUtcNow()), cancellationToken)
+            .ConfigureAwait(false);
     }
 
     // The class (slot id) each item is about, for the subjects that lead to one — ONE batched read per module:

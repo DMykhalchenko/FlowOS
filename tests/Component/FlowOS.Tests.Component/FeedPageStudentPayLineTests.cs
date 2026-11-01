@@ -130,6 +130,7 @@ public sealed class FeedPageStudentPayLineTests : FlowOSTestContext
     private sealed class NoActionItems : IActionItemsClient
     {
         public Task<IReadOnlyList<ActionItemRow>> GetOpenAsync(Guid actorId, CancellationToken cancellationToken) => Task.FromResult<IReadOnlyList<ActionItemRow>>([]);
+        public Task<bool> DismissAsync(Guid actorId, Guid itemId, CancellationToken cancellationToken) => Task.FromResult(false);
     }
 
     private sealed class OneItemStore(FeedEventItemDto item) : IActiveFeedStore
