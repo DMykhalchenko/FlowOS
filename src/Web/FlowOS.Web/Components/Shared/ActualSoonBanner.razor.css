@@ -68,6 +68,12 @@
     font-weight: 600;
 }
 
+.soon-title--wrap {
+    white-space: normal;
+    overflow: visible;
+    text-overflow: clip;
+}
+
 .soon-sub {
     display: block;
     overflow: hidden;
@@ -91,6 +97,15 @@
     color: var(--take-ink);
     text-decoration: none;
     box-sizing: border-box;
+}
+
+.soon-join {
+    font-family: inherit;
+    cursor: pointer;
+}
+
+.soon-wait {
+    white-space: normal;
 }
 
 .soon-hide {

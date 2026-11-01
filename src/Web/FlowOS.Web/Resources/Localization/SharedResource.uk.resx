@@ -3606,6 +3606,15 @@ Email: {Email}
   <data name="Actual.Soon.Route" xml:space="preserve">
     <value>Маршрут</value>
   </data>
+  <data name="Actual.Soon.Online" xml:space="preserve">
+    <value>онлайн</value>
+  </data>
+  <data name="Actual.Soon.Join" xml:space="preserve">
+    <value>Приєднатися</value>
+  </data>
+  <data name="Actual.Soon.JoinOpensAt" xml:space="preserve">
+    <value>Приєднатися відкриється о {0}</value>
+  </data>
   <data name="Actual.Soon.Hide" xml:space="preserve">
     <value>Сховати</value>
   </data>

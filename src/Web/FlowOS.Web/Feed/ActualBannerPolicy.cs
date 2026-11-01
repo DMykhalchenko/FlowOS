@@ -1,4 +1,5 @@
 // SPDX-License-Identifier: Apache-2.0
+using FlowOS.Modules.Scheduling.Domain.Entities;
 using FlowOS.Web.Components.Shared;
 
 namespace FlowOS.Web.Feed;
@@ -16,6 +17,15 @@ public static class ActualBannerPolicy
                         && i.StartUtc > now && i.StartUtc - now <= TimeSpan.FromMinutes(SoonThresholdMinutes))
             .OrderBy(i => i.StartUtc)
             .FirstOrDefault();
+
+    // An online class's strip (boards ActualSoonOnline / ActualSoonOnlineWait, D26-C1, D26-K2, #7478): «Приєднатися» once the join window is open, and before it no link —
+    // only the time it opens. The window is the DOMAIN's (ScheduleSlot.MeetingLinkUnlockLead, INV-SCH-012), the same one the class sheet reveals its link by; this layer
+    // never holds a link, so the strip only decides which of the two words to say.
+    public static bool IsOnline(FeedEventItemDto item) => item.Format == FlowOS.BuildingBlocks.Domain.Online.ClassFormat.Online;
+
+    public static DateTimeOffset JoinOpensAt(FeedEventItemDto item) => item.StartUtc - ScheduleSlot.MeetingLinkUnlockLead;
+
+    public static bool JoinIsOpen(FeedEventItemDto item, DateTimeOffset now) => IsOnline(item) && now >= JoinOpensAt(item);
 
     // A booked class that is in an alarm and has not ended: a slot left in `Alarm` after the class was over says nothing about now.
     public static FeedEventItemDto? Alarm(IEnumerable<IFeedItem> items, DateTimeOffset now, IReadOnlySet<Guid> hiddenSlots) =>
