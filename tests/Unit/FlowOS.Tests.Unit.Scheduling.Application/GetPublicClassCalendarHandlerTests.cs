@@ -6,10 +6,9 @@ using Xunit;
 
 namespace FlowOS.Tests.Unit.Scheduling.Application;
 
-// #2846 — the public class-calendar read for the anonymous discovery calendar: BookingOpen + Cancelled
-// slots in the window (a class the studio planned and then cancelled is public information), with capacity
-// + confirmed-booking count, status mapped to the public {Open, Cancelled}. DRAFT is internal and must
-// never surface publicly — the one guarantee this read must not get wrong.
+// #2846 — the public class-calendar read for the anonymous discovery calendar: BookingOpen slots in the
+// window with capacity + confirmed-booking count. DRAFT is internal and must never surface publicly, and
+// a cancelled class is not offered either (#9201).
 public sealed class GetPublicClassCalendarHandlerTests
 {
     private static readonly TenantId Tenant = new(Guid.NewGuid());
@@ -20,7 +19,7 @@ public sealed class GetPublicClassCalendarHandlerTests
         => ScheduleSlot.Create(Tenant, title, new TimeRange(Now.AddHours(1), Now.AddHours(2)), 10, "Hatha", Space);
 
     [Fact]
-    public async Task ExcludesDraft_IncludesOpenAndCancelled_MapsStatus_AndCarriesBookedCount()
+    public async Task ExcludesDraftAndCancelled_IncludesOpen_AndCarriesBookedCount()
     {
         var draft = NewSlot("Secret draft");                                // stays Draft — internal
 
@@ -42,17 +41,14 @@ public sealed class GetPublicClassCalendarHandlerTests
             id => Task.FromResult(id == open.Id.Value ? 4 : 0),            // 4 confirmed on the open slot
             default);
 
-        // The DRAFT never leaks to the public read.
         Assert.DoesNotContain(result, s => s.Title == "Secret draft");
-        Assert.Equal(2, result.Count);
+        Assert.DoesNotContain(result, s => s.Id == cancelled.Id.Value);
+        Assert.Single(result);
 
         var openResult = result.Single(s => s.Id == open.Id.Value);
         Assert.Equal(PublicClassStatus.Open, openResult.Status);
         Assert.Equal(10, openResult.Capacity);
         Assert.Equal(4, openResult.BookedCount);                          // view derives Available = 6
-
-        var cancelledResult = result.Single(s => s.Id == cancelled.Id.Value);
-        Assert.Equal(PublicClassStatus.Cancelled, cancelledResult.Status);
     }
 
     // #3391 — the page cannot show what the read does not return: the price is carried through as the raw

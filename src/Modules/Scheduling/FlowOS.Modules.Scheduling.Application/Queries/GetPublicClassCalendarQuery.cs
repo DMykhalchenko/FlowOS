@@ -4,12 +4,11 @@ using FlowOS.Modules.Scheduling.Domain.Entities;
 
 namespace FlowOS.Modules.Scheduling.Application.Queries;
 
-// #2846 — the public event calendar's read: every publicly-relevant slot in a window, WITH capacity and
-// booked count, so the anonymous discovery views (agenda/week/month) can show «Spots left / Filling up /
-// Full · join waitlist» and «Cancelled». Unlike GetAvailableSlotsQuery (BookingOpen + available>0 only),
-// this returns both BookingOpen AND Cancelled slots — a class the studio planned and then cancelled is
-// public information — and hands over FACTS (capacity, booked count, cancelled-or-not); the VIEW derives
-// the display states. Draft slots are internal and never surfaced. Read-only; no events, no invariants.
+// #2846 — the public event calendar's read: every bookable slot in a window, WITH capacity and booked
+// count, so the anonymous discovery views (agenda/week/month) can show «Spots left / Filling up / Full ·
+// join waitlist». Unlike GetAvailableSlotsQuery (available>0 only), a full class comes through. Hands over
+// FACTS (capacity, booked count); the VIEW derives the display states. Draft slots are internal and a
+// cancelled class is not an offer (#9201) — neither is surfaced. Read-only; no events, no invariants.
 public sealed record GetPublicClassCalendarQuery(TenantId TenantId, DateTimeOffset From, DateTimeOffset To);
 
 public sealed class GetPublicClassCalendarHandler
@@ -50,8 +49,10 @@ public sealed class GetPublicClassCalendarHandler
         var result = new List<PublicClassSlot>();
         foreach (var slot in slots)
         {
-            // Draft slots are internal — never surfaced on a public discovery page.
-            if (slot.Status == ScheduleSlotStatus.Draft)
+            // Draft slots are internal, and a cancelled class is not an offer (#9201) — neither is surfaced on a
+            // public discovery page. This read feeds the studio classes page, the studio home, the practitioner
+            // page and the embed widget, so leaving it out here leaves it out of all four.
+            if (slot.Status is ScheduleSlotStatus.Draft or ScheduleSlotStatus.Cancelled)
                 continue;
 
             // #6765 — nor is a by-invitation session, whatever its status.
@@ -59,12 +60,9 @@ public sealed class GetPublicClassCalendarHandler
                 continue;
 
             var booked = await getConfirmedCount(slot.Id.Value).ConfigureAwait(false);
-            var status = slot.Status == ScheduleSlotStatus.Cancelled
-                ? PublicClassStatus.Cancelled
-                : PublicClassStatus.Open;
             result.Add(new PublicClassSlot(
                 slot.Id.Value, slot.Title, slot.ScheduledRange.StartUtc, slot.ScheduledRange.EndUtc,
-                slot.Capacity ?? 0, booked, status, slot.PriceKopecks,
+                slot.Capacity ?? 0, booked, PublicClassStatus.Open, slot.PriceKopecks,
                 GetAvailableSlotsHandler.InstructorName(slot.InstructorId, namesById),
                 GetAvailableSlotsHandler.ImageUrl(slot.CoverImageUrl, slot.HallId?.Value, photoUrlsByHallId),
                 slot.Description,
