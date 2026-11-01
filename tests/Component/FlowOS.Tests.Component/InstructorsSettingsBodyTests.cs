@@ -1,8 +1,14 @@
 using Bunit;
 using FlowOS.BuildingBlocks.Domain.Tenancy;
+using FlowOS.Modules.Practitioner.Application.Queries;
+using FlowOS.Modules.Practitioner.Domain.Collaborations;
+using FlowOS.Modules.Scheduling.Application.Commands;
 using FlowOS.Modules.Scheduling.Application.Queries;
 using FlowOS.Web.Components.Shared.Settings;
 using FlowOS.Web.Practitioner;
+using Microsoft.AspNetCore.Components;
+using Microsoft.AspNetCore.Components.Authorization;
+using System.Security.Claims;
 using FlowOS.Web.Scheduling;
 using Microsoft.Extensions.DependencyInjection;
 using NSubstitute;
@@ -19,8 +25,11 @@ public sealed class InstructorsSettingsBodyTests : FlowOSTestContext
     private readonly IStudioInstructorClient _client = Substitute.For<IStudioInstructorClient>();
     private readonly IInstructorInvitationClient _invitations = Substitute.For<IInstructorInvitationClient>();
 
+    private readonly ICollaborationClient _collaborations = Substitute.For<ICollaborationClient>();
+
     public InstructorsSettingsBodyTests()
     {
+        Services.AddSingleton(_collaborations);
         Services.AddSingleton(_client);
         Services.AddSingleton(_invitations);
         _invitations.GetPendingTargetsAsync(_tenant, Arg.Any<CancellationToken>()).Returns(new HashSet<Guid>());
@@ -274,5 +283,144 @@ public sealed class InstructorsSettingsBodyTests : FlowOSTestContext
 
         cut.WaitForAssertion(() => Assert.NotEmpty(cut.FindAll(".ls-message")));
         Assert.NotEmpty(cut.FindAll(".ls-sheet"));
+    }
+
+    private void OpenRemoval(IRenderedComponent<InstructorsSettingsBody> cut, string name)
+    {
+        Open(cut, name);
+        cut.WaitForElement(".ls-sheet");
+        cut.Find("button[name=leader-remove-open]").Click();
+        cut.WaitForElement(".lr-sheet");
+    }
+
+    [Fact]
+    public void Removal_WithFutureClasses_NamesThemInRed_AndTheMainKeyIsReplace()
+    {
+        Returns(Leader("Ostap", future: 2) with { Phone = "+380671234567" });
+        var cut = RenderBody();
+        cut.WaitForAssertion(() => Assert.Single(cut.FindAll(".ld-row")));
+
+        OpenRemoval(cut, "Ostap");
+
+        Assert.Contains("Remove Ostap?", cut.Find(".lr-title").TextContent);
+        Assert.Contains("2 · a replacement is needed", cut.Find(".lr-row-val--bad").TextContent);
+        Assert.Contains("stay in the history", cut.Find(".lr-sheet").TextContent);
+        Assert.Contains("will be deleted", cut.Find(".lr-sheet").TextContent);
+        Assert.Equal("Replace on 2 classes", cut.Find("button[name=leader-replace]").TextContent.Trim());
+        Assert.Empty(cut.FindAll("button[name=leader-remove]"));
+    }
+
+    [Fact]
+    public void Replace_HandsTheClassesToTheChosenInstructor_ThenTheMainKeyIsRemove_AndArchives()
+    {
+        var ostap = Leader("Ostap", future: 2);
+        var iryna = Leader("Iryna", disciplines: ["yoga"]);
+        _client.GetLeadersAsync(_tenant, Arg.Any<CancellationToken>()).Returns(
+            [ostap, iryna],
+            [ostap with { FutureClasses = 0 }, iryna with { FutureClasses = 2 }],
+            [ostap with { FutureClasses = 0 }, iryna with { FutureClasses = 2 }]);
+        _client.ReplaceFutureClassesAsync(_tenant, ostap.Id, iryna.Id, Arg.Any<CancellationToken>()).Returns(2);
+        var cut = RenderBody();
+        cut.WaitForAssertion(() => Assert.Equal(2, cut.FindAll(".ld-row").Count));
+        OpenRemoval(cut, "Ostap");
+
+        cut.Find("button[name=leader-replace]").Click();
+        cut.WaitForElement(".lr-list");
+        Assert.Single(cut.FindAll("button[name=leader-replace-with]"));
+        cut.Find("button[name=leader-replace-with]").Click();
+
+        cut.WaitForAssertion(() => _client.Received(1).ReplaceFutureClassesAsync(_tenant, ostap.Id, iryna.Id, Arg.Any<CancellationToken>()));
+        cut.WaitForElement("button[name=leader-remove]").Click();
+
+        cut.WaitForAssertion(() => _client.Received(1).ArchiveAsync(_tenant, ostap.Id, Arg.Any<CancellationToken>()));
+        cut.WaitForAssertion(() => Assert.Empty(cut.FindAll(".lr-sheet")));
+    }
+
+    [Fact]
+    public void Replace_WithNoOtherInstructor_SaysSo_InsteadOfAnEmptyList()
+    {
+        Returns(Leader("Ostap", future: 1));
+        var cut = RenderBody();
+        cut.WaitForAssertion(() => Assert.Single(cut.FindAll(".ld-row")));
+        OpenRemoval(cut, "Ostap");
+
+        cut.Find("button[name=leader-replace]").Click();
+
+        cut.WaitForElement(".lr-hint");
+        Assert.Empty(cut.FindAll("button[name=leader-replace-with]"));
+    }
+
+    [Fact]
+    public void Removal_WithNothingLeft_ArchivesAtOnce()
+    {
+        var ostap = Leader("Ostap");
+        Returns(ostap);
+        var cut = RenderBody();
+        cut.WaitForAssertion(() => Assert.Single(cut.FindAll(".ld-row")));
+        OpenRemoval(cut, "Ostap");
+
+        Assert.Contains("none", cut.Find(".lr-row-val").TextContent);
+        cut.Find("button[name=leader-remove]").Click();
+
+        cut.WaitForAssertion(() => _client.Received(1).ArchiveAsync(_tenant, ostap.Id, Arg.Any<CancellationToken>()));
+    }
+
+    [Fact]
+    public void ARaceOnTheFutureClasses_ShowsTheNewCount_AndDoesNotClose()
+    {
+        var ostap = Leader("Ostap");
+        Returns(ostap);
+        _client.ArchiveAsync(_tenant, ostap.Id, Arg.Any<CancellationToken>()).ThrowsAsync(new InstructorHasFutureClassesException(3));
+        var cut = RenderBody();
+        cut.WaitForAssertion(() => Assert.Single(cut.FindAll(".ld-row")));
+        OpenRemoval(cut, "Ostap");
+
+        cut.Find("button[name=leader-remove]").Click();
+
+        cut.WaitForAssertion(() => Assert.Contains("3 · a replacement is needed", cut.Find(".lr-row-val--bad").TextContent));
+        Assert.NotEmpty(cut.FindAll(".lr-message"));
+    }
+
+    [Fact]
+    public void Back_ClosesTheRemovalSheet_WithoutWriting()
+    {
+        Returns(Leader("Ostap"));
+        var cut = RenderBody();
+        cut.WaitForAssertion(() => Assert.Single(cut.FindAll(".ld-row")));
+        OpenRemoval(cut, "Ostap");
+
+        cut.Find("button[name=leader-remove-back]").Click();
+
+        cut.WaitForAssertion(() => Assert.Empty(cut.FindAll(".lr-sheet")));
+        _client.DidNotReceiveWithAnyArgs().ArchiveAsync(default, default, default);
+    }
+
+    [Fact]
+    public void ATeacher_CanOnlyBeRemoved_ByEndingTheCollaboration_WithAReason()
+    {
+        var actor = Guid.NewGuid();
+        var maria = Leader("Maria", actor);
+        Returns(maria);
+        var collaborationId = Guid.NewGuid();
+        _collaborations.GetLiveCollaborationsByTenantAsync(_tenant, Arg.Any<CancellationToken>()).Returns(
+            [new CollaborationDto(collaborationId, _tenant.Value, actor, Guid.NewGuid(), nameof(CollaborationStatus.Active), false)]);
+        var user = new ClaimsPrincipal(new ClaimsIdentity([new Claim(ClaimTypes.Role, "Host"), new Claim("tenant_id", _tenant.Value.ToString())], "test"));
+        var cut = Render<CascadingValue<Task<AuthenticationState>>>(p => p
+            .Add(c => c.Value, Task.FromResult(new AuthenticationState(user)))
+            .AddChildContent<InstructorsSettingsBody>(b => b.Add(c => c.Tenant, _tenant)));
+        cut.WaitForAssertion(() => Assert.Single(cut.FindAll(".ld-row")));
+
+        cut.Find("button.ld-main").Click();
+        cut.WaitForElement(".ls-sheet");
+        Assert.Empty(cut.FindAll("button[name=leader-save]"));
+        cut.Find("button[name=leader-remove-open]").Click();
+        cut.WaitForElement(".lr-sheet");
+
+        Assert.True(cut.Find("button[name=leader-remove]").HasAttribute("disabled"));
+        cut.FindAll(".lr-sheet .opt-chip").First().Click();
+        cut.Find("button[name=leader-remove]").Click();
+
+        cut.WaitForAssertion(() => _collaborations.Received(1).EndAsync(
+            CollaborationId.From(collaborationId), Arg.Any<string>(), Arg.Any<CollaborationParty>(), Arg.Any<CancellationToken>()));
     }
 }

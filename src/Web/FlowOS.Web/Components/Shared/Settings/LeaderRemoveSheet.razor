@@ -1,0 +1,225 @@
+@* SPDX-License-Identifier: Apache-2.0 *@
+@* «Прибрати з простору» (board LeaderRemove; DEC-258 D23-L4, L5, K5; #7443). The confirmation names what happens — the future classes (red while they
+   need a replacement), the past ones (stay in the history) and the phone (deleted). While classes remain the main key is «Замінити на N заняттях»: it
+   opens the choice of an INSTRUCTOR to take them (a teacher is asked, not assigned — DEC-255 D21-S3) and hands them over in one go; then the same
+   sheet offers «Прибрати». An instructor is archived (the phone goes, the name stays in the history); a teacher with an account has the collaboration
+   ended with a reason, the same order for future classes (D23-L5). *@
+
+@using FlowOS.BuildingBlocks.Application.Errors
+@using FlowOS.BuildingBlocks.Domain.Tenancy
+@using FlowOS.Modules.Practitioner.Application.Queries
+@using FlowOS.Modules.Practitioner.Domain.Collaborations
+@using FlowOS.Modules.Scheduling.Application.Commands
+@using FlowOS.Modules.Scheduling.Application.Queries
+@using FlowOS.Web.Practitioner
+@using FlowOS.Web.Profile
+@using FlowOS.Web.Scheduling
+@using Microsoft.AspNetCore.Components.Authorization
+@inject IStudioInstructorClient Instructors
+@inject ICollaborationClient Collaborations
+@inject IStringLocalizer<AdminResource> Admin
+@inject IStringLocalizer<SharedResource> Shared
+@inject ILogger<LeaderRemoveSheet> Logger
+
+<FlowSheet Label="@Title" OnClose="OnClose">
+    <div class="lr-sheet">
+        @if (_picking)
+        {
+            <div class="lr-title">@Admin["Settings.Leaders.ReplacePickTitle"]</div>
+            <p class="lr-sub">@ProfileMetaFormatter.Plural(Admin, "Settings.Leaders.ReplacePickSub", _future)</p>
+
+            @if (_candidates.Count == 0)
+            {
+                <p class="lr-hint" role="status">@Admin["Settings.Leaders.ReplaceNobody"]</p>
+            }
+            else
+            {
+                <ul class="lr-list">
+                    @foreach (var candidate in _candidates)
+                    {
+                        <li>
+                            <button type="button" class="lr-pick" name="leader-replace-with" disabled="@_busy" @onclick="() => ReplaceWithAsync(candidate)">
+                                <span class="lr-pick-name">@candidate.DisplayName</span>
+                                @if (candidate.Disciplines.Count > 0)
+                                {
+                                    <span class="lr-pick-sub">@string.Join(", ", candidate.Disciplines)</span>
+                                }
+                            </button>
+                        </li>
+                    }
+                </ul>
+            }
+        }
+        else
+        {
+            <div class="lr-title">@Title</div>
+            <p class="lr-sub">@Admin["Settings.Leaders.RemoveSub"]</p>
+
+            <div class="lr-row">
+                <span class="lr-row-title">@Admin["Settings.Leaders.RemoveFuture"]</span>
+                @if (_future > 0)
+                {
+                    <span class="lr-row-val lr-row-val--bad">@_future · @Admin["Settings.Leaders.RemoveNeedsReplacement"]</span>
+                }
+                else
+                {
+                    <span class="lr-row-val">@Admin["Settings.Leaders.RemoveNoFuture"]</span>
+                }
+            </div>
+            <div class="lr-row">
+                <span class="lr-row-title">@Admin["Settings.Leaders.RemovePast"]</span>
+                <span class="lr-row-val">@Admin["Settings.Leaders.RemovePastStays"]</span>
+            </div>
+            @if (!Leader.IsTeacher)
+            {
+                <div class="lr-row">
+                    <span class="lr-row-title">@Admin["Settings.Leaders.Phone"]</span>
+                    <span class="lr-row-val">@Admin["Settings.Leaders.RemovePhoneDeleted"]</span>
+                </div>
+            }
+            else
+            {
+                <div class="lr-row">
+                    <span class="lr-row-title">@Admin["Settings.Leaders.RemoveCollaboration"]</span>
+                    <span class="lr-row-val">@Admin["Settings.Leaders.RemoveCollaborationEnds"]</span>
+                </div>
+                <OptionPicker TValue="string"
+                              Label="@Admin["Instructors.EndReasonLabel"]"
+                              Placeholder="@Admin["Instructors.EndReasonPlaceholder"]"
+                              Name="leader-end-reason"
+                              Options="@_endReasonOptions"
+                              @bind-Value="_endReason" />
+            }
+        }
+
+        @if (_message is not null)
+        {
+            <p class="lr-message" role="alert">@_message</p>
+        }
+
+        <FlowPlate Class="lr-dock">
+            <button type="button" class="lr-back" name="leader-remove-back" disabled="@_busy" @onclick="BackAsync">@Admin["Settings.Leaders.Back"]</button>
+            @if (!_picking)
+            {
+                @if (_future > 0)
+                {
+                    <button type="button" class="lr-btn" name="leader-replace" disabled="@_busy" @onclick="StartPick">
+                        @ProfileMetaFormatter.Plural(Admin, "Settings.Leaders.ReplaceOn", _future)
+                    </button>
+                }
+                else
+                {
+                    <button type="button" class="lr-btn lr-btn--danger" name="leader-remove" disabled="@(_busy || (Leader.IsTeacher && string.IsNullOrWhiteSpace(_endReason)))" @onclick="RemoveAsync">
+                        @(_busy ? "…" : Admin["Settings.Leaders.Remove"])
+                    </button>
+                }
+            }
+        </FlowPlate>
+    </div>
+</FlowSheet>
+
+@code {
+    [Parameter, EditorRequired] public TenantId TenantId { get; set; }
+
+    [Parameter, EditorRequired] public StudioLeaderDto Leader { get; set; } = default!;
+
+    /// <summary>Raised once the leader is gone (archived, or the collaboration ended) or any classes moved, so the list reloads.</summary>
+    [Parameter, EditorRequired] public EventCallback OnChanged { get; set; }
+
+    [Parameter, EditorRequired] public EventCallback OnClose { get; set; }
+
+    [CascadingParameter] public Task<AuthenticationState>? AuthState { get; set; }
+
+    private int _future;
+    private bool _picking;
+    private bool _busy;
+    private string? _message;
+    private string? _endReason;
+    private IReadOnlyList<StudioLeaderDto> _candidates = [];
+
+    private IReadOnlyList<PickerOption<string>> _endReasonOptions =>
+        [.. StudioCollaborationEndReasons.All.Select(code => new PickerOption<string>(code, Admin[$"Instructors.EndReason.{code}"]))];
+
+    private string Title => string.Format(System.Globalization.CultureInfo.CurrentCulture, Admin["Settings.Leaders.RemoveTitle"].Value, Leader.DisplayName);
+
+    protected override void OnInitialized() => _future = Leader.FutureClasses;
+
+    private async Task BackAsync()
+    {
+        _message = null;
+        if (_picking)
+        {
+            _picking = false;
+            return;
+        }
+
+        await OnClose.InvokeAsync();
+    }
+
+    private Task StartPick() => RunAsync(async () =>
+    {
+        var leaders = await Instructors.GetLeadersAsync(TenantId, CancellationToken.None);
+        _candidates = [.. leaders.Where(l => !l.IsTeacher && l.Id != Leader.Id).OrderBy(l => l.DisplayName, StringComparer.CurrentCultureIgnoreCase)];
+        _picking = true;
+    });
+
+    private Task ReplaceWithAsync(StudioLeaderDto candidate) => RunAsync(async () =>
+    {
+        await Instructors.ReplaceFutureClassesAsync(TenantId, Leader.Id, candidate.Id, CancellationToken.None);
+        var now = await Instructors.GetLeadersAsync(TenantId, CancellationToken.None);
+        _future = now.FirstOrDefault(l => l.Id == Leader.Id)?.FutureClasses ?? 0;
+        _picking = false;
+        await OnChanged.InvokeAsync();
+    });
+
+    private Task RemoveAsync() => RunAsync(async () =>
+    {
+        if (Leader.IsTeacher)
+            await EndCollaborationAsync();
+        else
+            await Instructors.ArchiveAsync(TenantId, Leader.Id, CancellationToken.None);
+
+        await OnChanged.InvokeAsync();
+        await OnClose.InvokeAsync();
+    });
+
+    private async Task EndCollaborationAsync()
+    {
+        var user = AuthState is null ? null : (await AuthState).User;
+        var acting = user is null ? default : CollaborationPartyResolver.From(user);
+        var live = await Collaborations.GetLiveCollaborationsByTenantAsync(TenantId, CancellationToken.None);
+        var collaboration = live.FirstOrDefault(c => c.PractitionerActorId == Leader.LinkedActorId)
+            ?? throw new InvalidOperationException("practitioner.collaboration_not_found");
+
+        await Collaborations.EndAsync(CollaborationId.From(collaboration.Id), _endReason!, acting, CancellationToken.None);
+    }
+
+    private async Task RunAsync(Func<Task> action)
+    {
+        _busy = true;
+        _message = null;
+        try
+        {
+            await action();
+        }
+        catch (InstructorHasFutureClassesException ex)
+        {
+            // A class was assigned after the sheet opened: the count the archive refused with is the true one.
+            _future = ex.Count;
+            _message = Admin["Settings.Leaders.RemoveRaced"];
+        }
+        catch (InvalidOperationException ex)
+        {
+            _message = DomainErrorLocalizer.Localize(ex.Message);
+        }
+        catch (Exception ex)
+        {
+            Logger.LogError(ex, "Removing leader {LeaderId} failed for tenant {TenantId}", Leader.Id, TenantId);
+            _message = Shared["Common.UnexpectedError"];
+        }
+        finally
+        {
+            _busy = false;
+        }
+    }
+}

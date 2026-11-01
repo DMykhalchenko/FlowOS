@@ -1720,6 +1720,72 @@
   <data name="Settings.Leaders.Classes.Many" xml:space="preserve">
     <value>{0} classes</value>
   </data>
+  <data name="Settings.Leaders.RemoveFromSpace" xml:space="preserve">
+    <value>Remove from the space</value>
+  </data>
+  <data name="Settings.Leaders.RemoveTitle" xml:space="preserve">
+    <value>Remove {0}?</value>
+  </data>
+  <data name="Settings.Leaders.RemoveSub" xml:space="preserve">
+    <value>Will disappear from the leaders list and from the choice in a class</value>
+  </data>
+  <data name="Settings.Leaders.RemoveFuture" xml:space="preserve">
+    <value>Upcoming classes</value>
+  </data>
+  <data name="Settings.Leaders.RemoveNeedsReplacement" xml:space="preserve">
+    <value>a replacement is needed</value>
+  </data>
+  <data name="Settings.Leaders.RemoveNoFuture" xml:space="preserve">
+    <value>none</value>
+  </data>
+  <data name="Settings.Leaders.RemovePast" xml:space="preserve">
+    <value>Past classes</value>
+  </data>
+  <data name="Settings.Leaders.RemovePastStays" xml:space="preserve">
+    <value>stay in the history</value>
+  </data>
+  <data name="Settings.Leaders.RemovePhoneDeleted" xml:space="preserve">
+    <value>will be deleted</value>
+  </data>
+  <data name="Settings.Leaders.RemoveCollaboration" xml:space="preserve">
+    <value>Collaboration</value>
+  </data>
+  <data name="Settings.Leaders.RemoveCollaborationEnds" xml:space="preserve">
+    <value>will end</value>
+  </data>
+  <data name="Settings.Leaders.Remove" xml:space="preserve">
+    <value>Remove</value>
+  </data>
+  <data name="Settings.Leaders.Back" xml:space="preserve">
+    <value>Back</value>
+  </data>
+  <data name="Settings.Leaders.RemoveRaced" xml:space="preserve">
+    <value>A class was assigned meanwhile — hand it over first.</value>
+  </data>
+  <data name="Settings.Leaders.ReplaceOn.One" xml:space="preserve">
+    <value>Replace on {0} class</value>
+  </data>
+  <data name="Settings.Leaders.ReplaceOn.Few" xml:space="preserve">
+    <value>Replace on {0} classes</value>
+  </data>
+  <data name="Settings.Leaders.ReplaceOn.Many" xml:space="preserve">
+    <value>Replace on {0} classes</value>
+  </data>
+  <data name="Settings.Leaders.ReplacePickTitle" xml:space="preserve">
+    <value>Who takes the classes?</value>
+  </data>
+  <data name="Settings.Leaders.ReplacePickSub.One" xml:space="preserve">
+    <value>{0} class goes to the instructor you choose</value>
+  </data>
+  <data name="Settings.Leaders.ReplacePickSub.Few" xml:space="preserve">
+    <value>{0} classes go to the instructor you choose</value>
+  </data>
+  <data name="Settings.Leaders.ReplacePickSub.Many" xml:space="preserve">
+    <value>{0} classes go to the instructor you choose</value>
+  </data>
+  <data name="Settings.Leaders.ReplaceNobody" xml:space="preserve">
+    <value>There is no other instructor to hand the classes to. Add one first — a teacher with an account is asked from the class itself.</value>
+  </data>
   <data name="Settings.TelegramLabel" xml:space="preserve">
     <value>Telegram Bot</value>
   </data>
