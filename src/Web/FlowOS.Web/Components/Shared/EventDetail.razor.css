@@ -901,15 +901,15 @@ a.ev-hero-studio:focus-visible,
 /* #7479 / D26 (BookedSheet, BookedSheetLate, DeskBooked) — the facts of a booked class: label 96px at the left, the value beside it, hairlines between; «У календар · У Wallet» side by side. */
 .ev-booked { margin-top: var(--space-3); }
 .ev-bfact {
-    display: flex; align-items: center; gap: 10px; min-height: 54px; padding: 6px 0;
+    display: flex; flex-wrap: wrap; align-items: center; gap: 6px 10px; min-height: 54px; padding: 6px 0;
     border-bottom: 1px solid var(--line-1); font-family: var(--sans);
 }
-.ev-bfact-label { width: 96px; flex-shrink: 0; font-size: 12px; color: var(--sumi-3); }
-.ev-bfact-value { flex: 1 1 0; min-width: 0; display: flex; flex-direction: column; gap: 2px; font-size: 15px; color: var(--sumi); overflow-wrap: anywhere; }
+.ev-bfact-label { flex: 0 0 96px; font-size: 12px; color: var(--sumi-3); }
+.ev-bfact-value { flex: 1 1 150px; min-width: 0; display: flex; flex-direction: column; gap: 2px; font-size: 15px; color: var(--sumi); overflow-wrap: break-word; }
 .ev-bfact-late { font-weight: 600; color: var(--ouchre-ink); }
 .ev-bfact-sub { font-size: 12px; color: var(--sumi-3); }
 .ev-bfact-route {
-    flex-shrink: 0; min-height: 34px; padding: 0 14px; display: inline-flex; align-items: center; border-radius: 17px;
+    flex-shrink: 0; margin-left: auto; min-height: 34px; padding: 0 14px; display: inline-flex; align-items: center; border-radius: 17px;
     border: 1px solid var(--take); background: var(--take-lo); color: var(--take-ink); font-size: 13px; font-weight: 700; text-decoration: none;
 }
 .ev-bfact-route:focus-visible, .ev-bbtn:focus-visible, .ev-bcal-row:focus-visible { outline: var(--focus-ring); outline-offset: var(--focus-ring-offset); }
@@ -924,3 +924,20 @@ a.ev-hero-studio:focus-visible,
     font-size: 15px; color: var(--sumi); text-decoration: none;
 }
 .ev-bcal-kind { font-size: 13px; color: var(--sumi-3); }
+
+/* #8301 / D26 (EventStudentBooked, DeskEventStudentBooked) — the booked student's head: the class title, «Записано · учитель · місце», the time range with the count to it. */
+.ev-bhead { margin: 0 0 var(--space-3); }
+.ev-bhead-title { margin: 0; font: 600 26px/1.1 var(--display); color: var(--sumi); }
+.ev-bhead-sub { margin: 2px 0 0; font-size: 15px; color: var(--sumi-2); }
+.ev-btime {
+    display: flex; align-items: baseline; gap: 10px; margin-top: 14px; padding: 12px 0;
+    border-top: 1px solid var(--line-1); border-bottom: 1px solid var(--line-1);
+}
+.ev-btime-range { font: 600 32px/1 var(--display); font-variant-numeric: tabular-nums; color: var(--sumi); }
+.ev-btime-in { margin-left: auto; font-size: 15px; font-weight: 700; color: var(--take-ink); }
+.ev-bhead-date { margin: 8px 0 0; font-size: 13px; color: var(--sumi-3); }
+.ev-bfact-who { flex-direction: row; align-items: center; gap: 8px; }
+.ev-bfact-name { min-width: 0; overflow-wrap: break-word; }
+.ev-bfact-sub { display: block; }
+.ev-face-slot--row { width: 32px; }
+.ev-bfact-who { flex-basis: 140px; }
