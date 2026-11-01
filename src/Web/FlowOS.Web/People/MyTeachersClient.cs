@@ -2,6 +2,7 @@
 using FlowOS.BuildingBlocks.Domain.Platform;
 using FlowOS.BuildingBlocks.Domain.Tenancy;
 using FlowOS.Modules.CRM.Application.Queries;
+using FlowOS.Modules.Platform.Domain.Identity;
 using FlowOS.Modules.Platform.Application.Tenants;
 using FlowOS.Modules.Relationships.Application.Commands;
 using FlowOS.Modules.Relationships.Application.Queries;
@@ -9,6 +10,7 @@ using FlowOS.Modules.Relationships.Domain.ValueObjects;
 using FlowOS.Web.Practitioner;
 using FlowOS.Web.Profile;
 using FlowOS.Web.Student;
+using Microsoft.AspNetCore.Identity;
 using Microsoft.Extensions.DependencyInjection;
 
 namespace FlowOS.Web.People;
@@ -26,9 +28,9 @@ public interface IMyTeachersClient
     Task RemoveAsync(PlatformActorId studentId, PlatformActorId teacherId, CancellationToken cancellationToken);
 }
 
-// What the student sees of one teacher. The phone/email are the student's OWN disclosed values, present only so the
-// sheet can say which number the teacher can call; a channel the student never disclosed globally has no value and
-// cannot be switched on from here (an override only narrows).
+// What the student sees of one teacher. The phone/email are the student's OWN account values, present only so the sheet
+// can say which number the teacher can call; a channel the account lacks, or that the student does not share (DEC-391),
+// has no value here and cannot be switched on from this sheet (an override only narrows).
 public sealed record MyTeacherRowDto(
     PlatformActorId ActorId,
     string DisplayName,
@@ -59,6 +61,13 @@ public sealed class MyTeachersClient : IMyTeachersClient
         var profile = await sp.GetRequiredService<GetStudentProfileHandler>()
             .HandleAsync(new GetStudentProfileQuery(studentId), cancellationToken).ConfigureAwait(false);
 
+        // The value is the account's own (DEC-391): AspNetUsers.Id is the platform actor id. A channel is shown only while the
+        // student shares it, so «Безпека» is the single place that decides what a teacher can ever be shown.
+        var account = await sp.GetRequiredService<UserManager<FlowOSUser>>()
+            .FindByIdAsync(studentId.Value.ToString()).ConfigureAwait(false);
+        var phone = profile is { ShareContactPhone: true } ? account?.PhoneNumber : null;
+        var email = profile is { ShareContactEmail: true } ? account?.Email : null;
+
         var reads = sp.GetRequiredService<GetStudentContactForTeacherHandler>();
         var practitioners = sp.GetRequiredService<IPractitionerClient>();
         var faces = await sp.GetRequiredService<IPersonAvatarClient>()
@@ -71,8 +80,8 @@ public sealed class MyTeachersClient : IMyTeachersClient
             var name = (await practitioners.GetOwnProfileAsync(teacher, cancellationToken).ConfigureAwait(false))?.DisplayName ?? string.Empty;
             teachers.Add(new MyTeacherRowDto(
                 teacher, name, MediaUrlOf(faces.GetValueOrDefault(teacher.Value)),
-                profile?.DisclosedTeacherPhone, profile?.DisclosedTeacherEmail,
-                PhoneVisible: visible.Phone is not null, EmailVisible: visible.Email is not null));
+                phone, email,
+                PhoneVisible: visible.Phone && phone is not null, EmailVisible: visible.Email && email is not null));
         }
 
         // A space is listed only where a CRM Client is linked to this person: a booking on a practitioner's own slot

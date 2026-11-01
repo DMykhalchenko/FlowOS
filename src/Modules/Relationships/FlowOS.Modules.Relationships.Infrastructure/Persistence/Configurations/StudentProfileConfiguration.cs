@@ -73,6 +73,10 @@ internal sealed class StudentProfileConfiguration : IEntityTypeConfiguration<Stu
          .HasColumnName("disclosed_teacher_email")
          .HasMaxLength(320);
 
+        // DEC-391 — the choice per channel; the value is the account's, read where it is shown.
+        b.Property(p => p.ShareContactPhone).HasColumnName("share_contact_phone").IsRequired();
+        b.Property(p => p.ShareContactEmail).HasColumnName("share_contact_email").IsRequired();
+
         b.HasIndex(nameof(StudentProfile.ActorId))
          .IsUnique()
          .HasDatabaseName("ix_student_profiles_actor_id");

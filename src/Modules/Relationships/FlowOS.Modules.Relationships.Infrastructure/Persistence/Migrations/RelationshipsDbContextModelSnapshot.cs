@@ -452,6 +452,14 @@ namespace FlowOS.Modules.Relationships.Infrastructure.Persistence.Migrations
                         .HasDefaultValue(false)
                         .HasColumnName("onboarding_skipped");
 
+                    b.Property<bool>("ShareContactEmail")
+                        .HasColumnType("boolean")
+                        .HasColumnName("share_contact_email");
+
+                    b.Property<bool>("ShareContactPhone")
+                        .HasColumnType("boolean")
+                        .HasColumnName("share_contact_phone");
+
                     b.Property<int>("Status")
                         .HasColumnType("integer")
                         .HasColumnName("status");
