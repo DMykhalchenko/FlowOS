@@ -128,3 +128,28 @@
 .sec-privacy {
     margin: 0 0 20px;
 }
+
+/* DEC-391 — «Показувати викладачам»: a sub-row under the phone and under the e-mail (boards SecurityFull / SecurityFullShareOff),
+   indented to the row's text; the switch is the same shape as TeacherShare's. */
+.sec-share {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    min-height: 48px;
+    padding-left: 46px;
+    border-bottom: 1px solid var(--line-row);
+}
+
+.sec-share-title {
+    flex: 1 1 0;
+    font-size: 14px;
+    color: var(--sumi-2);
+}
+
+.sec-sw { position: relative; width: 44px; height: 44px; flex: none; border: none; background: transparent; padding: 0; cursor: pointer; }
+.sec-sw::before { content: ''; position: absolute; left: 0; top: 9px; width: 44px; height: 26px; box-sizing: border-box; border-radius: 13px; border: 1.5px solid var(--sumi-3); background: transparent; transition: background var(--dur-settle) var(--ease-std), border-color var(--dur-settle) var(--ease-std); }
+.sec-sw .knob { position: absolute; top: 12px; left: 3px; width: 17px; height: 17px; border-radius: 50%; background: var(--sumi-3); transition: left var(--dur-settle) var(--ease-std), background var(--dur-settle) var(--ease-std); }
+.sec-sw.on::before { border-color: var(--take); background: var(--take-lo); }
+.sec-sw.on .knob { left: 20px; background: var(--take); }
+.sec-sw:focus-visible { outline: var(--focus-ring); outline-offset: var(--focus-ring-offset); }
+.sec-sw:disabled { cursor: default; }

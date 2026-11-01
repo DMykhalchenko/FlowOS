@@ -9,6 +9,7 @@
 @using Microsoft.AspNetCore.Authentication
 @using Microsoft.AspNetCore.Identity
 @using FlowOS.BuildingBlocks.Domain.Platform
+@using FlowOS.Modules.Relationships.Domain.ValueObjects
 @using FlowOS.Web.Account
 @using FlowOS.Web.Errors
 @using FlowOS.Web.Settings
@@ -19,6 +20,7 @@
 @inject IStringLocalizer<PublicResource> Localizer
 @inject FlowOS.Web.Telegram.IPlatformTelegramVerificationClient PhoneVerification
 @inject NavigationManager Nav
+@inject FlowOS.Web.Student.IContactSharingClient ContactSharing
 @inject FlowOS.Web.Components.ShellGateState ShellGate
 
 @* #5153 — the key gate owes the person an explanation, and it goes FIRST because it is the reason
@@ -83,6 +85,7 @@
                     </button>
                 </Trailing>
             </AssistRow>
+            @ShareRow(TeacherContactDisclosureKind.Phone, _sharing.Phone, _phoneNumber)
 
             @* ── ключ доступу: a reserve way IN (DEC-116), removing the last one is allowed. The «add» control is
                `hidden` until passkey.js finds WebAuthn: whether an authenticator exists is a fact only the browser
@@ -224,6 +227,7 @@
                     </button>
                 </Trailing>
             </AssistRow>
+            @ShareRow(TeacherContactDisclosureKind.Email, _sharing.Email, _email)
         </div>
     }
 
@@ -277,6 +281,11 @@
     private bool _hasPassword;
     private bool _isError;
     private string? _phoneNumber;
+    // DEC-391 — the «Показувати викладачам» switches: whether teachers with an open link see the account's phone / e-mail.
+    private FlowOS.Web.Student.ContactSharingDto _sharing = new(false, false, false);
+    private PlatformActorId? _actorId;
+    private string? _shareError;
+    private bool _shareBusy;
     private bool _phoneConfirmed;
     private string? _email;
     private bool _emailConfirmed;
@@ -555,6 +564,8 @@
             }
             _email = user.Email;
             _emailConfirmed = user.EmailConfirmed;
+            _actorId = PlatformActorId.From(user.Id);
+            _sharing = await ContactSharing.GetAsync(_actorId.Value, CancellationToken.None);
         }
 
         _loaded = true;
@@ -621,4 +632,40 @@
         Localizer[
             passkey.IsBackedUp ? "SecuritySettings.PasskeySynced" : "SecuritySettings.PasskeyThisDevice",
             passkey.CreatedAt.ToString("yyyy-MM-dd")].Value;
+
+    // A channel the account does not have shows no switch (DEC-391 item 4), and neither does a person with no student profile:
+    // there is nobody to show it to. The value stays the account's; this holds only the choice.
+    private RenderFragment ShareRow(TeacherContactDisclosureKind channel, bool shared, string? value) =>
+        @<text>
+            @if (_sharing.HasProfile && !string.IsNullOrWhiteSpace(value))
+            {
+                <div class="sec-share" data-channel="@channel">
+                    <span class="sec-share-title">@Localizer["SecuritySettings.ShowToTeachers"]</span>
+                    <button type="button" class="@(shared ? "sec-sw on" : "sec-sw")" role="switch" aria-checked="@(shared ? "true" : "false")"
+                            aria-label="@Localizer["SecuritySettings.ShowToTeachers"]" disabled="@_shareBusy"
+                            @onclick="() => ToggleShareAsync(channel, shared)">
+                        <span class="knob" aria-hidden="true"></span>
+                    </button>
+                </div>
+                @if (!string.IsNullOrEmpty(_shareError))
+                {
+                    <p class="flow-inline-message flow-inline-message-error" role="alert">@_shareError</p>
+                }
+            }
+        </text>;
+
+    private async Task ToggleShareAsync(TeacherContactDisclosureKind channel, bool shared)
+    {
+        if (_actorId is not { } actor || _shareBusy) return;
+        _shareBusy = true;
+        _shareError = null;
+
+        var rejection = await DomainAction.TryAsync(() => ContactSharing.SetAsync(actor, channel, !shared, CancellationToken.None));
+        if (rejection is null)
+            _sharing = await ContactSharing.GetAsync(actor, CancellationToken.None);
+        else
+            _shareError = rejection.IsKnown ? rejection.Message : Localizer["SecuritySettings.ShareFailed"];
+
+        _shareBusy = false;
+    }
 }
