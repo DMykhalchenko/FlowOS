@@ -37,6 +37,14 @@
     color: var(--sumi-2);
 }
 
+/* #9212 — the class description, body copy under the date line (boards EventOwner, EventOwnerLeads, EventFollower). */
+.eov-desc {
+    margin: 8px 0 0;
+    font: var(--text-sm)/1.55 var(--sans);
+    color: var(--sumi-2);
+    white-space: pre-line;
+}
+
 .eov-strip {
     display: grid;
     grid-template-columns: repeat(4, 1fr);
@@ -71,6 +79,7 @@
     display: flex;
     justify-content: space-between;
     align-items: baseline;
+    gap: 12px;
     margin: 14px 0 0;
     padding-bottom: 5px;
     border-bottom: 1px solid var(--line);
@@ -78,7 +87,10 @@
     color: var(--sumi);
 }
 
+.eov-label > span:first-child { flex-shrink: 0; }
+
 .eov-hint {
+    text-align: right;
     font: 500 12px/1.3 var(--sans);
     color: var(--sumi-2);
 }

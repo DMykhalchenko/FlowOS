@@ -14,6 +14,10 @@
     <div class="eov-eyebrow">@Eyebrow</div>
     <h2 class="eov-title"><span class="eov-dot" aria-hidden="true"></span>@Title</h2>
     <p class="eov-when">@WhenText</p>
+    @if (!string.IsNullOrEmpty(Description))
+    {
+        <p class="eov-desc">@Description</p>
+    }
 
     @* Board EventOwnerBooked: the viewer's own booking, and the way out of it, on top of the space's view. «абонемент» only when her own row says the seat is drawn from one. *@
     @if (OwnRow is not null)
@@ -150,6 +154,7 @@
     [Parameter, EditorRequired] public DateTimeOffset StartUtc { get; set; }
     [Parameter, EditorRequired] public DateTimeOffset EndUtc { get; set; }
     [Parameter] public string SpaceName { get; set; } = string.Empty;
+    [Parameter] public string? Description { get; set; }
     [Parameter] public string? LeaderAvatarRef { get; set; }
     [Parameter] public string? HallName { get; set; }
     // The person who leads the class: the viewer herself in EventOwnerLeads, someone else in EventOwnerBooked; blank when the class has no leader to name.

@@ -3736,6 +3736,24 @@ public sealed class EventDetailPageTests : FlowOSTestContext
         Assert.Empty(cut.FindAll(".ffd-dot, .ev-where, .ev-hero"));
     }
 
+    // #9212 — the class description reaches the follower's view too; without one the view draws no paragraph.
+    [Theory]
+    [InlineData("Спокійна практика на глибоке розслаблення.", true)]
+    [InlineData(null, false)]
+    public void TheFollowersView_ShowsTheClassDescription_OnlyWhenThereIsOne(string? description, bool shown)
+    {
+        var id = Guid.NewGuid();
+        UseClient(new EventDetailViewModel(id, "Інь-йога", Upcoming, Upcoming.AddMinutes(75), "Йога-лофт", Guid.NewGuid(), "Олена Коваль", Guid.NewGuid(), 12, 9, "BookingOpen", "Зал 2", 30000, Description: description));
+        UseFollowerDetail(flagOn: true, FollowsOnly);
+
+        var cut = RenderAsStudent(id);
+
+        cut.WaitForAssertion(() => Assert.Single(cut.FindAll(".efv")));
+        Assert.Equal(shown, cut.FindAll(".efv-desc").Count == 1);
+        if (shown)
+            Assert.Equal(description, cut.Find(".efv-desc").TextContent);
+    }
+
     [Fact]
     public void AFullClass_SaysThereAreNoPlaces_NotHowManyAreBooked()
     {
