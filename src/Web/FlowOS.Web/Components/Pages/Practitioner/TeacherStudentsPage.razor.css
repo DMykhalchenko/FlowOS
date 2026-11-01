@@ -6,7 +6,6 @@
 
 @media (min-width: 1024px) {
     .ts {
-        max-width: 880px;
         margin: 0 auto;
     }
 }
@@ -117,6 +116,59 @@
     flex-shrink: 0;
     font-size: 13px;
     color: var(--sumi-3);
+}
+
+.ts-cols,
+.ts-col,
+.ts-sub--desk {
+    display: none;
+}
+
+/* The table of board DeskMyStudents: the rows of the phone keep their markup and become a grid. */
+@media (min-width: 1024px) {
+    .ts-cols {
+        display: grid;
+        grid-template-columns: 36px minmax(0, 2.2fr) minmax(0, 1.4fr) 150px 56px;
+        gap: 16px;
+        padding: 10px 0 6px;
+        font-size: 12px;
+        font-weight: 600;
+        color: var(--sumi-3);
+    }
+
+    .ts-cols-who {
+        grid-column: 1 / 3;
+    }
+
+    .ts-cols-n {
+        text-align: right;
+    }
+
+    .ts-row {
+        display: grid;
+        grid-template-columns: 36px minmax(0, 2.2fr) minmax(0, 1.4fr) 150px 56px;
+        gap: 16px;
+    }
+
+    .ts-col {
+        display: block;
+        font-size: 13px;
+        color: var(--sumi-3);
+    }
+
+    .ts-col-n {
+        text-align: right;
+        font-weight: 600;
+        color: var(--sumi);
+    }
+
+    .ts-sub--desk {
+        display: block;
+    }
+
+    .ts-sub--phone {
+        display: none;
+    }
 }
 
 .ts-empty-title {
