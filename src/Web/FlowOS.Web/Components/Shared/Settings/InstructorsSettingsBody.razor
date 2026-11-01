@@ -41,7 +41,14 @@
 
     @if (_sheetOpen && Tenant is { } tenant)
     {
-        <LeaderSheet TenantId="tenant" Leader="_sheetLeader" OnChanged="LoadAsync" OnClose="CloseSheet" />
+        @if (_removing && _sheetLeader is not null)
+        {
+            <LeaderRemoveSheet TenantId="tenant" Leader="_sheetLeader" OnChanged="LoadAsync" OnClose="CloseSheet" />
+        }
+        else
+        {
+            <LeaderSheet TenantId="tenant" Leader="_sheetLeader" OnChanged="LoadAsync" OnClose="CloseSheet" OnRemove="StartRemove" />
+        }
     }
 </div>
 
@@ -64,7 +71,15 @@
         _sheetOpen = true;
     }
 
-    private void CloseSheet() => _sheetOpen = false;
+    private bool _removing;
+
+    private void StartRemove() => _removing = true;
+
+    private void CloseSheet()
+    {
+        _sheetOpen = false;
+        _removing = false;
+    }
 
     protected override string LoadFailureMessage => "Loading leaders for the settings body failed.";
 

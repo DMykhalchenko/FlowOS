@@ -1720,6 +1720,72 @@
   <data name="Settings.Leaders.Classes.Many" xml:space="preserve">
     <value>{0} занять</value>
   </data>
+  <data name="Settings.Leaders.RemoveFromSpace" xml:space="preserve">
+    <value>Прибрати з простору</value>
+  </data>
+  <data name="Settings.Leaders.RemoveTitle" xml:space="preserve">
+    <value>Прибрати {0}?</value>
+  </data>
+  <data name="Settings.Leaders.RemoveSub" xml:space="preserve">
+    <value>Зникне зі списку ведучих і з вибору в занятті</value>
+  </data>
+  <data name="Settings.Leaders.RemoveFuture" xml:space="preserve">
+    <value>Майбутні заняття</value>
+  </data>
+  <data name="Settings.Leaders.RemoveNeedsReplacement" xml:space="preserve">
+    <value>потрібна заміна</value>
+  </data>
+  <data name="Settings.Leaders.RemoveNoFuture" xml:space="preserve">
+    <value>немає</value>
+  </data>
+  <data name="Settings.Leaders.RemovePast" xml:space="preserve">
+    <value>Минулі заняття</value>
+  </data>
+  <data name="Settings.Leaders.RemovePastStays" xml:space="preserve">
+    <value>лишаються в історії</value>
+  </data>
+  <data name="Settings.Leaders.RemovePhoneDeleted" xml:space="preserve">
+    <value>буде видалено</value>
+  </data>
+  <data name="Settings.Leaders.RemoveCollaboration" xml:space="preserve">
+    <value>Співпраця</value>
+  </data>
+  <data name="Settings.Leaders.RemoveCollaborationEnds" xml:space="preserve">
+    <value>буде завершено</value>
+  </data>
+  <data name="Settings.Leaders.Remove" xml:space="preserve">
+    <value>Прибрати</value>
+  </data>
+  <data name="Settings.Leaders.Back" xml:space="preserve">
+    <value>Назад</value>
+  </data>
+  <data name="Settings.Leaders.RemoveRaced" xml:space="preserve">
+    <value>Тим часом додалося заняття — спершу передайте його.</value>
+  </data>
+  <data name="Settings.Leaders.ReplaceOn.One" xml:space="preserve">
+    <value>Замінити на {0} занятті</value>
+  </data>
+  <data name="Settings.Leaders.ReplaceOn.Few" xml:space="preserve">
+    <value>Замінити на {0} заняттях</value>
+  </data>
+  <data name="Settings.Leaders.ReplaceOn.Many" xml:space="preserve">
+    <value>Замінити на {0} заняттях</value>
+  </data>
+  <data name="Settings.Leaders.ReplacePickTitle" xml:space="preserve">
+    <value>Хто візьме заняття?</value>
+  </data>
+  <data name="Settings.Leaders.ReplacePickSub.One" xml:space="preserve">
+    <value>{0} заняття перейде до обраного інструктора</value>
+  </data>
+  <data name="Settings.Leaders.ReplacePickSub.Few" xml:space="preserve">
+    <value>{0} заняття перейдуть до обраного інструктора</value>
+  </data>
+  <data name="Settings.Leaders.ReplacePickSub.Many" xml:space="preserve">
+    <value>{0} занять перейдуть до обраного інструктора</value>
+  </data>
+  <data name="Settings.Leaders.ReplaceNobody" xml:space="preserve">
+    <value>Немає іншого інструктора, якому передати заняття. Спершу додайте його — викладача з обліковим записом просять із самого заняття.</value>
+  </data>
   <data name="Settings.TelegramLabel" xml:space="preserve">
     <value>Telegram-бот</value>
   </data>

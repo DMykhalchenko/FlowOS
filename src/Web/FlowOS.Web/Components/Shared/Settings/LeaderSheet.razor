@@ -72,6 +72,11 @@
             }
         }
 
+        @if (Leader is not null)
+        {
+            <button type="button" class="ls-remove" name="leader-remove-open" @onclick="OnRemove">@Admin["Settings.Leaders.RemoveFromSpace"]</button>
+        }
+
         @if (_message is not null)
         {
             <p class="ls-message" role="alert">@_message</p>
@@ -98,6 +103,9 @@
     [Parameter, EditorRequired] public EventCallback OnChanged { get; set; }
 
     [Parameter, EditorRequired] public EventCallback OnClose { get; set; }
+
+    /// <summary>«Прибрати з простору» — the owner of the sheet swaps it for the removal sheet (board LeaderRemove).</summary>
+    [Parameter] public EventCallback OnRemove { get; set; }
 
     private string _name = string.Empty;
     private string? _phone;

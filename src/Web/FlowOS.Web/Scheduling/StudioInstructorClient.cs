@@ -24,6 +24,12 @@ public interface IStudioInstructorClient
 
     Task SetShowOnPublicPageAsync(TenantId tenantId, Guid instructorId, bool show, CancellationToken cancellationToken);
 
+    // #7443 — «Прибрати» of the removal sheet (D23-L4): the archive. Throws InstructorHasFutureClassesException (with the count) while classes remain.
+    Task ArchiveAsync(TenantId tenantId, Guid instructorId, CancellationToken cancellationToken);
+
+    // #7443 — «Замінити на N заняттях» (D23-L4/K5): every class the instructor has not finished leading goes to another instructor; returns how many moved.
+    Task<int> ReplaceFutureClassesAsync(TenantId tenantId, Guid fromInstructorId, Guid toInstructorId, CancellationToken cancellationToken);
+
     // #3261 — the tenant's roster, for the create/edit class form's required teacher select.
     Task<IReadOnlyList<StudioInstructorDto>> GetInstructorsAsync(TenantId tenantId, CancellationToken cancellationToken);
 
@@ -82,6 +88,22 @@ public sealed class StudioInstructorClient : IStudioInstructorClient
         var handler = scope.ServiceProvider.GetRequiredService<SetStudioInstructorShowOnPublicPageHandler>();
         await handler.HandleAsync(
             new SetStudioInstructorShowOnPublicPageCommand(tenantId, new StudioInstructorId(instructorId), show), cancellationToken).ConfigureAwait(false);
+    }
+
+    public async Task ArchiveAsync(TenantId tenantId, Guid instructorId, CancellationToken cancellationToken)
+    {
+        await using var scope = _scopeFactory.CreateAsyncScope();
+        var handler = scope.ServiceProvider.GetRequiredService<ArchiveStudioInstructorHandler>();
+        await handler.HandleAsync(new ArchiveStudioInstructorCommand(tenantId, new StudioInstructorId(instructorId)), cancellationToken).ConfigureAwait(false);
+    }
+
+    public async Task<int> ReplaceFutureClassesAsync(TenantId tenantId, Guid fromInstructorId, Guid toInstructorId, CancellationToken cancellationToken)
+    {
+        await using var scope = _scopeFactory.CreateAsyncScope();
+        var handler = scope.ServiceProvider.GetRequiredService<ReplaceInstructorOnFutureClassesHandler>();
+        return await handler.HandleAsync(
+            new ReplaceInstructorOnFutureClassesCommand(tenantId, new StudioInstructorId(fromInstructorId), new StudioInstructorId(toInstructorId)),
+            cancellationToken).ConfigureAwait(false);
     }
 
     public async Task<IReadOnlyList<StudioInstructorDto>> GetInstructorsAsync(TenantId tenantId, CancellationToken cancellationToken)
