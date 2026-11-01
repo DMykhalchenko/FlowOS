@@ -38,10 +38,7 @@ than master-detail; each row already carries its full record and there is no det
 - **Hero** — serif title «Викладачі» (#7052; told apart from the «Викладач» settings section by its own route/context) + one-line subtitle, with a single primary «Додати» pill (top-right on
   desktop, thumb-reachable on mobile) → `/practitioner/instructors/new`.
 - **List** — one hairline-free plate row per instructor: the display name, and a leading avatar image when
-  `AvatarUrl` is set (#3336) or the same person glyph as before when it is not. There is still **no rename**
-  — the aggregate exposes no update command for `DisplayName`/`AvatarUrl`, so no edit affordance exists
-  (see the behaviour half of the diagram-remind gate — a class diagram shows a type *has* a method, never
-  that a screen may *offer* an action the aggregate refuses).
+  `AvatarUrl` is set (#3336) or the same person glyph as before when it is not. An unlinked row is edited (name, phone) and archived by the leader's sheet (DEC-258 D23-L2/L4, #7436 — the command side; the sheet itself is #7443); a linked row is not edited by the host (D23-L5). The screen offers only what the aggregate accepts.
 - **Row delete (#4750)** — a scoped exception to DEC #3335's no-delete stance: an **unlinked** row (no
   `LinkedActorId`) shows a trailing delete affordance; a **linked** row shows none, because that row is a
   real, consented person (DEC-032) and the aggregate's own `MarkDeleted` refuses it — the row action must

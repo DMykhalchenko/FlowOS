@@ -77,6 +77,8 @@ public interface IScheduleSlotRepository
     // #4750 — the scoped-delete guard: refuse removing a StudioInstructor still referenced by a slot,
     // so InstructorId never orphans. Any status counts (a Cancelled slot still names its instructor).
     Task<bool> ExistsForInstructorAsync(TenantId tenantId, StudioInstructorId instructorId, CancellationToken cancellationToken);
+    // #7436 / DEC-258 D23-L4 — the classes an archive would orphan: not cancelled, not yet ended at fromUtc (a running class and an undated draft count), led by this instructor. The archive is refused while there are any.
+    Task<int> CountFutureForInstructorAsync(TenantId tenantId, StudioInstructorId instructorId, DateTimeOffset fromUtc, CancellationToken cancellationToken);
     // #7341 / DEC-222 — the owner's non-cancelled ONLINE classes whose start falls in [fromUtc, toUtc): what the weekly online quota counts.
     // Any status but Cancelled counts, a Draft too: a draft is a class its owner has already decided to hold.
     // `excludeSlotId` leaves one class out of the count: the draft being opened is already counted and must not be counted against itself (#7905).

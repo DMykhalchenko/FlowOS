@@ -38,6 +38,14 @@ public sealed class ScheduleSlotRepository : IScheduleSlotRepository, IAlarmedSl
     public Task<bool> ExistsForInstructorAsync(TenantId tenantId, StudioInstructorId instructorId, CancellationToken cancellationToken)
         => _db.ScheduleSlots.AnyAsync(s => s.TenantId == tenantId && s.InstructorId == instructorId, cancellationToken);
 
+    public Task<int> CountFutureForInstructorAsync(TenantId tenantId, StudioInstructorId instructorId, DateTimeOffset fromUtc, CancellationToken cancellationToken)
+        => _db.ScheduleSlots.CountAsync(
+            s => s.TenantId == tenantId
+              && s.InstructorId == instructorId
+              && s.Status != ScheduleSlotStatus.Cancelled
+              && (s.TimeRange == null || s.TimeRange.Value.EndUtc > fromUtc),
+            cancellationToken);
+
     public async Task<IReadOnlyList<ScheduleSlot>> GetByTenantAsync(TenantId tenantId, int skip, int take, CancellationToken cancellationToken)
         => await _db.ScheduleSlots.Where(s => s.TenantId == tenantId).OrderBy(s => s.Id).Skip(skip).Take(take).ToListAsync(cancellationToken);
 

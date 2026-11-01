@@ -16,10 +16,15 @@ public sealed class StudioInstructor : ITenantOwned, IHasDomainEvents
     public string DisplayName { get; private set; } = string.Empty;
     // DEC-032: opt-in consent binding — null until the practitioner accepts a StudioCollaboration.
     public PlatformActorId? LinkedActorId { get; private set; }
-    // #3336 — set only at Create; the roster canon (docs/ui/pages/practitioner/instructors/spec.md)
-    // deliberately exposes no rename/delete/update command for this aggregate, so there is no edit path
-    // to change it later. A /media/{ref}, same convention as Hall.PhotoUrl.
+    // #3336 — set at Create. A /media/{ref}, same convention as Hall.PhotoUrl.
     public string? AvatarUrl { get; private set; }
+    // DEC-258 D23-K4 — the working contact of a leader without an account (canonical AccountPhoneKey form). Kept while the instructor is active, cleared by Archive.
+    public string? Phone { get; private set; }
+    // DEC-258 D23-K3 — an archived instructor leaves the lists and the choice of a leader; past classes keep the name.
+    public bool IsArchived { get; private set; }
+    public bool IsAnonymised { get; private set; }
+
+    public const string AnonymisedDisplayName = "—";
 
     public IReadOnlyCollection<object> DomainEvents => _domainEvents.AsReadOnly();
 
@@ -49,6 +54,70 @@ public sealed class StudioInstructor : ITenantOwned, IHasDomainEvents
         instructor.AddDomainEvent(new StudioInstructorCreated(tenantId, instructor.Id, DateTimeOffset.UtcNow));
 
         return instructor;
+    }
+
+    // DEC-258 D23-L2 — the host edits the name and the phone of an instructor; a linked row is a person's own profile (D23-L5) and an archived one is closed.
+    public void UpdateDetails(string displayName, string? phone, DateTimeOffset nowUtc)
+    {
+        EnsureEditable();
+
+        if (string.IsNullOrWhiteSpace(displayName))
+            throw new InvalidOperationException("scheduling.instructor_display_name_required");
+
+        if (displayName.Trim().Length > 120)
+            throw new InvalidOperationException("scheduling.instructor_display_name_too_long");
+
+        string? canonicalPhone = null;
+        if (!string.IsNullOrWhiteSpace(phone))
+        {
+            if (!AccountPhoneKey.TryCreate(phone, out var key))
+                throw new InvalidOperationException("scheduling.instructor_phone_invalid");
+
+            canonicalPhone = key.Value;
+        }
+
+        DisplayName = displayName.Trim();
+        Phone = canonicalPhone;
+        AddDomainEvent(new StudioInstructorUpdated(TenantId, Id, nowUtc));
+    }
+
+    // DEC-258 D23-L4 — an archive, not a hard delete. The caller (application layer) has already refused while future classes remain: that is a cross-aggregate
+    // read. The phone is deleted here; the name stays so past classes keep it.
+    public void Archive(DateTimeOffset nowUtc)
+    {
+        if (LinkedActorId.HasValue)
+            throw new InvalidOperationException("scheduling.instructor_archive_requires_unlinked");
+
+        if (IsArchived)
+            throw new InvalidOperationException("scheduling.instructor_already_archived");
+
+        IsArchived = true;
+        Phone = null;
+        AddDomainEvent(new StudioInstructorArchived(TenantId, Id, nowUtc));
+    }
+
+    // DEC-258 D23-L4 — at the person's request the name in the history is anonymised. Only an archived row: an active one is still on the lists.
+    public void Anonymise(DateTimeOffset nowUtc)
+    {
+        if (!IsArchived)
+            throw new InvalidOperationException("scheduling.instructor_anonymise_requires_archived");
+
+        if (IsAnonymised)
+            throw new InvalidOperationException("scheduling.instructor_already_anonymised");
+
+        DisplayName = AnonymisedDisplayName;
+        AvatarUrl = null;
+        IsAnonymised = true;
+        AddDomainEvent(new StudioInstructorAnonymised(TenantId, Id, nowUtc));
+    }
+
+    public void EnsureEditable()
+    {
+        if (LinkedActorId.HasValue)
+            throw new InvalidOperationException("scheduling.instructor_linked_not_editable");
+
+        if (IsArchived)
+            throw new InvalidOperationException("scheduling.instructor_archived");
     }
 
     // DEC-032: called when the practitioner consents (accepts StudioCollaboration with scheduling grant).

@@ -19,6 +19,10 @@ internal sealed class FakeScheduleSlotRepository : IScheduleSlotRepository
     public Task<bool> ExistsForInstructorAsync(TenantId tenantId, StudioInstructorId instructorId, CancellationToken cancellationToken)
         => Task.FromResult(_store.Any(s => s.TenantId == tenantId && s.InstructorId == instructorId));
 
+    public Task<int> CountFutureForInstructorAsync(TenantId tenantId, StudioInstructorId instructorId, DateTimeOffset fromUtc, CancellationToken cancellationToken)
+        => Task.FromResult(_store.Count(s => s.TenantId == tenantId && s.InstructorId == instructorId
+            && s.Status != ScheduleSlotStatus.Cancelled && (s.TimeRange is not { } r || r.EndUtc > fromUtc)));
+
     // Status-agnostic window, matching the real repository (any status — the caller filters). Used by
     // the public class-calendar read (#2846), which returns BookingOpen + Cancelled and drops Draft.
     public Task<IReadOnlyList<ScheduleSlot>> GetInWindowAsync(TenantId tenantId, DateTimeOffset from, DateTimeOffset to, CancellationToken ct)
