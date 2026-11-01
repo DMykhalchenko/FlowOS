@@ -73,6 +73,9 @@ public interface IScheduleAdminClient
 
     // #7431 — the step back of a publish that broke halfway: removes her own never-opened draft and nothing else.
     Task DiscardOwnDraftAsync(PlatformActorId actorId, Guid slotId, CancellationToken cancellationToken);
+
+    // #9204 — «Видалити чернетку»: a draft is removed outright, with no reason. The studio's door is the tenant; a venue-less draft carries no tenant and is the owning practitioner's (the handler re-checks).
+    Task DeleteDraftAsync(TenantId? tenantId, PlatformActorId? actorId, Guid slotId, CancellationToken cancellationToken);
     Task<ScheduleSlotDto> CancelSlotAsync(TenantId tenantId, Guid slotId, string reasonCode, CancellationToken cancellationToken);
     // #6523 — the venue-less counterpart of CancelSlotAsync above, same actorId/ownership shape as
     // UpdateVenuelessSlotAsync.
@@ -317,6 +320,13 @@ public sealed class ScheduleAdminClient : IScheduleAdminClient
         await using var scope = _scopeFactory.CreateAsyncScope();
         var handler = scope.ServiceProvider.GetRequiredService<DiscardOwnDraftHandler>();
         await handler.HandleAsync(new DiscardOwnDraftCommand(new ScheduleSlotId(slotId), actorId), cancellationToken).ConfigureAwait(false);
+    }
+
+    public async Task DeleteDraftAsync(TenantId? tenantId, PlatformActorId? actorId, Guid slotId, CancellationToken cancellationToken)
+    {
+        await using var scope = _scopeFactory.CreateAsyncScope();
+        var handler = scope.ServiceProvider.GetRequiredService<DeleteDraftSlotHandler>();
+        await handler.HandleAsync(new DeleteDraftSlotCommand(tenantId, new ScheduleSlotId(slotId), actorId), cancellationToken).ConfigureAwait(false);
     }
 
     public async Task<ScheduleSlotDto> OpenSlotAsync(TenantId tenantId, Guid slotId, CancellationToken cancellationToken)

@@ -28,7 +28,7 @@
                  Step="_step"
                  StepCount="StepCount"
                  StepTitles="_titles"
-                 Eyebrow="@(_isEdit ? Shared["Wizard.Event.EyebrowEdit"].Value : Shared["Wizard.Event.Eyebrow"].Value)"
+                 Eyebrow="@(_isEdit ? Shared[IsDraft ? "Wizard.Event.EyebrowDraft" : "Wizard.Event.EyebrowEdit"].Value : Shared["Wizard.Event.Eyebrow"].Value)"
                  NextLabel="@(ProBlocksNext ? Shared["Wizard.Quota.Activate"].Value : null)"
                  FinishLabel="@(_model.IsRequest ? Shared["Wizard.Event.FinishRequest"].Value : Shared["Wizard.Event.Finish"].Value)"
                  OnCancel="CancelAsync"
@@ -56,9 +56,28 @@
     }
     else if (_step == 5)
     {
-        <EventWizardReviewStep Model="_model" Halls="Halls" Rentals="Rentals" Instructors="Instructors" Disciplines="Disciplines" OnEdit="GoToAsync" StudioTrialPolicy="StudioTrialPolicy" OwnName="@OwnName" OnDuplicate="OnDuplicate" />
+        <EventWizardReviewStep Model="_model" Halls="Halls" Rentals="Rentals" Instructors="Instructors" Disciplines="Disciplines" OnEdit="GoToAsync" StudioTrialPolicy="StudioTrialPolicy" OwnName="@OwnName" OnDuplicate="OnDuplicate" OnDeleteDraft="@(OnDeleteDraft is null ? default : EventCallback.Factory.Create(this, () => _confirmingDelete = true))" IsDraft="IsDraft" />
     }
 </FlowWizardShell>
+@if (_confirmingDelete)
+{
+    @* #9204 (board ConfirmDeleteDraft) — «Видалити чернетку?» is a sheet over the overview with FlowConfirmStep as its body; the sheet is the step's own container, so nothing is a sheet over a sheet (D41-V3).
+       FlowConfirmStep owns the dock while it is up and gives it back to the shell on «Назад». *@
+    <FlowSheet OnClose="BackFromDeleteAsync" Label="@Shared["EventEdit.DeleteDraftQuestion"]">
+        <FlowConfirmStep Question="@Shared["EventEdit.DeleteDraftQuestion"]"
+                         ConfirmLabel="@Shared["EventEdit.DeleteDraft"]"
+                         ConfirmIcon="cancel"
+                         Notice="@DeleteNotice"
+                         OnConfirm="DeleteDraftAsync"
+                         OnBack="BackFromDeleteAsync">
+            <Facts>
+                <strong>@_model.Title</strong>
+                <div>@DeleteFacts</div>
+            </Facts>
+            <Consequences>@Shared["EventEdit.DeleteDraftConsequences"]</Consequences>
+        </FlowConfirmStep>
+    </FlowSheet>
+}
 
 @code {
     private const int StepCount = 5;
@@ -111,6 +130,28 @@
 
     // #8251 — «Дублювати заняття» on the edit overview (board EditOverviewClone); the page decides where it goes.
     [Parameter] public EventCallback OnDuplicate { get; set; }
+
+    // #9204 — the class being edited is a DRAFT and the page can delete it: the overview then offers «Видалити чернетку». The page owns the tenant, the actor and the client, so the host only asks;
+    // it answers whether the draft is gone (a refusal stays on the page's notice and the step stays up).
+    [Parameter] public Func<Task<bool>>? OnDeleteDraft { get; set; }
+
+    [Parameter] public bool IsDraft { get; set; }
+
+    // A refusal of the delete, shown inside the confirmation (the page-level message sits behind the sheet).
+    [Parameter] public string? DeleteNotice { get; set; }
+
+    private bool _confirmingDelete;
+
+    // The board's second line: the day and the hour. An edit always loads a class that has them.
+    private string DeleteFacts => $"{_model.Date.ToString("ddd, d MMM", System.Globalization.CultureInfo.CurrentUICulture)} · {_model.Start:HH\\:mm}";
+
+    private Task<bool> DeleteDraftAsync() => OnDeleteDraft is { } delete ? delete() : Task.FromResult(false);
+
+    private Task BackFromDeleteAsync()
+    {
+        _confirmingDelete = false;
+        return Task.CompletedTask;
+    }
 
     // #8266 c — a DRAFT reopened. Unlike Existing it is a CREATE: the keys stay «Чернетка» and the finish key, and nothing about the model marks it edited. The page hands over the
     // state it built from the stored draft and the step to land on («Перевірка» for a complete one); read once, when the host is first drawn.

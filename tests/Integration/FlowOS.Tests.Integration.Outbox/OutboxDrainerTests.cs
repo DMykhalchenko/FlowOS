@@ -218,6 +218,45 @@ public sealed class OutboxDrainerTests : IClassFixture<OutboxFixture>
         Assert.Single(replayed.Seen);
     }
 
+    // #9211 — a redeploy cancels the drain part-way through a batch. What the handlers already did is committed elsewhere
+    // (a notification row that is Sent seconds later), so rolling their stamps back replays the whole batch to the next
+    // instance and the user is notified twice. The messages handled before the stop stay stamped; only the one in flight
+    // is left for the next drain.
+    [Fact]
+    public async Task ADrainCancelledMidBatch_KeepsTheStampsOfWhatItAlreadyHandled()
+    {
+        var tenant = new TenantId(Guid.NewGuid());
+        await using (var db = Crm())
+        {
+            for (var i = 0; i < 3; i++)
+                db.Clients.Add(Client.Create(tenant, "Ніна", $"Д{Guid.NewGuid():N}", $"{Guid.NewGuid():N}@example.com", gdprConsentGiven: true));
+            await db.SaveChangesAsync();
+        }
+
+        using var stopping = new CancellationTokenSource();
+        var calls = 0;
+        var handler = new RecordingHandler(ClientCreated, tenant, _ =>
+        {
+            if (++calls == 1)
+            {
+                stopping.Cancel();
+                return Task.CompletedTask;
+            }
+
+            throw new OperationCanceledException(stopping.Token);
+        });
+
+        await using (var log = Log())
+        {
+            await Assert.ThrowsAnyAsync<OperationCanceledException>(
+                () => Drainer(log, handler).DrainAsync(500, stopping.Token));
+        }
+
+        var after = await EventsForAsync(tenant);
+        Assert.Equal(1, after.Count(m => m.HandledAtUtc is not null));
+        Assert.Equal(2, after.Count(m => m.HandledAtUtc is null));
+    }
+
     // A handler that keeps throwing must not stall the log, and must not be quietly forgotten either.
     // "Marked handled" would be the worst outcome: the system would believe a message was delivered
     // that never was — the exact lie ADR-0015 exists to end.

@@ -1951,14 +1951,63 @@ public sealed class CreateSlotPageTests : FlowOSTestContext
         cut.WaitForAssertion(() => Assert.Contains(dock.Current!.Keys!, k => k.IconName == "draft"));
     }
 
+    // #9204 (boards EditOverviewDraft, ConfirmDeleteDraft) — a DRAFT's overview offers «Видалити чернетку» and not the note about notifying the booked; the confirmation takes the wizard's place, «Назад»
+    // brings the overview back, and a yes deletes through the client (the tenant is the studio's door) and returns to the schedule.
+    [Fact]
+    public async Task EventWizardFlag_On_AnEditOfADraft_OffersDeletion_AsAConfirmationStep_ThatDeletesWithoutAReason()
+    {
+        WizardFlagOn();
+        var id = Guid.NewGuid();
+        _scheduleClient.SlotForEdit = EditableSlot(id, FakeScheduleAdminClient.DefaultSpaceId, status: "Draft");
+
+        var cut = RenderEditPage(id);
+        cut.WaitForAssertion(() => Assert.NotEmpty(cut.FindAll(".edd")));
+        Assert.Empty(cut.FindAll(".wzr-note"));
+
+        cut.Find(".edd").Click();
+        cut.WaitForAssertion(() => Assert.NotEmpty(cut.FindAll(".fcs")));
+        Assert.NotEmpty(cut.FindAll(".wiz"));
+        Assert.Empty(cut.FindAll(".fcs-required"));
+        var dock = Services.GetRequiredService<ShellDockState>();
+        cut.WaitForAssertion(() => Assert.Contains(dock.Current!.Keys!, k => k.Role == DockRoles.Confirm));
+
+        await cut.InvokeAsync(dock.Current!.Keys!.Single(k => k.Role == DockRoles.Back).OnClick.InvokeAsync);
+        cut.WaitForAssertion(() => Assert.Empty(cut.FindAll(".fcs")));
+        Assert.Empty(_scheduleClient.DeletedDrafts);
+
+        cut.Find(".edd").Click();
+        cut.WaitForAssertion(() => Assert.Contains(dock.Current!.Keys!, k => k.Role == DockRoles.Confirm));
+        await cut.InvokeAsync(dock.Current!.Keys!.Single(k => k.Role == DockRoles.Confirm).OnClick.InvokeAsync);
+
+        cut.WaitForAssertion(() => Assert.Single(_scheduleClient.DeletedDrafts));
+        var deleted = _scheduleClient.DeletedDrafts.Single();
+        Assert.Equal(id, deleted.Slot);
+        Assert.NotNull(deleted.Tenant);
+        Assert.Null(deleted.Actor);
+        Assert.EndsWith("/admin/schedule", Services.GetRequiredService<NavigationManager>().Uri);
+    }
+
+    [Fact]
+    public void EventWizardFlag_On_AnEditOfAnOpenedClass_OffersNoDeletion_AndKeepsItsNote()
+    {
+        WizardFlagOn();
+        var id = Guid.NewGuid();
+        _scheduleClient.SlotForEdit = EditableSlot(id, FakeScheduleAdminClient.DefaultSpaceId);
+
+        var cut = RenderEditPage(id);
+
+        cut.WaitForAssertion(() => Assert.NotEmpty(cut.FindAll(".wzr-note")));
+        Assert.Empty(cut.FindAll(".edd"));
+    }
+
     private void WizardFlagOn() => Services.AddSingleton<FlowOS.BuildingBlocks.Application.Releases.IReleaseFlagGate>(
         new OnlyReleaseFlagGate(FlowOS.BuildingBlocks.Application.Releases.ReleaseFlags.SchedulingEventWizard));
 
-    private static SlotEditDto EditableSlot(Guid id, Guid? hall, string eventType = "Class", ClassFormat format = ClassFormat.InPerson, DateTimeOffset? start = null, int? following = null)
+    private static SlotEditDto EditableSlot(Guid id, Guid? hall, string eventType = "Class", ClassFormat format = ClassFormat.InPerson, DateTimeOffset? start = null, int? following = null, string status = "BookingOpen")
     {
         var at = start ?? DateTimeOffset.UtcNow.AddDays(3);
         return new SlotEditDto(
-            id, "Ранкова хатха", at, at.AddHours(1), 12, hall, "Ashtanga Mysore", 15000, "BookingOpen", "Опис заняття", "/media/cover.jpg",
+            id, "Ранкова хатха", at, at.AddHours(1), 12, hall, "Ashtanga Mysore", 15000, status, "Опис заняття", "/media/cover.jpg",
             FakeStudioInstructorClient.DefaultInstructorId, eventType, Format: format, InSeries: following is not null, FollowingCount: following ?? 0);
     }
 
@@ -3876,6 +3925,14 @@ public sealed class CreateSlotPageTests : FlowOSTestContext
 
             OpenedOwn = (actorId, slotId);
             return Task.FromResult(new ScheduleSlotDto(slotId, "t", DateTimeOffset.UtcNow, DateTimeOffset.UtcNow.AddHours(1), 1, "BookingOpen", "Class"));
+        }
+
+        public List<(TenantId? Tenant, PlatformActorId? Actor, Guid Slot)> DeletedDrafts { get; } = [];
+
+        public Task DeleteDraftAsync(TenantId? tenantId, PlatformActorId? actorId, Guid slotId, CancellationToken ct)
+        {
+            DeletedDrafts.Add((tenantId, actorId, slotId));
+            return Task.CompletedTask;
         }
 
         public Task DiscardOwnDraftAsync(PlatformActorId actorId, Guid slotId, CancellationToken ct)

@@ -1,0 +1,15 @@
+@* SPDX-License-Identifier: Apache-2.0 *@
+@using FlowOS.Web.Localization
+@using Microsoft.Extensions.Localization
+@inject IStringLocalizer<SharedResource> Shared
+
+@* #9204 (boards EditOverviewDraft, ConfirmDeleteDraft) — «Видалити чернетку / зникне назавжди, учні її не бачили»: the rare destructive row of a DRAFT class, at the foot of «Змінити» below the
+   «Дублювати» row's place. It only asks; the page decides what deleting is and the confirmation is FlowConfirmStep's. *@
+<button type="button" class="edd" @onclick="() => OnClick.InvokeAsync()">
+    <span class="edd-title">@Shared["EventEdit.DeleteDraft"]</span>
+    <span class="edd-hint">@Shared["EventEdit.DeleteDraftHint"]</span>
+</button>
+
+@code {
+    [Parameter, EditorRequired] public EventCallback OnClick { get; set; }
+}

@@ -1533,6 +1533,14 @@ public sealed class ScheduleSlot : IHasDomainEvents, INullableTenantOwned
         AddDomainEvent(new SlotSeriesOpened(TenantId, groupId, Id, Title, TimeRange!.Value.StartUtc, occurrenceCount, DateTimeOffset.UtcNow));
     }
 
+    // #9204 — a draft is removed, not cancelled: nobody was told about it, so there is no reason to give. The aggregate only says whether it may go
+    // (a class that was opened for booking is not a draft and leaves through Cancel with its reason); the caller removes the row.
+    public void EnsureDeletableDraft()
+    {
+        if (Status != ScheduleSlotStatus.Draft)
+            throw new InvalidOperationException("schedule.slot_not_a_draft");
+    }
+
     // A cancellation is exactly the kind of mutation other aggregates depend on — it refunds bookings,
     // promotes the waitlist, and rewrites what happened — so it FREEZES once the class has begun, by the same
     // rule UpdateTimeRange applies to the time field (#3067's freeze test, #3230). A class that already

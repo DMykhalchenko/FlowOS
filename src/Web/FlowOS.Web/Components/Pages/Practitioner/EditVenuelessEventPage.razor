@@ -7,6 +7,7 @@
 @using FlowOS.BuildingBlocks.Domain.Monetary
 @using FlowOS.BuildingBlocks.Domain.Platform
 @using FlowOS.Modules.Scheduling.Application.Queries
+@using FlowOS.Modules.Scheduling.Domain.Entities
 @using FlowOS.Web.Components.Pages.Scheduling
 @using FlowOS.Web.Localization
 @using FlowOS.Web.Practitioner
@@ -37,6 +38,21 @@
 else if (_notFound)
 {
     <div class="flow-state-panel">@Localizer["EditVenuelessEvent.NotFound"]</div>
+}
+else if (_model is not null && _confirmingDeleteDraft)
+{
+    @* #9204 (board ConfirmDeleteDraft) — the confirmation is a step in the place of the form, not a sheet over it (D41-V3); «Назад» brings the form back as it was. *@
+    <FlowConfirmStep Question="@Shared["EventEdit.DeleteDraftQuestion"]"
+                     ConfirmLabel="@Shared["EventEdit.DeleteDraft"]"
+                     ConfirmIcon="cancel"
+                     Notice="@(_isSuccess ? null : _message)"
+                     OnConfirm="DeleteDraftAsync"
+                     OnBack="@(() => { _confirmingDeleteDraft = false; return Task.CompletedTask; })">
+        <Facts>
+            <strong>@_formModel.Title</strong>
+        </Facts>
+        <Consequences>@Shared["EventEdit.DeleteDraftConsequences"]</Consequences>
+    </FlowConfirmStep>
 }
 else if (_model is not null)
 {
@@ -127,6 +143,11 @@ else if (_model is not null)
 
             @* #8251 (board EditOverviewClone) — «Дублювати заняття» is inside «Змінити», not a key on the class's dock (#6608). *@
             <EventDuplicateRow OnClick="@(EventCallback.Factory.Create(this, DuplicateClass))" />
+            @if (_model.Status == nameof(ScheduleSlotStatus.Draft))
+            {
+                @* #9204 (board EditOverviewDraft) — a draft is deleted, not cancelled: nobody was told about it. *@
+                <EventDeleteDraftRow OnClick="@(EventCallback.Factory.Create(this, () => _confirmingDeleteDraft = true))" />
+            }
         </section>
     </FlowCreatePanel>
 }
@@ -172,6 +193,33 @@ else if (_model is not null)
 
     // #8251 — the create form prefilled from this class (#6608), where the dock's «Дублювати» key used to go.
     private void DuplicateClass() => Navigation.NavigateTo($"/practitioner/events/new?from={SlotId}");
+
+    private bool _confirmingDeleteDraft;
+
+    private async Task<bool> DeleteDraftAsync()
+    {
+        if (_actorId is null) return false;
+        _message = null;
+        try
+        {
+            await ScheduleClient.DeleteDraftAsync(null, _actorId.Value, SlotId, CancellationToken.None);
+            Navigation.NavigateTo("/calendar");
+            return true;
+        }
+        catch (InvalidOperationException ex)
+        {
+            _isSuccess = false;
+            _message = DomainErrorLocalizer.Localize(ex.Message);
+        }
+        catch (Exception ex)
+        {
+            Logger.LogError(ex, "Deleting draft {SlotId} failed", SlotId);
+            _isSuccess = false;
+            _message = Shared["Common.UnexpectedError"];
+        }
+
+        return false;
+    }
 
     private async Task CopyBookingLinkAsync()
     {
