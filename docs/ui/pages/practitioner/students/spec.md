@@ -20,4 +20,4 @@ The teacher's own list of students — the people who come to THEM, whichever st
 
 **Not built yet (the board draws them):** the source tag «Де ходить» (особисто · оренда · онлайн · студія), the plan and package on the row, «Чекає оплату», «Контакт розкрито» and the desktop table (`DeskMyStudents`).
 
-**Door:** the page is reached by its address only until the Menu board is redrawn. `MenuTeacher` draws «Напрями · Сторінка · Виплати · Тариф» under «Викладання» and no «Мої учні», and a key is not added to the launcher without the board (AGENTS.md → *Before any UI change*).
+**Door:** «Мої учні» is the FIRST tile of «Викладання» in the Menu (D27-T1, DEC-278, #7489; boards `MenuTeacher`, `MenuOwner`, `DeskMenuTeacher`, `DeskMenuOwner`, `DeskMenuOwnerPhoto`, light and dark): «Мої учні · Виплати · Заняття · Напрями» are shown and «Сторінки» goes under «Показати все». The tile leads to `/practitioner/students`. The launcher key follows only after the board PR is merged (AGENTS.md → *Before any UI change*).
