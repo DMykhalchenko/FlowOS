@@ -200,7 +200,7 @@ The dock is what the board draws for the audience, in the board's order, at most
 | The same, online, inside the join window | `EventOwnerSoonOnline` | «Написати всім» · «Змінити» · «Відкрити кімнату» («Скасувати» yields; «Змінити» still reaches «Скасувати подію») |
 | The same, running | `EventOwnerStarted` | «Написати всім» · «Відмітити» |
 | The same, finished | `EventOwnerPast` | «Написати всім» · «Дублювати» (no conduct key once the roster is sealed) |
-| The same, a draft | `EventOwnerDraft` | «Змінити» · «Відкрити запис» (`OpenSlotForBookingCommand` through `IEventDetailClient.OpenClassAsync`); «Чернетка · бачите лише ви» above the title and a dashed plate «Запис закрито — заняття не опубліковане. Учні його не бачать.»; no booking list, no «Написати всім», no «Скасувати» (the owner puts «Видалити чернетку» as a row inside «Змінити» — no board of that overview yet) |
+| The same, a draft | `EventOwnerDraft` | «Змінити» · «Відкрити запис» (`OpenSlotForBookingCommand` through `IEventDetailClient.OpenClassAsync`); «Чернетка · бачите лише ви» above the title and a dashed plate «Запис закрито — заняття не опубліковане. Учні його не бачать.»; no booking list, no «Написати всім», no «Скасувати» («Видалити чернетку» is a row inside «Змінити», the draft overview: board `EditOverviewDraft`, its confirmation `ConfirmDeleteDraft` — #9204) |
 | A booked student | `EventStudent`, `EventStudentUnpaid` | «Сплатити» (while an online payment is owed) · «Скасувати запис» (while the cancellation window is open); with «Приєднатися» inside the join window |
 | An unbooked student | — | «Назад» · «Записатися» / «Долучитись», unchanged |
 
