@@ -67,6 +67,8 @@ internal sealed class NotificationLabelResolver : INotificationLabelResolver
             [BookingParticipantCancellationNotificationHandler.TemplateKey] = "Notifications.Type.BookingParticipantCancelled",
             // #7902 — the class a person booked in a hall was moved online.
             [ClassMovedOnlineNotificationHandler.TemplateKey] = "Notifications.Type.ClassMovedOnline",
+            // #7427 — the leader of a class a person booked was replaced.
+            [SlotLeaderReplacedNotificationHandler.TemplateKey] = "Notifications.Type.LeaderReplaced",
             // #7347 — the class a person booked was moved after an alarm; its new time.
             [ClassMovedPendingNotificationHandler.TemplateKey] = "Notifications.Type.ClassMovedPending",
             [ClassNewTimeChosenNotificationHandler.TemplateKey] = "Notifications.Type.ClassNewTime",

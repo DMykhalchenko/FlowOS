@@ -41,6 +41,7 @@ public static class BookingInfrastructureExtensions
         services.AddScoped<IssueBookingPersonalLinkHandler>();
         services.AddScoped<GetBookingByPersonalLinkHandler>();
         services.AddScoped<CancelBookingMovedOnlineHandler>();
+        services.AddScoped<CancelBookingLeaderReplacedHandler>();
         // #7675 — the student's note for the class leader: set, read (leader only), erase.
         services.AddScoped<SetBookingStudentNoteHandler>();
         services.AddScoped<GetSlotStudentNotesHandler>();

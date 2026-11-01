@@ -440,6 +440,10 @@ namespace FlowOS.Modules.Scheduling.Infrastructure.Persistence.Migrations
                         .HasColumnType("uuid")
                         .HasColumnName("instructor_id");
 
+                    b.Property<DateTimeOffset?>("LeaderReplacedAtUtc")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("leader_replaced_at_utc");
+
                     b.Property<string>("Location")
                         .HasMaxLength(200)
                         .HasColumnType("character varying(200)")
@@ -457,6 +461,10 @@ namespace FlowOS.Modules.Scheduling.Infrastructure.Persistence.Migrations
                     b.Property<Guid?>("OrganisingTeacherActorId")
                         .HasColumnType("uuid")
                         .HasColumnName("organising_teacher_actor_id");
+
+                    b.Property<Guid?>("OriginalLeaderId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("original_leader_id");
 
                     b.Property<DateTimeOffset?>("OriginalStart")
                         .HasColumnType("timestamp with time zone")
@@ -762,6 +770,80 @@ namespace FlowOS.Modules.Scheduling.Infrastructure.Persistence.Migrations
                         .HasDatabaseName("ix_studio_instructors_tenant_id");
 
                     b.ToTable("studio_instructors", "scheduling");
+                });
+
+            modelBuilder.Entity("FlowOS.Modules.Scheduling.Domain.Entities.SubstitutionRequest", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .HasColumnType("uuid")
+                        .HasColumnName("id");
+
+                    b.Property<DateTimeOffset?>("DecidedAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("decided_at");
+
+                    b.Property<Guid>("NewLeaderId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("new_leader_id");
+
+                    b.Property<Guid?>("RecurrenceGroupId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("recurrence_group_id");
+
+                    b.Property<Guid>("RequestedActorId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("requested_actor_id");
+
+                    b.Property<DateTimeOffset>("RequestedAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("requested_at");
+
+                    b.Property<Guid>("RequestedByActorId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("requested_by_actor_id");
+
+                    b.Property<DateTimeOffset>("ResponseDeadlineUtc")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("response_deadline_utc");
+
+                    b.Property<string>("Scope")
+                        .IsRequired()
+                        .HasMaxLength(16)
+                        .HasColumnType("character varying(16)")
+                        .HasColumnName("scope");
+
+                    b.Property<Guid>("SlotId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("slot_id");
+
+                    b.Property<string>("Status")
+                        .IsRequired()
+                        .HasMaxLength(16)
+                        .HasColumnType("character varying(16)")
+                        .HasColumnName("status");
+
+                    b.Property<Guid>("TenantId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("tenant_id");
+
+                    b.Property<uint>("Version")
+                        .IsConcurrencyToken()
+                        .ValueGeneratedOnAddOrUpdate()
+                        .HasColumnType("xid")
+                        .HasColumnName("xmin");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("RequestedActorId")
+                        .HasDatabaseName("ix_substitution_requests_requested_actor");
+
+                    b.HasIndex("TenantId")
+                        .HasDatabaseName("ix_substitution_requests_tenant_id");
+
+                    b.HasIndex("SlotId", "Status")
+                        .HasDatabaseName("ix_substitution_requests_slot_status");
+
+                    b.ToTable("substitution_requests", "scheduling");
                 });
 
             modelBuilder.Entity("FlowOS.Modules.Scheduling.Infrastructure.Persistence.SlotLeaderWindow", b =>

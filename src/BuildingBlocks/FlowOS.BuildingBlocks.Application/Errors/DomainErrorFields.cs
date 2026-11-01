@@ -218,6 +218,8 @@ public static class DomainErrorFields
         [DomainErrorCodes.Booking.CancellationWindowExpired] = Names.General,
         [DomainErrorCodes.Booking.ClassNotMovedOnline] = Names.General,
         [DomainErrorCodes.Booking.BookedAfterClassMovedOnline] = Names.General,
+        [DomainErrorCodes.Booking.ClassLeaderNotReplaced] = Names.General,
+        [DomainErrorCodes.Booking.BookedAfterLeaderReplaced] = Names.General,
         [DomainErrorCodes.Booking.NotFound] = Names.General,
         [DomainErrorCodes.Booking.StudentNoteTooLong] = Names.Note,
         [DomainErrorCodes.Booking.StudentNoteNotAllowed] = Names.General,

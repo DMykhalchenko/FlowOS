@@ -2307,6 +2307,21 @@ Submitted: {SubmittedAt}</value>
   <data name="Email.booking.class_moved_online.Body.Templated" xml:space="preserve">
     <value>{ClassName} on {When} is now online. The way in shows on the class page shortly before it starts. If that does not suit you, you can leave it before it starts — in FlowOS.</value>
   </data>
+  <data name="Notifications.Type.LeaderReplaced" xml:space="preserve">
+    <value>The leader of a class you booked has changed</value>
+  </data>
+  <data name="Notifications.Type.LeaderReplaced.Templated" xml:space="preserve">
+    <value>Led by {Leader} instead of {PreviousLeader}</value>
+  </data>
+  <data name="Email.booking.leader_replaced.Subject" xml:space="preserve">
+    <value>The leader of your class has changed</value>
+  </data>
+  <data name="Email.booking.leader_replaced.Body" xml:space="preserve">
+    <value>The leader of a class you booked has changed. If that does not suit you, you can leave it before it starts — in FlowOS.</value>
+  </data>
+  <data name="Email.booking.leader_replaced.Body.Templated" xml:space="preserve">
+    <value>{ClassName} on {When} is led by {Leader} instead of {PreviousLeader}. If that does not suit you, you can leave it before it starts — in FlowOS.</value>
+  </data>
   <data name="Email.booking.class_moved_pending.Subject" xml:space="preserve">
     <value>Your class has been moved</value>
   </data>

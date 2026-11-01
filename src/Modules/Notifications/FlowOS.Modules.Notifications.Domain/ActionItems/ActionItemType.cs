@@ -35,4 +35,13 @@ public enum ActionItemType
     // Opened by the clock for such a class (not by an event: it exists already), closed by ClassPlaceSet or by the class being cancelled. No deadline. Addressed to
     // the practitioner who owns it — a class with no studio has no space.
     ClassPlace,
+
+    // «Марія просить замінити» (DEC-255 D21-S3/K11, #7427): a host asked a TEACHER to take over a class or the rest of a series, and she has to answer
+    // «Прийняти / Відмовитись» by a deadline. Opened by SubstitutionRequested, closed by her answer, the host withdrawing it, or the lapse of its deadline.
+    SubstitutionRequest,
+
+    // «Потрібна заміна» (DEC-255 D21-S4, #7427): a request to a teacher was declined or lapsed and the class still has no replacement — the host asks another or cancels.
+    // Addressed to the space; the subject is the CLASS. Opened by SubstitutionDeclined / SubstitutionExpired, closed by SlotLeaderReplaced, by a new request for the same
+    // class, or by the lapse of its deadline (the class start).
+    LeaderNeeded,
 }
