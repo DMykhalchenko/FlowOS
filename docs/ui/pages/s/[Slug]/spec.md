@@ -100,8 +100,8 @@ the same sections the mobile variant stacks below the fold.
   read, never a stored transition, DEC-098). The lease row is the **studio's own tenant's** — the read
   is `IHostLeaseRepository.ListForStudioAsync(tenant)`, so no other studio's lease can surface here.
 - **Schedule rows** are booking-open slots, the same source `/s/{Slug}/classes` reads. The page
-  shows the nearest few, not the full schedule — the full list is what `/s/{Slug}/classes` is
-  for, and duplicating it here would give the visitor two schedules that can disagree.
+  carries every class of the 14-day window (#9278 — the seven-day strip reads its days from the list, so a
+  cap emptied the days after the fifth class); the full list and the longer horizon stay on `/s/{Slug}/classes`.
 - **Membership plans** come from `MembershipPlan` (Memberships, shipped #3729) — a tenant-owned,
   priced, sellable catalog entry (`Name`, `VisitCount`, `IsUnlimited`, `ValidityDays`,
   `PriceKopecks`, `IsActive`), distinct from the issued per-client `Membership` it mints. The read is
