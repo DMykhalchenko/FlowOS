@@ -90,11 +90,22 @@ public sealed record PersonRowDto(
     // Space lens only (#7058): the membership the client would draw on today, as «план» and its last valid day.
     string? MembershipPlan = null,
     DateOnly? MembershipUntil = null,
-    // Teacher lens only (#7488, DEC-278): the name of the studio of the person's latest class with the teacher, read at display by the occurrence reference. Null for a class with no studio.
-    string? StudioName = null)
+    // Teacher lens only (#7488, #7489, D27-T2/T3): where the person's latest class with the teacher was, read at display by the occurrence reference, and the name of that
+    // place when it has one (the studio, or the hall the teacher rents). Null when the class could not be read.
+    PersonSource? Source = null,
+    string? PlaceName = null)
 {
     // What the list and its busy-set identify a row by.
     public Guid Key => ClientId ?? ActorId.Value;
+}
+
+// D27-T2: the sources of a person in «Мої учні». The invitation is not here — a pending one is not listed, and an accepted one is a student like any other.
+public enum PersonSource
+{
+    InPerson = 0,
+    Online = 1,
+    Rental = 2,
+    Studio = 3,
 }
 
 public sealed record PeoplePageDto(IReadOnlyList<PersonRowDto> Rows, int Total, PeopleCountsDto Counts);

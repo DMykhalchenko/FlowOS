@@ -32,6 +32,7 @@ public static class SchedulingInfrastructureExtensions
         services.AddScoped<IAlarmedSlotReader>(sp => (ScheduleSlotRepository)sp.GetRequiredService<IScheduleSlotRepository>());
         services.AddScoped<ISlotHostingRequestRepository, SlotHostingRequestRepository>();
         services.AddScoped<IScheduleSlotTitleLookup, ScheduleSlotTitleLookup>();
+        services.AddScoped<ISlotOriginReader, SlotOriginReader>();
         services.AddScoped<IScheduleSlotStartLookup, ScheduleSlotStartLookup>();
         services.AddScoped<IScheduleSlotEndLookup, ScheduleSlotEndLookup>();
         services.AddScoped<ISlotHostingRequestTitleLookup, SlotHostingRequestTitleLookup>();

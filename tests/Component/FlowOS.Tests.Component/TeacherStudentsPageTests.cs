@@ -3,6 +3,9 @@ using FlowOS.BuildingBlocks.Domain.Platform;
 using FlowOS.BuildingBlocks.Domain.Tenancy;
 using FlowOS.Web.CRM;
 using FlowOS.Web.Components.Pages.Practitioner;
+using FlowOS.BuildingBlocks.Domain.Online;
+using FlowOS.Modules.Scheduling.Application.Queries;
+using FlowOS.Modules.Scheduling.Domain.ValueObjects;
 using FlowOS.Web.People;
 using Microsoft.AspNetCore.Components;
 using Microsoft.AspNetCore.Components.Authorization;
@@ -47,13 +50,27 @@ public sealed class TeacherStudentsPageTests : FlowOSTestContext
     }
 
     [Fact]
-    public void ARowShowsTheStudioOfItsLatestClass_AndAClassWithNoStudioShowsNoTag()
+    public void ARowSaysWhereThePersonComesToTheTeacher_AndAClassThatCouldNotBeReadSaysNothing()
     {
-        var cut = RenderPage([Row("In Studio", 90, 1) with { StudioName = "Тиша" }, Row("On Their Own", 90, 2)]);
+        var cut = RenderPage([
+            Row("In Studio", 90, 1) with { Source = PersonSource.Studio, PlaceName = "Тиша" },
+            Row("Rented Hall", 90, 2) with { Source = PersonSource.Rental, PlaceName = "Поділ" },
+            Row("Online One", 90, 3) with { Source = PersonSource.Online },
+            Row("Own Place", 90, 4) with { Source = PersonSource.InPerson },
+            Row("Unknown", 90, 5)]);
 
-        cut.WaitForAssertion(() => Assert.Equal(2, cut.FindAll("[data-testid=my-student-row]").Count));
-        Assert.Equal(["Тиша · studio"], cut.FindAll("[data-testid=my-student-studio]").Select(t => t.TextContent));
+        cut.WaitForAssertion(() => Assert.Equal(5, cut.FindAll("[data-testid=my-student-row]").Count));
+        Assert.Equal(["Тиша · studio", "rental · Поділ", "online", "in person"], cut.FindAll("[data-testid=my-student-source]").Select(t => t.TextContent));
     }
+
+    [Theory]
+    [InlineData(SlotOwnerKind.Studio, true, ClassFormat.InPerson, PersonSource.Studio)]
+    [InlineData(SlotOwnerKind.Practitioner, true, ClassFormat.InPerson, PersonSource.Rental)]
+    [InlineData(SlotOwnerKind.Practitioner, false, ClassFormat.Online, PersonSource.Online)]
+    [InlineData(SlotOwnerKind.Practitioner, false, ClassFormat.InPerson, PersonSource.InPerson)]
+    [InlineData(SlotOwnerKind.Practitioner, false, ClassFormat.Hybrid, PersonSource.InPerson)]
+    public void TheSourceIsDecidedByWhoOwnsTheClassAndWhereItIs(SlotOwnerKind owner, bool hasVenue, ClassFormat format, PersonSource expected) =>
+        Assert.Equal(expected, PeopleClient.SourceOf(new SlotOrigin(owner, hasVenue ? Guid.NewGuid() : null, format)));
 
     [Fact]
     public void TheListIsNewestVisitFirst_AndPressingANumeralNarrowsIt()

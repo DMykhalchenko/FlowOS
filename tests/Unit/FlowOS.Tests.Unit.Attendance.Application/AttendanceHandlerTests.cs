@@ -57,10 +57,10 @@ internal sealed class FakeActOccurrenceRepository : IActOccurrenceRepository
     public Task<TenantId?> FindTenantOfAsync(ActOccurrenceId id, CancellationToken ct)
         => Task.FromResult<TenantId?>(_store.FirstOrDefault(o => o.Id == id)?.TenantId);
 
-    public Task<IReadOnlyDictionary<Guid, TenantId>> FindTenantsOfAsync(IReadOnlyCollection<Guid> occurrenceIds, CancellationToken ct)
-        => Task.FromResult<IReadOnlyDictionary<Guid, TenantId>>(_store
-            .Where(o => occurrenceIds.Contains(o.Id.Value) && o.TenantIdOrNull is not null)
-            .ToDictionary(o => o.Id.Value, o => o.TenantIdOrNull!.Value));
+    public Task<IReadOnlyDictionary<Guid, Guid>> FindSlotsOfAsync(IReadOnlyCollection<Guid> occurrenceIds, CancellationToken ct)
+        => Task.FromResult<IReadOnlyDictionary<Guid, Guid>>(_store
+            .Where(o => occurrenceIds.Contains(o.Id.Value))
+            .ToDictionary(o => o.Id.Value, o => o.SlotId.Value));
 
     public Task<ActOccurrence?> FindAsync(ActOccurrenceId id, TenantId? tenantId, CancellationToken ct)
         => Task.FromResult(_store.FirstOrDefault(o => o.Id == id && o.TenantIdOrNull == tenantId));
@@ -1429,7 +1429,7 @@ internal static class ConductTestSupport
     public static TrustSubjectRef HostOf(ActOccurrence occurrence) => occurrence.Parts.First(p => p.Role == ActRole.Host).Subject!.Value;
 }
 
-public sealed class GetOccurrenceTenantsQueryHandlerTests
+public sealed class GetOccurrenceSlotsQueryHandlerTests
 {
     private static readonly TenantId Studio = TenantId.New();
 
@@ -1437,25 +1437,26 @@ public sealed class GetOccurrenceTenantsQueryHandlerTests
         => TrustSubjectRef.From(FlowOS.BuildingBlocks.Domain.Platform.PlatformActorId.New());
 
     [Fact]
-    public async Task ReturnsTheTenantOfAStudioClass_AndNothingForAnUnknownReference()
+    public async Task ReturnsTheClassOfAnOccurrence_AndNothingForAnUnknownReference()
     {
         var repo = new FakeActOccurrenceRepository();
-        var inStudio = ActOccurrence.Open(Studio, SlotId.New(), ASubject(), new DateTimeOffset(2026, 10, 29, 12, 0, 0, TimeSpan.Zero));
+        var slot = SlotId.New();
+        var inStudio = ActOccurrence.Open(Studio, slot, ASubject(), new DateTimeOffset(2026, 10, 29, 12, 0, 0, TimeSpan.Zero));
         await repo.AddAsync(inStudio, CancellationToken.None);
         var unknown = Guid.NewGuid();
 
-        var result = await new GetOccurrenceTenantsQueryHandler(repo)
-            .HandleAsync(new GetOccurrenceTenantsQuery([inStudio.Id.Value, unknown]), CancellationToken.None);
+        var result = await new GetOccurrenceSlotsQueryHandler(repo)
+            .HandleAsync(new GetOccurrenceSlotsQuery([inStudio.Id.Value, unknown]), CancellationToken.None);
 
-        Assert.Equal(Studio, result[inStudio.Id.Value]);
+        Assert.Equal(slot.Value, result[inStudio.Id.Value]);
         Assert.False(result.ContainsKey(unknown));
     }
 
     [Fact]
     public async Task AnEmptyReferenceList_ReadsNothing()
     {
-        var result = await new GetOccurrenceTenantsQueryHandler(new FakeActOccurrenceRepository())
-            .HandleAsync(new GetOccurrenceTenantsQuery([]), CancellationToken.None);
+        var result = await new GetOccurrenceSlotsQueryHandler(new FakeActOccurrenceRepository())
+            .HandleAsync(new GetOccurrenceSlotsQuery([]), CancellationToken.None);
 
         Assert.Empty(result);
     }

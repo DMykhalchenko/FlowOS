@@ -3684,6 +3684,21 @@ Submitted: {SubmittedAt}</value>
   <data name="MyStudents.StudioTag" xml:space="preserve">
     <value>{0} · studio</value>
   </data>
+  <data name="MyStudents.SourceInPerson" xml:space="preserve">
+    <value>in person</value>
+  </data>
+  <data name="MyStudents.SourceOnline" xml:space="preserve">
+    <value>online</value>
+  </data>
+  <data name="MyStudents.SourceRental" xml:space="preserve">
+    <value>rental · {0}</value>
+  </data>
+  <data name="MyStudents.SourceRentalBare" xml:space="preserve">
+    <value>rental</value>
+  </data>
+  <data name="MyStudents.SourceStudioBare" xml:space="preserve">
+    <value>studio</value>
+  </data>
   <data name="MyStudents.Title" xml:space="preserve">
     <value>My students</value>
   </data>
