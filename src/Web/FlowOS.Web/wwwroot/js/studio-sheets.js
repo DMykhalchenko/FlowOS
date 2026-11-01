@@ -174,21 +174,51 @@
 
     // Swipe down closes — the recogniser of sheet-swipe.js (a dominantly-downward drag of CLOSE_SWIPE that STARTED with the
     // sheet scrolled to the top), on touch events because the sheet scrolls and the browser's scroller cancels pointer events.
-    var armed = false, x0 = 0, y0 = 0, sheetEl = null;
+    //
+    // #9203 — it closes ON THE MOVE, not on touchend. In Instagram's in-app browser a downward drag that begins at the top of the
+    // sheet is taken by the page behind (the document scrolls, or rubber-bands) and the touch ends in `touchcancel`, never
+    // `touchend`: a recogniser that waits for the finger to lift never fires. And while a sheet is up the page behind must not take
+    // a drag the sheet cannot use: at the sheet's top a downward move, and at its bottom an upward one, would chain to the document
+    // (overscroll-behavior and the `:has()` document lock are not honoured by older webviews), so those moves are cancelled; any move
+    // outside the sheet (the scrim) is too. The listener is non-passive for exactly that.
+    var armed = false, x0 = 0, y0 = 0, lastY = 0;
+
+    function touchSheet(target) {
+        return target instanceof Element ? target.closest('.shs-layer[data-open="true"] .shs') : null;
+    }
+
     document.addEventListener('touchstart', function (e) {
-        var sheet = e.target instanceof Element ? e.target.closest('.shs-layer[data-open="true"] .shs') : null;
+        var sheet = touchSheet(e.target);
         var t = e.touches[0];
         armed = !!sheet && !!t && sheet.scrollTop <= 0;
-        sheetEl = sheet;
-        if (armed) { x0 = t.clientX; y0 = t.clientY; }
+        if (t) { x0 = t.clientX; y0 = t.clientY; lastY = t.clientY; }
     }, { passive: true });
-    document.addEventListener('touchend', function (e) {
+
+    document.addEventListener('touchmove', function (e) {
+        if (!openLayer()) return;
+        var t = e.touches[0];
+        if (!t) return;
+        var sheet = touchSheet(e.target);
+        var movingDown = t.clientY > lastY;
+        lastY = t.clientY;
+
+        if (!sheet) {
+            if (e.cancelable) e.preventDefault();
+            return;
+        }
+
+        var atTop = sheet.scrollTop <= 0;
+        var atBottom = sheet.scrollTop + sheet.clientHeight >= sheet.scrollHeight - 1;
+        if (e.cancelable && ((atTop && movingDown) || (atBottom && !movingDown))) e.preventDefault();
+
         if (!armed) return;
-        armed = false;
-        var t = e.changedTouches[0];
-        if (!t || !sheetEl) return;
         var dx = t.clientX - x0, dy = t.clientY - y0;
-        if (dy >= CLOSE_SWIPE && Math.abs(dy) > Math.abs(dx)) close();
-    }, { passive: true });
+        if (dy >= CLOSE_SWIPE && Math.abs(dy) > Math.abs(dx)) {
+            armed = false;
+            close();
+        }
+    }, { passive: false });
+
+    document.addEventListener('touchend', function () { armed = false; }, { passive: true });
     document.addEventListener('touchcancel', function () { armed = false; }, { passive: true });
 }());

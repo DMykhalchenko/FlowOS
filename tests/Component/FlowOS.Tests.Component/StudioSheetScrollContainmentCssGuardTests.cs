@@ -47,6 +47,19 @@ public sealed class StudioSheetScrollContainmentCssGuardTests
         Assert.Contains("Escape", js);
     }
 
+    // #9203 — in Instagram's in-app browser a downward drag that starts at the top of a sheet is taken by the page behind and ends in
+    // touchcancel, so the swipe closes on the move; the page behind never gets a drag the sheet cannot use.
+    [Fact]
+    public void SwipeDown_ClosesOnTheMove_AndTheSheetDoesNotChainItsScrollToThePage()
+    {
+        var js = Read("wwwroot", "js", "studio-sheets.js");
+        var move = js[js.IndexOf("addEventListener('touchmove'", StringComparison.Ordinal)..];
+        Assert.Matches(new Regex(@"addEventListener\('touchmove',[\s\S]*?\{\s*passive:\s*false\s*\}\)"), js);
+        Assert.Matches(new Regex(@"dy\s*>=\s*CLOSE_SWIPE[^}]*close\(\)"), move);
+        Assert.Contains("e.preventDefault()", move);
+        Assert.DoesNotMatch(new Regex(@"addEventListener\('touchend',\s*function\s*\(e\)\s*\{[^}]*close\(\)"), js);
+    }
+
     private static string Read(params string[] parts)
     {
         var dir = AppContext.BaseDirectory;
