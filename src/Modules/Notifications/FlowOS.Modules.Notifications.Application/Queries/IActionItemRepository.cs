@@ -31,6 +31,11 @@ public interface IActionItemRepository
     Task<IReadOnlyList<ActionItem>> GetOpenBySubjectAsync(
         ActionItemType type, ActionItemSubjectKind subjectKind, Guid subjectId, string? recipientRef, CancellationToken cancellationToken);
 
+    // The subject ids of every OPEN item of this type and subject kind, whoever it is addressed to — ids only, untracked: the caller decides which of
+    // them to close and closes each through ResolveActionItemsHandler. A clock-driven sweep cannot ask the subject's own module "which of you are over".
+    Task<IReadOnlyList<Guid>> GetOpenSubjectIdsAsync(
+        ActionItemType type, ActionItemSubjectKind subjectKind, CancellationToken cancellationToken);
+
     // Open items whose deadline has passed, oldest deadline first. Tracked.
     Task<IReadOnlyList<ActionItem>> GetDueForExpiryAsync(DateTimeOffset now, int take, CancellationToken cancellationToken);
 
