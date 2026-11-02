@@ -3993,4 +3993,31 @@ Submitted: {SubmittedAt}</value>
   <data name="Actual.Actions.Verb.Reply" xml:space="preserve">
     <value>Reply</value>
   </data>
+  <data name="InviteClass.Title" xml:space="preserve">
+    <value>Invite to a class</value>
+  </data>
+  <data name="InviteClass.Empty" xml:space="preserve">
+    <value>You have no upcoming classes with free seats.</value>
+  </data>
+  <data name="InviteClass.Free" xml:space="preserve">
+    <value>{0} of {1} free</value>
+  </data>
+  <data name="InviteClass.Booked" xml:space="preserve">
+    <value>{0} is already booked</value>
+  </data>
+  <data name="InviteClass.Invited" xml:space="preserve">
+    <value>{0} is already invited · until {1}</value>
+  </data>
+  <data name="InviteClass.Full" xml:space="preserve">
+    <value>no seats left</value>
+  </data>
+  <data name="MyStudentCard.Invited" xml:space="preserve">
+    <value>Invited</value>
+  </data>
+  <data name="MyStudentCard.InvitedUntil" xml:space="preserve">
+    <value>{0} · waiting until {1}</value>
+  </data>
+  <data name="MyStudentCard.InviteKey" xml:space="preserve">
+    <value>Invite</value>
+  </data>
 </root>

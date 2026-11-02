@@ -1,0 +1,83 @@
+@* SPDX-License-Identifier: Apache-2.0 *@
+@using FlowOS.Web.Booking
+@using FlowOS.Web.Components.Shared
+@inject IStringLocalizer<SharedResource> Shared
+@inject ILogger<InviteClassSheet> Logger
+@inject FlowOS.Web.Scheduling.StudioTime StudioTime
+
+@* «Записати на заняття» (boards StudentEnrolClass / StudentEnrolClassEmpty / DeskStudentEnrolClass, #9279, DEC-394): the teacher's OWN upcoming classes, a pick invites the student at once. A class the
+   student already holds or is invited to, or that is full, stays in the list muted with its reason — never hidden. *@
+<FlowSheet CssClass="ics" HidesDock="true" Label="@Shared["InviteClass.Title"].Value" OnClose="OnClose">
+    <div class="ics-bar">
+        <button type="button" class="ics-cancel" @onclick="OnClose">@Shared["EnrolPlan.Cancel"]</button>
+        <span class="ics-title">@Shared["InviteClass.Title"]</span>
+        <span class="ics-spacer" aria-hidden="true"></span>
+    </div>
+    <div class="ics-who">@StudentName</div>
+
+    @if (Failed)
+    {
+        <p class="flow-inline-message flow-inline-message-error" role="alert" data-testid="invite-class-error">@Shared["Common.UnexpectedError"]</p>
+    }
+
+    @if (Choices is null)
+    {
+        <p class="ics-quiet" role="status">@Shared["Common.Loading"]</p>
+    }
+    else if (Choices.Count == 0)
+    {
+        <p class="ics-quiet" data-testid="invite-class-empty">@Shared["InviteClass.Empty"]</p>
+    }
+    else
+    {
+        <ul class="ics-list" role="listbox" aria-label="@Shared["InviteClass.Title"]">
+            @foreach (var c in Choices)
+            {
+                var off = c.State != InvitableClassState.Free;
+                <li role="option" aria-selected="false" aria-disabled="@(off ? "true" : null)" class="ics-opt @(off ? "ics-opt--off" : null)">
+                    @if (off)
+                    {
+                        <span class="ics-opt-body" data-testid="invite-class-off">
+                            <span class="ics-opt-title">@When(c) · @c.Title</span>
+                            <span class="ics-opt-sub">@Reason(c)</span>
+                        </span>
+                    }
+                    else
+                    {
+                        <button type="button" class="ics-opt-body ics-opt-btn" disabled="@Busy" @onclick="() => OnPick.InvokeAsync(c.SlotId)" data-testid="invite-class-option">
+                            <span class="ics-opt-title">@When(c) · @c.Title</span>
+                            <span class="ics-opt-sub">@string.Format(Shared["InviteClass.Free"].Value, c.FreeSeats, c.Capacity)</span>
+                        </button>
+                    }
+                </li>
+            }
+        </ul>
+    }
+</FlowSheet>
+
+@code {
+    [Parameter, EditorRequired] public IReadOnlyList<InvitableClass>? Choices { get; set; }
+    [Parameter, EditorRequired] public string StudentName { get; set; } = string.Empty;
+    [Parameter] public bool Busy { get; set; }
+    [Parameter] public bool Failed { get; set; }
+    [Parameter, EditorRequired] public EventCallback<Guid> OnPick { get; set; }
+    [Parameter, EditorRequired] public EventCallback OnClose { get; set; }
+
+    protected override void OnParametersSet()
+    {
+        if (Failed)
+            Logger.LogWarning("The class picker showed a failure to the teacher");
+    }
+
+    private string FirstName => StudentName.Split(' ', StringSplitOptions.RemoveEmptyEntries).FirstOrDefault() ?? StudentName;
+
+    private string When(InvitableClass c) => StudioTime.ToDisplay(c.StartUtc).ToString("ddd, HH:mm", System.Globalization.CultureInfo.CurrentCulture);
+
+    private string Reason(InvitableClass c) => c.State switch
+    {
+        InvitableClassState.AlreadyBooked => string.Format(Shared["InviteClass.Booked"].Value, FirstName),
+        InvitableClassState.AlreadyInvited => string.Format(Shared["InviteClass.Invited"].Value, FirstName,
+            c.InvitedUntilUtc is { } until ? StudioTime.ToDisplay(until).ToString("ddd", System.Globalization.CultureInfo.CurrentCulture) : string.Empty),
+        _ => Shared["InviteClass.Full"].Value,
+    };
+}
