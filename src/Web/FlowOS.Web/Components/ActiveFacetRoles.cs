@@ -57,6 +57,20 @@ public sealed class ActiveFacetRoles
         _ => false,
     };
 
+    // The roles the person HAS, whichever facet was last worn (D52-N1: «Активної ролі немає. Одна людина, без режимів»).
+    // The chrome — rail, dock, menu — is built from this, so it never depends on the last implicit switch (#9332).
+    // Both creator roles are returned when both are held: the feed policy lets Host win over Teacher then, which is
+    // the «набір простору» of the canon, and the teaching places stay in the menu.
+    public async Task<IReadOnlyList<string>> HeldRolesAsync(ClaimsPrincipal user)
+    {
+        var roles = new List<string> { FlowOSRoles.Student };
+        if (await HoldsAsync(user, AppFacet.Teacher).ConfigureAwait(false))
+            roles.Add(FlowOSRoles.Teacher);
+        if (await HoldsAsync(user, AppFacet.Host).ConfigureAwait(false))
+            roles.Add(FlowOSRoles.Host);
+        return roles;
+    }
+
     // The role set the ACTIVE facet grants — the union a data loader should scope itself to. Unresolved
     // (Active still null) yields the consumer set alone: a surface must never show a creator control
     // before it knows it is wearing that hat, and it re-resolves when Changed fires.

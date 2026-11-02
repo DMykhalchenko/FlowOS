@@ -122,4 +122,46 @@ public sealed class ActiveFacetRolesTests
         state.SetFacet(AppFacet.Student);
         Assert.Equal(1, fired);
     }
+
+    // D52-N1 / #9332 — the chrome is built from what the person HAS. Whatever hat the last implicit switch left on,
+    // the same person gets the same roles, so the rail cannot change under a click.
+    [Theory]
+    [InlineData(null)]
+    [InlineData(AppFacet.Student)]
+    [InlineData(AppFacet.Teacher)]
+    [InlineData(AppFacet.Host)]
+    public async Task HeldRoles_DoNotDependOnTheActiveFacet(AppFacet? active)
+    {
+        var (roles, _) = Build(active);
+        var owner = User(FlowOSRoles.Student, FlowOSRoles.Teacher, FlowOSRoles.Host);
+
+        Assert.Equal([FlowOSRoles.Student, FlowOSRoles.Teacher, FlowOSRoles.Host], await roles.HeldRolesAsync(owner));
+    }
+
+    [Fact]
+    public async Task HeldRoles_ForAPureHost_AreStudentAndHost_EvenWhileTeacherIsActive()
+    {
+        var (roles, _) = Build(AppFacet.Teacher);
+        var host = User(FlowOSRoles.Student, FlowOSRoles.Host);
+
+        Assert.Equal([FlowOSRoles.Student, FlowOSRoles.Host], await roles.HeldRolesAsync(host));
+        Assert.Equal([FlowOSRoles.Student], await roles.EffectiveRolesAsync(host));
+    }
+
+    [Fact]
+    public async Task HeldRoles_ForAPureTeacher_AreStudentAndTeacher_AndNeverGainHost()
+    {
+        var (roles, _) = Build(AppFacet.Host);
+        var teacher = User(FlowOSRoles.Student, FlowOSRoles.Teacher);
+
+        Assert.Equal([FlowOSRoles.Student, FlowOSRoles.Teacher], await roles.HeldRolesAsync(teacher));
+    }
+
+    [Fact]
+    public async Task HeldRoles_ForAStudent_AreStudentOnly()
+    {
+        var (roles, _) = Build(null);
+
+        Assert.Equal([FlowOSRoles.Student], await roles.HeldRolesAsync(User(FlowOSRoles.Student)));
+    }
 }
