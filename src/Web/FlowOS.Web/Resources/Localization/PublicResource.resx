@@ -5967,6 +5967,12 @@ The links work for 24 hours, each of them once. Nothing happens to your account 
   <data name="Settings.List.PaymentMethods" xml:space="preserve">
     <value>Payment methods</value>
   </data>
+  <data name="Settings.List.TeachDisciplines" xml:space="preserve">
+    <value>Directions</value>
+  </data>
+  <data name="Settings.List.TeacherPeople" xml:space="preserve">
+    <value>People</value>
+  </data>
   <data name="Settings.List.TeacherBookings" xml:space="preserve">
     <value>Classes</value>
   </data>

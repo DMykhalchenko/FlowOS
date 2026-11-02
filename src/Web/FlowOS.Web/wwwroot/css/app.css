@@ -2238,6 +2238,21 @@ html.lp-menu-open { overflow: hidden; }
    the window by a fixed 20px 24px and do not read the variable. */
 .fsh-sheet.ws-sheet { --dock-fade-h: 0px; }
 
+/* #9340, DEC-189 C3 — «at most ONE floating element in the lower zone above the dock»: on a phone that one is the filter FAB (D13-F1, boards FeedFan, Main).
+   A bottom banner (passkey offer, install offer, cookie notice) used to run the full width and sit UNDER the FAB (z 40 against 38/39), so the FAB lay over
+   its right end and covered a key. While a FAB is on the page the banner takes the room to its left instead; while the fan is open the banners are not drawn
+   (C3: the fan is the one element). The FAB exists only below 768 px (FlowFilter). The pages' own CSS is scoped, hence the global selector. */
+@media (max-width: 767.98px) {
+    body:has(.ff-fab) :is(.pp, .ip, .cc) {
+        right: calc(16px + var(--fab-size) + 12px);
+        margin-inline: 0;
+    }
+
+    body:has(.ff-fan) :is(.pp, .ip, .cc) {
+        display: none;
+    }
+}
+
 /* #7320 (board TabletSplit, D52-L6), #9340 — from 768 px the keys of an open surface are a bar at the foot of its panel (FlowPanelActions), so the
    contextual dock and its fade are not drawn while that bar is. The bar lives in the panel hosts (FlowMasterDetail, FlowCreatePanel, FlowWizardShell); the dock is a sibling shell element,
    hence the global selector. */

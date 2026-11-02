@@ -3369,6 +3369,48 @@ Email: {Email}
   <data name="Menu.D.NoSpaceYet" xml:space="preserve">
     <value>без простору</value>
   </data>
+  <data name="Menu.D.Back" xml:space="preserve">
+    <value>Назад</value>
+  </data>
+  <data name="Menu.D.GroupSchedule" xml:space="preserve">
+    <value>Розклад</value>
+  </data>
+  <data name="Menu.D.GroupPeople" xml:space="preserve">
+    <value>Люди</value>
+  </data>
+  <data name="Menu.D.GroupMoney" xml:space="preserve">
+    <value>Гроші</value>
+  </data>
+  <data name="Menu.D.GroupContent" xml:space="preserve">
+    <value>Вміст</value>
+  </data>
+  <data name="Menu.D.GroupHalls" xml:space="preserve">
+    <value>Зали</value>
+  </data>
+  <data name="Menu.D.SpaceSettings" xml:space="preserve">
+    <value>Налаштування простору</value>
+  </data>
+  <data name="Menu.D.ScheduleImport" xml:space="preserve">
+    <value>Імпорт розкладу</value>
+  </data>
+  <data name="Menu.D.Checkout" xml:space="preserve">
+    <value>Каса</value>
+  </data>
+  <data name="Menu.D.MySchedule" xml:space="preserve">
+    <value>Мій розклад</value>
+  </data>
+  <data name="Menu.D.FindSpace" xml:space="preserve">
+    <value>Знайти простір</value>
+  </data>
+  <data name="Menu.D.Collaborations" xml:space="preserve">
+    <value>Співпраця зі студіями</value>
+  </data>
+  <data name="Menu.D.PlansFull" xml:space="preserve">
+    <value>Плани навчання</value>
+  </data>
+  <data name="Menu.D.MyPayments" xml:space="preserve">
+    <value>Мої оплати</value>
+  </data>
   <data name="Menu.Teaching" xml:space="preserve">
     <value>Викладання</value>
   </data>

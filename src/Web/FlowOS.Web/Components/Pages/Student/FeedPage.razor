@@ -3796,7 +3796,7 @@
         // A load that answers the request spends the link even when the cell it landed on cannot open rows
         // (a Pro-gated «Замовлення» falls back to «Розблокувати Pro»). Left unspent, every later parameter
         // pass would read the link as new and reload the whole ring for it.
-        if (_active?.Role is not (FeedRole.Orders or FeedRole.Memberships or FeedRole.Bookings or FeedRole.Payments or FeedRole.Practitioners))
+        if (_active?.Role is not (FeedRole.Orders or FeedRole.Memberships or FeedRole.Bookings or FeedRole.Payments or FeedRole.Practitioners or FeedRole.Enrollments))
         {
             if ((RequestedGroup, RequestedQuery, RequestedView) == _honouredRequest)
                 _requestedItemHonoured = id;
@@ -3827,6 +3827,10 @@
             // #6780 — «Практики»' row is the practitioner's own sheet, opened as the studio viewer with the
             // recommendation the notification named. A practitioner the cell does not hold (outside the studio's
             // disciplines) does not open, and the link is spent — the same limit as every other row above.
+            // #9343 (D52-N13) — the band of a plan in «Меню» opens THAT plan's card in the learner's own cell «Навчання»: `?group=enrollments&item=<enrollment id>`.
+            case EnrollmentFeedItem enrollment when _active?.Role == FeedRole.Enrollments:
+                OpenEnrollment(enrollment);
+                break;
             case PractitionerFeedItemDto practitioner when _active?.Role == FeedRole.Practitioners:
                 OpenPractitioner(practitioner);
                 _linkedRecommendation = RequestedRecommendation;

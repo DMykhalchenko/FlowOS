@@ -588,9 +588,9 @@ public sealed class LauncherSheetTests : FlowOSTestContext
             cut.FindAll("section[aria-labelledby='dp-h-spaces'] .dp-tile").Select(a => a.GetAttribute("href")!).ToArray());
     }
 
-    // The space's tiles (board MenuPlacesSpace); the rest of its old buttons sit under «Усе про простір».
+    // The space's tiles (board MenuPlacesSpace); «Усе про простір» is its second level: Розклад / Люди / Гроші / Вміст (board MenuPlacesSpaceAll), then «Налаштування простору».
     [Fact]
-    public void MenuBoard_ASpace_ShowsItsTiles_AndTheRestOpenUnderTheAllAboutPill()
+    public void MenuBoard_ASpace_ShowsItsTiles_AndFourGroupsOnTheSecondLevel()
     {
         MenuBoardOn();
         GivenSpaceNamed("Простір Дихання");
@@ -599,35 +599,32 @@ public sealed class LauncherSheetTests : FlowOSTestContext
         var cut = Render(parameters);
 
         cut.WaitForAssertion(() => Assert.NotEmpty(cut.FindAll("section[aria-labelledby='dp-h-spaces'] .dp-tile")));
-        Assert.Empty(cut.FindAll("section[aria-labelledby='dp-h-spaces'] .dp-key"));                      // positive half is the tiles above
-        var pill = cut.Find("section[aria-labelledby='dp-h-spaces'] button.dp-pill");
-        Assert.Equal("false", pill.GetAttribute("aria-expanded"));
+        Assert.Empty(cut.FindAll(".dp-ar"));                                                              // positive half is the tiles above
+        cut.Find("section[aria-labelledby='dp-h-spaces'] button.dp-pill").Click();
 
-        pill.Click();
-
-        var hrefs = cut.FindAll("section[aria-labelledby='dp-h-spaces'] .dp-key").Select(a => a.GetAttribute("href")!).ToArray();
-        Assert.Equal("true", cut.Find("section[aria-labelledby='dp-h-spaces'] button.dp-pill").GetAttribute("aria-expanded"));
-        Assert.Contains("/me/feed?group=clients", hrefs);                                                  // #9300: «Учні» of the space
-        Assert.Contains("/settings?active=space-profile", hrefs);
-        Assert.Contains("/settings?active=space-disciplines", hrefs);
-        Assert.Contains("/settings?active=space-bookings", hrefs);
+        var shared = Services.GetRequiredService<Microsoft.Extensions.Localization.IStringLocalizer<FlowOS.Web.Localization.SharedResource>>();
+        Assert.Equal([shared["Menu.D.GroupSchedule"].Value, shared["Menu.D.GroupPeople"].Value, shared["Menu.D.GroupMoney"].Value, shared["Menu.D.GroupContent"].Value],
+            cut.FindAll(".dp-all .dp-all-h").Select(h => h.TextContent.Trim()).ToArray());                // Розклад / Люди / Гроші / Вміст
+        var hrefs = cut.FindAll(".dp-all .dp-ar:not(.dp-ar--settings)").Select(a => a.GetAttribute("href")!).ToArray();
+        Assert.Contains("/me/feed?group=clients", hrefs);                                                  // #9300: «Учні»
+        Assert.Contains("/practitioner/instructors", hrefs);                                               // «Ведучі» of the space is the roster page (boards Leaders*; design chat 02.11), the invitation lives inside
+        Assert.DoesNotContain("/settings?active=facilitators", hrefs);                                     // the settings category stays under «Налаштування простору»
+        Assert.Contains("/me/feed?group=payments", hrefs);
+        Assert.Contains("/admin/payments/checkout", hrefs);                                                // «Каса» stays its own screen (coverage table)
+        Assert.Contains("/admin/schedule/import", hrefs);
         Assert.Contains("/settings?active=shop", hrefs);
         Assert.Contains("/settings?active=space-pages", hrefs);
         Assert.Contains("/settings?active=space-learning-paths", hrefs);
-        Assert.Contains("/settings?active=integrations", hrefs);
-        Assert.Contains("/settings?active=space-notification-defaults", hrefs);
-        Assert.Contains("/settings?active=space-subscription", hrefs);
+        Assert.Equal("/settings?place=space", cut.Find(".dp-ar--settings").GetAttribute("href"));        // «Налаштування простору» is the page narrowed to the space (D52-N9 / D52-N12), not a tree in the menu
+        Assert.Empty(cut.FindAll(".dp-ar-list--nested"));
 
-        cut.Find("section[aria-labelledby='dp-h-spaces'] button.dp-pill").Click();
-
-        Assert.Empty(cut.FindAll("section[aria-labelledby='dp-h-spaces'] .dp-key"));                      // closing it folds the list again
         cut.FindAll(".dp-row .dp-pl").First().Click();                                                    // another place: its own tiles, nothing of the space
         Assert.NotEmpty(cut.FindAll("section[aria-labelledby='dp-h-learning'] .dp-tile"));
-        Assert.Empty(cut.FindAll("section[aria-labelledby='dp-h-spaces'] .dp-tile"));
+        Assert.Empty(cut.FindAll(".dp-all"));
     }
 
     [Fact]
-    public void MenuBoard_ATeacherWithoutASpace_OpensTheirWholeGroupUnderTheAllAboutPill()
+    public void MenuBoard_ATeacherWithoutASpace_HasTheirGroupsAndSettingsOnTheSecondLevel()
     {
         MenuBoardOn();
         GivenPractitionerProfile(has: true);
@@ -636,14 +633,15 @@ public sealed class LauncherSheetTests : FlowOSTestContext
         cut.WaitForAssertion(() => Assert.NotEmpty(cut.FindAll("section[aria-labelledby='dp-h-teaching'] button.dp-pill")));
         cut.Find("section[aria-labelledby='dp-h-teaching'] button.dp-pill").Click();
 
-        var hrefs = cut.FindAll("section[aria-labelledby='dp-h-teaching'] .dp-key").Select(a => a.GetAttribute("href")!).ToArray();
-        Assert.Equal(["/practitioner/students", "/practitioner/payments", "/settings?active=teacher-bookings", "/settings?active=teach-disciplines", "/settings?active=pages",
-            "/settings?active=learning-paths", "/settings?active=google-calendar", "/settings?active=public-feed", "/settings?active=teacher-notifications", "/settings?active=teacher-subscription"], hrefs);
+        Assert.Equal(["/practitioner/schedule", "/practitioner/students", "/practitioner/collaborations", "/practitioner/venues", "/practitioner/find-space",
+            "/me/feed?group=studio-relations&view=leases", "/settings?active=pages", "/settings?active=learning-paths"],
+            cut.FindAll(".dp-all .dp-ar:not(.dp-ar--settings)").Select(a => a.GetAttribute("href")!).ToArray());
+        Assert.Equal("/settings?place=teach", cut.Find(".dp-ar--settings").GetAttribute("href"));
     }
 
-    // D52-N13 layer 3: a place shows its tiles; the old key list is reachable only under the «Усе про …» pill (layer 4 turns it into the second level).
+    // D52-N13 layer 4: «Усе про навчання» is the second level — its rows replace the tiles, «‹» brings them back; «Дисципліни», a category with no row in the list, is under «Налаштування».
     [Fact]
-    public void MenuBoard_Learning_ShowsItsTiles_AndItsKeysOnlyUnderTheAllAboutPill()
+    public void MenuBoard_Learning_ShowsItsTiles_AndItsRowsOnlyOnTheSecondLevel()
     {
         MenuBoardOn();
         GivenSpaceNamed("Простір Дихання");
@@ -652,9 +650,13 @@ public sealed class LauncherSheetTests : FlowOSTestContext
         cut.WaitForAssertion(() => Assert.NotEmpty(cut.FindAll(".dp-row .dp-pl")));
         cut.FindAll(".dp-row .dp-pl").First().Click();
         Assert.Contains("/practitioners", cut.FindAll("section[aria-labelledby='dp-h-learning'] .dp-tile").Select(a => a.GetAttribute("href")));
-        Assert.Empty(cut.FindAll("section[aria-labelledby='dp-h-learning'] .dp-key"));
+        Assert.Empty(cut.FindAll(".dp-ar"));
         cut.Find("section[aria-labelledby='dp-h-learning'] button.dp-pill").Click();
-        Assert.NotEmpty(cut.FindAll("section[aria-labelledby='dp-h-learning'] .dp-key"));
+        Assert.Equal("/settings?active=student-people", cut.FindAll(".dp-all .dp-ar:not(.dp-ar--settings)").First().GetAttribute("href"));
+        Assert.Empty(cut.FindAll("section[aria-labelledby='dp-h-learning'] .dp-tile"));
+        Assert.Equal("/settings?place=learn", cut.Find(".dp-ar--settings").GetAttribute("href"));
+        cut.Find(".dp-all-back").Click();
+        Assert.NotEmpty(cut.FindAll("section[aria-labelledby='dp-h-learning'] .dp-tile"));
     }
 
     // #9147 — the head of a space block is the space's mark, not its name: the logo when the space has one, the monogram when it has not; the name is the mark's title and label.
@@ -685,8 +687,24 @@ public sealed class LauncherSheetTests : FlowOSTestContext
         Assert.Equal("Простір Дихання", cut.Find(".dp-pl-mark--space + .dp-pl-lb").TextContent.Trim());
     }
 
+    // Board MenuPlacesStudent: the learning place's glyphs are the boards' own small ones (a heart, a compass), «Мої оплати» is a pill with the hryvnia glyph, «Усе про навчання» one with dots —
+    // the huge filled heart of the first build (the workspace glyph scaled to its tile) is gone.
     [Fact]
-    public void MenuBoard_Learning_HasNoCountOnItsTilesOrButtons()
+    public void MenuBoard_Learning_DrawsTheBoardsGlyphsAtTheirSize_AndNamesThePaymentsPill()
+    {
+        MenuBoardOn();
+        var cut = Render(Student());
+
+        cut.WaitForAssertion(() => Assert.NotEmpty(cut.FindAll("section[aria-labelledby='dp-h-learning'] .dp-tile")));
+        var glyphs = cut.FindAll("section[aria-labelledby='dp-h-learning'] .dp-tile svg");
+        Assert.Equal(2, glyphs.Count);                                                                          // the heart and the compass of the boards, nothing else
+        Assert.All(glyphs, g => Assert.Equal("24", g.GetAttribute("width")));
+        var shared = Services.GetRequiredService<Microsoft.Extensions.Localization.IStringLocalizer<FlowOS.Web.Localization.SharedResource>>();
+        Assert.Contains(cut.FindAll("section[aria-labelledby='dp-h-learning'] a.dp-pill"), a => a.TextContent.Trim() == shared["Menu.D.MyPayments"].Value);
+    }
+
+    [Fact]
+    public void MenuBoard_Learning_HasNoCountOnItsTilesOrRows()
     {
         MenuBoardOn();
         var cut = Render(Student());
@@ -694,8 +712,8 @@ public sealed class LauncherSheetTests : FlowOSTestContext
         Assert.NotEmpty(cut.FindAll("section[aria-labelledby='dp-h-learning'] .dp-tile"));   // the positive half
         Assert.Empty(cut.FindAll("section[aria-labelledby='dp-h-learning'] .dp-t-n"));
         cut.Find("section[aria-labelledby='dp-h-learning'] button.dp-pill").Click();
-        Assert.NotEmpty(cut.FindAll("section[aria-labelledby='dp-h-learning'] .dp-key"));
-        Assert.Empty(cut.FindAll("section[aria-labelledby='dp-h-learning'] .dp-badge"));
+        Assert.NotEmpty(cut.FindAll(".dp-all .dp-ar"));
+        Assert.Empty(cut.FindAll(".dp-all .dp-ar-n"));
     }
 
     // «Шукати в усьому» (board DeskMenu, owner 2026-10-22): the field leads to the cross-feed search — cells that match while typing, the rows across every cell on Enter / the «search everywhere» row.
@@ -901,7 +919,7 @@ public sealed class LauncherSheetTests : FlowOSTestContext
         cut.WaitForAssertion(() => Assert.NotEmpty(cut.FindAll(".dp-card")));
         Assert.Equal(["/me/feed?group=favorites", "/practitioners"], cut.FindAll(".dp-places .dp-tile").Select(a => a.GetAttribute("href")!).ToArray());
         cut.Find(".dp-places button.dp-pill").Click();
-        Assert.Equal(["/settings?active=payment-methods", "/settings?active=student-people", "/me/feed?group=enrollments", "/me/feed?group=favorites"], cut.FindAll(".dp-places .dp-key").Select(a => a.GetAttribute("href")!).ToArray().Take(4));
+        Assert.Equal("/settings?active=student-people", cut.FindAll(".dp-places .dp-all .dp-ar").First().GetAttribute("href"));
         Assert.Empty(cut.FindAll("a.dp-start"));                                  // the doors are under «+»
         cut.FindAll(".dp-row .dp-pl").Last().Click();
         Assert.Equal(["/activate", "/onboarding/host"], cut.FindAll("a.dp-start").Select(a => a.GetAttribute("href")!).ToArray());
@@ -987,9 +1005,10 @@ public sealed class LauncherSheetTests : FlowOSTestContext
         cut.WaitForAssertion(() => Assert.Equal("Простір Дихання", cut.Find(".dp-pl-mark--space + .dp-pl-lb").TextContent.Trim()));
         Assert.Empty(cut.FindAll("a.dp-space-set"));
         cut.Find("section[aria-labelledby='dp-h-spaces'] button.dp-pill").Click();
-        var hrefs = cut.FindAll("section[aria-labelledby='dp-h-spaces'] .dp-key").Select(a => a.GetAttribute("href")!).ToArray();
+        var hrefs = cut.FindAll(".dp-all .dp-ar:not(.dp-ar--settings)").Select(a => a.GetAttribute("href")!).ToArray();
         Assert.Contains("/me/feed?group=payments", hrefs);
-        Assert.Contains("/settings?active=space-subscription", hrefs);
+        Assert.Equal("/settings?place=space", cut.Find(".dp-ar--settings").GetAttribute("href"));
+        cut.Find(".dp-all-back").Click();
         Assert.Empty(cut.FindAll("a.dp-start"));
         cut.FindAll(".dp-row .dp-pl").Last().Click();
         Assert.Equal(["/activate", "/onboarding/host"], cut.FindAll("a.dp-start").Select(a => a.GetAttribute("href")!).ToArray());   // under «+»: both doors, the owner does not teach yet
@@ -1056,6 +1075,35 @@ public sealed class LauncherSheetTests : FlowOSTestContext
         Assert.DoesNotContain("/me/feed?group=host-leases", cut.FindAll("section[aria-labelledby='dp-h-spaces'] .dp-tile").Select(a => a.GetAttribute("href")));
     }
 
+    // «Запити на оренду» counts the requests that wait for the space's answer (D52-N7: a count only on an action), on the tile and on the row of the second level.
+    [Fact]
+    public void Tiles_TheRentalRequestsTile_CountsTheRequestsWaitingForTheSpace_OnTheTileAndTheRow()
+    {
+        MenuBoardOn();
+        GivenSpaceNamed("Простір Дихання");
+        GivenFacts(new(null, null, [], 0, LetsHalls: true, Rents: false, RentalRequests: 2));
+        var cut = Render(PersonIn(FlowOS.Modules.Platform.Domain.Identity.FlowOSRoles.Host, PersonSurface("Олена")));
+
+        cut.WaitForAssertion(() => Assert.NotEmpty(cut.FindAll("section[aria-labelledby='dp-h-spaces'] .dp-tile")));
+        var tile = cut.FindAll("section[aria-labelledby='dp-h-spaces'] .dp-tile").Single(a => a.GetAttribute("href") == "/me/feed?group=host-leases");
+        Assert.Equal("2", tile.QuerySelector(".dp-t-n")!.TextContent.Trim());
+        cut.Find("section[aria-labelledby='dp-h-spaces'] button.dp-pill").Click();
+        Assert.Equal("2", cut.FindAll(".dp-all .dp-ar").Single(a => a.GetAttribute("href") == "/me/feed?group=host-leases").QuerySelector(".dp-ar-n")!.TextContent.Trim());
+    }
+
+    [Fact]
+    public void Tiles_ASpaceWithNoRequestsWaiting_ShowsNoCountOnTheRentalRequestsTile()
+    {
+        MenuBoardOn();
+        GivenSpaceNamed("Простір Дихання");
+        GivenFacts(new(null, null, [], 0, LetsHalls: true, Rents: false, RentalRequests: 0));
+        var cut = Render(PersonIn(FlowOS.Modules.Platform.Domain.Identity.FlowOSRoles.Host, PersonSurface("Олена")));
+
+        cut.WaitForAssertion(() => Assert.NotEmpty(cut.FindAll("section[aria-labelledby='dp-h-spaces'] .dp-tile")));
+        var tile = cut.FindAll("section[aria-labelledby='dp-h-spaces'] .dp-tile").Single(a => a.GetAttribute("href") == "/me/feed?group=host-leases");
+        Assert.Empty(tile.QuerySelectorAll(".dp-t-n"));
+    }
+
     // Board MenuPlacesRenter: a teacher with no space who rents gets «Оренда» with the number of charges due.
     [Fact]
     public void Tiles_ATeacherWhoRents_HasTheRentTileWithItsDueCount()
@@ -1070,6 +1118,62 @@ public sealed class LauncherSheetTests : FlowOSTestContext
         Assert.Equal("1", rent.QuerySelector(".dp-t-n")!.TextContent.Trim());
     }
 
+    // Author of the boards, 02.11: a tap on a plan opens THAT plan's card; «Ще N ›» the cell with all of them.
+    [Fact]
+    public void Tiles_APlanLinksToItsOwnCard_AndMoreLinksToTheWholeCell()
+    {
+        MenuBoardOn();
+        var first = Guid.NewGuid();
+        var second = Guid.NewGuid();
+        GivenFacts(new(null, null, [new("Основи віньяси", "Марія Б.", 3, 8, first), new("Пілатес для спини", "Простір Дихання", 5, 6, second), new("Хатха", null, 1, 6, Guid.NewGuid())], 0, false));
+        var cut = Render(Student());
+
+        cut.WaitForAssertion(() => Assert.Equal(2, cut.FindAll(".dp-band").Count));
+        Assert.Equal([$"/me/feed?group=enrollments&item={first}", $"/me/feed?group=enrollments&item={second}"], cut.FindAll(".dp-band").Select(a => a.GetAttribute("href")!).ToArray());   // in the order the reader gave (it puts the nearest to the end first)
+        Assert.Equal("/me/feed?group=enrollments", cut.Find(".dp-more-plans").GetAttribute("href"));
+    }
+
+    [Fact]
+    public void Tiles_OnePlanLinksToItsOwnCard()
+    {
+        MenuBoardOn();
+        var id = Guid.NewGuid();
+        GivenFacts(new(null, null, [new("Хатха для початківців", null, 1, 6, id)], 0, false));
+        var cut = Render(Student());
+
+        cut.WaitForAssertion(() => Assert.Equal($"/me/feed?group=enrollments&item={id}", cut.Find(".dp-tile--wide").GetAttribute("href")));
+    }
+
+    // Author of the boards, 02.11: up to 12 steps — a segment per step; from 13 — one solid bar, «k з n» in the caption.
+    [Theory]
+    [InlineData(12, false)]
+    [InlineData(13, true)]
+    public void Tiles_APlanBar_IsSegmentsUpToTwelveSteps_AndSolidFromThirteen(int steps, bool solid)
+    {
+        MenuBoardOn();
+        GivenFacts(new(null, null, [new("Довгий курс", null, 4, steps, Guid.NewGuid())], 0, false));
+        var cut = Render(Student());
+
+        cut.WaitForAssertion(() => Assert.NotEmpty(cut.FindAll(".dp-tile--wide .dp-bar")));
+        Assert.Equal(solid, cut.FindAll(".dp-tile--wide progress.dp-bar--solid").Count == 1);
+        Assert.Equal(solid ? 0 : steps, cut.FindAll(".dp-tile--wide .dp-bar > i").Count);
+        Assert.Contains($"4 ", cut.Find(".dp-tile--wide .dp-t-eyebrow").TextContent);                // «k з n» stays in the caption either way
+    }
+
+    // Author of the boards, 02.11: «Моє наступне» opens THAT class (/me/event/{SlotId}, the host's view).
+    [Fact]
+    public void Tiles_TheNextClassOfATeacher_OpensThatClass()
+    {
+        MenuBoardOn();
+        GivenPractitionerProfile(has: true);
+        var slot = Guid.NewGuid();
+        var start = new DateTimeOffset(2026, 11, 2, 13, 0, 0, TimeSpan.Zero);
+        GivenFacts(new(null, new("Вечірня віньяса", start, start.AddHours(1), "Світлий зал", SlotId: slot), [], 0, false));
+        var cut = Render(PersonIn(null, PersonSurface("Марія")));
+
+        cut.WaitForAssertion(() => Assert.Equal($"/me/event/{slot}", cut.Find("section[aria-labelledby='dp-h-teaching'] .dp-tile--wide").GetAttribute("href")));
+    }
+
     // Board MenuPlacesPlans: several plans — «Мої плани · N», two bands and «Ще N ›»; one plan is the big tile.
     [Fact]
     public void Tiles_SeveralPlans_ShowTwoBands_AndAMoreLink_OnePlanShowsTheBigTile()
@@ -1080,6 +1184,7 @@ public sealed class LauncherSheetTests : FlowOSTestContext
 
         many.WaitForAssertion(() => Assert.Equal(2, many.FindAll(".dp-band").Count));
         Assert.Single(many.FindAll(".dp-more-plans"));
+        Assert.Equal(["Марія Б.", "Простір Дихання"], many.FindAll(".dp-band .dp-band-owner").Select(o => o.TextContent.Trim()).ToArray());   // the owner tells two plans apart
         Assert.Empty(many.FindAll(".dp-tile--wide .dp-bar + .dp-bar"));
     }
 
@@ -1092,6 +1197,8 @@ public sealed class LauncherSheetTests : FlowOSTestContext
 
         cut.WaitForAssertion(() => Assert.Contains("Хатха для початківців", cut.Find(".dp-tile--wide .dp-t-title").TextContent));
         Assert.Single(cut.FindAll(".dp-tile--wide .dp-bar"));
+        Assert.Equal(6, cut.FindAll(".dp-tile--wide .dp-bar > i").Count);                 // one segment per step (boards MenuPlacesStudent, MenuPlacesPlans)
+        Assert.Single(cut.FindAll(".dp-tile--wide .dp-bar > i.is-on"));                    // «1 з 6»
         Assert.Empty(cut.FindAll(".dp-more-plans"));
         Assert.Empty(cut.FindAll(".dp-band"));
     }

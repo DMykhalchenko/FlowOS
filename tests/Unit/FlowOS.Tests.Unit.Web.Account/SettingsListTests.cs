@@ -132,4 +132,64 @@ public sealed class SettingsListTests
     [InlineData("shop", null)]
     public void SomeOldIds_LeaveSettingsForARoute(string old, string? route) =>
         Assert.Equal(route, SettingsDeepLinks.RouteFor(old));
+
+    // #9343 layer 8 — the settings of one place (D52-N9 / D52-N12): the categories of THAT place, level Н of the coverage table.
+    [Fact]
+    public void ThePlaceRows_OnlyNameCategoriesThatExist_InTheirOwnSection()
+    {
+        foreach (var place in Enum.GetValues<SettingsPlace>())
+            foreach (var row in SettingsList.PlaceRows(place))
+                foreach (var id in row.CategoryIds)
+                    Assert.Equal(row.Section, SettingsTree.Find(id)!.Section);
+    }
+
+    [Fact]
+    public void ThePlaceRows_OfASpace_AreItsTenCategories_InTheCoverageOrder()
+    {
+        var rows = SettingsList.VisibleForPlace(SettingsPlace.Space, Context(AppFacet.Host, hasSpace: true));
+
+        Assert.Equal(["space-profile", "space-disciplines", "space-bookings", "rooms", "facilitators", "shop", "space-payments", "space-integrations", "space-notification-defaults", "space-subscription"],
+            rows.Select(r => r.Id).ToArray());
+    }
+
+    [Fact]
+    public void ThePlaceRows_OfATeacherWithNoSpace_HoldTheirIndependentCategories_AndASpaceOwnerOnlyTheSharedOnes()
+    {
+        var alone = SettingsList.VisibleForPlace(SettingsPlace.Teach, new SettingsTreeContext(AppFacet.Teacher, IsIndependentTeacher: true, HoldsTeacher: true)).Select(r => r.Id).ToArray();
+        var withSpace = SettingsList.VisibleForPlace(SettingsPlace.Teach, new SettingsTreeContext(AppFacet.Host, IsIndependentTeacher: false, HasSpace: true, HoldsTeacher: true, HoldsHost: true)).Select(r => r.Id).ToArray();
+
+        Assert.Equal(["teach-disciplines", "teacher-bookings", "teacher-people", "teacher-payments", "google-calendar", "public-feed", "teacher-notifications", "teacher-subscription"], alone);
+        Assert.Equal(["teach-disciplines", "teacher-bookings", "teacher-people", "google-calendar", "teacher-notifications"], withSpace);   // payouts, public feed and a plan are an independent teacher's
+    }
+
+    [Fact]
+    public void ThePlaceRows_OfLearning_AreDisciplinesOnly()
+    {
+        Assert.Equal(["disciplines"], SettingsList.VisibleForPlace(SettingsPlace.Learn, Context(AppFacet.Student)).Select(r => r.Id).ToArray());
+    }
+
+    [Fact]
+    public void ThePlaceRows_ASpaceTheCallerDoesNotHold_AreEmpty()
+    {
+        Assert.Empty(SettingsList.VisibleForPlace(SettingsPlace.Space, Context(AppFacet.Student)));
+    }
+
+    [Theory]
+    [InlineData("space", SettingsPlace.Space)]
+    [InlineData("TEACH", SettingsPlace.Teach)]
+    [InlineData(" learn ", SettingsPlace.Learn)]
+    public void APlace_IsParsedFromTheQuery(string value, SettingsPlace expected) => Assert.Equal(expected, SettingsPlaces.Parse(value));
+
+    [Theory]
+    [InlineData(null)]
+    [InlineData("")]
+    [InlineData("studio")]
+    public void AnUnknownPlace_IsNoPlace(string? value) => Assert.Null(SettingsPlaces.Parse(value));
+
+    [Fact]
+    public void ThePlaceHref_RoundTripsThroughTheParser()
+    {
+        foreach (var place in Enum.GetValues<SettingsPlace>())
+            Assert.Equal($"/settings?place={SettingsPlaces.Slug(place)}", SettingsPlaces.Href(place));
+    }
 }

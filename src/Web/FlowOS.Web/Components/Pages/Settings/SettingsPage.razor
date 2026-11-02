@@ -24,6 +24,7 @@
 @inject NavigationManager Nav
 @inject IStringLocalizer<PublicResource> Localizer
 @inject IStringLocalizer<AdminResource> Admin
+@inject IStringLocalizer<SharedResource> Shared
 @inject FlowOS.BuildingBlocks.Application.Releases.IReleaseFlagGate ReleaseGate
 @implements IDisposable
 
@@ -61,7 +62,7 @@ else
     <div class="settings-surface @(_listOnly ? "is-list" : null)">
         <FlowMasterDetail DetailOpen="true">
             <Master>
-                <SettingsGroupList Title="@Localizer["Settings.Title"]" Groups="_groups" />
+                <SettingsGroupList Title="@ListTitle" Groups="_groups" BackHref="@(_place is null ? null : FacetRoutes.Feed + "?menu=1")" BackLabel="@Shared["Menu.D.Back"]" Subtitle="@(_place is null ? null : Localizer["Settings.Title"].Value.ToLower(System.Globalization.CultureInfo.CurrentUICulture))" Mark="@PlaceMark" SquareMark="@(_place == SettingsPlace.Space)" />
             </Master>
             <Detail>
                 <div class="stg-body" role="region" aria-label="@Localizer["Settings.PageTitle"]">
@@ -89,7 +90,7 @@ else
 
     private bool FromMenu => MenuOwnsRoles && _activeIds.Count > 0 && SettingsTree.Find(_activeIds[0]) is { Section: not SettingsSection.Account };
 
-    private string BackHref => BackToSecurity ? "/settings?active=" + SettingsTree.Security : FromMenu ? FacetRoutes.Feed + "?menu=1" : "/settings";
+    private string BackHref => BackToSecurity ? "/settings?active=" + SettingsTree.Security : _place is { } placed ? SettingsPlaces.Href(placed) : FromMenu ? FacetRoutes.Feed + "?menu=1" : "/settings";
 
     private string BackLabel => BackToSecurity ? Localizer["Disciplines.SectionSecurity"].Value : Localizer["Detail.Back"].Value;
 
@@ -244,6 +245,10 @@ else
     [SupplyParameterFromQuery(Name = "active")]
     public string? RequestedActive { get; set; }
 
+    // #9343 layer 8 (D52-N9 / D52-N12) — `?place=space|teach|learn`: the page narrowed to ONE place of «Меню»: its mark and name over only its categories, «‹» back to the menu.
+    [SupplyParameterFromQuery(Name = "place")]
+    public string? RequestedPlace { get; set; }
+
     // `?gate=new-account` — the profile gate (DEC-121 (its SMS-only ruling 2 is DEC-122's)); AccountEndpoints sends a phone-registered account here.
     [SupplyParameterFromQuery(Name = "gate")]
     public string? Gate { get; set; }
@@ -263,6 +268,27 @@ else
     private SettingsTreeContext _context = new(AppFacet.Student);
     private TenantId? _tenantId;
     private string? _spaceName;
+
+    private string? _spaceLogoRef;
+
+    // The place the page is narrowed to — only while «Меню» owns the role groups, and only a place this person holds.
+    private SettingsPlace? _place;
+
+    private string ListTitle => _place switch
+    {
+        SettingsPlace.Space => string.IsNullOrWhiteSpace(_spaceName) ? Localizer["Settings.SectionStudio"].Value : _spaceName,
+        SettingsPlace.Teach => Shared["Menu.Teaching"].Value,
+        SettingsPlace.Learn => Shared["Menu.Learning"].Value,
+        _ => Localizer["Settings.Title"].Value,
+    };
+
+    private RenderFragment? PlaceMark => _place switch
+    {
+        null => null,
+        SettingsPlace.Space => @<text>@if (!string.IsNullOrEmpty(_spaceLogoRef)) {<img src="@($"/media/{_spaceLogoRef}")" alt="" width="36" height="36" loading="lazy" decoding="async" />} else {@ShellSpaceNameState.Monogram(ListTitle)}</text>,
+        SettingsPlace.Teach => @<FlowIcon Name="monitor" Size="21" Decorative="true" />,
+        _ => @<FlowIcon Name="cap" Size="21" Decorative="true" />,
+    };
     private string _active = SettingsTree.Profile;
     private IReadOnlyList<SettingsGroupView> _groups = [];
     // The categories whose bodies are showing: the open row's visible categories, or just the one a gate forces.
@@ -323,11 +349,16 @@ else
 
         var independent = false;
         string? spaceName = null;
+        string? spaceLogoRef = null;
         if ((holdsTeacher || facet == AppFacet.Teacher) && ResolveActorId(user) is { } teacherId)
             independent = await CollaborationClient.IsIndependentAsync(teacherId, CancellationToken.None);
         // The «Простір: {name}» heading is loaded here, serialized before the shell mounts (#2908).
         if ((holdsHost || facet == AppFacet.Host) && tenantId is { } tid)
-            spaceName = (await StudioSettings.GetAsync(tid, CancellationToken.None))?.Name;
+        {
+            var spaceSettings = await StudioSettings.GetAsync(tid, CancellationToken.None);
+            spaceName = spaceSettings?.Name;
+            spaceLogoRef = spaceSettings?.LogoRef;
+        }
 
         // A newer resolve (the facet resolving while this one was still awaiting) has already committed.
         if (generation != _resolveGeneration)
@@ -336,6 +367,7 @@ else
         _facet = facet;
         _tenantId = tenantId;
         _spaceName = spaceName;
+        _spaceLogoRef = spaceLogoRef;
         _context = new SettingsTreeContext(facet, independent, HasSpace: tenantId is not null, HoldsTeacher: holdsTeacher, HoldsHost: holdsHost);
         (_gateKind, _gateCategory) = gate;
         RaiseShellGate();
@@ -421,18 +453,41 @@ else
         var requested = SettingsDeepLinks.Alias(RequestedActive, _context) ?? RequestedActive;
         _active = _gateCategory ?? SettingsTree.Resolve(requested, _context);
         _listOnly = _gateCategory is null && !SettingsTree.IsVisibleRequest(requested, _context);
+
+        // A place of «Меню» narrows the page (never while a hard gate holds it): the open category is one of the place's, else the place's first, and a phone shows the place's list until one is chosen.
+        _place = MenuOwnsRoles && _gateCategory is null
+            && SettingsPlaces.Parse(RequestedPlace) is { } place && SettingsPlaces.IsVisible(place, _context) && SettingsList.VisibleForPlace(place, _context).Count > 0
+                ? place
+                : null;
+        if (_place is { } narrowed)
+        {
+            var placeRows = SettingsList.VisibleForPlace(narrowed, _context);
+            var chosen = requested is not null && placeRows.Any(r => SettingsList.VisibleCategories(r, _context).Contains(requested, StringComparer.OrdinalIgnoreCase));
+            _active = chosen ? requested! : SettingsList.VisibleCategories(placeRows[0], _context)[0];
+            _listOnly = !chosen;
+        }
+
         RefreshCategories();
     }
 
     private void RefreshCategories()
     {
-        var rows = SettingsList.VisibleFor(_context, MenuOwnsRoles);
-        var openRow = SettingsList.Find(_active, _context, MenuOwnsRoles);
+        var rows = _place is { } placed ? SettingsList.VisibleForPlace(placed, _context) : SettingsList.VisibleFor(_context, MenuOwnsRoles);
+        var openRow = _place is null
+            ? SettingsList.Find(_active, _context, MenuOwnsRoles)
+            : rows.FirstOrDefault(r => SettingsList.VisibleCategories(r, _context).Contains(_active, StringComparer.OrdinalIgnoreCase));
         _activeIds = _gateCategory is not null ? [_active] : openRow is { } row ? SettingsList.VisibleCategories(row, _context) : SettingsList.Stack(_active, _context);
 
         var space = string.IsNullOrWhiteSpace(_spaceName)
             ? Localizer["Settings.SectionStudio"].Value
             : Localizer["Settings.List.SpaceNamed", _spaceName].Value;
+
+        // A place's list is ONE group without an eyebrow: its mark and name above it are the heading.
+        if (_place is not null)
+        {
+            _groups = [new SettingsGroupView(string.Empty, [.. rows.Select(r => new SettingsRowView(Localizer[r.LabelKey].Value, RowHref(r), IsActive: openRow == r, IsLocked: false))])];
+            return;
+        }
 
         _groups = [.. Enum.GetValues<SettingsSection>()
             .Select(section => new SettingsGroupView(
@@ -452,7 +507,9 @@ else
     }
 
     private string RowHref(SettingsListRow row) => row.Route
-        ?? $"/settings?active={SettingsList.VisibleCategories(row, _context)[0]}";
+        ?? (_place is { } placed
+            ? $"/settings?place={SettingsPlaces.Slug(placed)}&active={SettingsList.VisibleCategories(row, _context)[0]}"
+            : $"/settings?active={SettingsList.VisibleCategories(row, _context)[0]}");
 
     // The rule is "whoever renders it, states it once" — keyed on the RESOLVED category, not on the gate. When
     // «messenger» actually opens, MessengerSettingsBody owns the param and this stays silent; whenever the page

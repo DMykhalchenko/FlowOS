@@ -309,14 +309,14 @@
     font-weight: 600;
 }
 
-/* ── D52-N12 / #8861 layer 2 — the «Меню» as ONE markup: a panel from 1024 px, a bottom sheet below: places on the left, the person on the right (boards DeskMenuOwner, DeskMenuOwnerPhoto, DeskMenuTeacher, DeskMenuStudent, light and dark) ──────────
+/* ── D52-N12 / #8861 layer 2 — the «Меню» as ONE markup: a panel from 1024 px, a bottom sheet below: places on the left, the person on the right (boards DeskMenuPlacesSpace, DeskMenuOwnerPhoto, DeskMenuPlacesTeachAll, DeskMenuPlacesStudentAll, light and dark) ──────────
    The plate is the rail's own (header glass, blur, glass border and shadow), opaque like it — no panel-glass; the parts differ by tone, not by a line. Below 1024 px the phone's screen above stays and `.dp` is not drawn;
    the phone's sheet is layer 3. Tokens only. */
 .ls-scrim--menu {
     z-index: 31;
 }
 
-/* Below 1024 px — a bottom sheet (boards MenuOwner, MenuTeacher, MenuStudent; MeOwner, MeOwnerPhoto, MeStudent): above the dock (it covers it — no dock inside a sheet, D52-E2), content-sized up to the
+/* Below 1024 px — a bottom sheet (boards MenuPlacesSpace, MenuPlacesTeach, MenuPlacesStudent; MeOwner, MeOwnerPhoto, MeStudent): above the dock (it covers it — no dock inside a sheet, D52-E2), content-sized up to the
    viewport less the header's strip, the places or — `?menu=me` — the person alone. One scroll, no list scrolling inside it. */
 .ls-sheet--menu {
     z-index: 32;
@@ -381,104 +381,6 @@
     margin: 0;
 }
 
-.dp-n {
-    margin-left: 8px;
-    font-size: 13px;
-    font-weight: 400;
-    color: var(--sumi-2);
-}
-
-.dp-keys {
-    display: grid;
-    grid-template-columns: repeat(4, minmax(0, 1fr));
-}
-
-.dp-key {
-    position: relative;
-    min-width: 0;
-    height: 64px;
-    border-radius: 16px;
-    display: flex;
-    flex-direction: column;
-    align-items: center;
-    justify-content: center;
-    gap: 4px;
-    color: var(--sumi);
-    text-decoration: none;
-    font-size: 11px;
-    font-weight: 600;
-    white-space: nowrap;
-}
-
-.dp-ico {
-    position: relative;
-    display: grid;
-    place-items: center;
-    width: 22px;
-    height: 22px;
-}
-
-.dp-ico ::deep svg {
-    width: 22px;
-    height: 22px;
-    fill: none;
-    stroke: currentColor;
-    stroke-width: 1.6;
-    stroke-linecap: round;
-    stroke-linejoin: round;
-}
-
-/* The count is an action, so it is rose (the board: «2» on «Оплати»); a neutral count has no place here. */
-.dp-badge {
-    position: absolute;
-    top: -6px;
-    right: -10px;
-    min-width: 16px;
-    height: 16px;
-    padding: 0 4px;
-    box-sizing: border-box;
-    border-radius: 8px;
-    background: var(--rose-ink);
-    color: var(--paper);
-    font-size: 10px;
-    font-weight: 700;
-    line-height: 16px;
-    text-align: center;
-}
-
-.dp-spaces {
-    margin-top: 4px;
-    padding: 2px 8px 4px;
-    border-radius: 18px;
-    border: 1px solid color-mix(in srgb, var(--sumi) 13%, transparent);
-}
-
-.dp-space {
-    padding: 6px 0 2px;
-}
-
-.dp-space-head {
-    display: flex;
-    align-items: center;
-    min-height: 36px;
-    padding: 0 4px;
-}
-
-.dp-space-mark {
-    flex-shrink: 0;
-    display: inline-grid;
-    place-items: center;
-    width: 28px;
-    height: 28px;
-    border-radius: 8px;
-    background: var(--paper-1);
-    border: 1px solid var(--glass-border);
-    color: var(--sumi);
-    font-size: 10px;
-    font-weight: 700;
-    overflow: hidden;
-}
-
 .dp-space-logo {
     width: 100%;
     height: 100%;
@@ -492,25 +394,6 @@
     color: var(--sumi-2);
 }
 
-.dp-more {
-    margin-left: auto;
-    flex-shrink: 0;
-    display: flex;
-    align-items: center;
-    gap: 4px;
-    min-height: 36px;
-    padding: 0 4px;
-    border: 0;
-    background: none;
-    font: inherit;
-    font-size: 13px;
-    font-weight: 500;
-    color: var(--sumi);
-    white-space: nowrap;
-    cursor: pointer;
-}
-
-.dp-create,
 .dp-start {
     display: flex;
     align-items: center;
@@ -697,10 +580,7 @@
     background: color-mix(in srgb, var(--sumi) 10%, transparent);
 }
 
-.dp-key:focus-visible,
 .dp-btn:focus-visible,
-.dp-more:focus-visible,
-.dp-create:focus-visible,
 .dp-start:focus-visible,
 .dp-link:focus-visible {
     outline: var(--focus-ring);
@@ -759,7 +639,7 @@
         display: none;
     }
 
-    /* Board DeskMenuOwner: the panel sits on the rail's edge — 108px from the left (12 + the rail's 84 + 12), 12px from the bottom — not centred like the generic sheet (#9126). */
+    /* Board DeskMenuPlacesSpace: the panel sits on the rail's edge — 108px from the left (12 + the rail's 84 + 12), 12px from the bottom — not centred like the generic sheet (#9126). */
     .ls-sheet--menu {
         left: 108px;
         right: auto;
@@ -787,10 +667,7 @@
     }
 }
 
-
-
 @media (hover: hover) {
-    .dp-key:hover,
     .dp-start:hover {
         background: color-mix(in srgb, var(--sumi) 5%, transparent);
     }
@@ -993,10 +870,6 @@
     outline-offset: var(--focus-ring-offset);
 }
 
-.dp-keys--all {
-    margin: 12px 0 0;
-}
-
 .dp-tile--plans {
     gap: 10px;
 }
@@ -1011,23 +884,54 @@
 
 .dp-band-top {
     display: flex;
-    justify-content: space-between;
+    align-items: baseline;
     gap: 8px;
-    font-size: 15px;
-    font-weight: 700;
 }
 
-.dp-band-n,
-.dp-band-owner {
-    font-size: 12.5px;
+.dp-band-name {
+    min-width: 0;
+    font-family: var(--display);
+    font-size: 17px;
     font-weight: 600;
+    line-height: 1.15;
+    color: var(--sumi);
+}
+
+.dp-band-owner {
+    min-width: 0;
+    font-size: 12.5px;
+    font-weight: 500;
     color: var(--sumi-2);
 }
 
+.dp-band-n {
+    margin-left: auto;
+    font-size: 12.5px;
+    font-weight: 700;
+    color: var(--sumi);
+}
+
 .dp-bar {
+    display: flex;
+    gap: 3px;
+    height: 4px;
+}
+
+.dp-bar > i {
+    flex: 1 1 0;
+    min-width: 0;
+    border-radius: 2px;
+    background: var(--glass-border);
+}
+
+.dp-bar > i.is-on {
+    background: var(--take);
+}
+
+/* From 13 steps a solid bar with its fill (one segment per step would be a hairline). */
+.dp-bar--solid {
     display: block;
     width: 100%;
-    height: 4px;
     appearance: none;
     border: 0;
     border-radius: 2px;
@@ -1035,23 +939,155 @@
     overflow: hidden;
 }
 
-.dp-bar::-webkit-progress-bar {
+.dp-bar--solid::-webkit-progress-bar {
     background: var(--glass-border);
 }
 
-.dp-bar::-webkit-progress-value {
+.dp-bar--solid::-webkit-progress-value {
     border-radius: 2px;
     background: var(--take);
 }
 
-.dp-bar::-moz-progress-bar {
+.dp-bar--solid::-moz-progress-bar {
     border-radius: 2px;
     background: var(--take);
+}
+
+/* The glyphs of the tiles and pills are the drawings of the boards (FlowIcon cases `heart`, `compass`, `hryvnia`, `wallet-out`, `key-rental`, `hall-door`, `cap`, `monitor`, `gear-rays`, `dots`); a heart is soft, a compass take-ink, a pill's glyph soft. */
+.dp-i {
+    display: inline-flex;
+}
+
+.dp-i--soft,
+.dp-pill svg {
+    color: var(--sumi-2);
+}
+
+.dp-i--take {
+    color: var(--take-ink);
+}
+
+.dp-pill svg {
+    flex: none;
+}
+
+/* The heading of a place is a serif 22 px, as on the boards (MenuPlacesSpace, MenuPlacesStudent …). */
+.dp-place-h {
+    font-family: var(--display);
+    font-size: 22px;
+    font-weight: 600;
+    line-height: 1.1;
+    letter-spacing: 0;
+    text-transform: none;
+    color: var(--sumi);
 }
 
 .dp-more-plans {
     font-size: 13px;
-    font-weight: 600;
-    color: var(--sumi-2);
+    font-weight: 700;
+    color: var(--take-ink);
     text-decoration: none;
+}
+
+.dp-tile--plans > .dp-t-eyebrow {
+    padding-bottom: 8px;
+    border-bottom: 1px solid var(--glass-border);
+}
+
+/* ── D52-N13 / #9343 layer 4 — «Усе про …», the second level of one place (boards MenuPlacesSpaceAll, light and dark): «‹» and the place's name over the groups Розклад / Люди / Гроші / Вміст as plain rows,
+   a count only on an action, «Налаштування …» last. ───── */
+.dp-all-head {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    margin: 4px 0 6px;
+}
+
+.dp-all-back {
+    display: inline-grid;
+    place-items: center;
+    width: 44px;
+    height: 44px;
+    padding: 0;
+    border: 0;
+    border-radius: 50%;
+    background: transparent;
+    color: var(--sumi);
+    cursor: pointer;
+}
+
+.dp-all-id {
+    display: flex;
+    flex-direction: column;
+}
+
+.dp-all-name {
+    font-family: var(--display);
+    font-size: 22px;
+    font-weight: 600;
+    line-height: 1.1;
+}
+
+.dp-all-sub {
+    font-size: 12.5px;
+    color: var(--sumi-2);
+}
+
+.dp-all-h {
+    margin: 14px 0 2px;
+    font-size: 12px;
+    font-weight: 700;
+    letter-spacing: .1em;
+    text-transform: uppercase;
+    color: var(--sumi-2);
+}
+
+.dp-ar-list {
+    display: flex;
+    flex-direction: column;
+}
+
+.dp-ar {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    min-height: 44px;
+    padding: 0 4px;
+    box-sizing: border-box;
+    border: 0;
+    border-bottom: 1px solid var(--glass-border);
+    background: transparent;
+    color: var(--sumi);
+    font: inherit;
+    font-size: 15px;
+    font-weight: 600;
+    text-align: left;
+    text-decoration: none;
+    cursor: pointer;
+}
+
+.dp-ar-lb {
+    flex: 1 1 auto;
+    min-width: 0;
+}
+
+.dp-ar-n {
+    font-size: 13px;
+    font-weight: 700;
+    color: var(--rose-ink);
+}
+
+.dp-ar--settings {
+    margin: 10px 0 0;
+    border-bottom: 0;
+}
+
+.dp-ar-list--nested {
+    padding: 0 0 0 28px;
+}
+
+.dp-ar:focus-visible,
+.dp-all-back:focus-visible {
+    outline: var(--focus-ring);
+    outline-offset: var(--focus-ring-offset);
 }

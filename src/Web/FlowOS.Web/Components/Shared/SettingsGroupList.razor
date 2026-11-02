@@ -5,10 +5,34 @@
    A row is a plain link, so the open category lives in the URL (back works, a deep link works). A row a hard gate
    holds shut is inert, not hidden. *@
 <nav class="sgl" aria-label="@Title">
-    <h1 class="sgl-title">@Title</h1>
+    @if (BackHref is not null)
+    {
+        @* The settings of ONE place of «Меню» (boards SettingsPlace*, DeskSettingsPlace*, D52-N9 / D52-N12): «‹» back to the menu, the place's mark and name, then only its categories. *@
+        <div class="sgl-head">
+            <a class="sgl-back" href="@BackHref" aria-label="@BackLabel"><FlowIcon Name="chevron-left" Size="20" Decorative="true" /></a>
+            @if (Mark is not null)
+            {
+                <span class="@("sgl-mark" + (SquareMark ? " sgl-mark--space" : string.Empty))" aria-hidden="true">@Mark</span>
+            }
+            <div class="sgl-id">
+                <h1 class="sgl-title">@Title</h1>
+                @if (Subtitle is not null)
+                {
+                    <span class="sgl-sub">@Subtitle</span>
+                }
+            </div>
+        </div>
+    }
+    else
+    {
+        <h1 class="sgl-title">@Title</h1>
+    }
     @foreach (var group in Groups)
     {
-        <div class="sgl-heading">@group.Heading</div>
+        @if (!string.IsNullOrEmpty(group.Heading))
+        {
+            <div class="sgl-heading">@group.Heading</div>
+        }
         @foreach (var row in group.Rows)
         {
             @if (row.IsLocked)
@@ -32,4 +56,15 @@
 @code {
     [Parameter, EditorRequired] public string Title { get; set; } = string.Empty;
     [Parameter, EditorRequired] public IReadOnlyList<SettingsGroupView> Groups { get; set; } = [];
+
+    [Parameter] public string? BackHref { get; set; }
+
+    [Parameter] public string? BackLabel { get; set; }
+
+    [Parameter] public RenderFragment? Mark { get; set; }
+
+    // A space's mark is a rounded square, a person's place («Викладання», «Навчання») a circle (boards SettingsPlace*).
+    [Parameter] public bool SquareMark { get; set; }
+
+    [Parameter] public string? Subtitle { get; set; }
 }

@@ -2,9 +2,10 @@
 namespace FlowOS.Web.Feed;
 
 // What the tiles of «Меню» variant D say about the person's own places (D52-N13, boards MenuPlaces*). Each fact is read by the reader that already owns it — never a second query of the same thing.
-public sealed record MenuClassFact(string Title, DateTimeOffset StartUtc, DateTimeOffset EndUtc, string? Where = null, int? Booked = null, int? Capacity = null);
+public sealed record MenuClassFact(string Title, DateTimeOffset StartUtc, DateTimeOffset EndUtc, string? Where = null, int? Booked = null, int? Capacity = null, Guid? SlotId = null);
 
-public sealed record MenuPlanFact(string Title, string? Owner, int Done, int Total);
+// `EnrollmentId` is what a tap on the plan opens: THAT plan's card in the learner's cell «Навчання».
+public sealed record MenuPlanFact(string Title, string? Owner, int Done, int Total, Guid EnrollmentId = default);
 
 // `Now` is the class on right now, `Then` the one after it (today only); both absent when the studio has nothing more today.
 public sealed record MenuSpaceToday(MenuClassFact? Now, MenuClassFact? Then);
@@ -15,7 +16,9 @@ public sealed record MenuFacts(
     IReadOnlyList<MenuPlanFact> Plans,
     int RentDue,
     bool LetsHalls,
-    bool Rents = false)
+    bool Rents = false,
+    // The rental requests that wait for THIS space's answer (pending, still confirmable) — the one action count of «Запити на оренду»; a read or decided request is not counted, nor is a notification (D52-N7).
+    int RentalRequests = 0)
 {
     public static readonly MenuFacts Empty = new(null, null, [], 0, false);
 }
