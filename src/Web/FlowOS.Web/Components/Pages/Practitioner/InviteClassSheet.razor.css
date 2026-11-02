@@ -26,14 +26,15 @@
 }
 
 .ics-title {
+    white-space: nowrap;
     font-family: var(--display);
-    font-size: 22px;
+    font-size: 20px;
     font-weight: 600;
     color: var(--sumi);
 }
 
 .ics-spacer {
-    width: 70px;
+    width: 24px;
 }
 
 .ics-who {
