@@ -607,7 +607,8 @@ public sealed class LauncherSheetTests : FlowOSTestContext
             cut.FindAll(".dp-all .dp-all-h").Select(h => h.TextContent.Trim()).ToArray());                // Розклад / Люди / Гроші / Вміст
         var hrefs = cut.FindAll(".dp-all .dp-ar:not(.dp-ar--settings)").Select(a => a.GetAttribute("href")!).ToArray();
         Assert.Contains("/me/feed?group=clients", hrefs);                                                  // #9300: «Учні»
-        Assert.Contains("/settings?active=facilitators", hrefs);                                           // #9302: «Ведучі», the invitation lives inside
+        Assert.Contains("/practitioner/instructors", hrefs);                                               // «Ведучі» of the space is the roster page (boards Leaders*; design chat 02.11), the invitation lives inside
+        Assert.DoesNotContain("/settings?active=facilitators", hrefs);                                     // the settings category stays under «Налаштування простору»
         Assert.Contains("/me/feed?group=payments", hrefs);
         Assert.Contains("/admin/payments/checkout", hrefs);                                                // «Каса» stays its own screen (coverage table)
         Assert.Contains("/admin/schedule/import", hrefs);

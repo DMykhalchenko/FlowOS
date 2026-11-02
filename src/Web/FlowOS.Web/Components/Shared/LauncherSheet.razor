@@ -761,7 +761,7 @@ else
                     new(Shared["Menu.D.GroupPeople"].Value, Of(
                         Held(host, hostCounts, FeedGroupPolicy.ClientsId) is { } clients ? clients with { Label = Shared["Rail.Students"].Value } : null,
                         Held(host, hostCounts, FeedGroupPolicy.NewStudentsId),
-                        Settings("Settings.List.Facilitators", FlowOS.Web.Settings.SettingsTree.Facilitators),
+                        new(Localizer["Settings.List.Facilitators"].Value, "/practitioner/instructors"),   // the roster of the space's leaders (boards Leaders*), not the settings category — that stays under «Налаштування простору»
                         Held(host, hostCounts, FeedGroupPolicy.CollaborationRequestsId))),
                     new(Shared["Menu.D.GroupMoney"].Value, Of(
                         Held(host, hostCounts, FeedGroupPolicy.PaymentsId, counted: true),
