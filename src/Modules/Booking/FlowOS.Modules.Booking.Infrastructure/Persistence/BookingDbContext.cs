@@ -112,6 +112,12 @@ public sealed class BookingDbContext : DbContext
              .HasDatabaseName("ux_bookings_personal_link_hash")
              .IsUnique()
              .HasFilter("personal_link_hash IS NOT NULL");
+            // DEC-394 (#9279) — an invitation of a teacher: who invited and until when the student may answer. Both null for every ordinary booking.
+            b.Property(x => x.InvitedByActorId).HasColumnName("invited_by_actor_id");
+            b.Property(x => x.InviteExpiresAtUtc).HasColumnName("invite_expires_at_utc");
+            b.HasIndex(x => x.InviteExpiresAtUtc).HasDatabaseName("ix_bookings_open_invitations_due").HasFilter("invited_by_actor_id IS NOT NULL");
+            b.Ignore(x => x.IsInvitation);
+            b.Ignore(x => x.IsOpenInvitation);
             b.Ignore(x => x.DomainEvents);
             // Computed, backward-compatible views (see the property comments above) — not real state,
             // same reasoning as DomainEvents above. TenantIdOrNull and Subject are what EF persists.

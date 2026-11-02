@@ -131,6 +131,18 @@ public sealed class Booking : INullableTenantOwned, IHasDomainEvents
     // this aggregate's involvement (a studio may reprice its trial after this booking was claimed).
     public bool IsDiscountedTrial { get; private set; }
 
+    // DEC-394 (#9279) — an INVITATION is a Requested booking the TEACHER set for the student on the teacher's own class. Two recorded facts:
+    // who invited and until when the student may answer. Both are null for every ordinary booking. The seat is held while the invitation is open
+    // (Requested, deadline in the future); the student alone moves it on (AcceptInvitation / DeclineInvitation), the teacher may withdraw it, and
+    // the deadline lapses it (ExpireInvitation) — none of those raises BookingCancelled, which carries refunds and waitlist offers.
+    public Guid? InvitedByActorId { get; private set; }
+
+    public DateTimeOffset? InviteExpiresAtUtc { get; private set; }
+
+    public bool IsInvitation => InvitedByActorId is not null;
+
+    public bool IsOpenInvitation => IsInvitation && Status == BookingStatus.Requested;
+
     public IReadOnlyCollection<object> DomainEvents => _domainEvents.AsReadOnly();
 
 
@@ -395,6 +407,106 @@ public sealed class Booking : INullableTenantOwned, IHasDomainEvents
 
         return booking;
     }
+
+    // DEC-394. The teacher may invite only to a class they OWN (slotOwnerIsTeacher — Booking cannot see Scheduling, the caller resolves it, like
+    // slotOwnerIsPractitioner above) and never themselves. The deadline must fall before the class starts. No BookingCreated: see BookingInvited.
+    public static Booking InviteStudent(PlatformActorId teacherActorId, PlatformActorId studentActorId, TenantId? tenantOfPlace, SlotId slotId, bool slotOwnerIsTeacher, bool studentIsSlotInstructor, bool slotStatusIsBookingOpen, DateTimeOffset slotStartUtc, DateTimeOffset nowUtc, DateTimeOffset expiresAtUtc)
+    {
+        // #6379 — a class's own instructor is never handed a seat in it, the owner's invitation of a co-leader included; the caller resolves it.
+        SlotParticipationGuard.EnsureBookerIsNotSlotInstructor(studentIsSlotInstructor);
+
+        if (teacherActorId == studentActorId)
+        {
+            throw new InvalidOperationException("booking.cannot_invite_self");
+        }
+
+        if (!slotOwnerIsTeacher)
+        {
+            throw new InvalidOperationException("booking.invitation_requires_own_class");
+        }
+
+        if (!slotStatusIsBookingOpen)
+        {
+            throw new InvalidOperationException("booking.slot_not_open_for_booking");
+        }
+
+        if (nowUtc >= slotStartUtc)
+        {
+            throw new InvalidOperationException("booking.class_already_started");
+        }
+
+        if (expiresAtUtc <= nowUtc || expiresAtUtc > slotStartUtc)
+        {
+            throw new InvalidOperationException("booking.invitation_deadline_invalid");
+        }
+
+        var booking = new Booking(BookingId.New(), tenantOfPlace, BookingSubject.OfActor(studentActorId), slotId, nowUtc, attribution: null, membershipId: null)
+        {
+            InvitedByActorId = teacherActorId.Value,
+            InviteExpiresAtUtc = expiresAtUtc,
+        };
+        booking.AddEvent(new BookingInvited(tenantOfPlace, booking.Id, slotId, studentActorId, teacherActorId, expiresAtUtc, nowUtc));
+
+        return booking;
+    }
+
+    // The student's «Прийняти». remainingCapacity is the class's capacity minus every OTHER held seat (confirmed bookings and other open invitations); this
+    // invitation's own hold is not counted against it. Confirming raises BookingConfirmed, which is what makes the order of the class, as for any booking.
+    public void AcceptInvitation(int remainingCapacity, DateTimeOffset nowUtc)
+    {
+        EnsureOpenInvitation();
+        if (nowUtc >= InviteExpiresAtUtc)
+        {
+            throw new InvalidOperationException("booking.invitation_expired");
+        }
+
+        Confirm(remainingCapacity, duplicateActiveBooking: false, nowUtc);
+        Source = BookingSource.TeacherInvitation;
+    }
+
+    public void DeclineInvitation(DateTimeOffset nowUtc)
+    {
+        EnsureOpenInvitation();
+        EndInvitation(nowUtc, "invitation_declined");
+        AddEvent(new BookingInvitationDeclined(TenantIdOrNull, Id, SlotId, SubjectActorId(), new PlatformActorId(InvitedByActorId!.Value), nowUtc));
+    }
+
+    public void WithdrawInvitation(DateTimeOffset nowUtc)
+    {
+        EnsureOpenInvitation();
+        EndInvitation(nowUtc, "invitation_withdrawn");
+        AddEvent(new BookingInvitationWithdrawn(TenantIdOrNull, Id, SlotId, SubjectActorId(), new PlatformActorId(InvitedByActorId!.Value), nowUtc));
+    }
+
+    // The sweep's step: an invitation whose deadline has passed lapses. A no-op (false) for one that is not open or not yet due — the sweep may meet it twice.
+    public bool ExpireInvitation(DateTimeOffset nowUtc)
+    {
+        if (!IsOpenInvitation || nowUtc < InviteExpiresAtUtc)
+        {
+            return false;
+        }
+
+        EndInvitation(nowUtc, "invitation_expired");
+        AddEvent(new BookingInvitationExpired(TenantIdOrNull, Id, SlotId, SubjectActorId(), new PlatformActorId(InvitedByActorId!.Value), nowUtc));
+        return true;
+    }
+
+    private void EnsureOpenInvitation()
+    {
+        if (!IsOpenInvitation)
+        {
+            throw new InvalidOperationException("booking.invalid_transition");
+        }
+    }
+
+    private void EndInvitation(DateTimeOffset nowUtc, string reasonCode)
+    {
+        Status = BookingStatus.Cancelled;
+        CancelledAtUtc = nowUtc;
+        CancellationReasonCode = reasonCode;
+    }
+
+    private PlatformActorId SubjectActorId() => Subject.AsPlatformActorId();
 
     public void Confirm(int remainingCapacity, bool duplicateActiveBooking, DateTimeOffset nowUtc)
     {

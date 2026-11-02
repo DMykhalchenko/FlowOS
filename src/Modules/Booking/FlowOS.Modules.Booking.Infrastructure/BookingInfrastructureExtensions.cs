@@ -1,4 +1,5 @@
 // SPDX-License-Identifier: Apache-2.0
+using FlowOS.BuildingBlocks.Infrastructure.Workers;
 using FlowOS.Modules.Booking.Application.Commands;
 using FlowOS.Modules.Booking.Application.Queries;
 using FlowOS.Modules.Booking.Infrastructure.Persistence;
@@ -37,6 +38,13 @@ public static class BookingInfrastructureExtensions
         // deserializing the handler itself as the body, not with a clean "not registered" error.
         services.AddScoped<CreateVenuelessBookingHandler>();
         services.AddScoped<CreateBookingForActorOnTenantSlotHandler>();
+        // DEC-394 (#9279) — a teacher's invitation of a student to the teacher's own class, and the sweep that lapses an unanswered one.
+        services.AddScoped<InviteStudentToClassHandler>();
+        services.AddScoped<AcceptBookingInvitationHandler>();
+        services.AddScoped<DeclineBookingInvitationHandler>();
+        services.AddScoped<WithdrawBookingInvitationHandler>();
+        services.AddScoped<ExpireBookingInvitationsHandler>();
+        services.AddHeartbeatWorker<BookingInvitationExpiryWorker>("booking-invitation-expiry", BookingInvitationExpiryWorker.SweepInterval);
         services.AddScoped<CancelBookingHandler>();
         services.AddScoped<IssueBookingPersonalLinkHandler>();
         services.AddScoped<GetBookingByPersonalLinkHandler>();

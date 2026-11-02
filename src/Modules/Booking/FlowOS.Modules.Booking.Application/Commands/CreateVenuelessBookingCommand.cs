@@ -42,9 +42,8 @@ public sealed class CreateVenuelessBookingHandler
             var duplicateActive = await _repository.HasActiveBookingForSlotByActorAsync(
                 command.ParticipantActorId, command.SlotId, ct).ConfigureAwait(false);
 
-            var confirmedCounts = await _repository.CountConfirmedForSlotsAsync(
-                [command.SlotId], ct).ConfigureAwait(false);
-            var confirmedCount = confirmedCounts.TryGetValue(command.SlotId, out var count) ? count : 0;
+            // DEC-394 — a seat held by a teacher's open invitation is as taken as a confirmed one.
+            var confirmedCount = await InvitationSeats.HeldAsync(_repository, command.SlotId, _clock.GetUtcNow(), ct).ConfigureAwait(false);
 
             var now = _clock.GetUtcNow();
             var booking = BookingAggregate.CreateForVenuelessEvent(
