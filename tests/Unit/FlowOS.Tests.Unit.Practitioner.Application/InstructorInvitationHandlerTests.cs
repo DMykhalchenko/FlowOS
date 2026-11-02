@@ -134,6 +134,23 @@ public sealed class InstructorInvitationHandlerTests
     }
 
     [Fact]
+    public async Task Accept_TwoPeopleInvitedUnderTheSameName_BothGetAProfileWithDistinctSlugs()
+    {
+        var first = await InviteAsync("+380671234567");
+        var second = await InviteHandler.HandleAsync(
+            new InviteInstructorByPhoneCommand(Tenant, Guid.NewGuid(), "Olena", "+380671234568", LinkBase), CancellationToken.None);
+        var a = PlatformActorId.New();
+        var b = PlatformActorId.New();
+
+        await AcceptHandler.HandleAsync(new AcceptInstructorInvitationCommand(first.Token, a), CancellationToken.None);
+        await AcceptHandler.HandleAsync(new AcceptInstructorInvitationCommand(second.Token, b), CancellationToken.None);
+
+        var slugA = (await _profiles.FindByActorAsync(a, CancellationToken.None))!.Slug;
+        var slugB = (await _profiles.FindByActorAsync(b, CancellationToken.None))!.Slug;
+        Assert.NotEqual(slugA, slugB);
+    }
+
+    [Fact]
     public async Task Accept_ByAPersonWhoAlreadyHasAProfile_ReusesIt()
     {
         var actor = PlatformActorId.New();
