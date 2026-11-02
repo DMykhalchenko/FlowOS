@@ -29,15 +29,14 @@ public sealed class PlatformCardTests : FlowOSTestContext
     }
 
     [Fact]
-    public void Card_PutsItsSectionsBeforeItsActions()
+    public void Card_PutsItsBodyBeforeItsActions()
     {
         var cut = Render<PlatformCard>(p => p
             .Add(c => c.Title, "Ірина М.")
-            .AddChildContent<PlatformCardSection>(s => s.Add(x => x.Heading, "Чому дубль").AddChildContent("те саме імʼя"))
+            .AddChildContent("<p>те саме імʼя</p>")
             .Add(c => c.Actions, (RenderFragment)(b => b.AddMarkupContent(0, "<button>Обʼєднати в A</button>"))));
 
-        Assert.Equal("Чому дубль", cut.Find(".pcs-heading").TextContent);
-        Assert.Contains("те саме імʼя", cut.Find(".pcs-body").TextContent);
+        Assert.Contains("те саме імʼя", cut.Find(".plc-body").TextContent);
         var markup = cut.Markup;
         Assert.True(markup.IndexOf("plc-body", StringComparison.Ordinal) < markup.IndexOf("plc-actions", StringComparison.Ordinal));
         Assert.Contains("Обʼєднати в A", cut.Find(".plc-actions").TextContent);
@@ -54,6 +53,29 @@ public sealed class PlatformCardTests : FlowOSTestContext
         Assert.Single(cut.FindAll(".pls-list #rows"));
         Assert.Single(cut.FindAll(".pls-card #the-card"));
         Assert.Empty(cut.FindAll(".pls-empty"));
+    }
+
+    [Fact]
+    public void Split_MarksThePickedState_ForTheNarrowSwap()
+    {
+        var cut = Render<PlatformSplit>(p => p
+            .Add(c => c.List, (RenderFragment)(b => b.AddMarkupContent(0, "<ul></ul>")))
+            .Add(c => c.Picked, true));
+
+        Assert.Contains("pls--picked", cut.Find(".pls").ClassName);
+        Assert.DoesNotContain("pls--picked", Render<PlatformSplit>(p => p.Add(c => c.List, (RenderFragment)(b => b.AddMarkupContent(0, "<ul></ul>")))).Find(".pls").ClassName);
+    }
+
+    [Fact]
+    public void Card_DrawsTheBeforeSlotAboveTheEyebrow()
+    {
+        var cut = Render<PlatformCard>(p => p
+            .Add(c => c.Title, "Ірина М.")
+            .Add(c => c.Eyebrow, "Лід")
+            .Add(c => c.Before, (RenderFragment)(b => b.AddMarkupContent(0, "<button id=\"back\"></button>"))));
+
+        var markup = cut.Markup;
+        Assert.True(markup.IndexOf("id=\"back\"", StringComparison.Ordinal) < markup.IndexOf("plc-eyebrow", StringComparison.Ordinal));
     }
 
     [Fact]

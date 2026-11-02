@@ -162,12 +162,12 @@ public sealed class ConversionLeadsPageTests : FlowOSTestContext
         _client.All.AddRange([Lead("Кора"), Lead("Рух")]);
         var cut = RenderPage();
         cut.WaitForAssertion(() => Assert.Equal(2, cut.FindAll(".cl-row-item").Count));
-        Assert.Equal("Кора", cut.Find(".cl-panel-title").TextContent);
+        Assert.Equal("Кора", cut.Find(".plc-title").TextContent);
 
         cut.FindAll(".cl-row")[1].Click();
 
-        Assert.Equal("Рух", cut.Find(".cl-panel-title").TextContent);
-        Assert.Contains("cl-picked", cut.Find(".cl-body").ClassName);
+        Assert.Equal("Рух", cut.Find(".plc-title").TextContent);
+        Assert.Contains("pls--picked", cut.Find(".pls").ClassName);
         Assert.Contains("cl-row-on", cut.FindAll(".cl-row")[1].ClassName);
     }
 
@@ -195,7 +195,7 @@ public sealed class ConversionLeadsPageTests : FlowOSTestContext
 
         cut.WaitForAssertion(() => Assert.Equal((item.Id, true), Assert.Single(_client.Resolved)));
         cut.WaitForAssertion(() => Assert.Contains("In progress", cut.Find(".cl-chip-on").TextContent));
-        Assert.Equal("fresh", cut.Find(".cl-panel-title").TextContent);
+        Assert.Equal("fresh", cut.Find(".plc-title").TextContent);
     }
 
     [Fact]
@@ -284,7 +284,7 @@ public sealed class ConversionLeadsPageTests : FlowOSTestContext
 
         cut.Find(".cl-key-primary").Click();
 
-        cut.WaitForAssertion(() => Assert.Contains("@kora_studio", cut.Find(".cl-panel").TextContent));
+        cut.WaitForAssertion(() => Assert.Contains("@kora_studio", cut.Find(".plc").TextContent));
         Assert.Equal(a.Id, Assert.Single(_client.Revealed));
         Assert.DoesNotContain("@kora_studio", cut.Find(".cl-rows").TextContent);
 

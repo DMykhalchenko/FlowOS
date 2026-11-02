@@ -5,21 +5,35 @@
 
 .pls-card {
     display: none;
+    min-width: 0;
 }
 
-@media (min-width: 1100px) {
+.pls--picked .pls-card {
+    display: block;
+}
+
+.pls--picked .pls-list {
+    display: none;
+}
+
+@media (min-width: 1024px) {
     .pls {
         display: grid;
-        grid-template-columns: minmax(0, 1fr) 426px;
-        gap: var(--space-5);
+        grid-template-columns: minmax(0, 1fr) minmax(340px, 420px);
+        gap: 24px;
         align-items: start;
+        padding-right: 20px;
+    }
+
+    /* Both are always shown; picking a row only moves the highlight. */
+    .pls--picked .pls-list,
+    .pls-card {
+        display: block;
     }
 
     .pls-card {
-        display: block;
         position: sticky;
-        top: var(--space-4);
-        min-width: 0;
+        top: 16px;
     }
 }
 
@@ -27,7 +41,7 @@
     margin: 0;
     padding: var(--space-5);
     border: 1px dashed var(--line-row);
-    border-radius: var(--r-lg, 16px);
+    border-radius: 28px;
     color: var(--sumi-2);
     font-size: 14px;
 }

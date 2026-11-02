@@ -1,9 +1,10 @@
 @* SPDX-License-Identifier: Apache-2.0 *@
 @* PlatformSplit — the list and the card of the chosen row inside the page of the operator frame (boards Platform*, #8400).
-   Wide (≥1100 px): the list takes the room, the card stands at its right in a fixed column. Narrower: only the list is
-   drawn — each page keeps the sheet it opens a row in there, so the card is not a second way to the same row. With no
-   row chosen the card zone says so instead of collapsing, so the list does not jump when a row is picked. *@
-<div class="pls">
+   From 1024 px both are drawn: the list takes the room, the card stands at its right in a 340–420 px column. Below it
+   the list is the screen and the card takes its place once a row is picked (Picked), as the lead panel always did on a
+   phone; a page that opens a sheet there passes nothing and keeps it. With no row chosen the card zone says so
+   instead of collapsing, so the list does not jump when a row is picked. *@
+<div class="pls @(Picked ? "pls--picked" : null)">
     <div class="pls-list">@List</div>
     <div class="pls-card">
         @if (Card is not null)
@@ -23,4 +24,7 @@
     [Parameter] public RenderFragment? Card { get; set; }
 
     [Parameter] public string EmptyHint { get; set; } = string.Empty;
+
+    // Narrow only: a row is picked, so the card replaces the list.
+    [Parameter] public bool Picked { get; set; }
 }

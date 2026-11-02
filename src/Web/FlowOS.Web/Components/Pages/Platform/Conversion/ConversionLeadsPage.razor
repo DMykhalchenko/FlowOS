@@ -58,8 +58,8 @@
     }
     else
     {
-        <div class="cl-body @(_picked ? "cl-picked" : null)">
-            <div class="cl-list">
+        <PlatformSplit Picked="_picked" EmptyHint="@Localizer["ConversionLeadQueue.PanelEmpty"]">
+            <List>
                 <div class="cl-chips" role="group" aria-label="@Localizer["ConversionLeadQueue.ChipsLabel"]">
                     @foreach (var chip in Chips)
                     {
@@ -159,18 +159,18 @@
                 }
 
                 <p class="cl-foot">@Localizer["ConversionLeadQueue.Footnote"]</p>
-            </div>
-
-            @if (PanelLead is { } lead)
-            {
-                var open = IsOpen(lead.Status);
-                <aside class="cl-panel" aria-label="@lead.Name">
-                    <button type="button" class="cl-panel-back" @onclick="Unpick">
-                        <FlowIcon Name="chevron-left" Size="16" />@Localizer["ConversionLeadQueue.PanelBack"]
-                    </button>
-                    <p class="cl-panel-eyebrow">@string.Format(CultureInfo.CurrentCulture, Localizer["ConversionLeadQueue.PanelEyebrow"], SubmittedLine(lead))</p>
-                    <h2 class="cl-panel-title">@lead.Name</h2>
-
+                        </List>
+            <Card>
+                @if (PanelLead is { } lead)
+                {
+                    var open = IsOpen(lead.Status);
+                    <PlatformCard Eyebrow="@string.Format(CultureInfo.CurrentCulture, Localizer["ConversionLeadQueue.PanelEyebrow"], SubmittedLine(lead))" Title="@lead.Name">
+                        <Before>
+                            <button type="button" class="cl-panel-back" @onclick="Unpick">
+                                <FlowIcon Name="chevron-left" Size="16" />@Localizer["ConversionLeadQueue.PanelBack"]
+                            </button>
+                        </Before>
+                        <ChildContent>
                     <ol class="cl-steps">
                         <li class="cl-step cl-step-done cl-step-static">
                             <span class="cl-step-mark" aria-hidden="true"><FlowIcon Name="check" Size="14" /></span>
@@ -222,18 +222,19 @@
                     {
                         <p class="cl-panel-hint">@Localizer["ConversionLeadQueue.ContactNotKept"]</p>
                     }
-
-                    <div class="cl-panel-keys">
+                        </ChildContent>
+                        <Actions>
                         <button type="button" class="cl-key cl-key-primary" disabled="@(!CanReveal(lead) || _busy)" @onclick="@(() => RevealAsync(lead.Id))">
                             @Localizer["ConversionLeadQueue.RevealContact"]
                         </button>
                         <button type="button" class="cl-key" disabled="@(!open || _busy)" @onclick="@(() => RunAsync(lead.Id, DismissAction))">
                             @Localizer["ConversionLeadQueue.NotNow"]
                         </button>
-                    </div>
-                </aside>
-            }
-        </div>
+                    </Actions>
+                    </PlatformCard>
+                }
+            </Card>
+        </PlatformSplit>
     }
 </section>
 

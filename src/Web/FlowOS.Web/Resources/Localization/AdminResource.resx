@@ -7249,6 +7249,9 @@
   <data name="ConversionLeadQueue.ChipsLabel" xml:space="preserve">
     <value>Lead state</value>
   </data>
+  <data name="ConversionLeadQueue.PanelEmpty" xml:space="preserve">
+    <value>Pick a lead to see its steps.</value>
+  </data>
   <data name="ConversionLeadQueue.PanelEyebrow" xml:space="preserve">
     <value>Lead · {0}</value>
   </data>
