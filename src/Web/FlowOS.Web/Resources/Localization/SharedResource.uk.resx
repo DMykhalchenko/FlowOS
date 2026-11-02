@@ -3993,4 +3993,16 @@ Email: {Email}
   <data name="MyStudentCard.InviteKey" xml:space="preserve">
     <value>Записати</value>
   </data>
+  <data name="Notifications.Type.InvitationDeclined" xml:space="preserve">
+    <value>Відхилила запрошення</value>
+  </data>
+  <data name="Notifications.Type.InvitationDeclined.Templated" xml:space="preserve">
+    <value>{Name} відхилила запрошення · {ClassName}, {When}</value>
+  </data>
+  <data name="Notifications.Type.InvitationExpired" xml:space="preserve">
+    <value>Не відповіла на запрошення</value>
+  </data>
+  <data name="Notifications.Type.InvitationExpired.Templated" xml:space="preserve">
+    <value>{Name} не відповіла · {ClassName}, {When}</value>
+  </data>
 </root>

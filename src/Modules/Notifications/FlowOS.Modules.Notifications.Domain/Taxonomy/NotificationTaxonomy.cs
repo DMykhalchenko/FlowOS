@@ -44,6 +44,9 @@ public static class NotificationTaxonomy
         // #7902 — the class a person booked in a hall is now online. Transactional like the cancellation beside it: a person cannot be allowed to opt
         // out of hearing that what they booked is no longer what they booked, or they turn up to a room that is empty.
         ["booking.class_moved_online"] = new(NotificationCategory.Transactional, NotificationPriority.Normal),
+        // #9279 / DEC-394 — a teacher's invitation was declined or lapsed unanswered: a quiet fact for the teacher, useful but never urgent, so it may be muted like the other host-side rows.
+        ["booking.invitation_declined"] = new(NotificationCategory.Operational, NotificationPriority.Normal),
+        ["booking.invitation_expired"] = new(NotificationCategory.Operational, NotificationPriority.Normal),
         // #7427 / DEC-255 D21-S5 — the leader of a class a person booked was replaced: who they will practise with is part of what they booked, and the notice is what lets them
         // leave free, so it cannot be opted out of.
         ["booking.leader_replaced"] = new(NotificationCategory.Transactional, NotificationPriority.Normal),
