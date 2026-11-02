@@ -1503,7 +1503,7 @@ public sealed class BookingPageTests : FlowOSTestContext
         cut.WaitForAssertion(() => Assert.NotEmpty(cut.FindAll(".bk-error-box")));
         var box = cut.Find(".bk-error-box");
         Assert.Contains("first-class offer changed", box.TextContent, StringComparison.Ordinal);
-        Assert.Empty(cut.FindAll(".bk-pay-way").Where(w => w.TextContent.Contains("First class", StringComparison.Ordinal)));
+        Assert.DoesNotContain(cut.FindAll(".bk-pay-way"), w => w.TextContent.Contains("First class", StringComparison.Ordinal));
     }
 
     // Control: no trial policy at all — the page must still show the class's own full price, unchanged
