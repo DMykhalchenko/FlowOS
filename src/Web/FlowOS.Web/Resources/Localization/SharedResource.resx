@@ -4046,5 +4046,16 @@ Submitted: {SubmittedAt}</value>
   </data>
   <data name="MyStudentCard.InviteDesk" xml:space="preserve">
     <value>Invite to a class</value>
+  <data name="Notifications.Type.InvitationDeclined" xml:space="preserve">
+    <value>Invitation declined</value>
+  </data>
+  <data name="Notifications.Type.InvitationDeclined.Templated" xml:space="preserve">
+    <value>{Name} declined the invitation · {ClassName}, {When}</value>
+  </data>
+  <data name="Notifications.Type.InvitationExpired" xml:space="preserve">
+    <value>Invitation unanswered</value>
+  </data>
+  <data name="Notifications.Type.InvitationExpired.Templated" xml:space="preserve">
+    <value>{Name} did not answer · {ClassName}, {When}</value>
   </data>
 </root>
