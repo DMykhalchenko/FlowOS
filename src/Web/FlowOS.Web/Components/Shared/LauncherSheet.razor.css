@@ -309,14 +309,14 @@
     font-weight: 600;
 }
 
-/* ── D52-N12 / #8861 layer 2 — the «Меню» as ONE markup: a panel from 1024 px, a bottom sheet below: places on the left, the person on the right (boards DeskMenuOwner, DeskMenuOwnerPhoto, DeskMenuTeacher, DeskMenuStudent, light and dark) ──────────
+/* ── D52-N12 / #8861 layer 2 — the «Меню» as ONE markup: a panel from 1024 px, a bottom sheet below: places on the left, the person on the right (boards DeskMenuPlacesSpace, DeskMenuOwnerPhoto, DeskMenuPlacesTeachAll, DeskMenuPlacesStudentAll, light and dark) ──────────
    The plate is the rail's own (header glass, blur, glass border and shadow), opaque like it — no panel-glass; the parts differ by tone, not by a line. Below 1024 px the phone's screen above stays and `.dp` is not drawn;
    the phone's sheet is layer 3. Tokens only. */
 .ls-scrim--menu {
     z-index: 31;
 }
 
-/* Below 1024 px — a bottom sheet (boards MenuOwner, MenuTeacher, MenuStudent; MeOwner, MeOwnerPhoto, MeStudent): above the dock (it covers it — no dock inside a sheet, D52-E2), content-sized up to the
+/* Below 1024 px — a bottom sheet (boards MenuPlacesSpace, MenuPlacesTeach, MenuPlacesStudent; MeOwner, MeOwnerPhoto, MeStudent): above the dock (it covers it — no dock inside a sheet, D52-E2), content-sized up to the
    viewport less the header's strip, the places or — `?menu=me` — the person alone. One scroll, no list scrolling inside it. */
 .ls-sheet--menu {
     z-index: 32;
@@ -639,7 +639,7 @@
         display: none;
     }
 
-    /* Board DeskMenuOwner: the panel sits on the rail's edge — 108px from the left (12 + the rail's 84 + 12), 12px from the bottom — not centred like the generic sheet (#9126). */
+    /* Board DeskMenuPlacesSpace: the panel sits on the rail's edge — 108px from the left (12 + the rail's 84 + 12), 12px from the bottom — not centred like the generic sheet (#9126). */
     .ls-sheet--menu {
         left: 108px;
         right: auto;
