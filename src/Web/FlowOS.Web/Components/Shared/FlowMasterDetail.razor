@@ -16,11 +16,8 @@
     {
         <div class="fmd-detail" @ref="_detail" tabindex="@(Sheet ? "-1" : null)" @onkeydown="OnDetailKeyDown">
             @Detail
-            @if (Sheet)
-            {
-                @* #7320 — on 768–1023 the detail's contextual keys are a bar at the foot of this panel (board TabletSplit); one mechanism for every detail sheet. *@
-                <FlowPanelActions />
-            }
+            @* #7320, #9340 — from 768 px the detail's contextual keys are a bar at the foot of this panel (boards TabletSplit, DeskActual); one mechanism for every detail. *@
+            <FlowPanelActions />
         </div>
     }
 </div>

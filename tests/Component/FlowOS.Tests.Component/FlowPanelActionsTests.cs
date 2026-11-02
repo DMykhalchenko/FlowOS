@@ -68,7 +68,7 @@ public sealed class FlowPanelActionsTests : FlowOSTestContext
     }
 
     [Fact]
-    public void FlowMasterDetail_DrawsTheBarInsideItsDetailPane_OnlyForASheet()
+    public void FlowMasterDetail_DrawsTheBarInsideItsDetailPane_SheetOrNot()
     {
         var dock = Services.GetRequiredService<ShellDockState>();
         dock.Enter(Keys(Key("Змінити", () => { })));
@@ -84,6 +84,6 @@ public sealed class FlowPanelActionsTests : FlowOSTestContext
             .Add(c => c.DetailOpen, true)
             .Add(c => c.Master, (RenderFragment)(b => b.AddContent(0, "list")))
             .Add(c => c.Detail, (RenderFragment)(b => b.AddContent(0, "detail"))));
-        Assert.Empty(plain.FindAll(".fpa"));
+        Assert.Single(plain.FindAll(".fmd-detail > .fpa"));
     }
 }

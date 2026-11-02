@@ -1,26 +1,22 @@
 /* SPDX-License-Identifier: Apache-2.0 */
-/* FlowPanelActions — board TabletSplit (D52-L6, #7320): from 768 to 1023 px a glass bar at the foot of the detail panel,
+/* FlowPanelActions — board TabletSplit (D52-L6, #7320), and from 1024 px the foot of the panel the same way (#9340): a glass bar at the foot of the panel,
    60 px high, radius 20, the cream glass of the rail's plate (--header-glass; the board draws the same rgba(248,243,234,.6) blur 18), the keys equal and separated by hairlines, the lit key in the take tone. Sticky at the foot of
    the pane's own scroll, so a long detail scrolls under it and a short one leaves it at the bottom (the pane is a flex
-   column in this band, FlowMasterDetail.razor.css). Not drawn anywhere else: below 768 the dock carries the keys, from
-   1024 the surface that wants a bar draws its own — ClientDetail, and any detail that renders <FlowPanelActions Wide="true" /> (#8950, board DeskActionClassPlace). */
+   column in this band, FlowMasterDetail.razor.css). Not drawn below 768: there the dock carries the keys. */
 .fpa {
     display: none;
 }
 
-@media (min-width: 768px) and (max-width: 1023.98px) {
+@media (min-width: 768px) {
     .fpa {
         display: flex;
     }
-
-    .fpa--wide {
-        display: none;
-    }
 }
 
+/* A surface that draws its own foot from 1024 px (DockContext.HiddenOnDesktop) keeps it; this bar steps aside there. */
 @media (min-width: 1024px) {
-    .fpa--wide {
-        display: flex;
+    .fpa.fpa--own {
+        display: none;
     }
 }
 

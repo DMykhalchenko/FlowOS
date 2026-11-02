@@ -10,7 +10,8 @@ namespace FlowOS.Tests.Component;
 
 public sealed class BookingRouteSelectorTests
 {
-    private static readonly DateTimeOffset Start = new(2026, 11, 2, 18, 0, 0, TimeSpan.Zero);
+    // ScheduleSlot.Create refuses a start in the past, and the previous date (2026-11-02 18:00Z) expired the day it was read; a far one does not.
+    private static readonly DateTimeOffset Start = new(2030, 1, 7, 18, 0, 0, TimeSpan.Zero);
 
     private static TimeRange Range() => new(Start, Start.AddHours(1));
 

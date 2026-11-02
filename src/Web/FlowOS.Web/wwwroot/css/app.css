@@ -2139,6 +2139,16 @@ a {
     margin: 0 auto;
 }
 
+/* #9340 — from 768 px the form's keys are FlowPanelActions at the foot of the panel; it takes the form's own centred 640px column (the view is a
+   grid, so the bar is its third row under the scrolling body). */
+.flow-create-view > .fpa {
+    position: static;
+    justify-self: center;
+    width: calc(100% - 40px);
+    max-width: 640px;
+    margin: 0 0 20px;
+}
+
 /* ── Hide browser-native number-input spinners globally ── */
 input[type="number"]::-webkit-inner-spin-button,
 input[type="number"]::-webkit-outer-spin-button {
@@ -2228,10 +2238,10 @@ html.lp-menu-open { overflow: hidden; }
    the window by a fixed 20px 24px and do not read the variable. */
 .fsh-sheet.ws-sheet { --dock-fade-h: 0px; }
 
-/* #7320 (board TabletSplit, D52-L6) — from 768 to 1023 px the keys of an open detail are a bar at the foot of its panel (FlowPanelActions), so the
-   contextual dock and its fade are not drawn while that bar is. The bar lives in FlowMasterDetail's sheet pane; the dock is a sibling shell element,
+/* #7320 (board TabletSplit, D52-L6), #9340 — from 768 px the keys of an open surface are a bar at the foot of its panel (FlowPanelActions), so the
+   contextual dock and its fade are not drawn while that bar is. The bar lives in the panel hosts (FlowMasterDetail, FlowCreatePanel, FlowWizardShell); the dock is a sibling shell element,
    hence the global selector. */
-@media (min-width: 768px) and (max-width: 1023.98px) {
+@media (min-width: 768px) {
     body:has(.fpa) :is(.dock-wrap.has-context, .dock-fade) {
         display: none;
     }
