@@ -1,0 +1,171 @@
+@* SPDX-License-Identifier: Apache-2.0 *@
+@using FlowOS.BuildingBlocks.Application.Errors
+@using FlowOS.BuildingBlocks.Domain.Platform
+@using FlowOS.Web.Booking
+@using FlowOS.Web.Components
+@using FlowOS.Web.Localization
+@using FlowOS.Web.Scheduling
+@implements IDisposable
+@inject ShellDockState Dock
+@inject IClassInvitationClient Invitations
+@inject IStringLocalizer<SharedResource> Shared
+@inject StudioTime StudioTime
+@inject ILogger<ClassInvitationSheet> Logger
+
+@* «Запрошення на заняття» (board StudentInviteReceive, DEC-394, #9279): the student's answer to a teacher's invitation to the teacher's own class — who invites, when and where, the seat held until the
+   deadline, and the text dock «Відхилити · Прийняти» (as EventMoveReceive's). An invitation that is no longer there (answered, withdrawn, lapsed) says so and offers nothing. The payment choice of the board is the
+   next layer: until then, accepting makes the booking exactly as any other and its payment is asked of the student as for any other. *@
+<FlowSheet Label="@Shared["ClassInvitation.Title"].Value" OnClose="CloseAsync">
+    <div class="cis">
+        @if (_loading)
+        {
+            <p class="cis-muted" role="status">@Shared["Common.Loading"]</p>
+        }
+        else if (_view is not { } view)
+        {
+            <p class="cis-muted" role="status" data-testid="class-invitation-gone">@Shared["ClassInvitation.Gone"]</p>
+        }
+        else
+        {
+            <div class="cis-eyebrow">@view.ClassTitle</div>
+            <h2 class="cis-title">@Shared["ClassInvitation.Title"]</h2>
+            <p class="cis-who">@string.Format(Shared["ClassInvitation.Who"].Value, TeacherName(view))</p>
+            <dl class="cis-facts">
+                <div class="cis-row">
+                    <dt>@Shared["ClassInvitation.When"]</dt>
+                    <dd>
+                        <span class="cis-when" data-testid="class-invitation-when">@WhenText(view)</span>
+                        <span class="cis-sub">@PlaceText(view)</span>
+                    </dd>
+                </div>
+            </dl>
+            <p class="cis-hold" data-testid="class-invitation-hold">@string.Format(Shared["ClassInvitation.Hold"].Value, DeadlineText(view))</p>
+            @if (_failed)
+            {
+                <p class="flow-inline-message flow-inline-message-error" role="alert" data-testid="class-invitation-error">@Shared["Common.UnexpectedError"]</p>
+            }
+        }
+    </div>
+</FlowSheet>
+
+@code {
+    [Parameter, EditorRequired] public PlatformActorId Actor { get; set; }
+
+    [Parameter, EditorRequired] public Guid BookingId { get; set; }
+
+    [Parameter] public EventCallback OnClose { get; set; }
+
+    /// <summary>The student answered (accepted or declined): the page takes the row off its list and closes the sheet.</summary>
+    [Parameter] public EventCallback OnAnswered { get; set; }
+
+    private ClassInvitationView? _view;
+    private bool _loading = true;
+    private bool _busy;
+    private bool _failed;
+    private int _dockToken;
+
+    protected override async Task OnInitializedAsync()
+    {
+        RefreshDock();
+        try
+        {
+            _view = await Invitations.GetAsync(Actor, BookingId, CancellationToken.None);
+        }
+        catch (Exception ex)
+        {
+            Logger.LogError(ex, "Reading the teacher's invitation failed");
+            _view = null;
+        }
+        finally
+        {
+            _loading = false;
+        }
+
+        RefreshDock();
+    }
+
+    private string TeacherName(ClassInvitationView view) => string.IsNullOrWhiteSpace(view.TeacherName) ? Shared["ClassInvitation.UnnamedTeacher"].Value : view.TeacherName;
+
+    private string WhenText(ClassInvitationView view)
+    {
+        var start = StudioTime.ToDisplay(view.StartUtc);
+        var culture = System.Globalization.CultureInfo.CurrentCulture;
+        return $"{start.ToString("ddd, d MMMM", culture)} · {start.ToString("HH:mm", culture)}";
+    }
+
+    // «Світлий зал · 6 з 12» — the place when the class has one, then the seats taken of all; a class with no capacity says no number.
+    private string PlaceText(ClassInvitationView view)
+    {
+        var parts = new List<string>();
+        if (!string.IsNullOrWhiteSpace(view.PlaceName))
+            parts.Add(view.PlaceName);
+        if (view.Capacity > 0)
+            parts.Add(string.Format(Shared["ClassInvitation.Seats"].Value, view.SeatsTaken, view.Capacity));
+        return string.Join(" · ", parts);
+    }
+
+    // «пн, 19:00» — the day of the deadline with its weekday, and the time.
+    private string DeadlineText(ClassInvitationView view)
+    {
+        var at = StudioTime.ToDisplay(view.ExpiresAtUtc);
+        return at.ToString("ddd, HH:mm", System.Globalization.CultureInfo.CurrentCulture);
+    }
+
+    // The board's dock is text only: «Відхилити · Прийняти», no «Назад» (a sheet closes by swipe, scrim, Esc or system back).
+    private void RefreshDock()
+    {
+        var keys = new List<DockKey>();
+        if (_view is not null)
+        {
+            keys.Add(new DockKey(Shared["ClassInvitation.Decline"].Value, string.Empty, EventCallback.Factory.Create(this, DeclineAsync), Enabled: !_busy));
+            keys.Add(new DockKey(Shared["ClassInvitation.Accept"].Value, string.Empty, EventCallback.Factory.Create(this, AcceptAsync), DockKeyKind.Primary, Enabled: !_busy));
+        }
+
+        var context = new DockContext(OnSave: EventCallback.Empty, SaveLabel: string.Empty, OnClose: () => { }, CloseLabel: string.Empty, Keys: keys);
+        if (_dockToken != 0)
+            Dock.Replace(_dockToken, context);
+        else
+            _dockToken = Dock.EnterOver(context);
+
+        StateHasChanged();
+    }
+
+    private Task CloseAsync() => OnClose.InvokeAsync();
+
+    private Task AcceptAsync() => AnswerAsync(() => Invitations.AcceptAsync(Actor, BookingId, CancellationToken.None));
+
+    private Task DeclineAsync() => AnswerAsync(() => Invitations.DeclineAsync(Actor, BookingId, CancellationToken.None));
+
+    private async Task AnswerAsync(Func<Task> answer)
+    {
+        if (_busy)
+            return;
+
+        _busy = true;
+        _failed = false;
+        RefreshDock();
+        try
+        {
+            await answer();
+            await OnAnswered.InvokeAsync();
+        }
+        catch (InvalidOperationException ex) when (DomainErrorLocalizer.IsDomainErrorCode(ex.Message))
+        {
+            // «Клас заповнений», «строк минув»: the domain's own reason, in words; the sheet stays for the person to read it.
+            Logger.LogInformation("The class invitation was not answered: {Code}", ex.Message);
+            _failed = true;
+        }
+        catch (Exception ex)
+        {
+            Logger.LogError(ex, "Answering the teacher's invitation failed");
+            _failed = true;
+        }
+        finally
+        {
+            _busy = false;
+            RefreshDock();
+        }
+    }
+
+    public void Dispose() => Dock.Exit(_dockToken);
+}

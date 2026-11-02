@@ -86,8 +86,14 @@ public sealed class ActionItemsClient : IActionItemsClient
                 .GetStartsAsync([.. unpaid.Where(i => slotOf.ContainsKey(i.Id)).Select(i => new ScheduleSlotId(slotOf[i.Id])).Distinct()], cancellationToken)
                 .ConfigureAwait(false)).ToDictionary(p => p.Key, p => p.Value);
         var payerOf = await ResolvePayersAsync(sp, unpaid, cancellationToken).ConfigureAwait(false);
+        var inviterOf = await ResolveInvitersAsync(sp, items, cancellationToken).ConfigureAwait(false);
 
-        return [.. items.Select(item => RowOf(item, slotOf, titles, hallNameOf, requestTitleOf, starts, payerOf))];
+        // «Марія Б.» is what the row of an invitation names (board ActualStudentInvite) — who invites, not the class (the sheet names the class).
+        return [.. items.Select(item =>
+        {
+            var row = RowOf(item, slotOf, titles, hallNameOf, requestTitleOf, starts, payerOf);
+            return inviterOf.TryGetValue(item.Id, out var inviter) ? row with { Title = inviter } : row;
+        })];
     }
 
     public async Task<bool> DismissAsync(Guid actorId, Guid itemId, CancellationToken cancellationToken)
@@ -241,6 +247,38 @@ public sealed class ActionItemsClient : IActionItemsClient
             }
 
             result[item.Id] = new Payer(name, owed > 0 ? owed : null);
+        }
+
+        return result;
+    }
+
+    // DEC-394 — the teacher behind each invitation: the booking says who invited, the practitioner profile says the name; one batched pass, an item whose teacher cannot be read keeps the class title.
+    private static async Task<Dictionary<Guid, string>> ResolveInvitersAsync(IServiceProvider sp, IReadOnlyList<ActionItemDto> items, CancellationToken cancellationToken)
+    {
+        var invitations = items.Where(i => i is { Type: ActionItemType.ClassInvitation, SubjectKind: ActionItemSubjectKind.Booking }).ToList();
+        var result = new Dictionary<Guid, string>();
+        if (invitations.Count == 0)
+            return result;
+
+        var bookings = sp.GetRequiredService<IBookingRepository>();
+        var practitioners = sp.GetRequiredService<FlowOS.Web.Practitioner.IPractitionerClient>();
+        var names = new Dictionary<Guid, string?>();
+        foreach (var item in invitations)
+        {
+            var booking = await bookings.FindInvitationAsync(new BookingId(item.SubjectId), cancellationToken).ConfigureAwait(false);
+            if (booking?.InvitedByActorId is not { } teacher)
+                continue;
+
+            if (!names.TryGetValue(teacher, out var name))
+            {
+                var profile = await practitioners.GetOwnProfileAsync(new PlatformActorId(teacher), cancellationToken).ConfigureAwait(false);
+                // «Марія Бондар» → «Марія Б.»: the first name and the first letter of the last word.
+                var parts = (profile?.DisplayName ?? string.Empty).Split(' ', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries);
+                names[teacher] = name = parts.Length == 0 ? null : ShortName(parts[0], parts.Length > 1 ? parts[^1] : null);
+            }
+
+            if (name is not null)
+                result[item.Id] = name;
         }
 
         return result;

@@ -3936,4 +3936,34 @@ Email: {Email}
   <data name="StudentMore.Cancel" xml:space="preserve">
     <value>Скасувати</value>
   </data>
+  <data name="ClassInvitation.Title" xml:space="preserve">
+    <value>Запрошення на заняття</value>
+  </data>
+  <data name="ClassInvitation.Who" xml:space="preserve">
+    <value>{0} записує вас</value>
+  </data>
+  <data name="ClassInvitation.UnnamedTeacher" xml:space="preserve">
+    <value>Викладач</value>
+  </data>
+  <data name="ClassInvitation.When" xml:space="preserve">
+    <value>Коли</value>
+  </data>
+  <data name="ClassInvitation.Seats" xml:space="preserve">
+    <value>{0} з {1}</value>
+  </data>
+  <data name="ClassInvitation.Hold" xml:space="preserve">
+    <value>Місце тримаємо до {0}. Не відповісте — місце звільниться.</value>
+  </data>
+  <data name="ClassInvitation.Gone" xml:space="preserve">
+    <value>Це запрошення вже неактуальне.</value>
+  </data>
+  <data name="ClassInvitation.Decline" xml:space="preserve">
+    <value>Відхилити</value>
+  </data>
+  <data name="ClassInvitation.Accept" xml:space="preserve">
+    <value>Прийняти</value>
+  </data>
+  <data name="Actual.Actions.Verb.Reply" xml:space="preserve">
+    <value>Відповісти</value>
+  </data>
 </root>

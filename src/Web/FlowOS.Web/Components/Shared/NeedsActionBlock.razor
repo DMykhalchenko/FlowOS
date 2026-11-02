@@ -100,6 +100,7 @@
         ActionItemType.JoinOnline => "open_in_new",
         ActionItemType.MovedClass => "swap",
         ActionItemType.ClassPlace => "location-pin",
+        ActionItemType.ClassInvitation => "add",
         _ => "info",
     };
 
@@ -148,6 +149,7 @@
         ActionItemType.JoinOnline => Shared["Actual.Actions.Verb.Join"],
         ActionItemType.MovedClass => Shared["Actual.Actions.Verb.PickTime"],
         ActionItemType.ClassPlace => Shared["Actual.Actions.Verb.AddPlace"],
+        ActionItemType.ClassInvitation => Shared["Actual.Actions.Verb.Reply"],
         _ => Shared["Actual.Actions.Verb.Open"],
     };
 }

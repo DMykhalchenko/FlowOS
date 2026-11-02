@@ -196,6 +196,12 @@
             <UnpaidBookingSheet Row="unpaid" Actor="unpaidActor" OnClose="CloseUnpaidBooking" OnAcceptPayment="AcceptUnpaidPayment" OnDismissed="UnpaidBookingDismissed" />
         }
 
+        @* DEC-394 — «Запрошення на заняття»: the student's answer to a teacher's invitation (board StudentInviteReceive). *@
+        @if (_classInvitation is { } invited && _actorId is { } invitedActor)
+        {
+            <ClassInvitationSheet Actor="invitedActor" BookingId="invited.Item.SubjectId" OnClose="CloseClassInvitation" OnAnswered="ClassInvitationAnswered" />
+        }
+
         @* #7431 S6d — «Підтвердити заняття»: the studio's answer to a teacher's request (board HostingRequest). The studio is the item's own tenant, the answer is the account's to give. *@
         @if (_hostingRequest is { } asked && asked.Item.TenantId is { } askedStudio)
         {
@@ -3037,6 +3043,9 @@
             _selectedClassPlace = row;
         else if (row is { SlotId: not null, Item: { Type: FlowOS.Modules.Notifications.Domain.ActionItems.ActionItemType.PaymentAwaiting, TenantId: not null } })
             _unpaidBooking = row;
+        // «Відповісти» on a teacher's invitation (DEC-394, board StudentInviteReceive) opens the student's answer, not the class: the one thing asked is «Прийняти / Відхилити».
+        else if (row.Item.Type == FlowOS.Modules.Notifications.Domain.ActionItems.ActionItemType.ClassInvitation)
+            _classInvitation = row;
         else if (row.SlotId is { } slotId)
             OpenClassFromDetail(slotId);
         else if (row is { RequestId: not null, Item.TenantId: not null })
@@ -3058,6 +3067,19 @@
 
     // The studio's sheet for a hosting request (S6d): opened from its row, closed by «Назад» or once the studio answered — then the list is read again, the row being gone.
     private FlowOS.Web.Notifications.ActionItems.ActionItemRow? _hostingRequest;
+
+    // The student's answer to a teacher's invitation: closed by the swipe, the scrim or «Esc» (the item stays) or once answered — then the row is taken off the list, the item
+    // closing through the outbox a moment AFTER the answer, as for a hosting request.
+    private FlowOS.Web.Notifications.ActionItems.ActionItemRow? _classInvitation;
+
+    private void CloseClassInvitation() => _classInvitation = null;
+
+    private void ClassInvitationAnswered()
+    {
+        var answered = _classInvitation?.Item.Id;
+        _classInvitation = null;
+        _actionRows = [.. _actionRows.Where(r => r.Item.Id != answered)];
+    }
 
     private void CloseHostingRequest() => _hostingRequest = null;
 
