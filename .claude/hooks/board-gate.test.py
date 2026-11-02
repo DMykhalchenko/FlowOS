@@ -396,6 +396,26 @@ def run():
             bg.pr_command("flowos issue get 8412") is None,
         )
 
+    # #9318 — the CLI box wraps at 80 columns; a wrap between two words of the state cell joined with a space
+    # and left «P2  #9309» (two spaces), which STATE_RE refuses, so no PR body could match that row.
+    wrapped = (
+        "| `/data-deletion` | DataDeletion, DataDeletionStatus | 5 | Zenbook | дефект P2\n"
+        "#9309 | 02.11 local, 390 и 1440: текст-инструкция вместо экрана действий |\n"
+        "| `/contacts` | Contacts | 5 | Zenbook | совпадает | note |\n"
+    )
+    rows = bg.parse_table(wrapped)
+    check(
+        "parse_table: a wrapped state is one-spaced",
+        rows.get("/data-deletion") == "дефект P2 #9309",
+    )
+    check(
+        "parse_table: the one-spaced state passes STATE_RE",
+        bool(bg.STATE_RE.match(rows.get("/data-deletion", ""))),
+    )
+    check(
+        "parse_table: the next row is untouched", rows.get("/contacts") == "совпадает"
+    )
+
     print(f"\n{total[0] - len(failures)}/{total[0]} passed")
     return 1 if failures else 0
 
