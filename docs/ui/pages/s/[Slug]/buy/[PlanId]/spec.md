@@ -115,9 +115,15 @@ A **plan card** (`mp-plan-card`) — name · terms · price — rendered in ever
 - **After settlement the card states the terms it was BOUGHT on**, read from the purchase snapshot —
   never from the live plan. The studio may re-price between the tap and the callback, and only one of
   those numbers is a fact about this client (the same rule the booking page's receipt line follows).
-- **One key**, «Придбати» — the canon lit-key (`--take` text + underline + glow, no fill,
-  `component-canon.md` §3). Not the plain `<button>` the booking page still carries: that is a known
-  §3 violation in that page's own Discrepancies, and a new surface must not inherit it.
+- **The Ready state is the `BuyPlan` board** (#9312, layer 1 of the stack): eyebrow «<простір> · абонемент»,
+  heading «N занять» (the plan name for an unlimited plan), one line «ціна · ціна за заняття · N днів від
+  дня оплати» (the per-visit figure only when the price divides into whole kopecks per visit), «Для кого»
+  — the signed-in account by name and masked phone with «Змінити» → `/me/account` — «Як оплатити» with the
+  ways that exist, the consent line (`/terms`, `/refund-policy`) and the filled 56 px pill «Оплатити <сума>»
+  (`--take-ink` fill; the board supersedes the §3 lit key on this surface). Later layers add the discipline
+  chips and «Не діє на…» (the plan must first carry what it applies to) and «На місці» (only for a space
+  that accepts it and records the payment at the desk, with #7542). The board's «30 днів від першого
+  заняття» is NOT built: validity runs from the day of payment.
 - **Back-link to `/s/{Slug}`** in every state — the discovery-graph edge this route owes its visitor
   (`page-canon.md` §6). It is the studio's **name**, never the slug.
 
