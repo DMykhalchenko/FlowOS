@@ -65,7 +65,9 @@ public sealed class AcceptInstructorInvitationHandler
         var profile = await _profiles.FindByActorAsync(command.ActorId, cancellationToken).ConfigureAwait(false);
         if (profile is null)
         {
-            profile = PractitionerProfile.Create(command.ActorId, invitation.InviteeName);
+            profile = await FreeSlugProfileFactory
+                .CreateAsync(_profiles, command.ActorId, invitation.InviteeName, cancellationToken)
+                .ConfigureAwait(false);
             await _profiles.AddAsync(profile, cancellationToken).ConfigureAwait(false);
         }
 

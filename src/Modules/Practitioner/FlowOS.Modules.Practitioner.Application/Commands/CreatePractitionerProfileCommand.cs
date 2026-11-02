@@ -1,7 +1,6 @@
 // SPDX-License-Identifier: Apache-2.0
 using FlowOS.BuildingBlocks.Domain.Platform;
 using FlowOS.Modules.Practitioner.Application.Queries;
-using FlowOS.Modules.Practitioner.Domain.Aggregates;
 
 namespace FlowOS.Modules.Practitioner.Application.Commands;
 
@@ -18,7 +17,9 @@ public sealed class CreatePractitionerProfileHandler
         CreatePractitionerProfileCommand command,
         CancellationToken cancellationToken)
     {
-        var profile = PractitionerProfile.Create(command.ActorId, command.DisplayName);
+        var profile = await FreeSlugProfileFactory
+            .CreateAsync(_repository, command.ActorId, command.DisplayName, cancellationToken)
+            .ConfigureAwait(false);
 
         await _repository.AddAsync(profile, cancellationToken).ConfigureAwait(false);
         await _repository.SaveChangesAsync(cancellationToken).ConfigureAwait(false);
