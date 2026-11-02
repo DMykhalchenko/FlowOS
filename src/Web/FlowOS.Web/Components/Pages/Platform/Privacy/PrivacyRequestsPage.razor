@@ -4,6 +4,7 @@
 @using FlowOS.Web.Components.Pages.Platform.Home
 @using System.Globalization
 @using FlowOS.Modules.Platform.Application.Privacy
+@using FlowOS.Modules.Platform.Application.Identity
 @using FlowOS.Modules.Platform.Domain.Privacy
 @using FlowOS.Web.Privacy
 @using FlowOS.Web.Security
@@ -244,7 +245,7 @@
                 </span>
                 <span class="pq-sep" aria-hidden="true">·</span>
                 <span class="pq-age">@PackageAge(pkg.RequestedAtUtc)</span>
-                <span class="pq-who @(pkg.SubjectEmail is null ? "gone" : "")">@(pkg.SubjectEmail ?? Localizer["PrivacyQueue.AccountGone"].Value)</span>
+                <span class="pq-who @(pkg.SubjectEmail is null ? "gone" : "")">@(pkg.SubjectEmail is { } subject ? EmailMask.Mask(subject) : Localizer["PrivacyQueue.AccountGone"].Value)</span>
                 @if (PackageFacts(pkg) is { Length: > 0 } facts)
                 {
                     <span class="pq-facts">@facts</span>
@@ -443,8 +444,9 @@
     // Never a raw GUID (page-canon forbids it, and the id would not help anyway): an actor with no
     // surviving account reads as such, and the row is still shown — it is precisely the one an operator
     // must not lose track of.
+    // The address is masked (D37-G3): the queue has no reveal, the operator resolves the request without reading it.
     private string SubjectText(PrivacyRequestQueueItem row) =>
-        row.SubjectEmail ?? Localizer["PrivacyQueue.AccountGone"].Value;
+        row.SubjectEmail is { } email ? EmailMask.Mask(email) : Localizer["PrivacyQueue.AccountGone"].Value;
 
     private string KindName(string requestType) => requestType == nameof(PrivacyRequestType.AccountDeletion)
         ? Localizer["PrivacyQueue.KindDeletion"].Value
@@ -506,6 +508,7 @@
             "privacy.export_build_failed" => "PrivacyQueue.FailBuild",
             "privacy.export_notification_undeliverable" => "PrivacyQueue.FailUndeliverable",
             "privacy.export_delivery_stalled" => "PrivacyQueue.FailStalled",
+            "privacy.export_no_delivery_origin" => "PrivacyQueue.FailNoDeliveryOrigin",
             _ => null,
         };
         return key is null ? reason : Localizer[key].Value;

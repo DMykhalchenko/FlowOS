@@ -5,6 +5,7 @@
 @using System.Globalization
 @using FlowOS.BuildingBlocks.Application.Platform
 @using FlowOS.Modules.Platform.Application.Feedback
+@using FlowOS.Modules.Platform.Application.Identity
 @using FlowOS.Modules.Platform.Domain.Feedback
 @using FlowOS.Web.Platform
 @using FlowOS.Web.Security
@@ -323,13 +324,13 @@
         return cut ? (text.TrimEnd() + "…", true) : (message, false);
     }
 
-    // Name and email when given, «Анонімно» when neither is — both are optional on the form, so an absent one
-    // is omitted rather than shown as an empty field.
+    // Name and the MASKED e-mail when given (D37-G3: feedback has no reveal), «Анонімно» when neither is — both are optional
+    // on the form, so an absent one is omitted rather than shown as an empty field.
     private string SenderLine(FeedbackQueueItem row) => (row.Name, row.Email) switch
     {
-        ({ } name, { } email) => $"{name} · {email}",
+        ({ } name, { } email) => $"{name} · {EmailMask.Mask(email)}",
         ({ } name, null) => name,
-        (null, { } email) => email,
+        (null, { } email) => EmailMask.Mask(email),
         _ => Localizer["FeedbackQueue.Anonymous"],
     };
 

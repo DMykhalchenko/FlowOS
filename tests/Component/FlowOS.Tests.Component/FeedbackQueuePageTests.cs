@@ -129,7 +129,7 @@ public sealed class FeedbackQueuePageTests : FlowOSTestContext
     }
 
     [Fact]
-    public void Sender_ShowsNameAndEmail_OrAnonymousWhenNeitherWasGiven()
+    public void Sender_ShowsNameAndMaskedEmail_OrAnonymousWhenNeitherWasGiven()
     {
         _client.Items.Add(Item("with contact", FeedbackSubmissionStatus.New, "Оксана", "oksana@example.com"));
         _client.Items.Add(Item("no contact", FeedbackSubmissionStatus.New, null, null));
@@ -138,7 +138,8 @@ public sealed class FeedbackQueuePageTests : FlowOSTestContext
 
         cut.WaitForAssertion(() => Assert.Equal(2, cut.FindAll(".fb-who").Count));
         var senders = cut.FindAll(".fb-who").Select(e => e.TextContent).ToList();
-        Assert.Contains("Оксана · oksana@example.com", senders);
+        Assert.Contains("Оксана · o•••@example.com", senders);
+        Assert.DoesNotContain("oksana@example.com", cut.Markup);
         Assert.DoesNotContain(senders, s => s.Trim().Length == 0);
     }
 
