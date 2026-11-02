@@ -1,11 +1,12 @@
 @* SPDX-License-Identifier: Apache-2.0 *@
 @page "/p/{ActorSlug}/pages/{PageSlug}"
-@layout LandingLayout
+@layout EmbedLayout
 @attribute [AllowAnonymous]
 @using FlowOS.BuildingBlocks.Domain.Platform
 @using FlowOS.Modules.ContentHub.Application.Queries
 @using FlowOS.Web.Components
 @using FlowOS.Web.ContentHub
+@using System.Globalization
 @using FlowOS.Web.Localization
 @using FlowOS.Web.Practitioner
 @using FlowOS.Web.SEO
@@ -51,12 +52,13 @@ else
         <link rel="canonical" href="@CanonicalUrl" />
     </HeadContent>
 
-    <article class="pub-content-page">
+    <main class="pub-content-page">
+    <article>
         <header class="pub-content-header">
             <div class="pub-content-toprow">
                 @if (_authorSlug is not null)
                 {
-                    <a class="pub-content-back" href="/p/@ActorSlug">← @_authorName</a>
+                    <a class="pub-content-back" href="/p/@ActorSlug">‹ @_authorName</a>
                 }
                 @* #4849 — same copy-link share the practitioner profile has carried since #2450, so
                    the pages an actor is meant to promote are not left without the affordance. *@
@@ -65,11 +67,13 @@ else
                     <span>@(_justCopied ? Localizer["ContentPage.ActionShareCopied"] : Localizer["ContentPage.ActionShare"])</span>
                 </button>
             </div>
+            <div class="pub-content-eyebrow">@Localizer["ContentPage.EyebrowPractitioner"]</div>
             <h1 class="pub-content-title">@_page.Title</h1>
+            <div class="pub-content-meta">@MetaLine</div>
         </header>
 
         <div class="pub-content-body">
-            @foreach (var block in _page.Blocks.OrderBy(b => b.Order))
+            @foreach (var block in BodyBlocks)
             {
                 @if (block.BlockType == "Heading" && block.HeadingText is not null)
                 {
@@ -145,6 +149,13 @@ else
             }
         </div>
     </article>
+    @if (ClosingCta is { } closing)
+    {
+        <div class="pub-content-closing">
+            <a href="@closing.CtaUrl" class="pub-content-closing-key" rel="noopener noreferrer">@closing.CtaLabel</a>
+        </div>
+    }
+    </main>
 }
 
 @code {
@@ -178,6 +189,28 @@ else
         _authorName = profile.DisplayName;
         _page = await ContentClient.GetPublishedPageAsync(actorId, PageSlug, CancellationToken.None);
         _loading = false;
+    }
+
+    // DEC-314 / D36-C1: the page ends in one action. Until the closing action is its own field
+    // (#7576), a Cta block that is the last block of the page is that action.
+    private IReadOnlyList<ContentBlockDto> OrderedBlocks => _page!.Blocks.OrderBy(b => b.Order).ToList();
+
+    private ContentBlockDto? ClosingCta =>
+        OrderedBlocks is [.., { BlockType: "Cta", CtaLabel: not null, CtaUrl: not null } last] ? last : null;
+
+    private IEnumerable<ContentBlockDto> BodyBlocks =>
+        ClosingCta is { } closing ? OrderedBlocks.Where(b => b != closing) : OrderedBlocks;
+
+    private string MetaLine
+    {
+        get
+        {
+            var reading = string.Format(CultureInfo.CurrentCulture, Localizer["ContentPage.ReadingTime"].Value, ContentReadingTime.Minutes(_page!.Blocks));
+            if (_page.UpdatedAt is not { } updated) return reading;
+
+            var date = updated.ToString("d MMMM", CultureInfo.CurrentCulture);
+            return $"{string.Format(CultureInfo.CurrentCulture, Localizer["ContentPage.Updated"].Value, date)} · {reading}";
+        }
     }
 
     private string CanonicalUrl => $"{PublicSite.Origin(Nav.BaseUri)}/p/{ActorSlug}/pages/{PageSlug}";

@@ -1653,6 +1653,15 @@
   <data name="Enrollment.WithdrawDone" xml:space="preserve">
     <value>Запис відкликано</value>
   </data>
+  <data name="ContentPage.EyebrowPractitioner" xml:space="preserve">
+    <value>Сторінка викладача</value>
+  </data>
+  <data name="ContentPage.Updated" xml:space="preserve">
+    <value>оновлено {0}</value>
+  </data>
+  <data name="ContentPage.ReadingTime" xml:space="preserve">
+    <value>{0} хв читання</value>
+  </data>
   <data name="ContentPage.ActionShare" xml:space="preserve">
     <value>Поділитись</value>
   </data>
