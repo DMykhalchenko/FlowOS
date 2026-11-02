@@ -46,8 +46,8 @@
        Below 1024 the scrim is not drawn (the phone's Menu is a screen, not a sheet over one). *@
     <div class="ls-scrim ls-scrim--menu" aria-hidden="true" @onclick="CloseAsync"></div>
     <section id="@SheetId" class="ls-sheet ls-sheet--menu" role="dialog" aria-modal="true" aria-label="@Shared["Nav.Menu"]" tabindex="-1" @ref="_sheet" @onkeydown="OnKeyDown">
-        @* D52-N12 (#8861): ONE markup for both frames. From 1024 px a panel — places on the left, the person on the right (boards DeskMenuOwner, DeskMenuTeacher, DeskMenuStudent). Below 1024 px a bottom sheet
-           (boards MenuOwner, MenuTeacher, MenuStudent): the places, or — when the header avatar asked for it (`?menu=me`) — the person alone (boards MeOwner, MeOwnerPhoto, MeStudent). A sheet closes by swipe,
+        @* D52-N12 (#8861): ONE markup for both frames. From 1024 px a panel — places on the left, the person on the right (boards DeskMenuPlacesSpace, DeskMenuPlacesTeachAll, DeskMenuPlacesStudentAll). Below 1024 px a bottom sheet
+           (boards MenuPlacesSpace, MenuPlacesTeach, MenuPlacesStudent): the places, or — when the header avatar asked for it (`?menu=me`) — the person alone (boards MeOwner, MeOwnerPhoto, MeStudent). A sheet closes by swipe,
            scrim, Escape; it has no «Назад». *@
         <span class="ls-grab" aria-hidden="true"></span>
         <div class="@("dp" + (PersonRequested ? " dp--me" : string.Empty))">
