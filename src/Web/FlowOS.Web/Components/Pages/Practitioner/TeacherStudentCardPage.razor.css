@@ -176,3 +176,102 @@
     font-weight: 600;
     color: var(--take-ink);
 }
+
+/* #9279, board DeskMyStudents — from 1024 px the list stays on the left and the card is its right-hand panel; below it the card is the whole page (the list is not drawn). */
+.tcs ::deep .ts--beside {
+    display: none;
+}
+
+.tc-line--desk,
+.tc-desk-acts {
+    display: none;
+}
+
+.tc-desk-more,
+.tc-desk-invite {
+    min-height: 44px;
+    padding: 0 18px;
+    border-radius: 22px;
+    font: inherit;
+    font-size: 14px;
+    font-weight: 700;
+    cursor: pointer;
+}
+
+.tc-desk-more {
+    border: 1px solid var(--line-row);
+    background: transparent;
+    color: var(--sumi-2);
+}
+
+.tc-desk-invite {
+    border: 1px solid var(--take);
+    background: var(--take-lo);
+    color: var(--take-ink);
+}
+
+.tc-desk-more:focus-visible,
+.tc-desk-invite:focus-visible {
+    outline: var(--focus-ring);
+    outline-offset: 2px;
+}
+
+.tc-from {
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+    padding: 12px 0;
+    border-bottom: 1px solid var(--line-row);
+}
+
+.tc-from-v {
+    font-size: 14px;
+    line-height: 1.4;
+    color: var(--sumi);
+}
+
+.tc-from-v--sub {
+    font-size: 12px;
+    color: var(--sumi-3);
+}
+
+@media (min-width: 1024px) {
+    .tcs {
+        display: grid;
+        grid-template-columns: minmax(0, 1fr) 380px;
+        gap: 32px;
+        align-items: start;
+    }
+
+    .tcs ::deep .ts--beside {
+        display: block;
+    }
+
+    .tc {
+        position: sticky;
+        top: 16px;
+        padding: 14px 20px 24px;
+        border: 1px solid var(--line-row);
+        border-radius: 18px;
+        box-sizing: border-box;
+    }
+
+    .tc-back {
+        display: none;
+    }
+
+    .tc-line--desk {
+        display: flex;
+    }
+
+    .tc-from.tc-line--desk {
+        display: flex;
+    }
+
+    .tc-desk-acts {
+        display: flex;
+        justify-content: space-between;
+        gap: 12px;
+        margin-top: 16px;
+    }
+}

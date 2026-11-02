@@ -4020,6 +4020,33 @@ Submitted: {SubmittedAt}</value>
   <data name="MyStudentCard.InviteKey" xml:space="preserve">
     <value>Invite</value>
   </data>
+  <data name="MyStudentCard.Paid" xml:space="preserve">
+    <value>Paid to you</value>
+  </data>
+  <data name="MyStudentCard.PaidValue" xml:space="preserve">
+    <value>last {0} UAH · {1}</value>
+  </data>
+  <data name="MyStudentCard.From" xml:space="preserve">
+    <value>How they got on your list</value>
+  </data>
+  <data name="MyStudentCard.FromInPerson" xml:space="preserve">
+    <value>Booked your class in person</value>
+  </data>
+  <data name="MyStudentCard.FromOnline" xml:space="preserve">
+    <value>Booked your online class</value>
+  </data>
+  <data name="MyStudentCard.FromRental" xml:space="preserve">
+    <value>Booked your class in a rented hall</value>
+  </data>
+  <data name="MyStudentCard.FromStudio" xml:space="preserve">
+    <value>Came to your class at a studio — name only</value>
+  </data>
+  <data name="MyStudentCard.FromStudioNotes" xml:space="preserve">
+    <value>your student, not a student of «{0}» · the studio's notes are not here</value>
+  </data>
+  <data name="MyStudentCard.InviteDesk" xml:space="preserve">
+    <value>Invite to a class</value>
+  </data>
   <data name="Notifications.Type.InvitationDeclined" xml:space="preserve">
     <value>Invitation declined</value>
   </data>

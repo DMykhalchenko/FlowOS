@@ -19,6 +19,7 @@ using FlowOS.Modules.LearningPaths.Application.Queries;
 using FlowOS.Modules.LearningPaths.Domain.Aggregates;
 using FlowOS.Modules.LearningPaths.Domain.ValueObjects;
 using FlowOS.Modules.Payments.Application.Queries;
+using FlowOS.Modules.Payments.Domain.Aggregates;
 using FlowOS.Modules.Payments.Domain.ValueObjects;
 using FlowOS.Modules.Relationships.Application.Commands;
 using FlowOS.Modules.Platform.Application.Tenants;
@@ -55,6 +56,11 @@ public interface IPeopleClient
     // A read that returns a phone writes the platform disclosure record in the same call; a refusal writes nothing.
     // DEC-392: the soonest class the teacher owns and the student is booked on; null when there is none.
     Task<StudentNextClass?> GetTeacherStudentNextClassAsync(PlatformActorId teacherId, PlatformActorId studentId, DateTimeOffset now, CancellationToken cancellationToken);
+
+    // Board DeskMyStudents, «Оплати вам»: the last payment this person made to this teacher, read over the last year; null when there is none. Payments a teacher is owed exist only
+    // where an order was made (a hall the teacher hotels at, DEC-107), so for a venue-less class there is none and the line is absent, not zero.
+    Task<StudentLastPayment?> GetTeacherStudentLastPaymentAsync(PlatformActorId teacherId, PlatformActorId studentId, DateTimeOffset now, CancellationToken cancellationToken) =>
+        Task.FromResult<StudentLastPayment?>(null);
 
     // DEC-393: the teacher's private note about a person in their list; read and written by the teacher alone. A write for someone who is not in the teacher's list is refused.
     Task<string?> GetTeacherStudentNoteAsync(PlatformActorId teacherId, PlatformActorId studentId, CancellationToken cancellationToken);
@@ -220,6 +226,20 @@ public sealed class PeopleClient : IPeopleClient
             return null;
 
         return new StudentNextClass(next.StartUtc, next.Title);
+    }
+
+    public async Task<StudentLastPayment?> GetTeacherStudentLastPaymentAsync(PlatformActorId teacherId, PlatformActorId studentId, DateTimeOffset now, CancellationToken cancellationToken)
+    {
+        await using var scope = _scopeFactory.CreateAsyncScope();
+        var payments = await scope.ServiceProvider.GetRequiredService<GetPayeePaymentsInWindowQueryHandler>()
+            .HandleAsync(new GetPayeePaymentsInWindowQuery(ConnectionOwner.Practitioner(teacherId), now.AddYears(-1), now), cancellationToken).ConfigureAwait(false);
+
+        var paid = payments
+            .Where(p => p.ClientId == studentId.Value && p.Status is nameof(PaymentStatus.Completed) or nameof(PaymentStatus.Accepted))
+            .Select(p => (p.AmountKopecks, At: p.AcceptedAt ?? p.CompletedAt ?? p.CreatedAt))
+            .OrderByDescending(p => p.At)
+            .FirstOrDefault();
+        return paid.AmountKopecks > 0 ? new StudentLastPayment(paid.AmountKopecks, paid.At) : null;
     }
 
     public async Task<string?> GetTeacherStudentNoteAsync(PlatformActorId teacherId, PlatformActorId studentId, CancellationToken cancellationToken)
