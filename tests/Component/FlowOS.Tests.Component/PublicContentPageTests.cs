@@ -92,14 +92,14 @@ public sealed class PublicContentPageTests : FlowOSTestContext
     }
 
     [Fact]
-    public void Renders_Publish_Date_In_Culture_Order_Not_Hardcoded_US_Order()
+    public void Renders_UpdatedDate_In_Culture_Order_Not_Hardcoded_US_Order()
     {
-        // #3746 — ToString("MMMM d, yyyy") was hardcoded US-order: under uk culture it produced
-        // "серпня 6, 2026" (Ukrainian month name, English day-month-year order). The fixed format
-        // must follow CurrentCulture, matching the pattern LegalDocumentPage.razor already uses.
+        // #3746 — the date was hardcoded US-order: under uk culture it produced "серпня 6" (Ukrainian month
+        // name, English order). It must follow CurrentCulture. Since #9322 the line is the board's
+        // «оновлено <date> · N хв читання» (D36-C1, DEC-314), built from the last edit, not from PublishedAt.
         _client.Page = MakePage("about", "About Us", "Body") with
         {
-            PublishedAt = new DateTimeOffset(2026, 8, 6, 0, 0, 0, TimeSpan.Zero),
+            UpdatedAt = new DateTimeOffset(2026, 8, 6, 0, 0, 0, TimeSpan.Zero),
         };
 
         WithUkrainianCulture(() =>
@@ -108,15 +108,7 @@ public sealed class PublicContentPageTests : FlowOSTestContext
                 .Add(c => c.TenantSlug, "studio1")
                 .Add(c => c.Slug, "about"));
 
-            cut.WaitForAssertion(() =>
-            {
-                var time = cut.Find(".pub-content-date");
-                // #4736 — the date carries its predicate. It rendered bare, and a visitor read it as
-                // "today" and reported the page as six days stale; the date was right, the sentence
-                // was missing. `ContentPage.Published` already existed in PublicResource, wired to
-                // nothing — a resource that reads as proof the label is rendered somewhere.
-                Assert.Equal("Опубліковано 6 серпня 2026", time.TextContent.Trim());
-            });
+            cut.WaitForAssertion(() => Assert.Equal("оновлено 6 серпня · 1 хв читання", cut.Find(".pub-content-meta").TextContent.Trim()));
         });
     }
 
@@ -137,23 +129,25 @@ public sealed class PublicContentPageTests : FlowOSTestContext
     }
 
     [Fact]
-    public void Renders_Tenant_Name_Eyebrow_When_Present()
+    public void Renders_Tenant_Name_As_The_Back_Link_And_The_Space_Eyebrow()
     {
         _client.Page = MakePage("about", "About Us", "Body") with { TenantName = "Zen Studio" };
 
-        var cut = Render<PublicContentPage>(p => p
-            .Add(c => c.TenantSlug, "studio1")
-            .Add(c => c.Slug, "about"));
-
-        cut.WaitForAssertion(() =>
+        WithUkrainianCulture(() =>
         {
-            var eyebrow = cut.Find(".pub-content-eyebrow");
-            // #3720 — the eyebrow is now the page's back-link to its studio, prefixed «← ». It asserted
-            // the bare name until then, when it was a <p>: a label, and this page's only route to the
-            // studio whose page it is did not exist.
-            Assert.Contains("Zen Studio", eyebrow.TextContent);
-            Assert.StartsWith("←", eyebrow.TextContent.Trim(), StringComparison.Ordinal);
-            Assert.Equal("/s/studio1", eyebrow.GetAttribute("href"));
+            var cut = Render<PublicContentPage>(p => p
+                .Add(c => c.TenantSlug, "studio1")
+                .Add(c => c.Slug, "about"));
+
+            cut.WaitForAssertion(() =>
+            {
+                // #3720 — the page must lead back to its studio; since #9322 that is the board's «‹ <space name>»
+                // top row, with the eyebrow «Сторінка простору» above the title.
+                var back = cut.Find("a.pub-content-back");
+                Assert.Equal("‹ Zen Studio", back.TextContent.Trim());
+                Assert.Equal("/s/studio1", back.GetAttribute("href"));
+                Assert.Equal("Сторінка простору", cut.Find(".pub-content-eyebrow").TextContent.Trim());
+            });
         });
     }
 
@@ -330,7 +324,7 @@ public sealed class PublicContentPageTests : FlowOSTestContext
     //      not apply scoped CSS at all, so a markup assertion passes just as happily over the broken
     //      page — the committed stylesheet is the only place this half can be observed.
     [Fact]
-    public void Renders_Adjacent_Cta_Blocks_As_Two_Anchors_The_Stylesheet_Can_Separate()
+    public void Renders_The_Last_Cta_As_The_Closing_Key_And_An_Earlier_One_In_The_Text()
     {
         _client.Page = MakePage("pershyi-vizyt", "Перший візит", string.Empty) with
         {
@@ -347,26 +341,21 @@ public sealed class PublicContentPageTests : FlowOSTestContext
 
         cut.WaitForAssertion(() =>
         {
-            var ctas = cut.FindAll(".pub-content-cta");
-            Assert.Equal(2, ctas.Count);
-            Assert.Equal("Зателефонувати", ctas[0].TextContent.Trim());
-            Assert.Equal("Написати в Instagram", ctas[1].TextContent.Trim());
+            Assert.Equal("Зателефонувати", Assert.Single(cut.FindAll(".pub-content-body a.pub-cta")).TextContent.Trim());
+            Assert.Equal("Написати в Instagram", Assert.Single(cut.FindAll(".pub-content-closing a.pub-content-closing-key")).TextContent.Trim());
         });
     }
 
     [Fact]
-    public void PublicContentPage_Stylesheet_Styles_Its_Own_Cta_Class()
+    public void ContentPageView_Stylesheet_Separates_Its_Blocks()
     {
-        var rule = ExtractRuleBlock(ReadScopedCss(), ".pub-content-cta");
+        // #4736 — two adjacent Cta blocks once rendered as bare inline anchors with no whitespace between them. The
+        // blocks are a flex column with a gap now (#9322); a stylesheet that dropped the gap would bring that back.
+        var rule = ExtractRuleBlock(ReadScopedCss(), ".pub-content-body");
 
-        // The HORIZONTAL margin is the separator — not a glyph between the two labels, and not a
-        // rule borrowed from a sibling component's sheet, which is exactly what was missing. A bare
-        // `Assert.Contains("margin:")` would pass on `margin: 0.75rem 0 0 0`, which renders the two
-        // CTAs flush against each other again: the production symptom, in two touching green boxes.
-        // The second value of the shorthand must carry a UNIT — `0` does not, so `margin: 0.75rem 0 0 0`
-        // fails here while `margin: 0.75rem 0.75rem 0 0` passes. That is the whole discrimination.
-        Assert.Matches(@"margin:\s*[\d.]+\w+\s+[\d.]+(rem|px|em)", rule);
-        Assert.Matches(@"display:\s*inline-flex", rule);
+        Assert.Matches(@"display:\s*flex", rule);
+        Assert.Matches(@"flex-direction:\s*column", rule);
+        Assert.Matches(@"gap:\s*var\(--space-\d+\)", rule);
     }
 
     private static ContentBlockDto MakeCta(int order, string label, string url)
@@ -375,7 +364,7 @@ public sealed class PublicContentPageTests : FlowOSTestContext
     private static string ReadScopedCss()
     {
         var path = Path.Combine(FindRepoRoot(), "src", "Web", "FlowOS.Web", "Components",
-            "Pages", "Public", "PublicContentPage.razor.css");
+            "Pages", "Public", "ContentPageView.razor.css");
         Assert.True(File.Exists(path), $"scoped stylesheet not found at {path}");
         return File.ReadAllText(path);
     }

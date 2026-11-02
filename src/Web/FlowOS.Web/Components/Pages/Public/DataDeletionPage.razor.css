@@ -137,7 +137,7 @@
 }
 
 .dd-mark--delete {
-    color: var(--rose);
+    color: var(--rose-ink);
 }
 
 .dd-item-main,
@@ -203,7 +203,7 @@
 
 .dd-key--danger {
     border-color: color-mix(in srgb, var(--rose) 50%, transparent);
-    color: var(--rose);
+    color: var(--rose-ink);
 }
 
 .dd-key--primary {
@@ -213,7 +213,9 @@
 }
 
 .dd-key:disabled {
-    opacity: 0.6;
+    border: var(--disabled-border);
+    background: transparent;
+    color: var(--sumi-3);
     cursor: default;
 }
 
