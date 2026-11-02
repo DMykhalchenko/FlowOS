@@ -32,7 +32,9 @@ public sealed record StudentEnrollmentSummary(
     DateTimeOffset EnrolledAt,
     DateTimeOffset? CompletedAt,
     int RequiredTotal,
-    int RequiredComplete);
+    int RequiredComplete,
+    // Who the plan is from — the studio's name, or the teacher's short name («Марія Б.») for a teacher plan: what tells two plans of one list apart («Меню», D52-N13). Null when a teacher has no profile name.
+    string? OwnerName = null);
 
 public interface IEnrollmentClient
 {
@@ -160,6 +162,8 @@ public sealed class EnrollmentClient : IEnrollmentClient
         var paths = sp.GetRequiredService<GetOwnedLearningPathsQueryHandler>();
 
         var tenantNames = new Dictionary<Guid, string>();
+        var teacherNames = new Dictionary<Guid, string?>();
+        var profiles = sp.GetRequiredService<FlowOS.Modules.Practitioner.Application.Queries.IPractitionerProfileRepository>();
         var pathTitles = new Dictionary<(PlanOwner Owner, Guid PathId), string>();
         foreach (var owner in enrollments.Select(e => e.PlanOwner).Distinct())
         {
@@ -167,6 +171,11 @@ public sealed class EnrollmentClient : IEnrollmentClient
             {
                 var tenant = await tenants.FindAsync(tenantId, cancellationToken).ConfigureAwait(false);
                 tenantNames[tenantId.Value] = tenant?.Name ?? string.Empty;
+            }
+            else if (owner.Kind == PlanOwnerKind.Practitioner)
+            {
+                var profile = await profiles.FindByActorAsync(new PlatformActorId(owner.Id), cancellationToken).ConfigureAwait(false);
+                teacherNames[owner.Id] = FlowOS.Web.Leasing.SpaceHallsClient.ShortNameOf(profile?.DisplayName);
             }
 
             var ownerPaths = await paths.HandleAsync(
@@ -185,7 +194,8 @@ public sealed class EnrollmentClient : IEnrollmentClient
                 e.LearningPathId,
                 pathTitles.GetValueOrDefault((e.PlanOwner, e.LearningPathId), string.Empty),
                 e.Status, e.EnrolledAt, e.CompletedAt,
-                e.RequiredTotal, e.RequiredComplete))
+                e.RequiredTotal, e.RequiredComplete,
+                e.TenantId is { } studio ? tenantNames.GetValueOrDefault(studio) : teacherNames.GetValueOrDefault(e.PlanOwner.Id)))
             .ToList();
     }
 }
