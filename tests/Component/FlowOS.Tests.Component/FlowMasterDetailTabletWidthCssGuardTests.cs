@@ -31,17 +31,19 @@ public sealed class FlowMasterDetailTabletWidthCssGuardTests
         Assert.Matches(new Regex(@"@media\s*\(min-width:\s*768px\)\s*\{\s*\.me-shell:has\(\.fmd-detail-open\)\s*\{\s*display:\s*grid;\s*grid-template-columns:\s*minmax\(0,\s*1fr\)\s*min\(520px"), css);
     }
 
-    // The bar replaces the dock in the band, not beside it: while a `.fpa` is in the page the contextual dock and its fade are not drawn there,
-    // and the bar itself is drawn only in that band.
+    // The bar replaces the dock from 768 px up, not beside it (#9340): while a `.fpa` is in the page the contextual dock and its fade are not drawn,
+    // and the bar itself is drawn from the same width — below it the panel is a sheet and the dock carries the keys.
     [Fact]
-    public void TheDockStepsAsideForTheBar_OnlyOnTheTabletBand()
+    public void TheDockStepsAsideForTheBar_FromTheTabletWidthUp()
     {
         var app = File.ReadAllText(System.IO.Path.Combine(Root(), "src", "Web", "FlowOS.Web", "wwwroot", "css", "app.css"));
-        Assert.Matches(new Regex(@"@media\s*\(min-width:\s*768px\)\s*and\s*\(max-width:\s*1023\.98px\)\s*\{\s*body:has\(\.fpa\)\s*:is\(\.dock-wrap\.has-context,\s*\.dock-fade\)\s*\{\s*display:\s*none;"), app);
+        Assert.Matches(new Regex(@"@media\s*\(min-width:\s*768px\)\s*\{\s*body:has\(\.fpa\)\s*:is\(\.dock-wrap\.has-context,\s*\.dock-fade\)\s*\{\s*display:\s*none;"), app);
 
         var bar = Read("Shared", "FlowPanelActions.razor.css");
         Assert.Matches(new Regex(@"^\s*\.fpa\s*\{\s*display:\s*none;", RegexOptions.Multiline), bar);
-        Assert.Matches(new Regex(@"@media\s*\(min-width:\s*768px\)\s*and\s*\(max-width:\s*1023\.98px\)\s*\{\s*\.fpa\s*\{\s*display:\s*flex;"), bar);
+        Assert.Matches(new Regex(@"@media\s*\(min-width:\s*768px\)\s*\{\s*\.fpa\s*\{\s*display:\s*flex;"), bar);
+        // The control: no upper bound is left on the bar, so the 1440 px panel draws it too.
+        Assert.DoesNotMatch(new Regex(@"max-width:\s*1023\.98px\)\s*\{\s*\.fpa\s*\{"), bar);
     }
 
     private static string Root()
