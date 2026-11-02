@@ -21,6 +21,9 @@ public sealed record PublicContentPageDto(
     /// <summary>Owning studio/tenant display name, composed by the client for public branding chrome (#2227). Not part of the ContentHub aggregate.</summary>
     public string? TenantName { get; init; }
 
+    /// <summary>The date of the last edit — the «оновлено» of the content page template (DEC-314).</summary>
+    public DateTimeOffset? UpdatedAt { get; init; }
+
     public static PublicContentPageDto From(ContentPage page)
     {
         var seo = page.EffectiveSeo;
@@ -32,7 +35,10 @@ public sealed record PublicContentPageDto(
             seo.Description,
             seo.OgImageUrl,
             seo.OgImageMediaRef,
-            page.PublishedAt);
+            page.PublishedAt)
+        {
+            UpdatedAt = page.UpdatedAt,
+        };
     }
 
     public static PublicContentPageDto From(PlatformContentPage page)
@@ -46,6 +52,9 @@ public sealed record PublicContentPageDto(
             seo.Description,
             seo.OgImageUrl,
             seo.OgImageMediaRef,
-            page.PublishedAt);
+            page.PublishedAt)
+        {
+            UpdatedAt = page.UpdatedAt,
+        };
     }
 }

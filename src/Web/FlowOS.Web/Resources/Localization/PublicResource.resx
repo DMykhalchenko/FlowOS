@@ -1650,6 +1650,15 @@ If you didn't create this account, you can ignore this message.</value>
   <data name="Enrollment.WithdrawDone" xml:space="preserve">
     <value>Enrolment withdrawn</value>
   </data>
+  <data name="ContentPage.EyebrowPractitioner" xml:space="preserve">
+    <value>Teacher's page</value>
+  </data>
+  <data name="ContentPage.Updated" xml:space="preserve">
+    <value>updated {0}</value>
+  </data>
+  <data name="ContentPage.ReadingTime" xml:space="preserve">
+    <value>{0} min read</value>
+  </data>
   <data name="ContentPage.ActionShare" xml:space="preserve">
     <value>Share</value>
   </data>
