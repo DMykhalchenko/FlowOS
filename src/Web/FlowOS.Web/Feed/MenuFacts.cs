@@ -2,9 +2,10 @@
 namespace FlowOS.Web.Feed;
 
 // What the tiles of «Меню» variant D say about the person's own places (D52-N13, boards MenuPlaces*). Each fact is read by the reader that already owns it — never a second query of the same thing.
-public sealed record MenuClassFact(string Title, DateTimeOffset StartUtc, DateTimeOffset EndUtc, string? Where = null, int? Booked = null, int? Capacity = null);
+public sealed record MenuClassFact(string Title, DateTimeOffset StartUtc, DateTimeOffset EndUtc, string? Where = null, int? Booked = null, int? Capacity = null, Guid? SlotId = null);
 
-public sealed record MenuPlanFact(string Title, string? Owner, int Done, int Total);
+// `EnrollmentId` is what a tap on the plan opens: THAT plan's card in the learner's cell «Навчання».
+public sealed record MenuPlanFact(string Title, string? Owner, int Done, int Total, Guid EnrollmentId = default);
 
 // `Now` is the class on right now, `Then` the one after it (today only); both absent when the studio has nothing more today.
 public sealed record MenuSpaceToday(MenuClassFact? Now, MenuClassFact? Then);

@@ -286,8 +286,8 @@ else
     {
         null => null,
         SettingsPlace.Space => @<text>@if (!string.IsNullOrEmpty(_spaceLogoRef)) {<img src="@($"/media/{_spaceLogoRef}")" alt="" width="36" height="36" loading="lazy" decoding="async" />} else {@ShellSpaceNameState.Monogram(ListTitle)}</text>,
-        SettingsPlace.Teach => @<FlowIcon Name="teacher-profile" Size="20" Decorative="true" />,
-        _ => @<FlowIcon Name="guide" Size="20" Decorative="true" />,
+        SettingsPlace.Teach => @<FlowIcon Name="monitor" Size="21" Decorative="true" />,
+        _ => @<FlowIcon Name="cap" Size="21" Decorative="true" />,
     };
     private string _active = SettingsTree.Profile;
     private IReadOnlyList<SettingsGroupView> _groups = [];
