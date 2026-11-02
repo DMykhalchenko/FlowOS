@@ -1484,9 +1484,9 @@
             {
                 <PractitionerDetail Practitioner="practitioner"
                                     StudioTenantId="@(_active?.Role == FeedRole.Practitioners ? _tenantId : null)"
-                                    ViewerIsTeacher="@(Facets.Active == AppFacet.Teacher)"
+                                    ViewerIsTeacher="@(ViewFacet == AppFacet.Teacher)"
                                     RecommendationId="@_linkedRecommendation"
-                                    ViewerIsStudent="@(Facets.Active == AppFacet.Student)"
+                                    ViewerIsStudent="@(ViewFacet == AppFacet.Student)"
                                     OnCollaborationChanged="@(dto => PractitionerCollaborationChanged(practitioner, dto))"
                                     OnClose="ClearSelection" />
             }
@@ -2700,6 +2700,9 @@
             return;
         }
 
+        if (honorRequestedGroup)
+            _viewFacet = null;
+
         var (requestedGroup, requestedView) = Requested;
 
         // A ?group= that the ACTIVE facet does not offer must first switch the facet that owns it (#2479).
@@ -2782,9 +2785,6 @@
     // single-threaded, so no component test could see it; a DOM probe against the running app could.
     private void OnFacetChanged()
     {
-        if (_switchingFacetForRequestedGroup)
-            return;
-
         // #2729 — the FIRST facet a fresh circuit sees is INITIALISATION, not a switch, and it must not
         // discard what the URL is asking for. ActiveFacetState is Scoped, so every full page load starts
         // empty; MainLayout then resolves the person's stored facet — a DB read — and sets it. That set
@@ -2802,7 +2802,6 @@
     }
 
     private int _ringGeneration;
-    private bool _switchingFacetForRequestedGroup;
     private bool _facetSeen;
 
     private async Task ReloadForFacetAsync(bool honorRequestedGroup = false)
@@ -4225,58 +4224,38 @@
         return candidates[0];
     }
 
-    // True when the cell is reachable afterwards — already in the active facet, or a facet switch made it so.
+    // True when the cell is reachable afterwards — already in the page's view, or another facet the person holds owns it and becomes THIS page's lens.
+    // D52-N1 / #9332: nothing is switched. The lens lives on the page instance, so the rail, the menu and every other page keep what the person has.
     private async Task<bool> SwitchToFacetOwningAsync(string groupId)
     {
         if (_actorId is null || AuthenticationStateTask is null)
             return false;
 
         var user = (await AuthenticationStateTask).User;
-        var activeAtEntry = Facets.Active;
         var current = await FeedStore.GetGroupsAsync(_actorId.Value, _tenantId, await ResolveRolesAsync());
         if (current.Any(g => g.Id == groupId))
             return true;
 
-        // Membership, deliberately: the question here is "is this hat in the wardrobe", asked in order to PUT
-        // IT ON. That is the one shape for which HoldsAsync is the right question rather than IsActiveAsync
-        // (the facet-switch case, alongside MainLayout's switcher) — asked through the resolver so the choice
-        // is visible rather than a raw claims read (#2762).
-        foreach (var (facet, role) in new[]
-        {
-            (AppFacet.Host, FlowOSRoles.Host),
-            (AppFacet.Teacher, FlowOSRoles.Teacher),
-        })
+        foreach (var facet in new[] { AppFacet.Host, AppFacet.Teacher })
         {
             if (!await FacetRoles.HoldsAsync(user, facet))
                 continue;
 
-            var roles = new List<string> { FlowOSRoles.Student, role };
+            var roles = await FacetRoles.RolesForFacetAsync(user, facet);
             if ((await FeedStore.GetGroupsAsync(_actorId.Value, _tenantId, roles)).Any(g => g.Id == groupId))
             {
-                // The awaits above are DB reads, and MainLayout restores the stored facet in the same window on
-                // a fresh circuit (#6823). A facet set meanwhile is the person's own, and putting this hat on
-                // over it would silently undo it — the newer resolve that restore started owns the ring.
-                if (Facets.Active != activeAtEntry)
-                    return false;
-
-                // SetFacet raises Changed synchronously; suppress our own handler for the duration so it
-                // doesn't start a rival reload against the one the caller is already about to do.
-                _switchingFacetForRequestedGroup = true;
-                try
-                {
-                    Facets.SetFacet(facet);
-                }
-                finally
-                {
-                    _switchingFacetForRequestedGroup = false;
-                }
-
+                _viewFacet = facet;
                 return true;
             }
         }
 
         return false;
     }
+
+    // The creator facet this page was opened under by a `?group=` its default view does not own; null while the default view is the page's.
+    private AppFacet? _viewFacet;
+
+    private AppFacet ViewFacet => _viewFacet ?? Facets.Active ?? AppFacet.Student;
 
     // This page's own copy of the rule was the only CORRECT one in the codebase (#2762) — everyone is a
     // consumer, and the creator role comes from the ACTIVE facet, never the union of what is held
@@ -4300,7 +4279,10 @@
         if (AuthenticationStateTask is null)
             return [FlowOSRoles.Student];
 
-        return await FacetRoles.EffectiveRolesAsync((await AuthenticationStateTask).User);
+        var user = (await AuthenticationStateTask).User;
+        return _viewFacet is { } lens
+            ? await FacetRoles.RolesForFacetAsync(user, lens)
+            : await FacetRoles.EffectiveRolesAsync(user);
     }
 
     private void WelcomeStudent(Guid studentId)

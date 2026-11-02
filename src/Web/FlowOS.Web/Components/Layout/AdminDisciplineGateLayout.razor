@@ -7,7 +7,6 @@
 @inject AdminDisciplineGateState Gate
 @inject IStudioSettingsClient StudioSettings
 @inject NavigationManager Nav
-@inject FlowOS.Web.Components.ActiveFacetState ActiveFacet
 
 @if (_allowed)
 {
@@ -33,8 +32,7 @@
         _allowed = !active;
         if (active)
         {
-            // See PractitionerGateLayout: the unified settings page shows the ACTIVE facet's sections (#6951).
-            ActiveFacet.SetFacet(FlowOS.Web.Components.AppFacet.Host);
+            // The category in the address says whose section it is (SettingsTree.OwningFacet) — nothing is switched (D52-N1 / #9332).
             Nav.NavigateTo("/settings?active=space-disciplines", replace: true);
         }
     }

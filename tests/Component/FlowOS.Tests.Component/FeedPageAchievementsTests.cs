@@ -109,7 +109,7 @@ public sealed class FeedPageAchievementsTests : FlowOSTestContext
     // requested cell, an operator following an old bookmark lands on their student feed and the ?group=
     // is silently ignored: the fold would be lying about the route surviving.
     [Fact]
-    public void RequestedGroup_NotInTheDefaultFacet_SwitchesToTheFacetThatOwnsIt()
+    public void RequestedGroup_NotInTheDefaultFacet_OpensUnderTheFacetThatOwnsIt_AndSwitchesNothing()
     {
         var store = new HostOnlyAchievementsFeedStore([Item("Daria Koval", "First booking")]);
         Services.AddScoped<IActiveFeedStore>(_ => store);
@@ -125,8 +125,8 @@ public sealed class FeedPageAchievementsTests : FlowOSTestContext
             .Add(p => p.Value, Task.FromResult(new AuthenticationState(User(FlowOSRoles.Host))))
             .AddChildContent<FeedPage>());
 
-        cut.WaitForAssertion(() => Assert.Equal(AppFacet.Host, facets.Active), Wait);
         cut.WaitForAssertion(() => Assert.NotEmpty(cut.FindAll(".fd .fd-item")), Wait);
+        Assert.NotEqual(AppFacet.Host, facets.Active);
     }
 
     // #4446 — the branch used to render straight off `_items`, bypassing the `Visible` search filter

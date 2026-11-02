@@ -71,6 +71,18 @@ public sealed class ActiveFacetRoles
         return roles;
     }
 
+    // The roles of one facet's view — Student plus that facet's creator role when the person holds it. A page that opens a cell the
+    // person's default view does not own (FeedPage's `?group=`) reads through this instead of switching anything (D52-N1 / #9332).
+    public async Task<IReadOnlyList<string>> RolesForFacetAsync(ClaimsPrincipal user, AppFacet facet)
+    {
+        var roles = new List<string> { FlowOSRoles.Student };
+        if (facet == AppFacet.Teacher && await HoldsAsync(user, AppFacet.Teacher).ConfigureAwait(false))
+            roles.Add(FlowOSRoles.Teacher);
+        else if (facet == AppFacet.Host && await HoldsAsync(user, AppFacet.Host).ConfigureAwait(false))
+            roles.Add(FlowOSRoles.Host);
+        return roles;
+    }
+
     // The role set the ACTIVE facet grants — the union a data loader should scope itself to. Unresolved
     // (Active still null) yields the consumer set alone: a surface must never show a creator control
     // before it knows it is wearing that hat, and it re-resolves when Changed fires.
