@@ -92,6 +92,10 @@
         cursor: pointer;
     }
 
+    /* In the dark theme --take-ink is the LIGHT bamboo (#95af71): paper text on it reads ~2:1, so the label
+       turns to ink. The fill keeps the token — the same colour the other take-toned keys use at night. */
+    [data-theme="dark"] .mp-buy:not(:disabled) { color: #1a1813; }
+
     .mp-buy:focus-visible {
         outline: var(--focus-ring);
         outline-offset: var(--focus-ring-offset);
