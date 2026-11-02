@@ -40,3 +40,11 @@ No page under `MainLayout` was found pinning its own bottom bar over the dock in
 2. Desktop, one mechanism: a panel host at ≥1024 px draws the keys of the current `DockContext` at the foot of its panel; `HiddenOnDesktop` becomes the default and the flag is removed. A surface with no panel on desktop goes to the design chat.
 3. Phone: pages with their own fixed bottom bar move into `ShellDockState`; the filter key question is settled first.
 4. Guard test: under `MainLayout` no `position: fixed` + `bottom` except `FlowDock`.
+
+## Layer 4 — the guard
+
+`BottomFixedElementGuardTests` (tests/Architecture, #9340): every selector that is `position: fixed` and has a `bottom` offset anywhere in the web project's CSS must be on its allowlist with a kind — the dock, the FAB and its fan, a sheet/panel (a layer above the dock, C1), a banner or toast, a page that is not under `MainLayout` (checked against the page's own `@layout`), the auth shell's dock. Fixed and bottom are paired per file and per selector, not per rule, because `.ff-fab` says them in two rules. An entry whose selector no longer matches fails the build, so the list can only shrink. A new bar of a page's own fails with the instruction to put its keys in `ShellDockState`. Not covered: full-viewport scrims (no bottom edge) and `sticky` (a bar inside a panel's own scroll).
+
+## Left, by the owner's ruling of 02.11 (a layer of its own, after the boards are approved)
+
+`/me/feedback` and the profile gallery (`/practitioner/media-library`) still draw the dock's «Закрити · Зберегти» on the desktop: a glass panel on the right (D52-L2) with the keys at its foot. Boards `DeskFeedbackForm`, `DeskFeedbackSent` and the gallery's panel in the profile edit mode do not exist yet.
