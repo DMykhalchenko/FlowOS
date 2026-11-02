@@ -405,7 +405,7 @@
         // #6951 — one settings route for every facet. Only the Host has a «Простори» category to land on; for
         // anyone else (a Teacher hosting their own place, or the window before the facet resolves) the tree's
         // own first category is the honest fallback — no role-specific route to 403 on.
-        var isHost = await FacetRoles.IsActiveAsync(user, AppFacet.Host);
+        var isHost = await FacetRoles.HoldsAsync(user, AppFacet.Host);
         _settingsHref = isHost ? "/settings?active=rooms" : "/settings";
     }
 

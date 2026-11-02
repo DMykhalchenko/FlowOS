@@ -221,7 +221,7 @@ A teacher who also leads a class inside a studio is held to the studio's window 
 
 `SettingsPage` resolves the gates before any category mounts (the gate checks and the bodies' own loads share one circuit-scoped DbContext, #2453), in the order MainLayout applies them: **account key** (`ShellGateState` category `security`) → **new-account name** (`?gate=new-account`, category `profile`, the form is `NewAccountGateBody`) → **disciplines** for the ACTIVE facet (`StudentOnboardingState` / `PractitionerGateState` / `AdminDisciplineGateState`; a Teacher or Host is exempt from the student gate, #2687). While a gate holds, every other category is `Locked` and the nav-dock is locked (`ShellGateState`), and a connect-round-trip outcome that the forced category cannot show is stated above the ring (#3978). The first visible category, when nothing is requested, is «Профіль».
 
-A first-load deep link whose `?active=` names a category one facet owns opens on that facet (`MainLayout.ResolveFacetFromRoute`, one-time, #4793); the teacher and host gate layouts switch to their own facet before bouncing into the tree.
+A first-load deep link whose `?active=` names a category one facet owns opens on that facet (`MainLayout.ResolveFacetFromRoute`, one-time, #4793); the teacher and host gate layouts switch to their own facet before bouncing into the tree. **#9332 layer 2 (DEC-395):** the facet the gates are resolved for comes from the category in the address (`SettingsTree.OwningFacet`) or, when the address names none, from what the person holds (the space when they own one) — not from `ActiveFacetState`, so `PractitionerGateLayout` / `AdminDisciplineGateLayout` need no switch.
 
 ## «Було → стало» — complete inventory mapping
 

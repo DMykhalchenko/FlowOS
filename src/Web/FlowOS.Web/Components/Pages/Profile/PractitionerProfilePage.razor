@@ -12,13 +12,11 @@
 @using FlowOS.Web.Components
 @using FlowOS.Web.Security
 @inject IProfileHeroClient HeroClient
-@inject ActiveFacetState Facets
 @inject IPractitionerClient PractitionerClient
 @inject IPersonAvatarClient PersonAvatar
 @inject IStringLocalizer<PublicResource> Localizer
 @inject IStringLocalizer<SharedResource> Shared
 @inject ActiveFacetRoles FacetRoles
-@implements IDisposable
 @inject ILogger<PractitionerProfilePage> Logger
 @inject FlowOS.Web.Scheduling.StudioTime StudioTime
 
@@ -231,20 +229,8 @@ else
         return name.Length > 0 ? char.ToUpper(name[0]) + name[1..] : name;
     }
 
-    // The hero role follows the ACTIVE facet (#2057); role membership is the fallback only before the
-    // facet resolves. A teacher-and-host active in the Teacher facet reads Teacher, not Host.
-    // #2762 — this used to fall back to raw Host membership while ActiveFacetState was still null, and that
-    // fallback was LOAD-BEARING: the page never subscribed to Changed, so on a fresh circuit (F5) it resolved
-    // once, before MainLayout had restored the person's stored facet (#2583), and the fallback was the only
-    // thing that made a host's own profile look right. It also made a TEACHER-active host see the HOST hero,
-    // forever, until they navigated away. The subscription below is the actual fix; the raw fallback was
-    // hiding its absence. Left as a named method because its unit tests pin the facet semantics.
-    internal static bool ResolveIsHost(AppFacet? activeFacet) => activeFacet is AppFacet.Host;
-
     protected override async Task OnInitializedAsync()
     {
-        FacetRoles.Changed += OnFacetChanged;
-
         if (AuthState is null) { _loading = false; return; }
         var auth = await AuthState;
         var value = auth.User.FindFirst(FlowClaimTypes.PlatformActorId)?.Value;
@@ -260,13 +246,10 @@ else
         // back to Student for an account with no stored preference. Through the resolver, never the raw
         // primitive (ActiveFacetGateGuardTests).
         _isTeacher = await FacetRoles.HoldsAsync(auth.User, AppFacet.Teacher);
-        // ResolveIsHost keeps its facet semantics untouched (#2762) — but the facet is unresolved on a
-        // fresh circuit and falls back to Student for an account with no stored preference, and this page
-        // admits only Teacher or Host (PractitionerOrHost). So someone here who does NOT hold Teacher can
-        // only be here as a host, whatever the facet says, and labelling them «ВИКЛАДАЧ» while the facet
-        // settles is simply false (#4735). A Teacher-and-Host still follows the ACTIVE facet exactly as
-        // #2057 requires — that is what the first clause is for.
-        _isHost = ResolveIsHost(Facets.Active) || !_isTeacher;
+        // D52-N1 / #9332 — no active role, so the role does not pick the hero: this route is the PERSON's page, a teacher's. Someone
+        // who does not hold Teacher can only be here as a host (the page admits PractitionerOrHost) and is shown the host hero; the
+        // space's own profile opens from its section of the menu, not from here (DEC-395, supersedes DEC-179 item 2 and #2057).
+        _isHost = !_isTeacher;
         var email = auth.User.FindFirst(System.Security.Claims.ClaimTypes.Email)?.Value
             ?? auth.User.Identity?.Name
             ?? string.Empty;
@@ -282,21 +265,6 @@ else
         _loading = false;
     }
 
-    // The facet arrives AFTER this page has initialised on a fresh circuit (#2583), so without this the hero
-    // is whatever the unresolved state guessed — which is exactly what the deleted raw-role fallback was
-    // papering over. Re-resolve and reload the hero when the person changes hat.
-    private void OnFacetChanged() => _ = InvokeAsync(async () =>
-    {
-        var next = ResolveIsHost(Facets.Active) || !_isTeacher;
-        if (next == _isHost)
-            return;
-
-        _isHost = next;
-        await ReloadHeroAsync();
-        StateHasChanged();
-    });
-
-    public void Dispose() => FacetRoles.Changed -= OnFacetChanged;
 
     private async Task ReloadHeroAsync()
     {

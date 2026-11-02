@@ -128,7 +128,7 @@ public sealed class SettingsPageGatesTests : FlowOSTestContext
                 [], [], null, null, DateTimeOffset.UtcNow));
         practitioners.GetDisciplineTaxonomy().Returns([new DisciplineTaxonomyEntry("Yoga", "wood")]);
         Services.AddSingleton(practitioners);
-        Services.GetRequiredService<ActiveFacetState>().SetFacet(AppFacet.Teacher);
+        Services.AddScoped<IClientPermissionCheck>(_ => new HoldsTeacherOnly());
         var shell = Services.GetRequiredService<ShellGateState>();
         Navigation.NavigateTo("/settings?active=notifications");
 
@@ -149,7 +149,7 @@ public sealed class SettingsPageGatesTests : FlowOSTestContext
     // The control: an ACTIVE profile that already has disciplines is not gated, so the gate above is about the
     // missing disciplines and not about being a teacher.
     [Fact]
-    public void ActiveTeacherWithDisciplines_IsNotGated()
+    public void ATeacherWithDisciplines_IsNotGated()
     {
         var practitioners = Substitute.For<IPractitionerClient>();
         practitioners.GetOwnProfileAsync(Arg.Any<PlatformActorId>(), Arg.Any<CancellationToken>())
@@ -157,7 +157,7 @@ public sealed class SettingsPageGatesTests : FlowOSTestContext
                 Guid.NewGuid(), call.Arg<PlatformActorId>().Value, "Practitioner", "practitioner", "Active",
                 [new DisciplineDto("Yoga", "Movement", "wood")], [], null, null, DateTimeOffset.UtcNow));
         Services.AddSingleton(practitioners);
-        Services.GetRequiredService<ActiveFacetState>().SetFacet(AppFacet.Teacher);
+        Services.AddScoped<IClientPermissionCheck>(_ => new HoldsTeacherOnly());
         Navigation.NavigateTo("/settings?active=notifications");
 
         var cut = RenderPage();
@@ -167,19 +167,13 @@ public sealed class SettingsPageGatesTests : FlowOSTestContext
         Assert.False(Services.GetRequiredService<ShellGateState>().HardGateActive);
     }
 
-    // A person who lands on the page BEFORE MainLayout has resolved the active facet sees a skeleton, not the
-    // student's sections that a null facet would otherwise read as — and the page fills in when it resolves.
+    // D52-N1 / #9332 — no active role to wait for: the page resolves from what the person holds and does not need MainLayout's facet at all, so it never sits on a skeleton.
     [Fact]
-    public void FacetStillUnresolved_ShowsASkeleton_ThenResolvesWhenTheFacetLands()
+    public void WithNoFacetState_ThePageResolvesFromWhatThePersonHolds()
     {
         Navigation.NavigateTo("/settings");
 
         var cut = RenderPage();
-
-        Assert.Empty(cut.FindAll(".sgl-row"));
-        Assert.NotEmpty(cut.FindAll(".stg-loading"));
-
-        cut.InvokeAsync(() => Services.GetRequiredService<ActiveFacetState>().SetFacet(AppFacet.Student));
 
         cut.WaitForAssertion(() => Assert.NotEmpty(cut.FindAll(".sgl-row")));
         Assert.Empty(cut.FindAll(".stg-loading"));
@@ -206,5 +200,11 @@ public sealed class SettingsPageGatesTests : FlowOSTestContext
     private sealed class HoldsNothing : IClientPermissionCheck
     {
         public Task<bool> IsAuthorizedAsync(ClaimsPrincipal user, string policyName) => Task.FromResult(false);
+    }
+
+    // A Teacher who holds no Host (D52-N1 / #9332: the facet of the page comes from what the person holds and the category in the address).
+    private sealed class HoldsTeacherOnly : IClientPermissionCheck
+    {
+        public Task<bool> IsAuthorizedAsync(ClaimsPrincipal user, string policyName) => Task.FromResult(policyName == AuthorizationPolicies.Practitioner);
     }
 }

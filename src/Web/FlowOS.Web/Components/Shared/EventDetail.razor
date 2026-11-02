@@ -2154,21 +2154,10 @@ else if (payOptions.Length == 1)
         var actor = user.FindFirst(FlowClaimTypes.PlatformActorId)?.Value;
         _actor = actor is not null && Guid.TryParse(actor, out var g) ? new PlatformActorId(g) : null;
         _email = user.FindFirstValue(ClaimTypes.Email) ?? user.FindFirstValue(ClaimTypes.Name) ?? string.Empty;
-        // The ACTIVE Host facet, not mere Host membership (#2762 — same class as the calendar day-menu and
-        // the Колаборації row, but nobody had clicked it yet). _isHost is the sole gate on _canEdit below:
-        // asked as membership, a host reading their own STUDENT feed was offered «Редагувати» on a class
-        // they were looking at as a student.
-        //
-        // #3129 — this used to end "FeedPage clears the open detail on a facet switch, so this resolves
-        // once per selection and needs no subscription of its own." True for the detail INSIDE the feed,
-        // and false for the deep-link page /me/event/{id}, where there is no facet switch to clear
-        // anything — only MainLayout restoring the stored facet ASYNCHRONOUSLY (#2583) while this runs.
-        // Active is still null, IsActiveAsync returns false, and the host of the class's own tenant was
-        // offered «Стежити» on their own studio with no «Провести заняття» at all — so the roster, the
-        // attendance marks and the visit consumption behind them were unreachable from a shared URL.
-        // The reasoning was sound for one of the two contexts this component renders in, which is why it
-        // read as a decision rather than a gap. Hence the subscription below.
-        _isHost = await FacetRoles.IsActiveAsync(user, AppFacet.Host);
+        // D52-N1 / #9332 — no active role: the person is the host of THIS class when they hold Host and the class is of
+        // their own tenant. The class sets the context, not a hat: _isHost is only «holds Host» and every use of it
+        // below compares the event's tenant with _hostTenantId (_canEdit, the online join).
+        _isHost = await FacetRoles.HoldsAsync(user, AppFacet.Host);
         _hostTenantId = TenantIntegrationAdminEndpoints.TryGetTenantId(user, out var tid) ? tid : null;
         _signUpViewer = user;
     }
@@ -2227,7 +2216,7 @@ else if (payOptions.Length == 1)
             // the client is the authority and answers one undifferentiated NotAvailable to anyone else. Read on
             // every load (cancel and reschedule reload), never cached, so a cancelled booking loses the key.
             var join = model is { IsOnline: true } onlineModel && _actor is { } joinViewer
-                && (bookingId is not null || _isHost || onlineModel.TenantId is null || onlineModel.InstructorActorId == joinViewer.Value || onlineModel.OwnerActorId == joinViewer.Value)
+                && (bookingId is not null || (_isHost && _hostTenantId is { } hostTenant && onlineModel.TenantId == hostTenant.Value) || onlineModel.TenantId is null || onlineModel.InstructorActorId == joinViewer.Value || onlineModel.OwnerActorId == joinViewer.Value)
                 ? await Client.GetOnlineJoinAsync(SlotId, joinViewer, CancellationToken.None)
                 : FlowOS.Web.Booking.OnlineJoinResult.NotAvailable;
             // #3402 — whether this booking still needs an online payment. Only asked when a booking

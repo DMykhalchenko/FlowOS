@@ -1745,21 +1745,15 @@ public sealed class CreateSlotPageTests : FlowOSTestContext
         Assert.DoesNotContain("series-until", cut.Markup);
     }
 
-    // #2778 — THE REGRESSION. A person who HOLDS Host but is wearing the TEACHER hat is a teacher right
-    // now, so series/masterclass must be coerced to a single class — "roles never mix" (#2061/#2072). The
-    // old gate read raw Host membership, so this exact person (Host member, Teacher-active) was wrongly
-    // served the recurrence section. Distinct from Teacher_RequestingSeriesType above: there the account
-    // is a Teacher; here it fully HOLDS Host and the gate must still follow the ACTIVE facet, not the hat
-    // in the wardrobe.
+    // D52-N1 / #9332 (supersedes #2778's «roles never mix»): there is no hat to wear. A person who holds Host and Teacher, on the HOST's route
+    // (/admin/schedule/new), is served the space's form — the series is theirs to create; teaching on their own is the other route (EventCreateModeSwitch).
     [Fact]
-    public void HostHolder_WearingTeacherFacet_RequestingSeries_IsCoercedToClass()
+    public void HostHolder_WhoAlsoTeaches_OnTheHostRoute_KeepsTheRequestedSeries()
     {
         UseRealAuthorization();
         var nav = Services.GetRequiredService<NavigationManager>();
         nav.NavigateTo("/admin/schedule/new?type=series");
 
-        // Holds BOTH facets; the Teacher hat is the one on.
-        Services.GetRequiredService<FlowOS.Web.Components.ActiveFacetState>().SetFacet(AppFacet.Teacher);
         var user = new ClaimsPrincipal(new ClaimsIdentity(
         [
             new Claim(ClaimTypes.Name, "Owner-teaching"),
@@ -1772,8 +1766,7 @@ public sealed class CreateSlotPageTests : FlowOSTestContext
             .Add(p => p.Value, Task.FromResult(new AuthenticationState(user)))
             .AddChildContent<CreateSlotPage>());
 
-        Assert.DoesNotContain("series-count", cut.Markup);
-        Assert.DoesNotContain("series-until", cut.Markup);
+        cut.WaitForAssertion(() => Assert.NotEmpty(cut.FindAll("input[name=series-count]")));
     }
 
     // #2763 — a Teacher with zero halls in the tenant has nowhere to place a class; the form must not
@@ -2988,7 +2981,7 @@ public sealed class CreateSlotPageTests : FlowOSTestContext
     public void AnEmptyRoster_DoesNotOfferToAddATeacher_ToAStudiosTeacher()
     {
         _instructorClient.NoInstructors = true;
-        Services.GetRequiredService<FlowOS.Web.Components.ActiveFacetState>().SetFacet(AppFacet.Teacher);
+        UseRealAuthorization();
         var user = new ClaimsPrincipal(new ClaimsIdentity(
         [
             new Claim(ClaimTypes.Name, "Studio teacher"),
@@ -3043,49 +3036,6 @@ public sealed class CreateSlotPageTests : FlowOSTestContext
         cut.Find("form").Submit();
 
         Assert.True(_scheduleClient.CreateCalled);      // and it is NOT refused
-    }
-
-    // #3337 — the facet lands AFTER this page resolved its own answer, and nothing used to re-ask.
-    //
-    // MainLayout restores the stored facet asynchronously (#2583), so `OnParametersSetAsync` routinely runs
-    // while `ActiveFacetState.Active` is still null — `_isHost` resolves FALSE for a real host and stays
-    // that way forever. On main today that silently downgraded a host's «Серія занять» to a one-off class:
-    // the old code COERCED `_type = "class"` on the spot, so by the time the facet arrived the request was
-    // already destroyed. Confirmed live before this test was written — `?type=series` rendered no
-    // recurrence controls at 1s, 2.5s, 5s and 9s after load.
-    //
-    // Rendering with the facet UNSET is therefore the whole point of this test: setting it first is what
-    // made every other test on this page unable to see the bug.
-    [Fact]
-    public void Should_Recover_The_Requested_Type_When_The_Facet_Resolves_Late()
-    {
-        UseRealAuthorization();
-        var nav = Services.GetRequiredService<NavigationManager>();
-        nav.NavigateTo("/admin/schedule/new?type=series");
-
-        var facets = Services.GetRequiredService<ActiveFacetState>();
-        facets.SetFacet(AppFacet.Student);   // not yet restored to Host — the real cold-load state
-
-        var user = new ClaimsPrincipal(new ClaimsIdentity(
-        [
-            new Claim(ClaimTypes.Name, "Host"),
-            new Claim(ClaimTypes.Role, FlowOSRoles.Host),
-            new Claim("tenant_id", _tenantId.ToString()),
-        ], "test"));
-
-        var cut = Render<CascadingValue<Task<AuthenticationState>>>(parameters => parameters
-            .Add(p => p.Value, Task.FromResult(new AuthenticationState(user)))
-            .AddChildContent<CreateSlotPage>());
-
-        // While the facet is unresolved the page correctly shows the restricted form...
-        Assert.Empty(cut.FindAll("input[name=series-count]"));
-
-        // ...and when it lands, the ORIGINAL request is still there to honour. Before #3337 it was gone:
-        // `_type` had been overwritten, so this stayed a one-off class no matter what the facet said.
-        cut.InvokeAsync(() => facets.SetFacet(AppFacet.Host));
-
-        cut.WaitForAssertion(() => Assert.NotEmpty(cut.FindAll("input[name=series-count]")));
-        cut.WaitForAssertion(() => Assert.Contains(cut.FindAll(".op-label"), l => l.TextContent.Contains("Event type")));
     }
 
     // #3304 — the event type is chosen INSIDE the form now (the feed/calendar create-menu is retired),
