@@ -34,7 +34,7 @@ public sealed class PublicFunnelLandingLayoutGuardTests
         new(@"@attribute\s+\[AllowAnonymous\]", RegexOptions.Compiled);
 
     private static readonly Regex LandingLayout =
-        new(@"@layout\s+(LandingLayout|DocumentLayout)\b", RegexOptions.Compiled);
+        new(@"@layout\s+(LandingLayout|DocumentLayout|ReadingLayout)\b", RegexOptions.Compiled);
 
     private static readonly Regex PageRoute =
         new(@"@page\s+""", RegexOptions.Compiled);
@@ -51,7 +51,7 @@ public sealed class PublicFunnelLandingLayoutGuardTests
         Assert.True(
             offenders.Length == 0,
             "Every [AllowAnonymous] page under Components/Pages/Public must declare `@layout LandingLayout` "
-            + "(or `DocumentLayout`, the strip-free reading frame of the Contacts/DataDeletion/LegalDoc boards, #8389) "
+            + "(or `DocumentLayout`, the strip-free reading frame of the Contacts/DataDeletion/LegalDoc boards, #8389, or `ReadingLayout`, the bare frame of the ContentPage article board, #9322) "
             + "(page-canon §130/§137) — otherwise it falls back to the authenticated MainLayout shell. "
             + $"Offenders: {string.Join(", ", offenders)}.");
     }

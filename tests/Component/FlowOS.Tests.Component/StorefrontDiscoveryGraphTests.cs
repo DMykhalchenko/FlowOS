@@ -297,7 +297,7 @@ public sealed class StorefrontDiscoveryGraphTests : FlowOSTestContext
     // The eyebrow is the carrier of that edge, so a page whose tenant name is missing must not silently
     // lose the way back — this records what today's behaviour actually is (the edge goes with it).
     [Fact]
-    public void TenantContentPage_WithoutATenantName_HasNoEyebrow_AndSoNoBackEdge()
+    public void TenantContentPage_WithoutATenantName_HasNoBackLink_AndSoNoBackEdge()
     {
         Services.AddSingleton<IPublicContentClient>(new FakePublicContentClient
         {
@@ -310,9 +310,9 @@ public sealed class StorefrontDiscoveryGraphTests : FlowOSTestContext
 
         cut.WaitForAssertion(() =>
         {
-            Assert.Empty(cut.FindAll(".pub-content-eyebrow"));
+            Assert.Empty(cut.FindAll(".pub-content-back"));
             AssertDoesNotLink(LinkList(cut), $"/s/{StudioSlug}",
-                "documented, not desired: the back-edge rides on the tenant-name eyebrow, so a page with no tenant name has none.");
+                "documented, not desired: the back-edge rides on the tenant name («‹ <space name>», board ContentPage), so a page with no tenant name has none.");
         });
     }
 

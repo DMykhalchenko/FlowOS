@@ -49,7 +49,7 @@
 }
 
 .ptr-count.is-alert {
-    color: var(--rose);
+    color: var(--rose-ink);
 }
 
 @media (hover: hover) {
