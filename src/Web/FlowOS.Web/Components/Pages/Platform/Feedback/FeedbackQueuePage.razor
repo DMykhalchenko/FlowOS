@@ -2,6 +2,7 @@
 @page "/platform/feedback"
 @attribute [Authorize]
 @using FlowOS.Web.Components.Pages.Platform.Home
+@using FlowOS.Web.Components.Shared
 @using System.Globalization
 @using FlowOS.BuildingBlocks.Application.Platform
 @using FlowOS.Modules.Platform.Application.Feedback
@@ -69,56 +70,69 @@
         }
         else
         {
-            <ul class="fb-rows" role="list">
-                @foreach (var item in _items)
-                {
-                    var row = item;
-                    var expanded = _expanded.Contains(row.Id);
-                    <li class="fb-row-item">
-                        <div class="fb-row">
-                            <div class="fb-main">
-                                <span class="fb-who">@SenderLine(row)</span>
-                                <span class="fb-meta">
-                                    @AgeText(row)<span class="fb-sep" aria-hidden="true">·</span><span class="@StatusClass(row)">@StatusText(row)</span>
-                                </span>
-                            </div>
-                            <p class="fb-msg@(expanded ? " open" : string.Empty)">@(expanded ? row.Message : Collapse(row.Message).Text)</p>
-                            @if (Collapse(row.Message).Cut)
-                            {
-                                <button type="button" class="fb-more" aria-expanded="@(expanded ? "true" : "false")"
-                                        @onclick="@(() => ToggleExpanded(row.Id))">
-                                    @Localizer[expanded ? "FeedbackQueue.ShowLess" : "FeedbackQueue.ShowMore"]
+            <PlatformSplit Picked="_picked" EmptyHint="@Localizer["FeedbackQueue.PanelEmpty"]">
+                <List>
+                    <ul class="fb-rows" role="list">
+                        @foreach (var item in _items)
+                        {
+                            var row = item;
+                            <li class="fb-row-item">
+                                <button type="button" class="fb-row @(row.Id == PanelItem?.Id ? "fb-row-on" : null)"
+                                        aria-current="@(row.Id == PanelItem?.Id ? "true" : null)"
+                                        @onclick="@(() => Pick(row.Id))">
+                                    <span class="fb-main">
+                                        <span class="fb-who">@SenderLine(row)</span>
+                                        <span class="fb-meta">
+                                            @AgeText(row)<span class="fb-sep" aria-hidden="true">·</span><span class="@StatusClass(row)">@StatusText(row)</span>
+                                        </span>
+                                    </span>
+                                    <span class="fb-msg">@Collapse(row.Message).Text</span>
                                 </button>
-                            }
-                            @if (_editingId == row.Id)
-                            {
-                                <div class="fb-issue">
-                                    <input type="text" class="fb-field" inputmode="numeric" maxlength="9"
-                                           aria-label="@Localizer["FeedbackQueue.IssueField"]"
-                                           placeholder="@Localizer["FeedbackQueue.IssuePlaceholder"]"
-                                           @bind="_draft" @bind:event="oninput" />
-                                    <button type="button" class="fb-act fb-act-primary" disabled="@IsMutating(row.Id)"
-                                            @onclick="@(() => SaveLinkAsync(row.Id))">
-                                        @Localizer["FeedbackQueue.IssueSave"]
-                                    </button>
-                                    <button type="button" class="fb-act" disabled="@IsMutating(row.Id)"
-                                            @onclick="CancelEdit">
-                                        @Localizer["FeedbackQueue.IssueCancel"]
-                                    </button>
-                                </div>
-                            }
-                            else if (row.LinkedIssueNumber is { } issue)
-                            {
-                                <div class="fb-issue">
-                                    <a class="fb-issue-link" href="@IssueUrl(issue)" target="_blank" rel="noopener noreferrer">
-                                        @string.Format(CultureInfo.CurrentCulture, Localizer["FeedbackQueue.IssueLinked"], issue)
-                                    </a>
-                                    <button type="button" class="fb-more" @onclick="@(() => BeginEdit(row))">
-                                        @Localizer["FeedbackQueue.IssueChange"]
-                                    </button>
-                                </div>
-                            }
-                            <div class="fb-acts">
+                            </li>
+                        }
+                    </ul>
+                </List>
+                <Card>
+                    @if (PanelItem is { } row)
+                    {
+                        <PlatformCard Eyebrow="@(AgeText(row) + " · " + StatusText(row))" Title="@SenderLine(row)">
+                            <Before>
+                                <button type="button" class="fb-panel-back" @onclick="Unpick">
+                                    <FlowIcon Name="chevron-left" Size="16" />@Localizer["FeedbackQueue.PanelBack"]
+                                </button>
+                            </Before>
+                            <ChildContent>
+                                <p class="fb-card-msg">@row.Message</p>
+                                @if (_editingId == row.Id)
+                                {
+                                    <div class="fb-issue">
+                                        <input type="text" class="fb-field" inputmode="numeric" maxlength="9"
+                                               aria-label="@Localizer["FeedbackQueue.IssueField"]"
+                                               placeholder="@Localizer["FeedbackQueue.IssuePlaceholder"]"
+                                               @bind="_draft" @bind:event="oninput" />
+                                        <button type="button" class="fb-act fb-act-primary" disabled="@IsMutating(row.Id)"
+                                                @onclick="@(() => SaveLinkAsync(row.Id))">
+                                            @Localizer["FeedbackQueue.IssueSave"]
+                                        </button>
+                                        <button type="button" class="fb-act" disabled="@IsMutating(row.Id)"
+                                                @onclick="CancelEdit">
+                                            @Localizer["FeedbackQueue.IssueCancel"]
+                                        </button>
+                                    </div>
+                                }
+                                else if (row.LinkedIssueNumber is { } issue)
+                                {
+                                    <div class="fb-issue">
+                                        <a class="fb-issue-link" href="@IssueUrl(issue)" target="_blank" rel="noopener noreferrer">
+                                            @string.Format(CultureInfo.CurrentCulture, Localizer["FeedbackQueue.IssueLinked"], issue)
+                                        </a>
+                                        <button type="button" class="fb-more" @onclick="@(() => BeginEdit(row))">
+                                            @Localizer["FeedbackQueue.IssueChange"]
+                                        </button>
+                                    </div>
+                                }
+                            </ChildContent>
+                            <Actions>
                                 @if (row.Status == FeedbackSubmissionStatus.New)
                                 {
                                     <button type="button" class="fb-act fb-act-primary" disabled="@IsMutating(row.Id)"
@@ -144,11 +158,11 @@
                                         @Localizer["FeedbackQueue.IssueLink"]
                                     </button>
                                 }
-                            </div>
-                        </div>
-                    </li>
-                }
-            </ul>
+                            </Actions>
+                        </PlatformCard>
+                    }
+                </Card>
+            </PlatformSplit>
         }
     }
 </section>
@@ -157,15 +171,14 @@
     [CascadingParameter]
     private Task<AuthenticationState>? AuthenticationStateTask { get; set; }
 
-    // A long message is shown cut, and «show all» restores it. The cut is made here, on the text, not by a CSS
-    // line clamp: Blazor Server cannot measure rendered lines, so a clamp-based key would be offered for a
-    // message that still fits and would toggle nothing (measured on the first verification run at 1440px).
-    // With the cut decided by the text, the key exists exactly when the text differs.
+    // The list shows a long message cut; the card shows it whole. The cut is made here, on the text, not by a CSS line
+    // clamp: Blazor Server cannot measure rendered lines (measured on the first verification run at 1440px).
     private const int CollapsedMaxChars = 240;
     private const int CollapsedMaxLines = 4;
 
     private readonly List<FeedbackQueueItem> _items = [];
-    private readonly HashSet<Guid> _expanded = [];
+    private Guid? _selectedId;
+    private bool _picked;
     private ListState _state = ListState.Loading;
     private string? _message;
     private Guid? _mutatingId;
@@ -294,11 +307,18 @@
             CancelEdit();
     }
 
-    private void ToggleExpanded(Guid id)
+    // The item the card shows: the one the operator picked, else the first of the list. Narrow, the card replaces the list only
+    // once a row is picked (_picked), so nothing opens by itself on a phone.
+    private FeedbackQueueItem? PanelItem => _items.FirstOrDefault(i => i.Id == _selectedId) ?? _items.FirstOrDefault();
+
+    private void Pick(Guid id)
     {
-        if (!_expanded.Remove(id))
-            _expanded.Add(id);
+        _selectedId = id;
+        _picked = true;
+        CancelEdit();
     }
+
+    private void Unpick() => _picked = false;
 
     private string MapError(string? errorCode) => errorCode switch
     {

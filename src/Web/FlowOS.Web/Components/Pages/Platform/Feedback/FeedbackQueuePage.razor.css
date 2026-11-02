@@ -42,9 +42,21 @@
 
 .fb-row {
     display: block;
+    width: 100%;
     padding: 13px 20px;
     min-height: 44px;
     position: relative;
+    text-align: left;
+    font: inherit;
+    color: inherit;
+    background: transparent;
+    border: 0;
+    cursor: pointer;
+}
+
+.fb-row:focus-visible {
+    outline: var(--focus-ring);
+    outline-offset: var(--focus-ring-offset);
 }
 
 .fb-row::after {
@@ -100,7 +112,7 @@
     color: var(--sumi-2);
 }
 
-/* The message is the reason the row exists: the row's body, cut by the page (not by CSS) until expanded. */
+/* The message is the reason the row exists: the row shows it cut by the page (not by CSS); the card shows it whole. */
 .fb-msg {
     margin: 8px 0 0;
     font-size: 13.5px;
@@ -176,14 +188,6 @@
 .fb-field:focus-visible {
     outline: var(--focus-ring);
     outline-offset: var(--focus-ring-offset);
-}
-
-/* ── row actions — plain keys below the message, no inline form (spec → row anatomy) ── */
-.fb-acts {
-    display: flex;
-    flex-wrap: wrap;
-    gap: 8px;
-    margin-top: 8px;
 }
 
 .fb-act {
@@ -299,9 +303,52 @@
     opacity: .5;
 }
 
-/* wide: a comfortable master column, not full-bleed */
+/* ── the card of the chosen message ─────────────────────────────────────── */
+.fb-card-msg {
+    margin: 0;
+    font-size: 14px;
+    line-height: 1.55;
+    color: var(--sumi);
+    white-space: pre-wrap;
+    overflow-wrap: anywhere;
+}
+
+.fb-panel-back {
+    align-self: flex-start;
+    display: inline-flex;
+    align-items: center;
+    gap: 4px;
+    min-height: 44px;
+    margin-left: -8px;
+    padding: 0 8px;
+    font: 600 13px var(--sans);
+    color: var(--take-ink);
+    background: transparent;
+    border: 0;
+    cursor: pointer;
+}
+
+/* wide: a comfortable master column below the split, the list and the card side by side from 1024 */
 @media (min-width: 768px) {
     .fb {
         max-width: 720px;
+    }
+}
+
+@media (min-width: 1024px) {
+    .fb {
+        max-width: none;
+    }
+
+    .fb-panel-back {
+        display: none;
+    }
+
+    .fb-row {
+        border-radius: 12px;
+    }
+
+    .fb-row-on {
+        background: color-mix(in srgb, var(--sumi) 8%, transparent);
     }
 }
