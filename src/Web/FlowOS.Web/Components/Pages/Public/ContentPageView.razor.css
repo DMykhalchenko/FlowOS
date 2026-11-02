@@ -1,0 +1,246 @@
+/* SPDX-License-Identifier: Apache-2.0 */
+.pub-content-page {
+    display: flex;
+    flex-direction: column;
+    min-height: 100dvh;
+    box-sizing: border-box;
+    max-width: 720px;
+    margin: 0 auto;
+    padding: var(--space-6, 1.5rem) var(--space-4, 1rem);
+}
+
+.pub-content-header {
+    margin-bottom: var(--space-6, 1.5rem);
+}
+
+.pub-content-toprow {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: var(--space-2, 0.5rem);
+}
+
+.pub-content-back {
+    display: inline-block;
+    font-size: 0.9375rem;
+    font-weight: 600;
+    color: var(--take-ink);
+    text-decoration: none;
+    margin-bottom: var(--space-3, 0.75rem);
+}
+
+.pub-content-share {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    min-height: 44px;
+    padding: 0 0.6rem;
+    margin-inline-start: auto;
+    margin-bottom: var(--space-3, 0.75rem);
+    background: none;
+    border: none;
+    border-radius: var(--r-md, 6px);
+    color: var(--sumi-3, #6b6560);
+    font: 600 0.8rem/1.2 var(--sans);
+    cursor: pointer;
+}
+
+@media (hover: hover) {
+    .pub-content-share:hover {
+        background: var(--take-lo);
+        color: var(--sumi, #2a2620);
+    }
+}
+
+.pub-content-share:focus-visible {
+    outline: var(--focus-ring);
+    outline-offset: var(--focus-ring-offset);
+}
+
+@media (hover: hover) {
+    .pub-content-back:hover {
+        color: var(--sumi, #2a2620);
+    }
+}
+
+.pub-content-eyebrow {
+    font: 700 0.75rem/1.2 var(--sans);
+    letter-spacing: 0.14em;
+    text-transform: uppercase;
+    color: var(--sumi-3, #5a5144);
+}
+
+.pub-content-title {
+    margin: 6px 0 0;
+    font: 600 2.125rem/1.05 var(--display);
+    color: var(--sumi, #2a2620);
+}
+
+.pub-content-meta {
+    margin-top: 6px;
+    font-size: 0.8125rem;
+    color: var(--sumi-3, #5a5144);
+}
+
+.pub-content-closing {
+    position: sticky;
+    bottom: max(26px, env(safe-area-inset-bottom));
+    margin-top: auto;
+    padding-top: var(--space-6, 1.5rem);
+}
+
+.pub-content-closing-key {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    min-height: 48px;
+    padding: 0 16px;
+    border-radius: 24px;
+    background: var(--take, #5e7a3f);
+    color: var(--ink-on-take, #fff);
+    font-size: 0.875rem;
+    font-weight: 700;
+    text-decoration: none;
+}
+
+.pub-content-closing-key:focus-visible {
+    outline: var(--focus-ring);
+    outline-offset: var(--focus-ring-offset);
+}
+
+.pub-content-body {
+    display: flex;
+    flex-direction: column;
+    gap: var(--space-4, 1rem);
+}
+
+.pub-content-h2 {
+    font: 600 1.4rem/1.25 var(--display);
+    color: var(--sumi, #2a2620);
+    margin: 1.5rem 0 0.5rem;
+}
+
+.pub-content-h3 {
+    font: 600 1.1rem/1.3 var(--display);
+    color: var(--sumi, #2a2620);
+    margin: 1.2rem 0 0.4rem;
+}
+
+.pub-content-h4 {
+    font: 600 0.95rem/1.3 var(--sans);
+    color: var(--sumi-2, #6b6560);
+    text-transform: uppercase;
+    letter-spacing: .04em;
+    margin: 1rem 0 0.3rem;
+}
+
+.pub-content-richtext {
+    font-size: 1rem;
+    line-height: 1.6;
+    color: var(--sumi, #2a2620);
+}
+
+.pub-content-cta-wrap {
+    display: flex;
+}
+
+.pub-cta {
+    display: inline-block;
+    padding: var(--space-3, 0.75rem) var(--space-5, 1.25rem);
+    border-radius: var(--r-md, 6px);
+    background: var(--take, #4a7c5f);
+    color: var(--ink-on-take, #fff);
+    font-size: 1rem;
+    font-weight: 600;
+    text-decoration: none;
+    min-height: 48px;
+    line-height: 1.5;
+}
+
+@media (hover: hover) {
+    .pub-cta:hover {
+        opacity: 0.9;
+    }
+}
+
+.pub-content-embed-wrap {
+    display: flex;
+    flex-direction: column;
+    gap: var(--space-2, 0.5rem);
+}
+
+.pub-embed {
+    width: 100%;
+    aspect-ratio: 16 / 9;
+    border: none;
+    border-radius: var(--r-md, 6px);
+}
+
+.pub-embed-caption {
+    font-size: var(--text-sm, 0.875rem);
+    color: var(--sumi-3, #6b6560);
+}
+
+@media (max-width: 375px) {
+    .pub-content-page {
+        padding: var(--space-4, 1rem) var(--space-3, 0.75rem);
+    }
+
+    .pub-content-title {
+        font-size: var(--text-xl, 1.25rem);
+    }
+}
+
+/* #5181 — the image and gallery blocks used these classes, but they were defined only in
+   PublicContentPage.razor.css. Blazor scopes CSS per component, so here they had no rules and the images
+   rendered at their natural size with bare captions. Own copy, same values as the sibling route's. */
+.pub-content-img-wrap {
+    margin: 1.5rem 0;
+}
+
+.pub-content-img {
+    display: block;
+    max-width: 100%;
+    height: auto;
+    border-radius: var(--r-md, 6px);
+}
+
+.pub-content-img-caption {
+    margin-top: 0.5rem;
+    font-size: var(--text-sm, 0.875rem);
+    color: var(--sumi-3, #6b6560);
+    text-align: center;
+}
+
+.pub-content-gallery {
+    display: grid;
+    grid-template-columns: repeat(2, 1fr);
+    gap: var(--space-3, 0.75rem);
+    margin: 1.5rem 0;
+}
+
+@media (min-width: 540px) {
+    .pub-content-gallery {
+        grid-template-columns: repeat(3, 1fr);
+    }
+}
+
+.pub-content-gallery-item {
+    margin: 0;
+}
+
+.pub-content-gallery-img {
+    display: block;
+    width: 100%;
+    aspect-ratio: 1;
+    object-fit: cover;
+    border-radius: var(--r-md, 6px);
+    background: var(--paper-2);
+}
+
+.pub-content-gallery-caption {
+    margin-top: 0.5rem;
+    font-size: var(--text-sm, 0.875rem);
+    color: var(--sumi-3, #6b6560);
+    text-align: center;
+}
