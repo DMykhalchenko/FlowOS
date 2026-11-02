@@ -346,8 +346,6 @@ public sealed class LauncherSheetTests : FlowOSTestContext
         Assert.Empty(cut.FindAll(".fc-card"));
     }
 
-    private static readonly TimeSpan Liveness = TimeSpan.FromSeconds(30);
-
     // #6368 / #6107 — reopening the sheet marks the tile of the page underneath as current (owner: «Да,
     // при повторном открытии шторки»). Nothing else is marked. #6944: «Актуальне» is a dock key now, so
     // over the bare feed no tile is current; over another feed cell, that cell's tile is.
