@@ -381,104 +381,6 @@
     margin: 0;
 }
 
-.dp-n {
-    margin-left: 8px;
-    font-size: 13px;
-    font-weight: 400;
-    color: var(--sumi-2);
-}
-
-.dp-keys {
-    display: grid;
-    grid-template-columns: repeat(4, minmax(0, 1fr));
-}
-
-.dp-key {
-    position: relative;
-    min-width: 0;
-    height: 64px;
-    border-radius: 16px;
-    display: flex;
-    flex-direction: column;
-    align-items: center;
-    justify-content: center;
-    gap: 4px;
-    color: var(--sumi);
-    text-decoration: none;
-    font-size: 11px;
-    font-weight: 600;
-    white-space: nowrap;
-}
-
-.dp-ico {
-    position: relative;
-    display: grid;
-    place-items: center;
-    width: 22px;
-    height: 22px;
-}
-
-.dp-ico ::deep svg {
-    width: 22px;
-    height: 22px;
-    fill: none;
-    stroke: currentColor;
-    stroke-width: 1.6;
-    stroke-linecap: round;
-    stroke-linejoin: round;
-}
-
-/* The count is an action, so it is rose (the board: «2» on «Оплати»); a neutral count has no place here. */
-.dp-badge {
-    position: absolute;
-    top: -6px;
-    right: -10px;
-    min-width: 16px;
-    height: 16px;
-    padding: 0 4px;
-    box-sizing: border-box;
-    border-radius: 8px;
-    background: var(--rose-ink);
-    color: var(--paper);
-    font-size: 10px;
-    font-weight: 700;
-    line-height: 16px;
-    text-align: center;
-}
-
-.dp-spaces {
-    margin-top: 4px;
-    padding: 2px 8px 4px;
-    border-radius: 18px;
-    border: 1px solid color-mix(in srgb, var(--sumi) 13%, transparent);
-}
-
-.dp-space {
-    padding: 6px 0 2px;
-}
-
-.dp-space-head {
-    display: flex;
-    align-items: center;
-    min-height: 36px;
-    padding: 0 4px;
-}
-
-.dp-space-mark {
-    flex-shrink: 0;
-    display: inline-grid;
-    place-items: center;
-    width: 28px;
-    height: 28px;
-    border-radius: 8px;
-    background: var(--paper-1);
-    border: 1px solid var(--glass-border);
-    color: var(--sumi);
-    font-size: 10px;
-    font-weight: 700;
-    overflow: hidden;
-}
-
 .dp-space-logo {
     width: 100%;
     height: 100%;
@@ -492,25 +394,6 @@
     color: var(--sumi-2);
 }
 
-.dp-more {
-    margin-left: auto;
-    flex-shrink: 0;
-    display: flex;
-    align-items: center;
-    gap: 4px;
-    min-height: 36px;
-    padding: 0 4px;
-    border: 0;
-    background: none;
-    font: inherit;
-    font-size: 13px;
-    font-weight: 500;
-    color: var(--sumi);
-    white-space: nowrap;
-    cursor: pointer;
-}
-
-.dp-create,
 .dp-start {
     display: flex;
     align-items: center;
@@ -697,10 +580,7 @@
     background: color-mix(in srgb, var(--sumi) 10%, transparent);
 }
 
-.dp-key:focus-visible,
 .dp-btn:focus-visible,
-.dp-more:focus-visible,
-.dp-create:focus-visible,
 .dp-start:focus-visible,
 .dp-link:focus-visible {
     outline: var(--focus-ring);
@@ -787,10 +667,7 @@
     }
 }
 
-
-
 @media (hover: hover) {
-    .dp-key:hover,
     .dp-start:hover {
         background: color-mix(in srgb, var(--sumi) 5%, transparent);
     }
@@ -993,10 +870,6 @@
     outline-offset: var(--focus-ring-offset);
 }
 
-.dp-keys--all {
-    margin: 12px 0 0;
-}
-
 .dp-tile--plans {
     gap: 10px;
 }
@@ -1054,4 +927,102 @@
     font-weight: 600;
     color: var(--sumi-2);
     text-decoration: none;
+}
+
+/* ── D52-N13 / #9343 layer 4 — «Усе про …», the second level of one place (boards MenuPlacesSpaceAll, light and dark): «‹» and the place's name over the groups Розклад / Люди / Гроші / Вміст as plain rows,
+   a count only on an action, «Налаштування …» last. ───── */
+.dp-all-head {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    margin: 4px 0 6px;
+}
+
+.dp-all-back {
+    display: inline-grid;
+    place-items: center;
+    width: 44px;
+    height: 44px;
+    padding: 0;
+    border: 0;
+    border-radius: 50%;
+    background: transparent;
+    color: var(--sumi);
+    cursor: pointer;
+}
+
+.dp-all-id {
+    display: flex;
+    flex-direction: column;
+}
+
+.dp-all-name {
+    font-family: var(--display);
+    font-size: 22px;
+    font-weight: 600;
+    line-height: 1.1;
+}
+
+.dp-all-sub {
+    font-size: 12.5px;
+    color: var(--sumi-2);
+}
+
+.dp-all-h {
+    margin: 14px 0 2px;
+    font-size: 12px;
+    font-weight: 700;
+    letter-spacing: .1em;
+    text-transform: uppercase;
+    color: var(--sumi-2);
+}
+
+.dp-ar-list {
+    display: flex;
+    flex-direction: column;
+}
+
+.dp-ar {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    min-height: 44px;
+    padding: 0 4px;
+    box-sizing: border-box;
+    border: 0;
+    border-bottom: 1px solid var(--glass-border);
+    background: transparent;
+    color: var(--sumi);
+    font: inherit;
+    font-size: 15px;
+    font-weight: 600;
+    text-align: left;
+    text-decoration: none;
+    cursor: pointer;
+}
+
+.dp-ar-lb {
+    flex: 1 1 auto;
+    min-width: 0;
+}
+
+.dp-ar-n {
+    font-size: 13px;
+    font-weight: 700;
+    color: var(--rose-ink);
+}
+
+.dp-ar--settings {
+    margin: 10px 0 0;
+    border-bottom: 0;
+}
+
+.dp-ar-list--nested {
+    padding: 0 0 0 28px;
+}
+
+.dp-ar:focus-visible,
+.dp-all-back:focus-visible {
+    outline: var(--focus-ring);
+    outline-offset: var(--focus-ring-offset);
 }
