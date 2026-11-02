@@ -11,7 +11,6 @@
 @using FlowOS.Web.Scheduling
 @inject CrossFeedSearch Search
 @inject ActiveFacetRoles FacetRoles
-@inject ActiveFacetState Facets
 @inject NavigationManager Nav
 @inject StudioTime StudioTime
 @inject IStringLocalizer<PublicResource> Localizer
@@ -103,11 +102,6 @@
     private IReadOnlyList<CrossFeedHit> _hits = [];
     private CancellationTokenSource? _searchCts;
 
-    protected override void OnInitialized() => Facets.Changed += OnFacetChanged;
-
-    // Roles never mix (#2061): another facet has another ring, so the cached cells are someone else's.
-    private void OnFacetChanged() => _cells = null;
-
     private async Task OnInput(ChangeEventArgs e)
     {
         _searchCts?.Cancel();
@@ -191,7 +185,7 @@
     private string HitLabel(CrossFeedHit hit) =>
         hit.ViewLabelKey is null ? Localizer[hit.LabelKey] : $"{Localizer[hit.LabelKey]} · {Localizer[hit.ViewLabelKey]}";
 
-    // The same identity FeedPage resolves: the actor claim, the tenant claim, and the ACTIVE facet's roles (ActiveFacetRoles — never the union of what is held, #2762).
+    // The same identity FeedPage resolves: the actor claim, the tenant claim, and the roles of the person's default view (ActiveFacetRoles.DefaultViewRolesAsync, D52-N1).
     private async Task<(PlatformActorId Actor, TenantId? Tenant, IReadOnlyList<string> Roles)?> ResolveActorAsync()
     {
         if (AuthenticationStateTask is null)
@@ -200,12 +194,11 @@
         if (!Guid.TryParse(user.FindFirst(FlowClaimTypes.PlatformActorId)?.Value, out var actor))
             return null;
         TenantId? tenant = Guid.TryParse(user.FindFirst(FlowClaimTypes.TenantIdSnakeCase)?.Value, out var t) ? new TenantId(t) : null;
-        return (new PlatformActorId(actor), tenant, await FacetRoles.EffectiveRolesAsync(user));
+        return (new PlatformActorId(actor), tenant, await FacetRoles.DefaultViewRolesAsync(user));
     }
 
     public void Dispose()
     {
-        Facets.Changed -= OnFacetChanged;
         _searchCts?.Cancel();
         _searchCts?.Dispose();
     }

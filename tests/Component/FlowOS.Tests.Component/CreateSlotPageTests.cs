@@ -426,7 +426,7 @@ public sealed class CreateSlotPageTests : FlowOSTestContext
     {
         var nav = Services.GetRequiredService<NavigationManager>();
         nav.NavigateTo("/admin/schedule/new");
-        Services.GetRequiredService<FlowOS.Web.Components.ActiveFacetState>().SetFacet(AppFacet.Teacher);
+        ViewAs(AppFacet.Teacher);
 
         var user = new ClaimsPrincipal(new ClaimsIdentity(
         [
@@ -538,7 +538,7 @@ public sealed class CreateSlotPageTests : FlowOSTestContext
         UseRealAuthorization();
         var nav = Services.GetRequiredService<NavigationManager>();
         nav.NavigateTo(url ?? (type is null ? "/admin/schedule/new" : $"/admin/schedule/new?type={type}"));
-        Services.GetRequiredService<FlowOS.Web.Components.ActiveFacetState>().SetFacet(AppFacet.Host);
+        ViewAs(AppFacet.Host);
         var user = new ClaimsPrincipal(new ClaimsIdentity(
         [
             new Claim(ClaimTypes.Name, "Host"),
@@ -1821,10 +1821,8 @@ public sealed class CreateSlotPageTests : FlowOSTestContext
         var nav = Services.GetRequiredService<NavigationManager>();
         nav.NavigateTo(type is null ? "/admin/schedule/new" : $"/admin/schedule/new?type={type}");
 
-        // #2778 — the page gates series/masterclass on the ACTIVE facet, not raw membership. Rendering "as
-        // a Host" means wearing the Host hat, so set the active facet to match the role under test; a
-        // Host-active render gets host powers, a Teacher-active one is coerced to a single class.
-        Services.GetRequiredService<FlowOS.Web.Components.ActiveFacetState>().SetFacet(role switch
+        // D52-N1 / #9332 — the page gates series/masterclass on HOLDING Host: render the person holding only the role under test.
+        ViewAs(role switch
         {
             var r when r == FlowOSRoles.Host => AppFacet.Host,
             var r when r == FlowOSRoles.Teacher => AppFacet.Teacher,
@@ -1850,7 +1848,7 @@ public sealed class CreateSlotPageTests : FlowOSTestContext
         nav.NavigateTo($"/admin/schedule/{slotId}/edit");
 
         // Edit renders as a Host (#2778): wear the Host hat so the active-facet gate grants host powers.
-        Services.GetRequiredService<FlowOS.Web.Components.ActiveFacetState>().SetFacet(AppFacet.Host);
+        ViewAs(AppFacet.Host);
 
         var user = new ClaimsPrincipal(new ClaimsIdentity(
         [
@@ -3537,7 +3535,7 @@ public sealed class CreateSlotPageTests : FlowOSTestContext
         // Renders as a Host (#2778): the page gates series/masterclass on the ACTIVE facet, so put the
         // Host hat on — otherwise the default (Student) facet coerces every type to a single class and
         // trips the space-onboarding gate a Host never sees.
-        Services.GetRequiredService<FlowOS.Web.Components.ActiveFacetState>().SetFacet(AppFacet.Host);
+        ViewAs(AppFacet.Host);
 
         var user = new ClaimsPrincipal(new ClaimsIdentity(
         [

@@ -3531,8 +3531,6 @@ public sealed class EventDetailPageTests : FlowOSTestContext
         var dock = Services.GetRequiredService<ShellDockState>();
         cut.WaitForAssertion(() => Assert.NotNull(dock.Current?.Keys));
 
-        cut.InvokeAsync(() => Services.GetRequiredService<ActiveFacetState>().SetFacet(AppFacet.Host));
-
         // A FUTURE class deliberately: on a past one #3067 withholds the booking keys anyway, so the
         // absence would pass whether ownership was recomputed or not — a guard that cannot fail. The
         // conduct key needs a past class and is covered by the test above; these two properties cannot
@@ -4748,7 +4746,7 @@ public sealed class EventDetailPageTests : FlowOSTestContext
     // (#2762) — the same person viewing the same class while wearing the Student hat is a booker, not the
     // owner. These tests are the host acting as host, so they activate the facet, which the real shell does
     // when a host is on a host route.
-    private void ActivateHostFacet() => Services.GetRequiredService<ActiveFacetState>().SetFacet(AppFacet.Host);
+    private void ActivateHostFacet() => ViewAs(AppFacet.Host);
 
     private IRenderedComponent<EventDetailPage> OpenConductSheet(Guid id, Guid tenantId, Guid? viewerActor = null)
     {

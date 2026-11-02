@@ -12,7 +12,6 @@
 @inject ActiveFacetRoles FacetRoles
 @inject IStringLocalizer<AdminResource> Localizer
 @inject IStringLocalizer<SharedResource> Shared
-@implements IDisposable
 
 <PageTitle>@Localizer["Collaborations.PageTitle"] — FlowOS</PageTitle>
 
@@ -31,11 +30,9 @@
         </div>
         @* «Запросити» opens the «Практики» cell (#2552/#2543) — the HOST-only browse where a studio invites
            a practitioner. Inviting is a Host act (studio → practitioner is the only invite direction the
-           domain models; a practitioner only accepts, owner ruling 2026-07-15), so this is gated on the
-           ACTIVE Host facet (#2761). A pure Teacher — who on this page sees the studios that invited THEM —
-           never sees it, so the click can no longer fall silently through to «Актуальне» (the Практики group
-           is Host-only, and a Teacher has no facet that owns it). A Host stays Host-active on this route (the
-           practitioner/ reconcile only switches to a facet the person holds), so they do see it. *@
+           domain models; a practitioner only accepts, owner ruling 2026-07-15), so this is gated on HOLDING Host
+           (D52-N1 / #9332). A pure Teacher — who on this page sees the studios that invited THEM — never sees it,
+           so the click can no longer fall silently through to «Актуальне» (the Практики group is Host-only). *@
         @if (_canInvite)
         {
             <a class="cl-invite" href="@($"/me/feed?group={FeedGroupPolicy.PractitionersId}")">
@@ -202,9 +199,7 @@
     private string? _endReason;
     private CollaborationsPageState State { get; set; } = CollaborationsPageState.Loading;
 
-    // Whether the «Запросити» (invite a practitioner) action is offered — only while the Host facet is
-    // active (#2761). Re-resolved on facet switch: the practitioner/ route reconciles a Teacher+Host person
-    // to Teacher, so their invite entry point lives on their Host feed, not here.
+    // Whether the «Запросити» (invite a practitioner) action is offered — only to one who holds Host.
     private bool _canInvite;
 
     private bool IsBusy(Guid id) => _busyId == id;
@@ -219,15 +214,8 @@
         _ => status
     };
 
-    protected override void OnInitialized() => FacetRoles.Changed += OnFacetChanged;
 
-    private void OnFacetChanged() => _ = InvokeAsync(async () =>
-    {
-        await ResolveCanInviteAsync();
-        StateHasChanged();
-    });
 
-    public void Dispose() => FacetRoles.Changed -= OnFacetChanged;
 
     protected override async Task OnParametersSetAsync()
     {

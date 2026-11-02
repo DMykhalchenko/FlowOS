@@ -40,7 +40,7 @@ public sealed class FeedPageHostSpaceHeadTests : FlowOSTestContext
         Services.AddSingleton<IStudentClient>(new NullStudentClient());
 
         Services.GetRequiredService<NavigationManager>().NavigateTo($"/me/feed?group={FeedGroupPolicy.StudioId}");
-        Services.GetRequiredService<ActiveFacetState>().SetFacet(AppFacet.Host);
+        ViewAs(AppFacet.Host);
 
         return Render<CascadingValue<Task<AuthenticationState>>>(parameters => parameters
             .Add(p => p.Value, Task.FromResult(new AuthenticationState(StudioOwner())))

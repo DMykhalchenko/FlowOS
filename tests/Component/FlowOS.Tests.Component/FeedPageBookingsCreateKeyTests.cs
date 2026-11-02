@@ -147,7 +147,7 @@ public sealed class FeedPageBookingsCreateKeyTests : FlowOSTestContext
         Services.AddSingleton<IFeedAssistProvider>(empty ? new RoleBasedFeedAssistProvider() : new NullFeedAssistProvider());
         Services.AddSingleton<IStudentClient>(new NullStudentClient());
         Services.AddScoped(_ => Substitute.For<IBookingAdminClient>());
-        Services.GetRequiredService<ActiveFacetState>().SetFacet(facet);
+        ViewAs(facet);
 
         List<Claim> claims =
         [

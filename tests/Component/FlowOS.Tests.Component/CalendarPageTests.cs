@@ -260,41 +260,6 @@ public sealed class CalendarPageTests : FlowOSTestContext
         });
     }
 
-    // #3309 — the calendar's loader is scoped to the ACTIVE facet, and MainLayout restores the stored
-    // facet asynchronously (#2583), so the page's first render routinely happens while the facet is still
-    // unresolved and the loader is the Student one. FlowCalendar used to load only from
-    // OnInitializedAsync, so that first loader was the ONLY one it ever called: a host with classes saw
-    // «У цьому місяці немає подій» until paging a month forward and back happened to reload. The tell was
-    // that the day-panel's Creator assist row was already right — affordances re-render, data does not.
-    [Fact]
-    public async Task Calendar_WhenTheFacetResolvesAfterFirstRender_ShowsTheEventsOfTheResolvedFacet()
-    {
-        var today = StudioToday;
-        Services.AddScoped<IActiveFeedStore>(_ => new HostScopedFeedStore(MakeItem("Host class", today)));
-
-        var user = new ClaimsPrincipal(new ClaimsIdentity(
-        [
-            new Claim(FlowClaimTypes.PlatformActorId, Guid.NewGuid().ToString()),
-            new Claim("tenant_id", Guid.NewGuid().ToString()),
-        ], "test"));
-        var authState = Task.FromResult(new AuthenticationState(user));
-
-        var cut = Render<CascadingValue<Task<AuthenticationState>>>(parameters => parameters
-            .Add(p => p.Value, authState)
-            .AddChildContent<CalendarPage>());
-
-        // No facet active yet — the Student-scoped loader carries nothing, so the grid renders empty.
-        await cut.WaitForStateAsync(() => cut.FindAll(".fcal-grid").Count > 0);
-        Assert.Empty(cut.FindAll(".fcal-line"));
-
-        // The stored facet lands — exactly what MainLayout does one render later.
-        var facets = Services.GetRequiredService<ActiveFacetState>();
-        await cut.InvokeAsync(() => facets.SetFacet(AppFacet.Host));
-
-        await cut.WaitForStateAsync(() => cut.FindAll(".fcal-cell--today .fcal-line").Count > 0);
-        Assert.Single(cut.FindAll(".fcal-cell--today").First().QuerySelectorAll(".fcal-line"));
-    }
-
     // The other half of the #3309 contract: FlowCalendar reloads on a CHANGED loader reference, so this
     // page must not hand it a freshly-built delegate on every render — that would re-query the whole month
     // window per render. The scope behind the loader (actor, tenant, roles) is unchanged here, so a

@@ -356,7 +356,7 @@ public sealed class SettingsPageHostFacetTests : FlowOSTestContext
     {
         // The unified page shows the sections of the ACTIVE facet; this suite is the Host one. Set at render
         // time, because reading a service locks the provider against the registrations the tests add.
-        Services.GetRequiredService<ActiveFacetState>().SetFacet(AppFacet.Host);
+        ViewAs(AppFacet.Host);
         var nav = Services.GetRequiredService<NavigationManager>();
         if (uri is not null)
             nav.NavigateTo(uri);

@@ -13,7 +13,6 @@
 @using FlowOS.Web.Settings
 @using FlowOS.Web.Student
 @inject ShellGateState ShellGate
-@inject ActiveFacetState ActiveFacet
 @inject ActiveFacetRoles FacetRoles
 @inject ICollaborationClient CollaborationClient
 @inject IStudioSettingsClient StudioSettings
@@ -280,16 +279,6 @@ else
     private bool _outcomeIsError;
     private bool _outcomeConsumed;
 
-    protected override void OnInitialized() => ActiveFacet.Changed += OnFacetChanged;
-
-    // The active facet may still be unresolved when this page first initialises: MainLayout resolves it in its
-    // own async initialiser, and the page can start before that finishes. Re-resolve when it lands (or changes).
-    private void OnFacetChanged() => _ = InvokeAsync(async () =>
-    {
-        await ResolveAsync();
-        StateHasChanged();
-    });
-
     protected override async Task OnInitializedAsync() => await ResolveAsync();
 
     // #3379 — OnInitialized runs once per instance, but the router reuses it across a query-only navigation, so
@@ -513,7 +502,6 @@ else
     public void Dispose()
     {
         _disposed = true;
-        ActiveFacet.Changed -= OnFacetChanged;
         if (_ownsShellGate)
             ShellGate.SetHardGate(false);
     }

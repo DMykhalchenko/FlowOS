@@ -49,40 +49,12 @@ public sealed class FlowOSUserTests
         Assert.Equal("user.tenant_already_assigned", ex.Message);
     }
 
-    // #2583 — the chosen facet belongs to the person, so it outlives the circuit that chose it.
+    // D52-N1 / #9332 — nothing stores a facet any more (the column is kept for production data only), so a new user carries none.
     [Fact]
     public void NewUser_WearsNoFacetYet()
     {
         var user = FlowOSUser.CreatePlatformUser(Key, "nina@example.com");
 
-        Assert.Null(user.ActiveFacetRole);
-    }
-
-    [Theory]
-    [InlineData(FlowOSRoles.Student)]
-    [InlineData(FlowOSRoles.Teacher)]
-    [InlineData(FlowOSRoles.Host)]
-    public void SetActiveFacet_RemembersTheFacetChosen(string facet)
-    {
-        var user = FlowOSUser.CreatePlatformUser(Key, "nina@example.com");
-
-        user.SetActiveFacet(facet);
-
-        Assert.Equal(facet, user.ActiveFacetRole);
-    }
-
-    // A platform role is authorisation, not a hat. There is no PlatformAdmin shell to render, and a
-    // stored one would ask the switcher for a facet that does not exist.
-    [Theory]
-    [InlineData(FlowOSRoles.PlatformAdmin)]
-    [InlineData("NotARole")]
-    public void SetActiveFacet_RefusesAnythingThatIsNotAFacet(string notAFacet)
-    {
-        var user = FlowOSUser.CreatePlatformUser(Key, "nina@example.com");
-
-        var ex = Assert.Throws<InvalidOperationException>(() => user.SetActiveFacet(notAFacet));
-
-        Assert.Equal("user.invalid_facet", ex.Message);
         Assert.Null(user.ActiveFacetRole);
     }
 

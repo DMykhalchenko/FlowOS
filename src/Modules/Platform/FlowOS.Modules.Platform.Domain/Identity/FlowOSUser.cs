@@ -18,18 +18,8 @@ public sealed class FlowOSUser : IdentityUser<Guid>
     // campaign context (direct/organic) or the capture utility never ran (e.g. seeded accounts).
     public AttributionInfo? Attribution { get; private set; }
 
-    // WHICH FACET THIS PERSON IS CURRENTLY WEARING (#2583) — one of FlowOSRoles.FacetRoles, or null
-    // for "not chosen yet" (fall back to the default).
-    //
-    // It lives on the PERSON, not in the browser, because that is what it is: a teacher is a teacher on
-    // their phone too. It was previously held only in ActiveFacetState, which is Scoped — and in Blazor
-    // Server one scope is one CIRCUIT, so every full page load handed the user a brand-new object and
-    // silently made them a Student again. The rule it now keeps is not new: "the selected role persists
-    // until the next EXPLICIT switch" (owner ruling 2026-07-08, quoted in MainLayout) — it was simply
-    // never true across a reload.
-    //
-    // A stored facet is a LENS, never an authorisation: whoever reads it must still check the person
-    // actually holds that role, because roles can be revoked after the choice was made.
+    // No longer read or written: there is no active role (D52-N1, DEC-395, #9332), so nothing stores the facet a person wore. The column stays
+    // because it holds production data and dropping it is its own decision and migration; the privacy export still names what is stored.
     public string? ActiveFacetRole { get; private set; }
 
     // A FACE BELONGS TO THE PERSON, NOT TO ONE OF THEIR ROLES (#2666).
@@ -229,17 +219,6 @@ public sealed class FlowOSUser : IdentityUser<Guid>
     }
 
     public void ClearAvatar() => AvatarRef = null;
-
-    // The person explicitly chose a facet to wear (#2583). Only a FACET role can be worn: PlatformAdmin
-    // and its siblings are authorisation, not a hat, and a shell that tried to render them as one would
-    // be asking for a surface that does not exist.
-    public void SetActiveFacet(string facetRole)
-    {
-        if (!FlowOSRoles.FacetRoles.Contains(facetRole))
-            throw new InvalidOperationException("user.invalid_facet");
-
-        ActiveFacetRole = facetRole;
-    }
 
     // #4521 — remembered as the deauthorize callback removes the login row, so the deletion callback that
     // may follow can still name this person.
