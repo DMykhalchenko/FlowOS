@@ -591,6 +591,7 @@ builder.Services.AddScoped<ILearningPathClient, LearningPathClient>();
 // #6305 — the owner-scoped lesson source for the editor's picker and AddStepAsync's DEC-146 rule-3 guard.
 builder.Services.AddScoped<ILearningPathStepContent, LearningPathStepContent>();
 builder.Services.AddScoped<IEnrollmentClient, EnrollmentClient>();
+builder.Services.AddScoped<FlowOS.Web.Booking.IClassInvitationClient, FlowOS.Web.Booking.ClassInvitationClient>();
 // #3221 (3184a) — the subject's own «Підписка» read (platform subscription). Scope-isolated (ADR-0014): the
 // settings body shares the circuit's PlatformDbContext with its sibling bodies + the shell's gate query.
 builder.Services.AddScoped<FlowOS.Web.Billing.ISubscriptionBillingClient, FlowOS.Web.Billing.SubscriptionBillingClient>();
@@ -750,6 +751,11 @@ builder.Services.AddScoped<IOutboxEventHandler, FlowOS.Web.Notifications.ActionI
 builder.Services.AddScoped<IOutboxEventHandler, FlowOS.Web.Notifications.ActionItems.SubstitutionDeclinedActionItemHandler>();
 builder.Services.AddScoped<IOutboxEventHandler, FlowOS.Web.Notifications.ActionItems.SubstitutionCancelledActionItemHandler>();
 builder.Services.AddScoped<IOutboxEventHandler, FlowOS.Web.Notifications.ActionItems.SubstitutionExpiredActionItemHandler>();
+builder.Services.AddScoped<IOutboxEventHandler, FlowOS.Web.Notifications.ActionItems.BookingInvitedActionItemHandler>();
+builder.Services.AddScoped<IOutboxEventHandler, FlowOS.Web.Notifications.ActionItems.BookingConfirmedClassInvitationActionItemHandler>();
+builder.Services.AddScoped<IOutboxEventHandler, FlowOS.Web.Notifications.ActionItems.BookingInvitationDeclinedActionItemHandler>();
+builder.Services.AddScoped<IOutboxEventHandler, FlowOS.Web.Notifications.ActionItems.BookingInvitationWithdrawnActionItemHandler>();
+builder.Services.AddScoped<IOutboxEventHandler, FlowOS.Web.Notifications.ActionItems.BookingInvitationExpiredActionItemHandler>();
 builder.Services.AddScoped<IOutboxEventHandler, FlowOS.Web.Notifications.ActionItems.SlotLeaderReplacedActionItemHandler>();
 builder.Services.AddScoped<IOutboxEventHandler, FlowOS.Web.Notifications.SlotHostingRequestConfirmedNotificationHandler>();
 builder.Services.AddScoped<IOutboxEventHandler, FlowOS.Web.Notifications.SlotHostingRequestDeclinedNotificationHandler>();

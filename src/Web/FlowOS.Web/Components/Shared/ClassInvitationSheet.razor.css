@@ -1,0 +1,14 @@
+/* SPDX-License-Identifier: Apache-2.0 */
+/* «Запрошення на заняття» (board StudentInviteReceive): the class as an eyebrow, the title, who invites, one hairline row «Коли», the seat held until the deadline. Tokens only. */
+.cis { display: flex; flex-direction: column; gap: 4px; padding: 8px 20px 96px; }
+.cis-muted { margin: 0; color: var(--sumi-2); }
+.cis-eyebrow { font-size: 11px; font-weight: 700; letter-spacing: 0.14em; text-transform: uppercase; color: var(--sumi-3); }
+.cis-title { margin: 4px 0 0; font: 600 28px/1.1 var(--display); color: var(--sumi); }
+.cis-who { margin: 4px 0 8px; font-size: 14px; color: var(--sumi-2); }
+.cis-facts { margin: 0; }
+.cis-row { display: flex; align-items: center; gap: 12px; min-height: 56px; border-bottom: 1px solid var(--line-row); }
+.cis-row dt { width: 56px; flex: none; font-size: 12px; font-weight: 700; text-transform: uppercase; color: var(--sumi-3); }
+.cis-row dd { flex: 1 1 0; min-width: 0; margin: 0; }
+.cis-when { display: block; font-size: 15.5px; font-weight: 700; color: var(--sumi); }
+.cis-sub { display: block; font-size: 12.5px; color: var(--sumi-3); }
+.cis-hold { margin: 12px 0 0; font-size: 13px; line-height: 1.45; color: var(--sumi-2); }

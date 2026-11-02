@@ -44,4 +44,9 @@ public enum ActionItemType
     // Addressed to the space; the subject is the CLASS. Opened by SubstitutionDeclined / SubstitutionExpired, closed by SlotLeaderReplaced, by a new request for the same
     // class, or by the lapse of its deadline (the class start).
     LeaderNeeded,
+
+    // «Марія Б. · Відповісти» (DEC-394, #9279): a teacher invited the student to the teacher's own class and the student has to answer «Прийняти / Відхилити» by the deadline.
+    // Opened by BookingInvited, closed by the student's answer (BookingConfirmed / BookingInvitationDeclined), the teacher's withdrawal, or the lapse of the deadline
+    // (BookingInvitationExpired). The recipient is the student, a person; the subject is the BOOKING that holds the seat. Appended — the type is persisted.
+    ClassInvitation,
 }
