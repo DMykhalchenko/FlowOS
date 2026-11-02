@@ -1,0 +1,12 @@
+/* SPDX-License-Identifier: Apache-2.0 */
+.pcs-heading {
+    margin: 0 0 4px;
+    font: 700 13px/1.2 var(--sans);
+    color: var(--sumi);
+}
+
+.pcs-body {
+    font-size: 14px;
+    line-height: 1.45;
+    color: var(--sumi-2);
+}

@@ -1,0 +1,29 @@
+@* SPDX-License-Identifier: Apache-2.0 *@
+@* PlatformCard — the card of the chosen row on the boards Platform* (#8400, D34-F1, D37-G1): an eyebrow, the name, the
+   sections of what the operator may see, and the actions at the bottom — every action of the platform carries a
+   reason and an Audit entry (D37-G1), which the page's own Actions fragment owns. The card is a landmark named by its
+   title; it holds no data of its own. *@
+<aside class="plc" aria-labelledby="@_titleId">
+    @if (!string.IsNullOrEmpty(Eyebrow))
+    {
+        <div class="plc-eyebrow">@Eyebrow</div>
+    }
+    <h2 class="plc-title" id="@_titleId">@Title</h2>
+    <div class="plc-body">@ChildContent</div>
+    @if (Actions is not null)
+    {
+        <div class="plc-actions">@Actions</div>
+    }
+</aside>
+
+@code {
+    private readonly string _titleId = "plc-" + Guid.NewGuid().ToString("N");
+
+    [Parameter] public string? Eyebrow { get; set; }
+
+    [Parameter, EditorRequired] public string Title { get; set; } = string.Empty;
+
+    [Parameter] public RenderFragment? ChildContent { get; set; }
+
+    [Parameter] public RenderFragment? Actions { get; set; }
+}

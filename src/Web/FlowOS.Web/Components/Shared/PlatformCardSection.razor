@@ -1,0 +1,12 @@
+@* SPDX-License-Identifier: Apache-2.0 *@
+@* One block of a PlatformCard: a small heading and what the operator may read under it. *@
+<section class="pcs">
+    <h3 class="pcs-heading">@Heading</h3>
+    <div class="pcs-body">@ChildContent</div>
+</section>
+
+@code {
+    [Parameter, EditorRequired] public string Heading { get; set; } = string.Empty;
+
+    [Parameter] public RenderFragment? ChildContent { get; set; }
+}

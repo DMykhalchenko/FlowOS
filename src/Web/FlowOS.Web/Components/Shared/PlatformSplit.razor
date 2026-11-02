@@ -1,0 +1,26 @@
+@* SPDX-License-Identifier: Apache-2.0 *@
+@* PlatformSplit — the list and the card of the chosen row inside the page of the operator frame (boards Platform*, #8400).
+   Wide (≥1100 px): the list takes the room, the card stands at its right in a fixed column. Narrower: only the list is
+   drawn — each page keeps the sheet it opens a row in there, so the card is not a second way to the same row. With no
+   row chosen the card zone says so instead of collapsing, so the list does not jump when a row is picked. *@
+<div class="pls">
+    <div class="pls-list">@List</div>
+    <div class="pls-card">
+        @if (Card is not null)
+        {
+            @Card
+        }
+        else
+        {
+            <p class="pls-empty">@EmptyHint</p>
+        }
+    </div>
+</div>
+
+@code {
+    [Parameter, EditorRequired] public RenderFragment List { get; set; } = default!;
+
+    [Parameter] public RenderFragment? Card { get; set; }
+
+    [Parameter] public string EmptyHint { get; set; } = string.Empty;
+}
