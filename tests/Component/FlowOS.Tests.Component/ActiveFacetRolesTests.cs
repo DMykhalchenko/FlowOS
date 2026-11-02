@@ -164,4 +164,25 @@ public sealed class ActiveFacetRolesTests
 
         Assert.Equal([FlowOSRoles.Student], await roles.HeldRolesAsync(User(FlowOSRoles.Student)));
     }
+
+    // #9332 layer 3 — the lens FeedPage opens a `?group=` under: Student plus that facet's creator role, only when the person holds it.
+    [Theory]
+    [InlineData(AppFacet.Host, FlowOSRoles.Host)]
+    [InlineData(AppFacet.Teacher, FlowOSRoles.Teacher)]
+    public async Task RolesForFacet_AreStudentPlusThatFacetsRole_WhenHeld(AppFacet facet, string role)
+    {
+        var (roles, _) = Build(AppFacet.Student);
+        var owner = User(FlowOSRoles.Student, FlowOSRoles.Teacher, FlowOSRoles.Host);
+
+        Assert.Equal([FlowOSRoles.Student, role], await roles.RolesForFacetAsync(owner, facet));
+    }
+
+    [Fact]
+    public async Task RolesForFacet_AFacetThePersonDoesNotHold_IsTheConsumerSetAlone()
+    {
+        var (roles, _) = Build(AppFacet.Host);
+        var teacher = User(FlowOSRoles.Student, FlowOSRoles.Teacher);
+
+        Assert.Equal([FlowOSRoles.Student], await roles.RolesForFacetAsync(teacher, AppFacet.Host));
+    }
 }

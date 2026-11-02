@@ -440,7 +440,7 @@ public sealed class FeedPagePaymentsTests : FlowOSTestContext
     // ignored — the fold would be lying about the route surviving. Caught by live verification, not by
     // any unit test: the redirect itself worked, the destination was simply the wrong ring.
     [Fact]
-    public void RequestedGroup_NotInTheDefaultFacet_SwitchesToTheFacetThatOwnsIt()
+    public void RequestedGroup_NotInTheDefaultFacet_OpensUnderTheFacetThatOwnsIt_AndSwitchesNothing()
     {
         // A role-aware store, because the real FeedGroupPolicy is: «Оплати» exists in the HOST ring only.
         // A fake that hands the cell to every facet cannot reproduce the bug — it simulates a world in
@@ -467,8 +467,9 @@ public sealed class FeedPagePaymentsTests : FlowOSTestContext
             .Add(p => p.Value, Task.FromResult(new AuthenticationState(user)))
             .AddChildContent<FeedPage>());
 
-        cut.WaitForAssertion(() => Assert.Equal(AppFacet.Host, facets.Active));
+        // D52-N1 / #9332: the cell opens under the page's own lens and the shared state — the rail, the menu — is left alone.
         cut.WaitForAssertion(() => Assert.NotEmpty(cut.FindAll(".fd .fd-item")));
+        Assert.NotEqual(AppFacet.Host, facets.Active);
     }
 
     // Mirrors FeedGroupPolicy: the payments cell belongs to the HOST ring, and the student ring has a

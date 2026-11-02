@@ -37,9 +37,10 @@ public sealed class FeedPageStudioBusinessCellsTests : FlowOSTestContext
     [InlineData(FeedGroupPolicy.ClientsId)]
     [InlineData(FeedGroupPolicy.MembershipsId)]
     [InlineData(FeedGroupPolicy.OrdersId)]
-    public void RequestedStudioBusinessCell_OnTheTeacherFacet_SwitchesToHost(string groupId)
+    public void RequestedStudioBusinessCell_OnTheTeacherFacet_OpensUnderTheHostView_AndSwitchesNothing(string groupId)
     {
-        Services.AddScoped<IActiveFeedStore>(_ => new PolicyFeedStore());
+        var store = new PolicyFeedStore();
+        Services.AddScoped<IActiveFeedStore>(_ => store);
         Services.AddSingleton<IFeedAssistProvider>(new NullFeedAssistProvider());
         Services.AddSingleton<IStudentClient>(new NullStudentClient());
 
@@ -52,7 +53,9 @@ public sealed class FeedPageStudioBusinessCellsTests : FlowOSTestContext
             .Add(p => p.Value, Task.FromResult(new AuthenticationState(StudioOwner())))
             .AddChildContent<FeedPage>());
 
-        cut.WaitForAssertion(() => Assert.Equal(AppFacet.Host, facets.Active), Wait);
+        // D52-N1 / #9332: the cell is read under the Host view (the page's lens); the shared facet stays Teacher.
+        cut.WaitForAssertion(() => Assert.Contains(store.RolesAsked, r => r.Contains(FlowOSRoles.Host)), Wait);
+        Assert.Equal(AppFacet.Teacher, facets.Active);
     }
 
     private static ClaimsPrincipal StudioOwner() => new(new ClaimsIdentity(
@@ -67,6 +70,8 @@ public sealed class FeedPageStudioBusinessCellsTests : FlowOSTestContext
     // here is which ring carries the cell, and only the real policy can answer it.
     private sealed class PolicyFeedStore : IActiveFeedStore
     {
+        public List<IReadOnlyCollection<string>> RolesAsked { get; } = [];
+
         public Func<DateTimeOffset, DateTimeOffset, Task<IReadOnlyList<IEventFeedItem>>> GetLoader(PlatformActorId actorId)
             => (_, _) => Task.FromResult<IReadOnlyList<IEventFeedItem>>([]);
 
@@ -75,11 +80,15 @@ public sealed class FeedPageStudioBusinessCellsTests : FlowOSTestContext
             => GetLoader(actorId);
 
         public Task<IReadOnlyList<FeedGroup>> GetGroupsAsync(PlatformActorId actorId, TenantId? tenantId, IReadOnlyCollection<string> roles)
-            => Task.FromResult<IReadOnlyList<FeedGroup>>(
+        {
+            lock (RolesAsked)
+                RolesAsked.Add([.. roles]);
+            return Task.FromResult<IReadOnlyList<FeedGroup>>(
             [
                 .. FeedGroupPolicy.Resolve(roles).Select(d => new FeedGroup(d.Id, d.LabelKey, d.AllowsCreate, d.Role,
                     (_, _) => Task.FromResult<IReadOnlyList<IEventFeedItem>>([]))),
             ]);
+        }
     }
 
     private sealed class NullFeedAssistProvider : IFeedAssistProvider
