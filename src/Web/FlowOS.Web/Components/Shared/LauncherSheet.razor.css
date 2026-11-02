@@ -795,3 +795,92 @@
         background: color-mix(in srgb, var(--sumi) 5%, transparent);
     }
 }
+
+/* ── D52-N13 / #9343 layer 2 — the row of places over ONE place's content (boards MenuPlaces*, DeskMenuPlaces*, light and dark): 48 px marks, a round one for «Навчання» / «Викладання» / «+», a squared one for a space ───── */
+.dp-row {
+    display: flex;
+    gap: 2px;
+    padding: 6px 0 14px;
+}
+
+.dp-pl {
+    flex: 1 1 0;
+    min-width: 0;
+    max-width: 72px;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 6px;
+    padding: 0;
+    border: 0;
+    background: transparent;
+    font: inherit;
+    color: var(--sumi-2);
+    cursor: pointer;
+}
+
+.dp-pl-mark {
+    position: relative;
+    display: grid;
+    place-items: center;
+    width: 48px;
+    height: 48px;
+    box-sizing: border-box;
+    border-radius: 50%;
+    background: var(--paper-1);
+    border: 1px solid var(--glass-border);
+    color: var(--sumi);
+    font-size: 13px;
+    font-weight: 700;
+}
+
+.dp-pl-mark--space {
+    border-radius: 14px;
+    overflow: visible;
+}
+
+.dp-pl-mark--space .dp-space-logo {
+    width: 100%;
+    height: 100%;
+    border-radius: inherit;
+    object-fit: cover;
+}
+
+.dp-pl-mark--create {
+    background: transparent;
+}
+
+.dp-pl.is-on .dp-pl-mark {
+    box-shadow: 0 0 0 2px var(--paper-1), 0 0 0 4px var(--take);
+}
+
+.dp-pl-dot {
+    position: absolute;
+    top: -3px;
+    right: -3px;
+    width: 12px;
+    height: 12px;
+    box-sizing: border-box;
+    border-radius: 50%;
+    background: var(--rose-ink);
+    border: 2px solid var(--paper-1);
+}
+
+.dp-pl-lb {
+    max-width: 100%;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+    font-size: 11px;
+    font-weight: 600;
+}
+
+.dp-pl.is-on .dp-pl-lb {
+    color: var(--sumi);
+    font-weight: 700;
+}
+
+.dp-pl:focus-visible {
+    outline: var(--focus-ring);
+    outline-offset: var(--focus-ring-offset);
+}

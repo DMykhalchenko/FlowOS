@@ -3306,6 +3306,12 @@ Email: {Email}
   <data name="Menu.Spaces" xml:space="preserve">
     <value>Мої простори</value>
   </data>
+  <data name="Menu.PlaceCreate" xml:space="preserve">
+    <value>Створити</value>
+  </data>
+  <data name="Menu.Places" xml:space="preserve">
+    <value>Місця</value>
+  </data>
   <data name="Menu.Teaching" xml:space="preserve">
     <value>Викладання</value>
   </data>

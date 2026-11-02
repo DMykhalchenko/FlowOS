@@ -546,7 +546,7 @@ public sealed class LauncherSheetTests : FlowOSTestContext
     }
 
     [Fact]
-    public void MenuBoard_ATeacherWithAProfile_SeesTeachingKeys_AndTheirOwnPlan_AndAQuietCreateRowUnderThem()
+    public void MenuBoard_ATeacherWithAProfile_SeesTeachingKeys_AndTheirOwnPlan_AndATheCreateDoorUnderPlus()
     {
         MenuBoardOn();
         GivenPractitionerProfile(has: true);
@@ -555,8 +555,9 @@ public sealed class LauncherSheetTests : FlowOSTestContext
         cut.WaitForAssertion(() => Assert.NotEmpty(cut.FindAll("#dp-h-teaching")));
         var hrefs = cut.FindAll("section[aria-labelledby='dp-h-teaching'] .dp-key").Select(a => a.GetAttribute("href")!).ToArray();
         Assert.Equal(["/practitioner/students", "/practitioner/payments", "/settings?active=teacher-bookings", "/settings?active=teach-disciplines"], hrefs);
-        Assert.Equal("/onboarding/host", cut.Find("section[aria-labelledby='dp-h-teaching'] a.dp-create").GetAttribute("href"));
-        Assert.Empty(cut.FindAll("a.dp-start"));                              // «Почати» disappears when the person teaches
+        Assert.Empty(cut.FindAll("a.dp-start"));                              // the doors live under «+», not in the place
+        cut.FindAll(".dp-row .dp-pl").Last().Click();
+        Assert.Equal(["/onboarding/host"], cut.FindAll("a.dp-start").Select(a => a.GetAttribute("href")!).ToArray());   // «Стати викладачем» is not offered to one who teaches
     }
 
     [Fact]
@@ -566,6 +567,8 @@ public sealed class LauncherSheetTests : FlowOSTestContext
         GivenPractitionerProfile(has: false);
         var cut = Render(Student());
 
+        Assert.Equal(2, cut.FindAll(".dp-row .dp-pl").Count);                 // «Навчання» and «+» — no «Викладання»
+        cut.FindAll(".dp-row .dp-pl").Last().Click();
         Assert.NotEmpty(cut.FindAll("a.dp-start"));                           // the positive half
         Assert.Empty(cut.FindAll("#dp-h-teaching"));
     }
@@ -584,7 +587,7 @@ public sealed class LauncherSheetTests : FlowOSTestContext
         cut.WaitForAssertion(() => Assert.Single(cut.FindAll(".dp-badge")));
         Assert.Equal("2", cut.Find(".dp-badge").TextContent.Trim());
         Assert.Equal(["/me/feed?group=studio&view=all", "/me/feed?group=payments", "/settings?active=facilitators", "/settings?active=rooms"],
-            cut.FindAll(".dp-space .dp-key").Select(a => a.GetAttribute("href")!).ToArray());
+            cut.FindAll("section[aria-labelledby='dp-h-spaces'] .dp-key").Select(a => a.GetAttribute("href")!).ToArray());
     }
 
     // #9134 — the role groups of Settings moved into the blocks: four buttons shown, the rest under «Показати все», one block open at a time, no «Налаштування» link left in a space's head.
@@ -597,15 +600,15 @@ public sealed class LauncherSheetTests : FlowOSTestContext
         ViewAs(AppFacet.Host);
         var cut = Render(parameters);
 
-        cut.WaitForAssertion(() => Assert.Equal(4, cut.FindAll(".dp-space .dp-key").Count));
+        cut.WaitForAssertion(() => Assert.Equal(4, cut.FindAll("section[aria-labelledby='dp-h-spaces'] .dp-key").Count));
         Assert.Empty(cut.FindAll(".dp-space-set"));                                                       // the «Налаштування» link is gone
-        var toggle = cut.Find(".dp-space .dp-more");
+        var toggle = cut.Find("section[aria-labelledby='dp-h-spaces'] .dp-more");
         Assert.Equal("false", toggle.GetAttribute("aria-expanded"));
 
         toggle.Click();
 
-        var hrefs = cut.FindAll(".dp-space .dp-key").Select(a => a.GetAttribute("href")!).ToArray();
-        Assert.Equal("true", cut.Find(".dp-space .dp-more").GetAttribute("aria-expanded"));
+        var hrefs = cut.FindAll("section[aria-labelledby='dp-h-spaces'] .dp-key").Select(a => a.GetAttribute("href")!).ToArray();
+        Assert.Equal("true", cut.Find("section[aria-labelledby='dp-h-spaces'] .dp-more").GetAttribute("aria-expanded"));
         Assert.Contains("/me/feed?group=clients", hrefs);                                                  // #9300: «Учні» of the space, after «Приміщення»
         Assert.Contains("/settings?active=space-profile", hrefs);
         Assert.Contains("/settings?active=space-disciplines", hrefs);
@@ -616,12 +619,14 @@ public sealed class LauncherSheetTests : FlowOSTestContext
         Assert.Contains("/settings?active=integrations", hrefs);
         Assert.Contains("/settings?active=space-notification-defaults", hrefs);
         Assert.Contains("/settings?active=space-subscription", hrefs);
-        Assert.Empty(cut.FindAll("section[aria-labelledby='dp-h-learning'] .dp-key"));                   // the other blocks fold to their heading line
+        Assert.Empty(cut.FindAll("section[aria-labelledby='dp-h-learning'] .dp-key"));                   // only the place on show has content
 
-        cut.Find(".dp-space .dp-more").Click();
+        cut.Find("section[aria-labelledby='dp-h-spaces'] .dp-more").Click();
 
-        Assert.Equal(4, cut.FindAll(".dp-space .dp-key").Count);                                          // closing it brings every block back
+        Assert.Equal(4, cut.FindAll("section[aria-labelledby='dp-h-spaces'] .dp-key").Count);                                          // closing it folds the rest again
+        cut.FindAll(".dp-row .dp-pl").First().Click();                                                    // another place: its own content, and nothing of the space
         Assert.NotEmpty(cut.FindAll("section[aria-labelledby='dp-h-learning'] .dp-key"));
+        Assert.Empty(cut.FindAll("section[aria-labelledby='dp-h-spaces'] .dp-key"));
     }
 
     [Fact]
@@ -652,18 +657,17 @@ public sealed class LauncherSheetTests : FlowOSTestContext
 
     // #9147 — the head of a space block is the space's mark, not its name: the logo when the space has one, the monogram when it has not; the name is the mark's title and label.
     [Fact]
-    public void MenuBoard_ASpaceWithoutALogo_ShowsItsMonogram_AndNoNameText()
+    public void MenuBoard_ASpaceWithoutALogo_ShowsItsMonogramOnItsPlaceMark()
     {
         MenuBoardOn();
         GivenSpaceNamed("Простір Дихання");
         var cut = Render(TeacherOrHost(FlowOS.Modules.Platform.Domain.Identity.FlowOSRoles.Host));
 
-        cut.WaitForAssertion(() => Assert.NotEmpty(cut.FindAll(".dp-space-mark")));
-        var mark = cut.Find(".dp-space-mark");
+        cut.WaitForAssertion(() => Assert.NotEmpty(cut.FindAll(".dp-pl-mark--space")));
+        var mark = cut.Find(".dp-pl-mark--space");
         Assert.Equal("ПД", mark.TextContent.Trim());
         Assert.Empty(mark.QuerySelectorAll("img"));
-        Assert.Equal("Простір Дихання", mark.GetAttribute("title"));
-        Assert.DoesNotContain("Простір Дихання", cut.Find(".dp-space-head").TextContent);          // the name is not drawn as text any more
+        Assert.Equal("Простір Дихання", cut.Find(".dp-pl-mark--space + .dp-pl-lb").TextContent.Trim());   // the place is named under its mark
     }
 
     [Fact]
@@ -673,10 +677,10 @@ public sealed class LauncherSheetTests : FlowOSTestContext
         GivenSpaceNamed("Простір Дихання", logoRef: "logos/pd.png");
         var cut = Render(TeacherOrHost(FlowOS.Modules.Platform.Domain.Identity.FlowOSRoles.Host));
 
-        cut.WaitForAssertion(() => Assert.NotEmpty(cut.FindAll(".dp-space-mark img.dp-space-logo")));
-        Assert.Equal("/media/logos/pd.png", cut.Find(".dp-space-mark img.dp-space-logo").GetAttribute("src"));
-        Assert.DoesNotContain("ПД", cut.Find(".dp-space-mark").TextContent);                        // the positive half is the image above; the monogram is its fallback only
-        Assert.Equal("Простір Дихання", cut.Find(".dp-space-mark").GetAttribute("aria-label"));
+        cut.WaitForAssertion(() => Assert.NotEmpty(cut.FindAll(".dp-pl-mark--space img.dp-space-logo")));
+        Assert.Equal("/media/logos/pd.png", cut.Find(".dp-pl-mark--space img.dp-space-logo").GetAttribute("src"));
+        Assert.DoesNotContain("ПД", cut.Find(".dp-pl-mark--space").TextContent);                     // the positive half is the image above; the monogram is its fallback only
+        Assert.Equal("Простір Дихання", cut.Find(".dp-pl-mark--space + .dp-pl-lb").TextContent.Trim());
     }
 
     [Fact]
@@ -891,6 +895,8 @@ public sealed class LauncherSheetTests : FlowOSTestContext
 
         cut.WaitForAssertion(() => Assert.NotEmpty(cut.FindAll(".dp-card")));
         Assert.Equal(["/settings?active=payment-methods", "/settings?active=student-people", "/me/feed?group=enrollments", "/me/feed?group=favorites"], cut.FindAll(".dp-places .dp-key").Select(a => a.GetAttribute("href")!).ToArray());
+        Assert.Empty(cut.FindAll("a.dp-start"));                                  // the doors are under «+»
+        cut.FindAll(".dp-row .dp-pl").Last().Click();
         Assert.Equal(["/activate", "/onboarding/host"], cut.FindAll("a.dp-start").Select(a => a.GetAttribute("href")!).ToArray());
         Assert.Empty(cut.FindAll(".dp-spaces"));
         Assert.Empty(cut.FindAll(".dp-link"));
@@ -971,14 +977,42 @@ public sealed class LauncherSheetTests : FlowOSTestContext
         GivenSpaceNamed("Простір Дихання");
         var cut = Render(PersonIn(FlowOS.Modules.Platform.Domain.Identity.FlowOSRoles.Host, PersonSurface("Олена Коваль")));
 
-        cut.WaitForAssertion(() => Assert.Equal("Простір Дихання", cut.Find(".dp-space-mark").GetAttribute("aria-label")));
+        cut.WaitForAssertion(() => Assert.Equal("Простір Дихання", cut.Find(".dp-pl-mark--space + .dp-pl-lb").TextContent.Trim()));
         Assert.Empty(cut.FindAll("a.dp-space-set"));
-        cut.Find(".dp-space .dp-more").Click();
-        var hrefs = cut.FindAll(".dp-space .dp-key").Select(a => a.GetAttribute("href")!).ToArray();
+        cut.Find("section[aria-labelledby='dp-h-spaces'] .dp-more").Click();
+        var hrefs = cut.FindAll("section[aria-labelledby='dp-h-spaces'] .dp-key").Select(a => a.GetAttribute("href")!).ToArray();
         Assert.Contains("/me/feed?group=payments", hrefs);
         Assert.Contains("/settings?active=space-subscription", hrefs);
-        Assert.Single(cut.FindAll("a.dp-create"));
         Assert.Empty(cut.FindAll("a.dp-start"));
+        cut.FindAll(".dp-row .dp-pl").Last().Click();
+        Assert.Equal(["/activate", "/onboarding/host"], cut.FindAll("a.dp-start").Select(a => a.GetAttribute("href")!).ToArray());   // under «+»: both doors, the owner does not teach yet
+    }
+
+    // D52-N13 / DEC-395: the row of places switches only the content of the menu. The address stays where it was and the right part («Я») is the same markup after every pick; the rail
+    // is not this component's, and there is no active facet left for a pick to write (#9332).
+    [Fact]
+    public void Panel_PickingAPlace_ChangesOnlyTheContent_NotTheAddressNorTheRightPart()
+    {
+        MenuBoardOn();
+        GivenSpaceNamed("Простір Дихання");
+        GivenPractitionerProfile(has: true);
+        var parameters = PersonIn(FlowOS.Modules.Platform.Domain.Identity.FlowOSRoles.Host, PersonSurface("Олена Коваль"));
+        var nav = Services.GetRequiredService<Microsoft.AspNetCore.Components.NavigationManager>();
+        var cut = Render(parameters);
+        cut.WaitForAssertion(() => Assert.NotEmpty(cut.FindAll(".dp-card")));
+        var address = nav.Uri;
+        var right = cut.Find(".dp-me").InnerHtml;
+        var places = cut.FindAll(".dp-row .dp-pl");
+        Assert.Equal(4, places.Count);                                       // «Навчання» · «Викладання» · the space · «+»
+
+        for (var i = 0; i < places.Count; i++)
+        {
+            cut.FindAll(".dp-row .dp-pl")[i].Click();
+
+            Assert.Equal(address, nav.Uri);
+            Assert.Equal(right, cut.Find(".dp-me").InnerHtml);
+            Assert.Single(cut.FindAll(".dp-row .dp-pl.is-on"));
+        }
     }
 
     // #8935 — the person alone is what the avatar ASKED for, passed in by whoever opened the sheet; the sheet no longer reads it back from the address.
