@@ -101,6 +101,26 @@ public sealed class FeedPageEnrollmentsTests : FlowOSTestContext
         Assert.Equal(uriBeforeClick, nav.Uri);
     }
 
+    // #9343 (D52-N13): the band of a plan in «Меню» links to `?group=enrollments&item=<enrollment id>` — it opens THAT plan's card with no tap.
+    [Fact]
+    public void EnrollmentsCell_ALinkWithTheItemOfAPlan_OpensThatPlansCard_AndAnUnknownItemOpensNothing()
+    {
+        var item = Item("Yoga for beginners", "Active", enrolledDaysAgo: 1);
+        var cut = RenderFeed(new EnrollmentsOnlyFeedStore([item]), $"/me/feed?group=enrollments&item={item.Summary.EnrollmentId}");
+
+        cut.WaitForAssertion(() => Assert.NotEmpty(cut.FindAll(".end-shell")));
+    }
+
+    [Fact]
+    public void EnrollmentsCell_ALinkWithAnItemThatIsNotAPlan_OpensNoCard()
+    {
+        var item = Item("Yoga for beginners", "Active", enrolledDaysAgo: 1);
+        var cut = RenderFeed(new EnrollmentsOnlyFeedStore([item]), $"/me/feed?group=enrollments&item={Guid.NewGuid()}");
+
+        cut.WaitForAssertion(() => Assert.NotEmpty(cut.FindAll(".fc-card")));          // the cell is up (the positive half) …
+        Assert.Empty(cut.FindAll(".end-shell"));                                       // … and no card opened for an id that is none of its plans
+    }
+
     [Fact]
     public void EnrollmentsCell_NoCreateTrigger_EvenWhenEmpty()
     {
@@ -131,7 +151,7 @@ public sealed class FeedPageEnrollmentsTests : FlowOSTestContext
         });
     }
 
-    private IRenderedComponent<CascadingValue<Task<AuthenticationState>>> RenderFeed(EnrollmentsOnlyFeedStore store)
+    private IRenderedComponent<CascadingValue<Task<AuthenticationState>>> RenderFeed(EnrollmentsOnlyFeedStore store, string? uri = null)
     {
         Services.AddScoped<IActiveFeedStore>(_ => store);
         Services.AddSingleton<IFeedAssistProvider>(new NullFeedAssistProvider());
@@ -140,6 +160,8 @@ public sealed class FeedPageEnrollmentsTests : FlowOSTestContext
         // tests, which assert only that the sheet OPENS, not its own internal behaviour (EnrollmentDetailTests).
         Services.AddSingleton<ILearningPathClient>(new NullLearningPathClient());
         Services.AddSingleton<IEnrollmentClient>(new NullEnrollmentClient());
+        if (uri is not null)
+            Services.GetRequiredService<NavigationManager>().NavigateTo(uri);
 
         var user = new ClaimsPrincipal(new ClaimsIdentity(
         [

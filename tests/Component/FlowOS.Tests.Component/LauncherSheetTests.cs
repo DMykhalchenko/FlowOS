@@ -696,10 +696,9 @@ public sealed class LauncherSheetTests : FlowOSTestContext
         var cut = Render(Student());
 
         cut.WaitForAssertion(() => Assert.NotEmpty(cut.FindAll("section[aria-labelledby='dp-h-learning'] .dp-tile")));
-        var glyphs = cut.FindAll("section[aria-labelledby='dp-h-learning'] .dp-tile svg.dp-g");
-        Assert.NotEmpty(glyphs);
+        var glyphs = cut.FindAll("section[aria-labelledby='dp-h-learning'] .dp-tile svg");
+        Assert.Equal(2, glyphs.Count);                                                                          // the heart and the compass of the boards, nothing else
         Assert.All(glyphs, g => Assert.Equal("24", g.GetAttribute("width")));
-        Assert.Empty(cut.FindAll("section[aria-labelledby='dp-h-learning'] .dp-tile svg:not(.dp-g)"));        // no glyph of another system inside a tile
         var shared = Services.GetRequiredService<Microsoft.Extensions.Localization.IStringLocalizer<FlowOS.Web.Localization.SharedResource>>();
         Assert.Contains(cut.FindAll("section[aria-labelledby='dp-h-learning'] a.dp-pill"), a => a.TextContent.Trim() == shared["Menu.D.MyPayments"].Value);
     }
@@ -1117,6 +1116,62 @@ public sealed class LauncherSheetTests : FlowOSTestContext
         cut.WaitForAssertion(() => Assert.Contains("Вечірня віньяса", cut.Find("section[aria-labelledby='dp-h-teaching'] .dp-tile--wide").TextContent));
         var rent = cut.FindAll("section[aria-labelledby='dp-h-teaching'] .dp-tile").Single(a => a.GetAttribute("href")!.EndsWith("view=leases", StringComparison.Ordinal));
         Assert.Equal("1", rent.QuerySelector(".dp-t-n")!.TextContent.Trim());
+    }
+
+    // Author of the boards, 02.11: a tap on a plan opens THAT plan's card; «Ще N ›» the cell with all of them.
+    [Fact]
+    public void Tiles_APlanLinksToItsOwnCard_AndMoreLinksToTheWholeCell()
+    {
+        MenuBoardOn();
+        var first = Guid.NewGuid();
+        var second = Guid.NewGuid();
+        GivenFacts(new(null, null, [new("Основи віньяси", "Марія Б.", 3, 8, first), new("Пілатес для спини", "Простір Дихання", 5, 6, second), new("Хатха", null, 1, 6, Guid.NewGuid())], 0, false));
+        var cut = Render(Student());
+
+        cut.WaitForAssertion(() => Assert.Equal(2, cut.FindAll(".dp-band").Count));
+        Assert.Equal([$"/me/feed?group=enrollments&item={first}", $"/me/feed?group=enrollments&item={second}"], cut.FindAll(".dp-band").Select(a => a.GetAttribute("href")!).ToArray());   // in the order the reader gave (it puts the nearest to the end first)
+        Assert.Equal("/me/feed?group=enrollments", cut.Find(".dp-more-plans").GetAttribute("href"));
+    }
+
+    [Fact]
+    public void Tiles_OnePlanLinksToItsOwnCard()
+    {
+        MenuBoardOn();
+        var id = Guid.NewGuid();
+        GivenFacts(new(null, null, [new("Хатха для початківців", null, 1, 6, id)], 0, false));
+        var cut = Render(Student());
+
+        cut.WaitForAssertion(() => Assert.Equal($"/me/feed?group=enrollments&item={id}", cut.Find(".dp-tile--wide").GetAttribute("href")));
+    }
+
+    // Author of the boards, 02.11: up to 12 steps — a segment per step; from 13 — one solid bar, «k з n» in the caption.
+    [Theory]
+    [InlineData(12, false)]
+    [InlineData(13, true)]
+    public void Tiles_APlanBar_IsSegmentsUpToTwelveSteps_AndSolidFromThirteen(int steps, bool solid)
+    {
+        MenuBoardOn();
+        GivenFacts(new(null, null, [new("Довгий курс", null, 4, steps, Guid.NewGuid())], 0, false));
+        var cut = Render(Student());
+
+        cut.WaitForAssertion(() => Assert.NotEmpty(cut.FindAll(".dp-tile--wide .dp-bar")));
+        Assert.Equal(solid, cut.FindAll(".dp-tile--wide progress.dp-bar--solid").Count == 1);
+        Assert.Equal(solid ? 0 : steps, cut.FindAll(".dp-tile--wide .dp-bar > i").Count);
+        Assert.Contains($"4 ", cut.Find(".dp-tile--wide .dp-t-eyebrow").TextContent);                // «k з n» stays in the caption either way
+    }
+
+    // Author of the boards, 02.11: «Моє наступне» opens THAT class (/me/event/{SlotId}, the host's view).
+    [Fact]
+    public void Tiles_TheNextClassOfATeacher_OpensThatClass()
+    {
+        MenuBoardOn();
+        GivenPractitionerProfile(has: true);
+        var slot = Guid.NewGuid();
+        var start = new DateTimeOffset(2026, 11, 2, 13, 0, 0, TimeSpan.Zero);
+        GivenFacts(new(null, new("Вечірня віньяса", start, start.AddHours(1), "Світлий зал", SlotId: slot), [], 0, false));
+        var cut = Render(PersonIn(null, PersonSurface("Марія")));
+
+        cut.WaitForAssertion(() => Assert.Equal($"/me/event/{slot}", cut.Find("section[aria-labelledby='dp-h-teaching'] .dp-tile--wide").GetAttribute("href")));
     }
 
     // Board MenuPlacesPlans: several plans — «Мої плани · N», two bands and «Ще N ›»; one plan is the big tile.

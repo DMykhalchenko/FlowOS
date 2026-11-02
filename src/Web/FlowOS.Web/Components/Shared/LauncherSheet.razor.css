@@ -928,17 +928,47 @@
     background: var(--take);
 }
 
-/* The glyphs of the learning place, copied from its boards (a 1.6 stroke, `currentColor`). */
-.dp-g {
-    flex: none;
+/* From 13 steps a solid bar with its fill (one segment per step would be a hairline). */
+.dp-bar--solid {
+    display: block;
+    width: 100%;
+    appearance: none;
+    border: 0;
+    border-radius: 2px;
+    background: var(--glass-border);
+    overflow: hidden;
 }
 
-.dp-g--soft {
+.dp-bar--solid::-webkit-progress-bar {
+    background: var(--glass-border);
+}
+
+.dp-bar--solid::-webkit-progress-value {
+    border-radius: 2px;
+    background: var(--take);
+}
+
+.dp-bar--solid::-moz-progress-bar {
+    border-radius: 2px;
+    background: var(--take);
+}
+
+/* The glyphs of the tiles and pills are the drawings of the boards (FlowIcon cases `heart`, `compass`, `hryvnia`, `wallet-out`, `key-rental`, `hall-door`, `cap`, `monitor`, `gear-rays`, `dots`); a heart is soft, a compass take-ink, a pill's glyph soft. */
+.dp-i {
+    display: inline-flex;
+}
+
+.dp-i--soft,
+.dp-pill svg {
     color: var(--sumi-2);
 }
 
-.dp-g--take {
+.dp-i--take {
     color: var(--take-ink);
+}
+
+.dp-pill svg {
+    flex: none;
 }
 
 /* The heading of a place is a serif 22 px, as on the boards (MenuPlacesSpace, MenuPlacesStudent …). */

@@ -63,7 +63,7 @@ internal sealed class MenuFactsReader : IMenuFactsReader
         {
             var sessions = await _schedule.GetUpcomingClassesByInstructorAsync(actorId.Value, cancellationToken).ConfigureAwait(false);
             if (sessions.Where(s => s.EndUtc > now).OrderBy(s => s.StartUtc).FirstOrDefault() is { } next)
-                teacherNext = new MenuClassFact(next.Title, next.StartUtc, next.EndUtc, next.StudioName);
+                teacherNext = new MenuClassFact(next.Title, next.StartUtc, next.EndUtc, next.StudioName, SlotId: next.SlotId);
 
             var charges = await _rent.GetForPractitionerAsync(actorId, cancellationToken).ConfigureAwait(false);
             rentDue = charges.Count(c => string.Equals(c.Status, DueStatus, StringComparison.Ordinal));
@@ -72,7 +72,7 @@ internal sealed class MenuFactsReader : IMenuFactsReader
         }
 
         var enrollments = await _enrollments.GetEnrollmentsForActorAsync(actorId, cancellationToken).ConfigureAwait(false);
-        var plans = MenuFactsRules.ActivePlans(enrollments.Select(e => new MenuPlanFact(e.LearningPathTitle, e.OwnerName, e.RequiredComplete, e.RequiredTotal)));
+        var plans = MenuFactsRules.ActivePlans(enrollments.Select(e => new MenuPlanFact(e.LearningPathTitle, e.OwnerName, e.RequiredComplete, e.RequiredTotal, e.EnrollmentId)));
 
         return new MenuFacts(spaceToday, teacherNext, plans, rentDue, letsHalls, rents, rentalRequests);
     }
