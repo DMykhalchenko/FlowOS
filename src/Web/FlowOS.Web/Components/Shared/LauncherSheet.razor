@@ -17,6 +17,8 @@
 @inject FlowOS.Web.Practitioner.IPractitionerClient Practitioner
 @inject FlowOS.Web.Admin.IStudioSettingsClient StudioSettings
 @inject ShellSpaceNameState SpaceName
+@inject FlowOS.Web.Feed.IMenuFactsReader FactsReader
+@inject FlowOS.Web.Scheduling.StudioTime StudioClock
 @implements IAsyncDisposable
 
 @* docs/ui/pages/workspace/spec.md — the launcher sheet (#6368): the app-launcher grid, raised over the
@@ -61,23 +63,130 @@
                     </nav>
                     @if (Place == MenuPlaceKind.Learning)
                     {
+                        var plans = _menu.Facts.Plans;
                         <section class="dp-grp" aria-labelledby="dp-h-learning">
-                            <div class="dp-head"><h2 id="dp-h-learning" class="dp-h">@Shared["Menu.Learning"]</h2>@MoreToggle(LearningBlock, _menu.Learning.Count)</div>
-                            @KeyGrid(LearningBlock, _menu.Learning)
+                            <div class="dp-head"><h2 id="dp-h-learning" class="dp-h">@Shared["Menu.Learning"]</h2></div>
+                            <div class="dp-tiles">
+                                @if (plans.Count == 1)
+                                {
+                                    <a class="dp-tile dp-tile--wide" href="@Group(FeedGroupPolicy.EnrollmentsId)" @onclick="NavigateAsync">
+                                        <span class="dp-t-eyebrow">@Shared["Menu.D.MyPlan"] · @PlanProgress(plans[0])</span>
+                                        <span class="dp-t-title">@plans[0].Title</span>
+                                        @PlanBar(plans[0])
+                                    </a>
+                                }
+                                else if (plans.Count > 1)
+                                {
+                                    <div class="dp-tile dp-tile--wide dp-tile--plans">
+                                        <a class="dp-t-eyebrow" href="@Group(FeedGroupPolicy.EnrollmentsId)" @onclick="NavigateAsync">@Shared["Menu.D.MyPlans"] · @plans.Count</a>
+                                        @foreach (var plan in plans.Take(2))
+                                        {
+                                            <a class="dp-band" href="@Group(FeedGroupPolicy.EnrollmentsId)" @onclick="NavigateAsync">
+                                                <span class="dp-band-top"><span class="dp-band-name">@plan.Title</span><span class="dp-band-n">@PlanProgress(plan)</span></span>
+                                                @if (plan.Owner is not null){<span class="dp-band-owner">@plan.Owner</span>}
+                                                @PlanBar(plan)
+                                            </a>
+                                        }
+                                        @if (plans.Count > 2)
+                                        {
+                                            <a class="dp-more-plans" href="@Group(FeedGroupPolicy.EnrollmentsId)" @onclick="NavigateAsync">@string.Format(Shared["Menu.D.MorePlans"].Value, plans.Count - 2)</a>
+                                        }
+                                    </div>
+                                }
+                                @if (_menu.Learning.Any(k => k.Icon == FeedGroupPolicy.FavoritesId))
+                                {
+                                    <a class="dp-tile" href="@Group(FeedGroupPolicy.FavoritesId)" @onclick="NavigateAsync"><span class="dp-t-ico" aria-hidden="true">@WorkspaceTileIcons.For(FeedGroupPolicy.FavoritesId)</span><span class="dp-t-name">@Localizer["Feed.GroupFavorites"]</span></a>
+                                }
+                                <a class="dp-tile" href="/practitioners" @onclick="NavigateAsync"><FlowIcon Name="search" Size="22" Decorative="true" /><span class="dp-t-name">@Shared["Menu.D.FindClasses"]</span></a>
+                            </div>
+                            <div class="dp-pills">
+                                <a class="dp-pill" href="@($"{FacetRoutes.Settings}?active={FlowOS.Web.Settings.SettingsTree.PaymentMethods}")" @onclick="NavigateAsync"><FlowIcon Name="payment" Size="18" Decorative="true" />@Shared["Menu.Payments"]</a>
+                                @AllAbout(LearningBlock, "Menu.D.AllAboutLearning")
+                            </div>
+                            @AllKeys(LearningBlock, _menu.Learning)
                         </section>
                     }
                     @if (Place == MenuPlaceKind.Teaching)
                     {
+                        var facts = _menu.Facts;
                         <section class="dp-grp" aria-labelledby="dp-h-teaching">
-                            <div class="dp-head"><h2 id="dp-h-teaching" class="dp-h">@Shared["Menu.Teaching"]</h2>@MoreToggle(TeachingBlock, _menu.TeachKeys.Count)</div>
-                            @KeyGrid(TeachingBlock, _menu.TeachKeys)
+                            <div class="dp-head"><h2 id="dp-h-teaching" class="dp-h">@Shared["Menu.Teaching"]</h2>@if (_menu.Space is null){<span class="dp-space-role">@Shared["Menu.D.NoSpaceYet"]</span>}</div>
+                            <div class="dp-tiles">
+                                <a class="dp-tile dp-tile--wide" href="/practitioner/schedule" @onclick="NavigateAsync">
+                                    <span class="dp-t-eyebrow">@Shared["Menu.D.MyNext"]</span>
+                                    @if (facts.TeacherNext is { } next)
+                                    {
+                                        <span class="dp-t-title">@ClassWhen(next) @next.Title</span>
+                                        @if (next.Where is not null){<span class="dp-t-sub">@next.Where</span>}
+                                    }
+                                    else
+                                    {
+                                        <span class="dp-t-title">@Shared["Menu.D.NoClassesToday"]</span>
+                                    }
+                                </a>
+                                <a class="dp-tile" href="@FlowOS.Web.Feed.EventCreateRoute.Venueless" @onclick="NavigateAsync"><FlowIcon Name="add" Size="22" Decorative="true" /><span class="dp-t-name">@Shared["Menu.D.CreateClass"]</span></a>
+                                @if (facts.Rents)
+                                {
+                                    <a class="dp-tile" href="@($"{Group(FeedGroupPolicy.StudioRelationsId)}&view={FeedGroupPolicy.ViewLeases}")" @onclick="NavigateAsync">
+                                        <FlowIcon Name="door" Size="22" Decorative="true" />@if (facts.RentDue > 0){<span class="dp-t-n">@facts.RentDue</span>}
+                                        <span class="dp-t-name">@Shared["Menu.D.Rent"]</span>
+                                    </a>
+                                }
+                                <a class="dp-tile" href="/practitioner/payments" @onclick="NavigateAsync"><FlowIcon Name="payment" Size="22" Decorative="true" /><span class="dp-t-name">@Shared["Menu.Payouts"]</span></a>
+                            </div>
+                            <div class="dp-pills">
+                                @if (facts.Rents && _menu.CanFindHall)
+                                {
+                                    <a class="dp-pill" href="@LauncherAccountTiles.FindHallHref" @onclick="NavigateAsync"><FlowIcon Name="search" Size="18" Decorative="true" />@Shared["Nav.FindHall"]</a>
+                                }
+                                @AllAbout(TeachingBlock, "Menu.D.AllAboutTeaching")
+                                <a class="dp-pill" href="@($"{FacetRoutes.Settings}?active={FlowOS.Web.Settings.SettingsTree.TeachDisciplines}")" @onclick="NavigateAsync"><FlowIcon Name="settings" Size="18" Decorative="true" />@Shared["Nav.Settings"]</a>
+                            </div>
+                            @AllKeys(TeachingBlock, _menu.TeachKeys)
                         </section>
                     }
                     @if (Place == MenuPlaceKind.Space && _menu.Space is { } sp)
                     {
+                        var facts = _menu.Facts;
+                        var today = facts.SpaceToday?.Now;
+                        var live = today is not null && MenuFactsRules.IsLive(today, StudioNow);
+                        var payments = sp.Keys.FirstOrDefault(k => k.Icon == PaymentIcon)?.Count;
                         <section class="dp-grp" aria-labelledby="dp-h-spaces">
-                            <div class="dp-head"><h2 id="dp-h-spaces" class="dp-h">@sp.Name</h2>@if (sp.Role is not null){<span class="dp-space-role">@sp.Role</span>}@MoreToggle(SpaceBlock, sp.Keys.Count)</div>
-                            @KeyGrid(SpaceBlock, sp.Keys)
+                            <div class="dp-head"><h2 id="dp-h-spaces" class="dp-h">@sp.Name</h2><span class="dp-space-role">@Shared[facts.LetsHalls ? "Menu.D.OwnerLetsHalls" : "Menu.Owner"]</span></div>
+                            <div class="dp-tiles">
+                                <a class="dp-tile dp-tile--wide" href="@($"{Group(FeedGroupPolicy.StudioId)}&view={FeedGroupPolicy.ViewAll}")" @onclick="NavigateAsync">
+                                    <span class="dp-t-eyebrow">@Shared["Menu.D.ScheduleToday"]</span>
+                                    @if (today is not null)
+                                    {
+                                        <span class="dp-t-title">@ClassWhen(today, withDay: false) @today.Title</span>
+                                        @if (live || facts.SpaceToday?.Then is not null)
+                                        {
+                                            <span class="@("dp-t-sub" + (live ? " is-live" : string.Empty))">@(live ? Shared["Menu.D.OnNow"].Value : string.Empty)@(live && facts.SpaceToday?.Then is not null ? " · " : string.Empty)@if (facts.SpaceToday?.Then is { } then){<text>@Shared["Menu.D.Then"] @ClassWhen(then, withDay: false) @then.Title</text>}</span>
+                                        }
+                                    }
+                                    else
+                                    {
+                                        <span class="dp-t-title">@Shared["Menu.D.NoClassesToday"]</span>
+                                    }
+                                </a>
+                                <a class="dp-tile" href="@Group(FeedGroupPolicy.PaymentsId)" @onclick="NavigateAsync">
+                                    <FlowIcon Name="payment" Size="22" Decorative="true" />@if (payments is > 0){<span class="dp-t-n">@string.Format(Shared["Menu.D.Waiting"].Value, payments)</span>}
+                                    <span class="dp-t-name">@Shared["Menu.Payments"]</span>
+                                </a>
+                                @if (facts.LetsHalls)
+                                {
+                                    <a class="dp-tile" href="@Group(FeedGroupPolicy.HostLeasesId)" @onclick="NavigateAsync">
+                                        <FlowIcon Name="door" Size="22" Decorative="true" />@if (sp.LeaseRequests > 0){<span class="dp-t-n">@sp.LeaseRequests</span>}
+                                        <span class="dp-t-name">@Shared["Menu.D.RentRequests"]</span>
+                                    </a>
+                                }
+                                <a class="dp-tile" href="/admin/schedule/new" @onclick="NavigateAsync"><FlowIcon Name="add" Size="22" Decorative="true" /><span class="dp-t-name">@Shared["Menu.D.CreateClass"]</span></a>
+                            </div>
+                            <div class="dp-pills">
+                                @AllAbout(SpaceBlock, "Menu.D.AllAboutSpace")
+                                <a class="dp-pill" href="@($"{FacetRoutes.Settings}?active={FlowOS.Web.Settings.SettingsTree.SpaceProfile}")" @onclick="NavigateAsync"><FlowIcon Name="settings" Size="18" Decorative="true" />@Shared["Nav.Settings"]</a>
+                            </div>
+                            @AllKeys(SpaceBlock, sp.Keys)
                         </section>
                     }
                     @if (Place == MenuPlaceKind.Create)
@@ -232,14 +341,16 @@ else
     private sealed record MenuKey(string Icon, string Label, string Href, int? Count = null);
 
     // The head of a space block is its mark — the logo when the space has one, its monogram otherwise (boards MenuOwner…, DeskMenuOwner…, #9147); the name is the mark's title and label, not text.
-    private sealed record MenuSpace(string Name, string? LogoRef, IReadOnlyList<MenuKey> Keys, string? Role = null);
+    private sealed record MenuSpace(string Name, string? LogoRef, IReadOnlyList<MenuKey> Keys, string? Role = null, int LeaseRequests = 0);
 
     // The right part of the panel: the person as the practitioner page draws them (photo or an initial, role · city, name, the public link — or the e-mail for one with no public page).
     private sealed record MenuPerson(string Name, string Initial, string? PhotoSrc, string Eyebrow, string? PublicHref, string? Email);
 
-    private sealed record MenuModel(MenuSpace? Space, bool Start, IReadOnlyList<MenuKey> Learning, IReadOnlyList<MenuKey> TeachKeys, bool Teaches = false, MenuPerson? Person = null)
+    private sealed record MenuModel(MenuSpace? Space, bool Start, IReadOnlyList<MenuKey> Learning, IReadOnlyList<MenuKey> TeachKeys, bool Teaches = false, MenuPerson? Person = null, MenuFacts? FactsRead = null, bool CanFindHall = false)
     {
         public static readonly MenuModel Empty = new(null, false, [], []);
+
+        public MenuFacts Facts => FactsRead ?? MenuFacts.Empty;
     }
 
     private static string NotificationsHref => $"{FacetRoutes.Settings}?active=notifications";
@@ -300,6 +411,30 @@ else
             <div class="dp-keys">@foreach (var key in keys.Skip(ShownKeys)) { @Key(key) }</div>
         }
     </text>;
+
+    private static string Group(string id) => $"/me/feed?group={id}";
+
+    private DateTimeOffset StudioNow => StudioClock.UtcNow;
+
+    // «12:00» for a class today, «ср 19:00» for another day — in the studio's frame, like every day word of the feed (FeedDayMarkerRule).
+    private string ClassWhen(MenuClassFact fact, bool withDay = true)
+    {
+        var start = StudioClock.ToDisplay(fact.StartUtc);
+        var culture = System.Globalization.CultureInfo.CurrentUICulture;
+        var time = start.ToString("HH:mm", culture);
+        return withDay && start.Date != StudioClock.Today.Date ? $"{start.ToString("ddd", culture)} {time}" : time;
+    }
+
+    private string PlanProgress(MenuPlanFact plan) => string.Format(Shared["Menu.D.PlanProgress"].Value, plan.Done, plan.Total);
+
+    private static RenderFragment PlanBar(MenuPlanFact plan) => @<progress class="dp-bar" aria-hidden="true" max="@plan.Total" value="@plan.Done"></progress>;
+
+    // «Усе про …»: the second level is layer 4 of #9343; until it lands the pill opens the place's whole old key list, so nothing a person reached before is lost.
+    private RenderFragment AllAbout(string block, string labelKey) => @<button type="button" class="dp-pill" aria-expanded="@(_openBlock == block ? "true" : "false")" @onclick="() => ToggleBlock(block)"><FlowIcon Name="@(_openBlock == block ? "chevron-up" : "chevron-down")" Size="18" Decorative="true" />@Shared[labelKey]</button>;
+
+    private RenderFragment AllKeys(string block, IReadOnlyList<MenuKey> keys) => _openBlock == block
+        ? @<div class="dp-keys dp-keys--all">@foreach (var key in keys) { @Key(key) }</div>
+        : @<text></text>;
 
     // The row of places (D52-N13). The holder's own pick wins over the page's default; a pick the person no longer holds falls back to the default.
     private MenuPlaceKind? _picked;
@@ -520,6 +655,8 @@ else
         // The space card is the person's own space (#8521): it reaches them whichever hat they wear, so it asks membership (HoldsAsync), not the active facet.
         var ownsSpace = menuBoard && tenantId is not null && await FacetRoles.HoldsAsync(user, AppFacet.Host);
         var menu = menuBoard ? await BuildMenuAsync(groups.Select(g => g.Id).ToHashSet(), counts, actorId, tenantId, roles, ownsSpace, profile?.Slug) : MenuModel.Empty;
+        if (menuBoard)
+            menu = menu with { FactsRead = await FactsReader.ReadAsync(actorId, ownsSpace ? tenantId : null, menu.TeachKeys.Count > 0, CancellationToken.None), CanFindHall = canFindHall };
         if (menuBoard && Surface is { } surface)
         {
             // Role word and city as the practitioner page eyebrow has them: «Викладач · Київ». The city is the profile's own (Location), absent for a student.
@@ -635,7 +772,8 @@ else
                 mark?.Name ?? Shared["Menu.Spaces"].Value,
                 string.IsNullOrEmpty(mark?.LogoRef) ? null : mark.LogoRef,
                 keys,
-                Shared["Menu.Owner"].Value);
+                Shared["Menu.Owner"].Value,
+                counts.GetValueOrDefault(FeedGroupPolicy.HostLeasesId) ?? 0);
         }
 
         // «Почати» (board MenuStudent, 2026-10-22) is for the person who neither teaches nor owns a space: a teacher has a practitioner profile or the Teacher role.

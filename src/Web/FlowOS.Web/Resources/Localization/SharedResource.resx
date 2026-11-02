@@ -3339,6 +3339,63 @@ Submitted: {SubmittedAt}</value>
   <data name="Menu.Places" xml:space="preserve">
     <value>Places</value>
   </data>
+  <data name="Menu.D.ScheduleToday" xml:space="preserve">
+    <value>Schedule · today</value>
+  </data>
+  <data name="Menu.D.NoClassesToday" xml:space="preserve">
+    <value>No classes today</value>
+  </data>
+  <data name="Menu.D.OnNow" xml:space="preserve">
+    <value>on now</value>
+  </data>
+  <data name="Menu.D.Then" xml:space="preserve">
+    <value>next</value>
+  </data>
+  <data name="Menu.D.MyNext" xml:space="preserve">
+    <value>My next</value>
+  </data>
+  <data name="Menu.D.MyPlan" xml:space="preserve">
+    <value>My plan</value>
+  </data>
+  <data name="Menu.D.MyPlans" xml:space="preserve">
+    <value>My plans</value>
+  </data>
+  <data name="Menu.D.MorePlans" xml:space="preserve">
+    <value>{0} more ›</value>
+  </data>
+  <data name="Menu.D.PlanProgress" xml:space="preserve">
+    <value>{0} of {1}</value>
+  </data>
+  <data name="Menu.D.AllAboutSpace" xml:space="preserve">
+    <value>Everything about the space</value>
+  </data>
+  <data name="Menu.D.AllAboutTeaching" xml:space="preserve">
+    <value>Everything about teaching</value>
+  </data>
+  <data name="Menu.D.AllAboutLearning" xml:space="preserve">
+    <value>Everything about learning</value>
+  </data>
+  <data name="Menu.D.CreateClass" xml:space="preserve">
+    <value>Create a class</value>
+  </data>
+  <data name="Menu.D.FindClasses" xml:space="preserve">
+    <value>Find classes</value>
+  </data>
+  <data name="Menu.D.Rent" xml:space="preserve">
+    <value>Rent</value>
+  </data>
+  <data name="Menu.D.RentRequests" xml:space="preserve">
+    <value>Rental requests</value>
+  </data>
+  <data name="Menu.D.Waiting" xml:space="preserve">
+    <value>{0} waiting</value>
+  </data>
+  <data name="Menu.D.OwnerLetsHalls" xml:space="preserve">
+    <value>owner · lets its halls</value>
+  </data>
+  <data name="Menu.D.NoSpaceYet" xml:space="preserve">
+    <value>no space</value>
+  </data>
   <data name="Menu.Teaching" xml:space="preserve">
     <value>Teaching</value>
   </data>

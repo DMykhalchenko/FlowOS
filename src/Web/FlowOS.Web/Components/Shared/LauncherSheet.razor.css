@@ -884,3 +884,174 @@
     outline: var(--focus-ring);
     outline-offset: var(--focus-ring-offset);
 }
+
+/* ── D52-N13 / #9343 layer 3 — the tiles of one place (boards MenuPlacesSpace, MenuPlacesTeach, MenuPlacesStudent, MenuPlacesPlans, MenuPlacesRenter, MenuPlacesLandlord): one wide tile, plain tiles in a two-column grid,
+   pills under them. A count sits only on an action (D52-N7); a live fact is not a count. ───── */
+.dp-tiles {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 10px;
+    margin: 4px 0 0;
+}
+
+.dp-tile {
+    position: relative;
+    display: flex;
+    flex-direction: column;
+    justify-content: space-between;
+    gap: 8px;
+    min-height: 92px;
+    padding: 14px 16px;
+    box-sizing: border-box;
+    border-radius: 18px;
+    background: var(--paper-1);
+    border: 1px solid var(--glass-border);
+    color: var(--sumi);
+    text-decoration: none;
+}
+
+.dp-tile--wide {
+    grid-column: span 2;
+    min-height: 0;
+    justify-content: flex-start;
+    gap: 4px;
+}
+
+.dp-t-eyebrow {
+    font-size: 12px;
+    font-weight: 700;
+    letter-spacing: .1em;
+    text-transform: uppercase;
+    color: var(--sumi-2);
+    text-decoration: none;
+}
+
+.dp-t-title {
+    font-family: var(--display);
+    font-size: 24px;
+    font-weight: 600;
+    line-height: 1.1;
+}
+
+.dp-t-sub {
+    font-size: 13px;
+    color: var(--sumi-2);
+}
+
+.dp-t-sub.is-live {
+    color: var(--take-ink);
+    font-weight: 600;
+}
+
+.dp-t-name {
+    font-size: 15px;
+    font-weight: 700;
+}
+
+.dp-t-ico {
+    display: inline-flex;
+}
+
+.dp-t-n {
+    position: absolute;
+    top: 13px;
+    right: 14px;
+    font-size: 13px;
+    font-weight: 700;
+    color: var(--rose-ink);
+}
+
+.dp-pills {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+    margin: 10px 0 0;
+}
+
+.dp-pill {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    height: 40px;
+    padding: 0 14px 0 10px;
+    box-sizing: border-box;
+    border-radius: 20px;
+    border: 1px solid var(--glass-border);
+    background: transparent;
+    color: var(--sumi);
+    font: inherit;
+    font-size: 13.5px;
+    font-weight: 600;
+    text-decoration: none;
+    cursor: pointer;
+}
+
+.dp-pill:focus-visible,
+.dp-tile:focus-visible,
+.dp-band:focus-visible {
+    outline: var(--focus-ring);
+    outline-offset: var(--focus-ring-offset);
+}
+
+.dp-keys--all {
+    margin: 12px 0 0;
+}
+
+.dp-tile--plans {
+    gap: 10px;
+}
+
+.dp-band {
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+    color: inherit;
+    text-decoration: none;
+}
+
+.dp-band-top {
+    display: flex;
+    justify-content: space-between;
+    gap: 8px;
+    font-size: 15px;
+    font-weight: 700;
+}
+
+.dp-band-n,
+.dp-band-owner {
+    font-size: 12.5px;
+    font-weight: 600;
+    color: var(--sumi-2);
+}
+
+.dp-bar {
+    display: block;
+    width: 100%;
+    height: 4px;
+    appearance: none;
+    border: 0;
+    border-radius: 2px;
+    background: var(--glass-border);
+    overflow: hidden;
+}
+
+.dp-bar::-webkit-progress-bar {
+    background: var(--glass-border);
+}
+
+.dp-bar::-webkit-progress-value {
+    border-radius: 2px;
+    background: var(--take);
+}
+
+.dp-bar::-moz-progress-bar {
+    border-radius: 2px;
+    background: var(--take);
+}
+
+.dp-more-plans {
+    font-size: 13px;
+    font-weight: 600;
+    color: var(--sumi-2);
+    text-decoration: none;
+}

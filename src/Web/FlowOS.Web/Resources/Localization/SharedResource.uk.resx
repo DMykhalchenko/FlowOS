@@ -3312,6 +3312,63 @@ Email: {Email}
   <data name="Menu.Places" xml:space="preserve">
     <value>Місця</value>
   </data>
+  <data name="Menu.D.ScheduleToday" xml:space="preserve">
+    <value>Розклад · сьогодні</value>
+  </data>
+  <data name="Menu.D.NoClassesToday" xml:space="preserve">
+    <value>Сьогодні занять немає</value>
+  </data>
+  <data name="Menu.D.OnNow" xml:space="preserve">
+    <value>іде зараз</value>
+  </data>
+  <data name="Menu.D.Then" xml:space="preserve">
+    <value>далі</value>
+  </data>
+  <data name="Menu.D.MyNext" xml:space="preserve">
+    <value>Моє наступне</value>
+  </data>
+  <data name="Menu.D.MyPlan" xml:space="preserve">
+    <value>Мій план</value>
+  </data>
+  <data name="Menu.D.MyPlans" xml:space="preserve">
+    <value>Мої плани</value>
+  </data>
+  <data name="Menu.D.MorePlans" xml:space="preserve">
+    <value>Ще {0} ›</value>
+  </data>
+  <data name="Menu.D.PlanProgress" xml:space="preserve">
+    <value>{0} з {1}</value>
+  </data>
+  <data name="Menu.D.AllAboutSpace" xml:space="preserve">
+    <value>Усе про простір</value>
+  </data>
+  <data name="Menu.D.AllAboutTeaching" xml:space="preserve">
+    <value>Усе про викладання</value>
+  </data>
+  <data name="Menu.D.AllAboutLearning" xml:space="preserve">
+    <value>Усе про навчання</value>
+  </data>
+  <data name="Menu.D.CreateClass" xml:space="preserve">
+    <value>Створити заняття</value>
+  </data>
+  <data name="Menu.D.FindClasses" xml:space="preserve">
+    <value>Знайти заняття</value>
+  </data>
+  <data name="Menu.D.Rent" xml:space="preserve">
+    <value>Оренда</value>
+  </data>
+  <data name="Menu.D.RentRequests" xml:space="preserve">
+    <value>Запити на оренду</value>
+  </data>
+  <data name="Menu.D.Waiting" xml:space="preserve">
+    <value>{0} чекають</value>
+  </data>
+  <data name="Menu.D.OwnerLetsHalls" xml:space="preserve">
+    <value>власник · здає зали</value>
+  </data>
+  <data name="Menu.D.NoSpaceYet" xml:space="preserve">
+    <value>без простору</value>
+  </data>
   <data name="Menu.Teaching" xml:space="preserve">
     <value>Викладання</value>
   </data>

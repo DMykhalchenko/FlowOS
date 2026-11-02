@@ -1278,6 +1278,7 @@ builder.Services.AddScoped<FlowOS.Web.Feed.TeacherCommitmentFeedSource>();
 builder.Services.AddScoped<FlowOS.Web.Feed.HostCommitmentFeedSource>();
 builder.Services.AddScoped<FlowOS.Web.Feed.TeacherFeedSource>();
 builder.Services.AddScoped<FlowOS.Web.Feed.HostFeedSource>();
+builder.Services.AddScoped<FlowOS.Web.Feed.IMenuFactsReader, FlowOS.Web.Feed.MenuFactsReader>();
 builder.Services.AddScoped<FlowOS.Web.Feed.NewStudentsFeedSource>();
 builder.Services.AddScoped<FlowOS.Web.Feed.SpacesFeedSource>();
 builder.Services.AddScoped<FlowOS.Web.Feed.PaymentsFeedSource>();
