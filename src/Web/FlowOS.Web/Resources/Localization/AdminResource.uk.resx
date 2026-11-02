@@ -4651,6 +4651,75 @@
   <data name="PlatformHome.DeniedBack" xml:space="preserve">
     <value>До стрічки</value>
   </data>
+  <data name="PlatformNav.Title" xml:space="preserve">
+    <value>Платформа</value>
+  </data>
+  <data name="PlatformNav.Role" xml:space="preserve">
+    <value>роль: оператор · дії пишуться в Аудит</value>
+  </data>
+  <data name="PlatformNav.GroupOverview" xml:space="preserve">
+    <value>Огляд</value>
+  </data>
+  <data name="PlatformNav.GroupPeople" xml:space="preserve">
+    <value>Простори й люди</value>
+  </data>
+  <data name="PlatformNav.GroupMoney" xml:space="preserve">
+    <value>Гроші</value>
+  </data>
+  <data name="PlatformNav.GroupDelivery" xml:space="preserve">
+    <value>Доставка</value>
+  </data>
+  <data name="PlatformNav.GroupTrust" xml:space="preserve">
+    <value>Довіра</value>
+  </data>
+  <data name="PlatformNav.GroupContact" xml:space="preserve">
+    <value>Звʼязок</value>
+  </data>
+  <data name="PlatformNav.Overview" xml:space="preserve">
+    <value>Огляд</value>
+  </data>
+  <data name="PlatformNav.Metrics" xml:space="preserve">
+    <value>Метрики</value>
+  </data>
+  <data name="PlatformNav.Studios" xml:space="preserve">
+    <value>Простори</value>
+  </data>
+  <data name="PlatformNav.Practitioners" xml:space="preserve">
+    <value>Викладачі</value>
+  </data>
+  <data name="PlatformNav.Users" xml:space="preserve">
+    <value>Користувачі</value>
+  </data>
+  <data name="PlatformNav.Roles" xml:space="preserve">
+    <value>Ролі</value>
+  </data>
+  <data name="PlatformNav.Subscriptions" xml:space="preserve">
+    <value>Підписки</value>
+  </data>
+  <data name="PlatformNav.Notifications" xml:space="preserve">
+    <value>Сповіщення</value>
+  </data>
+  <data name="PlatformNav.Outbox" xml:space="preserve">
+    <value>Черга відправлення</value>
+  </data>
+  <data name="PlatformNav.Integrations" xml:space="preserve">
+    <value>Інтеграції</value>
+  </data>
+  <data name="PlatformNav.Privacy" xml:space="preserve">
+    <value>Запити приватності</value>
+  </data>
+  <data name="PlatformNav.Legal" xml:space="preserve">
+    <value>Документи</value>
+  </data>
+  <data name="PlatformNav.Audit" xml:space="preserve">
+    <value>Аудит</value>
+  </data>
+  <data name="PlatformNav.Feedback" xml:space="preserve">
+    <value>Відгуки</value>
+  </data>
+  <data name="PlatformNav.Leads" xml:space="preserve">
+    <value>Ліди</value>
+  </data>
   <data name="PlatformHome.Back" xml:space="preserve">
     <value>Платформа</value>
   </data>

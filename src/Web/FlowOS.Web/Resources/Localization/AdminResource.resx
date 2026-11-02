@@ -4651,6 +4651,75 @@
   <data name="PlatformHome.DeniedBack" xml:space="preserve">
     <value>Back to the feed</value>
   </data>
+  <data name="PlatformNav.Title" xml:space="preserve">
+    <value>Platform</value>
+  </data>
+  <data name="PlatformNav.Role" xml:space="preserve">
+    <value>role: operator · actions are written to the Audit</value>
+  </data>
+  <data name="PlatformNav.GroupOverview" xml:space="preserve">
+    <value>Overview</value>
+  </data>
+  <data name="PlatformNav.GroupPeople" xml:space="preserve">
+    <value>Spaces and people</value>
+  </data>
+  <data name="PlatformNav.GroupMoney" xml:space="preserve">
+    <value>Money</value>
+  </data>
+  <data name="PlatformNav.GroupDelivery" xml:space="preserve">
+    <value>Delivery</value>
+  </data>
+  <data name="PlatformNav.GroupTrust" xml:space="preserve">
+    <value>Trust</value>
+  </data>
+  <data name="PlatformNav.GroupContact" xml:space="preserve">
+    <value>Contact</value>
+  </data>
+  <data name="PlatformNav.Overview" xml:space="preserve">
+    <value>Overview</value>
+  </data>
+  <data name="PlatformNav.Metrics" xml:space="preserve">
+    <value>Metrics</value>
+  </data>
+  <data name="PlatformNav.Studios" xml:space="preserve">
+    <value>Spaces</value>
+  </data>
+  <data name="PlatformNav.Practitioners" xml:space="preserve">
+    <value>Teachers</value>
+  </data>
+  <data name="PlatformNav.Users" xml:space="preserve">
+    <value>Users</value>
+  </data>
+  <data name="PlatformNav.Roles" xml:space="preserve">
+    <value>Roles</value>
+  </data>
+  <data name="PlatformNav.Subscriptions" xml:space="preserve">
+    <value>Subscriptions</value>
+  </data>
+  <data name="PlatformNav.Notifications" xml:space="preserve">
+    <value>Notifications</value>
+  </data>
+  <data name="PlatformNav.Outbox" xml:space="preserve">
+    <value>Outbox</value>
+  </data>
+  <data name="PlatformNav.Integrations" xml:space="preserve">
+    <value>Integrations</value>
+  </data>
+  <data name="PlatformNav.Privacy" xml:space="preserve">
+    <value>Privacy requests</value>
+  </data>
+  <data name="PlatformNav.Legal" xml:space="preserve">
+    <value>Documents</value>
+  </data>
+  <data name="PlatformNav.Audit" xml:space="preserve">
+    <value>Audit</value>
+  </data>
+  <data name="PlatformNav.Feedback" xml:space="preserve">
+    <value>Feedback</value>
+  </data>
+  <data name="PlatformNav.Leads" xml:space="preserve">
+    <value>Leads</value>
+  </data>
   <data name="PlatformHome.Back" xml:space="preserve">
     <value>Platform</value>
   </data>

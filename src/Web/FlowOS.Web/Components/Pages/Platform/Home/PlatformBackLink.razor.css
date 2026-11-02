@@ -28,3 +28,10 @@
     outline: var(--focus-ring);
     outline-offset: var(--focus-ring-offset);
 }
+
+/* The operator tree is beside the page on wide (#8400), so the way back is the tree, not this link. */
+@media (min-width: 768px) {
+    .pbl {
+        display: none;
+    }
+}

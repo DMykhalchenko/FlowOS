@@ -1,0 +1,26 @@
+/* SPDX-License-Identifier: Apache-2.0 */
+/* Wide: the tree (250px on the board) beside the page. Narrow: FlowMasterDetail already shows the page alone. */
+.plf {
+    height: 100%;
+    min-height: 0;
+}
+
+.plf-body {
+    min-width: 0;
+}
+
+@media (min-width: 768px) {
+    .plf ::deep .fmd {
+        flex-direction: row;
+        align-items: flex-start;
+    }
+
+    .plf ::deep .fmd.fmd-detail-open > .fmd-master {
+        display: block;
+        flex: 0 0 250px;
+    }
+
+    .plf ::deep .fmd > .fmd-detail {
+        flex: 1 1 0;
+    }
+}
