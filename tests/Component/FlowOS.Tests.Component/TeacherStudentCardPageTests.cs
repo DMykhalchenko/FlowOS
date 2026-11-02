@@ -2,6 +2,7 @@ using System.Security.Claims;
 using FlowOS.BuildingBlocks.Domain.Platform;
 using FlowOS.BuildingBlocks.Domain.Tenancy;
 using FlowOS.Web.Components.Pages.Practitioner;
+using FlowOS.Web.Components;
 using FlowOS.Web.People;
 using Microsoft.AspNetCore.Components;
 using Microsoft.AspNetCore.Components.Authorization;
@@ -15,7 +16,7 @@ public sealed class TeacherStudentCardPageTests : FlowOSTestContext
 
     private static PersonRowDto Row(bool channelOpen, int acts = 24) =>
         new(new PlatformActorId(Guid.NewGuid()), "Olena Koval", null, PersonRelation.Client, false, false, channelOpen,
-            Now.AddDays(-200), Now.AddDays(-1), acts, [], Source: PersonSource.InPerson, ContactShared: true);
+            Now.AddDays(-200), Now.AddDays(-1), acts, [PersonAction.Hide], Source: PersonSource.InPerson, ContactShared: true);
 
     private FakePeople _people = default!;
 
@@ -150,6 +151,40 @@ public sealed class TeacherStudentCardPageTests : FlowOSTestContext
         cut.WaitForAssertion(() => Assert.NotEmpty(cut.FindAll("[data-testid=enrol-plan-empty]")));
     }
 
+    private void PressMore(IRenderedComponent<CascadingValue<Task<AuthenticationState>>> cut)
+    {
+        var dock = Services.GetRequiredService<ShellDockState>();
+        cut.WaitForAssertion(() => Assert.Contains(dock.Current!.Keys!, k => k.Label == "More"));
+        cut.InvokeAsync(() => dock.Current!.Keys!.Single(k => k.Label == "More").OnClick.InvokeAsync());
+    }
+
+    [Fact]
+    public void MoreOffersTheOneRareAction_AndRemovingTakesAConfirmationStep()
+    {
+        var student = Row(channelOpen: true);
+        var cut = RenderCard([student], student.ActorId.Value);
+
+        PressMore(cut);
+        cut.WaitForAssertion(() => cut.Find("[data-testid=student-more-remove]"));
+        Assert.Null(_people.Executed);
+
+        cut.Find("[data-testid=student-more-remove]").Click();
+        cut.WaitForAssertion(() => cut.Find("[data-testid=student-more-confirm]"));
+        Assert.Null(_people.Executed);
+
+        cut.Find("[data-testid=student-more-confirm]").Click();
+        Assert.Equal(PersonAction.Hide, _people.Executed);
+    }
+
+    [Fact]
+    public void AHiddenPersonIsNotInTheList_SoTheirCardIsNotShown()
+    {
+        var hidden = Row(channelOpen: true) with { IsHidden = true };
+        var cut = RenderCard([hidden], hidden.ActorId.Value);
+
+        cut.WaitForAssertion(() => Assert.NotEmpty(cut.FindAll("[data-testid=my-student-card-missing]")));
+    }
+
     [Fact]
     public void WithoutAPlanThereIsNoPlanLine()
     {
@@ -209,7 +244,13 @@ public sealed class TeacherStudentCardPageTests : FlowOSTestContext
 
         public Task<PeoplePageDto> GetStudentPeopleAsync(PlatformActorId studentId, PeopleQuery query, CancellationToken cancellationToken) => throw new NotSupportedException();
 
-        public Task ExecuteTeacherActionAsync(PlatformActorId teacherId, PlatformActorId personId, PersonAction action, CancellationToken cancellationToken) => throw new NotSupportedException();
+        public PersonAction? Executed { get; private set; }
+
+        public Task ExecuteTeacherActionAsync(PlatformActorId teacherId, PlatformActorId personId, PersonAction action, CancellationToken cancellationToken)
+        {
+            Executed = action;
+            return Task.CompletedTask;
+        }
 
         public Task ExecuteStudentActionAsync(PlatformActorId studentId, PlatformActorId personId, PersonAction action, CancellationToken cancellationToken) => throw new NotSupportedException();
 

@@ -16,6 +16,9 @@ public static class TeacherStudentSegments
     // or a contact they opened to this teacher, is enough; a studio's client who came to the studio's class stays in the studio's list, not here.
     public static bool IsKnown(PersonRowDto row) => row.ContactShared || !string.IsNullOrWhiteSpace(row.DisplayName);
 
+    // #9279 (owner 02.11): «Прибрати зі списку» hides the person from the teacher's own list — the history stays, the row goes.
+    public static bool IsListed(PersonRowDto row) => !row.IsHidden && IsKnown(row);
+
     // Pressing a numeral narrows to its segment; «all» is the whole list.
     public static IReadOnlyList<PersonRowDto> Narrow(IReadOnlyList<PersonRowDto> rows, string view, DateTimeOffset now) =>
         view switch
