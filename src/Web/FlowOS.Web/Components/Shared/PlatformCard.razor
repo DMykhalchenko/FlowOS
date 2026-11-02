@@ -4,6 +4,7 @@
    reason and an Audit entry (D37-G1), which the page's own Actions fragment owns. The card is a landmark named by its
    title; it holds no data of its own. *@
 <aside class="plc" aria-labelledby="@_titleId">
+    @Before
     @if (!string.IsNullOrEmpty(Eyebrow))
     {
         <div class="plc-eyebrow">@Eyebrow</div>
@@ -18,6 +19,9 @@
 
 @code {
     private readonly string _titleId = "plc-" + Guid.NewGuid().ToString("N");
+
+    // Above the eyebrow: the way back on a phone, where the card takes the list's place.
+    [Parameter] public RenderFragment? Before { get; set; }
 
     [Parameter] public string? Eyebrow { get; set; }
 

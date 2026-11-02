@@ -1,39 +1,53 @@
 /* SPDX-License-Identifier: Apache-2.0 */
-/* The card by the boards PlatformUsers / PlatformLeads: tone and hairlines, no shadow. */
+/* The glass panel of the boards Platform* (D52-L2): the lead panel's own look, now the card of every platform page. */
 .plc {
     display: flex;
     flex-direction: column;
-    gap: var(--space-3);
-    padding: var(--space-5);
-    border: 1px solid var(--line-row);
-    border-radius: var(--r-lg, 16px);
-    background: color-mix(in srgb, var(--paper-2) 60%, transparent);
+    padding: 0 20px;
 }
 
 .plc-eyebrow {
-    font: 700 11px/1 var(--sans);
-    letter-spacing: .12em;
+    margin: 4px 0 0;
+    font-size: 11px;
+    font-weight: 700;
+    letter-spacing: .08em;
     text-transform: uppercase;
-    color: var(--sumi-3);
+    color: var(--sumi-2);
 }
 
 .plc-title {
-    margin: 0;
-    font: 600 22px/1.15 var(--display);
+    margin: 4px 0 8px;
+    font-family: var(--display);
+    font-weight: 600;
+    font-size: 28px;
+    line-height: 1.1;
     color: var(--sumi);
+    overflow-wrap: anywhere;
 }
 
 .plc-body {
     display: flex;
     flex-direction: column;
-    gap: var(--space-4);
     min-width: 0;
 }
 
+/* The keys sit at the card's foot. */
 .plc-actions {
     display: flex;
-    flex-wrap: wrap;
-    gap: var(--space-3);
-    padding-top: var(--space-3);
-    border-top: 1px solid var(--line-row);
+    gap: 10px;
+    margin-top: auto;
+    padding-top: 20px;
+}
+
+@media (min-width: 1024px) {
+    .plc {
+        /* The height keeps the keys above the fold and the dock at 900px. */
+        min-height: min(620px, calc(100vh - 230px));
+        padding: 20px 22px 22px;
+        background: var(--panel-glass);
+        border: 1px solid var(--panel-glass-border);
+        -webkit-backdrop-filter: var(--panel-glass-blur);
+        backdrop-filter: var(--panel-glass-blur);
+        border-radius: 28px;
+    }
 }

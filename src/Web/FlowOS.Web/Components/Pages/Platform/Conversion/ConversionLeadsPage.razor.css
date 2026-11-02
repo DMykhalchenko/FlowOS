@@ -348,20 +348,6 @@
 }
 
 /* ── the lead panel ─────────────────────────────────────────────────────── */
-.cl-panel {
-    display: none;
-    flex-direction: column;
-    padding: 0 20px;
-}
-
-.cl-picked .cl-panel {
-    display: flex;
-}
-
-.cl-picked .cl-list {
-    display: none;
-}
-
 /* A lead is open on a phone: the search narrows the list, which is not on screen. */
 .cl-has-pick .cl-search {
     display: none;
@@ -380,25 +366,6 @@
     background: transparent;
     border: 0;
     cursor: pointer;
-}
-
-.cl-panel-eyebrow {
-    margin: 4px 0 0;
-    font-size: 11px;
-    font-weight: 700;
-    letter-spacing: .08em;
-    text-transform: uppercase;
-    color: var(--sumi-2);
-}
-
-.cl-panel-title {
-    margin: 4px 0 8px;
-    font-family: var(--display);
-    font-weight: 600;
-    font-size: 28px;
-    line-height: 1.1;
-    color: var(--sumi);
-    overflow-wrap: anywhere;
 }
 
 .cl-steps {
@@ -501,13 +468,6 @@
     color: var(--sumi-2);
 }
 
-.cl-panel-keys {
-    display: flex;
-    gap: 10px;
-    margin-top: auto;
-    padding-top: 20px;
-}
-
 .cl-key {
     flex: 1;
     min-height: 48px;
@@ -577,34 +537,6 @@
 }
 
 @media (min-width: 1024px) {
-    .cl-body {
-        display: grid;
-        grid-template-columns: minmax(0, 1fr) minmax(340px, 420px);
-        gap: 24px;
-        align-items: start;
-        padding-right: 20px;
-    }
-
-    /* Both are always shown; picking a row only moves the highlight. */
-    .cl-picked .cl-list {
-        display: block;
-    }
-
-    .cl-panel,
-    .cl-picked .cl-panel {
-        position: sticky;
-        top: 16px;
-        display: flex;
-        /* The keys sit at the panel's foot: the height keeps them above the fold and the dock at 900px. */
-    min-height: min(620px, calc(100vh - 230px));
-        padding: 20px 22px 22px;
-        background: var(--panel-glass);
-        border: 1px solid var(--panel-glass-border);
-        -webkit-backdrop-filter: var(--panel-glass-blur);
-        backdrop-filter: var(--panel-glass-blur);
-        border-radius: 28px;
-    }
-
     .cl-panel-back {
         display: none;
     }
