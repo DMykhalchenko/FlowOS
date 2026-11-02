@@ -240,6 +240,7 @@ public sealed class StorefrontDiscoveryGraphTests : FlowOSTestContext
     {
         Services.AddScoped<FlowOS.Web.Memberships.IMembershipPurchaseClient>(
             _ => new NoPlanPurchaseClient());
+        Services.AddScoped<FlowOS.Web.Errors.IErrorPageIdentityClient>(_ => new NoIdentityClient());
 
         var cut = Render<FlowOS.Web.Components.Pages.Public.MembershipPurchasePage>(p => p
             .Add(c => c.Slug, StudioSlug)
@@ -248,6 +249,13 @@ public sealed class StorefrontDiscoveryGraphTests : FlowOSTestContext
         cut.WaitForAssertion(() =>
             AssertLinks(LinkList(cut), $"/s/{StudioSlug}",
                 "the studio-name back-link is this conversion route's only way back into the storefront"));
+    }
+
+    // The refusal states never reach the «Для кого» row, so the identity read is never asked — the page only needs it to resolve.
+    private sealed class NoIdentityClient : FlowOS.Web.Errors.IErrorPageIdentityClient
+    {
+        public Task<FlowOS.Web.Errors.SignedInIdentity?> GetAsync(Guid userId, CancellationToken cancellationToken)
+            => Task.FromResult<FlowOS.Web.Errors.SignedInIdentity?>(null);
     }
 
     // Answers "no such plan for this studio" — the state that renders the least markup.
