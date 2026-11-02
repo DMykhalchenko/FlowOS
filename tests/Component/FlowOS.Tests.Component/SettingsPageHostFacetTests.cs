@@ -351,6 +351,43 @@ public sealed class SettingsPageHostFacetTests : FlowOSTestContext
         Services.AddSingleton<IStudioSettingsClient>(new FakeStudioSettingsClient(disciplinesWelcomed: []));
     }
 
+    // #9343 layer 8 (D52-N9 / D52-N12, boards SettingsPlace*, DeskSettingsPlace*): `?place=space` narrows the page to the space — «‹» to the menu, its name, only its categories.
+    [Fact]
+    public void APlace_NarrowsTheListToItsOwnCategories_WithABackLinkToTheMenu()
+    {
+        Services.AddSingleton<FlowOS.BuildingBlocks.Application.Releases.IReleaseFlagGate>(
+            new OnlyReleaseFlagGate(FlowOS.BuildingBlocks.Application.Releases.ReleaseFlags.ShellMenuBoard));
+        var cut = RenderPage(uri: "/settings?place=space");
+
+        cut.WaitForAssertion(() => Assert.NotEmpty(cut.FindAll(".sgl-head")), Liveness);
+        Assert.Equal("/me/feed?menu=1", cut.Find(".sgl-back").GetAttribute("href"));
+        Assert.Equal(10, cut.FindAll(".sgl-row").Count);
+        Assert.All(cut.FindAll(".sgl-row").Select(a => a.GetAttribute("href")!), href => Assert.StartsWith("/settings?place=space&active=", href));
+        Assert.Empty(cut.FindAll(".sgl-heading"));                                       // the mark and the name above the list are its heading — no «Акаунт» group
+    }
+
+    [Fact]
+    public void APlace_WithACategoryOpen_MarksThatRow_AndStaysInThePlace()
+    {
+        Services.AddSingleton<FlowOS.BuildingBlocks.Application.Releases.IReleaseFlagGate>(
+            new OnlyReleaseFlagGate(FlowOS.BuildingBlocks.Application.Releases.ReleaseFlags.ShellMenuBoard));
+        var cut = RenderPage(uri: "/settings?place=space&active=space-profile");
+
+        cut.WaitForAssertion(() => Assert.NotEmpty(cut.FindAll(".sgl-row.is-active")), Liveness);
+        Assert.Equal("/settings?place=space&active=space-profile", cut.Find(".sgl-row.is-active").GetAttribute("href"));
+        Assert.Equal("/settings?place=space", cut.Find(".stg-back").GetAttribute("href"));    // «‹ Назад» on a phone goes back to the place's list, not past it
+    }
+
+    [Fact]
+    public void APlace_IsIgnored_WhileTheMenuBoardIsOff()
+    {
+        var cut = RenderPage(uri: "/settings?place=space&active=space-profile");
+
+        cut.WaitForAssertion(() => Assert.Single(cut.FindAll(".sgl")), Liveness);
+        Assert.Empty(cut.FindAll(".sgl-head"));
+        Assert.NotEmpty(cut.FindAll(".sgl-heading"));                                    // the ordinary list, with its group headings, as before
+    }
+
     private IRenderedComponent<CascadingValue<Task<AuthenticationState>>> RenderPage(
         string? activeQuery = null, string? uri = null)
     {

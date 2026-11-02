@@ -5970,6 +5970,12 @@
   <data name="Settings.List.PaymentMethods" xml:space="preserve">
     <value>Способи оплати</value>
   </data>
+  <data name="Settings.List.TeachDisciplines" xml:space="preserve">
+    <value>Напрями</value>
+  </data>
+  <data name="Settings.List.TeacherPeople" xml:space="preserve">
+    <value>Люди</value>
+  </data>
   <data name="Settings.List.TeacherBookings" xml:space="preserve">
     <value>Заняття</value>
   </data>
