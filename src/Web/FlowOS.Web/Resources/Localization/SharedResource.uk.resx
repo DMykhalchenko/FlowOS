@@ -3408,6 +3408,9 @@ Email: {Email}
   <data name="Menu.D.PlansFull" xml:space="preserve">
     <value>Плани навчання</value>
   </data>
+  <data name="Menu.D.MyPayments" xml:space="preserve">
+    <value>Мої оплати</value>
+  </data>
   <data name="Menu.Teaching" xml:space="preserve">
     <value>Викладання</value>
   </data>

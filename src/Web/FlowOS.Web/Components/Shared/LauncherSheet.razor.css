@@ -884,49 +884,84 @@
 
 .dp-band-top {
     display: flex;
-    justify-content: space-between;
+    align-items: baseline;
     gap: 8px;
-    font-size: 15px;
-    font-weight: 700;
 }
 
-.dp-band-n,
-.dp-band-owner {
-    font-size: 12.5px;
+.dp-band-name {
+    min-width: 0;
+    font-family: var(--display);
+    font-size: 17px;
     font-weight: 600;
+    line-height: 1.15;
+    color: var(--sumi);
+}
+
+.dp-band-owner {
+    min-width: 0;
+    font-size: 12.5px;
+    font-weight: 500;
     color: var(--sumi-2);
 }
 
+.dp-band-n {
+    margin-left: auto;
+    font-size: 12.5px;
+    font-weight: 700;
+    color: var(--sumi);
+}
+
 .dp-bar {
-    display: block;
-    width: 100%;
+    display: flex;
+    gap: 3px;
     height: 4px;
-    appearance: none;
-    border: 0;
-    border-radius: 2px;
-    background: var(--glass-border);
-    overflow: hidden;
 }
 
-.dp-bar::-webkit-progress-bar {
+.dp-bar > i {
+    flex: 1 1 0;
+    min-width: 0;
+    border-radius: 2px;
     background: var(--glass-border);
 }
 
-.dp-bar::-webkit-progress-value {
-    border-radius: 2px;
+.dp-bar > i.is-on {
     background: var(--take);
 }
 
-.dp-bar::-moz-progress-bar {
-    border-radius: 2px;
-    background: var(--take);
+/* The glyphs of the learning place, copied from its boards (a 1.6 stroke, `currentColor`). */
+.dp-g {
+    flex: none;
+}
+
+.dp-g--soft {
+    color: var(--sumi-2);
+}
+
+.dp-g--take {
+    color: var(--take-ink);
+}
+
+/* The heading of a place is a serif 22 px, as on the boards (MenuPlacesSpace, MenuPlacesStudent …). */
+.dp-place-h {
+    font-family: var(--display);
+    font-size: 22px;
+    font-weight: 600;
+    line-height: 1.1;
+    letter-spacing: 0;
+    text-transform: none;
+    color: var(--sumi);
 }
 
 .dp-more-plans {
     font-size: 13px;
-    font-weight: 600;
-    color: var(--sumi-2);
+    font-weight: 700;
+    color: var(--take-ink);
     text-decoration: none;
+}
+
+.dp-tile--plans > .dp-t-eyebrow {
+    padding-bottom: 8px;
+    border-bottom: 1px solid var(--glass-border);
 }
 
 /* ── D52-N13 / #9343 layer 4 — «Усе про …», the second level of one place (boards MenuPlacesSpaceAll, light and dark): «‹» and the place's name over the groups Розклад / Люди / Гроші / Вміст as plain rows,

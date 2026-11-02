@@ -72,7 +72,7 @@
                         {
                             var plans = _menu.Facts.Plans;
                             <section class="dp-grp" aria-labelledby="dp-h-learning">
-                                <div class="dp-head"><h2 id="dp-h-learning" class="dp-h">@Shared["Menu.Learning"]</h2></div>
+                                <div class="dp-head"><h2 id="dp-h-learning" class="dp-h dp-place-h">@Shared["Menu.Learning"]</h2></div>
                                 <div class="dp-tiles">
                                     @if (plans.Count == 1)
                                     {
@@ -102,12 +102,12 @@
                                     }
                                     @if (_menu.HoldsFavorites)
                                     {
-                                        <a class="dp-tile" href="@Group(FeedGroupPolicy.FavoritesId)" @onclick="NavigateAsync"><span class="dp-t-ico" aria-hidden="true">@WorkspaceTileIcons.For(FeedGroupPolicy.FavoritesId)</span><span class="dp-t-name">@Localizer["Feed.GroupFavorites"]</span></a>
+                                        <a class="dp-tile" href="@Group(FeedGroupPolicy.FavoritesId)" @onclick="NavigateAsync">@HeartGlyph<span class="dp-t-name">@Localizer["Feed.GroupFavorites"]</span></a>
                                     }
-                                    <a class="dp-tile" href="/practitioners" @onclick="NavigateAsync"><FlowIcon Name="search" Size="22" Decorative="true" /><span class="dp-t-name">@Shared["Menu.D.FindClasses"]</span></a>
+                                    <a class="dp-tile" href="/practitioners" @onclick="NavigateAsync">@CompassGlyph<span class="dp-t-name">@Shared["Menu.D.FindClasses"]</span></a>
                                 </div>
                                 <div class="dp-pills">
-                                    <a class="dp-pill" href="@($"{FacetRoutes.Settings}?active={FlowOS.Web.Settings.SettingsTree.PaymentMethods}")" @onclick="NavigateAsync"><FlowIcon Name="payment" Size="18" Decorative="true" />@Shared["Menu.Payments"]</a>
+                                    <a class="dp-pill" href="@($"{FacetRoutes.Settings}?active={FlowOS.Web.Settings.SettingsTree.PaymentMethods}")" @onclick="NavigateAsync">@HryvniaGlyph@Shared["Menu.D.MyPayments"]</a>
                                     @AllAbout("Menu.D.AllAboutLearning")
                                 </div>
                             </section>
@@ -116,7 +116,7 @@
                         {
                             var facts = _menu.Facts;
                             <section class="dp-grp" aria-labelledby="dp-h-teaching">
-                                <div class="dp-head"><h2 id="dp-h-teaching" class="dp-h">@Shared["Menu.Teaching"]</h2>@if (_menu.Space is null){<span class="dp-space-role">@Shared["Menu.D.NoSpaceYet"]</span>}</div>
+                                <div class="dp-head"><h2 id="dp-h-teaching" class="dp-h dp-place-h">@Shared["Menu.Teaching"]</h2>@if (_menu.Space is null){<span class="dp-space-role">@Shared["Menu.D.NoSpaceYet"]</span>}</div>
                                 <div class="dp-tiles">
                                     <a class="dp-tile dp-tile--wide" href="/practitioner/schedule" @onclick="NavigateAsync">
                                         <span class="dp-t-eyebrow">@Shared["Menu.D.MyNext"]</span>
@@ -157,7 +157,7 @@
                             var live = today is not null && MenuFactsRules.IsLive(today, StudioNow);
                             var payments = sp.PaymentsWaiting;
                             <section class="dp-grp" aria-labelledby="dp-h-spaces">
-                                <div class="dp-head"><h2 id="dp-h-spaces" class="dp-h">@sp.Name</h2><span class="dp-space-role">@Shared[facts.LetsHalls ? "Menu.D.OwnerLetsHalls" : "Menu.Owner"]</span></div>
+                                <div class="dp-head"><h2 id="dp-h-spaces" class="dp-h dp-place-h">@sp.Name</h2><span class="dp-space-role">@Shared[facts.LetsHalls ? "Menu.D.OwnerLetsHalls" : "Menu.Owner"]</span></div>
                                 <div class="dp-tiles">
                                     <a class="dp-tile dp-tile--wide" href="@($"{Group(FeedGroupPolicy.StudioId)}&view={FeedGroupPolicy.ViewAll}")" @onclick="NavigateAsync">
                                         <span class="dp-t-eyebrow">@Shared["Menu.D.ScheduleToday"]</span>
@@ -382,7 +382,19 @@ else
 
     private string PlanProgress(MenuPlanFact plan) => string.Format(Shared["Menu.D.PlanProgress"].Value, plan.Done, plan.Total);
 
-    private static RenderFragment PlanBar(MenuPlanFact plan) => @<progress class="dp-bar" aria-hidden="true" max="@plan.Total" value="@plan.Done"></progress>;
+    // The progress of a plan is one segment per step, the done ones filled (boards MenuPlacesStudent, MenuPlacesPlans).
+    private static RenderFragment PlanBar(MenuPlanFact plan) => @<span class="dp-bar" aria-hidden="true">@for (var i = 0; i < plan.Total; i++) {<i class="@(i < plan.Done ? "is-on" : null)"></i>}</span>;
+
+    // The glyphs the boards of the learning place draw (24 px / 18 px, a 1.6–1.7 stroke, `currentColor`) — copied from them, not from the icon set, which has no heart or compass.
+    private static RenderFragment Glyph(string shapes, int size, string? css = null) => @<svg class="@("dp-g" + (css is null ? string.Empty : " " + css))" width="@size" height="@size" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">@((MarkupString)shapes)</svg>;
+
+    private static RenderFragment HeartGlyph => Glyph("<path d=\"M12 20s-7-4.4-7-10a4 4 0 0 1 7-2.6A4 4 0 0 1 19 10c0 5.6-7 10-7 10z\"/>", 24, "dp-g--soft");
+
+    private static RenderFragment CompassGlyph => Glyph("<circle cx=\"12\" cy=\"12\" r=\"8.5\"/><path d=\"M15.5 8.5l-2 5-5 2 2-5z\"/>", 24, "dp-g--take");
+
+    private static RenderFragment HryvniaGlyph => Glyph("<circle cx=\"12\" cy=\"12\" r=\"8.5\"/><path d=\"M9 9.2c.6-1.3 1.8-2 3.2-2 1.8 0 3 1 3 2.4 0 1.6-1.6 2.3-3.4 2.9-2 .6-3.3 1.3-3.3 2.9 0 1.4 1.2 2.4 3 2.4 1.5 0 2.7-.7 3.3-2M7.5 11h9M7.5 13.5h9\"/>", 18, "dp-g--soft");
+
+    private static RenderFragment DotsGlyph => Glyph("<circle cx=\"6\" cy=\"12\" r=\"1.2\"/><circle cx=\"12\" cy=\"12\" r=\"1.2\"/><circle cx=\"18\" cy=\"12\" r=\"1.2\"/>", 18, "dp-g--soft");
 
     // «Усе про …» is the second level of one place: the groups in place of its tiles, «‹» back to them (boards MenuPlaces*All). Picking another place closes it.
     private bool _showAll;
@@ -391,7 +403,7 @@ else
 
     private void CloseAll() => _showAll = false;
 
-    private RenderFragment AllAbout(string labelKey) => @<button type="button" class="dp-pill" @onclick="OpenAll"><FlowIcon Name="chevron-right" Size="18" Decorative="true" />@Shared[labelKey]</button>;
+    private RenderFragment AllAbout(string labelKey) => @<button type="button" class="dp-pill" @onclick="OpenAll">@DotsGlyph@Shared[labelKey]</button>;
 
     private MenuAll? CurrentAll => Place switch
     {

@@ -687,6 +687,23 @@ public sealed class LauncherSheetTests : FlowOSTestContext
         Assert.Equal("Простір Дихання", cut.Find(".dp-pl-mark--space + .dp-pl-lb").TextContent.Trim());
     }
 
+    // Board MenuPlacesStudent: the learning place's glyphs are the boards' own small ones (a heart, a compass), «Мої оплати» is a pill with the hryvnia glyph, «Усе про навчання» one with dots —
+    // the huge filled heart of the first build (the workspace glyph scaled to its tile) is gone.
+    [Fact]
+    public void MenuBoard_Learning_DrawsTheBoardsGlyphsAtTheirSize_AndNamesThePaymentsPill()
+    {
+        MenuBoardOn();
+        var cut = Render(Student());
+
+        cut.WaitForAssertion(() => Assert.NotEmpty(cut.FindAll("section[aria-labelledby='dp-h-learning'] .dp-tile")));
+        var glyphs = cut.FindAll("section[aria-labelledby='dp-h-learning'] .dp-tile svg.dp-g");
+        Assert.NotEmpty(glyphs);
+        Assert.All(glyphs, g => Assert.Equal("24", g.GetAttribute("width")));
+        Assert.Empty(cut.FindAll("section[aria-labelledby='dp-h-learning'] .dp-tile svg:not(.dp-g)"));        // no glyph of another system inside a tile
+        var shared = Services.GetRequiredService<Microsoft.Extensions.Localization.IStringLocalizer<FlowOS.Web.Localization.SharedResource>>();
+        Assert.Contains(cut.FindAll("section[aria-labelledby='dp-h-learning'] a.dp-pill"), a => a.TextContent.Trim() == shared["Menu.D.MyPayments"].Value);
+    }
+
     [Fact]
     public void MenuBoard_Learning_HasNoCountOnItsTilesOrRows()
     {
@@ -1125,6 +1142,8 @@ public sealed class LauncherSheetTests : FlowOSTestContext
 
         cut.WaitForAssertion(() => Assert.Contains("Хатха для початківців", cut.Find(".dp-tile--wide .dp-t-title").TextContent));
         Assert.Single(cut.FindAll(".dp-tile--wide .dp-bar"));
+        Assert.Equal(6, cut.FindAll(".dp-tile--wide .dp-bar > i").Count);                 // one segment per step (boards MenuPlacesStudent, MenuPlacesPlans)
+        Assert.Single(cut.FindAll(".dp-tile--wide .dp-bar > i.is-on"));                    // «1 з 6»
         Assert.Empty(cut.FindAll(".dp-more-plans"));
         Assert.Empty(cut.FindAll(".dp-band"));
     }
