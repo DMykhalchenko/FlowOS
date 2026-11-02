@@ -26,11 +26,12 @@ public sealed class ThemeTokenCssGuardTests
     }
 
     [Fact]
-    public void PlatformContentPublicPage_CtaInk_UsesInkOnTakeToken()
+    public void ContentPageView_CtaInk_UsesInkOnTakeToken()
     {
-        var css = ReadPageCss("Public", "PlatformContentPublicPage");
+        // The article both content routes render moved into ContentPageView (#9322); no literal fallback, the colour-literal ratchet counts it.
+        var css = ReadPageCss("Public", "ContentPageView");
         var rule = ExtractRuleBlock(css, ".pub-cta");
-        Assert.Contains("var(--ink-on-take,", rule);
+        Assert.Contains("var(--ink-on-take)", rule);
     }
 
     [Fact]

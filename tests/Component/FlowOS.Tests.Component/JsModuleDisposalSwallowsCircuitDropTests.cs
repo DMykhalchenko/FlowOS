@@ -48,8 +48,7 @@ public sealed class JsModuleDisposalSwallowsCircuitDropTests
     }
 
     [Theory]
-    [InlineData(typeof(PlatformContentPublicPage))]
-    [InlineData(typeof(PublicContentPage))]
+    [InlineData(typeof(ContentPageView))]
     [InlineData(typeof(PractitionerPublicProfilePage))]
     public async Task SharePage_DisposeAsync_SwallowsDisconnectFromShareModuleTeardown(Type pageType)
     {
