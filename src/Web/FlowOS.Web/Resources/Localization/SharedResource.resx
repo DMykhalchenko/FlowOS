@@ -3942,4 +3942,25 @@ Submitted: {SubmittedAt}</value>
   <data name="EnrolPlan.AlreadyOn.Many" xml:space="preserve">
     <value>{0} steps · {1} is already on this plan</value>
   </data>
+  <data name="StudentMore.Key" xml:space="preserve">
+    <value>More</value>
+  </data>
+  <data name="StudentMore.Label" xml:space="preserve">
+    <value>More</value>
+  </data>
+  <data name="StudentMore.Remove" xml:space="preserve">
+    <value>Remove from the list</value>
+  </data>
+  <data name="StudentMore.Hint" xml:space="preserve">
+    <value>{0} will leave the list, the history stays.</value>
+  </data>
+  <data name="StudentMore.ConfirmTitle" xml:space="preserve">
+    <value>Remove from the list?</value>
+  </data>
+  <data name="StudentMore.ConfirmText" xml:space="preserve">
+    <value>{0} will leave «My students», the history stays.</value>
+  </data>
+  <data name="StudentMore.Cancel" xml:space="preserve">
+    <value>Cancel</value>
+  </data>
 </root>

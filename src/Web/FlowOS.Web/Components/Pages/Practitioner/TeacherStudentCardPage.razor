@@ -96,6 +96,11 @@
     }
 </main>
 
+@if (_moreOpen && _row is { } leaving)
+{
+    <StudentMoreSheet StudentName="@NameOf(leaving)" Busy="_moreBusy" Failed="_moreFailed" OnRemove="RemoveAsync" OnClose="CloseMore" />
+}
+
 @if (_enrolOpen && _row is { } enrolling)
 {
     <EnrolPlanSheet Choices="_choices" StudentName="@NameOf(enrolling)" Busy="_enrolBusy" Failed="_enrolFailed" OnPick="EnrolAsync" OnClose="CloseEnrol" />
@@ -115,6 +120,9 @@
     private string? _note;
     private bool _noteFailed;
     private PlatformActorId? _teacher;
+    private bool _moreOpen;
+    private bool _moreBusy;
+    private bool _moreFailed;
     private bool _enrolOpen;
     private bool _enrolBusy;
     private bool _enrolFailed;
@@ -132,7 +140,7 @@
             }
 
             var page = await PeopleClient.GetTeacherPeopleAsync(teacherId, new PeopleQuery(PeopleRelationFilter.Clients, PeopleStateFilter.All, 0, 500), CancellationToken.None);
-            _row = page.Rows.FirstOrDefault(r => r.ActorId.Value == PersonId && TeacherStudentSegments.IsKnown(r));
+            _row = page.Rows.FirstOrDefault(r => r.ActorId.Value == PersonId && TeacherStudentSegments.IsListed(r));
             _teacher = teacherId;
             if (_row is not null)
                 _note = await PeopleClient.GetTeacherStudentNoteAsync(teacherId, _row.ActorId, CancellationToken.None);
@@ -148,10 +156,48 @@
             _state = LoadState.Failed;
         }
 
+        EnterDock();
+    }
+
+    // Board MyStudentCard: «Назад · Ще · Записати». «Ще» is a text key (no glyph, as on DeskMyStudents) and is offered where there is something to do — the person can be taken off the list.
+    // «Записати» (запис на заняття) is not here until the teacher's booking of a student has its domain rule.
+    private void EnterDock()
+    {
+        Dock.Exit(_dockToken);
+        List<DockKey> keys = [new DockKey(Shared["Common.Back"].Value, "back-arrow", EventCallback.Factory.Create(this, () => Navigation.NavigateTo("/practitioner/students")))];
+        if (_row is { } row && row.Actions.Contains(PersonAction.Hide))
+            keys.Add(new DockKey(Shared["StudentMore.Key"].Value, string.Empty, EventCallback.Factory.Create(this, () => _moreOpen = true)));
+
         _dockToken = Dock.Enter(new DockContext(
             OnSave: EventCallback.Empty, SaveLabel: string.Empty,
             OnClose: () => { }, CloseLabel: string.Empty,
-            Keys: [new DockKey(Shared["Common.Back"].Value, "back-arrow", EventCallback.Factory.Create(this, () => Navigation.NavigateTo("/practitioner/students")))]));
+            Keys: keys));
+    }
+
+    private void CloseMore() => _moreOpen = false;
+
+    // «Прибрати зі списку» hides the person from the teacher's own list (the same action the list's data already knows); the history stays.
+    private async Task RemoveAsync()
+    {
+        if (_row is null || _teacher is not { } teacher || _moreBusy)
+            return;
+
+        _moreBusy = true;
+        _moreFailed = false;
+        try
+        {
+            await PeopleClient.ExecuteTeacherActionAsync(teacher, _row.ActorId, PersonAction.Hide, CancellationToken.None);
+            Navigation.NavigateTo("/practitioner/students");
+        }
+        catch (Exception ex)
+        {
+            Logger.LogError(ex, "Taking the student off the teacher's list failed");
+            _moreFailed = true;
+        }
+        finally
+        {
+            _moreBusy = false;
+        }
     }
 
     private async Task OpenEnrolAsync()
@@ -188,7 +234,7 @@
         {
             await PeopleClient.EnrolTeacherStudentIntoPlanAsync(teacher, _row.ActorId, learningPathId, CancellationToken.None);
             var page = await PeopleClient.GetTeacherPeopleAsync(teacher, new PeopleQuery(PeopleRelationFilter.Clients, PeopleStateFilter.All, 0, 500), CancellationToken.None);
-            _row = page.Rows.FirstOrDefault(r => r.ActorId.Value == PersonId && TeacherStudentSegments.IsKnown(r)) ?? _row;
+            _row = page.Rows.FirstOrDefault(r => r.ActorId.Value == PersonId && TeacherStudentSegments.IsListed(r)) ?? _row;
             _enrolOpen = false;
         }
         catch (Exception ex)

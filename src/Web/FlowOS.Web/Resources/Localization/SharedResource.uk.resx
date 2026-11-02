@@ -3915,4 +3915,25 @@ Email: {Email}
   <data name="EnrolPlan.AlreadyOn.Many" xml:space="preserve">
     <value>{0} кроків · {1} вже на цьому плані</value>
   </data>
+  <data name="StudentMore.Key" xml:space="preserve">
+    <value>Ще</value>
+  </data>
+  <data name="StudentMore.Label" xml:space="preserve">
+    <value>Ще</value>
+  </data>
+  <data name="StudentMore.Remove" xml:space="preserve">
+    <value>Прибрати зі списку</value>
+  </data>
+  <data name="StudentMore.Hint" xml:space="preserve">
+    <value>{0} зникне зі списку, історія збережеться.</value>
+  </data>
+  <data name="StudentMore.ConfirmTitle" xml:space="preserve">
+    <value>Прибрати зі списку?</value>
+  </data>
+  <data name="StudentMore.ConfirmText" xml:space="preserve">
+    <value>{0} зникне зі списку «Мої учні», історія збережеться.</value>
+  </data>
+  <data name="StudentMore.Cancel" xml:space="preserve">
+    <value>Скасувати</value>
+  </data>
 </root>

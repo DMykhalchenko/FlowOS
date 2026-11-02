@@ -54,7 +54,7 @@
                             class="dk-act @DockKeyClass(k)"
                             title="@k.Title" data-dock-role="@k.Role"
                             disabled="@(!k.Enabled)" @onclick="@(() => HandleKey(k))">
-                        <div class="dk-inner"><FlowIcon Name="@k.IconName" Size="22" /><span>@k.Label</span></div>
+                        <div class="dk-inner">@if (!string.IsNullOrEmpty(k.IconName)){<FlowIcon Name="@k.IconName" Size="22" />}<span>@k.Label</span></div>
                     </button>
                 </div>
             }

@@ -1,0 +1,72 @@
+/* SPDX-License-Identifier: Apache-2.0 */
+/* «Ще» / «Прибрати зі списку» on the card of a teacher's student (boards MyStudentCardMore, MyStudentCardRemove). */
+.sms-title {
+    margin: 0;
+    font-family: var(--display);
+    font-size: 26px;
+    font-weight: 600;
+    line-height: 1.1;
+    color: var(--sumi);
+}
+
+.sms-link {
+    display: block;
+    min-height: 44px;
+    margin-top: 14px;
+    padding: 0;
+    border: 0;
+    background: transparent;
+    font: inherit;
+    font-size: 15px;
+    font-weight: 600;
+    text-align: left;
+    color: var(--fire-ink);
+    cursor: pointer;
+}
+
+.sms-hint {
+    margin: 2px 0 0;
+    font-size: 13px;
+    color: var(--sumi-3);
+}
+
+.sms-text {
+    margin: 8px 0 0;
+    font-size: 15px;
+    line-height: 1.4;
+    color: var(--sumi-2);
+}
+
+.sms-danger,
+.sms-cancel {
+    display: block;
+    width: 100%;
+    min-height: 48px;
+    margin-top: 8px;
+    border-radius: 24px;
+    font: inherit;
+    font-size: 15px;
+    cursor: pointer;
+}
+
+.sms-danger {
+    margin-top: 22px;
+    border: 1px solid color-mix(in srgb, var(--fire) 60%, transparent);
+    background: color-mix(in srgb, var(--fire) 14%, transparent);
+    font-weight: 700;
+    color: var(--fire-ink);
+}
+
+.sms-cancel {
+    border: 0;
+    background: transparent;
+    font-weight: 600;
+    color: var(--sumi);
+}
+
+.sms-link:focus-visible,
+.sms-danger:focus-visible,
+.sms-cancel:focus-visible {
+    outline: 2px solid var(--focus-ring);
+    outline-offset: 2px;
+}

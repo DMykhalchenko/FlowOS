@@ -1,0 +1,43 @@
+@* SPDX-License-Identifier: Apache-2.0 *@
+@using FlowOS.Web.Components.Shared
+@inject IStringLocalizer<SharedResource> Shared
+@inject ILogger<StudentMoreSheet> Logger
+
+@* «Ще» on the card of a teacher's student (boards MyStudentCardMore → MyStudentCardRemove, #9279): the one rare action, «Прибрати зі списку», and — behind it, as a step of the same sheet — its confirmation.
+   Nothing here deletes anything: the person leaves the teacher's own list, the history stays (D52-E3). *@
+<FlowSheet HidesDock="true" Label="@Shared["StudentMore.Label"].Value" OnClose="OnClose">
+    @if (!_confirming)
+    {
+        <h2 class="sms-title">@StudentName</h2>
+        <button type="button" class="sms-link" @onclick="() => _confirming = true" data-testid="student-more-remove">@Shared["StudentMore.Remove"]</button>
+        <p class="sms-hint">@string.Format(Shared["StudentMore.Hint"].Value, StudentName)</p>
+    }
+    else
+    {
+        <h2 class="sms-title">@Shared["StudentMore.ConfirmTitle"]</h2>
+        <p class="sms-text">@string.Format(Shared["StudentMore.ConfirmText"].Value, StudentName)</p>
+        @if (Failed)
+        {
+            <p class="flow-inline-message flow-inline-message-error" role="alert" data-testid="student-more-error">@Shared["Common.UnexpectedError"]</p>
+        }
+        <button type="button" class="sms-danger" disabled="@Busy" @onclick="OnRemove" data-testid="student-more-confirm">@Shared["StudentMore.Remove"]</button>
+        <button type="button" class="sms-cancel" @onclick="OnClose">@Shared["StudentMore.Cancel"]</button>
+    }
+</FlowSheet>
+
+@code {
+    [Parameter, EditorRequired] public string StudentName { get; set; } = string.Empty;
+    [Parameter] public bool Busy { get; set; }
+    [Parameter] public bool Failed { get; set; }
+    [Parameter, EditorRequired] public EventCallback OnRemove { get; set; }
+    [Parameter, EditorRequired] public EventCallback OnClose { get; set; }
+
+    private bool _confirming;
+
+    // The card page logs the exception where it is caught; this notes that the failure reached the person's eyes.
+    protected override void OnParametersSet()
+    {
+        if (Failed)
+            Logger.LogWarning("The student-more sheet showed a failure to the teacher");
+    }
+}
