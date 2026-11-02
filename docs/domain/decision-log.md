@@ -11928,3 +11928,21 @@ broken one (#4788).
 - Consequences: a column `relationships.teacher_client_profiles.note`; `SetTeacherClientNoteHandler` / `GetTeacherClientNoteHandler`; a Web read/write that refuses a person who is not in the teacher's list (PEOPLE-004).
 - Impacted Docs: `docs/ui/pages/practitioner/students/spec.md`, `docs/architecture/privacy-and-compliance.md` (nothing changes: no contact data is involved).
 - Next Action: «Змінити» for a teacher's student and «Записати на план» wait for their boards.
+
+## DEC-394
+- Title: A teacher's booking of a student on the teacher's own class is an INVITATION the student accepts (D27-G2; #9279)
+- Status: Decided (owner, session chat, 2026-11-02, answers 1–4; the deadline of item 6 is the author's default, not asked)
+- Owner: Danylo
+- Related: #9279, DEC-276 (G2), DEC-283, DEC-153, INV-REL-007, board `MyStudentCard` (dock «Записати»), `EventMoveReceive`
+- Supplemented: **Supplements DEC-276 G2 and DEC-283** — adds the teacher's own act of putting a person on the teacher's class; changes none of their decisions.
+- Decision:
+  1. **It is an invitation, not a booking.** «Записати» on the card of a teacher's student creates a `Booking` in the status `Requested` for the student's `PlatformActor` subject on one of the teacher's OWN classes (`SlotOwner` = this teacher, DEC-276 G2; a studio's class is never offered). Who sets it: the TEACHER, through one command (`InviteStudentToClass`), which stores who invited and the deadline of the answer. Who moves it on: the STUDENT only — «Прийняти» → `Confirmed`, «Відхилити» → `Cancelled`; and the system when the deadline passes with no answer → `Cancelled` (an expiry sweep, as for a move proposal or a hosting request). The teacher can withdraw it (→ `Cancelled`) while it is open.
+  2. **The seat is held until the deadline**, as for a move (`EventMoveReceive`): an open invitation counts against the capacity of the class; after a refusal, a withdrawal or the deadline the seat is free again.
+  3. **The student pays as for any booking.** At «Прийняти» the student chooses the way as on the booking form — a package, the card or on the spot. The teacher charges nothing and chooses nothing for the student.
+  4. **How the student hears of it.** An item «Потребує дії» of the student with «Відповісти» (boards `ActualStudentInvite`, `StudentInviteReceive`): the teacher, the class, the day and time, the deadline, «Відхилити · Прийняти» and the payment choice.
+  5. **How the teacher hears of the answer.** A refusal and an unanswered deadline are quiet events in «Події» (board `InboxInviteDeclined`) — no alarm, and no reason is asked. An acceptance is an ordinary booking of the class. While the invitation is open the card shows a row «Запрошено» with the class and the deadline (`MyStudentCardInvited`), and the class in the picker is muted, «вже запрошена».
+  6. **The deadline.** Default: 24 hours before the class starts, as the answer of a move proposal; when the class is sooner than that, the invitation is not offered. *(The owner has not named it — change it here if it should differ.)*
+  7. **Only with an open link.** The key «Записати» exists only while `TeacherStudentEdge.IsChannelOpen`; with the link closed (INV-REL-007) or a person known to the teacher only by a name from a studio there is no key.
+- Consequences: Booking gains the invitation facts (who invited, the deadline) and the command and the expiry; capacity counts open invitations; Notifications gains the student's «Потребує дії» item and the teacher's two events; the booking handlers that read `Requested` as «not yet confirmed» keep their meaning (a booking is `Requested` from creation until it is confirmed — an invitation is the case where the confirmation is the student's own).
+- Impacted Docs: `docs/ui/pages/practitioner/students/spec.md`, `docs/ui/pages/me/feed/spec.md`, `docs/domain/aggregates.md` (Booking).
+- Next Action: the boards of this change (docs PR for the owner's approval), then the layers of #9279: the Booking command and the expiry, the student's item and sheet, the teacher's row, picker and events.
