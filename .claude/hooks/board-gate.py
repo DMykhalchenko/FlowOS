@@ -380,12 +380,29 @@ def changed_ui_files(cwd):
     return None
 
 
-def fetch_table(cwd):
-    """{route: state} from the live #8226 body, read through flowos (not raw gh).
+def parse_table(out):
+    """{route: state} from the text `flowos issue get` printed for #8226.
 
     The CLI hard-wraps its box at 80 columns, so a row arrives split over several lines and
-    sometimes at a `|`. Unwrap by joining everything and re-splitting at each row start.
+    sometimes at a `|`. Unwrap by joining everything and re-splitting at each row start. A wrap
+    that falls between two words of a cell leaves a doubled space after the join («дефект P2  #9309»,
+    #9318), so the state's whitespace is collapsed: the cell is the same text whichever column the
+    wrap happened to land on.
     """
+    joined = " ".join(out.split("\n"))
+    rows = {}
+    for chunk in re.split(r"(?=\|\s*`/)", joined):
+        m = re.match(r"^\|\s*`([^`]+)`\s*\|(.*)$", chunk)
+        if not m:
+            continue
+        cells = [c.strip() for c in m.group(2).split("|")]
+        if len(cells) >= 4:
+            rows[norm_route(m.group(1))] = " ".join(cells[3].split())
+    return rows
+
+
+def fetch_table(cwd):
+    """{route: state} from the live #8226 body, read through flowos (not raw gh)."""
     out = subprocess.run(
         [
             "flowos",
@@ -402,16 +419,7 @@ def fetch_table(cwd):
         timeout=60,
         check=True,
     ).stdout
-    joined = " ".join(out.split("\n"))
-    rows = {}
-    for chunk in re.split(r"(?=\|\s*`/)", joined):
-        m = re.match(r"^\|\s*`([^`]+)`\s*\|(.*)$", chunk)
-        if not m:
-            continue
-        cells = [c.strip() for c in m.group(2).split("|")]
-        if len(cells) >= 4:
-            rows[norm_route(m.group(1))] = cells[3]
-    return rows
+    return parse_table(out)
 
 
 def global_boards(value):

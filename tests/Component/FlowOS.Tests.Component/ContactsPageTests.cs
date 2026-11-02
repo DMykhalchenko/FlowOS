@@ -1,3 +1,4 @@
+using FlowOS.Modules.Telegram.Application;
 using FlowOS.Web.Components.Pages.Public;
 using FlowOS.Web.Pricing;
 using Microsoft.Extensions.DependencyInjection;
@@ -95,6 +96,32 @@ public sealed class ContactsPageTests : FlowOSTestContext
         Assert.Contains("one@flowos.in.ua", pricing);
     }
 
+    // #9308 — a stand that configured the platform bot but never Pricing:Merchant:SupportBot (staging) showed no
+    // support row at all. An explicit SupportBot still wins.
+    [Fact]
+    public void SupportRow_FallsBackToThePlatformBotUsername()
+    {
+        WireUp(new PricingCatalogueOptions(), new PlatformTelegramBotOptions { BotUsername = "flowos_platform_bot" });
+
+        var cut = Render<ContactsPage>();
+
+        Assert.Equal(2, cut.FindAll(".ct-row").Count);
+        Assert.Equal("Support", cut.FindAll(".ct-key")[0].TextContent);
+        Assert.Equal("https://t.me/flowos_platform_bot", cut.FindAll(".ct-action")[0].GetAttribute("href"));
+    }
+
+    [Fact]
+    public void SupportRow_PrefersAnExplicitSupportBot()
+    {
+        WireUp(
+            new PricingCatalogueOptions { Merchant = new PricingMerchantOptions { SupportBot = "@flowos_support_bot" } },
+            new PlatformTelegramBotOptions { BotUsername = "flowos_platform_bot" });
+
+        var cut = Render<ContactsPage>();
+
+        Assert.Equal("https://t.me/flowos_support_bot", cut.FindAll(".ct-action")[0].GetAttribute("href"));
+    }
+
     [Fact]
     public void AlwaysLinksTheLegalSiblings()
     {
@@ -119,6 +146,9 @@ public sealed class ContactsPageTests : FlowOSTestContext
         Assert.Empty(cut.FindAll("form[action='/culture/set']"));
     }
 
-    private void WireUp(PricingCatalogueOptions options) =>
+    private void WireUp(PricingCatalogueOptions options, PlatformTelegramBotOptions? bot = null)
+    {
         Services.AddSingleton<IOptions<PricingCatalogueOptions>>(Options.Create(options));
+        Services.AddSingleton<IOptions<PlatformTelegramBotOptions>>(Options.Create(bot ?? new PlatformTelegramBotOptions()));
+    }
 }
