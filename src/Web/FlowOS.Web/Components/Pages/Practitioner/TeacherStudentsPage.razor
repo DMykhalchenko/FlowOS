@@ -19,7 +19,13 @@
 @* «Мої учні» (boards MyStudents / MyStudentsEmpty, D27-T1, #8762; spec docs/ui/pages/practitioner/students/spec.md): the teacher's own list — the people who come to THEM, read from the
    teacher lens of «Люди» (actor-scoped, PEOPLE-001). Three numerals narrow it by attendance (D27-K5); «Підписники» is the people who follow. *@
 <main class="ts">
-    <h1 class="ts-title">@Shared["MyStudents.Title"]</h1>
+    <div class="ts-head">
+        <h1 class="ts-title">@Shared["MyStudents.Title"]</h1>
+        @if (_state == LoadState.Loaded && _students.Count > 0)
+        {
+            <a class="ts-invite ts-invite--desk" href="/practitioner/students/invite" data-testid="my-students-invite-desk"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true"><path d="M12 5v14M5 12h14"></path></svg>@Shared["MyStudents.Invite"]</a>
+        }
+    </div>
 
     @if (_state == LoadState.Failed)
     {
@@ -227,7 +233,9 @@
             [
                 new DockKey(Shared["Common.Back"].Value, "back-arrow", EventCallback.Factory.Create(this, () => Navigation.NavigateTo("/me/feed"))),
                 new DockKey(Shared["MyStudents.InviteDock"].Value, "add", EventCallback.Factory.Create(this, () => Navigation.NavigateTo("/practitioner/students/invite")), DockKeyKind.Primary),
-            ]));
+            ],
+            // From 1024 px the board (DeskMyStudents) draws «Запросити учня» in the header and no dock; the dock keeps both keys for a phone (#9303, as #8286).
+            HiddenOnDesktop: true));
     }
 
     // D15-W4 (boards Swipe, #8762): «Написати» — the same door as a studio's «Учні». It is offered where the student has opened the channel to this teacher; the conversation itself

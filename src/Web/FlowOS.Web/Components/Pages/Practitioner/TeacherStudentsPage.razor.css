@@ -245,3 +245,22 @@
     outline: var(--focus-ring);
     outline-offset: 2px;
 }
+
+/* #9303 — the title row: «Запросити учня» sits at its right on a wide screen (board DeskMyStudents) and is the phone dock's key below it. */
+.ts-head {
+    display: flex;
+    align-items: flex-start;
+    justify-content: space-between;
+    gap: 16px;
+}
+
+.ts-invite--desk {
+    display: none;
+}
+
+@media (min-width: 1024px) {
+    .ts-invite--desk {
+        display: inline-flex;
+        gap: 8px;
+    }
+}
