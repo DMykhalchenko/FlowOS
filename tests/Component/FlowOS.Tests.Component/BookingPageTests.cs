@@ -1353,14 +1353,18 @@ public sealed class BookingPageTests : FlowOSTestContext
     }
 
     [Fact]
-    public void DiscountedTrial_PreConfirmPrice_IsTheDiscountedAmount_NotTheFullSlotPrice()
+    public void DiscountedTrial_PreConfirmPrice_IsTheDiscountedAmount_AndTheOtherWaysStayAtTheFullPrice()
     {
         var policy = TenantTrialPolicy.Create(Tenant, enabled: true, TrialPricingMode.Discounted, DiscountedPriceKopecks, DateTimeOffset.UtcNow);
 
         var cut = RenderReady(policy);
 
-        Assert.Contains("100\u00A0₴", cut.Markup);
-        Assert.DoesNotContain("350\u00A0₴", cut.Markup);
+        var chosen = Assert.Single(cut.FindAll(".bk-pay-way.is-selected"));
+        Assert.Contains("100\u00A0₴", chosen.TextContent, StringComparison.Ordinal);
+        Assert.DoesNotContain("350\u00A0₴", chosen.TextContent, StringComparison.Ordinal);
+        var others = cut.FindAll(".bk-pay-way:not(.is-selected):not(.bk-pay-way--muted)");
+        Assert.Equal(2, others.Count);
+        Assert.All(others, w => Assert.Contains("350\u00A0₴", w.TextContent, StringComparison.Ordinal));
     }
 
     [Fact]
@@ -1487,6 +1491,71 @@ public sealed class BookingPageTests : FlowOSTestContext
         var chosen = Assert.Single(cut.FindAll(".bk-pay-way.is-selected"));
         Assert.Contains("First class", chosen.TextContent, StringComparison.Ordinal);
         Assert.Contains("Book for free", cut.Find(".bk-confirm-btn").TextContent, StringComparison.Ordinal);
+    }
+
+    // #9277 (SpaceBookSignedInDiscount) — with card and on-site both on offer, the student says how the discounted class is paid.
+    [Fact]
+    public async Task DiscountedFirstClass_WithBothWays_AsksHowItIsPaid_CardFirst_AndTheButtonNamesTheDiscountedAmount()
+    {
+        var policy = TenantTrialPolicy.Create(Tenant, enabled: true, TrialPricingMode.Discounted, DiscountedPriceKopecks, new DateTimeOffset(2026, 11, 1, 9, 0, 0, TimeSpan.Zero));
+        var cut = RenderReady(policy);
+
+        var seg = cut.FindAll(".bk-pay-seg-opt");
+        Assert.Equal(2, seg.Count);
+        Assert.Contains("By card", seg[0].TextContent, StringComparison.Ordinal);
+        Assert.Contains("is-selected", seg[0].ClassName, StringComparison.Ordinal);
+        Assert.False(cut.Find(".bk-confirm-btn").HasAttribute("disabled"));
+
+        await seg[1].ClickAsync(new());
+
+        Assert.Contains("is-selected", cut.FindAll(".bk-pay-seg-opt")[1].ClassName, StringComparison.Ordinal);
+        Assert.Contains("100\u00A0₴", cut.Find(".bk-confirm-btn").TextContent, StringComparison.Ordinal);
+        Assert.Contains("First class", Assert.Single(cut.FindAll(".bk-pay-way.is-selected")).TextContent, StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public async Task DiscountedFirstClass_ChoosingToPayTheFullPrice_TakesTheSegmentAway_AndChoosingItAgainBringsItBack()
+    {
+        var policy = TenantTrialPolicy.Create(Tenant, enabled: true, TrialPricingMode.Discounted, DiscountedPriceKopecks, new DateTimeOffset(2026, 11, 1, 9, 0, 0, TimeSpan.Zero));
+        var cut = RenderReady(policy);
+
+        await cut.FindAll(".bk-pay-way").Single(w => w.TextContent.Contains("In person", StringComparison.Ordinal)).ClickAsync(new());
+
+        Assert.Empty(cut.FindAll(".bk-pay-seg-opt"));
+        var chosen = Assert.Single(cut.FindAll(".bk-pay-way.is-selected"));
+        Assert.Contains("In person", chosen.TextContent, StringComparison.Ordinal);
+        Assert.Contains("350\u00A0₴", cut.Find(".bk-confirm-btn").TextContent, StringComparison.Ordinal);
+
+        await cut.FindAll(".bk-pay-way").First().ClickAsync(new());
+
+        Assert.Equal(2, cut.FindAll(".bk-pay-seg-opt").Count);
+        Assert.Contains("First class", Assert.Single(cut.FindAll(".bk-pay-way.is-selected")).TextContent, StringComparison.Ordinal);
+    }
+
+    // With one way to pay there is nothing to ask: no segment, and the chosen row says how it is paid.
+    [Fact]
+    public void DiscountedFirstClass_WithOneWay_HasNoSegment_AndTheRowSaysHowItIsPaid()
+    {
+        var policy = TenantTrialPolicy.Create(Tenant, enabled: true, TrialPricingMode.Discounted, DiscountedPriceKopecks, new DateTimeOffset(2026, 11, 1, 9, 0, 0, TimeSpan.Zero));
+
+        var cut = RenderReady(policy, providerConnected: false);
+
+        Assert.Empty(cut.FindAll(".bk-pay-seg-opt"));
+        var chosen = Assert.Single(cut.FindAll(".bk-pay-way.is-selected"));
+        Assert.Contains("First class", chosen.TextContent, StringComparison.Ordinal);
+        Assert.Contains("pay on site", chosen.TextContent, StringComparison.Ordinal);
+        Assert.Contains("100\u00A0₴", chosen.TextContent, StringComparison.Ordinal);
+    }
+
+    // A Free-mode first class asks nothing about how it is paid: there is nothing to pay.
+    [Fact]
+    public void FreeFirstClass_HasNoPaymentSegment()
+    {
+        var policy = TenantTrialPolicy.Create(Tenant, enabled: true, TrialPricingMode.Free, null, new DateTimeOffset(2026, 11, 1, 9, 0, 0, TimeSpan.Zero));
+
+        var cut = RenderReady(policy);
+
+        Assert.Empty(cut.FindAll(".bk-pay-seg-opt"));
     }
 
     // #9277 — the offer the student ticked is gone by the time they confirm (they were a returning student after all, or the studio switched the

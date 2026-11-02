@@ -548,17 +548,50 @@ else
                         {
                             @if (TrialOffered)
                             {
-                                <button type="button" role="radio" aria-checked="@(FreeTrialApplies ? "true" : "false")"
-                                        class="bk-pay-way @(FreeTrialApplies ? "is-selected" : "")"
-                                        @onclick="@(() => _declineTrial = false)">
+                                @* #9277 (D52-S11, board SpaceBookSignedInDiscount) — a Discounted first class is a row at the discounted
+                                   amount; with both card and on-site on offer the student says how it is paid, in a segment under the
+                                   row, and with one way only the row names it. *@
+                                var discountedFirst = _trial.IsDiscounted;
+                                var askHow = discountedFirst && TrialChosen && PayFlow == BookingPayFlow.Choice;
+                                <button type="button" role="radio" aria-checked="@(TrialChosen ? "true" : "false")"
+                                        class="bk-pay-way @(TrialChosen ? "is-selected" : "") @(askHow ? "bk-pay-way--open" : "")"
+                                        @onclick="ChooseFirstClass">
                                     <span class="bk-pay-way-dot" aria-hidden="true"></span>
-                                    <span class="bk-pay-way-name">@Localizer["Booking.Way.FirstFree"]</span>
-                                    <span class="bk-pay-way-amount bk-pay-way-amount--free">@Localizer["Booking.Way.FirstFreeAmount"]</span>
+                                    @if (discountedFirst && PayFlow is BookingPayFlow.StudioOnly or BookingPayFlow.OnlineRequired)
+                                    {
+                                        <span class="bk-pay-way-text">
+                                            <span class="bk-pay-way-name">@Localizer["Booking.Way.FirstFree"]</span>
+                                            <span class="bk-pay-way-why">@Localizer[PayFlow == BookingPayFlow.OnlineRequired ? "Booking.Way.PaidByCard" : "Booking.Way.PaidOnSite"]</span>
+                                        </span>
+                                    }
+                                    else
+                                    {
+                                        <span class="bk-pay-way-name">@Localizer["Booking.Way.FirstFree"]</span>
+                                    }
+                                    @if (discountedFirst)
+                                    {
+                                        <span class="bk-pay-way-amount bk-pay-way-amount--free">@PublicPriceDisplay.Format(_trial.DiscountedPriceKopecks ?? 0)</span>
+                                    }
+                                    else
+                                    {
+                                        <span class="bk-pay-way-amount bk-pay-way-amount--free">@Localizer["Booking.Way.FirstFreeAmount"]</span>
+                                    }
                                 </button>
+                                @if (askHow)
+                                {
+                                    <div class="bk-pay-seg" role="radiogroup" aria-label="@Localizer["Booking.Way.FirstClassHow"]">
+                                        <button type="button" role="radio" aria-checked="@(_payChoice == PayChoice.Online ? "true" : "false")"
+                                                class="bk-pay-seg-opt @(_payChoice == PayChoice.Online ? "is-selected" : "")"
+                                                @onclick="@(() => _payChoice = PayChoice.Online)">@Localizer["Booking.Way.Card"]</button>
+                                        <button type="button" role="radio" aria-checked="@(_payChoice == PayChoice.Studio ? "true" : "false")"
+                                                class="bk-pay-seg-opt @(_payChoice == PayChoice.Studio ? "is-selected" : "")"
+                                                @onclick="@(() => _payChoice = PayChoice.Studio)">@Localizer["Booking.Way.OnSite"]</button>
+                                    </div>
+                                }
                             }
                             @if (PayFlow is BookingPayFlow.Choice or BookingPayFlow.OnlineRequired)
                             {
-                                var cardOn = !FreeTrialApplies && (PayFlow == BookingPayFlow.OnlineRequired || _payChoice == PayChoice.Online);
+                                var cardOn = !TrialChosen && (PayFlow == BookingPayFlow.OnlineRequired || _payChoice == PayChoice.Online);
                                 <button type="button" role="radio" aria-checked="@(cardOn ? "true" : "false")"
                                         class="bk-pay-way @(cardOn ? "is-selected" : "")"
                                         @onclick="@(() => { _declineTrial = true; _payChoice = PayChoice.Online; })">
@@ -570,12 +603,12 @@ else
                                             <span class="bk-pay-way-why">@Localizer["Booking.PrepayRequired"]</span>
                                         }
                                     </span>
-                                    <span class="bk-pay-way-amount">@PriceDisplay</span>
+                                    <span class="bk-pay-way-amount">@FullPriceDisplay</span>
                                 </button>
                             }
                             @if (PayFlow is BookingPayFlow.Choice or BookingPayFlow.StudioOnly)
                             {
-                                var onSiteOn = !FreeTrialApplies && (PayFlow == BookingPayFlow.StudioOnly || _payChoice == PayChoice.Studio);
+                                var onSiteOn = !TrialChosen && (PayFlow == BookingPayFlow.StudioOnly || _payChoice == PayChoice.Studio);
                                 <button type="button" role="radio" aria-checked="@(onSiteOn ? "true" : "false")"
                                         class="bk-pay-way @(onSiteOn ? "is-selected" : "")"
                                         @onclick="@(() => { _declineTrial = true; _payChoice = PayChoice.Studio; })">
@@ -587,7 +620,7 @@ else
                                             <span class="bk-pay-way-why">@Localizer["Booking.PayInPersonNote"]</span>
                                         }
                                     </span>
-                                    <span class="bk-pay-way-amount">@PriceDisplay</span>
+                                    <span class="bk-pay-way-amount">@FullPriceDisplay</span>
                                 </button>
                             }
                         }
@@ -1046,7 +1079,21 @@ else
     // declinable: a student who wants to pay for this class ticks «Карткою» / «На місці» instead, and then books it as
     // an ordinary class, not as a trial. Only a Free-mode offer is declinable here; a Discounted one stays a price.
     private bool _declineTrial;
-    private bool TrialOffered => IsPriced && _trial.TrialApplies && !_trial.IsDiscounted && !_hasMembership;
+    private bool TrialOffered => IsPriced && _trial.TrialApplies && !_hasMembership;
+
+    // The first-class row, chosen: back to the trial, and where both ways to pay are on offer one of them is chosen so
+    // the segment under the row never stands empty (board: «Карткою» first).
+    private void ChooseFirstClass()
+    {
+        _declineTrial = false;
+        DefaultFirstClassWay();
+    }
+
+    private void DefaultFirstClassWay()
+    {
+        if (_trial.IsDiscounted && PayFlow == BookingPayFlow.Choice && _payChoice == PayChoice.None)
+            _payChoice = PayChoice.Online;
+    }
     private bool TrialChosen => _trial.TrialApplies && !(_declineTrial && TrialOffered);
 
     private int Booked => Slot is null ? 0 : Math.Max(0, Slot.Capacity - Slot.Available);
@@ -1058,6 +1105,7 @@ else
     // (ConfirmAsync), never off Slot.PriceKopecks: showing the slot's full price here while the order is
     // billed at the discounted one is exactly the defect this fixes.
     private long? EffectivePriceKopecks => TrialChosen && _trial.IsDiscounted ? _trial.DiscountedPriceKopecks : Slot?.PriceKopecks;
+    private string FullPriceDisplay => Slot?.PriceKopecks is { } full ? PublicPriceDisplay.Format(full) : string.Empty;
     private string PriceDisplay => EffectivePriceKopecks is { } k
         ? PublicPriceDisplay.Format(k)
         : string.Empty;
@@ -1439,6 +1487,7 @@ else
         // ConfirmAsync's own membership lookup (UsableMembership.FindForAsync) would answer differently.
         _hasMembership = await ResolveHasMembershipAsync();
         _trial = await ResolveTrialEligibilityAsync();
+        DefaultFirstClassWay();
 
         _state = BookState.Ready;
     }
