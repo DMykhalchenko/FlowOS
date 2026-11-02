@@ -55,6 +55,7 @@ public sealed class MembershipPurchasePageTests : FlowOSTestContext
         FakePurchaseClient client, ClaimsPrincipal user, Guid? returnedPurchaseId = null)
     {
         Services.AddScoped<IMembershipPurchaseClient>(_ => client);
+        Services.AddScoped<FlowOS.Web.Errors.IErrorPageIdentityClient>(_ => new FakeIdentity());
 
         var nav = Services.GetRequiredService<NavigationManager>();
         if (returnedPurchaseId is { } id)
@@ -67,6 +68,37 @@ public sealed class MembershipPurchasePageTests : FlowOSTestContext
                 .Add(p => p.PlanId, PlanId)));
 
         return (cut.FindComponent<MembershipPurchasePage>(), nav);
+    }
+
+    // ── The BuyPlan board (#9312) ────────────────────────────────────────────
+
+    [Fact]
+    public void Ready_ReadsAsTheBoard_TitlePriceLinePayerOneWayAndThePayKeyWithTheAmount()
+    {
+        var client = new FakePurchaseClient();
+
+        var (cut, _) = RenderPage(client, SignedInClient());
+
+        cut.WaitForAssertion(() => Assert.NotEmpty(cut.FindAll(".mp-buy")));
+        Assert.Equal("8 visits", cut.Find(".mp-title").TextContent);
+        Assert.Contains("per visit", cut.Find(".mp-priceline").TextContent);
+        Assert.Contains("Anna K", cut.Find(".mp-whom-value").TextContent);
+        Assert.Contains("••• 12 45", cut.Find(".mp-whom-value").TextContent);
+        Assert.Equal("/me/account", cut.Find(".mp-whom-change").GetAttribute("href"));
+        Assert.Single(cut.FindAll("[role=radio]"));
+        Assert.Contains("5", cut.Find(".mp-buy").TextContent);
+        Assert.Contains("Pay", cut.Find(".mp-buy").TextContent);
+    }
+
+    [Fact]
+    public void Ready_OmitsThePerVisitFigure_WhenThePriceDoesNotDivideIntoWholeKopecks()
+    {
+        var client = new FakePurchaseClient { Plan = ActivePlan(priceKopecks: 560_001) };
+
+        var (cut, _) = RenderPage(client, SignedInClient());
+
+        cut.WaitForAssertion(() => Assert.NotEmpty(cut.FindAll(".mp-buy")));
+        Assert.DoesNotContain("per visit", cut.Find(".mp-priceline").TextContent);
     }
 
     // ── The refusals ────────────────────────────────────────────────────────
@@ -307,7 +339,7 @@ public sealed class MembershipPurchasePageTests : FlowOSTestContext
 
         cut.WaitForAssertion(() =>
             Assert.Contains("Online payment is unavailable right now", cut.Find(".mp-error-box").TextContent));
-        Assert.NotEmpty(cut.FindAll(".mp-plan-card"));
+        Assert.NotEmpty(cut.FindAll(".mp-head"));
 
         // #6252 — this refusal used to leave zero server-side trace: shown to the visitor, invisible in Loki.
         var record = Assert.Single(log.Records, r => r.Message.Contains("Membership purchase refused", StringComparison.Ordinal));
@@ -502,7 +534,7 @@ public sealed class MembershipPurchasePageTests : FlowOSTestContext
             Assert.Contains("no longer on sale", cut.Find(".mp-error-box").TextContent));
         // Stays on Ready so a retry costs no navigation.
         Assert.NotEmpty(cut.FindAll(".mp-buy"));
-        Assert.NotEmpty(cut.FindAll(".mp-plan-card"));
+        Assert.NotEmpty(cut.FindAll(".mp-head"));
     }
 
     [Fact]
@@ -579,6 +611,7 @@ public sealed class MembershipPurchasePageTests : FlowOSTestContext
         // own spec flags as a facet-wide gap. Held in the loading state by a context read that never returns.
         var client = new FakePurchaseClient { HangOnContext = true };
         Services.AddScoped<IMembershipPurchaseClient>(_ => client);
+        Services.AddScoped<FlowOS.Web.Errors.IErrorPageIdentityClient>(_ => new FakeIdentity());
 
         var cut = Render<CascadingValue<Task<AuthenticationState>>>(ps => ps
             .Add(p => p.Value, Task.FromResult(new AuthenticationState(SignedInClient())))
@@ -613,6 +646,12 @@ public sealed class MembershipPurchasePageTests : FlowOSTestContext
     /// through <see cref="IMembershipPurchaseClient"/>: the states below are reached by SETTING DATA, not by
     /// assembling seven handlers over ten substituted repositories.
     /// </summary>
+    private sealed class FakeIdentity : FlowOS.Web.Errors.IErrorPageIdentityClient
+    {
+        public Task<FlowOS.Web.Errors.SignedInIdentity?> GetAsync(Guid userId, CancellationToken cancellationToken) =>
+            Task.FromResult<FlowOS.Web.Errors.SignedInIdentity?>(new("Anna K", "••• 12 45"));
+    }
+
     private sealed class FakePurchaseClient : IMembershipPurchaseClient
     {
         public MembershipPlanDto? Plan { get; set; } = ActivePlan();
