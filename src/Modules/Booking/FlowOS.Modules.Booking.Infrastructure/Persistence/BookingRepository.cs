@@ -117,6 +117,44 @@ public sealed class BookingRepository : IBookingRepository
             .OrderBy(b => b.Id)
             .ToListAsync(cancellationToken);
 
+    public Task<BookingAggregate?> FindInvitationAsync(BookingId id, CancellationToken cancellationToken)
+        => _db.Bookings.FirstOrDefaultAsync(b => b.Id == id && b.InvitedByActorId != null, cancellationToken);
+
+    public async Task<IReadOnlyDictionary<SlotId, int>> CountHeldInvitationsForSlotsAsync(IReadOnlyCollection<SlotId> slotIds, DateTimeOffset nowUtc, CancellationToken cancellationToken)
+    {
+        if (slotIds.Count == 0)
+            return new Dictionary<SlotId, int>();
+
+        var wanted = slotIds.Distinct().ToList();
+        var rows = await _db.Bookings
+            .Where(b => wanted.Contains(b.SlotId) && b.InvitedByActorId != null && b.Status == Domain.Entities.BookingStatus.Requested && b.InviteExpiresAtUtc > nowUtc)
+            .GroupBy(b => b.SlotId)
+            .Select(g => new { SlotId = g.Key, Count = g.Count() })
+            .ToListAsync(cancellationToken).ConfigureAwait(false);
+        return rows.ToDictionary(r => r.SlotId, r => r.Count);
+    }
+
+    public async Task<IReadOnlyList<BookingAggregate>> GetOpenInvitationsForStudentAsync(PlatformActorId studentActorId, DateTimeOffset nowUtc, CancellationToken cancellationToken)
+        => await _db.Bookings
+            .Where(b => b.SubjectKind == Domain.ValueObjects.BookingSubjectKind.PlatformActor && b.SubjectId == studentActorId.Value
+                && b.InvitedByActorId != null && b.Status == Domain.Entities.BookingStatus.Requested && b.InviteExpiresAtUtc > nowUtc)
+            .OrderByDescending(b => b.RequestedAtUtc)
+            .ToListAsync(cancellationToken).ConfigureAwait(false);
+
+    public async Task<IReadOnlyList<BookingAggregate>> GetOpenInvitationsByTeacherAsync(PlatformActorId teacherActorId, PlatformActorId studentActorId, DateTimeOffset nowUtc, CancellationToken cancellationToken)
+        => await _db.Bookings
+            .Where(b => b.SubjectKind == Domain.ValueObjects.BookingSubjectKind.PlatformActor && b.SubjectId == studentActorId.Value
+                && b.InvitedByActorId == teacherActorId.Value && b.Status == Domain.Entities.BookingStatus.Requested && b.InviteExpiresAtUtc > nowUtc)
+            .OrderByDescending(b => b.RequestedAtUtc)
+            .ToListAsync(cancellationToken).ConfigureAwait(false);
+
+    public async Task<IReadOnlyList<BookingAggregate>> GetDueInvitationsAsync(DateTimeOffset nowUtc, int take, CancellationToken cancellationToken)
+        => await _db.Bookings
+            .Where(b => b.InvitedByActorId != null && b.Status == Domain.Entities.BookingStatus.Requested && b.InviteExpiresAtUtc <= nowUtc)
+            .OrderBy(b => b.InviteExpiresAtUtc)
+            .Take(take)
+            .ToListAsync(cancellationToken).ConfigureAwait(false);
+
     public async Task<IReadOnlyDictionary<SlotId, int>> CountConfirmedForSlotsAsync(
         IReadOnlyCollection<SlotId> slotIds, CancellationToken cancellationToken)
     {

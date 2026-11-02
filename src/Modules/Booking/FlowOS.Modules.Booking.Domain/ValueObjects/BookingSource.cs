@@ -11,4 +11,7 @@ public enum BookingSource
 
     /// <summary>The conductor admitted a person who came without a booking, on a class that may be under way.</summary>
     WalkIn = 1,
+
+    /// <summary>DEC-394 — the teacher invited the student to the teacher's own class and the student accepted. Appended: the source is persisted by ordinal.</summary>
+    TeacherInvitation = 2,
 }

@@ -75,6 +75,27 @@ internal sealed class FakeBookingRepository : IBookingRepository
         => Task.FromResult<IReadOnlyList<BookingAggregate>>(
             _store.Where(b => b.TenantId == tenantId && b.SlotId == slotId).OrderBy(b => b.Id.Value).ToList());
 
+    public Task<BookingAggregate?> FindInvitationAsync(BookingId id, CancellationToken cancellationToken)
+        => Task.FromResult(_store.FirstOrDefault(b => b.Id == id && b.IsInvitation));
+
+    public Task<IReadOnlyDictionary<SlotId, int>> CountHeldInvitationsForSlotsAsync(IReadOnlyCollection<SlotId> slotIds, DateTimeOffset nowUtc, CancellationToken cancellationToken)
+        => Task.FromResult<IReadOnlyDictionary<SlotId, int>>(
+            _store.Where(b => slotIds.Contains(b.SlotId) && b.IsOpenInvitation && b.InviteExpiresAtUtc > nowUtc)
+                  .GroupBy(b => b.SlotId)
+                  .ToDictionary(g => g.Key, g => g.Count()));
+
+    public Task<IReadOnlyList<BookingAggregate>> GetOpenInvitationsForStudentAsync(PlatformActorId studentActorId, DateTimeOffset nowUtc, CancellationToken cancellationToken)
+        => Task.FromResult<IReadOnlyList<BookingAggregate>>(
+            _store.Where(b => b.IsOpenInvitation && b.Subject.Id == studentActorId.Value && b.InviteExpiresAtUtc > nowUtc).ToList());
+
+    public Task<IReadOnlyList<BookingAggregate>> GetOpenInvitationsByTeacherAsync(PlatformActorId teacherActorId, PlatformActorId studentActorId, DateTimeOffset nowUtc, CancellationToken cancellationToken)
+        => Task.FromResult<IReadOnlyList<BookingAggregate>>(
+            _store.Where(b => b.IsOpenInvitation && b.Subject.Id == studentActorId.Value && b.InvitedByActorId == teacherActorId.Value && b.InviteExpiresAtUtc > nowUtc).ToList());
+
+    public Task<IReadOnlyList<BookingAggregate>> GetDueInvitationsAsync(DateTimeOffset nowUtc, int take, CancellationToken cancellationToken)
+        => Task.FromResult<IReadOnlyList<BookingAggregate>>(
+            _store.Where(b => b.IsOpenInvitation && b.InviteExpiresAtUtc <= nowUtc).Take(take).ToList());
+
     public Task AddAsync(BookingAggregate booking, CancellationToken cancellationToken)
     {
         _store.Add(booking);

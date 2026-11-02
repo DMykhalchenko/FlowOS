@@ -75,6 +75,26 @@ public interface IBookingRepository
     // member so the many test fakes stay unchanged; only the real repository answers.
     Task<BookingAggregate?> FindByPersonalLinkHashAsync(string tokenHash, CancellationToken cancellationToken)
         => throw new NotSupportedException("FindByPersonalLinkHashAsync must be implemented by the real repository.");
+    // DEC-394 (#9279) — the invitation reads. Default members, as above, so the test fakes stay unchanged.
+    // One invitation by its id, across tenants: a teacher's class may sit in a studio's hall, and the answering student has no tenant.
+    Task<BookingAggregate?> FindInvitationAsync(BookingId id, CancellationToken cancellationToken)
+        => throw new NotSupportedException("FindInvitationAsync must be implemented by the real repository.");
+
+    // The seats HELD by open invitations (Requested, deadline not yet passed) per slot — added to the confirmed count wherever a class of a practitioner is filled.
+    Task<IReadOnlyDictionary<SlotId, int>> CountHeldInvitationsForSlotsAsync(IReadOnlyCollection<SlotId> slotIds, DateTimeOffset nowUtc, CancellationToken cancellationToken)
+        => Task.FromResult<IReadOnlyDictionary<SlotId, int>>(new Dictionary<SlotId, int>());
+
+    // The open invitations of a person (the student's «Потребує дії») or by a teacher (the card's «Запрошено»), newest first.
+    Task<IReadOnlyList<BookingAggregate>> GetOpenInvitationsForStudentAsync(PlatformActorId studentActorId, DateTimeOffset nowUtc, CancellationToken cancellationToken)
+        => throw new NotSupportedException("GetOpenInvitationsForStudentAsync must be implemented by the real repository.");
+
+    Task<IReadOnlyList<BookingAggregate>> GetOpenInvitationsByTeacherAsync(PlatformActorId teacherActorId, PlatformActorId studentActorId, DateTimeOffset nowUtc, CancellationToken cancellationToken)
+        => throw new NotSupportedException("GetOpenInvitationsByTeacherAsync must be implemented by the real repository.");
+
+    // The sweep: open invitations whose deadline has passed.
+    Task<IReadOnlyList<BookingAggregate>> GetDueInvitationsAsync(DateTimeOffset nowUtc, int take, CancellationToken cancellationToken)
+        => throw new NotSupportedException("GetDueInvitationsAsync must be implemented by the real repository.");
+
     Task AddAsync(BookingAggregate booking, CancellationToken cancellationToken);
     Task SaveChangesAsync(CancellationToken cancellationToken);
 

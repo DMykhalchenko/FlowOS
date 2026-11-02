@@ -225,6 +225,14 @@ namespace FlowOS.Modules.Booking.Infrastructure.Persistence.Migrations
                         .HasColumnType("timestamp with time zone")
                         .HasColumnName("confirmed_at_utc");
 
+                    b.Property<DateTimeOffset?>("InviteExpiresAtUtc")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("invite_expires_at_utc");
+
+                    b.Property<Guid?>("InvitedByActorId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("invited_by_actor_id");
+
                     b.Property<bool>("IsDiscountedTrial")
                         .HasColumnType("boolean");
 
@@ -283,6 +291,10 @@ namespace FlowOS.Modules.Booking.Infrastructure.Persistence.Migrations
                         .HasColumnName("tenant_id");
 
                     b.HasKey("Id");
+
+                    b.HasIndex("InviteExpiresAtUtc")
+                        .HasDatabaseName("ix_bookings_open_invitations_due")
+                        .HasFilter("invited_by_actor_id IS NOT NULL");
 
                     b.HasIndex("PersonalLinkHash")
                         .IsUnique()
