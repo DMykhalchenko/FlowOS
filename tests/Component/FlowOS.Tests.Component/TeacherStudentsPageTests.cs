@@ -2,6 +2,7 @@ using System.Security.Claims;
 using FlowOS.BuildingBlocks.Domain.Platform;
 using FlowOS.BuildingBlocks.Domain.Tenancy;
 using FlowOS.Web.CRM;
+using FlowOS.Web.Components;
 using FlowOS.Web.Components.Pages.Practitioner;
 using FlowOS.BuildingBlocks.Domain.Online;
 using FlowOS.Modules.Scheduling.Application.Queries;
@@ -75,6 +76,17 @@ public sealed class TeacherStudentsPageTests : FlowOSTestContext
 
         cut.WaitForAssertion(() => Assert.Equal(2, cut.FindAll("[data-testid=my-student-row]").Count));
         Assert.Contains("2", cut.Find(".ts-order-n").TextContent);
+    }
+
+    [Fact]
+    public void TheInviteDoorIsInTheHeaderOnAWideScreen_AndTheDockLeavesItToThePageThere()
+    {
+        var cut = RenderPage([Row("Marta", 90, 1)]);
+
+        cut.WaitForAssertion(() => Assert.Equal("/practitioner/students/invite", cut.Find("[data-testid=my-students-invite-desk]").GetAttribute("href")));
+        var dock = Services.GetRequiredService<ShellDockState>();
+        Assert.Contains(dock.Current!.Keys!, k => k.Label == "Invite");
+        Assert.True(dock.Current!.HiddenOnDesktop);
     }
 
     [Fact]
