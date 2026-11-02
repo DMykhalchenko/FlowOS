@@ -1,0 +1,88 @@
+@* SPDX-License-Identifier: Apache-2.0 *@
+@* The card of an INVITED teacher (boards LeaderSheetInvited, DeskLeadersInvited; #9352): the name, «Викладач FlowOS · запрошення надіслано, чекає відповіді», the disciplines and the day of the invitation, and «Відкликати запрошення».
+   The invitation is withdrawn HERE, not from the search — and only by the side that sent it (StudioCollaboration.Withdraw refuses the other with its own message, shown as it is). *@
+
+@using FlowOS.BuildingBlocks.Application.Errors
+@using FlowOS.BuildingBlocks.Domain.Tenancy
+@using FlowOS.Web.Practitioner
+@using Microsoft.AspNetCore.Components.Authorization
+@inject ILeaderInviteClient Invites
+@inject IStringLocalizer<AdminResource> Admin
+@inject IStringLocalizer<SharedResource> Shared
+@inject ILogger<LeaderInvitedSheet> Logger
+
+<FlowSheet Label="@Invited.DisplayName" OnClose="OnClose">
+    <div class="lvs">
+        <div class="lvs-title">@Invited.DisplayName</div>
+        <p class="lvs-sub">@Admin["Settings.Leaders.InvitedSub"]</p>
+
+        @if (Invited.Disciplines.Count > 0 || Invited.City is not null)
+        {
+            <div class="lvs-row">
+                <span class="lvs-row-title">@Admin["Settings.Leaders.InvitedDisciplines"]</span>
+                <span class="lvs-row-val">@LeaderInviteRules.Caption(Invited)</span>
+            </div>
+        }
+
+        @if (Invited.InvitedAtUtc is { } at)
+        {
+            <div class="lvs-row">
+                <span class="lvs-row-title">@Admin["Settings.Leaders.InvitedOn"]</span>
+                <span class="lvs-row-val">@at.ToString("d MMMM", System.Globalization.CultureInfo.CurrentUICulture)</span>
+            </div>
+        }
+
+        <button type="button" class="lvs-withdraw" name="leader-invite-withdraw" disabled="@_busy" @onclick="WithdrawAsync">@Admin["Settings.Leaders.WithdrawInvitation"]</button>
+
+        @if (_message is not null)
+        {
+            <p class="lvs-message" role="alert">@_message</p>
+        }
+    </div>
+</FlowSheet>
+
+@code {
+    [Parameter, EditorRequired] public TeacherInviteRow Invited { get; set; } = default!;
+
+    /// <summary>Raised after the invitation was withdrawn, so the list behind the sheet reloads.</summary>
+    [Parameter, EditorRequired] public EventCallback OnChanged { get; set; }
+
+    [Parameter, EditorRequired] public EventCallback OnClose { get; set; }
+
+    [CascadingParameter] private Task<AuthenticationState>? AuthenticationStateTask { get; set; }
+
+    private bool _busy;
+    private string? _message;
+
+    private async Task WithdrawAsync()
+    {
+        if (Invited.CollaborationId is not { } id)
+            return;
+
+        _busy = true;
+        _message = null;
+        try
+        {
+            var user = AuthenticationStateTask is null ? null : (await AuthenticationStateTask).User;
+            var party = user is null
+                ? FlowOS.Modules.Practitioner.Domain.Collaborations.CollaborationParty.Caller(null, null)
+                : CollaborationPartyResolver.From(user);
+            await Invites.WithdrawAsync(id, party, CancellationToken.None);
+            await OnChanged.InvokeAsync();
+            await OnClose.InvokeAsync();
+        }
+        catch (InvalidOperationException ex)
+        {
+            _message = DomainErrorLocalizer.Localize(ex.Message);
+        }
+        catch (Exception ex)
+        {
+            Logger.LogError(ex, "Withdrawing the invitation {CollaborationId} failed", id);
+            _message = Shared["Common.UnexpectedError"];
+        }
+        finally
+        {
+            _busy = false;
+        }
+    }
+}

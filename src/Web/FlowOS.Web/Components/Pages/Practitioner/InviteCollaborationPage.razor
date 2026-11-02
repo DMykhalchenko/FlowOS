@@ -1,6 +1,6 @@
 @* SPDX-License-Identifier: Apache-2.0 *@
 @page "/practitioner/collaborations/new"
-@using FlowOS.Web.Feed
+@using FlowOS.Web.Settings
 @inject NavigationManager Nav
 
 @* #2552 (epic #2473) — this slug-based invite form is no longer a screen. #2543 gave the SAME
@@ -15,9 +15,11 @@
    thought it was already fixing.
 
    This route survives only as a redirect so existing links/bookmarks land on the cell, exactly as
-   /admin/practitioners (#2543) and the other folded /admin/* routes already do. *@
+   /admin/practitioners (#2543) and the other folded /admin/* routes already do.
+
+   #9352 (owner 02.11): the invitation moved once more — «Ведучі → + Запросити викладача» (a search sheet, the same InviteCollaborationCommand) — and the redirect follows it. *@
 
 @code {
     protected override void OnInitialized()
-        => Nav.NavigateTo($"/me/feed?group={FeedGroupPolicy.PractitionersId}", replace: true);
+        => Nav.NavigateTo(SettingsDeepLinks.LeadersRoute, replace: true);
 }

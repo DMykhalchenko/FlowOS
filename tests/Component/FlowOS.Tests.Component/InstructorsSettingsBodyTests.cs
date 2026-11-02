@@ -59,7 +59,8 @@ public sealed class InstructorsSettingsBodyTests : FlowOSTestContext
 
         cut.WaitForAssertion(() => Assert.NotEmpty(cut.FindAll(".ld-empty")));
         Assert.Empty(cut.FindAll(".ld-group"));
-        Assert.NotNull(cut.Find("button.ld-add"));
+        Assert.NotNull(cut.Find("button[name=leader-add]"));
+        Assert.NotNull(cut.Find("button[name=leader-invite-teacher-open]"));          // and «+ Запросити викладача» beside it, even with nobody on the roster
     }
 
     [Fact]
@@ -257,9 +258,9 @@ public sealed class InstructorsSettingsBodyTests : FlowOSTestContext
     {
         Returns();
         var cut = RenderBody();
-        cut.WaitForAssertion(() => Assert.NotNull(cut.Find("button.ld-add")));
+        cut.WaitForAssertion(() => Assert.NotNull(cut.Find("button[name=leader-add]")));
 
-        cut.Find("button.ld-add").Click();
+        cut.Find("button[name=leader-add]").Click();
         cut.WaitForElement(".ls-sheet");
         cut.Find("input[name=leader-name]").Change("Sofia");
         cut.Find("input[name=leader-phone]").Change("+380501112233");
@@ -422,5 +423,97 @@ public sealed class InstructorsSettingsBodyTests : FlowOSTestContext
 
         cut.WaitForAssertion(() => _collaborations.Received(1).EndAsync(
             CollaborationId.From(collaborationId), Arg.Any<string>(), Arg.Any<CollaborationParty>(), Arg.Any<CancellationToken>()));
+    }
+
+    // #9352 (boards Leaders, LeadersInviteSheet, LeaderSheetInvited; the design chat 03.11): «+ Запросити викладача» sends an invitation to a FlowOS teacher; it waits as a row of «Викладачі», and its card withdraws it.
+    private static TeacherInviteRow Invitable(string name, string discipline = "хатха", string city = "Київ") =>
+        new(Guid.NewGuid(), Guid.NewGuid(), name, null, [discipline], city, TeacherInviteState.Invitable);
+
+    private ILeaderInviteClient InviteClient()
+    {
+        var invites = Substitute.For<ILeaderInviteClient>();
+        invites.GetInvitedAsync(_tenant, Arg.Any<CancellationToken>()).Returns(Task.FromResult<IReadOnlyList<TeacherInviteRow>>([]));
+        Services.AddSingleton(invites);
+        return invites;
+    }
+
+    [Fact]
+    public void InviteTeacher_OpensTheSearch_WhoseRowsCarryTheirThreeStates()
+    {
+        Returns();
+        var invites = InviteClient();
+        var invitable = Invitable("Олена Дмитренко");
+        var pending = invitable with { ProfileId = Guid.NewGuid(), DisplayName = "Анна Мельник", State = TeacherInviteState.Pending };
+        var ours = invitable with { ProfileId = Guid.NewGuid(), DisplayName = "Марія Бондар", State = TeacherInviteState.Ours };
+        invites.SearchAsync(_tenant, Arg.Any<string?>(), Arg.Any<CancellationToken>()).Returns(Task.FromResult<IReadOnlyList<TeacherInviteRow>>([invitable, ours, pending]));
+        var cut = RenderBody();
+        cut.WaitForAssertion(() => Assert.NotNull(cut.Find("button[name=leader-invite-teacher-open]")));
+
+        cut.Find("button[name=leader-invite-teacher-open]").Click();
+
+        cut.WaitForAssertion(() => Assert.Equal(3, cut.FindAll(".lis-row").Count));
+        Assert.Single(cut.FindAll("button[name=leader-invite-teacher]"));                           // only the invitable one has a button
+        Assert.Equal(2, cut.FindAll("[name=leader-invite-state]").Count);                             // «запрошено · чекає» and «веде у вас» have none
+        Assert.Contains("хатха", cut.Find(".lis-caption").TextContent);
+        Assert.DoesNotContain("заняття", cut.Find(".lis").TextContent);                               // no «веде N занять» (D52-N7)
+    }
+
+    [Fact]
+    public void InviteTeacher_Invite_CallsTheClientWithTheProfile_AndTheRowWaitsAtOnce()
+    {
+        Returns();
+        var invites = InviteClient();
+        var row = Invitable("Олена Дмитренко");
+        invites.SearchAsync(_tenant, Arg.Any<string?>(), Arg.Any<CancellationToken>()).Returns(Task.FromResult<IReadOnlyList<TeacherInviteRow>>([row]));
+        var cut = RenderBody();
+        cut.WaitForAssertion(() => Assert.NotNull(cut.Find("button[name=leader-invite-teacher-open]")));
+        cut.Find("button[name=leader-invite-teacher-open]").Click();
+        cut.WaitForAssertion(() => Assert.NotEmpty(cut.FindAll("button[name=leader-invite-teacher]")));
+
+        cut.Find("button[name=leader-invite-teacher]").Click();
+
+        cut.WaitForAssertion(() => invites.Received(1).InviteAsync(_tenant, Arg.Any<CollaborationParty>(), row.ProfileId, row.ActorId, Arg.Any<CancellationToken>()));
+        cut.WaitForAssertion(() => Assert.Empty(cut.FindAll("button[name=leader-invite-teacher]")));    // the button is gone …
+        Assert.Single(cut.FindAll("[name=leader-invite-state]"));                                         // … and the row says it waits
+    }
+
+    [Fact]
+    public void InviteTeacher_ADomainRefusal_IsShown_AndTheRowKeepsItsButton()
+    {
+        Returns();
+        var invites = InviteClient();
+        var row = Invitable("Олена Дмитренко");
+        invites.SearchAsync(_tenant, Arg.Any<string?>(), Arg.Any<CancellationToken>()).Returns(Task.FromResult<IReadOnlyList<TeacherInviteRow>>([row]));
+        invites.InviteAsync(_tenant, Arg.Any<CollaborationParty>(), row.ProfileId, row.ActorId, Arg.Any<CancellationToken>())
+            .ThrowsAsync(new InvalidOperationException("practitioner.collaboration_already_exists"));
+        var cut = RenderBody();
+        cut.WaitForAssertion(() => Assert.NotNull(cut.Find("button[name=leader-invite-teacher-open]")));
+        cut.Find("button[name=leader-invite-teacher-open]").Click();
+        cut.WaitForAssertion(() => Assert.NotEmpty(cut.FindAll("button[name=leader-invite-teacher]")));
+
+        cut.Find("button[name=leader-invite-teacher]").Click();
+
+        cut.WaitForAssertion(() => Assert.NotEmpty(cut.FindAll(".lis-message")));
+        Assert.Single(cut.FindAll("button[name=leader-invite-teacher]"));                                 // the refusal changed nothing on the row
+    }
+
+    [Fact]
+    public void AnInvitedTeacher_IsARowOfTeachers_WithTheirCardThatWithdrawsTheInvitation()
+    {
+        Returns(Leader("Maria", Guid.NewGuid()));
+        var invites = Substitute.For<ILeaderInviteClient>();
+        var invitedRow = new TeacherInviteRow(Guid.NewGuid(), Guid.NewGuid(), "Анна Мельник", null, ["хатха"], "Київ", TeacherInviteState.Pending, Guid.NewGuid(), new DateTimeOffset(2026, 11, 2, 12, 0, 0, TimeSpan.Zero));
+        invites.GetInvitedAsync(_tenant, Arg.Any<CancellationToken>()).Returns(Task.FromResult<IReadOnlyList<TeacherInviteRow>>([invitedRow]));
+        Services.AddSingleton(invites);
+        var cut = RenderBody();
+
+        cut.WaitForAssertion(() => Assert.Single(cut.FindAll("button[name=leader-invited-open]")));
+        Assert.Equal("2", cut.Find(".ld-eyebrow").QuerySelectorAll("span")[1].TextContent);              // the teacher and the invited one are two of «Викладачі»
+
+        cut.Find("button[name=leader-invited-open]").Click();
+        cut.WaitForAssertion(() => Assert.Single(cut.FindAll("button[name=leader-invite-withdraw]")));
+        cut.Find("button[name=leader-invite-withdraw]").Click();
+
+        cut.WaitForAssertion(() => invites.Received(1).WithdrawAsync(invitedRow.CollaborationId!.Value, Arg.Any<CollaborationParty>(), Arg.Any<CancellationToken>()));
     }
 }

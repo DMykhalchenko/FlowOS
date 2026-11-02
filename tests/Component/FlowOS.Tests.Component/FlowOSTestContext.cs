@@ -427,6 +427,11 @@ public abstract class FlowOSTestContext : BunitContext
         var menuFacts = NSubstitute.Substitute.For<FlowOS.Web.Feed.IMenuFactsReader>();
         NSubstitute.SubstituteExtensions.ReturnsForAnyArgs(menuFacts.ReadAsync(default, default, default, default), Task.FromResult(FlowOS.Web.Feed.MenuFacts.Empty));
         Services.AddSingleton(menuFacts);
+        // «Ведучі» reads the invitations its space sent and searches the teachers to invite through ILeaderInviteClient; an empty answer is the default, a test about the invitation replaces it.
+        var leaderInvites = NSubstitute.Substitute.For<FlowOS.Web.Practitioner.ILeaderInviteClient>();
+        NSubstitute.SubstituteExtensions.ReturnsForAnyArgs(leaderInvites.GetInvitedAsync(default, default), Task.FromResult<IReadOnlyList<FlowOS.Web.Practitioner.TeacherInviteRow>>([]));
+        NSubstitute.SubstituteExtensions.ReturnsForAnyArgs(leaderInvites.SearchAsync(default, default, default), Task.FromResult<IReadOnlyList<FlowOS.Web.Practitioner.TeacherInviteRow>>([]));
+        Services.AddSingleton(leaderInvites);
         // #8497 — BecomeTeacherSheet's address check; a test about the sheet registers its own answers (last registration wins).
         Services.AddSingleton(NSubstitute.Substitute.For<FlowOS.Web.Practitioner.ITeacherActivationClient>());
         Services.AddSingleton(NSubstitute.Substitute.For<FlowOS.Web.Scheduling.IHostingRequestClient>());

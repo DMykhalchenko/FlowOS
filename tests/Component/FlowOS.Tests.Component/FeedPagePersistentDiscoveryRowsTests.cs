@@ -49,11 +49,14 @@ public sealed class FeedPagePersistentDiscoveryRowsTests : FlowOSTestContext
             InvitedAt: DateTimeOffset.UtcNow.AddDays(-2)), Studio);
 
     private IRenderedComponent<CascadingValue<Task<AuthenticationState>>> RenderFeed(
-        string groupId, FeedRole role, params IEventFeedItem[] rows)
+        string groupId, FeedRole role, params IEventFeedItem[] rows) => RenderFeedAt($"/me/feed?group={groupId}", groupId, role, rows);
+
+    private IRenderedComponent<CascadingValue<Task<AuthenticationState>>> RenderFeedAt(
+        string url, string groupId, FeedRole role, params IEventFeedItem[] rows)
     {
         Services.AddScoped<IActiveFeedStore>(_ => new SingleCellStore(groupId, role, rows));
         Services.AddSingleton<IFeedAssistProvider>(new NullFeedAssistProvider());
-        Services.GetRequiredService<NavigationManager>().NavigateTo($"/me/feed?group={groupId}");
+        Services.GetRequiredService<NavigationManager>().NavigateTo(url);
 
         var user = new ClaimsPrincipal(new ClaimsIdentity(
         [
@@ -70,7 +73,8 @@ public sealed class FeedPagePersistentDiscoveryRowsTests : FlowOSTestContext
     [Fact]
     public void HostPractitionersCell_WithRows_OffersTheStudioDisciplinesRow()
     {
-        var cut = RenderFeed(FeedGroupPolicy.PractitionersId, FeedRole.Practitioners, PractitionerRow());
+        // A link that names a person still lands on the cell (the bare cell ends in «Ведучі», #9352) — the cell stays where a collaboration is paused or ended.
+        var cut = RenderFeedAt($"/me/feed?group={FeedGroupPolicy.PractitionersId}&item={Guid.NewGuid()}", FeedGroupPolicy.PractitionersId, FeedRole.Practitioners, PractitionerRow());
 
         cut.WaitForAssertion(() =>
         {
@@ -78,6 +82,16 @@ public sealed class FeedPagePersistentDiscoveryRowsTests : FlowOSTestContext
             var row = cut.Find($"a.asr[href='{RoleBasedFeedAssistProvider.Routes.StudioDisciplines}']");
             Assert.Contains("More teachers", row.TextContent);
         });
+    }
+
+    // #9352 (owner 02.11): the bare cell «Практики» ended in «Ведучі → + Запросити викладача».
+    [Fact]
+    public void HostPractitionersCell_ABareLink_EndsInTheLeadersPage()
+    {
+        var cut = RenderFeed(FeedGroupPolicy.PractitionersId, FeedRole.Practitioners, PractitionerRow());
+
+        cut.WaitForAssertion(() => Assert.EndsWith(FlowOS.Web.Settings.SettingsDeepLinks.LeadersRoute, Services.GetRequiredService<NavigationManager>().Uri));
+        Assert.Empty(cut.FindAll(".fd"));
     }
 
     [Fact]

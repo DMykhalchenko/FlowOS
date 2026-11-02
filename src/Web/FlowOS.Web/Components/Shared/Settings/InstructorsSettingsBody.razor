@@ -13,6 +13,7 @@
 @using FlowOS.Web.Scheduling
 @inject IStudioInstructorClient Instructors
 @inject IInstructorInvitationClient Invitations
+@inject ILeaderInviteClient LeaderInvites
 @inject IStringLocalizer<AdminResource> Admin
 
 <div class="instructors-settings-body">
@@ -28,15 +29,27 @@
     }
     else
     {
-        @if (_teachers.Count == 0 && _instructors.Count == 0)
+        @if (_teachers.Count == 0 && _instructors.Count == 0 && _invited.Count == 0)
         {
             <p class="ld-empty">@Admin["Settings.Instructors.Empty"]</p>
         }
 
-        @RenderGroup("Settings.Leaders.Teachers", _teachers)
-        @RenderGroup("Settings.Leaders.Instructors", _instructors)
+        @* «Викладачі»: people with an account, the invitations that wait for an answer, and the action that sends a new one (boards Leaders, DeskLeaders; #9352). *@
+        @RenderGroup("Settings.Leaders.Teachers", _teachers, _invited)
+        <button type="button" class="ld-add" name="leader-invite-teacher-open" @onclick="OpenInvite">@Admin["Settings.Leaders.InviteTeacher"]</button>
+        @RenderGroup("Settings.Leaders.Instructors", _instructors, [])
 
         <button type="button" class="ld-add" name="leader-add" @onclick="OpenCreate">@Admin["Settings.Leaders.AddInstructor"]</button>
+    }
+
+    @if (_inviteOpen && Tenant is { } inviteTenant)
+    {
+        <LeaderInviteSheet TenantId="inviteTenant" OnChanged="LoadAsync" OnClose="CloseInvite" />
+    }
+
+    @if (_invitedSheet is not null)
+    {
+        <LeaderInvitedSheet Invited="_invitedSheet" OnChanged="LoadAsync" OnClose="CloseInvited" />
     }
 
     @if (_sheetOpen && Tenant is { } tenant)
@@ -56,6 +69,17 @@
     private IReadOnlyList<StudioLeaderDto> _teachers = [];
     private IReadOnlyList<StudioLeaderDto> _instructors = [];
     private IReadOnlySet<Guid> _pending = new HashSet<Guid>();
+    private IReadOnlyList<TeacherInviteRow> _invited = [];
+    private bool _inviteOpen;
+    private TeacherInviteRow? _invitedSheet;
+
+    private void OpenInvite() => _inviteOpen = true;
+
+    private void CloseInvite() => _inviteOpen = false;
+
+    private void OpenInvited(TeacherInviteRow row) => _invitedSheet = row;
+
+    private void CloseInvited() => _invitedSheet = null;
     private bool _sheetOpen;
     private StudioLeaderDto? _sheetLeader;
 
@@ -86,13 +110,15 @@
     protected override async Task<Action> FetchAsync(TenantId? tenant)
     {
         if (tenant is not { } id)
-            return () => { _teachers = []; _instructors = []; _pending = new HashSet<Guid>(); };
+            return () => { _teachers = []; _instructors = []; _pending = new HashSet<Guid>(); _invited = []; };
 
         var leadersTask = Instructors.GetLeadersAsync(id, CancellationToken.None);
         var pendingTask = Invitations.GetPendingTargetsAsync(id, CancellationToken.None);
-        await Task.WhenAll(leadersTask, pendingTask);
+        var invitedTask = LeaderInvites.GetInvitedAsync(id, CancellationToken.None);
+        await Task.WhenAll(leadersTask, pendingTask, invitedTask);
         var leaders = await leadersTask;
         var pending = await pendingTask;
+        var invited = await invitedTask;
 
         // An invited person who has not answered yet stays in «Інструктори» as a row but is listed with the teachers (board Leaders).
         var teachers = leaders.Where(l => l.IsTeacher || pending.Contains(l.Id));
@@ -100,6 +126,7 @@
         return () =>
         {
             _pending = pending;
+            _invited = invited;
             _teachers = Sorted(teachers);
             _instructors = Sorted(instructors);
         };
@@ -108,12 +135,12 @@
     private static IReadOnlyList<StudioLeaderDto> Sorted(IEnumerable<StudioLeaderDto> leaders) =>
         [.. leaders.OrderBy(l => l.DisplayName, StringComparer.CurrentCultureIgnoreCase)];
 
-    private RenderFragment RenderGroup(string titleKey, IReadOnlyList<StudioLeaderDto> leaders) => __builder =>
+    private RenderFragment RenderGroup(string titleKey, IReadOnlyList<StudioLeaderDto> leaders, IReadOnlyList<TeacherInviteRow> invited) => __builder =>
     {
-        if (leaders.Count == 0) return;
+        if (leaders.Count == 0 && invited.Count == 0) return;
 
         <section class="ld-group">
-            <h3 class="ld-eyebrow"><span>@Admin[titleKey]</span><span>@leaders.Count</span></h3>
+            <h3 class="ld-eyebrow"><span>@Admin[titleKey]</span><span>@(leaders.Count + invited.Count)</span></h3>
             <ul class="ld-list">
                 @foreach (var leader in leaders)
                 {
@@ -141,6 +168,27 @@
                         {
                             <button type="button" class="ld-pill" name="leader-invite-row" @onclick="() => OpenLeader(leader)">@Admin["Settings.Leaders.Invite"]</button>
                         }
+                    </li>
+                }
+                @* A teacher invited from «+ Запросити викладача»: the row waits for the answer; its card withdraws the invitation. *@
+                @foreach (var teacher in invited)
+                {
+                    <li class="ld-row">
+                        <button type="button" class="ld-main" name="leader-invited-open" @onclick="() => OpenInvited(teacher)">
+                            @if (teacher.AvatarRef is not null)
+                            {
+                                <img class="ld-avatar" src="@($"/media/{teacher.AvatarRef}")" alt="" loading="lazy" />
+                            }
+                            else
+                            {
+                                <span class="ld-avatar" aria-hidden="true">@Initials(teacher.DisplayName)</span>
+                            }
+                            <span class="ld-body">
+                                <span class="ld-name">@teacher.DisplayName</span>
+                                <span class="ld-caption">@Admin["Settings.Leaders.InvitationSent"]</span>
+                            </span>
+                        </button>
+                        <span class="ld-state">@Admin["Settings.Leaders.InvitationPending"]</span>
                     </li>
                 }
             </ul>
