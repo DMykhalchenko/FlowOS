@@ -1,0 +1,39 @@
+/* SPDX-License-Identifier: Apache-2.0 */
+/* The card by the boards PlatformUsers / PlatformLeads: tone and hairlines, no shadow. */
+.plc {
+    display: flex;
+    flex-direction: column;
+    gap: var(--space-3);
+    padding: var(--space-5);
+    border: 1px solid var(--line-row);
+    border-radius: var(--r-lg, 16px);
+    background: color-mix(in srgb, var(--paper-2) 60%, transparent);
+}
+
+.plc-eyebrow {
+    font: 700 11px/1 var(--sans);
+    letter-spacing: .12em;
+    text-transform: uppercase;
+    color: var(--sumi-3);
+}
+
+.plc-title {
+    margin: 0;
+    font: 600 22px/1.15 var(--display);
+    color: var(--sumi);
+}
+
+.plc-body {
+    display: flex;
+    flex-direction: column;
+    gap: var(--space-4);
+    min-width: 0;
+}
+
+.plc-actions {
+    display: flex;
+    flex-wrap: wrap;
+    gap: var(--space-3);
+    padding-top: var(--space-3);
+    border-top: 1px solid var(--line-row);
+}
